@@ -173,8 +173,8 @@ export function setupEventLogWallInspector(ctx: EventLogWallContext) {
     )) {
       const isEventLogWallSegmentActive =
         eventLogWallSegmentButton.dataset.eventLogWallEnabled === (eventLogWallEnabledValue === false ? 'off' : 'on')
-      eventLogWallSegmentButton.classList.toggle('active', isEventLogWallSegmentActive),
-        eventLogWallSegmentButton.setAttribute('aria-pressed', String(isEventLogWallSegmentActive))
+      eventLogWallSegmentButton.classList.toggle('active', isEventLogWallSegmentActive)
+      eventLogWallSegmentButton.setAttribute('aria-pressed', String(isEventLogWallSegmentActive))
     }
   }
   function syncEventLogWallTitleAlignSegmented(eventLogWallTitleAlignValue: any) {
@@ -183,8 +183,8 @@ export function setupEventLogWallInspector(ctx: EventLogWallContext) {
     )) {
       const isEventLogWallTitleAlignActive =
         eventLogWallTitleAlignButton.dataset.eventLogWallTitleAlign === eventLogWallTitleAlignValue
-      eventLogWallTitleAlignButton.classList.toggle('active', isEventLogWallTitleAlignActive),
-        eventLogWallTitleAlignButton.setAttribute('aria-pressed', String(isEventLogWallTitleAlignActive))
+      eventLogWallTitleAlignButton.classList.toggle('active', isEventLogWallTitleAlignActive)
+      eventLogWallTitleAlignButton.setAttribute('aria-pressed', String(isEventLogWallTitleAlignActive))
     }
   }
   function normalizeEventLogWallTitleAlign(eventLogWallTitleAlignValue: any) {
@@ -211,67 +211,65 @@ export function setupEventLogWallInspector(ctx: EventLogWallContext) {
     const eventLogWallEnabledValue = eventLogWallEnabledButton.dataset.eventLogWallEnabled === 'on'
     syncEventLogWallEnabledSegmented(eventLogWallEnabledValue),
       commitEventLogWallInspectorValue('enabled', eventLogWallEnabledValue)
-  }),
-    ctx.eventLogWallTitleAlignElement.addEventListener('click', (eventLogWallTitleAlignEvent: any) => {
-      const eventLogWallTitleAlignButton = eventLogWallTitleAlignEvent.target.closest(
-        '[data-event-log-wall-title-align]',
-      )
-      if (!eventLogWallTitleAlignButton) return
-      const eventLogWallTitleAlignValue = normalizeEventLogWallTitleAlign(
-        eventLogWallTitleAlignButton.dataset.eventLogWallTitleAlign,
-      )
-      syncEventLogWallTitleAlignSegmented(eventLogWallTitleAlignValue),
-        commitEventLogWallInspectorValue('titleAlign', eventLogWallTitleAlignValue)
-    }),
-    ctx.eventLogWallTitleVisibleElement.addEventListener('click', () => {
-      const eventLogWallTitleVisibleValue = ctx.eventLogWallTitleVisibleElement.getAttribute('aria-pressed') !== 'true'
-      setInspectorToggle(ctx.eventLogWallTitleVisibleElement, eventLogWallTitleVisibleValue),
-        commitEventLogWallInspectorValue('titleVisible', eventLogWallTitleVisibleValue)
-    }),
-    ctx.eventLogWallShowFooterElement.addEventListener('click', () => {
-      const eventLogWallShowFooterValue = ctx.eventLogWallShowFooterElement.getAttribute('aria-pressed') !== 'true'
-      setInspectorToggle(ctx.eventLogWallShowFooterElement, eventLogWallShowFooterValue),
-        (ctx.eventLogWallFooterTextElement.disabled = !eventLogWallShowFooterValue),
-        commitEventLogWallInspectorValue('showFooter', eventLogWallShowFooterValue)
-    }),
-    ctx.eventLogWallInspectorElement.addEventListener('input', (eventLogWallInputEvent: any) => {
-      const eventLogWallInputComponent = ctx.removedComponent()
-      if (!eventLogWallInputComponent || eventLogWallInputComponent.type !== 'event-log-wall') return
-      const eventLogWallInputFieldSpec = eventLogWallInspectorFieldSpecs.find(
-        (eventLogWallFieldSpec) => eventLogWallFieldSpec.element === eventLogWallInputEvent.target,
-      )
-      if (!eventLogWallInputFieldSpec || eventLogWallInputFieldSpec.kind === 'entityList') return
-      const eventLogWallInputValue = readEventLogWallFieldValue(eventLogWallInputFieldSpec)
-      eventLogWallInputValue === undefined ||
-        ctx.getEditorRenderer()?.previewComponentProperties(eventLogWallInputComponent.id, {
-          [eventLogWallInputFieldSpec.property]: eventLogWallInputValue,
-        })
-      eventLogWallInputFieldSpec.property === 'watchScope' &&
-        (ctx.eventLogWallEntityIdsElement.disabled = String(eventLogWallInputValue) !== 'manual')
-    }),
-    ctx.eventLogWallInspectorElement.addEventListener('change', (eventLogWallChangeEvent: any) => {
-      const eventLogWallChangeFieldSpec = eventLogWallInspectorFieldSpecs.find(
-          (eventLogWallFieldSpec) => eventLogWallFieldSpec.element === eventLogWallChangeEvent.target,
-        ),
-        eventLogWallChangeComponentId = ctx.getSelectedComponentId()
-      if (!eventLogWallChangeFieldSpec || !eventLogWallChangeComponentId) return
-      const eventLogWallChangeValue = readEventLogWallFieldValue(eventLogWallChangeFieldSpec)
-      if (eventLogWallChangeValue === undefined) return
-      commitEventLogWallInspectorValue(eventLogWallChangeFieldSpec.property, eventLogWallChangeValue)
-      eventLogWallChangeFieldSpec.property === 'watchScope' &&
-        (ctx.eventLogWallEntityIdsElement.disabled = String(eventLogWallChangeValue) !== 'manual')
-    })
+  })
+  ctx.eventLogWallTitleAlignElement.addEventListener('click', (eventLogWallTitleAlignEvent: any) => {
+    const eventLogWallTitleAlignButton = eventLogWallTitleAlignEvent.target.closest('[data-event-log-wall-title-align]')
+    if (!eventLogWallTitleAlignButton) return
+    const eventLogWallTitleAlignValue = normalizeEventLogWallTitleAlign(
+      eventLogWallTitleAlignButton.dataset.eventLogWallTitleAlign,
+    )
+    syncEventLogWallTitleAlignSegmented(eventLogWallTitleAlignValue),
+      commitEventLogWallInspectorValue('titleAlign', eventLogWallTitleAlignValue)
+  })
+  ctx.eventLogWallTitleVisibleElement.addEventListener('click', () => {
+    const eventLogWallTitleVisibleValue = ctx.eventLogWallTitleVisibleElement.getAttribute('aria-pressed') !== 'true'
+    setInspectorToggle(ctx.eventLogWallTitleVisibleElement, eventLogWallTitleVisibleValue),
+      commitEventLogWallInspectorValue('titleVisible', eventLogWallTitleVisibleValue)
+  })
+  ctx.eventLogWallShowFooterElement.addEventListener('click', () => {
+    const eventLogWallShowFooterValue = ctx.eventLogWallShowFooterElement.getAttribute('aria-pressed') !== 'true'
+    setInspectorToggle(ctx.eventLogWallShowFooterElement, eventLogWallShowFooterValue),
+      (ctx.eventLogWallFooterTextElement.disabled = !eventLogWallShowFooterValue),
+      commitEventLogWallInspectorValue('showFooter', eventLogWallShowFooterValue)
+  })
+  ctx.eventLogWallInspectorElement.addEventListener('input', (eventLogWallInputEvent: any) => {
+    const eventLogWallInputComponent = ctx.removedComponent()
+    if (!eventLogWallInputComponent || eventLogWallInputComponent.type !== 'event-log-wall') return
+    const eventLogWallInputFieldSpec = eventLogWallInspectorFieldSpecs.find(
+      (eventLogWallFieldSpec) => eventLogWallFieldSpec.element === eventLogWallInputEvent.target,
+    )
+    if (!eventLogWallInputFieldSpec || eventLogWallInputFieldSpec.kind === 'entityList') return
+    const eventLogWallInputValue = readEventLogWallFieldValue(eventLogWallInputFieldSpec)
+    eventLogWallInputValue === undefined ||
+      ctx.getEditorRenderer()?.previewComponentProperties(eventLogWallInputComponent.id, {
+        [eventLogWallInputFieldSpec.property]: eventLogWallInputValue,
+      })
+    eventLogWallInputFieldSpec.property === 'watchScope' &&
+      (ctx.eventLogWallEntityIdsElement.disabled = String(eventLogWallInputValue) !== 'manual')
+  })
+  ctx.eventLogWallInspectorElement.addEventListener('change', (eventLogWallChangeEvent: any) => {
+    const eventLogWallChangeFieldSpec = eventLogWallInspectorFieldSpecs.find(
+        (eventLogWallFieldSpec) => eventLogWallFieldSpec.element === eventLogWallChangeEvent.target,
+      ),
+      eventLogWallChangeComponentId = ctx.getSelectedComponentId()
+    if (!eventLogWallChangeFieldSpec || !eventLogWallChangeComponentId) return
+    const eventLogWallChangeValue = readEventLogWallFieldValue(eventLogWallChangeFieldSpec)
+    if (eventLogWallChangeValue === undefined) return
+    commitEventLogWallInspectorValue(eventLogWallChangeFieldSpec.property, eventLogWallChangeValue)
+    eventLogWallChangeFieldSpec.property === 'watchScope' &&
+      (ctx.eventLogWallEntityIdsElement.disabled = String(eventLogWallChangeValue) !== 'manual')
+  })
   function syncEventLogWallInspector(eventLogWallComponent: any) {
     const eventLogWallProperties = eventLogWallComponent.properties || {}
     for (const eventLogWallFieldSpec of eventLogWallInspectorFieldSpecs)
       writeEventLogWallFieldValue(eventLogWallFieldSpec, eventLogWallProperties[eventLogWallFieldSpec.property])
-    ;(ctx.eventLogWallTypeElement.value = '即时消息墙'),
-      syncEventLogWallEnabledSegmented(eventLogWallProperties.enabled),
-      syncEventLogWallTitleAlignSegmented(normalizeEventLogWallTitleAlign(eventLogWallProperties.titleAlign)),
-      setInspectorToggle(ctx.eventLogWallTitleVisibleElement, eventLogWallProperties.titleVisible === true),
-      setInspectorToggle(ctx.eventLogWallShowFooterElement, eventLogWallProperties.showFooter === true),
-      (ctx.eventLogWallEntityIdsElement.disabled = !isEventLogWallManualScope(eventLogWallProperties)),
-      (ctx.eventLogWallFooterTextElement.disabled = eventLogWallProperties.showFooter !== true)
+    ctx.eventLogWallTypeElement.value = '即时消息墙'
+    syncEventLogWallEnabledSegmented(eventLogWallProperties.enabled)
+    syncEventLogWallTitleAlignSegmented(normalizeEventLogWallTitleAlign(eventLogWallProperties.titleAlign))
+    setInspectorToggle(ctx.eventLogWallTitleVisibleElement, eventLogWallProperties.titleVisible === true)
+    setInspectorToggle(ctx.eventLogWallShowFooterElement, eventLogWallProperties.showFooter === true)
+    ctx.eventLogWallEntityIdsElement.disabled = !isEventLogWallManualScope(eventLogWallProperties)
+    ctx.eventLogWallFooterTextElement.disabled = eventLogWallProperties.showFooter !== true
   }
   return { syncEventLogWallInspector }
 }

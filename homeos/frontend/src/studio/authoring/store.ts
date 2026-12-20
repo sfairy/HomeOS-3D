@@ -254,26 +254,43 @@ function fnv1a32Hex(input: string, seed = 0x811c9dc5): string {
 
 /** 稳定序列化：对象键排序、按 JSON 语义归一化（NaN/Infinity -> null、函数/undefined 丢弃），并跳过 `VOLATILE_DOCUMENT_KEYS`。同一份文档无论键顺序如何都得到同一字符串。 */
 function stableDocumentString(document: any, omittedKeys: ReadonlySet<string> = VOLATILE_DOCUMENT_KEYS): string {
-  const normalized = document === undefined ? null : JSON.parse(JSON.stringify(document))
+  // 直接在遍历时按 JSON 语义归一化，省掉 JSON.parse(JSON.stringify()) 的整树拷贝与二次序列化。
   const walk = (node: any): string => {
     if (node === null) return 'null'
-    if (Array.isArray(node)) return '[' + node.map((entry) => walk(entry)).join(',') + ']'
+    if (Array.isArray(node)) {
+      const parts = new Array<string>(node.length)
+      for (let i = 0; i < node.length; i += 1) {
+        const entryType = typeof node[i]
+        parts[i] =
+          entryType === 'undefined' || entryType === 'function' || entryType === 'symbol' ? 'null' : walk(node[i])
+      }
+      return '[' + parts.join(',') + ']'
+    }
     switch (typeof node) {
       case 'string':
-      case 'number':
       case 'boolean':
         return JSON.stringify(node)
+      case 'number':
+        return Number.isFinite(node) ? JSON.stringify(node) : 'null'
       case 'object': {
+        if (typeof node.toJSON === 'function') return walk(node.toJSON())
         const keys = Object.keys(node)
           .filter((key) => !omittedKeys.has(key))
           .sort()
-        return '{' + keys.map((key) => JSON.stringify(key) + ':' + walk(node[key])).join(',') + '}'
+        const parts: string[] = []
+        for (const key of keys) {
+          const value = node[key]
+          const valueType = typeof value
+          if (valueType === 'undefined' || valueType === 'function' || valueType === 'symbol') continue
+          parts.push(JSON.stringify(key) + ':' + walk(value))
+        }
+        return '{' + parts.join(',') + '}'
       }
       default:
         return 'null'
     }
   }
-  return walk(normalized)
+  return walk(document === undefined ? null : document)
 }
 
 /** 文档内容签名：忽略版本/时间戳字段；用于 local === remote 判定与 no-op 脏标记识别。 */

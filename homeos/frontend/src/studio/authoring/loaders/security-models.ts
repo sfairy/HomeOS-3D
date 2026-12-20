@@ -82,20 +82,20 @@ export function addSecurityModel(
         scaleZ,
       ])
   if (modelSpec.type === 'camera') {
-    addCylinderPart(modelWidth * 0.35, modelWidth * 0.36, modelHeight * 0.075, modelHeight * 0.0375, 'trim'),
-      addCylinderPart(modelWidth * 0.27, modelWidth * 0.4, modelHeight * 0.35, modelHeight * 0.245),
-      addSpherePart('shell', 0, modelHeight * 0.71, 0, modelWidth * 0.49, modelHeight * 0.29, modelDepth * 0.48),
-      // 镜头中心锚点：动态视野扇形从这里起算，与镜头网格前表面齐平。
-      (modelGroup.userData.cameraLensAnchor = [0, modelHeight * 0.71, modelDepth * 0.538]),
-      addSpherePart(
-        'dark',
-        0,
-        modelHeight * 0.71,
-        modelDepth * 0.34,
-        modelWidth * 0.385,
-        modelHeight * 0.215,
-        modelDepth * 0.16,
-      )
+    addCylinderPart(modelWidth * 0.35, modelWidth * 0.36, modelHeight * 0.075, modelHeight * 0.0375, 'trim')
+    addCylinderPart(modelWidth * 0.27, modelWidth * 0.4, modelHeight * 0.35, modelHeight * 0.245)
+    addSpherePart('shell', 0, modelHeight * 0.71, 0, modelWidth * 0.49, modelHeight * 0.29, modelDepth * 0.48)
+    // 镜头中心锚点：动态视野扇形从这里起算，与镜头网格前表面齐平。
+    modelGroup.userData.cameraLensAnchor = [0, modelHeight * 0.71, modelDepth * 0.538]
+    addSpherePart(
+      'dark',
+      0,
+      modelHeight * 0.71,
+      modelDepth * 0.34,
+      modelWidth * 0.385,
+      modelHeight * 0.215,
+      modelDepth * 0.16,
+    )
     for (const lensOffsetX of [-modelWidth * 0.145, modelWidth * 0.145]) {
       const lensTubeMesh = addMeshPart(
         new three.CylinderGeometry(modelWidth * 0.115, modelWidth * 0.115, modelDepth * 0.065, 20),
@@ -112,16 +112,16 @@ export function addSecurityModel(
         modelHeight * 0.71,
         modelDepth * 0.525,
       )
-      ;(lensMesh.rotation.x = Math.PI / 2),
-        addSpherePart(
-          'trim',
-          lensOffsetX - modelWidth * 0.018,
-          modelHeight * 0.733,
-          modelDepth * 0.538,
-          modelWidth * 0.018,
-          modelHeight * 0.01,
-          modelDepth * 0.006,
-        )
+      lensMesh.rotation.x = Math.PI / 2
+      addSpherePart(
+        'trim',
+        lensOffsetX - modelWidth * 0.018,
+        modelHeight * 0.733,
+        modelDepth * 0.538,
+        modelWidth * 0.018,
+        modelHeight * 0.01,
+        modelDepth * 0.006,
+      )
     }
     const lensRingMesh = addMeshPart(
       new three.TorusGeometry(modelWidth * 0.043, modelWidth * 0.006, 4, 20),
@@ -132,11 +132,11 @@ export function addSecurityModel(
     )
     lensRingMesh.rotation.x = 0.1
   } else {
-    addCylinderPart(modelWidth * 0.09, modelWidth * 0.49, modelHeight * 0.31, modelHeight * 0.155),
-      addCylinderPart(modelWidth * 0.065, modelWidth * 0.065, modelHeight * 0.18, modelHeight * 0.38, 'trim'),
-      addCylinderPart(modelWidth * 0.44, modelWidth * 0.44, modelHeight * 0.43, modelHeight * 0.755),
-      addCylinderPart(modelWidth * 0.45, modelWidth * 0.45, modelHeight * 0.035, modelHeight * 0.9825, 'trim'),
-      addCylinderPart(modelWidth * 0.45, modelWidth * 0.45, modelHeight * 0.04, modelHeight * 0.52, 'trim')
+    addCylinderPart(modelWidth * 0.09, modelWidth * 0.49, modelHeight * 0.31, modelHeight * 0.155)
+    addCylinderPart(modelWidth * 0.065, modelWidth * 0.065, modelHeight * 0.18, modelHeight * 0.38, 'trim')
+    addCylinderPart(modelWidth * 0.44, modelWidth * 0.44, modelHeight * 0.43, modelHeight * 0.755)
+    addCylinderPart(modelWidth * 0.45, modelWidth * 0.45, modelHeight * 0.035, modelHeight * 0.9825, 'trim')
+    addCylinderPart(modelWidth * 0.45, modelWidth * 0.45, modelHeight * 0.04, modelHeight * 0.52, 'trim')
     const bodyShellMesh = addMeshPart(
       new three.CylinderGeometry(
         modelWidth * 0.446,

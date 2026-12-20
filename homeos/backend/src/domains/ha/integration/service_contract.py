@@ -112,6 +112,10 @@ class HAConnectorHost:
     # 跨 mixin：定义在 ``HASyncMixin``，由 ``HALiveMixin`` 的热路径回调。
     _apply_removed_states: Any = None
     _record_error: Any = None
+    # 跨 mixin：定义在 ``HASyncMixin``，由 ``HARegistryMixin`` 的防抖刷新调用。
+    _track_catalog_fetch: Any = None
+    _report_registry_gaps: Any = None
+    _confirm_registry: Any = None
     _reset_failure_state: Any = None
     _run: Any = None
     _run_database: Any = None

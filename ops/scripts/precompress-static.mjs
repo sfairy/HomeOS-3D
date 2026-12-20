@@ -8,6 +8,7 @@ import { promisify } from 'node:util'
 import { brotliCompress, constants as zlibConstants, gzip } from 'node:zlib'
 
 import { NO_SKIP_DIRS, walkFiles, writeFileAtomic } from '../lib/fs.mjs'
+import { MTIME_TOLERANCE_MS, SIDECAR_PATTERN } from '../lib/dist-sidecar.mjs'
 import { REPO_ROOT } from '../lib/repo.mjs'
 
 /** 可压缩类型（小写扩展名）。与 Caddy encode / 服务端 sidecar 口径保持一致。 */
@@ -62,10 +63,6 @@ const DEFAULT_GZ_LEVEL = 9
 const DEFAULT_CONCURRENCY = 4
 /** 只处理 ≥1KiB 的文件：更小的响应动态 gzip 成本很低，而 7k+ 个 MDI 图标的 sidecar 会把构建时间与产物体积放大一个数量级；这也与运行时 GZipMiddleware 的 minimum_size=1024 对齐（更小的 body 本来就不会被压缩）。 */
 const MIN_COMPRESS_BYTES = 1024
-/** mtime 允许的舍入误差（毫秒）：utimes 只保留毫秒。 */
-const MTIME_TOLERANCE_MS = 1
-/** sidecar 后缀（判断孤儿与「同一趟遍历顺带收集」共用一份）。 */
-const SIDECAR_PATTERN = /\.(br|gz)$/i
 
 const brotliCompressAsync = promisify(brotliCompress)
 const gzipAsync = promisify(gzip)

@@ -60,9 +60,9 @@ function createShadowTextureCopy(renderer: ShadowCopyRenderer): ShadowTextureCop
     drawFramebuffer: WebGLFramebuffer | null = null
 
   function release() {
-    readFramebuffer && gl?.deleteFramebuffer(readFramebuffer),
-      drawFramebuffer && gl?.deleteFramebuffer(drawFramebuffer),
-      (readFramebuffer = drawFramebuffer = null)
+    readFramebuffer && gl?.deleteFramebuffer(readFramebuffer)
+    drawFramebuffer && gl?.deleteFramebuffer(drawFramebuffer)
+    readFramebuffer = drawFramebuffer = null
   }
 
   function attachLayer(target: number, texture: ShadowCopyTexture, layer: number) {
@@ -407,11 +407,11 @@ function planFloorShadowCrops(
               if (!Number.isFinite(corner.x + corner.y)) {
                 return { x: 0, y: 0, right: mapWidth, top: mapHeight }
               }
-              ;(minX = Math.min(minX, corner.x * mapWidth)),
-                (minY = Math.min(minY, corner.y * mapHeight)),
-                (maxX = Math.max(maxX, corner.x * mapWidth)),
-                (maxY = Math.max(maxY, corner.y * mapHeight)),
-                (hasBounds = true)
+              minX = Math.min(minX, corner.x * mapWidth)
+              minY = Math.min(minY, corner.y * mapHeight)
+              maxX = Math.max(maxX, corner.x * mapWidth)
+              maxY = Math.max(maxY, corner.y * mapHeight)
+              hasBounds = true
             }
           }
         }
@@ -525,21 +525,24 @@ function createFloorDirectionalShadow({
       ? new THREE.Matrix4().multiplyMatrices(source.anchor.matrixWorld!, source.frameFromAnchor)
       : getFloorFrame(source.id)
     try {
-      resolved.position.applyMatrix4(frame), resolved.target.position.applyMatrix4(frame)
-      resolved.updateWorldMatrix(true, false), resolved.target.updateWorldMatrix(true, false)
+      resolved.position.applyMatrix4(frame)
+      resolved.target.position.applyMatrix4(frame)
+      resolved.updateWorldMatrix(true, false)
+      resolved.target.updateWorldMatrix(true, false)
       return fn(frame)
     } finally {
-      ;(resolved.position as unknown as { copy(v: unknown): void }).copy(savedPosition),
-        (resolved.target.position as unknown as { copy(v: unknown): void }).copy(savedTargetPosition),
-        resolved.updateWorldMatrix(true, false),
-        resolved.target.updateWorldMatrix(true, false)
+      ;(resolved.position as unknown as { copy(v: unknown): void }).copy(savedPosition)
+      ;(resolved.target.position as unknown as { copy(v: unknown): void }).copy(savedTargetPosition)
+      resolved.updateWorldMatrix(true, false)
+      resolved.target.updateWorldMatrix(true, false)
     }
   }
 
   /** 把方向光逐层「挪」到该层锚点空间，记录每层的阴影投影矩阵。 */
   function planProjections(sources: ReadonlyArray<FloorShadowSource>): ShadowCropPlan {
     const resolved = light!
-    scene.updateMatrixWorld(true), resolved.target.updateWorldMatrix(true, false)
+    scene.updateMatrixWorld(true)
+    resolved.target.updateWorldMatrix(true, false)
     const savedMatrix = resolved.shadow.matrix.clone()
     try {
       for (const source of sources) {
@@ -614,12 +617,12 @@ function createFloorDirectionalShadow({
         clear: renderer.getClearColor(new THREE.Color()),
         alpha: renderer.getClearAlpha(),
       }
-    ;(shadow.map = scratchMap),
-      (shadow.mapPass = scratchMapPass),
-      (shadow.autoUpdate = false),
-      (shadow.needsUpdate = true),
-      (light!.castShadow = false),
-      ((light!.userData as Record<string, unknown>).lightFloorId = source.id)
+    shadow.map = scratchMap
+    shadow.mapPass = scratchMapPass
+    shadow.autoUpdate = false
+    shadow.needsUpdate = true
+    light!.castShadow = false
+    ;(light!.userData as Record<string, unknown>).lightFloorId = source.id
     try {
       // 1×1 的临时 target 只为「让 three 绑一个非空 framebuffer」，真正的阴影图由
       // `shadow.map`（下面拷成层）承接。
@@ -663,20 +666,20 @@ function createFloorDirectionalShadow({
         intensity: shadow.intensity,
       }
     } finally {
-      ;(scratchMap = shadow.map),
-        (scratchMapPass = shadow.mapPass),
-        (stats.scratchTargets = Number(!!scratchMap) + Number(!!scratchMapPass)),
-        (shadow.map = savedState.map),
-        (shadow.mapPass = savedState.mapPass),
-        shadow.matrix.copy(savedState.matrix),
-        (shadow.autoUpdate = savedState.auto),
-        (shadow.needsUpdate = savedState.needs),
-        (light!.castShadow = savedState.cast),
-        renderer.setRenderTarget(savedState.target, savedState.face, savedState.mip),
-        renderer.setViewport(savedState.viewport),
-        renderer.setScissor(savedState.scissor),
-        renderer.setScissorTest(savedState.scissorTest),
-        renderer.setClearColor(savedState.clear, savedState.alpha)
+      scratchMap = shadow.map
+      scratchMapPass = shadow.mapPass
+      stats.scratchTargets = Number(!!scratchMap) + Number(!!scratchMapPass)
+      shadow.map = savedState.map
+      shadow.mapPass = savedState.mapPass
+      shadow.matrix.copy(savedState.matrix)
+      shadow.autoUpdate = savedState.auto
+      shadow.needsUpdate = savedState.needs
+      light!.castShadow = savedState.cast
+      renderer.setRenderTarget(savedState.target, savedState.face, savedState.mip)
+      renderer.setViewport(savedState.viewport)
+      renderer.setScissor(savedState.scissor)
+      renderer.setScissorTest(savedState.scissorTest)
+      renderer.setClearColor(savedState.clear, savedState.alpha)
       if (savedState.floor === undefined) delete (light!.userData as Record<string, unknown>).lightFloorId
       else (light!.userData as Record<string, unknown>).lightFloorId = savedState.floor
     }
@@ -690,7 +693,8 @@ function createFloorDirectionalShadow({
     if (disposed) return
     const resolved = resolveLight()
     // 灰盒验收的三个「为什么没建层」：没太阳 / 缓冲被关 / 这次构建已被新的一轮取代。
-    ;(stats.sun = resolved ? 1 : 0), (stats.floors = 0)
+    stats.sun = resolved ? 1 : 0
+    stats.floors = 0
     if (!resolved) {
       stats.reason = 'no-sun'
       return
@@ -806,32 +810,35 @@ function createFloorDirectionalShadow({
         } else {
           nextEntries.push(captureFloor({ ...floor, crop: clampedCrop }, target, layer))
         }
-        renderer.setRenderTarget(savedTarget), renderer.setClearColor(savedClearColor, savedClearAlpha)
+        renderer.setRenderTarget(savedTarget)
+        renderer.setClearColor(savedClearColor, savedClearAlpha)
         yield
       }
       if (disposed || !userEnabled || !isStillValid()) return
-      arrayTarget?.dispose(), (arrayTarget = target), entries.clear()
+      arrayTarget?.dispose()
+      arrayTarget = target
+      entries.clear()
       for (const entry of nextEntries) entries.set(entry.id, entry)
       // 方向光自己的阴影图此刻已经没用了，留着只是占显存。
-      light!.shadow.map?.dispose(),
-        light!.shadow.mapPass?.dispose(),
-        (light!.shadow.map = null),
-        (light!.shadow.mapPass = null),
-        (light!.shadow.needsUpdate = true),
-        (stats.layers = planned.length),
-        // RG16F = 每像素 4 字节。
-        (stats.bytes = width * height * planned.length * 4),
-        (stats.fullBytes = mapSize.x * mapSize.y * planned.length * 4),
-        (stats.width = width),
-        (stats.height = height),
-        (stats.reason = 'built'),
-        sync(userEnabled),
-        requestFrame()
+      light!.shadow.map?.dispose()
+      light!.shadow.mapPass?.dispose()
+      light!.shadow.map = null
+      light!.shadow.mapPass = null
+      light!.shadow.needsUpdate = true
+      stats.layers = planned.length
+      // RG16F = 每像素 4 字节。
+      stats.bytes = width * height * planned.length * 4
+      stats.fullBytes = mapSize.x * mapSize.y * planned.length * 4
+      stats.width = width
+      stats.height = height
+      stats.reason = 'built'
+      sync(userEnabled)
+      requestFrame()
     } finally {
-      renderer.setRenderTarget(savedTarget),
-        renderer.setClearColor(savedClearColor, savedClearAlpha),
-        arrayTarget !== target && target.dispose(),
-        scheduleClearScratch()
+      renderer.setRenderTarget(savedTarget)
+      renderer.setClearColor(savedClearColor, savedClearAlpha)
+      arrayTarget !== target && target.dispose()
+      scheduleClearScratch()
     }
   }
 
@@ -902,18 +909,23 @@ function createFloorDirectionalShadow({
       return true
     },
     release() {
-      arrayTarget?.dispose(),
-        (arrayTarget = null),
-        clearScratch(),
-        scratchTarget?.dispose(),
-        (scratchTarget = null),
-        entries.clear(),
-        (stats.layers = stats.bytes = stats.fullBytes = stats.width = stats.height = 0),
-        (stats.floors = 0)
-      if (light) (light.castShadow = lightCastShadow), (light.shadow.needsUpdate = true)
+      arrayTarget?.dispose()
+      arrayTarget = null
+      clearScratch()
+      scratchTarget?.dispose()
+      scratchTarget = null
+      entries.clear()
+      stats.layers = stats.bytes = stats.fullBytes = stats.width = stats.height = 0
+      stats.floors = 0
+      if (light) {
+        light.castShadow = lightCastShadow
+        light.shadow.needsUpdate = true
+      }
     },
     dispose() {
-      ;(disposed = true), api.release(), (light = null)
+      disposed = true
+      api.release()
+      light = null
     },
   }
   return api
@@ -1350,11 +1362,15 @@ function createFloorLightBuffer({
   ) {
     if (gl!.isContextLost?.()) return
     for (const floorBuffer of buffers.values()) {
-      ;(floorBuffer.count = 0), (floorBuffer.data[0] = floorBuffer.data[1] = 0), (floorBuffer.lights.length = 0)
+      floorBuffer.count = 0
+      floorBuffer.data[0] = floorBuffer.data[1] = 0
+      floorBuffer.lights.length = 0
     }
     prepare(sceneRoot)
     const cameraInverseElements = camera.matrixWorldInverse.elements
-    ;(lastUpdatedScene = sceneRoot), (lastUpdatedCamera = camera), cameraInverse.copy(camera.matrixWorldInverse)
+    lastUpdatedScene = sceneRoot
+    lastUpdatedCamera = camera
+    cameraInverse.copy(camera.matrixWorldInverse)
 
     refreshActiveCapacity()
     if (!enabled) return
@@ -1453,14 +1469,14 @@ function createFloorLightBuffer({
           const rotationElements = scratchMatrix.elements,
             halfWidth = (light.width || 0) * 0.5,
             halfHeight = (light.height || 0) * 0.5
-          ;(data[base + 28] = rotationElements[0] * halfWidth),
-            (data[base + 29] = rotationElements[1] * halfWidth),
-            (data[base + 30] = rotationElements[2] * halfWidth),
-            (data[base + 36] = rotationElements[4] * halfHeight),
-            (data[base + 37] = rotationElements[5] * halfHeight),
-            (data[base + 38] = rotationElements[6] * halfHeight),
-            writeAreaVisibility(data, base, areaVisibility?.lookup(light, objectFloorId(light))),
-            floorBuffer.data[1]++
+          data[base + 28] = rotationElements[0] * halfWidth
+          data[base + 29] = rotationElements[1] * halfWidth
+          data[base + 30] = rotationElements[2] * halfWidth
+          data[base + 36] = rotationElements[4] * halfHeight
+          data[base + 37] = rotationElements[5] * halfHeight
+          data[base + 38] = rotationElements[6] * halfHeight
+          writeAreaVisibility(data, base, areaVisibility?.lookup(light, objectFloorId(light)))
+          floorBuffer.data[1]++
         } else {
           floorBuffer.data[0]++
         }
@@ -1529,7 +1545,10 @@ function createFloorLightBuffer({
     for (const floorBuffer of buffers.values()) {
       if (floorBuffer.buffer) gl!.deleteBuffer(floorBuffer.buffer)
     }
-    buffers.clear(), (lastBoundBuffer = null), (lastUpdatedScene = null), (lastUpdatedCamera = null)
+    buffers.clear()
+    lastBoundBuffer = null
+    lastUpdatedScene = null
+    lastUpdatedCamera = null
   }
 
   function bind(
@@ -1568,7 +1587,8 @@ function createFloorLightBuffer({
     update,
     bind,
     invalidateFrame() {
-      ;(lastUpdatedScene = null), (lastBoundBuffer = null)
+      lastUpdatedScene = null
+      lastBoundBuffer = null
     },
     withFloor<T>(object: FloorLightNode | null, sceneRoot: FloorLightNode | null, fn: () => T): T {
       prepare(sceneRoot)
@@ -1595,9 +1615,16 @@ function createFloorLightBuffer({
     },
     release,
     dispose() {
-      setEnabled(false), release(), areaVisibility?.dispose()
-      savedLayerMasks.clear(), detachListeners(), (preparedScene = null)
-      ;(floorLights = []), (floorMeshes = []), (sunLightCandidates = []), interactionProxies.clear()
+      setEnabled(false)
+      release()
+      areaVisibility?.dispose()
+      savedLayerMasks.clear()
+      detachListeners()
+      preparedScene = null
+      floorLights = []
+      floorMeshes = []
+      sunLightCandidates = []
+      interactionProxies.clear()
     },
   }
 }
@@ -2040,9 +2067,9 @@ function packTilesIntoAtlas(tiles: PackingTile[], atlasSize: number, gutter: num
       ...tile,
       x: cursorX,
       y: cursorY,
-    }),
-      (cursorX += tileSize + gutter * 2),
-      (rowHeight = Math.max(rowHeight, tileSize))
+    })
+    cursorX += tileSize + gutter * 2
+    rowHeight = Math.max(rowHeight, tileSize)
   }
   return placed
 }
@@ -2132,9 +2159,9 @@ interface DepthCaptureMesh {
   onBeforeRender: () => void
 }
 function disposeShadowTargets(disposedLight: any) {
-  disposedLight?.shadow?.map?.dispose?.(),
-    disposedLight?.shadow?.mapPass?.dispose?.(),
-    disposedLight?.shadow && ((disposedLight.shadow.map = null), (disposedLight.shadow.mapPass = null))
+  disposedLight?.shadow?.map?.dispose?.()
+  disposedLight?.shadow?.mapPass?.dispose?.()
+  disposedLight?.shadow && ((disposedLight.shadow.map = null), (disposedLight.shadow.mapPass = null))
 }
 /** 聚光灯阴影图集控制器的外部依赖。
  *
@@ -2306,16 +2333,16 @@ export function createSpotShadowAtlasController({
   // 补丁没进着色器就绝不能开分层路径：分层循环不存在，而灯又被 `layers.mask = 0` 从原生
   // 路径里摘掉了 —— 结果是整场只剩环境光，且 three 不会报任何错。这里直接锁死在原生逐灯。
   if (shaderPatchFailure) {
-    ;(isPatchIncompatible = true),
-      (isFallback = true),
-      floorLights.setEnabled(false),
-      (renderer.domElement.dataset.lightingFallback = 'shader-patch'),
-      (document.documentElement.dataset.lightingFallback = 'shader-patch'),
-      console.error(`[studio-lighting] ${shaderPatchFailure}`),
-      globalThis.window?.HomeOSLog?.error?.(shaderPatchFailure, {
-        phase: 'studio-lighting-patch',
-        code: 'STUDIO_LIGHTING_PATCH_INCOMPATIBLE',
-      })!
+    isPatchIncompatible = true
+    isFallback = true
+    floorLights.setEnabled(false)
+    renderer.domElement.dataset.lightingFallback = 'shader-patch'
+    document.documentElement.dataset.lightingFallback = 'shader-patch'
+    console.error(`[studio-lighting] ${shaderPatchFailure}`)
+    globalThis.window?.HomeOSLog?.error?.(shaderPatchFailure, {
+      phase: 'studio-lighting-patch',
+      code: 'STUDIO_LIGHTING_PATCH_INCOMPATIBLE',
+    })!
   }
 
   /**
@@ -2329,13 +2356,13 @@ export function createSpotShadowAtlasController({
     if (!depthScene) {
       const captureScene = new three.Scene() as { add(child: unknown): void }
       const captureMesh = new three.Mesh(new three.BufferGeometry(), new three.MeshBasicMaterial())
-      captureMesh.geometry.setAttribute('position', new three.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3)),
-        (captureMesh.frustumCulled = false),
-        (captureMesh.material.colorWrite = false),
-        (captureMesh.material.depthWrite = false),
-        (depthMesh = captureMesh),
-        (depthScene = captureScene),
-        captureScene.add(captureMesh)
+      captureMesh.geometry.setAttribute('position', new three.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3))
+      captureMesh.frustumCulled = false
+      captureMesh.material.colorWrite = false
+      captureMesh.material.depthWrite = false
+      depthMesh = captureMesh
+      depthScene = captureScene
+      captureScene.add(captureMesh)
     }
     const captureMesh = depthMesh as DepthCaptureMesh,
       captureScene = depthScene
@@ -2345,27 +2372,29 @@ export function createSpotShadowAtlasController({
       autoUpdate: renderer.shadowMap.autoUpdate,
       needsUpdate: renderer.shadowMap.needsUpdate,
     }
-    scene.updateMatrixWorld(true),
-      camera.updateMatrixWorld(true),
-      directionalLight.target?.updateWorldMatrix?.(true, false)
+    scene.updateMatrixWorld(true)
+    camera.updateMatrixWorld(true)
+    directionalLight.target?.updateWorldMatrix?.(true, false)
     let captureError: unknown = null
     captureMesh.onBeforeRender = () => {
       try {
-        ;(renderer.shadowMap.enabled = true),
-          (renderer.shadowMap.needsUpdate = true),
-          // 渲染本层阴影时其它楼层必须隐藏，否则「隔层漏光」会重新出现在阴影图里。
-          floorLights.withFloor(directionalLight as unknown as FloorLightNode, scene, () =>
-            renderer.shadowMap.render([directionalLight], scene, camera),
-          )
+        renderer.shadowMap.enabled = true
+        renderer.shadowMap.needsUpdate = true
+        // 渲染本层阴影时其它楼层必须隐藏，否则「隔层漏光」会重新出现在阴影图里。
+        floorLights.withFloor(directionalLight as unknown as FloorLightNode, scene, () =>
+          renderer.shadowMap.render([directionalLight], scene, camera),
+        )
       } catch (error) {
         captureError = error
       }
     }
     try {
-      ;(renderer.shadowMap.autoUpdate = false), renderer.render(captureScene, camera)
+      renderer.shadowMap.autoUpdate = false
+      renderer.render(captureScene, camera)
       if (captureError) throw captureError
     } finally {
-      ;(captureMesh.onBeforeRender = () => {}), Object.assign(renderer.shadowMap, shadowMapState)
+      captureMesh.onBeforeRender = () => {}
+      Object.assign(renderer.shadowMap, shadowMapState)
     }
   }
 
@@ -2378,26 +2407,26 @@ export function createSpotShadowAtlasController({
     const matrixValues = uniforms.userSpotShadowMatrix.value
     if (floorLights.enabled) return
     const domElement = renderer.domElement
-    ;(domElement.dataset.spotShadowTextureUnits = String(
+    domElement.dataset.spotShadowTextureUnits = String(
       matrixValues.length
         ? matrixValues.length > Math.max(maxVertexVaryingLights, shadowParameters.capacity)
           ? 2
           : 1
         : 0,
-    )),
-      (domElement.dataset.shadowParameterSource = matrixValues.length
-        ? matrixValues.length <= maxVertexVaryingLights
-          ? 'vertex-uniforms'
-          : matrixValues.length <= shadowParameters.capacity
-            ? 'uniform-buffer'
-            : 'data-texture'
-        : 'none')
+    )
+    domElement.dataset.shadowParameterSource = matrixValues.length
+      ? matrixValues.length <= maxVertexVaryingLights
+        ? 'vertex-uniforms'
+        : matrixValues.length <= shadowParameters.capacity
+          ? 'uniform-buffer'
+          : 'data-texture'
+      : 'none'
     if (matrixValues.length <= maxVertexVaryingLights) return
     if (matrixValues.length <= shadowParameters.capacity) {
-      shadowParameters.update(matrixValues, uniforms.userSpotShadowRect.value, uniforms.userSpotShadowParams.value),
-        // three 自己的 UBO 绑定点在更高的编号上，这里回到 0 号点重新绑一次，
-        // 免得上一帧别的 pass 把 0 号点指向了别的缓冲。
-        shadowParameters.bind()
+      shadowParameters.update(matrixValues, uniforms.userSpotShadowRect.value, uniforms.userSpotShadowParams.value)
+      // three 自己的 UBO 绑定点在更高的编号上，这里回到 0 号点重新绑一次，
+      // 免得上一帧别的 pass 把 0 号点指向了别的缓冲。
+      shadowParameters.bind()
       return
     }
     const textureHeight = nextPowerOfTwo(matrixValues.length)
@@ -2417,10 +2446,11 @@ export function createSpotShadowAtlasController({
     const data = shadowDataTexture.image.data,
       rectValues = uniforms.userSpotShadowRect.value,
       paramValues = uniforms.userSpotShadowParams.value
-    for (let lightCursor = 0; lightCursor < matrixValues.length; lightCursor++)
-      matrixValues[lightCursor].toArray(data, lightCursor * 24),
-        rectValues[lightCursor].toArray(data, lightCursor * 24 + 16),
-        paramValues[lightCursor].toArray(data, lightCursor * 24 + 20)
+    for (let lightCursor = 0; lightCursor < matrixValues.length; lightCursor++) {
+      matrixValues[lightCursor].toArray(data, lightCursor * 24)
+      rectValues[lightCursor].toArray(data, lightCursor * 24 + 16)
+      paramValues[lightCursor].toArray(data, lightCursor * 24 + 20)
+    }
     shadowDataTexture.needsUpdate = true
   }
   /**
@@ -2468,14 +2498,14 @@ export function createSpotShadowAtlasController({
   function attachFloorLightBinding(material: any) {
     const previousOnBeforeRender = material.onBeforeRender
     material.onBeforeRender = function (this: unknown, ...args: unknown[]) {
-      previousOnBeforeRender?.apply(this, args),
-        floorLights.bind(
-          args[4] as FloorLightNode,
-          args[1] as FloorLightNode,
-          args[2] as FloorCamera,
-          entryByLightKey,
-          sunEntries,
-        )
+      previousOnBeforeRender?.apply(this, args)
+      floorLights.bind(
+        args[4] as FloorLightNode,
+        args[1] as FloorLightNode,
+        args[2] as FloorCamera,
+        entryByLightKey,
+        sunEntries,
+      )
     }
   }
   function prepareMaterial(materialToPrepare: any) {
@@ -2487,48 +2517,49 @@ export function createSpotShadowAtlasController({
       return
     }
     if (materialUsesPreparedSource(materialToPrepare)) {
-      ;(materialToPrepare.defines = buildMaterialDefines(materialToPrepare)),
-        (materialToPrepare.needsUpdate = true),
-        preparedMaterialSet.add(materialToPrepare),
-        attachFloorLightBinding(materialToPrepare)
+      materialToPrepare.defines = buildMaterialDefines(materialToPrepare)
+      materialToPrepare.needsUpdate = true
+      preparedMaterialSet.add(materialToPrepare)
+      attachFloorLightBinding(materialToPrepare)
       return
     }
-    preparedMaterialSet.add(materialToPrepare), attachFloorLightBinding(materialToPrepare)
+    preparedMaterialSet.add(materialToPrepare)
+    attachFloorLightBinding(materialToPrepare)
     const previousOnBeforeCompile = materialToPrepare.onBeforeCompile,
       previousCacheKey = materialToPrepare.customProgramCacheKey?.bind(materialToPrepare)
-    ;(materialToPrepare.defines = buildMaterialDefines(materialToPrepare)),
-      (materialToPrepare.onBeforeCompile = (shader: any, rendererInstance: any) => {
-        previousOnBeforeCompile?.call(materialToPrepare, shader, rendererInstance),
-          Object.assign(shader.uniforms, uniforms, stripVisibility.uniforms),
-          (shader.vertexShader =
-            sharedDefinesChunk +
-            shader.vertexShader
-              .replace(
-                '#include <shadowmap_pars_vertex>',
-                '#include <shadowmap_pars_vertex>\n' + buildAtlasVertexParsChunk(),
-              )
-              .replace(
-                '#include <worldpos_vertex>',
-                three.ShaderChunk.worldpos_vertex.replace('#if ', '#if defined( USE_USER_SPOT_SHADOW_ATLAS ) || '),
-              )
-              .replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>\n' + buildAtlasVertexChunk())),
-          (shader.fragmentShader =
-            sharedDefinesChunk +
-            shader.fragmentShader
-              .replace(
-                '#include <lights_pars_begin>',
-                patchedLightsParsBegin + floorLightShaderPars(floorLights.capacity),
-              )
-              .replace('#include <lights_physical_pars_fragment>', patchedLightsPhysicalPars)
-              .replace(
-                '#include <shadowmap_pars_fragment>',
-                '#include <shadowmap_pars_fragment>\n' + buildAtlasFragmentChunk() + '\n' + floorDirectionalShader(),
-              )
-              .replace('#include <lights_fragment_begin>', patchedLightsFragment))
-      }),
-      (materialToPrepare.customProgramCacheKey = () =>
-        (previousCacheKey?.() || '') + '|user-spot-shadow-atlas-v17-strip-visibility'),
-      (materialToPrepare.needsUpdate = true)
+    materialToPrepare.defines = buildMaterialDefines(materialToPrepare)
+    materialToPrepare.onBeforeCompile = (shader: any, rendererInstance: any) => {
+      previousOnBeforeCompile?.call(materialToPrepare, shader, rendererInstance),
+        Object.assign(shader.uniforms, uniforms, stripVisibility.uniforms),
+        (shader.vertexShader =
+          sharedDefinesChunk +
+          shader.vertexShader
+            .replace(
+              '#include <shadowmap_pars_vertex>',
+              '#include <shadowmap_pars_vertex>\n' + buildAtlasVertexParsChunk(),
+            )
+            .replace(
+              '#include <worldpos_vertex>',
+              three.ShaderChunk.worldpos_vertex.replace('#if ', '#if defined( USE_USER_SPOT_SHADOW_ATLAS ) || '),
+            )
+            .replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>\n' + buildAtlasVertexChunk())),
+        (shader.fragmentShader =
+          sharedDefinesChunk +
+          shader.fragmentShader
+            .replace(
+              '#include <lights_pars_begin>',
+              patchedLightsParsBegin + floorLightShaderPars(floorLights.capacity),
+            )
+            .replace('#include <lights_physical_pars_fragment>', patchedLightsPhysicalPars)
+            .replace(
+              '#include <shadowmap_pars_fragment>',
+              '#include <shadowmap_pars_fragment>\n' + buildAtlasFragmentChunk() + '\n' + floorDirectionalShader(),
+            )
+            .replace('#include <lights_fragment_begin>', patchedLightsFragment))
+    }
+    materialToPrepare.customProgramCacheKey = () =>
+      (previousCacheKey?.() || '') + '|user-spot-shadow-atlas-v17-strip-visibility'
+    materialToPrepare.needsUpdate = true
   }
   const materialCloneBySource = new WeakMap(),
     materialCloneSet = new Set<{ dispose: () => void }>()
@@ -2581,33 +2612,39 @@ export function createSpotShadowAtlasController({
   }
   function syncUniforms(syncRoot = pendingRoot) {
     if (isDisposed) return 0
-    prepareRoot(syncRoot), (syncedLights = null)
+    prepareRoot(syncRoot)
+    syncedLights = null
     const matrixUniforms = uniforms.userSpotShadowMatrix.value,
       rectUniforms = uniforms.userSpotShadowRect.value,
       paramUniforms = uniforms.userSpotShadowParams.value
-    ;(matrixUniforms.length = 0), (rectUniforms.length = 0), (paramUniforms.length = 0)
+    matrixUniforms.length = 0
+    rectUniforms.length = 0
+    paramUniforms.length = 0
     let activeLightCount = 0
     for (const light of collectActiveLights(syncRoot)) {
       const lightEntry = entryByLightKey.get(spotLightKey(light))
-      if (lightEntry)
-        matrixUniforms.push(lightEntry.matrix),
-          rectUniforms.push(lightEntry.rect),
-          paramUniforms.push(
-            pooledScratch(spotParamPool, activeLightCount, () => new three.Vector4()).set(
-              lightEntry.bias,
-              lightEntry.intensity,
-              1,
-              lightEntry.normalBias,
-            ),
-          )
-      else
-        matrixUniforms.push(pooledScratch(spotMatrixPool, activeLightCount, () => new three.Matrix4())),
-          rectUniforms.push(pooledScratch(spotRectPool, activeLightCount, () => new three.Vector4())),
-          paramUniforms.push(pooledScratch(spotParamPool, activeLightCount, () => new three.Vector4()).set(0, 0, 0, 0))
+      if (lightEntry) {
+        matrixUniforms.push(lightEntry.matrix)
+        rectUniforms.push(lightEntry.rect)
+        paramUniforms.push(
+          pooledScratch(spotParamPool, activeLightCount, () => new three.Vector4()).set(
+            lightEntry.bias,
+            lightEntry.intensity,
+            1,
+            lightEntry.normalBias,
+          ),
+        )
+      } else {
+        matrixUniforms.push(pooledScratch(spotMatrixPool, activeLightCount, () => new three.Matrix4()))
+        rectUniforms.push(pooledScratch(spotRectPool, activeLightCount, () => new three.Vector4()))
+        paramUniforms.push(pooledScratch(spotParamPool, activeLightCount, () => new three.Vector4()).set(0, 0, 0, 0))
+      }
       activeLightCount++
       isBudgetAvailable && !isFallback && (light.castShadow = false)
     }
-    updateShadowParameters(), (uniforms.userSpotShadowAtlas.value = atlasTarget?.texture || null), setAtlasEnabled(true)
+    updateShadowParameters()
+    uniforms.userSpotShadowAtlas.value = atlasTarget?.texture || null
+    setAtlasEnabled(true)
     // 计数改单趟累加：`filter()` 每次 sync 都要新建一个数组。
     let enabledLightCount = 0
     for (const lightParam of paramUniforms) if (lightParam.z > 0.5) enabledLightCount++
@@ -2617,34 +2654,35 @@ export function createSpotShadowAtlasController({
     if (isDisposed || isWebglLost || !renderedScene || !renderedCamera) return
     if (floorLights.enabled)
       try {
-        directionalShadow.sync(floorLights.enabled),
-          (uniforms.userFloorDirectionalMap.value = directionalShadow.texture)
+        directionalShadow.sync(floorLights.enabled)
+        uniforms.userFloorDirectionalMap.value = directionalShadow.texture
         const activeUserLightCount = floorLights.update(renderedScene, renderedCamera, entryByLightKey, sunEntries)
         // update/prepare 可能因单层超容量把 enabled 翻成 false：此时 UBO 已不可用，
         // 必须立刻摘掉材质上的 HB_FLOOR_*，否则面光只读空缓冲、场景里灯带全黑。
         if (!floorLights.enabled) {
-          prepareRoot(renderedScene),
-            (syncedLights = null),
-            console.warn('分层灯光缓冲超容量，恢复原生灯光。'),
-            layerLightFailed(new Error('分层灯光缓冲超容量'))
+          prepareRoot(renderedScene)
+          syncedLights = null
+          console.warn('分层灯光缓冲超容量，恢复原生灯光。')
+          layerLightFailed(new Error('分层灯光缓冲超容量'))
         } else {
           layerLightRecovered() // 此前回退过才算恢复
-          ;(renderer.domElement.dataset.activeUserLights = String(activeUserLightCount ?? 0)),
-            (renderer.domElement.dataset.spotShadowTextureUnits = '1'),
-            (renderer.domElement.dataset.shadowParameterSource = 'floor-buffer'),
-            (renderer.domElement.dataset.floorDirectionalShadow = JSON.stringify(directionalShadow.stats))
+          renderer.domElement.dataset.activeUserLights = String(activeUserLightCount ?? 0)
+          renderer.domElement.dataset.spotShadowTextureUnits = '1'
+          renderer.domElement.dataset.shadowParameterSource = 'floor-buffer'
+          renderer.domElement.dataset.floorDirectionalShadow = JSON.stringify(directionalShadow.stats)
           return
         }
       } catch (floorError) {
         // 分层缓冲在驱动上不可用（UBO 分配失败 / 超容量）：退回原生灯光并重编译材质。
-        floorLights.setEnabled(false),
-          floorLights.release(),
-          prepareRoot(renderedScene),
-          (syncedLights = null),
-          console.warn('分层灯光缓冲不可用，恢复原生灯光。', floorError),
-          layerLightFailed(floorError)
+        floorLights.setEnabled(false)
+        floorLights.release()
+        prepareRoot(renderedScene)
+        syncedLights = null
+        console.warn('分层灯光缓冲不可用，恢复原生灯光。', floorError)
+        layerLightFailed(floorError)
       }
-    directionalShadow.sync(false), shadowParameters.bind()
+    directionalShadow.sync(false)
+    shadowParameters.bind()
     lightIndex ||= createRenderLightIndex()
     const renderLights = previousLights,
       renderEntries = previousEntries
@@ -2656,33 +2694,35 @@ export function createSpotShadowAtlasController({
       (renderer.domElement.dataset.lightIndexBuilds = String(lightIndex.stats.builds)),
       (renderer.domElement.dataset.lightIndexSorts = String(lightIndex.stats.sorts)))
     let isSame = syncedLights?.length === renderLights.length
-    for (let changeIndex = 0; changeIndex < renderLights.length; changeIndex++)
-      renderEntries.push(entryByLightKey.get(spotLightKey(renderLights[changeIndex]))),
-        (renderLights[changeIndex] !== syncedLights?.[changeIndex] ||
-          renderEntries[changeIndex] !== syncedEntries[changeIndex]) &&
-          (isSame = false)
+    for (let changeIndex = 0; changeIndex < renderLights.length; changeIndex++) {
+      renderEntries.push(entryByLightKey.get(spotLightKey(renderLights[changeIndex])))
+      ;(renderLights[changeIndex] !== syncedLights?.[changeIndex] ||
+        renderEntries[changeIndex] !== syncedEntries[changeIndex]) &&
+        (isSame = false)
+    }
     if (isSame) return
-    ;(previousLights = syncedLights || []),
-      (previousEntries = syncedEntries),
-      (syncedLights = renderLights),
-      (syncedEntries = renderEntries)
+    previousLights = syncedLights || []
+    previousEntries = syncedEntries
+    syncedLights = renderLights
+    syncedEntries = renderEntries
     const matrixValues = uniforms.userSpotShadowMatrix.value,
       rectValues = uniforms.userSpotShadowRect.value,
       paramValues = uniforms.userSpotShadowParams.value
     matrixValues.length = rectValues.length = paramValues.length = 0
-    for (const lightSource of renderEntries)
-      matrixValues.push(lightSource?.matrix || scratchMatrix),
-        rectValues.push(lightSource?.rect || scratchVector),
-        paramValues.push(
-          lightSource
-            ? (lightSource.uniformParams ||= new three.Vector4(
-                lightSource.bias,
-                lightSource.intensity,
-                1,
-                lightSource.normalBias,
-              ))
-            : scratchVector,
-        )
+    for (const lightSource of renderEntries) {
+      matrixValues.push(lightSource?.matrix || scratchMatrix)
+      rectValues.push(lightSource?.rect || scratchVector)
+      paramValues.push(
+        lightSource
+          ? (lightSource.uniformParams ||= new three.Vector4(
+              lightSource.bias,
+              lightSource.intensity,
+              1,
+              lightSource.normalBias,
+            ))
+          : scratchVector,
+      )
+    }
     updateShadowParameters()
   }
   function createAtlasTarget(targetSize: any) {
@@ -2704,11 +2744,11 @@ export function createSpotShadowAtlasController({
     const previousTarget = renderer.getRenderTarget(),
       previousClearColor = renderer.getClearColor(new three.Color()).clone(),
       previousClearAlpha = renderer.getClearAlpha()
-    renderer.setRenderTarget(target),
-      renderer.setClearColor(16777215, 1),
-      renderer.clear(true, false, false),
-      renderer.setRenderTarget(previousTarget),
-      renderer.setClearColor(previousClearColor, previousClearAlpha)
+    renderer.setRenderTarget(target)
+    renderer.setClearColor(16777215, 1)
+    renderer.clear(true, false, false)
+    renderer.setRenderTarget(previousTarget)
+    renderer.setClearColor(previousClearColor, previousClearAlpha)
   }
   async function yieldToScheduler() {
     return globalThis.scheduler?.yield ? globalThis.scheduler.yield() : new Promise((resolve) => setTimeout(resolve, 0))
@@ -2754,9 +2794,9 @@ export function createSpotShadowAtlasController({
     ) {
       yield* directionalShadow.buildSteps(buildRoot, () => buildRevision === revision && !isDisposed && !isWebglLost, {
         reuse: true,
-      }),
-        syncUniforms(buildRoot),
-        requestFrame()
+      })
+      syncUniforms(buildRoot)
+      requestFrame()
       return
     }
     const maxTextureSize = toPositiveInt(renderer.capabilities?.maxTextureSize, 4096),
@@ -2774,15 +2814,15 @@ export function createSpotShadowAtlasController({
       previousRenderTarget = renderer.getRenderTarget()
     isBuilding = true
     try {
-      prepareRoot(buildRoot),
-        (nextAtlasTarget = createAtlasTarget(layout.size)),
-        renderer.initRenderTarget(nextAtlasTarget),
-        clearAtlasTarget(nextAtlasTarget),
-        (scratchTarget ||= new three.WebGLRenderTarget(1, 1, {
-          depthBuffer: true,
-          stencilBuffer: false,
-        })),
-        setAtlasEnabled(false)
+      prepareRoot(buildRoot)
+      nextAtlasTarget = createAtlasTarget(layout.size)
+      renderer.initRenderTarget(nextAtlasTarget)
+      clearAtlasTarget(nextAtlasTarget)
+      scratchTarget ||= new three.WebGLRenderTarget(1, 1, {
+        depthBuffer: true,
+        stencilBuffer: false,
+      })
+      setAtlasEnabled(false)
       for (let lightCursor = 0; lightCursor < atlasLights.length; lightCursor += 1) {
         if (buildRevision !== revision) return
         const activeLight = atlasLights[lightCursor] as any,
@@ -2807,20 +2847,20 @@ export function createSpotShadowAtlasController({
               ),
             ),
             new three.Vector2(targetTile.x, targetTile.y),
-          ),
-            nextEntryByLightKey.set(lightKey, {
-              ...previousEntry,
-              tile: {
-                ...targetTile,
-              },
-              rect: new three.Vector4(
-                (targetTile.x + 0.5) / layout.size,
-                (targetTile.y + 0.5) / layout.size,
-                Math.max(0, targetTile.size - 1) / layout.size,
-                Math.max(0, targetTile.size - 1) / layout.size,
-              ),
-            }),
-            yield
+          )
+          nextEntryByLightKey.set(lightKey, {
+            ...previousEntry,
+            tile: {
+              ...targetTile,
+            },
+            rect: new three.Vector4(
+              (targetTile.x + 0.5) / layout.size,
+              (targetTile.y + 0.5) / layout.size,
+              Math.max(0, targetTile.size - 1) / layout.size,
+              Math.max(0, targetTile.size - 1) / layout.size,
+            ),
+          })
+          yield
           continue
         }
         const lightState = {
@@ -2830,17 +2870,17 @@ export function createSpotShadowAtlasController({
           target: renderer.getRenderTarget(),
         }
         try {
-          ;(activeLight.visible = true),
-            (activeLight.intensity = Math.max(
-              Number(activeLight.userData?.lightOnIntensity || activeLight.intensity || 1),
-              0.001,
-            )),
-            (activeLight.castShadow = true),
-            (activeLight.shadow.autoUpdate = false),
-            (activeLight.shadow.needsUpdate = true),
-            renderer.setRenderTarget(scratchTarget),
-            // 只渲这一盏灯的阴影 pass：整帧渲染会把可见色也画一遍，大户型上贵得多。
-            renderFloorDepth(activeLight)
+          activeLight.visible = true
+          activeLight.intensity = Math.max(
+            Number(activeLight.userData?.lightOnIntensity || activeLight.intensity || 1),
+            0.001,
+          )
+          activeLight.castShadow = true
+          activeLight.shadow.autoUpdate = false
+          activeLight.shadow.needsUpdate = true
+          renderer.setRenderTarget(scratchTarget)
+          // 只渲这一盏灯的阴影 pass：整帧渲染会把可见色也画一遍，大户型上贵得多。
+          renderFloorDepth(activeLight)
           const shadowTexture = activeLight.shadow?.map?.texture
           if (!shadowTexture) throw new Error('灯光 ' + lightKey + ' 未生成阴影贴图。')
           textureCopy.copy(
@@ -2868,11 +2908,11 @@ export function createSpotShadowAtlasController({
             intensity: Number(activeLight.shadow.intensity ?? 1),
           })
         } finally {
-          ;(activeLight.visible = lightState.visible),
-            (activeLight.intensity = lightState.intensity),
-            (activeLight.castShadow = isBudgetAvailable && !isFallback ? false : lightState.castShadow),
-            disposeShadowTargets(activeLight),
-            renderer.setRenderTarget(lightState.target)
+          activeLight.visible = lightState.visible
+          activeLight.intensity = lightState.intensity
+          activeLight.castShadow = isBudgetAvailable && !isFallback ? false : lightState.castShadow
+          disposeShadowTargets(activeLight)
+          renderer.setRenderTarget(lightState.target)
         }
         yield
       }
@@ -2882,20 +2922,22 @@ export function createSpotShadowAtlasController({
         reuse: reuse,
       })
       if (buildRevision !== revision) return
-      atlasTarget?.dispose?.(), (atlasTarget = nextAtlasTarget), entryByLightKey.clear()
+      atlasTarget?.dispose?.()
+      atlasTarget = nextAtlasTarget
+      entryByLightKey.clear()
       for (const [lightKey, atlasEntry] of nextEntryByLightKey) entryByLightKey.set(lightKey, atlasEntry)
       uniforms.userSpotShadowAtlas.value = atlasTarget.texture
       const domElement = renderer.domElement
-      ;(domElement.dataset.spotShadowMode = 'atlas'),
-        (domElement.dataset.spotShadowAtlasSize = String(layout.size)),
-        (domElement.dataset.spotShadowAtlasLights = String(entryByLightKey.size))
+      domElement.dataset.spotShadowMode = 'atlas'
+      domElement.dataset.spotShadowAtlasSize = String(layout.size)
+      domElement.dataset.spotShadowAtlasLights = String(entryByLightKey.size)
     } finally {
-      renderer.setRenderTarget(previousRenderTarget),
-        atlasTarget !== nextAtlasTarget && nextAtlasTarget?.dispose(),
-        (isBuilding = false),
-        isDisposed || isWebglLost
-          ? disposeAtlases()
-          : (syncUniforms(pendingRoot), isDirty && !buildTimer && scheduleBuild(0), requestFrame())
+      renderer.setRenderTarget(previousRenderTarget)
+      atlasTarget !== nextAtlasTarget && nextAtlasTarget?.dispose()
+      isBuilding = false
+      isDisposed || isWebglLost
+        ? disposeAtlases()
+        : (syncUniforms(pendingRoot), isDirty && !buildTimer && scheduleBuild(0), requestFrame())
     }
   }
   async function runAtlasBuild(buildRoot: unknown, buildRevision: number) {
@@ -2931,14 +2973,14 @@ export function createSpotShadowAtlasController({
   function reportBuildFailure(error: unknown, failedRoot: unknown) {
     if (isDisposed || isWebglLost || failedRoot !== pendingRoot) return
     const failedRevision = revision
-    ;(isFallback = true),
-      (isDirty = false),
-      clearTimeout(buildTimer),
-      (buildTimer = 0),
-      floorLights.setEnabled(false),
-      disposeAtlases(),
-      prepareRoot(failedRoot),
-      syncUniforms(failedRoot)
+    isFallback = true
+    isDirty = false
+    clearTimeout(buildTimer)
+    buildTimer = 0
+    floorLights.setEnabled(false)
+    disposeAtlases()
+    prepareRoot(failedRoot)
+    syncUniforms(failedRoot)
     try {
       !isWebglLost &&
         failedRoot === pendingRoot &&
@@ -2956,10 +2998,10 @@ export function createSpotShadowAtlasController({
     } catch {
       /* 诊断上报 best-effort：上报失败不应掩盖后面的渲染回退（真正的 console.error 在 catch 之外） */
     }
-    console.error(error),
-      (renderer.domElement.dataset.spotShadowMode = 'fallback'),
-      onFallback(failedRoot),
-      requestFrame()
+    console.error(error)
+    renderer.domElement.dataset.spotShadowMode = 'fallback'
+    onFallback(failedRoot)
+    requestFrame()
   }
   /** 上一次回退后，新的 schedule 到了就再给分层路径一次机会。 */
   function retryFloorLightsIfFallback() {
@@ -2995,9 +3037,11 @@ export function createSpotShadowAtlasController({
    */
   function prepareLayout(prepareRootNode: unknown, { reuse: prepareReuse = true } = {}) {
     if (isDisposed || isWebglLost || !isEnabled || !isBudgetAvailable || !floorLights.available) return false
-    ;(revision += 1), (isDirty = false)
+    revision += 1
+    isDirty = false
     const prepareRevision = revision
-    ;(pendingRoot = prepareRootNode), retryFloorLightsIfFallback()
+    pendingRoot = prepareRootNode
+    retryFloorLightsIfFallback()
     try {
       for (const _step of rebuildAtlasSteps(prepareRootNode, prepareRevision, {
         reuse: prepareReuse,
@@ -3011,10 +3055,10 @@ export function createSpotShadowAtlasController({
   }
   /** 楼层被删掉时同步清掉它的阴影层与图集条目。 */
   function forgetFloor(floorId: string) {
-    directionalShadow.forgetFloor(floorId),
-      [...entryByLightKey].forEach(([lightKey, atlasEntry]) => {
-        atlasEntry.light && objectFloorId(atlasEntry.light) === floorId && entryByLightKey.delete(lightKey)
-      })
+    directionalShadow.forgetFloor(floorId)
+    ;[...entryByLightKey].forEach(([lightKey, atlasEntry]) => {
+      atlasEntry.light && objectFloorId(atlasEntry.light) === floorId && entryByLightKey.delete(lightKey)
+    })
   }
   let lastRoot: any = null,
     lastRevision = -1,
@@ -3027,8 +3071,8 @@ export function createSpotShadowAtlasController({
     if (floorLights.enabled && !directionalShadow.refresh(viewBoxes)) {
       schedule(refreshRoot, {
         delay: 0,
-      }),
-        floorLights.invalidateFrame()
+      })
+      floorLights.invalidateFrame()
       return false
     }
     floorLights.invalidateFrame()
@@ -3098,9 +3142,11 @@ export function createSpotShadowAtlasController({
             !refreshLight.shadow.map?.texture)
           )
             return false
-          ;(update.texture = refreshLight.shadow.map.texture), update.matrix.copy(refreshLight.shadow.matrix)
+          update.texture = refreshLight.shadow.map.texture
+          update.matrix.copy(refreshLight.shadow.matrix)
         } finally {
-          ;(refreshLight.castShadow = update.cast), (refreshLight.visible = update.visible)
+          refreshLight.castShadow = update.cast
+          refreshLight.visible = update.visible
         }
       }
       for (const { texture: texture, entry: updatedEntry, matrix: lightMatrix, lightWorld } of updates) {
@@ -3110,28 +3156,28 @@ export function createSpotShadowAtlasController({
           atlasTarget.texture,
           new three.Box2(new three.Vector2(0, 0), new three.Vector2(tileDefinition.size, tileDefinition.size)),
           new three.Vector2(tileDefinition.x, tileDefinition.y),
-        ),
-          updatedEntry.matrix.copy(lightMatrix),
-          updatedEntry.lightWorld?.copy(lightWorld)
+        )
+        updatedEntry.matrix.copy(lightMatrix)
+        updatedEntry.lightWorld?.copy(lightWorld)
       }
       updateShadowParameters()
     } finally {
       for (const previousUpdate of updates) {
         const { light: restoreLight } = previousUpdate
-        ;(restoreLight.castShadow = previousUpdate.cast),
-          (restoreLight.visible = previousUpdate.visible),
-          (restoreLight.shadow.autoUpdate = previousUpdate.autoUpdate),
-          (restoreLight.shadow.needsUpdate = previousUpdate.needsUpdate),
-          restoreLight.shadow.map !== previousUpdate.map && restoreLight.shadow.map?.dispose(),
-          restoreLight.shadow.mapPass !== previousUpdate.mapPass && restoreLight.shadow.mapPass?.dispose(),
-          (restoreLight.shadow.map = previousUpdate.map),
-          (restoreLight.shadow.mapPass = previousUpdate.mapPass)
+        restoreLight.castShadow = previousUpdate.cast
+        restoreLight.visible = previousUpdate.visible
+        restoreLight.shadow.autoUpdate = previousUpdate.autoUpdate
+        restoreLight.shadow.needsUpdate = previousUpdate.needsUpdate
+        restoreLight.shadow.map !== previousUpdate.map && restoreLight.shadow.map?.dispose()
+        restoreLight.shadow.mapPass !== previousUpdate.mapPass && restoreLight.shadow.mapPass?.dispose()
+        restoreLight.shadow.map = previousUpdate.map
+        restoreLight.shadow.mapPass = previousUpdate.mapPass
       }
-      ;(renderer.shadowMap.enabled = rendererState.enabled),
-        (renderer.shadowMap.autoUpdate = rendererState.autoUpdate),
-        (renderer.shadowMap.needsUpdate = rendererState.needsUpdate),
-        restoreRendererTargetState(renderer, rendererState.targetState),
-        renderer.setClearColor(rendererState.clear, rendererState.alpha)
+      renderer.shadowMap.enabled = rendererState.enabled
+      renderer.shadowMap.autoUpdate = rendererState.autoUpdate
+      renderer.shadowMap.needsUpdate = rendererState.needsUpdate
+      restoreRendererTargetState(renderer, rendererState.targetState)
+      renderer.setClearColor(rendererState.clear, rendererState.alpha)
     }
     return (
       (renderer.domElement.dataset.curtainShadowUpdates = String(
@@ -3142,14 +3188,14 @@ export function createSpotShadowAtlasController({
   }
   function setEnabled(nextEnabled: any) {
     if (isDisposed) return
-    ;(isEnabled = nextEnabled !== false),
-      floorLights.setEnabled(isEnabled && isBudgetAvailable && !isFallback && !isPatchIncompatible),
-      directionalShadow.sync(floorLights.enabled),
-      // 开关会整体重写材质的 HB_FLOOR_* 补丁集合：必须重新遍历。
-      (preparedTreeRevision += 1),
-      prepareRoot(pendingRoot || lastPreparedRoot),
-      setAtlasEnabled(true),
-      requestFrame()
+    isEnabled = nextEnabled !== false
+    floorLights.setEnabled(isEnabled && isBudgetAvailable && !isFallback && !isPatchIncompatible)
+    directionalShadow.sync(floorLights.enabled)
+    // 开关会整体重写材质的 HB_FLOOR_* 补丁集合：必须重新遍历。
+    preparedTreeRevision += 1
+    prepareRoot(pendingRoot || lastPreparedRoot)
+    setAtlasEnabled(true)
+    requestFrame()
   }
   /**
    * 性能预算开关。关掉时立即作废本轮建图（revision 自增让编译中的任务自行退出），
@@ -3172,29 +3218,29 @@ export function createSpotShadowAtlasController({
         true)
   }
   function disposeAtlases() {
-    textureCopy.release(),
-      atlasTarget?.dispose(),
-      scratchTarget?.dispose(),
-      shadowDataTexture?.dispose(),
-      depthMesh?.geometry.dispose(),
-      depthMesh?.material.dispose(),
-      (depthScene = null),
-      (depthMesh = null),
-      (shadowDataTexture = null),
-      (uniforms.userSpotShadowData.value = null),
-      shadowParameters.release(),
-      floorLights.release(),
-      directionalShadow.release(),
-      (uniforms.userFloorDirectionalMap.value = null),
-      (renderer.domElement.dataset.spotShadowAtlasSize = '0'),
-      (renderer.domElement.dataset.spotShadowAtlasLights = '0'),
-      (renderer.domElement.dataset.floorDirectionalShadow = JSON.stringify(directionalShadow.stats)),
-      (syncedLights = null),
-      (atlasTarget = null),
-      (scratchTarget = null),
-      entryByLightKey.clear(),
-      (uniforms.userSpotShadowAtlas.value = null),
-      setAtlasEnabled(false)
+    textureCopy.release()
+    atlasTarget?.dispose()
+    scratchTarget?.dispose()
+    shadowDataTexture?.dispose()
+    depthMesh?.geometry.dispose()
+    depthMesh?.material.dispose()
+    depthScene = null
+    depthMesh = null
+    shadowDataTexture = null
+    uniforms.userSpotShadowData.value = null
+    shadowParameters.release()
+    floorLights.release()
+    directionalShadow.release()
+    uniforms.userFloorDirectionalMap.value = null
+    renderer.domElement.dataset.spotShadowAtlasSize = '0'
+    renderer.domElement.dataset.spotShadowAtlasLights = '0'
+    renderer.domElement.dataset.floorDirectionalShadow = JSON.stringify(directionalShadow.stats)
+    syncedLights = null
+    atlasTarget = null
+    scratchTarget = null
+    entryByLightKey.clear()
+    uniforms.userSpotShadowAtlas.value = null
+    setAtlasEnabled(false)
   }
   function setWebglLost(webglLost: any) {
     isDisposed ||
@@ -3213,22 +3259,24 @@ export function createSpotShadowAtlasController({
   }
   function dispose() {
     if (!isDisposed) {
-      ;(isDisposed = true), (revision += 1), (isDirty = false)
+      isDisposed = true
+      revision += 1
+      isDirty = false
       for (const clonedMaterial of materialCloneSet) clonedMaterial.dispose()
-      materialCloneSet.clear(),
-        clearTimeout(buildTimer),
-        (buildTimer = 0),
-        (pendingRoot = null),
-        lightIndex?.dispose(),
-        (lastRoot = null),
-        (trackedLights = []),
-        (syncedLights = null),
-        (syncedEntries = []),
-        (previousLights = []),
-        (previousEntries = []),
-        floorLights.dispose(),
-        directionalShadow.dispose(),
-        isBuilding || disposeAtlases()
+      materialCloneSet.clear()
+      clearTimeout(buildTimer)
+      buildTimer = 0
+      pendingRoot = null
+      lightIndex?.dispose()
+      lastRoot = null
+      trackedLights = []
+      syncedLights = null
+      syncedEntries = []
+      previousLights = []
+      previousEntries = []
+      floorLights.dispose()
+      directionalShadow.dispose()
+      isBuilding || disposeAtlases()
     }
   }
 
@@ -3236,7 +3284,8 @@ export function createSpotShadowAtlasController({
   if (syncBeforeRender || floorLights.capacity) {
     const previousOnBeforeRender = scene.onBeforeRender
     scene.onBeforeRender = function (...args: any[]) {
-      previousOnBeforeRender?.apply(this, args), syncRenderLights(args[1] || scene, args[2] || camera)
+      previousOnBeforeRender?.apply(this, args)
+      syncRenderLights(args[1] || scene, args[2] || camera)
     }
   }
   return {
@@ -3338,7 +3387,9 @@ function createShadowParameterBuffer(gl: ShadowParameterGL | null | undefined): 
     staging: Float32Array | null = null
 
   function release() {
-    buffer && gl?.deleteBuffer(buffer), (buffer = null), (staging = null)
+    buffer && gl?.deleteBuffer(buffer)
+    buffer = null
+    staging = null
   }
 
   return {
@@ -3348,7 +3399,8 @@ function createShadowParameterBuffer(gl: ShadowParameterGL | null | undefined): 
       if (!buffer) {
         if (((buffer = gl.createBuffer()), !buffer)) return false
         staging = new Float32Array(capacity * FLOATS_PER_LIGHT)
-        gl.bindBuffer(gl.UNIFORM_BUFFER, buffer), gl.bufferData(gl.UNIFORM_BUFFER, staging.byteLength, gl.DYNAMIC_DRAW)
+        gl.bindBuffer(gl.UNIFORM_BUFFER, buffer)
+        gl.bufferData(gl.UNIFORM_BUFFER, staging.byteLength, gl.DYNAMIC_DRAW)
       }
       if (!staging) return false
       for (let lightIndex = 0; lightIndex < matrices.length; lightIndex++) {

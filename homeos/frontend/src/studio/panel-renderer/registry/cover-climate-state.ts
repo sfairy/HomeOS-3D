@@ -9,7 +9,7 @@ import {
 } from '@/studio/shared/device'
 import { entityPowerIsOn } from '../entity-power'
 import { lightRealtimeCapabilities } from '@/studio/shared/device'
-import { resolveStatePayload, isActiveStateText } from './sync-family'
+import { resolveStatePayload, isActiveStateText } from './contracts'
 import { formatNumericValue } from '../controls/line-chart-runtime'
 
 type RenderPropertyBag = any

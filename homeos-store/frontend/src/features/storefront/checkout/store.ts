@@ -8,9 +8,10 @@ import { errorMessage, type StoreOrder } from "@store/shared/store-types";
 import { formatCents } from "@store/shared/money";
 import { retryAfterSeconds, withRetryHint } from "@store/shared/api/error";
 import { createEpochGuard } from "@store/features/storefront/catalog/async-guard";
-import { logAndIgnore } from "@store/shared/best-effort";
+import { logAndIgnore, reportBestEffort } from "@store/shared/best-effort";
 import { useSessionStore } from "@store/shared/session";
 import { useStoreToast } from "@store/shared/toast";
+import { createVisibilityInterval, type VisibilityInterval } from "@store/shared/visibility-timer";
 
 const CHANNEL_KICKERS: Record<string, string> = {
   alipay: "Alipay",
@@ -29,7 +30,9 @@ const STATUS_LABELS: Record<string, string> = {
   cancelled: "订单已取消",
   expired: "订单已过期",
   payment_failed: "支付下单失败",
-  fulfillment_failed: "已支付，正在人工处理",
+  fulfillment_failed: "已支付，但发货失败，需人工处理",
+  refunded: "订单已退款",
+  partially_refunded: "订单已部分退款",
 };
 
 function orderRemainingSeconds(expiresAt?: string | null) {
@@ -75,8 +78,12 @@ export const useOrderStore = defineStore("order", () => {
   const paymentHint = ref("");
 
   let pollTimer: number | null = null;
-  let countdownTimer: number | null = null;
-  let pendingTimer: number | null = null;
+  let visibilityWake: (() => void) | null = null;
+  let pendingTicker: VisibilityInterval | null = null;
+  let countdownTickHandler: () => void = () => {};
+  const countdownTicker = createVisibilityInterval(() => {
+    countdownTickHandler();
+  }, 1000);
   /** 连续查询失败次数：用于「失败很多次但仍一声不吭」的场景给一次非阻塞提示。只在拿到一次成功响应时归零。 */
   let pollFailures = 0;
   /** 轮询世代守卫：开始/关闭一次支付会话时换代。在途的订单查询响应会带上取号时的世代，世代不一致说明弹窗已关闭或已换单，该响应必须整体丢弃——否则会出现「用户已关闭支付弹窗，仍在途的轮询把订单写回currentOrder，并在 fulfilled 时把整页跳转到账号中心」。 */
@@ -85,14 +92,17 @@ export const useOrderStore = defineStore("order", () => {
   function stopPolling() {
     pollGuard.invalidate();
     if (pollTimer !== null) window.clearTimeout(pollTimer);
-    if (countdownTimer !== null) window.clearInterval(countdownTimer);
     pollTimer = null;
-    countdownTimer = null;
+    if (visibilityWake) {
+      document.removeEventListener("visibilitychange", visibilityWake);
+      visibilityWake = null;
+    }
+    countdownTicker.stop();
   }
 
   function stopPendingCountdown() {
-    if (pendingTimer !== null) window.clearInterval(pendingTimer);
-    pendingTimer = null;
+    pendingTicker?.stop();
+    pendingTicker = null;
   }
 
   function nonPendingLabel(order: StoreOrder): string {
@@ -109,7 +119,7 @@ export const useOrderStore = defineStore("order", () => {
   function finishSettlement(label: string, refreshReason: string, markDone: boolean) {
     if (markDone) statusDone.value = true;
     toast.show(label);
-    void session.load().catch(logAndIgnore(refreshReason));
+    void session.load(true).catch(logAndIgnore(refreshReason));
     window.setTimeout(() => {
       window.location.assign("/user/dashboard/index");
     }, 800);
@@ -166,32 +176,49 @@ export const useOrderStore = defineStore("order", () => {
     pollFailures = 0;
     const epoch = pollGuard.begin();
     const updateCountdown = () => {
-      const remaining = orderRemainingSeconds(currentOrder.value?.expiresAt || order.expiresAt);
+      const current = currentOrder.value;
+      if (!current || (current.status && current.status !== "pending")) {
+        countdownTicker.stop();
+        return;
+      }
+      const remaining = orderRemainingSeconds(current.expiresAt || order.expiresAt);
       if (remaining > 0) return;
-      if (countdownTimer !== null) window.clearInterval(countdownTimer);
-      countdownTimer = null;
+      countdownTicker.stop();
       paymentStatus.value = "正在自动关闭订单…";
       void pollOrder(order.orderNo || "", order.lookupToken, { epoch });
     };
-    countdownTimer = window.setInterval(updateCountdown, 1000);
+    countdownTickHandler = updateCountdown;
+    countdownTicker.start();
 
     const pollStartedAt = Date.now();
     const scheduleNextPoll = () => {
       if (pollTimer !== null) window.clearTimeout(pollTimer);
       if (!pollGuard.isCurrent(epoch)) return;
       const status = currentOrder.value?.status;
-      if (status && status !== "pending") return;
+      const waitingManualCard = status === "paid" && currentOrder.value?.fulfillmentMode === "manual";
+      // 只有 pending 与「人工履约已支付待发卡」需要继续轮询；其它终态/失败态停止。
+      if (status && status !== "pending" && !waitingManualCard) return;
       const elapsed = Date.now() - pollStartedAt;
-      const delay = elapsed < 60_000 ? 3000 : 8000;
+      const delay = waitingManualCard ? 6000 : elapsed < 60_000 ? 3000 : 8000;
       pollTimer = window.setTimeout(async () => {
         pollTimer = null;
         if (!pollGuard.isCurrent(epoch)) return;
-        if (!document.hidden) {
-          await pollOrder(order.orderNo || "", order.lookupToken, {
-            reconcile: false,
-            epoch,
-          });
+        // 页面隐藏时不再空转续期定时器：挂一次性可见监听，切回标签页后再恢复轮询链。
+        if (document.hidden) {
+          const wake = () => {
+            if (document.hidden) return;
+            document.removeEventListener("visibilitychange", wake);
+            visibilityWake = null;
+            if (pollGuard.isCurrent(epoch)) scheduleNextPoll();
+          };
+          visibilityWake = wake;
+          document.addEventListener("visibilitychange", wake);
+          return;
         }
+        await pollOrder(order.orderNo || "", order.lookupToken, {
+          reconcile: false,
+          epoch,
+        });
         scheduleNextPoll();
       }, delay);
     };
@@ -238,6 +265,7 @@ export const useOrderStore = defineStore("order", () => {
         statusDone.value = true;
         stopPolling();
         toast.show(label);
+        void session.load(true).catch(logAndIgnore("订单履约后刷新账号数据"));
         // 只有「支付弹窗还开着」才跳去账号中心。用户如果已经切走（关弹窗 / 去后台），这里再 `location.assign` 就会把人从正在看的页面强行拽走 —— 那是一次无关的导航。
         if (paymentOpen.value) {
           window.setTimeout(() => {
@@ -245,10 +273,26 @@ export const useOrderStore = defineStore("order", () => {
           }, 800);
         }
       }
-      if (["expired", "payment_failed", "cancelled"].includes(order.status || "")) {
+      if (order.status === "paid" && order.fulfillmentMode === "manual") {
+        // 人工履约：二维码已无用，停止倒计时，但保留低频订单轮询等待管理员发卡；同时刷新账号页可感知最新状态。
+        countdownTicker.stop();
+        paymentStatus.value = "支付成功，等待管理员发卡";
+        void session.load(true).catch(logAndIgnore("人工履约支付后刷新账号数据"));
+      }
+      if (
+        ["expired", "payment_failed", "cancelled", "fulfillment_failed", "refunded", "partially_refunded"].includes(
+          order.status || "",
+        )
+      ) {
         stopPolling();
         paymentOpen.value = false;
         if (order.status === "expired") toast.show("订单已超时关闭，库存和优惠码已释放。", "err");
+        else if (order.status === "fulfillment_failed") {
+          toast.show("支付已到账，但发货失败，请联系客服人工处理。", "err");
+        } else if (order.status === "refunded" || order.status === "partially_refunded") {
+          toast.show(label, "warning");
+        }
+        void session.load(true).catch(logAndIgnore("订单终态后刷新账号数据"));
       }
       return true;
     } catch (error) {
@@ -292,11 +336,11 @@ export const useOrderStore = defineStore("order", () => {
         } else if (["expired", "cancelled", "payment_failed"].includes(status)) {
           toast.show("原订单已自动关闭，现在可以重新下单。");
         }
-        void session.load().catch(logAndIgnore("订单关闭后刷新账号数据"));
+        void session.load(true).catch(logAndIgnore("订单关闭后刷新账号数据"));
       })();
     };
-    update();
-    pendingTimer = window.setInterval(update, 1000);
+    pendingTicker = createVisibilityInterval(update, 1000);
+    pendingTicker.start();
   }
 
   function closePendingOrder() {
@@ -314,13 +358,13 @@ export const useOrderStore = defineStore("order", () => {
     toast.show("订单已取消，库存和优惠码已释放。");
     closePayment();
     closePendingOrder();
-    await session.load().catch(logAndIgnore("取消订单后刷新账号数据"));
+    await session.load(true).catch(logAndIgnore("取消订单后刷新账号数据"));
   }
 
   async function archiveOrder(orderNo: string) {
     await api(`/orders/${encodeURIComponent(orderNo)}/archive`, { method: "POST" });
     toast.show("订单记录已清除。");
-    await session.load().catch(logAndIgnore("归档订单后刷新账号数据"));
+    await session.load(true).catch(logAndIgnore("归档订单后刷新账号数据"));
   }
 
   async function createOrder(productId: string, payload: Record<string, unknown>, expectedCents?: number) {
@@ -342,11 +386,28 @@ export const useOrderStore = defineStore("order", () => {
         typeof order.amountCents === "number" &&
         order.amountCents !== expectedCents
       ) {
-        toast.show(
-          `价格已更新为 ${formatCents(order.amountCents)}（页面原显示 ${formatCents(expectedCents)}），已保留待支付订单，请确认后重新下单。`,
-          "warning",
-        );
-        return order;
+        // 不得静默留下已占库存/优惠码的待支付单：先撤销该 pending 单并刷新会话，让用户按新价格重新确认。
+        try {
+          await api(`/orders/${encodeURIComponent(order.orderNo || "")}/cancel`, {
+            method: "POST",
+            headers: order.lookupToken ? { "X-Order-Token": order.lookupToken } : {},
+          });
+          toast.show(
+            `价格已更新为 ${formatCents(order.amountCents)}（页面原显示 ${formatCents(expectedCents)}），原待支付订单已取消，请确认新价格后重新下单。`,
+            "warning",
+          );
+          await session.load(true).catch(logAndIgnore("价格变更取消订单后刷新账号数据"));
+          return null;
+        } catch (cancelError) {
+          reportBestEffort("价格变更后取消待支付订单失败，改为展示该订单", cancelError);
+          toast.show(
+            `价格已更新为 ${formatCents(order.amountCents)}（页面原显示 ${formatCents(expectedCents)}），请确认该待支付订单后再付款。`,
+            "warning",
+          );
+          await session.load(true).catch(logAndIgnore("价格变更后刷新账号数据"));
+          showPendingOrder(order);
+          return order;
+        }
       }
       await showPayment(order);
       return order;

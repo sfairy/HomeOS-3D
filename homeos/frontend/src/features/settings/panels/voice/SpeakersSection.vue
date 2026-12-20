@@ -203,6 +203,7 @@ import {
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { logger } from '@/kernel/core/logger'
 import { createVisibilityInterval, type VisibilityTimerHandle } from '@/kernel/core/visibility-timer'
+import { copyTextToClipboard } from '@homeos/shared/utils/clipboard'
 import './speakers-section.css'
 
 /** 「本机模拟配对」用的假终端 id：固定值便于在列表里一眼认出并吊销。 */
@@ -325,13 +326,8 @@ function flashCopyLabel(text: string) {
 async function copyCode() {
   const code = pendingCode.value?.pairingCode
   if (!code) return
-  try {
-    await navigator.clipboard.writeText(code)
-    flashCopyLabel('已复制')
-  } catch {
-    // 剪贴板在非安全上下文不可用：让用户手动选中即可，不当作错误（码本身设了 `user-select: all`，点一下就整段选中）。
-    flashCopyLabel('请手动复制')
-  }
+  // 剪贴板在非安全上下文不可用：让用户手动选中即可，不当作错误（码本身设了 `user-select: all`，点一下就整段选中）。
+  flashCopyLabel((await copyTextToClipboard(code)) ? '已复制' : '请手动复制')
 }
 
 /** 本机模拟配对：用当前配对码当场兑换一次，验证「发码 → 换凭证 → 列表出现」整条链路。 */

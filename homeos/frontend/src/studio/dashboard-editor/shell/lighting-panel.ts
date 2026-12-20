@@ -186,38 +186,40 @@ export function lightStatisticsIconCopyError(deps: LightingPanelDeps, lightStati
     (deps.projectContentLockFieldsElement.hidden = !isPreviewActiveActive),
     deps.projectCanvasFieldsElement.classList.remove('fixed', 'name-only'),
     !isClosed && !isPreviewActiveActive)
-  )
-    (deps.editorCtx.isAspectLockedState = 2778),
-      (deps.editorCtx.isAspectLockedValue = 1940),
-      (deps.editorCtx.isAspectLocked = false),
-      (deps.editorCtx.lockedCanvasWidthState = 2778),
-      (deps.editorCtx.lockedCanvasWidth = 1940),
-      (deps.projectCanvasWidthElement.value = '2778'),
-      (deps.projectCanvasHeightElement.value = '1940'),
-      deps.lightStatisticsEntityListClickEvent(),
-      deps.targetPageCandidate()
-  else {
-    if (isClosed)
-      (deps.projectCanvasFieldsElement.hidden = false), deps.projectCanvasFieldsElement.classList.add('name-only')
-    else {
+  ) {
+    deps.editorCtx.isAspectLockedState = 2778
+    deps.editorCtx.isAspectLockedValue = 1940
+    deps.editorCtx.isAspectLocked = false
+    deps.editorCtx.lockedCanvasWidthState = 2778
+    deps.editorCtx.lockedCanvasWidth = 1940
+    deps.projectCanvasWidthElement.value = '2778'
+    deps.projectCanvasHeightElement.value = '1940'
+    deps.lightStatisticsEntityListClickEvent()
+    deps.targetPageCandidate()
+  } else {
+    if (isClosed) {
+      deps.projectCanvasFieldsElement.hidden = false
+      deps.projectCanvasFieldsElement.classList.add('name-only')
+    } else {
       deps.editorCtx.resizeWarningResolveState = ''
       const lightStatisticsIconOptionElement = Number(deps.editorCtx.activeProject?.document?.canvas?.width || 2778),
         lightStatisticsEntityOptionElement = Number(deps.editorCtx.activeProject?.document?.canvas?.height || 1940)
-      ;(deps.editorCtx.isAspectLockedState = lightStatisticsIconOptionElement),
-        (deps.editorCtx.isAspectLockedValue = lightStatisticsEntityOptionElement),
-        (deps.editorCtx.isAspectLocked = true),
-        (deps.editorCtx.lockedCanvasWidthState = lightStatisticsIconOptionElement),
-        (deps.editorCtx.lockedCanvasWidth = lightStatisticsEntityOptionElement),
-        (deps.projectCanvasFieldsElement.hidden = false),
-        (deps.projectCanvasWidthElement.value = String(lightStatisticsIconOptionElement)),
-        (deps.projectCanvasHeightElement.value = String(lightStatisticsEntityOptionElement)),
-        (deps.projectCanvasHintElement.textContent =
-          '默认会同步调整所有页面、控件和弹窗；勾选“锁定控件大小及位置”后保留普通控件的位置和尺寸，3D 交互外框始终跟随画布宽高。'),
-        deps.lightStatisticsEntityListClickEvent(),
-        deps.imageEntityDraftDocument(false)
+      deps.editorCtx.isAspectLockedState = lightStatisticsIconOptionElement
+      deps.editorCtx.isAspectLockedValue = lightStatisticsEntityOptionElement
+      deps.editorCtx.isAspectLocked = true
+      deps.editorCtx.lockedCanvasWidthState = lightStatisticsIconOptionElement
+      deps.editorCtx.lockedCanvasWidth = lightStatisticsEntityOptionElement
+      deps.projectCanvasFieldsElement.hidden = false
+      deps.projectCanvasWidthElement.value = String(lightStatisticsIconOptionElement)
+      deps.projectCanvasHeightElement.value = String(lightStatisticsEntityOptionElement)
+      deps.projectCanvasHintElement.textContent =
+        '默认会同步调整所有页面、控件和弹窗；勾选“锁定控件大小及位置”后保留普通控件的位置和尺寸，3D 交互外框始终跟随画布宽高。'
+      deps.lightStatisticsEntityListClickEvent()
+      deps.imageEntityDraftDocument(false)
     }
   }
-  deps.setSettingsMessage(deps.projectMessageElement, ''), deps.projectDialogElement.showModal()
+  deps.setSettingsMessage(deps.projectMessageElement, '')
+  deps.projectDialogElement.showModal()
 }
 
 export function lightStatisticsEntityListClickEvent(deps: LightingPanelDeps) {
@@ -250,15 +252,15 @@ export function imageEntityDraftDocument(
   imageActionKey = !!deps.editorCtx.resizeWarningResolveState,
 ) {
   const isAspectLockedNow = imageActionKey || deps.editorCtx.isAspectLocked
-  ;(deps.projectAspectLockElement.disabled = imageActionKey),
-    deps.projectAspectLockElement.setAttribute('aria-pressed', String(isAspectLockedNow)),
-    deps.projectAspectLockElement.classList.toggle('locked', isAspectLockedNow),
-    (deps.projectAspectLockLabelElement.textContent = imageActionKey ? '固定' : isAspectLockedNow ? '已锁定' : '锁定'),
-    (deps.projectAspectLockElement.title = imageActionKey
-      ? 'HomeOS画布使用固定比例'
-      : isAspectLockedNow
-        ? '点击解锁画布比例'
-        : '锁定当前画布比例')
+  deps.projectAspectLockElement.disabled = imageActionKey
+  deps.projectAspectLockElement.setAttribute('aria-pressed', String(isAspectLockedNow))
+  deps.projectAspectLockElement.classList.toggle('locked', isAspectLockedNow)
+  deps.projectAspectLockLabelElement.textContent = imageActionKey ? '固定' : isAspectLockedNow ? '已锁定' : '锁定'
+  deps.projectAspectLockElement.title = imageActionKey
+    ? 'HomeOS画布使用固定比例'
+    : isAspectLockedNow
+      ? '点击解锁画布比例'
+      : '锁定当前画布比例'
 }
 
 export function openAssetPicker(deps: LightingPanelDeps, assetTriggerButton: any) {
@@ -273,8 +275,8 @@ export function openAssetPicker(deps: LightingPanelDeps, assetTriggerButton: any
       ;(round < 240 || round > 4320) &&
         ((round = Math.max(240, Math.min(4320, round))),
         (assetMatches = Math.max(320, Math.min(7680, Math.round((round * assetCurrentRecord) / assetInitialIndex)))),
-        (deps.projectCanvasWidthElement.value = String(assetMatches))),
-        (deps.projectCanvasHeightElement.value = String(round))
+        (deps.projectCanvasWidthElement.value = String(assetMatches)))
+      deps.projectCanvasHeightElement.value = String(round)
     } else {
       let assetOptionButtonElement = Number(deps.projectCanvasHeightElement.value)
       if (
@@ -290,8 +292,8 @@ export function openAssetPicker(deps: LightingPanelDeps, assetTriggerButton: any
           240,
           Math.min(4320, Math.round((computedWidth * assetInitialIndex) / assetCurrentRecord)),
         )),
-        (deps.projectCanvasHeightElement.value = String(assetOptionButtonElement))),
-        (deps.projectCanvasWidthElement.value = String(computedWidth))
+        (deps.projectCanvasHeightElement.value = String(assetOptionButtonElement)))
+      deps.projectCanvasWidthElement.value = String(computedWidth)
     }
   }
 }
@@ -328,13 +330,13 @@ export function closeDeletePopupDialog(deps: LightingPanelDeps, popupDeleteUsage
   if (!deps.editorCtx.activeProject) return
   deps.editorCtx.pageDialogMode = popupDeleteUsageEntries
   const isImageAssetPicker = popupDeleteUsageEntries === 'rename'
-  deps.pageFormElement.reset(),
-    (deps.pageDialogKickerElement.textContent = isImageAssetPicker ? 'EDIT PAGE' : 'NEW PAGE'),
-    (deps.pageDialogTitleElement.textContent = isImageAssetPicker ? '重命名页面' : '新建页面'),
-    (deps.pageSubmitElement.textContent = isImageAssetPicker ? '保存修改' : '创建页面'),
-    (deps.pageFormElement.elements.name.value = (isImageAssetPicker && deps.currentPage()?.name) || ''),
-    deps.setSettingsMessage(deps.pageMessageElement, ''),
-    deps.pageDialogElement.showModal()
+  deps.pageFormElement.reset()
+  deps.pageDialogKickerElement.textContent = isImageAssetPicker ? 'EDIT PAGE' : 'NEW PAGE'
+  deps.pageDialogTitleElement.textContent = isImageAssetPicker ? '重命名页面' : '新建页面'
+  deps.pageSubmitElement.textContent = isImageAssetPicker ? '保存修改' : '创建页面'
+  deps.pageFormElement.elements.name.value = (isImageAssetPicker && deps.currentPage()?.name) || ''
+  deps.setSettingsMessage(deps.pageMessageElement, '')
+  deps.pageDialogElement.showModal()
 }
 
 export function documentSource(deps: LightingPanelDeps) {
@@ -412,8 +414,8 @@ export function cancelRemovesComponent(_deps: LightingPanelDeps, bindFloorplanSe
     (onWindowPageshowElement.innerHTML = '<i aria-hidden="true"></i><strong>正在重新载入3D户型…</strong>'),
     onElement.append(onWindowPageshowElement))
   const pageshowEvent = new URL(bindFloorplanSection.src, window.location.origin)
-  pageshowEvent.searchParams.set('auto-diagram-refresh', String(Date.now())),
-    (bindFloorplanSection.src = pageshowEvent.toString())
+  pageshowEvent.searchParams.set('auto-diagram-refresh', String(Date.now()))
+  bindFloorplanSection.src = pageshowEvent.toString()
 }
 
 export function lightingPayload(
@@ -488,24 +490,21 @@ export function onFloorplanAutoLightingCloseButtonClick(
 ) {
   const lightingPayloadValue = deps.lightingPayload(onFloorplanAutoLightingHandlePointerdown)
   if (!onFloorplanAutoLightingHandlePointerdown || !lightingPayloadValue?.contentWindow) return
-  ;(deps.editorCtx.baseLightingComponentId = onFloorplanAutoLightingHandlePointerdown),
-    lightingPayloadValue.classList.remove('is-position-mode'),
-    lightingPayloadValue.classList.add('is-view-mode'),
-    deps.mutateDocument((lightingDragEvent: any) => {
-      const lightingDragEventState = findComponent(
-        lightingDragEvent,
-        onFloorplanAutoLightingHandlePointerdown,
-      )?.component
-      lightingDragEventState?.type === 'floorplan-auto-diagram' &&
-        (lightingDragEventState.properties = {
-          ...(lightingDragEventState.properties || {}),
-          interactionMode: 'view',
-        })
-    }),
-    deps.openLightingPanel(deps.editorCtx.baseLightingSettings),
-    (deps.floorplanAutoLightingStatusElement.textContent = '正在读取当前光照设置…'),
-    (deps.floorplanAutoLightingPanelElement.hidden = false),
-    deps.floorplanAutoLightingPanelElement.setAttribute('aria-busy', 'true')
+  deps.editorCtx.baseLightingComponentId = onFloorplanAutoLightingHandlePointerdown
+  lightingPayloadValue.classList.remove('is-position-mode')
+  lightingPayloadValue.classList.add('is-view-mode')
+  deps.mutateDocument((lightingDragEvent: any) => {
+    const lightingDragEventState = findComponent(lightingDragEvent, onFloorplanAutoLightingHandlePointerdown)?.component
+    lightingDragEventState?.type === 'floorplan-auto-diagram' &&
+      (lightingDragEventState.properties = {
+        ...(lightingDragEventState.properties || {}),
+        interactionMode: 'view',
+      })
+  })
+  deps.openLightingPanel(deps.editorCtx.baseLightingSettings)
+  deps.floorplanAutoLightingStatusElement.textContent = '正在读取当前光照设置…'
+  deps.floorplanAutoLightingPanelElement.hidden = false
+  deps.floorplanAutoLightingPanelElement.setAttribute('aria-busy', 'true')
   const lightingPanelBounds = deps.floorplanAutoLightingPanelElement.getBoundingClientRect()
   ;(lightingPanelBounds.right > window.innerWidth - 8 ||
     lightingPanelBounds.bottom > window.innerHeight - 8 ||
@@ -515,16 +514,15 @@ export function onFloorplanAutoLightingCloseButtonClick(
     (deps.floorplanAutoLightingPanelElement.style.left =
       clampNumber(lightingPanelBounds.left, 8, Math.max(8, window.innerWidth - lightingPanelBounds.width - 8)) + 'px'),
     (deps.floorplanAutoLightingPanelElement.style.top =
-      clampNumber(lightingPanelBounds.top, 8, Math.max(8, window.innerHeight - lightingPanelBounds.height - 8)) +
-      'px')),
-    deps.lightFieldElement('request-state')
+      clampNumber(lightingPanelBounds.top, 8, Math.max(8, window.innerHeight - lightingPanelBounds.height - 8)) + 'px'))
+  deps.lightFieldElement('request-state')
 }
 
 export function applyLightingPanelDragMove(deps: LightingPanelDeps) {
   if (!deps.editorCtx.lightingPanelDragPending) return
-  ;(deps.floorplanAutoLightingPanelElement.style.right = 'auto'),
-    (deps.floorplanAutoLightingPanelElement.style.left = deps.editorCtx.lightingPanelDragPending.x + 'px'),
-    (deps.floorplanAutoLightingPanelElement.style.top = deps.editorCtx.lightingPanelDragPending.y + 'px')
+  deps.floorplanAutoLightingPanelElement.style.right = 'auto'
+  deps.floorplanAutoLightingPanelElement.style.left = deps.editorCtx.lightingPanelDragPending.x + 'px'
+  deps.floorplanAutoLightingPanelElement.style.top = deps.editorCtx.lightingPanelDragPending.y + 'px'
 }
 
 /* 样式应用（样式差异收集/格式化、尺寸、资源上传） */

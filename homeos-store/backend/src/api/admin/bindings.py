@@ -30,8 +30,6 @@ from .admin_deps import (
 
 router = APIRouter()
 
-router_extra = APIRouter()
-
 
 @router.get("/bindings")
 def admin_list_bindings(
@@ -135,7 +133,7 @@ def admin_release_binding(
     return {"bindingId": binding.id, "released": True}
 
 
-@router_extra.delete("/bindings/{binding_id}")
+@router.delete("/bindings/{binding_id}")
 def admin_delete_binding(
     binding_id: str, session: DbSession, admin: AdminAccount, request: Request
 ) -> dict:

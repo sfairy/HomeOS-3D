@@ -34,6 +34,7 @@ from fastapi import HTTPException
 
 from .extra_commands import validate_extra_sources
 from .extra_types import EXTRA_TYPES
+from ...platform.core.http.go2rtc_target import normalize_go2rtc_target
 
 #: 附加控制的网格档位（列 / 行）。
 _GRID_SPANS = {'columns': (1, 2, 3, 4), 'rows': (1, 2)}
@@ -144,11 +145,6 @@ def validate_camera_source(
     if required and ((kind == 'go2rtc' and not url) or (kind != 'go2rtc' and not entity)):
         fail()
     if kind == 'go2rtc' and url:
-        # 直接从 domains.proxy.go2rtc_target 导入，绕开 api.proxy.go2rtc 的中转
-        # （后者会再导入 api.ha.routes，形成 routes → access → config_diagnostics
-        # → config_ctx → go2rtc → routes 的循环）
-        from ..proxy.go2rtc_target import normalize_go2rtc_target
-
         try:
             normalize_go2rtc_target(url)
         except ValueError:
@@ -271,7 +267,7 @@ class ValidationContext:
         )
 
     @contextmanager
-    def scope(self, *path: Any, item: Any = None) -> Generator[ValidationContext, None, None]:
+    def scope(self, *path: Any, item: Any = None) -> Generator[ValidationContext]:
         """进入字段/条目作用域：异常时补全 ``path``/``label`` 并恢复外层作用域。"""
         previous_path, previous_label = self.path, self.label
         self.path = (*self.path, *path)

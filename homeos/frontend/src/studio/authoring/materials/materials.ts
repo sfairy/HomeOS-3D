@@ -59,10 +59,10 @@ export function saveCurrentItemMaterialStyle(runtime: StudioAppRuntime, label: a
     .loadCustomMaterialStyles()
     .filter((customStyleRecord: any) => customStyleRecord.id !== customId)
   const nextRecords = [...remainingRecords, customRecord]
-  runtime.writeStoredCustomMaterialStyles(nextRecords),
-    runtime.loadCustomMaterialStyles(),
-    (runtime.appCtx.materialStyleOptionSignature = ''),
-    (runtime.appCtx.materialSlotPanelSignature = '')
+  runtime.writeStoredCustomMaterialStyles(nextRecords)
+  runtime.loadCustomMaterialStyles()
+  runtime.appCtx.materialStyleOptionSignature = ''
+  runtime.appCtx.materialSlotPanelSignature = ''
 
   runtime.setItemMaterialStyle(customId)
   return label
@@ -88,10 +88,10 @@ export function deleteCustomMaterialStyle(runtime: StudioAppRuntime, styleId: an
   }
   for (const affectedItem of affectedItems) delete affectedItem.materialStyle
   for (const affectedDoor of affectedDoors) delete affectedDoor.materialStyle
-  runtime.applyPlacementChange(undoSnapshot),
-    affectedItems.length && runtime.refreshScopeItems('items'),
-    affectedDoors.length && runtime.refreshScopeItems('architecture'),
-    runtime.markDocumentDirty()
+  runtime.applyPlacementChange(undoSnapshot)
+  affectedItems.length && runtime.refreshScopeItems('items')
+  affectedDoors.length && runtime.refreshScopeItems('architecture')
+  runtime.markDocumentDirty()
 }
 
 /** 「应用到同类物件」：把当前物件的档位、逐槽颜色与表面参数复制给场景里同模型的其它物件。 */
@@ -107,12 +107,13 @@ export function applyMaterialToSameModelItems(runtime: StudioAppRuntime) {
       : null,
     materialStyle = modelItem.materialStyle || null
   const undoSnapshot = runtime.captureUndoSnapshot()
-  for (const peerItem of peerItems)
-    materialStyle ? (peerItem.materialStyle = materialStyle) : delete peerItem.materialStyle,
-      materialOverrides ? (peerItem.materialOverrides = { ...materialOverrides }) : delete peerItem.materialOverrides,
-      materialSurfaceOverrides
-        ? (peerItem.materialSurfaceOverrides = { ...materialSurfaceOverrides })
-        : delete peerItem.materialSurfaceOverrides
+  for (const peerItem of peerItems) {
+    materialStyle ? (peerItem.materialStyle = materialStyle) : delete peerItem.materialStyle
+    materialOverrides ? (peerItem.materialOverrides = { ...materialOverrides }) : delete peerItem.materialOverrides
+    materialSurfaceOverrides
+      ? (peerItem.materialSurfaceOverrides = { ...materialSurfaceOverrides })
+      : delete peerItem.materialSurfaceOverrides
+  }
   return (
     (runtime.appCtx.materialSlotPanelSignature = ''),
     runtime.applyPlacementChange(undoSnapshot),
@@ -125,13 +126,13 @@ export function applyMaterialToSameModelItems(runtime: StudioAppRuntime) {
 }
 
 export function refreshScopeItems(runtime: StudioAppRuntime, scopeFilter = 'all') {
-  runtime.refreshBackground(),
-    runtime.refreshStudioUi(),
-    runtime.refreshStudioView(),
-    scopeFilter !== 'none' &&
-      runtime.requestSceneRebuild({
-        scope: scopeFilter,
-      })
+  runtime.refreshBackground()
+  runtime.refreshStudioUi()
+  runtime.refreshStudioView()
+  scopeFilter !== 'none' &&
+    runtime.requestSceneRebuild({
+      scope: scopeFilter,
+    })
 }
 
 /** 场景里同款物件的其它数量（「应用到同类」的按钮状态与提示用）：家具按模型比，门按门型比。 */
@@ -263,7 +264,9 @@ export function resetItemMaterialAll(runtime: StudioAppRuntime) {
       ),
       hasMaterialStyle = normalizeMaterialStyle(modelType, modelItem.materialStyle) !== MATERIAL_STYLE_AUTO
     if (!hasOverrides && !hasSurfaceOverrides && !hasMaterialStyle) return false
-    delete modelItem.materialOverrides, delete modelItem.materialSurfaceOverrides, delete modelItem.materialStyle
+    delete modelItem.materialOverrides
+    delete modelItem.materialSurfaceOverrides
+    delete modelItem.materialStyle
     return true
   })
 }
@@ -388,9 +391,9 @@ export function syncMaterialStyleStrip(runtime: StudioAppRuntime, modelItem: any
   const selectedStyle = normalizeMaterialStyle(modelType, modelItem?.materialStyle)
   for (const styleChip of runtime.materialStyleStripElement.children) {
     const isActive = styleChip.dataset.materialStyleId === selectedStyle
-    styleChip.classList.toggle('is-active', isActive),
-      styleChip.setAttribute('aria-checked', String(isActive)),
-      styleChip.setAttribute('tabindex', isActive ? '0' : '-1')
+    styleChip.classList.toggle('is-active', isActive)
+    styleChip.setAttribute('aria-checked', String(isActive))
+    styleChip.setAttribute('tabindex', isActive ? '0' : '-1')
   }
   const hasPresets = presetOptions.length > 0
   runtime.materialStyleStripElement.hidden = !hasPresets
@@ -404,24 +407,24 @@ export function syncMaterialStyleStrip(runtime: StudioAppRuntime, modelItem: any
 export function renderMaterialSlotGroupChips(runtime: StudioAppRuntime, groupView: any) {
   if (!runtime.materialSlotGroupsElement) return
   if (!groupView.isFilterable) {
-    ;(runtime.materialSlotGroupsElement.hidden = true), runtime.materialSlotGroupsElement.replaceChildren()
+    runtime.materialSlotGroupsElement.hidden = true
+    runtime.materialSlotGroupsElement.replaceChildren()
     return
   }
   const chipFragment = document.createDocumentFragment(),
     chipEntries = [{ id: '', label: '全部' }, ...groupView.groups]
   for (const chipEntry of chipEntries) {
     const groupChip = document.createElement('button')
-    ;(groupChip.type = 'button'),
-      (groupChip.className =
-        'material-slot-group-chip' + (chipEntry.id === groupView.activeGroupId ? ' is-active' : '')),
-      (groupChip.dataset.materialSlotGroup = chipEntry.id),
-      (groupChip.textContent = chipEntry.label),
-      groupChip.addEventListener('click', () => runtime.setMaterialSlotGroupFilter(chipEntry.id)),
-      chipFragment.append(groupChip)
+    groupChip.type = 'button'
+    groupChip.className = 'material-slot-group-chip' + (chipEntry.id === groupView.activeGroupId ? ' is-active' : '')
+    groupChip.dataset.materialSlotGroup = chipEntry.id
+    groupChip.textContent = chipEntry.label
+    groupChip.addEventListener('click', () => runtime.setMaterialSlotGroupFilter(chipEntry.id))
+    chipFragment.append(groupChip)
   }
-  runtime.materialSlotGroupsElement.replaceChildren(chipFragment),
-    (runtime.materialSlotGroupsElement.hidden = false),
-    runtime.materialSlotGroupsElement.classList.toggle('is-filtering', Boolean(groupView.activeGroupId))
+  runtime.materialSlotGroupsElement.replaceChildren(chipFragment)
+  runtime.materialSlotGroupsElement.hidden = false
+  runtime.materialSlotGroupsElement.classList.toggle('is-filtering', Boolean(groupView.activeGroupId))
 }
 
 /** 切槽位筛选：清面板签名逼下一次刷新重画（筛选是纯展示状态，不进文档、不进撤销）。 */
@@ -516,20 +519,20 @@ export function renderDoorMaterialPanel(runtime: StudioAppRuntime, doorRecord: a
     materialSlotEntries.length +
     ' 个材质部件 · ' +
     runtime.materialCoverageSummary(overrideCount, surfaceOverrideCount)
-  ;(runtime.materialResetAllButton.disabled = !overrideCount && !surfaceOverrideCount && !hasMaterialStyle),
-    (runtime.materialSavePresetButton.disabled = false),
-    (runtime.materialApplySameButton.disabled = !peerCount),
-    (runtime.materialApplySameButton.title = peerCount
-      ? '把当前档位与逐部件改动复制给其它 ' + peerCount + ' 扇同款门'
-      : '场景里没有其它同款门')
+  runtime.materialResetAllButton.disabled = !overrideCount && !surfaceOverrideCount && !hasMaterialStyle
+  runtime.materialSavePresetButton.disabled = false
+  runtime.materialApplySameButton.disabled = !peerCount
+  runtime.materialApplySameButton.title = peerCount
+    ? '把当前档位与逐部件改动复制给其它 ' + peerCount + ' 扇同款门'
+    : '场景里没有其它同款门'
   runtime.renderMaterialSlotGroupChips(groupView)
   const slotRowFragment = document.createDocumentFragment()
   for (const slotEntry of groupView.visibleSlotEntries) slotRowFragment.append(runtime.createMaterialSlotRow(slotEntry))
   if (!groupView.visibleSlotEntries.length) {
     const emptyElement = document.createElement('p')
-    ;(emptyElement.className = 'material-slot-empty'),
-      (emptyElement.textContent = '这一族里没有部件。'),
-      slotRowFragment.append(emptyElement)
+    emptyElement.className = 'material-slot-empty'
+    emptyElement.textContent = '这一族里没有部件。'
+    slotRowFragment.append(emptyElement)
   }
   runtime.materialSlotListElement.replaceChildren(slotRowFragment)
 }
@@ -540,9 +543,9 @@ export function renderMaterialSlotPanel(runtime: StudioAppRuntime, modelItem: an
   const hasExternalModel = Boolean(modelItem && runtime.externalModelRegistry.hasExternalModelForItem(modelItem))
   runtime.materialFieldsElement.hidden = !hasExternalModel
   if (!hasExternalModel) {
-    ;(runtime.appCtx.materialSlotPanelSignature = ''),
-      (runtime.appCtx.materialStyleOptionSignature = ''),
-      runtime.materialSlotListElement.replaceChildren()
+    runtime.appCtx.materialSlotPanelSignature = ''
+    runtime.appCtx.materialStyleOptionSignature = ''
+    runtime.materialSlotListElement.replaceChildren()
     return
   }
   const itemModelType = runtime.externalModelRegistry.modelTypeForItem(modelItem)
@@ -557,13 +560,13 @@ export function renderMaterialSlotPanel(runtime: StudioAppRuntime, modelItem: an
   if (panelSignature === runtime.appCtx.materialSlotPanelSignature) return
   runtime.appCtx.materialSlotPanelSignature = panelSignature
   if (!materialSlotEntries) {
-    ;(runtime.appCtx.isMaterialSlotPanelPending = true),
-      (runtime.materialSummaryElement.textContent = '模型加载中，稍后自动刷新…'),
-      runtime.materialSlotListElement.replaceChildren(),
-      (runtime.materialResetAllButton.disabled = true),
-      (runtime.materialSavePresetButton.disabled = true),
-      (runtime.materialApplySameButton.disabled = true),
-      runtime.materialSlotGroupsElement && (runtime.materialSlotGroupsElement.hidden = true)
+    runtime.appCtx.isMaterialSlotPanelPending = true
+    runtime.materialSummaryElement.textContent = '模型加载中，稍后自动刷新…'
+    runtime.materialSlotListElement.replaceChildren()
+    runtime.materialResetAllButton.disabled = true
+    runtime.materialSavePresetButton.disabled = true
+    runtime.materialApplySameButton.disabled = true
+    runtime.materialSlotGroupsElement && (runtime.materialSlotGroupsElement.hidden = true)
     return
   }
   runtime.appCtx.isMaterialSlotPanelPending = false
@@ -596,12 +599,12 @@ export function renderMaterialSlotPanel(runtime: StudioAppRuntime, modelItem: an
     materialSlotEntries.length +
     ' 个材质槽位 · ' +
     runtime.materialCoverageSummary(overrideCount, surfaceOverrideCount)
-  ;(runtime.materialResetAllButton.disabled = !overrideCount && !surfaceOverrideCount && !hasMaterialStyle),
-    (runtime.materialSavePresetButton.disabled = false),
-    (runtime.materialApplySameButton.disabled = !peerCount),
-    (runtime.materialApplySameButton.title = peerCount
-      ? '把当前档位与逐槽改动复制给其它 ' + peerCount + ' 件同模型物件'
-      : '场景里没有其它同模型物件')
+  runtime.materialResetAllButton.disabled = !overrideCount && !surfaceOverrideCount && !hasMaterialStyle
+  runtime.materialSavePresetButton.disabled = false
+  runtime.materialApplySameButton.disabled = !peerCount
+  runtime.materialApplySameButton.title = peerCount
+    ? '把当前档位与逐槽改动复制给其它 ' + peerCount + ' 件同模型物件'
+    : '场景里没有其它同模型物件'
   runtime.renderMaterialSlotGroupChips(groupView)
   const showGroupLabels = !groupView.activeGroupId && groupView.isFilterable && materialSlotEntries.length >= 8,
     slotRowFragment = document.createDocumentFragment()
@@ -611,17 +614,17 @@ export function renderMaterialSlotPanel(runtime: StudioAppRuntime, modelItem: an
     if (showGroupLabels && slotGroup.id !== lastGroupId) {
       lastGroupId = slotGroup.id
       const groupLabelElement = document.createElement('div')
-      ;(groupLabelElement.className = 'material-slot-group-label'),
-        (groupLabelElement.textContent = slotGroup.label),
-        slotRowFragment.append(groupLabelElement)
+      groupLabelElement.className = 'material-slot-group-label'
+      groupLabelElement.textContent = slotGroup.label
+      slotRowFragment.append(groupLabelElement)
     }
     slotRowFragment.append(runtime.createMaterialSlotRow(slotEntry))
   }
   if (!groupView.visibleSlotEntries.length) {
     const emptyElement = document.createElement('p')
-    ;(emptyElement.className = 'material-slot-empty'),
-      (emptyElement.textContent = '这一族里没有槽位。'),
-      slotRowFragment.append(emptyElement)
+    emptyElement.className = 'material-slot-empty'
+    emptyElement.textContent = '这一族里没有槽位。'
+    slotRowFragment.append(emptyElement)
   }
   runtime.materialSlotListElement.replaceChildren(slotRowFragment)
 }
@@ -747,29 +750,29 @@ function createMaterialSlotVariantList(runtime: StudioAppRuntime, slotVariants: 
       variantColor = (slotVariant.overrideColor || slotVariant.color || '#000000').toLowerCase(),
       variantAtlas = Boolean(slotVariant.hasAtlas),
       variantWriteName = slotVariant.name
-    ;(variantElement.className = 'material-slot-variant' + (slotVariant.overrideColor ? ' is-overridden' : '')),
-      (variantNameElement.className = 'material-slot-variant-name'),
-      (variantNameElement.textContent = slotVariant.names?.join(' / ') || variantWriteName),
-      (variantNameElement.title =
-        (slotVariant.names?.join(' / ') || variantWriteName) + ' · ' + runtime.materialSlotMetaText(slotVariant)),
-      (variantColorInput.type = 'color'),
-      (variantColorInput.className = 'material-slot-color'),
-      (variantColorInput.dataset.materialSlotColor = variantWriteName),
-      (variantColorInput.value = variantColor),
-      (variantColorInput.disabled = variantAtlas),
-      (variantColorInput.title = variantAtlas
-        ? '该格颜色来自模型自带图集，不能改色'
-        : '点开取色器改这一格的颜色（只会写到这一格里的材质）'),
-      (variantHexInput.type = 'text'),
-      (variantHexInput.className = 'material-slot-hex'),
-      (variantHexInput.dataset.materialSlotHex = variantWriteName),
-      (variantHexInput.value = variantColor),
-      (variantHexInput.spellcheck = false),
-      (variantHexInput.maxLength = 7),
-      (variantHexInput.disabled = variantAtlas),
-      (variantHexInput.title = variantAtlas ? '该格颜色来自模型自带图集，不能改色' : '直接填十六进制色值'),
-      variantElement.append(variantNameElement, variantColorInput, variantHexInput),
-      variantListElement.append(variantElement)
+    variantElement.className = 'material-slot-variant' + (slotVariant.overrideColor ? ' is-overridden' : '')
+    variantNameElement.className = 'material-slot-variant-name'
+    variantNameElement.textContent = slotVariant.names?.join(' / ') || variantWriteName
+    variantNameElement.title =
+      (slotVariant.names?.join(' / ') || variantWriteName) + ' · ' + runtime.materialSlotMetaText(slotVariant)
+    variantColorInput.type = 'color'
+    variantColorInput.className = 'material-slot-color'
+    variantColorInput.dataset.materialSlotColor = variantWriteName
+    variantColorInput.value = variantColor
+    variantColorInput.disabled = variantAtlas
+    variantColorInput.title = variantAtlas
+      ? '该格颜色来自模型自带图集，不能改色'
+      : '点开取色器改这一格的颜色（只会写到这一格里的材质）'
+    variantHexInput.type = 'text'
+    variantHexInput.className = 'material-slot-hex'
+    variantHexInput.dataset.materialSlotHex = variantWriteName
+    variantHexInput.value = variantColor
+    variantHexInput.spellcheck = false
+    variantHexInput.maxLength = 7
+    variantHexInput.disabled = variantAtlas
+    variantHexInput.title = variantAtlas ? '该格颜色来自模型自带图集，不能改色' : '直接填十六进制色值'
+    variantElement.append(variantNameElement, variantColorInput, variantHexInput)
+    variantListElement.append(variantElement)
   }
   return variantListElement
 }
@@ -785,22 +788,22 @@ function createMaterialSlotSurfacePanel(slotEntry: any, isSurfaceExpanded: any) 
     const fieldLabelElement = document.createElement('label'),
       rangeInputElement = document.createElement('input'),
       outputElement = document.createElement('output')
-    ;(fieldLabelElement.className = 'material-slot-surface-field'),
-      (fieldLabelElement.textContent = surfaceField.label),
-      (rangeInputElement.type = 'range'),
-      (rangeInputElement.min = '0'),
-      (rangeInputElement.max = '1'),
-      (rangeInputElement.step = '0.01'),
-      (rangeInputElement.value = String(Math.min(1, Math.max(0, Number(surfaceField.value) || 0)))),
-      (rangeInputElement.dataset.materialSlotSurfaceKey = surfaceField.key),
-      (rangeInputElement.dataset.materialSlotSurfaceName = slotEntry.name),
-      /* 统一滑条观感（几何/配色）由 main.css 的 `hos-range-ui` 提供，本处不再写几何。 */
-      rangeInputElement.classList.add('hos-range-ui'),
-      (outputElement.textContent = Number(rangeInputElement.value).toFixed(2)),
-      /* 自绘轨道靠 `--progress-pct` 铺左侧金色段：初值先写一次，否则整条都是灰槽。 */
-      syncHtmlRangeProgress(rangeInputElement),
-      fieldLabelElement.append(rangeInputElement, outputElement),
-      surfacePanelElement.append(fieldLabelElement)
+    fieldLabelElement.className = 'material-slot-surface-field'
+    fieldLabelElement.textContent = surfaceField.label
+    rangeInputElement.type = 'range'
+    rangeInputElement.min = '0'
+    rangeInputElement.max = '1'
+    rangeInputElement.step = '0.01'
+    rangeInputElement.value = String(Math.min(1, Math.max(0, Number(surfaceField.value) || 0)))
+    rangeInputElement.dataset.materialSlotSurfaceKey = surfaceField.key
+    rangeInputElement.dataset.materialSlotSurfaceName = slotEntry.name
+    /* 统一滑条观感（几何/配色）由 main.css 的 `hos-range-ui` 提供，本处不再写几何。 */
+    rangeInputElement.classList.add('hos-range-ui')
+    outputElement.textContent = Number(rangeInputElement.value).toFixed(2)
+    /* 自绘轨道靠 `--progress-pct` 铺左侧金色段：初值先写一次，否则整条都是灰槽。 */
+    syncHtmlRangeProgress(rangeInputElement)
+    fieldLabelElement.append(rangeInputElement, outputElement)
+    surfacePanelElement.append(fieldLabelElement)
   }
   const surfaceResetButton = document.createElement('button')
   return (

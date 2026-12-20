@@ -48,7 +48,7 @@ import {
 } from '../../../vehicle/vehicle'
 import { curtainGroupCandidates, curtainGroupEntryId } from '../../../cover/cover'
 import { deviceEntityCatalog } from '../../device-entity-config'
-import { purifierDeviceChanged } from '../../../climate/climate'
+import { purifierDeviceChanged } from '../../../climate/climate-extras'
 import { fanReverseStateOptions, fanSourceAllowed, resolveFanBindingState } from '../../../fan/fan'
 import { normalizeInteraction3dLightingMode } from '@/studio/bridge/definition'
 import { createStandardLightEffectsEditor } from '../../light-effects-editor'
@@ -342,17 +342,17 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       onPicked: (pickedDeviceCategory: string) => switchEditorKind(pickedDeviceCategory),
     })
   }
-  ;(editorHost.refreshEffectSettings = () => {}),
-    (editorHost.bathEffectEditorHandle = () => {}),
-    (editorHost.redrawBathEffects = () => {}),
-    (editorHost.refreshAirflowStatus = () => {}),
-    (editorHost.renderAirflowSection = () => {}),
-    (editorHost.redrawDeviceMistSection = () => {}),
-    (editorHost.redrawRangehoodSection = () => {}),
-    (editorHost.redrawSolarSection = () => {}),
-    (editorHost.refreshVacuumMapStatus = () => {}),
-    (refreshBatchButtonsCell.current = () => {}),
-    editorHost.panelElement.replaceChildren()
+  editorHost.refreshEffectSettings = () => {}
+  editorHost.bathEffectEditorHandle = () => {}
+  editorHost.redrawBathEffects = () => {}
+  editorHost.refreshAirflowStatus = () => {}
+  editorHost.renderAirflowSection = () => {}
+  editorHost.redrawDeviceMistSection = () => {}
+  editorHost.redrawRangehoodSection = () => {}
+  editorHost.redrawSolarSection = () => {}
+  editorHost.refreshVacuumMapStatus = () => {}
+  refreshBatchButtonsCell.current = () => {}
+  editorHost.panelElement.replaceChildren()
   let currentContainer = editorHost.panelElement
   if (editorHost.isVacuumShortcutMode) {
     renderVacuumShortcutPanel()
@@ -367,11 +367,11 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         editorHost.sceneMetadata.floors.map((floorOptionEntry: any) => [floorOptionEntry.id, floorOptionEntry.name]),
         editorHost.floorSelection,
         (pickedFloorId: any) => {
-          editorHost.pickerGeneration++,
-            editorHost.pickerHandle?.close(),
-            (editorHost.floorSelection = pickedFloorId),
-            renderPanel(),
-            refreshEditorPreview()
+          editorHost.pickerGeneration++
+          editorHost.pickerHandle?.close()
+          editorHost.floorSelection = pickedFloorId
+          renderPanel()
+          refreshEditorPreview()
         },
       ),
       editorHost.isDeviceKind &&
@@ -405,10 +405,10 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         ),
       editorHost.isTemperatureHumidityMode)
     ) {
-      renderExtraControlsSection(),
-        editorHost.text && appendPopupPositionSection(deps, editorHost.text),
-        editorHost.panelElement.append(editorHost.errorMessageElement),
-        (saveButtonElement.disabled = editorHost.isSaving || !editorHost.isAccessAllowed)
+      renderExtraControlsSection()
+      editorHost.text && appendPopupPositionSection(deps, editorHost.text)
+      editorHost.panelElement.append(editorHost.errorMessageElement)
+      saveButtonElement.disabled = editorHost.isSaving || !editorHost.isAccessAllowed
       return
     }
     if (editorHost.deviceKind === 'heating-boiler')
@@ -423,7 +423,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       const rangeSectionElement = createConfigSection('照射范围'),
         rangeEditorButton = editorHost.createButton('编辑照射范围', async () => {
           if (!editorHost.isRangeEditorOpen) {
-            ;(editorHost.isRangeEditorOpen = true), (rangeEditorButton.disabled = true)
+            editorHost.isRangeEditorOpen = true
+            rangeEditorButton.disabled = true
             try {
               const rangeEditorHandle = await openInteraction3dRangeEditor({
                 component: {
@@ -435,13 +436,13 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 onSave(savedLightRegion: any) {
                   if (editorHost.isDisposed || !editorHost.isAccessAllowed)
                     throw new Error('灯光配置已关闭，请重新打开。')
-                  ;(editorHost.draftProperties.lightRegionOverrides = structuredClone(savedLightRegion)),
-                    refreshEditorPreview()
+                  editorHost.draftProperties.lightRegionOverrides = structuredClone(savedLightRegion)
+                  refreshEditorPreview()
                 },
                 onClose() {
-                  ;(editorHost.subEditorHandle = null),
-                    (editorHost.isRangeEditorOpen = false),
-                    editorHost.isDisposed || renderPanel()
+                  editorHost.subEditorHandle = null
+                  editorHost.isRangeEditorOpen = false
+                  editorHost.isDisposed || renderPanel()
                 },
               })
               if (editorHost.isDisposed || !editorHost.isAccessAllowed) {
@@ -450,40 +451,37 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               }
               editorHost.subEditorHandle = rangeEditorHandle
             } catch (rangeEditorError: any) {
-              ;(editorHost.isRangeEditorOpen = false),
-                editorHost.isDisposed || (editorHost.errorMessageElement.textContent = rangeEditorError.message)
+              editorHost.isRangeEditorOpen = false
+              editorHost.isDisposed || (editorHost.errorMessageElement.textContent = rangeEditorError.message)
             } finally {
               editorHost.isDisposed || renderPanel()
             }
           }
         })
       if (!rangeEditorButton) return
-      ;(rangeEditorButton.dataset ||= {}),
-        (rangeEditorButton.dataset.interaction3dRangeEditor = 'true'),
-        (rangeEditorButton.disabled = editorHost.isRangeEditorOpen || !editorHost.draftProperties.sceneId),
-        rangeSectionElement.append(
-          rangeEditorButton,
-          editorHost.createElement(
-            'p',
-            'i3d-note',
-            '在独立弹窗中拖动范围；保存范围后，再点击“保存配置”保存到当前控件。',
-          ),
-        )
+      rangeEditorButton.dataset ||= {}
+      rangeEditorButton.dataset.interaction3dRangeEditor = 'true'
+      rangeEditorButton.disabled = editorHost.isRangeEditorOpen || !editorHost.draftProperties.sceneId
+      rangeSectionElement.append(
+        rangeEditorButton,
+        editorHost.createElement('p', 'i3d-note', '在独立弹窗中拖动范围；保存范围后，再点击“保存配置”保存到当前控件。'),
+      )
     }
-    ;(currentContainer = createConfigSection(editorHost.usesModelBinding ? '模型列表' : '灯光列表', {
+    currentContainer = createConfigSection(editorHost.usesModelBinding ? '模型列表' : '灯光列表', {
       collapsible: false,
-    })),
-      (currentContainer.className += ' i3d-compact-list')
+    })
+    currentContainer.className += ' i3d-compact-list'
     const lightHeadingElement = editorHost.createElement('div', 'i3d-light-heading'),
       addItemButton = listAddableModels(),
       addEntryButton = editorHost.createButton('添加' + editorHost.kindLabel, openAddDialog)
-    ;(addEntryButton.disabled = !addItemButton.length), (lightHeadingElement.className = 'i3d-config-list-row')
+    addEntryButton.disabled = !addItemButton.length
+    lightHeadingElement.className = 'i3d-config-list-row'
     const lightListActionsElement =
       editorHost.deviceKind === 'light' ? editorHost.createElement('div', 'i3d-light-list-actions') : null
-    currentContainer.append(lightHeadingElement),
-      lightListActionsElement &&
-        (currentContainer.classList.add('i3d-light-list'), currentContainer.append(lightListActionsElement)),
-      (lightListActionsElement || lightHeadingElement).append(addEntryButton)
+    currentContainer.append(lightHeadingElement)
+    lightListActionsElement &&
+      (currentContainer.classList.add('i3d-light-list'), currentContainer.append(lightListActionsElement))
+    ;(lightListActionsElement || lightHeadingElement).append(addEntryButton)
     // 灯光列表顶部常驻「灯组 N · 已配置 X · 未配置 Y」进度，并在本层还没有灯组时给出建组指引；同一段口径也覆盖模型列表 / 环境标签 / 快捷指令（见 config-list-summary）。
     appendConfigListSummary(editorHost, currentContainer)
     const isLightEditor = editorHost.deviceKind === 'light',
@@ -601,10 +599,10 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         async onSelect(pickedItemId: string) {
           if (editorHost.isDisposed || !editorHost.isAccessAllowed || pickerGeneration !== editorHost.pickerGeneration)
             throw new Error('该配置已变更，请重新选择。')
-          ;(editorHost.text = pickedItemId),
-            (editorHost.selectedCurtainGroupId = ''),
-            refreshEditorPreview(),
-            renderPanel()
+          editorHost.text = pickedItemId
+          editorHost.selectedCurtainGroupId = ''
+          refreshEditorPreview()
+          renderPanel()
         },
         onClose() {
           editorHost.pickerHandle === pickerHandle && (editorHost.pickerHandle = null)
@@ -617,44 +615,44 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
     // 「当前按钮」初值在兜底之后再取（上面的兜底会改写 text）。
     !floorItems.some((itemProbe: any) => itemProbe.id === curtainGroupOptions) &&
       !editorHost.selectedCurtainGroupId &&
-      (editorHost.text = floorItems[0]?.id || ''),
-      floorItems.length &&
-        createPickerRow({
-          rowContainer: lightHeadingElement,
-          rowLabel: editorHost.isDeviceKind ? '当前设备' : '当前按钮',
-          currentLabel:
-            floorItems.find((itemProbe: any) => itemProbe.id === editorHost.describeGroupFieldValue())?.label || '',
-          onOpen: openCurrentItemPicker,
-        })
+      (editorHost.text = floorItems[0]?.id || '')
+    floorItems.length &&
+      createPickerRow({
+        rowContainer: lightHeadingElement,
+        rowLabel: editorHost.isDeviceKind ? '当前设备' : '当前按钮',
+        currentLabel:
+          floorItems.find((itemProbe: any) => itemProbe.id === editorHost.describeGroupFieldValue())?.label || '',
+        onOpen: openCurrentItemPicker,
+      })
     const activeCurtainGroup =
       editorHost.isCoverMode &&
       editorHost
         .getCurtainGroupList()
         .find((curtainGroupProbe: any) => curtainGroupEntryId(curtainGroupProbe) === editorHost.text)
     if (activeCurtainGroup) {
-      renderCurtainGroupSection(activeCurtainGroup),
-        appendPopupPositionSection(deps, curtainGroupEntryId(activeCurtainGroup)),
-        placePopupPositionSectionAboveFocus(editorHost.panelElement),
-        editorHost.panelElement.append(editorHost.errorMessageElement),
-        (saveButtonElement.disabled =
-          editorHost.isSaving ||
-          !editorHost.isAccessAllowed ||
-          editorHost.isCameraEditing ||
-          editorHost.isCameraCommandPending)
+      renderCurtainGroupSection(activeCurtainGroup)
+      appendPopupPositionSection(deps, curtainGroupEntryId(activeCurtainGroup))
+      placePopupPositionSectionAboveFocus(editorHost.panelElement)
+      editorHost.panelElement.append(editorHost.errorMessageElement)
+      saveButtonElement.disabled =
+        editorHost.isSaving ||
+        !editorHost.isAccessAllowed ||
+        editorHost.isCameraEditing ||
+        editorHost.isCameraCommandPending
       return
     }
     const activeLightCombination =
       isLightEditor && lightCombinationList.find((combinationProbe: any) => combinationProbe.id === editorHost.text)
     if (activeLightCombination) {
-      renderLightCombinationSection(activeLightCombination),
-        appendPopupPositionSection(deps, activeLightCombination.id),
-        placePopupPositionSectionAboveFocus(editorHost.panelElement),
-        editorHost.panelElement.append(editorHost.errorMessageElement),
-        (saveButtonElement.disabled =
-          editorHost.isSaving ||
-          !editorHost.isAccessAllowed ||
-          editorHost.isCameraEditing ||
-          editorHost.isCameraCommandPending)
+      renderLightCombinationSection(activeLightCombination)
+      appendPopupPositionSection(deps, activeLightCombination.id)
+      placePopupPositionSectionAboveFocus(editorHost.panelElement)
+      editorHost.panelElement.append(editorHost.errorMessageElement)
+      saveButtonElement.disabled =
+        editorHost.isSaving ||
+        !editorHost.isAccessAllowed ||
+        editorHost.isCameraEditing ||
+        editorHost.isCameraCommandPending
       return
     }
     const vector = editorHost.getItemList().find((matchedItemProbe: any) => matchedItemProbe.id === editorHost.text)
@@ -664,20 +662,20 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       const removeItemButton = editorHost.createButton(
         editorHost.isDeviceKind ? '删除此设备' : '删除此' + editorHost.kindLabel + '按钮',
         () => {
-          editorHost.pickerGeneration++,
-            editorHost.pickerHandle?.close(),
-            editorHost.setItemList(
-              editorHost.getItemList().filter((removedItemProbe: any) => removedItemProbe.id !== vector.id),
-            ),
-            editorHost.isCoverMode &&
-              editorHost.findCurtainGroupOf(vector.id) &&
-              (editorHost.draftProperties.environment.curtainGroups = editorHost
-                .getCurtainGroupList()
-                .filter((groupMemberProbe: any) => !groupMemberProbe.memberIds.includes(vector.id))),
-            (editorHost.text = ''),
-            (editorHost.selectedCurtainGroupId = ''),
-            refreshEditorPreview(),
-            renderPanel()
+          editorHost.pickerGeneration++
+          editorHost.pickerHandle?.close()
+          editorHost.setItemList(
+            editorHost.getItemList().filter((removedItemProbe: any) => removedItemProbe.id !== vector.id),
+          )
+          editorHost.isCoverMode &&
+            editorHost.findCurtainGroupOf(vector.id) &&
+            (editorHost.draftProperties.environment.curtainGroups = editorHost
+              .getCurtainGroupList()
+              .filter((groupMemberProbe: any) => !groupMemberProbe.memberIds.includes(vector.id)))
+          editorHost.text = ''
+          editorHost.selectedCurtainGroupId = ''
+          refreshEditorPreview()
+          renderPanel()
         },
       )
       removeItemButton.className = 'i3d-remove-light'
@@ -695,21 +693,21 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               refreshEditorPreview(),
               renderPanel()
           }),
-        ),
-        matchedLightCombination &&
-          createConfigSection('组合成员').append(
-            editorHost.createElement(
-              'p',
-              'i3d-note',
-              '这里只调整成员灯光的设备绑定与外观；入口位置、大小、隐藏方式和聚焦视角由组合统一管理。',
-            ),
-            editorHost.createButton('返回组合入口设置', () => {
-              editorHost.text = matchedLightCombination.id
-              refreshEditorPreview()
-              renderPanel()
-            }),
+        )
+      matchedLightCombination &&
+        createConfigSection('组合成员').append(
+          editorHost.createElement(
+            'p',
+            'i3d-note',
+            '这里只调整成员灯光的设备绑定与外观；入口位置、大小、隐藏方式和聚焦视角由组合统一管理。',
           ),
-        (currentContainer = createConfigSection('基础绑定'))
+          editorHost.createButton('返回组合入口设置', () => {
+            editorHost.text = matchedLightCombination.id
+            refreshEditorPreview()
+            renderPanel()
+          }),
+        )
+      currentContainer = createConfigSection('基础绑定')
       if (isLightEditor && !matchedLightCombination && typeof currentContainer?.append === 'function') {
         const otherUngroupedLights = editorHost
           .getItemList()
@@ -763,7 +761,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         ((nameInputElement.value = vector.label),
         (nameInputElement.maxLength = 128),
         nameInputElement.addEventListener('change', () => {
-          ;(vector.label = nameInputElement.value.trim() || editorHost.kindLabel), refreshEditorPreview()
+          vector.label = nameInputElement.value.trim() || editorHost.kindLabel
+          refreshEditorPreview()
         }),
         createSettingRow(nameRowElement, '名称', nameInputElement),
         editorHost.usesModelBinding)
@@ -877,15 +876,11 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               )
             : '原模型已移除，请重新选择',
           onOpen: openAssociateModelPicker,
-        }),
-          currentModelPresent ||
-            currentContainer.append(
-              editorHost.createElement(
-                'p',
-                'i3d-note',
-                '原模型已移除，请重新选择。已保存的实体绑定和按钮设置仍然保留。',
-              ),
-            )
+        })
+        currentModelPresent ||
+          currentContainer.append(
+            editorHost.createElement('p', 'i3d-note', '原模型已移除，请重新选择。已保存的实体绑定和按钮设置仍然保留。'),
+          )
       }
       currentContainer = bindingRowElement
       const deviceIdOfEntity = (entityId: any) => {
@@ -1059,7 +1054,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                         }
                         // 游戏机：绑定设备后自动挑唯一候选主实体（多候选留空）。
                         autoPickGameMainEntity(vector, editorHost.deviceKind, pickedDevice?.entities || [])
-                        refreshEditorPreview(), renderPanel()
+                        refreshEditorPreview()
+                        renderPanel()
                       }
                     ;(boundDeviceId || hasBoundExtras) && hasDeviceChanged
                       ? openDeviceChangeDialog(
@@ -1099,7 +1095,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                           pickedDevice &&
                             ((vector.label = pickedDevice.name),
                             editorHost.map.set(pickedDevice.deviceId, pickedDevice))
-                          refreshEditorPreview(), renderPanel()
+                          refreshEditorPreview()
+                          renderPanel()
                         },
                       )
                       return
@@ -1113,7 +1110,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                         },
                         () => {
                           vector.entityId = pickedDevice
-                          refreshEditorPreview(), renderPanel()
+                          refreshEditorPreview()
+                          renderPanel()
                         },
                       )
                       return
@@ -1150,9 +1148,9 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                                 )
                                 .map((visibleMetricEntry: any) => visibleMetricEntry.entityId)
                             }
-                            ;(vector.statusSource = pickedDevice),
-                              (vector.entityId = ''),
-                              (vector.clickAction = 'focus-panel')
+                            vector.statusSource = pickedDevice
+                            vector.entityId = ''
+                            vector.clickAction = 'focus-panel'
                           } else delete vector.statusSource
                         } else {
                           if (targetField === 'entity' && editorHost.isDoorOpenerMode) {
@@ -1161,7 +1159,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                               delete vector.switchOpenState
                             }
                             vector.entityId = pickedDevice
-                            refreshEditorPreview(), renderPanel()
+                            refreshEditorPreview()
+                            renderPanel()
                             return
                           } else if (targetField === 'icon') vector.icon = pickedDevice
                           else if (targetField === 'gameMain') {
@@ -1219,26 +1218,26 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                                             (keptExtraControlProbe: any) =>
                                               keptExtraControlProbe.entityId === bathEffectFilterProbe.entityId,
                                           ),
-                                      )),
-                                    !pickedDevice && currentDeviceId && (vector.deviceId = currentDeviceId),
-                                    (vector.entityId = pickedDevice),
-                                    isPurifierMode &&
-                                      vector.airflowEntityId === pickedDevice &&
-                                      delete vector.airflowEntityId,
-                                    ['runEntityId', 'speedEntityId', 'directionEntityId'].forEach(
-                                      (fanEntityBindingField: string) => {
-                                        if (vector[fanEntityBindingField] !== pickedDevice) return
-                                        delete vector[fanEntityBindingField]
-                                        fanEntityBindingField === 'directionEntityId' && delete vector.reverseState
-                                      },
-                                    ),
-                                    (vector.extraControls = (vector.extraControls || []).filter(
-                                      (removedExtraControlProbe: any) =>
-                                        removedExtraControlProbe.entityId !== pickedDevice,
-                                    )),
-                                    pruneFloorHeating(vector),
-                                    refreshEditorPreview(),
-                                    renderPanel()
+                                      ))
+                                  !pickedDevice && currentDeviceId && (vector.deviceId = currentDeviceId)
+                                  vector.entityId = pickedDevice
+                                  isPurifierMode &&
+                                    vector.airflowEntityId === pickedDevice &&
+                                    delete vector.airflowEntityId
+                                  ;['runEntityId', 'speedEntityId', 'directionEntityId'].forEach(
+                                    (fanEntityBindingField: string) => {
+                                      if (vector[fanEntityBindingField] !== pickedDevice) return
+                                      delete vector[fanEntityBindingField]
+                                      fanEntityBindingField === 'directionEntityId' && delete vector.reverseState
+                                    },
+                                  )
+                                  vector.extraControls = (vector.extraControls || []).filter(
+                                    (removedExtraControlProbe: any) =>
+                                      removedExtraControlProbe.entityId !== pickedDevice,
+                                  )
+                                  pruneFloorHeating(vector)
+                                  refreshEditorPreview()
+                                  renderPanel()
                                 }
                               hasEntityChanged &&
                               (vector.extraControls?.length ||
@@ -1289,29 +1288,31 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                                   '更换' + (editorHost.deviceKind === 'fan' ? '风扇' : editorHost.kindLabel) + '设备',
                                 )
                                 return
-                              } else
-                                (vector.entityId = pickedDevice),
-                                  [
-                                    'climate',
-                                    'bath-heater',
-                                    'heating-boiler',
-                                    'airer',
-                                    'fan',
-                                    'exhaust-fan',
-                                    'purifier',
-                                    'water-heater',
-                                  ].includes(editorHost.deviceKind) &&
-                                    (vector.extraControls = (vector.extraControls || []).filter(
-                                      (otherControlProbe: any) => otherControlProbe.entityId !== pickedDevice,
-                                    )),
-                                  pruneFloorHeating(vector)
+                              } else {
+                                vector.entityId = pickedDevice
+                                ;[
+                                  'climate',
+                                  'bath-heater',
+                                  'heating-boiler',
+                                  'airer',
+                                  'fan',
+                                  'exhaust-fan',
+                                  'purifier',
+                                  'water-heater',
+                                ].includes(editorHost.deviceKind) &&
+                                  (vector.extraControls = (vector.extraControls || []).filter(
+                                    (otherControlProbe: any) => otherControlProbe.entityId !== pickedDevice,
+                                  ))
+                                pruneFloorHeating(vector)
+                              }
                             }
                           }
                         }
                       }
                     }
                   }
-                  refreshEditorPreview(), renderPanel()
+                  refreshEditorPreview()
+                  renderPanel()
                 }
               },
             })
@@ -1337,10 +1338,10 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         const posterAssetSection = createConfigSection(sectionTitle),
           posterAssetStatusElement = editorHost.createElement('p', 'i3d-note', emptyStatusText),
           posterAssetUploadInput = editorHost.createElement('input')
-        ;(posterAssetUploadInput.type = 'file'),
-          (posterAssetUploadInput.accept = USER_IMAGE_ACCEPT),
-          (posterAssetUploadInput.hidden = true),
-          posterAssetUploadInput.setAttribute('aria-label', uploadAriaLabel)
+        posterAssetUploadInput.type = 'file'
+        posterAssetUploadInput.accept = USER_IMAGE_ACCEPT
+        posterAssetUploadInput.hidden = true
+        posterAssetUploadInput.setAttribute('aria-label', uploadAriaLabel)
         let isPosterUploading = false
         const currentScreenAssetId = () => {
             const assetId = vector.screenImage?.assetId
@@ -1425,14 +1426,14 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           const selectedPosterFile = posterAssetUploadInput.files?.[0]
           posterAssetUploadInput.value = ''
           uploadPosterAsset(selectedPosterFile)
-        }),
-          posterAssetSection.append(
-            posterAssetStatusElement,
-            posterActionsRow,
-            posterAssetUploadInput,
-            editorHost.createElement('p', 'i3d-note', noteText),
-          ),
-          currentContainer.append(posterAssetSection)
+        })
+        posterAssetSection.append(
+          posterAssetStatusElement,
+          posterActionsRow,
+          posterAssetUploadInput,
+          editorHost.createElement('p', 'i3d-note', noteText),
+        )
+        currentContainer.append(posterAssetSection)
       }
       if (editorHost.isNasMode) {
         function appendNasMetricChooser(container: HTMLElement) {
@@ -1462,8 +1463,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             nasSearchInput = editorHost.createElement('input'),
             nasChooserActions = editorHost.createElement('div', 'dialog-actions'),
             nasEntityList = editorHost.createElement('div', 'i3d-extra-entity-list')
-          ;(nasSearchInput.placeholder = '搜索 NAS 指标名称或 ID'),
-            nasSearchInput.setAttribute('aria-label', '搜索 NAS 指标')
+          nasSearchInput.placeholder = '搜索 NAS 指标名称或 ID'
+          nasSearchInput.setAttribute('aria-label', '搜索 NAS 指标')
           const selectedMetricIds = () =>
               new Set<string>(
                 nasStatusSource.visibleMetrics ||
@@ -1486,7 +1487,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             editorHost.createButton('全不选', () => toggleAllMetrics(false)),
           )
           function renderNasMetricList() {
-            nasEntityList.replaceChildren(), syncChooserSummary()
+            nasEntityList.replaceChildren()
+            syncChooserSummary()
             const selectedIds = selectedMetricIds(),
               searchQuery = String(nasSearchInput.value).trim().toLowerCase(),
               orderedGroups = nasGroups(nasStatusSource).filter(([nasGroupProbe]) =>
@@ -1519,55 +1521,53 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 },
                 groupUpButton = editorHost.createButton('↑', () => moveMetricGroup(-1)),
                 groupDownButton = editorHost.createButton('↓', () => moveMetricGroup(1))
-              ;(groupUpButton.disabled = groupIndex === 0),
-                (groupDownButton.disabled = groupIndex === orderedGroups.length - 1),
-                groupUpButton.setAttribute('aria-label', '上移' + metricGroupLabel + '分组'),
-                groupDownButton.setAttribute('aria-label', '下移' + metricGroupLabel + '分组'),
-                groupHeadingElement.append(
-                  editorHost.createElement('h4', '', metricGroupLabel),
-                  groupUpButton,
-                  groupDownButton,
-                ),
-                groupSectionElement.append(groupHeadingElement)
+              groupUpButton.disabled = groupIndex === 0
+              groupDownButton.disabled = groupIndex === orderedGroups.length - 1
+              groupUpButton.setAttribute('aria-label', '上移' + metricGroupLabel + '分组')
+              groupDownButton.setAttribute('aria-label', '下移' + metricGroupLabel + '分组')
+              groupHeadingElement.append(
+                editorHost.createElement('h4', '', metricGroupLabel),
+                groupUpButton,
+                groupDownButton,
+              )
+              groupSectionElement.append(groupHeadingElement)
               for (const nasMetricEntry of groupMetrics) {
                 const metricRowElement = editorHost.createElement('label', 'i3d-extra-entity-row'),
                   metricCheckboxElement = editorHost.createElement('input')
-                ;(metricCheckboxElement.type = 'checkbox'),
-                  (metricCheckboxElement.checked = selectedIds.has(nasMetricEntry.entityId)),
-                  metricCheckboxElement.setAttribute('aria-label', nasMetricEntry.label),
-                  (metricRowElement.title = nasMetricEntry.entityId),
-                  metricCheckboxElement.addEventListener('change', () => {
-                    if (!isChooserAlive()) return
-                    const nextSelectedIds = selectedMetricIds()
-                    metricCheckboxElement.checked
-                      ? nextSelectedIds.add(nasMetricEntry.entityId)
-                      : nextSelectedIds.delete(nasMetricEntry.entityId),
-                      // 保持 metrics 原顺序，只过滤可见项。
-                      (nasStatusSource.visibleMetrics = nasStatusSource.metrics
-                        .filter((visibleMetricProbe: NasMetricEntry) =>
-                          nextSelectedIds.has(visibleMetricProbe.entityId),
-                        )
-                        .map((visibleMetricProbe: NasMetricEntry) => visibleMetricProbe.entityId)),
-                      syncChooserSummary(),
-                      refreshEditorPreview()
-                  })
+                metricCheckboxElement.type = 'checkbox'
+                metricCheckboxElement.checked = selectedIds.has(nasMetricEntry.entityId)
+                metricCheckboxElement.setAttribute('aria-label', nasMetricEntry.label)
+                metricRowElement.title = nasMetricEntry.entityId
+                metricCheckboxElement.addEventListener('change', () => {
+                  if (!isChooserAlive()) return
+                  const nextSelectedIds = selectedMetricIds()
+                  metricCheckboxElement.checked
+                    ? nextSelectedIds.add(nasMetricEntry.entityId)
+                    : nextSelectedIds.delete(nasMetricEntry.entityId),
+                    // 保持 metrics 原顺序，只过滤可见项。
+                    (nasStatusSource.visibleMetrics = nasStatusSource.metrics
+                      .filter((visibleMetricProbe: NasMetricEntry) => nextSelectedIds.has(visibleMetricProbe.entityId))
+                      .map((visibleMetricProbe: NasMetricEntry) => visibleMetricProbe.entityId)),
+                    syncChooserSummary(),
+                    refreshEditorPreview()
+                })
                 const metricDetailElement = editorHost.createElement('span')
                 metricDetailElement.append(
                   editorHost.createElement('strong', '', nasMetricEntry.label),
                   editorHost.createElement('small', '', nasMetricEntry.entityId),
-                ),
-                  metricRowElement.append(metricCheckboxElement, metricDetailElement),
-                  groupSectionElement.append(metricRowElement)
+                )
+                metricRowElement.append(metricCheckboxElement, metricDetailElement)
+                groupSectionElement.append(metricRowElement)
               }
               nasEntityList.append(groupSectionElement)
             }
             nasEntityList.children.length ||
               nasEntityList.append(editorHost.createElement('p', 'i3d-note', '没有匹配的指标。'))
           }
-          nasSearchInput.addEventListener('input', renderNasMetricList),
-            nasChooserDetails.append(nasChooserSummary, nasSearchInput, nasChooserActions, nasEntityList),
-            container.append(nasChooserDetails),
-            renderNasMetricList()
+          nasSearchInput.addEventListener('input', renderNasMetricList)
+          nasChooserDetails.append(nasChooserSummary, nasSearchInput, nasChooserActions, nasEntityList)
+          container.append(nasChooserDetails)
+          renderNasMetricList()
         }
         const nasSourceButton = editorHost.createButton(
           vector.statusSource?.name || '选择飞牛、群晖或绿联',
@@ -1649,23 +1649,23 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 '设备'),
           () => void openItemPicker('device', deviceBindingButton),
         )
-        ;(deviceBindingButton.className = 'i3d-picker-button'),
-          createSettingRow(currentContainer, '绑定设备', deviceBindingButton),
-          currentContainer.append(
-            editorHost.createElement(
-              'p',
-              'i3d-note',
-              isExhaustFanMode
-                ? '先选设备，再选择同设备下的 switch 或 fan 主实体。扇叶和吸入气流只随主实体启停，速度固定；附加功能独立控制。'
-                : isFanMode
-                  ? '主实体选填。有 fan 主实体时读取标准能力；没有就绑定设备，在附加功能中选择开关、风速、正反转等。主实体与附加功能须属于同一设备，各功能独立控制。'
-                  : isWaterHeaterMode
-                    ? '有热水器主实体可直接选择；没有就绑定设备，在附加功能中选择开关、温度、模式和状态。各功能独立控制。'
-                    : isPurifierMode
-                      ? '有主实体可直接选择；没有就绑定设备，在附加功能中选择开关、模式和状态。各功能独立控制。'
-                      : '有标准主实体时可直接选择；没有主实体时，绑定设备并在附加功能中 DIY 暖风、换气和照明等控制。两者同时选择时须属于同一设备。主实体开关只控制主实体。',
-            ),
-          )
+        deviceBindingButton.className = 'i3d-picker-button'
+        createSettingRow(currentContainer, '绑定设备', deviceBindingButton)
+        currentContainer.append(
+          editorHost.createElement(
+            'p',
+            'i3d-note',
+            isExhaustFanMode
+              ? '先选设备，再选择同设备下的 switch 或 fan 主实体。扇叶和吸入气流只随主实体启停，速度固定；附加功能独立控制。'
+              : isFanMode
+                ? '主实体选填。有 fan 主实体时读取标准能力；没有就绑定设备，在附加功能中选择开关、风速、正反转等。主实体与附加功能须属于同一设备，各功能独立控制。'
+                : isWaterHeaterMode
+                  ? '有热水器主实体可直接选择；没有就绑定设备，在附加功能中选择开关、温度、模式和状态。各功能独立控制。'
+                  : isPurifierMode
+                    ? '有主实体可直接选择；没有就绑定设备，在附加功能中选择开关、模式和状态。各功能独立控制。'
+                    : '有标准主实体时可直接选择；没有主实体时，绑定设备并在附加功能中 DIY 暖风、换气和照明等控制。两者同时选择时须属于同一设备。主实体开关只控制主实体。',
+          ),
+        )
       }
       // 标准光影：每盏灯可自定义 3D 亮度/色温范围与默认光效，参数折算交给`withInteractionLightEffects`，舞台与面板共用一份口径。轻量柔光不走这里。
       const isStandardLightingMode =
@@ -1742,7 +1742,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                     : 'fallback'
               : 'unbound'
           if (temperatureState === renderedTemperatureState) return
-          ;(renderedTemperatureState = temperatureState), temperatureFallbackContainer.replaceChildren()
+          renderedTemperatureState = temperatureState
+          temperatureFallbackContainer.replaceChildren()
           if (temperatureState === 'unbound') return
           if (temperatureState === 'device') {
             temperatureFallbackContainer.append(
@@ -1765,7 +1766,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             ],
             vector.temperatureFallback === 'floorplan' ? 'floorplan' : 'default',
             (nextTemperatureFallback: string) => {
-              ;(vector.temperatureFallback = nextTemperatureFallback), refreshEditorPreview()
+              vector.temperatureFallback = nextTemperatureFallback
+              refreshEditorPreview()
             },
           )
           const temperatureFallbackSelect = temperatureFallbackRow?.querySelector?.('select')
@@ -1870,15 +1872,15 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               (vector.powerEntityId ? '已绑定实体' : '选择电脑电源开关'),
             () => void openItemPicker('powerEntity', computerPowerButton),
           )
-          ;(computerPowerButton.className = 'i3d-picker-button'),
-            createSettingRow(currentContainer, '电脑开关实体', computerPowerButton),
-            currentContainer.append(
-              editorHost.createElement(
-                'p',
-                'i3d-note',
-                '电源实体使用 switch 或 input_boolean。开关状态直接控制电脑屏幕明暗；不设置指示灯规则。',
-              ),
-            )
+          computerPowerButton.className = 'i3d-picker-button'
+          createSettingRow(currentContainer, '电脑开关实体', computerPowerButton)
+          currentContainer.append(
+            editorHost.createElement(
+              'p',
+              'i3d-note',
+              '电源实体使用 switch 或 input_boolean。开关状态直接控制电脑屏幕明暗；不设置指示灯规则。',
+            ),
+          )
         }
         appendStatusOrGameMainSection(
           { editorHost, createConfigSection, createSettingRow, renderStatusRuleSection },
@@ -2002,12 +2004,12 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         // 「车辆状态」分区：电量实体是普通行；「车辆充电」是一条`details.i3d-vehicle-state[data-vehicle-state=charging]`，自带折叠标题与「· 已绑定」（`.i3d-vehicle-state-bound`）。
         const chargingDetailsElement = editorHost.createElement('details', 'i3d-vehicle-state')
         chargingDetailsElement.dataset.vehicleState = 'charging'
-        ;(chargingDetailsElement.open = !!vector.chargingEntityId),
-          chargingDetailsElement.append(editorHost.createElement('summary', '', '车辆充电（可选）') as HTMLElement),
-          vector.chargingEntityId &&
-            chargingDetailsElement
-              .querySelector('summary')!
-              .append(editorHost.createElement('span', 'i3d-vehicle-state-bound', ' · 已绑定'))
+        chargingDetailsElement.open = !!vector.chargingEntityId
+        chargingDetailsElement.append(editorHost.createElement('summary', '', '车辆充电（可选）') as HTMLElement)
+        vector.chargingEntityId &&
+          chargingDetailsElement
+            .querySelector('summary')!
+            .append(editorHost.createElement('span', 'i3d-vehicle-state-bound', ' · 已绑定'))
         const chargingBodyElement = editorHost.createElement('div', 'i3d-vehicle-state-body'),
           chargingSelectHostElement = editorHost.createElement('div', 'i3d-vehicle-state-fields')
         chargingBodyElement.append(chargingSelectHostElement)
@@ -2029,23 +2031,23 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             ])
           vector[carBindingField] &&
             !carBindingOptions.some(([carOptionEntityId]) => carOptionEntityId === vector[carBindingField]) &&
-            carBindingOptions.unshift([vector[carBindingField], vector[carBindingField] + '（失效或不属于当前设备）']),
-            createSelectRow(
-              // 充电状态实体落在 details 里，电量实体留在分区直属行（实测顺序）。
-              carBindingField === 'chargingEntityId' ? chargingSelectHostElement : carStatusSectionElement,
-              carBindingLabel,
-              [['', '未绑定'], ...carBindingOptions],
-              vector[carBindingField] || '',
-              (pickedCarEntityId: any) => {
-                ;(vector[carBindingField] = pickedCarEntityId),
-                  carBindingField === 'chargingEntityId' && delete vector.chargingStates,
-                  refreshEditorPreview(),
-                  renderPanel()
-              },
-            )
+            carBindingOptions.unshift([vector[carBindingField], vector[carBindingField] + '（失效或不属于当前设备）'])
+          createSelectRow(
+            // 充电状态实体落在 details 里，电量实体留在分区直属行（实测顺序）。
+            carBindingField === 'chargingEntityId' ? chargingSelectHostElement : carStatusSectionElement,
+            carBindingLabel,
+            [['', '未绑定'], ...carBindingOptions],
+            vector[carBindingField] || '',
+            (pickedCarEntityId: any) => {
+              ;(vector[carBindingField] = pickedCarEntityId),
+                carBindingField === 'chargingEntityId' && delete vector.chargingStates,
+                refreshEditorPreview(),
+                renderPanel()
+            },
+          )
         }
-        carStatusSectionElement.append(chargingDetailsElement),
-          carStatusSectionElement.append(renderCarPresenceBlock(carCarMotionDeps()))
+        carStatusSectionElement.append(chargingDetailsElement)
+        carStatusSectionElement.append(renderCarPresenceBlock(carCarMotionDeps()))
         // 实测：未绑定充电实体时 body 里**只有**实体选择一行，值输入与读数框都不出现。
         vector.chargingEntityId &&
           renderVehicleStateMapping(chargingBodyElement, carCarMotionDeps(), {
@@ -2111,19 +2113,19 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           const retargetedTires = retargetCarTires(vector.tirePressure || defaultCarTires(), carModelType)
           vector.tirePressure = retargetedTires
           const tireConfig = retargetedTires
-          ;(tireShowInput.type = 'checkbox'),
-            (tireShowInput.checked = tireConfig.enabled === true),
-            tireShowInput.addEventListener('change', () => {
-              vector.tirePressure
-                ? (vector.tirePressure.enabled = tireShowInput.checked)
-                : (vector.tirePressure = {
-                    ...defaultCarTires(),
-                    enabled: tireShowInput.checked,
-                  }),
-                refreshEditorPreview(),
-                renderPanel()
-            }),
-            createSettingRow(tireSectionElement, '显示胎压', tireShowInput)
+          tireShowInput.type = 'checkbox'
+          tireShowInput.checked = tireConfig.enabled === true
+          tireShowInput.addEventListener('change', () => {
+            vector.tirePressure
+              ? (vector.tirePressure.enabled = tireShowInput.checked)
+              : (vector.tirePressure = {
+                  ...defaultCarTires(),
+                  enabled: tireShowInput.checked,
+                }),
+              refreshEditorPreview(),
+              renderPanel()
+          })
+          createSettingRow(tireSectionElement, '显示胎压', tireShowInput)
           // 行顺序：显示胎压 → 轮位胎压实体 → 胎压显示方式 → 胎压字号（px） → 背景不透明度。
           for (const tireWheel of carTireWheelsFor(carModelType) ?? []) {
             const tireWheelValue = tireConfig.wheels[tireWheel.key] || '',
@@ -2143,9 +2145,9 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               (pickedTireEntityId: string) => {
                 pickedTireEntityId
                   ? (tireConfig.wheels[tireWheel.key] = pickedTireEntityId)
-                  : delete tireConfig.wheels[tireWheel.key],
-                  (vector.tirePressure = tireConfig),
-                  refreshEditorPreview()
+                  : delete tireConfig.wheels[tireWheel.key]
+                vector.tirePressure = tireConfig
+                refreshEditorPreview()
               },
             )
           }
@@ -2165,26 +2167,27 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           // 字号对齐 `_0x4e6a59(...,!0x0)`：step=any、只校验 > 0、无上下限、输入即预览。
           const tireFontInput = editorHost.createElement('input'),
             applyTireFontSize = (nextTireFontSize: number) => {
-              ;(tireConfig.fontSize = nextTireFontSize), refreshEditorPreview()
+              tireConfig.fontSize = nextTireFontSize
+              refreshEditorPreview()
             }
-          ;(tireFontInput.type = 'number'),
-            (tireFontInput.step = 'any'),
-            (tireFontInput.value = String(Number.isFinite(tireConfig.fontSize) ? tireConfig.fontSize : 14)),
-            tireFontInput.addEventListener('input', () => {
-              const tireFontDraft = tireFontInput.value.trim() === '' ? NaN : Number(tireFontInput.value)
-              Number.isFinite(tireFontDraft) &&
-                tireFontDraft > 0 &&
-                tireFontDraft !== tireConfig.fontSize &&
-                applyTireFontSize(tireFontDraft)
-            }),
-            tireFontInput.addEventListener('change', () => {
-              const tireFontDraft = tireFontInput.value.trim() === '' ? NaN : Number(tireFontInput.value)
-              Number.isFinite(tireFontDraft) && tireFontDraft > 0
-                ? ((tireFontInput.value = String(tireFontDraft)),
-                  tireFontDraft !== tireConfig.fontSize && applyTireFontSize(tireFontDraft))
-                : (tireFontInput.value = String(tireConfig.fontSize))
-            }),
-            createSettingRow(tireSectionElement, '胎压字号（px）', tireFontInput)
+          tireFontInput.type = 'number'
+          tireFontInput.step = 'any'
+          tireFontInput.value = String(Number.isFinite(tireConfig.fontSize) ? tireConfig.fontSize : 14)
+          tireFontInput.addEventListener('input', () => {
+            const tireFontDraft = tireFontInput.value.trim() === '' ? NaN : Number(tireFontInput.value)
+            Number.isFinite(tireFontDraft) &&
+              tireFontDraft > 0 &&
+              tireFontDraft !== tireConfig.fontSize &&
+              applyTireFontSize(tireFontDraft)
+          })
+          tireFontInput.addEventListener('change', () => {
+            const tireFontDraft = tireFontInput.value.trim() === '' ? NaN : Number(tireFontInput.value)
+            Number.isFinite(tireFontDraft) && tireFontDraft > 0
+              ? ((tireFontInput.value = String(tireFontDraft)),
+                tireFontDraft !== tireConfig.fontSize && applyTireFontSize(tireFontDraft))
+              : (tireFontInput.value = String(tireConfig.fontSize))
+          })
+          createSettingRow(tireSectionElement, '胎压字号（px）', tireFontInput)
           appendBackgroundOpacityControl(tireSectionElement, tireConfig, 'opacity', refreshEditorPreview)
           tireSectionElement.append(
             editorHost.createElement(
@@ -2234,13 +2237,13 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
 
         const airerMotionSectionElement = createConfigSection('升降动画')
         const animationReversedCheckbox = editorHost.createElement('input')
-        ;(animationReversedCheckbox.type = 'checkbox'),
-          (animationReversedCheckbox.checked = vector.animationReversed === true),
-          animationReversedCheckbox.addEventListener('change', () => {
-            vector.animationReversed = animationReversedCheckbox.checked
-            refreshEditorPreview()
-          }),
-          createSettingRow(airerMotionSectionElement, '动画方向反向', animationReversedCheckbox)
+        animationReversedCheckbox.type = 'checkbox'
+        animationReversedCheckbox.checked = vector.animationReversed === true
+        animationReversedCheckbox.addEventListener('change', () => {
+          vector.animationReversed = animationReversedCheckbox.checked
+          refreshEditorPreview()
+        })
+        createSettingRow(airerMotionSectionElement, '动画方向反向', animationReversedCheckbox)
         airerMotionSectionElement.append(
           editorHost.createElement(
             'p',
@@ -2249,16 +2252,16 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           ),
         )
         const airerTravelSecondsInputElement = editorHost.createElement('input')
-        ;(airerTravelSecondsInputElement.type = 'number'),
-          (airerTravelSecondsInputElement.min = '5'),
-          (airerTravelSecondsInputElement.max = '180'),
-          (airerTravelSecondsInputElement.step = '1'),
-          (airerTravelSecondsInputElement.value = String(vector.travelSeconds || 20)),
-          airerTravelSecondsInputElement.addEventListener('change', () => {
-            ;(vector.travelSeconds = Math.max(5, Math.min(180, Number(airerTravelSecondsInputElement.value) || 20))),
-              refreshEditorPreview()
-          }),
-          createSettingRow(airerMotionSectionElement, '无位置回传时全程耗时（秒）', airerTravelSecondsInputElement)
+        airerTravelSecondsInputElement.type = 'number'
+        airerTravelSecondsInputElement.min = '5'
+        airerTravelSecondsInputElement.max = '180'
+        airerTravelSecondsInputElement.step = '1'
+        airerTravelSecondsInputElement.value = String(vector.travelSeconds || 20)
+        airerTravelSecondsInputElement.addEventListener('change', () => {
+          ;(vector.travelSeconds = Math.max(5, Math.min(180, Number(airerTravelSecondsInputElement.value) || 20))),
+            refreshEditorPreview()
+        })
+        createSettingRow(airerMotionSectionElement, '无位置回传时全程耗时（秒）', airerTravelSecondsInputElement)
       }
       if (editorHost.deviceKind === 'water-heater') {
         const statusRuleSectionElement = createConfigSection('指示灯规则（可选）'),
@@ -2266,17 +2269,17 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         renderStatusRuleSection(statusRuleSectionElement, vector, {
           deviceId: curtainMemberGroup,
           standardOnly: true,
-        }),
-          curtainMemberGroup ||
-            statusRuleSectionElement.append(
-              editorHost.createElement(
-                'p',
-                'i3d-note',
-                vector.entityId
-                  ? '当前实体没有可用的 HA 设备归属，请同步设备目录后重新打开配置，或更换绑定实体。'
-                  : '先选择主实体或绑定设备，再选择指示灯状态。',
-              ),
-            )
+        })
+        curtainMemberGroup ||
+          statusRuleSectionElement.append(
+            editorHost.createElement(
+              'p',
+              'i3d-note',
+              vector.entityId
+                ? '当前实体没有可用的 HA 设备归属，请同步设备目录后重新打开配置，或更换绑定实体。'
+                : '先选择主实体或绑定设备，再选择指示灯状态。',
+            ),
+          )
       }
       if (
         [
@@ -2338,25 +2341,25 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       if (isBathHeaterMode) {
         const bathAirflowSectionElement = createConfigSection('出风动画'),
           bathEffectHostElement = editorHost.createElement('div')
-        bathAirflowSectionElement.append(bathEffectHostElement),
-          (editorHost.redrawBathEffects = () => {
-            bathEffectHostElement.replaceChildren(),
-              (editorHost.bathEffectEditorHandle = bathEffectEditor({
-                item: vector,
-                entities: editorHost.entities,
-                states: () => editorHost.latestStates || editorHost.states,
-                host: bathEffectHostElement,
-                node: editorHost.createElement,
-                select: createSelectRow,
-                update: refreshEditorPreview,
-                redraw: editorHost.redrawBathEffects,
-              }))
-          }),
-          editorHost.redrawBathEffects()
+        bathAirflowSectionElement.append(bathEffectHostElement)
+        editorHost.redrawBathEffects = () => {
+          bathEffectHostElement.replaceChildren(),
+            (editorHost.bathEffectEditorHandle = bathEffectEditor({
+              item: vector,
+              entities: editorHost.entities,
+              states: () => editorHost.latestStates || editorHost.states,
+              host: bathEffectHostElement,
+              node: editorHost.createElement,
+              select: createSelectRow,
+              update: refreshEditorPreview,
+              redraw: editorHost.redrawBathEffects,
+            }))
+        }
+        editorHost.redrawBathEffects()
       }
       if (isPurifierMode) {
         const purifierAirflowSectionElement = createConfigSection('出风动画')
-        ;(editorHost.renderAirflowSection = () => {
+        editorHost.renderAirflowSection = () => {
           editorHost.resetConfigSectionContent(purifierAirflowSectionElement),
             purifierAirflowSectionElement.append(
               editorHost.createElement(
@@ -2403,12 +2406,12 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 '出风状态：' + (purifierStatus.available ? (purifierStatus.running ? '出风中' : '已停止') : '状态未知')
             }),
             editorHost.refreshAirflowStatus()
-        }),
-          editorHost.renderAirflowSection()
+        }
+        editorHost.renderAirflowSection()
       }
       if (['humidifier', 'aroma-diffuser'].includes(editorHost.deviceKind)) {
         const mistSectionElement = createConfigSection('喷雾动画')
-        ;(editorHost.redrawDeviceMistSection = () => {
+        editorHost.redrawDeviceMistSection = () => {
           editorHost.resetConfigSectionContent(mistSectionElement)
           const extraControlEntityIdSet = new Set(
               (vector.extraControls || []).map((controlEntityProbe: any) => controlEntityProbe.entityId),
@@ -2454,12 +2457,12 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             mistSectionElement.append(mistStatusElement),
             (mistStatusElement.textContent =
               '喷雾状态：' + deviceMistState(vector, editorHost.latestStates || editorHost.states).label)
-        }),
-          editorHost.redrawDeviceMistSection()
+        }
+        editorHost.redrawDeviceMistSection()
       }
       if (editorHost.deviceKind === 'rangehood') {
         const rangehoodSectionElement = createConfigSection('吸风动画')
-        ;(editorHost.redrawRangehoodSection = () => {
+        editorHost.redrawRangehoodSection = () => {
           editorHost.resetConfigSectionContent(rangehoodSectionElement)
           const animationEnabledCheckbox = editorHost.createElement('input')
           ;(animationEnabledCheckbox.type = 'checkbox'),
@@ -2516,8 +2519,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             rangehoodSectionElement.append(rangehoodStatusElement),
             (rangehoodStatusElement.textContent =
               '吸风状态：' + rangehoodState(vector, editorHost.latestStates || editorHost.states).label)
-        }),
-          editorHost.redrawRangehoodSection()
+        }
+        editorHost.redrawRangehoodSection()
       }
       if (editorHost.deviceKind === 'fan') {
         const fanControlSection = createConfigSection('风扇控制')
@@ -2682,16 +2685,16 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       if (editorHost.isCoverMode) {
         if (!matchedCurtainGroup) {
           const combineCurtainButton = editorHost.createButton('组合另一扇窗帘', () => openCurtainGroupDialog(vector))
-          ;(combineCurtainButton.disabled = !curtainGroupCandidates(editorHost.draftProperties.environment, vector.id)
-            .length),
-            currentContainer.append(
-              combineCurtainButton,
-              editorHost.createElement(
-                'p',
-                'i3d-note',
-                '选择同楼层另一扇窗帘；仅组合入口与弹窗，保留两层模型和设备绑定。',
-              ),
-            )
+          combineCurtainButton.disabled = !curtainGroupCandidates(editorHost.draftProperties.environment, vector.id)
+            .length
+          currentContainer.append(
+            combineCurtainButton,
+            editorHost.createElement(
+              'p',
+              'i3d-note',
+              '选择同楼层另一扇窗帘；仅组合入口与弹窗，保留两层模型和设备绑定。',
+            ),
+          )
         }
         currentContainer = createConfigSection('帘布外观')
         const partnerCandidates = createConfigRow(currentContainer),
@@ -2705,13 +2708,14 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             ],
             vector.coverKind,
             (pickedCurtainKind: any) => {
-              ;(vector.coverKind = ['dream', 'roller'].includes(pickedCurtainKind) ? pickedCurtainKind : 'standard'),
-                (vector.coverKindOverride = true),
-                refreshEditorPreview(),
-                renderPanel()
+              vector.coverKind = ['dream', 'roller'].includes(pickedCurtainKind) ? pickedCurtainKind : 'standard'
+              vector.coverKindOverride = true
+              refreshEditorPreview()
+              renderPanel()
             },
           )
-        ;(curtainKindSelect.disabled = false), (curtainKindSelect.title = '')
+        curtainKindSelect.disabled = false
+        curtainKindSelect.title = ''
         const vacuumDeviceRowElement = createConfigRow(currentContainer),
           curtainFabricRowElement = editorHost.sceneMetadata.floors
             .find((pickedCurtainFabric: any) => pickedCurtainFabric.id === vector.floorId)
@@ -2727,9 +2731,9 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               ? vector.curtainFabric
               : curtainFabricRowElement?.curtainFabric || vector.curtainFabric,
             (mapEntityProbe: any) => {
-              ;(vector.curtainFabric = mapEntityProbe === 'sheer' ? 'sheer' : 'cloth'),
-                (vector.curtainFabricOverride = true),
-                refreshEditorPreview()
+              vector.curtainFabric = mapEntityProbe === 'sheer' ? 'sheer' : 'cloth'
+              vector.curtainFabricOverride = true
+              refreshEditorPreview()
             },
           )
         curtainFabricSelect.title = '仅修改当前3D交互的帘布，不改变户型模型或2D导图'
@@ -2768,10 +2772,10 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               ],
               vector.coverDirection,
               (deviceEntityOption: any) => {
-                ;(vector.coverDirection = ['left', 'right', 'split'].includes(deviceEntityOption)
+                vector.coverDirection = ['left', 'right', 'split'].includes(deviceEntityOption)
                   ? deviceEntityOption
-                  : 'auto'),
-                  refreshEditorPreview()
+                  : 'auto'
+                refreshEditorPreview()
               },
             ),
           vector.entityId)
@@ -2786,19 +2790,19 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             ['100', '全开'],
           ]
           ;[0, 50, 100].includes(vector.unboundPosition) ||
-            unboundPositionOptions.push([String(vector.unboundPosition), '打开 ' + vector.unboundPosition + '%']),
-            createSelectRow(
-              currentContainer,
-              '未绑定时显示',
-              unboundPositionOptions,
-              String(vector.unboundPosition),
-              (pickedUnboundPosition: any) => {
-                ;(vector.unboundPosition = Number(pickedUnboundPosition)), refreshEditorPreview()
-              },
-            ),
-            currentContainer.append(
-              editorHost.createElement('p', 'i3d-note', '仅设置 3D 帘布的展示状态；绑定实体后自动跟随实际开合。'),
-            )
+            unboundPositionOptions.push([String(vector.unboundPosition), '打开 ' + vector.unboundPosition + '%'])
+          createSelectRow(
+            currentContainer,
+            '未绑定时显示',
+            unboundPositionOptions,
+            String(vector.unboundPosition),
+            (pickedUnboundPosition: any) => {
+              ;(vector.unboundPosition = Number(pickedUnboundPosition)), refreshEditorPreview()
+            },
+          )
+          currentContainer.append(
+            editorHost.createElement('p', 'i3d-note', '仅设置 3D 帘布的展示状态；绑定实体后自动跟随实际开合。'),
+          )
         }
       }
       if (editorHost.isVacuumMode) {
@@ -2816,7 +2820,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           confirmVacuumPrimaryChange = (proceed: () => void, message: string) => {
             const confirmDialogElement = editorHost.createElement('dialog', 'settings-dialog i3d-add-dialog'),
               closeConfirmDialog = () => {
-                confirmDialogElement.close(), confirmDialogElement.remove()
+                confirmDialogElement.close()
+                confirmDialogElement.remove()
               },
               confirmButtonElement = editorHost.createButton('确定更换', () => {
                 closeConfirmDialog()
@@ -2827,20 +2832,20 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               }),
               cancelButtonElement = editorHost.createButton('取消', closeConfirmDialog),
               confirmBodyElement = editorHost.createElement('p', 'i3d-add-dialog-body', message)
-            confirmDialogElement.append(confirmBodyElement, cancelButtonElement, confirmButtonElement),
-              confirmDialogElement.addEventListener('cancel', (confirmCancelEvent: any) => {
-                confirmCancelEvent.preventDefault(), closeConfirmDialog()
-              }),
-              editorHost.panelElement.append(confirmDialogElement),
-              confirmDialogElement.showModal()
+            confirmDialogElement.append(confirmBodyElement, cancelButtonElement, confirmButtonElement)
+            confirmDialogElement.addEventListener('cancel', (confirmCancelEvent: any) => {
+              confirmCancelEvent.preventDefault(), closeConfirmDialog()
+            })
+            editorHost.panelElement.append(confirmDialogElement)
+            confirmDialogElement.showModal()
           }
         let refreshVacuumMapNote = () => {}
         const vacuumDeviceButton = editorHost.createButton(
           vector.deviceName || '选择扫地机设备',
           () => void openItemPicker('vacuum', vacuumDeviceButton),
         )
-        ;(vacuumDeviceButton.className = 'i3d-picker-button'),
-          createSettingRow(currentContainer, '绑定设备', vacuumDeviceButton)
+        vacuumDeviceButton.className = 'i3d-picker-button'
+        createSettingRow(currentContainer, '绑定设备', vacuumDeviceButton)
         const cachedDeviceEntry = editorHost.map.get(vector.deviceId) || {
           entities: editorHost.entities.filter(
             (vacuumShortcutProbe: any) =>
@@ -2884,8 +2889,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 'i3d-note',
                 '已识别：' + (catalogEntityLabel(editorHost, vector.entityId) || '已绑定实体'),
               ),
-            ),
-          (currentContainer = createConfigSection('地图与移动'))
+            )
+        currentContainer = createConfigSection('地图与移动')
         const followOffsetInput = editorHost.createElement('input')
         Object.assign(followOffsetInput, {
           type: 'number',
@@ -2894,19 +2899,19 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           step: '1',
           value: String(editorHost.draftProperties.navigation?.followOffset ?? 16),
           title: '所有扫地机共用此标签偏移',
-        }),
-          followOffsetInput.addEventListener('change', () => {
-            if (!editorHost.isAccessAllowed || editorHost.isDisposed) return
-            const typedOffsetValue = followOffsetInput.value.trim() === '' ? NaN : Number(followOffsetInput.value)
-            Number.isFinite(typedOffsetValue) &&
-              ((editorHost.draftProperties.navigation = {
-                ...editorHost.draftProperties.navigation,
-                followOffset: Math.max(0, Math.min(300, typedOffsetValue)),
-              }),
-              refreshEditorPreview()),
-              (followOffsetInput.value = String(editorHost.draftProperties.navigation?.followOffset ?? 16))
-          }),
-          createSettingRow(currentContainer, '跟随标签上移（px）', followOffsetInput)
+        })
+        followOffsetInput.addEventListener('change', () => {
+          if (!editorHost.isAccessAllowed || editorHost.isDisposed) return
+          const typedOffsetValue = followOffsetInput.value.trim() === '' ? NaN : Number(followOffsetInput.value)
+          Number.isFinite(typedOffsetValue) &&
+            ((editorHost.draftProperties.navigation = {
+              ...editorHost.draftProperties.navigation,
+              followOffset: Math.max(0, Math.min(300, typedOffsetValue)),
+            }),
+            refreshEditorPreview()),
+            (followOffsetInput.value = String(editorHost.draftProperties.navigation?.followOffset ?? 16))
+        })
+        createSettingRow(currentContainer, '跟随标签上移（px）', followOffsetInput)
         for (const [vacuumToggleKey, vacuumToggleLabel] of [
           ['motionEnabled', '跟随真实位置移动'],
           ['funMessages', '工作时显示趣味短句'],
@@ -2915,32 +2920,30 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           Object.assign(vacuumToggleCheckbox, {
             type: 'checkbox',
             checked: vector[vacuumToggleKey] !== false,
-          }),
-            vacuumToggleCheckbox.addEventListener('change', () => {
-              ;(vector[vacuumToggleKey] = vacuumToggleCheckbox.checked), refreshEditorPreview(), refreshVacuumMapNote()
-            }),
-            createSettingRow(currentContainer, vacuumToggleLabel, vacuumToggleCheckbox)
+          })
+          vacuumToggleCheckbox.addEventListener('change', () => {
+            ;(vector[vacuumToggleKey] = vacuumToggleCheckbox.checked), refreshEditorPreview(), refreshVacuumMapNote()
+          })
+          createSettingRow(currentContainer, vacuumToggleLabel, vacuumToggleCheckbox)
         }
         if (mainVacuumPlatform === 'roborock') {
           const roborockPollingCheckbox = editorHost.createElement('input')
           Object.assign(roborockPollingCheckbox, {
             type: 'checkbox',
             checked: vector.roborockPolling === true,
-          }),
-            roborockPollingCheckbox.addEventListener('change', () => {
-              ;(vector.roborockPolling = roborockPollingCheckbox.checked),
-                refreshEditorPreview(),
-                refreshVacuumMapNote()
-            }),
-            createSettingRow(currentContainer, '低频云端查询，约每 8～10 秒更新', roborockPollingCheckbox)
+          })
+          roborockPollingCheckbox.addEventListener('change', () => {
+            ;(vector.roborockPolling = roborockPollingCheckbox.checked), refreshEditorPreview(), refreshVacuumMapNote()
+          })
+          createSettingRow(currentContainer, '低频云端查询，约每 8～10 秒更新', roborockPollingCheckbox)
         }
         const changeVacuumMap = (pickedMapEntityId: any) => {
           if (vector.map?.entityId === pickedMapEntityId) return
-          ;(vector.map = { ...vector.map, entityId: pickedMapEntityId }),
-            delete vector.map.sourceMapId,
-            vacuumTraceStatusByEntity.delete(pickedMapEntityId),
-            refreshEditorPreview(),
-            renderPanel()
+          vector.map = { ...vector.map, entityId: pickedMapEntityId }
+          delete vector.map.sourceMapId
+          vacuumTraceStatusByEntity.delete(pickedMapEntityId)
+          refreshEditorPreview()
+          renderPanel()
         }
         cachedDeviceEntry?.maps.length > 1 &&
           createSelectRow(
@@ -2978,25 +2981,25 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             }
           },
         )
-        ;(mapPickerButton.className = 'i3d-picker-button'),
-          createSettingRow(currentContainer, '地图来源', mapPickerButton)
+        mapPickerButton.className = 'i3d-picker-button'
+        createSettingRow(currentContainer, '地图来源', mapPickerButton)
         const traceOnlyCheckbox = editorHost.createElement('input')
         Object.assign(traceOnlyCheckbox, {
           type: 'checkbox',
           checked: vector.map?.traceOnly === true,
-        }),
-          traceOnlyCheckbox.addEventListener('change', () => {
-            ;(vector.map = { ...vector.map, traceOnly: traceOnlyCheckbox.checked }),
-              vacuumTraceStatusByEntity.delete(vector.map?.entityId),
-              refreshEditorPreview(),
-              refreshVacuumMapNote()
-          }),
-          createSettingRow(currentContainer, '仅显示清扫轨迹（透明底）', traceOnlyCheckbox)
+        })
+        traceOnlyCheckbox.addEventListener('change', () => {
+          ;(vector.map = { ...vector.map, traceOnly: traceOnlyCheckbox.checked }),
+            vacuumTraceStatusByEntity.delete(vector.map?.entityId),
+            refreshEditorPreview(),
+            refreshVacuumMapNote()
+        })
+        createSettingRow(currentContainer, '仅显示清扫轨迹（透明底）', traceOnlyCheckbox)
         const vacuumMotionNoteElement = editorHost.createElement('p', 'i3d-note'),
           vacuumTraceNoteElement = editorHost.createElement('p', 'i3d-note')
-        vacuumMotionNoteElement.setAttribute('aria-live', 'polite'),
-          vacuumTraceNoteElement.setAttribute('aria-live', 'polite'),
-          currentContainer.append(vacuumMotionNoteElement, vacuumTraceNoteElement)
+        vacuumMotionNoteElement.setAttribute('aria-live', 'polite')
+        vacuumTraceNoteElement.setAttribute('aria-live', 'polite')
+        currentContainer.append(vacuumMotionNoteElement, vacuumTraceNoteElement)
         refreshVacuumMapNote = () => {
           const mapEntityId = String(vector.map?.entityId || ''),
             mapState =
@@ -3033,7 +3036,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                   ? '自动从科沃斯矢量图提取轨迹，扫地和拖地使用同一种线条。'
                   : '未识别到可自动提取的轨迹，显示原始地图。'
         }
-        ;(editorHost.refreshVacuumMapStatus = refreshVacuumMapNote), refreshVacuumMapNote()
+        editorHost.refreshVacuumMapStatus = refreshVacuumMapNote
+        refreshVacuumMapNote()
         const alignMapButton = editorHost.createButton('应用底图对齐', () => {
           const mapEntityState =
               editorHost.latestStates === null
@@ -3052,25 +3056,25 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             }
           mapIdentity
             ? (editableItemForMapEditor.map.sourceMapId = mapIdentity)
-            : delete editableItemForMapEditor.map.sourceMapId,
-            (editorHost.subEditorHandle = openVacuumMapEditor({
-              item: editableItemForMapEditor,
-              floor: editorHost.sceneMetadata.floors.find((mapFloorProbe: any) => mapFloorProbe.id === vector.floorId),
-              getMapState: () =>
-                editorHost.latestStates === null
-                  ? editorHost.states?.get?.(vector.map?.entityId)
-                  : editorHost.latestStates[vector.map?.entityId],
-              getVacuumState: () =>
-                editorHost.latestStates === null
-                  ? editorHost.states?.get?.(vector.entityId)
-                  : editorHost.latestStates[vector.entityId],
-              onSave(savedMapRecord: any) {
-                !editorHost.isDisposed &&
-                  editorHost.isAccessAllowed &&
-                  editorHost.getItemList().includes(vector) &&
-                  ((vector.map = savedMapRecord.map), refreshEditorPreview(), renderPanel())
-              },
-            }))
+            : delete editableItemForMapEditor.map.sourceMapId
+          editorHost.subEditorHandle = openVacuumMapEditor({
+            item: editableItemForMapEditor,
+            floor: editorHost.sceneMetadata.floors.find((mapFloorProbe: any) => mapFloorProbe.id === vector.floorId),
+            getMapState: () =>
+              editorHost.latestStates === null
+                ? editorHost.states?.get?.(vector.map?.entityId)
+                : editorHost.latestStates[vector.map?.entityId],
+            getVacuumState: () =>
+              editorHost.latestStates === null
+                ? editorHost.states?.get?.(vector.entityId)
+                : editorHost.latestStates[vector.entityId],
+            onSave(savedMapRecord: any) {
+              !editorHost.isDisposed &&
+                editorHost.isAccessAllowed &&
+                editorHost.getItemList().includes(vector) &&
+                ((vector.map = savedMapRecord.map), refreshEditorPreview(), renderPanel())
+            },
+          })
         })
         currentContainer.append(alignMapButton)
       }
@@ -3081,33 +3085,29 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           catalogEntityLabel(editorHost, vector.powerEntityId) || (vector.powerEntityId ? '已绑定实体' : '不单独绑定'),
           () => void openItemPicker('powerEntity', powerEntityButton),
         )
-        ;(powerEntityButton.className = 'i3d-picker-button'),
-          createSettingRow(currentContainer, mediaProfile.label + '电源实体（可选）', powerEntityButton),
-          currentContainer.append(
-            editorHost.createElement(
-              'p',
-              'i3d-note',
-              '可绑定能提供开关状态的实体；不单独绑定电源时跟随媒体播放器状态。',
-            ),
-          ),
-          mediaProfile.screen
-            ? (currentContainer.append(
-                editorHost.createElement(
-                  'p',
-                  'i3d-note',
-                  '电视开启时优先显示可用节目封面，没有封面时显示自定义图片；未上传图片则显示当前播放状态，关闭时显示深色玻璃。',
-                ),
+        powerEntityButton.className = 'i3d-picker-button'
+        createSettingRow(currentContainer, mediaProfile.label + '电源实体（可选）', powerEntityButton)
+        currentContainer.append(
+          editorHost.createElement('p', 'i3d-note', '可绑定能提供开关状态的实体；不单独绑定电源时跟随媒体播放器状态。'),
+        )
+        mediaProfile.screen
+          ? (currentContainer.append(
+              editorHost.createElement(
+                'p',
+                'i3d-note',
+                '电视开启时优先显示可用节目封面，没有封面时显示自定义图片；未上传图片则显示当前播放状态，关闭时显示深色玻璃。',
               ),
-              renderDeviceScreenImageSection(
-                '电视自定义图片',
-                '电视自定义图片',
-                '上传电视自定义图片',
-                '无封面时的图片',
-                '支持 PNG、JPG/JPEG、WebP、SVG、GIF、BMP、TIFF、AVIF、HEIC/HEIF 和 ICO。动图使用第一帧；图片保持原比例。删除后恢复默认显示，保存配置后生效。',
-              ))
-            : currentContainer.append(
-                editorHost.createElement('p', 'i3d-note', '开机显示指示灯，关机隐藏；媒体内容仅在弹窗中显示。'),
-              )
+            ),
+            renderDeviceScreenImageSection(
+              '电视自定义图片',
+              '电视自定义图片',
+              '上传电视自定义图片',
+              '无封面时的图片',
+              '支持 PNG、JPG/JPEG、WebP、SVG、GIF、BMP、TIFF、AVIF、HEIC/HEIF 和 ICO。动图使用第一帧；图片保持原比例。删除后恢复默认显示，保存配置后生效。',
+            ))
+          : currentContainer.append(
+              editorHost.createElement('p', 'i3d-note', '开机显示指示灯，关机隐藏；媒体内容仅在弹窗中显示。'),
+            )
       }
       appendMediaDeviceSettings()
       if (
@@ -3123,105 +3123,105 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           ),
         !matchedCurtainGroup)
       ) {
-        ;(currentContainer = createConfigSection('交互行为')),
-          createSelectRow(
-            currentContainer,
-            editorHost.deviceKind === 'smallcar' ? '点击标签或模型' : '点击' + editorHost.kindLabel,
-            // 车辆：标签与车模共用同一设置，多一个「不响应点击」的空档。
-            editorHost.deviceKind === 'smallcar'
-              ? [
-                  ['none', '不响应点击'],
-                  ['focus', '仅聚焦'],
-                  ['panel', '仅显示弹窗'],
-                  ['focus-panel', '聚焦并显示弹窗'],
-                ]
-              : bindingContainer && !vector.entityId
-                ? [['focus', '聚焦并显示控制']]
-                : editorHost.isAirerMode
+        currentContainer = createConfigSection('交互行为')
+        createSelectRow(
+          currentContainer,
+          editorHost.deviceKind === 'smallcar' ? '点击标签或模型' : '点击' + editorHost.kindLabel,
+          // 车辆：标签与车模共用同一设置，多一个「不响应点击」的空档。
+          editorHost.deviceKind === 'smallcar'
+            ? [
+                ['none', '不响应点击'],
+                ['focus', '仅聚焦'],
+                ['panel', '仅显示弹窗'],
+                ['focus-panel', '聚焦并显示弹窗'],
+              ]
+            : bindingContainer && !vector.entityId
+              ? [['focus', '聚焦并显示控制']]
+              : editorHost.isAirerMode
+                ? [
+                    ['focus', '聚焦并显示控制'],
+                    ['panel', '仅显示控制'],
+                  ]
+                : editorHost.isSpeakerMode
                   ? [
-                      ['focus', '聚焦并显示控制'],
+                      ['focus-panel', '聚焦并显示控制'],
                       ['panel', '仅显示控制'],
+                      ['focus', '仅聚焦'],
                     ]
-                  : editorHost.isSpeakerMode
-                    ? [
-                        ['focus-panel', '聚焦并显示控制'],
-                        ['panel', '仅显示控制'],
-                        ['focus', '仅聚焦'],
-                      ]
-                    : editorHost.isMediaDeviceMode
-                      ? mediaClickActionOptions(editorHost.deviceKind)
-                      : editorHost.usesStatusPanel
+                  : editorHost.isMediaDeviceMode
+                    ? mediaClickActionOptions(editorHost.deviceKind)
+                    : editorHost.usesStatusPanel
+                      ? [
+                          ['focus-panel', editorHost.isGenericDeviceMode ? '聚焦并显示弹窗' : '聚焦并显示状态'],
+                          ['panel', editorHost.isGenericDeviceMode ? '仅显示弹窗' : '仅显示状态'],
+                          ['focus', '仅聚焦'],
+                        ]
+                      : editorHost.isCoverMode
                         ? [
-                            ['focus-panel', editorHost.isGenericDeviceMode ? '聚焦并显示弹窗' : '聚焦并显示状态'],
-                            ['panel', editorHost.isGenericDeviceMode ? '仅显示弹窗' : '仅显示状态'],
-                            ['focus', '仅聚焦'],
+                            ['focus', '聚焦并显示控制'],
+                            ['panel', '仅显示控制'],
+                            ['turn-on-focus', '开合窗帘（打开时聚焦）'],
+                            ['turn-on', '仅开合窗帘'],
+                            ['turn-on-panel', '开合窗帘（打开时显示控制）'],
                           ]
-                        : editorHost.isCoverMode
+                        : editorHost.isClimateMode
                           ? [
                               ['focus', '聚焦并显示控制'],
-                              ['panel', '仅显示控制'],
-                              ['turn-on-focus', '开合窗帘（打开时聚焦）'],
-                              ['turn-on', '仅开合窗帘'],
-                              ['turn-on-panel', '开合窗帘（打开时显示控制）'],
+                              ['turn-on-focus', '开关' + editorHost.kindLabel + '（开启时聚焦）'],
+                              ['turn-on', '仅开关' + editorHost.kindLabel],
+                              ['turn-on-panel', '开关' + editorHost.kindLabel + '（开启时显示控制）'],
                             ]
-                          : editorHost.isClimateMode
-                            ? [
-                                ['focus', '聚焦并显示控制'],
-                                ['turn-on-focus', '开关' + editorHost.kindLabel + '（开启时聚焦）'],
-                                ['turn-on', '仅开关' + editorHost.kindLabel],
-                                ['turn-on-panel', '开关' + editorHost.kindLabel + '（开启时显示控制）'],
-                              ]
-                            : [
-                                ['focus', '聚焦并显示控制'],
-                                ['turn-on-focus', '开关灯（开灯时聚焦）'],
-                                ['turn-on', '仅开关灯'],
-                                ['turn-on-panel', '开关灯（开灯时显示控制）'],
-                              ],
-            editorHost.deviceKind === 'smallcar' ? carClickAction(vector) : vector.clickAction,
-            (pickedCoverClickAction: any) => {
-              editorHost.deviceKind === 'smallcar'
-                ? // 车辆：`interactionEnabled` 是开关本身，`clickAction` 只在打开时生效。
-                  ((vector.interactionEnabled = pickedCoverClickAction !== 'none'),
-                  (vector.clickAction = pickedCoverClickAction))
-                : (vector.clickAction = editorHost.normalizeClickAction(pickedCoverClickAction)),
-                refreshEditorPreview()
-            },
-          ),
-          editorHost.deviceKind === 'smallcar'
+                          : [
+                              ['focus', '聚焦并显示控制'],
+                              ['turn-on-focus', '开关灯（开灯时聚焦）'],
+                              ['turn-on', '仅开关灯'],
+                              ['turn-on-panel', '开关灯（开灯时显示控制）'],
+                            ],
+          editorHost.deviceKind === 'smallcar' ? carClickAction(vector) : vector.clickAction,
+          (pickedCoverClickAction: any) => {
+            editorHost.deviceKind === 'smallcar'
+              ? // 车辆：`interactionEnabled` 是开关本身，`clickAction` 只在打开时生效。
+                ((vector.interactionEnabled = pickedCoverClickAction !== 'none'),
+                (vector.clickAction = pickedCoverClickAction))
+              : (vector.clickAction = editorHost.normalizeClickAction(pickedCoverClickAction)),
+              refreshEditorPreview()
+          },
+        )
+        editorHost.deviceKind === 'smallcar'
+          ? currentContainer.append(
+              editorHost.createElement(
+                'p',
+                'i3d-note',
+                '顶部状态标签和车辆模型共用此设置。聚焦时隐藏所有车辆的状态及胎压标签，退出后恢复。',
+              ),
+            )
+          : editorHost.isCoverMode
             ? currentContainer.append(
                 editorHost.createElement(
                   'p',
                   'i3d-note',
-                  '顶部状态标签和车辆模型共用此设置。聚焦时隐藏所有车辆的状态及胎压标签，退出后恢复。',
+                  '开关类行为：完全关闭时打开，已打开或半开时关闭，运动中点击先停止。仅打开时执行所选聚焦或弹窗。',
                 ),
               )
-            : editorHost.isCoverMode
+            : bindingContainer
               ? currentContainer.append(
                   editorHost.createElement(
                     'p',
                     'i3d-note',
-                    '开关类行为：完全关闭时打开，已打开或半开时关闭，运动中点击先停止。仅打开时执行所选聚焦或弹窗。',
+                    vector.entityId
+                      ? '开关行为只操作主实体；独立功能分别在弹窗内控制。'
+                      : '未绑定主实体，点击入口打开各功能控制。',
                   ),
                 )
-              : bindingContainer
-                ? currentContainer.append(
-                    editorHost.createElement(
-                      'p',
-                      'i3d-note',
-                      vector.entityId
-                        ? '开关行为只操作主实体；独立功能分别在弹窗内控制。'
-                        : '未绑定主实体，点击入口打开各功能控制。',
-                    ),
-                  )
-                : !editorHost.isAirerMode &&
-                  (!editorHost.usesStatusPanel || editorHost.isMediaDeviceMode) &&
-                  currentContainer.append(
-                    editorHost.createElement(
-                      'p',
-                      'i3d-note',
-                      '开关类行为：已开启时直接关闭；已关闭时开启，并执行所选聚焦或弹窗。',
-                    ),
-                  )
+              : !editorHost.isAirerMode &&
+                (!editorHost.usesStatusPanel || editorHost.isMediaDeviceMode) &&
+                currentContainer.append(
+                  editorHost.createElement(
+                    'p',
+                    'i3d-note',
+                    '开关类行为：已开启时直接关闭；已关闭时开启，并执行所选聚焦或弹窗。',
+                  ),
+                )
         // 逐灯「长按打开弹窗」+「长按时间（秒）」；非灯光由模块内部直接跳过。
         appendLightLongPressSettings({
           deviceKind: editorHost.deviceKind,
@@ -3239,34 +3239,27 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         Object.assign(hiddenClickableCheckbox, {
           type: 'checkbox',
           checked: vector.hiddenClickable === true && vector.buttonHidden !== true,
-        }),
-          hiddenClickableCheckbox.addEventListener('change', () => {
-            ;(vector.hiddenClickable = hiddenClickableCheckbox.checked),
-              hiddenClickableCheckbox.checked &&
-                ((vector.buttonHidden = false), (buttonHiddenCheckbox.checked = false)),
-              refreshEditorPreview()
-          }),
-          (createSettingRow(
-            clickActionVisibilityRow,
-            '隐藏（可点击）',
-            hiddenClickableCheckbox,
-          ).parentElement.className += ' i3d-hidden-clickable-setting')
+        })
+        hiddenClickableCheckbox.addEventListener('change', () => {
+          ;(vector.hiddenClickable = hiddenClickableCheckbox.checked),
+            hiddenClickableCheckbox.checked && ((vector.buttonHidden = false), (buttonHiddenCheckbox.checked = false)),
+            refreshEditorPreview()
+        })
+        createSettingRow(clickActionVisibilityRow, '隐藏（可点击）', hiddenClickableCheckbox).parentElement.className +=
+          ' i3d-hidden-clickable-setting'
         const buttonHiddenCheckbox = editorHost.createElement('input')
         Object.assign(buttonHiddenCheckbox, {
           type: 'checkbox',
           checked: vector.buttonHidden === true,
-        }),
-          buttonHiddenCheckbox.addEventListener('change', () => {
-            ;(vector.buttonHidden = buttonHiddenCheckbox.checked),
-              buttonHiddenCheckbox.checked &&
-                ((vector.hiddenClickable = false), (hiddenClickableCheckbox.checked = false)),
-              refreshEditorPreview()
-          }),
-          (createSettingRow(
-            clickActionVisibilityRow,
-            '隐藏（不可点击）',
-            buttonHiddenCheckbox,
-          ).parentElement.className += ' i3d-hidden-clickable-setting')
+        })
+        buttonHiddenCheckbox.addEventListener('change', () => {
+          ;(vector.buttonHidden = buttonHiddenCheckbox.checked),
+            buttonHiddenCheckbox.checked &&
+              ((vector.hiddenClickable = false), (hiddenClickableCheckbox.checked = false)),
+            refreshEditorPreview()
+        })
+        createSettingRow(clickActionVisibilityRow, '隐藏（不可点击）', buttonHiddenCheckbox).parentElement.className +=
+          ' i3d-hidden-clickable-setting'
       }
       if (editorHost.deviceKind !== 'smallcar') {
         if (
@@ -3277,11 +3270,11 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           Object.assign(iconStateReversedCheckbox, {
             type: 'checkbox',
             checked: vector.iconStateReversed === true,
-          }),
-            iconStateReversedCheckbox.addEventListener('change', () => {
-              ;(vector.iconStateReversed = iconStateReversedCheckbox.checked), refreshEditorPreview()
-            }),
-            createSettingRow(currentContainer, '图标状态反向', iconStateReversedCheckbox)
+          })
+          iconStateReversedCheckbox.addEventListener('change', () => {
+            ;(vector.iconStateReversed = iconStateReversedCheckbox.checked), refreshEditorPreview()
+          })
+          createSettingRow(currentContainer, '图标状态反向', iconStateReversedCheckbox)
         }
         const itemAppearanceRowElement = createConfigRow(currentContainer)
         if (!editorHost.isVacuumMode) {
@@ -3294,25 +3287,25 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           itemIconPreviewElement.setAttribute('aria-hidden', 'true')
           const memberBindingManageSectionElement =
             '/static/vendor/mdi/7.4.47/svg/' + vector.icon.replace(/^mdi:/, '') + '.svg'
-          ;(itemIconPreviewElement.style.maskImage = 'url("' + memberBindingManageSectionElement + '")'),
-            (itemIconPreviewElement.style.webkitMaskImage = 'url("' + memberBindingManageSectionElement + '")'),
-            itemIconPickerButton.append(itemIconPreviewElement, editorHost.createElement('span', '', vector.icon)),
-            createSettingRow(itemAppearanceRowElement, '图标', itemIconPickerButton)
+          itemIconPreviewElement.style.maskImage = 'url("' + memberBindingManageSectionElement + '")'
+          itemIconPreviewElement.style.webkitMaskImage = 'url("' + memberBindingManageSectionElement + '")'
+          itemIconPickerButton.append(itemIconPreviewElement, editorHost.createElement('span', '', vector.icon))
+          createSettingRow(itemAppearanceRowElement, '图标', itemIconPickerButton)
         }
         if (matchedCurtainGroup) {
           appendPopupPositionSection(deps, vector.id)
           createConfigSection('绑定管理', { collapsible: false, hideTitle: true }).append(
             editorHost.createElement('p', 'i3d-note', '删除此成员会自动解除组合，另一成员恢复原入口。'),
             removeItemButton,
-          ),
-            editorHost.panelElement.append(editorHost.errorMessageElement),
-            (saveButtonElement.disabled = editorHost.isSaving || !editorHost.isAccessAllowed)
+          )
+          editorHost.panelElement.append(editorHost.errorMessageElement)
+          saveButtonElement.disabled = editorHost.isSaving || !editorHost.isAccessAllowed
           return
         }
         const coverSizeGridElement = editorHost.createElement('div', 'i3d-coordinate-grid i3d-size-grid'),
           coverSizeDetailsElement = editorHost.createElement('details')
-        coverSizeDetailsElement.append(editorHost.createElement('summary', '', '更多尺寸设置'), coverSizeGridElement),
-          currentContainer.append(coverSizeDetailsElement)
+        coverSizeDetailsElement.append(editorHost.createElement('summary', '', '更多尺寸设置'), coverSizeGridElement)
+        currentContainer.append(coverSizeDetailsElement)
         const readHitSize = () =>
           Number.isFinite(vector.hitSize) && vector.hitSize > 0
             ? vector.hitSize
@@ -3323,10 +3316,10 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
 
           () => (editorHost.isVacuumMode ? Math.round((vector.size / DEFAULT_BUTTON_SIZE) * 100) : vector.size),
           (pickedSizeValue: any) => {
-            ;(vector.size = editorHost.isVacuumMode ? (pickedSizeValue / 100) * DEFAULT_BUTTON_SIZE : pickedSizeValue),
-              !editorHost.isVacuumMode && syncLinkedIconSize(vector, vector.size),
-              (hitSizeInputElement.value = String(Number(readHitSize().toPrecision(12)))),
-              refreshEditorPreview()
+            vector.size = editorHost.isVacuumMode ? (pickedSizeValue / 100) * DEFAULT_BUTTON_SIZE : pickedSizeValue
+            !editorHost.isVacuumMode && syncLinkedIconSize(vector, vector.size)
+            hitSizeInputElement.value = String(Number(readHitSize().toPrecision(12)))
+            refreshEditorPreview()
           },
         )
 
@@ -3336,7 +3329,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             '文字大小（px）',
             () => vector.iconSize / 2,
             (pickedIconSizeValue: any) => {
-              ;(vector.iconSize = pickedIconSizeValue * 2), refreshEditorPreview()
+              vector.iconSize = pickedIconSizeValue * 2
+              refreshEditorPreview()
             },
           )
         const hitSizeInputElement = createSizeRow(
@@ -3344,7 +3338,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           '触控范围（px）',
           readHitSize,
           (pickedHitSizeValue: any) => {
-            ;(vector.hitSize = pickedHitSizeValue), refreshEditorPreview()
+            vector.hitSize = pickedHitSizeValue
+            refreshEditorPreview()
           },
         )
         editorHost.isVacuumMode &&
@@ -3362,7 +3357,11 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           coverPositionGridElement = editorHost.createElement('div', 'i3d-coordinate-grid')
         currentContainer.append(coverPositionGridElement)
         const resetPositionButton = editorHost.createButton('恢复跟随模型', () => {
-          delete vector.x, delete vector.y, delete vector.height, refreshEditorPreview(), renderPanel()
+          delete vector.x
+          delete vector.y
+          delete vector.height
+          refreshEditorPreview()
+          renderPanel()
         })
         resetPositionButton.disabled = !['x', 'y', 'height'].some((positionKeyProbe) =>
           Number.isFinite(vector[positionKeyProbe]),
@@ -3399,9 +3398,9 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             coverCoordinateStep,
             coordinateValue,
             (pickedMeterIconSizeValue: any) => {
-              ;(vector[coverCoordinateLabel] = pickedMeterIconSizeValue),
-                (resetPositionButton.disabled = false),
-                refreshEditorPreview()
+              vector[coverCoordinateLabel] = pickedMeterIconSizeValue
+              resetPositionButton.disabled = false
+              refreshEditorPreview()
             },
           )
         }
@@ -3423,15 +3422,15 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         const lightBatchApplyButton = editorHost.createButton('一键应用到其他' + editorHost.kindLabel, () =>
           openCurtainGroupBatchApplyDialog(vector),
         )
-        ;(refreshBatchButtonsCell.current = () => {
+        refreshBatchButtonsCell.current = () => {
           const lightChangeCount = listChangedFields(vector).length
           ;(batchCountElement.textContent = lightChangeCount + ' 项修改'),
             (lightBatchApplyButton.disabled =
               !editorHost.isAccessAllowed || editorHost.isCameraEditing || editorHost.isCameraCommandPending)
-        }),
-          refreshBatchButtonsCell.current(),
-          lightBatchSectionElement.append(batchTitleElement, lightBatchApplyButton),
-          currentContainer.append(lightBatchSectionElement)
+        }
+        refreshBatchButtonsCell.current()
+        lightBatchSectionElement.append(batchTitleElement, lightBatchApplyButton)
+        currentContainer.append(lightBatchSectionElement)
       } else {
         currentContainer = createConfigSection('按钮位置')
         const lightPositionGridElement = editorHost.createElement('div', 'i3d-coordinate-grid')
@@ -3445,23 +3444,24 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             1000000,
             1,
             (pickedLightX: any) => {
-              ;(vector[lightPositionAxis] = pickedLightX), refreshEditorPreview()
+              vector[lightPositionAxis] = pickedLightX
+              refreshEditorPreview()
             },
           )
         createNumberRow(lightPositionGridElement, '高度（米）', vector.height, 0, 20, 0.1, (pickedLightHeight: any) => {
           ;(vector.height = pickedLightHeight), refreshEditorPreview()
-        }),
-          createNumberRow(
-            currentContainer,
-            '缓开缓灭（秒）',
-            vector.fadeDuration,
-            0,
-            10,
-            0.1,
-            (pickedFadeDuration: any) => {
-              ;(vector.fadeDuration = pickedFadeDuration), refreshEditorPreview()
-            },
-          )
+        })
+        createNumberRow(
+          currentContainer,
+          '缓开缓灭（秒）',
+          vector.fadeDuration,
+          0,
+          10,
+          0.1,
+          (pickedFadeDuration: any) => {
+            ;(vector.fadeDuration = pickedFadeDuration), refreshEditorPreview()
+          },
+        )
         const lightEffectBatchSectionElement = editorHost.createElement(
             'section',
             'navigation-batch-section i3d-light-batch',
@@ -3475,7 +3475,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         const effectBatchApplyButton = editorHost.createButton('一键应用到其他灯光', () =>
           openCurtainGroupBatchApplyDialog(vector),
         )
-        ;(refreshBatchButtonsCell.current = () => {
+        refreshBatchButtonsCell.current = () => {
           const effectChangeCount = listChangedFields(vector).length
           ;(effectBatchCountElement.textContent = effectChangeCount + ' 项修改'),
             (effectBatchApplyButton.disabled =
@@ -3483,10 +3483,10 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               editorHost.isCameraEditing ||
               editorHost.isCameraCommandPending ||
               editorHost.isRangeEditorOpen)
-        }),
-          refreshBatchButtonsCell.current(),
-          lightEffectBatchSectionElement.append(effectBatchTitleElement, effectBatchApplyButton),
-          currentContainer.append(lightEffectBatchSectionElement)
+        }
+        refreshBatchButtonsCell.current()
+        lightEffectBatchSectionElement.append(effectBatchTitleElement, effectBatchApplyButton)
+        currentContainer.append(lightEffectBatchSectionElement)
       }
       // 「弹窗位置」排在「聚焦视角」上面，调整顺序与聚焦设置保持固定相对位置。
       appendPopupPositionSection(deps, vector.id)

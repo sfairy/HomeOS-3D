@@ -16,6 +16,8 @@ import hashlib
 
 from fastapi import Request, Response
 
+from homeos_shared.http_cache import etag_value_matches
+
 __all__ = [
     "etag_matches",
     "make_etag",
@@ -32,14 +34,8 @@ def make_etag(*parts: object) -> str:
 
 
 def etag_matches(if_none_match: str | None, etag: str) -> bool:
-    """RFC 9110 `If-None-Match` 匹配（逗号列表、W/ 前缀、*）。"""
-    if not if_none_match:
-        return False
-    normalized = etag.removeprefix("W/")
-    return any(
-        value == "*" or value.removeprefix("W/") == normalized
-        for value in (part.strip() for part in if_none_match.split(","))
-    )
+    """RFC 9110 `If-None-Match` 匹配（唯一实现见 ``homeos_shared.http_cache``）。"""
+    return etag_value_matches(if_none_match, etag)
 
 
 def request_etag_matches(request: Request, etag: str) -> bool:

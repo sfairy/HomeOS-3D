@@ -44,7 +44,10 @@ export class HistoryRefreshCoordinator {
   declare pendingRun: (() => any) | null
 
   constructor() {
-    ;(this.running = null), (this.currentKey = null), (this.pendingKey = null), (this.pendingRun = null)
+    this.running = null
+    this.currentKey = null
+    this.pendingKey = null
+    this.pendingRun = null
   }
   ['request'](requestKey: any, task: any) {
     if (this.running)
@@ -54,16 +57,21 @@ export class HistoryRefreshCoordinator {
           : requestKey !== this.pendingKey && ((this.pendingKey = requestKey), (this.pendingRun = task)),
         this.running
       )
-    ;(this.pendingKey = requestKey), (this.pendingRun = task)
+    this.pendingKey = requestKey
+    this.pendingRun = task
     const drainPendingRuns = async () => {
       for (; this.pendingRun; ) {
         const pendingRun = this.pendingRun
-        ;(this.currentKey = this.pendingKey), (this.pendingKey = null), (this.pendingRun = null), await pendingRun()
+        this.currentKey = this.pendingKey
+        this.pendingKey = null
+        this.pendingRun = null
+        await pendingRun()
       }
     }
     return (
       (this.running = drainPendingRuns().finally(() => {
-        ;(this.running = null), (this.currentKey = null)
+        this.running = null
+        this.currentKey = null
       })),
       this.running
     )
@@ -97,35 +105,33 @@ export class RuntimeStaticImageCache {
     setTimer: setTimer = (timerCallback: any, delayMs: any) => globalThis.setTimeout(timerCallback, delayMs),
     clearTimer: clearTimer = (timerHandle: any) => globalThis.clearTimeout(timerHandle),
   } = {}) {
-    ;(this.maxConcurrent = Math.max(1, Number(maxConcurrent) || 1)),
-      (this.maxDecoded = Math.max(1, Number(maxDecoded) || 1)),
-      (this.idleDelay = Math.max(0, Number(idleDelay) || 0)),
-      (this.loadTimeout = Math.max(1000, Number(loadTimeout) || 15000)),
-      (this.createImage = createImage),
-      (this.setTimer = setTimer),
-      (this.clearTimer = clearTimer),
-      (this.desiredSources = new Set()),
-      (this.prioritySources = new Set()),
-      (this.loadedSources = new Set()),
-      (this.decodedImages = new Map()),
-      (this.queue = []),
-      (this.activeLoads = new Map()),
-      (this.timer = null),
-      (this.timerDueAt = 0),
-      (this.sequence = 0),
-      (this.stopped = false)
+    this.maxConcurrent = Math.max(1, Number(maxConcurrent) || 1)
+    this.maxDecoded = Math.max(1, Number(maxDecoded) || 1)
+    this.idleDelay = Math.max(0, Number(idleDelay) || 0)
+    this.loadTimeout = Math.max(1000, Number(loadTimeout) || 15000)
+    this.createImage = createImage
+    this.setTimer = setTimer
+    this.clearTimer = clearTimer
+    this.desiredSources = new Set()
+    this.prioritySources = new Set()
+    this.loadedSources = new Set()
+    this.decodedImages = new Map()
+    this.queue = []
+    this.activeLoads = new Map()
+    this.timer = null
+    this.timerDueAt = 0
+    this.sequence = 0
+    this.stopped = false
   }
   ['setSources'](sources: any[] = [], prioritySources: any[] = []) {
     if (!this.stopped) {
-      ;(this.desiredSources = new Set(
-        (sources || []).map((desiredSource) => String(desiredSource || '')).filter(Boolean),
-      )),
-        (this.prioritySources = new Set(
-          (prioritySources || [])
-            .map((prioritySource) => String(prioritySource || ''))
-            .filter((isDesiredSource) => this.desiredSources.has(isDesiredSource)),
-        )),
-        (this.queue = this.queue.filter(({ source: removedSource }) => this.desiredSources.has(removedSource)))
+      this.desiredSources = new Set((sources || []).map((desiredSource) => String(desiredSource || '')).filter(Boolean))
+      this.prioritySources = new Set(
+        (prioritySources || [])
+          .map((prioritySource) => String(prioritySource || ''))
+          .filter((isDesiredSource) => this.desiredSources.has(isDesiredSource)),
+      )
+      this.queue = this.queue.filter(({ source: removedSource }) => this.desiredSources.has(removedSource))
       for (const [activeSource, { image: activeImage, cancel: cancelActiveLoad }] of [...this.activeLoads])
         this.desiredSources.has(activeSource) || (activeImage.removeAttribute?.('src'), cancelActiveLoad())
       for (const loadedSource of [...this.loadedSources])
@@ -139,8 +145,8 @@ export class RuntimeStaticImageCache {
       for (const retainedPrioritySource of this.prioritySources)
         if (this.decodedImages.has(retainedPrioritySource)) {
           const retainedImage = this.decodedImages.get(retainedPrioritySource)
-          this.decodedImages.delete(retainedPrioritySource),
-            this.decodedImages.set(retainedPrioritySource, retainedImage!)
+          this.decodedImages.delete(retainedPrioritySource)
+          this.decodedImages.set(retainedPrioritySource, retainedImage!)
         } else
           this.enqueue(retainedPrioritySource, {
             active: true,
@@ -183,7 +189,9 @@ export class RuntimeStaticImageCache {
       (this.timer !== null && this.clearTimer(this.timer),
       (this.timerDueAt = dueAt),
       (this.timer = this.setTimer(() => {
-        ;(this.timer = null), (this.timerDueAt = 0), this.drain()
+        this.timer = null
+        this.timerDueAt = 0
+        this.drain()
       }, normalizedDelay)))
   }
   ['drain']() {
@@ -242,23 +250,23 @@ export class RuntimeStaticImageCache {
           : finishStaticLoad(true)
       },
       handleStaticError = () => finishStaticLoad(false)
-    ;(staticImage.decoding = 'async'),
-      (staticImage.fetchPriority = activeRequest ? 'high' : 'low'),
-      staticImage.addEventListener?.('load', handleStaticLoad, {
-        once: true,
-      }),
-      staticImage.addEventListener?.('error', handleStaticError, {
-        once: true,
-      }),
-      this.activeLoads.set(loadingSource, {
-        image: staticImage,
-        cancel: () => finishStaticLoad(false),
-      }),
-      (staticImage.src = loadingSource),
-      (timeoutHandle = this.setTimer(() => {
-        staticImage.removeAttribute?.('src'), finishStaticLoad(false)
-      }, this.loadTimeout)),
-      staticImage.complete && Number(staticImage.naturalWidth || 0) > 0 && Promise.resolve().then(handleStaticLoad)
+    staticImage.decoding = 'async'
+    staticImage.fetchPriority = activeRequest ? 'high' : 'low'
+    staticImage.addEventListener?.('load', handleStaticLoad, {
+      once: true,
+    })
+    staticImage.addEventListener?.('error', handleStaticError, {
+      once: true,
+    })
+    this.activeLoads.set(loadingSource, {
+      image: staticImage,
+      cancel: () => finishStaticLoad(false),
+    })
+    staticImage.src = loadingSource
+    timeoutHandle = this.setTimer(() => {
+      staticImage.removeAttribute?.('src'), finishStaticLoad(false)
+    }, this.loadTimeout)
+    staticImage.complete && Number(staticImage.naturalWidth || 0) > 0 && Promise.resolve().then(handleStaticLoad)
   }
   ['trimDecodedImages']() {
     for (; this.decodedImages.size > this.maxDecoded; ) {
@@ -276,19 +284,21 @@ export class RuntimeStaticImageCache {
     this.stopped = false
   }
   ['stop']() {
-    ;(this.stopped = true),
-      this.timer !== null && this.clearTimer(this.timer),
-      (this.timer = null),
-      (this.timerDueAt = 0),
-      (this.queue.length = 0)
-    for (const { image: stoppedImage, cancel: cancelLoadedImage } of [...this.activeLoads.values()])
-      stoppedImage.removeAttribute?.('src'), cancelLoadedImage()
+    this.stopped = true
+    this.timer !== null && this.clearTimer(this.timer)
+    this.timer = null
+    this.timerDueAt = 0
+    this.queue.length = 0
+    for (const { image: stoppedImage, cancel: cancelLoadedImage } of [...this.activeLoads.values()]) {
+      stoppedImage.removeAttribute?.('src')
+      cancelLoadedImage()
+    }
     for (const stoppedDecodedImage of this.decodedImages.values()) stoppedDecodedImage.removeAttribute?.('src')
-    this.activeLoads.clear(),
-      this.desiredSources.clear(),
-      this.prioritySources.clear(),
-      this.loadedSources.clear(),
-      this.decodedImages.clear()
+    this.activeLoads.clear()
+    this.desiredSources.clear()
+    this.prioritySources.clear()
+    this.loadedSources.clear()
+    this.decodedImages.clear()
   }
 }
 export class RuntimeEffectImageLoader {
@@ -316,20 +326,20 @@ export class RuntimeEffectImageLoader {
       globalThis.setTimeout(effectTimerCallback, effectDelayMs),
     clearTimer: effectClearTimer = (effectTimerHandle: any) => globalThis.clearTimeout(effectTimerHandle),
   } = {}) {
-    ;(this.maxConcurrent = Math.max(1, Number(effectMaxConcurrent) || 1)),
-      (this.maxLoadedSources = Math.max(16, Number(effectMaxLoadedSources) || 256)),
-      (this.idleDelay = Math.max(0, Number(effectIdleDelay) || 0)),
-      (this.loadTimeout = Math.max(1000, Number(effectLoadTimeout) || 15000)),
-      (this.setTimer = effectSetTimer),
-      (this.clearTimer = effectClearTimer),
-      (this.queue = []),
-      (this.inFlight = 0),
-      (this.sequence = 0),
-      (this.activeLoads = new Map()),
-      (this.timer = null),
-      (this.timerDueAt = 0),
-      (this.loadedSources = new Set()),
-      (this.stopped = false)
+    this.maxConcurrent = Math.max(1, Number(effectMaxConcurrent) || 1)
+    this.maxLoadedSources = Math.max(16, Number(effectMaxLoadedSources) || 256)
+    this.idleDelay = Math.max(0, Number(effectIdleDelay) || 0)
+    this.loadTimeout = Math.max(1000, Number(effectLoadTimeout) || 15000)
+    this.setTimer = effectSetTimer
+    this.clearTimer = effectClearTimer
+    this.queue = []
+    this.inFlight = 0
+    this.sequence = 0
+    this.activeLoads = new Map()
+    this.timer = null
+    this.timerDueAt = 0
+    this.loadedSources = new Set()
+    this.stopped = false
   }
   ['trackLoadedSource'](effectSource: string) {
     this.loadedSources.delete(effectSource)
@@ -352,10 +362,10 @@ export class RuntimeEffectImageLoader {
       return
     }
     if (this.loadedSources.has(effectSource)) {
-      this.trackLoadedSource(effectSource),
-        (imageElement.dataset.effectLoadedSource = effectSource),
-        delete imageElement.dataset.effectPendingSource,
-        (imageElement.src = effectSource)
+      this.trackLoadedSource(effectSource)
+      imageElement.dataset.effectLoadedSource = effectSource
+      delete imageElement.dataset.effectPendingSource
+      imageElement.src = effectSource
       return
     }
     const effectQueuedEntry = this.queue.find(
@@ -369,8 +379,8 @@ export class RuntimeEffectImageLoader {
           source: effectSource,
           active: !!isPriority,
           sequence: this.sequence++,
-        }),
-      isPriority ? this.drain(true) : this.schedule(this.idleDelay)
+        })
+    isPriority ? this.drain(true) : this.schedule(this.idleDelay)
   }
   ['schedule'](effectScheduleDelayMs = 0) {
     if (this.stopped) return
@@ -380,7 +390,9 @@ export class RuntimeEffectImageLoader {
       (this.timer !== null && this.clearTimer(this.timer),
       (this.timerDueAt = effectDueAt),
       (this.timer = this.setTimer(() => {
-        ;(this.timer = null), (this.timerDueAt = 0), this.drain()
+        this.timer = null
+        this.timerDueAt = 0
+        this.drain()
       }, effectNormalizedDelay)))
   }
   ['drain'](activeOnly = false) {
@@ -408,7 +420,8 @@ export class RuntimeEffectImageLoader {
   }
   ['start']({ image: pendingImage, source: pendingSource }: any) {
     if (this.stopped || !pendingImage || pendingImage.dataset?.effectPendingSource !== pendingSource) return
-    ;(this.inFlight += 1), (pendingImage.dataset.effectLoadingSource = pendingSource)
+    this.inFlight += 1
+    pendingImage.dataset.effectLoadingSource = pendingSource
     let isEffectSettled = false,
       effectTimeoutHandle: any = null
     const finishEffectLoad = (effectLoaded: any) => {
@@ -433,16 +446,16 @@ export class RuntimeEffectImageLoader {
       handleEffectError = () => finishEffectLoad(false)
     pendingImage.addEventListener?.('load', handleEffectLoad, {
       once: true,
-    }),
-      pendingImage.addEventListener?.('error', handleEffectError, {
-        once: true,
-      }),
-      this.activeLoads.set(pendingImage, () => finishEffectLoad(false)),
-      (pendingImage.src = pendingSource),
-      (effectTimeoutHandle = this.setTimer(() => {
-        pendingImage.removeAttribute?.('src'), finishEffectLoad(false)
-      }, this.loadTimeout)),
-      pendingImage.complete && Number(pendingImage.naturalWidth || 0) > 0 && Promise.resolve().then(handleEffectLoad)
+    })
+    pendingImage.addEventListener?.('error', handleEffectError, {
+      once: true,
+    })
+    this.activeLoads.set(pendingImage, () => finishEffectLoad(false))
+    pendingImage.src = pendingSource
+    effectTimeoutHandle = this.setTimer(() => {
+      pendingImage.removeAttribute?.('src'), finishEffectLoad(false)
+    }, this.loadTimeout)
+    pendingImage.complete && Number(pendingImage.naturalWidth || 0) > 0 && Promise.resolve().then(handleEffectLoad)
   }
   ['promote'](promotedImage: any) {
     const promotedSource = promotedImage?.dataset?.effectPendingSource || promotedImage?.dataset?.effectSource || ''
@@ -462,22 +475,24 @@ export class RuntimeEffectImageLoader {
       prunedImage.isConnected === false && cancelEffectLoad()
   }
   ['reset']() {
-    this.timer !== null && this.clearTimer(this.timer),
-      (this.timer = null),
-      (this.timerDueAt = 0),
-      (this.queue.length = 0),
-      this.activeLoads.clear(),
-      (this.inFlight = 0),
-      (this.stopped = false)
+    this.timer !== null && this.clearTimer(this.timer)
+    this.timer = null
+    this.timerDueAt = 0
+    this.queue.length = 0
+    this.activeLoads.clear()
+    this.inFlight = 0
+    this.stopped = false
   }
   ['stop']() {
-    ;(this.stopped = true),
-      this.timer !== null && this.clearTimer(this.timer),
-      (this.timer = null),
-      (this.timerDueAt = 0),
-      (this.queue.length = 0)
+    this.stopped = true
+    this.timer !== null && this.clearTimer(this.timer)
+    this.timer = null
+    this.timerDueAt = 0
+    this.queue.length = 0
     for (const cancelStoppedLoad of [...this.activeLoads.values()]) cancelStoppedLoad()
-    this.activeLoads.clear(), (this.inFlight = 0), this.loadedSources.clear()
+    this.activeLoads.clear()
+    this.inFlight = 0
+    this.loadedSources.clear()
   }
 }
 export class RuntimeVacuumMapImagePreloader {
@@ -499,17 +514,17 @@ export class RuntimeVacuumMapImagePreloader {
     createImage: vacuumCreateImage = () => new Image(),
     now: now = () => Date.now(),
   } = {}) {
-    ;(this.maxConcurrent = Math.max(1, Number(vacuumMaxConcurrent) || 1)),
-      (this.retryDelay = Math.max(1000, Number(retryDelay) || 15000)),
-      (this.createImage = vacuumCreateImage),
-      (this.now = now),
-      (this.queue = []),
-      (this.queuedSources = new Set()),
-      (this.loadedSources = new Set()),
-      (this.loadedSourceByKey = new Map()),
-      (this.failedAt = new Map()),
-      (this.activeLoads = new Map()),
-      (this.stopped = false)
+    this.maxConcurrent = Math.max(1, Number(vacuumMaxConcurrent) || 1)
+    this.retryDelay = Math.max(1000, Number(retryDelay) || 15000)
+    this.createImage = vacuumCreateImage
+    this.now = now
+    this.queue = []
+    this.queuedSources = new Set()
+    this.loadedSources = new Set()
+    this.loadedSourceByKey = new Map()
+    this.failedAt = new Map()
+    this.activeLoads = new Map()
+    this.stopped = false
   }
   ['enqueue'](candidateSource: any) {
     const vacuumSource = String(candidateSource || ''),
@@ -547,7 +562,8 @@ export class RuntimeVacuumMapImagePreloader {
     if (!this.stopped)
       for (; this.activeLoads.size < this.maxConcurrent && this.queue.length; ) {
         const { key: entryKey, source: drainSource } = this.queue.shift()!
-        this.queuedSources.delete(drainSource), this.start(entryKey, drainSource)
+        this.queuedSources.delete(drainSource)
+        this.start(entryKey, drainSource)
       }
   }
   ['start'](loadKey: any, preloadSource: any) {
@@ -564,41 +580,49 @@ export class RuntimeVacuumMapImagePreloader {
             vacuumLoaded)
           ) {
             const previousSource = this.loadedSourceByKey.get(loadKey)
-            previousSource && previousSource !== preloadSource && this.loadedSources.delete(previousSource),
-              this.loadedSourceByKey.set(loadKey, preloadSource),
-              this.loadedSources.add(preloadSource),
-              this.failedAt.delete(preloadSource)
+            previousSource && previousSource !== preloadSource && this.loadedSources.delete(previousSource)
+            this.loadedSourceByKey.set(loadKey, preloadSource)
+            this.loadedSources.add(preloadSource)
+            this.failedAt.delete(preloadSource)
           } else this.failedAt.set(preloadSource, this.now())
           this.drain()
         }
       },
       handleVacuumLoad = () => finishVacuumLoad(true),
       handleVacuumError = () => finishVacuumLoad(false)
-    ;(preloaderImage.decoding = 'async'),
-      (preloaderImage.fetchPriority = 'low'),
-      preloaderImage.addEventListener?.('load', handleVacuumLoad, {
-        once: true,
-      }),
-      preloaderImage.addEventListener?.('error', handleVacuumError, {
-        once: true,
-      }),
-      this.activeLoads.set(preloadSource, {
-        image: preloaderImage,
-        cancel: () => finishVacuumLoad(false),
-      }),
-      (preloaderImage.src = preloadSource),
-      preloaderImage.complete &&
-        Number(preloaderImage.naturalWidth || 0) > 0 &&
-        Promise.resolve().then(handleVacuumLoad)
+    preloaderImage.decoding = 'async'
+    preloaderImage.fetchPriority = 'low'
+    preloaderImage.addEventListener?.('load', handleVacuumLoad, {
+      once: true,
+    })
+    preloaderImage.addEventListener?.('error', handleVacuumError, {
+      once: true,
+    })
+    this.activeLoads.set(preloadSource, {
+      image: preloaderImage,
+      cancel: () => finishVacuumLoad(false),
+    })
+    preloaderImage.src = preloadSource
+    preloaderImage.complete && Number(preloaderImage.naturalWidth || 0) > 0 && Promise.resolve().then(handleVacuumLoad)
   }
   ['reset']() {
-    ;(this.queue.length = 0), this.queuedSources.clear(), this.activeLoads.clear(), (this.stopped = false)
+    this.queue.length = 0
+    this.queuedSources.clear()
+    this.activeLoads.clear()
+    this.stopped = false
   }
   ['stop']() {
-    ;(this.stopped = true), (this.queue.length = 0), this.queuedSources.clear()
-    for (const { image: loadingImage, cancel: cancelVacuumLoad } of [...this.activeLoads.values()])
-      loadingImage.removeAttribute?.('src'), cancelVacuumLoad()
-    this.activeLoads.clear(), this.loadedSources.clear(), this.loadedSourceByKey.clear(), this.failedAt.clear()
+    this.stopped = true
+    this.queue.length = 0
+    this.queuedSources.clear()
+    for (const { image: loadingImage, cancel: cancelVacuumLoad } of [...this.activeLoads.values()]) {
+      loadingImage.removeAttribute?.('src')
+      cancelVacuumLoad()
+    }
+    this.activeLoads.clear()
+    this.loadedSources.clear()
+    this.loadedSourceByKey.clear()
+    this.failedAt.clear()
   }
 }
 export function historyRequestStillRelevant(requestOptions: any, currentOptions: any) {
@@ -615,7 +639,8 @@ export class EntityRequestPolicy {
   declare authBlocked: boolean
 
   constructor() {
-    ;(this.entries = new Map()), (this.authBlocked = false)
+    this.entries = new Map()
+    this.authBlocked = false
   }
   ['canRequest'](requestEntityId: any, nowMs = Date.now()) {
     const entityEntry = this.entries.get(requestEntityId)
@@ -640,7 +665,8 @@ export class EntityRequestPolicy {
     )
   }
   ['resume']() {
-    ;(this.authBlocked = false), this.entries.clear()
+    this.authBlocked = false
+    this.entries.clear()
   }
   ['authenticated']() {
     this.authBlocked = false

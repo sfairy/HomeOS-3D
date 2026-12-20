@@ -92,27 +92,30 @@ function createSingleAirerModel(three: any, airerConfig: any, palette: any) {
     }
   addMesh(new RoundedBoxGeometry(dimensions.width * 0.92, 0.08, 0.14, 2, 0.02), 'body').name = 'fixed-housing'
   const movingRack = new three.Group()
-  ;(movingRack.name = 'moving-rack'), airerGroup.add(movingRack)
+  movingRack.name = 'moving-rack'
+  airerGroup.add(movingRack)
   const rail = addMesh(new three.CylinderGeometry(0.018, 0.018, dimensions.width * 0.85, 16), 'metal', movingRack)
-  ;(rail.rotation.z = Math.PI / 2), (rail.name = 'rack-rail')
+  rail.rotation.z = Math.PI / 2
+  rail.name = 'rack-rail'
   // 开孔挂板：1.9 × 0.06 的圆角长条，21 个 Ø0.015 的孔，挤出 0.014 后绕 X 轴立起来。
   // 宽度不做逐孔重排，按 width/1.9 整体缩放（上游同口径）。
   const plateShape = new three.Shape(),
     plateWidth = AIRER_PLATE_WIDTH,
     plateHeight = 0.06,
     plateCorner = 0.008
-  plateShape.moveTo(-plateWidth / 2 + plateCorner, -plateHeight / 2),
-    plateShape.lineTo(plateWidth / 2 - plateCorner, -plateHeight / 2),
-    plateShape.quadraticCurveTo(plateWidth / 2, -plateHeight / 2, plateWidth / 2, -plateHeight / 2 + plateCorner),
-    plateShape.lineTo(plateWidth / 2, plateHeight / 2 - plateCorner),
-    plateShape.quadraticCurveTo(plateWidth / 2, plateHeight / 2, plateWidth / 2 - plateCorner, plateHeight / 2),
-    plateShape.lineTo(-plateWidth / 2 + plateCorner, plateHeight / 2),
-    plateShape.quadraticCurveTo(-plateWidth / 2, plateHeight / 2, -plateWidth / 2, plateHeight / 2 - plateCorner),
-    plateShape.lineTo(-plateWidth / 2, -plateHeight / 2 + plateCorner),
-    plateShape.quadraticCurveTo(-plateWidth / 2, -plateHeight / 2, -plateWidth / 2 + plateCorner, -plateHeight / 2)
+  plateShape.moveTo(-plateWidth / 2 + plateCorner, -plateHeight / 2)
+  plateShape.lineTo(plateWidth / 2 - plateCorner, -plateHeight / 2)
+  plateShape.quadraticCurveTo(plateWidth / 2, -plateHeight / 2, plateWidth / 2, -plateHeight / 2 + plateCorner)
+  plateShape.lineTo(plateWidth / 2, plateHeight / 2 - plateCorner)
+  plateShape.quadraticCurveTo(plateWidth / 2, plateHeight / 2, plateWidth / 2 - plateCorner, plateHeight / 2)
+  plateShape.lineTo(-plateWidth / 2 + plateCorner, plateHeight / 2)
+  plateShape.quadraticCurveTo(-plateWidth / 2, plateHeight / 2, -plateWidth / 2, plateHeight / 2 - plateCorner)
+  plateShape.lineTo(-plateWidth / 2, -plateHeight / 2 + plateCorner)
+  plateShape.quadraticCurveTo(-plateWidth / 2, -plateHeight / 2, -plateWidth / 2 + plateCorner, -plateHeight / 2)
   for (const holeOffset of singleAirerPlateHoleOffsets()) {
     const holePath = new three.Path()
-    holePath.absarc(holeOffset, 0, AIRER_PLATE_HOLE_RADIUS, 0, Math.PI * 2, true), plateShape.holes.push(holePath)
+    holePath.absarc(holeOffset, 0, AIRER_PLATE_HOLE_RADIUS, 0, Math.PI * 2, true)
+    plateShape.holes.push(holePath)
   }
   const plateGeometry = new three.ExtrudeGeometry(plateShape, {
       depth: 0.014,
@@ -130,7 +133,9 @@ function createSingleAirerModel(three: any, airerConfig: any, palette: any) {
       thirdCorner = new three.Vector3().fromBufferAttribute(platePositions, vertexIndex + 2).sub(firstCorner)
     secondCorner.cross(thirdCorner).lengthSq() > 1e-20 && plateIndex.push(vertexIndex, vertexIndex + 1, vertexIndex + 2)
   }
-  plateGeometry.setIndex(plateIndex), plateGeometry.rotateX(Math.PI / 2), (plateGeometry.name = 'rack-plate')
+  plateGeometry.setIndex(plateIndex)
+  plateGeometry.rotateX(Math.PI / 2)
+  plateGeometry.name = 'rack-plate'
   const plateMesh = addMesh(plateGeometry, 'body', movingRack)
   plateMesh.scale.x = airerPlateScale(dimensions.width)
   for (const side of [-1, 1])
@@ -140,7 +145,8 @@ function createSingleAirerModel(three: any, airerConfig: any, palette: any) {
       0,
     )
   const cableGroup = new three.Group()
-  ;(cableGroup.name = 'lift-cables'), airerGroup.add(cableGroup)
+  cableGroup.name = 'lift-cables'
+  airerGroup.add(cableGroup)
   const cables = [-dimensions.width * 0.32, dimensions.width * 0.32].map((offsetX) => {
     const cable = addMesh(new three.CylinderGeometry(0.004, 0.004, 1, 8), 'dark', cableGroup)
     return (cable.position.set(offsetX, 0, 0), cable)
@@ -154,9 +160,12 @@ function createSingleAirerModel(three: any, airerConfig: any, palette: any) {
       cable.position.y = -extensionSpan / 2
     }
   }
-  airerGroup.scale.set(1, 1, dimensions.depth / 0.57), updateRackPose(dimensions.airerPreview)
-  for (const restShadowNode of [movingRack, ...cables])
-    restShadowNode.updateMatrix(), (restShadowNode.userData.contactShadowRestMatrix = restShadowNode.matrix.toArray())
+  airerGroup.scale.set(1, 1, dimensions.depth / 0.57)
+  updateRackPose(dimensions.airerPreview)
+  for (const restShadowNode of [movingRack, ...cables]) {
+    restShadowNode.updateMatrix()
+    restShadowNode.userData.contactShadowRestMatrix = restShadowNode.matrix.toArray()
+  }
   return (
     (airerGroup.userData.airerRig = {
       preview: dimensions.airerPreview,
@@ -248,12 +257,14 @@ export function createAirerModel(
     },
     rackBaseY = 0,
     movingRack = new three.Group()
-  ;(movingRack.name = 'moving-rack'), airerGroup.add(movingRack)
+  movingRack.name = 'moving-rack'
+  airerGroup.add(movingRack)
   for (const railOffsetZ of [-0.26, 0.26]) {
     addStrut([-1.02, 0, railOffsetZ], [1.02, 0, railOffsetZ], 0.02, 'soft', movingRack)
-    for (const railSideSign of [-1, 1])
-      addStrut([railSideSign * 0.95, 0, railOffsetZ], [railSideSign * 1.1, 0, railOffsetZ], 0.014, 'body', movingRack),
-        addRoundedBox(0.04, 0.048, 0.048, railSideSign * 1.1, 0, railOffsetZ, 'trim', movingRack, 0.01)
+    for (const railSideSign of [-1, 1]) {
+      addStrut([railSideSign * 0.95, 0, railOffsetZ], [railSideSign * 1.1, 0, railOffsetZ], 0.014, 'body', movingRack)
+      addRoundedBox(0.04, 0.048, 0.048, railSideSign * 1.1, 0, railOffsetZ, 'trim', movingRack, 0.01)
+    }
     for (let toothIndex = 0; toothIndex < 13; toothIndex++)
       addMesh(new three.TorusGeometry(0.016, 0.004, 6, 12), 'body', movingRack).position.set(
         (toothIndex - 6) * 0.142,
@@ -261,9 +272,10 @@ export function createAirerModel(
         railOffsetZ,
       )
   }
-  for (const hangerOffset of [-0.68, 0.68])
-    addRoundedBox(0.056, 0.04, 0.55, hangerOffset, 0.012, 0, 'trim', movingRack, 0.012),
-      addRoundedBox(0.074, 0.055, 0.13, hangerOffset, 0.02, 0, 'body', movingRack)
+  for (const hangerOffset of [-0.68, 0.68]) {
+    addRoundedBox(0.056, 0.04, 0.55, hangerOffset, 0.012, 0, 'trim', movingRack, 0.012)
+    addRoundedBox(0.074, 0.055, 0.13, hangerOffset, 0.02, 0, 'body', movingRack)
+  }
   for (const crossBarX of [-0.96, 0.96]) addStrut([crossBarX, 0, -0.26], [crossBarX, 0, 0.26], 0.01, 'body', movingRack)
   const rackSides: any = []
   for (const armSide of [-1, 1]) {
@@ -277,14 +289,15 @@ export function createAirerModel(
       }
     for (let pinIndex = 0; pinIndex < armSegmentCount * 3 + 2; pinIndex++) {
       const pinMesh = addMesh(new three.CylinderGeometry(0.019, 0.019, 0.032, 12), 'trim')
-      ;(pinMesh.rotation.z = Math.PI / 2), pinMeshes.push(pinMesh)
+      pinMesh.rotation.z = Math.PI / 2
+      pinMeshes.push(pinMesh)
     }
     rackSides.push({
       x: armX,
       arms: armMeshes,
       pins: pinMeshes,
-    }),
-      (addRoundedBox(0.065, 0.018, 0.3, armX, rackBaseY, 0, 'body').name = armSide < 0 ? 'mount-left' : 'mount-right')
+    })
+    addRoundedBox(0.065, 0.018, 0.3, armX, rackBaseY, 0, 'body').name = armSide < 0 ? 'mount-left' : 'mount-right'
   }
   function updateRackPose(previewPercent: any) {
     const previewRatio = three.MathUtils.clamp(previewPercent, 0, 100) / 100,
@@ -306,9 +319,9 @@ export function createAirerModel(
             ),
             armEnd = new three.Vector3(armStart.x, segmentY - segmentLength, (-armSign * armSpread) / 2),
             armMesh = arms[armMeshIndex++]
-          armMesh.position.copy(armStart).add(armEnd).multiplyScalar(0.5),
-            (armMesh.scale.y = segmentArmLength),
-            armMesh.quaternion.setFromUnitVectors(new three.Vector3(0, 1, 0), armEnd.sub(armStart).normalize())
+          armMesh.position.copy(armStart).add(armEnd).multiplyScalar(0.5)
+          armMesh.scale.y = segmentArmLength
+          armMesh.quaternion.setFromUnitVectors(new three.Vector3(0, 1, 0), armEnd.sub(armStart).normalize())
         }
         pins[pinMeshIndex++].position.set(rackX, segmentY - segmentLength / 2, 0)
       }
@@ -317,9 +330,12 @@ export function createAirerModel(
           pins[pinMeshIndex++].position.set(rackX, rackBaseY - pinRowIndex * segmentLength, (pinSide * armSpread) / 2)
     }
   }
-  airerGroup.scale.set(dimensions.width / 2.24, 1, dimensions.depth / 0.57), updateRackPose(dimensions.airerPreview)
-  for (const restShadowNode of [movingRack, ...rackSides.flatMap(({ arms, pins }: any) => [...arms, ...pins])])
-    restShadowNode.updateMatrix(), (restShadowNode.userData.contactShadowRestMatrix = restShadowNode.matrix.toArray())
+  airerGroup.scale.set(dimensions.width / 2.24, 1, dimensions.depth / 0.57)
+  updateRackPose(dimensions.airerPreview)
+  for (const restShadowNode of [movingRack, ...rackSides.flatMap(({ arms, pins }: any) => [...arms, ...pins])]) {
+    restShadowNode.updateMatrix()
+    restShadowNode.userData.contactShadowRestMatrix = restShadowNode.matrix.toArray()
+  }
   /**
    * 复核外壳剔除放在最后一步：它会重建索引、压紧顶点并重算 groups，
    * 必须等 `airerRig` 与 `contactShadowRestMatrix` 都按原始几何写完之后再进行，
@@ -347,7 +363,8 @@ export function addChargingPadModel(
 ) {
   if (chargingPadItem.chargingEnabled !== true) return
   const chargingPadCanvas = document.createElement('canvas')
-  ;(chargingPadCanvas.width = 256), (chargingPadCanvas.height = 256)
+  chargingPadCanvas.width = 256
+  chargingPadCanvas.height = 256
   const chargingPadPainter = chargingPadCanvas.getContext('2d'),
     padCanvasCenter = chargingPadCanvas.width / 2,
     radialGradient2 = chargingPadPainter!.createRadialGradient(
@@ -358,11 +375,11 @@ export function addChargingPadModel(
       padCanvasCenter,
       padCanvasCenter,
     )
-  radialGradient2.addColorStop(0, 'rgba(79, 239, 183, .48)'),
-    radialGradient2.addColorStop(0.46, 'rgba(79, 239, 183, .23)'),
-    radialGradient2.addColorStop(1, 'rgba(79, 239, 183, 0)'),
-    (chargingPadPainter!.fillStyle = radialGradient2),
-    chargingPadPainter!.fillRect(0, 0, chargingPadCanvas.width, chargingPadCanvas.height)
+  radialGradient2.addColorStop(0, 'rgba(79, 239, 183, .48)')
+  radialGradient2.addColorStop(0.46, 'rgba(79, 239, 183, .23)')
+  radialGradient2.addColorStop(1, 'rgba(79, 239, 183, 0)')
+  chargingPadPainter!.fillStyle = radialGradient2
+  chargingPadPainter!.fillRect(0, 0, chargingPadCanvas.width, chargingPadCanvas.height)
   for (let padGridY = 18; padGridY < chargingPadCanvas.height - 18; padGridY += 10)
     for (let padGridX = 18; padGridX < chargingPadCanvas.width - 18; padGridX += 10) {
       const padGridDistance = Math.hypot(padGridX - padCanvasCenter, padGridY - padCanvasCenter) / padCanvasCenter,
@@ -374,7 +391,8 @@ export function addChargingPadModel(
         chargingPadPainter!.fill())
     }
   const chargingPadTexture = new THREE.CanvasTexture(chargingPadCanvas)
-  ;(chargingPadTexture.colorSpace = THREE.SRGBColorSpace), (chargingPadTexture.needsUpdate = true)
+  chargingPadTexture.colorSpace = THREE.SRGBColorSpace
+  chargingPadTexture.needsUpdate = true
   const chargingPadMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(chargingPadWidth * 1.72, chargingPadDepth * 1.42),
     new THREE.MeshBasicMaterial({
@@ -390,20 +408,20 @@ export function addChargingPadModel(
       polygonOffsetUnits: -3,
     }),
   )
-  ;(chargingPadMesh.rotation.x = -Math.PI / 2),
-    (chargingPadMesh.position.y = 0.014),
-    (chargingPadMesh.renderOrder = 2),
-    (chargingPadMesh.castShadow = false),
-    (chargingPadMesh.receiveShadow = false),
-    chargingPadParent.add(chargingPadMesh)
+  chargingPadMesh.rotation.x = -Math.PI / 2
+  chargingPadMesh.position.y = 0.014
+  chargingPadMesh.renderOrder = 2
+  chargingPadMesh.castShadow = false
+  chargingPadMesh.receiveShadow = false
+  chargingPadParent.add(chargingPadMesh)
   const boltShape = new THREE.Shape()
-  boltShape.moveTo(0.08, 0.5),
-    boltShape.lineTo(-0.22, 0.04),
-    boltShape.lineTo(-0.03, 0.04),
-    boltShape.lineTo(-0.13, -0.5),
-    boltShape.lineTo(0.25, -0.02),
-    boltShape.lineTo(0.05, -0.02),
-    boltShape.closePath()
+  boltShape.moveTo(0.08, 0.5)
+  boltShape.lineTo(-0.22, 0.04)
+  boltShape.lineTo(-0.03, 0.04)
+  boltShape.lineTo(-0.13, -0.5)
+  boltShape.lineTo(0.25, -0.02)
+  boltShape.lineTo(0.05, -0.02)
+  boltShape.closePath()
   const boltMesh = new THREE.Mesh(
       new THREE.ShapeGeometry(boltShape),
       new THREE.MeshBasicMaterial({
@@ -418,13 +436,13 @@ export function addChargingPadModel(
       }),
     ),
     boltScale = Math.max(Math.min(chargingPadWidth, chargingPadDepth) * 0.22, 0.18)
-  boltMesh.scale.setScalar(boltScale),
-    (boltMesh.rotation.x = -Math.PI / 2),
-    boltMesh.position.set(0, chargingPadY + 0.04, 0),
-    (boltMesh.renderOrder = 9),
-    (boltMesh.castShadow = false),
-    (boltMesh.receiveShadow = false),
-    chargingPadParent.add(boltMesh)
+  boltMesh.scale.setScalar(boltScale)
+  boltMesh.rotation.x = -Math.PI / 2
+  boltMesh.position.set(0, chargingPadY + 0.04, 0)
+  boltMesh.renderOrder = 9
+  boltMesh.castShadow = false
+  boltMesh.receiveShadow = false
+  chargingPadParent.add(boltMesh)
 }
 
 /**
@@ -746,54 +764,56 @@ export function createFanModel(
           }),
         ]),
     )
-    addCylinder(root, 0.153, 0.146, 0.012, materialMap.dark, 'base-foot', 0, 0.009, 0),
-      addLathe(
-        root,
-        [
-          [0, 0.012],
-          [0.138, 0.012],
-          [0.154, 0.016],
-          [0.162, 0.027],
-          [0.162, 0.038],
-          [0.157, 0.046],
-          [0.144, 0.05],
-          [0.07, 0.053],
-          [0, 0.053],
-        ],
-        materialMap.base,
-        'weighted-base',
-      ),
-      addCylinder(root, 0.034, 0.048, 0.024, materialMap.body, 'stem-socket', 0, 0.061, -0.028)
+    addCylinder(root, 0.153, 0.146, 0.012, materialMap.dark, 'base-foot', 0, 0.009, 0)
+    addLathe(
+      root,
+      [
+        [0, 0.012],
+        [0.138, 0.012],
+        [0.154, 0.016],
+        [0.162, 0.027],
+        [0.162, 0.038],
+        [0.157, 0.046],
+        [0.144, 0.05],
+        [0.07, 0.053],
+        [0, 0.053],
+      ],
+      materialMap.base,
+      'weighted-base',
+    )
+    addCylinder(root, 0.034, 0.048, 0.024, materialMap.body, 'stem-socket', 0, 0.061, -0.028)
     const lowerColumn = addCylinder(root, 0.018, 0.022, 0.615, materialMap.stem, 'lower-column', 0, 0.374, -0.028),
       heightCollar = addCylinder(root, 0.0186, 0.0186, 0.017, materialMap.accent, 'height-collar', 0, 0.678, -0.028),
       upperColumn = addCylinder(root, 0.014, 0.014, 0.192, materialMap.soft, 'upper-column', 0, 0.779, -0.028),
       neck = addCylinder(root, 0.026, 0.02, 0.035, materialMap.body, 'neck', 0, 0.885, -0.028),
       touchPad = addCylinder(root, 0.025, 0.025, 0.002, materialMap.dark, 'touch-pad', 0, 0.054, 0.094)
-    ;(touchPad.scale.z = 0.77),
-      addMesh(
-        root,
-        new three.TorusGeometry(0.006, 0.0007, 4, 22, Math.PI * 1.55),
-        materialMap.soft,
-        'power-symbol',
-        0,
-        0.0555,
-        0.093,
-      ).rotation.set(-Math.PI / 2, 0, Math.PI * 0.725)
+    touchPad.scale.z = 0.77
+    addMesh(
+      root,
+      new three.TorusGeometry(0.006, 0.0007, 4, 22, Math.PI * 1.55),
+      materialMap.soft,
+      'power-symbol',
+      0,
+      0.0555,
+      0.093,
+    ).rotation.set(-Math.PI / 2, 0, Math.PI * 0.725)
     addMesh(root, new three.BoxGeometry(0.0011, 0.0007, 0.0055), materialMap.soft, 'power-stroke', 0, 0.056, 0.088)
     for (let dotIndex = 0; dotIndex < 3; dotIndex++)
       addCylinder(root, 0.0013, 0.0013, 0.0008, materialMap.soft, 'speed-dot', -0.009 + dotIndex * 0.009, 0.055, 0.106)
     const pivot = new three.Group()
-    ;(pivot.name = 'oscillation-pivot'), pivot.position.set(0, 0.885, -0.028), root.add(pivot)
+    pivot.name = 'oscillation-pivot'
+    pivot.position.set(0, 0.885, -0.028)
+    root.add(pivot)
     const head = new three.Group()
-    ;(head.name = 'head-tilt'),
-      (head.position.y = 0.125),
-      (head.rotation.x = -0.075),
-      pivot.add(head),
-      addCrossCylinder(head, 0.018, 0.018, 0.045, materialMap.body, 'tilt-joint', 0, -0.047, -0.071).rotation.set(
-        0,
-        0,
-        Math.PI / 2,
-      )
+    head.name = 'head-tilt'
+    head.position.y = 0.125
+    head.rotation.x = -0.075
+    pivot.add(head)
+    addCrossCylinder(head, 0.018, 0.018, 0.045, materialMap.body, 'tilt-joint', 0, -0.047, -0.071).rotation.set(
+      0,
+      0,
+      Math.PI / 2,
+    )
     const neckStart = new three.Vector3(0, -0.132, -0.01),
       neckEnd = new three.Vector3(0, -0.047, -0.071),
       neckMid = neckStart.clone().add(neckEnd).multiplyScalar(0.5)
@@ -805,29 +825,32 @@ export function createFanModel(
       materialMap.body,
       'neck-arm',
       ...neckMid.toArray(),
-    ).quaternion.setFromUnitVectors(new three.Vector3(0, 1, 0), neckEnd.clone().sub(neckStart).normalize()),
-      addCrossCylinder(head, 0.061, 0.051, 0.115, materialMap.body, 'motor-shell', 0, 0, -0.059),
-      addCrossCylinder(head, 0.05, 0.05, 0.009, materialMap.dark, 'rear-vent-recess', 0, 0, -0.12)
+    ).quaternion.setFromUnitVectors(new three.Vector3(0, 1, 0), neckEnd.clone().sub(neckStart).normalize())
+    addCrossCylinder(head, 0.061, 0.051, 0.115, materialMap.body, 'motor-shell', 0, 0, -0.059)
+    addCrossCylinder(head, 0.05, 0.05, 0.009, materialMap.dark, 'rear-vent-recess', 0, 0, -0.12)
     const ventBars: any[] = []
     for (let barIndex = 0; barIndex < 10; barIndex++) {
       const barOffset = (barIndex - 4.5) * 0.0072,
         barLength = 2 * Math.sqrt(0.044 ** 2 - barOffset * barOffset),
         barGeometry = new three.BoxGeometry(0.003, barLength, 0.004)
-      barGeometry.translate(barOffset, 0, -0.126), ventBars.push(barGeometry)
+      barGeometry.translate(barOffset, 0, -0.126)
+      ventBars.push(barGeometry)
     }
-    addMesh(head, mergeGeometries(ventBars), materialMap.body, 'rear-vent-bars'),
-      ventBars.forEach((ventBarGeometry) => ventBarGeometry.dispose()),
-      addCrossCylinder(head, 0.014, 0.014, 0.003, materialMap.soft, 'rear-badge', 0, 0, -0.131),
-      addCylinder(head, 0.007, 0.007, 0.018, materialMap.dark, 'oscillation-knob', 0, 0.059, -0.075),
-      addCylinder(head, 0.01, 0.01, 0.005, materialMap.soft, 'oscillation-knob-cap', 0, 0.069, -0.075)
+    addMesh(head, mergeGeometries(ventBars), materialMap.body, 'rear-vent-bars')
+    ventBars.forEach((ventBarGeometry) => ventBarGeometry.dispose())
+    addCrossCylinder(head, 0.014, 0.014, 0.003, materialMap.soft, 'rear-badge', 0, 0, -0.131)
+    addCylinder(head, 0.007, 0.007, 0.018, materialMap.dark, 'oscillation-knob', 0, 0.059, -0.075)
+    addCylinder(head, 0.01, 0.01, 0.005, materialMap.soft, 'oscillation-knob-cap', 0, 0.069, -0.075)
     const rotor = new three.Group()
-    ;(rotor.name = 'blade-rotor'), (rotor.position.z = 0.024), head.add(rotor)
+    rotor.name = 'blade-rotor'
+    rotor.position.z = 0.024
+    head.add(rotor)
     const bladeShape = new three.Shape()
-    bladeShape.moveTo(0.025, -0.019),
-      bladeShape.bezierCurveTo(0.077, -0.064, 0.152, -0.056, 0.179, -0.011),
-      bladeShape.bezierCurveTo(0.195, 0.015, 0.18, 0.049, 0.16, 0.061),
-      bladeShape.bezierCurveTo(0.128, 0.081, 0.081, 0.052, 0.025, 0.022),
-      bladeShape.quadraticCurveTo(0.016, 0, 0.025, -0.019)
+    bladeShape.moveTo(0.025, -0.019)
+    bladeShape.bezierCurveTo(0.077, -0.064, 0.152, -0.056, 0.179, -0.011)
+    bladeShape.bezierCurveTo(0.195, 0.015, 0.18, 0.049, 0.16, 0.061)
+    bladeShape.bezierCurveTo(0.128, 0.081, 0.081, 0.052, 0.025, 0.022)
+    bladeShape.quadraticCurveTo(0.016, 0, 0.025, -0.019)
     const bladeGeometry = new three.ExtrudeGeometry(bladeShape, {
       depth: 0.003,
       bevelEnabled: true,
@@ -839,13 +862,14 @@ export function createFanModel(
     })
     for (let bladeIndex = 0; bladeIndex < 5; bladeIndex++) {
       const blade = addMesh(rotor, bladeGeometry, materialMap.blade, 'blade-' + (bladeIndex + 1))
-      ;(blade.rotation.z = (bladeIndex * Math.PI * 2) / 5), (blade.rotation.y = -0.09)
+      blade.rotation.z = (bladeIndex * Math.PI * 2) / 5
+      blade.rotation.y = -0.09
     }
-    addCrossCylinder(rotor, 0.037, 0.035, 0.025, materialMap.body, 'rotor-hub', 0, 0, 0.009),
-      addCrossCylinder(rotor, 0.021, 0.027, 0.01, materialMap.soft, 'rotor-cap', 0, 0, 0.026),
-      addTorus(head, 0.211, 0.006, materialMap.body, 'cage-rim', 0.01),
-      addTorus(head, 0.209, 0.002, materialMap.soft, 'cage-front-seam', 0.025),
-      addTorus(head, 0.209, 0.002, materialMap.dark, 'cage-rear-seam', -0.008)
+    addCrossCylinder(rotor, 0.037, 0.035, 0.025, materialMap.body, 'rotor-hub', 0, 0, 0.009)
+    addCrossCylinder(rotor, 0.021, 0.027, 0.01, materialMap.soft, 'rotor-cap', 0, 0, 0.026)
+    addTorus(head, 0.211, 0.006, materialMap.body, 'cage-rim', 0.01)
+    addTorus(head, 0.209, 0.002, materialMap.soft, 'cage-front-seam', 0.025)
+    addTorus(head, 0.209, 0.002, materialMap.dark, 'cage-rear-seam', -0.008)
     const frontCurves: any[] = [],
       rearCurves: any[] = []
     for (let segmentIndex = 0; segmentIndex < 56; segmentIndex++) {
@@ -855,25 +879,23 @@ export function createFanModel(
       for (let pointIndex = 0; pointIndex <= 6; pointIndex++) {
         const radius = 0.036 + (0.172 * pointIndex) / 6,
           bulge = Math.sqrt(Math.max(0, 1 - (radius / 0.214) ** 2))
-        frontPoints.push(new three.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius, 0.024 + 0.046 * bulge)),
-          segmentIndex % 2 === 0 &&
-            rearPoints.push(
-              new three.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius, 0.006 - 0.047 * bulge),
-            )
+        frontPoints.push(new three.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius, 0.024 + 0.046 * bulge))
+        segmentIndex % 2 === 0 &&
+          rearPoints.push(new three.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius, 0.006 - 0.047 * bulge))
       }
-      frontCurves.push(buildTube(frontPoints, 0.00095)),
-        rearPoints.length && rearCurves.push(buildTube(rearPoints, 0.00115))
+      frontCurves.push(buildTube(frontPoints, 0.00095))
+      rearPoints.length && rearCurves.push(buildTube(rearPoints, 0.00115))
     }
     const frontGrille = addMesh(head, mergeGeometries(frontCurves), materialMap.soft, 'front-safety-grille')
     frontGrille.castShadow = false
     const rearGrille = addMesh(head, mergeGeometries(rearCurves), materialMap.body, 'rear-safety-grille')
-    ;(rearGrille.castShadow = false),
-      [...frontCurves, ...rearCurves].forEach((grilleCurve) => grilleCurve.dispose()),
-      addTorus(head, 0.139, 0.0012, materialMap.soft, 'front-brace-ring', 0.059),
-      addTorus(head, 0.146, 0.0013, materialMap.body, 'rear-brace-ring', -0.028),
-      addCrossCylinder(head, 0.037, 0.038, 0.009, materialMap.body, 'grille-centre', 0, 0, 0.073),
-      addCrossCylinder(head, 0.03, 0.03, 0.002, materialMap.soft, 'centre-inlay', 0, 0, 0.079),
-      addMesh(head, new three.BoxGeometry(0.012, 0.0015, 0.001), materialMap.accent, 'centre-mark', 0, 0, 0.0805)
+    rearGrille.castShadow = false
+    ;[...frontCurves, ...rearCurves].forEach((grilleCurve) => grilleCurve.dispose())
+    addTorus(head, 0.139, 0.0012, materialMap.soft, 'front-brace-ring', 0.059)
+    addTorus(head, 0.146, 0.0013, materialMap.body, 'rear-brace-ring', -0.028)
+    addCrossCylinder(head, 0.037, 0.038, 0.009, materialMap.body, 'grille-centre', 0, 0, 0.073)
+    addCrossCylinder(head, 0.03, 0.03, 0.002, materialMap.soft, 'centre-inlay', 0, 0, 0.079)
+    addMesh(head, new three.BoxGeometry(0.012, 0.0015, 0.001), materialMap.accent, 'centre-mark', 0, 0, 0.0805)
     for (const clipAngle of [Math.PI / 2, (Math.PI * 7) / 6, (Math.PI * 11) / 6]) {
       const clip = addMesh(
         head,
@@ -886,12 +908,12 @@ export function createFanModel(
       )
       clip.rotation.z = clipAngle - Math.PI / 2
     }
-    ;(root.userData.dimensions = {
+    root.userData.dimensions = {
       width: 0.434,
       height: 1.23,
       depth: 0.324,
-    }),
-      (root.userData.theme = colorPalette)
+    }
+    root.userData.theme = colorPalette
     function setHeight(targetHeight: any) {
       const clampedHeight = three.MathUtils.clamp(targetHeight, 0.65, 1.8),
         heightDelta = clampedHeight - 1.23,
@@ -901,14 +923,14 @@ export function createFanModel(
         columnHeight = Math.min(0.615, Math.max(0.145, collarY - 0.09)),
         upperTop = baseY + columnHeight - 0.01,
         upperHeight = topY - upperTop
-      ;(lowerColumn.scale.y = columnHeight / 0.615),
-        (lowerColumn.position.y = baseY + columnHeight / 2),
-        (heightCollar.position.y = baseY + columnHeight - 0.0035),
-        (upperColumn.scale.y = upperHeight / 0.192),
-        (upperColumn.position.y = upperTop + upperHeight / 2),
-        (neck.position.y = 0.885 + heightDelta),
-        (pivot.position.y = 0.885 + heightDelta),
-        (root.userData.dimensions.height = clampedHeight)
+      lowerColumn.scale.y = columnHeight / 0.615
+      lowerColumn.position.y = baseY + columnHeight / 2
+      heightCollar.position.y = baseY + columnHeight - 0.0035
+      upperColumn.scale.y = upperHeight / 0.192
+      upperColumn.position.y = upperTop + upperHeight / 2
+      neck.position.y = 0.885 + heightDelta
+      pivot.position.y = 0.885 + heightDelta
+      root.userData.dimensions.height = clampedHeight
     }
     function setScale(scale: any) {
       root.scale.setScalar(three.MathUtils.clamp(scale, 0.6, 1.6))
@@ -924,12 +946,14 @@ export function createFanModel(
   }
   const fan = buildFan(palette),
     dimensions = fanDimensions(options)
-  fan.setHeight(dimensions.fanHeight),
-    fan.setScale(dimensions.fanScale),
-    (fan.yaw.userData.fanPart = 'yaw'),
-    (fan.rotor.userData.fanPart = 'rotor')
-  for (const restShadowNode of [fan.yaw, fan.rotor])
-    restShadowNode.updateMatrix(), (restShadowNode.userData.contactShadowRestMatrix = restShadowNode.matrix.toArray())
+  fan.setHeight(dimensions.fanHeight)
+  fan.setScale(dimensions.fanScale)
+  fan.yaw.userData.fanPart = 'yaw'
+  fan.rotor.userData.fanPart = 'rotor'
+  for (const restShadowNode of [fan.yaw, fan.rotor]) {
+    restShadowNode.updateMatrix()
+    restShadowNode.userData.contactShadowRestMatrix = restShadowNode.matrix.toArray()
+  }
   // 扇叶与摇头臂是独立作用域（`fanPart`），掩码按作用域分别核对指纹，剔除后再返回。
   return (pruneShell && applyReviewedShells(three, fan.root, 'fan'), fan.root)
 }
@@ -1006,8 +1030,8 @@ export function buildPressProfile(pressWidth: any, pressDepth: any, pressHeight:
   const capEndOffset = (pressProfilePoints.length - 1) * sectionPointCount
   for (let capIndex = 0; capIndex < sectionPointCount; capIndex += 1) {
     const capNextIndex = (capIndex + 1) % sectionPointCount
-    pressProfileIndices.push(capStartIndex, capIndex, capNextIndex),
-      pressProfileIndices.push(capEndIndex, capEndOffset + capNextIndex, capEndOffset + capIndex)
+    pressProfileIndices.push(capStartIndex, capIndex, capNextIndex)
+    pressProfileIndices.push(capEndIndex, capEndOffset + capNextIndex, capEndOffset + capIndex)
   }
   const pressGeometry = new THREE.BufferGeometry()
   return (
@@ -1036,7 +1060,8 @@ function createWeaveCanvas(weaveDocument: any) {
   const canvasCache = getCanvasCache(weaveDocument)
   if (canvasCache.weave) return canvasCache.weave
   const weaveCanvas = weaveDocument.createElement('canvas')
-  ;(weaveCanvas.width = 512), (weaveCanvas.height = 512)
+  weaveCanvas.width = 512
+  weaveCanvas.height = 512
   const weavePainter = weaveCanvas.getContext('2d'),
     weavePixels = weavePainter.createImageData(512, 512)
   for (let sampleRowIndex = 0; sampleRowIndex < 512; sampleRowIndex++)
@@ -1047,11 +1072,8 @@ function createWeaveCanvas(weaveDocument: any) {
           128 + 55 * Math.sin(sampleUAngle) * Math.sin(sampleVAngle) + 20 * Math.cos(sampleUAngle * 2 + sampleVAngle),
         ),
         pixelOffset = (sampleRowIndex * 512 + sampleColumnIndex) * 4
-      ;(weavePixels.data[pixelOffset] =
-        weavePixels.data[pixelOffset + 1] =
-        weavePixels.data[pixelOffset + 2] =
-          grayLevel),
-        (weavePixels.data[pixelOffset + 3] = 255)
+      weavePixels.data[pixelOffset] = weavePixels.data[pixelOffset + 1] = weavePixels.data[pixelOffset + 2] = grayLevel
+      weavePixels.data[pixelOffset + 3] = 255
     }
   return (weavePainter.putImageData(weavePixels, 0, 0), (canvasCache.weave = weaveCanvas), weaveCanvas)
 }
@@ -1060,26 +1082,27 @@ function createGrilleCanvas(grilleDocument: any, backgroundColorHex: any, holeCo
     grilleCacheKey = backgroundColorHex + '|' + holeColorHex
   if (documentCache.grilles.has(grilleCacheKey)) return documentCache.grilles.get(grilleCacheKey)
   const grilleCanvas = grilleDocument.createElement('canvas')
-  ;(grilleCanvas.width = 2048), (grilleCanvas.height = 1024)
+  grilleCanvas.width = 2048
+  grilleCanvas.height = 1024
   const grillePainter = grilleCanvas.getContext('2d'),
     toHexColor = (colorCode: any) => '#' + colorCode.toString(16).padStart(6, '0')
-  ;(grillePainter.fillStyle = toHexColor(backgroundColorHex)),
-    grillePainter.fillRect(0, 0, 2048, 1024),
-    (grillePainter.fillStyle = toHexColor(holeColorHex))
+  grillePainter.fillStyle = toHexColor(backgroundColorHex)
+  grillePainter.fillRect(0, 0, 2048, 1024)
+  grillePainter.fillStyle = toHexColor(holeColorHex)
   for (let holeRowIndex = 0; holeRowIndex < 48; holeRowIndex++)
     for (let holeColumnIndex = 0; holeColumnIndex < 128; holeColumnIndex++) {
       const holeRowRatio = 0.042 + holeRowIndex * 0.00345
-      grillePainter.beginPath(),
-        grillePainter.ellipse(
-          (holeColumnIndex + (holeRowIndex % 2) * 0.5) * 16,
-          1024 * (1 - holeRowRatio / 0.227),
-          2.2,
-          2.5,
-          0,
-          0,
-          Math.PI * 2,
-        ),
-        grillePainter.fill()
+      grillePainter.beginPath()
+      grillePainter.ellipse(
+        (holeColumnIndex + (holeRowIndex % 2) * 0.5) * 16,
+        1024 * (1 - holeRowRatio / 0.227),
+        2.2,
+        2.5,
+        0,
+        0,
+        Math.PI * 2,
+      )
+      grillePainter.fill()
     }
   return (
     documentCache.grilles.size >= 2 && documentCache.grilles.delete(documentCache.grilles.keys().next().value),
@@ -1111,7 +1134,8 @@ function releaseSharedTexture(contentDocument: any, cacheKey: string) {
   if (!textureCacheEntry) return
   textureCacheEntry.users -= 1
   if (textureCacheEntry.users > 0) return
-  documentTextureCache.delete(cacheKey), textureCacheEntry.texture.dispose()
+  documentTextureCache.delete(cacheKey)
+  textureCacheEntry.texture.dispose()
 }
 
 export function createSpeakerModel(
@@ -1143,7 +1167,8 @@ export function createSpeakerModel(
         metalness: metalness,
       }),
     bodyMaterial = createMaterial('fabric', isWarmWood ? options.furnitureLight : options.appliance, 0.92)
-  ;(bodyMaterial.bumpMap = weaveTexture), (bodyMaterial.bumpScale = 0.00022)
+  bodyMaterial.bumpMap = weaveTexture
+  bodyMaterial.bumpScale = 0.00022
   const footRingMaterial = createMaterial('trim', isWarmWood ? options.wood : options.applianceDark, 0.52, 0.08),
     topPlateMaterial = createMaterial('top', isWarmWood ? options.appliance : options.applianceDark, 0.53, 0.05),
     darkMaterial = createMaterial('seam', options.applianceDark, 0.8),
@@ -1171,37 +1196,37 @@ export function createSpeakerModel(
   function addCylinder(radius: any, height: any, offsetY: any, cylinderMaterial: any) {
     return addMesh(new three.CylinderGeometry(radius, radius, height, 96), cylinderMaterial, 0, offsetY)
   }
-  addCylinder(0.069, 0.006, 0.004, darkMaterial),
-    addLatheMesh(
-      [
-        [0, 0.006],
-        [0.069, 0.006],
-        [0.076, 0.008],
-        [0.081, 0.012],
-        [0.083, 0.018],
-        [0.083, 0.025],
-        [0.081, 0.03],
-        [0, 0.03],
-      ],
-      footRingMaterial,
-    ),
-    addLatheMesh(
-      [
-        [0, 0.024],
-        [0.077, 0.024],
-        [0.081, 0.028],
-        [0.0835, 0.036],
-        [0.085, 0.05],
-        [0.085, 0.182],
-        [0.084, 0.202],
-        [0.08, 0.215],
-        [0.075, 0.224],
-        [0.071, 0.227],
-        [0.0698, 0.227],
-        [0.0698, 0.223],
-      ],
-      bodyMaterial,
-    )
+  addCylinder(0.069, 0.006, 0.004, darkMaterial)
+  addLatheMesh(
+    [
+      [0, 0.006],
+      [0.069, 0.006],
+      [0.076, 0.008],
+      [0.081, 0.012],
+      [0.083, 0.018],
+      [0.083, 0.025],
+      [0.081, 0.03],
+      [0, 0.03],
+    ],
+    footRingMaterial,
+  )
+  addLatheMesh(
+    [
+      [0, 0.024],
+      [0.077, 0.024],
+      [0.081, 0.028],
+      [0.0835, 0.036],
+      [0.085, 0.05],
+      [0.085, 0.182],
+      [0.084, 0.202],
+      [0.08, 0.215],
+      [0.075, 0.224],
+      [0.071, 0.227],
+      [0.0698, 0.227],
+      [0.0698, 0.223],
+    ],
+    bodyMaterial,
+  )
   const speakerGrilleBackgroundColor =
       options.naturalWood === true ? 13878185 : isWarmWood ? options.furnitureLight : options.appliance,
     speakerGrilleHoleColor =
@@ -1218,10 +1243,10 @@ export function createSpeakerModel(
     plateUvAttribute = topPlateMesh.geometry.attributes.uv
   for (let uvIndex = 0; uvIndex < plateUvAttribute.count; uvIndex++)
     plateUvAttribute.setY(uvIndex, platePositionAttribute.getY(uvIndex) / 0.227)
-  ;(plateUvAttribute.needsUpdate = true),
-    (bodyMaterial.map = grilleTexture),
-    bodyMaterial.color.setRGB(1, 1, 1),
-    addCylinder(0.0715, 0.002, 0.2278, darkMaterial)
+  plateUvAttribute.needsUpdate = true
+  bodyMaterial.map = grilleTexture
+  bodyMaterial.color.setRGB(1, 1, 1)
+  addCylinder(0.0715, 0.002, 0.2278, darkMaterial)
   function createRingGeometry(tubeRadius: any) {
     const ringGeometry = new three.TorusGeometry(0.0709, tubeRadius, 12, 160),
       ringPositionAttribute = ringGeometry.attributes.position,
@@ -1233,7 +1258,8 @@ export function createSpeakerModel(
           (Math.PI * 2) +
           1) %
         1
-      ringColor.setHSL(hue, 0.95, 0.48), colorComponents.push(ringColor.r, ringColor.g, ringColor.b)
+      ringColor.setHSL(hue, 0.95, 0.48)
+      colorComponents.push(ringColor.r, ringColor.g, ringColor.b)
     }
     return (ringGeometry.setAttribute('color', new three.Float32BufferAttribute(colorComponents, 3)), ringGeometry)
   }
@@ -1243,7 +1269,8 @@ export function createSpeakerModel(
       toneMapped: false,
     }),
     ringMesh = addMesh(createRingGeometry(0.0016), ringMaterial, 0, 0.232, 0)
-  ;(ringMesh.rotation.x = Math.PI / 2), (ringMesh.castShadow = false)
+  ringMesh.rotation.x = Math.PI / 2
+  ringMesh.castShadow = false
   const haloRings = [0.0025, 0.004, 0.006].map((haloRadius, haloIndex) => {
     const haloMaterial = new three.MeshBasicMaterial({
         color: 16777215,
@@ -1281,23 +1308,26 @@ export function createSpeakerModel(
     const detailMesh = addMesh(new three.BoxGeometry(boxWidth, 0.0006, boxDepth), accentMaterial, boxX, 0.2324, boxZ)
     return ((detailMesh.castShadow = false), detailMesh)
   }
-  addTopBox(0.01, 0.0015, -0.034, 0),
-    addTopBox(0.0015, 0.00425, -0.034, -0.002875),
-    addTopBox(0.0015, 0.00425, -0.034, 0.002875),
-    addTopBox(0.01, 0.0015, 0.034, 0),
-    addTopBox(0.0017, 0.009, -0.0024, 0),
-    addTopBox(0.0017, 0.009, 0.0024, 0)
+  addTopBox(0.01, 0.0015, -0.034, 0)
+  addTopBox(0.0015, 0.00425, -0.034, -0.002875)
+  addTopBox(0.0015, 0.00425, -0.034, 0.002875)
+  addTopBox(0.01, 0.0015, 0.034, 0)
+  addTopBox(0.0017, 0.009, -0.0024, 0)
+  addTopBox(0.0017, 0.009, 0.0024, 0)
   for (const screwX of [-0.029, 0.029])
     for (const screwZ of [-0.037, 0.037]) {
       const pinMesh = addCylinder(0.0011, 0.0005, 0.2324, darkMaterial)
-      pinMesh.position.set(screwX, 0.2324, screwZ), (pinMesh.castShadow = false)
+      pinMesh.position.set(screwX, 0.2324, screwZ)
+      pinMesh.castShadow = false
     }
-  addMesh(new three.BoxGeometry(0.013, 0.004, 0.0018), darkMaterial, 0, 0.017, -0.083),
-    addMesh(new three.BoxGeometry(0.009, 0.0013, 0.0019), accentMaterial, 0, 0.017, -0.084),
-    (ringMesh.userData.speakerRing = true),
-    (ringMesh.visible = false)
-  for (const haloRing of haloRings)
-    (haloRing.mesh.userData.speakerHalo = haloRing.peak), (haloRing.mesh.visible = false)
+  addMesh(new three.BoxGeometry(0.013, 0.004, 0.0018), darkMaterial, 0, 0.017, -0.083)
+  addMesh(new three.BoxGeometry(0.009, 0.0013, 0.0019), accentMaterial, 0, 0.017, -0.084)
+  ringMesh.userData.speakerRing = true
+  ringMesh.visible = false
+  for (const haloRing of haloRings) {
+    haloRing.mesh.userData.speakerHalo = haloRing.peak
+    haloRing.mesh.visible = false
+  }
   /**
    * 共享纹理的生命周期挂在 geometry 上：`disposeObjectTree` 释放几何体时计数减一，
    * 归零才真正 `texture.dispose()`。多音箱共用一个模型时不会被第一个销毁带走。
@@ -1308,9 +1338,9 @@ export function createSpeakerModel(
     speakerGeometry.__speakerSharedTexture = true
     speakerMeshNode.userData.externalModelSharedTextures = true
     const releaseSpeakerTextures = () => {
-      speakerGeometry.removeEventListener('dispose', releaseSpeakerTextures),
-        releaseSharedTexture(document, 'weave'),
-        releaseSharedTexture(document, speakerGrilleCacheKey)
+      speakerGeometry.removeEventListener('dispose', releaseSpeakerTextures)
+      releaseSharedTexture(document, 'weave')
+      releaseSharedTexture(document, speakerGrilleCacheKey)
     }
     speakerGeometry.addEventListener('dispose', releaseSpeakerTextures)
   })
@@ -1340,7 +1370,8 @@ interface StudioTelevisionDeps {
 
 function createTelevisionPoster(deps: StudioTelevisionDeps) {
   const posterCanvas = document.createElement('canvas')
-  ;(posterCanvas.width = 960), (posterCanvas.height = 540)
+  posterCanvas.width = 960
+  posterCanvas.height = 540
   const posterCanvasPainter = posterCanvas.getContext('2d')
   if (!posterCanvasPainter) return null
   drawTelevisionPoster(posterCanvas, posterCanvasPainter)
@@ -1391,9 +1422,9 @@ export function addTelevisionModel(
         screenBodyMaterial,
       ]
     }
-    ;(screenBodyMesh.userData.sceneStyle = deps.backgroundSettings().warmWood ? 'warm-wood' : 'default'),
-      (screenBodyMesh.userData.televisionScreen = true),
-      deps.isEmbeddedStage && (screenBodyMesh.userData.environmentEffect = true)
+    screenBodyMesh.userData.sceneStyle = deps.backgroundSettings().warmWood ? 'warm-wood' : 'default'
+    screenBodyMesh.userData.televisionScreen = true
+    deps.isEmbeddedStage && (screenBodyMesh.userData.environmentEffect = true)
     return
   }
   const screenGlowMesh = new THREE.Mesh(
@@ -1411,13 +1442,13 @@ export function addTelevisionModel(
       side: THREE.DoubleSide,
     }),
   )
-  ;(screenGlowMesh.userData.televisionGlow = true),
-    deps.isEmbeddedStage && (screenGlowMesh.userData.environmentEffect = true),
-    screenGlowMesh.position.set(0, centerY, screenFaceZ + 0.004),
-    (screenGlowMesh.renderOrder = 8),
-    (screenGlowMesh.castShadow = false),
-    (screenGlowMesh.receiveShadow = false),
-    televisionParent.add(screenGlowMesh)
+  screenGlowMesh.userData.televisionGlow = true
+  deps.isEmbeddedStage && (screenGlowMesh.userData.environmentEffect = true)
+  screenGlowMesh.position.set(0, centerY, screenFaceZ + 0.004)
+  screenGlowMesh.renderOrder = 8
+  screenGlowMesh.castShadow = false
+  screenGlowMesh.receiveShadow = false
+  televisionParent.add(screenGlowMesh)
   const televisionPoster = createTelevisionPoster(deps),
     screenEdgeMaterial = new THREE.MeshBasicMaterial({
       color: 527122,
@@ -1439,14 +1470,14 @@ export function addTelevisionModel(
       screenBackMaterial,
       screenEdgeMaterial,
     ])
-  ;(screenInsetMesh.userData.sceneStyle = deps.backgroundSettings().warmWood ? 'warm-wood' : 'default'),
-    (screenInsetMesh.userData.televisionScreen = true),
-    deps.isEmbeddedStage && (screenInsetMesh.userData.environmentEffect = true),
-    screenInsetMesh.position.set(0, centerY, screenBodyZ),
-    (screenInsetMesh.renderOrder = 7),
-    (screenInsetMesh.castShadow = false),
-    (screenInsetMesh.receiveShadow = false),
-    televisionParent.add(screenInsetMesh)
+  screenInsetMesh.userData.sceneStyle = deps.backgroundSettings().warmWood ? 'warm-wood' : 'default'
+  screenInsetMesh.userData.televisionScreen = true
+  deps.isEmbeddedStage && (screenInsetMesh.userData.environmentEffect = true)
+  screenInsetMesh.position.set(0, centerY, screenBodyZ)
+  screenInsetMesh.renderOrder = 7
+  screenInsetMesh.castShadow = false
+  screenInsetMesh.receiveShadow = false
+  televisionParent.add(screenInsetMesh)
 }
 
 /**
@@ -1713,18 +1744,20 @@ export function mountCarOpeningParts(carModel: any, openingsScene: any): number 
   if (!carModel?.add || !openingsScene) return 0
   const previousParts = carModel.userData?.hbCarOpeningParts
   if (Array.isArray(previousParts))
-    for (const previousPart of previousParts)
-      previousPart?.parent === carModel && carModel.remove(previousPart), previousPart?.geometry?.dispose?.()
+    for (const previousPart of previousParts) {
+      previousPart?.parent === carModel && carModel.remove(previousPart)
+      previousPart?.geometry?.dispose?.()
+    }
   const attachedParts: any[] = []
   openingsScene.traverse?.((partNode: any) => {
     if (!partNode?.userData?.vehicleOpening) return
     const clonedPart = partNode.clone(true)
     // 枢轴就在节点原点上，位置与旋转必须原样保留（门才会绕铰链转）。
-    ;(clonedPart.userData.environmentModelType = carModel.userData?.environmentModelType),
-      (clonedPart.userData.environmentFloorId = carModel.userData?.environmentFloorId),
-      (clonedPart.userData.environmentModelId = carModel.userData?.environmentModelId),
-      carModel.add(clonedPart),
-      attachedParts.push(clonedPart)
+    clonedPart.userData.environmentModelType = carModel.userData?.environmentModelType
+    clonedPart.userData.environmentFloorId = carModel.userData?.environmentFloorId
+    clonedPart.userData.environmentModelId = carModel.userData?.environmentModelId
+    carModel.add(clonedPart)
+    attachedParts.push(clonedPart)
   })
   carModel.userData && (carModel.userData.hbCarOpeningParts = attachedParts)
   return attachedParts.length
@@ -1742,11 +1775,12 @@ export function prepareVehicleChargeGeometry(threeModule: any, rootObject: any) 
     const geometry = mesh.geometry.clone(),
       positionAttribute = geometry.attributes.position,
       lengthValues = new Float32Array(positionAttribute.count)
-    for (let vertexIndex = 0; vertexIndex < positionAttribute.count; vertexIndex++)
-      vertex.fromBufferAttribute(positionAttribute, vertexIndex).applyMatrix4(mesh.matrixWorld),
-        (lengthValues[vertexIndex] = ((vertex.z - centerZ) / vehicleLength) * 6)
-    geometry.setAttribute('hbVehicleLength', new threeModule.BufferAttribute(lengthValues, 1)),
-      (mesh.geometry = geometry)
+    for (let vertexIndex = 0; vertexIndex < positionAttribute.count; vertexIndex++) {
+      vertex.fromBufferAttribute(positionAttribute, vertexIndex).applyMatrix4(mesh.matrixWorld)
+      lengthValues[vertexIndex] = ((vertex.z - centerZ) / vehicleLength) * 6
+    }
+    geometry.setAttribute('hbVehicleLength', new threeModule.BufferAttribute(lengthValues, 1))
+    mesh.geometry = geometry
   })
 }
 /** 车漆收尾用到的场景风格开关。 */
@@ -1803,52 +1837,52 @@ export function applyVehicleFinish(
     !isEmissive &&
     !isDarkColor &&
     !isGlass &&
-    (material.emissive.copy(material.color), (material.emissiveIntensity = isBodyColor ? 0.08 : 0.065)),
-    sourceMaterial.name === 'scooter-seat' &&
-      options.warmWood &&
-      (material.color.setHex(options.furnitureDark ?? 6640449),
-      material.emissive.copy(material.color),
-      (material.emissiveIntensity = 0.065)),
-    /**
-     * 玻璃：保留 GLB 的 `alphaMode: BLEND` 与 `baseColorFactor.a`（SUV 前挡 0.16、
-     * 侧后窗 0.42），只把表面参数调成玻璃的观感。
-     *
-     * 之前这里把 `transparent` 强制关掉、`opacity` 拉满，是拿「不透明深色玻璃」当性能
-     * 兜底；代价是玻璃彻底没了通透感，也和角色表里 `transparent: true` 的声明自相矛盾。
-     * 透明件必须 `depthWrite = false`，否则会按绘制顺序挡住后面的物体（车身/座椅）。
-     */
-    isGlass &&
-      ((material.transparent = sourceMaterial.transparent !== false),
-      (material.opacity = material.transparent ? Math.max(0.06, Math.min(1, sourceMaterial.opacity ?? 0.42)) : 1),
-      (material.depthWrite = !material.transparent),
-      (material.roughness = 0.08),
-      (material.metalness = 0.02),
-      (material.side = sourceMaterial.side ?? material.side),
-      (material.needsUpdate = true)),
-    (material.userData.plan2SurfaceContact = false)
+    (material.emissive.copy(material.color), (material.emissiveIntensity = isBodyColor ? 0.08 : 0.065))
+  sourceMaterial.name === 'scooter-seat' &&
+    options.warmWood &&
+    (material.color.setHex(options.furnitureDark ?? 6640449),
+    material.emissive.copy(material.color),
+    (material.emissiveIntensity = 0.065))
+  /**
+   * 玻璃：保留 GLB 的 `alphaMode: BLEND` 与 `baseColorFactor.a`（SUV 前挡 0.16、
+   * 侧后窗 0.42），只把表面参数调成玻璃的观感。
+   *
+   * 之前这里把 `transparent` 强制关掉、`opacity` 拉满，是拿「不透明深色玻璃」当性能
+   * 兜底；代价是玻璃彻底没了通透感，也和角色表里 `transparent: true` 的声明自相矛盾。
+   * 透明件必须 `depthWrite = false`，否则会按绘制顺序挡住后面的物体（车身/座椅）。
+   */
+  isGlass &&
+    ((material.transparent = sourceMaterial.transparent !== false),
+    (material.opacity = material.transparent ? Math.max(0.06, Math.min(1, sourceMaterial.opacity ?? 0.42)) : 1),
+    (material.depthWrite = !material.transparent),
+    (material.roughness = 0.08),
+    (material.metalness = 0.02),
+    (material.side = sourceMaterial.side ?? material.side),
+    (material.needsUpdate = true))
+  material.userData.plan2SurfaceContact = false
   const originalOnBeforeCompile = material.onBeforeCompile,
     originalCacheKey = material.customProgramCacheKey()
   return (
     (material.onBeforeCompile = function (shader: any, renderer: any) {
-      originalOnBeforeCompile.call(this, shader, renderer),
-        isGlass &&
-          ((shader.fragmentShader = '#define HB_CAR_GLASS_FINISH\n' + shader.fragmentShader),
-          (shader.fragmentShader = shader.fragmentShader.replace(
-            '#include <color_fragment>',
-            '#include <color_fragment>\nfloat hbCarGlass = 1.0;',
-          ))),
+      originalOnBeforeCompile.call(this, shader, renderer)
+      isGlass &&
+        ((shader.fragmentShader = '#define HB_CAR_GLASS_FINISH\n' + shader.fragmentShader),
         (shader.fragmentShader = shader.fragmentShader.replace(
-          '#include <opaque_fragment>',
+          '#include <color_fragment>',
+          '#include <color_fragment>\nfloat hbCarGlass = 1.0;',
+        )))
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        '\n      ' +
+          (isBodyColor && options.warmWood
+            ? 'vec3 vehicleNormal = inverseTransformDirection(normal, viewMatrix);\n      float vehicleFill = .64 + .20 * max(vehicleNormal.y, 0.0)\n        + .12 * max(dot(vehicleNormal, normalize(vec3(-.4,.85,.32))), 0.0);\n      outgoingLight = mix(outgoingLight, diffuseColor.rgb * vehicleFill, .45);'
+            : '') +
           '\n      ' +
-            (isBodyColor && options.warmWood
-              ? 'vec3 vehicleNormal = inverseTransformDirection(normal, viewMatrix);\n      float vehicleFill = .64 + .20 * max(vehicleNormal.y, 0.0)\n        + .12 * max(dot(vehicleNormal, normalize(vec3(-.4,.85,.32))), 0.0);\n      outgoingLight = mix(outgoingLight, diffuseColor.rgb * vehicleFill, .45);'
-              : '') +
-            '\n      ' +
-            (isDarkColor && !isEmissive
-              ? 'vec3 vehicleReflection = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);\n      float vehicleSky = smoothstep(-.15,.85,vehicleReflection.y);\n      float vehicleFresnel = pow(1.0 - abs(dot(normal,normalize(vViewPosition))),4.0);\n      outgoingLight += vec3(.68,.79,.94) * (.012 + .025 * vehicleSky + .035 * vehicleFresnel) * .85;'
-              : '') +
-            '\n      #include <opaque_fragment>',
-        ))
+          (isDarkColor && !isEmissive
+            ? 'vec3 vehicleReflection = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);\n      float vehicleSky = smoothstep(-.15,.85,vehicleReflection.y);\n      float vehicleFresnel = pow(1.0 - abs(dot(normal,normalize(vViewPosition))),4.0);\n      outgoingLight += vec3(.68,.79,.94) * (.012 + .025 * vehicleSky + .035 * vehicleFresnel) * .85;'
+            : '') +
+          '\n      #include <opaque_fragment>',
+      )
     }),
     (material.customProgramCacheKey = () =>
       originalCacheKey +
@@ -1924,9 +1958,9 @@ export function prepareSuvRoofGlass(threeModule: typeof THREE, rootObject: Three
         const vertexIndex = indexAttribute
           ? indexAttribute.getX(triangleIndex * 3 + cornerIndex)
           : triangleIndex * 3 + cornerIndex
-        worldVertex.fromBufferAttribute(positionAttribute, vertexIndex).applyMatrix4(baseMesh.matrixWorld),
-          worldNormal.fromBufferAttribute(normalAttribute, vertexIndex).applyMatrix3(normalMatrix).normalize(),
-          triangleWorld.push(worldVertex.clone())
+        worldVertex.fromBufferAttribute(positionAttribute, vertexIndex).applyMatrix4(baseMesh.matrixWorld)
+        worldNormal.fromBufferAttribute(normalAttribute, vertexIndex).applyMatrix3(normalMatrix).normalize()
+        triangleWorld.push(worldVertex.clone())
         if (worldVertex.y <= 1.5 || worldNormal.y <= 0.5) keepTriangle = false
         triangleVertices.push(worldVertex.clone().applyMatrix4(inverseRootMatrix))
       }
@@ -1946,15 +1980,15 @@ export function prepareSuvRoofGlass(threeModule: typeof THREE, rootObject: Three
   roofGeometry.computeVertexNormals()
   const roofMaterial = glassSourceMaterial.clone ? glassSourceMaterial.clone() : glassSourceMaterial,
     roofGlassMesh = new threeModule.Mesh(roofGeometry, roofMaterial)
-  ;(roofGlassMesh.name = 'suv-roof-glass'),
-    (roofGlassMesh.material.name = 'suv-roof-glass'),
-    (roofGlassMesh.material.transparent = true),
-    (roofGlassMesh.material.opacity = Math.max(0.08, Math.min(0.5, roofGlassMesh.material.opacity ?? 0.28))),
-    (roofGlassMesh.material.depthWrite = false),
-    (roofGlassMesh.material.needsUpdate = true),
-    (roofGlassMesh.renderOrder = (glassSourceMesh.renderOrder || 0) + 1),
-    (roofGlassMesh.castShadow = false),
-    (roofGlassMesh.receiveShadow = false),
-    rootObject.add(roofGlassMesh)
+  roofGlassMesh.name = 'suv-roof-glass'
+  roofGlassMesh.material.name = 'suv-roof-glass'
+  roofGlassMesh.material.transparent = true
+  roofGlassMesh.material.opacity = Math.max(0.08, Math.min(0.5, roofGlassMesh.material.opacity ?? 0.28))
+  roofGlassMesh.material.depthWrite = false
+  roofGlassMesh.material.needsUpdate = true
+  roofGlassMesh.renderOrder = (glassSourceMesh.renderOrder || 0) + 1
+  roofGlassMesh.castShadow = false
+  roofGlassMesh.receiveShadow = false
+  rootObject.add(roofGlassMesh)
   return roofGlassMesh
 }

@@ -62,10 +62,11 @@ from .ws_payloads import (
     visibility_cache_for,
     ws_event,
 )
-from ..domains.license import features as feature_codes
+from ..platform.core import license_contract as feature_codes
 from ..platform.core.db.json_field import object_field
 from ..platform.core.entity.domain import get_entity_domain
 from ..platform.core.runtime.app_config import load_raw_config
+from ..platform.core.runtime.concurrency import gather_map
 from ..platform.core.runtime.observability import record_ha_sync_fe_latency_samples, record_ha_sync_latency
 from ..platform.security.entity_access import (
     WS_PUSH_CRITICAL_DOMAINS,
@@ -172,8 +173,10 @@ class BroadcastMixin:
                 rooms.add(resolve_user_room_key(user, sid))
             if rooms:
                 # 一个 room 发送失败不能让整条通知丢失：return_exceptions 让其余 room 照常收到。
-                results = await asyncio.gather(
-                    *[self.sio.emit("notification", message, to=room) for room in rooms],
+                results = await gather_map(
+                    sorted(rooms),
+                    lambda room, _index: self.sio.emit("notification", message, to=room),
+                    limit=16,
                     return_exceptions=True,
                 )
                 for result in results:
@@ -784,7 +787,7 @@ class ConnectionLifecycleMixin:
 
     def _on_license_status(self, status: str) -> None:
         """授权进入终态（吊销/停用/实例冲突…）时断开通往客户端的全部 WS 连接。"""
-        from ..domains.license.service import TERMINAL_STATES as LICENSE_TERMINAL_STATES
+        from ..platform.core.license_contract import TERMINAL_STATES as LICENSE_TERMINAL_STATES
 
         if status not in LICENSE_TERMINAL_STATES:
             return
@@ -1180,12 +1183,21 @@ class HomeOSAsyncManager(AsyncManager):
         skip_sid: str | list[str] | None,
         eio_packets: list[eio_packet.Packet],
     ) -> None:
-        skipped = skip_sid if isinstance(skip_sid, list) else [skip_sid]
-        for sid, eio_sid in self.get_participants(namespace, room):
-            if sid in skipped:
-                continue
+        skipped_set = {sid for sid in (skip_sid if isinstance(skip_sid, list) else [skip_sid]) if sid}
+        targets = [
+            (sid, eio_sid)
+            for sid, eio_sid in self.get_participants(namespace, room)
+            if sid not in skipped_set
+        ]
+        if not targets:
+            return
+
+        async def send_participant(item: tuple[str, str], _index: int) -> None:
+            _sid, eio_sid = item
             for eio_pkt in eio_packets:
                 await self._send_one(eio_sid, eio_pkt)
+
+        await gather_map(targets, send_participant, limit=32, return_exceptions=True)
 
     async def _send_one(self, eio_sid: str, eio_pkt: eio_packet.Packet) -> None:
         server = self.server
@@ -1506,18 +1518,21 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
             for sid, indices, has_pinned in deliveries:
                 buckets.setdefault((indices, has_pinned), []).append(sid)
             # 逐连接串行 await 会让一轮广播的耗时 = Σ 每个连接的写队列/背压耗时，慢连接会拖住其后所有连接（队头阻塞）。这里并发投递：每个连接仍只收到一条本批消息、批内顺序不变；整个 gather 结束后才返回，故跨批次顺序不变。
-            results = await asyncio.gather(
-                *(
-                    self._emit_state_changes(
-                        bucket_sids,
-                        [payloads[index] for index in indices],
-                        timestamp,
-                        has_pinned,
-                    )
-                    for (indices, has_pinned), bucket_sids in buckets.items()
-                ),
-                return_exceptions=True,
-            )
+            bucket_items = list(buckets.items())
+
+            async def emit_bucket(
+                item: tuple[tuple[tuple[int, ...], bool], list[str]],
+                _index: int,
+            ) -> Any:
+                (indices, has_pinned), bucket_sids = item
+                return await self._emit_state_changes(
+                    bucket_sids,
+                    [payloads[index] for index in indices],
+                    timestamp,
+                    has_pinned,
+                )
+
+            results = await gather_map(bucket_items, emit_bucket, limit=16, return_exceptions=True)
             for ((_indices, _pinned), bucket_sids), result in zip(buckets.items(), results, strict=False):
                 if isinstance(result, Exception):
                     # 单个连接发送失败（连接刚断、序列化异常等）不能让整轮广播中断，否则后面所有订阅者都会漏掉这一批变更。
@@ -1687,15 +1702,22 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
             "timestamp": timestamp,
         }
         ready: list[str] = []
+        backpressured: list[str] = []
         for sid in sids:
             if not self._is_socket_backpressured(sid):
                 self._resync_pending.discard(sid)
                 ready.append(sid)
                 continue
+            backpressured.append(sid)
+
+        async def handle_backpressure(sid: str, _index: int) -> None:
             # 背压时即使有钉选，也不得整批（含非钉选）绕过：只强制推送该连接的钉选子集，其余走 resync_suggested，避免慢墙板写队列被传感器洪水灌爆。
             if has_pinned:
                 await self._emit_pinned_under_backpressure(sid, visible, timestamp)
             await self._suggest_resync_under_backpressure(sid, has_pinned=has_pinned)
+
+        if backpressured:
+            await gather_map(backpressured, handle_backpressure, limit=16, return_exceptions=True)
         await self._emit_batch_to_ready(ready, batch)
 
     def _note_backpressure_drop(self, sid: str) -> int:

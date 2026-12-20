@@ -25,6 +25,7 @@ from datetime import date
 from typing import Any
 
 from ..state.store import MemoryStateStore, SharedStateStore
+from ....platform.core.runtime.env import resolve_env
 
 logger = logging.getLogger("homeos.agent.budget")
 
@@ -171,7 +172,7 @@ class AgentBudgetService:
 
     @property
     def env(self) -> Mapping[str, str]:
-        return self._env if self._env is not None else os.environ
+        return resolve_env(self._env)
 
     @staticmethod
     def _owner_key(owner: str) -> str:

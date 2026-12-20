@@ -311,8 +311,8 @@ export function samplePath(pathPointList: any, stepLength: any) {
           x: sampleSegmentStart.x + (sampleSegmentEnd.x - sampleSegmentStart.x) * sampleRatio,
           y: sampleSegmentStart.y + (sampleSegmentEnd.y - sampleSegmentStart.y) * sampleRatio,
           angle: Math.atan2(sampleSegmentEnd.y - sampleSegmentStart.y, sampleSegmentEnd.x - sampleSegmentStart.x),
-        }),
-          (sampleDistance += stepLength)
+        })
+        sampleDistance += stepLength
       }
       segmentStartDistance += segmentLength
     }
@@ -559,8 +559,8 @@ export function courtyardFootprintLoops(
             x: fenceStart.x - fenceDirectionX * fenceHalfWidth + fenceDirectionY * fenceHalfWidth,
             y: fenceStart.y - fenceDirectionY * fenceHalfWidth - fenceDirectionX * fenceHalfWidth,
           },
-        ]),
-          (hasCourtyardDrawing = true)
+        ])
+        hasCourtyardDrawing = true
       }
       if (!courtyardItem.drawing.closed) continue
     }
@@ -748,8 +748,8 @@ export function anchorGate(
           fenceId: fenceItem.id,
           fraction: (travelledDistance + gateProjectionRatio * segLength) / fenceTotalLength,
           distance: gateDistance,
-        }),
-        (travelledDistance += segLength)
+        })
+      travelledDistance += segLength
     }
   }
   return nearestAnchor
@@ -768,32 +768,6 @@ export function anchorGate(
       ),
       true)
     : (delete anchorGateItem.courtyardGate, false)
-}
-export function courtyardPerimeterLoops(
-  perimeterBaseLoops: any,
-  perimeterSceneItems: any,
-  perimeterPixelsPerMeter: any,
-  perimeterToGroundPoint: any,
-  perimeterWalls: any[] = [],
-) {
-  return perimeterSceneItems.some(
-    (perimeterItem: any) => perimeterItem.type === 'courtyard-area' || perimeterItem.type === 'courtyard-fence',
-  )
-    ? courtyardFootprintLoops(
-        perimeterBaseLoops,
-        perimeterSceneItems,
-        perimeterPixelsPerMeter,
-        perimeterToGroundPoint,
-        perimeterWalls,
-      )
-        .filter((perimeterLoop: any) => polygonArea(perimeterLoop) > 0)
-        .map((perimeterLoop: any) =>
-          perimeterLoop.map((perimeterPoint: any) => ({
-            x: perimeterPoint.x,
-            z: perimeterPoint.y,
-          })),
-        )
-    : perimeterBaseLoops
 }
 function fenceGateLegs(fenceDrawing: any) {
   const gateFencePoints = pathPoints(fenceDrawing)
@@ -861,13 +835,13 @@ export function syncCourtyardGates(
     const fenceRotationRad = ((linkedFence.rotation || 0) * Math.PI) / 180,
       fenceRotationCos = Math.cos(fenceRotationRad),
       fenceRotationSin = Math.sin(fenceRotationRad)
-    ;(syncedGate.x =
-      linkedFence.x + (placement.x * fenceRotationCos - placement.y * fenceRotationSin) * syncPixelsPerMeter),
-      (syncedGate.y =
-        linkedFence.y + (placement.x * fenceRotationSin + placement.y * fenceRotationCos) * syncPixelsPerMeter)
+    syncedGate.x =
+      linkedFence.x + (placement.x * fenceRotationCos - placement.y * fenceRotationSin) * syncPixelsPerMeter
+    syncedGate.y =
+      linkedFence.y + (placement.x * fenceRotationSin + placement.y * fenceRotationCos) * syncPixelsPerMeter
     const worldAngle = placement.angle + fenceRotationRad
-    ;(syncedGate.rotation = (Math.atan2(Math.sin(worldAngle), Math.cos(worldAngle)) * 180) / Math.PI),
-      (syncedGate.elevation = linkedFence.elevation || 0)
+    syncedGate.rotation = (Math.atan2(Math.sin(worldAngle), Math.cos(worldAngle)) * 180) / Math.PI
+    syncedGate.elevation = linkedFence.elevation || 0
   }
   return unresolvedGateIds
 }

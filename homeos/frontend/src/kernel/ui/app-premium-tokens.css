@@ -203,7 +203,9 @@
 
 @media (pointer: coarse), (hover: none) {
   :root {
-    /* coarse 下抬高控件高度 token，HosSelect / SearchableSelect / EntityInput 等自动受益 */
+    /* coarse 下抬高控件高度 token，HosSelect / SearchableSelect / EntityInput 等自动受益。
+       只用设备判定，不带窗口宽度：`:root` 进不了容器查询，而窗口宽度会在整页缩放时与画布宽度分叉
+       （理由见 hos-design-system.css 同位置的长注释）。 */
     --control-height-md: var(--touch-target-min, 44px);
     --control-padding-y: 10px;
   }
@@ -215,13 +217,6 @@
   .premium-backdrop {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-  }
-}
-@media (pointer: coarse), (hover: none) {
-  :root {
-    /* coarse 下抬高控件高度 token，HosSelect / SearchableSelect / EntityInput 等自动受益。同样只用设备判定，不带窗口宽度：`:root` 进不了容器查询，而窗口宽度会在整页缩放时与画布宽度分叉（理由见 hos-design-system.css 同位置的长注释）。 */
-    --control-height-md: var(--touch-target-min, 44px);
-    --control-padding-y: 10px;
   }
 }
 

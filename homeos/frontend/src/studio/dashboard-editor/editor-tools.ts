@@ -1,5 +1,7 @@
 import { clampNumber, componentLabel } from './editor'
 import { domElement, uiButton } from '@/studio/shared/util/dom'
+import { escapeHtml } from '@/studio/shared/util/html'
+import { bindStepperPress } from '@/studio/shared/util/number-stepper'
 import { airflowCanvasOffsetBounds } from '../panel-renderer/renderer'
 import { findComponent } from './component-tree'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
@@ -26,16 +28,16 @@ export function createNavigationStyleApplyOption({
 }: any) {
   const deleteAssetRequestIdElement = domElement(document, 'label', 'navigation-style-apply-option')
   const deleteAssetRequestIdElementElement = document.createElement('input')
-  ;(deleteAssetRequestIdElementElement.type = 'checkbox'),
-    (deleteAssetRequestIdElementElement.checked = true),
-    isTarget
-      ? (deleteAssetRequestIdElementElement.dataset.navigationTargetId = optionValue)
-      : (deleteAssetRequestIdElementElement.dataset.navigationStyleProperty = optionValue)
+  deleteAssetRequestIdElementElement.type = 'checkbox'
+  deleteAssetRequestIdElementElement.checked = true
+  isTarget
+    ? (deleteAssetRequestIdElementElement.dataset.navigationTargetId = optionValue)
+    : (deleteAssetRequestIdElementElement.dataset.navigationStyleProperty = optionValue)
   const deleteAssetErrorElement = document.createElement('span')
   if (((deleteAssetErrorElement.textContent = optionLabel), optionDetail)) {
     const deleteAssetRequestIdElementPanel = document.createElement('small')
-    ;(deleteAssetRequestIdElementPanel.textContent = optionDetail),
-      deleteAssetErrorElement.append(deleteAssetRequestIdElementPanel)
+    deleteAssetRequestIdElementPanel.textContent = optionDetail
+    deleteAssetErrorElement.append(deleteAssetRequestIdElementPanel)
   }
   return (
     deleteAssetRequestIdElement.append(deleteAssetRequestIdElementElement, deleteAssetErrorElement),
@@ -62,8 +64,8 @@ export function renderNavigationStyleApplyTargets(
         page: deleteAssetErrorValue,
         scope: deleteAssetError,
         components: [] as any[],
-      }),
-      deleteAssetErrorById.get(styleSourceComponentDraft).components.push(deleteAssetErrorState)
+      })
+    deleteAssetErrorById.get(styleSourceComponentDraft).components.push(deleteAssetErrorState)
   })
   const onDeleteAssetFolderCloseButtonClickById = new Map()
   for (const onDeleteAssetFolderCloseButtonClick of ['shared', 'page']) {
@@ -75,16 +77,16 @@ export function renderNavigationStyleApplyTargets(
     )
       continue
     const onDeleteAssetFolderCancelButtonClickElement = document.createElement('section')
-    ;(onDeleteAssetFolderCancelButtonClickElement.className = 'navigation-style-apply-scope'),
-      (onDeleteAssetFolderCancelButtonClickElement.dataset.styleApplyScope = onDeleteAssetFolderCloseButtonClick)
+    onDeleteAssetFolderCancelButtonClickElement.className = 'navigation-style-apply-scope'
+    onDeleteAssetFolderCancelButtonClickElement.dataset.styleApplyScope = onDeleteAssetFolderCloseButtonClick
     const onDeleteAssetFolderDialogClickElement = document.createElement('h3')
-    ;(onDeleteAssetFolderDialogClickElement.textContent =
-      onDeleteAssetFolderCloseButtonClick === 'shared' ? '侧边栏' : '主页面'),
-      onDeleteAssetFolderCancelButtonClickElement.append(onDeleteAssetFolderDialogClickElement),
-      onDeleteAssetFolderCloseButtonClickById.set(
-        onDeleteAssetFolderCloseButtonClick,
-        onDeleteAssetFolderCancelButtonClickElement,
-      )
+    onDeleteAssetFolderDialogClickElement.textContent =
+      onDeleteAssetFolderCloseButtonClick === 'shared' ? '侧边栏' : '主页面'
+    onDeleteAssetFolderCancelButtonClickElement.append(onDeleteAssetFolderDialogClickElement)
+    onDeleteAssetFolderCloseButtonClickById.set(
+      onDeleteAssetFolderCloseButtonClick,
+      onDeleteAssetFolderCancelButtonClickElement,
+    )
   }
   for (const {
     page: onDeleteAssetFolderDialogClick,
@@ -105,21 +107,21 @@ export function renderNavigationStyleApplyTargets(
     onDeleteAssetFolderConfirmButtonClickElement.className = 'navigation-style-apply-page-controls'
     const onDeleteAssetFolderConfirmButtonClickElementElement = document.createElement('span'),
       onDeleteAssetFolderConfirmButtonClickElementPanel = document.createElement('button')
-    ;(onDeleteAssetFolderConfirmButtonClickElementPanel.type = 'button'),
-      (onDeleteAssetFolderConfirmButtonClickElementPanel.className = 'navigation-style-apply-page-toggle')
+    onDeleteAssetFolderConfirmButtonClickElementPanel.type = 'button'
+    onDeleteAssetFolderConfirmButtonClickElementPanel.className = 'navigation-style-apply-page-toggle'
     const onDeleteAssetFolderConfirmButtonClickElementSection = document.createElement('div')
-    ;(onDeleteAssetFolderConfirmButtonClickElementSection.className = 'navigation-style-apply-page-options'),
-      onDeleteAssetFolderConfirmButtonClickElementSection.replaceChildren(
-        ...onDeleteAssetFolderDialogClose.map((onDeleteAssetFolderConfirmButtonClick: any) =>
-          createNavigationStyleApplyOption({
-            value: onDeleteAssetFolderConfirmButtonClick.id,
-            label: componentLabel(onDeleteAssetFolderConfirmButtonClick),
-            detail:
-              typeof formatDetail == 'function' ? formatDetail(onDeleteAssetFolderConfirmButtonClick) : formatDetail,
-            target: true,
-          }),
-        ),
-      )
+    onDeleteAssetFolderConfirmButtonClickElementSection.className = 'navigation-style-apply-page-options'
+    onDeleteAssetFolderConfirmButtonClickElementSection.replaceChildren(
+      ...onDeleteAssetFolderDialogClose.map((onDeleteAssetFolderConfirmButtonClick: any) =>
+        createNavigationStyleApplyOption({
+          value: onDeleteAssetFolderConfirmButtonClick.id,
+          label: componentLabel(onDeleteAssetFolderConfirmButtonClick),
+          detail:
+            typeof formatDetail == 'function' ? formatDetail(onDeleteAssetFolderConfirmButtonClick) : formatDetail,
+          target: true,
+        }),
+      ),
+    )
     const navigationTargetCheckboxes = [
         ...onDeleteAssetFolderConfirmButtonClickElementSection.querySelectorAll<HTMLInputElement>(
           '[data-navigation-target-id]',
@@ -130,15 +132,13 @@ export function renderNavigationStyleApplyTargets(
             (deleteAssetFolderRequestElement) => deleteAssetFolderRequestElement.checked,
           ).length,
           isDeleteAssetFolderRequest = deleteAssetFolderRequest === navigationTargetCheckboxes.length
-        ;(onDeleteAssetFolderConfirmButtonClickElementElement.textContent =
-          deleteAssetFolderRequest + '/' + navigationTargetCheckboxes.length + ' 个控件'),
-          (onDeleteAssetFolderConfirmButtonClickElementPanel.textContent = isDeleteAssetFolderRequest
-            ? '取消全选'
-            : '全选'),
-          onDeleteAssetFolderConfirmButtonClickElementPanel.setAttribute(
-            'aria-label',
-            (isDeleteAssetFolderRequest ? '取消选择' : '全选') + '“' + styleTargetComponentDraftState + '”中的控件',
-          )
+        onDeleteAssetFolderConfirmButtonClickElementElement.textContent =
+          deleteAssetFolderRequest + '/' + navigationTargetCheckboxes.length + ' 个控件'
+        onDeleteAssetFolderConfirmButtonClickElementPanel.textContent = isDeleteAssetFolderRequest ? '取消全选' : '全选'
+        onDeleteAssetFolderConfirmButtonClickElementPanel.setAttribute(
+          'aria-label',
+          (isDeleteAssetFolderRequest ? '取消选择' : '全选') + '“' + styleTargetComponentDraftState + '”中的控件',
+        )
       }
     onDeleteAssetFolderConfirmButtonClickElementPanel.addEventListener('click', () => {
       const isDeleteAssetFolderRequestActive = !navigationTargetCheckboxes.every(
@@ -148,27 +148,27 @@ export function renderNavigationStyleApplyTargets(
         deleteAssetFolderErrorElement.checked = isDeleteAssetFolderRequestActive
       }),
         deleteAssetFolderRequestHandler()
-    }),
-      onDeleteAssetFolderConfirmButtonClickElementSection.addEventListener('change', deleteAssetFolderRequestHandler),
-      onDeleteAssetFolderConfirmButtonClickElement.append(
-        onDeleteAssetFolderConfirmButtonClickElementElement,
-        onDeleteAssetFolderConfirmButtonClickElementPanel,
-      ),
-      onDeleteAssetFolderDialogCloseElementElement.append(
-        onDeleteAssetFolderDialogCloseElementPanel,
-        onDeleteAssetFolderConfirmButtonClickElement,
-      ),
-      onDeleteAssetFolderDialogCloseElement.append(
-        onDeleteAssetFolderDialogCloseElementElement,
-        onDeleteAssetFolderConfirmButtonClickElementSection,
-      ),
-      deleteAssetFolderRequestHandler(),
-      onDeleteAssetFolderCloseButtonClickById
-        .get(deleteAssetFolderClickEvent)
-        .append(onDeleteAssetFolderDialogCloseElement)
+    })
+    onDeleteAssetFolderConfirmButtonClickElementSection.addEventListener('change', deleteAssetFolderRequestHandler)
+    onDeleteAssetFolderConfirmButtonClickElement.append(
+      onDeleteAssetFolderConfirmButtonClickElementElement,
+      onDeleteAssetFolderConfirmButtonClickElementPanel,
+    )
+    onDeleteAssetFolderDialogCloseElementElement.append(
+      onDeleteAssetFolderDialogCloseElementPanel,
+      onDeleteAssetFolderConfirmButtonClickElement,
+    )
+    onDeleteAssetFolderDialogCloseElement.append(
+      onDeleteAssetFolderDialogCloseElementElement,
+      onDeleteAssetFolderConfirmButtonClickElementSection,
+    )
+    deleteAssetFolderRequestHandler()
+    onDeleteAssetFolderCloseButtonClickById
+      .get(deleteAssetFolderClickEvent)
+      .append(onDeleteAssetFolderDialogCloseElement)
   }
-  navigationStyleApplyTargetsElement.classList.add('grouped-by-page'),
-    navigationStyleApplyTargetsElement.replaceChildren(...onDeleteAssetFolderCloseButtonClickById.values())
+  navigationStyleApplyTargetsElement.classList.add('grouped-by-page')
+  navigationStyleApplyTargetsElement.replaceChildren(...onDeleteAssetFolderCloseButtonClickById.values())
 }
 
 // 从编辑器单体迁出（P4 studio 拆分，声明级切片）。选中组件的方向键微调（nudge）。
@@ -349,68 +349,21 @@ export function formatLastSeen(deps: NumberStepperDeps, lastSeenTimestamp: Docum
         pairingsEmptyElement.setAttribute('aria-label', loadDisplayPairingCodes),
         (pairingsEmptyElement.innerHTML =
           '<svg viewBox="0 0 10 6" aria-hidden="true"><path d="' + pairingCodes + '"></path></svg>'),
-        pairingsEmptyElement.addEventListener('click', (pairingsEmptyElementState) =>
-          pairingsEmptyElementState.preventDefault(),
+        bindStepperPress(
+          pairingsEmptyElement,
+          formatDisplayTokenExpiryElement,
+          () => stepNumberInput(formatDisplayTokenExpiryElement, displayDevice),
+          { stopWhenDisconnected: true, releaseOnBlur: true },
         ),
-        pairingsEmptyElement.addEventListener('pointerdown', (pairingsEmptyElementValue) => {
-          if (
-            pairingsEmptyElementValue.button !== 0 ||
-            formatDisplayTokenExpiryElement.disabled ||
-            formatDisplayTokenExpiryElement.readOnly
-          )
-            return
-          pairingsEmptyElementValue.preventDefault(),
-            formatDisplayTokenExpiryElement.focus({
-              preventScroll: true,
-            })
-          let steppedValue = stepNumberInput(formatDisplayTokenExpiryElement, displayDevice),
-            isPairingsEmptyElement = false,
-            setTimeout = window.setTimeout(() => {
-              setTimeout = window.setInterval(() => {
-                // 元素在按住期间被切片/重绘移除时必须停表，否则定时器对着游离节点空转。
-                if (!formatDisplayTokenExpiryElement.isConnected) {
-                  pairingsEmptyElementHandler()
-                  return
-                }
-                steppedValue = stepNumberInput(formatDisplayTokenExpiryElement, displayDevice) || steppedValue
-              }, 55)
-            }, 320)
-          const pairingsEmptyElementHandler = () => {
-            isPairingsEmptyElement ||
-              ((isPairingsEmptyElement = true),
-              window.clearTimeout(setTimeout),
-              window.clearInterval(setTimeout),
-              window.removeEventListener('blur', pairingsEmptyElementHandler),
-              pairingsEmptyElement.removeEventListener('pointerup', pairingsEmptyElementHandler),
-              pairingsEmptyElement.removeEventListener('pointercancel', pairingsEmptyElementHandler),
-              pairingsEmptyElement.removeEventListener('lostpointercapture', pairingsEmptyElementHandler),
-              steppedValue &&
-                formatDisplayTokenExpiryElement.dispatchEvent(
-                  new Event('change', {
-                    bubbles: true,
-                  }),
-                ))
-          }
-          pairingsEmptyElement.addEventListener('pointerup', pairingsEmptyElementHandler),
-            pairingsEmptyElement.addEventListener('pointercancel', pairingsEmptyElementHandler),
-            pairingsEmptyElement.addEventListener('lostpointercapture', pairingsEmptyElementHandler)
-          try {
-            pairingsEmptyElement.setPointerCapture(pairingsEmptyElementValue.pointerId)
-          } catch {
-            /* 指针捕获：指针已失效（pointercancel / 元素已卸载）时规范要求抛错，忽略即可 */
-          }
-          // 按住后切走窗口不会派发 pointerup，必须靠 blur 收尾，否则间隔会一直跑。
-          window.addEventListener('blur', pairingsEmptyElementHandler)
-        }),
         pairingsEmptyElement
       )
     }
     displayDeviceElement.append(
       displayDeviceHandler(1, '增加数值', 'M1 5 5 1l4 4'),
       displayDeviceHandler(-1, '减少数值', 'M1 1 5 5l4-4'),
-    ),
-      formatDisplayTokenExpiryElement.before(formatDisplayTokenExpiryElementElement),
-      formatDisplayTokenExpiryElementElement.append(formatDisplayTokenExpiryElement, displayDeviceElement)
+    )
+    formatDisplayTokenExpiryElement.before(formatDisplayTokenExpiryElementElement)
+    formatDisplayTokenExpiryElementElement.append(formatDisplayTokenExpiryElement, displayDeviceElement)
     let isPairingsEmptyElementActive = false
     formatDisplayTokenExpiryElement.addEventListener('keydown', (pairingsEmptyElementConfig) => {
       ;['ArrowUp', 'ArrowDown'].includes(pairingsEmptyElementConfig.key) &&
@@ -418,17 +371,17 @@ export function formatLastSeen(deps: NumberStepperDeps, lastSeenTimestamp: Docum
         (isPairingsEmptyElementActive =
           stepNumberInput(formatDisplayTokenExpiryElement, pairingsEmptyElementConfig.key === 'ArrowUp' ? 1 : -1) ||
           isPairingsEmptyElementActive))
-    }),
-      formatDisplayTokenExpiryElement.addEventListener('keyup', (pairingsEmptyElementRef) => {
-        !['ArrowUp', 'ArrowDown'].includes(pairingsEmptyElementRef.key) ||
-          !isPairingsEmptyElementActive ||
-          ((isPairingsEmptyElementActive = false),
-          formatDisplayTokenExpiryElement.dispatchEvent(
-            new Event('change', {
-              bubbles: true,
-            }),
-          ))
-      })
+    })
+    formatDisplayTokenExpiryElement.addEventListener('keyup', (pairingsEmptyElementRef) => {
+      !['ArrowUp', 'ArrowDown'].includes(pairingsEmptyElementRef.key) ||
+        !isPairingsEmptyElementActive ||
+        ((isPairingsEmptyElementActive = false),
+        formatDisplayTokenExpiryElement.dispatchEvent(
+          new Event('change', {
+            bubbles: true,
+          }),
+        ))
+    })
   }
 }
 
@@ -443,7 +396,8 @@ interface RequestJsonDeps {
 
 function startAuthRedirect(deps: RequestJsonDeps, targetPath: any, _replaceCurrent = false) {
   if (deps.authRedirectState.started) return // 同文档内路由：编辑器已具备 boot/teardown，不必整页跳转清文档。
-  ;(deps.authRedirectState.started = true), navigateInShell(String(targetPath || '/login'))
+  deps.authRedirectState.started = true
+  navigateInShell(String(targetPath || '/login'))
 }
 
 export async function requestJson(deps: RequestJsonDeps, requestPath: any, requestOptions: Record<string, any> = {}) {
@@ -454,7 +408,8 @@ export async function requestJson(deps: RequestJsonDeps, requestPath: any, reque
   const abortOnCallerSignal = () => requestAbort.abort(callerSignal?.reason)
   if (timeoutMs > 0)
     requestTimer = setTimeout(() => {
-      ;(requestTimedOut = true), requestAbort.abort()
+      requestTimedOut = true
+      requestAbort.abort()
     }, timeoutMs)
   if (callerSignal)
     callerSignal.aborted
@@ -485,8 +440,8 @@ export async function requestJson(deps: RequestJsonDeps, requestPath: any, reque
     }
     throw requestError
   } finally {
-    requestTimer !== null && clearTimeout(requestTimer),
-      callerSignal && callerSignal.removeEventListener('abort', abortOnCallerSignal)
+    requestTimer !== null && clearTimeout(requestTimer)
+    callerSignal && callerSignal.removeEventListener('abort', abortOnCallerSignal)
   }
   const text = responseText.status === 204 ? '' : await responseText.text()
   let responseBody: any = null
@@ -567,11 +522,12 @@ export function renderPagedPickerDialog(
     renderSelectedContent: popupNameSubmitEvent = null,
   }: any,
 ) {
-  deps.closePopupRenameDialog(), onPopupNameCancelButtonClick && deps.closeOtherPickerMenus()
+  deps.closePopupRenameDialog()
+  onPopupNameCancelButtonClick && deps.closeOtherPickerMenus()
   const popupNameSubmitEventElement = document.createElement('dialog')
-  ;(popupNameSubmitEventElement.className = 'editor-paged-picker-dialog'),
-    (popupNameSubmitEventElement.dataset.editorPickerKind = popupBeingRenamedConfig),
-    popupNameSubmitEventElement.setAttribute('aria-label', String(popupBeingRenamedRef || '选择内容'))
+  popupNameSubmitEventElement.className = 'editor-paged-picker-dialog'
+  popupNameSubmitEventElement.dataset.editorPickerKind = popupBeingRenamedConfig
+  popupNameSubmitEventElement.setAttribute('aria-label', String(popupBeingRenamedRef || '选择内容'))
   const popupNameSubmitEventElementElement = document.createElement('div')
   popupNameSubmitEventElementElement.className =
     'editor-paged-picker-card' + (onShowPageComponentsButtonClickState ? ' with-toolbar' : '')
@@ -583,24 +539,24 @@ export function renderPagedPickerDialog(
   )
   const popupNameSubmitEventElementCard = domElement(document, 'strong', null, popupBeingRenamedRef)
   const popupNameSubmitEventElementBar = document.createElement('span')
-  ;(popupNameSubmitEventElementBar.textContent = popupBeingRenamedEntry),
-    popupNameSubmitEventElementSection.append(popupNameSubmitEventElementCard),
-    popupBeingRenamedEntry && popupNameSubmitEventElementSection.append(popupNameSubmitEventElementBar)
+  popupNameSubmitEventElementBar.textContent = popupBeingRenamedEntry
+  popupNameSubmitEventElementSection.append(popupNameSubmitEventElementCard)
+  popupBeingRenamedEntry && popupNameSubmitEventElementSection.append(popupNameSubmitEventElementBar)
   const popupNameSubmitEventElementList = uiButton(document, {
     className: 'editor-paged-picker-close',
     ariaLabel: '关闭',
   })
-  ;(popupNameSubmitEventElementList.textContent = '×'),
-    popupNameSubmitEventElementPanel.append(popupNameSubmitEventElementSection, popupNameSubmitEventElementList)
+  popupNameSubmitEventElementList.textContent = '×'
+  popupNameSubmitEventElementPanel.append(popupNameSubmitEventElementSection, popupNameSubmitEventElementList)
   const popupNameInputElement = document.createElement('div')
-  ;(popupNameInputElement.className = 'editor-paged-picker-toolbar'),
-    (popupNameInputElement.hidden = !onShowPageComponentsButtonClickState)
+  popupNameInputElement.className = 'editor-paged-picker-toolbar'
+  popupNameInputElement.hidden = !onShowPageComponentsButtonClickState
   const popupNameInputPanel = domElement(document, 'label', 'editor-paged-picker-search')
   const popupNameInputSection = document.createElement('input')
-  ;(popupNameInputSection.type = 'search'),
-    (popupNameInputSection.placeholder = popupBeingRenamedRecord),
-    (popupNameInputSection.autocomplete = 'off'),
-    popupNameInputPanel.append(popupNameInputSection)
+  popupNameInputSection.type = 'search'
+  popupNameInputSection.placeholder = popupBeingRenamedRecord
+  popupNameInputSection.autocomplete = 'off'
+  popupNameInputPanel.append(popupNameInputSection)
   const templateItemElementElement = domElement(document, 'div', 'editor-paged-picker-selected')
   const templatePagePathValue = selectedTextValue || (popupBeingRenamedConfig === 'entity' ? '不使用实体' : '')
   if (((templateItemElementElement.hidden = !templatePagePathValue), templatePagePathValue)) {
@@ -619,9 +575,9 @@ export function renderPagedPickerDialog(
       )
     else {
       const popupNameInputBar = document.createElement('strong')
-      ;(popupNameInputBar.textContent = templatePagePathValue),
-        (popupNameInputBar.title = templatePagePathValue),
-        templateItemElementElement.append(popupNameInputBar)
+      popupNameInputBar.textContent = templatePagePathValue
+      popupNameInputBar.title = templatePagePathValue
+      templateItemElementElement.append(popupNameInputBar)
     }
   }
   if (onPopupNameFormSubmit) {
@@ -634,33 +590,34 @@ export function renderPagedPickerDialog(
       templateItemElementElement.append(...popupNameInput))
   }
   const popupNameInputList = document.createElement('div')
-  ;(popupNameInputList.className = ('editor-paged-picker-items ' + itemClassName).trim()),
-    popupNameInputList.setAttribute('role', 'listbox')
+  popupNameInputList.className = ('editor-paged-picker-items ' + itemClassName).trim()
+  popupNameInputList.setAttribute('role', 'listbox')
   const popupNameInputRow = domElement(document, 'div', 'editor-paged-picker-footer')
   const popupNameInputBox = domElement(document, 'span', 'editor-paged-picker-status')
   const popupNameInputStack = domElement(document, 'div', 'editor-paged-picker-pagination')
   const popupNameInputColumn = document.createElement('button')
-  ;(popupNameInputColumn.type = 'button'), (popupNameInputColumn.textContent = '上一页')
+  popupNameInputColumn.type = 'button'
+  popupNameInputColumn.textContent = '上一页'
   const popupNameInputTrack = document.createElement('input')
-  ;(popupNameInputTrack.type = 'text'),
-    (popupNameInputTrack.inputMode = 'numeric'),
-    popupNameInputTrack.setAttribute('aria-label', '页码')
+  popupNameInputTrack.type = 'text'
+  popupNameInputTrack.inputMode = 'numeric'
+  popupNameInputTrack.setAttribute('aria-label', '页码')
   const popupNameInputHandle = document.createElement('span'),
     popupNameInputAnchor = document.createElement('button')
-  ;(popupNameInputAnchor.type = 'button'),
-    (popupNameInputAnchor.textContent = '下一页'),
-    popupNameInputStack.append(popupNameInputColumn, popupNameInputTrack, popupNameInputHandle, popupNameInputAnchor),
-    popupNameInputRow.append(popupNameInputBox, popupNameInputStack),
-    popupNameSubmitEventElementElement.append(
-      popupNameSubmitEventElementPanel,
-      popupNameInputElement,
-      popupNameInputPanel,
-      templateItemElementElement,
-      popupNameInputList,
-      popupNameInputRow,
-    ),
-    popupNameSubmitEventElement.append(popupNameSubmitEventElementElement),
-    document.body.append(popupNameSubmitEventElement)
+  popupNameInputAnchor.type = 'button'
+  popupNameInputAnchor.textContent = '下一页'
+  popupNameInputStack.append(popupNameInputColumn, popupNameInputTrack, popupNameInputHandle, popupNameInputAnchor)
+  popupNameInputRow.append(popupNameInputBox, popupNameInputStack)
+  popupNameSubmitEventElementElement.append(
+    popupNameSubmitEventElementPanel,
+    popupNameInputElement,
+    popupNameInputPanel,
+    templateItemElementElement,
+    popupNameInputList,
+    popupNameInputRow,
+  )
+  popupNameSubmitEventElement.append(popupNameSubmitEventElementElement)
+  document.body.append(popupNameSubmitEventElement)
   let popupNameInputState: any = null,
     pickerGeneration = 0,
     isPopupId = false
@@ -708,10 +665,10 @@ export function renderPagedPickerDialog(
   }
   async function popupIdRecord() {
     const currentComponentScopeState = ++pickerGeneration
-    popupNameInputList.setAttribute('aria-busy', 'true'),
-      (popupNameInputBox.textContent = '正在加载…'),
-      (popupNameInputColumn.disabled = true),
-      (popupNameInputAnchor.disabled = true)
+    popupNameInputList.setAttribute('aria-busy', 'true')
+    popupNameInputBox.textContent = '正在加载…'
+    popupNameInputColumn.disabled = true
+    popupNameInputAnchor.disabled = true
     try {
       const activeGroupEntryState = await onErrorDialogConfirmButtonClickState({
         query: popupIdConfig.query,
@@ -724,7 +681,8 @@ export function renderPagedPickerDialog(
         (popupIdConfig.pageCount = Math.max(1, Math.ceil(popupIdConfig.total / recoveredComponentIdState))),
         popupIdConfig.page > popupIdConfig.pageCount)
       ) {
-        ;(popupIdConfig.page = popupIdConfig.pageCount), await popupIdRecord()
+        popupIdConfig.page = popupIdConfig.pageCount
+        await popupIdRecord()
         return
       }
       const activeGroupChildComponentState = errorDialogClickEventValue
@@ -735,29 +693,29 @@ export function renderPagedPickerDialog(
         )
       if (!availableItemsState.length) {
         const popupToRenameElement = document.createElement('div')
-        ;(popupToRenameElement.className = 'editor-paged-picker-empty'),
-          (popupToRenameElement.textContent = recoveryCancelEventState),
-          availableItemsState.push(popupToRenameElement)
+        popupToRenameElement.className = 'editor-paged-picker-empty'
+        popupToRenameElement.textContent = recoveryCancelEventState
+        availableItemsState.push(popupToRenameElement)
       }
       onShowSharedComponentsButtonClickState &&
         popupIdConfig.page === popupIdConfig.pageCount &&
-        availableItemsState.push(...(onShowSharedComponentsButtonClickState(popupIdConfig) || [])),
-        popupNameInputList.replaceChildren(...activeGroupChildComponentState, ...availableItemsState),
-        (popupNameInputList.scrollTop = 0),
-        (popupNameInputTrack.value = String(popupIdConfig.page)),
-        (popupNameInputHandle.textContent = '/ ' + popupIdConfig.pageCount),
-        (popupNameInputBox.textContent =
-          '第 ' + popupIdConfig.page + ' / ' + popupIdConfig.pageCount + ' 页 · 共 ' + popupIdConfig.total + ' 项'),
-        (popupNameInputColumn.disabled = popupIdConfig.page <= 1),
-        (popupNameInputAnchor.disabled = popupIdConfig.page >= popupIdConfig.pageCount)
+        availableItemsState.push(...(onShowSharedComponentsButtonClickState(popupIdConfig) || []))
+      popupNameInputList.replaceChildren(...activeGroupChildComponentState, ...availableItemsState)
+      popupNameInputList.scrollTop = 0
+      popupNameInputTrack.value = String(popupIdConfig.page)
+      popupNameInputHandle.textContent = '/ ' + popupIdConfig.pageCount
+      popupNameInputBox.textContent =
+        '第 ' + popupIdConfig.page + ' / ' + popupIdConfig.pageCount + ' 页 · 共 ' + popupIdConfig.total + ' 项'
+      popupNameInputColumn.disabled = popupIdConfig.page <= 1
+      popupNameInputAnchor.disabled = popupIdConfig.page >= popupIdConfig.pageCount
     } catch (caughtErrorText: any) {
       if (isPopupId || currentComponentScopeState !== pickerGeneration) return
       const popupToRenameElementElement = document.createElement('div')
-      ;(popupToRenameElementElement.className = 'editor-paged-picker-empty error'),
-        (popupToRenameElementElement.textContent = '加载失败，请稍后重试'),
-        popupNameInputList.replaceChildren(popupToRenameElementElement),
-        (popupNameInputBox.textContent = '加载失败'),
-        deps.handleOperationError(caughtErrorText)
+      popupToRenameElementElement.className = 'editor-paged-picker-empty error'
+      popupToRenameElementElement.textContent = '加载失败，请稍后重试'
+      popupNameInputList.replaceChildren(popupToRenameElementElement)
+      popupNameInputBox.textContent = '加载失败'
+      deps.handleOperationError(caughtErrorText)
     } finally {
       !isPopupId && currentComponentScopeState === pickerGeneration && popupNameInputList.removeAttribute('aria-busy')
     }
@@ -765,7 +723,8 @@ export function renderPagedPickerDialog(
   return (
     popupNameSubmitEventElementList.addEventListener('click', () => popupIdRef.close()),
     popupNameSubmitEventElement.addEventListener('cancel', (onPopupSelectChangeState) => {
-      onPopupSelectChangeState.preventDefault(), popupIdRef.close()
+      onPopupSelectChangeState.preventDefault()
+      popupIdRef.close()
     }),
     popupNameSubmitEventElement.addEventListener('click', (popupMatch) => {
       popupMatch.target === popupNameSubmitEventElement && popupIdRef.close()
@@ -774,10 +733,10 @@ export function renderPagedPickerDialog(
       once: true,
     }),
     popupNameInputSection.addEventListener('input', () => {
-      window.clearTimeout(popupNameInputState),
-        (popupNameInputState = window.setTimeout(() => {
-          ;(popupIdConfig.query = popupNameInputSection.value.trim()), (popupIdConfig.page = 1), popupIdRecord()
-        }, 160))
+      window.clearTimeout(popupNameInputState)
+      popupNameInputState = window.setTimeout(() => {
+        ;(popupIdConfig.query = popupNameInputSection.value.trim()), (popupIdConfig.page = 1), popupIdRecord()
+      }, 160)
     }),
     popupNameInputColumn.addEventListener('click', () => {
       popupIdConfig.page <= 1 || ((popupIdConfig.page -= 1), popupIdRecord())
@@ -787,12 +746,8 @@ export function renderPagedPickerDialog(
     }),
     popupNameInputTrack.addEventListener('change', () => {
       const trunc = Math.trunc(Number(popupNameInputTrack.value))
-      ;(popupIdConfig.page = clampNumber(
-        Number.isFinite(trunc) ? trunc : popupIdConfig.page,
-        1,
-        popupIdConfig.pageCount,
-      )),
-        popupIdRecord()
+      popupIdConfig.page = clampNumber(Number.isFinite(trunc) ? trunc : popupIdConfig.page, 1, popupIdConfig.pageCount)
+      popupIdRecord()
     }),
     popupNameInputList.addEventListener('pointerover', (onPopupSelectChange) => {
       const popupListItemElementElement = (onPopupSelectChange.target as Element).closest<HTMLElement>(
@@ -812,9 +767,11 @@ export function renderPagedPickerDialog(
         '[data-delete-user-asset]',
       )
       if (onPopupListClickElement && onPopupNewButtonClick) {
-        onPopupListClick.preventDefault(), onPopupListClick.stopPropagation()
+        onPopupListClick.preventDefault()
+        onPopupListClick.stopPropagation()
         const deleteUserAsset = onPopupListClickElement.dataset.deleteUserAsset
-        popupIdRef.close(), onPopupNewButtonClick(deleteUserAsset)
+        popupIdRef.close()
+        onPopupNewButtonClick(deleteUserAsset)
         return
       }
       const popupListClickEventElement = (onPopupListClick.target as Element).closest<HTMLElement>(
@@ -822,7 +779,8 @@ export function renderPagedPickerDialog(
       )
       if (!popupListClickEventElement || !popupNameInputList.contains(popupListClickEventElement)) return
       const editorPickerValue = popupListClickEventElement.dataset.editorPickerValue
-      popupIdRef.close(), onAddComponentButtonClickState(editorPickerValue)
+      popupIdRef.close()
+      onAddComponentButtonClickState(editorPickerValue)
     }),
     templateItemElementElement.addEventListener('click', (popupListClickEvent) => {
       const popupListItemElement = (popupListClickEvent.target as Element).closest<HTMLElement>(
@@ -830,7 +788,8 @@ export function renderPagedPickerDialog(
       )
       if (!popupListItemElement || !templateItemElementElement.contains(popupListItemElement)) return
       const pickerValue = popupListItemElement.dataset.editorPickerValue
-      popupIdRef.close(), onAddComponentButtonClickState(pickerValue)
+      popupIdRef.close()
+      onAddComponentButtonClickState(pickerValue)
     }),
     (deps.popupBeingRenamedValue = popupIdRef),
     popupBeingRenamedName?.setAttribute('aria-expanded', 'true'),
@@ -863,21 +822,6 @@ const SCENE_PROPERTY_FIELDS: ReadonlyArray<readonly [string, string, string, num
 ]
 
 const SCENE_POPUP_FORM_DEFAULTS = createScenePopupItem('form-defaults').properties as any
-
-const escapeHtml = (value: any) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    (character) =>
-      (
-        ({
-          '&': '&amp;',
-          '<': '&lt;',
-          '>': '&gt;',
-          '"': '&quot;',
-          "'": '&#39;',
-        }) as Record<string, string>
-      )[character],
-  )
 
 interface ScenePopupEditorStatus {
   dirty: boolean
@@ -1058,7 +1002,8 @@ export function createScenePopupEditor(scenePopupEditorHost: ScenePopupEditorHos
     )
     for (const modeButton of scenePropertiesElement.querySelectorAll<HTMLElement>('[data-scene-mode]')) {
       const isActive = modeButton.dataset.sceneMode === resolvedMode
-      modeButton.classList.toggle('active', isActive), modeButton.setAttribute('aria-pressed', String(isActive))
+      modeButton.classList.toggle('active', isActive)
+      modeButton.setAttribute('aria-pressed', String(isActive))
     }
     ;(scenePropertiesElement.querySelector('.scene-mode-hint')! as HTMLElement).textContent =
       resolvedMode === 'switch' ? '点击切换，状态跟随设备。' : '点击执行，短暂反馈后恢复。'
@@ -1148,9 +1093,9 @@ export function createScenePopupEditor(scenePopupEditorHost: ScenePopupEditorHos
     editorRoot.querySelector<HTMLElement>('[data-scene-editor-status]')!.textContent = toolbarStatus.dirty
       ? '未保存'
       : '已保存'
-    ;(findActionButton('undo').disabled = !toolbarStatus.canUndo),
-      (findActionButton('redo').disabled = !toolbarStatus.canRedo),
-      (findActionButton('save').disabled = !toolbarStatus.canSave)
+    findActionButton('undo').disabled = !toolbarStatus.canUndo
+    findActionButton('redo').disabled = !toolbarStatus.canRedo
+    findActionButton('save').disabled = !toolbarStatus.canSave
   }
 
   /** 全量刷新：校验归属、修正选中项、重排列表、重画预览与属性面板。 */
@@ -1169,17 +1114,17 @@ export function createScenePopupEditor(scenePopupEditorHost: ScenePopupEditorHos
     sceneItemListElement.replaceChildren()
     for (const popupItem of popupItems) {
       const listItemElement = editorDocument.createElement('button')
-      ;(listItemElement.type = 'button'),
-        (listItemElement.dataset.sceneSelect = popupItem.id),
-        (listItemElement.className = 'hb-scene-popup-list-item'),
-        listItemElement.setAttribute('aria-pressed', String(popupItem.id === selectedItemId)),
-        (listItemElement.textContent = popupItem.properties.mainText || '未命名情景')
+      listItemElement.type = 'button'
+      listItemElement.dataset.sceneSelect = popupItem.id
+      listItemElement.className = 'hb-scene-popup-list-item'
+      listItemElement.setAttribute('aria-pressed', String(popupItem.id === selectedItemId))
+      listItemElement.textContent = popupItem.properties.mainText || '未命名情景'
       sceneItemListElement.append(listItemElement)
     }
-    ;(findActionButton('add').disabled = popupItems.length >= SCENE_POPUP_LAYOUT.maxItems),
-      (findActionButton('up').disabled = selectedIndex <= 0),
-      (findActionButton('down').disabled = selectedIndex < 0 || selectedIndex === popupItems.length - 1),
-      (findActionButton('remove').disabled = selectedIndex < 0)
+    findActionButton('add').disabled = popupItems.length >= SCENE_POPUP_LAYOUT.maxItems
+    findActionButton('up').disabled = selectedIndex <= 0
+    findActionButton('down').disabled = selectedIndex < 0 || selectedIndex === popupItems.length - 1
+    findActionButton('remove').disabled = selectedIndex < 0
     renderProperties(owner, popupItems[selectedIndex])
     renderPopupPreview(draftOwner || owner)
     refreshToolbar()
@@ -1240,8 +1185,8 @@ export function createScenePopupEditor(scenePopupEditorHost: ScenePopupEditorHos
           if (!nextItem) return
           if (clickedAction === 'icon') nextItem.properties.icon = pickedValue
           else {
-            ;(nextItem.bindings = { ...(nextItem.bindings || {}) }),
-              pickedValue ? (nextItem.bindings.entity = { entityId: pickedValue }) : delete nextItem.bindings.entity
+            nextItem.bindings = { ...(nextItem.bindings || {}) }
+            pickedValue ? (nextItem.bindings.entity = { entityId: pickedValue }) : delete nextItem.bindings.entity
           }
         })
       }
@@ -1280,7 +1225,8 @@ export function createScenePopupEditor(scenePopupEditorHost: ScenePopupEditorHos
     if (!propertyKey || !getOwner()) return
     draftOwner = structuredClone(getOwner())
     const draftItem = scenePopupItems(draftOwner).find((popupItem: any) => popupItem.id === selectedItemId)
-    draftItem && (draftItem.properties[propertyKey] = coercedInputValue(inputElement)), renderPopupPreview(draftOwner)
+    draftItem && (draftItem.properties[propertyKey] = coercedInputValue(inputElement))
+    renderPopupPreview(draftOwner)
   })
 
   editorRoot.addEventListener('change', (changeEvent: any) => {
@@ -1302,19 +1248,19 @@ export function createScenePopupEditor(scenePopupEditorHost: ScenePopupEditorHos
   })
 
   editorRoot.addEventListener('keydown', (keyboardEvent: any) => {
-    keyboardEvent.stopPropagation(),
-      keyboardEvent.key === 'Escape' &&
-        (keyboardEvent.preventDefault(), (document.activeElement as any)?.blur?.(), closeEditor()),
-      (keyboardEvent.metaKey || keyboardEvent.ctrlKey) &&
-        keyboardEvent.key.toLowerCase() === 's' &&
-        (keyboardEvent.preventDefault(),
-        (document.activeElement as any)?.blur?.(),
-        Promise.resolve(scenePopupEditorHost.save()).catch(reportError)),
-      (keyboardEvent.metaKey || keyboardEvent.ctrlKey) &&
-        keyboardEvent.key.toLowerCase() === 'z' &&
-        !keyboardEvent.target.closest('input,textarea') &&
-        (keyboardEvent.preventDefault(),
-        Promise.resolve((scenePopupEditorHost as any)[keyboardEvent.shiftKey ? 'redo' : 'undo']()).catch(reportError))
+    keyboardEvent.stopPropagation()
+    keyboardEvent.key === 'Escape' &&
+      (keyboardEvent.preventDefault(), (document.activeElement as any)?.blur?.(), closeEditor())
+    ;(keyboardEvent.metaKey || keyboardEvent.ctrlKey) &&
+      keyboardEvent.key.toLowerCase() === 's' &&
+      (keyboardEvent.preventDefault(),
+      (document.activeElement as any)?.blur?.(),
+      Promise.resolve(scenePopupEditorHost.save()).catch(reportError))
+    ;(keyboardEvent.metaKey || keyboardEvent.ctrlKey) &&
+      keyboardEvent.key.toLowerCase() === 'z' &&
+      !keyboardEvent.target.closest('input,textarea') &&
+      (keyboardEvent.preventDefault(),
+      Promise.resolve((scenePopupEditorHost as any)[keyboardEvent.shiftKey ? 'redo' : 'undo']()).catch(reportError))
   })
 
   const resizeObserver = new ResizeObserver(fitPopupPreviewScale)
@@ -1398,9 +1344,9 @@ export function loadNavigationIconOptionsCore(deps: TitleButtonMenuDeps, loadTit
   const element = loadTitleButtonIconOptionsElement.selectedOptions[0],
     popupEntityDisplayName =
       loadTitleButtonIconOptionsElement.id === 'page-select' && element?.dataset.defaultPage === 'true'
-  ;(pickLightStatisticsEntity.button.textContent =
-    element?.textContent || EMPTY_SELECT_LABELS[loadTitleButtonIconOptionsElement.id] || '暂无页面'),
-    (pickLightStatisticsEntity.button.disabled = loadTitleButtonIconOptionsElement.disabled)
+  pickLightStatisticsEntity.button.textContent =
+    element?.textContent || EMPTY_SELECT_LABELS[loadTitleButtonIconOptionsElement.id] || '暂无页面'
+  pickLightStatisticsEntity.button.disabled = loadTitleButtonIconOptionsElement.disabled
   const isFontSelect = !!loadTitleButtonIconOptionsElement.dataset.fontRole
   if (isFontSelect) wrapFontChoiceName(pickLightStatisticsEntity.button)
   if (popupEntityDisplayName) pickLightStatisticsEntity.button.prepend(createDefaultMarker())
@@ -1459,11 +1405,11 @@ export function loadNavigationIconOptionsCore(deps: TitleButtonMenuDeps, loadTit
         positionLightStatisticsIconMenu
       )
     }),
-  ),
-    loadTitleButtonIconOptionsElement.disabled
-      ? deps.closeCustomSelect(pickLightStatisticsEntity)
-      : pickLightStatisticsEntity.menu.hidden ||
-        window.requestAnimationFrame(() => deps.positionCustomSelectMenu(pickLightStatisticsEntity))
+  )
+  loadTitleButtonIconOptionsElement.disabled
+    ? deps.closeCustomSelect(pickLightStatisticsEntity)
+    : pickLightStatisticsEntity.menu.hidden ||
+      window.requestAnimationFrame(() => deps.positionCustomSelectMenu(pickLightStatisticsEntity))
 }
 
 export function positionTitleButtonIconMenuCore(deps: TitleButtonMenuDeps, registerOverflowPreviewRow: any) {
@@ -1474,26 +1420,26 @@ export function positionTitleButtonIconMenuCore(deps: TitleButtonMenuDeps, regis
   )
     return
   const removeLightStatisticsEntityElement = document.createElement('span')
-  ;(removeLightStatisticsEntityElement.className = 'custom-select'),
-    registerOverflowPreviewRow.before(removeLightStatisticsEntityElement),
-    removeLightStatisticsEntityElement.append(registerOverflowPreviewRow),
-    registerOverflowPreviewRow.classList.add('native-select-control')
+  removeLightStatisticsEntityElement.className = 'custom-select'
+  registerOverflowPreviewRow.before(removeLightStatisticsEntityElement)
+  removeLightStatisticsEntityElement.append(registerOverflowPreviewRow)
+  registerOverflowPreviewRow.classList.add('native-select-control')
   const renderEntityPickerOptionsElement = document.createElement('button')
-  ;(renderEntityPickerOptionsElement.type = 'button'),
-    (renderEntityPickerOptionsElement.className = 'custom-select-button'),
-    renderEntityPickerOptionsElement.setAttribute(
-      'aria-label',
-      registerOverflowPreviewRow.getAttribute('aria-label') || '打开选择菜单',
-    ),
-    renderEntityPickerOptionsElement.setAttribute('aria-haspopup', 'listbox'),
-    renderEntityPickerOptionsElement.setAttribute('aria-expanded', 'false'),
-    removeLightStatisticsEntityElement.append(renderEntityPickerOptionsElement)
+  renderEntityPickerOptionsElement.type = 'button'
+  renderEntityPickerOptionsElement.className = 'custom-select-button'
+  renderEntityPickerOptionsElement.setAttribute(
+    'aria-label',
+    registerOverflowPreviewRow.getAttribute('aria-label') || '打开选择菜单',
+  )
+  renderEntityPickerOptionsElement.setAttribute('aria-haspopup', 'listbox')
+  renderEntityPickerOptionsElement.setAttribute('aria-expanded', 'false')
+  removeLightStatisticsEntityElement.append(renderEntityPickerOptionsElement)
   const renderLightStatisticsEntitiesElement = document.createElement('div')
-  ;(renderLightStatisticsEntitiesElement.className = 'custom-select-menu'),
-    (renderLightStatisticsEntitiesElement.dataset.selectId = registerOverflowPreviewRow.id),
-    renderLightStatisticsEntitiesElement.setAttribute('role', 'listbox'),
-    (renderLightStatisticsEntitiesElement.hidden = true),
-    (registerOverflowPreviewRow.closest('dialog') || document.body).append(renderLightStatisticsEntitiesElement)
+  renderLightStatisticsEntitiesElement.className = 'custom-select-menu'
+  renderLightStatisticsEntitiesElement.dataset.selectId = registerOverflowPreviewRow.id
+  renderLightStatisticsEntitiesElement.setAttribute('role', 'listbox')
+  renderLightStatisticsEntitiesElement.hidden = true
+  ;(registerOverflowPreviewRow.closest('dialog') || document.body).append(renderLightStatisticsEntitiesElement)
   const options: {
     select: HTMLElement
     wrapper: HTMLElement
@@ -1506,59 +1452,60 @@ export function positionTitleButtonIconMenuCore(deps: TitleButtonMenuDeps, regis
     button: renderEntityPickerOptionsElement,
     menu: renderLightStatisticsEntitiesElement,
   }
-  deps.customSelectsBySelectElement.set(registerOverflowPreviewRow, options),
-    loadNavigationIconOptionsCore(deps, registerOverflowPreviewRow),
-    renderEntityPickerOptionsElement.addEventListener('click', () => {
-      const hidden = renderLightStatisticsEntitiesElement.hidden
-      deps.closeCustomSelect(),
-        deps.closeProjectMenu(),
-        deps.value(),
-        hidden &&
-          (loadNavigationIconOptionsCore(deps, registerOverflowPreviewRow),
-          (renderLightStatisticsEntitiesElement.hidden = false),
-          renderEntityPickerOptionsElement.setAttribute('aria-expanded', 'true'),
-          (deps.openCustomSelect = options),
-          window.requestAnimationFrame(() => deps.positionCustomSelectMenu(options)))
-    }),
-    renderLightStatisticsEntitiesElement.addEventListener('click', (renderLightStatisticsEntityOptions) => {
-      const closest = (renderLightStatisticsEntityOptions.target as Element).closest<HTMLElement>(
-        '[data-delete-studio3d-folder]',
-      )
-      if (closest) {
-        renderLightStatisticsEntityOptions.preventDefault(),
-          renderLightStatisticsEntityOptions.stopPropagation(),
-          deps.requestDeleteAssetFolder(closest.dataset.assetFolderKind, closest.dataset.deleteStudio3dFolder)
-        return
-      }
-      const renderPopupModuleEntityOptionsElement = (
-        renderLightStatisticsEntityOptions.target as Element
-      ).closest<HTMLButtonElement>('.custom-select-option')
-      if (!renderPopupModuleEntityOptionsElement || renderPopupModuleEntityOptionsElement.disabled) return
-      const resetLightStatisticsPicker = registerOverflowPreviewRow.value
-      ;(registerOverflowPreviewRow.value = renderPopupModuleEntityOptionsElement.dataset.value),
-        loadNavigationIconOptionsCore(deps, registerOverflowPreviewRow),
-        deps.closeCustomSelect(options),
-        registerOverflowPreviewRow.value !== resetLightStatisticsPicker &&
-          registerOverflowPreviewRow.dispatchEvent(
-            new Event('change', {
-              bubbles: true,
-            }),
-          )
-    }),
-    registerOverflowPreviewRow.addEventListener('change', () =>
+  deps.customSelectsBySelectElement.set(registerOverflowPreviewRow, options)
+  loadNavigationIconOptionsCore(deps, registerOverflowPreviewRow)
+  renderEntityPickerOptionsElement.addEventListener('click', () => {
+    const hidden = renderLightStatisticsEntitiesElement.hidden
+    deps.closeCustomSelect(),
+      deps.closeProjectMenu(),
+      deps.value(),
+      hidden &&
+        (loadNavigationIconOptionsCore(deps, registerOverflowPreviewRow),
+        (renderLightStatisticsEntitiesElement.hidden = false),
+        renderEntityPickerOptionsElement.setAttribute('aria-expanded', 'true'),
+        (deps.openCustomSelect = options),
+        window.requestAnimationFrame(() => deps.positionCustomSelectMenu(options)))
+  })
+  renderLightStatisticsEntitiesElement.addEventListener('click', (renderLightStatisticsEntityOptions) => {
+    const closest = (renderLightStatisticsEntityOptions.target as Element).closest<HTMLElement>(
+      '[data-delete-studio3d-folder]',
+    )
+    if (closest) {
+      renderLightStatisticsEntityOptions.preventDefault(),
+        renderLightStatisticsEntityOptions.stopPropagation(),
+        deps.requestDeleteAssetFolder(closest.dataset.assetFolderKind, closest.dataset.deleteStudio3dFolder)
+      return
+    }
+    const renderPopupModuleEntityOptionsElement = (
+      renderLightStatisticsEntityOptions.target as Element
+    ).closest<HTMLButtonElement>('.custom-select-option')
+    if (!renderPopupModuleEntityOptionsElement || renderPopupModuleEntityOptionsElement.disabled) return
+    const resetLightStatisticsPicker = registerOverflowPreviewRow.value
+    ;(registerOverflowPreviewRow.value = renderPopupModuleEntityOptionsElement.dataset.value),
       loadNavigationIconOptionsCore(deps, registerOverflowPreviewRow),
-    ),
-    (options.observer = new MutationObserver(() => loadNavigationIconOptionsCore(deps, registerOverflowPreviewRow))),
-    options.observer.observe(registerOverflowPreviewRow, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['disabled', 'label', 'selected'],
-    })
+      deps.closeCustomSelect(options),
+      registerOverflowPreviewRow.value !== resetLightStatisticsPicker &&
+        registerOverflowPreviewRow.dispatchEvent(
+          new Event('change', {
+            bubbles: true,
+          }),
+        )
+  })
+  registerOverflowPreviewRow.addEventListener('change', () =>
+    loadNavigationIconOptionsCore(deps, registerOverflowPreviewRow),
+  )
+  options.observer = new MutationObserver(() => loadNavigationIconOptionsCore(deps, registerOverflowPreviewRow))
+  options.observer.observe(registerOverflowPreviewRow, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['disabled', 'label', 'selected'],
+  })
 }
 
 export function stopHoverScrollCore(deps: TitleButtonMenuDeps, syncEntityPickerValue: any) {
-  positionTitleButtonIconMenuCore(deps, syncEntityPickerValue), (syncEntityPickerValue.tabIndex = -1)
+  positionTitleButtonIconMenuCore(deps, syncEntityPickerValue)
+  syncEntityPickerValue.tabIndex = -1
   const syncCustomSelect = deps.customSelectsBySelectElement.get(syncEntityPickerValue),
     { button: syncPopupModuleDeviceTypeElement, menu: syncPopupModuleEntityButton } = syncCustomSelect
   return {
@@ -1575,7 +1522,8 @@ export function stopHoverScrollCore(deps: TitleButtonMenuDeps, syncEntityPickerV
         contains2 = syncPopupModuleEntityButton.contains(bindEntityPicker.target)
       if (!(contains || contains2) || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(bindEntityPicker.key))
         return false
-      bindEntityPicker.preventDefault(), syncPopupModuleEntityButton.hidden && syncPopupModuleDeviceTypeElement.click()
+      bindEntityPicker.preventDefault()
+      syncPopupModuleEntityButton.hidden && syncPopupModuleDeviceTypeElement.click()
       const list = [...syncPopupModuleEntityButton.querySelectorAll('.custom-select-option:not(:disabled)')]
       let indexOf = list.indexOf(document.activeElement)
       return (
@@ -1594,10 +1542,10 @@ export function stopHoverScrollCore(deps: TitleButtonMenuDeps, syncEntityPickerV
       )
     },
     destroy() {
-      deps.closeCustomSelect(syncCustomSelect),
-        syncCustomSelect.observer.disconnect(),
-        syncPopupModuleEntityButton.remove(),
-        deps.customSelectsBySelectElement.delete(syncEntityPickerValue)
+      deps.closeCustomSelect(syncCustomSelect)
+      syncCustomSelect.observer.disconnect()
+      syncPopupModuleEntityButton.remove()
+      deps.customSelectsBySelectElement.delete(syncEntityPickerValue)
     },
   }
 }
@@ -1616,26 +1564,26 @@ export async function iconTooltipElementValueCore(
   const iconTooltipElementKey = String(iconTooltipElementConfig || '').trim(),
     sL2 = deps.ensureIconListPaginationState(iconTooltipElementCard)
   if (!iconTooltipElementName || sL2.query !== iconTooltipElementKey) {
-    ;(sL2.query = iconTooltipElementKey),
-      (sL2.offset = 0),
-      (sL2.total = 0),
-      (sL2.loading = false),
-      (sL2.complete = false),
-      (sL2.generation += 1)
+    sL2.query = iconTooltipElementKey
+    sL2.offset = 0
+    sL2.total = 0
+    sL2.loading = false
+    sL2.complete = false
+    sL2.generation += 1
     const iconTooltipElementBar = document.createElement('div')
-    ;(iconTooltipElementBar.className = 'navigation-icon-load-state'),
-      (iconTooltipElementBar.textContent = '正在加载图标…'),
-      iconTooltipElementCard.replaceChildren(
-        deps.effectVariantUrlState(iconTooltipElementRef, iconTooltipElementEntry, iconTooltipElementRecord),
-        iconTooltipElementBar,
-      ),
-      (iconTooltipElementCard.scrollTop = 0)
+    iconTooltipElementBar.className = 'navigation-icon-load-state'
+    iconTooltipElementBar.textContent = '正在加载图标…'
+    iconTooltipElementCard.replaceChildren(
+      deps.effectVariantUrlState(iconTooltipElementRef, iconTooltipElementEntry, iconTooltipElementRecord),
+      iconTooltipElementBar,
+    )
+    iconTooltipElementCard.scrollTop = 0
   }
   if (sL2.loading || sL2.complete) return
   const generation = sL2.generation,
     iconTooltipElementPath = iconTooltipElementCard.querySelector('.navigation-icon-load-state')
-  ;(sL2.loading = true),
-    iconTooltipElementPath && (iconTooltipElementPath.textContent = sL2.offset ? '正在加载更多图标…' : '正在加载图标…')
+  sL2.loading = true
+  iconTooltipElementPath && (iconTooltipElementPath.textContent = sL2.offset ? '正在加载更多图标…' : '正在加载图标…')
   try {
     const iconTooltipElementText = await deps.requestJson(
       '/icons?query=' + encodeURIComponent(sL2.query) + '&limit=' + deps.ICON_PAGE_SIZE + '&offset=' + sL2.offset,
@@ -1645,17 +1593,17 @@ export async function iconTooltipElementValueCore(
       mappedItemsIndex = availableItems.map((mappedItemsTotal: any) =>
         deps.createIconPickerClearOptionState(mappedItemsTotal, iconTooltipElementRef, iconTooltipElementRecord),
       )
-    iconTooltipElementPath && mappedItemsIndex.length && iconTooltipElementPath.before(...mappedItemsIndex),
-      (sL2.offset += availableItems.length),
-      (sL2.total = Math.max(Number(iconTooltipElementText.total) || 0, sL2.offset)),
-      (sL2.complete = !availableItems.length || sL2.offset >= sL2.total),
-      (sL2.loading = false),
-      iconTooltipElementPath &&
-        (iconTooltipElementPath.textContent = sL2.total
-          ? sL2.complete
-            ? '已显示全部 ' + sL2.total + ' 个图标'
-            : '已加载 ' + sL2.offset + ' / ' + sL2.total + ' · 继续向下滚动'
-          : '没有匹配的图标')
+    iconTooltipElementPath && mappedItemsIndex.length && iconTooltipElementPath.before(...mappedItemsIndex)
+    sL2.offset += availableItems.length
+    sL2.total = Math.max(Number(iconTooltipElementText.total) || 0, sL2.offset)
+    sL2.complete = !availableItems.length || sL2.offset >= sL2.total
+    sL2.loading = false
+    iconTooltipElementPath &&
+      (iconTooltipElementPath.textContent = sL2.total
+        ? sL2.complete
+          ? '已显示全部 ' + sL2.total + ' 个图标'
+          : '已加载 ' + sL2.offset + ' / ' + sL2.total + ' · 继续向下滚动'
+        : '没有匹配的图标')
   } catch (caughtErrorState: any) {
     throw (
       generation === sL2.generation &&

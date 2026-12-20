@@ -27,9 +27,8 @@ from urllib.parse import urlsplit
 from fastapi import HTTPException, status
 from sqlalchemy import select, text
 
-from ...studio3d.projects.schema import ProjectDraft
 from ...ui_config.models import GlobalCustomPopupState
-from ....platform.core.db.models import HAConnection
+from ....platform.core.db.models import HAConnection, ProjectDraft
 from ....platform.core.http.errors import BusinessException
 from ....platform.security.viewer_scope import (
     ViewerPrincipal,

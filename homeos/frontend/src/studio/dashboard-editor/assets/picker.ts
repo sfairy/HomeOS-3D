@@ -361,36 +361,36 @@ export function renderRelatedPopupEntityOptions(deps: AssetPickerDeps, descripti
       })
       .map(({ entity: mappedItemsCase }: any) => mappedItemsCase),
     relatedPopupElementElement = document.createElement('button')
-  ;(relatedPopupElementElement.type = 'button'),
-    (relatedPopupElementElement.className =
-      'inspector-entity-option inspector-entity-clear' + (relatedPopupElementView ? '' : ' selected')),
-    (relatedPopupElementElement.dataset.entityId = ''),
-    relatedPopupElementElement.setAttribute('role', 'option'),
-    relatedPopupElementElement.setAttribute('aria-selected', String(!relatedPopupElementView)),
-    (relatedPopupElementElement.textContent = '不使用实体')
+  relatedPopupElementElement.type = 'button'
+  relatedPopupElementElement.className =
+    'inspector-entity-option inspector-entity-clear' + (relatedPopupElementView ? '' : ' selected')
+  relatedPopupElementElement.dataset.entityId = ''
+  relatedPopupElementElement.setAttribute('role', 'option')
+  relatedPopupElementElement.setAttribute('aria-selected', String(!relatedPopupElementView))
+  relatedPopupElementElement.textContent = '不使用实体'
   const mappedItemsStep = relatedPopupElementCache.map((mappedItemsPhase: any) => {
       const relatedPopupElementPanel = document.createElement('button')
-      ;(relatedPopupElementPanel.type = 'button'),
-        (relatedPopupElementPanel.className =
-          'inspector-entity-option' + (mappedItemsPhase.entityId === relatedPopupElementView ? ' selected' : '')),
-        (relatedPopupElementPanel.dataset.entityId = mappedItemsPhase.entityId),
-        relatedPopupElementPanel.setAttribute('role', 'option'),
-        relatedPopupElementPanel.setAttribute(
-          'aria-selected',
-          String(mappedItemsPhase.entityId === relatedPopupElementView),
-        )
+      relatedPopupElementPanel.type = 'button'
+      relatedPopupElementPanel.className =
+        'inspector-entity-option' + (mappedItemsPhase.entityId === relatedPopupElementView ? ' selected' : '')
+      relatedPopupElementPanel.dataset.entityId = mappedItemsPhase.entityId
+      relatedPopupElementPanel.setAttribute('role', 'option')
+      relatedPopupElementPanel.setAttribute(
+        'aria-selected',
+        String(mappedItemsPhase.entityId === relatedPopupElementView),
+      )
       const relatedPopupElementSection = document.createElement('span')
-      ;(relatedPopupElementSection.className = 'inspector-entity-option-content'),
-        (relatedPopupElementSection.title = deps.formatEntitySummary(mappedItemsPhase))
+      relatedPopupElementSection.className = 'inspector-entity-option-content'
+      relatedPopupElementSection.title = deps.formatEntitySummary(mappedItemsPhase)
       const relatedPopupElementCard = document.createElement('span')
       relatedPopupElementCard.className = 'inspector-entity-option-line inspector-entity-name-line'
       const relatedPopupElementBar = document.createElement('span')
-      ;(relatedPopupElementBar.className = 'inspector-entity-kind'),
-        (relatedPopupElementBar.textContent = '[' + deps.describeEntityDomain(mappedItemsPhase) + '] ')
+      relatedPopupElementBar.className = 'inspector-entity-kind'
+      relatedPopupElementBar.textContent = '[' + deps.describeEntityDomain(mappedItemsPhase) + '] '
       const relatedPopupElementList = document.createElement('span')
-      ;(relatedPopupElementList.className = 'inspector-entity-name'),
-        (relatedPopupElementList.textContent = deps.formatEntityLabel(mappedItemsPhase)),
-        relatedPopupElementCard.append(relatedPopupElementBar, relatedPopupElementList)
+      relatedPopupElementList.className = 'inspector-entity-name'
+      relatedPopupElementList.textContent = deps.formatEntityLabel(mappedItemsPhase)
+      relatedPopupElementCard.append(relatedPopupElementBar, relatedPopupElementList)
       const relatedPopupElementRow = document.createElement('span')
       return (
         (relatedPopupElementRow.className = 'inspector-entity-option-line inspector-entity-id'),
@@ -403,14 +403,14 @@ export function renderRelatedPopupEntityOptions(deps: AssetPickerDeps, descripti
       )
     }),
     relatedPopupElementBox = document.createElement('div')
-  ;(relatedPopupElementBox.className = 'inspector-picker-empty'),
-    relatedPopupElementCache.length || (relatedPopupElementBox.textContent = '没有匹配的实体'),
-    extraAltResult.options.replaceChildren(
-      relatedPopupElementElement,
-      ...mappedItemsStep,
-      ...(relatedPopupElementBox.textContent ? [relatedPopupElementBox] : []),
-    ),
-    (extraAltResult.options.scrollTop = 0)
+  relatedPopupElementBox.className = 'inspector-picker-empty'
+  relatedPopupElementCache.length || (relatedPopupElementBox.textContent = '没有匹配的实体')
+  extraAltResult.options.replaceChildren(
+    relatedPopupElementElement,
+    ...mappedItemsStep,
+    ...(relatedPopupElementBox.textContent ? [relatedPopupElementBox] : []),
+  )
+  extraAltResult.options.scrollTop = 0
 }
 
 /** 实体绑定按钮的展示名：只要名字，**不要实体 ID**。`formatEntityLabel` 已经按「设备名 → 实体名」解析，但它的最后一级仍是实体 ID；这里把它判掉，让调用方统一退到「已绑定实体」这类占位文案。 */
@@ -441,17 +441,17 @@ export function syncPopupEntityPickerButton(deps: AssetPickerDeps, triggerElemen
     ((relatedPopupElementDraft = document.createElement('span')),
     (relatedPopupElementDraft.className = 'inspector-picker-value'),
     extraAltResult.button.replaceChildren(relatedPopupElementDraft),
-    deps.registerOverflowScrollPreviewRow(extraAltResult.button, relatedPopupElementDraft)),
-    (relatedPopupElementDraft.textContent = relatedPopupElementLabel),
-    (relatedPopupElementDraft.title = relatedPopupElementDetail || relatedPopupElementLabel),
-    (extraAltResult.button.dataset.entityId = relatedPopupElementTarget),
-    extraAltResult.button._entityCopySync?.(),
-    (extraAltResult.search.value = ''),
-    extraAltResult.menu.hidden || deps.renderRelatedPopupEntityOptions('', triggerElement.type),
-    updateRelatedPopup(
-      triggerElement,
-      extraAltResult.relatedSettings === false ? null : extraAltResult.button.closest('.inspector-picker'),
-    )
+    deps.registerOverflowScrollPreviewRow(extraAltResult.button, relatedPopupElementDraft))
+  relatedPopupElementDraft.textContent = relatedPopupElementLabel
+  relatedPopupElementDraft.title = relatedPopupElementDetail || relatedPopupElementLabel
+  extraAltResult.button.dataset.entityId = relatedPopupElementTarget
+  extraAltResult.button._entityCopySync?.()
+  extraAltResult.search.value = ''
+  extraAltResult.menu.hidden || deps.renderRelatedPopupEntityOptions('', triggerElement.type)
+  updateRelatedPopup(
+    triggerElement,
+    extraAltResult.relatedSettings === false ? null : extraAltResult.button.closest('.inspector-picker'),
+  )
 }
 
 export function resolveAssetPreviewUrl(deps: AssetPickerDeps, asset = 'image') {
@@ -466,18 +466,18 @@ export function resolveAssetPreviewUrl(deps: AssetPickerDeps, asset = 'image') {
     assetRelativePathState = availableSizeKey >= 250 || availableSizeKey >= measuredBoundsName,
     assetRelativePath = Math.max(150, Math.min(430, assetRelativePathState ? availableSizeKey : measuredBoundsName)),
     anchorLeftPx = assetIdText.left
-  ;(extraAltResult.menu.style.left =
+  extraAltResult.menu.style.left =
     clampNumber(
       anchorLeftPx,
       assetMenuHorizontalMarginPx,
       Math.max(assetMenuHorizontalMarginPx, window.innerWidth - availableSizeName - assetMenuHorizontalMarginPx),
-    ) + 'px'),
-    (extraAltResult.menu.style.width = availableSizeName + 'px'),
-    (extraAltResult.menu.style.maxHeight = assetRelativePath + 'px'),
-    (extraAltResult.options.style.maxHeight = Math.max(90, assetRelativePath - 58) + 'px'),
-    (extraAltResult.menu.style.top = assetRelativePathState
-      ? assetIdText.bottom + userAssetId + 'px'
-      : Math.max(assetMenuHorizontalMarginPx, assetIdText.top - assetRelativePath - userAssetId) + 'px')
+    ) + 'px'
+  extraAltResult.menu.style.width = availableSizeName + 'px'
+  extraAltResult.menu.style.maxHeight = assetRelativePath + 'px'
+  extraAltResult.options.style.maxHeight = Math.max(90, assetRelativePath - 58) + 'px'
+  extraAltResult.menu.style.top = assetRelativePathState
+    ? assetIdText.bottom + userAssetId + 'px'
+    : Math.max(assetMenuHorizontalMarginPx, assetIdText.top - assetRelativePath - userAssetId) + 'px'
 }
 
 export function refreshImageAssetPickerPreview(deps: AssetPickerDeps) {
@@ -560,8 +560,8 @@ export function syncAssetFolderOptions(deps: AssetPickerDeps, assetSourceKind: a
   const folderNames = deps.customSelectsBySelectElement.get(folderSelectElement)
   if (folderNames) {
     const userAssetList = activeFolderSource === 'user' ? deps.editorCtx.userAssets : deps.editorCtx.userAssetsState
-    ;(folderNames.wrapper.hidden = !userAssetList.some((sourceAssetItem: any) => sourceAssetItem.folder)),
-      folderNames.wrapper.hidden && deps.closeCustomSelect(folderNames)
+    folderNames.wrapper.hidden = !userAssetList.some((sourceAssetItem: any) => sourceAssetItem.folder)
+    folderNames.wrapper.hidden && deps.closeCustomSelect(folderNames)
   }
   folderSelectInputElement.hidden = activeFolderSource !== 'user'
 }
@@ -582,16 +582,16 @@ export function leftFolderName(deps: AssetPickerDeps, rightFolderName: any) {
     nextFolder = sortedFolderNames.includes(assetFolderState) ? assetFolderState : sortedFolderNames[0] || ''
   isCurrentFolder
     ? (deps.editorCtx.imageAssetFolderState = nextFolder)
-    : (deps.editorCtx.effectAssetFolderState = nextFolder),
-    folderSelectElement.replaceChildren(
-      ...sortedFolderNames.map(
-        (folderNameToOption) =>
-          new Option(folderNameToOption === '.' ? '根目录' : String(folderNameToOption), String(folderNameToOption)),
-      ),
+    : (deps.editorCtx.effectAssetFolderState = nextFolder)
+  folderSelectElement.replaceChildren(
+    ...sortedFolderNames.map(
+      (folderNameToOption) =>
+        new Option(folderNameToOption === '.' ? '根目录' : String(folderNameToOption), String(folderNameToOption)),
     ),
-    (folderSelectElement.value = nextFolder),
-    deps.loadNavigationIconOptions(folderSelectElement),
-    deps.syncAssetFolderOptions(rightFolderName)
+  )
+  folderSelectElement.value = nextFolder
+  deps.loadNavigationIconOptions(folderSelectElement)
+  deps.syncAssetFolderOptions(rightFolderName)
 }
 
 export function measureAssetImageSize(deps: AssetPickerDeps, measuredAsset: any) {
@@ -602,29 +602,29 @@ export function measureAssetImageSize(deps: AssetPickerDeps, measuredAsset: any)
       })
     : new Promise<{ width: number; height: number }>((resolveImageSize, rejectImageSize) => {
         const image = new Image()
-        ;(image.decoding = 'async'),
-          image.addEventListener(
-            'load',
-            () => {
-              ;(measuredAsset.width = image.naturalWidth),
-                (measuredAsset.height = image.naturalHeight),
-                resolveImageSize({
-                  width: measuredAsset.width,
-                  height: measuredAsset.height,
-                })
-            },
-            {
-              once: true,
-            },
-          ),
-          image.addEventListener(
-            'error',
-            () => rejectImageSize(new Error('无法读取图片尺寸：' + (measuredAsset?.name || ''))),
-            {
-              once: true,
-            },
-          ),
-          (image.src = deps.resolveAssetFileUrl(measuredAsset))
+        image.decoding = 'async'
+        image.addEventListener(
+          'load',
+          () => {
+            ;(measuredAsset.width = image.naturalWidth),
+              (measuredAsset.height = image.naturalHeight),
+              resolveImageSize({
+                width: measuredAsset.width,
+                height: measuredAsset.height,
+              })
+          },
+          {
+            once: true,
+          },
+        )
+        image.addEventListener(
+          'error',
+          () => rejectImageSize(new Error('无法读取图片尺寸：' + (measuredAsset?.name || ''))),
+          {
+            once: true,
+          },
+        )
+        image.src = deps.resolveAssetFileUrl(measuredAsset)
       })
 }
 
@@ -664,11 +664,11 @@ export function applyAssetNaturalSize(
     }
   } else {
     const computedLayout = buildAssetLayout(assetComponent.position, assetComponent.style?.scale)
-    ;(assetComponent.position = computedLayout.position),
-      (assetComponent.style = {
-        ...(assetComponent.style || {}),
-        scale: computedLayout.scale,
-      })
+    assetComponent.position = computedLayout.position
+    assetComponent.style = {
+      ...(assetComponent.style || {}),
+      scale: computedLayout.scale,
+    }
   }
   assetComponent.properties = {
     ...(assetComponent.properties || {}),
@@ -744,10 +744,10 @@ export function positionAssetLargePreview(
       menuRectState.left < window.innerWidth / 2
         ? menuRectState.right + previewGapPx
         : menuRectState.left - previewRect.width - previewGapPx
-  ;(deps.imageAssetLargePreviewImageElement.style.left =
-    clampNumber(previewLeftPx, 12, Math.max(12, window.innerWidth - previewRect.width - 12)) + 'px'),
-    (deps.imageAssetLargePreviewImageElement.style.top =
-      clampNumber(optionRect.top, 12, Math.max(12, window.innerHeight - previewRect.height - 12)) + 'px')
+  deps.imageAssetLargePreviewImageElement.style.left =
+    clampNumber(previewLeftPx, 12, Math.max(12, window.innerWidth - previewRect.width - 12)) + 'px'
+  deps.imageAssetLargePreviewImageElement.style.top =
+    clampNumber(optionRect.top, 12, Math.max(12, window.innerHeight - previewRect.height - 12)) + 'px'
 }
 
 export function scheduleAssetPreview(
@@ -774,10 +774,10 @@ export function scheduleAssetPreview(
 }
 
 export function hideAssetLargePreview(deps: AssetPickerDeps) {
-  clearTimeout(deps.editorCtx.assetPreviewTimeoutId),
-    (deps.editorCtx.assetPreviewTimeoutId = null),
-    (deps.imageAssetLargePreviewImageElement.hidden = true),
-    (deps.imageAssetLargePreviewImageElementElement.onload = null)
+  clearTimeout(deps.editorCtx.assetPreviewTimeoutId)
+  deps.editorCtx.assetPreviewTimeoutId = null
+  deps.imageAssetLargePreviewImageElement.hidden = true
+  deps.imageAssetLargePreviewImageElementElement.onload = null
 }
 
 /* 图标与工具提示（图标按钮/菜单、提示、剪贴板） */

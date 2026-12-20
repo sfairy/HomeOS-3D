@@ -81,11 +81,13 @@ LOCK_NON_TEXT_FIELDS = frozenset(
 LOCK_TEXT_FIELDS = LOCK_FIELDS - LOCK_NON_TEXT_FIELDS
 #: 身份字段：必须存在且非空。
 LOCK_IDENTITY_FIELDS = ('id', 'floorId', 'modelId')
-#: 门模型 id 前缀：库里存的是 ``door:<id>``。
-DOOR_MODEL_PREFIX = 'door:'
-#: 庭院门是场景物品，但作为门模型绑定时用独立前缀，避免与墙体门冲突。
-COURTYARD_GATE_TYPES = ('garden-gate', 'garden-gate-solid', 'garden-gate-arch')
-COURTYARD_GATE_MODEL_PREFIX = 'courtyard-gate:'
+from ..contracts.scene_components import (
+    COURTYARD_GATE_MODEL_PREFIX,
+    DOOR_MODEL_PREFIX,
+    canonical_door_id,
+    courtyard_gate_model_ids,
+)
+
 #: 门模型 id 模式：墙体门 ``door:<id>`` 与庭院门 ``courtyard-gate:<id>``。
 DOOR_MODEL_PATTERN = f'(?:door:|{COURTYARD_GATE_MODEL_PREFIX}).+'
 #: 门源枚举（默认 ``sensor``：单实体开关量）。
@@ -142,27 +144,6 @@ LOCK_BUSY_STATES = frozenset({'locking', 'opening', 'unlocking'})
 def _fail_lock() -> NoReturn:
     """门绑定不合规。"""
     raise HTTPException(422, detail='门锁配置无效，请检查门模型、实体及动画设置。')
-
-
-def courtyard_gate_model_ids(floor_scene: dict[str, Any]):
-    """楼层场景中所有可作为门模型绑定的庭院门 id（``courtyard-gate:<id>``）。"""
-    for item in floor_scene.get('items', []):
-        if not isinstance(item, dict) or item.get('type') not in COURTYARD_GATE_TYPES:
-            continue
-        item_id = item.get('id')
-        if not isinstance(item_id, str) or not item_id:
-            continue
-        yield COURTYARD_GATE_MODEL_PREFIX + item_id
-
-
-def canonical_door_id(model_id: str) -> str:
-    """规范化门模型 id：庭院门保持原样，墙体门统一为单个 ``door:`` 前缀。"""
-    if model_id.startswith(COURTYARD_GATE_MODEL_PREFIX):
-        return model_id
-    raw_model_id = model_id
-    while raw_model_id.startswith(DOOR_MODEL_PREFIX):
-        raw_model_id = raw_model_id[len(DOOR_MODEL_PREFIX) :]
-    return f'{DOOR_MODEL_PREFIX}{raw_model_id}' if raw_model_id else model_id
 
 
 def _validate_door_binding(ctx: ValidationContext, binding: Any) -> None:

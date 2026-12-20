@@ -1797,10 +1797,10 @@ export function createComponentFromTemplate(templateId: any, templateOptions: an
   if (dimensions) {
     const canvasWidth = Number(templateOptions?.canvas?.width || 2778),
       canvasHeight = Number(templateOptions?.canvas?.height || 1940)
-    ;(position.width = dimensions.width),
-      (position.height = dimensions.height),
-      (position.x = (canvasWidth - dimensions.width) / 2),
-      (position.y = (canvasHeight - dimensions.height) / 2)
+    position.width = dimensions.width
+    position.height = dimensions.height
+    position.x = (canvasWidth - dimensions.width) / 2
+    position.y = (canvasHeight - dimensions.height) / 2
   }
   return {
     ...options,

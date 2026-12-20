@@ -65,13 +65,13 @@ export function moveLightGroupToArea(
       orderedGroup.id !== runtime.appCtx.studioState.lightGroups[orderedGroupIndex]?.id,
   )
   if (!areaChanged && !orderChanged) return
-  runtime.deselectAll(),
-    (movedLightGroup.areaId = nextAreaId),
-    orderChanged && (runtime.appCtx.studioState.lightGroups = reorderedLightGroups),
-    nextAreaId && runtime.appCtx.expandedAreaIds.add(nextAreaId),
-    runtime.syncLightGroupList(),
-    runtime.refreshStudioUi(),
-    runtime.markDocumentDirty()
+  runtime.deselectAll()
+  movedLightGroup.areaId = nextAreaId
+  orderChanged && (runtime.appCtx.studioState.lightGroups = reorderedLightGroups)
+  nextAreaId && runtime.appCtx.expandedAreaIds.add(nextAreaId)
+  runtime.syncLightGroupList()
+  runtime.refreshStudioUi()
+  runtime.markDocumentDirty()
 }
 
 /** 拉取 HA 区域注册表，作为灯光面板唯一的区域来源（只读，但展示顺序可在本地拖动调整）。 */
@@ -150,13 +150,13 @@ export function syncAreaAssignOptions(runtime: StudioAppRuntime, selectedAreaId:
         areaOptionElement
       )
     }),
-  ),
-    (runtime.lightGroupAreaSelectElement.value = areaOptionRecords.some(
-      (areaOptionRecord) => areaOptionRecord.value === selectedAreaId,
-    )
-      ? selectedAreaId
-      : ''),
-    syncStudioSelect(runtime.lightGroupAreaSelectElement)
+  )
+  runtime.lightGroupAreaSelectElement.value = areaOptionRecords.some(
+    (areaOptionRecord) => areaOptionRecord.value === selectedAreaId,
+  )
+    ? selectedAreaId
+    : ''
+  syncStudioSelect(runtime.lightGroupAreaSelectElement)
 }
 
 /** 打开灯组的「设置区域」对话框，按该灯组当前所属区域回填下拉框。 */
@@ -169,29 +169,31 @@ export function openLightGroupAreaDialog(runtime: StudioAppRuntime, assignTarget
 }
 
 export function closeLightGroupAreaDialog(runtime: StudioAppRuntime) {
-  ;(runtime.appCtx.areaAssignGroupId = ''), runtime.lightGroupAreaDialogElement.close()
+  runtime.appCtx.areaAssignGroupId = ''
+  runtime.lightGroupAreaDialogElement.close()
 }
 
 /** 展开 / 收起某个区域。 */
 export function toggleAreaExpanded(runtime: StudioAppRuntime, toggledAreaId: any) {
   runtime.appCtx.expandedAreaIds.has(toggledAreaId)
     ? runtime.appCtx.expandedAreaIds.delete(toggledAreaId)
-    : runtime.appCtx.expandedAreaIds.add(toggledAreaId),
-    runtime.syncLightGroupList()
+    : runtime.appCtx.expandedAreaIds.add(toggledAreaId)
+  runtime.syncLightGroupList()
 }
 
 /** 创建一个「区域」区块：区域来自 HA，可折叠、可拖动排序，也是拖放目标（灯组拖到头上即挂进该区域）。 */
 export function createAreaSection(runtime: StudioAppRuntime, listedArea: any, memberLightGroups: any) {
   const isAreaExpanded = runtime.appCtx.expandedAreaIds.has(listedArea.areaId),
     areaSectionElement = document.createElement('div')
-  ;(areaSectionElement.className = 'light-area-section'), (areaSectionElement.dataset.areaId = listedArea.areaId)
+  areaSectionElement.className = 'light-area-section'
+  areaSectionElement.dataset.areaId = listedArea.areaId
   const areaHeaderElement = document.createElement('div')
-  ;(areaHeaderElement.className = 'light-area-row' + (isAreaExpanded ? ' expanded' : '')),
-    (areaHeaderElement.dataset.areaId = listedArea.areaId),
-    areaHeaderElement.setAttribute(
-      'aria-label',
-      listedArea.name + '，单击展开或收起，拖动可调整区域顺序；区域来自 HA，不可新建或删除',
-    )
+  areaHeaderElement.className = 'light-area-row' + (isAreaExpanded ? ' expanded' : '')
+  areaHeaderElement.dataset.areaId = listedArea.areaId
+  areaHeaderElement.setAttribute(
+    'aria-label',
+    listedArea.name + '，单击展开或收起，拖动可调整区域顺序；区域来自 HA，不可新建或删除',
+  )
   const areaDragRowSession: ListDragRowSession = {
     kind: 'area',
     id: listedArea.areaId,
@@ -212,35 +214,36 @@ export function createAreaSection(runtime: StudioAppRuntime, listedArea: any, me
     areaPointerDownEvent.button === 0 &&
       !(areaPointerDownEvent.target instanceof Element && areaPointerDownEvent.target.closest('button')) &&
       runtime.beginListRowDrag(areaDragRowSession, areaPointerDownEvent)
-  }),
-    areaHeaderElement.addEventListener('click', () => runtime.toggleAreaExpanded(listedArea.areaId))
+  })
+  areaHeaderElement.addEventListener('click', () => runtime.toggleAreaExpanded(listedArea.areaId))
   const areaCaretButton = document.createElement('button')
-  ;(areaCaretButton.type = 'button'),
-    (areaCaretButton.className = 'light-area-caret'),
-    (areaCaretButton.textContent = isAreaExpanded ? '▾' : '▸'),
-    (areaCaretButton.title = isAreaExpanded ? '收起区域' : '展开区域'),
-    areaCaretButton.addEventListener('click', (areaCaretEvent) => {
-      areaCaretEvent.stopPropagation(), runtime.toggleAreaExpanded(listedArea.areaId)
-    })
+  areaCaretButton.type = 'button'
+  areaCaretButton.className = 'light-area-caret'
+  areaCaretButton.textContent = isAreaExpanded ? '▾' : '▸'
+  areaCaretButton.title = isAreaExpanded ? '收起区域' : '展开区域'
+  areaCaretButton.addEventListener('click', (areaCaretEvent) => {
+    areaCaretEvent.stopPropagation(), runtime.toggleAreaExpanded(listedArea.areaId)
+  })
   const areaNameLabel = document.createElement('span')
-  ;(areaNameLabel.className = 'light-area-name'), (areaNameLabel.textContent = listedArea.name)
+  areaNameLabel.className = 'light-area-name'
+  areaNameLabel.textContent = listedArea.name
   const areaCountNote = document.createElement('small')
-  ;(areaCountNote.textContent = String(memberLightGroups.length)),
-    areaHeaderElement.append(areaCaretButton, areaNameLabel, areaCountNote),
-    areaSectionElement.append(areaHeaderElement)
+  areaCountNote.textContent = String(memberLightGroups.length)
+  areaHeaderElement.append(areaCaretButton, areaNameLabel, areaCountNote)
+  areaSectionElement.append(areaHeaderElement)
   if (isAreaExpanded) {
     if (!memberLightGroups.length) {
       const emptyAreaNote = document.createElement('div')
-      ;(emptyAreaNote.className = 'light-area-empty'),
-        (emptyAreaNote.textContent = '暂无灯组'),
-        areaSectionElement.append(emptyAreaNote)
+      emptyAreaNote.className = 'light-area-empty'
+      emptyAreaNote.textContent = '暂无灯组'
+      areaSectionElement.append(emptyAreaNote)
     } else {
       const areaGroupsContainer = document.createElement('div')
-      ;(areaGroupsContainer.className = 'light-area-groups'),
-        memberLightGroups.forEach((memberLightGroup: any) =>
-          areaGroupsContainer.append(runtime.createLightGroupRow(memberLightGroup)),
-        ),
-        areaSectionElement.append(areaGroupsContainer)
+      areaGroupsContainer.className = 'light-area-groups'
+      memberLightGroups.forEach((memberLightGroup: any) =>
+        areaGroupsContainer.append(runtime.createLightGroupRow(memberLightGroup)),
+      )
+      areaSectionElement.append(areaGroupsContainer)
     }
   }
   return areaSectionElement
@@ -351,12 +354,13 @@ function applyLightShapeTarget(sceneLight: SceneLightLike, shapeTarget: LightSha
     Math.abs(finite(sceneLight.angle, 0) - shapeTarget.halfAngleRad) < 0.00001
   )
     return false
-  ;(sceneLight.distance = shapeTarget.distance), (sceneLight.angle = shapeTarget.halfAngleRad)
+  sceneLight.distance = shapeTarget.distance
+  sceneLight.angle = shapeTarget.halfAngleRad
   const spotShadowCamera = sceneLight.shadow?.camera
   if (spotShadowCamera) {
-    ;(spotShadowCamera.near = clamp(shapeTarget.distance * 0.05, 0.12, 0.24)),
-      (spotShadowCamera.far = shapeTarget.distance),
-      spotShadowCamera.updateProjectionMatrix()
+    spotShadowCamera.near = clamp(shapeTarget.distance * 0.05, 0.12, 0.24)
+    spotShadowCamera.far = shapeTarget.distance
+    spotShadowCamera.updateProjectionMatrix()
   }
   // 锥体变了，旧阴影图里能看见的区域就不对了：标脏让它按新锥体重画一次。
   sceneLight.shadow && (sceneLight.shadow.needsUpdate = true)
@@ -436,7 +440,10 @@ function syncStripFixtureVisibilityFromItems(
 export function syncLightShapeAndRepaint(appCtx: StudioAppContext, lightItemList?: LightItemLike[]) {
   const updatedLightCount =
     syncLightShapeFromItems(appCtx, lightItemList) + syncStripFixtureVisibilityFromItems(appCtx, lightItemList)
-  if (updatedLightCount > 0) (appCtx.isFrameDirty = true), appCtx.lightingScheduler?.wake?.()
+  if (updatedLightCount > 0) {
+    appCtx.isFrameDirty = true
+    appCtx.lightingScheduler?.wake?.()
+  }
   return updatedLightCount
 }
 

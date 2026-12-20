@@ -359,9 +359,6 @@ body.interaction3d-stage {
   --warning: var(--wk-warning);
   --danger: var(--wk-danger);
   --cyan: var(--wk-info);
-  --accent: var(--wk-accent);
-  --accent-bright: var(--wk-accent-bright);
-  --accent-soft: var(--wk-accent-soft);
 
   /* ── 窗口设计器 / 材质工作室 / 展示首帧 ── */
   --wd-accent: var(--wk-accent);
@@ -566,7 +563,7 @@ body.interaction3d-stage ::-webkit-scrollbar-thumb:hover {
 /* ── 数字大表等宽对齐 ── */
 body.has-editor-chrome :where(.history-toolbar-button, .page-select-row select, .sc-zoom-bar__label, .sc-save-badge),
 body.studio-active :where(.sc-zoom-bar__label, .number-stepper input, input[type="number"]),
-body.interaction3d-stage :where(input[type="number"], .i3d-panel-value) {
+body.interaction3d-stage :where(input[type="number"]) {
   font-variant-numeric: tabular-nums;
 }
 
@@ -619,15 +616,6 @@ body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stag
 body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-head {
   border-bottom-color: var(--wk-hairline);
   background: var(--wk-panel-head-bg);
-}
-
-body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
-  :is(.hos-modal-head__orb, .hos-modal-hero-icon) {
-  border-radius: var(--wk-radius-card);
-  background: var(--wk-accent-soft);
-  border-color: var(--wk-accent-line);
-  color: var(--wk-accent-text);
-  box-shadow: none;
 }
 
 body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-btn {
@@ -850,12 +838,8 @@ body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stag
     .sc-topbar__title,
     .project-name-field,
     .page-name,
-    .popup-name,
     .floor-name,
     .light-group-name,
-    .model-name,
-    .light-asset-name,
-    .asset-card-name,
     .inspector-entity-id,
     .editor-paged-picker-current-entity-id,
     .inspector-picker-button,
@@ -863,8 +847,7 @@ body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stag
     .studio-select-trigger,
     .scene-popup-list-item,
     .component-popup-config-row,
-    .popup-module-dialog,
-    .export-preview-name
+    .popup-module-dialog
   ) {
   min-width: 0;
   max-width: 100%;
@@ -1036,7 +1019,7 @@ body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stag
 }
 
 body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
-  :where(time, output, input[type="number"], input[type="time"], .tabular-nums, .mono-num) {
+  :where(time, output, input[type="number"], input[type="time"], .tabular-nums) {
   font-variant-numeric: tabular-nums;
 }
 
@@ -1044,8 +1027,7 @@ body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stag
 @media (prefers-reduced-motion: reduce) {
   body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .editor-canvas-welcome-art,
   body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .editor-canvas-welcome-art canvas,
-  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .homeos-boot-overlay__spinner,
-  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .studio-loading-spinner {
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .homeos-boot-overlay__spinner {
     animation: none !important;
     transition: none !important;
   }

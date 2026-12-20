@@ -22,6 +22,7 @@ from fastapi.responses import FileResponse
 
 from . import scene_cache as _scene_cache
 from ...config import Settings
+from ...platform.core.http.cache_policy import IMMUTABLE_PRIVATE_CACHE
 from ...platform.core.http.frontend_resources import frontend_resource_url
 from ...platform.core.http.http_cache import make_etag, not_modified, request_etag_matches, set_private_revalidate
 from ...platform.core.http.precompressed_static import fresh_sidecar
@@ -29,8 +30,6 @@ from ...platform.core.http.revision_cache import RevisionCache
 
 LOGGER = logging.getLogger(__name__)
 
-#: 与 ``bootstrap.studio_shell.IMMUTABLE_PRIVATE_CACHE`` 同值（中间件按字面值识别并保留）。
-IMMUTABLE_PRIVATE_CACHE = "private, max-age=31536000, immutable"
 
 #: ``core/stage.css`` 第一行 ``@import`` 的目标，必须与 CSS 里的字面 URL 一致，预加载才会被复用。
 STAGE_CONTROLS_CSS = "/static/modules/interaction3d/controls.css"

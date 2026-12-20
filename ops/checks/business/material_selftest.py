@@ -202,10 +202,10 @@ def _material_theme_store() -> None:
         MaterialThemeConflict,
         MaterialThemeStore,
         normalize_theme,
-        texture_ids,
     )
     from homeos.backend.src.domains.studio3d.materials import MaterialStore
     from homeos.backend.src.platform.core.http.errors import BusinessException
+    from homeos.backend.src.platform.core.material_contract import texture_ids
 
 
     def _stores(tmp: Path) -> tuple[MaterialStore, MaterialThemeStore]:

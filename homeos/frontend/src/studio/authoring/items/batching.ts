@@ -1,4 +1,4 @@
-import { BoxMeshOptions } from '../app-types'
+import { BoxMeshOptions, CylinderMeshOptions } from '../app-types'
 import { RoundedBoxGeometry } from '/static/vendor/three/0.187.0/RoundedBoxGeometry.js'
 import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import {
@@ -81,22 +81,22 @@ export function addFurnitureAssembly(
       radius: Math.min(assemblyWidth, assemblyHeight) * 0.06,
       roughness: 0.72,
     },
-  ),
-    addBoxMesh(
-      assemblyGroup,
-      assemblyWidth * 0.78,
-      assemblyDepth * 0.34,
-      assemblyHeight * 0.09,
-      0,
-      assemblyDepth * 0.78,
-      assemblyOffsetBack,
-      assemblyDarkColor,
-      {
-        radius: Math.min(assemblyWidth, assemblyHeight) * 0.045,
-        roughness: 0.72,
-      },
-    )
-  for (const assemblySideOffset of [-0.38, 0.38])
+  )
+  addBoxMesh(
+    assemblyGroup,
+    assemblyWidth * 0.78,
+    assemblyDepth * 0.34,
+    assemblyHeight * 0.09,
+    0,
+    assemblyDepth * 0.78,
+    assemblyOffsetBack,
+    assemblyDarkColor,
+    {
+      radius: Math.min(assemblyWidth, assemblyHeight) * 0.045,
+      roughness: 0.72,
+    },
+  )
+  for (const assemblySideOffset of [-0.38, 0.38]) {
     addBoxMesh(
       assemblyGroup,
       0.05,
@@ -109,23 +109,24 @@ export function addFurnitureAssembly(
       {
         rounded: false,
       },
-    ),
-      addBoxMesh(
-        assemblyGroup,
-        0.05,
-        assemblyDepth * 0.94,
-        0.05,
-        assemblyWidth * assemblySideOffset,
-        assemblyDepth * 0.47,
-        assemblyOffsetBack,
-        assemblyLightColor,
-        {
-          rounded: false,
-        },
-      )
-  assemblyGroup.position.set(assemblyX, 0, assemblyZ),
-    (assemblyGroup.rotation.y = assemblyRotationY),
-    assemblyParent.add(assemblyGroup)
+    )
+    addBoxMesh(
+      assemblyGroup,
+      0.05,
+      assemblyDepth * 0.94,
+      0.05,
+      assemblyWidth * assemblySideOffset,
+      assemblyDepth * 0.47,
+      assemblyOffsetBack,
+      assemblyLightColor,
+      {
+        rounded: false,
+      },
+    )
+  }
+  assemblyGroup.position.set(assemblyX, 0, assemblyZ)
+  assemblyGroup.rotation.y = assemblyRotationY
+  assemblyParent.add(assemblyGroup)
 }
 
 const batchableDeviceTypeSet = new Set([
@@ -208,8 +209,8 @@ export function compactStaticDeviceParts(three: any, deviceRoot: any, deviceType
           mesh.frustumCulled,
           hasNoVertexColors,
         ])
-      meshesBySignature.has(batchSignature) || meshesBySignature.set(batchSignature, []),
-        meshesBySignature.get(batchSignature).push(mesh)
+      meshesBySignature.has(batchSignature) || meshesBySignature.set(batchSignature, [])
+      meshesBySignature.get(batchSignature).push(mesh)
     }
     for (const meshGroup of meshesBySignature.values()) {
       if (meshGroup.length < 2) continue
@@ -232,22 +233,25 @@ export function compactStaticDeviceParts(three: any, deviceRoot: any, deviceType
         mergedMaterial = hasNoGroupVertexColors ? sourceMesh.material.clone() : sourceMesh.material
       hasNoGroupVertexColors && (mergedMaterial.color.setRGB(1, 1, 1), (mergedMaterial.vertexColors = true))
       const mergedMesh = new three.Mesh(mergedGeometry, mergedMaterial)
-      ;(mergedMesh.name = 'static-device-parts'),
-        (mergedMesh.userData.reflectionSimplifiable = true),
-        (mergedMesh.userData.runtimeDetail = true),
-        (mergedMesh.castShadow = sourceMesh.castShadow),
-        (mergedMesh.receiveShadow = sourceMesh.receiveShadow),
-        (mergedMesh.renderOrder = sourceMesh.renderOrder),
-        (mergedMesh.layers.mask = sourceMesh.layers.mask),
-        (mergedMesh.frustumCulled = sourceMesh.frustumCulled),
-        (mergedMesh.userData.externalModelSharedMaterial =
-          !hasNoGroupVertexColors && sourceMesh.userData.externalModelSharedMaterial === true),
-        (mergedMesh.userData.externalModelSharedTextures = sourceMesh.userData.externalModelSharedTextures === true)
-      for (const removedMesh of meshGroup)
-        containerNode.remove(removedMesh),
-          removedMesh.userData.externalModelSharedGeometry || disposableGeometrySet.add(removedMesh.geometry),
-          removedMesh.userData.externalModelSharedMaterial || disposableMaterialSet.add(removedMesh.material)
-      containerNode.add(mergedMesh), (batchStats.before += meshGroup.length), batchStats.after++
+      mergedMesh.name = 'static-device-parts'
+      mergedMesh.userData.reflectionSimplifiable = true
+      mergedMesh.userData.runtimeDetail = true
+      mergedMesh.castShadow = sourceMesh.castShadow
+      mergedMesh.receiveShadow = sourceMesh.receiveShadow
+      mergedMesh.renderOrder = sourceMesh.renderOrder
+      mergedMesh.layers.mask = sourceMesh.layers.mask
+      mergedMesh.frustumCulled = sourceMesh.frustumCulled
+      mergedMesh.userData.externalModelSharedMaterial =
+        !hasNoGroupVertexColors && sourceMesh.userData.externalModelSharedMaterial === true
+      mergedMesh.userData.externalModelSharedTextures = sourceMesh.userData.externalModelSharedTextures === true
+      for (const removedMesh of meshGroup) {
+        containerNode.remove(removedMesh)
+        removedMesh.userData.externalModelSharedGeometry || disposableGeometrySet.add(removedMesh.geometry)
+        removedMesh.userData.externalModelSharedMaterial || disposableMaterialSet.add(removedMesh.material)
+      }
+      containerNode.add(mergedMesh)
+      batchStats.before += meshGroup.length
+      batchStats.after++
     }
   }
   deviceRoot.traverse((retainedNode: any) => {
@@ -469,8 +473,8 @@ export function createFurnitureBatchCache(threeApi: any, { geometryCache: geomet
         attribute?.offset,
         attribute?.data?.stride,
       ]
-      identityState.push(attribute, attribute?.array, attribute?.data, ...attributeSignature),
-        attributeSignatures.push(attributeSignature)
+      identityState.push(attribute, attribute?.array, attribute?.data, ...attributeSignature)
+      attributeSignatures.push(attributeSignature)
     }
     identityState.push(geometry.drawRange.start, geometry.drawRange.count)
     for (const group of geometry.groups) identityState.push(group.start, group.count, group.materialIndex)
@@ -582,8 +586,8 @@ export function createFurnitureBatchCache(threeApi: any, { geometryCache: geomet
     for (const sourceRecord of meshRecords) {
       const sourceGeometry = sourceRecord.object.geometry
       geometryKeyByGeometry.has(sourceGeometry) ||
-        geometryKeyByGeometry.set(sourceGeometry, describeGeometrySignature(sourceGeometry)),
-        (sourceRecord.geometryKey = geometryKeyByGeometry.get(sourceGeometry))
+        geometryKeyByGeometry.set(sourceGeometry, describeGeometrySignature(sourceGeometry))
+      sourceRecord.geometryKey = geometryKeyByGeometry.get(sourceGeometry)
     }
     const cacheKey = JSON.stringify([
       shouldTintVertices,
@@ -598,9 +602,10 @@ export function createFurnitureBatchCache(threeApi: any, { geometryCache: geomet
     let batchDescriptors = batchListByCacheKey.get(cacheKey)
     if (!batchDescriptors) {
       const recordsByTintedKey = new Map()
-      for (const groupedRecord of meshRecords)
-        recordsByTintedKey.has(groupedRecord.tinted) || recordsByTintedKey.set(groupedRecord.tinted, []),
-          recordsByTintedKey.get(groupedRecord.tinted).push(groupedRecord)
+      for (const groupedRecord of meshRecords) {
+        recordsByTintedKey.has(groupedRecord.tinted) || recordsByTintedKey.set(groupedRecord.tinted, [])
+        recordsByTintedKey.get(groupedRecord.tinted).push(groupedRecord)
+      }
       batchDescriptors = []
       for (const tintedGroup of recordsByTintedKey.values()) {
         const prepareMergedGeometry = () => {
@@ -610,10 +615,11 @@ export function createFurnitureBatchCache(threeApi: any, { geometryCache: geomet
               for (const attributeName of ['position', 'normal']) {
                 const sourceAttribute = sourceGeometry.attributes[attributeName],
                   attributeArray = new Float32Array(sourceAttribute.count * 3)
-                for (let vertexIndex = 0; vertexIndex < sourceAttribute.count; vertexIndex++)
-                  (attributeArray[vertexIndex * 3] = sourceAttribute.getX(vertexIndex)),
-                    (attributeArray[vertexIndex * 3 + 1] = sourceAttribute.getY(vertexIndex)),
-                    (attributeArray[vertexIndex * 3 + 2] = sourceAttribute.getZ(vertexIndex))
+                for (let vertexIndex = 0; vertexIndex < sourceAttribute.count; vertexIndex++) {
+                  attributeArray[vertexIndex * 3] = sourceAttribute.getX(vertexIndex)
+                  attributeArray[vertexIndex * 3 + 1] = sourceAttribute.getY(vertexIndex)
+                  attributeArray[vertexIndex * 3 + 2] = sourceAttribute.getZ(vertexIndex)
+                }
                 bakedGeometry.setAttribute(attributeName, new threeApi.BufferAttribute(attributeArray, 3))
               }
               const vertexCount = sourceGeometry.attributes.position.count
@@ -621,16 +627,17 @@ export function createFurnitureBatchCache(threeApi: any, { geometryCache: geomet
                 const materialColor = sourceMesh.material.color,
                   sourceColorAttribute = sourceGeometry.attributes.color,
                   colorArray = new Float32Array(vertexCount * 3)
-                for (let colorVertexIndex = 0; colorVertexIndex < vertexCount; colorVertexIndex++)
-                  (colorArray[colorVertexIndex * 3] =
+                for (let colorVertexIndex = 0; colorVertexIndex < vertexCount; colorVertexIndex++) {
+                  colorArray[colorVertexIndex * 3] =
                     materialColor.r *
-                    (sourceMesh.material.vertexColors ? sourceColorAttribute.getX(colorVertexIndex) : 1)),
-                    (colorArray[colorVertexIndex * 3 + 1] =
-                      materialColor.g *
-                      (sourceMesh.material.vertexColors ? sourceColorAttribute.getY(colorVertexIndex) : 1)),
-                    (colorArray[colorVertexIndex * 3 + 2] =
-                      materialColor.b *
-                      (sourceMesh.material.vertexColors ? sourceColorAttribute.getZ(colorVertexIndex) : 1))
+                    (sourceMesh.material.vertexColors ? sourceColorAttribute.getX(colorVertexIndex) : 1)
+                  colorArray[colorVertexIndex * 3 + 1] =
+                    materialColor.g *
+                    (sourceMesh.material.vertexColors ? sourceColorAttribute.getY(colorVertexIndex) : 1)
+                  colorArray[colorVertexIndex * 3 + 2] =
+                    materialColor.b *
+                    (sourceMesh.material.vertexColors ? sourceColorAttribute.getZ(colorVertexIndex) : 1)
+                }
                 bakedGeometry.setAttribute('color', new threeApi.BufferAttribute(colorArray, 3))
               } else
                 sourceMesh.material.vertexColors &&
@@ -642,8 +649,8 @@ export function createFurnitureBatchCache(threeApi: any, { geometryCache: geomet
               if (instanceMatrix.determinant() < 0)
                 for (let faceStartIndex = 0; faceStartIndex < indexArray.length; faceStartIndex += 3) {
                   const swappedIndex = indexArray[faceStartIndex + 1]
-                  ;(indexArray[faceStartIndex + 1] = indexArray[faceStartIndex + 2]),
-                    (indexArray[faceStartIndex + 2] = swappedIndex)
+                  indexArray[faceStartIndex + 1] = indexArray[faceStartIndex + 2]
+                  indexArray[faceStartIndex + 2] = swappedIndex
                 }
               return (
                 bakedGeometry.setIndex(new threeApi.BufferAttribute(indexArray, 1)),
@@ -662,40 +669,44 @@ export function createFurnitureBatchCache(threeApi: any, { geometryCache: geomet
             )
           : prepareMergedGeometry()
         if (!mergedGeometry) {
-          for (const batchToDispose of batchDescriptors)
-            batchToDispose.geometry.dispose(), batchToDispose.material.dispose()
+          for (const batchToDispose of batchDescriptors) {
+            batchToDispose.geometry.dispose()
+            batchToDispose.material.dispose()
+          }
           return false
         }
         const groupMesh = tintedGroup[0].object,
           batchMaterial = groupMesh.material.clone()
-        shouldTintVertices && (batchMaterial.color.setRGB(1, 1, 1), (batchMaterial.vertexColors = true)),
-          batchDescriptors.push({
-            geometry: mergedGeometry,
-            material: batchMaterial,
-            castShadow: groupMesh.castShadow,
-            receiveShadow: groupMesh.receiveShadow,
-            renderOrder: groupMesh.renderOrder,
-            layers: groupMesh.layers.mask,
-          })
+        shouldTintVertices && (batchMaterial.color.setRGB(1, 1, 1), (batchMaterial.vertexColors = true))
+        batchDescriptors.push({
+          geometry: mergedGeometry,
+          material: batchMaterial,
+          castShadow: groupMesh.castShadow,
+          receiveShadow: groupMesh.receiveShadow,
+          renderOrder: groupMesh.renderOrder,
+          layers: groupMesh.layers.mask,
+        })
       }
       batchListByCacheKey.set(cacheKey, batchDescriptors)
-      for (const batchToTrack of batchDescriptors)
-        disposableResourceSet.add(batchToTrack.geometry), disposableResourceSet.add(batchToTrack.material)
+      for (const batchToTrack of batchDescriptors) {
+        disposableResourceSet.add(batchToTrack.geometry)
+        disposableResourceSet.add(batchToTrack.material)
+      }
     }
     for (const { object: removedMesh } of meshRecords) removedMesh.removeFromParent()
     for (const batchToInstantiate of batchDescriptors) {
       const batchedMesh = new threeApi.Mesh(batchToInstantiate.geometry, batchToInstantiate.material)
-      ;(batchedMesh.castShadow = batchToInstantiate.castShadow),
-        (batchedMesh.receiveShadow = batchToInstantiate.receiveShadow),
-        (batchedMesh.renderOrder = batchToInstantiate.renderOrder),
-        (batchedMesh.layers.mask = batchToInstantiate.layers),
-        Object.assign(batchedMesh.userData, {
-          furnitureBatchCompiled: true,
-          externalModelSharedGeometry: true,
-          externalModelSharedMaterial: true,
-          externalModelSharedTextures: true,
-        }),
-        modelClone.add(batchedMesh)
+      batchedMesh.castShadow = batchToInstantiate.castShadow
+      batchedMesh.receiveShadow = batchToInstantiate.receiveShadow
+      batchedMesh.renderOrder = batchToInstantiate.renderOrder
+      batchedMesh.layers.mask = batchToInstantiate.layers
+      Object.assign(batchedMesh.userData, {
+        furnitureBatchCompiled: true,
+        externalModelSharedGeometry: true,
+        externalModelSharedMaterial: true,
+        externalModelSharedTextures: true,
+      })
+      modelClone.add(batchedMesh)
     }
     return true
   }
@@ -703,10 +714,10 @@ export function createFurnitureBatchCache(threeApi: any, { geometryCache: geomet
     prepare: prepareBatches,
     dispose() {
       for (const resource of disposableResourceSet) resource.dispose()
-      disposableResourceSet.clear(),
-        (batchCacheByModel = new WeakMap()),
-        (geometrySignatureByGeometry = new WeakMap()),
-        (modelGeometrySetByModel = new WeakMap())
+      disposableResourceSet.clear()
+      batchCacheByModel = new WeakMap()
+      geometrySignatureByGeometry = new WeakMap()
+      modelGeometrySetByModel = new WeakMap()
     },
   }
 }
@@ -748,8 +759,8 @@ export function batchFurnitureMeshes(batchRoot: any, batchItemType: any) {
     const sourceMeshKey = buildStaticMaterialKey(batchSourceMesh)
     if (!sourceMeshKey) continue
     const batchKey = sourceMeshKey + ':' + buildGeometryKey(batchSourceMesh)
-    meshesByBatchKey.has(batchKey) || meshesByBatchKey.set(batchKey, []),
-      meshesByBatchKey.get(batchKey).push(batchSourceMesh)
+    meshesByBatchKey.has(batchKey) || meshesByBatchKey.set(batchKey, [])
+    meshesByBatchKey.get(batchKey).push(batchSourceMesh)
   }
   batchRoot.updateMatrixWorld(true)
   const invert = batchRoot.matrixWorld.clone().invert()
@@ -763,21 +774,21 @@ export function batchFurnitureMeshes(batchRoot: any, batchItemType: any) {
     if ((batchGeometries.forEach((batchGeometry: any) => batchGeometry.dispose()), !mergedBatchGeometry)) continue
     const batchTemplateMesh = batchMeshGroup[0],
       mergedBatchMesh = new THREE.Mesh(mergedBatchGeometry, batchTemplateMesh.material)
-    ;(mergedBatchMesh.castShadow = batchTemplateMesh.castShadow),
-      (mergedBatchMesh.receiveShadow = batchTemplateMesh.receiveShadow),
-      (mergedBatchMesh.renderOrder = batchTemplateMesh.renderOrder),
-      (mergedBatchMesh.userData = {
-        externalModelSharedMaterial: batchTemplateMesh.userData.externalModelSharedMaterial === true,
-      }),
-      batchMeshGroup.forEach((removedMesh: any, removedMeshIndex: any) => {
-        removedMesh.parent?.remove(removedMesh),
-          removedMesh.userData.externalModelSharedGeometry || removedMesh.geometry.dispose(),
-          removedMeshIndex > 0 &&
-            !removedMesh.userData.externalModelSharedMaterial &&
-            removedMesh.material !== batchTemplateMesh.material &&
-            removedMesh.material.dispose()
-      }),
-      batchRoot.add(mergedBatchMesh)
+    mergedBatchMesh.castShadow = batchTemplateMesh.castShadow
+    mergedBatchMesh.receiveShadow = batchTemplateMesh.receiveShadow
+    mergedBatchMesh.renderOrder = batchTemplateMesh.renderOrder
+    mergedBatchMesh.userData = {
+      externalModelSharedMaterial: batchTemplateMesh.userData.externalModelSharedMaterial === true,
+    }
+    batchMeshGroup.forEach((removedMesh: any, removedMeshIndex: any) => {
+      removedMesh.parent?.remove(removedMesh),
+        removedMesh.userData.externalModelSharedGeometry || removedMesh.geometry.dispose(),
+        removedMeshIndex > 0 &&
+          !removedMesh.userData.externalModelSharedMaterial &&
+          removedMesh.material !== batchTemplateMesh.material &&
+          removedMesh.material.dispose()
+    })
+    batchRoot.add(mergedBatchMesh)
   }
   batchRoot.userData.optimizationStats = {
     type: batchItemType,
@@ -966,8 +977,8 @@ export function mergeStaticItemMeshesCore(
             ? JSON.stringify(attributeSizePairs)
             : buildGeometryKey(staticMesh),
           staticBatchKey = candidateMeshKey + ':' + attributeSignatureJson + ':' + isEmulatedVertexColor
-        staticGroupsBySignature.has(staticBatchKey) || staticGroupsBySignature.set(staticBatchKey, []),
-          staticGroupsBySignature.get(staticBatchKey).push(staticMesh)
+        staticGroupsBySignature.has(staticBatchKey) || staticGroupsBySignature.set(staticBatchKey, [])
+        staticGroupsBySignature.get(staticBatchKey).push(staticMesh)
       })
   const mergeRootInverse = mergeSceneRoot.matrixWorld.clone().invert(),
     staticBatchStats: any[] = [],
@@ -1010,10 +1021,11 @@ export function mergeStaticItemMeshesCore(
             const positionVertexCount = mergedGeometryClone.attributes.position.count,
               componentArray = new Float32Array(positionVertexCount * 3),
               sourceMaterialColor = mergedSourceMesh.material.color
-            for (let colorVertexIndex = 0; colorVertexIndex < positionVertexCount; colorVertexIndex++)
-              (componentArray[colorVertexIndex * 3] = sourceMaterialColor.r),
-                (componentArray[colorVertexIndex * 3 + 1] = sourceMaterialColor.g),
-                (componentArray[colorVertexIndex * 3 + 2] = sourceMaterialColor.b)
+            for (let colorVertexIndex = 0; colorVertexIndex < positionVertexCount; colorVertexIndex++) {
+              componentArray[colorVertexIndex * 3] = sourceMaterialColor.r
+              componentArray[colorVertexIndex * 3 + 1] = sourceMaterialColor.g
+              componentArray[colorVertexIndex * 3 + 2] = sourceMaterialColor.b
+            }
             mergedGeometryClone.setAttribute('color', new THREE.BufferAttribute(componentArray, 3))
           }
           if (!mergedGeometryClone.index) {
@@ -1034,35 +1046,35 @@ export function mergeStaticItemMeshesCore(
       mergedMaterial = isVertexColorInjected ? representativeMesh.material.clone() : representativeMesh.material
     isVertexColorInjected && (mergedMaterial.color.setRGB(1, 1, 1), (mergedMaterial.vertexColors = true))
     const mergedMesh = new THREE.Mesh(mergedGeometry, mergedMaterial)
-    isEmbeddedStage && (mergedMesh.matrixAutoUpdate = false),
-      (mergedMesh.castShadow = representativeMesh.castShadow),
-      (mergedMesh.receiveShadow = representativeMesh.receiveShadow),
-      (mergedMesh.renderOrder = representativeMesh.renderOrder),
-      (mergedMesh.layers.mask = representativeMesh.layers.mask),
-      (mergedMesh.userData.externalModelSharedTextures =
-        representativeMesh.userData.externalModelSharedTextures === true),
-      (mergedMesh.userData.externalModelSharedMaterial =
-        !isVertexColorInjected && representativeMesh.userData.externalModelSharedMaterial === true),
-      (mergedMesh.userData.reflectionSimplifiable = isEmbeddedStage),
-      (mergedMesh.userData.modelLayer = 'items'),
-      (mergedMesh.userData.exportRole = 'plan')
-    for (const consumedMesh of staticGroup)
-      consumedMesh.parent?.remove(consumedMesh),
-        consumedMesh.userData.externalModelSharedGeometry || consumedMesh.geometry.dispose(),
-        consumedMesh.userData.externalModelSharedMaterial || disposableMaterialSet.add(consumedMesh.material)
-    mergeSceneRoot.add(mergedMesh),
-      staticBatchStats.push({
-        before: staticGroup.length,
-        after: 1,
-      })
+    isEmbeddedStage && (mergedMesh.matrixAutoUpdate = false)
+    mergedMesh.castShadow = representativeMesh.castShadow
+    mergedMesh.receiveShadow = representativeMesh.receiveShadow
+    mergedMesh.renderOrder = representativeMesh.renderOrder
+    mergedMesh.layers.mask = representativeMesh.layers.mask
+    mergedMesh.userData.externalModelSharedTextures = representativeMesh.userData.externalModelSharedTextures === true
+    mergedMesh.userData.externalModelSharedMaterial =
+      !isVertexColorInjected && representativeMesh.userData.externalModelSharedMaterial === true
+    mergedMesh.userData.reflectionSimplifiable = isEmbeddedStage
+    mergedMesh.userData.modelLayer = 'items'
+    mergedMesh.userData.exportRole = 'plan'
+    for (const consumedMesh of staticGroup) {
+      consumedMesh.parent?.remove(consumedMesh)
+      consumedMesh.userData.externalModelSharedGeometry || consumedMesh.geometry.dispose()
+      consumedMesh.userData.externalModelSharedMaterial || disposableMaterialSet.add(consumedMesh.material)
+    }
+    mergeSceneRoot.add(mergedMesh)
+    staticBatchStats.push({
+      before: staticGroup.length,
+      after: 1,
+    })
   }
   for (const { group: leftoverGroup } of mergeItemEntries) {
     let hasRenderableChild = false
     leftoverGroup.traverse((leftoverChild: any) => {
       ;(leftoverChild.isMesh || leftoverChild.isLine || leftoverChild.isPoints || leftoverChild.isSprite) &&
         (hasRenderableChild = true)
-    }),
-      leftoverGroup.parent === mergeSceneRoot && !hasRenderableChild && mergeSceneRoot.remove(leftoverGroup)
+    })
+    leftoverGroup.parent === mergeSceneRoot && !hasRenderableChild && mergeSceneRoot.remove(leftoverGroup)
   }
   const retainedMaterialSet = new Set()
   mergeSceneRoot.traverse((materialHolder: any) => {
@@ -1086,5 +1098,45 @@ export function mergeStaticItemMeshesCore(
         ),
       ))),
     staticBatchStats
+  )
+}
+
+export function addCylinderMesh(
+  cylinderParent: any,
+  cylinderRadiusTop: any,
+  cylinderRadiusBottom: any,
+  cylinderHeight: any,
+  cylinderX: any,
+  cylinderY: any,
+  cylinderZ: any,
+  cylinderColor: any,
+  cylinderOptions: CylinderMeshOptions = {},
+) {
+  const cylinderMaterial = new THREE.MeshStandardMaterial({
+      color: cylinderColor,
+      roughness: cylinderOptions.roughness ?? 0.62,
+      metalness: cylinderOptions.metalness ?? 0.03,
+      transparent: !!cylinderOptions.transparent,
+      opacity: cylinderOptions.opacity ?? 1,
+      depthWrite: cylinderOptions.depthWrite ?? true,
+    }),
+    cylinderMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(
+        cylinderRadiusTop,
+        cylinderRadiusBottom,
+        cylinderHeight,
+        cylinderOptions.segments ?? 24,
+      ),
+      cylinderMaterial,
+    )
+  cylinderOptions.themeSlot && (cylinderMaterial.userData.hbMaterialSlot = cylinderOptions.themeSlot)
+  return (
+    cylinderMesh.position.set(cylinderX, cylinderY, cylinderZ),
+    cylinderOptions.rotationX && (cylinderMesh.rotation.x = cylinderOptions.rotationX),
+    cylinderOptions.rotationZ && (cylinderMesh.rotation.z = cylinderOptions.rotationZ),
+    (cylinderMesh.castShadow = cylinderOptions.castShadow !== false),
+    (cylinderMesh.receiveShadow = cylinderOptions.receiveShadow !== false),
+    cylinderParent.add(cylinderMesh),
+    cylinderMesh
   )
 }

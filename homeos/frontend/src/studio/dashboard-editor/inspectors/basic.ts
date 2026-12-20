@@ -1,6 +1,7 @@
 import { clampNumber, roundField } from '../editor'
 export function setInspectorToggle(buttonElement: any, isHidden: any) {
-  buttonElement.setAttribute('aria-pressed', String(isHidden)), (buttonElement.textContent = isHidden ? '隐藏' : '显示')
+  buttonElement.setAttribute('aria-pressed', String(isHidden))
+  buttonElement.textContent = isHidden ? '隐藏' : '显示'
 }
 export function iconButtonEffectInspectorLayer(_options: Record<string, any> = {}, effect = '') {
   return effect === 'button' || effect === 'effect' ? effect : 'button'

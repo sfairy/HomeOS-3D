@@ -25,27 +25,6 @@ import {
   tracePartitionedPolygonLoops as geometryTracePartitionedPolygonLoops,
 } from './geometry'
 
-/** 一档色档对应的明度偏移（相对 1.0 的乘数）。±5 档 → 约 ±30%。 */
-const FLOOR_TONE_STEP = 0.06
-
-/** 每种铺面的基线参数。`theme` 没有自己的基线：它由场景风格决定。 */
-type FloorFinishProfile = {
-  /** 贴图资源 id（由资源层解析成 URL；这里是稳定键）。 */
-  texture: string
-  /** 纹理在 1m × 1m 内的重复次数（木地板条 vs 瓷砖）。 */
-  tileRepeat: number
-  /** 基线粗糙度（木地板更哑光，瓷砖更亮）。 */
-  roughness: number
-  /** 基线明度乘数。 */
-  brightness: number
-}
-
-/** 木地板与瓷砖的基线。 */
-const FLOOR_FINISH_PROFILES: Readonly<Record<FloorToneKind, FloorFinishProfile>> = Object.freeze({
-  wood: { texture: 'floor-wood', tileRepeat: 1, roughness: 0.72, brightness: 1 },
-  tile: { texture: 'floor-tile', tileRepeat: 2, roughness: 0.38, brightness: 1 },
-})
-
 /**
  * `theme` 铺面在各场景风格下的落点。
  *
@@ -76,70 +55,6 @@ export function clampFloorTone(tone: unknown): number {
   const parsed = Number(tone)
   if (!Number.isFinite(parsed)) return 0
   return Math.max(-FLOOR_TONE_LIMIT, Math.min(FLOOR_TONE_LIMIT, Math.round(parsed)))
-}
-
-/**
- * 色档 → 明度乘数（0 档为 1，正档更亮、负档更暗）。
- *
- * `+5` 以内与完全一致（`1 + tone × 0.06`）。超过 `+5` 时按基色剩余亮度压缩：
- * 瓷砖的基色本来就亮，再线性加 15 档会把砖缝一起推成白色，纹理消失。
- *
- * @param baseLightness 基色 HSL 明度（0–1，缺省 0 表示「按满量程线性」）。
- */
-function floorToneBrightness(tone: number, baseLightness = 0): number {
-  const clampedTone = clampFloorTone(tone),
-    compressedTone =
-      clampedTone > FLOOR_TONE_LINEAR_LIMIT
-        ? FLOOR_TONE_LINEAR_LIMIT + (clampedTone - FLOOR_TONE_LINEAR_LIMIT) * floorToneCompressionRatio(baseLightness)
-        : clampedTone
-  return Number((1 + compressedTone * FLOOR_TONE_STEP).toFixed(4))
-}
-
-/**
- * `+5` 以上的压缩比（0–1）：基色越亮，可用余量越小。
- *
- * 上游口径：`headroom = (1 − L − 0.029) × 100`（0.029 是瓷砖砖缝的暗部偏移），
- * 夹到 `[5, 20]` 后再摊到 15 档上。基色亮度未知时取 0 → 余量顶格 → 压缩比 1（纯线性）。
- */
-function floorToneCompressionRatio(baseLightness = 0): number {
-  const headroom = (1 - baseLightness - 0.029) * 100,
-    allowedMaxTone = Math.max(FLOOR_TONE_LINEAR_LIMIT, Math.min(FLOOR_TONE_LIMIT, headroom))
-  return Number(((allowedMaxTone - FLOOR_TONE_LINEAR_LIMIT) / (FLOOR_TONE_LIMIT - FLOOR_TONE_LINEAR_LIMIT)).toFixed(4))
-}
-
-/** 最终材质参数：铺面基线 × 场景风格亮度 × 色档亮度。 */
-type FloorMaterialParams = FloorFinishProfile & {
-  /** 最终明度乘数（已合成三者）。 */
-  brightness: number
-  /** 是否使用了自定义色档（供 UI 显示「已调整」）。 */
-  toned: boolean
-}
-
-/**
- * 算出一个分区实际使用的材质参数。
- *
- * @param finish        分区铺面
- * @param tone          该分区所在层、该 `toneKind` 的色档
- * @param sceneStyle    当前场景风格（只影响 `theme` 铺面）
- * @param baseLightness 基色 HSL 明度（0–1）；只有 `+5` 以上会用到，用于压缩亮部增量
- */
-function floorMaterialParams(
-  finish: FloorFinish,
-  tone: number,
-  sceneStyle = 'default',
-  baseLightness = 0,
-): FloorMaterialParams {
-  const toneKind = floorFinishToneKind(finish, sceneStyle)
-  const profile = FLOOR_FINISH_PROFILES[toneKind]
-  const themeBrightness = finish === 'theme' ? (THEME_FLOOR_BY_SCENE_STYLE[sceneStyle]?.brightness ?? 1) : 1
-  const toneValue = floorFinishSupportsTone(finish) ? clampFloorTone(tone) : 0
-  return {
-    ...profile,
-    brightness: Number(
-      (profile.brightness * themeBrightness * floorToneBrightness(toneValue, baseLightness)).toFixed(4),
-    ),
-    toned: floorFinishSupportsTone(finish) && toneValue !== 0,
-  }
 }
 
 export function floorOpeningPolygon(opening: any, scale: any) {
@@ -207,14 +122,9 @@ export type FloorToneStyle = (typeof FLOOR_TONE_STYLES)[number]
 /**
  * 色档上下限（`-20..20`，0 为「默认」）。
  *
- * 从 ±5 扩到 ±20：+5 以内仍是线性明度（`FLOOR_TONE_STEP` 一档 6%），
- * 超过 +5 之后按「基色剩余亮度」压缩，避免瓷砖被推到纯白而把砖缝吃掉
- * （见 `floorToneCompressionRatio`）。下限不压缩：越暗越不会丢纹理。
+ * 色档范围 `-20..20`，0 为默认。
  */
 export const FLOOR_TONE_LIMIT = 20
-
-/** 线性区上界：`0..5` 一档 6%，与完全一致。 */
-const FLOOR_TONE_LINEAR_LIMIT = 5
 
 /** 只有木地板与瓷砖允许调深浅；`theme` 的深浅由场景风格决定。 */
 export type FloorToneKind = Exclude<FloorFinish, 'theme'>
@@ -421,45 +331,11 @@ export function regionToneForStyle(
   return clampFloorTone(legacyTones[floorFinishToneKind(region.finish, style)] ?? 0)
 }
 
-/** 一个分区最终要画的板。 */
-type FloorRegionPlate = {
-  regionId: string
-  outline: FloorPoint[]
-  holes: FloorPoint[][]
-  /** 该分区实际使用的材质参数（明度/粗糙度/贴图键）。 */
-  params: FloorMaterialParams
-  /** 铺面类型，供渲染层挑贴图。 */
-  finish: FloorFinish
-  /** 分区高差（厘米），缺省 0。 */
-  levelCm?: number
-}
-
 /** 楼层记录里本模块用到的字段（避免把整份 appCtx 类型拖进来）。 */
 export type FloorRenderRecord = {
   floorRegions?: unknown
   floorFinishTones?: unknown
   underfloorHeating?: unknown
-}
-
-export function resolveFloorRegionPlates(
-  floorRecord: FloorRenderRecord | null | undefined,
-  sceneStyle = 'default',
-): FloorRegionPlate[] | null {
-  const regions = normalizeFloorRegions(floorRecord?.floorRegions)
-  if (regions.length === 0) return null
-  // 旧文档只有楼层级色档：读出来当兜底，新文档的分区自己有 `tones` 时优先用它。
-  const legacyTones = normalizeFloorTones(floorRecord?.floorFinishTones)
-  return regions.map((region) => {
-    const tone = regionToneForStyle(region, sceneStyle, legacyTones)
-    return {
-      regionId: region.id,
-      outline: region.outline,
-      holes: region.holes,
-      finish: region.finish,
-      ...(region.levelCm ? { levelCm: region.levelCm } : {}),
-      params: floorMaterialParams(region.finish, tone, sceneStyle),
-    }
-  })
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -571,12 +447,18 @@ function snapRegionsToBoundaries(
       result = point
     for (const [vertex] of edges) {
       const vertexDistance = geometryDistance(point, vertex)
-      if (vertexDistance < nearestDistance) (nearestDistance = vertexDistance), (result = vertex)
+      if (vertexDistance < nearestDistance) {
+        nearestDistance = vertexDistance
+        result = vertex
+      }
     }
     if (result !== point) return result
     for (const [start, end] of edges) {
       const projection = geometryProjectPointToSegment(point, start, end)
-      if (projection.distance < nearestDistance) (nearestDistance = projection.distance), (result = projection.point)
+      if (projection.distance < nearestDistance) {
+        nearestDistance = projection.distance
+        result = projection.point
+      }
     }
     return result
   }

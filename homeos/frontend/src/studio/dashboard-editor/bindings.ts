@@ -23,7 +23,7 @@ interface DateInspectorSubmitDeps {
 }
 
 export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
-  for (const onDateInspectorFormSubmit of document.querySelectorAll('.component-action-controls'))
+  for (const onDateInspectorFormSubmit of document.querySelectorAll('.component-action-controls')) {
     onDateInspectorFormSubmit.addEventListener('click', (dateInspectorSubmitEvent) => {
       const onWeatherInspectorFormSubmitElement = (dateInspectorSubmitEvent.target as Element).closest<HTMLElement>(
         '[data-hidden-content-clickable]',
@@ -186,120 +186,120 @@ export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
                 relatedEntities: manualRelatedEntityConfig([]),
               })
         })
-    }),
-      onDateInspectorFormSubmit.addEventListener('change', (onPanelFrameInspectorFormSubmit) => {
-        const popupSourceElement = (onPanelFrameInspectorFormSubmit.target as Element).closest<HTMLElement>(
-            '[data-popup-source], [data-popup-entity], [data-popup-custom]',
-          ),
-          panelFrameInspectorSubmitEventElement = popupSourceElement?.closest<HTMLElement>('[data-action-trigger]')
-        if (popupSourceElement && panelFrameInspectorSubmitEventElement && deps.selectedComponentId) {
-          const actionTriggerKey = panelFrameInspectorSubmitEventElement.dataset.actionTrigger
-          deps.mutateDocument((panelFrameInspectorSubmitEvent: any) => {
-            const panelFrameInspectorSubmitEventState = findComponent(
-              panelFrameInspectorSubmitEvent,
-              deps.selectedComponentId,
-            )?.component
-            if (!panelFrameInspectorSubmitEventState || !['tap', 'doubleTap', 'hold'].includes(actionTriggerKey!))
-              return
-            const panelFrameInspectorSubmitEventValue =
-                panelFrameInspectorSubmitEventElement.querySelector<HTMLSelectElement>('[data-popup-source]')!.value,
-              panelFrameInspectorSubmitEventConfig: {
-                popupSource: string
-                entityId?: string
-                popupId?: string
-              } = {
-                popupSource: panelFrameInspectorSubmitEventValue,
-              }
-            panelFrameInspectorSubmitEventValue === 'entity' &&
-              (panelFrameInspectorSubmitEventConfig.entityId =
-                panelFrameInspectorSubmitEventElement.querySelector<HTMLInputElement>('[data-popup-entity]')!.value),
-              panelFrameInspectorSubmitEventValue === 'custom' &&
-                (panelFrameInspectorSubmitEventConfig.popupId =
-                  panelFrameInspectorSubmitEventElement.querySelector<HTMLSelectElement>('[data-popup-custom]')!.value),
-              (panelFrameInspectorSubmitEventState.actions = {
-                ...(panelFrameInspectorSubmitEventState.actions || {}),
-                [actionTriggerKey!]: {
-                  type: 'more-info',
-                  data: panelFrameInspectorSubmitEventConfig,
-                },
-              })
-          })
-          return
+    })
+    onDateInspectorFormSubmit.addEventListener('change', (onPanelFrameInspectorFormSubmit) => {
+      const popupSourceElement = (onPanelFrameInspectorFormSubmit.target as Element).closest<HTMLElement>(
+          '[data-popup-source], [data-popup-entity], [data-popup-custom]',
+        ),
+        panelFrameInspectorSubmitEventElement = popupSourceElement?.closest<HTMLElement>('[data-action-trigger]')
+      if (popupSourceElement && panelFrameInspectorSubmitEventElement && deps.selectedComponentId) {
+        const actionTriggerKey = panelFrameInspectorSubmitEventElement.dataset.actionTrigger
+        deps.mutateDocument((panelFrameInspectorSubmitEvent: any) => {
+          const panelFrameInspectorSubmitEventState = findComponent(
+            panelFrameInspectorSubmitEvent,
+            deps.selectedComponentId,
+          )?.component
+          if (!panelFrameInspectorSubmitEventState || !['tap', 'doubleTap', 'hold'].includes(actionTriggerKey!)) return
+          const panelFrameInspectorSubmitEventValue =
+              panelFrameInspectorSubmitEventElement.querySelector<HTMLSelectElement>('[data-popup-source]')!.value,
+            panelFrameInspectorSubmitEventConfig: {
+              popupSource: string
+              entityId?: string
+              popupId?: string
+            } = {
+              popupSource: panelFrameInspectorSubmitEventValue,
+            }
+          panelFrameInspectorSubmitEventValue === 'entity' &&
+            (panelFrameInspectorSubmitEventConfig.entityId =
+              panelFrameInspectorSubmitEventElement.querySelector<HTMLInputElement>('[data-popup-entity]')!.value),
+            panelFrameInspectorSubmitEventValue === 'custom' &&
+              (panelFrameInspectorSubmitEventConfig.popupId =
+                panelFrameInspectorSubmitEventElement.querySelector<HTMLSelectElement>('[data-popup-custom]')!.value),
+            (panelFrameInspectorSubmitEventState.actions = {
+              ...(panelFrameInspectorSubmitEventState.actions || {}),
+              [actionTriggerKey!]: {
+                type: 'more-info',
+                data: panelFrameInspectorSubmitEventConfig,
+              },
+            })
+        })
+        return
+      }
+      const actionTargetElement = (onPanelFrameInspectorFormSubmit.target as Element).closest<HTMLSelectElement>(
+          '[data-action-target]',
+        ),
+        onNavigationInspectorFormSubmitElement = actionTargetElement?.closest<HTMLElement>('[data-action-trigger]'),
+        onNavigationInspectorFormSubmitValue = deps.selectedComponentId
+      if (!actionTargetElement || !onNavigationInspectorFormSubmitElement || !onNavigationInspectorFormSubmitValue)
+        return
+      const actionTriggerKey = onNavigationInspectorFormSubmitElement.dataset.actionTrigger
+      ;['tap', 'doubleTap', 'hold'].includes(actionTriggerKey!) &&
+        deps.mutateDocument((onNavigationInspectorFormSubmit: any) => {
+          const navigationInspectorSubmitEventState = findComponent(
+            onNavigationInspectorFormSubmit,
+            onNavigationInspectorFormSubmitValue,
+          )?.component
+          !navigationInspectorSubmitEventState ||
+            !onNavigationInspectorFormSubmit.pages.some(
+              (navigationInspectorSubmitEvent: any) =>
+                navigationInspectorSubmitEvent.path === actionTargetElement.value,
+            ) ||
+            ((navigationInspectorSubmitEventState.actions = {
+              ...(navigationInspectorSubmitEventState.actions || {}),
+              [actionTriggerKey!]: {
+                type: 'navigate',
+                target: actionTargetElement.value,
+              },
+            }),
+            navigationInspectorSubmitEventState.type === 'navigation-button' &&
+              (navigationInspectorSubmitEventState.properties = {
+                ...(navigationInspectorSubmitEventState.properties || {}),
+                targetPage: actionTargetElement.value,
+              }))
+        })
+    })
+    onDateInspectorFormSubmit.addEventListener('click', (bindDocumentSection) => {
+      const navigationInspectorSubmitEventElement = (bindDocumentSection.target as Element).closest<HTMLButtonElement>(
+          '[data-popup-preview]',
+        ),
+        bindDocumentSectionElement = navigationInspectorSubmitEventElement?.closest('[data-action-trigger]'),
+        entryState = deps.removedComponent()
+      if (
+        !navigationInspectorSubmitEventElement ||
+        !bindDocumentSectionElement ||
+        !entryState ||
+        navigationInspectorSubmitEventElement.disabled
+      )
+        return
+      if (deps.editorMode !== 'edit') {
+        deps.handleOperationError(new Error('请切换到编辑模式后再预览弹窗。'))
+        return
+      }
+      const entrySectionSelect =
+          bindDocumentSectionElement.querySelector<HTMLSelectElement>('[data-popup-source]')!.value,
+        onDocumentClickState: {
+          popupSource: string
+          entityId?: string
+          popupId?: string
+        } = {
+          popupSource: entrySectionSelect,
         }
-        const actionTargetElement = (onPanelFrameInspectorFormSubmit.target as Element).closest<HTMLSelectElement>(
-            '[data-action-target]',
-          ),
-          onNavigationInspectorFormSubmitElement = actionTargetElement?.closest<HTMLElement>('[data-action-trigger]'),
-          onNavigationInspectorFormSubmitValue = deps.selectedComponentId
-        if (!actionTargetElement || !onNavigationInspectorFormSubmitElement || !onNavigationInspectorFormSubmitValue)
-          return
-        const actionTriggerKey = onNavigationInspectorFormSubmitElement.dataset.actionTrigger
-        ;['tap', 'doubleTap', 'hold'].includes(actionTriggerKey!) &&
-          deps.mutateDocument((onNavigationInspectorFormSubmit: any) => {
-            const navigationInspectorSubmitEventState = findComponent(
-              onNavigationInspectorFormSubmit,
-              onNavigationInspectorFormSubmitValue,
-            )?.component
-            !navigationInspectorSubmitEventState ||
-              !onNavigationInspectorFormSubmit.pages.some(
-                (navigationInspectorSubmitEvent: any) =>
-                  navigationInspectorSubmitEvent.path === actionTargetElement.value,
-              ) ||
-              ((navigationInspectorSubmitEventState.actions = {
-                ...(navigationInspectorSubmitEventState.actions || {}),
-                [actionTriggerKey!]: {
-                  type: 'navigate',
-                  target: actionTargetElement.value,
-                },
-              }),
-              navigationInspectorSubmitEventState.type === 'navigation-button' &&
-                (navigationInspectorSubmitEventState.properties = {
-                  ...(navigationInspectorSubmitEventState.properties || {}),
-                  targetPage: actionTargetElement.value,
-                }))
-          })
-      }),
-      onDateInspectorFormSubmit.addEventListener('click', (bindDocumentSection) => {
-        const navigationInspectorSubmitEventElement = (
-            bindDocumentSection.target as Element
-          ).closest<HTMLButtonElement>('[data-popup-preview]'),
-          bindDocumentSectionElement = navigationInspectorSubmitEventElement?.closest('[data-action-trigger]'),
-          entryState = deps.removedComponent()
-        if (
-          !navigationInspectorSubmitEventElement ||
-          !bindDocumentSectionElement ||
-          !entryState ||
-          navigationInspectorSubmitEventElement.disabled
-        )
-          return
-        if (deps.editorMode !== 'edit') {
-          deps.handleOperationError(new Error('请切换到编辑模式后再预览弹窗。'))
-          return
-        }
-        const entrySectionSelect =
-            bindDocumentSectionElement.querySelector<HTMLSelectElement>('[data-popup-source]')!.value,
-          onDocumentClickState: {
-            popupSource: string
-            entityId?: string
-            popupId?: string
-          } = {
-            popupSource: entrySectionSelect,
-          }
-        entrySectionSelect === 'entity' &&
-          (onDocumentClickState.entityId =
-            bindDocumentSectionElement.querySelector<HTMLInputElement>('[data-popup-entity]')!.value),
-          entrySectionSelect === 'custom' &&
-            (onDocumentClickState.popupId =
-              bindDocumentSectionElement.querySelector<HTMLSelectElement>('[data-popup-custom]')!.value)
-        try {
-          deps.ensureEditorRenderer().previewAction(entryState, {
-            type: 'more-info',
-            data: onDocumentClickState,
-          })
-        } catch (onDocumentClick: any) {
-          deps.handleOperationError(onDocumentClick)
-        }
-      })
+      entrySectionSelect === 'entity' &&
+        (onDocumentClickState.entityId =
+          bindDocumentSectionElement.querySelector<HTMLInputElement>('[data-popup-entity]')!.value),
+        entrySectionSelect === 'custom' &&
+          (onDocumentClickState.popupId =
+            bindDocumentSectionElement.querySelector<HTMLSelectElement>('[data-popup-custom]')!.value)
+      try {
+        deps.ensureEditorRenderer().previewAction(entryState, {
+          type: 'more-info',
+          data: onDocumentClickState,
+        })
+      } catch (onDocumentClick: any) {
+        deps.handleOperationError(onDocumentClick)
+      }
+    })
+  }
 }
 
 // 从编辑器单体迁出（P4 studio 拆分，语句级切片）。document 级点击兜底：点空白处关闭实体选择弹层与检视面板
@@ -373,226 +373,226 @@ export function attachDocumentEntityPickerDismiss(deps: DocumentEntityPickerDism
           bubbles: true,
         }),
       ))
-  }),
-    document.addEventListener('input', (documentInputEvent) => {
-      const entitySearchField = (documentInputEvent.target as Element).closest<HTMLInputElement>(
-          '[data-popup-entity-search]',
-        ),
-        searchTriggerHost = entitySearchField?.closest('[data-action-trigger]')
-      !entitySearchField ||
-        !searchTriggerHost ||
-        (deps.renderPopupEntityOptions(searchTriggerHost, entitySearchField.value),
-        deps.positionPopupEntityMenu(searchTriggerHost))
-    }),
-    deps.iconButtonPreviewDetailsElement.addEventListener('click', () => {
-      const previewIconComponent = deps.removedComponent(),
-        previewIconEntityId = previewIconComponent?.bindings?.entity?.entityId || ''
-      if (!(previewIconComponent?.type !== 'icon-button' || !previewIconEntityId))
-        try {
-          deps.ensureEditorRenderer().showEntityDetails(previewIconComponent, {
-            preview: true,
-          })
-        } catch (onAirConditionerPreviewDetailsButtonClick: any) {
-          deps.handleOperationError(onAirConditionerPreviewDetailsButtonClick)
-        }
-    }),
-    deps.airConditionerPreviewDetailsElement.addEventListener('click', () => {
-      const previewAirConditioner = deps.removedComponent(),
-        previewAcEntityId = previewAirConditioner?.bindings?.entity?.entityId || ''
-      if (!(previewAirConditioner?.type !== 'air-conditioner' || !previewAcEntityId))
-        try {
-          deps.ensureEditorRenderer().showEntityDetails(previewAirConditioner, {
-            preview: true,
-          })
-        } catch (onImageLayoutOptionsClick: any) {
-          deps.handleOperationError(onImageLayoutOptionsClick)
-        }
-    }),
-    deps.imageLayoutOptionsElement.addEventListener('click', (imageLayoutClickEvent: any) => {
-      const imageLayoutOptionElementElement = imageLayoutClickEvent.target.closest('[data-image-layout]'),
-        layoutComponentId = deps.selectedComponentId
-      if (!imageLayoutOptionElementElement || !layoutComponentId) return
-      const requestedLayout = imageLayoutOptionElementElement.dataset.imageLayout === 'fill' ? 'fill' : 'free',
-        layoutComponent = deps.removedComponent(),
-        currentLayout = layoutComponent?.properties?.layoutMode === 'fill' ? 'fill' : 'free'
-      !layoutComponent ||
-        layoutComponent.type !== 'image' ||
-        currentLayout === requestedLayout ||
-        deps.mutateDocument((layoutDraftDocument: any) => {
-          const savedFreeLayout = findComponent(layoutDraftDocument, layoutComponentId)?.component
-          if (!savedFreeLayout || savedFreeLayout.type !== 'image') return
-          if (
-            ((savedFreeLayout.properties = {
-              ...(savedFreeLayout.properties || {}),
-              fit: 'contain',
-            }),
-            (savedFreeLayout.style = {
-              ...(savedFreeLayout.style || {}),
-            }),
-            requestedLayout === 'fill')
-          ) {
-            ;(savedFreeLayout.properties.freeLayout = {
-              position: clone(savedFreeLayout.position || {}),
-              scale: clampNumber(Number(savedFreeLayout.style.scale || 1), 0.01, 5),
-            }),
-              (savedFreeLayout.properties.layoutMode = 'fill'),
-              (savedFreeLayout.position = {
-                ...(savedFreeLayout.position || {}),
-                x: 0,
-                y: 0,
-                width: Number(layoutDraftDocument.canvas?.width || 2778),
-                height: Number(layoutDraftDocument.canvas?.height || 1940),
-                rotation: 0,
-              }),
-              (savedFreeLayout.style.scale = 1)
-            return
-          }
-          const rememberedFreeLayout = savedFreeLayout.properties.freeLayout
-          if (((savedFreeLayout.properties.layoutMode = 'free'), rememberedFreeLayout?.position))
-            (savedFreeLayout.position = clone(rememberedFreeLayout.position)),
-              (savedFreeLayout.style.scale = clampNumber(Number(rememberedFreeLayout.scale || 1), 0.01, 5))
-          else {
-            const naturalImageWidth = Number(
-                savedFreeLayout.properties.naturalWidth || savedFreeLayout.position?.width || 100,
-              ),
-              naturalImageHeight = Number(
-                savedFreeLayout.properties.naturalHeight || savedFreeLayout.position?.height || 100,
-              ),
-              imageCanvasWidth = Number(layoutDraftDocument.canvas?.width || 2778),
-              imageCanvasHeight = Number(layoutDraftDocument.canvas?.height || 1940)
-            ;(savedFreeLayout.position = {
+  })
+  document.addEventListener('input', (documentInputEvent) => {
+    const entitySearchField = (documentInputEvent.target as Element).closest<HTMLInputElement>(
+        '[data-popup-entity-search]',
+      ),
+      searchTriggerHost = entitySearchField?.closest('[data-action-trigger]')
+    !entitySearchField ||
+      !searchTriggerHost ||
+      (deps.renderPopupEntityOptions(searchTriggerHost, entitySearchField.value),
+      deps.positionPopupEntityMenu(searchTriggerHost))
+  })
+  deps.iconButtonPreviewDetailsElement.addEventListener('click', () => {
+    const previewIconComponent = deps.removedComponent(),
+      previewIconEntityId = previewIconComponent?.bindings?.entity?.entityId || ''
+    if (!(previewIconComponent?.type !== 'icon-button' || !previewIconEntityId))
+      try {
+        deps.ensureEditorRenderer().showEntityDetails(previewIconComponent, {
+          preview: true,
+        })
+      } catch (onAirConditionerPreviewDetailsButtonClick: any) {
+        deps.handleOperationError(onAirConditionerPreviewDetailsButtonClick)
+      }
+  })
+  deps.airConditionerPreviewDetailsElement.addEventListener('click', () => {
+    const previewAirConditioner = deps.removedComponent(),
+      previewAcEntityId = previewAirConditioner?.bindings?.entity?.entityId || ''
+    if (!(previewAirConditioner?.type !== 'air-conditioner' || !previewAcEntityId))
+      try {
+        deps.ensureEditorRenderer().showEntityDetails(previewAirConditioner, {
+          preview: true,
+        })
+      } catch (onImageLayoutOptionsClick: any) {
+        deps.handleOperationError(onImageLayoutOptionsClick)
+      }
+  })
+  deps.imageLayoutOptionsElement.addEventListener('click', (imageLayoutClickEvent: any) => {
+    const imageLayoutOptionElementElement = imageLayoutClickEvent.target.closest('[data-image-layout]'),
+      layoutComponentId = deps.selectedComponentId
+    if (!imageLayoutOptionElementElement || !layoutComponentId) return
+    const requestedLayout = imageLayoutOptionElementElement.dataset.imageLayout === 'fill' ? 'fill' : 'free',
+      layoutComponent = deps.removedComponent(),
+      currentLayout = layoutComponent?.properties?.layoutMode === 'fill' ? 'fill' : 'free'
+    !layoutComponent ||
+      layoutComponent.type !== 'image' ||
+      currentLayout === requestedLayout ||
+      deps.mutateDocument((layoutDraftDocument: any) => {
+        const savedFreeLayout = findComponent(layoutDraftDocument, layoutComponentId)?.component
+        if (!savedFreeLayout || savedFreeLayout.type !== 'image') return
+        if (
+          ((savedFreeLayout.properties = {
+            ...(savedFreeLayout.properties || {}),
+            fit: 'contain',
+          }),
+          (savedFreeLayout.style = {
+            ...(savedFreeLayout.style || {}),
+          }),
+          requestedLayout === 'fill')
+        ) {
+          ;(savedFreeLayout.properties.freeLayout = {
+            position: clone(savedFreeLayout.position || {}),
+            scale: clampNumber(Number(savedFreeLayout.style.scale || 1), 0.01, 5),
+          }),
+            (savedFreeLayout.properties.layoutMode = 'fill'),
+            (savedFreeLayout.position = {
               ...(savedFreeLayout.position || {}),
-              x: (imageCanvasWidth - naturalImageWidth) / 2,
-              y: (imageCanvasHeight - naturalImageHeight) / 2,
-              width: naturalImageWidth,
-              height: naturalImageHeight,
+              x: 0,
+              y: 0,
+              width: Number(layoutDraftDocument.canvas?.width || 2778),
+              height: Number(layoutDraftDocument.canvas?.height || 1940),
               rotation: 0,
             }),
-              (savedFreeLayout.style.scale = 1)
-          }
-          delete savedFreeLayout.properties.freeLayout
-        })
-    }),
-    deps.imageInspectorElement.addEventListener('input', (imageInspectorInputEvent: any) => {
-      const inspectedImage = deps.removedComponent()
-      if (!inspectedImage || inspectedImage.type !== 'image') return
-      const editedFieldInput = imageInspectorInputEvent.target
-      if (String(editedFieldInput.value).trim() === '') return
-      const fieldNumberValue = Number(editedFieldInput.value)
-      if (!Number.isFinite(fieldNumberValue)) return
-      const canvasPixelWidth = Number(deps.activeProject.document.canvas.width || 2778),
-        canvasPixelHeight = Number(deps.activeProject.document.canvas.height || 1940),
-        imagePositionWidth = Number(inspectedImage.position?.width || 100),
-        imagePositionHeight = Number(inspectedImage.position?.height || 100)
-      if (editedFieldInput === deps.imageOpacityInputElement) {
-        const clampedOpacity = clampNumber(fieldNumberValue, 0, 100)
-        deps.editorRenderer?.previewComponentProperties(inspectedImage.id, {
-          opacity: clampedOpacity / 100,
+            (savedFreeLayout.style.scale = 1)
+          return
+        }
+        const rememberedFreeLayout = savedFreeLayout.properties.freeLayout
+        if (((savedFreeLayout.properties.layoutMode = 'free'), rememberedFreeLayout?.position))
+          (savedFreeLayout.position = clone(rememberedFreeLayout.position)),
+            (savedFreeLayout.style.scale = clampNumber(Number(rememberedFreeLayout.scale || 1), 0.01, 5))
+        else {
+          const naturalImageWidth = Number(
+              savedFreeLayout.properties.naturalWidth || savedFreeLayout.position?.width || 100,
+            ),
+            naturalImageHeight = Number(
+              savedFreeLayout.properties.naturalHeight || savedFreeLayout.position?.height || 100,
+            ),
+            imageCanvasWidth = Number(layoutDraftDocument.canvas?.width || 2778),
+            imageCanvasHeight = Number(layoutDraftDocument.canvas?.height || 1940)
+          ;(savedFreeLayout.position = {
+            ...(savedFreeLayout.position || {}),
+            x: (imageCanvasWidth - naturalImageWidth) / 2,
+            y: (imageCanvasHeight - naturalImageHeight) / 2,
+            width: naturalImageWidth,
+            height: naturalImageHeight,
+            rotation: 0,
+          }),
+            (savedFreeLayout.style.scale = 1)
+        }
+        delete savedFreeLayout.properties.freeLayout
+      })
+  })
+  deps.imageInspectorElement.addEventListener('input', (imageInspectorInputEvent: any) => {
+    const inspectedImage = deps.removedComponent()
+    if (!inspectedImage || inspectedImage.type !== 'image') return
+    const editedFieldInput = imageInspectorInputEvent.target
+    if (String(editedFieldInput.value).trim() === '') return
+    const fieldNumberValue = Number(editedFieldInput.value)
+    if (!Number.isFinite(fieldNumberValue)) return
+    const canvasPixelWidth = Number(deps.activeProject.document.canvas.width || 2778),
+      canvasPixelHeight = Number(deps.activeProject.document.canvas.height || 1940),
+      imagePositionWidth = Number(inspectedImage.position?.width || 100),
+      imagePositionHeight = Number(inspectedImage.position?.height || 100)
+    if (editedFieldInput === deps.imageOpacityInputElement) {
+      const clampedOpacity = clampNumber(fieldNumberValue, 0, 100)
+      deps.editorRenderer?.previewComponentProperties(inspectedImage.id, {
+        opacity: clampedOpacity / 100,
+      })
+    } else {
+      if (editedFieldInput === deps.imageLeftInputElement) {
+        const leftPercent = clampNumber(fieldNumberValue, 0, 100)
+        deps.editorRenderer?.previewComponentTransform(inspectedImage.id, {
+          x: (canvasPixelWidth * leftPercent) / 100 - imagePositionWidth / 2,
         })
       } else {
-        if (editedFieldInput === deps.imageLeftInputElement) {
-          const leftPercent = clampNumber(fieldNumberValue, 0, 100)
+        if (editedFieldInput === deps.imageTopInputElement) {
+          const topPercent = clampNumber(fieldNumberValue, 0, 100)
           deps.editorRenderer?.previewComponentTransform(inspectedImage.id, {
-            x: (canvasPixelWidth * leftPercent) / 100 - imagePositionWidth / 2,
+            y: (canvasPixelHeight * topPercent) / 100 - imagePositionHeight / 2,
           })
         } else {
-          if (editedFieldInput === deps.imageTopInputElement) {
-            const topPercent = clampNumber(fieldNumberValue, 0, 100)
+          if (editedFieldInput === deps.imageScaleInputElement) {
+            const scalePercent = clampNumber(fieldNumberValue, 1, 500)
             deps.editorRenderer?.previewComponentTransform(inspectedImage.id, {
-              y: (canvasPixelHeight * topPercent) / 100 - imagePositionHeight / 2,
+              scale: scalePercent / 100,
             })
           } else {
-            if (editedFieldInput === deps.imageScaleInputElement) {
-              const scalePercent = clampNumber(fieldNumberValue, 1, 500)
+            if (editedFieldInput === deps.imageRotationInputElement) {
+              const rotationDeg = clampNumber(fieldNumberValue, -360, 360)
               deps.editorRenderer?.previewComponentTransform(inspectedImage.id, {
-                scale: scalePercent / 100,
+                rotation: rotationDeg,
               })
-            } else {
-              if (editedFieldInput === deps.imageRotationInputElement) {
-                const rotationDeg = clampNumber(fieldNumberValue, -360, 360)
-                deps.editorRenderer?.previewComponentTransform(inspectedImage.id, {
-                  rotation: rotationDeg,
-                })
-              }
             }
           }
         }
       }
-    }),
-    deps.imageInspectorElement.addEventListener('change', (imageInspectorChangeEvent: any) => {
-      const changedInputElement = imageInspectorChangeEvent.target,
-        imageComponentId = deps.selectedComponentId
+    }
+  })
+  deps.imageInspectorElement.addEventListener('change', (imageInspectorChangeEvent: any) => {
+    const changedInputElement = imageInspectorChangeEvent.target,
+      imageComponentId = deps.selectedComponentId
+    if (
+      !(
+        !imageComponentId ||
+        ![
+          deps.imageLabelElement,
+          deps.imageOpacityInputElement,
+          deps.imageLeftInputElement,
+          deps.imageTopInputElement,
+          deps.imageScaleInputElement,
+          deps.imageRotationInputElement,
+        ].includes(changedInputElement)
+      )
+    ) {
       if (
-        !(
-          !imageComponentId ||
-          ![
-            deps.imageLabelElement,
-            deps.imageOpacityInputElement,
-            deps.imageLeftInputElement,
-            deps.imageTopInputElement,
-            deps.imageScaleInputElement,
-            deps.imageRotationInputElement,
-          ].includes(changedInputElement)
-        )
+        [
+          deps.imageOpacityInputElement,
+          deps.imageLeftInputElement,
+          deps.imageTopInputElement,
+          deps.imageScaleInputElement,
+          deps.imageRotationInputElement,
+        ].includes(changedInputElement) &&
+        (String(changedInputElement.value).trim() === '' || !Number.isFinite(Number(changedInputElement.value)))
       ) {
-        if (
-          [
-            deps.imageOpacityInputElement,
-            deps.imageLeftInputElement,
-            deps.imageTopInputElement,
-            deps.imageScaleInputElement,
-            deps.imageRotationInputElement,
-          ].includes(changedInputElement) &&
-          (String(changedInputElement.value).trim() === '' || !Number.isFinite(Number(changedInputElement.value)))
-        ) {
-          deps.coverMotorButtonElement()
-          return
-        }
-        deps.mutateDocument((imageChangeDraftDocument: any) => {
-          const imageComponentInDraft = findComponent(imageChangeDraftDocument, imageComponentId)?.component
-          if (!imageComponentInDraft || imageComponentInDraft.type !== 'image') return
-          ;(imageComponentInDraft.properties = {
-            ...(imageComponentInDraft.properties || {}),
-          }),
-            (imageComponentInDraft.position = {
-              ...(imageComponentInDraft.position || {}),
-            }),
-            (imageComponentInDraft.style = {
-              ...(imageComponentInDraft.style || {}),
-            }),
-            (imageComponentInDraft.bindings = {
-              ...(imageComponentInDraft.bindings || {}),
-            }),
-            (imageComponentInDraft.actions = {
-              ...(imageComponentInDraft.actions || {}),
-            }),
-            (imageComponentInDraft.properties.fit = 'contain')
-          const canvasWidthForImage = Number(imageChangeDraftDocument.canvas.width || 2778),
-            canvasHeightForImage = Number(imageChangeDraftDocument.canvas.height || 1940),
-            imageInputNumber = Number(changedInputElement.value)
-          changedInputElement === deps.imageLabelElement
-            ? (imageComponentInDraft.properties.label = changedInputElement.value.trim())
-            : changedInputElement === deps.imageOpacityInputElement
-              ? (imageComponentInDraft.properties.opacity = clampNumber(imageInputNumber, 0, 100) / 100)
-              : changedInputElement === deps.imageLeftInputElement
-                ? (imageComponentInDraft.position.x =
-                    (canvasWidthForImage * clampNumber(imageInputNumber, 0, 100)) / 100 -
-                    Number(imageComponentInDraft.position.width || 100) / 2)
-                : changedInputElement === deps.imageTopInputElement
-                  ? (imageComponentInDraft.position.y =
-                      (canvasHeightForImage * clampNumber(imageInputNumber, 0, 100)) / 100 -
-                      Number(imageComponentInDraft.position.height || 100) / 2)
-                  : changedInputElement === deps.imageScaleInputElement
-                    ? (imageComponentInDraft.style.scale = clampNumber(imageInputNumber, 1, 500) / 100)
-                    : changedInputElement === deps.imageRotationInputElement &&
-                      deps.setComponentsRotation(
-                        imageChangeDraftDocument,
-                        imageComponentId,
-                        clampNumber(imageInputNumber, -360, 360),
-                      )
-        })
+        deps.coverMotorButtonElement()
+        return
       }
-    })
+      deps.mutateDocument((imageChangeDraftDocument: any) => {
+        const imageComponentInDraft = findComponent(imageChangeDraftDocument, imageComponentId)?.component
+        if (!imageComponentInDraft || imageComponentInDraft.type !== 'image') return
+        ;(imageComponentInDraft.properties = {
+          ...(imageComponentInDraft.properties || {}),
+        }),
+          (imageComponentInDraft.position = {
+            ...(imageComponentInDraft.position || {}),
+          }),
+          (imageComponentInDraft.style = {
+            ...(imageComponentInDraft.style || {}),
+          }),
+          (imageComponentInDraft.bindings = {
+            ...(imageComponentInDraft.bindings || {}),
+          }),
+          (imageComponentInDraft.actions = {
+            ...(imageComponentInDraft.actions || {}),
+          }),
+          (imageComponentInDraft.properties.fit = 'contain')
+        const canvasWidthForImage = Number(imageChangeDraftDocument.canvas.width || 2778),
+          canvasHeightForImage = Number(imageChangeDraftDocument.canvas.height || 1940),
+          imageInputNumber = Number(changedInputElement.value)
+        changedInputElement === deps.imageLabelElement
+          ? (imageComponentInDraft.properties.label = changedInputElement.value.trim())
+          : changedInputElement === deps.imageOpacityInputElement
+            ? (imageComponentInDraft.properties.opacity = clampNumber(imageInputNumber, 0, 100) / 100)
+            : changedInputElement === deps.imageLeftInputElement
+              ? (imageComponentInDraft.position.x =
+                  (canvasWidthForImage * clampNumber(imageInputNumber, 0, 100)) / 100 -
+                  Number(imageComponentInDraft.position.width || 100) / 2)
+              : changedInputElement === deps.imageTopInputElement
+                ? (imageComponentInDraft.position.y =
+                    (canvasHeightForImage * clampNumber(imageInputNumber, 0, 100)) / 100 -
+                    Number(imageComponentInDraft.position.height || 100) / 2)
+                : changedInputElement === deps.imageScaleInputElement
+                  ? (imageComponentInDraft.style.scale = clampNumber(imageInputNumber, 1, 500) / 100)
+                  : changedInputElement === deps.imageRotationInputElement &&
+                    deps.setComponentsRotation(
+                      imageChangeDraftDocument,
+                      imageComponentId,
+                      clampNumber(imageInputNumber, -360, 360),
+                    )
+      })
+    }
+  })
 }
 
 // 从编辑器单体迁出（P4 studio 拆分，语句级切片）。平面图检视面板的 input 监听（相机/图层字段写回）
@@ -659,92 +659,92 @@ export function attachFloorplanDiagramInspectorInput(deps: FloorplanDiagramInspe
                 deps.editorRenderer?.previewComponentTransform(inspectedDiagram.id, {
                   rotation: clampNumber(diagramNumberValue, -360, 360),
                 })
-  }),
-    deps.floorplanAutoDiagramInspectorFormElement.addEventListener('change', (floorplanChangeEvent: any) => {
-      const changedDiagramInput = floorplanChangeEvent.target,
-        diagramComponentId = deps.selectedComponentId
+  })
+  deps.floorplanAutoDiagramInspectorFormElement.addEventListener('change', (floorplanChangeEvent: any) => {
+    const changedDiagramInput = floorplanChangeEvent.target,
+      diagramComponentId = deps.selectedComponentId
+    if (
+      !(
+        !diagramComponentId ||
+        ![
+          deps.floorplanAutoDiagramLabelTextInputElement,
+          deps.floorplanAutoDiagramFolderTextInputElement,
+          ...deps.floorplanDiagramInputSet,
+        ].includes(changedDiagramInput)
+      )
+    ) {
       if (
-        !(
-          !diagramComponentId ||
-          ![
-            deps.floorplanAutoDiagramLabelTextInputElement,
-            deps.floorplanAutoDiagramFolderTextInputElement,
-            ...deps.floorplanDiagramInputSet,
-          ].includes(changedDiagramInput)
-        )
+        deps.floorplanDiagramInputSet.has(changedDiagramInput) &&
+        !Number.isFinite(Number(changedDiagramInput.value))
       ) {
-        if (
-          deps.floorplanDiagramInputSet.has(changedDiagramInput) &&
-          !Number.isFinite(Number(changedDiagramInput.value))
-        ) {
-          deps.coverMotorButtonElement()
-          return
-        }
-        deps.mutateDocument((diagramDraftDocument: any) => {
-          const diagramComponent = findComponent(diagramDraftDocument, diagramComponentId)?.component
-          if (!(!diagramComponent || diagramComponent.type !== 'floorplan-auto-diagram')) {
-            if (
-              ((diagramComponent.properties = {
-                ...(diagramComponent.properties || {}),
-              }),
-              (diagramComponent.position = {
-                ...(diagramComponent.position || {}),
-              }),
-              (diagramComponent.style = {
-                ...(diagramComponent.style || {}),
-              }),
-              changedDiagramInput === deps.floorplanAutoDiagramLabelTextInputElement)
-            )
-              diagramComponent.properties.label = changedDiagramInput.value.trim()
+        deps.coverMotorButtonElement()
+        return
+      }
+      deps.mutateDocument((diagramDraftDocument: any) => {
+        const diagramComponent = findComponent(diagramDraftDocument, diagramComponentId)?.component
+        if (!(!diagramComponent || diagramComponent.type !== 'floorplan-auto-diagram')) {
+          if (
+            ((diagramComponent.properties = {
+              ...(diagramComponent.properties || {}),
+            }),
+            (diagramComponent.position = {
+              ...(diagramComponent.position || {}),
+            }),
+            (diagramComponent.style = {
+              ...(diagramComponent.style || {}),
+            }),
+            changedDiagramInput === deps.floorplanAutoDiagramLabelTextInputElement)
+          )
+            diagramComponent.properties.label = changedDiagramInput.value.trim()
+          else {
+            if (changedDiagramInput === deps.floorplanAutoDiagramFolderTextInputElement)
+              diagramComponent.properties.exportFolder = changedDiagramInput.value.trim()
             else {
-              if (changedDiagramInput === deps.floorplanAutoDiagramFolderTextInputElement)
-                diagramComponent.properties.exportFolder = changedDiagramInput.value.trim()
-              else {
-                const diagramDocumentWidth = Number(diagramDraftDocument.canvas.width || 2778),
-                  diagramDocumentHeight = Number(diagramDraftDocument.canvas.height || 1940),
-                  diagramFieldValue = Number(changedDiagramInput.value)
-                changedDiagramInput === deps.floorplanAutoDiagramLeftInputElement
-                  ? (diagramComponent.position.x =
-                      (diagramDocumentWidth * clampNumber(diagramFieldValue, 0, 100)) / 100 -
-                      Number(diagramComponent.position.width || 100) / 2)
-                  : changedDiagramInput === deps.floorplanAutoDiagramTopInputElement
-                    ? (diagramComponent.position.y =
-                        (diagramDocumentHeight * clampNumber(diagramFieldValue, 0, 100)) / 100 -
-                        Number(diagramComponent.position.height || 100) / 2)
-                    : changedDiagramInput === deps.floorplanAutoDiagramWidthInputElement
-                      ? (diagramComponent.position.width =
-                          (diagramDocumentWidth * clampNumber(diagramFieldValue, 0.1, 100)) / 100)
-                      : changedDiagramInput === deps.floorplanAutoDiagramHeightInputElement
-                        ? (diagramComponent.position.height =
-                            (diagramDocumentHeight * clampNumber(diagramFieldValue, 0.1, 100)) / 100)
-                        : changedDiagramInput === deps.floorplanAutoDiagramScaleInputElement
-                          ? (diagramComponent.style.scale = clampNumber(diagramFieldValue, 1, 500) / 100)
-                          : changedDiagramInput === deps.floorplanAutoDiagramRotationInputElement &&
-                            deps.setComponentsRotation(
-                              diagramDraftDocument,
-                              diagramComponentId,
-                              clampNumber(diagramFieldValue, -360, 360),
-                            )
-              }
+              const diagramDocumentWidth = Number(diagramDraftDocument.canvas.width || 2778),
+                diagramDocumentHeight = Number(diagramDraftDocument.canvas.height || 1940),
+                diagramFieldValue = Number(changedDiagramInput.value)
+              changedDiagramInput === deps.floorplanAutoDiagramLeftInputElement
+                ? (diagramComponent.position.x =
+                    (diagramDocumentWidth * clampNumber(diagramFieldValue, 0, 100)) / 100 -
+                    Number(diagramComponent.position.width || 100) / 2)
+                : changedDiagramInput === deps.floorplanAutoDiagramTopInputElement
+                  ? (diagramComponent.position.y =
+                      (diagramDocumentHeight * clampNumber(diagramFieldValue, 0, 100)) / 100 -
+                      Number(diagramComponent.position.height || 100) / 2)
+                  : changedDiagramInput === deps.floorplanAutoDiagramWidthInputElement
+                    ? (diagramComponent.position.width =
+                        (diagramDocumentWidth * clampNumber(diagramFieldValue, 0.1, 100)) / 100)
+                    : changedDiagramInput === deps.floorplanAutoDiagramHeightInputElement
+                      ? (diagramComponent.position.height =
+                          (diagramDocumentHeight * clampNumber(diagramFieldValue, 0.1, 100)) / 100)
+                      : changedDiagramInput === deps.floorplanAutoDiagramScaleInputElement
+                        ? (diagramComponent.style.scale = clampNumber(diagramFieldValue, 1, 500) / 100)
+                        : changedDiagramInput === deps.floorplanAutoDiagramRotationInputElement &&
+                          deps.setComponentsRotation(
+                            diagramDraftDocument,
+                            diagramComponentId,
+                            clampNumber(diagramFieldValue, -360, 360),
+                          )
             }
           }
-        })
-      }
-    }),
-    deps.floorplanAutoDiagramLayoutElement.addEventListener('click', (floorplanLayoutClickEvent: any) => {
-      const floorplanLayoutOptionElement = floorplanLayoutClickEvent.target.closest('[data-floorplan-layout]'),
-        floorplanComponentId = deps.selectedComponentId
-      !floorplanLayoutOptionElement ||
-        !floorplanComponentId ||
-        deps.mutateDocument((floorplanLayoutDraftDocument: any) => {
-          const floorplanComponent = findComponent(floorplanLayoutDraftDocument, floorplanComponentId)?.component
-          floorplanComponent?.type === 'floorplan-auto-diagram' &&
-            (floorplanComponent.properties = {
-              ...(floorplanComponent.properties || {}),
-              layoutMode: floorplanLayoutOptionElement.dataset.floorplanLayout === 'fill' ? 'fill' : 'free',
-            })
-        })
-    })
+        }
+      })
+    }
+  })
+  deps.floorplanAutoDiagramLayoutElement.addEventListener('click', (floorplanLayoutClickEvent: any) => {
+    const floorplanLayoutOptionElement = floorplanLayoutClickEvent.target.closest('[data-floorplan-layout]'),
+      floorplanComponentId = deps.selectedComponentId
+    !floorplanLayoutOptionElement ||
+      !floorplanComponentId ||
+      deps.mutateDocument((floorplanLayoutDraftDocument: any) => {
+        const floorplanComponent = findComponent(floorplanLayoutDraftDocument, floorplanComponentId)?.component
+        floorplanComponent?.type === 'floorplan-auto-diagram' &&
+          (floorplanComponent.properties = {
+            ...(floorplanComponent.properties || {}),
+            layoutMode: floorplanLayoutOptionElement.dataset.floorplanLayout === 'fill' ? 'fill' : 'free',
+          })
+      })
+  })
 }
 
 // 从编辑器单体迁出（P4 studio 拆分，语句级切片）。折线图检视面板的 input 监听（写回折线图的系列/坐标轴字段）
@@ -876,141 +876,139 @@ export function attachLineChartInspectorInput(deps: LineChartInspectorInputDeps)
         }
       }
     }
-  }),
-    deps.lineChartInspectorElement.addEventListener('change', (lineChartChangeEvent: any) => {
-      const lineChartChangeInputElement = lineChartChangeEvent.target,
-        lineChartChangeComponentId = deps.selectedComponentId
-      if (!lineChartChangeComponentId) return
-      const lineChartChangeColorProperty = deps.lineChartColorPropertiesByElement.get(lineChartChangeInputElement),
-        lineChartChangePropertyConfig = deps.lineChartPropertyConfigsByElement.get(lineChartChangeInputElement),
-        lineChartChangeThresholdIndex = deps.lineChartThresholdInputs.findIndex(
-          (lineChartThresholdProbeEntry: any) =>
-            lineChartThresholdProbeEntry.value === lineChartChangeInputElement ||
-            lineChartThresholdProbeEntry.color === lineChartChangeInputElement,
-        )
+  })
+  deps.lineChartInspectorElement.addEventListener('change', (lineChartChangeEvent: any) => {
+    const lineChartChangeInputElement = lineChartChangeEvent.target,
+      lineChartChangeComponentId = deps.selectedComponentId
+    if (!lineChartChangeComponentId) return
+    const lineChartChangeColorProperty = deps.lineChartColorPropertiesByElement.get(lineChartChangeInputElement),
+      lineChartChangePropertyConfig = deps.lineChartPropertyConfigsByElement.get(lineChartChangeInputElement),
+      lineChartChangeThresholdIndex = deps.lineChartThresholdInputs.findIndex(
+        (lineChartThresholdProbeEntry: any) =>
+          lineChartThresholdProbeEntry.value === lineChartChangeInputElement ||
+          lineChartThresholdProbeEntry.color === lineChartChangeInputElement,
+      )
+    if (
+      !(
+        !lineChartChangeColorProperty &&
+        !lineChartChangePropertyConfig &&
+        lineChartChangeThresholdIndex < 0 &&
+        !deps.lineChartTransformInputSet.has(lineChartChangeInputElement)
+      )
+    ) {
       if (
-        !(
-          !lineChartChangeColorProperty &&
-          !lineChartChangePropertyConfig &&
-          lineChartChangeThresholdIndex < 0 &&
-          !deps.lineChartTransformInputSet.has(lineChartChangeInputElement)
-        )
+        (lineChartChangePropertyConfig ||
+          deps.lineChartTransformInputSet.has(lineChartChangeInputElement) ||
+          (lineChartChangeThresholdIndex >= 0 && lineChartChangeInputElement.type === 'number')) &&
+        (String(lineChartChangeInputElement.value).trim() === '' ||
+          !Number.isFinite(Number(lineChartChangeInputElement.value)))
       ) {
-        if (
-          (lineChartChangePropertyConfig ||
-            deps.lineChartTransformInputSet.has(lineChartChangeInputElement) ||
-            (lineChartChangeThresholdIndex >= 0 && lineChartChangeInputElement.type === 'number')) &&
-          (String(lineChartChangeInputElement.value).trim() === '' ||
-            !Number.isFinite(Number(lineChartChangeInputElement.value)))
-        ) {
-          deps.coverMotorButtonElement()
-          return
-        }
-        deps.mutateDocument((lineChartChangeDraftDocument: any) => {
-          const lineChartChangeComponent = findComponent(
-            lineChartChangeDraftDocument,
-            lineChartChangeComponentId,
-          )?.component
-          if (!lineChartChangeComponent || lineChartChangeComponent.type !== 'line-chart') return
-          ;(lineChartChangeComponent.properties = {
-            ...(lineChartChangeComponent.properties || {}),
+        deps.coverMotorButtonElement()
+        return
+      }
+      deps.mutateDocument((lineChartChangeDraftDocument: any) => {
+        const lineChartChangeComponent = findComponent(
+          lineChartChangeDraftDocument,
+          lineChartChangeComponentId,
+        )?.component
+        if (!lineChartChangeComponent || lineChartChangeComponent.type !== 'line-chart') return
+        ;(lineChartChangeComponent.properties = {
+          ...(lineChartChangeComponent.properties || {}),
+        }),
+          (lineChartChangeComponent.position = {
+            ...(lineChartChangeComponent.position || {}),
           }),
-            (lineChartChangeComponent.position = {
-              ...(lineChartChangeComponent.position || {}),
-            }),
-            (lineChartChangeComponent.style = {
-              ...(lineChartChangeComponent.style || {}),
-            })
-          const lineChartChangeCanvasWidth = Number(lineChartChangeDraftDocument.canvas.width || 2778),
-            lineChartChangeCanvasHeight = Number(lineChartChangeDraftDocument.canvas.height || 1940),
-            lineChartChangeComponentWidth = Number(lineChartChangeComponent.position.width || 100),
-            lineChartChangeComponentHeight = Number(lineChartChangeComponent.position.height || 100),
-            lineChartChangeCenterX =
-              Number(lineChartChangeComponent.position.x || 0) + lineChartChangeComponentWidth / 2,
-            lineChartChangeCenterY =
-              Number(lineChartChangeComponent.position.y || 0) + lineChartChangeComponentHeight / 2,
-            lineChartChangeInputNumber = Number(lineChartChangeInputElement.value)
-          lineChartChangeColorProperty
-            ? ((lineChartChangeComponent.properties[lineChartChangeColorProperty] = lineChartChangeInputElement.value),
-              lineChartChangeInputElement === deps.lineChartThresholdModeSelectElement &&
-                lineChartChangeInputElement.value === 'manual' &&
-                !(
-                  Array.isArray(lineChartChangeComponent.properties.thresholds) &&
-                  lineChartChangeComponent.properties.thresholds.some((lineChartThresholdSourceEntry: any) =>
-                    Number.isFinite(Number(lineChartThresholdSourceEntry?.value)),
-                  )
-                ) &&
+          (lineChartChangeComponent.style = {
+            ...(lineChartChangeComponent.style || {}),
+          })
+        const lineChartChangeCanvasWidth = Number(lineChartChangeDraftDocument.canvas.width || 2778),
+          lineChartChangeCanvasHeight = Number(lineChartChangeDraftDocument.canvas.height || 1940),
+          lineChartChangeComponentWidth = Number(lineChartChangeComponent.position.width || 100),
+          lineChartChangeComponentHeight = Number(lineChartChangeComponent.position.height || 100),
+          lineChartChangeCenterX = Number(lineChartChangeComponent.position.x || 0) + lineChartChangeComponentWidth / 2,
+          lineChartChangeCenterY =
+            Number(lineChartChangeComponent.position.y || 0) + lineChartChangeComponentHeight / 2,
+          lineChartChangeInputNumber = Number(lineChartChangeInputElement.value)
+        lineChartChangeColorProperty
+          ? ((lineChartChangeComponent.properties[lineChartChangeColorProperty] = lineChartChangeInputElement.value),
+            lineChartChangeInputElement === deps.lineChartThresholdModeSelectElement &&
+              lineChartChangeInputElement.value === 'manual' &&
+              !(
+                Array.isArray(lineChartChangeComponent.properties.thresholds) &&
+                lineChartChangeComponent.properties.thresholds.some((lineChartThresholdSourceEntry: any) =>
+                  Number.isFinite(Number(lineChartThresholdSourceEntry?.value)),
+                )
+              ) &&
+              (lineChartChangeComponent.properties.thresholds = deps.lineChartThresholdInputs.map(
+                (lineChartThresholdSourceRecord: any) => ({
+                  value: Number(lineChartThresholdSourceRecord.value.value),
+                  color: lineChartThresholdSourceRecord.color.value,
+                }),
+              )))
+          : lineChartChangePropertyConfig
+            ? (lineChartChangeComponent.properties[lineChartChangePropertyConfig.property] =
+                clampNumber(
+                  lineChartChangeInputNumber,
+                  lineChartChangePropertyConfig.minimum,
+                  lineChartChangePropertyConfig.maximum,
+                ) / lineChartChangePropertyConfig.divisor)
+            : lineChartChangeThresholdIndex >= 0
+              ? ((lineChartChangeComponent.properties.thresholdMode = 'manual'),
                 (lineChartChangeComponent.properties.thresholds = deps.lineChartThresholdInputs.map(
-                  (lineChartThresholdSourceRecord: any) => ({
-                    value: Number(lineChartThresholdSourceRecord.value.value),
-                    color: lineChartThresholdSourceRecord.color.value,
+                  (onLineChartValueVisibleClick: any) => ({
+                    value: Number(onLineChartValueVisibleClick.value.value),
+                    color: onLineChartValueVisibleClick.color.value,
                   }),
                 )))
-            : lineChartChangePropertyConfig
-              ? (lineChartChangeComponent.properties[lineChartChangePropertyConfig.property] =
-                  clampNumber(
-                    lineChartChangeInputNumber,
-                    lineChartChangePropertyConfig.minimum,
-                    lineChartChangePropertyConfig.maximum,
-                  ) / lineChartChangePropertyConfig.divisor)
-              : lineChartChangeThresholdIndex >= 0
-                ? ((lineChartChangeComponent.properties.thresholdMode = 'manual'),
-                  (lineChartChangeComponent.properties.thresholds = deps.lineChartThresholdInputs.map(
-                    (onLineChartValueVisibleClick: any) => ({
-                      value: Number(onLineChartValueVisibleClick.value.value),
-                      color: onLineChartValueVisibleClick.color.value,
-                    }),
-                  )))
-                : lineChartChangeInputElement === deps.lineChartLeftInputElement
-                  ? (lineChartChangeComponent.position.x =
-                      (lineChartChangeCanvasWidth * clampNumber(lineChartChangeInputNumber, 0, 100)) / 100 -
-                      lineChartChangeComponentWidth / 2)
-                  : lineChartChangeInputElement === deps.lineChartTopInputElement
-                    ? (lineChartChangeComponent.position.y =
-                        (lineChartChangeCanvasHeight * clampNumber(lineChartChangeInputNumber, 0, 100)) / 100 -
-                        lineChartChangeComponentHeight / 2)
-                    : lineChartChangeInputElement === deps.lineChartWidthInputElement
-                      ? ((lineChartChangeComponent.position.width =
-                          (lineChartChangeCanvasWidth * clampNumber(lineChartChangeInputNumber, 0.1, 100)) / 100),
-                        (lineChartChangeComponent.position.x =
-                          lineChartChangeCenterX - lineChartChangeComponent.position.width / 2))
-                      : lineChartChangeInputElement === deps.lineChartHeightInputElement
-                        ? ((lineChartChangeComponent.position.height =
-                            (lineChartChangeCanvasHeight * clampNumber(lineChartChangeInputNumber, 0.1, 100)) / 100),
-                          (lineChartChangeComponent.position.y =
-                            lineChartChangeCenterY - lineChartChangeComponent.position.height / 2))
-                        : lineChartChangeInputElement === deps.lineChartScaleInputElement
-                          ? (lineChartChangeComponent.style.scale =
-                              clampNumber(lineChartChangeInputNumber, 1, 500) / 100)
-                          : lineChartChangeInputElement === deps.lineChartRotationInputElement &&
-                            deps.setComponentsRotation(
-                              lineChartChangeDraftDocument,
-                              lineChartChangeComponentId,
-                              clampNumber(lineChartChangeInputNumber, -360, 360),
-                            )
-        })
-      }
-    }),
-    deps.lineChartValueVisibleElement.addEventListener('click', (lineChartValueVisibleEvent: any) => {
-      const lineChartValueVisibleButtonElement = lineChartValueVisibleEvent.target.closest(
-          '[data-line-chart-value-visible]',
-        ),
-        lineChartValueVisibleComponentId = deps.selectedComponentId
-      !lineChartValueVisibleButtonElement ||
-        !lineChartValueVisibleComponentId ||
-        deps.mutateDocument((lineChartValueVisibleDraftDocument: any) => {
-          const lineChartValueVisibleComponent = findComponent(
-            lineChartValueVisibleDraftDocument,
-            lineChartValueVisibleComponentId,
-          )?.component
-          !lineChartValueVisibleComponent ||
-            lineChartValueVisibleComponent.type !== 'line-chart' ||
-            (lineChartValueVisibleComponent.properties = {
-              ...(lineChartValueVisibleComponent.properties || {}),
-              valueVisible: lineChartValueVisibleButtonElement.dataset.lineChartValueVisible === 'on',
-            })
-        })
-    })
+              : lineChartChangeInputElement === deps.lineChartLeftInputElement
+                ? (lineChartChangeComponent.position.x =
+                    (lineChartChangeCanvasWidth * clampNumber(lineChartChangeInputNumber, 0, 100)) / 100 -
+                    lineChartChangeComponentWidth / 2)
+                : lineChartChangeInputElement === deps.lineChartTopInputElement
+                  ? (lineChartChangeComponent.position.y =
+                      (lineChartChangeCanvasHeight * clampNumber(lineChartChangeInputNumber, 0, 100)) / 100 -
+                      lineChartChangeComponentHeight / 2)
+                  : lineChartChangeInputElement === deps.lineChartWidthInputElement
+                    ? ((lineChartChangeComponent.position.width =
+                        (lineChartChangeCanvasWidth * clampNumber(lineChartChangeInputNumber, 0.1, 100)) / 100),
+                      (lineChartChangeComponent.position.x =
+                        lineChartChangeCenterX - lineChartChangeComponent.position.width / 2))
+                    : lineChartChangeInputElement === deps.lineChartHeightInputElement
+                      ? ((lineChartChangeComponent.position.height =
+                          (lineChartChangeCanvasHeight * clampNumber(lineChartChangeInputNumber, 0.1, 100)) / 100),
+                        (lineChartChangeComponent.position.y =
+                          lineChartChangeCenterY - lineChartChangeComponent.position.height / 2))
+                      : lineChartChangeInputElement === deps.lineChartScaleInputElement
+                        ? (lineChartChangeComponent.style.scale = clampNumber(lineChartChangeInputNumber, 1, 500) / 100)
+                        : lineChartChangeInputElement === deps.lineChartRotationInputElement &&
+                          deps.setComponentsRotation(
+                            lineChartChangeDraftDocument,
+                            lineChartChangeComponentId,
+                            clampNumber(lineChartChangeInputNumber, -360, 360),
+                          )
+      })
+    }
+  })
+  deps.lineChartValueVisibleElement.addEventListener('click', (lineChartValueVisibleEvent: any) => {
+    const lineChartValueVisibleButtonElement = lineChartValueVisibleEvent.target.closest(
+        '[data-line-chart-value-visible]',
+      ),
+      lineChartValueVisibleComponentId = deps.selectedComponentId
+    !lineChartValueVisibleButtonElement ||
+      !lineChartValueVisibleComponentId ||
+      deps.mutateDocument((lineChartValueVisibleDraftDocument: any) => {
+        const lineChartValueVisibleComponent = findComponent(
+          lineChartValueVisibleDraftDocument,
+          lineChartValueVisibleComponentId,
+        )?.component
+        !lineChartValueVisibleComponent ||
+          lineChartValueVisibleComponent.type !== 'line-chart' ||
+          (lineChartValueVisibleComponent.properties = {
+            ...(lineChartValueVisibleComponent.properties || {}),
+            valueVisible: lineChartValueVisibleButtonElement.dataset.lineChartValueVisible === 'on',
+          })
+      })
+  })
 }
 
 // 从编辑器单体迁出（P4 studio 拆分，语句级切片）。导航检视面板的表单 input 监听（写回当前编辑中的导航形状/样式字段）
@@ -1133,130 +1131,130 @@ export function attachNavigationInspectorInput(deps: NavigationInspectorInputDep
         }
       }
     }
-  }),
-    deps.navigationInspectorFormElement.addEventListener('focusin', (onNavigationInspectorFormChange: any) => {
-      deps.syncNavigationPreviewFromElement(onNavigationInspectorFormChange.target)
-    }),
-    deps.navigationInspectorFormElement.addEventListener('change', (navigationChangeEvent: any) => {
-      const navigationChangeInputElement = navigationChangeEvent.target,
-        navigationChangeComponentId = deps.selectedComponentId
-      if (!navigationChangeComponentId) return
-      const navigationChangePropertyConfig = deps.navigationColorPropertiesByElement.get(navigationChangeInputElement),
-        navigationChangeToggleState = deps.navigationPropertyConfigsByElement.get(navigationChangeInputElement),
-        navigationChangePropertyName = deps.navigationToggleStateByElement.get(navigationChangeInputElement),
-        navigationPropertyName = deps.navigationPropertyNameFromElement(navigationChangeInputElement)
+  })
+  deps.navigationInspectorFormElement.addEventListener('focusin', (onNavigationInspectorFormChange: any) => {
+    deps.syncNavigationPreviewFromElement(onNavigationInspectorFormChange.target)
+  })
+  deps.navigationInspectorFormElement.addEventListener('change', (navigationChangeEvent: any) => {
+    const navigationChangeInputElement = navigationChangeEvent.target,
+      navigationChangeComponentId = deps.selectedComponentId
+    if (!navigationChangeComponentId) return
+    const navigationChangePropertyConfig = deps.navigationColorPropertiesByElement.get(navigationChangeInputElement),
+      navigationChangeToggleState = deps.navigationPropertyConfigsByElement.get(navigationChangeInputElement),
+      navigationChangePropertyName = deps.navigationToggleStateByElement.get(navigationChangeInputElement),
+      navigationPropertyName = deps.navigationPropertyNameFromElement(navigationChangeInputElement)
+    if (
+      !(
+        navigationChangeInputElement !== deps.navigationLabelElement &&
+        !navigationChangePropertyConfig &&
+        !navigationChangeToggleState &&
+        !deps.navigationTransformInputSet.has(navigationChangeInputElement)
+      )
+    ) {
       if (
-        !(
-          navigationChangeInputElement !== deps.navigationLabelElement &&
-          !navigationChangePropertyConfig &&
-          !navigationChangeToggleState &&
-          !deps.navigationTransformInputSet.has(navigationChangeInputElement)
-        )
+        (navigationChangeToggleState || deps.navigationTransformInputSet.has(navigationChangeInputElement)) &&
+        (String(navigationChangeInputElement.value).trim() === '' ||
+          !Number.isFinite(Number(navigationChangeInputElement.value)))
       ) {
-        if (
-          (navigationChangeToggleState || deps.navigationTransformInputSet.has(navigationChangeInputElement)) &&
-          (String(navigationChangeInputElement.value).trim() === '' ||
-            !Number.isFinite(Number(navigationChangeInputElement.value)))
-        ) {
-          deps.coverMotorButtonElement()
-          return
-        }
-        navigationChangePropertyName && deps.syncNavigationPreviewFromElement(navigationChangeInputElement),
-          deps.mutateDocument((navigationChangeDraftDocument: any) => {
-            const navigationPreviousActionValue = findComponent(
-              navigationChangeDraftDocument,
-              navigationChangeComponentId,
-            )?.component
-            if (!navigationPreviousActionValue || !deps.navigationLabelTextInputElement(navigationPreviousActionValue))
-              return
-            ;(navigationPreviousActionValue.properties = {
-              ...(navigationPreviousActionValue.properties || {}),
+        deps.coverMotorButtonElement()
+        return
+      }
+      navigationChangePropertyName && deps.syncNavigationPreviewFromElement(navigationChangeInputElement),
+        deps.mutateDocument((navigationChangeDraftDocument: any) => {
+          const navigationPreviousActionValue = findComponent(
+            navigationChangeDraftDocument,
+            navigationChangeComponentId,
+          )?.component
+          if (!navigationPreviousActionValue || !deps.navigationLabelTextInputElement(navigationPreviousActionValue))
+            return
+          ;(navigationPreviousActionValue.properties = {
+            ...(navigationPreviousActionValue.properties || {}),
+          }),
+            (navigationPreviousActionValue.position = {
+              ...(navigationPreviousActionValue.position || {}),
             }),
-              (navigationPreviousActionValue.position = {
-                ...(navigationPreviousActionValue.position || {}),
-              }),
-              (navigationPreviousActionValue.style = {
-                ...(navigationPreviousActionValue.style || {}),
-              }),
-              (navigationPreviousActionValue.actions = {
-                ...(navigationPreviousActionValue.actions || {}),
-              })
-            const previousEntryState = navigationPropertyName
-                ? deps.entryStateRecord(navigationPreviousActionValue, navigationPropertyName)
-                : undefined,
-              navigationChangeCanvasWidth = Number(navigationChangeDraftDocument.canvas.width || 2778),
-              navigationChangeCanvasHeight = Number(navigationChangeDraftDocument.canvas.height || 1940),
-              navigationChangeInputNumber = Number(navigationChangeInputElement.value)
-            if (navigationChangeInputElement === deps.navigationLabelElement)
-              navigationPreviousActionValue.properties.label = navigationChangeInputElement.value.trim()
+            (navigationPreviousActionValue.style = {
+              ...(navigationPreviousActionValue.style || {}),
+            }),
+            (navigationPreviousActionValue.actions = {
+              ...(navigationPreviousActionValue.actions || {}),
+            })
+          const previousEntryState = navigationPropertyName
+              ? deps.entryStateRecord(navigationPreviousActionValue, navigationPropertyName)
+              : undefined,
+            navigationChangeCanvasWidth = Number(navigationChangeDraftDocument.canvas.width || 2778),
+            navigationChangeCanvasHeight = Number(navigationChangeDraftDocument.canvas.height || 1940),
+            navigationChangeInputNumber = Number(navigationChangeInputElement.value)
+          if (navigationChangeInputElement === deps.navigationLabelElement)
+            navigationPreviousActionValue.properties.label = navigationChangeInputElement.value.trim()
+          else {
+            if (navigationChangePropertyConfig)
+              navigationPreviousActionValue.properties[navigationChangePropertyConfig] =
+                navigationChangeInputElement.value
             else {
-              if (navigationChangePropertyConfig)
-                navigationPreviousActionValue.properties[navigationChangePropertyConfig] =
-                  navigationChangeInputElement.value
+              if (navigationChangeToggleState)
+                navigationPreviousActionValue.properties[navigationChangeToggleState.property] =
+                  clampNumber(
+                    navigationChangeInputNumber,
+                    navigationChangeToggleState.minimum,
+                    navigationChangeToggleState.maximum,
+                  ) / navigationChangeToggleState.divisor
               else {
-                if (navigationChangeToggleState)
-                  navigationPreviousActionValue.properties[navigationChangeToggleState.property] =
-                    clampNumber(
-                      navigationChangeInputNumber,
-                      navigationChangeToggleState.minimum,
-                      navigationChangeToggleState.maximum,
-                    ) / navigationChangeToggleState.divisor
+                if (navigationChangeInputElement === deps.navigationLeftElement)
+                  navigationPreviousActionValue.position.x =
+                    (navigationChangeCanvasWidth * clampNumber(navigationChangeInputNumber, 0, 100)) / 100 -
+                    Number(navigationPreviousActionValue.position.width || 100) / 2
                 else {
-                  if (navigationChangeInputElement === deps.navigationLeftElement)
-                    navigationPreviousActionValue.position.x =
-                      (navigationChangeCanvasWidth * clampNumber(navigationChangeInputNumber, 0, 100)) / 100 -
-                      Number(navigationPreviousActionValue.position.width || 100) / 2
+                  if (navigationChangeInputElement === deps.navigationTopElement)
+                    navigationPreviousActionValue.position.y =
+                      (navigationChangeCanvasHeight * clampNumber(navigationChangeInputNumber, 0, 100)) / 100 -
+                      Number(navigationPreviousActionValue.position.height || 100) / 2
                   else {
-                    if (navigationChangeInputElement === deps.navigationTopElement)
-                      navigationPreviousActionValue.position.y =
-                        (navigationChangeCanvasHeight * clampNumber(navigationChangeInputNumber, 0, 100)) / 100 -
-                        Number(navigationPreviousActionValue.position.height || 100) / 2
-                    else {
-                      if (navigationChangeInputElement === deps.navigationWidthElement) {
-                        const navigationChangeWidthPx =
-                            (navigationChangeCanvasWidth * clampNumber(navigationChangeInputNumber, 0.1, 100)) / 100,
-                          navigationChangeCenterX =
-                            Number(navigationPreviousActionValue.position.x || 0) +
-                            Number(navigationPreviousActionValue.position.width || 100) / 2
-                        ;(navigationPreviousActionValue.position.x =
-                          navigationChangeCenterX - navigationChangeWidthPx / 2),
-                          (navigationPreviousActionValue.position.width = navigationChangeWidthPx)
-                      } else {
-                        if (navigationChangeInputElement === deps.navigationHeightElement) {
-                          const navigationChangeHeightPx =
-                              (navigationChangeCanvasHeight * clampNumber(navigationChangeInputNumber, 0.1, 100)) / 100,
-                            navigationChangeCenterY =
-                              Number(navigationPreviousActionValue.position.y || 0) +
-                              Number(navigationPreviousActionValue.position.height || 100) / 2
-                          ;(navigationPreviousActionValue.position.y =
-                            navigationChangeCenterY - navigationChangeHeightPx / 2),
-                            (navigationPreviousActionValue.position.height = navigationChangeHeightPx)
-                        } else
-                          navigationChangeInputElement === deps.navigationScaleElement
-                            ? (navigationPreviousActionValue.style.scale =
-                                clampNumber(navigationChangeInputNumber, 1, 500) / 100)
-                            : navigationChangeInputElement === deps.navigationRotationElement &&
-                              deps.setComponentsRotation(
-                                navigationChangeDraftDocument,
-                                navigationChangeComponentId,
-                                clampNumber(navigationChangeInputNumber, -360, 360),
-                              )
-                      }
+                    if (navigationChangeInputElement === deps.navigationWidthElement) {
+                      const navigationChangeWidthPx =
+                          (navigationChangeCanvasWidth * clampNumber(navigationChangeInputNumber, 0.1, 100)) / 100,
+                        navigationChangeCenterX =
+                          Number(navigationPreviousActionValue.position.x || 0) +
+                          Number(navigationPreviousActionValue.position.width || 100) / 2
+                      ;(navigationPreviousActionValue.position.x =
+                        navigationChangeCenterX - navigationChangeWidthPx / 2),
+                        (navigationPreviousActionValue.position.width = navigationChangeWidthPx)
+                    } else {
+                      if (navigationChangeInputElement === deps.navigationHeightElement) {
+                        const navigationChangeHeightPx =
+                            (navigationChangeCanvasHeight * clampNumber(navigationChangeInputNumber, 0.1, 100)) / 100,
+                          navigationChangeCenterY =
+                            Number(navigationPreviousActionValue.position.y || 0) +
+                            Number(navigationPreviousActionValue.position.height || 100) / 2
+                        ;(navigationPreviousActionValue.position.y =
+                          navigationChangeCenterY - navigationChangeHeightPx / 2),
+                          (navigationPreviousActionValue.position.height = navigationChangeHeightPx)
+                      } else
+                        navigationChangeInputElement === deps.navigationScaleElement
+                          ? (navigationPreviousActionValue.style.scale =
+                              clampNumber(navigationChangeInputNumber, 1, 500) / 100)
+                          : navigationChangeInputElement === deps.navigationRotationElement &&
+                            deps.setComponentsRotation(
+                              navigationChangeDraftDocument,
+                              navigationChangeComponentId,
+                              clampNumber(navigationChangeInputNumber, -360, 360),
+                            )
                     }
                   }
                 }
               }
             }
-            navigationPropertyName &&
-              deps.onImageAssetUploadButtonClick(
-                navigationChangeComponentId,
-                navigationPropertyName,
-                previousEntryState,
-                deps.entryStateRecord(navigationPreviousActionValue, navigationPropertyName),
-              )
-          })
-      }
-    })
+          }
+          navigationPropertyName &&
+            deps.onImageAssetUploadButtonClick(
+              navigationChangeComponentId,
+              navigationPropertyName,
+              previousEntryState,
+              deps.entryStateRecord(navigationPreviousActionValue, navigationPropertyName),
+            )
+        })
+    }
+  })
 }
 
 // 从编辑器单体迁出（P4 studio 拆分，语句级切片）。pageshow 回退恢复：从 bfcache 回来时重挂平面图预览帧
@@ -1285,93 +1283,92 @@ export function attachPageshowDiagramPreviewRestore(deps: PageshowDiagramPreview
       ))
         deps.cancelRemovesComponent(onFloorplanAutoDiagramCameraViewClick)
     }
-  }),
-    deps.floorplanAutoDiagramCameraViewElement.addEventListener('click', (cameraViewClickEvent: any) => {
-      const cameraViewOptionElement = cameraViewClickEvent.target.closest('[data-floorplan-camera-view]'),
-        cameraViewComponentId = deps.selectedComponentId
-      if (!cameraViewOptionElement || !cameraViewComponentId) return
-      const requestedCameraView = cameraViewOptionElement.dataset.floorplanCameraView === 'top' ? 'top' : 'free'
-      deps.mutateDocument((cameraViewDraftDocument: any) => {
-        const cameraViewComponent = findComponent(cameraViewDraftDocument, cameraViewComponentId)?.component
-        cameraViewComponent?.type === 'floorplan-auto-diagram' &&
-          (cameraViewComponent.properties = {
-            ...(cameraViewComponent.properties || {}),
-            cameraView: requestedCameraView,
+  })
+  deps.floorplanAutoDiagramCameraViewElement.addEventListener('click', (cameraViewClickEvent: any) => {
+    const cameraViewOptionElement = cameraViewClickEvent.target.closest('[data-floorplan-camera-view]'),
+      cameraViewComponentId = deps.selectedComponentId
+    if (!cameraViewOptionElement || !cameraViewComponentId) return
+    const requestedCameraView = cameraViewOptionElement.dataset.floorplanCameraView === 'top' ? 'top' : 'free'
+    deps.mutateDocument((cameraViewDraftDocument: any) => {
+      const cameraViewComponent = findComponent(cameraViewDraftDocument, cameraViewComponentId)?.component
+      cameraViewComponent?.type === 'floorplan-auto-diagram' &&
+        (cameraViewComponent.properties = {
+          ...(cameraViewComponent.properties || {}),
+          cameraView: requestedCameraView,
+        })
+    }),
+      deps.findDiagramPreviewFrame(cameraViewComponentId, 'set-view', requestedCameraView)
+  })
+  deps.floorplanAutoDiagramFloorSelectElement.addEventListener('change', () => {
+    const floorSelectComponentId = deps.selectedComponentId,
+      selectedFloorValue = String(deps.floorplanAutoDiagramFloorSelectElement.value || ''),
+      floorSelectComponent = deps.removedComponent()
+    !floorSelectComponentId ||
+      !selectedFloorValue ||
+      floorSelectComponent?.type !== 'floorplan-auto-diagram' ||
+      (deps.mutateDocument((floorSelectDraftDocument: any) => {
+        const floorSelectComponentInDraft = findComponent(floorSelectDraftDocument, floorSelectComponentId)?.component
+        floorSelectComponentInDraft?.type === 'floorplan-auto-diagram' &&
+          (floorSelectComponentInDraft.properties = {
+            ...(floorSelectComponentInDraft.properties || {}),
+            floorSelection: selectedFloorValue,
           })
       }),
-        deps.findDiagramPreviewFrame(cameraViewComponentId, 'set-view', requestedCameraView)
+      deps.lightInputElement(floorSelectComponentId, selectedFloorValue),
+      deps.findDiagramPreviewFrame(floorSelectComponentId, 'restore', {
+        view: floorSelectComponent.properties?.cameraView || 'free',
+        mode: floorSelectComponent.properties?.cameraMode || 'orthographic',
+        topRotation: Number(floorSelectComponent.properties?.cameraTopRotation || 0),
+        focalLength: Number(floorSelectComponent.properties?.cameraFocalLength || 50),
+      }))
+  })
+  deps.floorplanAutoDiagramCameraModeElement.addEventListener('click', (cameraModeClickEvent: any) => {
+    const cameraModeOptionElement = cameraModeClickEvent.target.closest('[data-floorplan-camera-mode]'),
+      cameraModeComponentId = deps.selectedComponentId
+    if (!cameraModeOptionElement || !cameraModeComponentId) return
+    const requestedCameraMode =
+      cameraModeOptionElement.dataset.floorplanCameraMode === 'perspective' ? 'perspective' : 'orthographic'
+    deps.mutateDocument((cameraModeDraftDocument: any) => {
+      const cameraModeComponent = findComponent(cameraModeDraftDocument, cameraModeComponentId)?.component
+      cameraModeComponent?.type === 'floorplan-auto-diagram' &&
+        (cameraModeComponent.properties = {
+          ...(cameraModeComponent.properties || {}),
+          cameraMode: requestedCameraMode,
+        })
     }),
-    deps.floorplanAutoDiagramFloorSelectElement.addEventListener('change', () => {
-      const floorSelectComponentId = deps.selectedComponentId,
-        selectedFloorValue = String(deps.floorplanAutoDiagramFloorSelectElement.value || ''),
-        floorSelectComponent = deps.removedComponent()
-      !floorSelectComponentId ||
-        !selectedFloorValue ||
-        floorSelectComponent?.type !== 'floorplan-auto-diagram' ||
-        (deps.mutateDocument((floorSelectDraftDocument: any) => {
-          const floorSelectComponentInDraft = findComponent(floorSelectDraftDocument, floorSelectComponentId)?.component
-          floorSelectComponentInDraft?.type === 'floorplan-auto-diagram' &&
-            (floorSelectComponentInDraft.properties = {
-              ...(floorSelectComponentInDraft.properties || {}),
-              floorSelection: selectedFloorValue,
-            })
-        }),
-        deps.lightInputElement(floorSelectComponentId, selectedFloorValue),
-        deps.findDiagramPreviewFrame(floorSelectComponentId, 'restore', {
-          view: floorSelectComponent.properties?.cameraView || 'free',
-          mode: floorSelectComponent.properties?.cameraMode || 'orthographic',
-          topRotation: Number(floorSelectComponent.properties?.cameraTopRotation || 0),
-          focalLength: Number(floorSelectComponent.properties?.cameraFocalLength || 50),
-        }))
+      deps.findDiagramPreviewFrame(cameraModeComponentId, 'set-mode', requestedCameraMode)
+  })
+  deps.floorplanAutoDiagramFocalLengthInputElement.addEventListener('change', () => {
+    const focalLengthComponentId = deps.selectedComponentId
+    if (!focalLengthComponentId || String(deps.floorplanAutoDiagramFocalLengthInputElement.value).trim() === '')
+      return deps.coverMotorButtonElement()
+    const clampedFocalLength = clampCameraFocalLength(Number(deps.floorplanAutoDiagramFocalLengthInputElement.value))
+    deps.mutateDocument((focalLengthDraftDocument: any) => {
+      const focalLengthComponent = findComponent(focalLengthDraftDocument, focalLengthComponentId)?.component
+      focalLengthComponent?.type === 'floorplan-auto-diagram' &&
+        (focalLengthComponent.properties = {
+          ...(focalLengthComponent.properties || {}),
+          cameraFocalLength: clampedFocalLength,
+        })
     }),
-    deps.floorplanAutoDiagramCameraModeElement.addEventListener('click', (cameraModeClickEvent: any) => {
-      const cameraModeOptionElement = cameraModeClickEvent.target.closest('[data-floorplan-camera-mode]'),
-        cameraModeComponentId = deps.selectedComponentId
-      if (!cameraModeOptionElement || !cameraModeComponentId) return
-      const requestedCameraMode =
-        cameraModeOptionElement.dataset.floorplanCameraMode === 'perspective' ? 'perspective' : 'orthographic'
-      deps.mutateDocument((cameraModeDraftDocument: any) => {
-        const cameraModeComponent = findComponent(cameraModeDraftDocument, cameraModeComponentId)?.component
-        cameraModeComponent?.type === 'floorplan-auto-diagram' &&
-          (cameraModeComponent.properties = {
-            ...(cameraModeComponent.properties || {}),
-            cameraMode: requestedCameraMode,
+      deps.findDiagramPreviewFrame(focalLengthComponentId, 'set-focal-length', clampedFocalLength)
+  })
+  deps.floorplanAutoDiagramRotateTopButtonElement.addEventListener('click', () => {
+    const rotateTopComponentId = deps.selectedComponentId
+    rotateTopComponentId &&
+      (deps.mutateDocument((rotateTopDraftDocument: any) => {
+        const rotateTopComponent = findComponent(rotateTopDraftDocument, rotateTopComponentId)?.component
+        rotateTopComponent?.type === 'floorplan-auto-diagram' &&
+          (rotateTopComponent.properties = {
+            ...(rotateTopComponent.properties || {}),
+            cameraView: 'top',
+            cameraTopRotation: (Number(rotateTopComponent.properties?.cameraTopRotation || 0) + 90) % 360,
           })
       }),
-        deps.findDiagramPreviewFrame(cameraModeComponentId, 'set-mode', requestedCameraMode)
-    }),
-    deps.floorplanAutoDiagramFocalLengthInputElement.addEventListener('change', () => {
-      const focalLengthComponentId = deps.selectedComponentId
-      if (!focalLengthComponentId || String(deps.floorplanAutoDiagramFocalLengthInputElement.value).trim() === '')
-        return deps.coverMotorButtonElement()
-      const clampedFocalLength = clampCameraFocalLength(Number(deps.floorplanAutoDiagramFocalLengthInputElement.value))
-      deps.mutateDocument((focalLengthDraftDocument: any) => {
-        const focalLengthComponent = findComponent(focalLengthDraftDocument, focalLengthComponentId)?.component
-        focalLengthComponent?.type === 'floorplan-auto-diagram' &&
-          (focalLengthComponent.properties = {
-            ...(focalLengthComponent.properties || {}),
-            cameraFocalLength: clampedFocalLength,
-          })
-      }),
-        deps.findDiagramPreviewFrame(focalLengthComponentId, 'set-focal-length', clampedFocalLength)
-    }),
-    deps.floorplanAutoDiagramRotateTopButtonElement.addEventListener('click', () => {
-      const rotateTopComponentId = deps.selectedComponentId
-      rotateTopComponentId &&
-        (deps.mutateDocument((rotateTopDraftDocument: any) => {
-          const rotateTopComponent = findComponent(rotateTopDraftDocument, rotateTopComponentId)?.component
-          rotateTopComponent?.type === 'floorplan-auto-diagram' &&
-            (rotateTopComponent.properties = {
-              ...(rotateTopComponent.properties || {}),
-              cameraView: 'top',
-              cameraTopRotation: (Number(rotateTopComponent.properties?.cameraTopRotation || 0) + 90) % 360,
-            })
-        }),
-        deps.findDiagramPreviewFrame(rotateTopComponentId, 'rotate-top'))
-    }),
-    bindAutoDiagramMaterialTheme(deps)
+      deps.findDiagramPreviewFrame(rotateTopComponentId, 'rotate-top'))
+  })
+  bindAutoDiagramMaterialTheme(deps)
 }
-
 /** 导图「材质主题」下拉。 */
 function bindAutoDiagramMaterialTheme(deps: PageshowDiagramPreviewRestoreDeps): void {
   // `#floorplan-auto-diagram-material-theme` 是 `<hb-choice>`：它对外与原生 select 同构（`value` 读写 + `change` 事件），脚本异步 append 的 option 由元素的观察器搬进内层 select。
@@ -1455,18 +1452,18 @@ export function syncProjectTemplateOptions(deps: SyncProjectTemplateOptionsDeps)
     (deps.projectTemplateOptionsElement.replaceChildren(
       ...deps.cameraCommandState.map((cameraCommandValue: any) => {
         const diagramPreviewFrame = document.createElement('div')
-        ;(diagramPreviewFrame.className =
-          'project-template-option' + (cameraCommandValue.id === deps.resizeWarningResolveState ? ' active' : '')),
-          (diagramPreviewFrame.dataset.projectTemplateId = cameraCommandValue.id),
-          (diagramPreviewFrame.dataset.previewUrls = JSON.stringify(cameraCommandValue.previewUrls)),
-          (diagramPreviewFrame.dataset.previewLabels = JSON.stringify(cameraCommandValue.previewLabels)),
-          (diagramPreviewFrame.dataset.previewIndex = '0'),
-          diagramPreviewFrame.setAttribute('role', 'radio'),
-          diagramPreviewFrame.setAttribute(
-            'aria-checked',
-            String(cameraCommandValue.id === deps.resizeWarningResolveState),
-          ),
-          (diagramPreviewFrame.tabIndex = 0)
+        diagramPreviewFrame.className =
+          'project-template-option' + (cameraCommandValue.id === deps.resizeWarningResolveState ? ' active' : '')
+        diagramPreviewFrame.dataset.projectTemplateId = cameraCommandValue.id
+        diagramPreviewFrame.dataset.previewUrls = JSON.stringify(cameraCommandValue.previewUrls)
+        diagramPreviewFrame.dataset.previewLabels = JSON.stringify(cameraCommandValue.previewLabels)
+        diagramPreviewFrame.dataset.previewIndex = '0'
+        diagramPreviewFrame.setAttribute('role', 'radio')
+        diagramPreviewFrame.setAttribute(
+          'aria-checked',
+          String(cameraCommandValue.id === deps.resizeWarningResolveState),
+        )
+        diagramPreviewFrame.tabIndex = 0
         const floorDiagramFrame = document.createElement('div')
         if (
           ((floorDiagramFrame.className =
@@ -1474,36 +1471,36 @@ export function syncProjectTemplateOptions(deps: SyncProjectTemplateOptionsDeps)
           cameraCommandValue.previewUrls.length)
         ) {
           const overlayElement = document.createElement('button')
-          ;(overlayElement.type = 'button'),
-            (overlayElement.className = 'project-template-preview-open'),
-            (overlayElement.dataset.projectPreviewAction = 'open'),
-            (overlayElement.title = '点击放大预览')
+          overlayElement.type = 'button'
+          overlayElement.className = 'project-template-preview-open'
+          overlayElement.dataset.projectPreviewAction = 'open'
+          overlayElement.title = '点击放大预览'
           const licenseWarningElement = document.createElement('img')
-          ;(licenseWarningElement.src = cameraCommandValue.previewUrls[0]),
-            (licenseWarningElement.alt = cameraCommandValue.previewLabels[0] || cameraCommandValue.name + '预览 1'),
-            (licenseWarningElement.loading = 'eager'),
-            overlayElement.append(licenseWarningElement)
+          licenseWarningElement.src = cameraCommandValue.previewUrls[0]
+          licenseWarningElement.alt = cameraCommandValue.previewLabels[0] || cameraCommandValue.name + '预览 1'
+          licenseWarningElement.loading = 'eager'
+          overlayElement.append(licenseWarningElement)
           const licenseError = document.createElement('button')
-          ;(licenseError.type = 'button'),
-            (licenseError.className = 'project-template-carousel-arrow previous'),
-            (licenseError.dataset.projectPreviewAction = 'previous'),
-            licenseError.setAttribute('aria-label', '上一张预览'),
-            (licenseError.textContent = '‹')
+          licenseError.type = 'button'
+          licenseError.className = 'project-template-carousel-arrow previous'
+          licenseError.dataset.projectPreviewAction = 'previous'
+          licenseError.setAttribute('aria-label', '上一张预览')
+          licenseError.textContent = '‹'
           const hideReactivateElement = document.createElement('button')
-          ;(hideReactivateElement.type = 'button'),
-            (hideReactivateElement.className = 'project-template-carousel-arrow next'),
-            (hideReactivateElement.dataset.projectPreviewAction = 'next'),
-            hideReactivateElement.setAttribute('aria-label', '下一张预览'),
-            (hideReactivateElement.textContent = '›')
+          hideReactivateElement.type = 'button'
+          hideReactivateElement.className = 'project-template-carousel-arrow next'
+          hideReactivateElement.dataset.projectPreviewAction = 'next'
+          hideReactivateElement.setAttribute('aria-label', '下一张预览')
+          hideReactivateElement.textContent = '›'
           const recoveryHintElement = domElement(document, 'div', 'project-template-carousel-meta')
           const featureSignatureElement = document.createElement('strong')
           featureSignatureElement.textContent = cameraCommandValue.previewLabels[0] || 'HomeOS预览'
           const focusedComponentRecordElement = document.createElement('span')
-          ;(focusedComponentRecordElement.textContent = '1 / ' + cameraCommandValue.previewUrls.length),
-            recoveryHintElement.append(featureSignatureElement, focusedComponentRecordElement),
-            floorDiagramFrame.append(overlayElement),
-            cameraCommandValue.previewUrls.length > 1 && floorDiagramFrame.append(licenseError, hideReactivateElement),
-            floorDiagramFrame.append(recoveryHintElement)
+          focusedComponentRecordElement.textContent = '1 / ' + cameraCommandValue.previewUrls.length
+          recoveryHintElement.append(featureSignatureElement, focusedComponentRecordElement)
+          floorDiagramFrame.append(overlayElement)
+          cameraCommandValue.previewUrls.length > 1 && floorDiagramFrame.append(licenseError, hideReactivateElement)
+          floorDiagramFrame.append(recoveryHintElement)
         } else
           floorDiagramFrame.replaceChildren(
             ...Array.from(
@@ -1532,20 +1529,20 @@ export function syncProjectTemplateOptions(deps: SyncProjectTemplateOptionsDeps)
       ? effectPreviewComponent.name
       : '我的仪表盘'
     const isPreviewActive = !!effectPreviewComponent?.id
-    ;(deps.projectCanvasWidthElement.readOnly = isPreviewActive),
-      (deps.projectCanvasHeightElement.readOnly = isPreviewActive),
-      (deps.projectCanvasWidthElement.value = String(
-        isPreviewActive ? effectPreviewComponent.canvasWidth : deps.isAspectLockedState,
-      )),
-      (deps.projectCanvasHeightElement.value = String(
-        isPreviewActive ? effectPreviewComponent.canvasHeight : deps.isAspectLockedValue,
-      )),
-      deps.projectCanvasFieldsElement.classList.toggle('fixed', isPreviewActive),
-      deps.projectCanvasFieldsElement.classList.remove('name-only'),
-      (deps.projectCanvasHintElement.textContent = isPreviewActive
-        ? 'HomeOS使用固定画布分辨率，创建时会完整保留页面布局与比例。'
-        : '编辑器和仪表盘将共用该分辨率与比例，显示时只做等比缩放。'),
-      deps.lightStatisticsEntityListClickEvent(),
-      deps.imageEntityDraftDocument(isPreviewActive)
+    deps.projectCanvasWidthElement.readOnly = isPreviewActive
+    deps.projectCanvasHeightElement.readOnly = isPreviewActive
+    deps.projectCanvasWidthElement.value = String(
+      isPreviewActive ? effectPreviewComponent.canvasWidth : deps.isAspectLockedState,
+    )
+    deps.projectCanvasHeightElement.value = String(
+      isPreviewActive ? effectPreviewComponent.canvasHeight : deps.isAspectLockedValue,
+    )
+    deps.projectCanvasFieldsElement.classList.toggle('fixed', isPreviewActive)
+    deps.projectCanvasFieldsElement.classList.remove('name-only')
+    deps.projectCanvasHintElement.textContent = isPreviewActive
+      ? 'HomeOS使用固定画布分辨率，创建时会完整保留页面布局与比例。'
+      : '编辑器和仪表盘将共用该分辨率与比例，显示时只做等比缩放。'
+    deps.lightStatisticsEntityListClickEvent()
+    deps.imageEntityDraftDocument(isPreviewActive)
   }
 }

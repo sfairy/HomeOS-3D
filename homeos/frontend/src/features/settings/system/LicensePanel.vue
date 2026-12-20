@@ -280,6 +280,7 @@ import { setLicenseFeatureAccess } from '@/domain/license/license'
 import { featureLabel } from '@/kernel/registry/feature-labels'
 import { formatDurationSecondsZh as formatDuration } from '@homeos/shared/format/duration'
 import { isUnauthorizedError } from '@/kernel/core/error-message'
+import { copyTextToClipboard } from '@homeos/shared/utils/clipboard'
 
 defineProps({ activeTab: { type: String, default: 'license' } })
 
@@ -650,14 +651,13 @@ async function copyDiagnostics() {
     `公钥指纹: ${current?.publicKeyFingerprintFull || current?.publicKeyFingerprint}`,
     `功能码: ${(current?.features || []).join(', ')}`,
   ]
-  try {
-    await navigator.clipboard.writeText(lines.join('\n'))
-    copied.value = true
-    chrome.notify('授权诊断信息已复制。', 'success')
-    window.setTimeout(() => (copied.value = false), 2000)
-  } catch {
+  if (!(await copyTextToClipboard(lines.join('\n')))) {
     chrome.notify('复制失败，请手动截图或导出诊断。', 'warning')
+    return
   }
+  copied.value = true
+  chrome.notify('授权诊断信息已复制。', 'success')
+  window.setTimeout(() => (copied.value = false), 2000)
 }
 
 onMounted(() => {

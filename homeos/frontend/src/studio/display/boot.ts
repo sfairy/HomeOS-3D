@@ -31,9 +31,9 @@ export function bootDisplayBoot(): void {
           }),
         )
     }
-  logBootPhase('boot'),
-    documentElement.classList.toggle('display-warm-start', isWarmBoot),
-    documentElement.classList.toggle('capture-preview', isCapturePreview)
+  logBootPhase('boot')
+  documentElement.classList.toggle('display-warm-start', isWarmBoot)
+  documentElement.classList.toggle('capture-preview', isCapturePreview)
   const storedTheme = readLocalStorage(themeStorageKey)
   ;(storedTheme === 'dark' || storedTheme === 'light') && (documentElement.dataset.displayTheme = storedTheme)
   let splashPhase: SplashPhase = isCapturePreview ? 'done' : SPLASH_PHASE_LOADING,
@@ -82,13 +82,13 @@ export function bootDisplayBoot(): void {
   }
   function showError(error: any, canEnter = false) {
     if (splashPhase === 'done' || splashPhase === 'error') return
-    logBootPhase(canEnter ? 'slow-loading' : 'load-error'),
-      clearAllTimers(),
-      (splashPhase = canEnter ? 'slow' : 'error'),
-      displaySplashLookup()?.classList.remove('is-complete', 'is-leaving'),
-      displaySplashLookup()?.classList.add('is-error'),
-      displaySplashMessageLookup() &&
-        (displaySplashMessageLookup!()!.textContent = error?.message || '仪表盘加载失败，请检查网络后重试。')
+    logBootPhase(canEnter ? 'slow-loading' : 'load-error')
+    clearAllTimers()
+    splashPhase = canEnter ? 'slow' : 'error'
+    displaySplashLookup()?.classList.remove('is-complete', 'is-leaving')
+    displaySplashLookup()?.classList.add('is-error')
+    displaySplashMessageLookup() &&
+      (displaySplashMessageLookup!()!.textContent = error?.message || '仪表盘加载失败，请检查网络后重试。')
     const displaySplashActionsNode = document.getElementById('display-splash-actions')
     displaySplashActionsNode && (displaySplashActionsNode.hidden = false)
     const displaySplashEnterButton = document.getElementById('display-splash-enter')
@@ -96,43 +96,43 @@ export function bootDisplayBoot(): void {
   }
   function finishLoading(isFirstScreenReady = false) {
     if (splashPhase === 'done' || splashPhase === 'leaving') return
-    logBootPhase(isFirstScreenReady ? 'first-screen-ready' : 'manual-entry'),
-      clearAllTimers(),
-      (splashPhase = 'leaving'),
-      // 首屏已经揭幕，此刻才允许碰 GPU 驱动：诊断结果只进日志，不再影响相位机。
-      scheduleWebglDiagnostics(),
-      displaySplashLookup()?.classList.remove('is-error'),
-      displaySplashLookup()?.classList.add('is-complete')
+    logBootPhase(isFirstScreenReady ? 'first-screen-ready' : 'manual-entry')
+    clearAllTimers()
+    splashPhase = 'leaving'
+    // 首屏已经揭幕，此刻才允许碰 GPU 驱动：诊断结果只进日志，不再影响相位机。
+    scheduleWebglDiagnostics()
+    displaySplashLookup()?.classList.remove('is-error')
+    displaySplashLookup()?.classList.add('is-complete')
     const displaySplashActionsElement = document.getElementById('display-splash-actions')
-    displaySplashActionsElement && (displaySplashActionsElement.hidden = true),
-      displaySplashMessageLookup() &&
-        (displaySplashMessageLookup!()!.textContent = isFirstScreenReady ? '即将进入你的家…' : '正在进入仪表盘…'),
-      (leaveTimer = setTimeout(
-        () => {
-          displaySplashLookup()?.classList.add('is-leaving'),
-            logBootPhase('reveal-start'),
-            window.dispatchEvent?.(new Event('hb-display-reveal')),
-            (leaveTimer = setTimeout(
-              () => {
-                const splashEl = displaySplashLookup()
-                const hadFocusInside = !!splashEl?.contains(document.activeElement)
-                // 只通知 Vue（DisplayView `splashPresent=false` / v-if）卸节点。禁止原生 `.remove()`：本仓库 Vue 无 flushSync，命令式摘节点会让父树重渲染时对已脱离 vnode 做 insertBefore → ErrorBoundary 卡死。
-                window.dispatchEvent?.(new Event('hb-display-splash-detach'))
-                documentElement.classList.remove('display-booting')
-                splashPhase = 'done'
-                logBootPhase('entered')
-                if (isFirstScreenReady) writeLocalStorage(warmStorageKey, '1')
-                imageByUrl.clear(),
-                  hadFocusInside &&
-                    shellElement?.focus({
-                      preventScroll: true,
-                    })
-              },
-              prefersReducedMotion() ? 100 : isWarmBoot ? 150 : 550,
-            ))
-        },
-        prefersReducedMotion() || isWarmBoot ? 0 : 250,
-      ))
+    displaySplashActionsElement && (displaySplashActionsElement.hidden = true)
+    displaySplashMessageLookup() &&
+      (displaySplashMessageLookup!()!.textContent = isFirstScreenReady ? '即将进入你的家…' : '正在进入仪表盘…')
+    leaveTimer = setTimeout(
+      () => {
+        displaySplashLookup()?.classList.add('is-leaving'),
+          logBootPhase('reveal-start'),
+          window.dispatchEvent?.(new Event('hb-display-reveal')),
+          (leaveTimer = setTimeout(
+            () => {
+              const splashEl = displaySplashLookup()
+              const hadFocusInside = !!splashEl?.contains(document.activeElement)
+              // 只通知 Vue（DisplayView `splashPresent=false` / v-if）卸节点。禁止原生 `.remove()`：本仓库 Vue 无 flushSync，命令式摘节点会让父树重渲染时对已脱离 vnode 做 insertBefore → ErrorBoundary 卡死。
+              window.dispatchEvent?.(new Event('hb-display-splash-detach'))
+              documentElement.classList.remove('display-booting')
+              splashPhase = 'done'
+              logBootPhase('entered')
+              if (isFirstScreenReady) writeLocalStorage(warmStorageKey, '1')
+              imageByUrl.clear(),
+                hadFocusInside &&
+                  shellElement?.focus({
+                    preventScroll: true,
+                  })
+            },
+            prefersReducedMotion() ? 100 : isWarmBoot ? 150 : 550,
+          ))
+      },
+      prefersReducedMotion() || isWarmBoot ? 0 : 250,
+    )
   }
   function isVisible(probedElement: any) {
     if (!probedElement.isConnected || probedElement.closest('[hidden]')) return false
@@ -182,7 +182,8 @@ export function bootDisplayBoot(): void {
           const imageUrl = urlMatch[1]
           if (!imageByUrl.has(imageUrl)) {
             const image = new Image()
-            ;(image.src = imageUrl), imageByUrl.set(imageUrl, image)
+            image.src = imageUrl
+            imageByUrl.set(imageUrl, image)
           }
           imageByUrl.get(imageUrl).complete || (hasPending = true)
         }
@@ -217,15 +218,15 @@ export function bootDisplayBoot(): void {
   }
   function handleReady(readyShellElement: any) {
     if (splashPhase !== SPLASH_PHASE_LOADING) return
-    ;(shellElement = readyShellElement),
-      (splashPhase = 'waiting'),
-      logBootPhase('document-ready'),
-      clearTimeout(loadingTimeoutTimer),
-      (loadingTimeoutTimer = setTimeout(() => {
-        splashPhase === 'waiting' &&
-          (showError(new Error('首屏素材加载较慢，准备好后会自动进入，也可以重试或先进入仪表盘。'), true),
-          (pollTimer = setTimeout(poll, 1000)))
-      }, 60000))
+    shellElement = readyShellElement
+    splashPhase = 'waiting'
+    logBootPhase('document-ready')
+    clearTimeout(loadingTimeoutTimer)
+    loadingTimeoutTimer = setTimeout(() => {
+      splashPhase === 'waiting' &&
+        (showError(new Error('首屏素材加载较慢，准备好后会自动进入，也可以重试或先进入仪表盘。'), true),
+        (pollTimer = setTimeout(poll, 1000)))
+    }, 60000)
     let stableSinceMs = 0
     const stableThresholdMs = isWarmBoot ? 32 : 120,
       pollIntervalMs = isWarmBoot ? 32 : 80,
@@ -238,23 +239,23 @@ export function bootDisplayBoot(): void {
           ) &&
           splashPhase === 'waiting'
         ) {
-          showError(new Error('3D 户型加载失败，请重新加载或先进入仪表盘。'), true),
-            (pollTimer = setTimeout(poll, 1000))
+          showError(new Error('3D 户型加载失败，请重新加载或先进入仪表盘。'), true)
+          pollTimer = setTimeout(poll, 1000)
           return
         }
         const now = performance.now()
-        hasPendingAssets() ? (stableSinceMs = 0) : stableSinceMs || (stableSinceMs = now),
-          stableSinceMs &&
-          now - stableSinceMs >= stableThresholdMs &&
-          now - bootStartedAt >= (prefersReducedMotion() || isWarmBoot ? 0 : 1350)
-            ? requestAnimationFrame(() => {
-                ;(splashPhase !== 'waiting' && splashPhase !== 'slow') ||
-                  (hasPendingAssets()
-                    ? ((stableSinceMs = 0),
-                      (pollTimer = setTimeout(poll, splashPhase === 'slow' ? 1000 : pollIntervalMs)))
-                    : finishLoading(true))
-              })
-            : (pollTimer = setTimeout(poll, splashPhase === 'slow' ? 1000 : pollIntervalMs))
+        hasPendingAssets() ? (stableSinceMs = 0) : stableSinceMs || (stableSinceMs = now)
+        stableSinceMs &&
+        now - stableSinceMs >= stableThresholdMs &&
+        now - bootStartedAt >= (prefersReducedMotion() || isWarmBoot ? 0 : 1350)
+          ? requestAnimationFrame(() => {
+              ;(splashPhase !== 'waiting' && splashPhase !== 'slow') ||
+                (hasPendingAssets()
+                  ? ((stableSinceMs = 0),
+                    (pollTimer = setTimeout(poll, splashPhase === 'slow' ? 1000 : pollIntervalMs)))
+                  : finishLoading(true))
+            })
+          : (pollTimer = setTimeout(poll, splashPhase === 'slow' ? 1000 : pollIntervalMs))
       }
     poll()
   }
@@ -264,8 +265,8 @@ export function bootDisplayBoot(): void {
   }
   const handleSplashClick = (clickEvent: Event) => {
     const clickTarget = clickEvent.target as Element | null
-    clickTarget?.closest('#display-splash-retry') && location.reload(),
-      clickTarget?.closest('#display-splash-enter') && finishLoading()
+    clickTarget?.closest('#display-splash-retry') && location.reload()
+    clickTarget?.closest('#display-splash-enter') && finishLoading()
   }
   const handleFocusIn = (focusEvent: Event) => {
     const focusTarget = focusEvent.target as Node | null
@@ -277,7 +278,7 @@ export function bootDisplayBoot(): void {
       })
   }
 
-  ;(window.HomeOSDisplayBoot = {
+  window.HomeOSDisplayBoot = {
     setDocument: applyDocumentTheme,
     ready: handleReady,
     fail: showError,
@@ -289,22 +290,22 @@ export function bootDisplayBoot(): void {
     get failed() {
       return splashPhase === 'error'
     },
-  }),
-    !isCapturePreview &&
-      (window.addEventListener('online', handleOnline),
-      documentElement.classList.add('display-booting'),
-      document.addEventListener('click', handleSplashClick),
-      (hintTimer = setTimeout(() => {
-        ;(splashPhase === 'loading' || splashPhase === 'waiting') &&
-          displaySplashMessageLookup() &&
-          (displaySplashMessageLookup!()!.textContent = '正在准备你的家，请稍候…')
-      }, 8000)),
-      (loadingTimeoutTimer = setTimeout(
-        // 超时不再把用户锁死在 splash：仍然允许「先进入仪表盘」，否则 3D 资源失败时连顶栏 / 侧边栏都点不到。
-        () => showError(new Error('仪表盘加载超时，可重试或先进入仪表盘。'), true),
-        45000,
-      )),
-      document.addEventListener('focusin', handleFocusIn))
+  }
+  !isCapturePreview &&
+    (window.addEventListener('online', handleOnline),
+    documentElement.classList.add('display-booting'),
+    document.addEventListener('click', handleSplashClick),
+    (hintTimer = setTimeout(() => {
+      ;(splashPhase === 'loading' || splashPhase === 'waiting') &&
+        displaySplashMessageLookup() &&
+        (displaySplashMessageLookup!()!.textContent = '正在准备你的家，请稍候…')
+    }, 8000)),
+    (loadingTimeoutTimer = setTimeout(
+      // 超时不再把用户锁死在 splash：仍然允许「先进入仪表盘」，否则 3D 资源失败时连顶栏 / 侧边栏都点不到。
+      () => showError(new Error('仪表盘加载超时，可重试或先进入仪表盘。'), true),
+      45000,
+    )),
+    document.addEventListener('focusin', handleFocusIn))
 
   disposeActiveBoot = () => {
     clearAllTimers()

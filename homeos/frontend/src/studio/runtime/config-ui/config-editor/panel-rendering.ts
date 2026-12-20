@@ -1,5 +1,5 @@
 import { buttonIconSize } from '@/studio/bridge/presets'
-import { extraTypes } from '../../climate/climate'
+import { extraTypes } from '../../climate/climate-extras'
 import { validCurtainGroups } from '../../cover/cover'
 import { interaction3dPreviewSize, observeInteraction3dPreview } from '@/studio/bridge/presets'
 import { requestInteraction3dAccess } from '@/studio/bridge/bridge'
@@ -400,25 +400,26 @@ export function attachEditorPanelRendering(editorHost: any) {
       return
     }
     const savedSnapshot = configurationFeedback.capture()
-    ;(editorHost.isSaving = true),
-      (saveButtonElement.disabled = true),
-      (editorHost.errorMessageElement.textContent = '')
+    editorHost.isSaving = true
+    saveButtonElement.disabled = true
+    editorHost.errorMessageElement.textContent = ''
     try {
       if ((await requestInteraction3dAccess(), editorHost.isDisposed)) return
-      await editorHost.onSaveConfig(savedSnapshot), editorHost.isDisposed || configurationFeedback.saved(savedSnapshot)
+      await editorHost.onSaveConfig(savedSnapshot)
+      editorHost.isDisposed || configurationFeedback.saved(savedSnapshot)
     } catch (saveError: any) {
       editorHost.isDisposed ||
         ((editorHost.errorMessageElement.textContent = saveError.message), configurationFeedback.failed(saveError))
     } finally {
-      ;(editorHost.isSaving = false),
-        editorHost.isDisposed ||
-          (saveButtonElement.disabled =
-            !editorHost.isAccessAllowed || editorHost.isCameraEditing || editorHost.isCameraCommandPending)
+      editorHost.isSaving = false
+      editorHost.isDisposed ||
+        (saveButtonElement.disabled =
+          !editorHost.isAccessAllowed || editorHost.isCameraEditing || editorHost.isCameraCommandPending)
     }
   }
   const saveButtonElement = editorHost.createButton('保存配置', saveEditorConfiguration)
-  ;(saveButtonElement.className = 'primary'),
-    editorHost.headerElement.append(editorHost.createElement('strong', '', '3D ' + editorHost.editorKindTitle + '配置'))
+  saveButtonElement.className = 'primary'
+  editorHost.headerElement.append(editorHost.createElement('strong', '', '3D ' + editorHost.editorKindTitle + '配置'))
   if (
     editorHost.isClimateMode ||
     editorHost.isCoverMode ||
@@ -430,39 +431,39 @@ export function attachEditorPanelRendering(editorHost: any) {
     editorHost.isVacuumShortcutMode
   ) {
     const showAllLabelsInput = editorHost.createElement('input')
-    ;(showAllLabelsInput.type = 'checkbox'),
-      (showAllLabelsInput.checked = editorHost.editingShowAllLabels === true),
-      showAllLabelsInput.setAttribute('aria-label', '显示本类全部标签'),
-      showAllLabelsInput.addEventListener('change', () => {
-        if (editorHost.isDisposed || !editorHost.isAccessAllowed) return
-        ;(editorHost.editingShowAllLabels = showAllLabelsInput.checked),
-          editorHost.editorRuntime?.update(
-            buildRuntimeProperties(),
-            editorHost.isVacuumShortcutMode && editorHost.text
-              ? 'vacuum-room:' + editorHost.vacuumId + ':' + editorHost.text
-              : editorHost.describeGroupFieldValue(),
-            {
-              module: editorHost.deviceKind,
-              vacuumId: editorHost.isVacuumShortcutMode ? editorHost.vacuumId : '',
-              showAllLabels: editorHost.editingShowAllLabels === true,
-            },
-          )
-      })
+    showAllLabelsInput.type = 'checkbox'
+    showAllLabelsInput.checked = editorHost.editingShowAllLabels === true
+    showAllLabelsInput.setAttribute('aria-label', '显示本类全部标签')
+    showAllLabelsInput.addEventListener('change', () => {
+      if (editorHost.isDisposed || !editorHost.isAccessAllowed) return
+      ;(editorHost.editingShowAllLabels = showAllLabelsInput.checked),
+        editorHost.editorRuntime?.update(
+          buildRuntimeProperties(),
+          editorHost.isVacuumShortcutMode && editorHost.text
+            ? 'vacuum-room:' + editorHost.vacuumId + ':' + editorHost.text
+            : editorHost.describeGroupFieldValue(),
+          {
+            module: editorHost.deviceKind,
+            vacuumId: editorHost.isVacuumShortcutMode ? editorHost.vacuumId : '',
+            showAllLabels: editorHost.editingShowAllLabels === true,
+          },
+        )
+    })
     const showAllLabelsToggleElement = editorHost.createElement('label', 'i3d-setting-toggle i3d-preview-label-toggle')
-    showAllLabelsToggleElement.append(editorHost.createElement('span', '', '显示本类全部标签'), showAllLabelsInput),
-      editorHost.headerElement.append(showAllLabelsToggleElement)
+    showAllLabelsToggleElement.append(editorHost.createElement('span', '', '显示本类全部标签'), showAllLabelsInput)
+    editorHost.headerElement.append(showAllLabelsToggleElement)
   }
   editorHost.headerElement.append(
     saveStatusElement,
     saveButtonElement,
     editorHost.createButton('退出', () => configurationFeedback.requestClose(disposeEditor, saveEditorConfiguration)),
-  ),
-    editorHost.bodyElement.append(editorHost.viewElement, editorHost.panelElement),
-    editorHost.editorDialogElement.append(editorHost.headerElement, editorHost.bodyElement),
-    editorHost.previewHandle || document.body.append(editorHost.editorDialogElement),
-    editorHost.editorDialogElement.addEventListener('cancel', (editorCancelEvent: any) => {
-      editorCancelEvent.preventDefault(), configurationFeedback.requestClose(disposeEditor, saveEditorConfiguration)
-    })
+  )
+  editorHost.bodyElement.append(editorHost.viewElement, editorHost.panelElement)
+  editorHost.editorDialogElement.append(editorHost.headerElement, editorHost.bodyElement)
+  editorHost.previewHandle || document.body.append(editorHost.editorDialogElement)
+  editorHost.editorDialogElement.addEventListener('cancel', (editorCancelEvent: any) => {
+    editorCancelEvent.preventDefault(), configurationFeedback.requestClose(disposeEditor, saveEditorConfiguration)
+  })
   const buildRuntimeProperties = () => {
     const floorId =
         editorHost.isVacuumShortcutMode && editorHost.findVacuumModel()
@@ -482,20 +483,20 @@ export function attachEditorPanelRendering(editorHost: any) {
     }
   }
   function refreshEditorPreview(markChanged = true) {
-    buildCurtainGroupOptions(),
-      markChanged ? configurationFeedback.changed() : configurationFeedback.refresh(),
-      editorHost.editorRuntime?.update(
-        buildRuntimeProperties(),
-        editorHost.isVacuumShortcutMode && editorHost.text
-          ? 'vacuum-room:' + editorHost.vacuumId + ':' + editorHost.text
-          : editorHost.describeGroupFieldValue(),
-        {
-          module: editorHost.deviceKind,
-          vacuumId: editorHost.isVacuumShortcutMode ? editorHost.vacuumId : '',
-          showAllLabels: editorHost.editingShowAllLabels === true,
-        },
-      ),
-      refreshBatchButtons()
+    buildCurtainGroupOptions()
+    markChanged ? configurationFeedback.changed() : configurationFeedback.refresh()
+    editorHost.editorRuntime?.update(
+      buildRuntimeProperties(),
+      editorHost.isVacuumShortcutMode && editorHost.text
+        ? 'vacuum-room:' + editorHost.vacuumId + ':' + editorHost.text
+        : editorHost.describeGroupFieldValue(),
+      {
+        module: editorHost.deviceKind,
+        vacuumId: editorHost.isVacuumShortcutMode ? editorHost.vacuumId : '',
+        showAllLabels: editorHost.editingShowAllLabels === true,
+      },
+    )
+    refreshBatchButtons()
   }
   function createSettingRow(rowContainer: any, rowLabel: any, rowControl: any) {
     rowControl.name = 'i3d-' + editorHost.deviceKind + '-' + (editorHost.text || 'scene') + '-' + rowLabel
@@ -519,7 +520,8 @@ export function attachEditorPanelRendering(editorHost: any) {
     const selectElement = editorHost.createElement('select')
     for (const [optionValueKey, optionLabelText] of selectOptions) {
       const optionElement = editorHost.createElement('option', '', optionLabelText)
-      ;(optionElement.value = optionValueKey), selectElement.append(optionElement)
+      optionElement.value = optionValueKey
+      selectElement.append(optionElement)
     }
     return (
       (selectElement.value = selectValue),
@@ -566,10 +568,10 @@ export function attachEditorPanelRendering(editorHost: any) {
           return
         }
         const hasNumericSupportedFeatures = numberFieldValue
-        ;(numberFieldValue = Math.max(numberFieldMin, Math.min(numberFieldMax, committedInputValue))),
-          endsWith && (numberFieldValue = Number(numberFieldValue.toFixed(1))),
-          (numberInputElement.value = formatNumberValue(numberFieldValue)),
-          (!isCheckboxMode || numberFieldValue !== hasNumericSupportedFeatures) && onNumberFieldChange(numberFieldValue)
+        numberFieldValue = Math.max(numberFieldMin, Math.min(numberFieldMax, committedInputValue))
+        endsWith && (numberFieldValue = Number(numberFieldValue.toFixed(1)))
+        numberInputElement.value = formatNumberValue(numberFieldValue)
+        ;(!isCheckboxMode || numberFieldValue !== hasNumericSupportedFeatures) && onNumberFieldChange(numberFieldValue)
       }),
       createSettingRow(numberFieldContainer, numberFieldLabel, numberInputElement)
     )
@@ -623,14 +625,16 @@ export function attachEditorPanelRendering(editorHost: any) {
       )
   }
   function closeAuxDialog() {
-    auxDialogElement?.close(), auxDialogElement?.remove(), (auxDialogElement = null)
+    auxDialogElement?.close()
+    auxDialogElement?.remove()
+    auxDialogElement = null
   }
   function closeAddDialog() {
     editorHost.addDialogState &&
-      (editorHost.pickerGeneration++, editorHost.pickerHandle?.close(), (editorHost.pickerHandle = null)),
-      editorHost.addDialogState?.close(),
-      editorHost.addDialogState?.remove(),
-      (editorHost.addDialogState = null)
+      (editorHost.pickerGeneration++, editorHost.pickerHandle?.close(), (editorHost.pickerHandle = null))
+    editorHost.addDialogState?.close()
+    editorHost.addDialogState?.remove()
+    editorHost.addDialogState = null
   }
   /** 面板分区：默认菜单式折叠、同一面板最多一个展开、首次全部收起。`{ collapsible: false }` 常驻展开；`{ hideTitle: true }` 隐藏标题。 */
   function createConfigSection(sectionTitle: any, sectionOptions: any = {}) {

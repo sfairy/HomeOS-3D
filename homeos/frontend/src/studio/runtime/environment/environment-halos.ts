@@ -115,9 +115,9 @@ function simplifyOutline(points: OutlinePoint[], epsilon = 0.45): OutlinePoint[]
         distanceToSegment > farthestDistance && ((farthestDistance = distanceToSegment), (farthestIndex = pointIndex))
       }
       if (farthestIndex < 0) return
-      simplifyRange(startIndex, farthestIndex, keptIndices),
-        keptIndices.push(farthestIndex),
-        simplifyRange(farthestIndex, endIndex, keptIndices)
+      simplifyRange(startIndex, farthestIndex, keptIndices)
+      keptIndices.push(farthestIndex)
+      simplifyRange(farthestIndex, endIndex, keptIndices)
     },
     keptIndices = [0]
   simplifyRange(0, points.length - 1, keptIndices)
@@ -139,26 +139,28 @@ export function createScreenOutlines({
     solidOutlineElement = document.createElementNS('http://www.w3.org/2000/svg', 'path'),
     outerGlowElement = document.createElementNS('http://www.w3.org/2000/svg', 'path'),
     innerGlowElement = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-  svgElement.setAttribute('class', 'i3d-model-outlines'), svgElement.setAttribute('aria-hidden', 'true')
+  svgElement.setAttribute('class', 'i3d-model-outlines')
+  svgElement.setAttribute('aria-hidden', 'true')
 
   const outlineLayers: [SVGPathElement, number, number][] = [
     [outerGlowElement, 10, 0.14],
     [innerGlowElement, 6, 0.22],
     [solidOutlineElement, 2.6, 0.48],
   ]
-  for (const [outlinePathElement, outlineWidth, outlineOpacity] of outlineLayers)
-    outlinePathElement.setAttribute('fill', 'none'),
-      outlinePathElement.setAttribute('stroke', outlineColor),
-      outlinePathElement.setAttribute('stroke-width', String(outlineWidth)),
-      outlinePathElement.setAttribute('stroke-opacity', String(outlineOpacity)),
-      outlinePathElement.setAttribute('stroke-linejoin', 'round'),
-      outlinePathElement.setAttribute('stroke-linecap', 'round')
-  ;(outerGlowElement.style.filter = 'blur(2px)'),
-    (innerGlowElement.style.filter = 'blur(.8px)'),
-    svgElement.append(outerGlowElement),
-    svgElement.append(innerGlowElement),
-    svgElement.append(solidOutlineElement),
-    containerElement.append(svgElement)
+  for (const [outlinePathElement, outlineWidth, outlineOpacity] of outlineLayers) {
+    outlinePathElement.setAttribute('fill', 'none')
+    outlinePathElement.setAttribute('stroke', outlineColor)
+    outlinePathElement.setAttribute('stroke-width', String(outlineWidth))
+    outlinePathElement.setAttribute('stroke-opacity', String(outlineOpacity))
+    outlinePathElement.setAttribute('stroke-linejoin', 'round')
+    outlinePathElement.setAttribute('stroke-linecap', 'round')
+  }
+  outerGlowElement.style.filter = 'blur(2px)'
+  innerGlowElement.style.filter = 'blur(.8px)'
+  svgElement.append(outerGlowElement)
+  svgElement.append(innerGlowElement)
+  svgElement.append(solidOutlineElement)
+  containerElement.append(svgElement)
   let cachedModelRoot: any,
     cachedSceneRevision: any,
     cachedModelKey = '',
@@ -254,20 +256,22 @@ export function createScreenOutlines({
         return
       const positionAttribute = object3d.isMesh && object3d.geometry?.attributes?.position
       if (positionAttribute) {
-        for (let vertexIndex = 0; vertexIndex < positionAttribute.count; vertexIndex++)
-          scratchVector.fromBufferAttribute(positionAttribute, vertexIndex).applyMatrix4(parentMatrix),
-            samplingDirections.forEach((direction: any, directionIndex: any) => {
-              const projectionDot = scratchVector.dot(direction)
-              projectionDot > extremePoints[directionIndex].score &&
-                (extremePoints[directionIndex] = {
-                  score: projectionDot,
-                  point: scratchVector.clone(),
-                })
-            })
+        for (let vertexIndex = 0; vertexIndex < positionAttribute.count; vertexIndex++) {
+          scratchVector.fromBufferAttribute(positionAttribute, vertexIndex).applyMatrix4(parentMatrix)
+          samplingDirections.forEach((direction: any, directionIndex: any) => {
+            const projectionDot = scratchVector.dot(direction)
+            projectionDot > extremePoints[directionIndex].score &&
+              (extremePoints[directionIndex] = {
+                score: projectionDot,
+                point: scratchVector.clone(),
+              })
+          })
+        }
       }
-      for (const childObject of object3d.children || [])
-        childObject.matrixAutoUpdate && childObject.updateMatrix(),
-          walkMeshes(childObject, new three.Matrix4().multiplyMatrices(parentMatrix, childObject.matrix))
+      for (const childObject of object3d.children || []) {
+        childObject.matrixAutoUpdate && childObject.updateMatrix()
+        walkMeshes(childObject, new three.Matrix4().multiplyMatrices(parentMatrix, childObject.matrix))
+      }
     }
     return (
       walkMeshes(modelRoot, new three.Matrix4()),
@@ -278,7 +282,8 @@ export function createScreenOutlines({
     if (isDisposed) return
     isOutlineActive = shouldShowOutlines
     const shouldShow = shouldShowOutlines && isOutlineAvailable && performance.now() >= resumeAtTimestamp
-    ;(svgElement.style.opacity = shouldShow ? '1' : '0'), setPulseActive(shouldShow)
+    svgElement.style.opacity = shouldShow ? '1' : '0'
+    setPulseActive(shouldShow)
     const modelKeySignature = JSON.stringify(modelList.map(buildModelKey))
     if (
       cachedModelRoot === syncModelRoot &&
@@ -286,11 +291,11 @@ export function createScreenOutlines({
       cachedModelKey === modelKeySignature
     )
       return
-    ;(cachedModelRoot !== syncModelRoot || cachedSceneRevision !== sceneRevision) && (pointsByModel = new WeakMap()),
-      (cachedModelRoot = syncModelRoot),
-      (cachedSceneRevision = sceneRevision),
-      (cachedModelKey = modelKeySignature),
-      (cachedRenderKey = '')
+    ;(cachedModelRoot !== syncModelRoot || cachedSceneRevision !== sceneRevision) && (pointsByModel = new WeakMap())
+    cachedModelRoot = syncModelRoot
+    cachedSceneRevision = sceneRevision
+    cachedModelKey = modelKeySignature
+    cachedRenderKey = ''
     const modelsByKey = new Map()
     cachedModelRoot?.traverse((traversedObject: any) => {
       if (isEditorSelection) {
@@ -317,11 +322,11 @@ export function createScreenOutlines({
         }),
         traversedObject,
       )
-    }),
-      (outlineModels = modelList.flatMap((outlineModelRef: any) => {
-        const outlineModelObject = modelsByKey.get(buildModelKey(outlineModelRef))
-        return outlineModelObject ? [outlineModelObject] : []
-      }))
+    })
+    outlineModels = modelList.flatMap((outlineModelRef: any) => {
+      const outlineModelObject = modelsByKey.get(buildModelKey(outlineModelRef))
+      return outlineModelObject ? [outlineModelObject] : []
+    })
   }
   function collectOutlineRoots(sceneModelRoot: any) {
     if (
@@ -379,7 +384,9 @@ export function createScreenOutlines({
   }
   function renderOutlines() {
     if (isDisposed || !isOutlineActive || !isOutlineAvailable || performance.now() < resumeAtTimestamp) return
-    ;(svgElement.style.transition = 'opacity .18s linear'), (svgElement.style.opacity = '1'), setPulseActive(true)
+    svgElement.style.transition = 'opacity .18s linear'
+    svgElement.style.opacity = '1'
+    setPulseActive(true)
     const activeCamera = getCamera?.() || camera
     activeCamera.updateMatrixWorld()
     const widthPx = containerElement.clientWidth,
@@ -396,9 +403,10 @@ export function createScreenOutlines({
           model: outlineModel,
           points: resolveSilhouettePoints(outlineModel),
         }))
-    for (const outlineEntry of outlineEntries)
-      outlineEntry.model.updateWorldMatrix(true, false),
-        (outlineEntry.camera = getObjectCamera?.(outlineEntry.model) || activeCamera)
+    for (const outlineEntry of outlineEntries) {
+      outlineEntry.model.updateWorldMatrix(true, false)
+      outlineEntry.camera = getObjectCamera?.(outlineEntry.model) || activeCamera
+    }
     const renderKey =
       widthPx +
       ':' +
@@ -429,7 +437,8 @@ export function createScreenOutlines({
         )
         .join('|')
     if (renderKey === cachedRenderKey) return
-    ;(cachedRenderKey = renderKey), svgElement.setAttribute('viewBox', '0 0 ' + widthPx + ' ' + heightPx)
+    cachedRenderKey = renderKey
+    svgElement.setAttribute('viewBox', '0 0 ' + widthPx + ' ' + heightPx)
     const projectedVector = new three.Vector3()
     /** 世界坐标点 → 屏幕坐标（z 仍保留，用来剔掉相机背后的点）。 */
     const projectToScreen = (worldPoint: unknown, projectionCamera: unknown) => {
@@ -468,9 +477,10 @@ export function createScreenOutlines({
       .map((outlineRecord) => {
         // 帘布 / 梦幻帘：几何里写了轮廓顺序，凸包与极角排序都会把开口抹掉。
         let orderedContours = orderedContoursByModel.get(outlineRecord.model)
-        if (orderedContours === undefined)
-          (orderedContours = resolveOrderedContours(outlineRecord.model, outlineRecord.camera)),
-            orderedContoursByModel.set(outlineRecord.model, orderedContours)
+        if (orderedContours === undefined) {
+          orderedContours = resolveOrderedContours(outlineRecord.model, outlineRecord.camera)
+          orderedContoursByModel.set(outlineRecord.model, orderedContours)
+        }
         if (orderedContours) {
           if (
             orderedContours.some((contourPoints) =>
@@ -535,11 +545,11 @@ export function createScreenOutlines({
         : Infinity
     },
     dispose() {
-      ;(isDisposed = true),
-        (isOutlineActive = false),
-        pulseAnimations.forEach((animation) => animation.cancel()),
-        svgElement.remove(),
-        (outlineModels = [])
+      isDisposed = true
+      isOutlineActive = false
+      pulseAnimations.forEach((animation) => animation.cancel())
+      svgElement.remove()
+      outlineModels = []
     },
   }
 }
@@ -563,15 +573,17 @@ export function createEnvironmentHalos({ THREE: haloThree, modeAmount: modeAmoun
           boundsObject.geometry?.attributes?.position &&
           (boundsObject.geometry.boundingBox || boundsObject.geometry.computeBoundingBox(),
           boundsBox.union(boundsObject.geometry.boundingBox.clone().applyMatrix4(boundsMatrix)))
-        for (const boundsChild of boundsObject.children || [])
-          boundsChild.matrixAutoUpdate && boundsChild.updateMatrix(),
-            walkBounds(boundsChild, new haloThree.Matrix4().multiplyMatrices(boundsMatrix, boundsChild.matrix))
+        for (const boundsChild of boundsObject.children || []) {
+          boundsChild.matrixAutoUpdate && boundsChild.updateMatrix()
+          walkBounds(boundsChild, new haloThree.Matrix4().multiplyMatrices(boundsMatrix, boundsChild.matrix))
+        }
       }
     }
     return (walkBounds(boundsModel, new haloThree.Matrix4()), boundsBox.isEmpty() ? null : boundsBox)
   }
   function disposeHalo(haloRecord: any) {
-    haloRecord.mesh.removeFromParent(), haloRecord.mesh.material.dispose()
+    haloRecord.mesh.removeFromParent()
+    haloRecord.mesh.material.dispose()
   }
   function syncHalos(haloModelRoot: any, haloItems: any, haloSceneRevision: any, modelMap: any) {
     const haloKey = JSON.stringify(
@@ -585,7 +597,9 @@ export function createEnvironmentHalos({ THREE: haloThree, modeAmount: modeAmoun
     )
     if (cachedHaloRoot === haloModelRoot && cachedHaloRevision === haloSceneRevision && cachedHalosKey === haloKey)
       return
-    ;(cachedHaloRoot = haloModelRoot), (cachedHaloRevision = haloSceneRevision), (cachedHalosKey = haloKey)
+    cachedHaloRoot = haloModelRoot
+    cachedHaloRevision = haloSceneRevision
+    cachedHalosKey = haloKey
     const resolvedModelByKey = modelMap || new Map()
     !modelMap &&
       haloItems.length &&
@@ -665,43 +679,43 @@ export function createEnvironmentHalos({ THREE: haloThree, modeAmount: modeAmoun
             toneMapped: false,
           }),
           haloMesh = new haloThree.Mesh(planeGeometry, haloMaterial)
-        ;(haloMesh.name = 'environment-halo-' + syncHaloItem.id),
-          Object.assign(haloMesh.userData, {
-            environmentEffect: true,
-            environmentHalo: true,
-            externalModelSharedGeometry: true,
-            externalModelSharedMaterial: true,
-          }),
-          (haloMesh.raycast = () => {}),
-          (haloMesh.visible = false),
-          haloModel.add(haloMesh),
-          (halo = {
-            model: haloModel,
-            mesh: haloMesh,
-          }),
-          halosById.set(syncHaloItem.id, halo)
+        haloMesh.name = 'environment-halo-' + syncHaloItem.id
+        Object.assign(haloMesh.userData, {
+          environmentEffect: true,
+          environmentHalo: true,
+          externalModelSharedGeometry: true,
+          externalModelSharedMaterial: true,
+        })
+        haloMesh.raycast = () => {}
+        haloMesh.visible = false
+        haloModel.add(haloMesh)
+        halo = {
+          model: haloModel,
+          mesh: haloMesh,
+        }
+        halosById.set(syncHaloItem.id, halo)
       }
       const haloFeather = Math.max(0.025, Math.min(0.07, Math.min(haloWidth, haloHeight) * 0.15))
-      halo.mesh.material.uniforms.haloSize.value.set(haloWidth, haloHeight),
-        (halo.mesh.material.uniforms.haloFeather.value = haloFeather),
-        halo.mesh.scale.set(haloWidth + haloFeather * 2, haloHeight + haloFeather * 2, 1),
-        halo.mesh.position.copy(modelCenter),
-        (halo.mesh.rotation.y = isVerticalHalo ? Math.PI / 2 : 0),
-        isVerticalHalo
-          ? (halo.mesh.position.x = modelBounds.max.x + 0.006)
-          : (halo.mesh.position.z = modelBounds.max.z + 0.006),
-        halo.mesh.updateMatrix(),
-        (halo.center = modelCenter),
-        (halo.bounds = modelBounds),
-        (halo.width = haloWidth),
-        (halo.height = haloHeight),
-        (halo.panels = []),
-        haloModel.userData.environmentModelType === 'curtain' &&
-          haloModel.traverse((curtainPanel: any) => {
-            curtainPanel.userData.curtainMotionPanel && halo.panels.push(curtainPanel)
-          }),
-        (halo.pose = null),
-        updateHaloPanels(halo)
+      halo.mesh.material.uniforms.haloSize.value.set(haloWidth, haloHeight)
+      halo.mesh.material.uniforms.haloFeather.value = haloFeather
+      halo.mesh.scale.set(haloWidth + haloFeather * 2, haloHeight + haloFeather * 2, 1)
+      halo.mesh.position.copy(modelCenter)
+      halo.mesh.rotation.y = isVerticalHalo ? Math.PI / 2 : 0
+      isVerticalHalo
+        ? (halo.mesh.position.x = modelBounds.max.x + 0.006)
+        : (halo.mesh.position.z = modelBounds.max.z + 0.006)
+      halo.mesh.updateMatrix()
+      halo.center = modelCenter
+      halo.bounds = modelBounds
+      halo.width = haloWidth
+      halo.height = haloHeight
+      halo.panels = []
+      haloModel.userData.environmentModelType === 'curtain' &&
+        haloModel.traverse((curtainPanel: any) => {
+          curtainPanel.userData.curtainMotionPanel && halo.panels.push(curtainPanel)
+        })
+      halo.pose = null
+      updateHaloPanels(halo)
     }
     for (const [staleHaloId, staleHalo] of halosById)
       visibleHaloIdSet.has(staleHaloId) || (disposeHalo(staleHalo), halosById.delete(staleHaloId))
@@ -714,7 +728,8 @@ export function createEnvironmentHalos({ THREE: haloThree, modeAmount: modeAmoun
       haloRects = uniforms.haloRects.value,
       visiblePanels = targetHalo.panels.filter((visiblePanel: any) => visiblePanel.visible)
     if (!visiblePanels.length) {
-      ;(uniforms.haloRectCount.value = 1), haloRects[0].set(0, 0, targetHalo.width / 2, targetHalo.height / 2)
+      uniforms.haloRectCount.value = 1
+      haloRects[0].set(0, 0, targetHalo.width / 2, targetHalo.height / 2)
       return
     }
     let rectIndex = 0
@@ -727,8 +742,10 @@ export function createEnvironmentHalos({ THREE: haloThree, modeAmount: modeAmoun
       )
         panelAncestry.unshift(panelAncestor)
       const panelMatrix = new haloThree.Matrix4()
-      for (const ancestryNode of panelAncestry)
-        ancestryNode.matrixAutoUpdate && ancestryNode.updateMatrix(), panelMatrix.multiply(ancestryNode.matrix)
+      for (const ancestryNode of panelAncestry) {
+        ancestryNode.matrixAutoUpdate && ancestryNode.updateMatrix()
+        panelMatrix.multiply(ancestryNode.matrix)
+      }
       panelNode.geometry.boundingBox || panelNode.geometry.computeBoundingBox()
       const panelBounds = panelNode.geometry.boundingBox.clone().applyMatrix4(panelMatrix),
         panelCenter = panelBounds.getCenter(new haloThree.Vector3()),
@@ -762,7 +779,10 @@ export function createEnvironmentHalos({ THREE: haloThree, modeAmount: modeAmoun
   }
   function clearHalos() {
     for (const clearedHalo of halosById.values()) disposeHalo(clearedHalo)
-    halosById.clear(), (cachedHaloRoot = null), (cachedHaloRevision = undefined), (cachedHalosKey = undefined)
+    halosById.clear()
+    cachedHaloRoot = null
+    cachedHaloRevision = undefined
+    cachedHalosKey = undefined
   }
   return {
     sync: syncHalos,
@@ -771,7 +791,8 @@ export function createEnvironmentHalos({ THREE: haloThree, modeAmount: modeAmoun
     clear: clearHalos,
     update: updateHalos,
     dispose() {
-      clearHalos(), planeGeometry.dispose()
+      clearHalos()
+      planeGeometry.dispose()
     },
   }
 }

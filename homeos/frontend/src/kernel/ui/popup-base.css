@@ -4,12 +4,6 @@
 @import "./popup-pointer.css";
 
 /* 弹窗锚点定位 */
-.popup-anchor {
-  position: absolute;
-  z-index: var(--z-modal);
-  cursor: default;
-  overflow: visible;
-}
 
 .popup-shell {
   --accent: var(--wk-accent, #ff9d2e);
@@ -45,10 +39,6 @@
     background: var(--glass-off-bg-popup, rgba(18, 18, 26, 0.96));
   }
 }
-
-.popup-anchor--fixed .popup-shell {
-  overflow: visible;
-}
 .popup-shell--narrow {
   width: 270px;
   padding: 22px 20px;
@@ -57,7 +47,6 @@
 /* 中等视口（481-700px）：弹窗宽度自适应 90vw，避免横向溢出注意：实体弹窗挂载于缩放画布，视口宽度为 CSS 像素而非画布坐标，此处按真实视口判断 */
 @container hos-canvas (max-width: 720px) and (min-width: 480px) {
   .popup-shell,
-  .popup-shell--wide,
   .popup-shell--narrow {
     width: min(320px, calc(var(--hos-screen-w, 100vw) * 0.9));
   }
@@ -69,7 +58,6 @@
 /* 窄屏（≤480px）：统一收窄至 90vw，保证小屏不溢出 */
 @container hos-canvas (max-width: 480px) {
   .popup-shell,
-  .popup-shell--wide,
   .popup-shell--narrow {
     width: calc(var(--hos-screen-w, 100vw) * 0.9);
   }

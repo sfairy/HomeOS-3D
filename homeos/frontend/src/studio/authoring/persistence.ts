@@ -183,15 +183,15 @@ export async function applyLoadedDraft(deps: ApplyLoadedDraftDeps, draftPayload:
         (appCtx.studioProject.activeFloorId = floorSelectionRecord.id),
         (appCtx.activeFloorId = floorSelectionRecord.id))
   }
-  ;(appCtx.studioState = getActiveFloor().scene),
-    applyDraftLightingMode(deps, isEmbeddedStage),
-    (appCtx.activeLightGroupId = ''),
-    refreshSelection(),
-    refreshPreviewScene(),
-    (appCtx.undoRecords = []),
-    (appCtx.redoRecords = []),
-    studioHistoryStore?.clear(),
-    (deps.pendingHistoryScene = null)
+  appCtx.studioState = getActiveFloor().scene
+  applyDraftLightingMode(deps, isEmbeddedStage)
+  appCtx.activeLightGroupId = ''
+  refreshSelection()
+  refreshPreviewScene()
+  appCtx.undoRecords = []
+  appCtx.redoRecords = []
+  studioHistoryStore?.clear()
+  deps.pendingHistoryScene = null
   // 整篇载入 = 新基线，旧历史补丁不再适用。
   syncStudioHistoryFacade()
 
@@ -203,27 +203,27 @@ export async function applyLoadedDraft(deps: ApplyLoadedDraftDeps, draftPayload:
     const sceneModelPayload = collectScenePayload(appCtx.studioProject.floors, {
       includeCurtains: true,
     })
-    preloadPersistentModels(sceneModelPayload),
-      Promise.allSettled(loadModelsForTypes(sceneModelPayload)).then(
-        (modelLoadResults) => (stageLoadTiming('initial-models-ready'), modelLoadResults),
-      ),
-      stageLoadTiming('initial-models-start')
+    preloadPersistentModels(sceneModelPayload)
+    Promise.allSettled(loadModelsForTypes(sceneModelPayload)).then(
+      (modelLoadResults) => (stageLoadTiming('initial-models-ready'), modelLoadResults),
+    )
+    stageLoadTiming('initial-models-start')
   }
   await lightAreasRefresh
   const isDeferredModelLoad = isAutoDiagramEmbed
   isDeferredModelLoad && (appCtx.isModelLoadDeferred = true)
   let preloadModelPromises: any[] = []
   isDeferredModelLoad &&
-    (preloadModelPromises = selectedFloorRecords.map((modelRecord) => ensureExternalModelLoaded(modelRecord))),
-    (appCtx.isExternalModelLoadDeferred = !isDeferredModelLoad && !isEmbeddedStage),
-    (window.externalModelLoadsDeferred = appCtx.isExternalModelLoadDeferred),
-    (appCtx.deferredModelTypes = isDeferredModelLoad ? [] : selectedFloorRecords),
-    appCtx.isExternalModelLoadDeferred && scheduleModelLoadFlush(),
-    publishModelLoadState(),
-    updateFloorPreviewButtons(),
-    renderFloorList(),
-    (appCtx.planView.rotation = appCtx.studioState.settings.planViewRotation),
-    stageLoadTiming('background-start')
+    (preloadModelPromises = selectedFloorRecords.map((modelRecord) => ensureExternalModelLoaded(modelRecord)))
+  appCtx.isExternalModelLoadDeferred = !isDeferredModelLoad && !isEmbeddedStage
+  window.externalModelLoadsDeferred = appCtx.isExternalModelLoadDeferred
+  appCtx.deferredModelTypes = isDeferredModelLoad ? [] : selectedFloorRecords
+  appCtx.isExternalModelLoadDeferred && scheduleModelLoadFlush()
+  publishModelLoadState()
+  updateFloorPreviewButtons()
+  renderFloorList()
+  appCtx.planView.rotation = appCtx.studioState.settings.planViewRotation
+  stageLoadTiming('background-start')
   const backgroundImage = loadBackgroundImage()
   if (
     (isEmbeddedStage || (await backgroundImage),
@@ -234,13 +234,10 @@ export async function applyLoadedDraft(deps: ApplyLoadedDraftDeps, draftPayload:
   )
     try {
       const allSettled = Promise.allSettled(preloadModelPromises)
-      await Promise.race([
-        allSettled,
-        new Promise((raceTimeoutResolve) => window.setTimeout(raceTimeoutResolve, 3500)),
-      ]),
-        Promise.allSettled(preloadModelPromises).then(() => {
-          draftApplyRequestId === appCtx.draftLoadRequestId && finishModelLoad()
-        })
+      await Promise.race([allSettled, new Promise((raceTimeoutResolve) => window.setTimeout(raceTimeoutResolve, 3500))])
+      Promise.allSettled(preloadModelPromises).then(() => {
+        draftApplyRequestId === appCtx.draftLoadRequestId && finishModelLoad()
+      })
     } finally {
       draftApplyRequestId === appCtx.draftLoadRequestId &&
         (window.clearTimeout(appCtx.modelLoadTimeoutId),
@@ -248,29 +245,30 @@ export async function applyLoadedDraft(deps: ApplyLoadedDraftDeps, draftPayload:
         (appCtx.isModelLoadDeferred = false),
         publishModelLoadState())
     }
-  else
+  else {
     requestSceneRebuild({
       force: true,
-    }),
-      preloadModelPromises.length &&
-        Promise.allSettled(preloadModelPromises).then(() => {
-          draftApplyRequestId === appCtx.draftLoadRequestId && finishModelLoad()
-        })
-  resizePlanStage(),
-    resetView(),
-    !isDeferredModelLoad &&
-      !isEmbeddedStage &&
-      requestAnimationFrame(() => {
-        captureCameraView()
-          ? applyCameraSnapshot({
-              recordChange: false,
-              silent: true,
-            })
-          : (setCameraMode(getCameraMode(), {
-              preserveView: false,
-            }),
-            updateCameraView())
+    })
+    preloadModelPromises.length &&
+      Promise.allSettled(preloadModelPromises).then(() => {
+        draftApplyRequestId === appCtx.draftLoadRequestId && finishModelLoad()
       })
+  }
+  resizePlanStage()
+  resetView()
+  !isDeferredModelLoad &&
+    !isEmbeddedStage &&
+    requestAnimationFrame(() => {
+      captureCameraView()
+        ? applyCameraSnapshot({
+            recordChange: false,
+            silent: true,
+          })
+        : (setCameraMode(getCameraMode(), {
+            preserveView: false,
+          }),
+          updateCameraView())
+    })
 }
 
 export function markWallsChanged(runtime: StudioAppRuntime) {
@@ -281,10 +279,10 @@ export function markWallsChanged(runtime: StudioAppRuntime) {
     runtime.getPixelsPerMeter() || 1,
     runtime.appCtx.studioState.railings,
   )
-  ;(runtime.appCtx.studioState.walls = remappedOpenings.walls),
-    (runtime.appCtx.studioState.windows = remappedOpenings.windows),
-    (runtime.appCtx.studioState.doors = remappedOpenings.doors),
-    (runtime.appCtx.studioState.railings = remappedOpenings.railings)
+  runtime.appCtx.studioState.walls = remappedOpenings.walls
+  runtime.appCtx.studioState.windows = remappedOpenings.windows
+  runtime.appCtx.studioState.doors = remappedOpenings.doors
+  runtime.appCtx.studioState.railings = remappedOpenings.railings
 }
 
 export function rebuildWallIndex(runtime: StudioAppRuntime) {
@@ -783,8 +781,11 @@ export function showToast(_runtime: StudioAppRuntime, toastMessage: any, toastKi
 }
 
 export function showSaveState(runtime: StudioAppRuntime, saveStateText: any, saveStateKind = '') {
-  ;(runtime.saveStateElement.className = ('save-state ' + saveStateKind).trim()),
-    (runtime.saveStateElement.innerHTML = '<i></i>' + saveStateText)
+  runtime.saveStateElement.className = ('save-state ' + saveStateKind).trim()
+  runtime.saveStateElement.replaceChildren(
+    domElement(document, 'i'),
+    document.createTextNode(String(saveStateText ?? '')),
+  )
   const mapped =
     saveStateKind === 'saving'
       ? 'saving'
@@ -820,17 +821,17 @@ export function markDocumentDirty(runtime: StudioAppRuntime) {
   }
   // C5：编辑真正落地时才把编辑前快照 diff 成 DocumentPatch 入栈。
   runtime.flushPendingHistory()
-  syncCourtyardGates(runtime.appCtx.studioState.items, runtime.getPixelsPerMeter() || 100),
-    (runtime.appCtx.isExporting = false),
-    (runtime.appCtx.localSaveRevision += 1),
-    (runtime.appCtx.firstLocalChangeAt ??= Date.now()),
-    (runtime.appCtx.lastLocalChangeAt = Date.now()),
-    // C3：版本权威在 document store；marked 不产生补丁，但必须让 isDirty 为真。
-    runtime.studioDocumentStore.markWholeDocumentDirty(),
-    runtime.getStudioSaveStore().markDirty(),
-    runtime.showSaveState('有未保存修改', 'saving'),
-    runtime.scheduleAutosave(),
-    refreshStepChecklist(runtime.appCtx)
+  syncCourtyardGates(runtime.appCtx.studioState.items, runtime.getPixelsPerMeter() || 100)
+  runtime.appCtx.isExporting = false
+  runtime.appCtx.localSaveRevision += 1
+  runtime.appCtx.firstLocalChangeAt ??= Date.now()
+  runtime.appCtx.lastLocalChangeAt = Date.now()
+  // C3：版本权威在 document store；marked 不产生补丁，但必须让 isDirty 为真。
+  runtime.studioDocumentStore.markWholeDocumentDirty()
+  runtime.getStudioSaveStore().markDirty()
+  runtime.showSaveState('有未保存修改', 'saving')
+  runtime.scheduleAutosave()
+  refreshStepChecklist(runtime.appCtx)
 }
 
 /** 自动保存调度：宿主只保留闸门，防抖 / 首次 15s 兜底 / 退避重试全部交给 save-store。 */
@@ -858,9 +859,9 @@ export function scheduleAutosave(runtime: StudioAppRuntime, explicitDelayMs?: nu
 export function handleInteractionEnded(runtime: StudioAppRuntime) {
   if (!runtime.isInteractionBusy()) {
     for (const exitWaiter of runtime.exitWaiterResolvers) exitWaiter()
-    runtime.exitWaiterResolvers.clear(),
-      runtime.appCtx.isInteractionDeferredSave &&
-        ((runtime.appCtx.isInteractionDeferredSave = false), runtime.scheduleAutosave())
+    runtime.exitWaiterResolvers.clear()
+    runtime.appCtx.isInteractionDeferredSave &&
+      ((runtime.appCtx.isInteractionDeferredSave = false), runtime.scheduleAutosave())
   }
 }
 
@@ -885,27 +886,28 @@ export function hasUnsavedChanges(runtime: StudioAppRuntime) {
 
 export function refreshExitDialogButtons(runtime: StudioAppRuntime) {
   const isSavingNow = !!runtime.appCtx.isSaveInFlight || !!runtime.studioSaveStore?.getState().isSaveInFlight
-  ;(runtime.studioExitSaveButton.disabled = runtime.appCtx.isExitSaveInFlight),
-    (runtime.studioExitDiscardButton.disabled = isSavingNow || runtime.appCtx.isExitSaveInFlight),
-    (runtime.studioExitSaveButton.textContent = runtime.appCtx.isExitSaveInFlight ? '正在保存…' : '保存并退出')
+  runtime.studioExitSaveButton.disabled = runtime.appCtx.isExitSaveInFlight
+  runtime.studioExitDiscardButton.disabled = isSavingNow || runtime.appCtx.isExitSaveInFlight
+  runtime.studioExitSaveButton.textContent = runtime.appCtx.isExitSaveInFlight ? '正在保存…' : '保存并退出'
 }
 
 /** 「继续编辑」/ Esc：作废当前退出请求，释放等待者并关闭对话框。 */
 export function closeExitDialog(runtime: StudioAppRuntime) {
-  ;(runtime.appCtx.exitSaveRequestId += 1), (runtime.appCtx.isExitSaveInFlight = false)
+  runtime.appCtx.exitSaveRequestId += 1
+  runtime.appCtx.isExitSaveInFlight = false
   for (const exitWaiter of runtime.exitWaiterResolvers) exitWaiter()
-  runtime.exitWaiterResolvers.clear(),
-    runtime.studioExitDialogElement.close(),
-    runtime.refreshExitDialogButtons(),
-    runtime.scheduleAutosave()
+  runtime.exitWaiterResolvers.clear()
+  runtime.studioExitDialogElement.close()
+  runtime.refreshExitDialogButtons()
+  runtime.scheduleAutosave()
 }
 
 /** 「不保存并退出」：标记离开状态并跳转回编辑器。 */
 export function leaveStudio(runtime: StudioAppRuntime) {
-  ;(runtime.appCtx.isLeavingStudio = true),
-    window.clearTimeout(runtime.appCtx.autosaveTimeoutId),
-    (runtime.appCtx.autosaveTimeoutId = null),
-    navigateInShell(runtime.studioBackLinkElement.href)
+  runtime.appCtx.isLeavingStudio = true
+  window.clearTimeout(runtime.appCtx.autosaveTimeoutId)
+  runtime.appCtx.autosaveTimeoutId = null
+  navigateInShell(runtime.studioBackLinkElement.href)
 }
 
 /** 立即保存（自动保存 / 退出 / 手动保存共用）：闸门在本文件，状态机与退避在 save-store。在途 PUT 由 save-store 去重；409 / 428 的结果统一在 settleStudioSaveResult 里处理。 */
@@ -922,12 +924,14 @@ export async function flushAutosave(runtime: StudioAppRuntime): Promise<void> {
     return
   }
   runtime.appCtx.isInteractionDeferredSave = false
-  window.clearTimeout(runtime.appCtx.autosaveTimeoutId), (runtime.appCtx.autosaveTimeoutId = null)
+  window.clearTimeout(runtime.appCtx.autosaveTimeoutId)
+  runtime.appCtx.autosaveTimeoutId = null
   try {
     await runtime.flushStudioSaveOnce('autosave')
   } finally {
     for (const saveWaiter of runtime.saveWaiterResolvers) saveWaiter()
-    runtime.saveWaiterResolvers.clear(), runtime.scheduleAutosave()
+    runtime.saveWaiterResolvers.clear()
+    runtime.scheduleAutosave()
   }
 }
 
@@ -1175,14 +1179,14 @@ export function refreshAfterHistoryChange(
     runtime.appCtx.planView.rotation =
       runtime.appCtx.studioState?.settings?.planViewRotation ?? runtime.appCtx.planView.rotation
   }
-  runtime.selectStudioTool('select'),
-    runtime.refreshSelection(),
-    runtime.refreshPreviewScene(),
-    runtime.refreshScopeItems(resolveHistoryPreviewScope(runtime, previousScene)),
-    void runtime.loadBackgroundImage(),
-    runtime.syncFloorGroups(affectedFloorIds),
-    runtime.renderFloorList(),
-    runtime.markDocumentDirty()
+  runtime.selectStudioTool('select')
+  runtime.refreshSelection()
+  runtime.refreshPreviewScene()
+  runtime.refreshScopeItems(resolveHistoryPreviewScope(runtime, previousScene))
+  void runtime.loadBackgroundImage()
+  runtime.syncFloorGroups(affectedFloorIds)
+  runtime.renderFloorList()
+  runtime.markDocumentDirty()
 }
 
 /** 撤销 / 重做需要重绘的作用域；快照缺失或判定失败时保守返回 `'all'`。 */

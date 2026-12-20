@@ -83,7 +83,7 @@ async def _read_position(client: Any, entity_id: str) -> dict[str, float] | None
     position: dict[str, float] = {}
     for axis in ("x", "y"):
         raw_value = response.get(axis)
-        if not isinstance(raw_value, (float, int)):
+        if isinstance(raw_value, bool) or not isinstance(raw_value, (float, int)):
             raise HAClientError("石头集成返回的扫地机坐标无效。")
         value: float = float(raw_value)
         if not (-MAX_COORDINATE <= value <= MAX_COORDINATE) or not math.isfinite(value):

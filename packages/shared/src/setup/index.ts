@@ -22,26 +22,9 @@ export const ACCOUNT_BINDING_SOURCE_LABELS: Record<string, string> = {
 }
 
 /**
- * 通信运营商账户类别（ct=中国电信、cu=中国联通），与账单解析模块共用分类。
- */
-const COMM_ACCOUNT_BINDING_CATEGORIES = ['ct', 'cu'] as const
-
-/**
  * 能源与公用事业账户类别（grid=电网、gas=燃气、water=水务），供首装健康检查缺口统计使用。
  */
 export const ENERGY_ACCOUNT_BINDING_CATEGORIES = ['grid', 'gas', 'water'] as const
-
-const COMM_ACCOUNT_BINDING_SET = new Set<string>(COMM_ACCOUNT_BINDING_CATEGORIES)
-
-/**
- * 判断账户类别字符串是否属于通信运营商（ct / cu）。
- *
- * @param cat 待判断类别字符串
- * @returns cat ∈ COMM_ACCOUNT_BINDING_CATEGORIES 时 true；否则 false（大小写敏感）
- */
-export function isCommAccountBindingCategory(cat: string): boolean {
-  return COMM_ACCOUNT_BINDING_SET.has(cat)
-}
 
 /** 账户绑定缺口 / 深链 → 生活账户 */
 function resolveAccountBindingSettingsRoute(_cat: string): string {

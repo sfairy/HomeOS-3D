@@ -324,7 +324,7 @@ class PanelDocument(ExtensibleModel):
 
 
 def validate_panel_document(value: dict[str, Any]) -> dict[str, Any]:
-    from ..domains.studio3d.json_validation import require_finite_json_value
+    from ..platform.core.json_validation import require_finite_json_value
 
     require_finite_json_value(value)
     document = PanelDocument.model_validate(value)

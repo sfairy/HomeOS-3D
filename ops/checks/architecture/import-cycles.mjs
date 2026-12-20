@@ -1,135 +1,392 @@
-/** 后端领域环检测。已知环登记在 `KNOWN_CYCLES` 里，必须写清为什么保留。 */
-import { readFile } from 'node:fs/promises'
+#!/usr/bin/env node
+/**
+ * 全仓导入环与分层边界检查。
+ *
+ * 覆盖：
+ * 1. Python（AST 精确解析，经 python_import_cycles.py）
+ *    - homeos/backend/src：模块级运行期 SCC=0、domains 包级 SCC=0、分层违规=0；
+ *    - homeos-store/backend/src：模块级运行期 SCC=0、api 子包双向依赖=0；
+ *    - packages/shared-py：模块级运行期 SCC=0；
+ *    - 含函数内延迟导入与 __init__.py，忽略 TYPE_CHECKING 分支。
+ * 2. 前端 TS/TSX/Vue/JS（TypeScript AST，忽略注释；.vue 只解析 <script> 块）
+ *    - 运行时依赖图（剥离 import type / export type / 纯 type specifier）SCC=0；
+ *    - 全量依赖图（含类型边）SCC=0；
+ *    - 覆盖 homeos/frontend/src、homeos-store/frontend/src、packages/shared/src。
+ *
+ * 旧的 KNOWN_CYCLES 白名单已清零移除：任何新增环、分层反向边都直接失败。
+ */
+import { spawnSync } from 'node:child_process'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import process from 'node:process'
 
-import { walkFiles } from '../../lib/fs.mjs'
+import { parse as parseJs } from '@babel/parser'
+
+import { resolvePython } from '../../lib/python.mjs'
 import { REPO_ROOT } from '../../lib/repo.mjs'
 
-const SRC = path.join(REPO_ROOT, 'homeos/backend/src')
-
-/** 已知环：键是排序后的成员列表（`:` 连接），值是保留理由。本检查的职责是**防止新增环**，并把既有环写成可检索的事实而不是口口相传。 */
-const KNOWN_CYCLES = new Map([
-  [
-    'domains/client_power:domains/energy:domains/ha:domains/logs:domains/security',
-    '五域围绕「实体→状态→事件→能耗」同一条数据链，拆解需先收敛共享模型层（独立重构）',
-  ],
-])
-
-const RELATIVE_IMPORT = /^from\s+(\.+)([\w.]*)\s+import\s/m
-const ABSOLUTE_IMPORT = /^(?:from|import)\s+src\.([\w.]+)/m
-
-/** 目录粒度：只看 `domains/<域>`；其它位置返回 null（不参与环判定）。 */
-function scopeOf(relPath) {
-  const parts = relPath.split('/')
-  // 环判定只覆盖领域层：`platform/**` 内部的互引与 `src/` 根级模块属于另一层设计，不在本检查口径内（计划 §2.4.3 列的也是三组领域环）。
-  if (parts[0] === 'domains' && parts.length > 2) return `domains/${parts[1]}`
-  return null
+function findPython() {
+  const python = resolvePython()
+  if (!python) {
+    console.error('import-cycles：找不到 Python 解释器（先跑 bun run dev:prepare 或设置 HOMEOS_PYTHON）。')
+    process.exit(127)
+  }
+  return python
 }
 
-/** 把一条 import 解析成仓库内相对路径（不含 .py）；解析不到返回 null。 */
-function resolveModule(fileRel, level, modulePath) {
-  const fileDir = path.posix.dirname(fileRel)
-  let base = fileDir
-  for (let i = 1; i < level; i += 1) {
-    base = path.posix.dirname(base)
-    if (base === '.') base = ''
+function scanPython() {
+  const script = path.join(REPO_ROOT, 'ops/checks/architecture/python_import_cycles.py')
+  const result = spawnSync(findPython(), [script], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
+  })
+  if (result.error || result.status !== 0) {
+    console.error(`import-cycles：Python 图扫描失败：${result.error?.message ?? result.stderr}`)
+    process.exit(1)
   }
-  if (!modulePath) return null
-  const joined = base ? path.posix.join(base, modulePath.replace(/\./g, '/')) : modulePath.replace(/\./g, '/')
-  return joined
-}
-
-const files = walkFiles(SRC, { exts: ['.py'] })
-const scopes = new Map()
-for (const abs of files) {
-  const rel = path.posix.relative(SRC, abs).split(path.sep).join('/')
-  const scope = scopeOf(rel)
-  if (scope) scopes.set(rel, scope)
-}
-
-const edges = new Map()
-for (const rel of scopes.keys()) {
-  const from = scopes.get(rel)
-  const text = await readFile(path.join(SRC, rel), 'utf8')
-  const targets = new Set()
-
-  const abs = text.match(ABSOLUTE_IMPORT)
-  if (abs) {
-    // `src.a.b` → `a/b`
-    const target = abs[1].replace(/\./g, '/')
-    for (const candidate of [target, target.split('/').slice(0, -1).join('/')]) {
-      if (scopes.has(`${candidate}.py`)) targets.add(scopes.get(`${candidate}.py`))
-      const init = `${candidate}/__init__.py`
-      if (scopes.has(init)) targets.add(scopes.get(init))
-    }
-  }
-
-  for (const line of text.split('\n')) {
-    const m = line.match(RELATIVE_IMPORT)
-    if (!m) continue
-    const resolved = resolveModule(rel, m[1].length, m[2])
-    if (!resolved) continue
-    for (const candidate of [`${resolved}.py`, `${resolved}/__init__.py`]) {
-      if (scopes.has(candidate)) targets.add(scopes.get(candidate))
-    }
-  }
-
-  targets.delete(from)
-  if (!edges.has(from)) edges.set(from, new Set())
-  for (const t of targets) edges.get(from).add(t)
-}
-
-// Tarjan SCC
-let index = 0
-const idx = new Map()
-const low = new Map()
-const onStack = new Set()
-const stack = []
-const cycles = []
-
-function strongConnect(v) {
-  idx.set(v, index)
-  low.set(v, index)
-  index += 1
-  stack.push(v)
-  onStack.add(v)
-  for (const w of edges.get(v) ?? []) {
-    if (!idx.has(w)) {
-      strongConnect(w)
-      low.set(v, Math.min(low.get(v), low.get(w)))
-    } else if (onStack.has(w)) {
-      low.set(v, Math.min(low.get(v), idx.get(w)))
-    }
-  }
-  if (low.get(v) === idx.get(v)) {
-    const component = []
-    let w
-    do {
-      w = stack.pop()
-      onStack.delete(w)
-      component.push(w)
-    } while (w !== v)
-    if (component.length > 1) cycles.push(component.sort())
+  try {
+    return JSON.parse(result.stdout)
+  } catch (error) {
+    console.error(`import-cycles：Python 图扫描输出不是合法 JSON：${error.message}`)
+    process.exit(1)
   }
 }
-
-for (const v of edges.keys()) if (!idx.has(v)) strongConnect(v)
 
 const failures = []
-const seen = new Set()
-for (const component of cycles) {
-  const key = component.join(':')
-  if (seen.has(key)) continue
-  seen.add(key)
-  if (!KNOWN_CYCLES.has(key)) failures.push(component.join(' ↔ '))
+const summary = []
+
+function checkPython() {
+  const report = scanPython()
+  const main = report.roots.find((root) => root.kind === 'main')
+  const store = report.roots.find((root) => root.kind === 'store')
+  const shared = report.roots.find((root) => root.kind === 'shared-py')
+  for (const root of report.roots) {
+    for (const error of root.errors) failures.push(`[python/${root.kind}] 解析失败：${error}`)
+    for (const cycle of root.moduleCycles) {
+      failures.push(`[python/${root.kind}] 模块级运行期环：${cycle.join(' ↔ ')}`)
+    }
+  }
+  if (main) {
+    for (const cycle of main.packageCycles) {
+      failures.push(`[python/main] 领域包级环：${cycle.join(' ↔ ')}`)
+    }
+    for (const violation of main.layerViolations) {
+      failures.push(`[python/main] 分层违规（${violation.rule}）：${violation.file} -> ${violation.target}`)
+    }
+    summary.push(
+      `Python 主后端：${main.fileCount} 文件，模块环 ${main.moduleCycles.length}，领域包环 ${main.packageCycles.length}，分层违规 ${main.layerViolations.length}`,
+    )
+  }
+  if (store) {
+    for (const cycle of store.packageCycles) {
+      failures.push(`[python/store] api 子包环：${cycle.join(' ↔ ')}`)
+    }
+    summary.push(
+      `Python 商店后端：${store.fileCount} 文件，模块环 ${store.moduleCycles.length}，api 子包环 ${store.packageCycles.length}`,
+    )
+  }
+  if (shared) summary.push(`Python shared-py：${shared.fileCount} 文件，模块环 ${shared.moduleCycles.length}`)
+}
+
+// ---------------------------------------------------------------------------
+// 前端 TS / Vue 依赖图
+// ---------------------------------------------------------------------------
+
+const FE_ROOTS = [
+  { dir: 'homeos/frontend/src', alias: null },
+  { dir: 'homeos-store/frontend/src', alias: null },
+  { dir: 'packages/shared/src', alias: null },
+]
+const CODE_EXT = /\.(?:ts|tsx|vue|js|mjs|cjs)$/
+const ASSET_EXT =
+  /\.(?:css|scss|less|json|svg|png|jpe?g|gif|webp|avif|glb|gltf|hdr|exr|ktx2|wasm|woff2?|ttf|mp3|mp4|txt|md|xml|ico)(?:\?.*)?$/i
+
+function walkCode(dir, out) {
+  if (!existsSync(dir)) return
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name.startsWith('.')) continue
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) walkCode(full, out)
+    else if (CODE_EXT.test(entry.name) && !entry.name.endsWith('.d.ts') && !entry.name.endsWith('.min.js'))
+      out.push(full)
+  }
+}
+
+function sharedExports() {
+  const pkgPath = path.join(REPO_ROOT, 'packages/shared/package.json')
+  try {
+    const parsed = JSON.parse(readFileSync(pkgPath, 'utf8'))
+    return parsed.exports ?? {}
+  } catch {
+    return {}
+  }
+}
+
+function makeResolver(files) {
+  const fileSet = new Set(files)
+  const exportsMap = sharedExports()
+  const sharedRoot = path.join(REPO_ROOT, 'packages/shared')
+
+  const expand = (base) => {
+    const cleaned = base.split('?')[0].split('#')[0]
+    const candidates = [
+      cleaned,
+      `${cleaned}.ts`,
+      `${cleaned}.tsx`,
+      `${cleaned}.vue`,
+      `${cleaned}.js`,
+      `${cleaned}.mjs`,
+      path.join(cleaned, 'index.ts'),
+      path.join(cleaned, 'index.tsx'),
+      path.join(cleaned, 'index.vue'),
+      path.join(cleaned, 'index.js'),
+    ]
+    if (/\.[cm]?js$/.test(cleaned)) {
+      const stem = cleaned.replace(/\.[cm]?js$/, '')
+      candidates.push(`${stem}.ts`, `${stem}.tsx`, `${stem}.vue`)
+    }
+    for (const candidate of candidates) if (fileSet.has(candidate)) return candidate
+    return null
+  }
+
+  return (fromFile, spec) => {
+    const raw = spec.trim()
+    if (!raw) return null
+    if (/^(?:https?:|data:|node:|virtual:|vite:)/.test(raw)) return null
+    if (raw.startsWith('/')) return null // 静态 URL（/static/... 等）不是源文件依赖
+    let base = null
+    if (raw.startsWith('.')) base = path.resolve(path.dirname(fromFile), raw.split('?')[0].split('#')[0])
+    else if (raw.startsWith('@/')) base = path.join(REPO_ROOT, 'homeos/frontend/src', raw.slice(2))
+    else if (raw.startsWith('@store/')) base = path.join(REPO_ROOT, 'homeos-store/frontend/src', raw.slice(7))
+    else if (raw === '@homeos/shared') base = path.join(sharedRoot, 'src/index.ts')
+    else if (raw.startsWith('@homeos/shared/')) {
+      const subpath = raw.slice('@homeos/shared/'.length).split('?')[0]
+      const mapped = exportsMap[`./${subpath}`]
+      let target = null
+      if (typeof mapped === 'string') target = mapped
+      else if (mapped && typeof mapped === 'object') target = mapped.import ?? mapped.types ?? mapped.default ?? null
+      base = target ? path.join(sharedRoot, target) : path.join(sharedRoot, 'src', subpath)
+    } else if (raw.startsWith('@store/shared/')) {
+      base = path.join(REPO_ROOT, 'homeos-store/frontend/src/shared', raw.slice('@store/shared/'.length))
+    } else {
+      return null // 第三方包 / 未映射裸导入交给其它守卫
+    }
+    if (ASSET_EXT.test(raw) || (base && ASSET_EXT.test(base))) return null
+    return expand(base)
+  }
+}
+
+function extractVueScripts(text) {
+  const blocks = []
+  const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi
+  let match
+  while ((match = re.exec(text))) {
+    const langMatch = /\blang\s*=\s*["']([^"']+)["']/i.exec(match[1] ?? '')
+    blocks.push({ code: match[2], lang: (langMatch?.[1] ?? 'js').toLowerCase() })
+  }
+  return blocks
+}
+
+function babelPlugins(file, lang) {
+  const isTs = lang === 'ts' || lang === 'tsx' || file.endsWith('.ts') || file.endsWith('.tsx')
+  const isTsx = lang === 'tsx' || file.endsWith('.tsx')
+  const plugins = ['decorators-legacy']
+  if (isTs) plugins.push('typescript')
+  if (isTsx || !isTs) plugins.push('jsx')
+  return plugins
+}
+
+function moduleSpecifiersFromCode(code, fileName, plugins) {
+  let ast
+  try {
+    ast = parseJs(code, {
+      sourceType: 'module',
+      plugins,
+      errorRecovery: false,
+      allowReturnOutsideFunction: true,
+      allowAwaitOutsideFunction: true,
+    })
+  } catch (error) {
+    throw new Error(`${fileName}: ${error.message}`)
+  }
+  const found = []
+  const lit = (node) =>
+    node && (node.type === 'StringLiteral' || node.type === 'Literal') && typeof node.value === 'string'
+      ? node.value
+      : null
+  const typeOnlySpecifiers = (node) => {
+    if (node.importKind === 'type' || node.exportKind === 'type') return true
+    const specs = node.specifiers ?? []
+    if (!specs.length) return false
+    if (
+      specs.some(
+        (s) =>
+          s.type === 'ImportDefaultSpecifier' ||
+          s.type === 'ImportNamespaceSpecifier' ||
+          s.type === 'ExportNamespaceSpecifier',
+      )
+    )
+      return false
+    return specs.every((s) => s.importKind === 'type' || s.exportKind === 'type')
+  }
+  const visit = (node) => {
+    if (!node || typeof node !== 'object') return
+    if (Array.isArray(node)) {
+      for (const item of node) visit(item)
+      return
+    }
+    if (typeof node.type !== 'string') return
+    if (
+      node.type === 'ImportDeclaration' ||
+      node.type === 'ExportNamedDeclaration' ||
+      node.type === 'ExportAllDeclaration'
+    ) {
+      const spec = lit(node.source)
+      if (spec) found.push({ spec, typeOnly: typeOnlySpecifiers(node) })
+    } else if (node.type === 'ImportExpression') {
+      const spec = lit(node.source)
+      if (spec) found.push({ spec, typeOnly: false })
+    } else if (node.type === 'CallExpression') {
+      const callee = node.callee
+      const isDynamicImport = callee && callee.type === 'Import'
+      const isRequire = callee && callee.type === 'Identifier' && callee.name === 'require'
+      if ((isDynamicImport || isRequire) && node.arguments?.length) {
+        const spec = lit(node.arguments[0])
+        if (spec) found.push({ spec, typeOnly: false })
+      }
+    } else if (node.type === 'TSImportType') {
+      const spec = lit(node.argument)
+      if (spec) found.push({ spec, typeOnly: true })
+    }
+    for (const key of Object.keys(node)) {
+      if (
+        key === 'loc' ||
+        key === 'start' ||
+        key === 'end' ||
+        key === 'extra' ||
+        key === 'leadingComments' ||
+        key === 'trailingComments'
+      )
+        continue
+      visit(node[key])
+    }
+  }
+  visit(ast.program)
+  return found
+}
+
+function collectModuleSpecifiers(file) {
+  const source = readFileSync(file, 'utf8')
+  if (file.endsWith('.vue')) {
+    const blocks = extractVueScripts(source)
+    const found = []
+    for (const block of blocks) {
+      if (!block.code.trim()) continue
+      found.push(...moduleSpecifiersFromCode(block.code, file, babelPlugins(file, block.lang)))
+    }
+    return found
+  }
+  return moduleSpecifiersFromCode(source, file, babelPlugins(file, ''))
+}
+
+function stronglyConnected(nodes, edges) {
+  let index = 0
+  const indices = new Map()
+  const low = new Map()
+  const stack = []
+  const onStack = new Set()
+  const components = []
+  const strong = (v) => {
+    indices.set(v, index)
+    low.set(v, index)
+    index += 1
+    stack.push(v)
+    onStack.add(v)
+    for (const w of edges.get(v) ?? []) {
+      if (!indices.has(w)) {
+        strong(w)
+        low.set(v, Math.min(low.get(v), low.get(w)))
+      } else if (onStack.has(w)) low.set(v, Math.min(low.get(v), indices.get(w)))
+    }
+    if (low.get(v) === indices.get(v)) {
+      const component = []
+      while (true) {
+        const w = stack.pop()
+        onStack.delete(w)
+        component.push(w)
+        if (w === v) break
+      }
+      if (component.length > 1) components.push(component.sort())
+    }
+  }
+  for (const node of [...nodes].sort()) if (!indices.has(node)) strong(node)
+  return components.sort((a, b) => b.length - a.length || a[0].localeCompare(b[0]))
+}
+
+function checkFrontend() {
+  const files = []
+  for (const root of FE_ROOTS) walkCode(path.join(REPO_ROOT, root.dir), files)
+  const resolve = makeResolver(files)
+  const runtimeEdges = new Map()
+  const allEdges = new Map()
+  const unresolvedInternal = []
+  for (const file of files) {
+    runtimeEdges.set(file, new Set())
+    allEdges.set(file, new Set())
+    let specifiers = []
+    try {
+      specifiers = collectModuleSpecifiers(file)
+    } catch (error) {
+      failures.push(`[frontend] 解析失败：${path.relative(REPO_ROOT, file)}（${error.message}）`)
+      continue
+    }
+    for (const { spec, typeOnly } of specifiers) {
+      const target = resolve(file, spec)
+      if (!target) {
+        const internal =
+          spec.startsWith('.') ||
+          spec.startsWith('@/') ||
+          spec.startsWith('@store/') ||
+          spec.startsWith('@homeos/shared')
+        if (internal && !ASSET_EXT.test(spec)) {
+          unresolvedInternal.push(`${path.relative(REPO_ROOT, file)} -> ${spec}`)
+        }
+        continue
+      }
+      if (target === file) continue
+      allEdges.get(file).add(target)
+      if (!typeOnly) runtimeEdges.get(file).add(target)
+    }
+  }
+  const runtimeCycles = stronglyConnected(files, runtimeEdges)
+  const typeCycles = stronglyConnected(files, allEdges)
+  for (const cycle of runtimeCycles) {
+    failures.push(`[frontend] 运行时环：${cycle.map((item) => path.relative(REPO_ROOT, item)).join(' ↔ ')}`)
+  }
+  for (const cycle of typeCycles) {
+    failures.push(`[frontend] 类型/全量环：${cycle.map((item) => path.relative(REPO_ROOT, item)).join(' ↔ ')}`)
+  }
+  summary.push(
+    `前端 TS/Vue：${files.length} 文件，运行时环 ${runtimeCycles.length}，类型/全量环 ${typeCycles.length}，内部未解析 ${unresolvedInternal.length}`,
+  )
+  return unresolvedInternal
+}
+
+checkPython()
+const unresolvedInternal = checkFrontend()
+
+for (const line of summary) console.log(`  · ${line}`)
+if (unresolvedInternal.length) {
+  console.log(`  · 前端内部导入未解析 ${unresolvedInternal.length} 处（多为生成的/特殊扩展名资源，不计失败）：`)
+  for (const item of unresolvedInternal.slice(0, 8)) console.log(`    - ${item}`)
+  if (unresolvedInternal.length > 8) console.log(`    - …其余 ${unresolvedInternal.length - 8} 处`)
 }
 
 if (failures.length) {
-  console.error('后端领域环检测：发现未登记的新环（环只减不增，新增请先在 KNOWN_CYCLES 登记理由）')
-  for (const item of failures) console.error(`  ✗ ${item}`)
+  console.error('\n导入环 / 分层边界检查失败：')
+  for (const failure of failures) console.error(`  ✗ ${failure}`)
   process.exit(1)
 }
 
-const known = [...KNOWN_CYCLES.keys()].filter((key) => seen.has(key))
-console.log(`后端领域环检测通过：已知 ${known.length} 处（已登记），无新增。`)
-for (const key of known) console.log(`  · ${key.replace(/:/g, ' ↔ ')} —— ${KNOWN_CYCLES.get(key)}`)
+console.log('导入环与分层边界检测通过：Python 模块级/领域包级 SCC=0、分层违规=0；前端运行时 SCC=0、类型 SCC=0。')

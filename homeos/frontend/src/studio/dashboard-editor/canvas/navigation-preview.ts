@@ -57,10 +57,10 @@ export interface NavigationPreviewDeps {
 }
 
 export function closeAutoDiagramDialog(deps: NavigationPreviewDeps) {
-  deps.floorplanAutoDiagramDialogElement.open && deps.floorplanAutoDiagramDialogElement.close(),
-    (deps.floorplanAutoDiagramDialogElement.dataset.componentId = ''),
-    (deps.floorplanAutoDiagramDialogElement.dataset.cancelRemovesComponent = 'false'),
-    (deps.floorplanAutoDiagramGuideElement.hidden = false)
+  deps.floorplanAutoDiagramDialogElement.open && deps.floorplanAutoDiagramDialogElement.close()
+  deps.floorplanAutoDiagramDialogElement.dataset.componentId = ''
+  deps.floorplanAutoDiagramDialogElement.dataset.cancelRemovesComponent = 'false'
+  deps.floorplanAutoDiagramGuideElement.hidden = false
 }
 
 export function settleAutoDiagramDialog(
@@ -78,16 +78,16 @@ export function settleAutoDiagramDialog(
 export function cancelRemoveDraftDocument(deps: NavigationPreviewDeps) {
   const componentId = deps.floorplanAutoDiagramDialogElement.dataset.componentId,
     shouldRemoveOnCancel = deps.floorplanAutoDiagramDialogElement.dataset.cancelRemovesComponent === 'true'
-  deps.closeAutoDiagramDialog(),
-    !(!shouldRemoveOnCancel || !componentId) &&
-      (deps.editorCtx.selectedComponentIdsSet.delete(componentId),
-      deps.editorCtx.selectedComponentId === componentId &&
-        (deps.editorCtx.selectedComponentId = deps.editorCtx.selectedComponentIdsSet.values().next().value || null),
-      deps.editorCtx.selectionAnchorComponentId === componentId &&
-        (deps.editorCtx.selectionAnchorComponentId = deps.editorCtx.selectedComponentId),
-      deps.mutateDocument((onFloorplanAutoDiagramOpenStudioButtonClick: any) => {
-        removeComponent(onFloorplanAutoDiagramOpenStudioButtonClick, componentId)
-      }))
+  deps.closeAutoDiagramDialog()
+  !(!shouldRemoveOnCancel || !componentId) &&
+    (deps.editorCtx.selectedComponentIdsSet.delete(componentId),
+    deps.editorCtx.selectedComponentId === componentId &&
+      (deps.editorCtx.selectedComponentId = deps.editorCtx.selectedComponentIdsSet.values().next().value || null),
+    deps.editorCtx.selectionAnchorComponentId === componentId &&
+      (deps.editorCtx.selectionAnchorComponentId = deps.editorCtx.selectedComponentId),
+    deps.mutateDocument((onFloorplanAutoDiagramOpenStudioButtonClick: any) => {
+      removeComponent(onFloorplanAutoDiagramOpenStudioButtonClick, componentId)
+    }))
 }
 
 export function bindMessageSection(deps: NavigationPreviewDeps) {
@@ -103,20 +103,20 @@ export function onWindowMessage(
   deps.bindMessageSection()
   const isMessage = messageEvent?.overwritten === true,
     lightingStateComponentIdElement = document.createElement('div')
-  ;(lightingStateComponentIdElement.className = 'floorplan-auto-diagram-complete-overlay'),
-    lightingStateComponentIdElement.setAttribute('role', 'dialog'),
-    lightingStateComponentIdElement.setAttribute('aria-modal', 'true'),
-    lightingStateComponentIdElement.setAttribute('aria-label', isMessage ? '导图覆盖完成' : '导图保存完成'),
-    (lightingStateComponentIdElement.innerHTML =
-      '<section class="settings-dialog floorplan-auto-diagram-dialog floorplan-auto-diagram-complete-dialog" tabindex="-1"><div class="dialog-heading"><div><span>EXPORT COMPLETE</span><h2 data-export-complete-title></h2></div><button type="button" class="icon-button" data-export-complete-close aria-label="关闭导图完成提示">×</button></div>\n    <div class="floorplan-auto-diagram-guide">\n      <p data-export-complete-message></p>\n      <div class="export-notice-summary"><span>保存位置</span><strong data-export-complete-path></strong></div>\n      <div class="dialog-actions"><button type="button" class="primary" data-export-complete-confirm>完成</button></div>\n    </div></section>'),
-    (lightingStateComponentIdElement.querySelector('[data-export-complete-title]')!.textContent = isMessage
-      ? '导图覆盖完成'
-      : '导图保存完成'),
-    (lightingStateComponentIdElement.querySelector('[data-export-complete-message]')!.textContent = isMessage
-      ? '新导图已安全替换，并更新 ' + generatedImageCount + ' 张图片和 ' + effectButtonCount + ' 个效果按钮。'
-      : '导图已置入仪表盘，共生成 ' + generatedImageCount + ' 张图片和 ' + effectButtonCount + ' 个效果按钮。'),
-    (lightingStateComponentIdElement.querySelector('[data-export-complete-path]')!.textContent =
-      'data/' + (messageEvent?.relativePath || 'exports'))
+  lightingStateComponentIdElement.className = 'floorplan-auto-diagram-complete-overlay'
+  lightingStateComponentIdElement.setAttribute('role', 'dialog')
+  lightingStateComponentIdElement.setAttribute('aria-modal', 'true')
+  lightingStateComponentIdElement.setAttribute('aria-label', isMessage ? '导图覆盖完成' : '导图保存完成')
+  lightingStateComponentIdElement.innerHTML =
+    '<section class="settings-dialog floorplan-auto-diagram-dialog floorplan-auto-diagram-complete-dialog" tabindex="-1"><div class="dialog-heading"><div><span>EXPORT COMPLETE</span><h2 data-export-complete-title></h2></div><button type="button" class="icon-button" data-export-complete-close aria-label="关闭导图完成提示">×</button></div>\n    <div class="floorplan-auto-diagram-guide">\n      <p data-export-complete-message></p>\n      <div class="export-notice-summary"><span>保存位置</span><strong data-export-complete-path></strong></div>\n      <div class="dialog-actions"><button type="button" class="primary" data-export-complete-confirm>完成</button></div>\n    </div></section>'
+  lightingStateComponentIdElement.querySelector('[data-export-complete-title]')!.textContent = isMessage
+    ? '导图覆盖完成'
+    : '导图保存完成'
+  lightingStateComponentIdElement.querySelector('[data-export-complete-message]')!.textContent = isMessage
+    ? '新导图已安全替换，并更新 ' + generatedImageCount + ' 张图片和 ' + effectButtonCount + ' 个效果按钮。'
+    : '导图已置入仪表盘，共生成 ' + generatedImageCount + ' 张图片和 ' + effectButtonCount + ' 个效果按钮。'
+  lightingStateComponentIdElement.querySelector('[data-export-complete-path]')!.textContent =
+    'data/' + (messageEvent?.relativePath || 'exports')
   let isMessageActive = false
   const lightingStateComponentId = () => {
       isMessageActive ||
@@ -138,23 +138,23 @@ export function onWindowMessage(
     '[data-export-complete-close], [data-export-complete-confirm]',
   ))
     messageEventState.addEventListener('click', lightingStateComponentId)
-  window.addEventListener('pagehide', lightingStateComponentId),
-    document.addEventListener('keydown', lightingStateComponentIdHandler, true),
-    (deps.editorCtx.lightingPanelDragState = lightingStateComponentIdElement),
-    document.body.append(lightingStateComponentIdElement),
-    lightingStateComponentIdElement.querySelector<HTMLElement>('[data-export-complete-confirm]')?.focus()
+  window.addEventListener('pagehide', lightingStateComponentId)
+  document.addEventListener('keydown', lightingStateComponentIdHandler, true)
+  deps.editorCtx.lightingPanelDragState = lightingStateComponentIdElement
+  document.body.append(lightingStateComponentIdElement)
+  lightingStateComponentIdElement.querySelector<HTMLElement>('[data-export-complete-confirm]')?.focus()
 }
 
 export function exportSpliceError(deps: NavigationPreviewDeps, bindIconButtonEffectSection: any) {
   const entryStateValue = deps.iconEffectStateByInput.get(bindIconButtonEffectSection),
     entryStateConfig = deps.removedComponent()
   if (!(!entryStateValue || entryStateConfig?.type !== 'icon-button-effect')) {
-    deps.iconButtonEffectPreviewStateByComponentId.set(entryStateConfig.id, entryStateValue),
-      deps.editorCtx.editorRenderer?.setComponentPreviewState(entryStateConfig.id, entryStateValue)
+    deps.iconButtonEffectPreviewStateByComponentId.set(entryStateConfig.id, entryStateValue)
+    deps.editorCtx.editorRenderer?.setComponentPreviewState(entryStateConfig.id, entryStateValue)
     for (const onElementElement of deps.ibePreviewStateElement.querySelectorAll('[data-ibe-preview]')) {
       const isOnIconButtonEffectInspectorFormInput = onElementElement.dataset.ibePreview === entryStateValue
-      onElementElement.classList.toggle('active', isOnIconButtonEffectInspectorFormInput),
-        onElementElement.setAttribute('aria-pressed', String(isOnIconButtonEffectInspectorFormInput))
+      onElementElement.classList.toggle('active', isOnIconButtonEffectInspectorFormInput)
+      onElementElement.setAttribute('aria-pressed', String(isOnIconButtonEffectInspectorFormInput))
     }
   }
 }
@@ -162,8 +162,10 @@ export function exportSpliceError(deps: NavigationPreviewDeps, bindIconButtonEff
 export function collectPageImages(_deps: NavigationPreviewDeps, pageSource: any) {
   const pageImages: any = [],
     collectImageComponents = (componentItems: any) => {
-      for (const imageItem of componentItems || [])
-        imageItem.type === 'image' && pageImages.push(imageItem), collectImageComponents(imageItem.children)
+      for (const imageItem of componentItems || []) {
+        imageItem.type === 'image' && pageImages.push(imageItem)
+        collectImageComponents(imageItem.children)
+      }
     }
   return (collectImageComponents(pageSource?.components), pageImages)
 }
@@ -171,18 +173,18 @@ export function collectPageImages(_deps: NavigationPreviewDeps, pageSource: any)
 export function createImageAlignOption(deps: NavigationPreviewDeps, imageComponentOption: any, isChosenImage: any) {
   const optionLabelElement = domElement(document, 'label', 'effect-image-align-option')
   const optionRadioElement = document.createElement('input')
-  ;(optionRadioElement.type = 'radio'),
-    (optionRadioElement.name = 'effect-image-align-target'),
-    (optionRadioElement.value = imageComponentOption.id),
-    (optionRadioElement.checked = isChosenImage)
+  optionRadioElement.type = 'radio'
+  optionRadioElement.name = 'effect-image-align-target'
+  optionRadioElement.value = imageComponentOption.id
+  optionRadioElement.checked = isChosenImage
   const optionPreviewElement = domElement(document, 'span', 'effect-image-align-option-preview')
   const foundAsset = deps.findAssetById(imageComponentOption.properties?.assetId || ''),
     assetTwin = deps.resolveAssetFileUrl(foundAsset)
   if (assetTwin) {
     const optionPreviewImage = document.createElement('img')
-    ;(optionPreviewImage.src = assetTwin),
-      (optionPreviewImage.alt = ''),
-      optionPreviewElement.append(optionPreviewImage)
+    optionPreviewImage.src = assetTwin
+    optionPreviewImage.alt = ''
+    optionPreviewElement.append(optionPreviewImage)
   } else optionPreviewElement.textContent = '无预览'
   const optionCopyElement = domElement(document, 'span', 'effect-image-align-option-copy')
   const optionTitleElement = domElement(document, 'strong', null, componentLabel(imageComponentOption))
@@ -225,12 +227,12 @@ export function openImageAlignDialog(deps: NavigationPreviewDeps) {
         alignDialogBackdropEvent.id === referenceImageId || (!referenceImageId && onEffectImageAlignDialogClose === 0),
       ),
     ),
-  ),
-    (deps.editorCtx.imageAlignSourceComponentId = alignableImages.id),
-    (deps.effectImageAlignMessageElement.hidden = pageImages.length > 0),
-    (deps.effectImageAlignMessageElement.textContent = pageImages.length ? '' : '本页面没有可以对齐的普通图片。'),
-    (deps.effectImageAlignConfirmElement.disabled = pageImages.length === 0),
-    deps.effectImageAlignDialogElement.showModal()
+  )
+  deps.editorCtx.imageAlignSourceComponentId = alignableImages.id
+  deps.effectImageAlignMessageElement.hidden = pageImages.length > 0
+  deps.effectImageAlignMessageElement.textContent = pageImages.length ? '' : '本页面没有可以对齐的普通图片。'
+  deps.effectImageAlignConfirmElement.disabled = pageImages.length === 0
+  deps.effectImageAlignDialogElement.showModal()
 }
 
 export function applyAirConditionerPreviewState(
@@ -240,15 +242,15 @@ export function applyAirConditionerPreviewState(
 ) {
   if (!previewTargetComponentId) return
   const resolvedPreviewMode = ['on', 'off'].includes(previewModeRequest) ? previewModeRequest : 'auto'
-  deps.airConditionerPreviewStateByComponentId.set(previewTargetComponentId, resolvedPreviewMode),
-    deps.editorCtx.editorRenderer?.setComponentPreviewState(previewTargetComponentId, resolvedPreviewMode)
+  deps.airConditionerPreviewStateByComponentId.set(previewTargetComponentId, resolvedPreviewMode)
+  deps.editorCtx.editorRenderer?.setComponentPreviewState(previewTargetComponentId, resolvedPreviewMode)
 }
 
 export function airflowSectionEvent(deps: NavigationPreviewDeps, activatePreviewForInput: any) {
   for (const previewInputElement of deps.iconButtonPreviewStateElement.querySelectorAll('[data-icon-button-preview]')) {
     const isPreviewOwnerComponent = previewInputElement.dataset.iconButtonPreview === activatePreviewForInput
-    previewInputElement.classList.toggle('active', isPreviewOwnerComponent),
-      previewInputElement.setAttribute('aria-pressed', String(isPreviewOwnerComponent))
+    previewInputElement.classList.toggle('active', isPreviewOwnerComponent)
+    previewInputElement.setAttribute('aria-pressed', String(isPreviewOwnerComponent))
   }
 }
 
@@ -261,10 +263,10 @@ export function previewSyncEventName(
   const onCoverSettingsKindClickState = ['on', 'off'].includes(previewSyncEvent) ? previewSyncEvent : 'auto'
   onCoverSettingsKindClickState === 'auto'
     ? deps.iconButtonPreviewStateByComponentId.delete(onIconButtonInspectorForm)
-    : deps.iconButtonPreviewStateByComponentId.set(onIconButtonInspectorForm, onCoverSettingsKindClickState),
-    deps.editorCtx.editorRenderer?.setComponentPreviewState(onIconButtonInspectorForm, onCoverSettingsKindClickState),
-    onIconButtonInspectorForm === deps.editorCtx.selectedComponentId &&
-      deps.airflowSectionEvent(onCoverSettingsKindClickState)
+    : deps.iconButtonPreviewStateByComponentId.set(onIconButtonInspectorForm, onCoverSettingsKindClickState)
+  deps.editorCtx.editorRenderer?.setComponentPreviewState(onIconButtonInspectorForm, onCoverSettingsKindClickState)
+  onIconButtonInspectorForm === deps.editorCtx.selectedComponentId &&
+    deps.airflowSectionEvent(onCoverSettingsKindClickState)
 }
 
 export function onCoverSettingsKindClick(deps: NavigationPreviewDeps, coverKindClickEvent: any) {
@@ -366,13 +368,13 @@ export function applyNavigationPreviewState(
     : 'auto'
   navigationNormalizedPreviewState === 'auto'
     ? deps.navigationPreviewStateByComponentId.delete(navigationPreviewComponentId)
-    : deps.navigationPreviewStateByComponentId.set(navigationPreviewComponentId, navigationNormalizedPreviewState),
-    deps.editorCtx.editorRenderer?.setComponentPreviewState(
-      navigationPreviewComponentId,
-      navigationNormalizedPreviewState,
-    ),
-    navigationPreviewComponentId === deps.editorCtx.selectedComponentId &&
-      deps.setNavigationPreviewState(navigationNormalizedPreviewState)
+    : deps.navigationPreviewStateByComponentId.set(navigationPreviewComponentId, navigationNormalizedPreviewState)
+  deps.editorCtx.editorRenderer?.setComponentPreviewState(
+    navigationPreviewComponentId,
+    navigationNormalizedPreviewState,
+  )
+  navigationPreviewComponentId === deps.editorCtx.selectedComponentId &&
+    deps.setNavigationPreviewState(navigationNormalizedPreviewState)
 }
 
 export function syncNavigationPreviewFromElement(deps: NavigationPreviewDeps, navigationPreviewInputElement: any) {

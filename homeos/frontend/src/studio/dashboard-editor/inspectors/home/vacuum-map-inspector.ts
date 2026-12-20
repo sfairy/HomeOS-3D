@@ -19,17 +19,17 @@ export function syncVacuumMapInspector(ctx: VacuumMapInspectorContext, vacuumMap
     vacuumMapCanvasHeightPx = Number(ctx.activeProject.document.canvas.height || 1940),
     vacuumMapWidthPx = Number(vacuumMapPosition.width || 100),
     vacuumMapHeightPx = Number(vacuumMapPosition.height || 100)
-  ;(ctx.vacuumMapLabelElement.value = vacuumMapProperties.label || ''),
-    ctx.syncPopupEntityPickerButton(vacuumMapComponent),
-    (ctx.vacuumMapOpacityElement.value = roundField(Number(vacuumMapProperties.opacity ?? 0.5) * 100)),
-    (ctx.vacuumMapLeftElement.value = roundField(
-      clampNumber(((Number(vacuumMapPosition.x || 0) + vacuumMapWidthPx / 2) / vacuumMapCanvasWidthPx) * 100, 0, 100),
-    )),
-    (ctx.vacuumMapTopElement.value = roundField(
-      clampNumber(((Number(vacuumMapPosition.y || 0) + vacuumMapHeightPx / 2) / vacuumMapCanvasHeightPx) * 100, 0, 100),
-    )),
-    (ctx.vacuumMapScaleElement.value = roundField(Number(vacuumMapComponent.style?.scale || 1) * 100)),
-    (ctx.vacuumMapRotationElement.value = roundField(Number(vacuumMapPosition.rotation || 0))),
-    (ctx.vacuumMapRotationElement.disabled = false),
-    (ctx.vacuumMapScaleElement.disabled = false)
+  ctx.vacuumMapLabelElement.value = vacuumMapProperties.label || ''
+  ctx.syncPopupEntityPickerButton(vacuumMapComponent)
+  ctx.vacuumMapOpacityElement.value = roundField(Number(vacuumMapProperties.opacity ?? 0.5) * 100)
+  ctx.vacuumMapLeftElement.value = roundField(
+    clampNumber(((Number(vacuumMapPosition.x || 0) + vacuumMapWidthPx / 2) / vacuumMapCanvasWidthPx) * 100, 0, 100),
+  )
+  ctx.vacuumMapTopElement.value = roundField(
+    clampNumber(((Number(vacuumMapPosition.y || 0) + vacuumMapHeightPx / 2) / vacuumMapCanvasHeightPx) * 100, 0, 100),
+  )
+  ctx.vacuumMapScaleElement.value = roundField(Number(vacuumMapComponent.style?.scale || 1) * 100)
+  ctx.vacuumMapRotationElement.value = roundField(Number(vacuumMapPosition.rotation || 0))
+  ctx.vacuumMapRotationElement.disabled = false
+  ctx.vacuumMapScaleElement.disabled = false
 }

@@ -43,7 +43,8 @@ export function createStageLightCard({
   let disposed = false,
     previewFrameId = 0
   const cancelPreviewFrame = () => {
-      previewFrameId && window.cancelAnimationFrame(previewFrameId), (previewFrameId = 0)
+      previewFrameId && window.cancelAnimationFrame(previewFrameId)
+      previewFrameId = 0
     },
     schedulePreviewFrame = () => {
       if (previewFrameId) return

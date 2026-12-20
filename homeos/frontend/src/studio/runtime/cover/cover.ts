@@ -1,17 +1,17 @@
 import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@/studio/bridge/presets'
 import { dreamBladesAllowed } from '@/studio/runtime/cover/dream-blades'
-import { createPurifierExtras, popupCatalogContext } from '../climate/climate'
+import { createPurifierExtras, popupCatalogContext } from '../climate/climate-extras'
 import {
   airerMapControlPosition,
   airerMapControlService,
   airerVisualPosition,
   normalizeAirerDirection,
-} from '../airer/airer'
+} from './airer-bridge'
 import { domElement } from '@/studio/shared/util/dom'
 import { applyRangeProgressCss } from '@/studio/shared/util/range-progress'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
 import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
-import { attributesOf, haNumber } from '../device/device'
+import { attributesOf, haNumber } from '../device/device-primitives'
 import { doorContactMismatchNotice } from './door-panel-state'
 
 /**
@@ -119,28 +119,33 @@ export function createCoverFeedback({
         return
       if (((restoredEntry.position = stored.position), storedMotion)) {
         const progress = storedMotion.duration > 0 ? Math.min(1, elapsedMs / storedMotion.duration) : 1
-        ;(restoredEntry.position += (storedMotion.to - restoredEntry.position) * progress),
-          progress < 1 &&
-            (restoredEntry.motion = {
-              from: restoredEntry.position,
-              to: storedMotion.to,
-              start: now(),
-              duration: storedMotion.duration - elapsedMs,
-            })
+        restoredEntry.position += (storedMotion.to - restoredEntry.position) * progress
+        progress < 1 &&
+          (restoredEntry.motion = {
+            from: restoredEntry.position,
+            to: storedMotion.to,
+            start: now(),
+            duration: storedMotion.duration - elapsedMs,
+          })
       }
-      ;(restoredEntry.estimated = true), (restoredEntry.railUnconfirmed = true)
+      restoredEntry.estimated = true
+      restoredEntry.railUnconfirmed = true
     } catch {
       /* 存储写入是 best-effort：隐私模式 / 配额 / 序列化失败都不应影响本次渲染 */
     }
   }
   function trackProgress(trackedEntry: any, nextActual: any) {
     if (!nextActual.moving) {
-      ;(trackedEntry.progressAt = null), (trackedEntry.progressPosition = null), (trackedEntry.stalled = false)
+      trackedEntry.progressAt = null
+      trackedEntry.progressPosition = null
+      trackedEntry.stalled = false
       return
     }
     // 没有位置轴的设备拿不到推进证据，继续相信设备报的瞬态
     if (nextActual.position === null || nextActual.position === undefined) {
-      ;(trackedEntry.progressAt = now()), (trackedEntry.progressPosition = null), (trackedEntry.stalled = false)
+      trackedEntry.progressAt = now()
+      trackedEntry.progressPosition = null
+      trackedEntry.stalled = false
       return
     }
     // 状态变化不可靠（closing↔opening 反复横跳），只认位置变化
@@ -188,7 +193,8 @@ export function createCoverFeedback({
       smoothingTime <= 0 ||
       (!isResumable && !retargetedEntry.actual.moving && retargetedEntry.actual.axis !== 'blade')
     ) {
-      ;(retargetedEntry.position = targetPosition), (retargetedEntry.motion = null)
+      retargetedEntry.position = targetPosition
+      retargetedEntry.motion = null
       return
     }
     if (retargetedEntry.motion?.to === targetPosition) return
@@ -211,7 +217,7 @@ export function createCoverFeedback({
     feedbackRevision += 1
     let stateEntry = feedbackByEntityId.get(syncedEntityId)
     if (!stateEntry) {
-      ;(stateEntry = {
+      stateEntry = {
         actual: nextState,
         position: nextState.position,
         motion: null as any,
@@ -227,11 +233,11 @@ export function createCoverFeedback({
         progressAt: null as any,
         progressPosition: null as any,
         stalled: false,
-      }),
-        restorePresentation(syncedEntityId, stateEntry),
-        // 首次见到即武装停滞计时，否则沉默设备永远不启动计时
-        trackProgress(stateEntry, nextState),
-        feedbackByEntityId.set(syncedEntityId, stateEntry)
+      }
+      restorePresentation(syncedEntityId, stateEntry)
+      // 首次见到即武装停滞计时，否则沉默设备永远不启动计时
+      trackProgress(stateEntry, nextState)
+      feedbackByEntityId.set(syncedEntityId, stateEntry)
       return
     }
     const previousState = stateEntry.actual
@@ -241,7 +247,8 @@ export function createCoverFeedback({
       nextState.dream !== previousState.dream ||
         nextState.overallFeedbackAvailable !== previousState.overallFeedbackAvailable)
     ) {
-      feedbackByEntityId.delete(syncedEntityId), sync(syncedEntityId, nextState)
+      feedbackByEntityId.delete(syncedEntityId)
+      sync(syncedEntityId, nextState)
       return
     }
     const isPositionChanged = nextState.position !== previousState.position,
@@ -252,12 +259,12 @@ export function createCoverFeedback({
         nextState.state !== stateEntry.lastAvailable.state
     trackProgress(stateEntry, nextState)
     if (((stateEntry.actual = nextState), advanceMotion(stateEntry, now()), !nextState.available)) {
-      ;(stateEntry.motion = null),
-        (stateEntry.intent = null),
-        (stateEntry.draft = null),
-        (stateEntry.bladeHold = null),
-        (stateEntry.railUnconfirmed = !!nextState.dream),
-        savePresentation(syncedEntityId, stateEntry)
+      stateEntry.motion = null
+      stateEntry.intent = null
+      stateEntry.draft = null
+      stateEntry.bladeHold = null
+      stateEntry.railUnconfirmed = !!nextState.dream
+      savePresentation(syncedEntityId, stateEntry)
       return
     }
     refreshStall(stateEntry, now())
@@ -269,20 +276,20 @@ export function createCoverFeedback({
       nextState.position !== null &&
       Math.abs(nextState.position - stateEntry.position) > 0.01
     ) {
-      ;(stateEntry.position = nextState.position),
-        (stateEntry.estimated = false),
-        (stateEntry.railUnconfirmed = false),
-        (stateEntry.lastAvailable = nextState),
-        clearPresentation(syncedEntityId)
+      stateEntry.position = nextState.position
+      stateEntry.estimated = false
+      stateEntry.railUnconfirmed = false
+      stateEntry.lastAvailable = nextState
+      clearPresentation(syncedEntityId)
       return
     }
     if (((stateEntry.lastAvailable = nextState), stateEntry.bladeHold !== null)) {
       if (nextState.position !== stateEntry.bladeHold) return
-      ;(stateEntry.position = nextState.position),
-        (stateEntry.motion = null),
-        (stateEntry.estimated = false),
-        (stateEntry.bladeHold = null),
-        (stateEntry.intent = null)
+      stateEntry.position = nextState.position
+      stateEntry.motion = null
+      stateEntry.estimated = false
+      stateEntry.bladeHold = null
+      stateEntry.intent = null
       return
     }
     const intentDirection = stateEntry.intent?.direction
@@ -319,9 +326,12 @@ export function createCoverFeedback({
     const commandEntry = feedbackByEntityId.get(command.entityId)
     if (!commandEntry) return
     feedbackRevision += 1
-    advanceMotion(commandEntry, now()), (commandEntry.error = ''), (commandEntry.token = token)
+    advanceMotion(commandEntry, now())
+    commandEntry.error = ''
+    commandEntry.token = token
     const draftPosition = commandEntry.draft
-    ;(commandEntry.draft = null), (commandEntry.bladeHold = null)
+    commandEntry.draft = null
+    commandEntry.bladeHold = null
     const intentTarget =
         command.service === 'open_cover'
           ? 100
@@ -345,21 +355,21 @@ export function createCoverFeedback({
       ((commandEntry.position = draftPosition),
       (commandEntry.motion = null),
       (commandEntry.estimated = true),
-      commandEntry.actual.axis === 'blade' && (commandEntry.bladeHold = intentTarget)),
-      (command.service === 'stop_cover' || defer) && (commandEntry.motion = null),
-      (commandEntry.intent = {
-        service: command.service,
-        target: intentTarget,
-        direction: commandDirection,
-        confirmed: false,
-        expires: now() + 15000,
-      }),
-      commandPreview && !defer && intentTarget !== null && startPreview(command.entityId, token),
-      commandEntry.actual.dream &&
-        ['open_cover', 'close_cover', 'stop_cover'].includes(command.service) &&
-        (commandEntry.railUnconfirmed =
-          commandEntry.railUnconfirmed || command.service === 'open_cover' || !commandEntry.actual.closedConfirmed),
-      savePresentation(command.entityId, commandEntry)
+      commandEntry.actual.axis === 'blade' && (commandEntry.bladeHold = intentTarget))
+    ;(command.service === 'stop_cover' || defer) && (commandEntry.motion = null)
+    commandEntry.intent = {
+      service: command.service,
+      target: intentTarget,
+      direction: commandDirection,
+      confirmed: false,
+      expires: now() + 15000,
+    }
+    commandPreview && !defer && intentTarget !== null && startPreview(command.entityId, token)
+    commandEntry.actual.dream &&
+      ['open_cover', 'close_cover', 'stop_cover'].includes(command.service) &&
+      (commandEntry.railUnconfirmed =
+        commandEntry.railUnconfirmed || command.service === 'open_cover' || !commandEntry.actual.closedConfirmed)
+    savePresentation(command.entityId, commandEntry)
   }
   function startPreview(previewEntityId: any, previewToken: any) {
     const previewEntry = feedbackByEntityId.get(previewEntityId)
@@ -459,17 +469,18 @@ export function createCoverFeedback({
   }
   function tick(nowMs = now()) {
     let hasChanged = false
-    for (const tickEntry of feedbackByEntityId.values())
-      refreshStall(tickEntry, nowMs) && (hasChanged = true),
-        tickEntry.intent?.expires <= nowMs &&
-          ((tickEntry.intent = null),
-          (hasChanged = true),
-          tickEntry.actual.axis === 'blade' &&
-            ((tickEntry.motion = null),
-            (tickEntry.position = tickEntry.actual.position),
-            (tickEntry.estimated = false),
-            (tickEntry.bladeHold = null))),
-        (hasChanged = advanceMotion(tickEntry, nowMs) || hasChanged)
+    for (const tickEntry of feedbackByEntityId.values()) {
+      refreshStall(tickEntry, nowMs) && (hasChanged = true)
+      tickEntry.intent?.expires <= nowMs &&
+        ((tickEntry.intent = null),
+        (hasChanged = true),
+        tickEntry.actual.axis === 'blade' &&
+          ((tickEntry.motion = null),
+          (tickEntry.position = tickEntry.actual.position),
+          (tickEntry.estimated = false),
+          (tickEntry.bladeHold = null)))
+      hasChanged = advanceMotion(tickEntry, nowMs) || hasChanged
+    }
     return hasChanged && ((feedbackRevision += 1), true)
   }
   function nextDelay(currentTimeMs = now()) {
@@ -575,7 +586,8 @@ export function createCoverGroupPanel({
     rootElement = panelElement || documentNode.createElement('section')
   rootElement.classList.add('i3d-cover-group-panel')
   const titleElement = documentNode.createElement('h3')
-  ;(titleElement.className = 'i3d-cover-group-title'), rootElement.append(titleElement)
+  titleElement.className = 'i3d-cover-group-title'
+  rootElement.append(titleElement)
   const panels = [0, 1].map(() =>
     createCoverPanel({
       element: documentNode.createElement('section'),
@@ -591,31 +603,32 @@ export function createCoverGroupPanel({
         const memberItems = state.item?.memberItems || [],
           isVerticalLayout = state.item?.panelLayout === 'vertical',
           isDreamPair = !isVerticalLayout && memberItems.some((member: any) => member?.coverKind === 'dream')
-        rootElement.classList.toggle('is-vertical', isVerticalLayout),
-          rootElement.classList.toggle('is-dream-pair', isDreamPair),
-          (titleElement.textContent = state.item?.label || '双层窗帘'),
-          rootElement.setAttribute('aria-label', titleElement.textContent),
-          panels.forEach((layerPanel, index) => {
-            const member = memberItems[index]
-            ;(layerPanel.root.hidden = !member),
-              layerPanel.root.setAttribute('aria-label', member?.label || '窗帘 ' + (index + 1)),
-              member
-                ? layerPanel.update({
-                    item: member,
-                    showPositionHint: isDreamPair && member.coverKind !== 'dream',
-                    state: state.states?.[member.id],
-                    presentation: state.presentations?.[member.id],
-                    editing: state.editing,
-                    error: state.errors?.[member.id] || '',
-                  })
-                : layerPanel.deactivate()
-          })
+        rootElement.classList.toggle('is-vertical', isVerticalLayout)
+        rootElement.classList.toggle('is-dream-pair', isDreamPair)
+        titleElement.textContent = state.item?.label || '双层窗帘'
+        rootElement.setAttribute('aria-label', titleElement.textContent)
+        panels.forEach((layerPanel, index) => {
+          const member = memberItems[index]
+          ;(layerPanel.root.hidden = !member),
+            layerPanel.root.setAttribute('aria-label', member?.label || '窗帘 ' + (index + 1)),
+            member
+              ? layerPanel.update({
+                  item: member,
+                  showPositionHint: isDreamPair && member.coverKind !== 'dream',
+                  state: state.states?.[member.id],
+                  presentation: state.presentations?.[member.id],
+                  editing: state.editing,
+                  error: state.errors?.[member.id] || '',
+                })
+              : layerPanel.deactivate()
+        })
       },
       deactivate() {
         panels.forEach((deactivatedPanel) => deactivatedPanel.deactivate())
       },
       dispose() {
-        panels.forEach((disposedPanel) => disposedPanel.dispose()), rootElement.replaceChildren()
+        panels.forEach((disposedPanel) => disposedPanel.dispose())
+        rootElement.replaceChildren()
       },
     }
   )
@@ -1721,7 +1734,8 @@ export function createCoverPanel({
       requestControl(isOpen ? 'close_cover' : 'open_cover')
     },
   })
-  headingTextElement.append(titleElement, statusElement), headingElement.append(headingTextElement, deviceVisual.root)
+  headingTextElement.append(titleElement, statusElement)
+  headingElement.append(headingTextElement, deviceVisual.root)
   const bladeHintElement = createElement('p', 'i3d-cover-blade-hint', '叶片角度 · 50% 为 90°打开')
   bladeHintElement.hidden = true
   const controlsSlotElement = createElement('div', 'i3d-cover-controls-slot'),
@@ -1729,17 +1743,18 @@ export function createCoverPanel({
     positionLabelElement = createElement('label', 'hb-cover-details-position'),
     positionHeadingElement = createElement('span', 'hb-cover-details-position-heading'),
     positionOutputElement = createElement('output')
-  positionOutputElement.setAttribute('aria-label', '当前开合位置'), positionHeadingElement.append(positionOutputElement)
+  positionOutputElement.setAttribute('aria-label', '当前开合位置')
+  positionHeadingElement.append(positionOutputElement)
   const positionSliderElement = createElement('input')
-  ;(positionSliderElement.type = 'range'),
-    positionSliderElement.classList.add('hb-range'),
-    (positionSliderElement.min = '0'),
-    (positionSliderElement.max = '100'),
-    (positionSliderElement.step = '1'),
-    positionSliderElement.setAttribute('aria-label', '目标开合位置')
+  positionSliderElement.type = 'range'
+  positionSliderElement.classList.add('hb-range')
+  positionSliderElement.min = '0'
+  positionSliderElement.max = '100'
+  positionSliderElement.step = '1'
+  positionSliderElement.setAttribute('aria-label', '目标开合位置')
   const positionLegendElement = createElement('span', 'hb-cover-details-position-legend')
-  positionLegendElement.append(createElement('small', '', '关闭'), createElement('small', '', '打开')),
-    positionLabelElement.append(positionHeadingElement, positionSliderElement, positionLegendElement)
+  positionLegendElement.append(createElement('small', '', '关闭'), createElement('small', '', '打开'))
+  positionLabelElement.append(positionHeadingElement, positionSliderElement, positionLegendElement)
   const actionsElement = createElement('div', 'hb-cover-details-actions'),
     actionButtons: any = []
   for (const [actionLabel, controlService, capabilityKey] of [
@@ -1748,19 +1763,20 @@ export function createCoverPanel({
     ['打开', 'open_cover', 'openSupported'],
   ]) {
     const buttonElement = createElement('button')
-    ;(buttonElement.type = 'button'),
-      (buttonElement.dataset.coverAction = controlService),
-      buttonElement.setAttribute('aria-label', actionLabel),
-      buttonElement.append(createElement('strong', '', actionLabel)),
-      buttonElement.addEventListener('click', () => requestControl(controlService)),
-      actionButtons.push({
-        button: buttonElement,
-        service: controlService,
-        capability: capabilityKey,
-      }),
-      actionsElement.append(buttonElement)
+    buttonElement.type = 'button'
+    buttonElement.dataset.coverAction = controlService
+    buttonElement.setAttribute('aria-label', actionLabel)
+    buttonElement.append(createElement('strong', '', actionLabel))
+    buttonElement.addEventListener('click', () => requestControl(controlService))
+    actionButtons.push({
+      button: buttonElement,
+      service: controlService,
+      capability: capabilityKey,
+    })
+    actionsElement.append(buttonElement)
   }
-  controlsElement.append(positionLabelElement, actionsElement), controlsSlotElement.append(controlsElement)
+  controlsElement.append(positionLabelElement, actionsElement)
+  controlsSlotElement.append(controlsElement)
   // 开窗器的状态提示（关联窗扇缺失 / 行程未知等），由舞台随载荷下发 `windowNotice`。
   const windowNoticeElement = createElement('p', 'i3d-note i3d-window-opener-notice')
   windowNoticeElement.hidden = true
@@ -1768,9 +1784,9 @@ export function createCoverPanel({
   const doorContactNoticeElement = createElement('p', 'i3d-note i3d-door-contact-notice')
   doorContactNoticeElement.hidden = true
   const feedbackElement = createElement('p', 'i3d-cover-feedback')
-  ;(feedbackElement.hidden = true),
-    feedbackElement.setAttribute('role', 'status'),
-    feedbackElement.setAttribute('aria-live', 'polite')
+  feedbackElement.hidden = true
+  feedbackElement.setAttribute('role', 'status')
+  feedbackElement.setAttribute('aria-live', 'polite')
   const extrasPanelElement = createElement('div', 'i3d-climate-panel i3d-airer-extras'),
     extrasGridElement = createElement('div', 'i3d-purifier-extras i3d-extra-grid')
   extrasPanelElement.append(extrasGridElement)
@@ -1791,8 +1807,8 @@ export function createCoverPanel({
     doorContactNoticeElement,
     feedbackElement,
     extrasPanelElement,
-  ),
-    replaceChildren(rootElement, headingElement, popupBodyElement)
+  )
+  replaceChildren(rootElement, headingElement, popupBodyElement)
   let viewModel: CoverPanelViewModel = {},
     deviceState = coverState('', null),
     isDisposed = false,
@@ -1898,31 +1914,35 @@ export function createCoverPanel({
           )
         : deviceState.positionSupported)
   function clearPendingIntent() {
-    intentTimeoutId !== null && clearTimeout(intentTimeoutId), (intentTimeoutId = null), (pendingIntent = null)
+    intentTimeoutId !== null && clearTimeout(intentTimeoutId)
+    intentTimeoutId = null
+    pendingIntent = null
   }
   function syncSlider() {
     const isDream = viewModel.item?.coverKind === 'dream',
       sliderPosition = isDream ? (draftPosition ?? resolveDreamBladePosition()) : resolveTargetPosition()
-    ;(positionSliderElement.value = String(sliderPosition ?? 0)),
-      applyRangeProgressCss(positionSliderElement, (sliderPosition ?? 0) + '%'),
-      positionSliderElement.setAttribute(
-        'aria-valuetext',
-        sliderPosition === null
-          ? '当前位置未知，滑动设置目标'
-          : isDream
-            ? '叶片角度 ' + Math.round(sliderPosition) + '%，50% 为 90°打开'
-            : '目标 ' +
-              Math.round(sliderPosition) +
-              '%，当前位置' +
-              (deviceState.position === null ? '未知' : Math.round(deviceState.position) + '%'),
-      ),
-      rootElement.setAttribute('aria-invalid', String(!!(viewModel.error || errorText)))
+    positionSliderElement.value = String(sliderPosition ?? 0)
+    applyRangeProgressCss(positionSliderElement, (sliderPosition ?? 0) + '%')
+    positionSliderElement.setAttribute(
+      'aria-valuetext',
+      sliderPosition === null
+        ? '当前位置未知，滑动设置目标'
+        : isDream
+          ? '叶片角度 ' + Math.round(sliderPosition) + '%，50% 为 90°打开'
+          : '目标 ' +
+            Math.round(sliderPosition) +
+            '%，当前位置' +
+            (deviceState.position === null ? '未知' : Math.round(deviceState.position) + '%'),
+    )
+    rootElement.setAttribute('aria-invalid', String(!!(viewModel.error || errorText)))
   }
   async function sendControl(command: any) {
     if (!deviceState.dream && command.service.includes('_tilt')) {
       const instanceAtSend = instanceId,
         tiltTicket = ++tiltTicketCounter
-      ;(draftTiltPosition = null), (errorText = ''), render()
+      draftTiltPosition = null
+      errorText = ''
+      render()
       try {
         await onControl(command, viewModel.item)
       } catch (error: any) {
@@ -1940,43 +1960,43 @@ export function createCoverPanel({
       // 舞台恒传 presentation，所以这条分支以前从不生效。只有 presentation 明确
       // 标记为已确认时才抑制超时。
       hasPresentation = !!viewModel.presentation && (viewModel.presentation as any).confirmed === true
-    clearPendingIntent(),
-      (draftPosition = null),
-      (isDragging = false),
-      (errorText = ''),
-      deviceState.dream &&
-        ['open_cover', 'close_cover', 'stop_cover'].includes(command.service) &&
-        (isRailUnconfirmed ||= command.service === 'open_cover' || !deviceState.closedConfirmed),
-      (pendingIntent = {
-        blade:
-          viewModel.item?.coverKind === 'dream' &&
-          ['set_cover_position', 'set_cover_tilt_position'].includes(command.service),
-        ticket: ticket,
-        revision: stateRevision,
-        initialState: deviceState.state,
-        initialPosition: deviceState.position,
-        confirmed: false,
-        wasMoving: false,
-        service: command.service,
-        target:
-          command.service === 'set_cover_position'
-            ? command.data.position
-            : command.service === 'open_cover'
-              ? 100
-              : command.service === 'close_cover'
-                ? 0
-                : null,
-        sending: true,
-      }),
-      hasPresentation ||
-        (intentTimeoutId = setTimeout(() => {
-          if (isDisposed || instanceId !== instanceAtSend || pendingIntent?.ticket !== ticket) return
-          intentTimeoutId = null
-          pendingIntent = null
-          errorText = viewModel.item?.airer ? AIRER_NO_FEEDBACK_MESSAGE : RANGE_NO_FEEDBACK_MESSAGE
-          render()
-        }, 15000)),
-      render()
+    clearPendingIntent()
+    draftPosition = null
+    isDragging = false
+    errorText = ''
+    deviceState.dream &&
+      ['open_cover', 'close_cover', 'stop_cover'].includes(command.service) &&
+      (isRailUnconfirmed ||= command.service === 'open_cover' || !deviceState.closedConfirmed)
+    pendingIntent = {
+      blade:
+        viewModel.item?.coverKind === 'dream' &&
+        ['set_cover_position', 'set_cover_tilt_position'].includes(command.service),
+      ticket: ticket,
+      revision: stateRevision,
+      initialState: deviceState.state,
+      initialPosition: deviceState.position,
+      confirmed: false,
+      wasMoving: false,
+      service: command.service,
+      target:
+        command.service === 'set_cover_position'
+          ? command.data.position
+          : command.service === 'open_cover'
+            ? 100
+            : command.service === 'close_cover'
+              ? 0
+              : null,
+      sending: true,
+    }
+    hasPresentation ||
+      (intentTimeoutId = setTimeout(() => {
+        if (isDisposed || instanceId !== instanceAtSend || pendingIntent?.ticket !== ticket) return
+        intentTimeoutId = null
+        pendingIntent = null
+        errorText = viewModel.item?.airer ? AIRER_NO_FEEDBACK_MESSAGE : RANGE_NO_FEEDBACK_MESSAGE
+        render()
+      }, 15000))
+    render()
     try {
       await onControl(command, viewModel.item)
     } catch (error: any) {
@@ -2020,7 +2040,8 @@ export function createCoverPanel({
         requestedService,
       )
     } catch (controlError: any) {
-      ;(errorText = controlError?.message || '开门器不支持此操作。'), render()
+      errorText = controlError?.message || '开门器不支持此操作。'
+      render()
       return
     }
     const pending = { sending: true, target: requestedService === 'open_cover', pulseId: null }
@@ -2071,54 +2092,56 @@ export function createCoverPanel({
           ),
         )
       } catch (controlError: any) {
-        ;(errorText = controlError.message), render()
+        errorText = controlError.message
+        render()
       }
   }
   positionSliderElement.addEventListener('pointerdown', () => {
     canAdjustSlider() && (isDragging = true)
-  }),
-    positionSliderElement.addEventListener('input', () => {
-      if (!canAdjustSlider()) return
-      const sliderValue = Number(positionSliderElement.value)
-      if (!Number.isFinite(sliderValue)) return
-      ;(isDragging = true), (draftPosition = Math.max(0, Math.min(100, Math.round(sliderValue))))
-      const previewPresentation = onPreview(viewModel.item?.entityId, draftPosition, viewModel.item)
-      previewPresentation &&
-        (viewModel = {
-          ...viewModel,
-          presentation: previewPresentation,
-        }),
-        render()
-    }),
-    positionSliderElement.addEventListener('change', () => {
-      if (draftPosition === null) {
-        ;(isDragging = false), syncSlider()
-        return
-      }
-      const committedPosition = draftPosition
-      if (((draftPosition = null), (isDragging = false), canAdjustSlider()))
-        return requestControl(
-          viewModel.item?.coverKind === 'dream' && deviceState.tiltSupported
-            ? 'set_cover_tilt_position'
-            : 'set_cover_position',
-          committedPosition,
-        )
-      syncSlider()
-    })
+  })
+  positionSliderElement.addEventListener('input', () => {
+    if (!canAdjustSlider()) return
+    const sliderValue = Number(positionSliderElement.value)
+    if (!Number.isFinite(sliderValue)) return
+    ;(isDragging = true), (draftPosition = Math.max(0, Math.min(100, Math.round(sliderValue))))
+    const previewPresentation = onPreview(viewModel.item?.entityId, draftPosition, viewModel.item)
+    previewPresentation &&
+      (viewModel = {
+        ...viewModel,
+        presentation: previewPresentation,
+      }),
+      render()
+  })
+  positionSliderElement.addEventListener('change', () => {
+    if (draftPosition === null) {
+      ;(isDragging = false), syncSlider()
+      return
+    }
+    const committedPosition = draftPosition
+    if (((draftPosition = null), (isDragging = false), canAdjustSlider()))
+      return requestControl(
+        viewModel.item?.coverKind === 'dream' && deviceState.tiltSupported
+          ? 'set_cover_tilt_position'
+          : 'set_cover_position',
+        committedPosition,
+      )
+    syncSlider()
+  })
   function cancelPreview() {
-    ;(draftPosition = null), (isDragging = false)
+    draftPosition = null
+    isDragging = false
     const clearedPreview = onPreview(viewModel.item?.entityId, null, viewModel.item)
     clearedPreview &&
       (viewModel = {
         ...viewModel,
         presentation: clearedPreview,
-      }),
-      render()
+      })
+    render()
   }
-  positionSliderElement.addEventListener('pointercancel', cancelPreview),
-    positionSliderElement.addEventListener('blur', () => {
-      draftPosition !== null && cancelPreview()
-    })
+  positionSliderElement.addEventListener('pointercancel', cancelPreview)
+  positionSliderElement.addEventListener('blur', () => {
+    draftPosition !== null && cancelPreview()
+  })
   function syncTiltSection() {
     if (
       !(
@@ -2131,44 +2154,46 @@ export function createCoverPanel({
       )
     ) {
       if (nativeTiltElement) {
-        ;(nativeTiltElement.hidden = true), (tiltPositionSliderElement.disabled = true)
+        nativeTiltElement.hidden = true
+        tiltPositionSliderElement.disabled = true
         for (const tiltButton of nativeTiltElement.children[2].children) tiltButton.disabled = true
       }
       draftTiltPosition = null
       return
     }
     if (!nativeTiltElement) {
-      ;(nativeTiltElement = createElement('section', 'i3d-cover-native-tilt')),
-        nativeTiltElement.append(createElement('h4', '', '叶片角度'))
+      nativeTiltElement = createElement('section', 'i3d-cover-native-tilt')
+      nativeTiltElement.append(createElement('h4', '', '叶片角度'))
       const tiltLabelElement = createElement('label', 'hb-cover-details-position')
-      ;(tiltPositionOutputElement = createElement('output')),
-        tiltPositionOutputElement.setAttribute('aria-label', '当前叶片位置'),
-        (tiltPositionSliderElement = createElement('input')),
-        (tiltPositionSliderElement.type = 'range'),
-        tiltPositionSliderElement.classList.add('hb-range'),
-        (tiltPositionSliderElement.min = '0'),
-        (tiltPositionSliderElement.max = '100'),
-        (tiltPositionSliderElement.step = '1'),
-        tiltPositionSliderElement.setAttribute('aria-label', '目标叶片位置'),
-        tiltPositionSliderElement.addEventListener('input', () => {
-          canAdjustSlider() &&
-            deviceState.tiltSupported &&
-            ((draftTiltPosition = Number(tiltPositionSliderElement.value)), syncTiltSection())
-        }),
-        tiltPositionSliderElement.addEventListener('change', () => {
-          const committedTiltPosition = draftTiltPosition
-          ;(draftTiltPosition = null),
-            committedTiltPosition !== null && canAdjustSlider() && deviceState.tiltSupported
-              ? requestControl('set_cover_tilt_position', committedTiltPosition)
-              : syncTiltSection()
-        })
+      tiltPositionOutputElement = createElement('output')
+      tiltPositionOutputElement.setAttribute('aria-label', '当前叶片位置')
+      tiltPositionSliderElement = createElement('input')
+      tiltPositionSliderElement.type = 'range'
+      tiltPositionSliderElement.classList.add('hb-range')
+      tiltPositionSliderElement.min = '0'
+      tiltPositionSliderElement.max = '100'
+      tiltPositionSliderElement.step = '1'
+      tiltPositionSliderElement.setAttribute('aria-label', '目标叶片位置')
+      tiltPositionSliderElement.addEventListener('input', () => {
+        canAdjustSlider() &&
+          deviceState.tiltSupported &&
+          ((draftTiltPosition = Number(tiltPositionSliderElement.value)), syncTiltSection())
+      })
+      tiltPositionSliderElement.addEventListener('change', () => {
+        const committedTiltPosition = draftTiltPosition
+        ;(draftTiltPosition = null),
+          committedTiltPosition !== null && canAdjustSlider() && deviceState.tiltSupported
+            ? requestControl('set_cover_tilt_position', committedTiltPosition)
+            : syncTiltSection()
+      })
       const cancelTiltPreview = () => {
-        ;(draftTiltPosition = null), syncTiltSection()
+        draftTiltPosition = null
+        syncTiltSection()
       }
-      tiltPositionSliderElement.addEventListener('pointercancel', cancelTiltPreview),
-        tiltPositionSliderElement.addEventListener('blur', cancelTiltPreview),
-        tiltLabelElement.append(tiltPositionOutputElement, tiltPositionSliderElement),
-        nativeTiltElement.append(tiltLabelElement)
+      tiltPositionSliderElement.addEventListener('pointercancel', cancelTiltPreview)
+      tiltPositionSliderElement.addEventListener('blur', cancelTiltPreview)
+      tiltLabelElement.append(tiltPositionOutputElement, tiltPositionSliderElement)
+      nativeTiltElement.append(tiltLabelElement)
       const tiltActionsElement = createElement('div', 'hb-cover-details-actions')
       for (const [tiltLabel, tiltService, tiltCapability] of [
         ['关闭叶片', 'close_cover_tilt', 'tiltCloseSupported'],
@@ -2176,33 +2201,35 @@ export function createCoverPanel({
         ['打开叶片', 'open_cover_tilt', 'tiltOpenSupported'],
       ]) {
         const tiltButtonElement = createElement('button')
-        ;(tiltButtonElement.type = 'button'),
-          (tiltButtonElement.dataset.coverAction = tiltService),
-          (tiltButtonElement.dataset.capability = tiltCapability),
-          tiltButtonElement.setAttribute('aria-label', tiltLabel),
-          tiltButtonElement.append(createElement('strong', '', tiltLabel)),
-          tiltButtonElement.addEventListener('click', () => ((draftTiltPosition = null), requestControl(tiltService))),
-          tiltActionsElement.append(tiltButtonElement)
+        tiltButtonElement.type = 'button'
+        tiltButtonElement.dataset.coverAction = tiltService
+        tiltButtonElement.dataset.capability = tiltCapability
+        tiltButtonElement.setAttribute('aria-label', tiltLabel)
+        tiltButtonElement.append(createElement('strong', '', tiltLabel))
+        tiltButtonElement.addEventListener('click', () => ((draftTiltPosition = null), requestControl(tiltService)))
+        tiltActionsElement.append(tiltButtonElement)
       }
-      nativeTiltElement.append(tiltActionsElement), popupBodyElement.append(nativeTiltElement)
+      nativeTiltElement.append(tiltActionsElement)
+      popupBodyElement.append(nativeTiltElement)
     }
     nativeTiltElement.hidden = false
     // 叶片角度同样支持记忆值：设备没报 current_tilt_position 时显示「上次 N%」。
     const tiltRemembered = deviceState.tiltPosition === null ? (deviceState.tiltMemory?.position ?? null) : null,
       tiltPosition = draftTiltPosition ?? deviceState.tiltPosition ?? tiltRemembered
-    tiltPositionOutputElement.classList.toggle('is-remembered', tiltRemembered !== null && draftTiltPosition === null),
-      (tiltPositionOutputElement.textContent =
-        tiltPosition === null
-          ? '未知'
-          : (tiltRemembered !== null && draftTiltPosition === null ? '上次\n' : '') + Math.round(tiltPosition) + '%'),
-      (tiltPositionSliderElement.value = String(tiltPosition ?? 0)),
-      (tiltPositionSliderElement.disabled = !canAdjustSlider() || !deviceState.tiltSupported),
-      applyRangeProgressCss(tiltPositionSliderElement, (tiltPosition ?? 0) + '%'),
-      tiltPositionSliderElement.parentElement &&
-        (tiltPositionSliderElement.parentElement.hidden = !deviceState.tiltSupported)
-    for (const tiltButton of nativeTiltElement.children[2].children)
-      (tiltButton.hidden = !(deviceState as any)[tiltButton.dataset.capability]),
-        (tiltButton.disabled = !canAdjustSlider() || !(deviceState as any)[tiltButton.dataset.capability])
+    tiltPositionOutputElement.classList.toggle('is-remembered', tiltRemembered !== null && draftTiltPosition === null)
+    tiltPositionOutputElement.textContent =
+      tiltPosition === null
+        ? '未知'
+        : (tiltRemembered !== null && draftTiltPosition === null ? '上次\n' : '') + Math.round(tiltPosition) + '%'
+    tiltPositionSliderElement.value = String(tiltPosition ?? 0)
+    tiltPositionSliderElement.disabled = !canAdjustSlider() || !deviceState.tiltSupported
+    applyRangeProgressCss(tiltPositionSliderElement, (tiltPosition ?? 0) + '%')
+    tiltPositionSliderElement.parentElement &&
+      (tiltPositionSliderElement.parentElement.hidden = !deviceState.tiltSupported)
+    for (const tiltButton of nativeTiltElement.children[2].children) {
+      tiltButton.hidden = !(deviceState as any)[tiltButton.dataset.capability]
+      tiltButton.disabled = !canAdjustSlider() || !(deviceState as any)[tiltButton.dataset.capability]
+    }
   }
   function renderDoorSwitchPanel(doorSwitchStatus: ReturnType<typeof readDoorSwitchStatus>) {
     const pending = doorSwitchPending,
@@ -2221,12 +2248,12 @@ export function createCoverPanel({
     statusElement.title = statusElement.textContent
     rootElement.classList.add('is-door-opener')
     rootElement.classList.remove('is-dream')
-    ;(bladeHintElement.hidden = true),
-      (positionLabelElement.hidden = true),
-      (windowNoticeElement.textContent = ''),
-      (windowNoticeElement.hidden = true),
-      (doorContactNoticeElement.textContent = ''),
-      (doorContactNoticeElement.hidden = true)
+    bladeHintElement.hidden = true
+    positionLabelElement.hidden = true
+    windowNoticeElement.textContent = ''
+    windowNoticeElement.hidden = true
+    doorContactNoticeElement.textContent = ''
+    doorContactNoticeElement.hidden = true
     const controlReady = doorSwitchCanControl()
     for (const { button: actionButton, service: actionService } of actionButtons) {
       const actionTitle =
@@ -2237,13 +2264,13 @@ export function createCoverPanel({
             : momentary
               ? '触发门机'
               : '开门'
-      ;(actionButton.hidden = actionService === 'stop_cover' || (momentary && actionService !== 'open_cover')),
-        (actionButton.title = actionTitle),
-        (actionButton.children[0].textContent = actionTitle),
-        actionButton.setAttribute('aria-label', actionTitle),
-        (actionButton.disabled = actionButton.hidden || !controlReady),
-        actionButton.setAttribute('aria-busy', String(!!(!actionButton.hidden && pending?.sending))),
-        actionButton.classList.remove('is-active')
+      actionButton.hidden = actionService === 'stop_cover' || (momentary && actionService !== 'open_cover')
+      actionButton.title = actionTitle
+      actionButton.children[0].textContent = actionTitle
+      actionButton.setAttribute('aria-label', actionTitle)
+      actionButton.disabled = actionButton.hidden || !controlReady
+      actionButton.setAttribute('aria-busy', String(!!(!actionButton.hidden && pending?.sending)))
+      actionButton.classList.remove('is-active')
     }
     const doorError = viewModel.error || errorText,
       sendingHint = pending?.sending
@@ -2254,36 +2281,36 @@ export function createCoverPanel({
             : '已发送 · 等待门磁回报'
           : '',
       feedbackMessage = doorError || sendingHint
-    ;(feedbackElement.textContent = feedbackMessage),
-      (feedbackElement.hidden = !feedbackMessage),
-      feedbackElement.classList.toggle('is-error', !!doorError),
-      rootElement.setAttribute('aria-busy', String(!!pending?.sending)),
-      rootElement.setAttribute('aria-invalid', String(!!doorError)),
-      deviceVisual.sync({
-        kind: 'cover',
-        dream: false,
-        on: contactOpen === true,
-        available,
-        disabled: !controlReady,
-        interactive: controlReady,
-        label: titleElement.textContent || '开门器',
-        position: contactOpen === null ? null : contactOpen ? 100 : 0,
-        tiltPosition: null,
-        moving: !!pending?.sending,
-        coverDirection: viewModel.item?.coverDirection || viewModel.item?.direction || 'split',
-        lightOn: false,
-      })
+    feedbackElement.textContent = feedbackMessage
+    feedbackElement.hidden = !feedbackMessage
+    feedbackElement.classList.toggle('is-error', !!doorError)
+    rootElement.setAttribute('aria-busy', String(!!pending?.sending))
+    rootElement.setAttribute('aria-invalid', String(!!doorError))
+    deviceVisual.sync({
+      kind: 'cover',
+      dream: false,
+      on: contactOpen === true,
+      available,
+      disabled: !controlReady,
+      interactive: controlReady,
+      label: titleElement.textContent || '开门器',
+      position: contactOpen === null ? null : contactOpen ? 100 : 0,
+      tiltPosition: null,
+      moving: !!pending?.sending,
+      coverDirection: viewModel.item?.coverDirection || viewModel.item?.direction || 'split',
+      lightOn: false,
+    })
   }
   function render() {
     if (isDisposed) return
     const isDoorSwitchItem = viewModel.item?.doorOpener === true && doorOpenerDomain(viewModel.item) === 'switch',
       doorSwitchStatus = isDoorSwitchItem ? readDoorSwitchStatus() : null
-    ;(titleElement.textContent =
+    titleElement.textContent =
       viewModel.item?.label ||
       (isDoorSwitchItem ? doorSwitchStatus?.name || '' : '') ||
       deviceState.name ||
-      (viewModel.item?.airer ? '晾衣架' : '窗帘')),
-      (titleElement.title = titleElement.textContent)
+      (viewModel.item?.airer ? '晾衣架' : '窗帘')
+    titleElement.title = titleElement.textContent
     if (isDoorSwitchItem) {
       renderDoorSwitchPanel(doorSwitchStatus)
       return
@@ -2369,75 +2396,74 @@ export function createCoverPanel({
                   : '门状态未确认'
               : null
           : null
-    rootElement.classList.toggle('is-dream', isDreamCover),
-      rootElement.classList.toggle('is-door-opener', isDoorOpenerItem),
-      (bladeHintElement.hidden = !isDreamCover && !viewModel.showPositionHint),
-      (bladeHintElement.textContent = viewModel.showPositionHint ? '开合位置' : '叶片角度'),
-      (positionLabelElement.hidden = false),
-      isDreamCover &&
-        !viewModel.editing &&
-        deviceState.available &&
-        dreamStateLabel &&
-        (statusElement.textContent = dreamStateLabel),
+    rootElement.classList.toggle('is-dream', isDreamCover)
+    rootElement.classList.toggle('is-door-opener', isDoorOpenerItem)
+    bladeHintElement.hidden = !isDreamCover && !viewModel.showPositionHint
+    bladeHintElement.textContent = viewModel.showPositionHint ? '开合位置' : '叶片角度'
+    positionLabelElement.hidden = false
+    isDreamCover &&
       !viewModel.editing &&
-        deviceState.available &&
-        presentation.state === 'open' &&
-        railReportedPosition !== null &&
-        railReportedPosition > 0 &&
-        railReportedPosition < 100 &&
-        (statusElement.textContent = isDreamCover ? '整体部分开启' : '部分开启'),
-      isAirerItem &&
-        !viewModel.editing &&
-        deviceState.available &&
-        (statusElement.textContent = presentation.opening
-          ? '正在上升'
-          : presentation.closing
-            ? '正在下降'
-            : presentation.position === 100
-              ? '已收起'
-              : presentation.position === 0
-                ? '已放下'
-                : presentation.moving
-                  ? presentation.closing
-                    ? '正在下降…'
-                    : presentation.opening
-                      ? '正在上升…'
-                      : '等待停稳…'
-                  : presentation.preview && presentation.targetPosition !== null
-                    ? '正在前往 ' + Math.round(presentation.targetPosition) + '%'
-                    : '已暂停'),
-      // 晾衣架回报 unknown 时不能靠 position 猜状态，直接写「升降状态未知」。
-      isAirerItem &&
-        !viewModel.editing &&
-        deviceState.available &&
-        deviceState.state === 'unknown' &&
-        (statusElement.textContent = '升降状态未知'),
-      // 开窗器回报 unknown 时不猜开合，直接写「开窗状态未知」。
-      isWindowOpenerItem &&
-        !viewModel.editing &&
-        deviceState.available &&
-        (statusElement.textContent =
-          deviceState.state === 'unknown' ? '开窗状态未知' : coverStateLabel(deviceState.state)),
-      // 门机本身是 cover 域时仍按普通窗帘面板渲染，但状态与按钮文案换成门的说法。
-      isDoorOpenerItem &&
-        !viewModel.editing &&
-        deviceState.available &&
-        (statusElement.textContent =
-          deviceState.state === 'unknown' ? '门状态未知' : coverStateLabel(deviceState.state)),
-      // 把「升降位置未知 / 指令受理状态」合成一处覆盖 —— 两条都是**覆盖普通状态**
-      // 的高优先级文案，拆成两条 `&&` 链会把 render 的圈复杂度推过门禁阈值。
+      deviceState.available &&
+      dreamStateLabel &&
+      (statusElement.textContent = dreamStateLabel)
+    !viewModel.editing &&
+      deviceState.available &&
+      presentation.state === 'open' &&
+      railReportedPosition !== null &&
+      railReportedPosition > 0 &&
+      railReportedPosition < 100 &&
+      (statusElement.textContent = isDreamCover ? '整体部分开启' : '部分开启')
+    isAirerItem &&
       !viewModel.editing &&
-        deviceState.available &&
-        !errorText &&
-        (operationStatusLabel || '') !== '' &&
-        (statusElement.textContent = operationStatusLabel),
-      doorCoverStatusOverride !== null && (statusElement.textContent = doorCoverStatusOverride),
-      positionSliderElement.setAttribute(
-        'aria-label',
-        isAirerItem ? '目标升降位置' : isDreamCover ? '目标叶片角度' : '目标开合位置',
-      ),
-      (positionLegendElement.children[0].textContent = isAirerItem ? '最低' : isDreamCover ? '一侧闭合' : '关闭'),
-      (positionLegendElement.children[1].textContent = isAirerItem ? '最高' : isDreamCover ? '反向闭合' : '打开')
+      deviceState.available &&
+      (statusElement.textContent = presentation.opening
+        ? '正在上升'
+        : presentation.closing
+          ? '正在下降'
+          : presentation.position === 100
+            ? '已收起'
+            : presentation.position === 0
+              ? '已放下'
+              : presentation.moving
+                ? presentation.closing
+                  ? '正在下降…'
+                  : presentation.opening
+                    ? '正在上升…'
+                    : '等待停稳…'
+                : presentation.preview && presentation.targetPosition !== null
+                  ? '正在前往 ' + Math.round(presentation.targetPosition) + '%'
+                  : '已暂停')
+    // 晾衣架回报 unknown 时不能靠 position 猜状态，直接写「升降状态未知」。
+    isAirerItem &&
+      !viewModel.editing &&
+      deviceState.available &&
+      deviceState.state === 'unknown' &&
+      (statusElement.textContent = '升降状态未知')
+    // 开窗器回报 unknown 时不猜开合，直接写「开窗状态未知」。
+    isWindowOpenerItem &&
+      !viewModel.editing &&
+      deviceState.available &&
+      (statusElement.textContent =
+        deviceState.state === 'unknown' ? '开窗状态未知' : coverStateLabel(deviceState.state))
+    // 门机本身是 cover 域时仍按普通窗帘面板渲染，但状态与按钮文案换成门的说法。
+    isDoorOpenerItem &&
+      !viewModel.editing &&
+      deviceState.available &&
+      (statusElement.textContent = deviceState.state === 'unknown' ? '门状态未知' : coverStateLabel(deviceState.state))
+    // 把「升降位置未知 / 指令受理状态」合成一处覆盖 —— 两条都是**覆盖普通状态**
+    // 的高优先级文案，拆成两条 `&&` 链会把 render 的圈复杂度推过门禁阈值。
+    !viewModel.editing &&
+      deviceState.available &&
+      !errorText &&
+      (operationStatusLabel || '') !== '' &&
+      (statusElement.textContent = operationStatusLabel)
+    doorCoverStatusOverride !== null && (statusElement.textContent = doorCoverStatusOverride)
+    positionSliderElement.setAttribute(
+      'aria-label',
+      isAirerItem ? '目标升降位置' : isDreamCover ? '目标叶片角度' : '目标开合位置',
+    )
+    positionLegendElement.children[0].textContent = isAirerItem ? '最低' : isDreamCover ? '一侧闭合' : '关闭'
+    positionLegendElement.children[1].textContent = isAirerItem ? '最高' : isDreamCover ? '反向闭合' : '打开'
     // 普通帘：开合位；梦幻帘滑杆是叶片角度，轨道开合另算
     // 设备不报位置时退回记忆值（cover-memory 客户端合进 deviceStates 的 coverMemory）：
     // 面板显示「上次 N%」，滑杆标 is-remembered（同口径）。
@@ -2496,68 +2522,68 @@ export function createCoverPanel({
     // 指令受理状态已在链式赋值里用 `operationStatusLabel` 写过（见上）；
     // 这里不再重复计算 —— 保留注释说明为什么没有第二个入口。
     // 开窗器：舞台在载荷里带 `windowNotice`（关联窗扇缺失 / 行程不可知）；没有就整行收起。
-    ;(windowNoticeElement.textContent = (viewModel.item?.windowOpener && viewModel.windowNotice) || ''),
-      (windowNoticeElement.hidden = !windowNoticeElement.textContent),
-      // 开门器与门磁两组读数都明确且矛盾时才提示。
-      (doorContactNoticeElement.textContent =
-        (isDoorOpenerItem &&
-          doorContactMismatchNotice(
-            doorPanelInput.doorOpen,
-            doorPanelInput.contactOpen ?? null,
-            doorPanelInput.momentary && doorPanelInput.waitingForReset,
-          )) ||
-        ''),
-      (doorContactNoticeElement.hidden = !doorContactNoticeElement.textContent),
-      // 位置来自「记忆值」而不是设备回报时，滑杆标成 is-remembered，
-      // 用户能一眼看出这是上次停的位置、不是实时读数。
-      positionOutputElement.classList.toggle('is-remembered', rememberedPosition !== null),
-      positionSliderElement.classList.toggle('is-remembered', rememberedPosition !== null),
-      (positionOutputElement.textContent =
-        rememberedPosition !== null
-          ? '上次\n' + Math.round(rememberedPosition) + '%'
-          : displayPosition === null
-            ? '未知'
-            : Math.round(displayPosition) + '%'),
-      (positionOutputElement.title = isAirerItem
-        ? '晾杆升降位置，100%为最高'
-        : isWindowOpenerItem
-          ? '开窗器控制'
-          : draftPosition !== null
-            ? isDreamCover
-              ? '目标叶片角度预览'
-              : '目标开合位置预览'
-            : isDreamCover
-              ? '叶片角度：50% 为 90°打开'
-              : '整体开合位置'),
-      positionOutputElement.setAttribute(
-        'aria-label',
-        isAirerItem ? '当前升降位置' : isDreamCover ? '当前叶片角度' : '当前开合位置',
-      ),
-      (positionSliderElement.disabled = !canAdjustSlider()),
+    windowNoticeElement.textContent = (viewModel.item?.windowOpener && viewModel.windowNotice) || ''
+    windowNoticeElement.hidden = !windowNoticeElement.textContent
+    // 开门器与门磁两组读数都明确且矛盾时才提示。
+    doorContactNoticeElement.textContent =
+      (isDoorOpenerItem &&
+        doorContactMismatchNotice(
+          doorPanelInput.doorOpen,
+          doorPanelInput.contactOpen ?? null,
+          doorPanelInput.momentary && doorPanelInput.waitingForReset,
+        )) ||
+      ''
+    doorContactNoticeElement.hidden = !doorContactNoticeElement.textContent
+    // 位置来自「记忆值」而不是设备回报时，滑杆标成 is-remembered，
+    // 用户能一眼看出这是上次停的位置、不是实时读数。
+    positionOutputElement.classList.toggle('is-remembered', rememberedPosition !== null)
+    positionSliderElement.classList.toggle('is-remembered', rememberedPosition !== null)
+    positionOutputElement.textContent =
+      rememberedPosition !== null
+        ? '上次\n' + Math.round(rememberedPosition) + '%'
+        : displayPosition === null
+          ? '未知'
+          : Math.round(displayPosition) + '%'
+    positionOutputElement.title = isAirerItem
+      ? '晾杆升降位置，100%为最高'
+      : isWindowOpenerItem
+        ? '开窗器控制'
+        : draftPosition !== null
+          ? isDreamCover
+            ? '目标叶片角度预览'
+            : '目标开合位置预览'
+          : isDreamCover
+            ? '叶片角度：50% 为 90°打开'
+            : '整体开合位置'
+    positionOutputElement.setAttribute(
+      'aria-label',
+      isAirerItem ? '当前升降位置' : isDreamCover ? '当前叶片角度' : '当前开合位置',
+    )
+    positionSliderElement.disabled = !canAdjustSlider()
+    !viewModel.editing &&
+      deviceState.available &&
+      presentation.estimated &&
+      !presentation.moving &&
+      !(isDreamCover && dreamStateLabel) &&
+      (statusElement.textContent = '在线')
+    isDreamCover &&
       !viewModel.editing &&
-        deviceState.available &&
-        presentation.estimated &&
-        !presentation.moving &&
-        !(isDreamCover && dreamStateLabel) &&
-        (statusElement.textContent = '在线'),
-      isDreamCover &&
-        !viewModel.editing &&
-        deviceState.available &&
-        !dreamStateLabel &&
-        (!deviceState.overallFeedbackAvailable || presentation.awaitingArrival || presentation.estimated) &&
-        !presentation.moving &&
-        (statusElement.textContent = '在线'),
-      (bladeHintElement.hidden = !isDreamCover && !viewModel.showPositionHint),
-      (bladeHintElement.textContent = viewModel.showPositionHint ? '开合位置' : '叶片角度'),
-      // 删掉了「关闭到位后可调节叶片」：叶片能不能调已经由按钮禁用态与
-      // 状态行说明，再挂一句只在「已关闭且能调」时出现的 title 反而像提示缺失。
-      // 只剩「设备不回报整体状态」这一种需要额外解释的情形。
-      (positionSliderElement.title =
-        isDreamCover && !viewModel.editing && deviceState.available && !deviceState.overallFeedbackAvailable
-          ? '暂不可调节叶片'
-          : '')
+      deviceState.available &&
+      !dreamStateLabel &&
+      (!deviceState.overallFeedbackAvailable || presentation.awaitingArrival || presentation.estimated) &&
+      !presentation.moving &&
+      (statusElement.textContent = '在线')
+    bladeHintElement.hidden = !isDreamCover && !viewModel.showPositionHint
+    bladeHintElement.textContent = viewModel.showPositionHint ? '开合位置' : '叶片角度'
+    // 删掉了「关闭到位后可调节叶片」：叶片能不能调已经由按钮禁用态与
+    // 状态行说明，再挂一句只在「已关闭且能调」时出现的 title 反而像提示缺失。
+    // 只剩「设备不回报整体状态」这一种需要额外解释的情形。
+    positionSliderElement.title =
+      isDreamCover && !viewModel.editing && deviceState.available && !deviceState.overallFeedbackAvailable
+        ? '暂不可调节叶片'
+        : ''
     for (const { button: actionButton, service: actionService, capability: capability } of actionButtons) {
-      ;(actionButton.children[0].textContent =
+      actionButton.children[0].textContent =
         actionService === 'stop_cover'
           ? isDoorOpenerItem
             ? '停止'
@@ -2576,32 +2602,32 @@ export function createCoverPanel({
                   : '关闭'
                 : actionService === 'open_cover'
                   ? '打开'
-                  : '关闭'),
-        (actionButton.hidden = isDoorOpenerItem && !(deviceState as any)[capability]),
-        (actionButton.title = isDreamCover
-          ? '整体' + actionButton.children[0].textContent
-          : actionButton.children[0].textContent),
-        actionButton.setAttribute('aria-label', actionButton.title),
-        (actionButton.disabled = !canControl() || !(deviceState as any)[capability])
+                  : '关闭'
+      actionButton.hidden = isDoorOpenerItem && !(deviceState as any)[capability]
+      actionButton.title = isDreamCover
+        ? '整体' + actionButton.children[0].textContent
+        : actionButton.children[0].textContent
+      actionButton.setAttribute('aria-label', actionButton.title)
+      actionButton.disabled = !canControl() || !(deviceState as any)[capability]
       const isActiveAction = !!(pendingIntent && !pendingIntent.confirmed && pendingIntent.service === actionService)
-      actionButton.setAttribute('aria-busy', String(isActiveAction)),
-        actionButton.classList.toggle(
-          'is-active',
-          (actionService === 'open_cover' && presentation.opening) ||
-            (actionService === 'close_cover' && presentation.closing),
-        )
+      actionButton.setAttribute('aria-busy', String(isActiveAction))
+      actionButton.classList.toggle(
+        'is-active',
+        (actionService === 'open_cover' && presentation.opening) ||
+          (actionService === 'close_cover' && presentation.closing),
+      )
     }
     const pendingFeedback = airerPendingFeedbackMessage(),
       feedbackMessage = viewModel.error || errorText || pendingFeedback || ''
-    ;(feedbackElement.textContent = feedbackMessage),
-      (feedbackElement.hidden = !feedbackMessage),
-      feedbackElement.classList.toggle('is-error', !!(viewModel.error || errorText)),
-      rootElement.setAttribute(
-        'aria-busy',
-        String(!!(viewModel.presentation ? viewModel.presentation.preview : pendingIntent && !pendingIntent.confirmed)),
-      ),
-      syncSlider(),
-      syncTiltSection()
+    feedbackElement.textContent = feedbackMessage
+    feedbackElement.hidden = !feedbackMessage
+    feedbackElement.classList.toggle('is-error', !!(viewModel.error || errorText))
+    rootElement.setAttribute(
+      'aria-busy',
+      String(!!(viewModel.presentation ? viewModel.presentation.preview : pendingIntent && !pendingIntent.confirmed)),
+    )
+    syncSlider()
+    syncTiltSection()
     const lightExtra =
         viewModel.item?.extraControls?.find(
           (extraControl: any) =>
@@ -2651,37 +2677,37 @@ export function createCoverPanel({
       nextViewModel.item?.modelAvailable !== viewModel.item?.modelAvailable) &&
       (doorSwitchPending = null)
     const previousState = deviceState
-    ;(viewModel = nextViewModel),
-      (extrasPanelElement.hidden = !nextViewModel.item?.airer || !nextViewModel.item?.extraControls?.length),
-      purifierExtrasController.update({
-        item: {
-          ...nextViewModel.item,
-          extraControls: nextViewModel.item?.airer ? nextViewModel.item.extraControls : [],
-        },
-        states: nextViewModel.states || {},
-        editing: nextViewModel.editing,
-        numberFormats: nextViewModel.numberFormats || {},
-        catalogContext: popupCatalogContext(nextViewModel),
-      }),
-      (deviceState =
-        nextViewModel.state?.entityId === nextEntityId && typeof nextViewModel.state?.positionKnown == 'boolean'
-          ? nextViewModel.state
-          : coverState(nextEntityId, nextViewModel.state, nextViewModel.item)),
-      nextViewModel.item?.airer && (deviceState = airerState(deviceState, nextViewModel.item)),
-      doorSwitchPending &&
-        !doorSwitchPending.sending &&
-        doorSwitchConfirmed(doorSwitchPending, readDoorSwitchStatus()) &&
-        (doorSwitchPending = null),
-      (errorText === AIRER_NO_FEEDBACK_MESSAGE || errorText === RANGE_NO_FEEDBACK_MESSAGE) &&
-        deviceState.available &&
-        (deviceState.moving || deviceState.position !== previousState.position) &&
-        (errorText = ''),
-      deviceState.overallFeedbackAvailable &&
-        (deviceState.position !== previousState.position || deviceState.state !== previousState.state) &&
-        (isRailUnconfirmed = false),
-      !canAdjustSlider() &&
-        isDragging &&
-        ((draftPosition = null), (isDragging = false), onPreview(nextEntityId, null, viewModel.item))
+    viewModel = nextViewModel
+    extrasPanelElement.hidden = !nextViewModel.item?.airer || !nextViewModel.item?.extraControls?.length
+    purifierExtrasController.update({
+      item: {
+        ...nextViewModel.item,
+        extraControls: nextViewModel.item?.airer ? nextViewModel.item.extraControls : [],
+      },
+      states: nextViewModel.states || {},
+      editing: nextViewModel.editing,
+      numberFormats: nextViewModel.numberFormats || {},
+      catalogContext: popupCatalogContext(nextViewModel),
+    })
+    deviceState =
+      nextViewModel.state?.entityId === nextEntityId && typeof nextViewModel.state?.positionKnown == 'boolean'
+        ? nextViewModel.state
+        : coverState(nextEntityId, nextViewModel.state, nextViewModel.item)
+    nextViewModel.item?.airer && (deviceState = airerState(deviceState, nextViewModel.item))
+    doorSwitchPending &&
+      !doorSwitchPending.sending &&
+      doorSwitchConfirmed(doorSwitchPending, readDoorSwitchStatus()) &&
+      (doorSwitchPending = null)
+    ;(errorText === AIRER_NO_FEEDBACK_MESSAGE || errorText === RANGE_NO_FEEDBACK_MESSAGE) &&
+      deviceState.available &&
+      (deviceState.moving || deviceState.position !== previousState.position) &&
+      (errorText = '')
+    deviceState.overallFeedbackAvailable &&
+      (deviceState.position !== previousState.position || deviceState.state !== previousState.state) &&
+      (isRailUnconfirmed = false)
+    !canAdjustSlider() &&
+      isDragging &&
+      ((draftPosition = null), (isDragging = false), onPreview(nextEntityId, null, viewModel.item))
     const nextSignature = JSON.stringify([
       deviceState.state,
       deviceState.position,
@@ -2728,12 +2754,13 @@ export function createCoverPanel({
           ;(movedAlongDirection || stateFlippedInDirection) &&
             ((pendingIntent.confirmed = true),
             intentTimeoutId !== null && clearTimeout(intentTimeoutId),
-            (intentTimeoutId = null)),
-            pendingIntent.confirmed && deviceState.moving && (pendingIntent.wasMoving = true)
+            (intentTimeoutId = null))
+          pendingIntent.confirmed && deviceState.moving && (pendingIntent.wasMoving = true)
         }
       }
     }
-    isDragging || (draftPosition = null), render()
+    isDragging || (draftPosition = null)
+    render()
   }
   function dispose() {
     isDisposed ||
@@ -2757,7 +2784,9 @@ export function createCoverPanel({
         purifierExtrasController.setVisible(!!nextVisible)
       },
       deactivate() {
-        ;(draftTiltPosition = null), tiltTicketCounter++, isDragging ? cancelPreview() : syncTiltSection()
+        draftTiltPosition = null
+        tiltTicketCounter++
+        isDragging ? cancelPreview() : syncTiltSection()
       },
     }
   )
@@ -3089,18 +3118,18 @@ export function coverState(
     isWindowOpener && options.estimateMotion === false
       ? { ...rawState, coverMemory: { ...(rawState as any).coverMemory, estimates: {} } }
       : rawState
-  ;((coverStatus as any).memory = coverMemorySample(
+  ;(coverStatus as any).memory = coverMemorySample(
     memorySource,
     options,
     isDreamCover && !hasTiltFeedback ? 'dream' : 'rail',
     hasOverallFeedback ? effectivePosition : null,
-  )),
-    ((coverStatus as any).tiltMemory = coverMemorySample(
-      rawState,
-      options,
-      hasTiltFeedback ? 'tilt' : 'legacy-tilt',
-      computedTiltPosition,
-    ))
+  )
+  ;(coverStatus as any).tiltMemory = coverMemorySample(
+    rawState,
+    options,
+    hasTiltFeedback ? 'tilt' : 'legacy-tilt',
+    computedTiltPosition,
+  )
   return isAirerDevice ? airerState(coverStatus as any, options) : coverStatus
 }
 export function coverCanAdjustBlades(coverStatus: any, estimatedStatus = coverStatus) {
@@ -3400,9 +3429,9 @@ function createClothGeometry(clothThree: any, folds: any, fabric: any) {
       textureU: any,
       textureV: any,
     ) => {
-      positionArray.push(positionX, positionY, positionZ),
-        normalArray.push(normalX, normalY, normalZ),
-        uvArray.push(textureU, textureV)
+      positionArray.push(positionX, positionY, positionZ)
+      normalArray.push(normalX, normalY, normalZ)
+      uvArray.push(textureU, textureV)
       const foldDarkness = 0.5 - 0.5 * Math.sin(positionX * folds * Math.PI * 2),
         foldShade = 1 - (isSheer ? 0.16 : 0.34) * foldDarkness * foldDarkness
       colorArray.push(foldShade, foldShade, foldShade)
@@ -3520,8 +3549,8 @@ function locateCurtainRig(environmentRoot: any) {
       !(visitedNode.userData?.curtainMotionRig || visitedNode.userData?.curtainMotionPanel) &&
       !(visitedNode !== environmentRoot && visitedNode.userData?.environmentModelId != null)
     ) {
-      visitedNode.userData?.curtainRigRoot === true && rigRoots.push(visitedNode),
-        visitedNode.isMesh && trackPartSet.has(visitedNode.userData?.curtainPart) && curtainParts.push(visitedNode)
+      visitedNode.userData?.curtainRigRoot === true && rigRoots.push(visitedNode)
+      visitedNode.isMesh && trackPartSet.has(visitedNode.userData?.curtainPart) && curtainParts.push(visitedNode)
       for (const child of visitedNode.children || []) collectRigParts(child)
     }
   }
@@ -3576,7 +3605,8 @@ export function createCurtainMotion({
     isStructureKeyDirty = true,
     cachedStructureKey = ''
   function markPoseDirty() {
-    ;(isPoseKeyDirty = true), requestRender()
+    isPoseKeyDirty = true
+    requestRender()
   }
   function createRig(model: any, binding: any, located: any) {
     const isRoller = binding.coverKind === 'roller',
@@ -3673,10 +3703,10 @@ export function createCurtainMotion({
       sharedGeometry = trackModel ? null : getClothGeometry(rigFolds, fabricKind),
       rigGroup = new three!.Group(),
       basis = resolveRigBasis(located.anchor)
-    ;(rigGroup.name = 'curtain-motion-' + binding.id),
-      (rigGroup.userData.curtainMotionRig = true),
-      trackModel ? rigGroup.scale.set(1, 1, 1) : rigGroup.scale.set(basis[0] / 1.8, basis[1] / 2.4, basis[2] / 0.18),
-      located.anchor.add(rigGroup)
+    rigGroup.name = 'curtain-motion-' + binding.id
+    rigGroup.userData.curtainMotionRig = true
+    trackModel ? rigGroup.scale.set(1, 1, 1) : rigGroup.scale.set(basis[0] / 1.8, basis[1] / 2.4, basis[2] / 0.18)
+    located.anchor.add(rigGroup)
     const panels = ['left', 'right'].map((side) => {
       const panelMesh = new three!.Mesh(
         isDream
@@ -3739,19 +3769,20 @@ export function createCurtainMotion({
     discardedRig.material.dispose()
   }
   function resetRigMotion(resetTargetRig: any) {
-    ;(resetTargetRig.position = null),
-      (resetTargetRig.target = null),
-      (resetTargetRig.motionFrom = null),
-      (resetTargetRig.motionStart = null),
-      (resetTargetRig.bladePosition = null),
-      (resetTargetRig.statePositionHint = null),
-      applyRigPose(resetTargetRig)
+    resetTargetRig.position = null
+    resetTargetRig.target = null
+    resetTargetRig.motionFrom = null
+    resetTargetRig.motionStart = null
+    resetTargetRig.bladePosition = null
+    resetTargetRig.statePositionHint = null
+    applyRigPose(resetTargetRig)
   }
   function applyRigPose(posedRig: any) {
     const positionRatio = posedRig.position ?? resolvePoseFallback(posedRig)
     if (posedRig.roller) {
       for (const rollerHiddenPart of posedRig.originals.keys()) rollerHiddenPart.visible = false
-      posedRig.roller.pose(positionRatio), (isPoseKeyDirty = true)
+      posedRig.roller.pose(positionRatio)
+      isPoseKeyDirty = true
       return
     }
     if (posedRig.track) {
@@ -3769,9 +3800,9 @@ export function createCurtainMotion({
         posedRig.dream
           ? poseBladeGeometry(panel.geometry, posedRig.track, panelPose, posedRig.bladePosition ?? 50)
           : poseClothGeometry(panel.geometry, posedRig.track, panelPose)
-      }),
-        (posedRig.geometryPose = trackPoseKey),
-        (isPoseKeyDirty = true)
+      })
+      posedRig.geometryPose = trackPoseKey
+      isPoseKeyDirty = true
       return
     }
     const isSplit = posedRig.direction === 'split',
@@ -3780,9 +3811,9 @@ export function createCurtainMotion({
     for (const clothHiddenPart of posedRig.originals.keys()) clothHiddenPart.visible = false
     for (const posedPanel of posedRig.panels) {
       const isLeftPanel = posedPanel.userData.curtainSide === 'left'
-      ;(posedPanel.visible = isSplit || posedRig.direction === (isLeftPanel ? 'left' : 'right')),
-        (posedPanel.scale.x = (isLeftPanel ? 1 : -1) * panelWidth * clothScale),
-        posedPanel.updateMatrix()
+      posedPanel.visible = isSplit || posedRig.direction === (isLeftPanel ? 'left' : 'right')
+      posedPanel.scale.x = (isLeftPanel ? 1 : -1) * panelWidth * clothScale
+      posedPanel.updateMatrix()
     }
     isPoseKeyDirty = true
   }
@@ -3791,10 +3822,10 @@ export function createCurtainMotion({
       nextStatePositionHint = resolveStatePositionHint(receivedMotionState),
       hasStatePositionHintChanged = motionRig.statePositionHint !== nextStatePositionHint,
       hasBladeChanged = motionRig.bladePosition !== receivedMotionState.bladePosition
-    ;(motionRig.bladePosition = receivedMotionState.bladePosition),
-      (motionRig.statePositionHint = nextStatePositionHint),
-      // 叶片角度变化要立即生效（梦幻帘调叶片不该有 420ms 的滞后）。
-      hasBladeChanged && motionRig.dream && applyRigPose(motionRig)
+    motionRig.bladePosition = receivedMotionState.bladePosition
+    motionRig.statePositionHint = nextStatePositionHint
+    // 叶片角度变化要立即生效（梦幻帘调叶片不该有 420ms 的滞后）。
+    hasBladeChanged && motionRig.dream && applyRigPose(motionRig)
     if (incomingPosition === null) {
       // 位置未知（设备未上报 / 掉线）：保持在当前位置不动，而不是跳回 0。
       const hasPendingMotion = motionRig.target !== motionRig.position
@@ -3865,10 +3896,10 @@ export function createCurtainMotion({
         (previousEntityIdByBindingId.has(staleBindingId) &&
           previousEntityIdByBindingId.get(staleBindingId) !== entityIdByBindingId.get(staleBindingId))) &&
         coverStatesByEntityId.delete(staleBindingId)
-    ;(previousEntityIdByBindingId = entityIdByBindingId),
-      (syncedModelRoot = modelRoot || null),
-      (syncedSceneRevision = sceneRevision),
-      (syncedBindingsSignature = bindingsSignature)
+    previousEntityIdByBindingId = entityIdByBindingId
+    syncedModelRoot = modelRoot || null
+    syncedSceneRevision = sceneRevision
+    syncedBindingsSignature = bindingsSignature
     const modelsByLocationKey = new Map()
     normalizedBindings.length &&
       syncedModelRoot?.traverse?.((sceneNode: any) => {
@@ -3935,25 +3966,26 @@ export function createCurtainMotion({
         applyRigPose(nextRig)
       }
       const nextDirection = resolveCoverDirection(entryBinding)
-      nextRig.binding.entityId !== entryBinding.entityId && resetRigMotion(nextRig), (nextRig.binding = entryBinding)
+      nextRig.binding.entityId !== entryBinding.entityId && resetRigMotion(nextRig)
+      nextRig.binding = entryBinding
       const nextFolds = resolveFoldCount(entryBinding)
       if (!nextRig.track && !nextRig.roller && nextRig.folds !== nextFolds) {
         nextRig.folds = nextFolds
         for (const panelToRefold of nextRig.panels) panelToRefold.geometry = getClothGeometry(nextFolds, nextRig.fabric)
       }
-      ;(nextRig.basis = resolveRigBasis(nextRig.anchor)),
-        nextRig.rig.scale.set(
-          ...(nextRig.track || nextRig.roller
-            ? [1, 1, 1]
-            : [nextRig.basis[0] / 1.8, nextRig.basis[1] / 2.4, nextRig.basis[2] / 0.18]),
-        ),
-        nextRig.direction !== nextDirection && ((nextRig.direction = nextDirection), applyRigPose(nextRig)),
-        rigsByBindingId.set(entryBinding.id, nextRig),
-        coverStatesByEntityId.has(entryBinding.id) &&
-          updateRigTarget(nextRig, coverStatesByEntityId.get(entryBinding.id)),
-        nextRig.position === null && applyRigPose(nextRig)
+      nextRig.basis = resolveRigBasis(nextRig.anchor)
+      nextRig.rig.scale.set(
+        ...(nextRig.track || nextRig.roller
+          ? [1, 1, 1]
+          : [nextRig.basis[0] / 1.8, nextRig.basis[1] / 2.4, nextRig.basis[2] / 0.18]),
+      )
+      nextRig.direction !== nextDirection && ((nextRig.direction = nextDirection), applyRigPose(nextRig))
+      rigsByBindingId.set(entryBinding.id, nextRig)
+      coverStatesByEntityId.has(entryBinding.id) && updateRigTarget(nextRig, coverStatesByEntityId.get(entryBinding.id))
+      nextRig.position === null && applyRigPose(nextRig)
     }
-    ;(isStructureKeyDirty = true), markPoseDirty()
+    isStructureKeyDirty = true
+    markPoseDirty()
   }
   function setState(coverBindingId: any, receivedCoverState: any, { immediate: isImmediate = false } = {}) {
     if (isDisposed || coverBindingId == null) return
@@ -4042,13 +4074,15 @@ export function createCurtainMotion({
     if (!isDisposed) {
       isDisposed = true
       for (const disposedRig of rigsByBindingId.values()) disposeRig(disposedRig)
-      rigsByBindingId.clear(), coverStatesByEntityId.clear(), previousEntityIdByBindingId.clear()
+      rigsByBindingId.clear()
+      coverStatesByEntityId.clear()
+      previousEntityIdByBindingId.clear()
       for (const cachedGeometry of clothGeometryMap.values()) cachedGeometry.dispose()
-      clothGeometryMap.clear(),
-        (syncedModelRoot = null),
-        (isPoseKeyDirty = true),
-        (isStructureKeyDirty = true),
-        requestRender()
+      clothGeometryMap.clear()
+      syncedModelRoot = null
+      isPoseKeyDirty = true
+      isStructureKeyDirty = true
+      requestRender()
     }
   }
   return {

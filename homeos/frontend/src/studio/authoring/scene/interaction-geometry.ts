@@ -137,12 +137,12 @@ export function* bakeIncrementally(
             localZ = positionArray[componentOffset + 2]
           // 调用方给了 box 就说明它已知包围盒，逐顶点累加纯属浪费。
           if (!box) {
-            ;(partBox.min.x = Math.min(partBox.min.x, localX)),
-              (partBox.max.x = Math.max(partBox.max.x, localX)),
-              (partBox.min.y = Math.min(partBox.min.y, localY)),
-              (partBox.max.y = Math.max(partBox.max.y, localY)),
-              (partBox.min.z = Math.min(partBox.min.z, localZ)),
-              (partBox.max.z = Math.max(partBox.max.z, localZ))
+            partBox.min.x = Math.min(partBox.min.x, localX)
+            partBox.max.x = Math.max(partBox.max.x, localX)
+            partBox.min.y = Math.min(partBox.min.y, localY)
+            partBox.max.y = Math.max(partBox.max.y, localY)
+            partBox.min.z = Math.min(partBox.min.z, localZ)
+            partBox.max.z = Math.max(partBox.max.z, localZ)
           }
           // 与上游一致：带透视除法（`w` 归一），正交矩阵下 `w` 恒为 1，等价于普通变换。
           const inverseW =
@@ -185,9 +185,9 @@ export function* bakeIncrementally(
                 normalMatrixElements[8] * normalZ,
               // 归一化必须防 0：退化三角形（面积为 0）的法线是零向量，除 0 会写出 NaN，而 NaN 顶点会让整块 boundingSphere 变成 NaN，射线检测直接失效。
               normalInverseLength = 1 / (Math.hypot(rotatedX, rotatedY, rotatedZ) || 1)
-            ;(normalArray[componentOffset] = rotatedX * normalInverseLength),
-              (normalArray[componentOffset + 1] = rotatedY * normalInverseLength),
-              (normalArray[componentOffset + 2] = rotatedZ * normalInverseLength)
+            normalArray[componentOffset] = rotatedX * normalInverseLength
+            normalArray[componentOffset + 1] = rotatedY * normalInverseLength
+            normalArray[componentOffset + 2] = rotatedZ * normalInverseLength
           }
 
           if (tangentArray) {
@@ -203,9 +203,9 @@ export function* bakeIncrementally(
                 matrixElements[2] * tangentX + matrixElements[6] * tangentY + matrixElements[10] * tangentZ,
               tangentInverseLength = 1 / (Math.hypot(rotatedTangentX, rotatedTangentY, rotatedTangentZ) || 1)
             // 切线的 `w` 是副切线手性（±1），不参与变换。
-            ;(tangentArray[tangentOffset] = rotatedTangentX * tangentInverseLength),
-              (tangentArray[tangentOffset + 1] = rotatedTangentY * tangentInverseLength),
-              (tangentArray[tangentOffset + 2] = rotatedTangentZ * tangentInverseLength)
+            tangentArray[tangentOffset] = rotatedTangentX * tangentInverseLength
+            tangentArray[tangentOffset + 1] = rotatedTangentY * tangentInverseLength
+            tangentArray[tangentOffset + 2] = rotatedTangentZ * tangentInverseLength
           }
         }
         yield

@@ -7,8 +7,10 @@ import json
 from datetime import datetime, timedelta
 
 from .clock import iso, iso_z, utcnow
+from .json_utils import json_array
 from .order_status import order_status_label, refundable_cents
 from .site_settings import resolve_device_release_cooldown
+from ..commerce.product_rules import is_addon_product
 from ..config import StoreSettings
 from ..core.models import (
     Account,
@@ -24,13 +26,7 @@ from ..core.models import (
 
 
 def json_list(value: str | None) -> list:
-    if not value:
-        return []
-    try:
-        parsed = json.loads(value)
-    except (ValueError, TypeError):  # fmt: skip
-        return []
-    return parsed if isinstance(parsed, list) else []
+    return json_array(value)
 
 
 def _now(reference: datetime | None = None) -> datetime:
@@ -94,6 +90,8 @@ def product_payload(
         "priceCents": int(product.price_cents or 0),
         "validityDays": product.validity_days,
         "productType": product.product_type,
+        "requiresLicense": bool(product.requires_license),
+        "isAddon": is_addon_product(product),
         "edition": product.edition,
         "featureCodes": feature_codes,
         "includedProductIds": included_ids,

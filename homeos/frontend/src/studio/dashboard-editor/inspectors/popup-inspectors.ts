@@ -110,18 +110,18 @@ export interface PopupInspectorsDeps {
 
 export function createAssetOptionButton(deps: PopupInspectorsDeps, optionAsset: any, selectedAssetId: any) {
   const assetOptionButton = document.createElement('button')
-  ;(assetOptionButton.type = 'button'),
-    (assetOptionButton.className =
-      'inspector-asset-option' + (deps.assetMatchesId(optionAsset, selectedAssetId) ? ' selected' : '')),
-    (assetOptionButton.dataset.assetId = optionAsset.assetId),
-    (assetOptionButton.title = optionAsset.name),
-    assetOptionButton.setAttribute('role', 'option'),
-    assetOptionButton.setAttribute('aria-selected', String(deps.assetMatchesId(optionAsset, selectedAssetId)))
+  assetOptionButton.type = 'button'
+  assetOptionButton.className =
+    'inspector-asset-option' + (deps.assetMatchesId(optionAsset, selectedAssetId) ? ' selected' : '')
+  assetOptionButton.dataset.assetId = optionAsset.assetId
+  assetOptionButton.title = optionAsset.name
+  assetOptionButton.setAttribute('role', 'option')
+  assetOptionButton.setAttribute('aria-selected', String(deps.assetMatchesId(optionAsset, selectedAssetId)))
   const previewImageElement = document.createElement('img')
-  ;(previewImageElement.src = deps.resolveEffectAssetUrl(optionAsset)),
-    (previewImageElement.alt = optionAsset.name),
-    (previewImageElement.loading = 'lazy'),
-    previewImageElement.addEventListener('error', () => assetOptionButton.classList.add('image-load-error'))
+  previewImageElement.src = deps.resolveEffectAssetUrl(optionAsset)
+  previewImageElement.alt = optionAsset.name
+  previewImageElement.loading = 'lazy'
+  previewImageElement.addEventListener('error', () => assetOptionButton.classList.add('image-load-error'))
   const assetNameElement = document.createElement('span')
   if (
     ((assetNameElement.textContent = deps.assetDisplayName(optionAsset)),
@@ -169,9 +169,9 @@ export function renderImageAssetOptions(deps: PopupInspectorsDeps, assetSearchQu
     !filteredAssets.length)
   ) {
     const assetNoMatchElement = document.createElement('div')
-    ;(assetNoMatchElement.className = 'inspector-picker-empty'),
-      (assetNoMatchElement.textContent = '没有匹配的图片'),
-      deps.imageAssetOptionsElement.replaceChildren(clearAssetButton, assetNoMatchElement)
+    assetNoMatchElement.className = 'inspector-picker-empty'
+    assetNoMatchElement.textContent = '没有匹配的图片'
+    deps.imageAssetOptionsElement.replaceChildren(clearAssetButton, assetNoMatchElement)
     return
   }
   deps.imageAssetOptionsElement.replaceChildren(
@@ -183,17 +183,17 @@ export function renderImageAssetOptions(deps: PopupInspectorsDeps, assetSearchQu
 export function syncImageAssetSelection(deps: PopupInspectorsDeps, imageComponent: any) {
   const currentAssetId = imageComponent.properties?.assetId || '',
     foundAsset = deps.findAssetById(currentAssetId)
-  ;(deps.editorCtx.imageAssetFolder =
+  deps.editorCtx.imageAssetFolder =
     ['user', 'studio3d-export'].includes(foundAsset?.source) || (deps.editorCtx.userAssets.length && !foundAsset)
       ? 'user'
-      : 'builtin'),
-    (deps.editorCtx.imageAssetFolderState = foundAsset?.folder || '' || deps.editorCtx.imageAssetFolderState),
-    deps.leftFolderName('image'),
-    deps.syncAssetFolderOptions('image'),
-    (deps.imageAssetButtonElement.textContent = foundAsset?.name || currentAssetId || '不使用图片'),
-    (deps.imageAssetSearchInputElement.value = ''),
-    deps.imageAssetOptionsElement.replaceChildren(),
-    deps.probeAssetNaturalSize(imageComponent, foundAsset)
+      : 'builtin'
+  deps.editorCtx.imageAssetFolderState = foundAsset?.folder || '' || deps.editorCtx.imageAssetFolderState
+  deps.leftFolderName('image')
+  deps.syncAssetFolderOptions('image')
+  deps.imageAssetButtonElement.textContent = foundAsset?.name || currentAssetId || '不使用图片'
+  deps.imageAssetSearchInputElement.value = ''
+  deps.imageAssetOptionsElement.replaceChildren()
+  deps.probeAssetNaturalSize(imageComponent, foundAsset)
 }
 
 export function positionEffectAssetMenu(deps: PopupInspectorsDeps) {
@@ -224,38 +224,38 @@ export function renderEffectAssetOptions(deps: PopupInspectorsDeps, effectAssetS
         (!!normalizedEffectQuery || effectMatchingAsset.folder === deps.editorCtx.effectAssetFolderState),
     ),
     effectClearAssetButton = document.createElement('button')
-  ;(effectClearAssetButton.type = 'button'),
-    (effectClearAssetButton.className = 'inspector-asset-clear' + (boundEffectAssetId ? '' : ' selected')),
-    (effectClearAssetButton.dataset.assetId = ''),
-    effectClearAssetButton.setAttribute('role', 'option'),
-    effectClearAssetButton.setAttribute('aria-selected', String(!boundEffectAssetId)),
-    (effectClearAssetButton.textContent = '不使用图片')
+  effectClearAssetButton.type = 'button'
+  effectClearAssetButton.className = 'inspector-asset-clear' + (boundEffectAssetId ? '' : ' selected')
+  effectClearAssetButton.dataset.assetId = ''
+  effectClearAssetButton.setAttribute('role', 'option')
+  effectClearAssetButton.setAttribute('aria-selected', String(!boundEffectAssetId))
+  effectClearAssetButton.textContent = '不使用图片'
   const effectAssetOptionButtons = filteredEffectAssets.map((effectOptionAsset: any) =>
       deps.createAssetOptionButton(effectOptionAsset, boundEffectAssetId),
     ),
     effectNoMatchElement = document.createElement('div')
-  ;(effectNoMatchElement.className = 'inspector-picker-empty'),
-    effectAssetOptionButtons.length || (effectNoMatchElement.textContent = '没有匹配的图片'),
-    deps.ibeAssetOptionsElement.replaceChildren(
-      effectClearAssetButton,
-      ...effectAssetOptionButtons,
-      ...(effectNoMatchElement.textContent ? [effectNoMatchElement] : []),
-    )
+  effectNoMatchElement.className = 'inspector-picker-empty'
+  effectAssetOptionButtons.length || (effectNoMatchElement.textContent = '没有匹配的图片')
+  deps.ibeAssetOptionsElement.replaceChildren(
+    effectClearAssetButton,
+    ...effectAssetOptionButtons,
+    ...(effectNoMatchElement.textContent ? [effectNoMatchElement] : []),
+  )
 }
 
 export function syncEffectAssetSelection(deps: PopupInspectorsDeps, effectOwnerComponent: any) {
   const currentEffectAssetId = effectOwnerComponent.properties?.effectAssetId || '',
     foundAsset = deps.findAssetById(currentEffectAssetId)
-  ;(deps.editorCtx.effectAssetFolder =
+  deps.editorCtx.effectAssetFolder =
     ['user', 'studio3d-export'].includes(foundAsset?.source) || (deps.editorCtx.userAssets.length && !foundAsset)
       ? 'user'
-      : 'builtin'),
-    (deps.editorCtx.effectAssetFolderState = foundAsset?.folder || deps.editorCtx.effectAssetFolderState),
-    deps.leftFolderName('ibe'),
-    deps.syncAssetFolderOptions('ibe'),
-    (deps.ibeAssetButtonElement.textContent = foundAsset?.name || currentEffectAssetId || '不使用图片'),
-    (deps.ibeAssetSearchElement.value = ''),
-    deps.ibeAssetOptionsElement.replaceChildren()
+      : 'builtin'
+  deps.editorCtx.effectAssetFolderState = foundAsset?.folder || deps.editorCtx.effectAssetFolderState
+  deps.leftFolderName('ibe')
+  deps.syncAssetFolderOptions('ibe')
+  deps.ibeAssetButtonElement.textContent = foundAsset?.name || currentEffectAssetId || '不使用图片'
+  deps.ibeAssetSearchElement.value = ''
+  deps.ibeAssetOptionsElement.replaceChildren()
 }
 
 export function assignActionControlIds(_deps: PopupInspectorsDeps, controlElement: any) {
@@ -286,12 +286,12 @@ export function initActionPopupConfig(deps: PopupInspectorsDeps) {
     )
       continue
     const popupSettingsElement = document.createElement('div')
-    ;(popupSettingsElement.className = 'component-popup-config'),
-      (popupSettingsElement.hidden = true),
-      (popupSettingsElement.innerHTML =
-        '\n      <label class="component-popup-config-row"><span>弹窗来源</span><select data-popup-source><option value="current">当前实体</option><option value="entity">其它实体</option><option value="custom">组合弹窗</option></select></label>\n      <div class="component-popup-config-row" data-popup-entity-row><span>选择实体</span><div class="component-popup-entity-picker"><button class="inspector-picker-button" type="button" data-popup-entity-button aria-haspopup="listbox" aria-expanded="false">选择实体</button><div class="inspector-picker-menu component-popup-entity-menu" data-popup-entity-menu hidden><input type="search" data-popup-entity-search placeholder="搜索实体名称或 ID" autocomplete="off"><div class="inspector-entity-options" data-popup-entity-options role="listbox"></div></div><input type="hidden" data-popup-entity></div></div>\n      <label class="component-popup-config-row" data-popup-custom-row><span>选择弹窗</span><select data-popup-custom></select></label>\n      <button class="component-popup-preview" type="button" data-popup-preview>预览弹窗</button>'),
-      actionControlElement.append(popupSettingsElement),
-      deps.assignActionControlIds(actionControlElement)
+    popupSettingsElement.className = 'component-popup-config'
+    popupSettingsElement.hidden = true
+    popupSettingsElement.innerHTML =
+      '\n      <label class="component-popup-config-row"><span>弹窗来源</span><select data-popup-source><option value="current">当前实体</option><option value="entity">其它实体</option><option value="custom">组合弹窗</option></select></label>\n      <div class="component-popup-config-row" data-popup-entity-row><span>选择实体</span><div class="component-popup-entity-picker"><button class="inspector-picker-button" type="button" data-popup-entity-button aria-haspopup="listbox" aria-expanded="false">选择实体</button><div class="inspector-picker-menu component-popup-entity-menu" data-popup-entity-menu hidden><input type="search" data-popup-entity-search placeholder="搜索实体名称或 ID" autocomplete="off"><div class="inspector-entity-options" data-popup-entity-options role="listbox"></div></div><input type="hidden" data-popup-entity></div></div>\n      <label class="component-popup-config-row" data-popup-custom-row><span>选择弹窗</span><select data-popup-custom></select></label>\n      <button class="component-popup-preview" type="button" data-popup-preview>预览弹窗</button>'
+    actionControlElement.append(popupSettingsElement)
+    deps.assignActionControlIds(actionControlElement)
     const popupEntityButtonElement = popupSettingsElement.querySelector('[data-popup-entity-button]'),
       popupEntityInputElement = popupSettingsElement.querySelector<HTMLInputElement>('[data-popup-entity]')
     deps.enhanceEntityCopyButton(popupEntityButtonElement, () => popupEntityInputElement?.value || '')
@@ -317,9 +317,9 @@ export function syncPopupEntityButton(deps: PopupInspectorsDeps, configElement: 
   const buttonLabel = popupEntity
     ? '[' + deps.describeEntityDomain(popupEntity) + '] ' + deps.formatEntityLabel(popupEntity)
     : popupEntityId || '选择实体'
-  deps.setPickerButtonLabel(popupPickerButtonElement, buttonLabel, popupEntityId || buttonLabel),
-    (popupPickerButtonElement.dataset.entityId = popupEntityId),
-    popupPickerButtonElement._entityCopySync?.()
+  deps.setPickerButtonLabel(popupPickerButtonElement, buttonLabel, popupEntityId || buttonLabel)
+  popupPickerButtonElement.dataset.entityId = popupEntityId
+  popupPickerButtonElement._entityCopySync?.()
 }
 
 export function renderPopupEntityOptions(deps: PopupInspectorsDeps, popupConfigElement: any, popupSearchQuery = '') {
@@ -345,9 +345,9 @@ export function renderPopupEntityOptions(deps: PopupInspectorsDeps, popupConfigE
     !filteredEntities.length)
   ) {
     const popupNoMatchElement = document.createElement('div')
-    ;(popupNoMatchElement.className = 'inspector-picker-empty'),
-      (popupNoMatchElement.textContent = '没有匹配的实体'),
-      optionsElement.append(popupNoMatchElement)
+    popupNoMatchElement.className = 'inspector-picker-empty'
+    popupNoMatchElement.textContent = '没有匹配的实体'
+    optionsElement.append(popupNoMatchElement)
   }
 }
 
@@ -384,7 +384,8 @@ export function renderTimeInspector(deps: PopupInspectorsDeps, dateProperties: a
       scale: DATE_INSPECTOR_TOGGLES,
       rotation: datePropertiesValue,
     }: any = inspectorComponentMetrics(dateProperties, deps.editorCtx.activeProject.document)
-  ;(deps.timeTypeElement.value = '时间'), (deps.timeLabelElement.value = availablePropertiesState.label || '')
+  deps.timeTypeElement.value = '时间'
+  deps.timeLabelElement.value = availablePropertiesState.label || ''
   for (const datePropertiesElement of deps.timeHourFormatElement.querySelectorAll('[data-time-hour-format]'))
     datePropertiesElement.classList.toggle(
       'active',
@@ -402,23 +403,19 @@ export function renderTimeInspector(deps: PopupInspectorsDeps, dateProperties: a
       'active',
       weatherPropertiesElement.dataset.timeSeconds === (availablePropertiesState.showSeconds === true ? 'on' : 'off'),
     )
-  ;(deps.timeColorElement.value = availablePropertiesState.color || '#248eb2'),
-    (deps.timeFontSizeElement.value = roundField(
-      clampNumber(Number(availablePropertiesState.fontSize ?? 96), 12, 500),
-    )),
-    (deps.timeFontWeightElement.value = roundField(normalizedFontWeight(availablePropertiesState.fontWeight))),
-    (deps.timeLetterSpacingElement.value = roundField(
-      clampNumber(Number(availablePropertiesState.letterSpacing ?? 2.2), -20, 100),
-    )),
-    (deps.timeOpacityElement.value = roundField(
-      clampNumber(Number(availablePropertiesState.opacity ?? 1) * 100, 0, 100),
-    )),
-    (deps.timeLeftElement.value = datePropertiesState),
-    (deps.timeTopElement.value = DATE_INSPECTOR_FIELDS),
-    (deps.timeScaleElement.value = DATE_INSPECTOR_TOGGLES),
-    (deps.timeRotationElement.value = datePropertiesValue),
-    (deps.timeScaleElement.disabled = false),
-    (deps.timeRotationElement.disabled = false)
+  deps.timeColorElement.value = availablePropertiesState.color || '#248eb2'
+  deps.timeFontSizeElement.value = roundField(clampNumber(Number(availablePropertiesState.fontSize ?? 96), 12, 500))
+  deps.timeFontWeightElement.value = roundField(normalizedFontWeight(availablePropertiesState.fontWeight))
+  deps.timeLetterSpacingElement.value = roundField(
+    clampNumber(Number(availablePropertiesState.letterSpacing ?? 2.2), -20, 100),
+  )
+  deps.timeOpacityElement.value = roundField(clampNumber(Number(availablePropertiesState.opacity ?? 1) * 100, 0, 100))
+  deps.timeLeftElement.value = datePropertiesState
+  deps.timeTopElement.value = DATE_INSPECTOR_FIELDS
+  deps.timeScaleElement.value = DATE_INSPECTOR_TOGGLES
+  deps.timeRotationElement.value = datePropertiesValue
+  deps.timeScaleElement.disabled = false
+  deps.timeRotationElement.disabled = false
 }
 
 export function weatherProperties(

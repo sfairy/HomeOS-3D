@@ -16,10 +16,21 @@ from .capabilities import (
     feature_flags,
     string_options,
 )
-from .climate import _number
+from .climate import _number, validate_climate_command
+from .cover import validate_cover_command
+from .extra_commands import (
+    validate_device_extra,
+    validate_input_command,
+    validate_light_extra,
+    validate_list_extra,
+    validate_service_extra,
+)
 
 # 域 → 控制类型表已下沉到叶子模块 ``extra_types``（``config_ctx`` / ``device`` 也用它，从本模块取会经 ``lock`` 绕回 ``config_ctx`` 形成导入环）。这里保留名字供本模块内部使用。
 from .extra_types import EXTRA_TYPES
+from .lock import validate_lock_command
+from .speaker import validate_speaker_command
+from .water_heater import validate_water_heater_command
 
 #: 服务型附加卡的域（参数由 ``extra_services`` 校验）。
 SERVICE_DOMAINS = frozenset(
@@ -141,24 +152,17 @@ def _dispatch_category_validator(domain, service, data, state) -> bool:
     """域集合型分派：服务型 / 列表预报型 / 复合设备型，命中即返回 True。
 
     这三类的判定输入都是「域 ∈ 某个集合」，与后面的单域专门规则不同，因此整体前置。
-    分支内一律函数内延迟导入：``extra_*`` 会反向导入 ``config_ctx``，模块级导入成环。
     """
     # 服务型域：服务名 / 参数各不相同，交给 extra_services。
     if domain in SERVICE_DOMAINS:
-        from .extra_commands import validate_service_extra
-
         validate_service_extra(domain, service, data, state)
         return True
     # 列表 / 预报 / 更新：能力位与字段组合按域拆开。
     if domain in LIST_DOMAINS:
-        from .extra_commands import validate_list_extra
-
         validate_list_extra(domain, service, data, state)
         return True
     # 复合设备；气候域的 set_humidity 也走同一套湿度范围校验。
     if domain in DEVICE_DOMAINS or (domain == 'climate' and service == 'set_humidity'):
-        from .extra_commands import validate_device_extra
-
         validate_device_extra(domain, service, data, state)
         return True
     return False
@@ -183,15 +187,11 @@ def _run_domain_validator(domain, kind, attrs, service, data, state) -> bool:
 
     **分支顺序即优先级**：域集合型分派 → 门锁 → 摄像头 → 灯 → 输入类 → 场景 →
     整块面板 → 风扇。调换顺序会改变「最终命中哪条规则」，新增域只能插到语义对应处。
-    各分支里的 import 必须是**函数内延迟导入**：``lock`` / ``climate`` / ``cover``
-    等模块会反向导入 ``config_ctx``，模块级导入会形成环（见 ``extra_types`` 头部说明）。
     """
     if _dispatch_category_validator(domain, service, data, state):
         return True
     # 门锁：lock / unlock / open 的能力位与密码。
     if domain == 'lock':
-        from .lock import validate_lock_command
-
         validate_lock_command(service, data, state)
         return True
     # 摄像头：只有 bit 0（TURN_ON）且无参数时才允许开 / 关。
@@ -200,14 +200,10 @@ def _run_domain_validator(domain, kind, attrs, service, data, state) -> bool:
         return True
     # 灯：完整颜色 / 色温 / 亮度面。
     if domain == 'light':
-        from .extra_commands import validate_light_extra
-
         validate_light_extra(domain, service, data, state)
         return True
     # 文本 / 日期 / 时间 / 日期时间：由 extra_inputs 判格式。
     if domain in ('date', 'text', 'time', 'datetime'):
-        from .extra_commands import validate_input_command
-
         validate_input_command(domain, service, data, state)
         return True
     # 场景：只允许无参数 turn_on。
@@ -227,11 +223,6 @@ def _run_domain_validator(domain, kind, attrs, service, data, state) -> bool:
 
 def _validate_panel_kind(domain, service, data, state) -> None:
     """``kind == 'panel'`` 的四个域各自校验；表外域保持原行为（``KeyError``）。"""
-    from .climate import validate_climate_command
-    from .cover import validate_cover_command
-    from .speaker import validate_speaker_command
-    from .water_heater import validate_water_heater_command
-
     validators = {
         'climate': validate_climate_command,
         'cover': validate_cover_command,

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /** 构建期压缩 **Vite 覆盖不到的那部分 dist 产物**的 CSS 与 JS。它们按 URL 交付、文件名不能带哈希，因此 Vite 的 minify 完全覆盖不到 —— 原样拷贝进产物。 */
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { transform as esbuildTransform } from 'esbuild'
 import { transform as lightMinify } from 'lightningcss'
 
-import { writeFileAtomic } from '../lib/fs.mjs'
+import { walkFiles, writeFileAtomic } from '../lib/fs.mjs'
 import { REPO_ROOT } from '../lib/repo.mjs'
 
 /** 两棵前端产物树的静态目录；各自顶层再跳过 `assets/`（已打包压缩）与 `vendor/`（第三方）。 */
@@ -97,16 +97,6 @@ function cssStructureError(code) {
   return null
 }
 
-function* staticFiles(dir, isRoot) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      if (!(isRoot && SKIP_DIRS.has(entry.name))) yield* staticFiles(join(dir, entry.name), false)
-      continue
-    }
-    if (HANDLED_EXTENSIONS.some((ext) => entry.name.endsWith(ext))) yield join(dir, entry.name)
-  }
-}
-
 /** CSS 走 lightningcss；JS 走 esbuild，参数与 `bundleClassicIife` 对齐。 */
 async function minify(file, root, code) {
   if (file.endsWith('.css')) {
@@ -133,7 +123,7 @@ const unminified = []
 const unparsable = []
 
 for (const root of SCAN_ROOTS.filter((dir) => existsSync(dir))) {
-  for (const file of staticFiles(root, true)) {
+  for (const file of walkFiles(root, { skipDirs: SKIP_DIRS, includeHiddenDirs: true, exts: HANDLED_EXTENSIONS })) {
     const code = readFileSync(file)
     before += code.length
 

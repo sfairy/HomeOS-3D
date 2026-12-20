@@ -40,15 +40,16 @@ from .sgcc import (
     is_utility_account_entity,
     latest_day,
 )
-from ..client_power.energy_meter import (
+from ..contracts.energy_meter import (
     business_day_key,
     compute_meter_delta,
     is_cumulative_energy_meter,
     reading_to_kwh,
 )
-from ..logs.event_log_tier import is_energy_meter_entity
+from ..contracts.event_log import is_energy_meter_entity
 from ...platform.core.db.exec import run_db
 from ...platform.core.ha.statistics import fetch_statistics
+from ...platform.core.runtime.concurrency import gather_map
 
 logger = logging.getLogger("homeos.energy_backfill")
 
@@ -448,11 +449,17 @@ class EnergyBackfillService:
         # 多取一天做差分基线，只保留回退窗口内的自然日。
         fallback_since = business_day_key(now - timedelta(days=fallback_days - 1), timezone_name)
         totals: dict[str, dict[str, float]] = {}
-        for entity_id in entity_ids:
+
+        async def fetch_one(entity_id: str, _index: int) -> list[dict[str, Any]] | None:
             try:
-                history = await self._ha.fetch_history(connection, entity_id, start_time, hours)
+                return await self._ha.fetch_history(connection, entity_id, start_time, hours)
             except Exception as error:
                 logger.debug("能耗回填历史读取失败 entity=%s: %s", entity_id, error)
+                return None
+
+        histories = await gather_map(list(entity_ids), fetch_one, limit=6, return_exceptions=True)
+        for entity_id, history in zip(entity_ids, histories, strict=False):
+            if not isinstance(history, list):
                 continue
             per_day = split_history_daily(
                 history,

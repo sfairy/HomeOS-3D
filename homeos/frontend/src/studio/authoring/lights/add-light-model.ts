@@ -101,40 +101,40 @@ export function addLightModel(
         0.86,
         2,
       )
-    ;(spotLight.visible = lampEnabled),
-      spotLight.position.set(spotLightX, -0.025, 0),
-      (spotLight.castShadow = false),
-      spotLight.layers.enable(lampsLayerIndex)
+    spotLight.visible = lampEnabled
+    spotLight.position.set(spotLightX, -0.025, 0)
+    spotLight.castShadow = false
+    spotLight.layers.enable(lampsLayerIndex)
     // 阴影相机必须对每盏灯都配好：图集会给所有候选射灯渲染阴影，不只是前 8 盏。没配的灯 `shadow.camera.layers` 停在默认图层 0，而墙体遮挡体只挂在灯光图层上，深度图里没有墙，整片光斑直接穿墙照进隔壁房间。
     const spotShadowSettings = localSpotShadowSettings(lightModelItem.type, spotLightRange, spotLightAngle),
       shadowMapSize = clampShadowMapSize(spotShadowSettings.mapSize)
-    spotLight.shadow.mapSize.set(shadowMapSize, shadowMapSize),
-      (spotLight.shadow.camera.near = clamp(spotLightRange * 0.05, 0.12, 0.24)),
-      (spotLight.shadow.camera.far = spotLightRange),
-      spotLight.shadow.camera.layers.set(lampsLayerIndex),
-      (spotLight.shadow.bias = -0.00005),
-      (spotLight.shadow.normalBias = spotShadowSettings.normalBias),
-      (spotLight.shadow.radius = spotShadowSettings.radius),
-      (spotLight.shadow.blurSamples = appCtx.isGroundShadowEnabled
-        ? Math.max(8, spotShadowSettings.blurSamples)
-        : spotShadowSettings.blurSamples),
-      (spotLight.shadow.autoUpdate = false),
-      (spotLight.shadow.needsUpdate = isInShadowSet)
-    ;(spotLight.userData.lightItemId = lightModelItem.id),
-      (spotLight.userData.lightGroupId = lightGroup?.id || ''),
-      (spotLight.userData.lightFloorId = appCtx.activeFloorId),
-      (spotLight.userData.lightType = lightModelItem.type),
-      (spotLight.userData.lightBrightness = finite(lightModelItem.lightBrightness, lightPreset.brightness)),
-      (spotLight.userData.shadowCandidate = true),
-      (spotLight.userData.prewarmShadow = isEmbeddedStage),
-      (spotLight.userData.lightOnIntensity = spotLightIntensity / spotLightCount),
-      usesRegionLighting() &&
-        ((spotLight.userData.regionFullIntensity = spotLightCandela * lightTypeIntensityFactor),
-        appCtx.regionLightController?.register(spotLight, lightModelItem))
+    spotLight.shadow.mapSize.set(shadowMapSize, shadowMapSize)
+    spotLight.shadow.camera.near = clamp(spotLightRange * 0.05, 0.12, 0.24)
+    spotLight.shadow.camera.far = spotLightRange
+    spotLight.shadow.camera.layers.set(lampsLayerIndex)
+    spotLight.shadow.bias = -0.00005
+    spotLight.shadow.normalBias = spotShadowSettings.normalBias
+    spotLight.shadow.radius = spotShadowSettings.radius
+    spotLight.shadow.blurSamples = appCtx.isGroundShadowEnabled
+      ? Math.max(8, spotShadowSettings.blurSamples)
+      : spotShadowSettings.blurSamples
+    spotLight.shadow.autoUpdate = false
+    spotLight.shadow.needsUpdate = isInShadowSet
+    spotLight.userData.lightItemId = lightModelItem.id
+    spotLight.userData.lightGroupId = lightGroup?.id || ''
+    spotLight.userData.lightFloorId = appCtx.activeFloorId
+    spotLight.userData.lightType = lightModelItem.type
+    spotLight.userData.lightBrightness = finite(lightModelItem.lightBrightness, lightPreset.brightness)
+    spotLight.userData.shadowCandidate = true
+    spotLight.userData.prewarmShadow = isEmbeddedStage
+    spotLight.userData.lightOnIntensity = spotLightIntensity / spotLightCount
+    usesRegionLighting() &&
+      ((spotLight.userData.regionFullIntensity = spotLightCandela * lightTypeIntensityFactor),
+      appCtx.regionLightController?.register(spotLight, lightModelItem))
     const spotLightTarget = new THREE.Object3D()
-    spotLightTarget.position.set(spotLightX, -Math.max(finite(lightModelItem.elevation, 2.68), 0.8), 0),
-      lightModelParent.add(spotLightTarget),
-      (spotLight.target = spotLightTarget),
-      lightModelParent.add(spotLight)
+    spotLightTarget.position.set(spotLightX, -Math.max(finite(lightModelItem.elevation, 2.68), 0.8), 0)
+    lightModelParent.add(spotLightTarget)
+    spotLight.target = spotLightTarget
+    lightModelParent.add(spotLight)
   }
 }

@@ -108,24 +108,24 @@ export function createWindowMotion(options: WindowMotionOptions) {
       options.setDynamicRenderObjects?.('window', [...reportedPivotSet]))
   }
   function requestRedraw() {
-    options.invalidateReflections?.(),
-      options.requestDynamicRender ? options.requestDynamicRender({ sceneEffects: true }) : options.requestRender?.()
+    options.invalidateReflections?.()
+    options.requestDynamicRender ? options.requestDynamicRender({ sceneEffects: true }) : options.requestRender?.()
   }
   function reset(clearTracking = true) {
     let hasChanged = false
     for (const pivot of trackedByPivot.keys()) {
       const restPose = pivot.userData.windowMotion.rest
-      readPose(pivot) !== restPose && (writePose(pivot, restPose), bumpOutlineRevision(pivot), (hasChanged = true)),
-        delete pivot.userData.environmentOutlineMoving
+      readPose(pivot) !== restPose && (writePose(pivot, restPose), bumpOutlineRevision(pivot), (hasChanged = true))
+      delete pivot.userData.environmentOutlineMoving
     }
-    trackedByPivot.clear(),
-      (pivotList = null),
-      (lastBindings = undefined),
-      (sensorsByKey = null),
-      (lastTickTime = null),
-      syncDynamicRenderObjects(),
-      clearTracking && (stateByBindingKey.clear(), (pivotListRevision = undefined)),
-      hasChanged && requestRedraw()
+    trackedByPivot.clear()
+    pivotList = null
+    lastBindings = undefined
+    sensorsByKey = null
+    lastTickTime = null
+    syncDynamicRenderObjects()
+    clearTracking && (stateByBindingKey.clear(), (pivotListRevision = undefined))
+    hasChanged && requestRedraw()
   }
 
   function advance(
@@ -136,8 +136,14 @@ export function createWindowMotion(options: WindowMotionOptions) {
     animateInitial: boolean,
     scope: any,
   ) {
-    if (scope !== lastScope) reset(), (lastScope = scope)
-    if (modelRoot !== options.modelRoot) reset(false), (modelRoot = options.modelRoot)
+    if (scope !== lastScope) {
+      reset()
+      lastScope = scope
+    }
+    if (modelRoot !== options.modelRoot) {
+      reset(false)
+      modelRoot = options.modelRoot
+    }
 
     if (forceSync || lastBindings !== bindings) {
       lastBindings = bindings
@@ -183,8 +189,8 @@ export function createWindowMotion(options: WindowMotionOptions) {
 
       if (!binding) {
         readPose(pivot) !== motion.rest &&
-          (writePose(pivot, motion.rest), bumpOutlineRevision(pivot), (shouldRedraw = true)),
-          delete pivot.userData.environmentOutlineMoving
+          (writePose(pivot, motion.rest), bumpOutlineRevision(pivot), (shouldRedraw = true))
+        delete pivot.userData.environmentOutlineMoving
         continue
       }
       seenPivotSet.add(pivot)
@@ -228,31 +234,30 @@ export function createWindowMotion(options: WindowMotionOptions) {
             : motionState.open
               ? (binding.openPercent ?? 100) / 100
               : 0
-        nextTarget !== null && (motionState.target = nextTarget),
-          binding.windowOpener &&
-            binding.directPosition &&
-            nextTarget !== null &&
-            (motionState.directPosition = nextTarget),
-          // 状态刚被重建（首次挂载 / 绑定换了）且调用方没要求补间：直接贴到目标位。
-          (!cachedState || cachedState.saved !== motionState) &&
-            nextTarget !== null &&
-            !animateInitial &&
-            (motionState.current = nextTarget)
+        nextTarget !== null && (motionState.target = nextTarget)
+        binding.windowOpener &&
+          binding.directPosition &&
+          nextTarget !== null &&
+          (motionState.directPosition = nextTarget)
+        // 状态刚被重建（首次挂载 / 绑定换了）且调用方没要求补间：直接贴到目标位。
+        ;(!cachedState || cachedState.saved !== motionState) &&
+          nextTarget !== null &&
+          !animateInitial &&
+          (motionState.current = nextTarget)
       }
 
       const distance = motionState.target - motionState.current
       Math.abs(distance) > 0.00001 &&
         ((motionState.current +=
           Math.sign(distance) * Math.min(Math.abs(distance), deltaSeconds / Math.max(0.2, binding.duration ?? 0.7))),
-        (hasMotion = true)),
-        (hasMotion ||= binding.windowOpener === true && binding.poseMoving === true)
-
+        (hasMotion = true))
+      hasMotion ||= binding.windowOpener === true && binding.poseMoving === true
       ;(!cachedState || cachedState.saved !== motionState) && trackedByPivot.set(pivot, { saved: motionState })
 
       const nextPose = poseOf(motion, motionState.current)
-      readPose(pivot) !== nextPose && (writePose(pivot, nextPose), bumpOutlineRevision(pivot), (shouldRedraw = true)),
-        // 位置还没追上目标：轮廓光晕要跟着描边，停下后才撤掉。
-        (pivot.userData.environmentOutlineMoving = Math.abs(poseOf(motion, motionState.target) - nextPose) > 0.00001)
+      readPose(pivot) !== nextPose && (writePose(pivot, nextPose), bumpOutlineRevision(pivot), (shouldRedraw = true))
+      // 位置还没追上目标：轮廓光晕要跟着描边，停下后才撤掉。
+      pivot.userData.environmentOutlineMoving = Math.abs(poseOf(motion, motionState.target) - nextPose) > 0.00001
     }
 
     for (const [departingPivot, departingTracked] of trackedByPivot) {
@@ -261,7 +266,8 @@ export function createWindowMotion(options: WindowMotionOptions) {
         (writePose(departingPivot, departingPivot.userData.windowMotion.rest),
         bumpOutlineRevision(departingPivot),
         (shouldRedraw = true))
-      delete departingPivot.userData.environmentOutlineMoving, trackedByPivot.delete(departingPivot)
+      delete departingPivot.userData.environmentOutlineMoving
+      trackedByPivot.delete(departingPivot)
     }
 
     return (syncDynamicRenderObjects(), shouldRedraw && requestRedraw(), hasMotion)

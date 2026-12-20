@@ -48,20 +48,22 @@ function buildBath(scope: ItemModelScope): boolean {
         metalness: 0.02,
       }),
     )
-    ;(toiletBaseMesh.castShadow = true), (toiletBaseMesh.receiveShadow = true), itemModelNode.add(toiletBaseMesh)
+    toiletBaseMesh.castShadow = true
+    toiletBaseMesh.receiveShadow = true
+    itemModelNode.add(toiletBaseMesh)
     const toiletSeatShape = new THREE.Shape()
-    toiletSeatShape.moveTo(-itemWidth * 0.46, -depth * 0.44),
-      toiletSeatShape.lineTo(itemWidth * 0.46, -depth * 0.44),
-      toiletSeatShape.bezierCurveTo(itemWidth * 0.49, -depth * 0.05, itemWidth * 0.49, depth * 0.29, 0, depth * 0.47),
-      toiletSeatShape.bezierCurveTo(
-        -itemWidth * 0.49,
-        depth * 0.29,
-        -itemWidth * 0.49,
-        -depth * 0.05,
-        -itemWidth * 0.46,
-        -depth * 0.44,
-      ),
-      toiletSeatShape.closePath()
+    toiletSeatShape.moveTo(-itemWidth * 0.46, -depth * 0.44)
+    toiletSeatShape.lineTo(itemWidth * 0.46, -depth * 0.44)
+    toiletSeatShape.bezierCurveTo(itemWidth * 0.49, -depth * 0.05, itemWidth * 0.49, depth * 0.29, 0, depth * 0.47)
+    toiletSeatShape.bezierCurveTo(
+      -itemWidth * 0.49,
+      depth * 0.29,
+      -itemWidth * 0.49,
+      -depth * 0.05,
+      -itemWidth * 0.46,
+      -depth * 0.44,
+    )
+    toiletSeatShape.closePath()
     const toiletSeatMesh = new THREE.Mesh(
       new THREE.ExtrudeGeometry(toiletSeatShape, {
         depth: itemHeight * 0.085,
@@ -77,69 +79,69 @@ function buildBath(scope: ItemModelScope): boolean {
         metalness: 0.01,
       }),
     )
-    ;(toiletSeatMesh.rotation.x = Math.PI / 2),
-      toiletSeatMesh.position.set(0, itemHeight * 0.82, 0),
-      (toiletSeatMesh.castShadow = true),
-      (toiletSeatMesh.receiveShadow = true),
-      itemModelNode.add(toiletSeatMesh),
-      box(
-        itemModelNode,
-        [itemWidth * 0.9, itemHeight * 0.095, depth * 0.2],
-        [0, itemHeight * 0.775, -depth * 0.34],
-        furnitureLight,
-        {
-          radius: Math.min(itemWidth, depth) * 0.035,
-          roughness: 0.36,
-        },
-      ),
-      box(
-        itemModelNode,
-        [0.016, itemHeight * 0.38, 0.024],
-        [-itemWidth * 0.42, itemHeight * 0.38, -depth * 0.18],
-        furnitureDark,
-        {
-          rounded: false,
-          roughness: 0.46,
-        },
-      ),
-      cyl(
-        itemModelNode,
-        [itemWidth * 0.035, itemWidth * 0.035, 0.018],
-        [-itemWidth * 0.46, itemHeight * 0.66, depth * 0.12],
-        furnitureSoft,
-        {
-          segments: 24,
-          rotationZ: Math.PI / 2,
-          metalness: 0.08,
-          roughness: 0.3,
-        },
-      )
+    toiletSeatMesh.rotation.x = Math.PI / 2
+    toiletSeatMesh.position.set(0, itemHeight * 0.82, 0)
+    toiletSeatMesh.castShadow = true
+    toiletSeatMesh.receiveShadow = true
+    itemModelNode.add(toiletSeatMesh)
+    box(
+      itemModelNode,
+      [itemWidth * 0.9, itemHeight * 0.095, depth * 0.2],
+      [0, itemHeight * 0.775, -depth * 0.34],
+      furnitureLight,
+      {
+        radius: Math.min(itemWidth, depth) * 0.035,
+        roughness: 0.36,
+      },
+    )
+    box(
+      itemModelNode,
+      [0.016, itemHeight * 0.38, 0.024],
+      [-itemWidth * 0.42, itemHeight * 0.38, -depth * 0.18],
+      furnitureDark,
+      {
+        rounded: false,
+        roughness: 0.46,
+      },
+    )
+    cyl(
+      itemModelNode,
+      [itemWidth * 0.035, itemWidth * 0.035, 0.018],
+      [-itemWidth * 0.46, itemHeight * 0.66, depth * 0.12],
+      furnitureSoft,
+      {
+        segments: 24,
+        rotationZ: Math.PI / 2,
+        metalness: 0.08,
+        roughness: 0.3,
+      },
+    )
     return true
   } else if (modelItem.type === 'squattoilet') {
     box(itemModelNode, [itemWidth, itemHeight * 0.58, depth], [0, itemHeight * 0.29, 0], furnitureLight, {
       radius: Math.min(itemWidth, depth) * 0.08,
       roughness: 0.38,
-    }),
-      box(
-        itemModelNode,
-        [itemWidth * 0.28, itemHeight * 0.12, depth * 0.58],
-        [-itemWidth * 0.34, itemHeight * 0.66, 0],
-        furnitureSoft,
-        {
-          radius: Math.min(itemWidth, depth) * 0.035,
-          roughness: 0.4,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.28, itemHeight * 0.12, depth * 0.58],
-        [itemWidth * 0.34, itemHeight * 0.66, 0],
-        furnitureSoft,
-        {
-          radius: Math.min(itemWidth, depth) * 0.035,
-          roughness: 0.4,
-        },
-      )
+    })
+    box(
+      itemModelNode,
+      [itemWidth * 0.28, itemHeight * 0.12, depth * 0.58],
+      [-itemWidth * 0.34, itemHeight * 0.66, 0],
+      furnitureSoft,
+      {
+        radius: Math.min(itemWidth, depth) * 0.035,
+        roughness: 0.4,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.28, itemHeight * 0.12, depth * 0.58],
+      [itemWidth * 0.34, itemHeight * 0.66, 0],
+      furnitureSoft,
+      {
+        radius: Math.min(itemWidth, depth) * 0.035,
+        roughness: 0.4,
+      },
+    )
     const squattoiletTrapMesh = new THREE.Mesh(
       new THREE.CylinderGeometry(itemWidth * 0.16, itemWidth * 0.2, itemHeight * 0.18, 28),
       new THREE.MeshStandardMaterial({
@@ -148,9 +150,9 @@ function buildBath(scope: ItemModelScope): boolean {
         metalness: 0.02,
       }),
     )
-    ;(squattoiletTrapMesh.scale.z = 1.75),
-      (squattoiletTrapMesh.position.y = itemHeight * 0.67),
-      itemModelNode.add(squattoiletTrapMesh)
+    squattoiletTrapMesh.scale.z = 1.75
+    squattoiletTrapMesh.position.y = itemHeight * 0.67
+    itemModelNode.add(squattoiletTrapMesh)
     return true
   } else if (modelItem.type === 'urinal') {
     box(
@@ -172,15 +174,15 @@ function buildBath(scope: ItemModelScope): boolean {
         side: THREE.DoubleSide,
       }),
     )
-    urinalBowlMesh.scale.set(0.9, 1.1, 0.62),
-      (urinalBowlMesh.rotation.x = Math.PI),
-      urinalBowlMesh.position.set(0, itemHeight * 0.53, depth * 0.17),
-      itemModelNode.add(urinalBowlMesh),
-      cyl(itemModelNode, [0.018, 0.018, itemHeight * 0.22], [0, itemHeight * 0.95, -depth * 0.18], furnitureDark, {
-        segments: 16,
-        metalness: 0.72,
-        roughness: 0.22,
-      })
+    urinalBowlMesh.scale.set(0.9, 1.1, 0.62)
+    urinalBowlMesh.rotation.x = Math.PI
+    urinalBowlMesh.position.set(0, itemHeight * 0.53, depth * 0.17)
+    itemModelNode.add(urinalBowlMesh)
+    cyl(itemModelNode, [0.018, 0.018, itemHeight * 0.22], [0, itemHeight * 0.95, -depth * 0.18], furnitureDark, {
+      segments: 16,
+      metalness: 0.72,
+      roughness: 0.22,
+    })
     return true
   } else if (modelItem.type === 'bathtub') {
     const bathtubOuterHeight = itemHeight * 0.84,
@@ -197,47 +199,47 @@ function buildBath(scope: ItemModelScope): boolean {
         radius: Math.min(itemWidth, depth) * 0.16,
         roughness: 0.33,
       },
-    ),
-      box(
-        itemModelNode,
-        [itemWidth, bathtubInnerHeight, bathtubWallThickness],
-        [0, bathtubInnerHeight * 0.5, -depth * 0.5 + bathtubWallThickness * 0.5],
-        furnitureLight,
-        {
-          radius: bathtubWallThickness * 0.5,
-          roughness: 0.34,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth, bathtubInnerHeight, bathtubWallThickness],
-        [0, bathtubInnerHeight * 0.5, depth * 0.5 - bathtubWallThickness * 0.5],
-        furnitureLight,
-        {
-          radius: bathtubWallThickness * 0.5,
-          roughness: 0.34,
-        },
-      ),
-      box(
-        itemModelNode,
-        [bathtubWallThickness, bathtubInnerHeight, bathtubInnerDepth],
-        [-itemWidth * 0.5 + bathtubWallThickness * 0.5, bathtubInnerHeight * 0.5, 0],
-        furnitureLight,
-        {
-          radius: bathtubWallThickness * 0.5,
-          roughness: 0.34,
-        },
-      ),
-      box(
-        itemModelNode,
-        [bathtubWallThickness, bathtubInnerHeight, bathtubInnerDepth],
-        [itemWidth * 0.5 - bathtubWallThickness * 0.5, bathtubInnerHeight * 0.5, 0],
-        furnitureLight,
-        {
-          radius: bathtubWallThickness * 0.5,
-          roughness: 0.34,
-        },
-      )
+    )
+    box(
+      itemModelNode,
+      [itemWidth, bathtubInnerHeight, bathtubWallThickness],
+      [0, bathtubInnerHeight * 0.5, -depth * 0.5 + bathtubWallThickness * 0.5],
+      furnitureLight,
+      {
+        radius: bathtubWallThickness * 0.5,
+        roughness: 0.34,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth, bathtubInnerHeight, bathtubWallThickness],
+      [0, bathtubInnerHeight * 0.5, depth * 0.5 - bathtubWallThickness * 0.5],
+      furnitureLight,
+      {
+        radius: bathtubWallThickness * 0.5,
+        roughness: 0.34,
+      },
+    )
+    box(
+      itemModelNode,
+      [bathtubWallThickness, bathtubInnerHeight, bathtubInnerDepth],
+      [-itemWidth * 0.5 + bathtubWallThickness * 0.5, bathtubInnerHeight * 0.5, 0],
+      furnitureLight,
+      {
+        radius: bathtubWallThickness * 0.5,
+        roughness: 0.34,
+      },
+    )
+    box(
+      itemModelNode,
+      [bathtubWallThickness, bathtubInnerHeight, bathtubInnerDepth],
+      [itemWidth * 0.5 - bathtubWallThickness * 0.5, bathtubInnerHeight * 0.5, 0],
+      furnitureLight,
+      {
+        radius: bathtubWallThickness * 0.5,
+        roughness: 0.34,
+      },
+    )
     const bathtubRimHeight = bathtubOuterHeight * 0.075,
       bathtubRimY = bathtubInnerHeight + bathtubRimHeight * 0.5
     box(
@@ -249,37 +251,37 @@ function buildBath(scope: ItemModelScope): boolean {
         radius: bathtubWallThickness * 0.45,
         roughness: 0.29,
       },
-    ),
-      box(
-        itemModelNode,
-        [itemWidth, bathtubRimHeight, bathtubWallThickness],
-        [0, bathtubRimY, depth * 0.5 - bathtubWallThickness * 0.5],
-        furnitureLight,
-        {
-          radius: bathtubWallThickness * 0.45,
-          roughness: 0.29,
-        },
-      ),
-      box(
-        itemModelNode,
-        [bathtubWallThickness, bathtubRimHeight, bathtubInnerDepth],
-        [-itemWidth * 0.5 + bathtubWallThickness * 0.5, bathtubRimY, 0],
-        furnitureLight,
-        {
-          radius: bathtubWallThickness * 0.45,
-          roughness: 0.29,
-        },
-      ),
-      box(
-        itemModelNode,
-        [bathtubWallThickness, bathtubRimHeight, bathtubInnerDepth],
-        [itemWidth * 0.5 - bathtubWallThickness * 0.5, bathtubRimY, 0],
-        furnitureLight,
-        {
-          radius: bathtubWallThickness * 0.45,
-          roughness: 0.29,
-        },
-      )
+    )
+    box(
+      itemModelNode,
+      [itemWidth, bathtubRimHeight, bathtubWallThickness],
+      [0, bathtubRimY, depth * 0.5 - bathtubWallThickness * 0.5],
+      furnitureLight,
+      {
+        radius: bathtubWallThickness * 0.45,
+        roughness: 0.29,
+      },
+    )
+    box(
+      itemModelNode,
+      [bathtubWallThickness, bathtubRimHeight, bathtubInnerDepth],
+      [-itemWidth * 0.5 + bathtubWallThickness * 0.5, bathtubRimY, 0],
+      furnitureLight,
+      {
+        radius: bathtubWallThickness * 0.45,
+        roughness: 0.29,
+      },
+    )
+    box(
+      itemModelNode,
+      [bathtubWallThickness, bathtubRimHeight, bathtubInnerDepth],
+      [itemWidth * 0.5 - bathtubWallThickness * 0.5, bathtubRimY, 0],
+      furnitureLight,
+      {
+        radius: bathtubWallThickness * 0.45,
+        roughness: 0.29,
+      },
+    )
     for (const bathtubFootX of [-itemWidth * 0.38, itemWidth * 0.38])
       for (const bathtubFootZ of [-depth * 0.3, depth * 0.3])
         cyl(
@@ -303,19 +305,19 @@ function buildBath(scope: ItemModelScope): boolean {
         metalness: 0.72,
         roughness: 0.2,
       },
-    ),
-      cyl(
-        itemModelNode,
-        [0.016, 0.016, depth * 0.28],
-        [itemWidth * 0.34, itemHeight * 1.08, -depth * 0.08],
-        furnitureDark,
-        {
-          segments: 16,
-          rotationX: Math.PI / 2,
-          metalness: 0.72,
-          roughness: 0.2,
-        },
-      )
+    )
+    cyl(
+      itemModelNode,
+      [0.016, 0.016, depth * 0.28],
+      [itemWidth * 0.34, itemHeight * 1.08, -depth * 0.08],
+      furnitureDark,
+      {
+        segments: 16,
+        rotationX: Math.PI / 2,
+        metalness: 0.72,
+        roughness: 0.2,
+      },
+    )
     return true
   }
   return false
@@ -576,44 +578,44 @@ function buildClimateSecurity(scope: ItemModelScope): boolean {
   if (modelItem.type === 'wallac') {
     box(itemModelNode, [itemWidth, itemHeight, depth], [0, itemHeight * 0.5, 0], furnitureLight, {
       roughness: 0.46,
-    }),
-      box(
-        itemModelNode,
-        [itemWidth * 0.9, itemHeight * 0.08, depth * 0.18],
-        [0, itemHeight * 0.18, depth * 0.46],
-        furnitureDark,
-        {
-          rounded: false,
-          roughness: 0.3,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.12, itemHeight * 0.08, depth * 0.05],
-        [itemWidth * 0.34, itemHeight * 0.68, depth * 0.51],
-        furnitureSoft,
-        {
-          rounded: false,
-          emissive: furnitureSoft,
-          emissiveIntensity: 0.18,
-        },
-      )
+    })
+    box(
+      itemModelNode,
+      [itemWidth * 0.9, itemHeight * 0.08, depth * 0.18],
+      [0, itemHeight * 0.18, depth * 0.46],
+      furnitureDark,
+      {
+        rounded: false,
+        roughness: 0.3,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.12, itemHeight * 0.08, depth * 0.05],
+      [itemWidth * 0.34, itemHeight * 0.68, depth * 0.51],
+      furnitureSoft,
+      {
+        rounded: false,
+        emissive: furnitureSoft,
+        emissiveIntensity: 0.18,
+      },
+    )
     return true
   } else if (modelItem.type === 'floorac') {
     cyl(itemModelNode, [itemWidth * 0.46, itemWidth * 0.48, itemHeight], [0, itemHeight * 0.5, 0], furnitureLight, {
       segments: 32,
       roughness: 0.48,
-    }),
-      box(
-        itemModelNode,
-        [itemWidth * 0.5, itemHeight * 0.42, 0.025],
-        [0, itemHeight * 0.68, depth * 0.48],
-        furnitureDark,
-        {
-          rounded: false,
-          roughness: 0.3,
-        },
-      )
+    })
+    box(
+      itemModelNode,
+      [itemWidth * 0.5, itemHeight * 0.42, 0.025],
+      [0, itemHeight * 0.68, depth * 0.48],
+      furnitureDark,
+      {
+        rounded: false,
+        roughness: 0.3,
+      },
+    )
     for (const flooracVaneRatio of [0.58, 0.68, 0.78])
       box(
         itemModelNode,
@@ -630,67 +632,67 @@ function buildClimateSecurity(scope: ItemModelScope): boolean {
     box(itemModelNode, [itemWidth * 0.82, 0.035, depth * 0.92], [0, 0.018, 0], furnitureSoft, {
       radius: Math.min(itemWidth, depth) * 0.05,
       roughness: 0.58,
-    }),
-      box(
-        itemModelNode,
-        [itemWidth * 0.68, itemHeight * 0.82, depth * 0.48],
-        [0, itemHeight * 0.47, -depth * 0.23],
-        furnitureLight,
-        {
-          radius: Math.min(itemWidth, depth) * 0.12,
-          roughness: 0.48,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.44, itemHeight * 0.16, 0.03],
-        [0, itemHeight * 0.2, depth * 0.02],
-        furnitureSoft,
-        {
-          radius: Math.min(itemWidth, depth) * 0.04,
-          roughness: 0.42,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.34, itemHeight * 0.07, 0.035],
-        [0, itemHeight * 0.14, depth * 0.04],
-        furnitureDark,
-        {
-          radius: Math.min(itemWidth, depth) * 0.025,
-          roughness: 0.28,
-        },
-      ),
-      cyl(
-        itemModelNode,
-        [itemWidth * 0.31, itemWidth * 0.32, itemHeight * 0.12],
-        [0, itemHeight * 0.07, depth * 0.2],
-        furnitureLight,
-        {
-          segments: 32,
-          roughness: 0.42,
-        },
-      ),
-      cyl(
-        itemModelNode,
-        [itemWidth * 0.085, itemWidth * 0.09, itemHeight * 0.055],
-        [-itemWidth * 0.08, itemHeight * 0.16, depth * 0.15],
-        furnitureSoft,
-        {
-          segments: 24,
-          roughness: 0.34,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.36, itemHeight * 0.045, 0.025],
-        [0, itemHeight * 0.08, depth * 0.52],
-        furnitureDark,
-        {
-          radius: Math.min(itemWidth, depth) * 0.025,
-          roughness: 0.24,
-        },
-      )
+    })
+    box(
+      itemModelNode,
+      [itemWidth * 0.68, itemHeight * 0.82, depth * 0.48],
+      [0, itemHeight * 0.47, -depth * 0.23],
+      furnitureLight,
+      {
+        radius: Math.min(itemWidth, depth) * 0.12,
+        roughness: 0.48,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.44, itemHeight * 0.16, 0.03],
+      [0, itemHeight * 0.2, depth * 0.02],
+      furnitureSoft,
+      {
+        radius: Math.min(itemWidth, depth) * 0.04,
+        roughness: 0.42,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.34, itemHeight * 0.07, 0.035],
+      [0, itemHeight * 0.14, depth * 0.04],
+      furnitureDark,
+      {
+        radius: Math.min(itemWidth, depth) * 0.025,
+        roughness: 0.28,
+      },
+    )
+    cyl(
+      itemModelNode,
+      [itemWidth * 0.31, itemWidth * 0.32, itemHeight * 0.12],
+      [0, itemHeight * 0.07, depth * 0.2],
+      furnitureLight,
+      {
+        segments: 32,
+        roughness: 0.42,
+      },
+    )
+    cyl(
+      itemModelNode,
+      [itemWidth * 0.085, itemWidth * 0.09, itemHeight * 0.055],
+      [-itemWidth * 0.08, itemHeight * 0.16, depth * 0.15],
+      furnitureSoft,
+      {
+        segments: 24,
+        roughness: 0.34,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.36, itemHeight * 0.045, 0.025],
+      [0, itemHeight * 0.08, depth * 0.52],
+      furnitureDark,
+      {
+        radius: Math.min(itemWidth, depth) * 0.025,
+        roughness: 0.24,
+      },
+    )
     return true
   } else if (modelItem.type === 'camera' || modelItem.type === 'presence') {
     addSecurityModel(THREE, itemModelNode, modelItem, backgroundSettingsSnapshot)
@@ -707,18 +709,18 @@ function buildClimateSecurity(scope: ItemModelScope): boolean {
         radius: Math.min(itemWidth, itemHeight, depth) * 0.025,
         roughness: 0.82,
       },
-    ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.94, itemHeight * 0.84, depth * 0.04],
-        [0, itemHeight * 0.52, depth * 0.46],
-        applianceDark,
-        {
-          rounded: false,
-          roughness: 0.82,
-        },
-      )
-    for (const nasDriveOffset of [-0.34, -0.14, 0.06, 0.26])
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.94, itemHeight * 0.84, depth * 0.04],
+      [0, itemHeight * 0.52, depth * 0.46],
+      applianceDark,
+      {
+        rounded: false,
+        roughness: 0.82,
+      },
+    )
+    for (const nasDriveOffset of [-0.34, -0.14, 0.06, 0.26]) {
       box(
         itemModelNode,
         [itemWidth * 0.18, itemHeight * 0.71, depth * 0.02],
@@ -728,17 +730,18 @@ function buildClimateSecurity(scope: ItemModelScope): boolean {
           rounded: false,
           roughness: 0.82,
         },
-      ),
-        box(
-          itemModelNode,
-          [itemWidth * 0.11, itemHeight * 0.035, depth * 0.01],
-          [itemWidth * nasDriveOffset, itemHeight * 0.38, depth * 0.495],
-          applianceSoft,
-          {
-            rounded: false,
-            roughness: 0.82,
-          },
-        )
+      )
+      box(
+        itemModelNode,
+        [itemWidth * 0.11, itemHeight * 0.035, depth * 0.01],
+        [itemWidth * nasDriveOffset, itemHeight * 0.38, depth * 0.495],
+        applianceSoft,
+        {
+          rounded: false,
+          roughness: 0.82,
+        },
+      )
+    }
     for (const nasFootX of [-0.38, 0.38])
       for (const nasFootZ of [-0.33, 0.33])
         box(
@@ -750,7 +753,7 @@ function buildClimateSecurity(scope: ItemModelScope): boolean {
             rounded: false,
           },
         )
-    ;(box(
+    box(
       itemModelNode,
       [itemWidth * 0.016, itemHeight * 0.022, depth * 0.01],
       [itemWidth * 0.44, itemHeight * 0.82, depth * 0.495],
@@ -760,8 +763,8 @@ function buildClimateSecurity(scope: ItemModelScope): boolean {
         emissive: 6798195,
         emissiveIntensity: 0.5,
       },
-    ).userData.nasIndicator = true),
-      (itemModelNode.userData.nasStatusAnchor = [itemWidth * 0.44, itemHeight * 0.82, depth * 0.5])
+    ).userData.nasIndicator = true
+    itemModelNode.userData.nasStatusAnchor = [itemWidth * 0.44, itemHeight * 0.82, depth * 0.5]
     return true
   } else if (modelItem.type === 'airpurifier') {
     const airpurifierBodyRadius = Math.min(itemWidth, depth) * 0.47
@@ -774,29 +777,29 @@ function buildClimateSecurity(scope: ItemModelScope): boolean {
         segments: 36,
         roughness: 0.5,
       },
-    ),
-      cyl(
-        itemModelNode,
-        [airpurifierBodyRadius * 0.92, airpurifierBodyRadius * 0.92, itemHeight * 0.055],
-        [0, itemHeight * 0.965, 0],
-        furnitureDark,
-        {
-          segments: 36,
-          metalness: 0.18,
-          roughness: 0.3,
-        },
-      ),
-      cyl(
-        itemModelNode,
-        [airpurifierBodyRadius * 0.62, airpurifierBodyRadius * 0.62, itemHeight * 0.012],
-        [0, itemHeight * 0.998, 0],
-        furnitureDark,
-        {
-          segments: 32,
-          metalness: 0.12,
-          roughness: 0.48,
-        },
-      )
+    )
+    cyl(
+      itemModelNode,
+      [airpurifierBodyRadius * 0.92, airpurifierBodyRadius * 0.92, itemHeight * 0.055],
+      [0, itemHeight * 0.965, 0],
+      furnitureDark,
+      {
+        segments: 36,
+        metalness: 0.18,
+        roughness: 0.3,
+      },
+    )
+    cyl(
+      itemModelNode,
+      [airpurifierBodyRadius * 0.62, airpurifierBodyRadius * 0.62, itemHeight * 0.012],
+      [0, itemHeight * 0.998, 0],
+      furnitureDark,
+      {
+        segments: 32,
+        metalness: 0.12,
+        roughness: 0.48,
+      },
+    )
     return true
   }
   return false
@@ -839,12 +842,12 @@ function buildDecor(scope: ItemModelScope): boolean {
           polygonOffsetUnits: -4,
         }),
       )
-      ;(modelShadowIdsRugInsetMesh.rotation.x = -Math.PI / 2),
-        (modelShadowIdsRugInsetMesh.position.y = rugPileThickness + 0.001),
-        (modelShadowIdsRugInsetMesh.castShadow = false),
-        (modelShadowIdsRugInsetMesh.receiveShadow = true),
-        (modelShadowIdsRugInsetMesh.renderOrder = 1),
-        itemModelNode.add(modelShadowIdsRugInsetMesh)
+      modelShadowIdsRugInsetMesh.rotation.x = -Math.PI / 2
+      modelShadowIdsRugInsetMesh.position.y = rugPileThickness + 0.001
+      modelShadowIdsRugInsetMesh.castShadow = false
+      modelShadowIdsRugInsetMesh.receiveShadow = true
+      modelShadowIdsRugInsetMesh.renderOrder = 1
+      itemModelNode.add(modelShadowIdsRugInsetMesh)
     }
     return true
   } else if (modelItem.type === 'tvstand') {
@@ -856,19 +859,13 @@ function buildDecor(scope: ItemModelScope): boolean {
       [itemWidth * 0.98, tvstandTopThickness, depth],
       [0, tvstandTopY + tvstandTopThickness * 0.5, 0],
       furnitureSoft,
-    ),
-      box(
-        itemModelNode,
-        [0.018, itemHeight * 0.58, depth * 1.01],
-        [0, itemHeight * 0.43, depth * 0.01],
-        furnitureDark,
-        {
-          rounded: false,
-        },
-      ),
-      box(itemModelNode, [itemWidth * 0.91, 0.015, depth * 1.01], [0, itemHeight * 0.43, depth * 0.01], furnitureDark, {
-        rounded: false,
-      })
+    )
+    box(itemModelNode, [0.018, itemHeight * 0.58, depth * 1.01], [0, itemHeight * 0.43, depth * 0.01], furnitureDark, {
+      rounded: false,
+    })
+    box(itemModelNode, [itemWidth * 0.91, 0.015, depth * 1.01], [0, itemHeight * 0.43, depth * 0.01], furnitureDark, {
+      rounded: false,
+    })
     for (const tvstandFootOffset of [-0.4, 0.4])
       box(
         itemModelNode,
@@ -915,7 +912,8 @@ function buildDecor(scope: ItemModelScope): boolean {
           metalness: 0.48,
         }),
       )
-    ;(floorlampTubeMesh.castShadow = true), itemModelNode.add(floorlampTubeMesh)
+    floorlampTubeMesh.castShadow = true
+    itemModelNode.add(floorlampTubeMesh)
     const floorlampShadeMesh = new THREE.Mesh(
       new THREE.SphereGeometry(floorlampShadeRadius, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
       new THREE.MeshStandardMaterial({
@@ -924,32 +922,32 @@ function buildDecor(scope: ItemModelScope): boolean {
         metalness: 0.04,
       }),
     )
-    floorlampShadeMesh.scale.set(1, floorlampShadeHeight / floorlampShadeRadius, 1),
-      floorlampShadeMesh.position.set(floorlampShadeX, floorlampShadeY, 0),
-      (floorlampShadeMesh.castShadow = true),
-      itemModelNode.add(floorlampShadeMesh),
-      cyl(
-        itemModelNode,
-        [floorlampShadeRadius * 0.94, floorlampShadeRadius * 0.98, 0.025],
-        [floorlampShadeX, floorlampShadeY, 0],
-        backgroundSettingsSnapshot.floorLampBody ? backgroundSettingsSnapshot.applianceSoft : furnitureDark,
-        {
-          segments: 32,
-          metalness: 0.12,
-          roughness: 0.5,
-        },
-      ),
-      cyl(
-        itemModelNode,
-        [Math.max(0.018, itemWidth * 0.014), Math.max(0.022, itemWidth * 0.018), 0.045],
-        [floorlampShadeX, floorlampShadeTopY + 0.012, 0],
-        floorLampBody,
-        {
-          segments: 20,
-          metalness: 0.42,
-          roughness: 0.28,
-        },
-      )
+    floorlampShadeMesh.scale.set(1, floorlampShadeHeight / floorlampShadeRadius, 1)
+    floorlampShadeMesh.position.set(floorlampShadeX, floorlampShadeY, 0)
+    floorlampShadeMesh.castShadow = true
+    itemModelNode.add(floorlampShadeMesh)
+    cyl(
+      itemModelNode,
+      [floorlampShadeRadius * 0.94, floorlampShadeRadius * 0.98, 0.025],
+      [floorlampShadeX, floorlampShadeY, 0],
+      backgroundSettingsSnapshot.floorLampBody ? backgroundSettingsSnapshot.applianceSoft : furnitureDark,
+      {
+        segments: 32,
+        metalness: 0.12,
+        roughness: 0.5,
+      },
+    )
+    cyl(
+      itemModelNode,
+      [Math.max(0.018, itemWidth * 0.014), Math.max(0.022, itemWidth * 0.018), 0.045],
+      [floorlampShadeX, floorlampShadeTopY + 0.012, 0],
+      floorLampBody,
+      {
+        segments: 20,
+        metalness: 0.42,
+        roughness: 0.28,
+      },
+    )
     return true
   } else if (modelItem.type === 'plant') {
     cyl(
@@ -961,11 +959,11 @@ function buildDecor(scope: ItemModelScope): boolean {
         segments: 24,
         roughness: 0.82,
       },
-    ),
-      cyl(itemModelNode, [itemWidth * 0.22, itemWidth * 0.22, 0.035], [0, itemHeight * 0.22, 0], furnitureDark, {
-        segments: 24,
-        roughness: 0.96,
-      })
+    )
+    cyl(itemModelNode, [itemWidth * 0.22, itemWidth * 0.22, 0.035], [0, itemHeight * 0.22, 0], furnitureDark, {
+      segments: 24,
+      roughness: 0.96,
+    })
     const plantLeafBranches = [
       [
         new THREE.Vector3(0, itemHeight * 0.21, 0),
@@ -991,7 +989,8 @@ function buildDecor(scope: ItemModelScope): boolean {
           roughness: 0.86,
         }),
       )
-      ;(plantLeafTubeMesh.castShadow = true), itemModelNode.add(plantLeafTubeMesh)
+      plantLeafTubeMesh.castShadow = true
+      itemModelNode.add(plantLeafTubeMesh)
     }
     const plantBerryAnchorPoints = [
       [-0.27, 0.78, 0],
@@ -1016,16 +1015,16 @@ function buildDecor(scope: ItemModelScope): boolean {
           itemWidth * 0.045 * plantWarmWoodScale,
           itemHeight * 0.085 * plantWarmWoodScale,
           depth * 0.025 * plantWarmWoodScale,
-        ),
-          plantBerryMesh.position.set(
-            itemWidth * plantBerryX + Math.cos(plantBerryAngle) * itemWidth * 0.08,
-            itemHeight * plantBerryY + Math.sin(plantBerryAngle) * itemHeight * 0.035,
-            depth * plantBerryZ + Math.sin(plantBerryAngle) * depth * 0.06,
-          ),
-          (plantBerryMesh.rotation.z = plantBerryAngle - Math.PI / 2),
-          (plantBerryMesh.rotation.y = plantBerryAngle * 0.6),
-          (plantBerryMesh.castShadow = true),
-          itemModelNode.add(plantBerryMesh)
+        )
+        plantBerryMesh.position.set(
+          itemWidth * plantBerryX + Math.cos(plantBerryAngle) * itemWidth * 0.08,
+          itemHeight * plantBerryY + Math.sin(plantBerryAngle) * itemHeight * 0.035,
+          depth * plantBerryZ + Math.sin(plantBerryAngle) * depth * 0.06,
+        )
+        plantBerryMesh.rotation.z = plantBerryAngle - Math.PI / 2
+        plantBerryMesh.rotation.y = plantBerryAngle * 0.6
+        plantBerryMesh.castShadow = true
+        itemModelNode.add(plantBerryMesh)
       }
     return true
   }
@@ -1080,21 +1079,21 @@ function buildKitchen(scope: ItemModelScope): boolean {
         rounded: false,
         roughness: 0.52,
       },
-    ),
-      box(itemModelNode, [itemWidth, kitchenBodyHeight, depth], [0, kitchenBodyCenterY, 0], furniture, {
+    )
+    box(itemModelNode, [itemWidth, kitchenBodyHeight, depth], [0, kitchenBodyCenterY, 0], furniture, {
+      rounded: false,
+      roughness: 0.58,
+    })
+    box(
+      itemModelNode,
+      [itemWidth * 1.02, kitchenCounterThickness, depth * 1.04],
+      [0, itemHeight - kitchenCounterThickness * 0.5, 0],
+      furnitureLight,
+      {
         rounded: false,
-        roughness: 0.58,
-      }),
-      box(
-        itemModelNode,
-        [itemWidth * 1.02, kitchenCounterThickness, depth * 1.04],
-        [0, itemHeight - kitchenCounterThickness * 0.5, 0],
-        furnitureLight,
-        {
-          rounded: false,
-          roughness: 0.42,
-        },
-      )
+        roughness: 0.42,
+      },
+    )
     const kitchenDoorCount = Math.max(2, Math.min(6, Math.round(itemWidth / 0.6))),
       kitchenDoorWidth = itemWidth / kitchenDoorCount
     for (let kitchenDoorIndex = 0; kitchenDoorIndex < kitchenDoorCount; kitchenDoorIndex += 1) {
@@ -1108,53 +1107,53 @@ function buildKitchen(scope: ItemModelScope): boolean {
           rounded: false,
           roughness: 0.46,
         },
-      ),
-        box(
-          itemModelNode,
-          [kitchenDoorWidth * 0.28, 0.022, 0.03],
-          [kitchenDoorX, kitchenToeKickHeight + kitchenBodyHeight * 0.83, depth * 0.535],
-          furnitureDark,
-          {
-            rounded: false,
-            metalness: 0.28,
-            roughness: 0.3,
-          },
-        )
+      )
+      box(
+        itemModelNode,
+        [kitchenDoorWidth * 0.28, 0.022, 0.03],
+        [kitchenDoorX, kitchenToeKickHeight + kitchenBodyHeight * 0.83, depth * 0.535],
+        furnitureDark,
+        {
+          rounded: false,
+          metalness: 0.28,
+          roughness: 0.3,
+        },
+      )
     }
-    if (modelItem.type === 'kitchensink')
+    if (modelItem.type === 'kitchensink') {
       box(itemModelNode, [itemWidth * 0.42, 0.025, depth * 0.52], [0, itemHeight + 0.008, 0], furnitureDark, {
         rounded: false,
         metalness: 0.42,
         roughness: 0.28,
-      }),
-        box(itemModelNode, [itemWidth * 0.34, 0.02, depth * 0.4], [0, itemHeight + 0.022, 0], furnitureSoft, {
+      })
+      box(itemModelNode, [itemWidth * 0.34, 0.02, depth * 0.4], [0, itemHeight + 0.022, 0], furnitureSoft, {
+        rounded: false,
+        metalness: 0.18,
+        roughness: 0.34,
+      })
+      cyl(
+        itemModelNode,
+        [0.018, 0.018, itemHeight * 0.22],
+        [itemWidth * 0.22, itemHeight + itemHeight * 0.11, -depth * 0.17],
+        furnitureDark,
+        {
+          segments: 20,
+          metalness: 0.65,
+          roughness: 0.2,
+        },
+      )
+      box(
+        itemModelNode,
+        [itemWidth * 0.16, 0.035, 0.035],
+        [itemWidth * 0.14, itemHeight + itemHeight * 0.2, -depth * 0.17],
+        furnitureDark,
+        {
           rounded: false,
-          metalness: 0.18,
-          roughness: 0.34,
-        }),
-        cyl(
-          itemModelNode,
-          [0.018, 0.018, itemHeight * 0.22],
-          [itemWidth * 0.22, itemHeight + itemHeight * 0.11, -depth * 0.17],
-          furnitureDark,
-          {
-            segments: 20,
-            metalness: 0.65,
-            roughness: 0.2,
-          },
-        ),
-        box(
-          itemModelNode,
-          [itemWidth * 0.16, 0.035, 0.035],
-          [itemWidth * 0.14, itemHeight + itemHeight * 0.2, -depth * 0.17],
-          furnitureDark,
-          {
-            rounded: false,
-            metalness: 0.65,
-            roughness: 0.2,
-          },
-        )
-    else {
+          metalness: 0.65,
+          roughness: 0.2,
+        },
+      )
+    } else {
       if (modelItem.type === 'kitchencooktop') {
         box(itemModelNode, [itemWidth * 0.48, 0.025, depth * 0.55], [0, itemHeight + 0.008, 0], furnitureDark, {
           rounded: false,
@@ -1162,7 +1161,7 @@ function buildKitchen(scope: ItemModelScope): boolean {
           roughness: 0.25,
         })
         for (const kitchenBurnerX of [-itemWidth * 0.13, itemWidth * 0.13])
-          for (const kitchenBurnerZ of [-depth * 0.14, depth * 0.14])
+          for (const kitchenBurnerZ of [-depth * 0.14, depth * 0.14]) {
             cyl(
               itemModelNode,
               [itemWidth * 0.06, itemWidth * 0.06, 0.018],
@@ -1173,18 +1172,19 @@ function buildKitchen(scope: ItemModelScope): boolean {
                 metalness: 0.42,
                 roughness: 0.26,
               },
-            ),
-              cyl(
-                itemModelNode,
-                [itemWidth * 0.025, itemWidth * 0.025, 0.025],
-                [kitchenBurnerX, itemHeight + 0.045, kitchenBurnerZ],
-                furnitureDark,
-                {
-                  segments: 24,
-                  metalness: 0.5,
-                  roughness: 0.22,
-                },
-              )
+            )
+            cyl(
+              itemModelNode,
+              [itemWidth * 0.025, itemWidth * 0.025, 0.025],
+              [kitchenBurnerX, itemHeight + 0.045, kitchenBurnerZ],
+              furnitureDark,
+              {
+                segments: 24,
+                metalness: 0.5,
+                roughness: 0.22,
+              },
+            )
+          }
       }
     }
     return true
@@ -1208,7 +1208,7 @@ function buildKitchen(scope: ItemModelScope): boolean {
           roughness: 0.65,
         },
       )
-      for (const fridgeDoorSide of [-1, 1])
+      for (const fridgeDoorSide of [-1, 1]) {
         box(
           itemModelNode,
           [itemWidth * 0.466, itemHeight * 0.945, fridgeDoorThickness],
@@ -1218,30 +1218,32 @@ function buildKitchen(scope: ItemModelScope): boolean {
             metalness: 0.22,
             roughness: 0.42,
           },
-        ),
-          box(
-            itemModelNode,
-            [Math.min(0.018, itemWidth * 0.024), itemHeight * 0.3, 0.028],
-            [fridgeDoorSide * itemWidth * 0.055, itemHeight * 0.56, fridgeDoorZ + fridgeDoorThickness * 1.3],
-            furnitureDark,
-            {
-              metalness: 0.65,
-              roughness: 0.3,
-            },
-          )
-    } else
-      box(itemModelNode, [itemWidth * 0.88, 0.018, depth * 1.01], [0, itemHeight * 0.42, depth * 0.01], furnitureDark, {
-        metalness: 0.5,
-      }),
+        )
         box(
           itemModelNode,
-          [0.025, itemHeight * 0.27, 0.035],
-          [itemWidth * 0.35, itemHeight * 0.65, depth * 0.515],
+          [Math.min(0.018, itemWidth * 0.024), itemHeight * 0.3, 0.028],
+          [fridgeDoorSide * itemWidth * 0.055, itemHeight * 0.56, fridgeDoorZ + fridgeDoorThickness * 1.3],
           furnitureDark,
           {
-            metalness: 0.7,
+            metalness: 0.65,
+            roughness: 0.3,
           },
         )
+      }
+    } else {
+      box(itemModelNode, [itemWidth * 0.88, 0.018, depth * 1.01], [0, itemHeight * 0.42, depth * 0.01], furnitureDark, {
+        metalness: 0.5,
+      })
+      box(
+        itemModelNode,
+        [0.025, itemHeight * 0.27, 0.035],
+        [itemWidth * 0.35, itemHeight * 0.65, depth * 0.515],
+        furnitureDark,
+        {
+          metalness: 0.7,
+        },
+      )
+    }
     return true
   } else if (modelItem.type === 'storagewaterheater') {
     const waterheaterTankRadius = Math.min(depth * 0.43, itemHeight * 0.44),
@@ -1256,19 +1258,19 @@ function buildKitchen(scope: ItemModelScope): boolean {
         metalness: 0.55,
         roughness: 0.3,
       },
-    ),
-      cyl(
-        itemModelNode,
-        [waterheaterTankRadius, waterheaterTankRadius, itemWidth * 0.82],
-        [0, waterheaterTankY, 0],
-        furnitureLight,
-        {
-          segments: 36,
-          rotationZ: Math.PI / 2,
-          metalness: 0.2,
-          roughness: 0.42,
-        },
-      )
+    )
+    cyl(
+      itemModelNode,
+      [waterheaterTankRadius, waterheaterTankRadius, itemWidth * 0.82],
+      [0, waterheaterTankY, 0],
+      furnitureLight,
+      {
+        segments: 36,
+        rotationZ: Math.PI / 2,
+        metalness: 0.2,
+        roughness: 0.42,
+      },
+    )
     for (const waterheaterPipeX of [-itemWidth * 0.43, itemWidth * 0.43])
       cyl(
         itemModelNode,
@@ -1292,14 +1294,14 @@ function buildKitchen(scope: ItemModelScope): boolean {
         metalness: 0.18,
         roughness: 0.25,
       },
-    ),
-      box(itemModelNode, [itemWidth * 0.16, itemHeight * 0.045, 0.018], [0, itemHeight * 0.58, depth * 0.46], 7706534, {
-        rounded: false,
-        emissive: 7706534,
-        emissiveIntensity: 0.18,
-        roughness: 0.2,
-      })
-    for (const waterheaterLegX of [-itemWidth * 0.28, itemWidth * 0.28])
+    )
+    box(itemModelNode, [itemWidth * 0.16, itemHeight * 0.045, 0.018], [0, itemHeight * 0.58, depth * 0.46], 7706534, {
+      rounded: false,
+      emissive: 7706534,
+      emissiveIntensity: 0.18,
+      roughness: 0.2,
+    })
+    for (const waterheaterLegX of [-itemWidth * 0.28, itemWidth * 0.28]) {
       cyl(
         itemModelNode,
         [0.022, 0.022, itemHeight * 0.16],
@@ -1310,12 +1312,13 @@ function buildKitchen(scope: ItemModelScope): boolean {
           metalness: 0.55,
           roughness: 0.24,
         },
-      ),
-        cyl(itemModelNode, [0.04, 0.04, 0.028], [waterheaterLegX, 0.015, depth * 0.12], furnitureDark, {
-          segments: 20,
-          metalness: 0.45,
-          roughness: 0.28,
-        })
+      )
+      cyl(itemModelNode, [0.04, 0.04, 0.028], [waterheaterLegX, 0.015, depth * 0.12], furnitureDark, {
+        segments: 20,
+        metalness: 0.45,
+        roughness: 0.28,
+      })
+    }
     return true
   } else if (modelItem.type === 'gaswaterheater') {
     const gasheaterBodyHeight = itemHeight * 0.82
@@ -1323,28 +1326,28 @@ function buildKitchen(scope: ItemModelScope): boolean {
       rounded: false,
       metalness: 0.12,
       roughness: 0.46,
-    }),
-      box(
-        itemModelNode,
-        [itemWidth * 0.86, gasheaterBodyHeight * 0.42, 0.026],
-        [0, itemHeight * 0.55, depth * 0.515],
-        furnitureSoft,
-        {
-          rounded: false,
-          roughness: 0.36,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.44, gasheaterBodyHeight * 0.18, 0.018],
-        [0, itemHeight * 0.67, depth * 0.54],
-        furnitureDark,
-        {
-          rounded: false,
-          metalness: 0.14,
-          roughness: 0.22,
-        },
-      )
+    })
+    box(
+      itemModelNode,
+      [itemWidth * 0.86, gasheaterBodyHeight * 0.42, 0.026],
+      [0, itemHeight * 0.55, depth * 0.515],
+      furnitureSoft,
+      {
+        rounded: false,
+        roughness: 0.36,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.44, gasheaterBodyHeight * 0.18, 0.018],
+      [0, itemHeight * 0.67, depth * 0.54],
+      furnitureDark,
+      {
+        rounded: false,
+        metalness: 0.14,
+        roughness: 0.22,
+      },
+    )
     for (let gasheaterGrilleIndex = 0; gasheaterGrilleIndex < 5; gasheaterGrilleIndex += 1)
       box(
         itemModelNode,
@@ -1360,17 +1363,17 @@ function buildKitchen(scope: ItemModelScope): boolean {
       segments: 24,
       metalness: 0.58,
       roughness: 0.24,
-    }),
-      cyl(itemModelNode, [depth * 0.22, depth * 0.22, 0.035], [0, itemHeight * 0.84, 0], furnitureSoft, {
-        segments: 24,
-        metalness: 0.5,
-        roughness: 0.25,
-      })
+    })
+    cyl(itemModelNode, [depth * 0.22, depth * 0.22, 0.035], [0, itemHeight * 0.84, 0], furnitureSoft, {
+      segments: 24,
+      metalness: 0.5,
+      roughness: 0.25,
+    })
     for (const [gasheaterKnobX, gasheaterKnobColor] of [
       [-itemWidth * 0.28, 4885698],
       [0, 9410205],
       [itemWidth * 0.28, 12868184],
-    ])
+    ]) {
       cyl(
         itemModelNode,
         [0.018, 0.018, itemHeight * 0.18],
@@ -1381,12 +1384,13 @@ function buildKitchen(scope: ItemModelScope): boolean {
           metalness: 0.62,
           roughness: 0.22,
         },
-      ),
-        cyl(itemModelNode, [0.034, 0.034, 0.025], [gasheaterKnobX, 0.014, depth * 0.12], furnitureDark, {
-          segments: 18,
-          metalness: 0.5,
-          roughness: 0.25,
-        })
+      )
+      cyl(itemModelNode, [0.034, 0.034, 0.025], [gasheaterKnobX, 0.014, depth * 0.12], furnitureDark, {
+        segments: 18,
+        metalness: 0.5,
+        roughness: 0.25,
+      })
+    }
     return true
   }
   return false
@@ -1414,124 +1418,124 @@ function buildLaundry(scope: ItemModelScope): boolean {
       rounded: false,
       metalness: 0.1,
       roughness: 0.48,
-    }),
+    })
+    box(
+      itemModelNode,
+      [itemWidth * 0.92, itemHeight * 0.18, 0.035],
+      [0, itemHeight * 0.86, depth * 0.505],
+      furnitureSoft,
+      {
+        rounded: false,
+        roughness: 0.4,
+      },
+    )
+    cyl(
+      itemModelNode,
+      [washerDrumRadius, washerDrumRadius, 0.045],
+      [0, itemHeight * 0.47, depth * 0.515],
+      furnitureDark,
+      {
+        segments: 40,
+        rotationX: Math.PI / 2,
+        metalness: 0.32,
+        roughness: 0.28,
+      },
+    )
+    cyl(
+      itemModelNode,
+      [washerDrumRadius * 0.74, washerDrumRadius * 0.74, 0.03],
+      [0, itemHeight * 0.47, depth * 0.545],
+      isDryer ? 2502715 : 3622485,
+      {
+        segments: 40,
+        rotationX: Math.PI / 2,
+        metalness: 0.08,
+        roughness: 0.22,
+      },
+    )
+    cyl(
+      itemModelNode,
+      [itemWidth * 0.055, itemWidth * 0.055, 0.035],
+      [itemWidth * 0.27, itemHeight * 0.86, depth * 0.535],
+      furnitureDark,
+      {
+        segments: 24,
+        rotationX: Math.PI / 2,
+        metalness: 0.4,
+        roughness: 0.25,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.25, itemHeight * 0.035, 0.026],
+      [-itemWidth * 0.23, itemHeight * 0.86, depth * 0.535],
+      furnitureDark,
+      {
+        rounded: false,
+        roughness: 0.3,
+      },
+    )
+    isDryer ||
       box(
         itemModelNode,
-        [itemWidth * 0.92, itemHeight * 0.18, 0.035],
-        [0, itemHeight * 0.86, depth * 0.505],
+        [itemWidth * 0.2, itemHeight * 0.055, 0.025],
+        [-itemWidth * 0.3, itemHeight * 0.12, depth * 0.525],
         furnitureSoft,
         {
           rounded: false,
-          roughness: 0.4,
+          roughness: 0.42,
         },
-      ),
-      cyl(
-        itemModelNode,
-        [washerDrumRadius, washerDrumRadius, 0.045],
-        [0, itemHeight * 0.47, depth * 0.515],
-        furnitureDark,
-        {
-          segments: 40,
-          rotationX: Math.PI / 2,
-          metalness: 0.32,
-          roughness: 0.28,
-        },
-      ),
-      cyl(
-        itemModelNode,
-        [washerDrumRadius * 0.74, washerDrumRadius * 0.74, 0.03],
-        [0, itemHeight * 0.47, depth * 0.545],
-        isDryer ? 2502715 : 3622485,
-        {
-          segments: 40,
-          rotationX: Math.PI / 2,
-          metalness: 0.08,
-          roughness: 0.22,
-        },
-      ),
-      cyl(
-        itemModelNode,
-        [itemWidth * 0.055, itemWidth * 0.055, 0.035],
-        [itemWidth * 0.27, itemHeight * 0.86, depth * 0.535],
-        furnitureDark,
-        {
-          segments: 24,
-          rotationX: Math.PI / 2,
-          metalness: 0.4,
-          roughness: 0.25,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.25, itemHeight * 0.035, 0.026],
-        [-itemWidth * 0.23, itemHeight * 0.86, depth * 0.535],
-        furnitureDark,
-        {
-          rounded: false,
-          roughness: 0.3,
-        },
-      ),
-      isDryer ||
-        box(
-          itemModelNode,
-          [itemWidth * 0.2, itemHeight * 0.055, 0.025],
-          [-itemWidth * 0.3, itemHeight * 0.12, depth * 0.525],
-          furnitureSoft,
-          {
-            rounded: false,
-            roughness: 0.42,
-          },
-        )
+      )
     return true
   } else if (modelItem.type === 'dishwasher') {
     box(itemModelNode, [itemWidth, itemHeight, depth], [0, itemHeight * 0.5, 0], furnitureLight, {
       rounded: false,
       metalness: 0.12,
       roughness: 0.48,
-    }),
-      box(
-        itemModelNode,
-        [itemWidth * 0.93, itemHeight * 0.74, 0.028],
-        [0, itemHeight * 0.46, depth * 0.515],
-        furnitureSoft,
-        {
-          rounded: false,
-          metalness: 0.08,
-          roughness: 0.44,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.93, itemHeight * 0.14, 0.032],
-        [0, itemHeight * 0.87, depth * 0.52],
-        furnitureDark,
-        {
-          rounded: false,
-          metalness: 0.18,
-          roughness: 0.3,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.58, itemHeight * 0.026, 0.034],
-        [0, itemHeight * 0.78, depth * 0.54],
-        furnitureDark,
-        {
-          rounded: false,
-          metalness: 0.5,
-          roughness: 0.22,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.9, itemHeight * 0.075, depth * 0.78],
-        [0, itemHeight * 0.038, -depth * 0.04],
-        furnitureDark,
-        {
-          rounded: false,
-          roughness: 0.4,
-        },
-      )
+    })
+    box(
+      itemModelNode,
+      [itemWidth * 0.93, itemHeight * 0.74, 0.028],
+      [0, itemHeight * 0.46, depth * 0.515],
+      furnitureSoft,
+      {
+        rounded: false,
+        metalness: 0.08,
+        roughness: 0.44,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.93, itemHeight * 0.14, 0.032],
+      [0, itemHeight * 0.87, depth * 0.52],
+      furnitureDark,
+      {
+        rounded: false,
+        metalness: 0.18,
+        roughness: 0.3,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.58, itemHeight * 0.026, 0.034],
+      [0, itemHeight * 0.78, depth * 0.54],
+      furnitureDark,
+      {
+        rounded: false,
+        metalness: 0.5,
+        roughness: 0.22,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.9, itemHeight * 0.075, depth * 0.78],
+      [0, itemHeight * 0.038, -depth * 0.04],
+      furnitureDark,
+      {
+        rounded: false,
+        roughness: 0.4,
+      },
+    )
     for (const dishwasherKnobRatio of [0.22, 0.31, 0.4])
       cyl(
         itemModelNode,
@@ -1551,52 +1555,46 @@ function buildLaundry(scope: ItemModelScope): boolean {
       rounded: false,
       metalness: 0.16,
       roughness: 0.42,
-    }),
-      box(
-        itemModelNode,
-        [itemWidth * 0.94, itemHeight * 0.9, 0.026],
-        [0, itemHeight * 0.5, depth * 0.515],
-        furnitureDark,
-        {
-          rounded: false,
-          metalness: 0.18,
-          roughness: 0.25,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.78, itemHeight * 0.56, 0.018],
-        [-itemWidth * 0.03, itemHeight * 0.42, depth * 0.54],
-        1515819,
-        {
-          rounded: false,
-          metalness: 0.12,
-          roughness: 0.18,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.72, itemHeight * 0.035, 0.038],
-        [-itemWidth * 0.03, itemHeight * 0.74, depth * 0.56],
-        furnitureSoft,
-        {
-          rounded: false,
-          metalness: 0.52,
-          roughness: 0.22,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.24, itemHeight * 0.075, 0.022],
-        [0, itemHeight * 0.86, depth * 0.545],
-        7706534,
-        {
-          rounded: false,
-          emissive: 7706534,
-          emissiveIntensity: 0.18,
-          roughness: 0.2,
-        },
-      )
+    })
+    box(
+      itemModelNode,
+      [itemWidth * 0.94, itemHeight * 0.9, 0.026],
+      [0, itemHeight * 0.5, depth * 0.515],
+      furnitureDark,
+      {
+        rounded: false,
+        metalness: 0.18,
+        roughness: 0.25,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.78, itemHeight * 0.56, 0.018],
+      [-itemWidth * 0.03, itemHeight * 0.42, depth * 0.54],
+      1515819,
+      {
+        rounded: false,
+        metalness: 0.12,
+        roughness: 0.18,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.72, itemHeight * 0.035, 0.038],
+      [-itemWidth * 0.03, itemHeight * 0.74, depth * 0.56],
+      furnitureSoft,
+      {
+        rounded: false,
+        metalness: 0.52,
+        roughness: 0.22,
+      },
+    )
+    box(itemModelNode, [itemWidth * 0.24, itemHeight * 0.075, 0.022], [0, itemHeight * 0.86, depth * 0.545], 7706534, {
+      rounded: false,
+      emissive: 7706534,
+      emissiveIntensity: 0.18,
+      roughness: 0.2,
+    })
     for (const steamovenHandleRatio of [-0.36, 0.36])
       cyl(
         itemModelNode,
@@ -1616,52 +1614,52 @@ function buildLaundry(scope: ItemModelScope): boolean {
       rounded: false,
       metalness: 0.12,
       roughness: 0.44,
-    }),
-      box(
-        itemModelNode,
-        [itemWidth * 0.93, itemHeight * 0.82, 0.025],
-        [0, itemHeight * 0.49, depth * 0.515],
-        furnitureDark,
-        {
-          rounded: false,
-          metalness: 0.16,
-          roughness: 0.24,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.62, itemHeight * 0.63, 0.018],
-        [-itemWidth * 0.13, itemHeight * 0.48, depth * 0.54],
-        1515819,
-        {
-          rounded: false,
-          metalness: 0.12,
-          roughness: 0.18,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.035, itemHeight * 0.54, 0.03],
-        [itemWidth * 0.19, itemHeight * 0.48, depth * 0.55],
-        furnitureSoft,
-        {
-          rounded: false,
-          metalness: 0.46,
-          roughness: 0.22,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.17, itemHeight * 0.1, 0.02],
-        [itemWidth * 0.36, itemHeight * 0.72, depth * 0.54],
-        7706534,
-        {
-          rounded: false,
-          emissive: 7706534,
-          emissiveIntensity: 0.16,
-          roughness: 0.2,
-        },
-      )
+    })
+    box(
+      itemModelNode,
+      [itemWidth * 0.93, itemHeight * 0.82, 0.025],
+      [0, itemHeight * 0.49, depth * 0.515],
+      furnitureDark,
+      {
+        rounded: false,
+        metalness: 0.16,
+        roughness: 0.24,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.62, itemHeight * 0.63, 0.018],
+      [-itemWidth * 0.13, itemHeight * 0.48, depth * 0.54],
+      1515819,
+      {
+        rounded: false,
+        metalness: 0.12,
+        roughness: 0.18,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.035, itemHeight * 0.54, 0.03],
+      [itemWidth * 0.19, itemHeight * 0.48, depth * 0.55],
+      furnitureSoft,
+      {
+        rounded: false,
+        metalness: 0.46,
+        roughness: 0.22,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.17, itemHeight * 0.1, 0.02],
+      [itemWidth * 0.36, itemHeight * 0.72, depth * 0.54],
+      7706534,
+      {
+        rounded: false,
+        emissive: 7706534,
+        emissiveIntensity: 0.16,
+        roughness: 0.2,
+      },
+    )
     for (const microwaveKnobRatio of [0.48, 0.34, 0.2])
       box(
         itemModelNode,
@@ -1685,71 +1683,65 @@ function buildLaundry(scope: ItemModelScope): boolean {
         segments: 36,
         roughness: 0.46,
       },
-    ),
-      cyl(
-        itemModelNode,
-        [ricecookerPotRadius * 0.94, ricecookerPotRadius * 0.94, itemHeight * 0.12],
-        [0, itemHeight * 0.77, 0],
-        furnitureSoft,
-        {
-          segments: 36,
-          roughness: 0.38,
-        },
-      ),
-      cyl(
-        itemModelNode,
-        [ricecookerPotRadius * 0.72, ricecookerPotRadius * 0.74, itemHeight * 0.035],
-        [0, itemHeight * 0.85, 0],
-        furnitureDark,
-        {
-          segments: 32,
-          metalness: 0.12,
-          roughness: 0.28,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.5, itemHeight * 0.16, 0.026],
-        [0, itemHeight * 0.42, depth * 0.47],
-        furnitureDark,
-        {
-          radius: Math.min(itemWidth, depth) * 0.04,
-          roughness: 0.28,
-        },
-      ),
-      box(itemModelNode, [itemWidth * 0.24, itemHeight * 0.06, 0.018], [0, itemHeight * 0.43, depth * 0.49], 7706534, {
-        rounded: false,
-        emissive: 7706534,
-        emissiveIntensity: 0.16,
-        roughness: 0.2,
-      }),
-      box(
-        itemModelNode,
-        [itemWidth * 0.05, itemHeight * 0.16, depth * 0.1],
-        [-itemWidth * 0.27, itemHeight * 0.86, 0],
-        furnitureDark,
-        {
-          roughness: 0.3,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.05, itemHeight * 0.16, depth * 0.1],
-        [itemWidth * 0.27, itemHeight * 0.86, 0],
-        furnitureDark,
-        {
-          roughness: 0.3,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.58, itemHeight * 0.055, depth * 0.1],
-        [0, itemHeight * 0.94, 0],
-        furnitureDark,
-        {
-          roughness: 0.3,
-        },
-      )
+    )
+    cyl(
+      itemModelNode,
+      [ricecookerPotRadius * 0.94, ricecookerPotRadius * 0.94, itemHeight * 0.12],
+      [0, itemHeight * 0.77, 0],
+      furnitureSoft,
+      {
+        segments: 36,
+        roughness: 0.38,
+      },
+    )
+    cyl(
+      itemModelNode,
+      [ricecookerPotRadius * 0.72, ricecookerPotRadius * 0.74, itemHeight * 0.035],
+      [0, itemHeight * 0.85, 0],
+      furnitureDark,
+      {
+        segments: 32,
+        metalness: 0.12,
+        roughness: 0.28,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.5, itemHeight * 0.16, 0.026],
+      [0, itemHeight * 0.42, depth * 0.47],
+      furnitureDark,
+      {
+        radius: Math.min(itemWidth, depth) * 0.04,
+        roughness: 0.28,
+      },
+    )
+    box(itemModelNode, [itemWidth * 0.24, itemHeight * 0.06, 0.018], [0, itemHeight * 0.43, depth * 0.49], 7706534, {
+      rounded: false,
+      emissive: 7706534,
+      emissiveIntensity: 0.16,
+      roughness: 0.2,
+    })
+    box(
+      itemModelNode,
+      [itemWidth * 0.05, itemHeight * 0.16, depth * 0.1],
+      [-itemWidth * 0.27, itemHeight * 0.86, 0],
+      furnitureDark,
+      {
+        roughness: 0.3,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.05, itemHeight * 0.16, depth * 0.1],
+      [itemWidth * 0.27, itemHeight * 0.86, 0],
+      furnitureDark,
+      {
+        roughness: 0.3,
+      },
+    )
+    box(itemModelNode, [itemWidth * 0.58, itemHeight * 0.055, depth * 0.1], [0, itemHeight * 0.94, 0], furnitureDark, {
+      roughness: 0.3,
+    })
     return true
   } else if (modelItem.type === 'rangehood') {
     box(
@@ -1762,35 +1754,35 @@ function buildLaundry(scope: ItemModelScope): boolean {
         metalness: 0.22,
         roughness: 0.42,
       },
-    ),
-      box(itemModelNode, [itemWidth, itemHeight * 0.22, depth], [0, itemHeight * 0.18, 0], furnitureLight, {
+    )
+    box(itemModelNode, [itemWidth, itemHeight * 0.22, depth], [0, itemHeight * 0.18, 0], furnitureLight, {
+      rounded: false,
+      metalness: 0.2,
+      roughness: 0.4,
+    })
+    box(
+      itemModelNode,
+      [itemWidth * 0.9, itemHeight * 0.07, depth * 0.8],
+      [0, itemHeight * 0.055, depth * 0.02],
+      furnitureDark,
+      {
         rounded: false,
-        metalness: 0.2,
-        roughness: 0.4,
-      }),
-      box(
-        itemModelNode,
-        [itemWidth * 0.9, itemHeight * 0.07, depth * 0.8],
-        [0, itemHeight * 0.055, depth * 0.02],
-        furnitureDark,
-        {
-          rounded: false,
-          metalness: 0.35,
-          roughness: 0.28,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.22, itemHeight * 0.035, 0.025],
-        [itemWidth * 0.3, itemHeight * 0.2, depth * 0.515],
-        furnitureSoft,
-        {
-          rounded: false,
-          emissive: furnitureSoft,
-          emissiveIntensity: 0.12,
-          roughness: 0.3,
-        },
-      )
+        metalness: 0.35,
+        roughness: 0.28,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.22, itemHeight * 0.035, 0.025],
+      [itemWidth * 0.3, itemHeight * 0.2, depth * 0.515],
+      furnitureSoft,
+      {
+        rounded: false,
+        emissive: furnitureSoft,
+        emissiveIntensity: 0.12,
+        roughness: 0.3,
+      },
+    )
     return true
   }
   return false
@@ -1827,30 +1819,30 @@ function buildLightingGlass(scope: ItemModelScope): boolean {
         metalness: 0.18,
         roughness: 0.46,
       },
-    ),
-      cyl(
-        itemModelNode,
-        [itemWidth * 0.11, itemWidth * 0.11, 0.035],
-        [0, itemHeight * 0.57, walllampMountZ - 0.012],
-        backgroundSettingsSnapshot.furnitureSoft,
-        {
-          segments: 24,
-          rotationX: Math.PI / 2,
-          metalness: 0.3,
-          roughness: 0.34,
-        },
-      ),
-      box(
-        itemModelNode,
-        [0.04, itemHeight * 0.2, depth * 0.28],
-        [0, itemHeight * 0.57, -depth * 0.3],
-        backgroundSettingsSnapshot.furniture,
-        {
-          ...walllampBracketOptions,
-          metalness: 0.18,
-          roughness: 0.46,
-        },
-      )
+    )
+    cyl(
+      itemModelNode,
+      [itemWidth * 0.11, itemWidth * 0.11, 0.035],
+      [0, itemHeight * 0.57, walllampMountZ - 0.012],
+      backgroundSettingsSnapshot.furnitureSoft,
+      {
+        segments: 24,
+        rotationX: Math.PI / 2,
+        metalness: 0.3,
+        roughness: 0.34,
+      },
+    )
+    box(
+      itemModelNode,
+      [0.04, itemHeight * 0.2, depth * 0.28],
+      [0, itemHeight * 0.57, -depth * 0.3],
+      backgroundSettingsSnapshot.furniture,
+      {
+        ...walllampBracketOptions,
+        metalness: 0.18,
+        roughness: 0.46,
+      },
+    )
     const walllampShadeMesh = new THREE.Mesh(
       new THREE.CylinderGeometry(itemWidth * 0.3, itemWidth * 0.19, itemHeight * 0.38, 24, 1, true),
       new THREE.MeshStandardMaterial({
@@ -1862,16 +1854,16 @@ function buildLightingGlass(scope: ItemModelScope): boolean {
         side: THREE.DoubleSide,
       }),
     )
-    walllampShadeMesh.position.set(0, itemHeight * 0.4, -depth * 0.16),
-      (walllampShadeMesh.castShadow = true),
-      (walllampShadeMesh.receiveShadow = true),
-      itemModelNode.add(walllampShadeMesh),
-      cyl(itemModelNode, [itemWidth * 0.15, itemWidth * 0.15, 0.025], [0, itemHeight * 0.19, -depth * 0.16], 16769707, {
-        segments: 24,
-        emissive: 16760156,
-        emissiveIntensity: 0.38,
-        roughness: 0.24,
-      })
+    walllampShadeMesh.position.set(0, itemHeight * 0.4, -depth * 0.16)
+    walllampShadeMesh.castShadow = true
+    walllampShadeMesh.receiveShadow = true
+    itemModelNode.add(walllampShadeMesh)
+    cyl(itemModelNode, [itemWidth * 0.15, itemWidth * 0.15, 0.025], [0, itemHeight * 0.19, -depth * 0.16], 16769707, {
+      segments: 24,
+      emissive: 16760156,
+      emissiveIntensity: 0.38,
+      roughness: 0.24,
+    })
     return true
   } else if (modelItem.type === 'glasspartition') {
     const glasspartitionFrameWidth = Math.min(Math.max(itemWidth * 0.018, 0.018), 0.035),
@@ -1902,35 +1894,35 @@ function buildLightingGlass(scope: ItemModelScope): boolean {
         receiveShadow: false,
         renderOrder: 6,
       },
-    ),
-      box(
-        itemModelNode,
-        [itemWidth, glasspartitionFrameWidth, glasspartitionFrameDepth],
-        [0, glasspartitionFrameWidth * 0.5, 0],
-        backgroundSettingsSnapshot.frame,
-        glasspartitionFrameOptions,
-      ),
-      box(
-        itemModelNode,
-        [itemWidth, glasspartitionFrameWidth, glasspartitionFrameDepth],
-        [0, itemHeight - glasspartitionFrameWidth * 0.5, 0],
-        backgroundSettingsSnapshot.frame,
-        glasspartitionFrameOptions,
-      ),
-      box(
-        itemModelNode,
-        [glasspartitionFrameWidth, itemHeight, glasspartitionFrameDepth],
-        [-itemWidth * 0.5 + glasspartitionFrameWidth * 0.5, itemHeight * 0.5, 0],
-        backgroundSettingsSnapshot.frame,
-        glasspartitionFrameOptions,
-      ),
-      box(
-        itemModelNode,
-        [glasspartitionFrameWidth, itemHeight, glasspartitionFrameDepth],
-        [itemWidth * 0.5 - glasspartitionFrameWidth * 0.5, itemHeight * 0.5, 0],
-        backgroundSettingsSnapshot.frame,
-        glasspartitionFrameOptions,
-      )
+    )
+    box(
+      itemModelNode,
+      [itemWidth, glasspartitionFrameWidth, glasspartitionFrameDepth],
+      [0, glasspartitionFrameWidth * 0.5, 0],
+      backgroundSettingsSnapshot.frame,
+      glasspartitionFrameOptions,
+    )
+    box(
+      itemModelNode,
+      [itemWidth, glasspartitionFrameWidth, glasspartitionFrameDepth],
+      [0, itemHeight - glasspartitionFrameWidth * 0.5, 0],
+      backgroundSettingsSnapshot.frame,
+      glasspartitionFrameOptions,
+    )
+    box(
+      itemModelNode,
+      [glasspartitionFrameWidth, itemHeight, glasspartitionFrameDepth],
+      [-itemWidth * 0.5 + glasspartitionFrameWidth * 0.5, itemHeight * 0.5, 0],
+      backgroundSettingsSnapshot.frame,
+      glasspartitionFrameOptions,
+    )
+    box(
+      itemModelNode,
+      [glasspartitionFrameWidth, itemHeight, glasspartitionFrameDepth],
+      [itemWidth * 0.5 - glasspartitionFrameWidth * 0.5, itemHeight * 0.5, 0],
+      backgroundSettingsSnapshot.frame,
+      glasspartitionFrameOptions,
+    )
     for (const glasspartitionHingeX of [-itemWidth * 0.34, itemWidth * 0.34])
       box(
         itemModelNode,
@@ -1968,85 +1960,74 @@ function buildLiving(scope: ItemModelScope): boolean {
       [itemWidth * 0.92, itemHeight * 0.28, depth * 0.72],
       [0, handlePositionY(itemHeight * 0.28), depth * 0.06],
       furniture,
-    ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.92, itemHeight * 0.55, depth * 0.18],
-        [0, handlePositionY(itemHeight * 0.56), -depth * 0.35],
-        furniture,
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.1, itemHeight * 0.48, depth * 0.75],
-        [-itemWidth * 0.46, handlePositionY(itemHeight * 0.39), depth * 0.03],
-        furniture,
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.1, itemHeight * 0.48, depth * 0.75],
-        [itemWidth * 0.46, handlePositionY(itemHeight * 0.39), depth * 0.03],
-        furniture,
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.42, itemHeight * 0.12, depth * 0.55],
-        [-itemWidth * 0.22, handlePositionY(itemHeight * 0.47), depth * 0.07],
-        furnitureSoft,
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.42, itemHeight * 0.12, depth * 0.55],
-        [itemWidth * 0.22, handlePositionY(itemHeight * 0.47), depth * 0.07],
-        furnitureSoft,
-      )
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.92, itemHeight * 0.55, depth * 0.18],
+      [0, handlePositionY(itemHeight * 0.56), -depth * 0.35],
+      furniture,
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.1, itemHeight * 0.48, depth * 0.75],
+      [-itemWidth * 0.46, handlePositionY(itemHeight * 0.39), depth * 0.03],
+      furniture,
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.1, itemHeight * 0.48, depth * 0.75],
+      [itemWidth * 0.46, handlePositionY(itemHeight * 0.39), depth * 0.03],
+      furniture,
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.42, itemHeight * 0.12, depth * 0.55],
+      [-itemWidth * 0.22, handlePositionY(itemHeight * 0.47), depth * 0.07],
+      furnitureSoft,
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.42, itemHeight * 0.12, depth * 0.55],
+      [itemWidth * 0.22, handlePositionY(itemHeight * 0.47), depth * 0.07],
+      furnitureSoft,
+    )
     return true
   } else if (modelItem.type === 'bed') {
-    box(itemModelNode, [itemWidth * 0.996, itemHeight * 0.3, depth * 0.996], [0, itemHeight * 0.15, 0], furnitureDark),
-      box(
-        itemModelNode,
-        [itemWidth * 0.96, itemHeight * 0.32, depth * 0.92],
-        [0, itemHeight * 0.43, depth * 0.03],
-        furnitureSoft,
-      ),
-      box(
-        itemModelNode,
-        [itemWidth, itemHeight * 0.95, depth * 0.09],
-        [0, itemHeight * 0.48, -depth * 0.455],
-        furniture,
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.38, itemHeight * 0.14, depth * 0.22],
-        [-itemWidth * 0.23, itemHeight * 0.66, -depth * 0.29],
-        furnitureLight,
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.38, itemHeight * 0.14, depth * 0.22],
-        [itemWidth * 0.23, itemHeight * 0.66, -depth * 0.29],
-        furnitureLight,
-      )
+    box(itemModelNode, [itemWidth * 0.996, itemHeight * 0.3, depth * 0.996], [0, itemHeight * 0.15, 0], furnitureDark)
+    box(
+      itemModelNode,
+      [itemWidth * 0.96, itemHeight * 0.32, depth * 0.92],
+      [0, itemHeight * 0.43, depth * 0.03],
+      furnitureSoft,
+    )
+    box(itemModelNode, [itemWidth, itemHeight * 0.95, depth * 0.09], [0, itemHeight * 0.48, -depth * 0.455], furniture)
+    box(
+      itemModelNode,
+      [itemWidth * 0.38, itemHeight * 0.14, depth * 0.22],
+      [-itemWidth * 0.23, itemHeight * 0.66, -depth * 0.29],
+      furnitureLight,
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.38, itemHeight * 0.14, depth * 0.22],
+      [itemWidth * 0.23, itemHeight * 0.66, -depth * 0.29],
+      furnitureLight,
+    )
     return true
   } else if (modelItem.type === 'nightstand') {
-    box(itemModelNode, [itemWidth, itemHeight * 0.78, depth], [0, itemHeight * 0.49, 0], furniture),
-      box(
-        itemModelNode,
-        [itemWidth * 1.04, itemHeight * 0.07, depth * 1.05],
-        [0, itemHeight * 0.91, 0],
-        furnitureSoft,
-        {
-          roughness: 0.5,
-        },
-      ),
-      box(itemModelNode, [itemWidth * 0.9, 0.014, depth * 1.01], [0, itemHeight * 0.63, depth * 0.01], furnitureDark, {
-        rounded: false,
-      }),
-      box(itemModelNode, [itemWidth * 0.9, 0.014, depth * 1.01], [0, itemHeight * 0.38, depth * 0.01], furnitureDark, {
-        rounded: false,
-      }),
-      box(itemModelNode, [itemWidth * 0.22, 0.022, 0.032], [0, itemHeight * 0.5, depth * 0.52], furnitureLight, {
-        metalness: 0.5,
-      })
+    box(itemModelNode, [itemWidth, itemHeight * 0.78, depth], [0, itemHeight * 0.49, 0], furniture)
+    box(itemModelNode, [itemWidth * 1.04, itemHeight * 0.07, depth * 1.05], [0, itemHeight * 0.91, 0], furnitureSoft, {
+      roughness: 0.5,
+    })
+    box(itemModelNode, [itemWidth * 0.9, 0.014, depth * 1.01], [0, itemHeight * 0.63, depth * 0.01], furnitureDark, {
+      rounded: false,
+    })
+    box(itemModelNode, [itemWidth * 0.9, 0.014, depth * 1.01], [0, itemHeight * 0.38, depth * 0.01], furnitureDark, {
+      rounded: false,
+    })
+    box(itemModelNode, [itemWidth * 0.22, 0.022, 0.032], [0, itemHeight * 0.5, depth * 0.52], furnitureLight, {
+      metalness: 0.5,
+    })
     for (const drawerOffsetX of [-0.38, 0.38])
       for (const drawerOffsetZ of [-0.35, 0.35])
         box(
@@ -2084,40 +2065,40 @@ function buildLiving(scope: ItemModelScope): boolean {
       Math.PI / 2,
       furnitureSoft,
       furnitureDark,
-    ),
-      addFurnitureAssembly(
-        itemModelNode,
-        doorWidth,
-        doorDepth,
-        doorHeight,
-        itemWidth * 0.37,
-        0,
-        -Math.PI / 2,
-        furnitureSoft,
-        furnitureDark,
-      ),
-      addFurnitureAssembly(
-        itemModelNode,
-        doorWidth,
-        doorDepth,
-        doorHeight,
-        0,
-        -depth * 0.35,
-        0,
-        furnitureSoft,
-        furnitureDark,
-      ),
-      addFurnitureAssembly(
-        itemModelNode,
-        doorWidth,
-        doorDepth,
-        doorHeight,
-        0,
-        depth * 0.35,
-        Math.PI,
-        furnitureSoft,
-        furnitureDark,
-      )
+    )
+    addFurnitureAssembly(
+      itemModelNode,
+      doorWidth,
+      doorDepth,
+      doorHeight,
+      itemWidth * 0.37,
+      0,
+      -Math.PI / 2,
+      furnitureSoft,
+      furnitureDark,
+    )
+    addFurnitureAssembly(
+      itemModelNode,
+      doorWidth,
+      doorDepth,
+      doorHeight,
+      0,
+      -depth * 0.35,
+      0,
+      furnitureSoft,
+      furnitureDark,
+    )
+    addFurnitureAssembly(
+      itemModelNode,
+      doorWidth,
+      doorDepth,
+      doorHeight,
+      0,
+      depth * 0.35,
+      Math.PI,
+      furnitureSoft,
+      furnitureDark,
+    )
     return true
   } else if (roundTableTypeSet.has(modelItem.type)) {
     const sinkRadius = Math.min(itemWidth, depth) * 0.32,
@@ -2127,52 +2108,52 @@ function buildLiving(scope: ItemModelScope): boolean {
       segments: 48,
       roughness: 0.5,
       metalness: 0.08,
-    }),
-      cyl(
+    })
+    cyl(
+      itemModelNode,
+      [Math.min(itemWidth, depth) * 0.22, Math.min(itemWidth, depth) * 0.3, itemHeight * 0.68],
+      [0, itemHeight * 0.43, 0],
+      furniture,
+      {
+        segments: 36,
+        roughness: 0.55,
+        metalness: 0.06,
+      },
+    )
+    cyl(
+      itemModelNode,
+      [Math.min(itemWidth, depth) * 0.34, Math.min(itemWidth, depth) * 0.34, itemHeight * 0.07],
+      [0, itemHeight * 0.045, 0],
+      furnitureDark,
+      {
+        segments: 40,
+        roughness: 0.42,
+        metalness: 0.12,
+      },
+    )
+    isTurntableRoundTable(modelItem) &&
+      (cyl(
         itemModelNode,
-        [Math.min(itemWidth, depth) * 0.22, Math.min(itemWidth, depth) * 0.3, itemHeight * 0.68],
-        [0, itemHeight * 0.43, 0],
-        furniture,
+        [sinkRadius * 0.58, sinkRadius * 0.58, Math.max(itemHeight * 0.035, 0.025)],
+        [0, sinkTopY + sinkDepth * 0.58, 0],
+        furnitureSoft,
         {
-          segments: 36,
-          roughness: 0.55,
-          metalness: 0.06,
+          segments: 48,
+          roughness: 0.48,
+          metalness: 0.08,
         },
       ),
       cyl(
         itemModelNode,
-        [Math.min(itemWidth, depth) * 0.34, Math.min(itemWidth, depth) * 0.34, itemHeight * 0.07],
-        [0, itemHeight * 0.045, 0],
+        [sinkRadius * 0.44, sinkRadius * 0.44, 0.018],
+        [0, sinkTopY + sinkDepth * 0.58 + 0.036, 0],
         furnitureDark,
         {
-          segments: 40,
-          roughness: 0.42,
+          segments: 48,
+          roughness: 0.32,
           metalness: 0.12,
         },
-      ),
-      isTurntableRoundTable(modelItem) &&
-        (cyl(
-          itemModelNode,
-          [sinkRadius * 0.58, sinkRadius * 0.58, Math.max(itemHeight * 0.035, 0.025)],
-          [0, sinkTopY + sinkDepth * 0.58, 0],
-          furnitureSoft,
-          {
-            segments: 48,
-            roughness: 0.48,
-            metalness: 0.08,
-          },
-        ),
-        cyl(
-          itemModelNode,
-          [sinkRadius * 0.44, sinkRadius * 0.44, 0.018],
-          [0, sinkTopY + sinkDepth * 0.58 + 0.036, 0],
-          furnitureDark,
-          {
-            segments: 48,
-            roughness: 0.32,
-            metalness: 0.12,
-          },
-        ))
+      ))
     const burnerWidth = Math.min(itemWidth * 0.17, 0.42),
       burnerDepth = Math.min(depth * 0.19, 0.44),
       burnerHeight = itemHeight * 1.15
@@ -2186,65 +2167,65 @@ function buildLiving(scope: ItemModelScope): boolean {
       Math.PI / 2,
       furnitureSoft,
       furnitureDark,
-    ),
-      addFurnitureAssembly(
-        itemModelNode,
-        burnerWidth,
-        burnerDepth,
-        burnerHeight,
-        itemWidth * 0.38,
-        0,
-        -Math.PI / 2,
-        furnitureSoft,
-        furnitureDark,
-      ),
-      addFurnitureAssembly(
-        itemModelNode,
-        burnerWidth,
-        burnerDepth,
-        burnerHeight,
-        0,
-        -depth * 0.38,
-        0,
-        furnitureSoft,
-        furnitureDark,
-      ),
-      addFurnitureAssembly(
-        itemModelNode,
-        burnerWidth,
-        burnerDepth,
-        burnerHeight,
-        0,
-        depth * 0.38,
-        Math.PI,
-        furnitureSoft,
-        furnitureDark,
-      )
+    )
+    addFurnitureAssembly(
+      itemModelNode,
+      burnerWidth,
+      burnerDepth,
+      burnerHeight,
+      itemWidth * 0.38,
+      0,
+      -Math.PI / 2,
+      furnitureSoft,
+      furnitureDark,
+    )
+    addFurnitureAssembly(
+      itemModelNode,
+      burnerWidth,
+      burnerDepth,
+      burnerHeight,
+      0,
+      -depth * 0.38,
+      0,
+      furnitureSoft,
+      furnitureDark,
+    )
+    addFurnitureAssembly(
+      itemModelNode,
+      burnerWidth,
+      burnerDepth,
+      burnerHeight,
+      0,
+      depth * 0.38,
+      Math.PI,
+      furnitureSoft,
+      furnitureDark,
+    )
     return true
   } else if (modelItem.type === 'bar') {
     box(itemModelNode, [itemWidth, itemHeight * 0.12, depth], [0, itemHeight * 0.94, 0], furnitureSoft, {
       roughness: 0.5,
-    }),
-      box(
-        itemModelNode,
-        [itemWidth * 0.92, itemHeight * 0.78, depth * 0.46],
-        [0, itemHeight * 0.45, -depth * 0.18],
-        furniture,
-        {
-          roughness: 0.65,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.86, itemHeight * 0.48, 0.035],
-        [0, itemHeight * 0.42, depth * 0.28],
-        furnitureDark,
-        {
-          rounded: false,
-          roughness: 0.48,
-        },
-      )
-    for (const burnerOffsetX of [-0.3, 0, 0.3])
+    })
+    box(
+      itemModelNode,
+      [itemWidth * 0.92, itemHeight * 0.78, depth * 0.46],
+      [0, itemHeight * 0.45, -depth * 0.18],
+      furniture,
+      {
+        roughness: 0.65,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.86, itemHeight * 0.48, 0.035],
+      [0, itemHeight * 0.42, depth * 0.28],
+      furnitureDark,
+      {
+        rounded: false,
+        roughness: 0.48,
+      },
+    )
+    for (const burnerOffsetX of [-0.3, 0, 0.3]) {
       cyl(
         itemModelNode,
         [depth * 0.14, depth * 0.14, 0.045],
@@ -2254,29 +2235,30 @@ function buildLiving(scope: ItemModelScope): boolean {
           segments: 28,
           roughness: 0.52,
         },
-      ),
-        cyl(
-          itemModelNode,
-          [0.025, 0.025, itemHeight * 0.62],
-          [itemWidth * burnerOffsetX, itemHeight * 0.34, depth * 0.52],
-          furnitureDark,
-          {
-            segments: 18,
-            metalness: 0.38,
-            roughness: 0.28,
-          },
-        ),
-        cyl(
-          itemModelNode,
-          [depth * 0.1, depth * 0.12, 0.035],
-          [itemWidth * burnerOffsetX, 0.018, depth * 0.52],
-          furnitureDark,
-          {
-            segments: 24,
-            metalness: 0.3,
-            roughness: 0.34,
-          },
-        )
+      )
+      cyl(
+        itemModelNode,
+        [0.025, 0.025, itemHeight * 0.62],
+        [itemWidth * burnerOffsetX, itemHeight * 0.34, depth * 0.52],
+        furnitureDark,
+        {
+          segments: 18,
+          metalness: 0.38,
+          roughness: 0.28,
+        },
+      )
+      cyl(
+        itemModelNode,
+        [depth * 0.1, depth * 0.12, 0.035],
+        [itemWidth * burnerOffsetX, 0.018, depth * 0.52],
+        furnitureDark,
+        {
+          segments: 24,
+          metalness: 0.3,
+          roughness: 0.34,
+        },
+      )
+    }
     return true
   } else if (modelItem.type === 'aquarium') {
     const baseCabinetHeight = Math.max(itemHeight * 0.52, 0.45),
@@ -2298,40 +2280,40 @@ function buildLiving(scope: ItemModelScope): boolean {
     box(itemModelNode, [itemWidth, baseCabinetHeight, depth], [0, baseCabinetHeight * 0.5, 0], furniture, {
       rounded: false,
       roughness: 0.56,
-    }),
-      box(itemModelNode, [itemWidth, 0.035, depth], [0, baseCabinetHeight, 0], backgroundSettingsSnapshot.frame, {
-        rounded: false,
-        metalness: 0.34,
-        roughness: 0.3,
-      }),
-      box(
-        itemModelNode,
-        [itemWidth - cabinetFrameSize * 2, upperCabinetHeight, cabinetFrameSize],
-        [0, baseCabinetTopY + upperCabinetHeight * 0.5, -depth * 0.5 + cabinetFrameSize * 0.5],
-        backgroundSettingsSnapshot.glass,
-        cabinetOptions,
-      ),
-      box(
-        itemModelNode,
-        [itemWidth - cabinetFrameSize * 2, upperCabinetHeight, cabinetFrameSize],
-        [0, baseCabinetTopY + upperCabinetHeight * 0.5, depth * 0.5 - cabinetFrameSize * 0.5],
-        backgroundSettingsSnapshot.glass,
-        cabinetOptions,
-      ),
-      box(
-        itemModelNode,
-        [cabinetFrameSize, upperCabinetHeight, depth - cabinetFrameSize * 2],
-        [-itemWidth * 0.5 + cabinetFrameSize * 0.5, baseCabinetTopY + upperCabinetHeight * 0.5, 0],
-        backgroundSettingsSnapshot.glass,
-        cabinetOptions,
-      ),
-      box(
-        itemModelNode,
-        [cabinetFrameSize, upperCabinetHeight, depth - cabinetFrameSize * 2],
-        [itemWidth * 0.5 - cabinetFrameSize * 0.5, baseCabinetTopY + upperCabinetHeight * 0.5, 0],
-        backgroundSettingsSnapshot.glass,
-        cabinetOptions,
-      )
+    })
+    box(itemModelNode, [itemWidth, 0.035, depth], [0, baseCabinetHeight, 0], backgroundSettingsSnapshot.frame, {
+      rounded: false,
+      metalness: 0.34,
+      roughness: 0.3,
+    })
+    box(
+      itemModelNode,
+      [itemWidth - cabinetFrameSize * 2, upperCabinetHeight, cabinetFrameSize],
+      [0, baseCabinetTopY + upperCabinetHeight * 0.5, -depth * 0.5 + cabinetFrameSize * 0.5],
+      backgroundSettingsSnapshot.glass,
+      cabinetOptions,
+    )
+    box(
+      itemModelNode,
+      [itemWidth - cabinetFrameSize * 2, upperCabinetHeight, cabinetFrameSize],
+      [0, baseCabinetTopY + upperCabinetHeight * 0.5, depth * 0.5 - cabinetFrameSize * 0.5],
+      backgroundSettingsSnapshot.glass,
+      cabinetOptions,
+    )
+    box(
+      itemModelNode,
+      [cabinetFrameSize, upperCabinetHeight, depth - cabinetFrameSize * 2],
+      [-itemWidth * 0.5 + cabinetFrameSize * 0.5, baseCabinetTopY + upperCabinetHeight * 0.5, 0],
+      backgroundSettingsSnapshot.glass,
+      cabinetOptions,
+    )
+    box(
+      itemModelNode,
+      [cabinetFrameSize, upperCabinetHeight, depth - cabinetFrameSize * 2],
+      [itemWidth * 0.5 - cabinetFrameSize * 0.5, baseCabinetTopY + upperCabinetHeight * 0.5, 0],
+      backgroundSettingsSnapshot.glass,
+      cabinetOptions,
+    )
     return true
   } else if (modelItem.type === 'coffeetable') {
     const handleKnobRadius = Math.min(itemWidth * 0.34, depth * 0.42),
@@ -2365,27 +2347,27 @@ function buildLiving(scope: ItemModelScope): boolean {
         segments: 48,
         roughness: 0.72,
       },
-    ),
-      cyl(
-        itemModelNode,
-        [handleKnobRadius, handleKnobRadius, knobCapDiameter],
-        [knobX, knobCapCenterY, knobZ],
-        furnitureLight,
-        {
-          segments: 48,
-          roughness: 0.9,
-        },
-      ),
-      cyl(
-        itemModelNode,
-        [handleSmallKnobRadius * 0.32, handleSmallKnobRadius * 0.52, smallKnobBaseY],
-        [smallKnobX, smallKnobBaseY * 0.5, smallKnobZ],
-        furnitureSoft,
-        {
-          segments: 40,
-          roughness: 0.82,
-        },
-      )
+    )
+    cyl(
+      itemModelNode,
+      [handleKnobRadius, handleKnobRadius, knobCapDiameter],
+      [knobX, knobCapCenterY, knobZ],
+      furnitureLight,
+      {
+        segments: 48,
+        roughness: 0.9,
+      },
+    )
+    cyl(
+      itemModelNode,
+      [handleSmallKnobRadius * 0.32, handleSmallKnobRadius * 0.52, smallKnobBaseY],
+      [smallKnobX, smallKnobBaseY * 0.5, smallKnobZ],
+      furnitureSoft,
+      {
+        segments: 40,
+        roughness: 0.82,
+      },
+    )
     const smallKnobBarDiameter = itemHeight * 0.07,
       smallKnobCapDiameter = itemHeight * 0.055,
       smallKnobBarCenterY = smallKnobBaseY + smallKnobBarDiameter * 0.5 + 0.001,
@@ -2399,17 +2381,17 @@ function buildLiving(scope: ItemModelScope): boolean {
         segments: 48,
         roughness: 0.72,
       },
-    ),
-      cyl(
-        itemModelNode,
-        [handleSmallKnobRadius, handleSmallKnobRadius, smallKnobCapDiameter],
-        [smallKnobX, smallKnobCapCenterY, smallKnobZ],
-        furnitureLight,
-        {
-          segments: 48,
-          roughness: 0.9,
-        },
-      )
+    )
+    cyl(
+      itemModelNode,
+      [handleSmallKnobRadius, handleSmallKnobRadius, smallKnobCapDiameter],
+      [smallKnobX, smallKnobCapCenterY, smallKnobZ],
+      furnitureLight,
+      {
+        segments: 48,
+        roughness: 0.9,
+      },
+    )
     return true
   } else if (modelItem.type === 'squarecoffeetable') {
     const drawerFrontHeight = Math.max(itemHeight * 0.22, 0.085),
@@ -2434,47 +2416,47 @@ function buildLiving(scope: ItemModelScope): boolean {
         roughness: 0.5,
         metalness: 0.02,
       },
-    ),
-      box(
-        itemModelNode,
-        [drawerSideWidth, drawerPanelHeight, depth * 0.92],
-        [-itemWidth * 0.5 + drawerSideWidth * 0.5, drawerTopOffset + drawerPanelHeight * 0.5, 0],
-        drawerFrontColor,
-        {
-          rounded: false,
-          roughness: 0.6,
-        },
-      ),
-      box(
-        itemModelNode,
-        [drawerSideWidth, drawerPanelHeight, depth * 0.92],
-        [itemWidth * 0.5 - drawerSideWidth * 0.5, drawerTopOffset + drawerPanelHeight * 0.5, 0],
-        drawerFrontColor,
-        {
-          rounded: false,
-          roughness: 0.6,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.86, drawerPanelHeight * 0.9, 0.035],
-        [0, drawerTopOffset + drawerPanelHeight * 0.52, -depth * 0.45],
-        drawerFrontColor,
-        {
-          rounded: false,
-          roughness: 0.75,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.86, drawerPanelHeight * 0.1, depth * 0.9],
-        [0, drawerTopOffset + drawerPanelHeight * 0.08, 0],
-        drawerFrontColor,
-        {
-          rounded: false,
-          roughness: 0.58,
-        },
-      )
+    )
+    box(
+      itemModelNode,
+      [drawerSideWidth, drawerPanelHeight, depth * 0.92],
+      [-itemWidth * 0.5 + drawerSideWidth * 0.5, drawerTopOffset + drawerPanelHeight * 0.5, 0],
+      drawerFrontColor,
+      {
+        rounded: false,
+        roughness: 0.6,
+      },
+    )
+    box(
+      itemModelNode,
+      [drawerSideWidth, drawerPanelHeight, depth * 0.92],
+      [itemWidth * 0.5 - drawerSideWidth * 0.5, drawerTopOffset + drawerPanelHeight * 0.5, 0],
+      drawerFrontColor,
+      {
+        rounded: false,
+        roughness: 0.6,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.86, drawerPanelHeight * 0.9, 0.035],
+      [0, drawerTopOffset + drawerPanelHeight * 0.52, -depth * 0.45],
+      drawerFrontColor,
+      {
+        rounded: false,
+        roughness: 0.75,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.86, drawerPanelHeight * 0.1, depth * 0.9],
+      [0, drawerTopOffset + drawerPanelHeight * 0.08, 0],
+      drawerFrontColor,
+      {
+        rounded: false,
+        roughness: 0.58,
+      },
+    )
     for (const drawerHandleX of [-drawerHandleOffset, 0, drawerHandleOffset]) {
       box(
         itemModelNode,
@@ -2516,8 +2498,8 @@ function buildLiving(scope: ItemModelScope): boolean {
             metalness: 0.02,
           },
         )
-        ;(legMesh.rotation.z = (legOffsetX < 0 ? -1 : 1) * 0.09),
-          (legMesh.rotation.x = (legOffsetZ < 0 ? -1 : 1) * 0.06)
+        legMesh.rotation.z = (legOffsetX < 0 ? -1 : 1) * 0.09
+        legMesh.rotation.x = (legOffsetZ < 0 ? -1 : 1) * 0.06
       }
     return true
   } else if (modelItem.type === 'chair') {
@@ -2557,14 +2539,14 @@ function buildMediaBath(scope: ItemModelScope): boolean {
           [(standLeg.topX + standLeg.footX) / 2, bodyBottomY / 2, (standLeg.topZ + standLeg.footZ) / 2],
           furnitureDark,
           { rounded: false, metalness: 0.5, roughness: 0.32 },
-        ),
-          box(
-            itemModelNode,
-            [legRadius * 4, legRadius * 1.2, legRadius * 4],
-            [standLeg.footX, legRadius * 0.6, standLeg.footZ],
-            furnitureDark,
-            { radius: legRadius * 0.6, metalness: 0.45, roughness: 0.3 },
-          )
+        )
+        box(
+          itemModelNode,
+          [legRadius * 4, legRadius * 1.2, legRadius * 4],
+          [standLeg.footX, legRadius * 0.6, standLeg.footZ],
+          furnitureDark,
+          { radius: legRadius * 0.6, metalness: 0.45, roughness: 0.3 },
+        )
       }
       box(
         itemModelNode,
@@ -2587,40 +2569,40 @@ function buildMediaBath(scope: ItemModelScope): boolean {
         radius: Math.min(tvBaseThickness, tvBaseDepth) * 0.22,
         metalness: 0.18,
         roughness: 0.32,
-      }),
-        box(
-          itemModelNode,
-          [itemWidth * 0.075, tvNeckHeight, Math.max(depth * 0.2, 0.06)],
-          [-itemWidth * 0.035, tvNeckY, -depth * 0.03],
-          furnitureDark,
-          {
-            rounded: false,
-            metalness: 0.2,
-            roughness: 0.3,
-          },
-        ),
-        box(
-          itemModelNode,
-          [itemWidth * 0.105, tvNeckHeight * 0.86, Math.max(depth * 0.12, 0.04)],
-          [itemWidth * 0.025, tvNeckY + tvNeckHeight * 0.02, depth * 0.015],
-          furnitureSoft,
-          {
-            rounded: false,
-            metalness: 0.35,
-            roughness: 0.28,
-          },
-        ),
-        box(
-          itemModelNode,
-          [itemWidth * 0.34, Math.max(itemHeight * 0.018, 0.025), Math.max(depth * 0.5, 0.2)],
-          [0, tvStandTopY * 0.76, depth * 0.04],
-          furnitureDark,
-          {
-            radius: 0.012,
-            metalness: 0.22,
-            roughness: 0.3,
-          },
-        )
+      })
+      box(
+        itemModelNode,
+        [itemWidth * 0.075, tvNeckHeight, Math.max(depth * 0.2, 0.06)],
+        [-itemWidth * 0.035, tvNeckY, -depth * 0.03],
+        furnitureDark,
+        {
+          rounded: false,
+          metalness: 0.2,
+          roughness: 0.3,
+        },
+      )
+      box(
+        itemModelNode,
+        [itemWidth * 0.105, tvNeckHeight * 0.86, Math.max(depth * 0.12, 0.04)],
+        [itemWidth * 0.025, tvNeckY + tvNeckHeight * 0.02, depth * 0.015],
+        furnitureSoft,
+        {
+          rounded: false,
+          metalness: 0.35,
+          roughness: 0.28,
+        },
+      )
+      box(
+        itemModelNode,
+        [itemWidth * 0.34, Math.max(itemHeight * 0.018, 0.025), Math.max(depth * 0.5, 0.2)],
+        [0, tvStandTopY * 0.76, depth * 0.04],
+        furnitureDark,
+        {
+          radius: 0.012,
+          metalness: 0.22,
+          roughness: 0.3,
+        },
+      )
       const tvFootSize = Math.max(Math.min(itemWidth, depth) * 0.045, 0.025)
       for (const tvFootX of [-tvBaseWidth * 0.42, tvBaseWidth * 0.42])
         for (const tvFootZ of [-tvBaseDepth * 0.34, tvBaseDepth * 0.34])
@@ -2652,29 +2634,29 @@ function buildMediaBath(scope: ItemModelScope): boolean {
             metalness: 0.2,
             roughness: 0.3,
           },
-        ),
-          box(
-            itemModelNode,
-            [itemWidth * 0.075, tvTabletopNeckHeight, Math.max(depth * 0.24, 0.05)],
-            [0, tvTabletopThickness + tvTabletopNeckHeight * 0.5, -depth * 0.03],
-            furnitureSoft,
-            {
-              rounded: false,
-              metalness: 0.34,
-              roughness: 0.28,
-            },
-          ),
-          box(
-            itemModelNode,
-            [itemWidth * 0.18, Math.max(itemHeight * 0.025, 0.022), Math.max(depth * 0.34, 0.08)],
-            [0, tvStandTopY, 0],
-            furnitureDark,
-            {
-              radius: 0.008,
-              metalness: 0.22,
-              roughness: 0.3,
-            },
-          )
+        )
+        box(
+          itemModelNode,
+          [itemWidth * 0.075, tvTabletopNeckHeight, Math.max(depth * 0.24, 0.05)],
+          [0, tvTabletopThickness + tvTabletopNeckHeight * 0.5, -depth * 0.03],
+          furnitureSoft,
+          {
+            rounded: false,
+            metalness: 0.34,
+            roughness: 0.28,
+          },
+        )
+        box(
+          itemModelNode,
+          [itemWidth * 0.18, Math.max(itemHeight * 0.025, 0.022), Math.max(depth * 0.34, 0.08)],
+          [0, tvStandTopY, 0],
+          furnitureDark,
+          {
+            radius: 0.008,
+            metalness: 0.22,
+            roughness: 0.3,
+          },
+        )
       }
     }
     box(itemModelNode, [itemWidth, bodyHeight, Math.max(depth * 0.28, 0.05)], [0, centerY, 0], furnitureDark, {
@@ -2684,19 +2666,19 @@ function buildMediaBath(scope: ItemModelScope): boolean {
     return true
   } else if (modelItem.type === 'vanity') {
     const vanityCounterY = Math.min(0.76, itemHeight * 0.5)
-    box(itemModelNode, [itemWidth, 0.075, depth], [0, vanityCounterY, 0], furniture),
-      box(
-        itemModelNode,
-        [itemWidth * 0.27, vanityCounterY * 0.82, depth * 0.88],
-        [-itemWidth * 0.34, vanityCounterY * 0.42, 0],
-        furniture,
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.27, vanityCounterY * 0.82, depth * 0.88],
-        [itemWidth * 0.34, vanityCounterY * 0.42, 0],
-        furniture,
-      )
+    box(itemModelNode, [itemWidth, 0.075, depth], [0, vanityCounterY, 0], furniture)
+    box(
+      itemModelNode,
+      [itemWidth * 0.27, vanityCounterY * 0.82, depth * 0.88],
+      [-itemWidth * 0.34, vanityCounterY * 0.42, 0],
+      furniture,
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.27, vanityCounterY * 0.82, depth * 0.88],
+      [itemWidth * 0.34, vanityCounterY * 0.42, 0],
+      furniture,
+    )
     for (const vanityFrontX of [-0.34, 0.34])
       for (const vanityFrontY of [0.23, 0.48])
         box(
@@ -2722,37 +2704,37 @@ function buildMediaBath(scope: ItemModelScope): boolean {
         roughness: 0.16,
         renderOrder: 6,
       },
-    ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.59, 0.045, 0.05],
-        [0, vanityCounterY + vanityMirrorHeight, -depth * 0.43],
-        furnitureLight,
-        {
-          metalness: 0.12,
-        },
-      ),
-      box(itemModelNode, [itemWidth * 0.59, 0.045, 0.05], [0, vanityCounterY, -depth * 0.43], furnitureLight, {
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.59, 0.045, 0.05],
+      [0, vanityCounterY + vanityMirrorHeight, -depth * 0.43],
+      furnitureLight,
+      {
         metalness: 0.12,
-      }),
-      box(
-        itemModelNode,
-        [0.045, vanityMirrorHeight, 0.05],
-        [-itemWidth * 0.295, vanityCounterY + vanityMirrorHeight * 0.5, -depth * 0.43],
-        furnitureLight,
-        {
-          metalness: 0.12,
-        },
-      ),
-      box(
-        itemModelNode,
-        [0.045, vanityMirrorHeight, 0.05],
-        [itemWidth * 0.295, vanityCounterY + vanityMirrorHeight * 0.5, -depth * 0.43],
-        furnitureLight,
-        {
-          metalness: 0.12,
-        },
-      )
+      },
+    )
+    box(itemModelNode, [itemWidth * 0.59, 0.045, 0.05], [0, vanityCounterY, -depth * 0.43], furnitureLight, {
+      metalness: 0.12,
+    })
+    box(
+      itemModelNode,
+      [0.045, vanityMirrorHeight, 0.05],
+      [-itemWidth * 0.295, vanityCounterY + vanityMirrorHeight * 0.5, -depth * 0.43],
+      furnitureLight,
+      {
+        metalness: 0.12,
+      },
+    )
+    box(
+      itemModelNode,
+      [0.045, vanityMirrorHeight, 0.05],
+      [itemWidth * 0.295, vanityCounterY + vanityMirrorHeight * 0.5, -depth * 0.43],
+      furnitureLight,
+      {
+        metalness: 0.12,
+      },
+    )
     return true
   }
   return false
@@ -2782,7 +2764,8 @@ function buildMisc(scope: ItemModelScope): boolean {
   } = scope
 
   if (lampItemTypeSet.has(modelItem.type)) {
-    addLightModel(itemModelNode, modelItem, modelShadowIds), addStripLightPreview(itemModelNode, modelItem)
+    addLightModel(itemModelNode, modelItem, modelShadowIds)
+    addStripLightPreview(itemModelNode, modelItem)
     return true
   } else if (modelItem.type === 'planlabel') {
     itemModelNode.add(createPlanLabel(modelItem))
@@ -2811,17 +2794,17 @@ function buildMisc(scope: ItemModelScope): boolean {
       box(itemModelNode, [itemWidth * 0.96, itemHeight * 0.38, depth * 0.9], [0, itemHeight * 0.28, 0], furniture, {
         roughness: 0.46,
         metalness: 0.18,
-      }),
-        box(
-          itemModelNode,
-          [itemWidth * 0.78, itemHeight * 0.42, depth * 0.48],
-          [0, itemHeight * 0.62, -depth * 0.03],
-          furnitureSoft,
-          {
-            roughness: 0.38,
-            metalness: 0.12,
-          },
-        )
+      })
+      box(
+        itemModelNode,
+        [itemWidth * 0.78, itemHeight * 0.42, depth * 0.48],
+        [0, itemHeight * 0.62, -depth * 0.03],
+        furnitureSoft,
+        {
+          roughness: 0.38,
+          metalness: 0.12,
+        },
+      )
       for (const curtainOffsetX of [-0.48, 0.48])
         for (const curtainOffsetZ of [-0.3, 0.3])
           box(
@@ -2896,35 +2879,35 @@ function buildMisc(scope: ItemModelScope): boolean {
           roughness: 0.72,
           metalness: 0.02,
         },
-      ),
-        box(
-          itemModelNode,
-          [panelTotalWidth * 1.06, Math.max(itemHeight * 0.025, 0.035), depth * 0.82],
-          [panelStartX + panelTotalWidth * 0.5, frameInset + framePanelHeight * 0.52, 0],
-          furnitureLight,
-          {
-            radius: 0.012,
-            roughness: 0.48,
-            metalness: 0.08,
-          },
-        )
+      )
+      box(
+        itemModelNode,
+        [panelTotalWidth * 1.06, Math.max(itemHeight * 0.025, 0.035), depth * 0.82],
+        [panelStartX + panelTotalWidth * 0.5, frameInset + framePanelHeight * 0.52, 0],
+        furnitureLight,
+        {
+          radius: 0.012,
+          roughness: 0.48,
+          metalness: 0.08,
+        },
+      )
     }
     resolvedCurtainPosition === 'left'
       ? addPanelRow(-itemWidth * 0.5, itemWidth * 0.24)
       : resolvedCurtainPosition === 'right'
         ? addPanelRow(itemWidth * 0.26, itemWidth * 0.24)
-        : (addPanelRow(-itemWidth * 0.5, itemWidth * 0.16), addPanelRow(itemWidth * 0.34, itemWidth * 0.16)),
-      isEmbeddedStage &&
-        itemModelNode.children.slice(modelChildCount).forEach((curtainChild: any, curtainChildIndex: any) => {
-          curtainChild.userData.curtainPart =
-            curtainChildIndex === 0
-              ? 'rod'
-              : curtainChildIndex < 3
-                ? 'cap'
-                : (curtainChildIndex - 3) % 9 < 7
-                  ? 'cloth'
-                  : 'band'
-        })
+        : (addPanelRow(-itemWidth * 0.5, itemWidth * 0.16), addPanelRow(itemWidth * 0.34, itemWidth * 0.16))
+    isEmbeddedStage &&
+      itemModelNode.children.slice(modelChildCount).forEach((curtainChild: any, curtainChildIndex: any) => {
+        curtainChild.userData.curtainPart =
+          curtainChildIndex === 0
+            ? 'rod'
+            : curtainChildIndex < 3
+              ? 'cap'
+              : (curtainChildIndex - 3) % 9 < 7
+                ? 'cloth'
+                : 'band'
+      })
     return true
   } else if (stairItemTypeSet.has(modelItem.type)) {
     if (modelItem.type === 'module-steps') {
@@ -2981,12 +2964,12 @@ function buildMisc(scope: ItemModelScope): boolean {
           rounded: false,
           roughness: 0.82,
         },
-      ),
-        box(itemModelNode, [itemWidth * 1.01, 0.018, slatStep * 0.94], [0, slatY + 0.009, slatZ], furnitureLight, {
-          rounded: false,
-          castShadow: false,
-          roughness: 0.72,
-        })
+      )
+      box(itemModelNode, [itemWidth * 1.01, 0.018, slatStep * 0.94], [0, slatY + 0.009, slatZ], furnitureLight, {
+        rounded: false,
+        castShadow: false,
+        roughness: 0.72,
+      })
     }
     return true
   }
@@ -3050,7 +3033,7 @@ function buildShowerBasin(scope: ItemModelScope): boolean {
       showerMetal,
       showerMetalOptions,
     )
-    for (const showerHeadX of [-itemWidth * 0.2, itemWidth * 0.2])
+    for (const showerHeadX of [-itemWidth * 0.2, itemWidth * 0.2]) {
       cyl(
         itemModelNode,
         [itemWidth * 0.055, itemWidth * 0.055, 0.045],
@@ -3062,14 +3045,15 @@ function buildShowerBasin(scope: ItemModelScope): boolean {
           metalness: 0.7,
           roughness: 0.2,
         },
-      ),
-        box(
-          itemModelNode,
-          [0.05, 0.05, depth * 0.13],
-          [showerHeadX, showerHeadY, showerRailZ + depth * 0.01],
-          showerMetal,
-          showerMetalOptions,
-        )
+      )
+      box(
+        itemModelNode,
+        [0.05, 0.05, depth * 0.13],
+        [showerHeadX, showerHeadY, showerRailZ + depth * 0.01],
+        showerMetal,
+        showerMetalOptions,
+      )
+    }
     box(
       itemModelNode,
       [0.045, itemHeight * 0.12, 0.045],
@@ -3089,58 +3073,46 @@ function buildShowerBasin(scope: ItemModelScope): boolean {
         showerMetal,
         showerMetalOptions,
       )
-    ;(showerSpoutMesh.rotation.x = Math.atan2(showerSpoutDeltaZ, showerSpoutDeltaY)),
-      box(
-        itemModelNode,
-        [0.055, itemHeight * 0.13, 0.055],
-        [0, itemHeight * 0.705, showerHeadPoint.z],
-        showerMetal,
-        showerMetalOptions,
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.34, 0.035, depth * 0.3],
-        [0, itemHeight * 0.64, showerHeadPoint.z + depth * 0.03],
-        showerMetal,
-        {
-          rounded: false,
-          metalness: 0.64,
-          roughness: 0.24,
-        },
-      )
+    showerSpoutMesh.rotation.x = Math.atan2(showerSpoutDeltaZ, showerSpoutDeltaY)
+    box(
+      itemModelNode,
+      [0.055, itemHeight * 0.13, 0.055],
+      [0, itemHeight * 0.705, showerHeadPoint.z],
+      showerMetal,
+      showerMetalOptions,
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.34, 0.035, depth * 0.3],
+      [0, itemHeight * 0.64, showerHeadPoint.z + depth * 0.03],
+      showerMetal,
+      {
+        rounded: false,
+        metalness: 0.64,
+        roughness: 0.24,
+      },
+    )
     return true
   } else if (modelItem.type === 'basin') {
-    box(itemModelNode, [itemWidth * 0.92, itemHeight * 0.72, depth * 0.9], [0, itemHeight * 0.36, 0], furniture),
-      box(itemModelNode, [itemWidth, 0.065, depth], [0, itemHeight * 0.75, 0], furnitureLight, {
-        roughness: 0.3,
-      }),
-      cyl(
-        itemModelNode,
-        [itemWidth * 0.25, itemWidth * 0.21, 0.08],
-        [0, itemHeight * 0.8, depth * 0.02],
-        furnitureSoft,
-        {
-          roughness: 0.28,
-        },
-      ),
-      cyl(itemModelNode, [0.018, 0.018, itemHeight * 0.2], [0, itemHeight * 0.9, -depth * 0.2], furnitureDark, {
-        metalness: 0.78,
-        roughness: 0.18,
-      }),
-      cyl(itemModelNode, [0.018, 0.018, depth * 0.2], [0, itemHeight * 0.99, -depth * 0.11], furnitureDark, {
-        rotationX: Math.PI / 2,
-        metalness: 0.78,
-        roughness: 0.18,
-      }),
-      box(
-        itemModelNode,
-        [0.012, itemHeight * 0.62, depth * 0.02],
-        [0, itemHeight * 0.34, depth * 0.46],
-        furnitureDark,
-        {
-          rounded: false,
-        },
-      )
+    box(itemModelNode, [itemWidth * 0.92, itemHeight * 0.72, depth * 0.9], [0, itemHeight * 0.36, 0], furniture)
+    box(itemModelNode, [itemWidth, 0.065, depth], [0, itemHeight * 0.75, 0], furnitureLight, {
+      roughness: 0.3,
+    })
+    cyl(itemModelNode, [itemWidth * 0.25, itemWidth * 0.21, 0.08], [0, itemHeight * 0.8, depth * 0.02], furnitureSoft, {
+      roughness: 0.28,
+    })
+    cyl(itemModelNode, [0.018, 0.018, itemHeight * 0.2], [0, itemHeight * 0.9, -depth * 0.2], furnitureDark, {
+      metalness: 0.78,
+      roughness: 0.18,
+    })
+    cyl(itemModelNode, [0.018, 0.018, depth * 0.2], [0, itemHeight * 0.99, -depth * 0.11], furnitureDark, {
+      rotationX: Math.PI / 2,
+      metalness: 0.78,
+      roughness: 0.18,
+    })
+    box(itemModelNode, [0.012, itemHeight * 0.62, depth * 0.02], [0, itemHeight * 0.34, depth * 0.46], furnitureDark, {
+      rounded: false,
+    })
     const basinMirrorTopY = itemHeight * 1.05,
       basinMirrorWidth = itemWidth * 0.72,
       basinMirrorHeight = 0.72,
@@ -3160,37 +3132,37 @@ function buildShowerBasin(scope: ItemModelScope): boolean {
         castShadow: false,
         renderOrder: 6,
       },
-    ),
-      box(itemModelNode, [basinMirrorWidth + 0.055, 0.035, 0.045], [0, basinMirrorTopY, basinMirrorZ], furnitureDark, {
+    )
+    box(itemModelNode, [basinMirrorWidth + 0.055, 0.035, 0.045], [0, basinMirrorTopY, basinMirrorZ], furnitureDark, {
+      metalness: 0.35,
+    })
+    box(
+      itemModelNode,
+      [basinMirrorWidth + 0.055, 0.035, 0.045],
+      [0, basinMirrorTopY + basinMirrorHeight, basinMirrorZ],
+      furnitureDark,
+      {
         metalness: 0.35,
-      }),
-      box(
-        itemModelNode,
-        [basinMirrorWidth + 0.055, 0.035, 0.045],
-        [0, basinMirrorTopY + basinMirrorHeight, basinMirrorZ],
-        furnitureDark,
-        {
-          metalness: 0.35,
-        },
-      ),
-      box(
-        itemModelNode,
-        [0.035, basinMirrorHeight, 0.045],
-        [-basinMirrorWidth * 0.5, basinMirrorTopY + basinMirrorHeight * 0.5, basinMirrorZ],
-        furnitureDark,
-        {
-          metalness: 0.35,
-        },
-      ),
-      box(
-        itemModelNode,
-        [0.035, basinMirrorHeight, 0.045],
-        [basinMirrorWidth * 0.5, basinMirrorTopY + basinMirrorHeight * 0.5, basinMirrorZ],
-        furnitureDark,
-        {
-          metalness: 0.35,
-        },
-      )
+      },
+    )
+    box(
+      itemModelNode,
+      [0.035, basinMirrorHeight, 0.045],
+      [-basinMirrorWidth * 0.5, basinMirrorTopY + basinMirrorHeight * 0.5, basinMirrorZ],
+      furnitureDark,
+      {
+        metalness: 0.35,
+      },
+    )
+    box(
+      itemModelNode,
+      [0.035, basinMirrorHeight, 0.045],
+      [basinMirrorWidth * 0.5, basinMirrorTopY + basinMirrorHeight * 0.5, basinMirrorZ],
+      furnitureDark,
+      {
+        metalness: 0.35,
+      },
+    )
     return true
   }
   return false
@@ -3227,30 +3199,30 @@ function buildStorageLower(scope: ItemModelScope): boolean {
       sideboardCounterTop = sideboardLowerBlockHeight + sideboardCounterThickness * 0.5
     box(itemModelNode, [itemWidth, sideboardCounterBottom, depth], [0, sideboardCounterBottom * 0.5, 0], furniture, {
       roughness: 0.58,
-    }),
-      box(itemModelNode, [itemWidth, 0.045, depth], [0, sideboardLowerBlockHeight, 0], furnitureSoft, {
-        roughness: 0.5,
-      }),
-      box(
-        itemModelNode,
-        [itemWidth, sideboardNicheTop - sideboardCounterTop, 0.045],
-        [0, (sideboardCounterTop + sideboardNicheTop) * 0.5, -depth * 0.46],
-        furniture,
-        {
-          rounded: false,
-          roughness: 0.62,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth, sideboardUpperBlockHeight, depth],
-        [0, sideboardNicheTop + sideboardUpperBlockHeight * 0.5, 0],
-        furniture,
-        {
-          roughness: 0.58,
-        },
-      )
-    for (const sideboardDoorOffset of [-0.33, 0, 0.33])
+    })
+    box(itemModelNode, [itemWidth, 0.045, depth], [0, sideboardLowerBlockHeight, 0], furnitureSoft, {
+      roughness: 0.5,
+    })
+    box(
+      itemModelNode,
+      [itemWidth, sideboardNicheTop - sideboardCounterTop, 0.045],
+      [0, (sideboardCounterTop + sideboardNicheTop) * 0.5, -depth * 0.46],
+      furniture,
+      {
+        rounded: false,
+        roughness: 0.62,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth, sideboardUpperBlockHeight, depth],
+      [0, sideboardNicheTop + sideboardUpperBlockHeight * 0.5, 0],
+      furniture,
+      {
+        roughness: 0.58,
+      },
+    )
+    for (const sideboardDoorOffset of [-0.33, 0, 0.33]) {
       box(
         itemModelNode,
         [sideboardDoorPanelWidth, sideboardLowerDoorHeight, 0.026],
@@ -3260,17 +3232,18 @@ function buildStorageLower(scope: ItemModelScope): boolean {
           rounded: false,
           roughness: 0.45,
         },
-      ),
-        box(
-          itemModelNode,
-          [sideboardDoorPanelWidth, sideboardUpperDoorHeight, 0.026],
-          [itemWidth * sideboardDoorOffset, sideboardNicheTop + sideboardUpperBlockHeight * 0.5, depth * 0.515],
-          sideboardDoorFrontColor,
-          {
-            rounded: false,
-            roughness: 0.45,
-          },
-        )
+      )
+      box(
+        itemModelNode,
+        [sideboardDoorPanelWidth, sideboardUpperDoorHeight, 0.026],
+        [itemWidth * sideboardDoorOffset, sideboardNicheTop + sideboardUpperBlockHeight * 0.5, depth * 0.515],
+        sideboardDoorFrontColor,
+        {
+          rounded: false,
+          roughness: 0.45,
+        },
+      )
+    }
     return true
   } else if (modelItem.type === 'shoecabinet') {
     const shoecabinetNominalHeight = Math.max(itemHeight, 1.9),
@@ -3293,34 +3266,34 @@ function buildStorageLower(scope: ItemModelScope): boolean {
         rounded: false,
         roughness: 0.62,
       },
-    ),
-      box(
-        itemModelNode,
-        [shoecabinetLeftColumnWidth, shoecabinetBenchBlockHeight * 0.56, depth * 0.92],
-        [shoecabinetLeftColumnX, shoecabinetBenchBlockHeight * 0.35, 0],
-        furniture,
-        {
-          roughness: 0.56,
-        },
-      ),
-      box(
-        itemModelNode,
-        [shoecabinetLeftColumnWidth * 1.02, 0.055, depth * 1.04],
-        [shoecabinetLeftColumnX, shoecabinetBenchBlockHeight * 0.67, 0],
-        shoecabinetTopColor,
-        {
-          roughness: 0.5,
-        },
-      ),
-      box(
-        itemModelNode,
-        [shoecabinetRightColumnWidth, shoecabinetUpperBlockHeight, depth],
-        [shoecabinetRightColumnX, shoecabinetUpperBlockHeight * 0.5, 0],
-        furniture,
-        {
-          roughness: 0.58,
-        },
-      )
+    )
+    box(
+      itemModelNode,
+      [shoecabinetLeftColumnWidth, shoecabinetBenchBlockHeight * 0.56, depth * 0.92],
+      [shoecabinetLeftColumnX, shoecabinetBenchBlockHeight * 0.35, 0],
+      furniture,
+      {
+        roughness: 0.56,
+      },
+    )
+    box(
+      itemModelNode,
+      [shoecabinetLeftColumnWidth * 1.02, 0.055, depth * 1.04],
+      [shoecabinetLeftColumnX, shoecabinetBenchBlockHeight * 0.67, 0],
+      shoecabinetTopColor,
+      {
+        roughness: 0.5,
+      },
+    )
+    box(
+      itemModelNode,
+      [shoecabinetRightColumnWidth, shoecabinetUpperBlockHeight, depth],
+      [shoecabinetRightColumnX, shoecabinetUpperBlockHeight * 0.5, 0],
+      furniture,
+      {
+        roughness: 0.58,
+      },
+    )
     for (const shoecabinetBenchHandleOffset of [-0.245, 0.245])
       box(
         itemModelNode,
@@ -3388,14 +3361,14 @@ function buildStorageLower(scope: ItemModelScope): boolean {
       )
     return true
   } else if (modelItem.type === 'cabinet') {
-    box(itemModelNode, [itemWidth, itemHeight, depth], [0, itemHeight / 2, 0], furniture),
-      box(itemModelNode, [0.018, itemHeight * 0.9, depth * 1.01], [0, itemHeight * 0.52, depth * 0.01], furnitureDark),
-      box(itemModelNode, [0.025, 0.16, 0.035], [-0.08, itemHeight * 0.55, depth * 0.515], furnitureLight, {
-        metalness: 0.55,
-      }),
-      box(itemModelNode, [0.025, 0.16, 0.035], [0.08, itemHeight * 0.55, depth * 0.515], furnitureLight, {
-        metalness: 0.55,
-      })
+    box(itemModelNode, [itemWidth, itemHeight, depth], [0, itemHeight / 2, 0], furniture)
+    box(itemModelNode, [0.018, itemHeight * 0.9, depth * 1.01], [0, itemHeight * 0.52, depth * 0.01], furnitureDark)
+    box(itemModelNode, [0.025, 0.16, 0.035], [-0.08, itemHeight * 0.55, depth * 0.515], furnitureLight, {
+      metalness: 0.55,
+    })
+    box(itemModelNode, [0.025, 0.16, 0.035], [0.08, itemHeight * 0.55, depth * 0.515], furnitureLight, {
+      metalness: 0.55,
+    })
     return true
   } else if (modelItem.type === 'glasscabinet') {
     const glasscabinetFrameThickness = Math.min(Math.max(Math.min(itemWidth, depth) * 0.1, 0.032), 0.058),
@@ -3457,28 +3430,28 @@ function buildStorageLower(scope: ItemModelScope): boolean {
       [-itemWidth * 0.5 + glasscabinetFrameThickness * 0.5, itemHeight * 0.5, 0],
       furniture,
       glasscabinetFrameOptions,
-    ),
-      box(
-        itemModelNode,
-        [glasscabinetFrameThickness, itemHeight, depth],
-        [itemWidth * 0.5 - glasscabinetFrameThickness * 0.5, itemHeight * 0.5, 0],
-        furniture,
-        glasscabinetFrameOptions,
-      ),
-      box(
-        itemModelNode,
-        [itemWidth, itemHeight, glasscabinetBackThickness + 0.004],
-        [0, itemHeight * 0.5, -depth * 0.5 + glasscabinetBackThickness * 0.5 - 0.002],
-        furniture,
-        glasscabinetFrameOptions,
-      ),
-      box(
-        itemModelNode,
-        [itemWidth, glasscabinetFrameThickness, depth],
-        [0, itemHeight - glasscabinetFrameThickness * 0.5, 0],
-        furniture,
-        glasscabinetFrameOptions,
-      )
+    )
+    box(
+      itemModelNode,
+      [glasscabinetFrameThickness, itemHeight, depth],
+      [itemWidth * 0.5 - glasscabinetFrameThickness * 0.5, itemHeight * 0.5, 0],
+      furniture,
+      glasscabinetFrameOptions,
+    )
+    box(
+      itemModelNode,
+      [itemWidth, itemHeight, glasscabinetBackThickness + 0.004],
+      [0, itemHeight * 0.5, -depth * 0.5 + glasscabinetBackThickness * 0.5 - 0.002],
+      furniture,
+      glasscabinetFrameOptions,
+    )
+    box(
+      itemModelNode,
+      [itemWidth, glasscabinetFrameThickness, depth],
+      [0, itemHeight - glasscabinetFrameThickness * 0.5, 0],
+      furniture,
+      glasscabinetFrameOptions,
+    )
     for (let glasscabinetShelfIndex = 0; glasscabinetShelfIndex < glasscabinetShelfCount; glasscabinetShelfIndex += 1)
       box(
         itemModelNode,
@@ -3531,8 +3504,8 @@ function buildStorageLower(scope: ItemModelScope): boolean {
           ...glasscabinetShelfOptions,
           roughness: 0.56,
         },
-      ),
-        (glasscabinetDoorCursor += glasscabinetDoorWidths[glasscabinetDoorIndex])
+      )
+      glasscabinetDoorCursor += glasscabinetDoorWidths[glasscabinetDoorIndex]
     }
     for (
       let glasscabinetColumnIndex = 0;
@@ -3557,30 +3530,30 @@ function buildStorageLower(scope: ItemModelScope): boolean {
         [glasscabinetColumnCenterX, glasscabinetTowerBaseY + glasscabinetTowerHeight * 0.5, glasscabinetFrontZ],
         backgroundSettingsSnapshot.glass,
         glasscabinetGlassOptions,
-      ),
+      )
+      box(
+        itemModelNode,
+        [glasscabinetMullionWidth, glasscabinetTowerHeight, 0.032],
+        [
+          glasscabinetColumnX + glasscabinetMullionWidth * 0.5,
+          glasscabinetTowerBaseY + glasscabinetTowerHeight * 0.5,
+          glasscabinetFrontZ + 0.009,
+        ],
+        furniture,
+        glasscabinetShelfOptions,
+      )
+      glasscabinetColumnIndex === glasscabinetColumnRatios.length - 1 &&
         box(
           itemModelNode,
           [glasscabinetMullionWidth, glasscabinetTowerHeight, 0.032],
           [
-            glasscabinetColumnX + glasscabinetMullionWidth * 0.5,
+            glasscabinetColumnX + glasscabinetColumnWidth - glasscabinetMullionWidth * 0.5,
             glasscabinetTowerBaseY + glasscabinetTowerHeight * 0.5,
             glasscabinetFrontZ + 0.009,
           ],
           furniture,
           glasscabinetShelfOptions,
-        ),
-        glasscabinetColumnIndex === glasscabinetColumnRatios.length - 1 &&
-          box(
-            itemModelNode,
-            [glasscabinetMullionWidth, glasscabinetTowerHeight, 0.032],
-            [
-              glasscabinetColumnX + glasscabinetColumnWidth - glasscabinetMullionWidth * 0.5,
-              glasscabinetTowerBaseY + glasscabinetTowerHeight * 0.5,
-              glasscabinetFrontZ + 0.009,
-            ],
-            furniture,
-            glasscabinetShelfOptions,
-          )
+        )
       const glasscabinetHandleWidth = Math.max(glasscabinetWindowWidth * 0.025, 0.007)
       box(
         itemModelNode,
@@ -3592,18 +3565,18 @@ function buildStorageLower(scope: ItemModelScope): boolean {
         ],
         14282227,
         glasscabinetHighlightOptions,
-      ),
-        box(
-          itemModelNode,
-          [glasscabinetWindowWidth * 0.34, Math.max(glasscabinetMullionWidth * 0.11, 0.004), 0.006],
-          [
-            glasscabinetColumnCenterX - glasscabinetWindowWidth * 0.18,
-            glasscabinetTowerBaseY + glasscabinetTowerHeight * 0.88,
-            glasscabinetFrontZ + 0.014,
-          ],
-          15267578,
-          glasscabinetHighlightOptions,
-        )
+      )
+      box(
+        itemModelNode,
+        [glasscabinetWindowWidth * 0.34, Math.max(glasscabinetMullionWidth * 0.11, 0.004), 0.006],
+        [
+          glasscabinetColumnCenterX - glasscabinetWindowWidth * 0.18,
+          glasscabinetTowerBaseY + glasscabinetTowerHeight * 0.88,
+          glasscabinetFrontZ + 0.014,
+        ],
+        15267578,
+        glasscabinetHighlightOptions,
+      )
     }
     box(
       itemModelNode,
@@ -3611,14 +3584,14 @@ function buildStorageLower(scope: ItemModelScope): boolean {
       [0, glasscabinetTowerBaseY + glasscabinetMullionWidth * 0.5, glasscabinetFrontZ + 0.009],
       furniture,
       glasscabinetShelfOptions,
-    ),
-      box(
-        itemModelNode,
-        [glasscabinetInnerWidth, glasscabinetMullionWidth, 0.032],
-        [0, itemHeight - glasscabinetFrameThickness - glasscabinetMullionWidth * 0.5, glasscabinetFrontZ + 0.009],
-        furniture,
-        glasscabinetShelfOptions,
-      )
+    )
+    box(
+      itemModelNode,
+      [glasscabinetInnerWidth, glasscabinetMullionWidth, 0.032],
+      [0, itemHeight - glasscabinetFrameThickness - glasscabinetMullionWidth * 0.5, glasscabinetFrontZ + 0.009],
+      furniture,
+      glasscabinetShelfOptions,
+    )
     const glasscabinetBottleColors = [14736852, 13025203, 10327434, 7301474, furnitureSoft, furnitureLight],
       glasscabinetBottleRow = (
         glasscabinetBottleColumnIndex: any,
@@ -3667,8 +3640,8 @@ function buildStorageLower(scope: ItemModelScope): boolean {
               roughness: 0.78,
               metalness: 0,
             },
-          ),
-            (glasscabinetBottleCursor += glasscabinetBottleEachWidth + glasscabinetBottleGap)
+          )
+          glasscabinetBottleCursor += glasscabinetBottleEachWidth + glasscabinetBottleGap
         }
       },
       glasscabinetPlatterRow = (
@@ -3710,10 +3683,10 @@ function buildStorageLower(scope: ItemModelScope): boolean {
             },
           )
       }
-    glasscabinetBottleRow(0, 1, 7, 0),
-      glasscabinetBottleRow(2, 2, 4, 2),
-      glasscabinetPlatterRow(0, 0, 3, 2),
-      glasscabinetPlatterRow(1, 2, 3, 4)
+    glasscabinetBottleRow(0, 1, 7, 0)
+    glasscabinetBottleRow(2, 2, 4, 2)
+    glasscabinetPlatterRow(0, 0, 3, 2)
+    glasscabinetPlatterRow(1, 2, 3, 4)
     for (const [glasscabinetJarColumnIndex, glasscabinetJarRowIndex, glasscabinetJarScale, glasscabinetJarColor] of [
       [1, 1, 0.16, 12169895],
       [0, 2, 0.075, 9406334],
@@ -3790,31 +3763,31 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
       [-itemWidth * 0.5 + bookcaseFrameThickness * 0.5, itemHeight * 0.5, 0],
       furniture,
       bookcaseFrameOptions,
-    ),
-      box(
-        itemModelNode,
-        [bookcaseFrameThickness, itemHeight, depth],
-        [itemWidth * 0.5 - bookcaseFrameThickness * 0.5, itemHeight * 0.5, 0],
-        furniture,
-        bookcaseFrameOptions,
-      ),
-      box(
-        itemModelNode,
-        [itemWidth, itemHeight, bookcaseBackThickness + 0.004],
-        [0, itemHeight * 0.5, -depth * 0.5 + bookcaseBackThickness * 0.5 - 0.002],
-        furniture,
-        bookcaseFrameOptions,
-      ),
-      box(
-        itemModelNode,
-        [bookcaseInnerWidth, itemHeight * bookcaseUpperRatio - bookcaseFrameThickness * 0.5, depth * 0.9],
-        [0, itemHeight * bookcaseUpperRatio * 0.5, -depth * 0.025],
-        furnitureSoft,
-        {
-          ...bookcaseFrameOptions,
-          roughness: 0.66,
-        },
-      )
+    )
+    box(
+      itemModelNode,
+      [bookcaseFrameThickness, itemHeight, depth],
+      [itemWidth * 0.5 - bookcaseFrameThickness * 0.5, itemHeight * 0.5, 0],
+      furniture,
+      bookcaseFrameOptions,
+    )
+    box(
+      itemModelNode,
+      [itemWidth, itemHeight, bookcaseBackThickness + 0.004],
+      [0, itemHeight * 0.5, -depth * 0.5 + bookcaseBackThickness * 0.5 - 0.002],
+      furniture,
+      bookcaseFrameOptions,
+    )
+    box(
+      itemModelNode,
+      [bookcaseInnerWidth, itemHeight * bookcaseUpperRatio - bookcaseFrameThickness * 0.5, depth * 0.9],
+      [0, itemHeight * bookcaseUpperRatio * 0.5, -depth * 0.025],
+      furnitureSoft,
+      {
+        ...bookcaseFrameOptions,
+        roughness: 0.66,
+      },
+    )
     for (const bookcaseShelfRatio of bookcaseShelfRatios)
       box(
         itemModelNode,
@@ -3863,21 +3836,21 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
           ...bookcaseFrameOptions,
           roughness: 0.55,
         },
-      ),
-        box(
-          itemModelNode,
-          [bookcaseRightDividerWidth, bookcaseDividerEachHeight, 0.026],
-          [
-            bookcaseDividerOffsetX + bookcaseDividerGap * 0.5 + bookcaseRightDividerWidth * 0.5,
-            bookcaseDividerY,
-            bookcaseFrontZ,
-          ],
-          furnitureSoft,
-          {
-            ...bookcaseFrameOptions,
-            roughness: 0.55,
-          },
-        )
+      )
+      box(
+        itemModelNode,
+        [bookcaseRightDividerWidth, bookcaseDividerEachHeight, 0.026],
+        [
+          bookcaseDividerOffsetX + bookcaseDividerGap * 0.5 + bookcaseRightDividerWidth * 0.5,
+          bookcaseDividerY,
+          bookcaseFrontZ,
+        ],
+        furnitureSoft,
+        {
+          ...bookcaseFrameOptions,
+          roughness: 0.55,
+        },
+      )
     }
     const bookcaseBackBraceHeight =
       itemHeight * (bookcaseShelfRatios[2] - bookcaseShelfRatios[1]) - bookcaseFrameThickness * 1.15
@@ -3936,8 +3909,8 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
           )
           bookcaseBookIndex === bookcaseRowCount - 1 &&
             bookcaseRowSeed % 2 === 1 &&
-            (bookcaseBookMesh.rotation.z = -0.07),
-            (bookcaseBookCursor += bookcaseBookWidthValue + bookcaseBookGap)
+            (bookcaseBookMesh.rotation.z = -0.07)
+          bookcaseBookCursor += bookcaseBookWidthValue + bookcaseBookGap
         }
       },
       bookcaseJarRow = (
@@ -3968,15 +3941,15 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
       availableHeight: itemHeight * 0.15,
       count: 5,
       seed: 2,
-    }),
-      bookcaseBookRow({
-        startX: bookcaseInnerWidth * 0.04,
-        maxWidth: bookcaseInnerWidth * 0.38,
-        shelfY: bookcaseFirstShelfY,
-        availableHeight: itemHeight * 0.16,
-        count: 7,
-        seed: 4,
-      })
+    })
+    bookcaseBookRow({
+      startX: bookcaseInnerWidth * 0.04,
+      maxWidth: bookcaseInnerWidth * 0.38,
+      shelfY: bookcaseFirstShelfY,
+      availableHeight: itemHeight * 0.16,
+      count: 7,
+      seed: 4,
+    })
     const bookcaseSecondShelfY = itemHeight * bookcaseShelfRatios[1] + bookcaseFrameThickness * 0.5
     bookcaseBookRow({
       startX: bookcaseLeftWingX + bookcaseFrameThickness * 0.6,
@@ -3994,28 +3967,28 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
       availableHeight: itemHeight * 0.14,
       count: 6,
       seed: 0,
-    }),
-      box(
-        itemModelNode,
-        [bookcaseRightBayWidth * 0.17, itemHeight * 0.12, 0.022],
-        [bookcaseRightBayX + bookcaseRightBayWidth * 0.27, bookcaseThirdShelfY + itemHeight * 0.065, depth * 0.22],
-        11972517,
-        {
-          rounded: false,
-          roughness: 0.5,
-        },
-      ),
-      box(
-        itemModelNode,
-        [bookcaseRightBayWidth * 0.125, itemHeight * 0.085, 0.026],
-        [bookcaseRightBayX + bookcaseRightBayWidth * 0.27, bookcaseThirdShelfY + itemHeight * 0.065, depth * 0.235],
-        7762283,
-        {
-          rounded: false,
-          roughness: 0.42,
-        },
-      ),
-      bookcaseJarRow(bookcaseRightBayCenterX, bookcaseThirdShelfY, bookcaseWingWidth * 0.48, 3, 3)
+    })
+    box(
+      itemModelNode,
+      [bookcaseRightBayWidth * 0.17, itemHeight * 0.12, 0.022],
+      [bookcaseRightBayX + bookcaseRightBayWidth * 0.27, bookcaseThirdShelfY + itemHeight * 0.065, depth * 0.22],
+      11972517,
+      {
+        rounded: false,
+        roughness: 0.5,
+      },
+    )
+    box(
+      itemModelNode,
+      [bookcaseRightBayWidth * 0.125, itemHeight * 0.085, 0.026],
+      [bookcaseRightBayX + bookcaseRightBayWidth * 0.27, bookcaseThirdShelfY + itemHeight * 0.065, depth * 0.235],
+      7762283,
+      {
+        rounded: false,
+        roughness: 0.42,
+      },
+    )
+    bookcaseJarRow(bookcaseRightBayCenterX, bookcaseThirdShelfY, bookcaseWingWidth * 0.48, 3, 3)
     const bookcaseFourthShelfY = itemHeight * bookcaseShelfRatios[3] + bookcaseFrameThickness * 0.5
     bookcaseJarRow(
       bookcaseRightBayX - bookcaseRightBayWidth * 0.22,
@@ -4023,28 +3996,28 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
       bookcaseRightBayWidth * 0.24,
       2,
       1,
-    ),
-      cyl(
-        itemModelNode,
-        [bookcaseRightBayWidth * 0.055, bookcaseRightBayWidth * 0.075, itemHeight * 0.12],
-        [bookcaseRightBayX - bookcaseRightBayWidth * 0.08, bookcaseFourthShelfY + itemHeight * 0.06, depth * 0.12],
-        5196615,
-        {
-          segments: 22,
-          roughness: 0.66,
-        },
-      ),
-      cyl(
-        itemModelNode,
-        [bookcaseRightBayWidth * 0.045, bookcaseRightBayWidth * 0.064, itemHeight * 0.15],
-        [bookcaseRightBayX + bookcaseRightBayWidth * 0.08, bookcaseFourthShelfY + itemHeight * 0.075, depth * 0.12],
-        6643802,
-        {
-          segments: 22,
-          roughness: 0.66,
-        },
-      ),
-      bookcaseJarRow(bookcaseRightBayCenterX, bookcaseFourthShelfY, bookcaseWingWidth * 0.5, 2, 4)
+    )
+    cyl(
+      itemModelNode,
+      [bookcaseRightBayWidth * 0.055, bookcaseRightBayWidth * 0.075, itemHeight * 0.12],
+      [bookcaseRightBayX - bookcaseRightBayWidth * 0.08, bookcaseFourthShelfY + itemHeight * 0.06, depth * 0.12],
+      5196615,
+      {
+        segments: 22,
+        roughness: 0.66,
+      },
+    )
+    cyl(
+      itemModelNode,
+      [bookcaseRightBayWidth * 0.045, bookcaseRightBayWidth * 0.064, itemHeight * 0.15],
+      [bookcaseRightBayX + bookcaseRightBayWidth * 0.08, bookcaseFourthShelfY + itemHeight * 0.075, depth * 0.12],
+      6643802,
+      {
+        segments: 22,
+        roughness: 0.66,
+      },
+    )
+    bookcaseJarRow(bookcaseRightBayCenterX, bookcaseFourthShelfY, bookcaseWingWidth * 0.5, 2, 4)
     return true
   } else if (modelItem.type === 'shelf') {
     const shelfPostSize = Math.min(Math.max(Math.min(itemWidth, depth) * 0.07, 0.028), 0.052),
@@ -4069,21 +4042,22 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
           furniture,
           shelfPostOptions,
         )
-    for (const shelfHeightRatio of [0.04, 0.26, 0.49, 0.72, 0.96])
+    for (const shelfHeightRatio of [0.04, 0.26, 0.49, 0.72, 0.96]) {
       box(
         itemModelNode,
         [itemWidth, shelfBoardThickness, shelfBoardDepth],
         [0, itemHeight * shelfHeightRatio, 0],
         shelfHeightRatio === 0.96 ? furnitureLight : furnitureSoft,
         shelfBoardOptions,
-      ),
-        box(
-          itemModelNode,
-          [itemWidth, shelfPostSize * 0.65, shelfPostSize],
-          [0, itemHeight * shelfHeightRatio, -depth * 0.5 + shelfPostSize * 0.5],
-          furniture,
-          shelfPostOptions,
-        )
+      )
+      box(
+        itemModelNode,
+        [itemWidth, shelfPostSize * 0.65, shelfPostSize],
+        [0, itemHeight * shelfHeightRatio, -depth * 0.5 + shelfPostSize * 0.5],
+        furniture,
+        shelfPostOptions,
+      )
+    }
     const shelfClearWidth = Math.max(itemWidth - shelfPostSize * 2, shelfPostSize),
       shelfTotalHeight = itemHeight * 0.84,
       shelfBraceLength = Math.hypot(shelfClearWidth, shelfTotalHeight)
@@ -4134,12 +4108,12 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
         topMesh = new THREE.Mesh(beamCapGeometry(THREE, beamJoint.top, beamHeight, false), beamCap),
         bottomMesh = new THREE.Mesh(beamCapGeometry(THREE, beamJoint.bottom, 0, true), beamCap)
       for (const part of [sideMesh, topMesh, bottomMesh]) {
-        ;(part.castShadow = part !== bottomMesh),
-          (part.receiveShadow = true),
-          (part.renderOrder = 4),
-          (part.userData.reflectionRole = 'wall'),
-          part.layers.set(lampsLayerIndex),
-          itemModelNode.add(part)
+        part.castShadow = part !== bottomMesh
+        part.receiveShadow = true
+        part.renderOrder = 4
+        part.userData.reflectionRole = 'wall'
+        part.layers.set(lampsLayerIndex)
+        itemModelNode.add(part)
       }
       tagMaterialThemeSlot(beamSide, 'wall')
       tagMaterialThemeSlot(beamCap, 'wall')
@@ -4153,14 +4127,14 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
       beamSide,
       beamSide,
     ])
-    ;(beamMesh.position.y = itemHeight * 0.5),
-      (beamMesh.castShadow = true),
-      (beamMesh.receiveShadow = true),
-      (beamMesh.renderOrder = 4),
-      (beamMesh.userData.reflectionRole = 'wall'),
-      beamMesh.layers.set(lampsLayerIndex),
-      tagMaterialThemeSlot(beamSide, 'wall'),
-      itemModelNode.add(beamMesh)
+    beamMesh.position.y = itemHeight * 0.5
+    beamMesh.castShadow = true
+    beamMesh.receiveShadow = true
+    beamMesh.renderOrder = 4
+    beamMesh.userData.reflectionRole = 'wall'
+    beamMesh.layers.set(lampsLayerIndex)
+    tagMaterialThemeSlot(beamSide, 'wall')
+    itemModelNode.add(beamMesh)
     return true
   } else if (modelItem.type === 'pillar') {
     /** 方柱是**闭合盒子**、`createWallSideMaterial` 又是 `DoubleSide` + `depthWrite: false`：同一个像素会先后叠到近面与远面两层，所以每层直接用 `wallOpacity`，叠出来的浓度正好等于墙面的膜厚（`1 - (1 - wallOpacity)²`，与 `wallFilmOpacity` 同值）。 */
@@ -4183,14 +4157,14 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
           ? [wallSideMaterial, wallSideMaterial, wallTopMaterial, wallSideMaterial, wallSideMaterial, wallSideMaterial]
           : [wallTopMaterial, wallSideMaterial],
       )
-    ;(pillarMesh.position.y = itemHeight * 0.5),
-      setWallGradientHeight(THREE, pillarMesh.geometry, 'y', itemHeight * 0.5, 1, itemHeight),
-      (pillarMesh.castShadow = true),
-      (pillarMesh.receiveShadow = true),
-      (pillarMesh.renderOrder = 4),
-      (pillarMesh.userData.reflectionRole = 'wall'),
-      pillarMesh.layers.set(lampsLayerIndex),
-      itemModelNode.add(pillarMesh)
+    pillarMesh.position.y = itemHeight * 0.5
+    setWallGradientHeight(THREE, pillarMesh.geometry, 'y', itemHeight * 0.5, 1, itemHeight)
+    pillarMesh.castShadow = true
+    pillarMesh.receiveShadow = true
+    pillarMesh.renderOrder = 4
+    pillarMesh.userData.reflectionRole = 'wall'
+    pillarMesh.layers.set(lampsLayerIndex)
+    itemModelNode.add(pillarMesh)
     return true
   } else if (modelItem.type === 'wallcabinet') {
     const wallcabinetLowerHeight = itemHeight * 0.28,
@@ -4209,53 +4183,53 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
       {
         rounded: false,
       },
-    ),
-      box(
-        itemModelNode,
-        [
-          wallcabinetInnerWidth,
-          wallcabinetCeilingY - wallcabinetBottomY - wallcabinetPanelThickness * 2,
-          wallcabinetPanelThickness,
-        ],
-        [0, (wallcabinetBottomY + wallcabinetCeilingY) / 2, -depth / 2 + wallcabinetPanelThickness / 2],
-        furniture,
-        {
-          rounded: false,
-          roughness: 0.62,
-        },
-      ),
-      box(itemModelNode, [wallcabinetInnerWidth, wallcabinetPanelThickness, depth], [0, 1.4, 0], furnitureSoft, {
+    )
+    box(
+      itemModelNode,
+      [
+        wallcabinetInnerWidth,
+        wallcabinetCeilingY - wallcabinetBottomY - wallcabinetPanelThickness * 2,
+        wallcabinetPanelThickness,
+      ],
+      [0, (wallcabinetBottomY + wallcabinetCeilingY) / 2, -depth / 2 + wallcabinetPanelThickness / 2],
+      furniture,
+      {
+        rounded: false,
+        roughness: 0.62,
+      },
+    )
+    box(itemModelNode, [wallcabinetInnerWidth, wallcabinetPanelThickness, depth], [0, 1.4, 0], furnitureSoft, {
+      rounded: false,
+      roughness: 0.5,
+    })
+    box(
+      itemModelNode,
+      [wallcabinetInnerWidth, wallcabinetPanelThickness, depth],
+      [0, wallcabinetCounterY, 0],
+      furnitureSoft,
+      {
         rounded: false,
         roughness: 0.5,
-      }),
-      box(
-        itemModelNode,
-        [wallcabinetInnerWidth, wallcabinetPanelThickness, depth],
-        [0, wallcabinetCounterY, 0],
-        furnitureSoft,
-        {
-          rounded: false,
-          roughness: 0.5,
-        },
-      ),
-      box(
-        itemModelNode,
-        [wallcabinetPanelThickness, wallcabinetTopY - wallcabinetBottomY, depth],
-        [-(itemWidth - wallcabinetPanelThickness) / 2, (wallcabinetBottomY + wallcabinetTopY) / 2, 0],
-        furniture,
-        {
-          rounded: false,
-        },
-      ),
-      box(
-        itemModelNode,
-        [wallcabinetPanelThickness, wallcabinetTopY - wallcabinetBottomY, depth],
-        [(itemWidth - wallcabinetPanelThickness) / 2, (wallcabinetBottomY + wallcabinetTopY) / 2, 0],
-        furniture,
-        {
-          rounded: false,
-        },
-      )
+      },
+    )
+    box(
+      itemModelNode,
+      [wallcabinetPanelThickness, wallcabinetTopY - wallcabinetBottomY, depth],
+      [-(itemWidth - wallcabinetPanelThickness) / 2, (wallcabinetBottomY + wallcabinetTopY) / 2, 0],
+      furniture,
+      {
+        rounded: false,
+      },
+    )
+    box(
+      itemModelNode,
+      [wallcabinetPanelThickness, wallcabinetTopY - wallcabinetBottomY, depth],
+      [(itemWidth - wallcabinetPanelThickness) / 2, (wallcabinetBottomY + wallcabinetTopY) / 2, 0],
+      furniture,
+      {
+        rounded: false,
+      },
+    )
     const wallcabinetDoorWidth = itemWidth * 0.31
     for (const wallcabinetDoorOffset of [-0.33, 0, 0.33])
       box(
@@ -4375,30 +4349,30 @@ function buildWaterTea(scope: ItemModelScope): boolean {
       rounded: false,
       metalness: 0.04,
       roughness: 0.4,
-    }),
-      box(
-        itemModelNode,
-        [itemWidth * 0.92, purifierBodyHeight * 0.27, 0.028],
-        [0, itemHeight * 0.76, depth * 0.515],
-        furnitureDark,
-        {
-          rounded: false,
-          metalness: 0.16,
-          roughness: 0.18,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.34, purifierBodyHeight * 0.045, 0.014],
-        [-itemWidth * 0.08, itemHeight * 0.79, depth * 0.54],
-        10470608,
-        {
-          rounded: false,
-          emissive: 10470608,
-          emissiveIntensity: 0.2,
-          roughness: 0.22,
-        },
-      )
+    })
+    box(
+      itemModelNode,
+      [itemWidth * 0.92, purifierBodyHeight * 0.27, 0.028],
+      [0, itemHeight * 0.76, depth * 0.515],
+      furnitureDark,
+      {
+        rounded: false,
+        metalness: 0.16,
+        roughness: 0.18,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.34, purifierBodyHeight * 0.045, 0.014],
+      [-itemWidth * 0.08, itemHeight * 0.79, depth * 0.54],
+      10470608,
+      {
+        rounded: false,
+        emissive: 10470608,
+        emissiveIntensity: 0.2,
+        roughness: 0.22,
+      },
+    )
     for (const purifierValveOffset of [-0.26, 0, 0.26])
       cyl(
         itemModelNode,
@@ -4412,7 +4386,7 @@ function buildWaterTea(scope: ItemModelScope): boolean {
           roughness: 0.28,
         },
       )
-    for (const purifierFootX of [-itemWidth * 0.2, itemWidth * 0.2])
+    for (const purifierFootX of [-itemWidth * 0.2, itemWidth * 0.2]) {
       cyl(
         itemModelNode,
         [0.014, 0.014, itemHeight * 0.12],
@@ -4423,13 +4397,14 @@ function buildWaterTea(scope: ItemModelScope): boolean {
           metalness: 0.46,
           roughness: 0.22,
         },
-      ),
-        cyl(itemModelNode, [0.024, 0.018, 0.035], [purifierFootX, itemHeight * 0.425, depth * 0.52], furnitureDark, {
-          segments: 18,
-          rotationX: Math.PI / 2,
-          metalness: 0.46,
-          roughness: 0.22,
-        })
+      )
+      cyl(itemModelNode, [0.024, 0.018, 0.035], [purifierFootX, itemHeight * 0.425, depth * 0.52], furnitureDark, {
+        segments: 18,
+        rotationX: Math.PI / 2,
+        metalness: 0.46,
+        roughness: 0.22,
+      })
+    }
     box(
       itemModelNode,
       [itemWidth * 0.68, itemHeight * 0.045, depth * 0.52],
@@ -4440,11 +4415,11 @@ function buildWaterTea(scope: ItemModelScope): boolean {
         metalness: 0.2,
         roughness: 0.3,
       },
-    ),
-      box(itemModelNode, [itemWidth * 0.42, 0.028, depth * 0.28], [0, itemHeight * 0.16, depth * 0.28], furnitureSoft, {
-        rounded: false,
-        roughness: 0.34,
-      })
+    )
+    box(itemModelNode, [itemWidth * 0.42, 0.028, depth * 0.28], [0, itemHeight * 0.16, depth * 0.28], furnitureSoft, {
+      rounded: false,
+      roughness: 0.34,
+    })
     return true
   } else if (modelItem.type === 'tea_bar_machine') {
     const teabarBaseHeight = itemHeight * 0.67,
@@ -4454,36 +4429,36 @@ function buildWaterTea(scope: ItemModelScope): boolean {
       rounded: false,
       roughness: 0.5,
       metalness: 0.04,
-    }),
-      box(
-        itemModelNode,
-        [itemWidth * 0.94, 0.028, depth * 1.02],
-        [0, teabarBaseHeight * 0.5, depth * 0.515],
-        furnitureDark,
-        {
-          rounded: false,
-          roughness: 0.34,
-        },
-      ),
-      box(itemModelNode, [itemWidth * 0.94, 0.032, depth * 1.02], [0, teabarBaseHeight, 0], furnitureSoft, {
+    })
+    box(
+      itemModelNode,
+      [itemWidth * 0.94, 0.028, depth * 1.02],
+      [0, teabarBaseHeight * 0.5, depth * 0.515],
+      furnitureDark,
+      {
         rounded: false,
-        roughness: 0.42,
-      }),
-      box(itemModelNode, [itemWidth * 0.94, itemHeight * 0.04, depth * 1.04], [0, teabarCounterY, 0], furnitureLight, {
+        roughness: 0.34,
+      },
+    )
+    box(itemModelNode, [itemWidth * 0.94, 0.032, depth * 1.02], [0, teabarBaseHeight, 0], furnitureSoft, {
+      rounded: false,
+      roughness: 0.42,
+    })
+    box(itemModelNode, [itemWidth * 0.94, itemHeight * 0.04, depth * 1.04], [0, teabarCounterY, 0], furnitureLight, {
+      rounded: false,
+      roughness: 0.36,
+      metalness: 0.1,
+    })
+    box(
+      itemModelNode,
+      [itemWidth * 0.92, teabarBackHeight, 0.032],
+      [0, teabarCounterY + teabarBackHeight * 0.5, -depth * 0.46],
+      furnitureSoft,
+      {
         rounded: false,
-        roughness: 0.36,
-        metalness: 0.1,
-      }),
-      box(
-        itemModelNode,
-        [itemWidth * 0.92, teabarBackHeight, 0.032],
-        [0, teabarCounterY + teabarBackHeight * 0.5, -depth * 0.46],
-        furnitureSoft,
-        {
-          rounded: false,
-          roughness: 0.56,
-        },
-      )
+        roughness: 0.56,
+      },
+    )
     for (const teabarPillarX of [-itemWidth * 0.46, itemWidth * 0.46])
       box(
         itemModelNode,
@@ -4518,18 +4493,18 @@ function buildWaterTea(scope: ItemModelScope): boolean {
           metalness: 0.2,
           roughness: 0.25,
         },
-      ),
-        cyl(
-          itemModelNode,
-          [0.012, 0.012, itemHeight * 0.11],
-          [teabarBottleX, itemHeight * 0.79, depth * 0.5],
-          furnitureDark,
-          {
-            segments: 18,
-            metalness: 0.48,
-            roughness: 0.22,
-          },
-        )
+      )
+      cyl(
+        itemModelNode,
+        [0.012, 0.012, itemHeight * 0.11],
+        [teabarBottleX, itemHeight * 0.79, depth * 0.5],
+        furnitureDark,
+        {
+          segments: 18,
+          metalness: 0.48,
+          roughness: 0.22,
+        },
+      )
       const teabarBottleSize = Math.min(itemWidth, depth) * 0.16
       cyl(
         itemModelNode,
@@ -4541,29 +4516,29 @@ function buildWaterTea(scope: ItemModelScope): boolean {
           metalness: 0.08,
           roughness: 0.34,
         },
-      ),
-        cyl(
-          itemModelNode,
-          [teabarBottleSize * 0.84, teabarBottleSize * 0.84, 0.016],
-          [teabarBottleX, itemHeight * 0.82, depth * 0.12],
-          furnitureDark,
-          {
-            segments: 28,
-            metalness: 0.18,
-            roughness: 0.28,
-          },
-        ),
-        box(
-          itemModelNode,
-          [itemWidth * 0.12, itemHeight * 0.06, 0.016],
-          [teabarBottleX, itemHeight * 0.77, depth * 0.3],
-          furnitureDark,
-          {
-            radius: 0.012,
-            metalness: 0.24,
-            roughness: 0.24,
-          },
-        )
+      )
+      cyl(
+        itemModelNode,
+        [teabarBottleSize * 0.84, teabarBottleSize * 0.84, 0.016],
+        [teabarBottleX, itemHeight * 0.82, depth * 0.12],
+        furnitureDark,
+        {
+          segments: 28,
+          metalness: 0.18,
+          roughness: 0.28,
+        },
+      )
+      box(
+        itemModelNode,
+        [itemWidth * 0.12, itemHeight * 0.06, 0.016],
+        [teabarBottleX, itemHeight * 0.77, depth * 0.3],
+        furnitureDark,
+        {
+          radius: 0.012,
+          metalness: 0.24,
+          roughness: 0.24,
+        },
+      )
     }
     box(itemModelNode, [itemWidth * 0.92, itemHeight * 0.055, depth * 0.82], [0, 0.028, 0], furnitureDark, {
       rounded: false,
@@ -4590,34 +4565,34 @@ function buildWorkspace(scope: ItemModelScope): boolean {
   } = scope
 
   if (modelItem.type === 'desk') {
-    box(itemModelNode, [itemWidth, itemHeight * 0.1, depth], [0, itemHeight * 0.93, 0], furniture),
-      box(
-        itemModelNode,
-        [itemWidth * 0.05, itemHeight * 0.88, depth * 0.82],
-        [-itemWidth * 0.44, itemHeight * 0.44, 0],
-        furnitureDark,
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.05, itemHeight * 0.88, depth * 0.82],
-        [itemWidth * 0.44, itemHeight * 0.44, 0],
-        furnitureDark,
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.34, itemHeight * 0.18, depth * 0.78],
-        [itemWidth * 0.22, itemHeight * 0.74, 0],
-        furniture,
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.27, 0.018, depth * 0.04],
-        [itemWidth * 0.22, itemHeight * 0.73, depth * 0.41],
-        furnitureLight,
-        {
-          metalness: 0.35,
-        },
-      )
+    box(itemModelNode, [itemWidth, itemHeight * 0.1, depth], [0, itemHeight * 0.93, 0], furniture)
+    box(
+      itemModelNode,
+      [itemWidth * 0.05, itemHeight * 0.88, depth * 0.82],
+      [-itemWidth * 0.44, itemHeight * 0.44, 0],
+      furnitureDark,
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.05, itemHeight * 0.88, depth * 0.82],
+      [itemWidth * 0.44, itemHeight * 0.44, 0],
+      furnitureDark,
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.34, itemHeight * 0.18, depth * 0.78],
+      [itemWidth * 0.22, itemHeight * 0.74, 0],
+      furniture,
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.27, 0.018, depth * 0.04],
+      [itemWidth * 0.22, itemHeight * 0.73, depth * 0.41],
+      furnitureLight,
+      {
+        metalness: 0.35,
+      },
+    )
     return true
   } else if (modelItem.type === 'desktop') {
     const desktopScreenWidth = itemWidth * 0.72,
@@ -4631,57 +4606,51 @@ function buildWorkspace(scope: ItemModelScope): boolean {
         rounded: false,
         roughness: 0.24,
       },
-    ),
-      box(
-        itemModelNode,
-        [desktopScreenWidth * 0.9, desktopScreenHeight * 0.84, 0.01],
-        [-itemWidth * 0.06, itemHeight * 0.66, -depth * 0.19],
-        659481,
-        {
-          rounded: false,
-          roughness: 0.18,
-          emissive: 1517112,
-          emissiveIntensity: 0.35,
-        },
-      ),
-      box(
-        itemModelNode,
-        [0.035, itemHeight * 0.24, 0.035],
-        [-itemWidth * 0.06, itemHeight * 0.25, -depth * 0.25],
-        furnitureDark,
-        {
-          metalness: 0.5,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.28, 0.025, depth * 0.3],
-        [-itemWidth * 0.06, 0.02, -depth * 0.22],
-        furnitureDark,
-        {
-          metalness: 0.42,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.58, 0.022, depth * 0.38],
-        [-itemWidth * 0.08, 0.025, depth * 0.24],
-        furnitureSoft,
-        {
-          rounded: false,
-          roughness: 0.5,
-        },
-      ),
-      box(
-        itemModelNode,
-        [itemWidth * 0.1, 0.035, depth * 0.22],
-        [itemWidth * 0.36, 0.028, depth * 0.24],
-        furnitureSoft,
-        {
-          radius: Math.min(itemWidth, depth) * 0.035,
-          roughness: 0.46,
-        },
-      )
+    )
+    box(
+      itemModelNode,
+      [desktopScreenWidth * 0.9, desktopScreenHeight * 0.84, 0.01],
+      [-itemWidth * 0.06, itemHeight * 0.66, -depth * 0.19],
+      659481,
+      {
+        rounded: false,
+        roughness: 0.18,
+        emissive: 1517112,
+        emissiveIntensity: 0.35,
+      },
+    )
+    box(
+      itemModelNode,
+      [0.035, itemHeight * 0.24, 0.035],
+      [-itemWidth * 0.06, itemHeight * 0.25, -depth * 0.25],
+      furnitureDark,
+      {
+        metalness: 0.5,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.28, 0.025, depth * 0.3],
+      [-itemWidth * 0.06, 0.02, -depth * 0.22],
+      furnitureDark,
+      {
+        metalness: 0.42,
+      },
+    )
+    box(
+      itemModelNode,
+      [itemWidth * 0.58, 0.022, depth * 0.38],
+      [-itemWidth * 0.08, 0.025, depth * 0.24],
+      furnitureSoft,
+      {
+        rounded: false,
+        roughness: 0.5,
+      },
+    )
+    box(itemModelNode, [itemWidth * 0.1, 0.035, depth * 0.22], [itemWidth * 0.36, 0.028, depth * 0.24], furnitureSoft, {
+      radius: Math.min(itemWidth, depth) * 0.035,
+      roughness: 0.46,
+    })
     return true
   } else if (modelItem.type === 'laptop') {
     box(itemModelNode, [itemWidth, 0.025, depth * 0.72], [0, 0.018, depth * 0.08], furniture, {
@@ -4699,16 +4668,16 @@ function buildWorkspace(scope: ItemModelScope): boolean {
         roughness: 0.25,
       },
     )
-    ;(laptopScreenMesh.rotation.x = -Math.PI * 0.08),
-      box(itemModelNode, [itemWidth * 0.86, itemHeight * 0.63, 0.01], [0, itemHeight * 0.43, -depth * 0.278], 659740, {
-        rounded: false,
-        emissive: 1585226,
-        emissiveIntensity: 0.38,
-        roughness: 0.18,
-      }),
-      box(itemModelNode, [itemWidth * 0.62, 0.009, depth * 0.34], [0, 0.035, depth * 0.12], furnitureDark, {
-        rounded: false,
-      })
+    laptopScreenMesh.rotation.x = -Math.PI * 0.08
+    box(itemModelNode, [itemWidth * 0.86, itemHeight * 0.63, 0.01], [0, itemHeight * 0.43, -depth * 0.278], 659740, {
+      rounded: false,
+      emissive: 1585226,
+      emissiveIntensity: 0.38,
+      roughness: 0.18,
+    })
+    box(itemModelNode, [itemWidth * 0.62, 0.009, depth * 0.34], [0, 0.035, depth * 0.12], furnitureDark, {
+      rounded: false,
+    })
     return true
   }
   return false

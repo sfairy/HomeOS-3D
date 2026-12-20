@@ -47,13 +47,13 @@ export function bootAppleInstallGuide(): void {
   ) {
     const isChromeIos = /CriOS\//.test(navigator.userAgent),
       triggerButton = document.createElement('button')
-    ;(triggerButton.className = 'apple-install-trigger'),
-      (triggerButton.type = 'button'),
-      (triggerButton.textContent = '添加到主屏幕')
+    triggerButton.className = 'apple-install-trigger'
+    triggerButton.type = 'button'
+    triggerButton.textContent = '添加到主屏幕'
     const dialogElement = document.createElement('dialog')
-    ;(dialogElement.className = 'apple-install-dialog'),
-      dialogElement.setAttribute('aria-labelledby', 'apple-install-title'),
-      (dialogElement.innerHTML = `
+    dialogElement.className = 'apple-install-dialog'
+    dialogElement.setAttribute('aria-labelledby', 'apple-install-title')
+    dialogElement.innerHTML = `
     <img class="apple-install-icon" src="${versionedAssetUrl('/static/assets/icons/homeos-icon-180-h5.png')}" alt="">
     <p class="apple-install-eyebrow">IPHONE \xB7 IPAD</p>
     <h2 id="apple-install-title">\u628A HomeOS \u653E\u5230\u4E3B\u5C4F\u5E55</h2>
@@ -64,8 +64,8 @@ export function bootAppleInstallGuide(): void {
       <li><b>3</b><div><strong>\u70B9\u51FB\u201C\u6DFB\u52A0\u201D</strong><p>\u56DE\u5230\u4E3B\u5C4F\u5E55\uFF0C\u70B9\u51FB HomeOS \u56FE\u6807\u8FDB\u5165\u9762\u677F\u3002</p></div></li>
     </ol>
     <p class="apple-install-footnote">\u9996\u6B21\u6253\u5F00\u82E5\u9700\u767B\u5F55\uFF0C\u4F7F\u7528\u8FD9\u53F0\u8BBE\u5907\u7684\u5BB6\u5EAD\u8D26\u53F7\u767B\u5F55\u5373\u53EF\u3002</p>
-    <button class="apple-install-done" type="button">\u77E5\u9053\u4E86\uFF0C\u8FDB\u5165\u9762\u677F</button>`),
-      document.body.append(triggerButton, dialogElement)
+    <button class="apple-install-done" type="button">\u77E5\u9053\u4E86\uFF0C\u8FDB\u5165\u9762\u677F</button>`
+    document.body.append(triggerButton, dialogElement)
     const openDialog = () => {
       dialogElement.open || dialogElement.showModal()
     }

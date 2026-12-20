@@ -25,9 +25,9 @@ from ..ha.routes import websocket_origin_allowed, websocket_viewer
 from ..router import NestRouter
 from ...dependencies import require_viewer_project
 from ...domains.license import features as feature_codes
-from ...domains.proxy.go2rtc_target import normalize_go2rtc_target
 from ...domains.proxy.ws_proxy import ssl_context_for
 from ...domains.studio3d.projects.schema import ProjectDraft
+from ...platform.core.http.go2rtc_target import normalize_go2rtc_target
 from ...platform.core.http.websocket_transport import send_websocket_handshake
 
 # websockets 只在真正中转摄像流时需要（导入链约 20 ms）；模块级 import 每次冷启动都算，别加回顶部。

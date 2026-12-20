@@ -19,7 +19,7 @@ import {
   unwrappedEntityState,
 } from './renderer-primitives'
 import { ClimateVisualSyncPayload, ComponentControllerElement, ComponentPayload } from './renderer-types'
-import { PanelRenderer } from './renderer'
+import type { PanelRenderer } from './renderer-types'
 import {
   airerPositionCalibration,
   airerVisualDrop,
@@ -228,36 +228,36 @@ export function showCustomPopup(
   customPopupModule: any,
   { preview: isCustomPopupPreview = false } = {},
 ) {
-  this.closeRuntimeDialog(),
-    (this.historyPopupGeneration += 1),
-    (this.activePopupId = String(customPopupModule?.id || '')),
-    this.connectRuntime()
+  this.closeRuntimeDialog()
+  this.historyPopupGeneration += 1
+  this.activePopupId = String(customPopupModule?.id || '')
+  this.connectRuntime()
   const customPopupDialog = domElement(document, 'dialog', 'hb-custom-popup-dialog')
   const customPopupCard = domElement(document, 'div', 'hb-custom-popup-card')
   const popupModules = customPopupModule.modules || [],
     popupLayoutMetrics = popupLayoutMetricsImpl(popupModules, customPopupModule.layout),
     popupWidth = popupLayoutMetrics.popupWidth,
     popupHeight = popupLayoutMetrics.popupHeight
-  ;(customPopupDialog.dataset.runtimeDialogLayout =
-    popupLayoutMetrics.rows === 1 && popupLayoutMetrics.columns === 2 ? 'compact' : 'fill'),
-    (customPopupCard.style.width = popupWidth + 'px'),
-    (customPopupCard.style.height = popupHeight + 'px'),
-    (customPopupCard.style.maxHeight = 'none')
+  customPopupDialog.dataset.runtimeDialogLayout =
+    popupLayoutMetrics.rows === 1 && popupLayoutMetrics.columns === 2 ? 'compact' : 'fill'
+  customPopupCard.style.width = popupWidth + 'px'
+  customPopupCard.style.height = popupHeight + 'px'
+  customPopupCard.style.maxHeight = 'none'
   const customPopupHeading = domElement(document, 'div', 'hb-custom-popup-heading')
   const customPopupTitleBox = document.createElement('div'),
     customPopupTitle = document.createElement('strong')
-  ;(customPopupTitle.textContent = customPopupModule.name || '组合弹窗'),
-    customPopupTitleBox.append(customPopupTitle),
-    customPopupDialog.setAttribute('aria-label', customPopupTitle.textContent)
+  customPopupTitle.textContent = customPopupModule.name || '组合弹窗'
+  customPopupTitleBox.append(customPopupTitle)
+  customPopupDialog.setAttribute('aria-label', customPopupTitle.textContent)
   const customPopupCloseButton = document.createElement('button')
-  ;(customPopupCloseButton.type = 'button'),
-    (customPopupCloseButton.textContent = '×'),
-    customPopupCloseButton.setAttribute('aria-label', '关闭组合弹窗'),
-    customPopupHeading.append(customPopupTitleBox, customPopupCloseButton)
+  customPopupCloseButton.type = 'button'
+  customPopupCloseButton.textContent = '×'
+  customPopupCloseButton.setAttribute('aria-label', '关闭组合弹窗')
+  customPopupHeading.append(customPopupTitleBox, customPopupCloseButton)
   const customPopupGrid = document.createElement('div')
-  ;(customPopupGrid.className = 'hb-custom-popup-grid'),
-    (customPopupGrid.style.gridTemplateColumns = 'repeat(' + popupLayoutMetrics.columns + ', minmax(0, 1fr))'),
-    (customPopupGrid.style.gridTemplateRows = 'repeat(' + popupLayoutMetrics.rows + ', minmax(0, 1fr))')
+  customPopupGrid.className = 'hb-custom-popup-grid'
+  customPopupGrid.style.gridTemplateColumns = 'repeat(' + popupLayoutMetrics.columns + ', minmax(0, 1fr))'
+  customPopupGrid.style.gridTemplateRows = 'repeat(' + popupLayoutMetrics.rows + ', minmax(0, 1fr))'
   const popupCleanupCallbacks: any = [],
     popupMediaSpeakerVisuals: any[] = [],
     popupControlPanels: any[] = [],
@@ -265,9 +265,8 @@ export function showCustomPopup(
     popupRefreshCallbacks: any = [],
     stateHandlerByPopupEntityId = new Map(),
     registerPopupStateHandler = (popupHandlerEntityId: any, popupHandlerCallback: any) => {
-      stateHandlerByPopupEntityId.has(popupHandlerEntityId) ||
-        stateHandlerByPopupEntityId.set(popupHandlerEntityId, []),
-        stateHandlerByPopupEntityId.get(popupHandlerEntityId).push(popupHandlerCallback)
+      stateHandlerByPopupEntityId.has(popupHandlerEntityId) || stateHandlerByPopupEntityId.set(popupHandlerEntityId, [])
+      stateHandlerByPopupEntityId.get(popupHandlerEntityId).push(popupHandlerCallback)
     }
   for (const [moduleIndex, popupModuleEntry] of popupModules.entries()) {
     const popupModuleOptions =
@@ -315,10 +314,10 @@ export function showCustomPopup(
       moduleEntityState = this.states.get(entityId),
       popupEntityState = moduleEntityState?.newState || moduleEntityState,
       popupModuleSection = document.createElement('section')
-    ;(popupModuleSection.className =
-      'hb-custom-popup-module hb-custom-popup-module--' + (moduleDeviceProfile.type || 'generic')),
-      (popupModuleSection.style.gridColumn = modulePlacement.x + 1 + ' / span ' + moduleColumnSpan),
-      (popupModuleSection.style.gridRow = modulePlacement.y + 1 + ' / span ' + modulePlacement.height)
+    popupModuleSection.className =
+      'hb-custom-popup-module hb-custom-popup-module--' + (moduleDeviceProfile.type || 'generic')
+    popupModuleSection.style.gridColumn = modulePlacement.x + 1 + ' / span ' + moduleColumnSpan
+    popupModuleSection.style.gridRow = modulePlacement.y + 1 + ' / span ' + modulePlacement.height
     const popupModuleHeading = domElement(document, 'div', 'hb-custom-popup-module-heading')
     const popupModuleTitle = document.createElement('strong')
     popupModuleTitle.textContent = popupModuleDialogTitle(moduleDeviceProfile, popupEntityState)
@@ -350,9 +349,9 @@ export function showCustomPopup(
       const bedPositionIcon = document.createElement('i')
       bedPositionIcon.setAttribute('aria-hidden', 'true')
       const bedPositionValueElement = document.createElement('strong')
-      ;(bedPositionValueElement.textContent = '—'),
-        bedPositionSection.append(bedPositionIcon, bedPositionValueElement),
-        popupModuleSection.append(bedPositionSection)
+      bedPositionValueElement.textContent = '—'
+      bedPositionSection.append(bedPositionIcon, bedPositionValueElement)
+      popupModuleSection.append(bedPositionSection)
     } else {
       if (moduleDeviceProfile.type === 'electric-bed') {
         popupModuleSection.classList.add('hb-custom-popup-module--electric-bed')
@@ -374,8 +373,8 @@ export function showCustomPopup(
         const electricBedModelArea = domElement(document, 'div', 'hb-electric-bed-model')
         for (const bedModelPart of ['mattress', 'back', 'waist', 'legs', 'base']) {
           const bedModelPartIcon = document.createElement('i')
-          ;(bedModelPartIcon.className = 'hb-electric-bed-' + bedModelPart),
-            electricBedModelArea.append(bedModelPartIcon)
+          bedModelPartIcon.className = 'hb-electric-bed-' + bedModelPart
+          electricBedModelArea.append(bedModelPartIcon)
         }
         const createBedAngleReadout = (anglePartName: any, anglePartLabel: any) => {
             const bedAngleReadoutElement = document.createElement('span')
@@ -433,22 +432,22 @@ export function showCustomPopup(
                 variant: controlVariantName,
               },
             )
-            bedControls.classList.add('hb-electric-bed-capability'),
-              bedControlSection.append(bedControlTitle, bedControls),
-              controlParentElement.append(bedControlSection),
-              popupCleanupCallbacks.push(() => bedControls.cleanupCapabilityDetails?.()),
-              registerPopupStateHandler(blockEntityId, (capabilityStateArg: any) =>
-                bedControls.syncCapabilityState?.(capabilityStateArg),
-              )
+            bedControls.classList.add('hb-electric-bed-capability')
+            bedControlSection.append(bedControlTitle, bedControls)
+            controlParentElement.append(bedControlSection)
+            popupCleanupCallbacks.push(() => bedControls.cleanupCapabilityDetails?.())
+            registerPopupStateHandler(blockEntityId, (capabilityStateArg: any) =>
+              bedControls.syncCapabilityState?.(capabilityStateArg),
+            )
           }
         if (bedModeValue) createBedControlBlock(bedModeControl, '模式', bedModeValue, 'electric-bed')
         else {
           const bedModeTitle = domElement(document, 'strong', null, '模式')
           const bedModeSelect = document.createElement('select')
-          ;(bedModeSelect.className = 'hb-capability-select'),
-            (bedModeSelect.disabled = true),
-            bedModeSelect.append(new Option('未识别到模式实体')),
-            bedModeControl.append(bedModeTitle, bedModeSelect)
+          bedModeSelect.className = 'hb-capability-select'
+          bedModeSelect.disabled = true
+          bedModeSelect.append(new Option('未识别到模式实体'))
+          bedModeControl.append(bedModeTitle, bedModeSelect)
         }
         const bedMemoryTitle = domElement(document, 'strong', null, '记忆姿势')
         const bedMemoryList = domElement(document, 'div', 'hb-electric-bed-memory-list')
@@ -465,26 +464,26 @@ export function showCustomPopup(
             continue
           }
           const bedMemoryButton = document.createElement('button')
-          ;(bedMemoryButton.type = 'button'),
-            (bedMemoryButton.className = 'hb-electric-bed-memory-button'),
-            (bedMemoryButton.textContent =
-              memoryMetadata?.name || memoryMetadata?.originalName || '记忆姿势 ' + (memoryIndex + 1)),
-            (bedMemoryButton.disabled = isCustomPopupPreview || !memorySlotEntityId),
-            bedMemoryButton.addEventListener('click', async () => {
-              if (!(isCustomPopupPreview || !memorySlotEntityId || bedMemoryButton.disabled)) {
-                bedMemoryButton.disabled = true
-                try {
-                  await this.callEntityService('button', 'press', memorySlotEntityId),
-                    bedMemoryButton.classList.add('is-success'),
-                    window.setTimeout(() => bedMemoryButton.classList.remove('is-success'), 900)
-                } catch (memoryPressError: any) {
-                  this.options.onError?.(memoryPressError)
-                } finally {
-                  bedMemoryButton.disabled = isCustomPopupPreview || !memorySlotEntityId
-                }
+          bedMemoryButton.type = 'button'
+          bedMemoryButton.className = 'hb-electric-bed-memory-button'
+          bedMemoryButton.textContent =
+            memoryMetadata?.name || memoryMetadata?.originalName || '记忆姿势 ' + (memoryIndex + 1)
+          bedMemoryButton.disabled = isCustomPopupPreview || !memorySlotEntityId
+          bedMemoryButton.addEventListener('click', async () => {
+            if (!(isCustomPopupPreview || !memorySlotEntityId || bedMemoryButton.disabled)) {
+              bedMemoryButton.disabled = true
+              try {
+                await this.callEntityService('button', 'press', memorySlotEntityId),
+                  bedMemoryButton.classList.add('is-success'),
+                  window.setTimeout(() => bedMemoryButton.classList.remove('is-success'), 900)
+              } catch (memoryPressError: any) {
+                this.options.onError?.(memoryPressError)
+              } finally {
+                bedMemoryButton.disabled = isCustomPopupPreview || !memorySlotEntityId
               }
-            }),
-            bedMemoryList.append(bedMemoryButton)
+            }
+          })
+          bedMemoryList.append(bedMemoryButton)
         }
         bedMemorySection.append(bedMemoryTitle, bedMemoryList)
         for (const bedAngleEntry of bedAngleControlEntries)
@@ -502,39 +501,39 @@ export function showCustomPopup(
             ) => {
               const bedAngleState = bedAngleEntityIds[angleRoleName],
                 angleCssValue = electricBedAngleCssValue(angleRoleName, bedAngleState)
-              ;(angleReadoutValue.textContent = formatElectricBedAngle(bedAngleState)),
-                angleCssValue !== null &&
-                  electricBedModelArea.style.setProperty('--hb-bed-' + angleRoleName + '-angle', angleCssValue)
+              angleReadoutValue.textContent = formatElectricBedAngle(bedAngleState)
+              angleCssValue !== null &&
+                electricBedModelArea.style.setProperty('--hb-bed-' + angleRoleName + '-angle', angleCssValue)
             }
-          applyBedAngle('backrest', electricBedModelArea, backrestReadoutElement.value),
-            applyBedAngle('waist', electricBedModelArea, waistReadoutElement.value),
-            applyBedAngle('leg', electricBedModelArea, legsReadoutElement.value),
-            (popupModuleStatus.textContent = '已连接')
+          applyBedAngle('backrest', electricBedModelArea, backrestReadoutElement.value)
+          applyBedAngle('waist', electricBedModelArea, waistReadoutElement.value)
+          applyBedAngle('leg', electricBedModelArea, legsReadoutElement.value)
+          popupModuleStatus.textContent = '已连接'
         }
         for (const bedAngleEntityId of [bedRoles.backrest, bedRoles.leg, bedRoles.waist].filter(Boolean))
           registerPopupStateHandler(bedAngleEntityId, syncBedAngle)
-        syncBedAngle(),
-          electricBedBodyElement.append(
-            bedModeControl,
-            electricBedVisualElement,
-            bedMemorySection,
-            bedAngleControlsSection,
-          ),
-          popupModuleSection.append(electricBedBodyElement)
+        syncBedAngle()
+        electricBedBodyElement.append(
+          bedModeControl,
+          electricBedVisualElement,
+          bedMemorySection,
+          bedAngleControlsSection,
+        )
+        popupModuleSection.append(electricBedBodyElement)
       } else {
         if (moduleDeviceProfile.type === 'camera') {
           const popupCameraVisualElement = document.createElement('section')
-          ;(popupCameraVisualElement.className = 'hb-camera-device-visual hb-custom-camera-device-visual'),
-            popupCameraVisualElement.setAttribute('aria-hidden', 'true')
+          popupCameraVisualElement.className = 'hb-camera-device-visual hb-custom-camera-device-visual'
+          popupCameraVisualElement.setAttribute('aria-hidden', 'true')
           const popupCameraMountIcon = domElement(document, 'i', 'hb-camera-device-mount')
           const popupCameraArmIcon = domElement(document, 'i', 'hb-camera-device-arm')
           const popupCameraBody = domElement(document, 'div', 'hb-camera-device-body')
           const popupCameraLensIcon = domElement(document, 'i', 'hb-camera-device-lens')
           const popupCameraLedIcon = document.createElement('i')
-          ;(popupCameraLedIcon.className = 'hb-camera-device-led'),
-            popupCameraBody.append(popupCameraLensIcon, popupCameraLedIcon),
-            popupCameraVisualElement.append(popupCameraMountIcon, popupCameraArmIcon, popupCameraBody),
-            popupModuleHeading.append(popupCameraVisualElement)
+          popupCameraLedIcon.className = 'hb-camera-device-led'
+          popupCameraBody.append(popupCameraLensIcon, popupCameraLedIcon)
+          popupCameraVisualElement.append(popupCameraMountIcon, popupCameraArmIcon, popupCameraBody)
+          popupModuleHeading.append(popupCameraVisualElement)
           let popupCameraMotionTimeoutId = 0,
             popupCameraMotionAnimation: any = null,
             popupCameraPreviousAngle = 0
@@ -562,53 +561,53 @@ export function showCustomPopup(
               popupCameraLensIcon.style.setProperty(
                 '--hb-camera-lens-shift',
                 (popupCameraTargetAngle / 23) * 2.5 + 'px',
-              ),
-                popupCameraMotionAnimation?.cancel(),
-                (popupCameraMotionAnimation = popupCameraBody.animate(
-                  [
-                    {
-                      transform: formatPopupCameraTilt(popupCameraPreviousAngle, 0),
-                      offset: 0,
-                    },
-                    {
-                      transform: formatPopupCameraTilt(popupCameraOvershootAngle, popupCameraJitterAmount),
-                      offset: 0.78,
-                    },
-                    {
-                      transform: formatPopupCameraTilt(popupCameraTargetAngle, popupCameraJitterAmount * 0.35),
-                      offset: 1,
-                    },
-                  ],
+              )
+              popupCameraMotionAnimation?.cancel()
+              popupCameraMotionAnimation = popupCameraBody.animate(
+                [
                   {
-                    duration: jitterDuration,
-                    easing: 'cubic-bezier(.2,.72,.22,1)',
-                    fill: 'forwards',
-                  },
-                )),
-                popupCameraMotionAnimation.addEventListener(
-                  'finish',
-                  () => {
-                    ;(popupCameraPreviousAngle = popupCameraTargetAngle),
-                      (popupCameraBody.style.transform = formatPopupCameraTilt(
-                        popupCameraPreviousAngle,
-                        popupCameraJitterAmount * 0.35,
-                      )),
-                      popupCameraMotionAnimation?.cancel(),
-                      (popupCameraMotionAnimation = null)
-                    const popupCameraReturnDelayMs =
-                      Math.random() < 0.22 ? 180 + Math.random() * 260 : 680 + Math.random() * 1500
-                    popupCameraMotionTimeoutId = window.setTimeout(popupCameraTiltTick, popupCameraReturnDelayMs)
+                    transform: formatPopupCameraTilt(popupCameraPreviousAngle, 0),
+                    offset: 0,
                   },
                   {
-                    once: true,
+                    transform: formatPopupCameraTilt(popupCameraOvershootAngle, popupCameraJitterAmount),
+                    offset: 0.78,
                   },
-                )
+                  {
+                    transform: formatPopupCameraTilt(popupCameraTargetAngle, popupCameraJitterAmount * 0.35),
+                    offset: 1,
+                  },
+                ],
+                {
+                  duration: jitterDuration,
+                  easing: 'cubic-bezier(.2,.72,.22,1)',
+                  fill: 'forwards',
+                },
+              )
+              popupCameraMotionAnimation.addEventListener(
+                'finish',
+                () => {
+                  ;(popupCameraPreviousAngle = popupCameraTargetAngle),
+                    (popupCameraBody.style.transform = formatPopupCameraTilt(
+                      popupCameraPreviousAngle,
+                      popupCameraJitterAmount * 0.35,
+                    )),
+                    popupCameraMotionAnimation?.cancel(),
+                    (popupCameraMotionAnimation = null)
+                  const popupCameraReturnDelayMs =
+                    Math.random() < 0.22 ? 180 + Math.random() * 260 : 680 + Math.random() * 1500
+                  popupCameraMotionTimeoutId = window.setTimeout(popupCameraTiltTick, popupCameraReturnDelayMs)
+                },
+                {
+                  once: true,
+                },
+              )
             }
           window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
-            (popupCameraMotionTimeoutId = window.setTimeout(popupCameraTiltTick, 620)),
-            popupCleanupCallbacks.push(() => {
-              window.clearTimeout(popupCameraMotionTimeoutId), popupCameraMotionAnimation?.cancel()
-            })
+            (popupCameraMotionTimeoutId = window.setTimeout(popupCameraTiltTick, 620))
+          popupCleanupCallbacks.push(() => {
+            window.clearTimeout(popupCameraMotionTimeoutId), popupCameraMotionAnimation?.cancel()
+          })
           const popupCameraStage = createPopupCameraStage({
             preview: isCustomPopupPreview,
             entityId,
@@ -641,22 +640,20 @@ export function showCustomPopup(
             const lineChartCurrentLabel = document.createElement('strong'),
               lineChartCurrentUnitElement = document.createElement('small'),
               chartValueColor = String(lineChartModuleOptions.properties?.valueColor || '#dce1e5')
-            ;(lineChartCurrentLabel.style.color = chartValueColor),
-              (lineChartCurrentUnitElement.style.color = chartValueColor),
-              lineChartCurrentOutputElement.append(lineChartCurrentLabel, lineChartCurrentUnitElement),
-              popupModuleHeading.append(lineChartCurrentOutputElement)
+            lineChartCurrentLabel.style.color = chartValueColor
+            lineChartCurrentUnitElement.style.color = chartValueColor
+            lineChartCurrentOutputElement.append(lineChartCurrentLabel, lineChartCurrentUnitElement)
+            popupModuleHeading.append(lineChartCurrentOutputElement)
             const syncLineChart = (chartStateArg: any) => {
                 const float = Number.parseFloat(chartStateArg?.state)
-                ;(lineChartCurrentLabel.textContent = Number.isFinite(float)
+                lineChartCurrentLabel.textContent = Number.isFinite(float)
                   ? formatLineChartValue(float, lineChartModuleOptions.properties?.statePrecision)
-                  : chartStateArg?.state || '--'),
-                  (lineChartCurrentUnitElement.textContent = String(
-                    chartStateArg?.attributes?.unit_of_measurement || '',
-                  )),
-                  lineChartCurrentOutputElement.setAttribute(
-                    'aria-label',
-                    '当前数值 ' + lineChartCurrentLabel.textContent + lineChartCurrentUnitElement.textContent,
-                  )
+                  : chartStateArg?.state || '--'
+                lineChartCurrentUnitElement.textContent = String(chartStateArg?.attributes?.unit_of_measurement || '')
+                lineChartCurrentOutputElement.setAttribute(
+                  'aria-label',
+                  '当前数值 ' + lineChartCurrentLabel.textContent + lineChartCurrentUnitElement.textContent,
+                )
               },
               lineChartStateOptions = {
                 states: this.states,
@@ -677,10 +674,10 @@ export function showCustomPopup(
                 )
                   return
                 const nextLineChartDetails = renderLineChartDetails(lineChartModuleOptions, lineChartStateOptions)
-                lineChartPanel.cleanupLineChartHover?.(),
-                  lineChartPanel.replaceWith(nextLineChartDetails),
-                  (lineChartPanel = nextLineChartDetails),
-                  syncLineChartState()
+                lineChartPanel.cleanupLineChartHover?.()
+                lineChartPanel.replaceWith(nextLineChartDetails)
+                lineChartPanel = nextLineChartDetails
+                syncLineChartState()
               },
               scheduleChartRefresh = (chartRefreshDelayMs = 700) => {
                 chartRefreshTimer ||
@@ -696,17 +693,17 @@ export function showCustomPopup(
                 lineChartPanel.style.getPropertyValue('--hb-chart-current-color') || '#68cc3e',
               )
             }
-            syncLineChart(popupEntityState),
-              syncLineChartState(),
-              registerPopupStateHandler(entityId, (lineChartStateArg: any) => {
-                syncLineChart(lineChartStateArg),
-                  lineChartPanel.syncLineChartState?.(lineChartStateArg),
-                  syncLineChartState()
-              }),
-              popupCleanupCallbacks.push(() => {
-                window.clearTimeout(chartRefreshTimer), lineChartPanel.cleanupLineChartHover?.()
-              }),
-              popupModuleSection.append(lineChartPanel)
+            syncLineChart(popupEntityState)
+            syncLineChartState()
+            registerPopupStateHandler(entityId, (lineChartStateArg: any) => {
+              syncLineChart(lineChartStateArg),
+                lineChartPanel.syncLineChartState?.(lineChartStateArg),
+                syncLineChartState()
+            })
+            popupCleanupCallbacks.push(() => {
+              window.clearTimeout(chartRefreshTimer), lineChartPanel.cleanupLineChartHover?.()
+            })
+            popupModuleSection.append(lineChartPanel)
           } else {
             if (moduleDeviceProfile.type === 'switch') {
               let currentModuleState = popupEntityState,
@@ -730,25 +727,25 @@ export function showCustomPopup(
                   unavailable: isModuleUnavailable,
                   pending: isModuleTogglePending && toggleStatusValue !== 'success',
                   success: toggleStatusValue === 'success',
-                }),
-                  (popupModuleStatus.textContent = isModuleUnavailable
-                    ? '当前不可用'
-                    : isMomentaryButton
-                      ? toggleStatusValue === 'success'
-                        ? '执行成功'
-                        : isModuleTogglePending
-                          ? '正在执行'
-                          : '按下执行'
-                      : isModuleOn
-                        ? '已开启'
-                        : '已关闭'),
-                  popupModuleStatus.classList.toggle(
-                    'is-live',
-                    (isMomentaryButton ? isModuleTogglePending || toggleStatusValue === 'success' : isModuleOn) &&
-                      !isModuleUnavailable,
-                  )
+                })
+                popupModuleStatus.textContent = isModuleUnavailable
+                  ? '当前不可用'
+                  : isMomentaryButton
+                    ? toggleStatusValue === 'success'
+                      ? '执行成功'
+                      : isModuleTogglePending
+                        ? '正在执行'
+                        : '按下执行'
+                    : isModuleOn
+                      ? '已开启'
+                      : '已关闭'
+                popupModuleStatus.classList.toggle(
+                  'is-live',
+                  (isMomentaryButton ? isModuleTogglePending || toggleStatusValue === 'success' : isModuleOn) &&
+                    !isModuleUnavailable,
+                )
               }
-              ;(togglePressHandler = async () => {
+              togglePressHandler = async () => {
                 if (
                   isCustomPopupPreview ||
                   isModuleTogglePending ||
@@ -782,29 +779,29 @@ export function showCustomPopup(
                     (toggleStatusValue = 'idle'),
                     syncPopupModuleState(currentModuleState)
                 }
-              }),
-                syncPopupModuleState(popupEntityState),
-                registerPopupStateHandler(entityId, syncPopupModuleState),
-                popupModuleSection.append(switchVisual.visual)
+              }
+              syncPopupModuleState(popupEntityState)
+              registerPopupStateHandler(entityId, syncPopupModuleState)
+              popupModuleSection.append(switchVisual.visual)
             } else {
               if (moduleDeviceProfile.type === 'light') {
                 let popupBathLightControl: any = null
                 popupModuleHeading.classList.add('has-light-visual')
                 const popupLightVisualElement = document.createElement('button')
-                ;(popupLightVisualElement.type = 'button'),
-                  (popupLightVisualElement.className = 'hb-light-visual hb-custom-light-visual'),
-                  (popupLightVisualElement.style.animationDelay = 0.08 + moduleIndex * 0.07 + 's'),
-                  (popupLightVisualElement.inert = isCustomPopupPreview),
-                  popupLightVisualElement.setAttribute('aria-disabled', String(isCustomPopupPreview))
+                popupLightVisualElement.type = 'button'
+                popupLightVisualElement.className = 'hb-light-visual hb-custom-light-visual'
+                popupLightVisualElement.style.animationDelay = 0.08 + moduleIndex * 0.07 + 's'
+                popupLightVisualElement.inert = isCustomPopupPreview
+                popupLightVisualElement.setAttribute('aria-disabled', String(isCustomPopupPreview))
                 const lightVisualAuraElement = domElement(document, 'div', 'hb-light-visual-aura')
                 const lightVisualLampElement = domElement(document, 'div', 'hb-light-visual-lamp')
                 for (const lightVisualPart of ['cord', 'shade', 'bulb', 'filament']) {
                   const lightVisualPartIcon = document.createElement('i')
-                  ;(lightVisualPartIcon.className = 'hb-light-visual-' + lightVisualPart),
-                    lightVisualLampElement.append(lightVisualPartIcon)
+                  lightVisualPartIcon.className = 'hb-light-visual-' + lightVisualPart
+                  lightVisualLampElement.append(lightVisualPartIcon)
                 }
-                popupLightVisualElement.append(lightVisualAuraElement, lightVisualLampElement),
-                  popupModuleHeading.append(popupLightVisualElement)
+                popupLightVisualElement.append(lightVisualAuraElement, lightVisualLampElement)
+                popupModuleHeading.append(popupLightVisualElement)
                 const popupLightAttributes = popupEntityState?.attributes || {},
                   supportsLightColor = lightSupportsColor(popupLightAttributes),
                   minMiredColorKelvin =
@@ -837,23 +834,22 @@ export function showCustomPopup(
                     typeof lightValueInput.isOn == 'boolean'
                       ? (lightVisualValue.isOn = lightValueInput.isOn)
                       : typeof lightValueInput.state == 'string' &&
-                        (lightVisualValue.isOn = lightValueInput.state === 'on'),
-                      Number.isFinite(Number(lightValueInput.brightnessPercent))
-                        ? (lightVisualValue.brightnessPercent = Number(lightValueInput.brightnessPercent))
-                        : Number.isFinite(Number(lightVisualAttributes.brightness)) &&
-                          (lightVisualValue.brightnessPercent = (Number(lightVisualAttributes.brightness) / 255) * 100),
-                      Number.isFinite(Number(lightValueInput.colorTemperatureKelvin))
-                        ? (lightVisualValue.colorTemperatureKelvin = Number(lightValueInput.colorTemperatureKelvin))
-                        : Number.isFinite(Number(lightVisualAttributes.color_temp_kelvin))
-                          ? (lightVisualValue.colorTemperatureKelvin = Number(lightVisualAttributes.color_temp_kelvin))
-                          : Number.isFinite(Number(lightVisualAttributes.color_temp)) &&
-                            (lightVisualValue.colorTemperatureKelvin =
-                              1000000 / Number(lightVisualAttributes.color_temp)),
-                      Object.hasOwn(lightValueInput, 'colorRgb')
-                        ? (lightVisualValue.colorRgb = lightValueInput.colorRgb)
-                        : lightValueInput.attributes &&
-                          supportsLightColor &&
-                          (lightVisualValue.colorRgb = lightColorRgb(lightVisualAttributes))
+                        (lightVisualValue.isOn = lightValueInput.state === 'on')
+                    Number.isFinite(Number(lightValueInput.brightnessPercent))
+                      ? (lightVisualValue.brightnessPercent = Number(lightValueInput.brightnessPercent))
+                      : Number.isFinite(Number(lightVisualAttributes.brightness)) &&
+                        (lightVisualValue.brightnessPercent = (Number(lightVisualAttributes.brightness) / 255) * 100)
+                    Number.isFinite(Number(lightValueInput.colorTemperatureKelvin))
+                      ? (lightVisualValue.colorTemperatureKelvin = Number(lightValueInput.colorTemperatureKelvin))
+                      : Number.isFinite(Number(lightVisualAttributes.color_temp_kelvin))
+                        ? (lightVisualValue.colorTemperatureKelvin = Number(lightVisualAttributes.color_temp_kelvin))
+                        : Number.isFinite(Number(lightVisualAttributes.color_temp)) &&
+                          (lightVisualValue.colorTemperatureKelvin = 1000000 / Number(lightVisualAttributes.color_temp))
+                    Object.hasOwn(lightValueInput, 'colorRgb')
+                      ? (lightVisualValue.colorRgb = lightValueInput.colorRgb)
+                      : lightValueInput.attributes &&
+                        supportsLightColor &&
+                        (lightVisualValue.colorRgb = lightColorRgb(lightVisualAttributes))
                     const brightnessLevel = Math.max(1, Math.min(100, Number(lightVisualValue.brightnessPercent) || 1)),
                       colorBlendRatio =
                         (Math.max(2000, Math.min(6500, Number(lightVisualValue.colorTemperatureKelvin) || 4250)) -
@@ -866,32 +862,32 @@ export function showCustomPopup(
                         coldColorRgb.map((channelValue, rgbChannelIndex) =>
                           Math.round(channelValue + (warmRgbChannel[rgbChannelIndex] - channelValue) * colorBlendRatio),
                         )
-                    popupLightVisualElement.classList.toggle('is-on', lightVisualValue.isOn),
-                      popupLightVisualElement.style.setProperty(
-                        '--hb-light-visual-color',
-                        'rgb(' + blendedRgbChannels.join(',') + ')',
-                      ),
-                      popupLightVisualElement.style.setProperty(
-                        '--hb-light-visual-opacity',
-                        lightVisualValue.isOn ? String(0.08 + (brightnessLevel / 100) * 0.92) : '0',
-                      ),
-                      popupLightVisualElement.style.setProperty(
-                        '--hb-light-visual-blur',
-                        Math.round(15 + brightnessLevel * 1.14) + 'px',
-                      ),
-                      popupLightVisualElement.style.setProperty(
-                        '--hb-light-visual-scale',
-                        String(0.62 + (brightnessLevel / 100) * 1.05),
-                      ),
-                      popupLightVisualElement.setAttribute('aria-pressed', String(lightVisualValue.isOn)),
-                      popupLightVisualElement.setAttribute(
-                        'aria-label',
-                        '' +
-                          popupModuleTitle.textContent +
-                          (lightVisualValue.isOn ? '已开启，点击关闭' : '已关闭，点击开启'),
-                      ),
-                      (popupModuleStatus.textContent = lightVisualValue.isOn ? '已开启' : '已关闭'),
-                      popupModuleStatus.classList.toggle('is-live', lightVisualValue.isOn)
+                    popupLightVisualElement.classList.toggle('is-on', lightVisualValue.isOn)
+                    popupLightVisualElement.style.setProperty(
+                      '--hb-light-visual-color',
+                      'rgb(' + blendedRgbChannels.join(',') + ')',
+                    )
+                    popupLightVisualElement.style.setProperty(
+                      '--hb-light-visual-opacity',
+                      lightVisualValue.isOn ? String(0.08 + (brightnessLevel / 100) * 0.92) : '0',
+                    )
+                    popupLightVisualElement.style.setProperty(
+                      '--hb-light-visual-blur',
+                      Math.round(15 + brightnessLevel * 1.14) + 'px',
+                    )
+                    popupLightVisualElement.style.setProperty(
+                      '--hb-light-visual-scale',
+                      String(0.62 + (brightnessLevel / 100) * 1.05),
+                    )
+                    popupLightVisualElement.setAttribute('aria-pressed', String(lightVisualValue.isOn))
+                    popupLightVisualElement.setAttribute(
+                      'aria-label',
+                      '' +
+                        popupModuleTitle.textContent +
+                        (lightVisualValue.isOn ? '已开启，点击关闭' : '已关闭，点击开启'),
+                    )
+                    popupModuleStatus.textContent = lightVisualValue.isOn ? '已开启' : '已关闭'
+                    popupModuleStatus.classList.toggle('is-live', lightVisualValue.isOn)
                   }
                 syncLightVisual()
                 let isLightTogglePending = false
@@ -912,21 +908,21 @@ export function showCustomPopup(
                   } finally {
                     ;(isLightTogglePending = false), popupLightVisualElement.removeAttribute('aria-busy')
                   }
-                }),
-                  (popupBathLightControl = this.createLightDetailsControls(entityId, popupEntityState, {
-                    interactive: !isCustomPopupPreview,
-                    onTurnOn: () => {
-                      syncLightVisual({
-                        isOn: true,
-                      })
-                    },
-                    onVisualChange: syncLightVisual,
-                  })),
-                  popupCleanupCallbacks.push(() => popupBathLightControl?.cleanupLightDetails?.()),
-                  registerPopupStateHandler(entityId, (popupLightStateArg: any) => {
-                    syncLightVisual(popupLightStateArg), popupBathLightControl?.syncLightState?.(popupLightStateArg)
-                  }),
-                  popupModuleSection.append(popupBathLightControl)
+                })
+                popupBathLightControl = this.createLightDetailsControls(entityId, popupEntityState, {
+                  interactive: !isCustomPopupPreview,
+                  onTurnOn: () => {
+                    syncLightVisual({
+                      isOn: true,
+                    })
+                  },
+                  onVisualChange: syncLightVisual,
+                })
+                popupCleanupCallbacks.push(() => popupBathLightControl?.cleanupLightDetails?.())
+                registerPopupStateHandler(entityId, (popupLightStateArg: any) => {
+                  syncLightVisual(popupLightStateArg), popupBathLightControl?.syncLightState?.(popupLightStateArg)
+                })
+                popupModuleSection.append(popupBathLightControl)
               } else {
                 if (moduleDeviceProfile.type === 'climate' || moduleDeviceProfile.type === 'water-heater') {
                   popupModuleSection.classList.add('hb-custom-popup-module--climate')
@@ -951,27 +947,27 @@ export function showCustomPopup(
                       entityTranslations: this.entityTranslations,
                     },
                     climateVisualElement = document.createElement('button')
-                  ;(climateVisualElement.type = 'button'),
-                    (climateVisualElement.className = 'hb-climate-visual hb-custom-climate-visual'),
-                    climateVisualElement.classList.toggle('is-bath-heater', heaterType === 'bath-heater'),
-                    climateVisualElement.classList.toggle('is-water-heater', heaterType === 'water-heater'),
-                    heaterType === 'water-heater' &&
-                      popupEntranceTargets.push({
-                        visual: climateVisualElement,
-                        distance: 168,
-                        delay: 100 + moduleIndex * 45,
-                      }),
-                    (climateVisualElement.inert = isCustomPopupPreview),
-                    climateVisualElement.setAttribute('aria-disabled', String(isCustomPopupPreview))
+                  climateVisualElement.type = 'button'
+                  climateVisualElement.className = 'hb-climate-visual hb-custom-climate-visual'
+                  climateVisualElement.classList.toggle('is-bath-heater', heaterType === 'bath-heater')
+                  climateVisualElement.classList.toggle('is-water-heater', heaterType === 'water-heater')
+                  heaterType === 'water-heater' &&
+                    popupEntranceTargets.push({
+                      visual: climateVisualElement,
+                      distance: 168,
+                      delay: 100 + moduleIndex * 45,
+                    })
+                  climateVisualElement.inert = isCustomPopupPreview
+                  climateVisualElement.setAttribute('aria-disabled', String(isCustomPopupPreview))
                   const climateVisualUnitBox = domElement(document, 'div', 'hb-climate-visual-unit')
                   const climateVisualBrandElement = document.createElement('span')
-                  ;(climateVisualBrandElement.className = 'hb-climate-visual-brand'),
-                    (climateVisualBrandElement.textContent =
-                      heaterType === 'bath-heater'
-                        ? 'BATH HEATER'
-                        : heaterType === 'water-heater'
-                          ? 'SMART WATER'
-                          : 'SMART AIR')
+                  climateVisualBrandElement.className = 'hb-climate-visual-brand'
+                  climateVisualBrandElement.textContent =
+                    heaterType === 'bath-heater'
+                      ? 'BATH HEATER'
+                      : heaterType === 'water-heater'
+                        ? 'SMART WATER'
+                        : 'SMART AIR'
                   const climateVisualDisplayElement = domElement(document, 'strong', 'hb-climate-visual-display')
                   const climateVisualVentBox = domElement(document, 'div', 'hb-climate-visual-vent')
                   for (let climateVentUnitIndex = 0; climateVentUnitIndex < 5; climateVentUnitIndex += 1)
@@ -993,35 +989,33 @@ export function showCustomPopup(
                       targetTemperature: targetTemperature,
                     }: ClimateVisualSyncPayload = {}) => {
                       const isClimateOn = visualMode !== 'off'
-                      climateVisualElement.classList.toggle('is-on', isClimateOn),
-                        climateVisualElement.classList.toggle('is-running', isClimateRunning),
-                        climateVisualElement.classList.toggle(
-                          'is-airflow-mode',
-                          heaterType === 'bath-heater' && isClimateOn && bathHeaterModeUsesAirflow(climateMode),
-                        ),
-                        (climateVisualElement.dataset.visualMode = visualMode),
-                        climateVisualElement.style.setProperty('--hb-climate-visual-accent', climateVisualAccentColor)
+                      climateVisualElement.classList.toggle('is-on', isClimateOn)
+                      climateVisualElement.classList.toggle('is-running', isClimateRunning)
+                      climateVisualElement.classList.toggle(
+                        'is-airflow-mode',
+                        heaterType === 'bath-heater' && isClimateOn && bathHeaterModeUsesAirflow(climateMode),
+                      )
+                      climateVisualElement.dataset.visualMode = visualMode
+                      climateVisualElement.style.setProperty('--hb-climate-visual-accent', climateVisualAccentColor)
                       const finite =
                         targetTemperature != null &&
                         targetTemperature !== '' &&
                         Number.isFinite(Number(targetTemperature))
-                      ;(climateVisualDisplayElement.textContent = isClimateOn
+                      climateVisualDisplayElement.textContent = isClimateOn
                         ? finite
                           ? Number(targetTemperature) + '°'
                           : climateModeLabel(climateMode, heaterType, climateModeLabelOptions)
-                        : 'OFF'),
-                        heaterType === 'bath-heater'
-                          ? climateVisualElement.setAttribute(
-                              'aria-label',
-                              popupModuleTitle.textContent + '，点击切换浴霸灯',
-                            )
-                          : (climateVisualElement.setAttribute('aria-pressed', String(isClimateOn)),
-                            climateVisualElement.setAttribute(
-                              'aria-label',
-                              '' +
-                                popupModuleTitle.textContent +
-                                (isClimateOn ? '已开启，点击关闭' : '已关闭，点击开启'),
-                            ))
+                        : 'OFF'
+                      heaterType === 'bath-heater'
+                        ? climateVisualElement.setAttribute(
+                            'aria-label',
+                            popupModuleTitle.textContent + '，点击切换浴霸灯',
+                          )
+                        : (climateVisualElement.setAttribute('aria-pressed', String(isClimateOn)),
+                          climateVisualElement.setAttribute(
+                            'aria-label',
+                            '' + popupModuleTitle.textContent + (isClimateOn ? '已开启，点击关闭' : '已关闭，点击开启'),
+                          ))
                     },
                     climateDetailsControls = this.createClimateDetailsControls(entityId, popupEntityState, {
                       interactive: !isCustomPopupPreview,
@@ -1034,22 +1028,22 @@ export function showCustomPopup(
                         accentSoft: climateStateAccentSoft,
                         targetTemperature: climateStateTargetTemperature,
                       }: any) => {
-                        ;(popupModuleStatus.textContent = climateModeLabel(
+                        popupModuleStatus.textContent = climateModeLabel(
                           climateStateMode,
                           heaterType,
                           climateModeLabelOptions,
-                        )),
-                          popupModuleStatus.classList.toggle('is-live', climateStateVisualMode !== 'off'),
-                          popupModuleStatus.classList.toggle('is-running', isClimateStateRunning),
-                          popupModuleStatus.style.setProperty('--hb-climate-accent', climateStateAccent),
-                          popupModuleStatus.style.setProperty('--hb-climate-accent-soft', climateStateAccentSoft),
-                          syncClimateVisual({
-                            mode: climateStateMode,
-                            visualMode: climateStateVisualMode,
-                            running: isClimateStateRunning,
-                            accentColor: climateStateAccent,
-                            targetTemperature: climateStateTargetTemperature,
-                          })
+                        )
+                        popupModuleStatus.classList.toggle('is-live', climateStateVisualMode !== 'off')
+                        popupModuleStatus.classList.toggle('is-running', isClimateStateRunning)
+                        popupModuleStatus.style.setProperty('--hb-climate-accent', climateStateAccent)
+                        popupModuleStatus.style.setProperty('--hb-climate-accent-soft', climateStateAccentSoft)
+                        syncClimateVisual({
+                          mode: climateStateMode,
+                          visualMode: climateStateVisualMode,
+                          running: isClimateStateRunning,
+                          accentColor: climateStateAccent,
+                          targetTemperature: climateStateTargetTemperature,
+                        })
                       },
                     })
                   popupCleanupCallbacks.push(() => climateDetailsControls.cleanupClimateDetails?.())
@@ -1067,7 +1061,7 @@ export function showCustomPopup(
                           state: 'unknown',
                           attributes: {} as Record<string, any>,
                         }
-                    ;(moduleBathLightControl = this.createBathHeaterLightControl(
+                    moduleBathLightControl = this.createBathHeaterLightControl(
                       bathLightMetadata.entityId,
                       bathLightStateSnapshot,
                       {
@@ -1086,11 +1080,11 @@ export function showCustomPopup(
                             )
                         },
                       },
-                    )),
-                      climateDetailsControls.append(moduleBathLightControl),
-                      registerPopupStateHandler(bathLightMetadata.entityId, (moduleBathLightStateArg: any) =>
-                        moduleBathLightControl.syncBathLightState?.(moduleBathLightStateArg),
-                      )
+                    )
+                    climateDetailsControls.append(moduleBathLightControl)
+                    registerPopupStateHandler(bathLightMetadata.entityId, (moduleBathLightStateArg: any) =>
+                      moduleBathLightControl.syncBathLightState?.(moduleBathLightStateArg),
+                    )
                   }
                   const climateChildElements = Array.from(climateDetailsControls.children) as HTMLElement[],
                     climateThermostatElement = climateChildElements.find((childElement) =>
@@ -1102,21 +1096,21 @@ export function showCustomPopup(
                     climateLeftColumn = document.createElement('div')
                   climateLeftColumn.className = 'hb-custom-climate-left'
                   const climateRightColumn = document.createElement('div')
-                  ;(climateRightColumn.className = 'hb-custom-climate-right'),
-                    climateThermostatElement && climateLeftColumn.append(climateThermostatElement),
-                    fanSliderElement && climateLeftColumn.append(fanSliderElement),
-                    climateRightColumn.append(
-                      climateVisualElement,
-                      ...climateChildElements.filter(
-                        (remainingChild) =>
-                          remainingChild !== climateThermostatElement && remainingChild !== fanSliderElement,
-                      ),
-                    )
+                  climateRightColumn.className = 'hb-custom-climate-right'
+                  climateThermostatElement && climateLeftColumn.append(climateThermostatElement)
+                  fanSliderElement && climateLeftColumn.append(fanSliderElement)
+                  climateRightColumn.append(
+                    climateVisualElement,
+                    ...climateChildElements.filter(
+                      (remainingChild) =>
+                        remainingChild !== climateThermostatElement && remainingChild !== fanSliderElement,
+                    ),
+                  )
                   const hasPrimaryControls = !!(climateThermostatElement || fanSliderElement)
-                  climateDetailsControls.classList.toggle('without-primary-controls', !hasPrimaryControls),
-                    climateDetailsControls.replaceChildren(
-                      ...(hasPrimaryControls ? [climateLeftColumn, climateRightColumn] : [climateRightColumn]),
-                    )
+                  climateDetailsControls.classList.toggle('without-primary-controls', !hasPrimaryControls)
+                  climateDetailsControls.replaceChildren(
+                    ...(hasPrimaryControls ? [climateLeftColumn, climateRightColumn] : [climateRightColumn]),
+                  )
                   let isClimateTogglePending = false
                   climateVisualElement.addEventListener('click', async () => {
                     if (heaterType === 'bath-heater') {
@@ -1162,12 +1156,12 @@ export function showCustomPopup(
                     } finally {
                       ;(isClimateTogglePending = false), climateVisualElement.removeAttribute('aria-busy')
                     }
-                  }),
-                    registerPopupStateHandler(entityId, (popupClimateStateArg: any) => {
-                      ;(currentClimateState = popupClimateStateArg),
-                        climateDetailsControls.syncClimateState?.(popupClimateStateArg)
-                    }),
-                    popupModuleSection.append(climateDetailsControls)
+                  })
+                  registerPopupStateHandler(entityId, (popupClimateStateArg: any) => {
+                    ;(currentClimateState = popupClimateStateArg),
+                      climateDetailsControls.syncClimateState?.(popupClimateStateArg)
+                  })
+                  popupModuleSection.append(climateDetailsControls)
                 } else {
                   if (moduleDeviceProfile.type === 'cover') {
                     let currentCoverState = popupEntityState
@@ -1241,10 +1235,10 @@ export function showCustomPopup(
                       coverLayoutBox = document.createElement('div')
                     coverLayoutBox.className = 'hb-custom-cover-layout'
                     const coverVisualElement = document.createElement('button')
-                    ;(coverVisualElement.type = 'button'),
-                      (coverVisualElement.className = 'hb-cover-visual hb-custom-cover-visual'),
-                      (coverVisualElement.inert = isCustomPopupPreview),
-                      coverVisualElement.setAttribute('aria-disabled', String(isCustomPopupPreview))
+                    coverVisualElement.type = 'button'
+                    coverVisualElement.className = 'hb-cover-visual hb-custom-cover-visual'
+                    coverVisualElement.inert = isCustomPopupPreview
+                    coverVisualElement.setAttribute('aria-disabled', String(isCustomPopupPreview))
                     const coverRailIcon = domElement(document, 'i', 'hb-cover-visual-rail')
                     const coverLeftPanelIcon = domElement(document, 'i', 'hb-cover-visual-panel left')
                     const coverRightPanelIcon = domElement(document, 'i', 'hb-cover-visual-panel right')
@@ -1269,23 +1263,23 @@ export function showCustomPopup(
                             : coverSlatPosition <= (coverSlatTotal - 1) / 2
                               ? -coverSlatPosition * 14.5
                               : (coverSlatTotal - 1 - coverSlatPosition) * 14.5
-                      coverSlatIcon.style.setProperty('--hb-cover-retracted-shift', retractedShiftPx + 'px'),
-                        coverSlatIcon.append(coverSlatDetailIcon),
-                        coverSlatsBox.append(coverSlatIcon)
+                      coverSlatIcon.style.setProperty('--hb-cover-retracted-shift', retractedShiftPx + 'px')
+                      coverSlatIcon.append(coverSlatDetailIcon)
+                      coverSlatsBox.append(coverSlatIcon)
                     }
                     const coverWindowIcon = document.createElement('i')
-                    ;(coverWindowIcon.className = 'hb-cover-visual-window'),
-                      coverVisualElement.classList.toggle('is-dream', isDreamCurtain),
-                      coverVisualElement.classList.toggle('is-airer', isCoverAirer),
-                      coverVisualElement.classList.add('direction-' + coverDirection),
-                      coverVisualElement.append(
-                        coverWindowIcon,
-                        coverRailIcon,
-                        coverLeftPanelIcon,
-                        coverRightPanelIcon,
-                        coverSlatsBox,
-                      ),
-                      isCoverAirer && createAirerVisual(coverVisualElement)
+                    coverWindowIcon.className = 'hb-cover-visual-window'
+                    coverVisualElement.classList.toggle('is-dream', isDreamCurtain)
+                    coverVisualElement.classList.toggle('is-airer', isCoverAirer)
+                    coverVisualElement.classList.add('direction-' + coverDirection)
+                    coverVisualElement.append(
+                      coverWindowIcon,
+                      coverRailIcon,
+                      coverLeftPanelIcon,
+                      coverRightPanelIcon,
+                      coverSlatsBox,
+                    )
+                    isCoverAirer && createAirerVisual(coverVisualElement)
                     const syncAirerLight = (nextAirerLightState = coverAirerLightState) => {
                       if (!isCoverAirer) return
                       coverAirerLightState = nextAirerLightState || coverAirerLightState
@@ -1296,19 +1290,19 @@ export function showCustomPopup(
                       coverVisualElement.classList.toggle(
                         'is-light-on',
                         isCoverAirerLightOn && !isCoverAirerLightUnavailable,
-                      ),
-                        coverVisualElement.classList.toggle('is-light-unavailable', isCoverAirerLightUnavailable),
-                        (coverVisualElement.disabled = isCustomPopupPreview || isCoverAirerLightUnavailable),
-                        coverVisualElement.setAttribute(
-                          'aria-pressed',
-                          String(isCoverAirerLightOn && !isCoverAirerLightUnavailable),
-                        ),
-                        coverVisualElement.setAttribute(
-                          'aria-label',
-                          isCoverAirerLightUnavailable
-                            ? '晾衣机灯光实体不可用'
-                            : '晾衣机灯光' + (isCoverAirerLightOn ? '已开启，点击关闭' : '已关闭，点击开启'),
-                        )
+                      )
+                      coverVisualElement.classList.toggle('is-light-unavailable', isCoverAirerLightUnavailable)
+                      coverVisualElement.disabled = isCustomPopupPreview || isCoverAirerLightUnavailable
+                      coverVisualElement.setAttribute(
+                        'aria-pressed',
+                        String(isCoverAirerLightOn && !isCoverAirerLightUnavailable),
+                      )
+                      coverVisualElement.setAttribute(
+                        'aria-label',
+                        isCoverAirerLightUnavailable
+                          ? '晾衣机灯光实体不可用'
+                          : '晾衣机灯光' + (isCoverAirerLightOn ? '已开启，点击关闭' : '已关闭，点击开启'),
+                      )
                     }
                     syncAirerLight()
                     let airerCurrentPosition = 0
@@ -1337,78 +1331,78 @@ export function showCustomPopup(
                             isCoverMotorReversed,
                           ),
                           isCoverFullyOpen = coverPhysicalState === 'open' || coverPhysicalState === 'opening'
-                        ;(airerCurrentPosition = clampedAirerPosition),
-                          coverVisualElement.style.setProperty('--hb-cover-open-position', clampedAirerPosition + '%'),
-                          coverVisualElement.style.setProperty(
-                            '--hb-airer-drop',
-                            airerVisualDrop(clampedAirerPosition) + 'px',
-                          ),
-                          coverVisualElement.style.setProperty(
-                            '--hb-cover-panel-width',
-                            45.9 - clampedAirerPosition * 0.331 + '%',
-                          ),
-                          coverVisualElement.style.setProperty(
-                            '--hb-cover-single-panel-width',
-                            91.8 - clampedAirerPosition * 0.79 + '%',
-                          ),
-                          paintCoverSlats(coverVisualElement, clampedAirerPosition, coverTiltEndpointsValue),
-                          coverVisualElement.classList.toggle(
-                            'is-open',
+                        airerCurrentPosition = clampedAirerPosition
+                        coverVisualElement.style.setProperty('--hb-cover-open-position', clampedAirerPosition + '%')
+                        coverVisualElement.style.setProperty(
+                          '--hb-airer-drop',
+                          airerVisualDrop(clampedAirerPosition) + 'px',
+                        )
+                        coverVisualElement.style.setProperty(
+                          '--hb-cover-panel-width',
+                          45.9 - clampedAirerPosition * 0.331 + '%',
+                        )
+                        coverVisualElement.style.setProperty(
+                          '--hb-cover-single-panel-width',
+                          91.8 - clampedAirerPosition * 0.79 + '%',
+                        )
+                        paintCoverSlats(coverVisualElement, clampedAirerPosition, coverTiltEndpointsValue)
+                        coverVisualElement.classList.toggle(
+                          'is-open',
+                          isDreamCurtain
+                            ? isCoverFullyOpen
+                            : coverDisplayState === 'open' || coverDisplayState === 'opening',
+                        )
+                        coverVisualElement.classList.toggle(
+                          'is-moving',
+                          airerEntityState === 'opening' || airerEntityState === 'closing',
+                        )
+                        coverVisualElement.setAttribute(
+                          'aria-pressed',
+                          String(
                             isDreamCurtain
                               ? isCoverFullyOpen
                               : coverDisplayState === 'open' || coverDisplayState === 'opening',
                           ),
-                          coverVisualElement.classList.toggle(
-                            'is-moving',
-                            airerEntityState === 'opening' || airerEntityState === 'closing',
-                          ),
+                        )
+                        isCoverAirer
+                          ? (popupModuleStatus.textContent =
+                              entityStateText(coverDisplayState) || Math.round(clampedAirerPosition) + '%')
+                          : isDreamCurtain
+                            ? (popupModuleStatus.textContent = dreamCurtainStatusText(
+                                airerEntityState || currentCoverState?.state,
+                                clampedAirerPosition,
+                                isCoverMotorReversed,
+                              ))
+                            : (popupModuleStatus.textContent =
+                                {
+                                  open: '已打开',
+                                  closed: '已关闭',
+                                  opening: '正在打开',
+                                  closing: '正在关闭',
+                                }[coverDisplayState] || Math.round(clampedAirerPosition) + '%')
+                        popupModuleStatus.classList.toggle(
+                          'is-live',
+                          isDreamCurtain
+                            ? isCoverFullyOpen
+                            : coverDisplayState === 'open' || coverDisplayState === 'opening',
+                        )
+                        isCoverAirer ||
                           coverVisualElement.setAttribute(
-                            'aria-pressed',
-                            String(
-                              isDreamCurtain
-                                ? isCoverFullyOpen
-                                : coverDisplayState === 'open' || coverDisplayState === 'opening',
-                            ),
-                          ),
-                          isCoverAirer
-                            ? (popupModuleStatus.textContent =
-                                entityStateText(coverDisplayState) || Math.round(clampedAirerPosition) + '%')
-                            : isDreamCurtain
-                              ? (popupModuleStatus.textContent = dreamCurtainStatusText(
-                                  airerEntityState || currentCoverState?.state,
-                                  clampedAirerPosition,
-                                  isCoverMotorReversed,
-                                ))
-                              : (popupModuleStatus.textContent =
-                                  {
-                                    open: '已打开',
-                                    closed: '已关闭',
-                                    opening: '正在打开',
-                                    closing: '正在关闭',
-                                  }[coverDisplayState] || Math.round(clampedAirerPosition) + '%'),
-                          popupModuleStatus.classList.toggle(
-                            'is-live',
+                            'aria-label',
                             isDreamCurtain
-                              ? isCoverFullyOpen
-                              : coverDisplayState === 'open' || coverDisplayState === 'opening',
-                          ),
-                          isCoverAirer ||
-                            coverVisualElement.setAttribute(
-                              'aria-label',
-                              isDreamCurtain
-                                ? '' +
-                                    popupModuleTitle.textContent +
-                                    dreamCurtainStatusText(
-                                      airerEntityState || currentCoverState?.state,
-                                      clampedAirerPosition,
-                                      isCoverMotorReversed,
-                                    )
-                                : '' +
-                                    popupModuleTitle.textContent +
-                                    (coverDisplayState === 'open' || coverDisplayState === 'opening'
-                                      ? '已打开，点击关闭'
-                                      : '已关闭，点击打开'),
-                            )
+                              ? '' +
+                                  popupModuleTitle.textContent +
+                                  dreamCurtainStatusText(
+                                    airerEntityState || currentCoverState?.state,
+                                    clampedAirerPosition,
+                                    isCoverMotorReversed,
+                                  )
+                              : '' +
+                                  popupModuleTitle.textContent +
+                                  (coverDisplayState === 'open' || coverDisplayState === 'opening'
+                                    ? '已打开，点击关闭'
+                                    : '已关闭，点击打开'),
+                          )
                       },
                       coverDetailsControls = this.createCoverDetailsControls(entityId, popupEntityState, {
                         interactive: !isCustomPopupPreview,
@@ -1427,16 +1421,16 @@ export function showCustomPopup(
                           retracted: isCurtainFolded,
                           moving: isAirerCurtainMoving,
                         }: any) => {
-                          coverVisualElement.classList.toggle('is-curtain-retracted', isCurtainFolded),
-                            coverVisualElement.classList.toggle('is-curtain-moving', isAirerCurtainMoving),
-                            (coverVisualElement.dataset.curtainRetracted = String(isCurtainFolded)),
-                            isDreamCurtain &&
-                              ((popupModuleStatus.textContent = dreamCurtainStatusFromRetraction(
-                                isCurtainFolded,
-                                isAirerCurtainMoving,
-                                airerCurrentPosition,
-                              )),
-                              popupModuleStatus.classList.toggle('is-live', isCurtainFolded))
+                          coverVisualElement.classList.toggle('is-curtain-retracted', isCurtainFolded)
+                          coverVisualElement.classList.toggle('is-curtain-moving', isAirerCurtainMoving)
+                          coverVisualElement.dataset.curtainRetracted = String(isCurtainFolded)
+                          isDreamCurtain &&
+                            ((popupModuleStatus.textContent = dreamCurtainStatusFromRetraction(
+                              isCurtainFolded,
+                              isAirerCurtainMoving,
+                              airerCurrentPosition,
+                            )),
+                            popupModuleStatus.classList.toggle('is-live', isCurtainFolded))
                         },
                       })
                     let isCoverTogglePending = false
@@ -1496,29 +1490,28 @@ export function showCustomPopup(
                       } finally {
                         ;(isCoverTogglePending = false), coverVisualElement.removeAttribute('aria-busy')
                       }
-                    }),
-                      registerPopupStateHandler(entityId, (coverSyncStateArg: any) => {
-                        ;(currentCoverState = coverSyncStateArg),
-                          coverDetailsControls.syncCoverState?.(coverSyncStateArg)
-                      }),
-                      coverAirerLightEntityId && registerPopupStateHandler(coverAirerLightEntityId, syncAirerLight),
-                      coverPositionCommandEntityId &&
-                        registerPopupStateHandler(coverPositionCommandEntityId, (popupCoverCommandArg: any) =>
-                          coverDetailsControls.syncCoverPositionState?.(popupCoverCommandArg),
-                        ),
-                      coverPositionEntityId &&
-                        registerPopupStateHandler(coverPositionEntityId, (popupCoverPositionStateArg: any) => {
-                          coverDetailsControls.syncCoverPositionCommandState?.(popupCoverPositionStateArg),
-                            coverPositionCommandEntityId ||
-                              coverDetailsControls.syncCoverPositionState?.(popupCoverPositionStateArg)
-                        }),
-                      airerMotorEntityId &&
-                        registerPopupStateHandler(airerMotorEntityId, (airerMotorStateArg: any) =>
-                          coverDetailsControls.syncAirerMotorState?.(airerMotorStateArg),
-                        ),
-                      popupCleanupCallbacks.push(() => coverDetailsControls.cleanupCoverDetails?.()),
-                      coverLayoutBox.append(coverVisualElement, coverDetailsControls),
-                      popupModuleSection.append(coverLayoutBox)
+                    })
+                    registerPopupStateHandler(entityId, (coverSyncStateArg: any) => {
+                      ;(currentCoverState = coverSyncStateArg), coverDetailsControls.syncCoverState?.(coverSyncStateArg)
+                    })
+                    coverAirerLightEntityId && registerPopupStateHandler(coverAirerLightEntityId, syncAirerLight)
+                    coverPositionCommandEntityId &&
+                      registerPopupStateHandler(coverPositionCommandEntityId, (popupCoverCommandArg: any) =>
+                        coverDetailsControls.syncCoverPositionState?.(popupCoverCommandArg),
+                      )
+                    coverPositionEntityId &&
+                      registerPopupStateHandler(coverPositionEntityId, (popupCoverPositionStateArg: any) => {
+                        coverDetailsControls.syncCoverPositionCommandState?.(popupCoverPositionStateArg),
+                          coverPositionCommandEntityId ||
+                            coverDetailsControls.syncCoverPositionState?.(popupCoverPositionStateArg)
+                      })
+                    airerMotorEntityId &&
+                      registerPopupStateHandler(airerMotorEntityId, (airerMotorStateArg: any) =>
+                        coverDetailsControls.syncAirerMotorState?.(airerMotorStateArg),
+                      )
+                    popupCleanupCallbacks.push(() => coverDetailsControls.cleanupCoverDetails?.())
+                    coverLayoutBox.append(coverVisualElement, coverDetailsControls)
+                    popupModuleSection.append(coverLayoutBox)
                   } else {
                     if (moduleDeviceProfile.type === 'air-purifier') {
                       let airPurifierSnapshot = popupEntityState || {
@@ -1527,11 +1520,10 @@ export function showCustomPopup(
                         attributes: {} as Record<string, any>,
                       }
                       const popupAirPurifierVisualElement = document.createElement('button')
-                      ;(popupAirPurifierVisualElement.type = 'button'),
-                        (popupAirPurifierVisualElement.className =
-                          'hb-air-purifier-visual hb-custom-air-purifier-visual'),
-                        (popupAirPurifierVisualElement.inert = isCustomPopupPreview),
-                        popupAirPurifierVisualElement.setAttribute('aria-disabled', String(isCustomPopupPreview))
+                      popupAirPurifierVisualElement.type = 'button'
+                      popupAirPurifierVisualElement.className = 'hb-air-purifier-visual hb-custom-air-purifier-visual'
+                      popupAirPurifierVisualElement.inert = isCustomPopupPreview
+                      popupAirPurifierVisualElement.setAttribute('aria-disabled', String(isCustomPopupPreview))
                       const popupPurifierAuraIcon = domElement(document, 'i', 'hb-air-purifier-visual-aura')
                       const popupPurifierAirflowIcon = domElement(document, 'span', 'hb-air-purifier-visual-airflow')
                       for (
@@ -1545,17 +1537,17 @@ export function showCustomPopup(
                       const popupPurifierVentIcon = domElement(document, 'i', 'hb-air-purifier-visual-vent')
                       const popupPurifierDisplayIcon = domElement(document, 'span', 'hb-air-purifier-visual-display')
                       const popupPurifierDisplayLabel = document.createElement('strong')
-                      popupPurifierDisplayIcon.append(popupPurifierDisplayLabel),
-                        popupPurifierBodyIcon.append(
-                          popupPurifierTopIcon,
-                          popupPurifierVentIcon,
-                          popupPurifierDisplayIcon,
-                        ),
-                        popupAirPurifierVisualElement.append(
-                          popupPurifierAuraIcon,
-                          popupPurifierAirflowIcon,
-                          popupPurifierBodyIcon,
-                        )
+                      popupPurifierDisplayIcon.append(popupPurifierDisplayLabel)
+                      popupPurifierBodyIcon.append(
+                        popupPurifierTopIcon,
+                        popupPurifierVentIcon,
+                        popupPurifierDisplayIcon,
+                      )
+                      popupAirPurifierVisualElement.append(
+                        popupPurifierAuraIcon,
+                        popupPurifierAirflowIcon,
+                        popupPurifierBodyIcon,
+                      )
                       const purifierControls = this.createCapabilityDetailsControls(entityId, airPurifierSnapshot, {
                           interactive: !isCustomPopupPreview,
                           variant: 'air-purifier',
@@ -1574,22 +1566,22 @@ export function showCustomPopup(
                       const popupPurifierQualityValueElement = document.createElement('strong'),
                         popupPurifierQualityNumberElement = document.createElement('span'),
                         popupPurifierDeviceStatus = document.createElement('span')
-                      ;(popupPurifierDeviceStatus.textContent = '设备状态 --'),
-                        popupPurifierQualityValueElement.append(popupPurifierQualityNumberElement),
-                        popupPurifierGaugeContentElement.append(
-                          popupPurifierQualityCaption,
-                          popupPurifierQualityValueElement,
-                          popupPurifierDeviceStatus,
-                        ),
-                        popupPurifierGaugeBox.append(
-                          popupPurifierArcStartIcon,
-                          popupPurifierArcEndIcon,
-                          popupPurifierGaugeContentElement,
-                        ),
-                        popupPurifierGaugeWrapElement.append(popupPurifierGaugeOrbitIcon, popupPurifierGaugeBox)
+                      popupPurifierDeviceStatus.textContent = '设备状态 --'
+                      popupPurifierQualityValueElement.append(popupPurifierQualityNumberElement)
+                      popupPurifierGaugeContentElement.append(
+                        popupPurifierQualityCaption,
+                        popupPurifierQualityValueElement,
+                        popupPurifierDeviceStatus,
+                      )
+                      popupPurifierGaugeBox.append(
+                        popupPurifierArcStartIcon,
+                        popupPurifierArcEndIcon,
+                        popupPurifierGaugeContentElement,
+                      )
+                      popupPurifierGaugeWrapElement.append(popupPurifierGaugeOrbitIcon, popupPurifierGaugeBox)
                       const popupPurifierControlsSection = document.createElement('section')
-                      ;(popupPurifierControlsSection.className = 'hb-air-purifier-controls-pane'),
-                        popupPurifierControlsSection.append(purifierControls)
+                      popupPurifierControlsSection.className = 'hb-air-purifier-controls-pane'
+                      popupPurifierControlsSection.append(purifierControls)
                       const popupMetricLabels = {
                           pm25: 'PM2.5',
                           pm10: 'PM10',
@@ -1663,8 +1655,8 @@ export function showCustomPopup(
                         popupMetricLabel.textContent =
                           (popupMetricLabels as any)[popupMetricEntry.role] || popupMetricEntry.role
                         const popupMetricValueElement = document.createElement('strong')
-                        popupMetricRow.append(popupMetricLabel, popupMetricValueElement),
-                          popupSecondaryMetricsElement.append(popupMetricRow)
+                        popupMetricRow.append(popupMetricLabel, popupMetricValueElement)
+                        popupSecondaryMetricsElement.append(popupMetricRow)
                         const syncPopupMetric = (popupMetricState: any) => {
                           popupMetricValueElement.textContent = ['unknown', 'unavailable'].includes(
                             String(popupMetricState?.state || '').toLowerCase(),
@@ -1678,8 +1670,8 @@ export function showCustomPopup(
                                   '')
                               ).trim()
                         }
-                        syncPopupMetric(resolveEntityStateById(popupMetricEntry.id)),
-                          registerPopupStateHandler(popupMetricEntry.id, syncPopupMetric)
+                        syncPopupMetric(resolveEntityStateById(popupMetricEntry.id))
+                        registerPopupStateHandler(popupMetricEntry.id, syncPopupMetric)
                       }
                       const airQualityRoleEntityId = popupDeviceProfile?.roles?.airQuality,
                         particulateRoleEntityId = popupDeviceProfile?.roles?.pm25,
@@ -1692,53 +1684,50 @@ export function showCustomPopup(
                             }),
                             { accent: popupPurifierAccent, soft: popupPurifierAccentSoft } =
                               AIR_QUALITY_ACCENTS[popupQualityLevel]
-                          ;(popupPurifierQualityNumberElement.textContent = airQualityDisplayText || '--'),
-                            popupPurifierGaugeBox.style.setProperty(
-                              '--hb-air-purifier-progress',
-                              AIR_QUALITY_GAUGE_PROGRESS[popupQualityLevel] + '%',
-                            ),
-                            popupPurifierGaugeBox.classList.toggle('is-warning', popupQualityLevel === 'warning'),
-                            popupPurifierGaugeBox.classList.toggle('is-poor', popupQualityLevel === 'poor'),
-                            popupModuleSection.style.setProperty('--hb-air-purifier-accent', popupPurifierAccent),
-                            popupModuleSection.style.setProperty(
-                              '--hb-air-purifier-accent-soft',
-                              popupPurifierAccentSoft,
-                            )
+                          popupPurifierQualityNumberElement.textContent = airQualityDisplayText || '--'
+                          popupPurifierGaugeBox.style.setProperty(
+                            '--hb-air-purifier-progress',
+                            AIR_QUALITY_GAUGE_PROGRESS[popupQualityLevel] + '%',
+                          )
+                          popupPurifierGaugeBox.classList.toggle('is-warning', popupQualityLevel === 'warning')
+                          popupPurifierGaugeBox.classList.toggle('is-poor', popupQualityLevel === 'poor')
+                          popupModuleSection.style.setProperty('--hb-air-purifier-accent', popupPurifierAccent)
+                          popupModuleSection.style.setProperty('--hb-air-purifier-accent-soft', popupPurifierAccentSoft)
                         }
-                      airQualityRoleEntityId && registerPopupStateHandler(airQualityRoleEntityId, syncPopupAirQuality),
-                        particulateRoleEntityId &&
-                          particulateRoleEntityId !== airQualityRoleEntityId &&
-                          registerPopupStateHandler(particulateRoleEntityId, syncPopupAirQuality),
-                        syncPopupAirQuality()
+                      airQualityRoleEntityId && registerPopupStateHandler(airQualityRoleEntityId, syncPopupAirQuality)
+                      particulateRoleEntityId &&
+                        particulateRoleEntityId !== airQualityRoleEntityId &&
+                        registerPopupStateHandler(particulateRoleEntityId, syncPopupAirQuality)
+                      syncPopupAirQuality()
                       const syncPopupPurifierState = (nextPopupPurifierState = airPurifierSnapshot) => {
                         airPurifierSnapshot = nextPopupPurifierState || airPurifierSnapshot
                         const lowerCase6 = String(airPurifierSnapshot?.state || '').toLowerCase(),
                           isPopupPurifierUnavailable = ['unknown', 'unavailable'].includes(lowerCase6),
                           isPopupPurifierOn = !isPopupPurifierUnavailable && lowerCase6 !== 'off'
-                        ;(popupPurifierDisplayLabel.textContent = isPopupPurifierOn ? 'ON' : 'OFF'),
-                          popupAirPurifierVisualElement.classList.toggle('is-on', isPopupPurifierOn),
-                          popupAirPurifierVisualElement.classList.toggle('is-unavailable', isPopupPurifierUnavailable),
-                          popupAirPurifierVisualElement.setAttribute('aria-pressed', String(isPopupPurifierOn)),
-                          popupAirPurifierVisualElement.setAttribute(
-                            'aria-label',
-                            '' +
-                              popupModuleTitle.textContent +
-                              (isPopupPurifierOn ? '已开启，点击关闭' : '已关闭，点击开启'),
-                          ),
-                          (popupModuleStatus.textContent = isPopupPurifierUnavailable
-                            ? '当前不可用'
-                            : isPopupPurifierOn
-                              ? '已开启'
-                              : '已关闭'),
-                          popupModuleStatus.classList.toggle('is-live', isPopupPurifierOn),
-                          (popupPurifierDeviceStatus.textContent = isPopupPurifierUnavailable
-                            ? '设备不可用'
-                            : isPopupPurifierOn
-                              ? '净化中'
-                              : '已关闭'),
-                          popupPurifierGaugeBox.classList.toggle('is-running', isPopupPurifierOn),
-                          popupPurifierGaugeOrbitIcon.classList.toggle('is-running', isPopupPurifierOn),
-                          purifierControls.syncCapabilityState?.(airPurifierSnapshot)
+                        popupPurifierDisplayLabel.textContent = isPopupPurifierOn ? 'ON' : 'OFF'
+                        popupAirPurifierVisualElement.classList.toggle('is-on', isPopupPurifierOn)
+                        popupAirPurifierVisualElement.classList.toggle('is-unavailable', isPopupPurifierUnavailable)
+                        popupAirPurifierVisualElement.setAttribute('aria-pressed', String(isPopupPurifierOn))
+                        popupAirPurifierVisualElement.setAttribute(
+                          'aria-label',
+                          '' +
+                            popupModuleTitle.textContent +
+                            (isPopupPurifierOn ? '已开启，点击关闭' : '已关闭，点击开启'),
+                        )
+                        popupModuleStatus.textContent = isPopupPurifierUnavailable
+                          ? '当前不可用'
+                          : isPopupPurifierOn
+                            ? '已开启'
+                            : '已关闭'
+                        popupModuleStatus.classList.toggle('is-live', isPopupPurifierOn)
+                        popupPurifierDeviceStatus.textContent = isPopupPurifierUnavailable
+                          ? '设备不可用'
+                          : isPopupPurifierOn
+                            ? '净化中'
+                            : '已关闭'
+                        popupPurifierGaugeBox.classList.toggle('is-running', isPopupPurifierOn)
+                        popupPurifierGaugeOrbitIcon.classList.toggle('is-running', isPopupPurifierOn)
+                        purifierControls.syncCapabilityState?.(airPurifierSnapshot)
                       }
                       syncPopupPurifierState()
                       let isPopupPurifierPending = false
@@ -1764,64 +1753,61 @@ export function showCustomPopup(
                         } finally {
                           ;(isPopupPurifierPending = false), popupAirPurifierVisualElement.removeAttribute('aria-busy')
                         }
-                      }),
-                        registerPopupStateHandler(entityId, syncPopupPurifierState),
-                        popupModuleHeading.append(popupAirPurifierVisualElement),
-                        popupPurifierSummarySection.append(popupPurifierGaugeWrapElement, popupSecondaryMetricsElement),
-                        popupPurifierLayoutBox.append(popupPurifierSummarySection, popupPurifierControlsSection),
-                        popupModuleSection.append(popupPurifierLayoutBox)
+                      })
+                      registerPopupStateHandler(entityId, syncPopupPurifierState)
+                      popupModuleHeading.append(popupAirPurifierVisualElement)
+                      popupPurifierSummarySection.append(popupPurifierGaugeWrapElement, popupSecondaryMetricsElement)
+                      popupPurifierLayoutBox.append(popupPurifierSummarySection, popupPurifierControlsSection)
+                      popupModuleSection.append(popupPurifierLayoutBox)
                     } else {
                       if (moduleDeviceProfile.type === 'media-player') {
-                        ;(popupModuleTitle.textContent = popupModuleDialogTitle(
+                        popupModuleTitle.textContent = popupModuleDialogTitle(
                           moduleDeviceProfile,
                           popupEntityState,
                           '媒体',
-                        )),
-                          popupModuleSection.classList.add('hb-media-player-details')
+                        )
+                        popupModuleSection.classList.add('hb-media-player-details')
                         const popupMediaSpeakerVisualElement = document.createElement('div')
-                        ;(popupMediaSpeakerVisualElement.className = 'hb-media-speaker-visual'),
-                          popupMediaSpeakerVisualElement.setAttribute('aria-hidden', 'true'),
-                          popupMediaSpeakerVisuals.push(popupMediaSpeakerVisualElement)
+                        popupMediaSpeakerVisualElement.className = 'hb-media-speaker-visual'
+                        popupMediaSpeakerVisualElement.setAttribute('aria-hidden', 'true')
+                        popupMediaSpeakerVisuals.push(popupMediaSpeakerVisualElement)
                         const popupSpeakerBodyIcon = domElement(document, 'i', 'hb-media-speaker-body')
                         const popupSpeakerArtworkImage = document.createElement('img')
-                        ;(popupSpeakerArtworkImage.className = 'hb-media-speaker-artwork'),
-                          (popupSpeakerArtworkImage.alt = ''),
-                          (popupSpeakerArtworkImage.hidden = true)
+                        popupSpeakerArtworkImage.className = 'hb-media-speaker-artwork'
+                        popupSpeakerArtworkImage.alt = ''
+                        popupSpeakerArtworkImage.hidden = true
                         const popupSpeakerLightIcon = document.createElement('i')
-                        ;(popupSpeakerLightIcon.className = 'hb-media-speaker-light'),
-                          popupMediaSpeakerVisualElement.append(
-                            popupSpeakerBodyIcon,
-                            popupSpeakerArtworkImage,
-                            popupSpeakerLightIcon,
-                          ),
-                          popupModuleHeading.append(popupMediaSpeakerVisualElement)
+                        popupSpeakerLightIcon.className = 'hb-media-speaker-light'
+                        popupMediaSpeakerVisualElement.append(
+                          popupSpeakerBodyIcon,
+                          popupSpeakerArtworkImage,
+                          popupSpeakerLightIcon,
+                        )
+                        popupModuleHeading.append(popupMediaSpeakerVisualElement)
                         const popupMediaBody: any = document.createElement('div')
                         popupMediaBody.className = 'hb-media-player-details-body hb-custom-media-player-body'
                         const popupNowPlayingSection: any = document.createElement('section')
                         popupNowPlayingSection.className = 'hb-media-player-now-playing'
                         const popupMediaArtworkImage = document.createElement('img')
-                        ;(popupMediaArtworkImage.className = 'hb-media-player-artwork'),
-                          (popupMediaArtworkImage.alt = ''),
-                          (popupMediaArtworkImage.hidden = true)
+                        popupMediaArtworkImage.className = 'hb-media-player-artwork'
+                        popupMediaArtworkImage.alt = ''
+                        popupMediaArtworkImage.hidden = true
                         const popupMediaCopyBox = domElement(document, 'div', 'hb-media-player-copy')
                         const popupMediaTitleLabel = document.createElement('strong'),
                           popupMediaSubtitleLabel = document.createElement('span'),
                           popupMediaProgressRow = document.createElement('div')
-                        ;(popupMediaProgressRow.className = 'hb-media-player-progress'),
-                          (popupMediaProgressRow.hidden = true)
+                        popupMediaProgressRow.className = 'hb-media-player-progress'
+                        popupMediaProgressRow.hidden = true
                         const popupMediaProgressBar = document.createElement('progress')
-                        ;(popupMediaProgressBar.max = 1), (popupMediaProgressBar.value = 0)
+                        popupMediaProgressBar.max = 1
+                        popupMediaProgressBar.value = 0
                         const popupMediaTimeRow = document.createElement('span'),
                           popupMediaElapsedLabel = document.createElement('time'),
                           popupMediaDurationLabel = document.createElement('time')
-                        popupMediaTimeRow.append(popupMediaElapsedLabel, popupMediaDurationLabel),
-                          popupMediaProgressRow.append(popupMediaProgressBar, popupMediaTimeRow),
-                          popupMediaCopyBox.append(
-                            popupMediaTitleLabel,
-                            popupMediaSubtitleLabel,
-                            popupMediaProgressRow,
-                          ),
-                          popupNowPlayingSection.append(popupMediaArtworkImage, popupMediaCopyBox)
+                        popupMediaTimeRow.append(popupMediaElapsedLabel, popupMediaDurationLabel)
+                        popupMediaProgressRow.append(popupMediaProgressBar, popupMediaTimeRow)
+                        popupMediaCopyBox.append(popupMediaTitleLabel, popupMediaSubtitleLabel, popupMediaProgressRow)
+                        popupNowPlayingSection.append(popupMediaArtworkImage, popupMediaCopyBox)
                         const popupMediaActionsRow = domElement(document, 'div', 'hb-media-player-actions')
                         const syncPopupPlaybackActions = createMediaPlaybackActions(popupMediaActionsRow, {
                             preview: isCustomPopupPreview,
@@ -1838,14 +1824,14 @@ export function showCustomPopup(
                         const popupMediaVolumeOutputElement = document.createElement('output')
                         popupMediaVolumeHeading.append(popupMediaVolumeTitle, popupMediaVolumeOutputElement)
                         const popupMediaVolumeSlider = document.createElement('input')
-                        ;(popupMediaVolumeSlider.type = 'range'),
-                          /* 统一滑条观感由 main.css 的 `hos-range-ui` 提供。 */
-                          popupMediaVolumeSlider.classList.add('hos-range-ui'),
-                          (popupMediaVolumeSlider.min = '0'),
-                          (popupMediaVolumeSlider.max = '1'),
-                          (popupMediaVolumeSlider.step = '.01'),
-                          (popupMediaVolumeSlider.disabled = isCustomPopupPreview),
-                          popupMediaVolumeSection.append(popupMediaVolumeHeading, popupMediaVolumeSlider)
+                        popupMediaVolumeSlider.type = 'range'
+                        /* 统一滑条观感由 main.css 的 `hos-range-ui` 提供。 */
+                        popupMediaVolumeSlider.classList.add('hos-range-ui')
+                        popupMediaVolumeSlider.min = '0'
+                        popupMediaVolumeSlider.max = '1'
+                        popupMediaVolumeSlider.step = '.01'
+                        popupMediaVolumeSlider.disabled = isCustomPopupPreview
+                        popupMediaVolumeSection.append(popupMediaVolumeHeading, popupMediaVolumeSlider)
                         let popupArtworkUrl = '',
                           popupMediaDuration: any = null,
                           popupInitialPosition = 0,
@@ -1874,51 +1860,47 @@ export function showCustomPopup(
                               : 0
                             isPopupVolumeDragging &&
                               Number.isFinite(popupPlaybackUpdatedAtMs) &&
-                              (popupMediaPositionSeconds += Math.max(
-                                0,
-                                (Date.now() - popupPlaybackUpdatedAtMs) / 1000,
-                              )),
-                              (popupMediaPositionSeconds = Math.max(
-                                0,
-                                Math.min(popupMediaDuration, popupMediaPositionSeconds),
-                              )),
-                              (popupMediaProgressRow.hidden = false),
-                              (popupMediaProgressBar.max = popupMediaDuration),
-                              (popupMediaProgressBar.value = popupMediaPositionSeconds),
-                              (popupMediaElapsedLabel.textContent = formatPopupMediaTime(popupMediaPositionSeconds)),
-                              (popupMediaDurationLabel.textContent = formatPopupMediaTime(popupMediaDuration))
+                              (popupMediaPositionSeconds += Math.max(0, (Date.now() - popupPlaybackUpdatedAtMs) / 1000))
+                            popupMediaPositionSeconds = Math.max(
+                              0,
+                              Math.min(popupMediaDuration, popupMediaPositionSeconds),
+                            )
+                            popupMediaProgressRow.hidden = false
+                            popupMediaProgressBar.max = popupMediaDuration
+                            popupMediaProgressBar.value = popupMediaPositionSeconds
+                            popupMediaElapsedLabel.textContent = formatPopupMediaTime(popupMediaPositionSeconds)
+                            popupMediaDurationLabel.textContent = formatPopupMediaTime(popupMediaDuration)
                           },
                           mediaPositionTimer = window.setInterval(popupMediaPositionTick, 1000)
                         popupCleanupCallbacks.push(() => {
                           window.clearInterval(mediaPositionTimer),
                             window.clearTimeout(popupVolumeCommitTimer),
                             window.clearTimeout(popupVolumeSyncTimer)
-                        }),
-                          popupMediaArtworkImage.addEventListener('error', () => {
-                            ;(popupMediaArtworkImage.hidden = true),
-                              popupNowPlayingSection.classList.remove('has-artwork')
-                          }),
-                          popupMediaArtworkImage.addEventListener('load', () => {
-                            ;(popupMediaArtworkImage.hidden = false),
-                              popupNowPlayingSection.classList.add('has-artwork')
-                          }),
-                          popupSpeakerArtworkImage.addEventListener('error', () => {
-                            ;(popupSpeakerArtworkImage.hidden = true),
-                              popupMediaSpeakerVisualElement.classList.remove('has-artwork')
-                          }),
-                          popupSpeakerArtworkImage.addEventListener('load', () => {
-                            ;(popupSpeakerArtworkImage.hidden = false),
-                              popupMediaSpeakerVisualElement.classList.add('has-artwork')
-                          })
+                        })
+                        popupMediaArtworkImage.addEventListener('error', () => {
+                          ;(popupMediaArtworkImage.hidden = true),
+                            popupNowPlayingSection.classList.remove('has-artwork')
+                        })
+                        popupMediaArtworkImage.addEventListener('load', () => {
+                          ;(popupMediaArtworkImage.hidden = false), popupNowPlayingSection.classList.add('has-artwork')
+                        })
+                        popupSpeakerArtworkImage.addEventListener('error', () => {
+                          ;(popupSpeakerArtworkImage.hidden = true),
+                            popupMediaSpeakerVisualElement.classList.remove('has-artwork')
+                        })
+                        popupSpeakerArtworkImage.addEventListener('load', () => {
+                          ;(popupSpeakerArtworkImage.hidden = false),
+                            popupMediaSpeakerVisualElement.classList.add('has-artwork')
+                        })
                         const isPopupVolumeClose = (popupLeftVolume: any, popupRightVolume: any) =>
                             Number.isFinite(popupLeftVolume) &&
                             Number.isFinite(popupRightVolume) &&
                             Math.abs(popupLeftVolume - popupRightVolume) <= 0.005,
                           applyPopupVolume = (popupRawVolume: any) => {
-                            ;(popupVolumeLevel = Math.max(0, Math.min(1, Number(popupRawVolume) || 0))),
-                              (popupMediaVolumeSlider.value = String(popupVolumeLevel)),
-                              syncHtmlRangeProgress(popupMediaVolumeSlider),
-                              (popupMediaVolumeOutputElement.textContent = Math.round(popupVolumeLevel * 100) + '%')
+                            popupVolumeLevel = Math.max(0, Math.min(1, Number(popupRawVolume) || 0))
+                            popupMediaVolumeSlider.value = String(popupVolumeLevel)
+                            syncHtmlRangeProgress(popupMediaVolumeSlider)
+                            popupMediaVolumeOutputElement.textContent = Math.round(popupVolumeLevel * 100) + '%'
                           },
                           commitPopupVolume = async () => {
                             if (
@@ -1928,22 +1910,23 @@ export function showCustomPopup(
                             )
                               return
                             const popupCommittedVolume = popupPendingVolume
-                            ;(popupPendingVolume = null), (isPopupVolumeSyncing = true)
+                            popupPendingVolume = null
+                            isPopupVolumeSyncing = true
                             try {
                               await this.callEntityService('media_player', 'volume_set', entityId, {
                                 volume_level: popupCommittedVolume,
                               })
                             } catch (popupVolumeError: any) {
-                              ;(popupPendingVolume = null),
-                                (popupLastCommittedVolume = null),
-                                window.clearTimeout(popupVolumeSyncTimer),
-                                popupDraggingValue !== null && applyPopupVolume(popupDraggingValue),
-                                this.options.onError?.(popupVolumeError)
+                              popupPendingVolume = null
+                              popupLastCommittedVolume = null
+                              window.clearTimeout(popupVolumeSyncTimer)
+                              popupDraggingValue !== null && applyPopupVolume(popupDraggingValue)
+                              this.options.onError?.(popupVolumeError)
                             } finally {
-                              ;(isPopupVolumeSyncing = false),
-                                popupPendingVolume !== null &&
-                                  !isPopupVolumeClose(popupPendingVolume, popupCommittedVolume) &&
-                                  (popupVolumeCommitTimer = window.setTimeout(commitPopupVolume, 140))
+                              isPopupVolumeSyncing = false
+                              popupPendingVolume !== null &&
+                                !isPopupVolumeClose(popupPendingVolume, popupCommittedVolume) &&
+                                (popupVolumeCommitTimer = window.setTimeout(commitPopupVolume, 140))
                             }
                           },
                           handlePopupVolumeChange = () => {
@@ -1951,17 +1934,17 @@ export function showCustomPopup(
                               0,
                               Math.min(1, Number(popupMediaVolumeSlider.value) || 0),
                             )
-                            ;(popupLastCommittedVolume = popupNewVolumeLevel),
-                              (popupPendingVolume = popupNewVolumeLevel),
-                              window.clearTimeout(popupVolumeSyncTimer),
-                              isPopupVolumeSyncing ||
-                                (window.clearTimeout(popupVolumeCommitTimer),
-                                (popupVolumeCommitTimer = window.setTimeout(commitPopupVolume, 120)))
+                            popupLastCommittedVolume = popupNewVolumeLevel
+                            popupPendingVolume = popupNewVolumeLevel
+                            window.clearTimeout(popupVolumeSyncTimer)
+                            isPopupVolumeSyncing ||
+                              (window.clearTimeout(popupVolumeCommitTimer),
+                              (popupVolumeCommitTimer = window.setTimeout(commitPopupVolume, 120)))
                           }
                         popupMediaVolumeSlider.addEventListener('input', () =>
                           applyPopupVolume(popupMediaVolumeSlider.value),
-                        ),
-                          popupMediaVolumeSlider.addEventListener('change', handlePopupVolumeChange)
+                        )
+                        popupMediaVolumeSlider.addEventListener('change', handlePopupVolumeChange)
                         const syncPopupMediaState = (nextPopupMediaState: any) => {
                           const popupMediaAttributes = nextPopupMediaState?.attributes || {},
                             lowerCase7 = String(nextPopupMediaState?.state || 'unknown').toLowerCase()
@@ -1977,58 +1960,58 @@ export function showCustomPopup(
                             unavailable: '不可用',
                             unknown: '未知状态',
                           }
-                          ;(popupModuleStatus.textContent =
-                            (popupMediaStateLabels as any)[lowerCase7] || nextPopupMediaState?.state || '未知状态'),
-                            popupModuleStatus.classList.toggle('is-live', ['playing', 'paused'].includes(lowerCase7)),
-                            (popupMediaTitleLabel.textContent =
-                              popupMediaAttributes.media_title ||
-                              popupMediaAttributes.media_series_title ||
-                              popupMediaAttributes.app_name ||
-                              popupMediaAttributes.source ||
-                              '暂无播放内容'),
-                            (popupMediaSubtitleLabel.textContent =
-                              [popupMediaAttributes.media_artist, popupMediaAttributes.media_album_name]
-                                .filter(Boolean)
-                                .join(' · ') ||
-                              popupMediaAttributes.media_content_type ||
-                              '媒体播放器'),
-                            syncPopupPlaybackActions(nextPopupMediaState),
-                            popupMediaSpeakerVisualElement.classList.toggle('is-playing', lowerCase7 === 'playing'),
-                            popupMediaSpeakerVisualElement.classList.toggle('is-paused', lowerCase7 === 'paused'),
-                            popupMediaSpeakerVisualElement.classList.toggle(
-                              'is-off',
-                              ['off', 'unavailable', 'unknown'].includes(lowerCase7),
-                            ),
-                            (popupMediaDuration = Number.isFinite(Number(popupMediaAttributes.media_duration))
-                              ? Number(popupMediaAttributes.media_duration)
-                              : null),
-                            (popupInitialPosition = Number.isFinite(Number(popupMediaAttributes.media_position))
-                              ? Number(popupMediaAttributes.media_position)
-                              : 0)
+                          popupModuleStatus.textContent =
+                            (popupMediaStateLabels as any)[lowerCase7] || nextPopupMediaState?.state || '未知状态'
+                          popupModuleStatus.classList.toggle('is-live', ['playing', 'paused'].includes(lowerCase7))
+                          popupMediaTitleLabel.textContent =
+                            popupMediaAttributes.media_title ||
+                            popupMediaAttributes.media_series_title ||
+                            popupMediaAttributes.app_name ||
+                            popupMediaAttributes.source ||
+                            '暂无播放内容'
+                          popupMediaSubtitleLabel.textContent =
+                            [popupMediaAttributes.media_artist, popupMediaAttributes.media_album_name]
+                              .filter(Boolean)
+                              .join(' · ') ||
+                            popupMediaAttributes.media_content_type ||
+                            '媒体播放器'
+                          syncPopupPlaybackActions(nextPopupMediaState)
+                          popupMediaSpeakerVisualElement.classList.toggle('is-playing', lowerCase7 === 'playing')
+                          popupMediaSpeakerVisualElement.classList.toggle('is-paused', lowerCase7 === 'paused')
+                          popupMediaSpeakerVisualElement.classList.toggle(
+                            'is-off',
+                            ['off', 'unavailable', 'unknown'].includes(lowerCase7),
+                          )
+                          popupMediaDuration = Number.isFinite(Number(popupMediaAttributes.media_duration))
+                            ? Number(popupMediaAttributes.media_duration)
+                            : null
+                          popupInitialPosition = Number.isFinite(Number(popupMediaAttributes.media_position))
+                            ? Number(popupMediaAttributes.media_position)
+                            : 0
                           const popupPositionUpdatedAtMs = Date.parse(
                             String(popupMediaAttributes.media_position_updated_at || ''),
                           )
-                          ;(popupPlaybackUpdatedAtMs = Number.isFinite(popupPositionUpdatedAtMs)
+                          popupPlaybackUpdatedAtMs = Number.isFinite(popupPositionUpdatedAtMs)
                             ? popupPositionUpdatedAtMs
-                            : null),
-                            (isPopupVolumeDragging = lowerCase7 === 'playing'),
-                            popupMediaPositionTick()
+                            : null
+                          isPopupVolumeDragging = lowerCase7 === 'playing'
+                          popupMediaPositionTick()
                           const popupReportVolumeLevel = Number(popupMediaAttributes.volume_level)
                           popupMediaVolumeSlider.disabled =
                             isCustomPopupPreview || !mediaServiceAvailable(nextPopupMediaState, 'volume_set')
-                          ;(popupMediaVolumeSection.hidden = !Number.isFinite(popupReportVolumeLevel)),
-                            Number.isFinite(popupReportVolumeLevel) &&
-                              (popupLastCommittedVolume === null
+                          popupMediaVolumeSection.hidden = !Number.isFinite(popupReportVolumeLevel)
+                          Number.isFinite(popupReportVolumeLevel) &&
+                            (popupLastCommittedVolume === null
+                              ? ((popupDraggingValue = popupReportVolumeLevel),
+                                applyPopupVolume(popupReportVolumeLevel))
+                              : isPopupVolumeClose(popupReportVolumeLevel, popupLastCommittedVolume)
                                 ? ((popupDraggingValue = popupReportVolumeLevel),
-                                  applyPopupVolume(popupReportVolumeLevel))
-                                : isPopupVolumeClose(popupReportVolumeLevel, popupLastCommittedVolume)
-                                  ? ((popupDraggingValue = popupReportVolumeLevel),
-                                    applyPopupVolume(popupLastCommittedVolume),
-                                    window.clearTimeout(popupVolumeSyncTimer),
-                                    (popupVolumeSyncTimer = window.setTimeout(() => {
-                                      popupLastCommittedVolume = null
-                                    }, 1800)))
-                                  : window.clearTimeout(popupVolumeSyncTimer))
+                                  applyPopupVolume(popupLastCommittedVolume),
+                                  window.clearTimeout(popupVolumeSyncTimer),
+                                  (popupVolumeSyncTimer = window.setTimeout(() => {
+                                    popupLastCommittedVolume = null
+                                  }, 1800)))
+                                : window.clearTimeout(popupVolumeSyncTimer))
                           const popupCandidateArtworkUrl = revisionedMediaArtwork(
                             [
                               popupMediaAttributes.entity_picture_local,
@@ -2055,20 +2038,20 @@ export function showCustomPopup(
                               : (popupMediaArtworkImage.removeAttribute('src'),
                                 popupSpeakerArtworkImage.removeAttribute('src')))
                         }
-                        popupNowPlayingSection.append(mediaBrowserControl2.root),
-                          syncPopupMediaState(popupEntityState),
-                          registerPopupStateHandler(entityId, syncPopupMediaState),
-                          popupMediaBody.append(popupNowPlayingSection, popupMediaActionsRow, popupMediaVolumeSection),
-                          popupControlPanels.push(mediaBrowserControl2.panel),
-                          popupModuleSection.append(popupMediaBody)
+                        popupNowPlayingSection.append(mediaBrowserControl2.root)
+                        syncPopupMediaState(popupEntityState)
+                        registerPopupStateHandler(entityId, syncPopupMediaState)
+                        popupMediaBody.append(popupNowPlayingSection, popupMediaActionsRow, popupMediaVolumeSection)
+                        popupControlPanels.push(mediaBrowserControl2.panel)
+                        popupModuleSection.append(popupMediaBody)
                       } else {
                         const popupModuleStatusNote = domElement(document, 'p', 'hb-custom-popup-generic')
                         const syncPopupModuleStatus = (popupModuleStateArg: any) => {
                           popupModuleStatusNote.textContent = '当前状态：' + (popupModuleStateArg?.state ?? '暂无状态')
                         }
-                        syncPopupModuleStatus(popupEntityState),
-                          registerPopupStateHandler(entityId, syncPopupModuleStatus),
-                          popupModuleSection.append(popupModuleStatusNote)
+                        syncPopupModuleStatus(popupEntityState)
+                        registerPopupStateHandler(entityId, syncPopupModuleStatus)
+                        popupModuleSection.append(popupModuleStatusNote)
                       }
                     }
                   }
@@ -2083,20 +2066,20 @@ export function showCustomPopup(
   }
   if (!(customPopupModule.modules || []).length) {
     const popupEmptyNote = document.createElement('p')
-    ;(popupEmptyNote.className = 'hb-custom-popup-generic'),
-      (popupEmptyNote.textContent = '这个组合弹窗还没有添加模块。'),
-      customPopupGrid.append(popupEmptyNote)
+    popupEmptyNote.className = 'hb-custom-popup-generic'
+    popupEmptyNote.textContent = '这个组合弹窗还没有添加模块。'
+    customPopupGrid.append(popupEmptyNote)
   }
-  customPopupCard.append(customPopupHeading, customPopupGrid, ...popupControlPanels),
-    customPopupDialog.append(customPopupCard)
+  customPopupCard.append(customPopupHeading, customPopupGrid, ...popupControlPanels)
+  customPopupDialog.append(customPopupCard)
   const customPopupOverlay = document.createElement('div')
-  ;(customPopupOverlay.className =
-    'hb-renderer-runtime-dialog-layer' + (this.options.editable ? '' : ' hb-runtime-no-select')),
-    (customPopupOverlay.tabIndex = -1),
-    (customPopupOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(this.document, this.page)),
-    customPopupOverlay.append(customPopupDialog),
-    this.container.append(customPopupOverlay),
-    (this.detailsDialog = customPopupDialog)
+  customPopupOverlay.className =
+    'hb-renderer-runtime-dialog-layer' + (this.options.editable ? '' : ' hb-runtime-no-select')
+  customPopupOverlay.tabIndex = -1
+  customPopupOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(this.document, this.page)
+  customPopupOverlay.append(customPopupDialog)
+  this.container.append(customPopupOverlay)
+  this.detailsDialog = customPopupDialog
   const popupStructureKey = (popupStructureEntry: any) =>
       popupStructureEntry
         .map((popupStructureModule: any) => {
@@ -2127,7 +2110,7 @@ export function showCustomPopup(
         })
         .join('|'),
     previousStructureKey = popupStructureKey(popupModules)
-  ;(this.detailsStateSync = {
+  this.detailsStateSync = {
     dialog: customPopupDialog,
     handlers: stateHandlerByPopupEntityId,
     refreshHistory: () => popupRefreshCallbacks.forEach((popupRefreshCallback: any) => popupRefreshCallback()),
@@ -2139,30 +2122,30 @@ export function showCustomPopup(
             preview: isCustomPopupPreview,
           }))
     },
-  }),
-    this.registerRuntimeDialogScale(customPopupOverlay, customPopupDialog, popupWidth, popupHeight),
-    customPopupCloseButton.addEventListener('click', () => customPopupDialog.close()),
-    this.bindRuntimeDialogOutsideDismiss(customPopupOverlay, customPopupDialog, customPopupCard),
-    bindRuntimeDialogEscape(customPopupDialog, () => customPopupDialog.close()),
-    customPopupDialog.addEventListener(
-      'close',
-      () => {
-        for (const popupCleanupFn of popupCleanupCallbacks.splice(0)) popupCleanupFn()
-        this.clearRuntimeDialogScale(customPopupDialog),
-          this.detailsDialog === customPopupDialog && (this.detailsDialog = null),
-          this.detailsStateSync?.dialog === customPopupDialog && (this.detailsStateSync = null),
-          !this.replacingDocument &&
-            this.activePopupId === String(customPopupModule?.id || '') &&
-            ((this.activePopupId = null),
-            (this.historyPopupGeneration += 1),
-            this.connectRuntime(),
-            this.refreshHistorySeries()),
-          customPopupOverlay.remove()
-      },
-      { once: true },
-    ),
-    showRuntimeDialog(customPopupDialog),
-    this.refreshHistorySeries()
+  }
+  this.registerRuntimeDialogScale(customPopupOverlay, customPopupDialog, popupWidth, popupHeight)
+  customPopupCloseButton.addEventListener('click', () => customPopupDialog.close())
+  this.bindRuntimeDialogOutsideDismiss(customPopupOverlay, customPopupDialog, customPopupCard)
+  bindRuntimeDialogEscape(customPopupDialog, () => customPopupDialog.close())
+  customPopupDialog.addEventListener(
+    'close',
+    () => {
+      for (const popupCleanupFn of popupCleanupCallbacks.splice(0)) popupCleanupFn()
+      this.clearRuntimeDialogScale(customPopupDialog),
+        this.detailsDialog === customPopupDialog && (this.detailsDialog = null),
+        this.detailsStateSync?.dialog === customPopupDialog && (this.detailsStateSync = null),
+        !this.replacingDocument &&
+          this.activePopupId === String(customPopupModule?.id || '') &&
+          ((this.activePopupId = null),
+          (this.historyPopupGeneration += 1),
+          this.connectRuntime(),
+          this.refreshHistorySeries()),
+        customPopupOverlay.remove()
+    },
+    { once: true },
+  )
+  showRuntimeDialog(customPopupDialog)
+  this.refreshHistorySeries()
   for (const popupSpeakerVisualElement of popupMediaSpeakerVisuals) {
     const mediaSpeakerAnimation = playMediaSpeakerEntrance(popupSpeakerVisualElement)
     mediaSpeakerAnimation && popupCleanupCallbacks.push(() => mediaSpeakerAnimation.cancel())
@@ -2319,7 +2302,9 @@ export function showActionPopup(
         ...popupComponentForEntity,
         properties: {
           ...(popupComponentForEntity.properties || {}),
-          relatedEntities: structuredClone(popupComponent.properties.relatedEntities),
+          relatedEntities: Array.isArray(popupComponent.properties.relatedEntities)
+            ? [...popupComponent.properties.relatedEntities]
+            : popupComponent.properties.relatedEntities,
         },
       }),
     !popupComponentForEntity?.bindings?.entity?.entityId)
@@ -2359,21 +2344,21 @@ export function showCapabilityDetails(
   capabilityDialog.setAttribute('aria-label', capabilityDialogTitle.textContent)
   capabilityDialog.setAttribute('aria-label', capabilityDialogTitle.textContent)
   const capabilityDialogStatus = document.createElement('span')
-  ;(capabilityDialogStatus.textContent = capabilityStateSnapshot.state === 'unavailable' ? '当前不可用' : '设备控制'),
-    capabilityDialogTitleBox.append(capabilityDialogTitle, capabilityDialogStatus)
+  capabilityDialogStatus.textContent = capabilityStateSnapshot.state === 'unavailable' ? '当前不可用' : '设备控制'
+  capabilityDialogTitleBox.append(capabilityDialogTitle, capabilityDialogStatus)
   const capabilityDialogCloseButton = document.createElement('button')
-  ;(capabilityDialogCloseButton.type = 'button'),
-    (capabilityDialogCloseButton.textContent = '×'),
-    capabilityDialogCloseButton.setAttribute('aria-label', '关闭弹窗'),
-    capabilityDialogHeading.append(capabilityDialogTitleBox, capabilityDialogCloseButton)
+  capabilityDialogCloseButton.type = 'button'
+  capabilityDialogCloseButton.textContent = '×'
+  capabilityDialogCloseButton.setAttribute('aria-label', '关闭弹窗')
+  capabilityDialogHeading.append(capabilityDialogTitleBox, capabilityDialogCloseButton)
   const capabilityDetailsBody = domElement(document, 'div', 'hb-capability-details-body')
   const capabilityDetailsControls = self.createCapabilityDetailsControls(detailsEntityId, capabilityStateSnapshot, {
     interactive: !isPreviewMode,
     variant: isAirPurifier ? 'air-purifier' : '',
   })
-  capabilityDetailsBody.append(capabilityDetailsControls),
-    capabilityDialogCard.append(capabilityDialogHeading, capabilityDetailsBody),
-    capabilityDialog.append(capabilityDialogCard)
+  capabilityDetailsBody.append(capabilityDetailsControls)
+  capabilityDialogCard.append(capabilityDialogHeading, capabilityDetailsBody)
+  capabilityDialog.append(capabilityDialogCard)
   const metricRoleLabels = {
       pm25: 'PM2.5',
       airQuality: '空气质量',
@@ -2411,27 +2396,27 @@ export function showCapabilityDetails(
         metricEntity.originalName ||
         metricEntity.entityId
       const metricValueLabel = document.createElement('strong')
-      capabilityMetricRow.append(metricRoleLabel, metricValueLabel),
-        capabilityMetricsBox.append(capabilityMetricRow),
-        metricValueByEntityId.set(metricEntity.entityId, metricValueLabel)
+      capabilityMetricRow.append(metricRoleLabel, metricValueLabel)
+      capabilityMetricsBox.append(capabilityMetricRow)
+      metricValueByEntityId.set(metricEntity.entityId, metricValueLabel)
     }
     capabilityDetailsBody.prepend(capabilityMetricsBox)
   }
   const capabilityDialogOverlay = document.createElement('div')
-  ;(capabilityDialogOverlay.className =
-    'hb-renderer-runtime-dialog-layer' + (self.options.editable ? '' : ' hb-runtime-no-select')),
-    (capabilityDialogOverlay.tabIndex = -1),
-    (capabilityDialogOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(self.document, self.page)),
-    capabilityDialogOverlay.append(capabilityDialog),
-    self.container.append(capabilityDialogOverlay),
-    (self.detailsDialog = capabilityDialog)
+  capabilityDialogOverlay.className =
+    'hb-renderer-runtime-dialog-layer' + (self.options.editable ? '' : ' hb-runtime-no-select')
+  capabilityDialogOverlay.tabIndex = -1
+  capabilityDialogOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(self.document, self.page)
+  capabilityDialogOverlay.append(capabilityDialog)
+  self.container.append(capabilityDialogOverlay)
+  self.detailsDialog = capabilityDialog
   const syncCapabilityHandler = (capabilitySyncStateArg: any) => {
-      capabilityDetailsControls.syncCapabilityState?.(capabilitySyncStateArg),
-        (capabilityDialogStatus.textContent = ['unknown', 'unavailable'].includes(
-          String(capabilitySyncStateArg?.state || '').toLowerCase(),
-        )
-          ? '当前不可用'
-          : '设备控制')
+      capabilityDetailsControls.syncCapabilityState?.(capabilitySyncStateArg)
+      capabilityDialogStatus.textContent = ['unknown', 'unavailable'].includes(
+        String(capabilitySyncStateArg?.state || '').toLowerCase(),
+      )
+        ? '当前不可用'
+        : '设备控制'
     },
     capabilityHandlerByEntityId = new Map([[detailsEntityId, [syncCapabilityHandler]]])
   for (const { item: metricEntityItem } of metricEntries) {
@@ -2443,36 +2428,36 @@ export function showCapabilityDetails(
             ? '--'
             : ((metricState?.state ?? '--') + ' ' + (metricState?.attributes?.unit_of_measurement || '')).trim())
     }
-    syncMetricHandler(unwrappedEntityState(self.states, metricEntityItem.entityId)),
-      capabilityHandlerByEntityId.set(metricEntityItem.entityId, [syncMetricHandler])
+    syncMetricHandler(unwrappedEntityState(self.states, metricEntityItem.entityId))
+    capabilityHandlerByEntityId.set(metricEntityItem.entityId, [syncMetricHandler])
   }
-  ;(self.detailsStateSync = {
+  self.detailsStateSync = {
     dialog: capabilityDialog,
     handlers: capabilityHandlerByEntityId,
-  }),
-    self.registerRuntimeDialogScale(
-      capabilityDialogOverlay,
-      capabilityDialog,
-      isAirPurifier ? 620 : 560,
-      isAirPurifier ? 560 : 500,
-    ),
-    capabilityDialogCloseButton.addEventListener('click', () => capabilityDialog.close()),
-    self.bindRuntimeDialogOutsideDismiss(capabilityDialogOverlay, capabilityDialog, capabilityDialogCard),
-    bindRuntimeDialogEscape(capabilityDialog, () => capabilityDialog.close()),
-    capabilityDialog.addEventListener(
-      'close',
-      () => {
-        capabilityDetailsControls.cleanupCapabilityDetails?.(),
-          self.clearRuntimeDialogScale(capabilityDialog),
-          self.detailsDialog === capabilityDialog && (self.detailsDialog = null),
-          self.detailsStateSync?.dialog === capabilityDialog && (self.detailsStateSync = null),
-          capabilityDialogOverlay.remove()
-      },
-      {
-        once: true,
-      },
-    ),
-    showRuntimeDialog(capabilityDialog)
+  }
+  self.registerRuntimeDialogScale(
+    capabilityDialogOverlay,
+    capabilityDialog,
+    isAirPurifier ? 620 : 560,
+    isAirPurifier ? 560 : 500,
+  )
+  capabilityDialogCloseButton.addEventListener('click', () => capabilityDialog.close())
+  self.bindRuntimeDialogOutsideDismiss(capabilityDialogOverlay, capabilityDialog, capabilityDialogCard)
+  bindRuntimeDialogEscape(capabilityDialog, () => capabilityDialog.close())
+  capabilityDialog.addEventListener(
+    'close',
+    () => {
+      capabilityDetailsControls.cleanupCapabilityDetails?.(),
+        self.clearRuntimeDialogScale(capabilityDialog),
+        self.detailsDialog === capabilityDialog && (self.detailsDialog = null),
+        self.detailsStateSync?.dialog === capabilityDialog && (self.detailsStateSync = null),
+        capabilityDialogOverlay.remove()
+    },
+    {
+      once: true,
+    },
+  )
+  showRuntimeDialog(capabilityDialog)
 }
 export function showMediaPlayerDetails(
   self: PanelRenderer,
@@ -2500,23 +2485,24 @@ export function createBathHeaterLightControl(
   const bathLightBadge = document.createElement('output')
   bathLightHeading.append(bathLightIcon, bathLightLabel, bathLightBadge)
   const bathLightToggleButton = document.createElement('button')
-  ;(bathLightToggleButton.type = 'button'), (bathLightToggleButton.disabled = !isBathLightInteractive)
+  bathLightToggleButton.type = 'button'
+  bathLightToggleButton.disabled = !isBathLightInteractive
   let currentBathLightState = bathLightState,
     isBathLightBusy = false
   const syncBathLightState = (nextBathLightState = currentBathLightState) => {
       currentBathLightState = nextBathLightState || currentBathLightState
       const isBathLightUnavailable = ['unknown', 'unavailable'].includes(String(currentBathLightState?.state || '')),
         isBathLightOn = currentBathLightState?.state === 'on'
-      bathHeaterLightSection.classList.toggle('is-on', isBathLightOn && !isBathLightUnavailable),
-        bathHeaterLightSection.classList.toggle('is-unavailable', isBathLightUnavailable),
-        (bathLightBadge.textContent = isBathLightUnavailable ? '不可用' : isBathLightOn ? '已开启' : '已关闭'),
-        (bathLightToggleButton.textContent = isBathLightOn ? '关闭灯光' : '开启灯光'),
-        (bathLightToggleButton.disabled = !isBathLightInteractive || isBathLightBusy || isBathLightUnavailable),
-        bathLightToggleButton.setAttribute('aria-pressed', String(isBathLightOn)),
-        onBathLightStateChange?.({
-          isOn: isBathLightOn,
-          unavailable: isBathLightUnavailable,
-        })
+      bathHeaterLightSection.classList.toggle('is-on', isBathLightOn && !isBathLightUnavailable)
+      bathHeaterLightSection.classList.toggle('is-unavailable', isBathLightUnavailable)
+      bathLightBadge.textContent = isBathLightUnavailable ? '不可用' : isBathLightOn ? '已开启' : '已关闭'
+      bathLightToggleButton.textContent = isBathLightOn ? '关闭灯光' : '开启灯光'
+      bathLightToggleButton.disabled = !isBathLightInteractive || isBathLightBusy || isBathLightUnavailable
+      bathLightToggleButton.setAttribute('aria-pressed', String(isBathLightOn))
+      onBathLightStateChange?.({
+        isOn: isBathLightOn,
+        unavailable: isBathLightUnavailable,
+      })
     },
     toggleBathLight = async () => {
       if (!isBathLightInteractive || isBathLightBusy) return
@@ -2529,9 +2515,11 @@ export function createBathHeaterLightControl(
       try {
         await self.callEntityService('homeassistant', 'toggle', createBathHeaterLightControlToggleEntityId)
       } catch (bathLightUpdateError: any) {
-        syncBathLightState(previousBathLightState), self.options.onError?.(bathLightUpdateError)
+        syncBathLightState(previousBathLightState)
+        self.options.onError?.(bathLightUpdateError)
       } finally {
-        ;(isBathLightBusy = false), syncBathLightState(currentBathLightState)
+        isBathLightBusy = false
+        syncBathLightState(currentBathLightState)
       }
     }
   return (
@@ -2551,57 +2539,57 @@ export function showElectricBedLoadingDetails(
   if (!electricBedComponent.bindings?.entity?.entityId) return
   const detailsSnapshot = self.pendingEntityDetails,
     detailsDialogElement = self.detailsDialog
-  ;(self.detailsDialog = null),
-    self.closeRuntimeDialog(detailsDialogElement, {
-      preservePending: true,
-    })
+  self.detailsDialog = null
+  self.closeRuntimeDialog(detailsDialogElement, {
+    preservePending: true,
+  })
   const electricBedLoadingDialog = document.createElement('dialog')
-  ;(electricBedLoadingDialog.className = 'hb-entity-details-dialog electric-bed-details electric-bed-loading-details'),
-    (electricBedLoadingDialog.tabIndex = -1)
+  electricBedLoadingDialog.className = 'hb-entity-details-dialog electric-bed-details electric-bed-loading-details'
+  electricBedLoadingDialog.tabIndex = -1
   const electricBedLoadingCard = domElement(document, 'div', 'hb-entity-details-card')
   const electricBedLoadingHeading = domElement(document, 'div', 'hb-entity-details-heading')
   const electricBedLoadingTitle = document.createElement('strong')
   electricBedLoadingTitle.id = 'hb-electric-bed-loading-title'
   electricBedLoadingDialog.setAttribute('aria-labelledby', 'hb-electric-bed-loading-title')
-  ;(electricBedLoadingTitle.textContent = componentDialogTitle(electricBedComponent, '电动床')),
-    electricBedLoadingHeading.append(electricBedLoadingTitle)
+  electricBedLoadingTitle.textContent = componentDialogTitle(electricBedComponent, '电动床')
+  electricBedLoadingHeading.append(electricBedLoadingTitle)
   const electricBedLoadingBody = domElement(document, 'section', 'hb-electric-bed-loading-body')
   const electricBedLoadingStateSection = domElement(document, 'section', 'hb-climate-details-loading is-loading')
   const electricBedLoadingIcon = document.createElement('i')
   electricBedLoadingIcon.setAttribute('aria-hidden', 'true')
   const electricBedLoadingLabel = domElement(document, 'strong', null, '—')
   const electricBedLoadingHint = document.createElement('span')
-  ;(electricBedLoadingHint.textContent = ''),
-    electricBedLoadingStateSection.append(electricBedLoadingIcon, electricBedLoadingLabel, electricBedLoadingHint),
-    electricBedLoadingBody.append(electricBedLoadingStateSection),
-    electricBedLoadingCard.append(electricBedLoadingHeading, electricBedLoadingBody),
-    electricBedLoadingDialog.append(electricBedLoadingCard)
+  electricBedLoadingHint.textContent = ''
+  electricBedLoadingStateSection.append(electricBedLoadingIcon, electricBedLoadingLabel, electricBedLoadingHint)
+  electricBedLoadingBody.append(electricBedLoadingStateSection)
+  electricBedLoadingCard.append(electricBedLoadingHeading, electricBedLoadingBody)
+  electricBedLoadingDialog.append(electricBedLoadingCard)
   const electricBedLoadingOverlay = document.createElement('div')
-  ;(electricBedLoadingOverlay.className =
-    'hb-renderer-runtime-dialog-layer' + (self.options.editable ? '' : ' hb-runtime-no-select')),
-    (electricBedLoadingOverlay.tabIndex = -1),
-    (electricBedLoadingOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(self.document, self.page)),
-    electricBedLoadingOverlay.append(electricBedLoadingDialog),
-    self.container.append(electricBedLoadingOverlay),
-    (self.detailsDialog = electricBedLoadingDialog),
-    self.registerRuntimeDialogScale(electricBedLoadingOverlay, electricBedLoadingDialog, 760, 420),
-    self.bindRuntimeDialogOutsideDismiss(electricBedLoadingOverlay, electricBedLoadingDialog, electricBedLoadingCard),
-    bindRuntimeDialogEscape(electricBedLoadingDialog, () => electricBedLoadingDialog.close()),
-    electricBedLoadingDialog.addEventListener(
-      'close',
-      () => {
-        self.detailsDialog === electricBedLoadingDialog &&
-          self.pendingEntityDetails === detailsSnapshot &&
-          self.cancelPendingEntityDetails(),
-          self.clearRuntimeDialogScale(electricBedLoadingDialog),
-          self.detailsDialog === electricBedLoadingDialog && (self.detailsDialog = null),
-          electricBedLoadingOverlay.remove()
-      },
-      {
-        once: true,
-      },
-    ),
-    showRuntimeDialog(electricBedLoadingDialog)
+  electricBedLoadingOverlay.className =
+    'hb-renderer-runtime-dialog-layer' + (self.options.editable ? '' : ' hb-runtime-no-select')
+  electricBedLoadingOverlay.tabIndex = -1
+  electricBedLoadingOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(self.document, self.page)
+  electricBedLoadingOverlay.append(electricBedLoadingDialog)
+  self.container.append(electricBedLoadingOverlay)
+  self.detailsDialog = electricBedLoadingDialog
+  self.registerRuntimeDialogScale(electricBedLoadingOverlay, electricBedLoadingDialog, 760, 420)
+  self.bindRuntimeDialogOutsideDismiss(electricBedLoadingOverlay, electricBedLoadingDialog, electricBedLoadingCard)
+  bindRuntimeDialogEscape(electricBedLoadingDialog, () => electricBedLoadingDialog.close())
+  electricBedLoadingDialog.addEventListener(
+    'close',
+    () => {
+      self.detailsDialog === electricBedLoadingDialog &&
+        self.pendingEntityDetails === detailsSnapshot &&
+        self.cancelPendingEntityDetails(),
+        self.clearRuntimeDialogScale(electricBedLoadingDialog),
+        self.detailsDialog === electricBedLoadingDialog && (self.detailsDialog = null),
+        electricBedLoadingOverlay.remove()
+    },
+    {
+      once: true,
+    },
+  )
+  showRuntimeDialog(electricBedLoadingDialog)
 }
 export function showElectricBedDetails(
   self: PanelRenderer,
@@ -2663,10 +2651,10 @@ export function showElectricBedDetails(
   const electricBedUnavailableHint = document.createElement('span')
   electricBedTitleRow.append(electricBedTitle, electricBedUnavailableHint)
   const electricBedCloseButton = document.createElement('button')
-  ;(electricBedCloseButton.type = 'button'),
-    (electricBedCloseButton.textContent = '×'),
-    electricBedCloseButton.setAttribute('aria-label', '关闭电动床详情'),
-    electricBedHeading.append(electricBedTitleRow, electricBedCloseButton)
+  electricBedCloseButton.type = 'button'
+  electricBedCloseButton.textContent = '×'
+  electricBedCloseButton.setAttribute('aria-label', '关闭电动床详情')
+  electricBedHeading.append(electricBedTitleRow, electricBedCloseButton)
   const electricBedBody = domElement(document, 'div', 'hb-electric-bed-details-body')
   const electricBedVisualSection = domElement(document, 'section', 'hb-electric-bed-visual')
   const electricBedModelElement = domElement(document, 'div', 'hb-electric-bed-model')
@@ -2675,8 +2663,8 @@ export function showElectricBedDetails(
   const bedWaistElement = domElement(document, 'i', 'hb-electric-bed-waist')
   const bedLegsElement = domElement(document, 'i', 'hb-electric-bed-legs')
   const bedBaseElement = document.createElement('i')
-  ;(bedBaseElement.className = 'hb-electric-bed-base'),
-    electricBedModelElement.append(bedMattressElement, bedBackElement, bedWaistElement, bedLegsElement, bedBaseElement)
+  bedBaseElement.className = 'hb-electric-bed-base'
+  electricBedModelElement.append(bedMattressElement, bedBackElement, bedWaistElement, bedLegsElement, bedBaseElement)
   const createAngleReadout = (readoutClassName: any, readoutLabel: any) => {
       const angleReadoutElement = domElement(document, 'span', 'hb-electric-bed-angle-readout ' + readoutClassName)
       const angleReadoutValueLabel = document.createElement('strong'),
@@ -2727,24 +2715,24 @@ export function showElectricBedDetails(
     ) => {
       const controlAngleState = resolveAngleState(controlEntityId),
         angleControlSection = document.createElement('section')
-      ;(angleControlSection.className = 'hb-electric-bed-control'),
-        controlLabel === '模式' && angleControlSection.classList.add('hb-electric-bed-mode')
+      angleControlSection.className = 'hb-electric-bed-control'
+      controlLabel === '模式' && angleControlSection.classList.add('hb-electric-bed-mode')
       const angleControlLabel = domElement(document, 'strong', null, controlLabel)
       const angleControls = self.createCapabilityDetailsControls(controlEntityId, controlAngleState, {
         interactive: !isElectricBedDetailsPreview,
         variant: controlVariant,
       })
-      angleControls.classList.add('hb-electric-bed-capability'),
-        angleControlSection.append(angleControlLabel, angleControls),
-        controlContainer.append(angleControlSection)
+      angleControls.classList.add('hb-electric-bed-capability')
+      angleControlSection.append(angleControlLabel, angleControls)
+      controlContainer.append(angleControlSection)
       const syncAngleControl = (angleState: any) => angleControls.syncCapabilityState?.(angleState)
-      syncHandlersByEntityId.set(controlEntityId, [syncAngleControl]),
-        controlCleanups.push({
-          role: controlLabel,
-          entityId: controlEntityId,
-          sync: syncAngleControl,
-          cleanup: () => angleControls.cleanupCapabilityDetails?.(),
-        })
+      syncHandlersByEntityId.set(controlEntityId, [syncAngleControl])
+      controlCleanups.push({
+        role: controlLabel,
+        entityId: controlEntityId,
+        sync: syncAngleControl,
+        cleanup: () => angleControls.cleanupCapabilityDetails?.(),
+      })
     }
   for (const angleControlEntry of angleControls) createAngleControl(angleControlEntry.label, angleControlEntry.entityId)
   if (modeEntityId) createAngleControl('模式', modeEntityId, 'electric-bed', electricBedUtilitiesSection)
@@ -2753,14 +2741,14 @@ export function showElectricBedDetails(
     modeControlSection.className = 'hb-electric-bed-control hb-electric-bed-mode is-unavailable'
     const modeControlLabel = domElement(document, 'strong', null, '模式')
     const modeSelect = document.createElement('select')
-    ;(modeSelect.className = 'hb-capability-select'),
-      (modeSelect.disabled = true),
-      modeSelect.setAttribute('aria-label', '模式')
+    modeSelect.className = 'hb-capability-select'
+    modeSelect.disabled = true
+    modeSelect.setAttribute('aria-label', '模式')
     const modePlaceholderOptionElement = document.createElement('option')
-    ;(modePlaceholderOptionElement.textContent = '未识别到模式实体'),
-      modeSelect.append(modePlaceholderOptionElement),
-      modeControlSection.append(modeControlLabel, modeSelect),
-      electricBedUtilitiesSection.append(modeControlSection)
+    modePlaceholderOptionElement.textContent = '未识别到模式实体'
+    modeSelect.append(modePlaceholderOptionElement)
+    modeControlSection.append(modeControlLabel, modeSelect)
+    electricBedUtilitiesSection.append(modeControlSection)
   }
   const memoryControlSection = domElement(document, 'section', 'hb-electric-bed-memory')
   const memoryControlLabel = domElement(document, 'strong', null, '记忆姿势')
@@ -2781,42 +2769,42 @@ export function showElectricBedDetails(
           selectLabel: '姿势',
         },
       )
-      memorySlotControls.classList.add('hb-electric-bed-capability'),
-        memorySlotSection.append(memorySlotLabel, memorySlotControls),
-        memoryControlList.append(memorySlotSection)
+      memorySlotControls.classList.add('hb-electric-bed-capability')
+      memorySlotSection.append(memorySlotLabel, memorySlotControls)
+      memoryControlList.append(memorySlotSection)
       const syncMemorySlot = (memoryState: any) => memorySlotControls.syncCapabilityState?.(memoryState)
-      syncHandlersByEntityId.set(memoryEntityId, [syncMemorySlot]),
-        controlCleanups.push({
-          role: 'memory' + (memorySlotIndex + 1),
-          entityId: memoryEntityId,
-          sync: syncMemorySlot,
-          cleanup: () => memorySlotControls.cleanupCapabilityDetails?.(),
-        })
+      syncHandlersByEntityId.set(memoryEntityId, [syncMemorySlot])
+      controlCleanups.push({
+        role: 'memory' + (memorySlotIndex + 1),
+        entityId: memoryEntityId,
+        sync: syncMemorySlot,
+        cleanup: () => memorySlotControls.cleanupCapabilityDetails?.(),
+      })
       continue
     }
     const memorySlotButton = document.createElement('button')
-    ;(memorySlotButton.type = 'button'),
-      (memorySlotButton.className = 'hb-electric-bed-memory-button'),
-      (memorySlotButton.textContent =
-        memoryEntityMetadata?.name || memoryEntityMetadata?.originalName || '记忆姿势 ' + (memorySlotIndex + 1)),
-      (memorySlotButton.disabled = isElectricBedDetailsPreview || !memoryEntityId),
-      memorySlotButton.classList.toggle('is-unavailable', !memoryEntityId),
-      memorySlotButton.addEventListener('click', async () => {
-        if (!(isElectricBedDetailsPreview || !memoryEntityId || memorySlotButton.disabled)) {
-          ;(memorySlotButton.disabled = true), memorySlotButton.classList.add('is-pending')
-          try {
-            await self.callEntityService('button', 'press', memoryEntityId),
-              memorySlotButton.classList.add('is-success'),
-              window.setTimeout(() => memorySlotButton.classList.remove('is-success'), 900)
-          } catch (memoryUpdateError: any) {
-            self.options.onError?.(memoryUpdateError)
-          } finally {
-            memorySlotButton.classList.remove('is-pending'),
-              (memorySlotButton.disabled = isElectricBedDetailsPreview || !memoryEntityId)
-          }
+    memorySlotButton.type = 'button'
+    memorySlotButton.className = 'hb-electric-bed-memory-button'
+    memorySlotButton.textContent =
+      memoryEntityMetadata?.name || memoryEntityMetadata?.originalName || '记忆姿势 ' + (memorySlotIndex + 1)
+    memorySlotButton.disabled = isElectricBedDetailsPreview || !memoryEntityId
+    memorySlotButton.classList.toggle('is-unavailable', !memoryEntityId)
+    memorySlotButton.addEventListener('click', async () => {
+      if (!(isElectricBedDetailsPreview || !memoryEntityId || memorySlotButton.disabled)) {
+        ;(memorySlotButton.disabled = true), memorySlotButton.classList.add('is-pending')
+        try {
+          await self.callEntityService('button', 'press', memoryEntityId),
+            memorySlotButton.classList.add('is-success'),
+            window.setTimeout(() => memorySlotButton.classList.remove('is-success'), 900)
+        } catch (memoryUpdateError: any) {
+          self.options.onError?.(memoryUpdateError)
+        } finally {
+          memorySlotButton.classList.remove('is-pending'),
+            (memorySlotButton.disabled = isElectricBedDetailsPreview || !memoryEntityId)
         }
-      }),
-      memoryControlList.append(memorySlotButton)
+      }
+    })
+    memoryControlList.append(memorySlotButton)
   }
   if (
     (memoryControlSection.append(memoryControlLabel, memoryControlList),
@@ -2824,79 +2812,79 @@ export function showElectricBedDetails(
     !angleControls.length)
   ) {
     const angleEmptyHint = document.createElement('p')
-    ;(angleEmptyHint.className = 'hb-electric-bed-empty'),
-      (angleEmptyHint.textContent = '暂未识别到角度实体'),
-      angleControlsSection.append(angleEmptyHint)
+    angleEmptyHint.className = 'hb-electric-bed-empty'
+    angleEmptyHint.textContent = '暂未识别到角度实体'
+    angleControlsSection.append(angleEmptyHint)
   }
-  electricBedMainSection.append(electricBedVisualSection, angleControlsSection),
-    electricBedBody.append(electricBedUtilitiesSection, electricBedMainSection),
-    electricBedCard.append(electricBedHeading, electricBedBody),
-    electricBedDialog.append(electricBedCard)
+  electricBedMainSection.append(electricBedVisualSection, angleControlsSection)
+  electricBedBody.append(electricBedUtilitiesSection, electricBedMainSection)
+  electricBedCard.append(electricBedHeading, electricBedBody)
+  electricBedDialog.append(electricBedCard)
   const syncAngleVisuals = () => {
     const backAngleState = resolveAngleState(electricBedRoles.backrest),
       legAngleState = resolveAngleState(electricBedRoles.leg),
       waistAngleState = resolveAngleState(electricBedRoles.waist)
-    ;(backAngleReadoutElement.value.textContent = formatElectricBedAngle(backAngleState)),
-      (waistAngleReadoutElement.value.textContent = formatElectricBedAngle(waistAngleState)),
-      (legsAngleReadoutElement.value.textContent = formatElectricBedAngle(legAngleState)),
-      electricBedVisualSection.style.setProperty(
-        '--hb-bed-backrest-angle',
-        electricBedAngleCssValue('backrest', backAngleState) || '0deg',
-      ),
-      electricBedVisualSection.style.setProperty(
-        '--hb-bed-leg-angle',
-        electricBedAngleCssValue('leg', legAngleState) || '0deg',
-      ),
-      electricBedVisualSection.style.setProperty(
-        '--hb-bed-waist-angle',
-        electricBedAngleCssValue('waist', waistAngleState) || '0deg',
-      )
+    backAngleReadoutElement.value.textContent = formatElectricBedAngle(backAngleState)
+    waistAngleReadoutElement.value.textContent = formatElectricBedAngle(waistAngleState)
+    legsAngleReadoutElement.value.textContent = formatElectricBedAngle(legAngleState)
+    electricBedVisualSection.style.setProperty(
+      '--hb-bed-backrest-angle',
+      electricBedAngleCssValue('backrest', backAngleState) || '0deg',
+    )
+    electricBedVisualSection.style.setProperty(
+      '--hb-bed-leg-angle',
+      electricBedAngleCssValue('leg', legAngleState) || '0deg',
+    )
+    electricBedVisualSection.style.setProperty(
+      '--hb-bed-waist-angle',
+      electricBedAngleCssValue('waist', waistAngleState) || '0deg',
+    )
     const angleStateStrings = [backAngleState, legAngleState, waistAngleState].map((angleStateString) =>
         String(angleStateString?.state || '').toLowerCase(),
       ),
       some = angleStateStrings.some((unavailableAngleState) => unavailableAngleState === 'unavailable'),
       noEntitiesConfigured =
         !some && angleStateStrings.some((unknownAngleState) => unknownAngleState === 'unknown' || !unknownAngleState)
-    ;(deviceStatusLabel.textContent = some ? '部分实体不可用' : noEntitiesConfigured ? '—' : '设备在线'),
-      (deviceStatusHint.textContent = angleControls.length === 3 ? '三个角度独立控制' : ''),
-      (electricBedUnavailableHint.textContent = some ? '部分功能不可用' : '')
+    deviceStatusLabel.textContent = some ? '部分实体不可用' : noEntitiesConfigured ? '—' : '设备在线'
+    deviceStatusHint.textContent = angleControls.length === 3 ? '三个角度独立控制' : ''
+    electricBedUnavailableHint.textContent = some ? '部分功能不可用' : ''
   }
   syncAngleVisuals()
   for (const entityControlEntry of angleControls)
     syncHandlersByEntityId.get(entityControlEntry.entityId)?.push(() => {
       syncAngleVisuals()
     })
-  modeEntityId && syncHandlersByEntityId.get(modeEntityId)?.push(() => syncAngleVisuals()),
-    (self.detailsStateSync = {
-      dialog: electricBedDialog,
-      handlers: syncHandlersByEntityId,
-    })
+  modeEntityId && syncHandlersByEntityId.get(modeEntityId)?.push(() => syncAngleVisuals())
+  self.detailsStateSync = {
+    dialog: electricBedDialog,
+    handlers: syncHandlersByEntityId,
+  }
   const electricBedOverlay = document.createElement('div')
-  ;(electricBedOverlay.className =
-    'hb-renderer-runtime-dialog-layer' + (self.options.editable ? '' : ' hb-runtime-no-select')),
-    (electricBedOverlay.tabIndex = -1),
-    (electricBedOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(self.document, self.page)),
-    electricBedOverlay.append(electricBedDialog),
-    self.container.append(electricBedOverlay),
-    (self.detailsDialog = electricBedDialog),
-    self.registerRuntimeDialogScale(electricBedOverlay, electricBedDialog, 760, 560),
-    electricBedCloseButton.addEventListener('click', () => electricBedDialog.close()),
-    self.bindRuntimeDialogOutsideDismiss(electricBedOverlay, electricBedDialog, electricBedCard),
-    bindRuntimeDialogEscape(electricBedDialog, () => electricBedDialog.close()),
-    electricBedDialog.addEventListener(
-      'close',
-      () => {
-        for (const controlCleanup of controlCleanups) controlCleanup.cleanup?.()
-        self.clearRuntimeDialogScale(electricBedDialog),
-          self.detailsDialog === electricBedDialog && (self.detailsDialog = null),
-          self.detailsStateSync?.dialog === electricBedDialog && (self.detailsStateSync = null),
-          electricBedOverlay.remove()
-      },
-      {
-        once: true,
-      },
-    ),
-    showRuntimeDialog(electricBedDialog)
+  electricBedOverlay.className =
+    'hb-renderer-runtime-dialog-layer' + (self.options.editable ? '' : ' hb-runtime-no-select')
+  electricBedOverlay.tabIndex = -1
+  electricBedOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(self.document, self.page)
+  electricBedOverlay.append(electricBedDialog)
+  self.container.append(electricBedOverlay)
+  self.detailsDialog = electricBedDialog
+  self.registerRuntimeDialogScale(electricBedOverlay, electricBedDialog, 760, 560)
+  electricBedCloseButton.addEventListener('click', () => electricBedDialog.close())
+  self.bindRuntimeDialogOutsideDismiss(electricBedOverlay, electricBedDialog, electricBedCard)
+  bindRuntimeDialogEscape(electricBedDialog, () => electricBedDialog.close())
+  electricBedDialog.addEventListener(
+    'close',
+    () => {
+      for (const controlCleanup of controlCleanups) controlCleanup.cleanup?.()
+      self.clearRuntimeDialogScale(electricBedDialog),
+        self.detailsDialog === electricBedDialog && (self.detailsDialog = null),
+        self.detailsStateSync?.dialog === electricBedDialog && (self.detailsStateSync = null),
+        electricBedOverlay.remove()
+    },
+    {
+      once: true,
+    },
+  )
+  showRuntimeDialog(electricBedDialog)
 }
 export function openInteraction3dVacuumDetails(
   self: PanelRenderer,
@@ -2978,38 +2966,39 @@ export function openInteraction3dVacuumDetails(
     }
   return (
     (() => {
-      vacuumDialogElement?.removeEventListener('close', onDialogClose),
-        self.showVacuumDetails(vacuumSnapshotOptions, {
-          preview: !!self.options.editable,
-          interaction3d: {
-            extrasHost: extrasHostElement,
-            root: rootHost,
-            frame: frameHost,
-            popupOpacity: popupOpacity,
-            getPresentationLayout: getPresentationLayout,
-            getPopupLayout: getPopupLayout,
-            popupLayoutEditing: popupLayoutEditing,
-            onPopupPositionChange: onPopupPositionChange,
-            statusEntities: [...statusEntityIdSet]
-              .filter((sensorEntityId) => sensorEntityId.startsWith('sensor.'))
-              .map((statusSensorEntityId) => ({
-                entityId: statusSensorEntityId,
-                role: vacuumDetailsOptions.statusEntityRoles
-                  ? vacuumDetailsOptions.statusEntityRoles[statusSensorEntityId] || ''
-                  : undefined,
-              })),
-          },
-        }),
-        (vacuumDialogElement = self.detailsDialog),
-        vacuumDialogElement?.addEventListener('close', onDialogClose, {
-          once: true,
-        })
+      vacuumDialogElement?.removeEventListener('close', onDialogClose)
+      self.showVacuumDetails(vacuumSnapshotOptions, {
+        preview: !!self.options.editable,
+        interaction3d: {
+          extrasHost: extrasHostElement,
+          root: rootHost,
+          frame: frameHost,
+          popupOpacity: popupOpacity,
+          getPresentationLayout: getPresentationLayout,
+          getPopupLayout: getPopupLayout,
+          popupLayoutEditing: popupLayoutEditing,
+          onPopupPositionChange: onPopupPositionChange,
+          statusEntities: [...statusEntityIdSet]
+            .filter((sensorEntityId) => sensorEntityId.startsWith('sensor.'))
+            .map((statusSensorEntityId) => ({
+              entityId: statusSensorEntityId,
+              role: vacuumDetailsOptions.statusEntityRoles
+                ? vacuumDetailsOptions.statusEntityRoles[statusSensorEntityId] || ''
+                : undefined,
+            })),
+        },
+      })
+      vacuumDialogElement = self.detailsDialog
+      vacuumDialogElement?.addEventListener('close', onDialogClose, {
+        once: true,
+      })
     })(),
     {
       updateStates: updateVacuumStates,
       updateLayout: () => vacuumDialogElement?.resizeInteraction3d?.(),
       close: () => {
-        vacuumDialogElement?.removeEventListener('close', onDialogClose), vacuumDialogElement?.close()
+        vacuumDialogElement?.removeEventListener('close', onDialogClose)
+        vacuumDialogElement?.close()
       },
       contains: (containedEntityId: any) => vacuumDialogElement?.contains(containedEntityId),
     }
@@ -3139,11 +3128,11 @@ export function registerRuntimeDialogScale(
   resolveSizing?: any,
 ) {
   const hasStableMotion = runtimeDialogUsesStableMotion()
-  dialogLayerElement.classList.toggle('hb-runtime-stable-motion', hasStableMotion),
-    dialogLayerElement.classList.toggle(
-      'hb-runtime-simplified-motion',
-      hasStableMotion && dialogElement.classList.contains('hb-custom-popup-dialog'),
-    )
+  dialogLayerElement.classList.toggle('hb-runtime-stable-motion', hasStableMotion)
+  dialogLayerElement.classList.toggle(
+    'hb-runtime-simplified-motion',
+    hasStableMotion && dialogElement.classList.contains('hb-custom-popup-dialog'),
+  )
   const dialogScaleRecord = {
     dialogLayer: dialogLayerElement,
     dialog: dialogElement,
@@ -3159,39 +3148,39 @@ export function registerRuntimeDialogScale(
     layoutObserver: null as any,
     entranceAnimations: [] as any[],
   }
-  ;(self.runtimeDialogScaleContext = dialogScaleRecord),
-    dialogElement.classList.add('hb-runtime-scaled-dialog'),
-    (dialogElement.style.width = dialogScaleRecord.designWidth + 'px'),
-    (dialogElement.style.minWidth = dialogScaleRecord.designWidth + 'px'),
-    (dialogElement.style.maxWidth = 'none'),
-    (dialogElement.style.height = 'auto'),
-    (dialogElement.style.minHeight = '0'),
-    (dialogElement.style.maxHeight = 'none'),
-    (dialogElement.style.boxSizing = 'border-box'),
-    dialogElement.style.setProperty('--hb-runtime-dialog-design-height', dialogScaleRecord.designHeight + 'px')
+  self.runtimeDialogScaleContext = dialogScaleRecord
+  dialogElement.classList.add('hb-runtime-scaled-dialog')
+  dialogElement.style.width = dialogScaleRecord.designWidth + 'px'
+  dialogElement.style.minWidth = dialogScaleRecord.designWidth + 'px'
+  dialogElement.style.maxWidth = 'none'
+  dialogElement.style.height = 'auto'
+  dialogElement.style.minHeight = '0'
+  dialogElement.style.maxHeight = 'none'
+  dialogElement.style.boxSizing = 'border-box'
+  dialogElement.style.setProperty('--hb-runtime-dialog-design-height', dialogScaleRecord.designHeight + 'px')
   const dialogCardElement = dialogElement.querySelector(':scope > .hb-custom-popup-card')
   dialogCardElement &&
     ((dialogCardElement.style.width = dialogScaleRecord.designWidth + 'px'),
     (dialogCardElement.style.minWidth = dialogScaleRecord.designWidth + 'px'),
-    (dialogCardElement.style.maxWidth = 'none')),
-    self.updateRuntimeDialogScale(),
-    (dialogScaleRecord.measureFrame = window.requestAnimationFrame(() => {
-      ;(dialogScaleRecord.measureFrame = 0),
-        self.runtimeDialogScaleContext === dialogScaleRecord &&
-          (self.updateRuntimeDialogScale(),
-          dialogElement.open &&
-            (dialogScaleRecord.entranceAnimations = playStableRuntimeDialogEntrance(dialogLayerElement, dialogElement)))
-    })),
-    (dialogScaleRecord.layoutObserver = new ResizeObserver(() => {
-      self.runtimeDialogScaleContext !== dialogScaleRecord ||
-        dialogScaleRecord.measureFrame ||
-        (dialogScaleRecord.measureFrame = window.requestAnimationFrame(() => {
-          ;(dialogScaleRecord.measureFrame = 0),
-            self.runtimeDialogScaleContext === dialogScaleRecord && self.updateRuntimeDialogScale()
-        }))
-    })),
-    dialogScaleRecord.layoutObserver.observe(dialogElement),
-    dialogCardElement && dialogScaleRecord.layoutObserver.observe(dialogCardElement)
+    (dialogCardElement.style.maxWidth = 'none'))
+  self.updateRuntimeDialogScale()
+  dialogScaleRecord.measureFrame = window.requestAnimationFrame(() => {
+    ;(dialogScaleRecord.measureFrame = 0),
+      self.runtimeDialogScaleContext === dialogScaleRecord &&
+        (self.updateRuntimeDialogScale(),
+        dialogElement.open &&
+          (dialogScaleRecord.entranceAnimations = playStableRuntimeDialogEntrance(dialogLayerElement, dialogElement)))
+  })
+  dialogScaleRecord.layoutObserver = new ResizeObserver(() => {
+    self.runtimeDialogScaleContext !== dialogScaleRecord ||
+      dialogScaleRecord.measureFrame ||
+      (dialogScaleRecord.measureFrame = window.requestAnimationFrame(() => {
+        ;(dialogScaleRecord.measureFrame = 0),
+          self.runtimeDialogScaleContext === dialogScaleRecord && self.updateRuntimeDialogScale()
+      }))
+  })
+  dialogScaleRecord.layoutObserver.observe(dialogElement)
+  dialogCardElement && dialogScaleRecord.layoutObserver.observe(dialogCardElement)
 }
 export function updateRuntimeDialogScale(self: PanelRenderer) {
   const runtimeDialogScaleContext = self.runtimeDialogScaleContext
@@ -3253,18 +3242,18 @@ export function updateRuntimeDialogScale(self: PanelRenderer) {
       maxUpscale: sizing?.maxUpscale,
     }),
     dialogScale = layoutMetrics.scale
-  ;(dialogElement.style.position = 'absolute'),
-    (dialogElement.style.inset = 'auto'),
-    (dialogElement.style.top = dialogViewport.centerY + 'px'),
-    (dialogElement.style.left = dialogViewport.centerX + 'px'),
-    (dialogElement.style.margin = '0'),
-    (dialogElement.style.transform = 'translate(-50%, -50%) scale(' + dialogScale + ')'),
-    (dialogElement.style.transformOrigin = 'center'),
-    dialogElement.style.setProperty('--hb-runtime-dialog-scale', String(dialogScale)),
-    (runtimeDialogScaleContext.dialogLayer.dataset.dialogScale = dialogScale.toFixed(4)),
-    (runtimeDialogScaleContext.dialogLayer.dataset.dialogLayoutWidth = String(Math.round(designWidth))),
-    (runtimeDialogScaleContext.dialogLayer.dataset.dialogLayoutHeight = String(Math.round(designHeight))),
-    (runtimeDialogScaleContext.dialogLayer.dataset.dialogSafeInset = layoutMetrics.safeInset.toFixed(2))
+  dialogElement.style.position = 'absolute'
+  dialogElement.style.inset = 'auto'
+  dialogElement.style.top = dialogViewport.centerY + 'px'
+  dialogElement.style.left = dialogViewport.centerX + 'px'
+  dialogElement.style.margin = '0'
+  dialogElement.style.transform = 'translate(-50%, -50%) scale(' + dialogScale + ')'
+  dialogElement.style.transformOrigin = 'center'
+  dialogElement.style.setProperty('--hb-runtime-dialog-scale', String(dialogScale))
+  runtimeDialogScaleContext.dialogLayer.dataset.dialogScale = dialogScale.toFixed(4)
+  runtimeDialogScaleContext.dialogLayer.dataset.dialogLayoutWidth = String(Math.round(designWidth))
+  runtimeDialogScaleContext.dialogLayer.dataset.dialogLayoutHeight = String(Math.round(designHeight))
+  runtimeDialogScaleContext.dialogLayer.dataset.dialogSafeInset = layoutMetrics.safeInset.toFixed(2)
   if (sizing) {
     runtimeDialogScaleContext.dialogLayer.dataset.dialogSafeInsetX = (
       sizing.safeInsetX ?? layoutMetrics.safeInset
@@ -3273,15 +3262,16 @@ export function updateRuntimeDialogScale(self: PanelRenderer) {
       sizing.safeInsetY ?? layoutMetrics.safeInset
     ).toFixed(2)
   }
-  ;(runtimeDialogScaleContext.dialogLayer.dataset.dialogViewportWidth = String(Math.round(dialogViewport.width))),
-    (runtimeDialogScaleContext.dialogLayer.dataset.dialogViewportHeight = String(Math.round(dialogViewport.height)))
+  runtimeDialogScaleContext.dialogLayer.dataset.dialogViewportWidth = String(Math.round(dialogViewport.width))
+  runtimeDialogScaleContext.dialogLayer.dataset.dialogViewportHeight = String(Math.round(dialogViewport.height))
 }
 export function clearRuntimeDialogScale(self: PanelRenderer, closingDialogElement: any) {
   if (self.runtimeDialogScaleContext?.dialog === closingDialogElement) {
-    window.cancelAnimationFrame(self.runtimeDialogScaleContext.measureFrame || 0),
-      self.runtimeDialogScaleContext.layoutObserver?.disconnect()
+    window.cancelAnimationFrame(self.runtimeDialogScaleContext.measureFrame || 0)
+    self.runtimeDialogScaleContext.layoutObserver?.disconnect()
     for (const entranceAnimation of self.runtimeDialogScaleContext.entranceAnimations || []) entranceAnimation.cancel()
-    closingDialogElement.classList.remove('hb-runtime-scaled-dialog'), (self.runtimeDialogScaleContext = null)
+    closingDialogElement.classList.remove('hb-runtime-scaled-dialog')
+    self.runtimeDialogScaleContext = null
   }
 }
 export function closeRuntimeDialog(
@@ -3289,12 +3279,12 @@ export function closeRuntimeDialog(
   targetDialogElement = self.detailsDialog,
   { preservePending: shouldPreservePending = false } = {},
 ) {
-  shouldPreservePending || self.cancelPendingEntityDetails(),
-    targetDialogElement &&
-      (targetDialogElement.open ? targetDialogElement.close() : targetDialogElement.dispatchEvent(new Event('close')),
-      targetDialogElement.isConnected && targetDialogElement.remove(),
-      self.detailsDialog === targetDialogElement && (self.detailsDialog = null),
-      self.detailsStateSync?.dialog === targetDialogElement && (self.detailsStateSync = null))
+  shouldPreservePending || self.cancelPendingEntityDetails()
+  targetDialogElement &&
+    (targetDialogElement.open ? targetDialogElement.close() : targetDialogElement.dispatchEvent(new Event('close')),
+    targetDialogElement.isConnected && targetDialogElement.remove(),
+    self.detailsDialog === targetDialogElement && (self.detailsDialog = null),
+    self.detailsStateSync?.dialog === targetDialogElement && (self.detailsStateSync = null))
 }
 export function bindRuntimeDialogOutsideDismiss(
   _self: PanelRenderer,
@@ -3325,7 +3315,8 @@ export function bindRuntimeDialogOutsideDismiss(
       pointerStartedInsideCard = pointerDownInsideCard
     resetPointerTracking()
     if (clickInsideCard || pointerStartedInsideCard) return
-    outsideClickEvent.preventDefault(), outsideClickEvent.stopPropagation()
+    outsideClickEvent.preventDefault()
+    outsideClickEvent.stopPropagation()
     performance.now() < outsideClickGraceUntilMs || outsideDismissHandler()
   })
 }
@@ -3353,9 +3344,9 @@ export function showScenePopup(
   this.closeRuntimeDialog()
   this.sceneActionRequests ||= createSceneActionRequests()
   const scenePopupDialog = document.createElement('dialog')
-  ;(scenePopupDialog.className = 'hb-scene-popup-dialog'),
-    (scenePopupDialog.dataset.componentId = String(scenePopupComponent.id || '')),
-    scenePopupDialog.setAttribute('aria-label', scenePopupTitle(scenePopupComponent))
+  scenePopupDialog.className = 'hb-scene-popup-dialog'
+  scenePopupDialog.dataset.componentId = String(scenePopupComponent.id || '')
+  scenePopupDialog.setAttribute('aria-label', scenePopupTitle(scenePopupComponent))
   const sceneStyle = weatherSceneStyle(this.document, this.page)
   const scenePopupView = createScenePopupView({
       component: scenePopupComponent,
@@ -3371,13 +3362,13 @@ export function showScenePopup(
       },
     }),
     scenePopupOverlay = document.createElement('div')
-  ;(scenePopupOverlay.className = 'hb-renderer-runtime-dialog-layer hb-runtime-no-select'),
-    (scenePopupOverlay.tabIndex = -1),
-    (scenePopupOverlay.dataset.runtimeDialogTheme = sceneStyle),
-    scenePopupDialog.append(scenePopupView.card),
-    scenePopupOverlay.append(scenePopupDialog),
-    this.container.append(scenePopupOverlay),
-    (this.detailsDialog = scenePopupDialog)
+  scenePopupOverlay.className = 'hb-renderer-runtime-dialog-layer hb-runtime-no-select'
+  scenePopupOverlay.tabIndex = -1
+  scenePopupOverlay.dataset.runtimeDialogTheme = sceneStyle
+  scenePopupDialog.append(scenePopupView.card)
+  scenePopupOverlay.append(scenePopupDialog)
+  this.container.append(scenePopupOverlay)
+  this.detailsDialog = scenePopupDialog
   // 每条情景的实体都要登记状态回调，否则弹窗里的「已开启 / 已关闭 / 不可用」永远停在打开时的快照。
   const scenePopupStateHandlers = scenePopupStateHandlerMap(scenePopupComponent, scenePopupView)
   this.detailsStateSync = {
@@ -3410,8 +3401,8 @@ export function showScenePopup(
         scenePopupOverlay.remove()
     },
     { once: true },
-  ),
-    showRuntimeDialog(scenePopupDialog)
+  )
+  showRuntimeDialog(scenePopupDialog)
   return scenePopupDialog
 }
 
@@ -3462,7 +3453,7 @@ export function showTimeCalendar(
   )
 }
 
-export function showWeatherSizedDialog(
+function showWeatherSizedDialog(
   self: PanelRenderer,
   weatherSizedHandle: {
     dialog: HTMLDialogElement

@@ -493,8 +493,8 @@ def _energy_report_scope() -> None:
 
     ensure_repo_on_path()
 
+    from homeos.backend.src.domains.energy.report import EnergyReportExtraMixin
     from homeos.backend.src.domains.energy.store import _guard_hourly_rows
-    from homeos.backend.src.domains.logs.event_log_report import EventLogReportMixin
 
 
     class FakeResult:
@@ -513,7 +513,7 @@ def _energy_report_scope() -> None:
             return FakeResult(self._rows)
 
 
-    class FakeReport(EventLogReportMixin):
+    class FakeReport(EnergyReportExtraMixin):
         """只提供报表层依赖的宿主替身（真实方法解析，便于验证 ``self.`` 调用）。"""
 
         def __init__(self, bindings: dict[str, Any]) -> None:
@@ -626,7 +626,7 @@ def _energy_report_scope() -> None:
         # 绑定读取失败要保守回落到「累计口径」，不能把日表当真值。``Any``：这是只提供 ``_resolve_energy_bindings`` 的替身，不是完整的报表宿主。
         broken: Any = SimpleNamespace()
         broken._resolve_energy_bindings = lambda: (_ for _ in ()).throw(RuntimeError("boom"))
-        check("绑定读取失败时保守返回空集", EventLogReportMixin._energy_direct_grain_entities(broken) == set())
+        check("绑定读取失败时保守返回空集", EnergyReportExtraMixin._energy_direct_grain_entities(broken) == set())
 
 
     def main() -> int:

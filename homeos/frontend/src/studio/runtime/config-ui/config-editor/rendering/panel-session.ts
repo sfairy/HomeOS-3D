@@ -145,38 +145,36 @@ export async function switchEditorKind(
     selectedId: editorHost.text,
     scrollTop: editorHost.panelElement.scrollTop,
     baselines: editorSession.baselineItemsById,
-  }),
-    editorHost.isVacuumMode && (editorHost.vacuumId = editorHost.text || editorHost.vacuumId),
-    selection?.vacuumId && (editorHost.vacuumId = selection.vacuumId),
-    closeAddDialog(),
-    closeAuxDialog(),
-    editorHost.pickerGeneration++,
-    editorHost.pickerHandle?.close(),
-    (editorHost.pickerHandle = null),
-    editorHost.num++,
-    (editorHost.isCameraEditing = false),
-    (editorHost.isCameraCommandPending = false),
-    (editorHost.pendingCameraDraft = null),
-    (editorHost.vacuumCameraMode = 'focus'),
-    editorHost.applyKindFlags(nextDeviceKind),
-    ensureItemCollections()
+  })
+  editorHost.isVacuumMode && (editorHost.vacuumId = editorHost.text || editorHost.vacuumId)
+  selection?.vacuumId && (editorHost.vacuumId = selection.vacuumId)
+  closeAddDialog()
+  closeAuxDialog()
+  editorHost.pickerGeneration++
+  editorHost.pickerHandle?.close()
+  editorHost.pickerHandle = null
+  editorHost.num++
+  editorHost.isCameraEditing = false
+  editorHost.isCameraCommandPending = false
+  editorHost.pendingCameraDraft = null
+  editorHost.vacuumCameraMode = 'focus'
+  editorHost.applyKindFlags(nextDeviceKind)
+  ensureItemCollections()
   const savedKindSession = kindSessionsByKind.get(nextDeviceKind)
-  ;(editorHost.text =
-    selection?.id || (editorHost.isVacuumMode ? editorHost.vacuumId : savedKindSession?.selectedId || '')),
-    editorHost.isVacuumMode &&
-      editorHost.findVacuumModel() &&
-      (editorHost.floorSelection = editorHost.findVacuumModel().floorId),
-    (editorSession.fieldDefs = buildEditableFieldList()),
-    (editorSession.baselineItemsById =
-      savedKindSession?.baselines ||
-      new Map(
-        editorHost
-          .getItemList()
-          .map((baselineListItem: any) => [baselineListItem.id, structuredClone(baselineListItem)]),
-      )),
-    (editorHost.errorMessageElement.textContent = ''),
-    renderPanel(),
-    refreshEditorPreview(false),
-    (editorHost.panelElement.scrollTop = savedKindSession?.scrollTop || 0),
-    shouldOpenAddDialog && openAddDialog()
+  editorHost.text =
+    selection?.id || (editorHost.isVacuumMode ? editorHost.vacuumId : savedKindSession?.selectedId || '')
+  editorHost.isVacuumMode &&
+    editorHost.findVacuumModel() &&
+    (editorHost.floorSelection = editorHost.findVacuumModel().floorId)
+  editorSession.fieldDefs = buildEditableFieldList()
+  editorSession.baselineItemsById =
+    savedKindSession?.baselines ||
+    new Map(
+      editorHost.getItemList().map((baselineListItem: any) => [baselineListItem.id, structuredClone(baselineListItem)]),
+    )
+  editorHost.errorMessageElement.textContent = ''
+  renderPanel()
+  refreshEditorPreview(false)
+  editorHost.panelElement.scrollTop = savedKindSession?.scrollTop || 0
+  shouldOpenAddDialog && openAddDialog()
 }

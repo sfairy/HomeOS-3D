@@ -30,7 +30,6 @@ from ..domains.backup.business_backup import (
     backup_busy_payload,
     create_archive,
     dispose_databases,
-    durable_work,
     inspect_archive,
     refresh_runtime_after_restore,
     restore_business,
@@ -43,6 +42,7 @@ from ..platform.core.http.diagnostics import (
     failure_trace,
     update_request_context,
 )
+from ..platform.core.runtime.async_work import durable_work
 from ..platform.security.auth_context import require_user
 from ..platform.security.request_origin import require_same_origin_write
 
@@ -83,16 +83,7 @@ def _dir_stats(directory: Path) -> dict[str, Any]:
     return {"exists": count > 0, "count": count, "size": size}
 
 
-@router.get("/stats")
-async def backup_stats(request: Request, _owner: Any = Depends(owner_only_user)) -> dict[str, Any]:
-    """备份概况：数据库文件体积、背景图数量、方案数量。
-
-    与参考实现 ``GET /backup/stats`` 同口径；差异：本项目没有自定义图标库（历史 ``icons``
-    目录已在启动时退役，见 ``UiConfigStaticAssetService.retire_legacy_icon_assets``），
-    因此返回 ``backgrounds`` 而不是 ``icons``。
-    """
-    settings = request.app.state.settings
-    database_path = Path(settings.database_path)
+def _storage_stats(database_path: Path, ui_assets_dir: Path) -> tuple[bool, int, dict[str, Any]]:
     database_size = 0
     database_exists = database_path.is_file()
     for suffix in ("", "-wal", "-shm"):
@@ -102,7 +93,22 @@ async def backup_stats(request: Request, _owner: Any = Depends(owner_only_user))
                 database_size += candidate.stat().st_size
         except OSError:
             continue
-    backgrounds = _dir_stats(Path(settings.ui_assets_dir) / "backgrounds")
+    backgrounds = _dir_stats(ui_assets_dir / "backgrounds")
+    return database_exists, database_size, backgrounds
+
+
+@router.get("/stats")
+async def backup_stats(request: Request, _owner: Any = Depends(owner_only_user)) -> dict[str, Any]:
+    """备份概况：数据库文件体积、背景图数量、方案数量。
+
+    与参考实现 ``GET /backup/stats`` 同口径；差异：本项目没有自定义图标库（历史 ``icons``
+    目录已在启动时退役，见 ``UiConfigStaticAssetService.retire_legacy_icon_assets``），
+    因此返回 ``backgrounds`` 而不是 ``icons``。
+    """
+    settings = request.app.state.settings
+    database_exists, database_size, backgrounds = await asyncio.to_thread(
+        _storage_stats, Path(settings.database_path), Path(settings.ui_assets_dir)
+    )
     layouts = 0
     try:
         ui_config = getattr(request.app.state, "ui_config", None)
@@ -477,14 +483,17 @@ async def inspect_backup(
     _backup_phase(request, "backup-upload")
     written = 0
     try:
-        with upload.open("xb") as output:
+        sink = await asyncio.to_thread(upload.open, "xb")
+        try:
             async for chunk in request.stream():
                 written += len(chunk)
                 if written > MAX_ARCHIVE:
                     raise BackupError("备份文件超过 512 MB 限制。")
-                output.write(chunk)
-            output.flush()
-            os.fsync(output.fileno())
+                await asyncio.to_thread(sink.write, chunk)
+            await asyncio.to_thread(sink.flush)
+            await asyncio.to_thread(os.fsync, sink.fileno())
+        finally:
+            await asyncio.to_thread(sink.close)
     except BackupError as error:
         await gate.cleanup_job_async(directory)
         return _backup_error_response(

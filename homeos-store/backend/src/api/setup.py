@@ -6,15 +6,14 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
-import httpx
-from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import Boolean, DateTime, String, exists, func, insert, literal, select
 
 from homeos_shared.password_policy import PASSWORD_POLICY_MESSAGE, is_password_policy_compliant
 
-from .store.session_auth import _customer_for, _set_session_cookies
+from ..core.account_sync import sync_admin_to_homeos as _sync_admin_to_homeos
 from ..core.clock import utcnow
 from ..core.deps import DbSession
 from ..core.ids import new_token, new_uuid, token_hash
@@ -23,6 +22,8 @@ from ..core.schemas import StrongPassword
 from ..core.text import is_valid_email, normalize_username
 from ..security.passwords import hash_password
 from ..security.request_security import resolve_client_ip
+from ..services.account_session import customer_for as _customer_for
+from ..services.account_session import set_session_cookies as _set_session_cookies
 
 logger = logging.getLogger("src.setup")
 
@@ -127,7 +128,7 @@ def _validate_setup_admin_input(payload: SetupAdminRequest, session: DbSession) 
 
 def _insert_admin_account(
     session: DbSession, *, username: str, email: str, password: str, moment
-) -> str:
+) -> tuple[str, str]:
     account_id = new_uuid()
     password_hash = hash_password(password)
     statement = (
@@ -164,7 +165,7 @@ def _insert_admin_account(
             status_code=status.HTTP_409_CONFLICT,
             detail="管理员账号已存在，无法重复初始化。",
         )
-    return account_id
+    return account_id, password_hash
 
 
 def _create_admin_session(
@@ -196,55 +197,12 @@ def _create_admin_session(
     return token
 
 
-def _sync_admin_to_homeos(
-    settings,
-    *,
-    username: str,
-    email: str,
-    password: str,
-) -> None:
-    """把首次创建的管理员同步为同机主应用（8801）账号。
-
-    未配置地址或令牌时静默跳过；主应用不可达 / 已初始化 / 已有同账号都只记日志，
-    不阻断商店本次初始化（商店管理员本身已成功落库）。
-    """
-    base = (getattr(settings, "homeos_app_url", "") or "").strip().rstrip("/")
-    token = (getattr(settings, "homeos_sync_token", "") or "").strip()
-    if not base or not token:
-        logger.info("未配置主应用同步，跳过 8801 账号同步 username=%s", username)
-        return
-    try:
-        with httpx.Client(timeout=5.0) as client:
-            response = client.post(
-                f"{base}/api/v1/setup/store-admin",
-                json={"username": username, "email": email, "password": password},
-                headers={"X-HomeOS-Store-Sync-Token": token},
-            )
-    except httpx.HTTPError as error:
-        logger.warning("同步管理员到主应用失败：无法连接 %s（%s）", base, error)
-        return
-    if response.status_code >= 400:
-        logger.warning(
-            "同步管理员到主应用被拒 status=%s body=%s",
-            response.status_code,
-            response.text[:200],
-        )
-        return
-    try:
-        data = response.json()
-    except ValueError:
-        data = {}
-    if isinstance(data, dict) and data.get("created"):
-        logger.info("商店管理员已同步为主应用账号 username=%s", username)
-    else:
-        logger.info("主应用已存在账号或已初始化，跳过同步 username=%s result=%s", username, data)
-
-
 @router.post("/admin", status_code=status.HTTP_201_CREATED)
 def setup_admin(
     payload: SetupAdminRequest,
     request: Request,
     session: DbSession,
+    background: BackgroundTasks,
 ) -> Response:
     guard = getattr(request.app.state, "setup_guard", None)
     if guard is None:
@@ -258,7 +216,7 @@ def setup_admin(
     guard.authorize(request, payload.setup_token)
     email = _validate_setup_admin_input(payload, session)
 
-    existing = session.scalar(select(Account).where(func.lower(Account.email) == email))
+    existing = session.scalar(select(Account).where(Account.email == email))
     if existing is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -273,7 +231,7 @@ def setup_admin(
 
     settings = request.app.state.settings
     moment = utcnow()
-    account_id = _insert_admin_account(
+    account_id, password_hash = _insert_admin_account(
         session,
         username=payload.username,
         email=email,
@@ -293,11 +251,13 @@ def setup_admin(
     guard.consume()
 
     logger.info("商店管理员初始化成功 username=%s email=%s", payload.username, email)
-    _sync_admin_to_homeos(
+    # 仅首次创建管理员时同步一次（后台执行，不阻塞初始化响应），且只传口令哈希。
+    background.add_task(
+        _sync_admin_to_homeos,
         settings,
         username=payload.username,
         email=email,
-        password=payload.password,
+        password_hash=password_hash,
     )
     response = JSONResponse(
         {

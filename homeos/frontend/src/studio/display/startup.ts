@@ -51,7 +51,8 @@ export function bootDisplayStartup(): void {
           payload: payload,
         }
       } finally {
-        clearTimeout(abortTimer), activeControllerSet.delete(abortController)
+        clearTimeout(abortTimer)
+        activeControllerSet.delete(abortController)
       }
     })()
     pendingResult.catch(() => {})
@@ -66,29 +67,29 @@ export function bootDisplayStartup(): void {
     for (const controller of activeControllerSet) controller.abort()
     requestsByKey.clear()
   }
-  ;(window.HomeOSDisplayStartup = {
+  window.HomeOSDisplayStartup = {
     take(requestUrl: string) {
       const cacheKey = requestUrl.replace(/\?_=[0-9]+$/, ''),
         cachedRecord = requestsByKey.get(cacheKey)
       return (requestsByKey.delete(cacheKey), cachedRecord)
     },
-  }),
-    window.addEventListener('pagehide', handlePageHide, {
-      once: true,
-    }),
-    basePath.startsWith('/homeos/')
-      ? loadEndpoint('/projects')
-          .result.then(({ response: response, payload: draftPayload }: any) => {
-            if (!response.ok) return
-            const matchedProjects = (draftPayload?.items || []).filter(
-              (projectEntry: any) => projectEntry.name === projectName,
-            )
-            matchedProjects.length === 1 &&
-              matchedProjects[0].id &&
-              loadEndpoint(`/projects/${encodeURIComponent(matchedProjects[0].id)}/draft`)
-          })
-          .catch(() => {})
-      : loadEndpoint(`/projects/${encodeURIComponent(projectName)}/draft`)
+  }
+  window.addEventListener('pagehide', handlePageHide, {
+    once: true,
+  })
+  basePath.startsWith('/homeos/')
+    ? loadEndpoint('/projects')
+        .result.then(({ response: response, payload: draftPayload }: any) => {
+          if (!response.ok) return
+          const matchedProjects = (draftPayload?.items || []).filter(
+            (projectEntry: any) => projectEntry.name === projectName,
+          )
+          matchedProjects.length === 1 &&
+            matchedProjects[0].id &&
+            loadEndpoint(`/projects/${encodeURIComponent(matchedProjects[0].id)}/draft`)
+        })
+        .catch(() => {})
+    : loadEndpoint(`/projects/${encodeURIComponent(projectName)}/draft`)
   for (const assetEndpoint of ['/assets/version', '/assets/builtin', '/assets/user']) loadEndpoint(assetEndpoint)
 
   disposeActiveStartup = () => {

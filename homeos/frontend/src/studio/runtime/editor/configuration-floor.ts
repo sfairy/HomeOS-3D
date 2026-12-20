@@ -93,7 +93,8 @@ export async function currentConfigurationFloors({
       throw new Error('读取最新楼层超时，请稍后重试。')
     throw error instanceof Error ? error : new Error('读取最新楼层失败，请稍后重试。')
   } finally {
-    clearTimeout(timeoutId), signal?.removeEventListener('abort', abortFromCaller)
+    clearTimeout(timeoutId)
+    signal?.removeEventListener('abort', abortFromCaller)
   }
 }
 

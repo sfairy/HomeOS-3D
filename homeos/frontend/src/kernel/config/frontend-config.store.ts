@@ -2,11 +2,8 @@
 import { ref } from 'vue'
 import { logger } from '@/kernel/core/logger'
 import { readLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
-import { AGENT_QUICK_PROMPTS } from '@/kernel/index'
-import { SS_DEFAULTS } from '@/kernel/index'
 import type { ClientPowerWakePublic } from '@homeos/shared'
 // 语音告警默认矩阵单点在 ``@homeos/shared``：这里只是「公开配置还没拉到时」的一份兜底，再抄一遍 14 个布尔键就等于让「后端默认值」和「前端兜底值」各走各的（见 voice-alert.ts）。
-import { DEFAULT_VOICE_ALERT_RULES } from '@homeos/shared/notification/voice-alert'
 import type {
   AppPublicConfig,
   ConfigChangeListener,
@@ -15,95 +12,11 @@ import type {
   FrontendSection,
   WsPushPublicSection,
 } from '@/kernel/config/frontend-config.types'
+import { FRONTEND_CONFIG_DEFAULTS as defaults } from '@/kernel/config/frontend-config.defaults'
+import { getFrontendConfig, setFrontendConfigRuntime } from '@/kernel/config/frontend-config.runtime'
 
-const defaults: AppPublicConfig = {
-  frontend: {
-    apiTimeoutMs: 15000,
-    apiRetryMax: 2,
-    haDisconnectDebounceMs: 5000,
-    initialStatesWaitMs: 8000,
-    entityCacheEnabled: true,
-    entityCacheMaxAgeMs: 24 * 60 * 60 * 1000,
-    entityCacheSaveDebounceMs: 10_000,
-    rebuildChunkSize: 500,
-    rebuildDebounceMs: 50,
-    maxListeners: 200,
-    callDedupWindowMs: 500,
-    maxRemoteNotifications: 100,
-    sessionRefreshHours: 6,
-    widgetPollIntervals: {},
-    optimisticTtlMs: 6000,
-    largeEntityThreshold: 2000,
-    workerDerivedThreshold: 2000,
-    initStatesBatchSize: 400,
-    apiRetryDelayMs: 1000,
-  },
-  ui: {
-    scaleBaseWidth: 1366,
-    scaleBaseHeight: 1024,
-    accentColor: '#f2a20d',
-    // 管家快捷指令：配置里带了这个键就用配置（含空数组 = 关闭），缺省用内置默认。这里显式写一份，是为了在「未登录 / 公开配置拉取失败」时面板仍有入口可用。
-    agentQuickPrompts: AGENT_QUICK_PROMPTS.map((item) => ({ ...item })),
-  },
-  screensaver: {
-    screensaverEnabled: true,
-    screensaverIdleMs: 120000,
-    // 几何 / 显示默认值与面板共用一份（shared/constants/screensaver-defaults），不再各抄 25 个键。
-    ...SS_DEFAULTS,
-  },
-  voice: {
-    sttMode: 'browser',
-    language: 'zh-CN',
-    sttEntityId: '',
-    useHaConversation: false,
-    ttsEnabled: true,
-    ttsOutputMode: 'ha',
-    ttsMediaPlayerId: '',
-    ttsMediaPlayerIds: [],
-    dailyAdvisorSpeak: false,
-    dailyAdvisorSpeakHour: 20,
-    dailyAdvisorTtsDaytime: '',
-    dailyAdvisorTtsEvening: '',
-    interactionMode: 'push',
-    wakeWordEnabled: false,
-    continuousConversation: false,
-    wakeWords: ['小智'],
-    ttsAlertTemplates: {},
-    customTtsAlerts: [],
-    entityTtsAlerts: [],
-    rooms: [],
-    // 与后端 DEFAULT_NOTIFICATION_CONFIG["voice"]["ttsAlerts"] 同源（见 voice-alert.ts）。展开而不是直接引用：调用方会就地改这个对象，共享单例会被跨实例改写。
-    ttsAlerts: { ...DEFAULT_VOICE_ALERT_RULES },
-  },
-  voiceCommands: [],
-  eventLog: {
-    retentionDays: 7,
-    maxQueryHours: 168,
-    hourOptions: [3, 6, 12, 24, 48, 72, 168],
-    timelineHours: 12,
-    timelineLimit: 500,
-    overlayHours: 2,
-  },
-  energy: {
-    learningPeriodDays: 7,
-    chartHours: 168,
-  },
-  security: {
-    sensorAlertCooldownSec: 60,
-  },
-  clientPowerWake: {
-    clients: [],
-  },
-  other: {
-    advisorTipActionsBound: [],
-  },
-  roomMeta: {
-    roomLabels: {},
-    deviceGroupLabels: { other: '其他' },
-  },
-}
+export { getFrontendConfig } from '@/kernel/config/frontend-config.runtime'
 
-let _config: FrontendSection = { ...defaults.frontend }
 let _app: AppPublicConfig = structuredClone(defaults)
 let _wsPush: WsPushPublicSection = { coldEntityOnDemand: true }
 let _loaded = false
@@ -111,10 +24,6 @@ const _listeners = new Set<ConfigChangeListener>()
 
 /** 配置版本号：applyConfig / reload 后递增，供 computed 建立响应式依赖 */
 export const configEpoch = ref(0)
-
-export function getFrontendConfig(): FrontendSection {
-  return _config
-}
 
 /** 读取某个小组件的独立轮询间隔覆写（frontend.widgetPollIntervals[key]）。用于让「高级参数 → frontend.widgetPollIntervals」真正生效：以小组件 key（如 weather / homeClimateChart）为键配置毫秒间隔，命中且为合法正数时覆盖代码内置默认值。 */
 export function getWidgetPollInterval(key: string, fallback: number): number {
@@ -232,7 +141,7 @@ function applyConfig(data: Partial<AppPublicConfig> | null | undefined): void {
         : [],
     }
   }
-  _config = _app.frontend
+  setFrontendConfigRuntime(_app.frontend)
   if (data?.wsPush && typeof data.wsPush === 'object') {
     _wsPush = { ..._wsPush, ...data.wsPush }
     _app.wsPush = _wsPush
@@ -295,17 +204,17 @@ async function fetchAndApplyPublicConfig(): Promise<FrontendSection> {
   applyConfig(data)
   writeCachedConfig(data)
   _loaded = true
-  return _config
+  return getFrontendConfig()
 }
 
 export async function loadFrontendConfig(): Promise<FrontendSection> {
-  if (_loaded) return _config
+  if (_loaded) return getFrontendConfig()
   try {
     return await fetchAndApplyPublicConfig()
   } catch {
     _loaded = true
   }
-  return _config
+  return getFrontendConfig()
 }
 
 export async function reloadFrontendConfig(): Promise<FrontendSection> {
@@ -322,7 +231,7 @@ export async function reloadFrontendConfig(): Promise<FrontendSection> {
     } else {
       logger.warn('[前端配置] 重载失败,保留缓存配置', err)
     }
-    return _config
+    return getFrontendConfig()
   }
 }
 

@@ -69,40 +69,36 @@ export function syncLineChartInspector(ctx: LineChartInspectorContext, component
     chartCanvasHeightPx = Number(activeProject.document.canvas.height || 1940),
     chartWidthPx = Number(chartPosition.width || 100),
     chartHeightPx = Number(chartPosition.height || 100)
-  syncPopupEntityPickerButton(componentArg),
-    (lineChartTypeElement.value = '折线图'),
-    (lineChartLabelElement.value = chartProperties.label || '')
+  syncPopupEntityPickerButton(componentArg)
+  lineChartTypeElement.value = '折线图'
+  lineChartLabelElement.value = chartProperties.label || ''
   for (const valueVisibleToggleElement of lineChartValueVisibleElement.querySelectorAll(
     '[data-line-chart-value-visible]',
   )) {
     const isValueVisible =
       valueVisibleToggleElement.dataset.lineChartValueVisible ===
       (chartProperties.valueVisible === false ? 'off' : 'on')
-    valueVisibleToggleElement.classList.toggle('active', isValueVisible),
-      valueVisibleToggleElement.setAttribute('aria-pressed', String(isValueVisible))
+    valueVisibleToggleElement.classList.toggle('active', isValueVisible)
+    valueVisibleToggleElement.setAttribute('aria-pressed', String(isValueVisible))
   }
-  ;(lineChartValueScaleInputElement.value = roundField(
-    clampNumber(Number(chartProperties.valueScale ?? 100), 10, 500),
-  )),
-    (lineChartValueColorInputElement.value = chartProperties.valueColor || '#dce1e5'),
-    (lineChartStatePrecisionSelectElement.value = ['0', '1', '2', '3', '4'].includes(
-      String(chartProperties.statePrecision),
-    )
-      ? String(chartProperties.statePrecision)
-      : 'auto'),
-    (lineChartValueOffsetXInputElement.value = roundField(
-      clampNumber(Number(chartProperties.valueOffsetX ?? 0), -100, 100),
-    )),
-    (lineChartValueOffsetYInputElement.value = roundField(
-      clampNumber(Number(chartProperties.valueOffsetY ?? 0), -100, 100),
-    )),
-    (lineChartUpdateIntervalInputElement.value = roundField(
-      clampNumber(Number(chartProperties.updateInterval ?? 600), 30, 86400),
-    )),
-    (lineChartHoursInputElement.value = roundField(clampNumber(Number(chartProperties.hours ?? 24), 1, 168))),
-    (lineChartCurveRadiusInputElement.value = roundField(
-      clampNumber(Number(chartProperties.cornerRadius ?? 10), 0, 50),
-    ))
+  lineChartValueScaleInputElement.value = roundField(clampNumber(Number(chartProperties.valueScale ?? 100), 10, 500))
+  lineChartValueColorInputElement.value = chartProperties.valueColor || '#dce1e5'
+  lineChartStatePrecisionSelectElement.value = ['0', '1', '2', '3', '4'].includes(
+    String(chartProperties.statePrecision),
+  )
+    ? String(chartProperties.statePrecision)
+    : 'auto'
+  lineChartValueOffsetXInputElement.value = roundField(
+    clampNumber(Number(chartProperties.valueOffsetX ?? 0), -100, 100),
+  )
+  lineChartValueOffsetYInputElement.value = roundField(
+    clampNumber(Number(chartProperties.valueOffsetY ?? 0), -100, 100),
+  )
+  lineChartUpdateIntervalInputElement.value = roundField(
+    clampNumber(Number(chartProperties.updateInterval ?? 600), 30, 86400),
+  )
+  lineChartHoursInputElement.value = roundField(clampNumber(Number(chartProperties.hours ?? 24), 1, 168))
+  lineChartCurveRadiusInputElement.value = roundField(clampNumber(Number(chartProperties.cornerRadius ?? 10), 0, 50))
   const hasCustomThresholds = [
       {
         value: 0,
@@ -138,28 +134,26 @@ export function syncLineChartInspector(ctx: LineChartInspectorContext, component
         thresholds[thresholdSlotIndex]?.color || hasCustomThresholds[thresholdSlotIndex].color),
       (thresholdInput.value.disabled = thresholdMode === 'auto'),
       (thresholdInput.color.disabled = thresholdMode === 'auto')
-  }),
-    (lineChartLeftInputElement.value = roundField(
-      clampNumber(((Number(chartPosition.x || 0) + chartWidthPx / 2) / chartCanvasWidthPx) * 100, 0, 100),
-    )),
-    (lineChartTopInputElement.value = roundField(
-      clampNumber(((Number(chartPosition.y || 0) + chartHeightPx / 2) / chartCanvasHeightPx) * 100, 0, 100),
-    )),
-    (lineChartWidthInputElement.value = roundField(clampNumber((chartWidthPx / chartCanvasWidthPx) * 100, 0.1, 100))),
-    (lineChartHeightInputElement.value = roundField(
-      clampNumber((chartHeightPx / chartCanvasHeightPx) * 100, 0.1, 100),
-    )),
-    (lineChartScaleInputElement.value = roundField(clampNumber(Number(componentArg.style?.scale || 1) * 100, 1, 500))),
-    (lineChartRotationInputElement.value = roundField(clampNumber(Number(chartPosition.rotation || 0), -360, 360)))
+  })
+  lineChartLeftInputElement.value = roundField(
+    clampNumber(((Number(chartPosition.x || 0) + chartWidthPx / 2) / chartCanvasWidthPx) * 100, 0, 100),
+  )
+  lineChartTopInputElement.value = roundField(
+    clampNumber(((Number(chartPosition.y || 0) + chartHeightPx / 2) / chartCanvasHeightPx) * 100, 0, 100),
+  )
+  lineChartWidthInputElement.value = roundField(clampNumber((chartWidthPx / chartCanvasWidthPx) * 100, 0.1, 100))
+  lineChartHeightInputElement.value = roundField(clampNumber((chartHeightPx / chartCanvasHeightPx) * 100, 0.1, 100))
+  lineChartScaleInputElement.value = roundField(clampNumber(Number(componentArg.style?.scale || 1) * 100, 1, 500))
+  lineChartRotationInputElement.value = roundField(clampNumber(Number(chartPosition.rotation || 0), -360, 360))
   const isMultiSelection = selectedComponentIdsSet.size > 1
-  ;(lineChartWidthInputElement.disabled = isMultiSelection),
-    (lineChartHeightInputElement.disabled = isMultiSelection),
-    (lineChartScaleInputElement.disabled = false),
-    (lineChartRotationInputElement.disabled = false)
+  lineChartWidthInputElement.disabled = isMultiSelection
+  lineChartHeightInputElement.disabled = isMultiSelection
+  lineChartScaleInputElement.disabled = false
+  lineChartRotationInputElement.disabled = false
   const replaceableCount = findReplaceableComponents(componentArg).length,
     applyTargetCount = collectChangedLineChartStyleKeys(componentArg).length
-  ;(lineChartApplyStyleButtonElement.disabled = !replaceableCount || !applyTargetCount),
-    (lineChartApplyCountElement.textContent = applyTargetCount + ' 项修改'),
-    (lineChartApplyStyleButtonElement.textContent = '一键应用到同类型控件'),
-    syncComponentActionControls(componentArg, lineChartActionControlsElement)
+  lineChartApplyStyleButtonElement.disabled = !replaceableCount || !applyTargetCount
+  lineChartApplyCountElement.textContent = applyTargetCount + ' 项修改'
+  lineChartApplyStyleButtonElement.textContent = '一键应用到同类型控件'
+  syncComponentActionControls(componentArg, lineChartActionControlsElement)
 }

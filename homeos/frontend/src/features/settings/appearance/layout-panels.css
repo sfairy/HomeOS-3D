@@ -1,5 +1,5 @@
 /* color-debt: 本表 192 处色值几乎全部是「白色 / 黑色 + 透明度」的玻璃层刻度（rgba(255,255,255,0.02–0.5) 一类），与设计系统里 --hos-line-* / --hos-surface-* 的刻度并不重合（实测精确匹配率约 19%）。机械替换会整体改变玻璃层次，属需要视觉稿确认的令牌化任务；计数保留在审计 meta 里作为趋势指标。 */
-/* 【加载契约 · 多组件共用】本表被多个组件引入，必须**一律以全局方式**加载（`<style src="...">`，不带 `scoped`）。 */
+/* 【加载契约 · 多组件共用】本表被多个组件引入，必须**一律以全局方式**加载（`\3c style src="...">`，不带 `scoped`）。 */
 /* 合并自：widgets-panel.css, settings-embeds.css, widget-config-theme.css, embed-panel.css, settings-layout-footer-section.css */
 
 /* widgets-panel.css */
@@ -622,16 +622,6 @@
   color: var(--hos-text-secondary);
 }
 
-.widget-config-shell__note-link {
-  color: var(--set-info);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.widget-config-shell__note-link:hover {
-  opacity: 0.85;
-}
-
 .widget-config-footer {
   display: flex;
   flex-wrap: wrap;
@@ -941,15 +931,6 @@
 }
 
 /* MoviePilot 地址已迁到「媒体与入库」：这里只留一条带跳转的迁移提示 */
-.embed-mp-migrate {
-  margin: var(--wk-space-2-5) var(--settings-inset-x, var(--wk-space-8)) 0;
-}
-
-.embed-mp-migrate__link {
-  margin-left: var(--wk-space-1-5);
-  color: var(--module-accent-layout);
-  text-decoration: underline;
-}
 
 .embed-workspace__empty {
   padding: var(--hos-panel-padding-default, var(--wk-space-5)) var(--settings-inset-x, var(--wk-space-8))

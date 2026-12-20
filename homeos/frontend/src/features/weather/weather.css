@@ -1,4 +1,6 @@
 /* 从 WeatherForecast.vue 抽出 */
+/* color-debt: 天气状况色（晴/云/雨/雪对应 sky、amber、rose、emerald）与毛玻璃白黑透明度刻度是天气卡专属调色板；
+   多数以固定数据可视化色表达天气语义而非壳层主题，故保留裸值并在此登记。 */
 /* 部件根容器：毛玻璃卡片 + 圆角 + 阴影 */
 .weather-forecast {
   background: rgba(255, 255, 255, 0.02);

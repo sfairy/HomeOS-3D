@@ -18,7 +18,6 @@ import { ALERT_RULE_PRESETS, ALERT_TEMPLATE_VARIABLES, type AlertRulePreset } fr
 import { sliderTrackStyle } from '@/kernel/ui/progress-bar'
 import { useSettingsHubRouteSection } from '@/features/settings/shared/hub'
 import { useVoiceAlertsEditor } from '@/features/settings/panels/voice/index'
-import { defaultAlertClause as defaultClause } from '@/features/settings/panels/alerts/use-alert-rules'
 import { getAlertHubSections, getCustomAlertSpeechModes, getEntityStateOptions } from '@/domain/voice/speech-templates'
 import { type Ref, computed, onBeforeUnmount, onMounted, ref, unref, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
@@ -836,8 +835,8 @@ function useAlertRulesPanelRuleEditor(options: {
   function addClause() {
     const form = editing.value
     if (!form) return
-    if (!form.clauses) form.clauses = [defaultClause()]
-    form.clauses.push(defaultClause())
+    if (!form.clauses) form.clauses = [defaultAlertClause()]
+    form.clauses.push(defaultAlertClause())
     syncConditionFromVisual()
   }
 
@@ -862,7 +861,7 @@ function useAlertRulesPanelRuleEditor(options: {
       condOp: '>',
       condValue: 'on',
       condAttr: 'brightness',
-      clauses: [defaultClause()],
+      clauses: [defaultAlertClause()],
     }
     inferCooldownUnit(60)
     captureEditingBaseline()

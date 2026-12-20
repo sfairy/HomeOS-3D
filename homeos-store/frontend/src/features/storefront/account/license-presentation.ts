@@ -1,4 +1,5 @@
 import type { StoreLicense, StoreOrder } from "@store/shared/store-types";
+import { formatDate } from "@store/shared/datetime";
 
 export function activationCode(item: StoreLicense): string {
   return String(item.activationCode || item.codeHint || "");
@@ -20,13 +21,6 @@ export function stateText(item: StoreLicense, nowMs: number = Date.now()): strin
 
 export function licenseTitle(item: StoreLicense, index: number, total: number): string {
   return item.userLabel || `主授权 #${total - index}`;
-}
-
-const DATE_FORMAT = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "numeric", day: "numeric" });
-
-function formatDate(value: unknown): string {
-  const date = new Date(String(value));
-  return Number.isNaN(date.getTime()) ? "—" : DATE_FORMAT.format(date);
 }
 
 export function licensePeriod(item: StoreLicense): string {

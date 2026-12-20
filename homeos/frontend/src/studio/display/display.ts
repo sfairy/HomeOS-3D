@@ -62,8 +62,8 @@ function syncAppleDisplaySurface(boardConfig: any, env = window) {
       env.CSS?.supports('color', canvasBackground.color)
         ? canvasBackground.color
         : '#0a0f14'
-  documentNode.documentElement.style.setProperty('--display-surface-background', surfaceColor),
-    documentNode.querySelector('meta[name="theme-color"]')?.setAttribute('content', surfaceColor)
+  documentNode.documentElement.style.setProperty('--display-surface-background', surfaceColor)
+  documentNode.querySelector('meta[name="theme-color"]')?.setAttribute('content', surfaceColor)
 }
 
 function syncIpadPwaDisplay(env = window): (() => void) | null {
@@ -316,12 +316,12 @@ export function bootDisplay(): void {
           )
         if (!(!hasCatalogChange && !shouldRefreshTranslations)) {
           if (!syncStatus.configured) {
-            ;(entityRecords = []),
-              (deviceRecords = []),
-              (translationResources = {}),
-              (lastSyncFingerprint = fingerprint),
-              (hasTranslations = true),
-              pushCatalogToRenderer()
+            entityRecords = []
+            deviceRecords = []
+            translationResources = {}
+            lastSyncFingerprint = fingerprint
+            hasTranslations = true
+            pushCatalogToRenderer()
             return
           }
           if (hasCatalogChange) {
@@ -339,7 +339,8 @@ export function bootDisplay(): void {
             })
             entityRecords = catalog
             const deviceResponse = await apiRequest('/ha/devices').catch(() => null)
-            deviceResponse && (deviceRecords = deviceResponse.items || []), (lastSyncFingerprint = fingerprint)
+            deviceResponse && (deviceRecords = deviceResponse.items || [])
+            lastSyncFingerprint = fingerprint
           }
           if (shouldRefreshTranslations) {
             const translationResponse = await apiRequest('/ha/translations').catch(() => null)
@@ -472,9 +473,9 @@ export function bootDisplay(): void {
             const assetsOutcome = await resolveAssetsVersionOutcome(revisionResponse, lastAssetsCheckAt, apiRequest)
             if (assetsOutcome.kind === 'failed') return
             if (assetsOutcome.kind === 'key') {
-              ;(hasAssetsChange = loadedAssetsVersion !== assetsOutcome.key),
-                (assetsVersion = assetsOutcome.key),
-                (lastAssetsCheckAt = Date.now())
+              hasAssetsChange = loadedAssetsVersion !== assetsOutcome.key
+              assetsVersion = assetsOutcome.key
+              lastAssetsCheckAt = Date.now()
             }
             if (
               !hasAssetsChange &&
@@ -488,7 +489,8 @@ export function bootDisplay(): void {
           const displayDocument = normalizeDisplayDocument(draftResponse.document)
           // 共享组件 → Vue 侧边栏的桥接：把当前仪表盘的共享页面背景发布出去，侧边栏按订阅结果渲染（没有共享背景时回退到 layoutConfig.sidebarBackground）。
           publishSharedSidebarBackground(project.id, displayDocument, displayDocument?.canvas)
-          window.HomeOSDisplayBoot?.setDocument!(displayDocument), syncAppleDisplaySurface(displayDocument)
+          window.HomeOSDisplayBoot?.setDocument!(displayDocument)
+          syncAppleDisplaySurface(displayDocument)
           let targetAssetsVersion = assetsVersion,
             builtinAssets: any = null,
             userAssets: any = null
@@ -496,11 +498,11 @@ export function bootDisplay(): void {
             const assetsBundle: any = await assetsPromise
             if (assetsBundle.error) throw assetsBundle.error
             const versionsPayload = assetsBundle.versions
-            ;(targetAssetsVersion = (versionsPayload?.builtin || '') + ':' + (versionsPayload?.user || '')),
-              (assetsVersion = targetAssetsVersion),
-              (lastAssetsCheckAt = Date.now()),
-              (builtinAssets = assetsBundle.builtin),
-              (userAssets = assetsBundle.user)
+            targetAssetsVersion = (versionsPayload?.builtin || '') + ':' + (versionsPayload?.user || '')
+            assetsVersion = targetAssetsVersion
+            lastAssetsCheckAt = Date.now()
+            builtinAssets = assetsBundle.builtin
+            userAssets = assetsBundle.user
           } else {
             if (hasAssetsChange || loadedAssetsVersion !== targetAssetsVersion) {
               const fetchedAssetsVersion = assetsVersion ? null : await apiRequest('/assets/version')
@@ -539,10 +541,10 @@ export function bootDisplay(): void {
           const currentPagePath = panelRenderer.page?.path || null
           // 只下载这份草稿真正用到的组件族：全量的 8 个族里有 7 个在多数项目上都是白下载。
           await ensureRegistryComponents(componentFamiliesForDocument(displayDocument))
-          panelRenderer.setDocument(displayDocument, currentPagePath),
-            window.HomeOSDisplayBoot?.ready!(displayRootElement!)!,
-            (lastRevision = draftResponse.revision),
-            (lastGlobalPopupRevision = draftResponse.globalPopupRevision)
+          panelRenderer.setDocument(displayDocument, currentPagePath)
+          window.HomeOSDisplayBoot?.ready!(displayRootElement!)!
+          lastRevision = draftResponse.revision
+          lastGlobalPopupRevision = draftResponse.globalPopupRevision
         })().finally(() => {
           refreshPromise = null
         })),
@@ -550,13 +552,13 @@ export function bootDisplay(): void {
       )
   }
   async function bootstrap() {
-    syncViewportSize(),
-      observeEmbeddedParent(),
-      (project = await resolveProject()),
-      window.HomeOSLog?.setContext!({
-        projectId: project?.id || '',
-      })!,
-      project && (await refreshDisplay())
+    syncViewportSize()
+    observeEmbeddedParent()
+    project = await resolveProject()
+    window.HomeOSLog?.setContext!({
+      projectId: project?.id || '',
+    })!
+    project && (await refreshDisplay())
   }
   function refreshIfVisible() {
     document.visibilityState === 'visible' && (window.HomeOSDisplayBoot?.failed || safeRefresher.refreshNow())
@@ -574,20 +576,24 @@ export function bootDisplay(): void {
       phase: 'display-refresh',
     })!
     if (displayError?.code === 'NO_DASHBOARD') {
-      panelRenderer?.destroy(), (panelRenderer = null), (lastRevision = null)
+      panelRenderer?.destroy()
+      panelRenderer = null
+      lastRevision = null
       window.HomeOSDisplayBoot?.reveal!()!
       const noDashboardElement = document.createElement('p')
-      ;(noDashboardElement.className = 'display-error'),
-        (noDashboardElement.textContent = displayError.message),
-        displayRootElement?.replaceChildren(noDashboardElement)
+      noDashboardElement.className = 'display-error'
+      noDashboardElement.textContent = displayError.message
+      displayRootElement?.replaceChildren(noDashboardElement)
       return
     }
     if ((window.HomeOSDisplayBoot?.fail!(displayError), displayError?.code !== 'UI_PACK_RESTRICTED')) return
-    panelRenderer?.destroy(), (panelRenderer = null), (lastRevision = null)
+    panelRenderer?.destroy()
+    panelRenderer = null
+    lastRevision = null
     const displayErrorElement = document.createElement('p')
-    ;(displayErrorElement.className = 'display-error'),
-      (displayErrorElement.textContent = displayError.message),
-      displayRootElement?.replaceChildren(displayErrorElement)
+    displayErrorElement.className = 'display-error'
+    displayErrorElement.textContent = displayError.message
+    displayRootElement?.replaceChildren(displayErrorElement)
   }
   // 弱网 / 断线「原页恢复」：临时性失败按退避重试，确定性失败交回 handleDisplayError。不再整页 `location.reload()` —— 那会重建 3D 场景，墙屏上是一次几秒的黑屏。
   const recovery = createDisplayRecovery({
@@ -656,13 +662,13 @@ export function bootDisplay(): void {
         if (!lastEntry?.isIntersecting || lastEntry.intersectionRect.width < 1 || lastEntry.intersectionRect.height < 1)
           return
         const intersectionRect = lastEntry.intersectionRect
-        ;(visibleBounds = {
+        visibleBounds = {
           width: intersectionRect.width,
           height: intersectionRect.height,
           left: intersectionRect.left,
           top: intersectionRect.top,
-        }),
-          syncViewportSize()
+        }
+        syncViewportSize()
       },
       {
         threshold: Array.from(
@@ -673,11 +679,11 @@ export function bootDisplay(): void {
         ),
       },
     )
-    viewportObserver.observe(document.documentElement),
-      window.addEventListener('pagehide', handleViewportPageHide, {
-        once: true,
-      }),
-      window.addEventListener('pageshow', handleViewportPageShow)
+    viewportObserver.observe(document.documentElement)
+    window.addEventListener('pagehide', handleViewportPageHide, {
+      once: true,
+    })
+    window.addEventListener('pageshow', handleViewportPageShow)
   }
   /** 实体目录变更反应：HA 侧新增/删除实体不会出现在状态推送里，收到事件立即校准目录而非等轮询；refreshCatalog 内部按 revision 去重。 */
   const handleEntityCatalogChanged = () => {
@@ -697,16 +703,16 @@ export function bootDisplay(): void {
     window.addEventListener('hb-entity-catalog-changed', handleEntityCatalogChanged)
     window.addEventListener('hb-project-revision-changed', handleProjectRevisionChanged)
     // 轮询降级为兜底：正常路径由 WS 事件驱动。60 秒只用于事件丢失/连接刚恢复等边缘情况，避免 24h 墙板每 10 秒白跑两次 HTTP。
-    ;(refreshIntervalId = window.setInterval(refreshIfVisible, 60000)),
-      bootstrap().catch((bootstrapError) => {
-        handleDisplayError(bootstrapError)
-        // NO_DASHBOARD 与 UI_PACK_RESTRICTED 的文案已由 handleDisplayError 落到内容区，这里再写一次只会重复渲染同一段文字。
-        if (bootstrapError?.code === 'UI_PACK_RESTRICTED' || bootstrapError?.code === 'NO_DASHBOARD') return
-        const bootstrapErrorElement = document.createElement('p')
-        ;(bootstrapErrorElement.className = 'display-error'),
-          (bootstrapErrorElement.textContent = bootstrapError.message),
-          displayRootElement?.replaceChildren(bootstrapErrorElement)
-      })
+    refreshIntervalId = window.setInterval(refreshIfVisible, 60000)
+    bootstrap().catch((bootstrapError) => {
+      handleDisplayError(bootstrapError)
+      // NO_DASHBOARD 与 UI_PACK_RESTRICTED 的文案已由 handleDisplayError 落到内容区，这里再写一次只会重复渲染同一段文字。
+      if (bootstrapError?.code === 'UI_PACK_RESTRICTED' || bootstrapError?.code === 'NO_DASHBOARD') return
+      const bootstrapErrorElement = document.createElement('p')
+      ;(bootstrapErrorElement.className = 'display-error'),
+        (bootstrapErrorElement.textContent = bootstrapError.message),
+        displayRootElement?.replaceChildren(bootstrapErrorElement)
+    })
   }
 
   disposeActiveDisplay = () => {
@@ -728,7 +734,8 @@ export function bootDisplay(): void {
     window.removeEventListener('pagehide', handleViewportPageHide)
     window.removeEventListener('pageshow', handleViewportPageShow)
     // 渲染器：释放 3D 运行时、WebSocket 与画布
-    panelRenderer?.destroy(), (panelRenderer = null)
+    panelRenderer?.destroy()
+    panelRenderer = null
     restoreIpadPwaDisplay?.()
     // 文档级残留：嵌入宿主判定类、苹果端定尺写下的内联尺寸、苹果端表面色变量
     document.documentElement.classList.remove('display-embedded', 'capture-preview')
@@ -738,21 +745,21 @@ export function bootDisplay(): void {
     document.body.style.removeProperty('width')
     document.body.style.removeProperty('height')
     // 模块级状态复位，避免下一次 boot 复用陈旧引用
-    ;(project = null),
-      (lastRevision = null),
-      (lastGlobalPopupRevision = null),
-      (refreshPromise = null),
-      (loadedAssetsVersion = null),
-      (entityRecords = []),
-      (deviceRecords = []),
-      (translationResources = {}),
-      (syncPromise = null),
-      (lastSyncFingerprint = null),
-      (hasTranslations = false),
-      (lastCatalogFingerprint = null),
-      (lastAssetsCheckAt = 0),
-      (assetsVersion = null),
-      (visibleBounds = null)
+    project = null
+    lastRevision = null
+    lastGlobalPopupRevision = null
+    refreshPromise = null
+    loadedAssetsVersion = null
+    entityRecords = []
+    deviceRecords = []
+    translationResources = {}
+    syncPromise = null
+    lastSyncFingerprint = null
+    hasTranslations = false
+    lastCatalogFingerprint = null
+    lastAssetsCheckAt = 0
+    assetsVersion = null
+    visibleBounds = null
   }
 }
 

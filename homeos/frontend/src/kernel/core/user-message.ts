@@ -158,33 +158,3 @@ export function apiResponseErrorCode(response: unknown, payload: unknown): strin
     payloadCode
   return typeof code === 'string' && code.trim() ? code.trim() : undefined
 }
-
-/** 401 且不是显式访问拒绝 / HA 授权失败：展示端需要登录确认。 */
-export function isUnconfirmedDisplayAuthentication(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false
-  const { status, code } = error as { status?: unknown; code?: unknown }
-  return status === 401 && !isDisplayAccessDenied(error) && code !== 'HA_ACCESS_DENIED'
-}
-
-/** 展示端访问被拒（不可重试）判定。 */
-export function isDisplayAccessDenied(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false
-  const { status, code } = error as { status?: unknown; code?: unknown }
-  if (status === 401) {
-    return (
-      typeof code === 'string' &&
-      [
-        'VIEWER_AUTH_REQUIRED',
-        'DISPLAY_SESSION_REVOKED',
-        'ADMIN_AUTH_REQUIRED',
-        'ADMIN_SESSION_INVALID',
-        'DISPLAY_PROJECT_UNPAIRED',
-      ].includes(code)
-    )
-  }
-  return (
-    status === 403 &&
-    typeof code === 'string' &&
-    ['DISPLAY_SESSION_REVOKED', 'DISPLAY_PROJECT_UNPAIRED', 'LICENSE_RESTRICTED', 'UI_PACK_RESTRICTED'].includes(code)
-  )
-}

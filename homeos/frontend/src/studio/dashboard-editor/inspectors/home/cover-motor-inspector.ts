@@ -102,8 +102,8 @@ function syncCoverSettingsInspector(ctx: CoverMotorInspectorContext, coverCompon
     coverKind = ['standard', 'dream', 'airer'].includes(coverKindValue.coverKind) ? coverKindValue.coverKind : 'auto'
   for (const coverKindButtonElement of ctx.coverSettingsKindElement.querySelectorAll('[data-cover-kind]')) {
     const isCoverKindActive = coverKindButtonElement.dataset.coverKind === coverKind
-    coverKindButtonElement.classList.toggle('active', isCoverKindActive),
-      coverKindButtonElement.setAttribute('aria-pressed', String(isCoverKindActive))
+    coverKindButtonElement.classList.toggle('active', isCoverKindActive)
+    coverKindButtonElement.setAttribute('aria-pressed', String(isCoverKindActive))
   }
   const coverDirection = ['left', 'right'].includes(coverKindValue.coverDirection)
     ? coverKindValue.coverDirection
@@ -112,8 +112,8 @@ function syncCoverSettingsInspector(ctx: CoverMotorInspectorContext, coverCompon
     '[data-cover-direction]',
   )) {
     const isCoverDirectionActive = coverDirectionButtonElement.dataset.coverDirection === coverDirection
-    coverDirectionButtonElement.classList.toggle('active', isCoverDirectionActive),
-      coverDirectionButtonElement.setAttribute('aria-pressed', String(isCoverDirectionActive))
+    coverDirectionButtonElement.classList.toggle('active', isCoverDirectionActive)
+    coverDirectionButtonElement.setAttribute('aria-pressed', String(isCoverDirectionActive))
   }
   const coverMotorDirection = ['normal', 'reversed'].includes(coverKindValue.coverMotorDirection)
     ? coverKindValue.coverMotorDirection
@@ -123,8 +123,8 @@ function syncCoverSettingsInspector(ctx: CoverMotorInspectorContext, coverCompon
   )) {
     const isCoverDirectionActiveActive =
       coverDirectionButtonElementElement.dataset.coverMotorDirection === coverMotorDirection
-    coverDirectionButtonElementElement.classList.toggle('active', isCoverDirectionActiveActive),
-      coverDirectionButtonElementElement.setAttribute('aria-pressed', String(isCoverDirectionActiveActive))
+    coverDirectionButtonElementElement.classList.toggle('active', isCoverDirectionActiveActive)
+    coverDirectionButtonElementElement.setAttribute('aria-pressed', String(isCoverDirectionActiveActive))
   }
 }
 export function collectChangedCoverMotorStyleKeys(_ctx: CoverMotorInspectorContext, component: any) {
@@ -158,9 +158,9 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       collectChangedCoverMotorStyleKeys(ctx, createdInstanceConfig).length > 0 &&
       ctx.findReplaceableComponents(createdInstanceConfig).length > 0,
     enhanceControls: (isCoverMotorActiveElement: any) => {
-      ctx.selectableEntities(isCoverMotorActiveElement),
-        ctx.destroyDashboardPreview(isCoverMotorActiveElement),
-        ctx.formatLastSeen(isCoverMotorActiveElement)
+      ctx.selectableEntities(isCoverMotorActiveElement)
+      ctx.destroyDashboardPreview(isCoverMotorActiveElement)
+      ctx.formatLastSeen(isCoverMotorActiveElement)
       for (const isCoverMotorActiveRef of isCoverMotorActiveElement.querySelectorAll('select'))
         isCoverMotorActiveRef.tabIndex = -1
     },
@@ -179,7 +179,8 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
         states: ctx.editorRenderer?.states,
         enhancePathSelect: ctx.stopHoverScroll,
         onLayoutChange: () => {
-          ctx.resizeWorkspaceCanvas(), ctx.editorRenderer?.resize()
+          ctx.resizeWorkspaceCanvas()
+          ctx.editorRenderer?.resize()
         },
         lockTargets: [
           ctx.editorCanvasElement,
@@ -192,16 +193,16 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     ),
     onPreview: (syncInspectorValue: any, syncInspectorConfig: any) => {
       syncInspectorConfig.properties &&
-        ctx.editorRenderer?.previewComponentProperties(syncInspectorValue, syncInspectorConfig.properties),
-        (syncInspectorConfig.position || syncInspectorConfig.style?.scale) &&
-          ctx.editorRenderer?.previewComponentTransform(syncInspectorValue, {
-            ...syncInspectorConfig.position,
-            ...(syncInspectorConfig.style?.scale
-              ? {
-                  scale: syncInspectorConfig.style.scale,
-                }
-              : {}),
-          })
+        ctx.editorRenderer?.previewComponentProperties(syncInspectorValue, syncInspectorConfig.properties)
+      ;(syncInspectorConfig.position || syncInspectorConfig.style?.scale) &&
+        ctx.editorRenderer?.previewComponentTransform(syncInspectorValue, {
+          ...syncInspectorConfig.position,
+          ...(syncInspectorConfig.style?.scale
+            ? {
+                scale: syncInspectorConfig.style.scale,
+              }
+            : {}),
+        })
     },
     onChange: (syncInspectorRef: any, syncInspectorEntry: any) =>
       ctx.mutateDocument(
@@ -224,11 +225,11 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
             }
             isImageComponentState === 'position' &&
               Number.isFinite(inspectedComponentValue) &&
-              delete isImageComponentConfig.rotation,
-              (syncInspectorRecord[isImageComponentState] = {
-                ...syncInspectorRecord[isImageComponentState],
-                ...isImageComponentConfig,
-              })
+              delete isImageComponentConfig.rotation
+            syncInspectorRecord[isImageComponentState] = {
+              ...syncInspectorRecord[isImageComponentState],
+              ...isImageComponentConfig,
+            }
           }
           Number.isFinite(inspectedComponentValue) &&
             ctx.setComponentsRotation(syncInspector, syncInspectorRef, inspectedComponentValue)
@@ -260,18 +261,20 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       entityMetadata: ctx.editorRenderer?.entityMetadata,
     }),
     enhanceControls: (controlsRoot: any) => {
-      ctx.selectableEntities(controlsRoot), ctx.destroyDashboardPreview(controlsRoot), ctx.formatLastSeen(controlsRoot)
+      ctx.selectableEntities(controlsRoot)
+      ctx.destroyDashboardPreview(controlsRoot)
+      ctx.formatLastSeen(controlsRoot)
     },
     prepareCanvas: () => {
       const activeProjectComponent = findComponent(ctx.activeProject?.document, createdInstanceConfig.id)
       if (!activeProjectComponent) throw new Error('3D 控件已不存在。')
       const componentPagePath = activeProjectComponent.page?.path || ctx.pageSelectElement.value,
         needsEditMode = ctx.editorMode !== 'edit' || ctx.editorRenderer?.page?.path !== componentPagePath
-      ;(ctx.pageSelectElement.value = componentPagePath),
-        ctx.loadNavigationIconOptions(ctx.pageSelectElement),
-        needsEditMode && ctx.setEditorMode('edit'),
-        ctx.renderComponentLists(),
-        ctx.syncRendererSelection()
+      ctx.pageSelectElement.value = componentPagePath
+      ctx.loadNavigationIconOptions(ctx.pageSelectElement)
+      needsEditMode && ctx.setEditorMode('edit')
+      ctx.renderComponentLists()
+      ctx.syncRendererSelection()
     },
     onError: ctx.handleOperationError,
     // 检查并移除失效的 3D 绑定；文档在异步检查期间被改过就放弃写入。
@@ -375,34 +378,34 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     isNavigationButton ||
     isPageBackground ||
     navigationLabelInput
-  ;(ctx.inspectorEmptyElement.hidden = hasInspector),
-    isGroup &&
-      (ctx.inspectorEmptyElement.querySelector('p').textContent =
-        '组合支持整体移动、复制、旋转和缩放；双击组合可进入组内编辑。'),
-    (ctx.imageInspectorElement.hidden = !isImageComponent),
-    (ctx.floorplanAutoDiagramInspectorFormElement.hidden = !isFloorplanAutoDiagram),
-    (ctx.iconButtonEffectInspectorElement.hidden = !isIconButtonEffect),
-    (ctx.titleButtonInspectorElement.hidden = !isTitleButton),
-    (ctx.lightStatisticsInspectorElement.hidden = !isLightStatisticsComponent),
-    (ctx.iconButtonInspectorElement.hidden = !isIconButtonLike),
-    (ctx.vacuumMapInspectorElement.hidden = !isVacuumMap),
-    (ctx.cameraInspectorElement.hidden = !isCamera),
-    (ctx.airConditionerInspectorElement.hidden = !isAirConditioner),
-    (ctx.timeInspectorElement.hidden = !isTime),
-    (ctx.dateInspectorElement.hidden = !isDate),
-    (ctx.weatherInspectorElement.hidden = !isWeather),
-    (ctx.lineChartInspectorElement.hidden = !isLineChart),
-    (ctx.eventLogWallInspectorElement.hidden = !isEventLogWall),
-    (ctx.panelFrameInspectorFormElement.hidden = !isNavigationButton),
-    (ctx.navigationInspectorFormElement.hidden = !navigationLabelInput)
+  ctx.inspectorEmptyElement.hidden = hasInspector
+  isGroup &&
+    (ctx.inspectorEmptyElement.querySelector('p').textContent =
+      '组合支持整体移动、复制、旋转和缩放；双击组合可进入组内编辑。')
+  ctx.imageInspectorElement.hidden = !isImageComponent
+  ctx.floorplanAutoDiagramInspectorFormElement.hidden = !isFloorplanAutoDiagram
+  ctx.iconButtonEffectInspectorElement.hidden = !isIconButtonEffect
+  ctx.titleButtonInspectorElement.hidden = !isTitleButton
+  ctx.lightStatisticsInspectorElement.hidden = !isLightStatisticsComponent
+  ctx.iconButtonInspectorElement.hidden = !isIconButtonLike
+  ctx.vacuumMapInspectorElement.hidden = !isVacuumMap
+  ctx.cameraInspectorElement.hidden = !isCamera
+  ctx.airConditionerInspectorElement.hidden = !isAirConditioner
+  ctx.timeInspectorElement.hidden = !isTime
+  ctx.dateInspectorElement.hidden = !isDate
+  ctx.weatherInspectorElement.hidden = !isWeather
+  ctx.lineChartInspectorElement.hidden = !isLineChart
+  ctx.eventLogWallInspectorElement.hidden = !isEventLogWall
+  ctx.panelFrameInspectorFormElement.hidden = !isNavigationButton
+  ctx.navigationInspectorFormElement.hidden = !navigationLabelInput
   // 页面背景：显隐与字段填充都在模块里（`page-background-inspector` 节点常驻）。这里只转发两个宿主能力，避免再给本函数加分支。
   applyPageBackgroundInspector(createdInstanceConfig, ctx)
   const startsWith = String(createdInstanceConfig?.bindings?.entity?.entityId || '').startsWith('cover.')
   if (((ctx.coverSettingsInspectorElement.hidden = !hasInspector || !startsWith), !hasInspector)) {
-    ctx.closeOtherPickerMenus(),
-      (ctx.inspectorEmptyElement.querySelector('p').textContent = createdInstanceConfig
-        ? '“' + componentLabel(createdInstanceConfig) + '”的专属属性尚未实现。'
-        : '选择一个控件开始编辑。')
+    ctx.closeOtherPickerMenus()
+    ctx.inspectorEmptyElement.querySelector('p').textContent = createdInstanceConfig
+      ? '“' + componentLabel(createdInstanceConfig) + '”的专属属性尚未实现。'
+      : '选择一个控件开始编辑。'
     return
   }
   if ((startsWith && syncCoverSettingsInspector(ctx, createdInstanceConfig), isFloorplanAutoDiagram)) {
@@ -416,41 +419,39 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       isPreviewReady =
         diagramProperties.previewReady === true &&
         (diagramProperties.generated !== true || diagramProperties.previewing === true)
-    ;(ctx.floorplanAutoDiagramStatusElement.textContent = diagramProperties.generating
+    ctx.floorplanAutoDiagramStatusElement.textContent = diagramProperties.generating
       ? '正在后台生成底图和灯组效果，请稍候…'
       : diagramProperties.generated && lightLayerCount
         ? '已生成导图，包含 ' + lightLayerCount + ' 个灯组。'
         : isPreviewReady
           ? '3D画面已置入仪表盘，请先确定位置、大小和视角。'
-          : '尚未载入3D画面。'),
-      (ctx.floorplanAutoDiagramViewToggleButtonElement.hidden = !isPreviewReady)
+          : '尚未载入3D画面。'
+    ctx.floorplanAutoDiagramViewToggleButtonElement.hidden = !isPreviewReady
     const isViewMode = diagramProperties.interactionMode === 'view'
-    ctx.floorplanAutoDiagramViewToggleButtonElement.classList.toggle('active', isViewMode),
-      ctx.floorplanAutoDiagramViewToggleButtonElement.setAttribute('aria-pressed', String(isViewMode)),
-      (ctx.floorplanAutoDiagramViewToggleButtonElement.textContent = isViewMode ? '完成3D视角调整' : '调整3D视角'),
-      (ctx.floorplanAutoDiagramLabelTextInputElement.value =
-        diagramProperties.label || diagramProperties.instanceName || ''),
-      (ctx.floorplanAutoDiagramFolderTextInputElement.value = diagramProperties.exportFolder || '')
+    ctx.floorplanAutoDiagramViewToggleButtonElement.classList.toggle('active', isViewMode)
+    ctx.floorplanAutoDiagramViewToggleButtonElement.setAttribute('aria-pressed', String(isViewMode))
+    ctx.floorplanAutoDiagramViewToggleButtonElement.textContent = isViewMode ? '完成3D视角调整' : '调整3D视角'
+    ctx.floorplanAutoDiagramLabelTextInputElement.value =
+      diagramProperties.label || diagramProperties.instanceName || ''
+    ctx.floorplanAutoDiagramFolderTextInputElement.value = diagramProperties.exportFolder || ''
     const diagramLayoutMode = diagramProperties.layoutMode === 'fill' ? 'fill' : 'free'
     for (const layoutOptionElement of ctx.floorplanAutoDiagramLayoutElement.querySelectorAll(
       '[data-floorplan-layout]',
     )) {
       const isLayoutOptionActive = layoutOptionElement.dataset.floorplanLayout === diagramLayoutMode
-      layoutOptionElement.classList.toggle('active', isLayoutOptionActive),
-        layoutOptionElement.setAttribute('aria-pressed', String(isLayoutOptionActive))
+      layoutOptionElement.classList.toggle('active', isLayoutOptionActive)
+      layoutOptionElement.setAttribute('aria-pressed', String(isLayoutOptionActive))
     }
-    ;(ctx.floorplanAutoDiagramLeftInputElement.value = roundField(
+    ctx.floorplanAutoDiagramLeftInputElement.value = roundField(
       clampNumber(((Number(diagramPosition.x || 0) + diagramWidthPx / 2) / diagramCanvasWidthPx) * 100, 0, 100),
-    )),
-      (ctx.floorplanAutoDiagramTopInputElement.value = roundField(
-        clampNumber(((Number(diagramPosition.y || 0) + diagramHeightPx / 2) / diagramCanvasHeightPx) * 100, 0, 100),
-      )),
-      (ctx.floorplanAutoDiagramWidthInputElement.value = roundField((diagramWidthPx / diagramCanvasWidthPx) * 100)),
-      (ctx.floorplanAutoDiagramHeightInputElement.value = roundField((diagramHeightPx / diagramCanvasHeightPx) * 100)),
-      (ctx.floorplanAutoDiagramScaleInputElement.value = roundField(
-        Number(createdInstanceConfig.style?.scale || 1) * 100,
-      )),
-      (ctx.floorplanAutoDiagramRotationInputElement.value = roundField(Number(diagramPosition.rotation || 0)))
+    )
+    ctx.floorplanAutoDiagramTopInputElement.value = roundField(
+      clampNumber(((Number(diagramPosition.y || 0) + diagramHeightPx / 2) / diagramCanvasHeightPx) * 100, 0, 100),
+    )
+    ctx.floorplanAutoDiagramWidthInputElement.value = roundField((diagramWidthPx / diagramCanvasWidthPx) * 100)
+    ctx.floorplanAutoDiagramHeightInputElement.value = roundField((diagramHeightPx / diagramCanvasHeightPx) * 100)
+    ctx.floorplanAutoDiagramScaleInputElement.value = roundField(Number(createdInstanceConfig.style?.scale || 1) * 100)
+    ctx.floorplanAutoDiagramRotationInputElement.value = roundField(Number(diagramPosition.rotation || 0))
     const diagramState = ctx.floorplanAutoDiagramStateByComponentId.get(createdInstanceConfig.id),
       floors = Array.isArray(diagramState?.floors) ? diagramState.floors : [],
       selectedFloorId = String(diagramProperties.floorSelection || '') || String(diagramState?.selected || '')
@@ -467,13 +468,13 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
             value: 'all',
             textContent: '全楼',
           }),
-        ),
-        ctx.floorplanAutoDiagramFloorSelectElement.replaceChildren(...floorOptionElements),
-        (ctx.floorplanAutoDiagramFloorSelectElement.value = floorOptionElements.some(
-          (floorOption: any) => floorOption.value === selectedFloorId,
         )
-          ? selectedFloorId
-          : floorOptionElements[0].value)
+      ctx.floorplanAutoDiagramFloorSelectElement.replaceChildren(...floorOptionElements)
+      ctx.floorplanAutoDiagramFloorSelectElement.value = floorOptionElements.some(
+        (floorOption: any) => floorOption.value === selectedFloorId,
+      )
+        ? selectedFloorId
+        : floorOptionElements[0].value
     } else
       ctx.floorplanAutoDiagramFloorSelectElement.replaceChildren(
         Object.assign(document.createElement('option'), {
@@ -489,22 +490,22 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       '[data-floorplan-camera-view]',
     )) {
       const isCameraViewActive = cameraViewButtonElement.dataset.floorplanCameraView === cameraViewMode
-      cameraViewButtonElement.classList.toggle('active', isCameraViewActive),
-        cameraViewButtonElement.setAttribute('aria-pressed', String(isCameraViewActive))
+      cameraViewButtonElement.classList.toggle('active', isCameraViewActive)
+      cameraViewButtonElement.setAttribute('aria-pressed', String(isCameraViewActive))
     }
     for (const cameraModeButtonElement of ctx.floorplanAutoDiagramCameraModeElement.querySelectorAll(
       '[data-floorplan-camera-mode]',
     )) {
       const isCameraModeActive = cameraModeButtonElement.dataset.floorplanCameraMode === cameraModeValue
-      cameraModeButtonElement.classList.toggle('active', isCameraModeActive),
-        cameraModeButtonElement.setAttribute('aria-pressed', String(isCameraModeActive))
+      cameraModeButtonElement.classList.toggle('active', isCameraModeActive)
+      cameraModeButtonElement.setAttribute('aria-pressed', String(isCameraModeActive))
     }
-    ;(ctx.floorplanAutoDiagramFocalLengthInputElement.value = roundField(
+    ctx.floorplanAutoDiagramFocalLengthInputElement.value = roundField(
       clampCameraFocalLength(diagramProperties.cameraFocalLength),
-    )),
-      (ctx.floorplanAutoDiagramFocalLengthInputElement.disabled = cameraModeValue !== 'perspective' || !isPreviewReady),
-      (ctx.floorplanAutoDiagramRotateTopButtonElement.disabled = cameraViewMode !== 'top' || !isPreviewReady),
-      (ctx.floorplanAutoDiagramOpenBaseLightingButtonElement.disabled = !isPreviewReady)
+    )
+    ctx.floorplanAutoDiagramFocalLengthInputElement.disabled = cameraModeValue !== 'perspective' || !isPreviewReady
+    ctx.floorplanAutoDiagramRotateTopButtonElement.disabled = cameraViewMode !== 'top' || !isPreviewReady
+    ctx.floorplanAutoDiagramOpenBaseLightingButtonElement.disabled = !isPreviewReady
     for (const diagramInputElement of [
       ctx.floorplanAutoDiagramLeftInputElement,
       ctx.floorplanAutoDiagramTopInputElement,
@@ -514,16 +515,16 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       ctx.floorplanAutoDiagramRotationInputElement,
     ])
       diagramInputElement.disabled = diagramLayoutMode === 'fill'
-    ;(ctx.floorplanAutoDiagramOpenStudioButtonElement.disabled = diagramProperties.generating === true),
-      (ctx.floorplanAutoDiagramOpenStudioButtonElement.textContent =
-        diagramProperties.generated && !diagramProperties.previewing
-          ? '重新调整位置和视角'
-          : diagramProperties.generating
-            ? '正在后台生成…'
-            : isPreviewReady
-              ? '确定位置大小并后台生成'
-              : '载入3D画面'),
-      (ctx.floorplanAutoDiagramBindingsElement.hidden = lightLayerCount === 0)
+    ctx.floorplanAutoDiagramOpenStudioButtonElement.disabled = diagramProperties.generating === true
+    ctx.floorplanAutoDiagramOpenStudioButtonElement.textContent =
+      diagramProperties.generated && !diagramProperties.previewing
+        ? '重新调整位置和视角'
+        : diagramProperties.generating
+          ? '正在后台生成…'
+          : isPreviewReady
+            ? '确定位置大小并后台生成'
+            : '载入3D画面'
+    ctx.floorplanAutoDiagramBindingsElement.hidden = lightLayerCount === 0
     const lightEntities = ctx.entities.filter(
         (lightEntityRecord: any) => ctx.renderNavigationIconPreview(lightEntityRecord) === 'light',
       ),
@@ -533,14 +534,14 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
         entitySelectElement.dataset.floorplanLightGroupId = lightLayer.id
         const boundLightEntityId = createdInstanceConfig.bindings?.['lightGroup:' + lightLayer.id]?.entityId || '',
           placeholderOptionElement = document.createElement('option')
-        ;(placeholderOptionElement.value = ''),
-          (placeholderOptionElement.textContent = '选择实体'),
-          entitySelectElement.append(placeholderOptionElement)
+        placeholderOptionElement.value = ''
+        placeholderOptionElement.textContent = '选择实体'
+        entitySelectElement.append(placeholderOptionElement)
         for (const lightEntity of lightEntities) {
           const entityOptionElement = document.createElement('option')
-          ;(entityOptionElement.value = lightEntity.entityId),
-            (entityOptionElement.textContent = ctx.formatEntitySummary(lightEntity)),
-            entitySelectElement.append(entityOptionElement)
+          entityOptionElement.value = lightEntity.entityId
+          entityOptionElement.textContent = ctx.formatEntitySummary(lightEntity)
+          entitySelectElement.append(entityOptionElement)
         }
         if (
           boundLightEntityId &&
@@ -551,11 +552,11 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
           const missingBoundLightEntity = ctx.entities?.find(
             (probeEntity: any) => (probeEntity.entityId || probeEntity.entity_id) === boundLightEntityId,
           )
-          ;(missingEntityOptionElement.value = boundLightEntityId),
-            (missingEntityOptionElement.textContent = missingBoundLightEntity
-              ? ctx.formatEntitySummary(missingBoundLightEntity)
-              : '已绑定实体（当前楼层未找到）'),
-            entitySelectElement.append(missingEntityOptionElement)
+          missingEntityOptionElement.value = boundLightEntityId
+          missingEntityOptionElement.textContent = missingBoundLightEntity
+            ? ctx.formatEntitySummary(missingBoundLightEntity)
+            : '已绑定实体（当前楼层未找到）'
+          entitySelectElement.append(missingEntityOptionElement)
         }
         return (
           (entitySelectElement.value = boundLightEntityId),
@@ -581,57 +582,58 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       effectCanvasHeightPx = Number(ctx.activeProject.document.canvas.height || 1940),
       effectWidthPx = Number(effectPosition.width || 100),
       effectHeightPx = Number(effectPosition.height || 100)
-    ;(ctx.ibeLabelElement.value = effectProperties.label || ''),
-      setInspectorToggle(ctx.ibeButtonVisibleElement, effectProperties.buttonVisible !== false),
-      setInspectorToggle(ctx.ibeEffectVisibleElement, effectProperties.effectVisible !== false),
-      (ctx.ibeColorTemperatureRealtimeElement.checked = effectProperties.effectColorTemperatureRealtime !== false),
-      (ctx.ibeBrightnessRealtimeElement.checked = effectProperties.effectBrightnessRealtime !== false)
-    for (const realtimeCheckboxElement of [ctx.ibeColorTemperatureRealtimeElement, ctx.ibeBrightnessRealtimeElement])
-      (realtimeCheckboxElement.disabled = false),
-        (realtimeCheckboxElement.title = ''),
-        realtimeCheckboxElement.closest('.check-row')?.classList.remove('is-disabled')
-    ctx.syncPopupEntityPickerButton(createdInstanceConfig),
-      ctx.syncEffectAssetSelection(createdInstanceConfig),
-      ctx.renderTitleButtonIconPreview(effectProperties.icon || ''),
-      (ctx.ibeIconOffColorElement.value = effectProperties.iconOffColor || '#9aa5ad'),
-      (ctx.ibeIconOnColorElement.value = effectProperties.iconOnColor || '#ffffff'),
-      (ctx.ibeIconSizeElement.value = roundField(Number(effectProperties.iconSize ?? 44))),
-      (ctx.ibeButtonOffColorElement.value = effectProperties.buttonOffColor || '#17242d'),
-      (ctx.ibeButtonOnColorElement.value = effectProperties.buttonOnColor || '#1f91b8'),
-      (ctx.ibeButtonOpacityElement.value = roundField(Number(effectProperties.buttonOpacity ?? 0.92) * 100)),
-      (ctx.ibeFrameColorElement.value = effectProperties.frameColor || '#dcebf2'),
-      (ctx.ibeFrameWidthElement.value = roundField(Number(effectProperties.frameWidth ?? 1.5))),
-      (ctx.ibeFrameOpacityElement.value = roundField(Number(effectProperties.frameOpacity ?? 0.72) * 100)),
-      (ctx.ibeRadiusElement.value = roundField(Number(effectProperties.radius ?? 50))),
-      (ctx.ibeGlowColorElement.value = effectProperties.glowColor || '#43c8f0'),
-      (ctx.ibeGlowOffStrengthElement.value = roundField(Number(effectProperties.glowOffStrength ?? 0) * 100)),
-      (ctx.ibeGlowOnStrengthElement.value = roundField(Number(effectProperties.glowOnStrength ?? 1) * 100)),
-      (ctx.ibeEffectOpacityElement.value = roundField(Number(effectProperties.effectOpacity ?? 1) * 100)),
-      (ctx.ibeEffectFadeDurationElement.value = roundField(Number(effectProperties.effectFadeDuration ?? 0.52))),
-      (ctx.ibeEffectLeftElement.value = roundField(Number(effectProperties.effectLeft ?? 50))),
-      (ctx.ibeEffectTopElement.value = roundField(Number(effectProperties.effectTop ?? 50))),
-      (ctx.ibeEffectScaleElement.value = roundField(Number(effectProperties.effectScale ?? 1) * 100)),
-      (ctx.ibeEffectRotationElement.value = roundField(Number(effectProperties.effectRotation ?? 0))),
-      (ctx.ibeLeftElement.value = roundField(
-        clampNumber(((Number(effectPosition.x || 0) + effectWidthPx / 2) / effectCanvasWidthPx) * 100, 0, 100),
-      )),
-      (ctx.ibeTopElement.value = roundField(
-        clampNumber(((Number(effectPosition.y || 0) + effectHeightPx / 2) / effectCanvasHeightPx) * 100, 0, 100),
-      )),
-      (ctx.ibeWidthElement.value = roundField((effectWidthPx / effectCanvasWidthPx) * 100)),
-      (ctx.ibeHeightElement.value = roundField((effectHeightPx / effectCanvasHeightPx) * 100)),
-      (ctx.ibeScaleElement.value = roundField(Number(createdInstanceConfig.style?.scale || 1) * 100)),
-      (ctx.ibeRotationElement.value = roundField(Number(effectPosition.rotation || 0)))
+    ctx.ibeLabelElement.value = effectProperties.label || ''
+    setInspectorToggle(ctx.ibeButtonVisibleElement, effectProperties.buttonVisible !== false)
+    setInspectorToggle(ctx.ibeEffectVisibleElement, effectProperties.effectVisible !== false)
+    ctx.ibeColorTemperatureRealtimeElement.checked = effectProperties.effectColorTemperatureRealtime !== false
+    ctx.ibeBrightnessRealtimeElement.checked = effectProperties.effectBrightnessRealtime !== false
+    for (const realtimeCheckboxElement of [ctx.ibeColorTemperatureRealtimeElement, ctx.ibeBrightnessRealtimeElement]) {
+      realtimeCheckboxElement.disabled = false
+      realtimeCheckboxElement.title = ''
+      realtimeCheckboxElement.closest('.check-row')?.classList.remove('is-disabled')
+    }
+    ctx.syncPopupEntityPickerButton(createdInstanceConfig)
+    ctx.syncEffectAssetSelection(createdInstanceConfig)
+    ctx.renderTitleButtonIconPreview(effectProperties.icon || '')
+    ctx.ibeIconOffColorElement.value = effectProperties.iconOffColor || '#9aa5ad'
+    ctx.ibeIconOnColorElement.value = effectProperties.iconOnColor || '#ffffff'
+    ctx.ibeIconSizeElement.value = roundField(Number(effectProperties.iconSize ?? 44))
+    ctx.ibeButtonOffColorElement.value = effectProperties.buttonOffColor || '#17242d'
+    ctx.ibeButtonOnColorElement.value = effectProperties.buttonOnColor || '#1f91b8'
+    ctx.ibeButtonOpacityElement.value = roundField(Number(effectProperties.buttonOpacity ?? 0.92) * 100)
+    ctx.ibeFrameColorElement.value = effectProperties.frameColor || '#dcebf2'
+    ctx.ibeFrameWidthElement.value = roundField(Number(effectProperties.frameWidth ?? 1.5))
+    ctx.ibeFrameOpacityElement.value = roundField(Number(effectProperties.frameOpacity ?? 0.72) * 100)
+    ctx.ibeRadiusElement.value = roundField(Number(effectProperties.radius ?? 50))
+    ctx.ibeGlowColorElement.value = effectProperties.glowColor || '#43c8f0'
+    ctx.ibeGlowOffStrengthElement.value = roundField(Number(effectProperties.glowOffStrength ?? 0) * 100)
+    ctx.ibeGlowOnStrengthElement.value = roundField(Number(effectProperties.glowOnStrength ?? 1) * 100)
+    ctx.ibeEffectOpacityElement.value = roundField(Number(effectProperties.effectOpacity ?? 1) * 100)
+    ctx.ibeEffectFadeDurationElement.value = roundField(Number(effectProperties.effectFadeDuration ?? 0.52))
+    ctx.ibeEffectLeftElement.value = roundField(Number(effectProperties.effectLeft ?? 50))
+    ctx.ibeEffectTopElement.value = roundField(Number(effectProperties.effectTop ?? 50))
+    ctx.ibeEffectScaleElement.value = roundField(Number(effectProperties.effectScale ?? 1) * 100)
+    ctx.ibeEffectRotationElement.value = roundField(Number(effectProperties.effectRotation ?? 0))
+    ctx.ibeLeftElement.value = roundField(
+      clampNumber(((Number(effectPosition.x || 0) + effectWidthPx / 2) / effectCanvasWidthPx) * 100, 0, 100),
+    )
+    ctx.ibeTopElement.value = roundField(
+      clampNumber(((Number(effectPosition.y || 0) + effectHeightPx / 2) / effectCanvasHeightPx) * 100, 0, 100),
+    )
+    ctx.ibeWidthElement.value = roundField((effectWidthPx / effectCanvasWidthPx) * 100)
+    ctx.ibeHeightElement.value = roundField((effectHeightPx / effectCanvasHeightPx) * 100)
+    ctx.ibeScaleElement.value = roundField(Number(createdInstanceConfig.style?.scale || 1) * 100)
+    ctx.ibeRotationElement.value = roundField(Number(effectPosition.rotation || 0))
     const isEffectMultiSelection = ctx.selectedComponentIdsSet.size > 1
-    ;(ctx.ibeWidthElement.disabled = isEffectMultiSelection),
-      (ctx.ibeHeightElement.disabled = isEffectMultiSelection),
-      (ctx.ibeScaleElement.disabled = false),
-      (ctx.ibeRotationElement.disabled = false)
+    ctx.ibeWidthElement.disabled = isEffectMultiSelection
+    ctx.ibeHeightElement.disabled = isEffectMultiSelection
+    ctx.ibeScaleElement.disabled = false
+    ctx.ibeRotationElement.disabled = false
     const effectLayoutMode = effectProperties.effectLayoutMode === 'fill' ? 'fill' : 'free'
     for (const effectLayoutOptionElement of ctx.ibeEffectLayoutOptionsElement.querySelectorAll('[data-ibe-layout]')) {
       const isEffectLayoutActive = effectLayoutOptionElement.dataset.ibeLayout === effectLayoutMode
-      effectLayoutOptionElement.classList.toggle('active', isEffectLayoutActive),
-        effectLayoutOptionElement.setAttribute('aria-pressed', String(isEffectLayoutActive))
+      effectLayoutOptionElement.classList.toggle('active', isEffectLayoutActive)
+      effectLayoutOptionElement.setAttribute('aria-pressed', String(isEffectLayoutActive))
     }
     for (const effectSizeInputElement of [
       ctx.ibeEffectLeftElement,
@@ -648,37 +650,37 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       createdInstanceConfig,
       ctx.iconButtonEffectLayerByComponentId.get(createdInstanceConfig.id),
     )
-    ctx.editorRenderer?.setComponentSelectionLayer(createdInstanceConfig.id, effectLayerName),
-      ctx.iconButtonEffectPreviewStateByComponentId.has(createdInstanceConfig.id) ||
-        (ctx.iconButtonEffectPreviewStateByComponentId.set(createdInstanceConfig.id, 'on'),
-        ctx.editorRenderer?.setComponentPreviewState(createdInstanceConfig.id, 'on'))
+    ctx.editorRenderer?.setComponentSelectionLayer(createdInstanceConfig.id, effectLayerName)
+    ctx.iconButtonEffectPreviewStateByComponentId.has(createdInstanceConfig.id) ||
+      (ctx.iconButtonEffectPreviewStateByComponentId.set(createdInstanceConfig.id, 'on'),
+      ctx.editorRenderer?.setComponentPreviewState(createdInstanceConfig.id, 'on'))
     const effectPreviewState = ctx.iconButtonEffectPreviewStateByComponentId.get(createdInstanceConfig.id) || 'auto'
     for (const effectPreviewStateButtonElement of ctx.ibePreviewStateElement.querySelectorAll('[data-ibe-preview]')) {
       const isEffectPreviewActive = effectPreviewStateButtonElement.dataset.ibePreview === effectPreviewState
-      effectPreviewStateButtonElement.classList.toggle('active', isEffectPreviewActive),
-        effectPreviewStateButtonElement.setAttribute('aria-pressed', String(isEffectPreviewActive))
+      effectPreviewStateButtonElement.classList.toggle('active', isEffectPreviewActive)
+      effectPreviewStateButtonElement.setAttribute('aria-pressed', String(isEffectPreviewActive))
     }
     for (const effectLayerOptionElement of ctx.ibeLayerOptionsElement.querySelectorAll('[data-ibe-layer]')) {
       const isEffectLayerSelected = effectLayerOptionElement.dataset.ibeLayer === effectLayerName
-      effectLayerOptionElement.classList.toggle('active', isEffectLayerSelected),
-        effectLayerOptionElement.setAttribute('aria-pressed', String(isEffectLayerSelected))
+      effectLayerOptionElement.classList.toggle('active', isEffectLayerSelected)
+      effectLayerOptionElement.setAttribute('aria-pressed', String(isEffectLayerSelected))
     }
     const isEffectLayer = effectLayerName === 'effect'
-    ;(ctx.ibeButtonSectionElement.hidden = isEffectLayer),
-      (ctx.ibeButtonTransformSectionElement.hidden = isEffectLayer),
-      (ctx.ibeActionSectionElement.hidden = isEffectLayer),
-      (ctx.ibeEffectSectionElement.hidden = !isEffectLayer)
+    ctx.ibeButtonSectionElement.hidden = isEffectLayer
+    ctx.ibeButtonTransformSectionElement.hidden = isEffectLayer
+    ctx.ibeActionSectionElement.hidden = isEffectLayer
+    ctx.ibeEffectSectionElement.hidden = !isEffectLayer
     const effectReplaceableCount = ctx.findReplaceableComponents(createdInstanceConfig).length,
       effectApplyTargetCount = ctx.collectChangedIconButtonEffectStyleKeys(createdInstanceConfig).length
-    ;(ctx.ibeApplyStyleElement.disabled = !effectReplaceableCount || !effectApplyTargetCount),
-      (ctx.ibeApplyCountElement.textContent = effectApplyTargetCount + ' 项修改'),
-      (ctx.ibeApplyStyleElement.textContent = '一键应用到同类型控件'),
-      ctx.syncComponentActionControls(createdInstanceConfig, ctx.ibeActionControlsElement)
+    ctx.ibeApplyStyleElement.disabled = !effectReplaceableCount || !effectApplyTargetCount
+    ctx.ibeApplyCountElement.textContent = effectApplyTargetCount + ' 项修改'
+    ctx.ibeApplyStyleElement.textContent = '一键应用到同类型控件'
+    ctx.syncComponentActionControls(createdInstanceConfig, ctx.ibeActionControlsElement)
     return
   }
   if (isAirConditioner) {
-    ctx.closeOtherPickerMenus(ctx.airConditionerEntityMenuElement.hidden ? null : 'air-conditioner-entity'),
-      ctx.syncAirConditionerInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus(ctx.airConditionerEntityMenuElement.hidden ? null : 'air-conditioner-entity')
+    ctx.syncAirConditionerInspector(createdInstanceConfig)
     return
   }
   if (isTitleButton) {
@@ -687,7 +689,8 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
         ? null
         : 'title-button-icon'
       : 'title-button-entity'
-    ctx.closeOtherPickerMenus(titleMenuName), ctx.syncTitleButtonInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus(titleMenuName)
+    ctx.syncTitleButtonInspector(createdInstanceConfig)
     return
   }
   if (isLightStatisticsComponent) {
@@ -698,7 +701,8 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
           : 'light-statistics-icon'
         : 'light-statistics-action-entity'
       : 'light-statistics-entity'
-    ctx.closeOtherPickerMenus(statisticsMenuName), ctx.syncLightStatisticsInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus(statisticsMenuName)
+    ctx.syncLightStatisticsInspector(createdInstanceConfig)
     return
   }
   if (isIconButtonLike) {
@@ -707,34 +711,38 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
         ? null
         : 'icon-button-icon'
       : 'icon-button-entity'
-    ctx.closeOtherPickerMenus(iconButtonMenuName), ctx.syncIconButtonInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus(iconButtonMenuName)
+    ctx.syncIconButtonInspector(createdInstanceConfig)
     return
   }
   if (isCamera) {
-    ctx.closeOtherPickerMenus(ctx.cameraEntityMenuElement.hidden ? null : 'camera-entity'),
-      ctx.syncCameraInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus(ctx.cameraEntityMenuElement.hidden ? null : 'camera-entity')
+    ctx.syncCameraInspector(createdInstanceConfig)
     return
   }
   if (isVacuumMap) {
-    ctx.closeOtherPickerMenus(ctx.vacuumMapEntityMenuElement.hidden ? null : 'vacuum-map-entity'),
-      ctx.syncVacuumMapInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus(ctx.vacuumMapEntityMenuElement.hidden ? null : 'vacuum-map-entity')
+    ctx.syncVacuumMapInspector(createdInstanceConfig)
     return
   }
   if (navigationLabelInput) {
-    ctx.closeOtherPickerMenus(ctx.navigationIconMenuElement.hidden ? null : 'navigation-icon'),
-      ctx.syncNavigationInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus(ctx.navigationIconMenuElement.hidden ? null : 'navigation-icon')
+    ctx.syncNavigationInspector(createdInstanceConfig)
     return
   }
   if (isTime) {
-    ctx.closeOtherPickerMenus(), ctx.renderTimeInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus()
+    ctx.renderTimeInspector(createdInstanceConfig)
     return
   }
   if (isDate) {
-    ctx.closeOtherPickerMenus(), ctx.syncTimeInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus()
+    ctx.syncTimeInspector(createdInstanceConfig)
     return
   }
   if (isWeather) {
-    ctx.closeOtherPickerMenus(), ctx.syncWeatherInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus()
+    ctx.syncWeatherInspector(createdInstanceConfig)
     return
   }
   if (isPanelFrame) {
@@ -742,15 +750,18 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     return
   }
   if (isLineChart) {
-    ctx.closeOtherPickerMenus(), ctx.syncLineChartInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus()
+    ctx.syncLineChartInspector(createdInstanceConfig)
     return
   }
   if (isEventLogWall) {
-    ctx.closeOtherPickerMenus(), ctx.syncEventLogWallInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus()
+    ctx.syncEventLogWallInspector(createdInstanceConfig)
     return
   }
   if (isNavigationButton) {
-    ctx.closeOtherPickerMenus(), ctx.syncPanelFrameInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus()
+    ctx.syncPanelFrameInspector(createdInstanceConfig)
     return
   }
   const imageProperties = createdInstanceConfig.properties || {},
@@ -759,31 +770,31 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     imageCanvasHeightPx = Number(ctx.activeProject.document.canvas.height || 1940),
     imageWidthPx = Number(imagePosition.width || 100),
     imageHeightPx = Number(imagePosition.height || 100)
-  ;(ctx.imageTypeElement.value = '图片'),
-    (ctx.imageLabelElement.value = imageProperties.label || ''),
-    ctx.syncPopupEntityPickerButton(createdInstanceConfig),
-    ctx.syncImageAssetSelection(createdInstanceConfig),
-    (ctx.imageOpacityInputElement.value = roundField(Number(imageProperties.opacity ?? 1) * 100)),
-    (ctx.imageLeftInputElement.value = roundField(
-      clampNumber(((Number(imagePosition.x || 0) + imageWidthPx / 2) / imageCanvasWidthPx) * 100, 0, 100),
-    )),
-    (ctx.imageTopInputElement.value = roundField(
-      clampNumber(((Number(imagePosition.y || 0) + imageHeightPx / 2) / imageCanvasHeightPx) * 100, 0, 100),
-    )),
-    (ctx.imageScaleInputElement.value = roundField(
-      clampNumber(Number(createdInstanceConfig.style?.scale || 1) * 100, 1, 500),
-    )),
-    (ctx.imageRotationInputElement.value = roundField(Number(imagePosition.rotation || 0)))
+  ctx.imageTypeElement.value = '图片'
+  ctx.imageLabelElement.value = imageProperties.label || ''
+  ctx.syncPopupEntityPickerButton(createdInstanceConfig)
+  ctx.syncImageAssetSelection(createdInstanceConfig)
+  ctx.imageOpacityInputElement.value = roundField(Number(imageProperties.opacity ?? 1) * 100)
+  ctx.imageLeftInputElement.value = roundField(
+    clampNumber(((Number(imagePosition.x || 0) + imageWidthPx / 2) / imageCanvasWidthPx) * 100, 0, 100),
+  )
+  ctx.imageTopInputElement.value = roundField(
+    clampNumber(((Number(imagePosition.y || 0) + imageHeightPx / 2) / imageCanvasHeightPx) * 100, 0, 100),
+  )
+  ctx.imageScaleInputElement.value = roundField(
+    clampNumber(Number(createdInstanceConfig.style?.scale || 1) * 100, 1, 500),
+  )
+  ctx.imageRotationInputElement.value = roundField(Number(imagePosition.rotation || 0))
   const imageLayoutMode = imageProperties.layoutMode === 'fill' ? 'fill' : 'free'
   for (const imageLayoutOptionElement of ctx.imageLayoutOptionsElement.querySelectorAll('[data-image-layout]')) {
     const isImageLayoutActiveActive = imageLayoutOptionElement.dataset.imageLayout === imageLayoutMode
-    imageLayoutOptionElement.classList.toggle('active', isImageLayoutActiveActive),
-      imageLayoutOptionElement.setAttribute('aria-pressed', String(isImageLayoutActiveActive))
+    imageLayoutOptionElement.classList.toggle('active', isImageLayoutActiveActive)
+    imageLayoutOptionElement.setAttribute('aria-pressed', String(isImageLayoutActiveActive))
   }
   const isImageLayoutActive = imageLayoutMode === 'fill'
-  ;(ctx.imageLeftInputElement.disabled = isImageLayoutActive),
-    (ctx.imageTopInputElement.disabled = isImageLayoutActive),
-    (ctx.imageScaleInputElement.disabled = isImageLayoutActive),
-    (ctx.imageRotationInputElement.disabled = isImageLayoutActive),
-    ctx.syncComponentActionControls(createdInstanceConfig, ctx.componentActionControlsElement)
+  ctx.imageLeftInputElement.disabled = isImageLayoutActive
+  ctx.imageTopInputElement.disabled = isImageLayoutActive
+  ctx.imageScaleInputElement.disabled = isImageLayoutActive
+  ctx.imageRotationInputElement.disabled = isImageLayoutActive
+  ctx.syncComponentActionControls(createdInstanceConfig, ctx.componentActionControlsElement)
 }

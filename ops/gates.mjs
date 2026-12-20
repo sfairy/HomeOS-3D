@@ -63,6 +63,10 @@ const GATE_GROUPS = {
     { name: 'check:decoration-library', ...bun('run', 'check:decoration-library') },
     // artifact-versions.json 生成物必须一致 —— 改一处写进用户数据的数字不会有人发现
     { name: 'check:artifact-versions', ...bun('run', 'check:artifact-versions') },
+    // feature_codes.json 生成物必须一致 —— Python 内嵌目录 / 前端展示表漂移会让授权展示与后端判定对不上
+    { name: 'check:feature-codes', ...bun('run', 'check:feature-codes') },
+    // go2rtc 地址前后端共享样例：预校验与后端白名单接受/拒绝集合不能分叉
+    { name: 'check:go2rtc-validation', ...bun('run', 'check:go2rtc-validation') },
     // EditorResources 释放契约（监听/定时器/帧回调/观察器/挂载节点）
     { name: 'check:editor-resources', ...bun('run', 'check:editor-resources') },
     // legacy-scope 泄漏基线 + 窗口语义断言（拆 bootEditor 闭包前必须钉住）
@@ -299,6 +303,8 @@ const TAG_GROUPS = {
     'check:component-tags',
     'check:decoration-library',
     'check:artifact-versions',
+    'check:feature-codes',
+    'check:go2rtc-validation',
     'check:editor-resources',
     'check:legacy-scope',
     'check:editor-teardown',

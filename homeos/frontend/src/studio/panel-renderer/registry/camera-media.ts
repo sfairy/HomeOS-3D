@@ -209,10 +209,10 @@ export function mountCameraSnapshot({
   cleanup: registerCleanup = (_cleanupRegistration: any) => {},
 }: any) {
   const cameraImageElement = document.createElement('img')
-  ;(cameraImageElement.className = 'hb-camera-image'),
-    (cameraImageElement.alt = cameraLabel || '摄像头画面'),
-    (cameraImageElement.draggable = false),
-    (cameraImageElement.style.objectFit = cameraObjectFit)
+  cameraImageElement.className = 'hb-camera-image'
+  cameraImageElement.alt = cameraLabel || '摄像头画面'
+  cameraImageElement.draggable = false
+  cameraImageElement.style.objectFit = cameraObjectFit
   const rawRefreshInterval = Number(refreshIntervalSeconds),
     refreshInterval = Number.isFinite(rawRefreshInterval) ? Math.max(6, Math.round(rawRefreshInterval)) : 10,
     refreshIntervalMs = Math.min(2147483000, refreshInterval * 1000)
@@ -224,12 +224,13 @@ export function mountCameraSnapshot({
     activeAbortController: any = null
   const entityRequestPolicy1 = new EntityRequestPolicy(),
     clearRefreshTimer = () => {
-      window.clearTimeout(refreshTimerId), (refreshTimerId = 0)
+      window.clearTimeout(refreshTimerId)
+      refreshTimerId = 0
     },
     scheduleRefresh = (refreshDelayMs = refreshIntervalMs) => {
-      clearRefreshTimer(),
-        !(isSnapshotLoading || isDocumentHidden || !Number.isFinite(refreshDelayMs)) &&
-          (refreshTimerId = window.setTimeout(loadCameraSnapshot, refreshDelayMs))
+      clearRefreshTimer()
+      !(isSnapshotLoading || isDocumentHidden || !Number.isFinite(refreshDelayMs)) &&
+        (refreshTimerId = window.setTimeout(loadCameraSnapshot, refreshDelayMs))
     },
     loadCameraSnapshot = async () => {
       if (isSnapshotLoading || isDocumentHidden || activeAbortController) return
@@ -264,15 +265,13 @@ export function mountCameraSnapshot({
                 ? '摄像头实体不可用，请检查绑定'
                 : snapshotResponse.status === 401
                   ? '请登录后查看摄像头'
-                  : '摄像头快照不可用')),
-            (cameraContainerElement.dataset.cameraState = hasLoadedSnapshot
-              ? 'snapshot-stale'
-              : 'snapshot-unavailable'),
-            scheduleRefresh(
-              Number.isFinite(failureRetryDelayMs)
-                ? Math.max(refreshIntervalMs, failureRetryDelayMs)
-                : failureRetryDelayMs,
-            )
+                  : '摄像头快照不可用'))
+          cameraContainerElement.dataset.cameraState = hasLoadedSnapshot ? 'snapshot-stale' : 'snapshot-unavailable'
+          scheduleRefresh(
+            Number.isFinite(failureRetryDelayMs)
+              ? Math.max(refreshIntervalMs, failureRetryDelayMs)
+              : failureRetryDelayMs,
+          )
           return
         }
         const snapshotBlob = await snapshotResponse.blob()
@@ -280,19 +279,19 @@ export function mountCameraSnapshot({
         if (!snapshotBlob.size) throw new Error('Empty camera snapshot')
         const snapshotObjectUrl = URL.createObjectURL(snapshotBlob),
           previousObjectUrl = currentObjectUrl
-        ;(currentObjectUrl = snapshotObjectUrl),
-          (cameraImageElement.src = snapshotObjectUrl),
-          previousObjectUrl && URL.revokeObjectURL(previousObjectUrl)
+        currentObjectUrl = snapshotObjectUrl
+        cameraImageElement.src = snapshotObjectUrl
+        previousObjectUrl && URL.revokeObjectURL(previousObjectUrl)
       } catch {
         if (isSnapshotLoading || isDocumentHidden || activeAbortController !== snapshotAbortController) return
         const unavailableRetryDelayMs = entityRequestPolicy1.failure(snapshotEntityId)
-        ;(cameraContainerElement.dataset.cameraState = hasLoadedSnapshot ? 'snapshot-stale' : 'snapshot-unavailable'),
-          hasLoadedSnapshot ||
-            ((placeholderElement.hidden = false), (placeholderElement.textContent = '摄像头快照不可用')),
-          scheduleRefresh(Math.max(refreshIntervalMs, unavailableRetryDelayMs))
+        cameraContainerElement.dataset.cameraState = hasLoadedSnapshot ? 'snapshot-stale' : 'snapshot-unavailable'
+        hasLoadedSnapshot ||
+          ((placeholderElement.hidden = false), (placeholderElement.textContent = '摄像头快照不可用'))
+        scheduleRefresh(Math.max(refreshIntervalMs, unavailableRetryDelayMs))
       } finally {
-        window.clearTimeout(abortTimeoutHandle),
-          activeAbortController === snapshotAbortController && (activeAbortController = null)
+        window.clearTimeout(abortTimeoutHandle)
+        activeAbortController === snapshotAbortController && (activeAbortController = null)
       }
     }
   cameraImageElement.addEventListener('load', () => {
@@ -303,17 +302,19 @@ export function mountCameraSnapshot({
       (placeholderElement.hidden = true),
       (cameraContainerElement.dataset.cameraState = 'snapshot-ready'),
       scheduleRefresh())
-  }),
-    cameraImageElement.addEventListener('error', () => {
-      isSnapshotLoading ||
-        isDocumentHidden ||
-        ((cameraContainerElement.dataset.cameraState = 'snapshot-unavailable'),
-        (placeholderElement.hidden = false),
-        (placeholderElement.textContent = '摄像头快照不可用'),
-        scheduleRefresh(Math.max(refreshIntervalMs, entityRequestPolicy1.failure(snapshotEntityId))))
-    })
+  })
+  cameraImageElement.addEventListener('error', () => {
+    isSnapshotLoading ||
+      isDocumentHidden ||
+      ((cameraContainerElement.dataset.cameraState = 'snapshot-unavailable'),
+      (placeholderElement.hidden = false),
+      (placeholderElement.textContent = '摄像头快照不可用'),
+      scheduleRefresh(Math.max(refreshIntervalMs, entityRequestPolicy1.failure(snapshotEntityId))))
+  })
   const suspendSnapshotRefresh = () => {
-      activeAbortController?.abort(), (activeAbortController = null), clearRefreshTimer()
+      activeAbortController?.abort()
+      activeAbortController = null
+      clearRefreshTimer()
     },
     handleRuntimeResume = (resumeEvent: any) => {
       isSnapshotLoading ||
@@ -324,10 +325,10 @@ export function mountCameraSnapshot({
         !isDocumentHidden && loadCameraSnapshot())
     },
     handleVisibilityChange = () => {
-      ;(isDocumentHidden = document.visibilityState === 'hidden'),
-        isDocumentHidden
-          ? (suspendSnapshotRefresh(), (cameraContainerElement.dataset.cameraState = 'snapshot-suspended'))
-          : loadCameraSnapshot()
+      isDocumentHidden = document.visibilityState === 'hidden'
+      isDocumentHidden
+        ? (suspendSnapshotRefresh(), (cameraContainerElement.dataset.cameraState = 'snapshot-suspended'))
+        : loadCameraSnapshot()
     }
   return (
     (cameraContainerElement.dataset.cameraTransport = 'snapshot'),
@@ -337,13 +338,13 @@ export function mountCameraSnapshot({
     window.addEventListener('hb-runtime-ready', handleRuntimeResume),
     isDocumentHidden ? (cameraContainerElement.dataset.cameraState = 'snapshot-suspended') : loadCameraSnapshot(),
     registerCleanup(() => {
-      ;(isSnapshotLoading = true),
-        suspendSnapshotRefresh(),
-        document.removeEventListener('visibilitychange', handleVisibilityChange),
-        window.removeEventListener('online', handleRuntimeResume),
-        window.removeEventListener('hb-runtime-ready', handleRuntimeResume),
-        cameraImageElement.removeAttribute('src'),
-        currentObjectUrl && URL.revokeObjectURL(currentObjectUrl)
+      isSnapshotLoading = true
+      suspendSnapshotRefresh()
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('online', handleRuntimeResume)
+      window.removeEventListener('hb-runtime-ready', handleRuntimeResume)
+      cameraImageElement.removeAttribute('src')
+      currentObjectUrl && URL.revokeObjectURL(currentObjectUrl)
     }),
     {
       image: cameraImageElement,

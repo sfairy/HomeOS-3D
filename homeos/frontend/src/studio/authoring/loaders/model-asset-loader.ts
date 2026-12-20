@@ -110,45 +110,45 @@ export function createModelAssetLoader({
       abortController = new AbortController()
     let abortPendingLoad: any, timeoutId: any
     const loadPromise = new Promise((resolveLoad, rejectLoad) => {
-      ;(abortPendingLoad = (abortReason: any) => {
+      abortPendingLoad = (abortReason: any) => {
         abortController.abort(abortReason), retireLoaderBundle(loaderBundle), rejectLoad(abortReason)
-      }),
-        (timeoutId = scheduleDeadline(
-          () => abortPendingLoad(new DOMException('模型加载超时，已取消并释放加载名额', 'TimeoutError')),
-          effectiveTimeoutMs,
-        )),
-        (async () => {
-          const response = await fetchImpl(resolveAssetUrl(modelUrl), {
-            signal: abortController.signal,
-            credentials: 'same-origin',
-          })
-          if (!response.ok) {
-            const responseError = new Error('模型请求失败：HTTP ' + response.status) as Error & {
-              response?: unknown
-            }
-            throw ((responseError.response = response), responseError)
+      }
+      timeoutId = scheduleDeadline(
+        () => abortPendingLoad(new DOMException('模型加载超时，已取消并释放加载名额', 'TimeoutError')),
+        effectiveTimeoutMs,
+      )
+      ;(async () => {
+        const response = await fetchImpl(resolveAssetUrl(modelUrl), {
+          signal: abortController.signal,
+          credentials: 'same-origin',
+        })
+        if (!response.ok) {
+          const responseError = new Error('模型请求失败：HTTP ' + response.status) as Error & {
+            response?: unknown
           }
-          const modelBuffer = await response.arrayBuffer()
-          if (abortController.signal.aborted) throw abortController.signal.reason
-          const basePath = modelUrl.slice(0, modelUrl.lastIndexOf('/') + 1)
-          return await loaderBundle.loader.parseAsync(modelBuffer, basePath)
-        })().then(
-          (parsedModel) => {
-            abortController.signal.aborted
-              ? releaseModelAsset(parsedModel)
-              : resolveLoad(applyLoadedTextureQuality(parsedModel, getRenderer()))
-          },
-          (loadError) => {
-            retireLoaderBundle(loaderBundle), rejectLoad(loadError)
-          },
-        )
+          throw ((responseError.response = response), responseError)
+        }
+        const modelBuffer = await response.arrayBuffer()
+        if (abortController.signal.aborted) throw abortController.signal.reason
+        const basePath = modelUrl.slice(0, modelUrl.lastIndexOf('/') + 1)
+        return await loaderBundle.loader.parseAsync(modelBuffer, basePath)
+      })().then(
+        (parsedModel) => {
+          abortController.signal.aborted
+            ? releaseModelAsset(parsedModel)
+            : resolveLoad(applyLoadedTextureQuality(parsedModel, getRenderer()))
+        },
+        (loadError) => {
+          retireLoaderBundle(loaderBundle), rejectLoad(loadError)
+        },
+      )
     })
     return (
       pendingAbortSet.add(abortPendingLoad),
       loadPromise.finally(() => {
-        cancelDeadline(timeoutId),
-          pendingAbortSet.delete(abortPendingLoad),
-          !isDisposed && !loaderBundle.retired && loaderPool.push(loaderBundle)
+        cancelDeadline(timeoutId)
+        pendingAbortSet.delete(abortPendingLoad)
+        !isDisposed && !loaderBundle.retired && loaderPool.push(loaderBundle)
       })
     )
   }

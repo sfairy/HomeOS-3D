@@ -1,4 +1,4 @@
-import type { PanelRenderer } from './renderer'
+import type { PanelRenderer } from './renderer-types'
 import { airflowLayerGeometry, componentHostGeometry } from './geometry/transform-geometry'
 import {
   componentHostZIndex,
@@ -84,26 +84,26 @@ export function renderComponent(
       const isDiagramViewMode = renderComponentRecord.properties?.interactionMode === 'view',
         diagramPreviewElement = floorplanDiagramHostElement.querySelector('.hb-floorplan-auto-diagram-preview'),
         diagramPreviewHintElement = floorplanDiagramHostElement.querySelector('.hb-floorplan-auto-diagram-preview-hint')
-      diagramPreviewElement?.classList.toggle('is-view-mode', isDiagramViewMode),
-        diagramPreviewElement?.classList.toggle('is-position-mode', !isDiagramViewMode),
-        diagramPreviewHintElement &&
-          (diagramPreviewHintElement.textContent = isDiagramViewMode
-            ? '拖动旋转 · 右键平移 · 滚轮缩放'
-            : '拖动控件调整位置，右下角调整大小')
+      diagramPreviewElement?.classList.toggle('is-view-mode', isDiagramViewMode)
+      diagramPreviewElement?.classList.toggle('is-position-mode', !isDiagramViewMode)
+      diagramPreviewHintElement &&
+        (diagramPreviewHintElement.textContent = isDiagramViewMode
+          ? '拖动旋转 · 右键平移 · 滚轮缩放'
+          : '拖动控件调整位置，右下角调整大小')
     }
-    this.componentHosts.set(renderComponentRecord.id, floorplanDiagramHostElement),
-      this.componentRecords.set(renderComponentRecord.id, renderComponentRecord)
+    this.componentHosts.set(renderComponentRecord.id, floorplanDiagramHostElement)
+    this.componentRecords.set(renderComponentRecord.id, renderComponentRecord)
     const hostParentComponentId = renderParentElement?.dataset?.componentId
-    hostParentComponentId && this.componentParentIds.set(renderComponentRecord.id, hostParentComponentId),
-      this.indexRuntimeComponent(renderComponentRecord),
-      floorplanDiagramHostElement.parentElement !== renderParentElement &&
-        renderParentElement.append(floorplanDiagramHostElement)
+    hostParentComponentId && this.componentParentIds.set(renderComponentRecord.id, hostParentComponentId)
+    this.indexRuntimeComponent(renderComponentRecord)
+    floorplanDiagramHostElement.parentElement !== renderParentElement &&
+      renderParentElement.append(floorplanDiagramHostElement)
     return
   }
   const componentHostElement = document.createElement('div')
-  ;(componentHostElement.className =
-    'hb-component hb-component-' + renderComponentRecord.type.replace(/[^a-z0-9_-]/gi, '-')),
-    (componentHostElement.dataset.componentId = renderComponentRecord.id)
+  componentHostElement.className =
+    'hb-component hb-component-' + renderComponentRecord.type.replace(/[^a-z0-9_-]/gi, '-')
+  componentHostElement.dataset.componentId = renderComponentRecord.id
   const componentPosition = renderComponentRecord.position || {},
     isFillLayoutMode =
       renderParentElement === this.canvas &&
@@ -136,23 +136,23 @@ export function renderComponent(
       supportsZoom: supportsCssZoom,
     }),
     zIndex: String(resolvedHostZIndex),
-  }),
-    componentHostElement.style.setProperty('--hb-component-z', String(resolvedHostZIndex)),
-    (componentHostElement.hidden = renderComponentRecord.style?.visible === false),
-    renderComponentRecord.type === 'flow-line' &&
-      !this.options.editable &&
-      (componentHostElement.style.pointerEvents = 'none'),
-    renderComponentRecord.type === 'icon-button-effect' &&
-      renderComponentRecord.properties?.buttonVisible === false &&
-      renderComponentRecord.properties?.hiddenContentClickable !== true &&
-      !this.options.editable &&
-      (componentHostElement.style.pointerEvents = 'none'),
-    componentHostElement.classList.toggle('layout-fill', isFillLayoutMode),
-    this.componentHosts.set(renderComponentRecord.id, componentHostElement),
-    this.componentRecords.set(renderComponentRecord.id, renderComponentRecord)
+  })
+  componentHostElement.style.setProperty('--hb-component-z', String(resolvedHostZIndex))
+  componentHostElement.hidden = renderComponentRecord.style?.visible === false
+  renderComponentRecord.type === 'flow-line' &&
+    !this.options.editable &&
+    (componentHostElement.style.pointerEvents = 'none')
+  renderComponentRecord.type === 'icon-button-effect' &&
+    renderComponentRecord.properties?.buttonVisible === false &&
+    renderComponentRecord.properties?.hiddenContentClickable !== true &&
+    !this.options.editable &&
+    (componentHostElement.style.pointerEvents = 'none')
+  componentHostElement.classList.toggle('layout-fill', isFillLayoutMode)
+  this.componentHosts.set(renderComponentRecord.id, componentHostElement)
+  this.componentRecords.set(renderComponentRecord.id, renderComponentRecord)
   const nestedParentComponentId = renderParentElement?.dataset?.componentId
-  nestedParentComponentId && this.componentParentIds.set(renderComponentRecord.id, nestedParentComponentId),
-    this.indexRuntimeComponent(renderComponentRecord)
+  nestedParentComponentId && this.componentParentIds.set(renderComponentRecord.id, nestedParentComponentId)
+  this.indexRuntimeComponent(renderComponentRecord)
   const componentLayerOptions = {
     document: this.document,
     page: this.page,
@@ -235,11 +235,11 @@ export function renderComponent(
           const attribute = effectSourceImageElement.getAttribute('src')
           attribute && (effectTargetImageElement.src = attribute)
         }
-        ;(effectTargetImageElement.alt = effectSourceImageElement.alt),
-          (effectTargetImageElement.draggable = false),
-          (effectTargetImageElement.decoding = 'async'),
-          (effectTargetImageElement.style.objectFit = effectSourceImageElement.style.objectFit),
-          (effectTargetImageElement.style.mixBlendMode = effectSourceImageElement.style.mixBlendMode)
+        effectTargetImageElement.alt = effectSourceImageElement.alt
+        effectTargetImageElement.draggable = false
+        effectTargetImageElement.decoding = 'async'
+        effectTargetImageElement.style.objectFit = effectSourceImageElement.style.objectFit
+        effectTargetImageElement.style.mixBlendMode = effectSourceImageElement.style.mixBlendMode
         for (const datasetKeyName of [
           'effectOriginalWidth',
           'effectOriginalHeight',
@@ -257,8 +257,8 @@ export function renderComponent(
         effectCanvasHeight = Number(this.document.canvas?.height || 1940),
         isEffectFillLayout = effectProperties.effectLayoutMode === 'fill',
         isGroupedComponent = renderParentElement !== this.canvas
-      ;(activeEffectStageElement.dataset.effectFor = renderComponentRecord.id),
-        (activeEffectStageElement.hidden = renderComponentRecord.style?.visible === false)
+      activeEffectStageElement.dataset.effectFor = renderComponentRecord.id
+      activeEffectStageElement.hidden = renderComponentRecord.style?.visible === false
       const measureNaturalSize = () => {
         const effectSourceSize = effectSourceDimensions(
             effectProperties,
@@ -347,11 +347,11 @@ export function renderComponent(
           {
             once: true,
           },
-        ),
-        (isGroupedComponent ? renderParentElement : isEffectFillLayout ? this.canvas : renderParentElement).append(
-          activeEffectStageElement,
-        ),
-        this.componentEffectLayers.set(renderComponentRecord.id, activeEffectStageElement)
+        )
+      ;(isGroupedComponent ? renderParentElement : isEffectFillLayout ? this.canvas : renderParentElement).append(
+        activeEffectStageElement,
+      )
+      this.componentEffectLayers.set(renderComponentRecord.id, activeEffectStageElement)
       const effectSourceValue = effectTargetImageElement?.dataset.effectSource || ''
       if (
         (effectSourceValue &&
@@ -368,22 +368,22 @@ export function renderComponent(
           ),
           opacity = renderedEffectLayerElement.style.opacity,
           transition = renderedEffectLayerElement.style.transition
-        effectTargetImageElement?.offsetWidth,
-          effectTargetImageElement && (effectTargetImageElement.style.filter = effectFilterStyle),
-          (activeEffectStageElement.style.opacity = opacity),
-          (activeEffectStageElement.style.transition = transition),
-          activeEffectStageElement.style.setProperty('--hb-effect-image-opacity', propertyValue),
-          activeEffectStageElement.style.setProperty('--hb-effect-fade-duration', fadeDurationValue),
-          activeEffectStageElement.style.setProperty('--hb-effect-visual-transition-duration', transitionDurationValue),
-          this.setEffectLayerActive(activeEffectStageElement, contains, effectFadeDuration(renderComponentRecord))
+        effectTargetImageElement?.offsetWidth
+        effectTargetImageElement && (effectTargetImageElement.style.filter = effectFilterStyle)
+        activeEffectStageElement.style.opacity = opacity
+        activeEffectStageElement.style.transition = transition
+        activeEffectStageElement.style.setProperty('--hb-effect-image-opacity', propertyValue)
+        activeEffectStageElement.style.setProperty('--hb-effect-fade-duration', fadeDurationValue)
+        activeEffectStageElement.style.setProperty('--hb-effect-visual-transition-duration', transitionDurationValue)
+        this.setEffectLayerActive(activeEffectStageElement, contains, effectFadeDuration(renderComponentRecord))
       }
     }
   }
   if (renderComponentRecord.type === 'air-conditioner') {
     const airflowRenderLayerElement = renderAirConditionerAirflowLayer(effectRuntimeComponent, componentLayerOptions)
     if (airflowRenderLayerElement) {
-      ;(airflowRenderLayerElement.dataset.airflowFor = renderComponentRecord.id),
-        (airflowRenderLayerElement.hidden = renderComponentRecord.style?.visible === false)
+      airflowRenderLayerElement.dataset.airflowFor = renderComponentRecord.id
+      airflowRenderLayerElement.hidden = renderComponentRecord.style?.visible === false
       const isAirflowLayerGrouped = renderParentElement !== this.canvas,
         airflowLayerRect = airflowLayerGeometry(renderComponentRecord, {
           grouped: isAirflowLayerGrouped,
@@ -395,9 +395,9 @@ export function renderComponent(
         height: airflowLayerRect.height + 'px',
         zIndex: String(hostZIndex),
         transform: 'rotate(' + airflowLayerRect.rotation + 'deg) scale(' + airflowLayerRect.scale + ')',
-      }),
-        (isAirflowLayerGrouped ? componentHostElement : renderParentElement).append(airflowRenderLayerElement),
-        this.componentAirflowLayers.set(renderComponentRecord.id, airflowRenderLayerElement)
+      })
+      ;(isAirflowLayerGrouped ? componentHostElement : renderParentElement).append(airflowRenderLayerElement)
+      this.componentAirflowLayers.set(renderComponentRecord.id, airflowRenderLayerElement)
     }
   }
   const previousChartElement =
@@ -427,10 +427,10 @@ export function renderComponent(
         ((refreshedChartElement.style.width = 100 / chartCanvasComponentScale + '%'),
         (refreshedChartElement.style.height = 100 / chartCanvasComponentScale + '%'),
         (refreshedChartElement.style.transform = 'scale(' + chartCanvasComponentScale + ')'),
-        (refreshedChartElement.style.transformOrigin = 'top left')),
-        chartElement.cleanupLineChartHover?.(),
-        chartElement.replaceWith(refreshedChartElement),
-        (chartElement = refreshedChartElement)
+        (refreshedChartElement.style.transformOrigin = 'top left'))
+      chartElement.cleanupLineChartHover?.()
+      chartElement.replaceWith(refreshedChartElement)
+      chartElement = refreshedChartElement
     }
     this.registerRuntimeStateHandler(
       renderComponentRecord.bindings?.entity?.entityId,
@@ -439,15 +439,15 @@ export function renderComponent(
           chartElement.classList.contains('history-loading') && refreshChartState()
       },
       renderComponentRecord.id,
-    ),
-      this.registerHistoryChartRefresher(refreshChartState, renderComponentRecord.id)
+    )
+    this.registerHistoryChartRefresher(refreshChartState, renderComponentRecord.id)
   }
-  if (this.options.editable)
-    componentHostElement.classList.add('editable'),
-      componentHostElement.addEventListener('pointerdown', (componentMoveEvent) =>
-        this.startComponentMove(componentMoveEvent, renderComponentRecord, componentHostElement),
-      )
-  else {
+  if (this.options.editable) {
+    componentHostElement.classList.add('editable')
+    componentHostElement.addEventListener('pointerdown', (componentMoveEvent) =>
+      this.startComponentMove(componentMoveEvent, renderComponentRecord, componentHostElement),
+    )
+  } else {
     const call = Object.hasOwn(renderComponentRecord.actions || {}, 'tap'),
       runtimeActionOptions = timeCalendarActionComponent(
         renderComponentRecord.type === 'camera' && renderComponentRecord.bindings?.entity?.entityId && !call
@@ -494,8 +494,8 @@ export function renderComponent(
           ),
         ),
         componentHostElement.classList.add('hb-runtime-fitted-hit-area'),
-        componentHostElement.append(runtimeActionHitboxElement)),
-        this.bindRuntimeActions(runtimeActionHitboxElement, runtimeActionOptions)
+        componentHostElement.append(runtimeActionHitboxElement))
+      this.bindRuntimeActions(runtimeActionHitboxElement, runtimeActionOptions)
     }
   }
   renderParentElement.append(componentHostElement)

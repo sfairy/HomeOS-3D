@@ -103,21 +103,21 @@ export function layoutEnvironmentReadings(hostElement: any, requestedColumnCount
       ...filter.map((signatureCellElement) => signatureCellElement.textContent),
     ].join('|')
   if (layoutSignatureByElement.get(hostElement) === join) return
-  selector.classList.remove('is-meter-narrow'),
-    selector.classList.remove('is-meter-stacked'),
-    selector.classList.add('is-meter-measuring')
+  selector.classList.remove('is-meter-narrow')
+  selector.classList.remove('is-meter-stacked')
+  selector.classList.add('is-meter-measuring')
   const defaultView = hostElement.ownerDocument.defaultView,
     gridColumnGapPx = parseFloat(defaultView.getComputedStyle(selector).columnGap) || 0,
     list = [0, 0, 0, 0]
   let maxCellColumnGapPx = 0
   filter.forEach((metricCellElement) => {
-    ;(maxCellColumnGapPx = Math.max(
+    maxCellColumnGapPx = Math.max(
       maxCellColumnGapPx,
       parseFloat(defaultView.getComputedStyle(metricCellElement).columnGap) || 0,
-    )),
-      [...metricCellElement.children].forEach((cellChildElement, childIndex) => {
-        cellChildElement.hidden || (list[childIndex] = Math.max(list[childIndex] || 0, cellChildElement.offsetWidth))
-      })
+    )
+    ;[...metricCellElement.children].forEach((cellChildElement, childIndex) => {
+      cellChildElement.hidden || (list[childIndex] = Math.max(list[childIndex] || 0, cellChildElement.offsetWidth))
+    })
   })
   const clientWidth = selector.clientWidth,
     max = Math.max(
@@ -139,16 +139,13 @@ export function layoutEnvironmentReadings(hostElement: any, requestedColumnCount
   hostElement.style.minWidth =
     Math.ceil(26 + estimatedColumnCount * estimatedCellFontPx * 1.2 + (estimatedColumnCount - 1) * gridColumnGapPx) +
     'px'
-  selector.style.setProperty('--meter-unit-width', list[3] + 'px'),
-    selector.style.setProperty('--meter-cell-width', cellWidthPx + 'px'),
-    (selector.style.gridTemplateColumns = 'repeat(' + columnCount + ', minmax(0, 1fr))'),
-    selector.classList.remove('is-meter-measuring'),
-    selector.classList.toggle('is-meter-narrow', max > cellWidthPx),
-    selector.classList.toggle(
-      'is-meter-stacked',
-      max > cellWidthPx && cellWidthPx < list[0] * 2 + maxCellColumnGapPx * 2,
-    ),
-    clientWidth > 0 && layoutSignatureByElement.set(hostElement, join)
+  selector.style.setProperty('--meter-unit-width', list[3] + 'px')
+  selector.style.setProperty('--meter-cell-width', cellWidthPx + 'px')
+  selector.style.gridTemplateColumns = 'repeat(' + columnCount + ', minmax(0, 1fr))'
+  selector.classList.remove('is-meter-measuring')
+  selector.classList.toggle('is-meter-narrow', max > cellWidthPx)
+  selector.classList.toggle('is-meter-stacked', max > cellWidthPx && cellWidthPx < list[0] * 2 + maxCellColumnGapPx * 2)
+  clientWidth > 0 && layoutSignatureByElement.set(hostElement, join)
 }
 export function normalizeTemperatureHumidity(rawConfig: any) {
   const allowedFieldNames = [

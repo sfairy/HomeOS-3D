@@ -120,75 +120,75 @@ export function selectFloorCore(deps: StageRefreshDeps, targetFloorId: any) {
       !deps.mountOptions.document.floors.some((existingFloor: any) => existingFloor.id === targetFloorId))
   )
     return
-  deps.stopVacuumFollow(false),
-    deps.exitFocusMode({
-      immediate: true,
-      preserveCamera: true,
-    }),
-    deps.cancelMarkerDrag()
+  deps.stopVacuumFollow(false)
+  deps.exitFocusMode({
+    immediate: true,
+    preserveCamera: true,
+  })
+  deps.cancelMarkerDrag()
   const previousFloorId = deps.selectedFloorId,
     previousCategory = deps.activeModule
   const cameraState = deps.mountOptions.cameraState(true),
     orbitCenter = deps.mountOptions.getOrbitCenter?.(),
     cameraMotionState = deps.mountOptions.getCameraMotionState?.()
-  ;(deps.pendingFloorId = targetFloorId),
-    deps.animateModuleSwitch(() => {
-      deps.syncLockMotion(), (deps.selectedFloorId = targetFloorId)
-      const transitionFloor = deps.mountOptions.transitionFloor
-          ? deps.mountOptions.transitionFloor(targetFloorId)
-          : (deps.mountOptions.setFloor(targetFloorId), deps.mountOptions.getOrbitCenter?.()),
-        floorCameraPose = deps.transformFloorCamera(
-          deps.baseStageConfig.floorCameras?.[targetFloorId] ||
-            (targetFloorId === deps.baseStageConfig.floorSelection ? deps.baseStageConfig.camera : null),
-          targetFloorId,
-        ),
-        fallbackCameraState =
-          floorCameraPose || deps.mountOptions.floorDefaultCamera?.(targetFloorId) || deps.mountOptions.cameraState()
-      ;(deps.activeCameraPose = floorCameraPose || fallbackCameraState),
-        (deps.options = deps.buildFloorCameraConfig({
-          ...deps.baseStageConfig,
-          floorSelection: targetFloorId,
-        })),
-        (deps.options.camera = deps.activeCameraPose),
-        targetFloorId === 'all'
-          ? ((deps.activeModule = 'overview'), (deps.pendingModule = ''))
-          : deps.pendingModule
-            ? ((deps.activeModule = deps.pendingModule), (deps.pendingModule = ''))
-            : (deps.activeModule = enteringFloorCategory(
-                deps.baseStageConfig,
-                targetFloorId,
-                previousCategory,
-                previousFloorId,
-              )),
-        deps.syncLockMotion(),
-        deps.syncNasOverlay(),
-        deps.mountOptions.restoreCamera(cameraState, cameraMotionState),
-        deps.startCameraMotion(
-          fallbackCameraState,
-          false,
-          false,
-          () => {
-            deps.mountOptions.finishFloorTransition?.(),
-              deps.syncLockMotion(),
-              deps.applyLightStates(),
-              refreshStageUiCore(deps),
-              deps.syncVacuumMap(),
-              deps.syncStageVisibility()
-          },
-          'floor',
-          {
-            fromPivot: orbitCenter,
-            toPivot: transitionFloor,
-          },
-        ),
-        deps.sceneCacheByKey.clear(),
-        deps.applyLightStates({
-          immediate: true,
-        }),
-        deps.syncMarkers(),
-        deps.syncPanelChrome(),
-        deps.syncAvailability()
-    })
+  deps.pendingFloorId = targetFloorId
+  deps.animateModuleSwitch(() => {
+    deps.syncLockMotion(), (deps.selectedFloorId = targetFloorId)
+    const transitionFloor = deps.mountOptions.transitionFloor
+        ? deps.mountOptions.transitionFloor(targetFloorId)
+        : (deps.mountOptions.setFloor(targetFloorId), deps.mountOptions.getOrbitCenter?.()),
+      floorCameraPose = deps.transformFloorCamera(
+        deps.baseStageConfig.floorCameras?.[targetFloorId] ||
+          (targetFloorId === deps.baseStageConfig.floorSelection ? deps.baseStageConfig.camera : null),
+        targetFloorId,
+      ),
+      fallbackCameraState =
+        floorCameraPose || deps.mountOptions.floorDefaultCamera?.(targetFloorId) || deps.mountOptions.cameraState()
+    ;(deps.activeCameraPose = floorCameraPose || fallbackCameraState),
+      (deps.options = deps.buildFloorCameraConfig({
+        ...deps.baseStageConfig,
+        floorSelection: targetFloorId,
+      })),
+      (deps.options.camera = deps.activeCameraPose),
+      targetFloorId === 'all'
+        ? ((deps.activeModule = 'overview'), (deps.pendingModule = ''))
+        : deps.pendingModule
+          ? ((deps.activeModule = deps.pendingModule), (deps.pendingModule = ''))
+          : (deps.activeModule = enteringFloorCategory(
+              deps.baseStageConfig,
+              targetFloorId,
+              previousCategory,
+              previousFloorId,
+            )),
+      deps.syncLockMotion(),
+      deps.syncNasOverlay(),
+      deps.mountOptions.restoreCamera(cameraState, cameraMotionState),
+      deps.startCameraMotion(
+        fallbackCameraState,
+        false,
+        false,
+        () => {
+          deps.mountOptions.finishFloorTransition?.(),
+            deps.syncLockMotion(),
+            deps.applyLightStates(),
+            refreshStageUiCore(deps),
+            deps.syncVacuumMap(),
+            deps.syncStageVisibility()
+        },
+        'floor',
+        {
+          fromPivot: orbitCenter,
+          toPivot: transitionFloor,
+        },
+      ),
+      deps.sceneCacheByKey.clear(),
+      deps.applyLightStates({
+        immediate: true,
+      }),
+      deps.syncMarkers(),
+      deps.syncPanelChrome(),
+      deps.syncAvailability()
+  })
 }
 
 export function openRangeEditorCore(deps: StageRefreshDeps, rangeEditorRequestId: any, fixtureId = '') {
@@ -237,17 +237,17 @@ export function openRangeEditorCore(deps: StageRefreshDeps, rangeEditorRequestId
   }
   deps.exitFocusMode({
     immediate: true,
-  }),
-    (deps.isRangeEditorOpen = true),
-    (deps.isRangeEditorSuppressingClose = true),
-    deps.syncAvailability(),
-    deps.syncCameraInteraction(),
-    refreshStageUiCore(deps),
-    (deps.presentationLayerElement.style.display = 'none'),
-    deps.presentationLayerElement.setAttribute('inert', ''),
-    (deps.focusVignetteElement.style.display = 'none')
+  })
+  deps.isRangeEditorOpen = true
+  deps.isRangeEditorSuppressingClose = true
+  deps.syncAvailability()
+  deps.syncCameraInteraction()
+  refreshStageUiCore(deps)
+  deps.presentationLayerElement.style.display = 'none'
+  deps.presentationLayerElement.setAttribute('inert', '')
+  deps.focusVignetteElement.style.display = 'none'
   try {
-    ;(deps.rangeEditorHandle ||= mountRegionRangeEditor(deps.mountOptions, {
+    deps.rangeEditorHandle ||= mountRegionRangeEditor(deps.mountOptions, {
       getConfig: () => deps.options,
       standalone: deps.isRangeEditorOnly,
       wake: deps.wakeSceneBackground,
@@ -284,54 +284,54 @@ export function openRangeEditorCore(deps: StageRefreshDeps, rangeEditorRequestId
               active: false,
             })
       },
-    })),
-      deps.rangeEditorHandle.open(fixtureId),
-      postRangeEditorState(true)
+    })
+    deps.rangeEditorHandle.open(fixtureId)
+    postRangeEditorState(true)
   } catch (rangeEditorError: any) {
-    deps.rangeEditorHandle?.close(),
-      (deps.isRangeEditorOpen = false),
-      (deps.presentationLayerElement.style.display = ''),
-      deps.presentationLayerElement.removeAttribute('inert'),
-      (deps.focusVignetteElement.style.display = ''),
-      deps.syncCameraInteraction(),
-      refreshStageUiCore(deps),
-      deps.syncAvailability(),
-      postRangeEditorState(false, rangeEditorError.message || '范围编辑暂时不可用')
+    deps.rangeEditorHandle?.close()
+    deps.isRangeEditorOpen = false
+    deps.presentationLayerElement.style.display = ''
+    deps.presentationLayerElement.removeAttribute('inert')
+    deps.focusVignetteElement.style.display = ''
+    deps.syncCameraInteraction()
+    refreshStageUiCore(deps)
+    deps.syncAvailability()
+    postRangeEditorState(false, rangeEditorError.message || '范围编辑暂时不可用')
   } finally {
     deps.isRangeEditorSuppressingClose = false
   }
 }
 
 export function refreshStageUiCore(deps: StageRefreshDeps) {
-  deps.updateEditorSelection(),
-    deps.configureIdleBehaviors(),
-    deps.syncPresenceScene(),
-    deps.presenceWaves.sync({
-      bindings: (deps.options.security?.presenceSensors || [])
-        .filter((presenceSyncEntry: any) => !deps.isEditing || 'presence:' + presenceSyncEntry.id === deps.text)
-        .map((presenceSyncSensor: any) => {
-          const presenceLayerItem = deps.stageModelIndex.item(presenceSyncSensor.floorId, presenceSyncSensor.modelId)
-          return {
-            ...presenceSyncSensor,
-            width: presenceLayerItem?.width,
-            height: presenceLayerItem?.height,
-            depth: presenceLayerItem?.depth,
-          }
-        }),
-      states: deps.deviceStates,
-      floorId: deps.selectedFloorId,
-      preview: deps.isEditing,
-      enabled:
-        deps.startupProgress > 0 &&
-        deps.activeModule === 'security' &&
-        !deps.focusedItemId &&
-        !deps.panelDisplayMode &&
-        !deps.isAwaitingFloorViewAdjust &&
-        !deps.isRangeEditorOpen &&
-        !deps.mountOptions.floorTransitionActive &&
-        deps.cameraMotionSnapshot?.owner !== 'floor',
-    }),
-    deps.syncVacuumMap()
+  deps.updateEditorSelection()
+  deps.configureIdleBehaviors()
+  deps.syncPresenceScene()
+  deps.presenceWaves.sync({
+    bindings: (deps.options.security?.presenceSensors || [])
+      .filter((presenceSyncEntry: any) => !deps.isEditing || 'presence:' + presenceSyncEntry.id === deps.text)
+      .map((presenceSyncSensor: any) => {
+        const presenceLayerItem = deps.stageModelIndex.item(presenceSyncSensor.floorId, presenceSyncSensor.modelId)
+        return {
+          ...presenceSyncSensor,
+          width: presenceLayerItem?.width,
+          height: presenceLayerItem?.height,
+          depth: presenceLayerItem?.depth,
+        }
+      }),
+    states: deps.deviceStates,
+    floorId: deps.selectedFloorId,
+    preview: deps.isEditing,
+    enabled:
+      deps.startupProgress > 0 &&
+      deps.activeModule === 'security' &&
+      !deps.focusedItemId &&
+      !deps.panelDisplayMode &&
+      !deps.isAwaitingFloorViewAdjust &&
+      !deps.isRangeEditorOpen &&
+      !deps.mountOptions.floorTransitionActive &&
+      deps.cameraMotionSnapshot?.owner !== 'floor',
+  })
+  deps.syncVacuumMap()
   const floorTransitionActive = deps.mountOptions.floorTransitionActive || deps.cameraMotionSnapshot?.owner === 'floor'
   // 模块绑定表本次刷新内只收集一次：导航、编辑预览与空态兜底共用同一结果。
   const navigationBindings = deps.collectModuleBindings().filter(deps.matchesSelectedFloor)
@@ -438,63 +438,63 @@ export function refreshStageUiCore(deps: StageRefreshDeps) {
         !deps.isRangeEditorOpen &&
         deps.selectedFloorId !== 'all' &&
         ['environment', 'devices', 'vacuum', 'security'].includes(pageDimmingConfig.page),
-    ),
-      deps.environmentAirflow.setRoot(deps.mountOptions.modelRoot, deps.mountOptions.sceneRevision),
-      deps.deviceMist?.sync({
-        root: deps.mountOptions.modelRoot,
-        revision: deps.mountOptions.environmentRevision ?? deps.mountOptions.sceneRevision,
-        bindings: sceneBindings,
-        states: deps.deviceStates,
-        enabled: enabled && !deps.isEditing,
-        sceneStyle: deps.options.sceneStyle,
-      }),
-      deps.rangehoodAirflow?.sync({
-        root: deps.mountOptions.modelRoot,
-        revision: deps.mountOptions.environmentRevision ?? deps.mountOptions.sceneRevision,
-        bindings: sceneBindings,
-        states: deps.deviceStates,
-        enabled: enabled && !deps.isEditing,
-      }),
-      deps.computerScreens?.sync({
-        root: deps.mountOptions.modelRoot,
-        revision: deps.mountOptions.environmentRevision ?? deps.mountOptions.sceneRevision,
-        bindings: sceneBindings,
-        states: deps.deviceStates,
-      }),
-      deps.environmentScene.setMode({
-        enabled: enabled,
-        saturation: pageDimmingConfig.saturation,
-        dimStrength: enabled ? pageDimmingConfig.strength : 0,
-        bindings: sceneBindings,
-        animateBindings: !deps.isEditing && !deps.isAwaitingFloorViewAdjust,
-        states: deps.deviceStates,
-        focusedId: deps.focusedItemId,
-        selectedId: deps.isEditing ? deps.text : '',
-      }),
-      deps.environmentAirflow.setState({
-        enabled:
-          deps.startupProgress > 0 &&
-          !deps.isAwaitingFloorViewAdjust &&
-          !deps.isRangeEditorOpen &&
-          !isTemperatureHumidityPreview,
-        bindings: modelBindings.filter(
-          (climateEnvironmentBinding: any) =>
-            climateEnvironmentBinding.deviceKind === 'climate' && !climateEnvironmentBinding.waterHeater,
-        ),
-        states: deps.deviceStates,
-        focusedId: deps.focusedItemId,
-        overview: !deps.focusedItemId || deps.panelDisplayMode === 'panel',
-      }),
-      deps.mountOptions.setEnvironmentActive?.(enabled || deps.environmentScene.isActive)
+    )
+    deps.environmentAirflow.setRoot(deps.mountOptions.modelRoot, deps.mountOptions.sceneRevision)
+    deps.deviceMist?.sync({
+      root: deps.mountOptions.modelRoot,
+      revision: deps.mountOptions.environmentRevision ?? deps.mountOptions.sceneRevision,
+      bindings: sceneBindings,
+      states: deps.deviceStates,
+      enabled: enabled && !deps.isEditing,
+      sceneStyle: deps.options.sceneStyle,
+    })
+    deps.rangehoodAirflow?.sync({
+      root: deps.mountOptions.modelRoot,
+      revision: deps.mountOptions.environmentRevision ?? deps.mountOptions.sceneRevision,
+      bindings: sceneBindings,
+      states: deps.deviceStates,
+      enabled: enabled && !deps.isEditing,
+    })
+    deps.computerScreens?.sync({
+      root: deps.mountOptions.modelRoot,
+      revision: deps.mountOptions.environmentRevision ?? deps.mountOptions.sceneRevision,
+      bindings: sceneBindings,
+      states: deps.deviceStates,
+    })
+    deps.environmentScene.setMode({
+      enabled: enabled,
+      saturation: pageDimmingConfig.saturation,
+      dimStrength: enabled ? pageDimmingConfig.strength : 0,
+      bindings: sceneBindings,
+      animateBindings: !deps.isEditing && !deps.isAwaitingFloorViewAdjust,
+      states: deps.deviceStates,
+      focusedId: deps.focusedItemId,
+      selectedId: deps.isEditing ? deps.text : '',
+    })
+    deps.environmentAirflow.setState({
+      enabled:
+        deps.startupProgress > 0 &&
+        !deps.isAwaitingFloorViewAdjust &&
+        !deps.isRangeEditorOpen &&
+        !isTemperatureHumidityPreview,
+      bindings: modelBindings.filter(
+        (climateEnvironmentBinding: any) =>
+          climateEnvironmentBinding.deviceKind === 'climate' && !climateEnvironmentBinding.waterHeater,
+      ),
+      states: deps.deviceStates,
+      focusedId: deps.focusedItemId,
+      overview: !deps.focusedItemId || deps.panelDisplayMode === 'panel',
+    })
+    deps.mountOptions.setEnvironmentActive?.(enabled || deps.environmentScene.isActive)
   }
   deps.syncFloorTabs()
 
   const isNavigationDraggable = deps.navigationEditing && deps.isNavigationVisible
-  deps.moduleTabsElement.classList.toggle('is-navigation-draggable', isNavigationDraggable),
-    deps.floorTabsElement.classList.toggle('is-navigation-draggable', isNavigationDraggable),
-    !isNavigationDraggable &&
-      (deps.moduleTabsElement.classList.remove('is-navigation-dragging'),
-      deps.floorTabsElement.classList.remove('is-navigation-dragging'))
+  deps.moduleTabsElement.classList.toggle('is-navigation-draggable', isNavigationDraggable)
+  deps.floorTabsElement.classList.toggle('is-navigation-draggable', isNavigationDraggable)
+  !isNavigationDraggable &&
+    (deps.moduleTabsElement.classList.remove('is-navigation-dragging'),
+    deps.floorTabsElement.classList.remove('is-navigation-dragging'))
   const isAllFloorsSelected = deps.selectedFloorId === 'all'
   deps.toggleModuleTabs(
     !deps.isNavigationVisible &&
@@ -505,22 +505,22 @@ export function refreshStageUiCore(deps: StageRefreshDeps) {
     : ['overview', 'security', 'light', 'devices', 'vacuum'].includes(deps.activeModule)
       ? deps.activeModule
       : 'environment'
-  deps.moduleTabsElement.classList.toggle('is-all-floors', isAllFloorsSelected),
-    deps.moduleTabsElement.style.setProperty('--i3d-tab-count', String(deps.configuredModuleKinds.length)),
-    deps.moduleTabsElement.style.setProperty(
-      '--i3d-selected-tab',
-      String(Math.max(0, deps.configuredModuleKinds.indexOf(normalizedModule))),
-    )
+  deps.moduleTabsElement.classList.toggle('is-all-floors', isAllFloorsSelected)
+  deps.moduleTabsElement.style.setProperty('--i3d-tab-count', String(deps.configuredModuleKinds.length))
+  deps.moduleTabsElement.style.setProperty(
+    '--i3d-selected-tab',
+    String(Math.max(0, deps.configuredModuleKinds.indexOf(normalizedModule))),
+  )
   for (const [tabModuleKind, moduleTabElement] of deps.moduleTabsByKind) {
     const indexOf = deps.configuredModuleKinds.indexOf(tabModuleKind),
       isModuleTabDisabled = isAllFloorsSelected || indexOf < 0
-    isModuleTabDisabled && deps.restoreFocusWithin(moduleTabElement),
-      (moduleTabElement.hidden = deps.moduleTabsElement.hidden || indexOf < 0),
-      (moduleTabElement.disabled = isModuleTabDisabled),
-      moduleTabElement.style.setProperty('--i3d-tab-index', String(Math.max(0, indexOf))),
-      moduleTabElement.setAttribute('aria-pressed', String(tabModuleKind === normalizedModule))
+    isModuleTabDisabled && deps.restoreFocusWithin(moduleTabElement)
+    moduleTabElement.hidden = deps.moduleTabsElement.hidden || indexOf < 0
+    moduleTabElement.disabled = isModuleTabDisabled
+    moduleTabElement.style.setProperty('--i3d-tab-index', String(Math.max(0, indexOf)))
+    moduleTabElement.setAttribute('aria-pressed', String(tabModuleKind === normalizedModule))
   }
-  ;(deps.moduleEmptyElement.hidden =
+  deps.moduleEmptyElement.hidden =
     isAllFloorsSelected ||
     deps.moduleTabsElement.hidden ||
     (!deps.pendingModule &&
@@ -531,16 +531,16 @@ export function refreshStageUiCore(deps: StageRefreshDeps) {
             ...(deps.options.security?.cameras || []),
             ...(deps.options.security?.alarms || []),
           ].some(deps.matchesSelectedFloor)
-        : deps.activeModule === 'overview' || deps.activeModule === 'light' || navigationBindings.length > 0))),
-    (deps.moduleEmptyElement.textContent = deps.pendingModule
-      ? '请选择楼层，再使用' + (deps.moduleTabsByKind.get(deps.pendingModule)?.textContent || '控制') + '。'
-      : deps.activeModule === 'security'
-        ? '尚未配置安防相关设备'
-        : deps.activeModule === 'vacuum'
-          ? '尚未配置扫地机相关设备'
-          : deps.activeModule === 'devices'
-            ? '尚未配置相关设备'
-            : '尚未配置环境相关设备')
+        : deps.activeModule === 'overview' || deps.activeModule === 'light' || navigationBindings.length > 0))
+  deps.moduleEmptyElement.textContent = deps.pendingModule
+    ? '请选择楼层，再使用' + (deps.moduleTabsByKind.get(deps.pendingModule)?.textContent || '控制') + '。'
+    : deps.activeModule === 'security'
+      ? '尚未配置安防相关设备'
+      : deps.activeModule === 'vacuum'
+        ? '尚未配置扫地机相关设备'
+        : deps.activeModule === 'devices'
+          ? '尚未配置相关设备'
+          : '尚未配置环境相关设备'
 }
 
 export async function adoptSceneUpdateCore(deps: StageRefreshDeps, sceneUpdateInput: any) {
@@ -560,14 +560,14 @@ export async function adoptSceneUpdateCore(deps: StageRefreshDeps, sceneUpdateIn
         /* 上报 / 观测类调用是 best-effort：观测通道失败不应中断业务主流程 */
       }
     }
-  reportLifecycle('source-adopt-start'),
-    (deps.hasIdleIconActivity =
-      deps.hasIdleIconActivity ||
-      (deps.isCameraRotating && deps.pageBehavior.hideIconsWhileRotating === true) ||
-      deps.isUserActive),
-    (deps.isCameraMoving = true),
-    deps.idleRotationControl.activity(),
-    deps.syncStageVisibility()
+  reportLifecycle('source-adopt-start')
+  deps.hasIdleIconActivity =
+    deps.hasIdleIconActivity ||
+    (deps.isCameraRotating && deps.pageBehavior.hideIconsWhileRotating === true) ||
+    deps.isUserActive
+  deps.isCameraMoving = true
+  deps.idleRotationControl.activity()
+  deps.syncStageVisibility()
   let releaseSceneCover = () => {},
     hasCoveredScene = false
   const applySceneUpdate = async (nextSceneUpdate: any) => {
@@ -577,49 +577,49 @@ export async function adoptSceneUpdateCore(deps: StageRefreshDeps, sceneUpdateIn
       deps.isControlBusy)
     )
       return
-    deps.mountOptions.setFloorGap?.(deps.baseStageConfig.floorGap),
-      deps.mountOptions.setUniformOverviewStack?.(deps.baseStageConfig.uniformOverviewStack)
+    deps.mountOptions.setFloorGap?.(deps.baseStageConfig.floorGap)
+    deps.mountOptions.setUniformOverviewStack?.(deps.baseStageConfig.uniformOverviewStack)
     const requestedFloorSelection = deps.pendingFloorId || deps.baseStageConfig.floorSelection,
       // 单层户型不接受 "all"：否则会停在全屋总览，用户找不到唯一的楼层。
       resolvedFloorId =
         resolveRuntimeFloor(deps.mountOptions.document.floors, requestedFloorSelection) ||
         deps.mountOptions.document.floors[0].id
-    deps.pendingFloorId && (deps.pendingFloorId = resolvedFloorId),
-      (deps.options = deps.buildFloorCameraConfig({
-        ...deps.baseStageConfig,
-        floorSelection: resolvedFloorId,
-      })),
-      (deps.selectedFloorId = resolvedFloorId),
-      resolvedFloorId === 'all' && (deps.activeModule = 'overview'),
-      deps.mountOptions.setFloor(resolvedFloorId),
-      deps.mountOptions.appearance(deps.applyRegionLightingPreset(deps.options)),
-      (deps.activeCameraPose = deps.transformFloorCamera(
-        deps.baseStageConfig.floorCameras?.[resolvedFloorId] || deps.baseStageConfig.camera || currentCameraSnapshot,
-        resolvedFloorId,
-      )),
-      deps.mountOptions.restoreCamera(deps.transformFloorCamera(currentCameraSnapshot, resolvedFloorId)),
+    deps.pendingFloorId && (deps.pendingFloorId = resolvedFloorId)
+    deps.options = deps.buildFloorCameraConfig({
+      ...deps.baseStageConfig,
+      floorSelection: resolvedFloorId,
+    })
+    deps.selectedFloorId = resolvedFloorId
+    resolvedFloorId === 'all' && (deps.activeModule = 'overview')
+    deps.mountOptions.setFloor(resolvedFloorId)
+    deps.mountOptions.appearance(deps.applyRegionLightingPreset(deps.options))
+    deps.activeCameraPose = deps.transformFloorCamera(
+      deps.baseStageConfig.floorCameras?.[resolvedFloorId] || deps.baseStageConfig.camera || currentCameraSnapshot,
+      resolvedFloorId,
+    )
+    deps.mountOptions.restoreCamera(deps.transformFloorCamera(currentCameraSnapshot, resolvedFloorId))
+    deps.applyLightStates({
+      immediate: true,
+    })
+    await deps.mountOptions.whenPresented()
+    deps.isControlBusy ||
       deps.applyLightStates({
         immediate: true,
-      }),
-      await deps.mountOptions.whenPresented(),
-      deps.isControlBusy ||
-        deps.applyLightStates({
-          immediate: true,
-        })
+      })
   }
   try {
-    ;(releaseSceneCover = deps.mountOptions.coverSceneUpdate()),
-      deps.mountOptions.setCameraInteraction({
-        enabled: false,
+    releaseSceneCover = deps.mountOptions.coverSceneUpdate()
+    deps.mountOptions.setCameraInteraction({
+      enabled: false,
+    })
+    hasCoveredScene = true
+    await applySceneUpdate(sceneUpdateInput)
+    deps.isControlBusy ||
+      (postHostMessage({
+        type: 'model-metadata',
+        metadata: buildMetadata(deps.mountOptions, deps.transformFloorCamera, deps.options.floorSelection),
       }),
-      (hasCoveredScene = true),
-      await applySceneUpdate(sceneUpdateInput),
-      deps.isControlBusy ||
-        (postHostMessage({
-          type: 'model-metadata',
-          metadata: buildMetadata(deps.mountOptions, deps.transformFloorCamera, deps.options.floorSelection),
-        }),
-        reportLifecycle('source-adopt-complete'))
+      reportLifecycle('source-adopt-complete'))
   } catch (sceneAdoptError: any) {
     throw (
       reportLifecycle('source-adopt-failed'),
@@ -636,7 +636,8 @@ export async function adoptSceneUpdateCore(deps: StageRefreshDeps, sceneUpdateIn
         (deps.syncCameraInteraction(), deps.syncMarkers(), deps.renderMarkerPositions(true), deps.pendingEditorAction))
     ) {
       const pendingHostMessage = deps.pendingEditorAction
-      ;(deps.pendingEditorAction = null), deps.handleHostMessage(pendingHostMessage)
+      deps.pendingEditorAction = null
+      deps.handleHostMessage(pendingHostMessage)
     }
   }
 }

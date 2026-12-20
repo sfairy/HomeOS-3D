@@ -41,6 +41,7 @@ export async function withRequestTimeout(
   } catch (requestError: any) {
     throw controller.signal.aborted ? abortReason : requestError
   } finally {
-    clearTimeout(timerId), externalSignal?.removeEventListener('abort', abortFromSignal)
+    clearTimeout(timerId)
+    externalSignal?.removeEventListener('abort', abortFromSignal)
   }
 }

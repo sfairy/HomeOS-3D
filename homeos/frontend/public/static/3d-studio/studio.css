@@ -112,12 +112,6 @@ input[type="number"]::-webkit-outer-spin-button {
   border-right: 3px solid transparent;
   border-left: 3px solid transparent;
 }
-.number-stepper .number-stepper-up:before {
-  border-bottom: 4px solid currentColor;
-}
-.number-stepper .number-stepper-down:before {
-  border-top: 4px solid currentColor;
-}
 .number-stepper .number-stepper-button:hover:not(:disabled) {
   border-color: var(--wk-accent-line, #ffa73a6b);
   color: var(--wk-accent, #ffc071);
@@ -4766,16 +4760,25 @@ body.auto-diagram-embedded .export-preview-frame {
 }
 .library-mode-tabs button {
   flex: 1;
+  min-height: 30px;
   padding: var(--wk-space-1-5, 7px) var(--wk-space-1, 4px);
+  border: 0;
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-ink-body, #99a7b2);
+  background: transparent;
+  font-size: var(--wk-fs-base, 12px);
+  line-height: 1.3;
 }
 .library-mode-tabs button.active {
   border-color: var(--wk-accent, #ce995f);
-  color: var(--wk-accent-text, #ffd49d);
-  background: var(--wk-surface-2, #302a25);
+  color: var(--wk-accent-text, #ffd097);
+  background: var(--wk-accent-soft, #ff9d2e1f);
+  box-shadow: inset 0 0 0 1px var(--wk-accent-line, #ff9d2e66);
 }
-.library-mode-tabs button:focus-visible {
-  outline: 2px solid var(--focus-ring, #7cc4ff);
-  outline-offset: 1px;
+.library-mode-tabs button:focus-visible,
+.placed-item-row button:focus-visible {
+  outline: 2px solid var(--wk-accent-line, rgba(255, 157, 46, 0.6));
+  outline-offset: 2px;
 }
 /* 切换页签 / 隐藏项 / 弹层统一用 `hidden` 收敛显示，避免各写一份 display。 */
 #placed-items-panel[hidden],
@@ -5031,9 +5034,6 @@ body.auto-diagram-embedded .export-preview-frame {
   object-fit: contain;
   background: var(--wk-surface-3, #26303b);
   border-radius: var(--wk-radius-control-sm, 6px);
-}
-.studio-asset-preview small.is-status {
-  color: var(--wk-accent-text, #ffd49d);
 }
 
 
@@ -5380,9 +5380,6 @@ body.auto-diagram-embedded .export-preview-frame {
   outline: 2px solid var(--wk-accent, #ffc071);
   outline-offset: 1px;
 }
-.editor-light-toolbar-break {
-  display: none;
-}
 .editor-light-toolbar-group-label {
   padding: 0 var(--wk-space-0-5, 1px) 0 var(--wk-space-0-5, 2px);
   color: var(--wk-muted, #7c93a4);
@@ -5466,29 +5463,18 @@ body.auto-diagram-embedded .export-preview-frame {
   outline: 0;
 }
 
-/* 浮动菜单（`data-floating-menu`）：菜单挂在 body 上，位置由 JS 按触发器算。 */
+/* 浮动菜单（`data-floating-menu`）：菜单挂在 body / 模态 dialog 上，位置由 JS 按触发器算。 */
 .studio-select-menu.studio-select-floating-menu {
   position: fixed;
   top: auto;
   right: auto;
   left: auto;
-  z-index: 120;
+  z-index: 10030;
+  box-sizing: border-box;
   width: auto;
   min-width: 124px;
 }
 
-
-/* ===== 工作区主视图（逐条对齐上游 studio.css，media 上下文必须一致） ===== */
-/* 注意：`data-editor-workspace` 在初始化时就会写上，所以这里**不能**出现
- * 「纵向堆叠」这类只在窄屏成立的声明 —— 上游把它们放在 @media (max-width:760px) 里，
- * 无条件生效会把三栏 grid 变成竖排，整个编辑器高度塌掉。 */
-/* 编辑工作台里标题条会随窗口变窄：只放宽换行间距，不再清「两行网格」。 */
-@media (max-width: 1100px) {
-}
-@media (max-width: 900px) {
-}
-@media (max-width: 760px) {
-}
 
 /* 原生 select 的兜底尺寸：JS 把它升级成 `.studio-select` 之前，首帧不能是一条通栏。
    宽度随当前选项文字自适应，与升级后的 `.studio-select` 同口径。 */
@@ -5525,47 +5511,7 @@ body.auto-diagram-embedded .export-preview-frame {
 }
 
 
-/* ===== 工作区主视图（逐条对齐上游 studio.css，media 上下文必须一致） ===== */
-/* 注意：`data-editor-workspace` 在初始化时就会写上，所以这里**不能**出现
- * 「纵向堆叠」这类只在窄屏成立的声明 —— 上游把它们放在 @media (max-width:760px) 里，
- * 无条件生效会把三栏 grid 变成竖排，整个编辑器高度塌掉。 */
-/* 编辑工作台里标题条会随窗口变窄：只放宽换行间距，不再清「两行网格」。 */
-@media (max-width: 1100px) {
-}
-@media (max-width: 900px) {
-}
-@media (max-width: 760px) {
-}
-
 /* ===== 预览风格选择器（#editor-scene-style）：位置由 `preview-tools` 决定 ===== */
-
-
-/* ===== 工作区主视图（逐条对齐上游 studio.css，media 上下文必须一致） ===== */
-/* 注意：`data-editor-workspace` 在初始化时就会写上，所以这里**不能**出现
- * 「纵向堆叠」这类只在窄屏成立的声明 —— 上游把它们放在 @media (max-width:760px) 里，
- * 无条件生效会把三栏 grid 变成竖排，整个编辑器高度塌掉。 */
-/* 编辑工作台里标题条会随窗口变窄：只放宽换行间距，不再清「两行网格」。 */
-@media (max-width: 1100px) {
-}
-@media (max-width: 900px) {
-}
-@media (max-width: 760px) {
-}
-
-/*
- 风格选择器从「标题行内联」移到 `preview-tools` 组里，宽度固定 100px，
- 与「导图」「相机设置」等宽一排；不再和 h2 抢同一行的空间。
- */
-.studio-select-floating-menu {
-  position: fixed;
-  top: auto;
-  right: auto;
-  left: auto;
-  z-index: 120;
-  width: auto;
-  min-width: 124px;
-}
-
 
 /* ===== 工作区主视图（逐条对齐上游 studio.css，media 上下文必须一致） ===== */
 /* 注意：`data-editor-workspace` 在初始化时就会写上，所以这里**不能**出现
@@ -5646,8 +5592,7 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   padding-inline: var(--wk-space-3, 12px);
 }
 @media (max-width: 1100px) {
-  body:has(.studio-shell[data-editor-workspace]) .header-leading p,
-  body:has(.studio-shell[data-editor-workspace]) .studio-help-link {
+  body:has(.studio-shell[data-editor-workspace]) .header-leading p {
     display: none;
   }
   body:has(.studio-shell[data-editor-workspace]) .back-link span {
@@ -5689,14 +5634,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 .interaction3d-stage #editor-scene-style {
   display: none;
 }
-.is-exporting #editor-scene-style {
-  pointer-events: none;
-}
-.studio-select-floating-menu {
-  position: fixed;
-  z-index: 10030;
-  box-sizing: border-box;
-}
 .studio-select-floating-menu .studio-select-option {
   font-size: var(--wk-fs-base, 12px);
   white-space: nowrap;
@@ -5737,19 +5674,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   color: var(--wk-muted, #6c7883);
   cursor: default;
 }
-.library-mode-tabs button:focus-visible,
-.placed-item-row button:focus-visible {
-  outline: 2px solid var(--wk-accent-line, rgba(255, 157, 46, 0.6));
-  outline-offset: 2px;
-}
-.studio-select-option { width:100%;min-height:32px;padding: var(--wk-space-1-5, 6px) var(--wk-space-2, 9px);border:0;border-radius: var(--wk-radius-control-sm, 6px);color:var(--wk-ink-body, #c8d0d6);background:transparent;font-size: var(--wk-fs-micro, 11px);line-height:1.35;text-align:left }
-.studio-select-option:hover,.studio-select-option:focus-visible { color:var(--wk-ink, #eef3f6);background:rgba(255, 255, 255, 0.06);outline:0 }
-.studio-select-option.selected { color:var(--wk-accent, #ffc071);background:var(--wk-accent-soft, #ff9d2e1f) }
-.studio-select-option:disabled { color:var(--wk-muted, #65717c);background:transparent }
-.library-mode-tabs { display:flex;gap: var(--wk-space-1, 5px);padding: var(--wk-space-2-5, 10px);border-bottom:1px solid var(--line) }
-.library-mode-tabs button { flex:1;padding: var(--wk-space-1-5, 7px) var(--wk-space-1, 4px) }
-.library-mode-tabs button.active { border-color:var(--wk-accent, #ce995f);color:var(--wk-accent-text, #ffd49d);background:var(--wk-surface-2, #302a25) }
-#placed-items-panel[hidden],.asset-library-card[hidden],.studio-asset-preview[hidden],.overlap-items[hidden] { display:none }
 
 /* ===== 「已放置」清单 =====
  *
@@ -5900,29 +5824,8 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   .placed-group-chevron,
   .placed-item-row { transition: none }
 }
-.studio-asset-preview { position:fixed;z-index:10010;pointer-events:none;width:240px;padding: var(--wk-space-2, 8px);border:1px solid var(--wk-line-strong, #62707d);border-radius: var(--wk-radius-button, 9px);background:var(--wk-surface, #17212b);box-shadow:0 8px 24px rgba(0, 0, 0, 0.47);display:grid;gap: var(--wk-space-1-5, 6px);color:var(--wk-ink, #e1e8ec) }
-.studio-asset-preview strong,.studio-asset-preview small,.studio-asset-preview span { overflow-wrap:anywhere }
-.studio-asset-preview small,.studio-asset-preview span { font-size: var(--wk-fs-micro, 11px);color:var(--wk-ink-body, #aebbc5) }
-.studio-asset-preview img { width:224px;height:168px;object-fit:contain;background:var(--wk-surface-3, #26303b);border-radius: var(--wk-radius-control-sm, 6px) }
-.overlap-items { position:fixed;z-index:10000;max-width:min(320px,calc(100vw - 16px));max-height:260px;overflow:auto;padding: var(--wk-space-2, 8px);border:1px solid var(--wk-line-strong, #62707d);border-radius: var(--wk-radius-button, 9px);background:var(--wk-surface, #17212b);display:grid;gap: var(--wk-space-1, 4px);box-shadow:0 8px 24px rgba(0, 0, 0, 0.47) }
-.overlap-items strong { font-size: var(--wk-fs-base, 12px);color:var(--wk-ink, #e1e8ec) }
-.overlap-items button { text-align:left;white-space:normal;overflow-wrap:anywhere;padding: var(--wk-space-1-5, 7px);font-size: var(--wk-fs-base, 12px) }
-.studio-select-floating-menu { position:fixed;z-index:10030;box-sizing:border-box }
-.studio-select-floating-menu .studio-select-option { font-size: var(--wk-fs-base, 12px);white-space:nowrap;padding: var(--wk-space-2, 8px) var(--wk-space-2-5, 10px) }
-.library-mode-tabs { margin:8px 10px;padding: var(--wk-space-0-5, 3px);gap: var(--wk-space-0-5, 3px);border:1px solid var(--line);border-radius: var(--wk-radius-button, 9px);background:rgba(0, 0, 0, 0.16) }
-.library-mode-tabs button { min-height:30px;border:0;border-radius: var(--wk-radius-control, 7px);color:var(--wk-ink-body, #99a7b2);background:transparent;font-size: var(--wk-fs-base, 12px);line-height:1.3 }
-.library-mode-tabs button.active { color:var(--wk-accent-text, #ffd097);background:var(--wk-accent-soft, #ff9d2e1f);box-shadow:inset 0 0 0 1px var(--wk-accent-line, #ff9d2e66) }
 .placed-item-row > button[aria-pressed='true'] { color:var(--wk-accent-text, #ffd097);border-color:var(--wk-accent-line, #ff9d2e66);background:var(--wk-accent-soft, #ff9d2e1a) }
-.library-mode-tabs button:focus-visible,.placed-item-row button:focus-visible { outline:2px solid var(--wk-accent-line, rgba(255,157,46,.6));outline-offset:2px }
-.editor-main-view,.editor-primary-view,.editor-secondary-view { min-width:0;min-height:0;display:flex;flex-direction:column }
-.editor-main-view { gap: var(--wk-space-1-5, 7px) }
-.editor-primary-view { flex:1 }
 .editor-primary-view>.plan-panel,.editor-primary-view>.preview-card,.editor-secondary-view>.plan-panel,.editor-secondary-view>.preview-card { flex:1;min-height:0 }
-.editor-workspace-bar { position:absolute;right:10px;top:10px;z-index:8;display:flex;align-items:center;flex-wrap:wrap;gap: var(--wk-space-1, 5px);max-width:calc(100% - 20px);padding: var(--wk-space-0-5, 3px);border:0;background:transparent;box-shadow:none }
-.editor-workspace-bar button { min-height:30px;padding: var(--wk-space-1, 5px) var(--wk-space-2, 9px);border:1px solid var(--line);border-radius: var(--wk-radius-control, 7px);background:var(--wk-surface, #17212b);color:var(--wk-ink-body, #aebbc5);font-size: var(--wk-fs-micro, 11px);line-height:1.3 }
-.editor-workspace-bar button.active,.editor-workspace-bar button[aria-pressed=true] { border-color:var(--wk-accent-line, #ff9d2e80);color:var(--wk-accent-text, #ffd097);background:var(--wk-surface-2, #30281f) }
-.editor-secondary-view .toolbar-actions { gap: var(--wk-space-0-5, 3px) }
-.editor-secondary-view .toolbar-actions button { font-size: var(--wk-fs-micro, 11px);padding: var(--wk-space-1, 4px) var(--wk-space-1, 5px) }
 /*
  * 毫米标尺标签：字号与对比度比上调一档（10px / 9px）。
  * 上游 9px/8px 在平板尺寸的户型图上几乎读不出四角读数；这一处是有意偏离，
@@ -5940,12 +5843,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 .distance-ruler-label input[readonly] { color:var(--wk-ink-body, #8fa5b2) }
 .distance-ruler-label small { color:var(--wk-ink-body, #9fb6c4);font-size: var(--wk-fs-micro, 11px) }
 .distance-ruler-label:focus-within small { font-size: var(--wk-fs-micro, 11px) }
-@media (max-width:760px) {
-  .studio-shell[data-editor-workspace]>.editor-main-view { flex:0 0 560px;min-height:560px }
-}
-.editor-secondary-view .tool-group { display:none!important }
-.editor-secondary-view .plan-toolbar { min-height:31px }
-.editor-secondary-view .plan-toolbar:before { content:"\5e73\9762\526f\89c6\56fe";color:var(--wk-ink-body, #8499a9);font-size: var(--wk-fs-micro, 11px);flex:1 }
 
 /* ===== 绘图工具条：三组折叠下拉（本项目形态，按用户要求恢复） ===== */
 .drawing-tool-section {
@@ -6087,14 +5984,10 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   gap: var(--wk-space-0-5, 3px);
   border-radius: var(--wk-radius-control, 7px);
 }
-.studio-shell[data-editor-workspace] .drawing-tool-heading {
-  font-size: var(--wk-fs-micro, 11px);
-}
 .studio-shell[data-editor-workspace] .drawing-tool-buttons {
   gap: var(--wk-space-0-5, 2px);
 }
-.studio-shell[data-editor-workspace] .canvas-hud.top-left small,
-.editor-secondary-view .drawing-tool-heading {
+.studio-shell[data-editor-workspace] .canvas-hud.top-left small {
   display: none;
 }
 

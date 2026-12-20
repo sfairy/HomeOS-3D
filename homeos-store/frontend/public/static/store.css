@@ -622,13 +622,6 @@
   object-fit: contain;
 }
 
-.hb-product-cover.has-product-image img {
-  width: 100%;
-  height: 100%;
-  padding: 10px;
-  object-fit: contain;
-}
-
 .hb-product-summary__badges {
   display: flex;
   margin-bottom: 12px;
@@ -739,13 +732,6 @@
 
 /* 没有 showModal 的老 WebView：open 属性挂出来的 dialog 不在顶层，也没有
    ::backdrop，自己把它摆成居中浮层，用超大投影压暗身后的页面。 */
-.hb-confirm-dialog.is-fallback {
-  position: fixed;
-  z-index: 1300;
-  inset: 0;
-  margin: auto;
-  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--hb-bg) 72%, transparent), var(--hb-shadow-lg);
-}
 
 :is(.hb-payment-dialog, .hb-pending-dialog) {
   width: min(404px, calc(100vw - 28px));
@@ -975,35 +961,8 @@
 
 /* 订单作废（超时 / 取消 / 支付失败）：二维码失去意义——渠道侧的交易随后会被
    连同琥珀辉光和脉动圆点一起收掉，避免继续诱导扫码；信息与按钮保持可用。 */
-.hb-payment-dialog.is-closed #payment-qr {
-  filter: grayscale(1);
-  opacity: 0.34;
-  box-shadow: none;
-}
-
-.hb-payment-dialog.is-closed .hb-pay-timer {
-  border-color: var(--hb-line-strong);
-  background: rgba(255, 255, 255, 0.03);
-}
-
-.hb-payment-dialog.is-closed .hb-pay-timer__status,
-.hb-payment-dialog.is-closed .hb-pay-timer__clock {
-  color: var(--hb-muted);
-}
-
-.hb-payment-dialog.is-closed .hb-pay-timer__dot {
-  background: var(--hb-muted-dim);
-}
 
 /* 订单已关闭：脉动的指针也一起收掉（它现在长在 ::after 上）。 */
-.hb-payment-dialog.is-closed .hb-pay-timer__dot::after {
-  animation: none;
-  opacity: 0;
-}
-
-.hb-payment-dialog.is-closed .hb-pay-closed {
-  display: block;
-}
 
 /* 订单号：与上面两块用分隔线隔开，右侧等宽数字方便抄给客服 */
 .hb-pay-order {
@@ -1052,16 +1011,6 @@
 }
 
 /* 未登录时把支付动作压暗，提示「先登录」 */
-.hb-checkout-form.is-account-locked .hb-pay-submit {
-  border-color: var(--hb-line-soft);
-  color: var(--hb-muted-dim);
-  background: rgba(255, 255, 255, 0.02);
-  box-shadow: none;
-}
-
-.hb-checkout-card.is-guest-checkout .hb-checkout-card__header h2 {
-  color: var(--hb-accent-bright);
-}
 
 .hb-page-shell {
   position: fixed;
@@ -2371,11 +2320,4 @@ body.hb-maintenance-active .hb-site-footer {
   .hb-account-actions .hb-button {
     flex: 1 1 auto;
   }
-
-  .hb-site-footer__inner {
-    /* 原来这里写的是 `flex-direction: column`，但本元素是 `display: grid` —— 声明从未生效。
-       删掉它而不改成 `grid-template-columns`：那会把 561–760px 档的页脚从两列变一列，
-       属视觉改动，不在本次范围内。 */
-  }
-
 }

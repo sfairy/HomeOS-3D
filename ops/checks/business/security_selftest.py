@@ -215,9 +215,16 @@ def _security() -> None:
             is_expired_grace_path,
         )
 
-        check("宽限: 实体列表放行", is_expired_grace_path("/api/v1/entities"))
-        check("宽限: 设备控制放行", is_expired_grace_path("/api/v1/services/call"))
-        check("宽限: 3D 控制放行", is_expired_grace_path("/api/v1/modules/interaction3d/control"))
+        check("宽限: 实体列表 GET 放行", is_expired_grace_path("/api/v1/entities", "GET"))
+        check("宽限: 设备控制 POST 放行", is_expired_grace_path("/api/v1/services/call", "POST"))
+        check("宽限: 批量设备控制 POST 放行", is_expired_grace_path("/api/v1/services/batch", "POST"))
+        check("宽限: 3D 控制 POST 放行", is_expired_grace_path("/api/v1/modules/interaction3d/control", "POST"))
+        check("宽限: 安防写请求拒绝", not is_expired_grace_path("/api/v1/security/arm", "POST"))
+        check("宽限: 项目写请求拒绝", not is_expired_grace_path("/api/v1/projects", "POST"))
+        check("宽限: 项目草稿删除拒绝", not is_expired_grace_path("/api/v1/projects/p1", "DELETE"))
+        check("宽限: HA 集成配置写拒绝", not is_expired_grace_path("/api/v1/ha/connection", "PUT"))
+        check("宽限: 事件写入拒绝", not is_expired_grace_path("/api/v1/events", "POST"))
+        check("宽限: 相似前缀不误放", not is_expired_grace_path("/api/v1/services/callxxx", "POST"))
         check("宽限: 系统配置仍拦截", not is_expired_grace_path("/api/v1/system/config"))
         check("宽限: 账号管理仍拦截", not is_expired_grace_path("/api/v1/auth/password/change"))
         check("宽限: 备份管理仍拦截", not is_expired_grace_path("/api/v1/backups"))
@@ -1419,7 +1426,7 @@ def _embed_proxy_cookie() -> None:
     from starlette.responses import Response
 
     from homeos.backend.src.bootstrap import studio_shell
-    from homeos.backend.src.platform.core.http.embed_proxy_util import strip_homeos_cookies
+    from homeos.backend.src.domains.system.embed_proxy_util import strip_homeos_cookies
 
 
     def test_private_cookies_stripped() -> None:
@@ -1504,7 +1511,7 @@ def _embed_proxy_cookie() -> None:
         host-only 的会话 Cookie 不会被发送到子域 -> 每个子资源 401 -> 页面白屏，而且
         日志里只有一片 401，看不出根因。所以配置自洽性必须在启动时喊出来。
         """
-        from homeos.backend.src.platform.core.http.embed_proxy_util import embed_origin_problem
+        from homeos.backend.src.domains.system.embed_proxy_util import embed_origin_problem
 
         check('未启用独立源时不报警', embed_origin_problem('', '') is None)
         check('未启用独立源且无 cookie 域也不报警', embed_origin_problem('', '.home.test') is None)

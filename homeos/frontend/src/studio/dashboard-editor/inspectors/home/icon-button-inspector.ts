@@ -147,219 +147,205 @@ export function syncIconButtonInspector(ctx: IconButtonInspectorContext, iconBut
     iconButtonCanvasHeightPx = Number(ctx.activeProject.document.canvas.height || 1940),
     iconButtonWidthPx = Number(iconButtonPosition.width || 100),
     iconButtonHeightPx = Number(iconButtonPosition.height || 100)
-  ;(ctx.iconButtonTypeElement.value = isPresenceSensor ? sensorKindLabel : isDeviceButton ? '设备按钮' : '图标按钮'),
-    ctx.iconButtonTypeLabelElement.classList.remove('inspector-full-row'),
-    (ctx.presenceSensorKindLabelElement.hidden = !isPresenceSensor),
-    ctx.presenceSensorKindLabelElement.classList.toggle('inspector-full-row', isPresenceSensor),
-    (ctx.presenceSensorKindElement.value = sensorKind),
-    ctx.loadNavigationIconOptions(ctx.presenceSensorKindElement),
-    (ctx.iconButtonMainHeadingElement.textContent = isDeviceButton ? '标题' : '中文标题'),
-    (ctx.iconButtonSecondaryHeadingElement.textContent = isDeviceButton ? '状态' : '英文标题'),
-    (ctx.iconButtonMainContentLabelElement.textContent = isDeviceButton ? '自定义标题' : '内容'),
-    (ctx.iconButtonSecondaryContentLabelElement.textContent = isDeviceButton ? '自定义状态' : '内容'),
-    (ctx.iconButtonMainTextElement.placeholder = isDeviceButton ? '留空跟随实体名称' : ''),
-    (ctx.iconButtonSecondaryTextElement.placeholder = isDeviceButton ? '留空跟随实体状态' : ''),
-    (ctx.iconButtonPreviewControlElement.hidden = isDeviceButton),
-    (ctx.iconButtonActionSectionElement.hidden = isPresenceSensor),
-    (ctx.iconButtonPreviewDetailsElement.hidden = true),
-    (ctx.presenceMotionSectionElement.hidden = !isPresenceSensor || sensorKind !== 'presence'),
-    (ctx.doorWindowPerspectiveSectionElement.hidden = !isPresenceSensor || sensorKind !== 'door-window')
+  ctx.iconButtonTypeElement.value = isPresenceSensor ? sensorKindLabel : isDeviceButton ? '设备按钮' : '图标按钮'
+  ctx.iconButtonTypeLabelElement.classList.remove('inspector-full-row')
+  ctx.presenceSensorKindLabelElement.hidden = !isPresenceSensor
+  ctx.presenceSensorKindLabelElement.classList.toggle('inspector-full-row', isPresenceSensor)
+  ctx.presenceSensorKindElement.value = sensorKind
+  ctx.loadNavigationIconOptions(ctx.presenceSensorKindElement)
+  ctx.iconButtonMainHeadingElement.textContent = isDeviceButton ? '标题' : '中文标题'
+  ctx.iconButtonSecondaryHeadingElement.textContent = isDeviceButton ? '状态' : '英文标题'
+  ctx.iconButtonMainContentLabelElement.textContent = isDeviceButton ? '自定义标题' : '内容'
+  ctx.iconButtonSecondaryContentLabelElement.textContent = isDeviceButton ? '自定义状态' : '内容'
+  ctx.iconButtonMainTextElement.placeholder = isDeviceButton ? '留空跟随实体名称' : ''
+  ctx.iconButtonSecondaryTextElement.placeholder = isDeviceButton ? '留空跟随实体状态' : ''
+  ctx.iconButtonPreviewControlElement.hidden = isDeviceButton
+  ctx.iconButtonActionSectionElement.hidden = isPresenceSensor
+  ctx.iconButtonPreviewDetailsElement.hidden = true
+  ctx.presenceMotionSectionElement.hidden = !isPresenceSensor || sensorKind !== 'presence'
+  ctx.doorWindowPerspectiveSectionElement.hidden = !isPresenceSensor || sensorKind !== 'door-window'
   const isEditingPerspective = ctx.doorWindowPerspectiveEditIdsSet.has(iconButtonComponent.id)
-  ctx.doorWindowPerspectiveEditElement.classList.toggle('active', isEditingPerspective),
-    ctx.doorWindowPerspectiveEditElement.setAttribute('aria-pressed', String(isEditingPerspective)),
-    (ctx.doorWindowPerspectiveEditElement.textContent = '编辑透视'),
-    (ctx.doorWindowPerspectiveSaveElement.disabled = !isEditingPerspective),
-    (ctx.iconButtonMainHeadingElement.closest('.inspector-section').hidden = isPresenceSensor)
+  ctx.doorWindowPerspectiveEditElement.classList.toggle('active', isEditingPerspective)
+  ctx.doorWindowPerspectiveEditElement.setAttribute('aria-pressed', String(isEditingPerspective))
+  ctx.doorWindowPerspectiveEditElement.textContent = '编辑透视'
+  ctx.doorWindowPerspectiveSaveElement.disabled = !isEditingPerspective
+  ctx.iconButtonMainHeadingElement.closest('.inspector-section').hidden = isPresenceSensor
   const iconButtonSectionElement = ctx.iconButtonIconButtonElement.closest('.inspector-section')
   iconButtonSectionElement.querySelector('h3').textContent = isPresenceSensor ? '显示颜色' : '图标'
   const iconPickerElement = ctx.iconButtonIconButtonElement.closest('.inspector-picker')
-  ;(iconPickerElement.hidden = isPresenceSensor),
-    (iconPickerElement.style.display = isPresenceSensor ? 'none' : ''),
-    (ctx.iconButtonFillSectionElement.hidden = isDeviceButton),
-    (ctx.iconButtonFrameSectionElement.hidden = isDeviceButton),
-    (ctx.iconButtonSoftLightSectionElement.hidden = isDeviceButton),
-    (ctx.iconButtonGlowSectionElement.hidden = isDeviceButton),
-    (ctx.iconButtonIconColorLabelElement.hidden = isPresenceSensor),
-    (ctx.iconButtonIconColorLabelElement.firstChild.textContent = isDeviceButton ? '关闭颜色' : '颜色'),
-    (ctx.deviceButtonIconVisibleElement.hidden = !isDeviceButton || isPresenceSensor),
-    (ctx.deviceButtonMainVisibleElement.hidden = !isDeviceButton),
-    (ctx.deviceButtonSecondaryVisibleElement.hidden = !isDeviceButton),
-    (ctx.deviceButtonIconOnColorLabelElement.hidden = !isDeviceButton),
-    (ctx.deviceButtonIconOnColorLabelElement.firstChild.textContent = isPresenceSensor
-      ? (
-          {
-            presence: '有人颜色',
-            'door-window': '打开颜色',
-            'water-leak': '水浸颜色',
-            smoke: '烟雾颜色',
-            'natural-gas': '天然气颜色',
-          } as any
-        )[sensorKind]
-      : '开启颜色'),
-    (ctx.deviceButtonBadgeColorLabelElement.hidden = !isDeviceButton || isPresenceSensor),
-    (ctx.deviceButtonBadgeOpacityLabelElement.hidden = !isDeviceButton || isPresenceSensor),
-    (ctx.iconButtonIconSizeLabelElement.hidden = isDeviceButton),
-    (ctx.deviceButtonSymbolSizeLabelElement.hidden = !isDeviceButton || isPresenceSensor),
-    (ctx.deviceButtonBadgeSizeLabelElement.hidden = !isDeviceButton || isPresenceSensor),
-    (ctx.deviceButtonStatePrecisionLabelElement.hidden = !isDeviceButton || isPresenceSensor),
-    (ctx.iconButtonIconLeftElement.closest('label').hidden = isPresenceSensor),
-    (ctx.iconButtonIconTopElement.closest('label').hidden = isPresenceSensor),
-    (ctx.iconButtonIconOffOpacityLabelElement.hidden = isDeviceButton),
-    (ctx.iconButtonIconOnOpacityLabelElement.hidden = isDeviceButton),
-    (ctx.iconButtonMainOffOpacityLabelElement.hidden = isDeviceButton),
-    (ctx.iconButtonMainOnOpacityLabelElement.hidden = isDeviceButton),
-    (ctx.iconButtonSecondaryOffOpacityLabelElement.hidden = isDeviceButton),
-    (ctx.iconButtonSecondaryOnOpacityLabelElement.hidden = isDeviceButton),
-    (ctx.iconButtonLabelElement.value = iconButtonProperties.label || ''),
-    ctx.syncPopupEntityPickerButton(iconButtonComponent),
-    ctx.renderEntityIconButtonPreview(iconButtonProperties.icon || ''),
-    (ctx.iconButtonIconColorElement.value =
-      iconButtonProperties.iconColor ||
-      (isPresenceSensor ? iconButtonProperties.clearColor : '') ||
-      iconButtonProperties.iconOffColor ||
-      iconButtonProperties.iconOnColor ||
-      '#d7d8da'),
-    setInspectorToggle(ctx.deviceButtonIconVisibleElement, iconButtonProperties.iconVisible !== false),
-    (ctx.deviceButtonIconOnColorElement.value =
-      sensorKind === 'water-leak'
-        ? iconButtonProperties.waterLeakColor || '#42c8ff'
-        : sensorKind === 'smoke'
-          ? iconButtonProperties.smokeColor || '#ffffff'
-          : sensorKind === 'natural-gas'
-            ? iconButtonProperties.naturalGasColor || '#ffb347'
-            : iconButtonProperties.iconOnColor ||
-              (isPresenceSensor ? iconButtonProperties.occupiedColor : '') ||
-              '#379bff'),
-    (ctx.deviceButtonBadgeColorElement.value = iconButtonProperties.badgeColor || '#5b5e66'),
-    (ctx.deviceButtonBadgeOpacityElement.value = roundField(Number(iconButtonProperties.badgeOpacity ?? 0.58) * 100)),
-    (ctx.deviceButtonBadgeSizeElement.value = roundField(
-      Number(iconButtonProperties.badgeSize ?? iconButtonProperties.iconSize ?? 28),
-    )),
-    (ctx.deviceButtonSymbolSizeElement.value = roundField(
-      Number(iconButtonProperties.symbolSize ?? Number(iconButtonProperties.iconSize ?? 28) * 0.5),
-    )),
-    (ctx.deviceButtonStatePrecisionElement.value = ['0', '1', '2', '3', '4'].includes(
-      String(iconButtonProperties.statePrecision),
-    )
-      ? String(iconButtonProperties.statePrecision)
-      : 'auto'),
-    (ctx.presenceHaloScaleXElement.value = roundField(
-      Number(iconButtonProperties.haloScaleX ?? iconButtonProperties.haloScale ?? 1) * 100,
-    )),
-    (ctx.presenceHaloScaleYElement.value = roundField(
-      Number(iconButtonProperties.haloScaleY ?? iconButtonProperties.haloScale ?? 1) * 100,
-    )),
-    (ctx.presenceHaloRotationElement.value = roundField(Number(iconButtonProperties.haloRotation ?? 0))),
-    (ctx.presenceHaloOpacityElement.value = roundField(Number(iconButtonProperties.haloOpacity ?? 1) * 100)),
-    (ctx.presencePersonScaleElement.value = roundField(Number(iconButtonProperties.personScale ?? 1) * 100)),
-    (ctx.presencePersonRotationElement.value = roundField(Number(iconButtonProperties.personRotation ?? 0))),
-    (ctx.presencePersonOpacityElement.value = roundField(Number(iconButtonProperties.personOpacity ?? 1) * 100)),
-    (ctx.presenceOrbitDurationElement.value = roundField(Number(iconButtonProperties.orbitDuration ?? 8))),
-    setInspectorToggle(ctx.presenceHaloVisibleElement, iconButtonProperties.haloVisible !== false),
-    setInspectorToggle(ctx.presencePersonVisibleElement, iconButtonProperties.personVisible !== false),
-    (ctx.iconButtonIconSizeElement.value = roundField(Number(iconButtonProperties.iconSize ?? 42))),
-    (ctx.iconButtonIconOffOpacityElement.value = roundField(Number(iconButtonProperties.iconOffOpacity ?? 1) * 100)),
-    (ctx.iconButtonIconOnOpacityElement.value = roundField(Number(iconButtonProperties.iconOnOpacity ?? 1) * 100)),
-    (ctx.iconButtonIconLeftElement.value = roundField(Number(iconButtonProperties.iconLeft ?? 50))),
-    (ctx.iconButtonIconTopElement.value = roundField(Number(iconButtonProperties.iconTop ?? 34))),
-    (ctx.iconButtonMainTextElement.value = iconButtonProperties.mainText || ''),
-    setInspectorToggle(ctx.deviceButtonMainVisibleElement, iconButtonProperties.mainTextVisible !== false),
-    (ctx.iconButtonSecondaryTextElement.value = iconButtonProperties.secondaryText || ''),
-    setInspectorToggle(ctx.deviceButtonSecondaryVisibleElement, iconButtonProperties.secondaryTextVisible !== false),
-    (ctx.iconButtonMainColorElement.value =
-      iconButtonProperties.mainColor ||
-      iconButtonProperties.mainOffColor ||
-      iconButtonProperties.mainOnColor ||
-      '#c7c8cb'),
-    (ctx.iconButtonSecondaryColorElement.value =
-      iconButtonProperties.secondaryColor ||
-      iconButtonProperties.secondaryOffColor ||
-      iconButtonProperties.secondaryOnColor ||
-      '#75777d'),
-    (ctx.iconButtonMainOffOpacityElement.value = roundField(Number(iconButtonProperties.mainOffOpacity ?? 1) * 100)),
-    (ctx.iconButtonMainOnOpacityElement.value = roundField(Number(iconButtonProperties.mainOnOpacity ?? 1) * 100)),
-    (ctx.iconButtonSecondaryOffOpacityElement.value = roundField(
-      Number(iconButtonProperties.secondaryOffOpacity ?? 1) * 100,
-    )),
-    (ctx.iconButtonSecondaryOnOpacityElement.value = roundField(
-      Number(iconButtonProperties.secondaryOnOpacity ?? 1) * 100,
-    )),
-    (ctx.iconButtonMainSizeElement.value = roundField(Number(iconButtonProperties.mainSize ?? 25))),
-    (ctx.iconButtonSecondarySizeElement.value = roundField(Number(iconButtonProperties.secondarySize ?? 10))),
-    (ctx.iconButtonMainWeightElement.value = roundField(normalizedFontWeight(iconButtonProperties.mainWeight, 0.25))),
-    (ctx.iconButtonSecondaryWeightElement.value = roundField(
-      normalizedFontWeight(iconButtonProperties.secondaryWeight, 0.18),
-    )),
-    (ctx.iconButtonMainSpacingElement.value = roundField(Number(iconButtonProperties.mainSpacing ?? 1))),
-    (ctx.iconButtonSecondarySpacingElement.value = roundField(Number(iconButtonProperties.secondarySpacing ?? 0.7))),
-    (ctx.iconButtonMainLeftElement.value = roundField(Number(iconButtonProperties.mainTextLeft ?? 9))),
-    (ctx.iconButtonMainTopElement.value = roundField(Number(iconButtonProperties.mainTextTop ?? 78))),
-    (ctx.iconButtonSecondaryLeftElement.value = roundField(Number(iconButtonProperties.secondaryTextLeft ?? 9))),
-    (ctx.iconButtonSecondaryTopElement.value = roundField(Number(iconButtonProperties.secondaryTextTop ?? 91))),
-    setInspectorToggle(ctx.iconButtonOnFillVisibleElement, iconButtonProperties.onFillVisible !== false),
-    (ctx.iconButtonOnFillColorElement.value = iconButtonProperties.onFillColor || '#dfb64f'),
-    (ctx.iconButtonOnFillStrengthElement.value = roundField(Number(iconButtonProperties.onFillStrength ?? 1) * 100)),
-    (ctx.iconButtonOnFillFadeDurationElement.value = roundField(
-      Number(iconButtonProperties.onFillFadeDuration ?? 0.3),
-    )),
-    setInspectorToggle(ctx.iconButtonFrameVisibleElement, iconButtonProperties.frameVisible !== false),
-    (ctx.iconButtonFrameWidthElement.value = roundField(Number(iconButtonProperties.frameWidth ?? 1))),
-    (ctx.iconButtonFrameAngleElement.value = roundField(Number(iconButtonProperties.frameAngle ?? 45))),
-    (ctx.iconButtonFrameOffOpacityElement.value = roundField(
-      Number(iconButtonProperties.frameOffOpacity ?? 0.8) * 100,
-    )),
-    (ctx.iconButtonFrameOnOpacityElement.value = roundField(Number(iconButtonProperties.frameOnOpacity ?? 1) * 100)),
-    (ctx.iconButtonCutCornerElement.value = roundField(Number(iconButtonProperties.cutCorner ?? 20))),
-    setInspectorToggle(ctx.iconButtonSoftLightVisibleElement, iconButtonProperties.softLightVisible !== false),
-    (ctx.iconButtonSoftLightColorElement.value = iconButtonProperties.softLightColor || '#ffffff'),
-    (ctx.iconButtonSoftLightStrengthElement.value = roundField(
-      Number(iconButtonProperties.softLightStrength ?? 1) * 100,
-    )),
-    (ctx.iconButtonSoftLightSizeElement.value = roundField(Number(iconButtonProperties.softLightSize ?? 1) * 100)),
-    (ctx.iconButtonSoftLightAngleElement.value = roundField(Number(iconButtonProperties.softLightAngle ?? 45))),
-    setInspectorToggle(ctx.iconButtonGlowVisibleElement, iconButtonProperties.glowVisible !== false),
-    (ctx.iconButtonGlowColorElement.value = iconButtonProperties.glowColor || '#ffffff'),
-    (ctx.iconButtonGlowStrengthElement.value = roundField(Number(iconButtonProperties.glowStrength ?? 1) * 100)),
-    (ctx.iconButtonGlowSizeElement.value = roundField(Number(iconButtonProperties.glowSize ?? 1) * 100)),
-    (ctx.iconButtonGlowAngleElement.value = roundField(Number(iconButtonProperties.glowAngle ?? 220))),
-    (ctx.iconButtonLeftElement.value = roundField(
-      clampNumber(
-        ((Number(iconButtonPosition.x || 0) + iconButtonWidthPx / 2) / iconButtonCanvasWidthPx) * 100,
-        0,
-        100,
-      ),
-    )),
-    (ctx.iconButtonTopElement.value = roundField(
-      clampNumber(
-        ((Number(iconButtonPosition.y || 0) + iconButtonHeightPx / 2) / iconButtonCanvasHeightPx) * 100,
-        0,
-        100,
-      ),
-    )),
-    (ctx.iconButtonWidthElement.value = roundField((iconButtonWidthPx / iconButtonCanvasWidthPx) * 100)),
-    (ctx.iconButtonHeightElement.value = roundField((iconButtonHeightPx / iconButtonCanvasHeightPx) * 100)),
-    (ctx.iconButtonScaleElement.value = roundField(Number(iconButtonComponent.style?.scale || 1) * 100)),
-    (ctx.iconButtonRotationElement.value = roundField(Number(iconButtonPosition.rotation || 0))),
-    isPresenceSensor &&
-      !ctx.iconButtonPreviewStateByComponentId.has(iconButtonComponent.id) &&
-      (ctx.iconButtonPreviewStateByComponentId.set(iconButtonComponent.id, 'on'),
-      ctx.editorRenderer?.setComponentPreviewState(iconButtonComponent.id, 'on'))
+  iconPickerElement.hidden = isPresenceSensor
+  iconPickerElement.style.display = isPresenceSensor ? 'none' : ''
+  ctx.iconButtonFillSectionElement.hidden = isDeviceButton
+  ctx.iconButtonFrameSectionElement.hidden = isDeviceButton
+  ctx.iconButtonSoftLightSectionElement.hidden = isDeviceButton
+  ctx.iconButtonGlowSectionElement.hidden = isDeviceButton
+  ctx.iconButtonIconColorLabelElement.hidden = isPresenceSensor
+  ctx.iconButtonIconColorLabelElement.firstChild.textContent = isDeviceButton ? '关闭颜色' : '颜色'
+  ctx.deviceButtonIconVisibleElement.hidden = !isDeviceButton || isPresenceSensor
+  ctx.deviceButtonMainVisibleElement.hidden = !isDeviceButton
+  ctx.deviceButtonSecondaryVisibleElement.hidden = !isDeviceButton
+  ctx.deviceButtonIconOnColorLabelElement.hidden = !isDeviceButton
+  ctx.deviceButtonIconOnColorLabelElement.firstChild.textContent = isPresenceSensor
+    ? (
+        {
+          presence: '有人颜色',
+          'door-window': '打开颜色',
+          'water-leak': '水浸颜色',
+          smoke: '烟雾颜色',
+          'natural-gas': '天然气颜色',
+        } as any
+      )[sensorKind]
+    : '开启颜色'
+  ctx.deviceButtonBadgeColorLabelElement.hidden = !isDeviceButton || isPresenceSensor
+  ctx.deviceButtonBadgeOpacityLabelElement.hidden = !isDeviceButton || isPresenceSensor
+  ctx.iconButtonIconSizeLabelElement.hidden = isDeviceButton
+  ctx.deviceButtonSymbolSizeLabelElement.hidden = !isDeviceButton || isPresenceSensor
+  ctx.deviceButtonBadgeSizeLabelElement.hidden = !isDeviceButton || isPresenceSensor
+  ctx.deviceButtonStatePrecisionLabelElement.hidden = !isDeviceButton || isPresenceSensor
+  ctx.iconButtonIconLeftElement.closest('label').hidden = isPresenceSensor
+  ctx.iconButtonIconTopElement.closest('label').hidden = isPresenceSensor
+  ctx.iconButtonIconOffOpacityLabelElement.hidden = isDeviceButton
+  ctx.iconButtonIconOnOpacityLabelElement.hidden = isDeviceButton
+  ctx.iconButtonMainOffOpacityLabelElement.hidden = isDeviceButton
+  ctx.iconButtonMainOnOpacityLabelElement.hidden = isDeviceButton
+  ctx.iconButtonSecondaryOffOpacityLabelElement.hidden = isDeviceButton
+  ctx.iconButtonSecondaryOnOpacityLabelElement.hidden = isDeviceButton
+  ctx.iconButtonLabelElement.value = iconButtonProperties.label || ''
+  ctx.syncPopupEntityPickerButton(iconButtonComponent)
+  ctx.renderEntityIconButtonPreview(iconButtonProperties.icon || '')
+  ctx.iconButtonIconColorElement.value =
+    iconButtonProperties.iconColor ||
+    (isPresenceSensor ? iconButtonProperties.clearColor : '') ||
+    iconButtonProperties.iconOffColor ||
+    iconButtonProperties.iconOnColor ||
+    '#d7d8da'
+  setInspectorToggle(ctx.deviceButtonIconVisibleElement, iconButtonProperties.iconVisible !== false)
+  ctx.deviceButtonIconOnColorElement.value =
+    sensorKind === 'water-leak'
+      ? iconButtonProperties.waterLeakColor || '#42c8ff'
+      : sensorKind === 'smoke'
+        ? iconButtonProperties.smokeColor || '#ffffff'
+        : sensorKind === 'natural-gas'
+          ? iconButtonProperties.naturalGasColor || '#ffb347'
+          : iconButtonProperties.iconOnColor ||
+            (isPresenceSensor ? iconButtonProperties.occupiedColor : '') ||
+            '#379bff'
+  ctx.deviceButtonBadgeColorElement.value = iconButtonProperties.badgeColor || '#5b5e66'
+  ctx.deviceButtonBadgeOpacityElement.value = roundField(Number(iconButtonProperties.badgeOpacity ?? 0.58) * 100)
+  ctx.deviceButtonBadgeSizeElement.value = roundField(
+    Number(iconButtonProperties.badgeSize ?? iconButtonProperties.iconSize ?? 28),
+  )
+  ctx.deviceButtonSymbolSizeElement.value = roundField(
+    Number(iconButtonProperties.symbolSize ?? Number(iconButtonProperties.iconSize ?? 28) * 0.5),
+  )
+  ctx.deviceButtonStatePrecisionElement.value = ['0', '1', '2', '3', '4'].includes(
+    String(iconButtonProperties.statePrecision),
+  )
+    ? String(iconButtonProperties.statePrecision)
+    : 'auto'
+  ctx.presenceHaloScaleXElement.value = roundField(
+    Number(iconButtonProperties.haloScaleX ?? iconButtonProperties.haloScale ?? 1) * 100,
+  )
+  ctx.presenceHaloScaleYElement.value = roundField(
+    Number(iconButtonProperties.haloScaleY ?? iconButtonProperties.haloScale ?? 1) * 100,
+  )
+  ctx.presenceHaloRotationElement.value = roundField(Number(iconButtonProperties.haloRotation ?? 0))
+  ctx.presenceHaloOpacityElement.value = roundField(Number(iconButtonProperties.haloOpacity ?? 1) * 100)
+  ctx.presencePersonScaleElement.value = roundField(Number(iconButtonProperties.personScale ?? 1) * 100)
+  ctx.presencePersonRotationElement.value = roundField(Number(iconButtonProperties.personRotation ?? 0))
+  ctx.presencePersonOpacityElement.value = roundField(Number(iconButtonProperties.personOpacity ?? 1) * 100)
+  ctx.presenceOrbitDurationElement.value = roundField(Number(iconButtonProperties.orbitDuration ?? 8))
+  setInspectorToggle(ctx.presenceHaloVisibleElement, iconButtonProperties.haloVisible !== false)
+  setInspectorToggle(ctx.presencePersonVisibleElement, iconButtonProperties.personVisible !== false)
+  ctx.iconButtonIconSizeElement.value = roundField(Number(iconButtonProperties.iconSize ?? 42))
+  ctx.iconButtonIconOffOpacityElement.value = roundField(Number(iconButtonProperties.iconOffOpacity ?? 1) * 100)
+  ctx.iconButtonIconOnOpacityElement.value = roundField(Number(iconButtonProperties.iconOnOpacity ?? 1) * 100)
+  ctx.iconButtonIconLeftElement.value = roundField(Number(iconButtonProperties.iconLeft ?? 50))
+  ctx.iconButtonIconTopElement.value = roundField(Number(iconButtonProperties.iconTop ?? 34))
+  ctx.iconButtonMainTextElement.value = iconButtonProperties.mainText || ''
+  setInspectorToggle(ctx.deviceButtonMainVisibleElement, iconButtonProperties.mainTextVisible !== false)
+  ctx.iconButtonSecondaryTextElement.value = iconButtonProperties.secondaryText || ''
+  setInspectorToggle(ctx.deviceButtonSecondaryVisibleElement, iconButtonProperties.secondaryTextVisible !== false)
+  ctx.iconButtonMainColorElement.value =
+    iconButtonProperties.mainColor || iconButtonProperties.mainOffColor || iconButtonProperties.mainOnColor || '#c7c8cb'
+  ctx.iconButtonSecondaryColorElement.value =
+    iconButtonProperties.secondaryColor ||
+    iconButtonProperties.secondaryOffColor ||
+    iconButtonProperties.secondaryOnColor ||
+    '#75777d'
+  ctx.iconButtonMainOffOpacityElement.value = roundField(Number(iconButtonProperties.mainOffOpacity ?? 1) * 100)
+  ctx.iconButtonMainOnOpacityElement.value = roundField(Number(iconButtonProperties.mainOnOpacity ?? 1) * 100)
+  ctx.iconButtonSecondaryOffOpacityElement.value = roundField(
+    Number(iconButtonProperties.secondaryOffOpacity ?? 1) * 100,
+  )
+  ctx.iconButtonSecondaryOnOpacityElement.value = roundField(Number(iconButtonProperties.secondaryOnOpacity ?? 1) * 100)
+  ctx.iconButtonMainSizeElement.value = roundField(Number(iconButtonProperties.mainSize ?? 25))
+  ctx.iconButtonSecondarySizeElement.value = roundField(Number(iconButtonProperties.secondarySize ?? 10))
+  ctx.iconButtonMainWeightElement.value = roundField(normalizedFontWeight(iconButtonProperties.mainWeight, 0.25))
+  ctx.iconButtonSecondaryWeightElement.value = roundField(
+    normalizedFontWeight(iconButtonProperties.secondaryWeight, 0.18),
+  )
+  ctx.iconButtonMainSpacingElement.value = roundField(Number(iconButtonProperties.mainSpacing ?? 1))
+  ctx.iconButtonSecondarySpacingElement.value = roundField(Number(iconButtonProperties.secondarySpacing ?? 0.7))
+  ctx.iconButtonMainLeftElement.value = roundField(Number(iconButtonProperties.mainTextLeft ?? 9))
+  ctx.iconButtonMainTopElement.value = roundField(Number(iconButtonProperties.mainTextTop ?? 78))
+  ctx.iconButtonSecondaryLeftElement.value = roundField(Number(iconButtonProperties.secondaryTextLeft ?? 9))
+  ctx.iconButtonSecondaryTopElement.value = roundField(Number(iconButtonProperties.secondaryTextTop ?? 91))
+  setInspectorToggle(ctx.iconButtonOnFillVisibleElement, iconButtonProperties.onFillVisible !== false)
+  ctx.iconButtonOnFillColorElement.value = iconButtonProperties.onFillColor || '#dfb64f'
+  ctx.iconButtonOnFillStrengthElement.value = roundField(Number(iconButtonProperties.onFillStrength ?? 1) * 100)
+  ctx.iconButtonOnFillFadeDurationElement.value = roundField(Number(iconButtonProperties.onFillFadeDuration ?? 0.3))
+  setInspectorToggle(ctx.iconButtonFrameVisibleElement, iconButtonProperties.frameVisible !== false)
+  ctx.iconButtonFrameWidthElement.value = roundField(Number(iconButtonProperties.frameWidth ?? 1))
+  ctx.iconButtonFrameAngleElement.value = roundField(Number(iconButtonProperties.frameAngle ?? 45))
+  ctx.iconButtonFrameOffOpacityElement.value = roundField(Number(iconButtonProperties.frameOffOpacity ?? 0.8) * 100)
+  ctx.iconButtonFrameOnOpacityElement.value = roundField(Number(iconButtonProperties.frameOnOpacity ?? 1) * 100)
+  ctx.iconButtonCutCornerElement.value = roundField(Number(iconButtonProperties.cutCorner ?? 20))
+  setInspectorToggle(ctx.iconButtonSoftLightVisibleElement, iconButtonProperties.softLightVisible !== false)
+  ctx.iconButtonSoftLightColorElement.value = iconButtonProperties.softLightColor || '#ffffff'
+  ctx.iconButtonSoftLightStrengthElement.value = roundField(Number(iconButtonProperties.softLightStrength ?? 1) * 100)
+  ctx.iconButtonSoftLightSizeElement.value = roundField(Number(iconButtonProperties.softLightSize ?? 1) * 100)
+  ctx.iconButtonSoftLightAngleElement.value = roundField(Number(iconButtonProperties.softLightAngle ?? 45))
+  setInspectorToggle(ctx.iconButtonGlowVisibleElement, iconButtonProperties.glowVisible !== false)
+  ctx.iconButtonGlowColorElement.value = iconButtonProperties.glowColor || '#ffffff'
+  ctx.iconButtonGlowStrengthElement.value = roundField(Number(iconButtonProperties.glowStrength ?? 1) * 100)
+  ctx.iconButtonGlowSizeElement.value = roundField(Number(iconButtonProperties.glowSize ?? 1) * 100)
+  ctx.iconButtonGlowAngleElement.value = roundField(Number(iconButtonProperties.glowAngle ?? 220))
+  ctx.iconButtonLeftElement.value = roundField(
+    clampNumber(((Number(iconButtonPosition.x || 0) + iconButtonWidthPx / 2) / iconButtonCanvasWidthPx) * 100, 0, 100),
+  )
+  ctx.iconButtonTopElement.value = roundField(
+    clampNumber(
+      ((Number(iconButtonPosition.y || 0) + iconButtonHeightPx / 2) / iconButtonCanvasHeightPx) * 100,
+      0,
+      100,
+    ),
+  )
+  ctx.iconButtonWidthElement.value = roundField((iconButtonWidthPx / iconButtonCanvasWidthPx) * 100)
+  ctx.iconButtonHeightElement.value = roundField((iconButtonHeightPx / iconButtonCanvasHeightPx) * 100)
+  ctx.iconButtonScaleElement.value = roundField(Number(iconButtonComponent.style?.scale || 1) * 100)
+  ctx.iconButtonRotationElement.value = roundField(Number(iconButtonPosition.rotation || 0))
+  isPresenceSensor &&
+    !ctx.iconButtonPreviewStateByComponentId.has(iconButtonComponent.id) &&
+    (ctx.iconButtonPreviewStateByComponentId.set(iconButtonComponent.id, 'on'),
+    ctx.editorRenderer?.setComponentPreviewState(iconButtonComponent.id, 'on'))
   const iconPreviewState = ctx.iconButtonPreviewStateByComponentId.get(iconButtonComponent.id) || 'auto'
   for (const iconPreviewStateButtonElement of ctx.iconButtonPreviewStateElement.querySelectorAll(
     '[data-icon-button-preview]',
   )) {
     const isPreviewStateActive = iconPreviewStateButtonElement.dataset.iconButtonPreview === iconPreviewState
-    iconPreviewStateButtonElement.classList.toggle('active', isPreviewStateActive),
-      iconPreviewStateButtonElement.setAttribute('aria-pressed', String(isPreviewStateActive))
+    iconPreviewStateButtonElement.classList.toggle('active', isPreviewStateActive)
+    iconPreviewStateButtonElement.setAttribute('aria-pressed', String(isPreviewStateActive))
   }
   const isIconButtonMultiSelection = ctx.selectedComponentIdsSet.size > 1
   for (const iconSizeInputElement of [ctx.iconButtonWidthElement, ctx.iconButtonHeightElement])
     iconSizeInputElement.disabled = isIconButtonMultiSelection
-  ;(ctx.iconButtonRotationElement.disabled = false), (ctx.iconButtonScaleElement.disabled = false)
+  ctx.iconButtonRotationElement.disabled = false
+  ctx.iconButtonScaleElement.disabled = false
   const iconButtonReplaceableCount = ctx.findReplaceableComponents(iconButtonComponent).length,
     iconButtonApplyTargetCount = ctx.appliedStylePropertyKey(iconButtonComponent).length
-  ;(ctx.iconButtonApplyStyleElement.disabled = !iconButtonReplaceableCount || !iconButtonApplyTargetCount),
-    (ctx.iconButtonApplyCountElement.textContent = iconButtonApplyTargetCount + ' 项修改'),
-    (ctx.iconButtonApplyStyleElement.textContent = '一键应用到同类型控件'),
-    ctx.syncComponentActionControls(iconButtonComponent, ctx.iconButtonActionControlsElement)
+  ctx.iconButtonApplyStyleElement.disabled = !iconButtonReplaceableCount || !iconButtonApplyTargetCount
+  ctx.iconButtonApplyCountElement.textContent = iconButtonApplyTargetCount + ' 项修改'
+  ctx.iconButtonApplyStyleElement.textContent = '一键应用到同类型控件'
+  ctx.syncComponentActionControls(iconButtonComponent, ctx.iconButtonActionControlsElement)
 }

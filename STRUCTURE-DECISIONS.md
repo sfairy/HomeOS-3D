@@ -44,10 +44,11 @@
 - **不能只改一处** —— 判据漂移会让开发态与线上落到不同档位。已有守卫：
   `bun run check:scene-depth-drift`（已并入 `gate:static` 的 contract 组）。
 
-### 2.3 `modules/interaction3d/`（后端唯一一个「只有一名成员」的顶层包）
+### 2.3 `modules/interaction3d/` 已迁入 `domains/interaction3d/`
 
-它对应公开 URL 段 `/api/v1/modules/interaction3d/`，目录名与 URL 段一致反而是线索。
-并入 `domains/` 会让「名字里的 modules 到底指 URL 还是分层」更难分辨。
+后端已不再保留顶层 `modules/` 包（旧目录与 `__pycache__` 已清除），实现全部位于
+`domains/interaction3d/`。**公开 URL 契约不变**：`/api/v1/modules/interaction3d/` 与
+`manifest.json` 中的入口路径保持原样，目录名只是内部实现位置，不再作为 URL 线索。
 
 ### 2.4 文件 `X.ts` 与目录 `X/` 并存的四处
 
@@ -77,31 +78,41 @@
 
 全仓一致，无需改动。
 
-## 三、刻意没拆的循环依赖
+## 三、循环依赖现状（2026-12 重构后）
 
 分析依赖图时要把「运行期环」与「仅类型环」分开：后者由 `import type` 形成，
-编译后整条消失，不参与求值顺序，**属良性**。剩下的运行期环都有明确理由：
+编译后整条消失，不参与求值顺序，但仍应尽量以 `types.ts` / `contracts.ts` 拆平，
+避免类型边把无运行时关系的模块捆在一起。
 
-| 环 | 为什么留着 |
-| --- | --- |
-| `kernel/config/frontend-config` ↔ `kernel/http/{client,index,system-api}` | 唯一的破环方式是让「公开配置拉取」绕开带 CSRF / traceId / 错误映射的客户端，自己写一份裸 fetch。这是应用**启动路径**上最关键的一段，为消除一个图论环去重写 HTTP 语义，风险远大于收益。现状用 `await import()` 延迟到客户端初始化之后，注释已写明 |
-| `studio/runtime/{airer,climate,cover,device,fan,panels,speaker,television}`（8 文件） | 互引的是「设备面板 ↔ 通用面板」的运行时注册表。拆它需要先抽共享注册表接口，属独立设计议题；且该目录文件名是公开 URL，不能顺手改名 |
-| `studio/app/renderer/panel-renderer` 等 25 文件 | 面板渲染器与各接缝互引。切口（注册表接口）尚未收敛，**强行拆会把一次可回滚的改名变成一次不可回滚的架构改动** |
-| `studio/app/state/*.store` ↔ `chrome/*.vue` ↔ `entries/*.vue` | 视图层与 store 互引，修法是把 store 的视图依赖改成事件/注入。属独立议题 |
-| 其余 2 文件环（`editor-3d ↔ light-toolbar`、`wiring ↔ workspace`、`security-state ↔ view`） | 每次都要先判断「谁才是真正的上游」，没有机械改法；已逐条列在报告里 |
+本轮重构后，以下图均为 **0 SCC**，`node ops/checks/architecture/import-cycles.mjs`
+在门禁中持续校验（含 Python 领域包级/模块级 SCC、主店与 shared-py，以及前端 TS/Vue
+运行时/类型全图）：
+
+- 原先「刻意保留」的 5 组前端运行期环（`frontend-config` ↔ `http`、runtime 8 面板、
+  panel-renderer registry 16 文件、panel-renderer 6 文件核心、视图 ↔ Store、材料主题、
+  `editor-3d ↔ light-toolbar`、`preview-style ↔ material-theme-binding`、
+  `security use-security-data ↔ view`）已通过 `contracts.ts` / `types.ts` /
+  状态叶子模块与原型注入全部切开；
+- 后端 11 个领域包级 SCC 已通过 `domains/contracts/` 与 `platform` 下沉切断，
+  `domains/**` 不再导入 `api/**` / `api_payloads` / `dependencies` / `realtime/**`，
+  `platform/**`、`realtime/**`、`panel/**` 不再反向导入 `domains/**`；
+- 主店 `api.setup` ↔ `api.store.auth` 包级双向依赖已通过 `core/account_sync.py`、
+  `core/sessions.py`、`services/*` 下沉消除。
+
+今后新增运行期环直接视为回归，不再保留白名单；接口共享请放到 contracts/types
+叶子模块或注入回调，而不是依赖延迟 `import()` 掩盖方向。
 
 ## 四、刻意没做的事
 
-- **不拆 godfile**（`authoring/app-boot.ts` 5921 行等 8 个 3000+ 行文件）。与改名混做时
-  失败无法定位，且本仓库明文拒绝以行数取证。独立议题。
+- **godfile 仍需按职责持续拆分**：本轮已把跨域共享逻辑抽到 `contracts.ts`/`types.ts` 与独立叶子模块，
+  但 `authoring/render.ts`、`authoring/app-boot.ts`、`runtime/core/stage.ts` 等超大编排文件仍存在；
+  后续应按职责继续拆出子模块，本仓库不以行数作为唯一判据，也不机械整文件复制。
 - **不全量清 `as xxx2` 别名**（1194 处 / 147 文件）。根因是 godfile 的同名导出扇出，
   不拆 godfile 就清不掉；只在改名恰好消除冲突时顺带清。
 - **不新增命名 / 行数 / 依赖方向 CI 门禁**。`README.md` 已记录理由：门槛只能靠不断
   重录基线维持。
-- **不删除 3 个后端零引用模块**（`homeos-store/.../ops/net_probe.py`、
-  `domains/system/network_info.py`、`platform/core/http/deps.py`）。静态扫描确认无人
-  import，但后端删除没有前端那样的 `typecheck` 兜底；它们的价值是「提示曾有一份
-  同名实现被搬走」。要删请单独提交并跑 `check:selftests` + 启动。
+- 后端零引用模块已按工作包 A 清理；后续删除请继续配合 `check:pyright`、`check:selftests`
+  与启动验证，避免动态入口或装饰器注册被误删。
   —— **2026-12-05 已按这条要求删除**，单独提交、`check:selftests` 75/75 与逐模块
   import 冒烟都过了，判据见 §十。
 - **不改深层相对路径**（仅 6 个文件）。

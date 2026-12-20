@@ -117,18 +117,3 @@ export function revisionedMediaArtwork(url: string, attributes: any): string {
   }
   return url + `${url.includes('?') ? '&' : '?'}hb_i3d=${(hash >>> 0).toString(36)}`
 }
-
-/** 兼容旧调用名的辅助判断。 */
-export function mediaServiceAvailability(attributes: any) {
-  const flags = Number(attributes?.supported_features) || 0
-  const has = (feature: SpeakerFeatureName) => (flags & SPEAKER_FEATURES[feature]) !== 0
-  return {
-    canSetVolume: has('volume_set') || has('volume_up'),
-    canMute: has('volume_mute'),
-    canPlay: has('media_play'),
-    canPause: has('media_pause'),
-    canStop: has('media_stop'),
-    canNext: has('media_next_track'),
-    canPrevious: has('media_previous_track'),
-  }
-}

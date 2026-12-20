@@ -102,7 +102,8 @@ export function historyChangePreviewScope(
       sceneContentKey({ items: previousItem ? [previousItem] : [] }) !==
       sceneContentKey({ items: nextItem ? [nextItem] : [] })
     ) {
-      previousItem && scopes.add(itemScope(previousItem)), nextItem && scopes.add(itemScope(nextItem))
+      previousItem && scopes.add(itemScope(previousItem))
+      nextItem && scopes.add(itemScope(nextItem))
     }
   }
   if (!scopes.size) return 'all'

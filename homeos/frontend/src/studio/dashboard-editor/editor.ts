@@ -119,7 +119,10 @@ export function nextTemplateInstanceName(existingComponents: any, candidateName:
   if (!labelSet.has(candidateName)) return candidateName
   let deduplicatedName = candidateName + '_副本',
     dedupIndex = 2
-  for (; labelSet.has(deduplicatedName); ) (deduplicatedName = candidateName + '_副本' + dedupIndex), (dedupIndex += 1)
+  for (; labelSet.has(deduplicatedName); ) {
+    deduplicatedName = candidateName + '_副本' + dedupIndex
+    dedupIndex += 1
+  }
   return deduplicatedName
 }
 export function groupNameForCollection(groupComponents: any, baseGroupName = '组合') {
@@ -144,7 +147,10 @@ function copiedComponentLabel(sourceComponent: any, siblingComponents: any) {
     )
   let copiedName = cleanedLabel + '_副本',
     copyIndex = 2
-  for (; siblingLabelSet.has(copiedName); ) (copiedName = cleanedLabel + '_副本' + copyIndex), (copyIndex += 1)
+  for (; siblingLabelSet.has(copiedName); ) {
+    copiedName = cleanedLabel + '_副本' + copyIndex
+    copyIndex += 1
+  }
   return copiedName
 }
 export function applyCollectionLayerOrder(orderedComponents: any) {
@@ -273,29 +279,29 @@ export function deferHiddenEditorDialogs(dialogElements = document.querySelector
       ensureAttached = () => {
         dialogElement.isConnected || document.body.append(dialogElement)
       }
-    ;(dialogElement.show = (...showArguments) => (ensureAttached(), originalShow(...showArguments))),
-      (dialogElement.showModal = (...showModalArguments) => {
-        ensureAttached()
-        originalShowModal(...showModalArguments)
-        // 初始焦点：优先落到首个可编辑字段，避免打开编辑类弹窗时停在右上角关闭按钮。
-        window.requestAnimationFrame(() => {
-          if (!dialogElement.open) return
-          const active = document.activeElement
-          const firstField = dialogElement.querySelector<HTMLElement>(
-            'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])',
-          )
-          const activeIsClose = active instanceof Element && active.matches('.dialog-close, .icon-button')
-          if (firstField && (!dialogElement.contains(active) || active === dialogElement || activeIsClose)) {
-            firstField.focus({ preventScroll: true })
-          }
-        })
-      }),
-      dialogElement.addEventListener('close', () => {
-        window.requestAnimationFrame(() => {
-          !dialogElement.open && dialogElement.isConnected && dialogElement.remove()
-        })
-      }),
-      dialogElement.remove()
+    dialogElement.show = (...showArguments) => (ensureAttached(), originalShow(...showArguments))
+    dialogElement.showModal = (...showModalArguments) => {
+      ensureAttached()
+      originalShowModal(...showModalArguments)
+      // 初始焦点：优先落到首个可编辑字段，避免打开编辑类弹窗时停在右上角关闭按钮。
+      window.requestAnimationFrame(() => {
+        if (!dialogElement.open) return
+        const active = document.activeElement
+        const firstField = dialogElement.querySelector<HTMLElement>(
+          'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])',
+        )
+        const activeIsClose = active instanceof Element && active.matches('.dialog-close, .icon-button')
+        if (firstField && (!dialogElement.contains(active) || active === dialogElement || activeIsClose)) {
+          firstField.focus({ preventScroll: true })
+        }
+      })
+    }
+    dialogElement.addEventListener('close', () => {
+      window.requestAnimationFrame(() => {
+        !dialogElement.open && dialogElement.isConnected && dialogElement.remove()
+      })
+    })
+    dialogElement.remove()
   }
 }
 export function installSettingsDialogBackdropGuard() {
@@ -308,18 +314,18 @@ export function installSettingsDialogBackdropGuard() {
       targetDialog && backdropPointerState.set(targetDialog, pointerTarget === targetDialog)
     },
     true,
-  ),
-    document.addEventListener(
-      'click',
-      (clickEvent) => {
-        const clickedDialog = clickEvent.target
-        if (!(clickedDialog instanceof HTMLDialogElement) || !clickedDialog.matches('.settings-dialog')) return
-        const pointerStartedOnBackdrop = backdropPointerState.get(clickedDialog)
-        backdropPointerState.delete(clickedDialog),
-          pointerStartedOnBackdrop === false && (clickEvent.preventDefault(), clickEvent.stopImmediatePropagation())
-      },
-      true,
-    )
+  )
+  document.addEventListener(
+    'click',
+    (clickEvent) => {
+      const clickedDialog = clickEvent.target
+      if (!(clickedDialog instanceof HTMLDialogElement) || !clickedDialog.matches('.settings-dialog')) return
+      const pointerStartedOnBackdrop = backdropPointerState.get(clickedDialog)
+      backdropPointerState.delete(clickedDialog),
+        pointerStartedOnBackdrop === false && (clickEvent.preventDefault(), clickEvent.stopImmediatePropagation())
+    },
+    true,
+  )
 }
 
 const selectedProjectStorageKey = 'homeos:editor:selected-project'
@@ -356,12 +362,14 @@ export function uniquePagePath(pages: any, pageName: any, excludedPath = '') {
 }
 export function clonePageWithFreshIds(sourcePage: any, newPageName: any, existingPages: any[] = []) {
   const clonedPage = clone(sourcePage)
-  ;(clonedPage.id = newId('page')),
-    (clonedPage.name = newPageName),
-    (clonedPage.path = uniquePagePath(existingPages, newPageName))
+  clonedPage.id = newId('page')
+  clonedPage.name = newPageName
+  clonedPage.path = uniquePagePath(existingPages, newPageName)
   const assignFreshComponentIds = (components: any) => {
-    for (const component of components || [])
-      (component.id = newId('component')), assignFreshComponentIds(component.children)
+    for (const component of components || []) {
+      component.id = newId('component')
+      assignFreshComponentIds(component.children)
+    }
   }
   return (assignFreshComponentIds(clonedPage.components), clonedPage)
 }
@@ -486,7 +494,8 @@ export function createRecoveryWriter(
   // : 已经提示过「本机快照写不进去」的项目：避免每次防抖刷新都弹一次。
   const notifiedFailureProjectIds = new Set<string>()
   const flushPendingSnapshot = () => {
-    timeoutId !== null && clearTimer(timeoutId), (timeoutId = null)
+    timeoutId !== null && clearTimer(timeoutId)
+    timeoutId = null
     const flushedSnapshot = pendingSnapshot
     pendingSnapshot = null
     if (!flushedSnapshot) return
@@ -504,9 +513,9 @@ export function createRecoveryWriter(
   }
   return {
     schedule(incomingSnapshot: any) {
-      pendingSnapshot && pendingSnapshot.projectId !== incomingSnapshot.projectId && flushPendingSnapshot(),
-        (pendingSnapshot = incomingSnapshot),
-        timeoutId === null && (timeoutId = setTimer(flushPendingSnapshot, delayMs))
+      pendingSnapshot && pendingSnapshot.projectId !== incomingSnapshot.projectId && flushPendingSnapshot()
+      pendingSnapshot = incomingSnapshot
+      timeoutId === null && (timeoutId = setTimer(flushPendingSnapshot, delayMs))
     },
     flush: flushPendingSnapshot,
     cancel(projectId: any) {
@@ -527,8 +536,8 @@ export function editorComponentEntries(editorDocument: any) {
         scope: scope,
         pagePath: pagePath,
         parentId: parentId,
-      }),
-        orderKeys.push(scope + ':' + (pagePath || '') + ':' + (parentId || '') + ':' + componentId)
+      })
+      orderKeys.push(scope + ':' + (pagePath || '') + ':' + (parentId || '') + ':' + componentId)
       for (const nestedComponent of component.children || [])
         collectComponent(nestedComponent, scope, pagePath, componentId)
     }
@@ -627,6 +636,7 @@ export function recordRecoverySaveAttempt(
 export function resolveUnsavedRecovery(
   recovery: any,
   loadedProject: any,
+  precomputedLoadedSignature: any = null,
 ): { status: 'discard' | 'restore' | 'restored' | 'conflict'; recovery: any } {
   if (
     !recovery?.document ||
@@ -634,7 +644,7 @@ export function resolveUnsavedRecovery(
     recovery.document.projectId !== loadedProject?.document?.projectId
   )
     return { status: 'discard', recovery: null }
-  const loadedSignature = documentSignature(loadedProject.document)
+  const loadedSignature = precomputedLoadedSignature ?? documentSignature(loadedProject.document)
   if (documentSignature(recovery.document) === loadedSignature) return { status: 'discard', recovery: null }
   const popupRevisionMatches =
     recovery.globalPopupRevision == null || recovery.globalPopupRevision === loadedProject.globalPopupRevision

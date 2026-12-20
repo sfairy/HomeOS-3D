@@ -150,8 +150,10 @@ export function createOverviewDetail({
         return originalRender.apply(this, renderArgs)
       } finally {
         restoreSavedGeometries()
-        for (const [restoreMesh, restoreSavedGeometry, restoreOriginalGeometry] of savedGeometrySnapshot)
-          savedGeometryByMesh.set(restoreMesh, restoreSavedGeometry), (restoreMesh.geometry = restoreOriginalGeometry)
+        for (const [restoreMesh, restoreSavedGeometry, restoreOriginalGeometry] of savedGeometrySnapshot) {
+          savedGeometryByMesh.set(restoreMesh, restoreSavedGeometry)
+          restoreMesh.geometry = restoreOriginalGeometry
+        }
       }
     }),
     (renderer.renderBufferDirect = function (
@@ -209,7 +211,8 @@ export function createOverviewDetail({
           (stats.enabled = isEnabled()),
           !(isDisposed || beginCamera !== getCamera() || !stats.enabled))
         ) {
-          renderer.getDrawingBufferSize(drawingBufferSize), frameCount++
+          renderer.getDrawingBufferSize(drawingBufferSize)
+          frameCount++
           for (const { mesh: candidateMesh, floor: candidateFloorId } of simplifiableMeshes) {
             if (!renderedGeometrySet.has(candidateMesh.geometry)) continue
             let isVisible = true
@@ -237,23 +240,23 @@ export function createOverviewDetail({
               continue
             }
             const originalMeshGeometry = candidateMesh.geometry
-            savedGeometryByMesh.set(candidateMesh, originalMeshGeometry),
-              (candidateMesh.geometry = detailGeometry),
-              stats.meshes++,
-              (stats.savedTriangles += (originalMeshGeometry.index.count - detailGeometry.index.count) / 3)
+            savedGeometryByMesh.set(candidateMesh, originalMeshGeometry)
+            candidateMesh.geometry = detailGeometry
+            stats.meshes++
+            stats.savedTriangles += (originalMeshGeometry.index.count - detailGeometry.index.count) / 3
           }
           stats.active = stats.meshes > 0
         }
       },
       dispose() {
-        ;(isDisposed = true),
-          restoreSavedGeometries(),
-          reflectionDetail.dispose(),
-          (simplifiableMeshes = []),
-          metricByFloorId.clear(),
-          renderer.domElement?.removeEventListener?.('webglcontextlost', resetRenderedGeometrySet),
-          (renderer.render = originalRender),
-          (renderer.renderBufferDirect = originalRenderBufferDirect)
+        isDisposed = true
+        restoreSavedGeometries()
+        reflectionDetail.dispose()
+        simplifiableMeshes = []
+        metricByFloorId.clear()
+        renderer.domElement?.removeEventListener?.('webglcontextlost', resetRenderedGeometrySet)
+        renderer.render = originalRender
+        renderer.renderBufferDirect = originalRenderBufferDirect
       },
     }
   )

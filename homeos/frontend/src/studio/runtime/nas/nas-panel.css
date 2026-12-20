@@ -103,53 +103,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
-.i3d-nas-metric {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  position: relative;
-  overflow: hidden;
-  padding: 8px;
-  border: 1px solid var(--wk-line-soft, rgba(255, 255, 255, 0.07));
-  border-radius: 10px;
-  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
-}
-.i3d-nas-metric.is-wide {
-  grid-column: 1 / -1;
-}
-.i3d-nas-metric span {
-  min-width: 0;
-  color: var(--wk-muted, #8794a1);
-  font-size: 11px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.i3d-nas-metric strong {
-  flex: none;
-  max-width: 70%;
-  margin-left: auto;
-  text-align: right;
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 550;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.i3d-nas-metric.is-warning strong {
-  color: var(--wk-accent-text, #ffc071);
-}
-.i3d-nas-metric.is-unavailable strong {
-  color: var(--wk-muted-dim, #6f7d88);
-}
 .i3d-nas-meta {
   flex-shrink: 0;
   margin: 0 0 0 auto;
   font-size: 11px;
   color: var(--wk-muted, #8794a1);
   white-space: nowrap;
-}
-@media (prefers-reduced-motion: reduce) {
 }

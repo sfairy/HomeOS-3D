@@ -157,18 +157,6 @@ class MaterialThemeConflict(Exception):
         super().__init__(api_error("MATERIAL_THEME_REVISION_CONFLICT"))
 
 
-def texture_ids(theme: dict[str, Any] | None) -> set[str]:
-    """主题里引用到的贴图 id 集合（引用计数用）。"""
-    ids: set[str] = set()
-    slots = (theme or {}).get("slots")
-    if not isinstance(slots, dict):
-        return ids
-    for slot in slots.values():
-        if isinstance(slot, dict):
-            texture_id = slot.get("textureId")
-            if isinstance(texture_id, str) and texture_id:
-                ids.add(texture_id)
-    return ids
 
 
 def _valid_value(key: str, value: object) -> bool:

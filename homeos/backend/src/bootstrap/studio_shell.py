@@ -33,6 +33,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from homeos_shared.http_cache import etag_matches
 
+from ..platform.core.http.cache_policy import IMMUTABLE_PRIVATE_CACHE
 from ..platform.core.http.frontend_resources import (
     read_resource_asset_versions,
     read_resource_revision,
@@ -194,8 +195,6 @@ def _is_revalidatable_private_asset(path: str) -> bool:
     )
 
 
-#: 内容寻址产物的长缓存头。``private`` 是因为这些资源受登录门禁保护，不允许共享代理缓存；``immutable`` 告诉浏览器连校验都不必发。
-IMMUTABLE_PRIVATE_CACHE = "private, max-age=31536000, immutable"
 
 #: Vite 产物文件名尾部的内容哈希（默认 8 位 base64url），如 ``index-B0RLp9B5.js``。必须精确 8 位：``homeos-mark-white-orange.svg`` 这类手工命名也会带长尾巴。
 _HASHED_BUILD_ASSET = re.compile(
@@ -267,14 +266,6 @@ def _is_immutable_asset(path: str) -> bool:
         return True
     return bool(path.startswith("/static/assets/") and _HASHED_BUILD_ASSET.search(path))
 
-
-def _etag_matches(request: Request, response: Response) -> bool:
-    """GET/HEAD 校验器是否命中此可缓存响应（实现见 ``homeos_shared.http_cache``）。
-
-    交互模块资源经普通 API 路由返回 ``FileResponse``（不是 ``StaticFiles``），
-    协商由本函数补上；放在授权中间件之后，过期的私有缓存条目就不会把未授权请求变成 304。
-    """
-    return etag_matches(request, response)
 
 #: 内嵌网页反代的 HTML 响应 CSP。两条必须同时成立的约束。
 EMBED_PROXY_HTML_CSP_TEMPLATE = (
@@ -469,7 +460,7 @@ class ProtectAssetsMiddleware:
                     revision = self._load_resource_revision()
                     asset_versions = self._load_resource_asset_versions()
                 _apply_cache_headers(request, response, revision, asset_versions)
-                if _etag_matches(request, response) and response.headers.get(
+                if etag_matches(request, response) and response.headers.get(
                     "cache-control", ""
                 ).startswith("private, no-cache"):
                     headers = {

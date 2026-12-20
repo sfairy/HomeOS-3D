@@ -24,11 +24,12 @@ function createRangehoodSuction(THREE: any) {
         lateralOffset = THREE.MathUtils.lerp(bottomOffset, topOffset, smoothT),
         depthOffset = THREE.MathUtils.lerp(bottomDepth, topDepth, smoothT),
         yPosition = -0.54 + sampleRatio * 0.56
-      for (const side of [-1, 1])
-        positionValues.push(lateralOffset, yPosition, depthOffset),
-          uvValues.push((side + 1) / 2, sampleRatio),
-          sideValues.push(side),
-          phaseValues.push(stripeIndex * 0.371)
+      for (const side of [-1, 1]) {
+        positionValues.push(lateralOffset, yPosition, depthOffset)
+        uvValues.push((side + 1) / 2, sampleRatio)
+        sideValues.push(side)
+        phaseValues.push(stripeIndex * 0.371)
+      }
       if (sampleIndex < 56) {
         const baseIndex = stripeStartVertex + sampleIndex * 2
         indexValues.push(baseIndex, baseIndex + 1, baseIndex + 2, baseIndex + 1, baseIndex + 3, baseIndex + 2)
@@ -37,11 +38,11 @@ function createRangehoodSuction(THREE: any) {
   }
 
   const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positionValues, 3)),
-    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvValues, 2)),
-    geometry.setAttribute('flowSide', new THREE.Float32BufferAttribute(sideValues, 1)),
-    geometry.setAttribute('flowPhase', new THREE.Float32BufferAttribute(phaseValues, 1)),
-    geometry.setIndex(indexValues)
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positionValues, 3))
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvValues, 2))
+  geometry.setAttribute('flowSide', new THREE.Float32BufferAttribute(sideValues, 1))
+  geometry.setAttribute('flowPhase', new THREE.Float32BufferAttribute(phaseValues, 1))
+  geometry.setIndex(indexValues)
 
   const uniforms = {
     flowTime: { value: 0 },
@@ -76,16 +77,16 @@ function createRangehoodSuction(THREE: any) {
   })
 
   const mesh = new THREE.Mesh(geometry, material)
-  ;(mesh.name = 'rangehood-suction'),
-    (mesh.frustumCulled = false),
-    (mesh.visible = false),
-    Object.assign(mesh.userData, {
-      environmentEffect: true,
-      environmentAirflow: true,
-      rangehoodAirflow: true,
-      disableContactShadow: true,
-    }),
-    (mesh.raycast = () => {})
+  mesh.name = 'rangehood-suction'
+  mesh.frustumCulled = false
+  mesh.visible = false
+  Object.assign(mesh.userData, {
+    environmentEffect: true,
+    environmentAirflow: true,
+    rangehoodAirflow: true,
+    disableContactShadow: true,
+  })
+  mesh.raycast = () => {}
 
   let targetOpacity = 0,
     isDisposed = false
@@ -96,7 +97,8 @@ function createRangehoodSuction(THREE: any) {
     },
     configure({ power, enabled = true, color }: any) {
       if (isDisposed) return
-      ;(targetOpacity = power && enabled ? 1 : 0), color !== undefined && uniforms.flowColor.value.setHex(color)
+      targetOpacity = power && enabled ? 1 : 0
+      color !== undefined && uniforms.flowColor.value.setHex(color)
     },
     update(elapsedSeconds: number) {
       if (isDisposed) return false
@@ -182,8 +184,8 @@ export function createRangehoodAirflow({
     const modelSize = modelBounds.getSize(new THREE.Vector3()),
       modelCenter = modelBounds.getCenter(new THREE.Vector3()),
       heightScale = Math.max(0.01, modelSize.y) / 0.55
-    effect.mesh.scale.set(Math.max(0.01, modelSize.x) / 0.9, heightScale, Math.max(0.01, modelSize.z) / 0.45),
-      effect.mesh.position.set(modelCenter.x, modelBounds.min.y - 0.02 * heightScale, modelCenter.z)
+    effect.mesh.scale.set(Math.max(0.01, modelSize.x) / 0.9, heightScale, Math.max(0.01, modelSize.z) / 0.45)
+    effect.mesh.position.set(modelCenter.x, modelBounds.min.y - 0.02 * heightScale, modelCenter.z)
   }
 
   const handleMotionPreferenceChange = () => {
@@ -221,25 +223,27 @@ export function createRangehoodAirflow({
         liveKeySet.add(bindingKey)
         let entryRecord = effectsByKey.get(bindingKey)
         if (entryRecord && entryRecord.model !== model) {
-          entryRecord.effect.dispose(), effectsByKey.delete(bindingKey), (entryRecord = null)
+          entryRecord.effect.dispose()
+          effectsByKey.delete(bindingKey)
+          entryRecord = null
         }
         if (entryRecord) {
           didSceneChange && fitEffectToModel(entryRecord.effect, model)
         } else {
           const effect = createRangehoodSuction(THREE)
-          fitEffectToModel(effect, model),
-            model.add(effect.mesh),
-            (entryRecord = { model, effect, running: false }),
-            effectsByKey.set(bindingKey, entryRecord),
-            (shouldRequestFrame = true)
+          fitEffectToModel(effect, model)
+          model.add(effect.mesh)
+          entryRecord = { model, effect, running: false }
+          effectsByKey.set(bindingKey, entryRecord)
+          shouldRequestFrame = true
         }
         const shouldRun = enabled && rangehoodState(binding, states).running
-        entryRecord.running !== shouldRun && ((entryRecord.running = shouldRun), (shouldRequestFrame = true)),
-          entryRecord.effect.configure({
-            power: shouldRun,
-            enabled: !prefersReducedMotion(),
-            color: 0xffffff,
-          })
+        entryRecord.running !== shouldRun && ((entryRecord.running = shouldRun), (shouldRequestFrame = true))
+        entryRecord.effect.configure({
+          power: shouldRun,
+          enabled: !prefersReducedMotion(),
+          color: 0xffffff,
+        })
       }
       for (const [staleKey, staleRecord] of effectsByKey)
         liveKeySet.has(staleKey) ||
@@ -278,13 +282,18 @@ export function createRangehoodAirflow({
       return Infinity
     },
     setAvailable(isNowAvailable: boolean) {
-      ;(isAvailable = !!isNowAvailable), (lastTickMs = null), isAvailable && requestFrame()
+      isAvailable = !!isNowAvailable
+      lastTickMs = null
+      isAvailable && requestFrame()
     },
     dispose() {
       if (isDisposed) return
-      ;(isDisposed = true), reducedMotionQuery?.removeEventListener?.('change', handleMotionPreferenceChange)
+      isDisposed = true
+      reducedMotionQuery?.removeEventListener?.('change', handleMotionPreferenceChange)
       for (const entryRecord of effectsByKey.values()) entryRecord.effect.dispose()
-      modelsByKey.clear(), (rootObject = null), (lastTickMs = null)
+      modelsByKey.clear()
+      rootObject = null
+      lastTickMs = null
     },
   }
 }

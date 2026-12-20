@@ -312,10 +312,10 @@ export function createEnvironmentScene({
       key: patchedProgramCacheKey,
       source: sourceMaterial,
       uniforms: patchUniforms,
-    }),
-      (material.onBeforeCompile = patchedOnBeforeCompile),
-      (material.customProgramCacheKey = patchedProgramCacheKey),
-      (material.needsUpdate = true)
+    })
+    material.onBeforeCompile = patchedOnBeforeCompile
+    material.customProgramCacheKey = patchedProgramCacheKey
+    material.needsUpdate = true
   }
   function detachAppliedMaterials() {
     halos.setVisible(false)
@@ -328,31 +328,34 @@ export function createEnvironmentScene({
       retainedEntry.applied &&
         retainedEntry.mesh.material === retainedEntry.applied &&
         (retainedEntry.mesh.material = retainedEntry.original)
-    retainedEntriesByMesh.clear(),
-      retainedRootSet.clear(),
-      modelKeysByRetainedRoot.clear(),
-      retainedKeySet.clear(),
-      releasedKeySet.clear(),
-      detachAppliedMaterials(),
-      halos.clear(),
-      set.clear(),
-      retiredBindingsByKey.clear()
+    retainedEntriesByMesh.clear()
+    retainedRootSet.clear()
+    modelKeysByRetainedRoot.clear()
+    retainedKeySet.clear()
+    releasedKeySet.clear()
+    detachAppliedMaterials()
+    halos.clear()
+    set.clear()
+    retiredBindingsByKey.clear()
     for (const [patchedMaterial, materialPatch] of patchesByMaterial) unpatchMaterial(patchedMaterial, materialPatch)
     for (const variantsOfMaterial of variantsBySourceMaterial.values())
       for (const variant of variantsOfMaterial.values()) variant.material.dispose()
-    patchesByMaterial.clear(), variantsBySourceMaterial.clear(), (list = []), (hasTraversedScene = false)
+    patchesByMaterial.clear()
+    variantsBySourceMaterial.clear()
+    list = []
+    hasTraversedScene = false
   }
   function unpatchMaterial(targetMaterial: any, patch: any) {
     let hasRestoredPatch = false
     targetMaterial.onBeforeCompile === patch.compile &&
       (patch.hasCompile ? (targetMaterial.onBeforeCompile = patch.oldCompile) : delete targetMaterial.onBeforeCompile,
-      (hasRestoredPatch = true)),
-      targetMaterial.customProgramCacheKey === patch.key &&
-        (patch.hasKey
-          ? (targetMaterial.customProgramCacheKey = patch.oldKey)
-          : delete targetMaterial.customProgramCacheKey,
-        (hasRestoredPatch = true)),
-      hasRestoredPatch && (patch.source || targetMaterial.dispose(), (targetMaterial.needsUpdate = true))
+      (hasRestoredPatch = true))
+    targetMaterial.customProgramCacheKey === patch.key &&
+      (patch.hasKey
+        ? (targetMaterial.customProgramCacheKey = patch.oldKey)
+        : delete targetMaterial.customProgramCacheKey,
+      (hasRestoredPatch = true))
+    hasRestoredPatch && (patch.source || targetMaterial.dispose(), (targetMaterial.needsUpdate = true))
   }
   function resolveVariantMaterial(baseMaterial: any, targetBinding: any) {
     if (!isSupportedMaterial(baseMaterial)) return baseMaterial
@@ -366,18 +369,18 @@ export function createEnvironmentScene({
       baseMaterial.defines &&
         (clone.defines = {
           ...baseMaterial.defines,
-        }),
-        Object.defineProperty(clone, 'environmentSourceMaterial', {
-          value: baseMaterial,
-          configurable: true,
-        }),
-        patchMaterial(clone, variantUniforms, baseMaterial),
-        (resolvedVariant = {
-          material: clone,
-          uniforms: variantUniforms,
-          binding: targetBinding,
-        }),
-        variantsBySource.set(bindingKey, resolvedVariant)
+        })
+      Object.defineProperty(clone, 'environmentSourceMaterial', {
+        value: baseMaterial,
+        configurable: true,
+      })
+      patchMaterial(clone, variantUniforms, baseMaterial)
+      resolvedVariant = {
+        material: clone,
+        uniforms: variantUniforms,
+        binding: targetBinding,
+      }
+      variantsBySource.set(bindingKey, resolvedVariant)
     }
     return (
       (resolvedVariant.binding = targetBinding),
@@ -394,7 +397,8 @@ export function createEnvironmentScene({
   }
   function applyBindingMaterials() {
     if (!value || (!isEnabled && options.value === 0 && modeUniform.value === 0)) {
-      detachAppliedMaterials(), pruneMaterialVariants()
+      detachAppliedMaterials()
+      pruneMaterialVariants()
       return
     }
     halos.sync(
@@ -406,8 +410,8 @@ export function createEnvironmentScene({
           .filter((filteredEntry: any) => filteredEntry.modelNode)
           .map((entryWithModel: any) => [entryWithModel.modelKey, entryWithModel.modelNode]),
       ),
-    ),
-      halos.setVisible(true)
+    )
+    halos.setVisible(true)
     const bindingsByModelKey = new Map()
     for (const pageBinding of activeBindings())
       if (pageBinding.modelId != null && pageBinding.visible !== false) {
@@ -420,15 +424,17 @@ export function createEnvironmentScene({
         const appliedMaterials = toArray(meshEntry.original).map((mappedMaterial) =>
           resolveVariantMaterial(mappedMaterial, bindingForEntry),
         )
-        ;(meshEntry.applied = Array.isArray(meshEntry.original) ? appliedMaterials : appliedMaterials[0]),
-          (meshEntry.mesh.material = meshEntry.applied)
-      } else
+        meshEntry.applied = Array.isArray(meshEntry.original) ? appliedMaterials : appliedMaterials[0]
+        meshEntry.mesh.material = meshEntry.applied
+      } else {
         meshEntry.applied &&
           meshEntry.mesh.material === meshEntry.applied &&
-          (meshEntry.mesh.material = meshEntry.original),
-          (meshEntry.applied = null)
+          (meshEntry.mesh.material = meshEntry.original)
+        meshEntry.applied = null
+      }
     }
-    ;(hasMaterialsApplied = true), pruneMaterialVariants()
+    hasMaterialsApplied = true
+    pruneMaterialVariants()
   }
   function pruneMaterialVariants() {
     const activeBindingKeySet = new Set(activeBindings().map(composeBindingKey))
@@ -562,12 +568,14 @@ export function createEnvironmentScene({
                 original: original,
                 applied: null as any,
               }
-      ;(materialEntry.modelNode = modelNode),
-        (materialEntry.modelKey = foundModelId == null ? null : composeScopeKey(foundFloorId, foundModelId)),
-        nextMeshEntries.push(materialEntry),
-        entriesByMesh.delete(node)
-      for (const entryOriginalMaterial of toArray(original))
-        usedMaterialSet.add(entryOriginalMaterial), patchMaterial(entryOriginalMaterial, baseUniforms)
+      materialEntry.modelNode = modelNode
+      materialEntry.modelKey = foundModelId == null ? null : composeScopeKey(foundFloorId, foundModelId)
+      nextMeshEntries.push(materialEntry)
+      entriesByMesh.delete(node)
+      for (const entryOriginalMaterial of toArray(original)) {
+        usedMaterialSet.add(entryOriginalMaterial)
+        patchMaterial(entryOriginalMaterial, baseUniforms)
+      }
     })
     for (const staleEntry of entriesByMesh.values()) {
       let isRetainedSubtree = false
@@ -595,10 +603,11 @@ export function createEnvironmentScene({
     list = nextMeshEntries
     for (const [orphanSourceMaterial, variantsOfOrphan] of variantsBySourceMaterial)
       if (!usedMaterialSet.has(orphanSourceMaterial)) {
-        for (const discardedVariant of variantsOfOrphan.values())
-          set.delete(discardedVariant),
-            patchesByMaterial.delete(discardedVariant.material),
-            discardedVariant.material.dispose()
+        for (const discardedVariant of variantsOfOrphan.values()) {
+          set.delete(discardedVariant)
+          patchesByMaterial.delete(discardedVariant.material)
+          discardedVariant.material.dispose()
+        }
         variantsBySourceMaterial.delete(orphanSourceMaterial)
       }
     for (const [unusedMaterial, stalePatch] of patchesByMaterial)
@@ -658,16 +667,16 @@ export function createEnvironmentScene({
             retiredBindingsByKey.delete(retiredKey)
       } else retiredBindingsByKey.clear()
     }
-    ;(isEnabled = isEnabledNext),
-      (currentBindings = bindings),
-      (text = nextSignature),
-      Object.hasOwn(modeOptions, 'states') && (entityStates = modeOptions.states || {})
+    isEnabled = isEnabledNext
+    currentBindings = bindings
+    text = nextSignature
+    Object.hasOwn(modeOptions, 'states') && (entityStates = modeOptions.states || {})
     const shouldResetFocus =
       Object.hasOwn(modeOptions, 'focusedId') &&
       (modeOptions.focusedId || '') !== focusedId &&
       !(modeOptions.selectedId ?? selectedId)
-    Object.hasOwn(modeOptions, 'focusedId') && (focusedId = modeOptions.focusedId || ''),
-      Object.hasOwn(modeOptions, 'selectedId') && (selectedId = modeOptions.selectedId || '')
+    Object.hasOwn(modeOptions, 'focusedId') && (focusedId = modeOptions.focusedId || '')
+    Object.hasOwn(modeOptions, 'selectedId') && (selectedId = modeOptions.selectedId || '')
     const nextDimStrength = isEnabled ? configuredDimStrength : 0,
       nextModeAmount = isEnabled ? 1 : 0,
       hasMotionChanged = nextDimStrength !== num || nextModeAmount !== targetModeAmount
@@ -676,19 +685,19 @@ export function createEnvironmentScene({
       (previousModeAmount = modeUniform.value),
       (num = nextDimStrength),
       (targetModeAmount = nextModeAmount),
-      (modeFadeStartMs = null)),
-      !hasTraversedScene && (isEnabled || currentBindings.length) && indexSceneGraph(),
-      (hasBindingsChanged || hasEnabledChanged || (!hasMaterialsApplied && isEnabled)) && applyBindingMaterials()
+      (modeFadeStartMs = null))
+    !hasTraversedScene && (isEnabled || currentBindings.length) && indexSceneGraph()
+    ;(hasBindingsChanged || hasEnabledChanged || (!hasMaterialsApplied && isEnabled)) && applyBindingMaterials()
     const changedFloorIdSet = new Set()
     hasBindings && pruneMaterialVariants()
     const hasMaterialTargetsChanged = updateMaterialTargets(
       shouldResetFocus || shouldAnimateBindings,
       changedFloorIdSet,
     )
-    retiredBindingsByKey.size && !set.size && (retiredBindingsByKey.clear(), applyBindingMaterials()),
-      hasEnabledChanged || hasMotionChanged || hasBindingsChanged
-        ? requestFrame()
-        : hasMaterialTargetsChanged && (isEnabled || modeUniform.value > 0) && requestFrame([...changedFloorIdSet])
+    retiredBindingsByKey.size && !set.size && (retiredBindingsByKey.clear(), applyBindingMaterials())
+    hasEnabledChanged || hasMotionChanged || hasBindingsChanged
+      ? requestFrame()
+      : hasMaterialTargetsChanged && (isEnabled || modeUniform.value > 0) && requestFrame([...changedFloorIdSet])
   }
   function tick(timestampMs: any) {
     if (isDisposed) return false
@@ -705,15 +714,15 @@ export function createEnvironmentScene({
           : Math.max(0, Math.min(1, (timestampMs - modeFadeStartMs) / 400)),
         dimStrengthBeforeTick = options.value,
         modeAmountBeforeTick = modeUniform.value
-      ;(options.value =
+      options.value =
         modeFadeProgress === 1
           ? num
-          : previousDimStrength + (num - previousDimStrength) * (1 - (1 - modeFadeProgress) ** 2)),
-        (modeUniform.value =
-          modeFadeProgress === 1
-            ? targetModeAmount
-            : previousModeAmount + (targetModeAmount - previousModeAmount) * (1 - (1 - modeFadeProgress) ** 2)),
-        (hasTickChanged ||= dimStrengthBeforeTick !== options.value || modeAmountBeforeTick !== modeUniform.value)
+          : previousDimStrength + (num - previousDimStrength) * (1 - (1 - modeFadeProgress) ** 2)
+      modeUniform.value =
+        modeFadeProgress === 1
+          ? targetModeAmount
+          : previousModeAmount + (targetModeAmount - previousModeAmount) * (1 - (1 - modeFadeProgress) ** 2)
+      hasTickChanged ||= dimStrengthBeforeTick !== options.value || modeAmountBeforeTick !== modeUniform.value
     }
     for (const fadingEntry of set) {
       const fade = fadingEntry.fade
@@ -730,11 +739,11 @@ export function createEnvironmentScene({
         fadeGlowColor.r !== interpolatedTarget[1] ||
         fadeGlowColor.g !== interpolatedTarget[2] ||
         fadeGlowColor.b !== interpolatedTarget[3]) &&
-        ((hasTickChanged = true), tickChangedFloorIdSet.add(fadingEntry.binding.floorId)),
-        (fadingEntry.uniforms.retain.value = interpolatedTarget[0]),
-        fadeGlowColor.setRGB(interpolatedTarget[1], interpolatedTarget[2], interpolatedTarget[3]),
-        halos.setColor(fadingEntry.binding.id, fadeGlowColor),
-        fadeProgress === 1 && (set.delete(fadingEntry), (fadingEntry.fade = null))
+        ((hasTickChanged = true), tickChangedFloorIdSet.add(fadingEntry.binding.floorId))
+      fadingEntry.uniforms.retain.value = interpolatedTarget[0]
+      fadeGlowColor.setRGB(interpolatedTarget[1], interpolatedTarget[2], interpolatedTarget[3])
+      halos.setColor(fadingEntry.binding.id, fadeGlowColor)
+      fadeProgress === 1 && (set.delete(fadingEntry), (fadingEntry.fade = null))
     }
     return (
       retiredBindingsByKey.size && !set.size && (retiredBindingsByKey.clear(), applyBindingMaterials()),
@@ -751,15 +760,19 @@ export function createEnvironmentScene({
         retainedModelKeySet.add(
           composeScopeKey(traversedNode.userData.environmentFloorId, traversedNode.userData.environmentModelId),
         )
-    }),
-      modelKeysByRetainedRoot.set(root, retainedModelKeySet)
-    for (const retainedModelKey of retainedModelKeySet)
-      retainedKeySet.add(retainedModelKey), releasedKeySet.delete(retainedModelKey)
+    })
+    modelKeysByRetainedRoot.set(root, retainedModelKeySet)
+    for (const retainedModelKey of retainedModelKeySet) {
+      retainedKeySet.add(retainedModelKey)
+      releasedKeySet.delete(retainedModelKey)
+    }
     pruneMaterialVariants()
   }
   function releaseRoot(releasedRoot: any, { dispose: shouldDispose = false } = {}) {
     const releasedModelKeySet = modelKeysByRetainedRoot.get(releasedRoot) || new Set()
-    retainedRootSet.delete(releasedRoot), modelKeysByRetainedRoot.delete(releasedRoot), retainedKeySet.clear()
+    retainedRootSet.delete(releasedRoot)
+    modelKeysByRetainedRoot.delete(releasedRoot)
+    retainedKeySet.clear()
     for (const modelKeySet of modelKeysByRetainedRoot.values())
       for (const nestedModelKey of modelKeySet) retainedKeySet.add(nestedModelKey)
     for (const releasedModelKey of releasedModelKeySet)

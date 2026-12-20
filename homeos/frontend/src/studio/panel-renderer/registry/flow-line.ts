@@ -21,10 +21,10 @@ type FlowLineElement = HTMLDivElement & {
 export function renderFlowLine(component: any, runtimeHost: FlowLineRuntimeHost = {}) {
   const settings = normalizeFlowLine(component.properties),
     element = document.createElement('div') as FlowLineElement
-  ;(element.className = 'hb-flow-line'),
-    element.setAttribute('aria-hidden', 'true'),
-    (element.style.opacity = String(settings.opacity)),
-    (element.style.pointerEvents = 'none')
+  element.className = 'hb-flow-line'
+  element.setAttribute('aria-hidden', 'true')
+  element.style.opacity = String(settings.opacity)
+  element.style.pointerEvents = 'none'
   const canvasWidth = flowClamp(component.position?.width, 1, 20000, 600),
     canvasHeight = flowClamp(component.position?.height, 1, 20000, 300),
     createSvgNode = (tagName: any, attributes: any, parentElement = element) =>
@@ -86,16 +86,16 @@ export function renderFlowLine(component: any, runtimeHost: FlowLineRuntimeHost 
       },
       svgElement,
     )
-    ;(glowGroup.style.filter = 'blur(' + (1 + settings.glow / 16) + 'px)'),
-      addStream(
-        {
-          stroke: settings.color,
-          'stroke-width': settings.width * 1.8,
-          'stroke-dasharray': settings.tail + ' ' + (max - settings.tail),
-        },
-        (glowPhase) => (glowPhase === 1 ? settings.tail : 0),
-        glowGroup,
-      )
+    glowGroup.style.filter = 'blur(' + (1 + settings.glow / 16) + 'px)'
+    addStream(
+      {
+        stroke: settings.color,
+        'stroke-width': settings.width * 1.8,
+        'stroke-dasharray': settings.tail + ' ' + (max - settings.tail),
+      },
+      (glowPhase) => (glowPhase === 1 ? settings.tail : 0),
+      glowGroup,
+    )
   }
   for (let num = 13; num >= 0; num--)
     addStream(
@@ -118,8 +118,8 @@ export function renderFlowLine(component: any, runtimeHost: FlowLineRuntimeHost 
   const layoutStreams = () => {
     for (const { node: streamNode, offset: offsetFunction } of list) {
       const streamOffset = offsetFunction(direction)
-      streamNode.style.setProperty('--flow-from', String(streamOffset)),
-        streamNode.style.setProperty('--flow-to', String(streamOffset - direction * max))
+      streamNode.style.setProperty('--flow-from', String(streamOffset))
+      streamNode.style.setProperty('--flow-to', String(streamOffset - direction * max))
     }
   }
   layoutStreams()
@@ -142,17 +142,18 @@ export function renderFlowLine(component: any, runtimeHost: FlowLineRuntimeHost 
         motion.running && motion.direction !== direction && ((direction = motion.direction), layoutStreams()),
         refreshPlayState())
     }
-  ;(element.syncFlowLineState = syncState),
-    settings.controlMode === 'entity-sign' && text && runtimeHost.registerRuntimeStateHandler?.(text, syncState)
+  element.syncFlowLineState = syncState
+  settings.controlMode === 'entity-sign' && text && runtimeHost.registerRuntimeStateHandler?.(text, syncState)
   const intersectionObserver =
     typeof IntersectionObserver == 'function'
       ? new IntersectionObserver((observerEntries) => {
-          ;(isVisible = observerEntries.some((observerEntry) => observerEntry.isIntersecting)), refreshPlayState()
+          isVisible = observerEntries.some((observerEntry) => observerEntry.isIntersecting)
+          refreshPlayState()
         })
       : null
-  intersectionObserver?.observe(element),
-    document.addEventListener('visibilitychange', refreshPlayState),
-    refreshPlayState()
+  intersectionObserver?.observe(element)
+  document.addEventListener('visibilitychange', refreshPlayState)
+  refreshPlayState()
   const destroyFlowLine = () => {
     isDestroyed ||
       ((isDestroyed = true),

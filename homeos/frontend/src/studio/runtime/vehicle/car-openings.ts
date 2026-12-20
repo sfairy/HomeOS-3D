@@ -83,7 +83,9 @@ export function createCarOpeningMotion({
       rootList.every((candidate, index) => candidate === indexedRoots[index])
     )
       return
-    ;(indexedRoots = rootList), (indexedRevision = revision), (openingIndex = new Map())
+    indexedRoots = rootList
+    indexedRevision = revision
+    openingIndex = new Map()
     rootList.forEach((root, rootIndex) => {
       root?.traverse?.((modelNode: any) => {
         const { environmentModelType, environmentFloorId, environmentModelId } = modelNode.userData || {}
@@ -128,10 +130,10 @@ export function createCarOpeningMotion({
       partNode.node.updateWorldMatrix(true, false)
       previousBounds = new THREE.Box3().setFromObject(partNode.node)
     }
-    ;(partNode.node.rotation[partNode.axis] = targetRotation),
-      partNode.node.updateMatrix(),
-      (partNode.node.userData.__hbOpeningMoving = isMoving),
-      changes.push({ model: partNode.node, floorId: partNode.floorId, moving: isMoving, previousBounds })
+    partNode.node.rotation[partNode.axis] = targetRotation
+    partNode.node.updateMatrix()
+    partNode.node.userData.__hbOpeningMoving = isMoving
+    changes.push({ model: partNode.node, floorId: partNode.floorId, moving: isMoving, previousBounds })
   }
 
   /** 把当前 progress 写到所有可动件上。 */
@@ -194,7 +196,8 @@ export function createCarOpeningMotion({
 
       const sameSource = lastSceneId === currentSceneId && lastHaSource === currentHaSource,
         previousEntries = sameSource ? entries : new Map<string, Map<string, CarOpeningEntry>>()
-      ;(lastSceneId = currentSceneId), (lastHaSource = currentHaSource)
+      lastSceneId = currentSceneId
+      lastHaSource = currentHaSource
 
       const nextEntries = new Map<string, Map<string, CarOpeningEntry>>()
       for (const binding of openingBindings) {
@@ -276,7 +279,11 @@ export function createCarOpeningMotion({
 
     dispose() {
       if (isDisposed) return
-      ;(isDisposed = true), entries.clear(), openingIndex.clear(), (indexedRoots = []), (movingNodes = [])
+      isDisposed = true
+      entries.clear()
+      openingIndex.clear()
+      indexedRoots = []
+      movingNodes = []
       setRenderObjects([])
     },
   }

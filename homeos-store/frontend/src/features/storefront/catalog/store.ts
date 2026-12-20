@@ -32,11 +32,16 @@ export const useCatalogStore = defineStore("catalog", () => {
   /** 增量模块（`group === "module"`），顺序沿用 `ops/contracts/feature_codes.json`。 */
   const moduleFeatures = computed(() => features.value.filter((item) => item.group === "module"));
 
+  function isAddonProduct(product: StoreProduct | null | undefined) {
+    if (typeof product?.isAddon === "boolean") return product.isAddon;
+    return ADDON_TYPES.includes(product?.productType || "") || Boolean(product?.requiresLicense);
+  }
+
   const primaryProducts = computed(() =>
-    products.value.filter((item) => PRIMARY_TYPES.includes(item.productType || "")),
+    products.value.filter((item) => PRIMARY_TYPES.includes(item.productType || "") && !isAddonProduct(item)),
   );
 
-  const addonProducts = computed(() => products.value.filter((item) => ADDON_TYPES.includes(item.productType || "")));
+  const addonProducts = computed(() => products.value.filter((item) => isAddonProduct(item)));
 
   /** 每份授权已拥有的功能码，一次分桶。「增量包能不能买」要逐商品看「它要求的功能码里还有没有没拥有的」，而那要按每份授权判断。 */
   const ownedCodesByLicense = computed(() => {
@@ -74,10 +79,6 @@ export const useCatalogStore = defineStore("catalog", () => {
     }
     return map;
   });
-
-  function isAddonProduct(product: StoreProduct | null | undefined) {
-    return ADDON_TYPES.includes(product?.productType || "");
-  }
 
   function isTrialProduct(product: StoreProduct | null | undefined) {
     const kind = String(product?.productType || "")

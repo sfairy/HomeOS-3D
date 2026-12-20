@@ -164,6 +164,7 @@ async function testMail() {
       ok?: boolean;
       checks?: DiagnosticCheck[];
       email?: string;
+      pending?: boolean;
     }>("/settings/mail/test", {
       method: "POST",
       body: JSON.stringify({ email: props.form.mailTestEmail.trim() || null }),
@@ -172,7 +173,13 @@ async function testMail() {
     mailTestOk.value = Boolean(result.ok);
     mailChecks.value = result.checks || [];
     toast.push(
-      result.ok ? (result.email ? "测试邮件已投递" : "连接诊断通过") : "邮件链路未通过",
+      result.ok
+        ? result.pending
+          ? "测试邮件发送中"
+          : result.email
+            ? "测试邮件已投递"
+            : "连接诊断通过"
+        : "邮件链路未通过",
       result.ok ? "success" : "danger",
     );
   } catch (error) {

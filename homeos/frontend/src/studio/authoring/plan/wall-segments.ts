@@ -27,9 +27,9 @@ export function remapOpeningsToWalls(
         ...wallPiece,
         wall: wallPieceRecord,
       }
-    wallPiecesByWallId.has(wallPiece.sourceWall.id) || wallPiecesByWallId.set(wallPiece.sourceWall.id, []),
-      wallPiecesByWallId.get(wallPiece.sourceWall.id).push(wallPieceEntry),
-      remappedWalls.push(wallPieceRecord)
+    wallPiecesByWallId.has(wallPiece.sourceWall.id) || wallPiecesByWallId.set(wallPiece.sourceWall.id, [])
+    wallPiecesByWallId.get(wallPiece.sourceWall.id).push(wallPieceEntry)
+    remappedWalls.push(wallPieceRecord)
   }
   const snapOpeningToPiece = (openingRecord: any) => {
     const wallPieceList = wallPiecesByWallId.get(openingRecord.wallId)

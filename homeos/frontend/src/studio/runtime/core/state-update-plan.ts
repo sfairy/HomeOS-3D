@@ -247,9 +247,10 @@ function boundEntityIds(candidate: any, collectedIdSet = new Set(), visitedObjec
   else {
     if (candidate && typeof candidate == 'object' && !visitedObjectSet.has(candidate)) {
       visitedObjectSet.add(candidate)
-      for (const [entryKey, entryValue] of Object.entries(candidate))
-        boundEntityIds(entryKey, collectedIdSet, visitedObjectSet),
-          boundEntityIds(entryValue, collectedIdSet, visitedObjectSet)
+      for (const [entryKey, entryValue] of Object.entries(candidate)) {
+        boundEntityIds(entryKey, collectedIdSet, visitedObjectSet)
+        boundEntityIds(entryValue, collectedIdSet, visitedObjectSet)
+      }
     }
   }
   return collectedIdSet

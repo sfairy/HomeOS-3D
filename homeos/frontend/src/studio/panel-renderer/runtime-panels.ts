@@ -26,7 +26,7 @@ import {
 } from './controls/cover-runtime'
 import { componentHostZIndex, effectFadeDuration } from './geometry/effect-geometry'
 import { entityPowerIsOn, entityToggleCommand, optimisticToggleState } from './entity-power'
-import { PanelRenderer } from './renderer'
+import type { PanelRenderer } from './renderer-types'
 import { ComponentPayload } from './renderer-types'
 import { randomUUID } from '@/kernel/core/random-uuid'
 import { componentSupportsAction, isDocumentHidden, maxRuntimeEntitySubscriptions } from './renderer-primitives'
@@ -306,10 +306,10 @@ export function updateOptimisticToggleVisuals(
             ((newEffectLayerElement.style.width = 100 / effectCanvasScale + '%'),
             (newEffectLayerElement.style.height = 100 / effectCanvasScale + '%'),
             (newEffectLayerElement.style.transform = 'scale(' + effectCanvasScale + ')'),
-            (newEffectLayerElement.style.transformOrigin = 'top left')),
-            existingEffectLayerElement
-              ? existingEffectLayerElement.replaceWith(newEffectLayerElement)
-              : optimisticHostElement.prepend(newEffectLayerElement)
+            (newEffectLayerElement.style.transformOrigin = 'top left'))
+          existingEffectLayerElement
+            ? existingEffectLayerElement.replaceWith(newEffectLayerElement)
+            : optimisticHostElement.prepend(newEffectLayerElement)
         }
       }
     }
@@ -351,10 +351,10 @@ export function updateOptimisticToggleVisuals(
             ((newConditionerElement.style.width = 100 / conditionerCanvasScale + '%'),
             (newConditionerElement.style.height = 100 / conditionerCanvasScale + '%'),
             (newConditionerElement.style.transform = 'scale(' + conditionerCanvasScale + ')'),
-            (newConditionerElement.style.transformOrigin = 'top left')),
-            existingConditionerElement
-              ? existingConditionerElement.replaceWith(newConditionerElement)
-              : optimisticHostElement.prepend(newConditionerElement)
+            (newConditionerElement.style.transformOrigin = 'top left'))
+          existingConditionerElement
+            ? existingConditionerElement.replaceWith(newConditionerElement)
+            : optimisticHostElement.prepend(newConditionerElement)
         }
         if (optimisticComponentRecord.type === 'device-button') {
           const conditionerActionHitboxElement = optimisticHostElement.querySelector(
@@ -404,16 +404,17 @@ export function updateOptimisticToggleVisuals(
             ((newAirflowElement.style.width = 100 / airflowCanvasScale + '%'),
             (newAirflowElement.style.height = 100 / airflowCanvasScale + '%'),
             (newAirflowElement.style.transform = 'scale(' + airflowCanvasScale + ')'),
-            (newAirflowElement.style.transformOrigin = 'top left')),
-            existingAirflowElement
-              ? existingAirflowElement.replaceWith(newAirflowElement)
-              : optimisticHostElement.prepend(newAirflowElement)
+            (newAirflowElement.style.transformOrigin = 'top left'))
+          existingAirflowElement
+            ? existingAirflowElement.replaceWith(newAirflowElement)
+            : optimisticHostElement.prepend(newAirflowElement)
         }
         // 气流层优先复用已有节点：仅 SVG 数据源变化时更新 src，避免每次状态刷新都重建图层并重启气流动画。
         const existingAirflowLayerElement = self.componentAirflowLayers.get(optimisticComponentId),
           nextAirflowLayerElement = renderAirConditionerAirflowLayer(runtimePowerComponent, airflowRenderOptions)
         if (!nextAirflowLayerElement) {
-          existingAirflowLayerElement?.remove(), self.componentAirflowLayers.delete(optimisticComponentId)
+          existingAirflowLayerElement?.remove()
+          self.componentAirflowLayers.delete(optimisticComponentId)
         } else {
           const airflowLayerElement = existingAirflowLayerElement || nextAirflowLayerElement
           if (existingAirflowLayerElement) {
@@ -451,8 +452,8 @@ export function updateOptimisticToggleVisuals(
           if (!existingAirflowLayerElement) {
             isAirflowGrouped
               ? optimisticHostElement.append(airflowLayerElement)
-              : self.canvas.insertBefore(airflowLayerElement, optimisticHostElement),
-              self.componentAirflowLayers.set(optimisticComponentId, airflowLayerElement)
+              : self.canvas.insertBefore(airflowLayerElement, optimisticHostElement)
+            self.componentAirflowLayers.set(optimisticComponentId, airflowLayerElement)
           }
           self.options.editable &&
             self.selectedComponentIds.size === 1 &&
@@ -464,12 +465,12 @@ export function updateOptimisticToggleVisuals(
     }
     if (optimisticComponentRecord.type !== 'icon-button-effect') continue
     const componentEffectLayerElement = self.componentEffectLayers.get(optimisticComponentId)
-    self.syncEffectLayerLightVisual(optimisticComponentRecord, componentEffectLayerElement),
-      self.setEffectLayerActive(
-        componentEffectLayerElement,
-        isStateOptimistic,
-        effectFadeDuration(optimisticComponentRecord),
-      )
+    self.syncEffectLayerLightVisual(optimisticComponentRecord, componentEffectLayerElement)
+    self.setEffectLayerActive(
+      componentEffectLayerElement,
+      isStateOptimistic,
+      effectFadeDuration(optimisticComponentRecord),
+    )
   }
 }
 export function applyOptimisticToggle(
@@ -542,14 +543,14 @@ export function applyOptimisticToggle(
     self.states.set(optimisticPowerEntityId, confirmedOptimisticState),
     self.updateOptimisticToggleVisuals(optimisticPowerEntityId),
     () => {
-      window.clearTimeout(optimisticTimeoutId),
-        self.pendingOptimisticStates.get(optimisticEntityKey) === optimisticPendingRecord &&
-          self.pendingOptimisticStates.delete(optimisticEntityKey),
-        self.states.get(optimisticPowerEntityId) === confirmedOptimisticState &&
-          (optimisticStateRecord === undefined
-            ? self.states.delete(optimisticPowerEntityId)
-            : self.states.set(optimisticPowerEntityId, optimisticStateRecord),
-          self.updateOptimisticToggleVisuals(optimisticPowerEntityId))
+      window.clearTimeout(optimisticTimeoutId)
+      self.pendingOptimisticStates.get(optimisticEntityKey) === optimisticPendingRecord &&
+        self.pendingOptimisticStates.delete(optimisticEntityKey)
+      self.states.get(optimisticPowerEntityId) === confirmedOptimisticState &&
+        (optimisticStateRecord === undefined
+          ? self.states.delete(optimisticPowerEntityId)
+          : self.states.set(optimisticPowerEntityId, optimisticStateRecord),
+        self.updateOptimisticToggleVisuals(optimisticPowerEntityId))
     }
   )
 }
@@ -888,13 +889,13 @@ export function triggerRuntimeAction(
 ) {
   !actionPayload?.type ||
     actionPayload.type === 'none' ||
-    self.dispatchAction(runtimeActionComponent, actionPayload, actionRuntimeOptions).catch((actionError) => {
+    self.dispatchAction(runtimeActionComponent, actionPayload, actionRuntimeOptions).catch((actionError: any) => {
       window.HomeOSLog?.error!(actionError, {
         componentId: runtimeActionComponent.id,
         entityId: runtimeActionComponent.bindings?.entity?.entityId || '',
         phase: 'component-action',
-      }),
-        self.options.onError?.(actionError)!
+      })
+      self.options.onError?.(actionError)!
     })
 }
 export function previewAction(self: PanelRenderer, actionPreviewComponent: any, previewActionPayload: any) {
@@ -1284,7 +1285,8 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
   }
   const collectedEntityIds = [...runtimeEntityIdSet]
   if (!collectedEntityIds.length) {
-    this.disconnectRuntime(), (this.runtimeHydrationRetryAttempt = 0)
+    this.disconnectRuntime()
+    this.runtimeHydrationRetryAttempt = 0
     return
   }
   if (collectedEntityIds.length > maxRuntimeEntitySubscriptions) {
@@ -1334,8 +1336,8 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
       // 发送失败（连接刚好断开）：退化成重连，下面的逻辑会重建连接。
     }
   }
-  runtimeSubscription?.signature !== entitySignature && (this.runtimeHydrationRetryAttempt = 0),
-    this.disconnectRuntime()
+  runtimeSubscription?.signature !== entitySignature && (this.runtimeHydrationRetryAttempt = 0)
+  this.disconnectRuntime()
   const socketGeneration = this.socketGeneration,
     runtimeSubscriptionOptions = {
       entityIds: collectedEntityIds,
@@ -1345,255 +1347,255 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
   this.runtimeSubscription = runtimeSubscriptionOptions
   const webSocketProtocol = window.location.protocol === 'https:' ? 'wss' : 'ws',
     webSocket = new WebSocket(webSocketProtocol + '://' + window.location.host + '/api/v1/ws/runtime')
-  ;(this.socket = webSocket),
-    webSocket.addEventListener('open', () => {
-      socketGeneration === this.socketGeneration &&
-        (this.reconnectAttempt > 0 &&
-          window.HomeOSLog?.report!('success', '实时连接', '实时状态连接已恢复', {
-            phase: 'websocket-reconnected',
-            path: '/api/v1/ws/runtime',
-          })!,
-        (this.reconnectAttempt = 0),
-        // 握手期也要有上限：服务端若一直不回快照（订阅帧丢失 / 反代挂住），
-        // 看门狗会在 65s 后主动重连，而不是让面板永久停在旧值。
-        armRuntimeWatchdog(this),
-        webSocket.send(
-          JSON.stringify({
-            type: 'subscribe',
-            entityIds: runtimeSubscriptionOptions.entityIds,
-            // 服务端据此决定是否把同一瞬间的多条状态合并成一帧（旧缓存不认识批量帧，
-            // 所以必须显式协商，不能默认开启）。
-            supportsStateBatch: true,
-          }),
-        ))
-    }),
-    webSocket.addEventListener('message', (socketMessageEvent) => {
-      if (socketGeneration !== this.socketGeneration) return
-      // 任何一帧（快照 / 增量 / 服务端 ping）都证明连接还活着。
-      armRuntimeWatchdog(this)
-      const { entityIds: subscriptionEntityIds } = runtimeSubscriptionOptions
-      let runtimeMessage
-      try {
-        runtimeMessage = JSON.parse(socketMessageEvent.data)
-      } catch (runtimeMessageError: any) {
-        window.HomeOSLog?.error!(
-          runtimeMessageError,
-          {
-            phase: 'websocket-message',
-            path: '/api/v1/ws/runtime',
-          },
-          '实时状态消息格式异常',
-        )!
-        return
-      }
-      if (runtimeMessage.type === 'ha_status') {
-        // 墙屏与仪表盘共用同一个 HA 连接：这条帧是「中枢失联」与「设备真的关了」
-        // 的唯一区分依据。状态为 connected 时强制补一次快照以外的水合（断线期间
-        // 发生的变更不会补发，重连后的快照会覆盖，这里只需要刷新展示态）。
-        const haStatus = String(runtimeMessage.status || '')
-        this.runtimeHaConnected = haStatus === 'connected'
-        this.options.onRuntimeHaStatus?.(haStatus, runtimeMessage)
-        window.dispatchEvent?.(
-          new CustomEvent('hb-ha-status', {
-            detail: { status: haStatus, payload: runtimeMessage },
-          }),
-        )
-        if (haStatus !== 'connected') {
-          // 断线期间数值会冻结：暂停依赖连续状态变化的流线动画，并标记快照需要重建，
-          // 避免界面把旧值当成实时值继续演绎。
-          this.pauseRuntimeFlowLines()
-        }
-        return
-      }
-      if (runtimeMessage.type === 'snapshot') {
-        this.runtimeSnapshotReady = true
-        const snapshotStates = runtimeMessage.states || [],
-          restoredEntityIdSet = new Set(
-            [...this.removedRuntimeEntityIds].filter((removedRuntimeEntityId) =>
-              snapshotStates.some(
-                (snapshotState: any) => String(snapshotState?.entityId || '') === removedRuntimeEntityId,
-              ),
-            ),
-          )
-        for (const restoredEntityId of restoredEntityIdSet) this.historyRequestPolicy?.success(restoredEntityId)
-        this.historyRequestPolicy?.authenticated(),
-          window.dispatchEvent?.(
-            new CustomEvent('hb-runtime-ready', {
-              detail: {
-                entityIds: [...restoredEntityIdSet],
-              },
-            }),
-          )
-        const activeEntityIdSet = new Set(
-          snapshotStates.map((snapshotEntry: any) => String(snapshotEntry?.entityId || '')).filter(Boolean),
-        )
-        for (const subscriptionEntityId of subscriptionEntityIds)
-          activeEntityIdSet.has(subscriptionEntityId) ||
-            (this.removedRuntimeEntityIds.add(subscriptionEntityId), this.states.delete(subscriptionEntityId))
-        for (const cachedEntityId of [...this.states.keys()])
-          activeEntityIdSet.has(cachedEntityId) || this.states.delete(cachedEntityId)
-        for (const incomingState of snapshotStates)
-          this.optimisticStateIsConfirmed(incomingState.entityId, incomingState) &&
-            (this.rememberLightVisualState(incomingState.entityId, incomingState),
-            this.removedRuntimeEntityIds.delete(incomingState.entityId),
-            this.states.set(incomingState.entityId, incomingState),
-            this.applyRuntimeStateHandlers(incomingState.entityId, incomingState.newState || incomingState))
-        this.options.onRuntimeStateChange?.(snapshotStates), this.tryOpenPendingEntityDetails()
-        for (const mapState of snapshotStates) this.refreshVacuumMapEntity(mapState.entityId)
-        if (this.detailsStateSync?.handlers)
-          for (const [registeredEntityId, entityStateHandlers] of this.detailsStateSync.handlers) {
-            const isForcedConnectEntityStateSnapshot = this.states.get(registeredEntityId)
-            if (isForcedConnectEntityStateSnapshot) {
-              for (const entityHandler of entityStateHandlers)
-                entityHandler(isForcedConnectEntityStateSnapshot.newState || isForcedConnectEntityStateSnapshot)
-            }
-          }
-        else {
-          const detailsSyncState = this.detailsStateSync ? this.states.get(this.detailsStateSync.entityId) : null
-          this.detailsStateSync &&
-            detailsSyncState &&
-            this.detailsStateSync.apply(detailsSyncState.newState || detailsSyncState)
-        }
-        this.refreshRuntimeComponents([...activeEntityIdSet, ...this.removedRuntimeEntityIds]),
-          snapshotStates.some(
-            (stateNeedingHydration: any) => !lineChartRuntimeStateNeedsHydrationImpl(stateNeedingHydration),
-          ) &&
-            (window.clearTimeout(this.runtimeHydrationRetryTimer!),
-            (this.runtimeHydrationRetryTimer = null),
-            (this.runtimeHydrationRetryAttempt = 0)),
-          this.scheduleRuntimeHydrationRetry(runtimeSubscriptionOptions, socketGeneration)
-      } else {
-        if (runtimeMessage.type === 'entity_catalog_changed') {
-          // 目录变更（新增 / 删除实体、注册表刷新）：墙屏的实体元数据来自启动时的
-          // 一次性目录，不校准的话新设备永远不出现在选择器里、删掉的设备也还留着。
-          // 派发事件让展示页按 catalogRevision 重新校准（内部有指纹去重，重复帧很便宜）。
-          window.dispatchEvent?.(
-            new CustomEvent('hb-entity-catalog-changed', {
-              detail: {
-                operation: String(runtimeMessage.operation || 'updated'),
-                counts: runtimeMessage.counts || {},
-              },
-            }),
-          )
-          return
-        }
-        if (runtimeMessage.type === 'project_revision_changed') {
-          // 仪表盘草稿被保存：用 WS 事件代替 10 秒轮询（墙板改完布局要立刻看到）。
-          // 展示页据此按 projectId 过滤后重拉草稿；interval 轮询降级为兜底。
-          window.dispatchEvent?.(
-            new CustomEvent('hb-project-revision-changed', {
-              detail: {
-                projectId: String(runtimeMessage.projectId || ''),
-                revision: Number(runtimeMessage.revision) || 0,
-              },
-            }),
-          )
-          return
-        }
-        if (runtimeMessage.type === 'state_removed') {
-          const removedEntityId = String(runtimeMessage.entityId || '')
-          if (!removedEntityId) return
-          const removedStateOptions = {
-            type: 'state_changed',
-            entityId: removedEntityId,
-            domain: removedEntityId.split('.', 1)[0],
-            state: 'unavailable',
-            attributes: {} as Record<string, any>,
-            available: false,
-          }
-          if (
-            (this.removedRuntimeEntityIds.add(removedEntityId),
-            this.states.delete(removedEntityId),
-            this.options.onRuntimeStateChange?.([]),
-            this.tryOpenPendingEntityDetails(),
-            this.detailsStateSync?.handlers?.has(removedEntityId))
-          ) {
-            for (const stateHandlerFn of this.detailsStateSync!.handlers.get(removedEntityId))
-              stateHandlerFn(removedStateOptions)
-          } else this.detailsStateSync?.entityId === removedEntityId && this.detailsStateSync.apply(removedStateOptions)
-          this.applyRuntimeStateHandlers(removedEntityId, removedStateOptions),
-            this.refreshRuntimeComponents([removedEntityId])
-          for (const componentId of this.runtimeEntityComponentIndex.get(removedEntityId) || []) {
-            const componentEntry = this.componentRecords.get(componentId)
-            ;['line-chart', 'camera', 'vacuum-map'].includes(componentEntry?.type) &&
-              this.refreshRuntimeComponent(componentId)
-          }
-          this.refreshVacuumMapEntity(removedEntityId)
-        } else {
-          if (runtimeMessage.type === 'resync_required')
-            socketGeneration === this.socketGeneration &&
-              !this.destroyed &&
-              this.connectRuntime({
-                force: true,
-              })
-          else {
-            if (runtimeMessage.type === 'state_changed') {
-              applyRuntimeStateEvent(this, runtimeMessage)
-            } else if (runtimeMessage.type === 'state_changed_batch' && Array.isArray(runtimeMessage.events)) {
-              // 同一次场景切换 / 全屋开关的多条状态被服务端合并成一帧：
-              // 逐条套用与单条帧完全相同的落点逻辑，只是省掉了 N-1 次 JSON 解析与调度。
-              for (const batchedStateEvent of runtimeMessage.events) applyRuntimeStateEvent(this, batchedStateEvent)
-            }
-          }
-        }
-      }
-    }),
-    webSocket.addEventListener('close', (socketCloseEvent) => {
-      if (socketGeneration !== this.socketGeneration || this.destroyed) return
-      clearRuntimeWatchdog(this)
-      if (
-        (this.pauseRuntimeFlowLines(),
-        (this.runtimeHaConnected = false),
-        (this.socket = null),
-        (this.runtimeSubscription = null),
-        window.clearTimeout(this.runtimeHydrationRetryTimer!),
-        (this.runtimeHydrationRetryTimer = null),
-        window.HomeOSLog?.report!(
-          'warning',
-          '实时连接',
-          '实时状态连接已断开（' +
-            socketCloseEvent.code +
-            '）' +
-            ([4400, 4401, 4403].includes(socketCloseEvent.code) ? '' : '，正在重连'),
-          {
-            code: socketCloseEvent.code,
-            phase: 'websocket-disconnected',
-            path: '/api/v1/ws/runtime',
-          },
-        )!,
-        socketCloseEvent.code === 4401)
-      ) {
-        // 会话失效一律回登录页，登录后由路由守卫放行。
-        navigateInShell('/login')
-        return
-      }
-      if (socketCloseEvent.code === 4403) {
-        navigateInShell('/activate')
-        return
-      }
-      if (socketCloseEvent.code === 4400) {
-        const socketErrorText =
-          socketCloseEvent.reason === 'too many entities'
-            ? '当前项目的实时订阅实体超过 ' +
-              maxRuntimeEntitySubscriptions +
-              ' 个，已停止重连。请减少统计或控件中绑定的实体。'
-            : '实时状态订阅请求无效，已停止自动重连。'
-        this.options.onError?.(new Error(socketErrorText))
-        return
-      }
-      // 指数退避加抖动：全屋多块墙屏 + 手机在同一个 HA 重启后往往同时重连，
-      // 固定间隔会让它们每一轮都撞在同一时刻（同刻 SYN、同刻超时），把恢复拖慢。
-      // 抖动只向下取 0.5~1.0，因此等待时间永远不会超过 15s 上限。
-      const reconnectDelayMs = Math.max(
-        200,
-        Math.round(Math.min(1000 * 2 ** this.reconnectAttempt, 15000) * (0.5 + Math.random() * 0.5)),
+  this.socket = webSocket
+  webSocket.addEventListener('open', () => {
+    socketGeneration === this.socketGeneration &&
+      (this.reconnectAttempt > 0 &&
+        window.HomeOSLog?.report!('success', '实时连接', '实时状态连接已恢复', {
+          phase: 'websocket-reconnected',
+          path: '/api/v1/ws/runtime',
+        })!,
+      (this.reconnectAttempt = 0),
+      // 握手期也要有上限：服务端若一直不回快照（订阅帧丢失 / 反代挂住），
+      // 看门狗会在 65s 后主动重连，而不是让面板永久停在旧值。
+      armRuntimeWatchdog(this),
+      webSocket.send(
+        JSON.stringify({
+          type: 'subscribe',
+          entityIds: runtimeSubscriptionOptions.entityIds,
+          // 服务端据此决定是否把同一瞬间的多条状态合并成一帧（旧缓存不认识批量帧，
+          // 所以必须显式协商，不能默认开启）。
+          supportsStateBatch: true,
+        }),
+      ))
+  })
+  webSocket.addEventListener('message', (socketMessageEvent) => {
+    if (socketGeneration !== this.socketGeneration) return
+    // 任何一帧（快照 / 增量 / 服务端 ping）都证明连接还活着。
+    armRuntimeWatchdog(this)
+    const { entityIds: subscriptionEntityIds } = runtimeSubscriptionOptions
+    let runtimeMessage
+    try {
+      runtimeMessage = JSON.parse(socketMessageEvent.data)
+    } catch (runtimeMessageError: any) {
+      window.HomeOSLog?.error!(
+        runtimeMessageError,
+        {
+          phase: 'websocket-message',
+          path: '/api/v1/ws/runtime',
+        },
+        '实时状态消息格式异常',
+      )!
+      return
+    }
+    if (runtimeMessage.type === 'ha_status') {
+      // 墙屏与仪表盘共用同一个 HA 连接：这条帧是「中枢失联」与「设备真的关了」
+      // 的唯一区分依据。状态为 connected 时强制补一次快照以外的水合（断线期间
+      // 发生的变更不会补发，重连后的快照会覆盖，这里只需要刷新展示态）。
+      const haStatus = String(runtimeMessage.status || '')
+      this.runtimeHaConnected = haStatus === 'connected'
+      this.options.onRuntimeHaStatus?.(haStatus, runtimeMessage)
+      window.dispatchEvent?.(
+        new CustomEvent('hb-ha-status', {
+          detail: { status: haStatus, payload: runtimeMessage },
+        }),
       )
-      ;(this.reconnectAttempt += 1),
-        (this.reconnectTimer = window.setTimeout(() => this.connectRuntime(), reconnectDelayMs))
-    }),
-    webSocket.addEventListener('error', () => {
-      webSocket.readyState === WebSocket.OPEN && webSocket.close()
-    })
+      if (haStatus !== 'connected') {
+        // 断线期间数值会冻结：暂停依赖连续状态变化的流线动画，并标记快照需要重建，
+        // 避免界面把旧值当成实时值继续演绎。
+        this.pauseRuntimeFlowLines()
+      }
+      return
+    }
+    if (runtimeMessage.type === 'snapshot') {
+      this.runtimeSnapshotReady = true
+      const snapshotStates = runtimeMessage.states || [],
+        restoredEntityIdSet = new Set(
+          [...this.removedRuntimeEntityIds].filter((removedRuntimeEntityId) =>
+            snapshotStates.some(
+              (snapshotState: any) => String(snapshotState?.entityId || '') === removedRuntimeEntityId,
+            ),
+          ),
+        )
+      for (const restoredEntityId of restoredEntityIdSet) this.historyRequestPolicy?.success(restoredEntityId)
+      this.historyRequestPolicy?.authenticated(),
+        window.dispatchEvent?.(
+          new CustomEvent('hb-runtime-ready', {
+            detail: {
+              entityIds: [...restoredEntityIdSet],
+            },
+          }),
+        )
+      const activeEntityIdSet = new Set(
+        snapshotStates.map((snapshotEntry: any) => String(snapshotEntry?.entityId || '')).filter(Boolean),
+      )
+      for (const subscriptionEntityId of subscriptionEntityIds)
+        activeEntityIdSet.has(subscriptionEntityId) ||
+          (this.removedRuntimeEntityIds.add(subscriptionEntityId), this.states.delete(subscriptionEntityId))
+      for (const cachedEntityId of [...this.states.keys()])
+        activeEntityIdSet.has(cachedEntityId) || this.states.delete(cachedEntityId)
+      for (const incomingState of snapshotStates)
+        this.optimisticStateIsConfirmed(incomingState.entityId, incomingState) &&
+          (this.rememberLightVisualState(incomingState.entityId, incomingState),
+          this.removedRuntimeEntityIds.delete(incomingState.entityId),
+          this.states.set(incomingState.entityId, incomingState),
+          this.applyRuntimeStateHandlers(incomingState.entityId, incomingState.newState || incomingState))
+      this.options.onRuntimeStateChange?.(snapshotStates), this.tryOpenPendingEntityDetails()
+      for (const mapState of snapshotStates) this.refreshVacuumMapEntity(mapState.entityId)
+      if (this.detailsStateSync?.handlers)
+        for (const [registeredEntityId, entityStateHandlers] of this.detailsStateSync.handlers) {
+          const isForcedConnectEntityStateSnapshot = this.states.get(registeredEntityId)
+          if (isForcedConnectEntityStateSnapshot) {
+            for (const entityHandler of entityStateHandlers)
+              entityHandler(isForcedConnectEntityStateSnapshot.newState || isForcedConnectEntityStateSnapshot)
+          }
+        }
+      else {
+        const detailsSyncState = this.detailsStateSync ? this.states.get(this.detailsStateSync.entityId) : null
+        this.detailsStateSync &&
+          detailsSyncState &&
+          this.detailsStateSync.apply(detailsSyncState.newState || detailsSyncState)
+      }
+      this.refreshRuntimeComponents([...activeEntityIdSet, ...this.removedRuntimeEntityIds]),
+        snapshotStates.some(
+          (stateNeedingHydration: any) => !lineChartRuntimeStateNeedsHydrationImpl(stateNeedingHydration),
+        ) &&
+          (window.clearTimeout(this.runtimeHydrationRetryTimer!),
+          (this.runtimeHydrationRetryTimer = null),
+          (this.runtimeHydrationRetryAttempt = 0)),
+        this.scheduleRuntimeHydrationRetry(runtimeSubscriptionOptions, socketGeneration)
+    } else {
+      if (runtimeMessage.type === 'entity_catalog_changed') {
+        // 目录变更（新增 / 删除实体、注册表刷新）：墙屏的实体元数据来自启动时的
+        // 一次性目录，不校准的话新设备永远不出现在选择器里、删掉的设备也还留着。
+        // 派发事件让展示页按 catalogRevision 重新校准（内部有指纹去重，重复帧很便宜）。
+        window.dispatchEvent?.(
+          new CustomEvent('hb-entity-catalog-changed', {
+            detail: {
+              operation: String(runtimeMessage.operation || 'updated'),
+              counts: runtimeMessage.counts || {},
+            },
+          }),
+        )
+        return
+      }
+      if (runtimeMessage.type === 'project_revision_changed') {
+        // 仪表盘草稿被保存：用 WS 事件代替 10 秒轮询（墙板改完布局要立刻看到）。
+        // 展示页据此按 projectId 过滤后重拉草稿；interval 轮询降级为兜底。
+        window.dispatchEvent?.(
+          new CustomEvent('hb-project-revision-changed', {
+            detail: {
+              projectId: String(runtimeMessage.projectId || ''),
+              revision: Number(runtimeMessage.revision) || 0,
+            },
+          }),
+        )
+        return
+      }
+      if (runtimeMessage.type === 'state_removed') {
+        const removedEntityId = String(runtimeMessage.entityId || '')
+        if (!removedEntityId) return
+        const removedStateOptions = {
+          type: 'state_changed',
+          entityId: removedEntityId,
+          domain: removedEntityId.split('.', 1)[0],
+          state: 'unavailable',
+          attributes: {} as Record<string, any>,
+          available: false,
+        }
+        if (
+          (this.removedRuntimeEntityIds.add(removedEntityId),
+          this.states.delete(removedEntityId),
+          this.options.onRuntimeStateChange?.([]),
+          this.tryOpenPendingEntityDetails(),
+          this.detailsStateSync?.handlers?.has(removedEntityId))
+        ) {
+          for (const stateHandlerFn of this.detailsStateSync!.handlers.get(removedEntityId))
+            stateHandlerFn(removedStateOptions)
+        } else this.detailsStateSync?.entityId === removedEntityId && this.detailsStateSync.apply(removedStateOptions)
+        this.applyRuntimeStateHandlers(removedEntityId, removedStateOptions),
+          this.refreshRuntimeComponents([removedEntityId])
+        for (const componentId of this.runtimeEntityComponentIndex.get(removedEntityId) || []) {
+          const componentEntry = this.componentRecords.get(componentId)
+          ;['line-chart', 'camera', 'vacuum-map'].includes(componentEntry?.type) &&
+            this.refreshRuntimeComponent(componentId)
+        }
+        this.refreshVacuumMapEntity(removedEntityId)
+      } else {
+        if (runtimeMessage.type === 'resync_required')
+          socketGeneration === this.socketGeneration &&
+            !this.destroyed &&
+            this.connectRuntime({
+              force: true,
+            })
+        else {
+          if (runtimeMessage.type === 'state_changed') {
+            applyRuntimeStateEvent(this, runtimeMessage)
+          } else if (runtimeMessage.type === 'state_changed_batch' && Array.isArray(runtimeMessage.events)) {
+            // 同一次场景切换 / 全屋开关的多条状态被服务端合并成一帧：
+            // 逐条套用与单条帧完全相同的落点逻辑，只是省掉了 N-1 次 JSON 解析与调度。
+            for (const batchedStateEvent of runtimeMessage.events) applyRuntimeStateEvent(this, batchedStateEvent)
+          }
+        }
+      }
+    }
+  })
+  webSocket.addEventListener('close', (socketCloseEvent) => {
+    if (socketGeneration !== this.socketGeneration || this.destroyed) return
+    clearRuntimeWatchdog(this)
+    if (
+      (this.pauseRuntimeFlowLines(),
+      (this.runtimeHaConnected = false),
+      (this.socket = null),
+      (this.runtimeSubscription = null),
+      window.clearTimeout(this.runtimeHydrationRetryTimer!),
+      (this.runtimeHydrationRetryTimer = null),
+      window.HomeOSLog?.report!(
+        'warning',
+        '实时连接',
+        '实时状态连接已断开（' +
+          socketCloseEvent.code +
+          '）' +
+          ([4400, 4401, 4403].includes(socketCloseEvent.code) ? '' : '，正在重连'),
+        {
+          code: socketCloseEvent.code,
+          phase: 'websocket-disconnected',
+          path: '/api/v1/ws/runtime',
+        },
+      )!,
+      socketCloseEvent.code === 4401)
+    ) {
+      // 会话失效一律回登录页，登录后由路由守卫放行。
+      navigateInShell('/login')
+      return
+    }
+    if (socketCloseEvent.code === 4403) {
+      navigateInShell('/activate')
+      return
+    }
+    if (socketCloseEvent.code === 4400) {
+      const socketErrorText =
+        socketCloseEvent.reason === 'too many entities'
+          ? '当前项目的实时订阅实体超过 ' +
+            maxRuntimeEntitySubscriptions +
+            ' 个，已停止重连。请减少统计或控件中绑定的实体。'
+          : '实时状态订阅请求无效，已停止自动重连。'
+      this.options.onError?.(new Error(socketErrorText))
+      return
+    }
+    // 指数退避加抖动：全屋多块墙屏 + 手机在同一个 HA 重启后往往同时重连，
+    // 固定间隔会让它们每一轮都撞在同一时刻（同刻 SYN、同刻超时），把恢复拖慢。
+    // 抖动只向下取 0.5~1.0，因此等待时间永远不会超过 15s 上限。
+    const reconnectDelayMs = Math.max(
+      200,
+      Math.round(Math.min(1000 * 2 ** this.reconnectAttempt, 15000) * (0.5 + Math.random() * 0.5)),
+    )
+    ;(this.reconnectAttempt += 1),
+      (this.reconnectTimer = window.setTimeout(() => this.connectRuntime(), reconnectDelayMs))
+  })
+  webSocket.addEventListener('error', () => {
+    webSocket.readyState === WebSocket.OPEN && webSocket.close()
+  })
 }
 
 /**
@@ -1694,7 +1696,8 @@ function sendRuntimeSubscriptionUpdate(self: PanelRenderer, subscription: Runtim
  */
 export function suspendRuntime(this: PanelRenderer) {
   if (this.destroyed) return
-  window.clearTimeout(this.reconnectTimer!), (this.reconnectTimer = null)
+  window.clearTimeout(this.reconnectTimer!)
+  this.reconnectTimer = null
   clearRuntimeWatchdog(this)
   this.runtimeSuspended = true
   // 增代让这次主动关闭触发的 close 回调直接失效，否则它会再排一轮退避重连，
@@ -1717,7 +1720,9 @@ export function resumeRuntime(this: PanelRenderer) {
   // 1.5s 内不重复建连：否则两个新 socket 会把对方关掉，而 CONNECTING 状态的关闭
   // 要拖到 open 才真正生效，服务端会看到一条刚建就连断的抖动。
   if (now - this.lastRuntimeResumeAt < 1500 && this.socket) return
-  ;(this.reconnectAttempt = 0), (this.lastRuntimeResumeAt = now), this.connectRuntime({ force: true })
+  this.reconnectAttempt = 0
+  this.lastRuntimeResumeAt = now
+  this.connectRuntime({ force: true })
 }
 
 /** 实时状态帧里参与「新旧判定」的字段；缺时间戳时按非陈旧处理。 */
@@ -1766,21 +1771,21 @@ function applyRuntimeStateEvent(self: PanelRenderer, runtimeMessage: any) {
       }),
     )
   }
-  self.rememberLightVisualState(runtimeMessage.entityId, runtimeMessage),
-    self.removedRuntimeEntityIds.delete(runtimeMessage.entityId),
-    self.states.set(runtimeMessage.entityId, runtimeMessage),
-    self.options.onRuntimeStateChange?.([runtimeMessage]),
-    self.tryOpenPendingEntityDetails(),
-    self.refreshVacuumMapEntity(runtimeMessage.entityId)
+  self.rememberLightVisualState(runtimeMessage.entityId, runtimeMessage)
+  self.removedRuntimeEntityIds.delete(runtimeMessage.entityId)
+  self.states.set(runtimeMessage.entityId, runtimeMessage)
+  self.options.onRuntimeStateChange?.([runtimeMessage])
+  self.tryOpenPendingEntityDetails()
+  self.refreshVacuumMapEntity(runtimeMessage.entityId)
   if (self.detailsStateSync?.handlers?.has(runtimeMessage.entityId)) {
     for (const detailsHandler of self.detailsStateSync!.handlers.get(runtimeMessage.entityId))
       detailsHandler(runtimeMessage.newState || runtimeMessage)
   } else if (self.detailsStateSync?.entityId === runtimeMessage.entityId) {
     self.detailsStateSync!.apply(runtimeMessage.newState || runtimeMessage)
   }
-  self.applyRuntimeStateHandlers(runtimeMessage.entityId, runtimeMessage.newState || runtimeMessage),
-    self.pushEventLogWallEntries(runtimeMessage.entityId, previousState, runtimeMessage.newState || runtimeMessage),
-    self.scheduleRuntimeRender(runtimeMessage.entityId)
+  self.applyRuntimeStateHandlers(runtimeMessage.entityId, runtimeMessage.newState || runtimeMessage)
+  self.pushEventLogWallEntries(runtimeMessage.entityId, previousState, runtimeMessage.newState || runtimeMessage)
+  self.scheduleRuntimeRender(runtimeMessage.entityId)
 }
 
 const INTERACTION3D_PREWARM_SETTLE_MS = 1500
@@ -1877,16 +1882,16 @@ export function scheduleInteraction3dPrewarm(self: PanelRenderer) {
         self.prewarmingStageId = null
       }
       const prewarmHostElement = self.componentHosts.get(prewarmPageRecord.id)
-      ;(prewarmHostElement.inert = true),
-        (prewarmHostElement.style.opacity = '0'),
-        (prewarmHostElement.style.pointerEvents = 'none'),
-        prewarmHostElement.setAttribute('aria-hidden', 'true'),
-        (self.retainedInteraction3d = {
-          component: structuredClone(prewarmPageRecord),
-          host: prewarmHostElement,
-          timer: null as any,
-          prewarmed: true,
-        })
+      prewarmHostElement.inert = true
+      prewarmHostElement.style.opacity = '0'
+      prewarmHostElement.style.pointerEvents = 'none'
+      prewarmHostElement.setAttribute('aria-hidden', 'true')
+      self.retainedInteraction3d = {
+        component: structuredClone(prewarmPageRecord),
+        host: prewarmHostElement,
+        timer: null as any,
+        prewarmed: true,
+      }
       // 预热条目必须有寿命：正常「保留上一页舞台」的路径会在 INTERACTION3D_RETAIN_TTL_MS 后释放
       // （见 renderer.ts）。写死 timer: null 等于让一个完整的隐藏舞台（iframe + three.js + GLB
       // 场景图 + WebGL 上下文）永久驻留，墙板上等于白白多跑一整套 3D。
@@ -1920,12 +1925,12 @@ export function registerRuntimeStateHandler(
 ) {
   const normalizedEntityId = String(stateHandlerEntityId || '')
   if (!normalizedEntityId || typeof stateHandlerFunction != 'function') return
-  self.runtimeStateHandlers.has(normalizedEntityId) || self.runtimeStateHandlers.set(normalizedEntityId, new Set()),
-    self.runtimeStateHandlers.get(normalizedEntityId).add(stateHandlerFunction)
+  self.runtimeStateHandlers.has(normalizedEntityId) || self.runtimeStateHandlers.set(normalizedEntityId, new Set())
+  self.runtimeStateHandlers.get(normalizedEntityId).add(stateHandlerFunction)
   const unregisterStateHandler = () => {
     const entityStateHandlerSet = self.runtimeStateHandlers.get(normalizedEntityId)
-    entityStateHandlerSet?.delete(stateHandlerFunction),
-      entityStateHandlerSet?.size === 0 && self.runtimeStateHandlers.delete(normalizedEntityId)
+    entityStateHandlerSet?.delete(stateHandlerFunction)
+    entityStateHandlerSet?.size === 0 && self.runtimeStateHandlers.delete(normalizedEntityId)
   }
   stateHandlerComponentId
     ? self.registerComponentCleanup(stateHandlerComponentId, unregisterStateHandler)
@@ -1999,16 +2004,18 @@ export function indexRuntimeComponent(self: PanelRenderer, indexedComponent: any
   indexedComponent.type === 'event-log-wall' &&
     indexedComponent.id &&
     self.eventLogWallComponentIds.add(indexedComponent.id)
-  for (const indexedEntityId of self.runtimeEntityIdsForComponent(indexedComponent))
+  for (const indexedEntityId of self.runtimeEntityIdsForComponent(indexedComponent)) {
     self.runtimeEntityComponentIndex.has(indexedEntityId) ||
-      self.runtimeEntityComponentIndex.set(indexedEntityId, new Set()),
-      self.runtimeEntityComponentIndex.get(indexedEntityId).add(indexedComponent.id)
+      self.runtimeEntityComponentIndex.set(indexedEntityId, new Set())
+    self.runtimeEntityComponentIndex.get(indexedEntityId).add(indexedComponent.id)
+  }
 }
 export function unindexRuntimeComponent(self: PanelRenderer, unindexedComponent: any) {
   self.eventLogWallComponentIds.delete(unindexedComponent)
-  for (const [indexedEntityKey, componentIndexSet] of self.runtimeEntityComponentIndex)
-    componentIndexSet.delete(unindexedComponent),
-      componentIndexSet.size || self.runtimeEntityComponentIndex.delete(indexedEntityKey)
+  for (const [indexedEntityKey, componentIndexSet] of self.runtimeEntityComponentIndex) {
+    componentIndexSet.delete(unindexedComponent)
+    componentIndexSet.size || self.runtimeEntityComponentIndex.delete(indexedEntityKey)
+  }
 }
 export function runtimeComponentContent(_self: PanelRenderer, renderHostElement: any) {
   return (
@@ -2166,8 +2173,8 @@ export function refreshRuntimeComponent(self: PanelRenderer, refreshComponentId:
           width: '100%',
           height: '100%',
         }),
-      self.updateTransformHandleScale(refreshHostElement, refreshComponentRecord, refreshActionHitboxElement)),
-      self.refreshMultiSelectionBounds()
+      self.updateTransformHandleScale(refreshHostElement, refreshComponentRecord, refreshActionHitboxElement))
+    self.refreshMultiSelectionBounds()
   }
 }
 export function refreshEditorComponent(self: PanelRenderer, editorComponentId: any) {
@@ -2225,9 +2232,9 @@ export function refreshEditorComponent(self: PanelRenderer, editorComponentId: a
           'deg) scale(' +
           (isFillLayout ? 1 : editorComponentScale) +
           ')',
-      }),
-        editorHostElement.style.setProperty('--hb-component-z', String(componentZIndex)),
-        editorHostElement.classList.toggle('layout-fill', isFillLayout)
+      })
+      editorHostElement.style.setProperty('--hb-component-z', String(componentZIndex))
+      editorHostElement.classList.toggle('layout-fill', isFillLayout)
       const floorplanHintElement = editorHostElement.querySelector('.hb-floorplan-auto-diagram-preview-hint'),
         isViewMode = editorComponentRecord.properties?.interactionMode === 'view'
       return (
@@ -2247,13 +2254,13 @@ export function refreshEditorComponent(self: PanelRenderer, editorComponentId: a
   self.cleanupRenderedComponent(editorComponentId)
   for (const cameraCleanupFunction of self.cameraCleanups.get(editorComponentId)?.splice(0) || [])
     cameraCleanupFunction()
-  self.cameraCleanups.delete(editorComponentId),
-    self.componentEffectLayers.get(editorComponentId)?.remove(),
-    self.componentEffectLayers.delete(editorComponentId),
-    self.componentAirflowLayers.get(editorComponentId)?.remove(),
-    self.componentAirflowLayers.delete(editorComponentId),
-    editorHostElement.remove(),
-    self.renderComponent(editorComponentRecord, parentElement, baseZIndex)
+  self.cameraCleanups.delete(editorComponentId)
+  self.componentEffectLayers.get(editorComponentId)?.remove()
+  self.componentEffectLayers.delete(editorComponentId)
+  self.componentAirflowLayers.get(editorComponentId)?.remove()
+  self.componentAirflowLayers.delete(editorComponentId)
+  editorHostElement.remove()
+  self.renderComponent(editorComponentRecord, parentElement, baseZIndex)
   const relocatedHostElement = self.componentHosts.get(editorComponentId)
   return (
     relocatedHostElement &&
@@ -2363,26 +2370,24 @@ export function applyEditorComponentUpdates(
     for (const componentEntityId of self.runtimeEntityIdsForComponent(updatedComponentRecord))
       previousEntityIdSet.add(componentEntityId)
   }
-  ;(self.document = updatedDocument),
-    (self.page =
-      self.document.pages?.find((resolvedTargetPage: any) => resolvedTargetPage.path === updatedPagePath) ||
-      self.document.pages?.find(
-        (fallbackPageRecord: any) => fallbackPageRecord.path === self.document.defaultPagePath,
-      ) ||
-      self.document.pages?.[0] ||
-      null)
+  self.document = updatedDocument
+  self.page =
+    self.document.pages?.find((resolvedTargetPage: any) => resolvedTargetPage.path === updatedPagePath) ||
+    self.document.pages?.find((fallbackPageRecord: any) => fallbackPageRecord.path === self.document.defaultPagePath) ||
+    self.document.pages?.[0] ||
+    null
   for (const { componentId: replacedComponentId, component: replacedComponentPayload } of validComponentUpdates) {
     const replacedComponentRecord = self.componentRecords.get(replacedComponentId)
     self.unindexRuntimeComponent(replacedComponentId)
     const { children: childComponentList, ...componentRestPayload } = replacedComponentPayload
     for (const staleComponentKey of Object.keys(replacedComponentRecord))
       delete replacedComponentRecord[staleComponentKey]
-    Object.assign(replacedComponentRecord, structuredClone(componentRestPayload)),
-      childComponentList &&
-        (replacedComponentRecord.children = childComponentList.map((childComponentDefinition: any) =>
-          self.componentRecords.get(childComponentDefinition.id),
-        )),
-      self.indexRuntimeComponent(replacedComponentRecord)
+    Object.assign(replacedComponentRecord, structuredClone(componentRestPayload))
+    childComponentList &&
+      (replacedComponentRecord.children = childComponentList.map((childComponentDefinition: any) =>
+        self.componentRecords.get(childComponentDefinition.id),
+      ))
+    self.indexRuntimeComponent(replacedComponentRecord)
   }
   const refreshedComponentIdSet = new Set(
     validComponentUpdates.map(({ componentId: refreshedComponentId }) => refreshedComponentId),
@@ -2423,7 +2428,8 @@ export function scheduleRuntimeRender(self: PanelRenderer, scheduledEntityId: an
       () => {
         self.runtimeRenderTimer = 0
         const scheduledEntityIds = [...self.runtimeRenderEntityIds]
-        self.runtimeRenderEntityIds.clear(), self.destroyed || self.refreshRuntimeComponents(scheduledEntityIds)
+        self.runtimeRenderEntityIds.clear()
+        self.destroyed || self.refreshRuntimeComponents(scheduledEntityIds)
       },
       Math.max(0, Number(renderDelayMs) || 0),
     )))
@@ -2450,18 +2456,18 @@ export function refreshVacuumMapEntity(self: PanelRenderer, vacuumImageEntityId:
     self.runtimeVacuumMapImagePreloader.enqueue(vacuumImageSource)
 }
 export function disconnectRuntime(self: PanelRenderer) {
-  self.pauseRuntimeFlowLines(),
-    (self.socketGeneration += 1),
-    window.clearTimeout(self.reconnectTimer!),
-    (self.reconnectTimer = null),
-    window.clearTimeout(self.runtimeWatchdogTimer!),
-    (self.runtimeWatchdogTimer = null),
-    window.clearTimeout(self.runtimeHydrationRetryTimer!),
-    (self.runtimeHydrationRetryTimer = null),
-    // 断连后重置恢复判定：否则重连回来的第一帧会被当成「恢复」，白清一遍历史缓存。
-    resetEntityRecovery(self),
-    // 隐藏控件的观察器与待刷新回调同样要清：它们闭包住整棵组件树。
-    resetComponentVisibilityPause(self)
+  self.pauseRuntimeFlowLines()
+  self.socketGeneration += 1
+  window.clearTimeout(self.reconnectTimer!)
+  self.reconnectTimer = null
+  window.clearTimeout(self.runtimeWatchdogTimer!)
+  self.runtimeWatchdogTimer = null
+  window.clearTimeout(self.runtimeHydrationRetryTimer!)
+  self.runtimeHydrationRetryTimer = null
+  // 断连后重置恢复判定：否则重连回来的第一帧会被当成「恢复」，白清一遍历史缓存。
+  resetEntityRecovery(self)
+  // 隐藏控件的观察器与待刷新回调同样要清：它们闭包住整棵组件树。
+  resetComponentVisibilityPause(self)
   const socket = self.socket
   if (((self.socket = null), (self.runtimeSubscription = null), !socket || socket.readyState >= WebSocket.CLOSING))
     return
@@ -2471,20 +2477,21 @@ export function disconnectRuntime(self: PanelRenderer) {
   }
   let socketReconnectTimerId: any
   const handleSocketClose = () => {
-      window.clearTimeout(socketReconnectTimerId),
-        socket!.removeEventListener('open', handleSocketOpen),
-        socket!.removeEventListener('close', handleSocketClose)
+      window.clearTimeout(socketReconnectTimerId)
+      socket!.removeEventListener('open', handleSocketOpen)
+      socket!.removeEventListener('close', handleSocketClose)
     },
     handleSocketOpen = () => {
-      handleSocketClose(), socket!.readyState < WebSocket.CLOSING && socket!.close()
+      handleSocketClose()
+      socket!.readyState < WebSocket.CLOSING && socket!.close()
     }
   socket!.addEventListener('open', handleSocketOpen, {
     once: true,
-  }),
-    socket!.addEventListener('close', handleSocketClose, {
-      once: true,
-    }),
-    (socketReconnectTimerId = window.setTimeout(handleSocketOpen, 12000))
+  })
+  socket!.addEventListener('close', handleSocketClose, {
+    once: true,
+  })
+  socketReconnectTimerId = window.setTimeout(handleSocketOpen, 12000)
 }
 export function scheduleRuntimeHydrationRetry(self: PanelRenderer, subscription: any, socketGenerationValue: any) {
   const isSubscriptionActive = () => {
@@ -2503,23 +2510,23 @@ export function scheduleRuntimeHydrationRetry(self: PanelRenderer, subscription:
     )
   }
   if (!isSubscriptionActive()) {
-    window.clearTimeout(self.runtimeHydrationRetryTimer!),
-      (self.runtimeHydrationRetryTimer = null),
-      (self.runtimeHydrationRetryAttempt = 0)
+    window.clearTimeout(self.runtimeHydrationRetryTimer!)
+    self.runtimeHydrationRetryTimer = null
+    self.runtimeHydrationRetryAttempt = 0
     return
   }
   if (self.runtimeHydrationRetryTimer || !(self.runtimeHydrationRetryAttempt < 5)) return
   self.runtimeHydrationRetryAttempt += 1
   const hydrationRetryDelayMs = Math.min(10000, 500 * 2 ** (self.runtimeHydrationRetryAttempt - 1))
   self.runtimeHydrationRetryTimer = window.setTimeout(() => {
-    ;(self.runtimeHydrationRetryTimer = null),
-      socketGenerationValue === self.socketGeneration &&
-        !self.destroyed &&
-        (isSubscriptionActive()
-          ? self.connectRuntime({
-              force: true,
-            })
-          : (self.runtimeHydrationRetryAttempt = 0))
+    self.runtimeHydrationRetryTimer = null
+    socketGenerationValue === self.socketGeneration &&
+      !self.destroyed &&
+      (isSubscriptionActive()
+        ? self.connectRuntime({
+            force: true,
+          })
+        : (self.runtimeHydrationRetryAttempt = 0))
   }, hydrationRetryDelayMs)
 }
 export function refreshHistorySeries(self: PanelRenderer) {
@@ -2536,10 +2543,10 @@ export function scheduleHistoryRetry(self: PanelRenderer) {
   if (self.destroyed || isDocumentHidden() || self.historyRetryTimer || self.historyRetryAttempt >= 4) return
   const historyRetryAttempt = self.historyRetryAttempt,
     historyRetryDelayMs = Math.min(8000, 1000 * 2 ** historyRetryAttempt)
-  ;(self.historyRetryAttempt += 1),
-    (self.historyRetryTimer = window.setTimeout(() => {
-      ;(self.historyRetryTimer = 0), self.refreshHistorySeries()
-    }, historyRetryDelayMs))
+  self.historyRetryAttempt += 1
+  self.historyRetryTimer = window.setTimeout(() => {
+    ;(self.historyRetryTimer = 0), self.refreshHistorySeries()
+  }, historyRetryDelayMs)
 }
 export async function refreshHistorySeriesPass(self: PanelRenderer) {
   if (!self.document || self.destroyed || document.visibilityState === 'hidden') return
@@ -2586,10 +2593,10 @@ export async function refreshHistorySeriesPass(self: PanelRenderer) {
     }
   registerHistoryRequests(self.document.sharedComponents || [], {
     shared: true,
-  }),
-    registerHistoryRequests(self.page?.components || [], {
-      pagePath: pagePathValue,
-    })
+  })
+  registerHistoryRequests(self.page?.components || [], {
+    pagePath: pagePathValue,
+  })
   const historyPopupEntry = self.activePopupId
       ? (self.document.customPopups || []).find(
           (historyPopupModule: any) => String(historyPopupModule.id || '') === self.activePopupId,
@@ -2691,9 +2698,9 @@ export async function refreshHistorySeriesPass(self: PanelRenderer) {
             hours: historyRequest.hours,
             fetchedAt: Date.now(),
           }
-          self.historySeries.set(requestEntityId, historySeriesOptions),
-            cacheHistorySeries(self.historySeriesCache, requestEntityId, historySeriesOptions),
-            (hasHistoryChanged = true)
+          self.historySeries.set(requestEntityId, historySeriesOptions)
+          cacheHistorySeries(self.historySeriesCache, requestEntityId, historySeriesOptions)
+          hasHistoryChanged = true
         } catch (historyFetchError: any) {
           if (
             self.destroyed ||
@@ -2702,19 +2709,19 @@ export async function refreshHistorySeriesPass(self: PanelRenderer) {
             !historyRequestStillRelevant(historyRequest, getHistoryRequestSnapshot())
           )
             continue
-          self.historyRequestPolicy.failure(requestEntityId),
-            historyFetchError?.name === 'AbortError' &&
-              window.HomeOSLog?.report!('warning', '网络请求', '历史曲线请求超时', {
-                entityId: requestEntityId,
-                phase: 'history-timeout',
-                path: '/api/v1/ha/history',
-                durationMs: HISTORY_FETCH_TIMEOUT_MS,
-              })!,
-            (shouldRetryHistory = true)
+          self.historyRequestPolicy.failure(requestEntityId)
+          historyFetchError?.name === 'AbortError' &&
+            window.HomeOSLog?.report!('warning', '网络请求', '历史曲线请求超时', {
+              entityId: requestEntityId,
+              phase: 'history-timeout',
+              path: '/api/v1/ha/history',
+              durationMs: HISTORY_FETCH_TIMEOUT_MS,
+            })!
+          shouldRetryHistory = true
         } finally {
-          window.clearTimeout(historyFetchTimer),
-            self.historyFetches.delete(requestEntityId),
-            self.historyAbortControllers.delete(abortController!)
+          window.clearTimeout(historyFetchTimer)
+          self.historyFetches.delete(requestEntityId)
+          self.historyAbortControllers.delete(abortController!)
         }
       }
     }

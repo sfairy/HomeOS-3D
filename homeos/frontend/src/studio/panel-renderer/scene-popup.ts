@@ -27,10 +27,10 @@ export function createScenePopupView({
       return ((button.type = 'button'), button.setAttribute('aria-label', ariaLabel), button)
     },
     popupCard = createPopupElement('section', 'hb-scene-popup-card')
-  ;(popupCard.dataset.sceneTheme = sceneStyle),
-    popupCard.setAttribute('aria-label', '情景模式弹窗'),
-    (popupCard.style.width = SCENE_POPUP_LAYOUT.width + 'px'),
-    (popupCard.style.height = SCENE_POPUP_LAYOUT.height + 'px')
+  popupCard.dataset.sceneTheme = sceneStyle
+  popupCard.setAttribute('aria-label', '情景模式弹窗')
+  popupCard.style.width = SCENE_POPUP_LAYOUT.width + 'px'
+  popupCard.style.height = SCENE_POPUP_LAYOUT.height + 'px'
   const popupHeading = createPopupElement('header', 'hb-scene-popup-heading'),
     popupHeadingBox = createPopupElement('div')
   if (
@@ -42,18 +42,20 @@ export function createScenePopupView({
     onClose)
   ) {
     const closeButton = createPopupButton('hb-scene-popup-close', '关闭情景弹窗')
-    ;(closeButton.textContent = '×'), closeButton.addEventListener('click', onClose), popupHeading.append(closeButton)
+    closeButton.textContent = '×'
+    closeButton.addEventListener('click', onClose)
+    popupHeading.append(closeButton)
   }
   const popupGrid = createPopupElement('div', 'hb-scene-popup-grid'),
     popupFooter = createPopupElement('footer', 'hb-scene-popup-footer'),
     previousButton = createPopupButton('hb-scene-popup-previous', '上一页情景'),
     nextButton = createPopupButton('hb-scene-popup-next', '下一页情景')
-  previousButton.append(createPopupElement('span', 'hb-scene-popup-chevron previous')),
-    nextButton.append(createPopupElement('span', 'hb-scene-popup-chevron next'))
+  previousButton.append(createPopupElement('span', 'hb-scene-popup-chevron previous'))
+  nextButton.append(createPopupElement('span', 'hb-scene-popup-chevron next'))
   const popupPageLabel = createPopupElement('span', 'hb-scene-popup-page')
-  popupPageLabel.setAttribute('aria-live', 'polite'),
-    popupFooter.append(previousButton, popupPageLabel, nextButton),
-    popupCard.append(popupHeading, popupGrid, popupFooter)
+  popupPageLabel.setAttribute('aria-live', 'polite')
+  popupFooter.append(previousButton, popupPageLabel, nextButton)
+  popupCard.append(popupHeading, popupGrid, popupFooter)
   let currentPage = initialPage,
     isDisposed = false
   const sceneActionRequests = popupContext.sceneActionRequests || createSceneActionRequests(),
@@ -65,38 +67,39 @@ export function createScenePopupView({
     }
   function renderPopupPage() {
     if (isDisposed) return
-    disposeTiles(), popupGrid.replaceChildren()
+    disposeTiles()
+    popupGrid.replaceChildren()
     const pageData = scenePopupPage(sceneComponent, currentPage)
-    ;(currentPage = pageData.page),
-      (previousButton.disabled = currentPage === 0),
-      (nextButton.disabled = currentPage === pageData.pages - 1),
-      (popupPageLabel.textContent = currentPage + 1 + ' / ' + pageData.pages),
-      pageData.all.length || popupGrid.append(createPopupElement('p', 'hb-scene-popup-empty', '尚未添加情景'))
+    currentPage = pageData.page
+    previousButton.disabled = currentPage === 0
+    nextButton.disabled = currentPage === pageData.pages - 1
+    popupPageLabel.textContent = currentPage + 1 + ' / ' + pageData.pages
+    pageData.all.length || popupGrid.append(createPopupElement('p', 'hb-scene-popup-empty', '尚未添加情景'))
     for (const popupItem of pageData.items) {
       const popupProperties = popupItem.properties,
         tileElement = createPopupButton('hb-scene-popup-tile', popupProperties.mainText || '情景')
-      ;(tileElement.dataset.sceneItemId = popupItem.id),
-        tileElement.classList.toggle('is-selected', editable && selectedId === popupItem.id),
-        tileElement.style.setProperty(
-          '--scene-main-size',
-          clampNumberWithFallback(popupProperties.mainSize, 1, 500, 17) + 'px',
-        ),
-        tileElement.style.setProperty(
-          '--scene-secondary-size',
-          clampNumberWithFallback(popupProperties.secondarySize, 1, 500, 12) + 'px',
-        ),
-        tileElement.style.setProperty(
-          '--scene-icon-size',
-          clampNumberWithFallback(popupProperties.iconSize, 1, 500, 28) + 'px',
-        ),
-        tileElement.style.setProperty(
-          '--scene-main-spacing',
-          clampNumberWithFallback(popupProperties.mainSpacing, -20, 100, 0) + 'px',
-        ),
-        tileElement.style.setProperty(
-          '--scene-secondary-spacing',
-          clampNumberWithFallback(popupProperties.secondarySpacing, -20, 100, 0) + 'px',
-        )
+      tileElement.dataset.sceneItemId = popupItem.id
+      tileElement.classList.toggle('is-selected', editable && selectedId === popupItem.id)
+      tileElement.style.setProperty(
+        '--scene-main-size',
+        clampNumberWithFallback(popupProperties.mainSize, 1, 500, 17) + 'px',
+      )
+      tileElement.style.setProperty(
+        '--scene-secondary-size',
+        clampNumberWithFallback(popupProperties.secondarySize, 1, 500, 12) + 'px',
+      )
+      tileElement.style.setProperty(
+        '--scene-icon-size',
+        clampNumberWithFallback(popupProperties.iconSize, 1, 500, 28) + 'px',
+      )
+      tileElement.style.setProperty(
+        '--scene-main-spacing',
+        clampNumberWithFallback(popupProperties.mainSpacing, -20, 100, 0) + 'px',
+      )
+      tileElement.style.setProperty(
+        '--scene-secondary-spacing',
+        clampNumberWithFallback(popupProperties.secondarySpacing, -20, 100, 0) + 'px',
+      )
       for (const [colorKey, colorVariable] of [
         ['mainColor', '--scene-main-color'],
         ['secondaryColor', '--scene-secondary-color'],
@@ -112,10 +115,10 @@ export function createScenePopupView({
             iconGlyph = createPopupElement('i', 'hb-scene-popup-glyph')
           iconGlyph.setAttribute('aria-hidden', 'true')
           const maskUrl = 'url("/bridge-static/vendor/mdi/7.4.47/svg/' + iconSlug + '.svg")'
-          ;(iconGlyph.style.maskImage = maskUrl),
-            ((iconGlyph.style as any).webkitMaskImage = maskUrl),
-            iconBox.append(iconGlyph),
-            tileElement.append(iconBox)
+          iconGlyph.style.maskImage = maskUrl
+          ;(iconGlyph.style as any).webkitMaskImage = maskUrl
+          iconBox.append(iconGlyph)
+          tileElement.append(iconBox)
         }
       }
       const statusElement = createPopupElement('span', 'hb-scene-popup-status')
@@ -124,13 +127,13 @@ export function createScenePopupView({
       const copyElement = createPopupElement('span', 'hb-scene-popup-copy'),
         mainTextElement = createPopupElement('strong', '', popupProperties.mainText || '未命名情景'),
         secondaryTextElement = createPopupElement('small', '', popupProperties.secondaryText || '')
-      ;(mainTextElement.style.webkitTextStroke =
-        clampNumberWithFallback(popupProperties.mainWeight, 0, 3, 0) + 'px currentColor'),
-        (secondaryTextElement.style.webkitTextStroke =
-          clampNumberWithFallback(popupProperties.secondaryWeight, 0, 3, 0) + 'px currentColor'),
-        copyElement.append(mainTextElement, secondaryTextElement),
-        tileElement.append(copyElement),
-        popupGrid.append(tileElement)
+      mainTextElement.style.webkitTextStroke =
+        clampNumberWithFallback(popupProperties.mainWeight, 0, 3, 0) + 'px currentColor'
+      secondaryTextElement.style.webkitTextStroke =
+        clampNumberWithFallback(popupProperties.secondaryWeight, 0, 3, 0) + 'px currentColor'
+      copyElement.append(mainTextElement, secondaryTextElement)
+      tileElement.append(copyElement)
+      popupGrid.append(tileElement)
       const popupEntityId = popupItem.bindings?.entity?.entityId || '',
         sceneModeController = bindSceneMode(tileElement, tileElement, popupItem, {
           ...popupContext,
@@ -145,34 +148,34 @@ export function createScenePopupView({
             flash: isFlashing,
             errorMessage: tileErrorMessage,
           }: any) {
-            editable && onSelect && (tileElement.setAttribute('aria-disabled', 'false'), (tileElement.tabIndex = 0)),
-              tileElement.classList.toggle('is-flashing', isFlashing),
-              tileElement.classList.toggle('is-pending', isPending),
-              statusElement.classList.toggle('is-switch', !tileState.momentary),
-              (statusElement.textContent = tileErrorMessage
-                ? '执行失败'
-                : isPending
-                  ? '执行中'
-                  : tileState.momentary
-                    ? isFlashing
-                      ? '✓ 已执行'
-                      : ''
-                    : tileState.available
-                      ? tileState.active
-                        ? '已开启'
-                        : '已关闭'
-                      : '不可用'),
-              tileElement.setAttribute(
-                'aria-label',
-                '' +
-                  (popupProperties.mainText || '未命名情景') +
-                  (statusElement.textContent ? '，' + statusElement.textContent : ''),
-              )
+            editable && onSelect && (tileElement.setAttribute('aria-disabled', 'false'), (tileElement.tabIndex = 0))
+            tileElement.classList.toggle('is-flashing', isFlashing)
+            tileElement.classList.toggle('is-pending', isPending)
+            statusElement.classList.toggle('is-switch', !tileState.momentary)
+            statusElement.textContent = tileErrorMessage
+              ? '执行失败'
+              : isPending
+                ? '执行中'
+                : tileState.momentary
+                  ? isFlashing
+                    ? '✓ 已执行'
+                    : ''
+                  : tileState.available
+                    ? tileState.active
+                      ? '已开启'
+                      : '已关闭'
+                    : '不可用'
+            tileElement.setAttribute(
+              'aria-label',
+              '' +
+                (popupProperties.mainText || '未命名情景') +
+                (statusElement.textContent ? '，' + statusElement.textContent : ''),
+            )
           },
         })
-      controllersByEntityId.has(popupEntityId) || controllersByEntityId.set(popupEntityId, []),
-        controllersByEntityId.get(popupEntityId)!.push(sceneModeController),
-        editable && onSelect && tileElement.addEventListener('click', () => onSelect(popupItem.id))
+      controllersByEntityId.has(popupEntityId) || controllersByEntityId.set(popupEntityId, [])
+      controllersByEntityId.get(popupEntityId)!.push(sceneModeController)
+      editable && onSelect && tileElement.addEventListener('click', () => onSelect(popupItem.id))
     }
   }
   const changePage = (pageDelta: number) => {

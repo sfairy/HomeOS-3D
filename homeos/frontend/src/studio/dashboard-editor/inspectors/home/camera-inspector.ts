@@ -54,72 +54,72 @@ export function syncCameraInspector(ctx: CameraInspectorContext, cameraComponent
     cameraCanvasHeightPx = Number(ctx.activeProject.document.canvas.height || 1940),
     cameraWidthPx = Number(cameraPosition.width || 100),
     cameraHeightPx = Number(cameraPosition.height || 100)
-  ;(ctx.cameraLabelElement.value = cameraProperties.label || ''),
-    ctx.syncPopupEntityPickerButton(cameraComponent),
-    setInspectorToggle(ctx.cameraMediaVisibleElement, cameraProperties.mediaVisible !== false)
+  ctx.cameraLabelElement.value = cameraProperties.label || ''
+  ctx.syncPopupEntityPickerButton(cameraComponent)
+  setInspectorToggle(ctx.cameraMediaVisibleElement, cameraProperties.mediaVisible !== false)
   // 视频来源：`entity` 走 HA 实体（HLS→MJPEG→快照），`go2rtc` 走局域网地址（同源 MSE 中继）。
   const cameraSource = cameraProperties.cameraSource === 'go2rtc' ? 'go2rtc' : 'entity'
   for (const sourceButtonElement of ctx.cameraSourceOptionsElement.querySelectorAll('[data-camera-source]')) {
     const isSourceActive = sourceButtonElement.dataset.cameraSource === cameraSource
-    sourceButtonElement.classList.toggle('active', isSourceActive),
-      sourceButtonElement.setAttribute('aria-pressed', String(isSourceActive))
+    sourceButtonElement.classList.toggle('active', isSourceActive)
+    sourceButtonElement.setAttribute('aria-pressed', String(isSourceActive))
   }
-  ;(ctx.cameraEntityPickerElement.hidden = cameraSource === 'go2rtc'),
-    (ctx.cameraGo2rtcUrlFieldElement.hidden = cameraSource !== 'go2rtc'),
-    (ctx.cameraGo2rtcNoteElement.hidden = cameraSource !== 'go2rtc'),
-    (ctx.cameraGo2rtcUrlElement.value = String(cameraProperties.go2rtcUrl || '')),
-    // 每次同步都把提示文案与错误态复位，避免换一台摄像头还留着上一台的红字。
-    (ctx.cameraGo2rtcNoteElement.textContent = CAMERA_GO2RTC_NOTE_TEXT),
-    ctx.cameraGo2rtcUrlElement.classList.remove('is-invalid'),
-    ctx.cameraGo2rtcNoteElement.classList.remove('is-invalid')
+  ctx.cameraEntityPickerElement.hidden = cameraSource === 'go2rtc'
+  ctx.cameraGo2rtcUrlFieldElement.hidden = cameraSource !== 'go2rtc'
+  ctx.cameraGo2rtcNoteElement.hidden = cameraSource !== 'go2rtc'
+  ctx.cameraGo2rtcUrlElement.value = String(cameraProperties.go2rtcUrl || '')
+  // 每次同步都把提示文案与错误态复位，避免换一台摄像头还留着上一台的红字。
+  ctx.cameraGo2rtcNoteElement.textContent = CAMERA_GO2RTC_NOTE_TEXT
+  ctx.cameraGo2rtcUrlElement.classList.remove('is-invalid')
+  ctx.cameraGo2rtcNoteElement.classList.remove('is-invalid')
   const displayMode = cameraProperties.displayMode === 'snapshot' ? 'snapshot' : 'live'
   for (const displayModeButtonElement of ctx.cameraDisplayModeOptionsElement.querySelectorAll(
     '[data-camera-display-mode]',
   )) {
     const isDisplayModeActive = displayModeButtonElement.dataset.cameraDisplayMode === displayMode
-    displayModeButtonElement.classList.toggle('active', isDisplayModeActive),
-      displayModeButtonElement.setAttribute('aria-pressed', String(isDisplayModeActive))
+    displayModeButtonElement.classList.toggle('active', isDisplayModeActive)
+    displayModeButtonElement.setAttribute('aria-pressed', String(isDisplayModeActive))
   }
   const refreshIntervalValue = Number(cameraProperties.refreshInterval),
     refreshIntervalSeconds = Number.isFinite(refreshIntervalValue) ? Math.max(6, Math.round(refreshIntervalValue)) : 10
-  ;(ctx.cameraRefreshIntervalElement.value = String(refreshIntervalSeconds)),
-    (ctx.cameraRefreshIntervalFieldElement.hidden = displayMode !== 'snapshot'),
-    (ctx.cameraRefreshIntervalElement.disabled = displayMode !== 'snapshot')
+  ctx.cameraRefreshIntervalElement.value = String(refreshIntervalSeconds)
+  ctx.cameraRefreshIntervalFieldElement.hidden = displayMode !== 'snapshot'
+  ctx.cameraRefreshIntervalElement.disabled = displayMode !== 'snapshot'
   const fitMode = cameraProperties.fit === 'contain' ? 'contain' : 'fill'
   for (const fitModeButtonElement of ctx.cameraFitOptionsElement.querySelectorAll('[data-camera-fit]')) {
     const isFitModeActive = fitModeButtonElement.dataset.cameraFit === fitMode
-    fitModeButtonElement.classList.toggle('active', isFitModeActive),
-      fitModeButtonElement.setAttribute('aria-pressed', String(isFitModeActive))
+    fitModeButtonElement.classList.toggle('active', isFitModeActive)
+    fitModeButtonElement.setAttribute('aria-pressed', String(isFitModeActive))
   }
-  setInspectorToggle(ctx.cameraFrameVisibleElement, cameraProperties.frameVisible !== false),
-    (ctx.cameraFrameColorElement.value = cameraProperties.frameColor || '#d4d4d4'),
-    (ctx.cameraFrameWidthElement.value = roundField(Number(cameraProperties.frameWidth ?? 1)))
+  setInspectorToggle(ctx.cameraFrameVisibleElement, cameraProperties.frameVisible !== false)
+  ctx.cameraFrameColorElement.value = cameraProperties.frameColor || '#d4d4d4'
+  ctx.cameraFrameWidthElement.value = roundField(Number(cameraProperties.frameWidth ?? 1))
   const cornerRadiusValue = Number(cameraProperties.radius ?? 0.04)
-  ;(ctx.cameraRadiusElement.value = roundField(
+  ctx.cameraRadiusElement.value = roundField(
     clampNumber(cornerRadiusValue > 0.5 ? cornerRadiusValue : cornerRadiusValue * 100, 0, 50),
-  )),
-    (ctx.cameraFrameAngleElement.value = roundField(Number(cameraProperties.frameAngle ?? 45))),
-    (ctx.cameraFrameOpacityElement.value = roundField(Number(cameraProperties.frameOpacity ?? 0.9) * 100)),
-    (ctx.cameraLeftElement.value = roundField(
-      clampNumber(((Number(cameraPosition.x || 0) + cameraWidthPx / 2) / cameraCanvasWidthPx) * 100, 0, 100),
-    )),
-    (ctx.cameraTopElement.value = roundField(
-      clampNumber(((Number(cameraPosition.y || 0) + cameraHeightPx / 2) / cameraCanvasHeightPx) * 100, 0, 100),
-    )),
-    (ctx.cameraWidthElement.value = roundField((cameraWidthPx / cameraCanvasWidthPx) * 100)),
-    (ctx.cameraHeightElement.value = roundField((cameraHeightPx / cameraCanvasHeightPx) * 100)),
-    (ctx.cameraScaleElement.value = roundField(Number(cameraComponent.style?.scale || 1) * 100)),
-    (ctx.cameraRotationElement.value = roundField(Number(cameraPosition.rotation || 0)))
+  )
+  ctx.cameraFrameAngleElement.value = roundField(Number(cameraProperties.frameAngle ?? 45))
+  ctx.cameraFrameOpacityElement.value = roundField(Number(cameraProperties.frameOpacity ?? 0.9) * 100)
+  ctx.cameraLeftElement.value = roundField(
+    clampNumber(((Number(cameraPosition.x || 0) + cameraWidthPx / 2) / cameraCanvasWidthPx) * 100, 0, 100),
+  )
+  ctx.cameraTopElement.value = roundField(
+    clampNumber(((Number(cameraPosition.y || 0) + cameraHeightPx / 2) / cameraCanvasHeightPx) * 100, 0, 100),
+  )
+  ctx.cameraWidthElement.value = roundField((cameraWidthPx / cameraCanvasWidthPx) * 100)
+  ctx.cameraHeightElement.value = roundField((cameraHeightPx / cameraCanvasHeightPx) * 100)
+  ctx.cameraScaleElement.value = roundField(Number(cameraComponent.style?.scale || 1) * 100)
+  ctx.cameraRotationElement.value = roundField(Number(cameraPosition.rotation || 0))
   const isCameraMultiSelection = ctx.selectedComponentIdsSet.size > 1
-  ;(ctx.cameraWidthElement.disabled = isCameraMultiSelection),
-    (ctx.cameraHeightElement.disabled = isCameraMultiSelection),
-    (ctx.cameraRotationElement.disabled = false),
-    (ctx.cameraScaleElement.disabled = false)
+  ctx.cameraWidthElement.disabled = isCameraMultiSelection
+  ctx.cameraHeightElement.disabled = isCameraMultiSelection
+  ctx.cameraRotationElement.disabled = false
+  ctx.cameraScaleElement.disabled = false
   const cameraReplaceableCount = ctx.findReplaceableComponents(cameraComponent).length,
     cameraApplyTargetCount = ctx.collectChangedCameraStyleKeys(cameraComponent).length
-  ;(ctx.cameraApplyStyleElement.disabled = !cameraReplaceableCount || !cameraApplyTargetCount),
-    (ctx.cameraApplyCountElement.textContent = cameraApplyTargetCount + ' 项修改'),
-    (ctx.cameraApplyStyleElement.textContent = '一键应用到同类型控件')
+  ctx.cameraApplyStyleElement.disabled = !cameraReplaceableCount || !cameraApplyTargetCount
+  ctx.cameraApplyCountElement.textContent = cameraApplyTargetCount + ' 项修改'
+  ctx.cameraApplyStyleElement.textContent = '一键应用到同类型控件'
   const componentWithTapAction = Object.hasOwn(cameraComponent.actions || {}, 'tap')
     ? cameraComponent
     : {
@@ -172,9 +172,9 @@ function installCameraInspectorControls(ctx: CameraInspectorContext) {
     } catch (go2rtcUrlValidationError: any) {
       go2rtcUrlError = go2rtcUrlValidationError?.message || 'go2rtc 地址无效'
     }
-    ctx.cameraGo2rtcUrlElement.classList.toggle('is-invalid', !!go2rtcUrlError),
-      ctx.cameraGo2rtcNoteElement.classList.toggle('is-invalid', !!go2rtcUrlError),
-      (ctx.cameraGo2rtcNoteElement.textContent = go2rtcUrlError || CAMERA_GO2RTC_NOTE_TEXT)
+    ctx.cameraGo2rtcUrlElement.classList.toggle('is-invalid', !!go2rtcUrlError)
+    ctx.cameraGo2rtcNoteElement.classList.toggle('is-invalid', !!go2rtcUrlError)
+    ctx.cameraGo2rtcNoteElement.textContent = go2rtcUrlError || CAMERA_GO2RTC_NOTE_TEXT
     if (go2rtcUrlError) return
     ctx.mutateDocument((go2rtcUrlDraftDocument: any) => {
       const go2rtcUrlComponent = ctx.findComponent(go2rtcUrlDraftDocument, go2rtcUrlComponentId)?.component
@@ -223,19 +223,19 @@ function installCameraInspectorControls(ctx: CameraInspectorContext) {
       normalizedRefreshInterval = Number.isFinite(refreshIntervalInput)
         ? Math.max(6, Math.round(refreshIntervalInput))
         : 10
-    ;(ctx.cameraRefreshIntervalElement.value = String(normalizedRefreshInterval)),
-      ctx.mutateDocument((refreshIntervalDraftDocument: any) => {
-        const refreshIntervalComponent = ctx.findComponent(
-          refreshIntervalDraftDocument,
-          refreshIntervalComponentId,
-        )?.component
-        !refreshIntervalComponent ||
-          refreshIntervalComponent.type !== 'camera' ||
-          (refreshIntervalComponent.properties = {
-            ...(refreshIntervalComponent.properties || {}),
-            refreshInterval: normalizedRefreshInterval,
-          })
-      })
+    ctx.cameraRefreshIntervalElement.value = String(normalizedRefreshInterval)
+    ctx.mutateDocument((refreshIntervalDraftDocument: any) => {
+      const refreshIntervalComponent = ctx.findComponent(
+        refreshIntervalDraftDocument,
+        refreshIntervalComponentId,
+      )?.component
+      !refreshIntervalComponent ||
+        refreshIntervalComponent.type !== 'camera' ||
+        (refreshIntervalComponent.properties = {
+          ...(refreshIntervalComponent.properties || {}),
+          refreshInterval: normalizedRefreshInterval,
+        })
+    })
   })
   bindCameraInspectorControl(ctx.cameraMediaVisibleElement, 'click', () => {
     const mediaVisibleComponentId = ctx.getSelectedComponentId()

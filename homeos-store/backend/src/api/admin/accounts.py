@@ -29,14 +29,15 @@ logger = logging.getLogger("src.admin")
 
 from .admin_deps import (
     _account_payload,
+    _account_payloads,
     _admin_actor,
     _audit,
-    _drop_account_sessions,
     _guard_last_active_admin,
     _guard_self_lockout,
-    _mark_admin_sessions,
-    _page,
+    _page_items,
 )
+from ...core.account_sessions import drop_account_sessions as _drop_account_sessions
+from ...core.account_sessions import mark_admin_sessions as _mark_admin_sessions
 
 router = APIRouter()
 
@@ -55,7 +56,7 @@ def admin_list_accounts(
     """
     base = select(Account)
     if keyword:
-        like = f"%{keyword.strip()}%"
+        like = f"{keyword.strip()}%"
         base = base.where(
             or_(
                 Account.username.like(like),
@@ -75,13 +76,13 @@ def admin_list_accounts(
         base = base.where(Account.is_active.is_(False))
     elif status_value == "unverified":
         base = base.where(Account.email_verified_at.is_(None))
-    return _page(
+    return _page_items(
         session,
         base,
         (Account.created_at.desc(),),
         limit=limit,
         offset=offset,
-        render=lambda account: _account_payload(session, account),
+        build=lambda accounts: _account_payloads(session, accounts),
     )
 
 
@@ -159,7 +160,7 @@ def admin_patch_account(
         if email != previous:
             taken = session.scalars(
                 select(Account.id).where(
-                    func.lower(Account.email) == email, Account.id != account.id
+                    Account.email == email, Account.id != account.id
                 )
             ).first()
             if taken is not None:

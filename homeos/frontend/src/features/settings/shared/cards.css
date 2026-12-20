@@ -206,7 +206,6 @@
 }
 
 /* 卡片内下拉/弹出层：保持卡片可见溢出，滚动仍由 inset--scroll 负责 */
-.settings-page-stack .settings-card.overflow-visible,
 .settings-page-stack .settings-card.settings-card--popout {
   overflow: visible;
   z-index: 1;

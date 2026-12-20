@@ -2,6 +2,7 @@ import { randomUUID } from '@/kernel/core/random-uuid'
 import { componentActionIsSupported } from '../shared/action-rules'
 
 import { domElement } from '@/studio/shared/util/dom'
+import { normalizeHexColor } from '@homeos/shared/utils/color'
 import { RUNTIME_DIALOG_TARGET_OCCUPANCY, RUNTIME_DIALOG_COMPACT_OCCUPANCY } from '../shared/runtime-dialog-layout'
 
 export {
@@ -49,15 +50,16 @@ export function createAirerVisual(airerHostElement: any) {
   const airerGlowElement = domElement(ownerDocument, 'i', 'hb-airer-visual-glow')
   const airerBodyElement = domElement(ownerDocument, 'span', 'hb-airer-visual-body')
   const airerLampElement = ownerDocument.createElement('i')
-  ;(airerLampElement.className = 'hb-airer-visual-lamp'), airerBodyElement.append(airerLampElement)
+  airerLampElement.className = 'hb-airer-visual-lamp'
+  airerBodyElement.append(airerLampElement)
   const airerLiftsElement = ownerDocument.createElement('span')
-  ;(airerLiftsElement.className = 'hb-airer-visual-lifts'),
-    airerLiftsElement.append(ownerDocument.createElement('i'), ownerDocument.createElement('i'))
+  airerLiftsElement.className = 'hb-airer-visual-lifts'
+  airerLiftsElement.append(ownerDocument.createElement('i'), ownerDocument.createElement('i'))
   const airerRackElement = domElement(ownerDocument, 'span', 'hb-airer-visual-rack')
   for (let rackShelfIndex = 0; rackShelfIndex < 4; rackShelfIndex += 1)
     airerRackElement.append(ownerDocument.createElement('i'))
-  element.append(airerGlowElement, airerBodyElement, airerLiftsElement, airerRackElement),
-    airerHostElement.append(element)
+  element.append(airerGlowElement, airerBodyElement, airerLiftsElement, airerRackElement)
+  airerHostElement.append(element)
 }
 export function entityStateText(stateKey: any) {
   return (
@@ -79,23 +81,24 @@ export function createSwitchVisual({
   momentary: isMomentary = false,
 }: any = {}) {
   const switchButtonElement = document.createElement('button')
-  ;(switchButtonElement.type = 'button'),
-    (switchButtonElement.className = 'hb-switch-visual'),
-    switchButtonElement.classList.toggle('is-momentary', isMomentary),
-    (switchButtonElement.inert = !isInteractive),
-    switchButtonElement.setAttribute('aria-disabled', String(!isInteractive))
+  switchButtonElement.type = 'button'
+  switchButtonElement.className = 'hb-switch-visual'
+  switchButtonElement.classList.toggle('is-momentary', isMomentary)
+  switchButtonElement.inert = !isInteractive
+  switchButtonElement.setAttribute('aria-disabled', String(!isInteractive))
   const switchAuraElement = domElement(document, 'i', 'hb-switch-visual-aura')
   const switchPlateElement = domElement(document, 'span', 'hb-switch-visual-plate')
   const switchIndicatorElement = domElement(document, 'i', 'hb-switch-visual-indicator')
   const switchRockerElement = domElement(document, 'span', 'hb-switch-visual-rocker')
   const switchOffMarkElement = document.createElement('i')
-  ;(switchOffMarkElement.className = 'hb-switch-visual-mark off'), (switchOffMarkElement.textContent = '○')
+  switchOffMarkElement.className = 'hb-switch-visual-mark off'
+  switchOffMarkElement.textContent = '○'
   const switchOnMarkElement = document.createElement('i')
-  ;(switchOnMarkElement.className = 'hb-switch-visual-mark on'),
-    (switchOnMarkElement.textContent = '┃'),
-    switchRockerElement.append(switchOffMarkElement, switchOnMarkElement),
-    switchPlateElement.append(switchIndicatorElement, switchRockerElement),
-    switchButtonElement.append(switchAuraElement, switchPlateElement)
+  switchOnMarkElement.className = 'hb-switch-visual-mark on'
+  switchOnMarkElement.textContent = '┃'
+  switchRockerElement.append(switchOffMarkElement, switchOnMarkElement)
+  switchPlateElement.append(switchIndicatorElement, switchRockerElement)
+  switchButtonElement.append(switchAuraElement, switchPlateElement)
   const switchCopyElement = isCompact ? document.createElement('span') : null,
     switchCopyLabelElement = isCompact ? document.createElement('strong') : null,
     switchCopyStateElement = isCompact ? document.createElement('output') : null
@@ -112,32 +115,32 @@ export function createSwitchVisual({
     { unavailable: isUnavailable = false, pending: isPending = false, success: isSuccess = false } = {},
   ) => {
     const isSwitchPressed = (isMomentary ? isPending : !!isSwitchOn) && !isUnavailable
-    switchButtonElement.classList.toggle('is-on', isSwitchPressed),
-      switchButtonElement.classList.toggle('is-unavailable', isUnavailable),
-      switchButtonElement.classList.toggle('is-pending', isPending),
-      switchButtonElement.classList.toggle('is-success', isSuccess),
-      switchButtonElement.setAttribute('aria-pressed', String(isSwitchPressed)),
-      switchButtonElement.setAttribute('aria-busy', String(isPending)),
-      switchButtonElement.setAttribute(
-        'aria-label',
-        isUnavailable
-          ? switchLabelText + '当前不可用'
-          : isMomentary
-            ? '' + switchLabelText + (isSuccess ? '执行成功' : isPending ? '正在执行' : '，点击执行')
-            : '' + switchLabelText + (isSwitchPressed ? '已开启，点击关闭' : '已关闭，点击开启'),
-      ),
-      switchCopyStateElement &&
-        (switchCopyStateElement.textContent = isUnavailable
-          ? '当前不可用'
-          : isMomentary
-            ? isSuccess
-              ? '执行成功'
-              : isPending
-                ? '执行中'
-                : '点击执行'
-            : isSwitchPressed
-              ? '运行中'
-              : '已关闭')
+    switchButtonElement.classList.toggle('is-on', isSwitchPressed)
+    switchButtonElement.classList.toggle('is-unavailable', isUnavailable)
+    switchButtonElement.classList.toggle('is-pending', isPending)
+    switchButtonElement.classList.toggle('is-success', isSuccess)
+    switchButtonElement.setAttribute('aria-pressed', String(isSwitchPressed))
+    switchButtonElement.setAttribute('aria-busy', String(isPending))
+    switchButtonElement.setAttribute(
+      'aria-label',
+      isUnavailable
+        ? switchLabelText + '当前不可用'
+        : isMomentary
+          ? '' + switchLabelText + (isSuccess ? '执行成功' : isPending ? '正在执行' : '，点击执行')
+          : '' + switchLabelText + (isSwitchPressed ? '已开启，点击关闭' : '已关闭，点击开启'),
+    )
+    switchCopyStateElement &&
+      (switchCopyStateElement.textContent = isUnavailable
+        ? '当前不可用'
+        : isMomentary
+          ? isSuccess
+            ? '执行成功'
+            : isPending
+              ? '执行中'
+              : '点击执行'
+          : isSwitchPressed
+            ? '运行中'
+            : '已关闭')
   }
   return (
     switchButtonElement.addEventListener('click', () => {
@@ -153,19 +156,7 @@ export function createSwitchVisual({
   )
 }
 export function mixHexColor(fromHexColor: any, toHexColor: any, blendAmount = 0) {
-  const normalizeHexColor = (rawColor: any) => {
-      const trim = String(rawColor || '').trim(),
-        expandedHexColor = /^#[0-9a-f]{3}$/i.test(trim)
-          ? '#' +
-            trim
-              .slice(1)
-              .split('')
-              .map((doubledHexDigit) => '' + doubledHexDigit + doubledHexDigit)
-              .join('')
-          : trim
-      return /^#[0-9a-f]{6}$/i.test(expandedHexColor) ? expandedHexColor : null
-    },
-    sourceHexColor = normalizeHexColor(fromHexColor),
+  const sourceHexColor = normalizeHexColor(fromHexColor),
     targetHexColor = normalizeHexColor(toHexColor)
   if (!sourceHexColor || !targetHexColor) return fromHexColor
   const clampedBlendAmount = Math.max(0, Math.min(1, Number(blendAmount) || 0)),

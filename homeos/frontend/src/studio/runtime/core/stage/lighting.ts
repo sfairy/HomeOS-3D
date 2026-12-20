@@ -40,24 +40,24 @@ export function updateLampButtonCore(deps: StageLightingDeps, mountOptionsLightS
           : warmColorRgb.map((warmChannelBase, colorChannelIndex) =>
               Math.round(warmChannelBase + (coolColorRgb[colorChannelIndex] - warmChannelBase) * kelvinRatio),
             )
-  deps.powerButton.classList.toggle('is-on', mountOptionsLightState.on),
-    deps.powerButton.setAttribute('aria-pressed', String(mountOptionsLightState.on)),
-    deps.powerButton.setAttribute(
-      'aria-label',
-      '' +
-        (deps.getFocusedEntry()?.label || mountOptionsLightState.name) +
-        (mountOptionsLightState.available
-          ? mountOptionsLightState.on
-            ? '已开启，点击关闭'
-            : '已关闭，点击开启'
-          : '当前不可用'),
-    ),
-    deps.powerButton.style.setProperty('--i3d-lamp-color', 'rgb(' + lampColorRgb.join(',') + ')'),
-    deps.powerButton.style.setProperty(
-      '--i3d-lamp-opacity',
-      mountOptionsLightState.on && brightnessPercent > 0 ? String(0.08 + (brightnessPercent / 100) * 0.92) : '0',
-    ),
-    deps.powerButton.style.setProperty('--i3d-lamp-scale', String(0.62 + (brightnessPercent / 100) * 1.05))
+  deps.powerButton.classList.toggle('is-on', mountOptionsLightState.on)
+  deps.powerButton.setAttribute('aria-pressed', String(mountOptionsLightState.on))
+  deps.powerButton.setAttribute(
+    'aria-label',
+    '' +
+      (deps.getFocusedEntry()?.label || mountOptionsLightState.name) +
+      (mountOptionsLightState.available
+        ? mountOptionsLightState.on
+          ? '已开启，点击关闭'
+          : '已关闭，点击开启'
+        : '当前不可用'),
+  )
+  deps.powerButton.style.setProperty('--i3d-lamp-color', 'rgb(' + lampColorRgb.join(',') + ')')
+  deps.powerButton.style.setProperty(
+    '--i3d-lamp-opacity',
+    mountOptionsLightState.on && brightnessPercent > 0 ? String(0.08 + (brightnessPercent / 100) * 0.92) : '0',
+  )
+  deps.powerButton.style.setProperty('--i3d-lamp-scale', String(0.62 + (brightnessPercent / 100) * 1.05))
 }
 
 export async function sendLightCommandCore(
@@ -91,28 +91,28 @@ export async function sendLightCommandCore(
         const presetFieldCommands = presetFieldPairs.map(([presetFieldName, presetFieldValue]) =>
           lightCommand(commandTargetItem.entityId, presetFieldName, presetFieldValue, commandLightState),
         )
-        ;(commandPayload = {
+        commandPayload = {
           ...presetFieldCommands[0],
           data: Object.assign({}, ...presetFieldCommands.map((presetFieldCommand) => presetFieldCommand.data)),
-        }),
-          commandLightState.brightnessSupported &&
-            serviceValue.brightness < 100 &&
-            (delete commandPayload.data.brightness, (commandPayload.data.brightness_pct = serviceValue.brightness))
+        }
+        commandLightState.brightnessSupported &&
+          serviceValue.brightness < 100 &&
+          (delete commandPayload.data.brightness, (commandPayload.data.brightness_pct = serviceValue.brightness))
       } else commandPayload = lightCommand(commandTargetItem.entityId, serviceName, serviceValue, commandLightState)
       const previewTokenFromSet = deps.vector.set(commandTargetItem.entityId, serviceName, commandValue, true)
       deps.applyLightStates({
         preview: serviceName !== 'power',
-      }),
-        deps.enqueueControlCommand(commandPayload, previewTokenFromSet),
-        (deps.controlErrorElement.textContent = ''),
-        deps.combinationPanel?.feedback(commandTargetItem.entityId, ''),
-        deps.syncMarkers()
+      })
+      deps.enqueueControlCommand(commandPayload, previewTokenFromSet)
+      deps.controlErrorElement.textContent = ''
+      deps.combinationPanel?.feedback(commandTargetItem.entityId, '')
+      deps.syncMarkers()
     } catch (lightCommandError: any) {
       const feedbackHandled = deps.combinationPanel?.feedback(commandTargetItem?.entityId, lightCommandError.message)
       !feedbackHandled &&
         commandTargetItem &&
         deps.getFocusedEntry()?.entityId === commandTargetItem.entityId &&
-        (deps.controlErrorElement.textContent = lightCommandError.message),
-        deps.updateDevicePanel()
+        (deps.controlErrorElement.textContent = lightCommandError.message)
+      deps.updateDevicePanel()
     }
 }

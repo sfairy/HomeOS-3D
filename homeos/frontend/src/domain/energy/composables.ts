@@ -1,5 +1,4 @@
 import { computed, type ComputedRef, type Ref } from 'vue'
-import { readPopupAttr as readPopupAttrUtil } from '@/domain/energy/composables'
 import type { HaEntityState } from '@/kernel/entity'
 import { parseJsonLoose } from '@/kernel/format/values'
 
@@ -27,7 +26,7 @@ export function useUtilityBalanceFields({
   tierFieldMap = {} as Record<string, string>,
 }: UtilityBalanceFieldsOpts) {
   function readPopupAttr(entity: HaEntityState | null | undefined, attributeKey: string) {
-    return readPopupAttrUtil(entity, attributeKey)
+    return readEntityPopupAttr(entity, attributeKey)
   }
   function parseJson(input: unknown) {
     return parseJsonAttr(input)
@@ -335,7 +334,7 @@ function useRemainingDays(
  * @param name   属性名（与 HA 集成原始 payload key 一致，不做转换）
  * @returns 属性值；不存在时返回 undefined
  */
-export function readPopupAttr(entity: HaEntityState | null | undefined, name: string) {
+export function readEntityPopupAttr(entity: HaEntityState | null | undefined, name: string) {
   if (!entity?.attributes) return undefined
   if (entity.attributes[name] !== undefined) return entity.attributes[name]
   const data = entity.attributes.data
@@ -351,6 +350,9 @@ export function readPopupAttr(entity: HaEntityState | null | undefined, name: st
  * @param value 待解析的值（可能是 JSON 字符串、数组、对象或其他类型）
  * @returns 解析后的数组/对象，或 null
  */
+/** 兼容既有调用方的公开名称：`readPopupAttr`。 */
+export const readPopupAttr = readEntityPopupAttr
+
 export const parseJsonAttr = (value: unknown) => parseJsonLoose(value, 'null')
 
 /**

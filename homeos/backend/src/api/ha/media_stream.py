@@ -28,7 +28,8 @@ from ...domains.ha.integration.connection_query import (
 )
 
 # api/ha/proxy 从本模块导入 load_active_connection（历史实现）；已移到 connection_query，本模块只保留别名，列进 __all__ 防 ruff 删未使用别名。
-__all__ = ["load_active_connection"]
+
+__all__ = ["load_active_connection", "reset_media_runtime"]
 from ...domains.license import features as feature_codes
 from ...platform.core.db.database import Database
 from ...platform.core.runtime.background_tasks import background_tasks
@@ -496,3 +497,8 @@ class LicensedCameraStreamingResponse(StreamingResponse):
                 await body_stream.aclose()
                 await self.upstream.aclose()
                 await self.client.aclose()
+
+async def reset_media_runtime() -> None:
+    """整库还原后清理进程内相机快照缓存与共享媒体连接池。"""
+    camera_snapshot_cache.clear()
+    await close_shared_media_clients()

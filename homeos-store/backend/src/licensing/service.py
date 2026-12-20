@@ -8,8 +8,8 @@ from datetime import datetime, timedelta
 from sqlalchemy import case, delete, select
 from sqlalchemy.orm import Session
 
+from ..commerce import site_settings as site_config
 from ..config import StoreSettings
-from ..core import site_settings as site_config
 from ..core.clock import iso_z
 from ..core.ids import log_fingerprint, new_token, new_uuid, token_hash
 from ..core.models import (

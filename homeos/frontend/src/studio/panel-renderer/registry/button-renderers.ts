@@ -5,9 +5,9 @@ import {
   resolveMdiIconUrl,
   resolveStatePayload,
   appendSvgElement,
-} from './sync-family'
+} from './contracts'
 import { formatEntityState, isCoverComponentActive, resolveEntityIcon } from './cover-climate-state'
-import { componentContentUnitsPx } from './sync-family'
+import { componentContentUnitsPx } from './contracts'
 
 import { domElement } from '@/studio/shared/util/dom'
 import {
@@ -271,17 +271,17 @@ export const buttonComponentRenderers = {
         offset: 0,
         'stop-color': softLightColor,
         'stop-opacity': Math.min(1, 0.055 * softLightStrength),
-      }),
-        appendSvgElement(softLightGradientElement, 'stop', {
-          offset: 0.55,
-          'stop-color': softLightColor,
-          'stop-opacity': Math.min(1, 0.018 * softLightStrength),
-        }),
-        appendSvgElement(softLightGradientElement, 'stop', {
-          offset: 1,
-          'stop-color': softLightColor,
-          'stop-opacity': Math.min(1, 0.085 * softLightStrength),
-        })
+      })
+      appendSvgElement(softLightGradientElement, 'stop', {
+        offset: 0.55,
+        'stop-color': softLightColor,
+        'stop-opacity': Math.min(1, 0.018 * softLightStrength),
+      })
+      appendSvgElement(softLightGradientElement, 'stop', {
+        offset: 1,
+        'stop-color': softLightColor,
+        'stop-opacity': Math.min(1, 0.085 * softLightStrength),
+      })
       const edgeGradientElement = appendSvgElement(svgDefsElement, 'linearGradient', {
         id: filterIdPrefix + '-edge',
         gradientUnits: 'userSpaceOnUse',
@@ -295,17 +295,17 @@ export const buttonComponentRenderers = {
         offset: 0,
         'stop-color': '#ffffff',
         'stop-opacity': frameOnOpacity,
-      }),
-        appendSvgElement(edgeGradientElement, 'stop', {
-          offset: 0.48,
-          'stop-color': '#ffffff',
-          'stop-opacity': frameOnOpacity * 0.49,
-        }),
-        appendSvgElement(edgeGradientElement, 'stop', {
-          offset: 1,
-          'stop-color': '#ffffff',
-          'stop-opacity': frameOnOpacity * 0.66,
-        })
+      })
+      appendSvgElement(edgeGradientElement, 'stop', {
+        offset: 0.48,
+        'stop-color': '#ffffff',
+        'stop-opacity': frameOnOpacity * 0.49,
+      })
+      appendSvgElement(edgeGradientElement, 'stop', {
+        offset: 1,
+        'stop-color': '#ffffff',
+        'stop-opacity': frameOnOpacity * 0.66,
+      })
       const glowGradientElement = appendSvgElement(svgDefsElement, 'radialGradient', {
         id: filterIdPrefix + '-glow',
         gradientUnits: 'userSpaceOnUse',
@@ -317,17 +317,17 @@ export const buttonComponentRenderers = {
         offset: 0,
         'stop-color': buttonGlowColor,
         'stop-opacity': Math.min(1, 0.12 * glowStrength),
-      }),
-        appendSvgElement(glowGradientElement, 'stop', {
-          offset: 0.52,
-          'stop-color': buttonGlowColor,
-          'stop-opacity': Math.min(1, 0.025 * glowStrength),
-        }),
-        appendSvgElement(glowGradientElement, 'stop', {
-          offset: 1,
-          'stop-color': buttonGlowColor,
-          'stop-opacity': 0,
-        })
+      })
+      appendSvgElement(glowGradientElement, 'stop', {
+        offset: 0.52,
+        'stop-color': buttonGlowColor,
+        'stop-opacity': Math.min(1, 0.025 * glowStrength),
+      })
+      appendSvgElement(glowGradientElement, 'stop', {
+        offset: 1,
+        'stop-color': buttonGlowColor,
+        'stop-opacity': 0,
+      })
       const glowFilterElement = appendSvgElement(svgDefsElement, 'filter', {
         id: filterIdPrefix + '-glow-blur',
         x: '-40%',
@@ -347,32 +347,32 @@ export const buttonComponentRenderers = {
           points: clipPolygonPoints,
           fill: normalizeCssColor(buttonProperties.onFillColor, '#dfb64f'),
           'fill-opacity': clampNumberWithFallback(buttonProperties.onFillStrength, 0, 1, 1),
-        }),
-        buttonProperties.softLightVisible !== false &&
-          softLightSize > 0 &&
-          appendSvgElement(glowGroupElement, 'polygon', {
-            points: clipPolygonPoints,
-            fill: 'url(#' + filterIdPrefix + '-soft-light)',
-          }),
-        buttonProperties.glowVisible !== false &&
-          glowSize > 0 &&
-          appendSvgElement(glowGroupElement, 'ellipse', {
-            cx: glowCenterX,
-            cy: glowCenterY,
-            rx: buttonWidthPx * 0.42 * glowSize,
-            ry: buttonHeightPx * 0.42 * glowSize,
-            fill: 'url(#' + filterIdPrefix + '-glow)',
-            filter: 'url(#' + filterIdPrefix + '-glow-blur)',
-          }),
-        buttonProperties.frameVisible !== false &&
-          frameStrokeWidth > 0 &&
-          appendSvgElement(glowGroupElement, 'polygon', {
-            points: clipPolygonPoints,
-            fill: 'none',
-            stroke: 'url(#' + filterIdPrefix + '-edge)',
-            'stroke-width': frameStrokeWidth,
-            'vector-effect': 'non-scaling-stroke',
-          })
+        })
+      buttonProperties.softLightVisible !== false &&
+        softLightSize > 0 &&
+        appendSvgElement(glowGroupElement, 'polygon', {
+          points: clipPolygonPoints,
+          fill: 'url(#' + filterIdPrefix + '-soft-light)',
+        })
+      buttonProperties.glowVisible !== false &&
+        glowSize > 0 &&
+        appendSvgElement(glowGroupElement, 'ellipse', {
+          cx: glowCenterX,
+          cy: glowCenterY,
+          rx: buttonWidthPx * 0.42 * glowSize,
+          ry: buttonHeightPx * 0.42 * glowSize,
+          fill: 'url(#' + filterIdPrefix + '-glow)',
+          filter: 'url(#' + filterIdPrefix + '-glow-blur)',
+        })
+      buttonProperties.frameVisible !== false &&
+        frameStrokeWidth > 0 &&
+        appendSvgElement(glowGroupElement, 'polygon', {
+          points: clipPolygonPoints,
+          fill: 'none',
+          stroke: 'url(#' + filterIdPrefix + '-edge)',
+          'stroke-width': frameStrokeWidth,
+          'vector-effect': 'non-scaling-stroke',
+        })
     }
     const iconSource =
         String(buttonProperties.icon || '').trim() ||
@@ -418,58 +418,57 @@ export const buttonComponentRenderers = {
             baseIconSize * 0.5,
           ),
           symbolScale = clampNumberWithFallback((symbolSize / badgeSize) * 100, 1, 100, 50)
-        ;(buttonIconElement.style.width = symbolScale + '%'), (buttonIconElement.style.height = symbolScale + '%')
+        buttonIconElement.style.width = symbolScale + '%'
+        buttonIconElement.style.height = symbolScale + '%'
         const badgeElement = document.createElement('span')
-        ;(badgeElement.className = 'hb-device-button-icon-badge' + (isButtonActive ? ' active' : '')),
-          buttonProperties.iconVisible === false && (badgeElement.style.visibility = 'hidden'),
-          (badgeElement.style.width = badgeSize * buttonUnitHeight + 'px'),
-          (badgeElement.style.height = badgeSize * buttonUnitHeight + 'px'),
-          badgeElement.style.setProperty(
-            '--device-badge-color',
-            normalizeCssColor(buttonProperties.badgeColor, '#5b5e66'),
-          ),
-          badgeElement.style.setProperty(
-            '--device-badge-opacity',
-            clampNumberWithFallback(buttonProperties.badgeOpacity, 0, 1, 0.58) * 100 + '%',
-          ),
-          badgeElement.append(buttonIconElement),
-          deviceButtonElement.append(badgeElement)
+        badgeElement.className = 'hb-device-button-icon-badge' + (isButtonActive ? ' active' : '')
+        buttonProperties.iconVisible === false && (badgeElement.style.visibility = 'hidden')
+        badgeElement.style.width = badgeSize * buttonUnitHeight + 'px'
+        badgeElement.style.height = badgeSize * buttonUnitHeight + 'px'
+        badgeElement.style.setProperty(
+          '--device-badge-color',
+          normalizeCssColor(buttonProperties.badgeColor, '#5b5e66'),
+        )
+        badgeElement.style.setProperty(
+          '--device-badge-opacity',
+          clampNumberWithFallback(buttonProperties.badgeOpacity, 0, 1, 0.58) * 100 + '%',
+        )
+        badgeElement.append(buttonIconElement)
+        deviceButtonElement.append(badgeElement)
       } else deviceButtonElement.append(buttonIconElement)
     }
     const buttonTextElement = domElement(document, 'span', 'hb-icon-button-text')
     const mainTextSize = clampNumberWithFallback(buttonProperties.mainSize, 6, 120, 25),
       primaryTextElement = document.createElement('strong')
-    ;(primaryTextElement.textContent = isDeviceButton
+    primaryTextElement.textContent = isDeviceButton
       ? String(buttonProperties.mainText || '').trim() ||
         // 只印名字：实体 ID（`switch.xxx`）对用户没有语义。
         String(entityStatePayload?.attributes?.friendly_name || '未选择实体')
-      : String(buttonProperties.mainText || '主灯')),
-      (primaryTextElement.style.color = normalizeCssColor(
-        buttonProperties.mainColor || buttonProperties.mainOffColor || buttonProperties.mainOnColor,
-        '#c7c8cb',
-      )),
-      (primaryTextElement.style.opacity = isDeviceButton
-        ? '1'
-        : String(
-            clampNumberWithFallback(
-              isButtonActive ? buttonProperties.mainOnOpacity : buttonProperties.mainOffOpacity,
-              0,
-              1,
-              1,
-            ),
-          )),
-      (primaryTextElement.style.fontSize = mainTextSize * buttonUnitHeight + 'px'),
-      (primaryTextElement.style.letterSpacing =
-        clampNumberWithFallback(buttonProperties.mainSpacing, -20, 100, 1) * buttonUnitHeight + 'px'),
-      applyTextOutline(primaryTextElement, buttonProperties.mainWeight, mainTextSize),
-      (primaryTextElement.hidden =
-        isDeviceButton &&
-        buttonProperties.mainTextVisible === false &&
-        buttonProperties.hiddenContentClickable !== true),
-      isDeviceButton &&
-        buttonProperties.mainTextVisible === false &&
-        buttonProperties.hiddenContentClickable === true &&
-        (primaryTextElement.style.visibility = 'hidden')
+      : String(buttonProperties.mainText || '主灯')
+    primaryTextElement.style.color = normalizeCssColor(
+      buttonProperties.mainColor || buttonProperties.mainOffColor || buttonProperties.mainOnColor,
+      '#c7c8cb',
+    )
+    primaryTextElement.style.opacity = isDeviceButton
+      ? '1'
+      : String(
+          clampNumberWithFallback(
+            isButtonActive ? buttonProperties.mainOnOpacity : buttonProperties.mainOffOpacity,
+            0,
+            1,
+            1,
+          ),
+        )
+    primaryTextElement.style.fontSize = mainTextSize * buttonUnitHeight + 'px'
+    primaryTextElement.style.letterSpacing =
+      clampNumberWithFallback(buttonProperties.mainSpacing, -20, 100, 1) * buttonUnitHeight + 'px'
+    applyTextOutline(primaryTextElement, buttonProperties.mainWeight, mainTextSize)
+    primaryTextElement.hidden =
+      isDeviceButton && buttonProperties.mainTextVisible === false && buttonProperties.hiddenContentClickable !== true
+    isDeviceButton &&
+      buttonProperties.mainTextVisible === false &&
+      buttonProperties.hiddenContentClickable === true &&
+      (primaryTextElement.style.visibility = 'hidden')
     const secondaryTextSize = clampNumberWithFallback(buttonProperties.secondarySize, 5, 80, 10),
       secondaryLabelElement = document.createElement('small')
     return (

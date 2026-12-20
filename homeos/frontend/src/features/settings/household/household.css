@@ -816,51 +816,6 @@
 }
 
 /* 概览统计条 */
-.fav-overview {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--wk-space-2-5);
-  margin-top: var(--wk-space-4);
-}
-
-@container hos-canvas (max-width: 640px) {
-  .fav-overview {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.fav-overview__stat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wk-space-1);
-  padding: var(--hos-panel-padding-compact-y, var(--wk-space-3-5)) var(--hos-panel-padding-compact-x, var(--wk-space-4));
-  border-radius: var(--wk-radius-nested);
-  background: var(--wk-field);
-  border: var(--hos-hairline) solid var(--wk-hairline);
-}
-
-.fav-overview__label {
-  font-size: var(--premium-fs-caption, 11px);
-  color: var(--hos-text-secondary);
-  font-weight: 600;
-}
-
-.fav-overview__value {
-  font-size: var(--wk-fs-metric);
-  font-weight: 680;
-  font-variant-numeric: tabular-nums;
-  color: var(--set-text-primary);
-  line-height: 1.1;
-}
-
-.fav-overview__value--accent {
-  color: rgba(var(--page-accent-rgb), 0.95);
-}
-
-.fav-overview__sub {
-  font-size: var(--premium-fs-micro, 10px);
-  color: var(--hos-text-secondary);
-}
 
 .fav-progress {
   margin-top: var(--wk-space-2-5);
@@ -1185,12 +1140,4 @@
 .fav-ic-slate,
 .fav-ic-rose {
   color: var(--wk-accent-text);
-}
-
-.fav-intro-icon {
-  color: var(--page-accent);
-}
-.fav-intro-orb {
-  background: rgba(var(--page-accent-rgb), 0.1);
-  border: var(--hos-hairline) solid rgba(var(--page-accent-rgb), 0.2);
 }

@@ -64,7 +64,10 @@ class HbChoiceElement extends HTMLElement implements ChoiceElement {
           for (const node of [...record.addedNodes]) {
             if (node === select) continue
             const tag = (node as Element).tagName
-            if (tag === 'OPTION' || tag === 'OPTGROUP') select.append(node), (moved = true)
+            if (tag === 'OPTION' || tag === 'OPTGROUP') {
+              select.append(node)
+              moved = true
+            }
           }
         moved && this.enhancer?.sync()
       })

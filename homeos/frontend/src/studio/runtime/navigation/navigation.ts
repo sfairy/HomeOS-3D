@@ -90,7 +90,8 @@ export function createCategoryTransitionDiagnostics({
    * @param endReason 0=自然结束（最后一帧）/ 1=被新的过渡取代
    */
   function flush(endReason = 0) {
-    frameHandle !== null && cancel(frameHandle), (frameHandle = null)
+    frameHandle !== null && cancel(frameHandle)
+    frameHandle = null
     const endedSession = session
     if (((session = null), !endedSession)) return
     const payload = {
@@ -148,41 +149,44 @@ export function createCategoryTransitionDiagnostics({
     stage(startedAtMs, final) {
       if (!session || startedAtMs === null) return
       const counts = session.counts
-      counts.stageFrames++,
-        (counts.stageMaxMs = Math.max(counts.stageMaxMs, roundMs(now() - startedAtMs))),
-        session.lastStage !== null &&
-          (counts.stageGapMaxMs = Math.max(counts.stageGapMaxMs, roundMs(startedAtMs - session.lastStage))),
-        (session.lastStage = startedAtMs),
-        final && frameHandle !== null && (cancel(frameHandle), (frameHandle = null)),
-        // 过渡还没结束、但当前帧没有再排请求时，用 rAF 兜底收尾，避免采样一直挂着。
-        !final &&
-          frameHandle === null &&
-          (frameHandle = schedule(() => {
-            ;(frameHandle = null), flush()
-          }))
+      counts.stageFrames++
+      counts.stageMaxMs = Math.max(counts.stageMaxMs, roundMs(now() - startedAtMs))
+      session.lastStage !== null &&
+        (counts.stageGapMaxMs = Math.max(counts.stageGapMaxMs, roundMs(startedAtMs - session.lastStage)))
+      session.lastStage = startedAtMs
+      final && frameHandle !== null && (cancel(frameHandle), (frameHandle = null))
+      // 过渡还没结束、但当前帧没有再排请求时，用 rAF 兜底收尾，避免采样一直挂着。
+      !final &&
+        frameHandle === null &&
+        (frameHandle = schedule(() => {
+          ;(frameHandle = null), flush()
+        }))
     },
     render(startedAtMs, { calls = 0, path = 0, cameraMoving = false, snapshot = false } = {}) {
       if (!session || startedAtMs === null) return
       const counts = session.counts,
         renderMs = roundMs(now() - startedAtMs)
-      counts.renderFrames || (counts.firstRenderMs = roundMs(startedAtMs - session.started)),
-        counts.renderFrames++,
-        (counts.renderMaxMs = Math.max(counts.renderMaxMs, renderMs)),
-        session.lastRender !== null &&
-          (counts.renderGapMaxMs = Math.max(counts.renderGapMaxMs, roundMs(startedAtMs - session.lastRender))),
-        (session.lastRender = startedAtMs),
-        (counts.slowRenderFrames += renderMs >= SLOW_RENDER_MS ? 1 : 0),
-        (counts.drawMax = Math.max(counts.drawMax, Number.isFinite(calls) ? calls : 0)),
-        (counts.motionFrames += path === 1 ? 1 : 0),
-        (counts.effectFrames += path === 2 ? 1 : 0),
-        (counts.snapshotFrames += snapshot ? 1 : 0),
-        (counts.cameraFrames += cameraMoving ? 1 : 0)
+      counts.renderFrames || (counts.firstRenderMs = roundMs(startedAtMs - session.started))
+      counts.renderFrames++
+      counts.renderMaxMs = Math.max(counts.renderMaxMs, renderMs)
+      session.lastRender !== null &&
+        (counts.renderGapMaxMs = Math.max(counts.renderGapMaxMs, roundMs(startedAtMs - session.lastRender)))
+      session.lastRender = startedAtMs
+      counts.slowRenderFrames += renderMs >= SLOW_RENDER_MS ? 1 : 0
+      counts.drawMax = Math.max(counts.drawMax, Number.isFinite(calls) ? calls : 0)
+      counts.motionFrames += path === 1 ? 1 : 0
+      counts.effectFrames += path === 2 ? 1 : 0
+      counts.snapshotFrames += snapshot ? 1 : 0
+      counts.cameraFrames += cameraMoving ? 1 : 0
     },
     cancel() {
-      ;(session = null), frameHandle !== null && cancel(frameHandle), (frameHandle = null)
+      session = null
+      frameHandle !== null && cancel(frameHandle)
+      frameHandle = null
     },
     dispose() {
-      this.cancel(), (isDisposed = true)
+      this.cancel()
+      isDisposed = true
     },
   }
 }

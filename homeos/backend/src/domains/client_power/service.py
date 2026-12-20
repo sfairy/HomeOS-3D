@@ -26,6 +26,7 @@ from ..app_config.service import APP_CONFIG_UPDATED
 from ..security.layout import schedule_security_event
 from ...platform.core.db.runtime_kv import load_runtime_kv, persist_runtime_kv
 from ...platform.core.runtime.clock import iso_now_ms, now_ms_float
+from ...platform.core.runtime.time_parse import parse_iso_ms
 
 logger = logging.getLogger("homeos.client_power")
 
@@ -46,16 +47,11 @@ CLIENT_POWER_LINKAGE_FAILED = "clientPower.linkageFailed"
 
 
 def _parse_iso_ms(value: Any) -> float:
-    """解析 ISO 时间字符串为毫秒时间戳；非法返回 NaN 等价的 ``-1``。"""
+    """解析 ISO 时间字符串为毫秒时间戳；非法返回 NaN 等价的 ``-1``（解析见 ``time_parse``）。"""
     if not isinstance(value, str) or not value:
         return -1.0
-    try:
-        parsed = datetime.fromisoformat(value)
-    except ValueError:
-        return -1.0
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=UTC)
-    return parsed.timestamp() * 1000
+    parsed = parse_iso_ms(value)
+    return -1.0 if parsed is None else parsed
 
 
 def _coerce_number(value: Any) -> float | None:

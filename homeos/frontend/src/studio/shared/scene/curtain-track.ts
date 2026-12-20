@@ -131,8 +131,8 @@ export function createCurtainTrack(options: CurtainTrackOptions = {}) {
         tx: directionX,
         tz: directionZ,
       }),
-    }),
-      (totalLength += segmentLength)
+    })
+    totalLength += segmentLength
   }
   let cursorPoint = vertices[0]
   for (let vertexIndex = 1; vertexIndex < vertices.length - 1; vertexIndex++) {
@@ -170,12 +170,12 @@ export function createCurtainTrack(options: CurtainTrackOptions = {}) {
           tz: turnSign * Math.cos(arcAngle),
         }
       },
-    }),
-      (totalLength += arcLength),
-      (cursorPoint = {
-        x: cornerPoint.x + nextDirectionX * filletRadius,
-        z: cornerPoint.z + nextDirectionZ * filletRadius,
-      })
+    })
+    totalLength += arcLength
+    cursorPoint = {
+      x: cornerPoint.x + nextDirectionX * filletRadius,
+      z: cornerPoint.z + nextDirectionZ * filletRadius,
+    }
   }
   return (
     addStraightSegment(cursorPoint, vertices.at(-1)),
@@ -262,11 +262,11 @@ export function poseTrackCloth(clothGeometry: any, posedTrack: any, panel: any) 
         trackPoint.z + trackPoint.tx * waveOffset,
       )
   }
-  ;(positionAttribute.needsUpdate = true),
-    (clothGeometry.attributes.color.needsUpdate = true),
-    clothGeometry.computeVertexNormals(),
-    clothGeometry.computeBoundingBox(),
-    clothGeometry.computeBoundingSphere()
+  positionAttribute.needsUpdate = true
+  clothGeometry.attributes.color.needsUpdate = true
+  clothGeometry.computeVertexNormals()
+  clothGeometry.computeBoundingBox()
+  clothGeometry.computeBoundingSphere()
 }
 export function addTrackCurtain(
   three: any,
@@ -288,9 +288,9 @@ export function addTrackCurtain(
   const curtainTrack = createCurtainTrack(curtainOptions),
     curtainHeight = clampOptionalNumber(curtainOptions.height, 2.4, 0.2, 6),
     curtainFabric = curtainOptions.curtainFabric || 'cloth'
-  ;(rigRoot.userData.curtainRigRoot = true),
-    (rigRoot.userData.curtainTrackModel = true),
-    (rigRoot.userData.curtainRigBasis = [curtainTrack.width, curtainHeight, curtainFootprintDepth(curtainOptions)])
+  rigRoot.userData.curtainRigRoot = true
+  rigRoot.userData.curtainTrackModel = true
+  rigRoot.userData.curtainRigBasis = [curtainTrack.width, curtainHeight, curtainFootprintDepth(curtainOptions)]
   class CurtainTrackCurve extends three.Curve {
     ['getPoint'](curveT: any, target = new three.Vector3()) {
       const curvePoint = curtainTrack.sample(curveT * curtainTrack.length)
@@ -312,7 +312,8 @@ export function addTrackCurtain(
       ),
       rodMaterial,
     )
-  ;(rodMesh.userData.curtainPart = 'rod'), rigRoot.add(rodMesh)
+  rodMesh.userData.curtainPart = 'rod'
+  rigRoot.add(rodMesh)
   const clothMaterial = new three.MeshStandardMaterial({
     color: curtainFabric === 'sheer' ? 16118766 : (colorOverrides.light ?? 13094354),
     roughness: 0.94,
@@ -335,11 +336,11 @@ export function addTrackCurtain(
         split: panelPosition === 'split',
       })
       const clothMesh = new three.Mesh(clothPieceGeometry, clothMaterial)
-      ;(clothMesh.visible = panelRange.visible),
-        (clothMesh.userData.curtainPart = 'cloth'),
-        (clothMesh.castShadow = curtainFabric !== 'sheer'),
-        (clothMesh.receiveShadow = true),
-        rigRoot.add(clothMesh)
+      clothMesh.visible = panelRange.visible
+      clothMesh.userData.curtainPart = 'cloth'
+      clothMesh.castShadow = curtainFabric !== 'sheer'
+      clothMesh.receiveShadow = true
+      rigRoot.add(clothMesh)
     }),
     rigRoot
   )
@@ -396,7 +397,8 @@ export function createRollerCurtain(
       rollerClothMaterial,
       'cloth',
     )
-  ;(rollerTubeMesh.rotation.z = Math.PI / 2), (rollerTubeMesh.position.y = rollerTopY)
+  rollerTubeMesh.rotation.z = Math.PI / 2
+  rollerTubeMesh.position.y = rollerTopY
   const rollerBottomBarMesh = addRollerPart(
     new rollerThree.BoxGeometry(rollerWidth + 0.018, 0.025, 0.028),
     rollerMetalMaterial,
@@ -424,8 +426,8 @@ export function createRollerCurtain(
         rollerVertexIndex % 2 ? rollerWidth / 2 : -rollerWidth / 2,
         isTopVertex ? rollerTopY : rollerTopY - hangingLength,
         currentTubeRadius,
-      ),
-        rollerUvAttribute.setY(rollerVertexIndex, isTopVertex ? 1 - rolledFraction : 0)
+      )
+      rollerUvAttribute.setY(rollerVertexIndex, isTopVertex ? 1 - rolledFraction : 0)
     }
     return (
       (rollerPositionAttribute.needsUpdate = true),
@@ -455,7 +457,8 @@ export function createRollerCurtain(
       pose: poseRollerCurtain,
       dispose({ keepMaterial: keepMaterial = false } = {}) {
         for (const rollerPart of rollerParts) rollerPart.geometry.dispose()
-        rollerMetalMaterial.dispose(), keepMaterial || rollerClothMaterial.dispose()
+        rollerMetalMaterial.dispose()
+        keepMaterial || rollerClothMaterial.dispose()
       },
     }
   )
@@ -467,8 +470,8 @@ export function createDreamBladeGeometry(bladeThree: any, bladeTrack: any, blade
   const bladeColorValues: any[] = []
   for (let bladeIndex = 0; bladeIndex < bladeCount; bladeIndex++)
     for (const bladeShade of [0.72, 1, 0.72, 1]) bladeColorValues.push(bladeShade, bladeShade, bladeShade)
-  bladeGeometry.setAttribute('color', new bladeThree.Float32BufferAttribute(bladeColorValues, 3)),
-    bladeGeometry.attributes.position.setUsage(bladeThree.DynamicDrawUsage)
+  bladeGeometry.setAttribute('color', new bladeThree.Float32BufferAttribute(bladeColorValues, 3))
+  bladeGeometry.attributes.position.setUsage(bladeThree.DynamicDrawUsage)
   const indices: any[] = []
   for (let bladeQuadIndex = 0; bladeQuadIndex < bladeCount; bladeQuadIndex++) {
     const vertexOffset = bladeQuadIndex * 4
@@ -512,23 +515,23 @@ export function poseDreamBlades(bladeStripGeometry: any, dreamTrack: any, dreamP
       halfSpan = bladeCursor < activeBladeCount ? bladeWidth / 2 : 0,
       offsetX = (bladeTrackPoint.tx * Math.cos(tiltAngle) - bladeTrackPoint.tz * Math.sin(tiltAngle)) * halfSpan,
       offsetZ = (bladeTrackPoint.tz * Math.cos(tiltAngle) + bladeTrackPoint.tx * Math.sin(tiltAngle)) * halfSpan
-    bladePositions.setXYZ(bladeCursor * 4, bladeTrackPoint.x - offsetX, 0.06, bladeTrackPoint.z - offsetZ),
-      bladePositions.setXYZ(bladeCursor * 4 + 1, bladeTrackPoint.x + offsetX, 0.06, bladeTrackPoint.z + offsetZ),
-      bladePositions.setXYZ(
-        bladeCursor * 4 + 2,
-        bladeTrackPoint.x - offsetX,
-        bladeTopY - 0.06,
-        bladeTrackPoint.z - offsetZ,
-      ),
-      bladePositions.setXYZ(
-        bladeCursor * 4 + 3,
-        bladeTrackPoint.x + offsetX,
-        bladeTopY - 0.06,
-        bladeTrackPoint.z + offsetZ,
-      )
+    bladePositions.setXYZ(bladeCursor * 4, bladeTrackPoint.x - offsetX, 0.06, bladeTrackPoint.z - offsetZ)
+    bladePositions.setXYZ(bladeCursor * 4 + 1, bladeTrackPoint.x + offsetX, 0.06, bladeTrackPoint.z + offsetZ)
+    bladePositions.setXYZ(
+      bladeCursor * 4 + 2,
+      bladeTrackPoint.x - offsetX,
+      bladeTopY - 0.06,
+      bladeTrackPoint.z - offsetZ,
+    )
+    bladePositions.setXYZ(
+      bladeCursor * 4 + 3,
+      bladeTrackPoint.x + offsetX,
+      bladeTopY - 0.06,
+      bladeTrackPoint.z + offsetZ,
+    )
   }
-  ;(bladePositions.needsUpdate = true),
-    bladeStripGeometry.computeVertexNormals(),
-    bladeStripGeometry.computeBoundingBox(),
-    bladeStripGeometry.computeBoundingSphere()
+  bladePositions.needsUpdate = true
+  bladeStripGeometry.computeVertexNormals()
+  bladeStripGeometry.computeBoundingBox()
+  bladeStripGeometry.computeBoundingSphere()
 }

@@ -65,13 +65,13 @@ export function buildSliderControlCore(
     sliderNameElement = createStageElement('span', '', sliderLabelText),
     sliderOutputElement = createStageElement('output'),
     rangeInput = createStageElement('input')
-  ;(rangeInput.name = 'i3d-light-' + sliderKey),
-    (rangeInput.type = 'range'),
-    rangeInput.classList.add('i3d-control-range'),
-    (rangeInput.min = sliderMin),
-    (rangeInput.max = sliderMax),
-    (rangeInput.step = sliderKey === 'temperature' ? '10' : '1'),
-    rangeInput.setAttribute('aria-label', sliderLabelText)
+  rangeInput.name = 'i3d-light-' + sliderKey
+  rangeInput.type = 'range'
+  rangeInput.classList.add('i3d-control-range')
+  rangeInput.min = sliderMin
+  rangeInput.max = sliderMax
+  rangeInput.step = sliderKey === 'temperature' ? '10' : '1'
+  rangeInput.setAttribute('aria-label', sliderLabelText)
   const syncSliderProgress = () => {
     // 进度变量驱动主题 CSS（stage.css / natural-theme.css），不再写内联背景覆盖主题。
     syncHtmlRangeProgress(rangeInput)
@@ -86,8 +86,8 @@ export function buildSliderControlCore(
     ),
     sliderFieldLabel.append(sliderHeadingElement, rangeInput, sliderLegendElement),
     rangeInput.addEventListener('input', () => {
-      syncSliderProgress(),
-        (sliderOutputElement.value = '' + rangeInput.value + (sliderKey === 'temperature' ? ' K' : '%'))
+      syncSliderProgress()
+      sliderOutputElement.value = '' + rangeInput.value + (sliderKey === 'temperature' ? ' K' : '%')
       const interactiveLightEntry = deps.getFocusedEntry()
       !interactiveLightEntry ||
         deps.isEditing ||
@@ -151,26 +151,26 @@ export function updateEditorSelectionCore(deps: StageControlsDeps) {
             }))
         : expandGroupMembers([editorSelectionEntry]).filter((editorModelCandidate: any) => editorModelCandidate.modelId)
       : []
-  ;(deps.editorSelectionElement.textContent = editorSelectionEntry
+  deps.editorSelectionElement.textContent = editorSelectionEntry
     ? '正在配置：' +
       ((deviceKindLabels as any)[editorSelectionKind] || genericDeviceProfile(editorSelectionKind)?.label || '设备') +
       ' · ' +
       (editorSelectionEntry.label || editorSelectionEntry.deviceName || '未命名') +
       (editorSelectionFloor?.name ? ' · ' + editorSelectionFloor.name : '') +
       (editorSelectionModels.length > 1 ? ' · ' + editorSelectionModels.length + ' 个模型' : '')
-    : '请选择要配置的对象'),
-    deps.editorSelectionOutlines.sync(
-      deps.mountOptions.modelRoot,
-      deps.mountOptions.environmentRevision ?? deps.mountOptions.sceneRevision,
-      editorSelectionModels,
-      !!(
-        deps.isEditing &&
-        editorSelectionEntry &&
-        editorSelectionEntry.deviceKind !== 'smallcar' &&
-        !deps.mountOptions.floorTransitionActive
-      ),
+    : '请选择要配置的对象'
+  deps.editorSelectionOutlines.sync(
+    deps.mountOptions.modelRoot,
+    deps.mountOptions.environmentRevision ?? deps.mountOptions.sceneRevision,
+    editorSelectionModels,
+    !!(
+      deps.isEditing &&
+      editorSelectionEntry &&
+      editorSelectionEntry.deviceKind !== 'smallcar' &&
+      !deps.mountOptions.floorTransitionActive
     ),
-    deps.editorSelectionOutlines.update()
+  )
+  deps.editorSelectionOutlines.update()
 }
 
 export function collectClimateBindingsCore(deps: StageControlsDeps) {
@@ -422,15 +422,15 @@ export function toggleModuleTabsCore(deps: StageControlsDeps, shouldHideTabs: an
       easing: 'cubic-bezier(.2,.7,.2,1)',
       fill: 'both',
     })
-  ;(deps.moduleTabsAnimation = animate),
-    (animate.onfinish = () => {
-      if (deps.moduleTabsAnimation === animate) {
-        ;(deps.moduleTabsAnimation = null), (deps.moduleTabsElement.hidden = shouldHideTabs)
-        for (const [finishedModuleKind, finishedModuleTabElement] of deps.moduleTabsByKind)
-          finishedModuleTabElement.hidden = shouldHideTabs || !deps.configuredModuleKinds.includes(finishedModuleKind)
-        animate.cancel()
-      }
-    })
+  deps.moduleTabsAnimation = animate
+  animate.onfinish = () => {
+    if (deps.moduleTabsAnimation === animate) {
+      ;(deps.moduleTabsAnimation = null), (deps.moduleTabsElement.hidden = shouldHideTabs)
+      for (const [finishedModuleKind, finishedModuleTabElement] of deps.moduleTabsByKind)
+        finishedModuleTabElement.hidden = shouldHideTabs || !deps.configuredModuleKinds.includes(finishedModuleKind)
+      animate.cancel()
+    }
+  }
 }
 
 export function animateModuleSwitchCore(deps: StageControlsDeps, switchContent: any) {

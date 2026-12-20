@@ -73,16 +73,16 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
   let inspectorState = inspectorStateByHost.get(hostElement)
   if (!inspectorState) {
     const element = document.createElement('form')
-    ;(element.id = 'flow-line-inspector'),
-      (element.className = 'inspector-form'),
-      hostElement.append(element),
-      (inspectorState = {
-        form: element,
-        fields: new Map(),
-        component: null as any,
-        options: null as any,
-      }),
-      inspectorStateByHost.set(hostElement, inspectorState)
+    element.id = 'flow-line-inspector'
+    element.className = 'inspector-form'
+    hostElement.append(element)
+    inspectorState = {
+      form: element,
+      fields: new Map(),
+      component: null as any,
+      options: null as any,
+    }
+    inspectorStateByHost.set(hostElement, inspectorState)
     const createInspectorSection = (sectionTitle: any) => {
         const sectionElement = domElement(document, 'section', 'inspector-section')
         const headingElement = document.createElement('h3')
@@ -117,16 +117,16 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
         )
           for (const [optionValue, optionLabel] of selectOptions) {
             const optionElement = document.createElement('option')
-            ;(optionElement.value = optionValue),
-              (optionElement.textContent = optionLabel),
-              controlElement.append(optionElement)
+            optionElement.value = optionValue
+            optionElement.textContent = optionLabel
+            controlElement.append(optionElement)
           }
         else controlElement.type = controlType
         if (controlType === 'number') {
           const fieldRange = (numericRangeByProperty as any)[controlKey] || (geometryRangeByProperty as any)[controlKey]
-          ;(controlElement.min = fieldRange[0]),
-            (controlElement.max = fieldRange[1]),
-            (controlElement.step = (numericRangeByProperty as any)[controlKey] ? '1' : '0.1')
+          controlElement.min = fieldRange[0]
+          controlElement.max = fieldRange[1]
+          controlElement.step = (numericRangeByProperty as any)[controlKey] ? '1' : '0.1'
         }
         return (
           controlType === 'text' && (controlElement.maxLength = 128),
@@ -138,46 +138,46 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
       },
       basicSection = createInspectorGrid(createInspectorSection('基础')),
       typeControlElement = createInspectorField(basicSection, 'type', '类型', 'text')
-    ;(typeControlElement.readOnly = true),
-      (typeControlElement.value = '流水线条'),
-      createInspectorField(basicSection, 'label', '备注 / 名称', 'text')
+    typeControlElement.readOnly = true
+    typeControlElement.value = '流水线条'
+    createInspectorField(basicSection, 'label', '备注 / 名称', 'text')
     const pathSection = createInspectorSection('路径'),
       editPathButton = document.createElement('button')
-    ;(editPathButton.type = 'button'),
-      (editPathButton.textContent = '绘制 / 编辑路径'),
-      (editPathButton.dataset.flowPathEditor = ''),
-      pathSection.append(editPathButton),
-      (inspectorState.count = document.createElement('p')),
-      (inspectorState.count.className = 'field-note'),
-      pathSection.append(inspectorState.count),
-      (editPathButton.onclick = () => {
-        const component = inspectorState.component,
-          pathEditorOptions = inspectorState.options
-        if (component)
-          try {
-            openFlowLinePathEditor(component, {
-              ...pathEditorOptions.pathEditorContext?.(),
-              onSave: (savedPath) => pathEditorOptions.onChange(component.id, savedPath),
-              onError: pathEditorOptions.onError,
-            })
-          } catch (caughtError: any) {
-            pathEditorOptions.onError?.(caughtError)
-          }
-      })
+    editPathButton.type = 'button'
+    editPathButton.textContent = '绘制 / 编辑路径'
+    editPathButton.dataset.flowPathEditor = ''
+    pathSection.append(editPathButton)
+    inspectorState.count = document.createElement('p')
+    inspectorState.count.className = 'field-note'
+    pathSection.append(inspectorState.count)
+    editPathButton.onclick = () => {
+      const component = inspectorState.component,
+        pathEditorOptions = inspectorState.options
+      if (component)
+        try {
+          openFlowLinePathEditor(component, {
+            ...pathEditorOptions.pathEditorContext?.(),
+            onSave: (savedPath) => pathEditorOptions.onChange(component.id, savedPath),
+            onError: pathEditorOptions.onError,
+          })
+        } catch (caughtError: any) {
+          pathEditorOptions.onError?.(caughtError)
+        }
+    }
     const pathGrid = createInspectorGrid(pathSection)
     createInspectorField(pathGrid, 'shape', '路径形态', 'select', [
       ['straight', '折线'],
       ['rounded', '圆角'],
       ['curve', '曲线'],
-    ]),
-      createInspectorField(pathGrid, 'radius', '转角半径')
+    ])
+    createInspectorField(pathGrid, 'radius', '转角半径')
     const effectSection = createInspectorSection('效果'),
       effectGrid = createInspectorGrid(effectSection)
     createInspectorField(effectGrid, 'effect', '效果风格', 'select', [
       ['water', '水流'],
       ['energy', '能量'],
-    ]),
-      createInspectorField(effectGrid, 'opacity', '整体透明度（%）')
+    ])
+    createInspectorField(effectGrid, 'opacity', '整体透明度（%）')
     const createPropertyGroup = (
         groupContainer: any,
         groupLabel: any,
@@ -186,88 +186,90 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
         disabledLabel = '隐藏',
       ) => {
         const propertyGroupElement = document.createElement('div')
-        ;(propertyGroupElement.className = 'navigation-property-group'), groupContainer.append(propertyGroupElement)
+        propertyGroupElement.className = 'navigation-property-group'
+        groupContainer.append(propertyGroupElement)
         const headingWrapper = document.createElement('div')
-        ;(headingWrapper.className = 'navigation-property-heading'), propertyGroupElement.append(headingWrapper)
+        headingWrapper.className = 'navigation-property-heading'
+        propertyGroupElement.append(headingWrapper)
         const headingTitle = document.createElement('strong')
         if (((headingTitle.textContent = groupLabel), headingWrapper.append(headingTitle), visibilityKey)) {
           const visibilityToggle = document.createElement('button')
-          ;(visibilityToggle.type = 'button'),
-            (visibilityToggle.id = 'flow-line-' + visibilityKey),
-            (visibilityToggle.className = 'inspector-visibility-toggle compact'),
-            (visibilityToggle.dataset.onLabel = enabledLabel),
-            (visibilityToggle.dataset.offLabel = disabledLabel),
-            visibilityToggle.setAttribute('aria-label', groupLabel),
-            headingWrapper.append(visibilityToggle),
-            inspectorState.fields.set(visibilityKey, visibilityToggle),
-            (visibilityToggle.onclick = () => {
-              const visibilityComponent = inspectorState.component,
-                visibilityOptions = inspectorState.options
-              visibilityComponent &&
-                Promise.resolve(
-                  visibilityOptions.onChange(visibilityComponent.id, {
-                    properties: {
-                      [visibilityKey]: !(normalizeFlowLine(visibilityComponent.properties) as any)[visibilityKey],
-                    },
-                  }),
-                ).catch((toggleError) => visibilityOptions.onError?.(toggleError))
-            })
+          visibilityToggle.type = 'button'
+          visibilityToggle.id = 'flow-line-' + visibilityKey
+          visibilityToggle.className = 'inspector-visibility-toggle compact'
+          visibilityToggle.dataset.onLabel = enabledLabel
+          visibilityToggle.dataset.offLabel = disabledLabel
+          visibilityToggle.setAttribute('aria-label', groupLabel)
+          headingWrapper.append(visibilityToggle)
+          inspectorState.fields.set(visibilityKey, visibilityToggle)
+          visibilityToggle.onclick = () => {
+            const visibilityComponent = inspectorState.component,
+              visibilityOptions = inspectorState.options
+            visibilityComponent &&
+              Promise.resolve(
+                visibilityOptions.onChange(visibilityComponent.id, {
+                  properties: {
+                    [visibilityKey]: !(normalizeFlowLine(visibilityComponent.properties) as any)[visibilityKey],
+                  },
+                }),
+              ).catch((toggleError) => visibilityOptions.onError?.(toggleError))
+          }
         }
         return createInspectorGrid(propertyGroupElement)
       },
       glowGrid = createPropertyGroup(effectSection, '流光')
-    createInspectorField(glowGrid, 'color', '颜色', 'color'),
-      createInspectorField(glowGrid, 'width', '线宽'),
-      createInspectorField(glowGrid, 'tail', '光尾长度'),
-      createInspectorField(glowGrid, 'glow', '发光强度（%）')
+    createInspectorField(glowGrid, 'color', '颜色', 'color')
+    createInspectorField(glowGrid, 'width', '线宽')
+    createInspectorField(glowGrid, 'tail', '光尾长度')
+    createInspectorField(glowGrid, 'glow', '发光强度（%）')
     const baseLineGrid = createPropertyGroup(effectSection, '底线', 'baseVisible')
-    createInspectorField(baseLineGrid, 'baseColor', '颜色', 'color'),
-      createInspectorField(baseLineGrid, 'baseOpacity', '透明度（%）')
+    createInspectorField(baseLineGrid, 'baseColor', '颜色', 'color')
+    createInspectorField(baseLineGrid, 'baseOpacity', '透明度（%）')
     const headDotGrid = createPropertyGroup(effectSection, '光点', 'headVisible')
-    createInspectorField(headDotGrid, 'headColor', '颜色', 'color'),
-      createInspectorField(headDotGrid, 'spacing', '光点间距')
+    createInspectorField(headDotGrid, 'headColor', '颜色', 'color')
+    createInspectorField(headDotGrid, 'spacing', '光点间距')
     const animationGrid = createPropertyGroup(effectSection, '流动动画', 'animated', '开启', '关闭')
     createInspectorField(animationGrid, 'controlMode', '控制方式', 'select', [
       ['manual', '手动'],
       ['entity-sign', '实体自动'],
     ])
     const entityPickerLabel = document.createElement('label')
-    ;(entityPickerLabel.textContent = '数值实体'),
-      animationGrid.append(entityPickerLabel),
-      (inspectorState.entityLabel = entityPickerLabel)
+    entityPickerLabel.textContent = '数值实体'
+    animationGrid.append(entityPickerLabel)
+    inspectorState.entityLabel = entityPickerLabel
     const entityPickerButton = document.createElement('button')
-    ;(entityPickerButton.type = 'button'),
-      (entityPickerButton.className = 'inspector-picker-button'),
-      (entityPickerButton.id = 'flow-line-entity'),
-      entityPickerLabel.append(entityPickerButton),
-      (inspectorState.entityButton = entityPickerButton),
-      (entityPickerButton.onclick = () => {
-        const pickerComponent = inspectorState.component,
-          entityPickerOptions = inspectorState.options
-        pickerComponent &&
-          Promise.resolve(
-            entityPickerOptions.pickEntity?.(
-              entityPickerButton,
-              pickerComponent.bindings?.entity?.entityId || '',
-              (selectedEntityId: any) =>
-                entityPickerOptions.onChange(pickerComponent.id, {
-                  bindings: {
-                    entity: {
-                      entityId: selectedEntityId || null,
-                    },
+    entityPickerButton.type = 'button'
+    entityPickerButton.className = 'inspector-picker-button'
+    entityPickerButton.id = 'flow-line-entity'
+    entityPickerLabel.append(entityPickerButton)
+    inspectorState.entityButton = entityPickerButton
+    entityPickerButton.onclick = () => {
+      const pickerComponent = inspectorState.component,
+        entityPickerOptions = inspectorState.options
+      pickerComponent &&
+        Promise.resolve(
+          entityPickerOptions.pickEntity?.(
+            entityPickerButton,
+            pickerComponent.bindings?.entity?.entityId || '',
+            (selectedEntityId: any) =>
+              entityPickerOptions.onChange(pickerComponent.id, {
+                bindings: {
+                  entity: {
+                    entityId: selectedEntityId || null,
                   },
-                }),
-            ),
-          ).catch((entityPickerError) => entityPickerOptions.onError?.(entityPickerError))
-      }),
-      (inspectorState.directionLabel = createInspectorField(animationGrid, 'direction', '方向', 'select', [
-        ['1', '正向'],
-        ['-1', '反向'],
-      ]).parentElement),
-      createInspectorField(animationGrid, 'speed', '流速'),
-      (inspectorState.motionNote = document.createElement('p')),
-      (inspectorState.motionNote.className = 'field-note'),
-      effectSection.append(inspectorState.motionNote)
+                },
+              }),
+          ),
+        ).catch((entityPickerError) => entityPickerOptions.onError?.(entityPickerError))
+    }
+    inspectorState.directionLabel = createInspectorField(animationGrid, 'direction', '方向', 'select', [
+      ['1', '正向'],
+      ['-1', '反向'],
+    ]).parentElement
+    createInspectorField(animationGrid, 'speed', '流速')
+    inspectorState.motionNote = document.createElement('p')
+    inspectorState.motionNote.className = 'field-note'
+    effectSection.append(inspectorState.motionNote)
     const positionGrid = createInspectorGrid(createInspectorSection('位置'))
     for (const [positionKey, positionLabel] of [
       ['left', '左侧（%）'],
@@ -283,18 +285,18 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
     ])
       createInspectorField(sizeTransformGrid, transformKey, transformLabel)
     const batchSection = createInspectorSection('批量应用')
-    batchSection.classList.add('navigation-batch-section'),
-      (inspectorState.applyCount = document.createElement('span')),
-      (inspectorState.applyCount.id = 'flow-line-apply-count'),
-      batchSection.querySelector<DomControl>('h3')!.append(' ', inspectorState.applyCount)
+    batchSection.classList.add('navigation-batch-section')
+    inspectorState.applyCount = document.createElement('span')
+    inspectorState.applyCount.id = 'flow-line-apply-count'
+    batchSection.querySelector<DomControl>('h3')!.append(' ', inspectorState.applyCount)
     const applyStyleButton = document.createElement('button')
-    ;(applyStyleButton.type = 'button'),
-      (applyStyleButton.id = 'flow-line-apply-style'),
-      (applyStyleButton.textContent = '一键应用到同类型控件'),
-      (applyStyleButton.onclick = () => inspectorState.options.onApplyStyle?.()),
-      batchSection.append(applyStyleButton),
-      (inspectorState.apply = applyStyleButton),
-      element.addEventListener('submit', (submitEvent) => submitEvent.preventDefault())
+    applyStyleButton.type = 'button'
+    applyStyleButton.id = 'flow-line-apply-style'
+    applyStyleButton.textContent = '一键应用到同类型控件'
+    applyStyleButton.onclick = () => inspectorState.options.onApplyStyle?.()
+    batchSection.append(applyStyleButton)
+    inspectorState.apply = applyStyleButton
+    element.addEventListener('submit', (submitEvent) => submitEvent.preventDefault())
     const handleFieldChange = (changeEvent: any, isPreview: any) => {
       const target = changeEvent.target,
         fieldName = target.name,
@@ -306,14 +308,14 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
       if ((numericRangeByProperty as any)[fieldName] || (geometryRangeByProperty as any)[fieldName]) {
         if (checked === '' || !Number.isFinite(Number(checked))) return
         const clampRange = (numericRangeByProperty as any)[fieldName] || (geometryRangeByProperty as any)[fieldName]
-        ;(checked = flowClamp(checked, clampRange[0], clampRange[1])),
-          (changePayload = (geometryRangeByProperty as any)[fieldName]
-            ? flowLineGeometryChange(editedComponent, changeOptions.document?.canvas, fieldName, checked)
-            : {
-                properties: {
-                  [fieldName]: checked / (clampRange[2] || 1),
-                },
-              })
+        checked = flowClamp(checked, clampRange[0], clampRange[1])
+        changePayload = (geometryRangeByProperty as any)[fieldName]
+          ? flowLineGeometryChange(editedComponent, changeOptions.document?.canvas, fieldName, checked)
+          : {
+              properties: {
+                [fieldName]: checked / (clampRange[2] || 1),
+              },
+            }
       } else
         fieldName === 'effect'
           ? (changePayload = {
@@ -351,9 +353,9 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
             changeOptions.onError?.(changeError),
           )
     }
-    element.addEventListener('input', (inputEvent) => handleFieldChange(inputEvent, true)),
-      element.addEventListener('change', (fieldChangeEvent) => handleFieldChange(fieldChangeEvent, false)),
-      inspectorOptions.enhanceControls?.(element)
+    element.addEventListener('input', (inputEvent) => handleFieldChange(inputEvent, true))
+    element.addEventListener('change', (fieldChangeEvent) => handleFieldChange(fieldChangeEvent, false))
+    inspectorOptions.enhanceControls?.(element)
   }
   if (
     ((inspectorState.component = inspectorComponent),
@@ -383,16 +385,15 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
   inspectorState.count.textContent = normalizedProperties.points.length + ' 个节点 · 拖动时按 Shift 锁轴'
   const boundEntityId = inspectorComponent.bindings?.entity?.entityId || '',
     boundEntity = inspectorOptions.entities?.find((candidateEntity: any) => candidateEntity.entityId === boundEntityId)
-  ;(inspectorState.entityLabel.hidden = normalizedProperties.controlMode !== 'entity-sign'),
-    (inspectorState.directionLabel.hidden = normalizedProperties.controlMode === 'entity-sign'),
-    // 按钮只印实体名；解析不到给占位文案，实体 ID 只进 `title` 供排障。
-    (inspectorState.entityButton.textContent = boundEntity?.name || (boundEntityId ? '已绑定实体' : '选择数值实体')),
-    (inspectorState.entityButton.title = boundEntityId),
-    (inspectorState.motionNote.hidden = normalizedProperties.controlMode !== 'entity-sign'),
-    (inspectorState.motionNote.textContent =
-      '绑定后自动读取：正数从路径起点流向终点，负数反向，0 或不可用时只显示底线。'),
-    (inspectorState.applyCount.textContent = (inspectorOptions.styleChangeCount || 0) + ' 项修改'),
-    (inspectorState.apply.disabled = !inspectorOptions.hasStyleChanges)
+  inspectorState.entityLabel.hidden = normalizedProperties.controlMode !== 'entity-sign'
+  inspectorState.directionLabel.hidden = normalizedProperties.controlMode === 'entity-sign'
+  // 按钮只印实体名；解析不到给占位文案，实体 ID 只进 `title` 供排障。
+  inspectorState.entityButton.textContent = boundEntity?.name || (boundEntityId ? '已绑定实体' : '选择数值实体')
+  inspectorState.entityButton.title = boundEntityId
+  inspectorState.motionNote.hidden = normalizedProperties.controlMode !== 'entity-sign'
+  inspectorState.motionNote.textContent = '绑定后自动读取：正数从路径起点流向终点，负数反向，0 或不可用时只显示底线。'
+  inspectorState.applyCount.textContent = (inspectorOptions.styleChangeCount || 0) + ' 项修改'
+  inspectorState.apply.disabled = !inspectorOptions.hasStyleChanges
   for (const percentFieldKey of ['widthPercent', 'heightPercent'])
     inspectorState.fields.get(percentFieldKey).disabled = !!inspectorOptions.multipleSelected
   inspectorOptions.syncControls?.(inspectorState.form)

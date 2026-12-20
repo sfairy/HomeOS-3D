@@ -10,13 +10,11 @@
  */
 
 /* 浅色面板的变量基线：暖阳原木与自然木语共用同一套语义键，只有取值不同。 */
-:is(
-  [data-scene-style="natural-wood"],
+:is([data-scene-style="natural-wood"],
   [data-theme="natural-wood"],
   [data-weather-theme="natural-wood"],
   [data-runtime-dialog-theme="natural-wood"],
-  [data-scene-theme="natural-wood"]
-) {
+  [data-scene-theme="natural-wood"]) {
   --nw-ink: #3f382e;
   --nw-copy: #554632;
   --nw-muted: #716657;
@@ -70,15 +68,13 @@
  * 看不出问题；但那是「靠兜底」，一旦新规则漏写兜底就会串色。这里补齐，让行为不再依赖
  * 调用点是否记得写兜底。
  */
-:is(
-  [data-scene-style="warm-wood"],
+:is([data-scene-style="warm-wood"],
   [data-theme="warm-wood"],
   [data-weather-theme="warm-wood"],
   [data-runtime-dialog-theme="warm-wood"],
   [data-scene-theme="warm-wood"],
   [data-scene-style="default"],
-  [data-theme="default"]
-) {
+  [data-theme="default"]) {
   --nw-ink: initial;
   --nw-copy: initial;
   --nw-muted: initial;
@@ -100,13 +96,11 @@
 }
 
 /* 暖阳原木同样使用浅色木语弹窗；取值与自然木语基线一致（与舞台面板浅色规则同源）。 */
-:is(
-  [data-scene-style="warm-wood"],
+:is([data-scene-style="warm-wood"],
   [data-theme="warm-wood"],
   [data-weather-theme="warm-wood"],
   [data-runtime-dialog-theme="warm-wood"],
-  [data-scene-theme="warm-wood"]
-) {
+  [data-scene-theme="warm-wood"]) {
   --wk-wood-ink: #3f382e;
   --wk-wood-copy: #554632;
   --wk-wood-muted: #716657;
@@ -201,14 +195,12 @@
 }
 
 .interaction3d-stage[data-scene-style="natural-wood"]
-  :is(
-    .i3d-light-panel header strong,
+  :is(.i3d-light-panel header strong,
     .i3d-cover-heading h3,
     .i3d-climate-heading h3,
     .i3d-climate-target,
     .i3d-nas-heading h3,
-    .i3d-tv-details strong
-  ) {
+    .i3d-tv-details strong) {
   color: var(--nw-ink, #3f382e);
 }
 
@@ -223,8 +215,7 @@
 }
 
 .interaction3d-stage[data-scene-style="natural-wood"]
-  :is(
-    .i3d-slider-legend small,
+  :is(.i3d-slider-legend small,
     .i3d-light-preset small,
     .i3d-cover-heading p,
     .i3d-cover-feedback,
@@ -238,24 +229,20 @@
     .i3d-climate-empty,
     .i3d-nas-status,
     .i3d-nas-group h4,
-    .i3d-nas-metric span,
     .i3d-nas-meta,
     .i3d-tv-status,
-    .i3d-tv-details span
-  ) {
+    .i3d-tv-details span) {
   color: var(--nw-muted, #716657);
 }
 
 .interaction3d-stage[data-scene-style="natural-wood"]
-  :is(
-    .i3d-light-preset,
+  :is(.i3d-light-preset,
     .hb-cover-details-actions button,
     .hb-climate-temperature-step,
     .i3d-climate-choice,
     .i3d-climate-power,
     .i3d-tv-power,
-    .i3d-tv-actions button
-  ) {
+    .i3d-tv-actions button) {
   color: var(--nw-copy, #554632);
   border-color: var(--nw-line, #bca98c);
   background: var(--nw-surface, #f6f0e5);
@@ -265,13 +252,11 @@
 }
 
 .interaction3d-stage[data-scene-style="natural-wood"]
-  :is(
-    .i3d-light-preset.is-active,
+  :is(.i3d-light-preset.is-active,
     .hb-cover-details-actions button.is-active,
     .hb-cover-details-actions button:hover:not(:disabled),
     .i3d-tv-actions button:hover:not(:disabled),
-    .i3d-tv-power:hover:not(:disabled)
-  ) {
+    .i3d-tv-power:hover:not(:disabled)) {
   color: var(--nw-selected-ink, #67471e);
   border-color: var(--nw-accent, #a48351);
   background: var(--nw-selected, #e6d5b8);
@@ -312,7 +297,7 @@
   background: var(--hb-climate-accent-soft);
 }
 
-.interaction3d-stage[data-scene-style="natural-wood"] :is(.i3d-nas-metric, .i3d-nas-status) {
+.interaction3d-stage[data-scene-style="natural-wood"] :is(.i3d-nas-status) {
   background: var(--nw-field, #ede4d580);
   border-color: var(--nw-line-soft, #bca98c66);
 }
@@ -323,16 +308,14 @@
 }
 
 .interaction3d-stage[data-scene-style="natural-wood"]
-  :is(
-    .i3d-climate-heading p,
+  :is(.i3d-climate-heading p,
     .i3d-climate-option-group h4,
     .i3d-climate-temperature-content small,
     .i3d-climate-temperature-content span,
     .i3d-climate-temperature-interval,
     .i3d-climate-empty,
     .i3d-extra-description p,
-    .i3d-extra-state .i3d-extra-description p
-  ) {
+    .i3d-extra-state .i3d-extra-description p) {
   color: var(--i3d-wood-muted);
   opacity: 1;
 }
@@ -343,12 +326,10 @@
 }
 
 .interaction3d-stage[data-scene-style="natural-wood"]
-  :is(
-    .i3d-climate-panel .i3d-extra-card select,
+  :is(.i3d-climate-panel .i3d-extra-card select,
     .i3d-climate-panel .i3d-extra-card input,
     .i3d-climate-panel .i3d-extra-select-trigger,
-    .i3d-climate-panel .i3d-climate-choice
-  ) {
+    .i3d-climate-panel .i3d-climate-choice) {
   color: var(--i3d-wood-ink);
   border-color: var(--i3d-wood-border);
   background: var(--i3d-wood-field);
@@ -356,12 +337,10 @@
 }
 
 .interaction3d-stage[data-scene-style="natural-wood"]
-  :is(
-    .i3d-climate-panel .i3d-extra-card select:hover,
+  :is(.i3d-climate-panel .i3d-extra-card select:hover,
     .i3d-climate-panel .i3d-extra-card input:hover,
     .i3d-climate-panel .i3d-extra-select-trigger:hover,
-    .i3d-climate-panel .i3d-climate-choice:hover:not(:disabled)
-  ) {
+    .i3d-climate-panel .i3d-climate-choice:hover:not(:disabled)) {
   background: var(--i3d-wood-field-hover);
   border-color: var(--nw-accent, #a48351);
 }
@@ -465,7 +444,7 @@
 }
 
 .interaction3d-stage[data-scene-style="natural-wood"]
-  :is(.i3d-nas-metric, .i3d-lock-detail, .i3d-device-panel .i3d-extra-card) {
+  :is(.i3d-lock-detail, .i3d-device-panel .i3d-extra-card) {
   box-shadow:
     inset 0 1px var(--nw-top, #fffdf8),
     0 2px 7px #614c2810;
@@ -488,13 +467,10 @@
 }
 
 .interaction3d-stage[data-scene-style="natural-wood"]
-  :is(
-    .i3d-nas-metric,
-    .i3d-nas-status,
+  :is(.i3d-nas-status,
     .i3d-lock-detail,
     .i3d-device-panel .i3d-extra-card,
-    .i3d-climate-panel .i3d-extra-card
-  ) {
+    .i3d-climate-panel .i3d-extra-card) {
   background: rgba(241, 234, 223, var(--i3d-warm-card-opacity, var(--i3d-panel-opacity, 0.74)));
   border-color: #c4b59e;
 }
@@ -519,7 +495,7 @@
 }
 
 .interaction3d-stage[data-scene-style="natural-wood"]
-  .i3d-security-label:is(.is-camera-offline, .is-camera-unverified)
+  .i3d-security-label:is(.is-camera-offline)
   > span:before {
   background: #948c7e;
 }
@@ -533,17 +509,13 @@
 }
 
 .interaction3d-stage[data-scene-style="natural-wood"]
-  :is(
-    .i3d-light-preset.is-active,
+  :is(.i3d-light-preset.is-active,
     .hb-cover-details-actions button.is-active,
-    .i3d-speaker-settings button[aria-pressed="true"]
-  ):not(:disabled),
+    .i3d-speaker-settings button[aria-pressed="true"]):not(:disabled),
 .interaction3d-stage[data-scene-style="natural-wood"]
   .i3d-climate-panel:not([data-climate-mode="cool"]):not([data-climate-mode="heat"])
-  :is(.i3d-climate-choice, .i3d-climate-power):is([aria-pressed="true"], [role="switch"][aria-checked="true"]):is(
-    :not(:disabled),
-    .is-layout-editing *
-  ) {
+  :is(.i3d-climate-choice, .i3d-climate-power):is([aria-pressed="true"], [role="switch"][aria-checked="true"]):is(:not(:disabled),
+    .is-layout-editing *) {
   color: var(--nw-selected-ink, #67471e);
   border-color: var(--nw-accent-strong, #8a5c23);
   background: var(--nw-selected, #e6d5b8);
@@ -573,14 +545,12 @@
 }
 
 .interaction3d-stage[data-scene-style="natural-wood"]
-  .i3d-alarm-card:is(
-    [data-status="unknown"],
+  .i3d-alarm-card:is([data-status="unknown"],
     [data-status="unavailable"],
     [data-status="unbound"],
     [data-status="warming"],
     [data-status="testing"],
-    [data-status="event-idle"]
-  ) {
+    [data-status="event-idle"]) {
   color: var(--nw-muted, #716657);
 }
 
@@ -760,7 +730,7 @@
   color:#815827;
 }
 
-.interaction3d-stage[data-scene-style="natural-wood"] :is(.i3d-slider-legend small,.i3d-light-preset small,.i3d-cover-heading p,.i3d-cover-feedback,.i3d-cover-blade-hint,.hb-cover-details-position-legend small,.i3d-climate-heading p,.i3d-climate-option-group h4,.i3d-climate-temperature-content small,.i3d-climate-temperature-content span,.i3d-climate-temperature-interval,.i3d-climate-empty,.i3d-nas-status,.i3d-nas-group h4,.i3d-nas-metric span,.i3d-nas-meta,.i3d-tv-status,.i3d-tv-details span) {
+.interaction3d-stage[data-scene-style="natural-wood"] :is(.i3d-slider-legend small,.i3d-light-preset small,.i3d-cover-heading p,.i3d-cover-feedback,.i3d-cover-blade-hint,.hb-cover-details-position-legend small,.i3d-climate-heading p,.i3d-climate-option-group h4,.i3d-climate-temperature-content small,.i3d-climate-temperature-content span,.i3d-climate-temperature-interval,.i3d-climate-empty,.i3d-nas-status,.i3d-nas-group h4,.i3d-nas-meta,.i3d-tv-status,.i3d-tv-details span) {
   color:var(--nw-muted,#716657);
 }
 
@@ -808,21 +778,9 @@
   color:var(--i3d-climate-accent);
 }
 
-.interaction3d-stage[data-scene-style="natural-wood"] :is(.i3d-nas-metric,.i3d-nas-status) {
+.interaction3d-stage[data-scene-style="natural-wood"] :is(.i3d-nas-status) {
   background:var(--nw-field,#ede4d580);
   border-color:var(--nw-line-soft,#bca98c66);
-}
-
-.interaction3d-stage[data-scene-style="natural-wood"] .i3d-nas-metric.is-warning strong {
-  color:#94601d;
-}
-
-.interaction3d-stage[data-scene-style="natural-wood"] .i3d-nas-metric.is-unavailable strong {
-  color:#81796e;
-}
-
-.interaction3d-stage[data-scene-style="natural-wood"] .i3d-nas-bar {
-  background:#527b57;
 }
 
 .interaction3d-stage[data-scene-style="natural-wood"] :is(.i3d-control-error,.i3d-climate-error,.i3d-cover-feedback.is-error,.i3d-tv-error) {
@@ -969,7 +927,7 @@
   gap:6px;
 }
 
-.interaction3d-stage[data-scene-style="natural-wood"] :is(.i3d-nas-metric,.i3d-lock-detail,.i3d-device-panel .i3d-extra-card) {
+.interaction3d-stage[data-scene-style="natural-wood"] :is(.i3d-lock-detail,.i3d-device-panel .i3d-extra-card) {
   box-shadow:inset 0 1px var(--nw-top,#fffdf8),0 2px 7px #614c2810;
 }
 
@@ -982,7 +940,7 @@
   backdrop-filter:blur(18px);
 }
 
-.interaction3d-stage[data-scene-style="natural-wood"] :is(.i3d-nas-metric,.i3d-nas-status,.i3d-lock-detail,.i3d-device-panel .i3d-extra-card,.i3d-climate-panel .i3d-extra-card) {
+.interaction3d-stage[data-scene-style="natural-wood"] :is(.i3d-nas-status,.i3d-lock-detail,.i3d-device-panel .i3d-extra-card,.i3d-climate-panel .i3d-extra-card) {
   background:rgba(241,234,223,var(--i3d-warm-card-opacity,var(--i3d-panel-opacity,.74)));
   border-color:#c4b59e;
 }
@@ -1048,7 +1006,7 @@
   background:#648566;
 }
 
-.interaction3d-stage[data-scene-style="natural-wood"] .i3d-security-label:is(.is-camera-offline,.is-camera-unverified)>span:before {
+.interaction3d-stage[data-scene-style="natural-wood"] .i3d-security-label:is(.is-camera-offline)>span:before {
   background:#948c7e;
 }
 

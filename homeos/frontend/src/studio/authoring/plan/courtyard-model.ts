@@ -148,9 +148,9 @@ export function createCourtyardDrawingModel(
     themedOptions = { ...options, floor: courtyardSurfaceColor },
     geometriesByColor = new Map()
   function addGeometryByColor(geometry: any, colorKey: any) {
-    geometriesByColor.has(colorKey) || geometriesByColor.set(colorKey, []),
-      geometriesByColor.get(colorKey).push(geometry.index ? geometry.toNonIndexed() : geometry),
-      geometry.index && geometry.dispose()
+    geometriesByColor.has(colorKey) || geometriesByColor.set(colorKey, [])
+    geometriesByColor.get(colorKey).push(geometry.index ? geometry.toNonIndexed() : geometry)
+    geometry.index && geometry.dispose()
   }
   function addBox(
     centerX: any,
@@ -164,9 +164,9 @@ export function createCourtyardDrawingModel(
   ) {
     if (width <= 0 || height <= 0 || depth <= 0) return
     const boxGeometry = new three.BoxGeometry(width, height, depth)
-    boxGeometry.rotateY(-yawRad),
-      boxGeometry.translate(centerX, centerY, centerZ),
-      addGeometryByColor(boxGeometry, boxColor)
+    boxGeometry.rotateY(-yawRad)
+    boxGeometry.translate(centerX, centerY, centerZ)
+    addGeometryByColor(boxGeometry, boxColor)
   }
   function addBeam(beamStartPoint: any, beamEndPoint: any, beamCenterY: any, beamThickness: any, beamColor: any) {
     const beamLength = Math.hypot(beamEndPoint.x - beamStartPoint.x, beamEndPoint.y - beamStartPoint.y)
@@ -204,9 +204,9 @@ export function createCourtyardDrawingModel(
       steps: 1,
       curveSegments: 1,
     })
-    extrudeGeometry.rotateX(-Math.PI / 2),
-      extrudeGeometry.translate(0, extrudeYOffset, 0),
-      addGeometryByColor(extrudeGeometry, extrudeColor)
+    extrudeGeometry.rotateX(-Math.PI / 2)
+    extrudeGeometry.translate(0, extrudeYOffset, 0)
+    addGeometryByColor(extrudeGeometry, extrudeColor)
   }
   if (courtyardNode.type === 'courtyard-area') {
     const areaOutlinePoints = localPoints(courtyardNode)
@@ -219,9 +219,9 @@ export function createCourtyardDrawingModel(
       surfaceTopY = -0.006 + courtyardSurfaceRise(courtyardNode)
     for (const region of regions) {
       const regionGeometry = new three.ShapeGeometry(createShape(region.outline, region.holes))
-      regionGeometry.rotateX(-Math.PI / 2),
-        regionGeometry.translate(0, surfaceTopY, 0),
-        addGeometryByColor(regionGeometry, surfaceColor)
+      regionGeometry.rotateX(-Math.PI / 2)
+      regionGeometry.translate(0, surfaceTopY, 0)
+      addGeometryByColor(regionGeometry, surfaceColor)
       const extrusionDepth = Math.max(0, Number(courtyardNode.elevation) || 0) + courtyardSurfaceRise(courtyardNode)
       if (extrusionDepth > 0) {
         const regionExtrudeGeometry = new three.ExtrudeGeometry(createShape(region.outline, region.holes), {
@@ -239,11 +239,11 @@ export function createCourtyardDrawingModel(
               positionAttribute.array.slice(sideGroup.start * 3, (sideGroup.start + sideGroup.count) * 3),
               3,
             ),
-          ),
-            sideGeometry.computeVertexNormals(),
-            sideGeometry.rotateX(-Math.PI / 2),
-            sideGeometry.translate(0, surfaceTopY - extrusionDepth, 0),
-            addGeometryByColor(sideGeometry, options.floor ?? themedPalette.light)
+          )
+          sideGeometry.computeVertexNormals()
+          sideGeometry.rotateX(-Math.PI / 2)
+          sideGeometry.translate(0, surfaceTopY - extrusionDepth, 0)
+          addGeometryByColor(sideGeometry, options.floor ?? themedPalette.light)
         }
         regionExtrudeGeometry.dispose()
       }
@@ -361,9 +361,9 @@ export function createCourtyardDrawingModel(
       if (drawing.style === 'hedge')
         for (const hedgeSample of hedgeSamples(courtyardNode, drawing.openings || [])) {
           const hedgeSphereGeometry = new three.SphereGeometry(1, 8, 6)
-          hedgeSphereGeometry.scale(drawing.thickness * 1.5, courtyardNode.height / 2, drawing.thickness * 1.5),
-            hedgeSphereGeometry.translate(hedgeSample.x, courtyardNode.height / 2, hedgeSample.y),
-            addGeometryByColor(hedgeSphereGeometry, themedPalette.leaf)
+          hedgeSphereGeometry.scale(drawing.thickness * 1.5, courtyardNode.height / 2, drawing.thickness * 1.5)
+          hedgeSphereGeometry.translate(hedgeSample.x, courtyardNode.height / 2, hedgeSample.y)
+          addGeometryByColor(hedgeSphereGeometry, themedPalette.leaf)
         }
       else {
         let addPost = function (postPoint: any) {
@@ -561,9 +561,9 @@ export function createCourtyardDrawingModel(
                         barGeometry = new three.BoxGeometry(0.045, barDirection.length(), 0.045)
                       barGeometry.applyQuaternion(
                         new three.Quaternion().setFromUnitVectors(new three.Vector3(0, 1, 0), barDirection.normalize()),
-                      ),
-                        barGeometry.translate(...cellStartVector.add(cellEndVector).multiplyScalar(0.5).toArray()),
-                        addGeometryByColor(barGeometry, railColor)
+                      )
+                      barGeometry.translate(...cellStartVector.add(cellEndVector).multiplyScalar(0.5).toArray())
+                      addGeometryByColor(barGeometry, railColor)
                     }
                 }
               } else {
@@ -616,11 +616,11 @@ export function createCourtyardDrawingModel(
         mergedGeometry,
       })
     const mesh = new three.Mesh(mergedGeometry, meshMaterial)
-    ;(mesh.castShadow = true),
-      (mesh.receiveShadow = true),
-      (courtyardNode.type === 'courtyard-area' || courtyardNode.type === 'courtyard-path') &&
-        (mesh.userData.regionReceiverKind = 'floor'),
-      drawingGroup.add(mesh)
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    ;(courtyardNode.type === 'courtyard-area' || courtyardNode.type === 'courtyard-path') &&
+      (mesh.userData.regionReceiverKind = 'floor')
+    drawingGroup.add(mesh)
   }
   return (
     (drawingGroup.userData.courtyardSurface = ['courtyard-area', 'courtyard-path'].includes(courtyardNode.type)),

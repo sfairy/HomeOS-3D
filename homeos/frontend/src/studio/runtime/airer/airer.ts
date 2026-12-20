@@ -1,4 +1,11 @@
 import { coverState } from '../cover/cover'
+import { normalizeAirerDirection, airerVisualPosition, airerAnimationPosePosition } from '../cover/airer-bridge'
+export {
+  normalizeAirerDirection,
+  airerMapControlService,
+  airerMapControlPosition,
+  airerVisualPosition,
+} from '../cover/airer-bridge'
 import {
   motionPosition,
   reportInterval,
@@ -8,49 +15,6 @@ import {
 } from '../core/reported-motion'
 import { isPrimaryExtra } from '@/studio/shared/extra-sources'
 import { buildBindingIndex } from '../shared/binding-index'
-
-/** 晾衣架方向：规范字段 positionReversed / liftReversed / animationReversed。animationReversed 仅反转 3D 动画，不参与位置/指令语义。 */
-export function normalizeAirerDirection(binding: any = {}) {
-  return {
-    positionReversed: binding.positionReversed === true,
-    liftReversed: binding.liftReversed === true,
-    animationReversed: binding.animationReversed === true,
-  }
-}
-
-/** 面板/图标用视觉高度（positionReversed） */
-export function airerVisualPosition(rawPosition: any, binding: any = {}) {
-  const position = Number(rawPosition)
-  if (!Number.isFinite(position)) return null
-  const clamped = Math.max(0, Math.min(100, position))
-  const { positionReversed } = normalizeAirerDirection(binding)
-  return positionReversed ? 100 - clamped : clamped
-}
-
-/** 3D 模型 pose 高度：仅 animationReversed */
-function airerAnimationPosePosition(rawPosition: any, binding: any = {}) {
-  const position = Number(rawPosition)
-  if (!Number.isFinite(position)) return null
-  const clamped = Math.max(0, Math.min(100, position))
-  return binding?.animationReversed === true ? 100 - clamped : clamped
-}
-
-export function airerMapControlService(serviceName: any, binding: any = {}) {
-  const { liftReversed } = normalizeAirerDirection(binding)
-  if (!liftReversed) return serviceName
-  if (serviceName === 'open_cover') return 'close_cover'
-  if (serviceName === 'close_cover') return 'open_cover'
-  return serviceName
-}
-
-/** 滑块展示用视觉高度时，下发 HA 前把目标位置映回设备坐标系。 */
-export function airerMapControlPosition(visualPosition: any, binding: any = {}) {
-  const position = Number(visualPosition)
-  if (!Number.isFinite(position)) return visualPosition
-  const clamped = Math.max(0, Math.min(100, position))
-  const { positionReversed } = normalizeAirerDirection(binding)
-  return positionReversed ? 100 - clamped : clamped
-}
 
 /** 一个已定位的晾衣架骨架在帧间保留的状态（上游 `airerEntries`）。 */
 interface AirerEntry {
@@ -117,19 +81,19 @@ export function createAirerMotion({
   function advanceMotion(entry: AirerEntry, timestamp: number) {
     const motion = entry.motion
     if (!motion) return // 曲线本身包含 tangent 缓动，帧末仍要清掉，否则会一直重算。
-    ;(entry.position = motionPosition(motion, timestamp)),
-      timestamp >= motion.start + motion.duration && (entry.motion = null)
+    entry.position = motionPosition(motion, timestamp)
+    timestamp >= motion.start + motion.duration && (entry.motion = null)
   }
 
   function applyPose(posedEntry: AirerEntry) {
     const posePosition = posePositionOf(posedEntry)
-    posedEntry.rig.pose(posePosition),
-      posedEntry.outlinePosition !== posePosition &&
-        ((posedEntry.model.userData.environmentOutlineRevision =
-          (posedEntry.model.userData.environmentOutlineRevision || 0) + 1),
-        (posedEntry.outlinePosition = posePosition)),
-      (posedEntry.model.userData.environmentOutlineMoving =
-        !posedEntry.preparing && !!(posedEntry.motion || posedEntry.state?.moving))
+    posedEntry.rig.pose(posePosition)
+    posedEntry.outlinePosition !== posePosition &&
+      ((posedEntry.model.userData.environmentOutlineRevision =
+        (posedEntry.model.userData.environmentOutlineRevision || 0) + 1),
+      (posedEntry.outlinePosition = posePosition))
+    posedEntry.model.userData.environmentOutlineMoving =
+      !posedEntry.preparing && !!(posedEntry.motion || posedEntry.state?.moving)
   }
 
   return {
@@ -245,9 +209,9 @@ export function createAirerMotion({
                         : frameTime - airerEntry.reportTime,
                     previousGap = airerEntry.reportInterval ?? 500
                   // 间隔本身也要平滑，单次抖动不能直接改写跟随速度。
-                  ;(airerEntry.reportInterval = reportInterval(reportGap ?? 0, previousGap)),
-                    (airerEntry.reportTime = frameTime),
-                    (airerEntry.reportDirection = reportDirection)
+                  airerEntry.reportInterval = reportInterval(reportGap ?? 0, previousGap)
+                  airerEntry.reportTime = frameTime
+                  airerEntry.reportDirection = reportDirection
                 } else airerEntry.reportTime == null && (airerEntry.reportTime = frameTime)
                 if (entityChanged || (!cover.moving && !reportedStopped) || motionReversed)
                   airerEntry.position = cover.position
@@ -268,29 +232,29 @@ export function createAirerMotion({
               } else {
                 if (cover.available && cover.moving) {
                   const targetPosition = cover.opening ? 100 : 0
-                  entityChanged && (airerEntry.position = unboundTarget),
-                    targetPosition !== airerEntry.position &&
-                      (airerEntry.motion = {
-                        from: airerEntry.position,
-                        to: targetPosition,
-                        start: frameTime,
-                        duration: Math.max(
-                          180,
-                          (Math.abs(targetPosition - airerEntry.position) / 100) *
-                            (airerBinding?.travelSeconds || 20) *
-                            1000,
-                        ),
-                      })
+                  entityChanged && (airerEntry.position = unboundTarget)
+                  targetPosition !== airerEntry.position &&
+                    (airerEntry.motion = {
+                      from: airerEntry.position,
+                      to: targetPosition,
+                      start: frameTime,
+                      duration: Math.max(
+                        180,
+                        (Math.abs(targetPosition - airerEntry.position) / 100) *
+                          (airerBinding?.travelSeconds || 20) *
+                          1000,
+                      ),
+                    })
                 }
               }
             }
           }
-          ;(airerEntry.signature = signature),
-            (airerEntry.entityId = entityId),
-            (airerEntry.state = cover),
-            (airerEntry.preparing = preparing),
-            applyPose(airerEntry),
-            requestFrame()
+          airerEntry.signature = signature
+          airerEntry.entityId = entityId
+          airerEntry.state = cover
+          airerEntry.preparing = preparing
+          applyPose(airerEntry)
+          requestFrame()
         }
         const lightBinding = (airerBinding?.extraControls || []).find(
             (control: any) => isPrimaryExtra(control) && control.entityId.startsWith('light.'),
@@ -327,7 +291,10 @@ export function createAirerMotion({
     dispose() {
       isDisposed = true
       for (const disposedEntry of airerEntries) delete disposedEntry.model.userData.environmentOutlineMoving
-      ;(airerEntries = []), syncRenderObjects(), (syncedRoot = null), (hasAdvancedMotion = false)
+      airerEntries = []
+      syncRenderObjects()
+      syncedRoot = null
+      hasAdvancedMotion = false
     },
   }
 }

@@ -325,91 +325,90 @@ export function setupPanelFrameInspector(ctx: PanelFrameContext) {
         }
       }
     }
-  }),
-    ctx.panelFrameInspectorFormElement.addEventListener('change', (panelFrameChangeEvent: any) => {
-      const panelFrameChangeInputElement = panelFrameChangeEvent.target,
-        panelFrameChangeComponentId = ctx.getSelectedComponentId()
-      if (!panelFrameChangeComponentId) return
-      const panelFrameChangeColorProperty = panelFrameColorPropertiesByElement.get(panelFrameChangeInputElement),
-        panelFrameChangePropertyConfig = panelFramePropertyConfigsByElement.get(panelFrameChangeInputElement)
+  })
+  ctx.panelFrameInspectorFormElement.addEventListener('change', (panelFrameChangeEvent: any) => {
+    const panelFrameChangeInputElement = panelFrameChangeEvent.target,
+      panelFrameChangeComponentId = ctx.getSelectedComponentId()
+    if (!panelFrameChangeComponentId) return
+    const panelFrameChangeColorProperty = panelFrameColorPropertiesByElement.get(panelFrameChangeInputElement),
+      panelFrameChangePropertyConfig = panelFramePropertyConfigsByElement.get(panelFrameChangeInputElement)
+    if (
+      !(
+        !panelFrameChangeColorProperty &&
+        !panelFrameChangePropertyConfig &&
+        !panelFrameTransformInputSet.has(panelFrameChangeInputElement)
+      )
+    ) {
       if (
-        !(
-          !panelFrameChangeColorProperty &&
-          !panelFrameChangePropertyConfig &&
-          !panelFrameTransformInputSet.has(panelFrameChangeInputElement)
-        )
+        (panelFrameChangePropertyConfig || panelFrameTransformInputSet.has(panelFrameChangeInputElement)) &&
+        (String(panelFrameChangeInputElement.value).trim() === '' ||
+          !Number.isFinite(Number(panelFrameChangeInputElement.value)))
       ) {
-        if (
-          (panelFrameChangePropertyConfig || panelFrameTransformInputSet.has(panelFrameChangeInputElement)) &&
-          (String(panelFrameChangeInputElement.value).trim() === '' ||
-            !Number.isFinite(Number(panelFrameChangeInputElement.value)))
-        ) {
-          ctx.coverMotorButtonElement()
-          return
-        }
-        ctx.mutateDocument((panelFrameChangeDraftDocument: any) => {
-          const panelFrameChangeComponent = findComponent(
-            panelFrameChangeDraftDocument,
-            panelFrameChangeComponentId,
-          )?.component
-          if (!panelFrameChangeComponent || panelFrameChangeComponent.type !== 'panel-frame') return
-          ;(panelFrameChangeComponent.properties = {
-            ...(panelFrameChangeComponent.properties || {}),
-          }),
-            (panelFrameChangeComponent.position = {
-              ...(panelFrameChangeComponent.position || {}),
-            }),
-            (panelFrameChangeComponent.style = {
-              ...(panelFrameChangeComponent.style || {}),
-            })
-          const panelFrameChangeCanvasWidth = Number(panelFrameChangeDraftDocument.canvas.width || 2778),
-            panelFrameChangeCanvasHeight = Number(panelFrameChangeDraftDocument.canvas.height || 1940),
-            panelFrameChangeComponentWidth = Number(panelFrameChangeComponent.position.width || 100),
-            panelFrameChangeComponentHeight = Number(panelFrameChangeComponent.position.height || 100),
-            panelFrameChangeCenterX =
-              Number(panelFrameChangeComponent.position.x || 0) + panelFrameChangeComponentWidth / 2,
-            panelFrameChangeCenterY =
-              Number(panelFrameChangeComponent.position.y || 0) + panelFrameChangeComponentHeight / 2,
-            panelFrameChangeInputNumber = Number(panelFrameChangeInputElement.value)
-          panelFrameChangeColorProperty
-            ? (panelFrameChangeComponent.properties[panelFrameChangeColorProperty] = panelFrameChangeInputElement.value)
-            : panelFrameChangePropertyConfig
-              ? (panelFrameChangeComponent.properties[panelFrameChangePropertyConfig.property] =
-                  clampNumber(
-                    panelFrameChangeInputNumber,
-                    panelFrameChangePropertyConfig.minimum,
-                    panelFrameChangePropertyConfig.maximum,
-                  ) / panelFrameChangePropertyConfig.divisor)
-              : panelFrameChangeInputElement === ctx.panelFrameLeftInputElement
-                ? (panelFrameChangeComponent.position.x =
-                    (panelFrameChangeCanvasWidth * clampNumber(panelFrameChangeInputNumber, 0, 100)) / 100 -
-                    panelFrameChangeComponentWidth / 2)
-                : panelFrameChangeInputElement === ctx.panelFrameTopInputElement
-                  ? (panelFrameChangeComponent.position.y =
-                      (panelFrameChangeCanvasHeight * clampNumber(panelFrameChangeInputNumber, 0, 100)) / 100 -
-                      panelFrameChangeComponentHeight / 2)
-                  : panelFrameChangeInputElement === ctx.panelFrameWidthInputElement
-                    ? ((panelFrameChangeComponent.position.width =
-                        (panelFrameChangeCanvasWidth * clampNumber(panelFrameChangeInputNumber, 0.1, 100)) / 100),
-                      (panelFrameChangeComponent.position.x =
-                        panelFrameChangeCenterX - panelFrameChangeComponent.position.width / 2))
-                    : panelFrameChangeInputElement === ctx.panelFrameHeightInputElement
-                      ? ((panelFrameChangeComponent.position.height =
-                          (panelFrameChangeCanvasHeight * clampNumber(panelFrameChangeInputNumber, 0.1, 100)) / 100),
-                        (panelFrameChangeComponent.position.y =
-                          panelFrameChangeCenterY - panelFrameChangeComponent.position.height / 2))
-                      : panelFrameChangeInputElement === ctx.panelFrameScaleInputElement
-                        ? (panelFrameChangeComponent.style.scale =
-                            clampNumber(panelFrameChangeInputNumber, 1, 500) / 100)
-                        : panelFrameChangeInputElement === ctx.panelFrameRotationInputElement &&
-                          ctx.setComponentsRotation(
-                            panelFrameChangeDraftDocument,
-                            panelFrameChangeComponentId,
-                            clampNumber(panelFrameChangeInputNumber, -360, 360),
-                          )
-        })
+        ctx.coverMotorButtonElement()
+        return
       }
-    })
+      ctx.mutateDocument((panelFrameChangeDraftDocument: any) => {
+        const panelFrameChangeComponent = findComponent(
+          panelFrameChangeDraftDocument,
+          panelFrameChangeComponentId,
+        )?.component
+        if (!panelFrameChangeComponent || panelFrameChangeComponent.type !== 'panel-frame') return
+        ;(panelFrameChangeComponent.properties = {
+          ...(panelFrameChangeComponent.properties || {}),
+        }),
+          (panelFrameChangeComponent.position = {
+            ...(panelFrameChangeComponent.position || {}),
+          }),
+          (panelFrameChangeComponent.style = {
+            ...(panelFrameChangeComponent.style || {}),
+          })
+        const panelFrameChangeCanvasWidth = Number(panelFrameChangeDraftDocument.canvas.width || 2778),
+          panelFrameChangeCanvasHeight = Number(panelFrameChangeDraftDocument.canvas.height || 1940),
+          panelFrameChangeComponentWidth = Number(panelFrameChangeComponent.position.width || 100),
+          panelFrameChangeComponentHeight = Number(panelFrameChangeComponent.position.height || 100),
+          panelFrameChangeCenterX =
+            Number(panelFrameChangeComponent.position.x || 0) + panelFrameChangeComponentWidth / 2,
+          panelFrameChangeCenterY =
+            Number(panelFrameChangeComponent.position.y || 0) + panelFrameChangeComponentHeight / 2,
+          panelFrameChangeInputNumber = Number(panelFrameChangeInputElement.value)
+        panelFrameChangeColorProperty
+          ? (panelFrameChangeComponent.properties[panelFrameChangeColorProperty] = panelFrameChangeInputElement.value)
+          : panelFrameChangePropertyConfig
+            ? (panelFrameChangeComponent.properties[panelFrameChangePropertyConfig.property] =
+                clampNumber(
+                  panelFrameChangeInputNumber,
+                  panelFrameChangePropertyConfig.minimum,
+                  panelFrameChangePropertyConfig.maximum,
+                ) / panelFrameChangePropertyConfig.divisor)
+            : panelFrameChangeInputElement === ctx.panelFrameLeftInputElement
+              ? (panelFrameChangeComponent.position.x =
+                  (panelFrameChangeCanvasWidth * clampNumber(panelFrameChangeInputNumber, 0, 100)) / 100 -
+                  panelFrameChangeComponentWidth / 2)
+              : panelFrameChangeInputElement === ctx.panelFrameTopInputElement
+                ? (panelFrameChangeComponent.position.y =
+                    (panelFrameChangeCanvasHeight * clampNumber(panelFrameChangeInputNumber, 0, 100)) / 100 -
+                    panelFrameChangeComponentHeight / 2)
+                : panelFrameChangeInputElement === ctx.panelFrameWidthInputElement
+                  ? ((panelFrameChangeComponent.position.width =
+                      (panelFrameChangeCanvasWidth * clampNumber(panelFrameChangeInputNumber, 0.1, 100)) / 100),
+                    (panelFrameChangeComponent.position.x =
+                      panelFrameChangeCenterX - panelFrameChangeComponent.position.width / 2))
+                  : panelFrameChangeInputElement === ctx.panelFrameHeightInputElement
+                    ? ((panelFrameChangeComponent.position.height =
+                        (panelFrameChangeCanvasHeight * clampNumber(panelFrameChangeInputNumber, 0.1, 100)) / 100),
+                      (panelFrameChangeComponent.position.y =
+                        panelFrameChangeCenterY - panelFrameChangeComponent.position.height / 2))
+                    : panelFrameChangeInputElement === ctx.panelFrameScaleInputElement
+                      ? (panelFrameChangeComponent.style.scale = clampNumber(panelFrameChangeInputNumber, 1, 500) / 100)
+                      : panelFrameChangeInputElement === ctx.panelFrameRotationInputElement &&
+                        ctx.setComponentsRotation(
+                          panelFrameChangeDraftDocument,
+                          panelFrameChangeComponentId,
+                          clampNumber(panelFrameChangeInputNumber, -360, 360),
+                        )
+      })
+    }
+  })
   for (const [panelFrameVisibilityProperty, onPanelFrameVisibilityButtonClick] of [
     [ctx.panelFrameMainVisibleButtonElement, 'mainTextVisible'],
     [ctx.panelFrameSecondaryVisibleButtonElement, 'secondaryTextVisible'],
@@ -440,112 +439,99 @@ export function setupPanelFrameInspector(ctx: PanelFrameContext) {
       frameCanvasHeightPx = Number(ctx.getActiveProject().document.canvas.height || 1940),
       frameWidthPx = Number(framePosition.width || 100),
       frameHeightPx = Number(framePosition.height || 100)
-    ;(ctx.panelFrameTypeTextInputElement.value = '底图框'),
-      (ctx.panelFrameLabelTextInputElement.value = frameProperties.label || ''),
-      setInspectorToggle(ctx.panelFrameMainVisibleButtonElement, frameProperties.mainTextVisible !== false),
-      (ctx.panelFrameMainTextInputElement.value = frameProperties.mainText || ''),
-      (ctx.panelFrameMainColorInputElement.value = frameProperties.mainColor || '#ffffff'),
-      (ctx.panelFrameMainSizeInputElement.value = roundField(
-        clampNumber(Number(frameProperties.mainSize ?? 30), 8, 500),
-      )),
-      (ctx.panelFrameMainWeightInputElement.value = roundField(
-        clampNumber(Number(frameProperties.mainWeight ?? 0), 0, 3),
-      )),
-      (ctx.panelFrameMainOpacityInputElement.value = roundField(
-        clampNumber(Number(frameProperties.mainOpacity ?? 0.72) * 100, 0, 100),
-      )),
-      (ctx.panelFrameMainSpacingInputElement.value = roundField(
-        clampNumber(Number(frameProperties.mainSpacing ?? 2), -20, 100),
-      ))
+    ctx.panelFrameTypeTextInputElement.value = '底图框'
+    ctx.panelFrameLabelTextInputElement.value = frameProperties.label || ''
+    setInspectorToggle(ctx.panelFrameMainVisibleButtonElement, frameProperties.mainTextVisible !== false)
+    ctx.panelFrameMainTextInputElement.value = frameProperties.mainText || ''
+    ctx.panelFrameMainColorInputElement.value = frameProperties.mainColor || '#ffffff'
+    ctx.panelFrameMainSizeInputElement.value = roundField(clampNumber(Number(frameProperties.mainSize ?? 30), 8, 500))
+    ctx.panelFrameMainWeightInputElement.value = roundField(clampNumber(Number(frameProperties.mainWeight ?? 0), 0, 3))
+    ctx.panelFrameMainOpacityInputElement.value = roundField(
+      clampNumber(Number(frameProperties.mainOpacity ?? 0.72) * 100, 0, 100),
+    )
+    ctx.panelFrameMainSpacingInputElement.value = roundField(
+      clampNumber(Number(frameProperties.mainSpacing ?? 2), -20, 100),
+    )
     const defaultTextLeft = Number(frameProperties.textLeft ?? 5.2),
       defaultTextTop = Number(frameProperties.textTop ?? 28)
-    ;(ctx.panelFrameMainLeftInputElement.value = roundField(
+    ctx.panelFrameMainLeftInputElement.value = roundField(
       clampNumber(Number(frameProperties.mainTextLeft ?? defaultTextLeft), -100, 200),
-    )),
-      (ctx.panelFrameMainTopInputElement.value = roundField(
-        clampNumber(
-          Number(
-            frameProperties.mainTextTop ??
-              defaultTextTop - (Number(frameProperties.lineGap ?? 24) / frameHeightPx) * 100,
-          ),
-          -100,
-          200,
+    )
+    ctx.panelFrameMainTopInputElement.value = roundField(
+      clampNumber(
+        Number(
+          frameProperties.mainTextTop ?? defaultTextTop - (Number(frameProperties.lineGap ?? 24) / frameHeightPx) * 100,
         ),
-      )),
-      setInspectorToggle(ctx.panelFrameSecondaryVisibleButtonElement, frameProperties.secondaryTextVisible !== false),
-      (ctx.panelFrameSecondaryTextInputElement.value = frameProperties.secondaryText || ''),
-      (ctx.panelFrameSecondaryColorInputElement.value = frameProperties.secondaryColor || '#ffffff'),
-      (ctx.panelFrameSecondarySizeInputElement.value = roundField(
-        clampNumber(Number(frameProperties.secondarySize ?? 15), 6, 500),
-      )),
-      (ctx.panelFrameSecondaryWeightInputElement.value = roundField(
-        clampNumber(Number(frameProperties.secondaryWeight ?? 0), 0, 3),
-      )),
-      (ctx.panelFrameSecondaryOpacityInputElement.value = roundField(
-        clampNumber(Number(frameProperties.secondaryOpacity ?? 0.36) * 100, 0, 100),
-      )),
-      (ctx.panelFrameSecondarySpacingInputElement.value = roundField(
-        clampNumber(Number(frameProperties.secondarySpacing ?? 2.1), -20, 100),
-      )),
-      (ctx.panelFrameSecondaryLeftInputElement.value = roundField(
-        clampNumber(Number(frameProperties.secondaryTextLeft ?? defaultTextLeft), -100, 200),
-      )),
-      (ctx.panelFrameSecondaryTopInputElement.value = roundField(
-        clampNumber(Number(frameProperties.secondaryTextTop ?? defaultTextTop), -100, 200),
-      )),
-      setInspectorToggle(ctx.panelFrameEdgeVisibleButtonElement, frameProperties.edgeVisible !== false),
-      (ctx.panelFrameEdgeColorInputElement.value = frameProperties.edgeColor || '#d4d4d4'),
-      (ctx.panelFrameEdgeWidthInputElement.value = roundField(
-        clampNumber(Number(frameProperties.edgeWidth ?? 0.9), 0, 20),
-      )),
-      (ctx.panelFrameEdgeOpacityInputElement.value = roundField(
-        clampNumber(Number(frameProperties.edgeOpacity ?? 1) * 100, 0, 100),
-      )),
-      (ctx.panelFrameRadiusInputElement.value = roundField(
-        clampNumber(Number(frameProperties.radius ?? 0.195) * 100, 0, 50),
-      )),
-      (ctx.panelFrameEdgeAngleInputElement.value = roundField(
-        clampNumber(Number(frameProperties.edgeAngle ?? 45), 0, 360),
-      )),
-      setInspectorToggle(ctx.panelFrameGlowVisibleButtonElement, frameProperties.glowVisible !== false),
-      (ctx.panelFrameGlowColorInputElement.value = frameProperties.glowColor || '#ffffff'),
-      (ctx.panelFrameGlowStrengthInputElement.value = roundField(
-        clampNumber(Number(frameProperties.glowStrength ?? 0.5) * 100, 0, 500),
-      )),
-      (ctx.panelFrameGlowSizeInputElement.value = roundField(
-        clampNumber(Number(frameProperties.glowSize ?? 1.5) * 100, 0, 300),
-      )),
-      (ctx.panelFrameGlowAngleInputElement.value = roundField(
-        clampNumber(Number(frameProperties.glowAngle ?? 242), 0, 360),
-      )),
-      (ctx.panelFrameLeftInputElement.value = roundField(
-        clampNumber(((Number(framePosition.x || 0) + frameWidthPx / 2) / frameCanvasWidthPx) * 100, 0, 100),
-      )),
-      (ctx.panelFrameTopInputElement.value = roundField(
-        clampNumber(((Number(framePosition.y || 0) + frameHeightPx / 2) / frameCanvasHeightPx) * 100, 0, 100),
-      )),
-      (ctx.panelFrameWidthInputElement.value = roundField(
-        clampNumber((frameWidthPx / frameCanvasWidthPx) * 100, 0.1, 100),
-      )),
-      (ctx.panelFrameHeightInputElement.value = roundField(
-        clampNumber((frameHeightPx / frameCanvasHeightPx) * 100, 0.1, 100),
-      )),
-      (ctx.panelFrameScaleInputElement.value = roundField(
-        clampNumber(Number(panelFrameComponent.style?.scale || 1) * 100, 1, 500),
-      )),
-      (ctx.panelFrameRotationInputElement.value = roundField(
-        clampNumber(Number(framePosition.rotation || 0), -360, 360),
-      ))
+        -100,
+        200,
+      ),
+    )
+    setInspectorToggle(ctx.panelFrameSecondaryVisibleButtonElement, frameProperties.secondaryTextVisible !== false)
+    ctx.panelFrameSecondaryTextInputElement.value = frameProperties.secondaryText || ''
+    ctx.panelFrameSecondaryColorInputElement.value = frameProperties.secondaryColor || '#ffffff'
+    ctx.panelFrameSecondarySizeInputElement.value = roundField(
+      clampNumber(Number(frameProperties.secondarySize ?? 15), 6, 500),
+    )
+    ctx.panelFrameSecondaryWeightInputElement.value = roundField(
+      clampNumber(Number(frameProperties.secondaryWeight ?? 0), 0, 3),
+    )
+    ctx.panelFrameSecondaryOpacityInputElement.value = roundField(
+      clampNumber(Number(frameProperties.secondaryOpacity ?? 0.36) * 100, 0, 100),
+    )
+    ctx.panelFrameSecondarySpacingInputElement.value = roundField(
+      clampNumber(Number(frameProperties.secondarySpacing ?? 2.1), -20, 100),
+    )
+    ctx.panelFrameSecondaryLeftInputElement.value = roundField(
+      clampNumber(Number(frameProperties.secondaryTextLeft ?? defaultTextLeft), -100, 200),
+    )
+    ctx.panelFrameSecondaryTopInputElement.value = roundField(
+      clampNumber(Number(frameProperties.secondaryTextTop ?? defaultTextTop), -100, 200),
+    )
+    setInspectorToggle(ctx.panelFrameEdgeVisibleButtonElement, frameProperties.edgeVisible !== false)
+    ctx.panelFrameEdgeColorInputElement.value = frameProperties.edgeColor || '#d4d4d4'
+    ctx.panelFrameEdgeWidthInputElement.value = roundField(clampNumber(Number(frameProperties.edgeWidth ?? 0.9), 0, 20))
+    ctx.panelFrameEdgeOpacityInputElement.value = roundField(
+      clampNumber(Number(frameProperties.edgeOpacity ?? 1) * 100, 0, 100),
+    )
+    ctx.panelFrameRadiusInputElement.value = roundField(
+      clampNumber(Number(frameProperties.radius ?? 0.195) * 100, 0, 50),
+    )
+    ctx.panelFrameEdgeAngleInputElement.value = roundField(clampNumber(Number(frameProperties.edgeAngle ?? 45), 0, 360))
+    setInspectorToggle(ctx.panelFrameGlowVisibleButtonElement, frameProperties.glowVisible !== false)
+    ctx.panelFrameGlowColorInputElement.value = frameProperties.glowColor || '#ffffff'
+    ctx.panelFrameGlowStrengthInputElement.value = roundField(
+      clampNumber(Number(frameProperties.glowStrength ?? 0.5) * 100, 0, 500),
+    )
+    ctx.panelFrameGlowSizeInputElement.value = roundField(
+      clampNumber(Number(frameProperties.glowSize ?? 1.5) * 100, 0, 300),
+    )
+    ctx.panelFrameGlowAngleInputElement.value = roundField(
+      clampNumber(Number(frameProperties.glowAngle ?? 242), 0, 360),
+    )
+    ctx.panelFrameLeftInputElement.value = roundField(
+      clampNumber(((Number(framePosition.x || 0) + frameWidthPx / 2) / frameCanvasWidthPx) * 100, 0, 100),
+    )
+    ctx.panelFrameTopInputElement.value = roundField(
+      clampNumber(((Number(framePosition.y || 0) + frameHeightPx / 2) / frameCanvasHeightPx) * 100, 0, 100),
+    )
+    ctx.panelFrameWidthInputElement.value = roundField(clampNumber((frameWidthPx / frameCanvasWidthPx) * 100, 0.1, 100))
+    ctx.panelFrameHeightInputElement.value = roundField(
+      clampNumber((frameHeightPx / frameCanvasHeightPx) * 100, 0.1, 100),
+    )
+    ctx.panelFrameScaleInputElement.value = roundField(
+      clampNumber(Number(panelFrameComponent.style?.scale || 1) * 100, 1, 500),
+    )
+    ctx.panelFrameRotationInputElement.value = roundField(clampNumber(Number(framePosition.rotation || 0), -360, 360))
     const isFrameMultiSelection = ctx.getSelectedComponentIdsSet().size > 1
-    ;(ctx.panelFrameWidthInputElement.disabled = isFrameMultiSelection),
-      (ctx.panelFrameHeightInputElement.disabled = isFrameMultiSelection),
-      (ctx.panelFrameScaleInputElement.disabled = false),
-      (ctx.panelFrameRotationInputElement.disabled = false)
+    ctx.panelFrameWidthInputElement.disabled = isFrameMultiSelection
+    ctx.panelFrameHeightInputElement.disabled = isFrameMultiSelection
+    ctx.panelFrameScaleInputElement.disabled = false
+    ctx.panelFrameRotationInputElement.disabled = false
     const frameReplaceableCount = ctx.findReplaceableComponents(panelFrameComponent).length,
       frameApplyTargetCount = ctx.collectChangedPanelFrameStyleKeys(panelFrameComponent).length
-    ;(ctx.panelFrameApplyStyleButtonElement.disabled = !frameReplaceableCount || !frameApplyTargetCount),
-      (ctx.panelFrameApplyCountElement.textContent = frameApplyTargetCount + ' 项修改'),
-      (ctx.panelFrameApplyStyleButtonElement.textContent = '一键应用到同类型控件')
+    ctx.panelFrameApplyStyleButtonElement.disabled = !frameReplaceableCount || !frameApplyTargetCount
+    ctx.panelFrameApplyCountElement.textContent = frameApplyTargetCount + ' 项修改'
+    ctx.panelFrameApplyStyleButtonElement.textContent = '一键应用到同类型控件'
   }
   return { syncPanelFrameInspector }
 }

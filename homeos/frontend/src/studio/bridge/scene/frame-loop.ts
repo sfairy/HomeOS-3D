@@ -34,10 +34,10 @@ export function createDemandFrameLoop({
       deadlines: 0,
     }
   function clearPendingHandles() {
-    animationFrameId !== null && cancelFrame(animationFrameId),
-      timeoutId !== null && cancel(timeoutId),
-      (animationFrameId = timeoutId = null),
-      (deadlineTargetMs = -Infinity)
+    animationFrameId !== null && cancelFrame(animationFrameId)
+    timeoutId !== null && cancel(timeoutId)
+    animationFrameId = timeoutId = null
+    deadlineTargetMs = -Infinity
   }
   /** 只请求下一帧（不清定时器）：截止时间对齐分支里由定时器回调进来。 */
   function requestNextFrame() {
@@ -51,7 +51,10 @@ export function createDemandFrameLoop({
       hasPendingWake = true
       return
     }
-    timeoutId !== null && cancel(timeoutId), (timeoutId = null), (deadlineTargetMs = -Infinity), requestNextFrame()
+    timeoutId !== null && cancel(timeoutId)
+    timeoutId = null
+    deadlineTargetMs = -Infinity
+    requestNextFrame()
   }
   function tickFrameLoop(frameTimestamp = now()) {
     if (((animationFrameId = null), isDisposed || !isAvailable || isParked)) return
@@ -62,13 +65,13 @@ export function createDemandFrameLoop({
       animationFrameId = requestFrame(tickFrameLoop)
       return
     }
-    ;(nextFrameTimeMs =
+    nextFrameTimeMs =
       frameTimestamp - nextFrameTimeMs >= frameIntervalMs
         ? frameTimestamp + frameIntervalMs
-        : nextFrameTimeMs + frameIntervalMs),
-      (isStepping = true),
-      (hasPendingWake = false),
-      frameStats.frames++
+        : nextFrameTimeMs + frameIntervalMs
+    isStepping = true
+    hasPendingWake = false
+    frameStats.frames++
     let nextDelayMs = Infinity
     try {
       nextDelayMs = step(frameTimestamp)
@@ -77,13 +80,16 @@ export function createDemandFrameLoop({
     }
     if (isDisposed || !isAvailable || isParked) return
     if (hasPendingWake || nextDelayMs <= 0) {
-      ;(deadlineTargetMs = -Infinity), (animationFrameId = requestFrame(tickFrameLoop))
+      deadlineTargetMs = -Infinity
+      animationFrameId = requestFrame(tickFrameLoop)
       return
     }
     if (!Number.isFinite(nextDelayMs)) return
     if (!alignDeadlines) {
       timeoutId = schedule(() => {
-        ;(timeoutId = null), frameStats.deadlines++, wakeLoop()
+        timeoutId = null
+        frameStats.deadlines++
+        wakeLoop()
       }, nextDelayMs)
       return
     }
@@ -96,7 +102,9 @@ export function createDemandFrameLoop({
       return
     }
     timeoutId = schedule(() => {
-      ;(timeoutId = null), frameStats.deadlines++, requestNextFrame()
+      timeoutId = null
+      frameStats.deadlines++
+      requestNextFrame()
     }, remainingMs)
   }
   return {
@@ -107,7 +115,9 @@ export function createDemandFrameLoop({
     },
     /** 页面切到后台：停掉所有已排队的帧与定时器，并在 `setAvailable(true)` 前不再自唤醒。 */
     sleep() {
-      clearPendingHandles(), (hasPendingWake = false), (isParked = true)
+      clearPendingHandles()
+      hasPendingWake = false
+      isParked = true
     },
     setAvailable(nextAvailable: any) {
       isDisposed ||
@@ -116,7 +126,8 @@ export function createDemandFrameLoop({
         isAvailable ? wakeLoop() : (clearPendingHandles(), (nextFrameTimeMs = -Infinity)))
     },
     dispose() {
-      ;(isDisposed = true), clearPendingHandles()
+      isDisposed = true
+      clearPendingHandles()
     },
     get pending() {
       return animationFrameId !== null || timeoutId !== null

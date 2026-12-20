@@ -1,4 +1,4 @@
-import { clampNumberWithFallback, normalizeCssColor } from './sync-family'
+import { clampNumberWithFallback, normalizeCssColor } from './contracts'
 import { randomUUID } from '@/kernel/core/random-uuid'
 
 export function createNavigationEffectsSvg(

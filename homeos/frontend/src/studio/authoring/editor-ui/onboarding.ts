@@ -17,9 +17,10 @@ export function refreshStepChecklist(appCtx: StudioAppContext) {
       ['background', 'scale', 'walls', 'items', 'lights', 'export'].find(
         (stepKey) => !(stepCompletionFlags as any)[stepKey],
       ) || 'export'
-  for (const stepElement of document.querySelectorAll<StudioControlElement>('[data-step]'))
-    stepElement.classList.toggle('complete', (stepCompletionFlags as any)[stepElement.dataset.step!]),
-      stepElement.classList.toggle('active', stepElement.dataset.step === activeStepName)
+  for (const stepElement of document.querySelectorAll<StudioControlElement>('[data-step]')) {
+    stepElement.classList.toggle('complete', (stepCompletionFlags as any)[stepElement.dataset.step!])
+    stepElement.classList.toggle('active', stepElement.dataset.step === activeStepName)
+  }
   patchStudioFacadeState({ workflowStep: activeStepName })
   for (const stepButton of document.querySelectorAll<HTMLElement>('.sc-workflow__step[data-step]')) {
     const stepId = stepButton.getAttribute('data-step') || ''

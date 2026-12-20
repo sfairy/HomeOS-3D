@@ -269,7 +269,7 @@ def admin_list_customers(
 ) -> dict:
     base = select(Customer)
     if keyword:
-        like = f"%{keyword.strip()}%"
+        like = f"{keyword.strip()}%"
         base = base.where(or_(Customer.email.like(like), Customer.name.like(like)))
 
     def build(rows) -> list[dict]:

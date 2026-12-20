@@ -1,0 +1,27 @@
+{
+  "valid": [
+    "http://192.168.1.100:1984/stream.html?src=camera1",
+    "https://192.168.1.100/stream.html?src=camera1",
+    "http://10.0.0.8:1984/stream.html?src=front",
+    "http://172.16.5.6:1984/stream.html?src=front",
+    "http://169.254.1.2:1984/stream.html?src=front",
+    "http://127.0.0.1:1984/stream.html?src=front",
+    "http://[::1]:1984/stream.html?src=front",
+    "http://[fd00::1]:1984/stream.html?src=front",
+    "http://192.168.1.100:1984/stream.html?src=front%20door"
+  ],
+  "invalid": [
+    "",
+    "ftp://192.168.1.100/stream.html?src=front",
+    "http://8.8.8.8:1984/stream.html?src=front",
+    "http://example.local:1984/stream.html?src=front",
+    "http://0.0.0.0:1984/stream.html?src=front",
+    "http://192.168.1.100:abc/stream.html?src=front",
+    "http://user:pass@192.168.1.100:1984/stream.html?src=front",
+    "http://192.168.1.100:1984/video.html?src=front",
+    "http://192.168.1.100:1984/stream.html",
+    "http://192.168.1.100:1984/stream.html?src=",
+    "http://192.168.1.100:1984/stream.html?src=front%26evil",
+    "not-a-url"
+  ]
+}

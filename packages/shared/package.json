@@ -25,6 +25,8 @@
     "./router/stale-chunk": "./src/router/stale-chunk.ts",
     "./utils/clipboard": "./src/utils/clipboard.ts",
     "./utils/color": "./src/utils/color.ts",
+    "./utils/mdi-icon": "./src/utils/mdi-icon.ts",
+    "./utils/session-probe": "./src/utils/session-probe.ts",
     "./utils/retry-after": "./src/utils/retry-after.ts",
     "./utils/storage": "./src/utils/storage.ts",
     "./utils/uuid": "./src/utils/uuid.ts",

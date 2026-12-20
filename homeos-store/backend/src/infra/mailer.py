@@ -242,7 +242,7 @@ def _send_smtp_once(
         client.send_message(message)
 
 
-MAX_SEND_WALL_SECONDS = 20.0
+MAX_SEND_WALL_SECONDS = 10.0
 
 
 def _send_smtp(settings: StoreSettings, *, email: str, subject: str, plain: str, rich: str) -> tuple[bool, int, str]:

@@ -174,9 +174,9 @@ export function snapItemToSurface({
     if (Math.hypot(deltaX, deltaY) > Math.hypot(supportItem.width, supportItem.depth) / 2) continue
     const supportGroup = supportModelOf(supportItem)
     if (!supportGroup) continue
-    supportGroup.position.set(deltaX, effectiveElevationOf(supportItem), deltaY),
-      (supportGroup.rotation.y = (-(supportItem.rotation || 0) * Math.PI) / 180),
-      supportGroup.updateMatrixWorld(true)
+    supportGroup.position.set(deltaX, effectiveElevationOf(supportItem), deltaY)
+    supportGroup.rotation.y = (-(supportItem.rotation || 0) * Math.PI) / 180
+    supportGroup.updateMatrixWorld(true)
     const supportMeshes: any = []
     supportGroup.traverseVisible((childObject: any) => {
       childObject.isMesh && supportMeshes.push(childObject)

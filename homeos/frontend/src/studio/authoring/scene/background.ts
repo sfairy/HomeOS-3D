@@ -40,20 +40,20 @@ export async function loadBackgroundImage(runtime: StudioAppRuntime) {
       {
         once: true,
       },
-    ),
-      image.addEventListener(
-        'error',
-        () => {
-          window.clearTimeout(loadTimeoutId),
-            backgroundLoadToken === runtime.appCtx.backgroundLoadRequestId &&
-              runtime.showToast('底图加载失败，请重新导入。', 'error'),
-            handleLoadTimeout()
-        },
-        {
-          once: true,
-        },
-      ),
-      (image.src = url)
+    )
+    image.addEventListener(
+      'error',
+      () => {
+        window.clearTimeout(loadTimeoutId),
+          backgroundLoadToken === runtime.appCtx.backgroundLoadRequestId &&
+            runtime.showToast('底图加载失败，请重新导入。', 'error'),
+          handleLoadTimeout()
+      },
+      {
+        once: true,
+      },
+    )
+    image.src = url
   })
 }
 
@@ -63,12 +63,13 @@ export async function importBackgroundFile(runtime: StudioAppRuntime, background
     activeFloor = runtime.getActiveFloor(),
     background = runtime.appCtx.studioState.background,
     backgroundImportErrorElement = runtime.selectElement('#background-import-error')
-  ;(backgroundImportErrorElement.hidden = true),
-    (runtime.importPlanButton.disabled = true),
-    (runtime.importPlanButton.textContent = '处理中…')
+  backgroundImportErrorElement.hidden = true
+  runtime.importPlanButton.disabled = true
+  runtime.importPlanButton.textContent = '处理中…'
   try {
     const preparedBackground = await prepareBackground(backgroundFile, importOptions)
-    ;(importOptions.stage = '上传图片'), (runtime.importPlanButton.textContent = '上传中…')
+    importOptions.stage = '上传图片'
+    runtime.importPlanButton.textContent = '上传中…'
     const uploadResponse = await withRequestTimeout(120000, (abortSignal) =>
       runtime.fetchStudioApi('/assets/user', {
         method: 'POST',
@@ -80,9 +81,9 @@ export async function importBackgroundFile(runtime: StudioAppRuntime, background
         },
       }),
     )
-    ;(importOptions.stage = '加载底图'),
-      (importOptions.uploadSize = uploadResponse.width + ' × ' + uploadResponse.height),
-      (runtime.importPlanButton.textContent = '加载中…')
+    importOptions.stage = '加载底图'
+    importOptions.uploadSize = uploadResponse.width + ' × ' + uploadResponse.height
+    runtime.importPlanButton.textContent = '加载中…'
     const importedImage = await loadImportedImage(uploadResponse.url),
       importedWidth = importedImage.naturalWidth || uploadResponse.width,
       importedHeight = importedImage.naturalHeight || uploadResponse.height
@@ -90,27 +91,27 @@ export async function importBackgroundFile(runtime: StudioAppRuntime, background
       runtime.showToast('当前户型已切换或底图已改变，请重新导入。', 'warning')
       return
     }
-    runtime.deselectAll(),
-      (runtime.appCtx.studioState.background = {
-        assetId: uploadResponse.assetId,
-        url: uploadResponse.url,
-        name: uploadResponse.name,
-        width: importedWidth,
-        height: importedHeight,
-      })
+    runtime.deselectAll()
+    runtime.appCtx.studioState.background = {
+      assetId: uploadResponse.assetId,
+      url: uploadResponse.url,
+      name: uploadResponse.name,
+      width: importedWidth,
+      height: importedHeight,
+    }
     const importedFloor = runtime.getActiveFloor()
     importedFloor &&
       !importedFloor.originInitialized &&
       ((importedFloor.originX = importedWidth / 2),
       (importedFloor.originY = importedHeight / 2),
-      (importedFloor.originInitialized = true)),
-      (runtime.appCtx.studioState.settings.backgroundVisible = true),
-      ++runtime.appCtx.backgroundLoadRequestId,
-      (runtime.appCtx.backgroundImageSource = importedImage),
-      runtime.resetView(),
-      runtime.refreshScopeItems(),
-      runtime.markDocumentDirty(),
-      runtime.selectStudioTool('scale')
+      (importedFloor.originInitialized = true))
+    runtime.appCtx.studioState.settings.backgroundVisible = true
+    ++runtime.appCtx.backgroundLoadRequestId
+    runtime.appCtx.backgroundImageSource = importedImage
+    runtime.resetView()
+    runtime.refreshScopeItems()
+    runtime.markDocumentDirty()
+    runtime.selectStudioTool('scale')
     const adjustmentNote = preparedBackground.adjustments.join('，')
     runtime.showToast(
       (adjustmentNote ? adjustmentNote + '。' : '') + '底图已导入，请在图上画一条已知长度的参考线。',
@@ -118,12 +119,13 @@ export async function importBackgroundFile(runtime: StudioAppRuntime, background
     )
   } catch (importError: any) {
     const failure = backgroundFailure(importError, importOptions)
-    ;(runtime.selectElement('#background-import-message').textContent = failure.message),
-      (runtime.selectElement('#background-import-details').value = failure.details),
-      (backgroundImportErrorElement.hidden = false),
-      runtime.showToast(failure.message, 'error')
+    runtime.selectElement('#background-import-message').textContent = failure.message
+    runtime.selectElement('#background-import-details').value = failure.details
+    backgroundImportErrorElement.hidden = false
+    runtime.showToast(failure.message, 'error')
   } finally {
-    ;(runtime.importPlanButton.disabled = false), (runtime.importPlanButton.textContent = '导入')
+    runtime.importPlanButton.disabled = false
+    runtime.importPlanButton.textContent = '导入'
   }
 }
 
@@ -153,47 +155,45 @@ export function refreshBackground(runtime: StudioAppRuntime) {
       ? '户型与庭院绘制'
       : '庭院绘制'
     : '户型图绘制'
-  ;(runtime.projectNameElement.textContent = planTitleText),
-    (document.title = planTitleText),
-    runtime.syncSnapControls(),
-    runtime.syncGlobalControls(),
-    (runtime.toggleBackgroundButton.disabled = !runtime.appCtx.studioState.background),
-    (runtime.toggleBackgroundButton.textContent = runtime.appCtx.studioState.settings.backgroundVisible
-      ? '隐藏'
-      : '显示'),
-    (runtime.removePlanButton.disabled = !runtime.appCtx.studioState.background),
-    syncControlValue(runtime.globalWallHeightInput, runtime.appCtx.studioState.settings.wallHeight.toFixed(2)),
-    syncControlValue(runtime.globalWallThicknessInput, runtime.appCtx.studioState.settings.wallThickness.toFixed(2)),
-    syncControlValue(runtime.globalWallOpacityInput, Math.round(runtime.appCtx.studioState.settings.wallOpacity * 100)),
-    (runtime.toggleFloorEdgeButton.textContent =
-      runtime.appCtx.studioState.settings.floorEdgeVisible === false ? '隐藏' : '显示'),
-    runtime.toggleFloorEdgeButton.setAttribute(
-      'aria-pressed',
-      String(runtime.appCtx.studioState.settings.floorEdgeVisible !== false),
-    ),
-    (runtime.canvasEmptyElement.hidden = !!(
-      runtime.appCtx.studioState.background ||
-      runtime.appCtx.studioState.walls.length ||
-      runtime.appCtx.studioState.items.length
-    )),
-    (runtime.sceneCountsElement.textContent =
-      runtime.appCtx.studioState.walls.length +
-      ' 墙 · ' +
-      runtime.appCtx.studioState.windows.length +
-      ' 窗 · ' +
-      runtime.appCtx.studioState.doors.length +
-      ' 门 · ' +
-      runtime.appCtx.studioState.railings.length +
-      ' 栏杆 · ' +
-      runtime.appCtx.studioState.items.length +
-      ' 物件'),
-    runtime.syncLightGroupList(),
-    runtime.applyPanelRatios(),
-    runtime.applyDetailsRatio(),
-    runtime.setCameraMode(runtime.getCameraMode()),
-    runtime.setCameraView(runtime.getCameraView()),
-    runtime.refreshPreviewSync(),
-    runtime.refreshFloorControls(),
-    runtime.refreshBaseLighting(),
-    refreshStepChecklist(runtime.appCtx)
+  runtime.projectNameElement.textContent = planTitleText
+  document.title = planTitleText
+  runtime.syncSnapControls()
+  runtime.syncGlobalControls()
+  runtime.toggleBackgroundButton.disabled = !runtime.appCtx.studioState.background
+  runtime.toggleBackgroundButton.textContent = runtime.appCtx.studioState.settings.backgroundVisible ? '隐藏' : '显示'
+  runtime.removePlanButton.disabled = !runtime.appCtx.studioState.background
+  syncControlValue(runtime.globalWallHeightInput, runtime.appCtx.studioState.settings.wallHeight.toFixed(2))
+  syncControlValue(runtime.globalWallThicknessInput, runtime.appCtx.studioState.settings.wallThickness.toFixed(2))
+  syncControlValue(runtime.globalWallOpacityInput, Math.round(runtime.appCtx.studioState.settings.wallOpacity * 100))
+  runtime.toggleFloorEdgeButton.textContent =
+    runtime.appCtx.studioState.settings.floorEdgeVisible === false ? '隐藏' : '显示'
+  runtime.toggleFloorEdgeButton.setAttribute(
+    'aria-pressed',
+    String(runtime.appCtx.studioState.settings.floorEdgeVisible !== false),
+  )
+  runtime.canvasEmptyElement.hidden = !!(
+    runtime.appCtx.studioState.background ||
+    runtime.appCtx.studioState.walls.length ||
+    runtime.appCtx.studioState.items.length
+  )
+  runtime.sceneCountsElement.textContent =
+    runtime.appCtx.studioState.walls.length +
+    ' 墙 · ' +
+    runtime.appCtx.studioState.windows.length +
+    ' 窗 · ' +
+    runtime.appCtx.studioState.doors.length +
+    ' 门 · ' +
+    runtime.appCtx.studioState.railings.length +
+    ' 栏杆 · ' +
+    runtime.appCtx.studioState.items.length +
+    ' 物件'
+  runtime.syncLightGroupList()
+  runtime.applyPanelRatios()
+  runtime.applyDetailsRatio()
+  runtime.setCameraMode(runtime.getCameraMode())
+  runtime.setCameraView(runtime.getCameraView())
+  runtime.refreshPreviewSync()
+  runtime.refreshFloorControls()
+  runtime.refreshBaseLighting()
+  refreshStepChecklist(runtime.appCtx)
 }

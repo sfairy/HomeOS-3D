@@ -5,7 +5,7 @@ import logging
 import sqlite3
 from typing import Any
 
-from homeos_shared.schema_migrate import Migration, MigrationContext
+from homeos_shared.schema_migrate import Migration, MigrationContext, noop_migration
 from homeos_shared.sqlite_schema import table_columns, table_indexes
 
 LOGGER = logging.getLogger("homeos.platform.core.migrations")
@@ -14,10 +14,6 @@ LOGGER = logging.getLogger("homeos.platform.core.migrations")
 BASELINE_VERSION = 1
 BASELINE_NAME = "baseline-0.8.8"
 BASELINE_CHECKSUM = "h0001-baseline"
-
-
-def _noop(connection: sqlite3.Connection, _context: MigrationContext) -> None:
-    """基线不做事：结构由 ``create_all`` 按 ORM 元数据建立。"""
 
 
 #: 2 号：时序表的「未结束行」查询索引。``create_all`` 不会为已存在的表补索引，因此升级路径必须显式建（幂等）。
@@ -452,7 +448,7 @@ def _diagram_save_receipts_table(connection: sqlite3.Connection, _context: Migra
 
 
 MIGRATIONS: tuple[Migration, ...] = (
-    Migration(BASELINE_VERSION, BASELINE_NAME, BASELINE_CHECKSUM, _noop),
+    Migration(BASELINE_VERSION, BASELINE_NAME, BASELINE_CHECKSUM, noop_migration),
     Migration(2, "agent-timeline-open-index", "h0002-timeline-open-index", _timeline_open_index),
     Migration(3, "event-log-dedupe-unique", "h0003-event-log-unique", _event_log_dedupe),
     Migration(4, "event-stats-utc-index", "h0004-event-stats-utc-index", _event_stats_utc_index),

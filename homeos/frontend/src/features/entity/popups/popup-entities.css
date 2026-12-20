@@ -257,16 +257,6 @@
   transform: scale(0.93);
 }
 
-.mode-card--active {
-  background: rgba(var(--accent-rgb), 0.14);
-  color: var(--accent);
-  border-color: rgba(var(--accent-rgb), 0.32);
-  box-shadow:
-    0 0 16px rgba(var(--accent-rgb), 0.14),
-    inset 0 1px 0 var(--wk-line-faint, rgba(255, 255, 255, 0.04));
-  transform: translateY(-1px);
-}
-
 .mode-icon {
   font-size: 20px;
   margin-bottom: 2px;

@@ -1,5 +1,5 @@
 /** 人在传感器渲染器（从 register-all 拆出，按组件族懒加载）。 */
-import { clampNumberWithFallback, normalizeCssColor } from './sync-family'
+import { clampNumberWithFallback, normalizeCssColor } from './contracts'
 import {
   presenceAnimationPhase,
   presenceMotionEventConfig,
@@ -11,8 +11,8 @@ import {
   createWaterLeakSensorView,
   createSmokeSensorView,
   createNaturalGasSensorView,
-} from './sync-family'
-import { componentContentUnitsPx } from './sync-family'
+} from './contracts'
+import { componentContentUnitsPx } from './contracts'
 
 import { domElement } from '@/studio/shared/util/dom'
 export function register(registerComponent: (type: any, def: any) => void) {
@@ -52,12 +52,12 @@ export function register(registerComponent: (type: any, def: any) => void) {
         clearAccentColor = normalizeCssColor(sensorProperties.iconColor || sensorProperties.clearColor, '#758189'),
         contentUnits = componentContentUnitsPx(sensorViewComponent, sensorViewRenderEnvironment),
         presenceSensorElement = document.createElement('div')
-      ;(presenceSensorElement.className = 'hb-presence-sensor is-' + presencePresentation.key),
-        presenceSensorElement.classList.toggle('is-halo-hidden', sensorProperties.haloVisible === false),
-        presenceSensorElement.classList.toggle('is-person-hidden', sensorProperties.personVisible === false),
-        (presenceSensorElement.dataset.presenceState = presencePresentation.key),
-        presenceSensorElement.style.setProperty('--hb-presence-occupied', occupiedAccentColor),
-        presenceSensorElement.style.setProperty('--hb-presence-clear', clearAccentColor)
+      presenceSensorElement.className = 'hb-presence-sensor is-' + presencePresentation.key
+      presenceSensorElement.classList.toggle('is-halo-hidden', sensorProperties.haloVisible === false)
+      presenceSensorElement.classList.toggle('is-person-hidden', sensorProperties.personVisible === false)
+      presenceSensorElement.dataset.presenceState = presencePresentation.key
+      presenceSensorElement.style.setProperty('--hb-presence-occupied', occupiedAccentColor)
+      presenceSensorElement.style.setProperty('--hb-presence-clear', clearAccentColor)
       const animationStrength = clampNumberWithFallback(sensorProperties.animationStrength, 0, 1, 0.72),
         haloScale = clampNumberWithFallback(sensorProperties.haloScale, 0.2, 3, 1),
         haloScaleX = clampNumberWithFallback(sensorProperties.haloScaleX, 0.2, 3, haloScale),
@@ -86,72 +86,66 @@ export function register(registerComponent: (type: any, def: any) => void) {
           orbit: orbitDuration,
           wave: waveDurationSeconds,
         })
-        presenceSensorElement.style.setProperty('--hb-presence-orbit-delay', animationPhase.orbitDelay),
-          presenceSensorElement.style.setProperty('--hb-presence-wave-delay', animationPhase.waveDelay),
-          presenceSensorElement.style.setProperty('--hb-presence-floor-delay', animationPhase.floorDelay),
-          presenceSensorElement.style.setProperty('--hb-presence-step-delay', animationPhase.stepDelay)
+        presenceSensorElement.style.setProperty('--hb-presence-orbit-delay', animationPhase.orbitDelay)
+        presenceSensorElement.style.setProperty('--hb-presence-wave-delay', animationPhase.waveDelay)
+        presenceSensorElement.style.setProperty('--hb-presence-floor-delay', animationPhase.floorDelay)
+        presenceSensorElement.style.setProperty('--hb-presence-step-delay', animationPhase.stepDelay)
       }
       const orbitOffsetX = 32 * haloScaleX * contentUnits.width,
         orbitOffsetY = 13 * haloScaleY * contentUnits.height
-      presenceSensorElement.style.setProperty('--hb-presence-orbit-x', orbitOffsetX.toFixed(4) + 'px'),
-        presenceSensorElement.style.setProperty('--hb-presence-orbit-x-negative', (-orbitOffsetX).toFixed(4) + 'px'),
-        presenceSensorElement.style.setProperty('--hb-presence-orbit-y', orbitOffsetY.toFixed(4) + 'px'),
-        presenceSensorElement.style.setProperty('--hb-presence-orbit-y-negative', (-orbitOffsetY).toFixed(4) + 'px'),
-        presenceSensorElement.style.setProperty(
-          '--hb-presence-orbit-x-diagonal',
-          (orbitOffsetX * 0.707).toFixed(4) + 'px',
-        ),
-        presenceSensorElement.style.setProperty(
-          '--hb-presence-orbit-x-diagonal-negative',
-          (-orbitOffsetX * 0.707).toFixed(4) + 'px',
-        ),
-        presenceSensorElement.style.setProperty(
-          '--hb-presence-orbit-y-diagonal',
-          (orbitOffsetY * 0.707).toFixed(4) + 'px',
-        ),
-        presenceSensorElement.style.setProperty(
-          '--hb-presence-orbit-y-diagonal-negative',
-          (-orbitOffsetY * 0.707).toFixed(4) + 'px',
-        ),
-        presenceSensorElement.style.setProperty(
-          '--hb-presence-orbit-x-shallow',
-          (orbitOffsetX * 0.382683).toFixed(4) + 'px',
-        ),
-        presenceSensorElement.style.setProperty(
-          '--hb-presence-orbit-x-shallow-negative',
-          (-orbitOffsetX * 0.382683).toFixed(4) + 'px',
-        ),
-        presenceSensorElement.style.setProperty(
-          '--hb-presence-orbit-x-steep',
-          (orbitOffsetX * 0.92388).toFixed(4) + 'px',
-        ),
-        presenceSensorElement.style.setProperty(
-          '--hb-presence-orbit-x-steep-negative',
-          (-orbitOffsetX * 0.92388).toFixed(4) + 'px',
-        ),
-        presenceSensorElement.style.setProperty(
-          '--hb-presence-orbit-y-shallow',
-          (orbitOffsetY * 0.382683).toFixed(4) + 'px',
-        ),
-        presenceSensorElement.style.setProperty(
-          '--hb-presence-orbit-y-shallow-negative',
-          (-orbitOffsetY * 0.382683).toFixed(4) + 'px',
-        ),
-        presenceSensorElement.style.setProperty(
-          '--hb-presence-orbit-y-steep',
-          (orbitOffsetY * 0.92388).toFixed(4) + 'px',
-        ),
-        presenceSensorElement.style.setProperty(
-          '--hb-presence-orbit-y-steep-negative',
-          (-orbitOffsetY * 0.92388).toFixed(4) + 'px',
-        ),
-        presenceSensorElement.style.setProperty('--hb-presence-person-width', 22 * contentUnits.width + 'px'),
-        presenceSensorElement.style.setProperty('--hb-presence-person-height', 62 * contentUnits.height + 'px'),
-        presenceSensorElement.style.setProperty('--hb-presence-copy-gap', 7 * contentUnits.height + 'px'),
-        presenceSensorElement.style.setProperty('--hb-presence-copy-main-size', 20 * contentUnits.height + 'px'),
-        presenceSensorElement.style.setProperty('--hb-presence-copy-secondary-size', 10 * contentUnits.height + 'px'),
-        presenceSensorElement.setAttribute('role', 'img'),
-        presenceSensorElement.setAttribute('aria-label', '人在传感器：' + presencePresentation.label)
+      presenceSensorElement.style.setProperty('--hb-presence-orbit-x', orbitOffsetX.toFixed(4) + 'px')
+      presenceSensorElement.style.setProperty('--hb-presence-orbit-x-negative', (-orbitOffsetX).toFixed(4) + 'px')
+      presenceSensorElement.style.setProperty('--hb-presence-orbit-y', orbitOffsetY.toFixed(4) + 'px')
+      presenceSensorElement.style.setProperty('--hb-presence-orbit-y-negative', (-orbitOffsetY).toFixed(4) + 'px')
+      presenceSensorElement.style.setProperty(
+        '--hb-presence-orbit-x-diagonal',
+        (orbitOffsetX * 0.707).toFixed(4) + 'px',
+      )
+      presenceSensorElement.style.setProperty(
+        '--hb-presence-orbit-x-diagonal-negative',
+        (-orbitOffsetX * 0.707).toFixed(4) + 'px',
+      )
+      presenceSensorElement.style.setProperty(
+        '--hb-presence-orbit-y-diagonal',
+        (orbitOffsetY * 0.707).toFixed(4) + 'px',
+      )
+      presenceSensorElement.style.setProperty(
+        '--hb-presence-orbit-y-diagonal-negative',
+        (-orbitOffsetY * 0.707).toFixed(4) + 'px',
+      )
+      presenceSensorElement.style.setProperty(
+        '--hb-presence-orbit-x-shallow',
+        (orbitOffsetX * 0.382683).toFixed(4) + 'px',
+      )
+      presenceSensorElement.style.setProperty(
+        '--hb-presence-orbit-x-shallow-negative',
+        (-orbitOffsetX * 0.382683).toFixed(4) + 'px',
+      )
+      presenceSensorElement.style.setProperty('--hb-presence-orbit-x-steep', (orbitOffsetX * 0.92388).toFixed(4) + 'px')
+      presenceSensorElement.style.setProperty(
+        '--hb-presence-orbit-x-steep-negative',
+        (-orbitOffsetX * 0.92388).toFixed(4) + 'px',
+      )
+      presenceSensorElement.style.setProperty(
+        '--hb-presence-orbit-y-shallow',
+        (orbitOffsetY * 0.382683).toFixed(4) + 'px',
+      )
+      presenceSensorElement.style.setProperty(
+        '--hb-presence-orbit-y-shallow-negative',
+        (-orbitOffsetY * 0.382683).toFixed(4) + 'px',
+      )
+      presenceSensorElement.style.setProperty('--hb-presence-orbit-y-steep', (orbitOffsetY * 0.92388).toFixed(4) + 'px')
+      presenceSensorElement.style.setProperty(
+        '--hb-presence-orbit-y-steep-negative',
+        (-orbitOffsetY * 0.92388).toFixed(4) + 'px',
+      )
+      presenceSensorElement.style.setProperty('--hb-presence-person-width', 22 * contentUnits.width + 'px')
+      presenceSensorElement.style.setProperty('--hb-presence-person-height', 62 * contentUnits.height + 'px')
+      presenceSensorElement.style.setProperty('--hb-presence-copy-gap', 7 * contentUnits.height + 'px')
+      presenceSensorElement.style.setProperty('--hb-presence-copy-main-size', 20 * contentUnits.height + 'px')
+      presenceSensorElement.style.setProperty('--hb-presence-copy-secondary-size', 10 * contentUnits.height + 'px')
+      presenceSensorElement.setAttribute('role', 'img')
+      presenceSensorElement.setAttribute('aria-label', '人在传感器：' + presencePresentation.label)
       const presenceVisualElement = domElement(document, 'div', 'hb-presence-sensor-visual')
       const presenceHaloElement = domElement(document, 'span', 'hb-presence-sensor-halo')
       const presenceSpaceElement = domElement(document, 'span', 'hb-presence-sensor-space')
@@ -165,18 +159,18 @@ export function register(registerComponent: (type: any, def: any) => void) {
       const personRightArmElement = domElement(document, 'span', 'arm right')
       const personLeftLegElement = domElement(document, 'span', 'leg left')
       const personRightLegElement = document.createElement('span')
-      ;(personRightLegElement.className = 'leg right'),
-        presencePersonElement.append(
-          personHeadElement,
-          personTorsoElement,
-          personLeftArmElement,
-          personRightArmElement,
-          personLeftLegElement,
-          personRightLegElement,
-        )
+      personRightLegElement.className = 'leg right'
+      presencePersonElement.append(
+        personHeadElement,
+        personTorsoElement,
+        personLeftArmElement,
+        personRightArmElement,
+        personLeftLegElement,
+        personRightLegElement,
+      )
       const presenceFloorElement = document.createElement('span')
-      ;(presenceFloorElement.className = 'hb-presence-sensor-floor'),
-        presenceHaloElement.append(presenceSpaceElement, presenceFloorElement)
+      presenceFloorElement.className = 'hb-presence-sensor-floor'
+      presenceHaloElement.append(presenceSpaceElement, presenceFloorElement)
       const presenceOrbitElement = domElement(document, 'span', 'hb-presence-sensor-orbit')
       const presenceTravelerElement = document.createElement('span')
       if (

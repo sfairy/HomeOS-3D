@@ -12,7 +12,6 @@ importer 集合是同一批工具族 mixin —— 拆着放只增加跳转成本
 
 from __future__ import annotations
 
-import json
 import logging
 import math
 import re
@@ -21,6 +20,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ....platform.core.http.errors import BusinessException
+from ....platform.core.runtime.json_compat import js_stringify
 
 
 # base
@@ -245,10 +245,7 @@ def _math_round(value: float) -> int:
 
 def _js_stringify(value: Any) -> str | None:
     """对齐 JS ``JSON.stringify``（序列化失败返回 None，等价 undefined）。"""
-    try:
-        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
-    except (TypeError, ValueError):  # fmt: skip
-        return None
+    return js_stringify(value, fallback=None)
 
 
 def _error_message(exc: BaseException, fallback: str = "") -> str:

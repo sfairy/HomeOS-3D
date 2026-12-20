@@ -28,7 +28,10 @@ function concatChunks(chunks: any) {
   const totalLength = chunks.reduce((chunkTotal: any, chunk: any) => chunkTotal + chunk.length, 0),
     merged = new Uint8Array(totalLength)
   let writeOffset = 0
-  for (const part of chunks) merged.set(part, writeOffset), (writeOffset += part.length)
+  for (const part of chunks) {
+    merged.set(part, writeOffset)
+    writeOffset += part.length
+  }
   return merged
 }
 export function buildStoredZip(entries: any) {
@@ -41,41 +44,41 @@ export function buildStoredZip(entries: any) {
       crc32Value = crc32Checksum(payloadBytes),
       localHeader = new Uint8Array(30 + nameBytes.length),
       localView = new DataView(localHeader.buffer)
-    writeUint32LE(localView, 0, 67324752),
-      writeUint16LE(localView, 4, 20),
-      writeUint16LE(localView, 6, 2048),
-      writeUint16LE(localView, 8, 0),
-      writeUint16LE(localView, 10, 0),
-      writeUint16LE(localView, 12, 0),
-      writeUint32LE(localView, 14, crc32Value),
-      writeUint32LE(localView, 18, payloadBytes.length),
-      writeUint32LE(localView, 22, payloadBytes.length),
-      writeUint16LE(localView, 26, nameBytes.length),
-      writeUint16LE(localView, 28, 0),
-      localHeader.set(nameBytes, 30),
-      localParts.push(localHeader, payloadBytes)
+    writeUint32LE(localView, 0, 67324752)
+    writeUint16LE(localView, 4, 20)
+    writeUint16LE(localView, 6, 2048)
+    writeUint16LE(localView, 8, 0)
+    writeUint16LE(localView, 10, 0)
+    writeUint16LE(localView, 12, 0)
+    writeUint32LE(localView, 14, crc32Value)
+    writeUint32LE(localView, 18, payloadBytes.length)
+    writeUint32LE(localView, 22, payloadBytes.length)
+    writeUint16LE(localView, 26, nameBytes.length)
+    writeUint16LE(localView, 28, 0)
+    localHeader.set(nameBytes, 30)
+    localParts.push(localHeader, payloadBytes)
     const centralHeader: any = new Uint8Array(46 + nameBytes.length),
       centralView = new DataView(centralHeader.buffer)
-    writeUint32LE(centralView, 0, 33639248),
-      writeUint16LE(centralView, 4, 20),
-      writeUint16LE(centralView, 6, 20),
-      writeUint16LE(centralView, 8, 2048),
-      writeUint16LE(centralView, 10, 0),
-      writeUint16LE(centralView, 12, 0),
-      writeUint16LE(centralView, 14, 0),
-      writeUint32LE(centralView, 16, crc32Value),
-      writeUint32LE(centralView, 20, payloadBytes.length),
-      writeUint32LE(centralView, 24, payloadBytes.length),
-      writeUint16LE(centralView, 28, nameBytes.length),
-      writeUint16LE(centralView, 30, 0),
-      writeUint16LE(centralView, 32, 0),
-      writeUint16LE(centralView, 34, 0),
-      writeUint16LE(centralView, 36, 0),
-      writeUint32LE(centralView, 38, 0),
-      writeUint32LE(centralView, 42, centralOffset),
-      centralHeader.set(nameBytes, 46),
-      centralParts.push(centralHeader),
-      (centralOffset += localHeader.length + payloadBytes.length)
+    writeUint32LE(centralView, 0, 33639248)
+    writeUint16LE(centralView, 4, 20)
+    writeUint16LE(centralView, 6, 20)
+    writeUint16LE(centralView, 8, 2048)
+    writeUint16LE(centralView, 10, 0)
+    writeUint16LE(centralView, 12, 0)
+    writeUint16LE(centralView, 14, 0)
+    writeUint32LE(centralView, 16, crc32Value)
+    writeUint32LE(centralView, 20, payloadBytes.length)
+    writeUint32LE(centralView, 24, payloadBytes.length)
+    writeUint16LE(centralView, 28, nameBytes.length)
+    writeUint16LE(centralView, 30, 0)
+    writeUint16LE(centralView, 32, 0)
+    writeUint16LE(centralView, 34, 0)
+    writeUint16LE(centralView, 36, 0)
+    writeUint32LE(centralView, 38, 0)
+    writeUint32LE(centralView, 42, centralOffset)
+    centralHeader.set(nameBytes, 46)
+    centralParts.push(centralHeader)
+    centralOffset += localHeader.length + payloadBytes.length
   }
   const centralDirectory = concatChunks(centralParts),
     endRecord = new Uint8Array(22),
@@ -100,10 +103,10 @@ export function buildLightDeltaPixels(basePixels: any, litPixels: any) {
       litAlpha = litPixels[pixelOffset + 3] / 255
     if (baseAlpha < 0.999) {
       if (litAlpha <= 1 / 255) continue
-      ;(deltaPixels[pixelOffset] = litPixels[pixelOffset]),
-        (deltaPixels[pixelOffset + 1] = litPixels[pixelOffset + 1]),
-        (deltaPixels[pixelOffset + 2] = litPixels[pixelOffset + 2]),
-        (deltaPixels[pixelOffset + 3] = litPixels[pixelOffset + 3])
+      deltaPixels[pixelOffset] = litPixels[pixelOffset]
+      deltaPixels[pixelOffset + 1] = litPixels[pixelOffset + 1]
+      deltaPixels[pixelOffset + 2] = litPixels[pixelOffset + 2]
+      deltaPixels[pixelOffset + 3] = litPixels[pixelOffset + 3]
       continue
     }
     let maxDelta = 0

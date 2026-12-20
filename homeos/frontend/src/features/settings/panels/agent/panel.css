@@ -60,9 +60,6 @@
 }
 
 /* 两页共用 · 横向紧凑流程条 */
-.agent-hub :is(.agent-model-flow, .agent-chat-flow) {
-  gap: var(--wk-space-1) var(--wk-space-1);
-}
 
 .agent-hub [class*="-flow__node"] {
   flex-direction: row;
@@ -92,11 +89,6 @@
 
 .agent-hub [class*="-flow__arrow"] {
   font-size: var(--set-fs-micro, 12px);
-}
-
-.agent-hub :is(.agent-model-stats, .agent-chat-stats) {
-  margin-top: var(--wk-space-2);
-  padding-top: var(--wk-space-2);
 }
 
 /* 图标 / 光晕 */

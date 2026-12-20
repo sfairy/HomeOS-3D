@@ -15,7 +15,7 @@ import logging
 
 from fastapi import HTTPException, Request, status
 
-from ...ops import site_settings as site_config
+from ...commerce import site_settings as site_config
 from ...payments.base import PaymentError
 
 logger = logging.getLogger("src.api")

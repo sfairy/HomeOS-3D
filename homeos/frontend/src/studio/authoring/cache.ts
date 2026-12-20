@@ -28,7 +28,8 @@ function executeTaskWithTimeout(env: any, task: any, { duration, onTimeout }: an
         isSettled || ((isSettled = true), env.clearTimeout(timerId), resolve(result))
       },
       timerId = env.setTimeout(() => {
-        onTimeout?.(), settle(null)
+        onTimeout?.()
+        settle(null)
       }, duration)
     try {
       task(settle)
@@ -68,7 +69,7 @@ function readCacheEntries(
   return runWithTimeout((settleRead: any) => {
     const readTransaction = database.transaction(CACHE_RECORD_STORE, 'readonly'),
       readRequest = readTransaction.objectStore(CACHE_RECORD_STORE).get(storageKey)
-    ;(readRequest.onsuccess = () => {
+    readRequest.onsuccess = () => {
       const storedRecord = readRequest.result
       const isFresh =
         maxAgeMs > 0 ? Number.isFinite(storedRecord?.created) && !(Date.now() - storedRecord.created > maxAgeMs) : true
@@ -79,8 +80,8 @@ function readCacheEntries(
         isFresh &&
         Array.isArray(storedRecord.entries)
       settleRead(isValid ? storedRecord.entries : null)
-    }),
-      (readRequest.onerror = readTransaction.onabort = () => settleRead(null))
+    }
+    readRequest.onerror = readTransaction.onabort = () => settleRead(null)
   })
 }
 
@@ -108,9 +109,9 @@ function writeCacheRecord(
   const storedRecord = { key: storageKey, version, created: Date.now(), bytes, entries }
   return runWithTimeout((settleWrite: any) => {
     const writeTransaction = database.transaction([CACHE_RECORD_STORE, CACHE_METADATA_STORE], 'readwrite')
-    ;(writeTransaction.oncomplete = () => settleWrite(true)),
-      (writeTransaction.onabort = writeTransaction.onerror = () => settleWrite(false)),
-      writeTransaction.objectStore(CACHE_RECORD_STORE).put(storedRecord)
+    writeTransaction.oncomplete = () => settleWrite(true)
+    writeTransaction.onabort = writeTransaction.onerror = () => settleWrite(false)
+    writeTransaction.objectStore(CACHE_RECORD_STORE).put(storedRecord)
     const metadataStore = writeTransaction.objectStore(CACHE_METADATA_STORE)
     metadataStore.put({
       key: storageKey,
@@ -280,34 +281,34 @@ export function createGeometryPersistentCache({ env: env = globalThis, key: key 
     return isAvailable()
       ? ((openPromise ||= runWithTimeout((settleOpen: any) => {
           const openRequest = env.indexedDB.open('homeos-architecture-geometry', 1)
-          ;(openRequest.onupgradeneeded = () => {
+          openRequest.onupgradeneeded = () => {
             openRequest.result.createObjectStore('scenes', {
               keyPath: 'key',
             }),
               openRequest.result.createObjectStore('metadata', {
                 keyPath: 'key',
               })
-          }),
-            (openRequest.onerror = openRequest.onblocked =
-              () => {
-                ;(hasOpenFailed = true), settleOpen(null)
-              }),
-            (openRequest.onsuccess = () => {
-              if (isDisposed || hasOpenFailed) {
-                openRequest.result.close(), settleOpen(null)
-                return
-              }
-              ;(cachedConnection = openRequest.result),
-                (cachedConnection.onversionchange = disposeCache),
-                settleOpen(cachedConnection)
-            })
+          }
+          openRequest.onerror = openRequest.onblocked = () => {
+            ;(hasOpenFailed = true), settleOpen(null)
+          }
+          openRequest.onsuccess = () => {
+            if (isDisposed || hasOpenFailed) {
+              openRequest.result.close(), settleOpen(null)
+              return
+            }
+            ;(cachedConnection = openRequest.result),
+              (cachedConnection.onversionchange = disposeCache),
+              settleOpen(cachedConnection)
+          }
         }, 1500)),
         openPromise)
       : Promise.resolve(null)
   }
   function deleteEntry(cacheKey: any) {
     const cachedEntry = entryByKey.get(cacheKey)
-    cachedEntry && (totalBytes -= cachedEntry.bytes), entryByKey.delete(cacheKey)
+    cachedEntry && (totalBytes -= cachedEntry.bytes)
+    entryByKey.delete(cacheKey)
   }
   function storeEntry(cacheKey: any, entry: any) {
     if (
@@ -323,7 +324,8 @@ export function createGeometryPersistentCache({ env: env = globalThis, key: key 
         entryByKey.size && (entryByKey.size >= MAX_ENTRY_COUNT || totalBytes + entry.bytes > MAX_ENTRY_BYTES);
       )
         deleteEntry(entryByKey.keys().next().value)
-      entryByKey.set(cacheKey, entry), (totalBytes += entry.bytes)
+      entryByKey.set(cacheKey, entry)
+      totalBytes += entry.bytes
     }
   }
   function preload() {
@@ -362,31 +364,31 @@ export function createGeometryPersistentCache({ env: env = globalThis, key: key 
   function schedulePersist() {
     if (!hasPresented || !hasDirtyEntries || !isAvailable() || idleHandle !== null) return
     const flushEntries = () => {
-      ;(idleHandle = null),
-        (idleChain = idleChain
-          .then(async () => {
-            const openedDatabase = await openDatabase()
-            if (!openedDatabase || !isAvailable() || !hasDirtyEntries) return
-            hasDirtyEntries = false
-            ;(await writeCacheRecord(
-              openedDatabase,
-              {
-                storageKey,
-                version: GEOMETRY_CACHE_VERSION,
-                bytes: totalBytes,
-                entries: [...entryByKey],
-                maxEntries: MAX_PERSISTED_ENTRIES,
-                maxBytes: MAX_PERSISTED_BYTES,
-              },
-              runWithTimeout,
-            ))
-              ? stats.writes++
-              : ((hasOpenFailed = true), stats.fallbacks++),
-              log('stored')
-          })
-          .catch(() => {
-            ;(hasOpenFailed = true), stats.fallbacks++
-          }))
+      idleHandle = null
+      idleChain = idleChain
+        .then(async () => {
+          const openedDatabase = await openDatabase()
+          if (!openedDatabase || !isAvailable() || !hasDirtyEntries) return
+          hasDirtyEntries = false
+          ;(await writeCacheRecord(
+            openedDatabase,
+            {
+              storageKey,
+              version: GEOMETRY_CACHE_VERSION,
+              bytes: totalBytes,
+              entries: [...entryByKey],
+              maxEntries: MAX_PERSISTED_ENTRIES,
+              maxBytes: MAX_PERSISTED_BYTES,
+            },
+            runWithTimeout,
+          ))
+            ? stats.writes++
+            : ((hasOpenFailed = true), stats.fallbacks++),
+            log('stored')
+        })
+        .catch(() => {
+          ;(hasOpenFailed = true), stats.fallbacks++
+        })
     }
     idleHandle = env.requestIdleCallback
       ? env.requestIdleCallback(flushEntries, {
@@ -415,7 +417,8 @@ export function createGeometryPersistentCache({ env: env = globalThis, key: key 
         const restoredValue = deserialize(cachedEntry.data)
         return (stats.hits++, restoredValue)
       } catch {
-        deleteEntry(cacheKey), stats.fallbacks++
+        deleteEntry(cacheKey)
+        stats.fallbacks++
       }
     stats.misses++
     const producedValue = produce()
@@ -427,24 +430,24 @@ export function createGeometryPersistentCache({ env: env = globalThis, key: key 
         bytes:
           cacheKey.length * 2 +
           (kind === 'geometry' ? packedGeometryBytes(serializedValue) : JSON.stringify(serializedValue).length * 2),
-      }),
-        (hasDirtyEntries = true),
-        schedulePersist()
+      })
+      hasDirtyEntries = true
+      schedulePersist()
     } catch {
       stats.fallbacks++
     }
     return producedValue
   }
   function disposeCache() {
-    ;(isDisposed = true),
-      idleHandle !== null &&
-        (typeof env.requestIdleCallback === 'function'
-          ? env.cancelIdleCallback?.(idleHandle)
-          : env.clearTimeout(idleHandle),
-        (idleHandle = null)),
-      entryByKey.clear(),
-      (totalBytes = 0),
-      cachedConnection?.close()
+    isDisposed = true
+    idleHandle !== null &&
+      (typeof env.requestIdleCallback === 'function'
+        ? env.cancelIdleCallback?.(idleHandle)
+        : env.clearTimeout(idleHandle),
+      (idleHandle = null))
+    entryByKey.clear()
+    totalBytes = 0
+    cachedConnection?.close()
   }
   return (
     env.addEventListener?.('pagehide', disposeCache, {
@@ -468,7 +471,9 @@ export function createGeometryPersistentCache({ env: env = globalThis, key: key 
           (packedGeometry: any) => unpackGeometry(three, packedGeometry),
         ),
       presented() {
-        ;(hasPresented = true), log('presented'), schedulePersist()
+        hasPresented = true
+        log('presented')
+        schedulePersist()
       },
       stats: () => ({
         ...stats,
@@ -804,7 +809,8 @@ export function createModelPersistentCache({
     },
     log = createCacheLogger(env, '[3D-model-cache]', stats)
   function noteFallback() {
-    stats.fallbacks++, log('fallback')
+    stats.fallbacks++
+    log('fallback')
   }
   function isAvailable() {
     try {
@@ -820,7 +826,8 @@ export function createModelPersistentCache({
     return executeTaskWithTimeout(env, task, {
       duration: durationMs,
       onTimeout: () => {
-        disableOnTimeout && (isDisabled = true), noteFallback()
+        disableOnTimeout && (isDisabled = true)
+        noteFallback()
       },
     })
   }
@@ -829,7 +836,7 @@ export function createModelPersistentCache({
       ? ((openPromise ||= runWithTimeout(
           (resolveOpen: any) => {
             const openRequest = env.indexedDB.open(MODEL_CACHE_DB_NAME, 2)
-            ;(openRequest.onupgradeneeded = () => {
+            openRequest.onupgradeneeded = () => {
               openRequest.result.objectStoreNames.contains(TEMPLATE_STORE) ||
                 openRequest.result.createObjectStore(TEMPLATE_STORE, {
                   keyPath: 'key',
@@ -838,23 +845,22 @@ export function createModelPersistentCache({
                   openRequest.result.createObjectStore(METADATA_STORE, {
                     keyPath: 'key',
                   })
-            }),
-              (openRequest.onerror = openRequest.onblocked =
-                () => {
-                  ;(isDisabled = true), noteFallback(), resolveOpen(null)
-                }),
-              (openRequest.onsuccess = () => {
-                const connection = openRequest.result
-                if (isDisabled) {
-                  connection.close(), resolveOpen(null)
-                  return
-                }
-                ;(connection.onversionchange = () => {
-                  ;(isDisabled = true), connection.close()
-                }),
-                  (cachedConnection = connection),
-                  resolveOpen(connection)
-              })
+            }
+            openRequest.onerror = openRequest.onblocked = () => {
+              ;(isDisabled = true), noteFallback(), resolveOpen(null)
+            }
+            openRequest.onsuccess = () => {
+              const connection = openRequest.result
+              if (isDisabled) {
+                connection.close(), resolveOpen(null)
+                return
+              }
+              ;(connection.onversionchange = () => {
+                ;(isDisabled = true), connection.close()
+              }),
+                (cachedConnection = connection),
+                resolveOpen(connection)
+            }
           },
           {
             duration: Math.max(timeoutMs, 1500),
@@ -880,8 +886,8 @@ export function createModelPersistentCache({
     const record = await runWithTimeout((settleRead: any) => {
       const readTransaction = restoreConnection.transaction(TEMPLATE_STORE, 'readonly'),
         request = readTransaction.objectStore(TEMPLATE_STORE).get(restoreKey)
-      ;(request.onsuccess = () => settleRead(request.result)),
-        (request.onerror = readTransaction.onabort = () => settleRead(null))
+      request.onsuccess = () => settleRead(request.result)
+      request.onerror = readTransaction.onabort = () => settleRead(null)
     })
     if (isDisabled || !valid()) return null
     if (!record) return (stats.misses++, log('miss'), null)
@@ -896,9 +902,9 @@ export function createModelPersistentCache({
       noteFallback()
       try {
         const cleanup = restoreConnection.transaction([TEMPLATE_STORE, METADATA_STORE], 'readwrite')
-        ;(cleanup.onerror = () => {}),
-          cleanup.objectStore(TEMPLATE_STORE).delete(restoreKey),
-          cleanup.objectStore(METADATA_STORE).delete(restoreKey)
+        cleanup.onerror = () => {}
+        cleanup.objectStore(TEMPLATE_STORE).delete(restoreKey)
+        cleanup.objectStore(METADATA_STORE).delete(restoreKey)
       } catch {
         /* 清理期失败无需处理：资源可能已释放 / 上下文已丢失，继续走后续清理 */
       }
@@ -920,19 +926,19 @@ export function createModelPersistentCache({
       const writeTransaction = saveConnection.transaction([TEMPLATE_STORE, METADATA_STORE], 'readwrite'),
         templateStore = writeTransaction.objectStore(TEMPLATE_STORE),
         metadataStore = writeTransaction.objectStore(METADATA_STORE)
-      ;(writeTransaction.oncomplete = () => settleWrite(true)),
-        (writeTransaction.onabort = writeTransaction.onerror = () => settleWrite(false)),
-        templateStore.put({
-          key: saveKey,
-          template: template,
-          bytes: template.bytes,
-          created: Date.now(),
-        }),
-        metadataStore.put({
-          key: saveKey,
-          bytes: template.bytes,
-          created: Date.now(),
-        })
+      writeTransaction.oncomplete = () => settleWrite(true)
+      writeTransaction.onabort = writeTransaction.onerror = () => settleWrite(false)
+      templateStore.put({
+        key: saveKey,
+        template: template,
+        bytes: template.bytes,
+        created: Date.now(),
+      })
+      metadataStore.put({
+        key: saveKey,
+        bytes: template.bytes,
+        created: Date.now(),
+      })
       const getAllRequest = metadataStore.getAll()
       getAllRequest.onsuccess = () => {
         const metadataRecords = getAllRequest.result
@@ -944,10 +950,10 @@ export function createModelPersistentCache({
           recordCount = metadataRecords.length
         for (const metadataEntry of metadataRecords) {
           if (recordCount <= MAX_TEMPLATE_COUNT && totalBytes <= MAX_TOTAL_BYTES) break
-          templateStore.delete(metadataEntry.key),
-            metadataStore.delete(metadataEntry.key),
-            recordCount--,
-            (totalBytes -= metadataEntry.bytes || 0)
+          templateStore.delete(metadataEntry.key)
+          metadataStore.delete(metadataEntry.key)
+          recordCount--
+          totalBytes -= metadataEntry.bytes || 0
         }
       }
     }))
@@ -971,7 +977,10 @@ export function createModelPersistentCache({
       ))
   }
   function disposeCache() {
-    ;(isDisabled = true), cachedConnection?.close(), (cachedConnection = null), (openPromise = null)
+    isDisabled = true
+    cachedConnection?.close()
+    cachedConnection = null
+    openPromise = null
   }
   return (
     log(isAvailable() ? 'enabled' : 'unavailable'),
@@ -979,7 +988,8 @@ export function createModelPersistentCache({
     env.addEventListener?.(
       'pagehide',
       () => {
-        ;(isDisabled = true), cachedConnection?.close()
+        isDisabled = true
+        cachedConnection?.close()
       },
       {
         once: true,
@@ -1123,7 +1133,7 @@ function packModelTemplate(threeApi: any, { source: source, size: size, bounds: 
       packedIndex = geometry.index ? packAttribute(geometry.index) : null
     for (const packedAttribute of [...Object.values(packedAttributes), packedIndex].filter(Boolean))
       totalAttributeBytes += packedAttribute!.array.byteLength
-    ;((packedGeometries as any)[geometry.uuid] = {
+    ;(packedGeometries as any)[geometry.uuid] = {
       attributes: packedAttributes,
       index: packedIndex,
       groups: geometry.groups,
@@ -1131,8 +1141,8 @@ function packModelTemplate(threeApi: any, { source: source, size: size, bounds: 
       name: geometry.name,
       userData: geometry.userData,
       ...(bounds?.[geometry.uuid] || describeGeometryBounds(geometry)),
-    }),
-      ((serializationMeta.geometries as any)[geometry.uuid] = {})
+    }
+    ;(serializationMeta.geometries as any)[geometry.uuid] = {}
   })
   const packedTextures = packModelTextures(textureSet, serializationMeta)
   totalAttributeBytes += packedTextures.bytes
@@ -1188,26 +1198,26 @@ function unpackModelTemplate(threeModule: any, template: any, decodedTextures: R
   try {
     for (const [uuid, packedGeometry] of Object.entries(template.geometries as Record<string, PackedGeometry>)) {
       const restoredGeometry = (geometryByUuid[uuid] = new threeModule.BufferGeometry())
-      ;(restoredGeometry.uuid = uuid),
-        (restoredGeometry.name = packedGeometry.name),
-        (restoredGeometry.userData = packedGeometry.userData)
+      restoredGeometry.uuid = uuid
+      restoredGeometry.name = packedGeometry.name
+      restoredGeometry.userData = packedGeometry.userData
       for (const [attributeName, packedGeometryAttribute] of Object.entries(packedGeometry.attributes))
         restoredGeometry.setAttribute(attributeName, unpackAttribute(packedGeometryAttribute))
       if (!restoredGeometry.attributes.position) throw Error('Missing positions')
       packedGeometry.index && restoredGeometry.setIndex(unpackAttribute(packedGeometry.index))
       for (const group of packedGeometry.groups)
         restoredGeometry.addGroup(group.start, group.count, group.materialIndex)
-      restoredGeometry.setDrawRange(packedGeometry.drawRange.start, packedGeometry.drawRange.count),
-        packedGeometry.box &&
-          (restoredGeometry.boundingBox = new threeModule.Box3(
-            new threeModule.Vector3().fromArray(packedGeometry.box[0]),
-            new threeModule.Vector3().fromArray(packedGeometry.box[1]),
-          )),
-        packedGeometry.sphere &&
-          (restoredGeometry.boundingSphere = new threeModule.Sphere(
-            new threeModule.Vector3().fromArray(packedGeometry.sphere[0]),
-            packedGeometry.sphere[1],
-          ))
+      restoredGeometry.setDrawRange(packedGeometry.drawRange.start, packedGeometry.drawRange.count)
+      packedGeometry.box &&
+        (restoredGeometry.boundingBox = new threeModule.Box3(
+          new threeModule.Vector3().fromArray(packedGeometry.box[0]),
+          new threeModule.Vector3().fromArray(packedGeometry.box[1]),
+        ))
+      packedGeometry.sphere &&
+        (restoredGeometry.boundingSphere = new threeModule.Sphere(
+          new threeModule.Vector3().fromArray(packedGeometry.sphere[0]),
+          packedGeometry.sphere[1],
+        ))
     }
     const objectLoader = new threeModule.ObjectLoader()
     if ((template.textures || []).some((texture: any) => !(decodedTextures as any)[texture.uuid]))
@@ -1245,10 +1255,10 @@ function unpackModelTemplate(threeModule: any, template: any, decodedTextures: R
           ![...packedTransform.position, ...packedTransform.quaternion, ...packedTransform.scale].every(Number.isFinite)
         )
           throw Error('Invalid transform')
-        ;(restoredNode.rotation.order = packedTransform.order),
-          restoredNode.position.fromArray(packedTransform.position),
-          restoredNode.quaternion.fromArray(packedTransform.quaternion),
-          restoredNode.scale.fromArray(packedTransform.scale)
+        restoredNode.rotation.order = packedTransform.order
+        restoredNode.position.fromArray(packedTransform.position)
+        restoredNode.quaternion.fromArray(packedTransform.quaternion)
+        restoredNode.scale.fromArray(packedTransform.scale)
       }),
       loadedSource.updateMatrixWorld(true),
       {
@@ -1295,7 +1305,8 @@ function textureImageKey(textureImage: any) {
     byteLength = imageBytes.length
   for (let byteIndex = 0; byteIndex < byteLength; byteIndex += TEXTURE_HASH_SAMPLE_STRIDE) {
     const byte = imageBytes[byteIndex]
-    ;(hashA = Math.imul(hashA ^ byte, 16777619)), (hashB = Math.imul(hashB ^ byte, 2246822519))
+    hashA = Math.imul(hashA ^ byte, 16777619)
+    hashB = Math.imul(hashB ^ byte, 2246822519)
   }
   return JSON.stringify([
     textureImage.mimeType,
@@ -1384,44 +1395,44 @@ export async function prepareModelTextures(gltf: any) {
     for (const material of [].concat(node.material || []))
       for (const materialValue of Object.values(material as Record<string, any>))
         materialValue?.isTexture && textureSet.add(materialValue)
-  }),
-    await Promise.all(
-      [...textureSet].map(async (texture) => {
-        try {
-          const textureIndex = parser.associations.get(texture)?.textures,
-            textureDefinition = parser.json.textures?.[textureIndex],
-            imageDefinition = parser.json.images?.[textureDefinition?.source],
-            decodedSize = decodedImageSize(texture.image)
-          if (
-            !imageDefinition ||
-            !Number.isInteger(imageDefinition.bufferView) ||
-            textureDefinition.extensions ||
-            !decodedSize
+  })
+  await Promise.all(
+    [...textureSet].map(async (texture) => {
+      try {
+        const textureIndex = parser.associations.get(texture)?.textures,
+          textureDefinition = parser.json.textures?.[textureIndex],
+          imageDefinition = parser.json.images?.[textureDefinition?.source],
+          decodedSize = decodedImageSize(texture.image)
+        if (
+          !imageDefinition ||
+          !Number.isInteger(imageDefinition.bufferView) ||
+          textureDefinition.extensions ||
+          !decodedSize
+        )
+          return
+        imagePromiseBySourceId.has(textureDefinition.source) ||
+          imagePromiseBySourceId.set(
+            textureDefinition.source,
+            (async () => {
+              const bufferViewData = await parser.getDependency('bufferView', imageDefinition.bufferView),
+                textureImage: any = {
+                  mimeType: imageDefinition.mimeType,
+                  width: decodedSize.width,
+                  height: decodedSize.height,
+                  data: new Uint8Array(bufferViewData).slice(),
+                }
+              return isValidTextureImage(textureImage)
+                ? ((textureImage.key = textureImageKey(textureImage)), textureImage)
+                : null
+            })(),
           )
-            return
-          imagePromiseBySourceId.has(textureDefinition.source) ||
-            imagePromiseBySourceId.set(
-              textureDefinition.source,
-              (async () => {
-                const bufferViewData = await parser.getDependency('bufferView', imageDefinition.bufferView),
-                  textureImage: any = {
-                    mimeType: imageDefinition.mimeType,
-                    width: decodedSize.width,
-                    height: decodedSize.height,
-                    data: new Uint8Array(bufferViewData).slice(),
-                  }
-                return isValidTextureImage(textureImage)
-                  ? ((textureImage.key = textureImageKey(textureImage)), textureImage)
-                  : null
-              })(),
-            )
-          const textureImage = await imagePromiseBySourceId.get(textureDefinition.source)
-          textureImage && rememberTexture(texture, textureImage)
-        } catch {
-          /* 贴图缓存写入 best-effort：条目已失效或解码器已释放时跳过，不影响本次渲染 */
-        }
-      }),
-    )
+        const textureImage = await imagePromiseBySourceId.get(textureDefinition.source)
+        textureImage && rememberTexture(texture, textureImage)
+      } catch {
+        /* 贴图缓存写入 best-effort：条目已失效或解码器已释放时跳过，不影响本次渲染 */
+      }
+    }),
+  )
 }
 /** 稳定贴图键：拿「图片指纹 + 采样/坐标参数」当键，引擎判定参数全都没变就能复用。 */
 export function stableModelTextureKey(texture: any) {
@@ -1467,14 +1478,14 @@ function packModelTextures(textureSet: any, serializationMeta: any) {
     textureImagesBySourceUuid[sourceUuid] ||
       ((textureImagesBySourceUuid[sourceUuid] = record.image),
       (totalTextureBytes += record.image.data.byteLength),
-      (totalTexturePixels += record.image.width * record.image.height)),
-      (serializationMeta.images[sourceUuid] = {
-        uuid: sourceUuid,
-      }),
-      (textureMatricesByTextureUuid[texture.uuid] = {
-        autoUpdate: texture.matrixAutoUpdate,
-        elements: texture.matrix.toArray(),
-      })
+      (totalTexturePixels += record.image.width * record.image.height))
+    serializationMeta.images[sourceUuid] = {
+      uuid: sourceUuid,
+    }
+    textureMatricesByTextureUuid[texture.uuid] = {
+      autoUpdate: texture.matrixAutoUpdate,
+      elements: texture.matrix.toArray(),
+    }
   }
   if (
     Object.keys(textureImagesBySourceUuid).length > 16 ||
@@ -1505,23 +1516,23 @@ function decodeTextureImage(textureImage: any, env: any, valid: any, timeoutMs: 
         decodeError ? (imageElement && (imageElement.src = ''), reject(decodeError)) : resolve(imageElement))
     }
     try {
-      ;(imageElement = new env.Image()),
-        (objectUrl = env.URL.createObjectURL(
-          new env.Blob([textureImage.data], {
-            type: textureImage.mimeType,
-          }),
-        )),
-        (timeoutHandle = env.setTimeout(() => settle(Error('Cached image decode timeout')), timeoutMs)),
-        (imageElement.onload = () =>
-          settle(
-            !valid() ||
-              imageElement.naturalWidth !== textureImage.width ||
-              imageElement.naturalHeight !== textureImage.height
-              ? Error('Cached image changed or cancelled')
-              : null,
-          )),
-        (imageElement.onerror = () => settle(Error('Invalid cached image'))),
-        (imageElement.src = objectUrl)
+      imageElement = new env.Image()
+      objectUrl = env.URL.createObjectURL(
+        new env.Blob([textureImage.data], {
+          type: textureImage.mimeType,
+        }),
+      )
+      timeoutHandle = env.setTimeout(() => settle(Error('Cached image decode timeout')), timeoutMs)
+      imageElement.onload = () =>
+        settle(
+          !valid() ||
+            imageElement.naturalWidth !== textureImage.width ||
+            imageElement.naturalHeight !== textureImage.height
+            ? Error('Cached image changed or cancelled')
+            : null,
+        )
+      imageElement.onerror = () => settle(Error('Invalid cached image'))
+      imageElement.src = objectUrl
     } catch (decodeError: any) {
       settle(decodeError)
     }
@@ -1562,7 +1573,8 @@ async function restoreModelTextures(
   for (const textureImage of Object.values(textureImages as Record<string, any>)) {
     if (!isValidTextureImage(textureImage) || textureImage.key !== textureImageKey(textureImage))
       throw Error('Invalid cached image')
-    ;(totalPixels += textureImage.width * textureImage.height), (totalBytes += textureImage.data.byteLength)
+    totalPixels += textureImage.width * textureImage.height
+    totalBytes += textureImage.data.byteLength
   }
   if (totalPixels > MAX_TEXTURE_PIXELS || totalBytes > MAX_TEXTURE_DATA_BYTES)
     throw Error('Cached images exceed budget')
@@ -1580,10 +1592,10 @@ async function restoreModelTextures(
         textureMatrix = template.textureMatrices[textureDefinition.uuid]
       if (textureMatrix.elements?.length !== 9 || !textureMatrix.elements.every(Number.isFinite))
         throw Error('Invalid texture matrix')
-      ;(restoredTexture.matrixAutoUpdate = textureMatrix.autoUpdate),
-        restoredTexture.matrix.fromArray(textureMatrix.elements),
-        (restoredTexture.needsUpdate = true),
-        rememberTexture(restoredTexture, textureImages[textureDefinition.image])
+      restoredTexture.matrixAutoUpdate = textureMatrix.autoUpdate
+      restoredTexture.matrix.fromArray(textureMatrix.elements)
+      restoredTexture.needsUpdate = true
+      rememberTexture(restoredTexture, textureImages[textureDefinition.image])
     }
     return restoredTextures
   } catch (restoreError: any) {
@@ -1654,26 +1666,25 @@ export function createScenePersistentCache({ env: env = globalThis, timeoutMs: t
           }
           const openRequest = env.indexedDB.open('homeos-scenes', 1)
           let hasOpenFailed = false
-          ;(openRequest.onupgradeneeded = () =>
+          openRequest.onupgradeneeded = () =>
             openRequest.result.createObjectStore(SCENE_STORE, {
               keyPath: 'key',
-            })),
-            (openRequest.onerror = openRequest.onblocked =
-              () => {
-                ;(hasOpenFailed = true), settleOpen(null)
-              }),
-            (openRequest.onsuccess = () => {
-              const database = openRequest.result
-              if (isDisabled || hasOpenFailed) {
-                database.close(), settleOpen(null)
-                return
-              }
-              ;(currentDatabase = database),
-                (database.onversionchange = () => {
-                  ;(isDisabled = true), database.close()
-                }),
-                settleOpen(database)
             })
+          openRequest.onerror = openRequest.onblocked = () => {
+            ;(hasOpenFailed = true), settleOpen(null)
+          }
+          openRequest.onsuccess = () => {
+            const database = openRequest.result
+            if (isDisabled || hasOpenFailed) {
+              database.close(), settleOpen(null)
+              return
+            }
+            ;(currentDatabase = database),
+              (database.onversionchange = () => {
+                ;(isDisabled = true), database.close()
+              }),
+              settleOpen(database)
+          }
         }, 1500)),
         openPromise)
   }
@@ -1693,18 +1704,18 @@ export function createScenePersistentCache({ env: env = globalThis, timeoutMs: t
                   try {
                     const readTransaction = opened.transaction(SCENE_STORE, 'readonly'),
                       readRequest = readTransaction.objectStore(SCENE_STORE).get(preloadKey)
-                    ;(readRequest.onerror = readTransaction.onabort = () => settleRead(null)),
-                      (readRequest.onsuccess = () => {
-                        const loadedEntry = readRequest.result
-                        !isDisabled &&
-                        loadedEntry?.version === SCENE_PREPARATION_VERSION &&
-                        Date.now() - loadedEntry.created < 7 * 86400000
-                          ? (preloadByKey.set(preloadKey, loadedEntry),
-                            stats.hits++,
-                            log('restored'),
-                            settleRead(loadedEntry))
-                          : settleRead(null)
-                      })
+                    readRequest.onerror = readTransaction.onabort = () => settleRead(null)
+                    readRequest.onsuccess = () => {
+                      const loadedEntry = readRequest.result
+                      !isDisabled &&
+                      loadedEntry?.version === SCENE_PREPARATION_VERSION &&
+                      Date.now() - loadedEntry.created < 7 * 86400000
+                        ? (preloadByKey.set(preloadKey, loadedEntry),
+                          stats.hits++,
+                          log('restored'),
+                          settleRead(loadedEntry))
+                        : settleRead(null)
+                    }
                   } catch {
                     settleRead(null)
                   }
@@ -1743,9 +1754,9 @@ export function createScenePersistentCache({ env: env = globalThis, timeoutMs: t
               ;(await runWithTimeout((settleWrite: any) => {
                 const writeTransaction = openedDatabase.transaction(SCENE_STORE, 'readwrite'),
                   objectStore = writeTransaction.objectStore(SCENE_STORE)
-                ;(writeTransaction.oncomplete = () => settleWrite(true)),
-                  (writeTransaction.onerror = writeTransaction.onabort = () => settleWrite(false)),
-                  objectStore.put(entry)
+                writeTransaction.oncomplete = () => settleWrite(true)
+                writeTransaction.onerror = writeTransaction.onabort = () => settleWrite(false)
+                objectStore.put(entry)
                 const getAllRequest = objectStore.getAll()
                 getAllRequest.onsuccess = () => {
                   const existingEntries = getAllRequest.result.sort(
@@ -1758,7 +1769,9 @@ export function createScenePersistentCache({ env: env = globalThis, timeoutMs: t
                     remainingCount = existingEntries.length
                   for (const candidateEntry of existingEntries) {
                     if (remainingCount <= 8 && totalBytes <= 33554432) break
-                    objectStore.delete(candidateEntry.key), remainingCount--, (totalBytes -= candidateEntry.bytes || 0)
+                    objectStore.delete(candidateEntry.key)
+                    remainingCount--
+                    totalBytes -= candidateEntry.bytes || 0
                   }
                 }
               }, 1500)) && (stats.writes++, log('stored'))
@@ -1777,12 +1790,12 @@ export function createScenePersistentCache({ env: env = globalThis, timeoutMs: t
     )
   }
   function disposeCache() {
-    ;(isDisabled = true),
-      entryByKey.clear(),
-      preloadByKey.clear(),
-      currentDatabase?.close(),
-      (currentDatabase = null),
-      (openPromise = null)
+    isDisabled = true
+    entryByKey.clear()
+    preloadByKey.clear()
+    currentDatabase?.close()
+    currentDatabase = null
+    openPromise = null
   }
   return (
     env.addEventListener?.('pagehide', disposeCache, {

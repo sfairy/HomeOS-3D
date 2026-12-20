@@ -258,9 +258,23 @@ async function ownedPermanentLicense(productIdValue: string) {
 }
 
 /** 组装下单请求体；增量包未选主授权时返回 `null`（已 toast）。 */
+/** 等待优惠码试算落定：防抖中或请求在途时先补发 / 等待当前试算，绝不用「未确认折扣」下单。 */
+async function ensureCouponSettled(): Promise<void> {
+  const code = coupon.value.trim();
+  if (isManual.value || !code) return;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (couponState.value !== "checking") return;
+    window.clearTimeout(couponTimer);
+    await previewCoupon();
+  }
+}
+
 function buildOrderPayload(item: NonNullable<typeof product.value>): Record<string, unknown> | null {
   const payload: Record<string, unknown> = {};
-  if (!isManual.value) payload.couponCode = coupon.value.trim() || null;
+  // 只有当前试算确认有效时才把优惠码发给后端；checking/invalid/error 一律不带码，避免「页面显示原价、后端按折扣价下单」的价格错位。
+  if (!isManual.value && couponState.value === "valid") {
+    payload.couponCode = coupon.value.trim() || null;
+  }
   if (isAddon.value) {
     if (!targetLicenseId.value) {
       toast.show("请选择增量包要附加到的主授权。", "err");
@@ -315,6 +329,11 @@ async function submit() {
         toast.show("已取消，未创建订单。");
         return;
       }
+    }
+    await ensureCouponSettled();
+    // 试算失败（无效 / 网络错误）时清掉错误态：本次按页面展示的原价下单，不携带未确认的优惠码。
+    if (coupon.value.trim() && couponState.value !== "valid" && !isManual.value) {
+      resetCoupon();
     }
     const payload = buildOrderPayload(item);
     if (!payload) return;

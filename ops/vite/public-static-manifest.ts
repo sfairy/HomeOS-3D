@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { walkFiles } from './build.ts'
+import { walkFiles } from '../lib/fs.mjs'
 
 export interface UpdatePublicStaticManifestOptions {
   /** 构建产物根（`dist/homeos/frontend.building.<pid>`）。 */
@@ -28,8 +28,8 @@ export function updatePublicStaticManifest(opts: UpdatePublicStaticManifestOptio
   }
   try {
     payload = JSON.parse(fs.readFileSync(seed, 'utf8'))
-  } catch {
-    return
+  } catch (error) {
+    throw new Error(`public-static 清单 JSON 损坏，无法生成匿名白名单：${seed}（${(error as Error).message}）`)
   }
   const discovered = new Set<string>()
   // SPA 入口是未登录唯一会下发的 HTML：它引用的 /static/** 就是未登录也必须可加载的全集。
@@ -41,8 +41,6 @@ export function updatePublicStaticManifest(opts: UpdatePublicStaticManifestOptio
     }
   }
   for (const stable of [
-    '/static/logging/client-log.js',
-    '/static/auth/scene/scene-depth.js',
     ...classicIifeOutputs,
     '/static/auth/scene/fonts.css',
     '/static/auth/scene/page.css',

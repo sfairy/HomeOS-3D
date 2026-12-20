@@ -16,7 +16,6 @@ from .service_retry import (
     REGISTRY_REFRESH_DEBOUNCE_SECONDS,
 )
 from ..display_precision import apply_sensor_display_precision
-from ...logs.global_log import _safe_text
 from ....platform.core.db.models import (
     HAArea,
     HADevice,
@@ -24,6 +23,7 @@ from ....platform.core.db.models import (
     HASyncState,
     utc_now,
 )
+from ....platform.core.text import safe_text
 
 
 def _event_changes(event_data: dict[str, Any]) -> dict[str, Any]:
@@ -36,10 +36,10 @@ class HARegistryMixin(HAConnectorHost):
     """HA 注册表事件订阅与防抖刷新。"""
 
     # Pyright attribute declarations (跨 mixin 共享字段)
+    # 注意：``_track_catalog_fetch`` / ``_report_registry_gaps`` / ``_confirm_registry``
+    # 实现在 ``HASyncMixin``，声明放在 ``HAConnectorHost``，不能在这里写 ``= None``，
+    # 否则会因 MRO 顺序（本 mixin 排在 ``HASyncMixin`` 之前）遮蔽真实方法。
     _state_fetch_generation: int = 0
-    _track_catalog_fetch: Any = None
-    _report_registry_gaps: Any = None
-    _confirm_registry: Any = None
     connected: bool = False
     control_catalog: Any = None
     _registry_reads: dict[Any, Any] = {}
@@ -375,7 +375,7 @@ class HARegistryMixin(HAConnectorHost):
             raise
         except Exception as error:
             await self._log_event('error', '实体同步', f'Home Assistant 实体目录刷新失败：{error}', details = traceback.format_exc())
-            LOGGER.error('Home Assistant 实体目录刷新失败\n%s', _safe_text(traceback.format_exc(), limit = 12000))
+            LOGGER.error('Home Assistant 实体目录刷新失败\n%s', safe_text(traceback.format_exc(), limit = 12000))
         finally:
             current = self._registry_refresh_tasks.get(connection_id)
             if current is asyncio.current_task():

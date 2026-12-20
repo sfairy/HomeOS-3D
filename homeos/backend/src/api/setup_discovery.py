@@ -24,8 +24,8 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict
 
 from .router import NestRouter
-from ..api_payloads import HAConnectionInput
 from ..dependencies import owner_only_user
+from ..domains.ha.integration.schema import HAConnectionInput
 from ..domains.setup.discovery import (
     HA_DEFAULT_PORT,
     discover,

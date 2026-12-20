@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Any
 
 from anyio import CancelScope, wrap_file
-from fastapi import HTTPException
 from starlette.responses import FileResponse
 
 
@@ -142,44 +141,3 @@ def open_file_response(
     except BaseException:
         source.close()
         raise
-
-
-# ── 兼容本项目旧调用点
-def open_verified_file(path: Path, *, media_type: str = "", filename: str | None = None):
-    """兼容旧接口：不跟随符号链接打开普通文件，返回 ``(fd, size)``。"""
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
-    try:
-        fd = os.open(str(path), flags)
-    except OSError as error:
-        raise HTTPException(404, "文件不存在。") from error
-    try:
-        info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode):
-            raise HTTPException(404, "文件不存在。")
-    except Exception:
-        os.close(fd)
-        raise
-    return fd, info.st_size
-
-
-def file_response(
-    path: Path,
-    *,
-    media_type: str | None = None,
-    filename: str | None = None,
-    root: Path | None = None,
-    cache_control: str = "private, no-store",
-):
-    """兼容旧接口：构造安全文件响应（默认 ``private, no-store``）。"""
-    try:
-        if root is None:
-            # 无存储根时仅允许打开该文件本身，仍禁止最终路径为符号链接。
-            root = Path(path).parent
-            target = Path(path)
-        else:
-            target = Path(path)
-        return open_file_response(target, media_type, cache_control, root=root)
-    except (FileNotFoundError, OSError, ValueError) as error:
-        if isinstance(error, HTTPException):
-            raise
-        raise HTTPException(404, "文件不存在。") from error

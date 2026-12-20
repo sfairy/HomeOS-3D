@@ -802,7 +802,8 @@
 .hb-light-statistics-title,
 .hb-light-statistics-count > b,
 .hb-light-statistics-count em {
-  -webkit-text-zoom: reset;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 .hb-icon-button {
   position: relative;
@@ -2884,11 +2885,6 @@
   right: 29px;
   transform: scaleX(-1) rotate(-28deg);
 }
-.hb-electric-bed-controls {
-  display: grid;
-  min-width: 0;
-  align-content: start;
-}
 .hb-electric-bed-control,
 .hb-electric-bed-memory {
   display: grid;
@@ -3263,12 +3259,6 @@
   border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
   border-right-color: transparent;
   border-bottom-color: transparent;
-}
-.hb-electric-bed-controls {
-  gap: 8px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding-right: 2px;
 }
 .hb-electric-bed-utilities .hb-electric-bed-memory-button.is-unavailable {
   border-style: dashed;
@@ -7681,7 +7671,6 @@
 .hb-custom-popup-module--light .hb-light-details-temperature output {
   font-size: var(--wk-fs-title-sm, 14px);
 }
-.hb-custom-popup-module--light .hb-light-details-temperature input {}
 .hb-custom-popup-module--light .hb-light-details-temperature .hb-light-details-slider-legend small {
   font-size: var(--wk-fs-sm, 12px);
 }
@@ -10766,29 +10755,6 @@
   animation: hb-presence-limb-back 0.72s ease-in-out infinite;
   animation-delay: var(--hb-presence-step-delay, 0s);
 }
-.hb-presence-sensor-copy strong {
-  max-width: 100%;
-  overflow: hidden;
-  color: var(--wk-ink, #f5f7f9);
-  font-size: var(--hb-presence-copy-main-size, var(--wk-fs-metric, 22px));
-  font-weight: 610;
-  letter-spacing: 0.02em;
-  line-height: 1.08;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.hb-presence-sensor-copy small {
-  max-width: 100%;
-  overflow: hidden;
-  color: var(--hb-presence-accent);
-  font-size: var(--hb-presence-copy-secondary-size, var(--wk-fs-micro, 11px));
-  font-weight: 540;
-  letter-spacing: 0.055em;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: color 0.35s ease;
-}
 .hb-entity-details-dialog.presence-details {
   --hb-presence-accent: var(--hb-presence-clear, #758189);
   width: min(760px, calc(100% - 24px));
@@ -12676,16 +12642,14 @@
  * 因此这里必须自带一份 --wk-wood-* 与滑块令牌，否则天气/日历/情景/设备弹窗会因变量
  * 未定义而回落到深色字或透明背景。取值与 natural-theme.css 的同名令牌保持一致。
  */
-:is(
-  [data-runtime-dialog-theme="warm-wood"],
+:is([data-runtime-dialog-theme="warm-wood"],
   [data-runtime-dialog-theme="natural-wood"],
   [data-weather-theme="warm-wood"],
   [data-weather-theme="natural-wood"],
   [data-calendar-theme="warm-wood"],
   [data-calendar-theme="natural-wood"],
   [data-scene-theme="warm-wood"],
-  [data-scene-theme="natural-wood"]
-) {
+  [data-scene-theme="natural-wood"]) {
   --wk-wood-ink: #3f382e;
   --wk-wood-copy: #554632;
   --wk-wood-muted: #716657;

@@ -25,6 +25,12 @@ export function isRuntimeExternal(id: string): boolean {
   )
 }
 
+/** 外置 id 的输出侧规范化：`three` 改写成固定的 vendor URL；其余外置保持原样。 */
+export function runtimeExternalId(id: string): string | null {
+  if (!isRuntimeExternal(id)) return null
+  return id === 'three' ? THREE_VENDOR : id
+}
+
 /** 零依赖经典 IIFE 入口。HTML 里不带 type="module" 的 <script> 或 Worker 字面量 URL 加载，因此必须固定路径、文件名可预测。 */
 const classicEntries: Record<string, string> = {
   'logging/client-log': path.join(studioRoot, 'logging/client-log.ts'),
@@ -42,9 +48,8 @@ export function vendorResolvePlugin(): Plugin {
   return {
     name: 'homeos-vendor-resolve',
     resolveId(id) {
-      if (id === 'three') return { id: THREE_VENDOR, external: true }
-      if (id.startsWith('/static/vendor/')) return { id, external: true }
-      return null
+      const externalId = runtimeExternalId(id)
+      return externalId ? { id: externalId, external: true } : null
     },
   }
 }
@@ -55,8 +60,8 @@ export function runtimeUrlExternalPlugin(): Plugin {
     name: 'homeos-runtime-url-external',
     apply: 'serve',
     resolveId(id) {
-      if (id.startsWith('/api/')) return { id, external: true }
-      return null
+      const externalId = runtimeExternalId(id)
+      return externalId ? { id: externalId, external: true } : null
     },
   }
 }

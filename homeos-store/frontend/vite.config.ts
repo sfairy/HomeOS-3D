@@ -13,6 +13,7 @@ import {
   createChunkNameAllocator,
 } from "../../ops/vite/build.ts";
 import { stampStoreShellResourceUrls } from "../../ops/vite/resource-version.ts";
+import { isBenignProxyError, logBenignProxyOnce } from "../../ops/lib/vite-proxy.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const storeRoot = __dirname;
@@ -29,7 +30,10 @@ const DEV_BASE = "/";
 
 function htmlInputs(): Record<string, string> {
   const full = path.join(storeRoot, SPA_ENTRY);
-  return fs.existsSync(full) ? { index: full } : {};
+  if (!fs.existsSync(full)) {
+    throw new Error(`商店 SPA 外壳不存在：${full}（检查部署目录是否完整）`);
+  }
+  return { index: full };
 }
 
 const storeSrc = path.join(storeRoot, "src");
@@ -67,10 +71,14 @@ function classicIifePlugin(): Plugin {
     },
     async closeBundle() {
       // : 构建产物根就是挂载根，auth-bootstrap.js 直接落在这里（/store-static/auth-bootstrap.js）。
+      const outfile = path.join(buildOutDir, "auth-bootstrap.js");
       await bundleClassicIife({
         entry: path.join(storeRoot, "src/auth-bootstrap.ts"),
-        outfile: path.join(buildOutDir, "auth-bootstrap.js"),
+        outfile,
       });
+      if (!fs.existsSync(outfile)) {
+        throw new Error(`商店经典 IIFE 未产出：${outfile}`);
+      }
     },
   };
 }
@@ -200,23 +208,7 @@ function assertSceneStaticPlugin(): Plugin {
 
 // 开发代理：后端启动竞态降噪
 
-/** 开发代理 / WebSocket 断连时的可忽略错误码（后端重启、刷新、启动竞态均属正常）。 */
-const BENIGN_PROXY_ERROR_CODES = new Set(["ECONNABORTED", "ECONNRESET", "ECONNREFUSED"]);
-
-function isBenignProxyError(err: unknown): boolean {
-  const code = (err as NodeJS.ErrnoException | undefined)?.code;
-  return !!code && BENIGN_PROXY_ERROR_CODES.has(code);
-}
-
-/** 良性代理失败节流日志：启动竞态时最多每 15s 打一条，避免刷屏。 */
-let lastBenignProxyLogAt = 0;
-function logBenignProxyOnce(err: unknown): void {
-  const now = Date.now();
-  if (now - lastBenignProxyLogAt < 15_000) return;
-  lastBenignProxyLogAt = now;
-  const code = (err as NodeJS.ErrnoException | undefined)?.code;
-  console.warn(`[vite] 授权商店后端暂未就绪，请稍后刷新${code ? `（${code}）` : ""}`);
-}
+const BACKEND_UNAVAILABLE_HINT = "授权商店后端暂未就绪，请先运行 bun run dev:backend，稍后刷新";
 
 /** 后端未就绪时回 503 JSON，避免浏览器看到含糊的 502。 */
 function respondBackendUnavailable(res: unknown): void {
@@ -233,7 +225,7 @@ function respondBackendUnavailable(res: unknown): void {
     r.end(
       JSON.stringify({
         statusCode: 503,
-        message: "授权商店后端暂未就绪，请先运行 bun run dev:backend，稍后刷新",
+        message: BACKEND_UNAVAILABLE_HINT,
       }),
     );
   } catch {
@@ -246,7 +238,7 @@ const proxyErrorHandling = {
   configure: (proxy: any) => {
     proxy.on("error", (err: any, _req: unknown, res: unknown) => {
       if (isBenignProxyError(err)) {
-        logBenignProxyOnce(err);
+        logBenignProxyOnce(err, BACKEND_UNAVAILABLE_HINT);
         respondBackendUnavailable(res);
         return;
       }
@@ -275,7 +267,7 @@ const customLogger: typeof baseLogger = {
         text.includes("ws proxy socket error")) &&
       (isBenignProxyError(err) || /ECONNREFUSED|ECONNRESET|ECONNABORTED/.test(text));
     if (benignProxy) {
-      logBenignProxyOnce(err ?? text);
+      logBenignProxyOnce(err ?? text, BACKEND_UNAVAILABLE_HINT);
       return;
     }
     baseLogger.error(msg, options);

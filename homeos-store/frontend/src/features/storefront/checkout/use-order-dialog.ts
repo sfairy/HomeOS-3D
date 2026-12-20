@@ -15,6 +15,7 @@
  */
 
 import { onBeforeUnmount, ref, watch, type Ref } from "vue";
+import { createVisibilityInterval } from "@store/shared/visibility-timer";
 import { useOrderStore } from "@store/features/storefront/checkout/store";
 import { useConfirmStore } from "@store/shared/confirm";
 import type { StoreOrder } from "@store/shared/store-types";
@@ -40,25 +41,26 @@ export function useOrderDialog(
   dialog: Ref<HTMLDialogElement | null> = ref<HTMLDialogElement | null>(null),
 ): OrderDialog {
   const now = ref(Date.now());
-  let timer: number | undefined;
+  const ticker = createVisibilityInterval(() => {
+    now.value = Date.now();
+  }, 1000);
 
   watch(isOpen, (open) => {
     const node = dialog.value;
     if (!node) return;
     if (open) {
       if (!node.open) node.showModal();
-      window.clearInterval(timer);
-      timer = window.setInterval(() => {
-        now.value = Date.now();
-      }, 1000);
+      ticker.start();
     } else if (node.open) {
       node.close();
-      window.clearInterval(timer);
+      ticker.stop();
+    } else {
+      ticker.stop();
     }
   });
 
   // 卸载时清掉：否则弹窗关掉后 interval 仍每秒改一次 now，把已销毁组件的 computed 拖住。
-  onBeforeUnmount(() => window.clearInterval(timer));
+  onBeforeUnmount(() => ticker.stop());
 
   return { dialog, now };
 }

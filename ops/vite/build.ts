@@ -3,6 +3,8 @@ import path from 'node:path'
 import { build as esbuildBuild } from 'esbuild'
 import { createLogger } from 'vite'
 import type { Logger } from 'vite'
+import { walkFiles } from '../lib/fs.mjs'
+import { MTIME_TOLERANCE_MS, SIDECAR_SUFFIXES } from '../lib/dist-sidecar.mjs'
 
 /**
  * 两个前端构建（`homeos/frontend` 与 `homeos-store/frontend`）共用的构建助手（P5 抽取）。
@@ -35,10 +37,12 @@ export function quietLogger(): Logger {
   return logger
 }
 
-/** 用 esbuild 把零依赖入口打成经典 IIFE（`format: "iife"`，HTML 里不带 `type="module"`）。入口文件不存在时**跳过**（与两边原行为一致）：入口写错导致「不产出、也不报错」的老事故由 `vite.config.ts` 的 `updatePublicStaticManifest` 兜底 —— 登记清单引用却缺失，那里会硬失败。 */
+/** 用 esbuild 把零依赖入口打成经典 IIFE（`format: "iife"`，HTML 里不带 `type="module"`）。入口文件不存在时必须硬失败：静默跳过会让 `draco` / `auth-bootstrap` 这类固定 URL 脚本在产物里凭空消失，直到运行期 404 才暴露。 */
 export async function bundleClassicIife(options: { entry: string; outfile: string }): Promise<void> {
   const { entry, outfile } = options
-  if (!fs.existsSync(entry)) return
+  if (!fs.existsSync(entry)) {
+    throw new Error(`classic IIFE 入口不存在：${entry}（无法产出 ${outfile}）`)
+  }
   fs.mkdirSync(path.dirname(outfile), { recursive: true })
   await esbuildBuild({
     entryPoints: [entry],
@@ -141,21 +145,6 @@ function pruneStale(liveRoot: string, buildRoot: string): void {
   }
 }
 
-export function walkFiles(root: string): string[] {
-  const out: string[] = []
-  if (!fs.existsSync(root)) return out
-  const stack = [root]
-  while (stack.length > 0) {
-    const dir = stack.pop() as string
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name)
-      if (entry.isDirectory()) stack.push(full)
-      else if (entry.isFile()) out.push(full)
-    }
-  }
-  return out
-}
-
 export function publishFrontendEntries(options: PublishFrontendOptions): void {
   const { staging, live, ordered } = options
   const liveStatic = path.join(live, 'static')
@@ -171,12 +160,6 @@ export function publishFrontendEntries(options: PublishFrontendOptions): void {
 }
 
 /** 复用「源文件内容未变」的预压缩 sidecar（`.br` / `.gz`）。所以这里只复用**逐字节相同**的源文件，并且要求 sidecar 当时确实由这份内容产出（sidecar mtime 与源文件对齐 —— 与 `precompress-static.mjs` 的幂等口径完全一致）。 */
-
-/** 与 `precompress-static.mjs` 的 `_SIDECARS` 顺序保持一致：br 优先，其次 gz。 */
-const SIDECAR_SUFFIXES = ['.br', '.gz'] as const
-
-/** 与 `precompress-static.mjs` 的 `MTIME_TOLERANCE_MS` 一致。 */
-const MTIME_TOLERANCE_MS = 1
 
 /** 把 `liveRoot` 里仍有效的 sidecar 拷进本次旁路 `stagingRoot`（发布时随旁路一起上线）。 */
 export function adoptUnchangedSidecars(liveRoot: string, stagingRoot: string): string[] {

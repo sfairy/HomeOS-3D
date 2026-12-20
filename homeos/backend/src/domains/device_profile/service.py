@@ -446,6 +446,92 @@ class DeviceProfileService(AppleTvMixin):
         self._invalidate_alias_cache()
         return {"success": True, "entityId": entity_id, "kind": kind}
 
+    def confirm_many(
+        self,
+        entity_ids: list[str],
+        kind: str,
+        *,
+        actor: str = "",
+    ) -> dict[str, Any]:
+        """批量确认同一类型：单 session、单事务提交、缓存只失效一次。
+
+        校验与审计仍与 :meth:`confirm` 一致；每台设备用 savepoint 隔离写库异常，
+        失败只记录在 ``failed``，不影响其余成功项。
+        """
+        unique_ids = list(dict.fromkeys(_text(entity_id) for entity_id in entity_ids if _text(entity_id)))
+        confirmed: list[str] = []
+        failed: list[dict[str, str]] = []
+        prepared: list[tuple[str, str, Any, Any]] = []
+        for entity_id in unique_ids:
+            domain = entity_id.split(".", 1)[0]
+            allowed = _ALLOWED_KINDS.get(domain, ())
+            if not allowed:
+                failed.append({"entityId": entity_id, "message": "只支持 media_player / climate / water_heater 实体。"})
+                continue
+            if kind not in allowed:
+                failed.append({"entityId": entity_id, "message": f"kind 须为 {' / '.join(allowed)}"})
+                continue
+            if kind == "unknown":
+                failed.append({"entityId": entity_id, "message": "请选择具体类型；「未定」等价于撤销确认。"})
+                continue
+            entity = self._entity_of(entity_id)
+            if entity is None:
+                failed.append({"entityId": entity_id, "message": "设备不存在或当前不可用，无法确认。"})
+                continue
+            prepared.append((entity_id, domain, entity, kind))
+        if not prepared:
+            return {"success": False, "kind": kind, "confirmed": confirmed, "failed": failed}
+
+        with self._session_factory() as session:
+            rows_by_id: dict[str, DeviceProfile] = {}
+            for offset in range(0, len(prepared), 200):
+                chunk = [item[0] for item in prepared[offset : offset + 200]]
+                rows = session.scalars(select(DeviceProfile).where(DeviceProfile.entity_id.in_(chunk))).all()
+                rows_by_id.update({row.entity_id: row for row in rows})
+            for entity_id, domain, entity, target_kind in prepared:
+                try:
+                    with session.begin_nested():
+                        row = rows_by_id.get(entity_id)
+                        previous_kind = (row.kind or "") if row is not None else ""
+                        if row is None:
+                            row = DeviceProfile(entity_id=entity_id, domain=domain)
+                            session.add(row)
+                            rows_by_id[entity_id] = row
+                        row.domain = domain
+                        row.kind = target_kind
+                        row.confidence = 1.0
+                        row.confirmed = True
+                        row.source = "USER"
+                        row.classifier_version = "manual-v1"
+                        row.evidence_json = json.dumps(["user_confirmed"], ensure_ascii=False)
+                        row.available = is_reachable(entity)
+                        row.attributes_hash = attributes_hash(entity)
+                        row.last_seen_at = datetime.now(UTC)
+                        row.last_classified_at = datetime.now(UTC)
+                        self._write_audit(
+                            session,
+                            entity_id,
+                            "confirm",
+                            previous_kind,
+                            target_kind,
+                            _load_list(row.aliases_json),
+                            actor,
+                        )
+                    confirmed.append(entity_id)
+                except Exception as exc:
+                    logger.warning("批量确认设备画像失败: entity=%s: %s", entity_id, exc, exc_info=True)
+                    failed.append({"entityId": entity_id, "message": "写入设备画像失败，请稍后重试。"})
+            if confirmed:
+                session.commit()
+        if confirmed:
+            self._invalidate_alias_cache()
+        return {
+            "success": bool(confirmed),
+            "kind": kind,
+            "confirmed": confirmed,
+            "failed": failed,
+        }
+
     def set_aliases(self, entity_id: str, aliases: Any, *, actor: str = "") -> dict[str, Any]:
         """只改别名、不动类型：已确认的设备才有意义（未确认时没有 kind 可绑定）。"""
         try:

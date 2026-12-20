@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from ....domains.interaction3d.momentary_switch import MomentarySwitchGuard
+from ....domains.contracts.momentary_switch import MomentarySwitchGuard
 from ....platform.core.runtime.observability import record_ha_counter
 
 LOGGER = logging.getLogger(__name__)
@@ -251,13 +251,29 @@ class StateHub:
             normalized["availabilityReason"] = "event-idle"
         return normalized
 
+    def prepare_replace_states(self, states: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+        """在线程池中预构建快照替换字典（normalize + deepcopy），避免大快照卡住事件循环。"""
+        return {
+            item["entityId"]: item
+            for item in (self.normalize(raw) for raw in states)
+            if item["entityId"]
+        }
+
     async def replace(self, states: Iterable[dict[str, Any]], *, invalidated: StateFetchChanges | None = None) -> None:
         """用一份完整快照整体替换内存状态，并通知被移除的实体。
 
         ``invalidated`` 给了就保住窗口内被实时事件改写过的实体，不让这份可能已过期的快照
         把它们覆盖掉。
         """
-        normalized = {item["entityId"]: item for item in (self.normalize(raw) for raw in states) if item["entityId"]}
+        await self.replace_normalized(self.prepare_replace_states(states), invalidated=invalidated)
+
+    async def replace_normalized(
+        self,
+        normalized: dict[str, dict[str, Any]],
+        *,
+        invalidated: StateFetchChanges | None = None,
+    ) -> None:
+        """用已归一化的快照字典整体替换；由调用方在后台线程准备，锁内只做 O(N) 合并。"""
         async with self._lock:
             if invalidated is not None:
                 # 先剔除「窗口内被改写」的实体，再把内存里这些实体的最新值补回去。

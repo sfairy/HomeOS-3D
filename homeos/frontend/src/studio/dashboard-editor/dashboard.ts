@@ -346,11 +346,11 @@ function scaleComponentSubtree(
     Number.isFinite(effectWidth) &&
       (componentNode.properties.effectWidth = roundToMicroPrecision(
         (effectWidth * contentScaleFactor) / horizontalScale,
-      )),
-      Number.isFinite(effectHeight) &&
-        (componentNode.properties.effectHeight = roundToMicroPrecision(
-          (effectHeight * contentScaleFactor) / verticalScale,
-        ))
+      ))
+    Number.isFinite(effectHeight) &&
+      (componentNode.properties.effectHeight = roundToMicroPrecision(
+        (effectHeight * contentScaleFactor) / verticalScale,
+      ))
   }
   for (const nestedComponent of componentNode.children || [])
     scaleComponentSubtree(nestedComponent, contentScaleFactor, contentScaleFactor, contentScaleFactor, false)
@@ -394,7 +394,7 @@ export function resizeDashboardDocument(
   targetHeight: any,
   options: { lockContent?: boolean } = {},
 ) {
-  const resizedDocument = JSON.parse(JSON.stringify(sourceDocument)),
+  const resizedDocument = structuredClone(sourceDocument),
     baseWidth = positiveNumberOrDefault(resizedDocument?.canvas?.width, 2778),
     baseHeight = positiveNumberOrDefault(resizedDocument?.canvas?.height, 1940),
     resizeBaseWidth = positiveNumberOrDefault(resizedDocument?.canvas?.resizeBaseWidth, baseWidth),

@@ -74,7 +74,7 @@ def _components(document_json: str | None) -> dict[str, ControlComponent]:
 
 def control_component(database, project_id: str, component_id: str) -> tuple[int, ControlComponent | None]:
     """返回 ``(revision, component)``；草稿或控件不存在时返回 ``(revision|0, None)``。"""
-    from ..studio3d.projects.schema import ProjectDraft
+    from ...platform.core.db.models import ProjectDraft
 
     draft = database.get(ProjectDraft, project_id)
     if draft is None:

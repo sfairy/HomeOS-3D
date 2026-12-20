@@ -92,24 +92,46 @@ def read_cache(path: Path) -> bytes | None:
 
 
 def _prune(root: Path, now: float) -> None:
-    for candidate in root.glob('*/*.tmp'):
-        if now - candidate.stat().st_mtime > 3600:
-            candidate.unlink(missing_ok=True)
-    entries = []
-    for candidate in root.glob('*/*.png'):
-        stat = candidate.stat()
-        if now - stat.st_mtime > MAX_AGE_SECONDS:
-            candidate.unlink(missing_ok=True)
+    # 并发清理 / 读取可能在我们 stat 与 unlink 之间删掉同一文件：逐项容错，不能因为一个竞态文件就让本次写入报失败。
+    try:
+        temp_candidates = list(root.glob('*/*.tmp'))
+    except OSError:
+        return
+    for candidate in temp_candidates:
+        try:
+            if now - candidate.stat().st_mtime > 3600:
+                candidate.unlink(missing_ok=True)
+        except OSError:
             continue
-        entries.append((stat.st_mtime, stat.st_size, candidate))
+    entries = []
+    try:
+        png_candidates = list(root.glob('*/*.png'))
+    except OSError:
+        return
+    for candidate in png_candidates:
+        try:
+            stat = candidate.stat()
+            if now - stat.st_mtime > MAX_AGE_SECONDS:
+                candidate.unlink(missing_ok=True)
+                continue
+            entries.append((stat.st_mtime, stat.st_size, candidate))
+        except OSError:
+            continue
     total, count = sum(item[1] for item in entries), len(entries)
     for _, size, candidate in sorted(entries):
         if total <= MAX_CACHE_BYTES and count <= MAX_ENTRIES:
             break
-        candidate.unlink(missing_ok=True)
-        total -= size
-        count -= 1
-    for directory in root.iterdir():
+        try:
+            candidate.unlink(missing_ok=True)
+            total -= size
+            count -= 1
+        except OSError:
+            continue
+    try:
+        directories = list(root.iterdir())
+    except OSError:
+        return
+    for directory in directories:
         if not directory.is_dir():
             continue
         try:

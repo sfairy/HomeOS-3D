@@ -36,9 +36,9 @@ from .guard import (
     load_day_peers,
 )
 from .units import unit_for_entity
-from ..client_power.energy_meter import normalize_meter_scope
+from ..contracts.energy_meter import normalize_meter_scope
+from ..contracts.event_log import is_billing_snapshot_entity, is_energy_meter_state
 from ..logs.event_log_report import resolve_ops_timezone_name
-from ..logs.event_log_tier import is_billing_snapshot_entity, is_energy_meter_state
 from ...platform.core.db.models import (
     EnergyCandidateEntity,
     EnergyUsageDaily,

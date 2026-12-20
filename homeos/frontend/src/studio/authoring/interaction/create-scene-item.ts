@@ -202,16 +202,16 @@ export function createSceneItem(
         : {}),
     }
   sceneItemType === 'exhaust-fan' &&
-    snapExhaustFan(createdItem, appCtx.studioState.walls, getPixelsPerMeter(), { orient: true }),
-    pushUndoEntry([createdItem]),
-    finalizeAddedItem(createdItem),
-    anchorGate(createdItem, appCtx.studioState.items, getPixelsPerMeter(), 24 / appCtx.planView.zoom),
-    appCtx.studioState.items.push(createdItem),
-    syncCourtyardGates(appCtx.studioState.items, getPixelsPerMeter()),
-    validateSelectionChange(undoSnapshot) &&
-      (applyPlacementChange(undoSnapshot),
-      selectSceneObject('item', createdItem.id),
-      appCtx.activeToolName !== 'courtyard-gate' && selectStudioTool('select'),
-      refreshScopeItems(resolvePreviewScope(createdItem)),
-      markDocumentDirty())
+    snapExhaustFan(createdItem, appCtx.studioState.walls, getPixelsPerMeter(), { orient: true })
+  pushUndoEntry([createdItem])
+  finalizeAddedItem(createdItem)
+  anchorGate(createdItem, appCtx.studioState.items, getPixelsPerMeter(), 24 / appCtx.planView.zoom)
+  appCtx.studioState.items.push(createdItem)
+  syncCourtyardGates(appCtx.studioState.items, getPixelsPerMeter())
+  validateSelectionChange(undoSnapshot) &&
+    (applyPlacementChange(undoSnapshot),
+    selectSceneObject('item', createdItem.id),
+    appCtx.activeToolName !== 'courtyard-gate' && selectStudioTool('select'),
+    refreshScopeItems(resolvePreviewScope(createdItem)),
+    markDocumentDirty())
 }

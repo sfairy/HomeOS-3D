@@ -53,16 +53,16 @@ function createElementIn(ownerDocument: Document, tagName: string, className = '
 /** 销毁池里的一条预览（自建弹窗或借用会话）。 */
 function destroyPreview(hostWindow: any, handle: any | null): void {
   if (!handle || handle.destroyed) return
-  ;(handle.destroyed = true),
-    hostWindow.clearTimeout(handle.timer),
-    (handle.options = null),
-    handle.stopAccess?.(),
-    (handle.stopAccess = null),
-    handle.runtime?.(),
-    (handle.runtime = null),
-    handle.dialog.remove(),
-    handle.releaseTeardown?.(),
-    hostWindow.document?.removeEventListener?.('hb-i3d-component-removed', handle.onRemoved)
+  handle.destroyed = true
+  hostWindow.clearTimeout(handle.timer)
+  handle.options = null
+  handle.stopAccess?.()
+  handle.stopAccess = null
+  handle.runtime?.()
+  handle.runtime = null
+  handle.dialog.remove()
+  handle.releaseTeardown?.()
+  hostWindow.document?.removeEventListener?.('hb-i3d-component-removed', handle.onRemoved)
 }
 
 /** 借用编辑器预览：把编辑器页已经挂好的运行时临时当配置预览用。只在 `editorPreviewHost` 上补一层 `is-borrowed-editor` 骨架（header + body > view > aspect > viewport），运行时自己仍留在宿主里，所以画面/模型/相机都不重建。 */
@@ -84,12 +84,12 @@ function createBorrowedPreview(
     view = createElementIn(ownerDocument, 'div', 'i3d-editor-view'),
     aspect = createElementIn(ownerDocument, 'div', 'i3d-editor-aspect'),
     viewport = createElementIn(ownerDocument, 'div', 'i3d-editor-stage')
-  aspect.append(viewport),
-    view.append(aspect),
-    body.append(view),
-    dialog.classList.add('is-borrowed-editor'),
-    dialog.setAttribute('role', 'dialog'),
-    dialog.append(header, body)
+  aspect.append(viewport)
+  view.append(aspect)
+  body.append(view)
+  dialog.classList.add('is-borrowed-editor')
+  dialog.setAttribute('role', 'dialog')
+  dialog.append(header, body)
   const stopEventPropagation = (event: Event) => event.stopPropagation()
   for (const eventName of ['pointerdown', 'click', 'keydown']) dialog.addEventListener(eventName, stopEventPropagation)
   let releaseSession: (() => void) | null = null,
@@ -107,28 +107,26 @@ function createBorrowedPreview(
     },
     finish = () => {
       if (isReleased) return
-      ;(isReleased = true),
-        releaseSession?.(),
-        (releaseSession = null),
-        editorView.setPageVisible?.(wasPageVisible),
-        (dialog.inert = false),
-        dialog.close(),
-        header.remove(),
-        body.remove(),
-        (dialog.className = savedAppearance.className)
+      isReleased = true
+      releaseSession?.()
+      releaseSession = null
+      editorView.setPageVisible?.(wasPageVisible)
+      dialog.inert = false
+      dialog.close()
+      header.remove()
+      body.remove()
+      dialog.className = savedAppearance.className
       for (const eventName of ['pointerdown', 'click', 'keydown'])
         dialog.removeEventListener(eventName, stopEventPropagation)
-      dialog.removeAttribute('data-i3d-preview-scope'),
-        savedAppearance.label == null
-          ? dialog.removeAttribute('aria-label')
-          : dialog.setAttribute('aria-label', savedAppearance.label),
-        savedAppearance.role == null
-          ? dialog.removeAttribute('role')
-          : dialog.setAttribute('role', savedAppearance.role),
-        dialog.setAttribute('open', ''),
-        editorView.resize?.(),
-        ownerDocument.removeEventListener('hb-i3d-component-removed', onComponentRemoved),
-        hostWindow.removeEventListener?.('pagehide', requestCancel)
+      dialog.removeAttribute('data-i3d-preview-scope')
+      savedAppearance.label == null
+        ? dialog.removeAttribute('aria-label')
+        : dialog.setAttribute('aria-label', savedAppearance.label)
+      savedAppearance.role == null ? dialog.removeAttribute('role') : dialog.setAttribute('role', savedAppearance.role)
+      dialog.setAttribute('open', '')
+      editorView.resize?.()
+      ownerDocument.removeEventListener('hb-i3d-component-removed', onComponentRemoved)
+      hostWindow.removeEventListener?.('pagehide', requestCancel)
     },
     handle: EditorPreviewHandle = {
       dialog: dialog as HTMLDialogElement,
@@ -154,8 +152,8 @@ function createBorrowedPreview(
       release: finish,
       dispose: finish,
     }
-  ownerDocument.addEventListener('hb-i3d-component-removed', onComponentRemoved),
-    hostWindow.addEventListener?.('pagehide', requestCancel)
+  ownerDocument.addEventListener('hb-i3d-component-removed', onComponentRemoved)
+  hostWindow.addEventListener?.('pagehide', requestCancel)
   return handle
 }
 
@@ -195,7 +193,8 @@ function createEditorPreviewPool(
     } catch {
       return false
     } finally {
-      hostWindow.clearTimeout(probeTimeout), inflightProbe === probeController && (inflightProbe = null)
+      hostWindow.clearTimeout(probeTimeout)
+      inflightProbe === probeController && (inflightProbe = null)
     }
   }
 
@@ -206,11 +205,11 @@ function createEditorPreviewPool(
       view = createElementIn(ownerDocument, 'div', 'i3d-editor-view'),
       aspect = createElementIn(ownerDocument, 'div', 'i3d-editor-aspect'),
       viewport = createElementIn(ownerDocument, 'div', 'i3d-editor-stage')
-    aspect.append(viewport),
-      view.append(aspect),
-      body.append(view),
-      dialog.append(header, body),
-      ownerDocument.body.append(dialog)
+    aspect.append(viewport)
+    view.append(aspect)
+    body.append(view)
+    dialog.append(header, body)
+    ownerDocument.body.append(dialog)
     const handle: any = {
       key: JSON.stringify([panelDocument?.projectId, component.id, component.properties?.sceneId]),
       dialog,
@@ -229,14 +228,17 @@ function createEditorPreviewPool(
       active: false,
     }
     handle.onPageHide = () => {
-      generation++, inflightProbe?.abort(), (inflightProbe = null), destroyPreview(hostWindow, handle)
+      generation++
+      inflightProbe?.abort()
+      inflightProbe = null
+      destroyPreview(hostWindow, handle)
     }
     hostWindow.addEventListener?.('pagehide', handle.onPageHide)
     handle.onRemoved = (event: any) => {
       if (event.detail?.componentId !== component.id || event.detail?.projectId !== panelDocument?.projectId) return
-      ;(handle.invalidated = true),
-        handle.active ||
-          (generation++, inflightProbe?.abort(), (inflightProbe = null), destroyPreview(hostWindow, handle))
+      handle.invalidated = true
+      handle.active ||
+        (generation++, inflightProbe?.abort(), (inflightProbe = null), destroyPreview(hostWindow, handle))
     }
     ownerDocument.addEventListener?.('hb-i3d-component-removed', handle.onRemoved)
     handle.releaseTeardown = () => {
@@ -248,7 +250,8 @@ function createEditorPreviewPool(
   return {
     async acquire({ component, panelDocument, document: ownerDocument = globalThis.document, editorView }) {
       const requestGeneration = ++generation
-      inflightProbe?.abort(), (inflightProbe = null)
+      inflightProbe?.abort()
+      inflightProbe = null
       const previewKey = JSON.stringify([panelDocument?.projectId, component.id, component.properties?.sceneId])
       let currentPreview = active
       if (currentPreview?.active || borrowed) throw new Error('请先退出当前配置窗口。')
@@ -263,15 +266,18 @@ function createEditorPreviewPool(
         const canBorrow = await canReuseEditorScene(editorView, component, panelDocument, borrowSyncKey)
         if (requestGeneration !== generation) throw new Error('配置入口已切换。')
         if (canBorrow && editorView.canBorrowEditorPreview(component, panelDocument)) {
-          destroyPreview(hostWindow, currentPreview), (active = null)
+          destroyPreview(hostWindow, currentPreview)
+          active = null
           const borrowedPreview = createBorrowedPreview(hostWindow, ownerDocument, editorView, component, panelDocument)
           const releaseBorrowed = borrowedPreview.release,
             disposeBorrowed = borrowedPreview.dispose
           borrowedPreview.release = (releaseOptions) => {
-            releaseBorrowed(releaseOptions), borrowed === borrowedPreview && (borrowed = null)
+            releaseBorrowed(releaseOptions)
+            borrowed === borrowedPreview && (borrowed = null)
           }
           borrowedPreview.dispose = () => {
-            disposeBorrowed(), borrowed === borrowedPreview && (borrowed = null)
+            disposeBorrowed()
+            borrowed === borrowedPreview && (borrowed = null)
           }
           borrowed = borrowedPreview
           return borrowedPreview
@@ -286,7 +292,9 @@ function createEditorPreviewPool(
           !currentPreview.metadata?.sourceSyncKey) &&
         currentPreview.runtime
       ) {
-        destroyPreview(hostWindow, currentPreview), (currentPreview = null), (active = null)
+        destroyPreview(hostWindow, currentPreview)
+        currentPreview = null
+        active = null
       }
       if (currentPreview) {
         const since = currentPreview.metadata?.sourceSyncKey || ''
@@ -313,10 +321,13 @@ function createEditorPreviewPool(
             requestGeneration === generation &&
               (destroyPreview(hostWindow, currentPreview), (currentPreview = null), (active = null))
           } finally {
-            hostWindow.clearTimeout(probeTimeout), inflightProbe === probeController && (inflightProbe = null)
+            hostWindow.clearTimeout(probeTimeout)
+            inflightProbe === probeController && (inflightProbe = null)
           }
         } else {
-          destroyPreview(hostWindow, currentPreview), (currentPreview = null), (active = null)
+          destroyPreview(hostWindow, currentPreview)
+          currentPreview = null
+          active = null
         }
       }
       if (requestGeneration !== generation) throw new Error('配置入口已切换。')
@@ -326,10 +337,10 @@ function createEditorPreviewPool(
       }
       active = currentPreview
       currentPreview.active = true
-      hostWindow.clearTimeout(currentPreview.timer),
-        currentPreview.stopAccess?.(),
-        (currentPreview.stopAccess = null),
-        currentPreview.header.replaceChildren()
+      hostWindow.clearTimeout(currentPreview.timer)
+      currentPreview.stopAccess?.()
+      currentPreview.stopAccess = null
+      currentPreview.header.replaceChildren()
       for (const bodyChild of [...currentPreview.body.children]) bodyChild !== currentPreview.view && bodyChild.remove()
       for (const viewChild of [...currentPreview.view.children])
         viewChild !== currentPreview.aspect && viewChild.remove()
@@ -378,9 +389,9 @@ function createEditorPreviewPool(
                 callbackName,
                 (...callbackArguments: any[]) => {
                   if (handle.destroyed || handle.runtimeGeneration !== runtimeGeneration) return
-                  callbackName === 'onReady' && (handle.metadata = callbackArguments[0]),
-                    callbackName === 'onLoadError' && (handle.failed = true),
-                    handle.options?.[callbackName]?.(...callbackArguments)
+                  callbackName === 'onReady' && (handle.metadata = callbackArguments[0])
+                  callbackName === 'onLoadError' && (handle.failed = true)
+                  handle.options?.[callbackName]?.(...callbackArguments)
                 },
               ]),
             )
@@ -389,11 +400,11 @@ function createEditorPreviewPool(
             return handle.runtime
           },
           discardRuntime() {
-            ;(handle.runtimeGeneration = (handle.runtimeGeneration || 0) + 1),
-              handle.runtime?.(),
-              (handle.runtime = null),
-              (handle.metadata = null),
-              (handle.failed = false)
+            handle.runtimeGeneration = (handle.runtimeGeneration || 0) + 1
+            handle.runtime?.()
+            handle.runtime = null
+            handle.metadata = null
+            handle.failed = false
           },
           release({ keep = true, watchAccess } = {}) {
             if (handle.released) return
@@ -402,12 +413,12 @@ function createEditorPreviewPool(
               return
             }
             // 关窗但不销毁：把这次编辑留下的临时状态全部撤销，等下一次打开继续用。
-            handle.runtime?.resetPreviewSession?.(),
-              handle.runtime?.setPageVisible?.(false),
-              handle.dialog.close(),
-              (handle.context = null),
-              (handle.dialog.inert = true),
-              handle.viewport.replaceChildren()
+            handle.runtime?.resetPreviewSession?.()
+            handle.runtime?.setPageVisible?.(false)
+            handle.dialog.close()
+            handle.context = null
+            handle.dialog.inert = true
+            handle.viewport.replaceChildren()
             for (const bodyChild of [...handle.body.children]) bodyChild !== handle.view && bodyChild.remove()
             for (const viewChild of [...handle.view.children]) viewChild !== handle.aspect && viewChild.remove()
             handle.timer = hostWindow.setTimeout(() => destroyPreview(hostWindow, handle), idleDestroyMs)
@@ -425,13 +436,13 @@ function createEditorPreviewPool(
       return previewHandle
     },
     dispose() {
-      generation++,
-        inflightProbe?.abort(),
-        (inflightProbe = null),
-        borrowed?.dispose(),
-        (borrowed = null),
-        destroyPreview(hostWindow, active),
-        (active = null)
+      generation++
+      inflightProbe?.abort()
+      inflightProbe = null
+      borrowed?.dispose()
+      borrowed = null
+      destroyPreview(hostWindow, active)
+      active = null
     },
   }
 }

@@ -125,35 +125,27 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
       }
     }
   }
-  if (selectedToolName === 'wall')
-    (toolPlacedElement.height = clamp(finite(selectElement('#wall-height').value, toolPlacedElement.height), 0.01, 6)),
-      (toolPlacedElement.thickness = clamp(
-        finite(selectElement('#wall-thickness').value, toolPlacedElement.thickness),
-        0.01,
-        3,
-      )),
-      (toolPlacedElement.opacity =
-        selectElement('#wall-opacity-mode').value === 'custom'
-          ? clamp(finite(selectElement('#wall-opacity').value, appCtx.studioState.settings.wallOpacity * 100), 0, 100) /
-            100
-          : null),
-      (toolPlacedElement.allowOpenEnd = selectElement('#wall-open-end-mode').value === 'allowed'),
-      (appCtx.studioState.settings.wallHeight = toolPlacedElement.height),
-      (appCtx.studioState.settings.wallThickness = toolPlacedElement.thickness)
-  else {
+  if (selectedToolName === 'wall') {
+    toolPlacedElement.height = clamp(finite(selectElement('#wall-height').value, toolPlacedElement.height), 0.01, 6)
+    toolPlacedElement.thickness = clamp(
+      finite(selectElement('#wall-thickness').value, toolPlacedElement.thickness),
+      0.01,
+      3,
+    )
+    toolPlacedElement.opacity =
+      selectElement('#wall-opacity-mode').value === 'custom'
+        ? clamp(finite(selectElement('#wall-opacity').value, appCtx.studioState.settings.wallOpacity * 100), 0, 100) /
+          100
+        : null
+    toolPlacedElement.allowOpenEnd = selectElement('#wall-open-end-mode').value === 'allowed'
+    appCtx.studioState.settings.wallHeight = toolPlacedElement.height
+    appCtx.studioState.settings.wallThickness = toolPlacedElement.thickness
+  } else {
     if (selectedToolName === 'window') {
-      ;(toolPlacedElement.width = clamp(
-        finite(selectElement('#window-width').value, toolPlacedElement.width),
-        0.3,
-        20,
-      )),
-        (toolPlacedElement.height = clamp(
-          finite(selectElement('#window-height').value, toolPlacedElement.height),
-          0.3,
-          20,
-        )),
-        (toolPlacedElement.sill = clamp(finite(selectElement('#window-sill').value, toolPlacedElement.sill), 0, 20)),
-        (toolPlacedElement.hasDivider = selectElement('#window-divider').value !== 'without')
+      toolPlacedElement.width = clamp(finite(selectElement('#window-width').value, toolPlacedElement.width), 0.3, 20)
+      toolPlacedElement.height = clamp(finite(selectElement('#window-height').value, toolPlacedElement.height), 0.3, 20)
+      toolPlacedElement.sill = clamp(finite(selectElement('#window-sill').value, toolPlacedElement.sill), 0, 20)
+      toolPlacedElement.hasDivider = selectElement('#window-divider').value !== 'without'
       const toolAnchorWallRecord = appCtx.studioState.walls.find(
         (toolAnchorWall) => toolAnchorWall.id === toolPlacedElement.wallId,
       )
@@ -161,19 +153,11 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
         (toolPlacedElement.t = clampWindowT(toolAnchorWallRecord, toolPlacedElement, getPixelsPerMeter()))
     } else {
       if (selectedToolName === 'door') {
-        ;(toolPlacedElement.doorType = Object.hasOwn(doorTypeCatalog, selectElement('#door-type').value)
+        toolPlacedElement.doorType = Object.hasOwn(doorTypeCatalog, selectElement('#door-type').value)
           ? selectElement('#door-type').value
-          : 'solid'),
-          (toolPlacedElement.width = clamp(
-            finite(selectElement('#door-width').value, toolPlacedElement.width),
-            0.55,
-            20,
-          )),
-          (toolPlacedElement.height = clamp(
-            finite(selectElement('#door-height').value, toolPlacedElement.height),
-            1.8,
-            20,
-          ))
+          : 'solid'
+        toolPlacedElement.width = clamp(finite(selectElement('#door-width').value, toolPlacedElement.width), 0.55, 20)
+        toolPlacedElement.height = clamp(finite(selectElement('#door-height').value, toolPlacedElement.height), 1.8, 20)
         applyDoorOpeningInput(toolPlacedElement, selectElement('#door-default-opening'))
         const toolWindowWallRecord = appCtx.studioState.walls.find(
           (toolWindowWall) => toolWindowWall.id === toolPlacedElement.wallId,
@@ -182,16 +166,16 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
           (toolPlacedElement.t = clampWindowT(toolWindowWallRecord, toolPlacedElement, getPixelsPerMeter()))
       } else {
         if (selectedToolName === 'railing') {
-          ;(toolPlacedElement.width = clamp(
+          toolPlacedElement.width = clamp(
             finite(selectElement('#railing-width').value, toolPlacedElement.width),
             0.3,
             20,
-          )),
-            (toolPlacedElement.height = clamp(
-              finite(selectElement('#railing-height').value, toolPlacedElement.height),
-              0.5,
-              3,
-            ))
+          )
+          toolPlacedElement.height = clamp(
+            finite(selectElement('#railing-height').value, toolPlacedElement.height),
+            0.5,
+            3,
+          )
           const toolDoorWallRecord = appCtx.studioState.walls.find(
             (toolDoorWall) => toolDoorWall.id === toolPlacedElement.wallId,
           )
@@ -323,25 +307,24 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
               ? selectElement('#curtain-position').value
               : 'split'
             const curtainTrack = normalizeCurtainTrack(toolPlacedElement).curtainTrack
-            ;(toolPlacedElement.curtainForm =
-              selectElement('#curtain-form').value === 'roller' ? 'roller' : 'standard'),
-              Object.assign(
-                toolPlacedElement,
-                normalizeCurtainTrack({
-                  curtainForm: toolPlacedElement.curtainForm,
-                  curtainTrack: selectElement('#curtain-track').value,
-                  curtainCorner: selectElement('#curtain-corner').value,
-                  curtainLeftLength: selectElement('#curtain-left-length').value,
-                  curtainRightLength: selectElement('#curtain-right-length').value,
-                  curtainMeet: selectElement('#curtain-meet').value,
-                  curtainPreview: selectElement('#curtain-preview').value,
-                  curtainFabric: selectElement('#curtain-fabric').value,
-                }),
-              ),
-              curtainTrack !== 'straight' &&
-                toolPlacedElement.curtainTrack === 'straight' &&
-                (toolPlacedElement.depth = 0.18),
-              (toolPlacedElement.depth = curtainFootprintDepth(toolPlacedElement))
+            toolPlacedElement.curtainForm = selectElement('#curtain-form').value === 'roller' ? 'roller' : 'standard'
+            Object.assign(
+              toolPlacedElement,
+              normalizeCurtainTrack({
+                curtainForm: toolPlacedElement.curtainForm,
+                curtainTrack: selectElement('#curtain-track').value,
+                curtainCorner: selectElement('#curtain-corner').value,
+                curtainLeftLength: selectElement('#curtain-left-length').value,
+                curtainRightLength: selectElement('#curtain-right-length').value,
+                curtainMeet: selectElement('#curtain-meet').value,
+                curtainPreview: selectElement('#curtain-preview').value,
+                curtainFabric: selectElement('#curtain-fabric').value,
+              }),
+            )
+            curtainTrack !== 'straight' &&
+              toolPlacedElement.curtainTrack === 'straight' &&
+              (toolPlacedElement.depth = 0.18)
+            toolPlacedElement.depth = curtainFootprintDepth(toolPlacedElement)
           }
           if (
             (roundTableTypeSet.has(toolPlacedElement.type) &&
@@ -359,8 +342,8 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
               (() => {
                 const nextPillarShape = normalizePillarShape(selectElement('#pillar-shape').value),
                   previousPillarShape = normalizePillarShape(toolPlacedElement.pillarShape)
-                ;(toolPlacedElement.pillarShape = nextPillarShape),
-                  (toolPlacedElement.pillarAxis = normalizePillarAxis(selectElement('#pillar-axis').value))
+                toolPlacedElement.pillarShape = nextPillarShape
+                toolPlacedElement.pillarAxis = normalizePillarAxis(selectElement('#pillar-axis').value)
                 /** 刚切到「半圆」时把进深咬到半宽：真半圆的深度只能是半径，而占位框是 width × depth 的矩形 —— 进深留在 0.45 会把半径 0.225 的圆弧沿 Z 拉成半椭圆（深 = 直径），看上去像被压扁的桶。只在**切入**那一下就咬合；之后手动改进深仍是半椭圆（平面轮廓与 3D 同源）。 */
                 if (nextPillarShape !== 'semicircle' || previousPillarShape === 'semicircle') return
                 const snappedDepth = clamp(toolPlacedElement.width / 2, itemMinimumFootprint(toolPlacedElement.type), 8)
@@ -401,7 +384,7 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
             }))
           if (lampItemTypeSet.has(toolPlacedElement.type)) {
             const lightPreset = (lightPresetCatalog as any)[toolPlacedElement.type] || lightPresetCatalog.downlight
-            ;(toolPlacedElement.verticalRotation =
+            toolPlacedElement.verticalRotation =
               toolPlacedElement.type === 'striplight'
                 ? normalizeFullRotation(
                     selectElement('#item-vertical-rotation').value,
@@ -411,41 +394,41 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
                     finite(selectElement('#item-vertical-rotation').value, toolPlacedElement.verticalRotation || 0),
                     -90,
                     90,
-                  )),
-              // 手调安装倾斜 / 出光方向 → 自动落成「自定义角度」，安装方式下拉要跟着回刷。同一笔提交里换过安装方式时以安装方式为准（见 helper 的 `mountChanged`）。
-              toolPlacedElement.type === 'striplight' &&
-                (stripMountChanged = applyStripInspectorPose(
-                  toolPlacedElement,
-                  itemStripRollInput.value,
-                  itemLightSourceVisibleInput.checked,
-                  stripMountChanged,
-                )),
-              (toolPlacedElement.lightGroupId = appCtx.studioState.lightGroups.some(
-                (matchingLightGroup) => matchingLightGroup.id === selectElement('#light-group').value,
-              )
-                ? selectElement('#light-group').value
-                : getLightGroups().id),
-              (toolPlacedElement.lightTemperature = clamp(
-                finite(selectElement('#light-temperature').value, lightPreset.temperature),
-                2200,
-                6500,
-              )),
-              (toolPlacedElement.lightBrightness = clamp(
-                finite(selectElement('#light-brightness').value, lightPreset.brightness),
-                0,
-                100,
-              )),
-              (toolPlacedElement.lightRange = clamp(
-                finite(selectElement('#light-range').value, lightPreset.range),
-                0.5,
-                10,
-              )),
-              (toolPlacedElement.lightAngle = clamp(
-                finite(selectElement('#light-angle').value, lightPreset.angle),
-                15,
-                lightAngleLimitForType(toolPlacedElement.type),
-              )),
-              (toolPlacedElement.height = lampItemHeight(toolPlacedElement))
+                  )
+            // 手调安装倾斜 / 出光方向 → 自动落成「自定义角度」，安装方式下拉要跟着回刷。同一笔提交里换过安装方式时以安装方式为准（见 helper 的 `mountChanged`）。
+            toolPlacedElement.type === 'striplight' &&
+              (stripMountChanged = applyStripInspectorPose(
+                toolPlacedElement,
+                itemStripRollInput.value,
+                itemLightSourceVisibleInput.checked,
+                stripMountChanged,
+              ))
+            toolPlacedElement.lightGroupId = appCtx.studioState.lightGroups.some(
+              (matchingLightGroup) => matchingLightGroup.id === selectElement('#light-group').value,
+            )
+              ? selectElement('#light-group').value
+              : getLightGroups().id
+            toolPlacedElement.lightTemperature = clamp(
+              finite(selectElement('#light-temperature').value, lightPreset.temperature),
+              2200,
+              6500,
+            )
+            toolPlacedElement.lightBrightness = clamp(
+              finite(selectElement('#light-brightness').value, lightPreset.brightness),
+              0,
+              100,
+            )
+            toolPlacedElement.lightRange = clamp(
+              finite(selectElement('#light-range').value, lightPreset.range),
+              0.5,
+              10,
+            )
+            toolPlacedElement.lightAngle = clamp(
+              finite(selectElement('#light-angle').value, lightPreset.angle),
+              15,
+              lightAngleLimitForType(toolPlacedElement.type),
+            )
+            toolPlacedElement.height = lampItemHeight(toolPlacedElement)
           } else
             ['camera', 'presence', 'outdoor-camera'].includes(toolPlacedElement.type) &&
               (toolPlacedElement.verticalRotation = clamp(
@@ -475,15 +458,16 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
       syncCourtyardGates(appCtx.studioState.items, getPixelsPerMeter())),
     !validateSelectionChange(undoSnapshot))
   ) {
-    refreshStudioUi(true), refreshScopeItems(previewScope)
+    refreshStudioUi(true)
+    refreshScopeItems(previewScope)
     return
   }
-  applyPlacementChange(undoSnapshot),
-    (pillarDepthSnapped || stripMountChanged) && refreshStudioUi(false),
-    // 照射范围/光束角只存在于灯对象上，重建被推迟（手动预览）时不会有任何画面变化；这里补一次就地同步 + 重绘，让这两个参数提交即生效（非灯具时内部直接返回 0）。
-    syncLightShapeAndRepaint(appCtx, [toolPlacedElement]),
-    refreshScopeItems(previewScope),
-    markDocumentDirty()
+  applyPlacementChange(undoSnapshot)
+  ;(pillarDepthSnapped || stripMountChanged) && refreshStudioUi(false)
+  // 照射范围/光束角只存在于灯对象上，重建被推迟（手动预览）时不会有任何画面变化；这里补一次就地同步 + 重绘，让这两个参数提交即生效（非灯具时内部直接返回 0）。
+  syncLightShapeAndRepaint(appCtx, [toolPlacedElement])
+  refreshScopeItems(previewScope)
+  markDocumentDirty()
 }
 
 type SmartDisplayMount = 'tabletop' | 'wall'
@@ -538,9 +522,9 @@ export function setDrawingToolGroupOpen(
   const drawingToolToggle = drawingToolSection.querySelector('.drawing-tool-toggle')
   const drawingToolPanel = drawingToolSection.querySelector('.drawing-tool-buttons')
   if (!drawingToolToggle || !drawingToolPanel) return
-  drawingToolSection.classList.toggle('open', isDrawingToolGroupOpen),
-    (drawingToolPanel.hidden = !isDrawingToolGroupOpen),
-    drawingToolToggle.setAttribute('aria-expanded', String(isDrawingToolGroupOpen))
+  drawingToolSection.classList.toggle('open', isDrawingToolGroupOpen)
+  drawingToolPanel.hidden = !isDrawingToolGroupOpen
+  drawingToolToggle.setAttribute('aria-expanded', String(isDrawingToolGroupOpen))
 }
 
 export function closeDrawingToolGroups(runtime: StudioAppRuntime, drawingToolGroupToKeep: any = null) {
@@ -565,8 +549,8 @@ export function syncDrawingToolGroupStates(runtime: StudioAppRuntime) {
       }
       if (activeDrawingToolLabel?.textContent) activeDrawingToolBadge.append(activeDrawingToolLabel.textContent)
     }
-    ;(activeDrawingToolBadge.hidden = !activeDrawingToolButton),
-      drawingToolSection.classList.toggle('has-active', Boolean(activeDrawingToolButton))
+    activeDrawingToolBadge.hidden = !activeDrawingToolButton
+    drawingToolSection.classList.toggle('has-active', Boolean(activeDrawingToolButton))
   }
 }
 
@@ -588,37 +572,37 @@ export function selectStudioTool(runtime: StudioAppRuntime, toolId: any) {
   }
   const shouldWarnOpenWall =
     runtime.appCtx.activeToolName === 'wall' && toolId !== 'wall' && runtime.appCtx.wallSegmentCount > 0
-  ;(runtime.appCtx.activeToolName = toolId),
-    runtime.planPainter?.setTool(toolId),
-    (runtime.planCanvasElement.dataset.tool = toolId),
-    (runtime.planCanvasElement.style.cursor = '')
-  for (const toolButton of runtime.toolButtons)
-    toolButton.classList.toggle('active', toolButton.dataset.tool === toolId),
-      toolButton.setAttribute('aria-pressed', String(toolButton.dataset.tool === toolId))
+  runtime.appCtx.activeToolName = toolId
+  runtime.planPainter?.setTool(toolId)
+  runtime.planCanvasElement.dataset.tool = toolId
+  runtime.planCanvasElement.style.cursor = ''
+  for (const toolButton of runtime.toolButtons) {
+    toolButton.classList.toggle('active', toolButton.dataset.tool === toolId)
+    toolButton.setAttribute('aria-pressed', String(toolButton.dataset.tool === toolId))
+  }
   patchStudioFacadeState({ activeTool: toolId })
   // 换工具必须清空地面选区/分割线，否则分割线会跟着带到下一个工具里。
   resetFloorRegionToolIfLeaving(toolId)
   // 无条件安装（内部幂等）：这里加 `if` 会让 `selectStudioTool` 超复杂度基线。
   installFloorRegionToolBindings(runtime)
   patchStudioFacadeState({ floorRegion: floorRegionFacadeValue(0) })
-  runtime.closeDrawingToolGroups(),
-    runtime.syncDrawingToolGroupStates(),
-    ([runtime.activeToolLabel.textContent, runtime.toolHelpElement.textContent] =
-      runtime.appCtx.activeLibraryCategory === 'light' && toolId === 'select'
-        ? ['灯光编辑', '户型已锁定；框选多盏灯后可整体拖动，Shift 锁轴，Option/Alt 复制']
-        : runtime.appCtx.activeLibraryCategory === 'courtyard' && toolId === 'select'
-          ? ['庭院编辑', '其他对象已锁定；可选择、移动、框选庭院对象，切换分类恢复编辑']
-          : (runtime.toolHelpMessages as any)[toolId]),
-    (runtime.finishWallButton.hidden = toolId !== 'wall' || !runtime.appCtx.segmentStartPoint),
-    toolId !== 'wall' && runtime.refreshPreviewScene(),
-    toolId !== 'scale' && (runtime.appCtx.previewEndPoint = null),
-    (runtime.appCtx.snapHit = null),
-    (runtime.appCtx.windowPlacement = null),
-    (runtime.appCtx.doorPlacement = null),
-    (runtime.appCtx.railingPlacement = null),
-    runtime.refreshStudioView(),
-    shouldWarnOpenWall &&
-      runtime.showToast('当前墙线未闭合，不会生成地面；如果绘制的是隔墙，可以忽略此提醒。', 'warning')
+  runtime.closeDrawingToolGroups()
+  runtime.syncDrawingToolGroupStates()
+  ;[runtime.activeToolLabel.textContent, runtime.toolHelpElement.textContent] =
+    runtime.appCtx.activeLibraryCategory === 'light' && toolId === 'select'
+      ? ['灯光编辑', '户型已锁定；框选多盏灯后可整体拖动，Shift 锁轴，Option/Alt 复制']
+      : runtime.appCtx.activeLibraryCategory === 'courtyard' && toolId === 'select'
+        ? ['庭院编辑', '其他对象已锁定；可选择、移动、框选庭院对象，切换分类恢复编辑']
+        : (runtime.toolHelpMessages as any)[toolId]
+  runtime.finishWallButton.hidden = toolId !== 'wall' || !runtime.appCtx.segmentStartPoint
+  toolId !== 'wall' && runtime.refreshPreviewScene()
+  toolId !== 'scale' && (runtime.appCtx.previewEndPoint = null)
+  runtime.appCtx.snapHit = null
+  runtime.appCtx.windowPlacement = null
+  runtime.appCtx.doorPlacement = null
+  runtime.appCtx.railingPlacement = null
+  runtime.refreshStudioView()
+  shouldWarnOpenWall && runtime.showToast('当前墙线未闭合，不会生成地面；如果绘制的是隔墙，可以忽略此提醒。', 'warning')
 }
 
 export function ensureCalibrationReady(runtime: StudioAppRuntime, fallbackToolId = 'scale') {
@@ -662,63 +646,63 @@ export function clearSelection(runtime: StudioAppRuntime) {
           .filter((itemDrawingEntry: any) => itemDrawingEntry.kind === 'item')
           .map((itemDrawing: any) => itemDrawing.id),
       )
-    ;(runtime.appCtx.studioState.walls = runtime.appCtx.studioState.walls.filter(
+    runtime.appCtx.studioState.walls = runtime.appCtx.studioState.walls.filter(
       (removedWall) => !clearSelectionWallIdSet.has(removedWall.id),
-    )),
-      (runtime.appCtx.studioState.windows = runtime.appCtx.studioState.windows.filter(
-        (windowItem) => !windowIdSet.has(windowItem.id) && !clearSelectionWallIdSet.has(windowItem.wallId),
-      )),
-      (runtime.appCtx.studioState.doors = runtime.appCtx.studioState.doors.filter(
-        (doorItem) => !doorIdSet.has(doorItem.id) && !clearSelectionWallIdSet.has(doorItem.wallId),
-      )),
-      (runtime.appCtx.studioState.railings = runtime.appCtx.studioState.railings.filter(
-        (railingItem) => !railingIdSet.has(railingItem.id) && !clearSelectionWallIdSet.has(railingItem.wallId),
-      )),
-      (runtime.appCtx.studioState.items = runtime.appCtx.studioState.items.filter(
-        (removedItem) => !itemIdSet.has(removedItem.id),
-      )),
-      clearSelectionWallIdSet.size && runtime.rebuildWallIndex(),
-      runtime.refreshSelection(),
-      runtime.refreshScopeItems(currentPreviewScope),
-      runtime.markDocumentDirty()
+    )
+    runtime.appCtx.studioState.windows = runtime.appCtx.studioState.windows.filter(
+      (windowItem) => !windowIdSet.has(windowItem.id) && !clearSelectionWallIdSet.has(windowItem.wallId),
+    )
+    runtime.appCtx.studioState.doors = runtime.appCtx.studioState.doors.filter(
+      (doorItem) => !doorIdSet.has(doorItem.id) && !clearSelectionWallIdSet.has(doorItem.wallId),
+    )
+    runtime.appCtx.studioState.railings = runtime.appCtx.studioState.railings.filter(
+      (railingItem) => !railingIdSet.has(railingItem.id) && !clearSelectionWallIdSet.has(railingItem.wallId),
+    )
+    runtime.appCtx.studioState.items = runtime.appCtx.studioState.items.filter(
+      (removedItem) => !itemIdSet.has(removedItem.id),
+    )
+    clearSelectionWallIdSet.size && runtime.rebuildWallIndex()
+    runtime.refreshSelection()
+    runtime.refreshScopeItems(currentPreviewScope)
+    runtime.markDocumentDirty()
     return
   }
   const selectedObject = runtime.getSelectedObject()
   if (!selectedObject || !runtime.appCtx.selectedItem) return
   const currentPreviewScope = runtime.getCurrentPreviewScope()
-  runtime.deselectAll(),
-    runtime.appCtx.selectedItem.kind === 'wall'
-      ? ((runtime.appCtx.studioState.walls = runtime.appCtx.studioState.walls.filter(
-          (wallById) => wallById.id !== selectedObject.id,
-        )),
-        (runtime.appCtx.studioState.windows = runtime.appCtx.studioState.windows.filter(
-          (windowByWallId) => windowByWallId.wallId !== selectedObject.id,
-        )),
-        (runtime.appCtx.studioState.doors = runtime.appCtx.studioState.doors.filter(
-          (doorByWallId) => doorByWallId.wallId !== selectedObject.id,
-        )),
-        (runtime.appCtx.studioState.railings = runtime.appCtx.studioState.railings.filter(
-          (railingByWallId) => railingByWallId.wallId !== selectedObject.id,
-        )),
-        runtime.rebuildWallIndex())
-      : runtime.appCtx.selectedItem.kind === 'window'
-        ? (runtime.appCtx.studioState.windows = runtime.appCtx.studioState.windows.filter(
-            (windowById) => windowById.id !== selectedObject.id,
+  runtime.deselectAll()
+  runtime.appCtx.selectedItem.kind === 'wall'
+    ? ((runtime.appCtx.studioState.walls = runtime.appCtx.studioState.walls.filter(
+        (wallById) => wallById.id !== selectedObject.id,
+      )),
+      (runtime.appCtx.studioState.windows = runtime.appCtx.studioState.windows.filter(
+        (windowByWallId) => windowByWallId.wallId !== selectedObject.id,
+      )),
+      (runtime.appCtx.studioState.doors = runtime.appCtx.studioState.doors.filter(
+        (doorByWallId) => doorByWallId.wallId !== selectedObject.id,
+      )),
+      (runtime.appCtx.studioState.railings = runtime.appCtx.studioState.railings.filter(
+        (railingByWallId) => railingByWallId.wallId !== selectedObject.id,
+      )),
+      runtime.rebuildWallIndex())
+    : runtime.appCtx.selectedItem.kind === 'window'
+      ? (runtime.appCtx.studioState.windows = runtime.appCtx.studioState.windows.filter(
+          (windowById) => windowById.id !== selectedObject.id,
+        ))
+      : runtime.appCtx.selectedItem.kind === 'door'
+        ? (runtime.appCtx.studioState.doors = runtime.appCtx.studioState.doors.filter(
+            (doorById) => doorById.id !== selectedObject.id,
           ))
-        : runtime.appCtx.selectedItem.kind === 'door'
-          ? (runtime.appCtx.studioState.doors = runtime.appCtx.studioState.doors.filter(
-              (doorById) => doorById.id !== selectedObject.id,
+        : runtime.appCtx.selectedItem.kind === 'railing'
+          ? (runtime.appCtx.studioState.railings = runtime.appCtx.studioState.railings.filter(
+              (railingById) => railingById.id !== selectedObject.id,
             ))
-          : runtime.appCtx.selectedItem.kind === 'railing'
-            ? (runtime.appCtx.studioState.railings = runtime.appCtx.studioState.railings.filter(
-                (railingById) => railingById.id !== selectedObject.id,
-              ))
-            : (runtime.appCtx.studioState.items = runtime.appCtx.studioState.items.filter(
-                (excludedItem) => excludedItem.id !== selectedObject.id,
-              )),
-    runtime.refreshSelection(),
-    runtime.refreshScopeItems(currentPreviewScope),
-    runtime.markDocumentDirty()
+          : (runtime.appCtx.studioState.items = runtime.appCtx.studioState.items.filter(
+              (excludedItem) => excludedItem.id !== selectedObject.id,
+            ))
+  runtime.refreshSelection()
+  runtime.refreshScopeItems(currentPreviewScope)
+  runtime.markDocumentDirty()
 }
 
 /** 落台（拖动松手 / 新建物件 / 属性面板的「贴合台面」共用的唯一入口）。用户把吸附关掉是不想要「拖到哪都自动吸」，不是禁止「点一下贴上去」。 */
@@ -806,30 +790,30 @@ export function duplicateSelection(runtime: StudioAppRuntime) {
       x: sourceItem.x + duplicateOffset,
       y: sourceItem.y + duplicateOffset,
     }))
-  remapCourtyardAttachments(duplicateItems, duplicateClones),
-    duplicateClones.some((clonedItem) => clonedItem.trialSupport) && remapSupports(duplicateItems, duplicateClones),
-    runtime.pushUndoEntry(duplicateClones),
-    runtime.appCtx.studioState.items.push(...duplicateClones),
-    runtime.validateSelectionChange(undoSnapshot) &&
-      (runtime.applyPlacementChange(undoSnapshot),
-      duplicateClones.length === 1
-        ? runtime.selectSceneObject('item', duplicateClones[0].id)
-        : ((runtime.appCtx.selectedItem = null),
-          (runtime.appCtx.selectedItems = duplicateClones.map((clonedItem) => ({
-            kind: 'item',
-            id: clonedItem.id,
-          })))),
-      runtime.refreshScopeItems(
-        runtime.classifySelectionScope(
-          duplicateClones.map((clonedItemRecord) => ({
-            kind: 'item',
-            id: clonedItemRecord.id,
-          })),
-        ),
+  remapCourtyardAttachments(duplicateItems, duplicateClones)
+  duplicateClones.some((clonedItem) => clonedItem.trialSupport) && remapSupports(duplicateItems, duplicateClones)
+  runtime.pushUndoEntry(duplicateClones)
+  runtime.appCtx.studioState.items.push(...duplicateClones)
+  runtime.validateSelectionChange(undoSnapshot) &&
+    (runtime.applyPlacementChange(undoSnapshot),
+    duplicateClones.length === 1
+      ? runtime.selectSceneObject('item', duplicateClones[0].id)
+      : ((runtime.appCtx.selectedItem = null),
+        (runtime.appCtx.selectedItems = duplicateClones.map((clonedItem) => ({
+          kind: 'item',
+          id: clonedItem.id,
+        })))),
+    runtime.refreshScopeItems(
+      runtime.classifySelectionScope(
+        duplicateClones.map((clonedItemRecord) => ({
+          kind: 'item',
+          id: clonedItemRecord.id,
+        })),
       ),
-      runtime.markDocumentDirty(),
-      runtime.syncStudioClipboardFacade(),
-      runtime.showToast('已复制 ' + duplicateClones.length + ' 个物件。'))
+    ),
+    runtime.markDocumentDirty(),
+    runtime.syncStudioClipboardFacade(),
+    runtime.showToast('已复制 ' + duplicateClones.length + ' 个物件。'))
 }
 
 export function collectSelectedPlanItems(runtime: StudioAppRuntime) {
@@ -854,7 +838,7 @@ export function mirrorSelection(runtime: StudioAppRuntime) {
     structuredClone(mirroredSourceItem),
   )
   const activeFloor = runtime.getActiveFloor()
-  ;(runtime.appCtx.clipboardSourceFloor = {
+  runtime.appCtx.clipboardSourceFloor = {
     id: activeFloor.id,
     originX: activeFloor.originX,
     originY: activeFloor.originY,
@@ -864,10 +848,10 @@ export function mirrorSelection(runtime: StudioAppRuntime) {
     scene: {
       calibration: structuredClone(runtime.appCtx.studioState.calibration),
     },
-  }),
-    (runtime.appCtx.pasteOffsetFactor = 0),
-    runtime.syncStudioClipboardFacade(),
-    runtime.showToast('已复制 ' + runtime.appCtx.clipboardItems.length + ' 个物件，按 ⌘/Ctrl+V 粘贴。')
+  }
+  runtime.appCtx.pasteOffsetFactor = 0
+  runtime.syncStudioClipboardFacade()
+  runtime.showToast('已复制 ' + runtime.appCtx.clipboardItems.length + ' 个物件，按 ⌘/Ctrl+V 粘贴。')
 }
 
 export function rotateSelection(runtime: StudioAppRuntime) {
@@ -925,29 +909,29 @@ export function rotateSelection(runtime: StudioAppRuntime) {
           }
         : {}),
     }))
-  remapCourtyardAttachments(runtime.appCtx.clipboardItems, movedClones),
-    movedClones.some((clonedItem: any) => clonedItem.trialSupport) &&
-      remapSupports(runtime.appCtx.clipboardItems, movedClones),
-    runtime.pushUndoEntry(movedClones),
-    runtime.appCtx.studioState.items.push(...movedClones),
-    runtime.validateSelectionChange(undoSnapshot) &&
-      (runtime.applyPlacementChange(undoSnapshot),
-      movedClones.length === 1
-        ? runtime.selectSceneObject('item', movedClones[0].id)
-        : ((runtime.appCtx.selectedItem = null),
-          (runtime.appCtx.selectedItems = movedClones.map((movedItem: any) => ({
-            kind: 'item',
-            id: movedItem.id,
-          })))),
-      runtime.refreshScopeItems(
-        runtime.classifySelectionScope(
-          movedClones.map((movedItemRecord: any) => ({
-            kind: 'item',
-            id: movedItemRecord.id,
-          })),
-        ),
+  remapCourtyardAttachments(runtime.appCtx.clipboardItems, movedClones)
+  movedClones.some((clonedItem: any) => clonedItem.trialSupport) &&
+    remapSupports(runtime.appCtx.clipboardItems, movedClones)
+  runtime.pushUndoEntry(movedClones)
+  runtime.appCtx.studioState.items.push(...movedClones)
+  runtime.validateSelectionChange(undoSnapshot) &&
+    (runtime.applyPlacementChange(undoSnapshot),
+    movedClones.length === 1
+      ? runtime.selectSceneObject('item', movedClones[0].id)
+      : ((runtime.appCtx.selectedItem = null),
+        (runtime.appCtx.selectedItems = movedClones.map((movedItem: any) => ({
+          kind: 'item',
+          id: movedItem.id,
+        })))),
+    runtime.refreshScopeItems(
+      runtime.classifySelectionScope(
+        movedClones.map((movedItemRecord: any) => ({
+          kind: 'item',
+          id: movedItemRecord.id,
+        })),
       ),
-      runtime.markDocumentDirty(),
-      runtime.syncStudioClipboardFacade(),
-      runtime.showToast('已粘贴 ' + movedClones.length + ' 个物件。'))
+    ),
+    runtime.markDocumentDirty(),
+    runtime.syncStudioClipboardFacade(),
+    runtime.showToast('已粘贴 ' + movedClones.length + ' 个物件。'))
 }

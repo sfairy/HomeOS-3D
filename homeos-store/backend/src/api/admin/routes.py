@@ -5,13 +5,13 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta
-from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import and_, case, func, select
 from sqlalchemy.orm import Session
 
 from ...commerce import coupons, fulfill, money, referrals
+from ...commerce import site_settings as site_config
 from ...commerce.order_status import (
     FULFILLABLE_STATUSES as ORDER_FULFILLABLE_STATUSES,
 )
@@ -32,6 +32,7 @@ from ...core.models import (
     Entitlement,
     License,
     Order,
+    OrderRefund,
     Product,
     ReferralWallet,
     ReferralWithdrawal,
@@ -41,7 +42,6 @@ from ...core.schemas import (
     AdminWalletAdjustRequest,
 )
 from ...infra import incidents
-from ...ops import site_settings as site_config
 from ...payments.sweeper import sweep_status
 
 logger = logging.getLogger("src.admin")
@@ -64,10 +64,8 @@ from .admin_deps import (
     PAID_MONEY_STATUSES,
     _admin_actor,
     _audit,
-    _billable_money_clause,
     _license_detail,
     _naive_utc,
-    _window_money,
 )
 
 router = APIRouter(prefix="/store-admin/v1", tags=["admin"])
@@ -78,45 +76,97 @@ def _scalar_count(session: Session, statement) -> int:
     return int(session.execute(statement).scalar_one() or 0)
 
 
+def _scalar_counts(session: Session, statements: list) -> list[int]:
+    """将多条独立计数收进一次往返执行（每条仍是标量子查询，语义与逐条一致）。"""
+    if not statements:
+        return []
+    row = session.execute(select(*[statement.scalar_subquery() for statement in statements])).one()
+    return [int(value or 0) for value in row]
+
+
+def _overview_windows(session: Session, moment: datetime) -> list[dict]:
+    """一次聚合算出全部时间窗的收款/退款/人工补记（替代 3 个窗口各 3 条 SQL）。"""
+    windows = [(key, moment - span) for key, span in _OVERVIEW_WINDOWS]
+    order_columns = []
+    for _key, since in windows:
+        billable = and_(Order.paid_at >= since, Order.manual_settlement.is_(False))
+        manual = and_(Order.paid_at >= since, Order.manual_settlement.is_(True))
+        order_columns.extend(
+            [
+                func.coalesce(func.sum(case((billable, Order.amount_cents), else_=0)), 0),
+                func.coalesce(func.sum(case((billable, Order.id), else_=0)), 0),
+                func.coalesce(func.sum(case((manual, Order.amount_cents), else_=0)), 0),
+                func.coalesce(func.sum(case((manual, Order.id), else_=0)), 0),
+            ]
+        )
+    order_row = session.execute(
+        select(*order_columns).where(
+            Order.paid_at.is_not(None),
+            Order.status.in_(PAID_MONEY_STATUSES),
+        )
+    ).one()
+    refund_columns = []
+    for _key, since in windows:
+        refund_condition = and_(OrderRefund.created_at >= since, Order.manual_settlement.is_(False))
+        refund_columns.append(
+            func.coalesce(func.sum(case((refund_condition, OrderRefund.amount_cents), else_=0)), 0)
+        )
+    refund_row = session.execute(
+        select(*refund_columns)
+        .join(Order, Order.id == OrderRefund.order_id)
+        .where(OrderRefund.status == "succeeded", Order.manual_settlement.is_(False))
+    ).one()
+    buckets = []
+    for index, (key, _since) in enumerate(windows):
+        gross = int(order_row[index * 4] or 0)
+        paid_orders = int(order_row[index * 4 + 1] or 0)
+        manual_cents = int(order_row[index * 4 + 2] or 0)
+        manual_orders = int(order_row[index * 4 + 3] or 0)
+        refunded = int(refund_row[index] or 0)
+        buckets.append(
+            {
+                "key": key,
+                "grossCents": gross,
+                "refundCents": refunded,
+                "netCents": gross - refunded,
+                "paidOrders": paid_orders,
+                "manualCents": manual_cents,
+                "manualOrders": manual_orders,
+            }
+        )
+    return buckets
+
+
 def _overview_revenue(session: Session, moment: datetime) -> dict:
     """营收总览：累计收款 / 退款 / 人工补记，以及各时间窗的净现金流。"""
-    total_gross = _scalar_count(
-        session,
-        select(func.coalesce(func.sum(Order.amount_cents), 0)).where(
-            Order.paid_at.is_not(None),
-            Order.status.in_(PAID_MONEY_STATUSES),
-            _billable_money_clause(),
-        ),
+    billable = and_(
+        Order.paid_at.is_not(None),
+        Order.status.in_(PAID_MONEY_STATUSES),
+        Order.manual_settlement.is_(False),
     )
-    total_refunded = _scalar_count(
-        session,
-        select(func.coalesce(func.sum(Order.refund_amount_cents), 0)).where(
-            Order.paid_at.is_not(None),
-            Order.status.in_(PAID_MONEY_STATUSES),
-            _billable_money_clause(),
-        ),
+    manual = and_(
+        Order.paid_at.is_not(None),
+        Order.status.in_(PAID_MONEY_STATUSES),
+        Order.manual_settlement.is_(True),
     )
-    total_manual = _scalar_count(
-        session,
-        select(func.coalesce(func.sum(Order.amount_cents), 0)).where(
-            Order.paid_at.is_not(None),
-            Order.status.in_(PAID_MONEY_STATUSES),
-            Order.manual_settlement.is_(True),
-        ),
-    )
-    revenue: dict[str, Any] = {
+    total_row = session.execute(
+        select(
+            func.coalesce(func.sum(case((billable, Order.amount_cents), else_=0)), 0),
+            func.coalesce(func.sum(case((billable, Order.refund_amount_cents), else_=0)), 0),
+            func.coalesce(func.sum(case((manual, Order.amount_cents), else_=0)), 0),
+        ).where(Order.paid_at.is_not(None), Order.status.in_(PAID_MONEY_STATUSES))
+    ).one()
+    total_gross = int(total_row[0] or 0)
+    total_refunded = int(total_row[1] or 0)
+    total_manual = int(total_row[2] or 0)
+    return {
         "totalCents": total_gross - total_refunded,
         "totalGrossCents": total_gross,
         "totalRefundCents": total_refunded,
         "totalManualCents": total_manual,
         "currency": "CNY",
-        "windows": [],
+        "windows": _overview_windows(session, moment),
     }
-    for window_key, window_span in _OVERVIEW_WINDOWS:
-        bucket = _window_money(session, moment - window_span)
-        bucket["key"] = window_key
-        revenue["windows"].append(bucket)
-    return revenue
 
 
 def _overview_funnel(session: Session) -> list[dict]:
@@ -160,22 +210,18 @@ def _overview_referral(session: Session) -> tuple[dict, int]:
             func.coalesce(func.sum(ReferralWithdrawal.points_centi), 0),
             func.coalesce(func.sum(ReferralWithdrawal.fee_points_centi), 0),
             func.coalesce(func.sum(ReferralWithdrawal.net_points_centi), 0),
+            select(func.count(ReferralWallet.id)).scalar_subquery(),
+            select(func.coalesce(func.sum(ReferralWallet.balance_centi), 0)).scalar_subquery(),
+            select(func.coalesce(func.sum(ReferralWallet.frozen_centi), 0)).scalar_subquery(),
         ).where(ReferralWithdrawal.status == "pending")
-    ).one()
-    wallet_row = session.execute(
-        select(
-            func.count(ReferralWallet.id),
-            func.coalesce(func.sum(ReferralWallet.balance_centi), 0),
-            func.coalesce(func.sum(ReferralWallet.frozen_centi), 0),
-        )
     ).one()
     pending_withdrawals = int(pending_withdrawal_rows[0] or 0)
     referral = {
-        "wallets": int(wallet_row[0] or 0),
-        "balancePoints": money.format_centi(wallet_row[1] or 0),
-        "frozenPoints": money.format_centi(wallet_row[2] or 0),
+        "wallets": int(pending_withdrawal_rows[4] or 0),
+        "balancePoints": money.format_centi(pending_withdrawal_rows[5] or 0),
+        "frozenPoints": money.format_centi(pending_withdrawal_rows[6] or 0),
         "availablePoints": money.format_centi(
-            int(wallet_row[1] or 0) - int(wallet_row[2] or 0)
+            int(pending_withdrawal_rows[5] or 0) - int(pending_withdrawal_rows[6] or 0)
         ),
         # 与 frozenPoints 同口径（总额），两者应当相等。
         "pendingWithdrawalPoints": money.format_centi(pending_withdrawal_rows[1] or 0),
@@ -189,21 +235,32 @@ def _overview_attention(
     session: Session, moment: datetime, pending_withdrawals: int
 ) -> tuple[dict, list[License], list[Product]]:
     """待处理事项计数，附带即将到期的授权与低库存商品（各取前 20 条）。"""
-    awaiting_fulfillment = _scalar_count(
-        session,
-        select(func.count(Order.id)).where(
-            Order.status == "paid", Order.fulfillment_mode == "automatic"
+    order_count_columns = [
+        func.coalesce(
+            func.sum(
+                case(
+                    (
+                        and_(Order.status == "paid", Order.fulfillment_mode == "automatic"),
+                        1,
+                    ),
+                    else_=0,
+                )
+            ),
+            0,
         ),
-    )
+        *[
+            func.coalesce(func.sum(case((Order.status == status, 1), else_=0)), 0)
+            for status in ORDER_ATTENTION_STATUSES
+        ],
+        func.coalesce(func.sum(case((Order.needs_review.is_(True), 1), else_=0)), 0),
+    ]
+    order_counts = session.execute(select(*order_count_columns)).one()
+    awaiting_fulfillment = int(order_counts[0] or 0)
     attention_counts = {
-        status: _scalar_count(
-            session, select(func.count(Order.id)).where(Order.status == status)
-        )
-        for status in ORDER_ATTENTION_STATUSES
+        status: int(order_counts[index + 1] or 0)
+        for index, status in enumerate(ORDER_ATTENTION_STATUSES)
     }
-    needs_review = _scalar_count(
-        session, select(func.count(Order.id)).where(Order.needs_review.is_(True))
-    )
+    needs_review = int(order_counts[-1] or 0)
     expiring_licenses = list(
         session.scalars(
             select(License)
@@ -284,28 +341,42 @@ def overview(session: DbSession, _admin: AdminAccount, settings: SettingsDep) ->
         session, moment, pending_withdrawals
     )
 
+    (
+        accounts_count,
+        products_count,
+        licenses_count,
+        active_licenses_count,
+        pending_orders_count,
+        fulfilled_orders_count,
+        entitlements_count,
+        active_entitlements_count,
+        device_bindings_count,
+    ) = _scalar_counts(
+        session,
+        [
+            select(func.count(Account.id)),
+            select(func.count(Product.id)),
+            select(func.count(License.id)),
+            select(func.count(License.id)).where(License.active.is_(True)),
+            select(func.count(Order.id)).where(Order.status == "pending"),
+            select(func.count(Order.id)).where(Order.status == "fulfilled"),
+            select(func.count(Entitlement.id)),
+            select(func.count(Entitlement.id)).where(Entitlement.active.is_(True)),
+            select(func.count(DeviceBinding.id)).where(DeviceBinding.live_clause()),
+        ],
+    )
     return {
-        "accounts": _scalar_count(session, select(func.count(Account.id))),
-        "products": _scalar_count(session, select(func.count(Product.id))),
-        "licenses": _scalar_count(session, select(func.count(License.id))),
-        "activeLicenses": _scalar_count(
-            session, select(func.count(License.id)).where(License.active.is_(True))
-        ),
-        "pendingOrders": _scalar_count(
-            session, select(func.count(Order.id)).where(Order.status == "pending")
-        ),
-        "fulfilledOrders": _scalar_count(
-            session, select(func.count(Order.id)).where(Order.status == "fulfilled")
-        ),
-        "entitlements": _scalar_count(session, select(func.count(Entitlement.id))),
-        "activeEntitlements": _scalar_count(
-            session, select(func.count(Entitlement.id)).where(Entitlement.active.is_(True))
-        ),
+        "accounts": accounts_count,
+        "products": products_count,
+        "licenses": licenses_count,
+        "activeLicenses": active_licenses_count,
+        "pendingOrders": pending_orders_count,
+        "fulfilledOrders": fulfilled_orders_count,
+        "entitlements": entitlements_count,
+        "activeEntitlements": active_entitlements_count,
         "revenueCents": revenue["totalCents"],
         "pendingWithdrawals": pending_withdrawals,
-        "deviceBindings": _scalar_count(
-            session, select(func.count(DeviceBinding.id)).where(DeviceBinding.live_clause())
-        ),
+        "deviceBindings": device_bindings_count,
         "serverTime": iso_z(moment),
         "maintenanceMode": bool(setting.maintenance_mode),
         "paymentSweep": sweep_status(),
@@ -560,12 +631,6 @@ def admin_adjust_wallet(
         "frozen": money.format_centi(wallet.frozen_centi),
         "ledgerId": entry.id,
     }
-
-
-router.include_router(admin_products.router_extra)
-
-
-router.include_router(admin_bindings.router_extra)
 
 
 router.include_router(admin_ops.router)

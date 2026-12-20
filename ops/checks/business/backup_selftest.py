@@ -475,9 +475,9 @@ def _backup_preflight_099() -> None:
     ensure_repo_on_path()
 
     from homeos.backend.src.domains.backup import business_backup
-    from homeos.backend.src.domains.studio3d.projects import schema as _studio_schema  # noqa: F401
-    from homeos.backend.src.domains.ui_config import models as _ui_models  # noqa: F401
-    from homeos.backend.src.platform.core.db import models as _models  # noqa: F401
+    from homeos.backend.src.domains.studio3d.projects import schema as _studio_schema  # pyright: ignore[reportUnusedImport]  # noqa: F401
+    from homeos.backend.src.domains.ui_config import models as _ui_models  # pyright: ignore[reportUnusedImport]  # noqa: F401
+    from homeos.backend.src.platform.core.db import models as _models  # pyright: ignore[reportUnusedImport]  # noqa: F401
     from homeos.backend.src.platform.core.db.database import Base
 
     settings = SimpleNamespace(frontend_dir=ROOT / "homeos" / "frontend")

@@ -23,6 +23,7 @@ from .voice_alerts import (
 )
 from .voice_command_execute import VoiceCommandExecuteDeps, execute_voice_command
 from .voice_commands import DEFAULT_WHOLE_HOME_VOICE_COMMANDS
+from .voice_config import voice_config
 from .voice_stt import (
     VoiceSttConfig,
     VoiceSttDeps,
@@ -31,7 +32,6 @@ from .voice_stt import (
     transcribe_voice_audio,
 )
 from ..app_config.room_meta import resolve_voice_rooms
-from ...platform.core.config_sections import config_section
 
 logger = logging.getLogger("homeos.awareness.voice")
 
@@ -68,7 +68,7 @@ class VoiceService:
 
     # 配置访问
     def _voice(self) -> dict[str, Any]:
-        return config_section(self._app_config, "voice")
+        return voice_config(self._app_config)
 
     def _stt_config(self) -> VoiceSttConfig:
         voice = self._voice()

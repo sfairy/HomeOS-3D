@@ -30,7 +30,10 @@ type LtcRenderer = { extensions?: { has?(name: string): boolean } }
 let initialized = false
 
 export function stripLightLtcTextures(THREE: LtcThree, renderer: LtcRenderer | null | undefined) {
-  if (!initialized) RectAreaLightUniformsLib.init(), (initialized = true)
+  if (!initialized) {
+    RectAreaLightUniformsLib.init()
+    initialized = true
+  }
   const floatLinear = renderer?.extensions?.has?.('OES_texture_float_linear') === true,
     library = THREE.UniformsLib
   return {
@@ -130,15 +133,15 @@ export function createStripRectAreaLight(item: StripLightLike & { id: string }, 
     onIntensity = stripLightIntensity(item, context.isEmbedStage),
     light = new THREE.RectAreaLight(context.colorHex, context.isOn ? onIntensity : 0, emitLength, emitWidth)
   applyStripPose(light, item)
-  ;(light.visible = context.isOn),
-    (light.userData.lightItemId = item.id),
-    (light.userData.lightGroupId = context.groupId),
-    (light.userData.lightFloorId = context.floorId),
-    (light.userData.lightType = 'striplight'),
-    (light.userData.lightSourceType = 'continuous-area-strip'),
-    (light.userData.lightOnIntensity = onIntensity),
-    (light.userData.stripFullIntensity = stripLuminance(item)),
-    (light.userData.stripInfluenceRadius = stripInfluenceRadius(item))
+  light.visible = context.isOn
+  light.userData.lightItemId = item.id
+  light.userData.lightGroupId = context.groupId
+  light.userData.lightFloorId = context.floorId
+  light.userData.lightType = 'striplight'
+  light.userData.lightSourceType = 'continuous-area-strip'
+  light.userData.lightOnIntensity = onIntensity
+  light.userData.stripFullIntensity = stripLuminance(item)
+  light.userData.stripInfluenceRadius = stripInfluenceRadius(item)
   context.isEmbedStage && (light.userData.regionFullIntensity = stripLuminance(item))
   return light
 }
@@ -182,16 +185,20 @@ export function addStripFixture(
     fixtureMaterial = new THREE.MeshBasicMaterial({ color: STRIP_FIXTURE_OFF_COLOR, toneMapped: false }),
     fixture = new THREE.Mesh(new THREE.BoxGeometry(emitLength, fixtureWidth, STRIP_FIXTURE_THICKNESS), fixtureMaterial)
   applyStripPose(poseGroup, item)
-  ;(poseGroup.userData.exportRole = 'light-fixture'), (poseGroup.userData.stripFixtureRoot = true)
+  poseGroup.userData.exportRole = 'light-fixture'
+  poseGroup.userData.stripFixtureRoot = true
   // 本体贴着安装面，发光面在它前方 4 mm：本体不挡自己的光。
   fixture.position.set(0, 0, STRIP_FIXTURE_THICKNESS / 2 + 0.004)
-  ;(fixture.visible = options.showFixture),
-    (fixture.castShadow = false),
-    (fixture.receiveShadow = false),
-    (fixture.userData.stripFixture = true),
-    (fixture.userData.stripFixtureItemId = item.id)
+  fixture.visible = options.showFixture
+  fixture.castShadow = false
+  fixture.receiveShadow = false
+  fixture.userData.stripFixture = true
+  fixture.userData.stripFixtureItemId = item.id
   // 面光只在开灯（或预览）时才建；没建就是关灯，本体保持暗灰，开灯会整体重建。
-  if (light) (light.userData.stripFixture = fixture), syncStripFixture(light)
+  if (light) {
+    light.userData.stripFixture = fixture
+    syncStripFixture(light)
+  }
   poseGroup.add(fixture)
   if (options.showArrow)
     poseGroup.add(createStripArrow(options.colorHex, emitLength, emitWidth, options.configurePreview))
@@ -208,16 +215,17 @@ function createStripArrow(colorHex: number, emitLength: number, emitWidth: numbe
       new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9, depthWrite: false }),
     ),
     arrowOffsets = emitLength > 1 ? [-emitLength * 0.35, 0, emitLength * 0.35] : [0]
-  ;(arrowGroup.userData.exportRole = 'light-source-preview'), (arrowGroup.userData.lightSourcePreview = true)
+  arrowGroup.userData.exportRole = 'light-source-preview'
+  arrowGroup.userData.lightSourcePreview = true
   arrowGroup.add(configurePreview(outline))
   for (const offsetX of arrowOffsets) {
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.22, 8), material),
       head = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.09, 12), material)
     // 圆柱 / 圆锥默认沿 +Y，绕 X 转 −90° 后指向 −Z（出光方向）。
-    ;(shaft.rotation.x = head.rotation.x = -Math.PI / 2),
-      shaft.position.set(offsetX, 0, -0.11),
-      head.position.set(offsetX, 0, -0.265),
-      arrowGroup.add(configurePreview(shaft), configurePreview(head))
+    shaft.rotation.x = head.rotation.x = -Math.PI / 2
+    shaft.position.set(offsetX, 0, -0.11)
+    head.position.set(offsetX, 0, -0.265)
+    arrowGroup.add(configurePreview(shaft), configurePreview(head))
   }
   return arrowGroup
 }
@@ -718,9 +726,11 @@ function paintStripRow(
   data.fill(0, base, base + STRIP_VISIBILITY_WIDTH * 4)
   origins.forEach(([x, z], index) => {
     const header = base + index * 2
-    ;(data[header] = x), (data[header + 1] = z)
+    data[header] = x
+    data[header + 1] = z
   })
-  ;(data[base + 6] = origins.length), (data[base + 7] = radius)
+  data[base + 6] = origins.length
+  data[base + 7] = radius
   for (let bin = 0; bin < STRIP_VISIBILITY_ANGLES; bin++) {
     const angle = stripBinAngle(bin),
       dirX = Math.cos(angle),
@@ -740,7 +750,8 @@ function floorSegments(record: FloorRecord | undefined, scratch: Scratch, invali
   if (!record?.meshes.length) return null
   const signature = meshesSignature(record.meshes)
   if (!record.segments || record.signature !== signature) {
-    ;(record.segments = collectStackedSegments(record.meshes, scratch)), (record.signature = signature)
+    record.segments = collectStackedSegments(record.meshes, scratch)
+    record.signature = signature
     invalidateTiles()
   }
   return record.segments.length ? record.segments : null
@@ -783,9 +794,9 @@ function createBlankTexture(THREE: StripVisibilityThree, width: number, height: 
     THREE.RGBAFormat,
     THREE.FloatType,
   )
-  ;(texture.minFilter = texture.magFilter = THREE.NearestFilter),
-    (texture.generateMipmaps = false),
-    (texture.needsUpdate = true)
+  texture.minFilter = texture.magFilter = THREE.NearestFilter
+  texture.generateMipmaps = false
+  texture.needsUpdate = true
   return texture
 }
 
@@ -807,16 +818,17 @@ function createRowAtlas(THREE: StripVisibilityThree, renderer: VisibilityRendere
       const nextCapacity = Math.min(maxCapacity, Math.max(4, capacity * 2, required))
       if (required <= capacity || nextCapacity < required) return false
       texture.value?.dispose()
-      ;(texture.value = createBlankTexture(THREE, STRIP_VISIBILITY_WIDTH, nextCapacity)),
-        (capacity = nextCapacity),
-        layout.value.set(capacity, STRIP_VISIBILITY_ANGLES)
+      texture.value = createBlankTexture(THREE, STRIP_VISIBILITY_WIDTH, nextCapacity)
+      capacity = nextCapacity
+      layout.value.set(capacity, STRIP_VISIBILITY_ANGLES)
       return true
     },
     fits: (required: number) => required <= capacity,
     dispose() {
       // 仍挂 1×1 占位：材质可能晚一帧才拆，sampler 不能回到 null。
       texture.value?.dispose()
-      ;(texture.value = createBlankTexture(THREE, 1, 1)), (capacity = 0)
+      texture.value = createBlankTexture(THREE, 1, 1)
+      capacity = 0
       layout.value.set(0, STRIP_VISIBILITY_ANGLES)
     },
   }
@@ -857,7 +869,8 @@ export function createStripWallVisibility(
     },
     /** 场景结构变了（楼层缓冲重扫时调用）：按楼层重收墙带，丢掉所有行分配。 */
     prepare(meshes: ReadonlyArray<{ object: StripVisibilityMesh; floor: string }>) {
-      floors.clear(), tiles.clear()
+      floors.clear()
+      tiles.clear()
       for (const { object, floor } of meshes) {
         if (object.userData?.lightOccluder !== true) continue
         let record = floors.get(floor)
@@ -876,7 +889,9 @@ export function createStripWallVisibility(
       return tile
     },
     dispose() {
-      atlas.dispose(), floors.clear(), tiles.clear()
+      atlas.dispose()
+      floors.clear()
+      tiles.clear()
     },
   }
 }

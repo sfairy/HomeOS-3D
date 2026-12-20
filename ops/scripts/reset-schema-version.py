@@ -34,6 +34,7 @@ node ops/lib/py.mjs ops/scripts/reset-schema-version.py --app all --strict     #
 from __future__ import annotations
 
 import argparse
+import importlib
 import sqlite3
 import sys
 from dataclasses import dataclass
@@ -89,7 +90,7 @@ def _import(module_name: str, sys_path: Path | None):
     """按目标导入模块；商店要用 ``homeos-store/backend`` 当包根。"""
     if sys_path is not None and str(sys_path) not in sys.path:
         sys.path.insert(0, str(sys_path))
-    return __import__(module_name, fromlist=["*"])
+    return importlib.import_module(module_name)
 
 
 def _models(target: AppTarget) -> dict[str, Table]:

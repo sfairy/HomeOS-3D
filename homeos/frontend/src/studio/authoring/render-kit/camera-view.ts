@@ -57,18 +57,19 @@ export function syncCameraModeControls(runtime: StudioAppRuntime, cameraMode = r
 export function syncCameraViewControls(runtime: StudioAppRuntime, cameraView = runtime.getCameraView()) {
   for (const cameraViewButton of runtime.cameraViewControls) {
     const isCameraViewActive = cameraViewButton.dataset.cameraView === cameraView
-    cameraViewButton.classList.toggle('active', isCameraViewActive),
-      cameraViewButton.setAttribute('aria-pressed', String(isCameraViewActive))
+    cameraViewButton.classList.toggle('active', isCameraViewActive)
+    cameraViewButton.setAttribute('aria-pressed', String(isCameraViewActive))
   }
   for (const cameraViewDependentButton of runtime.cameraRotateTopControls)
     cameraViewDependentButton.disabled = cameraView !== 'top'
 }
 
 export function syncCameraFocalLengthControl(runtime: StudioAppRuntime, cameraModeName = runtime.getCameraMode()) {
-  for (const focalLengthInput of runtime.cameraFocalLengthControls)
-    syncControlValue(focalLengthInput, Math.round(runtime.getCameraFocalLength())),
-      (focalLengthInput.disabled = cameraModeName !== 'perspective'),
-      focalLengthInput.closest('.camera-focal-control')?.classList.toggle('is-disabled', focalLengthInput.disabled)
+  for (const focalLengthInput of runtime.cameraFocalLengthControls) {
+    syncControlValue(focalLengthInput, Math.round(runtime.getCameraFocalLength()))
+    focalLengthInput.disabled = cameraModeName !== 'perspective'
+    focalLengthInput.closest('.camera-focal-control')?.classList.toggle('is-disabled', focalLengthInput.disabled)
+  }
 }
 
 export function applyCameraFocalLength(
@@ -170,11 +171,11 @@ export function applyOrthoFrame(
 ) {
   if (!orthoFrameCamera?.isOrthographicCamera) return
   const bounds = orthoFrustumBounds(orthoFrameSize, orthoFrameAspect)
-  ;(orthoFrameCamera.left = bounds.left),
-    (orthoFrameCamera.right = bounds.right),
-    (orthoFrameCamera.top = bounds.top),
-    (orthoFrameCamera.bottom = bounds.bottom),
-    orthoFrameCamera.updateProjectionMatrix()
+  orthoFrameCamera.left = bounds.left
+  orthoFrameCamera.right = bounds.right
+  orthoFrameCamera.top = bounds.top
+  orthoFrameCamera.bottom = bounds.bottom
+  orthoFrameCamera.updateProjectionMatrix()
 }
 
 export function captureOverviewCamera(runtime: StudioAppRuntime) {

@@ -7,7 +7,7 @@ import { serverAuthState, useSessionStore } from "@store/shared/session";
 import { useStoreToast } from "@store/shared/toast";
 import { errorMessage } from "@store/shared/store-types";
 import { logAndIgnore } from "@store/shared/best-effort";
-import { shouldProbeSession } from "@store/features/storefront/session-probe";
+import { shouldProbeSession } from "@homeos/shared/utils/session-probe";
 import { useOrderStore } from "@store/features/storefront/checkout/store";
 import PaymentDialog from "@store/features/storefront/checkout/PaymentDialog.vue";
 import PendingOrderDialog from "@store/features/storefront/checkout/PendingOrderDialog.vue";

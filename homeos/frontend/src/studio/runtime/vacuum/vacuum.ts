@@ -1,4 +1,3 @@
-import { createVacuumMapImageLoader } from './vacuum'
 import {
   boundedVacuumMapPoint,
   roborockFloorOffset,
@@ -22,7 +21,7 @@ import {
   vacuumMapAvailable as N,
   vacuumMapRequestable as R,
   vacuumMapSource as resolveVacuumMapSource,
-  createVacuumMapImageLoader as $,
+  createVacuumMapImageLoader,
 } from '@/studio/shared/device'
 
 function planFurniture(
@@ -118,7 +117,8 @@ export function openVacuumMapEditor({
     },
     mapSwitchedMessage = '当前地图已切换。请切回原图继续对齐，或关闭后重新打开以对齐新图。',
     dialogElement = createHtmlElement('dialog')
-  ;(dialogElement.className = 'i3d-vacuum-map-editor'), dialogElement.setAttribute('aria-label', '底图对齐')
+  dialogElement.className = 'i3d-vacuum-map-editor'
+  dialogElement.setAttribute('aria-label', '底图对齐')
   const headerElement = createHtmlElement('header'),
     titleElement = createHtmlElement('strong', (floor?.name || '当前楼层') + ' · 底图对齐'),
     statusElement = createHtmlElement('span')
@@ -173,8 +173,8 @@ export function openVacuumMapEditor({
   const closeButtonElement = createButton('×', () =>
     configurationFeedback.requestClose(closeEditor, async () => acceptMap()),
   )
-  closeButtonElement.setAttribute('aria-label', '关闭底图对齐'),
-    headerElement.append(titleElement, statusElement, saveButtonElement, closeButtonElement)
+  closeButtonElement.setAttribute('aria-label', '关闭底图对齐')
+  headerElement.append(titleElement, statusElement, saveButtonElement, closeButtonElement)
   const bodyElement = createHtmlElement('div')
   bodyElement.className = 'i3d-vacuum-map-body'
   const planElement = createHtmlElement('div')
@@ -203,8 +203,8 @@ export function openVacuumMapEditor({
       svgElement.setAttribute(
         'viewBox',
         viewBoxState.x + ' ' + viewBoxState.y + ' ' + viewBoxState.width + ' ' + viewBoxState.height,
-      ),
-        renderEditor()
+      )
+      renderEditor()
     },
     scaleMap = (scaleFactor: any) => {
       const draftMap = draftState.map,
@@ -212,18 +212,20 @@ export function openVacuumMapEditor({
           0.01 / Math.min(draftMap.width, draftMap.depth),
           Math.min(1000000 / Math.max(draftMap.width, draftMap.depth), scaleFactor),
         )
-      ;(draftMap.width *= clampedScale), (draftMap.depth *= clampedScale), renderEditor()
+      draftMap.width *= clampedScale
+      draftMap.depth *= clampedScale
+      renderEditor()
     },
     zoomView = (zoomFactor: any) => {
       const nextViewWidth = Math.max(boundsWidth * 0.15, Math.min(boundsWidth * 10, viewBoxState.width * zoomFactor)),
         viewScaleRatio = nextViewWidth / viewBoxState.width
-      ;(viewBoxState = {
+      viewBoxState = {
         x: viewBoxState.x + (viewBoxState.width - nextViewWidth) / 2,
         y: viewBoxState.y + (viewBoxState.height * (1 - viewScaleRatio)) / 2,
         width: nextViewWidth,
         height: viewBoxState.height * viewScaleRatio,
-      }),
-        applyViewBox()
+      }
+      applyViewBox()
     },
     mapImageElement = createSvgElement('image', {
       preserveAspectRatio: 'none',
@@ -323,12 +325,12 @@ export function openVacuumMapEditor({
         'paint-order': 'stroke',
         'vector-effect': 'non-scaling-stroke',
       })
-      ;(furnitureLabelElement.textContent = furnitureEntry.name),
-        furnitureLayerElement.append(furnitureLabelElement),
-        furnitureLabels.push({
-          label: furnitureLabelElement,
-          item: furnitureEntry,
-        })
+      furnitureLabelElement.textContent = furnitureEntry.name
+      furnitureLayerElement.append(furnitureLabelElement)
+      furnitureLabels.push({
+        label: furnitureLabelElement,
+        item: furnitureEntry,
+      })
     }
   }
   for (const wallSegment of walls)
@@ -344,48 +346,49 @@ export function openVacuumMapEditor({
         'pointer-events': 'none',
       }),
     )
-  svgElement.append(mapImageElement, furnitureLayerElement, wallsLayerElement, handlesLayerElement),
-    planElement.append(svgElement)
+  svgElement.append(mapImageElement, furnitureLayerElement, wallsLayerElement, handlesLayerElement)
+  planElement.append(svgElement)
   const viewToolsElement = createHtmlElement('div')
-  ;(viewToolsElement.className = 'i3d-vacuum-view-tools'),
-    viewToolsElement.append(
-      createButton('地图 −', () => scaleMap(1 / 1.1)),
-      createButton('地图 +', () => scaleMap(1.1)),
-      createButton('视图 −', () => zoomView(1.2)),
-      createButton('视图 +', () => zoomView(1 / 1.2)),
-      createButton('显示全部', () => {
-        const visiblePoints = [...planPoints, ...mapCorners(draftState.map)],
-          viewPadding = Math.max(boundsWidth, boundsDepth) * 0.15,
-          viewMinX = Math.min(...visiblePoints.map((pointForViewMinX) => pointForViewMinX.x)),
-          viewMinY = Math.min(...visiblePoints.map((pointForViewMinY) => pointForViewMinY.y))
-        ;(viewBoxState = {
-          x: viewMinX - viewPadding,
-          y: viewMinY - viewPadding,
-          width: Math.max(...visiblePoints.map((pointForViewMaxX) => pointForViewMaxX.x)) - viewMinX + viewPadding * 2,
-          height: Math.max(...visiblePoints.map((pointForViewMaxY) => pointForViewMaxY.y)) - viewMinY + viewPadding * 2,
-        }),
-          applyViewBox()
+  viewToolsElement.className = 'i3d-vacuum-view-tools'
+  viewToolsElement.append(
+    createButton('地图 −', () => scaleMap(1 / 1.1)),
+    createButton('地图 +', () => scaleMap(1.1)),
+    createButton('视图 −', () => zoomView(1.2)),
+    createButton('视图 +', () => zoomView(1 / 1.2)),
+    createButton('显示全部', () => {
+      const visiblePoints = [...planPoints, ...mapCorners(draftState.map)],
+        viewPadding = Math.max(boundsWidth, boundsDepth) * 0.15,
+        viewMinX = Math.min(...visiblePoints.map((pointForViewMinX) => pointForViewMinX.x)),
+        viewMinY = Math.min(...visiblePoints.map((pointForViewMinY) => pointForViewMinY.y))
+      ;(viewBoxState = {
+        x: viewMinX - viewPadding,
+        y: viewMinY - viewPadding,
+        width: Math.max(...visiblePoints.map((pointForViewMaxX) => pointForViewMaxX.x)) - viewMinX + viewPadding * 2,
+        height: Math.max(...visiblePoints.map((pointForViewMaxY) => pointForViewMaxY.y)) - viewMinY + viewPadding * 2,
       }),
-    ),
-    planElement.append(viewToolsElement),
-    svgElement.addEventListener(
-      'wheel',
-      (wheelEvent: any) => {
-        wheelEvent.preventDefault(),
-          wheelEvent.target.closest('[data-drag]')
-            ? scaleMap(wheelEvent.deltaY > 0 ? 1 / 1.08 : 1.08)
-            : zoomView(wheelEvent.deltaY > 0 ? 1.12 : 1 / 1.12)
-      },
-      {
-        passive: false,
-      },
-    )
+        applyViewBox()
+    }),
+  )
+  planElement.append(viewToolsElement)
+  svgElement.addEventListener(
+    'wheel',
+    (wheelEvent: any) => {
+      wheelEvent.preventDefault(),
+        wheelEvent.target.closest('[data-drag]')
+          ? scaleMap(wheelEvent.deltaY > 0 ? 1 / 1.08 : 1.08)
+          : zoomView(wheelEvent.deltaY > 0 ? 1.12 : 1 / 1.12)
+    },
+    {
+      passive: false,
+    },
+  )
   const sidebarElement = createHtmlElement('aside'),
     hintElement = createHtmlElement(
       'p',
       '拖动地图移动，拖角点缩放，拖圆点旋转；Shift 等比缩放。地图上滚轮或双指缩放地图，空白处滚轮缩放视图。',
     )
-  ;(hintElement.className = 'i3d-note'), sidebarElement.append(hintElement)
+  hintElement.className = 'i3d-note'
+  sidebarElement.append(hintElement)
   const createNumberField = (
       labelText: any,
       boundObject: any,
@@ -414,10 +417,10 @@ export function openVacuumMapEditor({
             inputElement.value = boundObject[boundKey]
             return
           }
-          ;(boundObject[boundKey] = Math.max(minValue, Math.min(maxValue, inputValue))),
-            (inputElement.value = boundObject[boundKey]),
-            configurationFeedback.changed(),
-            renderEditor()
+          boundObject[boundKey] = Math.max(minValue, Math.min(maxValue, inputValue))
+          inputElement.value = boundObject[boundKey]
+          configurationFeedback.changed()
+          renderEditor()
         }),
         fieldLabelElement.append(labelTextElement, inputElement),
         fieldContainer.append(fieldLabelElement),
@@ -446,58 +449,59 @@ export function openVacuumMapEditor({
     )
   const visibilityToggleLabelElement = createHtmlElement('label'),
     visibilityToggleElement = createHtmlElement('input')
-  ;(visibilityToggleLabelElement.className = 'i3d-setting-toggle'),
-    (visibilityToggleElement.type = 'checkbox'),
-    (visibilityToggleElement.checked = draftState.map.visible),
-    visibilityToggleElement.setAttribute('aria-label', '显示地图'),
-    visibilityToggleElement.addEventListener('change', () => {
-      ;(draftState.map.visible = visibilityToggleElement.checked), configurationFeedback.changed(), renderEditor()
-    }),
-    visibilityToggleLabelElement.append(createHtmlElement('span', '显示地图'), visibilityToggleElement),
-    sidebarElement.append(visibilityToggleLabelElement)
+  visibilityToggleLabelElement.className = 'i3d-setting-toggle'
+  visibilityToggleElement.type = 'checkbox'
+  visibilityToggleElement.checked = draftState.map.visible
+  visibilityToggleElement.setAttribute('aria-label', '显示地图')
+  visibilityToggleElement.addEventListener('change', () => {
+    ;(draftState.map.visible = visibilityToggleElement.checked), configurationFeedback.changed(), renderEditor()
+  })
+  visibilityToggleLabelElement.append(createHtmlElement('span', '显示地图'), visibilityToggleElement)
+  sidebarElement.append(visibilityToggleLabelElement)
   const furnitureToggleLabelElement = createHtmlElement('label'),
     furnitureToggleElement = createHtmlElement('input')
-  ;(furnitureToggleLabelElement.className = 'i3d-setting-toggle'),
-    (furnitureToggleElement.type = 'checkbox'),
-    (furnitureToggleElement.checked = true),
-    furnitureToggleElement.setAttribute('aria-label', '显示家具参照'),
-    furnitureToggleElement.addEventListener('change', () => {
-      furnitureLayerElement.style.display = furnitureToggleElement.checked ? '' : 'none'
+  furnitureToggleLabelElement.className = 'i3d-setting-toggle'
+  furnitureToggleElement.type = 'checkbox'
+  furnitureToggleElement.checked = true
+  furnitureToggleElement.setAttribute('aria-label', '显示家具参照')
+  furnitureToggleElement.addEventListener('change', () => {
+    furnitureLayerElement.style.display = furnitureToggleElement.checked ? '' : 'none'
+  })
+  furnitureToggleLabelElement.append(createHtmlElement('span', '显示家具参照'), furnitureToggleElement)
+  sidebarElement.append(furnitureToggleLabelElement)
+  sidebarElement.append(
+    createButton('重置地图位置', () => {
+      Object.assign(draftState.map, defaultMapConfig),
+        (visibilityToggleElement.checked = true),
+        configurationFeedback.changed(),
+        renderEditor()
     }),
-    furnitureToggleLabelElement.append(createHtmlElement('span', '显示家具参照'), furnitureToggleElement),
-    sidebarElement.append(furnitureToggleLabelElement),
-    sidebarElement.append(
-      createButton('重置地图位置', () => {
-        Object.assign(draftState.map, defaultMapConfig),
-          (visibilityToggleElement.checked = true),
-          configurationFeedback.changed(),
-          renderEditor()
-      }),
-    )
+  )
   const mapNoteElement = createHtmlElement('p')
-  ;(mapNoteElement.className = 'i3d-note'), sidebarElement.append(mapNoteElement)
+  mapNoteElement.className = 'i3d-note'
+  sidebarElement.append(mapNoteElement)
   let isMapImageLoaded = false
   const mapImageLoader = createVacuumMapImageLoader({
       entityId: draftState.map.entityId,
       getState: getMapState,
       isActive: () => !isClosed && !!draftState.map.entityId && !document.hidden && !isMapSwitched(),
       onFrame(frame: any) {
-        ;(isMapImageLoaded = true),
-          (saveButtonElement.disabled = configurationFeedback.saving || canApplyMap()),
-          mapImageElement.setAttribute('href', frame.src),
-          (mapNoteElement.textContent = ''),
-          renderEditor()
+        isMapImageLoaded = true
+        saveButtonElement.disabled = configurationFeedback.saving || canApplyMap()
+        mapImageElement.setAttribute('href', frame.src)
+        mapNoteElement.textContent = ''
+        renderEditor()
       },
       onUnavailable() {
-        ;(isMapImageLoaded = false),
-          (saveButtonElement.disabled = configurationFeedback.saving || canApplyMap()),
-          mapImageElement.removeAttribute('href'),
-          (mapNoteElement.textContent = isMapSwitched()
-            ? mapSwitchedMessage
-            : draftState.map.entityId
-              ? '地图暂时不可用，已隐藏；已保存的位置会保留，恢复后自动显示。'
-              : '尚未选择地图；仍可放置房间快捷按钮。'),
-          renderEditor()
+        isMapImageLoaded = false
+        saveButtonElement.disabled = configurationFeedback.saving || canApplyMap()
+        mapImageElement.removeAttribute('href')
+        mapNoteElement.textContent = isMapSwitched()
+          ? mapSwitchedMessage
+          : draftState.map.entityId
+            ? '地图暂时不可用，已隐藏；已保存的位置会保留，恢复后自动显示。'
+            : '尚未选择地图；仍可放置房间快捷按钮。'
+        renderEditor()
       },
     }),
     syncMapImage = () => mapImageLoader.sync()
@@ -511,12 +515,13 @@ export function openVacuumMapEditor({
         (fieldInputElement.value = Number(currentMap[fieldPropertyKey].toFixed(2)))
     if (unitsPerPixel !== lastLabelScale) {
       lastLabelScale = unitsPerPixel
-      for (const { label: labelElement, item: labelItem } of furnitureLabels)
+      for (const { label: labelElement, item: labelItem } of furnitureLabels) {
         labelElement.setAttribute(
           'font-size',
           Math.min(11 * unitsPerPixel, (labelItem.width * 0.85) / Math.max(1, [...labelItem.name].length)),
-        ),
-          (labelElement.style.display = Math.min(labelItem.width, labelItem.depth) / unitsPerPixel < 25 ? 'none' : '')
+        )
+        labelElement.style.display = Math.min(labelItem.width, labelItem.depth) / unitsPerPixel < 25 ? 'none' : ''
+      }
     }
     for (const [imageAttributeName, imageAttributeValue] of Object.entries({
       x: currentMap.x - currentMap.width / 2,
@@ -527,8 +532,8 @@ export function openVacuumMapEditor({
       transform: 'rotate(' + currentMap.rotation + ' ' + currentMap.x + ' ' + currentMap.y + ')',
     }))
       mapImageElement.setAttribute(imageAttributeName, imageAttributeValue)
-    ;(mapImageElement.style.display = currentMap.visible === false || !isMapImageLoaded ? 'none' : ''),
-      handlesLayerElement.replaceChildren()
+    mapImageElement.style.display = currentMap.visible === false || !isMapImageLoaded ? 'none' : ''
+    handlesLayerElement.replaceChildren()
     const mapCornerPoints = mapCorners(currentMap)
     handlesLayerElement.append(
       createSvgElement('polygon', {
@@ -539,18 +544,18 @@ export function openVacuumMapEditor({
         'vector-effect': 'non-scaling-stroke',
         'data-drag': 'map',
       }),
-    ),
-      mapCornerPoints.forEach((draggedCorner, cornerIndex) =>
-        handlesLayerElement.append(
-          createSvgElement('circle', {
-            cx: draggedCorner.x,
-            cy: draggedCorner.y,
-            r: 8 * unitsPerPixel,
-            fill: '#73b3ff',
-            'data-drag': 'corner:' + cornerIndex,
-          }),
-        ),
-      )
+    )
+    mapCornerPoints.forEach((draggedCorner, cornerIndex) =>
+      handlesLayerElement.append(
+        createSvgElement('circle', {
+          cx: draggedCorner.x,
+          cy: draggedCorner.y,
+          r: 8 * unitsPerPixel,
+          fill: '#73b3ff',
+          'data-drag': 'corner:' + cornerIndex,
+        }),
+      ),
+    )
     const rotationRad = (currentMap.rotation * Math.PI) / 180,
       rotateHandleDistance = currentMap.depth / 2 + Math.max(boundsWidth, boundsDepth) * 0.055
     handlesLayerElement.append(
@@ -610,93 +615,94 @@ export function openVacuumMapEditor({
       }),
       (dragKind || 'pan') !== 'pan' && configurationFeedback.changed(),
       svgElement.setPointerCapture(downEvent.pointerId))
-  }),
-    svgElement.addEventListener('pointermove', (moveEvent: any) => {
-      if (
-        (pointersById.has(moveEvent.pointerId) &&
-          pointersById.set(moveEvent.pointerId, {
-            x: moveEvent.clientX,
-            y: moveEvent.clientY,
-          }),
-        pinchState && pointersById.size === 2)
-      ) {
-        const [activePointerA, activePointerB] = [...pointersById.values()],
-          pinchScale = Math.max(
-            0.01 / Math.min(pinchState.width, pinchState.depth),
-            Math.min(
-              1000000 / Math.max(pinchState.width, pinchState.depth),
-              Math.hypot(activePointerA.x - activePointerB.x, activePointerA.y - activePointerB.y) /
-                pinchState.distance,
-            ),
-          )
-        ;(draftState.map.width = pinchState.width * pinchScale),
-          (draftState.map.depth = pinchState.depth * pinchScale),
-          renderEditor()
-        return
-      }
-      if (!dragState) return
-      const pointerPoint = toSvgPoint(moveEvent),
-        dragDeltaX = pointerPoint.x - dragState.start.x,
-        dragDeltaY = pointerPoint.y - dragState.start.y,
-        dragMap = draftState.map,
-        dragStartMap = dragState.map
-      if (dragState.kind === 'pan') {
-        const screenScale = svgElement.getScreenCTM().a
-        ;(viewBoxState = {
-          ...dragState.viewBox,
-          x: dragState.viewBox.x - (moveEvent.clientX - dragState.clientX) / screenScale,
-          y: dragState.viewBox.y - (moveEvent.clientY - dragState.clientY) / screenScale,
+  })
+  svgElement.addEventListener('pointermove', (moveEvent: any) => {
+    if (
+      (pointersById.has(moveEvent.pointerId) &&
+        pointersById.set(moveEvent.pointerId, {
+          x: moveEvent.clientX,
+          y: moveEvent.clientY,
         }),
-          applyViewBox()
-        return
-      }
-      if (dragState.kind === 'map') (dragMap.x = dragStartMap.x + dragDeltaX), (dragMap.y = dragStartMap.y + dragDeltaY)
+      pinchState && pointersById.size === 2)
+    ) {
+      const [activePointerA, activePointerB] = [...pointersById.values()],
+        pinchScale = Math.max(
+          0.01 / Math.min(pinchState.width, pinchState.depth),
+          Math.min(
+            1000000 / Math.max(pinchState.width, pinchState.depth),
+            Math.hypot(activePointerA.x - activePointerB.x, activePointerA.y - activePointerB.y) / pinchState.distance,
+          ),
+        )
+      ;(draftState.map.width = pinchState.width * pinchScale),
+        (draftState.map.depth = pinchState.depth * pinchScale),
+        renderEditor()
+      return
+    }
+    if (!dragState) return
+    const pointerPoint = toSvgPoint(moveEvent),
+      dragDeltaX = pointerPoint.x - dragState.start.x,
+      dragDeltaY = pointerPoint.y - dragState.start.y,
+      dragMap = draftState.map,
+      dragStartMap = dragState.map
+    if (dragState.kind === 'pan') {
+      const screenScale = svgElement.getScreenCTM().a
+      ;(viewBoxState = {
+        ...dragState.viewBox,
+        x: dragState.viewBox.x - (moveEvent.clientX - dragState.clientX) / screenScale,
+        y: dragState.viewBox.y - (moveEvent.clientY - dragState.clientY) / screenScale,
+      }),
+        applyViewBox()
+      return
+    }
+    if (dragState.kind === 'map') (dragMap.x = dragStartMap.x + dragDeltaX), (dragMap.y = dragStartMap.y + dragDeltaY)
+    else {
+      if (dragState.kind === 'rotate')
+        dragMap.rotation =
+          (Math.atan2(pointerPoint.x - dragStartMap.x, dragStartMap.y - pointerPoint.y) * 180) / Math.PI
       else {
-        if (dragState.kind === 'rotate')
-          dragMap.rotation =
-            (Math.atan2(pointerPoint.x - dragStartMap.x, dragStartMap.y - pointerPoint.y) * 180) / Math.PI
-        else {
-          const cornerHandleIndex = Number(dragState.kind.split(':')[1]),
-            cornerSigns = [
-              [-1, -1],
-              [1, -1],
-              [1, 1],
-              [-1, 1],
-            ][cornerHandleIndex],
-            dragRotationRad = (dragStartMap.rotation * Math.PI) / 180,
-            cosRotation = Math.cos(dragRotationRad),
-            sinRotation = Math.sin(dragRotationRad)
-          let nextWidth = Math.max(
-              0.01,
-              dragStartMap.width + (dragDeltaX * cosRotation + dragDeltaY * sinRotation) * cornerSigns[0],
-            ),
-            nextDepth = Math.max(
-              0.01,
-              dragStartMap.depth + (-dragDeltaX * sinRotation + dragDeltaY * cosRotation) * cornerSigns[1],
-            )
-          if (moveEvent.shiftKey) {
-            const uniformScale = Math.max(nextWidth / dragStartMap.width, nextDepth / dragStartMap.depth)
-            ;(nextWidth = dragStartMap.width * uniformScale), (nextDepth = dragStartMap.depth * uniformScale)
-          }
-          ;(dragMap.width = nextWidth),
-            (dragMap.depth = nextDepth),
-            (dragMap.x =
-              dragStartMap.x +
-              ((nextWidth - dragStartMap.width) * cornerSigns[0] * cosRotation -
-                (nextDepth - dragStartMap.depth) * cornerSigns[1] * sinRotation) /
-                2),
-            (dragMap.y =
-              dragStartMap.y +
-              ((nextWidth - dragStartMap.width) * cornerSigns[0] * sinRotation +
-                (nextDepth - dragStartMap.depth) * cornerSigns[1] * cosRotation) /
-                2)
+        const cornerHandleIndex = Number(dragState.kind.split(':')[1]),
+          cornerSigns = [
+            [-1, -1],
+            [1, -1],
+            [1, 1],
+            [-1, 1],
+          ][cornerHandleIndex],
+          dragRotationRad = (dragStartMap.rotation * Math.PI) / 180,
+          cosRotation = Math.cos(dragRotationRad),
+          sinRotation = Math.sin(dragRotationRad)
+        let nextWidth = Math.max(
+            0.01,
+            dragStartMap.width + (dragDeltaX * cosRotation + dragDeltaY * sinRotation) * cornerSigns[0],
+          ),
+          nextDepth = Math.max(
+            0.01,
+            dragStartMap.depth + (-dragDeltaX * sinRotation + dragDeltaY * cosRotation) * cornerSigns[1],
+          )
+        if (moveEvent.shiftKey) {
+          const uniformScale = Math.max(nextWidth / dragStartMap.width, nextDepth / dragStartMap.depth)
+          ;(nextWidth = dragStartMap.width * uniformScale), (nextDepth = dragStartMap.depth * uniformScale)
         }
+        ;(dragMap.width = nextWidth),
+          (dragMap.depth = nextDepth),
+          (dragMap.x =
+            dragStartMap.x +
+            ((nextWidth - dragStartMap.width) * cornerSigns[0] * cosRotation -
+              (nextDepth - dragStartMap.depth) * cornerSigns[1] * sinRotation) /
+              2),
+          (dragMap.y =
+            dragStartMap.y +
+            ((nextWidth - dragStartMap.width) * cornerSigns[0] * sinRotation +
+              (nextDepth - dragStartMap.depth) * cornerSigns[1] * cosRotation) /
+              2)
       }
-      renderEditor()
-    })
+    }
+    renderEditor()
+  })
   for (const releaseEventName of ['pointerup', 'pointercancel'])
     svgElement.addEventListener(releaseEventName, (releaseEvent: any) => {
-      pointersById.delete(releaseEvent.pointerId), (pinchState = null), (dragState = null)
+      pointersById.delete(releaseEvent.pointerId)
+      pinchState = null
+      dragState = null
     })
   const resizeObserver = new ResizeObserver(() => {
     isClosed || renderEditor()
@@ -706,7 +712,8 @@ export function openVacuumMapEditor({
     dialogElement.append(headerElement, bodyElement),
     documentRef.body.append(dialogElement),
     dialogElement.addEventListener('cancel', (cancelEvent: any) => {
-      cancelEvent.preventDefault(), configurationFeedback.requestClose(closeEditor, async () => acceptMap())
+      cancelEvent.preventDefault()
+      configurationFeedback.requestClose(closeEditor, async () => acceptMap())
     }),
     dialogElement.showModal(),
     viewToolsElement.lastElementChild.click(),
@@ -719,7 +726,7 @@ export function openVacuumMapEditor({
   )
 }
 
-export { N as vacuumMapAvailable, R as vacuumMapRequestable, $ as createVacuumMapImageLoader }
+export { N as vacuumMapAvailable, R as vacuumMapRequestable, createVacuumMapImageLoader }
 export function vacuumMapIdentity(mapEntityEntry: any, vacuumEntityEntry: any) {
   const mapIdentityAttributes = (mapEntityEntry?.newState || mapEntityEntry)?.attributes || {},
     vacuumIdentityAttributes = (vacuumEntityEntry?.newState || vacuumEntityEntry)?.attributes || {},
@@ -1598,10 +1605,10 @@ export function createVacuumMotion(
     )
     centerPoint.y = 0
     const bodyGroup = new three.Group()
-    ;(bodyGroup.name = 'vacuum-mobile-body'),
-      bodyGroup.position.copy(centerPoint),
-      modelRoot.add(bodyGroup),
-      modelRoot.updateWorldMatrix(true, true)
+    bodyGroup.name = 'vacuum-mobile-body'
+    bodyGroup.position.copy(centerPoint)
+    modelRoot.add(bodyGroup)
+    modelRoot.updateWorldMatrix(true, true)
     const originalTransforms = floorMeshes.map((sourceMesh: any) => ({
       mesh: sourceMesh,
       parent: sourceMesh.parent,
@@ -1631,18 +1638,19 @@ export function createVacuumMotion(
     )
   }
   function disposeMotionEntry(motionEntry: any) {
-    for (const transform of motionEntry.originals)
-      transform.parent.add(transform.mesh),
-        transform.mesh.position.copy(transform.position),
-        transform.mesh.quaternion.copy(transform.quaternion),
-        transform.mesh.scale.copy(transform.scale)
-    motionEntry.mobile.removeFromParent(),
-      delete motionEntry.model.userData.vacuumMobileRoot,
-      // 机器人被移走/换模型时轨迹也要一起收掉，否则地上留一条无主的线。
-      disposeTrail(motionEntry.item.id),
-      sceneHost.invalidateReflections?.([motionEntry.item.floorId]),
-      sceneHost.setVacuumMoving?.(true),
-      sceneHost.requestRender?.()
+    for (const transform of motionEntry.originals) {
+      transform.parent.add(transform.mesh)
+      transform.mesh.position.copy(transform.position)
+      transform.mesh.quaternion.copy(transform.quaternion)
+      transform.mesh.scale.copy(transform.scale)
+    }
+    motionEntry.mobile.removeFromParent()
+    delete motionEntry.model.userData.vacuumMobileRoot
+    // 机器人被移走/换模型时轨迹也要一起收掉，否则地上留一条无主的线。
+    disposeTrail(motionEntry.item.id)
+    sceneHost.invalidateReflections?.([motionEntry.item.floorId])
+    sceneHost.setVacuumMoving?.(true)
+    sceneHost.requestRender?.()
   }
   function updateMotionEntries() {
     for (const trackedItem of motionItems) {
@@ -1773,7 +1781,8 @@ export function createVacuumMotion(
           (deltaX = deltaY = distance = 0),
           (animatedEntry.dirty = true))
         const smoothingFactor = 1 - Math.exp(-Math.min(deltaSeconds, 0.1) * 5)
-        ;(animatedEntry.x += deltaX * smoothingFactor), (animatedEntry.y += deltaY * smoothingFactor)
+        animatedEntry.x += deltaX * smoothingFactor
+        animatedEntry.y += deltaY * smoothingFactor
         let angleDelta = Math.atan2(
           Math.sin(target.angle - animatedEntry.angle),
           Math.cos(target.angle - animatedEntry.angle),
@@ -1786,17 +1795,18 @@ export function createVacuumMotion(
           distance < 0.000001 && Math.abs(angleDelta) < 0.000001 && !animatedEntry.dirty)
         )
           continue
-        ;(animatedEntry.dirty = false), (hasUpdated = true)
+        animatedEntry.dirty = false
+        hasUpdated = true
         const floorOrigin = sceneHost.worldPoint(animatedEntry.item.floorId, 0, 0, 0),
           floorTarget = sceneHost.worldPoint(animatedEntry.item.floorId, animatedEntry.x, animatedEntry.y, 0)
         if (!floorOrigin || !floorTarget) continue
         animatedEntry.model.updateWorldMatrix(true, false)
         const restWorldPosition = animatedEntry.model.localToWorld(animatedEntry.rest.clone()),
           targetWorldPosition = restWorldPosition.add(floorTarget.sub(floorOrigin))
-        animatedEntry.mobile.position.copy(animatedEntry.model.worldToLocal(targetWorldPosition)),
-          (animatedEntry.mobile.rotation.y = -animatedEntry.angle),
-          animatedEntry.mobile.updateWorldMatrix(true, true),
-          sceneHost.invalidateReflections?.([animatedEntry.item.floorId])
+        animatedEntry.mobile.position.copy(animatedEntry.model.worldToLocal(targetWorldPosition))
+        animatedEntry.mobile.rotation.y = -animatedEntry.angle
+        animatedEntry.mobile.updateWorldMatrix(true, true)
+        sceneHost.invalidateReflections?.([animatedEntry.item.floorId])
         // 走过一段就记一个点：只在「正在清扫」时记，回充路上不留痕。
         !animatedEntry.item.traceOnlyTrailDisabled &&
           appendTrailPoint(animatedEntry.item, animatedEntry.x, animatedEntry.y)
@@ -1889,10 +1899,11 @@ export function createVacuumFollowCamera(cameraThree: any) {
       }))
   }
   function restoreHiddenMaterials() {
-    for (const [occluderMesh, hiddenMaterialEntry] of hiddenMaterialsByMesh)
+    for (const [occluderMesh, hiddenMaterialEntry] of hiddenMaterialsByMesh) {
       occluderMesh.material === hiddenMaterialEntry.replacement &&
-        (occluderMesh.material = hiddenMaterialEntry.original),
-        hiddenMaterialEntry.clones.forEach((disposedClone) => disposedClone.dispose())
+        (occluderMesh.material = hiddenMaterialEntry.original)
+      hiddenMaterialEntry.clones.forEach((disposedClone) => disposedClone.dispose())
+    }
     hiddenMaterialsByMesh.clear()
   }
   function revealFurniture(revealSceneHost: any, revealItem: any, revealFocus: any, cameraPosition: any) {
@@ -1908,9 +1919,9 @@ export function createVacuumFollowCamera(cameraThree: any) {
       const samplePoint = revealFocus.clone().add(new cameraThree.Vector3(sampleOffsetX, 0, sampleOffsetZ)),
         rayDirection = samplePoint.sub(cameraPosition),
         rayDistance = rayDirection.length()
-      raycaster.set(cameraPosition, rayDirection.normalize()),
-        (raycaster.near = 0),
-        (raycaster.far = Math.max(0, rayDistance - 0.015))
+      raycaster.set(cameraPosition, rayDirection.normalize())
+      raycaster.near = 0
+      raycaster.far = Math.max(0, rayDistance - 0.015)
       for (const intersection of raycaster.intersectObjects(occluderMeshes, false)) {
         let isVisible = true
         for (let visibleAncestor = intersection.object; visibleAncestor; visibleAncestor = visibleAncestor.parent)
@@ -1929,22 +1940,22 @@ export function createVacuumFollowCamera(cameraThree: any) {
         const originalMaterial = visibleMesh.material,
           materialList = Array.isArray(originalMaterial) ? originalMaterial : [originalMaterial],
           clonedMaterials = materialList.map((material) => material.clone())
-        ;(materialEntry = {
+        materialEntry = {
           original: originalMaterial,
           clones: clonedMaterials,
           replacement: Array.isArray(originalMaterial) ? clonedMaterials : clonedMaterials[0],
-        }),
-          hiddenMaterialsByMesh.set(visibleMesh, materialEntry),
-          (visibleMesh.material = materialEntry.replacement)
+        }
+        hiddenMaterialsByMesh.set(visibleMesh, materialEntry)
+        visibleMesh.material = materialEntry.replacement
       }
       const originalMaterials = Array.isArray(materialEntry.original)
         ? materialEntry.original
         : [materialEntry.original]
       materialEntry.clones.forEach((materialClone, materialIndex) => {
-        materialClone.copy(originalMaterials[materialIndex]),
-          (materialClone.transparent = true),
-          (materialClone.opacity = Math.min(originalMaterials[materialIndex].opacity, 0.1)),
-          (materialClone.depthWrite = false)
+        materialClone.copy(originalMaterials[materialIndex])
+        materialClone.transparent = true
+        materialClone.opacity = Math.min(originalMaterials[materialIndex].opacity, 0.1)
+        materialClone.depthWrite = false
       })
     }
   }

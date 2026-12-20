@@ -94,10 +94,10 @@ export function setupSceneShadows(
           : runtime.collectShadowCandidates(shadowSetupRoot).length,
       sync = runtime.appCtx.lightPrecompileController.sync(shadowSetupRoot),
       atlasStatsElement = runtime.appCtx.threeRenderer.domElement
-    ;(atlasStatsElement.dataset.fragmentTextureUnits = String(maxTextureUnits)),
-      (atlasStatsElement.dataset.materialTextureUnits = String(maxMaterialTextures)),
-      (atlasStatsElement.dataset.spotShadowLimit = String(schedule)),
-      (atlasStatsElement.dataset.activeSpotShadows = String(sync))
+    atlasStatsElement.dataset.fragmentTextureUnits = String(maxTextureUnits)
+    atlasStatsElement.dataset.materialTextureUnits = String(maxMaterialTextures)
+    atlasStatsElement.dataset.spotShadowLimit = String(schedule)
+    atlasStatsElement.dataset.activeSpotShadows = String(sync)
     let activeUserLightCount = 0
     return (
       shadowSetupRoot.traverse((countedUserLight: any) => {
@@ -132,17 +132,17 @@ export function setupSceneShadows(
     const spotLightKey =
         String(spotShadowLight.userData?.lightFloorId || '') + ':' + String(spotShadowLight.userData.lightItemId),
       isSpotShadowEnabled = castShadowLightIdSet.has(spotLightKey)
-    ;(spotShadowLight.castShadow = isSpotShadowEnabled),
-      isSpotShadowEnabled &&
-        ((appliedSpotShadowCount += 1),
-        spotShadowLight.shadow && !spotShadowLight.shadow.map && (spotShadowLight.shadow.needsUpdate = true))
+    spotShadowLight.castShadow = isSpotShadowEnabled
+    isSpotShadowEnabled &&
+      ((appliedSpotShadowCount += 1),
+      spotShadowLight.shadow && !spotShadowLight.shadow.map && (spotShadowLight.shadow.needsUpdate = true))
   })
   const spotStatsElement = runtime.appCtx.threeRenderer.domElement
-  ;(spotStatsElement.dataset.spotShadowMode = 'individual'),
-    (spotStatsElement.dataset.fragmentTextureUnits = String(maxTextureUnits)),
-    (spotStatsElement.dataset.materialTextureUnits = String(maxMaterialTextures)),
-    (spotStatsElement.dataset.spotShadowLimit = String(spotShadowLimit)),
-    (spotStatsElement.dataset.activeSpotShadows = String(appliedSpotShadowCount))
+  spotStatsElement.dataset.spotShadowMode = 'individual'
+  spotStatsElement.dataset.fragmentTextureUnits = String(maxTextureUnits)
+  spotStatsElement.dataset.materialTextureUnits = String(maxMaterialTextures)
+  spotStatsElement.dataset.spotShadowLimit = String(spotShadowLimit)
+  spotStatsElement.dataset.activeSpotShadows = String(appliedSpotShadowCount)
   let visibleUserLightCount = 0
   return (
     shadowSetupRoot.traverse((visibleUserLight: any) => {
@@ -176,54 +176,54 @@ export function setShadowFreeze(runtime: StudioAppRuntime, isFrozen = true) {
       !runtime.appCtx.shadowAtlasCanvas?.matches(runtime.computeRenderPixelRatio(true))) &&
     runtime.updateShadowState(true, {
       preserveLightCache: true,
-    }),
-    runtime.appCtx.isShadowFrozen
-      ? // 冻结/交互帧：只作废快照（保留画布与 DOM），别再每帧销毁重建 <canvas>。
-        (runtime.appCtx.compiledShaderCache?.invalidate?.(),
-        runtime.appCtx.shadowAtlasCanvas.render(runtime.appCtx.threeScene, runtime.appCtx.threeCamera))
-      : runtime.isEffectCacheReady() &&
-          (runtime.shouldForceEffectFrame || (runtime.appCtx.isBackgroundMoving && !!runtime.effectCache.stats.bytes))
-        ? (runtime.appCtx.compiledShaderCache?.invalidate?.(),
-          runtime.effectCache.render(runtime.appCtx.threeScene, runtime.appCtx.threeCamera, {
+    })
+  runtime.appCtx.isShadowFrozen
+    ? // 冻结/交互帧：只作废快照（保留画布与 DOM），别再每帧销毁重建 <canvas>。
+      (runtime.appCtx.compiledShaderCache?.invalidate?.(),
+      runtime.appCtx.shadowAtlasCanvas.render(runtime.appCtx.threeScene, runtime.appCtx.threeCamera))
+    : runtime.isEffectCacheReady() &&
+        (runtime.shouldForceEffectFrame || (runtime.appCtx.isBackgroundMoving && !!runtime.effectCache.stats.bytes))
+      ? (runtime.appCtx.compiledShaderCache?.invalidate?.(),
+        runtime.effectCache.render(runtime.appCtx.threeScene, runtime.appCtx.threeCamera, {
+          enabled:
+            runtime.appCtx.isBackgroundMoving &&
+            !runtime.appCtx.isRenderSuppressed &&
+            !runtime.appCtx.pendingRuntimeSettings,
+          background: runtime.appCtx.backgroundController?.cacheBackground,
+        }),
+        runtime.isRenderStatsTest &&
+          (runtime.appCtx.threeRenderer.domElement.dataset.effectCacheStats = JSON.stringify(
+            runtime.effectCache.stats,
+          )))
+      : runtime.appCtx.compiledShaderCache
+        ? runtime.appCtx.compiledShaderCache.render(runtime.appCtx.threeScene, runtime.appCtx.threeCamera, {
+            background: runtime.appCtx.backgroundController?.cacheBackground,
+            changed: isFrozen,
             enabled:
               runtime.appCtx.isBackgroundMoving &&
               !runtime.appCtx.isRenderSuppressed &&
               !runtime.appCtx.pendingRuntimeSettings,
-            background: runtime.appCtx.backgroundController?.cacheBackground,
-          }),
-          runtime.isRenderStatsTest &&
-            (runtime.appCtx.threeRenderer.domElement.dataset.effectCacheStats = JSON.stringify(
-              runtime.effectCache.stats,
-            )))
-        : runtime.appCtx.compiledShaderCache
-          ? runtime.appCtx.compiledShaderCache.render(runtime.appCtx.threeScene, runtime.appCtx.threeCamera, {
-              background: runtime.appCtx.backgroundController?.cacheBackground,
-              changed: isFrozen,
-              enabled:
-                runtime.appCtx.isBackgroundMoving &&
-                !runtime.appCtx.isRenderSuppressed &&
-                !runtime.appCtx.pendingRuntimeSettings,
-            })
-          : runtime.appCtx.threeRenderer.render(runtime.appCtx.threeScene, runtime.appCtx.threeCamera),
-    (runtime.shouldForceEffectFrame = false),
-    // 背景缓存接管了整帧时，效果缓存没有复用价值，及时释放显存。
-    !runtime.appCtx.isShadowFrozen &&
-      runtime.appCtx.compiledShaderCache?.active &&
-      runtime.effectCache?.stats.bytes &&
-      runtime.effectCache.clear(),
-    runtime.previewResources?.release(),
-    runtime.shouldTrimSharedGeometry &&
-      ((runtime.shouldTrimSharedGeometry = false),
-      trimSharedGeometryCache(runtime.geometryCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode], {
-        derived: activeNaturalWoodLibrary()?.geometryCopy,
-      }),
-      trimSharedGeometryCache(runtime.floorGroupCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode], {
-        members: (rugRecord: any) => [rugRecord?.base, rugRecord?.inset],
-      }),
-      // 材质缓存同批修剪：这两张表的 key 是完整材质签名，长编辑里只增不减，而 `disposeObjectTree` 会跳过所有「共享」标记的资源。
-      trimSharedMaterialCache(runtime.textureCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode]),
-      trimSharedMaterialCache(runtime.materialCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode])),
-    runtime.prepareShadowAtlas()
+          })
+        : runtime.appCtx.threeRenderer.render(runtime.appCtx.threeScene, runtime.appCtx.threeCamera)
+  runtime.shouldForceEffectFrame = false
+  // 背景缓存接管了整帧时，效果缓存没有复用价值，及时释放显存。
+  !runtime.appCtx.isShadowFrozen &&
+    runtime.appCtx.compiledShaderCache?.active &&
+    runtime.effectCache?.stats.bytes &&
+    runtime.effectCache.clear()
+  runtime.previewResources?.release()
+  runtime.shouldTrimSharedGeometry &&
+    ((runtime.shouldTrimSharedGeometry = false),
+    trimSharedGeometryCache(runtime.geometryCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode], {
+      derived: activeNaturalWoodLibrary()?.geometryCopy,
+    }),
+    trimSharedGeometryCache(runtime.floorGroupCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode], {
+      members: (rugRecord: any) => [rugRecord?.base, rugRecord?.inset],
+    }),
+    // 材质缓存同批修剪：这两张表的 key 是完整材质签名，长编辑里只增不减，而 `disposeObjectTree` 会跳过所有「共享」标记的资源。
+    trimSharedMaterialCache(runtime.textureCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode]),
+    trimSharedMaterialCache(runtime.materialCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode]))
+  runtime.prepareShadowAtlas()
 }
 
 export function updateShadowState(
@@ -251,11 +251,11 @@ export function updateShadowState(
       isPixelRatioStable &&
       (!isShadowsEnabled || runtime.appCtx.shadowAtlasCanvas?.matches(runtime.computeRenderPixelRatio(true)))
     ) {
-      ;(runtime.appCtx.isShadowFrozen = isShadowsEnabled),
-        isShadowsEnabled || (runtime.appCtx.isShadowPreparing = false),
-        runtime.refreshSceneRender({
-          preserveLightCache: shouldPreserveLightCache,
-        })
+      runtime.appCtx.isShadowFrozen = isShadowsEnabled
+      isShadowsEnabled || (runtime.appCtx.isShadowPreparing = false)
+      runtime.refreshSceneRender({
+        preserveLightCache: shouldPreserveLightCache,
+      })
       return
     }
     runtime.appCtx.isShadowPreparing = runtime.appCtx.isShadowFrozen = false
@@ -264,8 +264,8 @@ export function updateShadowState(
     ? runtime.resolvePixelRatio(isShadowsEnabled)
     : runtime.computeRenderPixelRatio(isShadowsEnabled)
   Math.abs(runtime.appCtx.threeRenderer.getPixelRatio() - targetPixelRatio) > 0.000001 &&
-    runtime.appCtx.threeRenderer.setPixelRatio(targetPixelRatio),
-    runtime.refreshSceneRender({
-      preserveLightCache: shouldPreserveLightCache,
-    })
+    runtime.appCtx.threeRenderer.setPixelRatio(targetPixelRatio)
+  runtime.refreshSceneRender({
+    preserveLightCache: shouldPreserveLightCache,
+  })
 }

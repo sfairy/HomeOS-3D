@@ -34,7 +34,8 @@ export function createPreviewTransformCache() {
     for (const item of items) {
       const entry = captureEntry(item, isEligible, isSelected)
       if (!entry || seenIds.has(entry.id)) return null
-      seenIds.add(entry.id), entries.push(entry)
+      seenIds.add(entry.id)
+      entries.push(entry)
     }
     return entries
   }

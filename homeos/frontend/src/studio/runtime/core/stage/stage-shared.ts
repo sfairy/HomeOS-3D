@@ -78,13 +78,13 @@ export function createStageModelIndex(mountOptions: any) {
       indexedFloors !== floors ||
       indexedFloorCount !== floors.length
     ) {
-      ;(indexedDocument = mountedDocument),
-        (indexedModelRoot = mountOptions.modelRoot),
-        (indexedSceneRevision = mountOptions.sceneRevision),
-        (indexedEnvironmentRevision = mountOptions.environmentRevision),
-        (indexedFloors = floors),
-        (indexedFloorCount = floors.length),
-        (floorsById = new Map())
+      indexedDocument = mountedDocument
+      indexedModelRoot = mountOptions.modelRoot
+      indexedSceneRevision = mountOptions.sceneRevision
+      indexedEnvironmentRevision = mountOptions.environmentRevision
+      indexedFloors = floors
+      indexedFloorCount = floors.length
+      floorsById = new Map()
       for (const floorRecord of floors)
         floorsById.has(floorRecord.id) || floorsById.set(floorRecord.id, { floor: floorRecord })
     }
@@ -96,10 +96,13 @@ export function createStageModelIndex(mountOptions: any) {
       if (!floorEntry) return
       const items = floorEntry.floor.scene?.items || []
       if (floorEntry.items !== items || floorEntry.count !== items.length) {
-        ;(floorEntry.items = items), (floorEntry.count = items.length), (floorEntry.byId = new Map())
+        floorEntry.items = items
+        floorEntry.count = items.length
+        floorEntry.byId = new Map()
         for (const floorItem of items) {
           const itemId = floorItem.id
-          floorEntry.byId.has(itemId) || floorEntry.byId.set(itemId, []), floorEntry.byId.get(itemId).push(floorItem)
+          floorEntry.byId.has(itemId) || floorEntry.byId.set(itemId, [])
+          floorEntry.byId.get(itemId).push(floorItem)
         }
       }
       const courtyardGateId =
@@ -141,14 +144,14 @@ export function createStageModelIndex(mountOptions: any) {
       return floorEntry.windowIndex.get(modelId)
     },
     invalidate() {
-      ;(indexedDocument =
+      indexedDocument =
         indexedModelRoot =
         indexedSceneRevision =
         indexedEnvironmentRevision =
         indexedFloors =
         indexedFloorCount =
-          undefined),
-        floorsById.clear()
+          undefined
+      floorsById.clear()
     },
   }
 }

@@ -35,20 +35,20 @@ export function playStableRuntimeDialogEntrance(rootElement: any, containerEleme
         fill: 'both',
       },
     )
-    entranceAnimations.push(entranceAnimation),
-      (entranceAnimation.onfinish = () => {
-        ;(firstChildElement.style.opacity = '1'),
-          (firstChildElement.style.willChange = 'auto'),
-          (entranceAnimation.onfinish = entranceAnimation.oncancel = null),
-          entranceAnimation.cancel(),
-          (entranceAnimations.length = 0)
-      }),
-      (entranceAnimation.oncancel = () => {
-        ;(firstChildElement.style.opacity = '1'),
-          (firstChildElement.style.willChange = 'auto'),
-          (entranceAnimation.onfinish = entranceAnimation.oncancel = null),
-          (entranceAnimations.length = 0)
-      })
+    entranceAnimations.push(entranceAnimation)
+    entranceAnimation.onfinish = () => {
+      ;(firstChildElement.style.opacity = '1'),
+        (firstChildElement.style.willChange = 'auto'),
+        (entranceAnimation.onfinish = entranceAnimation.oncancel = null),
+        entranceAnimation.cancel(),
+        (entranceAnimations.length = 0)
+    }
+    entranceAnimation.oncancel = () => {
+      ;(firstChildElement.style.opacity = '1'),
+        (firstChildElement.style.willChange = 'auto'),
+        (entranceAnimation.onfinish = entranceAnimation.oncancel = null),
+        (entranceAnimations.length = 0)
+    }
   } else firstChildElement && ((firstChildElement.style.opacity = '1'), (firstChildElement.style.willChange = 'auto'))
   return entranceAnimations
 }

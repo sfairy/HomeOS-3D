@@ -185,7 +185,7 @@ def _interaction3d_media_binding() -> None:
 
     ensure_repo_on_path()
 
-    from homeos.backend.src.domains.interaction3d.api import (
+    from homeos.backend.src.api.interaction3d import (
         Interaction3dControlRequest,
         _bare_binding_id,
         _match_media_bindings,
@@ -369,7 +369,6 @@ def _interaction3d_focus_config() -> None:
                     ValidationContext(), {"environment": bad_environment}
                 )
             ),
-            True,
         )
 
     lights = [
@@ -405,7 +404,6 @@ def _interaction3d_focus_config() -> None:
         _rejects(
             lambda: validate_light_combinations(ValidationContext(), _combination_properties(bad_camera))
         ),
-        True,
     )
     report("3D 交互聚焦视角")
 
@@ -420,7 +418,6 @@ def _interaction3d_099_alignment() -> None:
     from fastapi import HTTPException
 
     from homeos.backend.src.api_payloads import ProjectBindingCheckRequest
-    from homeos.backend.src.domains.studio3d.cleanup import propose_device_name_repairs
     from homeos.backend.src.domains.interaction3d.config_ctx import (
         TYPE_CONFIG_REASON,
         ValidationContext,
@@ -430,6 +427,7 @@ def _interaction3d_099_alignment() -> None:
         configured_validate_config,
         diagnostic_payload,
     )
+    from homeos.backend.src.domains.studio3d.cleanup import propose_device_name_repairs
     from homeos.backend.src.platform.core.http.errors import BusinessException
 
     # scope 路径 / 标签（item 自动取 label 或 deviceName 截断 128）、异常恢复与类型错误登记
@@ -441,7 +439,9 @@ def _interaction3d_099_alignment() -> None:
                 with ctx.scope("reverseState"):
                     ctx.fail(reason="需要先配置方向实体。")
             except HTTPException as error:
-                configuration = error.detail["configuration"]
+                from typing import Any, cast
+
+                configuration = cast(dict[str, Any], cast(dict[str, Any], error.detail)["configuration"])
                 check(
                     "scope 拼接字段级 path",
                     configuration["path"] == ["devices", "fans", 0, "reverseState"],

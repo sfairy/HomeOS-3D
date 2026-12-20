@@ -8,6 +8,7 @@ from typing import Any
 from .conditions import evaluate_mode_condition_group
 from .presets import is_security_downgrade
 from ..security.zones import security_mode_label
+from ...platform.core.runtime.concurrency import gather_map
 
 logger = logging.getLogger("homeos.home_mode.records")
 
@@ -75,18 +76,24 @@ def execution_record(
 async def _collect_condition_context(deps: Any, conditions: list[dict[str, Any]]) -> dict[str, Any]:
     """按条件里引用的实体去取状态（只查需要的，不做全量扫描）。"""
     states: dict[str, dict[str, Any]] = {}
-    entity_ids = {
-        str(condition.get("entityId"))
-        for condition in conditions
-        if isinstance(condition, dict) and condition.get("entityId")
-    }
-    for entity_id in entity_ids:
+    entity_ids = list(
+        dict.fromkeys(
+            str(condition.get("entityId"))
+            for condition in conditions
+            if isinstance(condition, dict) and condition.get("entityId")
+        )
+    )
+
+    async def fetch_one(entity_id: str, _index: int) -> dict[str, Any] | None:
         try:
-            row = await deps.fetch_entity_state(entity_id)
+            return await deps.fetch_entity_state(entity_id)
         except Exception:  # 读不到就当成「缺数据」→ 条件不满足
             logger.debug("条件引用的实体状态读取失败: %s", entity_id, exc_info=True)
-            row = None
-        if row:
+            return None
+
+    rows = await gather_map(entity_ids, fetch_one, limit=8, return_exceptions=True)
+    for entity_id, row in zip(entity_ids, rows, strict=False):
+        if row and isinstance(row, dict):
             states[entity_id] = row
     presence: dict[str, Any] = {}
     presence_probe = getattr(deps, "get_presence_context", None)

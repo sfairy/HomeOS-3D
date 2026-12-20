@@ -7,6 +7,7 @@ import { errorMessage } from "@store/shared/store-types";
 import { copyText } from "@store/shared/clipboard";
 import { useStoreToast } from "@store/shared/toast";
 import { formatPoints, formatCentsPlain } from "@store/shared/money";
+import { formatDateTime as formatDate } from "@store/shared/datetime";
 
 const toast = useStoreToast();
 
@@ -115,18 +116,6 @@ function breakdown(pointsValue: unknown, percent: unknown) {
   const bps = Math.max(0, Math.round((Number(percent) || 0) * 100));
   const fee = cents > 0 ? (bps >= 10000 ? cents : Math.floor((cents * bps) / 10000)) : 0;
   return { cents, fee, net: Math.max(0, cents - fee) };
-}
-
-/** 把后端的 UTC 时间戳格式化成本地时间。后端统一存 naive UTC、序列化成带 Z 的 ISO 串；万一拿到没有时区后缀的历史数据，也要按 UTC 补一个 Z —— 否则浏览器会当成本地时间，在北京时间机器上整体少 8 小时。 */
-const DATE_TIME_FORMAT = new Intl.DateTimeFormat("zh-CN", { hour12: false });
-
-function formatDate(value: unknown) {
-  if (!value) return "—";
-  const text = String(value);
-  const iso = /(?:Z|[+-]\d{2}:?\d{2})$/.test(text) ? text : `${text}Z`;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
-  return DATE_TIME_FORMAT.format(date);
 }
 
 async function refresh() {

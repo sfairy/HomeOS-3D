@@ -34,22 +34,6 @@ export type SharedLightRangePayload = {
   overrides: LightRangeOverrides
 }
 
-/** 按 `changes` 合并 `base`：`null` 删除该键，其余覆盖写入。 */
-export function resolveLightRanges(
-  changes: Record<string, LightRangeDescriptor | null | undefined> | null | undefined,
-  base: Record<string, LightRangeDescriptor | null> | null | undefined = {},
-): LightRangeOverrides {
-  const resolved: Record<string, LightRangeDescriptor | null> = { ...(base || {}) }
-  for (const [key, value] of Object.entries(changes || {})) {
-    if (value === null) {
-      delete resolved[key]
-    } else if (value !== undefined) {
-      resolved[key] = value
-    }
-  }
-  return resolved as LightRangeOverrides
-}
-
 /** 创建跨窗口共享通道；不支持 BroadcastChannel 的环境返回 null。 */
 export function studioLightRangeChannel(): BroadcastChannel | null {
   return typeof window !== 'undefined' && typeof window.BroadcastChannel === 'function'

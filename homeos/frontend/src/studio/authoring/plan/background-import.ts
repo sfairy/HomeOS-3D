@@ -46,19 +46,19 @@ export function loadImportedImage(imageUrl: any, { timeoutMs: imageTimeoutMs = 3
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const importedImage = new Image(),
       handleImageSettled = (loadError: any) => {
-        clearTimeout(timeoutId),
-          (importedImage.onload = null),
-          (importedImage.onerror = null),
-          loadError ? ((importedImage.src = ''), reject(loadError)) : resolve(importedImage)
+        clearTimeout(timeoutId)
+        importedImage.onload = null
+        importedImage.onerror = null
+        loadError ? ((importedImage.src = ''), reject(loadError)) : resolve(importedImage)
       },
       timeoutId = setTimeout(
         () => handleImageSettled(createCodedError('图片读取超时，请稍后重试或另存为 PNG/JPG。', 'IMAGE_TIMEOUT')),
         imageTimeoutMs,
       )
-    ;(importedImage.onload = () => handleImageSettled(null)),
-      (importedImage.onerror = () =>
-        handleImageSettled(createCodedError('图片无法解码，请另存为 PNG/JPG 后重试。', 'IMAGE_DECODE'))),
-      (importedImage.src = imageUrl)
+    importedImage.onload = () => handleImageSettled(null)
+    importedImage.onerror = () =>
+      handleImageSettled(createCodedError('图片无法解码，请另存为 PNG/JPG 后重试。', 'IMAGE_DECODE'))
+    importedImage.src = imageUrl
   })
 }
 /** 底图导入过程中逐阶段回填的诊断信息，最终会拼进失败详情里给用户看。 */
@@ -154,7 +154,8 @@ export async function prepareBackground(sourceFile: any, importDiagnostics: Back
     importDiagnostics.stage = '调整图片'
     const canvasElement = document.createElement('canvas')
     try {
-      ;(canvasElement.width = targetDimensions.width), (canvasElement.height = targetDimensions.height)
+      canvasElement.width = targetDimensions.width
+      canvasElement.height = targetDimensions.height
       const canvasPainter = canvasElement.getContext('2d')
       if (!canvasPainter)
         throw createCodedError('浏览器无法处理这张图片，请缩小尺寸或另存为 PNG/JPG 后重试。', 'IMAGE_CANVAS')
@@ -172,10 +173,11 @@ export async function prepareBackground(sourceFile: any, importDiagnostics: Back
         },
       )
     } finally {
-      ;(canvasElement.width = 0), (canvasElement.height = 0)
+      canvasElement.width = 0
+      canvasElement.height = 0
     }
-    isResizeNeeded && adjustments.push('已自动调整为 ' + targetDimensions.width + ' × ' + targetDimensions.height),
-      (detectedFormat === 'bmp' || detectedFormat === 'gif') && adjustments.push('已转换为静态 PNG')
+    isResizeNeeded && adjustments.push('已自动调整为 ' + targetDimensions.width + ' × ' + targetDimensions.height)
+    ;(detectedFormat === 'bmp' || detectedFormat === 'gif') && adjustments.push('已转换为静态 PNG')
   }
   return (
     (importDiagnostics.uploadSize = targetDimensions.width + ' × ' + targetDimensions.height),

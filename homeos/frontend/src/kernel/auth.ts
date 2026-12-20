@@ -150,14 +150,7 @@ function parseServerAuthHint(value: string | null | undefined): ServerAuthHint {
   return 'unknown'
 }
 
-/**
- * 是否该发登录态探针。
- *
- * 只有服务端**明确**判定 `guest` 时跳过 —— 那种情况下 `/auth/me` 必然 401。
- */
-export function shouldProbeSession(hint: ServerAuthHint): boolean {
-  return hint !== 'guest'
-}
+export { shouldProbeSession } from '@homeos/shared/utils/session-probe'
 
 /**
  * 读当前文档外壳上的登录态提示。

@@ -2,13 +2,8 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'
-import {
-  dispatchEditorCommand,
-  getEditorFacadeBus,
-  getEditorFacadeState,
-  type EditorCommand,
-  type EditorFacadeState,
-} from '@/studio/index'
+import { dispatchEditorCommand, getEditorFacadeBus, getEditorFacadeState } from '@/studio/engine/facades'
+import type { EditorCommand, EditorFacadeState } from '@/studio/engine/types'
 
 const PANEL_STORAGE_KEY = 'homeos.studio-editor.panels.v2'
 

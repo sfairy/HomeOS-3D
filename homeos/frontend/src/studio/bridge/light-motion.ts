@@ -31,11 +31,11 @@ export function mapLightEffectState(lightEntry: any) {
         lightEntry.colorRgb || (Array.isArray(lightEntry.colorHs) ? hsToRgbColor(lightEntry.colorHs) : null)
       if (rawRgbChannels) {
         const maxChannelRatio = Math.max(...rawRgbChannels) / 255
-        ;(brightnessScale =
-          !lightEntry.colorMode || ['rgb', 'rgbw', 'rgbww'].includes(lightEntry.colorMode) ? maxChannelRatio : 1),
-          (mappedState.colorRgb = rawRgbChannels.map((channelValue: any) =>
-            maxChannelRatio ? Math.round(channelValue / maxChannelRatio) : 0,
-          ))
+        brightnessScale =
+          !lightEntry.colorMode || ['rgb', 'rgbw', 'rgbww'].includes(lightEntry.colorMode) ? maxChannelRatio : 1
+        mappedState.colorRgb = rawRgbChannels.map((channelValue: any) =>
+          maxChannelRatio ? Math.round(channelValue / maxChannelRatio) : 0,
+        )
       }
     }
   }

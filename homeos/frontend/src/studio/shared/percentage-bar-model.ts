@@ -126,15 +126,15 @@ export function applyPercentageBarChange(
     }),
     (editedComponent.actions = {}),
     change.add && map.length < 8)
-  )
+  ) {
     map.push({
       entityId: '',
       attribute: '',
       label: '',
       color: ['#ff9d2e', '#68cc3e', '#94a5b3'][map.length % 3],
-    }),
-      (shouldRefit = true)
-  else {
+    })
+    shouldRefit = true
+  } else {
     if (Number.isInteger(change.seriesIndex) && map[change.seriesIndex]) {
       const seriesIndex = change.seriesIndex
       change.remove && map.length > 1
@@ -154,31 +154,31 @@ export function applyPercentageBarChange(
           if (!Number.isFinite(Number(nextValue))) return
           nextValue = Math.max(numericRange[0], Math.min(numericRange[1], Number(nextValue)))
         }
-        ;(editedComponent.properties[change.property] = nextValue),
-          (shouldRefit = [
-            'orientation',
-            'thickness',
-            'length',
-            'gap',
-            'valueGap',
-            'labelGap',
-            'valueSize',
-            'labelSize',
-            'valueVisible',
-            'labelVisible',
-          ].includes(change.property))
+        editedComponent.properties[change.property] = nextValue
+        shouldRefit = [
+          'orientation',
+          'thickness',
+          'length',
+          'gap',
+          'valueGap',
+          'labelGap',
+          'valueSize',
+          'labelSize',
+          'valueVisible',
+          'labelVisible',
+        ].includes(change.property)
       } else {
         if (change.geometry) {
           const numericValue = Number(change.value)
           if (!Number.isFinite(numericValue)) return
           change.geometry === 'left' &&
             (editedComponent.position.x =
-              ((viewport.width || 2778) * numericValue) / 100 - editedComponent.position.width / 2),
-            change.geometry === 'top' &&
-              (editedComponent.position.y =
-                ((viewport.height || 1940) * numericValue) / 100 - editedComponent.position.height / 2),
-            change.geometry === 'scale' && (editedComponent.style.scale = numericValue / 100),
-            change.geometry === 'rotation' && (editedComponent.position.rotation = numericValue)
+              ((viewport.width || 2778) * numericValue) / 100 - editedComponent.position.width / 2)
+          change.geometry === 'top' &&
+            (editedComponent.position.y =
+              ((viewport.height || 1940) * numericValue) / 100 - editedComponent.position.height / 2)
+          change.geometry === 'scale' && (editedComponent.style.scale = numericValue / 100)
+          change.geometry === 'rotation' && (editedComponent.position.rotation = numericValue)
         }
       }
     }

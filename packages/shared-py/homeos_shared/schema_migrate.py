@@ -68,6 +68,10 @@ class Migration:
     apply: Callable[[sqlite3.Connection, MigrationContext], None]
 
 
+def noop_migration(_connection: sqlite3.Connection, _context: MigrationContext) -> None:
+    """基线 / 占位迁移：不执行任何 SQL。"""
+
+
 @dataclass(frozen=True)
 class MigrationReport:
     """一次迁移运行的结果。"""

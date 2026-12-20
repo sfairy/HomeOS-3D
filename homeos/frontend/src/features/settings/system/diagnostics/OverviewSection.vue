@@ -457,6 +457,7 @@ import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useDiagnosticsSection } from './index'
 import { BACKEND_MEM_WARN_PCT } from './index'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
+import { copyTextToClipboard } from '@homeos/shared/utils/clipboard'
 
 const entitiesStore = useEntitiesStore()
 
@@ -584,16 +585,12 @@ async function copyDiagValue(raw, kind) {
   const text = String(raw || '').trim()
   const flag = COPY_FLAGS[kind]
   if (!text || !flag) return
-  try {
-    await navigator.clipboard.writeText(text)
-    flag.value = true
-    window.clearTimeout(copyResetTimers[kind])
-    copyResetTimers[kind] = window.setTimeout(() => {
-      flag.value = false
-    }, 2000)
-  } catch {
-    /* 忽略 */
-  }
+  if (!(await copyTextToClipboard(text))) return
+  flag.value = true
+  window.clearTimeout(copyResetTimers[kind])
+  copyResetTimers[kind] = window.setTimeout(() => {
+    flag.value = false
+  }, 2000)
 }
 
 const configHealthTitle = computed(() => {

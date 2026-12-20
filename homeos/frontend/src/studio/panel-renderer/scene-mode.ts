@@ -18,17 +18,16 @@ export function createSceneActionRequests() {
       return (
         subscriberSet.add(subscriber),
         () => {
-          subscriberSet.delete(subscriber),
-            !subscriberSet.size &&
-              subscribersByKey.get(actionKey) === subscriberSet &&
-              subscribersByKey.delete(actionKey)
+          subscriberSet.delete(subscriber)
+          !subscriberSet.size && subscribersByKey.get(actionKey) === subscriberSet && subscribersByKey.delete(actionKey)
         }
       )
     },
     run(actionKey: string, actionCommand: () => any) {
       if (disposed || pendingByKey.has(actionKey)) return null
       const actionToken = {}
-      pendingByKey.set(actionKey, actionToken), publish(actionKey, { pending: true, error: null })
+      pendingByKey.set(actionKey, actionToken)
+      publish(actionKey, { pending: true, error: null })
       const settleAction = (actionError: any) => {
         disposed ||
           pendingByKey.get(actionKey) !== actionToken ||
@@ -54,7 +53,9 @@ export function createSceneActionRequests() {
         activeKeySet.has(subscriberKey) || subscribersByKey.delete(subscriberKey)
     },
     dispose() {
-      ;(disposed = true), pendingByKey.clear(), subscribersByKey.clear()
+      disposed = true
+      pendingByKey.clear()
+      subscribersByKey.clear()
     },
   }
 }
@@ -129,58 +130,54 @@ export function bindSceneMode(hostElement: any, navigationElement: any, componen
         sceneRuntime.editable && previewState !== 'auto'
           ? previewState === 'on'
           : currentSceneState.available && (currentSceneState.active || isPulseActive)
-    navigationElement.classList.toggle('active', isActive),
-      navigationElement.style.setProperty(
-        '--navigation-text-opacity',
-        String(
-          clampUnitValue(
-            isActive ? componentProperties.textActiveOpacity : componentProperties.textIdleOpacity,
-            isActive ? 0.9 : 0.4,
-          ),
+    navigationElement.classList.toggle('active', isActive)
+    navigationElement.style.setProperty(
+      '--navigation-text-opacity',
+      String(
+        clampUnitValue(
+          isActive ? componentProperties.textActiveOpacity : componentProperties.textIdleOpacity,
+          isActive ? 0.9 : 0.4,
         ),
       ),
-      navigationElement.style.setProperty(
-        '--navigation-icon-opacity',
-        String(
-          clampUnitValue(
-            isActive ? componentProperties.iconActiveOpacity : componentProperties.iconIdleOpacity,
-            isActive ? 0.9 : 0.3,
-          ),
+    )
+    navigationElement.style.setProperty(
+      '--navigation-icon-opacity',
+      String(
+        clampUnitValue(
+          isActive ? componentProperties.iconActiveOpacity : componentProperties.iconIdleOpacity,
+          isActive ? 0.9 : 0.3,
         ),
       ),
-      (hostElement.dataset.state = currentSceneState.available
-        ? currentSceneState.active
-          ? 'on'
-          : 'off'
-        : 'unavailable'),
-      hostElement.setAttribute('aria-busy', String(isActionPending())),
-      hostElement.setAttribute(
-        'aria-disabled',
-        String(!currentSceneState.available || isActionPending() || !!sceneRuntime.editable),
-      ),
-      (hostElement.tabIndex = isPopupEntrance
-        ? sceneRuntime.editable
-          ? -1
-          : 0
-        : sceneRuntime.editable || !currentSceneState.available
-          ? -1
-          : 0),
-      isPopupEntrance
-        ? (hostElement.classList.add('is-popup-entrance'), hostElement.setAttribute('aria-haspopup', 'dialog'))
-        : (hostElement.classList.remove('is-popup-entrance'), hostElement.removeAttribute('aria-haspopup')),
-      currentSceneState.momentary
-        ? hostElement.removeAttribute('aria-pressed')
-        : hostElement.setAttribute('aria-pressed', String(currentSceneState.active)),
-      hostElement.classList.toggle('is-unavailable', !sceneRuntime.editable && !currentSceneState.available),
-      (hostElement.title =
-        errorText || (boundEntityId ? (currentSceneState.available ? '' : '关联实体不可用') : '请在编辑器中绑定实体')),
-      sceneRuntime.onSceneStateChange?.({
-        state: currentSceneState,
-        active: isActive,
-        pending: isActionPending(),
-        flash: isPulseActive,
-        errorMessage: errorText,
-      })
+    )
+    hostElement.dataset.state = currentSceneState.available ? (currentSceneState.active ? 'on' : 'off') : 'unavailable'
+    hostElement.setAttribute('aria-busy', String(isActionPending()))
+    hostElement.setAttribute(
+      'aria-disabled',
+      String(!currentSceneState.available || isActionPending() || !!sceneRuntime.editable),
+    )
+    hostElement.tabIndex = isPopupEntrance
+      ? sceneRuntime.editable
+        ? -1
+        : 0
+      : sceneRuntime.editable || !currentSceneState.available
+        ? -1
+        : 0
+    isPopupEntrance
+      ? (hostElement.classList.add('is-popup-entrance'), hostElement.setAttribute('aria-haspopup', 'dialog'))
+      : (hostElement.classList.remove('is-popup-entrance'), hostElement.removeAttribute('aria-haspopup'))
+    currentSceneState.momentary
+      ? hostElement.removeAttribute('aria-pressed')
+      : hostElement.setAttribute('aria-pressed', String(currentSceneState.active))
+    hostElement.classList.toggle('is-unavailable', !sceneRuntime.editable && !currentSceneState.available)
+    hostElement.title =
+      errorText || (boundEntityId ? (currentSceneState.available ? '' : '关联实体不可用') : '请在编辑器中绑定实体')
+    sceneRuntime.onSceneStateChange?.({
+      state: currentSceneState,
+      active: isActive,
+      pending: isActionPending(),
+      flash: isPulseActive,
+      errorMessage: errorText,
+    })
   }
   function playActivationAnimation() {
     if (!isAnimationEnabled || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
@@ -216,12 +213,13 @@ export function bindSceneMode(hostElement: any, navigationElement: any, componen
         easing: 'ease-in-out',
       },
     )
-    runningAnimationSet.add(iconAnimation),
-      iconAnimation.finished.catch(() => {}).finally(() => runningAnimationSet.delete(iconAnimation))
+    runningAnimationSet.add(iconAnimation)
+    iconAnimation.finished.catch(() => {}).finally(() => runningAnimationSet.delete(iconAnimation))
   }
   async function handleSceneModeClick(clickEvent: any) {
     if (!sceneRuntime.editable && componentProperties.popupEnabled === true && sceneRuntime.openScenePopup) {
-      clickEvent?.stopPropagation(), sceneRuntime.openScenePopup(component)
+      clickEvent?.stopPropagation()
+      sceneRuntime.openScenePopup(component)
       return
     }
     if (!sceneRuntime.editable && (clickEvent?.stopPropagation(), !(isActionPending() || isDisposed)))
@@ -257,7 +255,8 @@ export function bindSceneMode(hostElement: any, navigationElement: any, componen
           isAnimationEnabled &&
           ((isPulseActive = true),
           (timeoutId = setTimeout(() => {
-            ;(isPulseActive = false), syncSceneModeUi()
+            isPulseActive = false
+            syncSceneModeUi()
           }, 700)))
       } catch (commandError: any) {
         isDisposed ||
@@ -280,12 +279,17 @@ export function bindSceneMode(hostElement: any, navigationElement: any, componen
       : null
   const sceneModeController = {
     update(nextEntityState: any, nextPreviewState = previewState) {
-      ;(boundEntityState = nextEntityState), (previewState = nextPreviewState), syncSceneModeUi()
+      boundEntityState = nextEntityState
+      previewState = nextPreviewState
+      syncSceneModeUi()
     },
     destroy() {
-      ;(isDisposed = true), sceneActionUnsubscribe?.(), clearTimeout(timeoutId)
+      isDisposed = true
+      sceneActionUnsubscribe?.()
+      clearTimeout(timeoutId)
       for (const activeAnimation of runningAnimationSet) activeAnimation.cancel()
-      runningAnimationSet.clear(), hostElement.removeEventListener('click', handleSceneModeClick)
+      runningAnimationSet.clear()
+      hostElement.removeEventListener('click', handleSceneModeClick)
     },
   }
   return (

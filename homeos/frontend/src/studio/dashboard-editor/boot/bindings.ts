@@ -174,388 +174,385 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
       (imageAssetSearchInputElement.value = ''),
       syncAssetFolderOptions('image'),
       renderImageAssetOptions()
-  }),
-    imageAssetSearchInputElement.addEventListener('input', () =>
-      renderImageAssetOptions(imageAssetSearchInputElement.value),
-    ),
-    imageAssetOptionsElement.addEventListener('pointerover', (popupModuleDraftDocument: any) => {
-      const popupModuleDraftPopupElement = popupModuleDraftDocument.target.closest('[data-asset-id]')
-      if (
-        !popupModuleDraftPopupElement ||
-        popupModuleDraftPopupElement.contains(popupModuleDraftDocument.relatedTarget)
-      )
-        return
-      const popupAsset = findAssetById(popupModuleDraftPopupElement.dataset.assetId)
-      scheduleAssetPreview(popupAsset, popupModuleDraftPopupElement)
-    }),
-    imageAssetOptionsElement.addEventListener('pointerleave', hideAssetLargePreview),
-    imageAssetOptionsElement.addEventListener('scroll', hideAssetLargePreview),
-    imageAssetOptionsElement.addEventListener('click', async (popupModulePopupMatch: any) => {
-      const popupModuleExistingElement = popupModulePopupMatch.target.closest('[data-asset-id]')
-      if (!popupModuleExistingElement || !editorCtx.selectedComponentId) return
-      const popupModuleMatchState = editorCtx.selectedComponentId,
-        assetId = popupModuleExistingElement.dataset.assetId
-      if ((hideAssetLargePreview(), closeOtherPickerMenus(), !assetId)) {
-        mutateDocument((popupModuleMatch: any) => {
-          const removedDeviceType = findComponent(popupModuleMatch, popupModuleMatchState)?.component
-          // 页面背景：只是清掉自己的 assetId，不动图片控件的 fit / 原始尺寸。
-          removedDeviceType?.type === 'page-background' &&
-            (removedDeviceType.properties = {
-              ...(removedDeviceType.properties || {}),
-              assetId: '',
-            })
-          !removedDeviceType ||
-            removedDeviceType.type !== 'image' ||
-            ((removedDeviceType.properties = {
-              ...(removedDeviceType.properties || {}),
-              fit: 'contain',
-            }),
-            delete removedDeviceType.properties.assetId,
-            delete removedDeviceType.properties.naturalWidth,
-            delete removedDeviceType.properties.naturalHeight)
-        })
-        return
-      }
-      if (applyPageBackgroundAssetId(popupModuleMatchState, assetId)) return
-      const selectedAsset = findAssetById(assetId)
-      if (selectedAsset)
-        try {
-          const assetImageSize = await measureAssetImageSize(selectedAsset)
-          mutateDocument((remainingPopupPropertiesState: any) => {
-            const remainingPopupProperties = findComponent(
-              remainingPopupPropertiesState,
-              popupModuleMatchState,
-            )?.component
-            !remainingPopupProperties ||
-              remainingPopupProperties.type !== 'image' ||
-              applyAssetNaturalSize(remainingPopupProperties, assetId, assetImageSize)
+  })
+  imageAssetSearchInputElement.addEventListener('input', () =>
+    renderImageAssetOptions(imageAssetSearchInputElement.value),
+  )
+  imageAssetOptionsElement.addEventListener('pointerover', (popupModuleDraftDocument: any) => {
+    const popupModuleDraftPopupElement = popupModuleDraftDocument.target.closest('[data-asset-id]')
+    if (!popupModuleDraftPopupElement || popupModuleDraftPopupElement.contains(popupModuleDraftDocument.relatedTarget))
+      return
+    const popupAsset = findAssetById(popupModuleDraftPopupElement.dataset.assetId)
+    scheduleAssetPreview(popupAsset, popupModuleDraftPopupElement)
+  })
+  imageAssetOptionsElement.addEventListener('pointerleave', hideAssetLargePreview)
+  imageAssetOptionsElement.addEventListener('scroll', hideAssetLargePreview)
+  imageAssetOptionsElement.addEventListener('click', async (popupModulePopupMatch: any) => {
+    const popupModuleExistingElement = popupModulePopupMatch.target.closest('[data-asset-id]')
+    if (!popupModuleExistingElement || !editorCtx.selectedComponentId) return
+    const popupModuleMatchState = editorCtx.selectedComponentId,
+      assetId = popupModuleExistingElement.dataset.assetId
+    if ((hideAssetLargePreview(), closeOtherPickerMenus(), !assetId)) {
+      mutateDocument((popupModuleMatch: any) => {
+        const removedDeviceType = findComponent(popupModuleMatch, popupModuleMatchState)?.component
+        // 页面背景：只是清掉自己的 assetId，不动图片控件的 fit / 原始尺寸。
+        removedDeviceType?.type === 'page-background' &&
+          (removedDeviceType.properties = {
+            ...(removedDeviceType.properties || {}),
+            assetId: '',
           })
-        } catch (caughtErrorFlag: any) {
-          handleOperationError(caughtErrorFlag)
-        }
-    }),
-    ibeAssetButtonElement.addEventListener('click', async () => {
-      const ibeAssetMenuWasHidden = ibeAssetMenuElement.hidden
-      if (
-        (closeOtherPickerMenus(ibeAssetMenuWasHidden ? 'ibe-asset' : null),
-        (ibeAssetMenuElement.hidden = !ibeAssetMenuWasHidden),
-        ibeAssetButtonElement.setAttribute('aria-expanded', String(ibeAssetMenuWasHidden)),
-        !!ibeAssetMenuWasHidden)
-      ) {
-        try {
-          await reloadAssetCatalog({
-            refreshInspector: false,
+        !removedDeviceType ||
+          removedDeviceType.type !== 'image' ||
+          ((removedDeviceType.properties = {
+            ...(removedDeviceType.properties || {}),
+            fit: 'contain',
           }),
-            leftFolderName('ibe')
-        } catch (caughtErrorSlot: any) {
-          handleOperationError(caughtErrorSlot)
-        }
-        renderEffectAssetOptions(ibeAssetSearchElement.value),
-          positionEffectAssetMenu(),
-          window.requestAnimationFrame(() => {
-            positionEffectAssetMenu(),
-              ibeAssetSearchElement.focus({
-                preventScroll: true,
-              })
-          })
-      }
-    }),
-    ibeAssetFolderElement.addEventListener('change', () => {
-      ;(editorCtx.effectAssetFolderState = ibeAssetFolderElement.value),
-        (ibeAssetSearchElement.value = ''),
-        syncAssetFolderOptions('ibe'),
-        renderEffectAssetOptions()
-    }),
-    ibeAssetSearchElement.addEventListener('input', () => renderEffectAssetOptions(ibeAssetSearchElement.value)),
-    ibeAssetOptionsElement.addEventListener('pointerover', (bindDocumentPointerSectionState: any) => {
-      const bindDocumentPointerSectionElement = bindDocumentPointerSectionState.target.closest('[data-asset-id]')
-      !bindDocumentPointerSectionElement ||
-        bindDocumentPointerSectionElement.contains(bindDocumentPointerSectionState.relatedTarget) ||
-        scheduleAssetPreview(
-          findAssetById(bindDocumentPointerSectionElement.dataset.assetId),
-          bindDocumentPointerSectionElement,
-          ibeAssetMenuElement,
-        )
-    }),
-    ibeAssetOptionsElement.addEventListener('pointerleave', hideAssetLargePreview),
-    ibeAssetOptionsElement.addEventListener('scroll', hideAssetLargePreview),
-    ibeAssetOptionsElement.addEventListener('click', async (bindDocumentPointerSection: any) => {
-      const popupMenuRectElementElement = bindDocumentPointerSection.target.closest('[data-asset-id]'),
-        entryStateKey = editorCtx.selectedComponentId
-      if (!popupMenuRectElementElement || !entryStateKey) return
-      const menuAssetId = popupMenuRectElementElement.dataset.assetId
-      hideAssetLargePreview(), closeOtherPickerMenus()
-      const targetAsset = menuAssetId ? findAssetById(menuAssetId) : null
-      let entryStatePath: any = null
-      if (targetAsset)
-        try {
-          entryStatePath = await measureAssetImageSize(targetAsset)
-        } catch (entryStateText: any) {
-          handleOperationError(entryStateText)
-          return
-        }
-      mutateDocument((entryStateCount: any) => {
-        const onDocumentPointerdownState = findComponent(entryStateCount, entryStateKey)?.component
-        !onDocumentPointerdownState ||
-          onDocumentPointerdownState.type !== 'icon-button-effect' ||
-          ((onDocumentPointerdownState.properties = {
-            ...(onDocumentPointerdownState.properties || {}),
-          }),
-          menuAssetId && entryStatePath
-            ? ((onDocumentPointerdownState.properties.effectAssetId = menuAssetId),
-              (onDocumentPointerdownState.properties.effectNaturalWidth = entryStatePath.width),
-              (onDocumentPointerdownState.properties.effectNaturalHeight = entryStatePath.height),
-              delete onDocumentPointerdownState.properties.effectWidth,
-              delete onDocumentPointerdownState.properties.effectHeight)
-            : (delete onDocumentPointerdownState.properties.effectAssetId,
-              delete onDocumentPointerdownState.properties.effectNaturalWidth,
-              delete onDocumentPointerdownState.properties.effectNaturalHeight))
+          delete removedDeviceType.properties.assetId,
+          delete removedDeviceType.properties.naturalWidth,
+          delete removedDeviceType.properties.naturalHeight)
       })
-    }),
-    undoElement.addEventListener('click', () => entityLoadError('undo')),
-    redoElement.addEventListener('click', () => entityLoadError('redo')),
-    recoveryRestoreElement.addEventListener('click', () => {
-      // 冲突态不允许直接恢复：服务器已有别处更新，直接盖回去会丢别人的编辑。
-      if (editorCtx.recoveryConflict) return
-      if (!editorCtx.recoverySnapshot || !editorCtx.activeProject) {
-        recoveryDialogElement.close()
-        return
+      return
+    }
+    if (applyPageBackgroundAssetId(popupModuleMatchState, assetId)) return
+    const selectedAsset = findAssetById(assetId)
+    if (selectedAsset)
+      try {
+        const assetImageSize = await measureAssetImageSize(selectedAsset)
+        mutateDocument((remainingPopupPropertiesState: any) => {
+          const remainingPopupProperties = findComponent(
+            remainingPopupPropertiesState,
+            popupModuleMatchState,
+          )?.component
+          !remainingPopupProperties ||
+            remainingPopupProperties.type !== 'image' ||
+            applyAssetNaturalSize(remainingPopupProperties, assetId, assetImageSize)
+        })
+      } catch (caughtErrorFlag: any) {
+        handleOperationError(caughtErrorFlag)
       }
-      const recoverySnapshot = editorCtx.recoverySnapshot
-      // 恢复时把快照里记录的保存尝试接回来，后续保存继续累积指纹。
-      setRecoverySaveAttempts(Array.isArray(recoverySnapshot.saveAttempts) ? clone(recoverySnapshot.saveAttempts) : [])
-      ;(editorCtx.recoverySnapshot = null),
-        (editorCtx.recoveryConflict = false),
-        (editorCtx.activeProject = {
-          ...editorCtx.activeProject,
-          document: clone(recoverySnapshot.document),
+  })
+  ibeAssetButtonElement.addEventListener('click', async () => {
+    const ibeAssetMenuWasHidden = ibeAssetMenuElement.hidden
+    if (
+      (closeOtherPickerMenus(ibeAssetMenuWasHidden ? 'ibe-asset' : null),
+      (ibeAssetMenuElement.hidden = !ibeAssetMenuWasHidden),
+      ibeAssetButtonElement.setAttribute('aria-expanded', String(ibeAssetMenuWasHidden)),
+      !!ibeAssetMenuWasHidden)
+    ) {
+      try {
+        await reloadAssetCatalog({
+          refreshInspector: false,
         }),
-        (editorCtx.selectedComponentId = findComponent(
-          editorCtx.activeProject.document,
-          recoverySnapshot.selectedComponentId,
-        )
-          ? recoverySnapshot.selectedComponentId
-          : null)
-      const onDocumentPointerdownValue = Array.isArray(recoverySnapshot.selectedComponentIds)
-        ? recoverySnapshot.selectedComponentIds.filter((filteredItemsKey: any) =>
-            findComponent(editorCtx.activeProject.document, filteredItemsKey),
-          )
-        : []
-      ;(editorCtx.selectedComponentIdsSet = new Set(
-        onDocumentPointerdownValue.length
-          ? onDocumentPointerdownValue
-          : editorCtx.selectedComponentId
-            ? [editorCtx.selectedComponentId]
-            : [],
-      )),
-        (editorCtx.selectionAnchorComponentId = editorCtx.selectedComponentId),
-        (historyState.undo = Array.isArray(recoverySnapshot.undo) ? clone(recoverySnapshot.undo) : []),
-        (historyState.redo = Array.isArray(recoverySnapshot.redo) ? clone(recoverySnapshot.redo) : []),
-        recoveryDialogElement.close(),
-        renderEditorWorkspace(recoverySnapshot.selectedPath || null),
-        writeError(),
-        syncHistoryButtons()
-    }),
-    recoveryDiscardElement.addEventListener('click', () => {
-      discardRecoverySnapshot(editorCtx.activeProject?.projectId),
-        (editorCtx.recoverySnapshot = null),
-        (editorCtx.recoveryConflict = false),
-        setRecoverySaveAttempts([]),
-        recoveryDialogElement.close(),
-        writeError(),
-        syncHistoryButtons()
-    }),
-    recoveryDownloadElement.addEventListener('click', () => {
-      // 冲突时唯一的「保底」出口：把整份未保存副本下载成 JSON，让用户自己核对。
-      const downloadedRecovery = editorCtx.recoverySnapshot
-      if (!downloadedRecovery || downloadedRecovery.projectId !== editorCtx.activeProject?.projectId) return
-      const downloadUrl = URL.createObjectURL(
-          new Blob([JSON.stringify({ format: 'ha-bridge-unsaved-recovery-v1', ...downloadedRecovery }, null, 2)], {
-            type: 'application/json',
-          }),
-        ),
-        downloadLink = document.createElement('a')
-      ;(downloadLink.href = downloadUrl),
-        (downloadLink.download = 'HA-Bridge-未保存副本.json'),
-        document.body.append(downloadLink),
-        downloadLink.click(),
-        downloadLink.remove(),
-        setTimeout(() => URL.revokeObjectURL(downloadUrl), 0)
-    }),
-    recoveryDialogElement.addEventListener('cancel', (onDocumentPointerdownConfig: any) =>
-      onDocumentPointerdownConfig.preventDefault(),
-    ),
-    errorDialogCloseElement.addEventListener('click', () => errorDialogCloseButtonElement.close()),
-    errorDialogConfirmElement.addEventListener('click', () => errorDialogCloseButtonElement.close()),
-    errorDialogCloseButtonElement.addEventListener('click', (onDocumentPointerdownRef: any) => {
-      onDocumentPointerdownRef.target === errorDialogCloseButtonElement && errorDialogCloseButtonElement.close()
-    }),
-    showSharedComponentsElement.addEventListener('click', () => setComponentScope('shared')),
-    showPageComponentsElement.addEventListener('click', () => setComponentScope('page')),
-    addComponentButtonElement.addEventListener('click', () => {
-      addComponentButtonElement.disabled ||
-        (renderComponentTemplates(), componentTemplateDialogElement.showModal(), refreshComponentDialogScale())
-    }),
-    componentTemplateCloseElement.addEventListener('click', () => componentTemplateDialogElement.close()),
-    componentTemplateDialogElement.addEventListener('click', (onDocumentPointerdown: any) => {
-      onDocumentPointerdown.target === componentTemplateDialogElement && componentTemplateDialogElement.close()
-    }),
-    componentTemplateListElement.addEventListener('click', (documentPointerDownEvent: any) => {
-      const deleteAssetFolderClosestElement = documentPointerDownEvent.target.closest('[data-template-id]'),
-        imageAssetFolderMenuElement = pageSelectElement.value
-      if (!deleteAssetFolderClosestElement || deleteAssetFolderClosestElement.disabled || !imageAssetFolderMenuElement)
-        return
-      const componentScopeBeforeInsert = editorCtx.componentScopeState,
-        componentScope = editorCtx.componentScope,
-        effectAssetFolderMenuElement = editorCtx.activeGroupId
-          ? findComponent(editorCtx.activeProject?.document, editorCtx.activeGroupId)
-          : null,
-        targetGroupComponent =
-          effectAssetFolderMenuElement?.component?.type === 'group' ? effectAssetFolderMenuElement.component : null,
-        targetComponentScope = targetGroupComponent ? effectAssetFolderMenuElement!.scope : componentScope,
-        scaleInputElements = newId('component')
-      componentTemplateDialogElement.close(),
-        (editorCtx.selectedComponentId = scaleInputElements),
-        (editorCtx.selectedComponentIdsSet = new Set([scaleInputElements])),
-        (editorCtx.selectionAnchorComponentId = scaleInputElements)
-      const scaleInputElementsState = mutateDocument((onPopupActionsMenuClickState: any) => {
-        const scaleInputCaptureEventState = onPopupActionsMenuClickState.pages.find(
-          (scaleInputCaptureEvent: any) => scaleInputCaptureEvent.path === imageAssetFolderMenuElement,
-        )
-        if (!scaleInputCaptureEventState) throw new Error('当前页面不存在。')
-        const popupActionNameState = targetGroupComponent
-            ? findComponent(onPopupActionsMenuClickState, targetGroupComponent.id)
-            : null,
-          templateGroupComponent =
-            popupActionNameState?.component?.type === 'group' ? popupActionNameState.component : null,
-          templateFallbackChildren =
-            componentScope === 'shared'
-              ? onPopupActionsMenuClickState.sharedComponents
-              : scaleInputCaptureEventState.components,
-          templateGroupChildren = templateGroupComponent
-            ? templateGroupComponent.children || (templateGroupComponent.children = [])
-            : templateFallbackChildren,
-          popupActionTargetIdConfig =
-            deleteAssetFolderClosestElement.dataset.templateId === 'flow-line'
-              ? '流水线条'
-              : deleteAssetFolderClosestElement.dataset.templateId === 'scene-mode'
-                ? '情景模式'
-                : deleteAssetFolderClosestElement.dataset.templateId === 'navigation-button'
-                  ? '导航按钮'
-                  : deleteAssetFolderClosestElement.dataset.templateId === 'interaction3d'
-                    ? '3D 交互'
-                    : deleteAssetFolderClosestElement.dataset.templateId === 'floorplan-auto-diagram'
-                      ? '户型图自动导图'
-                      : deleteAssetFolderClosestElement.dataset.templateId === 'icon-button-effect'
-                        ? '图标按钮（效果）'
-                        : deleteAssetFolderClosestElement.dataset.templateId === 'title-button'
-                          ? '标题按钮'
-                          : deleteAssetFolderClosestElement.dataset.templateId === 'light-statistics'
-                            ? '数量统计'
-                            : deleteAssetFolderClosestElement.dataset.templateId === 'icon-button'
-                              ? '图标按钮'
-                              : deleteAssetFolderClosestElement.dataset.templateId === 'device-button'
-                                ? '设备按钮'
-                                : deleteAssetFolderClosestElement.dataset.templateId === 'presence-sensor'
-                                  ? '传感器'
-                                  : deleteAssetFolderClosestElement.dataset.templateId === 'air-conditioner'
-                                    ? '空调 / 浴霸'
-                                    : deleteAssetFolderClosestElement.dataset.templateId === 'vacuum-map'
-                                      ? '扫地机器人实时地图'
-                                      : deleteAssetFolderClosestElement.dataset.templateId === 'camera'
-                                        ? '摄像头实时预览'
-                                        : deleteAssetFolderClosestElement.dataset.templateId === 'time'
-                                          ? '时间'
-                                          : deleteAssetFolderClosestElement.dataset.templateId === 'date'
-                                            ? '日期'
-                                            : deleteAssetFolderClosestElement.dataset.templateId === 'weather'
-                                              ? '天气'
-                                              : deleteAssetFolderClosestElement.dataset.templateId === 'percentage-bar'
-                                                ? '百分比柱状图'
-                                                : deleteAssetFolderClosestElement.dataset.templateId === 'line-chart'
-                                                  ? '折线图'
-                                                  : deleteAssetFolderClosestElement.dataset.templateId === 'panel-frame'
-                                                    ? '底图框'
-                                                    : deleteAssetFolderClosestElement.dataset.templateId ===
-                                                        'event-log-wall'
-                                                      ? '即时消息墙'
-                                                      : deleteAssetFolderClosestElement.dataset.templateId ===
-                                                          'page-background'
-                                                        ? '页面背景'
-                                                        : '图片',
-          scaleInputCaptureEventValue = nextTemplateInstanceName(templateGroupChildren, popupActionTargetIdConfig),
-          scaleInputValueState = createComponentFromTemplate(deleteAssetFolderClosestElement.dataset.templateId, {
-            id: scaleInputElements,
-            instanceName: scaleInputCaptureEventValue,
-            canvas: onPopupActionsMenuClickState.canvas,
-          })
-        if (templateGroupComponent) {
-          const measuredBoundsOrigin = Number(templateGroupComponent.position?.width || 100),
-            measuredBoundsDraft = Number(templateGroupComponent.position?.height || 100),
-            scaleInputValue = Number(scaleInputValueState.position?.width || 100),
-            scaledPlacements = Number(scaleInputValueState.position?.height || 100)
-          scaleInputValueState.position = {
-            ...(scaleInputValueState.position || {}),
-            x: (measuredBoundsOrigin - scaleInputValue) / 2,
-            y: (measuredBoundsDraft - scaledPlacements) / 2,
-          }
-        }
-        if (
-          (templateGroupChildren.unshift(scaleInputValueState),
-          applyCollectionLayerOrder(templateGroupChildren),
-          targetComponentScope === 'shared' && !templateGroupComponent)
-        ) {
-          for (const documentChangeEventState of onPopupActionsMenuClickState.pages)
-            documentChangeEventState.sharedComponentIds = [
-              scaleInputValueState.id,
-              ...(documentChangeEventState.sharedComponentIds || []).filter(
-                (documentChangeEvent: any) => documentChangeEvent !== scaleInputValueState.id,
-              ),
-            ]
-          syncSharedComponentReferenceOrder(onPopupActionsMenuClickState)
-        }
-      }, imageAssetFolderMenuElement)
-      deleteAssetFolderClosestElement.dataset.templateId === 'floorplan-auto-diagram' &&
-        scaleInputElementsState.then(() => {
-          editorCtx.componentScopeState === componentScopeBeforeInsert &&
-            findComponent(editorCtx.activeProject?.document, scaleInputElements) &&
-            settleAutoDiagramDialog(scaleInputElements, {
-              cancelRemovesComponent: true,
+          leftFolderName('ibe')
+      } catch (caughtErrorSlot: any) {
+        handleOperationError(caughtErrorSlot)
+      }
+      renderEffectAssetOptions(ibeAssetSearchElement.value),
+        positionEffectAssetMenu(),
+        window.requestAnimationFrame(() => {
+          positionEffectAssetMenu(),
+            ibeAssetSearchElement.focus({
+              preventScroll: true,
             })
         })
-    }),
-    showEditorPreviewButtonElement.addEventListener('click', () => setEditorMode('edit')),
-    showDashboardPreviewButtonElement.addEventListener('click', () => setEditorMode('dashboard')),
-    showPageEditorElement.addEventListener('click', () => setEditorMode('edit')),
-    showPopupEditorElement.addEventListener('click', () => setEditorMode('popup')),
-    projectSelectElement.addEventListener('change', () => {
-      if (
-        (closeProjectMenu(),
-        editorCtx.hasUnsavedChanges &&
-          editorCtx.activeProject &&
-          projectSelectElement.value !== editorCtx.activeProject.projectId)
-      ) {
-        ;(projectSelectElement.value = editorCtx.activeProject.projectId),
-          loadNavigationIconOptions(projectSelectElement),
-          documentSource()
+    }
+  })
+  ibeAssetFolderElement.addEventListener('change', () => {
+    ;(editorCtx.effectAssetFolderState = ibeAssetFolderElement.value),
+      (ibeAssetSearchElement.value = ''),
+      syncAssetFolderOptions('ibe'),
+      renderEffectAssetOptions()
+  })
+  ibeAssetSearchElement.addEventListener('input', () => renderEffectAssetOptions(ibeAssetSearchElement.value))
+  ibeAssetOptionsElement.addEventListener('pointerover', (bindDocumentPointerSectionState: any) => {
+    const bindDocumentPointerSectionElement = bindDocumentPointerSectionState.target.closest('[data-asset-id]')
+    !bindDocumentPointerSectionElement ||
+      bindDocumentPointerSectionElement.contains(bindDocumentPointerSectionState.relatedTarget) ||
+      scheduleAssetPreview(
+        findAssetById(bindDocumentPointerSectionElement.dataset.assetId),
+        bindDocumentPointerSectionElement,
+        ibeAssetMenuElement,
+      )
+  })
+  ibeAssetOptionsElement.addEventListener('pointerleave', hideAssetLargePreview)
+  ibeAssetOptionsElement.addEventListener('scroll', hideAssetLargePreview)
+  ibeAssetOptionsElement.addEventListener('click', async (bindDocumentPointerSection: any) => {
+    const popupMenuRectElementElement = bindDocumentPointerSection.target.closest('[data-asset-id]'),
+      entryStateKey = editorCtx.selectedComponentId
+    if (!popupMenuRectElementElement || !entryStateKey) return
+    const menuAssetId = popupMenuRectElementElement.dataset.assetId
+    hideAssetLargePreview(), closeOtherPickerMenus()
+    const targetAsset = menuAssetId ? findAssetById(menuAssetId) : null
+    let entryStatePath: any = null
+    if (targetAsset)
+      try {
+        entryStatePath = await measureAssetImageSize(targetAsset)
+      } catch (entryStateText: any) {
+        handleOperationError(entryStateText)
         return
       }
-      projectSelectElement.value && historyEntry(projectSelectElement.value).catch(handleOperationError)
-    }),
-    pageSelectElement.addEventListener('change', () => {
-      value(),
-        syncDefaultPageAction(),
-        (editorCtx.activeGroupId = null),
-        editorCtx.editorMode === 'popup' && setEditorMode('edit'),
-        editorCtx.editorRenderer?.navigate(pageSelectElement.value),
-        editorCtx.dashboardPreviewRenderer?.navigate(pageSelectElement.value)
-      const changedScaledPlacements = findComponent(editorCtx.activeProject?.document, editorCtx.selectedComponentId)
-      changedScaledPlacements?.scope === 'page' &&
-        changedScaledPlacements.page?.path !== pageSelectElement.value &&
-        selectComponent(null),
-        renderComponentLists(),
-        coverMotorButtonElement()
+    mutateDocument((entryStateCount: any) => {
+      const onDocumentPointerdownState = findComponent(entryStateCount, entryStateKey)?.component
+      !onDocumentPointerdownState ||
+        onDocumentPointerdownState.type !== 'icon-button-effect' ||
+        ((onDocumentPointerdownState.properties = {
+          ...(onDocumentPointerdownState.properties || {}),
+        }),
+        menuAssetId && entryStatePath
+          ? ((onDocumentPointerdownState.properties.effectAssetId = menuAssetId),
+            (onDocumentPointerdownState.properties.effectNaturalWidth = entryStatePath.width),
+            (onDocumentPointerdownState.properties.effectNaturalHeight = entryStatePath.height),
+            delete onDocumentPointerdownState.properties.effectWidth,
+            delete onDocumentPointerdownState.properties.effectHeight)
+          : (delete onDocumentPointerdownState.properties.effectAssetId,
+            delete onDocumentPointerdownState.properties.effectNaturalWidth,
+            delete onDocumentPointerdownState.properties.effectNaturalHeight))
     })
+  })
+  undoElement.addEventListener('click', () => entityLoadError('undo'))
+  redoElement.addEventListener('click', () => entityLoadError('redo'))
+  recoveryRestoreElement.addEventListener('click', () => {
+    // 冲突态不允许直接恢复：服务器已有别处更新，直接盖回去会丢别人的编辑。
+    if (editorCtx.recoveryConflict) return
+    if (!editorCtx.recoverySnapshot || !editorCtx.activeProject) {
+      recoveryDialogElement.close()
+      return
+    }
+    const recoverySnapshot = editorCtx.recoverySnapshot
+    // 恢复时把快照里记录的保存尝试接回来，后续保存继续累积指纹。
+    setRecoverySaveAttempts(Array.isArray(recoverySnapshot.saveAttempts) ? clone(recoverySnapshot.saveAttempts) : [])
+    ;(editorCtx.recoverySnapshot = null),
+      (editorCtx.recoveryConflict = false),
+      (editorCtx.activeProject = {
+        ...editorCtx.activeProject,
+        document: clone(recoverySnapshot.document),
+      }),
+      (editorCtx.selectedComponentId = findComponent(
+        editorCtx.activeProject.document,
+        recoverySnapshot.selectedComponentId,
+      )
+        ? recoverySnapshot.selectedComponentId
+        : null)
+    const onDocumentPointerdownValue = Array.isArray(recoverySnapshot.selectedComponentIds)
+      ? recoverySnapshot.selectedComponentIds.filter((filteredItemsKey: any) =>
+          findComponent(editorCtx.activeProject.document, filteredItemsKey),
+        )
+      : []
+    ;(editorCtx.selectedComponentIdsSet = new Set(
+      onDocumentPointerdownValue.length
+        ? onDocumentPointerdownValue
+        : editorCtx.selectedComponentId
+          ? [editorCtx.selectedComponentId]
+          : [],
+    )),
+      (editorCtx.selectionAnchorComponentId = editorCtx.selectedComponentId),
+      (historyState.undo = Array.isArray(recoverySnapshot.undo) ? clone(recoverySnapshot.undo) : []),
+      (historyState.redo = Array.isArray(recoverySnapshot.redo) ? clone(recoverySnapshot.redo) : []),
+      recoveryDialogElement.close(),
+      renderEditorWorkspace(recoverySnapshot.selectedPath || null),
+      writeError(),
+      syncHistoryButtons()
+  })
+  recoveryDiscardElement.addEventListener('click', () => {
+    discardRecoverySnapshot(editorCtx.activeProject?.projectId),
+      (editorCtx.recoverySnapshot = null),
+      (editorCtx.recoveryConflict = false),
+      setRecoverySaveAttempts([]),
+      recoveryDialogElement.close(),
+      writeError(),
+      syncHistoryButtons()
+  })
+  recoveryDownloadElement.addEventListener('click', () => {
+    // 冲突时唯一的「保底」出口：把整份未保存副本下载成 JSON，让用户自己核对。
+    const downloadedRecovery = editorCtx.recoverySnapshot
+    if (!downloadedRecovery || downloadedRecovery.projectId !== editorCtx.activeProject?.projectId) return
+    const downloadUrl = URL.createObjectURL(
+        new Blob([JSON.stringify({ format: 'ha-bridge-unsaved-recovery-v1', ...downloadedRecovery }, null, 2)], {
+          type: 'application/json',
+        }),
+      ),
+      downloadLink = document.createElement('a')
+    ;(downloadLink.href = downloadUrl),
+      (downloadLink.download = 'HA-Bridge-未保存副本.json'),
+      document.body.append(downloadLink),
+      downloadLink.click(),
+      downloadLink.remove(),
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 0)
+  })
+  recoveryDialogElement.addEventListener('cancel', (onDocumentPointerdownConfig: any) =>
+    onDocumentPointerdownConfig.preventDefault(),
+  )
+  errorDialogCloseElement.addEventListener('click', () => errorDialogCloseButtonElement.close())
+  errorDialogConfirmElement.addEventListener('click', () => errorDialogCloseButtonElement.close())
+  errorDialogCloseButtonElement.addEventListener('click', (onDocumentPointerdownRef: any) => {
+    onDocumentPointerdownRef.target === errorDialogCloseButtonElement && errorDialogCloseButtonElement.close()
+  })
+  showSharedComponentsElement.addEventListener('click', () => setComponentScope('shared'))
+  showPageComponentsElement.addEventListener('click', () => setComponentScope('page'))
+  addComponentButtonElement.addEventListener('click', () => {
+    addComponentButtonElement.disabled ||
+      (renderComponentTemplates(), componentTemplateDialogElement.showModal(), refreshComponentDialogScale())
+  })
+  componentTemplateCloseElement.addEventListener('click', () => componentTemplateDialogElement.close())
+  componentTemplateDialogElement.addEventListener('click', (onDocumentPointerdown: any) => {
+    onDocumentPointerdown.target === componentTemplateDialogElement && componentTemplateDialogElement.close()
+  })
+  componentTemplateListElement.addEventListener('click', (documentPointerDownEvent: any) => {
+    const deleteAssetFolderClosestElement = documentPointerDownEvent.target.closest('[data-template-id]'),
+      imageAssetFolderMenuElement = pageSelectElement.value
+    if (!deleteAssetFolderClosestElement || deleteAssetFolderClosestElement.disabled || !imageAssetFolderMenuElement)
+      return
+    const componentScopeBeforeInsert = editorCtx.componentScopeState,
+      componentScope = editorCtx.componentScope,
+      effectAssetFolderMenuElement = editorCtx.activeGroupId
+        ? findComponent(editorCtx.activeProject?.document, editorCtx.activeGroupId)
+        : null,
+      targetGroupComponent =
+        effectAssetFolderMenuElement?.component?.type === 'group' ? effectAssetFolderMenuElement.component : null,
+      targetComponentScope = targetGroupComponent ? effectAssetFolderMenuElement!.scope : componentScope,
+      scaleInputElements = newId('component')
+    componentTemplateDialogElement.close(),
+      (editorCtx.selectedComponentId = scaleInputElements),
+      (editorCtx.selectedComponentIdsSet = new Set([scaleInputElements])),
+      (editorCtx.selectionAnchorComponentId = scaleInputElements)
+    const scaleInputElementsState = mutateDocument((onPopupActionsMenuClickState: any) => {
+      const scaleInputCaptureEventState = onPopupActionsMenuClickState.pages.find(
+        (scaleInputCaptureEvent: any) => scaleInputCaptureEvent.path === imageAssetFolderMenuElement,
+      )
+      if (!scaleInputCaptureEventState) throw new Error('当前页面不存在。')
+      const popupActionNameState = targetGroupComponent
+          ? findComponent(onPopupActionsMenuClickState, targetGroupComponent.id)
+          : null,
+        templateGroupComponent =
+          popupActionNameState?.component?.type === 'group' ? popupActionNameState.component : null,
+        templateFallbackChildren =
+          componentScope === 'shared'
+            ? onPopupActionsMenuClickState.sharedComponents
+            : scaleInputCaptureEventState.components,
+        templateGroupChildren = templateGroupComponent
+          ? templateGroupComponent.children || (templateGroupComponent.children = [])
+          : templateFallbackChildren,
+        popupActionTargetIdConfig =
+          deleteAssetFolderClosestElement.dataset.templateId === 'flow-line'
+            ? '流水线条'
+            : deleteAssetFolderClosestElement.dataset.templateId === 'scene-mode'
+              ? '情景模式'
+              : deleteAssetFolderClosestElement.dataset.templateId === 'navigation-button'
+                ? '导航按钮'
+                : deleteAssetFolderClosestElement.dataset.templateId === 'interaction3d'
+                  ? '3D 交互'
+                  : deleteAssetFolderClosestElement.dataset.templateId === 'floorplan-auto-diagram'
+                    ? '户型图自动导图'
+                    : deleteAssetFolderClosestElement.dataset.templateId === 'icon-button-effect'
+                      ? '图标按钮（效果）'
+                      : deleteAssetFolderClosestElement.dataset.templateId === 'title-button'
+                        ? '标题按钮'
+                        : deleteAssetFolderClosestElement.dataset.templateId === 'light-statistics'
+                          ? '数量统计'
+                          : deleteAssetFolderClosestElement.dataset.templateId === 'icon-button'
+                            ? '图标按钮'
+                            : deleteAssetFolderClosestElement.dataset.templateId === 'device-button'
+                              ? '设备按钮'
+                              : deleteAssetFolderClosestElement.dataset.templateId === 'presence-sensor'
+                                ? '传感器'
+                                : deleteAssetFolderClosestElement.dataset.templateId === 'air-conditioner'
+                                  ? '空调 / 浴霸'
+                                  : deleteAssetFolderClosestElement.dataset.templateId === 'vacuum-map'
+                                    ? '扫地机器人实时地图'
+                                    : deleteAssetFolderClosestElement.dataset.templateId === 'camera'
+                                      ? '摄像头实时预览'
+                                      : deleteAssetFolderClosestElement.dataset.templateId === 'time'
+                                        ? '时间'
+                                        : deleteAssetFolderClosestElement.dataset.templateId === 'date'
+                                          ? '日期'
+                                          : deleteAssetFolderClosestElement.dataset.templateId === 'weather'
+                                            ? '天气'
+                                            : deleteAssetFolderClosestElement.dataset.templateId === 'percentage-bar'
+                                              ? '百分比柱状图'
+                                              : deleteAssetFolderClosestElement.dataset.templateId === 'line-chart'
+                                                ? '折线图'
+                                                : deleteAssetFolderClosestElement.dataset.templateId === 'panel-frame'
+                                                  ? '底图框'
+                                                  : deleteAssetFolderClosestElement.dataset.templateId ===
+                                                      'event-log-wall'
+                                                    ? '即时消息墙'
+                                                    : deleteAssetFolderClosestElement.dataset.templateId ===
+                                                        'page-background'
+                                                      ? '页面背景'
+                                                      : '图片',
+        scaleInputCaptureEventValue = nextTemplateInstanceName(templateGroupChildren, popupActionTargetIdConfig),
+        scaleInputValueState = createComponentFromTemplate(deleteAssetFolderClosestElement.dataset.templateId, {
+          id: scaleInputElements,
+          instanceName: scaleInputCaptureEventValue,
+          canvas: onPopupActionsMenuClickState.canvas,
+        })
+      if (templateGroupComponent) {
+        const measuredBoundsOrigin = Number(templateGroupComponent.position?.width || 100),
+          measuredBoundsDraft = Number(templateGroupComponent.position?.height || 100),
+          scaleInputValue = Number(scaleInputValueState.position?.width || 100),
+          scaledPlacements = Number(scaleInputValueState.position?.height || 100)
+        scaleInputValueState.position = {
+          ...(scaleInputValueState.position || {}),
+          x: (measuredBoundsOrigin - scaleInputValue) / 2,
+          y: (measuredBoundsDraft - scaledPlacements) / 2,
+        }
+      }
+      if (
+        (templateGroupChildren.unshift(scaleInputValueState),
+        applyCollectionLayerOrder(templateGroupChildren),
+        targetComponentScope === 'shared' && !templateGroupComponent)
+      ) {
+        for (const documentChangeEventState of onPopupActionsMenuClickState.pages)
+          documentChangeEventState.sharedComponentIds = [
+            scaleInputValueState.id,
+            ...(documentChangeEventState.sharedComponentIds || []).filter(
+              (documentChangeEvent: any) => documentChangeEvent !== scaleInputValueState.id,
+            ),
+          ]
+        syncSharedComponentReferenceOrder(onPopupActionsMenuClickState)
+      }
+    }, imageAssetFolderMenuElement)
+    deleteAssetFolderClosestElement.dataset.templateId === 'floorplan-auto-diagram' &&
+      scaleInputElementsState.then(() => {
+        editorCtx.componentScopeState === componentScopeBeforeInsert &&
+          findComponent(editorCtx.activeProject?.document, scaleInputElements) &&
+          settleAutoDiagramDialog(scaleInputElements, {
+            cancelRemovesComponent: true,
+          })
+      })
+  })
+  showEditorPreviewButtonElement.addEventListener('click', () => setEditorMode('edit'))
+  showDashboardPreviewButtonElement.addEventListener('click', () => setEditorMode('dashboard'))
+  showPageEditorElement.addEventListener('click', () => setEditorMode('edit'))
+  showPopupEditorElement.addEventListener('click', () => setEditorMode('popup'))
+  projectSelectElement.addEventListener('change', () => {
+    if (
+      (closeProjectMenu(),
+      editorCtx.hasUnsavedChanges &&
+        editorCtx.activeProject &&
+        projectSelectElement.value !== editorCtx.activeProject.projectId)
+    ) {
+      ;(projectSelectElement.value = editorCtx.activeProject.projectId),
+        loadNavigationIconOptions(projectSelectElement),
+        documentSource()
+      return
+    }
+    projectSelectElement.value && historyEntry(projectSelectElement.value).catch(handleOperationError)
+  })
+  pageSelectElement.addEventListener('change', () => {
+    value(),
+      syncDefaultPageAction(),
+      (editorCtx.activeGroupId = null),
+      editorCtx.editorMode === 'popup' && setEditorMode('edit'),
+      editorCtx.editorRenderer?.navigate(pageSelectElement.value),
+      editorCtx.dashboardPreviewRenderer?.navigate(pageSelectElement.value)
+    const changedScaledPlacements = findComponent(editorCtx.activeProject?.document, editorCtx.selectedComponentId)
+    changedScaledPlacements?.scope === 'page' &&
+      changedScaledPlacements.page?.path !== pageSelectElement.value &&
+      selectComponent(null),
+      renderComponentLists(),
+      coverMotorButtonElement()
+  })
 }
 
 /* 画布框选（pointerdown/move/up）与工作区尺寸观察器。
@@ -586,7 +583,9 @@ export function bindCanvasMarquee(deps: Record<string, any>): {
     syncRendererSelection,
   } = deps
   const workspaceResizeObserver = new ResizeObserver(() => {
-    resizeWorkspaceCanvas(), syncCustomPopupStage(), editorCtx.dashboardPreviewRenderer?.resize()
+    resizeWorkspaceCanvas()
+    syncCustomPopupStage()
+    editorCtx.dashboardPreviewRenderer?.resize()
   })
   workspaceResizeObserver.observe(displayDeviceCountElement)
 
@@ -789,8 +788,8 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
           '.hb-component[data-component-id="' + CSS.escape(readyComponentId) + '"] .hb-floorplan-auto-diagram-preview',
         )
       if (!readyFrame || lightingStateFrameState.source !== readyFrame.contentWindow) return
-      readyFrame.classList.add('is-ready'),
-        readyFrame.parentElement?.querySelector('.hb-floorplan-auto-diagram-loading')?.remove()
+      readyFrame.classList.add('is-ready')
+      readyFrame.parentElement?.querySelector('.hb-floorplan-auto-diagram-loading')?.remove()
       const readyComponent = findComponent(editorCtx.activeProject?.document, readyComponentId)?.component
       if (readyComponent?.type === 'floorplan-auto-diagram') {
         const reportedFloors = (Array.isArray(data.floors) ? data.floors : [])
@@ -815,24 +814,24 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
                 ...(floorSyncComponent.properties || {}),
                 floorSelection: reportedFloorSelection,
               })
-          }),
-          coverMotorButtonElement(),
-          readyFrame.contentWindow!.postMessage(
-            {
-              type: 'homeos-floorplan-auto-diagram-camera',
-              componentId: readyComponentId,
-              command: 'restore',
-              value: {
-                view: readyComponent.properties?.cameraView || 'free',
-                mode: readyComponent.properties?.cameraMode || 'orthographic',
-                topRotation: Number(readyComponent.properties?.cameraTopRotation || 0),
-                focalLength: Number(readyComponent.properties?.cameraFocalLength || 50),
-                // 把保存过的构图一并送进 iframe，重开 / 撤销后才回到原视角。
-                snapshot: normalizeAutoDiagramCamera(readyComponent.properties?.cameraSnapshot),
-              },
+          })
+        coverMotorButtonElement()
+        readyFrame.contentWindow!.postMessage(
+          {
+            type: 'homeos-floorplan-auto-diagram-camera',
+            componentId: readyComponentId,
+            command: 'restore',
+            value: {
+              view: readyComponent.properties?.cameraView || 'free',
+              mode: readyComponent.properties?.cameraMode || 'orthographic',
+              topRotation: Number(readyComponent.properties?.cameraTopRotation || 0),
+              focalLength: Number(readyComponent.properties?.cameraFocalLength || 50),
+              // 把保存过的构图一并送进 iframe，重开 / 撤销后才回到原视角。
+              snapshot: normalizeAutoDiagramCamera(readyComponent.properties?.cameraSnapshot),
             },
-            window.location.origin,
-          )
+          },
+          window.location.origin,
+        )
       }
       return
     }
@@ -866,8 +865,8 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
               ...(floorStateComponentInDraft.properties || {}),
               floorSelection: floorStateSelection,
             })
-        }),
-        floorStateComponentId === editorCtx.selectedComponentId && coverMotorButtonElement()
+        })
+      floorStateComponentId === editorCtx.selectedComponentId && coverMotorButtonElement()
       return
     }
     if (data?.type === 'homeos-floorplan-auto-diagram-stopped') {
@@ -878,12 +877,11 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
             '"] .hb-floorplan-auto-diagram-preview',
         )
       if (!stoppedFrame || lightingStateFrameState.source !== stoppedFrame.contentWindow) return
-      ;(floorplanAutoDiagramOpenStudioButtonElement.disabled = false),
-        stoppedComponentId === editorCtx.selectedComponentId &&
-          (floorplanAutoDiagramFloorSelectElement.disabled = false),
-        (floorplanAutoDiagramOpenStudioButtonElement.textContent = '确定位置大小并后台生成'),
-        (floorplanAutoDiagramStatusElement.textContent = data.message || '已停止本次生成。'),
-        data.reason === 'rename' && floorplanAutoDiagramFolderTextInputElement.focus()
+      floorplanAutoDiagramOpenStudioButtonElement.disabled = false
+      stoppedComponentId === editorCtx.selectedComponentId && (floorplanAutoDiagramFloorSelectElement.disabled = false)
+      floorplanAutoDiagramOpenStudioButtonElement.textContent = '确定位置大小并后台生成'
+      floorplanAutoDiagramStatusElement.textContent = data.message || '已停止本次生成。'
+      data.reason === 'rename' && floorplanAutoDiagramFolderTextInputElement.focus()
       return
     }
     if (data?.type === 'homeos-floorplan-auto-diagram-error') {
@@ -892,10 +890,10 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
           '.hb-component[data-component-id="' + CSS.escape(errorComponentId) + '"] .hb-floorplan-auto-diagram-preview',
         )
       if (!errorFrame || lightingStateFrameState.source !== errorFrame.contentWindow) return
-      ;(floorplanAutoDiagramOpenStudioButtonElement.disabled = false),
-        errorComponentId === editorCtx.selectedComponentId && (floorplanAutoDiagramFloorSelectElement.disabled = false),
-        (floorplanAutoDiagramOpenStudioButtonElement.textContent = '确定位置大小并后台生成'),
-        (floorplanAutoDiagramStatusElement.textContent = data.message || '后台生成失败，请重试。')
+      floorplanAutoDiagramOpenStudioButtonElement.disabled = false
+      errorComponentId === editorCtx.selectedComponentId && (floorplanAutoDiagramFloorSelectElement.disabled = false)
+      floorplanAutoDiagramOpenStudioButtonElement.textContent = '确定位置大小并后台生成'
+      floorplanAutoDiagramStatusElement.textContent = data.message || '后台生成失败，请重试。'
       return
     }
     if (!data || data.type !== 'homeos-floorplan-auto-diagram-export') return
@@ -913,425 +911,414 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
       previewId = /^[a-f0-9]{32}$/.test(String(data.saved?.previewId || '')) ? String(data.saved.previewId) : '',
       assetPrefix = previewId ? 'studio3d-preview:' + previewId + '/' : 'studio3d:' + exportFolderId + '/'
     if (!exportComponentId || !manifest || !exportFolderId) return
-    ;(floorplanAutoDiagramOpenStudioButtonElement.disabled = false),
-      (floorplanAutoDiagramOpenStudioButtonElement.textContent = '确定位置大小并后台生成'),
-      (floorplanAutoDiagramStatusElement.textContent = '已生成，正在置换到仪表盘…')
+    floorplanAutoDiagramOpenStudioButtonElement.disabled = false
+    floorplanAutoDiagramOpenStudioButtonElement.textContent = '确定位置大小并后台生成'
+    floorplanAutoDiagramStatusElement.textContent = '已生成，正在置换到仪表盘…'
     const exportComponentElement = exportFrame.closest<HTMLElement>('.hb-component')
-    exportComponentElement && (exportComponentElement.hidden = true),
-      mutateDocument(
-        (exportDraftDocument: any) => {
-          let componentLocation = findComponentLocation(exportDraftDocument, exportComponentId)
-          const diagramPage = componentLocation?.component
-          if (!diagramPage || diagramPage.type !== 'floorplan-auto-diagram') return null
-          const componentLocationScope = componentLocation.scope,
-            root = componentLocationScope === 'shared' && componentLocation.root,
-            scopeComponents =
-              componentLocationScope === 'shared'
-                ? exportDraftDocument.sharedComponents
-                : componentLocation.page?.components || componentLocation.collection,
-            autoDiagramComponents: any = [],
-            collectAutoDiagramComponents = (componentBranch: any) => {
-              for (const branchComponent of componentBranch || [])
-                branchComponent?.properties?.autoDiagramFolder === exportFolderId &&
-                  autoDiagramComponents.push(branchComponent),
-                  collectAutoDiagramComponents(branchComponent?.children)
-            }
-          collectAutoDiagramComponents(scopeComponents)
-          const baseImagesByRole = new Map<string, any>(
-              autoDiagramComponents
-                .filter((imageCandidate: any) => imageCandidate.type === 'image')
-                .map((imageComponentEntry: any) => [
-                  imageComponentEntry.properties?.autoDiagramRole === 'base'
-                    ? 'background-with-plan'
-                    : String(imageComponentEntry.properties?.autoDiagramRole || ''),
-                  imageComponentEntry,
-                ]),
-            ),
-            lightEffectsByKey = new Map<string, any>(
-              autoDiagramComponents
-                .filter((effectCandidate: any) => effectCandidate.type === 'icon-button-effect')
-                .map((lightEffectComponent: any) => {
-                  const effectRoleKey = String(lightEffectComponent.properties?.autoDiagramRole || 'light-group'),
-                    effectLayerId = String(
-                      lightEffectComponent.properties?.autoDiagramLayerId ||
-                        lightEffectComponent.properties?.autoDiagramGroupId ||
-                        '',
-                    )
-                  return [effectRoleKey + ':' + effectLayerId, lightEffectComponent]
-                }),
-            )
-          for (const staleComponent of autoDiagramComponents) removeComponent(exportDraftDocument, staleComponent.id)
-          if (((componentLocation = findComponentLocation(exportDraftDocument, exportComponentId)), !componentLocation))
-            return null
-          const documentWidthPx = Number(exportDraftDocument.canvas?.width || 2778),
-            documentHeightPx = Number(exportDraftDocument.canvas?.height || 1940),
-            resolutionWidth = Math.max(1, Number(manifest.resolution?.width || diagramPage.position?.width || 1)),
-            resolutionHeight = Math.max(1, Number(manifest.resolution?.height || diagramPage.position?.height || 1)),
-            sourceLayoutMode = diagramPage.properties?.layoutMode === 'fill' ? 'fill' : 'free',
-            diagramPositionValue = diagramPage.position || {},
-            diagramScale =
-              sourceLayoutMode === 'fill' ? 1 : Math.max(0.01, Math.min(5, Number(diagramPage.style?.scale || 1))),
-            sourceWidth = sourceLayoutMode === 'fill' ? documentWidthPx : Number(diagramPositionValue.width || 100),
-            sourceHeight = sourceLayoutMode === 'fill' ? documentHeightPx : Number(diagramPositionValue.height || 100),
-            scaledWidth = sourceWidth * diagramScale,
-            scaledHeight = sourceHeight * diagramScale,
-            diagramX =
-              sourceLayoutMode === 'fill' ? 0 : Number(diagramPositionValue.x || 0) - (scaledWidth - sourceWidth) / 2,
-            diagramY =
-              sourceLayoutMode === 'fill' ? 0 : Number(diagramPositionValue.y || 0) - (scaledHeight - sourceHeight) / 2,
-            diagramRotation = sourceLayoutMode === 'fill' ? 0 : Number(diagramPositionValue.rotation || 0),
-            imageLayerComponents = [
-              {
-                role: 'background',
-                file: manifest.backgroundImage,
-                label: '00底图',
-                visible: true,
-              },
-              {
-                role: 'floor-plan',
-                file: manifest.floorPlanImage,
-                label: '00户型图',
-                visible: true,
-              },
-              {
-                role: 'background-with-plan',
-                file: manifest.baseImage,
-                label: '00底图带户型',
-                visible: false,
-              },
-            ]
-              .filter((imageSpec) => imageSpec.file)
-              .map((layerSpec) => {
-                const existingLayerComponent = baseImagesByRole.get(layerSpec.role),
-                  layerComponent = existingLayerComponent
-                    ? clone(existingLayerComponent)
-                    : createComponentFromTemplate('image', {
-                        id: newId('component'),
-                        instanceName: layerSpec.label,
-                        canvas: exportDraftDocument.canvas,
-                      })
-                return (
-                  (layerComponent.position = {
-                    ...(layerComponent.position || {}),
-                    x: diagramX,
-                    y: diagramY,
-                    width: scaledWidth,
-                    height: scaledHeight,
-                    rotation: diagramRotation,
-                  }),
-                  (layerComponent.style = {
-                    ...(layerComponent.style || {}),
-                    scale: 1,
-                    visible: existingLayerComponent
-                      ? existingLayerComponent.style?.visible !== false
-                      : layerSpec.visible,
-                  }),
-                  (layerComponent.bindings = {}),
-                  (layerComponent.actions = {}),
-                  (layerComponent.properties = {
-                    ...(layerComponent.properties || {}),
-                    instanceName: layerSpec.label,
-                    label: layerSpec.label,
-                    assetId: assetPrefix + layerSpec.file,
-                    naturalWidth: resolutionWidth,
-                    naturalHeight: resolutionHeight,
-                    opacity: 1,
-                    fit: 'contain',
-                    layoutMode: sourceLayoutMode,
-                    autoDiagramFolder: exportFolderId,
-                    autoDiagramRole: layerSpec.role,
-                    autoDiagramCamera: manifest.camera || null,
-                  }),
-                  layerComponent
-                )
-              }),
-            backgroundLayer = imageLayerComponents.find(
-              (backgroundCandidate) => backgroundCandidate.properties?.autoDiagramRole === 'background',
-            ),
-            floorPlanLayer = imageLayerComponents.find(
-              (floorPlanCandidate) => floorPlanCandidate.properties?.autoDiagramRole === 'floor-plan',
-            ),
-            baseWithPlanLayer = imageLayerComponents.find(
-              (baseWithPlanCandidate) => baseWithPlanCandidate.properties?.autoDiagramRole === 'background-with-plan',
-            ),
-            preferredBaseLayer = baseWithPlanLayer || floorPlanLayer || backgroundLayer,
-            lightGroupSpecs = (Array.isArray(manifest.groups) ? manifest.groups : [])
-              .filter((groupEntry: any) => String(groupEntry?.id || groupEntry?.groupId || '') && groupEntry?.file)
-              .map((groupSpec: any) => ({
-                role: 'light-group',
-                id: String(groupSpec.id || groupSpec.groupId || ''),
-                name: String(groupSpec.name || groupSpec.note || '灯组'),
-                note: String(groupSpec.note || groupSpec.name || '灯组'),
-                file: groupSpec.file,
-                icon: 'mdi:lightbulb-outline',
-                anchor: groupSpec.anchor,
-              })),
-            screenSpecs = (Array.isArray(manifest.screens) ? manifest.screens : [])
-              .filter((screenEntry: any) => String(screenEntry?.id || screenEntry?.itemId || '') && screenEntry?.file)
-              .map((screenSpec: any) => ({
-                role: 'television',
-                id: String(screenSpec.id || screenSpec.itemId || ''),
-                name: String(screenSpec.name || '电视画面'),
-                note: String(screenSpec.name || '电视画面'),
-                file: screenSpec.file,
-                icon: 'mdi:television',
-                anchor: screenSpec.anchor,
-              })),
-            vehicleSpecs = (Array.isArray(manifest.vehicles) ? manifest.vehicles : [])
-              .filter(
-                (vehicleEntry: any) => String(vehicleEntry?.id || vehicleEntry?.itemId || '') && vehicleEntry?.file,
-              )
-              .map((vehicleSpec: any) => ({
-                role: 'vehicle',
-                id: String(vehicleSpec.id || vehicleSpec.itemId || ''),
-                name: String(vehicleSpec.name || '汽车充电'),
-                note: String(vehicleSpec.name || '汽车充电'),
-                file: vehicleSpec.file,
-                icon: 'mdi:car-electric',
-                anchor: vehicleSpec.anchor,
-              })),
-            overlaySpecs = [...screenSpecs, ...vehicleSpecs, ...lightGroupSpecs],
-            diagramCenterX = diagramX + scaledWidth / 2,
-            diagramCenterY = diagramY + scaledHeight / 2,
-            diagramRotationRad = (diagramRotation * Math.PI) / 180,
-            overlayScale = Math.min(scaledWidth / resolutionWidth, scaledHeight / resolutionHeight),
-            overlaySourceWidth = resolutionWidth * overlayScale,
-            overlaySourceHeight = resolutionHeight * overlayScale,
-            placedOverlayAnchors: any = [],
-            placeOverlayAnchor = (
-              overlaySpecItem: any,
-              overlayIndex: any,
-              overlayWidthPx: any,
-              overlayHeightPx: any,
-            ) => {
-              const anchorX = Number(overlaySpecItem.anchor?.x),
-                anchorY = Number(overlaySpecItem.anchor?.y),
-                defaultState = {
-                  x: overlaySpecs.length > 1 ? (overlayIndex + 1) / (overlaySpecs.length + 1) : 0.5,
-                  y: 0.9,
-                },
-                preferredAnchor =
-                  Number.isFinite(anchorX) && Number.isFinite(anchorY)
-                    ? {
-                        x: anchorX,
-                        y: anchorY,
-                      }
-                    : defaultState,
-                anchorSpacingX = Math.max(0.035, (overlayWidthPx / Math.max(overlaySourceWidth, 1)) * 1.08),
-                anchorSpacingY = Math.max(0.045, (overlayHeightPx / Math.max(overlaySourceHeight, 1)) * 1.08),
-                anchorCandidates = [[0, 0]]
-              for (let ringIndex = 1; ringIndex <= 4; ringIndex += 1)
-                anchorCandidates.push(
-                  [0, -anchorSpacingY * ringIndex],
-                  [anchorSpacingX * ringIndex, 0],
-                  [0, anchorSpacingY * ringIndex],
-                  [-anchorSpacingX * ringIndex, 0],
-                  [anchorSpacingX * ringIndex, -anchorSpacingY * ringIndex],
-                  [anchorSpacingX * ringIndex, anchorSpacingY * ringIndex],
-                  [-anchorSpacingX * ringIndex, anchorSpacingY * ringIndex],
-                  [-anchorSpacingX * ringIndex, -anchorSpacingY * ringIndex],
-                )
-              let chosenAnchor: any = null
-              for (const [offsetX, offsetY] of anchorCandidates) {
-                const candidateState = {
-                  x: clampNumber(preferredAnchor.x + offsetX, anchorSpacingX / 2, 1 - anchorSpacingX / 2),
-                  y: clampNumber(preferredAnchor.y + offsetY, anchorSpacingY / 2, 1 - anchorSpacingY / 2),
-                }
-                if (
-                  !placedOverlayAnchors.some(
-                    (placedAnchor: any) =>
-                      Math.abs(candidateState.x - placedAnchor.x) < (anchorSpacingX + placedAnchor.spacingX) / 2 &&
-                      Math.abs(candidateState.y - placedAnchor.y) < (anchorSpacingY + placedAnchor.spacingY) / 2,
+    exportComponentElement && (exportComponentElement.hidden = true)
+    mutateDocument(
+      (exportDraftDocument: any) => {
+        let componentLocation = findComponentLocation(exportDraftDocument, exportComponentId)
+        const diagramPage = componentLocation?.component
+        if (!diagramPage || diagramPage.type !== 'floorplan-auto-diagram') return null
+        const componentLocationScope = componentLocation.scope,
+          root = componentLocationScope === 'shared' && componentLocation.root,
+          scopeComponents =
+            componentLocationScope === 'shared'
+              ? exportDraftDocument.sharedComponents
+              : componentLocation.page?.components || componentLocation.collection,
+          autoDiagramComponents: any = [],
+          collectAutoDiagramComponents = (componentBranch: any) => {
+            for (const branchComponent of componentBranch || [])
+              branchComponent?.properties?.autoDiagramFolder === exportFolderId &&
+                autoDiagramComponents.push(branchComponent),
+                collectAutoDiagramComponents(branchComponent?.children)
+          }
+        collectAutoDiagramComponents(scopeComponents)
+        const baseImagesByRole = new Map<string, any>(
+            autoDiagramComponents
+              .filter((imageCandidate: any) => imageCandidate.type === 'image')
+              .map((imageComponentEntry: any) => [
+                imageComponentEntry.properties?.autoDiagramRole === 'base'
+                  ? 'background-with-plan'
+                  : String(imageComponentEntry.properties?.autoDiagramRole || ''),
+                imageComponentEntry,
+              ]),
+          ),
+          lightEffectsByKey = new Map<string, any>(
+            autoDiagramComponents
+              .filter((effectCandidate: any) => effectCandidate.type === 'icon-button-effect')
+              .map((lightEffectComponent: any) => {
+                const effectRoleKey = String(lightEffectComponent.properties?.autoDiagramRole || 'light-group'),
+                  effectLayerId = String(
+                    lightEffectComponent.properties?.autoDiagramLayerId ||
+                      lightEffectComponent.properties?.autoDiagramGroupId ||
+                      '',
                   )
-                ) {
-                  chosenAnchor = candidateState
-                  break
-                }
-              }
-              return (
-                (chosenAnchor ||= {
-                  x: clampNumber(defaultState.x, anchorSpacingX / 2, 1 - anchorSpacingX / 2),
-                  y: clampNumber(defaultState.y, anchorSpacingY / 2, 1 - anchorSpacingY / 2),
-                }),
-                placedOverlayAnchors.push({
-                  ...chosenAnchor,
-                  spacingX: anchorSpacingX,
-                  spacingY: anchorSpacingY,
-                }),
-                chosenAnchor
-              )
+                return [effectRoleKey + ':' + effectLayerId, lightEffectComponent]
+              }),
+          )
+        for (const staleComponent of autoDiagramComponents) removeComponent(exportDraftDocument, staleComponent.id)
+        if (((componentLocation = findComponentLocation(exportDraftDocument, exportComponentId)), !componentLocation))
+          return null
+        const documentWidthPx = Number(exportDraftDocument.canvas?.width || 2778),
+          documentHeightPx = Number(exportDraftDocument.canvas?.height || 1940),
+          resolutionWidth = Math.max(1, Number(manifest.resolution?.width || diagramPage.position?.width || 1)),
+          resolutionHeight = Math.max(1, Number(manifest.resolution?.height || diagramPage.position?.height || 1)),
+          sourceLayoutMode = diagramPage.properties?.layoutMode === 'fill' ? 'fill' : 'free',
+          diagramPositionValue = diagramPage.position || {},
+          diagramScale =
+            sourceLayoutMode === 'fill' ? 1 : Math.max(0.01, Math.min(5, Number(diagramPage.style?.scale || 1))),
+          sourceWidth = sourceLayoutMode === 'fill' ? documentWidthPx : Number(diagramPositionValue.width || 100),
+          sourceHeight = sourceLayoutMode === 'fill' ? documentHeightPx : Number(diagramPositionValue.height || 100),
+          scaledWidth = sourceWidth * diagramScale,
+          scaledHeight = sourceHeight * diagramScale,
+          diagramX =
+            sourceLayoutMode === 'fill' ? 0 : Number(diagramPositionValue.x || 0) - (scaledWidth - sourceWidth) / 2,
+          diagramY =
+            sourceLayoutMode === 'fill' ? 0 : Number(diagramPositionValue.y || 0) - (scaledHeight - sourceHeight) / 2,
+          diagramRotation = sourceLayoutMode === 'fill' ? 0 : Number(diagramPositionValue.rotation || 0),
+          imageLayerComponents = [
+            {
+              role: 'background',
+              file: manifest.backgroundImage,
+              label: '00底图',
+              visible: true,
             },
-            placedEffectComponents = overlaySpecs.map((overlaySpec, overlaySpecIndex) => {
-              const existingEffectComponent = lightEffectsByKey.get(overlaySpec.role + ':' + overlaySpec.id),
-                effectComponentToPlace = existingEffectComponent
-                  ? clone(existingEffectComponent)
-                  : createComponentFromTemplate('icon-button-effect', {
+            {
+              role: 'floor-plan',
+              file: manifest.floorPlanImage,
+              label: '00户型图',
+              visible: true,
+            },
+            {
+              role: 'background-with-plan',
+              file: manifest.baseImage,
+              label: '00底图带户型',
+              visible: false,
+            },
+          ]
+            .filter((imageSpec) => imageSpec.file)
+            .map((layerSpec) => {
+              const existingLayerComponent = baseImagesByRole.get(layerSpec.role),
+                layerComponent = existingLayerComponent
+                  ? clone(existingLayerComponent)
+                  : createComponentFromTemplate('image', {
                       id: newId('component'),
-                      instanceName: overlaySpec.name,
+                      instanceName: layerSpec.label,
                       canvas: exportDraftDocument.canvas,
-                    }),
-                savedSceneAnchor = existingEffectComponent?.properties?.autoDiagramSceneAnchor,
-                sceneAnchorChanged =
-                  !savedSceneAnchor ||
-                  Math.abs(Number(savedSceneAnchor.x) - Number(overlaySpec.anchor?.x)) > 0.002 ||
-                  Math.abs(Number(savedSceneAnchor.y) - Number(overlaySpec.anchor?.y)) > 0.002,
-                layoutVersionStale =
-                  !!existingEffectComponent &&
-                  Number(existingEffectComponent.properties?.autoDiagramLayoutVersion || 0) <
-                    AUTO_DIAGRAM_LAYOUT_VERSION,
-                needsLayoutRefresh =
-                  !existingEffectComponent ||
-                  layoutVersionStale ||
-                  (overlaySpec.role === 'light-group' && sceneAnchorChanged)
-              let buttonAnchor = existingEffectComponent?.properties?.autoDiagramButtonAnchor || null
-              if (needsLayoutRefresh) {
-                const placedEffectWidth = Number(effectComponentToPlace.position?.width || documentWidthPx * 0.075),
-                  placedEffectHeight = Number(effectComponentToPlace.position?.height || placedEffectWidth),
-                  effectScale = Math.max(0.01, Math.min(5, Number(effectComponentToPlace.style?.scale || 1)))
-                buttonAnchor = placeOverlayAnchor(
-                  overlaySpec,
-                  overlaySpecIndex,
-                  placedEffectWidth * effectScale,
-                  placedEffectHeight * effectScale,
-                )
-                const sourceAnchorX = -overlaySourceWidth / 2 + buttonAnchor.x * overlaySourceWidth,
-                  sourceAnchorY = -overlaySourceHeight / 2 + buttonAnchor.y * overlaySourceHeight,
-                  rotatedAnchorX =
-                    sourceAnchorX * Math.cos(diagramRotationRad) - sourceAnchorY * Math.sin(diagramRotationRad),
-                  rotatedAnchorY =
-                    sourceAnchorX * Math.sin(diagramRotationRad) + sourceAnchorY * Math.cos(diagramRotationRad)
-                effectComponentToPlace.position = {
-                  ...(effectComponentToPlace.position || {}),
-                  x: diagramCenterX + rotatedAnchorX - placedEffectWidth / 2,
-                  y: diagramCenterY + rotatedAnchorY - placedEffectHeight / 2,
-                  rotation: diagramRotation,
-                }
-              } else {
-                if (Number.isFinite(Number(buttonAnchor?.x)) && Number.isFinite(Number(buttonAnchor?.y))) {
-                  const existingEffectWidth = Number(effectComponentToPlace.position?.width || documentWidthPx * 0.075),
-                    existingEffectHeight = Number(effectComponentToPlace.position?.height || existingEffectWidth),
-                    existingEffectScale = Math.max(0.01, Math.min(5, Number(effectComponentToPlace.style?.scale || 1)))
-                  placedOverlayAnchors.push({
-                    x: Number(buttonAnchor.x),
-                    y: Number(buttonAnchor.y),
-                    spacingX: Math.max(
-                      0.035,
-                      ((existingEffectWidth * existingEffectScale) / Math.max(overlaySourceWidth, 1)) * 1.08,
-                    ),
-                    spacingY: Math.max(
-                      0.045,
-                      ((existingEffectHeight * existingEffectScale) / Math.max(overlaySourceHeight, 1)) * 1.08,
-                    ),
-                  })
-                }
-              }
-              if (
-                ((effectComponentToPlace.style = {
-                  ...(effectComponentToPlace.style || {}),
-                  visible: true,
-                }),
-                (effectComponentToPlace.bindings = {
-                  ...(effectComponentToPlace.bindings || {}),
-                }),
-                !existingEffectComponent && overlaySpec.role === 'light-group')
-              ) {
-                const lightGroupBinding = diagramPage.bindings?.['lightGroup:' + overlaySpec.id]
-                lightGroupBinding?.entityId &&
-                  (effectComponentToPlace.bindings.entity = {
-                    entityId: lightGroupBinding.entityId,
-                  })
-              }
+                    })
               return (
-                (effectComponentToPlace.actions = Object.keys(effectComponentToPlace.actions || {}).length
-                  ? {
-                      ...(effectComponentToPlace.actions || {}),
-                    }
-                  : {
-                      tap: {
-                        type: 'toggle',
-                      },
-                    }),
-                (effectComponentToPlace.properties = {
-                  ...(effectComponentToPlace.properties || {}),
-                  instanceName: overlaySpec.name,
-                  label: overlaySpec.name,
-                  note: overlaySpec.note,
-                  icon: existingEffectComponent?.properties?.icon || overlaySpec.icon,
-                  effectAssetId: assetPrefix + overlaySpec.file,
-                  effectNaturalWidth: resolutionWidth,
-                  effectNaturalHeight: resolutionHeight,
-                  effectReferenceImageId: preferredBaseLayer?.id || '',
-                  effectLayoutMode: sourceLayoutMode,
-                  effectLeft: (diagramCenterX / documentWidthPx) * 100,
-                  effectTop: (diagramCenterY / documentHeightPx) * 100,
-                  effectScale: 1,
-                  effectRotation: diagramRotation,
-                  autoDiagramFolder: exportFolderId,
-                  autoDiagramRole: overlaySpec.role,
-                  autoDiagramLayerId: overlaySpec.id,
-                  autoDiagramSceneAnchor: overlaySpec.anchor || null,
-                  autoDiagramButtonAnchor: buttonAnchor,
-                  autoDiagramLayoutVersion: AUTO_DIAGRAM_LAYOUT_VERSION,
-                  ...(overlaySpec.role === 'light-group'
-                    ? {
-                        autoDiagramGroupId: overlaySpec.id,
-                      }
-                    : {}),
+                (layerComponent.position = {
+                  ...(layerComponent.position || {}),
+                  x: diagramX,
+                  y: diagramY,
+                  width: scaledWidth,
+                  height: scaledHeight,
+                  rotation: diagramRotation,
                 }),
-                effectComponentToPlace
+                (layerComponent.style = {
+                  ...(layerComponent.style || {}),
+                  scale: 1,
+                  visible: existingLayerComponent ? existingLayerComponent.style?.visible !== false : layerSpec.visible,
+                }),
+                (layerComponent.bindings = {}),
+                (layerComponent.actions = {}),
+                (layerComponent.properties = {
+                  ...(layerComponent.properties || {}),
+                  instanceName: layerSpec.label,
+                  label: layerSpec.label,
+                  assetId: assetPrefix + layerSpec.file,
+                  naturalWidth: resolutionWidth,
+                  naturalHeight: resolutionHeight,
+                  opacity: 1,
+                  fit: 'contain',
+                  layoutMode: sourceLayoutMode,
+                  autoDiagramFolder: exportFolderId,
+                  autoDiagramRole: layerSpec.role,
+                  autoDiagramCamera: manifest.camera || null,
+                }),
+                layerComponent
               )
             }),
-            filteredItemsRef = [floorPlanLayer, backgroundLayer, baseWithPlanLayer].filter(Boolean),
-            baseLayerComponents = [...placedEffectComponents, ...filteredItemsRef],
-            removedComponentIndex = componentLocation.index
-          if (
-            (componentLocation.collection.splice(removedComponentIndex, 1, ...baseLayerComponents),
-            applyCollectionLayerOrder(componentLocation.collection),
-            root)
-          ) {
-            const mappedItemsTarget = baseLayerComponents.map((mappedItemsSource) => mappedItemsSource.id)
-            for (const spliceResult of exportDraftDocument.pages || []) {
-              const selectedPlacedId = spliceResult.sharedComponentIds || [],
-                selectedPlacedIndex = selectedPlacedId.indexOf(exportComponentId)
-              selectedPlacedIndex < 0 ||
-                (selectedPlacedId.splice(selectedPlacedIndex, 1, ...mappedItemsTarget),
-                (spliceResult.sharedComponentIds = [...new Set(selectedPlacedId)]))
+          backgroundLayer = imageLayerComponents.find(
+            (backgroundCandidate) => backgroundCandidate.properties?.autoDiagramRole === 'background',
+          ),
+          floorPlanLayer = imageLayerComponents.find(
+            (floorPlanCandidate) => floorPlanCandidate.properties?.autoDiagramRole === 'floor-plan',
+          ),
+          baseWithPlanLayer = imageLayerComponents.find(
+            (baseWithPlanCandidate) => baseWithPlanCandidate.properties?.autoDiagramRole === 'background-with-plan',
+          ),
+          preferredBaseLayer = baseWithPlanLayer || floorPlanLayer || backgroundLayer,
+          lightGroupSpecs = (Array.isArray(manifest.groups) ? manifest.groups : [])
+            .filter((groupEntry: any) => String(groupEntry?.id || groupEntry?.groupId || '') && groupEntry?.file)
+            .map((groupSpec: any) => ({
+              role: 'light-group',
+              id: String(groupSpec.id || groupSpec.groupId || ''),
+              name: String(groupSpec.name || groupSpec.note || '灯组'),
+              note: String(groupSpec.note || groupSpec.name || '灯组'),
+              file: groupSpec.file,
+              icon: 'mdi:lightbulb-outline',
+              anchor: groupSpec.anchor,
+            })),
+          screenSpecs = (Array.isArray(manifest.screens) ? manifest.screens : [])
+            .filter((screenEntry: any) => String(screenEntry?.id || screenEntry?.itemId || '') && screenEntry?.file)
+            .map((screenSpec: any) => ({
+              role: 'television',
+              id: String(screenSpec.id || screenSpec.itemId || ''),
+              name: String(screenSpec.name || '电视画面'),
+              note: String(screenSpec.name || '电视画面'),
+              file: screenSpec.file,
+              icon: 'mdi:television',
+              anchor: screenSpec.anchor,
+            })),
+          vehicleSpecs = (Array.isArray(manifest.vehicles) ? manifest.vehicles : [])
+            .filter((vehicleEntry: any) => String(vehicleEntry?.id || vehicleEntry?.itemId || '') && vehicleEntry?.file)
+            .map((vehicleSpec: any) => ({
+              role: 'vehicle',
+              id: String(vehicleSpec.id || vehicleSpec.itemId || ''),
+              name: String(vehicleSpec.name || '汽车充电'),
+              note: String(vehicleSpec.name || '汽车充电'),
+              file: vehicleSpec.file,
+              icon: 'mdi:car-electric',
+              anchor: vehicleSpec.anchor,
+            })),
+          overlaySpecs = [...screenSpecs, ...vehicleSpecs, ...lightGroupSpecs],
+          diagramCenterX = diagramX + scaledWidth / 2,
+          diagramCenterY = diagramY + scaledHeight / 2,
+          diagramRotationRad = (diagramRotation * Math.PI) / 180,
+          overlayScale = Math.min(scaledWidth / resolutionWidth, scaledHeight / resolutionHeight),
+          overlaySourceWidth = resolutionWidth * overlayScale,
+          overlaySourceHeight = resolutionHeight * overlayScale,
+          placedOverlayAnchors: any = [],
+          placeOverlayAnchor = (overlaySpecItem: any, overlayIndex: any, overlayWidthPx: any, overlayHeightPx: any) => {
+            const anchorX = Number(overlaySpecItem.anchor?.x),
+              anchorY = Number(overlaySpecItem.anchor?.y),
+              defaultState = {
+                x: overlaySpecs.length > 1 ? (overlayIndex + 1) / (overlaySpecs.length + 1) : 0.5,
+                y: 0.9,
+              },
+              preferredAnchor =
+                Number.isFinite(anchorX) && Number.isFinite(anchorY)
+                  ? {
+                      x: anchorX,
+                      y: anchorY,
+                    }
+                  : defaultState,
+              anchorSpacingX = Math.max(0.035, (overlayWidthPx / Math.max(overlaySourceWidth, 1)) * 1.08),
+              anchorSpacingY = Math.max(0.045, (overlayHeightPx / Math.max(overlaySourceHeight, 1)) * 1.08),
+              anchorCandidates = [[0, 0]]
+            for (let ringIndex = 1; ringIndex <= 4; ringIndex += 1)
+              anchorCandidates.push(
+                [0, -anchorSpacingY * ringIndex],
+                [anchorSpacingX * ringIndex, 0],
+                [0, anchorSpacingY * ringIndex],
+                [-anchorSpacingX * ringIndex, 0],
+                [anchorSpacingX * ringIndex, -anchorSpacingY * ringIndex],
+                [anchorSpacingX * ringIndex, anchorSpacingY * ringIndex],
+                [-anchorSpacingX * ringIndex, anchorSpacingY * ringIndex],
+                [-anchorSpacingX * ringIndex, -anchorSpacingY * ringIndex],
+              )
+            let chosenAnchor: any = null
+            for (const [offsetX, offsetY] of anchorCandidates) {
+              const candidateState = {
+                x: clampNumber(preferredAnchor.x + offsetX, anchorSpacingX / 2, 1 - anchorSpacingX / 2),
+                y: clampNumber(preferredAnchor.y + offsetY, anchorSpacingY / 2, 1 - anchorSpacingY / 2),
+              }
+              if (
+                !placedOverlayAnchors.some(
+                  (placedAnchor: any) =>
+                    Math.abs(candidateState.x - placedAnchor.x) < (anchorSpacingX + placedAnchor.spacingX) / 2 &&
+                    Math.abs(candidateState.y - placedAnchor.y) < (anchorSpacingY + placedAnchor.spacingY) / 2,
+                )
+              ) {
+                chosenAnchor = candidateState
+                break
+              }
             }
-            syncSharedComponentReferenceOrder(exportDraftDocument)
+            return (
+              (chosenAnchor ||= {
+                x: clampNumber(defaultState.x, anchorSpacingX / 2, 1 - anchorSpacingX / 2),
+                y: clampNumber(defaultState.y, anchorSpacingY / 2, 1 - anchorSpacingY / 2),
+              }),
+              placedOverlayAnchors.push({
+                ...chosenAnchor,
+                spacingX: anchorSpacingX,
+                spacingY: anchorSpacingY,
+              }),
+              chosenAnchor
+            )
+          },
+          placedEffectComponents = overlaySpecs.map((overlaySpec, overlaySpecIndex) => {
+            const existingEffectComponent = lightEffectsByKey.get(overlaySpec.role + ':' + overlaySpec.id),
+              effectComponentToPlace = existingEffectComponent
+                ? clone(existingEffectComponent)
+                : createComponentFromTemplate('icon-button-effect', {
+                    id: newId('component'),
+                    instanceName: overlaySpec.name,
+                    canvas: exportDraftDocument.canvas,
+                  }),
+              savedSceneAnchor = existingEffectComponent?.properties?.autoDiagramSceneAnchor,
+              sceneAnchorChanged =
+                !savedSceneAnchor ||
+                Math.abs(Number(savedSceneAnchor.x) - Number(overlaySpec.anchor?.x)) > 0.002 ||
+                Math.abs(Number(savedSceneAnchor.y) - Number(overlaySpec.anchor?.y)) > 0.002,
+              layoutVersionStale =
+                !!existingEffectComponent &&
+                Number(existingEffectComponent.properties?.autoDiagramLayoutVersion || 0) < AUTO_DIAGRAM_LAYOUT_VERSION,
+              needsLayoutRefresh =
+                !existingEffectComponent ||
+                layoutVersionStale ||
+                (overlaySpec.role === 'light-group' && sceneAnchorChanged)
+            let buttonAnchor = existingEffectComponent?.properties?.autoDiagramButtonAnchor || null
+            if (needsLayoutRefresh) {
+              const placedEffectWidth = Number(effectComponentToPlace.position?.width || documentWidthPx * 0.075),
+                placedEffectHeight = Number(effectComponentToPlace.position?.height || placedEffectWidth),
+                effectScale = Math.max(0.01, Math.min(5, Number(effectComponentToPlace.style?.scale || 1)))
+              buttonAnchor = placeOverlayAnchor(
+                overlaySpec,
+                overlaySpecIndex,
+                placedEffectWidth * effectScale,
+                placedEffectHeight * effectScale,
+              )
+              const sourceAnchorX = -overlaySourceWidth / 2 + buttonAnchor.x * overlaySourceWidth,
+                sourceAnchorY = -overlaySourceHeight / 2 + buttonAnchor.y * overlaySourceHeight,
+                rotatedAnchorX =
+                  sourceAnchorX * Math.cos(diagramRotationRad) - sourceAnchorY * Math.sin(diagramRotationRad),
+                rotatedAnchorY =
+                  sourceAnchorX * Math.sin(diagramRotationRad) + sourceAnchorY * Math.cos(diagramRotationRad)
+              effectComponentToPlace.position = {
+                ...(effectComponentToPlace.position || {}),
+                x: diagramCenterX + rotatedAnchorX - placedEffectWidth / 2,
+                y: diagramCenterY + rotatedAnchorY - placedEffectHeight / 2,
+                rotation: diagramRotation,
+              }
+            } else {
+              if (Number.isFinite(Number(buttonAnchor?.x)) && Number.isFinite(Number(buttonAnchor?.y))) {
+                const existingEffectWidth = Number(effectComponentToPlace.position?.width || documentWidthPx * 0.075),
+                  existingEffectHeight = Number(effectComponentToPlace.position?.height || existingEffectWidth),
+                  existingEffectScale = Math.max(0.01, Math.min(5, Number(effectComponentToPlace.style?.scale || 1)))
+                placedOverlayAnchors.push({
+                  x: Number(buttonAnchor.x),
+                  y: Number(buttonAnchor.y),
+                  spacingX: Math.max(
+                    0.035,
+                    ((existingEffectWidth * existingEffectScale) / Math.max(overlaySourceWidth, 1)) * 1.08,
+                  ),
+                  spacingY: Math.max(
+                    0.045,
+                    ((existingEffectHeight * existingEffectScale) / Math.max(overlaySourceHeight, 1)) * 1.08,
+                  ),
+                })
+              }
+            }
+            if (
+              ((effectComponentToPlace.style = {
+                ...(effectComponentToPlace.style || {}),
+                visible: true,
+              }),
+              (effectComponentToPlace.bindings = {
+                ...(effectComponentToPlace.bindings || {}),
+              }),
+              !existingEffectComponent && overlaySpec.role === 'light-group')
+            ) {
+              const lightGroupBinding = diagramPage.bindings?.['lightGroup:' + overlaySpec.id]
+              lightGroupBinding?.entityId &&
+                (effectComponentToPlace.bindings.entity = {
+                  entityId: lightGroupBinding.entityId,
+                })
+            }
+            return (
+              (effectComponentToPlace.actions = Object.keys(effectComponentToPlace.actions || {}).length
+                ? {
+                    ...(effectComponentToPlace.actions || {}),
+                  }
+                : {
+                    tap: {
+                      type: 'toggle',
+                    },
+                  }),
+              (effectComponentToPlace.properties = {
+                ...(effectComponentToPlace.properties || {}),
+                instanceName: overlaySpec.name,
+                label: overlaySpec.name,
+                note: overlaySpec.note,
+                icon: existingEffectComponent?.properties?.icon || overlaySpec.icon,
+                effectAssetId: assetPrefix + overlaySpec.file,
+                effectNaturalWidth: resolutionWidth,
+                effectNaturalHeight: resolutionHeight,
+                effectReferenceImageId: preferredBaseLayer?.id || '',
+                effectLayoutMode: sourceLayoutMode,
+                effectLeft: (diagramCenterX / documentWidthPx) * 100,
+                effectTop: (diagramCenterY / documentHeightPx) * 100,
+                effectScale: 1,
+                effectRotation: diagramRotation,
+                autoDiagramFolder: exportFolderId,
+                autoDiagramRole: overlaySpec.role,
+                autoDiagramLayerId: overlaySpec.id,
+                autoDiagramSceneAnchor: overlaySpec.anchor || null,
+                autoDiagramButtonAnchor: buttonAnchor,
+                autoDiagramLayoutVersion: AUTO_DIAGRAM_LAYOUT_VERSION,
+                ...(overlaySpec.role === 'light-group'
+                  ? {
+                      autoDiagramGroupId: overlaySpec.id,
+                    }
+                  : {}),
+              }),
+              effectComponentToPlace
+            )
+          }),
+          filteredItemsRef = [floorPlanLayer, backgroundLayer, baseWithPlanLayer].filter(Boolean),
+          baseLayerComponents = [...placedEffectComponents, ...filteredItemsRef],
+          removedComponentIndex = componentLocation.index
+        if (
+          (componentLocation.collection.splice(removedComponentIndex, 1, ...baseLayerComponents),
+          applyCollectionLayerOrder(componentLocation.collection),
+          root)
+        ) {
+          const mappedItemsTarget = baseLayerComponents.map((mappedItemsSource) => mappedItemsSource.id)
+          for (const spliceResult of exportDraftDocument.pages || []) {
+            const selectedPlacedId = spliceResult.sharedComponentIds || [],
+              selectedPlacedIndex = selectedPlacedId.indexOf(exportComponentId)
+            selectedPlacedIndex < 0 ||
+              (selectedPlacedId.splice(selectedPlacedIndex, 1, ...mappedItemsTarget),
+              (spliceResult.sharedComponentIds = [...new Set(selectedPlacedId)]))
           }
-          return {
-            removed: true,
-            selectedId:
-              (backgroundLayer || floorPlanLayer || baseWithPlanLayer || placedEffectComponents[0])?.id || null,
-            buttonCount: placedEffectComponents.length,
-            imageCount: filteredItemsRef.length,
-          }
-        },
-        pageSelectElement.value,
-        {
-          throwOnError: true,
-        },
-      )
-        .then((selectedPlacedIdState: any) => {
-          if (!selectedPlacedIdState?.removed) {
-            exportComponentElement?.isConnected && (exportComponentElement.hidden = false),
-              (floorplanAutoDiagramStatusElement.textContent = '图片已生成，但控件置换失败，请重试。')
-            return
-          }
-          const selectedId = selectedPlacedIdState.selectedId
-          ;(editorCtx.selectedComponentId = selectedId),
-            (editorCtx.selectedComponentIdsSet = selectedId ? new Set([selectedId]) : new Set()),
-            (editorCtx.selectionAnchorComponentId = selectedId),
-            editorCtx.editorRenderer?.setSelectedComponents(selectedId ? [selectedId] : [], selectedId),
-            renderComponentLists(),
-            coverMotorButtonElement(),
-            onWindowMessage(exportComponentElementState, selectedPlacedIdState)
-        })
-        .catch((caughtErrorEntry: any) => {
+          syncSharedComponentReferenceOrder(exportDraftDocument)
+        }
+        return {
+          removed: true,
+          selectedId: (backgroundLayer || floorPlanLayer || baseWithPlanLayer || placedEffectComponents[0])?.id || null,
+          buttonCount: placedEffectComponents.length,
+          imageCount: filteredItemsRef.length,
+        }
+      },
+      pageSelectElement.value,
+      {
+        throwOnError: true,
+      },
+    )
+      .then((selectedPlacedIdState: any) => {
+        if (!selectedPlacedIdState?.removed) {
           exportComponentElement?.isConnected && (exportComponentElement.hidden = false),
-            (floorplanAutoDiagramStatusElement.textContent = '图片已生成，但控件置换失败，请重试。'),
-            handleOperationError(caughtErrorEntry)
-        })
+            (floorplanAutoDiagramStatusElement.textContent = '图片已生成，但控件置换失败，请重试。')
+          return
+        }
+        const selectedId = selectedPlacedIdState.selectedId
+        ;(editorCtx.selectedComponentId = selectedId),
+          (editorCtx.selectedComponentIdsSet = selectedId ? new Set([selectedId]) : new Set()),
+          (editorCtx.selectionAnchorComponentId = selectedId),
+          editorCtx.editorRenderer?.setSelectedComponents(selectedId ? [selectedId] : [], selectedId),
+          renderComponentLists(),
+          coverMotorButtonElement(),
+          onWindowMessage(exportComponentElementState, selectedPlacedIdState)
+      })
+      .catch((caughtErrorEntry: any) => {
+        exportComponentElement?.isConnected && (exportComponentElement.hidden = false),
+          (floorplanAutoDiagramStatusElement.textContent = '图片已生成，但控件置换失败，请重试。'),
+          handleOperationError(caughtErrorEntry)
+      })
   })
 }
 
@@ -1497,628 +1484,619 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
     titleButtonIconOptionsElement,
     titleButtonIconSearchElement,
   } = deps
-  navigationApplyStyleElement.addEventListener('click', openNavigationStyleApplyDialog),
-    panelFrameApplyStyleButtonElement.addEventListener('click', imageAssetClickEvent),
-    cameraApplyStyleElement.addEventListener('click', openCameraStyleApplyDialog),
-    titleButtonApplyStyleElement.addEventListener('click', openTitleButtonStyleApplyDialog),
-    lineChartApplyStyleButtonElement.addEventListener('click', imageAssetMeasureError),
-    ibeApplyStyleElement.addEventListener('click', openIconButtonEffectStyleApplyDialog),
-    iconButtonApplyStyleElement.addEventListener('click', openIconButtonStyleApplyDialog),
-    airConditionerApplyStyleElement.addEventListener('click', openAirConditionerStyleApplyDialog),
-    navigationStyleApplyCloseElement.addEventListener('click', () => navigationStyleApplyDialogElement.close()),
-    navigationStyleApplyCancelElement.addEventListener('click', () => navigationStyleApplyDialogElement.close()),
-    navigationStyleApplyDialogElement.addEventListener('click', (onImageAssetButtonClickState: any) => {
-      onImageAssetButtonClickState.target === navigationStyleApplyDialogElement &&
-        navigationStyleApplyDialogElement.close()
-    }),
-    navigationStyleApplyDialogElement.addEventListener('close', () => {
-      // 结束会话：清 5 张 baseline，避免下次打开沿用旧控件快照。
-      resetStyleApplyBaselines(
-        {
-          editorCtx,
-          airConditionerBaselineByComponentId,
-          iconButtonBaselineByComponentId,
-          iconButtonEffectBaselineByComponentId,
-          navigationButtonSavedSettingsByComponentId,
-          panelFrameBaselineByComponentId,
-        },
-        navigationStyleApplyDialogElement,
-      )
-    }),
-    navigationStyleApplyConfirmElement.addEventListener('click', () => {
-      // 会话守卫：异步写入回来时若已经切项目，就不能再对旧控件打脉冲/改选中态。
-      const styleApplySessionProjectId = editorCtx.activeProject?.projectId,
-        templateItemElementState = editorCtx.appliedStyleRecord?.sourceId,
-        isImageAssetMenuHiddenState = editorCtx.appliedStyleRecord?.type,
-        mappedItemsMode = [
-          ...navigationStyleApplyPropertiesElement.querySelectorAll('[data-navigation-style-property]:checked'),
-        ].map((imageAssetCatalogErrorElement) => imageAssetCatalogErrorElement.dataset.navigationStyleProperty),
-        mappedItemsLevel = [
-          ...navigationStyleApplyTargetsElement.querySelectorAll('[data-navigation-target-id]:checked'),
-        ].map(
-          (onImageAssetFolderSelectChangeElement) => onImageAssetFolderSelectChangeElement.dataset.navigationTargetId,
-        )
-      if (!templateItemElementState || !mappedItemsMode.length || !mappedItemsLevel.length) {
-        const templatePagePathState =
-          isImageAssetMenuHiddenState === 'percentage-bar'
-            ? '百分比柱状图'
-            : isImageAssetMenuHiddenState === 'flow-line'
-              ? '流水线条'
-              : isImageAssetMenuHiddenState === 'panel-frame'
-                ? '底图框'
-                : isImageAssetMenuHiddenState === 'camera'
-                  ? '摄像头实时预览'
-                  : isImageAssetMenuHiddenState === 'title-button'
-                    ? '标题按钮'
-                    : isImageAssetMenuHiddenState === 'air-conditioner'
-                      ? '空调'
-                      : isImageAssetMenuHiddenState === 'line-chart'
-                        ? '折线图'
-                        : isImageAssetMenuHiddenState === 'icon-button-effect'
-                          ? '图标按钮（效果）'
-                          : isImageAssetMenuHiddenState === 'icon-button'
-                            ? '图标按钮'
-                            : isImageAssetMenuHiddenState === 'device-button'
-                              ? '设备按钮'
-                              : isImageAssetMenuHiddenState === 'presence-sensor'
-                                ? '传感器'
-                                : isImageAssetMenuHiddenState === 'scene-mode'
-                                  ? '情景模式'
-                                  : '导航按钮'
-        ;(navigationStyleApplyMessageElement.textContent =
-          '请至少选择一项修改和一个目标' + templatePagePathState + '。'),
-          (navigationStyleApplyMessageElement.hidden = false)
-        return
-      }
-      navigationStyleApplyDialogElement.close(),
-        mutateDocument((onImageAssetSearchInputInputState: any) => {
-          const templatePagePath = findComponent(onImageAssetSearchInputInputState, templateItemElementState)?.component
-          if (!(!templatePagePath || templatePagePath.type !== isImageAssetMenuHiddenState))
-            for (const onImageAssetOptionsPointeroverState of mappedItemsLevel) {
-              const currentComponentScope = findComponent(
-                onImageAssetSearchInputInputState,
-                onImageAssetOptionsPointeroverState,
-              )?.component
-              if (
-                !(!currentComponentScope || currentComponentScope.type !== isImageAssetMenuHiddenState) &&
-                !(
-                  isImageAssetMenuHiddenState === 'presence-sensor' &&
-                  normalizeSensorKind(currentComponentScope) !== normalizeSensorKind(templatePagePath)
-                )
-              ) {
-                for (const imageAssetPointerOverEventState of mappedItemsMode)
-                  isImageAssetMenuHiddenState === 'flow-line'
-                    ? applyFlowLineStyle(templatePagePath, currentComponentScope, [imageAssetPointerOverEventState])
-                    : isImageAssetMenuHiddenState === 'panel-frame'
-                      ? applyEffectAssetDimensionChange(
+  navigationApplyStyleElement.addEventListener('click', openNavigationStyleApplyDialog)
+  panelFrameApplyStyleButtonElement.addEventListener('click', imageAssetClickEvent)
+  cameraApplyStyleElement.addEventListener('click', openCameraStyleApplyDialog)
+  titleButtonApplyStyleElement.addEventListener('click', openTitleButtonStyleApplyDialog)
+  lineChartApplyStyleButtonElement.addEventListener('click', imageAssetMeasureError)
+  ibeApplyStyleElement.addEventListener('click', openIconButtonEffectStyleApplyDialog)
+  iconButtonApplyStyleElement.addEventListener('click', openIconButtonStyleApplyDialog)
+  airConditionerApplyStyleElement.addEventListener('click', openAirConditionerStyleApplyDialog)
+  navigationStyleApplyCloseElement.addEventListener('click', () => navigationStyleApplyDialogElement.close())
+  navigationStyleApplyCancelElement.addEventListener('click', () => navigationStyleApplyDialogElement.close())
+  navigationStyleApplyDialogElement.addEventListener('click', (onImageAssetButtonClickState: any) => {
+    onImageAssetButtonClickState.target === navigationStyleApplyDialogElement &&
+      navigationStyleApplyDialogElement.close()
+  })
+  navigationStyleApplyDialogElement.addEventListener('close', () => {
+    // 结束会话：清 5 张 baseline，避免下次打开沿用旧控件快照。
+    resetStyleApplyBaselines(
+      {
+        editorCtx,
+        airConditionerBaselineByComponentId,
+        iconButtonBaselineByComponentId,
+        iconButtonEffectBaselineByComponentId,
+        navigationButtonSavedSettingsByComponentId,
+        panelFrameBaselineByComponentId,
+      },
+      navigationStyleApplyDialogElement,
+    )
+  })
+  navigationStyleApplyConfirmElement.addEventListener('click', () => {
+    // 会话守卫：异步写入回来时若已经切项目，就不能再对旧控件打脉冲/改选中态。
+    const styleApplySessionProjectId = editorCtx.activeProject?.projectId,
+      templateItemElementState = editorCtx.appliedStyleRecord?.sourceId,
+      isImageAssetMenuHiddenState = editorCtx.appliedStyleRecord?.type,
+      mappedItemsMode = [
+        ...navigationStyleApplyPropertiesElement.querySelectorAll('[data-navigation-style-property]:checked'),
+      ].map((imageAssetCatalogErrorElement) => imageAssetCatalogErrorElement.dataset.navigationStyleProperty),
+      mappedItemsLevel = [
+        ...navigationStyleApplyTargetsElement.querySelectorAll('[data-navigation-target-id]:checked'),
+      ].map((onImageAssetFolderSelectChangeElement) => onImageAssetFolderSelectChangeElement.dataset.navigationTargetId)
+    if (!templateItemElementState || !mappedItemsMode.length || !mappedItemsLevel.length) {
+      const templatePagePathState =
+        isImageAssetMenuHiddenState === 'percentage-bar'
+          ? '百分比柱状图'
+          : isImageAssetMenuHiddenState === 'flow-line'
+            ? '流水线条'
+            : isImageAssetMenuHiddenState === 'panel-frame'
+              ? '底图框'
+              : isImageAssetMenuHiddenState === 'camera'
+                ? '摄像头实时预览'
+                : isImageAssetMenuHiddenState === 'title-button'
+                  ? '标题按钮'
+                  : isImageAssetMenuHiddenState === 'air-conditioner'
+                    ? '空调'
+                    : isImageAssetMenuHiddenState === 'line-chart'
+                      ? '折线图'
+                      : isImageAssetMenuHiddenState === 'icon-button-effect'
+                        ? '图标按钮（效果）'
+                        : isImageAssetMenuHiddenState === 'icon-button'
+                          ? '图标按钮'
+                          : isImageAssetMenuHiddenState === 'device-button'
+                            ? '设备按钮'
+                            : isImageAssetMenuHiddenState === 'presence-sensor'
+                              ? '传感器'
+                              : isImageAssetMenuHiddenState === 'scene-mode'
+                                ? '情景模式'
+                                : '导航按钮'
+      ;(navigationStyleApplyMessageElement.textContent = '请至少选择一项修改和一个目标' + templatePagePathState + '。'),
+        (navigationStyleApplyMessageElement.hidden = false)
+      return
+    }
+    navigationStyleApplyDialogElement.close(),
+      mutateDocument((onImageAssetSearchInputInputState: any) => {
+        const templatePagePath = findComponent(onImageAssetSearchInputInputState, templateItemElementState)?.component
+        if (!(!templatePagePath || templatePagePath.type !== isImageAssetMenuHiddenState))
+          for (const onImageAssetOptionsPointeroverState of mappedItemsLevel) {
+            const currentComponentScope = findComponent(
+              onImageAssetSearchInputInputState,
+              onImageAssetOptionsPointeroverState,
+            )?.component
+            if (
+              !(!currentComponentScope || currentComponentScope.type !== isImageAssetMenuHiddenState) &&
+              !(
+                isImageAssetMenuHiddenState === 'presence-sensor' &&
+                normalizeSensorKind(currentComponentScope) !== normalizeSensorKind(templatePagePath)
+              )
+            ) {
+              for (const imageAssetPointerOverEventState of mappedItemsMode)
+                isImageAssetMenuHiddenState === 'flow-line'
+                  ? applyFlowLineStyle(templatePagePath, currentComponentScope, [imageAssetPointerOverEventState])
+                  : isImageAssetMenuHiddenState === 'panel-frame'
+                    ? applyEffectAssetDimensionChange(
+                        templatePagePath,
+                        currentComponentScope,
+                        imageAssetPointerOverEventState,
+                      )
+                    : isImageAssetMenuHiddenState === 'camera'
+                      ? applyCameraDimensionChange(
                           templatePagePath,
                           currentComponentScope,
                           imageAssetPointerOverEventState,
                         )
-                      : isImageAssetMenuHiddenState === 'camera'
-                        ? applyCameraDimensionChange(
+                      : isImageAssetMenuHiddenState === 'title-button'
+                        ? onErrorDialogCloseButtonClick(
                             templatePagePath,
                             currentComponentScope,
                             imageAssetPointerOverEventState,
                           )
-                        : isImageAssetMenuHiddenState === 'title-button'
-                          ? onErrorDialogCloseButtonClick(
+                        : isImageAssetMenuHiddenState === 'line-chart'
+                          ? applyLineChartDimensionChange(
                               templatePagePath,
                               currentComponentScope,
                               imageAssetPointerOverEventState,
                             )
-                          : isImageAssetMenuHiddenState === 'line-chart'
-                            ? applyLineChartDimensionChange(
-                                templatePagePath,
+                          : isImageAssetMenuHiddenState === 'percentage-bar'
+                            ? applyPercentageBarChange(
                                 currentComponentScope,
-                                imageAssetPointerOverEventState,
+                                {
+                                  property: imageAssetPointerOverEventState,
+                                  value:
+                                    templatePagePath.properties?.[imageAssetPointerOverEventState] ??
+                                    (percentageBarDefaults as any)[imageAssetPointerOverEventState],
+                                },
+                                onImageAssetSearchInputInputState.canvas,
                               )
-                            : isImageAssetMenuHiddenState === 'percentage-bar'
-                              ? applyPercentageBarChange(
+                            : isImageAssetMenuHiddenState === 'icon-button-effect'
+                              ? recoveredComponentId(
+                                  templatePagePath,
                                   currentComponentScope,
-                                  {
-                                    property: imageAssetPointerOverEventState,
-                                    value:
-                                      templatePagePath.properties?.[imageAssetPointerOverEventState] ??
-                                      (percentageBarDefaults as any)[imageAssetPointerOverEventState],
-                                  },
-                                  onImageAssetSearchInputInputState.canvas,
+                                  imageAssetPointerOverEventState,
                                 )
-                              : isImageAssetMenuHiddenState === 'icon-button-effect'
-                                ? recoveredComponentId(
+                              : isImageAssetMenuHiddenState === 'air-conditioner'
+                                ? onComponentTemplateDialogClick(
                                     templatePagePath,
                                     currentComponentScope,
                                     imageAssetPointerOverEventState,
                                   )
-                                : isImageAssetMenuHiddenState === 'air-conditioner'
-                                  ? onComponentTemplateDialogClick(
+                                : ['icon-button', 'device-button', 'presence-sensor'].includes(
+                                      isImageAssetMenuHiddenState,
+                                    )
+                                  ? onShowSharedComponentsButtonClick(
                                       templatePagePath,
                                       currentComponentScope,
                                       imageAssetPointerOverEventState,
                                     )
-                                  : ['icon-button', 'device-button', 'presence-sensor'].includes(
-                                        isImageAssetMenuHiddenState,
-                                      )
-                                    ? onShowSharedComponentsButtonClick(
-                                        templatePagePath,
-                                        currentComponentScope,
-                                        imageAssetPointerOverEventState,
-                                      )
-                                    : onIconButtonEffectAssetFolderSelectChange(
-                                        templatePagePath,
-                                        currentComponentScope,
-                                        imageAssetPointerOverEventState,
-                                      )
-              }
+                                  : onIconButtonEffectAssetFolderSelectChange(
+                                      templatePagePath,
+                                      currentComponentScope,
+                                      imageAssetPointerOverEventState,
+                                    )
             }
-        }).then(() => {
-          if (editorCtx.activeProject?.projectId !== styleApplySessionProjectId) return
-          if (isImageAssetMenuHiddenState === 'flow-line') {
-            const flowLineApplyStyleElement = findElement('#flow-line-apply-style'),
-              stylePulseByButton = (editorCtx.styleApplyPulseByButton ??= new Map()),
-              previousFlowPulse = flowLineApplyStyleElement
-                ? stylePulseByButton.get(flowLineApplyStyleElement)
-                : undefined
-            previousFlowPulse && window.clearTimeout(previousFlowPulse),
-              flowLineApplyStyleElement?.classList.add('applied'),
-              flowLineApplyStyleElement &&
-                stylePulseByButton.set(
-                  flowLineApplyStyleElement,
-                  window.setTimeout(() => {
-                    stylePulseByButton.delete(flowLineApplyStyleElement),
-                      flowLineApplyStyleElement.classList.remove('applied'),
-                      editorCtx.selectedComponentId === templateItemElementState && coverMotorButtonElement()
-                  }, 1800),
-                )
-            return
           }
-          if (isImageAssetMenuHiddenState === 'percentage-bar') {
-            coverMotorButtonElement()
-            return
-          }
-          const applyStyleButton =
-            isImageAssetMenuHiddenState === 'panel-frame'
-              ? panelFrameApplyStyleButtonElement
-              : isImageAssetMenuHiddenState === 'camera'
-                ? cameraApplyStyleElement
-                : isImageAssetMenuHiddenState === 'title-button'
-                  ? titleButtonApplyStyleElement
-                  : isImageAssetMenuHiddenState === 'air-conditioner'
-                    ? airConditionerApplyStyleElement
-                    : isImageAssetMenuHiddenState === 'line-chart'
-                      ? lineChartApplyStyleButtonElement
-                      : isImageAssetMenuHiddenState === 'icon-button-effect'
-                        ? ibeApplyStyleElement
-                        : ['icon-button', 'device-button', 'presence-sensor'].includes(isImageAssetMenuHiddenState)
-                          ? iconButtonApplyStyleElement
-                          : navigationApplyStyleElement
-          {
-            const stylePulseByButton = (editorCtx.styleApplyPulseByButton ??= new Map()),
-              previousPulse = stylePulseByButton.get(applyStyleButton)
-            previousPulse && window.clearTimeout(previousPulse), applyStyleButton.classList.add('applied')
-            stylePulseByButton.set(
-              applyStyleButton,
-              window.setTimeout(() => {
-                stylePulseByButton.delete(applyStyleButton),
-                  applyStyleButton.classList.remove('applied'),
-                  editorCtx.selectedComponentId === templateItemElementState && coverMotorButtonElement()
-              }, 1800),
-            )
-          }
-        })
-    }),
-    navigationIconButtonElement.addEventListener('click', () => {
-      const navigationIconMenuWasHidden = navigationIconMenuElement.hidden
-      closeOtherPickerMenus(navigationIconMenuWasHidden ? 'navigation-icon' : null),
-        (navigationIconMenuElement.hidden = !navigationIconMenuWasHidden),
-        navigationIconButtonElement.setAttribute('aria-expanded', String(navigationIconMenuWasHidden)),
-        navigationIconMenuWasHidden &&
-          iconTooltipElementCount(navigationIconSearchElement.value)
-            .then(() => {
-              positionNavigationIconMenu(),
-                navigationIconSearchElement.focus({
-                  preventScroll: true,
-                })
-            })
-            .catch(handleOperationError)
-    }),
-    navigationIconCopyElement.addEventListener('click', async () => {
-      const activeGroupEntry = removedComponent()?.properties?.icon || ''
-      if (activeGroupEntry)
-        try {
-          await copyTextToClipboard(activeGroupEntry),
-            window.clearTimeout(editorCtx.navigationIconCopiedTimeoutId),
-            navigationIconCopyElement.classList.add('copied'),
-            (editorCtx.navigationIconCopiedTimeoutId = window.setTimeout(
-              () => navigationIconCopyElement.classList.remove('copied'),
-              1200,
-            ))
-        } catch (caughtErrorRecord: any) {
-          handleOperationError(caughtErrorRecord)
+      }).then(() => {
+        if (editorCtx.activeProject?.projectId !== styleApplySessionProjectId) return
+        if (isImageAssetMenuHiddenState === 'flow-line') {
+          const flowLineApplyStyleElement = findElement('#flow-line-apply-style'),
+            stylePulseByButton = (editorCtx.styleApplyPulseByButton ??= new Map()),
+            previousFlowPulse = flowLineApplyStyleElement
+              ? stylePulseByButton.get(flowLineApplyStyleElement)
+              : undefined
+          previousFlowPulse && window.clearTimeout(previousFlowPulse),
+            flowLineApplyStyleElement?.classList.add('applied'),
+            flowLineApplyStyleElement &&
+              stylePulseByButton.set(
+                flowLineApplyStyleElement,
+                window.setTimeout(() => {
+                  stylePulseByButton.delete(flowLineApplyStyleElement),
+                    flowLineApplyStyleElement.classList.remove('applied'),
+                    editorCtx.selectedComponentId === templateItemElementState && coverMotorButtonElement()
+                }, 1800),
+              )
+          return
         }
-    }),
-    navigationIconSearchElement.addEventListener('input', () => {
-      window.clearTimeout(editorCtx.navigationIconSearchDebounceTimeoutId),
-        (editorCtx.navigationIconSearchDebounceTimeoutId = window.setTimeout(() => {
-          iconTooltipElementCount(navigationIconSearchElement.value).catch(handleOperationError)
-        }, 160))
-    }),
-    navigationIconOptionsElement.addEventListener('click', (onImageAssetOptionsClickState: any) => {
-      const activeGroupChildComponentElement = onImageAssetOptionsClickState.target.closest('[data-icon-name]'),
-        activeGroupChildComponent = editorCtx.selectedComponentId
-      if (!activeGroupChildComponentElement || !activeGroupChildComponent) return
-      const iconName = activeGroupChildComponentElement.dataset.iconName
-      closeOtherPickerMenus(),
-        mutateDocument((imageAssetClickEventState: any) => {
-          const templateTargetScope = findComponent(imageAssetClickEventState, activeGroupChildComponent)?.component
-          if (!templateTargetScope || !navigationLabelTextInputElement(templateTargetScope)) return
-          const previousIconEntry = entryStateRecord(templateTargetScope, 'icon'),
-            newComponentId = entryStateRecord(templateTargetScope, 'iconVisible')
-          ;(templateTargetScope.properties = {
-            ...(templateTargetScope.properties || {}),
-            icon: iconName,
-            iconVisible: !!iconName,
-          }),
-            onImageAssetUploadButtonClick(
-              activeGroupChildComponent,
-              'icon',
-              previousIconEntry,
-              entryStateRecord(templateTargetScope, 'icon'),
-            ),
-            onImageAssetUploadButtonClick(
-              activeGroupChildComponent,
-              'iconVisible',
-              newComponentId,
-              entryStateRecord(templateTargetScope, 'iconVisible'),
-            )
-        })
-    }),
-    ibeIconButtonElement.addEventListener('click', () => {
-      const ibeIconMenuWasHidden = ibeIconMenuElement.hidden
-      closeOtherPickerMenus(ibeIconMenuWasHidden ? 'ibe-icon' : null),
-        (ibeIconMenuElement.hidden = !ibeIconMenuWasHidden),
-        ibeIconButtonElement.setAttribute('aria-expanded', String(ibeIconMenuWasHidden)),
-        ibeIconMenuWasHidden &&
-          iconTooltipElementFlag(ibeIconSearchElement.value)
-            .then(() => {
-              positionIbeIconMenu(),
-                ibeIconSearchElement.focus({
-                  preventScroll: true,
-                })
-            })
-            .catch(handleOperationError)
-    }),
-    ibeIconCopyElement.addEventListener('click', async () => {
-      const createdInstanceTotal = removedComponent()?.properties?.icon || ''
-      if (createdInstanceTotal)
-        try {
-          await copyTextToClipboard(createdInstanceTotal),
-            window.clearTimeout(editorCtx.effectIconCopiedTimeoutId),
-            ibeIconCopyElement.classList.add('copied'),
-            (editorCtx.effectIconCopiedTimeoutId = window.setTimeout(
-              () => ibeIconCopyElement.classList.remove('copied'),
-              1200,
-            ))
-        } catch (createComponentPromise: any) {
-          handleOperationError(createComponentPromise)
+        if (isImageAssetMenuHiddenState === 'percentage-bar') {
+          coverMotorButtonElement()
+          return
         }
-    }),
-    ibeIconSearchElement.addEventListener('input', () => {
-      window.clearTimeout(editorCtx.effectIconSearchDebounceTimeoutId),
-        (editorCtx.effectIconSearchDebounceTimeoutId = window.setTimeout(
-          () => iconTooltipElementFlag(ibeIconSearchElement.value).catch(handleOperationError),
-          160,
-        ))
-    }),
-    ibeIconOptionsElement.addEventListener('click', (createComponentPromiseState: any) => {
-      const createComponentPromiseElement = createComponentPromiseState.target.closest('[data-icon-name]'),
-        imageAssetIdState = editorCtx.selectedComponentId
-      if (!createComponentPromiseElement || !imageAssetIdState) return
-      const promiseIconName = createComponentPromiseElement.dataset.iconName
-      closeOtherPickerMenus(),
-        mutateDocument((imageAssetDraftDocumentState: any) => {
-          const templateDraftDocumentState = findComponent(imageAssetDraftDocumentState, imageAssetIdState)?.component
-          !templateDraftDocumentState ||
-            templateDraftDocumentState.type !== 'icon-button-effect' ||
-            (templateDraftDocumentState.properties = {
-              ...(templateDraftDocumentState.properties || {}),
-              icon: promiseIconName,
-            })
-        })
-    }),
-    iconButtonIconButtonElement.addEventListener('click', () => {
-      const iconButtonIconMenuWasHidden = iconButtonIconMenuElement.hidden
-      closeOtherPickerMenus(iconButtonIconMenuWasHidden ? 'icon-button-icon' : null),
-        (iconButtonIconMenuElement.hidden = !iconButtonIconMenuWasHidden),
-        iconButtonIconButtonElement.setAttribute('aria-expanded', String(iconButtonIconMenuWasHidden)),
-        iconButtonIconMenuWasHidden &&
-          iconTooltipElementStep(iconButtonIconSearchElement.value)
-            .then(() => {
-              positionIconButtonIconMenu(),
-                iconButtonIconSearchElement.focus({
-                  preventScroll: true,
-                })
-            })
-            .catch(handleOperationError)
-    }),
-    iconButtonIconCopyElement.addEventListener('click', async () => {
-      const createdInstanceFlag = removedComponent()?.properties?.icon || ''
-      if (createdInstanceFlag)
-        try {
-          await copyTextToClipboard(createdInstanceFlag),
-            window.clearTimeout(editorCtx.deviceIconCopiedTimeoutId),
-            iconButtonIconCopyElement.classList.add('copied'),
-            (editorCtx.deviceIconCopiedTimeoutId = window.setTimeout(
-              () => iconButtonIconCopyElement.classList.remove('copied'),
-              1200,
-            ))
-        } catch (caughtErrorName: any) {
-          handleOperationError(caughtErrorName)
+        const applyStyleButton =
+          isImageAssetMenuHiddenState === 'panel-frame'
+            ? panelFrameApplyStyleButtonElement
+            : isImageAssetMenuHiddenState === 'camera'
+              ? cameraApplyStyleElement
+              : isImageAssetMenuHiddenState === 'title-button'
+                ? titleButtonApplyStyleElement
+                : isImageAssetMenuHiddenState === 'air-conditioner'
+                  ? airConditionerApplyStyleElement
+                  : isImageAssetMenuHiddenState === 'line-chart'
+                    ? lineChartApplyStyleButtonElement
+                    : isImageAssetMenuHiddenState === 'icon-button-effect'
+                      ? ibeApplyStyleElement
+                      : ['icon-button', 'device-button', 'presence-sensor'].includes(isImageAssetMenuHiddenState)
+                        ? iconButtonApplyStyleElement
+                        : navigationApplyStyleElement
+        {
+          const stylePulseByButton = (editorCtx.styleApplyPulseByButton ??= new Map()),
+            previousPulse = stylePulseByButton.get(applyStyleButton)
+          previousPulse && window.clearTimeout(previousPulse), applyStyleButton.classList.add('applied')
+          stylePulseByButton.set(
+            applyStyleButton,
+            window.setTimeout(() => {
+              stylePulseByButton.delete(applyStyleButton),
+                applyStyleButton.classList.remove('applied'),
+                editorCtx.selectedComponentId === templateItemElementState && coverMotorButtonElement()
+            }, 1800),
+          )
         }
-    }),
-    iconButtonIconSearchElement.addEventListener('input', () => {
-      window.clearTimeout(editorCtx.deviceIconSearchDebounceTimeoutId),
-        (editorCtx.deviceIconSearchDebounceTimeoutId = window.setTimeout(
-          () => iconTooltipElementStep(iconButtonIconSearchElement.value).catch(handleOperationError),
-          160,
-        ))
-    }),
-    iconButtonIconOptionsElement.addEventListener('click', (templateDraftDocument: any) => {
-      const templateTargetPageElement = templateDraftDocument.target.closest('[data-icon-name]'),
-        templatePageMatchState = editorCtx.selectedComponentId
-      if (!templateTargetPageElement || !templatePageMatchState) return
-      const templatePageIconName = templateTargetPageElement.dataset.iconName
-      closeOtherPickerMenus(),
-        mutateDocument((templatePageMatch: any) => {
-          const draftGroupEntry = findComponent(templatePageMatch, templatePageMatchState)?.component
-          !draftGroupEntry ||
-            !['icon-button', 'device-button', 'presence-sensor'].includes(draftGroupEntry.type) ||
-            (draftGroupEntry.properties = {
-              ...(draftGroupEntry.properties || {}),
-              icon: templatePageIconName,
-            })
-        })
-    }),
-    titleButtonIconButtonElement.addEventListener('click', (draftGroupComponentState: any) => {
-      draftGroupComponentState.preventDefault(), draftGroupComponentState.stopPropagation()
-      const titleButtonIconMenuWasHidden = titleButtonIconMenuElement.hidden
-      closeOtherPickerMenus(titleButtonIconMenuWasHidden ? 'title-button-icon' : null),
-        titleButtonIconMenuWasHidden &&
-          titleButtonIconMenuElement.parentElement !== document.body &&
-          document.body.append(titleButtonIconMenuElement),
-        (titleButtonIconMenuElement.hidden = !titleButtonIconMenuWasHidden),
-        (titleButtonIconMenuElement.style.position = 'fixed'),
-        (titleButtonIconMenuElement.style.zIndex = '760'),
-        titleButtonIconButtonElement.setAttribute('aria-expanded', String(titleButtonIconMenuWasHidden)),
-        titleButtonIconMenuWasHidden &&
-          (layoutTitleButtonIconMenu(),
-          iconTooltipElementStore(titleButtonIconSearchElement.value)
-            .then(() => {
-              layoutTitleButtonIconMenu(),
-                titleButtonIconSearchElement.focus({
-                  preventScroll: true,
-                })
-            })
-            .catch(handleOperationError))
-    }),
-    titleButtonIconCopyElement.addEventListener('click', async () => {
-      const draftGroupComponent = removedComponent()?.properties?.icon || ''
-      if (draftGroupComponent)
-        try {
-          await copyTextToClipboard(draftGroupComponent),
-            window.clearTimeout(editorCtx.titleButtonIconCopiedTimeoutId),
-            titleButtonIconCopyElement.classList.add('copied'),
-            (editorCtx.titleButtonIconCopiedTimeoutId = window.setTimeout(
-              () => titleButtonIconCopyElement.classList.remove('copied'),
-              1200,
-            ))
-        } catch (caughtErrorKey: any) {
-          handleOperationError(caughtErrorKey)
-        }
-    }),
-    titleButtonIconSearchElement.addEventListener('input', () => {
-      window.clearTimeout(editorCtx.titleButtonIconSearchDebounceTimeoutId),
-        (editorCtx.titleButtonIconSearchDebounceTimeoutId = window.setTimeout(
-          () => iconTooltipElementStore(titleButtonIconSearchElement.value).catch(handleOperationError),
-          160,
-        ))
-    }),
-    titleButtonIconOptionsElement.addEventListener('click', (imageAssetSizeDraftDocumentState: any) => {
-      const targetComponentCollectionElement = imageAssetSizeDraftDocumentState.target.closest('[data-icon-name]'),
-        targetComponentCollection = editorCtx.selectedComponentId
-      if (!targetComponentCollectionElement || !targetComponentCollection) return
-      const collectionIconName = targetComponentCollectionElement.dataset.iconName
-      closeOtherPickerMenus(),
-        mutateDocument((imageAssetMeasureErrorState: any) => {
-          const insertionCollection = findComponent(imageAssetMeasureErrorState, targetComponentCollection)?.component
-          !insertionCollection ||
-            insertionCollection.type !== 'title-button' ||
-            (insertionCollection.properties = {
-              ...(insertionCollection.properties || {}),
-              icon: collectionIconName,
-              iconVisible: !!collectionIconName,
-            })
-        })
-    }),
-    lightStatisticsIconButtonElement.addEventListener('click', (onIconButtonEffectAssetButtonClickState: any) => {
-      onIconButtonEffectAssetButtonClickState.preventDefault(),
-        onIconButtonEffectAssetButtonClickState.stopPropagation()
-      const lightStatisticsIconMenuWasHidden = lightStatisticsIconMenuElement.hidden
-      closeOtherPickerMenus(lightStatisticsIconMenuWasHidden ? 'light-statistics-icon' : null),
-        lightStatisticsIconMenuWasHidden &&
-          lightStatisticsIconMenuElement.parentElement !== document.body &&
-          document.body.append(lightStatisticsIconMenuElement),
-        (lightStatisticsIconMenuElement.hidden = !lightStatisticsIconMenuWasHidden),
-        (lightStatisticsIconMenuElement.style.position = 'fixed'),
-        (lightStatisticsIconMenuElement.style.zIndex = '760'),
-        lightStatisticsIconButtonElement.setAttribute('aria-expanded', String(lightStatisticsIconMenuWasHidden)),
-        lightStatisticsIconMenuWasHidden &&
-          (positionLightStatisticsIconMenu(),
-          iconTooltipElementBuffer(lightStatisticsIconSearchElement.value)
-            .then(() => {
-              positionLightStatisticsIconMenu(),
-                lightStatisticsIconSearchElement.focus({
-                  preventScroll: true,
-                })
-            })
-            .catch(handleOperationError))
-    }),
-    lightStatisticsIconCopyElement.addEventListener('click', async () => {
-      const templateLabel = removedComponent()?.properties?.icon || ''
-      if (templateLabel)
-        try {
-          await copyTextToClipboard(templateLabel),
-            window.clearTimeout(editorCtx.lightStatisticsIconCopiedTimeoutId),
-            lightStatisticsIconCopyElement.classList.add('copied'),
-            (editorCtx.lightStatisticsIconCopiedTimeoutId = window.setTimeout(
-              () => lightStatisticsIconCopyElement.classList.remove('copied'),
-              1200,
-            ))
-        } catch (caughtErrorPath: any) {
-          handleOperationError(caughtErrorPath)
-        }
-    }),
-    lightStatisticsIconSearchElement.addEventListener('input', () => {
-      window.clearTimeout(editorCtx.lightStatisticsIconSearchDebounceTimeoutId),
-        (editorCtx.lightStatisticsIconSearchDebounceTimeoutId = window.setTimeout(
-          () => iconTooltipElementBuffer(lightStatisticsIconSearchElement.value).catch(handleOperationError),
-          160,
-        ))
-    }),
-    lightStatisticsIconOptionsElement.addEventListener(
-      'click',
-      (onIconButtonEffectAssetFolderSelectChangeState: any) => {
-        const templateInstanceNameElement = onIconButtonEffectAssetFolderSelectChangeState.target.closest(
-            '[data-light-statistics-icon-name]',
-          ),
-          templateInstanceName = editorCtx.selectedComponentId
-        if (!templateInstanceNameElement || !templateInstanceName) return
-        const lightStatisticsIconName = templateInstanceNameElement.dataset.lightStatisticsIconName
-        closeOtherPickerMenus(),
-          mutateDocument((onIconButtonEffectAssetSearchInputInputState: any) => {
-            const createdComponent = findComponent(
-              onIconButtonEffectAssetSearchInputInputState,
-              templateInstanceName,
-            )?.component
-            !createdComponent ||
-              createdComponent.type !== 'light-statistics' ||
-              (createdComponent.properties = {
-                ...(createdComponent.properties || {}),
-                icon: lightStatisticsIconName,
+      })
+  })
+  navigationIconButtonElement.addEventListener('click', () => {
+    const navigationIconMenuWasHidden = navigationIconMenuElement.hidden
+    closeOtherPickerMenus(navigationIconMenuWasHidden ? 'navigation-icon' : null),
+      (navigationIconMenuElement.hidden = !navigationIconMenuWasHidden),
+      navigationIconButtonElement.setAttribute('aria-expanded', String(navigationIconMenuWasHidden)),
+      navigationIconMenuWasHidden &&
+        iconTooltipElementCount(navigationIconSearchElement.value)
+          .then(() => {
+            positionNavigationIconMenu(),
+              navigationIconSearchElement.focus({
+                preventScroll: true,
               })
           })
-      },
-    ),
-    lightStatisticsEntityButtonElement.addEventListener(
-      'click',
-      (onIconButtonEffectAssetOptionsPointeroverState: any) => {
-        onIconButtonEffectAssetOptionsPointeroverState.preventDefault(),
-          onIconButtonEffectAssetOptionsPointeroverState.stopPropagation()
-        const lightStatisticsEntityMenuWasHidden = lightStatisticsEntityMenuElement.hidden
-        closeOtherPickerMenus(lightStatisticsEntityMenuWasHidden ? 'light-statistics-entity' : null),
-          lightStatisticsEntityMenuWasHidden &&
-            lightStatisticsEntityMenuElement.parentElement !== document.body &&
-            document.body.append(lightStatisticsEntityMenuElement),
-          (lightStatisticsEntityMenuElement.hidden = !lightStatisticsEntityMenuWasHidden),
-          (lightStatisticsEntityMenuElement.style.position = 'fixed'),
-          (lightStatisticsEntityMenuElement.style.zIndex = '760'),
-          lightStatisticsEntityButtonElement.setAttribute('aria-expanded', String(lightStatisticsEntityMenuWasHidden)),
-          lightStatisticsEntityMenuWasHidden &&
-            (renderLightStatisticsEntityOptions(lightStatisticsEntitySearchElement.value),
-            positionLightStatisticsEntityMenu(),
-            window.requestAnimationFrame(() => {
-              positionLightStatisticsEntityMenu(),
-                lightStatisticsEntitySearchElement.focus({
-                  preventScroll: true,
-                })
-            }))
-      },
-    ),
-    lightStatisticsEntitySearchElement.addEventListener('input', () =>
-      renderLightStatisticsEntityOptions(lightStatisticsEntitySearchElement.value),
-    ),
-    lightStatisticsEntityOptionsElement.addEventListener('click', (effectAssetPointerOverEventState: any) => {
-      const createdComponentElement = effectAssetPointerOverEventState.target.closest(
-        '[data-light-statistics-entity-id]',
-      )
-      createdComponentElement &&
-        (closePickerMenu(lightStatisticsEntityMenuElement, lightStatisticsEntityButtonElement),
-        addLightStatisticsEntity(createdComponentElement.dataset.lightStatisticsEntityId))
-    }),
-    lightStatisticsEntityConfirmElement.addEventListener('click', () => effectIconName()),
-    lightStatisticsEntityListElement.addEventListener('click', (onIconButtonEffectAssetOptionsClickState: any) => {
-      const groupWidthElement = onIconButtonEffectAssetOptionsClickState.target.closest(
-          '[data-light-statistics-replace-index]',
-        ),
-        groupHeightElement = onIconButtonEffectAssetOptionsClickState.target.closest(
-          '[data-light-statistics-remove-index]',
-        )
-      if (groupHeightElement) {
-        removeLightStatisticsEntityAt(Number(groupHeightElement.dataset.lightStatisticsRemoveIndex))
-        return
+          .catch(handleOperationError)
+  })
+  navigationIconCopyElement.addEventListener('click', async () => {
+    const activeGroupEntry = removedComponent()?.properties?.icon || ''
+    if (activeGroupEntry)
+      try {
+        await copyTextToClipboard(activeGroupEntry),
+          window.clearTimeout(editorCtx.navigationIconCopiedTimeoutId),
+          navigationIconCopyElement.classList.add('copied'),
+          (editorCtx.navigationIconCopiedTimeoutId = window.setTimeout(
+            () => navigationIconCopyElement.classList.remove('copied'),
+            1200,
+          ))
+      } catch (caughtErrorRecord: any) {
+        handleOperationError(caughtErrorRecord)
       }
-      groupWidthElement &&
-        ((editorCtx.statisticsEntityId = ''),
-        (editorCtx.statisticsReplaceIndex = Number(groupWidthElement.dataset.lightStatisticsReplaceIndex)),
-        (editorCtx.statisticsComponentId = editorCtx.selectedComponentId || ''),
-        (lightStatisticsEntityPendingElement.hidden = true),
-        showLightStatisticsMessage('请选择新的实体。'),
-        setPickerButtonLabel(lightStatisticsEntityButtonElement, '选择替换实体'),
-        lightStatisticsEntityButtonElement.click())
-    }),
-    imageEntityButtonElement.addEventListener('click', () => {
-      const imageEntityMenuWasHidden = imageEntityMenuElement.hidden
-      closeOtherPickerMenus(imageEntityMenuWasHidden ? 'entity' : null),
-        (imageEntityMenuElement.hidden = !imageEntityMenuWasHidden),
-        imageEntityButtonElement.setAttribute('aria-expanded', String(imageEntityMenuWasHidden)),
-        imageEntityMenuWasHidden &&
-          (renderRelatedPopupEntityOptions(imageEntitySearchElement.value),
-          refreshImageAssetPickerPreview(),
+  })
+  navigationIconSearchElement.addEventListener('input', () => {
+    window.clearTimeout(editorCtx.navigationIconSearchDebounceTimeoutId),
+      (editorCtx.navigationIconSearchDebounceTimeoutId = window.setTimeout(() => {
+        iconTooltipElementCount(navigationIconSearchElement.value).catch(handleOperationError)
+      }, 160))
+  })
+  navigationIconOptionsElement.addEventListener('click', (onImageAssetOptionsClickState: any) => {
+    const activeGroupChildComponentElement = onImageAssetOptionsClickState.target.closest('[data-icon-name]'),
+      activeGroupChildComponent = editorCtx.selectedComponentId
+    if (!activeGroupChildComponentElement || !activeGroupChildComponent) return
+    const iconName = activeGroupChildComponentElement.dataset.iconName
+    closeOtherPickerMenus(),
+      mutateDocument((imageAssetClickEventState: any) => {
+        const templateTargetScope = findComponent(imageAssetClickEventState, activeGroupChildComponent)?.component
+        if (!templateTargetScope || !navigationLabelTextInputElement(templateTargetScope)) return
+        const previousIconEntry = entryStateRecord(templateTargetScope, 'icon'),
+          newComponentId = entryStateRecord(templateTargetScope, 'iconVisible')
+        ;(templateTargetScope.properties = {
+          ...(templateTargetScope.properties || {}),
+          icon: iconName,
+          iconVisible: !!iconName,
+        }),
+          onImageAssetUploadButtonClick(
+            activeGroupChildComponent,
+            'icon',
+            previousIconEntry,
+            entryStateRecord(templateTargetScope, 'icon'),
+          ),
+          onImageAssetUploadButtonClick(
+            activeGroupChildComponent,
+            'iconVisible',
+            newComponentId,
+            entryStateRecord(templateTargetScope, 'iconVisible'),
+          )
+      })
+  })
+  ibeIconButtonElement.addEventListener('click', () => {
+    const ibeIconMenuWasHidden = ibeIconMenuElement.hidden
+    closeOtherPickerMenus(ibeIconMenuWasHidden ? 'ibe-icon' : null),
+      (ibeIconMenuElement.hidden = !ibeIconMenuWasHidden),
+      ibeIconButtonElement.setAttribute('aria-expanded', String(ibeIconMenuWasHidden)),
+      ibeIconMenuWasHidden &&
+        iconTooltipElementFlag(ibeIconSearchElement.value)
+          .then(() => {
+            positionIbeIconMenu(),
+              ibeIconSearchElement.focus({
+                preventScroll: true,
+              })
+          })
+          .catch(handleOperationError)
+  })
+  ibeIconCopyElement.addEventListener('click', async () => {
+    const createdInstanceTotal = removedComponent()?.properties?.icon || ''
+    if (createdInstanceTotal)
+      try {
+        await copyTextToClipboard(createdInstanceTotal),
+          window.clearTimeout(editorCtx.effectIconCopiedTimeoutId),
+          ibeIconCopyElement.classList.add('copied'),
+          (editorCtx.effectIconCopiedTimeoutId = window.setTimeout(
+            () => ibeIconCopyElement.classList.remove('copied'),
+            1200,
+          ))
+      } catch (createComponentPromise: any) {
+        handleOperationError(createComponentPromise)
+      }
+  })
+  ibeIconSearchElement.addEventListener('input', () => {
+    window.clearTimeout(editorCtx.effectIconSearchDebounceTimeoutId),
+      (editorCtx.effectIconSearchDebounceTimeoutId = window.setTimeout(
+        () => iconTooltipElementFlag(ibeIconSearchElement.value).catch(handleOperationError),
+        160,
+      ))
+  })
+  ibeIconOptionsElement.addEventListener('click', (createComponentPromiseState: any) => {
+    const createComponentPromiseElement = createComponentPromiseState.target.closest('[data-icon-name]'),
+      imageAssetIdState = editorCtx.selectedComponentId
+    if (!createComponentPromiseElement || !imageAssetIdState) return
+    const promiseIconName = createComponentPromiseElement.dataset.iconName
+    closeOtherPickerMenus(),
+      mutateDocument((imageAssetDraftDocumentState: any) => {
+        const templateDraftDocumentState = findComponent(imageAssetDraftDocumentState, imageAssetIdState)?.component
+        !templateDraftDocumentState ||
+          templateDraftDocumentState.type !== 'icon-button-effect' ||
+          (templateDraftDocumentState.properties = {
+            ...(templateDraftDocumentState.properties || {}),
+            icon: promiseIconName,
+          })
+      })
+  })
+  iconButtonIconButtonElement.addEventListener('click', () => {
+    const iconButtonIconMenuWasHidden = iconButtonIconMenuElement.hidden
+    closeOtherPickerMenus(iconButtonIconMenuWasHidden ? 'icon-button-icon' : null),
+      (iconButtonIconMenuElement.hidden = !iconButtonIconMenuWasHidden),
+      iconButtonIconButtonElement.setAttribute('aria-expanded', String(iconButtonIconMenuWasHidden)),
+      iconButtonIconMenuWasHidden &&
+        iconTooltipElementStep(iconButtonIconSearchElement.value)
+          .then(() => {
+            positionIconButtonIconMenu(),
+              iconButtonIconSearchElement.focus({
+                preventScroll: true,
+              })
+          })
+          .catch(handleOperationError)
+  })
+  iconButtonIconCopyElement.addEventListener('click', async () => {
+    const createdInstanceFlag = removedComponent()?.properties?.icon || ''
+    if (createdInstanceFlag)
+      try {
+        await copyTextToClipboard(createdInstanceFlag),
+          window.clearTimeout(editorCtx.deviceIconCopiedTimeoutId),
+          iconButtonIconCopyElement.classList.add('copied'),
+          (editorCtx.deviceIconCopiedTimeoutId = window.setTimeout(
+            () => iconButtonIconCopyElement.classList.remove('copied'),
+            1200,
+          ))
+      } catch (caughtErrorName: any) {
+        handleOperationError(caughtErrorName)
+      }
+  })
+  iconButtonIconSearchElement.addEventListener('input', () => {
+    window.clearTimeout(editorCtx.deviceIconSearchDebounceTimeoutId),
+      (editorCtx.deviceIconSearchDebounceTimeoutId = window.setTimeout(
+        () => iconTooltipElementStep(iconButtonIconSearchElement.value).catch(handleOperationError),
+        160,
+      ))
+  })
+  iconButtonIconOptionsElement.addEventListener('click', (templateDraftDocument: any) => {
+    const templateTargetPageElement = templateDraftDocument.target.closest('[data-icon-name]'),
+      templatePageMatchState = editorCtx.selectedComponentId
+    if (!templateTargetPageElement || !templatePageMatchState) return
+    const templatePageIconName = templateTargetPageElement.dataset.iconName
+    closeOtherPickerMenus(),
+      mutateDocument((templatePageMatch: any) => {
+        const draftGroupEntry = findComponent(templatePageMatch, templatePageMatchState)?.component
+        !draftGroupEntry ||
+          !['icon-button', 'device-button', 'presence-sensor'].includes(draftGroupEntry.type) ||
+          (draftGroupEntry.properties = {
+            ...(draftGroupEntry.properties || {}),
+            icon: templatePageIconName,
+          })
+      })
+  })
+  titleButtonIconButtonElement.addEventListener('click', (draftGroupComponentState: any) => {
+    draftGroupComponentState.preventDefault(), draftGroupComponentState.stopPropagation()
+    const titleButtonIconMenuWasHidden = titleButtonIconMenuElement.hidden
+    closeOtherPickerMenus(titleButtonIconMenuWasHidden ? 'title-button-icon' : null),
+      titleButtonIconMenuWasHidden &&
+        titleButtonIconMenuElement.parentElement !== document.body &&
+        document.body.append(titleButtonIconMenuElement),
+      (titleButtonIconMenuElement.hidden = !titleButtonIconMenuWasHidden),
+      (titleButtonIconMenuElement.style.position = 'fixed'),
+      (titleButtonIconMenuElement.style.zIndex = '760'),
+      titleButtonIconButtonElement.setAttribute('aria-expanded', String(titleButtonIconMenuWasHidden)),
+      titleButtonIconMenuWasHidden &&
+        (layoutTitleButtonIconMenu(),
+        iconTooltipElementStore(titleButtonIconSearchElement.value)
+          .then(() => {
+            layoutTitleButtonIconMenu(),
+              titleButtonIconSearchElement.focus({
+                preventScroll: true,
+              })
+          })
+          .catch(handleOperationError))
+  })
+  titleButtonIconCopyElement.addEventListener('click', async () => {
+    const draftGroupComponent = removedComponent()?.properties?.icon || ''
+    if (draftGroupComponent)
+      try {
+        await copyTextToClipboard(draftGroupComponent),
+          window.clearTimeout(editorCtx.titleButtonIconCopiedTimeoutId),
+          titleButtonIconCopyElement.classList.add('copied'),
+          (editorCtx.titleButtonIconCopiedTimeoutId = window.setTimeout(
+            () => titleButtonIconCopyElement.classList.remove('copied'),
+            1200,
+          ))
+      } catch (caughtErrorKey: any) {
+        handleOperationError(caughtErrorKey)
+      }
+  })
+  titleButtonIconSearchElement.addEventListener('input', () => {
+    window.clearTimeout(editorCtx.titleButtonIconSearchDebounceTimeoutId),
+      (editorCtx.titleButtonIconSearchDebounceTimeoutId = window.setTimeout(
+        () => iconTooltipElementStore(titleButtonIconSearchElement.value).catch(handleOperationError),
+        160,
+      ))
+  })
+  titleButtonIconOptionsElement.addEventListener('click', (imageAssetSizeDraftDocumentState: any) => {
+    const targetComponentCollectionElement = imageAssetSizeDraftDocumentState.target.closest('[data-icon-name]'),
+      targetComponentCollection = editorCtx.selectedComponentId
+    if (!targetComponentCollectionElement || !targetComponentCollection) return
+    const collectionIconName = targetComponentCollectionElement.dataset.iconName
+    closeOtherPickerMenus(),
+      mutateDocument((imageAssetMeasureErrorState: any) => {
+        const insertionCollection = findComponent(imageAssetMeasureErrorState, targetComponentCollection)?.component
+        !insertionCollection ||
+          insertionCollection.type !== 'title-button' ||
+          (insertionCollection.properties = {
+            ...(insertionCollection.properties || {}),
+            icon: collectionIconName,
+            iconVisible: !!collectionIconName,
+          })
+      })
+  })
+  lightStatisticsIconButtonElement.addEventListener('click', (onIconButtonEffectAssetButtonClickState: any) => {
+    onIconButtonEffectAssetButtonClickState.preventDefault(), onIconButtonEffectAssetButtonClickState.stopPropagation()
+    const lightStatisticsIconMenuWasHidden = lightStatisticsIconMenuElement.hidden
+    closeOtherPickerMenus(lightStatisticsIconMenuWasHidden ? 'light-statistics-icon' : null),
+      lightStatisticsIconMenuWasHidden &&
+        lightStatisticsIconMenuElement.parentElement !== document.body &&
+        document.body.append(lightStatisticsIconMenuElement),
+      (lightStatisticsIconMenuElement.hidden = !lightStatisticsIconMenuWasHidden),
+      (lightStatisticsIconMenuElement.style.position = 'fixed'),
+      (lightStatisticsIconMenuElement.style.zIndex = '760'),
+      lightStatisticsIconButtonElement.setAttribute('aria-expanded', String(lightStatisticsIconMenuWasHidden)),
+      lightStatisticsIconMenuWasHidden &&
+        (positionLightStatisticsIconMenu(),
+        iconTooltipElementBuffer(lightStatisticsIconSearchElement.value)
+          .then(() => {
+            positionLightStatisticsIconMenu(),
+              lightStatisticsIconSearchElement.focus({
+                preventScroll: true,
+              })
+          })
+          .catch(handleOperationError))
+  })
+  lightStatisticsIconCopyElement.addEventListener('click', async () => {
+    const templateLabel = removedComponent()?.properties?.icon || ''
+    if (templateLabel)
+      try {
+        await copyTextToClipboard(templateLabel),
+          window.clearTimeout(editorCtx.lightStatisticsIconCopiedTimeoutId),
+          lightStatisticsIconCopyElement.classList.add('copied'),
+          (editorCtx.lightStatisticsIconCopiedTimeoutId = window.setTimeout(
+            () => lightStatisticsIconCopyElement.classList.remove('copied'),
+            1200,
+          ))
+      } catch (caughtErrorPath: any) {
+        handleOperationError(caughtErrorPath)
+      }
+  })
+  lightStatisticsIconSearchElement.addEventListener('input', () => {
+    window.clearTimeout(editorCtx.lightStatisticsIconSearchDebounceTimeoutId),
+      (editorCtx.lightStatisticsIconSearchDebounceTimeoutId = window.setTimeout(
+        () => iconTooltipElementBuffer(lightStatisticsIconSearchElement.value).catch(handleOperationError),
+        160,
+      ))
+  })
+  lightStatisticsIconOptionsElement.addEventListener('click', (onIconButtonEffectAssetFolderSelectChangeState: any) => {
+    const templateInstanceNameElement = onIconButtonEffectAssetFolderSelectChangeState.target.closest(
+        '[data-light-statistics-icon-name]',
+      ),
+      templateInstanceName = editorCtx.selectedComponentId
+    if (!templateInstanceNameElement || !templateInstanceName) return
+    const lightStatisticsIconName = templateInstanceNameElement.dataset.lightStatisticsIconName
+    closeOtherPickerMenus(),
+      mutateDocument((onIconButtonEffectAssetSearchInputInputState: any) => {
+        const createdComponent = findComponent(
+          onIconButtonEffectAssetSearchInputInputState,
+          templateInstanceName,
+        )?.component
+        !createdComponent ||
+          createdComponent.type !== 'light-statistics' ||
+          (createdComponent.properties = {
+            ...(createdComponent.properties || {}),
+            icon: lightStatisticsIconName,
+          })
+      })
+  })
+  lightStatisticsEntityButtonElement.addEventListener(
+    'click',
+    (onIconButtonEffectAssetOptionsPointeroverState: any) => {
+      onIconButtonEffectAssetOptionsPointeroverState.preventDefault(),
+        onIconButtonEffectAssetOptionsPointeroverState.stopPropagation()
+      const lightStatisticsEntityMenuWasHidden = lightStatisticsEntityMenuElement.hidden
+      closeOtherPickerMenus(lightStatisticsEntityMenuWasHidden ? 'light-statistics-entity' : null),
+        lightStatisticsEntityMenuWasHidden &&
+          lightStatisticsEntityMenuElement.parentElement !== document.body &&
+          document.body.append(lightStatisticsEntityMenuElement),
+        (lightStatisticsEntityMenuElement.hidden = !lightStatisticsEntityMenuWasHidden),
+        (lightStatisticsEntityMenuElement.style.position = 'fixed'),
+        (lightStatisticsEntityMenuElement.style.zIndex = '760'),
+        lightStatisticsEntityButtonElement.setAttribute('aria-expanded', String(lightStatisticsEntityMenuWasHidden)),
+        lightStatisticsEntityMenuWasHidden &&
+          (renderLightStatisticsEntityOptions(lightStatisticsEntitySearchElement.value),
+          positionLightStatisticsEntityMenu(),
           window.requestAnimationFrame(() => {
-            refreshImageAssetPickerPreview(),
-              imageEntitySearchElement.focus({
+            positionLightStatisticsEntityMenu(),
+              lightStatisticsEntitySearchElement.focus({
                 preventScroll: true,
               })
           }))
-    }),
-    imageEntitySearchElement.addEventListener('input', () =>
-      renderRelatedPopupEntityOptions(imageEntitySearchElement.value),
-    ),
-    imageEntityOptionsElement.addEventListener('click', (effectAssetClickEventState: any) => {
-      const createdWidthElement = effectAssetClickEventState.target.closest('[data-entity-id]')
-      if (!createdWidthElement || !editorCtx.selectedComponentId) return
-      const createdWidth = editorCtx.selectedComponentId,
-        entityId = createdWidthElement.dataset.entityId
-      closeOtherPickerMenus(),
-        mutateDocument((createdHeightState: any) => {
-          const effectAssetComponentId = findComponent(createdHeightState, createdWidth)?.component
-          if (!effectAssetComponentId || effectAssetComponentId.type !== 'image') return
-          const createdHeight = String(effectAssetComponentId.bindings?.entity?.entityId || '')
-          if (
-            ((effectAssetComponentId.bindings = {
-              ...(effectAssetComponentId.bindings || {}),
-            }),
-            (effectAssetComponentId.properties = {
-              ...(effectAssetComponentId.properties || {}),
-              fit: 'contain',
-            }),
-            entityId)
-          )
-            effectAssetComponentId.bindings.entity = {
-              entityId: entityId,
-            }
-          else {
-            delete effectAssetComponentId.bindings.entity
-            for (const sharedReferencePage of ['tap', 'doubleTap', 'hold'])
-              actionNeedsCurrentEntity(effectAssetComponentId.actions?.[sharedReferencePage]) &&
-                delete effectAssetComponentId.actions[sharedReferencePage]
+    },
+  )
+  lightStatisticsEntitySearchElement.addEventListener('input', () =>
+    renderLightStatisticsEntityOptions(lightStatisticsEntitySearchElement.value),
+  )
+  lightStatisticsEntityOptionsElement.addEventListener('click', (effectAssetPointerOverEventState: any) => {
+    const createdComponentElement = effectAssetPointerOverEventState.target.closest('[data-light-statistics-entity-id]')
+    createdComponentElement &&
+      (closePickerMenu(lightStatisticsEntityMenuElement, lightStatisticsEntityButtonElement),
+      addLightStatisticsEntity(createdComponentElement.dataset.lightStatisticsEntityId))
+  })
+  lightStatisticsEntityConfirmElement.addEventListener('click', () => effectIconName())
+  lightStatisticsEntityListElement.addEventListener('click', (onIconButtonEffectAssetOptionsClickState: any) => {
+    const groupWidthElement = onIconButtonEffectAssetOptionsClickState.target.closest(
+        '[data-light-statistics-replace-index]',
+      ),
+      groupHeightElement = onIconButtonEffectAssetOptionsClickState.target.closest(
+        '[data-light-statistics-remove-index]',
+      )
+    if (groupHeightElement) {
+      removeLightStatisticsEntityAt(Number(groupHeightElement.dataset.lightStatisticsRemoveIndex))
+      return
+    }
+    groupWidthElement &&
+      ((editorCtx.statisticsEntityId = ''),
+      (editorCtx.statisticsReplaceIndex = Number(groupWidthElement.dataset.lightStatisticsReplaceIndex)),
+      (editorCtx.statisticsComponentId = editorCtx.selectedComponentId || ''),
+      (lightStatisticsEntityPendingElement.hidden = true),
+      showLightStatisticsMessage('请选择新的实体。'),
+      setPickerButtonLabel(lightStatisticsEntityButtonElement, '选择替换实体'),
+      lightStatisticsEntityButtonElement.click())
+  })
+  imageEntityButtonElement.addEventListener('click', () => {
+    const imageEntityMenuWasHidden = imageEntityMenuElement.hidden
+    closeOtherPickerMenus(imageEntityMenuWasHidden ? 'entity' : null),
+      (imageEntityMenuElement.hidden = !imageEntityMenuWasHidden),
+      imageEntityButtonElement.setAttribute('aria-expanded', String(imageEntityMenuWasHidden)),
+      imageEntityMenuWasHidden &&
+        (renderRelatedPopupEntityOptions(imageEntitySearchElement.value),
+        refreshImageAssetPickerPreview(),
+        window.requestAnimationFrame(() => {
+          refreshImageAssetPickerPreview(),
+            imageEntitySearchElement.focus({
+              preventScroll: true,
+            })
+        }))
+  })
+  imageEntitySearchElement.addEventListener('input', () =>
+    renderRelatedPopupEntityOptions(imageEntitySearchElement.value),
+  )
+  imageEntityOptionsElement.addEventListener('click', (effectAssetClickEventState: any) => {
+    const createdWidthElement = effectAssetClickEventState.target.closest('[data-entity-id]')
+    if (!createdWidthElement || !editorCtx.selectedComponentId) return
+    const createdWidth = editorCtx.selectedComponentId,
+      entityId = createdWidthElement.dataset.entityId
+    closeOtherPickerMenus(),
+      mutateDocument((createdHeightState: any) => {
+        const effectAssetComponentId = findComponent(createdHeightState, createdWidth)?.component
+        if (!effectAssetComponentId || effectAssetComponentId.type !== 'image') return
+        const createdHeight = String(effectAssetComponentId.bindings?.entity?.entityId || '')
+        if (
+          ((effectAssetComponentId.bindings = {
+            ...(effectAssetComponentId.bindings || {}),
+          }),
+          (effectAssetComponentId.properties = {
+            ...(effectAssetComponentId.properties || {}),
+            fit: 'contain',
+          }),
+          entityId)
+        )
+          effectAssetComponentId.bindings.entity = {
+            entityId: entityId,
           }
-          entityId !== createdHeight &&
-            ((entityId ? relatedPopupContext(effectAssetComponentId, entitiesByEntityId(), devicesByDeviceId()) : null)
-              ? (effectAssetComponentId.properties.relatedEntities = manualRelatedEntityConfig([]))
-              : delete effectAssetComponentId.properties.relatedEntities)
-        })
-    })
+        else {
+          delete effectAssetComponentId.bindings.entity
+          for (const sharedReferencePage of ['tap', 'doubleTap', 'hold'])
+            actionNeedsCurrentEntity(effectAssetComponentId.actions?.[sharedReferencePage]) &&
+              delete effectAssetComponentId.actions[sharedReferencePage]
+        }
+        entityId !== createdHeight &&
+          ((entityId ? relatedPopupContext(effectAssetComponentId, entitiesByEntityId(), devicesByDeviceId()) : null)
+            ? (effectAssetComponentId.properties.relatedEntities = manualRelatedEntityConfig([]))
+            : delete effectAssetComponentId.properties.relatedEntities)
+      })
+  })
 }
 
 /**

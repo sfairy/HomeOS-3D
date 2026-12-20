@@ -49,7 +49,9 @@ export function decorateWarmFloor(material: any, style: any) {
     grainAmplitude = isNatural ? '0.014' : '0.008',
     seamStrength = isNatural ? '0.14' : '0.10',
     programTag = isNatural ? ':natural-walnut-v1' : ':warm-pale-oak-v1'
-  ;(material.roughness = 0.92), (material.emissiveIntensity = isNatural ? 0.06 : 0.075), (material.roughness = 0.84)
+  material.roughness = 0.92
+  material.emissiveIntensity = isNatural ? 0.06 : 0.075
+  material.roughness = 0.84
   const originalBeforeCompile = material.onBeforeCompile,
     originalProgramKey = material.customProgramCacheKey.bind(material)()
   const woodGrainChunk =
@@ -67,7 +69,7 @@ export function decorateWarmFloor(material: any, style: any) {
     `        float oakTone = 1.0 + sin(oakRow * 2.31) * 0.006 + oakGrain * oakDetail * ${grainAmplitude}\n` +
     `          - max(oakSeam, oakJoint) * ${seamStrength};\n` +
     '        diffuseColor.rgb *= mix(1.0, oakTone, step(0.8, hbOakTop));\n      '
-  ;(material.onBeforeCompile = function (shader: any, renderer: any) {
+  material.onBeforeCompile = function (shader: any, renderer: any) {
     originalBeforeCompile.call(this, shader, renderer),
       (shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec2 hbOakPosition;\nvarying float hbOakTop;')
@@ -78,6 +80,6 @@ export function decorateWarmFloor(material: any, style: any) {
       (shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec2 hbOakPosition;\nvarying float hbOakTop;')
         .replace('#include <color_fragment>', woodGrainChunk))
-  }),
-    (material.customProgramCacheKey = () => originalProgramKey + programTag)
+  }
+  material.customProgramCacheKey = () => originalProgramKey + programTag
 }

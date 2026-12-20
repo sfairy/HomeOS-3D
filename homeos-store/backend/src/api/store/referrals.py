@@ -6,12 +6,8 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from .catalog import (
-    HISTORY_PAGE_SIZE,
-    _wallet_payload,
-    _withdrawal_payload,
-)
 from ...commerce import money, referrals
+from ...commerce import site_settings as site_config
 from ...core.clock import iso_z
 from ...core.deps import AuthedAccount, DbSession
 from ...core.models import (
@@ -23,7 +19,11 @@ from ...core.models import (
 from ...core.schemas import (
     WithdrawalRequest,
 )
-from ...ops import site_settings as site_config
+from ...services.catalog_view import (
+    HISTORY_PAGE_SIZE,
+    _wallet_payload,
+    _withdrawal_payload,
+)
 
 router = APIRouter()
 

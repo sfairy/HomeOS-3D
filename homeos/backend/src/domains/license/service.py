@@ -37,15 +37,11 @@ from .features import (
     granted,
 )
 from .lifecycle import (
-    TERMINAL_STATES as TERMINAL_STATES_VIEW,
-)
-from .lifecycle import (
     aware,
     cached_allow,
     decide_effective_status,
     downgrade_if_unverified,
     hardware_instance_id,
-    heartbeat_seconds,
     lease_features_and_products,
     mask_email,
     signed_timestamp,
@@ -63,6 +59,7 @@ from .responses import (
 from ...config import Settings
 from ...platform.core.db.database import Database
 from ...platform.core.db.models import LicenseState
+from ...platform.core.license_contract import TERMINAL_STATES
 from ...platform.core.runtime.async_work import durable_work
 
 # 事件日志是可选的：由 GlobalLogStore 注入；未注入时授权服务只做本地状态记录，不阻塞任何流程。
@@ -123,16 +120,6 @@ class _BoundLease:
 class _ObsoleteResponse(Exception):
     """A different local credential generation already owns the row."""
 
-
-#: 心跳间隔下限（秒）等纯计算已移到 ``heartbeat.py``；``service`` 继续对外导出这两个名字，既有调用方（``bootstrap`` / 自检脚本）无需改动。
-
-
-def _heartbeat_seconds(raw: Any, default: int = 300) -> int:
-    """兼容别名：实现见 ``heartbeat.heartbeat_seconds``。"""
-    return heartbeat_seconds(raw, default)
-
-
-TERMINAL_STATES = TERMINAL_STATES_VIEW
 
 
 CONFIRMED_REVOCATION_CODES = frozenset({"REVOKED", "LICENSE_REVOKED"})

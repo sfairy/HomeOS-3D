@@ -140,55 +140,58 @@ function appendViewGesturesControl(
     type: 'checkbox',
     checked: properties.viewGesturesEnabled === true,
     disabled: isViewEditing,
-  }),
-    toggleLabel.append(createElement('span', '', '缩放与拖移'), toggleInput),
-    toggleInput.addEventListener('change', () => {
-      if (isViewEditing) return
-      commitChange({
-        properties: {
-          viewGesturesEnabled: toggleInput.checked,
-        },
-      })
-    }),
-    behaviorSection.append(
-      toggleLabel,
-      createElement(
-        'p',
-        'inspector-section-note',
-        '单层支持双指拖移。双指捏合或滚轮可推进透视镜头，正交视角可调整取景大小。',
-      ),
-    )
+  })
+  toggleLabel.append(createElement('span', '', '缩放与拖移'), toggleInput)
+  toggleInput.addEventListener('change', () => {
+    if (isViewEditing) return
+    commitChange({
+      properties: {
+        viewGesturesEnabled: toggleInput.checked,
+      },
+    })
+  })
+  behaviorSection.append(
+    toggleLabel,
+    createElement(
+      'p',
+      'inspector-section-note',
+      '单层支持双指拖移。双指捏合或滚轮可推进透视镜头，正交视角可调整取景大小。',
+    ),
+  )
 }
 
 export function renderInteraction3dThumbnail(thumbnailButton: any) {
-  thumbnailButton.classList.add('interaction3d-thumbnail'), thumbnailButton.append(createInteraction3dCover())
+  thumbnailButton.classList.add('interaction3d-thumbnail')
+  thumbnailButton.append(createInteraction3dCover())
 }
 const cardStateByButton = new WeakMap()
 export async function updateInteraction3dCard(cardButton: any) {
   const cardState = {
     denied: cardStateByButton.get(cardButton)?.denied === true,
   }
-  cardStateByButton.set(cardButton, cardState), (cardButton.disabled = true), (cardButton.title = '3D 交互')
+  cardStateByButton.set(cardButton, cardState)
+  cardButton.disabled = true
+  cardButton.title = '3D 交互'
   const titleElement = (cardButton as DomControl).querySelector<DomControl>('.interaction3d-cover-title')
-  ;(titleElement!.hidden = false),
-    cardState.denied || updateInteraction3dCoverMessage(titleElement, ['正在验证 3D 交互授权…'])
+  titleElement!.hidden = false
+  cardState.denied || updateInteraction3dCoverMessage(titleElement, ['正在验证 3D 交互授权…'])
   try {
     if ((await requestInteraction3dAccess(), cardStateByButton.get(cardButton) !== cardState)) return
-    ;(cardState.denied = false),
-      (cardButton.disabled = false),
-      (cardButton.title = '添加 3D 交互控件'),
-      (titleElement!.hidden = true)
+    cardState.denied = false
+    cardButton.disabled = false
+    cardButton.title = '添加 3D 交互控件'
+    titleElement!.hidden = true
   } catch (accessError: any) {
     if (cardStateByButton.get(cardButton) !== cardState) return
-    ;(cardState.denied ||= accessError?.status === 403),
-      (titleElement!.hidden = false),
-      updateInteraction3dCoverMessage(
-        titleElement,
-        cardState.denied
-          ? undefined
-          : [accessError?.status === 401 ? '登录状态已失效，请重新登录' : '暂时无法验证授权，请稍后重试'],
-      ),
-      (cardButton.title = accessError?.status === 403 ? '3D 交互' : '3D 交互暂时无法连接，请稍后重试')
+    cardState.denied ||= accessError?.status === 403
+    titleElement!.hidden = false
+    updateInteraction3dCoverMessage(
+      titleElement,
+      cardState.denied
+        ? undefined
+        : [accessError?.status === 401 ? '登录状态已失效，请重新登录' : '暂时无法验证授权，请稍后重试'],
+    )
+    cardButton.title = accessError?.status === 403 ? '3D 交互' : '3D 交互暂时无法连接，请稍后重试'
   }
 }
 const sceneStateByKey = new Map(),
@@ -254,10 +257,10 @@ function bindNavigationEditEvents(componentId: any, editorView: any, handleEditE
     handleEditEvent: handleEditEvent,
     unsubscribe: null as any,
   }
-  navigationEditBindingByComponentId.set(componentId, navigationEditBinding),
-    (navigationEditBinding.unsubscribe = editorView?.subscribeEdit?.((editEvent: any) => {
-      navigationEditBindingByComponentId.get(componentId)?.handleEditEvent?.(editEvent)
-    }))
+  navigationEditBindingByComponentId.set(componentId, navigationEditBinding)
+  navigationEditBinding.unsubscribe = editorView?.subscribeEdit?.((editEvent: any) => {
+    navigationEditBindingByComponentId.get(componentId)?.handleEditEvent?.(editEvent)
+  })
 }
 const popupEditBindingByComponentId = new Map()
 /** 弹窗检查器专属的编辑事件订阅：与导航位置订阅各自独立，互不覆盖。 */
@@ -273,16 +276,16 @@ function bindPopupEditEvents(componentId: any, editorView: any, handleEditEvent:
     handleEditEvent: handleEditEvent,
     unsubscribe: null as any,
   }
-  popupEditBindingByComponentId.set(componentId, popupEditBinding),
-    (popupEditBinding.unsubscribe = editorView?.subscribeEdit?.((editEvent: any) => {
-      popupEditBindingByComponentId.get(componentId)?.handleEditEvent?.(editEvent)
-    }))
+  popupEditBindingByComponentId.set(componentId, popupEditBinding)
+  popupEditBinding.unsubscribe = editorView?.subscribeEdit?.((editEvent: any) => {
+    popupEditBindingByComponentId.get(componentId)?.handleEditEvent?.(editEvent)
+  })
 }
 export function renderInteraction3dInspector(hostElement: any, targetComponent: any, editorOptions: any) {
   inspectorAbortByHost.get(hostElement)?.abort()
   const inspectorAbortController = new AbortController()
-  inspectorAbortByHost.set(hostElement, inspectorAbortController),
-    cancelOtherInteraction3dViews(targetComponent?.type === 'interaction3d' ? targetComponent.id : null)
+  inspectorAbortByHost.set(hostElement, inspectorAbortController)
+  cancelOtherInteraction3dViews(targetComponent?.type === 'interaction3d' ? targetComponent.id : null)
   let interaction3dInspectorElement = (hostElement as DomControl).querySelector<DomControl>('#interaction3d-inspector')
   interaction3dInspectorElement ||
     ((interaction3dInspectorElement = document.createElement('section') as DomControl),
@@ -365,7 +368,8 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     position = targetComponent.position || {},
     programmaticControlSet = new WeakSet(),
     setControlValue = (inputControl: any, nextValue: any) => {
-      ;(inputControl.value = String(nextValue)), programmaticControlSet.add(inputControl)
+      inputControl.value = String(nextValue)
+      programmaticControlSet.add(inputControl)
       try {
         inputControl.dispatchEvent?.(
           new Event('change', {
@@ -419,29 +423,32 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   createLabeledField(layoutSectionLabelElement, '备注', layoutSectionRemarkInput)
   layoutSection.append(layoutSectionLabelElement)
   const layoutModeGroupElement = createElement('div', 'image-layout-options')
-  layoutModeGroupElement.setAttribute('role', 'group'), layoutModeGroupElement.setAttribute('aria-label', '3D 交互布局')
+  layoutModeGroupElement.setAttribute('role', 'group')
+  layoutModeGroupElement.setAttribute('aria-label', '3D 交互布局')
   const isFillLayout = properties.layoutMode === 'fill'
   for (const [layoutModeValue, layoutModeLabel] of [
     ['free', '自由'],
     ['fill', '铺满'],
   ]) {
     const layoutModeButton = createElement('button', '', layoutModeLabel)
-    ;(layoutModeButton.type = 'button'), (layoutModeButton.dataset.interaction3dLayout = layoutModeValue)
+    layoutModeButton.type = 'button'
+    layoutModeButton.dataset.interaction3dLayout = layoutModeValue
     const isActiveLayoutMode = (isFillLayout ? 'fill' : 'free') === layoutModeValue
-    layoutModeButton.classList.toggle('active', isActiveLayoutMode),
-      layoutModeButton.setAttribute('aria-pressed', String(isActiveLayoutMode)),
-      layoutModeButton.addEventListener('click', () => {
-        isActiveLayoutMode ||
-          commitChange({
-            properties: {
-              layoutMode: layoutModeValue,
-            },
-          })
-      }),
-      layoutModeGroupElement.append(layoutModeButton)
+    layoutModeButton.classList.toggle('active', isActiveLayoutMode)
+    layoutModeButton.setAttribute('aria-pressed', String(isActiveLayoutMode))
+    layoutModeButton.addEventListener('click', () => {
+      isActiveLayoutMode ||
+        commitChange({
+          properties: {
+            layoutMode: layoutModeValue,
+          },
+        })
+    })
+    layoutModeGroupElement.append(layoutModeButton)
   }
   const layoutGridElement = createElement('div', 'inspector-grid two-columns')
-  layoutSection.append(layoutModeGroupElement, layoutGridElement), (layoutGridElement.hidden = isFillLayout)
+  layoutSection.append(layoutModeGroupElement, layoutGridElement)
+  layoutGridElement.hidden = isFillLayout
   const createPercentInput = (fieldLabel: any, fieldValue: any, minValue: any, maxValue: any, buildPatch: any) => {
     const fieldInputElement = createElement('input')
     Object.assign(fieldInputElement, {
@@ -452,12 +459,12 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       step: '.1',
       value: String(Math.round(fieldValue * 10) / 10),
       disabled: isFillLayout,
-    }),
-      fieldInputElement.addEventListener('change', () => {
-        Number.isFinite(fieldInputElement.valueAsNumber) &&
-          commitChange(buildPatch(Math.max(minValue, Math.min(maxValue, fieldInputElement.valueAsNumber))))
-      }),
-      createLabeledField(layoutGridElement, fieldLabel, fieldInputElement)
+    })
+    fieldInputElement.addEventListener('change', () => {
+      Number.isFinite(fieldInputElement.valueAsNumber) &&
+        commitChange(buildPatch(Math.max(minValue, Math.min(maxValue, fieldInputElement.valueAsNumber))))
+    })
+    createLabeledField(layoutGridElement, fieldLabel, fieldInputElement)
   }
   createPercentInput(
     '左侧（%）',
@@ -469,38 +476,38 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         x: (leftPercent * canvasWidthPx) / 100 - componentWidthPx / 2,
       },
     }),
-  ),
-    createPercentInput(
-      '顶部（%）',
-      ((Number(position.y || 0) + componentHeightPx / 2) / canvasHeightPx) * 100,
-      0,
-      100,
-      (topPercent: any) => ({
-        position: {
-          y: (topPercent * canvasHeightPx) / 100 - componentHeightPx / 2,
-        },
-      }),
-    ),
-    createPercentInput('宽度（%）', (componentWidthPx / canvasWidthPx) * 100, 0.1, 100, (widthPercent: any) => ({
+  )
+  createPercentInput(
+    '顶部（%）',
+    ((Number(position.y || 0) + componentHeightPx / 2) / canvasHeightPx) * 100,
+    0,
+    100,
+    (topPercent: any) => ({
       position: {
-        width: (widthPercent * canvasWidthPx) / 100,
+        y: (topPercent * canvasHeightPx) / 100 - componentHeightPx / 2,
       },
-    })),
-    createPercentInput('高度（%）', (componentHeightPx / canvasHeightPx) * 100, 0.1, 100, (heightPercent: any) => ({
-      position: {
-        height: (heightPercent * canvasHeightPx) / 100,
-      },
-    })),
-    createPercentInput('缩放（%）', Number(targetComponent.style?.scale || 1) * 100, 1, 500, (scalePercent: any) => ({
-      style: {
-        scale: scalePercent / 100,
-      },
-    })),
-    createPercentInput('旋转（°）', Number(position.rotation || 0), -360, 360, (rotationDeg: any) => ({
-      position: {
-        rotation: rotationDeg,
-      },
-    }))
+    }),
+  )
+  createPercentInput('宽度（%）', (componentWidthPx / canvasWidthPx) * 100, 0.1, 100, (widthPercent: any) => ({
+    position: {
+      width: (widthPercent * canvasWidthPx) / 100,
+    },
+  }))
+  createPercentInput('高度（%）', (componentHeightPx / canvasHeightPx) * 100, 0.1, 100, (heightPercent: any) => ({
+    position: {
+      height: (heightPercent * canvasHeightPx) / 100,
+    },
+  }))
+  createPercentInput('缩放（%）', Number(targetComponent.style?.scale || 1) * 100, 1, 500, (scalePercent: any) => ({
+    style: {
+      scale: scalePercent / 100,
+    },
+  }))
+  createPercentInput('旋转（°）', Number(position.rotation || 0), -360, 360, (rotationDeg: any) => ({
+    position: {
+      rotation: rotationDeg,
+    },
+  }))
   const houseSection = createSection('户型'),
     houseStatusElement = createElement('p', 'inspector-section-note')
   houseStatusElement.setAttribute('role', 'status')
@@ -520,9 +527,9 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   const planRenderButton = createElement('button', '', '户型渲染')
   planRenderButton.type = 'button'
   const ensureEditorView = async (): Promise<Interaction3dEditorView | null> => {
-    editorOptions.prepareCanvas?.(),
-      (viewStatusElement.hidden = false),
-      (viewStatusElement.textContent = '正在准备户型…')
+    editorOptions.prepareCanvas?.()
+    viewStatusElement.hidden = false
+    viewStatusElement.textContent = '正在准备户型…'
     const readyView = await waitInteraction3dEditorView(targetComponent.id)
     return interaction3dInspectorElement!.hidden ||
       interaction3dInspectorElement!.dataset.componentId !== targetComponent.id
@@ -540,9 +547,10 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     editingFloorId: string
   } | null> => {
     if (isConfigurationEntryPending) return null
-    ;(isConfigurationEntryPending = true), (interaction3dInspectorElement!.dataset.interaction3dEntryPending = 'true')
-    ;(configurationEntryStatusElement.textContent = '正在准备 3D 画面…'),
-      (configurationEntryStatusElement.hidden = false)
+    isConfigurationEntryPending = true
+    interaction3dInspectorElement!.dataset.interaction3dEntryPending = 'true'
+    configurationEntryStatusElement.textContent = '正在准备 3D 画面…'
+    configurationEntryStatusElement.hidden = false
     try {
       await requestInteraction3dAccess()
       const readyView = await ensureEditorView()
@@ -622,7 +630,8 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
             }),
         })
       } catch (appearanceError: any) {
-        ;(viewStatusElement.hidden = false), (viewStatusElement.textContent = appearanceError.message)
+        viewStatusElement.hidden = false
+        viewStatusElement.textContent = appearanceError.message
       } finally {
         planRenderButton.disabled = false
       }
@@ -637,225 +646,226 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   environmentSection.append(environmentConfigButton)
   const devicesSection = createSection('设备'),
     configureDevicesButton = createElement('button', '', '配置设备')
-  ;(configureDevicesButton.type = 'button'),
-    devicesSection.append(configureDevicesButton),
-    configureDevicesButton.addEventListener('click', async () => {
-      configureDevicesButton.disabled = true
-      try {
-        const entry = await ensureConfigurationEntry()
-        if (!entry) return
-        const { openInteraction3dEditor: openDevicesEditor } = await import(
-          /* @vite-ignore */ runtimeModuleUrl('/api/v1/modules/interaction3d/config-ui/config-editor.js')
-        )
-        await openDevicesEditor({
-          component: targetComponent,
-          deviceKind: 'devices',
-          ...entry,
-          document: editorOptions.document,
-          entities: editorOptions.entities,
-          states: editorOptions.states,
-          pickers: editorOptions.pickers,
-          getEntityTranslations: editorOptions.getEntityTranslations,
-          onSave: (savedDeviceProperties: any) =>
-            editorOptions.onChange(
-              {
-                properties: savedDeviceProperties,
-              },
-              {
-                replaceProperties: true,
-              },
-            ),
-        })
-      } catch (devicesError: any) {
-        editorOptions.onError?.(devicesError)
-      } finally {
-        configureDevicesButton.disabled = false
-      }
-    })
+  configureDevicesButton.type = 'button'
+  devicesSection.append(configureDevicesButton)
+  configureDevicesButton.addEventListener('click', async () => {
+    configureDevicesButton.disabled = true
+    try {
+      const entry = await ensureConfigurationEntry()
+      if (!entry) return
+      const { openInteraction3dEditor: openDevicesEditor } = await import(
+        /* @vite-ignore */ runtimeModuleUrl('/api/v1/modules/interaction3d/config-ui/config-editor.js')
+      )
+      await openDevicesEditor({
+        component: targetComponent,
+        deviceKind: 'devices',
+        ...entry,
+        document: editorOptions.document,
+        entities: editorOptions.entities,
+        states: editorOptions.states,
+        pickers: editorOptions.pickers,
+        getEntityTranslations: editorOptions.getEntityTranslations,
+        onSave: (savedDeviceProperties: any) =>
+          editorOptions.onChange(
+            {
+              properties: savedDeviceProperties,
+            },
+            {
+              replaceProperties: true,
+            },
+          ),
+      })
+    } catch (devicesError: any) {
+      editorOptions.onError?.(devicesError)
+    } finally {
+      configureDevicesButton.disabled = false
+    }
+  })
   const securitySection = createSection('安防'),
     configureSecurityButton = createElement('button', '', '配置安防')
-  ;(configureSecurityButton.type = 'button'),
-    securitySection.append(configureSecurityButton),
-    configureSecurityButton.addEventListener('click', async () => {
-      configureSecurityButton.disabled = true
-      try {
-        const entry = await ensureConfigurationEntry()
-        if (!entry) return
-        await requestInteraction3dAccess()
-        const { openSecurityEditor: openSecurityEditor } = await import(
-          /* @vite-ignore */ runtimeModuleUrl('/api/v1/modules/interaction3d/security/security-editor.js')
-        )
-        await openSecurityEditor({
-          component: targetComponent,
-          panelDocument: editorOptions.document,
-          ...entry,
-          entities: editorOptions.entities,
-          pickers: editorOptions.pickers,
-          getEntityTranslations: editorOptions.getEntityTranslations,
-          onSave: async (savedSecurityConfig: any) => {
-            await editorOptions.onChange({
-              properties: {
-                security: savedSecurityConfig.security,
-              },
-            })
-          },
-        })
-      } catch (securityError: any) {
-        editorOptions.onError?.(securityError)
-      } finally {
-        configureSecurityButton.disabled = false
-      }
-    })
+  configureSecurityButton.type = 'button'
+  securitySection.append(configureSecurityButton)
+  configureSecurityButton.addEventListener('click', async () => {
+    configureSecurityButton.disabled = true
+    try {
+      const entry = await ensureConfigurationEntry()
+      if (!entry) return
+      await requestInteraction3dAccess()
+      const { openSecurityEditor: openSecurityEditor } = await import(
+        /* @vite-ignore */ runtimeModuleUrl('/api/v1/modules/interaction3d/security/security-editor.js')
+      )
+      await openSecurityEditor({
+        component: targetComponent,
+        panelDocument: editorOptions.document,
+        ...entry,
+        entities: editorOptions.entities,
+        pickers: editorOptions.pickers,
+        getEntityTranslations: editorOptions.getEntityTranslations,
+        onSave: async (savedSecurityConfig: any) => {
+          await editorOptions.onChange({
+            properties: {
+              security: savedSecurityConfig.security,
+            },
+          })
+        },
+      })
+    } catch (securityError: any) {
+      editorOptions.onError?.(securityError)
+    } finally {
+      configureSecurityButton.disabled = false
+    }
+  })
   const vacuumSection = createSection('扫地机'),
     configureVacuumButton = createElement('button', '', '配置扫地机')
-  ;(configureVacuumButton.type = 'button'),
-    vacuumSection.append(configureVacuumButton),
-    configureVacuumButton.addEventListener('click', async () => {
-      configureVacuumButton.disabled = true
-      try {
-        const entry = await ensureConfigurationEntry()
-        if (!entry) return
-        const { openInteraction3dEditor: openVacuumEditor } = await import(
-          /* @vite-ignore */ runtimeModuleUrl('/api/v1/modules/interaction3d/config-ui/config-editor.js')
-        )
-        await openVacuumEditor({
-          component: targetComponent,
-          deviceKind: 'vacuum',
-          ...entry,
-          document: editorOptions.document,
-          entities: editorOptions.entities,
-          states: editorOptions.states,
-          pickers: editorOptions.pickers,
-          getEntityTranslations: editorOptions.getEntityTranslations,
-          onSave: (savedVacuumProperties: any) =>
-            editorOptions.onChange(
-              {
-                properties: savedVacuumProperties,
-              },
-              {
-                replaceProperties: true,
-              },
-            ),
-        })
-      } catch (vacuumError: any) {
-        editorOptions.onError?.(vacuumError)
-      } finally {
-        configureVacuumButton.disabled = false
-      }
-    }),
-    (sceneState.refresh = () => {
-      houseStatusElement.isConnected &&
-        ((houseStatusElement.textContent = properties.sceneId
-          ? '已关联户型，可继续配置视角和灯光。'
-          : sceneState.state === 'loading'
-            ? '正在载入已保存的户型…'
-            : sceneState.error || '尚未载入户型。'),
-        (houseStatusElement.hidden = !!properties.sceneId),
-        (reloadSceneButton.hidden = !!properties.sceneId || sceneState.state === 'loading'),
-        (lightingConfigButton.disabled = !properties.sceneId || isViewEditing),
-        (configureSecurityButton.disabled =
-          configureVacuumButton.disabled =
-          configureDevicesButton.disabled =
-          environmentConfigButton.disabled =
-            lightingConfigButton.disabled),
-        (planRenderButton.disabled = !properties.sceneId || isViewEditing),
-        // 舞台刚挂载时 iframe 里还没有画布，第一帧拿到的是「按配置推算」；
-        // 舞台 ready 之后这里会再跑一次，换成实测值。
-        refreshRenderRatioNote())
-    })
+  configureVacuumButton.type = 'button'
+  vacuumSection.append(configureVacuumButton)
+  configureVacuumButton.addEventListener('click', async () => {
+    configureVacuumButton.disabled = true
+    try {
+      const entry = await ensureConfigurationEntry()
+      if (!entry) return
+      const { openInteraction3dEditor: openVacuumEditor } = await import(
+        /* @vite-ignore */ runtimeModuleUrl('/api/v1/modules/interaction3d/config-ui/config-editor.js')
+      )
+      await openVacuumEditor({
+        component: targetComponent,
+        deviceKind: 'vacuum',
+        ...entry,
+        document: editorOptions.document,
+        entities: editorOptions.entities,
+        states: editorOptions.states,
+        pickers: editorOptions.pickers,
+        getEntityTranslations: editorOptions.getEntityTranslations,
+        onSave: (savedVacuumProperties: any) =>
+          editorOptions.onChange(
+            {
+              properties: savedVacuumProperties,
+            },
+            {
+              replaceProperties: true,
+            },
+          ),
+      })
+    } catch (vacuumError: any) {
+      editorOptions.onError?.(vacuumError)
+    } finally {
+      configureVacuumButton.disabled = false
+    }
+  })
+  sceneState.refresh = () => {
+    houseStatusElement.isConnected &&
+      ((houseStatusElement.textContent = properties.sceneId
+        ? '已关联户型，可继续配置视角和灯光。'
+        : sceneState.state === 'loading'
+          ? '正在载入已保存的户型…'
+          : sceneState.error || '尚未载入户型。'),
+      (houseStatusElement.hidden = !!properties.sceneId),
+      (reloadSceneButton.hidden = !!properties.sceneId || sceneState.state === 'loading'),
+      (lightingConfigButton.disabled = !properties.sceneId || isViewEditing),
+      (configureSecurityButton.disabled =
+        configureVacuumButton.disabled =
+        configureDevicesButton.disabled =
+        environmentConfigButton.disabled =
+          lightingConfigButton.disabled),
+      (planRenderButton.disabled = !properties.sceneId || isViewEditing),
+      // 舞台刚挂载时 iframe 里还没有画布，第一帧拿到的是「按配置推算」；
+      // 舞台 ready 之后这里会再跑一次，换成实测值。
+      refreshRenderRatioNote())
+  }
   const loadScene = async () => {
     if (sceneState.state !== 'loading') {
-      ;(sceneState.state = 'loading'), (sceneState.error = ''), sceneState.refresh()
+      sceneState.state = 'loading'
+      sceneState.error = ''
+      sceneState.refresh()
       try {
         const loadedScene = await requestInteraction3dScene()
         await editorOptions.onChange({
           properties: loadedScene,
-        }),
-          (sceneState.state = 'ready')
+        })
+        sceneState.state = 'ready'
       } catch (sceneLoadError: any) {
-        ;(sceneState.state = 'error'),
-          (sceneState.error =
-            sceneLoadError.name === 'TimeoutError' ? '户型载入超时，请重试。' : sceneLoadError.message)
+        sceneState.state = 'error'
+        sceneState.error = sceneLoadError.name === 'TimeoutError' ? '户型载入超时，请重试。' : sceneLoadError.message
       }
       sceneState.refresh()
     }
   }
-  reloadSceneButton.addEventListener('click', () => void loadScene()),
-    lightingConfigButton.addEventListener('click', async () => {
-      lightingConfigButton.disabled = true
-      try {
-        const entry = await ensureConfigurationEntry()
-        if (!entry) return
-        await requestInteraction3dAccess()
-        const { openInteraction3dEditor: openLightingEditor } = await import(
-          /* @vite-ignore */ runtimeModuleUrl('/api/v1/modules/interaction3d/config-ui/config-editor.js')
-        )
-        await openLightingEditor({
-          component: targetComponent,
-          ...entry,
-          document: editorOptions.document,
-          entities: editorOptions.entities,
-          states: editorOptions.states,
-          pickers: editorOptions.pickers,
-          getEntityTranslations: editorOptions.getEntityTranslations,
-          onSave: (savedLightingProperties: any) =>
-            editorOptions.onChange(
-              {
-                properties: savedLightingProperties,
-              },
-              {
-                replaceProperties: true,
-              },
-            ),
-        })
-      } catch (lightingError: any) {
-        editorOptions.onError?.(lightingError)
-      } finally {
-        lightingConfigButton.disabled = false
-      }
-    }),
-    environmentConfigButton.addEventListener('click', async () => {
-      environmentConfigButton.disabled = true
-      try {
-        const entry = await ensureConfigurationEntry()
-        if (!entry) return
-        await requestInteraction3dAccess()
-        const { openInteraction3dEditor: openEnvironmentEditor } = await import(
-          /* @vite-ignore */ runtimeModuleUrl('/api/v1/modules/interaction3d/config-ui/config-editor.js')
-        )
-        await openEnvironmentEditor({
-          component: targetComponent,
-          deviceKind: 'environment',
-          ...entry,
-          document: editorOptions.document,
-          entities: editorOptions.entities,
-          states: editorOptions.states,
-          pickers: editorOptions.pickers,
-          getEntityTranslations: editorOptions.getEntityTranslations,
-          onSave: (savedEnvironmentProperties: any) =>
-            editorOptions.onChange(
-              {
-                properties: savedEnvironmentProperties,
-              },
-              {
-                replaceProperties: true,
-              },
-            ),
-        })
-      } catch (environmentError: any) {
-        editorOptions.onError?.(environmentError)
-      } finally {
-        environmentConfigButton.disabled = false
-      }
-    })
+  reloadSceneButton.addEventListener('click', () => void loadScene())
+  lightingConfigButton.addEventListener('click', async () => {
+    lightingConfigButton.disabled = true
+    try {
+      const entry = await ensureConfigurationEntry()
+      if (!entry) return
+      await requestInteraction3dAccess()
+      const { openInteraction3dEditor: openLightingEditor } = await import(
+        /* @vite-ignore */ runtimeModuleUrl('/api/v1/modules/interaction3d/config-ui/config-editor.js')
+      )
+      await openLightingEditor({
+        component: targetComponent,
+        ...entry,
+        document: editorOptions.document,
+        entities: editorOptions.entities,
+        states: editorOptions.states,
+        pickers: editorOptions.pickers,
+        getEntityTranslations: editorOptions.getEntityTranslations,
+        onSave: (savedLightingProperties: any) =>
+          editorOptions.onChange(
+            {
+              properties: savedLightingProperties,
+            },
+            {
+              replaceProperties: true,
+            },
+          ),
+      })
+    } catch (lightingError: any) {
+      editorOptions.onError?.(lightingError)
+    } finally {
+      lightingConfigButton.disabled = false
+    }
+  })
+  environmentConfigButton.addEventListener('click', async () => {
+    environmentConfigButton.disabled = true
+    try {
+      const entry = await ensureConfigurationEntry()
+      if (!entry) return
+      await requestInteraction3dAccess()
+      const { openInteraction3dEditor: openEnvironmentEditor } = await import(
+        /* @vite-ignore */ runtimeModuleUrl('/api/v1/modules/interaction3d/config-ui/config-editor.js')
+      )
+      await openEnvironmentEditor({
+        component: targetComponent,
+        deviceKind: 'environment',
+        ...entry,
+        document: editorOptions.document,
+        entities: editorOptions.entities,
+        states: editorOptions.states,
+        pickers: editorOptions.pickers,
+        getEntityTranslations: editorOptions.getEntityTranslations,
+        onSave: (savedEnvironmentProperties: any) =>
+          editorOptions.onChange(
+            {
+              properties: savedEnvironmentProperties,
+            },
+            {
+              replaceProperties: true,
+            },
+          ),
+      })
+    } catch (environmentError: any) {
+      editorOptions.onError?.(environmentError)
+    } finally {
+      environmentConfigButton.disabled = false
+    }
+  })
   // 「默认显示」段：多楼层仪表的打开楼层 / 切楼层策略 / 各层默认分类。
   // 运行时已在读 properties.navigationDefaults，这里补齐写入口。
   const defaultDisplaySection = createSection('默认显示'),
     defaultDisplayFieldsElement = createElement('div', 'i3d-default-fields'),
     defaultDisplayNoteElement = createElement('p', 'inspector-section-note', ''),
     navigationDefaultControls: any[] = []
-  defaultDisplaySection.append(defaultDisplayFieldsElement, defaultDisplayNoteElement),
-    (defaultDisplayFieldsElement.hidden = true)
+  defaultDisplaySection.append(defaultDisplayFieldsElement, defaultDisplayNoteElement)
+  defaultDisplayFieldsElement.hidden = true
   const navigationDefaultsOf = () => properties.navigationDefaults || {},
     currentFloorSwitchMode = () => (navigationDefaultsOf().floorSwitch === 'remember' ? 'remember' : 'same'),
     currentDefaultFloor = (floors: any[]) => defaultOpeningFloor(floors, properties),
@@ -888,7 +898,8 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     },
     renderNavigationDefaults = (floors: any[]) => {
       if (inspectorAbortController.signal.aborted || !defaultDisplaySection.isConnected) return
-      defaultDisplayFieldsElement.replaceChildren(), (navigationDefaultControls.length = 0)
+      defaultDisplayFieldsElement.replaceChildren()
+      navigationDefaultControls.length = 0
       if (!floors.length) {
         defaultDisplayFieldsElement.hidden = true
         defaultDisplayNoteElement.textContent = '载入户型后即可设置。'
@@ -909,15 +920,15 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
           ;(selectElement as HTMLSelectElement).disabled = isViewEditing
           for (const [optionValue, optionLabel] of optionEntries) {
             const optionElement = createElement('option', '', optionLabel) as HTMLOptionElement
-            ;(optionElement.value = String(optionValue)), selectElement.append(optionElement)
+            optionElement.value = String(optionValue)
+            selectElement.append(optionElement)
           }
-          ;((selectElement as HTMLSelectElement).value = String(selectedValue)),
-            createLabeledField(defaultDisplayFieldsElement, labelText, selectElement),
-            navigationDefaultControls.push(selectElement),
-            selectElement.addEventListener('change', () => {
-              ;(selectElement as HTMLSelectElement).disabled ||
-                onValueChange((selectElement as HTMLSelectElement).value)
-            })
+          ;(selectElement as HTMLSelectElement).value = String(selectedValue)
+          createLabeledField(defaultDisplayFieldsElement, labelText, selectElement)
+          navigationDefaultControls.push(selectElement)
+          selectElement.addEventListener('change', () => {
+            ;(selectElement as HTMLSelectElement).disabled || onValueChange((selectElement as HTMLSelectElement).value)
+          })
           return selectElement
         }
       if (floors.length > 1) {
@@ -930,27 +941,27 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
           ] as ReadonlyArray<any>,
           currentDefaultFloor(floors),
           (nextFloor: any) => void commitNavigationDefaults(floors, { floor: nextFloor }),
-        ),
-          defaultDisplayFieldsElement.append(
-            createElement('p', 'inspector-section-note', '打开或刷新时先显示这里。ALL 只显示全楼总览。'),
+        )
+        defaultDisplayFieldsElement.append(
+          createElement('p', 'inspector-section-note', '打开或刷新时先显示这里。ALL 只显示全楼总览。'),
+        )
+        appendSelect(
+          '切换楼层时',
+          'i3d-floor-switch',
+          [
+            ['remember', '跟随自定义'],
+            ['same', '同类型切换'],
+          ] as ReadonlyArray<any>,
+          switchMode,
+          (nextFloorSwitch: any) => void commitNavigationDefaults(floors, { floorSwitch: nextFloorSwitch }),
+        )
+        defaultDisplayFieldsElement.append(
+          createElement(
+            'p',
+            'inspector-section-note',
+            switchMode === 'same' ? '单层之间切换时，继续显示当前分类。' : '切到哪一层，就显示下方为它设置的分类。',
           ),
-          appendSelect(
-            '切换楼层时',
-            'i3d-floor-switch',
-            [
-              ['remember', '跟随自定义'],
-              ['same', '同类型切换'],
-            ] as ReadonlyArray<any>,
-            switchMode,
-            (nextFloorSwitch: any) => void commitNavigationDefaults(floors, { floorSwitch: nextFloorSwitch }),
-          ),
-          defaultDisplayFieldsElement.append(
-            createElement(
-              'p',
-              'inspector-section-note',
-              switchMode === 'same' ? '单层之间切换时，继续显示当前分类。' : '切到哪一层，就显示下方为它设置的分类。',
-            ),
-          )
+        )
         if (switchMode === 'same') {
           const resetFromAllInput = createElement('input') as HTMLInputElement
           Object.assign(resetFromAllInput, {
@@ -958,40 +969,40 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
             name: 'i3d-reset-category-from-all',
             checked: currentDefaults.resetCategoryFromAll === true,
             disabled: isViewEditing,
-          }),
-            resetFromAllInput.setAttribute('aria-label', '从 ALL 进入时恢复默认分类'),
-            navigationDefaultControls.push(resetFromAllInput),
-            (createLabeledField(defaultDisplayFieldsElement, '从 ALL 进入时恢复默认分类', resetFromAllInput)
-              .parentElement!.className = 'i3d-setting-toggle i3d-view-toggle'),
-            resetFromAllInput.addEventListener('change', () => {
-              resetFromAllInput.disabled ||
-                void commitNavigationDefaults(floors, {
-                  resetCategoryFromAll: resetFromAllInput.checked,
-                })
-            }),
-            defaultDisplayFieldsElement.append(
-              createElement(
-                'p',
-                'inspector-section-note',
-                resetFromAllInput.checked
-                  ? '从 ALL 进入单层时，使用该层默认分类。'
-                  : '经过 ALL 后，继续保留此前选择的分类。',
-              ),
-            )
-        }
-        defaultDisplayFieldsElement.append(createElement('p', 'inspector-section-note', '各层默认分类')),
+          })
+          resetFromAllInput.setAttribute('aria-label', '从 ALL 进入时恢复默认分类')
+          navigationDefaultControls.push(resetFromAllInput)
+          createLabeledField(defaultDisplayFieldsElement, '从 ALL 进入时恢复默认分类', resetFromAllInput)
+            .parentElement!.className = 'i3d-setting-toggle i3d-view-toggle'
+          resetFromAllInput.addEventListener('change', () => {
+            resetFromAllInput.disabled ||
+              void commitNavigationDefaults(floors, {
+                resetCategoryFromAll: resetFromAllInput.checked,
+              })
+          })
           defaultDisplayFieldsElement.append(
             createElement(
               'p',
               'inspector-section-note',
-              // 三句与上游逐字一致：remember / same+resetFromAll / same。
-              switchMode === 'remember'
-                ? '每次切换到该楼层时使用。'
-                : currentDefaults.resetCategoryFromAll === true
-                  ? '首次进入单层，或从 ALL 进入时使用。'
-                  : '首次进入单层时使用，之后保持当前分类。',
+              resetFromAllInput.checked
+                ? '从 ALL 进入单层时，使用该层默认分类。'
+                : '经过 ALL 后，继续保留此前选择的分类。',
             ),
           )
+        }
+        defaultDisplayFieldsElement.append(createElement('p', 'inspector-section-note', '各层默认分类'))
+        defaultDisplayFieldsElement.append(
+          createElement(
+            'p',
+            'inspector-section-note',
+            // 三句与上游逐字一致：remember / same+resetFromAll / same。
+            switchMode === 'remember'
+              ? '每次切换到该楼层时使用。'
+              : currentDefaults.resetCategoryFromAll === true
+                ? '首次进入单层，或从 ALL 进入时使用。'
+                : '首次进入单层时使用，之后保持当前分类。',
+          ),
+        )
       }
       for (const floorEntry of floors) {
         const availableCategoryChoices = FLOOR_CATEGORY_CHOICES.filter(([categoryKind]) =>
@@ -1027,9 +1038,9 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     viewFloorRowElement = createElement('div', 'i3d-view-floor-row')
   viewSection.append(viewFloorRowElement)
   const floorSelectElement = createElement('select')
-  ;(floorSelectElement.name = 'i3d-view-floor'),
-    (floorSelectElement.disabled = isViewEditing),
-    createLabeledField(viewFloorRowElement, '视角楼层', floorSelectElement)
+  floorSelectElement.name = 'i3d-view-floor'
+  floorSelectElement.disabled = isViewEditing
+  createLabeledField(viewFloorRowElement, '视角楼层', floorSelectElement)
   const floorGapInput = createElement('input')
   Object.assign(floorGapInput, {
     name: 'i3d-floor-gap',
@@ -1038,51 +1049,53 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     max: '20',
     step: '0.1',
     value: String(properties.floorGap ?? editorView?.metadata?.floorGap ?? 3),
-  }),
-    createLabeledField(viewFloorRowElement, '楼层间距（m）', floorGapInput),
-    (floorGapInput.disabled = properties.floorSelection !== 'all'),
-    floorGapInput.addEventListener('change', () => {
-      if (!floorGapInput.disabled) {
-        if (Number.isFinite(floorGapInput.valueAsNumber)) {
-          const clampedFloorGap = Math.max(0, Math.min(20, floorGapInput.valueAsNumber))
-          ;(floorGapInput.value = String(clampedFloorGap)),
-            commitChange({
-              properties: {
-                floorGap: clampedFloorGap,
-              },
-            })
-        } else floorGapInput.value = String(properties.floorGap ?? editorView?.metadata?.floorGap ?? 3)
-      }
-    })
+  })
+  createLabeledField(viewFloorRowElement, '楼层间距（m）', floorGapInput)
+  floorGapInput.disabled = properties.floorSelection !== 'all'
+  floorGapInput.addEventListener('change', () => {
+    if (!floorGapInput.disabled) {
+      if (Number.isFinite(floorGapInput.valueAsNumber)) {
+        const clampedFloorGap = Math.max(0, Math.min(20, floorGapInput.valueAsNumber))
+        ;(floorGapInput.value = String(clampedFloorGap)),
+          commitChange({
+            properties: {
+              floorGap: clampedFloorGap,
+            },
+          })
+      } else floorGapInput.value = String(properties.floorGap ?? editorView?.metadata?.floorGap ?? 3)
+    }
+  })
   const uniformOverviewStackInput = createElement('input')
   Object.assign(uniformOverviewStackInput, {
     name: 'i3d-uniform-overview-stack',
     type: 'checkbox',
     checked: properties.uniformOverviewStack ?? editorView?.metadata?.uniformOverviewStack ?? false,
-  }),
-    createLabeledField(viewSection, '多层等比例叠加', uniformOverviewStackInput),
-    (uniformOverviewStackInput.parentElement.className = 'i3d-setting-toggle i3d-view-toggle'),
-    viewSection.append(
-      createElement(
-        'p',
-        'inspector-section-note',
-        '仅总览生效：各层使用相同视角。调小楼层间距可让各层继续靠近，允许重叠。',
-      ),
+  })
+  createLabeledField(viewSection, '多层等比例叠加', uniformOverviewStackInput)
+  uniformOverviewStackInput.parentElement.className = 'i3d-setting-toggle i3d-view-toggle'
+  viewSection.append(
+    createElement(
+      'p',
+      'inspector-section-note',
+      '仅总览生效：各层使用相同视角。调小楼层间距可让各层继续靠近，允许重叠。',
     ),
-    uniformOverviewStackInput.addEventListener('change', () => {
-      uniformOverviewStackInput.disabled ||
-        commitChange({
-          properties: {
-            uniformOverviewStack: uniformOverviewStackInput.checked,
-          },
-        })
-    })
+  )
+  uniformOverviewStackInput.addEventListener('change', () => {
+    uniformOverviewStackInput.disabled ||
+      commitChange({
+        properties: {
+          uniformOverviewStack: uniformOverviewStackInput.checked,
+        },
+      })
+  })
   const floorNumberGroupElement = createElement('div', 'i3d-floor-number-group')
   floorNumberGroupElement.append(createElement('span', 'i3d-floor-number-title', '楼层编号'))
   const floorNumberFieldsElement = createElement('div', 'i3d-floor-number-fields')
-  floorNumberGroupElement.append(floorNumberFieldsElement), viewSection.append(floorNumberGroupElement)
+  floorNumberGroupElement.append(floorNumberFieldsElement)
+  viewSection.append(floorNumberGroupElement)
   const renderFloorNumberFields = (floorList: any) => {
-      floorNumberFieldsElement.replaceChildren(), (floorNumberGroupElement.hidden = !floorList.length)
+      floorNumberFieldsElement.replaceChildren()
+      floorNumberGroupElement.hidden = !floorList.length
       for (const [floorIndex, floorEntry] of floorList.entries()) {
         const floorId = floorEntry.id,
           floorName = floorEntry.name || '未命名楼层',
@@ -1097,8 +1110,8 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
           name: 'i3d-floor-number-' + floorId,
           title: '负数为地下层，1 为一层',
           disabled: isViewEditing,
-        }),
-          createLabeledField(floorNumberFieldsElement, floorName, floorNumberInput)
+        })
+        createLabeledField(floorNumberFieldsElement, floorName, floorNumberInput)
         let committedFloorNumber = floorNumber
         floorNumberInput.addEventListener('change', async () => {
           let nextFloorNumber = floorNumberInput.valueAsNumber
@@ -1119,12 +1132,13 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
               properties: {
                 floorNumbers: floorNumbersPatch,
               },
-            }),
-              (properties.floorNumbers = floorNumbersPatch),
-              (committedFloorNumber = nextFloorNumber),
-              (floorNumberInput.value = String(nextFloorNumber))
+            })
+            properties.floorNumbers = floorNumbersPatch
+            committedFloorNumber = nextFloorNumber
+            floorNumberInput.value = String(nextFloorNumber)
           } catch (floorNumberError: any) {
-            ;(floorNumberInput.value = String(committedFloorNumber)), editorOptions.onError?.(floorNumberError)
+            floorNumberInput.value = String(committedFloorNumber)
+            editorOptions.onError?.(floorNumberError)
           } finally {
             floorNumberInput.disabled = isViewEditing
           }
@@ -1134,12 +1148,12 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     syncFloorControls = (editorViewState: any) => {
       if (!floorSelectElement.isConnected) return
       const floors = editorViewState?.metadata?.floors || []
-      renderNavigationDefaults(floors),
-        renderFloorNumberFields(floors),
-        properties.floorGap === undefined &&
-          Number.isFinite(editorViewState?.metadata?.floorGap) &&
-          (floorGapInput.value = String(editorViewState.metadata.floorGap)),
-        floorSelectElement.replaceChildren()
+      renderNavigationDefaults(floors)
+      renderFloorNumberFields(floors)
+      properties.floorGap === undefined &&
+        Number.isFinite(editorViewState?.metadata?.floorGap) &&
+        (floorGapInput.value = String(editorViewState.metadata.floorGap))
+      floorSelectElement.replaceChildren()
       const floorOptions = floors.length
         ? [
             ...(floors.length > 1 ? [['all', '全部楼层']] : []),
@@ -1148,140 +1162,143 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         : [[properties.floorSelection || 'all', '当前楼层']]
       for (const [floorOptionValue, floorOptionLabel] of floorOptions) {
         const floorOptionElement = createElement('option', '', floorOptionLabel)
-        ;(floorOptionElement.value = floorOptionValue), floorSelectElement.append(floorOptionElement)
+        floorOptionElement.value = floorOptionValue
+        floorSelectElement.append(floorOptionElement)
       }
-      ;(floorSelectElement.value = properties.floorSelection || floorOptions[0][0]),
-        (floorGapInput.disabled = floorSelectElement.value !== 'all' || floors.length < 2),
-        (uniformOverviewStackInput.disabled = floorGapInput.disabled),
-        properties.uniformOverviewStack === undefined &&
-          (uniformOverviewStackInput.checked = editorViewState?.metadata?.uniformOverviewStack === true),
-        (floorSelectElement.disabled = isViewEditing || floors.length < 2)
+      floorSelectElement.value = properties.floorSelection || floorOptions[0][0]
+      floorGapInput.disabled = floorSelectElement.value !== 'all' || floors.length < 2
+      uniformOverviewStackInput.disabled = floorGapInput.disabled
+      properties.uniformOverviewStack === undefined &&
+        (uniformOverviewStackInput.checked = editorViewState?.metadata?.uniformOverviewStack === true)
+      floorSelectElement.disabled = isViewEditing || floors.length < 2
     }
-  syncFloorControls(editorView),
-    properties.sceneId &&
-      !editorView?.metadata?.floors?.length &&
-      typeof waitInteraction3dEditorView == 'function' &&
-      waitInteraction3dEditorView(targetComponent.id)
-        .then(syncFloorControls)
-        .catch(() => {}),
-    floorSelectElement.addEventListener('change', async () => {
-      if (isViewEditing) return
-      const selectedFloorId = floorSelectElement.value,
-        floorCameras = {
-          ...properties.floorCameras,
-        }
-      properties.camera &&
-        properties.floorSelection &&
-        !floorCameras[properties.floorSelection] &&
-        (floorCameras[properties.floorSelection] = properties.camera)
-      const floorSelectionPatch = {
-        floorSelection: selectedFloorId,
-        floorCameras: floorCameras,
-        camera: floorCameras[selectedFloorId] || null,
+  syncFloorControls(editorView)
+  properties.sceneId &&
+    !editorView?.metadata?.floors?.length &&
+    typeof waitInteraction3dEditorView == 'function' &&
+    waitInteraction3dEditorView(targetComponent.id)
+      .then(syncFloorControls)
+      .catch(() => {})
+  floorSelectElement.addEventListener('change', async () => {
+    if (isViewEditing) return
+    const selectedFloorId = floorSelectElement.value,
+      floorCameras = {
+        ...properties.floorCameras,
       }
-      await commitChange({
-        properties: floorSelectionPatch,
-      }),
-        renderInteraction3dInspector(
-          hostElement,
-          {
-            ...targetComponent,
-            properties: {
-              ...properties,
-              ...floorSelectionPatch,
-            },
+    properties.camera &&
+      properties.floorSelection &&
+      !floorCameras[properties.floorSelection] &&
+      (floorCameras[properties.floorSelection] = properties.camera)
+    const floorSelectionPatch = {
+      floorSelection: selectedFloorId,
+      floorCameras: floorCameras,
+      camera: floorCameras[selectedFloorId] || null,
+    }
+    await commitChange({
+      properties: floorSelectionPatch,
+    }),
+      renderInteraction3dInspector(
+        hostElement,
+        {
+          ...targetComponent,
+          properties: {
+            ...properties,
+            ...floorSelectionPatch,
           },
-          editorOptions,
-        )
-    })
+        },
+        editorOptions,
+      )
+  })
   const viewEditingToggleButton = createElement(
     'button',
     isViewEditing ? 'primary' : '',
     isViewEditing ? '完成并固定' : '调整户型视角',
   )
-  ;(viewEditingToggleButton.type = 'button'),
-    (viewEditingToggleButton.disabled = !properties.sceneId),
-    viewEditingToggleButton.setAttribute('aria-pressed', String(isViewEditing))
+  viewEditingToggleButton.type = 'button'
+  viewEditingToggleButton.disabled = !properties.sceneId
+  viewEditingToggleButton.setAttribute('aria-pressed', String(isViewEditing))
   const cancelViewEditingButton = createElement('button', '', '取消本次调整')
-  ;(cancelViewEditingButton.type = 'button'), (cancelViewEditingButton.hidden = !isViewEditing)
+  cancelViewEditingButton.type = 'button'
+  cancelViewEditingButton.hidden = !isViewEditing
   const viewStatusElement = createElement('p', 'inspector-section-note')
-  ;(viewStatusElement.hidden = true),
-    viewEditingToggleButton.addEventListener('click', async () => {
-      viewEditingToggleButton.disabled = true
-      try {
-        const activeView = await ensureEditorView()
-        if (!activeView) return
-        if (activeView.viewEditing) {
-          const capturedViewCamera = await activeView.captureView(),
-            updatedFloorCameras = {
-              ...properties.floorCameras,
-              [properties.floorSelection || floorSelectElement.value]: capturedViewCamera,
-            }
-          await editorOptions.onChange({
-            properties: {
-              camera: capturedViewCamera,
-              floorCameras: updatedFloorCameras,
-              interaction: interactionSettings,
-            },
-          }),
-            activeView.setViewEditing!(false),
-            renderInteraction3dInspector(
-              hostElement,
-              {
-                ...targetComponent,
-                properties: {
-                  ...properties,
-                  camera: capturedViewCamera,
-                  floorCameras: updatedFloorCameras,
-                  interaction: interactionSettings,
-                },
+  viewStatusElement.hidden = true
+  viewEditingToggleButton.addEventListener('click', async () => {
+    viewEditingToggleButton.disabled = true
+    try {
+      const activeView = await ensureEditorView()
+      if (!activeView) return
+      if (activeView.viewEditing) {
+        const capturedViewCamera = await activeView.captureView(),
+          updatedFloorCameras = {
+            ...properties.floorCameras,
+            [properties.floorSelection || floorSelectElement.value]: capturedViewCamera,
+          }
+        await editorOptions.onChange({
+          properties: {
+            camera: capturedViewCamera,
+            floorCameras: updatedFloorCameras,
+            interaction: interactionSettings,
+          },
+        }),
+          activeView.setViewEditing!(false),
+          renderInteraction3dInspector(
+            hostElement,
+            {
+              ...targetComponent,
+              properties: {
+                ...properties,
+                camera: capturedViewCamera,
+                floorCameras: updatedFloorCameras,
+                interaction: interactionSettings,
               },
-              editorOptions,
-            )
-        } else
-          activeView.setViewEditing!(true), renderInteraction3dInspector(hostElement, targetComponent, editorOptions)
-      } catch (viewEditingError: any) {
-        ;(viewStatusElement.hidden = false), (viewStatusElement.textContent = viewEditingError.message)
-      } finally {
-        viewEditingToggleButton.disabled = false
-      }
-    }),
-    cancelViewEditingButton.addEventListener('click', () => {
-      getInteraction3dEditorView!(targetComponent.id)?.setViewEditing?.(false),
-        renderInteraction3dInspector(hostElement, targetComponent, editorOptions)
-    }),
-    houseActionsElement.append(viewEditingToggleButton),
-    viewSection.append(houseActionsElement),
-    viewSection.append(cancelViewEditingButton, viewStatusElement)
+            },
+            editorOptions,
+          )
+      } else activeView.setViewEditing!(true), renderInteraction3dInspector(hostElement, targetComponent, editorOptions)
+    } catch (viewEditingError: any) {
+      ;(viewStatusElement.hidden = false), (viewStatusElement.textContent = viewEditingError.message)
+    } finally {
+      viewEditingToggleButton.disabled = false
+    }
+  })
+  cancelViewEditingButton.addEventListener('click', () => {
+    getInteraction3dEditorView!(targetComponent.id)?.setViewEditing?.(false),
+      renderInteraction3dInspector(hostElement, targetComponent, editorOptions)
+  })
+  houseActionsElement.append(viewEditingToggleButton)
+  viewSection.append(houseActionsElement)
+  viewSection.append(cancelViewEditingButton, viewStatusElement)
   const viewOptionsElement = createElement('div', 'i3d-view-options')
-  ;(viewOptionsElement.hidden = !isViewEditing), viewSection.append(viewOptionsElement)
+  viewOptionsElement.hidden = !isViewEditing
+  viewSection.append(viewOptionsElement)
   const viewCamera = editorView?.viewCamera || properties.camera || {},
     executeViewCommand = async (commandName: any, commandValue: any) => {
       try {
         const currentEditorView = getInteraction3dEditorView(targetComponent.id)
         if (!currentEditorView?.viewEditing) return
-        await currentEditorView.viewCommand(commandName, commandValue),
-          renderInteraction3dInspector(hostElement, targetComponent, editorOptions)
+        await currentEditorView.viewCommand(commandName, commandValue)
+        renderInteraction3dInspector(hostElement, targetComponent, editorOptions)
       } catch (viewCommandError: any) {
-        ;(viewStatusElement.hidden = false), (viewStatusElement.textContent = viewCommandError.message)
+        viewStatusElement.hidden = false
+        viewStatusElement.textContent = viewCommandError.message
       }
     }
   ;((groupLabel, commandKey, groupOptions, activeOptionValue) => {
     const projectionControlElement = createElement('div', 'navigation-property-control'),
       projectionOptionsElement = createElement('div', 'navigation-segmented-options')
-    projectionOptionsElement.setAttribute('role', 'group'),
-      projectionOptionsElement.setAttribute('aria-label', '3D ' + groupLabel)
+    projectionOptionsElement.setAttribute('role', 'group')
+    projectionOptionsElement.setAttribute('aria-label', '3D ' + groupLabel)
     for (const [optionValue, optionLabel] of groupOptions) {
       const optionButton = createElement('button', '', optionLabel)
-      ;(optionButton.type = 'button'),
-        (optionButton.disabled = !isViewEditing),
-        optionButton.classList.toggle('active', optionValue === activeOptionValue),
-        optionButton.setAttribute('aria-pressed', String(optionValue === activeOptionValue)),
-        optionButton.addEventListener('click', () => void executeViewCommand(commandKey, optionValue)),
-        projectionOptionsElement.append(optionButton)
+      optionButton.type = 'button'
+      optionButton.disabled = !isViewEditing
+      optionButton.classList.toggle('active', optionValue === activeOptionValue)
+      optionButton.setAttribute('aria-pressed', String(optionValue === activeOptionValue))
+      optionButton.addEventListener('click', () => void executeViewCommand(commandKey, optionValue))
+      projectionOptionsElement.append(optionButton)
     }
-    projectionControlElement.append(createElement('span', '', groupLabel), projectionOptionsElement),
-      viewOptionsElement.append(projectionControlElement)
+    projectionControlElement.append(createElement('span', '', groupLabel), projectionOptionsElement)
+    viewOptionsElement.append(projectionControlElement)
   })(
     '投影',
     'projection',
@@ -1300,12 +1317,12 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     step: '1',
     value: String(Math.round(viewCamera.focalLength || 50)),
     disabled: !isViewEditing || viewCamera.mode !== 'perspective',
-  }),
-    focalLengthInput.addEventListener('change', () => {
-      Number.isFinite(focalLengthInput.valueAsNumber) &&
-        executeViewCommand('focal-length', Math.max(18, Math.min(120, focalLengthInput.valueAsNumber)))
-    }),
-    createLabeledField(viewOptionsElement, '焦段（mm）', focalLengthInput)
+  })
+  focalLengthInput.addEventListener('change', () => {
+    Number.isFinite(focalLengthInput.valueAsNumber) &&
+      executeViewCommand('focal-length', Math.max(18, Math.min(120, focalLengthInput.valueAsNumber)))
+  })
+  createLabeledField(viewOptionsElement, '焦段（mm）', focalLengthInput)
   const navigationSection = createSection('导航位置')
   /** 舞台拖完抛回的位置：写回与下面输入框同一份 navigation 配置，并把输入框同步成新值。 */
   function applyDraggedNavigationPosition(editEvent: any) {
@@ -1336,17 +1353,17 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       isNavigationEditing ? 'primary' : '',
       isNavigationEditing ? '完成调整' : '在画布上拖拽调整',
     )
-  ;(dragNavigationButton.type = 'button'),
-    (dragNavigationButton.disabled = !properties.sceneId || isViewEditing),
-    dragNavigationButton.setAttribute('aria-pressed', String(isNavigationEditing))
+  dragNavigationButton.type = 'button'
+  dragNavigationButton.disabled = !properties.sceneId || isViewEditing
+  dragNavigationButton.setAttribute('aria-pressed', String(isNavigationEditing))
   const dragNavigationNoteElement = createElement('p', 'inspector-section-note')
-  ;(dragNavigationNoteElement.hidden = !isNavigationEditing),
-    (dragNavigationNoteElement.textContent =
-      '在画布上拖动分类栏或楼层栏即可调整位置，松手后会写进下面的横向 / 纵向百分比；再点一次上方按钮结束调整。')
+  dragNavigationNoteElement.hidden = !isNavigationEditing
+  dragNavigationNoteElement.textContent =
+    '在画布上拖动分类栏或楼层栏即可调整位置，松手后会写进下面的横向 / 纵向百分比；再点一次上方按钮结束调整。'
 
   const dragNavigationRowElement = createElement('div', 'i3d-navigation-drag-row')
-  dragNavigationRowElement.append(dragNavigationButton),
-    navigationSection.append(dragNavigationRowElement, dragNavigationNoteElement)
+  dragNavigationRowElement.append(dragNavigationButton)
+  navigationSection.append(dragNavigationRowElement, dragNavigationNoteElement)
   dragNavigationButton.addEventListener('click', async () => {
     dragNavigationButton.disabled = true
     try {
@@ -1357,8 +1374,8 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       activeView.setNavigationEditing!(!activeView.navigationEditing)
       renderInteraction3dInspector(hostElement, targetComponent, editorOptions)
     } catch (navigationEditingError: any) {
-      ;(dragNavigationNoteElement.hidden = false),
-        (dragNavigationNoteElement.textContent = navigationEditingError.message)
+      dragNavigationNoteElement.hidden = false
+      dragNavigationNoteElement.textContent = navigationEditingError.message
     } finally {
       dragNavigationButton.disabled = false
     }
@@ -1401,27 +1418,23 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         step: '1',
         value: String(navigationSettings[navigationGroupKey][axisKey]),
         disabled: isViewEditing,
-      }),
-        navigationAxisInput.addEventListener('change', () => {
-          isViewEditing ||
-            (Number.isFinite(navigationAxisInput.valueAsNumber) &&
-              ((navigationSettings[navigationGroupKey][axisKey] = Math.max(
-                0,
-                Math.min(100, navigationAxisInput.valueAsNumber),
-              )),
-              commitChange({
-                properties: {
-                  navigation: structuredClone(navigationSettings),
-                },
-              })),
-            (navigationAxisInput.value = String(navigationSettings[navigationGroupKey][axisKey])))
-        }),
-        createLabeledField(
-          navigationGroupElement,
-          '' + navigationGroupLabel + axisLabel + '（%）',
-          navigationAxisInput,
-        ),
-        positionInputRefs.push([navigationAxisInput, navigationGroupKey, axisKey])
+      })
+      navigationAxisInput.addEventListener('change', () => {
+        isViewEditing ||
+          (Number.isFinite(navigationAxisInput.valueAsNumber) &&
+            ((navigationSettings[navigationGroupKey][axisKey] = Math.max(
+              0,
+              Math.min(100, navigationAxisInput.valueAsNumber),
+            )),
+            commitChange({
+              properties: {
+                navigation: structuredClone(navigationSettings),
+              },
+            })),
+          (navigationAxisInput.value = String(navigationSettings[navigationGroupKey][axisKey])))
+      })
+      createLabeledField(navigationGroupElement, '' + navigationGroupLabel + axisLabel + '（%）', navigationAxisInput)
+      positionInputRefs.push([navigationAxisInput, navigationGroupKey, axisKey])
     }
   }
   const navigationScaleRowElement = createElement('div', 'i3d-finishing-row')
@@ -1440,21 +1453,21 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       step: '5',
       value: String(Math.round((navigationSettings[scaleGroupKey].scale ?? 1) * 100)),
       disabled: isViewEditing,
-    }),
-      navigationScaleInput.addEventListener('change', () => {
-        isViewEditing ||
-          (Number.isFinite(navigationScaleInput.valueAsNumber) &&
-            ((navigationSettings[scaleGroupKey].scale =
-              Math.max(50, Math.min(1000, navigationScaleInput.valueAsNumber)) / 100),
-            commitChange({
-              properties: {
-                navigation: structuredClone(navigationSettings),
-              },
-            })),
-          (navigationScaleInput.value = String(Math.round((navigationSettings[scaleGroupKey].scale ?? 1) * 100))))
-      }),
-      createLabeledField(navigationScaleRowElement, scaleGroupLabel + '缩放（%）', navigationScaleInput),
-      scaleInputRefs.push(navigationScaleInput)
+    })
+    navigationScaleInput.addEventListener('change', () => {
+      isViewEditing ||
+        (Number.isFinite(navigationScaleInput.valueAsNumber) &&
+          ((navigationSettings[scaleGroupKey].scale =
+            Math.max(50, Math.min(1000, navigationScaleInput.valueAsNumber)) / 100),
+          commitChange({
+            properties: {
+              navigation: structuredClone(navigationSettings),
+            },
+          })),
+        (navigationScaleInput.value = String(Math.round((navigationSettings[scaleGroupKey].scale ?? 1) * 100))))
+    })
+    createLabeledField(navigationScaleRowElement, scaleGroupLabel + '缩放（%）', navigationScaleInput)
+    scaleInputRefs.push(navigationScaleInput)
   }
   const navigationFontRowElement = createElement('div', 'i3d-finishing-row')
   navigationSection.append(navigationFontRowElement)
@@ -1470,44 +1483,45 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   })
   navigationFontSizeInput.addEventListener('change', () => {
     if (isViewEditing) return
-    if (Number.isFinite(navigationFontSizeInput.valueAsNumber))
-      (navigationSettings.floors.fontSize = Math.max(8, Math.min(48, navigationFontSizeInput.valueAsNumber))),
-        commitChange({
-          properties: {
-            navigation: structuredClone(navigationSettings),
-          },
-        })
+    if (Number.isFinite(navigationFontSizeInput.valueAsNumber)) {
+      navigationSettings.floors.fontSize = Math.max(8, Math.min(48, navigationFontSizeInput.valueAsNumber))
+      commitChange({
+        properties: {
+          navigation: structuredClone(navigationSettings),
+        },
+      })
+    }
     navigationFontSizeInput.value = String(navigationSettings.floors.fontSize)
   })
   createLabeledField(navigationFontRowElement, '楼层栏字体大小（px）', navigationFontSizeInput)
   const resetNavigationButton = createElement('button', 'secondary-button', '恢复默认位置与大小')
-  ;(resetNavigationButton.type = 'button'),
-    (resetNavigationButton.disabled = isViewEditing),
-    resetNavigationButton.addEventListener('click', () => {
-      if (!isViewEditing) {
-        Object.assign(navigationSettings, {
-          categories: {
-            x: 50,
-            y: 94,
-          },
-          floors: {
-            x: 96,
-            y: 50,
-            fontSize: 12,
-          },
-        })
-        for (const [positionAxisControl, positionGroupKey, positionAxisKey] of positionInputRefs)
-          positionAxisControl.value = String(navigationSettings[positionGroupKey][positionAxisKey])
-        for (const scaleControl of scaleInputRefs) scaleControl.value = '100'
-        navigationFontSizeInput.value = '12'
-        commitChange({
-          properties: {
-            navigation: structuredClone(navigationSettings),
-          },
-        })
-      }
-    }),
-    navigationSection.append(resetNavigationButton)
+  resetNavigationButton.type = 'button'
+  resetNavigationButton.disabled = isViewEditing
+  resetNavigationButton.addEventListener('click', () => {
+    if (!isViewEditing) {
+      Object.assign(navigationSettings, {
+        categories: {
+          x: 50,
+          y: 94,
+        },
+        floors: {
+          x: 96,
+          y: 50,
+          fontSize: 12,
+        },
+      })
+      for (const [positionAxisControl, positionGroupKey, positionAxisKey] of positionInputRefs)
+        positionAxisControl.value = String(navigationSettings[positionGroupKey][positionAxisKey])
+      for (const scaleControl of scaleInputRefs) scaleControl.value = '100'
+      navigationFontSizeInput.value = '12'
+      commitChange({
+        properties: {
+          navigation: structuredClone(navigationSettings),
+        },
+      })
+    }
+  })
+  navigationSection.append(resetNavigationButton)
   const behaviorSection = createSection('交互行为')
   let behaviorScope = properties.behaviorScope === 'page' ? 'page' : 'global'
   const behaviorPageOptions = [
@@ -1543,34 +1557,36 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   Object.assign(behaviorScopeSelect, {
     name: 'i3d-behavior-scope',
     disabled: isViewEditing,
-  }),
-    behaviorScopeSelect.setAttribute('aria-label', '交互行为设置范围')
+  })
+  behaviorScopeSelect.setAttribute('aria-label', '交互行为设置范围')
   for (const [scopeValue, scopeLabel] of [
     ['global', '全部页面'],
     ['page', '单页面'],
   ]) {
     const scopeOptionElement = createElement('option', '', scopeLabel)
-    ;(scopeOptionElement.value = scopeValue), behaviorScopeSelect.append(scopeOptionElement)
+    scopeOptionElement.value = scopeValue
+    behaviorScopeSelect.append(scopeOptionElement)
   }
-  ;(behaviorScopeSelect.value = behaviorScope),
-    Object.assign(behaviorPageSelect, {
-      name: 'i3d-behavior-page',
-      disabled: isViewEditing,
-    }),
-    behaviorPageSelect.setAttribute('aria-label', '交互设置页面')
+  behaviorScopeSelect.value = behaviorScope
+  Object.assign(behaviorPageSelect, {
+    name: 'i3d-behavior-page',
+    disabled: isViewEditing,
+  })
+  behaviorPageSelect.setAttribute('aria-label', '交互设置页面')
   for (const [pageValue, pageLabel] of behaviorPageOptions) {
     const pageOptionElement = createElement('option', '', pageLabel)
-    ;(pageOptionElement.value = pageValue), behaviorPageSelect.append(pageOptionElement)
+    pageOptionElement.value = pageValue
+    behaviorPageSelect.append(pageOptionElement)
   }
   behaviorPageSelect.value = behaviorPage
   const behaviorPageRowElement = createElement('div')
-  behaviorPageRowElement.append(behaviorPageSelect),
-    (behaviorPageRowElement.hidden = behaviorScope !== 'page'),
-    behaviorScopeRowElement.append(behaviorScopeSelect, behaviorPageRowElement),
-    behaviorSection.append(behaviorScopeRowElement),
-    behaviorSection.append(
-      createElement('p', 'inspector-section-note', '以下设置统一应用于所选范围；单页面未单独设置的参数沿用全部页面。'),
-    )
+  behaviorPageRowElement.append(behaviorPageSelect)
+  behaviorPageRowElement.hidden = behaviorScope !== 'page'
+  behaviorScopeRowElement.append(behaviorScopeSelect, behaviorPageRowElement)
+  behaviorSection.append(behaviorScopeRowElement)
+  behaviorSection.append(
+    createElement('p', 'inspector-section-note', '以下设置统一应用于所选范围；单页面未单独设置的参数沿用全部页面。'),
+  )
   const commitBehavior = (behaviorField: any, behaviorValue: any) => {
       if (!isViewEditing) {
         if (behaviorScope === 'page') {
@@ -1586,18 +1602,18 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
                       : pageBehaviorValue || {}),
                     ...behaviorValue,
                   }
-          ;(pageBehaviors = {
+          pageBehaviors = {
             ...pageBehaviors,
             [behaviorPage]: {
               ...pageBehaviors[behaviorPage],
               [behaviorField]: nextPageBehaviorValue,
             },
-          }),
-            commitChange({
-              properties: {
-                pageBehaviors: pageBehaviors,
-              },
-            })
+          }
+          commitChange({
+            properties: {
+              pageBehaviors: pageBehaviors,
+            },
+          })
         } else {
           const nextGlobalBehaviorValue =
             typeof behaviorValue == 'boolean'
@@ -1611,15 +1627,15 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
                   )[behaviorField],
                   ...behaviorValue,
                 }
-          ;(draftProperties = {
+          draftProperties = {
             ...draftProperties,
             [behaviorField]: nextGlobalBehaviorValue,
-          }),
-            commitChange({
-              properties: {
-                [behaviorField]: nextGlobalBehaviorValue,
-              },
-            })
+          }
+          commitChange({
+            properties: {
+              [behaviorField]: nextGlobalBehaviorValue,
+            },
+          })
         }
       }
     },
@@ -1646,37 +1662,38 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
             : {}),
         },
       }))
-  }),
-    behaviorPageSelect.addEventListener('change', () => {
-      ;(behaviorPage = behaviorPageSelect.value),
-        (hostElement.dataset.behaviorPage = behaviorPage),
-        syncBehaviorControls()
-    })
+  })
+  behaviorPageSelect.addEventListener('change', () => {
+    ;(behaviorPage = behaviorPageSelect.value),
+      (hostElement.dataset.behaviorPage = behaviorPage),
+      syncBehaviorControls()
+  })
   const rotationControlElement = createElement('div', 'navigation-property-control'),
     rotationOptionsElement = createElement('div', 'navigation-segmented-options three-columns')
-  rotationOptionsElement.setAttribute('role', 'group'), rotationOptionsElement.setAttribute('aria-label', '3D 旋转方式')
+  rotationOptionsElement.setAttribute('role', 'group')
+  rotationOptionsElement.setAttribute('aria-label', '3D 旋转方式')
   for (const [rotationModeValue, rotationModeLabel] of [
     ['free', '自由'],
     ['horizontal', '仅左右'],
     ['vertical', '仅上下'],
   ]) {
     const rotationModeButton = createElement('button', '', rotationModeLabel)
-    ;(rotationModeButton.type = 'button'),
-      (rotationModeButton.disabled = isViewEditing),
-      (rotationModeButton.dataset.rotationMode = rotationModeValue)
+    rotationModeButton.type = 'button'
+    rotationModeButton.disabled = isViewEditing
+    rotationModeButton.dataset.rotationMode = rotationModeValue
     const isActiveRotationMode = resolveCurrentBehavior().interaction.rotationMode === rotationModeValue
-    rotationModeButton.classList.toggle('active', isActiveRotationMode),
-      rotationModeButton.setAttribute('aria-pressed', String(isActiveRotationMode)),
-      rotationModeButton.addEventListener('click', () => {
-        commitBehavior('interaction', {
-          rotationMode: rotationModeValue,
-        }),
-          syncBehaviorControls()
+    rotationModeButton.classList.toggle('active', isActiveRotationMode)
+    rotationModeButton.setAttribute('aria-pressed', String(isActiveRotationMode))
+    rotationModeButton.addEventListener('click', () => {
+      commitBehavior('interaction', {
+        rotationMode: rotationModeValue,
       }),
-      rotationOptionsElement.append(rotationModeButton)
+        syncBehaviorControls()
+    })
+    rotationOptionsElement.append(rotationModeButton)
   }
-  rotationControlElement.append(createElement('span', '', '旋转方式'), rotationOptionsElement),
-    behaviorSection.append(rotationControlElement)
+  rotationControlElement.append(createElement('span', '', '旋转方式'), rotationOptionsElement)
+  behaviorSection.append(rotationControlElement)
   appendViewGesturesControl(behaviorSection, createElement, properties, isViewEditing, commitChange)
   const autoRotateSection = createSection('自动旋转'),
     autoRotateSettings = {
@@ -1689,41 +1706,41 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     type: 'checkbox',
     checked: autoRotateSettings.enabled,
     disabled: isViewEditing,
-  }),
-    autoRotateToggleLabel.append(createElement('span', '', '开启自动旋转'), autoRotateEnabledInput)
+  })
+  autoRotateToggleLabel.append(createElement('span', '', '开启自动旋转'), autoRotateEnabledInput)
   const autoRotateFieldsElement = createElement('div', 'inspector-grid two-columns')
   autoRotateFieldsElement.hidden = !autoRotateSettings.enabled
   const autoRotateRowElement = createElement('div', 'i3d-auto-rotate-row'),
     autoRotateDirectionOptionsElement = createElement('div', 'navigation-segmented-options')
-  autoRotateDirectionOptionsElement.setAttribute('role', 'group'),
-    autoRotateDirectionOptionsElement.setAttribute('aria-label', '自动旋转方向')
+  autoRotateDirectionOptionsElement.setAttribute('role', 'group')
+  autoRotateDirectionOptionsElement.setAttribute('aria-label', '自动旋转方向')
   for (const [directionValue, directionLabel] of [
     ['clockwise', '顺时针'],
     ['counterclockwise', '逆时针'],
   ]) {
     const directionButton = createElement('button', '', directionLabel)
-    ;(directionButton.type = 'button'),
-      (directionButton.disabled = isViewEditing),
-      (directionButton.dataset.direction = directionValue),
-      directionButton.classList.toggle('active', autoRotateSettings.direction === directionValue),
-      directionButton.setAttribute('aria-pressed', String(autoRotateSettings.direction === directionValue)),
-      directionButton.addEventListener('click', () => {
-        if (!(isViewEditing || autoRotateSettings.direction === directionValue)) {
-          autoRotateSettings.direction = directionValue
-          for (const siblingDirectionButton of autoRotateDirectionOptionsElement.children) {
-            const isActiveDirection = siblingDirectionButton === directionButton
-            siblingDirectionButton.classList.toggle('active', isActiveDirection),
-              siblingDirectionButton.setAttribute('aria-pressed', String(isActiveDirection))
-          }
-          commitBehavior('autoRotate', {
-            direction: autoRotateSettings.direction,
-          })
+    directionButton.type = 'button'
+    directionButton.disabled = isViewEditing
+    directionButton.dataset.direction = directionValue
+    directionButton.classList.toggle('active', autoRotateSettings.direction === directionValue)
+    directionButton.setAttribute('aria-pressed', String(autoRotateSettings.direction === directionValue))
+    directionButton.addEventListener('click', () => {
+      if (!(isViewEditing || autoRotateSettings.direction === directionValue)) {
+        autoRotateSettings.direction = directionValue
+        for (const siblingDirectionButton of autoRotateDirectionOptionsElement.children) {
+          const isActiveDirection = siblingDirectionButton === directionButton
+          siblingDirectionButton.classList.toggle('active', isActiveDirection),
+            siblingDirectionButton.setAttribute('aria-pressed', String(isActiveDirection))
         }
-      }),
-      autoRotateDirectionOptionsElement.append(directionButton)
+        commitBehavior('autoRotate', {
+          direction: autoRotateSettings.direction,
+        })
+      }
+    })
+    autoRotateDirectionOptionsElement.append(directionButton)
   }
-  autoRotateRowElement.append(autoRotateToggleLabel, autoRotateDirectionOptionsElement),
-    autoRotateSection.append(autoRotateRowElement, autoRotateFieldsElement)
+  autoRotateRowElement.append(autoRotateToggleLabel, autoRotateDirectionOptionsElement)
+  autoRotateSection.append(autoRotateRowElement, autoRotateFieldsElement)
   const createAutoRotateField = (
     autoRotateFieldLabel: any,
     settingKey: any,
@@ -1740,23 +1757,23 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       name: 'i3d-auto-rotate-' + settingKey,
       value: String(autoRotateSettings[settingKey]),
       disabled: isViewEditing || !autoRotateSettings.enabled,
-    }),
-      autoRotateInput.addEventListener('change', () => {
-        const typedSettingValue = autoRotateInput.valueAsNumber
-        Number.isFinite(typedSettingValue) &&
-          ((autoRotateSettings[settingKey] = Math.max(
-            minBound,
-            Math.min(maxBound, settingKey === 'idleSeconds' ? Math.round(typedSettingValue) : typedSettingValue),
-          )),
-          commitBehavior('autoRotate', {
-            [settingKey]: autoRotateSettings[settingKey],
-          })),
-          (autoRotateInput.value = String(autoRotateSettings[settingKey]))
-      }),
-      createLabeledField(autoRotateFieldsElement, autoRotateFieldLabel, autoRotateInput)
+    })
+    autoRotateInput.addEventListener('change', () => {
+      const typedSettingValue = autoRotateInput.valueAsNumber
+      Number.isFinite(typedSettingValue) &&
+        ((autoRotateSettings[settingKey] = Math.max(
+          minBound,
+          Math.min(maxBound, settingKey === 'idleSeconds' ? Math.round(typedSettingValue) : typedSettingValue),
+        )),
+        commitBehavior('autoRotate', {
+          [settingKey]: autoRotateSettings[settingKey],
+        })),
+        (autoRotateInput.value = String(autoRotateSettings[settingKey]))
+    })
+    createLabeledField(autoRotateFieldsElement, autoRotateFieldLabel, autoRotateInput)
   }
-  createAutoRotateField('等待时间（秒）', 'idleSeconds', 1, 3600, 1),
-    createAutoRotateField('旋转速度（°/秒）', 'speed', 0.5, 30, 0.5)
+  createAutoRotateField('等待时间（秒）', 'idleSeconds', 1, 3600, 1)
+  createAutoRotateField('旋转速度（°/秒）', 'speed', 0.5, 30, 0.5)
   const returnToDefaultLabel = createElement('label', 'i3d-setting-toggle i3d-view-toggle i3d-return-default'),
     returnToDefaultInput = createElement('input')
   Object.assign(returnToDefaultInput, {
@@ -1764,25 +1781,25 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     type: 'checkbox',
     checked: autoRotateSettings.returnToDefault,
     disabled: isViewEditing || !autoRotateSettings.enabled,
-  }),
-    returnToDefaultLabel.append(createElement('span', '', '旋转前回到默认视角'), returnToDefaultInput),
-    returnToDefaultInput.addEventListener('change', () => {
-      returnToDefaultInput.disabled ||
-        ((autoRotateSettings.returnToDefault = returnToDefaultInput.checked),
-        commitBehavior('autoRotate', {
-          returnToDefault: autoRotateSettings.returnToDefault,
-        }))
-    }),
-    autoRotateEnabledInput.addEventListener('change', () => {
-      if (!isViewEditing) {
-        ;(autoRotateSettings.enabled = autoRotateEnabledInput.checked),
-          (autoRotateFieldsElement.hidden = !autoRotateSettings.enabled),
-          (returnToDefaultInput.disabled = isViewEditing || !autoRotateSettings.enabled)
-        for (const autoRotateChildInput of autoRotateFieldsElement.querySelectorAll('input'))
-          autoRotateChildInput.disabled = isViewEditing || !autoRotateSettings.enabled
-        commitBehaviorEnabled('autoRotate', autoRotateSettings.enabled)
-      }
-    })
+  })
+  returnToDefaultLabel.append(createElement('span', '', '旋转前回到默认视角'), returnToDefaultInput)
+  returnToDefaultInput.addEventListener('change', () => {
+    returnToDefaultInput.disabled ||
+      ((autoRotateSettings.returnToDefault = returnToDefaultInput.checked),
+      commitBehavior('autoRotate', {
+        returnToDefault: autoRotateSettings.returnToDefault,
+      }))
+  })
+  autoRotateEnabledInput.addEventListener('change', () => {
+    if (!isViewEditing) {
+      ;(autoRotateSettings.enabled = autoRotateEnabledInput.checked),
+        (autoRotateFieldsElement.hidden = !autoRotateSettings.enabled),
+        (returnToDefaultInput.disabled = isViewEditing || !autoRotateSettings.enabled)
+      for (const autoRotateChildInput of autoRotateFieldsElement.querySelectorAll('input'))
+        autoRotateChildInput.disabled = isViewEditing || !autoRotateSettings.enabled
+      commitBehaviorEnabled('autoRotate', autoRotateSettings.enabled)
+    }
+  })
   const idleExitSection = createSection('闲置退出聚焦'),
     idleExitSettings = {
       ...resolveCurrentBehavior().idleExitFocus,
@@ -1794,8 +1811,8 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     type: 'checkbox',
     checked: idleExitSettings.enabled,
     disabled: isViewEditing,
-  }),
-    idleExitToggleLabel.append(createElement('span', '', '无操作时自动退出'), idleExitEnabledInput)
+  })
+  idleExitToggleLabel.append(createElement('span', '', '无操作时自动退出'), idleExitEnabledInput)
   const idleExitFieldsElement = createElement('div', 'inspector-grid')
   idleExitFieldsElement.hidden = !idleExitSettings.enabled
   const idleExitSecondsInput = createElement('input')
@@ -1807,26 +1824,26 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     step: '1',
     value: String(idleExitSettings.idleSeconds),
     disabled: isViewEditing || !idleExitSettings.enabled,
-  }),
-    idleExitSecondsInput.addEventListener('change', () => {
-      idleExitSecondsInput.disabled ||
-        (Number.isFinite(idleExitSecondsInput.valueAsNumber) &&
-          ((idleExitSettings.idleSeconds = Math.max(1, Math.min(3600, Math.round(idleExitSecondsInput.valueAsNumber)))),
-          commitBehavior('idleExitFocus', {
-            idleSeconds: idleExitSettings.idleSeconds,
-          })),
-        (idleExitSecondsInput.value = String(idleExitSettings.idleSeconds)))
-    }),
-    idleExitSecondsInput.setAttribute('aria-label', '闲置退出聚焦等待秒数'),
-    createLabeledField(idleExitFieldsElement, '等待时间（秒）', idleExitSecondsInput),
-    idleExitEnabledInput.addEventListener('change', () => {
-      idleExitEnabledInput.disabled ||
-        ((idleExitSettings.enabled = idleExitEnabledInput.checked),
-        (idleExitFieldsElement.hidden = !idleExitSettings.enabled),
-        (idleExitSecondsInput.disabled = isViewEditing || !idleExitSettings.enabled),
-        commitBehaviorEnabled('idleExitFocus', idleExitSettings.enabled))
-    }),
-    idleExitSection.append(idleExitToggleLabel, idleExitFieldsElement)
+  })
+  idleExitSecondsInput.addEventListener('change', () => {
+    idleExitSecondsInput.disabled ||
+      (Number.isFinite(idleExitSecondsInput.valueAsNumber) &&
+        ((idleExitSettings.idleSeconds = Math.max(1, Math.min(3600, Math.round(idleExitSecondsInput.valueAsNumber)))),
+        commitBehavior('idleExitFocus', {
+          idleSeconds: idleExitSettings.idleSeconds,
+        })),
+      (idleExitSecondsInput.value = String(idleExitSettings.idleSeconds)))
+  })
+  idleExitSecondsInput.setAttribute('aria-label', '闲置退出聚焦等待秒数')
+  createLabeledField(idleExitFieldsElement, '等待时间（秒）', idleExitSecondsInput)
+  idleExitEnabledInput.addEventListener('change', () => {
+    idleExitEnabledInput.disabled ||
+      ((idleExitSettings.enabled = idleExitEnabledInput.checked),
+      (idleExitFieldsElement.hidden = !idleExitSettings.enabled),
+      (idleExitSecondsInput.disabled = isViewEditing || !idleExitSettings.enabled),
+      commitBehaviorEnabled('idleExitFocus', idleExitSettings.enabled))
+  })
+  idleExitSection.append(idleExitToggleLabel, idleExitFieldsElement)
   const iconVisibilitySection = createSection('图标显示')
   iconVisibilitySection.classList.add('i3d-icon-visibility-row')
   const idleHideIconsSettings = {
@@ -1839,8 +1856,8 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     type: 'checkbox',
     checked: idleHideIconsSettings.enabled,
     disabled: isViewEditing,
-  }),
-    hideIconsToggleLabel.append(createElement('span', '', '闲置后隐藏图标'), hideIconsEnabledInput)
+  })
+  hideIconsToggleLabel.append(createElement('span', '', '闲置后隐藏图标'), hideIconsEnabledInput)
   const hideIconsFieldsElement = createElement('div', 'inspector-grid')
   hideIconsFieldsElement.hidden = !idleHideIconsSettings.enabled
   const hideIconsSecondsInput = createElement('input')
@@ -1852,28 +1869,28 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     step: '1',
     value: String(idleHideIconsSettings.idleSeconds),
     disabled: isViewEditing || !idleHideIconsSettings.enabled,
-  }),
-    hideIconsSecondsInput.addEventListener('change', () => {
-      Number.isFinite(hideIconsSecondsInput.valueAsNumber) &&
-        ((idleHideIconsSettings.idleSeconds = Math.max(
-          1,
-          Math.min(3600, Math.round(hideIconsSecondsInput.valueAsNumber)),
-        )),
-        commitBehavior('idleHideIcons', {
-          idleSeconds: idleHideIconsSettings.idleSeconds,
-        })),
-        (hideIconsSecondsInput.value = String(idleHideIconsSettings.idleSeconds))
-    }),
-    hideIconsSecondsInput.setAttribute('aria-label', '隐藏图标等待秒数'),
-    createLabeledField(hideIconsFieldsElement, '等待时间（秒）', hideIconsSecondsInput),
-    hideIconsEnabledInput.addEventListener('change', () => {
-      isViewEditing ||
-        ((idleHideIconsSettings.enabled = hideIconsEnabledInput.checked),
-        (hideIconsFieldsElement.hidden = !idleHideIconsSettings.enabled),
-        (hideIconsSecondsInput.disabled = isViewEditing || !idleHideIconsSettings.enabled),
-        commitBehaviorEnabled('idleHideIcons', idleHideIconsSettings.enabled))
-    }),
-    iconVisibilitySection.append(hideIconsToggleLabel, hideIconsFieldsElement)
+  })
+  hideIconsSecondsInput.addEventListener('change', () => {
+    Number.isFinite(hideIconsSecondsInput.valueAsNumber) &&
+      ((idleHideIconsSettings.idleSeconds = Math.max(
+        1,
+        Math.min(3600, Math.round(hideIconsSecondsInput.valueAsNumber)),
+      )),
+      commitBehavior('idleHideIcons', {
+        idleSeconds: idleHideIconsSettings.idleSeconds,
+      })),
+      (hideIconsSecondsInput.value = String(idleHideIconsSettings.idleSeconds))
+  })
+  hideIconsSecondsInput.setAttribute('aria-label', '隐藏图标等待秒数')
+  createLabeledField(hideIconsFieldsElement, '等待时间（秒）', hideIconsSecondsInput)
+  hideIconsEnabledInput.addEventListener('change', () => {
+    isViewEditing ||
+      ((idleHideIconsSettings.enabled = hideIconsEnabledInput.checked),
+      (hideIconsFieldsElement.hidden = !idleHideIconsSettings.enabled),
+      (hideIconsSecondsInput.disabled = isViewEditing || !idleHideIconsSettings.enabled),
+      commitBehaviorEnabled('idleHideIcons', idleHideIconsSettings.enabled))
+  })
+  iconVisibilitySection.append(hideIconsToggleLabel, hideIconsFieldsElement)
   const hideWhileRotatingLabel = createElement('label', 'i3d-setting-toggle i3d-view-toggle'),
     hideWhileRotatingInput = createElement('input')
   Object.assign(hideWhileRotatingInput, {
@@ -1881,94 +1898,96 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     name: 'i3d-hide-icons-rotating',
     checked: readBehaviorFlag('hideIconsWhileRotating'),
     disabled: isViewEditing,
-  }),
-    hideWhileRotatingInput.addEventListener('change', () =>
-      commitBehaviorEnabled('hideIconsWhileRotating', hideWhileRotatingInput.checked),
-    ),
-    hideWhileRotatingLabel.append(createElement('span', '', '旋转时隐藏图标'), hideWhileRotatingInput),
-    iconVisibilitySection.append(hideWhileRotatingLabel)
+  })
+  hideWhileRotatingInput.addEventListener('change', () =>
+    commitBehaviorEnabled('hideIconsWhileRotating', hideWhileRotatingInput.checked),
+  )
+  hideWhileRotatingLabel.append(createElement('span', '', '旋转时隐藏图标'), hideWhileRotatingInput)
+  iconVisibilitySection.append(hideWhileRotatingLabel)
   function syncBehaviorControls() {
     behaviorPageRowElement.hidden = behaviorScope !== 'page'
     const resolvedBehavior = resolveCurrentBehavior()
-    Object.assign(autoRotateSettings, resolvedBehavior.autoRotate),
-      Object.assign(idleExitSettings, resolvedBehavior.idleExitFocus),
-      Object.assign(idleHideIconsSettings, resolvedBehavior.idleHideIcons)
+    Object.assign(autoRotateSettings, resolvedBehavior.autoRotate)
+    Object.assign(idleExitSettings, resolvedBehavior.idleExitFocus)
+    Object.assign(idleHideIconsSettings, resolvedBehavior.idleHideIcons)
     for (const rotationOptionButton of rotationOptionsElement.children) {
       const isActiveRotationOption =
         rotationOptionButton.dataset.rotationMode === resolvedBehavior.interaction.rotationMode
-      rotationOptionButton.classList.toggle('active', isActiveRotationOption),
-        rotationOptionButton.setAttribute('aria-pressed', String(isActiveRotationOption))
+      rotationOptionButton.classList.toggle('active', isActiveRotationOption)
+      rotationOptionButton.setAttribute('aria-pressed', String(isActiveRotationOption))
     }
     for (const directionOptionButton of autoRotateDirectionOptionsElement.children) {
       const isActiveDirectionOption = directionOptionButton.dataset.direction === autoRotateSettings.direction
-      directionOptionButton.classList.toggle('active', isActiveDirectionOption),
-        directionOptionButton.setAttribute('aria-pressed', String(isActiveDirectionOption))
+      directionOptionButton.classList.toggle('active', isActiveDirectionOption)
+      directionOptionButton.setAttribute('aria-pressed', String(isActiveDirectionOption))
     }
     for (const autoRotateFieldInput of autoRotateFieldsElement.querySelectorAll('input'))
       autoRotateFieldInput.value = String(autoRotateSettings[autoRotateFieldInput.name.replace('i3d-auto-rotate-', '')])
-    ;(returnToDefaultInput.checked = autoRotateSettings.returnToDefault),
-      (idleExitEnabledInput.checked = idleExitSettings.enabled),
-      (idleExitSecondsInput.value = String(idleExitSettings.idleSeconds)),
-      (idleExitFieldsElement.hidden = !idleExitSettings.enabled),
-      (idleExitSecondsInput.disabled = isViewEditing || !idleExitSettings.enabled),
-      (hideIconsSecondsInput.value = String(idleHideIconsSettings.idleSeconds)),
-      (autoRotateEnabledInput.checked = autoRotateSettings.enabled),
-      (autoRotateFieldsElement.hidden = !autoRotateSettings.enabled),
-      (returnToDefaultInput.disabled = isViewEditing || !autoRotateSettings.enabled)
+    returnToDefaultInput.checked = autoRotateSettings.returnToDefault
+    idleExitEnabledInput.checked = idleExitSettings.enabled
+    idleExitSecondsInput.value = String(idleExitSettings.idleSeconds)
+    idleExitFieldsElement.hidden = !idleExitSettings.enabled
+    idleExitSecondsInput.disabled = isViewEditing || !idleExitSettings.enabled
+    hideIconsSecondsInput.value = String(idleHideIconsSettings.idleSeconds)
+    autoRotateEnabledInput.checked = autoRotateSettings.enabled
+    autoRotateFieldsElement.hidden = !autoRotateSettings.enabled
+    returnToDefaultInput.disabled = isViewEditing || !autoRotateSettings.enabled
     for (const autoRotateChildFieldInput of autoRotateFieldsElement.querySelectorAll('input'))
       autoRotateChildFieldInput.disabled = isViewEditing || !autoRotateSettings.enabled
-    ;(idleHideIconsSettings.enabled = readBehaviorFlag('idleHideIcons')),
-      (hideIconsEnabledInput.checked = idleHideIconsSettings.enabled),
-      (hideIconsFieldsElement.hidden = !idleHideIconsSettings.enabled),
-      (hideIconsSecondsInput.disabled = isViewEditing || !idleHideIconsSettings.enabled),
-      (hideWhileRotatingInput.checked = readBehaviorFlag('hideIconsWhileRotating'))
+    idleHideIconsSettings.enabled = readBehaviorFlag('idleHideIcons')
+    hideIconsEnabledInput.checked = idleHideIconsSettings.enabled
+    hideIconsFieldsElement.hidden = !idleHideIconsSettings.enabled
+    hideIconsSecondsInput.disabled = isViewEditing || !idleHideIconsSettings.enabled
+    hideWhileRotatingInput.checked = readBehaviorFlag('hideIconsWhileRotating')
   }
   const displaySection = createSection('画面显示')
   displaySection.classList.add('i3d-picture-settings')
   let lightingMode = normalizeInteraction3dLightingMode(properties.lightingMode, properties.lightingModeVersion)
   const lightingModeSelect = createElement('select')
-  ;(lightingModeSelect.name = 'i3d-lighting-mode'), lightingModeSelect.setAttribute('aria-label', '灯光模式')
+  lightingModeSelect.name = 'i3d-lighting-mode'
+  lightingModeSelect.setAttribute('aria-label', '灯光模式')
   for (const [lightingModeValue, lightingModeLabel] of INTERACTION3D_LIGHTING_MODES) {
     const lightingModeOptionElement = createElement('option', '', lightingModeLabel)
-    ;(lightingModeOptionElement.value = lightingModeValue), lightingModeSelect.append(lightingModeOptionElement)
+    lightingModeOptionElement.value = lightingModeValue
+    lightingModeSelect.append(lightingModeOptionElement)
   }
-  ;(lightingModeSelect.value = lightingMode),
-    createLabeledField(lightEffectsSection, '灯光模式', lightingModeSelect),
-    lightingModeSelect.addEventListener('change', async () => {
-      if (programmaticControlSet.has(lightingModeSelect)) return
-      const nextLightingMode = normalizeInteraction3dLightingMode(lightingModeSelect.value, 2)
-      if (nextLightingMode !== lightingMode) {
-        setControlValue(lightingModeSelect, lightingMode), (lightingModeSelect.disabled = true)
-        try {
-          if (
-            (await requestInteraction3dAccess(),
-            !(await confirmChangeWithWarning({
-              lightingMode: nextLightingMode,
-            })))
-          )
-            return
-          await editorOptions.onChange({
-            properties: {
-              lightingMode: nextLightingMode,
-              lightingModeVersion: 2,
-            },
-          }),
-            (lightingMode = nextLightingMode),
-            setControlValue(lightingModeSelect, nextLightingMode),
-            nextLightingMode === 'region' ? planRenderButton.remove() : lightEffectsSection.append(planRenderButton)
-        } catch (lightingModeError: any) {
-          setControlValue(lightingModeSelect, lightingMode), editorOptions.onError?.(lightingModeError)
-        } finally {
-          lightingModeSelect.disabled = isViewEditing
-        }
+  lightingModeSelect.value = lightingMode
+  createLabeledField(lightEffectsSection, '灯光模式', lightingModeSelect)
+  lightingModeSelect.addEventListener('change', async () => {
+    if (programmaticControlSet.has(lightingModeSelect)) return
+    const nextLightingMode = normalizeInteraction3dLightingMode(lightingModeSelect.value, 2)
+    if (nextLightingMode !== lightingMode) {
+      setControlValue(lightingModeSelect, lightingMode), (lightingModeSelect.disabled = true)
+      try {
+        if (
+          (await requestInteraction3dAccess(),
+          !(await confirmChangeWithWarning({
+            lightingMode: nextLightingMode,
+          })))
+        )
+          return
+        await editorOptions.onChange({
+          properties: {
+            lightingMode: nextLightingMode,
+            lightingModeVersion: 2,
+          },
+        }),
+          (lightingMode = nextLightingMode),
+          setControlValue(lightingModeSelect, nextLightingMode),
+          nextLightingMode === 'region' ? planRenderButton.remove() : lightEffectsSection.append(planRenderButton)
+      } catch (lightingModeError: any) {
+        setControlValue(lightingModeSelect, lightingMode), editorOptions.onError?.(lightingModeError)
+      } finally {
+        lightingModeSelect.disabled = isViewEditing
       }
-    }),
-    lightingMode !== 'region' && lightEffectsSection.append(planRenderButton),
-    INTERACTION3D_LIGHTING_MODES.length < 2 && lightEffectsSection.remove()
+    }
+  })
+  lightingMode !== 'region' && lightEffectsSection.append(planRenderButton)
+  INTERACTION3D_LIGHTING_MODES.length < 2 && lightEffectsSection.remove()
   const backgroundVisibilityControlElement = createElement('div', 'navigation-property-control'),
     backgroundVisibilityOptionsElement = createElement('div', 'navigation-segmented-options')
-  backgroundVisibilityOptionsElement.setAttribute('role', 'group'),
-    backgroundVisibilityOptionsElement.setAttribute('aria-label', '户型底图')
+  backgroundVisibilityOptionsElement.setAttribute('role', 'group')
+  backgroundVisibilityOptionsElement.setAttribute('aria-label', '户型底图')
   for (const [visibilityValue, visibilityLabel] of [
     [true, '显示'],
     [false, '隐藏'],
@@ -1976,54 +1995,59 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     const visibilityButton = createElement('button', '', visibilityLabel)
     visibilityButton.type = 'button'
     const isActiveVisibility = (properties.backgroundVisible !== false) === visibilityValue
-    visibilityButton.classList.toggle('active', isActiveVisibility),
-      visibilityButton.setAttribute('aria-pressed', String(isActiveVisibility)),
-      visibilityButton.addEventListener('click', () => {
-        isActiveVisibility ||
-          commitChange({
-            properties: {
-              backgroundVisible: visibilityValue,
-            },
-          })
-      }),
-      backgroundVisibilityOptionsElement.append(visibilityButton)
+    visibilityButton.classList.toggle('active', isActiveVisibility)
+    visibilityButton.setAttribute('aria-pressed', String(isActiveVisibility))
+    visibilityButton.addEventListener('click', () => {
+      isActiveVisibility ||
+        commitChange({
+          properties: {
+            backgroundVisible: visibilityValue,
+          },
+        })
+    })
+    backgroundVisibilityOptionsElement.append(visibilityButton)
   }
-  backgroundVisibilityControlElement.append(createElement('span', '', '户型底图'), backgroundVisibilityOptionsElement),
-    displaySection.append(backgroundVisibilityControlElement),
-    // 叶影与底图的联动不是一眼能看出来的，说明必须写在开关下面（上游同口径）。
-    displaySection.append(
-      createElement('p', 'inspector-section-note', '户型底图控制显示或隐藏；ALL 时叶影退向边缘，单层时叶影靠近。'),
-    )
+  backgroundVisibilityControlElement.append(createElement('span', '', '户型底图'), backgroundVisibilityOptionsElement)
+  displaySection.append(backgroundVisibilityControlElement)
+  // 叶影与底图的联动不是一眼能看出来的，说明必须写在开关下面（上游同口径）。
+  displaySection.append(
+    createElement('p', 'inspector-section-note', '户型底图控制显示或隐藏；ALL 时叶影退向边缘，单层时叶影靠近。'),
+  )
   const sceneStyleSelect = createElement('select')
-  ;(sceneStyleSelect.name = 'i3d-scene-style'), sceneStyleSelect.setAttribute('aria-label', '材质风格')
+  sceneStyleSelect.name = 'i3d-scene-style'
+  sceneStyleSelect.setAttribute('aria-label', '材质风格')
   for (const [styleValue, styleLabel] of SCENE_STYLES) {
     const styleOptionElement = createElement('option', '', styleLabel)
-    ;(styleOptionElement.value = styleValue), sceneStyleSelect.append(styleOptionElement)
+    styleOptionElement.value = styleValue
+    sceneStyleSelect.append(styleOptionElement)
   }
   const currentSceneStyle = normalizeSceneStyle(properties.sceneStyle)
   const isWarmWood = isWarmSceneStyle(currentSceneStyle)
-  ;(sceneStyleSelect.value = currentSceneStyle),
-    sceneStyleSelect.addEventListener('change', () => {
-      if (programmaticControlSet.has(sceneStyleSelect)) return
-      const sceneStyleValue = sceneStyleSelect.value
-      commitChange({
-        properties: {
-          sceneStyle: sceneStyleValue,
-        },
-      })
-    }),
-    createLabeledField(displaySection, '材质风格', sceneStyleSelect)
+  sceneStyleSelect.value = currentSceneStyle
+  sceneStyleSelect.addEventListener('change', () => {
+    if (programmaticControlSet.has(sceneStyleSelect)) return
+    const sceneStyleValue = sceneStyleSelect.value
+    commitChange({
+      properties: {
+        sceneStyle: sceneStyleValue,
+      },
+    })
+  })
+  createLabeledField(displaySection, '材质风格', sceneStyleSelect)
 
   // 材质主题：在「材质风格」之上再叠一层用户自定义覆盖。
   // 异步拉列表，拉不到就只留「跟随材质风格」——不能因为接口挂了让面板报错。
   const materialThemeSelect = createElement('select')
-  ;(materialThemeSelect.name = 'i3d-material-theme'), materialThemeSelect.setAttribute('aria-label', '材质主题')
+  materialThemeSelect.name = 'i3d-material-theme'
+  materialThemeSelect.setAttribute('aria-label', '材质主题')
   const applyMaterialThemeOptions = (themes: Array<{ id: string; name: string; revision: number }>) => {
     const followOption = createElement('option', '', '跟随材质风格')
-    ;(followOption.value = ''), materialThemeSelect.append(followOption)
+    followOption.value = ''
+    materialThemeSelect.append(followOption)
     for (const theme of themes) {
       const themeOption = createElement('option', '', `${theme.name}（r${theme.revision}）`)
-      ;(themeOption.value = theme.id), materialThemeSelect.append(themeOption)
+      themeOption.value = theme.id
+      materialThemeSelect.append(themeOption)
     }
     materialThemeSelect.value =
       typeof properties.materialThemeId === 'string' && themes.some((theme) => theme.id === properties.materialThemeId)
@@ -2047,10 +2071,12 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   })
   createLabeledField(displaySection, '材质主题', materialThemeSelect)
   const backgroundThemeSelect = createElement('select')
-  ;(backgroundThemeSelect.name = 'i3d-background-theme'), backgroundThemeSelect.setAttribute('aria-label', '背景主题')
+  backgroundThemeSelect.name = 'i3d-background-theme'
+  backgroundThemeSelect.setAttribute('aria-label', '背景主题')
   for (const [themeValue, themeLabel] of isWarmWood ? warmBackgroundChoices(currentSceneStyle) : BACKGROUND_THEMES) {
     const themeOptionElement = createElement('option', '', themeLabel)
-    ;(themeOptionElement.value = themeValue), backgroundThemeSelect.append(themeOptionElement)
+    themeOptionElement.value = themeValue
+    backgroundThemeSelect.append(themeOptionElement)
   }
   if (
     ((backgroundThemeSelect.value =
@@ -2077,19 +2103,19 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     supportsBackgroundMotion(currentSceneStyle))
   ) {
     const backgroundMotionToggle = createElement('input')
-    ;(backgroundMotionToggle.type = 'checkbox'),
-      (backgroundMotionToggle.name = 'i3d-background-motion'),
-      (backgroundMotionToggle.checked = properties.backgroundMotion !== false),
-      backgroundMotionToggle.setAttribute('aria-label', '背景动态'),
-      backgroundMotionToggle.addEventListener('change', () => {
-        commitChange({
-          properties: {
-            backgroundMotion: backgroundMotionToggle.checked,
-          },
-        })
-      }),
-      createLabeledField(displaySection, '背景动态', backgroundMotionToggle),
-      (backgroundMotionToggle.parentElement.className = 'i3d-setting-toggle i3d-view-toggle')
+    backgroundMotionToggle.type = 'checkbox'
+    backgroundMotionToggle.name = 'i3d-background-motion'
+    backgroundMotionToggle.checked = properties.backgroundMotion !== false
+    backgroundMotionToggle.setAttribute('aria-label', '背景动态')
+    backgroundMotionToggle.addEventListener('change', () => {
+      commitChange({
+        properties: {
+          backgroundMotion: backgroundMotionToggle.checked,
+        },
+      })
+    })
+    createLabeledField(displaySection, '背景动态', backgroundMotionToggle)
+    backgroundMotionToggle.parentElement.className = 'i3d-setting-toggle i3d-view-toggle'
   }
   backgroundThemeSelect.title = isWarmWood
     ? '随材质风格切换，亮区跟随当前楼层底部；ALL 时跟随最底层。'
@@ -2122,40 +2148,40 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     )
   // 这一组不显示标题：分组靠下面「天气实体 / 天气预览」两行自述。
   ;(weatherSection.children[0] as HTMLElement).hidden = true
-  ;(weatherEntityButton.type = 'button'),
-    (weatherEntityButton.name = 'i3d-weather-entity'),
-    (weatherEntityButton.title = weatherEntityId || '绑定天气实体'),
-    weatherEntityButton.setAttribute('aria-label', '绑定天气实体'),
-    createLabeledField(weatherSection, '天气实体', weatherEntityButton),
-    weatherEntityButton.addEventListener('click', async () => {
-      try {
-        await editorOptions.pickers?.entity?.({
-          trigger: weatherEntityButton,
-          current: weatherEntityId,
-          deviceKind: 'weather',
-          title: '绑定天气实体',
-          onSelect: (selectedWeatherEntityId: any, selectedWeatherEntity?: any) => {
-            getInteraction3dEditorView(targetComponent.id)?.closeWeatherPreview?.(),
-              commitChange({
-                properties: {
-                  weather: {
-                    entityId: selectedWeatherEntityId,
-                  },
+  weatherEntityButton.type = 'button'
+  weatherEntityButton.name = 'i3d-weather-entity'
+  weatherEntityButton.title = weatherEntityId || '绑定天气实体'
+  weatherEntityButton.setAttribute('aria-label', '绑定天气实体')
+  createLabeledField(weatherSection, '天气实体', weatherEntityButton)
+  weatherEntityButton.addEventListener('click', async () => {
+    try {
+      await editorOptions.pickers?.entity?.({
+        trigger: weatherEntityButton,
+        current: weatherEntityId,
+        deviceKind: 'weather',
+        title: '绑定天气实体',
+        onSelect: (selectedWeatherEntityId: any, selectedWeatherEntity?: any) => {
+          getInteraction3dEditorView(targetComponent.id)?.closeWeatherPreview?.(),
+            commitChange({
+              properties: {
+                weather: {
+                  entityId: selectedWeatherEntityId,
                 },
-              }),
-              // 面板重建前先就地换文案，避免用户看到「选完了却还是旧字」。
-              (weatherEntityButton.textContent = weatherEntityText(
-                selectedWeatherEntityId,
-                selectedWeatherEntity,
-                weatherEntityState(editorOptions.states, selectedWeatherEntityId),
-              )),
-              (weatherEntityButton.title = selectedWeatherEntityId || '绑定天气实体')
-          },
-        })
-      } catch (weatherPickerError: any) {
-        editorOptions.onError?.(weatherPickerError)
-      }
-    })
+              },
+            }),
+            // 面板重建前先就地换文案，避免用户看到「选完了却还是旧字」。
+            (weatherEntityButton.textContent = weatherEntityText(
+              selectedWeatherEntityId,
+              selectedWeatherEntity,
+              weatherEntityState(editorOptions.states, selectedWeatherEntityId),
+            )),
+            (weatherEntityButton.title = selectedWeatherEntityId || '绑定天气实体')
+        },
+      })
+    } catch (weatherPickerError: any) {
+      editorOptions.onError?.(weatherPickerError)
+    }
+  })
   const weatherPreviewSeconds = Math.round(WEATHER_PREVIEW_TIMEOUT_MS / 1000),
     weatherPreviewNoteDefault = `仅跟随天气状态；预览 ${weatherPreviewSeconds} 秒后恢复实际天气。`,
     // 15 个可预览天气按三列排，5 行刚好不把检查器撑高。
@@ -2188,56 +2214,57 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     weatherPreviewSubscribed = true
     inspectorAbortController.signal.addEventListener('abort', () => unsubscribe(), { once: true })
   }
-  weatherPreviewGroupElement.setAttribute('role', 'group'),
-    weatherPreviewGroupElement.setAttribute('aria-label', '天气预览')
+  weatherPreviewGroupElement.setAttribute('role', 'group')
+  weatherPreviewGroupElement.setAttribute('aria-label', '天气预览')
   for (const [weatherPreviewState, weatherPreviewLabel] of WEATHER_PREVIEWS) {
     const weatherPreviewButton = createElement('button', '', weatherPreviewLabel)
-    ;(weatherPreviewButton.type = 'button'),
-      (weatherPreviewButton.dataset.weatherPreview = weatherPreviewState),
-      weatherPreviewButton.setAttribute('aria-pressed', 'false'),
-      weatherPreviewButton.addEventListener('click', async () => {
-        try {
-          const weatherEditorView = await ensureEditorView()
-          if (!weatherEditorView) throw new Error('3D 画布尚未就绪，请等户型加载完成后再试看天气。')
-          bindWeatherPreviewSubscription(weatherEditorView)
-          if (!weatherEditorView.previewWeather?.(weatherPreviewState))
-            throw new Error('当前户型暂不可预览，请退出视角或范围调整后重试。')
-        } catch (weatherPreviewError: any) {
-          editorOptions.onError?.(weatherPreviewError)
-        }
-      }),
-      weatherPreviewButtonByState.set(weatherPreviewState, weatherPreviewButton),
-      weatherPreviewGroupElement.append(weatherPreviewButton)
+    weatherPreviewButton.type = 'button'
+    weatherPreviewButton.dataset.weatherPreview = weatherPreviewState
+    weatherPreviewButton.setAttribute('aria-pressed', 'false')
+    weatherPreviewButton.addEventListener('click', async () => {
+      try {
+        const weatherEditorView = await ensureEditorView()
+        if (!weatherEditorView) throw new Error('3D 画布尚未就绪，请等户型加载完成后再试看天气。')
+        bindWeatherPreviewSubscription(weatherEditorView)
+        if (!weatherEditorView.previewWeather?.(weatherPreviewState))
+          throw new Error('当前户型暂不可预览，请退出视角或范围调整后重试。')
+      } catch (weatherPreviewError: any) {
+        editorOptions.onError?.(weatherPreviewError)
+      }
+    })
+    weatherPreviewButtonByState.set(weatherPreviewState, weatherPreviewButton)
+    weatherPreviewGroupElement.append(weatherPreviewButton)
   }
   const stopWeatherPreviewButton = createElement('button', 'secondary-button', '结束预览')
   // 面板重开时视图通常已就绪：就地订阅，能把仍在进行的预览态立刻画到按钮上。
   bindWeatherPreviewSubscription(getInteraction3dEditorView(targetComponent.id))
-  ;(stopWeatherPreviewButton.type = 'button'),
-    stopWeatherPreviewButton.addEventListener('click', () => {
-      getInteraction3dEditorView(targetComponent.id)?.closeWeatherPreview?.()
-    }),
-    weatherSection.append(weatherPreviewGroupElement, stopWeatherPreviewButton, weatherPreviewNoteElement)
+  stopWeatherPreviewButton.type = 'button'
+  stopWeatherPreviewButton.addEventListener('click', () => {
+    getInteraction3dEditorView(targetComponent.id)?.closeWeatherPreview?.()
+  })
+  weatherSection.append(weatherPreviewGroupElement, stopWeatherPreviewButton, weatherPreviewNoteElement)
   const wallOpacityModeSelect = createElement('select')
-  ;(wallOpacityModeSelect.name = 'i3d-wall-opacity-mode'),
-    wallOpacityModeSelect.setAttribute('aria-label', '墙体透明度模式')
+  wallOpacityModeSelect.name = 'i3d-wall-opacity-mode'
+  wallOpacityModeSelect.setAttribute('aria-label', '墙体透明度模式')
   for (const [opacityModeValue, opacityModeLabel] of [
     ['diy', '沿用户型 DIY'],
     ['custom', '统一调整'],
   ]) {
     const opacityModeOptionElement = createElement('option', '', opacityModeLabel)
-    ;(opacityModeOptionElement.value = opacityModeValue), wallOpacityModeSelect.append(opacityModeOptionElement)
+    opacityModeOptionElement.value = opacityModeValue
+    wallOpacityModeSelect.append(opacityModeOptionElement)
   }
 
   const hasCustomWallOpacity = typeof properties.wallOpacity == 'number' && Number.isFinite(properties.wallOpacity)
-  ;(wallOpacityModeSelect.value = hasCustomWallOpacity ? 'custom' : 'diy'),
-    wallOpacityModeSelect.addEventListener('change', () => {
-      commitChange({
-        properties: {
-          wallOpacity: wallOpacityModeSelect.value === 'custom' ? (properties.wallOpacity ?? 0.32) : null,
-        },
-      })
-    }),
-    createLabeledField(displaySection, '墙体透明度', wallOpacityModeSelect)
+  wallOpacityModeSelect.value = hasCustomWallOpacity ? 'custom' : 'diy'
+  wallOpacityModeSelect.addEventListener('change', () => {
+    commitChange({
+      properties: {
+        wallOpacity: wallOpacityModeSelect.value === 'custom' ? (properties.wallOpacity ?? 0.32) : null,
+      },
+    })
+  })
+  createLabeledField(displaySection, '墙体透明度', wallOpacityModeSelect)
   const wallOpacityRowElement = createElement('div', 'i3d-wall-opacity-row'),
     wallOpacityRangeInput = createElement('input'),
     wallOpacityNumberInput = createElement('input')
@@ -2245,7 +2272,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   for (const [opacityInput, opacityInputType] of [
     [wallOpacityRangeInput, 'range'],
     [wallOpacityNumberInput, 'number'],
-  ])
+  ]) {
     Object.assign(opacityInput, {
       type: opacityInputType,
       min: '0',
@@ -2253,32 +2280,33 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       step: '1',
       value: String(Math.round((properties.wallOpacity ?? 0.32) * 100)),
       disabled: !hasCustomWallOpacity,
-    }),
-      opacityInput.setAttribute('aria-label', opacityInputType === 'range' ? '墙体透明度' : '墙体透明度百分比'),
-      /* 自绘轨道的左侧填充靠 `--progress-pct` 裁切，初值必须自己写一次，否则条子整段留灰。 */
-      opacityInputType === 'range' && syncHtmlRangeProgress(opacityInput as any),
-      opacityInput.addEventListener('input', () => {
-        ;(opacityInput === wallOpacityRangeInput ? wallOpacityNumberInput : wallOpacityRangeInput).value =
-          opacityInput.value
-        opacityInput === wallOpacityRangeInput && syncHtmlRangeProgress(wallOpacityRangeInput)
-      }),
-      opacityInput.addEventListener('change', () => {
-        const nextOpacityPercent = Number(opacityInput.value)
-        Number.isFinite(nextOpacityPercent) &&
-          commitChange({
-            properties: {
-              wallOpacity: Math.max(0, Math.min(100, nextOpacityPercent)) / 100,
-            },
-          })
-      }),
-      wallOpacityRowElement.append(opacityInput)
+    })
+    opacityInput.setAttribute('aria-label', opacityInputType === 'range' ? '墙体透明度' : '墙体透明度百分比')
+    /* 自绘轨道的左侧填充靠 `--progress-pct` 裁切，初值必须自己写一次，否则条子整段留灰。 */
+    opacityInputType === 'range' && syncHtmlRangeProgress(opacityInput as any)
+    opacityInput.addEventListener('input', () => {
+      ;(opacityInput === wallOpacityRangeInput ? wallOpacityNumberInput : wallOpacityRangeInput).value =
+        opacityInput.value
+      opacityInput === wallOpacityRangeInput && syncHtmlRangeProgress(wallOpacityRangeInput)
+    })
+    opacityInput.addEventListener('change', () => {
+      const nextOpacityPercent = Number(opacityInput.value)
+      Number.isFinite(nextOpacityPercent) &&
+        commitChange({
+          properties: {
+            wallOpacity: Math.max(0, Math.min(100, nextOpacityPercent)) / 100,
+          },
+        })
+    })
+    wallOpacityRowElement.append(opacityInput)
+  }
   const wallOpacityUnitElement = createElement('span', 'i3d-wall-opacity-unit', '%')
-  wallOpacityRowElement.append(wallOpacityUnitElement),
-    (wallOpacityRowElement.title = '0% 全透明，100% 实心；切换风格保留此设置。'),
-    displaySection.append(
-      wallOpacityRowElement,
-      createElement('p', 'inspector-section-note', '仅影响当前控件，保留户型 DIY。'),
-    )
+  wallOpacityRowElement.append(wallOpacityUnitElement)
+  wallOpacityRowElement.title = '0% 全透明，100% 实心；切换风格保留此设置。'
+  displaySection.append(
+    wallOpacityRowElement,
+    createElement('p', 'inspector-section-note', '仅影响当前控件，保留户型 DIY。'),
+  )
   const renderScaleSelect = createElement('select')
   renderScaleSelect.name = 'i3d-render-scale'
   for (const [renderScaleValue, renderScaleLabel] of [
@@ -2290,33 +2318,34 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     [0.25, '低负载 25%'],
   ]) {
     const renderScaleOptionElement = createElement('option', '', renderScaleLabel)
-    ;(renderScaleOptionElement.value = String(renderScaleValue)), renderScaleSelect.append(renderScaleOptionElement)
+    renderScaleOptionElement.value = String(renderScaleValue)
+    renderScaleSelect.append(renderScaleOptionElement)
   }
   const renderScaleSection = createSection('渲染分辨率')
   renderScaleSection.classList.add('i3d-render-scale-section')
-  renderScaleSelect.setAttribute('aria-label', '渲染分辨率'),
-    (renderScaleSelect.value = String(properties.renderScale ?? 1)),
-    renderScaleSelect.addEventListener('change', async () => {
-      if (programmaticControlSet.has(renderScaleSelect)) return
-      const nextRenderScale = Number(renderScaleSelect.value),
-        currentRenderScale = properties.renderScale ?? 1
-      setControlValue(renderScaleSelect, currentRenderScale), (renderScaleSelect.disabled = true)
-      try {
-        ;(await confirmChangeWithWarning({
-          renderScale: nextRenderScale,
-        })) &&
-          (await commitChange({
-            properties: {
-              renderScale: nextRenderScale,
-            },
-          }))
-      } finally {
-        renderScaleSelect.disabled = isViewEditing
-      }
-    }),
-    renderScaleSection.append(renderScaleSelect),
-    (renderScaleSelect.title =
-      '高清 150% 适合桌面电脑（推荐）；墙板等低性能设备建议均衡 80%。画面卡顿时，可降低渲染分辨率。')
+  renderScaleSelect.setAttribute('aria-label', '渲染分辨率')
+  renderScaleSelect.value = String(properties.renderScale ?? 1)
+  renderScaleSelect.addEventListener('change', async () => {
+    if (programmaticControlSet.has(renderScaleSelect)) return
+    const nextRenderScale = Number(renderScaleSelect.value),
+      currentRenderScale = properties.renderScale ?? 1
+    setControlValue(renderScaleSelect, currentRenderScale), (renderScaleSelect.disabled = true)
+    try {
+      ;(await confirmChangeWithWarning({
+        renderScale: nextRenderScale,
+      })) &&
+        (await commitChange({
+          properties: {
+            renderScale: nextRenderScale,
+          },
+        }))
+    } finally {
+      renderScaleSelect.disabled = isViewEditing
+    }
+  })
+  renderScaleSection.append(renderScaleSelect)
+  renderScaleSelect.title =
+    '高清 150% 适合桌面电脑（推荐）；墙板等低性能设备建议均衡 80%。画面卡顿时，可降低渲染分辨率。'
   /**
    * 「当前实际像素比」——把 3D 画面真正拿到的渲染倍率写在选项下面。
    *
@@ -2362,7 +2391,10 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         const canvasRect = canvasProbe.getBoundingClientRect()
         const area = canvasRect.width * canvasRect.height
         // 1×1 探针与未布局的隐藏画布面积都是 0，天然被排除。
-        if (area > bestArea) (bestCanvas = canvasProbe), (bestArea = area)
+        if (area > bestArea) {
+          bestCanvas = canvasProbe
+          bestArea = area
+        }
       }
       return bestCanvas
     } catch {
@@ -2624,8 +2656,8 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       // 提交后舞台会按新分辨率重算像素比；同样轮询到收敛，别再用固定延时。
       pollRenderRatioUntilSettled(null, true)
     }
-  }),
-    renderScaleSection.append(restoreClarityButton)
+  })
+  renderScaleSection.append(restoreClarityButton)
   const motionResolutionSection = createSection('转动分辨率'),
     motionResolutionGridElement = createElement('div', 'inspector-grid two-columns'),
     motionModeSelect = createElement('select'),
@@ -2640,23 +2672,24 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     ['custom', '自定义'],
   ]) {
     const motionModeOptionElement = createElement('option', '', motionModeLabel)
-    ;(motionModeOptionElement.value = motionModeValue), motionModeSelect.append(motionModeOptionElement)
+    motionModeOptionElement.value = motionModeValue
+    motionModeSelect.append(motionModeOptionElement)
   }
-  ;(motionModeSelect.name = 'i3d-motion-resolution-mode'),
-    motionModeSelect.setAttribute('aria-label', '转动分辨率调整方式'),
-    Object.assign(motionScaleInput, {
-      name: 'i3d-motion-render-scale',
-      type: 'number',
-      min: '25',
-      max: '100',
-      step: '1',
-    }),
-    motionScaleInput.setAttribute('aria-label', '转动分辨率百分比')
+  motionModeSelect.name = 'i3d-motion-resolution-mode'
+  motionModeSelect.setAttribute('aria-label', '转动分辨率调整方式')
+  Object.assign(motionScaleInput, {
+    name: 'i3d-motion-render-scale',
+    type: 'number',
+    min: '25',
+    max: '100',
+    step: '1',
+  })
+  motionScaleInput.setAttribute('aria-label', '转动分辨率百分比')
   const syncMotionResolutionControls = () => {
-      setControlValue(motionModeSelect, motionRenderScale === null ? 'auto' : 'custom'),
-        (motionModeSelect.disabled = isViewEditing),
-        (motionScaleInput.disabled = isViewEditing || motionRenderScale === null),
-        (motionScaleInput.value = String(Math.round(lastMotionRenderScale * 100)))
+      setControlValue(motionModeSelect, motionRenderScale === null ? 'auto' : 'custom')
+      motionModeSelect.disabled = isViewEditing
+      motionScaleInput.disabled = isViewEditing || motionRenderScale === null
+      motionScaleInput.value = String(Math.round(lastMotionRenderScale * 100))
     },
     commitMotionRenderScale = async (nextMotionScale: any) => {
       motionModeSelect.disabled = motionScaleInput.disabled = true
@@ -2681,20 +2714,20 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     programmaticControlSet.has(motionModeSelect) ||
       motionModeSelect.disabled ||
       commitMotionRenderScale(motionModeSelect.value === 'auto' ? null : lastMotionRenderScale)
-  }),
-    motionScaleInput.addEventListener('change', () => {
-      if (motionScaleInput.disabled) return
-      const typedMotionPercent = motionScaleInput.value.trim() === '' ? NaN : Number(motionScaleInput.value)
-      if (!Number.isFinite(typedMotionPercent)) {
-        syncMotionResolutionControls()
-        return
-      }
-      commitMotionRenderScale(Math.max(25, Math.min(100, Math.round(typedMotionPercent))) / 100)
-    }),
-    createLabeledField(motionResolutionGridElement, '调整方式', motionModeSelect),
-    createLabeledField(motionResolutionGridElement, '转动比例（%）', motionScaleInput),
-    motionResolutionSection.append(motionResolutionGridElement),
-    syncMotionResolutionControls()
+  })
+  motionScaleInput.addEventListener('change', () => {
+    if (motionScaleInput.disabled) return
+    const typedMotionPercent = motionScaleInput.value.trim() === '' ? NaN : Number(motionScaleInput.value)
+    if (!Number.isFinite(typedMotionPercent)) {
+      syncMotionResolutionControls()
+      return
+    }
+    commitMotionRenderScale(Math.max(25, Math.min(100, Math.round(typedMotionPercent))) / 100)
+  })
+  createLabeledField(motionResolutionGridElement, '调整方式', motionModeSelect)
+  createLabeledField(motionResolutionGridElement, '转动比例（%）', motionScaleInput)
+  motionResolutionSection.append(motionResolutionGridElement)
+  syncMotionResolutionControls()
   const motionResolutionNote = createElement(
     'p',
     'inspector-section-note',
@@ -2706,10 +2739,10 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   let groundReflectionSettings = normalizeGroundReflection(properties.groundReflection)
   const reflectionModeSelect = createElement('select'),
     reflectionResolutionSelect = createElement('select')
-  ;(reflectionModeSelect.name = 'i3d-reflection-mode'),
-    reflectionModeSelect.setAttribute('aria-label', '地面反射范围'),
-    (reflectionResolutionSelect.name = 'i3d-reflection-resolution'),
-    reflectionResolutionSelect.setAttribute('aria-label', '反射清晰度')
+  reflectionModeSelect.name = 'i3d-reflection-mode'
+  reflectionModeSelect.setAttribute('aria-label', '地面反射范围')
+  reflectionResolutionSelect.name = 'i3d-reflection-resolution'
+  reflectionResolutionSelect.setAttribute('aria-label', '反射清晰度')
   for (const [reflectionModeValue, reflectionModeLabel] of [
     ['off', '关闭'],
     ['inside', '室内'],
@@ -2717,7 +2750,8 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     ['all', '室内＋室外'],
   ]) {
     const reflectionModeOptionElement = createElement('option', '', reflectionModeLabel)
-    ;(reflectionModeOptionElement.value = reflectionModeValue), reflectionModeSelect.append(reflectionModeOptionElement)
+    reflectionModeOptionElement.value = reflectionModeValue
+    reflectionModeSelect.append(reflectionModeOptionElement)
   }
   for (const [reflectionResolutionValue, reflectionResolutionLabel] of [
     [256, '低'],
@@ -2725,14 +2759,14 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     [768, '高'],
   ]) {
     const reflectionResolutionOptionElement = createElement('option', '', reflectionResolutionLabel)
-    ;(reflectionResolutionOptionElement.value = String(reflectionResolutionValue)),
-      reflectionResolutionSelect.append(reflectionResolutionOptionElement)
+    reflectionResolutionOptionElement.value = String(reflectionResolutionValue)
+    reflectionResolutionSelect.append(reflectionResolutionOptionElement)
   }
-  ;(reflectionModeSelect.value = groundReflectionSettings.mode),
-    (reflectionResolutionSelect.value = String(groundReflectionSettings.resolution))
+  reflectionModeSelect.value = groundReflectionSettings.mode
+  reflectionResolutionSelect.value = String(groundReflectionSettings.resolution)
   const reflectionOptionsElement = createElement('div', 'i3d-reflection-options')
-  createLabeledField(reflectionOptionsElement, '范围', reflectionModeSelect),
-    createLabeledField(reflectionOptionsElement, '清晰度', reflectionResolutionSelect)
+  createLabeledField(reflectionOptionsElement, '范围', reflectionModeSelect)
+  createLabeledField(reflectionOptionsElement, '清晰度', reflectionResolutionSelect)
   const reflectionStrengthSettingElement = createElement('div', 'i3d-vignette-setting'),
     reflectionStrengthInput = createElement('input'),
     reflectionStrengthOutputElement = createElement('output')
@@ -2743,18 +2777,18 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     max: '45',
     step: '1',
     value: String(Math.round(groundReflectionSettings.strength * 100)),
-  }),
-    reflectionStrengthInput.setAttribute('aria-label', '反射强度'),
-    (reflectionStrengthOutputElement.textContent = reflectionStrengthInput.value + '%'),
-    /* 滑条填充 = `--progress-pct`，初值、禁用态恢复、拖动三处都要同步。 */
-    syncHtmlRangeProgress(reflectionStrengthInput),
-    reflectionStrengthSettingElement.append(reflectionStrengthInput, reflectionStrengthOutputElement),
-    groundReflectionSection.append(reflectionOptionsElement),
-    createLabeledField(groundReflectionSection, '强度', reflectionStrengthSettingElement)
+  })
+  reflectionStrengthInput.setAttribute('aria-label', '反射强度')
+  reflectionStrengthOutputElement.textContent = reflectionStrengthInput.value + '%'
+  /* 滑条填充 = `--progress-pct`，初值、禁用态恢复、拖动三处都要同步。 */
+  syncHtmlRangeProgress(reflectionStrengthInput)
+  reflectionStrengthSettingElement.append(reflectionStrengthInput, reflectionStrengthOutputElement)
+  groundReflectionSection.append(reflectionOptionsElement)
+  createLabeledField(groundReflectionSection, '强度', reflectionStrengthSettingElement)
   const syncReflectionControls = () => {
-      ;(reflectionModeSelect.disabled = isViewEditing),
-        (reflectionResolutionSelect.disabled = reflectionStrengthInput.disabled =
-          isViewEditing || groundReflectionSettings.mode === 'off')
+      reflectionModeSelect.disabled = isViewEditing
+      reflectionResolutionSelect.disabled = reflectionStrengthInput.disabled =
+        isViewEditing || groundReflectionSettings.mode === 'off'
     },
     commitGroundReflection = async (changeEvent: any) => {
       if (programmaticControlSet.has(changeEvent?.target)) return
@@ -2763,12 +2797,12 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         resolution: Number(reflectionResolutionSelect.value),
         strength: Number(reflectionStrengthInput.value) / 100,
       })
-      setControlValue(reflectionModeSelect, groundReflectionSettings.mode),
-        setControlValue(reflectionResolutionSelect, groundReflectionSettings.resolution),
-        (reflectionStrengthInput.value = String(Math.round(groundReflectionSettings.strength * 100))),
-        (reflectionStrengthOutputElement.textContent = reflectionStrengthInput.value + '%'),
-        syncHtmlRangeProgress(reflectionStrengthInput),
-        (reflectionModeSelect.disabled = reflectionResolutionSelect.disabled = reflectionStrengthInput.disabled = true)
+      setControlValue(reflectionModeSelect, groundReflectionSettings.mode)
+      setControlValue(reflectionResolutionSelect, groundReflectionSettings.resolution)
+      reflectionStrengthInput.value = String(Math.round(groundReflectionSettings.strength * 100))
+      reflectionStrengthOutputElement.textContent = reflectionStrengthInput.value + '%'
+      syncHtmlRangeProgress(reflectionStrengthInput)
+      reflectionModeSelect.disabled = reflectionResolutionSelect.disabled = reflectionStrengthInput.disabled = true
       try {
         if (
           !(await confirmChangeWithWarning({
@@ -2784,17 +2818,18 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
           },
         })
       } finally {
-        ;(reflectionModeSelect.disabled = isViewEditing), syncReflectionControls()
+        reflectionModeSelect.disabled = isViewEditing
+        syncReflectionControls()
       }
     }
-  reflectionModeSelect.addEventListener('change', commitGroundReflection),
-    reflectionResolutionSelect.addEventListener('change', commitGroundReflection),
-    reflectionStrengthInput.addEventListener('input', () => {
-      syncHtmlRangeProgress(reflectionStrengthInput),
-        (reflectionStrengthOutputElement.textContent = reflectionStrengthInput.value + '%')
-    }),
-    reflectionStrengthInput.addEventListener('change', commitGroundReflection),
-    syncReflectionControls()
+  reflectionModeSelect.addEventListener('change', commitGroundReflection)
+  reflectionResolutionSelect.addEventListener('change', commitGroundReflection)
+  reflectionStrengthInput.addEventListener('input', () => {
+    syncHtmlRangeProgress(reflectionStrengthInput),
+      (reflectionStrengthOutputElement.textContent = reflectionStrengthInput.value + '%')
+  })
+  reflectionStrengthInput.addEventListener('change', commitGroundReflection)
+  syncReflectionControls()
   const popupSettingsSection = createElement('section', 'inspector-section i3d-popup-settings'),
     popupLayout = structuredClone(properties.popupLayout || {}),
     /* 不透明度是**组件级**属性（不属于某个预设），但两个预设的布局预览都按它作画，
@@ -2832,7 +2867,8 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   ]) {
     const popupGroupSection = createElement('section', 'i3d-popup-setting-group'),
       popupHeadingElement = createElement('h4', '', popupPresetLabel)
-    popupGroupSection.append(popupHeadingElement), popupSettingsSection.append(popupGroupSection)
+    popupGroupSection.append(popupHeadingElement)
+    popupSettingsSection.append(popupGroupSection)
     const popupPresetConfig: PopupPresetConfig = {
       scale: 1,
       ...popupLayout[popupPresetKey],
@@ -2858,15 +2894,16 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       isPopupPresetEditing() ? 'primary' : '',
       isPopupPresetEditing() ? '完成调整' : '在画布上拖拽调整',
     )
-    ;(dragPopupButton.type = 'button'),
-      (dragPopupButton.disabled = !properties.sceneId || isViewEditing),
-      dragPopupButton.setAttribute('aria-pressed', String(isPopupPresetEditing()))
+    dragPopupButton.type = 'button'
+    dragPopupButton.disabled = !properties.sceneId || isViewEditing
+    dragPopupButton.setAttribute('aria-pressed', String(isPopupPresetEditing()))
     const dragPopupNoteElement = createElement('p', 'inspector-section-note')
-    ;(dragPopupNoteElement.hidden = !isPopupPresetEditing()),
-      (dragPopupNoteElement.textContent =
-        '在画布上拖动弹窗即可调整位置，松手后会写进下面的横向 / 纵向百分比；再点一次上方按钮结束调整。')
+    dragPopupNoteElement.hidden = !isPopupPresetEditing()
+    dragPopupNoteElement.textContent =
+      '在画布上拖动弹窗即可调整位置，松手后会写进下面的横向 / 纵向百分比；再点一次上方按钮结束调整。'
     const dragPopupRowElement = createElement('div', 'i3d-navigation-drag-row')
-    dragPopupRowElement.append(dragPopupButton), popupGroupSection.append(dragPopupRowElement, dragPopupNoteElement)
+    dragPopupRowElement.append(dragPopupButton)
+    popupGroupSection.append(dragPopupRowElement, dragPopupNoteElement)
     popupPresetDragControlsByKey.set(popupPresetKey, { button: dragPopupButton, note: dragPopupNoteElement })
     let popupCustomEnabled =
       typeof popupPresetConfig.custom === 'boolean'
@@ -2876,15 +2913,15 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
           Number.isFinite(popupPresetConfig.x) ||
           Number.isFinite(popupPresetConfig.y)
     const commitPopupLayout = () => {
-      previewPopupLayout({ ...popupPresetConfig, opacity: popupOpacityPercent }),
-        (popupLayout[popupPresetKey] = {
-          ...popupPresetConfig,
-        }),
-        commitChange({
-          properties: {
-            popupLayout: structuredClone(popupLayout),
-          },
-        })
+      previewPopupLayout({ ...popupPresetConfig, opacity: popupOpacityPercent })
+      popupLayout[popupPresetKey] = {
+        ...popupPresetConfig,
+      }
+      commitChange({
+        properties: {
+          popupLayout: structuredClone(popupLayout),
+        },
+      })
     }
     const popupPositionElement = createElement('div', 'i3d-finishing-row')
     popupGroupSection.append(popupPositionElement)
@@ -2912,33 +2949,33 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       ['y', '纵向', 0],
     ]) {
       const popupAxisInput = createElement('input')
-      ;(popupPositionInputsByAxis[popupAxisKey] = popupAxisInput),
-        Object.assign(popupAxisInput, {
-          name: 'i3d-popup-' + popupPresetKey + '-' + popupAxisKey,
-          type: 'number',
-          min: '0',
-          max: '100',
-          step: '1',
-          value: String(popupPresetConfig[popupAxisKey] ?? popupAxisDefault),
-          disabled: isViewEditing,
-        }),
-        popupAxisInput.setAttribute(
-          'aria-label',
-          '' + popupPresetLabel + (popupAxisKey === 'x' ? '横向（%）' : '纵向（%）'),
-        ),
-        popupAxisInput.addEventListener('change', () => {
-          if (popupAxisInput.disabled) return
-          if (!Number.isFinite(popupAxisInput.valueAsNumber)) {
-            popupAxisInput.value = String(popupPresetConfig[popupAxisKey] ?? popupAxisDefault)
-            return
-          }
-          ensurePopupCustom()
-          const typedPopupPosition = Math.max(0, Math.min(100, popupAxisInput.valueAsNumber))
-          popupPresetConfig[popupAxisKey] = typedPopupPosition
-          popupAxisInput.value = String(typedPopupPosition)
-          commitPopupLayout()
-        }),
-        createLabeledField(popupPositionElement, popupAxisLabel + '（%）', popupAxisInput)
+      popupPositionInputsByAxis[popupAxisKey] = popupAxisInput
+      Object.assign(popupAxisInput, {
+        name: 'i3d-popup-' + popupPresetKey + '-' + popupAxisKey,
+        type: 'number',
+        min: '0',
+        max: '100',
+        step: '1',
+        value: String(popupPresetConfig[popupAxisKey] ?? popupAxisDefault),
+        disabled: isViewEditing,
+      })
+      popupAxisInput.setAttribute(
+        'aria-label',
+        '' + popupPresetLabel + (popupAxisKey === 'x' ? '横向（%）' : '纵向（%）'),
+      )
+      popupAxisInput.addEventListener('change', () => {
+        if (popupAxisInput.disabled) return
+        if (!Number.isFinite(popupAxisInput.valueAsNumber)) {
+          popupAxisInput.value = String(popupPresetConfig[popupAxisKey] ?? popupAxisDefault)
+          return
+        }
+        ensurePopupCustom()
+        const typedPopupPosition = Math.max(0, Math.min(100, popupAxisInput.valueAsNumber))
+        popupPresetConfig[popupAxisKey] = typedPopupPosition
+        popupAxisInput.value = String(typedPopupPosition)
+        commitPopupLayout()
+      })
+      createLabeledField(popupPositionElement, popupAxisLabel + '（%）', popupAxisInput)
     }
     const popupSizeRowElement = createElement('div', 'i3d-finishing-row')
     popupGroupSection.append(popupSizeRowElement)
@@ -2950,21 +2987,21 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       step: '5',
       value: String(Math.round((popupPresetConfig.scale ?? 1) * 100)),
       disabled: isViewEditing,
-    }),
-      popupScaleInput.setAttribute('aria-label', popupPresetLabel + '大小（%）'),
-      popupScaleInput.addEventListener('change', () => {
-        if (popupScaleInput.disabled) return
-        if (!Number.isFinite(popupScaleInput.valueAsNumber)) {
-          popupScaleInput.value = String(Math.round((popupPresetConfig.scale ?? 1) * 100))
-          return
-        }
-        ensurePopupCustom()
-        const typedPopupScale = Math.max(50, Math.min(1000, popupScaleInput.valueAsNumber))
-        popupPresetConfig.scale = typedPopupScale / 100
-        popupScaleInput.value = String(typedPopupScale)
-        commitPopupLayout()
-      }),
-      createLabeledField(popupSizeRowElement, '等比例大小（%）', popupScaleInput)
+    })
+    popupScaleInput.setAttribute('aria-label', popupPresetLabel + '大小（%）')
+    popupScaleInput.addEventListener('change', () => {
+      if (popupScaleInput.disabled) return
+      if (!Number.isFinite(popupScaleInput.valueAsNumber)) {
+        popupScaleInput.value = String(Math.round((popupPresetConfig.scale ?? 1) * 100))
+        return
+      }
+      ensurePopupCustom()
+      const typedPopupScale = Math.max(50, Math.min(1000, popupScaleInput.valueAsNumber))
+      popupPresetConfig.scale = typedPopupScale / 100
+      popupScaleInput.value = String(typedPopupScale)
+      commitPopupLayout()
+    })
+    createLabeledField(popupSizeRowElement, '等比例大小（%）', popupScaleInput)
     Object.assign(popupMaxHeightInput, {
       name: 'i3d-popup-' + popupPresetKey + '-max-height',
       type: 'number',
@@ -2973,50 +3010,50 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       step: '5',
       value: String(popupPresetConfig.maxHeight ?? 75),
       disabled: isViewEditing,
-    }),
-      popupMaxHeightInput.setAttribute('aria-label', popupPresetLabel + '最大高度（%）'),
-      popupMaxHeightInput.addEventListener('change', () => {
-        if (popupMaxHeightInput.disabled) return
-        if (!Number.isFinite(popupMaxHeightInput.valueAsNumber)) {
-          popupMaxHeightInput.value = String(popupPresetConfig.maxHeight ?? 75)
-          return
-        }
-        ensurePopupCustom()
-        const typedPopupMaxHeight = Math.max(30, Math.min(95, popupMaxHeightInput.valueAsNumber))
-        popupPresetConfig.maxHeight = typedPopupMaxHeight
-        const draftedPopupLayout = activeEditorView()?.previewPopupHeightDraft?.(
-          popupPresetKey,
-          { ...popupPresetConfig, opacity: popupOpacityPercent },
-          typedPopupMaxHeight,
-        ) || {
-          ...popupPresetConfig,
-          maxHeight: typedPopupMaxHeight,
-        }
-        Object.assign(popupPresetConfig, draftedPopupLayout), syncPopupPresetInputs(), commitPopupLayout()
-      }),
-      createLabeledField(popupSizeRowElement, '最大高度（%）', popupMaxHeightInput)
+    })
+    popupMaxHeightInput.setAttribute('aria-label', popupPresetLabel + '最大高度（%）')
+    popupMaxHeightInput.addEventListener('change', () => {
+      if (popupMaxHeightInput.disabled) return
+      if (!Number.isFinite(popupMaxHeightInput.valueAsNumber)) {
+        popupMaxHeightInput.value = String(popupPresetConfig.maxHeight ?? 75)
+        return
+      }
+      ensurePopupCustom()
+      const typedPopupMaxHeight = Math.max(30, Math.min(95, popupMaxHeightInput.valueAsNumber))
+      popupPresetConfig.maxHeight = typedPopupMaxHeight
+      const draftedPopupLayout = activeEditorView()?.previewPopupHeightDraft?.(
+        popupPresetKey,
+        { ...popupPresetConfig, opacity: popupOpacityPercent },
+        typedPopupMaxHeight,
+      ) || {
+        ...popupPresetConfig,
+        maxHeight: typedPopupMaxHeight,
+      }
+      Object.assign(popupPresetConfig, draftedPopupLayout), syncPopupPresetInputs(), commitPopupLayout()
+    })
+    createLabeledField(popupSizeRowElement, '最大高度（%）', popupMaxHeightInput)
     const resetPopupPresetButton = createElement('button', 'secondary-button', '恢复默认位置与大小')
-    ;(resetPopupPresetButton.type = 'button'),
-      (resetPopupPresetButton.disabled = isViewEditing),
-      resetPopupPresetButton.setAttribute('aria-label', '恢复' + popupPresetLabel + '默认位置与大小'),
-      resetPopupPresetButton.addEventListener('click', () => {
-        if (resetPopupPresetButton.disabled) return
-        delete popupLayout[popupPresetKey],
-          (popupPresetConfig.scale = 1),
-          delete popupPresetConfig.x,
-          delete popupPresetConfig.y,
-          delete popupPresetConfig.maxHeight,
-          delete popupPresetConfig.custom,
-          (popupCustomEnabled = false),
-          syncPopupPresetInputs(),
-          previewPopupLayout(),
-          commitChange({
-            properties: {
-              popupLayout: structuredClone(popupLayout),
-            },
-          })
-      }),
-      popupGroupSection.append(resetPopupPresetButton)
+    resetPopupPresetButton.type = 'button'
+    resetPopupPresetButton.disabled = isViewEditing
+    resetPopupPresetButton.setAttribute('aria-label', '恢复' + popupPresetLabel + '默认位置与大小')
+    resetPopupPresetButton.addEventListener('click', () => {
+      if (resetPopupPresetButton.disabled) return
+      delete popupLayout[popupPresetKey],
+        (popupPresetConfig.scale = 1),
+        delete popupPresetConfig.x,
+        delete popupPresetConfig.y,
+        delete popupPresetConfig.maxHeight,
+        delete popupPresetConfig.custom,
+        (popupCustomEnabled = false),
+        syncPopupPresetInputs(),
+        previewPopupLayout(),
+        commitChange({
+          properties: {
+            popupLayout: structuredClone(popupLayout),
+          },
+        })
+    })
+    popupGroupSection.append(resetPopupPresetButton)
     dragPopupButton.addEventListener('click', async () => {
       if (dragPopupButton.disabled) return
       dragPopupButton.disabled = true
@@ -3040,8 +3077,8 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         }
         renderInteraction3dInspector(hostElement, targetComponent, editorOptions)
       } catch (popupEditingError: any) {
-        ;(dragPopupNoteElement.hidden = false),
-          (dragPopupNoteElement.textContent = popupEditingError?.message || '弹窗位置调整暂时不可用，请稍后再试。')
+        dragPopupNoteElement.hidden = false
+        dragPopupNoteElement.textContent = popupEditingError?.message || '弹窗位置调整暂时不可用，请稍后再试。'
       } finally {
         dragPopupButton.disabled = false
       }
@@ -3084,10 +3121,10 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     (popupTransparencyOutputElement.textContent = popupTransparency + '%'),
     syncHtmlRangeProgress(popupTransparencyInput),
     popupTransparencyInput.addEventListener('input', () => {
-      ;(popupOpacityPercent = Math.max(0, Math.min(100, Number(popupTransparencyInput.value) || 0))),
-        (popupTransparencyOutputElement.textContent = popupTransparencyInput.value + '%'),
-        syncHtmlRangeProgress(popupTransparencyInput),
-        syncPopupPreviewOpacity()
+      popupOpacityPercent = Math.max(0, Math.min(100, Number(popupTransparencyInput.value) || 0))
+      popupTransparencyOutputElement.textContent = popupTransparencyInput.value + '%'
+      syncHtmlRangeProgress(popupTransparencyInput)
+      syncPopupPreviewOpacity()
     }),
     popupTransparencyInput.addEventListener('change', () => {
       const typedPopupTransparency = Math.max(0, Math.min(100, Number(popupTransparencyInput.value)))
@@ -3137,25 +3174,26 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     renderScaleSection,
   ])
     inlineSection.classList.add('i3d-inline-section')
-  houseSection.classList.add('i3d-house-section'),
-    layoutSection.classList.add('i3d-placement-section'),
-    lightEffectsSection.classList.add('i3d-light-effects-row'),
-    (lightingModeSelect.parentElement.children[0].hidden = true)
+  houseSection.classList.add('i3d-house-section')
+  layoutSection.classList.add('i3d-placement-section')
+  lightEffectsSection.classList.add('i3d-light-effects-row')
+  lightingModeSelect.parentElement.children[0].hidden = true
   for (const inspectorSubsectionElement of [autoRotateSection, idleExitSection, iconVisibilitySection])
     inspectorSubsectionElement.classList.add('i3d-inspector-subsection')
   for (const [idleSubsectionElement, idleWaitElement] of [
     [idleExitSection, idleExitFieldsElement],
     [iconVisibilitySection, hideIconsFieldsElement],
-  ])
-    idleSubsectionElement.classList.add('i3d-idle-inline'),
-      idleWaitElement.classList.add('i3d-idle-wait'),
-      (idleWaitElement.children[0].children[0].textContent = '秒')
+  ]) {
+    idleSubsectionElement.classList.add('i3d-idle-inline')
+    idleWaitElement.classList.add('i3d-idle-wait')
+    idleWaitElement.children[0].children[0].textContent = '秒'
+  }
   idleExitToggleLabel.children[0].textContent = '闲置时退出聚焦'
   const behaviorRowElement = createElement('div', 'i3d-behavior-row i3d-inspector-subsection')
-  idleExitSection.classList.remove('i3d-inspector-subsection'),
-    autoRotateSection.append(returnToDefaultLabel),
-    behaviorRowElement.append(idleExitSection),
-    behaviorSection.append(autoRotateSection, behaviorRowElement, iconVisibilitySection)
+  idleExitSection.classList.remove('i3d-inspector-subsection')
+  autoRotateSection.append(returnToDefaultLabel)
+  behaviorRowElement.append(idleExitSection)
+  behaviorSection.append(autoRotateSection, behaviorRowElement, iconVisibilitySection)
   /**
    * 分组徽标：只放**能确定的事实**，取不到就返回空串（宁可不显示，也不编一个数字）。
    *
@@ -3230,12 +3268,12 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     groupSummaryElement.append(createElement('span', 'i3d-inspector-group-title', groupTitle))
     const groupBadgeText = inspectorGroupBadge(groupKey)
     groupBadgeText && groupSummaryElement.append(createElement('span', 'i3d-inspector-group-badge', groupBadgeText))
-    detailsGroupElement.append(groupSummaryElement, ...groupChildren),
-      // 只有一个子段的组（天气效果 / 弹窗大小与位置）内层 h3 与分组标题重复，隐藏它；
-      // 多子段的组（设备配置 / 画面效果）保留 h3 —— 那时它是子段之间的分隔说明。
-      groupChildren.length === 1 &&
-        groupChildren[0]?.children?.[0]?.textContent?.trim() === String(groupTitle).trim() &&
-        (groupChildren[0].children[0].hidden = true)
+    detailsGroupElement.append(groupSummaryElement, ...groupChildren)
+    // 只有一个子段的组（天气效果 / 弹窗大小与位置）内层 h3 与分组标题重复，隐藏它；
+    // 多子段的组（设备配置 / 画面效果）保留 h3 —— 那时它是子段之间的分隔说明。
+    groupChildren.length === 1 &&
+      groupChildren[0]?.children?.[0]?.textContent?.trim() === String(groupTitle).trim() &&
+      (groupChildren[0].children[0].hidden = true)
     interaction3dInspectorElement!.append(detailsGroupElement)
     detailsGroupElement.addEventListener('toggle', () => {
       if (detailsGroupElement.open) {
@@ -3295,15 +3333,15 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       searchInputElement = createElement('input') as HTMLInputElement,
       clearButtonElement = createElement('button', '', '全部收起') as HTMLButtonElement,
       noMatchElement = createElement('p', 'i3d-inspector-jump-empty', '没有匹配的设置项')
-    ;(searchInputElement.type = 'search'),
-      (searchInputElement.className = 'i3d-inspector-jump-input'),
-      (searchInputElement.placeholder = '搜索设置项…'),
-      searchInputElement.setAttribute('aria-label', '搜索 3D 控件设置项'),
-      (searchInputElement.value = inspectorJumpQuery)
-    ;(clearButtonElement.type = 'button'),
-      (clearButtonElement.className = 'i3d-inspector-jump-clear'),
-      (clearButtonElement.title = '收起全部设置分组，并清空搜索'),
-      (noMatchElement.hidden = true)
+    searchInputElement.type = 'search'
+    searchInputElement.className = 'i3d-inspector-jump-input'
+    searchInputElement.placeholder = '搜索设置项…'
+    searchInputElement.setAttribute('aria-label', '搜索 3D 控件设置项')
+    searchInputElement.value = inspectorJumpQuery
+    clearButtonElement.type = 'button'
+    clearButtonElement.className = 'i3d-inspector-jump-clear'
+    clearButtonElement.title = '收起全部设置分组，并清空搜索'
+    noMatchElement.hidden = true
     const groupElements = () => [
       ...interaction3dInspectorElement!.querySelectorAll<HTMLDetailsElement>('details[data-inspector-group]'),
     ]
@@ -3450,41 +3488,41 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
    *
    * 搜索与「上次展开的组」都按 `groupKey` 记忆，不依赖这里的先后，所以重排是安全的。
    */
-  appendInspectorGroup('layout', '户型与布局', [houseSection, layoutSection, displaySection, defaultDisplaySection]),
-    appendInspectorGroup('devices', '设备配置', [
-      lightsSection,
-      environmentSection,
-      devicesSection,
-      vacuumSection,
-      securitySection,
-      configurationEntryStatusElement,
-    ]),
-    appendInspectorGroup('appearance', '画面效果', [
-      ...(INTERACTION3D_LIGHTING_MODES.length > 1 ? [lightEffectsSection] : []),
-      renderScaleSection,
-      motionResolutionSection,
-      groundReflectionSection,
-    ]),
-    appendInspectorGroup('view', '视角与导航', [viewSection, navigationSection]),
-    appendInspectorGroup('weather', '天气效果', [weatherSection]),
-    appendInspectorGroup('popups', '弹窗大小与位置', [popupSettingsSection]),
-    (behaviorSection.children[0].hidden = true),
-    appendInspectorGroup('interaction', '交互行为', [behaviorSection]),
-    appendRepairBindingsControl(),
-    // 单开归一：初始状态若是「多组展开」（比如切回旧状态），只留第一个展开的组。
-    enforceSingleOpenInspectorGroup(),
-    bindCategoryRowClicks(),
-    appendInspectorJumpBar(),
-    sceneState.refresh(),
-    editorOptions.enhanceControls?.(interaction3dInspectorElement),
-    (interaction3dInspectorElement!.style.minHeight = previousMinHeight),
-    isSameComponentOpen &&
-      ((hostElement.scrollTop = previousScrollTop),
-      focusedControlName &&
-        [...interaction3dInspectorElement!.querySelectorAll<DomControl>('input,select')]
-          .find((focusCandidate) => focusCandidate.name === focusedControlName)
-          ?.focus({
-            preventScroll: true,
-          })),
-    !properties.sceneId && sceneState.state === 'idle' && loadScene()
+  appendInspectorGroup('layout', '户型与布局', [houseSection, layoutSection, displaySection, defaultDisplaySection])
+  appendInspectorGroup('devices', '设备配置', [
+    lightsSection,
+    environmentSection,
+    devicesSection,
+    vacuumSection,
+    securitySection,
+    configurationEntryStatusElement,
+  ])
+  appendInspectorGroup('appearance', '画面效果', [
+    ...(INTERACTION3D_LIGHTING_MODES.length > 1 ? [lightEffectsSection] : []),
+    renderScaleSection,
+    motionResolutionSection,
+    groundReflectionSection,
+  ])
+  appendInspectorGroup('view', '视角与导航', [viewSection, navigationSection])
+  appendInspectorGroup('weather', '天气效果', [weatherSection])
+  appendInspectorGroup('popups', '弹窗大小与位置', [popupSettingsSection])
+  behaviorSection.children[0].hidden = true
+  appendInspectorGroup('interaction', '交互行为', [behaviorSection])
+  appendRepairBindingsControl()
+  // 单开归一：初始状态若是「多组展开」（比如切回旧状态），只留第一个展开的组。
+  enforceSingleOpenInspectorGroup()
+  bindCategoryRowClicks()
+  appendInspectorJumpBar()
+  sceneState.refresh()
+  editorOptions.enhanceControls?.(interaction3dInspectorElement)
+  interaction3dInspectorElement!.style.minHeight = previousMinHeight
+  isSameComponentOpen &&
+    ((hostElement.scrollTop = previousScrollTop),
+    focusedControlName &&
+      [...interaction3dInspectorElement!.querySelectorAll<DomControl>('input,select')]
+        .find((focusCandidate) => focusCandidate.name === focusedControlName)
+        ?.focus({
+          preventScroll: true,
+        }))
+  !properties.sceneId && sceneState.state === 'idle' && loadScene()
 }

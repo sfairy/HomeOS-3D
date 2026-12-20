@@ -461,7 +461,8 @@ export function createBindingRepair({
 }) {
   let activeRequest: AbortController | null = null
   const cancel = () => {
-    activeRequest?.abort(), (activeRequest = null)
+    activeRequest?.abort()
+    activeRequest = null
   }
 
   async function prepare({
@@ -526,7 +527,8 @@ export function createBindingRepair({
       if (!isCurrent() || activeRequest !== requestController) return null
       throw signal.aborted ? new Error('检查已取消或超时，配置保持不变，请重试。') : repairError
     } finally {
-      activeRequest === requestController && (activeRequest = null), requestController.abort()
+      activeRequest === requestController && (activeRequest = null)
+      requestController.abort()
     }
   }
 

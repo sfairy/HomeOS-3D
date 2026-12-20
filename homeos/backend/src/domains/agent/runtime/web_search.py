@@ -21,7 +21,6 @@ import asyncio
 import html as html_module
 import ipaddress
 import logging
-import os
 import re
 import socket
 from collections.abc import Mapping
@@ -29,6 +28,7 @@ from typing import Any
 from urllib.parse import quote, urlsplit
 
 from ...system.ops.upstream import UpstreamResponse, fetch_raw
+from ....platform.core.runtime.env import resolve_env
 
 logger = logging.getLogger("homeos.agent.web_search")
 
@@ -126,7 +126,7 @@ class AgentWebSearchService:
 
     @property
     def env(self) -> Mapping[str, str]:
-        return self._env if self._env is not None else os.environ
+        return resolve_env(self._env)
 
     def set_enabled(self, enabled: bool) -> None:
         """热更新开关（设置页保存后生效）。"""

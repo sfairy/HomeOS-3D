@@ -13,6 +13,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     DateTime,
     Float,
     ForeignKey,
@@ -883,3 +884,91 @@ class AgentContextTimeline(LogBase):
     actor: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     context: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     peer_snapshot: Mapped[str] = mapped_column("peerSnapshot", Text, nullable=False, default="{}")
+
+
+# 3D Studio 数据面（项目 / 草稿 / 导图回执 / 户型图草稿）
+# 3D Studio 数据面（项目 / HA 目录 / 全局弹窗）
+class Project(Base):
+    """Studio 项目（一个项目对应一套可编辑 / 可展示的 3D 仪表盘）。"""
+
+    __tablename__ = "projects"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    name: Mapped[str] = mapped_column(String(128), nullable=False, unique=True, index=True)
+    slug: Mapped[str] = mapped_column(String(128), nullable=False, unique=True, index=True)
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now
+    )
+
+
+class ProjectDraft(Base):
+    """项目草稿（Studio 文档 JSON + 修订号），一行一项目。"""
+
+    __tablename__ = "project_drafts"
+
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True)
+    schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    document_json: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_by: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now
+    )
+
+
+class ProjectDraftEntityRef(Base):
+    __tablename__ = "project_draft_entity_refs"
+
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("project_drafts.project_id", ondelete="CASCADE"), primary_key=True
+    )
+    entity_id: Mapped[str] = mapped_column(String(255), primary_key=True, index=True)
+
+
+class StudioInteractionSync(Base):
+    """Studio ↔ interaction3d 的同步文档（单例行，``id`` 恒为 1）。"""
+
+    __tablename__ = "studio_interaction_sync"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    document_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+
+
+class DiagramSaveReceipt(Base):
+    """自动导图保存回执：记录一次草稿保存发布的导图预览批次。"""
+
+    __tablename__ = "diagram_save_receipts"
+
+    transaction_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    project_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    payload_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    state: Mapped[str] = mapped_column(String(16), nullable=False, default="published")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+class StudioDraft(Base):
+    """3D 户型图工作台草稿（单例行，id 恒为 1；全局一份 + 每项目快照）。
+
+    运行期读写由 :mod:`domains.studio3d.draft_repository` 的 raw SQL 完成；本 ORM 声明保留用于
+    新库 ``create_all`` 与启动期结构自检，删除它会让全新安装缺少 ``studio_drafts`` 表。
+    """
+
+    __tablename__ = "studio_drafts"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="ck_studio_drafts_singleton"),
+        CheckConstraint("json_valid(scene_json)", name="ck_studio_drafts_scene_json"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=8)
+    scene_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now
+    )
+    updated_by: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+

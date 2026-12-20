@@ -156,19 +156,19 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
     appCtx.isMiddleButtonPanning ||
     appCtx.activeToolName === 'pan'
   ) {
-    handlePointerDownPointerDownEvent.preventDefault(),
-      resetPlanInteraction(),
-      (appCtx.marqueeBox = {
-        type: 'pan',
-        pointerId: handlePointerDownPointerDownEvent.pointerId,
-        screen: screenToPlanPoint(pointerDownPoint),
-        visibleScreen: pointerDownPoint,
-        offsetX: appCtx.planView.offsetX,
-        offsetY: appCtx.planView.offsetY,
-      }),
-      planCanvasElement.classList.add('panning'),
-      updateMarqueeOverlay(),
-      planCanvasElement.setPointerCapture(handlePointerDownPointerDownEvent.pointerId)
+    handlePointerDownPointerDownEvent.preventDefault()
+    resetPlanInteraction()
+    appCtx.marqueeBox = {
+      type: 'pan',
+      pointerId: handlePointerDownPointerDownEvent.pointerId,
+      screen: screenToPlanPoint(pointerDownPoint),
+      visibleScreen: pointerDownPoint,
+      offsetX: appCtx.planView.offsetX,
+      offsetY: appCtx.planView.offsetY,
+    }
+    planCanvasElement.classList.add('panning')
+    updateMarqueeOverlay()
+    planCanvasElement.setPointerCapture(handlePointerDownPointerDownEvent.pointerId)
     return
   }
   if (appCtx.alignmentState && isSameAlignmentFloor(pointerPoint)) return
@@ -176,15 +176,15 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
   const planDragToolHandler: Record<string, (() => void) | undefined> = {
     flooropening: () => {
       if (!ensureCalibrationReady()) return
-      handlePointerDownPointerDownEvent.preventDefault(),
-        resetPlanInteraction(),
-        (appCtx.marqueeBox = {
-          type: 'draw-flooropening',
-          pointerId: handlePointerDownPointerDownEvent.pointerId,
-          start: pointerPoint,
-          current: pointerPoint,
-        }),
-        planCanvasElement.setPointerCapture(handlePointerDownPointerDownEvent.pointerId)
+      handlePointerDownPointerDownEvent.preventDefault()
+      resetPlanInteraction()
+      appCtx.marqueeBox = {
+        type: 'draw-flooropening',
+        pointerId: handlePointerDownPointerDownEvent.pointerId,
+        start: pointerPoint,
+        current: pointerPoint,
+      }
+      planCanvasElement.setPointerCapture(handlePointerDownPointerDownEvent.pointerId)
     },
     // 点选地面 / 画分割线。判定与落盘全在 `floor-region-tool`，这里只转发。
     'floor-region': () => {
@@ -221,7 +221,8 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
   }
   if (appCtx.activeToolName === 'scale') {
     if (!appCtx.previewEndPoint) {
-      ;(appCtx.previewEndPoint = pointerPoint), refreshStudioView()
+      appCtx.previewEndPoint = pointerPoint
+      refreshStudioView()
       return
     }
     const point = handlePointerDownPointerDownEvent.shiftKey
@@ -231,17 +232,16 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
       showToast('参考线太短，请重新选择终点。', 'error')
       return
     }
-    ;(appCtx.measureSpan = {
+    appCtx.measureSpan = {
       start: appCtx.previewEndPoint,
       end: point,
-    }),
-      (appCtx.previewEndPoint = null),
-      (referencePixelsElement.textContent =
-        Math.round(distance(appCtx.measureSpan.start, appCtx.measureSpan.end)) + ' px'),
-      (referenceMetersInput.value = appCtx.studioState.calibration?.reference?.meters || 3),
-      scaleDialogElement.showModal(),
-      requestAnimationFrame(() => referenceMetersInput.select()),
-      refreshStudioView()
+    }
+    appCtx.previewEndPoint = null
+    referencePixelsElement.textContent = Math.round(distance(appCtx.measureSpan.start, appCtx.measureSpan.end)) + ' px'
+    referenceMetersInput.value = appCtx.studioState.calibration?.reference?.meters || 3
+    scaleDialogElement.showModal()
+    requestAnimationFrame(() => referenceMetersInput.select())
+    refreshStudioView()
     return
   }
   if (appCtx.activeToolName === 'beam') {
@@ -293,15 +293,15 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
       handlePointerDownPointerDownEvent.shiftKey,
     )
     if (!appCtx.segmentStartPoint) {
-      ;(appCtx.segmentStartPoint = {
+      appCtx.segmentStartPoint = {
         ...lockedDistance.point,
-      }),
-        (appCtx.snapEndpointPoint = {
-          ...lockedDistance.point,
-        }),
-        (appCtx.wallSegmentCount = 0),
-        (finishWallButton.hidden = false),
-        refreshStudioView()
+      }
+      appCtx.snapEndpointPoint = {
+        ...lockedDistance.point,
+      }
+      appCtx.wallSegmentCount = 0
+      finishWallButton.hidden = false
+      refreshStudioView()
       return
     }
     if (distance(appCtx.segmentStartPoint, lockedDistance.point) < getPixelsPerMeter() * 0.08) {
@@ -322,11 +322,11 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
       minWallLength = Math.max(0.75, getPixelsPerMeter() * 0.01),
       uncoveredWallSegments = uncoveredCollinearWallSegments(wallDraft, appCtx.studioState.walls, minWallLength)
     if (!uncoveredWallSegments.length) {
-      ;(appCtx.segmentStartPoint = {
+      appCtx.segmentStartPoint = {
         ...lockedDistance.point,
-      }),
-        showToast('该位置已有墙体，已跳过重复墙段。'),
-        refreshStudioView()
+      }
+      showToast('该位置已有墙体，已跳过重复墙段。')
+      refreshStudioView()
       return
     }
     const isWallSplitAmbiguous =
@@ -342,21 +342,23 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
         start: wallSegmentPiece.start,
         end: wallSegmentPiece.end,
       }))
-    appCtx.studioState.walls.push(...splitWallSegments), markWallsChanged(), (appCtx.wallSegmentCount += 1)
+    appCtx.studioState.walls.push(...splitWallSegments)
+    markWallsChanged()
+    appCtx.wallSegmentCount += 1
     const hasWallPolygonGrown =
       closedWallPolygons(appCtx.studioState.walls, wallMergeTolerance).length > closedWallCount
     hasWallPolygonGrown
       ? refreshPreviewScene()
       : (appCtx.segmentStartPoint = {
           ...lockedDistance.point,
-        }),
-      selectSceneObject('wall', splitWallSegments[0].id),
-      (finishWallButton.hidden = hasWallPolygonGrown),
-      refreshScopeItems(),
-      markDocumentDirty(),
-      hasWallPolygonGrown
-        ? showToast('空间已闭合，地面已生成。可继续绘制下一个空间。', 'success')
-        : isWallSplitAmbiguous && showToast('已跳过与现有墙体重合的部分。', 'success')
+        })
+    selectSceneObject('wall', splitWallSegments[0].id)
+    finishWallButton.hidden = hasWallPolygonGrown
+    refreshScopeItems()
+    markDocumentDirty()
+    hasWallPolygonGrown
+      ? showToast('空间已闭合，地面已生成。可继续绘制下一个空间。', 'success')
+      : isWallSplitAmbiguous && showToast('已跳过与现有墙体重合的部分。', 'success')
     return
   }
   if (appCtx.activeToolName === 'courtyard-gate') {
@@ -397,10 +399,10 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
       return
     applyPlacementChange(undoSnapshot)
     const previewScopeSelection = getPreviewScopeSelection()
-    selectSceneObject('window', newWindowRecord.id),
-      refreshScopeItems('architecture'),
-      setPreviewScope(previewScopeSelection),
-      markDocumentDirty()
+    selectSceneObject('window', newWindowRecord.id)
+    refreshScopeItems('architecture')
+    setPreviewScope(previewScopeSelection)
+    markDocumentDirty()
     return
   }
   if (appCtx.activeToolName === 'door') {
@@ -431,10 +433,10 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
       return
     applyPlacementChange(undoSnapshot)
     const previewScopeSelection = getPreviewScopeSelection()
-    selectSceneObject('door', newDoorRecord.id),
-      refreshScopeItems('architecture'),
-      setPreviewScope(previewScopeSelection),
-      markDocumentDirty()
+    selectSceneObject('door', newDoorRecord.id)
+    refreshScopeItems('architecture')
+    setPreviewScope(previewScopeSelection)
+    markDocumentDirty()
     return
   }
   if (appCtx.activeToolName === 'railing') {
@@ -461,10 +463,10 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
       return
     applyPlacementChange(undoSnapshot)
     const previewScopeSelection = getPreviewScopeSelection()
-    selectSceneObject('railing', newRailingRecord.id),
-      refreshScopeItems('architecture'),
-      setPreviewScope(previewScopeSelection),
-      markDocumentDirty()
+    selectSceneObject('railing', newRailingRecord.id)
+    refreshScopeItems('architecture')
+    setPreviewScope(previewScopeSelection)
+    markDocumentDirty()
     return
   }
   if (appCtx.activeToolName === 'label') {
@@ -477,7 +479,7 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
     const newItemRecord = {
       ...handleHit.item,
     }
-    ;(appCtx.marqueeBox =
+    appCtx.marqueeBox =
       handleHit.type === 'resize-item'
         ? {
             type: 'resize-item',
@@ -505,28 +507,28 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
             },
             before: captureUndoSnapshot(),
             moved: false,
-          }),
-      planCanvasElement.setPointerCapture(handlePointerDownPointerDownEvent.pointerId)
+          }
+    planCanvasElement.setPointerCapture(handlePointerDownPointerDownEvent.pointerId)
     return
   }
   const previewScopeSelection = getPreviewScopeSelection(),
     pointerHit = resolvePointerHit(deps, hitTestPlanItem(pointerPoint), pointerPoint, handlePointerDownPointerDownEvent)
   if (!pointerHit) {
-    resetPlanInteraction(),
-      handlePointerDownPointerDownEvent.shiftKey || refreshSelection(),
-      (appCtx.marqueeBox = {
-        type: 'marquee',
-        pointerId: handlePointerDownPointerDownEvent.pointerId,
-        start: pointerPoint,
-        current: pointerPoint,
-        additive: handlePointerDownPointerDownEvent.shiftKey,
-        moved: false,
-      }),
-      refreshStudioUi(),
-      refreshStudioView(),
-      updateMarqueeOverlay(),
-      handlePointerDownPointerDownEvent.shiftKey || setPreviewScope(previewScopeSelection),
-      planCanvasElement.setPointerCapture(handlePointerDownPointerDownEvent.pointerId)
+    resetPlanInteraction()
+    handlePointerDownPointerDownEvent.shiftKey || refreshSelection()
+    appCtx.marqueeBox = {
+      type: 'marquee',
+      pointerId: handlePointerDownPointerDownEvent.pointerId,
+      start: pointerPoint,
+      current: pointerPoint,
+      additive: handlePointerDownPointerDownEvent.shiftKey,
+      moved: false,
+    }
+    refreshStudioUi()
+    refreshStudioView()
+    updateMarqueeOverlay()
+    handlePointerDownPointerDownEvent.shiftKey || setPreviewScope(previewScopeSelection)
+    planCanvasElement.setPointerCapture(handlePointerDownPointerDownEvent.pointerId)
     return
   }
   resetPlanInteraction()
@@ -553,21 +555,23 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
         ...structuredClone(clonedItemSource),
         id: generateId('item'),
       }))
-      remapCourtyardAttachments(placedItems, clonedItems),
-        pushUndoEntry(clonedItems),
-        appCtx.studioState.items.push(...clonedItems),
-        (placedItems = clonedItems),
-        clonedItems.length === 1
-          ? selectSceneObject('item', clonedItems[0].id)
-          : ((appCtx.selectedItem = null),
-            (appCtx.selectedItems = clonedItems.map((publishedItem: any) => ({
-              kind: 'item',
-              id: publishedItem.id,
-            })))),
-        (shouldRebuildItems = true)
+      remapCourtyardAttachments(placedItems, clonedItems)
+      pushUndoEntry(clonedItems)
+      appCtx.studioState.items.push(...clonedItems)
+      placedItems = clonedItems
+      clonedItems.length === 1
+        ? selectSceneObject('item', clonedItems[0].id)
+        : ((appCtx.selectedItem = null),
+          (appCtx.selectedItems = clonedItems.map((publishedItem: any) => ({
+            kind: 'item',
+            id: publishedItem.id,
+          }))))
+      shouldRebuildItems = true
     }
   } else selectSceneObject(pointerHit.kind, pointerHit.id)
-  refreshStudioUi(), refreshStudioView(), setPreviewScope(previewScopeSelection)
+  refreshStudioUi()
+  refreshStudioView()
+  setPreviewScope(previewScopeSelection)
   const currentPreviewScope = getCurrentPreviewScope()
   canStartItemDrag(appCtx, pointerHit)
     ? (appCtx.marqueeBox = {
@@ -592,10 +596,10 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
         before: captureUndoSnapshot(),
         previewScope: 'architecture',
         moved: false,
-      }),
-    appCtx.marqueeBox
-      ? planCanvasElement.setPointerCapture(handlePointerDownPointerDownEvent.pointerId)
-      : endStudioGesture()
+      })
+  appCtx.marqueeBox
+    ? planCanvasElement.setPointerCapture(handlePointerDownPointerDownEvent.pointerId)
+    : endStudioGesture()
 }
 
 /** 指针事件的只读子集（这里只关心修饰键）。 */
@@ -1097,9 +1101,9 @@ export function updateSnapIndicator(runtime: StudioAppRuntime, snapWallTarget = 
     snapStatusLabel = runtime.appCtx.isSnapTemporarilyOff ? '吸附：临时关闭' : '吸附：关闭'
   if (runtime.appCtx.activeToolName === 'scale' && runtime.appCtx.previewEndPoint && snapWallTarget) {
     const snapGuidePoint = axisLockedPoint(runtime.appCtx.activeSnapTarget, runtime.appCtx.previewEndPoint)
-    ;(runtime.appCtx.hoverPoint = snapGuidePoint.point),
-      (runtime.appCtx.snapHit = null),
-      (runtime.snapIndicatorElement.textContent = '吸附：' + snapGuidePoint.label)
+    runtime.appCtx.hoverPoint = snapGuidePoint.point
+    runtime.appCtx.snapHit = null
+    runtime.snapIndicatorElement.textContent = '吸附：' + snapGuidePoint.label
   } else
     runtime.appCtx.activeToolName === 'scale' &&
       ((runtime.appCtx.snapHit = null), (runtime.snapIndicatorElement.textContent = '吸附：自由'))
@@ -1111,37 +1115,37 @@ export function updateSnapIndicator(runtime: StudioAppRuntime, snapWallTarget = 
       (runtime.appCtx.hoverPoint.y / snapPpm).toFixed(2) +
       ' m'),
     runtime.appCtx.activeToolName === 'wall')
-  )
-    (runtime.appCtx.snapHit = runtime.axisLockedDistance(
+  ) {
+    runtime.appCtx.snapHit = runtime.axisLockedDistance(
       runtime.appCtx.activeSnapTarget,
       runtime.appCtx.segmentStartPoint,
       snapWallTarget,
-    )),
-      (runtime.snapIndicatorElement.textContent = runtime.formatMeasurement(runtime.appCtx.snapHit)
-        ? '闭合：点击闭合空间'
-        : runtime.appCtx.snapHit.kind
-          ? (!runtime.isSnapEnabled() && snapWallTarget ? '锁定' : '吸附') + '：' + runtime.appCtx.snapHit.label
-          : runtime.isSnapEnabled()
-            ? '吸附：自由'
-            : snapStatusLabel)
-  else {
-    if (runtime.appCtx.activeToolName === 'courtyard-gate')
-      (runtime.gardenGateSnapCandidate = {
+    )
+    runtime.snapIndicatorElement.textContent = runtime.formatMeasurement(runtime.appCtx.snapHit)
+      ? '闭合：点击闭合空间'
+      : runtime.appCtx.snapHit.kind
+        ? (!runtime.isSnapEnabled() && snapWallTarget ? '锁定' : '吸附') + '：' + runtime.appCtx.snapHit.label
+        : runtime.isSnapEnabled()
+          ? '吸附：自由'
+          : snapStatusLabel
+  } else {
+    if (runtime.appCtx.activeToolName === 'courtyard-gate') {
+      runtime.gardenGateSnapCandidate = {
         ...(itemTypeCatalog as any)[runtime.gardenGateItemType],
         type: runtime.gardenGateItemType,
         ...runtime.appCtx.hoverPoint,
         rotation: 0,
-      }),
-        anchorGate(
-          runtime.gardenGateSnapCandidate,
-          runtime.appCtx.studioState.items,
-          snapPpm,
-          24 / runtime.appCtx.planView.zoom,
-        ) || (runtime.gardenGateSnapCandidate = null),
-        (runtime.snapIndicatorElement.textContent = runtime.gardenGateSnapCandidate
-          ? '吸附：围挡门洞'
-          : '吸附：请靠近足够宽的围挡')
-    else {
+      }
+      anchorGate(
+        runtime.gardenGateSnapCandidate,
+        runtime.appCtx.studioState.items,
+        snapPpm,
+        24 / runtime.appCtx.planView.zoom,
+      ) || (runtime.gardenGateSnapCandidate = null)
+      runtime.snapIndicatorElement.textContent = runtime.gardenGateSnapCandidate
+        ? '吸附：围挡门洞'
+        : '吸附：请靠近足够宽的围挡'
+    } else {
       if (['window', 'door', 'railing'].includes(runtime.appCtx.activeToolName)) {
         const nearestSnapWall = nearestWall(
           runtime.appCtx.hoverPoint,
@@ -1163,34 +1167,35 @@ export function updateSnapIndicator(runtime: StudioAppRuntime, snapWallTarget = 
               wall: nearestSnapWall.wall,
               t: clampWindowT(nearestSnapWall.wall, snapProbeOptions, snapPpm),
             }
-          ;(runtime.appCtx.windowPlacement = runtime.appCtx.activeToolName === 'window' ? snapResolvedProbe : null),
-            (runtime.appCtx.doorPlacement = runtime.appCtx.activeToolName === 'door' ? snapResolvedProbe : null),
-            (runtime.appCtx.railingPlacement = runtime.appCtx.activeToolName === 'railing' ? snapResolvedProbe : null),
-            (runtime.snapIndicatorElement.textContent =
-              runtime.appCtx.activeToolName === 'door'
-                ? '吸附：墙体门洞'
-                : runtime.appCtx.activeToolName === 'railing'
-                  ? '吸附：墙体栏杆'
-                  : '吸附：墙体')
-        } else
-          (runtime.appCtx.windowPlacement = null),
-            (runtime.appCtx.doorPlacement = null),
-            (runtime.appCtx.railingPlacement = null),
-            (runtime.snapIndicatorElement.textContent = '吸附：未找到墙体')
+          runtime.appCtx.windowPlacement = runtime.appCtx.activeToolName === 'window' ? snapResolvedProbe : null
+          runtime.appCtx.doorPlacement = runtime.appCtx.activeToolName === 'door' ? snapResolvedProbe : null
+          runtime.appCtx.railingPlacement = runtime.appCtx.activeToolName === 'railing' ? snapResolvedProbe : null
+          runtime.snapIndicatorElement.textContent =
+            runtime.appCtx.activeToolName === 'door'
+              ? '吸附：墙体门洞'
+              : runtime.appCtx.activeToolName === 'railing'
+                ? '吸附：墙体栏杆'
+                : '吸附：墙体'
+        } else {
+          runtime.appCtx.windowPlacement = null
+          runtime.appCtx.doorPlacement = null
+          runtime.appCtx.railingPlacement = null
+          runtime.snapIndicatorElement.textContent = '吸附：未找到墙体'
+        }
       } else if (runtime.appCtx.activeToolName === 'pan') {
-        ;(runtime.appCtx.snapHit = null),
-          (runtime.appCtx.windowPlacement = null),
-          (runtime.appCtx.doorPlacement = null),
-          (runtime.appCtx.railingPlacement = null),
-          (runtime.snapIndicatorElement.textContent = runtime.isSnapEnabled() ? '吸附：开启' : snapStatusLabel),
-          (runtime.planCanvasElement.style.cursor = '')
+        runtime.appCtx.snapHit = null
+        runtime.appCtx.windowPlacement = null
+        runtime.appCtx.doorPlacement = null
+        runtime.appCtx.railingPlacement = null
+        runtime.snapIndicatorElement.textContent = runtime.isSnapEnabled() ? '吸附：开启' : snapStatusLabel
+        runtime.planCanvasElement.style.cursor = ''
       } else {
         if (runtime.appCtx.activeToolName !== 'scale') {
-          ;(runtime.appCtx.snapHit = null),
-            (runtime.appCtx.windowPlacement = null),
-            (runtime.appCtx.doorPlacement = null),
-            (runtime.appCtx.railingPlacement = null),
-            (runtime.snapIndicatorElement.textContent = runtime.isSnapEnabled() ? '吸附：开启' : snapStatusLabel)
+          runtime.appCtx.snapHit = null
+          runtime.appCtx.windowPlacement = null
+          runtime.appCtx.doorPlacement = null
+          runtime.appCtx.railingPlacement = null
+          runtime.snapIndicatorElement.textContent = runtime.isSnapEnabled() ? '吸附：开启' : snapStatusLabel
           const hoverHandleHit = runtime.hitTestHandle(runtime.appCtx.hoverPoint)
           // 边手柄只改一个方向：上下边用 ns-resize，左右边用 ew-resize。
           const edgeCursor = hoverHandleHit?.edge ? (hoverHandleHit.edge.x !== 0 ? 'ew-resize' : 'ns-resize') : null
@@ -1207,26 +1212,26 @@ export function updateSnapIndicator(runtime: StudioAppRuntime, snapWallTarget = 
 }
 
 export function toggleSnapSetting(runtime: StudioAppRuntime, snapToggleEvent: any) {
-  ;(runtime.appCtx.isForceSnapDisabled = snapToggleEvent.shiftKey),
-    (runtime.appCtx.activeSnapTarget = runtime.screenToPlan(runtime.eventToLocalPoint(snapToggleEvent))),
-    runtime.updateSnapIndicator()
+  runtime.appCtx.isForceSnapDisabled = snapToggleEvent.shiftKey
+  runtime.appCtx.activeSnapTarget = runtime.screenToPlan(runtime.eventToLocalPoint(snapToggleEvent))
+  runtime.updateSnapIndicator()
 }
 
 export function schedulePointerMove(runtime: StudioAppRuntime) {
   runtime.appCtx.pointerFrameId = 0
   const pendingPointerState = runtime.appCtx.activePointerState
-  ;(runtime.appCtx.activePointerState = null), pendingPointerState && runtime.handlePointerUp(pendingPointerState)
+  runtime.appCtx.activePointerState = null
+  pendingPointerState && runtime.handlePointerUp(pendingPointerState)
 }
 
 export function handlePointerMove(runtime: StudioAppRuntime, pointerMoveEvent: any) {
-  ;(runtime.appCtx.activePointerState = {
+  runtime.appCtx.activePointerState = {
     clientX: pointerMoveEvent.clientX,
     clientY: pointerMoveEvent.clientY,
     pointerId: pointerMoveEvent.pointerId,
     shiftKey: pointerMoveEvent.shiftKey,
-  }),
-    runtime.appCtx.pointerFrameId ||
-      (runtime.appCtx.pointerFrameId = requestAnimationFrame(runtime.schedulePointerMove))
+  }
+  runtime.appCtx.pointerFrameId || (runtime.appCtx.pointerFrameId = requestAnimationFrame(runtime.schedulePointerMove))
 }
 
 export function cancelPointerDrag(runtime: StudioAppRuntime, cancelPointerDragActivePointerId: any) {
@@ -1240,24 +1245,24 @@ export function scheduleDragUpdate(runtime: StudioAppRuntime) {
   runtime.appCtx.renderLoopFrameId = 0
   const pinchDistance = runtime.appCtx.pinchStartDistance,
     pinchCenter = runtime.appCtx.pinchStartCenter
-  ;(runtime.appCtx.pinchStartDistance = 1),
-    (runtime.appCtx.pinchStartCenter = null),
-    pinchCenter && Math.abs(pinchDistance - 1) > 1e-8 && runtime.zoomByScale(pinchDistance, pinchCenter)
+  runtime.appCtx.pinchStartDistance = 1
+  runtime.appCtx.pinchStartCenter = null
+  pinchCenter && Math.abs(pinchDistance - 1) > 1e-8 && runtime.zoomByScale(pinchDistance, pinchCenter)
 }
 
 export function handleCanvasWheel(runtime: StudioAppRuntime, wheelEvent: any) {
-  ;(runtime.appCtx.pinchStartDistance *= Math.exp(-wheelEvent.deltaY * 0.0012)),
-    (runtime.appCtx.pinchStartCenter = runtime.eventToLocalPoint(wheelEvent)),
-    runtime.resetPlanInteraction(),
-    runtime.appCtx.renderLoopFrameId ||
-      (runtime.appCtx.renderLoopFrameId = requestAnimationFrame(runtime.scheduleDragUpdate)),
-    window.clearTimeout(runtime.appCtx.renderLoopTimeoutId),
-    (runtime.appCtx.renderLoopTimeoutId = window.setTimeout(() => {
-      ;(runtime.appCtx.renderLoopTimeoutId = null),
-        runtime.appCtx.renderLoopFrameId &&
-          (cancelAnimationFrame(runtime.appCtx.renderLoopFrameId), runtime.scheduleDragUpdate()),
-        runtime.endStudioGesture()
-    }, 90))
+  runtime.appCtx.pinchStartDistance *= Math.exp(-wheelEvent.deltaY * 0.0012)
+  runtime.appCtx.pinchStartCenter = runtime.eventToLocalPoint(wheelEvent)
+  runtime.resetPlanInteraction()
+  runtime.appCtx.renderLoopFrameId ||
+    (runtime.appCtx.renderLoopFrameId = requestAnimationFrame(runtime.scheduleDragUpdate))
+  window.clearTimeout(runtime.appCtx.renderLoopTimeoutId)
+  runtime.appCtx.renderLoopTimeoutId = window.setTimeout(() => {
+    ;(runtime.appCtx.renderLoopTimeoutId = null),
+      runtime.appCtx.renderLoopFrameId &&
+        (cancelAnimationFrame(runtime.appCtx.renderLoopFrameId), runtime.scheduleDragUpdate()),
+      runtime.endStudioGesture()
+  }, 90)
 }
 
 /** 手势结束时的重绘判定。单独成函数是因为内联要把三个条件叠在一行里（`||` / `&&` 都计复杂度），而 `finishPointerDrag` 已在棘轮阈值上。 */
@@ -1288,7 +1293,8 @@ export function finishPointerDrag(runtime: StudioAppRuntime, pointerCancelEvent:
     } catch {
       /* 指针捕获：指针已失效（pointercancel / 元素已卸载）时规范要求抛错，忽略即可 */
     }
-    ;(runtime.appCtx.marqueeBox = null), runtime.endStudioGesture()
+    runtime.appCtx.marqueeBox = null
+    runtime.endStudioGesture()
     const dragDeltaXMeters = Math.abs(dragCurrent.x - finishPointerDragDragStart.x) / runtime.getPixelsPerMeter(),
       dragDeltaYMeters = Math.abs(dragCurrent.y - finishPointerDragDragStart.y) / runtime.getPixelsPerMeter()
     pointerCancelEvent.type !== 'pointercancel' && dragDeltaXMeters >= 0.1 && dragDeltaYMeters >= 0.1
@@ -1330,11 +1336,11 @@ export function finishPointerDrag(runtime: StudioAppRuntime, pointerCancelEvent:
     } catch {
       /* 指针捕获：指针已失效（pointercancel / 元素已卸载）时规范要求抛错，忽略即可 */
     }
-    ;(runtime.appCtx.marqueeBox = null),
-      runtime.refreshStudioUi(),
-      runtime.refreshStudioView(),
-      runtime.setPreviewScope(previewScopeSelection),
-      runtime.endStudioGesture()
+    runtime.appCtx.marqueeBox = null
+    runtime.refreshStudioUi()
+    runtime.refreshStudioView()
+    runtime.setPreviewScope(previewScopeSelection)
+    runtime.endStudioGesture()
     return
   }
   const activeDragGesture = runtime.appCtx.marqueeBox
@@ -1396,27 +1402,29 @@ export function finishPointerDrag(runtime: StudioAppRuntime, pointerCancelEvent:
   }
   const hadGuides = (runtime.appCtx.placementGuides?.length ?? 0) > 0
   const hadFeedback = Boolean(runtime.appCtx.dragFeedback)
-  ;(runtime.appCtx.marqueeBox = null),
-    // 引导线与拖动反馈只属于拖动过程：手势结束就清，否则松手后画面还挂着一组虚线。
-    (runtime.appCtx.placementGuides = []),
-    (runtime.appCtx.dragFeedback = null),
-    // 清掉引导线必须重绘一次：`move-items` 结束后原本不重绘（上面只给 `pan` 补了）。
-    withGuidesRepaint(runtime, activeDragGesture.type === 'pan', hadGuides, hadFeedback),
-    offerOverlapAfterClick(runtime, activeDragGesture, pointerCancelEvent),
-    runtime.endStudioGesture()
+  runtime.appCtx.marqueeBox = null
+  // 引导线与拖动反馈只属于拖动过程：手势结束就清，否则松手后画面还挂着一组虚线。
+  runtime.appCtx.placementGuides = []
+  runtime.appCtx.dragFeedback = null
+  // 清掉引导线必须重绘一次：`move-items` 结束后原本不重绘（上面只给 `pan` 补了）。
+  withGuidesRepaint(runtime, activeDragGesture.type === 'pan', hadGuides, hadFeedback)
+  offerOverlapAfterClick(runtime, activeDragGesture, pointerCancelEvent)
+  runtime.endStudioGesture()
 }
 
 export function handlePointerRelease(runtime: StudioAppRuntime, releasePointerId: any) {
-  runtime.cancelPointerDrag(releasePointerId.pointerId), runtime.finishPointerDrag(releasePointerId)
+  runtime.cancelPointerDrag(releasePointerId.pointerId)
+  runtime.finishPointerDrag(releasePointerId)
 }
 
 export function refreshPreviewScene(runtime: StudioAppRuntime) {
-  ;(runtime.appCtx.segmentStartPoint = null),
-    (runtime.appCtx.snapEndpointPoint = null),
-    (runtime.appCtx.wallSegmentCount = 0),
-    (runtime.finishWallButton.hidden = true)
+  runtime.appCtx.segmentStartPoint = null
+  runtime.appCtx.snapEndpointPoint = null
+  runtime.appCtx.wallSegmentCount = 0
+  runtime.finishWallButton.hidden = true
 }
 
 export function resetCameraView(runtime: StudioAppRuntime) {
-  runtime.refreshPreviewScene(), runtime.refreshStudioView()
+  runtime.refreshPreviewScene()
+  runtime.refreshStudioView()
 }

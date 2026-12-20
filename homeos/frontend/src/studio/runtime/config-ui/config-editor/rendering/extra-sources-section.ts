@@ -1,6 +1,6 @@
 /** 「附加功能」分区（上游 `mountExtraSourcesEditor`）。 */
 
-import { extraLabels, extraTypes, purifierRelatedEntities } from '../../../climate/climate'
+import { extraLabels, extraTypes, purifierRelatedEntities } from '../../../climate/climate-extras'
 import {
   extraSourceId,
   extraSourceDevices,

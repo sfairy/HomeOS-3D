@@ -28,7 +28,7 @@ import logging
 from collections.abc import Awaitable, Callable
 from typing import Any, cast
 
-from ....realtime.state_divergence import compare_state_models, record_divergence
+from ....platform.core.state.divergence import compare_state_models, record_divergence
 
 logger = logging.getLogger("homeos.ha.state_reset")
 

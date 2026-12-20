@@ -28,10 +28,9 @@ node ops/lib/py.mjs ops/scripts/reset-schema-version.py --app store
 
 from __future__ import annotations
 
-import sqlite3
 from typing import Any
 
-from homeos_shared.schema_migrate import Migration, MigrationContext
+from homeos_shared.schema_migrate import Migration, noop_migration
 
 #: 1 号基线：空操作。表结构由 ORM 模型负责（见模块说明）。
 BASELINE_VERSION = 1
@@ -39,11 +38,7 @@ BASELINE_NAME = "baseline-0.8.8"
 BASELINE_CHECKSUM = "s0001-baseline"
 
 
-def _noop(connection: sqlite3.Connection, _context: MigrationContext) -> None:
-    """基线不做事：结构由 ``create_all`` 按 ORM 元数据建立。"""
-
-
-MIGRATIONS: tuple[Migration, ...] = (Migration(BASELINE_VERSION, BASELINE_NAME, BASELINE_CHECKSUM, _noop),)
+MIGRATIONS: tuple[Migration, ...] = (Migration(BASELINE_VERSION, BASELINE_NAME, BASELINE_CHECKSUM, noop_migration),)
 
 
 __all__: list[Any] = [

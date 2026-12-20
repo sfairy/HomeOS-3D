@@ -34,6 +34,7 @@ from .zombie_scan import (
 from ...platform.core.db.exec import run_db
 from ...platform.core.db.json_field import object_field
 from ...platform.core.db.models import AlertRule, ProjectConfig
+from ...platform.core.runtime.concurrency import gather_map
 
 logger = logging.getLogger("homeos.system.device_management")
 
@@ -612,15 +613,20 @@ class DeviceManagementService:
         still_missing = [entity_id for entity_id in entity_ids if entity_id not in name_map][
             :FRIENDLY_NAME_FALLBACK_LIMIT
         ]
-        for entity_id in still_missing:
+
+        async def fetch_name(entity_id: str, _index: int) -> tuple[str, str]:
             try:
                 state = await self._ha_connector.fetch_entity_state(entity_id)
                 attributes = state.get("attributes") if isinstance(state, dict) else None
-                name = str((attributes or {}).get("friendly_name") or "")
+                return entity_id, str((attributes or {}).get("friendly_name") or "")
             except Exception:
                 logger.debug("load_zombie_friendly_name_map 忽略异常", exc_info=True)
-                name = ""
-            put(entity_id, name)
+                return entity_id, ""
+
+        fetched = await gather_map(still_missing, fetch_name, limit=8, return_exceptions=True)
+        for item in fetched:
+            if isinstance(item, tuple) and len(item) == 2:
+                put(item[0], item[1])
         return name_map
 
     def usable_friendly_name(self, entity_id: str, raw: Any) -> str:

@@ -6,8 +6,8 @@ import { buildBindingIndex } from '../shared/binding-index'
 export function updateCarCard(containerElement: any, carConfig: any, carOptions: any) {
   let cardElement = containerElement.querySelector('.i3d-car-card')
   if (!cardElement) {
-    ;(cardElement = document.createElement('span')),
-      (cardElement.className = 'i3d-car-card i3d-temperature-humidity-card')
+    cardElement = document.createElement('span')
+    cardElement.className = 'i3d-car-card i3d-temperature-humidity-card'
     for (const [tagName, partName] of [
       ['strong', 'name'],
       ['span', 'reading'],
@@ -15,10 +15,11 @@ export function updateCarCard(containerElement: any, carConfig: any, carOptions:
       ['span', 'status'],
     ]) {
       const partElement = document.createElement(tagName)
-      ;(partElement.className = 'i3d-car-' + partName), cardElement.append(partElement)
+      partElement.className = 'i3d-car-' + partName
+      cardElement.append(partElement)
     }
-    cardElement.querySelector('.i3d-car-track').append(document.createElement('i')),
-      containerElement.replaceChildren(cardElement)
+    cardElement.querySelector('.i3d-car-track').append(document.createElement('i'))
+    containerElement.replaceChildren(cardElement)
   }
   const state = carState(carConfig, carOptions),
     cardWidth = Math.min(600, Math.max(100, carConfig.cardWidth ?? 180)),
@@ -64,13 +65,15 @@ export function createCarCharging({
   const detectReducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
     clearChargingEntries = () => {
       for (const chargingEntry of chargingEntries) disposeChargingEntry(chargingEntry)
-      ;(chargingEntries = []), (isChargeAnimating = false)
+      chargingEntries = []
+      isChargeAnimating = false
     },
     disposeChargingEntry = (recordToDispose: any) => {
       recordToDispose.on.value = 0
-      for (const surfacePart of recordToDispose.parts)
-        surfacePart.mesh.material === surfacePart.replacement && (surfacePart.mesh.material = surfacePart.original),
-          surfacePart.materials.forEach((disposedMaterial: any) => disposedMaterial.dispose())
+      for (const surfacePart of recordToDispose.parts) {
+        surfacePart.mesh.material === surfacePart.replacement && (surfacePart.mesh.material = surfacePart.original)
+        surfacePart.materials.forEach((disposedMaterial: any) => disposedMaterial.dispose())
+      }
     },
     isVisibleUnderRoot = (candidateObject: any) => {
       for (let ancestorObject = candidateObject; ancestorObject; ancestorObject = ancestorObject.parent) {
@@ -83,7 +86,8 @@ export function createCarCharging({
     setPresentationGain(gain: any) {
       const clampedGain = Number.isFinite(gain) ? Math.min(1, Math.max(0, gain)) : 1
       if (isDisposed || clampedGain === presentationGain) return
-      ;(presentationGain = clampedGain), clampedGain === 0 && (isChargeAnimating = false)
+      presentationGain = clampedGain
+      clampedGain === 0 && (isChargeAnimating = false)
       let hasChanged = false
       for (const gainEntry of chargingEntries) {
         const targetGain = gainEntry.charging ? clampedGain : 0
@@ -106,86 +110,86 @@ export function createCarCharging({
           currentRetainedRoots.some((retainedRoot: any, index: any) => retainedRoot !== retainedRoots[index])
         ) {
           const retainedRootSet = new Set([root, ...retainedRoots].filter(Boolean))
-          ;(chargingEntries = chargingEntries.filter((retainedEntry: any) => {
+          chargingEntries = chargingEntries.filter((retainedEntry: any) => {
             for (let ancestorModel = retainedEntry.model; ancestorModel; ancestorModel = ancestorModel.parent)
               if (retainedRootSet.has(ancestorModel)) return true
             return (disposeChargingEntry(retainedEntry), false)
-          })),
-            (currentRoot = root),
-            (currentRevision = revision),
-            (currentRetainedRoots = [...retainedRoots]),
-            currentRoot?.traverse((sceneObject: any) => {
-              if (
-                sceneObject.userData?.environmentModelType !== 'smallcar' ||
-                chargingEntries.some((existingRecord: any) => existingRecord.model === sceneObject)
-              )
-                return
-              const chargeRecord = {
-                model: sceneObject,
-                parts: [] as any[],
-                on: {
-                  value: 0,
+          })
+          currentRoot = root
+          currentRevision = revision
+          currentRetainedRoots = [...retainedRoots]
+          currentRoot?.traverse((sceneObject: any) => {
+            if (
+              sceneObject.userData?.environmentModelType !== 'smallcar' ||
+              chargingEntries.some((existingRecord: any) => existingRecord.model === sceneObject)
+            )
+              return
+            const chargeRecord = {
+              model: sceneObject,
+              parts: [] as any[],
+              on: {
+                value: 0,
+              },
+              time: {
+                value: 0,
+              },
+            }
+            sceneObject.traverse((partMesh: any) => {
+              if (!partMesh.isMesh || !partMesh.material) return
+              const sourceMaterial = partMesh.material,
+                clonedMaterials: any = [],
+                hasVehicleLength = !!partMesh.geometry?.getAttribute('hbVehicleLength'),
+                createChargedMaterial = (materialToClone: any) => {
+                  if (!materialToClone.isMeshStandardMaterial) return materialToClone
+                  const clonedMaterial = materialToClone.clone(),
+                    originalOnBeforeCompile = materialToClone.onBeforeCompile,
+                    originalCacheKey = materialToClone.customProgramCacheKey?.call(materialToClone) || ''
+                  return (
+                    Object.defineProperty(clonedMaterial, 'runtimeSourceMaterial', {
+                      value: materialToClone,
+                      configurable: true,
+                    }),
+                    (clonedMaterial.onBeforeCompile = function (shader: any, renderer: any) {
+                      originalOnBeforeCompile?.call(this, shader, renderer),
+                        (shader.uniforms.hbChargeOn = chargeRecord.on),
+                        (shader.uniforms.hbChargeTime = chargeRecord.time),
+                        (shader.vertexShader =
+                          (hasVehicleLength ? 'attribute float hbVehicleLength;\n' : '') +
+                          'varying float hbChargeLength;\n' +
+                          shader.vertexShader),
+                        (shader.vertexShader = shader.vertexShader.replace(
+                          '#include <begin_vertex>',
+                          '#include <begin_vertex>\nhbChargeLength = ' +
+                            (hasVehicleLength ? 'hbVehicleLength' : '-position.y') +
+                            ';',
+                        )),
+                        (shader.fragmentShader =
+                          'varying float hbChargeLength;\nuniform float hbChargeOn;\nuniform float hbChargeTime;\n' +
+                          shader.fragmentShader),
+                        (shader.fragmentShader = shader.fragmentShader.replace(
+                          '#include <opaque_fragment>',
+                          '\n                  float hbPhase = fract(hbChargeTime * .36);\n                  float hbBehind = mix(-3.4, 4.1, hbPhase) - hbChargeLength;\n                  float hbFlow = exp(-max(hbBehind, 0.0) * 1.9)\n                    * (1.0 - smoothstep(0.0, .20, -hbBehind)) * (1.0 - smoothstep(.90, 1.0, hbPhase));\n                  float hbRim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.2);\n                  outgoingLight += vec3(.12, 1.2, .69) * hbRim * hbFlow * hbChargeOn * 3.2;\n                  #include <opaque_fragment>',
+                        ))
+                    }),
+                    (clonedMaterial.customProgramCacheKey = () =>
+                      originalCacheKey + '|hb-car-charge-surface-v2:' + Number(hasVehicleLength)),
+                    clonedMaterials.push(clonedMaterial),
+                    clonedMaterial
+                  )
                 },
-                time: {
-                  value: 0,
-                },
-              }
-              sceneObject.traverse((partMesh: any) => {
-                if (!partMesh.isMesh || !partMesh.material) return
-                const sourceMaterial = partMesh.material,
-                  clonedMaterials: any = [],
-                  hasVehicleLength = !!partMesh.geometry?.getAttribute('hbVehicleLength'),
-                  createChargedMaterial = (materialToClone: any) => {
-                    if (!materialToClone.isMeshStandardMaterial) return materialToClone
-                    const clonedMaterial = materialToClone.clone(),
-                      originalOnBeforeCompile = materialToClone.onBeforeCompile,
-                      originalCacheKey = materialToClone.customProgramCacheKey?.call(materialToClone) || ''
-                    return (
-                      Object.defineProperty(clonedMaterial, 'runtimeSourceMaterial', {
-                        value: materialToClone,
-                        configurable: true,
-                      }),
-                      (clonedMaterial.onBeforeCompile = function (shader: any, renderer: any) {
-                        originalOnBeforeCompile?.call(this, shader, renderer),
-                          (shader.uniforms.hbChargeOn = chargeRecord.on),
-                          (shader.uniforms.hbChargeTime = chargeRecord.time),
-                          (shader.vertexShader =
-                            (hasVehicleLength ? 'attribute float hbVehicleLength;\n' : '') +
-                            'varying float hbChargeLength;\n' +
-                            shader.vertexShader),
-                          (shader.vertexShader = shader.vertexShader.replace(
-                            '#include <begin_vertex>',
-                            '#include <begin_vertex>\nhbChargeLength = ' +
-                              (hasVehicleLength ? 'hbVehicleLength' : '-position.y') +
-                              ';',
-                          )),
-                          (shader.fragmentShader =
-                            'varying float hbChargeLength;\nuniform float hbChargeOn;\nuniform float hbChargeTime;\n' +
-                            shader.fragmentShader),
-                          (shader.fragmentShader = shader.fragmentShader.replace(
-                            '#include <opaque_fragment>',
-                            '\n                  float hbPhase = fract(hbChargeTime * .36);\n                  float hbBehind = mix(-3.4, 4.1, hbPhase) - hbChargeLength;\n                  float hbFlow = exp(-max(hbBehind, 0.0) * 1.9)\n                    * (1.0 - smoothstep(0.0, .20, -hbBehind)) * (1.0 - smoothstep(.90, 1.0, hbPhase));\n                  float hbRim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.2);\n                  outgoingLight += vec3(.12, 1.2, .69) * hbRim * hbFlow * hbChargeOn * 3.2;\n                  #include <opaque_fragment>',
-                          ))
-                      }),
-                      (clonedMaterial.customProgramCacheKey = () =>
-                        originalCacheKey + '|hb-car-charge-surface-v2:' + Number(hasVehicleLength)),
-                      clonedMaterials.push(clonedMaterial),
-                      clonedMaterial
-                    )
-                  },
-                  chargedMaterial = Array.isArray(sourceMaterial)
-                    ? sourceMaterial.map(createChargedMaterial)
-                    : createChargedMaterial(sourceMaterial)
-                ;(partMesh.material = chargedMaterial),
-                  chargeRecord.parts.push({
-                    mesh: partMesh,
-                    original: sourceMaterial,
-                    replacement: chargedMaterial,
-                    materials: clonedMaterials,
-                  })
-              }),
-                chargingEntries.push(chargeRecord)
-            })
+                chargedMaterial = Array.isArray(sourceMaterial)
+                  ? sourceMaterial.map(createChargedMaterial)
+                  : createChargedMaterial(sourceMaterial)
+              ;(partMesh.material = chargedMaterial),
+                chargeRecord.parts.push({
+                  mesh: partMesh,
+                  original: sourceMaterial,
+                  replacement: chargedMaterial,
+                  materials: clonedMaterials,
+                })
+            }),
+              chargingEntries.push(chargeRecord)
+          })
         }
         const findChargeBinding = buildBindingIndex(bindings)
         for (const syncEntry of chargingEntries) {
@@ -817,9 +821,9 @@ export function createCarTires({ THREE, container }: { THREE: any; container: an
     if (record.bounds && shapeSignature === record.shape) return true
     const cachedBounds = boundsCache.get(tireModel)
     if (cachedBounds?.shape === shapeSignature) {
-      ;(record.bounds = cachedBounds.bounds),
-        (record.shape = shapeSignature),
-        Object.assign(record, carTireWheelPoints(THREE, record.bounds, record.wheel))
+      record.bounds = cachedBounds.bounds
+      record.shape = shapeSignature
+      Object.assign(record, carTireWheelPoints(THREE, record.bounds, record.wheel))
       return true
     }
     tireModel.updateWorldMatrix(true, true)
@@ -839,10 +843,10 @@ export function createCarTires({ THREE, container }: { THREE: any; container: an
         )
     })
     if (boundsBox.isEmpty()) return false
-    ;(record.bounds = boundsBox),
-      (record.shape = shapeSignature),
-      boundsCache.set(tireModel, { bounds: boundsBox, shape: shapeSignature }),
-      Object.assign(record, carTireWheelPoints(THREE, boundsBox, record.wheel))
+    record.bounds = boundsBox
+    record.shape = shapeSignature
+    boundsCache.set(tireModel, { bounds: boundsBox, shape: shapeSignature })
+    Object.assign(record, carTireWheelPoints(THREE, boundsBox, record.wheel))
     return true
   }
 
@@ -851,24 +855,26 @@ export function createCarTires({ THREE, container }: { THREE: any; container: an
       reading = carTireReading(record.entityId, states, formats),
       textSignature = JSON.stringify([tireConfig.mode, tireConfig.fontSize, tireConfig.opacity, reading])
     if (textSignature === record.textSignature) return false
-    ;(record.textSignature = textSignature), record.label.replaceChildren()
+    record.textSignature = textSignature
+    record.label.replaceChildren()
     if (tireConfig.mode === 'named') {
       const nameElement = document.createElement('div')
-      ;(nameElement.className = 'i3d-car-tire-name'),
-        (nameElement.textContent = record.wheel.label),
-        record.label.append(nameElement)
+      nameElement.className = 'i3d-car-tire-name'
+      nameElement.textContent = record.wheel.label
+      record.label.append(nameElement)
     }
     const readingElement = document.createElement('span')
     if (
       ((readingElement.className = 'i3d-car-tire-reading'), (readingElement.textContent = reading.text), reading.unit)
     ) {
       const unitElement = document.createElement('small')
-      ;(unitElement.textContent = reading.unit), readingElement.append(unitElement)
+      unitElement.textContent = reading.unit
+      readingElement.append(unitElement)
     }
-    record.label.append(readingElement),
-      (record.label.style.fontSize = (tireConfig.fontSize ?? 14) + 'px'),
-      record.label.style.setProperty('--meter-background-opacity', String(tireConfig.opacity ?? 0.8)),
-      record.label.classList.toggle('is-unavailable', !reading.available)
+    record.label.append(readingElement)
+    record.label.style.fontSize = (tireConfig.fontSize ?? 14) + 'px'
+    record.label.style.setProperty('--meter-background-opacity', String(tireConfig.opacity ?? 0.8))
+    record.label.classList.toggle('is-unavailable', !reading.available)
     const accessibleText =
       (record.item.label || '汽车') +
       ' · ' +
@@ -903,7 +909,8 @@ export function createCarTires({ THREE, container }: { THREE: any; container: an
       if (isDisposed) return false
       const hasRootOrRevisionChange = rootNode !== root || sceneRevision !== revision
       let hasChange = hasRootOrRevisionChange
-      ;(rootNode = root), (sceneRevision = revision)
+      rootNode = root
+      sceneRevision = revision
       const wantedKeySet = new Set<string>()
       for (const tireBinding of bindings) {
         if (!carTireEntities(tireBinding, tireBinding.modelType).length) continue
@@ -915,20 +922,20 @@ export function createCarTires({ THREE, container }: { THREE: any; container: an
           let tireRecord = records.get(tireKey)
           if (!tireRecord) {
             const labelElement = document.createElement('span')
-            ;(labelElement.className = 'i3d-car-tire i3d-temperature-humidity-card'),
-              labelElement.setAttribute('role', 'img'),
-              (labelElement.dataset.wheel = wheelEntry.key),
-              (labelElement.dataset.bindingId = tireBinding.id)
+            labelElement.className = 'i3d-car-tire i3d-temperature-humidity-card'
+            labelElement.setAttribute('role', 'img')
+            labelElement.dataset.wheel = wheelEntry.key
+            labelElement.dataset.bindingId = tireBinding.id
             const leaderLine = document.createElementNS(lineCanvas.namespaceURI, 'line')
-            lineCanvas.append(leaderLine),
-              rootElement.append(labelElement),
-              (tireRecord = { label: labelElement, line: leaderLine, wheel: wheelEntry } as CarTireRecord),
-              records.set(tireKey, tireRecord),
-              (isPending = true)
+            lineCanvas.append(leaderLine)
+            rootElement.append(labelElement)
+            tireRecord = { label: labelElement, line: leaderLine, wheel: wheelEntry } as CarTireRecord
+            records.set(tireKey, tireRecord)
+            isPending = true
           }
-          ;(tireRecord.item = tireBinding),
-            (tireRecord.entityId = wheelEntityId),
-            (hasChange = updateRecordText(tireRecord, states, formats) || hasChange)
+          tireRecord.item = tireBinding
+          tireRecord.entityId = wheelEntityId
+          hasChange = updateRecordText(tireRecord, states, formats) || hasChange
         }
       }
       for (const [existingKey, existingRecord] of records)
@@ -954,13 +961,14 @@ export function createCarTires({ THREE, container }: { THREE: any; container: an
         layoutCamera || (isVisible = false)
         let anchorNdc: any, outsideNdc: any
         if (isVisible) {
-          layoutCamera.updateMatrixWorld(),
-            (anchorNdc = layoutRecord.model.localToWorld(layoutRecord.anchor.clone()).project(layoutCamera)),
-            (outsideNdc = layoutRecord.model.localToWorld(layoutRecord.outside.clone()).project(layoutCamera)),
-            (isVisible =
-              anchorNdc.z >= -1 && anchorNdc.z <= 1 && Math.abs(anchorNdc.x) <= 1.05 && Math.abs(anchorNdc.y) <= 1.05)
+          layoutCamera.updateMatrixWorld()
+          anchorNdc = layoutRecord.model.localToWorld(layoutRecord.anchor.clone()).project(layoutCamera)
+          outsideNdc = layoutRecord.model.localToWorld(layoutRecord.outside.clone()).project(layoutCamera)
+          isVisible =
+            anchorNdc.z >= -1 && anchorNdc.z <= 1 && Math.abs(anchorNdc.x) <= 1.05 && Math.abs(anchorNdc.y) <= 1.05
         }
-        ;(layoutRecord.label.hidden = !isVisible), (layoutRecord.line.style.display = isVisible ? '' : 'none')
+        layoutRecord.label.hidden = !isVisible
+        layoutRecord.line.style.display = isVisible ? '' : 'none'
         if (!isVisible) continue
         const anchorX = ((anchorNdc.x + 1) * width) / 2,
           anchorY = ((1 - anchorNdc.y) * height) / 2,
@@ -991,8 +999,8 @@ export function createCarTires({ THREE, container }: { THREE: any; container: an
       )
       for (const layoutEntry of layoutEntries) {
         const { record: placedRecord, w: layoutWidth, h: layoutHeight } = layoutEntry
-        ;(layoutEntry.x = Math.max(layoutWidth / 2 + 5, Math.min(width - layoutWidth / 2 - 5, layoutEntry.x))),
-          (layoutEntry.y = Math.max(layoutHeight / 2 + 5, Math.min(height - layoutHeight / 2 - 5, layoutEntry.y)))
+        layoutEntry.x = Math.max(layoutWidth / 2 + 5, Math.min(width - layoutWidth / 2 - 5, layoutEntry.x))
+        layoutEntry.y = Math.max(layoutHeight / 2 + 5, Math.min(height - layoutHeight / 2 - 5, layoutEntry.y))
         /** 重叠下推：同列（x 相交）且 y 相交时，推到对方下沿。 */
         for (let pushCount = 0; pushCount <= placedEntries.length; pushCount++) {
           const overlappingEntry = placedEntries.find(
@@ -1003,10 +1011,10 @@ export function createCarTires({ THREE, container }: { THREE: any; container: an
           if (!overlappingEntry) break
           layoutEntry.y = overlappingEntry.y + (overlappingEntry.h + layoutHeight) / 2 + 4
         }
-        ;(layoutEntry.y = Math.min(height - layoutHeight / 2 - 5, layoutEntry.y)),
-          placedEntries.push(layoutEntry),
-          (placedRecord.label.style.transform =
-            'translate3d(' + layoutEntry.x + 'px,' + layoutEntry.y + 'px,0) translate(-50%,-50%)')
+        layoutEntry.y = Math.min(height - layoutHeight / 2 - 5, layoutEntry.y)
+        placedEntries.push(layoutEntry)
+        placedRecord.label.style.transform =
+          'translate3d(' + layoutEntry.x + 'px,' + layoutEntry.y + 'px,0) translate(-50%,-50%)'
         for (const [attributeName, attributeValue] of Object.entries({
           x1: layoutEntry.px,
           y1: layoutEntry.py,

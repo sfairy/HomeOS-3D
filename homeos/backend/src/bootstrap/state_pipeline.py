@@ -4,7 +4,7 @@ import asyncio
 import logging
 import os
 from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import Any, cast
 
 from fastapi import FastAPI
 
@@ -13,8 +13,9 @@ from homeos_shared.schema_core import mark_clean_shutdown
 from . import studio3d_plane
 from ..domains.energy.backfill import EnergyBackfillService
 from ..platform.core.runtime.background_tasks import background_tasks
+from ..platform.core.runtime.concurrency import gather_map
 from ..platform.core.runtime.observability import record_ha_counter
-from ..realtime.state_divergence import compare_state_models, record_divergence
+from ..platform.core.state.divergence import compare_state_models, record_divergence
 from ..realtime.ws_payloads import REPLAY_ONLY_MAX_CHANGES
 
 logger = logging.getLogger("homeos.bootstrap.state_pipeline")
@@ -260,15 +261,47 @@ def _apply_entity_removal(app: FastAPI, store: Any, change: dict[str, Any]) -> d
 
 
 async def _fan_out_domain_state_change(app: FastAPI, entity_id: Any, change: dict[str, Any]) -> None:
-    """安防域（毫米波 / 在场 / 事件 / 面板）各自独立消费状态变更，单个失败不影响其它域。"""
+    """单条状态变更兼容入口：复用批量扇出，确保单条与批量语义一致。"""
+    await _fan_out_domain_state_changes(app, [(entity_id, change)])
+
+
+async def _fan_out_domain_state_changes(
+    app: FastAPI,
+    entries: list[tuple[Any, dict[str, Any]]],
+) -> None:
+    """安防域（毫米波 / 在场 / 事件 / 面板）按服务分桶并发消费一批状态变更。
+
+    同一服务内部仍按到达顺序处理以维持边沿判定语义；四个域之间用有界并发执行，
+    单条异常只影响该条/该域的后续判定，不阻断其它域。服务若提供
+    ``handle_state_changes`` 批量接口则优先调用，避免每实体重复进入协程链。
+    """
+    if not entries:
+        return
+    services: list[tuple[str, Any]] = []
     for attr in ("mmwave", "presence", "frigate", "security_panel"):
         service = getattr(app.state, attr, None)
-        if service is None:
-            continue
-        try:
-            await service.handle_state_change(change)
-        except Exception:  # 同上：安防域各自独立，失败只影响自身判定
-            logger.warning("%s 状态变更处理失败: entity=%s", attr, entity_id, exc_info=True)
+        if service is not None:
+            services.append((attr, service))
+    if not services:
+        return
+
+    async def run_service(item: tuple[str, Any], _index: int) -> None:
+        attr, service = item
+        batch_handler = getattr(service, "handle_state_changes", None)
+        if callable(batch_handler):
+            changes = [change for _entity_id, change in entries]
+            try:
+                await cast(Callable[[list[Any]], Awaitable[Any]], batch_handler)(changes)
+            except Exception:
+                logger.warning("%s 批量状态变更处理失败: count=%d", attr, len(changes), exc_info=True)
+            return
+        for entity_id, change in entries:
+            try:
+                await service.handle_state_change(change)
+            except Exception:  # 安防域各自独立，失败只影响自身判定
+                logger.warning("%s 状态变更处理失败: entity=%s", attr, entity_id, exc_info=True)
+
+    await gather_map(services, run_service, limit=len(services), return_exceptions=True)
 
 
 def _fan_out_notifications(notification: Any, entity_id: Any, change: dict[str, Any]) -> None:
@@ -323,6 +356,71 @@ async def _run_reconciled_change_effects(app: FastAPI, change: dict[str, Any]) -
     if not entity_id or change.get("removed"):
         return
     await _run_side_effects(app, entity_id, change)
+
+
+async def _run_side_effects_batch(
+    app: FastAPI,
+    entries: list[tuple[Any, dict[str, Any]]],
+) -> None:
+    """批量冷路径副作用：各消费者按批处理，消费者之间并发且异常隔离。"""
+    if not entries:
+        return
+    home_mode = getattr(app.state, "home_mode", None)
+    notification = getattr(app.state, "notification", None)
+    advisor_usage = getattr(app.state, "advisor_usage", None)
+
+    async def run_home_mode(_item: Any, _index: int) -> None:
+        if home_mode is None:
+            return
+        for entity_id, change in entries:
+            try:
+                await home_mode.handle_state_trigger(
+                    {
+                        "entity_id": entity_id,
+                        "old_state": change.get("old_state"),
+                        "new_state": change.get("new_state"),
+                    }
+                )
+            except Exception:
+                logger.warning("家庭模式状态触发失败: entity=%s", entity_id, exc_info=True)
+
+    async def run_domains(_item: Any, _index: int) -> None:
+        await _fan_out_domain_state_changes(app, entries)
+
+    async def run_notifications(_item: Any, _index: int) -> None:
+        if notification is None:
+            return
+        for entity_id, change in entries:
+            _fan_out_notifications(notification, entity_id, change)
+
+    async def run_advisor_usage(_item: Any, _index: int) -> None:
+        if advisor_usage is None:
+            return
+        for entity_id, change in entries:
+            try:
+                advisor_usage.track_usage(change)
+            except Exception:
+                logger.debug("顾问用量统计失败: entity=%s", entity_id, exc_info=True)
+
+    await gather_map(
+        [run_home_mode, run_domains, run_notifications, run_advisor_usage],
+        lambda worker, _index: worker(None, 0),
+        limit=4,
+        return_exceptions=True,
+    )
+
+
+async def _run_reconciled_change_effects_batch(
+    app: FastAPI,
+    changes: list[dict[str, Any]],
+) -> None:
+    entries: list[tuple[Any, dict[str, Any]]] = []
+    for change in changes:
+        entity_id = change.get("entity_id")
+        if not entity_id or change.get("removed"):
+            continue
+        entries.append((entity_id, change))
+    await _run_side_effects_batch(app, entries)
 
 
 async def _run_state_change_effects(
@@ -408,12 +506,12 @@ async def apply_state_changed_batch(app: FastAPI, gateway: Any, store: Any, payl
     # 先广播（客户端看到 HA 的权威状态），再串行跑副作用。
     if applied:
         await gateway.broadcast_state_changed_batch(applied)
-    if not cold_start_fill:
-        for change in deferred:
-            if already_applied:
-                await _run_reconciled_change_effects(app, change)
-            else:
-                await _run_side_effects(app, change.get("entity_id"), change)
+    if not cold_start_fill and deferred:
+        if already_applied:
+            await _run_reconciled_change_effects_batch(app, deferred)
+        else:
+            entries = [(change.get("entity_id"), change) for change in deferred]
+            await _run_side_effects_batch(app, entries)
 
 
 async def _sample_state_divergence(app: FastAPI, store: Any) -> None:

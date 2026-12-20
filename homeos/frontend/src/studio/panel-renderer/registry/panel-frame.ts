@@ -1,4 +1,4 @@
-import { clampNumberWithFallback, normalizeCssColor, appendSvgElement } from './sync-family'
+import { clampNumberWithFallback, normalizeCssColor, appendSvgElement } from './contracts'
 
 export function registerPanelFrameComponent(registerComponent: (type: any, def: any) => void) {
   registerComponent('panel-frame', {
@@ -43,17 +43,17 @@ export function registerPanelFrameComponent(registerComponent: (type: any, def: 
         offset: 0,
         'stop-color': panelGlowColor,
         'stop-opacity': Math.min(0.35, 0.035 * panelGlowStrength),
-      }),
-        appendSvgElement(panelGlowGradientElement, 'stop', {
-          offset: 0.52,
-          'stop-color': panelGlowColor,
-          'stop-opacity': Math.min(0.12, 0.01 * panelGlowStrength),
-        }),
-        appendSvgElement(panelGlowGradientElement, 'stop', {
-          offset: 1,
-          'stop-color': panelGlowColor,
-          'stop-opacity': Math.min(0.25, 0.025 * panelGlowStrength),
-        })
+      })
+      appendSvgElement(panelGlowGradientElement, 'stop', {
+        offset: 0.52,
+        'stop-color': panelGlowColor,
+        'stop-opacity': Math.min(0.12, 0.01 * panelGlowStrength),
+      })
+      appendSvgElement(panelGlowGradientElement, 'stop', {
+        offset: 1,
+        'stop-color': panelGlowColor,
+        'stop-opacity': Math.min(0.25, 0.025 * panelGlowStrength),
+      })
       const panelEdgeGradientElement = appendSvgElement(panelFrameDefsElement, 'linearGradient', {
         id: panelFrameId + '-edge',
         gradientUnits: 'userSpaceOnUse',
@@ -142,20 +142,20 @@ export function registerPanelFrameComponent(registerComponent: (type: any, def: 
           height: innerFrameHeight,
           rx: panelCornerRadius,
           fill: 'url(#' + panelFrameId + '-glass)',
-        }),
-          panelGlowRadius > 0 &&
-            panelGlowStrength > 0 &&
-            appendSvgElement(panelEdgeGroupElement, 'rect', {
-              x: edgeInset,
-              y: edgeInset,
-              width: innerFrameWidth,
-              height: innerFrameHeight,
-              rx: panelCornerRadius,
-              fill: 'none',
-              stroke: 'url(#' + panelFrameId + '-glow)',
-              'stroke-width': panelGlowRadius,
-              filter: 'url(#' + panelFrameId + '-blur)',
-            })
+        })
+        panelGlowRadius > 0 &&
+          panelGlowStrength > 0 &&
+          appendSvgElement(panelEdgeGroupElement, 'rect', {
+            x: edgeInset,
+            y: edgeInset,
+            width: innerFrameWidth,
+            height: innerFrameHeight,
+            rx: panelCornerRadius,
+            fill: 'none',
+            stroke: 'url(#' + panelFrameId + '-glow)',
+            'stroke-width': panelGlowRadius,
+            filter: 'url(#' + panelFrameId + '-blur)',
+          })
       }
       panelFrameProperties.edgeVisible !== false &&
         appendSvgElement(panelFrameSvgElement, 'rect', {
@@ -214,8 +214,8 @@ export function registerPanelFrameComponent(registerComponent: (type: any, def: 
             'paint-order': 'stroke fill',
           }).forEach(([attributeName, attributeValue]) =>
             panelMainTextElement.setAttribute(attributeName, attributeValue),
-          ),
-          (panelMainTextElement.textContent = String(panelFrameProperties.mainText || ''))
+          )
+        panelMainTextElement.textContent = String(panelFrameProperties.mainText || '')
       }
       if (panelFrameProperties.secondaryTextVisible !== false) {
         const panelSecondaryTextElement = appendSvgElement(panelFrameSvgElement, 'text', {
@@ -238,8 +238,8 @@ export function registerPanelFrameComponent(registerComponent: (type: any, def: 
             'paint-order': 'stroke fill',
           }).forEach(([secondaryAttributeName, secondaryAttributeValue]) =>
             panelSecondaryTextElement.setAttribute(secondaryAttributeName, secondaryAttributeValue),
-          ),
-          (panelSecondaryTextElement.textContent = String(panelFrameProperties.secondaryText || ''))
+          )
+        panelSecondaryTextElement.textContent = String(panelFrameProperties.secondaryText || '')
       }
       return panelFrameElement
     },

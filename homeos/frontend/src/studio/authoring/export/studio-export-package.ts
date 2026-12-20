@@ -20,27 +20,10 @@ export function validateExportFolderName(name: string): string {
   return trimmed
 }
 
-export function detectDuplicateExportNames(names: string[]): string[] {
-  const seen = new Set<string>()
-  const duplicates = new Set<string>()
-  for (const name of names) {
-    if (seen.has(name)) duplicates.add(name)
-    seen.add(name)
-  }
-  return [...duplicates]
-}
-
 export function exportJsonSizeValid(value: unknown): boolean {
   try {
     return new TextEncoder().encode(JSON.stringify(value)).length <= MAX_EXPORT_JSON_BYTES
   } catch {
     return false
   }
-}
-
-export function exportLayerManifest(layers: Record<string, unknown>) {
-  return EXPORT_LAYERS.filter((layer) => layers[layer] !== undefined).map((layer) => ({
-    layer,
-    payload: layers[layer],
-  }))
 }

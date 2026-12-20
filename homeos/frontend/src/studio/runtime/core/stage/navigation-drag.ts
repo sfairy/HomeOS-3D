@@ -72,7 +72,8 @@ export function bindNavigationDragCore(
     if (!navigationDrag || navigationDrag.pointerId !== dragMoveEvent.pointerId) return
 
     if (!deps.navigationEditing) {
-      stopNavigationDrag(), (dragElement.dataset.dragged = '')
+      stopNavigationDrag()
+      dragElement.dataset.dragged = ''
       return
     }
     const movedClientX = dragMoveEvent.clientX - navigationDrag.clientX,
@@ -89,7 +90,8 @@ export function bindNavigationDragCore(
         Math.min(100, navigationDrag.startPercentY + movedClientY * navigationDrag.percentPerClientPxY),
       )
     if (nextPercentX === readOffsetPercent('x') && nextPercentY === readOffsetPercent('y')) return
-    writeOffsetPercent(nextPercentX, nextPercentY), deps.syncLayoutMetrics()
+    writeOffsetPercent(nextPercentX, nextPercentY)
+    deps.syncLayoutMetrics()
   })
   dragElement.addEventListener('pointerup', (dragEndEvent: any) => {
     if (!navigationDrag || navigationDrag.pointerId !== dragEndEvent.pointerId) return
@@ -114,7 +116,8 @@ export function bindNavigationDragCore(
     const cancelledDrag = navigationDrag
     stopNavigationDrag()
     if (cancelledDrag.moved) {
-      writeOffsetPercent(cancelledDrag.startPercentX, cancelledDrag.startPercentY), deps.syncLayoutMetrics()
+      writeOffsetPercent(cancelledDrag.startPercentX, cancelledDrag.startPercentY)
+      deps.syncLayoutMetrics()
     }
   })
 }

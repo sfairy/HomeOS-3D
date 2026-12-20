@@ -35,6 +35,7 @@ import StatePanel from '@/kernel/ui/StatePanel.vue'
 import { AUTH_FLOW_SETUP, renderAuthSteps } from '@/kernel/auth'
 import { forgetActivationEmail, readActivationEmail } from '@/kernel/auth'
 import { useStoreLinks } from '@/features/auth/use-store-links'
+import { copyTextToClipboard } from '@homeos/shared/utils/clipboard'
 
 /** 状态轮询周期：与后端租约心跳同量级，够快但不至于把授权后台打满。 */
 const STATUS_POLL_INTERVAL_MS = 5000
@@ -168,11 +169,8 @@ const diagnosticsText = computed(() =>
 
 /** 复制诊断信息；剪贴板不可用时退化为选中文本（用户仍可手动复制）。 */
 async function copyDiagnostics(): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(diagnosticsText.value)
-  } catch {
-    // 剪贴板被拒（非安全上下文 / 权限）时不弹错：诊断块本身就是可读文本
-  }
+  // 剪贴板被拒（非安全上下文 / 权限）时不弹错：诊断块本身就是可读文本
+  await copyTextToClipboard(diagnosticsText.value)
 }
 
 /**

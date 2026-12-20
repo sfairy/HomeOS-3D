@@ -113,7 +113,8 @@ export function compactRuntimeFurniture(
         for (let elementIndex = 0; elementIndex < sourceGeometry.index.count; elementIndex++)
           maxVertexIndex = Math.max(maxVertexIndex, vertexCount + sourceGeometry.index.getX(elementIndex))
       } else maxVertexIndex = Math.max(maxVertexIndex, vertexCount + meshVertexCount - 1)
-      ;(vertexCount += meshVertexCount), (indexCount += sourceGeometry.index?.count ?? meshVertexCount)
+      vertexCount += meshVertexCount
+      indexCount += sourceGeometry.index?.count ?? meshVertexCount
     }
     const positionArray = new Float32Array(vertexCount * 3),
       normalArray = new Float32Array(vertexCount * 3),
@@ -132,8 +133,8 @@ export function compactRuntimeFurniture(
         sourceNormal = sourceGeometry.attributes.normal,
         sourceMaterial = groupedMesh.material,
         vertexColorAttribute = sourceGeometry.attributes.color
-      geometryMatrix.multiplyMatrices(rootInverseMatrix, groupedMesh.matrixWorld),
-        normalMatrix.getNormalMatrix(geometryMatrix)
+      geometryMatrix.multiplyMatrices(rootInverseMatrix, groupedMesh.matrixWorld)
+      normalMatrix.getNormalMatrix(geometryMatrix)
       for (let meshVertexIndex = 0; meshVertexIndex < meshVertexCount; meshVertexIndex++) {
         const mergedVertexIndex = vertexOffset + meshVertexIndex,
           mergedArrayIndex = mergedVertexIndex * 3
@@ -143,34 +144,35 @@ export function compactRuntimeFurniture(
             Math.fround(sourcePosition.getY(meshVertexIndex)),
             Math.fround(sourcePosition.getZ(meshVertexIndex)),
           )
-          .applyMatrix4(geometryMatrix),
-          (positionArray[mergedArrayIndex] = vertexVector.x),
-          (positionArray[mergedArrayIndex + 1] = vertexVector.y),
-          (positionArray[mergedArrayIndex + 2] = vertexVector.z),
-          vertexVector
-            .set(
-              Math.fround(sourceNormal.getX(meshVertexIndex)),
-              Math.fround(sourceNormal.getY(meshVertexIndex)),
-              Math.fround(sourceNormal.getZ(meshVertexIndex)),
-            )
-            .applyNormalMatrix(normalMatrix),
-          (normalArray[mergedArrayIndex] = vertexVector.x),
-          (normalArray[mergedArrayIndex + 1] = vertexVector.y),
-          (normalArray[mergedArrayIndex + 2] = vertexVector.z),
-          (colorArray[mergedArrayIndex] =
-            sourceMaterial.color.r * (sourceMaterial.vertexColors ? vertexColorAttribute.getX(meshVertexIndex) : 1)),
-          (colorArray[mergedArrayIndex + 1] =
-            sourceMaterial.color.g * (sourceMaterial.vertexColors ? vertexColorAttribute.getY(meshVertexIndex) : 1)),
-          (colorArray[mergedArrayIndex + 2] =
-            sourceMaterial.color.b * (sourceMaterial.vertexColors ? vertexColorAttribute.getZ(meshVertexIndex) : 1)),
-          (surfaceArray[mergedVertexIndex * 2] = sourceMaterial.roughness),
-          (surfaceArray[mergedVertexIndex * 2 + 1] = sourceMaterial.metalness)
+          .applyMatrix4(geometryMatrix)
+        positionArray[mergedArrayIndex] = vertexVector.x
+        positionArray[mergedArrayIndex + 1] = vertexVector.y
+        positionArray[mergedArrayIndex + 2] = vertexVector.z
+        vertexVector
+          .set(
+            Math.fround(sourceNormal.getX(meshVertexIndex)),
+            Math.fround(sourceNormal.getY(meshVertexIndex)),
+            Math.fround(sourceNormal.getZ(meshVertexIndex)),
+          )
+          .applyNormalMatrix(normalMatrix)
+        normalArray[mergedArrayIndex] = vertexVector.x
+        normalArray[mergedArrayIndex + 1] = vertexVector.y
+        normalArray[mergedArrayIndex + 2] = vertexVector.z
+        colorArray[mergedArrayIndex] =
+          sourceMaterial.color.r * (sourceMaterial.vertexColors ? vertexColorAttribute.getX(meshVertexIndex) : 1)
+        colorArray[mergedArrayIndex + 1] =
+          sourceMaterial.color.g * (sourceMaterial.vertexColors ? vertexColorAttribute.getY(meshVertexIndex) : 1)
+        colorArray[mergedArrayIndex + 2] =
+          sourceMaterial.color.b * (sourceMaterial.vertexColors ? vertexColorAttribute.getZ(meshVertexIndex) : 1)
+        surfaceArray[mergedVertexIndex * 2] = sourceMaterial.roughness
+        surfaceArray[mergedVertexIndex * 2 + 1] = sourceMaterial.metalness
       }
       const meshIndexCount = sourceGeometry.index?.count ?? meshVertexCount
       for (let elementIndex = 0; elementIndex < meshIndexCount; elementIndex++)
         indexArray[indexOffset + elementIndex] =
           vertexOffset + (sourceGeometry.index ? sourceGeometry.index.getX(elementIndex) : elementIndex)
-      ;(vertexOffset += meshVertexCount), (indexOffset += meshIndexCount)
+      vertexOffset += meshVertexCount
+      indexOffset += meshIndexCount
     }
     const mergedGeometry = new three.BufferGeometry()
     for (const [attributeName, attributeArray, itemSize] of [
@@ -183,7 +185,7 @@ export function compactRuntimeFurniture(
     mergedGeometry.setIndex(new three.BufferAttribute(indexArray, 1))
     const sourceMesh = surfaceMeshGroup[0].mesh,
       mergedMaterial = probeMaterialsByMaterial.get(sourceMesh.material).clone()
-    ;(mergedMaterial.onBeforeCompile = (shader: any) => {
+    mergedMaterial.onBeforeCompile = (shader: any) => {
       ;(shader.vertexShader = 'attribute vec2 runtimeSurface;\nvarying vec2 vRuntimeSurface;\n' + shader.vertexShader),
         (shader.vertexShader = shader.vertexShader.replace(
           '#include <begin_vertex>',
@@ -198,46 +200,44 @@ export function compactRuntimeFurniture(
           '#include <metalnessmap_fragment>',
           '#include <metalnessmap_fragment>\nmetalnessFactor *= vRuntimeSurface.y;',
         ))
-    }),
-      (mergedMaterial.customProgramCacheKey = () => 'runtime-furniture-surface-v1')
+    }
+    mergedMaterial.customProgramCacheKey = () => 'runtime-furniture-surface-v1'
     const mergedMesh = new three.Mesh(mergedGeometry, mergedMaterial)
-    ;(mergedMesh.name = 'runtime-compact-furniture'),
-      (mergedMesh.matrixAutoUpdate = false),
-      (mergedMesh.castShadow = sourceMesh.castShadow),
-      (mergedMesh.receiveShadow = sourceMesh.receiveShadow),
-      (mergedMesh.renderOrder = sourceMesh.renderOrder),
-      (mergedMesh.layers.mask = sourceMesh.layers.mask),
-      (mergedMesh.userData.modelLayer = 'items'),
-      (mergedMesh.userData.exportRole = 'plan'),
-      (mergedMesh.userData.reflectionSimplifiable = true),
-      (mergedMesh.userData.runtimeFurnitureItemIds = surfaceMeshGroup.map(
-        (surfaceMeshRecord: any) => surfaceMeshRecord.id,
-      )),
-      (mergedMesh.userData.runtimeFurnitureStats = {
-        before: surfaceMeshGroup.length,
-        after: 1,
-        triangles: mergedGeometry.index.count / 3,
-      })
-    for (const { mesh: removedMesh, type: furnitureType } of surfaceMeshGroup)
-      furnitureTypeSet.add(furnitureType),
-        removedMesh.removeFromParent(),
-        Object.entries(removedMesh.userData).some(
-          ([geometryPropertyKey, geometryPropertyValue]) =>
-            geometryPropertyKey.endsWith('SharedGeometry') && geometryPropertyValue,
-        ) || disposableGeometrySet.add(removedMesh.geometry),
-        Object.entries(removedMesh.userData).some(
-          ([materialPropertyKey, materialPropertyValue]) =>
-            materialPropertyKey.endsWith('SharedMaterial') && materialPropertyValue,
-        ) || disposableMaterialSet.add(removedMesh.material)
-    ;(batchStats.before += surfaceMeshGroup.length),
-      batchStats.after++,
-      (batchStats.triangles += mergedGeometry.index.count / 3),
-      (batchStats.vertexBytes += Object.values(mergedGeometry.attributes).reduce<number>(
-        (byteTotal, attributeEntry) =>
-          byteTotal + (attributeEntry as { array: { byteLength: number } }).array.byteLength,
-        mergedGeometry.index.array.byteLength,
-      )),
-      furnitureRoot.add(mergedMesh)
+    mergedMesh.name = 'runtime-compact-furniture'
+    mergedMesh.matrixAutoUpdate = false
+    mergedMesh.castShadow = sourceMesh.castShadow
+    mergedMesh.receiveShadow = sourceMesh.receiveShadow
+    mergedMesh.renderOrder = sourceMesh.renderOrder
+    mergedMesh.layers.mask = sourceMesh.layers.mask
+    mergedMesh.userData.modelLayer = 'items'
+    mergedMesh.userData.exportRole = 'plan'
+    mergedMesh.userData.reflectionSimplifiable = true
+    mergedMesh.userData.runtimeFurnitureItemIds = surfaceMeshGroup.map((surfaceMeshRecord: any) => surfaceMeshRecord.id)
+    mergedMesh.userData.runtimeFurnitureStats = {
+      before: surfaceMeshGroup.length,
+      after: 1,
+      triangles: mergedGeometry.index.count / 3,
+    }
+    for (const { mesh: removedMesh, type: furnitureType } of surfaceMeshGroup) {
+      furnitureTypeSet.add(furnitureType)
+      removedMesh.removeFromParent()
+      Object.entries(removedMesh.userData).some(
+        ([geometryPropertyKey, geometryPropertyValue]) =>
+          geometryPropertyKey.endsWith('SharedGeometry') && geometryPropertyValue,
+      ) || disposableGeometrySet.add(removedMesh.geometry)
+      Object.entries(removedMesh.userData).some(
+        ([materialPropertyKey, materialPropertyValue]) =>
+          materialPropertyKey.endsWith('SharedMaterial') && materialPropertyValue,
+      ) || disposableMaterialSet.add(removedMesh.material)
+    }
+    batchStats.before += surfaceMeshGroup.length
+    batchStats.after++
+    batchStats.triangles += mergedGeometry.index.count / 3
+    batchStats.vertexBytes += Object.values(mergedGeometry.attributes).reduce<number>(
+      (byteTotal, attributeEntry) => byteTotal + (attributeEntry as { array: { byteLength: number } }).array.byteLength,
+      mergedGeometry.index.array.byteLength,
+    )
+    furnitureRoot.add(mergedMesh)
   }
   for (const cachedProbeMaterial of probeMaterialsByMaterial.values()) cachedProbeMaterial.dispose()
   furnitureRoot.traverse((retainedNode: any) => {

@@ -251,8 +251,8 @@ export function nasProfiles(entities: any[] = [], devices: any[] = []) {
         identities: new Set(),
         metrics: [] as any[],
         registry: true,
-      }),
-      profilesByEntityKey.set(devicePlatform + ':' + chainDevice.deviceId, profilesByIdentity.get(profileKey))
+      })
+    profilesByEntityKey.set(devicePlatform + ':' + chainDevice.deviceId, profilesByIdentity.get(profileKey))
   }
   const metricEntities = entities
     .filter(

@@ -81,3 +81,47 @@ export type DraggedComponentEntry = {
 
 /** 实体状态控件：可点击时创建 button、只读时创建 div，这里用两者的交集描述「同一位置在不同分支下的两种形态」。 */
 export type EntityStateControlElement = HTMLButtonElement & HTMLDivElement
+
+/** 混入方法安装到原型后的面板渲染器公共契约（叶子类型，避免 mixin 回边导入 renderer）。 */
+export interface PanelRenderer {
+  /** 渲染器私有/混合成员由 renderer.ts 的类声明提供，类型契约层允许动态扩展。 */
+  [key: string]: any
+  canvas: HTMLElement
+  componentParentTransform(transformChainComponentId: any): any
+  componentTransformChain(chainStartComponentId: any): any
+  componentWorldTransform(worldTransformComponentId: any): any
+  worldPointToComponentLocal(localPointComponentId: any, worldPointX: any, worldPointY: any): any
+  componentLocalPointToWorld(worldPointComponentKey: any, localPointX: any, localPointY: any): any
+  componentVisualBounds(boundsComponentRecord: any, boundsHostElement?: any): any
+  scaleRecordsBounds(componentSelectionEntries: any): any
+  refreshMultiSelectionBounds(): any
+  updateMultiSelectionHandleScale(multiSelectionHandleElement: any): any
+  appendMultiSelectionBounds(): any
+  renderComponent(
+    renderComponentRecord: any,
+    renderParentElement?: any,
+    baseRenderZIndex?: any,
+    componentIdToHostMap?: any,
+    componentIdToEffectHostMap?: any,
+  ): any
+  connectRuntime(options?: { force?: boolean }): any
+  suspendRuntime(): void
+  resumeRuntime(): void
+  showCustomPopup(customPopupModule: any, options?: any): any
+  showEntityDetails(entityDetailsComponent: any, options?: any): any
+  showWeatherForecast(weatherDetailsComponent: any, options?: any): any
+  showTimeCalendar(
+    timeCalendarComponent: any,
+    calendarTrigger?: HTMLElement | null,
+    calendarActivation?: 'keyboard' | 'pointer',
+  ): any
+  showScenePopup(scenePopupComponent: any, options?: { preview?: boolean }): any
+  showVacuumDetails(vacuumComponent: any, options?: any): any
+  showPresenceDetails(presenceComponent: any, options?: any): any
+  showAirPurifierDetails(airPurifierComponent: any, options?: any): any
+  createCapabilityDetailsControls(...args: any[]): any
+  createClimateDetailsControls(...args: any[]): any
+  createLightDetailsControls(...args: any[]): any
+  createCoverDetailsControls(...args: any[]): any
+  createWaterHeaterExtensionControls(...args: any[]): any
+}

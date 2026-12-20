@@ -5,9 +5,8 @@
 
 from __future__ import annotations
 
-import json
-
 from ..config import StoreSettings
+from ..core.json_utils import json_array
 from ..core.models import StoreSetting
 
 PROVIDER_NAMES: tuple[str, ...] = ("alipay", "wechat")
@@ -25,20 +24,6 @@ def is_known_provider(name: str | None) -> bool:
     """``None`` / 空串表示「跟随环境变量」，同样算合法配置值。"""
     normalized = normalize_provider_name(name)
     return normalized == _FOLLOW_ENV or normalized in PROVIDER_NAMES
-
-
-def _json_array(raw: object) -> list:
-    """把库里的 JSON 数组解析成 list。解析不了就当空。
-
-    刻意不 import core.serializers.json_list：serializers → ops → payments.credentials → payments.alipay → 本模块，反向引它是循环导入。
-    """
-    if not isinstance(raw, str) or not raw.strip():
-        return []
-    try:
-        value = json.loads(raw)
-    except ValueError:
-        return []
-    return value if isinstance(value, list) else []
 
 
 SPECIAL_PROVIDER_LABELS: dict[str, str] = {"manual": "人工/线下"}
@@ -62,7 +47,7 @@ def enabled_channel_names(setting: StoreSetting | None, settings: StoreSettings)
     后台没勾任何渠道时回退到部署级配置（payment_provider 列 > 环境变量 STORE_PAYMENT_PROVIDER），凭证合并（payments.credentials）已是「站点优先、env 兜底」，渠道开关必须同一口径。
     彻底停用支付请用 payment_enabled=false（后台支付总开关），不要靠清空渠道。
     """
-    raw = _json_array(getattr(setting, "payment_channels_json", "")) if setting else []
+    raw = json_array(getattr(setting, "payment_channels_json", "")) if setting else []
     names: list[str] = []
     for item in raw:
         name = normalize_provider_name(str(item))

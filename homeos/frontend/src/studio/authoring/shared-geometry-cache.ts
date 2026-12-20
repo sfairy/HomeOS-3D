@@ -77,7 +77,8 @@ export function trimSharedGeometryCache(
   for (const sceneRoot of sceneRoots) {
     if (!sceneRoot || visitedNodeSet.has(sceneRoot)) continue
     sceneRoot.traverse((sceneNode: any) => {
-      visitedNodeSet.add(sceneNode), sceneNode.geometry && liveGeometrySet.add(sceneNode.geometry)
+      visitedNodeSet.add(sceneNode)
+      sceneNode.geometry && liveGeometrySet.add(sceneNode.geometry)
     })
   }
 
@@ -168,7 +169,9 @@ export function trimSharedMaterialCache(
       unusedEntries += 1
       continue
     }
-    cache.delete(cacheKey), (material as DisposableMaterial).dispose?.(), (evicted += 1)
+    cache.delete(cacheKey)
+    ;(material as DisposableMaterial).dispose?.()
+    evicted += 1
   }
   return { unusedEntries, evicted }
 }

@@ -13,13 +13,14 @@ from sqlalchemy import select
 
 from ..page_shell import store_asset_url
 from ...commerce import delivery, fulfill
+from ...commerce import site_settings as site_config
 from ...core.deps import DbSession
 from ...core.ids import token_matches
 from ...core.models import Order
 from ...infra import incidents
-from ...ops import site_settings as site_config
 from ...payments.alipay.provider import cents_from_yuan, public_key_error
 from ...payments.base import PaymentError
+from ...payments.notification_dedup import claim_notification, is_processed_notification
 from ...payments.reconcile import reconcile_channel_order
 from ...payments.settlement import settle_paid_order
 from ...security.limiter import SlidingWindowLimiter
@@ -118,6 +119,12 @@ def _settle_alipay_notification(
             error=f"order.payment_provider={order.payment_provider!r}",
         )
         return PlainTextResponse("failure")
+    trade_no = notification.trade_no or notification.out_trade_no
+    if not claim_notification(
+        session, provider="alipay", identifier=notification.notify_id, trade_no=trade_no
+    ):
+        session.commit()
+        return PlainTextResponse("success")
     if not notification.is_success:
         if notification.trade_status == "TRADE_CLOSED":
             fulfill.close_pending_after_channel_close(session, order=order)
@@ -140,18 +147,20 @@ def _settle_alipay_notification(
         )
         return PlainTextResponse("failure")
     setting = site_config.get_setting(session)
-    settle_paid_order(
+    outcome = settle_paid_order(
         session,
         order=order,
         setting=setting,
         trade_no=notification.trade_no,
         source="alipay.notify",
     )
-    background.add_task(
-        delivery.notify_license_issued,
-        request.app.state.database,
-        order_id=order.id,
-    )
+    # 幂等重放 / 二次支付冲突都不再调度发码任务，避免重复消耗发信重试预算。
+    if outcome.get("changed") and not outcome.get("alreadyFulfilled"):
+        background.add_task(
+            delivery.notify_license_issued,
+            request.app.state.database,
+            order_id=order.id,
+        )
     # 同上：先提交入账与发码，再给支付宝回 success。微信回调已经是这个顺序（``with database.session()`` + 注释「先落库、后回 SUCCESS」），这里对齐。
     session.commit()
     return PlainTextResponse("success")
@@ -174,6 +183,9 @@ def alipay_notify(
     form_fields = _parse_alipay_notify_form(request, body)
     if form_fields is None:
         return PlainTextResponse("failure")
+    notify_id = (form_fields.get("notify_id") or "").strip()
+    if notify_id and is_processed_notification(session, provider="alipay", identifier=notify_id):
+        return PlainTextResponse("success")
     notification = _verify_alipay_notification(provider, settings, form_fields)
     if notification is None:
         return PlainTextResponse("failure")

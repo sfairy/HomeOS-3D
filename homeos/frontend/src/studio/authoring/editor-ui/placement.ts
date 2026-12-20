@@ -22,27 +22,26 @@ export function isSnapEnabled(runtime: StudioAppRuntime) {
 }
 
 export function setSnapSettingsOpen(runtime: StudioAppRuntime, settingsOpen: any) {
-  ;(runtime.snapSettingsPanel.hidden = !settingsOpen),
-    runtime.snapSettingsToggleButton.setAttribute('aria-expanded', String(settingsOpen))
+  runtime.snapSettingsPanel.hidden = !settingsOpen
+  runtime.snapSettingsToggleButton.setAttribute('aria-expanded', String(settingsOpen))
 }
 
 export function syncSnapControls(runtime: StudioAppRuntime) {
   const isSnapOn = runtime.appCtx.studioState.settings.snapEnabled !== false
-  runtime.snapToggleButton.classList.toggle('active', isSnapOn),
-    runtime.snapToggleButton.setAttribute('aria-pressed', String(isSnapOn)),
-    (runtime.snapToggleStateElement.textContent = isSnapOn ? '开' : '关')
+  runtime.snapToggleButton.classList.toggle('active', isSnapOn)
+  runtime.snapToggleButton.setAttribute('aria-pressed', String(isSnapOn))
+  runtime.snapToggleStateElement.textContent = isSnapOn ? '开' : '关'
   for (const snapSettingInput of runtime.snapSettingControls)
     snapSettingInput.checked =
       (runtime.appCtx.studioState.settings as any)[snapSettingInput.dataset.snapSetting!] !== false
   syncControlValue(
     runtime.snapToleranceInput,
     clamp(Math.round(finite(runtime.appCtx.studioState.settings.snapTolerance, 13)), 6, 24),
-  ),
-    /* `hos-range-ui` 的左侧金色段靠 `--progress-pct` 裁切：每次回填数值都要同步一次，否则改档位后条子还停在旧进度。 */
-    syncHtmlRangeProgress(runtime.snapToleranceInput),
-    (runtime.snapToleranceValueElement.textContent = runtime.snapToleranceInput.value + ' px'),
-    runtime.appCtx.activeSnapTarget ||
-      (runtime.snapIndicatorElement.textContent = isSnapOn ? '吸附：开启' : '吸附：关闭')
+  )
+  /* `hos-range-ui` 的左侧金色段靠 `--progress-pct` 裁切：每次回填数值都要同步一次，否则改档位后条子还停在旧进度。 */
+  syncHtmlRangeProgress(runtime.snapToleranceInput)
+  runtime.snapToleranceValueElement.textContent = runtime.snapToleranceInput.value + ' px'
+  runtime.appCtx.activeSnapTarget || (runtime.snapIndicatorElement.textContent = isSnapOn ? '吸附：开启' : '吸附：关闭')
 }
 
 export function applySnapTolerance(runtime: StudioAppRuntime, resizeMoveEvent: any) {
@@ -57,57 +56,55 @@ export function applySnapTolerance(runtime: StudioAppRuntime, resizeMoveEvent: a
   runtime.detailsResizerElement.dataset.resizeAxis = 'both'
   const heightRatioDelta = dragDeltaY / draggedDetailsPanelRect.height,
     widthRatioDelta = dragDeltaX / draggedStudioShellRect.width
-  ;(runtime.appCtx.studioState.settings.previewPanelRatio = clamp(
+  runtime.appCtx.studioState.settings.previewPanelRatio = clamp(
     runtime.appCtx.dragStart.startPreviewRatio + heightRatioDelta,
     ratioLimits.minimumHeightRatio,
     ratioLimits.maximumHeightRatio,
-  )),
-    (runtime.appCtx.studioState.settings.detailsPanelWidthRatio = clamp(
-      runtime.appCtx.dragStart.startWidthRatio - widthRatioDelta,
-      ratioLimits.minimumWidthRatio,
-      ratioLimits.maximumWidthRatio,
-    )),
-    runtime.applyPanelRatios(),
-    runtime.applyDetailsRatio(),
-    cachePanelRatios(runtime)
+  )
+  runtime.appCtx.studioState.settings.detailsPanelWidthRatio = clamp(
+    runtime.appCtx.dragStart.startWidthRatio - widthRatioDelta,
+    ratioLimits.minimumWidthRatio,
+    ratioLimits.maximumWidthRatio,
+  )
+  runtime.applyPanelRatios()
+  runtime.applyDetailsRatio()
+  cachePanelRatios(runtime)
 }
 
 export function applyWallHeightInput(runtime: StudioAppRuntime, wallHeightValue: any) {
   runtime.appCtx.activePointerId &&
     runtime.appCtx.activePointerId !== wallHeightValue &&
-    runtime.applyWallOpacityInput(),
-    !runtime.appCtx.activePointerId &&
-      (runtime.deselectAll(), (runtime.appCtx.activePointerId = wallHeightValue), runtime.resetPlanInteraction())
+    runtime.applyWallOpacityInput()
+  !runtime.appCtx.activePointerId &&
+    (runtime.deselectAll(), (runtime.appCtx.activePointerId = wallHeightValue), runtime.resetPlanInteraction())
 }
 
 export function applyWallThicknessInput(runtime: StudioAppRuntime) {
   runtime.appCtx.pointerMoveCount ||
     (runtime.appCtx.pointerMoveCount = requestAnimationFrame(() => {
-      ;(runtime.appCtx.pointerMoveCount = 0), runtime.refreshStudioView()
+      runtime.appCtx.pointerMoveCount = 0
+      runtime.refreshStudioView()
     }))
 }
 
 export function applyWallOpacityInput(runtime: StudioAppRuntime) {
-  window.clearTimeout(runtime.appCtx.pointerReleaseTimeoutId),
-    (runtime.appCtx.pointerReleaseTimeoutId = null),
-    runtime.appCtx.activePointerId &&
-      ((runtime.appCtx.activePointerId = null),
-      syncControlValue(runtime.globalWallHeightInput, runtime.appCtx.studioState.settings.wallHeight.toFixed(2)),
-      syncControlValue(runtime.globalWallThicknessInput, runtime.appCtx.studioState.settings.wallThickness.toFixed(2)),
-      syncControlValue(
-        runtime.globalWallOpacityInput,
-        Math.round(runtime.appCtx.studioState.settings.wallOpacity * 100),
-      ),
-      runtime.refreshStudioUi(),
-      runtime.requestSceneRebuild({
-        scope: 'all',
-      }),
-      runtime.endStudioGesture())
+  window.clearTimeout(runtime.appCtx.pointerReleaseTimeoutId)
+  runtime.appCtx.pointerReleaseTimeoutId = null
+  runtime.appCtx.activePointerId &&
+    ((runtime.appCtx.activePointerId = null),
+    syncControlValue(runtime.globalWallHeightInput, runtime.appCtx.studioState.settings.wallHeight.toFixed(2)),
+    syncControlValue(runtime.globalWallThicknessInput, runtime.appCtx.studioState.settings.wallThickness.toFixed(2)),
+    syncControlValue(runtime.globalWallOpacityInput, Math.round(runtime.appCtx.studioState.settings.wallOpacity * 100)),
+    runtime.refreshStudioUi(),
+    runtime.requestSceneRebuild({
+      scope: 'all',
+    }),
+    runtime.endStudioGesture())
 }
 
 export function scheduleWallApply(runtime: StudioAppRuntime, wallApplyDelayMs = 80) {
-  window.clearTimeout(runtime.appCtx.pointerReleaseTimeoutId),
-    (runtime.appCtx.pointerReleaseTimeoutId = window.setTimeout(runtime.applyWallOpacityInput, wallApplyDelayMs))
+  window.clearTimeout(runtime.appCtx.pointerReleaseTimeoutId)
+  runtime.appCtx.pointerReleaseTimeoutId = window.setTimeout(runtime.applyWallOpacityInput, wallApplyDelayMs)
 }
 
 export function commitWallHeight(runtime: StudioAppRuntime) {
@@ -143,8 +140,8 @@ export function commitWallHeight(runtime: StudioAppRuntime) {
       syncControlValue(runtime.globalWallHeightInput, runtime.appCtx.studioState.settings.wallHeight.toFixed(2))
       return
     }
-    runtime.applyWallHeightInput(runtime.globalWallHeightInput),
-      (runtime.appCtx.studioState.settings.wallHeight = committedWallHeight)
+    runtime.applyWallHeightInput(runtime.globalWallHeightInput)
+    runtime.appCtx.studioState.settings.wallHeight = committedWallHeight
     for (const heightUpdateWall of runtime.appCtx.studioState.walls) heightUpdateWall.height = committedWallHeight
     runtime.markDocumentDirty()
   }
@@ -183,11 +180,12 @@ export function commitWallThickness(runtime: StudioAppRuntime) {
       syncControlValue(runtime.globalWallThicknessInput, runtime.appCtx.studioState.settings.wallThickness.toFixed(2))
       return
     }
-    runtime.applyWallHeightInput(runtime.globalWallThicknessInput),
-      (runtime.appCtx.studioState.settings.wallThickness = committedWallThickness)
+    runtime.applyWallHeightInput(runtime.globalWallThicknessInput)
+    runtime.appCtx.studioState.settings.wallThickness = committedWallThickness
     for (const thicknessUpdateWall of runtime.appCtx.studioState.walls)
       thicknessUpdateWall.thickness = committedWallThickness
-    runtime.applyWallThicknessInput(), runtime.markDocumentDirty()
+    runtime.applyWallThicknessInput()
+    runtime.markDocumentDirty()
   }
 }
 

@@ -11,39 +11,17 @@ import {
   ringRayAngle,
   unwrapRingRadians,
   type GizmoHandleSpec,
-  lightFrame,
   lightGizmoHandles,
 } from '../interaction/light-gizmo'
 import { editNumberText } from '../edit-metrics'
 import { type Ray, type Vec3 } from '../interaction/gesture'
-import { type StudioAppRuntime } from '../app-runtime/contract'
-import {
-  findItem,
-  planPointOf,
-  type Geometry,
-  writeItemState,
-  type SelectionBridge,
-  isLightItem,
-  modelPendingOf,
-  screenPixelsPerMeter,
-  elevationLimitsOf,
-  type TransactionState,
-} from './editor-3d'
-import { applyPlacementSnap } from '../interaction/drag-and-drop'
 import { supportsItemThreeRotation } from '../items/item-pose'
-import {
-  isGizmoEligibleItem,
-  isItemEditable,
-  isItemInLibraryScope,
-  isItemShown,
-} from '../items/placement/placed-item-visibility'
-import { libraryModeOf } from './asset-library'
 import { itemElevationMeaning } from '../loaders/normalization'
 
 type LightMode = 'move' | 'rotate'
 type LightSpace = 'world' | 'local'
 
-interface SnapSensingOptions {
+export interface SnapSensingOptions {
   /** 轴向平移的贴墙 / 贴边吸附；用拖动中的探针位姿参与计算。 */
   placementSnap?: (
     pose: { x: number; y: number; elevation: number },
@@ -477,194 +455,6 @@ function createHandleStateMachine(options: HandleStateOptions): HandleStateMachi
   }
 }
 
-interface ToolbarOptionDeps {
-  runtime: StudioAppRuntime
-  geometry: Geometry
-  selection: SelectionBridge
-  tx: TransactionState
-  beginInteraction: () => void
-  commitLights: () => void
-}
-
-/** gizmo 的锚点与世界坐标（圆环中心 / 移动箭头原点都从这里出发）。 */
-function anchorOf(runtime: StudioAppRuntime, geometry: Geometry, selection: SelectionBridge): Vec3 | null {
-  const id = selection.ids()[0]
-  const item = id ? findItem(runtime, id) : undefined
-  const plan = id ? planPointOf(runtime, id) : null
-  if (!item || !plan) return null
-  const elevation = isLightItem(item) ? plan.elevation : plan.elevation + Number(item.height || 0) / 2
-  return geometry.toWorld(plan.x, plan.y, elevation)
-}
-
-function centerOf(runtime: StudioAppRuntime, geometry: Geometry, selection: SelectionBridge): Vec3 | null {
-  return anchorOf(runtime, geometry, selection)
-}
-
-/** 圆环半径（米）：**固定 42 屏幕像素**。像素/米必须在**锚点**上量：同一屏里俯角不同，天花板附近和地面附近的像素/米并不相等。 */
-function radiusOf(runtime: StudioAppRuntime, geometry: Geometry, selection: SelectionBridge): number {
-  const anchor = anchorOf(runtime, geometry, selection)
-  if (!anchor) return 0.3
-  const screenPixels = screenPixelsPerMeter(runtime, geometry, anchor)
-  return screenPixels > 0 ? 42 / screenPixels : 0.3
-}
-
-function markerOf(
-  runtime: StudioAppRuntime,
-  geometry: Geometry,
-  item: Record<string, unknown>,
-): { id: string; name: string; screen: { x: number; y: number } } | null {
-  const id = String(item.id || '')
-  const plan = id ? planPointOf(runtime, id) : null
-  if (!plan) return null
-  // 锚点是发光面上的点 —— 从安装原点沿发光法线回退 25mm（灯带 40mm）。用模型半高会把圆点顶到灯具中段，大俯角下明显偏出灯罩。
-  const { normalAxis } = lightFrame(item)
-  const offset = item.type === 'striplight' ? -0.04 : -0.025
-  const world = geometry.toWorld(plan.x, plan.y, plan.elevation)
-  world.x += normalAxis.x * offset
-  world.y += normalAxis.y * offset
-  world.z += normalAxis.z * offset
-  const screen = geometry.project(world)
-  if (!screen) return null
-  return { id, name: String(item.note || item.name || item.type || '灯光'), screen }
-}
-
-function showsLightMarkers(runtime: StudioAppRuntime): boolean {
-  const appCtx = runtime.appCtx
-  const selected = appCtx.selectedItem as { kind?: string; id?: unknown } | null | undefined
-  const hasMultiSelection = (appCtx.selectedItems ?? []).length > 0
-  if (selected?.kind === 'item' && !hasMultiSelection) {
-    const selectedItem = findItem(runtime, String(selected.id ?? ''))
-    if (
-      selectedItem &&
-      isItemInLibraryScope(appCtx, selectedItem) &&
-      isItemShown(appCtx, selectedItem) &&
-      isGizmoEligibleItem(selectedItem)
-    ) {
-      return true
-    }
-  }
-  return libraryModeOf(appCtx) === 'placed' || appCtx.activeLibraryCategory === 'light'
-}
-
-function markersOf(runtime: StudioAppRuntime, geometry: Geometry) {
-  if (runtime.isEmbeddedStage || !showsLightMarkers(runtime)) return []
-  const canvasSize = geometry.hostSize()
-  const markers: Array<{ id: string; name: string; screen: { x: number; y: number } }> = []
-  for (const item of runtime.appCtx.studioState.items as Array<Record<string, unknown>>) {
-    if (!isLightItem(item)) continue
-    if (!isItemEditable(runtime.appCtx, item)) continue
-    const marker = markerOf(runtime, geometry, item)
-    if (!marker) continue
-    if (marker.screen.x < 0 || marker.screen.x > canvasSize.width) continue
-    if (marker.screen.y < 0 || marker.screen.y > canvasSize.height) continue
-    markers.push(marker)
-  }
-  return markers
-}
-
-function editableOf(runtime: StudioAppRuntime, item: Record<string, unknown>): boolean {
-  if (runtime.isEmbeddedStage || runtime.appCtx.isInteractionLocked) return false
-  return isItemEditable(runtime.appCtx, item) && !modelPendingOf(runtime)
-}
-
-function createSnapOptions(
-  runtime: StudioAppRuntime,
-  geometry: Geometry,
-  selectedId: () => string | null,
-): SnapSensingOptions {
-  return {
-    placementSnap: (pose, freedom) => {
-      const id = selectedId()
-      const item = id ? findItem(runtime, id) : null
-      if (!id || !item) return null
-      const result = applyPlacementSnap(runtime.appCtx, [id], geometry.mapper().pixelsPerMeter, {
-        zoom: runtime.appCtx.planView?.zoom,
-        freedom,
-        moving: [{ ...(item as Record<string, unknown>), ...pose } as never],
-      })
-      return { delta: result.delta, keys: result.keys }
-    },
-    snapEnabled: () => runtime.isSnapEnabled?.() ?? true,
-    snapAngles: () => (runtime.appCtx.studioState.settings ?? {}).snapAngles !== false,
-    snapGrid: () => (runtime.appCtx.studioState.settings ?? {}).snapGrid !== false,
-  }
-}
-
-export function createToolbarOptions(deps: ToolbarOptionDeps): LightToolbarOptions {
-  const { runtime, geometry, selection, beginInteraction, commitLights } = deps
-  // gizmo 只服务单选：多选时若取第一个 id，拖动圆环只会转其中一件，用户会以为「多选失效」。
-  const selectedId = (): string | null => {
-    const ids = selection.ids()
-    return ids.length === 1 ? ids[0] : null
-  }
-  return {
-    host: globalThis.document.getElementById('preview-3d') as HTMLElement,
-    pose: () => {
-      const id = selectedId()
-      const item = id ? findItem(runtime, id) : null
-      if (!id || !item) return null
-      if (!isItemInLibraryScope(runtime.appCtx, item)) return null
-      if (!isItemShown(runtime.appCtx, item)) return null
-      if (!isGizmoEligibleItem(item)) return null
-      return item as Record<string, unknown>
-    },
-    isLight: (pose) => isLightItem(pose as Record<string, unknown>),
-    center: () => centerOf(runtime, geometry, selection),
-    project: geometry.project,
-    pointerRay: geometry.pointerRay,
-    pixelsPerMeter: () => geometry.mapper().pixelsPerMeter,
-    radius: () => radiusOf(runtime, geometry, selection),
-    itemId: selectedId,
-    markers: () => markersOf(runtime, geometry),
-    editable: () => {
-      const id = selectedId()
-      const item = id ? findItem(runtime, id) : null
-      return item ? editableOf(runtime, item as Record<string, unknown>) : false
-    },
-    minimumElevation: () => {
-      const id = selectedId()
-      return id ? elevationLimitsOf(runtime, id).minimum : 0
-    },
-    ...createSnapOptions(runtime, geometry, selectedId),
-    onSelectItem: (id: string) => {
-      runtime.selectSceneObject('item', id)
-      runtime.refreshStudioUi?.()
-      runtime.refreshStudioView?.()
-    },
-    onChange: (axis: LightAxis, degrees: number) => {
-      const id = selectedId()
-      const item = findItem(runtime, id ?? '')
-      if (!id || !item) return
-      writeItemState(runtime, selection, id, (target) => {
-        if (isLightItem(target)) target.stripMount = 'custom'
-        target[axis] = ((degrees % 360) + 360) % 360
-      })
-      runtime.refreshStudioView?.()
-    },
-    onMovePose: (next: { x: number; y: number; elevation: number }) => {
-      const id = selectedId()
-      if (!id) return
-      writeItemState(runtime, selection, id, (item) => {
-        item.x = next.x
-        item.y = next.y
-        item.elevation = next.elevation
-      })
-      const object = selection.liveObject(id)
-      if (object) {
-        const world = geometry.toWorld(next.x, next.y, next.elevation)
-        ;(object.position as { set: (x: number, y: number, z: number) => void }).set(world.x, world.y, world.z)
-      }
-      runtime.refreshStudioView?.()
-    },
-    onBegin: () => {
-      beginInteraction()
-    },
-    onEnd: () => {
-      commitLights()
-    },
-  }
-}
-
 /** 灯带 gizmo 的 SVG 视图：圆环 / 箭头 + 手柄 + 灯位圆点。 */
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -920,7 +710,7 @@ function createLightGizmoView(options: LightGizmoViewOptions): LightGizmoView {
 
 /** 灯带方向工具条。 */
 
-interface LightToolbarOptions extends SnapSensingOptions {
+export interface LightToolbarOptions extends SnapSensingOptions {
   host: HTMLElement
   pose: () => LightPoseLike | null
   isLight?: (pose: LightPoseLike) => boolean

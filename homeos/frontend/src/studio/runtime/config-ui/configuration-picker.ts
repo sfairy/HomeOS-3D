@@ -126,11 +126,11 @@ export function openConfigurationPicker({
     isSelecting = false
   const close = () => {
     if (isClosed) return
-    ;(isClosed = true),
-      dialogElement.close(),
-      dialogElement.remove(),
-      onClose?.(),
-      previouslyFocusedElement instanceof HTMLElement && previouslyFocusedElement.focus?.()
+    isClosed = true
+    dialogElement.close()
+    dialogElement.remove()
+    onClose?.()
+    previouslyFocusedElement instanceof HTMLElement && previouslyFocusedElement.focus?.()
   }
   const headingElement = create('div', 'dialog-heading'),
     headingTextElement = create('div')
@@ -138,13 +138,15 @@ export function openConfigurationPicker({
   description && headingTextElement.append(create('p', 'i3d-note', description))
   summary && headingTextElement.append(configurationSummary(summary, { document: ownerDocument, unit }))
   const closeButtonElement = create('button', 'icon-button', '×') as HTMLButtonElement
-  ;(closeButtonElement.type = 'button'), closeButtonElement.setAttribute('aria-label', closeLabel || '关闭' + title)
+  closeButtonElement.type = 'button'
+  closeButtonElement.setAttribute('aria-label', closeLabel || '关闭' + title)
   closeButtonElement.addEventListener('click', close)
   headingElement.append(headingTextElement, closeButtonElement)
   const bodyElement = create('div', 'i3d-device-category-dialog-body')
   if (controls) {
     const controlsElement = create('div', 'i3d-configuration-controls')
-    controlsElement.append(controls), bodyElement.append(controlsElement)
+    controlsElement.append(controls)
+    bodyElement.append(controlsElement)
   }
   const errorElement = create('p', 'i3d-error')
   errorElement.setAttribute('role', 'status')
@@ -181,7 +183,8 @@ export function openConfigurationPicker({
           const iconElement = create('i', 'i3d-device-category-icon')
           iconElement.setAttribute('aria-hidden', 'true')
           const maskUrl = "url('" + MDI_SVG_ROOT + (choice.icon ?? '').slice(4) + ".svg')"
-          ;(iconElement.style.maskImage = maskUrl), (iconElement.style.webkitMaskImage = maskUrl)
+          iconElement.style.maskImage = maskUrl
+          iconElement.style.webkitMaskImage = maskUrl
           topElement.append(iconElement)
         }
         topElement.append(
@@ -212,11 +215,11 @@ export function openConfigurationPicker({
   /** 真正提交一次选择；成功后关窗，失败把错误留在弹窗里。 */
   const commitSelection = async (choiceId: string) => {
     if (isClosed || isSelecting) return
-    ;(isSelecting = true),
-      optionRecords.forEach((record) => {
-        record.optionButton.disabled = true
-      }),
-      (errorElement.textContent = '')
+    isSelecting = true
+    optionRecords.forEach((record) => {
+      record.optionButton.disabled = true
+    })
+    errorElement.textContent = ''
     try {
       await onSelect(choiceId)
       if (isClosed) return
@@ -225,20 +228,20 @@ export function openConfigurationPicker({
       isClosed ||
         (errorElement.textContent = (selectError as { message?: string } | undefined)?.message || '选择失败，请重试。')
     } finally {
-      ;(isSelecting = false),
-        isClosed ||
-          optionRecords.forEach((record) => {
-            record.optionButton.disabled = record.disabled
-          })
+      isSelecting = false
+      isClosed ||
+        optionRecords.forEach((record) => {
+          record.optionButton.disabled = record.disabled
+        })
     }
   }
 
   renderSections(sections)
-  dialogElement.append(headingElement, bodyElement),
-    ownerDocument.body.append(dialogElement),
-    dialogElement.addEventListener('cancel', (cancelEvent: Event) => {
-      cancelEvent.preventDefault(), cancelEvent.stopPropagation(), close()
-    }),
-    dialogElement.showModal()
+  dialogElement.append(headingElement, bodyElement)
+  ownerDocument.body.append(dialogElement)
+  dialogElement.addEventListener('cancel', (cancelEvent: Event) => {
+    cancelEvent.preventDefault(), cancelEvent.stopPropagation(), close()
+  })
+  dialogElement.showModal()
   return { close }
 }

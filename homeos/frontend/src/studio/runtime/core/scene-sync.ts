@@ -35,7 +35,8 @@ export function startSceneSync({
         if (!isEligible()) return
         abortController = new AbortController()
         const scene = await readScene(abortController.signal)
-        !isStopped && scene && isEligible() && (await applyScene(scene)), (failureCount = 0)
+        !isStopped && scene && isEligible() && (await applyScene(scene))
+        failureCount = 0
       } catch (error: unknown) {
         // 同一个同步失败会按 5s → 10s → … → 60s 退避反复重试；静默吞掉时用户只看到「户型一直不刷新」，日志里一条线索都没有。首两次留痕，之后只计数避免刷屏。
         failureCount++
@@ -45,14 +46,16 @@ export function startSceneSync({
           console.warn('[scene-sync] 场景同步失败', error)
         }
       } finally {
-        ;(abortController = null),
-          isStopped || (timerHandle = schedule(poll, Math.min(60000, intervalMs * 2 ** Math.min(failureCount, 4))))
+        abortController = null
+        isStopped || (timerHandle = schedule(poll, Math.min(60000, intervalMs * 2 ** Math.min(failureCount, 4))))
       }
   }
   return (
     (timerHandle = schedule(poll, intervalMs)),
     () => {
-      ;(isStopped = true), cancel(timerHandle as SceneSyncTimerHandle), abortController?.abort()
+      isStopped = true
+      cancel(timerHandle as SceneSyncTimerHandle)
+      abortController?.abort()
     }
   )
 }

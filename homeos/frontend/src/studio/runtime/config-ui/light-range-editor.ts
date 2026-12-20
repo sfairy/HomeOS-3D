@@ -87,14 +87,14 @@ export function mountRegionRangeEditor(
     editorWindow = editorDocumentNode.defaultView,
     three = editorHost.THREE,
     editorElement = editorDocumentNode.createElement('section')
-  ;(editorElement.className = 'plan2-range-editor'),
-    (editorElement.dataset.testid = 'range-editor'),
-    (editorElement.hidden = true),
-    editorElement.setAttribute('aria-label', '平面光区编辑'),
-    (editorElement.innerHTML =
-      '\n    <svg aria-label="灯具与照射范围" role="group"></svg>\n    <header class="p2r-top"><div class="p2r-title"></div><button type="button" data-action="fit" title="重新显示完整户型和当前光区">适应画布</button></header>\n    <div class="p2r-panel">\n      <h3>照射范围</h3>\n      <div class="p2r-view-switch" role="group" aria-label="编辑视图">\n        <button type="button" data-action="view-plan" aria-pressed="true">平面编辑</button>\n        <button type="button" data-action="view-3d" aria-pressed="false">3D 预览</button>\n      </div>\n      <div class="p2r-selectors">\n        <label class="p2r-field">楼层<select data-field="floor" aria-label="楼层"></select></label>\n        <label class="p2r-field">灯具<select data-field="fixture" aria-label="灯具"></select></label>\n      </div>\n      <div class="p2r-grid">\n        <label class="p2r-field p2r-shape">光区形状<select data-field="shape" aria-label="光区形状"><option value="circle">圆／椭圆</option><option value="square">矩形</option></select></label>\n        <label class="p2r-field"><span data-width-label>宽度（米）</span><input data-field="width" aria-label="宽度（米）" type="number" min="0.5" max="20" step="0.1" inputmode="decimal"></label>\n        <label class="p2r-field"><span data-depth-label>深度（米）</span><input data-field="depth" aria-label="深度（米）" type="number" min="0.5" max="20" step="0.1" inputmode="decimal"></label>\n        <label class="p2r-field p2r-rotation">旋转（度）<input data-field="rotation" aria-label="旋转（度）" type="number" min="-180" max="180" step="1" inputmode="decimal"></label>\n        <label class="p2r-field p2r-soft-field">边缘柔和度<span class="p2r-softness"><input data-field="softness" class="hos-range-ui" aria-label="边缘柔和度" type="range" min="5" max="100" step="1"><output data-soft-value>35%</output></span></label>\n      </div>\n      <h3>离地照明范围</h3>\n      <div class="p2r-grid">\n        <label class="p2r-field">最低照到（米）<input data-field="heightMin" aria-label="最低照到（米）" type="number" min="0" max="20" step="0.05" placeholder="自动" inputmode="decimal"></label>\n        <label class="p2r-field">最高照到（米）<input data-field="heightMax" aria-label="最高照到（米）" type="number" min="0" max="20" step="0.05" placeholder="自动" inputmode="decimal"></label>\n      </div>\n      <p class="p2r-status" data-height-summary></p>\n      <p class="p2r-status">从本层地面算起，0 米是地面；留空自动。切到“3D 预览”可边调高度边看效果。</p>\n      <div class="p2r-options">\n        <label class="p2r-check i3d-setting-toggle"><input data-field="moveCenter" type="checkbox">允许移动范围中心</label>\n        <label class="p2r-check i3d-setting-toggle"><input data-field="group" type="checkbox">同组一起调</label>\n        <label class="p2r-check i3d-setting-toggle"><input data-field="preview" type="checkbox"><span data-preview-label>仅预览当前灯</span></label>\n      </div>\n      <p class="p2r-status" data-edit-scope hidden></p>\n      <div class="p2r-actions"><button type="button" data-action="reset-center">中心回到灯位</button><button type="button" data-action="reset">恢复模型默认</button><button type="button" class="p2r-done" data-action="close">完成</button></div>\n      <p class="p2r-status" role="status" aria-live="polite"></p>\n    </div>\n    <div class="p2r-help">外边界为光照衰减到零的位置 · 范围不代表墙体挡光</div>'),
-    (editorElement.querySelector('[data-action=close]').hidden = standalone),
-    editorHost.container.append(editorElement)
+  editorElement.className = 'plan2-range-editor'
+  editorElement.dataset.testid = 'range-editor'
+  editorElement.hidden = true
+  editorElement.setAttribute('aria-label', '平面光区编辑')
+  editorElement.innerHTML =
+    '\n    <svg aria-label="灯具与照射范围" role="group"></svg>\n    <header class="p2r-top"><div class="p2r-title"></div><button type="button" data-action="fit" title="重新显示完整户型和当前光区">适应画布</button></header>\n    <div class="p2r-panel">\n      <h3>照射范围</h3>\n      <div class="p2r-view-switch" role="group" aria-label="编辑视图">\n        <button type="button" data-action="view-plan" aria-pressed="true">平面编辑</button>\n        <button type="button" data-action="view-3d" aria-pressed="false">3D 预览</button>\n      </div>\n      <div class="p2r-selectors">\n        <label class="p2r-field">楼层<select data-field="floor" aria-label="楼层"></select></label>\n        <label class="p2r-field">灯具<select data-field="fixture" aria-label="灯具"></select></label>\n      </div>\n      <div class="p2r-grid">\n        <label class="p2r-field p2r-shape">光区形状<select data-field="shape" aria-label="光区形状"><option value="circle">圆／椭圆</option><option value="square">矩形</option></select></label>\n        <label class="p2r-field"><span data-width-label>宽度（米）</span><input data-field="width" aria-label="宽度（米）" type="number" min="0.5" max="20" step="0.1" inputmode="decimal"></label>\n        <label class="p2r-field"><span data-depth-label>深度（米）</span><input data-field="depth" aria-label="深度（米）" type="number" min="0.5" max="20" step="0.1" inputmode="decimal"></label>\n        <label class="p2r-field p2r-rotation">旋转（度）<input data-field="rotation" aria-label="旋转（度）" type="number" min="-180" max="180" step="1" inputmode="decimal"></label>\n        <label class="p2r-field p2r-soft-field">边缘柔和度<span class="p2r-softness"><input data-field="softness" class="hos-range-ui" aria-label="边缘柔和度" type="range" min="5" max="100" step="1"><output data-soft-value>35%</output></span></label>\n      </div>\n      <h3>离地照明范围</h3>\n      <div class="p2r-grid">\n        <label class="p2r-field">最低照到（米）<input data-field="heightMin" aria-label="最低照到（米）" type="number" min="0" max="20" step="0.05" placeholder="自动" inputmode="decimal"></label>\n        <label class="p2r-field">最高照到（米）<input data-field="heightMax" aria-label="最高照到（米）" type="number" min="0" max="20" step="0.05" placeholder="自动" inputmode="decimal"></label>\n      </div>\n      <p class="p2r-status" data-height-summary></p>\n      <p class="p2r-status">从本层地面算起，0 米是地面；留空自动。切到“3D 预览”可边调高度边看效果。</p>\n      <div class="p2r-options">\n        <label class="p2r-check i3d-setting-toggle"><input data-field="moveCenter" type="checkbox">允许移动范围中心</label>\n        <label class="p2r-check i3d-setting-toggle"><input data-field="group" type="checkbox">同组一起调</label>\n        <label class="p2r-check i3d-setting-toggle"><input data-field="preview" type="checkbox"><span data-preview-label>仅预览当前灯</span></label>\n      </div>\n      <p class="p2r-status" data-edit-scope hidden></p>\n      <div class="p2r-actions"><button type="button" data-action="reset-center">中心回到灯位</button><button type="button" data-action="reset">恢复模型默认</button><button type="button" class="p2r-done" data-action="close">完成</button></div>\n      <p class="p2r-status" role="status" aria-live="polite"></p>\n    </div>\n    <div class="p2r-help">外边界为光照衰减到零的位置 · 范围不代表墙体挡光</div>'
+  editorElement.querySelector('[data-action=close]').hidden = standalone
+  editorHost.container.append(editorElement)
   const svgElement = editorElement.querySelector('svg'),
     panelElement = editorElement.querySelector('.p2r-panel'),
     fieldElements = Object.fromEntries(
@@ -205,16 +205,16 @@ export function mountRegionRangeEditor(
       ...(editorHost.document?.floors || []).map((floorEntry: any) =>
         createOptionElement(String(floorEntry.id), floorEntry.name || '楼层'),
       ),
-    ),
-      (fieldElements.floor.value = activeFloorId),
-      fieldElements.fixture.replaceChildren(
-        ...regions
-          .filter((floorRegionEntry: any) => String(floorRegionEntry.floorId) === activeFloorId)
-          .map((selectedFloorRegion: any) =>
-            createOptionElement(selectedFloorRegion.key, selectedFloorRegion.fixtureLabel),
-          ),
-      ),
-      (fieldElements.fixture.value = selectedRegionKey)
+    )
+    fieldElements.floor.value = activeFloorId
+    fieldElements.fixture.replaceChildren(
+      ...regions
+        .filter((floorRegionEntry: any) => String(floorRegionEntry.floorId) === activeFloorId)
+        .map((selectedFloorRegion: any) =>
+          createOptionElement(selectedFloorRegion.key, selectedFloorRegion.fixtureLabel),
+        ),
+    )
+    fieldElements.fixture.value = selectedRegionKey
     const selectedRegion = getSelectedRegion(),
       hasSelectedRegion = !!selectedRegion,
       selectedSiblings = findRegionSiblings(selectedRegion)
@@ -261,37 +261,39 @@ export function mountRegionRangeEditor(
             selectedRegion[heightField] === undefined ? '' : roundToHundredth(selectedRegion[heightField]))
       const formatHeightText = (heightLevel: any) =>
         heightLevel === undefined ? '自动' : heightLevel <= 0 ? '地面' : roundToHundredth(heightLevel) + ' 米'
-      ;(editorElement.querySelector('[data-height-summary]').textContent =
+      editorElement.querySelector('[data-height-summary]').textContent =
         '灯具离地 ' +
         roundToHundredth(selectedRegion.lampHeight || 0) +
         ' 米 · 照明：' +
         formatHeightText(selectedRegion.heightMin) +
         ' ～ ' +
-        formatHeightText(selectedRegion.heightMax)),
-        (fieldElements.softness.value = Math.round(selectedRegion.softness * 100)),
-        /* `hos-range-ui` 的金色左段靠 `--progress-pct` 裁切，换选中灯具后要重算一次。 */
-        syncHtmlRangeProgress(fieldElements.softness),
-        (softnessOutputElement.value = fieldElements.softness.value + '%'),
-        (statusElement.textContent =
-          selectedSiblings.length > 1
-            ? fieldElements.group.checked
-              ? '同组 ' + selectedSiblings.length + ' 盏，在各自灯位应用相同调整'
-              : '同组 ' + selectedSiblings.length + ' 盏，当前只调这一盏'
-            : isThreeDPreview
-              ? '旋转或缩放查看效果 · 修改高度实时预览'
-              : selectedRegion.moveCenterEnabled
-                ? '拖动光区或中心十字移动范围 · 灯位不变'
-                : '范围中心已锁定 · 可拖动边角调整大小')
+        formatHeightText(selectedRegion.heightMax)
+      fieldElements.softness.value = Math.round(selectedRegion.softness * 100)
+      /* `hos-range-ui` 的金色左段靠 `--progress-pct` 裁切，换选中灯具后要重算一次。 */
+      syncHtmlRangeProgress(fieldElements.softness)
+      softnessOutputElement.value = fieldElements.softness.value + '%'
+      statusElement.textContent =
+        selectedSiblings.length > 1
+          ? fieldElements.group.checked
+            ? '同组 ' + selectedSiblings.length + ' 盏，在各自灯位应用相同调整'
+            : '同组 ' + selectedSiblings.length + ' 盏，当前只调这一盏'
+          : isThreeDPreview
+            ? '旋转或缩放查看效果 · 修改高度实时预览'
+            : selectedRegion.moveCenterEnabled
+              ? '拖动光区或中心十字移动范围 · 灯位不变'
+              : '范围中心已锁定 · 可拖动边角调整大小'
     } else statusElement.textContent = '当前楼层暂无可编辑灯具，请切换楼层。'
     saveErrorText
       ? ((statusElement.textContent = '本次保存未成功：' + saveErrorText + '。当前预览仍保留。'),
         (statusElement.style.color = 'var(--wk-warning-text, #ffd07a)'))
-      : statusElement.style.removeProperty('color'),
-      formControls.sync()
+      : statusElement.style.removeProperty('color')
+    formControls.sync()
   }
   function applyPreviewToScene() {
     const previewKeys = fieldElements.preview.checked ? getAffectedRegionKeys() : null
-    getRegionLighting()?.setPreview?.(previewKeys), editorHost.invalidateRegionLighting?.(), wake()
+    getRegionLighting()?.setPreview?.(previewKeys)
+    editorHost.invalidateRegionLighting?.()
+    wake()
   }
   function applyOverride(overridePatch: any, shouldRefreshControls = false) {
     if (getSelectedRegion()) {
@@ -319,18 +321,18 @@ export function mountRegionRangeEditor(
           nextOverride[heightKey] === undefined && delete nextOverride[heightKey]
         ;(overridesByRegionKey as any)[affectedRegionKey] = nextOverride
       }
-      getRegionLighting()?.setOverrides?.(overridesByRegionKey),
-        editorHost.invalidateRegionLighting?.(),
-        wake(),
-        reloadRegionList(),
-        syncFormState(),
-        renderSvgOverlay(),
-        shouldRefreshControls && commitOverrides()
+      getRegionLighting()?.setOverrides?.(overridesByRegionKey)
+      editorHost.invalidateRegionLighting?.()
+      wake()
+      reloadRegionList()
+      syncFormState()
+      renderSvgOverlay()
+      shouldRefreshControls && commitOverrides()
     }
   }
   function commitOverrides() {
-    ;(overridesByRegionKey = deepCloneObject(getRegionLighting()?.getOverrides?.() || overridesByRegionKey)),
-      onChange(deepCloneObject(overridesByRegionKey), [...changedRegionKeys])
+    overridesByRegionKey = deepCloneObject(getRegionLighting()?.getOverrides?.() || overridesByRegionKey)
+    onChange(deepCloneObject(overridesByRegionKey), [...changedRegionKeys])
   }
   function projectWorldToScreen(worldX: any, worldY: any, worldZ: any) {
     const canvasRect = editorHost.canvas.getBoundingClientRect(),
@@ -407,8 +409,8 @@ export function mountRegionRangeEditor(
     editorHost.camera.updateMatrixWorld()
     const overlayRect = editorElement.getBoundingClientRect(),
       lampHeight = getLampWorldHeight()
-    svgElement.setAttribute('viewBox', '0 0 ' + (overlayRect.width || 1) + ' ' + (overlayRect.height || 1)),
-      svgElement.replaceChildren()
+    svgElement.setAttribute('viewBox', '0 0 ' + (overlayRect.width || 1) + ' ' + (overlayRect.height || 1))
+    svgElement.replaceChildren()
     const regionLayerElement = createSvgElement('g'),
       markerLayerElement = createSvgElement('g'),
       activeSelectedRegion = getSelectedRegion(),
@@ -442,20 +444,20 @@ export function mountRegionRangeEditor(
             opacity: isCurrentRegion ? 1 : 0.45,
           },
           regionLayerElement,
-        ),
-        isCurrentRegion &&
-          createSvgElement(
-            'path',
-            {
-              d: buildRegionPath(overlayRegion, lampHeight, Math.max(0.05, 1 - overlayRegion.softness)),
-              fill: 'none',
-              stroke: '#efb56f',
-              'stroke-width': 1,
-              'stroke-dasharray': '3 5',
-              opacity: 0.42,
-            },
-            regionLayerElement,
-          )
+        )
+      isCurrentRegion &&
+        createSvgElement(
+          'path',
+          {
+            d: buildRegionPath(overlayRegion, lampHeight, Math.max(0.05, 1 - overlayRegion.softness)),
+            fill: 'none',
+            stroke: '#efb56f',
+            'stroke-width': 1,
+            'stroke-dasharray': '3 5',
+            opacity: 0.42,
+          },
+          regionLayerElement,
+        )
       const markerWorldCenter = overlayRegion.lampCenter || overlayRegion.center,
         [markerX, markerY] = projectWorldToScreen(markerWorldCenter[0], lampHeight, markerWorldCenter[2]),
         markerGroupElement = createSvgElement(
@@ -477,20 +479,20 @@ export function mountRegionRangeEditor(
           fill: 'transparent',
         },
         markerGroupElement,
-      ),
-        createSvgElement(
-          'circle',
-          {
-            cx: markerX,
-            cy: markerY,
-            r: isCurrentRegion ? 5 : 3.8,
-            fill: isCurrentRegion ? '#ffd498' : '#e9f0f5',
-            stroke: isCurrentRegion ? '#a87029' : '#536777',
-            'stroke-width': 1.7,
-            class: 'p2r-marker',
-          },
-          markerGroupElement,
-        )
+      )
+      createSvgElement(
+        'circle',
+        {
+          cx: markerX,
+          cy: markerY,
+          r: isCurrentRegion ? 5 : 3.8,
+          fill: isCurrentRegion ? '#ffd498' : '#e9f0f5',
+          stroke: isCurrentRegion ? '#a87029' : '#536777',
+          'stroke-width': 1.7,
+          class: 'p2r-marker',
+        },
+        markerGroupElement,
+      )
       const markerTitleElement = createSvgElement('title', {}, markerGroupElement)
       markerTitleElement.textContent = overlayRegion.fixtureLabel
     }
@@ -530,29 +532,29 @@ export function mountRegionRangeEditor(
           stroke: '#f2b768',
         },
         moveHandleElement,
-      ),
-        createSvgElement(
-          'path',
-          {
-            d:
-              'M' +
-              (moveHandleX - 8) +
-              ',' +
-              moveHandleY +
-              'H' +
-              (moveHandleX + 8) +
-              'M' +
-              moveHandleX +
-              ',' +
-              (moveHandleY - 8) +
-              'V' +
-              (moveHandleY + 8),
-            stroke: '#ffe0ad',
-            'stroke-width': 2,
-            fill: 'none',
-          },
-          moveHandleElement,
-        )
+      )
+      createSvgElement(
+        'path',
+        {
+          d:
+            'M' +
+            (moveHandleX - 8) +
+            ',' +
+            moveHandleY +
+            'H' +
+            (moveHandleX + 8) +
+            'M' +
+            moveHandleX +
+            ',' +
+            (moveHandleY - 8) +
+            'V' +
+            (moveHandleY + 8),
+          stroke: '#ffe0ad',
+          'stroke-width': 2,
+          fill: 'none',
+        },
+        moveHandleElement,
+      )
     }
     const resizeHandleSpecs: [string, number, number][] = [
       ['nw', -1, -1],
@@ -594,22 +596,22 @@ export function mountRegionRangeEditor(
           fill: 'transparent',
         },
         resizeHandleElement,
-      ),
-        createSvgElement(
-          'rect',
-          {
-            x: resizeHandleX - 4.5,
-            y: resizeHandleY - 4.5,
-            width: 9,
-            height: 9,
-            rx: 2,
-            fill: '#ffe0ad',
-            stroke: '#9f6e33',
-            'stroke-width': 1.2,
-            class: 'p2r-handle',
-          },
-          resizeHandleElement,
-        )
+      )
+      createSvgElement(
+        'rect',
+        {
+          x: resizeHandleX - 4.5,
+          y: resizeHandleY - 4.5,
+          width: 9,
+          height: 9,
+          rx: 2,
+          fill: '#ffe0ad',
+          stroke: '#9f6e33',
+          'stroke-width': 1.2,
+          class: 'p2r-handle',
+        },
+        resizeHandleElement,
+      )
     }
     const centerScreenPoint = projectRegionOffset(activeSelectedRegion, 0, 0, lampHeight),
       rotateAnchorPoint = projectRegionOffset(activeSelectedRegion, 0, -activeSelectedRegion.depth / 2, lampHeight),
@@ -643,20 +645,20 @@ export function mountRegionRangeEditor(
         fill: 'transparent',
       },
       rotateHandleElement,
-    ),
-      createSvgElement(
-        'circle',
-        {
-          cx: rotateHandlePoint[0],
-          cy: rotateHandlePoint[1],
-          r: 5,
-          fill: '#f3c581',
-          stroke: '#956527',
-          'stroke-width': 1.2,
-          class: 'p2r-handle',
-        },
-        rotateHandleElement,
-      )
+    )
+    createSvgElement(
+      'circle',
+      {
+        cx: rotateHandlePoint[0],
+        cy: rotateHandlePoint[1],
+        r: 5,
+        fill: '#f3c581',
+        stroke: '#956527',
+        'stroke-width': 1.2,
+        class: 'p2r-handle',
+      },
+      rotateHandleElement,
+    )
   }
   function pickGroundPoint(groundPickEvent: any) {
     const pickCanvasRect = editorHost.canvas.getBoundingClientRect()
@@ -721,19 +723,21 @@ export function mountRegionRangeEditor(
     const grabHandleElement = pointerDownEvent.target.closest?.('[data-range-handle]')
     if (grabHandleElement && getSelectedRegion()) {
       if (grabHandleElement.dataset.rangeHandle === 'move' && !getSelectedRegion().moveCenterEnabled) return
-      pointerDownEvent.preventDefault(), pointerDownEvent.stopPropagation(), grabHandleElement.focus?.()
+      pointerDownEvent.preventDefault()
+      pointerDownEvent.stopPropagation()
+      grabHandleElement.focus?.()
       const pressedRegion = getSelectedRegion(),
         pressGroundPoint = pickGroundPoint(pointerDownEvent)
       if (!pressGroundPoint) return
-      ;(dragState = {
+      dragState = {
         pointerId: pointerDownEvent.pointerId,
         handle: grabHandleElement.dataset.rangeHandle,
         region: deepCloneObject(pressedRegion),
         point: pressGroundPoint,
         initial: deepCloneObject(overridesByRegionKey),
         changed: false,
-      }),
-        svgElement.setPointerCapture(pointerDownEvent.pointerId)
+      }
+      svgElement.setPointerCapture(pointerDownEvent.pointerId)
     } else {
       const regionMarkerElement = pointerDownEvent.target.closest?.('[data-region-key]')
       if (regionMarkerElement) {
@@ -778,11 +782,11 @@ export function mountRegionRangeEditor(
           ),
           rotationDeltaRad = Math.atan2(deltaAlongZ, deltaAlongX) - grabAngleRad
         let nextRotationDeg = dragRegion.rotation + (rotationDeltaRad * 180) / Math.PI
-        ;(nextRotationDeg = ((((nextRotationDeg + 180) % 360) + 360) % 360) - 180),
-          pointerMoveEvent.shiftKey && (nextRotationDeg = Math.round(nextRotationDeg / 15) * 15),
-          applyOverride({
-            rotation: roundToHundredth(nextRotationDeg),
-          })
+        nextRotationDeg = ((((nextRotationDeg + 180) % 360) + 360) % 360) - 180
+        pointerMoveEvent.shiftKey && (nextRotationDeg = Math.round(nextRotationDeg / 15) * 15)
+        applyOverride({
+          rotation: roundToHundredth(nextRotationDeg),
+        })
       } else {
         const nextWidth = 2 * Math.abs(deltaAlongX * dragAxisX + deltaAlongZ * dragAxisZ),
           nextDepth = 2 * Math.abs(-deltaAlongX * dragAxisZ + deltaAlongZ * dragAxisX)
@@ -796,23 +800,23 @@ export function mountRegionRangeEditor(
   function finishDrag(endDragEvent: any, shouldRevert = false) {
     if (!dragState || (endDragEvent && endDragEvent.pointerId !== dragState.pointerId)) return
     const finishedDrag = dragState
-    ;(dragState = null),
-      svgElement.hasPointerCapture(finishedDrag.pointerId) && svgElement.releasePointerCapture(finishedDrag.pointerId),
-      shouldRevert
-        ? ((overridesByRegionKey = finishedDrag.initial),
-          getRegionLighting()?.setOverrides?.(overridesByRegionKey),
-          editorHost.invalidateRegionLighting?.(),
-          reloadRegionList(),
-          syncFormState(),
-          renderSvgOverlay())
-        : finishedDrag.changed && commitOverrides()
+    dragState = null
+    svgElement.hasPointerCapture(finishedDrag.pointerId) && svgElement.releasePointerCapture(finishedDrag.pointerId)
+    shouldRevert
+      ? ((overridesByRegionKey = finishedDrag.initial),
+        getRegionLighting()?.setOverrides?.(overridesByRegionKey),
+        editorHost.invalidateRegionLighting?.(),
+        reloadRegionList(),
+        syncFormState(),
+        renderSvgOverlay())
+      : finishedDrag.changed && commitOverrides()
   }
   function selectRegionByKey(regionKey: any) {
-    dragState && finishDrag(null),
-      (selectedRegionKey = regionKey),
-      syncFormState(),
-      applyPreviewToScene(),
-      renderSvgOverlay()
+    dragState && finishDrag(null)
+    selectedRegionKey = regionKey
+    syncFormState()
+    applyPreviewToScene()
+    renderSvgOverlay()
   }
   function suspendOrbitControls() {
     editorHost.controls && (editorHost.controls.enabled = false)
@@ -823,28 +827,28 @@ export function mountRegionRangeEditor(
       rotationMode: 'free',
       panEnabled: isThreeDPreview,
       zoomEnabled: isThreeDPreview,
-    }),
-      isThreeDPreview || suspendOrbitControls()
+    })
+    isThreeDPreview || suspendOrbitControls()
   }
   function set3dPreviewEnabled(shouldUse3dPreview: any) {
     if (!isOpen || isThreeDPreview === shouldUse3dPreview) return
-    cancelEditorViewInteraction(),
-      finishDrag(null),
-      isThreeDPreview
-        ? (savedCameraState3d = deepCloneObject(editorHost.cameraState(true)))
-        : (savedCameraStatePlan = deepCloneObject(editorHost.cameraState(true))),
-      (isThreeDPreview = shouldUse3dPreview),
-      (svgElement.style.display = isThreeDPreview ? 'none' : ''),
-      editorElement.querySelector('[data-action=view-plan]').setAttribute('aria-pressed', String(!isThreeDPreview)),
-      editorElement.querySelector('[data-action=view-3d]').setAttribute('aria-pressed', String(isThreeDPreview)),
-      syncViewHeader()
+    cancelEditorViewInteraction()
+    finishDrag(null)
+    isThreeDPreview
+      ? (savedCameraState3d = deepCloneObject(editorHost.cameraState(true)))
+      : (savedCameraStatePlan = deepCloneObject(editorHost.cameraState(true)))
+    isThreeDPreview = shouldUse3dPreview
+    svgElement.style.display = isThreeDPreview ? 'none' : ''
+    editorElement.querySelector('[data-action=view-plan]').setAttribute('aria-pressed', String(!isThreeDPreview))
+    editorElement.querySelector('[data-action=view-3d]').setAttribute('aria-pressed', String(isThreeDPreview))
+    syncViewHeader()
     const cameraStateToRestore = isThreeDPreview ? savedCameraState3d : savedCameraStatePlan
-    cameraStateToRestore ? editorHost.restoreCamera(cameraStateToRestore) : fitCameraToContent(),
-      syncCameraInteraction(),
-      syncFormState(),
-      renderSvgOverlay(),
-      editorHost.invalidateRegionLighting?.(),
-      wake()
+    cameraStateToRestore ? editorHost.restoreCamera(cameraStateToRestore) : fitCameraToContent()
+    syncCameraInteraction()
+    syncFormState()
+    renderSvgOverlay()
+    editorHost.invalidateRegionLighting?.()
+    wake()
   }
   function computeGroundBounds(horizontalAxis: any, verticalAxis: any) {
     const floorScene = findFloorById(activeFloorId)?.scene,
@@ -860,8 +864,8 @@ export function mountRegionRangeEditor(
       }
     for (const wallItem of floorScene?.walls || []) {
       const wallHalfThickness = Math.max(0, coercedFiniteNumberOr(wallItem.thickness, 0.12)) / 2
-      addSamplePoint(wallItem.start?.x, wallItem.start?.y, wallHalfThickness),
-        addSamplePoint(wallItem.end?.x, wallItem.end?.y, wallHalfThickness)
+      addSamplePoint(wallItem.start?.x, wallItem.start?.y, wallHalfThickness)
+      addSamplePoint(wallItem.end?.x, wallItem.end?.y, wallHalfThickness)
     }
     if (!groundSamplePoints.length)
       for (const floorItem of floorScene?.items || []) {
@@ -927,10 +931,10 @@ export function mountRegionRangeEditor(
     for (const { point: boundsSamplePoint, radius: boundsSampleRadius } of groundSamplePoints) {
       const pointAlongHorizontal = boundsSamplePoint.dot(horizontalAxis),
         pointAlongVertical = boundsSamplePoint.dot(verticalAxis)
-      ;(horizontalMin = Math.min(horizontalMin, pointAlongHorizontal - boundsSampleRadius)),
-        (horizontalMax = Math.max(horizontalMax, pointAlongHorizontal + boundsSampleRadius)),
-        (verticalMin = Math.min(verticalMin, pointAlongVertical - boundsSampleRadius)),
-        (verticalMax = Math.max(verticalMax, pointAlongVertical + boundsSampleRadius))
+      horizontalMin = Math.min(horizontalMin, pointAlongHorizontal - boundsSampleRadius)
+      horizontalMax = Math.max(horizontalMax, pointAlongHorizontal + boundsSampleRadius)
+      verticalMin = Math.min(verticalMin, pointAlongVertical - boundsSampleRadius)
+      verticalMax = Math.max(verticalMax, pointAlongVertical + boundsSampleRadius)
     }
     return {
       left: horizontalMin,
@@ -944,7 +948,8 @@ export function mountRegionRangeEditor(
     const fitEditorRect = editorElement.getBoundingClientRect(),
       fitPanelRect = panelElement.getBoundingClientRect()
     if (!(fitEditorRect.width < 2 || fitEditorRect.height < 2)) {
-      cancelEditorViewInteraction(), (isFittingCamera = true)
+      cancelEditorViewInteraction()
+      isFittingCamera = true
       try {
         const fitViewBox =
           fitEditorRect.width <= 620
@@ -962,10 +967,10 @@ export function mountRegionRangeEditor(
               }
         if (!isThreeDPreview && getSelectedRegion()) {
           const fitInset = Math.min(28, fitViewBox.width * 0.12, fitViewBox.height * 0.12)
-          ;(fitViewBox.x += fitInset),
-            (fitViewBox.y += fitInset),
-            (fitViewBox.width -= fitInset * 2),
-            (fitViewBox.height -= fitInset * 2)
+          fitViewBox.x += fitInset
+          fitViewBox.y += fitInset
+          fitViewBox.width -= fitInset * 2
+          fitViewBox.height -= fitInset * 2
         }
         const nextCameraState = deepCloneObject(topViewCameraState)
         let upVector = new three.Vector3().fromArray(topViewCameraState.up || [0, 0, -1]).normalize()
@@ -995,26 +1000,26 @@ export function mountRegionRangeEditor(
             (fullGroundBounds.bottom + fullGroundBounds.top) / 2,
           )
         }
-        ;(cameraTarget.y = getLampWorldHeight() + 0.6),
-          cameraTarget
-            .addScaledVector(rightVector, -horizontalShiftPx * fitScale)
-            .addScaledVector(upVector, verticalShiftPx * fitScale),
-          (nextCameraState.target = cameraTarget.toArray()),
-          isThreeDPreview && ((nextCameraState.up = [0, 1, 0]), (nextCameraState.view = 'free')),
-          (nextCameraState.position = cameraTarget
-            .clone()
-            .addScaledVector(viewDirection, -Math.max(20, contentWidthPx * 2, contentHeightPx * 2))
-            .toArray()),
-          (nextCameraState.frameSize = fitScale * Math.min(fitEditorRect.width, fitEditorRect.height)),
-          (nextCameraState.zoom = 1),
-          editorHost.restoreCamera(nextCameraState),
-          syncCameraInteraction(),
-          editorHost.invalidateRegionLighting?.(),
-          wake(),
-          (lastWidthPx = fitEditorRect.width),
-          (lastHeightPx = fitEditorRect.height),
-          (lastPanelTopOffsetPx = fitPanelRect.top - fitEditorRect.top),
-          renderSvgOverlay()
+        cameraTarget.y = getLampWorldHeight() + 0.6
+        cameraTarget
+          .addScaledVector(rightVector, -horizontalShiftPx * fitScale)
+          .addScaledVector(upVector, verticalShiftPx * fitScale)
+        nextCameraState.target = cameraTarget.toArray()
+        isThreeDPreview && ((nextCameraState.up = [0, 1, 0]), (nextCameraState.view = 'free'))
+        nextCameraState.position = cameraTarget
+          .clone()
+          .addScaledVector(viewDirection, -Math.max(20, contentWidthPx * 2, contentHeightPx * 2))
+          .toArray()
+        nextCameraState.frameSize = fitScale * Math.min(fitEditorRect.width, fitEditorRect.height)
+        nextCameraState.zoom = 1
+        editorHost.restoreCamera(nextCameraState)
+        syncCameraInteraction()
+        editorHost.invalidateRegionLighting?.()
+        wake()
+        lastWidthPx = fitEditorRect.width
+        lastHeightPx = fitEditorRect.height
+        lastPanelTopOffsetPx = fitPanelRect.top - fitEditorRect.top
+        renderSvgOverlay()
       } finally {
         isFittingCamera = false
       }
@@ -1027,36 +1032,37 @@ export function mountRegionRangeEditor(
       (animationFrameId = editorWindow.requestAnimationFrame(() => {
         animationFrameId = 0
         const fitRequested = isFitPending
-        ;(isFitPending = false),
-          isOpen &&
-            (reloadRegionList(),
-            syncFormState(),
-            fitRequested && isThreeDPreview && (savedCameraState3d = null),
-            fitRequested && !isThreeDPreview ? fitCameraToContent() : renderSvgOverlay())
+        isFitPending = false
+        isOpen &&
+          (reloadRegionList(),
+          syncFormState(),
+          fitRequested && isThreeDPreview && (savedCameraState3d = null),
+          fitRequested && !isThreeDPreview ? fitCameraToContent() : renderSvgOverlay())
       })))
   }
   function setActiveFloor(floorIdToSelect: any) {
-    cancelEditorViewInteraction(), dragState && finishDrag(null)
+    cancelEditorViewInteraction()
+    dragState && finishDrag(null)
     const wasIn3dPreview = isThreeDPreview
-    wasIn3dPreview && set3dPreviewEnabled(false),
-      (activeFloorId = String(floorIdToSelect)),
-      (selectedRegionKey = ''),
-      (savedCameraStatePlan = null),
-      (savedCameraState3d = null),
-      editorHost.setFloor(activeFloorId),
-      editorHost.setCameraProjection('orthographic'),
-      editorHost.topView(),
-      (topViewCameraState = deepCloneObject(editorHost.cameraState(true))),
-      suspendOrbitControls(),
-      editorHost.invalidateRegionLighting?.(),
-      reloadRegionList(),
-      syncFormState(),
-      applyPreviewToScene(),
-      wasIn3dPreview
-        ? (fitCameraToContent(), set3dPreviewEnabled(true))
-        : scheduleRender({
-            fit: true,
-          })
+    wasIn3dPreview && set3dPreviewEnabled(false)
+    activeFloorId = String(floorIdToSelect)
+    selectedRegionKey = ''
+    savedCameraStatePlan = null
+    savedCameraState3d = null
+    editorHost.setFloor(activeFloorId)
+    editorHost.setCameraProjection('orthographic')
+    editorHost.topView()
+    topViewCameraState = deepCloneObject(editorHost.cameraState(true))
+    suspendOrbitControls()
+    editorHost.invalidateRegionLighting?.()
+    reloadRegionList()
+    syncFormState()
+    applyPreviewToScene()
+    wasIn3dPreview
+      ? (fitCameraToContent(), set3dPreviewEnabled(true))
+      : scheduleRender({
+          fit: true,
+        })
   }
   function handleFieldChangeEvent(fieldChangeEvent: any) {
     const fieldControl = fieldChangeEvent.target,
@@ -1064,7 +1070,9 @@ export function mountRegionRangeEditor(
     if (fieldName === 'floor') return setActiveFloor(fieldControl.value)
     if (fieldName === 'fixture') return selectRegionByKey(fieldControl.value)
     if (fieldName === 'group' || fieldName === 'preview') {
-      syncFormState(), applyPreviewToScene(), renderSvgOverlay()
+      syncFormState()
+      applyPreviewToScene()
+      renderSvgOverlay()
       return
     }
     if (fieldName === 'moveCenter')
@@ -1112,21 +1120,23 @@ export function mountRegionRangeEditor(
           fieldControl.value.trim() === ''
             ? currentFieldValue
             : coercedFiniteNumberOr(fieldControl.value, currentFieldValue)
-      ;(fieldControl.value = roundToHundredth(
+      fieldControl.value = roundToHundredth(
         clampNumber(nextFieldValue, fieldName === 'rotation' ? -180 : 0.5, fieldName === 'rotation' ? 180 : 20),
-      )),
-        applyOverride(
-          {
-            [fieldName]: Number(fieldControl.value),
-          },
-          true,
-        )
+      )
+      applyOverride(
+        {
+          [fieldName]: Number(fieldControl.value),
+        },
+        true,
+      )
     }
   }
   function handleEditorKeyDown(editorKeyEvent: any) {
     if (!isOpen || editorKeyEvent.defaultPrevented) return
     if (editorKeyEvent.key === 'Escape') {
-      editorKeyEvent.preventDefault(), editorKeyEvent.stopPropagation(), closeEditor()
+      editorKeyEvent.preventDefault()
+      editorKeyEvent.stopPropagation()
+      closeEditor()
       return
     }
     const regionKeyElement = editorKeyEvent.target.closest?.('[data-region-key]')
@@ -1219,53 +1229,53 @@ export function mountRegionRangeEditor(
         changedRegionKeys.add(resetRegionKey)
         delete (overridesByRegionKey as any)[resetRegionKey]
       }
-      getRegionLighting()?.setOverrides?.(overridesByRegionKey),
-        editorHost.invalidateRegionLighting?.(),
-        wake(),
-        reloadRegionList(),
-        syncFormState(),
-        renderSvgOverlay(),
-        commitOverrides()
+      getRegionLighting()?.setOverrides?.(overridesByRegionKey)
+      editorHost.invalidateRegionLighting?.()
+      wake()
+      reloadRegionList()
+      syncFormState()
+      renderSvgOverlay()
+      commitOverrides()
     }
   }
-  editorElement.addEventListener('change', handleFieldChangeEvent),
-    editorElement.addEventListener('input', (fieldInputEvent: any) => {
-      if (
-        ['heightMin', 'heightMax'].includes(fieldInputEvent.target.dataset.field) &&
-        fieldInputEvent.target.validity.valid
-      ) {
-        const liveHeightValue =
-          fieldInputEvent.target.value.trim() === ''
-            ? undefined
-            : clampNumber(Number(fieldInputEvent.target.value), 0, 20)
-        applyOverride({
-          heightEdit: {
-            field: fieldInputEvent.target.dataset.field,
-            value: liveHeightValue,
-          },
-        })
-      }
-      fieldInputEvent.target === fieldElements.softness &&
-        (syncHtmlRangeProgress(fieldElements.softness),
-        applyOverride({
-          softness: clampNumber(coercedFiniteNumberOr(fieldElements.softness.value, 35) / 100, 0.05, 1),
-        }))
-    }),
-    editorElement.addEventListener('click', handleActionClick),
-    svgElement.addEventListener('pointerdown', handlePointerDown),
-    svgElement.addEventListener('pointermove', handlePointerMove),
-    (viewGestureController = installViewGestures({
-      surface: svgElement,
-      captureElementBlur: false,
-      canStart: () => isOpen && !isThreeDPreview && !isFittingCamera,
-      canPan: () => !dragState && !viewDragState,
-      isSurface: (target: any) => !!target && svgElement.contains(target),
-      claim() {
-        endEditorViewGesture()
-        finishDrag(null, true)
-      },
-      begin: beginEditorViewGesture,
-    }))
+  editorElement.addEventListener('change', handleFieldChangeEvent)
+  editorElement.addEventListener('input', (fieldInputEvent: any) => {
+    if (
+      ['heightMin', 'heightMax'].includes(fieldInputEvent.target.dataset.field) &&
+      fieldInputEvent.target.validity.valid
+    ) {
+      const liveHeightValue =
+        fieldInputEvent.target.value.trim() === ''
+          ? undefined
+          : clampNumber(Number(fieldInputEvent.target.value), 0, 20)
+      applyOverride({
+        heightEdit: {
+          field: fieldInputEvent.target.dataset.field,
+          value: liveHeightValue,
+        },
+      })
+    }
+    fieldInputEvent.target === fieldElements.softness &&
+      (syncHtmlRangeProgress(fieldElements.softness),
+      applyOverride({
+        softness: clampNumber(coercedFiniteNumberOr(fieldElements.softness.value, 35) / 100, 0.05, 1),
+      }))
+  })
+  editorElement.addEventListener('click', handleActionClick)
+  svgElement.addEventListener('pointerdown', handlePointerDown)
+  svgElement.addEventListener('pointermove', handlePointerMove)
+  viewGestureController = installViewGestures({
+    surface: svgElement,
+    captureElementBlur: false,
+    canStart: () => isOpen && !isThreeDPreview && !isFittingCamera,
+    canPan: () => !dragState && !viewDragState,
+    isSurface: (target: any) => !!target && svgElement.contains(target),
+    claim() {
+      endEditorViewGesture()
+      finishDrag(null, true)
+    },
+    begin: beginEditorViewGesture,
+  })
   function handlePointerInteractionEnd(pointerEndEvent: any) {
     endEditorViewGesture(pointerEndEvent)
     finishDrag(pointerEndEvent, pointerEndEvent.type === 'pointercancel')
@@ -1294,53 +1304,53 @@ export function mountRegionRangeEditor(
   function openEditor(requestedFixtureId = '') {
     if (!(isOpen || isDisposed)) {
       if (!getRegionLighting()?.listRegions) throw new Error('区域灯光尚未准备好，请稍后重试。')
-      ;(requestedFloorSelection = String(
+      requestedFloorSelection = String(
         getConfig()?.floorSelection || editorHost.document?.activeFloorId || editorHost.document?.floors?.[0]?.id || '',
-      )),
-        (isThreeDPreview = false),
-        (savedCameraState3d = null),
-        (savedCameraStatePlan = null),
-        (svgElement.style.display = ''),
-        syncViewHeader(),
-        editorElement.querySelector('[data-action=view-plan]').setAttribute('aria-pressed', 'true'),
-        editorElement.querySelector('[data-action=view-3d]').setAttribute('aria-pressed', 'false'),
-        (hasPreviousControlsEnabled = editorHost.controls?.enabled),
-        (openedCameraState = deepCloneObject(editorHost.cameraState(true))),
-        (isOpen = true),
-        (editorElement.hidden = false),
-        (changedRegionKeys = new Set()),
-        (overridesByRegionKey = deepCloneObject(
-          getConfig()?.lightRegionOverrides || getRegionLighting()?.getOverrides?.() || {},
-        )),
-        getRegionLighting().setOverrides(overridesByRegionKey),
-        (activeFloorId =
-          requestedFloorSelection === 'all'
-            ? String(editorHost.document?.activeFloorId || editorHost.document?.floors?.[0]?.id || '')
-            : requestedFloorSelection),
-        (pendingFixtureKey =
-          typeof requestedFixtureId === 'string' && requestedFixtureId
-            ? toRegionKey(activeFloorId, requestedFixtureId)
-            : ''),
-        editorHost.setFloor(activeFloorId),
-        editorHost.setCameraProjection('orthographic'),
-        editorHost.topView(),
-        (topViewCameraState = deepCloneObject(editorHost.cameraState(true))),
-        suspendOrbitControls(),
-        editorDocumentNode.addEventListener('keydown', handleEditorKeyDown, true),
-        editorWindow.addEventListener('blur', handleEditorBlur),
-        (cameraChangeUnsubscribe = editorHost.onCameraChange?.(() => {
-          !isFittingCamera && !isThreeDPreview && scheduleRender()
-        })),
-        editorHost.invalidateRegionLighting?.(),
-        reloadRegionList(),
-        syncFormState(),
-        applyPreviewToScene(),
-        scheduleRender({
-          fit: true,
-        }),
-        editorElement.querySelector('[data-action=close]').focus({
-          preventScroll: true,
-        })
+      )
+      isThreeDPreview = false
+      savedCameraState3d = null
+      savedCameraStatePlan = null
+      svgElement.style.display = ''
+      syncViewHeader()
+      editorElement.querySelector('[data-action=view-plan]').setAttribute('aria-pressed', 'true')
+      editorElement.querySelector('[data-action=view-3d]').setAttribute('aria-pressed', 'false')
+      hasPreviousControlsEnabled = editorHost.controls?.enabled
+      openedCameraState = deepCloneObject(editorHost.cameraState(true))
+      isOpen = true
+      editorElement.hidden = false
+      changedRegionKeys = new Set()
+      overridesByRegionKey = deepCloneObject(
+        getConfig()?.lightRegionOverrides || getRegionLighting()?.getOverrides?.() || {},
+      )
+      getRegionLighting().setOverrides(overridesByRegionKey)
+      activeFloorId =
+        requestedFloorSelection === 'all'
+          ? String(editorHost.document?.activeFloorId || editorHost.document?.floors?.[0]?.id || '')
+          : requestedFloorSelection
+      pendingFixtureKey =
+        typeof requestedFixtureId === 'string' && requestedFixtureId
+          ? toRegionKey(activeFloorId, requestedFixtureId)
+          : ''
+      editorHost.setFloor(activeFloorId)
+      editorHost.setCameraProjection('orthographic')
+      editorHost.topView()
+      topViewCameraState = deepCloneObject(editorHost.cameraState(true))
+      suspendOrbitControls()
+      editorDocumentNode.addEventListener('keydown', handleEditorKeyDown, true)
+      editorWindow.addEventListener('blur', handleEditorBlur)
+      cameraChangeUnsubscribe = editorHost.onCameraChange?.(() => {
+        !isFittingCamera && !isThreeDPreview && scheduleRender()
+      })
+      editorHost.invalidateRegionLighting?.()
+      reloadRegionList()
+      syncFormState()
+      applyPreviewToScene()
+      scheduleRender({
+        fit: true,
+      })
+      editorElement.querySelector('[data-action=close]').focus({
+        preventScroll: true,
+      })
     }
   }
   function closeEditor() {
@@ -1368,7 +1378,8 @@ export function mountRegionRangeEditor(
     isOpen && scheduleRender()
   }
   function setSaveStatus(saveError: any) {
-    ;(saveErrorText = saveError ? String(saveError.message || saveError) : ''), isOpen && syncFormState()
+    saveErrorText = saveError ? String(saveError.message || saveError) : ''
+    isOpen && syncFormState()
   }
   function disposeEditor() {
     isDisposed ||
@@ -1384,7 +1395,10 @@ export function mountRegionRangeEditor(
     open: openEditor,
     close: closeEditor,
     flush() {
-      cancelEditorViewInteraction(), formControls.close(), finishDrag(null), commitOverrides()
+      cancelEditorViewInteraction()
+      formControls.close()
+      finishDrag(null)
+      commitOverrides()
     },
     isOpen: () => isOpen,
     syncCameraInteraction: syncCameraInteraction,
@@ -1411,21 +1425,21 @@ function mountRangeFormControls(editorRootElement: any) {
       eventListener: any,
       listenerOptions: boolean | AddEventListenerOptions = false,
     ) => {
-      eventTargetElement.addEventListener(eventType, eventListener, listenerOptions),
-        eventCleanupCallbacks.push(() =>
-          eventTargetElement.removeEventListener(eventType, eventListener, listenerOptions),
-        )
+      eventTargetElement.addEventListener(eventType, eventListener, listenerOptions)
+      eventCleanupCallbacks.push(() =>
+        eventTargetElement.removeEventListener(eventType, eventListener, listenerOptions),
+      )
     }
   function closeSelectMenu(shouldRestoreFocus = false) {
     if (!openSelect) return
     const closingSelect = openSelect
-    ;(openSelect = null),
-      (closingSelect.menu.hidden = true),
-      closingSelect.button.setAttribute('aria-expanded', 'false'),
-      shouldRestoreFocus &&
-        closingSelect.button.focus({
-          preventScroll: true,
-        })
+    openSelect = null
+    closingSelect.menu.hidden = true
+    closingSelect.button.setAttribute('aria-expanded', 'false')
+    shouldRestoreFocus &&
+      closingSelect.button.focus({
+        preventScroll: true,
+      })
   }
   function positionSelectMenu() {
     if (!openSelect) return
@@ -1449,9 +1463,9 @@ function mountRangeFormControls(editorRootElement: any) {
   }
   function syncCustomSelect(selectEntry: any) {
     const { select: selectElement, button: selectButton, menu: selectMenu } = selectEntry
-    ;(selectButton.textContent = selectElement.selectedOptions[0]?.textContent || '请选择'),
-      (selectButton.disabled = selectElement.disabled),
-      selectButton.setAttribute('aria-label', selectElement.getAttribute('aria-label') || '打开选择菜单')
+    selectButton.textContent = selectElement.selectedOptions[0]?.textContent || '请选择'
+    selectButton.disabled = selectElement.disabled
+    selectButton.setAttribute('aria-label', selectElement.getAttribute('aria-label') || '打开选择菜单')
     const optionsSignature = JSON.stringify(
       [...selectElement.options].map((signatureOptionElement) => [
         signatureOptionElement.value,
@@ -1477,78 +1491,79 @@ function mountRangeFormControls(editorRootElement: any) {
             )
           }),
       ))
-    for (const existingOptionButton of selectMenu.children)
-      existingOptionButton.classList.toggle('active', existingOptionButton.dataset.value === selectElement.value),
-        existingOptionButton.setAttribute(
-          'aria-selected',
-          String(existingOptionButton.dataset.value === selectElement.value),
-        )
+    for (const existingOptionButton of selectMenu.children) {
+      existingOptionButton.classList.toggle('active', existingOptionButton.dataset.value === selectElement.value)
+      existingOptionButton.setAttribute(
+        'aria-selected',
+        String(existingOptionButton.dataset.value === selectElement.value),
+      )
+    }
     selectElement.disabled && openSelect === selectEntry && closeSelectMenu()
   }
   function openSelectMenu(menuSelectEntry: any, shouldFocusActiveOption = false) {
-    closeSelectMenu(),
-      syncCustomSelect(menuSelectEntry),
-      !menuSelectEntry.select.disabled &&
-        ((openSelect = menuSelectEntry),
-        (menuSelectEntry.menu.hidden = false),
-        menuSelectEntry.button.setAttribute('aria-expanded', 'true'),
-        positionSelectMenu(),
-        shouldFocusActiveOption &&
-          (
-            menuSelectEntry.menu.querySelector('.active:not(:disabled)') ||
-            menuSelectEntry.menu.querySelector('button:not(:disabled)')
-          )?.focus({
-            preventScroll: true,
-          }))
+    closeSelectMenu()
+    syncCustomSelect(menuSelectEntry)
+    !menuSelectEntry.select.disabled &&
+      ((openSelect = menuSelectEntry),
+      (menuSelectEntry.menu.hidden = false),
+      menuSelectEntry.button.setAttribute('aria-expanded', 'true'),
+      positionSelectMenu(),
+      shouldFocusActiveOption &&
+        (
+          menuSelectEntry.menu.querySelector('.active:not(:disabled)') ||
+          menuSelectEntry.menu.querySelector('button:not(:disabled)')
+        )?.focus({
+          preventScroll: true,
+        }))
   }
   function chooseSelectOption(targetSelectEntry: any, chosenOptionButton: any) {
     if (!chosenOptionButton || chosenOptionButton.disabled || targetSelectEntry.select.disabled) return
     const previousSelectValue = targetSelectEntry.select.value
-    ;(targetSelectEntry.select.value = chosenOptionButton.dataset.value),
-      closeSelectMenu(true),
-      previousSelectValue !== targetSelectEntry.select.value &&
-        targetSelectEntry.select.dispatchEvent(
-          new formWindow.Event('change', {
-            bubbles: true,
-          }),
-        ),
-      syncCustomSelect(targetSelectEntry)
+    targetSelectEntry.select.value = chosenOptionButton.dataset.value
+    closeSelectMenu(true)
+    previousSelectValue !== targetSelectEntry.select.value &&
+      targetSelectEntry.select.dispatchEvent(
+        new formWindow.Event('change', {
+          bubbles: true,
+        }),
+      )
+    syncCustomSelect(targetSelectEntry)
   }
   for (const nativeSelect of editorRootElement.querySelectorAll('select')) {
     const selectWrapper = createStyledElement('span', 'custom-select i3d-select'),
       customSelectButton = createStyledElement('button', 'custom-select-button'),
       customSelectMenu = createStyledElement('div', 'custom-select-menu')
-    nativeSelect.before(selectWrapper),
-      selectWrapper.append(nativeSelect, customSelectButton),
-      editorRootElement.append(customSelectMenu),
-      nativeSelect.classList.add('native-select-control'),
-      (nativeSelect.tabIndex = -1),
-      nativeSelect.setAttribute('aria-hidden', 'true'),
-      (customSelectButton.type = 'button'),
-      customSelectButton.setAttribute('aria-haspopup', 'listbox'),
-      customSelectButton.setAttribute('aria-expanded', 'false'),
-      (customSelectMenu.id = 'range-select-' + nativeSelect.dataset.field + '-menu'),
-      customSelectMenu.setAttribute('role', 'listbox'),
-      (customSelectMenu.hidden = true),
-      customSelectButton.setAttribute('aria-controls', customSelectMenu.id),
-      customSelectMenu.setAttribute('aria-label', nativeSelect.getAttribute('aria-label') || '选项')
+    nativeSelect.before(selectWrapper)
+    selectWrapper.append(nativeSelect, customSelectButton)
+    editorRootElement.append(customSelectMenu)
+    nativeSelect.classList.add('native-select-control')
+    nativeSelect.tabIndex = -1
+    nativeSelect.setAttribute('aria-hidden', 'true')
+    customSelectButton.type = 'button'
+    customSelectButton.setAttribute('aria-haspopup', 'listbox')
+    customSelectButton.setAttribute('aria-expanded', 'false')
+    customSelectMenu.id = 'range-select-' + nativeSelect.dataset.field + '-menu'
+    customSelectMenu.setAttribute('role', 'listbox')
+    customSelectMenu.hidden = true
+    customSelectButton.setAttribute('aria-controls', customSelectMenu.id)
+    customSelectMenu.setAttribute('aria-label', nativeSelect.getAttribute('aria-label') || '选项')
     const selectEntryModel = {
       select: nativeSelect,
       wrapper: selectWrapper,
       button: customSelectButton,
       menu: customSelectMenu,
     }
-    customSelects.push(selectEntryModel),
-      syncCustomSelect(selectEntryModel),
-      addTrackedListener(customSelectButton, 'click', (buttonClickEvent: any) => {
-        buttonClickEvent.preventDefault(),
-          openSelect === selectEntryModel ? closeSelectMenu() : openSelectMenu(selectEntryModel)
-      }),
-      addTrackedListener(customSelectMenu, 'click', (menuClickEvent: any) => {
-        menuClickEvent.preventDefault(),
-          chooseSelectOption(selectEntryModel, menuClickEvent.target.closest('.custom-select-option'))
-      }),
-      addTrackedListener(nativeSelect, 'change', () => syncCustomSelect(selectEntryModel))
+    customSelects.push(selectEntryModel)
+    syncCustomSelect(selectEntryModel)
+    addTrackedListener(customSelectButton, 'click', (buttonClickEvent: any) => {
+      buttonClickEvent.preventDefault(),
+        openSelect === selectEntryModel ? closeSelectMenu() : openSelectMenu(selectEntryModel)
+    })
+    addTrackedListener(customSelectMenu, 'click', (menuClickEvent: any) => {
+      menuClickEvent.preventDefault(),
+        chooseSelectOption(selectEntryModel, menuClickEvent.target.closest('.custom-select-option'))
+    })
+    addTrackedListener(nativeSelect, 'change', () => syncCustomSelect(selectEntryModel))
   }
   function stepNumberInput(numberInputElement: any, stepDirection: any) {
     if (!numberInputElement?.isConnected) return false
@@ -1576,66 +1591,67 @@ function mountRangeFormControls(editorRootElement: any) {
   for (const numberInput of editorRootElement.querySelectorAll('input[type=number]')) {
     const numberControlWrapper = createStyledElement('span', 'inspector-number-control'),
       stepperContainer = createStyledElement('span', 'inspector-number-steppers')
-    numberInput.before(numberControlWrapper), numberControlWrapper.append(numberInput, stepperContainer)
+    numberInput.before(numberControlWrapper)
+    numberControlWrapper.append(numberInput, stepperContainer)
     const stepperButtons: any[] = []
     for (const [stepperDirection, stepperLabel, stepperIconPath] of [
       [1, '增加数值', 'M1 5 5 1l4 4'],
       [-1, '减少数值', 'M1 1 5 5l4-4'],
     ]) {
       const stepperButton = createStyledElement('button', 'inspector-number-stepper')
-      ;(stepperButton.type = 'button'),
-        (stepperButton.tabIndex = -1),
-        stepperButton.setAttribute('aria-label', stepperLabel),
-        (stepperButton.title = stepperLabel),
-        (stepperButton.innerHTML =
-          '<svg viewBox="0 0 10 6" aria-hidden="true"><path d="' + stepperIconPath + '"></path></svg>'),
-        stepperContainer.append(stepperButton),
-        stepperButtons.push(stepperButton),
-        addTrackedListener(stepperButton, 'click', (stepperClickEvent: any) => {
-          stepperClickEvent.preventDefault(),
-            stepperClickEvent.detail === 0 && stepNumberInput(numberInput, stepperDirection)
-        }),
-        addTrackedListener(stepperButton, 'pointerdown', (stepperPointerDownEvent: any) => {
-          if (stepperPointerDownEvent.button !== 0 || numberInput.disabled || numberInput.readOnly) return
-          stepperPointerDownEvent.preventDefault(),
-            stopStepperRepeat?.(),
-            numberInput.focus({
-              preventScroll: true,
-            }),
-            stepNumberInput(numberInput, stepperDirection)
-          let holdDelayTimerId: any, holdIntervalId: any
-          ;(stopStepperRepeat = () => {
-            formWindow.clearTimeout(holdDelayTimerId),
-              formWindow.clearInterval(holdIntervalId),
-              (stopStepperRepeat = null)
+      stepperButton.type = 'button'
+      stepperButton.tabIndex = -1
+      stepperButton.setAttribute('aria-label', stepperLabel)
+      stepperButton.title = stepperLabel
+      stepperButton.innerHTML =
+        '<svg viewBox="0 0 10 6" aria-hidden="true"><path d="' + stepperIconPath + '"></path></svg>'
+      stepperContainer.append(stepperButton)
+      stepperButtons.push(stepperButton)
+      addTrackedListener(stepperButton, 'click', (stepperClickEvent: any) => {
+        stepperClickEvent.preventDefault(),
+          stepperClickEvent.detail === 0 && stepNumberInput(numberInput, stepperDirection)
+      })
+      addTrackedListener(stepperButton, 'pointerdown', (stepperPointerDownEvent: any) => {
+        if (stepperPointerDownEvent.button !== 0 || numberInput.disabled || numberInput.readOnly) return
+        stepperPointerDownEvent.preventDefault(),
+          stopStepperRepeat?.(),
+          numberInput.focus({
+            preventScroll: true,
           }),
-            (holdDelayTimerId = formWindow.setTimeout(() => {
-              holdIntervalId = formWindow.setInterval(() => {
-                // 输入框在按住期间被重绘移除时停表，避免对着游离节点反复 stepUp。
-                if (!numberInput.isConnected) {
-                  stopStepperRepeat?.()
-                  return
-                }
-                stepNumberInput(numberInput, stepperDirection)
-              }, 55)
-            }, 320))
-          try {
-            stepperButton.setPointerCapture(stepperPointerDownEvent.pointerId)
-          } catch {
-            /* 指针捕获：指针已失效（pointercancel / 元素已卸载）时规范要求抛错，忽略即可 */
-          }
-        })
+          stepNumberInput(numberInput, stepperDirection)
+        let holdDelayTimerId: any, holdIntervalId: any
+        ;(stopStepperRepeat = () => {
+          formWindow.clearTimeout(holdDelayTimerId),
+            formWindow.clearInterval(holdIntervalId),
+            (stopStepperRepeat = null)
+        }),
+          (holdDelayTimerId = formWindow.setTimeout(() => {
+            holdIntervalId = formWindow.setInterval(() => {
+              // 输入框在按住期间被重绘移除时停表，避免对着游离节点反复 stepUp。
+              if (!numberInput.isConnected) {
+                stopStepperRepeat?.()
+                return
+              }
+              stepNumberInput(numberInput, stepperDirection)
+            }, 55)
+          }, 320))
+        try {
+          stepperButton.setPointerCapture(stepperPointerDownEvent.pointerId)
+        } catch {
+          /* 指针捕获：指针已失效（pointercancel / 元素已卸载）时规范要求抛错，忽略即可 */
+        }
+      })
       for (const pointerEndEventName of ['pointerup', 'pointercancel', 'lostpointercapture'])
         addTrackedListener(stepperButton, pointerEndEventName, () => stopStepperRepeat?.())
     }
     addTrackedListener(numberInput, 'keydown', (numberKeyEvent: any) => {
       ;['ArrowUp', 'ArrowDown'].includes(numberKeyEvent.key) &&
         (numberKeyEvent.preventDefault(), stepNumberInput(numberInput, numberKeyEvent.key === 'ArrowUp' ? 1 : -1))
-    }),
-      numberFieldEntries.push({
-        field: numberInput,
-        peers: stepperButtons,
-      })
+    })
+    numberFieldEntries.push({
+      field: numberInput,
+      peers: stepperButtons,
+    })
   }
   function handleMenuKeyDown(menuKeyEvent: any) {
     const activeSelectEntry = customSelects.find(
@@ -1644,7 +1660,9 @@ function mountRangeFormControls(editorRootElement: any) {
     )
     if (!activeSelectEntry) return
     if (menuKeyEvent.key === 'Escape' && openSelect) {
-      menuKeyEvent.preventDefault(), menuKeyEvent.stopImmediatePropagation(), closeSelectMenu(true)
+      menuKeyEvent.preventDefault()
+      menuKeyEvent.stopImmediatePropagation()
+      closeSelectMenu(true)
       return
     }
     if (menuKeyEvent.key === 'Tab') {
@@ -1691,7 +1709,8 @@ function mountRangeFormControls(editorRootElement: any) {
     ),
     addTrackedListener(formWindow, 'resize', () => closeSelectMenu()),
     addTrackedListener(formWindow, 'blur', () => {
-      stopStepperRepeat?.(), closeSelectMenu()
+      stopStepperRepeat?.()
+      closeSelectMenu()
     }),
     addTrackedListener(formDocumentNode, 'visibilitychange', () => {
       formDocumentNode.hidden && (stopStepperRepeat?.(), closeSelectMenu())
@@ -1707,13 +1726,14 @@ function mountRangeFormControls(editorRootElement: any) {
             peerButton.disabled = syncedNumberInput.disabled || syncedNumberInput.readOnly
       },
       close() {
-        closeSelectMenu(), stopStepperRepeat?.()
+        closeSelectMenu()
+        stopStepperRepeat?.()
       },
       dispose() {
-        closeSelectMenu(),
-          stopStepperRepeat?.(),
-          eventCleanupCallbacks.forEach((cleanupCallback: any) => cleanupCallback()),
-          customSelects.forEach((disposalSelectEntry: any) => disposalSelectEntry.menu.remove())
+        closeSelectMenu()
+        stopStepperRepeat?.()
+        eventCleanupCallbacks.forEach((cleanupCallback: any) => cleanupCallback())
+        customSelects.forEach((disposalSelectEntry: any) => disposalSelectEntry.menu.remove())
       },
     }
   )

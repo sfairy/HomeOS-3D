@@ -1,4 +1,4 @@
-/* 【加载契约 · 多组件共用】本表被多个组件引入，必须**一律以全局方式**加载（`<style src="...">`，不带 `scoped`）。 */
+/* 【加载契约 · 多组件共用】本表被多个组件引入，必须**一律以全局方式**加载（`\3c style src="...">`，不带 `scoped`）。 */
 /* 合并自：client-power-hero.css, client-power-devices.css, client-power-battery.css */
 
 /* client-power-hero.css */
@@ -859,10 +859,6 @@
   font-size: var(--wk-fs-sm);
   line-height: 1.35;
   color: var(--set-text-secondary);
-}
-
-.charge-option__text small.charge-option__hint {
-  color: var(--set-warn);
 }
 
 .charge-device-card__foot {

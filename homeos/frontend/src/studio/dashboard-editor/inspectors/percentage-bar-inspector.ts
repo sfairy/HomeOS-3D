@@ -33,20 +33,20 @@ export function renderPercentageBarInspector(hostElement: any, component: any, i
   let inspectorState = inspectorStateByHost.get(hostElement)
   if (!inspectorState) {
     const inspectorForm = createElement('form', null, 'inspector-form')
-    ;(inspectorForm.id = 'percentage-bar-inspector'),
-      inspectorForm.addEventListener('submit', (submitEvent: any) => submitEvent.preventDefault()),
-      hostElement.append(inspectorForm),
-      (inspectorState = {
-        form: inspectorForm,
-        selected: 0,
-        componentId: null as any,
-      }),
-      inspectorStateByHost.set(hostElement, inspectorState)
+    inspectorForm.id = 'percentage-bar-inspector'
+    inspectorForm.addEventListener('submit', (submitEvent: any) => submitEvent.preventDefault())
+    hostElement.append(inspectorForm)
+    inspectorState = {
+      form: inspectorForm,
+      selected: 0,
+      componentId: null as any,
+    }
+    inspectorStateByHost.set(hostElement, inspectorState)
   }
   const { form: formElement } = inspectorState
   if (((formElement.hidden = component?.type !== 'percentage-bar'), formElement.hidden)) return
-  inspectorState.componentId !== component.id && (inspectorState.selected = 0),
-    (inspectorState.componentId = component.id)
+  inspectorState.componentId !== component.id && (inspectorState.selected = 0)
+  inspectorState.componentId = component.id
   const series = percentageBarSeries(component)
   inspectorState.selected = Math.min(inspectorState.selected, series.length - 1)
   const options = {
@@ -90,19 +90,20 @@ export function renderPercentageBarInspector(hostElement: any, component: any, i
       if (choiceOptions)
         for (const [optionValue, optionLabel] of choiceOptions) {
           const optionElement = createElement('option', optionLabel)
-          ;(optionElement.value = optionValue), controlElement.append(optionElement)
+          optionElement.value = optionValue
+          controlElement.append(optionElement)
         }
       else controlElement.type = inputType
-      ;(controlElement.value = String(fieldValue)),
-        controlElement.setAttribute('aria-label', labelText),
-        geometryKey && (controlElement.dataset.geometry = geometryKey),
-        minValue != null && (controlElement.min = minValue),
-        maxValue != null && (controlElement.max = maxValue),
-        inputType === 'number' && (controlElement.step = String(stepValue)),
-        placeholderText && (controlElement.placeholder = placeholderText),
-        inputType === 'text' && (controlElement.maxLength = 128),
-        (controlElement.readOnly = !!isReadOnly),
-        (controlElement.disabled = !!isDisabled)
+      controlElement.value = String(fieldValue)
+      controlElement.setAttribute('aria-label', labelText)
+      geometryKey && (controlElement.dataset.geometry = geometryKey)
+      minValue != null && (controlElement.min = minValue)
+      maxValue != null && (controlElement.max = maxValue)
+      inputType === 'number' && (controlElement.step = String(stepValue))
+      placeholderText && (controlElement.placeholder = placeholderText)
+      inputType === 'text' && (controlElement.maxLength = 128)
+      controlElement.readOnly = !!isReadOnly
+      controlElement.disabled = !!isDisabled
       const readFieldValue = () =>
         inputType !== 'number'
           ? controlElement.value
@@ -152,10 +153,10 @@ export function renderPercentageBarInspector(hostElement: any, component: any, i
   createFieldControl(basicGridElement, '类型', {
     value: '百分比柱状图',
     readonly: true,
-  }),
-    createPropertyField(basicGridElement, '控件备注', 'label', {
-      value: options.label || '',
-    })
+  })
+  createPropertyField(basicGridElement, '控件备注', 'label', {
+    value: options.label || '',
+  })
   const seriesSection = createSection('柱体列表')
   seriesSection
     .querySelector('h3')
@@ -163,26 +164,26 @@ export function renderPercentageBarInspector(hostElement: any, component: any, i
   const seriesTabsContainer = createElement('div', null, 'percentage-series-tabs')
   series.forEach((seriesItem, seriesIndex) => {
     const seriesTabButton = createElement('button', seriesItem.label || '柱体 ' + (seriesIndex + 1))
-    ;(seriesTabButton.type = 'button'),
-      (seriesTabButton.title = seriesItem.label || '柱体 ' + (seriesIndex + 1)),
-      seriesTabButton.setAttribute('aria-label', '选择第 ' + (seriesIndex + 1) + ' 根柱子'),
-      seriesTabButton.setAttribute('aria-pressed', String(inspectorState.selected === seriesIndex)),
-      seriesTabButton.addEventListener('click', () => {
-        ;(inspectorState.selected = seriesIndex), renderPercentageBarInspector(hostElement, component, inspectorApi)
-      }),
-      seriesTabsContainer.append(seriesTabButton)
+    seriesTabButton.type = 'button'
+    seriesTabButton.title = seriesItem.label || '柱体 ' + (seriesIndex + 1)
+    seriesTabButton.setAttribute('aria-label', '选择第 ' + (seriesIndex + 1) + ' 根柱子')
+    seriesTabButton.setAttribute('aria-pressed', String(inspectorState.selected === seriesIndex))
+    seriesTabButton.addEventListener('click', () => {
+      ;(inspectorState.selected = seriesIndex), renderPercentageBarInspector(hostElement, component, inspectorApi)
+    })
+    seriesTabsContainer.append(seriesTabButton)
   })
   const addSeriesButton = createElement('button', '+ 添加柱体')
-  ;(addSeriesButton.type = 'button'),
-    (addSeriesButton.disabled = series.length >= PERCENTAGE_BAR_LIMIT),
-    addSeriesButton.addEventListener('click', () => {
-      ;(inspectorState.selected = series.length),
-        inspectorApi.change({
-          add: true,
-        })
-    }),
-    seriesTabsContainer.append(addSeriesButton),
-    seriesSection.append(seriesTabsContainer)
+  addSeriesButton.type = 'button'
+  addSeriesButton.disabled = series.length >= PERCENTAGE_BAR_LIMIT
+  addSeriesButton.addEventListener('click', () => {
+    ;(inspectorState.selected = series.length),
+      inspectorApi.change({
+        add: true,
+      })
+  })
+  seriesTabsContainer.append(addSeriesButton)
+  seriesSection.append(seriesTabsContainer)
   const selected = inspectorState.selected,
     selectedSeries = series[selected],
     matchedEntity = inspectorApi.entities.find((entity: any) => entity.entityId === selectedSeries.entityId),
@@ -191,21 +192,21 @@ export function renderPercentageBarInspector(hostElement: any, component: any, i
       matchedEntity ? inspectorApi.entityName(matchedEntity) : selectedSeries.entityId || '选择百分比实体',
       'inspector-picker-button',
     )
-  ;(entityPickerButton.type = 'button'),
-    entityPickerButton.setAttribute('aria-label', '选择百分比实体'),
-    entityPickerButton.setAttribute('aria-haspopup', 'dialog')
+  entityPickerButton.type = 'button'
+  entityPickerButton.setAttribute('aria-label', '选择百分比实体')
+  entityPickerButton.setAttribute('aria-haspopup', 'dialog')
   const entityPickerContainer = createElement('div', null, 'inspector-picker')
-  entityPickerContainer.append(createElement('span', '百分比实体', 'inspector-picker-title')),
-    entityPickerContainer.append(entityPickerButton),
-    entityPickerButton.addEventListener('click', () =>
-      inspectorApi.pickEntity(entityPickerButton, selectedSeries, (entityPatch: any) =>
-        inspectorApi.change({
-          seriesIndex: selected,
-          patch: entityPatch,
-        }),
-      ),
+  entityPickerContainer.append(createElement('span', '百分比实体', 'inspector-picker-title'))
+  entityPickerContainer.append(entityPickerButton)
+  entityPickerButton.addEventListener('click', () =>
+    inspectorApi.pickEntity(entityPickerButton, selectedSeries, (entityPatch: any) =>
+      inspectorApi.change({
+        seriesIndex: selected,
+        patch: entityPatch,
+      }),
     ),
-    seriesSection.append(entityPickerContainer)
+  )
+  seriesSection.append(entityPickerContainer)
   const text = selectedSeries.entityId
     ? '' +
       selectedSeries.entityId +
@@ -224,18 +225,18 @@ export function renderPercentageBarInspector(hostElement: any, component: any, i
           label: labelValue,
         },
       }),
-  }),
-    createFieldControl(seriesGridElement, '柱体颜色', {
-      type: 'color',
-      value: selectedSeries.color || '#ff9d2e',
-      change: (colorValue) =>
-        inspectorApi.change({
-          seriesIndex: selected,
-          patch: {
-            color: colorValue,
-          },
-        }),
-    })
+  })
+  createFieldControl(seriesGridElement, '柱体颜色', {
+    type: 'color',
+    value: selectedSeries.color || '#ff9d2e',
+    change: (colorValue) =>
+      inspectorApi.change({
+        seriesIndex: selected,
+        patch: {
+          color: colorValue,
+        },
+      }),
+  })
   const seriesActions = createElement('div', null, 'percentage-series-actions')
   for (const [actionLabel, actionConfig, isActionDisabled] of [
     [
@@ -261,16 +262,16 @@ export function renderPercentageBarInspector(hostElement: any, component: any, i
     ],
   ] as [string, any, boolean][]) {
     const actionButton = createElement('button', actionLabel)
-    ;(actionButton.type = 'button'),
-      (actionButton.disabled = isActionDisabled),
-      actionButton.addEventListener('click', () => {
-        actionConfig.move && (inspectorState.selected += actionConfig.move),
-          inspectorApi.change({
-            seriesIndex: selected,
-            ...actionConfig,
-          })
-      }),
-      seriesActions.append(actionButton)
+    actionButton.type = 'button'
+    actionButton.disabled = isActionDisabled
+    actionButton.addEventListener('click', () => {
+      actionConfig.move && (inspectorState.selected += actionConfig.move),
+        inspectorApi.change({
+          seriesIndex: selected,
+          ...actionConfig,
+        })
+    })
+    seriesActions.append(actionButton)
   }
   seriesSection.append(seriesActions)
   const styleGridElement = createGrid(createSection('样式与布局'))
@@ -280,13 +281,13 @@ export function renderPercentageBarInspector(hostElement: any, component: any, i
       ['cursor', '内嵌游标柱'],
       ['glass', '玻璃液柱'],
     ],
-  }),
-    createPropertyField(styleGridElement, '显示方向', 'orientation', {
-      choices: [
-        ['vertical', '纵向'],
-        ['horizontal', '横向'],
-      ],
-    })
+  })
+  createPropertyField(styleGridElement, '显示方向', 'orientation', {
+    choices: [
+      ['vertical', '纵向'],
+      ['horizontal', '横向'],
+    ],
+  })
   for (const [dimensionKey, dimensionLabel] of [
     ['thickness', '统一粗细（px）'],
     ['length', '柱体长度（px）'],
@@ -316,40 +317,40 @@ export function renderPercentageBarInspector(hostElement: any, component: any, i
           property: visibilityKey,
           value: selectedChoiceValue === 'true',
         }),
-    }),
-      createPropertyField(visibilityGridElement, itemLabel + '颜色', colorKey, {
-        type: 'color',
-        disabled: !options[visibilityKey],
-      })
+    })
+    createPropertyField(visibilityGridElement, itemLabel + '颜色', colorKey, {
+      type: 'color',
+      disabled: !options[visibilityKey],
+    })
     const typographyGridElement = createGrid(visibilitySectionElement)
     createPropertyField(typographyGridElement, itemLabel + '字号（px）', sizeKey, {
       disabled: !options[visibilityKey],
-    }),
-      visibilityKey === 'valueVisible' &&
-        createPropertyField(typographyGridElement, '小数位数', 'precision', {
-          type: 'text',
-          choices: [
-            ['0', '整数'],
-            ['1', '1 位'],
-            ['2', '2 位'],
-          ],
-          change: (precisionChoice) =>
-            inspectorApi.change({
-              property: 'precision',
-              value: Number(precisionChoice),
-            }),
-          disabled: !options.valueVisible,
-        })
+    })
+    visibilityKey === 'valueVisible' &&
+      createPropertyField(typographyGridElement, '小数位数', 'precision', {
+        type: 'text',
+        choices: [
+          ['0', '整数'],
+          ['1', '1 位'],
+          ['2', '2 位'],
+        ],
+        change: (precisionChoice) =>
+          inspectorApi.change({
+            property: 'precision',
+            value: Number(precisionChoice),
+          }),
+        disabled: !options.valueVisible,
+      })
     const offsetGridElement = createGrid(visibilitySectionElement)
     createPropertyField(offsetGridElement, itemLabel + '水平偏移（px）', offsetKey + 'X', {
       disabled: !options[visibilityKey],
-    }),
-      createPropertyField(offsetGridElement, itemLabel + '垂直偏移（px）', offsetKey + 'Y', {
-        disabled: !options[visibilityKey],
-      }),
-      visibilitySectionElement.append(
-        createElement('p', '水平：负数向左，正数向右；垂直：负数向上，正数向下。', 'inspector-help'),
-      )
+    })
+    createPropertyField(offsetGridElement, itemLabel + '垂直偏移（px）', offsetKey + 'Y', {
+      disabled: !options[visibilityKey],
+    })
+    visibilitySectionElement.append(
+      createElement('p', '水平：负数向左，正数向右；垂直：负数向上，正数向下。', 'inspector-help'),
+    )
   }
   const transformGridElement = createGrid(createSection('位置与变换'))
   for (const [geometryPropertyKey, geometryLabel, geometryValue, geometryMin, geometryMax] of [
@@ -375,11 +376,11 @@ export function renderPercentageBarInspector(hostElement: any, component: any, i
   const batchSection = createSection('批量应用')
   batchSection.classList.add('navigation-batch-section')
   const applyStyleButton = createElement('button', '应用样式到其它百分比柱状图')
-  ;(applyStyleButton.type = 'button'),
-    (applyStyleButton.disabled = !inspectorApi.canApplyStyle),
-    applyStyleButton.addEventListener('click', inspectorApi.applyStyle),
-    batchSection.append(applyStyleButton),
-    inspectorApi.enhance?.(formElement)
+  applyStyleButton.type = 'button'
+  applyStyleButton.disabled = !inspectorApi.canApplyStyle
+  applyStyleButton.addEventListener('click', inspectorApi.applyStyle)
+  batchSection.append(applyStyleButton)
+  inspectorApi.enhance?.(formElement)
 }
 export function previewPercentageBarInspector(targetHostElement: any, previewComponent: any, ownerDocument: any) {
   const hostFormElement = inspectorStateByHost.get(targetHostElement)?.form

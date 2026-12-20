@@ -36,13 +36,14 @@ function resolveCameraPose(threePose: any, poseConfig: any) {
   const targetVector = readVector(threePose, poseConfig.target, [0, 0, 0]),
     offsetVector = readVector(threePose, poseConfig.position, [0, 3, 6]).clone().sub(targetVector),
     distanceValue = Math.max(offsetVector.length(), 1e-8)
-  offsetVector.lengthSq() < 1e-8 * 1e-8 && offsetVector.set(0, 0, 1), offsetVector.normalize()
+  offsetVector.lengthSq() < 1e-8 * 1e-8 && offsetVector.set(0, 0, 1)
+  offsetVector.normalize()
   const upVector = readVector(threePose, poseConfig.up, [0, 1, 0])
-  upVector.addScaledVector(offsetVector, -upVector.dot(offsetVector)),
-    upVector.lengthSq() < 1e-8 * 1e-8 &&
-      (upVector.set(0, Math.abs(offsetVector.y) < 0.9 ? 1 : 0, Math.abs(offsetVector.y) < 0.9 ? 0 : -1),
-      upVector.addScaledVector(offsetVector, -upVector.dot(offsetVector))),
-    upVector.normalize()
+  upVector.addScaledVector(offsetVector, -upVector.dot(offsetVector))
+  upVector.lengthSq() < 1e-8 * 1e-8 &&
+    (upVector.set(0, Math.abs(offsetVector.y) < 0.9 ? 1 : 0, Math.abs(offsetVector.y) < 0.9 ? 0 : -1),
+    upVector.addScaledVector(offsetVector, -upVector.dot(offsetVector)))
+  upVector.normalize()
   const rightVector = upVector.clone().cross(offsetVector).normalize()
   upVector.crossVectors(offsetVector, rightVector).normalize()
   const rotationQuaternion = new threePose.Quaternion().setFromRotationMatrix(
@@ -152,7 +153,8 @@ function createFocusCameraSampler(
   floorPivotFrame: any = null,
   easingHooks: any = null,
 ) {
-  ;(initialPose = clonePose(initialPose)), (targetPose = clonePose(targetPose))
+  initialPose = clonePose(initialPose)
+  targetPose = clonePose(targetPose)
   const resolvedDurationMs = Math.max(0, finiteNumberOr(motionDurationMs, 1100))
   let fromPose, toPose, pivotFrame: any, orbitAngles: any
   return function (sampleTimeMs: any) {
@@ -162,7 +164,8 @@ function createFocusCameraSampler(
     )
       return clonePose(targetPose)
     if (!(sampleElapsed > 0)) return clonePose(initialPose)
-    ;(fromPose ||= resolveCameraPose(threeFrame, initialPose)), (toPose ||= resolveCameraPose(threeFrame, targetPose))
+    fromPose ||= resolveCameraPose(threeFrame, initialPose)
+    toPose ||= resolveCameraPose(threeFrame, targetPose)
     const moveProgress = easingHooks
         ? easingHooks.move(sampleElapsed)
         : cameraMotionProgress(sampleElapsed, resolvedDurationMs),
@@ -222,16 +225,16 @@ function createFocusCameraSampler(
         }
       }
       const pivotVector = pivotFrame.fromPivot.clone().lerp(pivotFrame.toPivot, moveProgress)
-      ;(interpolatedPosition = pivotFrame.fromPosition
+      interpolatedPosition = pivotFrame.fromPosition
         .clone()
         .lerp(pivotFrame.toPosition, moveProgress)
         .applyQuaternion(slerpedRotation)
-        .add(pivotVector)),
-        (interpolatedTarget = pivotFrame.fromTarget
-          .clone()
-          .lerp(pivotFrame.toTarget, moveProgress)
-          .applyQuaternion(slerpedRotation)
-          .add(pivotVector))
+        .add(pivotVector)
+      interpolatedTarget = pivotFrame.fromTarget
+        .clone()
+        .lerp(pivotFrame.toTarget, moveProgress)
+        .applyQuaternion(slerpedRotation)
+        .add(pivotVector)
     }
     const animatedUpVector = new threeFrame.Vector3(0, 1, 0).applyQuaternion(slerpedRotation).normalize(),
       sampledPose = {
@@ -364,13 +367,13 @@ export function automaticAirConditionerCamera(
       -Math.sign(conditionerTargetPoint.y) * 0.38,
       -Math.sign(conditionerTargetPoint.z),
     )
-    Math.abs(fallbackDirection.x) + Math.abs(fallbackDirection.z) < 1e-8 && (fallbackDirection.z = 1),
-      (conditionerPosition = clipRayToBounds(
-        threeConditioner,
-        conditionerTargetPoint,
-        fallbackDirection.normalize(),
-        cameraDistance,
-      ))
+    Math.abs(fallbackDirection.x) + Math.abs(fallbackDirection.z) < 1e-8 && (fallbackDirection.z = 1)
+    conditionerPosition = clipRayToBounds(
+      threeConditioner,
+      conditionerTargetPoint,
+      fallbackDirection.normalize(),
+      cameraDistance,
+    )
   }
   return {
     mode: isConditionerPerspective ? 'perspective' : 'orthographic',
@@ -459,7 +462,8 @@ export function createCameraStatus({ THREE: three, requestFrame: onRequestFrame 
     previousSignature: any,
     isDisposed = false
   const disposeStatusEntry = (statusEntry: any) => {
-    statusEntry.mesh.removeFromParent(), statusEntry.mesh.material.dispose()
+    statusEntry.mesh.removeFromParent()
+    statusEntry.mesh.material.dispose()
   }
   function syncCameraStatus({
     root: modelRoot,
@@ -485,7 +489,9 @@ export function createCameraStatus({ THREE: three, requestFrame: onRequestFrame 
       ]),
     )
     if (previousRoot !== modelRoot || previousRevision !== sceneRevision || previousSignature !== bindingsSignature) {
-      ;(previousRoot = modelRoot), (previousRevision = sceneRevision), (previousSignature = bindingsSignature)
+      previousRoot = modelRoot
+      previousRevision = sceneRevision
+      previousSignature = bindingsSignature
       const modelsByFloorModelKey = new Map()
       previousRoot?.traverse((sceneObject: any) => {
         if (sceneObject.userData?.environmentModelType !== 'camera') return
@@ -516,24 +522,24 @@ export function createCameraStatus({ THREE: three, requestFrame: onRequestFrame 
               depthWrite: false,
             }),
             statusMesh = new three.Mesh(meshGeometry, statusMaterial)
-          ;(statusMesh.name = 'camera-status-' + activeBinding.id),
-            Object.assign(statusMesh.userData, {
-              environmentEffect: true,
-              cameraStatus: true,
-              externalModelSharedGeometry: true,
-              externalModelSharedMaterial: true,
-            }),
-            (statusMesh.raycast = () => {}),
-            modelObject.add(statusMesh),
-            (existingStatusEntry = {
-              model: modelObject,
-              mesh: statusMesh,
-            }),
-            statusByBindingId.set(activeBinding.id, existingStatusEntry),
-            (hasChanged = true)
+          statusMesh.name = 'camera-status-' + activeBinding.id
+          Object.assign(statusMesh.userData, {
+            environmentEffect: true,
+            cameraStatus: true,
+            externalModelSharedGeometry: true,
+            externalModelSharedMaterial: true,
+          })
+          statusMesh.raycast = () => {}
+          modelObject.add(statusMesh)
+          existingStatusEntry = {
+            model: modelObject,
+            mesh: statusMesh,
+          }
+          statusByBindingId.set(activeBinding.id, existingStatusEntry)
+          hasChanged = true
         }
-        existingStatusEntry.mesh.position.set(0, activeBinding.height * 0.84, activeBinding.depth * 0.475),
-          existingStatusEntry.mesh.scale.setScalar(Math.max(0.003, activeBinding.width * 0.027))
+        existingStatusEntry.mesh.position.set(0, activeBinding.height * 0.84, activeBinding.depth * 0.475)
+        existingStatusEntry.mesh.scale.setScalar(Math.max(0.003, activeBinding.width * 0.027))
       }
       for (const [bindingId, staleStatusEntry] of statusByBindingId)
         matchedBindingIdSet.has(bindingId) ||
@@ -548,14 +554,14 @@ export function createCameraStatus({ THREE: three, requestFrame: onRequestFrame 
           renderBinding.cameraSource !== 'go2rtc' && cameraOnline(statesByEntityId[renderBinding.entityId])
             ? 8571275
             : 7830916
-      ;(hasChanged =
+      hasChanged =
         hasChanged ||
         renderStatusEntry.mesh.visible !== isVisible ||
         renderStatusEntry.mesh.material.color.getHex() !== statusColorHex ||
-        renderStatusEntry.mesh.material.opacity !== brightnessLevel),
-        (renderStatusEntry.mesh.visible = isVisible),
-        renderStatusEntry.mesh.material.color.setHex(statusColorHex),
-        (renderStatusEntry.mesh.material.opacity = brightnessLevel)
+        renderStatusEntry.mesh.material.opacity !== brightnessLevel
+      renderStatusEntry.mesh.visible = isVisible
+      renderStatusEntry.mesh.material.color.setHex(statusColorHex)
+      renderStatusEntry.mesh.material.opacity = brightnessLevel
     }
     hasChanged && onRequestFrame()
   }
@@ -565,11 +571,12 @@ export function createCameraStatus({ THREE: three, requestFrame: onRequestFrame 
       if (!isDisposed) {
         isDisposed = true
         for (const disposedStatusEntry of statusByBindingId.values()) disposeStatusEntry(disposedStatusEntry)
-        statusByBindingId.clear(), meshGeometry.dispose()
+        statusByBindingId.clear()
+        meshGeometry.dispose()
       }
     },
   }
 }
 
-/** 摄像头弹窗里 go2rtc 播放地址的前端预校验（运行时入口）。这里保留同名模块只是为了让 `modules/runtime/camera/go2rtc-url.js` 继续作为构建入口存在（清单白名单按文件生成，路径不能消失）。 */
+/** 摄像头弹窗里 go2rtc 播放地址的前端预校验：与平台层共享同一份规则，供 runtime 内部模块经相对层导入。 */
 export { validateGo2rtcDocument, validateGo2rtcUrl } from '@/studio/platform/go2rtc-url'

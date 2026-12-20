@@ -1,6 +1,6 @@
 import { createAnimationCadence } from '../core/animation-work'
 import { createExtractorAirflow } from '../environment/exhaust-airflow'
-import { exhaustFanState } from '../climate/climate'
+import { exhaustFanState } from '../contracts/fan-state'
 import { finiteNumberOrCoerced } from '@/studio/shared/util/number'
 import { isPrimaryExtra } from '@/studio/shared/extra-sources'
 import { buildBindingIndex } from '../shared/binding-index'
@@ -68,11 +68,11 @@ export function createFanMotion({
               (fanEntry.state.on && fanEntry.state.oscillating && fanEntry.yaw ? fanEntry.yaw : fanEntry.rotor)) ||
             null,
           isFlowVisible = !!fanEntry.flow?.mesh.visible
-        fanEntry.renderObject !== renderObject && ((fanEntry.renderObject = renderObject), (hasChanged = true)),
-          fanEntry.renderFlowObject !== isFlowVisible &&
-            ((fanEntry.renderFlowObject = isFlowVisible), (hasChanged = true)),
-          renderObject && renderObjects.push(renderObject),
-          isFlowVisible && fanEntry.flow && renderObjects.push(fanEntry.flow.mesh)
+        fanEntry.renderObject !== renderObject && ((fanEntry.renderObject = renderObject), (hasChanged = true))
+        fanEntry.renderFlowObject !== isFlowVisible &&
+          ((fanEntry.renderFlowObject = isFlowVisible), (hasChanged = true))
+        renderObject && renderObjects.push(renderObject)
+        isFlowVisible && fanEntry.flow && renderObjects.push(fanEntry.flow.mesh)
       }
       hasChanged && onSetRenderObjects(renderObjects)
     }
@@ -103,14 +103,14 @@ export function createFanMotion({
             }
           fanNode.traverse((fanPartNode: any) => {
             fanPartNode.userData?.fanPart && ((fanModel as any)[fanPartNode.userData.fanPart] = fanPartNode)
-          }),
-            /** 向内气幕挂在转子父节点上（跟着外壳走，不跟着叶片转）：尺寸按 0.34 建模、颜色取冷灰，与取值一致。 */
-            isExhaust &&
-              three &&
-              fanModel.rotor &&
-              ((fanModel.flow = createExtractorAirflow(three, 0.34, 0xc0cad7)),
-              fanModel.rotor.parent?.add(fanModel.flow.mesh)),
-            fanModels.push(fanModel)
+          })
+          /** 向内气幕挂在转子父节点上（跟着外壳走，不跟着叶片转）：尺寸按 0.34 建模、颜色取冷灰，与取值一致。 */
+          isExhaust &&
+            three &&
+            fanModel.rotor &&
+            ((fanModel.flow = createExtractorAirflow(three, 0.34, 0xc0cad7)),
+            fanModel.rotor.parent?.add(fanModel.flow.mesh))
+          fanModels.push(fanModel)
         }))
       let hasStateChange = false
       const findModelBinding = buildBindingIndex(modelBindings)
@@ -138,17 +138,18 @@ export function createFanMotion({
             percentage: syncFanModel.exhaust ? EXHAUST_FIXED_PERCENTAGE : ((nextMotionState as any).percentage ?? 40),
             direction: syncFanModel.exhaust ? 1 : (nextMotionState as any).direction,
           }
-        JSON.stringify(motionView) !== JSON.stringify(syncFanModel.state) && (hasStateChange = true),
-          (syncFanModel.state = motionView),
-          /** 实体不可用或本模型还没绑定时，残留的转速要立刻归零 —— 否则设备离线后扇叶会一直惯性转下去（同款处理）。 */
-          (!(nextMotionState as any).available || !matchedBinding) && (syncFanModel.velocity = 0),
-          syncFanModel.flow &&
-            ((!(nextMotionState as any).available || !matchedBinding || prefersReducedMotion()) &&
-              syncFanModel.flow.reset(),
-            syncFanModel.flow.configure(!!motionView.on && !prefersReducedMotion(), true)),
-          (syncFanModel.model.userData.environmentOutlineMoving = isOutlineMoving(syncFanModel))
+        JSON.stringify(motionView) !== JSON.stringify(syncFanModel.state) && (hasStateChange = true)
+        syncFanModel.state = motionView
+        /** 实体不可用或本模型还没绑定时，残留的转速要立刻归零 —— 否则设备离线后扇叶会一直惯性转下去（同款处理）。 */
+        ;(!(nextMotionState as any).available || !matchedBinding) && (syncFanModel.velocity = 0)
+        syncFanModel.flow &&
+          ((!(nextMotionState as any).available || !matchedBinding || prefersReducedMotion()) &&
+            syncFanModel.flow.reset(),
+          syncFanModel.flow.configure(!!motionView.on && !prefersReducedMotion(), true))
+        syncFanModel.model.userData.environmentOutlineMoving = isOutlineMoving(syncFanModel)
       }
-      publishRenderObjects(), hasStateChange && (animationCadence.reset(), onRequestFrame())
+      publishRenderObjects()
+      hasStateChange && (animationCadence.reset(), onRequestFrame())
     },
     tick(timestampMs: any) {
       if (isDisposed) return false
@@ -173,9 +174,9 @@ export function createFanMotion({
         if (!isNodeVisible(tickFanModel.model)) continue
         if (tickFanModel.flow) {
           const wasFlowVisible = tickFanModel.flow.mesh.visible
-          tickFanModel.flow.configure(tickFanModel.state.on, true),
-            (isAnimating = tickFanModel.flow.update(frameDeltaSeconds) || isAnimating),
-            wasFlowVisible !== tickFanModel.flow.mesh.visible && publishRenderObjects()
+          tickFanModel.flow.configure(tickFanModel.state.on, true)
+          isAnimating = tickFanModel.flow.update(frameDeltaSeconds) || isAnimating
+          wasFlowVisible !== tickFanModel.flow.mesh.visible && publishRenderObjects()
         }
         if (hasInertia(tickFanModel)) {
           if (!tickFanModel.rotor) continue
@@ -188,13 +189,13 @@ export function createFanMotion({
             rotationDelta =
               targetVelocity * frameDeltaSeconds +
               ((tickFanModel.velocity - targetVelocity) * (1 - velocityDecay)) / settleRate
-          ;(tickFanModel.velocity = targetVelocity + (tickFanModel.velocity - targetVelocity) * velocityDecay),
-            !targetVelocity && Math.abs(tickFanModel.velocity) < 0.01 && (tickFanModel.velocity = 0),
-            (tickFanModel.model.userData.environmentOutlineMoving = isOutlineMoving(tickFanModel)),
-            /** 吊扇绕 Y 轴、排气扇绕 Z 轴（扇面朝 +Z，见 GLB `extras.frontAxis`）。 */
-            (tickFanModel.rotor.rotation[tickFanModel.exhaust ? 'z' : 'y'] =
-              (tickFanModel.rotor.rotation[tickFanModel.exhaust ? 'z' : 'y'] + rotationDelta) % (Math.PI * 2)),
-            (isAnimating ||= targetVelocity !== 0 || tickFanModel.velocity !== 0)
+          tickFanModel.velocity = targetVelocity + (tickFanModel.velocity - targetVelocity) * velocityDecay
+          !targetVelocity && Math.abs(tickFanModel.velocity) < 0.01 && (tickFanModel.velocity = 0)
+          tickFanModel.model.userData.environmentOutlineMoving = isOutlineMoving(tickFanModel)
+          /** 吊扇绕 Y 轴、排气扇绕 Z 轴（扇面朝 +Z，见 GLB `extras.frontAxis`）。 */
+          tickFanModel.rotor.rotation[tickFanModel.exhaust ? 'z' : 'y'] =
+            (tickFanModel.rotor.rotation[tickFanModel.exhaust ? 'z' : 'y'] + rotationDelta) % (Math.PI * 2)
+          isAnimating ||= targetVelocity !== 0 || tickFanModel.velocity !== 0
           continue
         }
         tickFanModel.state.on &&

@@ -14,6 +14,7 @@ logger = logging.getLogger("src.ops.incidents")
 
 KINDS: dict[str, str] = {
     "fulfillment": "入账后履约失败",
+    "payment_duplicate": "订单疑似收到二次支付（需人工复核/退款）",
     "fulfillment.retry": "履约失败重试仍异常",
     "reconcile.return": "跳转页查单失败",
     "reconcile.poll": "轮询查单失败",

@@ -116,9 +116,9 @@ export function formatLastSeen(deps: ShellControlsDeps, lastSeenTimestamp: Docum
 }
 
 export function setSettingsMessage(_deps: ShellControlsDeps, messageElement: any, messageText: any, toneClass = '') {
-  ;(messageElement.hidden = !messageText),
-    (messageElement.textContent = messageText),
-    (messageElement.className = ('settings-message ' + toneClass).trim())
+  messageElement.hidden = !messageText
+  messageElement.textContent = messageText
+  messageElement.className = ('settings-message ' + toneClass).trim()
 }
 
 export function handleOperationError(deps: ShellControlsDeps, operationError: any) {
@@ -126,24 +126,25 @@ export function handleOperationError(deps: ShellControlsDeps, operationError: an
     projectId: deps.editorCtx.activeProject?.projectId || '',
     componentId: deps.editorCtx.selectedComponentId || '',
     phase: 'editor-operation',
-  }),
-    (deps.errorDialogMessageElement.textContent = operationError?.message || '操作失败。'),
-    deps.errorDialogCloseButtonElement.open || deps.errorDialogCloseButtonElement.showModal()
+  })
+  deps.errorDialogMessageElement.textContent = operationError?.message || '操作失败。'
+  deps.errorDialogCloseButtonElement.open || deps.errorDialogCloseButtonElement.showModal()
 }
 
 export function closeProjectMenu(deps: ShellControlsDeps) {
-  ;(deps.projectActionsMenuElement.hidden = true),
-    deps.projectActionsButtonElement.setAttribute('aria-expanded', 'false')
+  deps.projectActionsMenuElement.hidden = true
+  deps.projectActionsButtonElement.setAttribute('aria-expanded', 'false')
 }
 
 export function value(deps: ShellControlsDeps) {
-  ;(deps.pageActionsMenuElement.hidden = true), deps.pageActionsButtonElement.setAttribute('aria-expanded', 'false')
+  deps.pageActionsMenuElement.hidden = true
+  deps.pageActionsButtonElement.setAttribute('aria-expanded', 'false')
 }
 
 export function hidePopupActionsMenu(deps: ShellControlsDeps) {
-  ;(deps.popupActionsMenuElement.hidden = true),
-    deps.popupActionsButtonElement.setAttribute('aria-expanded', 'false'),
-    (deps.editorCtx.moduleDialogPopupId = null)
+  deps.popupActionsMenuElement.hidden = true
+  deps.popupActionsButtonElement.setAttribute('aria-expanded', 'false')
+  deps.editorCtx.moduleDialogPopupId = null
 }
 
 export function closeCustomSelect(deps: ShellControlsDeps, selectState = deps.editorCtx.openCustomSelect) {
@@ -157,8 +158,8 @@ export function positionCustomSelectMenu(_deps: ShellControlsDeps, selectState: 
   if (selectState.menu.hidden) return
   const boundingClientRect = selectState.button.getBoundingClientRect(),
     hoverScrollStateByRow = Math.max(80, Math.min(320, window.innerHeight - 16))
-  ;(selectState.menu.style.width = boundingClientRect.width + 'px'),
-    (selectState.menu.style.maxHeight = hoverScrollStateByRow + 'px')
+  selectState.menu.style.width = boundingClientRect.width + 'px'
+  selectState.menu.style.maxHeight = hoverScrollStateByRow + 'px'
   const iconVisibilityVirtualEntities = Math.min(selectState.menu.scrollHeight, hoverScrollStateByRow),
     loadIconButtonEffectIconOptions = Math.max(
       8,
@@ -169,18 +170,18 @@ export function positionCustomSelectMenu(_deps: ShellControlsDeps, selectState: 
       loadIconButtonIconOptions + iconVisibilityVirtualEntities <= window.innerHeight - 8
         ? loadIconButtonIconOptions
         : Math.max(8, boundingClientRect.top - iconVisibilityVirtualEntities - 4)
-  ;(selectState.menu.style.left = loadIconButtonEffectIconOptions + 'px'),
-    (selectState.menu.style.top = loadLightStatisticsIconOptions + 'px')
+  selectState.menu.style.left = loadIconButtonEffectIconOptions + 'px'
+  selectState.menu.style.top = loadLightStatisticsIconOptions + 'px'
 }
 
 export function selectableEntities(
   deps: ShellControlsDeps,
   setLightStatisticsMessage: Document | HTMLElement = document,
 ) {
-  setLightStatisticsMessage instanceof HTMLSelectElement && deps.positionTitleButtonIconMenu(setLightStatisticsMessage),
-    setLightStatisticsMessage
-      .querySelectorAll?.('select')
-      .forEach((setPickerButtonLabel) => deps.positionTitleButtonIconMenu(setPickerButtonLabel))
+  setLightStatisticsMessage instanceof HTMLSelectElement && deps.positionTitleButtonIconMenu(setLightStatisticsMessage)
+  setLightStatisticsMessage
+    .querySelectorAll?.('select')
+    .forEach((setPickerButtonLabel) => deps.positionTitleButtonIconMenu(setPickerButtonLabel))
 }
 
 export function openEntityPicker(
@@ -192,32 +193,28 @@ export function openEntityPicker(
   if (!closeColorPicker || !deps.editorCtx.activeColorInputElement) return
   const commitColorPickerFromRgb = hexToRgb2(closeColorPicker),
     commitColorPickerHsv = rgbToHsv(commitColorPickerFromRgb)
-  ;(deps.editorCtx.colorPickerHue =
-    commitColorPickerHsv.s > 0 ? commitColorPickerHsv.h : deps.editorCtx.colorPickerHue),
-    (deps.editorCtx.colorPickerSaturation = commitColorPickerHsv.s),
-    (deps.editorCtx.colorPickerBrightness = commitColorPickerHsv.v),
-    deps.globalColorPickerElement.style.setProperty(
-      '--picker-hue',
-      'hsl(' + deps.editorCtx.colorPickerHue + ' 100% 50%)',
-    ),
-    deps.globalColorPickerElement.style.setProperty('--picker-color', closeColorPicker),
-    (deps.globalColorPickerMarkerElement.style.left = deps.editorCtx.colorPickerSaturation * 100 + '%'),
-    (deps.globalColorPickerMarkerElement.style.top = (1 - deps.editorCtx.colorPickerBrightness) * 100 + '%'),
-    (deps.globalColorPickerHueRangeInputElement.value = String(Math.round(deps.editorCtx.colorPickerHue))),
-    document.activeElement !== deps.globalColorPickerHexTextInputElement &&
-      (deps.globalColorPickerHexTextInputElement.value = closeColorPicker.toUpperCase()),
-    (deps.globalColorPickerRedInputElement.value = String(Math.round(commitColorPickerFromRgb.r))),
-    (deps.globalColorPickerGreenInputElement.value = String(Math.round(commitColorPickerFromRgb.g))),
-    (deps.globalColorPickerBlueInputElement.value = String(Math.round(commitColorPickerFromRgb.b))),
-    (deps.globalColorPickerSwatchElement.style.background = closeColorPicker),
-    deps.editorCtx.activeColorInputElement.value !== closeColorPicker &&
-      ((deps.editorCtx.activeColorInputElement.value = closeColorPicker),
-      openLightStatisticsEntityPicker &&
-        deps.editorCtx.activeColorInputElement.dispatchEvent(
-          new Event('input', {
-            bubbles: true,
-          }),
-        ))
+  deps.editorCtx.colorPickerHue = commitColorPickerHsv.s > 0 ? commitColorPickerHsv.h : deps.editorCtx.colorPickerHue
+  deps.editorCtx.colorPickerSaturation = commitColorPickerHsv.s
+  deps.editorCtx.colorPickerBrightness = commitColorPickerHsv.v
+  deps.globalColorPickerElement.style.setProperty('--picker-hue', 'hsl(' + deps.editorCtx.colorPickerHue + ' 100% 50%)')
+  deps.globalColorPickerElement.style.setProperty('--picker-color', closeColorPicker)
+  deps.globalColorPickerMarkerElement.style.left = deps.editorCtx.colorPickerSaturation * 100 + '%'
+  deps.globalColorPickerMarkerElement.style.top = (1 - deps.editorCtx.colorPickerBrightness) * 100 + '%'
+  deps.globalColorPickerHueRangeInputElement.value = String(Math.round(deps.editorCtx.colorPickerHue))
+  document.activeElement !== deps.globalColorPickerHexTextInputElement &&
+    (deps.globalColorPickerHexTextInputElement.value = closeColorPicker.toUpperCase())
+  deps.globalColorPickerRedInputElement.value = String(Math.round(commitColorPickerFromRgb.r))
+  deps.globalColorPickerGreenInputElement.value = String(Math.round(commitColorPickerFromRgb.g))
+  deps.globalColorPickerBlueInputElement.value = String(Math.round(commitColorPickerFromRgb.b))
+  deps.globalColorPickerSwatchElement.style.background = closeColorPicker
+  deps.editorCtx.activeColorInputElement.value !== closeColorPicker &&
+    ((deps.editorCtx.activeColorInputElement.value = closeColorPicker),
+    openLightStatisticsEntityPicker &&
+      deps.editorCtx.activeColorInputElement.dispatchEvent(
+        new Event('input', {
+          bubbles: true,
+        }),
+      ))
 }
 
 export function closeAllDropdownMenus(deps: ShellControlsDeps) {
@@ -248,24 +245,24 @@ export function closeDropdownMenu(deps: ShellControlsDeps) {
       viewportRightMarginPx,
       Math.max(viewportRightMarginPx, window.innerHeight - syncColorPickerFromHex.height - viewportRightMarginPx),
     )
-  ;(deps.globalColorPickerElement.style.left = Math.max(viewportRightMarginPx, enhanceNumberInputsIn) + 'px'),
-    (deps.globalColorPickerElement.style.top = syncOpenColorPicker + 'px')
+  deps.globalColorPickerElement.style.left = Math.max(viewportRightMarginPx, enhanceNumberInputsIn) + 'px'
+  deps.globalColorPickerElement.style.top = syncOpenColorPicker + 'px'
 }
 
 export function openColorPickerForInput(deps: ShellControlsDeps, commitColorPickerFromRgbElement: any) {
   if (!commitColorPickerFromRgbElement || commitColorPickerFromRgbElement.disabled) return
   deps.editorCtx.activeColorInputElement &&
     deps.editorCtx.activeColorInputElement !== commitColorPickerFromRgbElement &&
-    deps.setWorkspaceHasProject(),
-    (deps.editorCtx.activeColorInputElement = commitColorPickerFromRgbElement),
-    (deps.editorCtx.activeColorHex = normalizedHexColor(commitColorPickerFromRgbElement.value) || '#000000')
+    deps.setWorkspaceHasProject()
+  deps.editorCtx.activeColorInputElement = commitColorPickerFromRgbElement
+  deps.editorCtx.activeColorHex = normalizedHexColor(commitColorPickerFromRgbElement.value) || '#000000'
   const updateColorPickerFromPointer = rgbToHsv(hexToRgb2(deps.editorCtx.activeColorHex))
-  ;(deps.editorCtx.colorPickerHue = updateColorPickerFromPointer.h),
-    (deps.editorCtx.colorPickerSaturation = updateColorPickerFromPointer.s),
-    (deps.editorCtx.colorPickerBrightness = updateColorPickerFromPointer.v),
-    (deps.globalColorPickerElement.hidden = false),
-    deps.openEntityPicker(deps.editorCtx.activeColorHex),
-    window.requestAnimationFrame(deps.closeDropdownMenu)
+  deps.editorCtx.colorPickerHue = updateColorPickerFromPointer.h
+  deps.editorCtx.colorPickerSaturation = updateColorPickerFromPointer.s
+  deps.editorCtx.colorPickerBrightness = updateColorPickerFromPointer.v
+  deps.globalColorPickerElement.hidden = false
+  deps.openEntityPicker(deps.editorCtx.activeColorHex)
+  window.requestAnimationFrame(deps.closeDropdownMenu)
   // 焦点接管 + Esc 关闭。
   bindColorPickerKeyboard(deps)
   const hexInput = deps.globalColorPickerHexTextInputElement
@@ -290,16 +287,16 @@ export function setWorkspaceHasProject(deps: ShellControlsDeps) {
   if (!deps.editorCtx.activeColorInputElement) return
   const activeColorInputElement = deps.editorCtx.activeColorInputElement,
     isPositionColorPicker = normalizedHexColor(activeColorInputElement.value) !== deps.editorCtx.activeColorHex
-  ;(deps.globalColorPickerElement.hidden = true),
-    (deps.editorCtx.activeColorInputElement = null),
-    (deps.editorCtx.colorPickerDragPointerId = null),
-    isPositionColorPicker &&
-      activeColorInputElement.dispatchEvent(
-        new Event('change', {
-          bubbles: true,
-        }),
-      ),
-    deps.coverKindDraftDocument(activeColorInputElement)
+  deps.globalColorPickerElement.hidden = true
+  deps.editorCtx.activeColorInputElement = null
+  deps.editorCtx.colorPickerDragPointerId = null
+  isPositionColorPicker &&
+    activeColorInputElement.dispatchEvent(
+      new Event('change', {
+        bubbles: true,
+      }),
+    )
+  deps.coverKindDraftDocument(activeColorInputElement)
   // 焦点还原：关掉取色器时键盘焦点必须回到最初触发它的输入框，否则焦点会落到 body（下一次 Tab 从页面开头重新开始）。
   if (activeColorInputElement instanceof HTMLElement && activeColorInputElement.isConnected)
     activeColorInputElement.focus()
@@ -323,7 +320,8 @@ export function destroyDashboardPreview(
       (deps.colorPickerBoundInputById.set(previewPagePath, true),
       (previewPagePath.title = '打开颜色选择器'),
       previewPagePath.addEventListener('pointerdown', (changedPagePath) => {
-        changedPagePath.preventDefault(), deps.openColorPickerForInput(previewPagePath)
+        changedPagePath.preventDefault()
+        deps.openColorPickerForInput(previewPagePath)
       }),
       previewPagePath.addEventListener('click', (renderDashboardDisplayLink) =>
         renderDashboardDisplayLink.preventDefault(),
@@ -336,21 +334,21 @@ export function destroyDashboardPreview(
 }
 
 export function syncWorkspaceEmptyState(deps: ShellControlsDeps, hasPages: any) {
-  deps.displayDeviceCountElement.classList.toggle('empty', !hasPages),
-    deps.editorCanvasElement.classList.toggle('workspace-empty-state', !hasPages),
-    deps.editorCanvasElement.classList.toggle('canvas-placeholder', hasPages),
-    (deps.projectActionsButtonElement.disabled = !hasPages),
-    (deps.pageNewElement.disabled = !hasPages),
-    (deps.popupNewElement.disabled = !hasPages),
-    hasPages ||
-      // 没有仪表盘时立刻收掉欢迎叠层（上游 `lu()` 的 `Bl.clear()`）：否则「请从左侧新建仪表盘」会被一层「加载中…」盖住。
-      (clearEditorCanvasWelcome(),
-      deps.editorCanvasElement.removeAttribute('style'),
-      (deps.editorCanvasElement.innerHTML = '<div class="canvas-message"><strong>请从左侧新建仪表盘。</strong></div>'),
-      deps.closeProjectMenu(),
-      deps.value()),
-    deps.renderWorkspaceResolution(),
-    deps.unbindDisplayDeviceError()
+  deps.displayDeviceCountElement.classList.toggle('empty', !hasPages)
+  deps.editorCanvasElement.classList.toggle('workspace-empty-state', !hasPages)
+  deps.editorCanvasElement.classList.toggle('canvas-placeholder', hasPages)
+  deps.projectActionsButtonElement.disabled = !hasPages
+  deps.pageNewElement.disabled = !hasPages
+  deps.popupNewElement.disabled = !hasPages
+  hasPages ||
+    // 没有仪表盘时立刻收掉欢迎叠层（上游 `lu()` 的 `Bl.clear()`）：否则「请从左侧新建仪表盘」会被一层「加载中…」盖住。
+    (clearEditorCanvasWelcome(),
+    deps.editorCanvasElement.removeAttribute('style'),
+    (deps.editorCanvasElement.innerHTML = '<div class="canvas-message"><strong>请从左侧新建仪表盘。</strong></div>'),
+    deps.closeProjectMenu(),
+    deps.value())
+  deps.renderWorkspaceResolution()
+  deps.unbindDisplayDeviceError()
 }
 
 /* 灯光面板（灯光输入、自动灯光、资源删除、弹窗） */

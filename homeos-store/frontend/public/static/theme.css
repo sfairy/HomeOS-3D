@@ -49,6 +49,7 @@
   --hb-accent-bright: #ffd9a0;
   --hb-accent-deep: #e09523;
   --hb-accent-soft: rgba(var(--hb-accent-rgb), 0.13);
+  --hb-accent-soft-strong: rgba(var(--hb-accent-rgb), 0.18);
   --hb-accent-line: rgba(var(--hb-accent-rgb), 0.32);
   --hb-accent-text: var(--hb-accent-bright);
   /* 0.06 的极淡底：给「有琥珀光但几乎不成形」的那几处用 —— store.css 的
@@ -516,25 +517,6 @@ b {
   display: none;
 }
 
-.hb-section-head {
-  display: flex;
-  margin-bottom: 18px;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.hb-section-head h2 {
-  margin-top: 8px;
-}
-
-.hb-section-head p {
-  max-width: 70ch;
-  margin-top: 6px;
-  color: var(--hb-muted);
-  font-size: 13px;
-}
-
 .hb-lead {
   color: var(--hb-muted);
   font-size: 14px;
@@ -672,10 +654,6 @@ b {
   padding: 12px 22px;
   border-radius: var(--hb-radius-md);
   font-size: 14.5px;
-}
-
-.hb-button--block {
-  width: 100%;
 }
 
 .hb-button.is-disabled,
@@ -1343,26 +1321,8 @@ b {
   box-shadow: none;
 }
 
-.hb-panel__head {
-  display: flex;
-  margin-bottom: var(--hb-space-4);
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--hb-space-4);
-}
-
 /* 网格：列数固定档位 + 一个自动填充档。`minmax(0, 1fr)` 必不可少 —— 默认的
    min-width:auto 会让长激活码 / 长域名把整列撑破，而不是在卡内换行。 */
-.hb-grid {
-  display: grid;
-  gap: var(--hb-space-4);
-}
-
-.hb-stack {
-  display: grid;
-  gap: var(--hb-space-3);
-  min-width: 0;
-}
 
 .hb-chip {
   display: inline-flex;
@@ -1383,12 +1343,6 @@ b {
   border-color: var(--hb-tone-line);
   color: var(--hb-tone-text);
   background: var(--hb-tone-soft);
-}
-
-.hb-chip--solid {
-  border-color: transparent;
-  color: var(--hb-on-bright);
-  background: var(--hb-grad-tone);
 }
 
 /* 徽标：比芯片更「读数感」的短标记（计数、序号、推荐角标），等宽 + 大写 */
@@ -1441,22 +1395,8 @@ b {
   font-variant-numeric: tabular-nums;
 }
 
-.hb-text-sm {
-  font-size: var(--hb-text-sm);
-  line-height: var(--hb-leading-snug);
-}
-
-.hb-text-xs {
-  color: var(--hb-muted);
-  font-size: var(--hb-text-xs);
-  line-height: var(--hb-leading-snug);
-}
-
 /* 段落头的两个插槽：左侧序号（等宽小字）与右侧补充说明 / 操作，
    让「一个区块讲一件事」的节奏在长页里保持一致。 */
-
-@media (max-width: 1020px) {
-}
 
 @media (max-width: 720px) {
 
@@ -1505,11 +1445,6 @@ html.hb-auth-hint .hb-guest-only {
 
   h1 {
     font-size: 24px;
-  }
-
-  .hb-section-head {
-    align-items: flex-start;
-    flex-direction: column;
   }
 
   .hb-panel {

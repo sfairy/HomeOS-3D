@@ -93,15 +93,19 @@ export function createLockMotion(options: any) {
       (hingeMesh.scale.x = hingeScaleX)
   }
   function reset() {
-    for (const [mesh, motion] of motionByMesh)
+    for (const [mesh, motion] of motionByMesh) {
       motion.kind === 'slide'
         ? (mesh.position.x = motion.rest)
         : motion.kind === 'roller'
           ? applyRollerTranslation(mesh, motion.rest)
-          : restoreHingePose(mesh, motion),
-        bumpOutlineRevision(mesh.parent)
+          : restoreHingePose(mesh, motion)
+      bumpOutlineRevision(mesh.parent)
+    }
     for (const flaggedMesh of outlineFlaggedMeshSet) delete flaggedMesh.userData.environmentOutlineMoving
-    outlineFlaggedMeshSet.clear(), motionByMesh.clear(), (lastTickTime = null), (doorMeshList = null)
+    outlineFlaggedMeshSet.clear()
+    motionByMesh.clear()
+    lastTickTime = null
+    doorMeshList = null
   }
   function findDoorModel(parentObject: any, candidateDoorModels: any) {
     return candidateDoorModels.find(
@@ -264,139 +268,134 @@ export function createLockMotion(options: any) {
       parentHasMotionByMesh = new Map()
     let hasMotion = false,
       shouldRedraw = false
-    ;(doorMeshList = doorMeshList.filter(isUnderModelRoot)),
-      doorMeshList.forEach((doorMesh: any) => {
-        const hingePivot = doorMesh.userData?.doorHingePivot || doorMesh.userData?.entryDoorPivot,
-          slidePivot = doorMesh.userData?.doorSlidePivot,
-          rollerPivot = doorMesh.userData?.doorRollerPivot
-        if (!hingePivot && !slidePivot && !rollerPivot) return
-        const doorParent = doorMesh.parent,
-          matchedDoorModel = findDoorModel(doorParent, doorModels || []),
-          stashedMotion = stashedMotionByMesh.get(doorMesh)
-        if ((stashedMotion && stashedMotionByMesh.delete(doorMesh), !doorParent || !matchedDoorModel)) {
-          stashedMotion &&
-            (stashedMotion.kind === 'slide'
-              ? (doorMesh.position.x = stashedMotion.rest)
-              : stashedMotion.kind === 'roller'
-                ? applyRollerTranslation(doorMesh, stashedMotion.rest)
-                : restoreHingePose(doorMesh, stashedMotion),
-            (shouldRedraw = true),
-            bumpOutlineRevision(doorParent))
-          return
-        }
-        seenMeshSet.add(doorMesh)
-        // 铰链的原始位置/镜像在首次登记时从枢轴自身取，之后一直沿用这份快照，避免被动画过程中改动过的 position/scale 反向污染。
-        const hingeMotion = motionByMesh.get(doorMesh) ||
-            stashedMotion || { hingeX: doorMesh.position?.x, hingeScaleX: doorMesh.scale?.x },
-          poseBefore = [
-            doorMesh.position?.x,
-            doorMesh.position?.y,
-            doorMesh.rotation?.y,
-            doorMesh.scale?.y,
-            doorMesh.rotation?.x,
-          ],
-          target = resolveTarget(matchedDoorModel, doorParent, doorMesh, states, hingeMotion),
-          kind = slidePivot ? 'slide' : rollerPivot ? 'roller' : 'hinge'
-        let trackedMotion = motionByMesh.get(doorMesh)
-        if (!trackedMotion || trackedMotion.kind !== kind) {
-          ;(trackedMotion = {
-            kind: kind,
-            hingeX: hingeMotion.hingeX,
-            hingeScaleX: hingeMotion.hingeScaleX,
-            rest:
-              stashedMotion?.rest ??
-              (kind === 'slide'
-                ? Number(doorMesh.userData?.doorRestTranslation ?? doorMesh.position.x) || 0
-                : kind === 'roller'
-                  ? rollerUsesPivot(doorMesh)
-                    ? Number(doorMesh.userData?.doorRestRotation ?? doorMesh.rotation.x) || 0
-                    : Number(doorMesh.userData?.doorRestTranslation ?? doorMesh.position.y) || 0
-                  : Number(doorMesh.userData?.doorRestRotation ?? doorMesh.rotation.y) || 0),
-            target:
-              target?.value ??
-              (kind === 'slide'
-                ? doorMesh.position.x
-                : kind === 'roller'
-                  ? readRollerValue(doorMesh)
-                  : doorMesh.rotation.y),
-          }),
-            motionByMesh.set(doorMesh, trackedMotion)
-          target &&
-            (kind === 'slide'
-              ? (doorMesh.position.x = target.value)
-              : kind === 'roller'
-                ? applyRollerTranslation(doorMesh, target.value)
-                : (doorMesh.rotation.y = target.value),
-            (shouldRedraw = true))
-        }
-        if (
-          hingePivot &&
-          // 固定铰链的门扇（子母门母门、双开门扇）位置和镜像已由几何侧摆好，运行时再挪一次会把门扇翻到铰链另一侧，表现就是「绕错边、朝反方向开」。
-          doorMesh.userData?.doorFixedHinge !== true
-        ) {
-          // 铰链位置/镜像以枢轴首次登记的值为准（`hingeMotion`），只有拿不到时才回退到按门扇宽推算。
-          const hingeRight = resolveHingeSide(matchedDoorModel, hingeMotion?.hingeX) === 'right',
-            leafWidth = Number(doorParent.userData?.doorLeafWidth ?? doorParent.userData?.entryDoorLeafWidth ?? 0.8),
-            hingeX = Number(hingeMotion?.hingeX),
-            hingeScaleX = Number(hingeMotion?.hingeScaleX)
-          doorMesh.position.x =
-            (hingeRight ? 1 : -1) *
-            (Number.isFinite(hingeX) && hingeX !== 0 ? Math.abs(hingeX) : Math.abs(leafWidth) / 2)
-          doorMesh.scale &&
-            Number.isFinite(hingeScaleX) &&
-            hingeScaleX !== 0 &&
-            (doorMesh.scale.x = hingeScaleX * (hingeRight === hingeX > 0 ? 1 : -1))
-        }
-        target && (trackedMotion.target = target.value)
-        const current =
-            kind === 'slide'
-              ? doorMesh.position.x
-              : kind === 'roller'
-                ? readRollerValue(doorMesh)
-                : doorMesh.rotation.y,
-          difference = trackedMotion.target - current,
-          duration = Math.max(0.2, Number(matchedDoorModel.duration) || 0.7),
-          maxStep =
-            (Math.max(
-              kind === 'slide'
-                ? Math.abs(Number(doorParent.userData?.doorSlideOpenTranslation) || 0)
-                : kind === 'roller'
-                  ? Math.abs(
-                      Number(
-                        doorParent.userData?.doorRollerOpenTranslation ?? doorMesh.userData?.doorRollerOpenTranslation,
-                      ) || 0,
-                    )
-                  : (Math.abs(Number(matchedDoorModel.openAngle) || 80) * Math.PI) / 180,
-              0.01,
-            ) *
-              deltaSeconds) /
-            duration
-        if (Math.abs(difference) > 0.0001) {
-          const next = current + Math.sign(difference) * Math.min(Math.abs(difference), maxStep)
-          kind === 'slide'
-            ? (doorMesh.position.x = next)
-            : kind === 'roller'
-              ? applyRollerTranslation(doorMesh, next)
-              : (doorMesh.rotation.y = next),
-            (hasMotion = true),
-            (shouldRedraw = true)
-        }
-        const poseAfter = [
+    doorMeshList = doorMeshList.filter(isUnderModelRoot)
+    doorMeshList.forEach((doorMesh: any) => {
+      const hingePivot = doorMesh.userData?.doorHingePivot || doorMesh.userData?.entryDoorPivot,
+        slidePivot = doorMesh.userData?.doorSlidePivot,
+        rollerPivot = doorMesh.userData?.doorRollerPivot
+      if (!hingePivot && !slidePivot && !rollerPivot) return
+      const doorParent = doorMesh.parent,
+        matchedDoorModel = findDoorModel(doorParent, doorModels || []),
+        stashedMotion = stashedMotionByMesh.get(doorMesh)
+      if ((stashedMotion && stashedMotionByMesh.delete(doorMesh), !doorParent || !matchedDoorModel)) {
+        stashedMotion &&
+          (stashedMotion.kind === 'slide'
+            ? (doorMesh.position.x = stashedMotion.rest)
+            : stashedMotion.kind === 'roller'
+              ? applyRollerTranslation(doorMesh, stashedMotion.rest)
+              : restoreHingePose(doorMesh, stashedMotion),
+          (shouldRedraw = true),
+          bumpOutlineRevision(doorParent))
+        return
+      }
+      seenMeshSet.add(doorMesh)
+      // 铰链的原始位置/镜像在首次登记时从枢轴自身取，之后一直沿用这份快照，避免被动画过程中改动过的 position/scale 反向污染。
+      const hingeMotion = motionByMesh.get(doorMesh) ||
+          stashedMotion || { hingeX: doorMesh.position?.x, hingeScaleX: doorMesh.scale?.x },
+        poseBefore = [
           doorMesh.position?.x,
           doorMesh.position?.y,
           doorMesh.rotation?.y,
           doorMesh.scale?.y,
           doorMesh.rotation?.x,
-        ]
-        poseBefore.some((beforeValue, axisIndex) => beforeValue !== poseAfter[axisIndex]) &&
-          bumpOutlineRevision(doorParent)
-        const latestPosition =
-          kind === 'slide' ? doorMesh.position.x : kind === 'roller' ? readRollerValue(doorMesh) : doorMesh.rotation.y
-        parentHasMotionByMesh.set(
-          doorParent,
-          !!parentHasMotionByMesh.get(doorParent) || Math.abs(trackedMotion.target - latestPosition) > 0.0001,
-        )
-      })
+        ],
+        target = resolveTarget(matchedDoorModel, doorParent, doorMesh, states, hingeMotion),
+        kind = slidePivot ? 'slide' : rollerPivot ? 'roller' : 'hinge'
+      let trackedMotion = motionByMesh.get(doorMesh)
+      if (!trackedMotion || trackedMotion.kind !== kind) {
+        ;(trackedMotion = {
+          kind: kind,
+          hingeX: hingeMotion.hingeX,
+          hingeScaleX: hingeMotion.hingeScaleX,
+          rest:
+            stashedMotion?.rest ??
+            (kind === 'slide'
+              ? Number(doorMesh.userData?.doorRestTranslation ?? doorMesh.position.x) || 0
+              : kind === 'roller'
+                ? rollerUsesPivot(doorMesh)
+                  ? Number(doorMesh.userData?.doorRestRotation ?? doorMesh.rotation.x) || 0
+                  : Number(doorMesh.userData?.doorRestTranslation ?? doorMesh.position.y) || 0
+                : Number(doorMesh.userData?.doorRestRotation ?? doorMesh.rotation.y) || 0),
+          target:
+            target?.value ??
+            (kind === 'slide'
+              ? doorMesh.position.x
+              : kind === 'roller'
+                ? readRollerValue(doorMesh)
+                : doorMesh.rotation.y),
+        }),
+          motionByMesh.set(doorMesh, trackedMotion)
+        target &&
+          (kind === 'slide'
+            ? (doorMesh.position.x = target.value)
+            : kind === 'roller'
+              ? applyRollerTranslation(doorMesh, target.value)
+              : (doorMesh.rotation.y = target.value),
+          (shouldRedraw = true))
+      }
+      if (
+        hingePivot &&
+        // 固定铰链的门扇（子母门母门、双开门扇）位置和镜像已由几何侧摆好，运行时再挪一次会把门扇翻到铰链另一侧，表现就是「绕错边、朝反方向开」。
+        doorMesh.userData?.doorFixedHinge !== true
+      ) {
+        // 铰链位置/镜像以枢轴首次登记的值为准（`hingeMotion`），只有拿不到时才回退到按门扇宽推算。
+        const hingeRight = resolveHingeSide(matchedDoorModel, hingeMotion?.hingeX) === 'right',
+          leafWidth = Number(doorParent.userData?.doorLeafWidth ?? doorParent.userData?.entryDoorLeafWidth ?? 0.8),
+          hingeX = Number(hingeMotion?.hingeX),
+          hingeScaleX = Number(hingeMotion?.hingeScaleX)
+        doorMesh.position.x =
+          (hingeRight ? 1 : -1) * (Number.isFinite(hingeX) && hingeX !== 0 ? Math.abs(hingeX) : Math.abs(leafWidth) / 2)
+        doorMesh.scale &&
+          Number.isFinite(hingeScaleX) &&
+          hingeScaleX !== 0 &&
+          (doorMesh.scale.x = hingeScaleX * (hingeRight === hingeX > 0 ? 1 : -1))
+      }
+      target && (trackedMotion.target = target.value)
+      const current =
+          kind === 'slide' ? doorMesh.position.x : kind === 'roller' ? readRollerValue(doorMesh) : doorMesh.rotation.y,
+        difference = trackedMotion.target - current,
+        duration = Math.max(0.2, Number(matchedDoorModel.duration) || 0.7),
+        maxStep =
+          (Math.max(
+            kind === 'slide'
+              ? Math.abs(Number(doorParent.userData?.doorSlideOpenTranslation) || 0)
+              : kind === 'roller'
+                ? Math.abs(
+                    Number(
+                      doorParent.userData?.doorRollerOpenTranslation ?? doorMesh.userData?.doorRollerOpenTranslation,
+                    ) || 0,
+                  )
+                : (Math.abs(Number(matchedDoorModel.openAngle) || 80) * Math.PI) / 180,
+            0.01,
+          ) *
+            deltaSeconds) /
+          duration
+      if (Math.abs(difference) > 0.0001) {
+        const next = current + Math.sign(difference) * Math.min(Math.abs(difference), maxStep)
+        kind === 'slide'
+          ? (doorMesh.position.x = next)
+          : kind === 'roller'
+            ? applyRollerTranslation(doorMesh, next)
+            : (doorMesh.rotation.y = next),
+          (hasMotion = true),
+          (shouldRedraw = true)
+      }
+      const poseAfter = [
+        doorMesh.position?.x,
+        doorMesh.position?.y,
+        doorMesh.rotation?.y,
+        doorMesh.scale?.y,
+        doorMesh.rotation?.x,
+      ]
+      poseBefore.some((beforeValue, axisIndex) => beforeValue !== poseAfter[axisIndex]) &&
+        bumpOutlineRevision(doorParent)
+      const latestPosition =
+        kind === 'slide' ? doorMesh.position.x : kind === 'roller' ? readRollerValue(doorMesh) : doorMesh.rotation.y
+      parentHasMotionByMesh.set(
+        doorParent,
+        !!parentHasMotionByMesh.get(doorParent) || Math.abs(trackedMotion.target - latestPosition) > 0.0001,
+      )
+    })
     for (const [departingMesh, departingMotion] of motionByMesh)
       seenMeshSet.has(departingMesh) ||
         (findDoorModel(departingMesh.parent, doorModels || [])
@@ -416,8 +415,8 @@ export function createLockMotion(options: any) {
         (shouldRedraw = true))
     for (const candidateOutlineMesh of new Set([...outlineFlaggedMeshSet, ...parentHasMotionByMesh.keys()])) {
       const shouldOutlineMove = parentHasMotionByMesh.get(candidateOutlineMesh) === true
-      candidateOutlineMesh.userData.environmentOutlineMoving !== shouldOutlineMove && (shouldRedraw = true),
-        (candidateOutlineMesh.userData.environmentOutlineMoving = shouldOutlineMove)
+      candidateOutlineMesh.userData.environmentOutlineMoving !== shouldOutlineMove && (shouldRedraw = true)
+      candidateOutlineMesh.userData.environmentOutlineMoving = shouldOutlineMove
     }
     outlineFlaggedMeshSet.clear()
     for (const movingOutlineMesh of parentHasMotionByMesh.keys()) outlineFlaggedMeshSet.add(movingOutlineMesh)
@@ -512,18 +511,18 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
     battery2Chip = createChip(true)
   // 门磁芯片在双电量并排的网格里独占整行（见 stage.css 的 .i3d-lock-details）。
   doorChip.chipElement.classList.add('is-door')
-  ;(panelElement.className = 'i3d-lock-panel i3d-nas-panel'),
-    (headingElement.className = 'i3d-nas-heading i3d-popup-heading'),
-    (metaElement.className = 'i3d-nas-meta'),
-    (statusElement.className = 'i3d-nas-status'),
-    (detailsElement.className = 'i3d-lock-details'),
-    (actionsElement.className = 'i3d-focus-actions'),
-    messageElement.setAttribute('role', 'status'),
-    (codeInputElement.type = 'password'),
-    (codeInputElement.autocomplete = 'off'),
-    (codeInputElement.maxLength = 128),
-    (codeInputElement.placeholder = '门密码（仅本次操作）'),
-    codeInputElement.setAttribute('aria-label', '门密码')
+  panelElement.className = 'i3d-lock-panel i3d-nas-panel'
+  headingElement.className = 'i3d-nas-heading i3d-popup-heading'
+  metaElement.className = 'i3d-nas-meta'
+  statusElement.className = 'i3d-nas-status'
+  detailsElement.className = 'i3d-lock-details'
+  actionsElement.className = 'i3d-focus-actions'
+  messageElement.setAttribute('role', 'status')
+  codeInputElement.type = 'password'
+  codeInputElement.autocomplete = 'off'
+  codeInputElement.maxLength = 128
+  codeInputElement.placeholder = '门密码（仅本次操作）'
+  codeInputElement.setAttribute('aria-label', '门密码')
   let currentComponent: any = null,
     isEditing = true,
     isSubmitting = false,
@@ -534,28 +533,32 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
     draftLocked: boolean | null = null,
     draftTimeoutId: any = null
   const clearPendingAction = (shouldRefresh = false) => {
-      confirmationTimeoutId !== null && clearTimeout(confirmationTimeoutId),
-        (confirmationTimeoutId = null),
-        pendingAction !== '' || messageElement.textContent
-          ? ((pendingAction = ''), (messageElement.textContent = ''), shouldRefresh && !isDisposed && refreshPanel())
-          : (pendingAction = '')
+      confirmationTimeoutId !== null && clearTimeout(confirmationTimeoutId)
+      confirmationTimeoutId = null
+      pendingAction !== '' || messageElement.textContent
+        ? ((pendingAction = ''), (messageElement.textContent = ''), shouldRefresh && !isDisposed && refreshPanel())
+        : (pendingAction = '')
     },
     armPendingActionTimeout = () => {
       confirmationTimeoutId !== null && clearTimeout(confirmationTimeoutId)
       confirmationTimeoutId = setTimeout(() => {
-        ;(confirmationTimeoutId = null),
-          (pendingAction = ''),
-          (messageElement.textContent = ''),
-          isDisposed || refreshPanel()
+        confirmationTimeoutId = null
+        pendingAction = ''
+        messageElement.textContent = ''
+        isDisposed || refreshPanel()
       }, 8000)
     },
     clearLockDraft = () => {
-      draftTimeoutId !== null && clearTimeout(draftTimeoutId), (draftTimeoutId = null), (draftLocked = null)
+      draftTimeoutId !== null && clearTimeout(draftTimeoutId)
+      draftTimeoutId = null
+      draftLocked = null
     },
     armLockDraftTimeout = () => {
       draftTimeoutId !== null && clearTimeout(draftTimeoutId)
       draftTimeoutId = setTimeout(() => {
-        ;(draftTimeoutId = null), (draftLocked = null), isDisposed || refreshPanel()
+        draftTimeoutId = null
+        draftLocked = null
+        isDisposed || refreshPanel()
       }, 8000)
     }
   const buttonsByActionName = new Map()
@@ -565,45 +568,45 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
     ['open', '释放锁舌'],
   ]) {
     const actionButton = createTextElement('button', actionLabel)
-    ;(actionButton.type = 'button'),
-      buttonsByActionName.set(actionName, actionButton),
-      actionsElement.append(actionButton),
-      actionButton.addEventListener('click', async () => {
-        if (isEditing || isSubmitting || !currentComponent) return
-        if (actionName !== 'lock' && (pendingAction !== actionName || !messageElement.textContent)) {
-          ;(pendingAction = actionName),
-            (messageElement.textContent = '确认要' + actionLabel + '吗？再次点击执行。'),
-            armPendingActionTimeout(),
-            refreshPanel()
-          return
-        }
-        clearPendingAction(), (isSubmitting = true), (draftLocked = actionName === 'lock'), armLockDraftTimeout()
-        const submitEpoch = updateEpoch,
-          submittedComponent = currentComponent
-        refreshPanel()
-        const serviceData = codeInputElement.value
-          ? {
-              code: codeInputElement.value,
-            }
-          : {}
-        codeInputElement.value = ''
-        try {
-          await onControl({
-            deviceKind: 'lock',
-            domain: 'lock',
-            service: actionName,
-            entityId: submittedComponent.entityId,
-            data: serviceData,
-          }),
-            !isDisposed && submitEpoch === updateEpoch && (messageElement.textContent = '')
-        } catch (error: any) {
-          !isDisposed &&
-            submitEpoch === updateEpoch &&
-            (clearLockDraft(), (messageElement.textContent = error.message || '操作失败。'))
-        } finally {
-          !isDisposed && submitEpoch === updateEpoch && ((isSubmitting = false), refreshPanel())
-        }
-      })
+    actionButton.type = 'button'
+    buttonsByActionName.set(actionName, actionButton)
+    actionsElement.append(actionButton)
+    actionButton.addEventListener('click', async () => {
+      if (isEditing || isSubmitting || !currentComponent) return
+      if (actionName !== 'lock' && (pendingAction !== actionName || !messageElement.textContent)) {
+        ;(pendingAction = actionName),
+          (messageElement.textContent = '确认要' + actionLabel + '吗？再次点击执行。'),
+          armPendingActionTimeout(),
+          refreshPanel()
+        return
+      }
+      clearPendingAction(), (isSubmitting = true), (draftLocked = actionName === 'lock'), armLockDraftTimeout()
+      const submitEpoch = updateEpoch,
+        submittedComponent = currentComponent
+      refreshPanel()
+      const serviceData = codeInputElement.value
+        ? {
+            code: codeInputElement.value,
+          }
+        : {}
+      codeInputElement.value = ''
+      try {
+        await onControl({
+          deviceKind: 'lock',
+          domain: 'lock',
+          service: actionName,
+          entityId: submittedComponent.entityId,
+          data: serviceData,
+        }),
+          !isDisposed && submitEpoch === updateEpoch && (messageElement.textContent = '')
+      } catch (error: any) {
+        !isDisposed &&
+          submitEpoch === updateEpoch &&
+          (clearLockDraft(), (messageElement.textContent = error.message || '操作失败。'))
+      } finally {
+        !isDisposed && submitEpoch === updateEpoch && ((isSubmitting = false), refreshPanel())
+      }
+    })
   }
   // 修改密码即视为放弃待确认动作，避免仍停留在「再次点击执行」状态。
   codeInputElement.addEventListener('input', () => clearPendingAction(true))
@@ -611,9 +614,13 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
   /** 电量芯片：名称（锂电池 / 干电池）+ 数值 + 底部电量条。 */
   function paintBatteryChip(chip: any, labelText: string, batteryText: string, batteryLevel: any) {
     const level = typeof batteryLevel === 'number' ? batteryLevel : null
-    ;(chip.nameElement.textContent = labelText), (chip.valueElement.textContent = batteryText)
+    chip.nameElement.textContent = labelText
+    chip.valueElement.textContent = batteryText
     if (level === null) chip.gaugeElement.hidden = true
-    else (chip.gaugeElement.hidden = false), (chip.gaugeElement.style.width = Math.max(0, Math.min(100, level)) + '%')
+    else {
+      chip.gaugeElement.hidden = false
+      chip.gaugeElement.style.width = Math.max(0, Math.min(100, level)) + '%'
+    }
     applyTone(
       chip.chipElement,
       level === null ? 'is-unknown' : level <= LOW_BATTERY_PERCENT ? 'is-warning' : 'is-normal',
@@ -627,44 +634,44 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
       // 「已上锁 / 正在上锁」都算锁已就位：上锁按钮据此置灰，避免重复下发。
       effectiveLocked = visualLockState === 'locked' || visualLockState === 'locking'
     // 主状态：绑了锁实体就以锁为准，门磁降为芯片；否则门磁顶上，都没有才说「仅电量」。
-    ;(statusElement.textContent = hasLockEntity
+    statusElement.textContent = hasLockEntity
       ? LOCK_STATE_TEXT[visualLockState]
       : currentComponent?.doorEntityId
         ? lockSnapshot.doorOpenLabel
-        : '仅电量监测'),
-      applyTone(
-        statusElement,
-        hasLockEntity
-          ? (
-              {
-                locked: 'is-locked',
-                unlocked: 'is-unlocked',
-                locking: 'is-moving',
-                unlocking: 'is-moving',
-                jammed: 'is-jammed',
-              } as Record<string, string>
-            )[visualLockState] || 'is-unknown'
-          : doorTone(lockSnapshot),
-      ),
-      (metaElement.textContent = isEditing
-        ? '控制预览'
-        : !lockSnapshot.available
-          ? '设备不可用'
-          : lockSnapshot.busy || isSubmitting || draftLocked !== null
-            ? '设备正在动作'
-            : hasLockEntity
-              ? '状态实时更新'
-              : '仅门磁监测')
+        : '仅电量监测'
+    applyTone(
+      statusElement,
+      hasLockEntity
+        ? (
+            {
+              locked: 'is-locked',
+              unlocked: 'is-unlocked',
+              locking: 'is-moving',
+              unlocking: 'is-moving',
+              jammed: 'is-jammed',
+            } as Record<string, string>
+          )[visualLockState] || 'is-unknown'
+        : doorTone(lockSnapshot),
+    )
+    metaElement.textContent = isEditing
+      ? '控制预览'
+      : !lockSnapshot.available
+        ? '设备不可用'
+        : lockSnapshot.busy || isSubmitting || draftLocked !== null
+          ? '设备正在动作'
+          : hasLockEntity
+            ? '状态实时更新'
+            : '仅门磁监测'
     const chipQueue: any[] = [],
       hasPrimaryBattery = !!currentComponent?.batteryEntityId,
       hasSecondaryBattery = !!currentComponent?.battery2EntityId
     // 门磁芯片：只有锁状态接管了主行时才需要补这一条。
     if (hasLockEntity && currentComponent?.doorEntityId) {
-      ;(doorChip.nameElement.textContent = '门磁'),
-        (doorChip.valueElement.textContent = lockSnapshot.doorOpenLabel),
-        (doorChip.gaugeElement.hidden = true),
-        applyTone(doorChip.chipElement, doorTone(lockSnapshot)),
-        chipQueue.push(doorChip.chipElement)
+      doorChip.nameElement.textContent = '门磁'
+      doorChip.valueElement.textContent = lockSnapshot.doorOpenLabel
+      doorChip.gaugeElement.hidden = true
+      applyTone(doorChip.chipElement, doorTone(lockSnapshot))
+      chipQueue.push(doorChip.chipElement)
     }
     if (hasPrimaryBattery) {
       paintBatteryChip(batteryChip, '锂电池', lockSnapshot.battery, lockSnapshot.batteryLevel)
@@ -675,18 +682,19 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
       paintBatteryChip(battery2Chip, '干电池', lockSnapshot.battery2, lockSnapshot.battery2Level)
       chipQueue.push(battery2Chip.chipElement)
     }
-    detailsElement.replaceChildren(...chipQueue), (detailsElement.hidden = !chipQueue.length)
+    detailsElement.replaceChildren(...chipQueue)
+    detailsElement.hidden = !chipQueue.length
     codeInputElement.hidden = !lockSnapshot.codeRequired
     let hasVisibleAction = false
     for (const [actionKey, actionButtonElement] of buttonsByActionName) {
       const actionHidden = !hasLockEntity || (actionKey === 'open' && !lockSnapshot.canOpen)
-      ;(actionButtonElement.hidden = actionHidden),
-        (actionButtonElement.disabled =
-          isEditing ||
-          isSubmitting ||
-          !lockSnapshot.available ||
-          lockSnapshot.busy ||
-          (actionKey === 'lock' && effectiveLocked))
+      actionButtonElement.hidden = actionHidden
+      actionButtonElement.disabled =
+        isEditing ||
+        isSubmitting ||
+        !lockSnapshot.available ||
+        lockSnapshot.busy ||
+        (actionKey === 'lock' && effectiveLocked)
       actionHidden || (hasVisibleAction = true)
     }
     // 没绑锁实体时三个按钮全隐藏，别让空行继续占位。
@@ -727,31 +735,31 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
     root: panelElement,
     update({ item: component, states: entityStates, editing: editing }: any) {
       ;(currentComponent?.id !== component.id || currentComponent?.entityId !== component.entityId) &&
-        (updateEpoch++, (isSubmitting = false), clearPendingAction(), clearLockDraft(), (codeInputElement.value = '')),
-        (currentComponent = component),
-        (isEditing = editing),
-        (lockSnapshot = lockState(component, entityStates)),
-        (!lockSnapshot.available || lockSnapshot.busy) && clearPendingAction(),
-        (titleElement.textContent = component.label || '门'),
-        refreshPanel()
+        (updateEpoch++, (isSubmitting = false), clearPendingAction(), clearLockDraft(), (codeInputElement.value = ''))
+      currentComponent = component
+      isEditing = editing
+      lockSnapshot = lockState(component, entityStates)
+      ;(!lockSnapshot.available || lockSnapshot.busy) && clearPendingAction()
+      titleElement.textContent = component.label || '门'
+      refreshPanel()
     },
     hide() {
-      updateEpoch++,
-        (isSubmitting = false),
-        clearPendingAction(),
-        clearLockDraft(),
-        (codeInputElement.value = ''),
-        (panelElement.hidden = true)
+      updateEpoch++
+      isSubmitting = false
+      clearPendingAction()
+      clearLockDraft()
+      codeInputElement.value = ''
+      panelElement.hidden = true
     },
     dispose() {
-      ;(isDisposed = true),
-        clearPendingAction(),
-        clearLockDraft(),
-        (codeInputElement.value = ''),
-        releaseMessage(),
-        ownFeedbackSlot?.dispose?.(),
-        deviceVisual.dispose(),
-        panelElement.remove()
+      isDisposed = true
+      clearPendingAction()
+      clearLockDraft()
+      codeInputElement.value = ''
+      releaseMessage()
+      ownFeedbackSlot?.dispose?.()
+      deviceVisual.dispose()
+      panelElement.remove()
     },
   }
 }

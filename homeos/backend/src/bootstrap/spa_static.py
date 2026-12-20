@@ -253,14 +253,14 @@ def _register_pwa_asset_routes(app: FastAPI, frontend_dir: Path) -> None:
     @app.api_route(MANIFEST_PATH, methods=["GET", "HEAD"], include_in_schema=False)
     async def spa_manifest():
         manifest = frontend_dir / "manifest.json"
-        if manifest.is_file():
+        if await asyncio.to_thread(manifest.is_file):
             return FileResponse(manifest, media_type="application/manifest+json")
         raise HTTPException(status_code=404)
 
     @app.api_route(SERVICE_WORKER_PATH, methods=["GET", "HEAD"], include_in_schema=False)
     async def spa_service_worker():
         worker = frontend_dir / "sw.js"
-        if worker.is_file():
+        if await asyncio.to_thread(worker.is_file):
             # Service worker 必须允许根作用域并禁止缓存，否则更新无法生效。
             return FileResponse(
                 worker,
@@ -464,7 +464,7 @@ def _register_spa_fallback(app: FastAPI, settings: Settings, version: str) -> No
 
     @app.get("/", include_in_schema=False)
     async def spa_root(request: Request):
-        if _spa_index().is_file():
+        if await asyncio.to_thread(_spa_index().is_file):
             return await _spa_shell(request)
         return JSONResponse({"status": "ok", "service": "homeos", "version": version})
 

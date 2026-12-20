@@ -1,7 +1,7 @@
 /** 扫地机实时地图渲染器（从 register-all 拆出）。 */
-import { clampNumberWithFallback, resolveStatePayload } from './sync-family'
+import { clampNumberWithFallback, resolveStatePayload } from './contracts'
 import { createVacuumMapImageLoader } from '@/studio/shared/device'
-import type { ComponentControllerHooks } from './sync-family'
+import type { ComponentControllerHooks } from './contracts'
 
 export function register(registerComponent: (type: any, def: any) => void) {
   registerComponent('vacuum-map', {
@@ -19,26 +19,26 @@ export function register(registerComponent: (type: any, def: any) => void) {
       ) {
         if (vacuumMapRenderEnvironment.editable) {
           const missingEntityPlaceholderElement = document.createElement('span')
-          ;(missingEntityPlaceholderElement.className = 'hb-vacuum-map-placeholder'),
-            (missingEntityPlaceholderElement.textContent = '请选择实时地图实体'),
-            vacuumMapComponentElement.append(missingEntityPlaceholderElement)
+          missingEntityPlaceholderElement.className = 'hb-vacuum-map-placeholder'
+          missingEntityPlaceholderElement.textContent = '请选择实时地图实体'
+          vacuumMapComponentElement.append(missingEntityPlaceholderElement)
         }
         return vacuumMapComponentElement
       }
       let vacuumMapImageElement: HTMLImageElement & ComponentControllerHooks = document.createElement('img')
-      ;(vacuumMapImageElement.className = 'hb-vacuum-map-image'),
-        (vacuumMapImageElement.alt =
-          vacuumMapProperties.label ||
-          resolveStatePayload(vacuumMapRenderEnvironment.states?.get(vacuumMapBoundEntityId))?.attributes
-            ?.friendly_name ||
-          vacuumMapBoundEntityId),
-        (vacuumMapImageElement.draggable = false)
+      vacuumMapImageElement.className = 'hb-vacuum-map-image'
+      vacuumMapImageElement.alt =
+        vacuumMapProperties.label ||
+        resolveStatePayload(vacuumMapRenderEnvironment.states?.get(vacuumMapBoundEntityId))?.attributes
+          ?.friendly_name ||
+        vacuumMapBoundEntityId
+      vacuumMapImageElement.draggable = false
       const unavailableMapPlaceholderElement = document.createElement('span')
-      ;(unavailableMapPlaceholderElement.className = 'hb-vacuum-map-placeholder'),
-        (unavailableMapPlaceholderElement.textContent = '实时地图暂时不可用'),
-        (unavailableMapPlaceholderElement.hidden = true),
-        (vacuumMapImageElement.hidden = true),
-        vacuumMapComponentElement.append(vacuumMapImageElement, unavailableMapPlaceholderElement)
+      unavailableMapPlaceholderElement.className = 'hb-vacuum-map-placeholder'
+      unavailableMapPlaceholderElement.textContent = '实时地图暂时不可用'
+      unavailableMapPlaceholderElement.hidden = true
+      vacuumMapImageElement.hidden = true
+      vacuumMapComponentElement.append(vacuumMapImageElement, unavailableMapPlaceholderElement)
       const vacuumMapImageLoader = createVacuumMapImageLoader({
           entityId: vacuumMapBoundEntityId,
           getState: () => vacuumMapRenderEnvironment.states?.get(vacuumMapBoundEntityId),
@@ -47,19 +47,19 @@ export function register(registerComponent: (type: any, def: any) => void) {
             document.visibilityState !== 'hidden' &&
             vacuumMapImageElement.dataset.vacuumMapSuspended !== 'true',
           onFrame(mapFramePayload: any) {
-            ;(mapFramePayload.className = vacuumMapImageElement.className),
-              (mapFramePayload.alt = vacuumMapImageElement.alt),
-              (mapFramePayload.draggable = false),
-              (mapFramePayload.hbSyncVacuumMap = syncVacuumMapImage),
-              vacuumMapImageElement.replaceWith(mapFramePayload),
-              (vacuumMapImageElement = mapFramePayload),
-              (vacuumMapImageElement.hidden = false),
-              (unavailableMapPlaceholderElement.hidden = true)
+            mapFramePayload.className = vacuumMapImageElement.className
+            mapFramePayload.alt = vacuumMapImageElement.alt
+            mapFramePayload.draggable = false
+            mapFramePayload.hbSyncVacuumMap = syncVacuumMapImage
+            vacuumMapImageElement.replaceWith(mapFramePayload)
+            vacuumMapImageElement = mapFramePayload
+            vacuumMapImageElement.hidden = false
+            unavailableMapPlaceholderElement.hidden = true
           },
           onUnavailable() {
-            ;(vacuumMapImageElement.hidden = true),
-              vacuumMapImageElement.removeAttribute('src'),
-              (unavailableMapPlaceholderElement.hidden = !vacuumMapRenderEnvironment.editable)
+            vacuumMapImageElement.hidden = true
+            vacuumMapImageElement.removeAttribute('src')
+            unavailableMapPlaceholderElement.hidden = !vacuumMapRenderEnvironment.editable
           },
         }),
         syncVacuumMapImage = () => vacuumMapImageLoader.sync()
@@ -69,9 +69,9 @@ export function register(registerComponent: (type: any, def: any) => void) {
         document.addEventListener('visibilitychange', handleMapVisibilityChange),
         vacuumMapRenderEnvironment.liveMedia !== false && syncVacuumMapImage(),
         vacuumMapRenderEnvironment.cleanup(() => {
-          document.removeEventListener('visibilitychange', handleMapVisibilityChange),
-            delete vacuumMapImageElement.hbSyncVacuumMap,
-            vacuumMapImageLoader.dispose()
+          document.removeEventListener('visibilitychange', handleMapVisibilityChange)
+          delete vacuumMapImageElement.hbSyncVacuumMap
+          vacuumMapImageLoader.dispose()
         }),
         vacuumMapComponentElement
       )

@@ -19,17 +19,14 @@ from __future__ import annotations
 from typing import Any
 
 from .agent_actor import AGENT_CONTROL_TOOLS
+from ..audit_outcome import OUTCOME_BLOCKED, OUTCOME_FAILED, OUTCOME_SUCCESS, OUTCOME_UNVERIFIED
 from ...proxy.command_proxy import is_control_success
 from ....platform.core.runtime.numbers import is_real_number
 
 #: 控制类工具名单。直接复用「无有效执行身份一律拒绝」用的那份，避免两处名单各改一半（此前审计名单只有 3 个，ACL 名单有 7 个）。
 CONTROL_TOOL_NAMES = AGENT_CONTROL_TOOLS
 
-#: 结论四态。写审计 ``status``，也是日志里区分「下发 ≠ 生效」的唯一依据。
-OUTCOME_SUCCESS = "success"
-OUTCOME_UNVERIFIED = "unverified"
-OUTCOME_FAILED = "failed"
-OUTCOME_BLOCKED = "blocked"
+
 
 #: 走 ``CommandProxy`` 的控制工具：结果里带 ``success`` + 三态 ``verification``。
 _PROXY_CONTROL_TOOLS = frozenset(

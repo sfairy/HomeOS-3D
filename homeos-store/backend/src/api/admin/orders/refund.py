@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from ..admin_deps import _admin_actor, _audit
 from ....commerce import coupons, fulfill, money, referrals
+from ....commerce import site_settings as site_config
 from ....commerce.order_status import (
     REFUNDABLE_STATUSES as ORDER_REFUNDABLE_STATUSES,
 )
@@ -43,7 +44,6 @@ from ....core.models import (
 from ....core.schemas import AdminOrderActionRequest
 from ....core.serializers import order_payload
 from ....infra import incidents
-from ....ops import site_settings as site_config
 from ....payments import PROVIDER_NAMES, normalize_provider_name, refunds
 from ....payments.base import PaymentError
 from ....payments.refunds import (

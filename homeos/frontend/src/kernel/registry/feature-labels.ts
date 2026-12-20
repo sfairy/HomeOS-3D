@@ -1,6 +1,10 @@
-/** 功能码 → 中文名映射（授权状态面板与权益清单展示用）。 */
+/** 功能码 → 中文名映射（授权状态面板与权益清单展示用）。
+ *
+ * 本文件由 `node ops/scripts/sync-feature-codes.mjs` 从真源
+ * `ops/contracts/feature_codes.json` 生成 —— 不要手改。
+ */
 
-/** 功能码分组：与真源 ``groups[].key`` 对齐。 */
+/** 功能码分组：与真源 `groups[].key` 对齐。 */
 type FeatureGroup = 'base' | 'module'
 
 /** 单个功能码的展示信息。 */

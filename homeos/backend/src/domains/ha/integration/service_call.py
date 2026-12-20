@@ -117,9 +117,9 @@ def _saved_cover_context(request: Any, payload: Any) -> tuple[dict | None, dict 
     """读取已保存的 2D 控件 / 弹窗窗帘属性（仅用于轨道方向与梦幻帘校验）。"""
     import json as _json
 
-    from ...studio3d.projects.schema import ProjectDraft
     from ....domains.ui_config.global_popups import hydrate_document_popups
     from ....panel.entity_refs import saved_cover_properties
+    from ....platform.core.db.models import ProjectDraft
 
     ref = getattr(payload, "cover_binding", None)
     if ref is None:
@@ -145,9 +145,7 @@ def _saved_cover_context(request: Any, payload: Any) -> tuple[dict | None, dict 
 
 
 async def _validate_cover_service_call(request: Any, payload: Any) -> None:
-    from fastapi import HTTPException
-
-    from ....domains.interaction3d.cover import (
+    from ....domains.contracts.cover import (
         COVER_SERVICES,
         resolve_cover_context,
         validate_cover_command,
@@ -182,8 +180,8 @@ async def _validate_cover_service_call(request: Any, payload: Any) -> None:
             motor_reversed=motor_reversed,
             standard_rail=standard_rail,
         )
-    except HTTPException as error:
-        raise ServiceCallRejected(error.status_code, str(error.detail)) from error
+    except ServicePayloadRejected as error:
+        raise ServiceCallRejected(error.status_code, error.detail) from error
 
 
 def _validate_service_call(payload: ServiceCallPayload) -> None:

@@ -26,9 +26,7 @@ import httpx
 from fastapi import Request
 from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
 
-from .ops.upstream import EMBED_TIMEOUT
-from ..proxy.ws_proxy import is_insecure_tls_target
-from ...platform.core.http.embed_proxy_util import (
+from .embed_proxy_util import (
     EMBED_PROXY_SKIP_REQUEST_HEADERS,
     EMBED_PROXY_STRIP_RESPONSE_HEADERS,
     STATIC_MIME,
@@ -51,8 +49,10 @@ from ...platform.core.http.embed_proxy_util import (
     url_origin,
     validate_embed_target_url,
 )
+from .ops.upstream import EMBED_TIMEOUT
 from ...platform.core.http.errors import api_error, bad_request, not_found
 from ...platform.core.http.frontend_resources import frontend_resource_url
+from ...platform.core.http.tls_targets import is_insecure_tls_target
 from ...platform.security.cookies import is_request_secure
 
 logger = logging.getLogger("homeos.system.embed_proxy")

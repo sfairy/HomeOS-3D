@@ -186,11 +186,14 @@ function openVacuumModelAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent:
   const closeDialog = () => {
     if (isClosed) return
     isClosed = true
-    ;(editorHost.addDialogState = null), dialogElement.close(), dialogElement.remove()
+    editorHost.addDialogState = null
+    dialogElement.close()
+    dialogElement.remove()
   }
   editorHost.addDialogState = dialogElement
   dialogElement.addEventListener('cancel', (cancelEvent: any) => {
-    cancelEvent.preventDefault(), closeDialog()
+    cancelEvent.preventDefault()
+    closeDialog()
   })
   document.body.append(dialogElement)
   dialogElement.showModal()
@@ -348,11 +351,11 @@ export function openAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent: any
               ? { visualMode: 'tower' }
               : {}),
         }
-        editorHost.usesModelBinding || Object.assign(newItem, withFixedLightEffects(newItem)),
-          editorHost.getItemList().push(newItem),
-          (editorHost.text = newItem.id),
-          refreshEditorPreview(),
-          renderPanel()
+        editorHost.usesModelBinding || Object.assign(newItem, withFixedLightEffects(newItem))
+        editorHost.getItemList().push(newItem)
+        editorHost.text = newItem.id
+        refreshEditorPreview()
+        renderPanel()
       } finally {
         isAdding = false
       }
@@ -426,13 +429,13 @@ export async function openVacuumRoomPicker(deps: PanelDialogsDeps, roomPickerTri
             icon: 'mdi:broom',
             visible: true,
           }
-        editorHost.setItemList([...editorHost.getItemList(), roomShortcutItem]),
-          (editorHost.text = roomShortcutItem.id),
-          editorHost.pickerGeneration++,
-          editorHost.pickerHandle?.close(),
-          (editorHost.pickerHandle = null),
-          renderPanel(),
-          refreshEditorPreview()
+        editorHost.setItemList([...editorHost.getItemList(), roomShortcutItem])
+        editorHost.text = roomShortcutItem.id
+        editorHost.pickerGeneration++
+        editorHost.pickerHandle?.close()
+        editorHost.pickerHandle = null
+        renderPanel()
+        refreshEditorPreview()
       },
     })
     editorHost.isDisposed || vacuumPickerGeneration !== editorHost.pickerGeneration
@@ -460,8 +463,8 @@ export function openCurtainGroupDialog(deps: PanelDialogsDeps, onCancel: any) {
   )
   if (!candidateGroups.length) return
   const curtainGroupDialogElement = editorHost.createElement('dialog', 'settings-dialog i3d-add-dialog')
-  ;(editorHost.addDialogState = curtainGroupDialogElement),
-    curtainGroupDialogElement.setAttribute('aria-label', '组合窗帘')
+  editorHost.addDialogState = curtainGroupDialogElement
+  curtainGroupDialogElement.setAttribute('aria-label', '组合窗帘')
   const curtainGroupDialogBodyElement = editorHost.createElement('div', 'i3d-add-dialog-body'),
     statusHeadingElement = editorHost.createElement('p', 'i3d-error')
   curtainGroupDialogBodyElement.append(
@@ -486,16 +489,16 @@ export function openCurtainGroupDialog(deps: PanelDialogsDeps, onCancel: any) {
       () => {},
     ),
     statusEntityInputElement = editorHost.createElement('input')
-  ;(statusEntityInputElement.value = '双层窗帘'),
-    (statusEntityInputElement.maxLength = 128),
-    createSettingRow(curtainGroupDialogBodyElement, '组合名称', statusEntityInputElement),
-    curtainGroupDialogBodyElement.append(
-      editorHost.createElement(
-        'p',
-        'i3d-note',
-        '3D 画面只显示双图标，无文字；两个模型仍各自动画。不会移动模型或发送设备命令。',
-      ),
-    )
+  statusEntityInputElement.value = '双层窗帘'
+  statusEntityInputElement.maxLength = 128
+  createSettingRow(curtainGroupDialogBodyElement, '组合名称', statusEntityInputElement)
+  curtainGroupDialogBodyElement.append(
+    editorHost.createElement(
+      'p',
+      'i3d-note',
+      '3D 画面只显示双图标，无文字；两个模型仍各自动画。不会移动模型或发送设备命令。',
+    ),
+  )
   const confirmStatusButton = editorHost.createButton('确定组合', () => {
     if (
       !(!editorHost.isAccessAllowed || editorHost.isDisposed || editorHost.addDialogState !== curtainGroupDialogElement)
@@ -509,29 +512,29 @@ export function openCurtainGroupDialog(deps: PanelDialogsDeps, onCancel: any) {
         )
         // 弹窗打开期间对方窗帘可能已被删除/改绑：`createCurtainGroup` 会抛错，但「找不到那扇窗帘」要单独给一句明确的文案（原文）。
         if (!trimmedStatusValues) throw new Error('该窗帘已变更，请重新选择。')
-        ;(trimmedStatusValues.label = statusEntityInputElement.value.trim() || '双层窗帘'),
-          (editorHost.draftProperties.environment.curtainGroups = [
-            ...editorHost.getCurtainGroupList(),
-            trimmedStatusValues,
-          ]),
-          (editorHost.text = curtainGroupEntryId(trimmedStatusValues)),
-          closeAddDialog(),
-          refreshEditorPreview(),
-          renderPanel()
+        trimmedStatusValues.label = statusEntityInputElement.value.trim() || '双层窗帘'
+        editorHost.draftProperties.environment.curtainGroups = [
+          ...editorHost.getCurtainGroupList(),
+          trimmedStatusValues,
+        ]
+        editorHost.text = curtainGroupEntryId(trimmedStatusValues)
+        closeAddDialog()
+        refreshEditorPreview()
+        renderPanel()
       } catch (trimmedStatusValue: any) {
         statusHeadingElement.textContent = trimmedStatusValue.message
       }
   })
   confirmStatusButton.className = 'primary'
   const statusActionsElement = editorHost.createElement('div', 'dialog-actions')
-  statusActionsElement.append(editorHost.createButton('取消', closeAddDialog), confirmStatusButton),
-    curtainGroupDialogBodyElement.append(statusHeadingElement, statusActionsElement),
-    curtainGroupDialogElement.append(curtainGroupDialogBodyElement),
-    document.body.append(curtainGroupDialogElement),
-    curtainGroupDialogElement.addEventListener('cancel', (statusCancelEvent: any) => {
-      statusCancelEvent.preventDefault(), closeAddDialog()
-    }),
-    curtainGroupDialogElement.showModal()
+  statusActionsElement.append(editorHost.createButton('取消', closeAddDialog), confirmStatusButton)
+  curtainGroupDialogBodyElement.append(statusHeadingElement, statusActionsElement)
+  curtainGroupDialogElement.append(curtainGroupDialogBodyElement)
+  document.body.append(curtainGroupDialogElement)
+  curtainGroupDialogElement.addEventListener('cancel', (statusCancelEvent: any) => {
+    statusCancelEvent.preventDefault(), closeAddDialog()
+  })
+  curtainGroupDialogElement.showModal()
 }
 
 /** 灯光组合候选：同层、未成组（或未属于当前组合）的单灯。 */
@@ -706,14 +709,14 @@ export function openMetricsDialog(deps: PanelDialogsDeps, metricsTargetEntry: an
     ),
     list: any = [],
     metricsDialogElement = editorHost.createElement('dialog', 'settings-dialog i3d-add-dialog i3d-nas-fields-dialog')
-  ;(editorHost.auxDialogElement = metricsDialogElement),
-    metricsDialogElement.setAttribute('aria-label', '选择 NAS 显示内容')
+  editorHost.auxDialogElement = metricsDialogElement
+  metricsDialogElement.setAttribute('aria-label', '选择 NAS 显示内容')
   const metricsHeadingElement = editorHost.createElement('div', 'dialog-heading'),
     metricsTitleElement = editorHost.createElement('h2', '', '选择显示内容'),
     metricsCloseButton = editorHost.createButton('×', closeAuxDialog)
-  ;(metricsCloseButton.className = 'icon-button'),
-    metricsCloseButton.setAttribute('aria-label', '关闭显示内容选择'),
-    metricsHeadingElement.append(metricsTitleElement, metricsCloseButton)
+  metricsCloseButton.className = 'icon-button'
+  metricsCloseButton.setAttribute('aria-label', '关闭显示内容选择')
+  metricsHeadingElement.append(metricsTitleElement, metricsCloseButton)
   const metricsBodyElement = editorHost.createElement('div', 'i3d-add-dialog-body'),
     metricsActionsElement = editorHost.createElement('div', 'dialog-actions'),
     selectionSummaryElement = editorHost.createElement('span', 'i3d-note'),
@@ -724,11 +727,12 @@ export function openMetricsDialog(deps: PanelDialogsDeps, metricsTargetEntry: an
     }
   metricsActionsElement.append(
     editorHost.createButton('全选', () => {
-      statusSource.metrics.forEach((selectableMetric: any) => set.add(selectableMetric.entityId)),
-        syncMetricsSelection()
+      statusSource.metrics.forEach((selectableMetric: any) => set.add(selectableMetric.entityId))
+      syncMetricsSelection()
     }),
     editorHost.createButton('全不选', () => {
-      set.clear(), syncMetricsSelection()
+      set.clear()
+      syncMetricsSelection()
     }),
     selectionSummaryElement,
   )
@@ -744,9 +748,9 @@ export function openMetricsDialog(deps: PanelDialogsDeps, metricsTargetEntry: an
           up: mappedUpButton,
           down: mappedDownButton,
         } = groupControlsByKey.get(orderedGroupKey)
-        ;(mappedUpButton.disabled = groupIndex === 0),
-          (mappedDownButton.disabled = groupIndex === filter.length - 1),
-          nasFieldsContainerElement.append(mappedGroupSection)
+        mappedUpButton.disabled = groupIndex === 0
+        mappedDownButton.disabled = groupIndex === filter.length - 1
+        nasFieldsContainerElement.append(mappedGroupSection)
       })
     }
   for (const [fieldGroupKey, fieldGroupLabel] of filter) {
@@ -762,44 +766,42 @@ export function openMetricsDialog(deps: PanelDialogsDeps, metricsTargetEntry: an
       },
       groupUpButtonElement = editorHost.createButton('↑', () => moveFieldGroup(-1)),
       groupDownButtonElement = editorHost.createButton('↓', () => moveFieldGroup(1))
-    groupUpButtonElement.setAttribute('aria-label', '上移' + fieldGroupLabel + '分组'),
-      groupDownButtonElement.setAttribute('aria-label', '下移' + fieldGroupLabel + '分组'),
-      (groupUpButtonElement.title = '上移分组'),
-      (groupDownButtonElement.title = '下移分组'),
-      fieldGroupHeadingElement.append(
-        editorHost.createElement('h4', '', fieldGroupLabel),
-        groupUpButtonElement,
-        groupDownButtonElement,
-      ),
-      fieldGroupSectionElement.append(fieldGroupHeadingElement),
-      groupControlsByKey.set(fieldGroupKey, {
-        section: fieldGroupSectionElement,
-        up: groupUpButtonElement,
-        down: groupDownButtonElement,
-        metrics: groupMetrics,
-      })
+    groupUpButtonElement.setAttribute('aria-label', '上移' + fieldGroupLabel + '分组')
+    groupDownButtonElement.setAttribute('aria-label', '下移' + fieldGroupLabel + '分组')
+    groupUpButtonElement.title = '上移分组'
+    groupDownButtonElement.title = '下移分组'
+    fieldGroupHeadingElement.append(
+      editorHost.createElement('h4', '', fieldGroupLabel),
+      groupUpButtonElement,
+      groupDownButtonElement,
+    )
+    fieldGroupSectionElement.append(fieldGroupHeadingElement)
+    groupControlsByKey.set(fieldGroupKey, {
+      section: fieldGroupSectionElement,
+      up: groupUpButtonElement,
+      down: groupDownButtonElement,
+      metrics: groupMetrics,
+    })
     const metricControlsByEntityId = new Map(),
       syncNasMetricOrder = () =>
         groupMetrics.forEach((metricItem: any, metricIndex: any) => {
           const metricControl = metricControlsByEntityId.get(metricItem.entityId)
-          ;(metricControl.up.disabled = metricIndex === 0),
-            (metricControl.down.disabled = metricIndex === groupMetrics.length - 1),
-            fieldGroupSectionElement.append(metricControl.row)
+          metricControl.up.disabled = metricIndex === 0
+          metricControl.down.disabled = metricIndex === groupMetrics.length - 1
+          fieldGroupSectionElement.append(metricControl.row)
         })
     for (const nasMetric of groupMetrics) {
       const metricRowElement = editorHost.createElement('div', 'i3d-nas-fields-row'),
         metricLabelElement = editorHost.createElement('label'),
         metricCheckboxElement = editorHost.createElement('input')
-      ;(metricCheckboxElement.type = 'checkbox'),
-        (metricCheckboxElement.value = nasMetric.entityId),
-        metricCheckboxElement.setAttribute('aria-label', nasMetric.label),
-        (metricLabelElement.title = nasMetric.entityId),
-        metricCheckboxElement.addEventListener('change', () => {
-          metricCheckboxElement.checked
-            ? set.add(metricCheckboxElement.value)
-            : set.delete(metricCheckboxElement.value),
-            syncMetricsSelection()
-        })
+      metricCheckboxElement.type = 'checkbox'
+      metricCheckboxElement.value = nasMetric.entityId
+      metricCheckboxElement.setAttribute('aria-label', nasMetric.label)
+      metricLabelElement.title = nasMetric.entityId
+      metricCheckboxElement.addEventListener('change', () => {
+        metricCheckboxElement.checked ? set.add(metricCheckboxElement.value) : set.delete(metricCheckboxElement.value),
+          syncMetricsSelection()
+      })
       const moveNasMetric = (metricOffset: any) => {
           const indexOf = groupMetrics.indexOf(nasMetric),
             metricTargetIndex = indexOf + metricOffset
@@ -813,21 +815,22 @@ export function openMetricsDialog(deps: PanelDialogsDeps, metricsTargetEntry: an
         },
         metricUpButtonElement = editorHost.createButton('↑', () => moveNasMetric(-1)),
         metricDownButtonElement = editorHost.createButton('↓', () => moveNasMetric(1))
-      metricUpButtonElement.setAttribute('aria-label', '上移' + nasMetric.label),
-        metricDownButtonElement.setAttribute('aria-label', '下移' + nasMetric.label),
-        (metricUpButtonElement.title = '上移内容'),
-        (metricDownButtonElement.title = '下移内容'),
-        metricControlsByEntityId.set(nasMetric.entityId, {
-          row: metricRowElement,
-          up: metricUpButtonElement,
-          down: metricDownButtonElement,
-        }),
-        list.push(metricCheckboxElement),
-        metricLabelElement.append(metricCheckboxElement, editorHost.createElement('span', '', nasMetric.label)),
-        metricRowElement.append(metricLabelElement, metricUpButtonElement, metricDownButtonElement),
-        fieldGroupSectionElement.append(metricRowElement)
+      metricUpButtonElement.setAttribute('aria-label', '上移' + nasMetric.label)
+      metricDownButtonElement.setAttribute('aria-label', '下移' + nasMetric.label)
+      metricUpButtonElement.title = '上移内容'
+      metricDownButtonElement.title = '下移内容'
+      metricControlsByEntityId.set(nasMetric.entityId, {
+        row: metricRowElement,
+        up: metricUpButtonElement,
+        down: metricDownButtonElement,
+      })
+      list.push(metricCheckboxElement)
+      metricLabelElement.append(metricCheckboxElement, editorHost.createElement('span', '', nasMetric.label))
+      metricRowElement.append(metricLabelElement, metricUpButtonElement, metricDownButtonElement)
+      fieldGroupSectionElement.append(metricRowElement)
     }
-    syncNasMetricOrder(), nasFieldsContainerElement.append(fieldGroupSectionElement)
+    syncNasMetricOrder()
+    nasFieldsContainerElement.append(fieldGroupSectionElement)
   }
   syncNasGroupOrder()
   const metricsDialogActionsElement = editorHost.createElement('div', 'dialog-actions'),
@@ -839,31 +842,31 @@ export function openMetricsDialog(deps: PanelDialogsDeps, metricsTargetEntry: an
         !editorHost.getItemList().includes(metricsTargetEntry)
       )
         return closeAuxDialog()
-      ;(statusSource.metrics = filter.flatMap(([flatGroupKey]) => groupControlsByKey.get(flatGroupKey).metrics)),
-        (statusSource.visibleMetrics = statusSource.metrics
-          .filter((metricVisibleProbe: any) => set.has(metricVisibleProbe.entityId))
-          .map((metricVisibleEntry: any) => metricVisibleEntry.entityId)),
-        (statusSource.groupOrder = filter.map(([mapGroupKey]) => mapGroupKey)),
-        closeAuxDialog(),
-        refreshEditorPreview(),
-        renderPanel(),
-        editorHost.configurationFeedback?.changed()
+      statusSource.metrics = filter.flatMap(([flatGroupKey]) => groupControlsByKey.get(flatGroupKey).metrics)
+      statusSource.visibleMetrics = statusSource.metrics
+        .filter((metricVisibleProbe: any) => set.has(metricVisibleProbe.entityId))
+        .map((metricVisibleEntry: any) => metricVisibleEntry.entityId)
+      statusSource.groupOrder = filter.map(([mapGroupKey]) => mapGroupKey)
+      closeAuxDialog()
+      refreshEditorPreview()
+      renderPanel()
+      editorHost.configurationFeedback?.changed()
     })
-  ;(confirmMetricsButton.className = 'primary'),
-    metricsDialogActionsElement.append(editorHost.createButton('取消', closeAuxDialog), confirmMetricsButton),
-    metricsBodyElement.append(
-      metricsActionsElement,
-      nasFieldsContainerElement,
-      editorHost.createElement('p', 'i3d-note', '用 ↑ ↓ 调整分组和组内内容顺序；确定后点击“保存配置”保存。'),
-      metricsDialogActionsElement,
-    ),
-    metricsDialogElement.append(metricsHeadingElement, metricsBodyElement),
-    document.body.append(metricsDialogElement),
-    syncMetricsSelection(),
-    metricsDialogElement.addEventListener('cancel', (metricsCancelEvent: any) => {
-      metricsCancelEvent.preventDefault(), closeAuxDialog()
-    }),
-    metricsDialogElement.showModal()
+  confirmMetricsButton.className = 'primary'
+  metricsDialogActionsElement.append(editorHost.createButton('取消', closeAuxDialog), confirmMetricsButton)
+  metricsBodyElement.append(
+    metricsActionsElement,
+    nasFieldsContainerElement,
+    editorHost.createElement('p', 'i3d-note', '用 ↑ ↓ 调整分组和组内内容顺序；确定后点击“保存配置”保存。'),
+    metricsDialogActionsElement,
+  )
+  metricsDialogElement.append(metricsHeadingElement, metricsBodyElement)
+  document.body.append(metricsDialogElement)
+  syncMetricsSelection()
+  metricsDialogElement.addEventListener('cancel', (metricsCancelEvent: any) => {
+    metricsCancelEvent.preventDefault(), closeAuxDialog()
+  })
+  metricsDialogElement.showModal()
 }
 
 export function openCurtainGroupBatchApplyDialog(deps: PanelDialogsDeps, sourceGroup: any, linkedFieldProbe = false) {
@@ -944,10 +947,10 @@ export function openCurtainGroupBatchApplyDialog(deps: PanelDialogsDeps, sourceG
       checkedTargetCount = editorHost.sceneMetadata?.floors
         .find((checkedFieldProbe: any) => checkedFieldProbe.id === sourceGroup.floorId)
         ?.curtains?.find((checkedFieldCheckbox: any) => checkedFieldCheckbox.id === floorOptionsElement?.modelId)
-    ;(options.height = sourceGroup.height ?? floorOptionsElement?.height ?? checkedTargetCount?.height),
-      (options.clickAction = sourceGroup.clickAction || 'focus'),
-      (options.panelLayout = sourceGroup.panelLayout || 'horizontal'),
-      displayFieldValue.push(['panelLayout', '弹窗布局', ''])
+    options.height = sourceGroup.height ?? floorOptionsElement?.height ?? checkedTargetCount?.height
+    options.clickAction = sourceGroup.clickAction || 'focus'
+    options.panelLayout = sourceGroup.panelLayout || 'horizontal'
+    displayFieldValue.push(['panelLayout', '弹窗布局', ''])
   }
   editorHost.isCoverMode &&
     !linkedFieldProbe &&
@@ -988,22 +991,24 @@ export function openCurtainGroupBatchApplyDialog(deps: PanelDialogsDeps, sourceG
       ...(memberFieldKey === 'buttonVisibility'
         ? {
             write: (optionHint: any, optionCheckboxList: any) => {
-              ;(optionHint.buttonHidden = optionCheckboxList === '隐藏（不可点击）'),
-                (optionHint.hiddenClickable = optionCheckboxList === '隐藏（可点击）')
+              optionHint.buttonHidden = optionCheckboxList === '隐藏（不可点击）'
+              optionHint.hiddenClickable = optionCheckboxList === '隐藏（可点击）'
             },
           }
         : {}),
       ...(memberFieldKey === 'curtainFabric'
         ? {
             write: (writeFieldKey: any, writeFieldValue: any) => {
-              ;(writeFieldKey.curtainFabric = writeFieldValue), (writeFieldKey.curtainFabricOverride = true)
+              writeFieldKey.curtainFabric = writeFieldValue
+              writeFieldKey.curtainFabricOverride = true
             },
           }
         : {}),
       ...(memberFieldKey === 'coverKind'
         ? {
             write: (groupFieldLabel: any, groupFieldUnit: any) => {
-              ;(groupFieldLabel.coverKind = groupFieldUnit), (groupFieldLabel.coverKindOverride = true)
+              groupFieldLabel.coverKind = groupFieldUnit
+              groupFieldLabel.coverKindOverride = true
             },
           }
         : {}),
@@ -1049,7 +1054,8 @@ export function openCurtainGroupBatchApplyDialog(deps: PanelDialogsDeps, sourceG
       )
         throw new Error('配置已关闭或授权不可用')
       for (const batchTargetItem of nextMemberId) copyBatchFields(batchTargetItem, options, createGroupError)
-      refreshEditorPreview(), renderPanel()
+      refreshEditorPreview()
+      renderPanel()
       // 上游在批量应用后写的是「已应用到 N 个目标，待保存配置」（不是通用的「有未保存的修改」）。
       const appliedStatusText = '已应用到 ' + nextMemberId.length + ' 个目标，待保存配置'
       editorHost.configurationFeedback?.applied
@@ -1121,7 +1127,8 @@ export function openLabelBatchApplyDialog(deps: PanelDialogsDeps, sourceLabelIte
       onApply: (appliedTargets: any, appliedValues: any) => {
         if (editorHost.isDisposed || !editorHost.isAccessAllowed) throw new Error('配置不可用')
         for (const _args of appliedTargets) copyBatchFields(_args, sourceLabelItem, appliedValues)
-        refreshEditorPreview(), renderPanel()
+        refreshEditorPreview()
+        renderPanel()
         // 环境标签的批量应用文案单独一份（上游 `已应用到 N 个环境标签，待保存配置`）。
         const appliedStatusText = '已应用到 ' + appliedTargets.length + ' 个环境标签，待保存配置'
         editorHost.configurationFeedback?.applied

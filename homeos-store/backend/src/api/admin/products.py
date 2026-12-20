@@ -47,10 +47,10 @@ from ...commerce.products_cache import mark_products_changed
 
 router = APIRouter()
 
-router_extra = APIRouter()
-
 #: 「事务提交后再删」的磁盘路径队列（``session.info`` 键）。
 _PENDING_DELETES_KEY = "product_images_pending_delete"
+#: 上传图片的「提交后再原子发布」队列：``(临时文件, 目标文件, 过期旧文件)``。
+_PENDING_PUBLISH_KEY = "product_images_pending_publish"
 
 
 def _delete_after_commit(session: Session, target: Path) -> None:
@@ -63,7 +63,22 @@ def _delete_after_commit(session: Session, target: Path) -> None:
 
 
 @event.listens_for(Session, "after_commit")
-def _flush_pending_image_deletes(session: Session) -> None:  # pyright: ignore[reportUnusedFunction]
+def _flush_pending_image_changes(session: Session) -> None:  # pyright: ignore[reportUnusedFunction]
+    for tmp, target, stale in session.info.pop(_PENDING_PUBLISH_KEY, []):
+        try:
+            os.replace(tmp, target)
+        except OSError as exc:
+            logger.warning("发布商品图片文件失败 %s：%s", target, exc)
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+            continue
+        if stale is not None and stale != target:
+            try:
+                stale.unlink(missing_ok=True)
+            except OSError as exc:
+                logger.warning("清理旧商品图片失败 %s：%s", stale, exc)
     for target in session.info.pop(_PENDING_DELETES_KEY, []):
         try:
             target.unlink(missing_ok=True)
@@ -73,8 +88,13 @@ def _flush_pending_image_deletes(session: Session) -> None:  # pyright: ignore[r
 
 
 @event.listens_for(Session, "after_rollback")
-def _drop_pending_image_deletes(session: Session) -> None:  # pyright: ignore[reportUnusedFunction]
+def _drop_pending_image_changes(session: Session) -> None:  # pyright: ignore[reportUnusedFunction]
     session.info.pop(_PENDING_DELETES_KEY, None)
+    for tmp, _target, _stale in session.info.pop(_PENDING_PUBLISH_KEY, []):
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 @router.get("/products")
@@ -201,7 +221,7 @@ def admin_create_product(payload: AdminProductRequest, session: DbSession, admin
         sort_order=payload.sort_order,
         fulfillment_mode=payload.fulfillment_mode,
         stock_quantity=payload.stock_quantity,
-        requires_license=payload.requires_license,
+        requires_license=payload.requires_license or payload.product_type in {"module", "template"},
     )
     session.add(product)
     session.flush()
@@ -239,6 +259,9 @@ def admin_update_product(product_id: str, payload: AdminProductPatch, session: D
             setattr(product, column, data[field])
     if not product.product_code:
         product.product_code = "homeos"
+    # 模块包 / UI 方案包天然是增量包：拒绝「productType=module 却 requires_license=False」的矛盾组合。
+    if product.product_type in {"module", "template"}:
+        product.requires_license = True
     if "feature_codes" in data:
         product.feature_codes_json = list_json(data["feature_codes"] or [])
     if "included_product_ids" in data:
@@ -260,7 +283,7 @@ def admin_update_product(product_id: str, payload: AdminProductPatch, session: D
 def admin_delete_product(product_id: str, session: DbSession, admin: AdminAccount, settings: SettingsDep) -> dict:
     product = _product_or_404(session, product_id)
 
-    license_counts, order_counts = _product_delete_refs(session)
+    license_counts, order_counts = _product_delete_refs(session, [product.id])
     license_count = int(license_counts.get(product.id, 0))
     order_count = int(order_counts.get(product.id, 0))
 
@@ -299,10 +322,7 @@ def admin_delete_product(product_id: str, session: DbSession, admin: AdminAccoun
         if target is None:
             logger.warning("商品图片路径越界，跳过文件删除：%s", raw_path)
             continue
-        try:
-            target.unlink(missing_ok=True)
-        except OSError:
-            logger.warning("商品图文件删除失败：%s", target)
+        _delete_after_commit(session, target)
 
     _audit(session, _admin_actor(admin), "product.delete", product.id, product.name)
     return {"id": product_id, "deleted": True, "deactivated": False}
@@ -403,21 +423,18 @@ def admin_upload_product_image(
     if image is not None and image.path != relative:
         stale = _safe_image_target(folder, image.path)
 
-    # 先写临时文件再原子替换：直接 ``write_bytes`` 被中断会留下半张图，而浏览器会把它当成正常响应缓存下来。
+    # 先写临时文件，事务提交后再原子替换目标：提交失败不会把旧图换掉或留下孤儿文件。
     tmp = folder / f".{relative}.{secrets.token_hex(4)}.tmp"
     try:
         folder.mkdir(parents=True, exist_ok=True)
         tmp.write_bytes(content)
-        os.replace(tmp, target)
-    finally:
-        if tmp.exists():
-            try:
-                tmp.unlink()
-            except OSError as exc:
-                logger.debug("清理临时图片文件失败（忽略）: %s", exc)
-
-    if stale is not None and stale != target:
-        _delete_after_commit(session, stale)
+    except BaseException:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+    session.info.setdefault(_PENDING_PUBLISH_KEY, []).append((tmp, target, stale))
 
     version = secrets.token_hex(6)
     if image is None:
@@ -433,7 +450,7 @@ def admin_upload_product_image(
     return {"id": product.id, "imageUrl": f"/store/v1/product-images/{product.id}"}
 
 
-@router_extra.delete("/products/{product_id}/image")
+@router.delete("/products/{product_id}/image")
 def admin_delete_product_image(product_id: str, request: Request, session: DbSession, admin: AdminAccount) -> dict:
     """移除商品自定义图片（含磁盘文件），回落到默认标识。"""
     product = _product_or_404(session, product_id)

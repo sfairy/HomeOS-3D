@@ -33,11 +33,12 @@ function backgroundFloorAnchor(
       maxX = -Infinity,
       maxY = -Infinity
     for (const wall of anchorFloor.scene.walls || [])
-      for (const wallEndpoint of [wall.start, wall.end])
-        (minX = Math.min(minX, wallEndpoint.x)),
-          (minY = Math.min(minY, wallEndpoint.y)),
-          (maxX = Math.max(maxX, wallEndpoint.x)),
-          (maxY = Math.max(maxY, wallEndpoint.y))
+      for (const wallEndpoint of [wall.start, wall.end]) {
+        minX = Math.min(minX, wallEndpoint.x)
+        minY = Math.min(minY, wallEndpoint.y)
+        maxX = Math.max(maxX, wallEndpoint.x)
+        maxY = Math.max(maxY, wallEndpoint.y)
+      }
     if (!Number.isFinite(minX))
       for (const sceneItem of anchorFloor.scene.items || []) {
         if (!['courtyard-area', 'courtyard-path', 'courtyard-fence'].includes(sceneItem.type)) continue
@@ -62,8 +63,8 @@ function backgroundFloorAnchor(
             (maxY = Math.max(maxY, worldY)))
         }
       }
-    ;(planCenter = Number.isFinite(minX) ? [(minX + maxX) / 2, (minY + maxY) / 2] : [0, 0]),
-      anchorCache.set(anchorFloor.scene, planCenter)
+    planCenter = Number.isFinite(minX) ? [(minX + maxX) / 2, (minY + maxY) / 2] : [0, 0]
+    anchorCache.set(anchorFloor.scene, planCenter)
   }
   return anchorStageOptions.presentationPoint(anchorFloor.id, ...planCenter, -0.203)
 }
@@ -199,7 +200,7 @@ export function createSceneBackground(stageOptions: any, requestFrame = () => {}
       depthWrite: false,
       toneMapped: false,
     })
-    ;(warmMaterial.onBeforeCompile = (compiledShader: any) => {
+    warmMaterial.onBeforeCompile = (compiledShader: any) => {
       Object.assign(compiledShader.uniforms, warmUniforms),
         (compiledShader.vertexShader = compiledShader.vertexShader
           .replace(
@@ -221,19 +222,19 @@ export function createSceneBackground(stageOptions: any, requestFrame = () => {}
             '#include <color_fragment>',
             '#include <color_fragment>\n          vec2 bgUV=warmPoint/6.0;\n          float fade=1.0-smoothstep(2.2,4.2,length(bgUV));\n          vec2 drift=vec2(warmTime*.009,-warmTime*.006);\n          vec2 flow=warmFlow*.11;\n          vec2 uv=bgUV/mix(1.0,1.22,warmOverview);\n          float nearDust=warmMotes(uv/.22+drift+flow,.021,.68,warmTime);\n          float farDust=warmMotes(uv/.095-drift*.42+flow*.32,.016,.80,warmTime+7.0);\n          vec2 wash=(warmPoint-warmAnchor)/6.0*vec2(.68,1.12);\n          float sunlight=exp(-dot(wash,wash)*.72);\n          float washStrength=1.0-smoothstep(.25,.85,warmOverview);\n          vec3 base=mix(warmDeep,vec3(.94,.914,.858),.42+sunlight*.18*washStrength);\n          float dust=(nearDust*.74+farDust*.26)*fade;\n          base=mix(base,warmAccent,min(.18,dust*.12));\n          base+=vec3(1.0,.93,.77)*(nearDust*.38+farDust*.15)*fade;\n          diffuseColor.rgb=(base+warmInk*sunlight*.008)*.88;',
           ))
-    }),
-      (warmMaterial.customProgramCacheKey = () => 'warm-wood-backdrop-v9-flat-stars'),
-      (warmBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), warmMaterial)),
-      (warmBackdrop.name = 'warm-wood-background'),
-      (warmBackdrop.renderOrder = -10000),
-      (warmBackdrop.frustumCulled = false),
-      (warmBackdrop.userData.environmentEffect = true),
-      stageOptions.overlayScene?.add(warmBackdrop)
+    }
+    warmMaterial.customProgramCacheKey = () => 'warm-wood-backdrop-v9-flat-stars'
+    warmBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), warmMaterial)
+    warmBackdrop.name = 'warm-wood-background'
+    warmBackdrop.renderOrder = -10000
+    warmBackdrop.frustumCulled = false
+    warmBackdrop.userData.environmentEffect = true
+    stageOptions.overlayScene?.add(warmBackdrop)
   }
   function stopWarmFrames() {
-    ;(lastTickMs = null),
-      (lastCameraPosition = null),
-      isWarmAnimating && ((isWarmAnimating = false), stageOptions.backgroundFrame?.(false))
+    lastTickMs = null
+    lastCameraPosition = null
+    isWarmAnimating && ((isWarmAnimating = false), stageOptions.backgroundFrame?.(false))
   }
   function applyBackgroundVisibility() {
     if (
@@ -241,8 +242,10 @@ export function createSceneBackground(stageOptions: any, requestFrame = () => {}
       warmBackdrop && (warmBackdrop.visible = isWarmWood && isBackgroundEnabled),
       isWarmWood)
     ) {
-      for (const backgroundObject of backgroundObjects)
-        (backgroundObject.userData.backgroundThemeHidden = true), (backgroundObject.visible = false)
+      for (const backgroundObject of backgroundObjects) {
+        backgroundObject.userData.backgroundThemeHidden = true
+        backgroundObject.visible = false
+      }
     } else {
       for (const backgroundObjectEntry of backgroundObjects)
         backgroundObjectEntry.userData.exportRole !== 'grid' &&
@@ -287,10 +290,10 @@ export function createSceneBackground(stageOptions: any, requestFrame = () => {}
       )
     },
     sync(sceneObjects: any, nextBackgroundEnabled: any) {
-      ;(backgroundObjects = sceneObjects),
-        (isBackgroundEnabled = nextBackgroundEnabled !== false),
-        isBackgroundEnabled || stopWarmFrames(),
-        applyBackgroundVisibility()
+      backgroundObjects = sceneObjects
+      isBackgroundEnabled = nextBackgroundEnabled !== false
+      isBackgroundEnabled || stopWarmFrames()
+      applyBackgroundVisibility()
     },
     interact(pointerEvent: any, shouldRaycast: any) {
       isWarmWood ? isBackgroundEnabled && requestFrame() : themeController.interact(pointerEvent, shouldRaycast)
@@ -335,9 +338,9 @@ export function createSceneBackground(stageOptions: any, requestFrame = () => {}
       }
       const clampedAspect = cameraDerivedCache.clampedAspect,
         warmScale = 1 + Math.tanh(Math.log(Math.max(cameraDerivedCache.distance, 1) / 35)) * 0.12
-      ;(warmUniforms.warmAspect.value = clampedAspect),
-        warmUniforms.warmShift.value.set(cameraDerivedCache.shiftX, cameraDerivedCache.shiftY),
-        (warmUniforms.warmScale.value = warmScale)
+      warmUniforms.warmAspect.value = clampedAspect
+      warmUniforms.warmShift.value.set(cameraDerivedCache.shiftX, cameraDerivedCache.shiftY)
+      warmUniforms.warmScale.value = warmScale
       const floorAnchorPoint = readFloorAnchor(stageOptions.backgroundFloor, currentAnchorSlot),
         floorTransition = stageOptions.backgroundFloorTransition
       let effectiveFloorAnchor = floorAnchorPoint
@@ -390,10 +393,13 @@ export function createSceneBackground(stageOptions: any, requestFrame = () => {}
       )
     },
     suspend() {
-      themeController.suspend(), stopWarmFrames()
+      themeController.suspend()
+      stopWarmFrames()
     },
     dispose() {
-      ;(isDisposed = true), stopWarmFrames(), themeController.dispose()
+      isDisposed = true
+      stopWarmFrames()
+      themeController.dispose()
       for (const backgroundObjectToDispose of backgroundObjects)
         delete backgroundObjectToDispose.userData.backgroundThemeHidden
       warmBackdrop &&

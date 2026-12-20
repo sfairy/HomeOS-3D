@@ -387,7 +387,8 @@ export function createSelectionRef(runtime: StudioAppRuntime, selectionKind: any
 }
 
 export function refreshSelection(runtime: StudioAppRuntime) {
-  ;(runtime.appCtx.selectedItem = null), (runtime.appCtx.selectedItems = [])
+  runtime.appCtx.selectedItem = null
+  runtime.appCtx.selectedItems = []
   // 「全楼视图仅编辑当前楼层」提示跟着一次刷新（上游 `ch()` 在选中变化时也调用）。
   runtime.refreshWorkspaceView?.()
 }
@@ -409,14 +410,14 @@ export function isSelectionAllowed(runtime: StudioAppRuntime, selectionObject: a
 }
 
 export function selectSceneObject(runtime: StudioAppRuntime, objectKind: any, objectId: any) {
-  ;(runtime.appCtx.selectedItem =
+  runtime.appCtx.selectedItem =
     objectKind && objectId
       ? {
           kind: objectKind,
           id: objectId,
         }
-      : null),
-    (runtime.appCtx.selectedItems = [])
+      : null
+  runtime.appCtx.selectedItems = []
   runtime.refreshWorkspaceView?.()
 }
 

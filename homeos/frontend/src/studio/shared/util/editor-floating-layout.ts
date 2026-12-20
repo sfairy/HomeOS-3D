@@ -405,7 +405,8 @@ export function createFloatingLayout({
     },
     stop,
     dispose() {
-      stop(), (disposed = true)
+      stop()
+      disposed = true
     },
   }
   return layout
@@ -482,20 +483,20 @@ function editorFloatingSpace(element: HTMLElement): FloatingSpace {
       const rect = ancestor.getBoundingClientRect(),
         ancestorScaleX = ratio(rect.width / ratio(ancestor.offsetWidth), 1),
         ancestorScaleY = ratio(rect.height / ratio(ancestor.offsetHeight), 1)
-      ;(scaleX = ancestorScaleX),
-        (scaleY = ancestorScaleY),
-        (originLeft = rect.left + (ancestor.clientLeft - ancestor.scrollLeft) * ancestorScaleX),
-        (originTop = rect.top + (ancestor.clientTop - ancestor.scrollTop) * ancestorScaleY),
-        (container = {
-          left: rect.left + ancestor.clientLeft * ancestorScaleX,
-          top: rect.top + ancestor.clientTop * ancestorScaleY,
-          right: 0,
-          bottom: 0,
-          width: ancestor.clientWidth * ancestorScaleX,
-          height: ancestor.clientHeight * ancestorScaleY,
-          clipX: styles?.overflowX !== 'visible',
-          clipY: styles?.overflowY !== 'visible',
-        })
+      scaleX = ancestorScaleX
+      scaleY = ancestorScaleY
+      originLeft = rect.left + (ancestor.clientLeft - ancestor.scrollLeft) * ancestorScaleX
+      originTop = rect.top + (ancestor.clientTop - ancestor.scrollTop) * ancestorScaleY
+      container = {
+        left: rect.left + ancestor.clientLeft * ancestorScaleX,
+        top: rect.top + ancestor.clientTop * ancestorScaleY,
+        right: 0,
+        bottom: 0,
+        width: ancestor.clientWidth * ancestorScaleX,
+        height: ancestor.clientHeight * ancestorScaleY,
+        clipX: styles?.overflowX !== 'visible',
+        clipY: styles?.overflowY !== 'visible',
+      }
       break
     }
     // 顶层（`<dialog>` / popover）之后就不再往外找了：再往外是页面本身。

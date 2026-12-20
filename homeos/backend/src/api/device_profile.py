@@ -185,18 +185,23 @@ async def confirm_profiles_batch(
     """
     service = _service(request)
     actor = _actor_of(user)
-    confirmed: list[str] = []
-    failed: list[dict[str, str]] = []
-    for entity_id in dict.fromkeys(payload.entityIds):  # 去重且保持顺序
-        result = await asyncio.to_thread(service.confirm, entity_id, payload.kind, None, actor=actor)
-        if result.get("success"):
-            confirmed.append(entity_id)
-        else:
-            failed.append({"entityId": entity_id, "message": str(result.get("message") or "确认失败")})
+    result = await asyncio.to_thread(
+        service.confirm_many,
+        payload.entityIds,
+        payload.kind,
+        actor=actor,
+    )
+    confirmed = list(result.get("confirmed") or [])
+    failed = list(result.get("failed") or [])
     if not confirmed and failed:
         # 全失败按第一台的原文报错：前端原有的单台提示逻辑可以继续复用。
         raise BusinessException(ErrorCode.VALIDATION_FAILED, failed[0]["message"])
-    return {"success": True, "kind": payload.kind, "confirmed": confirmed, "failed": failed}
+    return {
+        "success": True,
+        "kind": payload.kind,
+        "confirmed": confirmed,
+        "failed": failed,
+    }
 
 
 @router.put("/aliases")

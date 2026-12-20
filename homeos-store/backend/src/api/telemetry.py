@@ -7,8 +7,8 @@ from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
+from ..commerce import site_settings as site_config
 from ..core.models import StoreSetting
-from ..ops import site_settings as site_config
 
 DECK_PAGES = frozenset({"store.html", "admin.html", "setup.html"})
 

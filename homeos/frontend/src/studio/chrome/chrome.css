@@ -614,10 +614,6 @@ body.interaction3d-stage.is-background-hidden #preview-3d {
   gap: 6px 8px;
 }
 
-.studio-chrome-root .preview-heading-actions .preview-control-row {
-  flex-wrap: wrap;
-}
-
 /* 户型导入错误：人话主文案优先，诊断折叠 */
 .studio-chrome-root #background-import-error {
   border: var(--wk-hairline-width, 1px) solid var(--wk-danger-line);

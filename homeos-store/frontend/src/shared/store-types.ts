@@ -44,6 +44,9 @@ export interface StoreProduct {
   priceCents: number;
   featureCodes?: string[];
   productType?: string;
+  /** 服务端唯一判定：是否增量包（module/template 或 requiresLicense）。 */
+  isAddon?: boolean;
+  requiresLicense?: boolean;
   kind?: string;
   soldOut?: boolean;
   validityDays?: number | null;

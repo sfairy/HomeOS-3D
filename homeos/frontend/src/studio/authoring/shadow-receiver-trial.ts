@@ -56,10 +56,10 @@ export function applyShadowReceiverTrial(
     if (!sceneNode.isMesh || isExcludedReceiver(sceneNode)) return
     const alreadyApplied = sceneNode.userData?.shadowReceiverTrial === mode && sceneNode.receiveShadow === false
     if (!alreadyApplied && (sceneNode.castShadow !== false || sceneNode.receiveShadow !== true)) return
-    ;(stats.meshes += 1),
-      (stats.receiveDisabled += 1),
-      (stats.triangles += triangleCount(sceneNode)),
-      alreadyApplied || ((sceneNode.receiveShadow = false), (sceneNode.userData.shadowReceiverTrial = mode))
+    stats.meshes += 1
+    stats.receiveDisabled += 1
+    stats.triangles += triangleCount(sceneNode)
+    alreadyApplied || ((sceneNode.receiveShadow = false), (sceneNode.userData.shadowReceiverTrial = mode))
   })
   return stats
 }

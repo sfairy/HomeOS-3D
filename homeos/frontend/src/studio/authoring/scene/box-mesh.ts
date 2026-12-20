@@ -161,34 +161,34 @@ export function addWindowFrames(
       windowOpening.centerX,
       windowOpening.height / 2,
       windowOpening.centerZ,
-    ]),
-      windowSpecsWithGlass.push(
-        [windowOpening.width, windowInset, 0.045, windowOpening.centerX, windowInset / 2, windowOpening.centerZ],
-        [
-          windowOpening.width,
-          windowInset,
-          0.045,
-          windowOpening.centerX,
-          windowOpening.height - windowInset / 2,
-          windowOpening.centerZ,
-        ],
-        [
-          windowInset,
-          windowOpening.height,
-          0.045,
-          windowOpening.centerX - windowOpening.width / 2 + windowInset / 2,
-          windowOpening.height / 2,
-          windowOpening.centerZ,
-        ],
-        [
-          windowInset,
-          windowOpening.height,
-          0.045,
-          windowOpening.centerX + windowOpening.width / 2 - windowInset / 2,
-          windowOpening.height / 2,
-          windowOpening.centerZ,
-        ],
-      )
+    ])
+    windowSpecsWithGlass.push(
+      [windowOpening.width, windowInset, 0.045, windowOpening.centerX, windowInset / 2, windowOpening.centerZ],
+      [
+        windowOpening.width,
+        windowInset,
+        0.045,
+        windowOpening.centerX,
+        windowOpening.height - windowInset / 2,
+        windowOpening.centerZ,
+      ],
+      [
+        windowInset,
+        windowOpening.height,
+        0.045,
+        windowOpening.centerX - windowOpening.width / 2 + windowInset / 2,
+        windowOpening.height / 2,
+        windowOpening.centerZ,
+      ],
+      [
+        windowInset,
+        windowOpening.height,
+        0.045,
+        windowOpening.centerX + windowOpening.width / 2 - windowInset / 2,
+        windowOpening.height / 2,
+        windowOpening.centerZ,
+      ],
+    )
   }
   for (const windowFrameSpec of windowFrameSpecs)
     addArchitectureMesh(deps, windowParent, [windowFrameSpec], windowGlassColor, {

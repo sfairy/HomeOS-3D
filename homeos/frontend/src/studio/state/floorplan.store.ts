@@ -2,13 +2,8 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'
-import {
-  dispatchStudioCommand,
-  getStudioFacadeBus,
-  getStudioFacadeState,
-  type StudioCommand,
-  type StudioFacadeState,
-} from '@/studio/index'
+import { dispatchStudioCommand, getStudioFacadeBus, getStudioFacadeState } from '@/studio/engine/facades'
+import type { StudioCommand, StudioFacadeState } from '@/studio/engine/types'
 
 const PANEL_STORAGE_KEY = 'homeos.studio-floorplan.panels'
 

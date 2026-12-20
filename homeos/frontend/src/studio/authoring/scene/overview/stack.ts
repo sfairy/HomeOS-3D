@@ -80,7 +80,8 @@ export function createOverviewStack({
   function computeStackPivots() {
     const sortedFloors = [...layout.floors].sort((floorA, floorB) => floorA.elevation - floorB.elevation)
     if (lastBounds !== layout.bounds) {
-      ;(lastBounds = layout.bounds), (maxBoundHeight = 0)
+      lastBounds = layout.bounds
+      maxBoundHeight = 0
       for (const boundsList of layout.bounds?.values() || [])
         for (const boundsBox of boundsList) maxBoundHeight = Math.max(maxBoundHeight, boundsBox[1])
     }
@@ -103,9 +104,9 @@ export function createOverviewStack({
         lastWorldInverse.equals(renderCamera.matrixWorldInverse))
     )
       return
-    lastProjectionMatrix.copy(renderCamera.projectionMatrix),
-      lastWorldInverse.copy(renderCamera.matrixWorldInverse),
-      (syncedRevision = renderRevision)
+    lastProjectionMatrix.copy(renderCamera.projectionMatrix)
+    lastWorldInverse.copy(renderCamera.matrixWorldInverse)
+    syncedRevision = renderRevision
     const { ordered: sortedFloors, floorPivot: stackCenter, orbitPivot: topCenter } = computeStackPivots()
     scratchViewPosition.copy(topCenter).applyMatrix4(renderCamera.matrixWorldInverse)
     const projectionElements = renderCamera.projectionMatrix.elements,
@@ -126,15 +127,15 @@ export function createOverviewStack({
           frustum: null,
           frustumReady: false,
         }),
-        stackByFloorId.set(floorEntry.id, stackRecord)),
-        (stackRecord.height = floorIndex * layout.gap * layout.amount),
-        stackRecord.camera.copy(renderCamera, false),
-        stackProjection(three, renderCamera, stackRecord.height, 0, stackRecord.camera.projectionMatrix),
-        (stackRecord.frustumReady = false),
-        stackRecord.camera.projectionMatrixInverse.copy(stackRecord.camera.projectionMatrix).invert(),
-        stackRecord.reflection.copy(renderCamera, false),
-        (stackRecord.reflection.position.y += stackRecord.height),
-        stackRecord.reflection.updateMatrixWorld(true)
+        stackByFloorId.set(floorEntry.id, stackRecord))
+      stackRecord.height = floorIndex * layout.gap * layout.amount
+      stackRecord.camera.copy(renderCamera, false)
+      stackProjection(three, renderCamera, stackRecord.height, 0, stackRecord.camera.projectionMatrix)
+      stackRecord.frustumReady = false
+      stackRecord.camera.projectionMatrixInverse.copy(stackRecord.camera.projectionMatrix).invert()
+      stackRecord.reflection.copy(renderCamera, false)
+      stackRecord.reflection.position.y += stackRecord.height
+      stackRecord.reflection.updateMatrixWorld(true)
     }
     const layerOffset = Math.max(0, layout.gap) * Math.abs(verticalScale),
       middleIndex = (sortedFloors.length - 1) / 2,
@@ -147,12 +148,13 @@ export function createOverviewStack({
         layerOffsetY = (layerIndex - middleIndex) * layerOffset * layout.amount
       layerRecord.camera.projectionMatrix.premultiply(
         scratchMatrix.makeTranslation(screenOffsetX, screenOffsetY + layerOffsetY, 0),
-      ),
-        layerRecord.camera.projectionMatrixInverse.copy(layerRecord.camera.projectionMatrix).invert()
+      )
+      layerRecord.camera.projectionMatrixInverse.copy(layerRecord.camera.projectionMatrix).invert()
     }
     for (const staleFloorId of stackByFloorId.keys())
       activeFloorIdSet.has(staleFloorId) || stackByFloorId.delete(staleFloorId)
-    stats.preparations++, (stats.floorCount = stackByFloorId.size)
+    stats.preparations++
+    stats.floorCount = stackByFloorId.size
   }
   function cameraForFloor(floorId: any, sourceCamera = getCamera()) {
     return getActiveLayout()
@@ -221,43 +223,41 @@ export function createOverviewStack({
               (entryFloorA, entryFloorB) => entryFloorA.elevation - entryFloorB.elevation,
             ),
             isEntryStacked = entryLayoutSnapshot.amount > 0 && entrySortedFloors.length > 1
-          ;(entryScale = isEntryStacked ? 1 : 0.96 + 0.04 * entryProgress),
-            entryOffsetByFloorId.clear(),
-            entrySortedFloors.forEach((entryFloor, entryFloorIndex) =>
-              entryOffsetByFloorId.set(
-                String(entryFloor.id),
-                isEntryStacked
-                  ? (entryFloorIndex - (entrySortedFloors.length - 1) / 2) * 0.035 * (1 - entryProgress)
-                  : 0,
-              ),
-            )
+          entryScale = isEntryStacked ? 1 : 0.96 + 0.04 * entryProgress
+          entryOffsetByFloorId.clear()
+          entrySortedFloors.forEach((entryFloor, entryFloorIndex) =>
+            entryOffsetByFloorId.set(
+              String(entryFloor.id),
+              isEntryStacked ? (entryFloorIndex - (entrySortedFloors.length - 1) / 2) * 0.035 * (1 - entryProgress) : 0,
+            ),
+          )
         }
-        ;(stats.active = !!getActiveLayout()),
-          renderRevision++,
-          stats.active
-            ? ((stackedOnBeforeRender = function (this: any, ...hookArgs: any[]) {
-                originalOnBeforeRender?.apply(this, hookArgs),
-                  hookArgs[2] === layerCamera &&
-                    (syncFloorCameras(layerCamera),
-                    scene.traverse((childNode: any) => {
-                      !(childNode.isMesh || childNode.isLine || childNode.isPoints || childNode.isSprite) ||
-                        !overviewFloorId(childNode) ||
-                        (frustumCulledByNode.has(childNode) ||
-                          frustumCulledByNode.set(childNode, childNode.frustumCulled),
-                        (childNode.frustumCulled = false))
-                    }))
-              }),
-              (scene.onBeforeRender = stackedOnBeforeRender))
-            : restoreFrustumCulled()
+        stats.active = !!getActiveLayout()
+        renderRevision++
+        stats.active
+          ? ((stackedOnBeforeRender = function (this: any, ...hookArgs: any[]) {
+              originalOnBeforeRender?.apply(this, hookArgs),
+                hookArgs[2] === layerCamera &&
+                  (syncFloorCameras(layerCamera),
+                  scene.traverse((childNode: any) => {
+                    !(childNode.isMesh || childNode.isLine || childNode.isPoints || childNode.isSprite) ||
+                      !overviewFloorId(childNode) ||
+                      (frustumCulledByNode.has(childNode) ||
+                        frustumCulledByNode.set(childNode, childNode.frustumCulled),
+                      (childNode.frustumCulled = false))
+                  }))
+            }),
+            (scene.onBeforeRender = stackedOnBeforeRender))
+          : restoreFrustumCulled()
       }
       stackedLayerCamera = isStackedLayer ? layerCamera : null
       try {
         return originalRender.call(this, renderScene, layerCamera, ...renderRest)
       } finally {
-        ;(stackedLayerCamera = previousLayerCamera),
-          isStackedLayer &&
-            (scene.onBeforeRender === stackedOnBeforeRender && (scene.onBeforeRender = originalOnBeforeRender),
-            restoreFrustumCulled())
+        stackedLayerCamera = previousLayerCamera
+        isStackedLayer &&
+          (scene.onBeforeRender === stackedOnBeforeRender && (scene.onBeforeRender = originalOnBeforeRender),
+          restoreFrustumCulled())
       }
     }),
     (renderer.renderBufferDirect = function (
@@ -284,17 +284,15 @@ export function createOverviewStack({
               camera: drawCamera.clone(false),
               frame: -1,
             }),
-            entryCameraByFloorId.set(objectFloorId, entryCameraRecord)),
-            entryCameraRecord.frame !== renderRevision &&
-              (entryCameraRecord.camera.copy(drawCamera, false),
-              (entryCameraRecord.frame = renderRevision),
-              entryOffsetMatrix.makeScale(entryScale, entryScale, 1),
-              (entryOffsetMatrix.elements[13] = entryOffsetByFloorId.get(objectFloorId) || 0),
-              entryCameraRecord.camera.projectionMatrix.premultiply(entryOffsetMatrix),
-              entryCameraRecord.camera.projectionMatrixInverse
-                .copy(entryCameraRecord.camera.projectionMatrix)
-                .invert()),
-            (drawCamera = entryCameraRecord.camera)
+            entryCameraByFloorId.set(objectFloorId, entryCameraRecord))
+          entryCameraRecord.frame !== renderRevision &&
+            (entryCameraRecord.camera.copy(drawCamera, false),
+            (entryCameraRecord.frame = renderRevision),
+            entryOffsetMatrix.makeScale(entryScale, entryScale, 1),
+            (entryOffsetMatrix.elements[13] = entryOffsetByFloorId.get(objectFloorId) || 0),
+            entryCameraRecord.camera.projectionMatrix.premultiply(entryOffsetMatrix),
+            entryCameraRecord.camera.projectionMatrixInverse.copy(entryCameraRecord.camera.projectionMatrix).invert())
+          drawCamera = entryCameraRecord.camera
         }
         if (drawCamera !== baseDrawCamera) {
           let cameraFacadeRecord = cameraFacadeByCamera.get(drawCamera)
@@ -302,12 +300,12 @@ export function createOverviewStack({
             const facadeCamera = Object.create(drawCamera)
             Object.defineProperty(facadeCamera, 'id', {
               value: baseDrawCamera.id,
-            }),
-              (cameraFacadeRecord = {
-                baseCamera: baseDrawCamera,
-                facade: facadeCamera,
-              }),
-              cameraFacadeByCamera.set(drawCamera, cameraFacadeRecord)
+            })
+            cameraFacadeRecord = {
+              baseCamera: baseDrawCamera,
+              facade: facadeCamera,
+            }
+            cameraFacadeByCamera.set(drawCamera, cameraFacadeRecord)
           }
           drawCamera = cameraFacadeRecord.facade
         }
@@ -321,7 +319,8 @@ export function createOverviewStack({
         return getActiveLayout() ? computeStackPivots().orbitPivot : null
       },
       setEntryProgress(progressValue: any) {
-        ;(entryProgress = Math.max(0, Math.min(1, progressValue))), entryProgress === 1 && entryCameraByFloorId.clear()
+        entryProgress = Math.max(0, Math.min(1, progressValue))
+        entryProgress === 1 && entryCameraByFloorId.clear()
       },
       rayForFloor(rayFloorId: any, pointer: any, ray: any) {
         const activeCamera = getCamera(),
@@ -342,12 +341,12 @@ export function createOverviewStack({
         return floorCamera === referenceCamera ? point : point.project(floorCamera).unproject(referenceCamera)
       },
       dispose() {
-        restoreFrustumCulled(),
-          stackByFloorId.clear(),
-          entryCameraByFloorId.clear(),
-          (cameraFacadeByCamera = new WeakMap()),
-          (renderer.render = originalRender),
-          (renderer.renderBufferDirect = originalRenderBufferDirect)
+        restoreFrustumCulled()
+        stackByFloorId.clear()
+        entryCameraByFloorId.clear()
+        cameraFacadeByCamera = new WeakMap()
+        renderer.render = originalRender
+        renderer.renderBufferDirect = originalRenderBufferDirect
       },
     }
   )

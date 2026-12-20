@@ -26,9 +26,9 @@ function renderPercentageBar(component: any, runtimeHost: any) {
     element = document.createElement('section') as PercentageBarElement
   element.className = 'hb-percentage-chart'
   const variant = ['cursor', 'glass'].includes(options.variant) ? options.variant : 'gradient'
-  ;(element.dataset.variant = variant),
-    element.style.setProperty('--series-count', String(series.length)),
-    element.classList.toggle('is-horizontal', options.orientation === 'horizontal')
+  element.dataset.variant = variant
+  element.style.setProperty('--series-count', String(series.length))
+  element.classList.toggle('is-horizontal', options.orientation === 'horizontal')
   const resolveClampedOption = (optionName: any, minValue: any, maxValue: any, defaultValue: any) => {
       const optionNumber = Number(options[optionName])
       return options[optionName] == null || !Number.isFinite(optionNumber)
@@ -51,9 +51,9 @@ function renderPercentageBar(component: any, runtimeHost: any) {
       '--' + optionKey.replace(/[A-Z]/g, (upperChar) => '-' + upperChar.toLowerCase()),
       resolveClampedOption(optionKey, minPx, maxPx, defaultPx) + 'px',
     )
-  element.style.setProperty('--fill-opacity', resolveClampedOption('fillOpacity', 5, 90, 32) + '%'),
-    element.classList.toggle('hide-values', options.valueVisible === false),
-    element.classList.toggle('hide-labels', options.labelVisible === false)
+  element.style.setProperty('--fill-opacity', resolveClampedOption('fillOpacity', 5, 90, 32) + '%')
+  element.classList.toggle('hide-values', options.valueVisible === false)
+  element.classList.toggle('hide-labels', options.labelVisible === false)
   for (const [colorKey, cssVariableName] of [
     ['valueColor', '--chart-text'],
     ['labelColor', '--chart-label'],
@@ -63,7 +63,8 @@ function renderPercentageBar(component: any, runtimeHost: any) {
   const axisElement = domElement(document, 'div', 'hb-percentage-axis')
   for (const tickPercentage of [100, 75, 50, 25, 0]) {
     const tickElement = document.createElement('span')
-    ;(tickElement.textContent = tickPercentage + '%'), axisElement.append(tickElement)
+    tickElement.textContent = tickPercentage + '%'
+    axisElement.append(tickElement)
   }
   const plotElement = domElement(document, 'div', 'hb-percentage-plot')
   const map = series.map((seriesPoint) => {
@@ -72,10 +73,10 @@ function renderPercentageBar(component: any, runtimeHost: any) {
     columnElement.style.setProperty('--bar-thickness', thicknessPx + 'px')
     const valueElement = domElement(document, 'strong', 'hb-percentage-value')
     const trackElement = document.createElement('div')
-    ;(trackElement.className = 'hb-percentage-track'),
-      trackElement.setAttribute('role', 'meter'),
-      trackElement.setAttribute('aria-valuemin', '0'),
-      trackElement.setAttribute('aria-valuemax', '100')
+    trackElement.className = 'hb-percentage-track'
+    trackElement.setAttribute('role', 'meter')
+    trackElement.setAttribute('aria-valuemin', '0')
+    trackElement.setAttribute('aria-valuemax', '100')
     const fillElement = domElement(document, 'div', 'hb-percentage-fill')
     const color = seriesPoint.color || options.color
     ;/^#[0-9a-f]{6}$/i.test(color || '') && columnElement.style.setProperty('--bar-color', color)
@@ -110,21 +111,22 @@ function renderPercentageBar(component: any, runtimeHost: any) {
             columnRecord.item.entityId ||
             '未绑定实体',
           columnLabelText = percentageLabel(columnPercentage, options.precision)
-        ;(columnRecord.label.textContent = text), (columnRecord.label.title = text)
+        columnRecord.label.textContent = text
+        columnRecord.label.title = text
         const numberElement = document.createElement('span')
         numberElement.textContent = columnPercentage === null ? '—' : columnLabelText.slice(0, -1)
         const unitElement = document.createElement('small')
-        ;(unitElement.textContent = columnPercentage === null ? '' : '%'),
-          columnRecord.value.replaceChildren(numberElement, unitElement),
-          columnRecord.column.style.setProperty('--percentage', String((columnPercentage ?? 0) / 100)),
-          (columnRecord.fill.hidden = columnPercentage === null || columnPercentage === 0),
-          columnRecord.column.classList.toggle('is-unavailable', columnPercentage === null),
-          columnRecord.track.setAttribute('aria-label', text),
-          columnRecord.track.setAttribute('aria-valuetext', columnPercentage === null ? '暂无数据' : columnLabelText),
-          columnPercentage === null
-            ? columnRecord.track.removeAttribute('aria-valuenow')
-            : columnRecord.track.setAttribute('aria-valuenow', String(columnPercentage)),
-          (columnRecord.column.title = text + '：' + (columnPercentage === null ? '暂无数据' : columnLabelText))
+        unitElement.textContent = columnPercentage === null ? '' : '%'
+        columnRecord.value.replaceChildren(numberElement, unitElement)
+        columnRecord.column.style.setProperty('--percentage', String((columnPercentage ?? 0) / 100))
+        columnRecord.fill.hidden = columnPercentage === null || columnPercentage === 0
+        columnRecord.column.classList.toggle('is-unavailable', columnPercentage === null)
+        columnRecord.track.setAttribute('aria-label', text)
+        columnRecord.track.setAttribute('aria-valuetext', columnPercentage === null ? '暂无数据' : columnLabelText)
+        columnPercentage === null
+          ? columnRecord.track.removeAttribute('aria-valuenow')
+          : columnRecord.track.setAttribute('aria-valuenow', String(columnPercentage))
+        columnRecord.column.title = text + '：' + (columnPercentage === null ? '暂无数据' : columnLabelText)
       }
     }),
     element.syncPercentageStates(runtimeHost.states),
@@ -135,10 +137,10 @@ export function renderPercentageBarControl(controlComponent: any, controlHost: a
   const controlElement = domElement(document, 'div', 'hb-percentage-control')
   const percentageBar = renderPercentageBar(controlComponent, controlHost),
     dimensions = percentageBarDimensions(controlComponent.properties, percentageBarSeries(controlComponent).length)
-  ;(percentageBar.style.width = dimensions.width + 'px'),
-    (percentageBar.style.minWidth = '0'),
-    (percentageBar.style.height = dimensions.height + 'px'),
-    controlElement.append(percentageBar)
+  percentageBar.style.width = dimensions.width + 'px'
+  percentageBar.style.minWidth = '0'
+  percentageBar.style.height = dimensions.height + 'px'
+  controlElement.append(percentageBar)
   const applyBarScale = () => {
     const width = controlElement.clientWidth || controlComponent.position?.width || dimensions.width,
       height = controlElement.clientHeight || controlComponent.position?.height || dimensions.height
@@ -147,7 +149,8 @@ export function renderPercentageBarControl(controlComponent: any, controlHost: a
   }
   if ((applyBarScale(), typeof ResizeObserver < 'u')) {
     const resizeObserver = new ResizeObserver(applyBarScale)
-    resizeObserver.observe(controlElement), controlHost.cleanup?.(() => resizeObserver.disconnect())
+    resizeObserver.observe(controlElement)
+    controlHost.cleanup?.(() => resizeObserver.disconnect())
   }
   for (const entityId of new Set(
     percentageBarSeries(controlComponent)

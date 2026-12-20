@@ -81,9 +81,10 @@ export function collectComponents(
   matchesComponent: (component: RuntimeComponentLike) => boolean,
   matchedComponents: RuntimeComponentLike[] = [],
 ) {
-  for (const childComponent of componentList || [])
-    matchesComponent(childComponent) && matchedComponents.push(childComponent),
-      collectComponents(childComponent.children!, matchesComponent, matchedComponents)
+  for (const childComponent of componentList || []) {
+    matchesComponent(childComponent) && matchedComponents.push(childComponent)
+    collectComponents(childComponent.children!, matchesComponent, matchedComponents)
+  }
   return matchedComponents
 }
 function matchingLineChartComponent(runtimeDocument: any, activePage: any, targetEntityId: any) {

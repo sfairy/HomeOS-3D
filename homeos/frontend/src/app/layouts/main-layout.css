@@ -572,9 +572,6 @@ a.icon-btn {
   display: flex;
   align-items: center;
 }
-.icon-btn a.router-link-active {
-  color: var(--wk-info, #43d2e6);
-}
 
 .icon-btn--active {
   background: rgba(var(--premium-accent-cyan-rgb), 0.14);

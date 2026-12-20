@@ -165,7 +165,8 @@ function createLifecycleReporter(projectId: any, componentId: any) {
             reportThrottleState.count >= 30)
           )
             return
-          mountDiagnostics.events.set(lifecycleEventCode, eventAtMs), reportThrottleState.count++
+          mountDiagnostics.events.set(lifecycleEventCode, eventAtMs)
+          reportThrottleState.count++
 
           const reportPayload: Record<string, any> = {
             build: '20260927-reload-diagnostics-v2',
@@ -255,7 +256,8 @@ export function mountInteraction3d(
   let popupLayoutPreview: any = null,
     focusDevicePopup: any = null
   function disposeFocusDevicePopup() {
-    focusDevicePopup?.dispose(), (focusDevicePopup = null)
+    focusDevicePopup?.dispose()
+    focusDevicePopup = null
   }
   const collectVacuumEntries = () =>
     (componentProperties.devices?.vacuums || []).map((vacuumEntry: any) =>
@@ -463,13 +465,15 @@ export function mountInteraction3d(
           })
         },
       })
-    ;(focusDevicePopup = createdFocusPopup),
-      createdFocusPopup.ready.catch((popupReadyError) => {
-        focusDevicePopup === createdFocusPopup && (disposeFocusDevicePopup(), onLoadError(popupReadyError))
-      })
+    focusDevicePopup = createdFocusPopup
+    createdFocusPopup.ready.catch((popupReadyError) => {
+      focusDevicePopup === createdFocusPopup && (disposeFocusDevicePopup(), onLoadError(popupReadyError))
+    })
   }
   function closePopupLayoutPreview() {
-    disposeFocusDevicePopup(), popupLayoutPreview?.dispose(), (popupLayoutPreview = null)
+    disposeFocusDevicePopup()
+    popupLayoutPreview?.dispose()
+    popupLayoutPreview = null
     setPopupPresetEditingState('')
     setPopupEditingState(false)
   }
@@ -546,7 +550,8 @@ export function mountInteraction3d(
       attempt: stageFrameRetryAttempt,
       reason,
     })
-    ;(loadingElement.hidden = false), resetLoadingElement('3D 画面正在重新连接…')
+    loadingElement.hidden = false
+    resetLoadingElement('3D 画面正在重新连接…')
     stageFrameRetryTimeoutId = setTimeout(() => {
       stageFrameRetryTimeoutId = null
       if (isDisposed || hasLoadFailed || isStageReady || !stageFrameUrl) return
@@ -617,9 +622,9 @@ export function mountInteraction3d(
   }
   let stageFrameElement = createStageFrameElement()
   const loadingElement = document.createElement('p')
-  ;(loadingElement.className = 'i3d-loading'),
-    loadingElement.setAttribute('role', 'status'),
-    hostElement.replaceChildren(stageFrameElement, loadingElement)
+  loadingElement.className = 'i3d-loading'
+  loadingElement.setAttribute('role', 'status')
+  hostElement.replaceChildren(stageFrameElement, loadingElement)
   function resetLoadingElement(text: string) {
     loadingElement.classList.remove('is-load-error')
     loadingElement.setAttribute('role', 'status')
@@ -843,26 +848,26 @@ export function mountInteraction3d(
         !isViewEditing &&
         isStageOnScreen
     isStageOnScreenCached = isStageOnScreen
-    isStageActive || (heldPointerIdsSet.clear(), heldKeyCodesSet.clear()),
-      (forceRefresh || isStageActive !== wasStageActive || (isStageOnScreen || isPrewarmAllowed) !== wasStageVisible) &&
-        ((wasStageActive = isStageActive),
-        (wasStageVisible = isStageOnScreen || isPrewarmAllowed),
-        syncWeatherEffects(),
-        (lastActivityAtMs = -Infinity),
-        postToStageFrame({
-          type: 'activity-state',
-          visible: isStageActive,
-          presentedVisible: isStageOnScreen || isPrewarmAllowed,
-        }))
+    isStageActive || (heldPointerIdsSet.clear(), heldKeyCodesSet.clear())
+    ;(forceRefresh || isStageActive !== wasStageActive || (isStageOnScreen || isPrewarmAllowed) !== wasStageVisible) &&
+      ((wasStageActive = isStageActive),
+      (wasStageVisible = isStageOnScreen || isPrewarmAllowed),
+      syncWeatherEffects(),
+      (lastActivityAtMs = -Infinity),
+      postToStageFrame({
+        type: 'activity-state',
+        visible: isStageActive,
+        presentedVisible: isStageOnScreen || isPrewarmAllowed,
+      }))
   }
   function handleActivityInput(inputEvent: any) {
     if (isDisposed || inputEvent.isTrusted === false) return
     const hasHeldInputAtEntry = hasHeldInput()
-    inputEvent.type === 'pointerdown' && heldPointerIdsSet.add(inputEvent.pointerId),
-      (inputEvent.type === 'pointerup' || inputEvent.type === 'pointercancel') &&
-        heldPointerIdsSet.delete(inputEvent.pointerId),
-      inputEvent.type === 'keydown' && heldKeyCodesSet.add(inputEvent.code || inputEvent.key),
-      inputEvent.type === 'keyup' && heldKeyCodesSet.delete(inputEvent.code || inputEvent.key)
+    inputEvent.type === 'pointerdown' && heldPointerIdsSet.add(inputEvent.pointerId)
+    ;(inputEvent.type === 'pointerup' || inputEvent.type === 'pointercancel') &&
+      heldPointerIdsSet.delete(inputEvent.pointerId)
+    inputEvent.type === 'keydown' && heldKeyCodesSet.add(inputEvent.code || inputEvent.key)
+    inputEvent.type === 'keyup' && heldKeyCodesSet.delete(inputEvent.code || inputEvent.key)
     const inputAtMs = globalThis.performance?.now?.() ?? Date.now()
     ;(hasHeldInput() === hasHeldInputAtEntry && inputAtMs - lastActivityAtMs < 200) ||
       (refreshActivityState(),
@@ -877,36 +882,36 @@ export function mountInteraction3d(
   function releaseHeldInput() {
     if (isDisposed) return
     const hadHeldInput = hasHeldInput()
-    heldPointerIdsSet.clear(),
-      heldKeyCodesSet.clear(),
-      refreshActivityState(),
-      hadHeldInput &&
-        wasStageActive &&
-        ((lastActivityAtMs = globalThis.performance?.now?.() ?? Date.now()),
-        postToStageFrame({
-          type: 'user-activity',
-          held: false,
-        }))
+    heldPointerIdsSet.clear()
+    heldKeyCodesSet.clear()
+    refreshActivityState()
+    hadHeldInput &&
+      wasStageActive &&
+      ((lastActivityAtMs = globalThis.performance?.now?.() ?? Date.now()),
+      postToStageFrame({
+        type: 'user-activity',
+        held: false,
+      }))
   }
   function handlePageHide(pageHideEvent: any) {
-    ;(pageHiddenAtMs = globalThis.performance?.now?.() ?? Date.now()),
-      reportRuntimeLifecycle('page-hide', {
-        persisted: pageHideEvent?.persisted === true,
-      }),
-      closePopupLayoutPreview(),
-      isVacuumPopupOpen && dismissFocus(true),
-      (isPageFrozen = true),
-      // 进 bfcache 前主动断开实时通道：浏览器会冻结文档并自己切断 WebSocket，那时既没有close 回调也没有定时器，退避重连一次都不会跑（见 light/light-stream.ts 的 suspend）。
-      lightStream?.suspend(),
-      refreshActivityState()
+    pageHiddenAtMs = globalThis.performance?.now?.() ?? Date.now()
+    reportRuntimeLifecycle('page-hide', {
+      persisted: pageHideEvent?.persisted === true,
+    })
+    closePopupLayoutPreview()
+    isVacuumPopupOpen && dismissFocus(true)
+    isPageFrozen = true
+    // 进 bfcache 前主动断开实时通道：浏览器会冻结文档并自己切断 WebSocket，那时既没有close 回调也没有定时器，退避重连一次都不会跑（见 light/light-stream.ts 的 suspend）。
+    lightStream?.suspend()
+    refreshActivityState()
   }
   /** Page Lifecycle 的 `freeze` / `resume`：移动端切后台被冻结时，`pagehide` / `pageshow` / `visibilitychange` 都可能不来，只有这两个事件。不接管的话冻结期间心跳与重连定时器全部停摆，回到前台只能等 65s 心跳超时，舞台一直停在旧值。 */
   function handlePageLifecycle(isFrozen: boolean) {
     if (isDisposed) return
-    reportRuntimeLifecycle('page-lifecycle', { persisted: false, frozen: isFrozen }),
-      (isPageFrozen = isFrozen),
-      isFrozen ? lightStream?.suspend() : lightStream?.resume(),
-      refreshActivityState()
+    reportRuntimeLifecycle('page-lifecycle', { persisted: false, frozen: isFrozen })
+    isPageFrozen = isFrozen
+    isFrozen ? lightStream?.suspend() : lightStream?.resume()
+    refreshActivityState()
   }
   const handlePageFreeze = () => handlePageLifecycle(true),
     handlePageResume = () => handlePageLifecycle(false)
@@ -916,18 +921,19 @@ export function mountInteraction3d(
       resumeNeedsReload = !pageShowEvent?.persisted && resumedAtMs - pageHiddenAtMs > 2000
     reportRuntimeLifecycle('page-show', {
       persisted: pageShowEvent?.persisted === true,
-    }),
-      (isPageFrozen = false),
-      pageShowEvent?.persisted && !isDisposed
-        ? (reloadStageFrame('load-bfcache'), lightStream?.resume())
-        : // iOS 主屏回前台可能不带 `persisted`，此时舞台里的模型与点位会停在旧值。
-          // 整帧重载一次并让实时通道重新订阅，比逐个组件补同步更可靠。
-          (resumeNeedsReload && hasPresentedStage && !isDisposed && reloadStageFrame('page-resume'),
-          refreshActivityState(),
-          lightStream?.resume())
+    })
+    isPageFrozen = false
+    pageShowEvent?.persisted && !isDisposed
+      ? (reloadStageFrame('load-bfcache'), lightStream?.resume())
+      : // iOS 主屏回前台可能不带 `persisted`，此时舞台里的模型与点位会停在旧值。
+        // 整帧重载一次并让实时通道重新订阅，比逐个组件补同步更可靠。
+        (resumeNeedsReload && hasPresentedStage && !isDisposed && reloadStageFrame('page-resume'),
+        refreshActivityState(),
+        lightStream?.resume())
   }
   function handleVisibilityChange() {
-    document.hidden && closePopupLayoutPreview(), refreshActivityState()
+    document.hidden && closePopupLayoutPreview()
+    refreshActivityState()
   }
   // 状态表「已发布」游标：原地 patch 不改引用，只能靠版本号判断变化（见 `state-revision`）。
   const stateRevision = createStateRevision()
@@ -956,10 +962,10 @@ export function mountInteraction3d(
               rejectPendingEdits(HA_SOURCE_SWITCHED_MESSAGE)
               rejectPendingRangeRequests(HA_SOURCE_SWITCHED_MESSAGE)
             }
-            ;(latestStatesByEntityId = incomingStates),
-              stateRevision.bump(),
-              coverMemoryClient.observe(incomingStates),
-              fetchClimateCapabilities()
+            latestStatesByEntityId = incomingStates
+            stateRevision.bump()
+            coverMemoryClient.observe(incomingStates)
+            fetchClimateCapabilities()
             // HA 来源切换后目录来源可能暂时不匹配：重发显示精度与弹窗目录上下文，让舞台刷新聚焦弹窗并清理目录缓存。
             haSourceChanged && publishNumberFormats()
             if (isPreviewSuspended) {
@@ -967,11 +973,11 @@ export function mountInteraction3d(
               publishStatusHistory(incomingStates)
               return
             }
-            focusDevicePopup?.updateStates?.(),
-              vacuumPopup?.updateStates?.(incomingStates),
-              refreshDevicePopupExtras(),
-              onStatesUpdate?.(incomingStates, haSource),
-              isStageReady && publishStates()
+            focusDevicePopup?.updateStates?.()
+            vacuumPopup?.updateStates?.(incomingStates)
+            refreshDevicePopupExtras()
+            onStatesUpdate?.(incomingStates, haSource)
+            isStageReady && publishStates()
           },
           onPatch(statePatch) {
             // 定点写入而非整表展开（后者每帧 O(N)）；原地写入不改引用，必须 bump 才能让 publishStatesNow 察觉
@@ -982,11 +988,11 @@ export function mountInteraction3d(
               publishStatusHistory(statePatch, true)
               return
             }
-            focusDevicePopup?.updateStates?.(),
-              vacuumPopup?.updateStates?.(latestStatesByEntityId),
-              refreshDevicePopupExtras(),
-              onStatesUpdate?.(latestStatesByEntityId, currentHaSource),
-              isStageReady && publishStates(statePatch)
+            focusDevicePopup?.updateStates?.()
+            vacuumPopup?.updateStates?.(latestStatesByEntityId)
+            refreshDevicePopupExtras()
+            onStatesUpdate?.(latestStatesByEntityId, currentHaSource)
+            isStageReady && publishStates(statePatch)
           },
           onInvalidate(invalidatedEntityIds) {
             // 订阅态被重置：让舞台清掉迟滞记忆，避免重连后拼出错误指示灯
@@ -1086,7 +1092,8 @@ export function mountInteraction3d(
       Date.now() - lastCapabilityFetchAtMs < 60000
     )
       return
-    ;(isFetchingCapabilities = true), (lastCapabilityFetchAtMs = Date.now())
+    isFetchingCapabilities = true
+    lastCapabilityFetchAtMs = Date.now()
     const capabilityAbortController = new AbortController()
     activeRequestsSet.add(capabilityAbortController)
     const capabilityTimeoutId = setTimeout(() => capabilityAbortController.abort(), 10000)
@@ -1118,9 +1125,9 @@ export function mountInteraction3d(
     } catch {
       /* 上报 / 观测类调用是 best-effort：观测通道失败不应中断业务主流程 */
     } finally {
-      clearTimeout(capabilityTimeoutId),
-        activeRequestsSet.delete(capabilityAbortController),
-        (isFetchingCapabilities = false)
+      clearTimeout(capabilityTimeoutId)
+      activeRequestsSet.delete(capabilityAbortController)
+      isFetchingCapabilities = false
     }
   }
   function mergeMotorReverseStates(statesMap: any, patchStates: any = null) {
@@ -1611,14 +1618,17 @@ export function mountInteraction3d(
     if (!weatherEffects && !weatherTargetId && !weatherPreview.condition) return
     // 解绑（或实体 ID 变成空串）后把已经建过的 canvas 一起收掉：留着它虽然 `hidden`，但会永久占着一个 DOM 节点 + 一份粒子池，而且下次绑定要复用一个「上一次天气」的旧层。
     if (!weatherTargetId && !weatherPreview.condition) {
-      weatherEffects?.dispose(), (weatherEffects = null), publishWeatherAtmosphere()
+      weatherEffects?.dispose()
+      weatherEffects = null
+      publishWeatherAtmosphere()
       return
     }
     const isActive = weatherEffectsActive()
     // 不可见不结束预览：这条路径每次可见性重算都会命中，这里取消会让预览自我了断；预览收尾只交给超时与 setEditable / dispose
-    if (!weatherEffects && isActive && (weatherTargetId || weatherPreview.condition))
-      (weatherEffects = createWeatherEffects(hostElement, postToStageFrame)),
-        weatherEffects.setGround?.(weatherGroundQuad)
+    if (!weatherEffects && isActive && (weatherTargetId || weatherPreview.condition)) {
+      weatherEffects = createWeatherEffects(hostElement, postToStageFrame)
+      weatherEffects.setGround?.(weatherGroundQuad)
+    }
     // 风格先下发：浅底图要换一组降水色，否则雨雪肉眼不可见
     weatherEffects?.setSceneStyle?.(normalizeSceneStyle(componentProperties.sceneStyle))
     weatherEffects?.update(
@@ -1689,12 +1699,10 @@ export function mountInteraction3d(
             patch: true,
           }
         : {}),
-    }),
-      stateRevision.markPublished(),
-      lightStream ||
-        (focusDevicePopup?.updateStates?.(),
-        refreshDevicePopupExtras(),
-        onStatesUpdate?.(currentStates, currentHaSource))
+    })
+    stateRevision.markPublished()
+    lightStream ||
+      (focusDevicePopup?.updateStates?.(), refreshDevicePopupExtras(), onStatesUpdate?.(currentStates, currentHaSource))
     return true
   }
   let pendingStatePatch: any = null,
@@ -1797,8 +1805,8 @@ export function mountInteraction3d(
             ...weatherEntityIds(componentProperties),
           ],
         },
-      ),
-        syncLightStreamActive()
+      )
+      syncLightStreamActive()
       return
     }
     for (const registeredEntry of [
@@ -1845,7 +1853,10 @@ export function mountInteraction3d(
       },
       configJson = JSON.stringify(configPayload)
     if (configJson === lastConfigJson) {
-      updatePresentationLayout(), refreshActivityState(), publishStates(), publishNumberFormats()
+      updatePresentationLayout()
+      refreshActivityState()
+      publishStates()
+      publishNumberFormats()
       return
     }
     // 标签类字段（名称/尺寸/位置/显隐…）单独走补丁通道：舞台只需重排受影响的标签，不必走整份 config 分支。结构变了补丁函数会返回 null，自动退回整份下发。
@@ -1854,76 +1865,80 @@ export function mountInteraction3d(
         ? createLabelConfigPatch(lastSentConfigPayload, configPayload)
         : null
     if (labelConfigPatches) {
-      ;(lastConfigJson = configJson),
-        (lastSentConfigPayload = structuredClone(configPayload)),
-        postToStageFrame({
-          type: 'label-config',
-          configId: configIdCounter,
-          patches: labelConfigPatches,
-        }),
-        updatePresentationLayout(),
-        refreshActivityState(),
-        publishNumberFormats()
+      lastConfigJson = configJson
+      lastSentConfigPayload = structuredClone(configPayload)
+      postToStageFrame({
+        type: 'label-config',
+        configId: configIdCounter,
+        patches: labelConfigPatches,
+      })
+      updatePresentationLayout()
+      refreshActivityState()
+      publishNumberFormats()
       return
     }
     lastSentConfigPayload = structuredClone(configPayload)
-    ;(lastConfigJson = configJson),
-      (hasPresentedStage = false),
-      (isReloadPending = true),
-      refreshActivityState(true),
-      updatePresentationLayout(true),
-      postToStageFrame({
-        type: 'config',
-        configId: ++configIdCounter,
-        ...configPayload,
-        // 配置窗口关过一次：即使属性没变，也要让舞台丢掉上一次编辑留下的选中/取景状态。
-        ...(pendingResetPreviewSession ? { resetPreviewSession: true } : {}),
-        states: mergeMotorReverseStates(getCurrentStates()),
-      }),
-      (pendingResetPreviewSession = false),
-      stateRevision.markPublished(),
-      publishNumberFormats(),
-      isScenePresented || refreshActivityState(true)
+    lastConfigJson = configJson
+    hasPresentedStage = false
+    isReloadPending = true
+    refreshActivityState(true)
+    updatePresentationLayout(true)
+    postToStageFrame({
+      type: 'config',
+      configId: ++configIdCounter,
+      ...configPayload,
+      // 配置窗口关过一次：即使属性没变，也要让舞台丢掉上一次编辑留下的选中/取景状态。
+      ...(pendingResetPreviewSession ? { resetPreviewSession: true } : {}),
+      states: mergeMotorReverseStates(getCurrentStates()),
+    })
+    pendingResetPreviewSession = false
+    stateRevision.markPublished()
+    publishNumberFormats()
+    isScenePresented || refreshActivityState(true)
   }
   function syncBackgroundHidden() {
-    hostElement.classList.toggle('is-background-hidden', componentProperties.backgroundVisible === false),
-      // 写入真实材质风格 id（default / warm-wood / natural-wood），与 standalone 舞台和弹窗主题判定保持一致。
-      (hostElement.dataset.sceneStyle = normalizeSceneStyle(componentProperties.sceneStyle))
+    hostElement.classList.toggle('is-background-hidden', componentProperties.backgroundVisible === false)
+    // 写入真实材质风格 id（default / warm-wood / natural-wood），与 standalone 舞台和弹窗主题判定保持一致。
+    hostElement.dataset.sceneStyle = normalizeSceneStyle(componentProperties.sceneStyle)
   }
   function setFocusActive(nextFocusActive: any) {
     isFocusActive !== nextFocusActive && ((isFocusActive = nextFocusActive), onFocusChange(nextFocusActive))
   }
   function rejectPendingEdits(editRejectReason: any) {
-    for (const pendingEdit of pendingEditsByRequestId.values())
-      clearTimeout(pendingEdit.timeout), pendingEdit.reject(new Error(editRejectReason))
+    for (const pendingEdit of pendingEditsByRequestId.values()) {
+      clearTimeout(pendingEdit.timeout)
+      pendingEdit.reject(new Error(editRejectReason))
+    }
     pendingEditsByRequestId.clear()
   }
   function rejectPendingRangeRequests(rangeRejectReason: any) {
-    for (const pendingRangeRequest of pendingRangeRequestsByRequestId.values())
-      clearTimeout(pendingRangeRequest.timeout), pendingRangeRequest.reject(new Error(rangeRejectReason))
+    for (const pendingRangeRequest of pendingRangeRequestsByRequestId.values()) {
+      clearTimeout(pendingRangeRequest.timeout)
+      pendingRangeRequest.reject(new Error(rangeRejectReason))
+    }
     pendingRangeRequestsByRequestId.clear()
   }
   function dismissFocus(immediate = false) {
-    ;(isVacuumPopupOpen = false),
-      (activeCameraSelectionId = activeVacuumSelectionId = ''),
-      closeCameraPreview(),
-      closeVacuumPopup(),
-      (isFocusPanelOpen = false),
-      setFocusActive(false),
-      postToStageFrame({
-        type: 'dismiss-focus',
-        immediate: immediate,
-      })
+    isVacuumPopupOpen = false
+    activeCameraSelectionId = activeVacuumSelectionId = ''
+    closeCameraPreview()
+    closeVacuumPopup()
+    isFocusPanelOpen = false
+    setFocusActive(false)
+    postToStageFrame({
+      type: 'dismiss-focus',
+      immediate: immediate,
+    })
   }
   let cameraPreview: any = null,
     openCameraPreviewId = '',
     activeCameraSelectionId = ''
   const closeCameraPreview = () => {
     const previousCameraPreview = cameraPreview
-    ;(cameraPreview = null),
-      (openCameraPreviewId = ''),
-      previousCameraPreview?.extras?.dispose?.(),
-      previousCameraPreview?.close?.()
+    cameraPreview = null
+    openCameraPreviewId = ''
+    previousCameraPreview?.extras?.dispose?.()
+    previousCameraPreview?.close?.()
   }
   let vacuumPopup: any = null,
     openVacuumPopupId = '',
@@ -1931,13 +1946,14 @@ export function mountInteraction3d(
     isVacuumPopupOpen = false
   const closeVacuumPopup = () => {
     const previousVacuumPopup = vacuumPopup
-    ;(vacuumPopup = null),
-      (openVacuumPopupId = ''),
-      previousVacuumPopup?.extras?.dispose?.(),
-      previousVacuumPopup?.close?.()
+    vacuumPopup = null
+    openVacuumPopupId = ''
+    previousVacuumPopup?.extras?.dispose?.()
+    previousVacuumPopup?.close?.()
   }
   const refreshDevicePopupExtras = () => {
-    cameraPreview?.extras?.update?.(), vacuumPopup?.extras?.update?.()
+    cameraPreview?.extras?.update?.()
+    vacuumPopup?.extras?.update?.()
   }
   function handleDocumentClickAway(clickEvent: any) {
     cameraPreview?.contains?.(clickEvent.target) ||
@@ -1945,8 +1961,8 @@ export function mountInteraction3d(
       ((isFocusActive || isFocusPanelOpen) && !hostElement.contains(clickEvent.target) && dismissFocus())
   }
   function handleDocumentKeyDown(keyEvent: any) {
-    keyEvent.key === 'Escape' && closePopupLayoutPreview(),
-      (isFocusActive || isFocusPanelOpen) && keyEvent.key === 'Escape' && dismissFocus()
+    keyEvent.key === 'Escape' && closePopupLayoutPreview()
+    ;(isFocusActive || isFocusPanelOpen) && keyEvent.key === 'Escape' && dismissFocus()
   }
   /** 把 3D 阶段运行时抛出的技术性异常收敛成用户能看懂的降级文案。headless / 无 GPU / 禁用 WebGL 等场景下，阶段 iframe 会把"Cannot read properties of null (reading 'render')" 之类的原始异常通过 type:"error" 消息透传上来；直接展示在画布中央既不可读也像崩溃。 */
   function friendly3dErrorMessage(failureMessage: any) {
@@ -1957,29 +1973,29 @@ export function mountInteraction3d(
     const friendlyMessage = diagnosticText || friendly3dErrorMessage(failureMessage)
     const loadFailureText = friendlyMessage || '3D 户型加载失败，请重新载入户型。'
     currentLoadCode = code
-    ;(hasLoadFailed = true),
-      (isScenePresented = false),
-      (hasPresentedStage = false),
-      (isReloadPending = false),
-      refreshActivityState(true),
-      rejectPendingRangeRequests(friendlyMessage || '户型画面已关闭，请重新调整照射范围。'),
-      postToStageFrame({
-        type: 'range-editor',
-        open: false,
-      }),
-      setRangeEditingState(false),
-      // 场景失败与「连接代次变化」不是同一件事：单独一个 reason，回报时给专属文案。
-      activeRequestsSet.forEach((abortableController) => abortableController.abort('scene-failed')),
-      rejectPendingEdits('户型加载失败，请重新载入后调整视角。'),
-      dismissFocus(true),
-      clearTimeout(loadingTimeoutId),
-      hostElement.classList.remove('is-loading'),
-      hostElement.classList.add('is-load-error'),
-      (loadingElement.hidden = false),
-      loadingElement.classList.add('is-load-error'),
-      loadingElement.setAttribute('role', 'alert'),
-      renderLoadFailure(loadFailureText),
-      onLoadError(Object.assign(new Error(loadFailureText), { code }))
+    hasLoadFailed = true
+    isScenePresented = false
+    hasPresentedStage = false
+    isReloadPending = false
+    refreshActivityState(true)
+    rejectPendingRangeRequests(friendlyMessage || '户型画面已关闭，请重新调整照射范围。')
+    postToStageFrame({
+      type: 'range-editor',
+      open: false,
+    })
+    setRangeEditingState(false)
+    // 场景失败与「连接代次变化」不是同一件事：单独一个 reason，回报时给专属文案。
+    activeRequestsSet.forEach((abortableController) => abortableController.abort('scene-failed'))
+    rejectPendingEdits('户型加载失败，请重新载入后调整视角。')
+    dismissFocus(true)
+    clearTimeout(loadingTimeoutId)
+    hostElement.classList.remove('is-loading')
+    hostElement.classList.add('is-load-error')
+    loadingElement.hidden = false
+    loadingElement.classList.add('is-load-error')
+    loadingElement.setAttribute('role', 'alert')
+    renderLoadFailure(loadFailureText)
+    onLoadError(Object.assign(new Error(loadFailureText), { code }))
   }
   function reloadStageFrame(reloadReason = '') {
     if (
@@ -2018,15 +2034,15 @@ export function mountInteraction3d(
       configureStateSubscriptions(),
       !componentProperties.sceneId)
     ) {
-      ;(stageFrameElement.hidden = true),
-        (loadingElement.hidden = false),
-        resetLoadingElement('请在属性面板中配置 3D 户型')
+      stageFrameElement.hidden = true
+      loadingElement.hidden = false
+      resetLoadingElement('请在属性面板中配置 3D 户型')
       return
     }
-    ;(stageFrameElement.hidden = false),
-      (loadingElement.hidden = false),
-      resetLoadingElement(''),
-      loadingElement.setAttribute('aria-label', '正在准备 3D 户型')
+    stageFrameElement.hidden = false
+    loadingElement.hidden = false
+    resetLoadingElement('')
+    loadingElement.setAttribute('aria-label', '正在准备 3D 户型')
     const pageQuery = new URLSearchParams(window.location.search),
       wallTrialModes = (pageQuery.get('wall-trial') || '')
         .split(',')
@@ -2054,7 +2070,8 @@ export function mountInteraction3d(
       (stageFrameElement.src = stageFrameUrl),
       isPreviewSuspended || scheduleLoadTimeout()
     )
-    ;(stageFrameUrl = nextStageFrameUrl), stageFrameMountGate?.begin(assignFrameSrc)
+    stageFrameUrl = nextStageFrameUrl
+    stageFrameMountGate?.begin(assignFrameSrc)
   }
   function scheduleLoadTimeout() {
     loadingTimeoutId = scheduleSlowLoadHint(
@@ -2117,13 +2134,13 @@ export function mountInteraction3d(
           ...stageMessage.counts,
           loadSequence: reloadGeneration,
         })
-      applyStageGpuHint(loadingElement, stageMessage.code),
-        stageMessage.code === 'gpu-lost'
-          ? ((currentLoadCode = '3D-G02'), resetLoadingElement(loadDiagnosticText('3D-G02')))
-          : stageMessage.code === 'gpu-restored'
-            ? (currentLoadCode = '')
-            : // 主题贴图挂了会静默退回基色：提示一次「已使用基础外观」，但不挡住画面。
-              stageMessage.code === 'material-warning' && (currentLoadCode = '3D-M01')
+      applyStageGpuHint(loadingElement, stageMessage.code)
+      stageMessage.code === 'gpu-lost'
+        ? ((currentLoadCode = '3D-G02'), resetLoadingElement(loadDiagnosticText('3D-G02')))
+        : stageMessage.code === 'gpu-restored'
+          ? (currentLoadCode = '')
+          : // 主题贴图挂了会静默退回基色：提示一次「已使用基础外观」，但不挡住画面。
+            stageMessage.code === 'material-warning' && (currentLoadCode = '3D-M01')
       return
     }
     if (
@@ -2154,13 +2171,18 @@ export function mountInteraction3d(
           cameraSourceConfigured(cameraCandidate),
       )
       if (cameraConfig && runtimeContext.openCameraPreview && openCameraPreviewId !== stageMessage.id) {
-        closeCameraPreview(), closeVacuumPopup(), (openCameraPreviewId = stageMessage.id)
+        closeCameraPreview()
+        closeVacuumPopup()
+        openCameraPreviewId = stageMessage.id
         const cameraExtras = createDeviceExtrasController('camera', cameraConfig, false)
         try {
           const openedCameraPreview = runtimeContext.openCameraPreview(
             cameraConfig,
             () => {
-              cameraExtras?.dispose(), (cameraPreview = null), (openCameraPreviewId = ''), dismissFocus()
+              cameraExtras?.dispose()
+              cameraPreview = null
+              openCameraPreviewId = ''
+              dismissFocus()
             },
             {
               extrasHost: cameraExtras?.host,
@@ -2182,7 +2204,8 @@ export function mountInteraction3d(
           else cameraExtras?.dispose()
           cameraPreview = openedCameraPreview
         } catch (cameraPreviewError) {
-          cameraExtras?.dispose(), (openCameraPreviewId = '')
+          cameraExtras?.dispose()
+          openCameraPreviewId = ''
           throw cameraPreviewError
         }
       }
@@ -2203,13 +2226,17 @@ export function mountInteraction3d(
           vacuumCandidate.entityId,
       )
       if (vacuumPopupConfig && runtimeContext.openVacuumDetails && openVacuumPopupId !== stageMessage.id) {
-        closeVacuumPopup(), (openVacuumPopupId = stageMessage.id)
+        closeVacuumPopup()
+        openVacuumPopupId = stageMessage.id
         const vacuumExtras = createDeviceExtrasController('vacuum', vacuumPopupConfig, false)
         try {
           const openedVacuumPopup = runtimeContext.openVacuumDetails(
             vacuumPopupConfig,
             () => {
-              vacuumExtras?.dispose(), (vacuumPopup = null), (openVacuumPopupId = ''), dismissFocus()
+              vacuumExtras?.dispose()
+              vacuumPopup = null
+              openVacuumPopupId = ''
+              dismissFocus()
             },
             {
               states: getCurrentStates(),
@@ -2229,7 +2256,8 @@ export function mountInteraction3d(
           else vacuumExtras?.dispose()
           vacuumPopup = openedVacuumPopup
         } catch (vacuumPreviewError) {
-          vacuumExtras?.dispose(), (openVacuumPopupId = '')
+          vacuumExtras?.dispose()
+          openVacuumPopupId = ''
           throw vacuumPreviewError
         }
       }
@@ -2260,11 +2288,11 @@ export function mountInteraction3d(
         return
       try {
         if (!runtimeContext.runVacuumRoom) throw new Error('清扫操作入口尚未准备好，请刷新页面。')
-        await runtimeContext.runVacuumRoom(vacuumShortcutConfig),
-          postToStageFrame({
-            type: 'vacuum-room-result',
-            id: stageMessage.id,
-          })
+        await runtimeContext.runVacuumRoom(vacuumShortcutConfig)
+        postToStageFrame({
+          type: 'vacuum-room-result',
+          id: stageMessage.id,
+        })
       } catch (roomError: any) {
         postToStageFrame({
           type: 'vacuum-room-result',
@@ -2275,71 +2303,71 @@ export function mountInteraction3d(
     }
     if (stageMessage.type === 'focus-state' && !isEditing && !runtimeContext.editable) {
       const isFocusSelectionKnown = isAuthorized && isScenePresented && isKnownSelectionId(stageMessage.id)
-      ;(activeCameraSelectionId = isFocusSelectionKnown && stageMessage.active === true ? stageMessage.id : ''),
-        (activeVacuumSelectionId =
-          isFocusSelectionKnown &&
-          (stageMessage.active === true || stageMessage.panelOpen === true) &&
-          stageMessage.id?.startsWith('vacuum:')
-            ? stageMessage.id
-            : ''),
-        openCameraPreviewId && openCameraPreviewId !== activeCameraSelectionId && closeCameraPreview(),
-        openVacuumPopupId && openVacuumPopupId !== activeVacuumSelectionId && closeVacuumPopup(),
-        (isFocusPanelOpen = isFocusSelectionKnown && stageMessage.panelOpen === true),
-        setFocusActive(isVacuumPopupOpen || (isFocusSelectionKnown && stageMessage.active === true))
+      activeCameraSelectionId = isFocusSelectionKnown && stageMessage.active === true ? stageMessage.id : ''
+      activeVacuumSelectionId =
+        isFocusSelectionKnown &&
+        (stageMessage.active === true || stageMessage.panelOpen === true) &&
+        stageMessage.id?.startsWith('vacuum:')
+          ? stageMessage.id
+          : ''
+      openCameraPreviewId && openCameraPreviewId !== activeCameraSelectionId && closeCameraPreview()
+      openVacuumPopupId && openVacuumPopupId !== activeVacuumSelectionId && closeVacuumPopup()
+      isFocusPanelOpen = isFocusSelectionKnown && stageMessage.panelOpen === true
+      setFocusActive(isVacuumPopupOpen || (isFocusSelectionKnown && stageMessage.active === true))
     }
-    stageMessage.type === 'model-metadata' && ((componentMetadata = stageMessage.metadata), onReady(componentMetadata)),
-      stageMessage.type === 'ready' &&
-        (isStageReady &&
-          reportRuntimeLifecycle('stage-ready-repeat', {
-            loadSequence: reloadGeneration,
-          }),
-        (supportsStatePatches = stageMessage.statePatches === true),
-        stateRevision.invalidate(),
-        (lastConfigJson = ''),
-        (lastSentConfigPayload = null),
-        (hasLoadFailed = false),
-        (isStageReady = true),
-        (componentMetadata = stageMessage.metadata),
-        (defaultCamera = stageMessage.metadata?.camera),
+    stageMessage.type === 'model-metadata' && ((componentMetadata = stageMessage.metadata), onReady(componentMetadata))
+    stageMessage.type === 'ready' &&
+      (isStageReady &&
+        reportRuntimeLifecycle('stage-ready-repeat', {
+          loadSequence: reloadGeneration,
+        }),
+      (supportsStatePatches = stageMessage.statePatches === true),
+      stateRevision.invalidate(),
+      (lastConfigJson = ''),
+      (lastSentConfigPayload = null),
+      (hasLoadFailed = false),
+      (isStageReady = true),
+      (componentMetadata = stageMessage.metadata),
+      (defaultCamera = stageMessage.metadata?.camera),
+      (activeCamera =
+        componentProperties.floorCameras?.[componentProperties.floorSelection] ||
+        componentProperties.camera ||
+        defaultCamera),
+      sendConfigUpdate(),
+      publishWeatherAtmosphere(true),
+      isPreviewSuspended && refreshActivityState(true),
+      void coverMemoryClient.load(true),
+      onReady(stageMessage.metadata))
+    stageMessage.type === 'presented' &&
+      stageMessage.configId === configIdCounter &&
+      isReloadPending &&
+      ((isReloadPending = false),
+      isScenePresented ||
+        ((isScenePresented = true),
+        (defaultCamera = stageMessage.camera || defaultCamera),
         (activeCamera =
           componentProperties.floorCameras?.[componentProperties.floorSelection] ||
           componentProperties.camera ||
           defaultCamera),
-        sendConfigUpdate(),
+        clearTimeout(loadingTimeoutId),
+        resetLoadingElement(''),
+        hostElement.classList.remove('is-loading', 'is-load-error'),
+        hostElement.classList.add('is-ready', 'is-handoff-reveal'),
+        clearTimeout(handoffRevealTimeoutId),
+        (handoffRevealTimeoutId = setTimeout(() => {
+          handoffRevealTimeoutId = null
+          hostElement.classList.remove('is-handoff-reveal')
+        }, 260)),
+        hostElement.setAttribute('aria-busy', 'false'),
         publishWeatherAtmosphere(true),
-        isPreviewSuspended && refreshActivityState(true),
-        void coverMemoryClient.load(true),
-        onReady(stageMessage.metadata)),
-      stageMessage.type === 'presented' &&
-        stageMessage.configId === configIdCounter &&
-        isReloadPending &&
-        ((isReloadPending = false),
-        isScenePresented ||
-          ((isScenePresented = true),
-          (defaultCamera = stageMessage.camera || defaultCamera),
-          (activeCamera =
-            componentProperties.floorCameras?.[componentProperties.floorSelection] ||
-            componentProperties.camera ||
-            defaultCamera),
-          clearTimeout(loadingTimeoutId),
-          resetLoadingElement(''),
-          hostElement.classList.remove('is-loading', 'is-load-error'),
-          hostElement.classList.add('is-ready', 'is-handoff-reveal'),
-          clearTimeout(handoffRevealTimeoutId),
-          (handoffRevealTimeoutId = setTimeout(() => {
-            handoffRevealTimeoutId = null
-            hostElement.classList.remove('is-handoff-reveal')
-          }, 260)),
-          hostElement.setAttribute('aria-busy', 'false'),
-          publishWeatherAtmosphere(true),
-          onPresented()),
-        (hasPresentedStage = true),
-        refreshActivityState()),
-      stageMessage.type === 'error' &&
-        failSceneLoad(
-          stageMessage.message,
-          typeof stageMessage.code === 'string' && stageMessage.code.startsWith('3D-') ? stageMessage.code : '3D-D01',
-        )
+        onPresented()),
+      (hasPresentedStage = true),
+      refreshActivityState())
+    stageMessage.type === 'error' &&
+      failSceneLoad(
+        stageMessage.message,
+        typeof stageMessage.code === 'string' && stageMessage.code.startsWith('3D-') ? stageMessage.code : '3D-D01',
+      )
     const isRangeEditorAvailable =
       isAuthorized &&
       isScenePresented &&
@@ -2360,8 +2388,8 @@ export function mountInteraction3d(
                 ? structuredClone(stageMessage.sharedLightRanges)
                 : (pendingRangeRequestEntry.sharedBase ?? null),
             )
-          : pendingRangeRequestEntry.reject(new Error(stageMessage.error || '照射范围编辑未能打开。'))),
-        setRangeEditingState(stageMessage.active === true && !stageMessage.error, stageMessage.error || '')
+          : pendingRangeRequestEntry.reject(new Error(stageMessage.error || '照射范围编辑未能打开。')))
+      setRangeEditingState(stageMessage.active === true && !stageMessage.error, stageMessage.error || '')
     }
     if (
       (stageMessage.type === 'range-overrides' &&
@@ -2614,7 +2642,8 @@ export function mountInteraction3d(
           })
         }
       } finally {
-        clearTimeout(controlTimeoutId), activeRequestsSet.delete(controlAbortController)
+        clearTimeout(controlTimeoutId)
+        activeRequestsSet.delete(controlAbortController)
       }
     }
   }
@@ -2635,9 +2664,9 @@ export function mountInteraction3d(
     weatherGroundQuad = nextGroundQuad
     weatherEffects?.setGround?.(nextGroundQuad)
   }
-  window.addEventListener('message', onStageMessage),
-    window.addEventListener('pointerdown', handleDocumentClickAway),
-    window.addEventListener('keydown', handleDocumentKeyDown)
+  window.addEventListener('message', onStageMessage)
+  window.addEventListener('pointerdown', handleDocumentClickAway)
+  window.addEventListener('keydown', handleDocumentKeyDown)
   const listenerTarget = typeof document.addEventListener === 'function' ? document : window
   listenerTarget.addEventListener('hb-i3d-preview-scope', syncPreviewSuspension)
   const activityEventNames = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel', 'keydown', 'keyup'],
@@ -2647,15 +2676,15 @@ export function mountInteraction3d(
     }
   for (const activityEventName of activityEventNames)
     listenerTarget.addEventListener(activityEventName, handleActivityInput, activityListenerOptions)
-  listenerTarget.addEventListener('visibilitychange', handleVisibilityChange),
-    listenerTarget.addEventListener('transitionend', handleVisibilityChange, true),
-    listenerTarget.addEventListener('animationend', handleVisibilityChange, true),
-    window.addEventListener('pagehide', handlePageHide),
-    window.addEventListener('pageshow', handlePageShow),
-    // Page Lifecycle：`freeze` / `resume` 不在 lib.dom 的 DocumentEventMap 里，走 EventTarget 的字符串重载注册。
-    (listenerTarget as EventTarget).addEventListener('freeze', handlePageFreeze),
-    (listenerTarget as EventTarget).addEventListener('resume', handlePageResume),
-    window.addEventListener('blur', releaseHeldInput)
+  listenerTarget.addEventListener('visibilitychange', handleVisibilityChange)
+  listenerTarget.addEventListener('transitionend', handleVisibilityChange, true)
+  listenerTarget.addEventListener('animationend', handleVisibilityChange, true)
+  window.addEventListener('pagehide', handlePageHide)
+  window.addEventListener('pageshow', handlePageShow)
+  // Page Lifecycle：`freeze` / `resume` 不在 lib.dom 的 DocumentEventMap 里，走 EventTarget 的字符串重载注册。
+  ;(listenerTarget as EventTarget).addEventListener('freeze', handlePageFreeze)
+  ;(listenerTarget as EventTarget).addEventListener('resume', handlePageResume)
+  window.addEventListener('blur', releaseHeldInput)
   const intersectionObserver =
     typeof IntersectionObserver > 'u'
       ? null
@@ -2683,7 +2712,8 @@ export function mountInteraction3d(
         ancestorChain.every((ancestor, ancestorIndex) => ancestor === observedAncestorList[ancestorIndex])
       )
     ) {
-      ;(observedAncestorList = ancestorChain), mutationObserver?.disconnect()
+      observedAncestorList = ancestorChain
+      mutationObserver?.disconnect()
       for (const observedAncestor of ancestorChain)
         mutationObserver?.observe(observedAncestor, {
           attributes: true,
@@ -2697,7 +2727,8 @@ export function mountInteraction3d(
     typeof MutationObserver > 'u'
       ? null
       : new MutationObserver(() => {
-          observeVisibilityAncestors(), updatePresentationLayout()
+          observeVisibilityAncestors()
+          updatePresentationLayout()
         })
   observeVisibilityAncestors()
   let lastLayoutJson = '',
@@ -2710,10 +2741,10 @@ export function mountInteraction3d(
     const scaleX = hostElement.clientWidth / hostBounds.width,
       scaleY =
         hostElement.clientHeight > 0 && hostBounds.height > 0 ? hostElement.clientHeight / hostBounds.height : scaleX
-    ;(stageFrameElement.style.width = hostBounds.width + 'px'),
-      (stageFrameElement.style.height = hostBounds.height + 'px'),
-      (stageFrameElement.style.transform =
-        scaleX === scaleY ? 'scale(' + scaleX + ')' : 'scale(' + scaleX + ',' + scaleY + ')')
+    stageFrameElement.style.width = hostBounds.width + 'px'
+    stageFrameElement.style.height = hostBounds.height + 'px'
+    stageFrameElement.style.transform =
+      scaleX === scaleY ? 'scale(' + scaleX + ')' : 'scale(' + scaleX + ',' + scaleY + ')'
     const layoutSource =
         componentProperties.layoutMode === 'fill' ? runtimeContext.document?.canvas : componentDescriptor.position,
       layoutScale =
@@ -2733,11 +2764,11 @@ export function mountInteraction3d(
           (Number.isFinite(layoutHeight) && layoutHeight > 0 ? layoutHeight : hostElement.clientHeight || 1) /
           safeContentScale,
       }
-    ;(presentationLayout = layoutPayload),
-      popupLayoutPreview?.resize(),
-      focusDevicePopup?.resize(),
-      vacuumPopup?.updateLayout?.(),
-      cameraPreview?.updateLayout?.()
+    presentationLayout = layoutPayload
+    popupLayoutPreview?.resize()
+    focusDevicePopup?.resize()
+    vacuumPopup?.updateLayout?.()
+    cameraPreview?.updateLayout?.()
     const layoutJson = JSON.stringify(layoutPayload)
     ;(forceUpdate === true || layoutJson !== lastLayoutJson) &&
       ((lastLayoutJson = layoutJson), postToStageFrame(layoutPayload))
@@ -2748,63 +2779,63 @@ export function mountInteraction3d(
     isHostVisible: () => isHostActuallyVisible() || (isAuthorized && canPrewarmStage() && !document.hidden),
   })
   const hostResizeObserver = new ResizeObserver(updatePresentationLayout)
-  hostResizeObserver.observe(hostElement),
-    window.addEventListener('resize', updatePresentationLayout),
-    syncPreviewSuspension(),
-    reloadStageFrame()
+  hostResizeObserver.observe(hostElement)
+  window.addEventListener('resize', updatePresentationLayout)
+  syncPreviewSuspension()
+  reloadStageFrame()
   const initialLayoutFrameId = requestAnimationFrame(updatePresentationLayout),
     runtimeHandle = () => {
       if (!isDisposed) {
-        closePopupLayoutPreview(),
-          (hasPresentedStage = false),
-          refreshActivityState(true),
-          setFocusActive(false),
-          closeCameraPreview(),
-          closeVacuumPopup(),
-          lightStream?.dispose(),
-          coverMemoryClient.dispose(),
-          securityAlarmOverlay?.dispose(),
-          (securityAlarmOverlay = null),
-          weatherPreview.dispose(),
-          weatherEffects?.dispose(),
-          (weatherEffects = null),
-          (weatherGroundQuad = null),
-          editSubscribersSet.clear(),
-          (isRangeEditing = false),
-          hostElement.classList.remove('is-range-editing'),
-          (isNavigationEditing = false),
-          hostElement.classList.remove('is-navigation-editing'),
-          (isDisposed = true),
-          clearTimeout(loadingTimeoutId),
-          stageFrameRetryTimeoutId != null && clearTimeout(stageFrameRetryTimeoutId),
-          cancelAnimationFrame(initialLayoutFrameId),
-          hostResizeObserver.disconnect(),
-          intersectionObserver?.disconnect(),
-          mutationObserver?.disconnect(),
-          rejectPendingEdits('户型画面已关闭，请重新调整。'),
-          rejectPendingRangeRequests('户型画面已关闭，请重新调整照射范围。'),
-          window.removeEventListener('resize', updatePresentationLayout),
-          window.removeEventListener('message', onStageMessage),
-          window.removeEventListener('pointerdown', handleDocumentClickAway),
-          window.removeEventListener('keydown', handleDocumentKeyDown)
+        closePopupLayoutPreview()
+        hasPresentedStage = false
+        refreshActivityState(true)
+        setFocusActive(false)
+        closeCameraPreview()
+        closeVacuumPopup()
+        lightStream?.dispose()
+        coverMemoryClient.dispose()
+        securityAlarmOverlay?.dispose()
+        securityAlarmOverlay = null
+        weatherPreview.dispose()
+        weatherEffects?.dispose()
+        weatherEffects = null
+        weatherGroundQuad = null
+        editSubscribersSet.clear()
+        isRangeEditing = false
+        hostElement.classList.remove('is-range-editing')
+        isNavigationEditing = false
+        hostElement.classList.remove('is-navigation-editing')
+        isDisposed = true
+        clearTimeout(loadingTimeoutId)
+        stageFrameRetryTimeoutId != null && clearTimeout(stageFrameRetryTimeoutId)
+        cancelAnimationFrame(initialLayoutFrameId)
+        hostResizeObserver.disconnect()
+        intersectionObserver?.disconnect()
+        mutationObserver?.disconnect()
+        rejectPendingEdits('户型画面已关闭，请重新调整。')
+        rejectPendingRangeRequests('户型画面已关闭，请重新调整照射范围。')
+        window.removeEventListener('resize', updatePresentationLayout)
+        window.removeEventListener('message', onStageMessage)
+        window.removeEventListener('pointerdown', handleDocumentClickAway)
+        window.removeEventListener('keydown', handleDocumentKeyDown)
         for (const removedEventName of activityEventNames)
           listenerTarget.removeEventListener(removedEventName, handleActivityInput, activityListenerOptions)
-        listenerTarget.removeEventListener('visibilitychange', handleVisibilityChange),
-          listenerTarget.removeEventListener('hb-i3d-preview-scope', syncPreviewSuspension),
-          listenerTarget.removeEventListener('transitionend', handleVisibilityChange, true),
-          listenerTarget.removeEventListener('animationend', handleVisibilityChange, true),
-          window.removeEventListener('pagehide', handlePageHide),
-          window.removeEventListener('pageshow', handlePageShow),
-          (listenerTarget as EventTarget).removeEventListener('freeze', handlePageFreeze),
-          (listenerTarget as EventTarget).removeEventListener('resume', handlePageResume),
-          stageFrameMountGate?.dispose(),
-          graphicsRecovery.dispose(),
-          window.removeEventListener('blur', releaseHeldInput),
-          activeRequestsSet.forEach((abortedRequest) => abortedRequest.abort('lifecycle')),
-          (stageFrameElement.hidden = true),
-          (stageFrameElement.style.pointerEvents = 'none'),
-          hostElement.replaceChildren(stageFrameElement),
-          void disposeStageFrameElement(stageFrameElement).finally(() => stageFrameElement.remove())
+        listenerTarget.removeEventListener('visibilitychange', handleVisibilityChange)
+        listenerTarget.removeEventListener('hb-i3d-preview-scope', syncPreviewSuspension)
+        listenerTarget.removeEventListener('transitionend', handleVisibilityChange, true)
+        listenerTarget.removeEventListener('animationend', handleVisibilityChange, true)
+        window.removeEventListener('pagehide', handlePageHide)
+        window.removeEventListener('pageshow', handlePageShow)
+        ;(listenerTarget as EventTarget).removeEventListener('freeze', handlePageFreeze)
+        ;(listenerTarget as EventTarget).removeEventListener('resume', handlePageResume)
+        stageFrameMountGate?.dispose()
+        graphicsRecovery.dispose()
+        window.removeEventListener('blur', releaseHeldInput)
+        activeRequestsSet.forEach((abortedRequest) => abortedRequest.abort('lifecycle'))
+        stageFrameElement.hidden = true
+        stageFrameElement.style.pointerEvents = 'none'
+        hostElement.replaceChildren(stageFrameElement)
+        void disposeStageFrameElement(stageFrameElement).finally(() => stageFrameElement.remove())
       }
     }
   return (
@@ -2838,43 +2869,43 @@ export function mountInteraction3d(
         lastNumberFormatsJson = ''
         focusDevicePopup?.refreshExtras?.()
       }
-      ;(componentDescriptor = nextDescriptor),
-        isEditing && nextEditing && nextEditing.module === 'security'
-          ? ((editingModuleKind = 'security'),
-            // 烟雾/水浸/天然气各自为 securityKind，不能收敛成 alarm
-            (editingSecurityKind = ['camera', 'presence', 'lock', 'window', 'moisture', 'smoke', 'gas'].includes(
-              nextEditing.securityKind,
-            )
-              ? nextEditing.securityKind
-              : ''),
-            (editingVacuumId = ''))
-          : isEditing &&
-            nextEditing &&
-            [
-              'light',
-              'climate',
-              'bath-heater',
-              'heating-boiler',
-              'fan',
-              'exhaust-fan',
-              'purifier',
-              'water-heater',
-              'airer',
-              'cover',
-              'window-opener',
-              'door-opener',
-              'nas',
-              ...MEDIA_DEVICE_KINDS,
-              'speaker',
-              'vacuum',
-              'vacuum-shortcut',
-              'temperature-humidity',
-              ...GENERIC_DEVICE_KINDS,
-            ].includes(nextEditing.module) &&
-            ((editingModuleKind = nextEditing.module),
-            (editingSecurityKind = ''),
-            (editingVacuumId = editingModuleKind === 'vacuum-shortcut' ? String(nextEditing.vacuumId || '') : '')),
-        isEditing && nextEditing && (showAllLabels = nextEditing.showAllLabels === true)
+      componentDescriptor = nextDescriptor
+      isEditing && nextEditing && nextEditing.module === 'security'
+        ? ((editingModuleKind = 'security'),
+          // 烟雾/水浸/天然气各自为 securityKind，不能收敛成 alarm
+          (editingSecurityKind = ['camera', 'presence', 'lock', 'window', 'moisture', 'smoke', 'gas'].includes(
+            nextEditing.securityKind,
+          )
+            ? nextEditing.securityKind
+            : ''),
+          (editingVacuumId = ''))
+        : isEditing &&
+          nextEditing &&
+          [
+            'light',
+            'climate',
+            'bath-heater',
+            'heating-boiler',
+            'fan',
+            'exhaust-fan',
+            'purifier',
+            'water-heater',
+            'airer',
+            'cover',
+            'window-opener',
+            'door-opener',
+            'nas',
+            ...MEDIA_DEVICE_KINDS,
+            'speaker',
+            'vacuum',
+            'vacuum-shortcut',
+            'temperature-humidity',
+            ...GENERIC_DEVICE_KINDS,
+          ].includes(nextEditing.module) &&
+          ((editingModuleKind = nextEditing.module),
+          (editingSecurityKind = ''),
+          (editingVacuumId = editingModuleKind === 'vacuum-shortcut' ? String(nextEditing.vacuumId || '') : ''))
+      isEditing && nextEditing && (showAllLabels = nextEditing.showAllLabels === true)
       // 弹窗位置调整期间，配置面板的每次刷新都会带着当前设备 id 调 update：
       // 目标设备没换就保持拖拽态（否则拖完一次就被收掉），换设备 / 换楼层才结束调整。
       const popupEditingTargetMatches =
@@ -2905,54 +2936,55 @@ export function mountInteraction3d(
           ),
         ),
         previousFloorSelection = componentProperties.floorSelection
-      ;(componentProperties = structuredClone(nextProperties)),
-        (selectedId = nextSelectedId),
-        configureStateSubscriptions(),
-        syncBackgroundHidden(),
-        cameraPreview?.updateLayout?.(),
-        vacuumPopup?.updateLayout?.(),
-        focusDevicePopup?.refreshExtras?.(),
-        cameraPreview &&
-          (previousFloorSelection !== componentProperties.floorSelection ||
-            previousCameraPreviewJson !==
-              JSON.stringify(
-                (componentProperties.security?.cameras || []).find(
-                  (refreshedCameraCandidate: any) => 'camera:' + refreshedCameraCandidate.id === openCameraPreviewId,
-                ),
-              )) &&
-          dismissFocus(true),
-        vacuumPopup &&
-          (previousFloorSelection !== componentProperties.floorSelection ||
-            previousVacuumPopupJson !==
-              JSON.stringify(
-                (componentProperties.devices?.vacuums || []).find(
-                  (refreshedVacuumCandidate: any) => 'vacuum:' + refreshedVacuumCandidate.id === openVacuumPopupId,
-                ),
-              )) &&
-          dismissFocus(true),
-        isViewEditing &&
-          (previousSceneId !== componentProperties.sceneId ||
-            previousLightingMode !==
-              normalizeInteraction3dLightingMode(
-                componentProperties.lightingMode,
-                componentProperties.lightingModeVersion,
-              ) ||
-            previousCameraJson !== JSON.stringify(componentProperties.camera)) &&
-          ((isViewEditing = false),
-          (activeCamera =
-            componentProperties.floorCameras?.[componentProperties.floorSelection] ||
-            componentProperties.camera ||
-            defaultCamera),
-          hostElement.classList.remove('is-view-editing'),
-          (stageFrameElement.style.pointerEvents = 'none')),
-        isNavigationEditing && previousSceneId !== componentProperties.sceneId && setNavigationEditingState(false),
-        previousSceneId !== componentProperties.sceneId ||
-        previousLightingMode !==
-          normalizeInteraction3dLightingMode(componentProperties.lightingMode, componentProperties.lightingModeVersion)
-          ? reloadStageFrame(previousSceneId !== componentProperties.sceneId ? 'load-scene-change' : 'load-mode-change')
-          : sendConfigUpdate(),
-        // 天气绑定变了立刻重建/更新特效层，不等下一次 HA 状态推送或可见性变化
-        syncWeatherEffects()
+      // 只做浅拷贝承接顶层的可变写入（如 lightRegionOverrides 重赋值），避免每次状态刷新都整树 structuredClone。
+      componentProperties = { ...(nextProperties || {}) }
+      selectedId = nextSelectedId
+      configureStateSubscriptions()
+      syncBackgroundHidden()
+      cameraPreview?.updateLayout?.()
+      vacuumPopup?.updateLayout?.()
+      focusDevicePopup?.refreshExtras?.()
+      cameraPreview &&
+        (previousFloorSelection !== componentProperties.floorSelection ||
+          previousCameraPreviewJson !==
+            JSON.stringify(
+              (componentProperties.security?.cameras || []).find(
+                (refreshedCameraCandidate: any) => 'camera:' + refreshedCameraCandidate.id === openCameraPreviewId,
+              ),
+            )) &&
+        dismissFocus(true)
+      vacuumPopup &&
+        (previousFloorSelection !== componentProperties.floorSelection ||
+          previousVacuumPopupJson !==
+            JSON.stringify(
+              (componentProperties.devices?.vacuums || []).find(
+                (refreshedVacuumCandidate: any) => 'vacuum:' + refreshedVacuumCandidate.id === openVacuumPopupId,
+              ),
+            )) &&
+        dismissFocus(true)
+      isViewEditing &&
+        (previousSceneId !== componentProperties.sceneId ||
+          previousLightingMode !==
+            normalizeInteraction3dLightingMode(
+              componentProperties.lightingMode,
+              componentProperties.lightingModeVersion,
+            ) ||
+          previousCameraJson !== JSON.stringify(componentProperties.camera)) &&
+        ((isViewEditing = false),
+        (activeCamera =
+          componentProperties.floorCameras?.[componentProperties.floorSelection] ||
+          componentProperties.camera ||
+          defaultCamera),
+        hostElement.classList.remove('is-view-editing'),
+        (stageFrameElement.style.pointerEvents = 'none'))
+      isNavigationEditing && previousSceneId !== componentProperties.sceneId && setNavigationEditingState(false)
+      previousSceneId !== componentProperties.sceneId ||
+      previousLightingMode !==
+        normalizeInteraction3dLightingMode(componentProperties.lightingMode, componentProperties.lightingModeVersion)
+        ? reloadStageFrame(previousSceneId !== componentProperties.sceneId ? 'load-scene-change' : 'load-mode-change')
+        : sendConfigUpdate()
+      // 天气绑定变了立刻重建/更新特效层，不等下一次 HA 状态推送或可见性变化
+      syncWeatherEffects()
     }),
     (runtimeHandle.previewLockMotion = (lockEntityId: any, shouldOpen = true) =>
       isDisposed || !isEditing || editingModuleKind !== 'security' || editingSecurityKind !== 'lock' || !lockEntityId
@@ -2989,20 +3021,20 @@ export function mountInteraction3d(
     }),
     /** 关闭配置窗口收尾：不销毁运行时，只撤销本次编辑留下的临时状态（隐藏页面、关编辑器、拒请求、松开输入、重置取景） */
     (runtimeHandle.resetPreviewSession = () => {
-      runtimeHandle.setPageVisible(false),
-        runtimeHandle.closeRangeEditor(),
-        rejectPendingEdits('配置窗口已关闭。'),
-        rejectPendingRangeRequests('配置窗口已关闭。'),
-        activeRequestsSet.forEach((activeRequest) => activeRequest.abort()),
-        releaseHeldInput(),
-        closePopupLayoutPreview(),
-        (isPopupEditing = false),
-        hostElement.classList.remove('is-popup-editing'),
-        (isViewEditing = false),
-        hostElement.classList.remove('is-view-editing'),
-        (lastConfigJson = ''),
-        (lastSentConfigPayload = null),
-        (pendingResetPreviewSession = true)
+      runtimeHandle.setPageVisible(false)
+      runtimeHandle.closeRangeEditor()
+      rejectPendingEdits('配置窗口已关闭。')
+      rejectPendingRangeRequests('配置窗口已关闭。')
+      activeRequestsSet.forEach((activeRequest) => activeRequest.abort())
+      releaseHeldInput()
+      closePopupLayoutPreview()
+      isPopupEditing = false
+      hostElement.classList.remove('is-popup-editing')
+      isViewEditing = false
+      hostElement.classList.remove('is-view-editing')
+      lastConfigJson = ''
+      lastSentConfigPayload = null
+      pendingResetPreviewSession = true
     }),
     /** 借用的宿主元素：配置预览会把 `header` / 面板骨架临时挂到这里。编辑器页挂载的是 `<dialog open>`，正好能就地切成配置弹窗（`is-borrowed-editor`）。 */
     Object.defineProperty(runtimeHandle, 'editorPreviewHost', {
@@ -3054,62 +3086,62 @@ export function mountInteraction3d(
         previewComponent = previewOptions.component || componentDescriptor,
         savedPointerEvents = hostElement.style.pointerEvents
       let isSessionClosed = false
-      viewportElement?.setAttribute?.('data-i3d-preview-scope', ''),
-        // 编辑器里非编辑态会禁用 iframe 指针事件；借来当配置预览时要能点。
-        (hostElement.style.pointerEvents = ''),
-        (componentDescriptor = previewComponent),
-        (componentProperties = structuredClone(previewComponent.properties || {})),
-        (selectedId = previewOptions.selectedId || ''),
-        (isEditing = true),
-        (editingModuleKind = previewOptions.editingModule || 'light'),
-        (editingSecurityKind = previewOptions.editingSecurityKind || ''),
-        (editingVacuumId = previewOptions.editingVacuumId || ''),
-        (showAllLabels = previewOptions.showAllLabels === true),
-        (isRangeEditorOnly = previewOptions.rangeEditorOnly === true),
-        (onEdit = previewOptions.onEdit || (() => {})),
-        (onReady = previewOptions.onReady || (() => {})),
-        (onStatesUpdate = previewOptions.onStates || null),
-        (onPresented = previewOptions.onPresented || (() => {})),
-        (onLoadError = previewOptions.onLoadError || (() => {})),
-        (onFocusChange = previewOptions.onFocusChange || (() => {})),
-        configureStateSubscriptions(),
-        // 借画面预览会换一套组件属性，天气实体可能完全没绑 / 绑的是别的实体；必须重新同步
-        syncWeatherEffects(),
-        syncBackgroundHidden(),
-        (lastConfigJson = ''),
-        (lastSentConfigPayload = null),
-        (pendingResetPreviewSession = true),
-        sendConfigUpdate()
+      viewportElement?.setAttribute?.('data-i3d-preview-scope', '')
+      // 编辑器里非编辑态会禁用 iframe 指针事件；借来当配置预览时要能点。
+      hostElement.style.pointerEvents = ''
+      componentDescriptor = previewComponent
+      componentProperties = structuredClone(previewComponent.properties || {})
+      selectedId = previewOptions.selectedId || ''
+      isEditing = true
+      editingModuleKind = previewOptions.editingModule || 'light'
+      editingSecurityKind = previewOptions.editingSecurityKind || ''
+      editingVacuumId = previewOptions.editingVacuumId || ''
+      showAllLabels = previewOptions.showAllLabels === true
+      isRangeEditorOnly = previewOptions.rangeEditorOnly === true
+      onEdit = previewOptions.onEdit || (() => {})
+      onReady = previewOptions.onReady || (() => {})
+      onStatesUpdate = previewOptions.onStates || null
+      onPresented = previewOptions.onPresented || (() => {})
+      onLoadError = previewOptions.onLoadError || (() => {})
+      onFocusChange = previewOptions.onFocusChange || (() => {})
+      configureStateSubscriptions()
+      // 借画面预览会换一套组件属性，天气实体可能完全没绑 / 绑的是别的实体；必须重新同步
+      syncWeatherEffects()
+      syncBackgroundHidden()
+      lastConfigJson = ''
+      lastSentConfigPayload = null
+      pendingResetPreviewSession = true
+      sendConfigUpdate()
       return () => {
         if (isSessionClosed) return
         isSessionClosed = true
-        ;(componentDescriptor = savedSession.component),
-          (componentProperties = savedSession.properties),
-          (isEditing = savedSession.isEditing),
-          (editingModuleKind = savedSession.editingModuleKind),
-          (editingSecurityKind = savedSession.editingSecurityKind),
-          (editingVacuumId = savedSession.editingVacuumId),
-          (showAllLabels = savedSession.showAllLabels),
-          (isRangeEditorOnly = savedSession.isRangeEditorOnly),
-          (selectedId = savedSession.selectedId),
-          (onEdit = savedSession.onEdit),
-          (onReady = savedSession.onReady),
-          (onStatesUpdate = savedSession.onStatesUpdate),
-          (onPresented = savedSession.onPresented),
-          (onLoadError = savedSession.onLoadError),
-          (onFocusChange = savedSession.onFocusChange),
-          (isPopupEditing = false),
-          hostElement.classList.remove('is-popup-editing'),
-          (hostElement.style.pointerEvents = savedPointerEvents),
-          viewportElement?.removeAttribute?.('data-i3d-preview-scope'),
-          configureStateSubscriptions(),
-          // 归还画面：天气层要跟着恢复成宿主自己的绑定（对应上面开场的同步）。
-          syncWeatherEffects(),
-          syncBackgroundHidden(),
-          (lastConfigJson = ''),
-          (lastSentConfigPayload = null),
-          (pendingResetPreviewSession = true),
-          sendConfigUpdate()
+        componentDescriptor = savedSession.component
+        componentProperties = savedSession.properties
+        isEditing = savedSession.isEditing
+        editingModuleKind = savedSession.editingModuleKind
+        editingSecurityKind = savedSession.editingSecurityKind
+        editingVacuumId = savedSession.editingVacuumId
+        showAllLabels = savedSession.showAllLabels
+        isRangeEditorOnly = savedSession.isRangeEditorOnly
+        selectedId = savedSession.selectedId
+        onEdit = savedSession.onEdit
+        onReady = savedSession.onReady
+        onStatesUpdate = savedSession.onStatesUpdate
+        onPresented = savedSession.onPresented
+        onLoadError = savedSession.onLoadError
+        onFocusChange = savedSession.onFocusChange
+        isPopupEditing = false
+        hostElement.classList.remove('is-popup-editing')
+        hostElement.style.pointerEvents = savedPointerEvents
+        viewportElement?.removeAttribute?.('data-i3d-preview-scope')
+        configureStateSubscriptions()
+        // 归还画面：天气层要跟着恢复成宿主自己的绑定（对应上面开场的同步）。
+        syncWeatherEffects()
+        syncBackgroundHidden()
+        lastConfigJson = ''
+        lastSentConfigPayload = null
+        pendingResetPreviewSession = true
+        sendConfigUpdate()
       }
     }),
     (runtimeHandle.closePopupLayoutPreview = closePopupLayoutPreview),
@@ -3200,16 +3232,17 @@ export function mountInteraction3d(
       const rangeRequestId = 'range-' + ++requestIdCounter
       let rangeRequestResolve, rangeRequestReject: any
       const rangeRequestPromise = new Promise((rangeResolve, rangeReject) => {
-          ;(rangeRequestResolve = rangeResolve), (rangeRequestReject = rangeReject)
+          rangeRequestResolve = rangeResolve
+          rangeRequestReject = rangeReject
         }),
         rangeRequestTimeoutId = setTimeout(() => {
-          pendingRangeRequestsByRequestId.delete(rangeRequestId),
-            postToStageFrame({
-              type: 'range-editor',
-              open: false,
-            }),
-            setRangeEditingState(false),
-            rangeRequestReject(new Error('打开照射范围编辑超时，请重试。'))
+          pendingRangeRequestsByRequestId.delete(rangeRequestId)
+          postToStageFrame({
+            type: 'range-editor',
+            open: false,
+          })
+          setRangeEditingState(false)
+          rangeRequestReject(new Error('打开照射范围编辑超时，请重试。'))
         }, 5000)
       return (
         pendingRangeRequestsByRequestId.set(rangeRequestId, {
@@ -3235,19 +3268,20 @@ export function mountInteraction3d(
       const flushRequestId = 'range-' + ++requestIdCounter
       return new Promise((flushResolve, flushReject) => {
         const flushTimeoutId = setTimeout(() => {
-          pendingRangeRequestsByRequestId.delete(flushRequestId), flushReject(new Error('读取照射范围超时，请重试。'))
+          pendingRangeRequestsByRequestId.delete(flushRequestId)
+          flushReject(new Error('读取照射范围超时，请重试。'))
         }, 5000)
         pendingRangeRequestsByRequestId.set(flushRequestId, {
           resolve: flushResolve,
           reject: flushReject,
           timeout: flushTimeoutId,
           open: true,
-        }),
-          postToStageFrame({
-            type: 'range-editor',
-            flush: true,
-            requestId: flushRequestId,
-          })
+        })
+        postToStageFrame({
+          type: 'range-editor',
+          flush: true,
+          requestId: flushRequestId,
+        })
       })
     }),
     (runtimeHandle.closeRangeEditor = ({ flush: shouldFlush = false } = {}) => {
@@ -3255,8 +3289,8 @@ export function mountInteraction3d(
         postToStageFrame({
           type: 'range-editor',
           open: false,
-        }),
-          setRangeEditingState(false)
+        })
+        setRangeEditingState(false)
         return
       }
       if (isDisposed || !isAuthorized || !isScenePresented)
@@ -3264,33 +3298,34 @@ export function mountInteraction3d(
       const closeRequestId = 'range-' + ++requestIdCounter
       return new Promise((closeResolve, closeReject) => {
         const closeTimeoutId = setTimeout(() => {
-          pendingRangeRequestsByRequestId.delete(closeRequestId), closeReject(new Error('读取照射范围超时，请重试。'))
+          pendingRangeRequestsByRequestId.delete(closeRequestId)
+          closeReject(new Error('读取照射范围超时，请重试。'))
         }, 5000)
         pendingRangeRequestsByRequestId.set(closeRequestId, {
           resolve: closeResolve,
           reject: closeReject,
           timeout: closeTimeoutId,
           open: false,
-        }),
-          postToStageFrame({
-            type: 'range-editor',
-            open: false,
-            requestId: closeRequestId,
-          })
+        })
+        postToStageFrame({
+          type: 'range-editor',
+          open: false,
+          requestId: closeRequestId,
+        })
       })
     }),
     (runtimeHandle.setAuthorized = (nextAuthorized: any) => {
       const authorizedChanged = isAuthorized !== (nextAuthorized === true)
-      ;(isAuthorized = nextAuthorized === true),
-        (hostElement.inert = !isAuthorized || isPageHidden),
-        refreshActivityState(),
-        isAuthorized ||
-          (closePopupLayoutPreview(),
-          runtimeHandle.closeRangeEditor(),
-          rejectPendingEdits('授权验证暂不可用，请恢复后重新调整。'),
-          dismissFocus(true),
-          activeRequestsSet.forEach((activeRequest) => activeRequest.abort('stale'))),
-        authorizedChanged && (isEditing || runtimeContext.editable) && sendConfigUpdate()
+      isAuthorized = nextAuthorized === true
+      hostElement.inert = !isAuthorized || isPageHidden
+      refreshActivityState()
+      isAuthorized ||
+        (closePopupLayoutPreview(),
+        runtimeHandle.closeRangeEditor(),
+        rejectPendingEdits('授权验证暂不可用，请恢复后重新调整。'),
+        dismissFocus(true),
+        activeRequestsSet.forEach((activeRequest) => activeRequest.abort('stale')))
+      authorizedChanged && (isEditing || runtimeContext.editable) && sendConfigUpdate()
     }),
     Object.defineProperty(runtimeHandle, 'metadata', {
       get: () => componentMetadata,
@@ -3329,18 +3364,17 @@ export function mountInteraction3d(
       if ((nextViewEditing && closePopupLayoutPreview(), !runtimeContext.editable || isDisposed))
         throw new Error('请在编辑器中调整户型视角。')
       if (nextViewEditing && !isScenePresented) throw new Error('户型还在加载，请稍候再调整视角。')
-      nextViewEditing && (isRangeEditing || pendingRangeRequestsByRequestId.size) && runtimeHandle.closeRangeEditor(),
-        nextViewEditing && isNavigationEditing && setNavigationEditingState(false),
-        (isViewEditing = nextViewEditing === true),
-        isViewEditing ||
-          (activeCamera =
-            componentProperties.floorCameras?.[componentProperties.floorSelection] ||
-            componentProperties.camera ||
-            defaultCamera),
-        hostElement.classList.toggle('is-view-editing', isViewEditing),
-        (stageFrameElement.style.pointerEvents =
-          isViewEditing || isRangeEditing || isNavigationEditing ? 'auto' : 'none'),
-        sendConfigUpdate()
+      nextViewEditing && (isRangeEditing || pendingRangeRequestsByRequestId.size) && runtimeHandle.closeRangeEditor()
+      nextViewEditing && isNavigationEditing && setNavigationEditingState(false)
+      isViewEditing = nextViewEditing === true
+      isViewEditing ||
+        (activeCamera =
+          componentProperties.floorCameras?.[componentProperties.floorSelection] ||
+          componentProperties.camera ||
+          defaultCamera)
+      hostElement.classList.toggle('is-view-editing', isViewEditing)
+      stageFrameElement.style.pointerEvents = isViewEditing || isRangeEditing || isNavigationEditing ? 'auto' : 'none'
+      sendConfigUpdate()
     }),
     (runtimeHandle.setNavigationEditing = (nextNavigationEditing: any) => {
       const isNavigationEditingEnabled = nextNavigationEditing === true
@@ -3424,17 +3458,17 @@ export function mountInteraction3d(
       const editableEnabled = nextEditable === true
       if (isDisposed || runtimeContext.editable === editableEnabled) return
       /* 切换画布模式等同一次预览会话重置——在途编辑/范围请求全部按「画布模式已切换，请重新调整。」拒绝，编辑态一次性收干净。 */
-      rejectPendingEdits('画布模式已切换，请重新调整。'),
-        rejectPendingRangeRequests('画布模式已切换，请重新调整。'),
-        runtimeHandle.closeRangeEditor?.(),
-        isViewEditing && runtimeHandle.setViewEditing(false),
-        isNavigationEditing && setNavigationEditingState(false),
-        closePopupLayoutPreview(),
-        weatherPreview.close(),
-        (runtimeContext.editable = editableEnabled),
-        (selectedId = ''),
-        (stageFrameElement.style.pointerEvents = editableEnabled && !isEditing ? 'none' : ''),
-        sendConfigUpdate()
+      rejectPendingEdits('画布模式已切换，请重新调整。')
+      rejectPendingRangeRequests('画布模式已切换，请重新调整。')
+      runtimeHandle.closeRangeEditor?.()
+      isViewEditing && runtimeHandle.setViewEditing(false)
+      isNavigationEditing && setNavigationEditingState(false)
+      closePopupLayoutPreview()
+      weatherPreview.close()
+      runtimeContext.editable = editableEnabled
+      selectedId = ''
+      stageFrameElement.style.pointerEvents = editableEnabled && !isEditing ? 'none' : ''
+      sendConfigUpdate()
     }),
     (runtimeHandle.viewCommand = (viewCommandName: any, viewCommandValue: any = undefined) =>
       new Promise((viewResolve, viewReject) => {
@@ -3444,19 +3478,20 @@ export function mountInteraction3d(
         }
         const viewRequestId = 'view-' + ++requestIdCounter,
           viewTimeoutId = setTimeout(() => {
-            pendingEditsByRequestId.delete(viewRequestId), viewReject(new Error('读取视角超时，请重试。'))
+            pendingEditsByRequestId.delete(viewRequestId)
+            viewReject(new Error('读取视角超时，请重试。'))
           }, 5000)
         pendingEditsByRequestId.set(viewRequestId, {
           resolve: viewResolve,
           reject: viewReject,
           timeout: viewTimeoutId,
-        }),
-          postToStageFrame({
-            type: 'editor-command',
-            command: viewCommandName,
-            value: viewCommandValue,
-            requestId: viewRequestId,
-          })
+        })
+        postToStageFrame({
+          type: 'editor-command',
+          command: viewCommandName,
+          value: viewCommandValue,
+          requestId: viewRequestId,
+        })
       })),
     (runtimeHandle.captureView = () => runtimeHandle.viewCommand('save-camera')),
     (runtimeHandle.focusCommand = (focusCommandName: any, focusTargetId = selectedId, focusCommandValue: any) =>
@@ -3473,7 +3508,8 @@ export function mountInteraction3d(
         }
         const focusRequestId = 'focus-' + ++requestIdCounter,
           focusTimeoutId = setTimeout(() => {
-            pendingEditsByRequestId.delete(focusRequestId), focusReject(new Error('读取聚焦视角超时，请重试。'))
+            pendingEditsByRequestId.delete(focusRequestId)
+            focusReject(new Error('读取聚焦视角超时，请重试。'))
           }, 5000)
         pendingEditsByRequestId.set(focusRequestId, {
           resolve: focusResolve,
@@ -3481,14 +3517,14 @@ export function mountInteraction3d(
           timeout: focusTimeoutId,
           command: focusCommandName,
           id: focusTargetId,
-        }),
-          postToStageFrame({
-            type: 'editor-command',
-            command: focusCommandName,
-            id: focusTargetId,
-            value: focusCommandValue,
-            requestId: focusRequestId,
-          })
+        })
+        postToStageFrame({
+          type: 'editor-command',
+          command: focusCommandName,
+          id: focusTargetId,
+          value: focusCommandValue,
+          requestId: focusRequestId,
+        })
       })),
     runtimeHandle
   )

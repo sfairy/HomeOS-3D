@@ -101,44 +101,39 @@ function createWalker(THREE: any, outfitColor = 5421233, designKey = 'traveler')
   function addArms(shoulderY: any, shoulderOffsetX: any, armLength: any, armRadius: any) {
     for (const sideSign of [-1, 1]) {
       const armPivot = new THREE.Group()
-      armPivot.position.set(sideSign * shoulderOffsetX, shoulderY, 0),
-        bodyGroup.add(armPivot),
-        addSphere(
-          [armRadius, armLength / 2, armRadius],
-          [sideSign * 0.012, -armLength / 2, 0],
-          outfitMaterial,
-          armPivot,
-        ),
-        addSphere(
-          [armRadius * 0.57, armRadius * 0.66, armRadius * 0.58],
-          [sideSign * 0.012, -armLength, 0],
-          accentMaterial,
-          armPivot,
-        ),
-        (armPivot.rotation.z = sideSign * 0.12),
-        armPivots.push(armPivot)
+      armPivot.position.set(sideSign * shoulderOffsetX, shoulderY, 0)
+      bodyGroup.add(armPivot)
+      addSphere([armRadius, armLength / 2, armRadius], [sideSign * 0.012, -armLength / 2, 0], outfitMaterial, armPivot)
+      addSphere(
+        [armRadius * 0.57, armRadius * 0.66, armRadius * 0.58],
+        [sideSign * 0.012, -armLength, 0],
+        accentMaterial,
+        armPivot,
+      )
+      armPivot.rotation.z = sideSign * 0.12
+      armPivots.push(armPivot)
     }
   }
   function addLegs(hipY: any, hipOffsetX: any, legLength: any, legRadius: any, footDepth: any, footHeight: any) {
     for (const legSideSign of [-1, 1]) {
       const hipGroup = new THREE.Group()
-      hipGroup.position.set(legSideSign * hipOffsetX, hipY, 0),
-        walkerGroup.add(hipGroup),
-        addMesh(
-          new THREE.CylinderGeometry(legRadius, legRadius * 0.94, legLength, 12),
-          accentMaterial,
-          [0, -legLength / 2, 0],
-          hipGroup,
-        )
+      hipGroup.position.set(legSideSign * hipOffsetX, hipY, 0)
+      walkerGroup.add(hipGroup)
+      addMesh(
+        new THREE.CylinderGeometry(legRadius, legRadius * 0.94, legLength, 12),
+        accentMaterial,
+        [0, -legLength / 2, 0],
+        hipGroup,
+      )
       const kneeGroup = new THREE.Group()
-      ;(kneeGroup.position.y = -legLength),
-        hipGroup.add(kneeGroup),
-        addMesh(
-          new THREE.CylinderGeometry(legRadius * 0.94, legRadius * 0.85, legLength, 12),
-          accentMaterial,
-          [0, -legLength / 2, 0],
-          kneeGroup,
-        )
+      kneeGroup.position.y = -legLength
+      hipGroup.add(kneeGroup)
+      addMesh(
+        new THREE.CylinderGeometry(legRadius * 0.94, legRadius * 0.85, legLength, 12),
+        accentMaterial,
+        [0, -legLength / 2, 0],
+        kneeGroup,
+      )
       const footMesh = addSphere(
         [legRadius * 1.6, footHeight, footDepth],
         [0, -legLength, 0.025],
@@ -154,7 +149,7 @@ function createWalker(THREE: any, outfitColor = 5421233, designKey = 'traveler')
     walkerGroup.userData.soleHeight = footHeight
   }
   if (designKey === 'traveler') {
-    ;(parts.robe = addLathe(
+    parts.robe = addLathe(
       [
         [0, 0.36],
         [0.16, 0.36],
@@ -168,10 +163,10 @@ function createWalker(THREE: any, outfitColor = 5421233, designKey = 'traveler')
       ],
       outfitMaterial,
       bodyGroup,
-    )),
-      addMesh(new THREE.CylinderGeometry(0.049, 0.052, 0.09, 16), accentMaterial, [0, 0.903, 0], bodyGroup),
-      addSphere([0.188, 0.206, 0.177], [0, 1.052, 0.01], accentMaterial, headGroup),
-      addEyes(1.064, 0.184)
+    )
+    addMesh(new THREE.CylinderGeometry(0.049, 0.052, 0.09, 16), accentMaterial, [0, 0.903, 0], bodyGroup)
+    addSphere([0.188, 0.206, 0.177], [0, 1.052, 0.01], accentMaterial, headGroup)
+    addEyes(1.064, 0.184)
     const hatBrimGeometry = new THREE.LatheGeometry(
         [
           [0, 0],
@@ -188,13 +183,13 @@ function createWalker(THREE: any, outfitColor = 5421233, designKey = 'traveler')
       brimPositions = hatBrimGeometry.attributes.position
     for (let vertexIndex = 0; vertexIndex < brimPositions.count; vertexIndex++) {
       const vertexY = brimPositions.getY(vertexIndex)
-      brimPositions.setX(vertexIndex, brimPositions.getX(vertexIndex) - (0.088 * vertexY) / 0.203),
-        brimPositions.setY(vertexIndex, vertexY + 0.022 * brimPositions.getX(vertexIndex))
+      brimPositions.setX(vertexIndex, brimPositions.getX(vertexIndex) - (0.088 * vertexY) / 0.203)
+      brimPositions.setY(vertexIndex, vertexY + 0.022 * brimPositions.getX(vertexIndex))
     }
-    hatBrimGeometry.computeVertexNormals(),
-      (parts.hat = addMesh(hatBrimGeometry, outfitMaterial, [0, 1.152, 0], headGroup)),
-      addArms(0.801, 0.18, 0.205, 0.061),
-      addLegs(0.404, 0.099, 0.174, 0.029, 0.066, 0.028)
+    hatBrimGeometry.computeVertexNormals()
+    parts.hat = addMesh(hatBrimGeometry, outfitMaterial, [0, 1.152, 0], headGroup)
+    addArms(0.801, 0.18, 0.205, 0.061)
+    addLegs(0.404, 0.099, 0.174, 0.029, 0.066, 0.028)
   }
   if (
     (designKey === 'bean' &&
@@ -207,7 +202,7 @@ function createWalker(THREE: any, outfitColor = 5421233, designKey = 'traveler')
       addLegs(0.282, 0.125, 0.096, 0.039, 0.083, 0.039)),
     designKey === 'glow')
   ) {
-    ;(parts.robe = addLathe(
+    parts.robe = addLathe(
       [
         [0, 0.32],
         [0.13, 0.32],
@@ -220,8 +215,8 @@ function createWalker(THREE: any, outfitColor = 5421233, designKey = 'traveler')
       ],
       outfitMaterial,
       bodyGroup,
-    )),
-      addMesh(new THREE.CylinderGeometry(0.038, 0.043, 0.1, 16), darkMaterial, [0, 0.832, 0], bodyGroup)
+    )
+    addMesh(new THREE.CylinderGeometry(0.038, 0.043, 0.1, 16), darkMaterial, [0, 0.832, 0], bodyGroup)
     const glowMaterial = new THREE.MeshStandardMaterial({
         color: 16770998,
         emissive: 16762222,
@@ -229,7 +224,8 @@ function createWalker(THREE: any, outfitColor = 5421233, designKey = 'traveler')
         roughness: 0.6,
       }),
       bulbMesh = addSphere([0.11, 0.143, 0.104], [0, 1.083, 0], glowMaterial, headGroup)
-    ;(bulbMesh.castShadow = false), (bulbMesh.visible = false)
+    bulbMesh.castShadow = false
+    bulbMesh.visible = false
     const shadeMaterial = new THREE.MeshPhysicalMaterial({
         color: 16774877,
         emissive: 16765588,
@@ -251,15 +247,15 @@ function createWalker(THREE: any, outfitColor = 5421233, designKey = 'traveler')
         shadeMaterial,
         headGroup,
       )
-    ;(shadeMesh.castShadow = false),
-      (shadeMesh.renderOrder = 1),
-      (parts.hat = addSphere([0.213, 0.036, 0.213], [0, 1.316, 0], outfitMaterial, headGroup))
+    shadeMesh.castShadow = false
+    shadeMesh.renderOrder = 1
+    parts.hat = addSphere([0.213, 0.036, 0.213], [0, 1.316, 0], outfitMaterial, headGroup)
     addMesh(new THREE.TorusGeometry(0.04, 0.009, 8, 24), outfitMaterial, [0, 1.387, 0], headGroup)
-    addEyes(1.103, 0.229, 0.06, 0.012),
-      addArms(0.694, 0.172, 0.14, 0.045),
-      addLegs(0.363, 0.085, 0.145, 0.024, 0.053, 0.026),
-      (parts.glowMat = glowMaterial),
-      (parts.shadeMat = shadeMaterial)
+    addEyes(1.103, 0.229, 0.06, 0.012)
+    addArms(0.694, 0.172, 0.14, 0.045)
+    addLegs(0.363, 0.085, 0.145, 0.024, 0.053, 0.026)
+    parts.glowMat = glowMaterial
+    parts.shadeMat = shadeMaterial
   }
   return (
     (walkerGroup.userData.parts = parts),
@@ -272,16 +268,16 @@ function createWalker(THREE: any, outfitColor = 5421233, designKey = 'traveler')
 function animateWalker(walkerRoot: any, walkPhase: any, walkAmount: any, elapsedSeconds: any) {
   const { body: bodyPivot, legs: legRigs, arms: armRigs, headRig: headRig } = walkerRoot.userData.parts,
     isBeanDesign = walkerRoot.userData.design === 'bean'
-  ;(bodyPivot.position.y =
+  bodyPivot.position.y =
     Math.abs(Math.sin(walkPhase)) * (isBeanDesign ? 0.026 : 0.012) * walkAmount +
-    Math.sin(elapsedSeconds * 1.65) * 0.003 * (1 - walkAmount)),
-    (bodyPivot.rotation.z = Math.sin(walkPhase) * (isBeanDesign ? 0.055 : 0.018) * walkAmount),
-    (bodyPivot.rotation.x = 0.015 * walkAmount),
-    (headRig.rotation.y = Math.sin(elapsedSeconds * 0.65) * 0.14 * (1 - walkAmount))
+    Math.sin(elapsedSeconds * 1.65) * 0.003 * (1 - walkAmount)
+  bodyPivot.rotation.z = Math.sin(walkPhase) * (isBeanDesign ? 0.055 : 0.018) * walkAmount
+  bodyPivot.rotation.x = 0.015 * walkAmount
+  headRig.rotation.y = Math.sin(elapsedSeconds * 0.65) * 0.14 * (1 - walkAmount)
   for (let legIndex = 0; legIndex < legRigs.length; legIndex++) {
     const legPhase = walkPhase + legIndex * Math.PI
-    ;(legRigs[legIndex].hip.rotation.x = Math.sin(legPhase) * (isBeanDesign ? 0.4 : 0.3) * walkAmount),
-      (legRigs[legIndex].knee.rotation.x = -Math.max(0, Math.cos(legPhase)) * 0.24 * walkAmount)
+    legRigs[legIndex].hip.rotation.x = Math.sin(legPhase) * (isBeanDesign ? 0.4 : 0.3) * walkAmount
+    legRigs[legIndex].knee.rotation.x = -Math.max(0, Math.cos(legPhase)) * 0.24 * walkAmount
   }
   for (let armIndex = 0; armIndex < armRigs.length; armIndex++)
     armRigs[armIndex].rotation.x = -Math.sin(walkPhase + armIndex * Math.PI) * 0.14 * walkAmount
@@ -298,10 +294,10 @@ function disposeWalker(walkerToDispose: any) {
       for (const childMaterial of Array.isArray(childNode.material) ? childNode.material : [childNode.material])
         materialSet.add(childMaterial)
     }
-  }),
-    geometrySet.forEach((geometryToDispose: any) => geometryToDispose.dispose()),
-    materialSet.forEach((materialToDispose: any) => materialToDispose.dispose()),
-    walkerToDispose.removeFromParent()
+  })
+  geometrySet.forEach((geometryToDispose: any) => geometryToDispose.dispose())
+  materialSet.forEach((materialToDispose: any) => materialToDispose.dispose())
+  walkerToDispose.removeFromParent()
 }
 
 /** 「本层还没有人体传感器」的提示文案。从安防面板打开时指回去，单独成函数避免 openPresenceEditor 圈复杂度 +1 */
@@ -329,26 +325,27 @@ export async function openPresenceEditor({
   }
   const presenceSensors = draftProperties.security.presenceSensors,
     entityNameById = new Map(entities.map((entityRecord: any) => [entityRecord.entityId, entityRecord.name]))
-  for (const sensorEntry of presenceSensors)
-    (sensorEntry.displayPages = 'all'),
-      Object.assign(sensorEntry, {
-        character: sensorEntry.character ?? 'traveler',
-        color: sensorEntry.color ?? 'cyan',
-        speed: sensorEntry.speed ?? 0.45,
-        size: sensorEntry.size ?? 1,
-        displayDuration: presenceTriggerIsTimed(sensorEntry)
-          ? sensorEntry.displayDuration > 0
-            ? sensorEntry.displayDuration
-            : 30
-          : (sensorEntry.displayDuration ?? 0),
-      })
+  for (const sensorEntry of presenceSensors) {
+    sensorEntry.displayPages = 'all'
+    Object.assign(sensorEntry, {
+      character: sensorEntry.character ?? 'traveler',
+      color: sensorEntry.color ?? 'cyan',
+      speed: sensorEntry.speed ?? 0.45,
+      size: sensorEntry.size ?? 1,
+      displayDuration: presenceTriggerIsTimed(sensorEntry)
+        ? sensorEntry.displayDuration > 0
+          ? sensorEntry.displayDuration
+          : 30
+        : (sensorEntry.displayDuration ?? 0),
+    })
+  }
   const createDomElement = (tagName: any, textValue = '', classNameValue = '') =>
       domElement(ownerDocument, tagName, classNameValue, textValue),
     createSvgElement = (svgTagName: any, svgAttributes: Record<string, any> = {}) =>
       createSvgNode(svgTagName, svgAttributes, null, ownerDocument),
     stylesheetLink = createDomElement('link')
-  ;(stylesheetLink.rel = 'stylesheet'),
-    (stylesheetLink.href = versionedAssetUrl('/api/v1/modules/interaction3d/presence/presence-editor.css'))
+  stylesheetLink.rel = 'stylesheet'
+  stylesheetLink.href = versionedAssetUrl('/api/v1/modules/interaction3d/presence/presence-editor.css')
   const dialogElement = createDomElement('dialog', '', 'i3d-editor i3d-presence-editor')
   dialogElement.setAttribute('aria-label', manageBindings ? '配置安防' : '人物与行走路线')
   const previouslyFocusedElement = ownerDocument.activeElement
@@ -417,21 +414,21 @@ export async function openPresenceEditor({
         closedRouteSensorIds.has(saveSensorEntry.id) && validPresenceRoute(saveSensorEntry.route)
     applyButton.disabled = true
     try {
-      await onSave(structuredClone(draftProperties)),
-        isClosed ||
-          (statusElement.textContent = manageBindings
-            ? '配置已应用，请保存仪表盘。'
-            : '已应用到安防窗口，请返回并保存配置。')
+      await onSave(structuredClone(draftProperties))
+      isClosed ||
+        (statusElement.textContent = manageBindings
+          ? '配置已应用，请保存仪表盘。'
+          : '已应用到安防窗口，请返回并保存配置。')
     } catch (saveError: any) {
       isClosed || (statusElement.textContent = saveError.message || '保存失败，请重试。')
     } finally {
       isClosed || (applyButton.disabled = false)
     }
   })
-  ;(applyButton.className = 'primary'),
-    dialogElement.addEventListener('input', () => {
-      statusElement.textContent = manageBindings ? '配置已修改，请保存安防配置。' : '配置已修改，请应用人物与路线。'
-    })
+  applyButton.className = 'primary'
+  dialogElement.addEventListener('input', () => {
+    statusElement.textContent = manageBindings ? '配置已修改，请保存安防配置。' : '配置已修改，请应用人物与路线。'
+  })
   const headerElement = createDomElement('header')
   headerElement.append(
     createDomElement('strong', manageBindings ? '配置安防' : '人物与行走路线'),
@@ -483,49 +480,50 @@ export async function openPresenceEditor({
   )
   const viewModeToolbar = createDomElement('div', '', 'i3d-focus-actions presence-view-tools'),
     setViewMode = (nextViewMode: any) => {
-      ;(viewMode = nextViewMode),
-        planSvgElement.toggleAttribute('hidden', nextViewMode !== 'plan'),
-        (routeToolbar.hidden = nextViewMode !== 'plan'),
-        (dragPoint = null),
-        (hoverPoint = null),
-        planModeButton.setAttribute('aria-pressed', String(nextViewMode === 'plan')),
-        threeDModeButton.setAttribute('aria-pressed', String(nextViewMode === '3d')),
-        isRuntimeReady &&
-          (nextViewMode === 'plan'
-            ? scheduleTopView()
-            : interaction3dHandle.focusCommand('presence-3d-view').catch(showError)),
-        renderPlan()
+      viewMode = nextViewMode
+      planSvgElement.toggleAttribute('hidden', nextViewMode !== 'plan')
+      routeToolbar.hidden = nextViewMode !== 'plan'
+      dragPoint = null
+      hoverPoint = null
+      planModeButton.setAttribute('aria-pressed', String(nextViewMode === 'plan'))
+      threeDModeButton.setAttribute('aria-pressed', String(nextViewMode === '3d'))
+      isRuntimeReady &&
+        (nextViewMode === 'plan'
+          ? scheduleTopView()
+          : interaction3dHandle.focusCommand('presence-3d-view').catch(showError))
+      renderPlan()
     },
     planModeButton = createActionButton('平面', () => setViewMode('plan')),
     threeDModeButton = createActionButton('3D', () => setViewMode('3d'))
-  planModeButton.setAttribute('aria-pressed', 'true'), threeDModeButton.setAttribute('aria-pressed', 'false')
+  planModeButton.setAttribute('aria-pressed', 'true')
+  threeDModeButton.setAttribute('aria-pressed', 'false')
   const previewWalkButton = createActionButton('预览行走', () => {
     if (!selectedSensor || !closedRouteSensorIds.has(selectedSensor.id) || !validPresenceRoute(selectedSensor.route)) {
       statusElement.textContent = '请先绘制路径并闭合，再预览行走。'
       return
     }
-    ;(isPreviewingWalk = !isPreviewingWalk),
-      (previewWalkButton.textContent = isPreviewingWalk ? '停止预览' : '预览行走'),
-      isRuntimeReady && interaction3dHandle.focusCommand('presence-preview-walk', '', isPreviewingWalk).catch(showError)
+    isPreviewingWalk = !isPreviewingWalk
+    previewWalkButton.textContent = isPreviewingWalk ? '停止预览' : '预览行走'
+    isRuntimeReady && interaction3dHandle.focusCommand('presence-preview-walk', '', isPreviewingWalk).catch(showError)
   })
-  viewModeToolbar.append(planModeButton, threeDModeButton, previewWalkButton),
-    viewportElement.append(runtimeContainer, planSvgElement),
-    planPanel.append(routeTitleElement, planNoteElement, viewModeToolbar, viewportElement, routeToolbar),
-    bodyElement.append(bindingsPanel, planPanel, controlsPanel),
-    dialogElement.append(headerElement, bodyElement),
-    await new Promise((resolveLoad, rejectLoad) => {
-      stylesheetLink.addEventListener('load', resolveLoad, {
+  viewModeToolbar.append(planModeButton, threeDModeButton, previewWalkButton)
+  viewportElement.append(runtimeContainer, planSvgElement)
+  planPanel.append(routeTitleElement, planNoteElement, viewModeToolbar, viewportElement, routeToolbar)
+  bodyElement.append(bindingsPanel, planPanel, controlsPanel)
+  dialogElement.append(headerElement, bodyElement)
+  await new Promise((resolveLoad, rejectLoad) => {
+    stylesheetLink.addEventListener('load', resolveLoad, {
+      once: true,
+    }),
+      stylesheetLink.addEventListener('error', () => rejectLoad(new Error('安防样式加载失败，请重试。')), {
         once: true,
       }),
-        stylesheetLink.addEventListener('error', () => rejectLoad(new Error('安防样式加载失败，请重试。')), {
-          once: true,
-        }),
-        ownerDocument.head.append(stylesheetLink)
-    }).catch((styleLoadError) => {
-      throw (stylesheetLink.remove(), styleLoadError)
-    }),
-    ownerDocument.body.append(dialogElement),
-    (dialogElement.dataset.i3dPreviewScope = 'presence')
+      ownerDocument.head.append(stylesheetLink)
+  }).catch((styleLoadError) => {
+    throw (stylesheetLink.remove(), styleLoadError)
+  })
+  ownerDocument.body.append(dialogElement)
+  dialogElement.dataset.i3dPreviewScope = 'presence'
   function showError(errorValue: any) {
     isClosed || (statusElement.textContent = errorValue.message || String(errorValue))
   }
@@ -537,21 +535,21 @@ export async function openPresenceEditor({
         ) || floors[0]
   }
   function scheduleTopView() {
-    clearTimeout(topViewTimerId),
-      !(!isRuntimeReady || !currentFloor() || viewMode !== 'plan' || !planViewBox) &&
-        (topViewTimerId = setTimeout(() => {
-          const topViewFloor = currentFloor()
-          !isClosed &&
-            isRuntimeReady &&
-            viewMode === 'plan' &&
-            topViewFloor &&
-            interaction3dHandle
-              .focusCommand('presence-top-view', '', {
-                floorId: topViewFloor.id,
-                box: planViewBox,
-              })
-              .catch(showError)
-        }, 30))
+    clearTimeout(topViewTimerId)
+    !(!isRuntimeReady || !currentFloor() || viewMode !== 'plan' || !planViewBox) &&
+      (topViewTimerId = setTimeout(() => {
+        const topViewFloor = currentFloor()
+        !isClosed &&
+          isRuntimeReady &&
+          viewMode === 'plan' &&
+          topViewFloor &&
+          interaction3dHandle
+            .focusCommand('presence-top-view', '', {
+              floorId: topViewFloor.id,
+              box: planViewBox,
+            })
+            .catch(showError)
+      }, 30))
   }
   function syncRuntimePreview() {
     const activeFloorId = currentFloor()?.id
@@ -588,7 +586,7 @@ export async function openPresenceEditor({
       interaction3dHandle.update(runtimeProperties)
       return
     }
-    ;(interaction3dHandle = mountInteraction3d(runtimeContainer, {
+    interaction3dHandle = mountInteraction3d(runtimeContainer, {
       component: {
         ...component,
         properties: runtimeProperties,
@@ -607,8 +605,8 @@ export async function openPresenceEditor({
           interaction3dHandle.focusCommand('presence-show-hit-range', '', isHitRangeVisible).catch(showError))
       },
       onLoadError: showError,
-    })),
-      ownerDocument.dispatchEvent(new Event('hb-i3d-preview-scope'))
+    })
+    ownerDocument.dispatchEvent(new Event('hb-i3d-preview-scope'))
   }
   function fitPlanToContent() {
     const fittingFloor = currentFloor(),
@@ -630,26 +628,26 @@ export async function openPresenceEditor({
         planPoints.length ? Math.max(...pointYs) - minContentY : pixelsPerMeter * 8,
       ),
       viewBoxPadding = Math.max(contentWidth, contentHeight) * 0.1
-    ;(planViewBox = {
+    planViewBox = {
       x: minContentX - viewBoxPadding,
       y: minContentY - viewBoxPadding,
       w: contentWidth + viewBoxPadding * 2,
       h: contentHeight + viewBoxPadding * 2,
-    }),
-      renderPlan()
+    }
+    renderPlan()
   }
   function renderPlan(shouldScheduleTopView = true) {
     if (!planViewBox) return
     const focusActionButton = controlsPanel.querySelector('[data-presence-focus]')
     focusActionButton &&
       (focusActionButton.disabled =
-        !selectedSensor || !closedRouteSensorIds.has(selectedSensor.id) || !validPresenceRoute(selectedSensor.route)),
-      planSvgElement.setAttribute(
-        'viewBox',
-        planViewBox.x + ' ' + planViewBox.y + ' ' + planViewBox.w + ' ' + planViewBox.h,
-      ),
-      planStaticLayer.replaceChildren(),
-      planRouteLayer.replaceChildren()
+        !selectedSensor || !closedRouteSensorIds.has(selectedSensor.id) || !validPresenceRoute(selectedSensor.route))
+    planSvgElement.setAttribute(
+      'viewBox',
+      planViewBox.x + ' ' + planViewBox.y + ' ' + planViewBox.w + ' ' + planViewBox.h,
+    )
+    planStaticLayer.replaceChildren()
+    planRouteLayer.replaceChildren()
     const renderFloor = currentFloor()
     previewWalkButton.disabled =
       !selectedSensor || !closedRouteSensorIds.has(selectedSensor.id) || !validPresenceRoute(selectedSensor.route)
@@ -704,7 +702,8 @@ export async function openPresenceEditor({
           'font-size': 11 * svgUnitScale,
           'pointer-events': 'none',
         })
-        ;(pointLabelElement.textContent = String(planPointIndex + 1)), planRouteLayer.append(pointLabelElement)
+        pointLabelElement.textContent = String(planPointIndex + 1)
+        planRouteLayer.append(pointLabelElement)
       }),
       !closedRouteSensorIds.has(selectedSensor.id) && hoverPoint && selectedSensor.route.length)
     ) {
@@ -723,21 +722,21 @@ export async function openPresenceEditor({
           'vector-effect': 'non-scaling-stroke',
           'pointer-events': 'none',
         }),
-      ),
-        snappedStartPoint &&
-          (planRouteLayer.append(
-            createSvgElement('circle', {
-              cx: snapTargetPoint.x,
-              cy: snapTargetPoint.y,
-              r: 16 * svgUnitScale,
-              fill: routeColor + '33',
-              stroke: routeColor,
-              'stroke-width': 2,
-              'vector-effect': 'non-scaling-stroke',
-              'pointer-events': 'none',
-            }),
-          ),
-          (planNoteElement.textContent = '已吸附起点 · 点击即可闭合路线。'))
+      )
+      snappedStartPoint &&
+        (planRouteLayer.append(
+          createSvgElement('circle', {
+            cx: snapTargetPoint.x,
+            cy: snapTargetPoint.y,
+            r: 16 * svgUnitScale,
+            fill: routeColor + '33',
+            stroke: routeColor,
+            'stroke-width': 2,
+            'vector-effect': 'non-scaling-stroke',
+            'pointer-events': 'none',
+          }),
+        ),
+        (planNoteElement.textContent = '已吸附起点 · 点击即可闭合路线。'))
     }
   }
   function addFieldLabel(fieldLabel: any, fieldControl: any) {
@@ -763,41 +762,41 @@ export async function openPresenceEditor({
       max: maxValue,
       step: stepValue,
       value: selectedSensor[propertyKey] * scaleFactor,
-    }),
-      numberInput.setAttribute('aria-label', fieldAriaLabel)
+    })
+    numberInput.setAttribute('aria-label', fieldAriaLabel)
     const targetSensor = selectedSensor,
       commitNumberField = () => {
         const numericValue = Number(numberInput.value)
         numberInput.value.trim() &&
           Number.isFinite(numericValue) &&
-          (targetSensor[propertyKey] = Math.max(minValue, Math.min(maxValue, numericValue)) / scaleFactor),
-          (numberInput.value = targetSensor[propertyKey] * scaleFactor)
+          (targetSensor[propertyKey] = Math.max(minValue, Math.min(maxValue, numericValue)) / scaleFactor)
+        numberInput.value = targetSensor[propertyKey] * scaleFactor
       }
-    pendingSyncHandlers.push(commitNumberField),
-      numberInput.addEventListener('change', () => {
-        commitNumberField(), syncRuntimePreview()
-      }),
-      addFieldLabel(fieldAriaLabel, numberInput).parentElement.classList.add('presence-number-field')
+    pendingSyncHandlers.push(commitNumberField)
+    numberInput.addEventListener('change', () => {
+      commitNumberField(), syncRuntimePreview()
+    })
+    addFieldLabel(fieldAriaLabel, numberInput).parentElement.classList.add('presence-number-field')
   }
   function renderSensorPanel() {
-    flushPendingEdits(),
-      (pendingSyncHandlers = []),
-      (dragPoint = null),
-      (hoverPoint = null),
-      bindingsPanel.replaceChildren(),
-      controlsPanel.replaceChildren(),
-      bindingsPanel.append(
-        createDomElement('strong', '人在传感器'),
-        createDomElement(
-          'p',
-          manageBindings
-            ? '每个传感器独立设置路线和人物。'
-            : (currentFloor()?.name || '当前楼层') + ' · 仅显示本层传感器。',
-          'presence-note',
-        ),
-      )
+    flushPendingEdits()
+    pendingSyncHandlers = []
+    dragPoint = null
+    hoverPoint = null
+    bindingsPanel.replaceChildren()
+    controlsPanel.replaceChildren()
+    bindingsPanel.append(
+      createDomElement('strong', '人在传感器'),
+      createDomElement(
+        'p',
+        manageBindings
+          ? '每个传感器独立设置路线和人物。'
+          : (currentFloor()?.name || '当前楼层') + ' · 仅显示本层传感器。',
+        'presence-note',
+      ),
+    )
     const addSensorButton = createActionButton('＋ 添加人在传感器', () => {
-      ;(selectedSensor = {
+      selectedSensor = {
         id: randomUUID(),
         label: '',
         entityId: '',
@@ -813,32 +812,34 @@ export async function openPresenceEditor({
         hitPadding: 8,
         character: 'traveler',
         color: 'cyan',
-      }),
-        presenceSensors.push(selectedSensor),
-        (isPreviewingWalk = false),
-        (previewWalkButton.textContent = '预览行走'),
-        setViewMode('plan'),
-        (statusElement.textContent = '选择人在传感器后，请在顶视图中绘制行走路径。'),
-        renderSensorPanel()
+      }
+      presenceSensors.push(selectedSensor)
+      isPreviewingWalk = false
+      previewWalkButton.textContent = '预览行走'
+      setViewMode('plan')
+      statusElement.textContent = '选择人在传感器后，请在顶视图中绘制行走路径。'
+      renderSensorPanel()
     })
-    ;(addSensorButton.disabled = !floors.length), manageBindings && bindingsPanel.append(addSensorButton)
+    addSensorButton.disabled = !floors.length
+    manageBindings && bindingsPanel.append(addSensorButton)
     for (const listedSensor of presenceSensors) {
       const listedSensorButton = createActionButton(
         listedSensor.label ||
           entityNameById.get(listedSensor.entityId) ||
           (listedSensor.entityId ? '已绑定传感器' : '未选择传感器'),
         () => {
-          ;(selectedSensor = listedSensor), renderSensorPanel()
+          selectedSensor = listedSensor
+          renderSensorPanel()
         },
       )
-      listedSensorButton.setAttribute('aria-pressed', String(listedSensor === selectedSensor)),
-        bindingsPanel.append(listedSensorButton)
+      listedSensorButton.setAttribute('aria-pressed', String(listedSensor === selectedSensor))
+      bindingsPanel.append(listedSensorButton)
     }
     if (!selectedSensor) {
       // 从安防面板打开时不能在这里添加传感器，要指回去；文案抽成函数避免 openPresenceEditor 圈复杂度 +1
-      controlsPanel.append(createDomElement('p', missingSensorNote(manageBindings), 'presence-note')),
-        fitPlanToContent(),
-        syncRuntimePreview()
+      controlsPanel.append(createDomElement('p', missingSensorNote(manageBindings), 'presence-note'))
+      fitPlanToContent()
+      syncRuntimePreview()
       return
     }
     const editingSensor = selectedSensor,
@@ -851,16 +852,15 @@ export async function openPresenceEditor({
               current: editingSensor.entityId,
               deviceKind: 'presence',
               onSelect: (selectedEntityId: any, selectedEntityOption: any) => {
-                flushPendingEdits(),
-                  (pendingSyncHandlers = []),
-                  (editingSensor.entityId = selectedEntityId),
-                  selectedEntityId.startsWith('event.') &&
-                    !(editingSensor.displayDuration > 0) &&
-                    (editingSensor.displayDuration = 30),
-                  selectedEntityOption?.name && entityNameById.set(selectedEntityId, selectedEntityOption.name),
-                  editingSensor.route.length ||
-                    (statusElement.textContent = '已选择传感器，请在顶视图中绘制行走路径。'),
-                  renderSensorPanel()
+                flushPendingEdits()
+                pendingSyncHandlers = []
+                editingSensor.entityId = selectedEntityId
+                selectedEntityId.startsWith('event.') &&
+                  !(editingSensor.displayDuration > 0) &&
+                  (editingSensor.displayDuration = 30)
+                selectedEntityOption?.name && entityNameById.set(selectedEntityId, selectedEntityOption.name)
+                editingSensor.route.length || (statusElement.textContent = '已选择传感器，请在顶视图中绘制行走路径。')
+                renderSensorPanel()
               },
             })
           } catch (pickerError: any) {
@@ -868,115 +868,117 @@ export async function openPresenceEditor({
           }
         },
       )
-    entityPickerButton.setAttribute('aria-label', '选择人在传感器'),
-      manageBindings
-        ? addFieldLabel('人在传感器', entityPickerButton)
-        : controlsPanel.append(
-            createDomElement(
-              'p',
-              '检测设备：' +
-                (editingSensor.deviceName ||
-                  entityNameById.get(editingSensor.entityId) ||
-                  editingSensor.entityId ||
-                  '未绑定') +
-                '（在安防设置中修改）',
-              'presence-note',
-            ),
-          )
+    entityPickerButton.setAttribute('aria-label', '选择人在传感器')
+    manageBindings
+      ? addFieldLabel('人在传感器', entityPickerButton)
+      : controlsPanel.append(
+          createDomElement(
+            'p',
+            '检测设备：' +
+              (editingSensor.deviceName ||
+                entityNameById.get(editingSensor.entityId) ||
+                editingSensor.entityId ||
+                '未绑定') +
+              '（在安防设置中修改）',
+            'presence-note',
+          ),
+        )
     const nameInput = createDomElement('input')
-    ;(nameInput.value = editingSensor.label),
-      (nameInput.maxLength = 128),
-      (nameInput.placeholder = '可选，自定义名称'),
-      nameInput.setAttribute('aria-label', '显示名称')
+    nameInput.value = editingSensor.label
+    nameInput.maxLength = 128
+    nameInput.placeholder = '可选，自定义名称'
+    nameInput.setAttribute('aria-label', '显示名称')
     const commitNameInput = () => {
       editingSensor.label = nameInput.value.slice(0, 128)
     }
-    pendingSyncHandlers.push(commitNameInput),
-      nameInput.addEventListener('input', commitNameInput),
-      nameInput.addEventListener('change', () => {
-        commitNameInput()
-        const sensorTabButton =
-          bindingsPanel.querySelectorAll('button')[presenceSensors.indexOf(editingSensor) + (manageBindings ? 1 : 0)]
-        sensorTabButton &&
-          (sensorTabButton.textContent =
-            editingSensor.label ||
-            entityNameById.get(editingSensor.entityId) ||
-            editingSensor.entityId ||
-            '未选择传感器')
-      }),
-      addFieldLabel('显示名称', nameInput)
+    pendingSyncHandlers.push(commitNameInput)
+    nameInput.addEventListener('input', commitNameInput)
+    nameInput.addEventListener('change', () => {
+      commitNameInput()
+      const sensorTabButton =
+        bindingsPanel.querySelectorAll('button')[presenceSensors.indexOf(editingSensor) + (manageBindings ? 1 : 0)]
+      sensorTabButton &&
+        (sensorTabButton.textContent =
+          editingSensor.label || entityNameById.get(editingSensor.entityId) || editingSensor.entityId || '未选择传感器')
+    })
+    addFieldLabel('显示名称', nameInput)
     const floorSelect = createDomElement('select')
     if (
       (floorSelect.setAttribute('aria-label', '路线楼层'),
       !floors.some((knownFloor: any) => knownFloor.id === editingSensor.floorId))
     ) {
       const missingFloorOption = createDomElement('option', '原楼层已不存在，请重新选择')
-      ;(missingFloorOption.value = ''), floorSelect.append(missingFloorOption)
+      missingFloorOption.value = ''
+      floorSelect.append(missingFloorOption)
     }
     for (const floorOptionSource of floors) {
       const floorOption = createDomElement('option', floorOptionSource.name || floorOptionSource.id)
-      ;(floorOption.value = floorOptionSource.id), floorSelect.append(floorOption)
+      floorOption.value = floorOptionSource.id
+      floorSelect.append(floorOption)
     }
-    ;(floorSelect.value = editingSensor.floorId),
-      floorSelect.addEventListener('change', () => {
-        ;(editingSensor.floorId = floorSelect.value),
-          delete editingSensor.modelId,
-          (editingSensor.route = []),
-          closedRouteSensorIds.delete(editingSensor.id),
-          renderSensorPanel()
-      }),
-      addFieldLabel('路线楼层', floorSelect),
-      (floorSelect.disabled = !manageBindings),
-      (editingSensor.displayPages = 'all'),
-      controlsPanel.append(createDomElement('p', '显示页面：ALL（全部页面）', 'presence-note')),
-      controlsPanel.append(createDomElement('strong', '人物方案'))
+    floorSelect.value = editingSensor.floorId
+    floorSelect.addEventListener('change', () => {
+      ;(editingSensor.floorId = floorSelect.value),
+        delete editingSensor.modelId,
+        (editingSensor.route = []),
+        closedRouteSensorIds.delete(editingSensor.id),
+        renderSensorPanel()
+    })
+    addFieldLabel('路线楼层', floorSelect)
+    floorSelect.disabled = !manageBindings
+    editingSensor.displayPages = 'all'
+    controlsPanel.append(createDomElement('p', '显示页面：ALL（全部页面）', 'presence-note'))
+    controlsPanel.append(createDomElement('strong', '人物方案'))
     const designsContainer = createDomElement('div', '', 'presence-designs')
     for (const [designKey, design] of Object.entries(DESIGNS)) {
       const designButton = createActionButton(design.name, () => {
-        ;(editingSensor.character = designKey), renderSensorPanel()
+        editingSensor.character = designKey
+        renderSensorPanel()
       })
-      designButton.setAttribute('aria-pressed', String(editingSensor.character === designKey)),
-        designsContainer.append(designButton)
+      designButton.setAttribute('aria-pressed', String(editingSensor.character === designKey))
+      designsContainer.append(designButton)
     }
     controlsPanel.append(designsContainer)
     const characterPreviewElement = createDomElement('div', '', 'presence-character-preview')
-    characterPreviewElement.setAttribute('aria-label', '人物行走预览'),
-      controlsPanel.append(characterPreviewElement),
-      characterWalker && characterPreviewElement.append(characterWalker.renderer.domElement),
-      controlsPanel.append(
-        createDomElement('p', (DESIGNS as any)[editingSensor.character]?.description || '', 'presence-note'),
-      )
+    characterPreviewElement.setAttribute('aria-label', '人物行走预览')
+    controlsPanel.append(characterPreviewElement)
+    characterWalker && characterPreviewElement.append(characterWalker.renderer.domElement)
+    controlsPanel.append(
+      createDomElement('p', (DESIGNS as any)[editingSensor.character]?.description || '', 'presence-note'),
+    )
     const colorsContainer = createDomElement('div', '', 'presence-colors')
     for (const [colorKey, colorLabel] of [
       ['cyan', '统一青色'],
       ['orange', '统一橙色'],
     ]) {
       const colorButton = createActionButton(colorLabel, () => {
-        ;(editingSensor.color = colorKey), renderSensorPanel()
+        editingSensor.color = colorKey
+        renderSensorPanel()
       })
-      ;(colorButton.dataset.color = colorKey),
-        colorButton.setAttribute('aria-pressed', String(editingSensor.color === colorKey)),
-        colorsContainer.append(colorButton)
+      colorButton.dataset.color = colorKey
+      colorButton.setAttribute('aria-pressed', String(editingSensor.color === colorKey))
+      colorsContainer.append(colorButton)
     }
     if ((controlsPanel.append(colorsContainer), manageBindings)) {
       const triggerModeSelect = createDomElement('select')
       triggerModeSelect.setAttribute('aria-label', '触发方式')
       for (const [triggerModeKey, triggerModeLabel] of PRESENCE_TRIGGER_MODES) {
         const triggerModeOption = createDomElement('option', triggerModeLabel)
-        ;(triggerModeOption.value = triggerModeKey), triggerModeSelect.append(triggerModeOption)
+        triggerModeOption.value = triggerModeKey
+        triggerModeSelect.append(triggerModeOption)
       }
       if (
         ((triggerModeSelect.value = editingSensor.triggerMode || 'auto'),
         triggerModeSelect.addEventListener('change', () => {
-          flushPendingEdits(),
-            (pendingSyncHandlers = []),
-            (editingSensor.triggerMode = triggerModeSelect.value),
-            triggerModeSelect.value === 'equals' && (editingSensor.triggerValue ||= 'on'),
-            triggerModeSelect.value === 'threshold' && (editingSensor.triggerThreshold ??= 0),
-            presenceTriggerIsTimed(editingSensor) &&
-              !(editingSensor.displayDuration > 0) &&
-              (editingSensor.displayDuration = 30),
-            renderSensorPanel()
+          flushPendingEdits()
+          pendingSyncHandlers = []
+          editingSensor.triggerMode = triggerModeSelect.value
+          triggerModeSelect.value === 'equals' && (editingSensor.triggerValue ||= 'on')
+          triggerModeSelect.value === 'threshold' && (editingSensor.triggerThreshold ??= 0)
+          presenceTriggerIsTimed(editingSensor) &&
+            !(editingSensor.displayDuration > 0) &&
+            (editingSensor.displayDuration = 30)
+          renderSensorPanel()
         }),
         addFieldLabel('触发方式', triggerModeSelect),
         editingSensor.triggerMode === 'threshold' &&
@@ -985,63 +987,63 @@ export async function openPresenceEditor({
         editingSensor.triggerMode === 'equals')
       ) {
         const triggerValueInput = createDomElement('input')
-        ;(triggerValueInput.value = editingSensor.triggerValue ?? 'on'),
-          (triggerValueInput.maxLength = 128),
-          triggerValueInput.setAttribute('aria-label', '触发值')
+        triggerValueInput.value = editingSensor.triggerValue ?? 'on'
+        triggerValueInput.maxLength = 128
+        triggerValueInput.setAttribute('aria-label', '触发值')
         const commitTriggerValue = () => {
           triggerValueInput.value.trim() && (editingSensor.triggerValue = triggerValueInput.value.trim().slice(0, 128))
         }
-        pendingSyncHandlers.push(commitTriggerValue),
-          triggerValueInput.addEventListener('input', commitTriggerValue),
-          addFieldLabel('触发值', triggerValueInput)
+        pendingSyncHandlers.push(commitTriggerValue)
+        triggerValueInput.addEventListener('input', commitTriggerValue)
+        addFieldLabel('触发值', triggerValueInput)
       }
     }
     const isTimedTrigger = presenceTriggerIsTimed(editingSensor)
-    addNumberField('每次触发显示时长（秒）', 'displayDuration', isTimedTrigger ? 1 : 0, 3600, 1),
-      controlsPanel.append(
-        createDomElement(
-          'p',
-          isTimedTrigger
-            ? '每次满足触发条件后显示，再次触发重新计时；到时隐藏。'
-            : '0：随有人状态显示；其他值：到时隐藏，无人立即隐藏，下次触发重新计时。',
-          'presence-note',
-        ),
+    addNumberField('每次触发显示时长（秒）', 'displayDuration', isTimedTrigger ? 1 : 0, 3600, 1)
+    controlsPanel.append(
+      createDomElement(
+        'p',
+        isTimedTrigger
+          ? '每次满足触发条件后显示，再次触发重新计时；到时隐藏。'
+          : '0：随有人状态显示；其他值：到时隐藏，无人立即隐藏，下次触发重新计时。',
+        'presence-note',
       ),
-      addNumberField('行走速度（米/秒）', 'speed', 0.1, 2, 0.05),
-      addNumberField('人物大小（%）', 'size', 25, 300, 5, 100),
-      controlsPanel.append(
-        createDomElement(
-          'p',
-          (isTimedTrigger
-            ? '事件触发后沿路线走动；计时结束或离线时隐藏。'
-            : '有人时沿路线循环走动；无人或离线时隐藏。') + '路线是展示动画，不代表实际人员位置。',
-          'presence-note',
-        ),
-      )
+    )
+    addNumberField('行走速度（米/秒）', 'speed', 0.1, 2, 0.05)
+    addNumberField('人物大小（%）', 'size', 25, 300, 5, 100)
+    controlsPanel.append(
+      createDomElement(
+        'p',
+        (isTimedTrigger ? '事件触发后沿路线走动；计时结束或离线时隐藏。' : '有人时沿路线循环走动；无人或离线时隐藏。') +
+          '路线是展示动画，不代表实际人员位置。',
+        'presence-note',
+      ),
+    )
     const focusToggleInput = createDomElement('input')
-    ;(focusToggleInput.type = 'checkbox'),
-      (focusToggleInput.checked = editingSensor.clickToFocus === true),
-      focusToggleInput.setAttribute('aria-label', '点击模型聚焦'),
-      focusToggleInput.addEventListener('change', () => {
-        ;(editingSensor.clickToFocus = focusToggleInput.checked), renderSensorPanel()
-      })
+    focusToggleInput.type = 'checkbox'
+    focusToggleInput.checked = editingSensor.clickToFocus === true
+    focusToggleInput.setAttribute('aria-label', '点击模型聚焦')
+    focusToggleInput.addEventListener('change', () => {
+      ;(editingSensor.clickToFocus = focusToggleInput.checked), renderSensorPanel()
+    })
     const focusToggleLabel = addFieldLabel('点击模型聚焦', focusToggleInput)
     if (((focusToggleLabel.parentElement.className = 'i3d-setting-toggle'), editingSensor.clickToFocus)) {
-      ;(editingSensor.hitPadding ??= 8), addNumberField('触控范围扩展（px）', 'hitPadding', 0, 80, 1)
+      editingSensor.hitPadding ??= 8
+      addNumberField('触控范围扩展（px）', 'hitPadding', 0, 80, 1)
       const hitRangeToggleInput = createDomElement('input')
-      ;(hitRangeToggleInput.type = 'checkbox'),
-        (hitRangeToggleInput.checked = isHitRangeVisible),
-        hitRangeToggleInput.setAttribute('aria-label', '显示触控范围'),
-        hitRangeToggleInput.addEventListener('change', () => {
-          ;(isHitRangeVisible = hitRangeToggleInput.checked),
-            isRuntimeReady &&
-              interaction3dHandle.focusCommand('presence-show-hit-range', '', isHitRangeVisible).catch(showError)
-        }),
-        (addFieldLabel('显示触控范围', hitRangeToggleInput).parentElement.className = 'i3d-setting-toggle'),
-        controlsPanel.append(
-          createDomElement('p', '在模型周围扩展点击范围，不改变人物大小。0 表示只点击模型本身。', 'presence-note'),
-        ),
-        controlsPanel.append(createDomElement('h4', '聚焦视角'))
+      hitRangeToggleInput.type = 'checkbox'
+      hitRangeToggleInput.checked = isHitRangeVisible
+      hitRangeToggleInput.setAttribute('aria-label', '显示触控范围')
+      hitRangeToggleInput.addEventListener('change', () => {
+        ;(isHitRangeVisible = hitRangeToggleInput.checked),
+          isRuntimeReady &&
+            interaction3dHandle.focusCommand('presence-show-hit-range', '', isHitRangeVisible).catch(showError)
+      })
+      addFieldLabel('显示触控范围', hitRangeToggleInput).parentElement.className = 'i3d-setting-toggle'
+      controlsPanel.append(
+        createDomElement('p', '在模型周围扩展点击范围，不改变人物大小。0 表示只点击模型本身。', 'presence-note'),
+      )
+      controlsPanel.append(createDomElement('h4', '聚焦视角'))
       const openFocusEditor = (previewOnly: any) =>
           openPresenceFocusEditor({
             component: component,
@@ -1050,23 +1052,27 @@ export async function openPresenceEditor({
             panelDocument: panelDocument,
             previewOnly: previewOnly,
             onSave: (focusCameraOption: any) => {
-              ;(editingSensor.focusCamera = focusCameraOption), renderSensorPanel()
+              editingSensor.focusCamera = focusCameraOption
+              renderSensorPanel()
             },
           }),
         focusSettingsButton = createActionButton(editingSensor.focusCamera ? '调整视角' : '设置视角', () =>
           openFocusEditor(false),
         )
-      ;(focusSettingsButton.dataset.presenceFocus = 'true'),
-        (focusSettingsButton.disabled =
-          !closedRouteSensorIds.has(editingSensor.id) || !validPresenceRoute(editingSensor.route))
+      focusSettingsButton.dataset.presenceFocus = 'true'
+      focusSettingsButton.disabled =
+        !closedRouteSensorIds.has(editingSensor.id) || !validPresenceRoute(editingSensor.route)
       const focusPreviewButton = createActionButton('预览聚焦', () => openFocusEditor(true))
       focusPreviewButton.disabled = focusSettingsButton.disabled
       const focusActionsContainer = createDomElement('div', '', 'i3d-focus-actions')
-      focusActionsContainer.append(focusSettingsButton, focusPreviewButton), controlsPanel.append(focusActionsContainer)
+      focusActionsContainer.append(focusSettingsButton, focusPreviewButton)
+      controlsPanel.append(focusActionsContainer)
       const resetFocusButton = createActionButton('恢复自动聚焦', () => {
-        delete editingSensor.focusCamera, renderSensorPanel()
+        delete editingSensor.focusCamera
+        renderSensorPanel()
       })
-      ;(resetFocusButton.disabled = !editingSensor.focusCamera), controlsPanel.append(resetFocusButton)
+      resetFocusButton.disabled = !editingSensor.focusCamera
+      controlsPanel.append(resetFocusButton)
     }
     manageBindings &&
       controlsPanel.append(
@@ -1081,9 +1087,9 @@ export async function openPresenceEditor({
           removeSensorButton.className = 'i3d-remove-light'
           return removeSensorButton
         })(),
-      ),
-      fitPlanToContent(),
-      syncRuntimePreview()
+      )
+    fitPlanToContent()
+    syncRuntimePreview()
   }
   const clientToSvgPoint = (pointerDownOrigin: any) => {
     const svgPoint = planSvgElement.createSVGPoint()
@@ -1141,35 +1147,36 @@ export async function openPresenceEditor({
           renderPlan()
       }
     }
-  }),
-    planSvgElement.addEventListener('pointermove', (pointerMoveEvent: any) => {
-      if (viewMode !== 'plan') return
-      const movedRoutePoint = clientToSvgPoint(pointerMoveEvent)
-      if (!dragPoint) {
-        selectedSensor &&
-          !closedRouteSensorIds.has(selectedSensor.id) &&
-          ((hoverPoint = movedRoutePoint), renderPlan(false))
-        return
-      }
-      ;(selectedSensor.route[dragPoint.index] = {
-        x: movedRoutePoint.x,
-        y: movedRoutePoint.y,
-      }),
-        renderPlan(false)
+  })
+  planSvgElement.addEventListener('pointermove', (pointerMoveEvent: any) => {
+    if (viewMode !== 'plan') return
+    const movedRoutePoint = clientToSvgPoint(pointerMoveEvent)
+    if (!dragPoint) {
+      selectedSensor &&
+        !closedRouteSensorIds.has(selectedSensor.id) &&
+        ((hoverPoint = movedRoutePoint), renderPlan(false))
+      return
+    }
+    ;(selectedSensor.route[dragPoint.index] = {
+      x: movedRoutePoint.x,
+      y: movedRoutePoint.y,
     }),
-    planSvgElement.addEventListener('pointerleave', () => {
-      ;(hoverPoint = null), dragPoint || renderPlan(false)
-    })
+      renderPlan(false)
+  })
+  planSvgElement.addEventListener('pointerleave', () => {
+    ;(hoverPoint = null), dragPoint || renderPlan(false)
+  })
   const finishDragging = () => {
-    ;(dragPoint = null), syncRuntimePreview()
+    dragPoint = null
+    syncRuntimePreview()
   }
   for (const pointerEventName of ['pointerup', 'pointercancel', 'lostpointercapture'])
     planSvgElement.addEventListener(pointerEventName, finishDragging)
   const planResizeObserver = new ResizeObserver(() => renderPlan())
-  planResizeObserver.observe(planSvgElement),
-    dialogElement.addEventListener('cancel', (cancelEvent: any) => {
-      cancelEvent.preventDefault(), closeEditor()
-    })
+  planResizeObserver.observe(planSvgElement)
+  dialogElement.addEventListener('cancel', (cancelEvent: any) => {
+    cancelEvent.preventDefault(), closeEditor()
+  })
   function renderCharacterFrame(frameTimestamp: any) {
     if (!(isClosed || ownerDocument.hidden)) {
       if (characterWalker && selectedSensor) {
@@ -1184,23 +1191,23 @@ export async function openPresenceEditor({
           characterWalker.scene.add(characterWalker.root),
           (appliedWalkerKey = walkerKey))
         const frameDeltaSeconds = lastFrameTimestamp ? Math.min(0.1, (frameTimestamp - lastFrameTimestamp) / 1000) : 0
-        ;(lastFrameTimestamp = frameTimestamp),
-          (walkerElapsed += frameDeltaSeconds),
-          (walkerDistance += frameDeltaSeconds * selectedSensor.speed * 12),
-          animateWalker(characterWalker.root, walkerDistance, 1, walkerElapsed),
-          characterWalker.renderer.render(characterWalker.scene, characterWalker.camera)
+        lastFrameTimestamp = frameTimestamp
+        walkerElapsed += frameDeltaSeconds
+        walkerDistance += frameDeltaSeconds * selectedSensor.speed * 12
+        animateWalker(characterWalker.root, walkerDistance, 1, walkerElapsed)
+        characterWalker.renderer.render(characterWalker.scene, characterWalker.camera)
       }
       animationFrameId = requestAnimationFrame(renderCharacterFrame)
     }
   }
   function startCharacterAnimation() {
-    cancelAnimationFrame(animationFrameId),
-      (lastFrameTimestamp = 0),
-      !ownerDocument.hidden && !isClosed && (animationFrameId = requestAnimationFrame(renderCharacterFrame))
+    cancelAnimationFrame(animationFrameId)
+    lastFrameTimestamp = 0
+    !ownerDocument.hidden && !isClosed && (animationFrameId = requestAnimationFrame(renderCharacterFrame))
   }
-  ownerDocument.addEventListener('visibilitychange', startCharacterAnimation),
-    dialogElement.showModal(),
-    renderSensorPanel()
+  ownerDocument.addEventListener('visibilitychange', startCharacterAnimation)
+  dialogElement.showModal()
+  renderSensorPanel()
   try {
     const threeModule = await import('/static/vendor/three/0.187.0/three.module.min.js')
     if (isClosed) return
@@ -1208,25 +1215,27 @@ export async function openPresenceEditor({
       alpha: true,
       antialias: true,
     })
-    webglRenderer.setPixelRatio(Math.min(devicePixelRatio, 2)), webglRenderer.setSize(240, 160)
+    webglRenderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+    webglRenderer.setSize(240, 160)
     const threeScene = new threeModule.Scene(),
       threeCamera = new threeModule.PerspectiveCamera(32, 1.5, 0.1, 20)
-    threeCamera.position.set(2, 1.7, 3),
-      threeCamera.lookAt(0, 0.7, 0),
-      threeScene.add(new threeModule.HemisphereLight(16777215, 7831948, 2.5))
+    threeCamera.position.set(2, 1.7, 3)
+    threeCamera.lookAt(0, 0.7, 0)
+    threeScene.add(new threeModule.HemisphereLight(16777215, 7831948, 2.5))
     const directionalLight = new threeModule.DirectionalLight(16772824, 3)
-    directionalLight.position.set(3, 5, 3), threeScene.add(directionalLight)
+    directionalLight.position.set(3, 5, 3)
+    threeScene.add(directionalLight)
     const walkerRoot = createWalker(threeModule)
-    threeScene.add(walkerRoot),
-      (characterWalker = {
-        THREE: threeModule,
-        renderer: webglRenderer,
-        scene: threeScene,
-        camera: threeCamera,
-        root: walkerRoot,
-      }),
-      controlsPanel.querySelector('.presence-character-preview')?.append(webglRenderer.domElement),
-      startCharacterAnimation()
+    threeScene.add(walkerRoot)
+    characterWalker = {
+      THREE: threeModule,
+      renderer: webglRenderer,
+      scene: threeScene,
+      camera: threeCamera,
+      root: walkerRoot,
+    }
+    controlsPanel.querySelector('.presence-character-preview')?.append(webglRenderer.domElement)
+    startCharacterAnimation()
   } catch {
     /* 预览挂载 best-effort：控制面板结构变化或动画启动失败时仍返回可用的编辑器 */
   }
@@ -1246,9 +1255,9 @@ function openPresenceFocusEditor({
   const editorDocument = window.document,
     createElement = (tagName: any, initialText = '') => domElement(editorDocument, tagName, '', initialText),
     dialogElement = createElement('dialog')
-  ;(dialogElement.className = 'i3d-editor'),
-    dialogElement.setAttribute('aria-label', '人在传感器聚焦视角'),
-    (dialogElement.dataset.i3dPreviewScope = 'presence-focus')
+  dialogElement.className = 'i3d-editor'
+  dialogElement.setAttribute('aria-label', '人在传感器聚焦视角')
+  dialogElement.dataset.i3dPreviewScope = 'presence-focus'
   const headerElement = createElement('header'),
     bodyElement = createElement('div')
   bodyElement.className = 'i3d-editor-body'
@@ -1258,10 +1267,10 @@ function openPresenceFocusEditor({
   viewElement.className = 'i3d-editor-view'
   const aspectBoxElement = createElement('div'),
     stageHostElement = createElement('div')
-  ;(aspectBoxElement.className = 'i3d-editor-aspect'),
-    (stageHostElement.className = 'i3d-editor-stage'),
-    aspectBoxElement.append(stageHostElement),
-    viewElement.append(aspectBoxElement)
+  aspectBoxElement.className = 'i3d-editor-aspect'
+  stageHostElement.className = 'i3d-editor-stage'
+  aspectBoxElement.append(stageHostElement)
+  viewElement.append(aspectBoxElement)
   const updatePreviewSize = () => {
       const previewSize = interaction3dPreviewSize(
         component,
@@ -1304,16 +1313,16 @@ function openPresenceFocusEditor({
     syncControls = () => {
       actionButtons.forEach((actionButton) => {
         actionButton.disabled = !isReady || isBusy
-      }),
-        (saveButtonElement.hidden = !isEditing),
-        (adjustButtonElement.hidden = isEditing),
-        (closeButtonElement.textContent = isEditing ? '取消调整' : '关闭预览'),
-        (closeButtonElement.disabled = false),
-        (projectionGroupElement.hidden = !isEditing),
-        (focalLengthFieldElement.hidden = !isEditing),
-        (focalLengthInputElement.disabled = !isEditing || !isReady || isBusy || cameraState?.mode !== 'perspective'),
-        editorDocument.activeElement !== focalLengthInputElement &&
-          (focalLengthInputElement.value = String(Math.round(cameraState?.focalLength || 50)))
+      })
+      saveButtonElement.hidden = !isEditing
+      adjustButtonElement.hidden = isEditing
+      closeButtonElement.textContent = isEditing ? '取消调整' : '关闭预览'
+      closeButtonElement.disabled = false
+      projectionGroupElement.hidden = !isEditing
+      focalLengthFieldElement.hidden = !isEditing
+      focalLengthInputElement.disabled = !isEditing || !isReady || isBusy || cameraState?.mode !== 'perspective'
+      editorDocument.activeElement !== focalLengthInputElement &&
+        (focalLengthInputElement.value = String(Math.round(cameraState?.focalLength || 50)))
       for (const [projectionMode, projectionButtonElement] of projectionButtonsByMode)
         projectionButtonElement.setAttribute(
           'aria-pressed',
@@ -1325,25 +1334,27 @@ function openPresenceFocusEditor({
       const isFocalLengthCommand = commandName === 'focus-focal-length',
         previousQueuePromise = commandQueue
       let releaseQueueGate
-      ;(commandQueue = new Promise((resolveQueueGate) => {
+      commandQueue = new Promise((resolveQueueGate) => {
         releaseQueueGate = resolveQueueGate
-      })),
-        isFocalLengthCommand || ((isBusy = true), syncControls())
+      })
+      isFocalLengthCommand || ((isBusy = true), syncControls())
       try {
         if ((await previousQueuePromise, isClosed)) return
         const commandResult = await editorRuntime.focusCommand(commandName, 'presence:' + item.id, commandPayload)
         if (isClosed) return
-        commandResult?.camera && (cameraState = commandResult.camera),
-          commandName === 'save-light-camera'
-            ? (onSave(commandResult.camera), closeEditor())
-            : (commandName === 'edit-light-camera' && (isEditing = true),
-              (statusElement.textContent = isEditing
-                ? '拖动旋转 · 右键平移 · 滚轮缩放。调整完成后保存视角。'
-                : '正在预览聚焦视角。'))
+        commandResult?.camera && (cameraState = commandResult.camera)
+        commandName === 'save-light-camera'
+          ? (onSave(commandResult.camera), closeEditor())
+          : (commandName === 'edit-light-camera' && (isEditing = true),
+            (statusElement.textContent = isEditing
+              ? '拖动旋转 · 右键平移 · 滚轮缩放。调整完成后保存视角。'
+              : '正在预览聚焦视角。'))
       } catch (commandError: any) {
         isClosed || (statusElement.textContent = commandError.message)
       } finally {
-        releaseQueueGate!(), isFocalLengthCommand || (isBusy = false), isClosed || syncControls()
+        releaseQueueGate!()
+        isFocalLengthCommand || (isBusy = false)
+        isClosed || syncControls()
       }
     },
     saveButtonElement = createButton('保存视角', () => queueFocusCommand('save-light-camera'))
@@ -1357,16 +1368,17 @@ function openPresenceFocusEditor({
     closeButtonElement,
   )
   const projectionGroupElement = createElement('div')
-  ;(projectionGroupElement.className = 'i3d-focus-actions'),
-    projectionGroupElement.setAttribute('role', 'group'),
-    projectionGroupElement.setAttribute('aria-label', '聚焦投影')
+  projectionGroupElement.className = 'i3d-focus-actions'
+  projectionGroupElement.setAttribute('role', 'group')
+  projectionGroupElement.setAttribute('aria-label', '聚焦投影')
   const projectionButtonsByMode = new Map()
   for (const [modeId, modeLabel] of [
     ['orthographic', '正交'],
     ['perspective', '透视'],
   ]) {
     const modeButtonElement = createButton(modeLabel, () => queueFocusCommand('focus-projection', modeId))
-    projectionButtonsByMode.set(modeId, modeButtonElement), projectionGroupElement.append(modeButtonElement)
+    projectionButtonsByMode.set(modeId, modeButtonElement)
+    projectionGroupElement.append(modeButtonElement)
   }
   const focalLengthInputElement = createElement('input')
   Object.assign(focalLengthInputElement, {
@@ -1375,63 +1387,63 @@ function openPresenceFocusEditor({
     max: '120',
     step: '1',
     value: '50',
-  }),
-    focalLengthInputElement.setAttribute('aria-label', '焦段（mm）'),
-    focalLengthInputElement.addEventListener('change', () => {
-      const typedFocalLength = Number(focalLengthInputElement.value)
-      if (!focalLengthInputElement.value.trim() || !Number.isFinite(typedFocalLength)) {
-        focalLengthInputElement.value = String(cameraState?.focalLength || 50)
-        return
-      }
-      ;(focalLengthInputElement.value = String(Math.max(18, Math.min(120, typedFocalLength)))),
-        queueFocusCommand('focus-focal-length', Number(focalLengthInputElement.value))
-    })
+  })
+  focalLengthInputElement.setAttribute('aria-label', '焦段（mm）')
+  focalLengthInputElement.addEventListener('change', () => {
+    const typedFocalLength = Number(focalLengthInputElement.value)
+    if (!focalLengthInputElement.value.trim() || !Number.isFinite(typedFocalLength)) {
+      focalLengthInputElement.value = String(cameraState?.focalLength || 50)
+      return
+    }
+    ;(focalLengthInputElement.value = String(Math.max(18, Math.min(120, typedFocalLength)))),
+      queueFocusCommand('focus-focal-length', Number(focalLengthInputElement.value))
+  })
   const focalLengthFieldElement = createElement('label')
-  focalLengthFieldElement.append(createElement('span', '焦段（mm）'), focalLengthInputElement),
-    syncControls(),
-    panelElement.append(
-      statusElement,
-      projectionGroupElement,
-      focalLengthFieldElement,
-      createElement('p', '此视角用于点击小人后的聚焦展示，不弹出控制面板。'),
-    ),
-    bodyElement.append(viewElement, panelElement),
-    dialogElement.append(headerElement, bodyElement),
-    editorDocument.body.append(dialogElement),
-    dialogElement.addEventListener('cancel', (cancelEvent: any) => {
-      cancelEvent.preventDefault(), closeEditor()
-    }),
-    dialogElement.showModal(),
-    updatePreviewSize()
+  focalLengthFieldElement.append(createElement('span', '焦段（mm）'), focalLengthInputElement)
+  syncControls()
+  panelElement.append(
+    statusElement,
+    projectionGroupElement,
+    focalLengthFieldElement,
+    createElement('p', '此视角用于点击小人后的聚焦展示，不弹出控制面板。'),
+  )
+  bodyElement.append(viewElement, panelElement)
+  dialogElement.append(headerElement, bodyElement)
+  editorDocument.body.append(dialogElement)
+  dialogElement.addEventListener('cancel', (cancelEvent: any) => {
+    cancelEvent.preventDefault(), closeEditor()
+  })
+  dialogElement.showModal()
+  updatePreviewSize()
   const draftProperties = structuredClone(properties)
-  ;(draftProperties.security = {
+  draftProperties.security = {
     presenceSensors: [structuredClone(item)],
-  }),
-    (draftProperties.floorSelection = item.floorId),
-    (draftProperties.camera =
-      draftProperties.floorCameras?.[item.floorId] ||
-      (properties.floorSelection === item.floorId ? properties.camera : null)),
-    (editorRuntime = mountInteraction3d(stageHostElement, {
-      component: {
-        ...component,
-        properties: draftProperties,
-      },
-      context: {
-        document: panelDocument,
-        editable: true,
-      },
-      editing: true,
-      editingModule: 'security',
-      onPresented: () => {
-        isReady ||
-          isClosed ||
-          ((isReady = true), queueFocusCommand(previewOnly ? 'preview-light-camera' : 'edit-light-camera'))
-      },
-      onLoadError: (loadError: any) => {
-        statusElement.textContent = loadError.message || String(loadError)
-      },
-    })),
-    editorDocument.dispatchEvent(new Event('hb-i3d-preview-scope'))
+  }
+  draftProperties.floorSelection = item.floorId
+  draftProperties.camera =
+    draftProperties.floorCameras?.[item.floorId] ||
+    (properties.floorSelection === item.floorId ? properties.camera : null)
+  editorRuntime = mountInteraction3d(stageHostElement, {
+    component: {
+      ...component,
+      properties: draftProperties,
+    },
+    context: {
+      document: panelDocument,
+      editable: true,
+    },
+    editing: true,
+    editingModule: 'security',
+    onPresented: () => {
+      isReady ||
+        isClosed ||
+        ((isReady = true), queueFocusCommand(previewOnly ? 'preview-light-camera' : 'edit-light-camera'))
+    },
+    onLoadError: (loadError: any) => {
+      statusElement.textContent = loadError.message || String(loadError)
+    },
+  })
+  editorDocument.dispatchEvent(new Event('hb-i3d-preview-scope'))
 }
 
 const PRESENCE_PAGES = [
@@ -1656,12 +1668,12 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
           )
         }
       const shadowTexture = new sceneOptions.THREE.DataTexture(shadowPixels, 64, 64)
-      ;(shadowTexture.magFilter = shadowTexture.minFilter = sceneOptions.THREE.LinearFilter),
-        (shadowTexture.needsUpdate = true),
-        (footShadowAssets = {
-          texture: shadowTexture,
-          geometry: new sceneOptions.THREE.PlaneGeometry(1.05, 0.8),
-        })
+      shadowTexture.magFilter = shadowTexture.minFilter = sceneOptions.THREE.LinearFilter
+      shadowTexture.needsUpdate = true
+      footShadowAssets = {
+        texture: shadowTexture,
+        geometry: new sceneOptions.THREE.PlaneGeometry(1.05, 0.8),
+      }
     }
     const shadowMaterial = new sceneOptions.THREE.MeshBasicMaterial({
         map: footShadowAssets.texture,
@@ -1689,13 +1701,14 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
   function applyActorOpacity(actor: any, targetOpacity: any) {
     actor.opacity = targetOpacity
     for (const [material, originalMaterialState] of actor.materials) {
-      ;(material.opacity = originalMaterialState.opacity * targetOpacity),
-        (material.depthWrite = targetOpacity < 1 ? false : originalMaterialState.depthWrite)
+      material.opacity = originalMaterialState.opacity * targetOpacity
+      material.depthWrite = targetOpacity < 1 ? false : originalMaterialState.depthWrite
       const shouldBeTransparent = originalMaterialState.transparent || targetOpacity < 1
       material.transparent !== shouldBeTransparent &&
         ((material.transparent = shouldBeTransparent), (material.needsUpdate = true))
     }
-    ;(actor.shadow.material.opacity = 0.62 * targetOpacity), (hasDirtyReflections = true)
+    actor.shadow.material.opacity = 0.62 * targetOpacity
+    hasDirtyReflections = true
   }
   function measureActorBounds(measuredActor: any) {
     const bounds = new sceneOptions.THREE.Box3()
@@ -1717,11 +1730,11 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
       cachedBackgroundFloor !== sceneOptions.backgroundFloor ||
       cachedDocument !== sceneOptions.document
     ) {
-      ;(cachedSceneModelRoot = sceneOptions.modelRoot),
-        (cachedSceneRevision = sceneOptions.sceneRevision),
-        (cachedBackgroundFloor = sceneOptions.backgroundFloor),
-        (cachedDocument = sceneOptions.document),
-        (rugPlacements = [])
+      cachedSceneModelRoot = sceneOptions.modelRoot
+      cachedSceneRevision = sceneOptions.sceneRevision
+      cachedBackgroundFloor = sceneOptions.backgroundFloor
+      cachedDocument = sceneOptions.document
+      rugPlacements = []
       for (const floor of sceneOptions.document?.floors || [])
         for (const sceneItem of floor.scene?.items || []) {
           if (sceneItem.type !== 'rug') continue
@@ -1776,30 +1789,30 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
     progressByBindingId.set(removalBindingId, {
       key: removedActor.progressKey,
       distance: removedActor.distance,
-    }),
-      (hasDirtyReflections = true),
-      removedActor.shadow.removeFromParent(),
-      removedActor.shadow.material.dispose(),
-      disposeWalker(removedActor.root),
-      removedActor.routeLine &&
-        (removedActor.routeLine.geometry.dispose(),
-        removedActor.routeLine.material.dispose(),
-        removedActor.routeLine.removeFromParent()),
-      actorsByBindingId.delete(removalBindingId)
+    })
+    hasDirtyReflections = true
+    removedActor.shadow.removeFromParent()
+    removedActor.shadow.material.dispose()
+    disposeWalker(removedActor.root)
+    removedActor.routeLine &&
+      (removedActor.routeLine.geometry.dispose(),
+      removedActor.routeLine.material.dispose(),
+      removedActor.routeLine.removeFromParent())
+    actorsByBindingId.delete(removalBindingId)
   }
   function placeActor(placedActor: any) {
     const pathSample = sampleClosedPath(placedActor.path, placedActor.distance)
     if (!pathSample) return
     const resolvedGroundY = resolveGroundHeight(pathSample, placedActor.floorId)
-    placedActor.root.position.set(pathSample.x, resolvedGroundY, pathSample.z),
-      (placedActor.root.rotation.y = pathSample.heading),
-      animateWalker(
-        placedActor.root,
-        (placedActor.distance / placedActor.size) * 12,
-        placedActor.preview ? 0 : 1,
-        elapsedSeconds,
-      ),
-      placedActor.root.updateMatrixWorld(true)
+    placedActor.root.position.set(pathSample.x, resolvedGroundY, pathSample.z)
+    placedActor.root.rotation.y = pathSample.heading
+    animateWalker(
+      placedActor.root,
+      (placedActor.distance / placedActor.size) * 12,
+      placedActor.preview ? 0 : 1,
+      elapsedSeconds,
+    )
+    placedActor.root.updateMatrixWorld(true)
     const groundOffsetY = Math.min(
       ...placedActor.root.userData.parts.legs.map(
         (legRig: any) => (
@@ -1808,8 +1821,8 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
         ),
       ),
     )
-    ;(placedActor.root.position.y += resolvedGroundY + 0.014 * placedActor.size - groundOffsetY),
-      (placedActor.shadow.position.y = (resolvedGroundY + 0.008 - placedActor.root.position.y) / placedActor.size)
+    placedActor.root.position.y += resolvedGroundY + 0.014 * placedActor.size - groundOffsetY
+    placedActor.shadow.position.y = (resolvedGroundY + 0.008 - placedActor.root.position.y) / placedActor.size
   }
   function computeHitRects(renderCamera: any, hitCanvasElement: any, sensorBindings: any, layoutSize: any) {
     const hitCanvasRect = hitCanvasElement.getBoundingClientRect(),
@@ -1902,10 +1915,10 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
               actorMaterial.emissive?.getHex() ||
                 (actorMaterial.emissive.copy(actorMaterial.color), (actorMaterial.emissiveIntensity = 0.55))
             const walkerSize = binding.size ?? 1
-            walkerRoot.scale.setScalar(walkerSize),
-              (walkerRoot.userData.presenceId = binding.id),
-              (walkerRoot.userData.environmentFloorId = binding.floorId),
-              sceneOptions.overlayScene.add(walkerRoot)
+            walkerRoot.scale.setScalar(walkerSize)
+            walkerRoot.userData.presenceId = binding.id
+            walkerRoot.userData.environmentFloorId = binding.floorId
+            sceneOptions.overlayScene.add(walkerRoot)
             const progressSignature = JSON.stringify([binding.entityId, binding.floorId, binding.route, isEditing]),
               savedProgress = progressByBindingId.get(binding.id)
             if (
@@ -1941,22 +1954,24 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
               const routeLinePoints = [...worldPoints, worldPoints[0]].map(
                 (linePoint) => new sceneOptions.THREE.Vector3(linePoint.x, linePoint.y + 0.025, linePoint.z),
               )
-              ;(actorRecord.routeLine = new sceneOptions.THREE.Line(
+              actorRecord.routeLine = new sceneOptions.THREE.Line(
                 new sceneOptions.THREE.BufferGeometry().setFromPoints(routeLinePoints),
                 new sceneOptions.THREE.LineBasicMaterial({
                   color: binding.color === 'orange' ? 15376452 : 5421233,
                   depthTest: true,
                 }),
-              )),
-                (actorRecord.routeLine.name = 'presence-route-preview'),
-                (actorRecord.routeLine.userData.environmentFloorId = binding.floorId),
-                (actorRecord.routeLine.userData.environmentEffect = true),
-                sceneOptions.overlayScene.add(actorRecord.routeLine)
+              )
+              actorRecord.routeLine.name = 'presence-route-preview'
+              actorRecord.routeLine.userData.environmentFloorId = binding.floorId
+              actorRecord.routeLine.userData.environmentEffect = true
+              sceneOptions.overlayScene.add(actorRecord.routeLine)
             }
-            actorsByBindingId.set(binding.id, actorRecord), placeActor(actorRecord), (hasSceneChanges = true)
+            actorsByBindingId.set(binding.id, actorRecord)
+            placeActor(actorRecord)
+            hasSceneChanges = true
           }
-          actorRecord.exiting && ((actorRecord.exiting = false), (hasSceneChanges = true)),
-            liveBindingIdSet.add(binding.id)
+          actorRecord.exiting && ((actorRecord.exiting = false), (hasSceneChanges = true))
+          liveBindingIdSet.add(binding.id)
         }
       for (const [staleBindingId, staleActor] of actorsByBindingId)
         if (!liveBindingIdSet.has(staleBindingId)) {
@@ -1974,7 +1989,8 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
         (!bindings.some((bindingEntry) => bindingEntry.id === progressBindingId) ||
           (!isEditing && !triggers.visible(progressBindingId))) &&
           progressByBindingId.delete(progressBindingId)
-      flushReflectionFloors(), hasSceneChanges && (sceneOptions.requestRender?.(), wakeFrameLoop())
+      flushReflectionFloors()
+      hasSceneChanges && (sceneOptions.requestRender?.(), wakeFrameLoop())
     },
     tick(deltaSeconds: any) {
       const stepSeconds = Math.max(0, Math.min(0.1, Number(deltaSeconds) || 0))
@@ -2085,16 +2101,16 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
     },
     dispose() {
       for (const disposedBindingId of actorsByBindingId.keys()) removeActor(disposedBindingId)
-      progressByBindingId.clear(),
-        flushReflectionFloors(),
-        footShadowAssets?.geometry.dispose(),
-        footShadowAssets?.texture.dispose(),
-        (footShadowAssets = null),
-        (rugPlacements = []),
-        (cachedSceneModelRoot = null),
-        (cachedSceneRevision = null),
-        (cachedDocument = null),
-        (cachedBackgroundFloor = null)
+      progressByBindingId.clear()
+      flushReflectionFloors()
+      footShadowAssets?.geometry.dispose()
+      footShadowAssets?.texture.dispose()
+      footShadowAssets = null
+      rugPlacements = []
+      cachedSceneModelRoot = null
+      cachedSceneRevision = null
+      cachedDocument = null
+      cachedBackgroundFloor = null
     },
   }
 }
@@ -2109,7 +2125,8 @@ export function createPresenceWaves(waveOptions: any, wakeWaveFrameLoop = () => 
     isDisposed = false,
     hasVisibleWave = false
   const requestWaveRender = () => {
-      waveOptions.requestRender?.(), wakeWaveFrameLoop()
+      waveOptions.requestRender?.()
+      wakeWaveFrameLoop()
     },
     reducedMotionQuery =
       globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ??
@@ -2126,8 +2143,8 @@ export function createPresenceWaves(waveOptions: any, wakeWaveFrameLoop = () => 
       return false
     },
     removeWaveRecord = (removedWave: any) => {
-      removedWave.group.removeFromParent(),
-        removedWave.rings.forEach((disposedRing: any) => disposedRing.material.dispose())
+      removedWave.group.removeFromParent()
+      removedWave.rings.forEach((disposedRing: any) => disposedRing.material.dispose())
     }
   function syncWaves({
     bindings: waveBindings = [],
@@ -2161,7 +2178,9 @@ export function createPresenceWaves(waveOptions: any, wakeWaveFrameLoop = () => 
       cachedRevision !== revision ||
       cachedSignature !== bindingSignature
     ) {
-      ;(cachedWaveModelRoot = waveOptions.modelRoot), (cachedRevision = revision), (cachedSignature = bindingSignature)
+      cachedWaveModelRoot = waveOptions.modelRoot
+      cachedRevision = revision
+      cachedSignature = bindingSignature
       const presenceModelsByKey = new Map()
       cachedWaveModelRoot?.traverse((modelNode: any) => {
         modelNode.userData?.environmentModelType === 'presence' &&
@@ -2179,11 +2198,12 @@ export function createPresenceWaves(waveOptions: any, wakeWaveFrameLoop = () => 
         visibleBindingIdSet.add(waveBindingItem.id)
         let waveRecord = waveRecordsByBindingId.get(waveBindingItem.id)
         if (waveRecord?.model !== matchedModelNode) {
-          ;(hasWaveChanges = true), waveRecord && removeWaveRecord(waveRecord)
+          hasWaveChanges = true
+          waveRecord && removeWaveRecord(waveRecord)
           const waveGroup = new THREE.Group()
-          ;(waveGroup.name = 'presence-waves-' + waveBindingItem.id),
-            (waveGroup.matrixAutoUpdate = false),
-            (waveGroup.userData.environmentEffect = true)
+          waveGroup.name = 'presence-waves-' + waveBindingItem.id
+          waveGroup.matrixAutoUpdate = false
+          waveGroup.userData.environmentEffect = true
           const ringMeshes = Array.from(
             {
               length: 3,
@@ -2203,13 +2223,13 @@ export function createPresenceWaves(waveOptions: any, wakeWaveFrameLoop = () => 
               return ((createdRingMesh.raycast = () => {}), waveGroup.add(createdRingMesh), createdRingMesh)
             },
           )
-          waveOptions.overlayScene.add(waveGroup),
-            (waveRecord = {
-              group: waveGroup,
-              rings: ringMeshes,
-              model: matchedModelNode,
-            }),
-            waveRecordsByBindingId.set(waveBindingItem.id, waveRecord)
+          waveOptions.overlayScene.add(waveGroup)
+          waveRecord = {
+            group: waveGroup,
+            rings: ringMeshes,
+            model: matchedModelNode,
+          }
+          waveRecordsByBindingId.set(waveBindingItem.id, waveRecord)
         }
         const radius = Math.max(0.02, (waveBindingItem.width || 0.16) * 0.5),
           depthRatio = (waveBindingItem.depth || waveBindingItem.width || 0.16) / (waveBindingItem.width || 0.16),
@@ -2217,9 +2237,9 @@ export function createPresenceWaves(waveOptions: any, wakeWaveFrameLoop = () => 
         ;(waveRecord.radius !== radius ||
           waveRecord.depthRatio !== depthRatio ||
           waveRecord.rings[0].position.y !== ringHeight) &&
-          (hasWaveChanges = true),
-          (waveRecord.radius = radius),
-          (waveRecord.depthRatio = depthRatio)
+          (hasWaveChanges = true)
+        waveRecord.radius = radius
+        waveRecord.depthRatio = depthRatio
         for (const ringMesh of waveRecord.rings) ringMesh.position.y = ringHeight
       }
       for (const [waveBindingId, staleWave] of waveRecordsByBindingId)
@@ -2236,9 +2256,9 @@ export function createPresenceWaves(waveOptions: any, wakeWaveFrameLoop = () => 
         waveOpacity = Number.isFinite(waveBindingEntry.waveOpacity)
           ? Math.max(0, Math.min(100, waveBindingEntry.waveOpacity)) / 100
           : 0.68
-      ;(activeWaveRecord.scale !== waveScale || activeWaveRecord.opacity !== waveOpacity) && (hasWaveChanges = true),
-        (activeWaveRecord.scale = waveScale),
-        (activeWaveRecord.opacity = waveOpacity)
+      ;(activeWaveRecord.scale !== waveScale || activeWaveRecord.opacity !== waveOpacity) && (hasWaveChanges = true)
+      activeWaveRecord.scale = waveScale
+      activeWaveRecord.opacity = waveOpacity
       const stateEntry = waveStates?.get?.(waveBindingEntry.entityId) ?? waveStates[waveBindingEntry.entityId],
         resolvedState = stateEntry?.newState || stateEntry,
         isActiveState =
@@ -2252,9 +2272,9 @@ export function createPresenceWaves(waveOptions: any, wakeWaveFrameLoop = () => 
         (wavePreview || isActiveState) &&
         waveBindingEntry.floorId === waveFloorId
       const isWaveActive = activeWaveRecord.enabled && isNodeVisibleInModel(activeWaveRecord.model)
-      activeWaveRecord.group.visible !== isWaveActive && (hasWaveChanges = true),
-        (activeWaveRecord.group.visible = isWaveActive),
-        (hasVisibleWave ||= activeWaveRecord.enabled)
+      activeWaveRecord.group.visible !== isWaveActive && (hasWaveChanges = true)
+      activeWaveRecord.group.visible = isWaveActive
+      hasVisibleWave ||= activeWaveRecord.enabled
     }
     hasWaveChanges && requestWaveRender()
   }
@@ -2270,12 +2290,12 @@ export function createPresenceWaves(waveOptions: any, wakeWaveFrameLoop = () => 
           ((visibleWave.group.visible = isWaveVisible), (hasRingChanges = true)),
         !!isWaveVisible)
       ) {
-        ;(shouldAnimate ||= !isReducedMotion),
-          visibleWave.model.updateWorldMatrix(true, false),
-          visibleWave.group.matrix.equals(visibleWave.model.matrixWorld) ||
-            (visibleWave.group.matrix.copy(visibleWave.model.matrixWorld),
-            (visibleWave.group.matrixWorldNeedsUpdate = true),
-            (hasRingChanges = true))
+        shouldAnimate ||= !isReducedMotion
+        visibleWave.model.updateWorldMatrix(true, false)
+        visibleWave.group.matrix.equals(visibleWave.model.matrixWorld) ||
+          (visibleWave.group.matrix.copy(visibleWave.model.matrixWorld),
+          (visibleWave.group.matrixWorldNeedsUpdate = true),
+          (hasRingChanges = true))
         for (let ringIndex = 0; ringIndex < visibleWave.rings.length; ringIndex++) {
           const ringPhase = isReducedMotion ? 0.35 : (elapsedMs / 2400 + ringIndex / 3) % 1,
             ringScale = visibleWave.radius * (1.05 + ringPhase * 20) * visibleWave.scale,
@@ -2287,10 +2307,10 @@ export function createPresenceWaves(waveOptions: any, wakeWaveFrameLoop = () => 
             ringObject.scale.x !== ringScale ||
             ringObject.scale.z !== ringScaleZ ||
             ringObject.material.opacity !== ringOpacity) &&
-            (hasRingChanges = true),
-            (ringObject.visible = isRingVisible),
-            ringObject.scale.set(ringScale, 1, ringScaleZ),
-            (ringObject.material.opacity = ringOpacity)
+            (hasRingChanges = true)
+          ringObject.visible = isRingVisible
+          ringObject.scale.set(ringScale, 1, ringScaleZ)
+          ringObject.material.opacity = ringOpacity
         }
       }
     }
@@ -2301,9 +2321,11 @@ export function createPresenceWaves(waveOptions: any, wakeWaveFrameLoop = () => 
     tick: tickWaves,
     dispose() {
       if (!isDisposed) {
-        ;(isDisposed = true), reducedMotionQuery?.removeEventListener?.('change', handleMotionPreferenceChange)
+        isDisposed = true
+        reducedMotionQuery?.removeEventListener?.('change', handleMotionPreferenceChange)
         for (const disposedWave of waveRecordsByBindingId.values()) removeWaveRecord(disposedWave)
-        waveRecordsByBindingId.clear(), ringGeometry.dispose()
+        waveRecordsByBindingId.clear()
+        ringGeometry.dispose()
       }
     },
   }

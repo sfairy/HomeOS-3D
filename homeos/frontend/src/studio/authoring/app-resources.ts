@@ -184,8 +184,8 @@ export function createContextResourceTracker(renderer: Record<string, unknown>):
         }
         for (const disposeCallback of resourceRecord.callbacks) {
           if (!disposableResource.hasEventListener?.('dispose', disposeCallback)) continue
-          disposeCallback({ type: 'dispose', target: trackedResource }),
-            disposableResource.removeEventListener?.('dispose', disposeCallback)
+          disposeCallback({ type: 'dispose', target: trackedResource })
+          disposableResource.removeEventListener?.('dispose', disposeCallback)
         }
         forgetResource(trackedResource)
       }
@@ -254,7 +254,8 @@ export function createEffectCache({
       'uniform sampler2D colorMap; uniform sampler2D depthMap; uniform vec2 cacheSize; void main(){vec2 cacheUv=gl_FragCoord.xy/cacheSize;gl_FragColor=texture2D(colorMap,cacheUv);gl_FragDepth=texture2D(depthMap,cacheUv).r;}',
   })
   const fullscreenMesh = new three.Mesh(fullscreenGeometry, fullscreenMaterial)
-  ;(fullscreenMesh.frustumCulled = false), fullscreenScene.add(fullscreenMesh)
+  fullscreenMesh.frustumCulled = false
+  fullscreenScene.add(fullscreenMesh)
 
   let renderTarget: any = null,
     lastBackground: any = null,
@@ -290,7 +291,9 @@ export function createEffectCache({
   }
 
   function invalidate() {
-    ;(isCacheValid = false), cacheChangeCounter++, (lastInvalidateTimestampMs = readNowMs())
+    isCacheValid = false
+    cacheChangeCounter++
+    lastInvalidateTimestampMs = readNowMs()
   }
 
   /** 同步某一场景的动态对象集合；变了就整体失效一次缓存。 */
@@ -299,9 +302,9 @@ export function createEffectCache({
     const nextSet = new Set(objects.filter((object) => object?.isObject3D)),
       currentSet = dynamicObjectsByScene.get(sceneKey) || new Set<any>()
     if (nextSet.size === currentSet.size && [...nextSet].every((object) => currentSet.has(object))) return false
-    nextSet.size ? dynamicObjectsByScene.set(sceneKey, nextSet) : dynamicObjectsByScene.delete(sceneKey),
-      (dynamicObjectSet = new Set([...dynamicObjectsByScene.values()].flatMap((set) => [...set]))),
-      invalidate()
+    nextSet.size ? dynamicObjectsByScene.set(sceneKey, nextSet) : dynamicObjectsByScene.delete(sceneKey)
+    dynamicObjectSet = new Set([...dynamicObjectsByScene.values()].flatMap((set) => [...set]))
+    invalidate()
     return true
   }
 
@@ -311,14 +314,14 @@ export function createEffectCache({
   }
 
   function clear() {
-    invalidate(),
-      renderTarget?.dispose?.(),
-      (renderTarget = null),
-      (lastBackground = null),
-      (backgroundClone = null),
-      (stats.bytes = 0),
-      (fullscreenMaterial.uniforms.colorMap.value = null),
-      (fullscreenMaterial.uniforms.depthMap.value = null)
+    invalidate()
+    renderTarget?.dispose?.()
+    renderTarget = null
+    lastBackground = null
+    backgroundClone = null
+    stats.bytes = 0
+    fullscreenMaterial.uniforms.colorMap.value = null
+    fullscreenMaterial.uniforms.depthMap.value = null
   }
 
   function ensureRenderTarget() {
@@ -338,35 +341,35 @@ export function createEffectCache({
       renderTarget.texture.colorSpace === webglRenderer.outputColorSpace
     )
       return true
-    clear(),
-      (renderTarget = new three.WebGLRenderTarget(drawingBufferSize.x, drawingBufferSize.y, {
-        samples: sampleCount,
-        // 与画布的 antialias 保持一致：画布开了 MSAA 而缓存没开，回放边缘会明显发硬。
-        antialias: webglRenderer.getContext?.()?.getContextAttributes?.()?.antialias === true,
-        depthBuffer: true,
-        stencilBuffer: false,
-        colorSpace: webglRenderer.outputColorSpace,
-        depthTexture: new three.DepthTexture(drawingBufferSize.x, drawingBufferSize.y, three.UnsignedIntType),
-      })),
-      (renderTarget.texture.needsUpdate = true),
-      (renderTarget.texture.internalFormat = 'RGBA8'),
-      webglRenderer.initRenderTarget(renderTarget),
-      (stats.bytes = requiredBytes)
+    clear()
+    renderTarget = new three.WebGLRenderTarget(drawingBufferSize.x, drawingBufferSize.y, {
+      samples: sampleCount,
+      // 与画布的 antialias 保持一致：画布开了 MSAA 而缓存没开，回放边缘会明显发硬。
+      antialias: webglRenderer.getContext?.()?.getContextAttributes?.()?.antialias === true,
+      depthBuffer: true,
+      stencilBuffer: false,
+      colorSpace: webglRenderer.outputColorSpace,
+      depthTexture: new three.DepthTexture(drawingBufferSize.x, drawingBufferSize.y, three.UnsignedIntType),
+    })
+    renderTarget.texture.needsUpdate = true
+    renderTarget.texture.internalFormat = 'RGBA8'
+    webglRenderer.initRenderTarget(renderTarget)
+    stats.bytes = requiredBytes
     const glContext = webglRenderer.getContext?.()
     if (glContext) {
       let isFramebufferComplete = false
       try {
-        webglRenderer.setRenderTarget(renderTarget),
-          (isFramebufferComplete =
-            glContext.checkFramebufferStatus(glContext.FRAMEBUFFER) === glContext.FRAMEBUFFER_COMPLETE)
+        webglRenderer.setRenderTarget(renderTarget)
+        isFramebufferComplete =
+          glContext.checkFramebufferStatus(glContext.FRAMEBUFFER) === glContext.FRAMEBUFFER_COMPLETE
       } finally {
         webglRenderer.setRenderTarget(null)
       }
       if (!isFramebufferComplete) throw new Error('Effect cache framebuffer unavailable')
     }
-    ;(fullscreenMaterial.uniforms.colorMap.value = renderTarget.texture),
-      (fullscreenMaterial.uniforms.depthMap.value = renderTarget.depthTexture),
-      webglRenderer.compile(fullscreenScene, fullscreenCamera)
+    fullscreenMaterial.uniforms.colorMap.value = renderTarget.texture
+    fullscreenMaterial.uniforms.depthMap.value = renderTarget.depthTexture
+    webglRenderer.compile(fullscreenScene, fullscreenCamera)
     return true
   }
 
@@ -404,15 +407,15 @@ export function createEffectCache({
       scissorTest,
       clearAlpha,
       restore() {
-        webglRenderer.setClearAlpha?.(clearAlpha),
-          webglRenderer.setRenderTarget(null),
-          webglRenderer.setViewport(viewport),
-          webglRenderer.setScissor(scissor),
-          webglRenderer.setScissorTest(scissorTest),
-          (webglRenderer.autoClear = autoClear),
-          (webglRenderer.shadowMap.autoUpdate = shadowAutoUpdate),
-          (webglRenderer.shadowMap.needsUpdate = shadowNeedsUpdate),
-          (isScreenPass = false)
+        webglRenderer.setClearAlpha?.(clearAlpha)
+        webglRenderer.setRenderTarget(null)
+        webglRenderer.setViewport(viewport)
+        webglRenderer.setScissor(scissor)
+        webglRenderer.setScissorTest(scissorTest)
+        webglRenderer.autoClear = autoClear
+        webglRenderer.shadowMap.autoUpdate = shadowAutoUpdate
+        webglRenderer.shadowMap.needsUpdate = shadowNeedsUpdate
+        isScreenPass = false
       },
     }
   }
@@ -424,7 +427,8 @@ export function createEffectCache({
   ) {
     if (!background?.visible || !background.material?.visible) background = null
     const renderFullFrame = () => {
-      stats.fullFrames++, webglRenderer.render(scene, camera)
+      stats.fullFrames++
+      webglRenderer.render(scene, camera)
     }
     if (
       isDisposed ||
@@ -500,9 +504,11 @@ export function createEffectCache({
       }
     })
     // 截断到本帧有效长度：避免上一帧的引用被数组尾部长期持有。
-    ;(opaqueNodes.length = opaqueCount), (effectNodes.length = effectCount)
+    opaqueNodes.length = opaqueCount
+    effectNodes.length = effectCount
     if (!hasTransmissiveMaterial || !opaqueCount || (!effectCount && !background)) {
-      clear(), renderFullFrame()
+      clear()
+      renderFullFrame()
       return
     }
 
@@ -533,15 +539,15 @@ export function createEffectCache({
       if (!isCacheValid) {
         const captureChangeCounter = cacheChangeCounter
         scene.onBeforeRender = function (...args: any[]) {
-          previousOnBeforeRender?.apply(this, args),
-            webglRenderer.getRenderTarget() === renderTarget &&
-              args[2] === camera &&
-              ((() => {
-                for (let entryIndex = 0; entryIndex < effectCount; entryIndex++) effectNodes[entryIndex].layers.mask = 0
-              })(),
-              (webglRenderer.shadowMap.autoUpdate = false),
-              (webglRenderer.shadowMap.needsUpdate = false),
-              background && ((background.layers.mask = 0), (scene.background = null), webglRenderer.setClearAlpha(0)))
+          previousOnBeforeRender?.apply(this, args)
+          webglRenderer.getRenderTarget() === renderTarget &&
+            args[2] === camera &&
+            ((() => {
+              for (let entryIndex = 0; entryIndex < effectCount; entryIndex++) effectNodes[entryIndex].layers.mask = 0
+            })(),
+            (webglRenderer.shadowMap.autoUpdate = false),
+            (webglRenderer.shadowMap.needsUpdate = false),
+            background && ((background.layers.mask = 0), (scene.background = null), webglRenderer.setClearAlpha(0)))
         }
         isScreenPass = true
         webglRenderer.setRenderTarget(renderTarget)
@@ -550,67 +556,69 @@ export function createEffectCache({
         scene.onBeforeRender = previousOnBeforeRender
         capturedInfo = { ...webglRenderer.info.render }
         if (background) {
-          ;(background.layers.mask = previousBackgroundLayerMask),
-            (scene.background = previousBackground),
-            webglRenderer.setClearAlpha(rendererState.clearAlpha)
+          background.layers.mask = previousBackgroundLayerMask
+          scene.background = previousBackground
+          webglRenderer.setClearAlpha(rendererState.clearAlpha)
         }
         for (let entryIndex = 0; entryIndex < effectCount; entryIndex++)
           effectNodes[entryIndex].layers.mask = effectMasks[entryIndex]
-        webglRenderer.setRenderTarget(null),
-          webglRenderer.setViewport(rendererState.viewport),
-          webglRenderer.setScissor(rendererState.scissor)
+        webglRenderer.setRenderTarget(null)
+        webglRenderer.setViewport(rendererState.viewport)
+        webglRenderer.setScissor(rendererState.scissor)
         // 捕获期间发生过失效（模型/材质/相机变了）：这一帧作废，直接重绘。
         if (cacheChangeCounter !== captureChangeCounter) {
           renderFullFrame()
           return
         }
-        ;(isCacheValid = true),
-          // 乒乓：把本帧签名写进 previous 缓冲，下一帧直接与之逐元素比较。
-          (previousCameraKeyScratch ??= new Float64Array(CAMERA_KEY_LENGTH)).set(cameraKeyScratch),
-          (previousCameraKeyColorSpace = cameraKeyColorSpace),
-          (previousCameraKeyBackgroundUuid = cameraKeyBackgroundUuid),
-          stats.captures++
+        isCacheValid = true
+        // 乒乓：把本帧签名写进 previous 缓冲，下一帧直接与之逐元素比较。
+        ;(previousCameraKeyScratch ??= new Float64Array(CAMERA_KEY_LENGTH)).set(cameraKeyScratch)
+        previousCameraKeyColorSpace = cameraKeyColorSpace
+        previousCameraKeyBackgroundUuid = cameraKeyBackgroundUuid
+        stats.captures++
       }
 
       webglRenderer.setScissorTest(false)
       webglRenderer.autoClear = true
       if (background) {
         if (lastBackground !== background) {
-          backgroundClone?.removeFromParent(),
-            (lastBackground = background),
-            (backgroundClone = background.clone(false)),
-            (backgroundClone.matrixAutoUpdate = false),
-            backgroundScene.add(backgroundClone)
+          backgroundClone?.removeFromParent()
+          lastBackground = background
+          backgroundClone = background.clone(false)
+          backgroundClone.matrixAutoUpdate = false
+          backgroundScene.add(backgroundClone)
         }
-        backgroundClone.matrix.copy(background.matrixWorld),
-          (backgroundClone.layers.mask = previousBackgroundLayerMask ?? 0),
-          (backgroundClone.visible = true),
-          webglRenderer.render(backgroundScene, camera),
-          (webglRenderer.autoClear = false),
-          (fullscreenMaterial.blending = three.CustomBlending),
-          (fullscreenMaterial.blendSrc = three.OneFactor),
-          (fullscreenMaterial.blendDst = three.OneMinusSrcAlphaFactor),
-          (fullscreenMaterial.blendEquation = three.AddEquation)
+        backgroundClone.matrix.copy(background.matrixWorld)
+        backgroundClone.layers.mask = previousBackgroundLayerMask ?? 0
+        backgroundClone.visible = true
+        webglRenderer.render(backgroundScene, camera)
+        webglRenderer.autoClear = false
+        fullscreenMaterial.blending = three.CustomBlending
+        fullscreenMaterial.blendSrc = three.OneFactor
+        fullscreenMaterial.blendDst = three.OneMinusSrcAlphaFactor
+        fullscreenMaterial.blendEquation = three.AddEquation
       } else {
         fullscreenMaterial.blending = three.NoBlending
       }
       webglRenderer.render(fullscreenScene, fullscreenCamera)
       if (background) background.layers.mask = 0
       for (let entryIndex = 0; entryIndex < opaqueCount; entryIndex++) opaqueNodes[entryIndex].layers.mask = 0
-      ;(scene.onBeforeRender = () => {}),
-        (scene.background = null),
-        (webglRenderer.autoClear = false),
-        (webglRenderer.shadowMap.autoUpdate = false),
-        (webglRenderer.shadowMap.needsUpdate = false),
-        webglRenderer.setViewport(rendererState.viewport),
-        webglRenderer.setScissor(rendererState.scissor),
-        webglRenderer.setScissorTest(rendererState.scissorTest),
-        webglRenderer.render(scene, camera)
+      scene.onBeforeRender = () => {}
+      scene.background = null
+      webglRenderer.autoClear = false
+      webglRenderer.shadowMap.autoUpdate = false
+      webglRenderer.shadowMap.needsUpdate = false
+      webglRenderer.setViewport(rendererState.viewport)
+      webglRenderer.setScissor(rendererState.scissor)
+      webglRenderer.setScissorTest(rendererState.scissorTest)
+      webglRenderer.render(scene, camera)
       webglRenderer.info.render.calls += (background ? 2 : 1) + (capturedInfo?.calls || 0)
       webglRenderer.info.render.triangles += (background ? 3 : 1) + (capturedInfo?.triangles || 0)
       stats.replays++
     } catch {
-      stats.failures++, (hasCaptureFailed = true), clear()
+      stats.failures++
+      hasCaptureFailed = true
+      clear()
       renderFullFrame()
     } finally {
       restoreSceneState()
@@ -628,18 +636,19 @@ export function createEffectCache({
       return isCacheValid && !isDisposed && !hasCaptureFailed
     },
     resetContext() {
-      ;(hasCaptureFailed = false), clear()
+      hasCaptureFailed = false
+      clear()
     },
     get isScreenPass() {
       return isScreenPass && webglRenderer.getRenderTarget() === renderTarget
     },
     dispose() {
-      ;(isDisposed = true),
-        clear(),
-        dynamicObjectsByScene.clear(),
-        dynamicObjectSet.clear(),
-        fullscreenGeometry.dispose(),
-        fullscreenMaterial.dispose()
+      isDisposed = true
+      clear()
+      dynamicObjectsByScene.clear()
+      dynamicObjectSet.clear()
+      fullscreenGeometry.dispose()
+      fullscreenMaterial.dispose()
     },
   }
 }
@@ -1151,7 +1160,8 @@ export function createInteractionBatches({
   function restoreBatches() {
     for (const mesh of hiddenMeshes) mesh.visible = true
     for (const proxy of addedProxies) proxy.removeFromParent()
-    ;(hiddenMeshes.length = 0), (addedProxies.length = 0)
+    hiddenMeshes.length = 0
+    addedProxies.length = 0
   }
 
   const originalRender = renderer.render,
@@ -1221,14 +1231,15 @@ export function createInteractionBatches({
   function cancelJob(job: BuildJob) {
     const jobIndex = pendingJobs.indexOf(job)
     if (jobIndex < 0) return
-    pendingJobs.splice(jobIndex, 1),
-      jobByCacheKey.delete(job.cacheKey),
-      job.iterator?.return?.(undefined as never),
-      (stats.bytes -= job.bytes),
-      (stats.pendingBytes -= job.bytes)
+    pendingJobs.splice(jobIndex, 1)
+    jobByCacheKey.delete(job.cacheKey)
+    job.iterator?.return?.(undefined as never)
+    stats.bytes -= job.bytes
+    stats.pendingBytes -= job.bytes
     if (job.started) stats.geometryDisposals++
     for (const group of job.groups) group.job = null
-    job.groups.clear(), stats.cancelled++
+    job.groups.clear()
+    stats.cancelled++
   }
 
   /** 把一个分组的代理撤下来；分片任务没人要了就一起取消。 */
@@ -1236,37 +1247,42 @@ export function createInteractionBatches({
     group.proxy?.removeFromParent()
     if (group.job) {
       const job = group.job
-      ;(group.job = null),
-        job.groups.delete(group),
-        group.warm || job.visibleGroups--,
-        job.groups.size || cancelJob(job)
+      group.job = null
+      job.groups.delete(group)
+      group.warm || job.visibleGroups--
+      job.groups.size || cancelJob(job)
     }
     if (!group.proxy) return
     if (group.record) {
       group.record.refs--
       group.record.used = ++usedCounter
     } else group.proxy.dispose?.()
-    ;(group.proxy = null), stats.retired++
+    group.proxy = null
+    stats.retired++
   }
 
   function cancelPrewarm() {
-    prewarm?.iterator.return?.(undefined as never),
-      (prewarm = null),
-      (prewarmRoots = []),
-      (prewarmRevision = requestedPrewarmRevision = null)
+    prewarm?.iterator.return?.(undefined as never)
+    prewarm = null
+    prewarmRoots = []
+    prewarmRevision = requestedPrewarmRevision = null
     for (const group of warmGroups) detachGroup(group)
-    warmGroups.clear(), pendingJobs.length || cancelSchedule(), recomputeStats()
+    warmGroups.clear()
+    pendingJobs.length || cancelSchedule()
+    recomputeStats()
   }
 
   function clearAll() {
-    restoreBatches(), cancelSchedule(), cancelPrewarm()
+    restoreBatches()
+    cancelSchedule()
+    cancelPrewarm()
     for (const group of groupByKey.values()) detachGroup(group)
-    groupByKey.clear(),
-      (frameByNode = new WeakMap()),
-      (validCandidates = []),
-      (lastVisiblePairs = []),
-      (validatedRevision = null),
-      recomputeStats()
+    groupByKey.clear()
+    frameByNode = new WeakMap()
+    validCandidates = []
+    lastVisiblePairs = []
+    validatedRevision = null
+    recomputeStats()
   }
 
   /* 候选与指纹 */
@@ -1293,7 +1309,10 @@ export function createInteractionBatches({
 
   function prepare(root: Object3DLike | null, revisionToken?: unknown) {
     if (disposed || (preparedRoot === root && preparedRevisionToken === revisionToken)) return
-    clearAll(), (preparedRoot = root), (preparedRevisionToken = revisionToken), (candidates = [])
+    clearAll()
+    preparedRoot = root
+    preparedRevisionToken = revisionToken
+    candidates = []
     root?.traverse((node) => {
       const candidate = makeCandidate(node)
       if (candidate) candidates.push(candidate)
@@ -1424,7 +1443,8 @@ export function createInteractionBatches({
       canMerge,
       schema,
     }
-    geometryDescriptorByGeometry.set(geometry, descriptor), perFrame.set(geometry, descriptor)
+    geometryDescriptorByGeometry.set(geometry, descriptor)
+    perFrame.set(geometry, descriptor)
     return descriptor
   }
 
@@ -1448,7 +1468,8 @@ export function createInteractionBatches({
       let source = material,
         environmentState: string | null = ''
       if (material.environmentSourceMaterial) {
-        ;(environmentState = materialState(material)), (source = material.environmentSourceMaterial)
+        environmentState = materialState(material)
+        source = material.environmentSourceMaterial
       }
       if (environmentState !== null && !source.runtimeSourceMaterial) {
         let cached = materialSignatureByMaterial.get(material)
@@ -1531,22 +1552,22 @@ export function createInteractionBatches({
       if (proxy.instanceMatrix) proxy.instanceMatrix.needsUpdate = true
       stats.matrixUploads++
     }
-    ;(proxy.name = record ? 'prepared-static-parts' : 'prepared-static-instances'),
-      (proxy.userData.interactionRenderProxy = true),
-      (proxy.matrixAutoUpdate = false),
-      (proxy.frustumCulled = false),
-      (proxy.castShadow = firstMesh.castShadow),
-      (proxy.receiveShadow = firstMesh.receiveShadow),
-      (proxy.layers.mask = firstMesh.layers.mask),
-      (proxy.renderOrder = firstMesh.renderOrder),
-      (proxy.userData.floorId = group.entries[0].floor),
-      (proxy.userData.environmentFloorId = group.entries[0].floor),
-      // 局部矩阵两条路径都要留：`begin()` 每帧用它把代理摆回楼层根坐标系。
-      (group.localMatrix = proxy.matrix.clone()),
-      (group.proxy = proxy),
-      (group.record = record),
-      stats.allocations++,
-      stats.groupBuilds++
+    proxy.name = record ? 'prepared-static-parts' : 'prepared-static-instances'
+    proxy.userData.interactionRenderProxy = true
+    proxy.matrixAutoUpdate = false
+    proxy.frustumCulled = false
+    proxy.castShadow = firstMesh.castShadow
+    proxy.receiveShadow = firstMesh.receiveShadow
+    proxy.layers.mask = firstMesh.layers.mask
+    proxy.renderOrder = firstMesh.renderOrder
+    proxy.userData.floorId = group.entries[0].floor
+    proxy.userData.environmentFloorId = group.entries[0].floor
+    // 局部矩阵两条路径都要留：`begin()` 每帧用它把代理摆回楼层根坐标系。
+    group.localMatrix = proxy.matrix.clone()
+    group.proxy = proxy
+    group.record = record
+    stats.allocations++
+    stats.groupBuilds++
   }
 
   /* 分片调度 */
@@ -1581,14 +1602,15 @@ export function createInteractionBatches({
         }
         if (!job.started) {
           // 生成器第一次 next 才真正分配缓冲，所以「开始烘焙」的计数放在这里。
-          ;(job.started = true), stats.geometryAllocations++
+          job.started = true
+          stats.geometryAllocations++
           job.iterator = bakeIncrementally(three, job.inputs) as unknown as Generator<void, GeometryLike, undefined>
         }
         const step = job.iterator!.next()
         if (!step.done) continue
-        pendingJobs.splice(pendingJobs.indexOf(job), 1),
-          jobByCacheKey.delete(job.cacheKey),
-          (stats.pendingBytes -= job.bytes)
+        pendingJobs.splice(pendingJobs.indexOf(job), 1)
+        jobByCacheKey.delete(job.cacheKey)
+        stats.pendingBytes -= job.bytes
         const record: GeometryRecord = {
           key: job.cacheKey,
           geometry: step.value,
@@ -1600,8 +1622,13 @@ export function createInteractionBatches({
         recordByKey.set(record.key, record)
         for (const group of job.groups) {
           group.job = null
-          if (group.warm) warmGroups.delete(group), stats.warmReady++
-          else buildProxy(group, record.geometry, record), (builtSomething = true)
+          if (group.warm) {
+            warmGroups.delete(group)
+            stats.warmReady++
+          } else {
+            buildProxy(group, record.geometry, record)
+            builtSomething = true
+          }
         }
         job.groups.clear()
       }
@@ -1612,12 +1639,12 @@ export function createInteractionBatches({
       console.error('Incremental geometry build failed', error)
     } finally {
       const sliceDuration = now() - sliceStarted
-      ;(stats.workMs += sliceDuration),
-        (stats.maxSliceMs = Math.max(stats.maxSliceMs, sliceDuration)),
-        evict(),
-        recomputeStats(),
-        builtSomething && requestFrame(),
-        scheduleIfNeeded()
+      stats.workMs += sliceDuration
+      stats.maxSliceMs = Math.max(stats.maxSliceMs, sliceDuration)
+      evict()
+      recomputeStats()
+      builtSomething && requestFrame()
+      scheduleIfNeeded()
     }
   }
 
@@ -1671,12 +1698,17 @@ export function createInteractionBatches({
       ),
       cachedRecord = recordByKey.get(cacheKey)
     if (cachedRecord) {
-      if (!warm) stats.cacheHits++, buildProxy(group, cachedRecord.geometry, cachedRecord)
+      if (!warm) {
+        stats.cacheHits++
+        buildProxy(group, cachedRecord.geometry, cachedRecord)
+      }
       return group
     }
     const runningJob = jobByCacheKey.get(cacheKey)
     if (runningJob) {
-      ;(group.job = runningJob), runningJob.groups.add(group), warm || runningJob.visibleGroups++
+      group.job = runningJob
+      runningJob.groups.add(group)
+      warm || runningJob.visibleGroups++
       return group
     }
     const estimatedBytes = mergedBytes(inputs)
@@ -1702,29 +1734,31 @@ export function createInteractionBatches({
       stats.fallbacks++
       return null
     }
-    stats.cacheMisses++,
-      (stats.bytes += estimatedBytes),
-      (stats.pendingBytes += estimatedBytes),
-      (group.job = {
-        groups: new Set([group]),
-        visibleGroups: warm ? 0 : 1,
-        anchor: group.anchor!,
-        inputs,
-        cacheKey,
-        bytes: estimatedBytes,
-        started: false,
-        iterator: null,
-      }),
-      pendingJobs.push(group.job),
-      jobByCacheKey.set(cacheKey, group.job)
+    stats.cacheMisses++
+    stats.bytes += estimatedBytes
+    stats.pendingBytes += estimatedBytes
+    group.job = {
+      groups: new Set([group]),
+      visibleGroups: warm ? 0 : 1,
+      anchor: group.anchor!,
+      inputs,
+      cacheKey,
+      bytes: estimatedBytes,
+      started: false,
+      iterator: null,
+    }
+    pendingJobs.push(group.job)
+    jobByCacheKey.set(cacheKey, group.job)
     return group
   }
 
   /** 用这一帧的可见候选重建分组表；内容没变的分组原样留着（代理没重建）。 */
   function rebuildGroups(visible: Candidate[]) {
     const byKey = new Map<string, Candidate[]>()
-    for (const candidate of visible)
-      byKey.has(candidate.key) || byKey.set(candidate.key, []), byKey.get(candidate.key)!.push(candidate)
+    for (const candidate of visible) {
+      byKey.has(candidate.key) || byKey.set(candidate.key, [])
+      byKey.get(candidate.key)!.push(candidate)
+    }
     for (const [key, group] of groupByKey) {
       const current = byKey.get(key),
         stale =
@@ -1747,18 +1781,21 @@ export function createInteractionBatches({
           (candidate, index) => candidate !== group!.entries[index] || candidate.rev !== group!.versions[index],
         )
       if (stale) {
-        if (group) detachGroup(group), groupByKey.delete(key)
+        if (group) {
+          detachGroup(group)
+          groupByKey.delete(key)
+        }
         group = createGroup(key, current) ?? undefined
         if (group) groupByKey.set(key, group)
       }
       if (group) keptKeys.add(key)
     }
     for (const [key, group] of groupByKey) keptKeys.has(key) || (detachGroup(group), groupByKey.delete(key))
-    ;(lastVisiblePairs = visible.map((candidate) => [candidate, candidate.rev])),
-      stats.rebuilds++,
-      evict(),
-      recomputeStats(),
-      scheduleIfNeeded()
+    lastVisiblePairs = visible.map((candidate) => [candidate, candidate.rev])
+    stats.rebuilds++
+    evict()
+    recomputeStats()
+    scheduleIfNeeded()
   }
 
   /* 逐候选校验 */
@@ -1822,19 +1859,19 @@ export function createInteractionBatches({
       candidate.bake === bakeable
     )
       return true
-    ;(candidate.geo = descriptor),
-      (candidate.mat = signature),
-      (candidate.materialRef = mesh.material),
-      (candidate.props = props),
-      (candidate.bake = bakeable),
-      (candidate.frame = frame),
-      candidate.rev++,
-      (candidate.key = JSON.stringify([
-        candidate.floor,
-        merge && bakeable && descriptor.canMerge ? descriptor.schema : mesh.geometry.uuid,
-        signature,
-        props,
-      ]))
+    candidate.geo = descriptor
+    candidate.mat = signature
+    candidate.materialRef = mesh.material
+    candidate.props = props
+    candidate.bake = bakeable
+    candidate.frame = frame
+    candidate.rev++
+    candidate.key = JSON.stringify([
+      candidate.floor,
+      merge && bakeable && descriptor.canMerge ? descriptor.schema : mesh.geometry.uuid,
+      signature,
+      props,
+    ])
     return true
   }
 
@@ -1842,7 +1879,9 @@ export function createInteractionBatches({
 
   function begin(camera: CameraLike | null = null) {
     if ((restoreBatches(), (stats.batches = stats.savedDraws = 0), disposed)) return
-    sceneInverse.copy(scene.matrixWorld).invert(), frustumByFloor.clear(), epoch++
+    sceneInverse.copy(scene.matrixWorld).invert()
+    frustumByFloor.clear()
+    epoch++
     const materialSignatures = new Map<MaterialLike, string | null>(),
       geometryDescriptors = new Map<GeometryLike, GeometryDescriptor>(),
       staticRevision = getStaticRevision?.()
@@ -1882,16 +1921,19 @@ export function createInteractionBatches({
       if (!proxy) continue
       const frame = frameFor(group.entries[0].frame!.node)
       if (!frame.safe) continue
-      proxy.matrix.multiplyMatrices(sceneInverse, frame.world).multiply(group.localMatrix!),
-        proxy.matrixWorld.multiplyMatrices(scene.matrixWorld, proxy.matrix)
+      proxy.matrix.multiplyMatrices(sceneInverse, frame.world).multiply(group.localMatrix!)
+      proxy.matrixWorld.multiplyMatrices(scene.matrixWorld, proxy.matrix)
       const inFrustum =
         !merge ||
         !camera ||
         group.uncullable ||
         frustumFor(proxy, group.entries[0].floor, camera).intersectsObject(proxy)
-      for (const entry of group.entries) (entry.mesh.visible = false), hiddenMeshes.push(entry.mesh)
-      inFrustum && (scene.add(proxy), addedProxies.push(proxy), stats.batches++),
-        (stats.savedDraws += group.entries.length - (inFrustum ? 1 : 0))
+      for (const entry of group.entries) {
+        entry.mesh.visible = false
+        hiddenMeshes.push(entry.mesh)
+      }
+      inFrustum && (scene.add(proxy), addedProxies.push(proxy), stats.batches++)
+      stats.savedDraws += group.entries.length - (inFrustum ? 1 : 0)
     }
     groupByKey.size || (evict(), recomputeStats())
     scheduleIfNeeded()
@@ -1947,7 +1989,9 @@ export function createInteractionBatches({
       scheduleIfNeeded()
       return
     }
-    cancelPrewarm(), (prewarmRoots = roots.slice()), (requestedPrewarmRevision = revision)
+    cancelPrewarm()
+    prewarmRoots = roots.slice()
+    requestedPrewarmRevision = revision
     if (roots.length) {
       prewarmRevision = getStaticRevision()
       prewarm = { iterator: prewarmScan(prewarmRoots) }
@@ -1964,16 +2008,17 @@ export function createInteractionBatches({
     stats,
     dispose() {
       if (disposed) return
-      ;(disposed = true), clearAll()
+      disposed = true
+      clearAll()
       for (const record of [...recordByKey.values()]) disposeRecord(record)
-      recomputeStats(),
-        (candidates = []),
-        (preparedRoot = null),
-        (preparedRevisionToken = null),
-        (materialSignatureByMaterial = new WeakMap()),
-        (geometryDescriptorByGeometry = new WeakMap()),
-        (frameByNode = new WeakMap()),
-        renderer.render === wrappedRender && (renderer.render = originalRender)
+      recomputeStats()
+      candidates = []
+      preparedRoot = null
+      preparedRevisionToken = null
+      materialSignatureByMaterial = new WeakMap()
+      geometryDescriptorByGeometry = new WeakMap()
+      frameByNode = new WeakMap()
+      renderer.render === wrappedRender && (renderer.render = originalRender)
     },
   }
 }
@@ -2047,10 +2092,12 @@ export function createStudioOrbitControls<C extends OrbitControlsConstructor>(
       smoothingAlpha = rotateSmoothing > 0 ? 1 - Math.exp(-rotateSmoothing * deltaTime) : 1,
       appliedTheta = pendingTheta * smoothingAlpha,
       appliedPhi = pendingPhi * smoothingAlpha
-    ;(pendingTheta -= appliedTheta), (pendingPhi -= appliedPhi)
+    pendingTheta -= appliedTheta
+    pendingPhi -= appliedPhi
     Math.abs(pendingTheta) < rotateSmoothingThreshold && (pendingTheta = 0)
     Math.abs(pendingPhi) < rotateSmoothingThreshold && (pendingPhi = 0)
-    appliedTheta && baseRotateLeft(appliedTheta), appliedPhi && baseRotateUp(appliedPhi)
+    appliedTheta && baseRotateLeft(appliedTheta)
+    appliedPhi && baseRotateUp(appliedPhi)
     // 阻尼原本按「每次 update 衰减 22%」写死，帧率翻倍衰减也翻倍；用 60Hz 等效换算回本帧的衰减系数。
     controls.dampingFactor =
       deltaTime === 1 / 60 ? baseDampingFactor : 1 - Math.pow(1 - baseDampingFactor, deltaTime * 60)
@@ -2093,11 +2140,11 @@ export function createStudioOrbitControls<C extends OrbitControlsConstructor>(
     domElement.addEventListener('pointercancel', handleTouchPointerEnd, touchListenerOptions)
     const baseDispose = controls.dispose?.bind(controls)
     controls.dispose = () => {
-      domElement.removeEventListener('pointerdown', handleTouchPointerDown, touchListenerOptions),
-        domElement.removeEventListener('pointermove', handleTouchPointerMove, touchListenerOptions),
-        domElement.removeEventListener('pointerup', handleTouchPointerEnd, touchListenerOptions),
-        domElement.removeEventListener('pointercancel', handleTouchPointerEnd, touchListenerOptions),
-        baseDispose?.()
+      domElement.removeEventListener('pointerdown', handleTouchPointerDown, touchListenerOptions)
+      domElement.removeEventListener('pointermove', handleTouchPointerMove, touchListenerOptions)
+      domElement.removeEventListener('pointerup', handleTouchPointerEnd, touchListenerOptions)
+      domElement.removeEventListener('pointercancel', handleTouchPointerEnd, touchListenerOptions)
+      baseDispose?.()
     }
   }
 

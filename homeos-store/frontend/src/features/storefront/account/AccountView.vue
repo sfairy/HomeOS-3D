@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { createVisibilityInterval } from "@store/shared/visibility-timer";
 import { useRouter } from "vue-router";
 import { useSessionStore } from "@store/shared/session";
 import { useCatalogStore } from "@store/features/storefront/catalog/store";
@@ -26,6 +27,7 @@ import {
 import { errorMessage, type StoreLicense, type StoreOrder } from "@store/shared/store-types";
 import { formatCents as money } from "@store/shared/money";
 import { copyText } from "@store/shared/clipboard";
+import { formatDate, formatDateTime } from "@store/shared/datetime";
 
 const router = useRouter();
 const session = useSessionStore();
@@ -34,19 +36,6 @@ const order = useOrderStore();
 const site = useSiteStore();
 const confirm = useConfirmStore();
 const toast = useStoreToast();
-
-const DATE_TIME_FORMAT = new Intl.DateTimeFormat("zh-CN");
-const DATE_FORMAT = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "numeric", day: "numeric" });
-
-function formatDateTime(value: unknown): string {
-  const date = new Date(String(value));
-  return Number.isNaN(date.getTime()) ? "—" : DATE_TIME_FORMAT.format(date);
-}
-
-function formatDate(value: unknown): string {
-  const date = new Date(String(value));
-  return Number.isNaN(date.getTime()) ? "—" : DATE_FORMAT.format(date);
-}
 
 const activeTab = ref<"licenses" | "addons" | "orders">("licenses");
 const releaseLicense = ref<StoreLicense | null>(null);
@@ -65,20 +54,17 @@ const emailSubmitting = ref(false);
 const emailCooldown = useCooldown();
 const now = ref(Date.now());
 const loadingMore = ref(false);
-/** 倒计时视觉用的 1s 心跳；只在真的需要倒计时时才启动，避免整页常驻定时器。 */
-let tick: number | undefined;
+/** 倒计时视觉用的 1s 心跳；只在真的需要倒计时时才启动，隐藏标签页时自动暂停。 */
+const ticker = createVisibilityInterval(() => {
+  now.value = Date.now();
+}, 1000);
 
 function startTicker() {
-  if (tick !== undefined) return;
-  tick = window.setInterval(() => {
-    now.value = Date.now();
-  }, 1000);
+  ticker.start();
 }
 
 function stopTicker() {
-  if (tick === undefined) return;
-  window.clearInterval(tick);
-  tick = undefined;
+  ticker.stop();
 }
 
 const email = computed(() => session.account?.email || "—");

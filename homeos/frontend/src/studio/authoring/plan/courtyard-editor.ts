@@ -21,6 +21,7 @@ import {
 } from './courtyard-geometry'
 import { courtyardPalette } from './courtyard-palette'
 import { dashboardCanvasFont } from '@/studio/shared/dashboard-fonts'
+import { escapeHtml } from '@/studio/shared/util/html'
 /** 编辑器面板里的控件都是用 innerHTML 运行时拼出来的，选择器又是 data-* / 标签名动态查找，逐个写死具体元素类型不现实。 */
 type PanelControlElement = HTMLElement & {
   disabled?: boolean
@@ -36,15 +37,15 @@ type PanelControlElement = HTMLElement & {
 export function createCourtyardDrawingEditor(host: any) {
   const { canvas: canvasElement, toolbar: toolbarElement, inspector: inspectorElement } = host,
     toolOptionsElement = document.createElement('div')
-  ;(toolOptionsElement.className = 'courtyard-tool-options'),
-    (toolOptionsElement.hidden = true),
-    (toolOptionsElement.innerHTML =
-      '<label>样式 <select aria-label="绘制样式"></select></label><label class="area-mode">方式 <select aria-label="地面绘制方式"><option value="polygon">逐点围合</option><option value="rectangle">拖画矩形</option></select></label><button type="button" data-action="finish">完成绘制</button><button type="button" data-action="cancel">取消</button><span>连续点击画边线，点起点闭合；Enter 完成，Esc 取消，Shift 锁轴</span>'),
-    toolbarElement.append(toolOptionsElement)
+  toolOptionsElement.className = 'courtyard-tool-options'
+  toolOptionsElement.hidden = true
+  toolOptionsElement.innerHTML =
+    '<label>样式 <select aria-label="绘制样式"></select></label><label class="area-mode">方式 <select aria-label="地面绘制方式"><option value="polygon">逐点围合</option><option value="rectangle">拖画矩形</option></select></label><button type="button" data-action="finish">完成绘制</button><button type="button" data-action="cancel">取消</button><span>连续点击画边线，点起点闭合；Enter 完成，Esc 取消，Shift 锁轴</span>'
+  toolbarElement.append(toolOptionsElement)
   const fieldsElement = document.createElement('div')
-  ;(fieldsElement.className = 'courtyard-fields field-section'),
-    (fieldsElement.hidden = true),
-    inspectorElement.append(fieldsElement)
+  fieldsElement.className = 'courtyard-fields field-section'
+  fieldsElement.hidden = true
+  inspectorElement.append(fieldsElement)
   const styleSelect = toolOptionsElement.querySelector<PanelControlElement>('select'),
     areaModeSelect = toolOptionsElement.querySelector<PanelControlElement>('[aria-label="地面绘制方式"]')
   let renderedSignature = '',
@@ -68,9 +69,9 @@ export function createCourtyardDrawingEditor(host: any) {
     cachedScene = host.scene(),
     isPageUnloading = false
   function cancelPendingFrame() {
-    pendingFrameId && hostWindow.cancelAnimationFrame(pendingFrameId),
-      (pendingFrameId = 0),
-      (pendingPointerEvent = null)
+    pendingFrameId && hostWindow.cancelAnimationFrame(pendingFrameId)
+    pendingFrameId = 0
+    pendingPointerEvent = null
   }
   function reconcileScene() {
     return cachedScene === host.scene() ? true : (resetDraft(), (cachedScene = host.scene()), false)
@@ -151,15 +152,18 @@ export function createCourtyardDrawingEditor(host: any) {
       snapFeedback.point
     )
   function fillStyleOptions(selectElement: any, drawingStyleType: any, currentStyle: any) {
-    ;(selectElement.innerHTML = Object.entries((DRAWING_STYLES as any)[drawingStyleType])
-      .map(([styleKey, styleLabel]) => '<option value="' + styleKey + '">' + styleLabel + '</option>')
-      .join('')),
-      Object.hasOwn((DRAWING_STYLES as any)[drawingStyleType], currentStyle) ||
-        selectElement.insertAdjacentHTML(
-          'beforeend',
-          '<option value="' + currentStyle + '" disabled>旧款围挡（可切换）</option>',
-        ),
-      (selectElement.value = currentStyle)
+    selectElement.innerHTML = Object.entries((DRAWING_STYLES as any)[drawingStyleType])
+      .map(
+        ([styleKey, styleLabel]) =>
+          '<option value="' + escapeHtml(styleKey) + '">' + escapeHtml(styleLabel) + '</option>',
+      )
+      .join('')
+    Object.hasOwn((DRAWING_STYLES as any)[drawingStyleType], currentStyle) ||
+      selectElement.insertAdjacentHTML(
+        'beforeend',
+        '<option value="' + escapeHtml(currentStyle) + '" disabled>旧款围挡（可切换）</option>',
+      )
+    selectElement.value = currentStyle
   }
   function resetDraft() {
     cancelPendingFrame()
@@ -172,31 +176,30 @@ export function createCourtyardDrawingEditor(host: any) {
       }
       dragState.original && dragState.item && Object.assign(dragState.item, dragState.original)
     }
-    ;(draftPoints = []),
-      (redoPoints = []),
-      (previewPoint = null),
-      (holeTargetId = null),
-      (trimTargetId = null),
-      (snapFeedback = null),
-      (dragState = null),
-      host.feedback?.(null),
-      hadActiveDrag && host.interactionEnded?.()
+    draftPoints = []
+    redoPoints = []
+    previewPoint = null
+    holeTargetId = null
+    trimTargetId = null
+    snapFeedback = null
+    dragState = null
+    host.feedback?.(null)
+    hadActiveDrag && host.interactionEnded?.()
   }
   function setTool(toolId: any) {
-    resetDraft(),
-      (cachedScene = host.scene()),
-      (activeTool = toolId),
-      (toolOptionsElement.hidden = !isDrawingTool()),
-      (isNodeEditing = false),
-      isDrawingTool() &&
-        ((styleSelect!.closest('label')!.hidden = false),
-        (toolOptionsElement.querySelector<PanelControlElement>('[data-action="finish"]')!.disabled! = false),
-        (toolOptionsElement.querySelector('span')!.textContent =
-          '连续点击画边线，点起点闭合；Enter 完成，Esc 取消，Shift 锁轴（矩形为正方形）'),
-        fillStyleOptions(styleSelect, activeTool, (drawingDefaultsByType as any)[activeTool].style),
-        (toolOptionsElement.querySelector<PanelControlElement>('.area-mode')!.hidden =
-          activeTool !== 'courtyard-area')),
-      host.draw()
+    resetDraft()
+    cachedScene = host.scene()
+    activeTool = toolId
+    toolOptionsElement.hidden = !isDrawingTool()
+    isNodeEditing = false
+    isDrawingTool() &&
+      ((styleSelect!.closest('label')!.hidden = false),
+      (toolOptionsElement.querySelector<PanelControlElement>('[data-action="finish"]')!.disabled! = false),
+      (toolOptionsElement.querySelector('span')!.textContent =
+        '连续点击画边线，点起点闭合；Enter 完成，Esc 取消，Shift 锁轴（矩形为正方形）'),
+      fillStyleOptions(styleSelect, activeTool, (drawingDefaultsByType as any)[activeTool].style),
+      (toolOptionsElement.querySelector<PanelControlElement>('.area-mode')!.hidden = activeTool !== 'courtyard-area'))
+    host.draw()
   }
   function validatePlacement(plannedItem: any) {
     const placementError = validatePlacementChange(plannedItem, host.scene(), host.ppm())
@@ -235,21 +238,21 @@ export function createCourtyardDrawingEditor(host: any) {
       }
       host.snapshot()
       const packedHoleDrawing = packDrawingPoints(outerRingPoints, host.ppm(), [...holeRingPoints, draftPoints])
-      ;(holeTargetItem.drawing.angle = normalizeItemAngle(holeTargetItem)),
-        Object.assign(holeTargetItem, {
-          x: packedHoleDrawing.x,
-          y: packedHoleDrawing.y,
-          width: packedHoleDrawing.width,
-          depth: packedHoleDrawing.depth,
-          rotation: 0,
-        }),
-        (holeTargetItem.drawing.points = packedHoleDrawing.points),
-        (holeTargetItem.drawing.holes = packedHoleDrawing.holes),
-        resetDraft(),
-        host.setTool('select'),
-        (isNodeEditing = true),
-        host.changed(),
-        host.refresh()
+      holeTargetItem.drawing.angle = normalizeItemAngle(holeTargetItem)
+      Object.assign(holeTargetItem, {
+        x: packedHoleDrawing.x,
+        y: packedHoleDrawing.y,
+        width: packedHoleDrawing.width,
+        depth: packedHoleDrawing.depth,
+        rotation: 0,
+      })
+      holeTargetItem.drawing.points = packedHoleDrawing.points
+      holeTargetItem.drawing.holes = packedHoleDrawing.holes
+      resetDraft()
+      host.setTool('select')
+      isNodeEditing = true
+      host.changed()
+      host.refresh()
       return
     }
     const packedDraft = packDrawingPoints(draftPoints, host.ppm()),
@@ -287,27 +290,27 @@ export function createCourtyardDrawingEditor(host: any) {
         drawing: drawingTemplate,
       },
       sceneClone = host.clone()
-    host.scene().items.push(newItem),
-      validatePlacement(sceneClone) &&
-        (host.push(sceneClone),
-        resetDraft(),
-        host.select(newItem.id),
-        host.setTool('select'),
-        (isNodeEditing = true),
-        host.changed(),
-        host.refresh())
+    host.scene().items.push(newItem)
+    validatePlacement(sceneClone) &&
+      (host.push(sceneClone),
+      resetDraft(),
+      host.select(newItem.id),
+      host.setTool('select'),
+      (isNodeEditing = true),
+      host.changed(),
+      host.refresh())
   }
-  ;(styleSelect!.onchange = () => {
+  styleSelect!.onchange = () => {
     ;((drawingDefaultsByType as any)[activeTool].style = styleSelect!.value),
       activeTool === 'courtyard-area' &&
         ((drawingDefaultsByType as any)[activeTool].patternWidth = styleSelect!.value === 'deck' ? 0.16 : 0.6)
-  }),
-    (areaModeSelect!.onchange = () => {
-      cancelPendingFrame(), (draftPoints = []), (previewPoint = null), host.draw()
-    }),
-    (toolOptionsElement.querySelector<PanelControlElement>('[data-action="finish"]')!.onclick = finishDrawing),
-    (toolOptionsElement.querySelector<PanelControlElement>('[data-action="cancel"]')!.onclick = () =>
-      host.setTool('select'))
+  }
+  areaModeSelect!.onchange = () => {
+    cancelPendingFrame(), (draftPoints = []), (previewPoint = null), host.draw()
+  }
+  toolOptionsElement.querySelector<PanelControlElement>('[data-action="finish"]')!.onclick = finishDrawing
+  toolOptionsElement.querySelector<PanelControlElement>('[data-action="cancel"]')!.onclick = () =>
+    host.setTool('select')
   function applyOutlineToItem(targetItem: any, outlinePoints: any, holeRings: any) {
     if (
       targetItem.type === 'courtyard-area' &&
@@ -365,12 +368,12 @@ export function createCourtyardDrawingEditor(host: any) {
     if (isPageUnloading || (reconcileScene(), cancelPendingFrame(), downEvent.button !== 0 || host.panning())) return
     if (isDrawingTool()) {
       if (!host.calibrated()) return
-      downEvent.preventDefault(),
-        downEvent.stopImmediatePropagation(),
-        canvasElement.focus({
-          preventScroll: true,
-        }),
-        (redoPoints = [])
+      downEvent.preventDefault()
+      downEvent.stopImmediatePropagation()
+      canvasElement.focus({
+        preventScroll: true,
+      })
+      redoPoints = []
       const currentPlanPoint =
         trimTargetId && draftPoints.length === 2
           ? planPointAt(downEvent)
@@ -380,9 +383,9 @@ export function createCourtyardDrawingEditor(host: any) {
           ;(!draftPoints.length ||
             Math.hypot(currentPlanPoint.x - draftPoints[0].x, currentPlanPoint.y - draftPoints[0].y) >
               host.ppm() * 0.01) &&
-            draftPoints.push(currentPlanPoint),
-            draftPoints.length === 2 && host.toast('点击裁剪线要去掉的一侧；Esc 取消。'),
-            host.draw()
+            draftPoints.push(currentPlanPoint)
+          draftPoints.length === 2 && host.toast('点击裁剪线要去掉的一侧；Esc 取消。')
+          host.draw()
           return
         }
         const trimTargetItem = host
@@ -427,23 +430,23 @@ export function createCourtyardDrawingEditor(host: any) {
         })
         host.snapshot()
         const trimTargetPosition = host.scene().items.indexOf(trimTargetItem)
-        host.scene().items.splice(trimTargetPosition, 1, ...trimmedItems),
-          resetDraft(),
-          host.setTool('select'),
-          host.select(trimmedItems[0].id),
-          (isNodeEditing = true),
-          host.changed(),
-          host.refresh()
+        host.scene().items.splice(trimTargetPosition, 1, ...trimmedItems)
+        resetDraft()
+        host.setTool('select')
+        host.select(trimmedItems[0].id)
+        isNodeEditing = true
+        host.changed()
+        host.refresh()
         return
       }
       if (activeTool === 'courtyard-area' && areaModeSelect!.value === 'rectangle' && !holeTargetId) {
-        ;(dragState = {
+        dragState = {
           rectangle: true,
           start: currentPlanPoint,
           current: currentPlanPoint,
           pointerId: downEvent.pointerId,
-        }),
-          canvasElement.setPointerCapture(downEvent.pointerId)
+        }
+        canvasElement.setPointerCapture(downEvent.pointerId)
         return
       }
       if (
@@ -457,10 +460,10 @@ export function createCourtyardDrawingEditor(host: any) {
       ;(!draftPoints.length ||
         Math.hypot(currentPlanPoint.x - draftPoints.at(-1).x, currentPlanPoint.y - draftPoints.at(-1).y) >
           0.04 * host.ppm()) &&
-        draftPoints.push(currentPlanPoint),
-        draftPoints.length >= 128 &&
-          ((draftPoints = draftPoints.slice(0, 128)), host.toast('已达到单条轮廓 128 个节点，请完成绘制。')),
-        host.draw()
+        draftPoints.push(currentPlanPoint)
+      draftPoints.length >= 128 &&
+        ((draftPoints = draftPoints.slice(0, 128)), host.toast('已达到单条轮廓 128 个节点，请完成绘制。'))
+      host.draw()
       return
     }
     const selectedItem = getSelectedItem()
@@ -496,13 +499,13 @@ export function createCourtyardDrawingEditor(host: any) {
               outlineRings[ringCursor].length >= 128
             )
           ) {
-            outlineRings[ringCursor].splice(segmentCursor + 1, 0, segmentMidpoint),
-              applyOutlineToItem(selectedItem, outlineRings[0], outlineRings.slice(1)) &&
-                ((hitHandle = {
-                  index: segmentCursor + 1,
-                  ring: ringCursor - 1,
-                }),
-                (isHandleInserted = true))
+            outlineRings[ringCursor].splice(segmentCursor + 1, 0, segmentMidpoint)
+            applyOutlineToItem(selectedItem, outlineRings[0], outlineRings.slice(1)) &&
+              ((hitHandle = {
+                index: segmentCursor + 1,
+                ring: ringCursor - 1,
+              }),
+              (isHandleInserted = true))
             break
           }
         }
@@ -543,15 +546,15 @@ export function createCourtyardDrawingEditor(host: any) {
             Math.abs(movePoint.x - rectangleStart.x),
             Math.abs(movePoint.y - rectangleStart.y),
           )
-          ;(dragState.current = {
+          dragState.current = {
             x: rectangleStart.x + Math.sign(movePoint.x - rectangleStart.x || 1) * squareSize,
             y: rectangleStart.y + Math.sign(movePoint.y - rectangleStart.y || 1) * squareSize,
-          }),
-            (snapFeedback = {
-              point: dragState.current,
-              kind: 'axis',
-              label: '正方形',
-            })
+          }
+          snapFeedback = {
+            point: dragState.current,
+            kind: 'axis',
+            label: '正方形',
+          }
         } else dragState.current = movePoint
         host.draw()
         return
@@ -560,20 +563,21 @@ export function createCourtyardDrawingEditor(host: any) {
       if (!dragItem) return
       const dragItemAngle = dragItem.drawing.angle,
         dragItemRotation = dragItem.rotation
-      ;(dragItem.drawing.angle = dragState.patternAngle), (dragItem.rotation = 0)
+      dragItem.drawing.angle = dragState.patternAngle
+      dragItem.rotation = 0
       const dragOutline = structuredClone(dragState.outline),
         dragHoles = structuredClone(dragState.holes),
         activeRing = selectedRingIndex < 0 ? dragOutline : dragHoles[selectedRingIndex]
-      ;(activeRing[selectedNodeIndex] = snapPoint(
+      activeRing[selectedNodeIndex] = snapPoint(
         planPointAt(moveEvent),
         activeRing[(selectedNodeIndex + activeRing.length - 1) % activeRing.length],
         moveEvent.shiftKey,
-      )),
-        (dragState.invalid = !applyOutlineToItem(dragItem, dragOutline, dragHoles)),
-        dragState.invalid
-          ? ((dragItem.drawing.angle = dragItemAngle), (dragItem.rotation = dragItemRotation))
-          : (dragState.moved = true),
-        host.draw()
+      )
+      dragState.invalid = !applyOutlineToItem(dragItem, dragOutline, dragHoles)
+      dragState.invalid
+        ? ((dragItem.drawing.angle = dragItemAngle), (dragItem.rotation = dragItemRotation))
+        : (dragState.moved = true)
+      host.draw()
       return
     }
     isDrawingTool() &&
@@ -616,7 +620,7 @@ export function createCourtyardDrawingEditor(host: any) {
         host.draw()
         return
       }
-      ;(draftPoints = [
+      draftPoints = [
         dragStartPoint,
         {
           x: dragCurrentPoint.x,
@@ -627,46 +631,46 @@ export function createCourtyardDrawingEditor(host: any) {
           x: dragStartPoint.x,
           y: dragCurrentPoint.y,
         },
-      ]),
-        finishDrawing()
+      ]
+      finishDrawing()
       return
     }
     if (releaseEvent.type === 'pointercancel') {
       Object.assign(
         host.scene().items.find((cancelItemCandidate: any) => cancelItemCandidate.id === releasedDrag.id),
         releasedDrag.original,
-      ),
-        host.refresh()
+      )
+      host.refresh()
       return
     }
-    releasedDrag.moved && validatePlacement(releasedDrag.before) && (host.push(releasedDrag.before), host.changed()),
-      releasedDrag.invalid && host.toast('该位置会使轮廓交叉或留空越界，已保留最后有效位置。'),
-      host.refresh()
+    releasedDrag.moved && validatePlacement(releasedDrag.before) && (host.push(releasedDrag.before), host.changed())
+    releasedDrag.invalid && host.toast('该位置会使轮廓交叉或留空越界，已保留最后有效位置。')
+    host.refresh()
   }
-  canvasElement.addEventListener('pointerdown', handlePointerDown, true),
-    canvasElement.addEventListener('pointermove', queuePointerMove, true)
+  canvasElement.addEventListener('pointerdown', handlePointerDown, true)
+  canvasElement.addEventListener('pointermove', queuePointerMove, true)
   for (const pointerEventName of ['pointerup', 'pointercancel'])
     canvasElement.addEventListener(pointerEventName, handlePointerRelease, true)
   function cancelActiveInteraction() {
-    cancelPendingFrame(),
-      dragState &&
-        handlePointerRelease({
-          pointerId: dragState.pointerId,
-          type: 'pointercancel',
-          preventDefault() {},
-          stopImmediatePropagation() {},
-        })
+    cancelPendingFrame()
+    dragState &&
+      handlePointerRelease({
+        pointerId: dragState.pointerId,
+        type: 'pointercancel',
+        preventDefault() {},
+        stopImmediatePropagation() {},
+      })
   }
   function handleVisibilityChange() {
     hostDocument.hidden && cancelActiveInteraction()
   }
   hostDocument.addEventListener('visibilitychange', handleVisibilityChange)
   function handlePageHide(pageHideEvent: any) {
-    cancelActiveInteraction(),
-      !pageHideEvent.persisted &&
-        ((isPageUnloading = true),
-        hostDocument.removeEventListener('visibilitychange', handleVisibilityChange),
-        hostWindow.removeEventListener('pagehide', handlePageHide))
+    cancelActiveInteraction()
+    !pageHideEvent.persisted &&
+      ((isPageUnloading = true),
+      hostDocument.removeEventListener('visibilitychange', handleVisibilityChange),
+      hostWindow.removeEventListener('pagehide', handlePageHide))
   }
   hostWindow.addEventListener('pagehide', handlePageHide)
   canvasElement.addEventListener(
@@ -735,68 +739,67 @@ export function createCourtyardDrawingEditor(host: any) {
         }
     },
     true,
-  ),
-    window.addEventListener(
-      'keydown',
-      (keyEvent) => {
-        const eventTarget = keyEvent.target as Element | null
-        if (!eventTarget!.closest?.('input,select,textarea,[contenteditable="true"]')) {
-          if (
-            dragState &&
-            (keyEvent.key === 'Escape' ||
-              ((keyEvent.metaKey || keyEvent.ctrlKey) && keyEvent.key.toLowerCase() === 'z'))
-          ) {
-            keyEvent.preventDefault(),
-              keyEvent.stopImmediatePropagation(),
-              handlePointerRelease({
-                pointerId: dragState.pointerId,
-                type: 'pointercancel',
-                preventDefault() {},
-                stopImmediatePropagation() {},
-              })
-            return
-          }
-          if (
-            !isDrawingTool() &&
-            isNodeEditing &&
-            selectedNodeIndex >= 0 &&
-            isCourtyardDrawing(getSelectedItem()) &&
-            ['Delete', 'Backspace'].includes(keyEvent.key)
-          ) {
-            keyEvent.preventDefault(),
-              keyEvent.stopImmediatePropagation(),
-              fieldsElement.querySelector<PanelControlElement>('[data-action="remove-node"]')!.onclick?.()
-            return
-          }
-          if (
-            isDrawingTool() &&
-            (keyEvent.metaKey || keyEvent.ctrlKey) &&
-            keyEvent.key.toLowerCase() === 'z' &&
-            (draftPoints.length || redoPoints.length)
-          ) {
-            cancelPendingFrame(),
-              keyEvent.preventDefault(),
-              keyEvent.stopImmediatePropagation(),
-              keyEvent.shiftKey
-                ? redoPoints.length && draftPoints.push(redoPoints.pop())
-                : draftPoints.length && redoPoints.push(draftPoints.pop()),
-              host.draw()
-            return
-          }
+  )
+  window.addEventListener(
+    'keydown',
+    (keyEvent) => {
+      const eventTarget = keyEvent.target as Element | null
+      if (!eventTarget!.closest?.('input,select,textarea,[contenteditable="true"]')) {
+        if (
+          dragState &&
+          (keyEvent.key === 'Escape' || ((keyEvent.metaKey || keyEvent.ctrlKey) && keyEvent.key.toLowerCase() === 'z'))
+        ) {
+          keyEvent.preventDefault(),
+            keyEvent.stopImmediatePropagation(),
+            handlePointerRelease({
+              pointerId: dragState.pointerId,
+              type: 'pointercancel',
+              preventDefault() {},
+              stopImmediatePropagation() {},
+            })
+          return
+        }
+        if (
+          !isDrawingTool() &&
+          isNodeEditing &&
+          selectedNodeIndex >= 0 &&
+          isCourtyardDrawing(getSelectedItem()) &&
+          ['Delete', 'Backspace'].includes(keyEvent.key)
+        ) {
+          keyEvent.preventDefault(),
+            keyEvent.stopImmediatePropagation(),
+            fieldsElement.querySelector<PanelControlElement>('[data-action="remove-node"]')!.onclick?.()
+          return
+        }
+        if (
           isDrawingTool() &&
-            ['Enter', 'Escape', 'Backspace', 'Delete'].includes(keyEvent.key) &&
-            (cancelPendingFrame(),
+          (keyEvent.metaKey || keyEvent.ctrlKey) &&
+          keyEvent.key.toLowerCase() === 'z' &&
+          (draftPoints.length || redoPoints.length)
+        ) {
+          cancelPendingFrame(),
             keyEvent.preventDefault(),
             keyEvent.stopImmediatePropagation(),
-            keyEvent.key === 'Enter'
-              ? finishDrawing()
-              : keyEvent.key === 'Escape'
-                ? host.setTool('select')
-                : (draftPoints.length && redoPoints.push(draftPoints.pop()), host.draw()))
+            keyEvent.shiftKey
+              ? redoPoints.length && draftPoints.push(redoPoints.pop())
+              : draftPoints.length && redoPoints.push(draftPoints.pop()),
+            host.draw()
+          return
         }
-      },
-      true,
-    )
+        isDrawingTool() &&
+          ['Enter', 'Escape', 'Backspace', 'Delete'].includes(keyEvent.key) &&
+          (cancelPendingFrame(),
+          keyEvent.preventDefault(),
+          keyEvent.stopImmediatePropagation(),
+          keyEvent.key === 'Enter'
+            ? finishDrawing()
+            : keyEvent.key === 'Escape'
+              ? host.setTool('select')
+              : (draftPoints.length && redoPoints.push(draftPoints.pop()), host.draw()))
+      }
+    },
+    true,
+  )
   function drawItem(drawnItem: any, painter: any) {
     const pixelsPerMeter = host.ppm(),
       palette = courtyardPalette(
@@ -839,7 +842,7 @@ export function createCourtyardDrawingEditor(host: any) {
       )
       painter.beginPath()
       for (const surfaceRegion of surfaceRegionList)
-        for (const surfaceRing of [surfaceRegion.outline, ...surfaceRegion.holes])
+        for (const surfaceRing of [surfaceRegion.outline, ...surfaceRegion.holes]) {
           traceRing(
             drawingPlanPoints(
               drawnItem,
@@ -849,9 +852,11 @@ export function createCourtyardDrawingEditor(host: any) {
                 y: normalizedPoint.y / drawnItem.depth,
               })),
             ),
-          ),
-            painter.closePath()
-      painter.fill('evenodd'), painter.stroke()
+          )
+          painter.closePath()
+        }
+      painter.fill('evenodd')
+      painter.stroke()
     } else {
       const rotationRad = ((drawnItem.rotation || 0) * Math.PI) / 180,
         cosRotation = Math.cos(rotationRad),
@@ -867,43 +872,44 @@ export function createCourtyardDrawingEditor(host: any) {
           Math.max(drawnItem.drawing.spacing, drawnItem.drawing.stoneDepth + 0.05),
         )) {
           const pathScreenPoint = modelToScreen(pathSample)
-          painter.save(),
-            painter.translate(pathScreenPoint.x, pathScreenPoint.y),
-            painter.rotate(pathSample.angle + rotationRad),
-            (painter.fillStyle = planColor || '#' + palette.light.toString(16).padStart(6, '0')),
-            painter.beginPath()
+          painter.save()
+          painter.translate(pathScreenPoint.x, pathScreenPoint.y)
+          painter.rotate(pathSample.angle + rotationRad)
+          painter.fillStyle = planColor || '#' + palette.light.toString(16).padStart(6, '0')
+          painter.beginPath()
           const stoneDepthPx = drawnItem.drawing.stoneDepth * pixelsPerMeter * host.zoom(),
             stoneWidthPx = drawnItem.drawing.stoneWidth * pixelsPerMeter * host.zoom()
           drawnItem.drawing.style === 'square'
             ? painter.rect(-stoneDepthPx / 2, -stoneWidthPx / 2, stoneDepthPx, stoneWidthPx)
-            : painter.ellipse(0, 0, stoneDepthPx / 2, stoneWidthPx / 2, 0, 0, Math.PI * 2),
-            painter.fill(),
-            painter.stroke(),
-            painter.restore()
+            : painter.ellipse(0, 0, stoneDepthPx / 2, stoneWidthPx / 2, 0, 0, Math.PI * 2)
+          painter.fill()
+          painter.stroke()
+          painter.restore()
         }
       else {
         if (drawnItem.drawing.style === 'hedge') {
           painter.fillStyle = (planColor || '#' + palette.leaf.toString(16).padStart(6, '0')) + '99'
           for (const hedgeSample of hedgeSamples(drawnItem, fenceOpenings(drawnItem, host.scene().items))) {
             const hedgeScreenPoint = modelToScreen(hedgeSample)
-            painter.beginPath(),
-              painter.arc(
-                hedgeScreenPoint.x,
-                hedgeScreenPoint.y,
-                drawnItem.drawing.thickness * 1.5 * pixelsPerMeter * host.zoom(),
-                0,
-                Math.PI * 2,
-              ),
-              painter.fill(),
-              painter.stroke()
+            painter.beginPath()
+            painter.arc(
+              hedgeScreenPoint.x,
+              hedgeScreenPoint.y,
+              drawnItem.drawing.thickness * 1.5 * pixelsPerMeter * host.zoom(),
+              0,
+              Math.PI * 2,
+            )
+            painter.fill()
+            painter.stroke()
           }
         } else {
-          ;(painter.lineWidth = Math.max(3, drawnItem.drawing.thickness * pixelsPerMeter * host.zoom())),
-            painter.beginPath()
+          painter.lineWidth = Math.max(3, drawnItem.drawing.thickness * pixelsPerMeter * host.zoom())
+          painter.beginPath()
           for (const [fenceStart, fenceEnd] of fenceSegments(drawnItem, fenceOpenings(drawnItem, host.scene().items))) {
             const fenceStartScreen = modelToScreen(fenceStart),
               fenceEndScreen = modelToScreen(fenceEnd)
-            painter.moveTo(fenceStartScreen.x, fenceStartScreen.y), painter.lineTo(fenceEndScreen.x, fenceEndScreen.y)
+            painter.moveTo(fenceStartScreen.x, fenceStartScreen.y)
+            painter.lineTo(fenceEndScreen.x, fenceEndScreen.y)
           }
           painter.stroke()
         }
@@ -919,12 +925,12 @@ export function createCourtyardDrawingEditor(host: any) {
       ])
         handleRingPoints.forEach((handlePoint: any, handlePointIndex: any) => {
           const handleScreenPoint = host.screen(handlePoint)
-          ;(painter.fillStyle =
-            selectedNodeIndex === handlePointIndex && selectedRingIndex === handleRingKey ? '#ff9d2e' : '#edf2f7'),
-            painter.beginPath(),
-            painter.arc(handleScreenPoint.x, handleScreenPoint.y, 5, 0, Math.PI * 2),
-            painter.fill(),
-            painter.stroke()
+          painter.fillStyle =
+            selectedNodeIndex === handlePointIndex && selectedRingIndex === handleRingKey ? '#ff9d2e' : '#edf2f7'
+          painter.beginPath()
+          painter.arc(handleScreenPoint.x, handleScreenPoint.y, 5, 0, Math.PI * 2)
+          painter.fill()
+          painter.stroke()
         })
       for (const outlineRingList of [
         planOutline,
@@ -950,9 +956,9 @@ export function createCourtyardDrawingEditor(host: any) {
             x: (outlineSegmentStart.x + outlineSegmentEnd.x) / 2,
             y: (outlineSegmentStart.y + outlineSegmentEnd.y) / 2,
           })
-          ;(painter.fillStyle = '#17202b'),
-            painter.fillRect(outlineSegmentMidScreen.x - 3, outlineSegmentMidScreen.y - 3, 6, 6),
-            painter.strokeRect(outlineSegmentMidScreen.x - 3, outlineSegmentMidScreen.y - 3, 6, 6)
+          painter.fillStyle = '#17202b'
+          painter.fillRect(outlineSegmentMidScreen.x - 3, outlineSegmentMidScreen.y - 3, 6, 6)
+          painter.strokeRect(outlineSegmentMidScreen.x - 3, outlineSegmentMidScreen.y - 3, 6, 6)
         }
     }
     painter.restore()
@@ -978,29 +984,29 @@ export function createCourtyardDrawingEditor(host: any) {
       ]
     } else previewPoint && !(trimTargetId && draftPoints.length === 2) && previewPoints.push(previewPoint)
     if (!previewPoints.length && !snapFeedback) return
-    previewPainter.save(),
-      (previewPainter.strokeStyle = '#ff9d2e'),
-      (previewPainter.lineWidth = 2),
-      previewPainter.setLineDash([6, 4]),
-      previewPainter.beginPath(),
-      previewPoints.forEach((previewVertex, previewVertexIndex) => {
-        const previewScreenPoint = host.screen(previewVertex)
-        previewVertexIndex
-          ? previewPainter.lineTo(previewScreenPoint.x, previewScreenPoint.y)
-          : previewPainter.moveTo(previewScreenPoint.x, previewScreenPoint.y)
-      }),
-      activeTool === 'courtyard-area' &&
-        !trimTargetId &&
-        previewPoints.length >= 3 &&
-        (previewPainter.closePath(), (previewPainter.fillStyle = '#ff9d2e16'), previewPainter.fill()),
-      previewPainter.stroke(),
-      previewPainter.setLineDash([])
+    previewPainter.save()
+    previewPainter.strokeStyle = '#ff9d2e'
+    previewPainter.lineWidth = 2
+    previewPainter.setLineDash([6, 4])
+    previewPainter.beginPath()
+    previewPoints.forEach((previewVertex, previewVertexIndex) => {
+      const previewScreenPoint = host.screen(previewVertex)
+      previewVertexIndex
+        ? previewPainter.lineTo(previewScreenPoint.x, previewScreenPoint.y)
+        : previewPainter.moveTo(previewScreenPoint.x, previewScreenPoint.y)
+    })
+    activeTool === 'courtyard-area' &&
+      !trimTargetId &&
+      previewPoints.length >= 3 &&
+      (previewPainter.closePath(), (previewPainter.fillStyle = '#ff9d2e16'), previewPainter.fill())
+    previewPainter.stroke()
+    previewPainter.setLineDash([])
     for (const draftVertex of draftPoints) {
       const draftScreenPoint = host.screen(draftVertex)
-      previewPainter.beginPath(),
-        previewPainter.arc(draftScreenPoint.x, draftScreenPoint.y, 4, 0, Math.PI * 2),
-        (previewPainter.fillStyle = '#ff9d2e'),
-        previewPainter.fill()
+      previewPainter.beginPath()
+      previewPainter.arc(draftScreenPoint.x, draftScreenPoint.y, 4, 0, Math.PI * 2)
+      previewPainter.fillStyle = '#ff9d2e'
+      previewPainter.fill()
     }
     const drawPlanLabel = (labelAnchorPlan: any, labelText: any, labelColor = '#43d2e6', labelOffsetY = -25) => {
       const labelAnchorScreen = host.screen(labelAnchorPlan)
@@ -1008,17 +1014,17 @@ export function createCourtyardDrawingEditor(host: any) {
       const labelWidthPx = previewPainter.measureText(labelText).width,
         labelX = Math.max(4, Math.min(labelAnchorScreen.x + 10, canvasElement.clientWidth - labelWidthPx - 16)),
         labelY = Math.max(4, Math.min(labelAnchorScreen.y + labelOffsetY, canvasElement.clientHeight - 26))
-      ;(previewPainter.fillStyle = '#17202b'),
-        previewPainter.fillRect(labelX, labelY, labelWidthPx + 12, 22),
-        (previewPainter.fillStyle = labelColor),
-        previewPainter.fillText(labelText, labelX + 6, labelY + 15)
+      previewPainter.fillStyle = '#17202b'
+      previewPainter.fillRect(labelX, labelY, labelWidthPx + 12, 22)
+      previewPainter.fillStyle = labelColor
+      previewPainter.fillText(labelText, labelX + 6, labelY + 15)
     }
     if (snapFeedback?.kind && !(trimTargetId && draftPoints.length === 2)) {
       const feedbackScreenPoint = host.screen(snapFeedback.point)
-      ;(previewPainter.strokeStyle = '#43d2e6'),
-        (previewPainter.lineWidth = 2),
-        previewPainter.strokeRect(feedbackScreenPoint.x - 5, feedbackScreenPoint.y - 5, 10, 10),
-        drawPlanLabel(snapFeedback.point, snapFeedback.label)
+      previewPainter.strokeStyle = '#43d2e6'
+      previewPainter.lineWidth = 2
+      previewPainter.strokeRect(feedbackScreenPoint.x - 5, feedbackScreenPoint.y - 5, 10, 10)
+      drawPlanLabel(snapFeedback.point, snapFeedback.label)
     }
     if (previewPoints.length >= 2) {
       const lastSegmentStart = previewPoints.at(-2),
@@ -1045,32 +1051,29 @@ export function createCourtyardDrawingEditor(host: any) {
         trimLineEndScreen = host.screen(draftPoints[1]),
         trimLineDeltaX = trimLineEndScreen.x - trimLineStartScreen.x,
         trimLineDeltaY = trimLineEndScreen.y - trimLineStartScreen.y
-      ;(previewPainter.strokeStyle = '#ff9d2e'),
-        previewPainter.setLineDash([6, 4]),
-        previewPainter.beginPath(),
-        previewPainter.moveTo(
-          trimLineStartScreen.x - trimLineDeltaX * 100,
-          trimLineStartScreen.y - trimLineDeltaY * 100,
-        ),
-        previewPainter.lineTo(
-          trimLineStartScreen.x + trimLineDeltaX * 100,
-          trimLineStartScreen.y + trimLineDeltaY * 100,
-        ),
-        previewPainter.stroke(),
-        previewPainter.setLineDash([]),
-        (previewPainter.fillStyle = '#43d2e633'),
-        (previewPainter.strokeStyle = '#43d2e6'),
-        previewPainter.beginPath()
+      previewPainter.strokeStyle = '#ff9d2e'
+      previewPainter.setLineDash([6, 4])
+      previewPainter.beginPath()
+      previewPainter.moveTo(trimLineStartScreen.x - trimLineDeltaX * 100, trimLineStartScreen.y - trimLineDeltaY * 100)
+      previewPainter.lineTo(trimLineStartScreen.x + trimLineDeltaX * 100, trimLineStartScreen.y + trimLineDeltaY * 100)
+      previewPainter.stroke()
+      previewPainter.setLineDash([])
+      previewPainter.fillStyle = '#43d2e633'
+      previewPainter.strokeStyle = '#43d2e6'
+      previewPainter.beginPath()
       for (const previewTrimRegion of previewTrimRegions || [])
-        for (const previewTrimRing of [previewTrimRegion.outline, ...previewTrimRegion.holes])
+        for (const previewTrimRing of [previewTrimRegion.outline, ...previewTrimRegion.holes]) {
           previewTrimRing.forEach((previewRingPoint: any, previewRingPointIndex: any) => {
             const trimScreenPoint = host.screen(previewRingPoint)
             previewRingPointIndex
               ? previewPainter.lineTo(trimScreenPoint.x, trimScreenPoint.y)
               : previewPainter.moveTo(trimScreenPoint.x, trimScreenPoint.y)
-          }),
-            previewPainter.closePath()
-      previewPainter.fill('evenodd'), previewPainter.stroke(), drawPlanLabel(previewPoint, '裁掉此侧，蓝色保留')
+          })
+          previewPainter.closePath()
+        }
+      previewPainter.fill('evenodd')
+      previewPainter.stroke()
+      drawPlanLabel(previewPoint, '裁掉此侧，蓝色保留')
     }
     previewPainter.restore()
   }
@@ -1096,7 +1099,8 @@ export function createCourtyardDrawingEditor(host: any) {
       selectedRingIndex,
     ])
     if (renderedSignature === itemSignature && renderedItem === inspectedItem) return true
-    ;(renderedSignature = itemSignature), (renderedItem = inspectedItem)
+    renderedSignature = itemSignature
+    renderedItem = inspectedItem
     const itemType = inspectedItem.type,
       itemDrawing = inspectedItem.drawing,
       numberFieldMarkup = (
@@ -1108,181 +1112,181 @@ export function createCourtyardDrawingEditor(host: any) {
         fieldStep: any,
       ) =>
         '<label>' +
-        fieldLabel +
+        escapeHtml(fieldLabel) +
         '<input aria-label="' +
-        fieldLabel +
+        escapeHtml(fieldLabel) +
         '" data-field="' +
-        fieldName +
+        escapeHtml(fieldName) +
         '" type="number" value="' +
-        fieldValue +
+        escapeHtml(fieldValue) +
         '" min="' +
-        fieldMin +
+        escapeHtml(fieldMin) +
         '" max="' +
-        fieldMax +
+        escapeHtml(fieldMax) +
         '" step="' +
-        fieldStep +
+        escapeHtml(fieldStep) +
         '"></label>'
-    disposeStudioSelects(fieldsElement),
-      (fieldsElement.innerHTML =
-        '<label>样式<select aria-label="庭院对象样式" data-field="style"></select></label><div class="field-grid">' +
-        (itemType === 'courtyard-area' && itemDrawing.style === 'lawn'
-          ? ''
-          : numberFieldMarkup(
-              itemType === 'courtyard-area' ? '面层厚度（m）' : '高度（m）',
-              'height',
-              inspectedItem.height,
-              0.01,
-              6,
-              0.01,
-            )) +
-        numberFieldMarkup(
-          itemType === 'courtyard-area' ? '整体抬高（m）' : '离地（m）',
-          'elevation',
-          inspectedItem.elevation,
-          0,
-          6,
-          0.01,
-        ) +
-        numberFieldMarkup('整体旋转（°）', 'rotation', inspectedItem.rotation, -360, 360, 1) +
-        (itemType === 'courtyard-area' && itemDrawing.style !== 'lawn'
-          ? numberFieldMarkup('铺设方向（°）', 'angle', itemDrawing.angle, -180, 180, 5) +
-            numberFieldMarkup(
-              itemDrawing.style === 'deck' ? '木板宽（m）' : '砖宽（m）',
-              'patternWidth',
-              itemDrawing.patternWidth,
-              0.08,
-              2,
-              0.01,
-            ) +
-            (itemDrawing.style === 'paving'
-              ? numberFieldMarkup('砖长（m）', 'patternLength', itemDrawing.patternLength, 0.1, 3, 0.05)
-              : '')
-          : '') +
-        (itemType !== 'courtyard-area'
-          ? numberFieldMarkup(
-              itemType === 'courtyard-path'
-                ? '步距（m）'
-                : itemDrawing.style === 'hedge'
-                  ? '绿篱株距（m）'
-                  : '立柱间距（m）',
-              itemDrawing.style === 'hedge' ? 'hedgeSpacing' : 'spacing',
-              itemDrawing.style === 'hedge' ? itemDrawing.hedgeSpacing : itemDrawing.spacing,
-              0.2,
-              5,
-              0.05,
+    disposeStudioSelects(fieldsElement)
+    fieldsElement.innerHTML =
+      '<label>样式<select aria-label="庭院对象样式" data-field="style"></select></label><div class="field-grid">' +
+      (itemType === 'courtyard-area' && itemDrawing.style === 'lawn'
+        ? ''
+        : numberFieldMarkup(
+            itemType === 'courtyard-area' ? '面层厚度（m）' : '高度（m）',
+            'height',
+            inspectedItem.height,
+            0.01,
+            6,
+            0.01,
+          )) +
+      numberFieldMarkup(
+        itemType === 'courtyard-area' ? '整体抬高（m）' : '离地（m）',
+        'elevation',
+        inspectedItem.elevation,
+        0,
+        6,
+        0.01,
+      ) +
+      numberFieldMarkup('整体旋转（°）', 'rotation', inspectedItem.rotation, -360, 360, 1) +
+      (itemType === 'courtyard-area' && itemDrawing.style !== 'lawn'
+        ? numberFieldMarkup('铺设方向（°）', 'angle', itemDrawing.angle, -180, 180, 5) +
+          numberFieldMarkup(
+            itemDrawing.style === 'deck' ? '木板宽（m）' : '砖宽（m）',
+            'patternWidth',
+            itemDrawing.patternWidth,
+            0.08,
+            2,
+            0.01,
+          ) +
+          (itemDrawing.style === 'paving'
+            ? numberFieldMarkup('砖长（m）', 'patternLength', itemDrawing.patternLength, 0.1, 3, 0.05)
+            : '')
+        : '') +
+      (itemType !== 'courtyard-area'
+        ? numberFieldMarkup(
+            itemType === 'courtyard-path'
+              ? '步距（m）'
+              : itemDrawing.style === 'hedge'
+                ? '绿篱株距（m）'
+                : '立柱间距（m）',
+            itemDrawing.style === 'hedge' ? 'hedgeSpacing' : 'spacing',
+            itemDrawing.style === 'hedge' ? itemDrawing.hedgeSpacing : itemDrawing.spacing,
+            0.2,
+            5,
+            0.05,
+          )
+        : '') +
+      (itemType === 'courtyard-path'
+        ? numberFieldMarkup('石头宽（m）', 'stoneWidth', itemDrawing.stoneWidth, 0.15, 1.5, 0.05) +
+          numberFieldMarkup('石头长（m）', 'stoneDepth', itemDrawing.stoneDepth, 0.15, 1.5, 0.05)
+        : '') +
+      (itemType === 'courtyard-fence'
+        ? numberFieldMarkup('围挡厚度（m）', 'thickness', itemDrawing.thickness, 0.06, 0.8, 0.01)
+        : '') +
+      '</div>' +
+      (itemType === 'courtyard-path'
+        ? '<label class="courtyard-toggle"><input type="checkbox" data-field="curve" ' +
+          (itemDrawing.curve ? 'checked' : '') +
+          '>平滑曲线</label>'
+        : '') +
+      (itemType === 'courtyard-fence'
+        ? '<label class="courtyard-toggle"><input type="checkbox" data-field="closed" ' +
+          (itemDrawing.closed ? 'checked' : '') +
+          '>闭合围挡</label>'
+        : '') +
+      (itemType === 'courtyard-fence'
+        ? '<div class="courtyard-subsection"><p class="courtyard-section-title">预留门洞</p><div class="field-grid">' +
+          numberFieldMarkup('门洞宽（m）', 'gateWidth', itemDrawing.gateWidth, 0, 4, 0.1) +
+          numberFieldMarkup('距起点（m）', 'gateOffset', itemDrawing.gateOffset, 0, 200, 0.1) +
+          '</div><p class="muted">宽度设为 0 关闭；放置庭院门也会自动留口。</p></div>'
+        : '') +
+      ('<div class="courtyard-subsection"><p class="courtyard-section-title">轮廓编辑</p><div class="courtyard-actions"><button type="button" data-action="nodes">' +
+        (isNodeEditing ? '完成节点编辑' : '编辑节点') +
+        '</button><button type="button" data-action="remove-node" ' +
+        (selectedNodeIndex < 0 ? 'disabled' : '') +
+        '>删除选中节点</button>') +
+      (itemType === 'courtyard-area'
+        ? '<button type="button" data-action="trim">画线裁剪</button><button type="button" data-action="hole">绘制留空</button><button type="button" data-action="remove-hole">移除选中留空</button>'
+        : '') +
+      '</div><p class="muted">' +
+      (itemType === 'courtyard-fence' && itemDrawing.style === 'hedge'
+        ? '株距是相邻植株中心的距离；越小越密，越大越疏。'
+        : '') +
+      '拖动圆点改形，拖动边中点加节点；选中圆点后按 Delete 删除。完成节点编辑后可整体拖动。' +
+      (itemType === 'courtyard-area' ? '画线裁剪：画一条线，再点要裁掉的一侧。' : '') +
+      '</p></div>'
+    fillStyleOptions(fieldsElement.querySelector('select'), itemType, itemDrawing.style)
+    fieldsElement.querySelectorAll<PanelControlElement>('[data-field]').forEach(
+      (fieldElement) =>
+        (fieldElement.onchange = () => {
+          const fieldClone = host.clone(),
+            fieldKey = fieldElement.dataset.field,
+            fieldInputValue =
+              fieldElement.type === 'checkbox'
+                ? fieldElement.checked
+                : fieldElement.tagName === 'SELECT'
+                  ? fieldElement.value
+                  : Number(fieldElement.value)
+          if (['height', 'elevation', 'rotation'].includes(fieldKey!))
+            inspectedItem[fieldKey!] = Math.max(
+              Number(fieldElement.min),
+              Math.min(Number(fieldElement.max), Number.isFinite(fieldInputValue) ? fieldInputValue : 0),
             )
-          : '') +
-        (itemType === 'courtyard-path'
-          ? numberFieldMarkup('石头宽（m）', 'stoneWidth', itemDrawing.stoneWidth, 0.15, 1.5, 0.05) +
-            numberFieldMarkup('石头长（m）', 'stoneDepth', itemDrawing.stoneDepth, 0.15, 1.5, 0.05)
-          : '') +
-        (itemType === 'courtyard-fence'
-          ? numberFieldMarkup('围挡厚度（m）', 'thickness', itemDrawing.thickness, 0.06, 0.8, 0.01)
-          : '') +
-        '</div>' +
-        (itemType === 'courtyard-path'
-          ? '<label class="courtyard-toggle"><input type="checkbox" data-field="curve" ' +
-            (itemDrawing.curve ? 'checked' : '') +
-            '>平滑曲线</label>'
-          : '') +
-        (itemType === 'courtyard-fence'
-          ? '<label class="courtyard-toggle"><input type="checkbox" data-field="closed" ' +
-            (itemDrawing.closed ? 'checked' : '') +
-            '>闭合围挡</label>'
-          : '') +
-        (itemType === 'courtyard-fence'
-          ? '<div class="courtyard-subsection"><p class="courtyard-section-title">预留门洞</p><div class="field-grid">' +
-            numberFieldMarkup('门洞宽（m）', 'gateWidth', itemDrawing.gateWidth, 0, 4, 0.1) +
-            numberFieldMarkup('距起点（m）', 'gateOffset', itemDrawing.gateOffset, 0, 200, 0.1) +
-            '</div><p class="muted">宽度设为 0 关闭；放置庭院门也会自动留口。</p></div>'
-          : '') +
-        ('<div class="courtyard-subsection"><p class="courtyard-section-title">轮廓编辑</p><div class="courtyard-actions"><button type="button" data-action="nodes">' +
-          (isNodeEditing ? '完成节点编辑' : '编辑节点') +
-          '</button><button type="button" data-action="remove-node" ' +
-          (selectedNodeIndex < 0 ? 'disabled' : '') +
-          '>删除选中节点</button>') +
-        (itemType === 'courtyard-area'
-          ? '<button type="button" data-action="trim">画线裁剪</button><button type="button" data-action="hole">绘制留空</button><button type="button" data-action="remove-hole">移除选中留空</button>'
-          : '') +
-        '</div><p class="muted">' +
-        (itemType === 'courtyard-fence' && itemDrawing.style === 'hedge'
-          ? '株距是相邻植株中心的距离；越小越密，越大越疏。'
-          : '') +
-        '拖动圆点改形，拖动边中点加节点；选中圆点后按 Delete 删除。完成节点编辑后可整体拖动。' +
-        (itemType === 'courtyard-area' ? '画线裁剪：画一条线，再点要裁掉的一侧。' : '') +
-        '</p></div>'),
-      fillStyleOptions(fieldsElement.querySelector('select'), itemType, itemDrawing.style),
-      fieldsElement.querySelectorAll<PanelControlElement>('[data-field]').forEach(
-        (fieldElement) =>
-          (fieldElement.onchange = () => {
-            const fieldClone = host.clone(),
-              fieldKey = fieldElement.dataset.field,
-              fieldInputValue =
-                fieldElement.type === 'checkbox'
-                  ? fieldElement.checked
-                  : fieldElement.tagName === 'SELECT'
-                    ? fieldElement.value
-                    : Number(fieldElement.value)
-            if (['height', 'elevation', 'rotation'].includes(fieldKey!))
-              inspectedItem[fieldKey!] = Math.max(
-                Number(fieldElement.min),
-                Math.min(Number(fieldElement.max), Number.isFinite(fieldInputValue) ? fieldInputValue : 0),
-              )
-            else {
-              if (fieldKey === 'style' && itemType === 'courtyard-area') {
-                const defaultHeightsByStyle = {
-                  lawn: 0.04,
-                  deck: 0.16,
-                  paving: 0.06,
-                }
-                Math.abs(inspectedItem.height - (defaultHeightsByStyle as any)[itemDrawing.style]) < 0.001 &&
-                  (inspectedItem.height = (defaultHeightsByStyle as any)[fieldInputValue]),
-                  (itemDrawing.patternWidth = fieldInputValue === 'deck' ? 0.16 : 0.6)
+          else {
+            if (fieldKey === 'style' && itemType === 'courtyard-area') {
+              const defaultHeightsByStyle = {
+                lawn: 0.04,
+                deck: 0.16,
+                paving: 0.06,
               }
-              ;(itemDrawing[fieldKey!] = fieldInputValue),
-                Object.assign(inspectedItem, normalizeCourtyardDrawing(inspectedItem))
+              Math.abs(inspectedItem.height - (defaultHeightsByStyle as any)[itemDrawing.style]) < 0.001 &&
+                (inspectedItem.height = (defaultHeightsByStyle as any)[fieldInputValue]),
+                (itemDrawing.patternWidth = fieldInputValue === 'deck' ? 0.16 : 0.6)
             }
-            validatePlacement(fieldClone) && (host.push(fieldClone), host.changed(), host.refresh())
-          }),
-      ),
-      (fieldsElement.querySelector<PanelControlElement>('[data-action="nodes"]')!.onclick = () => {
-        ;(isNodeEditing = !isNodeEditing), renderFields(inspectedItem), host.draw()
-      }),
-      (fieldsElement.querySelector<PanelControlElement>('[data-action="remove-node"]')!.onclick = () => {
-        const removeNodeOutline = drawingPlanPoints(inspectedItem, host.ppm()),
-          removeNodeHoles = itemDrawing.holes.map((removeNodeHoleRing: any) =>
-            drawingPlanPoints(inspectedItem, host.ppm(), removeNodeHoleRing),
-          ),
-          removeNodeRing = selectedRingIndex < 0 ? removeNodeOutline : removeNodeHoles[selectedRingIndex]
-        if (!removeNodeRing || removeNodeRing.length <= (itemType === 'courtyard-area' ? 3 : 2)) return
-        const removeClone = host.clone()
-        if (
-          (removeNodeRing.splice(selectedNodeIndex, 1),
-          !applyOutlineToItem(inspectedItem, removeNodeOutline, removeNodeHoles))
-        ) {
-          host.toast('删除后轮廓无效，已保留原节点。')
-          return
-        }
-        validatePlacement(removeClone) &&
-          (host.push(removeClone), (selectedNodeIndex = -1), host.changed(), host.refresh())
-      }),
-      fieldsElement.querySelector('[data-action="hole"]')?.addEventListener('click', () => {
-        host.setTool('courtyard-area'),
-          (holeTargetId = inspectedItem.id),
-          (areaModeSelect!.value = 'polygon'),
-          host.toast('在所选地面内部围出留空范围，点击起点或按 Enter 完成。')
-      }),
-      fieldsElement.querySelector('[data-action="trim"]')?.addEventListener('click', () => {
-        host.setTool('courtyard-area'),
-          (trimTargetId = inspectedItem.id),
-          (areaModeSelect!.value = 'polygon'),
-          (styleSelect!.closest('label')!.hidden = true),
-          (toolOptionsElement.querySelector<PanelControlElement>('.area-mode')!.hidden = true),
-          (toolOptionsElement.querySelector<PanelControlElement>('[data-action="finish"]')!.disabled! = true),
-          (toolOptionsElement.querySelector('span')!.textContent =
-            '点两点确定裁剪直线（两端延伸），再点击要裁掉的一侧；蓝色区域保留，Esc 取消'),
-          host.toast('点两点画裁剪线，再点击要裁掉的一侧。蓝色预览保留区域，Esc 取消。')
-      })
+            ;(itemDrawing[fieldKey!] = fieldInputValue),
+              Object.assign(inspectedItem, normalizeCourtyardDrawing(inspectedItem))
+          }
+          validatePlacement(fieldClone) && (host.push(fieldClone), host.changed(), host.refresh())
+        }),
+    )
+    fieldsElement.querySelector<PanelControlElement>('[data-action="nodes"]')!.onclick = () => {
+      ;(isNodeEditing = !isNodeEditing), renderFields(inspectedItem), host.draw()
+    }
+    fieldsElement.querySelector<PanelControlElement>('[data-action="remove-node"]')!.onclick = () => {
+      const removeNodeOutline = drawingPlanPoints(inspectedItem, host.ppm()),
+        removeNodeHoles = itemDrawing.holes.map((removeNodeHoleRing: any) =>
+          drawingPlanPoints(inspectedItem, host.ppm(), removeNodeHoleRing),
+        ),
+        removeNodeRing = selectedRingIndex < 0 ? removeNodeOutline : removeNodeHoles[selectedRingIndex]
+      if (!removeNodeRing || removeNodeRing.length <= (itemType === 'courtyard-area' ? 3 : 2)) return
+      const removeClone = host.clone()
+      if (
+        (removeNodeRing.splice(selectedNodeIndex, 1),
+        !applyOutlineToItem(inspectedItem, removeNodeOutline, removeNodeHoles))
+      ) {
+        host.toast('删除后轮廓无效，已保留原节点。')
+        return
+      }
+      validatePlacement(removeClone) &&
+        (host.push(removeClone), (selectedNodeIndex = -1), host.changed(), host.refresh())
+    }
+    fieldsElement.querySelector('[data-action="hole"]')?.addEventListener('click', () => {
+      host.setTool('courtyard-area'),
+        (holeTargetId = inspectedItem.id),
+        (areaModeSelect!.value = 'polygon'),
+        host.toast('在所选地面内部围出留空范围，点击起点或按 Enter 完成。')
+    })
+    fieldsElement.querySelector('[data-action="trim"]')?.addEventListener('click', () => {
+      host.setTool('courtyard-area'),
+        (trimTargetId = inspectedItem.id),
+        (areaModeSelect!.value = 'polygon'),
+        (styleSelect!.closest('label')!.hidden = true),
+        (toolOptionsElement.querySelector<PanelControlElement>('.area-mode')!.hidden = true),
+        (toolOptionsElement.querySelector<PanelControlElement>('[data-action="finish"]')!.disabled! = true),
+        (toolOptionsElement.querySelector('span')!.textContent =
+          '点两点确定裁剪直线（两端延伸），再点击要裁掉的一侧；蓝色区域保留，Esc 取消'),
+        host.toast('点两点画裁剪线，再点击要裁掉的一侧。蓝色预览保留区域，Esc 取消。')
+    })
     const removeHoleButton = fieldsElement.querySelector<PanelControlElement>('[data-action="remove-hole"]')
     removeHoleButton &&
       ((removeHoleButton.disabled = selectedRingIndex < 0),

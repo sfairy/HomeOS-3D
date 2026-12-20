@@ -238,8 +238,8 @@ export async function requestDeleteUserAsset(deps: AssetManagementDeps, assetId:
         ? Object.values(popupModuleSubmitEntityIdState).some(popupModuleSubmitEntityIdHandler)
         : popupModuleSubmitEntityIdState === foundAsset.assetId
   if (popupModuleSubmitEntityIdHandler(deps.editorCtx.activeProject?.document)) {
-    deps.closeOtherPickerMenus(),
-      deps.handleOperationError(new Error('这张图片正在被当前仪表盘或弹窗使用，请先替换或移除后再删除。'))
+    deps.closeOtherPickerMenus()
+    deps.handleOperationError(new Error('这张图片正在被当前仪表盘或弹窗使用，请先替换或移除后再删除。'))
     return
   }
   deps.closeOtherPickerMenus()
@@ -316,28 +316,28 @@ export async function requestDeleteAssetFolder(deps: AssetManagementDeps, assetK
 }
 
 export function refreshAssetPickers(deps: AssetManagementDeps) {
-  deps.leftFolderName('image'),
-    deps.leftFolderName('ibe'),
-    deps.renderImageAssetOptions(deps.imageAssetSearchInputElement.value),
-    deps.renderEffectAssetOptions(deps.ibeAssetSearchElement.value),
-    (deps.editorCtx.popupBeingRenamedValue?.kind === 'image-asset' ||
-      deps.editorCtx.popupBeingRenamedValue?.kind === 'ibe-asset') &&
-      (deps.editorCtx.popupBeingRenamedValue.syncAssetToolbar?.(),
-      deps.editorCtx.popupBeingRenamedValue.refresh({
-        resetPage: true,
-      })),
-    deps.imageAssetMenuElement.hidden || deps.positionImageAssetMenu(),
-    deps.ibeAssetMenuElement.hidden || deps.positionEffectAssetMenu()
+  deps.leftFolderName('image')
+  deps.leftFolderName('ibe')
+  deps.renderImageAssetOptions(deps.imageAssetSearchInputElement.value)
+  deps.renderEffectAssetOptions(deps.ibeAssetSearchElement.value)
+  ;(deps.editorCtx.popupBeingRenamedValue?.kind === 'image-asset' ||
+    deps.editorCtx.popupBeingRenamedValue?.kind === 'ibe-asset') &&
+    (deps.editorCtx.popupBeingRenamedValue.syncAssetToolbar?.(),
+    deps.editorCtx.popupBeingRenamedValue.refresh({
+      resetPage: true,
+    }))
+  deps.imageAssetMenuElement.hidden || deps.positionImageAssetMenu()
+  deps.ibeAssetMenuElement.hidden || deps.positionEffectAssetMenu()
 }
 
 export function scaleDraftDocument(deps: AssetManagementDeps, scaledPlacement: any) {
   deps.editorCtx.popupDialogMode = scaledPlacement
   const popupToDuplicateEntry = findCustomPopup(deps.editorCtx.activeProject?.document, deps.editorCtx.selectedPopupId)
-  ;(deps.popupNameDialogTitleElement.textContent = scaledPlacement === 'rename' ? '重命名组合弹窗' : '新建组合弹窗'),
-    (deps.popupNameFormElement.elements.name.value =
-      scaledPlacement === 'rename' ? popupToDuplicateEntry?.name || '' : '新建组合弹窗'),
-    deps.popupNameDialogElement.showModal(),
-    deps.popupNameFormElement.elements.name.select()
+  deps.popupNameDialogTitleElement.textContent = scaledPlacement === 'rename' ? '重命名组合弹窗' : '新建组合弹窗'
+  deps.popupNameFormElement.elements.name.value =
+    scaledPlacement === 'rename' ? popupToDuplicateEntry?.name || '' : '新建组合弹窗'
+  deps.popupNameDialogElement.showModal()
+  deps.popupNameFormElement.elements.name.select()
 }
 
 export function cancelDeletePopupDialog(deps: AssetManagementDeps) {
@@ -430,9 +430,9 @@ export function onGlobalColorPickerHexTextInputInput(deps: AssetManagementDeps, 
     entities: deps.editorCtx.entities,
     entityName: deps.formatEntityLabel,
     enhance: (onSessionsRevokeCloseButtonClickState: any) => {
-      deps.selectableEntities(onSessionsRevokeCloseButtonClickState),
-        deps.destroyDashboardPreview(onSessionsRevokeCloseButtonClickState),
-        deps.formatLastSeen(onSessionsRevokeCloseButtonClickState)
+      deps.selectableEntities(onSessionsRevokeCloseButtonClickState)
+      deps.destroyDashboardPreview(onSessionsRevokeCloseButtonClickState)
+      deps.formatLastSeen(onSessionsRevokeCloseButtonClickState)
     },
     change: (onSessionsRevokeCancelButtonClickState: any) => {
       const selectionFromDom =
@@ -468,9 +468,9 @@ export function onGlobalColorPickerHexTextInputInput(deps: AssetManagementDeps, 
           value: onGlobalColorPickerHexTextInputChange,
         },
         deps.editorCtx.activeProject.document.canvas,
-      ),
-        deps.editorCtx.editorRenderer?.previewComponentTransform(hexColorInputValue, hexColorChangeInput.position),
-        deps.editorCtx.editorRenderer?.previewComponentProperties(hexColorInputValue, hexColorChangeInput.properties)
+      )
+      deps.editorCtx.editorRenderer?.previewComponentTransform(hexColorInputValue, hexColorChangeInput.position)
+      deps.editorCtx.editorRenderer?.previewComponentProperties(hexColorInputValue, hexColorChangeInput.properties)
     },
     previewGeometry: (onDisplayPairingCustomCodeTextInputInputState: any, onLogoutButtonClickState: any) => {
       const canvas = deps.editorCtx.activeProject.document.canvas,
@@ -596,7 +596,8 @@ export async function saturationPointerMoveEventState(
   } catch (mutationRecords: any) {
     deps.handleOperationError(mutationRecords)
   } finally {
-    ;(colorChannelInput.disabled = false), (colorChannelInput.textContent = textContent)
+    colorChannelInput.disabled = false
+    colorChannelInput.textContent = textContent
   }
 }
 
@@ -634,30 +635,30 @@ export function mutationRecord(deps: AssetManagementDeps) {
       true: '显示',
       false: '隐藏',
     }
-  ;(deps.navigationStyleApplyTitleElement.textContent = '应用百分比柱状图样式'),
-    (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到百分比柱状图'),
-    (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
-    (deps.navigationStyleApplySummaryElement.textContent =
-      '选择要应用的样式与目标控件，每根柱子的实体、备注和颜色分别保留。'),
-    deps.navigationStyleApplyPropertiesElement.replaceChildren(
-      ...Object.entries(addedState).map(([addedNode, onDocumentVisibilitychange]) => {
-        const onDocumentVisibilitychangeState =
-          createdInstanceSlot.properties?.[addedNode] ?? (percentageBarDefaults as any)[addedNode]
-        return createNavigationStyleApplyOption({
-          value: addedNode,
-          label: onDocumentVisibilitychange,
-          detail:
-            (addedComponentLabels as any)[onDocumentVisibilitychangeState] || String(onDocumentVisibilitychangeState),
-        })
-      }),
-    ),
-    deps.applyNavigationStyleToTargets(mutationRecordState, '百分比柱状图'),
-    (deps.navigationStyleApplyMessageElement.hidden = true),
-    (deps.editorCtx.appliedStyleRecord = {
-      sourceId: createdInstanceSlot.id,
-      type: 'percentage-bar',
+  deps.navigationStyleApplyTitleElement.textContent = '应用百分比柱状图样式'
+  deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到百分比柱状图'
+  deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'
+  deps.navigationStyleApplySummaryElement.textContent =
+    '选择要应用的样式与目标控件，每根柱子的实体、备注和颜色分别保留。'
+  deps.navigationStyleApplyPropertiesElement.replaceChildren(
+    ...Object.entries(addedState).map(([addedNode, onDocumentVisibilitychange]) => {
+      const onDocumentVisibilitychangeState =
+        createdInstanceSlot.properties?.[addedNode] ?? (percentageBarDefaults as any)[addedNode]
+      return createNavigationStyleApplyOption({
+        value: addedNode,
+        label: onDocumentVisibilitychange,
+        detail:
+          (addedComponentLabels as any)[onDocumentVisibilitychangeState] || String(onDocumentVisibilitychangeState),
+      })
     }),
-    deps.navigationStyleApplyDialogElement.showModal()
+  )
+  deps.applyNavigationStyleToTargets(mutationRecordState, '百分比柱状图')
+  deps.navigationStyleApplyMessageElement.hidden = true
+  deps.editorCtx.appliedStyleRecord = {
+    sourceId: createdInstanceSlot.id,
+    type: 'percentage-bar',
+  }
+  deps.navigationStyleApplyDialogElement.showModal()
 }
 
 /* 资源选择与预览（资源 URL/尺寸/菜单/大图预览、实体选择器配置） */

@@ -89,6 +89,13 @@ class PaymentError(RuntimeError):
     pass
 
 
+def resolve_provider_settings(
+    stored: StoreSettings | None, settings: StoreSettings
+) -> StoreSettings:
+    """渠道实例构造时注入的配置优先，否则使用本次调用传入的配置。"""
+    return stored or settings
+
+
 MIN_RSA_BITS = 2048
 
 

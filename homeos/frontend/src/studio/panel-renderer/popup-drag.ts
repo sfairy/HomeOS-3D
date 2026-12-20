@@ -30,44 +30,19 @@ export interface PopupLayoutDragOptions {
   onDraggingChange?: (dragging: boolean, moved: boolean) => void
 }
 
-const BLOCKED_DRAG_SELECTOR = [
-  'button',
-  'input',
-  'select',
-  'textarea',
-  'a',
-  'label',
-  'canvas',
-  'video',
-  'audio',
-  'details',
-  'summary',
-  '[contenteditable="true"]',
-  '[role="button"]',
-  '[role="slider"]',
-  '[role="switch"]',
-  '[role="checkbox"]',
-  '[role="tab"]',
-  '[role="menuitem"]',
-  '[data-no-popup-drag]',
-  '.i3d-popup-extras',
-].join(', ')
-
-const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
-const clampPercent = (value: number) => clamp(Math.round(value), 0, 100)
+import {
+  POPUP_DRAG_BLOCKED_SELECTOR,
+  clamp,
+  popupDragTargetAllowed,
+  popupPercentFromLayout,
+} from '@/studio/shared/popup-drag-core'
 
 export function popupPercentFromMetrics(metrics: PopupLayoutDragMetrics, left: number, top: number) {
-  const availableWidth = Math.max(0, metrics.width - metrics.margin * 2 - metrics.scaledWidth)
-  const availableHeight = Math.max(0, metrics.height - metrics.margin * 2 - metrics.scaledHeight)
-  return {
-    x: availableWidth > 0 ? clampPercent(((left - metrics.margin) / availableWidth) * 100) : 0,
-    y: availableHeight > 0 ? clampPercent(((top - metrics.margin) / availableHeight) * 100) : 0,
-  }
+  return popupPercentFromLayout(metrics, left, top)
 }
 
 export function targetAllowsPopupDrag(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false
-  return !target.closest(BLOCKED_DRAG_SELECTOR)
+  return popupDragTargetAllowed(target, POPUP_DRAG_BLOCKED_SELECTOR)
 }
 
 export function attachPopupLayoutDrag(options: PopupLayoutDragOptions) {

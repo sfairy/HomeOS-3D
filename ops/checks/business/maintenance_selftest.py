@@ -835,10 +835,12 @@ def _state_divergence() -> None:
         check('能定位 sync_once', start >= 0)
         body = text[start : text.find('\n    def _load_connection', start)]
         replace_at = body.find('await self.state_hub.replace(')
+        if replace_at < 0:
+            replace_at = body.find('await self.state_hub.replace_normalized(')
         notify_at = body.find('await self._notify_state(\n                        "initial"')
         if notify_at < 0:
             notify_at = body.find("await self._notify_state(\n                        'initial'")
-        check('sync_once 里有 Hub.replace', replace_at >= 0)
+        check('sync_once 里有 Hub.replace / replace_normalized', replace_at >= 0)
         check('sync_once 里有 initial notify', notify_at >= 0)
         check('Hub.replace 在 initial notify 之前', 0 <= replace_at < notify_at)
 

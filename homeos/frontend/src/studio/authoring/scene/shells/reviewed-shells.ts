@@ -62,7 +62,8 @@ function shellScopes(modelRoot: ShellNode): Map<ShellNode, ShellScopeNode[]> {
   const visitNode = (node: ShellNode, scopeRoot: ShellNode, path: string) => {
     const userData = node.userData || {}
     if (node !== modelRoot && (userData.fanPart || userData.vacuumPart || userData.contactShadowRestMatrix)) {
-      ;(scopeRoot = node), (path = '')
+      scopeRoot = node
+      path = ''
     }
     if (!scopes.has(scopeRoot)) scopes.set(scopeRoot, [])
     scopes.get(scopeRoot)!.push({ node, path })
@@ -84,12 +85,15 @@ function shellSignature(scopeNodes: ReadonlyArray<ShellScopeNode>): string {
     for (const pathCharacter of path) mix(pathCharacter.charCodeAt(0))
     if (path) {
       for (const matrixElement of node.matrix.elements) {
-        ;(floatView[0] = matrixElement), mix(uintView[0])
+        floatView[0] = matrixElement
+        mix(uintView[0])
       }
     }
     if (!node.geometry) continue
     const material = node.material || {}
-    mix(material.transparent ? 1 : 0), (floatView[0] = Number(material.opacity ?? 1)), mix(uintView[0])
+    mix(material.transparent ? 1 : 0)
+    floatView[0] = Number(material.opacity ?? 1)
+    mix(uintView[0])
     const positionAttribute = node.geometry.attributes.position
     mix(positionAttribute.count)
     for (
@@ -97,12 +101,13 @@ function shellSignature(scopeNodes: ReadonlyArray<ShellScopeNode>): string {
       componentIndex < positionAttribute.count * positionAttribute.itemSize;
       componentIndex++
     ) {
-      ;(floatView[0] = positionAttribute.array[componentIndex]), mix(uintView[0])
+      floatView[0] = positionAttribute.array[componentIndex]
+      mix(uintView[0])
     }
     const indexAttribute = node.geometry.index
-    mix(indexAttribute?.count || 0),
-      indexAttribute &&
-        Array.from({ length: indexAttribute.count }, (_unused, indexOffset) => mix(indexAttribute.array[indexOffset]))
+    mix(indexAttribute?.count || 0)
+    indexAttribute &&
+      Array.from({ length: indexAttribute.count }, (_unused, indexOffset) => mix(indexAttribute.array[indexOffset]))
   }
   return hash.toString(16)
 }
@@ -197,9 +202,10 @@ export function applyReviewedShells(
     // `parameters` 是原始构造参数（例如 BoxGeometry 的宽高），留着会让 three 认为它还是那个参数化几何体，后续 `type` 判定与序列化都会出错。
     delete (geometry as ShellGeometry & { parameters?: unknown }).parameters
     geometry.type = 'BufferGeometry'
-    ;((geometry.attributes.position as ShellAttribute).needsUpdate = true),
-      geometry.index && (geometry.index.needsUpdate = true)
-    geometry.computeBoundingBox(), geometry.computeBoundingSphere()
+    ;(geometry.attributes.position as ShellAttribute).needsUpdate = true
+    geometry.index && (geometry.index.needsUpdate = true)
+    geometry.computeBoundingBox()
+    geometry.computeBoundingSphere()
     removedTriangleCount += (sourceIndices.length - keptIndices.length) / 3
   }
   return removedTriangleCount

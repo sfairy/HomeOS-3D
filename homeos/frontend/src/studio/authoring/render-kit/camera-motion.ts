@@ -34,9 +34,11 @@ export function endMotionMeasurement(runtime: StudioAppRuntime, motionSession: a
     gpuQueryActive = diagnostics.gpuQueryActive
   if (((diagnostics.gpuQueryActive = null), !(!gpuContextHandle || !gpuTimerExtension || !gpuQueryActive)))
     try {
-      gpuContextHandle.endQuery(gpuTimerExtension.TIME_ELAPSED_EXT), diagnostics.gpuQueriesPending.push(gpuQueryActive)
+      gpuContextHandle.endQuery(gpuTimerExtension.TIME_ELAPSED_EXT)
+      diagnostics.gpuQueriesPending.push(gpuQueryActive)
     } catch {
-      gpuContextHandle.deleteQuery?.(gpuQueryActive), (diagnostics.gpuStatus = '不可用')
+      gpuContextHandle.deleteQuery?.(gpuQueryActive)
+      diagnostics.gpuStatus = '不可用'
     }
 }
 

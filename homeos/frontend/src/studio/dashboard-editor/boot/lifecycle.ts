@@ -547,10 +547,10 @@ function remapDeletedPageReferences(
         actionKind.properties.secondaryText === upperCase) &&
         (actionKind.properties.secondaryText = fallbackPagePath
           ? String(fallbackPagePath).replace(/[-_]+/g, ' ').toUpperCase()
-          : 'NAVIGATION'),
-        fallbackPagePath
+          : 'NAVIGATION');
+      fallbackPagePath
           ? (actionKind.properties.targetPage = fallbackPagePath)
-          : delete actionKind.properties.targetPage
+          : delete actionKind.properties.targetPage;
     }
     actionKind.actions = {
       ...(actionKind.actions || {}),
@@ -2108,8 +2108,8 @@ export function bootEditor(): void {
         timer: null as any,
         frame: null as any,
       }
-      effectIconLabelElementById.set(hoverScrollContainer, iconButtonIconValueValue),
-        (iconButtonIconValueValue.timer = window.setTimeout(() => {
+      effectIconLabelElementById.set(hoverScrollContainer, iconButtonIconValueValue);
+      iconButtonIconValueValue.timer = window.setTimeout(() => {
           if (!hoverScrollContainer.isConnected) {
             stopOverflowScrollAnimation(hoverScrollContainer)
             return
@@ -2123,7 +2123,7 @@ export function bootEditor(): void {
                   (iconButtonIconValueValue.frame = window.requestAnimationFrame(iconButtonIconValueHandler))
             }
           iconButtonIconValueValue.frame = window.requestAnimationFrame(iconButtonIconValueHandler)
-        }, 350))
+        }, 350);
     })
     document.addEventListener('pointerout', (iconButtonIconValueEntry) => {
       const leaveScrollContainer = resolveOverflowScrollPreviewContainer(iconButtonIconValueEntry.target),
@@ -2410,13 +2410,13 @@ export function bootEditor(): void {
         } catch (caughtErrorConfig: any) {
           handleOperationError(caughtErrorConfig)
         }
-    }),
-      projectCloseElement.addEventListener('click', () => projectDialogElement.close()),
-      projectCancelElement.addEventListener('click', () => projectDialogElement.close()),
-      projectDialogElement.addEventListener('click', (onProjectDialogClick: any) => {
+    });
+    projectCloseElement.addEventListener('click', () => projectDialogElement.close());
+    projectCancelElement.addEventListener('click', () => projectDialogElement.close());
+    projectDialogElement.addEventListener('click', (onProjectDialogClick: any) => {
         onProjectDialogClick.target === projectDialogElement && projectDialogElement.close()
-      }),
-      projectTemplateOptionsElement.addEventListener('click', (projectBackdropEvent: any) => {
+      });
+    projectTemplateOptionsElement.addEventListener('click', (projectBackdropEvent: any) => {
         const deleteHaSubmitButtonElement = projectBackdropEvent.target.closest('[data-project-template-id]')
         if (!deleteHaSubmitButtonElement || editorCtx.projectDialogMode !== 'create') return
         const projectPreviewAction = projectBackdropEvent.target.closest('[data-project-preview-action]')?.dataset
@@ -2426,38 +2426,38 @@ export function bootEditor(): void {
           return
         }
         targetPageCandidate()
-      }),
-      projectPreviewCloseElement.addEventListener('click', () => projectPreviewDialogElement.close()),
-      projectPreviewPreviousElement.addEventListener('click', () => {
+      });
+    projectPreviewCloseElement.addEventListener('click', () => projectPreviewDialogElement.close());
+    projectPreviewPreviousElement.addEventListener('click', () => {
         ;(editorCtx.lockedCanvasHeight -= 1), titleButtonIconOptionClickEvent()
-      }),
-      projectPreviewNextElement.addEventListener('click', () => {
+      });
+    projectPreviewNextElement.addEventListener('click', () => {
         ;(editorCtx.lockedCanvasHeight += 1), titleButtonIconOptionClickEvent()
-      }),
-      projectPreviewDialogElement.addEventListener('click', (onProjectCanvasHeightInputInput: any) => {
+      });
+    projectPreviewDialogElement.addEventListener('click', (onProjectCanvasHeightInputInput: any) => {
         onProjectCanvasHeightInputInput.target === projectPreviewDialogElement && projectPreviewDialogElement.close()
-      }),
-      projectPreviewDialogElement.addEventListener('keydown', (onProjectAspectLockButtonClick: any) => {
+      });
+    projectPreviewDialogElement.addEventListener('keydown', (onProjectAspectLockButtonClick: any) => {
         onProjectAspectLockButtonClick.key === 'ArrowLeft' &&
           ((editorCtx.lockedCanvasHeight -= 1), titleButtonIconOptionClickEvent()),
           onProjectAspectLockButtonClick.key === 'ArrowRight' &&
             ((editorCtx.lockedCanvasHeight += 1), titleButtonIconOptionClickEvent())
-      }),
-      projectCanvasWidthElement.addEventListener('input', () => {
+      });
+    projectCanvasWidthElement.addEventListener('input', () => {
         openAssetPicker('width'),
           editorCtx.resizeWarningResolveState ||
             ((editorCtx.isAspectLockedState = Number(projectCanvasWidthElement.value) || 2778),
             (editorCtx.isAspectLockedValue = Number(projectCanvasHeightElement.value) || 1940)),
           lightStatisticsEntityListClickEvent()
-      }),
-      projectCanvasHeightElement.addEventListener('input', () => {
+      });
+    projectCanvasHeightElement.addEventListener('input', () => {
         openAssetPicker('height'),
           editorCtx.resizeWarningResolveState ||
             ((editorCtx.isAspectLockedState = Number(projectCanvasWidthElement.value) || 2778),
             (editorCtx.isAspectLockedValue = Number(projectCanvasHeightElement.value) || 1940)),
           lightStatisticsEntityListClickEvent()
-      }),
-      projectAspectLockElement.addEventListener('click', () => {
+      });
+    projectAspectLockElement.addEventListener('click', () => {
         if (editorCtx.resizeWarningResolveState || !['create', 'resize'].includes(editorCtx.projectDialogMode)) return
         const inputWidthValue = Number(projectCanvasWidthElement.value),
           inputHeightValue = Number(projectCanvasHeightElement.value)
@@ -2477,9 +2477,9 @@ export function bootEditor(): void {
             ((editorCtx.lockedCanvasWidthState = inputWidthValue), (editorCtx.lockedCanvasWidth = inputHeightValue)),
           setSettingsMessage(projectMessageElement, ''),
           imageEntityDraftDocument(false)
-      }),
-      /* 分辨率警告已迁 confirmAction */
-      projectFormElement.addEventListener('submit', async (projectSubmitEvent: any) => {
+      });
+    /* 分辨率警告已迁 confirmAction */
+    projectFormElement.addEventListener('submit', async (projectSubmitEvent: any) => {
         projectSubmitEvent.preventDefault()
         const projectForm = new FormData(projectFormElement),
           projectNameInput = String(projectForm.get('name') || '').trim(),
@@ -2551,16 +2551,16 @@ export function bootEditor(): void {
         } finally {
           projectSubmitElement.disabled = false
         }
-      }),
-      projectActionsButtonElement.addEventListener('click', () => {
+      });
+    projectActionsButtonElement.addEventListener('click', () => {
         const projectActionsMenuWasHidden = projectActionsMenuElement.hidden
         closeCustomSelect(),
           closeProjectMenu(),
           value(),
           (projectActionsMenuElement.hidden = !projectActionsMenuWasHidden),
           projectActionsButtonElement.setAttribute('aria-expanded', String(projectActionsMenuWasHidden))
-      }),
-      projectFloorplanOpenElement.addEventListener('click', () => {
+      });
+    projectFloorplanOpenElement.addEventListener('click', () => {
         if (documentSource()) return
         const activeDocument = editorCtx.activeProject?.document
         const fonts = dashboardFontChoices(activeDocument)
@@ -2569,8 +2569,8 @@ export function bootEditor(): void {
           ? '?' + new URLSearchParams({ fontChinese: fonts.chinese, fontLatin: fonts.latin })
           : ''
         navigateInShell('/3d-studio' + fontQuery)
-      }),
-      projectActionsMenuElement.addEventListener('click', async (projectActionsClickEvent: any) => {
+      });
+    projectActionsMenuElement.addEventListener('click', async (projectActionsClickEvent: any) => {
         const projectAction = projectActionsClickEvent.target.closest('[data-project-action]')?.dataset.projectAction
         if (!(!projectAction || !editorCtx.activeProject) && (closeProjectMenu(), !documentSource())) {
           if (projectAction === 'edit') {
@@ -2618,13 +2618,13 @@ export function bootEditor(): void {
               deleteProjectDialogElement.showModal()
           }
         }
-      }),
-      deleteProjectCloseButtonElement.addEventListener('click', () => deleteProjectDialogElement.close()),
-      deleteProjectCancelButtonElement.addEventListener('click', () => deleteProjectDialogElement.close()),
-      deleteProjectDialogElement.addEventListener('click', (onDeleteProjectFormSubmit: any) => {
+      });
+    deleteProjectCloseButtonElement.addEventListener('click', () => deleteProjectDialogElement.close());
+    deleteProjectCancelButtonElement.addEventListener('click', () => deleteProjectDialogElement.close());
+    deleteProjectDialogElement.addEventListener('click', (onDeleteProjectFormSubmit: any) => {
         onDeleteProjectFormSubmit.target === deleteProjectDialogElement && deleteProjectDialogElement.close()
-      }),
-      deleteProjectFormElement.addEventListener('submit', async (deleteProjectSubmitEvent: any) => {
+      });
+    deleteProjectFormElement.addEventListener('submit', async (deleteProjectSubmitEvent: any) => {
         deleteProjectSubmitEvent.preventDefault()
         const deleteProjectSubmitButton = deleteProjectFormElement.querySelector('button[type="submit"]'),
           deleteProjectConfirmText = String(new FormData(deleteProjectFormElement).get('confirmation') || ''),
@@ -2655,14 +2655,14 @@ export function bootEditor(): void {
         } finally {
           deleteProjectSubmitButton.disabled = false
         }
-      }),
-      pageNewElement.addEventListener('click', () => closeDeletePopupDialog('create')),
-      pageCloseElement.addEventListener('click', () => pageDialogElement.close()),
-      pageCancelElement.addEventListener('click', () => pageDialogElement.close()),
-      pageDialogElement.addEventListener('click', (onPageFormSubmit: any) => {
+      });
+    pageNewElement.addEventListener('click', () => closeDeletePopupDialog('create'));
+    pageCloseElement.addEventListener('click', () => pageDialogElement.close());
+    pageCancelElement.addEventListener('click', () => pageDialogElement.close());
+    pageDialogElement.addEventListener('click', (onPageFormSubmit: any) => {
         onPageFormSubmit.target === pageDialogElement && pageDialogElement.close()
-      }),
-      pageFormElement.addEventListener('submit', async (pageSubmitEvent: any) => {
+      });
+    pageFormElement.addEventListener('submit', async (pageSubmitEvent: any) => {
         pageSubmitEvent.preventDefault()
         const pageNameInput = String(new FormData(pageFormElement).get('name') || '').trim(),
           pageDraftDocument = clone(editorCtx.activeProject.document),
@@ -2706,14 +2706,14 @@ export function bootEditor(): void {
         } finally {
           pageSubmitElement.disabled = false
         }
-      }),
-      componentGroupRenameCloseElement.addEventListener('click', () => componentGroupRenameDialogElement.close()),
-      componentGroupRenameCancelElement.addEventListener('click', () => componentGroupRenameDialogElement.close()),
-      componentGroupRenameDialogElement.addEventListener('click', (onComponentGroupRenameFormSubmit: any) => {
+      });
+    componentGroupRenameCloseElement.addEventListener('click', () => componentGroupRenameDialogElement.close());
+    componentGroupRenameCancelElement.addEventListener('click', () => componentGroupRenameDialogElement.close());
+    componentGroupRenameDialogElement.addEventListener('click', (onComponentGroupRenameFormSubmit: any) => {
         onComponentGroupRenameFormSubmit.target === componentGroupRenameDialogElement &&
           componentGroupRenameDialogElement.close()
-      }),
-      componentGroupRenameFormElement.addEventListener('submit', (groupRenameSubmitEvent: any) => {
+      });
+    componentGroupRenameFormElement.addEventListener('submit', (groupRenameSubmitEvent: any) => {
         groupRenameSubmitEvent.preventDefault()
         const groupComponentId = componentGroupRenameDialogElement.dataset.groupId || '',
           renamedGroupComponent = findComponent(editorCtx.activeProject?.document, groupComponentId)?.component
@@ -2742,16 +2742,16 @@ export function bootEditor(): void {
             })
         }),
           componentGroupRenameDialogElement.close()
-      }),
-      pageActionsButtonElement.addEventListener('click', () => {
+      });
+    pageActionsButtonElement.addEventListener('click', () => {
         const pageActionsMenuWasHidden = pageActionsMenuElement.hidden
         closeCustomSelect(),
           closeProjectMenu(),
           value(),
           (pageActionsMenuElement.hidden = !pageActionsMenuWasHidden),
           pageActionsButtonElement.setAttribute('aria-expanded', String(pageActionsMenuWasHidden))
-      }),
-      pageActionsMenuElement.addEventListener('click', async (pageActionsClickEvent: any) => {
+      });
+    pageActionsMenuElement.addEventListener('click', async (pageActionsClickEvent: any) => {
         const pageAction = pageActionsClickEvent.target.closest('[data-page-action]')?.dataset.pageAction,
           activePage = currentPage()
         if (!pageAction || !activePage || !editorCtx.activeProject) return
@@ -2785,8 +2785,8 @@ export function bootEditor(): void {
           return
         }
         if (pageAction === 'delete') await deletePageWithConfirm(activePage)
-      }),
-      componentMenuElement.addEventListener('click', (menuClickEvent: any) => {
+      });
+    componentMenuElement.addEventListener('click', (menuClickEvent: any) => {
         const menuComponentId = editorCtx.menuComponentId,
           componentAction = menuClickEvent.target.closest('[data-component-action]')?.dataset.componentAction,
           labelColorElement = menuClickEvent.target.closest('[data-label-color]')
@@ -2836,31 +2836,31 @@ export function bootEditor(): void {
           return
         }
         labelColorElement && setComponentsLabelColor(actionComponentIds, labelColorElement.dataset.labelColor)
-      }),
-      /* 控件删除已迁 confirmAction，不再绑定 #delete-component-dialog */
-      copyComponentPageCloseButtonElement.addEventListener('click', () => copyComponentPageDialogElement.close()),
-      copyComponentPageCancelButtonElement.addEventListener('click', () => copyComponentPageDialogElement.close()),
-      copyComponentPageDialogElement.addEventListener('click', (onCopyComponentPageProjectSelectChange: any) => {
+      });
+    /* 控件删除已迁 confirmAction，不再绑定 #delete-component-dialog */
+    copyComponentPageCloseButtonElement.addEventListener('click', () => copyComponentPageDialogElement.close());
+    copyComponentPageCancelButtonElement.addEventListener('click', () => copyComponentPageDialogElement.close());
+    copyComponentPageDialogElement.addEventListener('click', (onCopyComponentPageProjectSelectChange: any) => {
         onCopyComponentPageProjectSelectChange.target === copyComponentPageDialogElement &&
           copyComponentPageDialogElement.close()
-      }),
-      copyComponentSuccessStayElement.addEventListener('click', () => {
+      });
+    copyComponentSuccessStayElement.addEventListener('click', () => {
         ;(editorCtx.copySuccessNavigationTarget = null), copyComponentSuccessDialogElement.close()
-      }),
-      copyComponentSuccessGoElement.addEventListener('click', () => {
+      });
+    copyComponentSuccessGoElement.addEventListener('click', () => {
         handleCopySuccessConfirm().catch(handleOperationError)
-      }),
-      copyComponentSuccessDialogElement.addEventListener('click', (onCopyComponentPageFormSubmit: any) => {
+      });
+    copyComponentSuccessDialogElement.addEventListener('click', (onCopyComponentPageFormSubmit: any) => {
         onCopyComponentPageFormSubmit.target === copyComponentSuccessDialogElement &&
           ((editorCtx.copySuccessNavigationTarget = null), copyComponentSuccessDialogElement.close())
-      }),
-      copyComponentPageScopeSelectElement.addEventListener('change', () => {
+      });
+    copyComponentPageScopeSelectElement.addEventListener('change', () => {
         renderCopyComponentDialog()
-      }),
-      copyComponentPageProjectSelectElement.addEventListener('change', () => {
+      });
+    copyComponentPageProjectSelectElement.addEventListener('change', () => {
         copyComponentPageScopeSelectElement.value === 'other' && renderCopyComponentDialog()
-      }),
-      copyComponentPageFormElement.addEventListener('submit', async (copyComponentSubmitEvent: any) => {
+      });
+    copyComponentPageFormElement.addEventListener('submit', async (copyComponentSubmitEvent: any) => {
         copyComponentSubmitEvent.preventDefault()
         let componentIdsToCopy: any[] = []
         try {
@@ -3027,55 +3027,55 @@ export function bootEditor(): void {
               (copyComponentPageSubmitElement.disabled = false)
           }
         }
-      }),
-      /* 控件删除已迁 confirmAction（deleteComponentIds） */
-
-      imageInspectorElement.addEventListener('submit', (onIconButtonEffectInspectorFormSubmit: any) =>
+      });
+    /* 控件删除已迁 confirmAction（deleteComponentIds） */
+    imageInspectorElement.addEventListener('submit', (onIconButtonEffectInspectorFormSubmit: any) =>
         onIconButtonEffectInspectorFormSubmit.preventDefault(),
-      ),
-      iconButtonEffectInspectorElement.addEventListener('submit', (iconButtonEffectInspectorSubmitEvent: any) =>
+      );
+    iconButtonEffectInspectorElement.addEventListener('submit', (iconButtonEffectInspectorSubmitEvent: any) =>
         iconButtonEffectInspectorSubmitEvent.preventDefault(),
-      ),
-      titleButtonInspectorElement.addEventListener('submit', (onTitleButtonInspectorFormSubmit: any) =>
+      );
+    titleButtonInspectorElement.addEventListener('submit', (onTitleButtonInspectorFormSubmit: any) =>
         onTitleButtonInspectorFormSubmit.preventDefault(),
-      ),
-      lightStatisticsInspectorElement.addEventListener('submit', (titleButtonInspectorSubmitEvent: any) =>
+      );
+    lightStatisticsInspectorElement.addEventListener('submit', (titleButtonInspectorSubmitEvent: any) =>
         titleButtonInspectorSubmitEvent.preventDefault(),
-      ),
-      iconButtonInspectorElement.addEventListener('submit', (onLightStatisticsInspectorFormSubmit: any) =>
+      );
+    iconButtonInspectorElement.addEventListener('submit', (onLightStatisticsInspectorFormSubmit: any) =>
         onLightStatisticsInspectorFormSubmit.preventDefault(),
-      ),
-      vacuumMapInspectorElement.addEventListener('submit', (lightStatisticsInspectorSubmitEvent: any) =>
+      );
+    vacuumMapInspectorElement.addEventListener('submit', (lightStatisticsInspectorSubmitEvent: any) =>
         lightStatisticsInspectorSubmitEvent.preventDefault(),
-      ),
-      cameraInspectorElement.addEventListener('submit', (onIconButtonInspectorFormSubmit: any) =>
+      );
+    cameraInspectorElement.addEventListener('submit', (onIconButtonInspectorFormSubmit: any) =>
         onIconButtonInspectorFormSubmit.preventDefault(),
-      ),
-      airConditionerInspectorElement.addEventListener('submit', (iconButtonInspectorSubmitEvent: any) =>
+      );
+    airConditionerInspectorElement.addEventListener('submit', (iconButtonInspectorSubmitEvent: any) =>
         iconButtonInspectorSubmitEvent.preventDefault(),
-      ),
-      timeInspectorElement.addEventListener('submit', (onVacuumMapInspectorFormSubmit: any) =>
+      );
+    timeInspectorElement.addEventListener('submit', (onVacuumMapInspectorFormSubmit: any) =>
         onVacuumMapInspectorFormSubmit.preventDefault(),
-      ),
-      dateInspectorElement.addEventListener('submit', (vacuumMapInspectorSubmitEvent: any) =>
+      );
+    dateInspectorElement.addEventListener('submit', (vacuumMapInspectorSubmitEvent: any) =>
         vacuumMapInspectorSubmitEvent.preventDefault(),
-      ),
-      weatherInspectorElement.addEventListener('submit', (onCameraInspectorFormSubmit: any) =>
+      );
+    weatherInspectorElement.addEventListener('submit', (onCameraInspectorFormSubmit: any) =>
         onCameraInspectorFormSubmit.preventDefault(),
-      ),
-      lineChartInspectorElement.addEventListener('submit', (cameraInspectorSubmitEvent: any) =>
+      );
+    lineChartInspectorElement.addEventListener('submit', (cameraInspectorSubmitEvent: any) =>
         cameraInspectorSubmitEvent.preventDefault(),
-      ),
-      panelFrameInspectorFormElement.addEventListener('submit', (onAirConditionerInspectorFormSubmit: any) =>
+      );
+    panelFrameInspectorFormElement.addEventListener('submit', (onAirConditionerInspectorFormSubmit: any) =>
         onAirConditionerInspectorFormSubmit.preventDefault(),
-      ),
-      navigationInspectorFormElement.addEventListener('submit', (airConditionerInspectorSubmitEvent: any) =>
+      );
+    navigationInspectorFormElement.addEventListener('submit', (airConditionerInspectorSubmitEvent: any) =>
         airConditionerInspectorSubmitEvent.preventDefault(),
-      )
+      );
     const { airConditionerInspectorSubmitEventById, onTimeInspectorFormSubmitById } =
       createInspectorSubmitTables(homeElements)
     for (const [onTimeInspectorFormSubmit, timeInspectorSubmitEvent] of airConditionerInspectorSubmitEventById)
-      onTimeInspectorFormSubmit.addEventListener('focus', () => {
+      {
+        onTimeInspectorFormSubmit.addEventListener('focus', () => {
         !editorCtx.activeProject ||
           !editorCtx.selectedComponentId ||
           onTimeInspectorFormSubmitById.set(onTimeInspectorFormSubmit, {
@@ -3083,7 +3083,7 @@ export function bootEditor(): void {
             before: historyEntries(),
             historyRecorded: false,
           })
-      }),
+      });
         onTimeInspectorFormSubmit.addEventListener('input', () => {
           if (!editorCtx.activeProject || !editorCtx.selectedComponentId) return
           const timeInspectorSubmitEventState = findComponent(
@@ -3161,10 +3161,11 @@ export function bootEditor(): void {
               }),
             writeError(),
             syncHistoryButtons()
-        }),
+        });
         onTimeInspectorFormSubmit.addEventListener('blur', () =>
           onTimeInspectorFormSubmitById.delete(onTimeInspectorFormSubmit),
-        )
+        );
+      }
     initActionPopupConfig()
     attachDateInspectorSubmit({
       get selectedComponentId() {
@@ -3279,14 +3280,14 @@ export function bootEditor(): void {
           lightFieldElement('preview', lightInputNode()))
       })
     floorplanAutoLightingResetButtonElement.addEventListener('click', () => {
-      openLightingPanel(DEFAULT_BASE_LIGHTING),
-        (floorplanAutoLightingStatusElement.textContent = '已预览默认光照，点击保存后生效。'),
-        lightFieldElement('reset')
+      openLightingPanel(DEFAULT_BASE_LIGHTING);
+      floorplanAutoLightingStatusElement.textContent = '已预览默认光照，点击保存后生效。';
+      lightFieldElement('reset');
     })
     floorplanAutoLightingSaveButtonElement.addEventListener('click', () => {
-      ;(floorplanAutoLightingStatusElement.textContent = '正在保存并同步…'),
-        floorplanAutoLightingPanelElement.setAttribute('aria-busy', 'true'),
-        lightFieldElement('save', lightInputNode())
+      ;floorplanAutoLightingStatusElement.textContent = '正在保存并同步…';
+      floorplanAutoLightingPanelElement.setAttribute('aria-busy', 'true');
+      lightFieldElement('save', lightInputNode());
     })
     floorplanAutoLightingCloseButtonElement.addEventListener('click', () => onFloorplanAutoLightingResetButtonClick())
     floorplanAutoLightingHandleElement.addEventListener(
@@ -3602,12 +3603,12 @@ export function bootEditor(): void {
         )?.value,
         alignSourceComponentId = editorCtx.imageAlignSourceComponentId
       if (!alignSourceComponentId || !pendingAlignComponentId) {
-        ;(effectImageAlignMessageElement.textContent = '请选择一张本页面图片。'),
-          (effectImageAlignMessageElement.hidden = false)
+        ;effectImageAlignMessageElement.textContent = '请选择一张本页面图片。';
+        effectImageAlignMessageElement.hidden = false;
         return
       }
-      effectImageAlignDialogElement.close(),
-        mutateDocument((alignDraftDocument: any) => {
+      effectImageAlignDialogElement.close();
+      mutateDocument((alignDraftDocument: any) => {
           const alignComponent = findComponent(alignDraftDocument, alignSourceComponentId)?.component,
             currentAlignPage =
               alignDraftDocument.pages?.find(
@@ -3640,7 +3641,7 @@ export function bootEditor(): void {
                   effectRotation: Number(referencePosition.rotation || 0),
                 }),
           }
-        })
+        });
     })
     ibePreviewStateElement.addEventListener('click', (previewStateClickEvent: any) => {
       const previewStateOptionElement = previewStateClickEvent.target.closest('[data-ibe-preview]'),
@@ -3649,9 +3650,9 @@ export function bootEditor(): void {
       const ibePreview = ['on', 'off'].includes(previewStateOptionElement.dataset.ibePreview)
         ? previewStateOptionElement.dataset.ibePreview
         : 'auto'
-      iconButtonEffectPreviewStateByComponentId.set(requestedPreviewState, ibePreview),
-        editorCtx.editorRenderer?.setComponentPreviewState(requestedPreviewState, ibePreview),
-        coverMotorButtonElement()
+      iconButtonEffectPreviewStateByComponentId.set(requestedPreviewState, ibePreview);
+      editorCtx.editorRenderer?.setComponentPreviewState(requestedPreviewState, ibePreview);
+      coverMotorButtonElement();
     })
     ibeLayerOptionsElement.addEventListener('click', (layerOptionsClickEvent: any) => {
       const effectLayerOptionElementElement = layerOptionsClickEvent.target.closest('[data-ibe-layer]'),
@@ -3659,12 +3660,12 @@ export function bootEditor(): void {
       if (!effectLayerOptionElementElement || !layerComponentId) return
       const requestedLayer = effectLayerOptionElementElement.dataset.ibeLayer === 'effect' ? 'effect' : 'button',
         layerPreviewStatus = requestedLayer === 'effect' ? 'on' : 'off'
-      iconButtonEffectLayerByComponentId.set(layerComponentId, requestedLayer),
-        iconButtonEffectPreviewStateByComponentId.set(layerComponentId, layerPreviewStatus),
-        editorCtx.editorRenderer?.setComponentPreviewState(layerComponentId, layerPreviewStatus),
-        editorCtx.editorRenderer?.setComponentSelectionLayer(layerComponentId, requestedLayer),
-        closeOtherPickerMenus(),
-        coverMotorButtonElement()
+      iconButtonEffectLayerByComponentId.set(layerComponentId, requestedLayer);
+      iconButtonEffectPreviewStateByComponentId.set(layerComponentId, layerPreviewStatus);
+      editorCtx.editorRenderer?.setComponentPreviewState(layerComponentId, layerPreviewStatus);
+      editorCtx.editorRenderer?.setComponentSelectionLayer(layerComponentId, requestedLayer);
+      closeOtherPickerMenus();
+      coverMotorButtonElement();
     })
     ibeButtonVisibleElement.addEventListener('click', () => {
       const buttonVisibleComponentId = editorCtx.selectedComponentId
@@ -3764,13 +3765,13 @@ export function bootEditor(): void {
           )
             ? presenceSensorKindElement.value
             : 'presence'
-          ;(sensorKindComponentState.properties = {
+          ;sensorKindComponentState.properties = {
             ...(sensorKindComponentState.properties || {}),
             sensorKind: requestedSensorKindState,
-          }),
-            requestedSensorKindState !== 'door-window' &&
+          };
+          requestedSensorKindState !== 'door-window' &&
               (doorWindowPerspectiveEditIdsSet.delete(perspectiveResetComponentId),
-              editorCtx.editorRenderer?.setComponentSelectionLayer(perspectiveResetComponentId, 'button'))
+              editorCtx.editorRenderer?.setComponentSelectionLayer(perspectiveResetComponentId, 'button'));
         })
     })
     doorWindowPerspectiveEditElement.addEventListener('click', () => {
@@ -3845,11 +3846,11 @@ export function bootEditor(): void {
       const acLayerOptionElement = acLayerClickEvent.target.closest('[data-air-conditioner-layer]')
       if (!acLayerOptionElement || !editorCtx.selectedComponentId) return
       const requestedAcLayer = acLayerOptionElement.dataset.airConditionerLayer === 'airflow' ? 'airflow' : 'button'
-      airConditionerLayerByComponentId.set(editorCtx.selectedComponentId, requestedAcLayer),
-        applyAirConditionerPreviewState(editorCtx.selectedComponentId, requestedAcLayer === 'airflow' ? 'on' : 'off'),
-        editorCtx.editorRenderer?.setComponentSelectionLayer(editorCtx.selectedComponentId, requestedAcLayer),
-        closeOtherPickerMenus(),
-        coverMotorButtonElement()
+      airConditionerLayerByComponentId.set(editorCtx.selectedComponentId, requestedAcLayer);
+      applyAirConditionerPreviewState(editorCtx.selectedComponentId, requestedAcLayer === 'airflow' ? 'on' : 'off');
+      editorCtx.editorRenderer?.setComponentSelectionLayer(editorCtx.selectedComponentId, requestedAcLayer);
+      closeOtherPickerMenus();
+      coverMotorButtonElement();
     })
     airConditionerAirflowVisibleElement.addEventListener('click', () => {
       const airflowVisibleComponentId = editorCtx.selectedComponentId
@@ -4168,8 +4169,8 @@ export function bootEditor(): void {
             }
           editorCtx.editorRenderer?.previewComponentProperties(inspectorComponent.id, {
             [propertyConfig.property]: propertyValue,
-          }),
-            propertyConfig.resizes && resizePreview(inspectorComponent, nextProperties)
+          });
+          propertyConfig.resizes && resizePreview(inspectorComponent, nextProperties);
           return
         }
         if (
@@ -4243,15 +4244,15 @@ export function bootEditor(): void {
         mutateDocument((timeChangeDraftDocument: any) => {
           const timeChangeComponent = findComponent(timeChangeDraftDocument, timeChangeComponentId)?.component
           if (!timeChangeComponent || timeChangeComponent.type !== 'time') return
-          ;(timeChangeComponent.properties = {
+          ;timeChangeComponent.properties = {
             ...(timeChangeComponent.properties || {}),
-          }),
-            (timeChangeComponent.position = {
+          };
+          timeChangeComponent.position = {
               ...(timeChangeComponent.position || {}),
-            }),
-            (timeChangeComponent.style = {
+            };
+          timeChangeComponent.style = {
               ...(timeChangeComponent.style || {}),
-            })
+            };
           const timeDocCanvasWidth = Number(timeChangeDraftDocument.canvas.width || 2778),
             timeDocCanvasHeight = Number(timeChangeDraftDocument.canvas.height || 1940),
             timeChangeValue = Number(changedTimeInput.value)
@@ -4362,15 +4363,15 @@ export function bootEditor(): void {
         mutateDocument((dateChangeDraftDocument: any) => {
           const dateChangeComponent = findComponent(dateChangeDraftDocument, dateChangeComponentId)?.component
           if (!dateChangeComponent || dateChangeComponent.type !== 'date') return
-          ;(dateChangeComponent.properties = {
+          ;dateChangeComponent.properties = {
             ...(dateChangeComponent.properties || {}),
-          }),
-            (dateChangeComponent.position = {
+          };
+          dateChangeComponent.position = {
               ...(dateChangeComponent.position || {}),
-            }),
-            (dateChangeComponent.style = {
+            };
+          dateChangeComponent.style = {
               ...(dateChangeComponent.style || {}),
-            })
+            };
           const dateChangeCanvasWidth = Number(dateChangeDraftDocument.canvas.width || 2778),
             dateChangeCanvasHeight = Number(dateChangeDraftDocument.canvas.height || 1940),
             dateChangeInputNumber = Number(dateChangeInputElement.value)
@@ -4455,9 +4456,9 @@ export function bootEditor(): void {
           }
         editorCtx.editorRenderer?.previewComponentProperties(weatherInputComponent.id, {
           [weatherInputPropertyConfig.property]: weatherInputPropertyValue,
-        }),
-          weatherInputPropertyConfig.resizes &&
-            previewWeatherComponentResize(weatherInputComponent, weatherResizePropertiesPatch)
+        });
+        weatherInputPropertyConfig.resizes &&
+            previewWeatherComponentResize(weatherInputComponent, weatherResizePropertiesPatch);
         return
       }
       if (
@@ -4523,15 +4524,15 @@ export function bootEditor(): void {
         mutateDocument((weatherChangeDraftDocument: any) => {
           const weatherChangeComponent = findComponent(weatherChangeDraftDocument, weatherChangeComponentId)?.component
           if (!weatherChangeComponent || weatherChangeComponent.type !== 'weather') return
-          ;(weatherChangeComponent.properties = {
+          ;weatherChangeComponent.properties = {
             ...(weatherChangeComponent.properties || {}),
-          }),
-            (weatherChangeComponent.position = {
+          };
+          weatherChangeComponent.position = {
               ...(weatherChangeComponent.position || {}),
-            }),
-            (weatherChangeComponent.style = {
+            };
+          weatherChangeComponent.style = {
               ...(weatherChangeComponent.style || {}),
-            })
+            };
           const weatherChangeCanvasWidth = Number(weatherChangeDraftDocument.canvas.width || 2778),
             weatherChangeCanvasHeight = Number(weatherChangeDraftDocument.canvas.height || 1940),
             weatherChangeInputNumber = Number(weatherChangeInputElement.value)
@@ -4667,17 +4668,17 @@ export function bootEditor(): void {
             if (!navigationVisibilityComponentId || !navigationLabelTextInputElement(navigationVisibilityComponentId))
               return
             const previousVisibilityEntry = entryStateRecord(navigationVisibilityComponentId, navigationVisibilityProperty)
-            ;(navigationVisibilityComponentId.properties = {
+            ;navigationVisibilityComponentId.properties = {
               ...(navigationVisibilityComponentId.properties || {}),
               [navigationVisibilityProperty]:
                 navigationVisibilityComponentId.properties?.[navigationVisibilityProperty] === false,
-            }),
-              onImageAssetUploadButtonClick(
+            };
+            onImageAssetUploadButtonClick(
                 onNavigationVisibilityButtonClickState,
                 navigationVisibilityProperty,
                 previousVisibilityEntry,
                 entryStateRecord(navigationVisibilityComponentId, navigationVisibilityProperty),
-              )
+              );
           })
       })
     navigationPreviewStateElement.addEventListener('click', (navigationVisibilityDraftDocument: any) => {
@@ -4947,10 +4948,12 @@ export function bootEditor(): void {
     imageAssetUploadButtonElement.addEventListener('click', () => imageAssetUploadInputElement.click())
     ibeAssetUploadElement.addEventListener('click', () => ibeAssetUploadInputElement.click())
     imageAssetUploadInputElement.addEventListener('change', async () => {
-      await popupModuleTypeValue(imageAssetUploadInputElement.files, 'image'), (imageAssetUploadInputElement.value = '')
+      await popupModuleTypeValue(imageAssetUploadInputElement.files, 'image');
+      imageAssetUploadInputElement.value = '';
     })
     ibeAssetUploadInputElement.addEventListener('change', async () => {
-      await popupModuleTypeValue(ibeAssetUploadInputElement.files, 'ibe'), (ibeAssetUploadInputElement.value = '')
+      await popupModuleTypeValue(ibeAssetUploadInputElement.files, 'ibe');
+      ibeAssetUploadInputElement.value = '';
     })
     for (const popupModuleDeviceTypeState of [imageAssetOptionsElement, ibeAssetOptionsElement])
       popupModuleDeviceTypeState.addEventListener('click', (popupNameDraftDocumentState: any) => {
@@ -5050,8 +5053,8 @@ export function bootEditor(): void {
       const duplicatedPopupState = popupNameFormElement.elements.name.value.trim()
       if (!duplicatedPopupState) return
       const targetPopupId = editorCtx.popupDialogMode === 'create' ? newId('custom-popup') : editorCtx.selectedPopupId
-      popupNameDialogElement.close(),
-        mutateDocument((documentKeydownEvent: any) => {
+      popupNameDialogElement.close();
+      mutateDocument((documentKeydownEvent: any) => {
           if (
             ((documentKeydownEvent.customPopups = documentKeydownEvent.customPopups || []),
             editorCtx.popupDialogMode === 'rename')
@@ -5076,10 +5079,12 @@ export function bootEditor(): void {
           }),
             (editorCtx.selectedPopupId = targetPopupId),
             setEditorMode('popup')
-        })
+        });
     })
     popupSelectElement.addEventListener('change', () => {
-      hidePopupActionsMenu(), (editorCtx.selectedPopupId = popupSelectElement.value || null), setEditorMode('popup')
+      hidePopupActionsMenu();
+      editorCtx.selectedPopupId = popupSelectElement.value || null;
+      setEditorMode('popup');
     })
     popupListElement.addEventListener('click', (bindPopupModuleSectionState: any) => {
       const enterTargetElement = bindPopupModuleSectionState.target.closest('[data-popup-id]')
@@ -5093,30 +5098,30 @@ export function bootEditor(): void {
     popupListElement.addEventListener('contextmenu', (invalidateEditorLayoutMetrics: any) => {
       const invalidateEditorLayoutMetricsElement = invalidateEditorLayoutMetrics.target.closest('[data-popup-id]')
       if (!invalidateEditorLayoutMetricsElement) return
-      invalidateEditorLayoutMetrics.preventDefault(),
-        (editorCtx.selectedPopupId = invalidateEditorLayoutMetricsElement.dataset.popupId),
-        (popupSelectElement.value = editorCtx.selectedPopupId),
-        renderCustomPopupSelector(editorCtx.activeProject.document, editorCtx.selectedPopupId),
-        setEditorMode('popup'),
-        (editorCtx.moduleDialogPopupId = editorCtx.selectedPopupId),
-        (popupActionsMenuElement.hidden = false),
-        (popupActionsMenuElement.style.left = '0px'),
-        (popupActionsMenuElement.style.top = '0px')
+      invalidateEditorLayoutMetrics.preventDefault();
+      editorCtx.selectedPopupId = invalidateEditorLayoutMetricsElement.dataset.popupId;
+      popupSelectElement.value = editorCtx.selectedPopupId;
+      renderCustomPopupSelector(editorCtx.activeProject.document, editorCtx.selectedPopupId);
+      setEditorMode('popup');
+      editorCtx.moduleDialogPopupId = editorCtx.selectedPopupId;
+      popupActionsMenuElement.hidden = false;
+      popupActionsMenuElement.style.left = '0px';
+      popupActionsMenuElement.style.top = '0px';
       const targetBoundsRecord = popupActionsMenuElement.getBoundingClientRect()
-      ;(popupActionsMenuElement.style.left =
+      ;popupActionsMenuElement.style.left =
         clampNumber(invalidateEditorLayoutMetrics.clientX, 8, window.innerWidth - targetBoundsRecord.width - 8) +
-        'px'),
-        (popupActionsMenuElement.style.top =
+        'px';
+      popupActionsMenuElement.style.top =
           clampNumber(invalidateEditorLayoutMetrics.clientY, 8, window.innerHeight - targetBoundsRecord.height - 8) +
-          'px')
+          'px';
     })
     popupActionsButtonElement.addEventListener('click', () => {
       if (popupActionsButtonElement.disabled) return
       const popupActionsMenuWasHidden = popupActionsMenuElement.hidden
-      closeProjectMenu(),
-        value(),
-        (popupActionsMenuElement.hidden = !popupActionsMenuWasHidden),
-        popupActionsButtonElement.setAttribute('aria-expanded', String(popupActionsMenuWasHidden))
+      closeProjectMenu();
+      value();
+      popupActionsMenuElement.hidden = !popupActionsMenuWasHidden;
+      popupActionsButtonElement.setAttribute('aria-expanded', String(popupActionsMenuWasHidden));
     })
     popupActionsMenuElement.addEventListener('click', async (readEditorLayoutPx: any) => {
       const requestedPopupAction = readEditorLayoutPx.target.closest('[data-popup-action]')?.dataset.popupAction,
@@ -5128,8 +5133,8 @@ export function bootEditor(): void {
         }
         if (requestedPopupAction === 'duplicate') {
           const cssVarNameState = newId('custom-popup')
-          ;(editorCtx.selectedPopupId = cssVarNameState),
-            mutateDocument((cssVarName: any) => {
+          ;editorCtx.selectedPopupId = cssVarNameState;
+          mutateDocument((cssVarName: any) => {
               const fallbackPxState = (cssVarName.customPopups || []).find((fallbackPx: any) => fallbackPx.id === actionPopupId)
               if (!fallbackPxState) return
               const rawValue = clone(fallbackPxState)
@@ -5140,7 +5145,7 @@ export function bootEditor(): void {
                   id: newId('popup-module'),
                 }))),
                 cssVarName.customPopups.push(rawValue)
-            })
+            });
           return
         }
         if (requestedPopupAction === 'delete') {
@@ -5193,22 +5198,24 @@ export function bootEditor(): void {
       }
     })
     popupModuleCloseElement.addEventListener('click', () => {
-      closePopupModuleEntityMenu(), popupModuleDialogElement.close()
+      closePopupModuleEntityMenu();
+      popupModuleDialogElement.close();
     })
     popupModuleCancelElement.addEventListener('click', () => {
-      closePopupModuleEntityMenu(), popupModuleDialogElement.close()
+      closePopupModuleEntityMenu();
+      popupModuleDialogElement.close();
     })
     popupModuleEntityButtonElement.addEventListener('click', () => {
       const popupModuleEntityMenuWasHidden = popupModuleEntityMenuElement.hidden
-      ;(popupModuleEntityMenuElement.hidden = !popupModuleEntityMenuWasHidden),
-        popupModuleEntityButtonElement.setAttribute('aria-expanded', String(popupModuleEntityMenuWasHidden)),
-        popupModuleEntityMenuWasHidden &&
+      ;popupModuleEntityMenuElement.hidden = !popupModuleEntityMenuWasHidden;
+      popupModuleEntityButtonElement.setAttribute('aria-expanded', String(popupModuleEntityMenuWasHidden));
+      popupModuleEntityMenuWasHidden &&
           (renderPopupModuleEntityOptions(),
           window.requestAnimationFrame(() =>
             popupModuleEntitySearchElement.focus({
               preventScroll: true,
             }),
-          ))
+          ));
     })
     popupModuleEntitySearchElement.addEventListener('input', () => renderPopupModuleEntityOptions())
     popupModuleEntityOptionsElement.addEventListener('click', (readEditorViewportScale: any) => {
@@ -5227,7 +5234,8 @@ export function bootEditor(): void {
         syncPopupModuleClimateDeviceType(climateDeviceTypeElementElement.dataset.popupModuleDeviceType)
     })
     popupModuleFormElement.elements.type.addEventListener('change', () => {
-      syncPopupModuleClimateDeviceType(), popupModuleEntityOptionsElement.replaceChildren()
+      syncPopupModuleClimateDeviceType();
+      popupModuleEntityOptionsElement.replaceChildren();
     })
     popupModuleFormElement.addEventListener('submit', (readEditorLayoutMetrics: any) => {
       readEditorLayoutMetrics.preventDefault()
@@ -5269,9 +5277,9 @@ export function bootEditor(): void {
         handleOperationError(new Error('当前布局已超过 3 行，可增加列数或删除其它模块。'))
         return
       }
-      closePopupModuleEntityMenu(),
-        popupModuleDialogElement.close(),
-        mutateDocument((popupModulePopupMatchState: any) => {
+      closePopupModuleEntityMenu();
+      popupModuleDialogElement.close();
+      mutateDocument((popupModulePopupMatchState: any) => {
           const popupModuleExisting = (popupModulePopupMatchState.customPopups || []).find(
             (bindDocumentPointerSectionValue: any) => bindDocumentPointerSectionValue.id === modulePopupId,
           )
@@ -5320,48 +5328,48 @@ export function bootEditor(): void {
                 }
               : {}),
           })
-        })
+        });
     })
     document.addEventListener('pointerdown', (panelId) => {
-      componentMenuElement.contains(panelId.target) || closeComponentMenu(),
-        editorCtx.openCustomSelect &&
+      componentMenuElement.contains(panelId.target) || closeComponentMenu();
+      editorCtx.openCustomSelect &&
           !editorCtx.openCustomSelect.button.contains(panelId.target) &&
           !editorCtx.openCustomSelect.menu.contains(panelId.target) &&
-          closeCustomSelect(),
-        (panelId.target as Element).closest('.dashboard-select-row') || closeProjectMenu(),
-        (panelId.target as Element).closest('.page-control .page-select-row') || value(),
-        !(panelId.target as Element).closest('#popup-list') &&
+          closeCustomSelect();
+      (panelId.target as Element).closest('.dashboard-select-row') || closeProjectMenu();
+      (panelId.target as Element).closest('.page-control .page-select-row') || value();
+      !(panelId.target as Element).closest('#popup-list') &&
           !(panelId.target as Element).closest('#popup-actions-menu') &&
-          hidePopupActionsMenu(),
-        (panelId.target as Element).closest('#popup-module-entity-picker') || closePopupModuleEntityMenu(),
-        (panelId.target as Element).closest('.component-popup-entity-picker') || closePopupEntityMenus(),
-        (panelId.target as Element).closest('#image-entity-picker') ||
-          closePickerMenu(imageEntityMenuElement, imageEntityButtonElement),
-        (panelId.target as Element).closest('#weather-entity-picker') ||
-          closePickerMenu(weatherEntityMenuElement, weatherEntityButtonElement),
-        (panelId.target as Element).closest('#line-chart-entity-picker') ||
-          closePickerMenu(lineChartEntityMenuElement, lineChartEntityButtonElement),
-        (panelId.target as Element).closest('#ibe-entity-picker') ||
-          closePickerMenu(ibeEntityMenuElement, ibeEntityButtonElement),
-        (panelId.target as Element).closest('#icon-button-entity-picker') ||
-          closePickerMenu(iconButtonEntityMenuElement, iconButtonEntityButtonElement),
-        (panelId.target as Element).closest('#vacuum-map-entity-picker') ||
-          closePickerMenu(vacuumMapEntityMenuElement, vacuumMapEntityButtonElement),
-        (panelId.target as Element).closest('#camera-entity-picker') ||
-          closePickerMenu(cameraEntityMenuElement, cameraEntityButtonElement),
-        (panelId.target as Element).closest('#air-conditioner-entity-picker') ||
-          closePickerMenu(airConditionerEntityMenuElement, airConditionerEntityButtonElement),
-        (panelId.target as Element).closest('#title-button-entity-picker') ||
-          closePickerMenu(titleButtonEntityMenuElement, titleButtonEntityButtonElement),
-        !lightStatisticsEntityMenuElement.hidden &&
+          hidePopupActionsMenu();
+      (panelId.target as Element).closest('#popup-module-entity-picker') || closePopupModuleEntityMenu();
+      (panelId.target as Element).closest('.component-popup-entity-picker') || closePopupEntityMenus();
+      (panelId.target as Element).closest('#image-entity-picker') ||
+          closePickerMenu(imageEntityMenuElement, imageEntityButtonElement);
+      (panelId.target as Element).closest('#weather-entity-picker') ||
+          closePickerMenu(weatherEntityMenuElement, weatherEntityButtonElement);
+      (panelId.target as Element).closest('#line-chart-entity-picker') ||
+          closePickerMenu(lineChartEntityMenuElement, lineChartEntityButtonElement);
+      (panelId.target as Element).closest('#ibe-entity-picker') ||
+          closePickerMenu(ibeEntityMenuElement, ibeEntityButtonElement);
+      (panelId.target as Element).closest('#icon-button-entity-picker') ||
+          closePickerMenu(iconButtonEntityMenuElement, iconButtonEntityButtonElement);
+      (panelId.target as Element).closest('#vacuum-map-entity-picker') ||
+          closePickerMenu(vacuumMapEntityMenuElement, vacuumMapEntityButtonElement);
+      (panelId.target as Element).closest('#camera-entity-picker') ||
+          closePickerMenu(cameraEntityMenuElement, cameraEntityButtonElement);
+      (panelId.target as Element).closest('#air-conditioner-entity-picker') ||
+          closePickerMenu(airConditionerEntityMenuElement, airConditionerEntityButtonElement);
+      (panelId.target as Element).closest('#title-button-entity-picker') ||
+          closePickerMenu(titleButtonEntityMenuElement, titleButtonEntityButtonElement);
+      !lightStatisticsEntityMenuElement.hidden &&
           !(panelId.target as Element).closest('#light-statistics-entity-picker') &&
           !lightStatisticsEntityMenuElement.contains(panelId.target) &&
           (closePickerMenu(lightStatisticsEntityMenuElement, lightStatisticsEntityButtonElement),
-          clearLightStatisticsSelection()),
-        (panelId.target as Element).closest('#light-statistics-action-entity-picker') ||
-          closePickerMenu(lightStatisticsActionEntityMenuElement, lightStatisticsActionEntityButtonElement),
-        (panelId.target as Element).closest('#navigation-entity-picker') ||
-          closePickerMenu(navigationEntityMenuElement, navigationEntityButtonElement)
+          clearLightStatisticsSelection());
+      (panelId.target as Element).closest('#light-statistics-action-entity-picker') ||
+          closePickerMenu(lightStatisticsActionEntityMenuElement, lightStatisticsActionEntityButtonElement);
+      (panelId.target as Element).closest('#navigation-entity-picker') ||
+          closePickerMenu(navigationEntityMenuElement, navigationEntityButtonElement);
       const panelElement = customSelectsBySelectElement.get(imageAssetFolderSelectElement)?.menu
       !(panelId.target as Element).closest('#image-asset-picker') &&
         !panelElement?.contains(panelId.target) &&
@@ -5369,22 +5377,22 @@ export function bootEditor(): void {
       const panelWidth = customSelectsBySelectElement.get(ibeAssetFolderElement)?.menu
       !(panelId.target as Element).closest('#ibe-asset-picker') &&
         !panelWidth?.contains(panelId.target) &&
-        closePickerMenu(ibeAssetMenuElement, ibeAssetButtonElement),
-        !(panelId.target as Element).closest('#ibe-icon-picker') &&
+        closePickerMenu(ibeAssetMenuElement, ibeAssetButtonElement);
+      !(panelId.target as Element).closest('#ibe-icon-picker') &&
           !ibeIconMenuElement.contains(panelId.target) &&
-          closePickerMenu(ibeIconMenuElement, ibeIconButtonElement),
-        !(panelId.target as Element).closest('#icon-button-icon-picker') &&
+          closePickerMenu(ibeIconMenuElement, ibeIconButtonElement);
+      !(panelId.target as Element).closest('#icon-button-icon-picker') &&
           !iconButtonIconMenuElement.contains(panelId.target) &&
-          closePickerMenu(iconButtonIconMenuElement, iconButtonIconButtonElement),
-        !(panelId.target as Element).closest('#title-button-icon-picker') &&
+          closePickerMenu(iconButtonIconMenuElement, iconButtonIconButtonElement);
+      !(panelId.target as Element).closest('#title-button-icon-picker') &&
           !titleButtonIconMenuElement.contains(panelId.target) &&
-          closePickerMenu(titleButtonIconMenuElement, titleButtonIconButtonElement),
-        !(panelId.target as Element).closest('#light-statistics-icon-picker') &&
+          closePickerMenu(titleButtonIconMenuElement, titleButtonIconButtonElement);
+      !(panelId.target as Element).closest('#light-statistics-icon-picker') &&
           !lightStatisticsIconMenuElement.contains(panelId.target) &&
-          closePickerMenu(lightStatisticsIconMenuElement, lightStatisticsIconButtonElement),
-        !(panelId.target as Element).closest('#navigation-icon-picker') &&
+          closePickerMenu(lightStatisticsIconMenuElement, lightStatisticsIconButtonElement);
+      !(panelId.target as Element).closest('#navigation-icon-picker') &&
           !navigationIconMenuElement.contains(panelId.target) &&
-          closePickerMenu(navigationIconMenuElement, navigationIconButtonElement)
+          closePickerMenu(navigationIconMenuElement, navigationIconButtonElement);
     })
     const scaleInputElementsSet = new Set([
       imageScaleInputElement,
@@ -5513,8 +5521,8 @@ export function bootEditor(): void {
         !keyboardInteractionTargetElement
       ) {
         if (modKey && !documentKeydownEventState.altKey && !documentKeydownEventState.shiftKey && keyLower === 'd') {
-          documentKeydownEventState.preventDefault(),
-            duplicateComponents([...editorCtx.selectedComponentIdsSet], editorCtx.selectedComponentId)
+          documentKeydownEventState.preventDefault();
+          duplicateComponents([...editorCtx.selectedComponentIdsSet], editorCtx.selectedComponentId);
           return
         }
         if (
@@ -5522,7 +5530,8 @@ export function bootEditor(): void {
           !documentKeydownEventState.altKey &&
           (documentKeydownEventState.key === 'Delete' || documentKeydownEventState.key === 'Backspace')
         ) {
-          documentKeydownEventState.preventDefault(), deleteComponentIds([...editorCtx.selectedComponentIdsSet])
+          documentKeydownEventState.preventDefault();
+          deleteComponentIds([...editorCtx.selectedComponentIdsSet]);
           return
         }
       }
@@ -5557,60 +5566,60 @@ export function bootEditor(): void {
       if (keyupEvent.code === 'Space') editorCtx.editorSpacePanning = false
     })
     navigatorElement.addEventListener('scroll', () => {
-      hideAssetLargePreview(),
-        refreshImageAssetPickerPreview(),
-        resolveAssetPreviewUrl('weather'),
-        resolveAssetPreviewUrl('line-chart'),
-        resolveAssetPreviewUrl('icon-button-effect'),
-        resolveAssetPreviewUrl('icon-button'),
-        resolveAssetPreviewUrl('vacuum-map'),
-        resolveAssetPreviewUrl('camera'),
-        resolveAssetPreviewUrl('air-conditioner'),
-        resolveAssetPreviewUrl('title-button'),
-        resolveAssetPreviewUrl('light-statistics'),
-        positionLightStatisticsEntityMenu(),
-        positionImageAssetMenu(),
-        positionEffectAssetMenu(),
-        positionIbeIconMenu(),
-        positionIconButtonIconMenu(),
-        layoutTitleButtonIconMenu(),
-        positionLightStatisticsIconMenu(),
-        positionNavigationIconMenu(),
-        closeDropdownMenu()
+      hideAssetLargePreview();
+      refreshImageAssetPickerPreview();
+      resolveAssetPreviewUrl('weather');
+      resolveAssetPreviewUrl('line-chart');
+      resolveAssetPreviewUrl('icon-button-effect');
+      resolveAssetPreviewUrl('icon-button');
+      resolveAssetPreviewUrl('vacuum-map');
+      resolveAssetPreviewUrl('camera');
+      resolveAssetPreviewUrl('air-conditioner');
+      resolveAssetPreviewUrl('title-button');
+      resolveAssetPreviewUrl('light-statistics');
+      positionLightStatisticsEntityMenu();
+      positionImageAssetMenu();
+      positionEffectAssetMenu();
+      positionIbeIconMenu();
+      positionIconButtonIconMenu();
+      layoutTitleButtonIconMenu();
+      positionLightStatisticsIconMenu();
+      positionNavigationIconMenu();
+      closeDropdownMenu();
       for (const invalidateEditorLayoutMetricsElementElement of document.querySelectorAll(
         '[data-popup-entity-menu]:not([hidden])',
       ))
         positionPopupEntityMenu(invalidateEditorLayoutMetricsElementElement.closest('[data-action-trigger]'))
     })
     window.addEventListener('resize', () => {
-      refreshEditorViewportFit(),
-        refreshComponentDialogScale(),
-        closeComponentMenu(),
-        closeCustomSelect(),
-        closeOtherPickerMenus(),
-        closePopupEntityMenus(),
-        closeDropdownMenu()
+      refreshEditorViewportFit();
+      refreshComponentDialogScale();
+      closeComponentMenu();
+      closeCustomSelect();
+      closeOtherPickerMenus();
+      closePopupEntityMenus();
+      closeDropdownMenu();
     })
     saveButtonElement.addEventListener('click', async () => {
       const otherWidth = editorCtx.activeProject?.projectId,
         componentScopeBeforeWrite = editorCtx.componentScopeState
-      await editorCtx.writeQueuePromise.catch(() => {}),
-        !(editorCtx.componentScopeState !== componentScopeBeforeWrite || editorCtx.activeProject?.projectId !== otherWidth) &&
-          (await saveDraft())
+      await editorCtx.writeQueuePromise.catch(() => {});
+      !(editorCtx.componentScopeState !== componentScopeBeforeWrite || editorCtx.activeProject?.projectId !== otherWidth) &&
+          (await saveDraft());
     })
     selectableEntities()
     destroyDashboardPreview(document)
     formatLastSeen(document)
     const entryStateHandler = (pointerEvent: any) => {
       const targetBoundsName = globalColorPickerSvElement.getBoundingClientRect()
-      ;(editorCtx.colorPickerSaturation = clampNumber(
+      ;editorCtx.colorPickerSaturation = clampNumber(
         (pointerEvent.clientX - targetBoundsName.left) / Math.max(1, targetBoundsName.width),
         0,
         1,
-      )),
-        (editorCtx.colorPickerBrightness =
-          1 - clampNumber((pointerEvent.clientY - targetBoundsName.top) / Math.max(1, targetBoundsName.height), 0, 1)),
-        closeAllDropdownMenus()
+      );
+      editorCtx.colorPickerBrightness =
+          1 - clampNumber((pointerEvent.clientY - targetBoundsName.top) / Math.max(1, targetBoundsName.height), 0, 1);
+      closeAllDropdownMenus();
     }
     globalColorPickerSvElement.addEventListener('pointerdown', (layoutAction: any) => {
       editorCtx.activeColorInputElement &&
@@ -5659,18 +5668,20 @@ export function bootEditor(): void {
       globalColorPickerGreenInputElement,
       globalColorPickerBlueInputElement,
     ])
-      onInspectorScroll.addEventListener('input', readEditorLayoutMetricsHandler),
-        onInspectorScroll.addEventListener('change', readEditorLayoutMetricsHandler)
+      {
+        onInspectorScroll.addEventListener('input', readEditorLayoutMetricsHandler);
+        onInspectorScroll.addEventListener('change', readEditorLayoutMetricsHandler);
+      }
     globalColorPickerCopyButtonElement.addEventListener('click', async () => {
       if (editorCtx.activeColorInputElement)
         try {
-          await copyTextToClipboard(String(editorCtx.activeColorInputElement.value || '').toUpperCase()),
-            window.clearTimeout(editorCtx.colorPickerCopyResetTimer),
-            globalColorPickerCopyButtonElement.classList.add('copied'),
-            (editorCtx.colorPickerCopyResetTimer = window.setTimeout(
+          await copyTextToClipboard(String(editorCtx.activeColorInputElement.value || '').toUpperCase());
+          window.clearTimeout(editorCtx.colorPickerCopyResetTimer);
+          globalColorPickerCopyButtonElement.classList.add('copied');
+          editorCtx.colorPickerCopyResetTimer = window.setTimeout(
               () => globalColorPickerCopyButtonElement.classList.remove('copied'),
               1200,
-            ))
+            );
         } catch (popupEntityScrollMenuElement: any) {
           handleOperationError(popupEntityScrollMenuElement)
         }
@@ -5681,10 +5692,10 @@ export function bootEditor(): void {
           const panelElementState = await navigator.clipboard.readText(),
             panelWidthState = normalizedHexColor(panelElementState)
           if (!panelWidthState) throw new Error('剪贴板中没有可用的十六进制颜色值。')
-          ;(globalColorPickerHexTextInputElement.value = panelWidthState.toUpperCase()),
-            openEntityPicker(panelWidthState, true),
-            globalColorPickerPasteButtonElement.classList.add('copied'),
-            window.setTimeout(() => globalColorPickerPasteButtonElement.classList.remove('copied'), 1200)
+          ;globalColorPickerHexTextInputElement.value = panelWidthState.toUpperCase();
+          openEntityPicker(panelWidthState, true);
+          globalColorPickerPasteButtonElement.classList.add('copied');
+          window.setTimeout(() => globalColorPickerPasteButtonElement.classList.remove('copied'), 1200);
         } catch (onWindowResize: any) {
           handleOperationError(onWindowResize)
         }
@@ -5711,21 +5722,34 @@ export function bootEditor(): void {
                 ? (isNavigator = onPopupModuleCancelButtonClick())
                 : [imageAssetButtonElement, ibeAssetButtonElement].includes(metricsElement)
                   ? (isNavigator = onPopupModuleClimateDeviceTypeClick(metricsElement))
-                  : (isNavigator = openEntityCopyBackupPicker(metricsElement)),
-          isNavigator && (onSaveButtonClick.preventDefault(), onSaveButtonClick.stopImmediatePropagation())
+                  : (isNavigator = openEntityCopyBackupPicker(metricsElement));
+        isNavigator && (onSaveButtonClick.preventDefault(), onSaveButtonClick.stopImmediatePropagation());
       },
       true,
     )
-    document.addEventListener('pointerdown', (onDisplayDevicesCloseButtonClick) => {
+    editorResources.on(document, 'pointerdown', (onDisplayDevicesCloseButtonClick) => {
       globalColorPickerElement.hidden ||
         globalColorPickerElement.contains(onDisplayDevicesCloseButtonClick.target) ||
         onDisplayDevicesCloseButtonClick.target === editorCtx.activeColorInputElement ||
         setWorkspaceHasProject()
     })
     const editorBodyObserver = new MutationObserver((records) => {
-      for (const record of records)
-        for (const node of record.addedNodes)
-          node instanceof HTMLElement && (selectableEntities(node), destroyDashboardPreview(node), formatLastSeen(node))
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (!(node instanceof HTMLElement)) continue
+          // 先按选择器筛一遍，避免给无关节点（文本/布局壳层）反复跑三条 querySelectorAll 链。
+          if (node.matches('select') || node.querySelector('select')) selectableEntities(node)
+          if (node.matches('input[type="color"]') || node.querySelector('input[type="color"]')) {
+            destroyDashboardPreview(node)
+          }
+          if (
+            node.matches('input[type="number"], .inspector-form, .i3d-editor, .i3d-vacuum-map-editor') ||
+            node.querySelector('input[type="number"]')
+          ) {
+            formatLastSeen(node)
+          }
+        }
+      }
     })
     editorBodyObserver.observe(editorRootElement instanceof HTMLElement ? editorRootElement : document.body, {
       childList: true,

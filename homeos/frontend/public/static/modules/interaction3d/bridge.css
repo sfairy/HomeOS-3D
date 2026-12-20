@@ -250,11 +250,6 @@
 #interaction3d-inspector .inspector-section > button {
   font-size: 11px;
 }
-#interaction3d-inspector .i3d-gesture-toggles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
 #interaction3d-inspector .i3d-view-toggle {
   display: flex;
   min-height: 28px;
@@ -705,9 +700,6 @@
   font-size: 13px;
   line-height: 1.7;
 }
-.i3d-performance-dialog .i3d-performance-note {
-  color: var(--muted, #a0acb5);
-}
 .i3d-performance-dialog .dialog-actions {
   margin-top: 18px;
 }
@@ -837,7 +829,6 @@
   gap: 10px;
   margin-bottom: 12px;
 }
-.i3d-page-dim-row > *,
 #interaction3d-inspector .i3d-behavior-scope-row > * {
   min-width: 0;
 }

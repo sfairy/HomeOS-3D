@@ -9,7 +9,10 @@
 import { getDomainLabel, resolveDomainId } from '@/domain/device/labels'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import type { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import type { useDeviceAnalyticsDashboard } from '@/features/device/analytics-dashboard'
+import type {
+  DeviceAnalyticsEventsStats as EventsStats,
+  DeviceAnalyticsSummaryRef as Summary,
+} from '@/features/device/analytics-types'
 import type { useDeviceHealthTrend } from '@/features/device/model/device'
 import type * as EchartsModuleNS from '@/kernel/chart'
 import {
@@ -43,9 +46,7 @@ type EchartsModule = typeof EchartsModuleNS
 type ChartInst = ReturnType<EchartsModule['default']['init']>
 
 /** 仪表板摘要数据类型 */
-type Summary = ReturnType<typeof useDeviceAnalyticsDashboard>['summary']
 /** 事件统计数据类型 */
-type EventsStats = ReturnType<typeof useDeviceAnalyticsDashboard>['eventsStats']
 /** 健康趋势数据类型 */
 type HealthTrend = ReturnType<typeof useDeviceHealthTrend>['trend']
 

@@ -3,22 +3,27 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
+import { importSourceModule } from '../../lib/import-source.mjs'
 import { REPO_ROOT as repoRoot } from '../../lib/repo.mjs'
 
 const frontendSrc = path.join(repoRoot, 'homeos/frontend/src/studio/authoring')
 const contractsPath = path.join(repoRoot, 'homeos/frontend/scripts/models/specs/model-slot-contracts.json')
 
-const { resolveModelFamily, resolveModelMaterialRole, materialRoleLabel } = await import(
-  path.join(frontendSrc, 'materials/model-material-roles.ts')
+const { resolveModelFamily, resolveModelMaterialRole, materialRoleLabel } = await importSourceModule(
+  path.join(frontendSrc, 'materials/model-material-roles.ts'),
 )
-const { modelMaterialThemeSlot } = await import(path.join(frontendSrc, 'materials/model-material-theme-roles.ts'))
-const { materialSlotGroupOf } = await import(path.join(frontendSrc, 'materials/material.ts'))
-const { MATERIAL_THEME_SLOTS } = await import(path.join(frontendSrc, 'materials/material-theme-slots.ts'))
-const { WARM_WOOD_STYLE } = await import(path.join(frontendSrc, 'scene/studio-scene-style.ts'))
-const { presetGroupFor } = await import(path.join(frontendSrc, 'materials/presets.ts'))
-const { ALL_ITEM_MODELS } = await import(path.join(frontendSrc, 'loaders/external-models/all-item-models.ts'))
-const { modelAssetFolder, modelAssetFileStem } = await import(
-  path.join(frontendSrc, 'loaders/external-models/model-asset-folders.ts')
+const { modelMaterialThemeSlot } = await importSourceModule(
+  path.join(frontendSrc, 'materials/model-material-theme-roles.ts'),
+)
+const { materialSlotGroupOf } = await importSourceModule(path.join(frontendSrc, 'materials/material.ts'))
+const { MATERIAL_THEME_SLOTS } = await importSourceModule(path.join(frontendSrc, 'materials/material-theme-slots.ts'))
+const { WARM_WOOD_STYLE } = await importSourceModule(path.join(frontendSrc, 'scene/studio-scene-style.ts'))
+const { presetGroupFor } = await importSourceModule(path.join(frontendSrc, 'materials/presets.ts'))
+const { ALL_ITEM_MODELS } = await importSourceModule(
+  path.join(frontendSrc, 'loaders/external-models/all-item-models.ts'),
+)
+const { modelAssetFolder, modelAssetFileStem } = await importSourceModule(
+  path.join(frontendSrc, 'loaders/external-models/model-asset-folders.ts'),
 )
 
 /** 资产目录 id 与运行时 itemType 的历史别名（楼梯）。 */

@@ -5,6 +5,7 @@ import path from 'node:path'
 import process from 'node:process'
 
 import { ROOT as REPO_ROOT, walk } from './audit-lib.mjs'
+import { NO_SKIP_DIRS, walkFiles } from '../../lib/fs.mjs'
 
 const EXIT_OK = 0
 const EXIT_FAIL = 1
@@ -55,20 +56,39 @@ function checkRuntimeManifest() {
   const missingInManifest = sourceEntries.filter((file) => !manifestEntries.has(file))
   const extraInManifest = [...manifestEntries].filter((file) => !sourceEntries.includes(file))
 
+  // 每个 public entry 必须存在**外部消费者**（不在 studio/runtime 内部的文件里按公开 URL 引用）：
+  // 只被 runtime 内部相对导入的模块不需要独立 URL，登记了只会诱导转发壳与清单漂移。
+  const consumersRoots = [
+    path.join(REPO_ROOT, 'homeos/frontend/src'),
+    path.join(REPO_ROOT, 'homeos/frontend/index.html'),
+  ]
+  const consumerFiles = []
+  for (const root of consumersRoots) {
+    const stat = fs.existsSync(root) ? fs.statSync(root) : null
+    if (!stat) continue
+    if (stat.isFile()) consumerFiles.push(root)
+    else {
+      consumerFiles.push(
+        ...walkFiles(root, { skipDirs: NO_SKIP_DIRS, exts: ['.ts', '.js', '.mjs', '.vue', '.html'] }).filter(
+          (file) => !path.relative(root, file).replace(/\\/g, '/').startsWith('studio/runtime/'),
+        ),
+      )
+    }
+  }
+  const consumerSources = consumerFiles.map((file) => fs.readFileSync(file, 'utf8')).join('\n')
+  const unregisteredConsumers = publicEntryKeys.filter(
+    (key) => !consumerSources.includes(`/api/v1/modules/interaction3d/${key}.js`),
+  )
+
   const runtimeOut = path.dirname(manifestPath)
   // 纯转发壳：整个文件只有 import/export ... from 语句，实现被 Rolldown 抽进了其他 chunk。入口必须自带实现——否则公开 URL 只拿到一行转发；chunk 同理，避免逐层转发。
   const RE_EXPORT_ONLY =
     /^\s*(?:(?:import\s*(?:\{[^}]*\}|\*(?:\s+as\s+[\w$]+)?)\s*from\s*["'][^"']+["']|import\s*["'][^"']+["']|export\s*(?:\{[^}]*\}|\*(?:\s+as\s+[\w$]+)?)(?:\s*from\s*["'][^"']+["'])?)\s*;?\s*)+$/
-  const listRuntimeJs = (dir) => {
-    const out = []
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name)
-      if (entry.isDirectory()) out.push(...listRuntimeJs(full))
-      else if (entry.isFile() && entry.name.endsWith('.js')) out.push(full)
-    }
-    return out
-  }
-  const forwardingShells = listRuntimeJs(runtimeOut)
+  const forwardingShells = walkFiles(runtimeOut, {
+    skipDirs: NO_SKIP_DIRS,
+    includeHiddenDirs: true,
+    exts: ['.js'],
+  })
     .filter((file) => {
       const code = fs
         .readFileSync(file, 'utf8')
@@ -79,7 +99,13 @@ function checkRuntimeManifest() {
     .map((file) => path.relative(runtimeOut, file).replace(/\\/g, '/'))
     .sort()
 
-  if (missingSources.length || missingInManifest.length || extraInManifest.length || forwardingShells.length) {
+  if (
+    missingSources.length ||
+    missingInManifest.length ||
+    extraInManifest.length ||
+    forwardingShells.length ||
+    unregisteredConsumers.length
+  ) {
     const details = []
     if (missingSources.length) {
       details.push(`白名单声明的源码不存在：${missingSources.slice(0, 8).join('、')}`)
@@ -90,6 +116,11 @@ function checkRuntimeManifest() {
     if (extraInManifest.length) {
       details.push(`manifest 有但白名单没有（陈旧条目）：${extraInManifest.slice(0, 8).join('、')}`)
     }
+    if (unregisteredConsumers.length) {
+      details.push(
+        `白名单声明但没有外部 URL 消费者（只被 runtime 内部引用应删除登记）：${unregisteredConsumers.join('、')}`,
+      )
+    }
     if (forwardingShells.length) {
       details.push(`runtime 产物存在纯转发壳（实现被抽进其他 chunk）：${forwardingShells.slice(0, 8).join('、')}`)
       details.push('请确认该模块确实需要独立 URL；只被内部或主应用静态 import 的模块不要登记为 public entry。')
@@ -98,7 +129,7 @@ function checkRuntimeManifest() {
     fail('runtime-manifest 契约不一致：', details)
   }
 
-  ok(`runtime-manifest 一致（${sourceEntries.length} 个 public entry 逐条对应，且均自带实现）。`)
+  ok(`runtime-manifest 一致（${sourceEntries.length} 个 public entry 逐条对应、均自带实现且存在外部 URL 消费者）。`)
 }
 
 /* package-exports：shared 的 exports 必须指向真实文件 */
@@ -208,7 +239,6 @@ function checkUnresolvedImports() {
   const ALIASES = [
     ['@/', 'homeos/frontend/src/'],
     ['@store/', 'homeos-store/frontend/src/'],
-    ['@shared/', 'packages/shared/src/'],
     ['@homeos/shared/', 'packages/shared/src/'],
   ]
   const SPEC_RE = /(?:from\s*|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g

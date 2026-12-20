@@ -5,10 +5,10 @@ import {
   clampNumberWithFallback,
   createHoverLineChart,
   normalizeCssColor,
-} from './sync-family'
+} from './contracts'
 import { formatLineChartValue, lineChartGeometry } from '../controls/line-chart-runtime'
 import { resolvedThresholds, smoothChartPath, thresholdColor } from '../controls/weather-chart-runtime'
-import type { ComponentControllerHooks } from './sync-family'
+import type { ComponentControllerHooks } from './contracts'
 
 export function register(registerComponent: (type: any, def: any) => void) {
   registerComponent('line-chart', {
@@ -31,41 +31,41 @@ export function register(registerComponent: (type: any, def: any) => void) {
         lineChartProperties.thresholdMode,
       )
       const lineChartComponentElement: HTMLDivElement & ComponentControllerHooks = document.createElement('div')
-      ;(lineChartComponentElement.className = 'hb-line-chart-component'),
-        (lineChartComponentElement.style.borderRadius =
-          clampNumberWithFallback(lineChartProperties.cornerRadius, 0, 50, 10) + '%')
+      lineChartComponentElement.className = 'hb-line-chart-component'
+      lineChartComponentElement.style.borderRadius =
+        clampNumberWithFallback(lineChartProperties.cornerRadius, 0, 50, 10) + '%'
       const lineChartValueElement = document.createElement('span')
-      ;(lineChartValueElement.className = 'hb-line-chart-value'),
-        (lineChartValueElement.hidden = lineChartProperties.valueVisible === false),
-        (lineChartValueElement.style.color = normalizeCssColor(lineChartProperties.valueColor, '#dce1e5')),
-        (lineChartValueElement.style.fontSize =
-          Math.max(
-            10,
-            (Number(lineChartComponent.position?.height || 300) *
-              0.12 *
-              clampNumberWithFallback(lineChartProperties.valueScale, 10, 500, 100)) /
-              100,
-          ) + 'px'),
-        (lineChartValueElement.style.left =
-          95 + clampNumberWithFallback(lineChartProperties.valueOffsetX, -100, 100, 0) + '%'),
-        (lineChartValueElement.style.top =
-          8 + clampNumberWithFallback(lineChartProperties.valueOffsetY, -100, 100, 0) + '%')
+      lineChartValueElement.className = 'hb-line-chart-value'
+      lineChartValueElement.hidden = lineChartProperties.valueVisible === false
+      lineChartValueElement.style.color = normalizeCssColor(lineChartProperties.valueColor, '#dce1e5')
+      lineChartValueElement.style.fontSize =
+        Math.max(
+          10,
+          (Number(lineChartComponent.position?.height || 300) *
+            0.12 *
+            clampNumberWithFallback(lineChartProperties.valueScale, 10, 500, 100)) /
+            100,
+        ) + 'px'
+      lineChartValueElement.style.left =
+        95 + clampNumberWithFallback(lineChartProperties.valueOffsetX, -100, 100, 0) + '%'
+      lineChartValueElement.style.top =
+        8 + clampNumberWithFallback(lineChartProperties.valueOffsetY, -100, 100, 0) + '%'
       const stateValueElement = document.createElement('strong')
       stateValueElement.textContent = formatLineChartValue(lineChartStateValue, lineChartProperties.statePrecision)
       const stateUnitElement = document.createElement('small')
-      ;(stateUnitElement.textContent = lineChartUnit),
-        lineChartValueElement.append(stateValueElement, stateUnitElement),
-        lineChartComponentElement.append(lineChartValueElement),
-        (lineChartComponentElement.syncLineChartState = (syncedEntityState) => {
-          latestLineChartState = syncedEntityState
-          const syncedStateValue = Number.parseFloat(syncedEntityState?.state)
-          ;(stateValueElement.textContent = formatLineChartValue(syncedStateValue, lineChartProperties.statePrecision)),
-            (stateUnitElement.textContent = String(syncedEntityState?.attributes?.unit_of_measurement || '')),
-            lineChartComponentElement.style.setProperty(
-              '--hb-chart-current-color',
-              Number.isFinite(syncedStateValue) ? thresholdColor(resolvedThresholdList, syncedStateValue) : '#68cc3e',
-            )
-        })
+      stateUnitElement.textContent = lineChartUnit
+      lineChartValueElement.append(stateValueElement, stateUnitElement)
+      lineChartComponentElement.append(lineChartValueElement)
+      lineChartComponentElement.syncLineChartState = (syncedEntityState) => {
+        latestLineChartState = syncedEntityState
+        const syncedStateValue = Number.parseFloat(syncedEntityState?.state)
+        ;(stateValueElement.textContent = formatLineChartValue(syncedStateValue, lineChartProperties.statePrecision)),
+          (stateUnitElement.textContent = String(syncedEntityState?.attributes?.unit_of_measurement || '')),
+          lineChartComponentElement.style.setProperty(
+            '--hb-chart-current-color',
+            Number.isFinite(syncedStateValue) ? thresholdColor(resolvedThresholdList, syncedStateValue) : '#68cc3e',
+          )
+      }
       const lineChartSvgElement = appendSvgElement(lineChartComponentElement, 'svg', {
         viewBox: '0 0 100 70',
         preserveAspectRatio: 'none',
@@ -145,8 +145,8 @@ export function register(registerComponent: (type: any, def: any) => void) {
         }) as SVGPathElement
         if (!lineChartRenderEnvironment.editable) {
           const hoverLayerElement = document.createElement('span')
-          ;(hoverLayerElement.className = 'hb-line-chart-hover-layer'),
-            lineChartComponentElement.append(hoverLayerElement)
+          hoverLayerElement.className = 'hb-line-chart-hover-layer'
+          lineChartComponentElement.append(hoverLayerElement)
           const chartHoverOverlayElement = createHoverLineChart(
             hoverLayerElement,
             lineChartComponentElement,

@@ -31,9 +31,10 @@ function collectComponentsByIds(documentTree: any, wantedComponentIds: any) {
   const wantedIdSet = new Set(wantedComponentIds || []),
     collectedComponents: any = [],
     walkComponents = (walkComponentList: any) => {
-      for (const candidateComponent of walkComponentList || [])
-        wantedIdSet.has(candidateComponent.id) && collectedComponents.push(candidateComponent),
-          walkComponents(candidateComponent.children)
+      for (const candidateComponent of walkComponentList || []) {
+        wantedIdSet.has(candidateComponent.id) && collectedComponents.push(candidateComponent)
+        walkComponents(candidateComponent.children)
+      }
     }
   walkComponents(documentTree?.sharedComponents)
   for (const documentTreePage of documentTree?.pages || []) walkComponents(documentTreePage.components)
@@ -83,8 +84,10 @@ function uniqueCopyLabel(labelSourceComponent: any, siblingComponents: any, labe
     )
   let candidateCopyName = `${baseLabel}_\u526F\u672C`,
     copyIndex = 2
-  for (; existingLabelSet.has(candidateCopyName); )
-    (candidateCopyName = `${baseLabel}_\u526F\u672C${copyIndex}`), (copyIndex += 1)
+  for (; existingLabelSet.has(candidateCopyName); ) {
+    candidateCopyName = `${baseLabel}_\u526F\u672C${copyIndex}`
+    copyIndex += 1
+  }
   return candidateCopyName
 }
 function applyLayerOrder(components: any) {
@@ -197,15 +200,15 @@ export function copyComponentsAcrossDocuments(
   const copiedComponents: any[] = []
   for (const sourceComponent of sourceComponents) {
     const copiedComponent = assignFreshComponentIds(cloneValue(sourceComponent), createId)
-    ;(copiedComponent.properties = {
+    copiedComponent.properties = {
       ...(copiedComponent.properties || {}),
       label: uniqueCopyLabel(sourceComponent, [...targetComponents, ...copiedComponents], componentLabelOf),
-    }),
-      delete copiedComponent.properties.previewState,
-      pruneInvalidReferences(copiedComponent, targetDocumentToCopy, handleInvalidAction),
-      (scaleMode === 'proportional' || copiedComponent.type === 'interaction3d') &&
-        fitComponentToCanvas(copiedComponent, sourceDocumentToCopy.canvas, targetDocumentToCopy.canvas),
-      copiedComponents.push(copiedComponent)
+    }
+    delete copiedComponent.properties.previewState
+    pruneInvalidReferences(copiedComponent, targetDocumentToCopy, handleInvalidAction)
+    ;(scaleMode === 'proportional' || copiedComponent.type === 'interaction3d') &&
+      fitComponentToCanvas(copiedComponent, sourceDocumentToCopy.canvas, targetDocumentToCopy.canvas)
+    copiedComponents.push(copiedComponent)
   }
   return (
     targetComponents.unshift(...copiedComponents),

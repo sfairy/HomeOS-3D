@@ -39,6 +39,7 @@ from ..platform.core.http.errors import api_error, forbidden, not_found
 from ..platform.core.http.validators import string_list, string_value
 from ..platform.core.runtime.booleans import parse_boolean_query
 from ..platform.core.runtime.clock import iso_now_ms
+from ..platform.core.runtime.concurrency import gather_map
 from ..platform.security.auth_context import require_user
 from ..platform.security.entity_access import (
     filter_entities_by_access,
@@ -483,7 +484,12 @@ async def batch_update_entity_area(
         except Exception:
             return entity_id, False
 
-    results = await asyncio.gather(*[_update_one(entity_id) for entity_id in entity_ids])
+    results = await gather_map(
+        entity_ids,
+        lambda entity_id, _index: _update_one(entity_id),
+        limit=8,
+        return_exceptions=True,
+    )
     updated_ids = [entity_id for entity_id, ok in results if ok]
     errors = [entity_id for entity_id, ok in results if not ok]
     updated = len(updated_ids)

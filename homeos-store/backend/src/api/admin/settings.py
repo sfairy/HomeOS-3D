@@ -6,8 +6,9 @@ import json
 import logging
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, status
 
+from ...commerce import site_settings as site_config
 from ...config import ALIPAY_ORDER_TTL_FLOOR_SECONDS
 from ...core.clock import utcnow
 from ...core.deps import AdminAccount, DbSession, SettingsDep
@@ -21,7 +22,6 @@ from ...core.schemas import (
 )
 from ...core.text import is_valid_email, normalize_email
 from ...infra import mail_settings, mailer
-from ...ops import site_settings as site_config
 from ...payments import (
     PROVIDER_NAMES,
     enabled_channel_names,
@@ -550,9 +550,41 @@ def admin_test_alipay_credentials(
     }
 
 
+def _send_test_mail_background(
+    database,
+    settings,
+    *,
+    email: str,
+    actor: str,
+) -> None:
+    """后台执行真实测试发信并写审计，不占请求线程的 10 秒 SMTP 预算。"""
+    try:
+        with database.session() as session:
+            setting = site_config.get_setting(session)
+            result = mailer.send_test_email(settings, setting, email=email)
+            _audit(
+                session,
+                actor,
+                "settings.mail_probe",
+                "1",
+                f"{email}：{'已投递' if result.delivered else '未投递'}（{result.mode}）"[:255],
+            )
+            session.commit()
+            logger.info(
+                "后台测试邮件完成 email=%s delivered=%s attempts=%s",
+                email,
+                result.delivered,
+                result.attempts,
+            )
+    except Exception:
+        logger.exception("后台测试邮件发送失败 email=%s", email)
+
+
 @router.post("/settings/mail/test")
 def admin_test_mail_delivery(
     payload: AdminMailTestRequest,
+    request: Request,
+    background: BackgroundTasks,
     session: DbSession,
     admin: AdminAccount,
     settings: SettingsDep,
@@ -598,36 +630,48 @@ def admin_test_mail_delivery(
             "checks": checks,
         }
 
-    result = mailer.send_test_email(settings, setting, email=email)
-
-    if result.delivered:
-        message = f"测试邮件已通过 SMTP 投递到 {email}（第 {result.attempts} 次尝试成功）。"
-    elif merged.smtp_misconfigured:
-        message = (
-            f"未真正发信：投递方式选了 smtp，但凭据不全（缺服务器地址或授权码），"
-            f"本次已退化为 {result.mode} 模式。请补全后重试。"
+    if merged.smtp_misconfigured or merged.mail_mode != "smtp":
+        if merged.smtp_misconfigured:
+            message = (
+                f"未真正发信：投递方式选了 smtp，但凭据不全（缺服务器地址或授权码），"
+                f"本次已退化为 {merged.mail_mode} 模式。请补全后重试。"
+            )
+        else:
+            message = (
+                f"未真正发信：当前投递方式是 {merged.mail_mode}（只写日志），"
+                "验证码不会离开服务器。要真正发信请把投递方式改为 smtp。"
+            )
+        _audit(
+            session,
+            _admin_actor(admin),
+            "settings.mail_probe",
+            "1",
+            f"{email}：未投递（{merged.mail_mode}）"[:255],
         )
-    elif merged.mail_mode != "smtp":
-        message = (
-            f"未真正发信：当前投递方式是 {merged.mail_mode}（只写日志），"
-            "验证码不会离开服务器。要真正发信请把投递方式改为 smtp。"
-        )
-    else:
-        message = f"发信失败（已尝试 {result.attempts} 次）：{result.error or '未返回具体原因'}"
+        return {
+            "ok": False,
+            "pending": False,
+            "email": email,
+            "mode": merged.mail_mode,
+            "attempts": 0,
+            "message": message,
+            "checks": checks,
+        }
 
-    _audit(
-        session,
-        _admin_actor(admin),
-        "settings.mail_probe",
-        "1",
-        f"{email}：{'已投递' if result.delivered else '未投递'}（{result.mode}）"[:255],
+    background.add_task(
+        _send_test_mail_background,
+        request.app.state.database,
+        settings,
+        email=email,
+        actor=_admin_actor(admin),
     )
     return {
-        "ok": result.delivered,
+        "ok": True,
+        "pending": True,
         "email": email,
-        "mode": result.mode,
-        "attempts": result.attempts,
-        "message": message,
+        "mode": merged.mail_mode,
+        "attempts": 0,
+        "message": f"测试邮件已提交后台发送到 {email}，请稍候查收；发送结果会写入审计。",
         "checks": checks,
     }
 

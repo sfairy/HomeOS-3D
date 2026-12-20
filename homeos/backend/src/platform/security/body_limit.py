@@ -22,6 +22,8 @@ from typing import Any
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
+from homeos_shared.http_headers import parse_content_length
+
 from ..core.http.errors import ErrorCode, api_error
 
 logger = logging.getLogger("homeos.platform.security.body_limit")
@@ -67,10 +69,7 @@ def is_public_body_limit_path(path: str) -> bool:
 def _content_length(scope: dict[str, Any]) -> int | None:
     for raw_key, raw_value in scope.get("headers", []):
         if raw_key.lower() == b"content-length":
-            try:
-                return int(raw_value.decode("latin-1").strip())
-            except (ValueError, UnicodeDecodeError):
-                return None
+            return parse_content_length(raw_value)
     return None
 
 

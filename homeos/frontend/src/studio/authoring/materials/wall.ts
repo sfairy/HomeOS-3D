@@ -65,34 +65,34 @@ export function createWallSideMaterial(
     material.userData.hbDedicatedWall ||
       !enhance ||
       ((material.onBeforeCompile = (shaderObject: any) => {
-        ;(shaderObject.vertexShader =
+        shaderObject.vertexShader =
           'attribute float hbWallHeight; attribute vec2 hbWallCornerDistance;\n' +
           'varying float vHbWallHeight; varying vec2 vHbWallCornerDistance;\n' +
-          shaderObject.vertexShader),
-          (shaderObject.vertexShader = shaderObject.vertexShader.replace(
-            '#include <begin_vertex>',
-            '#include <begin_vertex>\nvHbWallHeight = hbWallHeight;\nvHbWallCornerDistance = hbWallCornerDistance;',
-          )),
-          (shaderObject.fragmentShader =
-            'varying float vHbWallHeight; varying vec2 vHbWallCornerDistance;\n' + shaderObject.fragmentShader),
-          (shaderObject.fragmentShader = shaderObject.fragmentShader.replace(
-            '#include <opaque_fragment>',
+          shaderObject.vertexShader
+        shaderObject.vertexShader = shaderObject.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvHbWallHeight = hbWallHeight;\nvHbWallCornerDistance = hbWallCornerDistance;',
+        )
+        shaderObject.fragmentShader =
+          'varying float vHbWallHeight; varying vec2 vHbWallCornerDistance;\n' + shaderObject.fragmentShader
+        shaderObject.fragmentShader = shaderObject.fragmentShader.replace(
+          '#include <opaque_fragment>',
 
-            '\n      float wallHeightBlend = smoothstep(0.0, 0.65, vHbWallHeight);\n      outgoingLight *= mix(' +
-              tone.rootShade +
-              ', 1.0, wallHeightBlend);\n      diffuseColor.a += diffuseColor.a * (1.0 - diffuseColor.a) * ' +
-              tone.rootAlpha +
-              ' * (1.0 - wallHeightBlend);\n      #include <opaque_fragment>',
-          )),
-          // 转角压暗：与专用墙面着色器同一档（冷色 0.28 / 暖木 0.08）。属性缺失时 `defaultAttributeValues` 给 [100,100] 兜底，等于不压暗。
-          (shaderObject.fragmentShader = shaderObject.fragmentShader.replace(
-            '#include <opaque_fragment>',
-            '\n      float wallCornerDistance = min(vHbWallCornerDistance.x, vHbWallCornerDistance.y);\n' +
-              '      float wallCornerShade = 1.0 - smoothstep(0.0, 0.24, wallCornerDistance);\n' +
-              '      outgoingLight *= 1.0 - ' +
-              tone.cornerShade +
-              ' * wallCornerShade;\n      #include <opaque_fragment>',
-          ))
+          '\n      float wallHeightBlend = smoothstep(0.0, 0.65, vHbWallHeight);\n      outgoingLight *= mix(' +
+            tone.rootShade +
+            ', 1.0, wallHeightBlend);\n      diffuseColor.a += diffuseColor.a * (1.0 - diffuseColor.a) * ' +
+            tone.rootAlpha +
+            ' * (1.0 - wallHeightBlend);\n      #include <opaque_fragment>',
+        )
+        // 转角压暗：与专用墙面着色器同一档（冷色 0.28 / 暖木 0.08）。属性缺失时 `defaultAttributeValues` 给 [100,100] 兜底，等于不压暗。
+        shaderObject.fragmentShader = shaderObject.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          '\n      float wallCornerDistance = min(vHbWallCornerDistance.x, vHbWallCornerDistance.y);\n' +
+            '      float wallCornerShade = 1.0 - smoothstep(0.0, 0.24, wallCornerDistance);\n' +
+            '      outgoingLight *= 1.0 - ' +
+            tone.cornerShade +
+            ' * wallCornerShade;\n      #include <opaque_fragment>',
+        )
       }),
       (material.customProgramCacheKey = () => tone.cacheKey)),
     material
@@ -145,20 +145,20 @@ export function setWallCornerDistances(threeAttributeApi: any, geometry: any, lo
     )
     vertices.length > 1 &&
       Math.hypot(vertices[0].x - vertices.at(-1).x, vertices[0].y - vertices.at(-1).y) < 1e-7 &&
-      (vertices = vertices.slice(0, -1)),
-      (vertices = vertices.filter((currentVertex: any, vertexIndex: any, vertexList: any) => {
-        const previousVertex = vertexList[(vertexIndex + vertexList.length - 1) % vertexList.length],
-          nextVertex = vertexList[(vertexIndex + 1) % vertexList.length],
-          edgeToCurrentX = currentVertex.x - previousVertex.x,
-          edgeToCurrentY = currentVertex.y - previousVertex.y,
-          edgeToNextX = nextVertex.x - currentVertex.x,
-          edgeToNextY = nextVertex.y - currentVertex.y
-        return (
-          edgeToCurrentX * edgeToNextX + edgeToCurrentY * edgeToNextY <= 0 ||
-          Math.abs(edgeToCurrentX * edgeToNextY - edgeToCurrentY * edgeToNextX) >
-            0.000001 * Math.hypot(edgeToCurrentX, edgeToCurrentY) * Math.hypot(edgeToNextX, edgeToNextY)
-        )
-      }))
+      (vertices = vertices.slice(0, -1))
+    vertices = vertices.filter((currentVertex: any, vertexIndex: any, vertexList: any) => {
+      const previousVertex = vertexList[(vertexIndex + vertexList.length - 1) % vertexList.length],
+        nextVertex = vertexList[(vertexIndex + 1) % vertexList.length],
+        edgeToCurrentX = currentVertex.x - previousVertex.x,
+        edgeToCurrentY = currentVertex.y - previousVertex.y,
+        edgeToNextX = nextVertex.x - currentVertex.x,
+        edgeToNextY = nextVertex.y - currentVertex.y
+      return (
+        edgeToCurrentX * edgeToNextX + edgeToCurrentY * edgeToNextY <= 0 ||
+        Math.abs(edgeToCurrentX * edgeToNextY - edgeToCurrentY * edgeToNextX) >
+          0.000001 * Math.hypot(edgeToCurrentX, edgeToCurrentY) * Math.hypot(edgeToNextX, edgeToNextY)
+      )
+    })
     for (let loopIndex = 0; loopIndex < vertices.length; loopIndex++) {
       const vertex = vertices[loopIndex],
         followingVertex = vertices[(loopIndex + 1) % vertices.length],
@@ -214,8 +214,8 @@ export function mergeWallBands(threeApi: any, wallBandNode: any, mergeGeometries
         bandMesh.receiveShadow,
         bandMesh.renderOrder,
       ])
-    meshesBySignature.has(materialSignature) || meshesBySignature.set(materialSignature, []),
-      meshesBySignature.get(materialSignature).push(bandMesh)
+    meshesBySignature.has(materialSignature) || meshesBySignature.set(materialSignature, [])
+    meshesBySignature.get(materialSignature).push(bandMesh)
   }
   for (const bandMeshGroup of meshesBySignature.values()) {
     if (bandMeshGroup.length < 2) continue
@@ -241,29 +241,32 @@ export function mergeWallBands(threeApi: any, wallBandNode: any, mergeGeometries
             ),
           )
         }
-        sliceGeometry.applyMatrix4(sourceMesh.matrix), geometryParts.push(sliceGeometry)
+        sliceGeometry.applyMatrix4(sourceMesh.matrix)
+        geometryParts.push(sliceGeometry)
       }
       nonIndexedGeometry !== sourceMesh.geometry && nonIndexedGeometry.dispose()
     }
     const mergedGeometry = geometryParts.length ? mergeGeometries(geometryParts, false) : null
     for (const partGeometry of geometryParts) partGeometry.dispose()
     if (!mergedGeometry) continue
-    mergedGeometry.computeBoundingBox(), mergedGeometry.computeBoundingSphere()
+    mergedGeometry.computeBoundingBox()
+    mergedGeometry.computeBoundingSphere()
     const representativeMesh = bandMeshGroup[0],
       sharedMaterial = representativeMesh.material[1],
       mergedMesh = new threeApi.Mesh(mergedGeometry, sharedMaterial)
-    ;(mergedMesh.userData = {
+    mergedMesh.userData = {
       ...representativeMesh.userData,
       hbMergedWallCount: bandMeshGroup.length,
       regionReceiverKind: 'wall',
-    }),
-      (mergedMesh.layers.mask = representativeMesh.layers.mask),
-      (mergedMesh.renderOrder = representativeMesh.renderOrder),
-      (mergedMesh.castShadow = representativeMesh.castShadow),
-      (mergedMesh.receiveShadow = representativeMesh.receiveShadow)
+    }
+    mergedMesh.layers.mask = representativeMesh.layers.mask
+    mergedMesh.renderOrder = representativeMesh.renderOrder
+    mergedMesh.castShadow = representativeMesh.castShadow
+    mergedMesh.receiveShadow = representativeMesh.receiveShadow
     const disposedMaterialSet = new Set()
     for (const oldBandMesh of bandMeshGroup) {
-      wallBandNode.remove(oldBandMesh), oldBandMesh.geometry.dispose()
+      wallBandNode.remove(oldBandMesh)
+      oldBandMesh.geometry.dispose()
       for (const meshMaterial of oldBandMesh.material)
         meshMaterial !== sharedMaterial &&
           !disposedMaterialSet.has(meshMaterial) &&
@@ -402,10 +405,10 @@ function buildCoplanarWallSegments(
     edgeB = new threeApi.Vector3()
   for (let triangleIndex = 0; triangleIndex < triangleCount; triangleIndex++) {
     const vertexStart = groupStart + triangleIndex * 3
-    firstCorner.fromBufferAttribute(positionAttribute, vertexStart),
-      edgeA.fromBufferAttribute(positionAttribute, vertexStart + 1).sub(firstCorner),
-      edgeB.fromBufferAttribute(positionAttribute, vertexStart + 2).sub(firstCorner),
-      edgeA.cross(edgeB)
+    firstCorner.fromBufferAttribute(positionAttribute, vertexStart)
+    edgeA.fromBufferAttribute(positionAttribute, vertexStart + 1).sub(firstCorner)
+    edgeB.fromBufferAttribute(positionAttribute, vertexStart + 2).sub(firstCorner)
+    edgeA.cross(edgeB)
     const offset = -edgeA.dot(firstCorner),
       segmentCount = firstTriangle.length,
       previousPlane = (segmentCount - 1) * 4
@@ -490,7 +493,8 @@ export function prepareWallSideOrder(
       for (let index = groupStart; index < groupEnd; index++) indexArray[index] = index
       indexAttribute.needsUpdate = true
     }
-    ;(reordered = false), (firstRun = true)
+    reordered = false
+    firstRun = true
   }
 
   function handleBeforeRender(
@@ -527,29 +531,29 @@ export function prepareWallSideOrder(
     const cameraSpaceKey = sorter(mesh, camera, renderer)
     let cameraSpace = wallSideCameraSpaces.get(cameraSpaceKey)
     if (!cameraSpace) {
-      ;(cameraSpace = {
+      cameraSpace = {
         world: new threeApi.Matrix4(),
         projection: new threeApi.Matrix4(),
         point: new threeApi.Vector4(),
         ready: false,
-      }),
-        wallSideCameraSpaces.set(cameraSpaceKey, cameraSpace)
+      }
+      wallSideCameraSpaces.set(cameraSpaceKey, cameraSpace)
     }
     if (
       !cameraSpace.ready ||
       !cameraSpace.world.equals(cameraSpaceKey.matrixWorld) ||
       !cameraSpace.projection.equals(cameraSpaceKey.projectionMatrixInverse)
     ) {
-      cameraSpace.world.copy(cameraSpaceKey.matrixWorld),
-        cameraSpace.projection.copy(cameraSpaceKey.projectionMatrixInverse),
-        (cameraSpace.ready = true),
-        cameraSpace.point
-          .set(0, 0, 1, 0)
-          .applyMatrix4(cameraSpaceKey.projectionMatrixInverse)
-          .applyMatrix4(cameraSpaceKey.matrixWorld),
-        cameraSpaceKey.isOrthographicCamera
-          ? cameraSpace.point.multiplyScalar(-1)
-          : cameraSpace.point.w && cameraSpace.point.multiplyScalar(1 / cameraSpace.point.w)
+      cameraSpace.world.copy(cameraSpaceKey.matrixWorld)
+      cameraSpace.projection.copy(cameraSpaceKey.projectionMatrixInverse)
+      cameraSpace.ready = true
+      cameraSpace.point
+        .set(0, 0, 1, 0)
+        .applyMatrix4(cameraSpaceKey.projectionMatrixInverse)
+        .applyMatrix4(cameraSpaceKey.matrixWorld)
+      cameraSpaceKey.isOrthographicCamera
+        ? cameraSpace.point.multiplyScalar(-1)
+        : cameraSpace.point.w && cameraSpace.point.multiplyScalar(1 / cameraSpace.point.w)
     }
     cameraPoint.copy(cameraSpace.point).applyMatrix4(worldToLocal.copy(mesh.matrixWorld).invert())
     if (
@@ -563,7 +567,8 @@ export function prepareWallSideOrder(
     }
     if (((material.forceSinglePass = true), (reordered = true), !firstRun && lastCameraPoint.equals(cameraPoint)))
       return
-    lastCameraPoint.copy(cameraPoint), stats.checks++
+    lastCameraPoint.copy(cameraPoint)
+    stats.checks++
     let facingChanged = firstRun,
       backFacingCount = 0
     // 每段（共面三角的连续区间）只算一次点积，再按段写入三角分类。
@@ -591,25 +596,27 @@ export function prepareWallSideOrder(
     for (let triangleIndex = 0; triangleIndex < triangleCount; triangleIndex++) {
       let writeIndex = frontFacing[triangleIndex] ? frontWrite : backWrite
       const sourceIndex = groupStart + triangleIndex * 3
-      ;(indexArray[writeIndex++] = sourceIndex),
-        (indexArray[writeIndex++] = sourceIndex + 1),
-        (indexArray[writeIndex] = sourceIndex + 2),
-        frontFacing[triangleIndex] ? (frontWrite += 3) : (backWrite += 3)
+      indexArray[writeIndex++] = sourceIndex
+      indexArray[writeIndex++] = sourceIndex + 1
+      indexArray[writeIndex] = sourceIndex + 2
+      frontFacing[triangleIndex] ? (frontWrite += 3) : (backWrite += 3)
     }
-    ;(indexAttribute.needsUpdate = true), stats.sorts++
+    indexAttribute.needsUpdate = true
+    stats.sorts++
   }
 
   function handleDispose() {
-    ;(disposed = true),
-      mesh.onBeforeRender === handleBeforeRender && (mesh.onBeforeRender = previousOnBeforeRender),
-      geometry.removeEventListener('dispose', handleDispose),
-      sideMaterial && (sideMaterial.forceSinglePass = false),
-      segmentFirstTriangle.length && (segmentFirstTriangle.length = 0),
-      segmentLength.length && (segmentLength.length = 0),
-      (segmentPlane.length = 0),
-      (frontFacing = new Uint8Array(0))
+    disposed = true
+    mesh.onBeforeRender === handleBeforeRender && (mesh.onBeforeRender = previousOnBeforeRender)
+    geometry.removeEventListener('dispose', handleDispose)
+    sideMaterial && (sideMaterial.forceSinglePass = false)
+    segmentFirstTriangle.length && (segmentFirstTriangle.length = 0)
+    segmentLength.length && (segmentLength.length = 0)
+    segmentPlane.length = 0
+    frontFacing = new Uint8Array(0)
   }
 
-  ;(mesh.onBeforeRender = handleBeforeRender), geometry.addEventListener('dispose', handleDispose)
+  mesh.onBeforeRender = handleBeforeRender
+  geometry.addEventListener('dispose', handleDispose)
   return stats
 }

@@ -5,6 +5,8 @@ from __future__ import annotations
 import zlib
 from collections.abc import Sequence
 
+from homeos_shared.http_headers import parse_content_length
+
 COMPRESSIBLE_CONTENT_TYPES: tuple[str, ...] = (
     'application/javascript',
     'application/json',
@@ -50,13 +52,7 @@ def _is_compressible_type(headers: Sequence[tuple[bytes, bytes]], allowed: Seque
 
 
 def _content_length(headers: Sequence[tuple[bytes, bytes]]) -> int | None:
-    raw = _header(headers, _HEADER_CONTENT_LENGTH)
-    if not raw:
-        return None
-    try:
-        return int(raw)
-    except ValueError:
-        return None
+    return parse_content_length(_header(headers, _HEADER_CONTENT_LENGTH))
 
 
 def _rewrite_start_headers(headers: Sequence[tuple[bytes, bytes]]) -> list[tuple[bytes, bytes]]:

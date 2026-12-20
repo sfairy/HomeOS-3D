@@ -35,61 +35,61 @@ export function refreshBaseLighting(runtime: StudioAppRuntime) {
   const backgroundSettingsSnapshot = runtime.backgroundSettings(),
     baseLightingSettings = runtime.appCtx.baseLightingSettings
   if (!runtime.appCtx.threeScene || !runtime.appCtx.threeRenderer) return
-  ;(runtime.appCtx.threeScene.background = null),
-    runtime.appCtx.threeRenderer.setClearColor(backgroundSettingsSnapshot.background, 0),
-    (runtime.appCtx.threeScene.fog = null),
-    (runtime.appCtx.threeRenderer.toneMappingExposure = baseLightingSettings.exposure)
+  runtime.appCtx.threeScene.background = null
+  runtime.appCtx.threeRenderer.setClearColor(backgroundSettingsSnapshot.background, 0)
+  runtime.appCtx.threeScene.fog = null
+  runtime.appCtx.threeRenderer.toneMappingExposure = baseLightingSettings.exposure
 
   const intensityScale = runtime.isEmbedStageMode ? 0.5 : 1
   const isStageSurface = runtime.isEmbedStageMode === true
   runtime.appCtx.hemisphereLight &&
     (runtime.appCtx.hemisphereLight.color.setHex(backgroundSettingsSnapshot.warmWood ? 16776178 : 14606046),
     runtime.appCtx.hemisphereLight.groundColor.setHex(backgroundSettingsSnapshot.warmWood ? 10524035 : 2236962),
-    (runtime.appCtx.hemisphereLight.intensity = baseLightingSettings.hemisphereIntensity * intensityScale)),
-    runtime.appCtx.ambientLight &&
-      (runtime.appCtx.ambientLight.color.setHex(backgroundSettingsSnapshot.warmWood ? 15592162 : 10132122),
-      (runtime.appCtx.ambientLight.intensity = baseLightingSettings.ambientIntensity * intensityScale)),
-    runtime.appCtx.mainDirectionalLight &&
-      (runtime.appCtx.mainDirectionalLight.color.setHex(backgroundSettingsSnapshot.warmWood ? 16774367 : 16053492),
-      (runtime.appCtx.mainDirectionalLight.intensity = baseLightingSettings.mainIntensity * intensityScale),
-      runtime.positionLightFromAngles(
-        runtime.appCtx.mainDirectionalLight,
-        baseLightingSettings.mainAzimuth,
-        baseLightingSettings.mainElevation,
-        18.4,
-      ),
-      applySunShadowTuning(runtime.appCtx.mainDirectionalLight, {
-        isStageSurface,
-        isGroundShadowEnabled: runtime.appCtx.isGroundShadowEnabled,
-        mainShadowIntensity: baseLightingSettings.mainShadowIntensity,
-      }),
-      // 区域光补丁里的「太阳方向」必须和这盏灯同一份：方向取「指向光源」的单位向量（`positionLightFromAngles` 把灯摆在原点之外 18.4m 处、target 仍是原点），阴影参考值取刚调好的 `shadow.intensity`。墙面的朝向差、落影强度都从这里来。
-      runtime.appCtx.regionLightController?.setSunDirection?.(
-        Math.cos(THREE.MathUtils.degToRad(baseLightingSettings.mainAzimuth)) *
-          Math.cos(THREE.MathUtils.degToRad(baseLightingSettings.mainElevation)),
-        Math.sin(THREE.MathUtils.degToRad(baseLightingSettings.mainElevation)),
-        Math.sin(THREE.MathUtils.degToRad(baseLightingSettings.mainAzimuth)) *
-          Math.cos(THREE.MathUtils.degToRad(baseLightingSettings.mainElevation)),
-      ),
-      runtime.appCtx.regionLightController?.setSunShadowScale?.(runtime.appCtx.mainDirectionalLight.shadow.intensity)),
-    runtime.appCtx.fillDirectionalLight &&
-      (runtime.appCtx.fillDirectionalLight.color.setHex(backgroundSettingsSnapshot.warmWood ? 14346221 : 10921638),
-      (runtime.appCtx.fillDirectionalLight.intensity = baseLightingSettings.fillIntensity * intensityScale),
-      runtime.positionLightFromAngles(
-        runtime.appCtx.fillDirectionalLight,
-        baseLightingSettings.fillAzimuth,
-        baseLightingSettings.fillElevation,
-        15.2,
-      )),
-    runtime.appCtx.topDirectionalLight &&
-      (runtime.appCtx.topDirectionalLight.color.setHex(backgroundSettingsSnapshot.warmWood ? 16776693 : 16250871),
-      (runtime.appCtx.topDirectionalLight.intensity = baseLightingSettings.topIntensity * intensityScale),
-      runtime.positionLightFromAngles(
-        runtime.appCtx.topDirectionalLight,
-        baseLightingSettings.topAzimuth,
-        baseLightingSettings.topElevation,
-        16.1,
-      ))
+    (runtime.appCtx.hemisphereLight.intensity = baseLightingSettings.hemisphereIntensity * intensityScale))
+  runtime.appCtx.ambientLight &&
+    (runtime.appCtx.ambientLight.color.setHex(backgroundSettingsSnapshot.warmWood ? 15592162 : 10132122),
+    (runtime.appCtx.ambientLight.intensity = baseLightingSettings.ambientIntensity * intensityScale))
+  runtime.appCtx.mainDirectionalLight &&
+    (runtime.appCtx.mainDirectionalLight.color.setHex(backgroundSettingsSnapshot.warmWood ? 16774367 : 16053492),
+    (runtime.appCtx.mainDirectionalLight.intensity = baseLightingSettings.mainIntensity * intensityScale),
+    runtime.positionLightFromAngles(
+      runtime.appCtx.mainDirectionalLight,
+      baseLightingSettings.mainAzimuth,
+      baseLightingSettings.mainElevation,
+      18.4,
+    ),
+    applySunShadowTuning(runtime.appCtx.mainDirectionalLight, {
+      isStageSurface,
+      isGroundShadowEnabled: runtime.appCtx.isGroundShadowEnabled,
+      mainShadowIntensity: baseLightingSettings.mainShadowIntensity,
+    }),
+    // 区域光补丁里的「太阳方向」必须和这盏灯同一份：方向取「指向光源」的单位向量（`positionLightFromAngles` 把灯摆在原点之外 18.4m 处、target 仍是原点），阴影参考值取刚调好的 `shadow.intensity`。墙面的朝向差、落影强度都从这里来。
+    runtime.appCtx.regionLightController?.setSunDirection?.(
+      Math.cos(THREE.MathUtils.degToRad(baseLightingSettings.mainAzimuth)) *
+        Math.cos(THREE.MathUtils.degToRad(baseLightingSettings.mainElevation)),
+      Math.sin(THREE.MathUtils.degToRad(baseLightingSettings.mainElevation)),
+      Math.sin(THREE.MathUtils.degToRad(baseLightingSettings.mainAzimuth)) *
+        Math.cos(THREE.MathUtils.degToRad(baseLightingSettings.mainElevation)),
+    ),
+    runtime.appCtx.regionLightController?.setSunShadowScale?.(runtime.appCtx.mainDirectionalLight.shadow.intensity))
+  runtime.appCtx.fillDirectionalLight &&
+    (runtime.appCtx.fillDirectionalLight.color.setHex(backgroundSettingsSnapshot.warmWood ? 14346221 : 10921638),
+    (runtime.appCtx.fillDirectionalLight.intensity = baseLightingSettings.fillIntensity * intensityScale),
+    runtime.positionLightFromAngles(
+      runtime.appCtx.fillDirectionalLight,
+      baseLightingSettings.fillAzimuth,
+      baseLightingSettings.fillElevation,
+      15.2,
+    ))
+  runtime.appCtx.topDirectionalLight &&
+    (runtime.appCtx.topDirectionalLight.color.setHex(backgroundSettingsSnapshot.warmWood ? 16776693 : 16250871),
+    (runtime.appCtx.topDirectionalLight.intensity = baseLightingSettings.topIntensity * intensityScale),
+    runtime.positionLightFromAngles(
+      runtime.appCtx.topDirectionalLight,
+      baseLightingSettings.topAzimuth,
+      baseLightingSettings.topElevation,
+      16.1,
+    ))
   // 上面刚把灯光恢复到「基线」。天气系数必须以这份基线为基准重新叠回去：不补这一下的话，用户改一次基础光、或场景重建一次，天气就被冲掉（雨还在下、灯回到满亮）。
   runtime.appCtx.weatherAtmosphere?.refreshBaseline()
 }
@@ -114,15 +114,13 @@ export function setShadowQualityHigh(runtime: StudioAppRuntime, isHighQuality: a
       !isHighQualityEnabled && runtime.appCtx.savedShadowCamera && runtime.appCtx.mainDirectionalLight?.shadow?.camera)
     ) {
       const shadowCamera = runtime.appCtx.mainDirectionalLight.shadow.camera
-      Object.assign(shadowCamera, runtime.appCtx.savedShadowCamera),
-        shadowCamera.updateProjectionMatrix(),
-        (runtime.appCtx.savedShadowCamera = null)
+      Object.assign(shadowCamera, runtime.appCtx.savedShadowCamera)
+      shadowCamera.updateProjectionMatrix()
+      runtime.appCtx.savedShadowCamera = null
     }
-    runtime.appCtx.mainDirectionalLight?.shadow && (runtime.appCtx.mainDirectionalLight.shadow.needsUpdate = true),
-      runtime.appCtx.threeRenderer?.domElement &&
-        (runtime.appCtx.threeRenderer.domElement.dataset.exportShadowQuality = isHighQualityEnabled
-          ? 'high'
-          : 'realtime')
+    runtime.appCtx.mainDirectionalLight?.shadow && (runtime.appCtx.mainDirectionalLight.shadow.needsUpdate = true)
+    runtime.appCtx.threeRenderer?.domElement &&
+      (runtime.appCtx.threeRenderer.domElement.dataset.exportShadowQuality = isHighQualityEnabled ? 'high' : 'realtime')
   }
 }
 
@@ -150,15 +148,15 @@ export function syncBaseLightingControls(runtime: StudioAppRuntime) {
 
 export function applyBaseLighting(runtime: StudioAppRuntime, baseLightingConfig: any) {
   const baseLightingSettings = runtime.appCtx.baseLightingSettings
-  ;(runtime.appCtx.baseLightingSettings = normalizeBaseLighting(baseLightingConfig)),
-    runtime.syncBaseLightingControls(),
-    runtime.refreshBaseLighting(),
-    runtime.refreshSceneRender({
-      shadows: Object.keys(DEFAULT_BASE_LIGHTING).some(
-        (lightingKey) =>
-          (baseLightingSettings as any)[lightingKey] !== (runtime.appCtx.baseLightingSettings as any)[lightingKey],
-      ),
-    })
+  runtime.appCtx.baseLightingSettings = normalizeBaseLighting(baseLightingConfig)
+  runtime.syncBaseLightingControls()
+  runtime.refreshBaseLighting()
+  runtime.refreshSceneRender({
+    shadows: Object.keys(DEFAULT_BASE_LIGHTING).some(
+      (lightingKey) =>
+        (baseLightingSettings as any)[lightingKey] !== (runtime.appCtx.baseLightingSettings as any)[lightingKey],
+    ),
+  })
 }
 
 /** 当前风格下应该生效的基础光照。**不要**在别处直接读 `studioProject.baseLighting`，否则切到自然木语后仍然套着默认风格的光照。 */
@@ -195,10 +193,9 @@ export function saveBaseLightingEdit(runtime: StudioAppRuntime) {
   lightingPanelOpenedRevision = runtime.appCtx.localSaveRevision
   lightingPanelOpenedStyle = String(runtime.appCtx.sceneStyle || 'default')
   const overlayRoot = runtime.exportDialogElement?.open ? runtime.exportDialogElement : document.body
-  runtime.baseLightControlsElement.parentElement !== overlayRoot &&
-    overlayRoot.append(runtime.baseLightControlsElement),
-    runtime.baseLightControlsElement.hidden && runtime.applyBaseLighting(baseLightingForCurrentStyle(runtime)),
-    (runtime.baseLightControlsElement.hidden = false)
+  runtime.baseLightControlsElement.parentElement !== overlayRoot && overlayRoot.append(runtime.baseLightControlsElement)
+  runtime.baseLightControlsElement.hidden && runtime.applyBaseLighting(baseLightingForCurrentStyle(runtime))
+  runtime.baseLightControlsElement.hidden = false
   const panelBoundingRect = runtime.baseLightControlsElement.getBoundingClientRect()
   ;(panelBoundingRect.right > window.innerWidth - 8 ||
     panelBoundingRect.bottom > window.innerHeight - 8 ||
@@ -279,15 +276,15 @@ export function confirmLightingDialog(runtime: StudioAppRuntime) {
     globalThis.window?.HomeOSLog?.error?.('光照保存失败', { phase: 'studio-base-lighting', reason: String(error) })
     return
   }
-  ;(runtime.appCtx.studioProject.baseLighting = runtime.appCtx.studioProject.baseLighting ?? normalizedBaseLighting),
-    runtime.applyBaseLighting(normalizedBaseLighting),
-    runtime.markDocumentDirty(),
-    runtime.appCtx.lightPreviewWorker?.postMessage({
-      type: 'base-lighting-saved',
-      lighting: normalizedBaseLighting,
-    }),
-    runtime.flushAutosave(),
-    runtime.showToast('当前主题光照已保存。', 'success')
+  runtime.appCtx.studioProject.baseLighting = runtime.appCtx.studioProject.baseLighting ?? normalizedBaseLighting
+  runtime.applyBaseLighting(normalizedBaseLighting)
+  runtime.markDocumentDirty()
+  runtime.appCtx.lightPreviewWorker?.postMessage({
+    type: 'base-lighting-saved',
+    lighting: normalizedBaseLighting,
+  })
+  runtime.flushAutosave()
+  runtime.showToast('当前主题光照已保存。', 'success')
 }
 
 export function updateBaseLightingFromInput(runtime: StudioAppRuntime, lightingInput: any) {
@@ -407,7 +404,8 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
   let canvasWidth = canvasElement.width,
     canvasHeight = canvasElement.height
   if (!canvasWidth || !canvasHeight || !previewLightEntries.length) return
-  ;(appCtx.isCapturingLights = true), (appCtx.isFrameDirty = true)
+  appCtx.isCapturingLights = true
+  appCtx.isFrameDirty = true
   const enabled = appCtx.orbitControls.enabled,
     previewVisibilityByObject = new Map()
   let isPreviewLocked = false
@@ -423,10 +421,12 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
       (previewLightCacheCanvasElement.height = canvasHeight),
       previewSurfacePainter.clearRect(0, 0, canvasWidth, canvasHeight))
     const compositeCanvas = document.createElement('canvas')
-    ;(compositeCanvas.width = canvasWidth), (compositeCanvas.height = canvasHeight)
+    compositeCanvas.width = canvasWidth
+    compositeCanvas.height = canvasHeight
     const compositePainter = compositeCanvas.getContext('2d'),
       lightDeltaCanvas = document.createElement('canvas')
-    ;(lightDeltaCanvas.width = canvasWidth), (lightDeltaCanvas.height = canvasHeight)
+    lightDeltaCanvas.width = canvasWidth
+    lightDeltaCanvas.height = canvasHeight
     const lightDeltaPainter = lightDeltaCanvas.getContext('2d')
     if (!compositePainter || !lightDeltaPainter) throw new Error('当前浏览器无法合成多灯缓存。')
     const lightLayerCanvasByKey = new Map(),
@@ -440,12 +440,12 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
         !areLightsEnabled())
     )
       return
-    showLightCacheFor(lightCache),
-      compositePainter.clearRect(0, 0, canvasWidth, canvasHeight),
-      appCtx.sceneRootNode.traverse((gridObject: any) => {
-        gridObject.userData?.exportRole === 'grid' &&
-          (previewVisibilityByObject.set(gridObject, gridObject.visible), (gridObject.visible = false))
-      })
+    showLightCacheFor(lightCache)
+    compositePainter.clearRect(0, 0, canvasWidth, canvasHeight)
+    appCtx.sceneRootNode.traverse((gridObject: any) => {
+      gridObject.userData?.exportRole === 'grid' &&
+        (previewVisibilityByObject.set(gridObject, gridObject.visible), (gridObject.visible = false))
+    })
     let cachedLightPixels
     for (const previewEntry of previewLightEntries) {
       if (
@@ -463,9 +463,9 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
         cachedLightPixels ||
           (showLightCacheFor(lightCache),
           rerenderScene(),
-          (cachedLightPixels = captureFramePixels(canvasWidth, canvasHeight))),
-          showLightCacheFor(lightCache, previewItemKey),
-          rerenderScene()
+          (cachedLightPixels = captureFramePixels(canvasWidth, canvasHeight)))
+        showLightCacheFor(lightCache, previewItemKey)
+        rerenderScene()
         const framePixels = captureFramePixels(canvasWidth, canvasHeight),
           lightDeltaPixels = buildLightDeltaPixels(cachedLightPixels.data, framePixels.data)
         lightDeltaPainter.putImageData(new ImageData(lightDeltaPixels, canvasWidth, canvasHeight), 0, 0)
@@ -495,18 +495,18 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
       appCtx.lightGroupCacheByFloor = lightLayerCanvasByKey
       for (const [lightLayerKey, lightLayerTarget] of lightLayerCanvasByKey)
         appCtx.lightGainByFloor.set(lightLayerKey, lightLayerTarget.userData?.enabled === false ? 0 : 1)
-      ;(appCtx.isCacheReady = true),
-        (appCtx.isFrameDirty = false),
-        setFadeOverlay(true),
-        restoreLightVisibility(),
-        (isPreviewLocked = true)
+      appCtx.isCacheReady = true
+      appCtx.isFrameDirty = false
+      setFadeOverlay(true)
+      restoreLightVisibility()
+      isPreviewLocked = true
     }
   } catch (previewCaptureError: any) {
     window.HomeOSLog?.error!(previewCaptureError, {
       phase: 'studio-light-cache',
-    }),
-      console.error(previewCaptureError),
-      (appCtx.isCacheReady = !previewLightCacheCanvasElement.hidden)
+    })
+    console.error(previewCaptureError)
+    appCtx.isCacheReady = !previewLightCacheCanvasElement.hidden
   } finally {
     for (const [restoreObject, restoreVisibility] of previewVisibilityByObject)
       restoreObject.visible = restoreVisibility
@@ -515,13 +515,13 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
       ? appCtx.prewarmState.restore()
       : appCtx.isRenderSuppressed
         ? showCachedLights(restoredLightCache)
-        : showLightCacheFor(restoredLightCache),
-      rerenderScene(),
-      isPreviewLocked ? requestAnimationFrame(() => restorePreviewAfterFade()) : restorePreviewAfterFade(),
-      (appCtx.orbitControls.enabled = enabled),
-      (appCtx.isCapturingLights = false),
-      requestStudioRender(),
-      appCtx.isFrameDirty && areLightsEnabled() && !appCtx.pendingRuntimeSettings && scheduleStudioRender()
+        : showLightCacheFor(restoredLightCache)
+    rerenderScene()
+    isPreviewLocked ? requestAnimationFrame(() => restorePreviewAfterFade()) : restorePreviewAfterFade()
+    appCtx.orbitControls.enabled = enabled
+    appCtx.isCapturingLights = false
+    requestStudioRender()
+    appCtx.isFrameDirty && areLightsEnabled() && !appCtx.pendingRuntimeSettings && scheduleStudioRender()
   }
 }
 
@@ -632,9 +632,9 @@ export function installLightingShaderFailsafe({
 
   function restoreShaderChecks() {
     if (!isShaderFailsafeActive) return
-    ;(isShaderFailsafeActive = false),
-      window.clearTimeout(shaderFailsafeWatchdog),
-      (shaderDebug.checkShaderErrors = previousCheckShaderErrors)
+    isShaderFailsafeActive = false
+    window.clearTimeout(shaderFailsafeWatchdog)
+    shaderDebug.checkShaderErrors = previousCheckShaderErrors
   }
 
   shaderDebug.onShaderError = (gl: GlLike, program: unknown, vertexShader: unknown, fragmentShader: unknown) => {
@@ -661,17 +661,18 @@ export function installLightingShaderFailsafe({
       }`
     // 现场核对入口：整段失败原因（含出错行源码）留在 dataset 上，控制台被刷掉也能查。
     document.documentElement.dataset.lightingShaderError = failureMessage.slice(0, 8000)
-    console.error(`[studio-lighting] ${failureMessage}`),
-      window.HomeOSLog?.error?.(failureMessage, {
-        phase: 'studio-lighting-shader',
-        code: 'STUDIO_LIGHTING_SHADER_FAILED',
-      })!
+    console.error(`[studio-lighting] ${failureMessage}`)
+    window.HomeOSLog?.error?.(failureMessage, {
+      phase: 'studio-lighting-shader',
+      code: 'STUDIO_LIGHTING_SHADER_FAILED',
+    })!
   }
 
   return {
     restoreChecks: restoreShaderChecks,
     dispose() {
-      window.clearTimeout(shaderFailsafeWatchdog), restoreShaderChecks()
+      window.clearTimeout(shaderFailsafeWatchdog)
+      restoreShaderChecks()
       // 只还原成「注册前的值」：three 默认是 null，置回 undefined 会让它走不到默认报错分支。
       shaderDebug.onShaderError = previousOnShaderError ?? null
     },
@@ -705,14 +706,14 @@ function fallBackToNativeLights(
   const fallbackRoot = appCtx.sceneRootNode
   try {
     // 顺序要紧：先把分层关掉（还原 layers.mask + defines 重编），再交给原生阴影重排。
-    appCtx.lightPrecompileController?.setEnabled(false),
-      appCtx.lightPrecompileController?.prepareRoot(fallbackRoot),
-      setupSceneShadows(fallbackRoot, {
-        rebuildAtlas: false,
-      }),
-      (shaderRenderer.domElement.dataset.lightingFallback = 'shader-compile'),
-      (document.documentElement.dataset.lightingFallback = 'shader-compile'),
-      scheduleStudioRender()
+    appCtx.lightPrecompileController?.setEnabled(false)
+    appCtx.lightPrecompileController?.prepareRoot(fallbackRoot)
+    setupSceneShadows(fallbackRoot, {
+      rebuildAtlas: false,
+    })
+    shaderRenderer.domElement.dataset.lightingFallback = 'shader-compile'
+    document.documentElement.dataset.lightingFallback = 'shader-compile'
+    scheduleStudioRender()
   } catch (lightingFallbackError) {
     console.error(lightingFallbackError)
   }
@@ -767,15 +768,15 @@ export function planLightPrecompileBatches(runtime: StudioAppRuntime) {
             changes: lightChanges,
           })))
   }
-  addLightBatch(visibleLights, [], true),
-    addLightBatch(
-      [],
-      flat.map((groupLightEntry) => ({
-        light: groupLightEntry,
-        visible: false,
-      })),
-      true,
-    )
+  addLightBatch(visibleLights, [], true)
+  addLightBatch(
+    [],
+    flat.map((groupLightEntry) => ({
+      light: groupLightEntry,
+      visible: false,
+    })),
+    true,
+  )
   for (const groupLights of lightsByGroupId.values()) {
     const hiddenLights = groupLights.filter((hiddenLightEntry: any) => hiddenLightEntry.visible === false)
     hiddenLights.length &&
@@ -859,15 +860,15 @@ export function scheduleLightPrecompile(runtime: StudioAppRuntime, delayMs = 360
           threeScene = runtime.appCtx.threeScene,
           activeRenderer = runtime.appCtx.threeRenderer
         if (!precompileBatches.length) {
-          ;(runtime.appCtx.isEnvironmentLoading = false),
-            (activeRenderer.domElement.dataset.lightPrecompileState = 'ready'),
-            runtime.updateExternalModelDataset()
+          runtime.appCtx.isEnvironmentLoading = false
+          activeRenderer.domElement.dataset.lightPrecompileState = 'ready'
+          runtime.updateExternalModelDataset()
           return
         }
-        ;(runtime.appCtx.isLightPrecompileRunning = true),
-          (runtime.appCtx.isEnvironmentLoading = false),
-          (activeRenderer.domElement.dataset.lightPrecompileState = 'working'),
-          (activeRenderer.domElement.dataset.lightPrecompilePlanCount = String(precompileBatches.length))
+        runtime.appCtx.isLightPrecompileRunning = true
+        runtime.appCtx.isEnvironmentLoading = false
+        activeRenderer.domElement.dataset.lightPrecompileState = 'working'
+        activeRenderer.domElement.dataset.lightPrecompilePlanCount = String(precompileBatches.length)
         const shouldAbortPrecompile = () =>
           runtime.appCtx.sceneRootNode === lightSceneRoot &&
           runtime.appCtx.threeScene === threeScene &&
@@ -879,7 +880,8 @@ export function scheduleLightPrecompile(runtime: StudioAppRuntime, delayMs = 360
         try {
           for (const pendingLightBatch of precompileBatches) {
             if ((await runtime.waitForIdleFrame(), !shouldAbortPrecompile())) {
-              ;(isPrecompileComplete = false), (runtime.appCtx.isEnvironmentLoading = true)
+              isPrecompileComplete = false
+              runtime.appCtx.isEnvironmentLoading = true
               break
             }
             // 灯光切换只在「每个材质批次的同步 compile 调用」期间生效，批次间等待 program 链接时恢复现场，
@@ -900,13 +902,15 @@ export function scheduleLightPrecompile(runtime: StudioAppRuntime, delayMs = 360
                       intensity: pendingLightEntry.intensity,
                     }),
                   )
-                  for (const lightChangeEntry of lightChangeRecords)
-                    (lightChangeEntry.light.intensity = 0),
-                      (lightChangeEntry.light.visible = lightChangeEntry.nextVisible)
+                  for (const lightChangeEntry of lightChangeRecords) {
+                    lightChangeEntry.light.intensity = 0
+                    lightChangeEntry.light.visible = lightChangeEntry.nextVisible
+                  }
                   const restoreLights = () => {
-                      for (const restoreLightEntry of lightChangeRecords)
-                        (restoreLightEntry.light.visible = restoreLightEntry.visible),
-                          (restoreLightEntry.light.intensity = restoreLightEntry.intensity)
+                      for (const restoreLightEntry of lightChangeRecords) {
+                        restoreLightEntry.light.visible = restoreLightEntry.visible
+                        restoreLightEntry.light.intensity = restoreLightEntry.intensity
+                      }
                     },
                     restoreShadows = () =>
                       runtime.setupSceneShadows(lightSceneRoot, {
@@ -919,19 +923,20 @@ export function scheduleLightPrecompile(runtime: StudioAppRuntime, delayMs = 360
                     throw shadowSetupError
                   }
                   return () => {
-                    restoreLights(), restoreShadows()
+                    restoreLights()
+                    restoreShadows()
                   }
                 },
               },
             )
             if (!(await compilePromise) || !shouldAbortPrecompile()) {
-              ;(isPrecompileComplete = false),
-                (activeRenderer.domElement.dataset.lightPrecompileDeferred = 'true'),
-                (runtime.appCtx.isEnvironmentLoading ||= !shouldAbortPrecompile())
+              isPrecompileComplete = false
+              activeRenderer.domElement.dataset.lightPrecompileDeferred = 'true'
+              runtime.appCtx.isEnvironmentLoading ||= !shouldAbortPrecompile()
               break
             }
-            ;(runtime.appCtx.lightPrecompilePassCount += 1),
-              runtime.precompiledMaterialKeySet.add(pendingLightBatch.signature)
+            runtime.appCtx.lightPrecompilePassCount += 1
+            runtime.precompiledMaterialKeySet.add(pendingLightBatch.signature)
           }
           isPrecompileComplete
             ? (delete activeRenderer.domElement.dataset.lightPrecompileDeferred,
@@ -940,9 +945,9 @@ export function scheduleLightPrecompile(runtime: StudioAppRuntime, delayMs = 360
         } catch {
           activeRenderer.domElement.dataset.lightPrecompileState = 'fallback'
         } finally {
-          ;(runtime.appCtx.isLightPrecompileRunning = false),
-            runtime.updateExternalModelDataset(),
-            runtime.appCtx.isEnvironmentLoading && runtime.scheduleLightPrecompile(240)
+          runtime.appCtx.isLightPrecompileRunning = false
+          runtime.updateExternalModelDataset()
+          runtime.appCtx.isEnvironmentLoading && runtime.scheduleLightPrecompile(240)
         }
       }, delayMs)))
 }
@@ -970,18 +975,18 @@ export function scheduleExternalPrecompile(runtime: StudioAppRuntime, initialDel
         }
         const sharedMaterials = runtime.collectSharedMaterials()
         if (!sharedMaterials.length) {
-          ;(runtime.appCtx.isRecoveryRender = false),
-            runtime.updateExternalModelDataset(),
-            runtime.scheduleLightPrecompile()
+          runtime.appCtx.isRecoveryRender = false
+          runtime.updateExternalModelDataset()
+          runtime.scheduleLightPrecompile()
           return
         }
         const activeRenderer = runtime.appCtx.threeRenderer,
           activeScene = runtime.appCtx.threeScene,
           activeCamera = runtime.appCtx.threeCamera,
           activeSceneRoot = runtime.appCtx.sceneRootNode
-        ;(runtime.appCtx.isRendererUnavailable = true),
-          (runtime.appCtx.isRecoveryRender = false),
-          (activeRenderer.domElement.dataset.externalPrecompileState = 'working')
+        runtime.appCtx.isRendererUnavailable = true
+        runtime.appCtx.isRecoveryRender = false
+        activeRenderer.domElement.dataset.externalPrecompileState = 'working'
         let isPrecompileComplete = false
         try {
           runtime.setupSceneShadows(activeSceneRoot, {
@@ -1011,7 +1016,8 @@ export function scheduleExternalPrecompile(runtime: StudioAppRuntime, initialDel
           activeRenderer.domElement.dataset.externalPrecompileState = 'fallback'
           console.warn('外部模型预编译失败，已回退到逐帧编译。', precompileError)
         } finally {
-          ;(runtime.appCtx.isRendererUnavailable = false), runtime.updateExternalModelDataset()
+          runtime.appCtx.isRendererUnavailable = false
+          runtime.updateExternalModelDataset()
           if (
             !runtime.appCtx.isDisposed &&
             runtime.appCtx.threeRenderer === activeRenderer &&
@@ -1074,77 +1080,78 @@ export function planLabelAccentColor(_runtime: StudioAppRuntime, candidateColor:
 
 export function createPlanLabel(runtime: StudioAppRuntime, labelSpec: any) {
   const labelCanvas = document.createElement('canvas')
-  ;(labelCanvas.width = 2048), (labelCanvas.height = 640)
+  labelCanvas.width = 2048
+  labelCanvas.height = 640
   const labelCanvasPainter = labelCanvas.getContext('2d'),
     labelColors = planLabelThemeColors(labelSpec.labelColor, runtime.backgroundSettings()),
     labelPaintColor = labelColors.text
-  labelCanvasPainter!.clearRect(0, 0, labelCanvas.width, labelCanvas.height),
-    (labelCanvasPainter!.fillStyle = labelPaintColor),
-    (labelCanvasPainter!.textAlign = 'left'),
-    (labelCanvasPainter!.textBaseline = 'middle')
+  labelCanvasPainter!.clearRect(0, 0, labelCanvas.width, labelCanvas.height)
+  labelCanvasPainter!.fillStyle = labelPaintColor
+  labelCanvasPainter!.textAlign = 'left'
+  labelCanvasPainter!.textBaseline = 'middle'
   const labelTitleText = normalizeLabelText(labelSpec.title, '家庭总览', 24),
     labelSubtitleText = normalizeLabelText(labelSpec.subtitle, 'HOME PLAN', 36),
     labelTitleX = 115,
     labelTitleFontSize = 184
-  ;(labelCanvasPainter!.font = dashboardCanvasFont('700 ' + labelTitleFontSize + 'px', 'sans-serif')),
-    drawTrackedText(
-      labelCanvasPainter,
-      labelTitleText,
-      labelTitleX,
-      130,
-      labelTitleFontSize * clamp(finite(labelSpec.titleSpacing, 1.05), 0, 1.8),
-      1340,
-    )
+  labelCanvasPainter!.font = dashboardCanvasFont('700 ' + labelTitleFontSize + 'px', 'sans-serif')
+  drawTrackedText(
+    labelCanvasPainter,
+    labelTitleText,
+    labelTitleX,
+    130,
+    labelTitleFontSize * clamp(finite(labelSpec.titleSpacing, 1.05), 0, 1.8),
+    1340,
+  )
   const labelGlyphX = 1580,
     labelGlyphY = 130,
     labelGlyphSize = 170
-  ;(labelCanvasPainter!.fillStyle = labelPaintColor),
-    labelCanvasPainter!.beginPath(),
-    labelCanvasPainter!.moveTo(labelGlyphX, labelGlyphY - labelGlyphSize * 0.58),
-    labelCanvasPainter!.lineTo(labelGlyphX + labelGlyphSize * 0.56, labelGlyphY - labelGlyphSize * 0.02),
-    labelCanvasPainter!.lineTo(labelGlyphX + labelGlyphSize * 0.38, labelGlyphY - labelGlyphSize * 0.02),
-    labelCanvasPainter!.lineTo(labelGlyphX + labelGlyphSize * 0.38, labelGlyphY + labelGlyphSize * 0.5),
-    labelCanvasPainter!.lineTo(labelGlyphX - labelGlyphSize * 0.38, labelGlyphY + labelGlyphSize * 0.5),
-    labelCanvasPainter!.lineTo(labelGlyphX - labelGlyphSize * 0.38, labelGlyphY - labelGlyphSize * 0.02),
-    labelCanvasPainter!.lineTo(labelGlyphX - labelGlyphSize * 0.56, labelGlyphY - labelGlyphSize * 0.02),
-    labelCanvasPainter!.closePath(),
-    labelCanvasPainter!.fill(),
-    labelCanvasPainter!.save(),
-    (labelCanvasPainter!.globalCompositeOperation = 'destination-out'),
-    labelCanvasPainter!.fillRect(
-      labelGlyphX - labelGlyphSize * 0.09,
-      labelGlyphY + labelGlyphSize * 0.2,
-      labelGlyphSize * 0.18,
-      labelGlyphSize * 0.3,
-    ),
-    labelCanvasPainter!.restore(),
-    (labelCanvasPainter!.fillStyle = labelPaintColor),
-    (labelCanvasPainter!.textAlign = 'left')
+  labelCanvasPainter!.fillStyle = labelPaintColor
+  labelCanvasPainter!.beginPath()
+  labelCanvasPainter!.moveTo(labelGlyphX, labelGlyphY - labelGlyphSize * 0.58)
+  labelCanvasPainter!.lineTo(labelGlyphX + labelGlyphSize * 0.56, labelGlyphY - labelGlyphSize * 0.02)
+  labelCanvasPainter!.lineTo(labelGlyphX + labelGlyphSize * 0.38, labelGlyphY - labelGlyphSize * 0.02)
+  labelCanvasPainter!.lineTo(labelGlyphX + labelGlyphSize * 0.38, labelGlyphY + labelGlyphSize * 0.5)
+  labelCanvasPainter!.lineTo(labelGlyphX - labelGlyphSize * 0.38, labelGlyphY + labelGlyphSize * 0.5)
+  labelCanvasPainter!.lineTo(labelGlyphX - labelGlyphSize * 0.38, labelGlyphY - labelGlyphSize * 0.02)
+  labelCanvasPainter!.lineTo(labelGlyphX - labelGlyphSize * 0.56, labelGlyphY - labelGlyphSize * 0.02)
+  labelCanvasPainter!.closePath()
+  labelCanvasPainter!.fill()
+  labelCanvasPainter!.save()
+  labelCanvasPainter!.globalCompositeOperation = 'destination-out'
+  labelCanvasPainter!.fillRect(
+    labelGlyphX - labelGlyphSize * 0.09,
+    labelGlyphY + labelGlyphSize * 0.2,
+    labelGlyphSize * 0.18,
+    labelGlyphSize * 0.3,
+  )
+  labelCanvasPainter!.restore()
+  labelCanvasPainter!.fillStyle = labelPaintColor
+  labelCanvasPainter!.textAlign = 'left'
   const labelSubtitleFontSize = 310
-  ;(labelCanvasPainter!.font = dashboardCanvasFont(
+  labelCanvasPainter!.font = dashboardCanvasFont(
     '400 ' + labelSubtitleFontSize + 'px',
     '"Arial Narrow", Arial, sans-serif',
-  )),
-    drawTrackedText(
-      labelCanvasPainter,
-      labelSubtitleText,
-      72,
-      410,
-      labelSubtitleFontSize * clamp(finite(labelSpec.subtitleSpacing, 0.08), 0, 0.6),
-      1880,
-    )
+  )
+  drawTrackedText(
+    labelCanvasPainter,
+    labelSubtitleText,
+    72,
+    410,
+    labelSubtitleFontSize * clamp(finite(labelSpec.subtitleSpacing, 0.08), 0, 0.6),
+    1880,
+  )
   const labelLineStartX = 74,
     labelLineEndX = labelLineStartX + 1880 * clamp(finite(labelSpec.lineLength, 0.86), 0.3, 1)
-  ;(labelCanvasPainter!.strokeStyle = labelColors.line || runtime.planLabelAccentColor(labelPaintColor)),
-    (labelCanvasPainter!.lineWidth = 16),
-    labelCanvasPainter!.beginPath(),
-    labelCanvasPainter!.moveTo(labelLineStartX, 590),
-    labelCanvasPainter!.lineTo(labelLineEndX, 590),
-    labelCanvasPainter!.moveTo(labelLineStartX, 566),
-    labelCanvasPainter!.lineTo(labelLineStartX, 614),
-    labelCanvasPainter!.moveTo(labelLineEndX, 566),
-    labelCanvasPainter!.lineTo(labelLineEndX, 614),
-    labelCanvasPainter!.stroke()
+  labelCanvasPainter!.strokeStyle = labelColors.line || runtime.planLabelAccentColor(labelPaintColor)
+  labelCanvasPainter!.lineWidth = 16
+  labelCanvasPainter!.beginPath()
+  labelCanvasPainter!.moveTo(labelLineStartX, 590)
+  labelCanvasPainter!.lineTo(labelLineEndX, 590)
+  labelCanvasPainter!.moveTo(labelLineStartX, 566)
+  labelCanvasPainter!.lineTo(labelLineStartX, 614)
+  labelCanvasPainter!.moveTo(labelLineEndX, 566)
+  labelCanvasPainter!.lineTo(labelLineEndX, 614)
+  labelCanvasPainter!.stroke()
   const labelTexture = new THREE.CanvasTexture(labelCanvas)
   applyTextureQuality(labelTexture, runtime.appCtx.threeRenderer, THREE.SRGBColorSpace)
   labelTexture.needsUpdate = true

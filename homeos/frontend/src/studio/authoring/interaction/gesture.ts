@@ -396,22 +396,22 @@ export function renderPlanScene(runtime: StudioAppRuntime) {
     marqueeTop = Math.min(marqueeStartScreen.y, marqueeEndScreen.y),
     abs = Math.abs(marqueeEndScreen.x - marqueeStartScreen.x),
     verticalSpan = Math.abs(marqueeEndScreen.y - marqueeStartScreen.y)
-  runtime.planCanvasRenderer.save(),
-    runtime.planCanvasRenderer.translate(runtime.appCtx.planViewWidth / 2, runtime.appCtx.planViewHeight / 2),
-    runtime.planCanvasRenderer.rotate((runtime.appCtx.planView.rotation * Math.PI) / 180),
-    runtime.planCanvasRenderer.translate(-runtime.appCtx.planViewWidth / 2, -runtime.appCtx.planViewHeight / 2),
-    (runtime.planCanvasRenderer.fillStyle = 'rgba(255, 157, 46, .10)'),
-    (runtime.planCanvasRenderer.strokeStyle = 'rgba(255, 176, 74, .92)'),
-    (runtime.planCanvasRenderer.lineWidth = 1),
-    runtime.planCanvasRenderer.setLineDash([6, 4]),
-    runtime.planCanvasRenderer.fillRect(marqueeLeft, marqueeTop, abs, verticalSpan),
-    runtime.planCanvasRenderer.strokeRect(
-      marqueeLeft + 0.5,
-      marqueeTop + 0.5,
-      Math.max(abs - 1, 0),
-      Math.max(verticalSpan - 1, 0),
-    ),
-    runtime.planCanvasRenderer.restore()
+  runtime.planCanvasRenderer.save()
+  runtime.planCanvasRenderer.translate(runtime.appCtx.planViewWidth / 2, runtime.appCtx.planViewHeight / 2)
+  runtime.planCanvasRenderer.rotate((runtime.appCtx.planView.rotation * Math.PI) / 180)
+  runtime.planCanvasRenderer.translate(-runtime.appCtx.planViewWidth / 2, -runtime.appCtx.planViewHeight / 2)
+  runtime.planCanvasRenderer.fillStyle = 'rgba(255, 157, 46, .10)'
+  runtime.planCanvasRenderer.strokeStyle = 'rgba(255, 176, 74, .92)'
+  runtime.planCanvasRenderer.lineWidth = 1
+  runtime.planCanvasRenderer.setLineDash([6, 4])
+  runtime.planCanvasRenderer.fillRect(marqueeLeft, marqueeTop, abs, verticalSpan)
+  runtime.planCanvasRenderer.strokeRect(
+    marqueeLeft + 0.5,
+    marqueeTop + 0.5,
+    Math.max(abs - 1, 0),
+    Math.max(verticalSpan - 1, 0),
+  )
+  runtime.planCanvasRenderer.restore()
 }
 
 export function getSelectedObject(runtime: StudioAppRuntime) {

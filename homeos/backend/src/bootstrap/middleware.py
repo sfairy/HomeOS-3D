@@ -246,19 +246,19 @@ class RequestDiagnosticsMiddleware(_HttpPassthroughMiddleware):
     async def _flush_deferred(store: Any, request: Request, context: dict) -> None:
         queued = getattr(request.state, DEFERRED_KEY, None)
         dropped = int(getattr(request.state, "deferred_diagnostics_dropped", 0) or 0)
-        # 逐条写时把请求上下文隔离掉：这些事件自带 `context` 快照，若继续继承`event_context`，后续记录的 requestId 会被串到别的请求上。
-        for item in queued or []:
-            token = event_context.set({})
-            try:
-                await store.append_async(
-                    item["level"],
-                    item.get("source") or "系统后台",
-                    item.get("category") or "请求阶段诊断",
-                    item["message"],
-                    context=item["context"],
-                )
-            finally:
-                event_context.reset(token)
+        # 批量写入并把请求上下文隔离掉：这些事件自带 `context` 快照，若继续继承`event_context`，后续记录的 requestId 会被串到别的请求上。
+        if queued:
+            batch = [
+                {
+                    "level": item["level"],
+                    "source": item.get("source") or "系统后台",
+                    "category": item.get("category") or "请求阶段诊断",
+                    "message": item["message"],
+                    "context": item["context"],
+                }
+                for item in queued
+            ]
+            await store.append_many_async(batch)
         if dropped:
             store.append_deferred(
                 "warning",

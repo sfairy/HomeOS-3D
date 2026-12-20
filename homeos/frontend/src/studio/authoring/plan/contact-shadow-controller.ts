@@ -47,19 +47,19 @@ function computeSurfaceLevels(threeApi: any, meshList: any, floorY: any, levelLi
       start = geometry.drawRange.start,
       min = Math.min(count, start + geometry.drawRange.count)
     for (let num = 0; num < (mesh.isInstancedMesh ? mesh.count : 1); num++) {
-      meshMatrix.copy(mesh.matrixWorld),
-        mesh.isInstancedMesh && (mesh.getMatrixAt(num, instanceMatrix), meshMatrix.multiply(instanceMatrix))
+      meshMatrix.copy(mesh.matrixWorld)
+      mesh.isInstancedMesh && (mesh.getMatrixAt(num, instanceMatrix), meshMatrix.multiply(instanceMatrix))
       for (let vertexCursor = start; vertexCursor + 2 < min; vertexCursor += 3) {
         vector
           .fromBufferAttribute(positionAttribute, index ? index.getX(vertexCursor) : vertexCursor)
-          .applyMatrix4(meshMatrix),
-          vertexB
-            .fromBufferAttribute(positionAttribute, index ? index.getX(vertexCursor + 1) : vertexCursor + 1)
-            .applyMatrix4(meshMatrix),
-          vertexC
-            .fromBufferAttribute(positionAttribute, index ? index.getX(vertexCursor + 2) : vertexCursor + 2)
-            .applyMatrix4(meshMatrix),
-          faceNormal.crossVectors(edgeAB.subVectors(vertexB, vector), edgeAC.subVectors(vertexC, vector))
+          .applyMatrix4(meshMatrix)
+        vertexB
+          .fromBufferAttribute(positionAttribute, index ? index.getX(vertexCursor + 1) : vertexCursor + 1)
+          .applyMatrix4(meshMatrix)
+        vertexC
+          .fromBufferAttribute(positionAttribute, index ? index.getX(vertexCursor + 2) : vertexCursor + 2)
+          .applyMatrix4(meshMatrix)
+        faceNormal.crossVectors(edgeAB.subVectors(vertexB, vector), edgeAC.subVectors(vertexC, vector))
         const triangleArea = faceNormal.length() * 0.5,
           surfaceHeight = (vector.y + vertexB.y + vertexC.y) / 3 - floorY,
           minSurfaceHeight = isFloorReceiver ? 0.015 : 0.12
@@ -71,11 +71,11 @@ function computeSurfaceLevels(threeApi: any, meshList: any, floorY: any, levelLi
             top: -Infinity,
             raisedFloor: false,
           }
-        ;(options.height += surfaceHeight * triangleArea),
-          (options.area += triangleArea),
-          (options.top = Math.max(options.top, vector.y - floorY, vertexB.y - floorY, vertexC.y - floorY)),
-          (options.raisedFloor ||= isFloorReceiver),
-          map.set(round, options)
+        options.height += surfaceHeight * triangleArea
+        options.area += triangleArea
+        options.top = Math.max(options.top, vector.y - floorY, vertexB.y - floorY, vertexC.y - floorY)
+        options.raisedFloor ||= isFloorReceiver
+        map.set(round, options)
       }
     }
   }
@@ -214,7 +214,8 @@ export function createContactShadowController({
         try {
           surfaceBakeEntry.iterator.return()
         } finally {
-          surfaceBakeEntry.dispose(), pendingSurfaceBakesByFloorId.delete(surfaceBakeFloorId)
+          surfaceBakeEntry.dispose()
+          pendingSurfaceBakesByFloorId.delete(surfaceBakeFloorId)
         }
   }
   const set = new Set()
@@ -242,7 +243,8 @@ export function createContactShadowController({
         'uniform sampler2D source; uniform vec2 stepSize; uniform float spread; varying vec2 shadowUv;\n      void main() {\n        float center = texture2D(source, shadowUv).r;\n        float nearA = texture2D(source, shadowUv + stepSize * 1.384615).r;\n        float nearB = texture2D(source, shadowUv - stepSize * 1.384615).r;\n        float farA = texture2D(source, shadowUv + stepSize * 3.230769).r;\n        float farB = texture2D(source, shadowUv - stepSize * 3.230769).r;\n        float value = mix(center * 0.227027 + (nearA + nearB) * 0.316216 + (farA + farB) * 0.070270,\n          max(center, max(max(nearA, nearB), max(farA, farB))), spread);\n        gl_FragColor = vec4(vec3(value), 1.0);\n      }',
     }),
     blurQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blurMaterial)
-  ;(blurQuad.frustumCulled = false), blurScene.add(blurQuad)
+  blurQuad.frustumCulled = false
+  blurScene.add(blurQuad)
   function getFloorState(floorId: any) {
     const floorIdKey = String(floorId)
     return (
@@ -308,8 +310,10 @@ export function createContactShadowController({
           (!targetFloorIdSet || targetFloorIdSet.has(detachedState.id)) &&
             (disposeFloorState(detachedState), cachedLayoutsByKey.delete(iteratedLayoutKey))
       }
-      if (floorIds == null) (shouldRebuild = true), set.clear()
-      else {
+      if (floorIds == null) {
+        shouldRebuild = true
+        set.clear()
+      } else {
         if (!shouldRebuild) {
           const list = typeof floorIds == 'string' ? [floorIds] : floorIds
           for (const floorIdValue of list) floorIdValue != null && set.add(String(floorIdValue))
@@ -321,28 +325,30 @@ export function createContactShadowController({
   function invalidateAllFloors() {
     if (!isDisposed) {
       for (const clearedFloorState of floorStatesById.values()) disposeFloorState(clearedFloorState)
-      ;(stats.floors = 0), invalidate()
+      stats.floors = 0
+      invalidate()
     }
   }
   function setEnabled(enabled: any) {
-    ;(settings.enabled = !!enabled), (stats.floors = 0)
+    settings.enabled = !!enabled
+    stats.floors = 0
     for (const enabledFloor of floorStatesById.values()) {
       enabledFloor.fade = null
       const motionReady = isMotionSuspended
         ? followMotion && enabledFloor.motionReady
         : matchesVisibleFloor(enabledFloor.id)
-      ;(enabledFloor.uniforms.plan2ContactOpacity.value =
-        settings.enabled && !isSuspended && motionReady && enabledFloor.target ? settings.opacity : 0),
-        (enabledFloor.uniforms.plan2SurfaceOpacity.value =
-          settings.enabled &&
-          !isSuspended &&
-          motionReady &&
-          settings.surfaceEnabled &&
-          enabledFloor.surface &&
-          !enabledFloor.surfacePending
-            ? settings.surfaceOpacity
-            : 0),
-        enabledFloor.target && enabledFloor.uniforms.plan2ContactOpacity.value > 0 && stats.floors++
+      enabledFloor.uniforms.plan2ContactOpacity.value =
+        settings.enabled && !isSuspended && motionReady && enabledFloor.target ? settings.opacity : 0
+      enabledFloor.uniforms.plan2SurfaceOpacity.value =
+        settings.enabled &&
+        !isSuspended &&
+        motionReady &&
+        settings.surfaceEnabled &&
+        enabledFloor.surface &&
+        !enabledFloor.surfacePending
+          ? settings.surfaceOpacity
+          : 0
+      enabledFloor.target && enabledFloor.uniforms.plan2ContactOpacity.value > 0 && stats.floors++
     }
     requestFrame()
   }
@@ -350,37 +356,43 @@ export function createContactShadowController({
     const isNextSuspended = suspended === true
     if (isNextSuspended !== isSuspended) {
       isSuspended = isNextSuspended
-      for (const suspendedFloor of floorStatesById.values())
-        (suspendedFloor.uniforms.plan2ContactOpacity.value = 0), (suspendedFloor.uniforms.plan2SurfaceOpacity.value = 0)
-      ;(stats.floors = 0), invalidate()
+      for (const suspendedFloor of floorStatesById.values()) {
+        suspendedFloor.uniforms.plan2ContactOpacity.value = 0
+        suspendedFloor.uniforms.plan2SurfaceOpacity.value = 0
+      }
+      stats.floors = 0
+      invalidate()
     }
   }
   function applyQualityBudget(isIdle: boolean) {
     const next = isIdle ? idleQuality : motionQuality
     if (settings.resolution === next.resolution && settings.surfaceResolution === next.surfaceResolution) return false
-    ;(settings.resolution = next.resolution), (settings.surfaceResolution = next.surfaceResolution)
+    settings.resolution = next.resolution
+    settings.surfaceResolution = next.surfaceResolution
     return true
   }
   function setMotion(motionEnabled: any) {
     if (isMotionSuspended !== (motionEnabled === true)) {
       if (((isMotionSuspended = motionEnabled === true), isMotionSuspended)) {
         applyQualityBudget(false)
-        for (const resumedFloor of floorStatesById.values())
-          (resumedFloor.motionReady = false),
-            (resumedFloor.fade = followMotion
-              ? null
-              : {
-                  started: performance.now(),
-                  from: resumedFloor.uniforms.plan2ContactOpacity.value,
-                  fromSurface: resumedFloor.uniforms.plan2SurfaceOpacity.value,
-                  to: 0,
-                  toSurface: 0,
-                })
+        for (const resumedFloor of floorStatesById.values()) {
+          resumedFloor.motionReady = false
+          resumedFloor.fade = followMotion
+            ? null
+            : {
+                started: performance.now(),
+                from: resumedFloor.uniforms.plan2ContactOpacity.value,
+                fromSurface: resumedFloor.uniforms.plan2SurfaceOpacity.value,
+                to: 0,
+                toSurface: 0,
+              }
+        }
       }
       if (!isMotionSuspended) {
         applyQualityBudget(true)
         for (const clearedFloor of floorStatesById.values()) clearedFloor.fade = null
-        ;(isIncrementalUpdate = true), (shouldReuseLayout = true)
+        isIncrementalUpdate = true
+        shouldReuseLayout = true
       }
       invalidate(null, true)
     }
@@ -427,39 +439,39 @@ export function createContactShadowController({
     })
     return (
       (depthMaterial.onBeforeCompile = (shader: any) => {
-        ;(shader.uniforms.contactNear = {
+        shader.uniforms.contactNear = {
           value: 0.001,
-        }),
-          (shader.uniforms.contactFar = {
-            value: isSurfaceBake ? 1.5 : settings.maxHeight + 0.06,
-          }),
-          (shader.uniforms.contactFalloff = {
-            value: isSurfaceBake ? 0.5 : settings.heightFalloff,
-          }),
-          (shader.uniforms.contactOffset = {
-            value: new THREE.Vector2(settings.offsetX, settings.offsetZ),
-          }),
-          (shader.vertexShader = 'uniform vec2 contactOffset;\n' + shader.vertexShader)
+        }
+        shader.uniforms.contactFar = {
+          value: isSurfaceBake ? 1.5 : settings.maxHeight + 0.06,
+        }
+        shader.uniforms.contactFalloff = {
+          value: isSurfaceBake ? 0.5 : settings.heightFalloff,
+        }
+        shader.uniforms.contactOffset = {
+          value: new THREE.Vector2(settings.offsetX, settings.offsetZ),
+        }
+        shader.vertexShader = 'uniform vec2 contactOffset;\n' + shader.vertexShader
         const text = '#include <project_vertex>'
         if (!shader.vertexShader.includes(text)) throw new Error('接触阴影材质缺少 project_vertex')
-        ;(shader.vertexShader = shader.vertexShader.replace(
+        shader.vertexShader = shader.vertexShader.replace(
           text,
           text +
             '\n        // The capture looks up from 6cm below this floor. project_vertex has\n        // already applied instancing, skinning and the mesh world transform.\n        // Ground contact stays fixed; elevated surfaces reveal a short shadow\n        // beside the furniture using the same cached map and depth falloff.\n        float contactHeight = max(-mvPosition.z - ' +
             (isSurfaceBake ? '0.0' : '0.06') +
             ', 0.0);\n        gl_Position.xy += vec2(projectionMatrix[0][0], projectionMatrix[1][1]) * contactHeight * contactOffset;',
-        )),
-          (shader.fragmentShader = 'uniform float contactNear, contactFar, contactFalloff;\n' + shader.fragmentShader),
-          (shader.fragmentShader = shader.fragmentShader.replace(
-            'gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );',
-            'float height = max(mix(contactNear, contactFar, fragCoordZ) - ' +
-              (isSurfaceBake ? '0.0' : '0.06') +
-              ', 0.0);\n         float density = exp(-height / contactFalloff) * (1.0 - smoothstep(' +
-              (isSurfaceBake ? 0.8 : 1.8) +
-              ', ' +
-              (isSurfaceBake ? 1.5 : 2.5) +
-              ', height));\n         gl_FragColor = vec4(vec3(density), 1.0);',
-          ))
+        )
+        shader.fragmentShader = 'uniform float contactNear, contactFar, contactFalloff;\n' + shader.fragmentShader
+        shader.fragmentShader = shader.fragmentShader.replace(
+          'gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );',
+          'float height = max(mix(contactNear, contactFar, fragCoordZ) - ' +
+            (isSurfaceBake ? '0.0' : '0.06') +
+            ', 0.0);\n         float density = exp(-height / contactFalloff) * (1.0 - smoothstep(' +
+            (isSurfaceBake ? 0.8 : 1.8) +
+            ', ' +
+            (isSurfaceBake ? 1.5 : 2.5) +
+            ', height));\n         gl_FragColor = vec4(vec3(density), 1.0);',
+        )
       }),
       (depthMaterial.customProgramCacheKey = () =>
         isSurfaceBake ? 'plan2-surface-bake-v1' : 'plan2-contact-depth-v2-short-shadow'),
@@ -470,27 +482,28 @@ export function createContactShadowController({
   function trimMaterialCache() {
     for (; depthMaterialsByKey.size > 64; ) {
       const oldestMaterialKey = depthMaterialsByKey.keys().next().value
-      depthMaterialsByKey.get(oldestMaterialKey).dispose(), depthMaterialsByKey.delete(oldestMaterialKey)
+      depthMaterialsByKey.get(oldestMaterialKey).dispose()
+      depthMaterialsByKey.delete(oldestMaterialKey)
     }
   }
   function disposeFloorState(targetState: any) {
-    ;(targetState.surfacePending = false),
-      (targetState.fade = null),
-      (targetState.anchor = null),
-      (targetState.bakedFrame = null),
-      targetState.target?.dispose(),
-      targetState.ping?.dispose(),
-      targetState.surface?.dispose(),
-      targetState.lookup?.dispose(),
-      (targetState.target = null),
-      (targetState.ping = null),
-      (targetState.surface = null),
-      (targetState.lookup = null),
-      (targetState.uniforms.plan2ContactMap.value = placeholderTexture),
-      (targetState.uniforms.plan2ContactOpacity.value = 0),
-      (targetState.uniforms.plan2SurfaceMap.value = placeholderTexture),
-      (targetState.uniforms.plan2SurfaceLookup.value = placeholderTexture),
-      (targetState.uniforms.plan2SurfaceOpacity.value = 0)
+    targetState.surfacePending = false
+    targetState.fade = null
+    targetState.anchor = null
+    targetState.bakedFrame = null
+    targetState.target?.dispose()
+    targetState.ping?.dispose()
+    targetState.surface?.dispose()
+    targetState.lookup?.dispose()
+    targetState.target = null
+    targetState.ping = null
+    targetState.surface = null
+    targetState.lookup = null
+    targetState.uniforms.plan2ContactMap.value = placeholderTexture
+    targetState.uniforms.plan2ContactOpacity.value = 0
+    targetState.uniforms.plan2SurfaceMap.value = placeholderTexture
+    targetState.uniforms.plan2SurfaceLookup.value = placeholderTexture
+    targetState.uniforms.plan2SurfaceOpacity.value = 0
   }
   /** 现存的 `target` 能不能直接拿去烘焙。不能只看尺寸：持久缓存还原出来的那块**不是** `WebGLRenderTarget`，而是`{ width, height, texture, restored, dispose }` 这样一个壳（见`contact-shadow-persistent-cache`）。 */
   const isReusableRenderTarget = (
@@ -541,14 +554,14 @@ export function createContactShadowController({
     const candidateLimit = Math.max(settings.maxSurfaceLevels, settings.maxSurfaceLevels * 3),
       candidates = computeSurfaceLevels(THREE, casterMeshes, floorBaseY, candidateLimit),
       levels = selectSurfacePlanes(candidates, settings.maxSurfaceLevels)
-    stats.surfaceScans++,
-      surfaceLevelsMemo.set(memoKey, {
-        floorBaseY: floorBaseY,
-        levelLimit: settings.maxSurfaceLevels,
-        meshes: [...casterMeshes],
-        levels: levels,
-        candidates: candidates,
-      })
+    stats.surfaceScans++
+    surfaceLevelsMemo.set(memoKey, {
+      floorBaseY: floorBaseY,
+      levelLimit: settings.maxSurfaceLevels,
+      meshes: [...casterMeshes],
+      levels: levels,
+      candidates: candidates,
+    })
     return { levels, candidates }
   }
   function* bakeSurfaceLevels(
@@ -577,11 +590,11 @@ export function createContactShadowController({
       }
     }
     if (((surfaceEntry.uniforms.plan2SurfaceOpacity.value = 0), !levelHeights.length)) {
-      surfaceEntry.surface?.dispose(),
-        surfaceEntry.lookup?.dispose(),
-        (surfaceEntry.surface = surfaceEntry.lookup = null),
-        (surfaceEntry.uniforms.plan2SurfaceMap.value = placeholderTexture),
-        (surfaceEntry.uniforms.plan2SurfaceLookup.value = placeholderTexture)
+      surfaceEntry.surface?.dispose()
+      surfaceEntry.lookup?.dispose()
+      surfaceEntry.surface = surfaceEntry.lookup = null
+      surfaceEntry.uniforms.plan2SurfaceMap.value = placeholderTexture
+      surfaceEntry.uniforms.plan2SurfaceLookup.value = placeholderTexture
       return
     }
     const ceil = Math.ceil(Math.sqrt(levelHeights.length)),
@@ -637,39 +650,39 @@ export function createContactShadowController({
       let batchStartedAt = now(),
         batchPassCount = 0
       for (let levelIndex = 0; levelIndex < levelHeights.length; levelIndex++) {
-        bakeCamera.position.set(surfaceCenterX, floorBaseY + surfaceLevels[levelIndex].top + 0.003, surfaceCenterZ),
-          bakeCamera.lookAt(surfaceCenterX, bakeCamera.position.y + 1, surfaceCenterZ),
-          bakeCamera.updateMatrixWorld(true),
-          refreshCasterVisibility(bakeCamera),
-          (renderer.autoClear = true),
-          renderer.setClearColor(0, 1),
-          renderer.setRenderTarget(bakeTarget),
-          renderer.render(renderScene, bakeCamera),
-          stats.surfacePasses++
+        bakeCamera.position.set(surfaceCenterX, floorBaseY + surfaceLevels[levelIndex].top + 0.003, surfaceCenterZ)
+        bakeCamera.lookAt(surfaceCenterX, bakeCamera.position.y + 1, surfaceCenterZ)
+        bakeCamera.updateMatrixWorld(true)
+        refreshCasterVisibility(bakeCamera)
+        renderer.autoClear = true
+        renderer.setClearColor(0, 1)
+        renderer.setRenderTarget(bakeTarget)
+        renderer.render(renderScene, bakeCamera)
+        stats.surfacePasses++
         const blurPass = (sourceTarget: any, destTarget: any, stepX: any, stepY: any, spread = 0) => {
-          ;(blurMaterial.uniforms.source.value = sourceTarget.texture),
-            blurMaterial.uniforms.stepSize.value.set(stepX, stepY),
-            (blurMaterial.uniforms.spread.value = spread),
-            renderer.setRenderTarget(destTarget),
-            renderer.render(blurScene, blurCamera)
+          blurMaterial.uniforms.source.value = sourceTarget.texture
+          blurMaterial.uniforms.stepSize.value.set(stepX, stepY)
+          blurMaterial.uniforms.spread.value = spread
+          renderer.setRenderTarget(destTarget)
+          renderer.render(blurScene, blurCamera)
         }
-        blurPass(bakeTarget, blurTarget, 0.006 / surfaceWidth, 0, 1),
-          blurPass(blurTarget, bakeTarget, 0, 0.006 / surfaceDepth, 1),
-          blurPass(bakeTarget, blurTarget, 0.012 / surfaceWidth, 0),
-          blurPass(blurTarget, bakeTarget, 0, 0.012 / surfaceDepth),
-          surfaceEntry.surface.viewport.set(
-            (levelIndex % ceil) * tileSizePx,
-            Math.floor(levelIndex / ceil) * tileSizePx,
-            tileSizePx,
-            tileSizePx,
-          ),
-          (renderer.autoClear = false),
-          blurPass(bakeTarget, surfaceEntry.surface, 0, 0),
-          batchPassCount++,
-          (batchPassCount >= (isEntranceTransition ? Math.min(2, surfaceBatchSize) : surfaceBatchSize) ||
-            now() - batchStartedAt >= surfaceBudgetMs) &&
-            levelIndex + 1 < levelHeights.length &&
-            (yield, (batchStartedAt = now()), (batchPassCount = 0))
+        blurPass(bakeTarget, blurTarget, 0.006 / surfaceWidth, 0, 1)
+        blurPass(blurTarget, bakeTarget, 0, 0.006 / surfaceDepth, 1)
+        blurPass(bakeTarget, blurTarget, 0.012 / surfaceWidth, 0)
+        blurPass(blurTarget, bakeTarget, 0, 0.012 / surfaceDepth)
+        surfaceEntry.surface.viewport.set(
+          (levelIndex % ceil) * tileSizePx,
+          Math.floor(levelIndex / ceil) * tileSizePx,
+          tileSizePx,
+          tileSizePx,
+        )
+        renderer.autoClear = false
+        blurPass(bakeTarget, surfaceEntry.surface, 0, 0)
+        batchPassCount++
+        ;(batchPassCount >= (isEntranceTransition ? Math.min(2, surfaceBatchSize) : surfaceBatchSize) ||
+          now() - batchStartedAt >= surfaceBudgetMs) &&
+          levelIndex + 1 < levelHeights.length &&
+          (yield, (batchStartedAt = now()), (batchPassCount = 0))
       }
       surfaceEntry.surface.viewport.set(0, 0, atlasSizePx, atlasSizePx)
       const maxLookupHeight = levelHeights.at(-1)! + 0.05,
@@ -691,26 +704,26 @@ export function createContactShadowController({
           1,
           Math.min(65535, Math.floor(((surfaceLevels[nearestLevelIndex].top + 0.003) / maxLookupHeight) * 65535)),
         )
-        ;(uint8Array[lookupIndex * 4] = nearestLevelIndex % ceil),
-          (uint8Array[lookupIndex * 4 + 1] = Math.floor(nearestLevelIndex / ceil)),
-          (uint8Array[lookupIndex * 4 + 2] = max >> 8),
-          (uint8Array[lookupIndex * 4 + 3] = max & 255)
+        uint8Array[lookupIndex * 4] = nearestLevelIndex % ceil
+        uint8Array[lookupIndex * 4 + 1] = Math.floor(nearestLevelIndex / ceil)
+        uint8Array[lookupIndex * 4 + 2] = max >> 8
+        uint8Array[lookupIndex * 4 + 3] = max & 255
       }
-      surfaceEntry.lookup?.dispose(),
-        (surfaceEntry.lookup = new THREE.DataTexture(uint8Array, lookupSize, 1)),
-        (surfaceEntry.lookup.needsUpdate = true),
-        (surfaceEntry.uniforms.plan2SurfaceMap.value = surfaceEntry.surface.texture),
-        (surfaceEntry.uniforms.plan2SurfaceLookup.value = surfaceEntry.lookup),
-        surfaceEntry.uniforms.plan2SurfaceLayout.value.set(ceil, maxLookupHeight),
-        surfaceEntry.uniforms.plan2SurfaceBounds.value.set(clone.min.x, clone.min.z, surfaceWidth, surfaceDepth),
-        (surfaceEntry.uniforms.plan2SurfaceOpacity.value = settings.enabled ? settings.surfaceOpacity : 0),
-        stats.surfaceCaptures++
+      surfaceEntry.lookup?.dispose()
+      surfaceEntry.lookup = new THREE.DataTexture(uint8Array, lookupSize, 1)
+      surfaceEntry.lookup.needsUpdate = true
+      surfaceEntry.uniforms.plan2SurfaceMap.value = surfaceEntry.surface.texture
+      surfaceEntry.uniforms.plan2SurfaceLookup.value = surfaceEntry.lookup
+      surfaceEntry.uniforms.plan2SurfaceLayout.value.set(ceil, maxLookupHeight)
+      surfaceEntry.uniforms.plan2SurfaceBounds.value.set(clone.min.x, clone.min.z, surfaceWidth, surfaceDepth)
+      surfaceEntry.uniforms.plan2SurfaceOpacity.value = settings.enabled ? settings.surfaceOpacity : 0
+      stats.surfaceCaptures++
     } finally {
-      bakeTarget.dispose(),
-        blurTarget.dispose(),
-        trimMaterialCache(),
-        (blurMaterial.uniforms.source.value = placeholderTexture),
-        (blurMaterial.uniforms.spread.value = 0)
+      bakeTarget.dispose()
+      blurTarget.dispose()
+      trimMaterialCache()
+      blurMaterial.uniforms.source.value = placeholderTexture
+      blurMaterial.uniforms.spread.value = 0
     }
   }
   function snapshotRenderState() {
@@ -724,13 +737,13 @@ export function createContactShadowController({
     }
   }
   function restoreRenderState(renderState: any) {
-    restoreRendererTargetState(renderer, renderState.targetState),
-      renderer.setClearColor(renderState.clear, renderState.alpha),
-      (renderer.autoClear = renderState.autoClear),
-      (renderer.shadowMap.enabled = renderState.shadows),
-      (renderer.xr.enabled = renderState.xr),
-      (blurMaterial.uniforms.source.value = placeholderTexture),
-      (blurMaterial.uniforms.spread.value = 0)
+    restoreRendererTargetState(renderer, renderState.targetState)
+    renderer.setClearColor(renderState.clear, renderState.alpha)
+    renderer.autoClear = renderState.autoClear
+    renderer.shadowMap.enabled = renderState.shadows
+    renderer.xr.enabled = renderState.xr
+    blurMaterial.uniforms.source.value = placeholderTexture
+    blurMaterial.uniforms.spread.value = 0
   }
   function buildContactMap(contactEntry: any, receivers: any, casters: any) {
     const boundsBox = new THREE.Box3(),
@@ -753,7 +766,10 @@ export function createContactShadowController({
       disposeFloorState(contactEntry)
       return
     }
-    ;(boundsBox.min.x -= 0.25), (boundsBox.min.z -= 0.25), (boundsBox.max.x += 0.25), (boundsBox.max.z += 0.25)
+    boundsBox.min.x -= 0.25
+    boundsBox.min.z -= 0.25
+    boundsBox.max.x += 0.25
+    boundsBox.max.z += 0.25
     const boundsWidth = Math.max(boundsBox.max.x - boundsBox.min.x, 0.1),
       boundsDepth = Math.max(boundsBox.max.z - boundsBox.min.z, 0.1),
       captureSizePx = Math.min(settings.resolution, renderer.capabilities.maxTextureSize),
@@ -768,10 +784,10 @@ export function createContactShadowController({
       ),
       centerX = (boundsBox.min.x + boundsBox.max.x) / 2,
       centerZ = (boundsBox.min.z + boundsBox.max.z) / 2
-    captureCamera.position.set(centerX, floorTopY - 0.06, centerZ),
-      captureCamera.up.set(0, 0, 1),
-      captureCamera.lookAt(centerX, floorTopY + 1, centerZ),
-      captureCamera.updateMatrixWorld(true)
+    captureCamera.position.set(centerX, floorTopY - 0.06, centerZ)
+    captureCamera.up.set(0, 0, 1)
+    captureCamera.lookAt(centerX, floorTopY + 1, centerZ)
+    captureCamera.updateMatrixWorld(true)
     const captureScene = new THREE.Scene(),
       depthMaterialsByCaster = new Map(),
       clonedCasters: any = [],
@@ -785,19 +801,19 @@ export function createContactShadowController({
         : fallbackDepthMaterial
     for (const casterSource of casters) {
       const depthCaster = casterSource.clone(false)
-      ;(depthCaster.material = Array.isArray(casterSource.material)
+      depthCaster.material = Array.isArray(casterSource.material)
         ? casterSource.material.map(toDepthMaterial)
-        : toDepthMaterial(casterSource.material)),
-        depthCaster.matrix.copy(casterSource.matrixWorld),
-        depthCaster.matrixWorld.copy(casterSource.matrixWorld),
-        (depthCaster.matrixAutoUpdate = false),
-        (depthCaster.matrixWorldAutoUpdate = true),
-        (depthCaster.castShadow = false),
-        (depthCaster.receiveShadow = false),
-        depthCaster.layers.set(0),
-        (depthCaster.frustumCulled = false),
-        captureScene.add(depthCaster),
-        clonedCasters.push(depthCaster)
+        : toDepthMaterial(casterSource.material)
+      depthCaster.matrix.copy(casterSource.matrixWorld)
+      depthCaster.matrixWorld.copy(casterSource.matrixWorld)
+      depthCaster.matrixAutoUpdate = false
+      depthCaster.matrixWorldAutoUpdate = true
+      depthCaster.castShadow = false
+      depthCaster.receiveShadow = false
+      depthCaster.layers.set(0)
+      depthCaster.frustumCulled = false
+      captureScene.add(depthCaster)
+      clonedCasters.push(depthCaster)
     }
     const geometryBoundsByGeometry = new Map(),
       instanceTransformMatrix = new THREE.Matrix4(),
@@ -822,12 +838,11 @@ export function createContactShadowController({
         if (!geometryBounds) return null
         const paddedCasterBounds = new THREE.Box3()
         if (casterMesh.isInstancedMesh) {
-          for (let instanceIndex = 0; instanceIndex < casterMesh.count; instanceIndex++)
-            casterMesh.getMatrixAt(instanceIndex, instanceTransformMatrix),
-              instanceTransformMatrix.premultiply(casterMesh.matrixWorld),
-              paddedCasterBounds.union(
-                transformedGeometryBox.copy(geometryBounds).applyMatrix4(instanceTransformMatrix),
-              )
+          for (let instanceIndex = 0; instanceIndex < casterMesh.count; instanceIndex++) {
+            casterMesh.getMatrixAt(instanceIndex, instanceTransformMatrix)
+            instanceTransformMatrix.premultiply(casterMesh.matrixWorld)
+            paddedCasterBounds.union(transformedGeometryBox.copy(geometryBounds).applyMatrix4(instanceTransformMatrix))
+          }
         } else paddedCasterBounds.copy(geometryBounds).applyMatrix4(casterMesh.matrixWorld)
         const maxOffsetHeight = Math.max(settings.maxHeight + 0.06, 1.5)
         return (
@@ -865,9 +880,9 @@ export function createContactShadowController({
               casters[casterIndex].userData?.regionReceiverKind === 'floor' &&
               casterBoundsEntry &&
               casterBoundsEntry.max.y <= floorTopY + 0.003
-          ;(clonedCasters[casterIndex].visible =
-            !isHiddenFloorReceiver && (!casterBoundsEntry || casterFrustum.intersectsBox(casterBoundsEntry))),
-            casterBoundsEntry && (stats.testedCasters++, clonedCasters[casterIndex].visible || stats.culledCasters++)
+          clonedCasters[casterIndex].visible =
+            !isHiddenFloorReceiver && (!casterBoundsEntry || casterFrustum.intersectsBox(casterBoundsEntry))
+          casterBoundsEntry && (stats.testedCasters++, clonedCasters[casterIndex].visible || stats.culledCasters++)
         }
       },
       savedRenderState = snapshotRenderState()
@@ -879,24 +894,25 @@ export function createContactShadowController({
       captureScene.clear()
     }
     try {
-      ;(renderer.xr.enabled = false), (renderer.shadowMap.enabled = false)
+      renderer.xr.enabled = false
+      renderer.shadowMap.enabled = false
       const renderCaptureTarget = (target: any) => {
-          ;(renderer.autoClear = true),
-            renderer.setScissorTest(false),
-            renderer.setClearColor(0, 1),
-            renderer.setRenderTarget(target),
-            renderer.render(captureScene, captureCamera),
-            (stats.capturePasses += 1)
+          renderer.autoClear = true
+          renderer.setScissorTest(false)
+          renderer.setClearColor(0, 1)
+          renderer.setRenderTarget(target)
+          renderer.render(captureScene, captureCamera)
+          stats.capturePasses += 1
         },
         blurTarget = (target: any, blurScale: any) => {
-          ;(blurMaterial.uniforms.source.value = target.texture),
-            blurMaterial.uniforms.stepSize.value.set((settings.blurMeters * blurScale) / boundsWidth, 0),
-            renderer.setRenderTarget(contactPingTarget),
-            renderer.render(blurScene, blurCamera),
-            (blurMaterial.uniforms.source.value = contactPingTarget.texture),
-            blurMaterial.uniforms.stepSize.value.set(0, (settings.blurMeters * blurScale) / boundsDepth),
-            renderer.setRenderTarget(target),
-            renderer.render(blurScene, blurCamera)
+          blurMaterial.uniforms.source.value = target.texture
+          blurMaterial.uniforms.stepSize.value.set((settings.blurMeters * blurScale) / boundsWidth, 0)
+          renderer.setRenderTarget(contactPingTarget)
+          renderer.render(blurScene, blurCamera)
+          blurMaterial.uniforms.source.value = contactPingTarget.texture
+          blurMaterial.uniforms.stepSize.value.set(0, (settings.blurMeters * blurScale) / boundsDepth)
+          renderer.setRenderTarget(target)
+          renderer.render(blurScene, blurCamera)
         }
       if (!trialReceiverGroups.size) {
         applyCasterVisibility(captureCamera)
@@ -942,13 +958,13 @@ export function createContactShadowController({
             compositeMaterial.uniforms.density.value = levelTarget.texture
             for (const levelReceiver of levelReceivers) {
               const compositeMesh = new THREE.Mesh(levelReceiver.geometry, compositeMaterial)
-              ;(compositeMesh.matrixAutoUpdate = false),
-                compositeMesh.matrix.copy(levelReceiver.matrixWorld),
-                compositeScene.add(compositeMesh)
+              compositeMesh.matrixAutoUpdate = false
+              compositeMesh.matrix.copy(levelReceiver.matrixWorld)
+              compositeScene.add(compositeMesh)
             }
-            ;(renderer.autoClear = false),
-              renderer.setRenderTarget(contactTarget),
-              renderer.render(compositeScene, captureCamera)
+            renderer.autoClear = false
+            renderer.setRenderTarget(contactTarget)
+            renderer.render(compositeScene, captureCamera)
             compositeScene.clear()
           }
           ;(stats as any).trialGround = [...trialReceiverGroups.keys()]
@@ -973,29 +989,34 @@ export function createContactShadowController({
           applyCasterVisibility,
           receivers,
         )
-        if (isSurfaceBakeDeferred || shouldDeferSurfaceBake)
-          disposePendingSurfaceBakes(new Set([contactEntry.id])),
-            (contactEntry.surfacePending = true),
-            (contactEntry.uniforms.plan2SurfaceOpacity.value = 0),
-            pendingSurfaceBakesByFloorId.set(contactEntry.id, {
-              record: contactEntry,
-              iterator: surfaceBakeIterator,
-              dispose: disposeCaptureResources,
-            }),
-            (hasDeferredSurfaceBake = true)
-        else {
+        if (isSurfaceBakeDeferred || shouldDeferSurfaceBake) {
+          disposePendingSurfaceBakes(new Set([contactEntry.id]))
+          contactEntry.surfacePending = true
+          contactEntry.uniforms.plan2SurfaceOpacity.value = 0
+          pendingSurfaceBakesByFloorId.set(contactEntry.id, {
+            record: contactEntry,
+            iterator: surfaceBakeIterator,
+            dispose: disposeCaptureResources,
+          })
+          hasDeferredSurfaceBake = true
+        } else {
           for (const _surfaceBakeStep of surfaceBakeIterator);
           contactEntry.surfacePending = false
         }
-      } else (contactEntry.surfacePending = false), (contactEntry.uniforms.plan2SurfaceOpacity.value = 0)
-      ;(contactEntry.uniforms.plan2ContactMap.value = contactTarget.texture),
-        contactEntry.uniforms.plan2ContactBounds.value.set(boundsBox.min.x, boundsBox.min.z, boundsWidth, boundsDepth),
-        (contactEntry.uniforms.plan2ContactY.value = floorTopY),
-        (contactEntry.uniforms.plan2ContactOpacity.value = settings.enabled ? settings.opacity : 0)
+      } else {
+        contactEntry.surfacePending = false
+        contactEntry.uniforms.plan2SurfaceOpacity.value = 0
+      }
+      contactEntry.uniforms.plan2ContactMap.value = contactTarget.texture
+      contactEntry.uniforms.plan2ContactBounds.value.set(boundsBox.min.x, boundsBox.min.z, boundsWidth, boundsDepth)
+      contactEntry.uniforms.plan2ContactY.value = floorTopY
+      contactEntry.uniforms.plan2ContactOpacity.value = settings.enabled ? settings.opacity : 0
     } catch (caughtError: any) {
       throw (disposePendingSurfaceBakes(new Set([contactEntry.id])), disposeFloorState(contactEntry), caughtError)
     } finally {
-      restoreRenderState(savedRenderState), hasDeferredSurfaceBake || disposeCaptureResources(), trimMaterialCache()
+      restoreRenderState(savedRenderState)
+      hasDeferredSurfaceBake || disposeCaptureResources()
+      trimMaterialCache()
     }
   }
   function computeGeometryKey(bufferGeometry: any, detail = false) {
@@ -1042,8 +1063,10 @@ export function createContactShadowController({
         const attributeBytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength)
         let hashA = 2166136261,
           hashB = 3339675911
-        for (const byte of attributeBytes)
-          (hashA = Math.imul(hashA ^ byte, 16777619)), (hashB = Math.imul(hashB ^ byte, 2246822519))
+        for (const byte of attributeBytes) {
+          hashA = Math.imul(hashA ^ byte, 16777619)
+          hashB = Math.imul(hashB ^ byte, 2246822519)
+        }
         return [
           attribute.itemSize,
           attribute.count,
@@ -1084,9 +1107,10 @@ export function createContactShadowController({
         if (!object.isInstancedMesh) return describeMatrixElements(multiply)
         const instanceWorldMatrix = new THREE.Matrix4(),
           instancedMatrices: any[] = []
-        for (let instanceCursor = 0; instanceCursor < object.count; instanceCursor++)
-          object.getMatrixAt(instanceCursor, instanceWorldMatrix),
-            instancedMatrices.push(describeMatrixElements(instanceWorldMatrix.premultiply(multiply)))
+        for (let instanceCursor = 0; instanceCursor < object.count; instanceCursor++) {
+          object.getMatrixAt(instanceCursor, instanceWorldMatrix)
+          instancedMatrices.push(describeMatrixElements(instanceWorldMatrix.premultiply(multiply)))
+        }
         return instancedMatrices
       },
       normalizeEntries = (matrixEntries: any) =>
@@ -1267,7 +1291,9 @@ export function createContactShadowController({
     if (!builtEntry.target || !builtEntry.contentKey || builtEntry.surfacePending) return
     const layoutKey = JSON.stringify([builtEntry.id, builtEntry.contentKey]),
       displacedEntry = cachedLayoutsByKey.get(layoutKey)
-    displacedEntry && disposeFloorState(displacedEntry), builtEntry.ping?.dispose(), (builtEntry.ping = null)
+    displacedEntry && disposeFloorState(displacedEntry)
+    builtEntry.ping?.dispose()
+    builtEntry.ping = null
     const storedEntry = {
       id: builtEntry.id,
       contentKey: builtEntry.contentKey,
@@ -1285,19 +1311,19 @@ export function createContactShadowController({
         ]),
       ),
     }
-    cachedLayoutsByKey.delete(layoutKey),
-      cachedLayoutsByKey.set(layoutKey, storedEntry),
-      (builtEntry.target = builtEntry.ping = builtEntry.surface = builtEntry.lookup = null),
-      (builtEntry.uniforms.plan2ContactOpacity.value = builtEntry.uniforms.plan2SurfaceOpacity.value = 0),
-      (builtEntry.fade = null)
+    cachedLayoutsByKey.delete(layoutKey)
+    cachedLayoutsByKey.set(layoutKey, storedEntry)
+    builtEntry.target = builtEntry.ping = builtEntry.surface = builtEntry.lookup = null
+    builtEntry.uniforms.plan2ContactOpacity.value = builtEntry.uniforms.plan2SurfaceOpacity.value = 0
+    builtEntry.fade = null
   }
   function restoreCachedLayout(restoredEntry: any, contentKey: any) {
     const restoreKey = JSON.stringify([restoredEntry.id, contentKey]),
       restoredLayout = cachedLayoutsByKey.get(restoreKey)
     if (!restoredLayout) return false
-    cachedLayoutsByKey.delete(restoreKey),
-      storeCachedLayout(restoredEntry),
-      restoredEntry.surfacePending && disposeFloorState(restoredEntry)
+    cachedLayoutsByKey.delete(restoreKey)
+    storeCachedLayout(restoredEntry)
+    restoredEntry.surfacePending && disposeFloorState(restoredEntry)
     for (const propertyName of ['target', 'ping', 'surface', 'lookup', 'contentKey', 'bakedFrame'])
       restoredEntry[propertyName] = restoredLayout[propertyName]
     for (const [cachedUniformName, cachedUniform] of Object.entries(
@@ -1315,7 +1341,8 @@ export function createContactShadowController({
     let retainedBytes = 0,
       retainedFloorCount = 0
     for (const evictedFloor of sort) {
-      evictedFloor.ping?.dispose(), (evictedFloor.ping = null)
+      evictedFloor.ping?.dispose()
+      evictedFloor.ping = null
       const stateBytes = estimateStateBytes(evictedFloor)
       retainedBytes + stateBytes > 32 * 1024 * 1024
         ? disposeFloorState(evictedFloor)
@@ -1329,13 +1356,13 @@ export function createContactShadowController({
       const evictedLayoutKey = cachedLayoutsByKey.keys().next().value,
         evictedLayout = cachedLayoutsByKey.get(evictedLayoutKey)
       if (!evictedLayout) break
-      ;(reduce -= estimateStateBytes(evictedLayout)),
-        disposeFloorState(evictedLayout),
-        cachedLayoutsByKey.delete(evictedLayoutKey)
+      reduce -= estimateStateBytes(evictedLayout)
+      disposeFloorState(evictedLayout)
+      cachedLayoutsByKey.delete(evictedLayoutKey)
     }
-    ;(stats.cachedFloors = retainedFloorCount),
-      (stats.cachedLayouts = cachedLayoutsByKey.size),
-      (stats.cachedBytes = retainedBytes + reduce)
+    stats.cachedFloors = retainedFloorCount
+    stats.cachedLayouts = cachedLayoutsByKey.size
+    stats.cachedBytes = retainedBytes + reduce
   }
   function pumpDeferredSurfaceBake() {
     if (
@@ -1349,14 +1376,14 @@ export function createContactShadowController({
     const [deferredFloorId, queuedSurfaceBake] = pendingSurfaceBakesByFloorId.entries().next().value!,
       previousRenderState = snapshotRenderState()
     try {
-      ;(renderer.xr.enabled = false),
-        (renderer.shadowMap.enabled = false),
-        renderer.setScissorTest(false),
-        queuedSurfaceBake.iterator.next().done &&
-          ((queuedSurfaceBake.record.surfacePending = false),
-          queuedSurfaceBake.dispose(),
-          pendingSurfaceBakesByFloorId.delete(deferredFloorId),
-          enqueuePersistentCapture(queuedSurfaceBake.record))
+      renderer.xr.enabled = false
+      renderer.shadowMap.enabled = false
+      renderer.setScissorTest(false)
+      queuedSurfaceBake.iterator.next().done &&
+        ((queuedSurfaceBake.record.surfacePending = false),
+        queuedSurfaceBake.dispose(),
+        pendingSurfaceBakesByFloorId.delete(deferredFloorId),
+        enqueuePersistentCapture(queuedSurfaceBake.record))
     } catch (pumpError: any) {
       throw (
         disposePendingSurfaceBakes(new Set([deferredFloorId])),
@@ -1418,10 +1445,11 @@ export function createContactShadowController({
     const motionSceneGroups = collectSceneGroups(motionRootObject, {
       motion: true,
     })
-    for (const motionFloor of floorStatesById.values())
-      (motionFloor.motionReady = false),
-        (motionFloor.fade = null),
-        (motionFloor.uniforms.plan2ContactOpacity.value = motionFloor.uniforms.plan2SurfaceOpacity.value = 0)
+    for (const motionFloor of floorStatesById.values()) {
+      motionFloor.motionReady = false
+      motionFloor.fade = null
+      motionFloor.uniforms.plan2ContactOpacity.value = motionFloor.uniforms.plan2SurfaceOpacity.value = 0
+    }
     for (const [motionFloorId, sceneGroup] of motionSceneGroups) {
       const motionFloorState = getFloorState(motionFloorId),
         motionAnchorObject = sceneGroup.receivers[0],
@@ -1433,36 +1461,37 @@ export function createContactShadowController({
       )
         continue
       const motionLayoutHash = computeLayoutKey(sceneGroup, motionAnchorFrame)
-      motionFloorState.contentKey !== motionLayoutHash && restoreCachedLayout(motionFloorState, motionLayoutHash),
-        !(
-          !motionFloorState.target ||
-          motionFloorState.surfacePending ||
-          !motionFloorState.bakedFrame ||
-          motionFloorState.contentKey !== motionLayoutHash
-        ) &&
-          ((motionFloorState.anchor = motionAnchorObject),
-          (motionFloorState.motionReady = true),
-          (motionFloorState.uniforms.plan2ContactOpacity.value = settings.enabled ? settings.opacity : 0),
-          (motionFloorState.uniforms.plan2SurfaceOpacity.value =
-            settings.enabled && settings.surfaceEnabled && motionFloorState.surface ? settings.surfaceOpacity : 0))
+      motionFloorState.contentKey !== motionLayoutHash && restoreCachedLayout(motionFloorState, motionLayoutHash)
+      !(
+        !motionFloorState.target ||
+        motionFloorState.surfacePending ||
+        !motionFloorState.bakedFrame ||
+        motionFloorState.contentKey !== motionLayoutHash
+      ) &&
+        ((motionFloorState.anchor = motionAnchorObject),
+        (motionFloorState.motionReady = true),
+        (motionFloorState.uniforms.plan2ContactOpacity.value = settings.enabled ? settings.opacity : 0),
+        (motionFloorState.uniforms.plan2SurfaceOpacity.value =
+          settings.enabled && settings.surfaceEnabled && motionFloorState.surface ? settings.surfaceOpacity : 0))
     }
-    ;(shouldRefreshMotion = false), evictCaches(motionSceneGroups)
+    shouldRefreshMotion = false
+    evictCaches(motionSceneGroups)
   }
   function syncFloors() {
     if (isDisposed || isSuspended || isInitialBakeDeferred || !isSyncEnabled) return
-    !shouldRebuild && !set.size && !pendingSurfaceBakesByFloorId.size && (shouldDeferSurfaceBake = false),
-      (stats.floors = 0)
+    !shouldRebuild && !set.size && !pendingSurfaceBakesByFloorId.size && (shouldDeferSurfaceBake = false)
+    stats.floors = 0
     for (const fadingFloor of floorStatesById.values()) {
       if (fadingFloor.fade) {
         const fadeProgress = Math.min(
           1,
           Math.max(0, (performance.now() - fadingFloor.fade.started) / (fadingFloor.fade.to > 0 ? 160 : 240)),
         )
-        ;(fadingFloor.uniforms.plan2ContactOpacity.value =
-          fadingFloor.fade.from + (fadingFloor.fade.to - fadingFloor.fade.from) * fadeProgress),
-          (fadingFloor.uniforms.plan2SurfaceOpacity.value =
-            fadingFloor.fade.fromSurface + (fadingFloor.fade.toSurface - fadingFloor.fade.fromSurface) * fadeProgress),
-          fadeProgress === 1 ? (fadingFloor.fade = null) : requestFrame()
+        fadingFloor.uniforms.plan2ContactOpacity.value =
+          fadingFloor.fade.from + (fadingFloor.fade.to - fadingFloor.fade.from) * fadeProgress
+        fadingFloor.uniforms.plan2SurfaceOpacity.value =
+          fadingFloor.fade.fromSurface + (fadingFloor.fade.toSurface - fadingFloor.fade.fromSurface) * fadeProgress
+        fadeProgress === 1 ? (fadingFloor.fade = null) : requestFrame()
       }
       fadingFloor.target && fadingFloor.uniforms.plan2ContactOpacity.value > 0 && stats.floors++
     }
@@ -1471,12 +1500,12 @@ export function createContactShadowController({
     if (rootObject !== value) {
       disposePendingSurfaceBakes()
       for (const staleLayout of cachedLayoutsByKey.values()) disposeFloorState(staleLayout)
-      cachedLayoutsByKey.clear(),
-        (value = rootObject),
-        (shouldReuseLayout = false),
-        (shouldRebuild = true),
-        set.clear(),
-        (shouldRefreshMotion = true)
+      cachedLayoutsByKey.clear()
+      value = rootObject
+      shouldReuseLayout = false
+      shouldRebuild = true
+      set.clear()
+      shouldRefreshMotion = true
     }
     if (
       (isMotionSuspended &&
@@ -1551,63 +1580,73 @@ export function createContactShadowController({
           buildContactMap(floorState, group.receivers, group.casters),
           (floorState.contentKey = layoutHash),
           (floorState.bakedFrame = anchorFrame),
-          floorState.uniforms.plan2ContactTransform.value.identity()),
-        floorState.fade
-          ? ((floorState.fade.to = floorState.uniforms.plan2ContactOpacity.value),
-            (floorState.fade.toSurface = floorState.uniforms.plan2SurfaceOpacity.value),
-            (floorState.uniforms.plan2ContactOpacity.value = previousContactOpacity),
-            (floorState.uniforms.plan2SurfaceOpacity.value = previousSurfaceOpacity),
-            requestFrame())
-          : isIncrementalUpdate &&
-            previousContactOpacity < floorState.uniforms.plan2ContactOpacity.value &&
-            ((floorState.fade = {
-              started: performance.now(),
-              from: previousContactOpacity,
-              fromSurface: previousSurfaceOpacity,
-              to: floorState.uniforms.plan2ContactOpacity.value,
-              toSurface: floorState.uniforms.plan2SurfaceOpacity.value,
-            }),
-            (floorState.uniforms.plan2ContactOpacity.value = previousContactOpacity),
-            (floorState.uniforms.plan2SurfaceOpacity.value = previousSurfaceOpacity),
-            requestFrame()),
-        (floorState.anchor = anchorObject),
-        (floorState.persistentSignature = persistentSignature),
-        enqueuePersistentCapture(floorState),
-        (floorState.casters = group.casters.length),
-        (floorState.receivers = group.receivers.length),
-        (floorState.instancedCasters = group.casters.filter((casterObject: any) => casterObject.isInstancedMesh).length)
+          floorState.uniforms.plan2ContactTransform.value.identity())
+      floorState.fade
+        ? ((floorState.fade.to = floorState.uniforms.plan2ContactOpacity.value),
+          (floorState.fade.toSurface = floorState.uniforms.plan2SurfaceOpacity.value),
+          (floorState.uniforms.plan2ContactOpacity.value = previousContactOpacity),
+          (floorState.uniforms.plan2SurfaceOpacity.value = previousSurfaceOpacity),
+          requestFrame())
+        : isIncrementalUpdate &&
+          previousContactOpacity < floorState.uniforms.plan2ContactOpacity.value &&
+          ((floorState.fade = {
+            started: performance.now(),
+            from: previousContactOpacity,
+            fromSurface: previousSurfaceOpacity,
+            to: floorState.uniforms.plan2ContactOpacity.value,
+            toSurface: floorState.uniforms.plan2SurfaceOpacity.value,
+          }),
+          (floorState.uniforms.plan2ContactOpacity.value = previousContactOpacity),
+          (floorState.uniforms.plan2SurfaceOpacity.value = previousSurfaceOpacity),
+          requestFrame())
+      floorState.anchor = anchorObject
+      floorState.persistentSignature = persistentSignature
+      enqueuePersistentCapture(floorState)
+      floorState.casters = group.casters.length
+      floorState.receivers = group.receivers.length
+      floorState.instancedCasters = group.casters.filter((casterObject: any) => casterObject.isInstancedMesh).length
     }
-    updateBakedTransforms(),
-      evictCaches(
-        rebuildAllFloors
-          ? sceneGroups
-          : new Map(
-              [...floorStatesById.values()]
-                .filter((stateWithReceivers) => stateWithReceivers.receivers > 0)
-                .map((stateWithTarget) => [stateWithTarget.id, true]),
-            ),
-      ),
-      (stats.casters = stats.instancedCasters = stats.receivers = stats.floors = 0)
-    for (const stateForStats of floorStatesById.values())
-      (stats.casters += stateForStats.casters),
-        (stats.instancedCasters += stateForStats.instancedCasters),
-        (stats.receivers += stateForStats.receivers),
-        stateForStats.target && stateForStats.uniforms.plan2ContactOpacity.value > 0 && stats.floors++
-    ;(stats.builds += 1),
-      (shouldRebuild = false),
-      set.clear(),
-      deferredFloorIds.forEach((deferredId) => set.add(deferredId)),
-      (isIncrementalUpdate = isIncrementalUpdate && deferredFloorIds.length > 0),
-      (deferredFloorIds.length || (!isSurfaceBakeDeferred && pendingSurfaceBakesByFloorId.size)) && requestFrame()
+    updateBakedTransforms()
+    evictCaches(
+      rebuildAllFloors
+        ? sceneGroups
+        : new Map(
+            [...floorStatesById.values()]
+              .filter((stateWithReceivers) => stateWithReceivers.receivers > 0)
+              .map((stateWithTarget) => [stateWithTarget.id, true]),
+          ),
+    )
+    stats.casters = stats.instancedCasters = stats.receivers = stats.floors = 0
+    for (const stateForStats of floorStatesById.values()) {
+      stats.casters += stateForStats.casters
+      stats.instancedCasters += stateForStats.instancedCasters
+      stats.receivers += stateForStats.receivers
+      stateForStats.target && stateForStats.uniforms.plan2ContactOpacity.value > 0 && stats.floors++
+    }
+    stats.builds += 1
+    shouldRebuild = false
+    set.clear()
+    deferredFloorIds.forEach((deferredId) => set.add(deferredId))
+    isIncrementalUpdate = isIncrementalUpdate && deferredFloorIds.length > 0
+    ;(deferredFloorIds.length || (!isSurfaceBakeDeferred && pendingSurfaceBakesByFloorId.size)) && requestFrame()
   }
   function disposeAll() {
     if (!isDisposed) {
-      ;(isDisposed = true), (stats.disposed = true), (stats.floors = 0), disposePendingSurfaceBakes()
+      isDisposed = true
+      stats.disposed = true
+      stats.floors = 0
+      disposePendingSurfaceBakes()
       for (const disposedFloorState of floorStatesById.values()) disposeFloorState(disposedFloorState)
       for (const disposedLayout of cachedLayoutsByKey.values()) disposeFloorState(disposedLayout)
-      cachedLayoutsByKey.clear(), set.clear(), (value = null), floorStatesById.clear()
+      cachedLayoutsByKey.clear()
+      set.clear()
+      value = null
+      floorStatesById.clear()
       for (const disposedDepthMaterial of depthMaterialsByKey.values()) disposedDepthMaterial.dispose()
-      depthMaterialsByKey.clear(), placeholderTexture.dispose(), blurQuad.geometry.dispose(), blurMaterial.dispose()
+      depthMaterialsByKey.clear()
+      placeholderTexture.dispose()
+      blurQuad.geometry.dispose()
+      blurMaterial.dispose()
     }
   }
   const controller = {
@@ -1660,32 +1699,34 @@ export function createContactShadowController({
           (pendingSurfaceBakesByFloorId.size || shouldRebuild || set.size) && requestFrame()))
     },
     finishDeferredSurfaceBake() {
-      ;(isEntranceTransition = false),
-        (isSyncEnabled = true),
-        (isInitialBakeDeferred = false),
-        (isSurfaceBakeDeferred = false),
-        (pendingSurfaceBakesByFloorId.size || shouldRebuild || set.size) && requestFrame()
+      isEntranceTransition = false
+      isSyncEnabled = true
+      isInitialBakeDeferred = false
+      isSurfaceBakeDeferred = false
+      ;(pendingSurfaceBakesByFloorId.size || shouldRebuild || set.size) && requestFrame()
     },
     hasPendingSurfaces: () => !isDisposed && pendingSurfaceBakesByFloorId.size > 0,
     isPending: () => !isDisposed && !isInitialBakeDeferred && (shouldRebuild || set.size > 0),
     setVisibleFloor(floorIdInput: any) {
       const nextVisibleFloorId = floorIdInput == null ? null : String(floorIdInput)
       if (nextVisibleFloorId !== visibleFloorId) {
-        !shouldRebuild && !set.size && (shouldReuseLayout = true),
-          (visibleFloorId = nextVisibleFloorId),
-          (stats.floors = 0)
-        for (const floorStateToHide of floorStatesById.values())
+        !shouldRebuild && !set.size && (shouldReuseLayout = true)
+        visibleFloorId = nextVisibleFloorId
+        stats.floors = 0
+        for (const floorStateToHide of floorStatesById.values()) {
           !isMotionSuspended &&
             !matchesVisibleFloor(floorStateToHide.id) &&
             ((floorStateToHide.fade = null),
             (floorStateToHide.uniforms.plan2ContactOpacity.value = floorStateToHide.uniforms.plan2SurfaceOpacity.value =
-              0)),
-            floorStateToHide.target && floorStateToHide.uniforms.plan2ContactOpacity.value > 0 && stats.floors++
+              0))
+          floorStateToHide.target && floorStateToHide.uniforms.plan2ContactOpacity.value > 0 && stats.floors++
+        }
         invalidate(null, true)
       }
     },
     setFrameProvider(provider: any) {
-      ;(frameProvider = provider), invalidate()
+      frameProvider = provider
+      invalidate()
     },
     getUniforms: (floorKey: any) => getFloorState(floorKey).uniforms,
   }

@@ -20,7 +20,6 @@ router = NestRouter(tags=["services"])
 
 class TimerCreateBody(BaseModel):
     entityId: str = Field(min_length=3, max_length=255)
-    module: str = "default"
     service: str = "turn_off"
     seconds: float = Field(gt=0)
     data: dict[str, Any] | None = None

@@ -17,6 +17,8 @@ import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from .time_parse import parse_iso_ms
+
 _BEGIN_VEVENT = re.compile(r"BEGIN:VEVENT\r?\n", re.IGNORECASE)
 _DAY_MAP = {"SU": 0, "MO": 1, "TU": 2, "WE": 3, "TH": 4, "FR": 5, "SA": 6}
 _BASE36 = "0123456789abcdefghijklmnopqrstuvwxyz"
@@ -34,8 +36,10 @@ def _ms_to_iso(milliseconds: float) -> str:
 
 
 def _parse_iso_ms(value: str) -> float:
-    text = value.replace("Z", "+00:00")
-    return datetime.fromisoformat(text).timestamp() * 1000
+    parsed = parse_iso_ms(value)
+    if parsed is None:
+        raise ValueError(f"invalid ISO datetime: {value!r}")
+    return parsed
 
 
 def _random_uid() -> str:

@@ -1,6 +1,6 @@
 import { domElement } from '@/studio/shared/util/dom'
 import { formatHANumber } from '@/studio/shared/util/ha-number'
-import { createPurifierExtras } from '../climate/climate'
+import { createPurifierExtras } from '../climate/climate-extras'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
 import { createSolarOutput } from '../solar/solar-output'
 import { createAnimationCadence } from '../core/animation-work'
@@ -188,10 +188,10 @@ export function createNasPanel({
     onActivate: undefined,
   })
   const headingTextElement = createStyledElement('div', 'i3d-popup-heading-text')
-  headingTextElement.append(titleElement, metaElement),
-    headingElement.append(headingTextElement, deviceVisual.root),
-    panelElement.append(headingElement, statusElement, metricsElement),
-    (panelElement.hidden = true)
+  headingTextElement.append(titleElement, metaElement)
+  headingElement.append(headingTextElement, deviceVisual.root)
+  panelElement.append(headingElement, statusElement, metricsElement)
+  panelElement.hidden = true
   /** 分组 → 该组复用的 extras 实例；顺序由 `nasGroups` 决定。 */
   const groupExtrasByKey = new Map<string, { section: HTMLElement; extras: ReturnType<typeof createPurifierExtras> }>(),
     trackedGroupKeys = new Set<string>()
@@ -210,8 +210,8 @@ export function createNasPanel({
       visibleMetrics = (statusSource?.metrics || []).filter(
         (metricConfig) => !visibleMetricIdSet || visibleMetricIdSet.has(metricConfig.entityId as string),
       )
-    ;(titleElement.textContent = nasComponent.label || statusSource?.name || 'NAS'),
-      (titleElement.title = titleElement.textContent)
+    titleElement.textContent = nasComponent.label || statusSource?.name || 'NAS'
+    titleElement.title = titleElement.textContent
     trackedGroupKeys.clear()
     let groupIndex = 0
     for (const [metricGroupKey, groupLabel] of nasGroups(statusSource || null)) {
@@ -273,28 +273,28 @@ export function createNasPanel({
         )
       Number.isFinite(stateTimestampMs) && (latestTimestampMs = Math.max(latestTimestampMs, stateTimestampMs))
     }
-    ;(statusElement.hidden = visibleMetrics.length > 0),
-      (statusElement.textContent = statusSource
-        ? statusSource.metrics?.length
-          ? '未选择显示内容'
-          : '已关联 NAS，暂无状态指标。请启用指标并同步目录后重新匹配数据来源。'
-        : '请在“配置设备”中选择 NAS 数据来源。'),
-      (metaElement.textContent =
-        '状态更新于 ' +
-        (latestTimestampMs
-          ? new Date(latestTimestampMs).toLocaleTimeString('zh-CN', {
-              hour12: false,
-            })
-          : '—')),
-      deviceVisual.sync({
-        kind: 'nas',
-        on: !!statusSource && visibleMetrics.length > 0,
-        available: !!statusSource,
-        interactive: false,
-        disabled: true,
-        status: visibleMetrics.length ? 'normal' : 'off',
-        label: titleElement.textContent || 'NAS',
-      })
+    statusElement.hidden = visibleMetrics.length > 0
+    statusElement.textContent = statusSource
+      ? statusSource.metrics?.length
+        ? '未选择显示内容'
+        : '已关联 NAS，暂无状态指标。请启用指标并同步目录后重新匹配数据来源。'
+      : '请在“配置设备”中选择 NAS 数据来源。'
+    metaElement.textContent =
+      '状态更新于 ' +
+      (latestTimestampMs
+        ? new Date(latestTimestampMs).toLocaleTimeString('zh-CN', {
+            hour12: false,
+          })
+        : '—')
+    deviceVisual.sync({
+      kind: 'nas',
+      on: !!statusSource && visibleMetrics.length > 0,
+      available: !!statusSource,
+      interactive: false,
+      disabled: true,
+      status: visibleMetrics.length ? 'normal' : 'off',
+      label: titleElement.textContent || 'NAS',
+    })
   }
 
   return {
@@ -306,7 +306,10 @@ export function createNasPanel({
     },
     dispose() {
       for (const groupExtras of groupExtrasByKey.values()) groupExtras.extras.dispose()
-      groupExtrasByKey.clear(), (lastItem = null), deviceVisual.dispose(), panelElement.remove()
+      groupExtrasByKey.clear()
+      lastItem = null
+      deviceVisual.dispose()
+      panelElement.remove()
     },
   }
 }
@@ -406,14 +409,16 @@ export function createNasStatus({
       globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ??
       globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)'),
     handleReducedMotionChange = () => {
-      animationCadence.reset(), !isDisposed && hasVisibleAnimation() && requestFrame()
+      animationCadence.reset()
+      !isDisposed && hasVisibleAnimation() && requestFrame()
     }
   reducedMotionQuery?.addEventListener?.('change', handleReducedMotionChange)
   const sceneModelKey = (floorId: any, modelId: any) => JSON.stringify([floorId || '', modelId || ''])
   function releaseEntry(entry: any) {
     entry.solar?.dispose()
     for (const [indicator, wasVisible] of entry.indicators) indicator.visible = wasVisible
-    entry.mesh.removeFromParent(), entry.mesh.material.dispose()
+    entry.mesh.removeFromParent()
+    entry.mesh.material.dispose()
   }
   function modelWorldBounds(modelRoot: any) {
     const accumulatedBounds = new THREE.Box3()
@@ -424,9 +429,10 @@ export function createNasStatus({
           (node.geometry.boundingBox || node.geometry.computeBoundingBox(),
           node.geometry.boundingBox &&
             accumulatedBounds.union(node.geometry.boundingBox.clone().applyMatrix4(parentMatrix)))
-        for (const childNode of node.children || [])
-          childNode.matrixAutoUpdate && childNode.updateMatrix(),
-            accumulateBounds(childNode, new THREE.Matrix4().multiplyMatrices(parentMatrix, childNode.matrix))
+        for (const childNode of node.children || []) {
+          childNode.matrixAutoUpdate && childNode.updateMatrix()
+          accumulateBounds(childNode, new THREE.Matrix4().multiplyMatrices(parentMatrix, childNode.matrix))
+        }
       }
     }
     return (accumulateBounds(modelRoot, new THREE.Matrix4()), accumulatedBounds)
@@ -449,12 +455,13 @@ export function createNasStatus({
         resolvedAnchorPosition = new THREE.Vector3().fromArray(anchorCoordinates).applyMatrix4(anchorParentMatrix)
         return
       }
-      for (const anchorChildNode of anchorNode.children || [])
-        anchorChildNode.matrixAutoUpdate && anchorChildNode.updateMatrix(),
-          visitAnchorNode(
-            anchorChildNode,
-            new THREE.Matrix4().multiplyMatrices(anchorParentMatrix, anchorChildNode.matrix),
-          )
+      for (const anchorChildNode of anchorNode.children || []) {
+        anchorChildNode.matrixAutoUpdate && anchorChildNode.updateMatrix()
+        visitAnchorNode(
+          anchorChildNode,
+          new THREE.Matrix4().multiplyMatrices(anchorParentMatrix, anchorChildNode.matrix),
+        )
+      }
     }
     return (visitAnchorNode(anchorModelRoot, new THREE.Matrix4()), resolvedAnchorPosition)
   }
@@ -472,7 +479,9 @@ export function createNasStatus({
       bindings.map((bindingConfig: any) => [bindingConfig.id, bindingConfig.floorId, bindingConfig.modelId]),
     )
     if (syncedRoot !== root || syncedRevision !== revision || syncedBindingsSignature !== bindingsSignature) {
-      ;(syncedRoot = root), (syncedRevision = revision), (syncedBindingsSignature = bindingsSignature)
+      syncedRoot = root
+      syncedRevision = revision
+      syncedBindingsSignature = bindingsSignature
       const modelsByLocation = new Map()
       syncedRoot?.traverse((sceneObject: any) => {
         if (sceneObject.userData?.environmentModelType !== modelType) return
@@ -527,32 +536,32 @@ export function createNasStatus({
                 'varying vec2 ledUv; uniform float pulse; uniform float brightness; uniform vec3 indicatorColor; uniform float customColor; void main(){float r=length(ledUv-0.5)*2.0;float core=1.0-smoothstep(0.28,0.50,r);float halo=pow(max(0.0,1.0-r),1.7)*0.8;float a=min((core+halo)*pulse,1.0)*brightness;if(a<0.005)discard;gl_FragColor=vec4(mix(vec3(0.06,1.0,0.20),vec3(0.48,1.0,0.60),core)*(1.0-customColor)+indicatorColor*customColor,a);}',
             }),
             ledMesh = new THREE.Mesh(planeGeometry, ledMaterial)
-          ;(ledMesh.name = 'nas-status-' + binding.id),
-            Object.assign(ledMesh.userData, {
-              environmentEffect: true,
-              nasStatus: true,
-              externalModelSharedGeometry: true,
-              externalModelSharedMaterial: true,
-            }),
-            (ledMesh.raycast = () => {}),
-            (ledMesh.renderOrder = 100)
+          ledMesh.name = 'nas-status-' + binding.id
+          Object.assign(ledMesh.userData, {
+            environmentEffect: true,
+            nasStatus: true,
+            externalModelSharedGeometry: true,
+            externalModelSharedMaterial: true,
+          })
+          ledMesh.raycast = () => {}
+          ledMesh.renderOrder = 100
           const viewportSize = new THREE.Vector2()
           ledMesh.onBeforeRender = (renderer: any) => {
             ledMaterial.uniforms.viewportHeight.value = renderer.getSize(viewportSize).y
           }
           const indicatorSize = Math.max(0.025, Math.min(0.075, modelSize.x * 0.22))
-          ledMesh.scale.set(indicatorSize, indicatorSize, indicatorSize),
+          ledMesh.scale.set(indicatorSize, indicatorSize, indicatorSize)
+          ledMesh.position.set(
+            modelCenter.x + modelSize.x * 0.36,
+            modelBounds.min.y + modelSize.y * 0.26,
+            modelBounds.max.z + 0.003,
+          )
+          ;(modelType === 'storagewaterheater' || modelType === 'gaswaterheater') &&
             ledMesh.position.set(
-              modelCenter.x + modelSize.x * 0.36,
-              modelBounds.min.y + modelSize.y * 0.26,
+              modelCenter.x,
+              modelBounds.min.y + modelSize.y * (modelType === 'gaswaterheater' ? 0.67 : 0.53),
               modelBounds.max.z + 0.003,
-            ),
-            (modelType === 'storagewaterheater' || modelType === 'gaswaterheater') &&
-              ledMesh.position.set(
-                modelCenter.x,
-                modelBounds.min.y + modelSize.y * (modelType === 'gaswaterheater' ? 0.67 : 0.53),
-                modelBounds.max.z + 0.003,
-              )
+            )
           // 所有机型都吃模型锚点（投影仪 / 长条音响等不在几何中心）。没有锚点时保留上面按包围盒估出来的位置。
           const anchorPosition = findNasStatusAnchor(matchedModel)
           anchorPosition && ledMesh.position.copy(anchorPosition)
@@ -563,15 +572,15 @@ export function createNasStatus({
             ;(child.userData?.nasIndicator ||
               childMaterials.some((childMaterial: any) => /^nas-material-4(?:$|\s)/.test(childMaterial?.name || ''))) &&
               (suppressedVisibilityByNode.set(child, child.visible), (child.visible = false))
-          }),
-            matchedModel.add(ledMesh),
-            (existing = {
-              model: matchedModel,
-              mesh: ledMesh,
-              indicators: suppressedVisibilityByNode,
-              solar: modelType === 'solar-panel' ? createSolarOutput(THREE, matchedModel) : null,
-            }),
-            meshesByBindingId.set(binding.id, existing)
+          })
+          matchedModel.add(ledMesh)
+          existing = {
+            model: matchedModel,
+            mesh: ledMesh,
+            indicators: suppressedVisibilityByNode,
+            solar: modelType === 'solar-panel' ? createSolarOutput(THREE, matchedModel) : null,
+          }
+          meshesByBindingId.set(binding.id, existing)
         }
       }
       for (const [bindingId, staleEntry] of meshesByBindingId)
@@ -590,26 +599,27 @@ export function createNasStatus({
       const uniforms = bindingEntry.mesh.material.uniforms
       const deviceState = readState(activeBinding, states)
       const indicatorBrightness = brightness * (deviceState.brightness ?? 1)
-      ;(shouldRender ||= uniforms.sizeScale.value !== sizeScale || uniforms.brightness.value !== indicatorBrightness),
-        (uniforms.sizeScale.value = sizeScale),
-        (uniforms.brightness.value = indicatorBrightness)
+      shouldRender ||= uniforms.sizeScale.value !== sizeScale || uniforms.brightness.value !== indicatorBrightness
+      uniforms.sizeScale.value = sizeScale
+      uniforms.brightness.value = indicatorBrightness
       deviceState.color &&
         ((shouldRender ||= bindingEntry.color !== deviceState.color),
         (bindingEntry.color = deviceState.color),
         uniforms.indicatorColor.value.set(deviceState.color))
       const customColor = customIndicatorColor(modelType, deviceState.color)
-      ;(shouldRender ||= uniforms.customColor.value !== customColor), (uniforms.customColor.value = customColor)
+      shouldRender ||= uniforms.customColor.value !== customColor
+      uniforms.customColor.value = customColor
       const shouldShow =
         enabled && (modelType === 'nas' ? deviceState.on : deviceState.visible && deviceState.status !== 'off')
-      ;(shouldRender ||= bindingEntry.mesh.visible !== shouldShow),
-        (bindingEntry.mesh.visible = shouldShow),
-        (bindingEntry.breathing =
-          shouldShow &&
-          !deviceState.steady &&
-          (modelType === 'nas' || deviceState.status === 'normal' || deviceState.status === 'warning')),
-        bindingEntry.breathing
-          ? (hasVisibleIndicator = true)
-          : ((shouldRender ||= uniforms.pulse.value !== 1), (uniforms.pulse.value = 1))
+      shouldRender ||= bindingEntry.mesh.visible !== shouldShow
+      bindingEntry.mesh.visible = shouldShow
+      bindingEntry.breathing =
+        shouldShow &&
+        !deviceState.steady &&
+        (modelType === 'nas' || deviceState.status === 'normal' || deviceState.status === 'warning')
+      bindingEntry.breathing
+        ? (hasVisibleIndicator = true)
+        : ((shouldRender ||= uniforms.pulse.value !== 1), (uniforms.pulse.value = 1))
     }
     ;(shouldRender || hasVisibleIndicator || hasVisibleSolar) && requestFrame()
   }
@@ -638,9 +648,11 @@ export function createNasStatus({
       !isDisposed && hasVisibleAnimation() && !prefersReducedMotionNow() ? animationCadence.nextDelay(nowMs) : Infinity,
     dispose() {
       if (!isDisposed) {
-        ;(isDisposed = true), reducedMotionQuery?.removeEventListener?.('change', handleReducedMotionChange)
+        isDisposed = true
+        reducedMotionQuery?.removeEventListener?.('change', handleReducedMotionChange)
         for (const disposedEntry of meshesByBindingId.values()) releaseEntry(disposedEntry)
-        meshesByBindingId.clear(), planeGeometry.dispose()
+        meshesByBindingId.clear()
+        planeGeometry.dispose()
       }
     },
   }

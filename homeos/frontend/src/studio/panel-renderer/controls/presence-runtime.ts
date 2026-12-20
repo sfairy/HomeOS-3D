@@ -446,16 +446,18 @@ export function presenceHistoryBuckets(
     entries.push({
       timestamp: currentTimestamp!,
       state: resolveStateEntryOrEmpty(currentState),
-    }),
-    entries.sort((leftEntry, rightEntry) => leftEntry.timestamp - rightEntry.timestamp)
+    })
+  entries.sort((leftEntry, rightEntry) => leftEntry.timestamp - rightEntry.timestamp)
   const bucketStates: string[] = [],
     bucketCountClamped = Math.max(1, Math.min(288, Math.round(Number(bucketCount) || 48)))
   let entryIndex = 0,
     previousEntry: { timestamp: number; state: PresenceStateEntry } | null = null
   for (let bucketIndex = 0; bucketIndex < bucketCountClamped; bucketIndex += 1) {
     const bucketEndMs = windowStartMs + (windowMs * (bucketIndex + 1)) / bucketCountClamped
-    for (; entryIndex < entries.length && entries[entryIndex].timestamp <= bucketEndMs; )
-      (previousEntry = entries[entryIndex]), (entryIndex += 1)
+    for (; entryIndex < entries.length && entries[entryIndex].timestamp <= bucketEndMs; ) {
+      previousEntry = entries[entryIndex]
+      entryIndex += 1
+    }
     const entryAtBucket = previousEntry || entries[entryIndex] || null
     bucketStates.push(
       presenceSensorPresentation(entryAtBucket?.state, 'auto', {

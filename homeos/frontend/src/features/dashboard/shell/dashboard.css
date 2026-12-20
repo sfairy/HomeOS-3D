@@ -714,12 +714,8 @@
 /* 紧凑型部件：无预设类型统一回退到 registry 的 fallback 高度（内联 style 下发） */
 .widget-fixed--mediaMini,
 .widget-elastic,
-.widget-elastic--heroSwiper,
 .widget-elastic--homeClimateChart,
-.widget-elastic--homeEnvironment,
-.widget-elastic--switchGroup,
 .widget-elastic--systemTimeline,
-.widget-elastic--customHtml,
 .widget-compact {
   flex: none;
 }

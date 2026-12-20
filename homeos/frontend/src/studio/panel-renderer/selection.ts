@@ -1,4 +1,4 @@
-import { PanelRenderer } from './renderer'
+import type { PanelRenderer } from './renderer-types'
 import {
   airflowCanvasOffsetBounds,
   airflowLayerGeometry,
@@ -258,13 +258,13 @@ export function updateTitleButtonSelectionBounds(
       frameCenterY - frameHeight / 2 - frameStrokeWidth / 2,
       frameBarWidth + frameStrokeWidth,
       frameHeight + frameStrokeWidth,
-    ),
-      pushTitleBoundsRect(
-        frameCenterX + frameHalfSpacing - frameBarWidth - frameStrokeWidth / 2,
-        frameCenterY - frameHeight / 2 - frameStrokeWidth / 2,
-        frameBarWidth + frameStrokeWidth,
-        frameHeight + frameStrokeWidth,
-      )
+    )
+    pushTitleBoundsRect(
+      frameCenterX + frameHalfSpacing - frameBarWidth - frameStrokeWidth / 2,
+      frameCenterY - frameHeight / 2 - frameStrokeWidth / 2,
+      frameBarWidth + frameStrokeWidth,
+      frameHeight + frameStrokeWidth,
+    )
   }
   if (titleProperties.mainTextVisible !== false || isTitleHiddenContentClickable) {
     const titleMainElement = titleBoundsHostElement.querySelector(':scope > .hb-title-button .hb-title-button-main'),
@@ -473,10 +473,10 @@ export async function updateImageSelectionBounds(
       (await new Promise((imageLoadHandler) => {
         imageDisplayElement.addEventListener('load', imageLoadHandler, {
           once: true,
-        }),
-          imageDisplayElement.addEventListener('error', imageLoadHandler, {
-            once: true,
-          })
+        })
+        imageDisplayElement.addEventListener('error', imageLoadHandler, {
+          once: true,
+        })
       })),
     !imageBoundsHostElement.isConnected ||
       !imageBoundsElement.isConnected ||
@@ -582,8 +582,8 @@ export function syncAirflowLayerGeometry(
       height: airflowGroupRect.height + 'px',
       transform: 'rotate(' + airflowGroupRect.rotation + 'deg) scale(' + airflowGroupRect.scale + ')',
     }
-  Object.assign(airflowLayerTargetElement.style, airflowStyleRecord),
-    geometryOverlayElement && Object.assign(geometryOverlayElement.style, airflowStyleRecord)
+  Object.assign(airflowLayerTargetElement.style, airflowStyleRecord)
+  geometryOverlayElement && Object.assign(geometryOverlayElement.style, airflowStyleRecord)
 }
 export function appendEffectSelectionBounds(
   self: PanelRenderer,
@@ -592,27 +592,27 @@ export function appendEffectSelectionBounds(
 ) {
   if (!effectBoundsHostElement || !effectBoundsComponent || !effectBoundsHostElement.parentElement) return
   const effectSelectionOverlayElement = document.createElement('div')
-  ;(effectSelectionOverlayElement.className = 'hb-component-selection-overlay hb-effect-selection-overlay'),
-    (effectSelectionOverlayElement.dataset.selectionFor = effectBoundsComponent.id),
-    Object.assign(effectSelectionOverlayElement.style, {
-      left: effectBoundsHostElement.style.left,
-      top: effectBoundsHostElement.style.top,
-      width: effectBoundsHostElement.style.width,
-      height: effectBoundsHostElement.style.height,
-      transform: effectBoundsHostElement.style.transform,
-      pointerEvents: 'none',
-    })
+  effectSelectionOverlayElement.className = 'hb-component-selection-overlay hb-effect-selection-overlay'
+  effectSelectionOverlayElement.dataset.selectionFor = effectBoundsComponent.id
+  Object.assign(effectSelectionOverlayElement.style, {
+    left: effectBoundsHostElement.style.left,
+    top: effectBoundsHostElement.style.top,
+    width: effectBoundsHostElement.style.width,
+    height: effectBoundsHostElement.style.height,
+    transform: effectBoundsHostElement.style.transform,
+    pointerEvents: 'none',
+  })
   const effectBoundsElement = domElement(document, 'div', 'hb-selection-bounds hb-effect-selection-bounds')
   for (const cornerPositionName of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
     const effectCornerMarkerElement = document.createElement('i')
-    ;(effectCornerMarkerElement.className = 'hb-corner-marker hb-corner-' + cornerPositionName),
-      effectCornerMarkerElement.setAttribute('aria-hidden', 'true'),
-      effectBoundsElement.append(effectCornerMarkerElement)
+    effectCornerMarkerElement.className = 'hb-corner-marker hb-corner-' + cornerPositionName
+    effectCornerMarkerElement.setAttribute('aria-hidden', 'true')
+    effectBoundsElement.append(effectCornerMarkerElement)
   }
-  effectSelectionOverlayElement.append(effectBoundsElement),
-    effectBoundsHostElement.parentElement.append(effectSelectionOverlayElement),
-    self.componentSelectionOverlays.set(effectBoundsComponent.id, effectSelectionOverlayElement),
-    self.updateTransformHandleScale(effectBoundsHostElement, effectBoundsComponent, effectBoundsElement)
+  effectSelectionOverlayElement.append(effectBoundsElement)
+  effectBoundsHostElement.parentElement.append(effectSelectionOverlayElement)
+  self.componentSelectionOverlays.set(effectBoundsComponent.id, effectSelectionOverlayElement)
+  self.updateTransformHandleScale(effectBoundsHostElement, effectBoundsComponent, effectBoundsElement)
 }
 export function syncComponentSelectionOverlay(self: PanelRenderer, overlayComponentId: any) {
   const syncedOverlayElement = self.componentSelectionOverlays.get(overlayComponentId),
@@ -640,52 +640,63 @@ export function appendTransformHandles(
   const transformSelectionBoundsElement = domElement(document, 'div', 'hb-selection-bounds')
   for (const boundsCornerName of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
     const boundsCornerMarkerElement = document.createElement('i')
-    ;(boundsCornerMarkerElement.className = 'hb-corner-marker hb-corner-' + boundsCornerName),
-      boundsCornerMarkerElement.setAttribute('aria-hidden', 'true'),
-      transformSelectionBoundsElement.append(boundsCornerMarkerElement)
+    boundsCornerMarkerElement.className = 'hb-corner-marker hb-corner-' + boundsCornerName
+    boundsCornerMarkerElement.setAttribute('aria-hidden', 'true')
+    transformSelectionBoundsElement.append(boundsCornerMarkerElement)
   }
   if (shouldAddResizeHandle && handleComponentRecord.properties?.layoutMode !== 'fill') {
     const resizeHandleElement = document.createElement('button')
-    ;(resizeHandleElement.type = 'button'),
-      (resizeHandleElement.className = 'hb-transform-handle hb-resize-handle'),
-      (resizeHandleElement.title = '拖动缩放'),
-      resizeHandleElement.addEventListener('pointerdown', (resizeHandleEvent) =>
-        self.startComponentScale(
-          resizeHandleEvent,
-          handleComponentRecord,
-          handleHostElement,
-          transformSelectionBoundsElement,
-        ),
-      )
+    resizeHandleElement.type = 'button'
+    resizeHandleElement.className = 'hb-transform-handle hb-resize-handle'
+    resizeHandleElement.title = '拖动缩放'
+    resizeHandleElement.addEventListener('pointerdown', (resizeHandleEvent) =>
+      self.startComponentScale(
+        resizeHandleEvent,
+        handleComponentRecord,
+        handleHostElement,
+        transformSelectionBoundsElement,
+      ),
+    )
     const rotateHandleElement = document.createElement('button')
-    ;(rotateHandleElement.type = 'button'),
-      (rotateHandleElement.className = 'hb-transform-handle hb-rotate-handle'),
-      (rotateHandleElement.title = '拖动旋转'),
-      rotateHandleElement.addEventListener('pointerdown', (rotateHandleEvent) =>
-        self.startComponentRotate(
-          rotateHandleEvent,
-          handleComponentRecord,
-          handleHostElement,
-          transformSelectionBoundsElement,
-        ),
+    rotateHandleElement.type = 'button'
+    rotateHandleElement.className = 'hb-transform-handle hb-rotate-handle'
+    rotateHandleElement.title = '拖动旋转'
+    rotateHandleElement.addEventListener('pointerdown', (rotateHandleEvent) =>
+      self.startComponentRotate(
+        rotateHandleEvent,
+        handleComponentRecord,
+        handleHostElement,
+        transformSelectionBoundsElement,
       ),
-      transformSelectionBoundsElement.append(resizeHandleElement, rotateHandleElement)
+    )
+    transformSelectionBoundsElement.append(resizeHandleElement, rotateHandleElement)
   }
-  handleTargetElement.append(transformSelectionBoundsElement),
-    handleComponentRecord.type === 'light-statistics' &&
-      handleTargetElement.classList?.contains('hb-light-statistics-selection-overlay') &&
-      transformSelectionBoundsElement.addEventListener('pointerdown', (boundsPointerEvent) =>
-        self.startComponentMove(
-          boundsPointerEvent,
-          handleComponentRecord,
-          handleHostElement,
-          transformSelectionBoundsElement,
-        ),
+  handleTargetElement.append(transformSelectionBoundsElement)
+  handleComponentRecord.type === 'light-statistics' &&
+    handleTargetElement.classList?.contains('hb-light-statistics-selection-overlay') &&
+    transformSelectionBoundsElement.addEventListener('pointerdown', (boundsPointerEvent) =>
+      self.startComponentMove(
+        boundsPointerEvent,
+        handleComponentRecord,
+        handleHostElement,
+        transformSelectionBoundsElement,
       ),
-    self.updateImageSelectionBounds(handleHostElement, handleComponentRecord, transformSelectionBoundsElement),
-    self.updateTextSelectionBounds(handleHostElement, handleComponentRecord, transformSelectionBoundsElement),
-    self.updateTitleButtonSelectionBounds(handleHostElement, handleComponentRecord, transformSelectionBoundsElement),
-    self.updateDeviceButtonSelectionBounds(handleHostElement, handleComponentRecord, transformSelectionBoundsElement)
+    )
+  updateSelectionBoundsGeometry(self, handleHostElement, handleComponentRecord, transformSelectionBoundsElement)
+}
+
+/** 拖拽/旋转/缩放预览期间只刷新既有选中边框的几何，不重建 DOM 与鼠标监听。 */
+export function updateSelectionBoundsGeometry(
+  self: PanelRenderer,
+  handleHostElement: any,
+  handleComponentRecord: any,
+  transformSelectionBoundsElement: any,
+) {
+  if (!handleHostElement || !handleComponentRecord || !transformSelectionBoundsElement) return
+  self.updateImageSelectionBounds(handleHostElement, handleComponentRecord, transformSelectionBoundsElement)
+  self.updateTextSelectionBounds(handleHostElement, handleComponentRecord, transformSelectionBoundsElement)
+  self.updateTitleButtonSelectionBounds(handleHostElement, handleComponentRecord, transformSelectionBoundsElement)
+  self.updateDeviceButtonSelectionBounds(handleHostElement, handleComponentRecord, transformSelectionBoundsElement)
   const lightStatisticsSelectionBounds2 = self.updateLightStatisticsSelectionBounds(
     handleHostElement,
     handleComponentRecord,
@@ -698,20 +709,21 @@ export function appendTransformHandles(
       top: '0',
       width: '100%',
       height: '100%',
-    }),
-    self.updateAirConditionerButtonSelectionBounds(
-      handleHostElement,
-      handleComponentRecord,
-      transformSelectionBoundsElement,
-    ),
-    self.updateTransformHandleScale(handleHostElement, handleComponentRecord, transformSelectionBoundsElement)
+    })
+  self.updateAirConditionerButtonSelectionBounds(
+    handleHostElement,
+    handleComponentRecord,
+    transformSelectionBoundsElement,
+  )
+  self.updateTransformHandleScale(handleHostElement, handleComponentRecord, transformSelectionBoundsElement)
 }
 export function withSelectionMeasurementHost(self: PanelRenderer, measurementRootElement: any, measurementTask: any) {
   const hiddenElements: any[] = []
   let walkedElement = measurementRootElement
-  for (; walkedElement && walkedElement !== self.canvas; )
-    walkedElement.hidden && (hiddenElements.push(walkedElement), (walkedElement.hidden = false)),
-      (walkedElement = walkedElement.parentElement)
+  for (; walkedElement && walkedElement !== self.canvas; ) {
+    walkedElement.hidden && (hiddenElements.push(walkedElement), (walkedElement.hidden = false))
+    walkedElement = walkedElement.parentElement
+  }
   try {
     return measurementTask()
   } finally {
@@ -731,11 +743,12 @@ export function selectionElementBox(_self: PanelRenderer, boxElement: any, boxSt
     boxOffsetY = 0,
     walkedBoxElement = boxElement
   const visitedElementSet = new Set()
-  for (; walkedBoxElement && walkedBoxElement !== boxStopElement && !visitedElementSet.has(walkedBoxElement); )
-    visitedElementSet.add(walkedBoxElement),
-      (boxOffsetX += Number(walkedBoxElement.offsetLeft || 0)),
-      (boxOffsetY += Number(walkedBoxElement.offsetTop || 0)),
-      (walkedBoxElement = walkedBoxElement.offsetParent || walkedBoxElement.parentElement)
+  for (; walkedBoxElement && walkedBoxElement !== boxStopElement && !visitedElementSet.has(walkedBoxElement); ) {
+    visitedElementSet.add(walkedBoxElement)
+    boxOffsetX += Number(walkedBoxElement.offsetLeft || 0)
+    boxOffsetY += Number(walkedBoxElement.offsetTop || 0)
+    walkedBoxElement = walkedBoxElement.offsetParent || walkedBoxElement.parentElement
+  }
   const elementRect = boxElement.getBoundingClientRect?.(),
     elementWidth = Number(boxElement.offsetWidth || elementRect?.width || 0),
     elementHeight = Number(boxElement.offsetHeight || elementRect?.height || 0)
@@ -783,14 +796,14 @@ export function updateDoorWindowPerspectiveHandles(
       [0, 1, 2, 3]
         .map((cornerIndex) => cornerCoordinates[cornerIndex * 2] + ',' + cornerCoordinates[cornerIndex * 2 + 1])
         .join(' '),
-    ),
-    perspectiveBoundsElement
-      .querySelectorAll('.hb-door-window-perspective-handle')
-      .forEach((perspectiveHandleElement: any) => {
-        const handleCornerIndex = Number(perspectiveHandleElement.dataset.perspectiveCornerIndex || 0)
-        ;(perspectiveHandleElement.style.left = cornerCoordinates[handleCornerIndex * 2] * 100 + '%'),
-          (perspectiveHandleElement.style.top = cornerCoordinates[handleCornerIndex * 2 + 1] * 100 + '%')
-      })
+    )
+  perspectiveBoundsElement
+    .querySelectorAll('.hb-door-window-perspective-handle')
+    .forEach((perspectiveHandleElement: any) => {
+      const handleCornerIndex = Number(perspectiveHandleElement.dataset.perspectiveCornerIndex || 0)
+      ;(perspectiveHandleElement.style.left = cornerCoordinates[handleCornerIndex * 2] * 100 + '%'),
+        (perspectiveHandleElement.style.top = cornerCoordinates[handleCornerIndex * 2 + 1] * 100 + '%')
+    })
 }
 export function appendDoorWindowPerspectiveHandles(
   self: PanelRenderer,
@@ -808,33 +821,33 @@ export function appendDoorWindowPerspectiveHandles(
     doorWindowPerspectiveBoundsElement = document.createElement('div')
   doorWindowPerspectiveBoundsElement.className = 'hb-selection-bounds hb-door-window-perspective-bounds'
   const elementNS = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  elementNS.classList.add('hb-door-window-perspective-guide'),
-    elementNS.setAttribute('viewBox', '0 0 1 1'),
-    elementNS.setAttribute('preserveAspectRatio', 'none'),
-    elementNS.append(document.createElementNS('http://www.w3.org/2000/svg', 'polygon')),
-    doorWindowPerspectiveBoundsElement.append(elementNS)
+  elementNS.classList.add('hb-door-window-perspective-guide')
+  elementNS.setAttribute('viewBox', '0 0 1 1')
+  elementNS.setAttribute('preserveAspectRatio', 'none')
+  elementNS.append(document.createElementNS('http://www.w3.org/2000/svg', 'polygon'))
+  doorWindowPerspectiveBoundsElement.append(elementNS)
   const cornerLabels = ['左上角', '右上角', '右下角', '左下角']
   for (let cornerOffsetIndex = 0; cornerOffsetIndex < 4; cornerOffsetIndex += 1) {
     const perspectiveCornerHandleElement = document.createElement('button')
-    ;(perspectiveCornerHandleElement.type = 'button'),
-      (perspectiveCornerHandleElement.className = 'hb-door-window-perspective-handle'),
-      (perspectiveCornerHandleElement.dataset.perspectiveCornerIndex = String(cornerOffsetIndex)),
-      (perspectiveCornerHandleElement.title = '拖动' + cornerLabels[cornerOffsetIndex] + '调整透视'),
-      perspectiveCornerHandleElement.setAttribute('aria-label', perspectiveCornerHandleElement.title),
-      perspectiveCornerHandleElement.addEventListener('pointerdown', (cornerHandleEvent) =>
-        self.startDoorWindowPerspective(
-          cornerHandleEvent,
-          doorWindowHandleComponent,
-          doorWindowHandleHost,
-          doorWindowPerspectiveBoundsElement,
-          cornerOffsetIndex,
-        ),
+    perspectiveCornerHandleElement.type = 'button'
+    perspectiveCornerHandleElement.className = 'hb-door-window-perspective-handle'
+    perspectiveCornerHandleElement.dataset.perspectiveCornerIndex = String(cornerOffsetIndex)
+    perspectiveCornerHandleElement.title = '拖动' + cornerLabels[cornerOffsetIndex] + '调整透视'
+    perspectiveCornerHandleElement.setAttribute('aria-label', perspectiveCornerHandleElement.title)
+    perspectiveCornerHandleElement.addEventListener('pointerdown', (cornerHandleEvent) =>
+      self.startDoorWindowPerspective(
+        cornerHandleEvent,
+        doorWindowHandleComponent,
+        doorWindowHandleHost,
+        doorWindowPerspectiveBoundsElement,
+        cornerOffsetIndex,
       ),
-      doorWindowPerspectiveBoundsElement.append(perspectiveCornerHandleElement)
+    )
+    doorWindowPerspectiveBoundsElement.append(perspectiveCornerHandleElement)
   }
-  doorWindowHandleTargetElement.append(doorWindowPerspectiveBoundsElement),
-    self.updateDoorWindowPerspectiveHandles(doorWindowPerspectiveBoundsElement, doorWindowCorners),
-    self.updateTransformHandleScale(doorWindowHandleHost, doorWindowHandleComponent, doorWindowPerspectiveBoundsElement)
+  doorWindowHandleTargetElement.append(doorWindowPerspectiveBoundsElement)
+  self.updateDoorWindowPerspectiveHandles(doorWindowPerspectiveBoundsElement, doorWindowCorners)
+  self.updateTransformHandleScale(doorWindowHandleHost, doorWindowHandleComponent, doorWindowPerspectiveBoundsElement)
 }
 export function updateAirflowHandleScale(
   self: PanelRenderer,
@@ -846,8 +859,8 @@ export function updateAirflowHandleScale(
     airflowScaleValue = Math.max(0.01, Math.min(5, Number(airflowScaleComponent.properties?.airflowScale || 1))),
     airflowParentScale = self.componentParentTransform(airflowScaleComponent.id).scale,
     airflowUiScale = 1 / Math.max(0.001, airflowAppliedMinScale * airflowScaleValue * airflowParentScale)
-  airflowScaleLayerElement.style.setProperty('--hb-ui-scale', String(airflowUiScale)),
-    airflowScaleLayerElement.style.setProperty('--hb-handle-outset', 30 * airflowUiScale + 'px')
+  airflowScaleLayerElement.style.setProperty('--hb-ui-scale', String(airflowUiScale))
+  airflowScaleLayerElement.style.setProperty('--hb-handle-outset', 30 * airflowUiScale + 'px')
   const airflowHandleRect = airflowScaleLayerElement.getBoundingClientRect()
   airflowScaleLayerElement.classList.toggle(
     'handles-outside',
@@ -874,8 +887,25 @@ export function updateTransformHandleScale(
 
   syncInteraction3dUiScale(transformHandleHostElement)
   if (!transformBoundsElement) return
-  transformBoundsElement.style.setProperty('--hb-ui-scale', String(handleUiScale)),
-    transformBoundsElement.style.setProperty('--hb-handle-outset', 30 * handleUiScale + 'px')
+  transformBoundsElement.style.setProperty('--hb-ui-scale', String(handleUiScale))
+  transformBoundsElement.style.setProperty('--hb-handle-outset', 30 * handleUiScale + 'px')
+  // 拖动/旋转时只改 left/top/rotation，边界尺寸不变；用几何签名命中缓存，避免每次 pointermove 触发同步布局。
+  const boundsScaleKey = [
+    handleUiScale,
+    self.appliedScaleX || 1,
+    self.appliedScaleY || 1,
+    transformBoundsElement.style.left,
+    transformBoundsElement.style.top,
+    transformBoundsElement.style.width,
+    transformBoundsElement.style.height,
+    transformBoundsElement.style.transform,
+    transformHandleHostElement.style.width,
+    transformHandleHostElement.style.height,
+    transformHandleHostElement.style.transform,
+  ].join('|')
+  const cachedScaleKey = (transformBoundsElement as any).__hbBoundsScaleKey
+  if (cachedScaleKey === boundsScaleKey) return
+  ;(transformBoundsElement as any).__hbBoundsScaleKey = boundsScaleKey
   const transformBoundsRect = transformBoundsElement.getBoundingClientRect()
   transformBoundsElement.classList.toggle(
     'handles-outside',
@@ -890,7 +920,8 @@ export function startComponentsScale(
   selectionBounds: any,
   measurementHostElement: any,
 ) {
-  scalePointerEvent.preventDefault(), scalePointerEvent.stopPropagation()
+  scalePointerEvent.preventDefault()
+  scalePointerEvent.stopPropagation()
   const hostBoundingRect = measurementHostElement.getBoundingClientRect(),
     hostCenterX = hostBoundingRect.left + hostBoundingRect.width / 2,
     hostCenterY = hostBoundingRect.top + hostBoundingRect.height / 2,
@@ -922,44 +953,44 @@ export function startComponentsScale(
   scalePointerEvent.currentTarget.setPointerCapture(pointerId)
   const scaleFrame = createPointerFrameController<any>((scaleMoveEvent) => {
       const hypot = Math.hypot(scaleMoveEvent.clientX - hostCenterX, scaleMoveEvent.clientY - hostCenterY)
-      ;(appliedScaleFactor = Math.max(minScaleFactor, Math.min(maxScaleFactor, hypot / initialPointerDistance))),
-        (transformPreviewEntries = scaledEntries.map((scaledEntry: any) => {
-          const previewCenterX = groupCenterX + (scaledEntry.centerX - groupCenterX) * appliedScaleFactor,
-            previewCenterY = groupCenterY + (scaledEntry.centerY - groupCenterY) * appliedScaleFactor,
-            previewScale = scaledEntry.scale * appliedScaleFactor,
-            previewX = previewCenterX - scaledEntry.width / 2,
-            previewY = previewCenterY - scaledEntry.height / 2
-          return (
-            (scaledEntry.component.position = {
-              ...(scaledEntry.component.position || {}),
-              x: previewX,
-              y: previewY,
-            }),
-            (scaledEntry.component.style = {
-              ...(scaledEntry.component.style || {}),
-              scale: previewScale,
-            }),
-            (scaledEntry.host.style.translate = ''),
-            (scaledEntry.host.style.left = previewX + 'px'),
-            (scaledEntry.host.style.top = previewY + 'px'),
-            (scaledEntry.host.style.transform =
-              'rotate(' + Number(scaledEntry.component.position?.rotation || 0) + 'deg) scale(' + previewScale + ')'),
-            {
-              componentId: scaledEntry.component.id,
-              x: previewX,
-              y: previewY,
-              scale: previewScale,
-            }
-          )
-        })),
-        Object.assign(measurementHostElement.style, {
-          left: groupCenterX + (selectionBounds.left - groupCenterX) * appliedScaleFactor + 'px',
-          top: groupCenterY + (selectionBounds.top - groupCenterY) * appliedScaleFactor + 'px',
-          width: Math.max(1, (selectionBounds.right - selectionBounds.left) * appliedScaleFactor) + 'px',
-          height: Math.max(1, (selectionBounds.bottom - selectionBounds.top) * appliedScaleFactor) + 'px',
-        }),
-        self.updateMultiSelectionHandleScale(measurementHostElement),
-        self.options.onComponentsTransformPreview?.(transformPreviewEntries, self.selectedComponentId)
+      appliedScaleFactor = Math.max(minScaleFactor, Math.min(maxScaleFactor, hypot / initialPointerDistance))
+      transformPreviewEntries = scaledEntries.map((scaledEntry: any) => {
+        const previewCenterX = groupCenterX + (scaledEntry.centerX - groupCenterX) * appliedScaleFactor,
+          previewCenterY = groupCenterY + (scaledEntry.centerY - groupCenterY) * appliedScaleFactor,
+          previewScale = scaledEntry.scale * appliedScaleFactor,
+          previewX = previewCenterX - scaledEntry.width / 2,
+          previewY = previewCenterY - scaledEntry.height / 2
+        return (
+          (scaledEntry.component.position = {
+            ...(scaledEntry.component.position || {}),
+            x: previewX,
+            y: previewY,
+          }),
+          (scaledEntry.component.style = {
+            ...(scaledEntry.component.style || {}),
+            scale: previewScale,
+          }),
+          (scaledEntry.host.style.translate = ''),
+          (scaledEntry.host.style.left = previewX + 'px'),
+          (scaledEntry.host.style.top = previewY + 'px'),
+          (scaledEntry.host.style.transform =
+            'rotate(' + Number(scaledEntry.component.position?.rotation || 0) + 'deg) scale(' + previewScale + ')'),
+          {
+            componentId: scaledEntry.component.id,
+            x: previewX,
+            y: previewY,
+            scale: previewScale,
+          }
+        )
+      })
+      Object.assign(measurementHostElement.style, {
+        left: groupCenterX + (selectionBounds.left - groupCenterX) * appliedScaleFactor + 'px',
+        top: groupCenterY + (selectionBounds.top - groupCenterY) * appliedScaleFactor + 'px',
+        width: Math.max(1, (selectionBounds.right - selectionBounds.left) * appliedScaleFactor) + 'px',
+        height: Math.max(1, (selectionBounds.bottom - selectionBounds.top) * appliedScaleFactor) + 'px',
+      })
+      self.updateMultiSelectionHandleScale(measurementHostElement)
+      self.options.onComponentsTransformPreview?.(transformPreviewEntries, self.selectedComponentId)
     }),
     scaleMoveHandler = (scaleMoveEvent: any) => {
       if (scaleMoveEvent.pointerId !== pointerId) return
@@ -976,10 +1007,10 @@ export function startComponentsScale(
       if (appliedScaleFactor !== 1 && transformPreviewEntries.length)
         self.options.onComponentsTransform?.(transformPreviewEntries, self.selectedComponentId)
     }
-  window.addEventListener('pointermove', scaleMoveHandler, true),
-    window.addEventListener('pointerup', scaleEndHandler, true),
-    window.addEventListener('pointercancel', scaleEndHandler, true),
-    window.addEventListener('blur', scaleEndHandler)
+  window.addEventListener('pointermove', scaleMoveHandler, true)
+  window.addEventListener('pointerup', scaleEndHandler, true)
+  window.addEventListener('pointercancel', scaleEndHandler, true)
+  window.addEventListener('blur', scaleEndHandler)
 }
 export function startComponentsRotate(
   self: PanelRenderer,
@@ -988,7 +1019,8 @@ export function startComponentsRotate(
   rotationBounds: any,
   rotationHostElement: any,
 ) {
-  airflowComponentRotateEvent.preventDefault(), airflowComponentRotateEvent.stopPropagation()
+  airflowComponentRotateEvent.preventDefault()
+  airflowComponentRotateEvent.stopPropagation()
   const rotationHostRect = rotationHostElement.getBoundingClientRect(),
     rotationCenterX = rotationHostRect.left + rotationHostRect.width / 2,
     rotationCenterY = rotationHostRect.top + rotationHostRect.height / 2,
@@ -1023,15 +1055,15 @@ export function startComponentsRotate(
         rotateMoveEvent.clientX - rotationCenterX,
       )
       let angleDelta = currentAngle - startAngle
-      angleDelta > Math.PI ? (angleDelta -= Math.PI * 2) : angleDelta < -Math.PI && (angleDelta += Math.PI * 2),
-        (totalRotationDeg += (angleDelta * 180) / Math.PI),
-        (startAngle = currentAngle),
-        (rotatedPreviewEntries = rotateMultiSelectionTransforms(
-          rotatableEntries,
-          rotationBoundsCenterX,
-          rotationBoundsCenterY,
-          totalRotationDeg,
-        ))
+      angleDelta > Math.PI ? (angleDelta -= Math.PI * 2) : angleDelta < -Math.PI && (angleDelta += Math.PI * 2)
+      totalRotationDeg += (angleDelta * 180) / Math.PI
+      startAngle = currentAngle
+      rotatedPreviewEntries = rotateMultiSelectionTransforms(
+        rotatableEntries,
+        rotationBoundsCenterX,
+        rotationBoundsCenterY,
+        totalRotationDeg,
+      )
       for (const rotatedPreviewEntry of rotatedPreviewEntries) {
         const rotatedComponentRecord = rotatableEntries.find(
           (rotationMatchEntry: any) => rotationMatchEntry.componentId === rotatedPreviewEntry.componentId,
@@ -1052,9 +1084,9 @@ export function startComponentsRotate(
             Number(rotatedComponentRecord.component.style?.scale || 1) +
             ')'))
       }
-      ;(rotationHostElement.style.transform = 'rotate(' + totalRotationDeg + 'deg)'),
-        (rotationHostElement.style.transformOrigin = 'center center'),
-        self.options.onComponentsTransformPreview?.(rotatedPreviewEntries, self.selectedComponentId)
+      rotationHostElement.style.transform = 'rotate(' + totalRotationDeg + 'deg)'
+      rotationHostElement.style.transformOrigin = 'center center'
+      self.options.onComponentsTransformPreview?.(rotatedPreviewEntries, self.selectedComponentId)
     }),
     rotateMoveHandler = (rotateMoveEvent: any) => {
       if (rotateMoveEvent.pointerId !== rotatePointerId) return
@@ -1071,10 +1103,10 @@ export function startComponentsRotate(
       if (totalRotationDeg !== 0 && rotatedPreviewEntries.length)
         self.options.onComponentsTransform?.(rotatedPreviewEntries, self.selectedComponentId)
     }
-  window.addEventListener('pointermove', rotateMoveHandler, true),
-    window.addEventListener('pointerup', rotateEndHandler, true),
-    window.addEventListener('pointercancel', rotateEndHandler, true),
-    window.addEventListener('blur', rotateEndHandler)
+  window.addEventListener('pointermove', rotateMoveHandler, true)
+  window.addEventListener('pointerup', rotateEndHandler, true)
+  window.addEventListener('pointercancel', rotateEndHandler, true)
+  window.addEventListener('blur', rotateEndHandler)
 }
 export function startComponentMove(
   self: PanelRenderer,
@@ -1103,7 +1135,8 @@ export function startComponentMove(
     self.options.onSelectionChange?.([...self.selectedComponentIds], self.selectedComponentId)
     self.setSelectedComponents([...self.selectedComponentIds], self.selectedComponentId)
   }
-  movePointerEvent.preventDefault(), movePointerEvent.stopPropagation()
+  movePointerEvent.preventDefault()
+  movePointerEvent.stopPropagation()
   const clientX = movePointerEvent.clientX,
     clientY = movePointerEvent.clientY,
     draggableEntries = [...self.selectedComponentIds]
@@ -1173,11 +1206,11 @@ export function startComponentMove(
     dragDirection = '',
     hasDragCommitted = false
   const dragPointerId = movePointerEvent.pointerId
-  pointerTargetElement.setPointerCapture(dragPointerId),
-    draggableEntries.forEach((movingHostEntry) => {
-      movingHostEntry.host.classList.add('moving')
-      movingHostEntry.host.style.willChange = 'transform'
-    })
+  pointerTargetElement.setPointerCapture(dragPointerId)
+  draggableEntries.forEach((movingHostEntry) => {
+    movingHostEntry.host.classList.add('moving')
+    movingHostEntry.host.style.willChange = 'transform'
+  })
   const dragFrame = createPointerFrameController<any>((dragMoveEvent) => {
       !hasGestureStarted &&
         isPrimaryModifierPressed(dragMoveEvent) &&
@@ -1186,7 +1219,7 @@ export function startComponentMove(
         dragDeltaY = dragMoveEvent.clientY - clientY
       if (hasGestureStarted && !hasDuplicatedComponents) {
         if (Math.hypot(dragDeltaX, dragDeltaY) < 3) return
-        ;(duplicatedEntries = draggableEntries.map((duplicateSourceEntry) => {
+        duplicatedEntries = draggableEntries.map((duplicateSourceEntry) => {
           const copiedComponent = assignComponentIdentifiers(structuredClone(duplicateSourceEntry.component))
           return (
             (copiedComponent.position = {
@@ -1199,26 +1232,26 @@ export function startComponentMove(
               copiedComponent: copiedComponent,
             }
           )
-        })),
-          (draggedEntries = duplicatedEntries.map((duplicatedEntry: any, duplicatedIndex: any) => ({
-            component: duplicatedEntry.copiedComponent,
-            host: self.componentHosts.get(duplicatedEntry.copiedComponent.id),
-            initialX: draggableEntries[duplicatedIndex].initialX,
-            initialY: draggableEntries[duplicatedIndex].initialY,
-            width: draggableEntries[duplicatedIndex].width,
-            height: draggableEntries[duplicatedIndex].height,
-            parentId: draggableEntries[duplicatedIndex].parentId,
-            parentTransform: draggableEntries[duplicatedIndex].parentTransform,
-          }))),
-          (primaryDraggedComponentId =
-            duplicatedEntries.find(
-              (duplicateMatchEntry: any) => duplicateMatchEntry.sourceComponentId === moveComponentRecord.id,
-            )?.copiedComponent.id || duplicatedEntries[0]?.copiedComponent.id),
-          (hasDuplicatedComponents = true),
-          draggableEntries.forEach((draggedSourceEntry) => draggedSourceEntry.host.classList.remove('moving')),
-          draggedEntries.forEach((duplicatedEntryItem) => duplicatedEntryItem.host?.classList.add('moving')),
-          (self.selectedComponentId = primaryDraggedComponentId),
-          (self.selectedComponentIds = new Set(draggedEntries.map((selectedEntry) => selectedEntry.component.id)))
+        })
+        draggedEntries = duplicatedEntries.map((duplicatedEntry: any, duplicatedIndex: any) => ({
+          component: duplicatedEntry.copiedComponent,
+          host: self.componentHosts.get(duplicatedEntry.copiedComponent.id),
+          initialX: draggableEntries[duplicatedIndex].initialX,
+          initialY: draggableEntries[duplicatedIndex].initialY,
+          width: draggableEntries[duplicatedIndex].width,
+          height: draggableEntries[duplicatedIndex].height,
+          parentId: draggableEntries[duplicatedIndex].parentId,
+          parentTransform: draggableEntries[duplicatedIndex].parentTransform,
+        }))
+        primaryDraggedComponentId =
+          duplicatedEntries.find(
+            (duplicateMatchEntry: any) => duplicateMatchEntry.sourceComponentId === moveComponentRecord.id,
+          )?.copiedComponent.id || duplicatedEntries[0]?.copiedComponent.id
+        hasDuplicatedComponents = true
+        draggableEntries.forEach((draggedSourceEntry) => draggedSourceEntry.host.classList.remove('moving'))
+        draggedEntries.forEach((duplicatedEntryItem) => duplicatedEntryItem.host?.classList.add('moving'))
+        self.selectedComponentId = primaryDraggedComponentId
+        self.selectedComponentIds = new Set(draggedEntries.map((selectedEntry) => selectedEntry.component.id))
       }
       dragMoveEvent.shiftKey
         ? (!dragDirection &&
@@ -1234,22 +1267,22 @@ export function startComponentMove(
             (primaryCandidateEntry) => primaryCandidateEntry.component.id === moveComponentRecord.id,
           ) || draggableEntries[0],
         localDelta = groupedComponentLocalDelta(dragLocalDeltaX, dragLocalDeltaY, primaryDragEntry.parentTransform)
-      ;(nextPositionX = initialPositionX + localDelta.x),
-        (nextPositionY = initialPositionY + localDelta.y),
-        isOptimisticToggled &&
-          ((nextAirflowOffsetX =
-            airflowOffsetX - (localDelta.x / Math.max(1, Number(moveComponentRecord.position?.width || 100))) * 100),
-          (nextAirflowOffsetY =
-            airflowOffsetY - (localDelta.y / Math.max(1, Number(moveComponentRecord.position?.height || 100))) * 100),
-          (moveComponentRecord.properties = {
-            ...(moveComponentRecord.properties || {}),
-            airflowOffsetX: nextAirflowOffsetX,
-            airflowOffsetY: nextAirflowOffsetY,
-          }),
-          self.options.onComponentPropertiesPreview?.(moveComponentRecord.id, {
-            airflowOffsetX: nextAirflowOffsetX,
-            airflowOffsetY: nextAirflowOffsetY,
-          }))
+      nextPositionX = initialPositionX + localDelta.x
+      nextPositionY = initialPositionY + localDelta.y
+      isOptimisticToggled &&
+        ((nextAirflowOffsetX =
+          airflowOffsetX - (localDelta.x / Math.max(1, Number(moveComponentRecord.position?.width || 100))) * 100),
+        (nextAirflowOffsetY =
+          airflowOffsetY - (localDelta.y / Math.max(1, Number(moveComponentRecord.position?.height || 100))) * 100),
+        (moveComponentRecord.properties = {
+          ...(moveComponentRecord.properties || {}),
+          airflowOffsetX: nextAirflowOffsetX,
+          airflowOffsetY: nextAirflowOffsetY,
+        }),
+        self.options.onComponentPropertiesPreview?.(moveComponentRecord.id, {
+          airflowOffsetX: nextAirflowOffsetX,
+          airflowOffsetY: nextAirflowOffsetY,
+        }))
       const dragResultEntries = draggedEntries.map((dragResultEntry) => {
         const entryLocalDelta = groupedComponentLocalDelta(
           dragLocalDeltaX,
@@ -1339,7 +1372,7 @@ export function startComponentMove(
         window.removeEventListener('blur', dragEndHandler),
         nextPositionX !== initialPositionX || nextPositionY !== initialPositionY)
       ) {
-        if (hasDuplicatedComponents)
+        if (hasDuplicatedComponents) {
           draggedEntries.forEach((committedEntry) => {
             const committedTransformRecord = dragTransforms.find(
               (committedMatchEntry) => committedMatchEntry.componentId === committedEntry.component.id,
@@ -1349,9 +1382,9 @@ export function startComponentMove(
               x: committedTransformRecord?.x ?? committedEntry.initialX,
               y: committedTransformRecord?.y ?? committedEntry.initialY,
             }
-          }),
-            self.options.onComponentsDuplicate?.(duplicatedEntries, moveComponentRecord.id, primaryDraggedComponentId)
-        else {
+          })
+          self.options.onComponentsDuplicate?.(duplicatedEntries, moveComponentRecord.id, primaryDraggedComponentId)
+        } else {
           if (draggableEntries.length > 1) {
             const finalTransforms = dragTransforms.map((finalTransformRecord) => {
               const finalDragEntry = draggableEntries.find(
@@ -1368,29 +1401,30 @@ export function startComponentMove(
               )
             })
             self.options.onComponentsTransform?.(finalTransforms, moveComponentRecord.id)
-          } else
-            (moveComponentRecord.position = {
+          } else {
+            moveComponentRecord.position = {
               ...(moveComponentRecord.position || {}),
               x: nextPositionX,
               y: nextPositionY,
-            }),
-              self.options.onComponentTransform?.(moveComponentRecord.id, {
-                x: nextPositionX,
-                y: nextPositionY,
-                ...(isOptimisticToggled
-                  ? {
-                      airflowOffsetX: nextAirflowOffsetX,
-                      airflowOffsetY: nextAirflowOffsetY,
-                    }
-                  : {}),
-              })
+            }
+            self.options.onComponentTransform?.(moveComponentRecord.id, {
+              x: nextPositionX,
+              y: nextPositionY,
+              ...(isOptimisticToggled
+                ? {
+                    airflowOffsetX: nextAirflowOffsetX,
+                    airflowOffsetY: nextAirflowOffsetY,
+                  }
+                : {}),
+            })
+          }
         }
       }
     }
-  window.addEventListener('pointermove', dragMoveHandler, true),
-    window.addEventListener('pointerup', dragEndHandler, true),
-    window.addEventListener('pointercancel', dragEndHandler, true),
-    window.addEventListener('blur', dragEndHandler)
+  window.addEventListener('pointermove', dragMoveHandler, true)
+  window.addEventListener('pointerup', dragEndHandler, true)
+  window.addEventListener('pointercancel', dragEndHandler, true)
+  window.addEventListener('blur', dragEndHandler)
 }
 export function startDoorWindowPerspective(
   self: PanelRenderer,
@@ -1401,7 +1435,8 @@ export function startDoorWindowPerspective(
   perspectiveCornerIndex: any,
 ) {
   if (perspectivePointerEvent.button !== 0) return
-  perspectivePointerEvent.preventDefault(), perspectivePointerEvent.stopPropagation()
+  perspectivePointerEvent.preventDefault()
+  perspectivePointerEvent.stopPropagation()
   const perspectiveDragPointerId = perspectivePointerEvent.pointerId,
     dragStartClientX = perspectivePointerEvent.clientX,
     dragStartClientY = perspectivePointerEvent.clientY,
@@ -1423,18 +1458,18 @@ export function startDoorWindowPerspective(
         localDeltaX = (cosine * moveDeltaX + sine * moveDeltaY) / parentScale,
         localDeltaY = (-sine * moveDeltaX + cosine * moveDeltaY) / parentScale,
         slice = initialCorners.slice()
-      ;(slice[perspectiveCornerIndex * 2] = cornerX + localDeltaX / doorWindowWidth),
-        (slice[perspectiveCornerIndex * 2 + 1] = cornerY + localDeltaY / doorWindowHeight),
-        (nextCorners = doorWindowPerspectiveCorners(slice)),
-        (perspectiveComponentRecord.properties = {
-          ...(perspectiveComponentRecord.properties || {}),
-          perspectiveCorners: nextCorners,
-        }),
-        self.applyDoorWindowPerspective(perspectiveLayerElement, perspectiveComponentRecord, nextCorners),
-        self.updateDoorWindowPerspectiveHandles(perspectiveHandleBoundsElement, nextCorners),
-        self.options.onComponentPropertiesPreview?.(perspectiveComponentRecord.id, {
-          perspectiveCorners: nextCorners,
-        })
+      slice[perspectiveCornerIndex * 2] = cornerX + localDeltaX / doorWindowWidth
+      slice[perspectiveCornerIndex * 2 + 1] = cornerY + localDeltaY / doorWindowHeight
+      nextCorners = doorWindowPerspectiveCorners(slice)
+      perspectiveComponentRecord.properties = {
+        ...(perspectiveComponentRecord.properties || {}),
+        perspectiveCorners: nextCorners,
+      }
+      self.applyDoorWindowPerspective(perspectiveLayerElement, perspectiveComponentRecord, nextCorners)
+      self.updateDoorWindowPerspectiveHandles(perspectiveHandleBoundsElement, nextCorners)
+      self.options.onComponentPropertiesPreview?.(perspectiveComponentRecord.id, {
+        perspectiveCorners: nextCorners,
+      })
     }),
     perspectiveMoveHandler = (perspectiveMoveEvent: any) => {
       if (perspectiveMoveEvent.pointerId !== perspectiveDragPointerId) return
@@ -1461,10 +1496,10 @@ export function startDoorWindowPerspective(
           perspectiveCorners: nextCorners,
         })
     }
-  window.addEventListener('pointermove', perspectiveMoveHandler, true),
-    window.addEventListener('pointerup', perspectiveEndHandler, true),
-    window.addEventListener('pointercancel', perspectiveEndHandler, true),
-    window.addEventListener('blur', perspectiveEndHandler)
+  window.addEventListener('pointermove', perspectiveMoveHandler, true)
+  window.addEventListener('pointerup', perspectiveEndHandler, true)
+  window.addEventListener('pointercancel', perspectiveEndHandler, true)
+  window.addEventListener('blur', perspectiveEndHandler)
 }
 export function startAirflowMove(
   self: PanelRenderer,
@@ -1475,7 +1510,8 @@ export function startAirflowMove(
   airflowMoveOverlayElement: any,
 ) {
   if (airflowMovePointerEvent.button !== 0 || airflowMovePointerEvent.target.closest('.hb-transform-handle')) return
-  airflowMovePointerEvent.preventDefault(), airflowMovePointerEvent.stopPropagation()
+  airflowMovePointerEvent.preventDefault()
+  airflowMovePointerEvent.stopPropagation()
   const airflowPanStartClientX = airflowMovePointerEvent.clientX,
     airflowPanStartClientY = airflowMovePointerEvent.clientY,
     airflowLayerWidth = Math.max(1, Number(airflowMoveComponent.position?.width || 100)),
@@ -1506,24 +1542,24 @@ export function startAirflowMove(
           airflowLocalDeltaY,
           self.componentParentTransform(airflowMoveComponent.id),
         )
-      ;(airflowNextOffsetX = Math.max(
+      airflowNextOffsetX = Math.max(
         airflowOffsetBounds.minX,
         Math.min(airflowOffsetBounds.maxX, airflowStartOffsetX + (airflowLocalDelta.x / airflowLayerWidth) * 100),
-      )),
-        (airflowNextOffsetY = Math.max(
-          airflowOffsetBounds.minY,
-          Math.min(airflowOffsetBounds.maxY, airflowStartOffsetY + (airflowLocalDelta.y / airflowLayerHeight) * 100),
-        )),
-        (airflowMoveComponent.properties = {
-          ...(airflowMoveComponent.properties || {}),
-          airflowOffsetX: airflowNextOffsetX,
-          airflowOffsetY: airflowNextOffsetY,
-        }),
-        self.syncAirflowLayerGeometry(airflowMoveLayerElement, airflowMoveComponent, airflowMoveOverlayElement),
-        self.options.onComponentPropertiesPreview?.(airflowMoveComponent.id, {
-          airflowOffsetX: airflowNextOffsetX,
-          airflowOffsetY: airflowNextOffsetY,
-        })
+      )
+      airflowNextOffsetY = Math.max(
+        airflowOffsetBounds.minY,
+        Math.min(airflowOffsetBounds.maxY, airflowStartOffsetY + (airflowLocalDelta.y / airflowLayerHeight) * 100),
+      )
+      airflowMoveComponent.properties = {
+        ...(airflowMoveComponent.properties || {}),
+        airflowOffsetX: airflowNextOffsetX,
+        airflowOffsetY: airflowNextOffsetY,
+      }
+      self.syncAirflowLayerGeometry(airflowMoveLayerElement, airflowMoveComponent, airflowMoveOverlayElement)
+      self.options.onComponentPropertiesPreview?.(airflowMoveComponent.id, {
+        airflowOffsetX: airflowNextOffsetX,
+        airflowOffsetY: airflowNextOffsetY,
+      })
     }),
     airflowMoveHandler = (airflowMovePointer: any) => {
       if (airflowMovePointer.pointerId !== airflowPanPointerId) return
@@ -1550,10 +1586,10 @@ export function startAirflowMove(
           airflowOffsetY: airflowNextOffsetY,
         })
     }
-  window.addEventListener('pointermove', airflowMoveHandler, true),
-    window.addEventListener('pointerup', airflowEndHandler, true),
-    window.addEventListener('pointercancel', airflowEndHandler, true),
-    window.addEventListener('blur', airflowEndHandler)
+  window.addEventListener('pointermove', airflowMoveHandler, true)
+  window.addEventListener('pointerup', airflowEndHandler, true)
+  window.addEventListener('pointercancel', airflowEndHandler, true)
+  window.addEventListener('blur', airflowEndHandler)
 }
 export function startAirflowScale(
   self: PanelRenderer,
@@ -1563,7 +1599,8 @@ export function startAirflowScale(
   airflowScaleHandleElement: any,
   airflowScaleOverlayElement: any,
 ) {
-  airflowScalePointerEvent.preventDefault(), airflowScalePointerEvent.stopPropagation()
+  airflowScalePointerEvent.preventDefault()
+  airflowScalePointerEvent.stopPropagation()
   const airflowHandleBounds = airflowScaleHandleElement.getBoundingClientRect(),
     airflowCenterX = airflowHandleBounds.left + airflowHandleBounds.width / 2,
     airflowCenterY = airflowHandleBounds.top + airflowHandleBounds.height / 2,
@@ -1577,26 +1614,26 @@ export function startAirflowScale(
   const currentTarget = airflowScalePointerEvent.currentTarget
   currentTarget.setPointerCapture(airflowScalePointerEvent.pointerId)
   const airflowScaleCommit = () => {
-      self.syncAirflowLayerGeometry(airflowScaleLayerTarget, airflowScaleComponentRecord, airflowScaleOverlayElement),
-        self.updateAirflowHandleScale(airflowScaleComponentRecord, airflowScaleHandleElement)
+      self.syncAirflowLayerGeometry(airflowScaleLayerTarget, airflowScaleComponentRecord, airflowScaleOverlayElement)
+      self.updateAirflowHandleScale(airflowScaleComponentRecord, airflowScaleHandleElement)
     },
     airflowScaleFrame = createPointerFrameController<any>((airflowScaleMoveEvent) => {
       const airflowPointerDistance = Math.hypot(
         airflowScaleMoveEvent.clientX - airflowCenterX,
         airflowScaleMoveEvent.clientY - airflowCenterY,
       )
-      ;(airflowNextScale = Math.max(
+      airflowNextScale = Math.max(
         0.01,
         Math.min(5, (airflowStartScale * airflowPointerDistance) / airflowInitialDistance),
-      )),
-        (airflowScaleComponentRecord.properties = {
-          ...(airflowScaleComponentRecord.properties || {}),
-          airflowScale: airflowNextScale,
-        }),
-        airflowScaleCommit(),
-        self.options.onComponentPropertiesPreview?.(airflowScaleComponentRecord.id, {
-          airflowScale: airflowNextScale,
-        })
+      )
+      airflowScaleComponentRecord.properties = {
+        ...(airflowScaleComponentRecord.properties || {}),
+        airflowScale: airflowNextScale,
+      }
+      airflowScaleCommit()
+      self.options.onComponentPropertiesPreview?.(airflowScaleComponentRecord.id, {
+        airflowScale: airflowNextScale,
+      })
     }),
     airflowScaleMoveHandler = (airflowScaleMoveEvent: any) => {
       airflowScaleFrame.schedule(airflowScaleMoveEvent)
@@ -1614,10 +1651,10 @@ export function startAirflowScale(
           airflowScale: airflowNextScale,
         })
     }
-  currentTarget.addEventListener('pointermove', airflowScaleMoveHandler),
-    currentTarget.addEventListener('pointerup', airflowScaleEndHandler),
-    currentTarget.addEventListener('pointercancel', airflowScaleEndHandler),
-    currentTarget.addEventListener('lostpointercapture', airflowScaleEndHandler)
+  currentTarget.addEventListener('pointermove', airflowScaleMoveHandler)
+  currentTarget.addEventListener('pointerup', airflowScaleEndHandler)
+  currentTarget.addEventListener('pointercancel', airflowScaleEndHandler)
+  currentTarget.addEventListener('lostpointercapture', airflowScaleEndHandler)
 }
 export function startAirflowRotate(
   self: PanelRenderer,
@@ -1627,7 +1664,8 @@ export function startAirflowRotate(
   airflowRotateTargetElement: any,
   airflowRotateOverlayElement: any,
 ) {
-  airflowRotatePointerEvent.preventDefault(), airflowRotatePointerEvent.stopPropagation()
+  airflowRotatePointerEvent.preventDefault()
+  airflowRotatePointerEvent.stopPropagation()
   const airflowRotateRect = airflowRotateTargetElement.getBoundingClientRect(),
     airflowRotateCenterX = airflowRotateRect.left + airflowRotateRect.width / 2,
     airflowRotateCenterY = airflowRotateRect.top + airflowRotateRect.height / 2,
@@ -1645,15 +1683,15 @@ export function startAirflowRotate(
         airflowRotateMoveEvent.clientY - airflowRotateCenterY,
         airflowRotateMoveEvent.clientX - airflowRotateCenterX,
       )
-      ;(airflowNextRotation = airflowStartRotation + ((currentRotateAngle - startRotateAngle) * 180) / Math.PI),
-        (airflowRotateComponent.properties = {
-          ...(airflowRotateComponent.properties || {}),
-          airflowRotation: airflowNextRotation,
-        }),
-        self.syncAirflowLayerGeometry(airflowRotateLayerElement, airflowRotateComponent, airflowRotateOverlayElement),
-        self.options.onComponentPropertiesPreview?.(airflowRotateComponent.id, {
-          airflowRotation: airflowNextRotation,
-        })
+      airflowNextRotation = airflowStartRotation + ((currentRotateAngle - startRotateAngle) * 180) / Math.PI
+      airflowRotateComponent.properties = {
+        ...(airflowRotateComponent.properties || {}),
+        airflowRotation: airflowNextRotation,
+      }
+      self.syncAirflowLayerGeometry(airflowRotateLayerElement, airflowRotateComponent, airflowRotateOverlayElement)
+      self.options.onComponentPropertiesPreview?.(airflowRotateComponent.id, {
+        airflowRotation: airflowNextRotation,
+      })
     }),
     airflowRotateMoveHandler = (airflowRotateMoveEvent: any) => {
       airflowRotateFrame.schedule(airflowRotateMoveEvent)
@@ -1671,10 +1709,10 @@ export function startAirflowRotate(
           airflowRotation: airflowNextRotation,
         })
     }
-  rotateCaptureElement.addEventListener('pointermove', airflowRotateMoveHandler),
-    rotateCaptureElement.addEventListener('pointerup', airflowRotateEndHandler),
-    rotateCaptureElement.addEventListener('pointercancel', airflowRotateEndHandler),
-    rotateCaptureElement.addEventListener('lostpointercapture', airflowRotateEndHandler)
+  rotateCaptureElement.addEventListener('pointermove', airflowRotateMoveHandler)
+  rotateCaptureElement.addEventListener('pointerup', airflowRotateEndHandler)
+  rotateCaptureElement.addEventListener('pointercancel', airflowRotateEndHandler)
+  rotateCaptureElement.addEventListener('lostpointercapture', airflowRotateEndHandler)
 }
 export function startComponentScale(
   self: PanelRenderer,
@@ -1683,7 +1721,8 @@ export function startComponentScale(
   scalingHostElement: any,
   scalingBoundsElement: any,
 ) {
-  scaleComponentPointerEvent.preventDefault(), scaleComponentPointerEvent.stopPropagation()
+  scaleComponentPointerEvent.preventDefault()
+  scaleComponentPointerEvent.stopPropagation()
   const scalingBoundsRect = scalingBoundsElement?.getBoundingClientRect() || scalingHostElement.getBoundingClientRect(),
     scalingCenterX = scalingBoundsRect.left + scalingBoundsRect.width / 2,
     scalingCenterY = scalingBoundsRect.top + scalingBoundsRect.height / 2,
@@ -1704,19 +1743,19 @@ export function startComponentScale(
         componentScaleMoveEvent.clientX - scalingCenterX,
         componentScaleMoveEvent.clientY - scalingCenterY,
       )
-      ;(scaleNextValue = Math.max(0.01, Math.min(5, (scaleStartValue * scalePointerDistance) / scaleInitialDistance))),
-        (scalingComponentRecord.style = {
-          ...(scalingComponentRecord.style || {}),
-          scale: scaleNextValue,
-        }),
-        (scalingHostElement.style.transform =
-          'rotate(' + Number(scalingComponentRecord.position?.rotation || 0) + 'deg) scale(' + scaleNextValue + ')')
+      scaleNextValue = Math.max(0.01, Math.min(5, (scaleStartValue * scalePointerDistance) / scaleInitialDistance))
+      scalingComponentRecord.style = {
+        ...(scalingComponentRecord.style || {}),
+        scale: scaleNextValue,
+      }
+      scalingHostElement.style.transform =
+        'rotate(' + Number(scalingComponentRecord.position?.rotation || 0) + 'deg) scale(' + scaleNextValue + ')'
       const scaleOverlayElement = self.componentSelectionOverlays.get(scalingComponentRecord.id)
-      scaleOverlayElement && (scaleOverlayElement.style.transform = scalingHostElement.style.transform),
-        self.updateTransformHandleScale(scalingHostElement, scalingComponentRecord, scalingBoundsElement),
-        self.options.onComponentTransformPreview?.(scalingComponentRecord.id, {
-          scale: scaleNextValue,
-        })
+      scaleOverlayElement && (scaleOverlayElement.style.transform = scalingHostElement.style.transform)
+      self.updateTransformHandleScale(scalingHostElement, scalingComponentRecord, scalingBoundsElement)
+      self.options.onComponentTransformPreview?.(scalingComponentRecord.id, {
+        scale: scaleNextValue,
+      })
     }),
     componentScaleMoveHandler = (componentScaleMoveEvent: any) => {
       if (componentScaleMoveEvent.pointerId !== scaleGesturePointerId) return
@@ -1743,10 +1782,10 @@ export function startComponentScale(
           scale: scaleNextValue,
         })
     }
-  window.addEventListener('pointermove', componentScaleMoveHandler, true),
-    window.addEventListener('pointerup', componentScaleEndHandler, true),
-    window.addEventListener('pointercancel', componentScaleEndHandler, true),
-    window.addEventListener('blur', componentScaleEndHandler)
+  window.addEventListener('pointermove', componentScaleMoveHandler, true)
+  window.addEventListener('pointerup', componentScaleEndHandler, true)
+  window.addEventListener('pointercancel', componentScaleEndHandler, true)
+  window.addEventListener('blur', componentScaleEndHandler)
 }
 export function startComponentRotate(
   self: PanelRenderer,
@@ -1755,7 +1794,8 @@ export function startComponentRotate(
   rotatingHostElement: any,
   rotatingBoundsElement: any,
 ) {
-  rotateComponentPointerEvent.preventDefault(), rotateComponentPointerEvent.stopPropagation()
+  rotateComponentPointerEvent.preventDefault()
+  rotateComponentPointerEvent.stopPropagation()
   const rotatingBoundsRect =
       rotatingBoundsElement?.getBoundingClientRect() || rotatingHostElement.getBoundingClientRect(),
     rotatingCenterX = rotatingBoundsRect.left + rotatingBoundsRect.width / 2,
@@ -1774,15 +1814,14 @@ export function startComponentRotate(
         componentRotateMoveEvent.clientY - rotatingCenterY,
         componentRotateMoveEvent.clientX - rotatingCenterX,
       )
-      ;(componentNextRotation =
-        componentStartRotation + ((currentComponentAngle - startComponentAngle) * 180) / Math.PI),
-        (rotatingHostElement.style.transform =
-          'rotate(' + componentNextRotation + 'deg) scale(' + Number(rotatingComponentRecord.style?.scale || 1) + ')')
+      componentNextRotation = componentStartRotation + ((currentComponentAngle - startComponentAngle) * 180) / Math.PI
+      rotatingHostElement.style.transform =
+        'rotate(' + componentNextRotation + 'deg) scale(' + Number(rotatingComponentRecord.style?.scale || 1) + ')'
       const rotateOverlayElement = self.componentSelectionOverlays.get(rotatingComponentRecord.id)
-      rotateOverlayElement && (rotateOverlayElement.style.transform = rotatingHostElement.style.transform),
-        self.options.onComponentTransformPreview?.(rotatingComponentRecord.id, {
-          rotation: componentNextRotation,
-        })
+      rotateOverlayElement && (rotateOverlayElement.style.transform = rotatingHostElement.style.transform)
+      self.options.onComponentTransformPreview?.(rotatingComponentRecord.id, {
+        rotation: componentNextRotation,
+      })
     }),
     componentRotateMoveHandler = (componentRotateMoveEvent: any) => {
       if (componentRotateMoveEvent.pointerId !== rotateGesturePointerId) return
@@ -1809,8 +1848,8 @@ export function startComponentRotate(
           rotation: componentNextRotation,
         })
     }
-  window.addEventListener('pointermove', componentRotateMoveHandler, true),
-    window.addEventListener('pointerup', componentRotateEndHandler, true),
-    window.addEventListener('pointercancel', componentRotateEndHandler, true),
-    window.addEventListener('blur', componentRotateEndHandler)
+  window.addEventListener('pointermove', componentRotateMoveHandler, true)
+  window.addEventListener('pointerup', componentRotateEndHandler, true)
+  window.addEventListener('pointercancel', componentRotateEndHandler, true)
+  window.addEventListener('blur', componentRotateEndHandler)
 }

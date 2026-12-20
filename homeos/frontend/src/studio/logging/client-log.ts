@@ -248,9 +248,9 @@
       `\u539F\u59CB\u5F02\u5E38\u5B57\u6BB5\uFF1A${errorEvent.error == null ? '\u672A\u63D0\u4F9B' : '\u6709\u5185\u5BB9'}`,
     )
     bridgeWindow.document?.readyState &&
-      detailLines.push(`\u9875\u9762\u72B6\u6001\uFF1A${bridgeWindow.document.readyState}`),
-      bridgeWindow.document?.visibilityState &&
-        detailLines.push(`\u9875\u9762\u53EF\u89C1\u6027\uFF1A${bridgeWindow.document.visibilityState}`)
+      detailLines.push(`\u9875\u9762\u72B6\u6001\uFF1A${bridgeWindow.document.readyState}`)
+    bridgeWindow.document?.visibilityState &&
+      detailLines.push(`\u9875\u9762\u53EF\u89C1\u6027\uFF1A${bridgeWindow.document.visibilityState}`)
     const performanceNow = bridgeWindow.performance?.now?.()
     return (
       Number.isFinite(performanceNow) &&
@@ -318,7 +318,8 @@
     flushTimer ||
       !eventQueue.length ||
       (flushTimer = bridgeWindow.setTimeout(() => {
-        ;(flushTimer = null), flushQueue()
+        flushTimer = null
+        flushQueue()
       }, delayMs))
   }
   function reportEvent(
@@ -494,17 +495,19 @@
               lossCounters[lossKey] = Math.max(0, lossCounters[lossKey] - Number(batchEntry.lossSnapshot[lossKey] || 0))
             }
           }
-          removeQueuedEntry(batchEntry), (retryDelayMs = 1000)
+          removeQueuedEntry(batchEntry)
+          retryDelayMs = 1000
           continue
         }
         if (sendResponse.status === 401 && !publicMode) {
-          ;(publicMode = true), (nextRetryAt = Date.now() + 1000)
+          publicMode = true
+          nextRetryAt = Date.now() + 1000
           break
         }
         if (sendResponse.status === 429 || sendResponse.status >= 500) {
           const retryAfterMs = Number(sendResponse.headers?.get('Retry-After')) * 1000
-          ;(nextRetryAt = Date.now() + Math.min(60000, Math.max(retryDelayMs, retryAfterMs || 0))),
-            (retryDelayMs = Math.min(60000, retryDelayMs * 2))
+          nextRetryAt = Date.now() + Math.min(60000, Math.max(retryDelayMs, retryAfterMs || 0))
+          retryDelayMs = Math.min(60000, retryDelayMs * 2)
           break
         }
         // 其余 4xx 属于永久拒绝：条目被丢弃，计入「上报被永久拒绝」。
@@ -513,9 +516,12 @@
         removeQueuedEntry(batchEntry)
       }
     } catch {
-      ;(nextRetryAt = Date.now() + retryDelayMs), (retryDelayMs = Math.min(60000, retryDelayMs * 2))
+      nextRetryAt = Date.now() + retryDelayMs
+      retryDelayMs = Math.min(60000, retryDelayMs * 2)
     } finally {
-      ;(isFlushing = false), schedulePersistQueue(), scheduleFlush(Math.max(100, nextRetryAt - Date.now()))
+      isFlushing = false
+      schedulePersistQueue()
+      scheduleFlush(Math.max(100, nextRetryAt - Date.now()))
     }
   }
   /** fetch 包装器认可的额外字段：调用方通过它附带日志上下文。 */
@@ -536,7 +542,7 @@
     }
   }
 
-  ;(bridgeWindow.fetch = async function (requestInput, requestInit: FetchInitWithLogContext = {}) {
+  bridgeWindow.fetch = async function (requestInput, requestInit: FetchInitWithLogContext = {}) {
     const { hbLogContext: hbLogPayload, ...fetchOptions } = requestInit || {},
       requestPath = sanitizePath(
         typeof requestInput == 'string' || requestInput instanceof URL ? requestInput : requestInput?.url,
@@ -609,165 +615,165 @@
         caughtError
       )
     }
-  }),
-    (bridgeWindow.HomeOSLog = {
-      report: reportEvent,
-      error: reportError,
-      // 与 `vite-env.d.ts` 的声明对齐：缺了这三个，`HomeOSLog?.warn?.()` 会静默丢弃。
-      warn: (value: unknown, fields?: unknown) => reportLeveled('warning', value, fields),
-      info: (value: unknown, fields?: unknown) => reportLeveled('info', value, fields),
-      debug: (value: unknown, fields?: unknown) => reportLeveled('debug', value, fields),
-      linkError: linkErrorToResponse,
-      flush: flushQueue,
-      setContext: (payloadInput) => {
-        logPayload = pickPayload(payloadInput)
-      },
-    }),
-    bridgeWindow.addEventListener(
-      'error',
-      (errorEvent) => {
-        const failedTarget = errorEvent.target as ResourceErrorTarget,
-          failedTagName = String(failedTarget?.tagName || '').toLowerCase(),
-          failedSource = failedTarget?.currentSrc || failedTarget?.src || failedTarget?.href
-        /** CSP 拦下页面里的行内 <style> 时，浏览器除了派发 securitypolicyviolation，还会给这个 <style> 元素发一个 error 事件，但**不带 message / filename / src**。这类事件交给下面的 securitypolicyviolation 监听器上报（那里能拿到violatedDirective 与 blockedURI），这里直接跳过，避免同一次拦截记两条。 */
-        if (failedTagName === 'style' && !failedSource && !errorEvent.message && !errorEvent.filename) return
-        if (
-          failedTarget &&
-          failedTarget !== bridgeWindow &&
-          (failedSource ||
-            ['img', 'script', 'link', 'video', 'audio', 'source', 'iframe', 'object', 'embed'].includes(failedTagName))
-        ) {
-          const resourceDetails = buildEventDetails(errorEvent, failedTagName || 'resource')
-          failedTarget.error?.code != null &&
-            resourceDetails.push(`\u5A92\u4F53\u9519\u8BEF\u4EE3\u7801\uFF1A${failedTarget.error.code}`),
-            failedTarget.error?.message &&
-              resourceDetails.push(`\u5A92\u4F53\u9519\u8BEF\u4FE1\u606F\uFF1A${failedTarget.error.message}`),
-            reportEvent(
-              'error',
-              '资源加载',
-              `\u8D44\u6E90\u52A0\u8F7D\u5931\u8D25\uFF1A${
-                failedSource
-                  ? sanitizePath(failedSource)
-                  : `${failedTagName}\uFF08\u6D4F\u89C8\u5668\u672A\u63D0\u4F9B\u8D44\u6E90\u5730\u5740\uFF09`
-              }`,
-              {
-                ...(failedSource
-                  ? {
-                      path: failedSource,
-                    }
-                  : {
-                      code: 'RESOURCE_ERROR_NO_PATH',
-                    }),
-                phase: failedTagName || 'resource',
-              },
-              resourceDetails.join('\n'),
-            )
-          return
-        }
-        const scriptErrorFields: Record<string, string | number> = {
-          path: errorEvent.filename || bridgeWindow.location.pathname,
-          line: errorEvent.lineno,
-          column: errorEvent.colno,
-        }
-        if (errorEvent.error) {
-          reportError(errorEvent.error, scriptErrorFields, errorEvent.message)
-          return
-        }
-        const errorMessage = errorEvent.message || '浏览器错误事件（未提供异常信息）',
-          errorDetails = buildEventDetails(errorEvent)
-        errorDetails.push('浏览器未提供原始异常堆栈；未生成日志收集器堆栈。'),
-          errorEvent.filename || errorDetails.push('浏览器未提供出错脚本的位置；请求路径为当前页面地址。'),
-          errorEvent.message
-            ? errorEvent.message === 'Script error.' &&
-              !errorEvent.filename &&
-              !errorEvent.lineno &&
-              !errorEvent.colno &&
-              ((scriptErrorFields.code = 'SCRIPT_ERROR_OPAQUE'),
-              errorDetails.push('浏览器仅返回 Script error.，可能限制了异常详情；不能据此确定具体脚本或原因。'))
-            : (scriptErrorFields.code = 'BROWSER_ERROR_NO_DETAILS')
-        const isResizeObserverLoop =
-          [
-            'ResizeObserver loop completed with undelivered notifications.',
-            'ResizeObserver loop limit exceeded',
-          ].includes(errorEvent.message) &&
-          !errorEvent.lineno &&
-          !errorEvent.colno
-        isResizeObserverLoop &&
-          ((scriptErrorFields.code = 'RESIZE_OBSERVER_LOOP'),
-          errorDetails.push('浏览器推迟了本轮部分尺寸通知；若反复出现或伴随卡顿，需检查布局与尺寸监听回调。')),
+  }
+  bridgeWindow.HomeOSLog = {
+    report: reportEvent,
+    error: reportError,
+    // 与 `vite-env.d.ts` 的声明对齐：缺了这三个，`HomeOSLog?.warn?.()` 会静默丢弃。
+    warn: (value: unknown, fields?: unknown) => reportLeveled('warning', value, fields),
+    info: (value: unknown, fields?: unknown) => reportLeveled('info', value, fields),
+    debug: (value: unknown, fields?: unknown) => reportLeveled('debug', value, fields),
+    linkError: linkErrorToResponse,
+    flush: flushQueue,
+    setContext: (payloadInput) => {
+      logPayload = pickPayload(payloadInput)
+    },
+  }
+  bridgeWindow.addEventListener(
+    'error',
+    (errorEvent) => {
+      const failedTarget = errorEvent.target as ResourceErrorTarget,
+        failedTagName = String(failedTarget?.tagName || '').toLowerCase(),
+        failedSource = failedTarget?.currentSrc || failedTarget?.src || failedTarget?.href
+      /** CSP 拦下页面里的行内 <style> 时，浏览器除了派发 securitypolicyviolation，还会给这个 <style> 元素发一个 error 事件，但**不带 message / filename / src**。这类事件交给下面的 securitypolicyviolation 监听器上报（那里能拿到violatedDirective 与 blockedURI），这里直接跳过，避免同一次拦截记两条。 */
+      if (failedTagName === 'style' && !failedSource && !errorEvent.message && !errorEvent.filename) return
+      if (
+        failedTarget &&
+        failedTarget !== bridgeWindow &&
+        (failedSource ||
+          ['img', 'script', 'link', 'video', 'audio', 'source', 'iframe', 'object', 'embed'].includes(failedTagName))
+      ) {
+        const resourceDetails = buildEventDetails(errorEvent, failedTagName || 'resource')
+        failedTarget.error?.code != null &&
+          resourceDetails.push(`\u5A92\u4F53\u9519\u8BEF\u4EE3\u7801\uFF1A${failedTarget.error.code}`),
+          failedTarget.error?.message &&
+            resourceDetails.push(`\u5A92\u4F53\u9519\u8BEF\u4FE1\u606F\uFF1A${failedTarget.error.message}`),
           reportEvent(
-            isResizeObserverLoop ? 'warning' : 'error',
-            '界面',
-            errorMessage,
-            scriptErrorFields,
-            errorDetails.join('\n'),
+            'error',
+            '资源加载',
+            `\u8D44\u6E90\u52A0\u8F7D\u5931\u8D25\uFF1A${
+              failedSource
+                ? sanitizePath(failedSource)
+                : `${failedTagName}\uFF08\u6D4F\u89C8\u5668\u672A\u63D0\u4F9B\u8D44\u6E90\u5730\u5740\uFF09`
+            }`,
+            {
+              ...(failedSource
+                ? {
+                    path: failedSource,
+                  }
+                : {
+                    code: 'RESOURCE_ERROR_NO_PATH',
+                  }),
+              phase: failedTagName || 'resource',
+            },
+            resourceDetails.join('\n'),
           )
-      },
-      true,
-    ),
-    /** 内容安全策略（CSP）拦截上报。没有这个监听器时，CSP 拦截要么只留一行控制台警告、要么被降级成BROWSER_ERROR_NO_DETAILS（见上面 error 监听器里的说明），排查时只能靠猜。 */
-    bridgeWindow.addEventListener(
-      'securitypolicyviolation',
-      (violationEvent) => {
-        const violatedDirective = violationEvent.violatedDirective || '',
-          effectiveDirective = violationEvent.effectiveDirective || violatedDirective,
-          blockedURI = violationEvent.blockedURI || '',
-          disposition = violationEvent.disposition || 'enforce',
-          sourceFile = violationEvent.sourceFile ? sanitizePath(violationEvent.sourceFile) : '',
-          blockedKind =
-            blockedURI === 'inline'
-              ? '行内资源'
-              : blockedURI === 'eval'
-                ? 'eval'
-                : blockedURI || '（浏览器未提供被拦截地址）',
-          /** 行内 <style> / style="..." 是最容易踩到的一条：外壳页是 `style-src 'self'`，样式只能外链到 /static/** 或用 <link> 引入。这里把修复方向直接写进日志，免得再出现「改了样式却毫无效果、控制台也只说 blocked」的情况。 */
-          guidance = /^style-src/.test(effectiveDirective)
-            ? "样式需外链（/static/** 或 <link rel=stylesheet>）：当前策略是 style-src 'self'，" +
-              '行内 <style> 与 style="..." 都会被拦下。'
-            : /^script-src/.test(effectiveDirective)
-              ? "脚本需来自同源文件：当前策略是 script-src 'self'，行内 <script> 与 eval 都会被拦下。"
-              : ''
+        return
+      }
+      const scriptErrorFields: Record<string, string | number> = {
+        path: errorEvent.filename || bridgeWindow.location.pathname,
+        line: errorEvent.lineno,
+        column: errorEvent.colno,
+      }
+      if (errorEvent.error) {
+        reportError(errorEvent.error, scriptErrorFields, errorEvent.message)
+        return
+      }
+      const errorMessage = errorEvent.message || '浏览器错误事件（未提供异常信息）',
+        errorDetails = buildEventDetails(errorEvent)
+      errorDetails.push('浏览器未提供原始异常堆栈；未生成日志收集器堆栈。'),
+        errorEvent.filename || errorDetails.push('浏览器未提供出错脚本的位置；请求路径为当前页面地址。'),
+        errorEvent.message
+          ? errorEvent.message === 'Script error.' &&
+            !errorEvent.filename &&
+            !errorEvent.lineno &&
+            !errorEvent.colno &&
+            ((scriptErrorFields.code = 'SCRIPT_ERROR_OPAQUE'),
+            errorDetails.push('浏览器仅返回 Script error.，可能限制了异常详情；不能据此确定具体脚本或原因。'))
+          : (scriptErrorFields.code = 'BROWSER_ERROR_NO_DETAILS')
+      const isResizeObserverLoop =
+        [
+          'ResizeObserver loop completed with undelivered notifications.',
+          'ResizeObserver loop limit exceeded',
+        ].includes(errorEvent.message) &&
+        !errorEvent.lineno &&
+        !errorEvent.colno
+      isResizeObserverLoop &&
+        ((scriptErrorFields.code = 'RESIZE_OBSERVER_LOOP'),
+        errorDetails.push('浏览器推迟了本轮部分尺寸通知；若反复出现或伴随卡顿，需检查布局与尺寸监听回调。')),
         reportEvent(
-          'error',
-          '内容安全策略',
-          `内容安全策略拦截（${disposition === 'report' ? '仅上报' : '已阻止'}）：${
-            effectiveDirective || '未知指令'
-          } → ${blockedKind}`,
-          {
-            code: 'CSP_VIOLATION',
-            phase: effectiveDirective || 'csp',
-            path: sourceFile || bridgeWindow.location.pathname,
-            line: Number.isFinite(violationEvent.lineNumber) ? violationEvent.lineNumber : 0,
-            column: Number.isFinite(violationEvent.columnNumber) ? violationEvent.columnNumber : 0,
-          },
-          [
-            `违反的指令：${violatedDirective || '（未提供）'}`,
-            `生效指令：${effectiveDirective || '（未提供）'}`,
-            `被拦截地址：${blockedURI || '（未提供）'}`,
-            `来源文件：${sourceFile || '当前文档内联'}`,
-            `来源位置：第 ${violationEvent.lineNumber || 0} 行第 ${violationEvent.columnNumber || 0} 列`,
-            `处置方式：${disposition}`,
-            guidance,
-          ]
-            .filter(Boolean)
-            .join('\n'),
+          isResizeObserverLoop ? 'warning' : 'error',
+          '界面',
+          errorMessage,
+          scriptErrorFields,
+          errorDetails.join('\n'),
         )
-      },
-      true,
-    ),
-    // 第三方 fetch 拦截器（扩展 / 内嵌浏览器抓包）会在自己挂的分支 promise 上把主动 abort 的reason 原样抛出，业务侧 try/catch 接不到；控制台把它记在调用 abort() 的那一行（render-cache）。
-    bridgeWindow.addEventListener('unhandledrejection', (rejectionEvent) => {
-      isAbortRejection(rejectionEvent.reason) ? rejectionEvent.preventDefault() : reportError(rejectionEvent.reason)
-    }),
-    bridgeWindow.addEventListener('online', () => {
-      ;(nextRetryAt = 0), flushQueue()
-    }),
-    bridgeWindow.addEventListener('pagehide', () => {
-      persistQueue(), flushQueue()
-    }),
-    bridgeWindow.document?.addEventListener?.('visibilitychange', () => {
-      if (bridgeWindow.document.visibilityState === 'hidden') persistQueue()
-    })
+    },
+    true,
+  )
+  /** 内容安全策略（CSP）拦截上报。没有这个监听器时，CSP 拦截要么只留一行控制台警告、要么被降级成BROWSER_ERROR_NO_DETAILS（见上面 error 监听器里的说明），排查时只能靠猜。 */
+  bridgeWindow.addEventListener(
+    'securitypolicyviolation',
+    (violationEvent) => {
+      const violatedDirective = violationEvent.violatedDirective || '',
+        effectiveDirective = violationEvent.effectiveDirective || violatedDirective,
+        blockedURI = violationEvent.blockedURI || '',
+        disposition = violationEvent.disposition || 'enforce',
+        sourceFile = violationEvent.sourceFile ? sanitizePath(violationEvent.sourceFile) : '',
+        blockedKind =
+          blockedURI === 'inline'
+            ? '行内资源'
+            : blockedURI === 'eval'
+              ? 'eval'
+              : blockedURI || '（浏览器未提供被拦截地址）',
+        /** 行内 <style> / style="..." 是最容易踩到的一条：外壳页是 `style-src 'self'`，样式只能外链到 /static/** 或用 <link> 引入。这里把修复方向直接写进日志，免得再出现「改了样式却毫无效果、控制台也只说 blocked」的情况。 */
+        guidance = /^style-src/.test(effectiveDirective)
+          ? "样式需外链（/static/** 或 <link rel=stylesheet>）：当前策略是 style-src 'self'，" +
+            '行内 <style> 与 style="..." 都会被拦下。'
+          : /^script-src/.test(effectiveDirective)
+            ? "脚本需来自同源文件：当前策略是 script-src 'self'，行内 <script> 与 eval 都会被拦下。"
+            : ''
+      reportEvent(
+        'error',
+        '内容安全策略',
+        `内容安全策略拦截（${disposition === 'report' ? '仅上报' : '已阻止'}）：${
+          effectiveDirective || '未知指令'
+        } → ${blockedKind}`,
+        {
+          code: 'CSP_VIOLATION',
+          phase: effectiveDirective || 'csp',
+          path: sourceFile || bridgeWindow.location.pathname,
+          line: Number.isFinite(violationEvent.lineNumber) ? violationEvent.lineNumber : 0,
+          column: Number.isFinite(violationEvent.columnNumber) ? violationEvent.columnNumber : 0,
+        },
+        [
+          `违反的指令：${violatedDirective || '（未提供）'}`,
+          `生效指令：${effectiveDirective || '（未提供）'}`,
+          `被拦截地址：${blockedURI || '（未提供）'}`,
+          `来源文件：${sourceFile || '当前文档内联'}`,
+          `来源位置：第 ${violationEvent.lineNumber || 0} 行第 ${violationEvent.columnNumber || 0} 列`,
+          `处置方式：${disposition}`,
+          guidance,
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      )
+    },
+    true,
+  )
+  // 第三方 fetch 拦截器（扩展 / 内嵌浏览器抓包）会在自己挂的分支 promise 上把主动 abort 的reason 原样抛出，业务侧 try/catch 接不到；控制台把它记在调用 abort() 的那一行（render-cache）。
+  bridgeWindow.addEventListener('unhandledrejection', (rejectionEvent) => {
+    isAbortRejection(rejectionEvent.reason) ? rejectionEvent.preventDefault() : reportError(rejectionEvent.reason)
+  })
+  bridgeWindow.addEventListener('online', () => {
+    ;(nextRetryAt = 0), flushQueue()
+  })
+  bridgeWindow.addEventListener('pagehide', () => {
+    persistQueue(), flushQueue()
+  })
+  bridgeWindow.document?.addEventListener?.('visibilitychange', () => {
+    if (bridgeWindow.document.visibilityState === 'hidden') persistQueue()
+  })
   try {
     const storedEntries = JSON.parse(bridgeWindow.sessionStorage.getItem(LOG_STORAGE_KEY) || '[]')
     if (Array.isArray(storedEntries))
@@ -800,5 +806,6 @@
   } catch {
     /* 日志持久化是 best-effort：存储不可用时只丢日志，不影响页面 */
   }
-  persistQueue(), scheduleFlush()
+  persistQueue()
+  scheduleFlush()
 })(window)

@@ -13,14 +13,15 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 import time
 from typing import Any
 
+from .voice_config import voice_config
 from ...platform.core.config_sections import config_section
 from ...platform.core.http.errors import api_error, bad_request
+from ...platform.core.runtime.concurrency import gather_map
 
 logger = logging.getLogger("homeos.awareness.tts")
 
@@ -54,7 +55,7 @@ class TtsSpeakService:
         return config_section(self._app_config, "external")
 
     def _voice(self) -> dict[str, Any]:
-        return config_section(self._app_config, "voice")
+        return voice_config(self._app_config)
 
     def _other(self) -> dict[str, Any]:
         return config_section(self._app_config, "other")
@@ -176,8 +177,10 @@ class TtsSpeakService:
             }
 
         # 逐音箱隔离失败：一个音箱或 HA 抖动不该让整场广播变成 500，也不该留下没人 await的兄弟协程（它们会在接口已经返回失败之后继续出声）。
-        results = await asyncio.gather(
-            *(self._speak_to_single(player_id, text) for player_id in media_players),
+        results = await gather_map(
+            list(media_players),
+            lambda player_id, _index: self._speak_to_single(player_id, text),
+            limit=8,
             return_exceptions=True,
         )
         normalised: list[dict[str, Any]] = []

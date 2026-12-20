@@ -85,6 +85,10 @@ export const useSessionStore = defineStore("session", () => {
 
   /** 并发加载（布局与页面同时 refresh）共用一个 /account 请求。 */
   let loading: Promise<AccountPayload> | null = null;
+  /** 短时间内的重复 load()（布局探针 + 账号页挂载 + 切页复探）直接复用最近一次响应，避免连打 /account。 */
+  let lastLoadedAt = 0;
+  let lastPayload: AccountPayload | null = null;
+  const LOAD_REUSE_MS = 2000;
   /** 登出 / 会话失效时自增：在途请求回来后若 epoch 变了，绝不能再写回旧账号数据。 */
   let sessionEpoch = 0;
   /** 「会话已失效」提示是否已经发过：多个接口同时 401 时只提示一次。 */
@@ -103,22 +107,30 @@ export const useSessionStore = defineStore("session", () => {
   async function loadOnce() {
     const epoch = sessionEpoch;
     const payload = await api<AccountPayload>("/account");
-    if (epoch === sessionEpoch) applyAccount(payload);
+    if (epoch === sessionEpoch) {
+      applyAccount(payload);
+      lastPayload = payload;
+      lastLoadedAt = Date.now();
+    }
     return payload;
   }
 
-  function load(): Promise<AccountPayload> {
-    if (!loading) {
-      loading = loadOnce().finally(() => {
-        loading = null;
-      });
+  function load(force = false): Promise<AccountPayload> {
+    if (loading) return loading;
+    if (!force && lastPayload && Date.now() - lastLoadedAt < LOAD_REUSE_MS) {
+      return Promise.resolve(lastPayload);
     }
+    loading = loadOnce().finally(() => {
+      loading = null;
+    });
     return loading;
   }
 
   /** 清空本地会话态（登出/失效共用）。只清 account 不够：license、订单、功能码都会留下。 */
   function resetSession() {
     sessionEpoch += 1;
+    lastPayload = null;
+    lastLoadedAt = 0;
     account.value = null;
     hasLicense.value = false;
     hasTemporaryLicense.value = false;

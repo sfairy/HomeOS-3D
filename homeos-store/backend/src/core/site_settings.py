@@ -1,33 +1,10 @@
 from __future__ import annotations
 
-from sqlalchemy.orm import Session
-
-from .clock import iso, utcnow
+from .clock import iso
 from .models import DEFAULT_SUPPORT_EMAIL, StoreSetting
 from ..config import StoreSettings
 
 DEFAULT_LOGO_URL = "/store-static/homeos-mark.svg"
-
-
-def get_setting(session: Session) -> StoreSetting:
-    """读取单例配置，不存在时创建默认值。"""
-    setting = session.get(StoreSetting, 1)
-    if setting is None:
-        setting = StoreSetting(id=1)
-        session.add(setting)
-        session.flush()
-    return setting
-
-
-def update_setting(session: Session, **fields) -> StoreSetting:
-    setting = get_setting(session)
-    for key, value in fields.items():
-        if value is None or not hasattr(setting, key):
-            continue
-        setattr(setting, key, value)
-    setting.updated_at = utcnow()
-    session.flush()
-    return setting
 
 
 def resolve_device_release_cooldown(setting: StoreSetting | None, settings: StoreSettings) -> int:
@@ -36,11 +13,6 @@ def resolve_device_release_cooldown(setting: StoreSetting | None, settings: Stor
     if raw is None:
         raw = settings.device_release_cooldown_seconds
     return max(0, int(raw or 0))
-
-
-def effective_device_release_cooldown(session: Session, settings: StoreSettings) -> int:
-    """按会话内的站点配置解析冷却秒数（供没有现成 setting 对象的调用方使用）。"""
-    return resolve_device_release_cooldown(get_setting(session), settings)
 
 
 def _deploy_base_url(setting: StoreSetting) -> str:
@@ -92,10 +64,7 @@ def referral_settings_payload(setting: StoreSetting) -> dict:
 __all__ = [
     "DEFAULT_LOGO_URL",
     "DEPLOY_SCRIPTS",
-    "effective_device_release_cooldown",
-    "get_setting",
     "referral_settings_payload",
     "resolve_device_release_cooldown",
     "store_configuration_payload",
-    "update_setting",
 ]

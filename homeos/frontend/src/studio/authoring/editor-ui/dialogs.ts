@@ -220,62 +220,62 @@ export function bindExportDialogWiring(deps: Record<string, any>): void {
     stateViewportAspectGetCanvasSize,
     syncExportControls,
   } = deps
-  selectElement('#export-complete-close').addEventListener('click', closeExportCompleteDialog),
-    selectElement('#export-complete-confirm').addEventListener('click', closeExportCompleteDialog),
-    exportPresetSlotsElement.addEventListener('click', (presetSlotClickEvent: any) => {
-      const closestPresetSlotButton = presetSlotClickEvent.target.closest('[data-export-preset-slot]')
-      closestPresetSlotButton && selectExportPresetSlot(Number(closestPresetSlotButton.dataset.exportPresetSlot))
-    }),
-    exportPresetAddButton.addEventListener('click', saveAsNewPreset),
-    exportPresetRenameButton.addEventListener('click', openPresetRenameDialog),
-    exportPresetDeleteButton.addEventListener('click', openPresetDeleteDialog),
-    selectElement('#export-preset-rename-close').addEventListener('click', closePresetRenameDialog),
-    selectElement('#export-preset-rename-cancel').addEventListener('click', closePresetRenameDialog),
-    exportPresetRenameDialogElement.addEventListener('cancel', (presetRenameDialogCancelEvent: any) => {
-      presetRenameDialogCancelEvent.preventDefault(), closePresetRenameDialog()
-    }),
-    exportPresetRenameFormElement.addEventListener('submit', (presetRenameSubmitEvent: any) => {
-      presetRenameSubmitEvent.preventDefault()
-      const presetRenameSubmitEventExportPresetSlots = normalizeExportPresetSlots(appCtx.studioProject?.exportPresets),
-        activePresetSlotIndex = normalizeActiveExportPresetSlot(
-          appCtx.studioProject?.activeExportPresetSlot,
-          presetRenameSubmitEventExportPresetSlots.length,
-        ),
-        activePresetSlotIndexActivePresetSlot = presetRenameSubmitEventExportPresetSlots[activePresetSlotIndex]
-      if (!activePresetSlotIndexActivePresetSlot) {
-        closePresetRenameDialog()
-        return
-      }
-      const presetLabel = formatPresetLabel(activePresetSlotIndexActivePresetSlot, activePresetSlotIndex),
-        uniquePresetName = makeUniquePresetName(exportPresetRenameInputElement.value, activePresetSlotIndex)
-      ;(activePresetSlotIndexActivePresetSlot.name = uniquePresetName),
-        (appCtx.studioProject.exportPresets = presetRenameSubmitEventExportPresetSlots),
-        closePresetRenameDialog(),
-        renderExportPresetSlots(),
-        markDocumentDirty(),
-        uniquePresetName !== presetLabel && showToast('已重命名为“' + uniquePresetName + '”。', 'success')
-    }),
-    /* 导出存档删除已迁 shellConfirm（openPresetDeleteDialog 内确认） */
-    exportDialogElement.addEventListener('input', (exportDialogInputEvent: any) => {
-      exportDialogInputEvent.target?.closest?.('#export-preset-slots') || syncExportControls()
-    }),
-    exportDialogElement.addEventListener('change', (exportDialogChangeEvent: any) => {
-      exportDialogChangeEvent.target?.closest?.('#export-preset-slots') || syncExportControls()
-    }),
-    exportDialogElement.addEventListener('click', (exportDialogClickEvent: any) => {
-      exportDialogClickEvent.target?.closest?.('[data-camera-view], [data-camera-mode], [data-camera-rotate-top]') &&
-        syncExportControls()
-    }),
-    exportWidthInput.addEventListener('input', () => handleCanvasSizeInput('width')),
-    exportHeightInput.addEventListener('input', () => handleCanvasSizeInput('height')),
-    exportWidthInput.addEventListener('change', () => handleCanvasSizeInput('width', true)),
-    exportHeightInput.addEventListener('change', () => handleCanvasSizeInput('height', true)),
-    exportLockRatioInput.addEventListener('change', () => {
-      const { width: viewportPixelWidth, height: viewportPixelHeight } = stateViewportAspectGetCanvasSize()
-      exportLockRatioInput.checked && (appCtx.exportAspectRatio = viewportPixelWidth / viewportPixelHeight),
-        refreshCanvasSizeUi()
-    }),
-    selectElement('#export-use-fixed').addEventListener('click', openExportDialog),
-    exportFloorSelectElement.addEventListener('change', () => selectPreviewFloor(exportFloorSelectElement.value)),
-    exportPackageButton.addEventListener('click', generateExportBundle)
+  selectElement('#export-complete-close').addEventListener('click', closeExportCompleteDialog)
+  selectElement('#export-complete-confirm').addEventListener('click', closeExportCompleteDialog)
+  exportPresetSlotsElement.addEventListener('click', (presetSlotClickEvent: any) => {
+    const closestPresetSlotButton = presetSlotClickEvent.target.closest('[data-export-preset-slot]')
+    closestPresetSlotButton && selectExportPresetSlot(Number(closestPresetSlotButton.dataset.exportPresetSlot))
+  })
+  exportPresetAddButton.addEventListener('click', saveAsNewPreset)
+  exportPresetRenameButton.addEventListener('click', openPresetRenameDialog)
+  exportPresetDeleteButton.addEventListener('click', openPresetDeleteDialog)
+  selectElement('#export-preset-rename-close').addEventListener('click', closePresetRenameDialog)
+  selectElement('#export-preset-rename-cancel').addEventListener('click', closePresetRenameDialog)
+  exportPresetRenameDialogElement.addEventListener('cancel', (presetRenameDialogCancelEvent: any) => {
+    presetRenameDialogCancelEvent.preventDefault(), closePresetRenameDialog()
+  })
+  exportPresetRenameFormElement.addEventListener('submit', (presetRenameSubmitEvent: any) => {
+    presetRenameSubmitEvent.preventDefault()
+    const presetRenameSubmitEventExportPresetSlots = normalizeExportPresetSlots(appCtx.studioProject?.exportPresets),
+      activePresetSlotIndex = normalizeActiveExportPresetSlot(
+        appCtx.studioProject?.activeExportPresetSlot,
+        presetRenameSubmitEventExportPresetSlots.length,
+      ),
+      activePresetSlotIndexActivePresetSlot = presetRenameSubmitEventExportPresetSlots[activePresetSlotIndex]
+    if (!activePresetSlotIndexActivePresetSlot) {
+      closePresetRenameDialog()
+      return
+    }
+    const presetLabel = formatPresetLabel(activePresetSlotIndexActivePresetSlot, activePresetSlotIndex),
+      uniquePresetName = makeUniquePresetName(exportPresetRenameInputElement.value, activePresetSlotIndex)
+    ;(activePresetSlotIndexActivePresetSlot.name = uniquePresetName),
+      (appCtx.studioProject.exportPresets = presetRenameSubmitEventExportPresetSlots),
+      closePresetRenameDialog(),
+      renderExportPresetSlots(),
+      markDocumentDirty(),
+      uniquePresetName !== presetLabel && showToast('已重命名为“' + uniquePresetName + '”。', 'success')
+  })
+  /* 导出存档删除已迁 shellConfirm（openPresetDeleteDialog 内确认） */
+  exportDialogElement.addEventListener('input', (exportDialogInputEvent: any) => {
+    exportDialogInputEvent.target?.closest?.('#export-preset-slots') || syncExportControls()
+  })
+  exportDialogElement.addEventListener('change', (exportDialogChangeEvent: any) => {
+    exportDialogChangeEvent.target?.closest?.('#export-preset-slots') || syncExportControls()
+  })
+  exportDialogElement.addEventListener('click', (exportDialogClickEvent: any) => {
+    exportDialogClickEvent.target?.closest?.('[data-camera-view], [data-camera-mode], [data-camera-rotate-top]') &&
+      syncExportControls()
+  })
+  exportWidthInput.addEventListener('input', () => handleCanvasSizeInput('width'))
+  exportHeightInput.addEventListener('input', () => handleCanvasSizeInput('height'))
+  exportWidthInput.addEventListener('change', () => handleCanvasSizeInput('width', true))
+  exportHeightInput.addEventListener('change', () => handleCanvasSizeInput('height', true))
+  exportLockRatioInput.addEventListener('change', () => {
+    const { width: viewportPixelWidth, height: viewportPixelHeight } = stateViewportAspectGetCanvasSize()
+    exportLockRatioInput.checked && (appCtx.exportAspectRatio = viewportPixelWidth / viewportPixelHeight),
+      refreshCanvasSizeUi()
+  })
+  selectElement('#export-use-fixed').addEventListener('click', openExportDialog)
+  exportFloorSelectElement.addEventListener('change', () => selectPreviewFloor(exportFloorSelectElement.value))
+  exportPackageButton.addEventListener('click', generateExportBundle)
 }

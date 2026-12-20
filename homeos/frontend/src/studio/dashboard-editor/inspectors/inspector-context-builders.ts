@@ -726,10 +726,10 @@ export async function reloadAssetCatalog(
     deps.requestJson('/assets/builtin?_=' + Date.now()),
     deps.requestJson('/assets/user?_=' + Date.now()),
   ])
-  ;(deps.editorCtx.userAssetsState = builtinAssetsResponse.items || []),
-    (deps.editorCtx.userAssets = userAssetsResponse.items || []),
-    (deps.editorCtx.catalogVersionSignature =
-      (builtinAssetsResponse.catalogVersion || '') + ':' + (userAssetsResponse.catalogVersion || ''))
+  deps.editorCtx.userAssetsState = builtinAssetsResponse.items || []
+  deps.editorCtx.userAssets = userAssetsResponse.items || []
+  deps.editorCtx.catalogVersionSignature =
+    (builtinAssetsResponse.catalogVersion || '') + ':' + (userAssetsResponse.catalogVersion || '')
   const didVersionsChange = setBuiltinAssetVersions(deps.allAssets())
   return (
     didVersionsChange &&
@@ -786,19 +786,19 @@ export async function ensureEntitiesLoaded(
             resources: {} as Record<string, any>,
           })),
         ])
-        ;(deps.editorCtx.devices = devicesResponse?.items || []),
-          (deps.editorCtx.deviceNamesByDeviceId = new Map(
-            deps.editorCtx.devices
-              .map(
-                (mappedItemsCache: any) =>
-                  [String(mappedItemsCache.deviceId || ''), deps.normalizeWhitespace(mappedItemsCache.name)] as const,
-              )
-              .filter(
-                ([entitiesResponseState, entitiesResponseValue]: any) => entitiesResponseState && entitiesResponseValue,
-              ),
-          )),
-          (deps.editorCtx.entityResourcesByDeviceId = resourcesResponse?.resources || {}),
-          (deps.editorCtx.isAreEntitiesLoaded = true)
+        deps.editorCtx.devices = devicesResponse?.items || []
+        deps.editorCtx.deviceNamesByDeviceId = new Map(
+          deps.editorCtx.devices
+            .map(
+              (mappedItemsCache: any) =>
+                [String(mappedItemsCache.deviceId || ''), deps.normalizeWhitespace(mappedItemsCache.name)] as const,
+            )
+            .filter(
+              ([entitiesResponseState, entitiesResponseValue]: any) => entitiesResponseState && entitiesResponseValue,
+            ),
+        )
+        deps.editorCtx.entityResourcesByDeviceId = resourcesResponse?.resources || {}
+        deps.editorCtx.isAreEntitiesLoaded = true
         const nasProfileByDeviceId = new Map(
             nasProfiles(deps.editorCtx.entities, deps.editorCtx.devices).map((mappedItemsQueue) => [
               mappedItemsQueue.deviceId,
@@ -828,18 +828,18 @@ export async function ensureEntitiesLoaded(
           deps.editorCtx.entities,
           deps.editorCtx.entityResourcesByDeviceId,
           deps.editorCtx.devices,
-        ),
-          deps.editorCtx.dashboardPreviewRenderer?.setEntityCatalog(
-            deps.editorCtx.entities,
-            deps.editorCtx.entityResourcesByDeviceId,
-            deps.editorCtx.devices,
-          ),
-          deps.syncPopupEntityInputs(),
-          (entitiesResponseConfig || devicesResponseState) &&
-            deps.writeError({
-              preserveRecovery: !!deps.editorCtx.recoverySnapshot,
-            }),
-          document.activeElement?.closest?.('.inspector-form') || deps.coverMotorButtonElement()
+        )
+        deps.editorCtx.dashboardPreviewRenderer?.setEntityCatalog(
+          deps.editorCtx.entities,
+          deps.editorCtx.entityResourcesByDeviceId,
+          deps.editorCtx.devices,
+        )
+        deps.syncPopupEntityInputs()
+        ;(entitiesResponseConfig || devicesResponseState) &&
+          deps.writeError({
+            preserveRecovery: !!deps.editorCtx.recoverySnapshot,
+          })
+        document.activeElement?.closest?.('.inspector-form') || deps.coverMotorButtonElement()
       })().finally(() => {
         deps.editorCtx.entitiesLoadPromise = null
       })),
@@ -853,41 +853,41 @@ export function renderCustomPopupSelector(
 ) {
   const devicesResponse = popupData?.customPopups || []
   if ((deps.popupSelectElement.replaceChildren(), deps.popupListElement.replaceChildren(), !devicesResponse.length)) {
-    ;(deps.editorCtx.selectedPopupId = null),
-      deps.popupSelectElement.append(new Option('暂无组合弹窗', '')),
-      (deps.popupSelectElement.disabled = true),
-      (deps.popupActionsButtonElement.disabled = true),
-      deps.loadNavigationIconOptions(deps.popupSelectElement)
+    deps.editorCtx.selectedPopupId = null
+    deps.popupSelectElement.append(new Option('暂无组合弹窗', ''))
+    deps.popupSelectElement.disabled = true
+    deps.popupActionsButtonElement.disabled = true
+    deps.loadNavigationIconOptions(deps.popupSelectElement)
     const popupEmptyElement = document.createElement('div')
-    ;(popupEmptyElement.className = 'popup-list-empty'),
-      (popupEmptyElement.textContent = '还没有组合弹窗'),
-      deps.popupListElement.append(popupEmptyElement)
+    popupEmptyElement.className = 'popup-list-empty'
+    popupEmptyElement.textContent = '还没有组合弹窗'
+    deps.popupListElement.append(popupEmptyElement)
     return
   }
   for (const popupEntryState of devicesResponse)
     deps.popupSelectElement.append(new Option(popupEntryState.name, popupEntryState.id))
-  ;(deps.editorCtx.selectedPopupId = devicesResponse.some(
+  deps.editorCtx.selectedPopupId = devicesResponse.some(
     (candidatePopupState: any) => candidatePopupState.id === catalogEntityRecord,
   )
     ? catalogEntityRecord
-    : devicesResponse[0].id),
-    (deps.popupSelectElement.value = deps.editorCtx.selectedPopupId),
-    (deps.popupSelectElement.disabled = false),
-    (deps.popupActionsButtonElement.disabled = false),
-    deps.loadNavigationIconOptions(deps.popupSelectElement)
+    : devicesResponse[0].id
+  deps.popupSelectElement.value = deps.editorCtx.selectedPopupId
+  deps.popupSelectElement.disabled = false
+  deps.popupActionsButtonElement.disabled = false
+  deps.loadNavigationIconOptions(deps.popupSelectElement)
   for (const popupItemState of devicesResponse) {
     const popupItemButtonElement = document.createElement('button')
-    ;(popupItemButtonElement.type = 'button'),
-      (popupItemButtonElement.className =
-        'popup-list-item' + (popupItemState.id === deps.editorCtx.selectedPopupId ? ' selected' : '')),
-      (popupItemButtonElement.dataset.popupId = popupItemState.id),
-      popupItemButtonElement.setAttribute('role', 'option'),
-      popupItemButtonElement.setAttribute('aria-selected', String(popupItemState.id === deps.editorCtx.selectedPopupId))
+    popupItemButtonElement.type = 'button'
+    popupItemButtonElement.className =
+      'popup-list-item' + (popupItemState.id === deps.editorCtx.selectedPopupId ? ' selected' : '')
+    popupItemButtonElement.dataset.popupId = popupItemState.id
+    popupItemButtonElement.setAttribute('role', 'option')
+    popupItemButtonElement.setAttribute('aria-selected', String(popupItemState.id === deps.editorCtx.selectedPopupId))
     const popupItemNameElementElement = domElement(document, 'span', null, popupItemState.name)
     const popupItemMetaElementElement = document.createElement('small')
-    ;(popupItemMetaElementElement.textContent = (popupItemState.modules || []).length + ' 个模块'),
-      popupItemButtonElement.append(popupItemNameElementElement, popupItemMetaElementElement),
-      deps.popupListElement.append(popupItemButtonElement)
+    popupItemMetaElementElement.textContent = (popupItemState.modules || []).length + ' 个模块'
+    popupItemButtonElement.append(popupItemNameElementElement, popupItemMetaElementElement)
+    deps.popupListElement.append(popupItemButtonElement)
   }
 }
 
@@ -896,8 +896,8 @@ export function syncPopupEntityInputs(deps: InspectorContextsDeps) {
     const translationsResponseElementPanel = translationsResponseElementElement.closest('[data-action-trigger]')
     !translationsResponseElementElement.value &&
       deps.editorCtx.entities[0]?.entityId &&
-      (translationsResponseElementElement.value = deps.editorCtx.entities[0].entityId),
-      deps.syncPopupEntityButton(translationsResponseElementPanel)
+      (translationsResponseElementElement.value = deps.editorCtx.entities[0].entityId)
+    deps.syncPopupEntityButton(translationsResponseElementPanel)
     const translationsResponseElement =
       translationsResponseElementPanel?.querySelector<HTMLElement>('[data-popup-entity-menu]')
     translationsResponseElement &&
@@ -915,14 +915,14 @@ export function syncPopupModuleClimateDeviceType(
 ) {
   const isDevice = deps.popupModuleFormElement.elements.type.value === 'climate',
     deviceIdKeyState = normalizedPopupClimateDeviceType(device)
-  ;(deps.popupModuleClimateDeviceTypeElement.hidden = !isDevice),
-    (deps.popupModuleFormElement.elements.deviceType.value = deviceIdKeyState)
+  deps.popupModuleClimateDeviceTypeElement.hidden = !isDevice
+  deps.popupModuleFormElement.elements.deviceType.value = deviceIdKeyState
   for (const deviceIdKeyElement of deps.popupModuleClimateDeviceTypeElement.querySelectorAll(
     '[data-popup-module-device-type]',
   )) {
     const isDeviceNameValue = deviceIdKeyElement.dataset.popupModuleDeviceType === deviceIdKeyState
-    deviceIdKeyElement.classList.toggle('active', isDeviceNameValue),
-      deviceIdKeyElement.setAttribute('aria-pressed', String(isDeviceNameValue))
+    deviceIdKeyElement.classList.toggle('active', isDeviceNameValue)
+    deviceIdKeyElement.setAttribute('aria-pressed', String(isDeviceNameValue))
   }
 }
 
@@ -961,9 +961,9 @@ export function initialPopupId(deps: InspectorContextsDeps) {
     deps.popupModuleEntityButtonElement,
     customPopupListValue,
     customPopupList || customPopupListValue,
-  ),
-    (deps.popupModuleEntityButtonElement.dataset.entityId = customPopupList),
-    deps.popupModuleEntityButtonElement._entityCopySync?.()
+  )
+  deps.popupModuleEntityButtonElement.dataset.entityId = customPopupList
+  deps.popupModuleEntityButtonElement._entityCopySync?.()
 }
 
 export function renderPopupModuleEntityOptions(
@@ -1003,23 +1003,23 @@ export function renderPopupModuleEntityOptions(
     !mappedItemsBuffer.length)
   ) {
     const popupItemMetaElement = document.createElement('div')
-    ;(popupItemMetaElement.className = 'inspector-picker-empty'),
-      (popupItemMetaElement.textContent = '没有匹配的实体'),
-      deps.popupModuleEntityOptionsElement.append(popupItemMetaElement)
+    popupItemMetaElement.className = 'inspector-picker-empty'
+    popupItemMetaElement.textContent = '没有匹配的实体'
+    deps.popupModuleEntityOptionsElement.append(popupItemMetaElement)
   }
 }
 
 export function closePopupModuleEntityMenu(deps: InspectorContextsDeps) {
-  ;(deps.popupModuleEntityMenuElement.hidden = true),
-    deps.popupModuleEntityButtonElement.setAttribute('aria-expanded', 'false')
+  deps.popupModuleEntityMenuElement.hidden = true
+  deps.popupModuleEntityButtonElement.setAttribute('aria-expanded', 'false')
 }
 
 export function openPopupModuleDialog(deps: InspectorContextsDeps, popupModule: any = null) {
   if (!findCustomPopup(deps.editorCtx.activeProject?.document, deps.editorCtx.selectedPopupId)) return
-  ;(deps.editorCtx.selectedPopupModuleId = popupModule?.id || null),
-    (deps.popupModuleDialogTitleElement.textContent = popupModule ? '编辑弹窗模块' : '添加弹窗模块')
+  deps.editorCtx.selectedPopupModuleId = popupModule?.id || null
+  deps.popupModuleDialogTitleElement.textContent = popupModule ? '编辑弹窗模块' : '添加弹窗模块'
   const moduleTypeName = popupModule?.type === 'capability-device' ? 'generic' : popupModule?.type
-  ;(deps.popupModuleFormElement.elements.type.value = [
+  deps.popupModuleFormElement.elements.type.value = [
     'light',
     'climate',
     'air-purifier',
@@ -1033,20 +1033,20 @@ export function openPopupModuleDialog(deps: InspectorContextsDeps, popupModule: 
     'generic',
   ].includes(moduleTypeName)
     ? moduleTypeName
-    : 'light'),
-    deps.loadNavigationIconOptions(deps.popupModuleFormElement.elements.type)
+    : 'light'
+  deps.loadNavigationIconOptions(deps.popupModuleFormElement.elements.type)
   const defaultEntity =
     deps.editorCtx.entities.find((entityCandidate: any) =>
       popupModuleEntityRecommended(entityCandidate, deps.popupModuleFormElement.elements.type.value),
     ) || deps.editorCtx.entities[0]
-  ;(deps.popupModuleFormElement.elements.entityId.value = popupModule?.entityId || defaultEntity?.entityId || ''),
-    (deps.popupModuleFormElement.elements.title.value = popupModule?.title || ''),
-    deps.syncPopupModuleClimateDeviceType(popupModule?.properties?.deviceType || popupModule?.deviceType || 'auto'),
-    (deps.popupModuleEntitySearchElement.value = ''),
-    deps.initialPopupId(),
-    deps.popupModuleEntityOptionsElement.replaceChildren(),
-    deps.closePopupModuleEntityMenu(),
-    deps.popupModuleDialogElement.showModal()
+  deps.popupModuleFormElement.elements.entityId.value = popupModule?.entityId || defaultEntity?.entityId || ''
+  deps.popupModuleFormElement.elements.title.value = popupModule?.title || ''
+  deps.syncPopupModuleClimateDeviceType(popupModule?.properties?.deviceType || popupModule?.deviceType || 'auto')
+  deps.popupModuleEntitySearchElement.value = ''
+  deps.initialPopupId()
+  deps.popupModuleEntityOptionsElement.replaceChildren()
+  deps.closePopupModuleEntityMenu()
+  deps.popupModuleDialogElement.showModal()
 }
 
 export function renderPageSelect(deps: InspectorContextsDeps, projectDocument: any, preferredPagePath: any = null) {
@@ -1064,7 +1064,8 @@ export function renderPageSelect(deps: InspectorContextsDeps, projectDocument: a
     : null
   for (const pageEntry of projectDocument.pages) {
     const option = new Option(pageEntry.name, pageEntry.path)
-    ;(option.dataset.defaultPage = String(pageEntry.path === defaultPagePath)), deps.pageSelectElement.append(option)
+    option.dataset.defaultPage = String(pageEntry.path === defaultPagePath)
+    deps.pageSelectElement.append(option)
   }
   return (
     (deps.pageSelectElement.disabled = false),
@@ -1083,17 +1084,17 @@ export function retainExistingSelection(deps: InspectorContextsDeps, documentToC
     : deps.editorCtx.selectedComponentId
       ? [deps.editorCtx.selectedComponentId]
       : []
-  ;(deps.editorCtx.selectedComponentIdsSet = new Set(
+  deps.editorCtx.selectedComponentIdsSet = new Set(
     candidateSelectionIds.filter((componentIdCandidate) => {
       const candidateComponent = findComponent(documentToCheck, componentIdCandidate)
       return (
         candidateComponent && (candidateComponent.scope !== 'page' || candidateComponent.page?.path === pagePathFilter)
       )
     }),
-  )),
-    deps.editorCtx.selectedComponentIdsSet.has(deps.editorCtx.selectedComponentId) ||
-      (deps.editorCtx.selectedComponentId = deps.editorCtx.selectedComponentIdsSet.values().next().value || null),
-    deps.editorCtx.selectedComponentId || (deps.editorCtx.selectionAnchorComponentId = null)
+  )
+  deps.editorCtx.selectedComponentIdsSet.has(deps.editorCtx.selectedComponentId) ||
+    (deps.editorCtx.selectedComponentId = deps.editorCtx.selectedComponentIdsSet.values().next().value || null)
+  deps.editorCtx.selectedComponentId || (deps.editorCtx.selectionAnchorComponentId = null)
 }
 
 export function collectChangedComponents(

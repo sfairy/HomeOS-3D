@@ -1,6 +1,7 @@
 /** 展示格式化。 */
 
 import { formatCents } from "@store/shared/money";
+import { parseUtc } from "@store/shared/datetime";
 
 export const money = formatCents;
 
@@ -17,14 +18,6 @@ export function valueSize(value: unknown): string {
   if (length > 13) return " stat__value--xs";
   if (length > 9) return " stat__value--sm";
   return "";
-}
-
-function parseUtc(value: unknown): Date | null {
-  if (!value) return null;
-  const text = String(value).trim().replace(" ", "T");
-  const zoned = /(?:Z|[+-]\d{2}:?\d{2})$/.test(text) ? text : `${text}Z`;
-  const parsed = new Date(zoned);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
 function pad2(value: number): string {

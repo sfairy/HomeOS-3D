@@ -118,12 +118,12 @@ export function indicatorConditionFields({
     ['numeric', '数值比较'],
   ]) {
     const modeOption = node('option', '', modeLabel)
-    ;(modeOption.value = modeValue),
-      (modeOption.disabled = modeValue === 'numeric' && !support.numeric && !isNumericRule),
-      modeSelect.append(modeOption)
+    modeOption.value = modeValue
+    modeOption.disabled = modeValue === 'numeric' && !support.numeric && !isNumericRule
+    modeSelect.append(modeOption)
   }
-  ;(modeSelect.value = isNumericRule || (!rule?.active && support.numeric) ? 'numeric' : 'state'),
-    field(body, '判断方式', modeSelect)
+  modeSelect.value = isNumericRule || (!rule?.active && support.numeric) ? 'numeric' : 'state'
+  field(body, '判断方式', modeSelect)
   const supportNoteElement = node('p', 'i3d-note')
   body.append(supportNoteElement)
   if (support.supported) {
@@ -157,13 +157,13 @@ export function indicatorConditionFields({
     )
   const activeStateInputElement = node('textarea'),
     inactiveStateInputElement = node('textarea')
-  ;(activeStateInputElement.value = readStateLines(rule?.active)),
-    (inactiveStateInputElement.value = readStateLines(rule?.inactive)),
-    (activeStateInputElement.maxLength = inactiveStateInputElement.maxLength = 7800),
-    activeStateInputElement.setAttribute('aria-label', role === 'health' ? '提醒状态值' : '亮灯状态值'),
-    inactiveStateInputElement.setAttribute('aria-label', role === 'health' ? '恢复状态值' : '灭灯状态值'),
-    field(stateFieldsElement, role === 'health' ? '提醒时匹配的状态' : '亮灯时匹配的状态', activeStateInputElement),
-    field(stateFieldsElement, role === 'health' ? '恢复时匹配的状态' : '灭灯时匹配的状态', inactiveStateInputElement)
+  activeStateInputElement.value = readStateLines(rule?.active)
+  inactiveStateInputElement.value = readStateLines(rule?.inactive)
+  activeStateInputElement.maxLength = inactiveStateInputElement.maxLength = 7800
+  activeStateInputElement.setAttribute('aria-label', role === 'health' ? '提醒状态值' : '亮灯状态值')
+  inactiveStateInputElement.setAttribute('aria-label', role === 'health' ? '恢复状态值' : '灭灯状态值')
+  field(stateFieldsElement, role === 'health' ? '提醒时匹配的状态' : '亮灯时匹配的状态', activeStateInputElement)
+  field(stateFieldsElement, role === 'health' ? '恢复时匹配的状态' : '灭灯时匹配的状态', inactiveStateInputElement)
 
   const buildComparison = (comparisonLabel: string, condition: any) => {
     const comparisonGroupElement = node('div', 'i3d-indicator-comparison'),
@@ -173,14 +173,15 @@ export function indicatorConditionFields({
     valueInputElement.setAttribute('aria-label', comparisonLabel + '数值')
     for (const [operatorValue, operatorLabel] of Object.entries(NUMERIC_OPERATORS)) {
       const operatorOptionElement = node('option', '', operatorLabel)
-      ;(operatorOptionElement.value = operatorValue), operatorSelectElement.append(operatorOptionElement)
+      operatorOptionElement.value = operatorValue
+      operatorSelectElement.append(operatorOptionElement)
     }
-    ;(operatorSelectElement.value = condition?.operator || 'gte'),
-      (valueInputElement.type = 'number'),
-      (valueInputElement.step = 'any'),
-      (valueInputElement.placeholder = '填写数值'),
-      (valueInputElement.value = condition ? String(condition.value) : ''),
-      comparisonGroupElement.append(operatorSelectElement, valueInputElement)
+    operatorSelectElement.value = condition?.operator || 'gte'
+    valueInputElement.type = 'number'
+    valueInputElement.step = 'any'
+    valueInputElement.placeholder = '填写数值'
+    valueInputElement.value = condition ? String(condition.value) : ''
+    comparisonGroupElement.append(operatorSelectElement, valueInputElement)
     unit && comparisonGroupElement.append(node('span', 'i3d-indicator-unit', unit))
     field(numericFieldsElement, comparisonLabel, comparisonGroupElement)
     return {
@@ -194,14 +195,12 @@ export function indicatorConditionFields({
       isNumericRule ? rule.active : null,
     ),
     separateCheckboxElement = node('input')
-  ;(separateCheckboxElement.type = 'checkbox'),
-    separateCheckboxElement.setAttribute('aria-label', '单独设置恢复条件'),
-    (separateCheckboxElement.checked =
-      isNumericRule &&
-      !(
-        rule.inactive.operator === INVERSE_OPERATOR[rule.active.operator] && rule.inactive.value === rule.active.value
-      )),
-    field(numericFieldsElement, '单独设置恢复条件（避免临界值反复切换）', separateCheckboxElement)
+  separateCheckboxElement.type = 'checkbox'
+  separateCheckboxElement.setAttribute('aria-label', '单独设置恢复条件')
+  separateCheckboxElement.checked =
+    isNumericRule &&
+    !(rule.inactive.operator === INVERSE_OPERATOR[rule.active.operator] && rule.inactive.value === rule.active.value)
+  field(numericFieldsElement, '单独设置恢复条件（避免临界值反复切换）', separateCheckboxElement)
   const inactiveComparison = buildComparison(
       role === 'health' ? '恢复条件' : '灭灯条件',
       isNumericRule ? rule.inactive : null,
@@ -220,11 +219,11 @@ export function indicatorConditionFields({
       ? '两组条件之间保持上次判断结果。首次加载、规则修改或状态不可用后，中间区间显示未知，直到命中任一条件。两组条件不能重叠。'
       : '恢复／灭灯条件自动取相反条件，所有有效数值都有明确结果。45 与 45.0 按同一个数字判断。'
   }
-  modeSelect.addEventListener('change', syncComparisonState),
-    separateCheckboxElement.addEventListener('change', syncComparisonState),
-    activeComparison.operator.addEventListener('change', syncComparisonState),
-    activeComparison.input.addEventListener('input', syncComparisonState),
-    syncComparisonState()
+  modeSelect.addEventListener('change', syncComparisonState)
+  separateCheckboxElement.addEventListener('change', syncComparisonState)
+  activeComparison.operator.addEventListener('change', syncComparisonState)
+  activeComparison.input.addEventListener('input', syncComparisonState)
+  syncComparisonState()
 
   return {
     readRule() {

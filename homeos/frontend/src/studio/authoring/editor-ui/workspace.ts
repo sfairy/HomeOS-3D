@@ -30,17 +30,11 @@ export function applyPanelRatios(runtime: StudioAppRuntime) {
       ratioLimits.minimumHeightRatio,
       ratioLimits.maximumHeightRatio,
     )
-  ;(runtime.appCtx.studioState.settings.previewPanelRatio = previewPanelRatio),
-    runtime.detailsPanelElement.style.setProperty('--preview-panel-height', (previewPanelRatio * 100).toFixed(2) + '%'),
-    runtime.detailsResizerElement.setAttribute(
-      'aria-valuemin',
-      String(Math.round(ratioLimits.minimumHeightRatio * 100)),
-    ),
-    runtime.detailsResizerElement.setAttribute(
-      'aria-valuemax',
-      String(Math.round(ratioLimits.maximumHeightRatio * 100)),
-    ),
-    runtime.detailsResizerElement.setAttribute('aria-valuenow', String(Math.round(previewPanelRatio * 100)))
+  runtime.appCtx.studioState.settings.previewPanelRatio = previewPanelRatio
+  runtime.detailsPanelElement.style.setProperty('--preview-panel-height', (previewPanelRatio * 100).toFixed(2) + '%')
+  runtime.detailsResizerElement.setAttribute('aria-valuemin', String(Math.round(ratioLimits.minimumHeightRatio * 100)))
+  runtime.detailsResizerElement.setAttribute('aria-valuemax', String(Math.round(ratioLimits.maximumHeightRatio * 100)))
+  runtime.detailsResizerElement.setAttribute('aria-valuenow', String(Math.round(previewPanelRatio * 100)))
 }
 
 export function applyDetailsRatio(runtime: StudioAppRuntime) {
@@ -50,11 +44,8 @@ export function applyDetailsRatio(runtime: StudioAppRuntime) {
       ratioLimits.minimumWidthRatio,
       ratioLimits.maximumWidthRatio,
     )
-  ;(runtime.appCtx.studioState.settings.detailsPanelWidthRatio = detailsPanelWidthRatio),
-    runtime.studioShellElement.style.setProperty(
-      '--details-panel-width',
-      (detailsPanelWidthRatio * 100).toFixed(2) + '%',
-    )
+  runtime.appCtx.studioState.settings.detailsPanelWidthRatio = detailsPanelWidthRatio
+  runtime.studioShellElement.style.setProperty('--details-panel-width', (detailsPanelWidthRatio * 100).toFixed(2) + '%')
 }
 
 /** 记录用户手动调整后的面板比例（拖拽分隔条 / 方向键）。 */
@@ -72,15 +63,18 @@ export function cachePanelRatios(runtime: StudioAppRuntime): void {
 export const LEAVE_PLAN_FOCUS_EVENT = 'studio:leave-plan-focus'
 
 export function closeOpenPopovers(runtime: StudioAppRuntime) {
-  ;(runtime.appCtx.pendingFloorMenuId = ''), runtime.floorRenameDialogElement.close()
+  runtime.appCtx.pendingFloorMenuId = ''
+  runtime.floorRenameDialogElement.close()
 }
 
 export function applyLightGroupRename(runtime: StudioAppRuntime) {
-  ;(runtime.appCtx.renamingLightGroupId = ''), runtime.lightGroupRenameDialogElement.close()
+  runtime.appCtx.renamingLightGroupId = ''
+  runtime.lightGroupRenameDialogElement.close()
 }
 
 export function createLightGroup(runtime: StudioAppRuntime) {
-  ;(runtime.appCtx.pendingLightPropertyApply = null), runtime.lightPropertyApplyDialogElement.close()
+  runtime.appCtx.pendingLightPropertyApply = null
+  runtime.lightPropertyApplyDialogElement.close()
 }
 
 /** 侧栏内滚区的滚动条：默认透明，真正滚动时才显形。CSS 那头只提供「透明 / 显形」两态（`.is-scrolling`），切到显形态必须由真实滚动事件驱动：`::-webkit-scrollbar-thumb` 没有「正在滚动」这类状态伪类，纯 CSS 做不到。 */

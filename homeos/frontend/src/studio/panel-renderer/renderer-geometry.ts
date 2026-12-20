@@ -1,4 +1,4 @@
-import type { PanelRenderer } from './renderer'
+import type { PanelRenderer } from './renderer-types'
 
 export function componentParentTransform(this: PanelRenderer, transformChainComponentId: any) {
   let ancestorComponentId = this.componentParentIds?.get(transformChainComponentId) || null,
@@ -9,9 +9,9 @@ export function componentParentTransform(this: PanelRenderer, transformChainComp
     set.add(ancestorComponentId)
     const ancestorComponentRecord = this.componentRecords.get(ancestorComponentId)
     if (!ancestorComponentRecord) break
-    ;(accumulatedRotation += Number(ancestorComponentRecord.position?.rotation || 0)),
-      (accumulatedScale *= Math.max(0.01, Math.min(5, Number(ancestorComponentRecord.style?.scale || 1)))),
-      (ancestorComponentId = this.componentParentIds?.get(ancestorComponentId) || null)
+    accumulatedRotation += Number(ancestorComponentRecord.position?.rotation || 0)
+    accumulatedScale *= Math.max(0.01, Math.min(5, Number(ancestorComponentRecord.style?.scale || 1)))
+    ancestorComponentId = this.componentParentIds?.get(ancestorComponentId) || null
   }
   return {
     rotation: accumulatedRotation,
@@ -27,8 +27,8 @@ export function componentTransformChain(this: PanelRenderer, chainStartComponent
     visitedChainComponentIdSet.add(chainComponentId)
     const chainComponentRecord = this.componentRecords.get(chainComponentId)
     if (!chainComponentRecord) break
-    transformChainRecords.push(chainComponentRecord),
-      (chainComponentId = this.componentParentIds?.get(chainComponentId) || null)
+    transformChainRecords.push(chainComponentRecord)
+    chainComponentId = this.componentParentIds?.get(chainComponentId) || null
   }
   return transformChainRecords
 }
@@ -186,8 +186,8 @@ export function refreshMultiSelectionBounds(this: PanelRenderer) {
     top: scaleRecordsBounds.top + 'px',
     width: Math.max(1, scaleRecordsBounds.right - scaleRecordsBounds.left) + 'px',
     height: Math.max(1, scaleRecordsBounds.bottom - scaleRecordsBounds.top) + 'px',
-  }),
-    this.updateMultiSelectionHandleScale(existingMultiBoundsElement)
+  })
+  this.updateMultiSelectionHandleScale(existingMultiBoundsElement)
 }
 
 export function updateMultiSelectionHandleScale(this: PanelRenderer, multiSelectionHandleElement: any) {
@@ -196,8 +196,8 @@ export function updateMultiSelectionHandleScale(this: PanelRenderer, multiSelect
     handleComponentId = multiSelectionHandleElement.parentElement?.dataset?.componentId || null,
     scale = handleComponentId ? this.componentWorldTransform(handleComponentId).scale : 1,
     multiHandleUiScale = 1 / Math.max(0.001, appliedMinScale * scale)
-  multiSelectionHandleElement.style.setProperty('--hb-ui-scale', String(multiHandleUiScale)),
-    multiSelectionHandleElement.style.setProperty('--hb-handle-outset', 30 * multiHandleUiScale + 'px')
+  multiSelectionHandleElement.style.setProperty('--hb-ui-scale', String(multiHandleUiScale))
+  multiSelectionHandleElement.style.setProperty('--hb-handle-outset', 30 * multiHandleUiScale + 'px')
   const boundingClientRect = multiSelectionHandleElement.getBoundingClientRect()
   multiSelectionHandleElement.classList.toggle(
     'handles-outside',
@@ -210,34 +210,34 @@ export function appendMultiSelectionBounds(this: PanelRenderer) {
   if (!scaleTargets.length) return
   const scaleBounds = this.scaleRecordsBounds(scaleTargets),
     multiSelectionBoundsElement = document.createElement('div')
-  ;(multiSelectionBoundsElement.className = 'hb-selection-bounds hb-multi-selection-bounds'),
-    Object.assign(multiSelectionBoundsElement.style, {
-      left: scaleBounds.left + 'px',
-      top: scaleBounds.top + 'px',
-      width: Math.max(1, scaleBounds.right - scaleBounds.left) + 'px',
-      height: Math.max(1, scaleBounds.bottom - scaleBounds.top) + 'px',
-    })
+  multiSelectionBoundsElement.className = 'hb-selection-bounds hb-multi-selection-bounds'
+  Object.assign(multiSelectionBoundsElement.style, {
+    left: scaleBounds.left + 'px',
+    top: scaleBounds.top + 'px',
+    width: Math.max(1, scaleBounds.right - scaleBounds.left) + 'px',
+    height: Math.max(1, scaleBounds.bottom - scaleBounds.top) + 'px',
+  })
   for (const cornerName of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
     const cornerMarkerElement = document.createElement('i')
-    ;(cornerMarkerElement.className = 'hb-corner-marker hb-corner-' + cornerName),
-      cornerMarkerElement.setAttribute('aria-hidden', 'true'),
-      multiSelectionBoundsElement.append(cornerMarkerElement)
+    cornerMarkerElement.className = 'hb-corner-marker hb-corner-' + cornerName
+    cornerMarkerElement.setAttribute('aria-hidden', 'true')
+    multiSelectionBoundsElement.append(cornerMarkerElement)
   }
   const multiResizeHandleElement = document.createElement('button')
-  ;(multiResizeHandleElement.type = 'button'),
-    (multiResizeHandleElement.className = 'hb-transform-handle hb-resize-handle'),
-    (multiResizeHandleElement.title = '拖动整体缩放'),
-    multiResizeHandleElement.addEventListener('pointerdown', (resizePointerEvent) =>
-      this.startComponentsScale(resizePointerEvent, scaleTargets, scaleBounds, multiSelectionBoundsElement),
-    )
+  multiResizeHandleElement.type = 'button'
+  multiResizeHandleElement.className = 'hb-transform-handle hb-resize-handle'
+  multiResizeHandleElement.title = '拖动整体缩放'
+  multiResizeHandleElement.addEventListener('pointerdown', (resizePointerEvent) =>
+    this.startComponentsScale(resizePointerEvent, scaleTargets, scaleBounds, multiSelectionBoundsElement),
+  )
   const multiRotateHandleElement = document.createElement('button')
-  ;(multiRotateHandleElement.type = 'button'),
-    (multiRotateHandleElement.className = 'hb-transform-handle hb-rotate-handle'),
-    (multiRotateHandleElement.title = '拖动整体旋转'),
-    multiRotateHandleElement.addEventListener('pointerdown', (rotatePointerEvent) =>
-      this.startComponentsRotate(rotatePointerEvent, scaleTargets, scaleBounds, multiSelectionBoundsElement),
-    ),
-    multiSelectionBoundsElement.append(multiResizeHandleElement, multiRotateHandleElement),
-    (scaleTargets[0]?.host?.parentElement || this.canvas).append(multiSelectionBoundsElement),
-    this.updateMultiSelectionHandleScale(multiSelectionBoundsElement)
+  multiRotateHandleElement.type = 'button'
+  multiRotateHandleElement.className = 'hb-transform-handle hb-rotate-handle'
+  multiRotateHandleElement.title = '拖动整体旋转'
+  multiRotateHandleElement.addEventListener('pointerdown', (rotatePointerEvent) =>
+    this.startComponentsRotate(rotatePointerEvent, scaleTargets, scaleBounds, multiSelectionBoundsElement),
+  )
+  multiSelectionBoundsElement.append(multiResizeHandleElement, multiRotateHandleElement)
+  ;(scaleTargets[0]?.host?.parentElement || this.canvas).append(multiSelectionBoundsElement)
+  this.updateMultiSelectionHandleScale(multiSelectionBoundsElement)
 }

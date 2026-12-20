@@ -298,8 +298,8 @@ export function resolveXiaomiDeviceProfile(
       ),
     buttonOrSelectEntities = buttonEntities.length ? buttonEntities : remainingSelectEntities,
     memoryCandidateEntities = memoryEntities.length ? memoryEntities : buttonOrSelectEntities
-  ;(bedControlEntityIds.memory1 = memoryCandidateEntities[0]?.entityId || ''),
-    (bedControlEntityIds.memory2 = memoryCandidateEntities[1]?.entityId || '')
+  bedControlEntityIds.memory1 = memoryCandidateEntities[0]?.entityId || ''
+  bedControlEntityIds.memory2 = memoryCandidateEntities[1]?.entityId || ''
   const isElectricBed = /electric.?bed|smart.?bed|bed\.\d+|milan|电动床|智能床/.test(searchText),
     hasAllBedControls = !!(
       bedControlEntityIds.backrest &&

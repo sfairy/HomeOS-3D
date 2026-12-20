@@ -151,21 +151,6 @@
   color: color-mix(in srgb, var(--hub-accent, var(--hos-color-success)) 80%, white);
 }
 
-.widget-hub-action {
-  font-size: var(--hos-fs-3);
-  padding: var(--hos-chip-pad-y, 6px) var(--hos-chip-pad-x, 12px);
-  border-radius: 6px;
-  border: var(--hos-hairline) solid var(--hos-line-3);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.widget-hub-action:disabled {
-  opacity: 0.5;
-}
-
 .widget-hub-panel {
   flex: 1;
   min-height: 0;

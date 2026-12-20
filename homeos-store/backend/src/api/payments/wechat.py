@@ -22,11 +22,12 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
 from ...commerce import delivery, fulfill
+from ...commerce import site_settings as site_config
 from ...core.models import Order
 from ...infra import incidents
-from ...ops import site_settings as site_config
 from ...payments import normalize_provider_name
 from ...payments.base import PaymentError
+from ...payments.notification_dedup import claim_notification, is_processed_notification
 from ...payments.settlement import settle_paid_order
 from ...payments.wechat import provider as wechat_module
 
@@ -89,6 +90,9 @@ def _handle(request: Request, background: BackgroundTasks, raw: bytes) -> JSONRe
             # 必须非 200：这是「我方暂时无法处理」，不是「已签收」。回 200 会让微信停止重推 —— 凭据缺失/填错的窗口期内到达的真实支付通知就永久丢了，订单随后被 expire_stale_orders 置为 expired 并释放库存与优惠码。
             return _fail("微信支付凭据未配置完整，无法验签", status_code=503)
 
+        nonce = str(request.headers.get("wechatpay-nonce") or "").strip()
+        if nonce and is_processed_notification(session, provider="wechat", identifier=nonce):
+            return _ok()
         notification = provider.verify_notification(settings, headers=dict(request.headers), body=body)
         if not notification.ok:
             return _fail(f"回调不可信：{notification.reason}", quiet=True)
@@ -111,7 +115,10 @@ def _handle(request: Request, background: BackgroundTasks, raw: bytes) -> JSONRe
             )
             return _fail("该订单不是微信支付订单，拒绝入账")
 
+        trade_no = notification.transaction_id or notification.out_trade_no
         if not notification.is_success:
+            if not claim_notification(session, provider="wechat", identifier=nonce, trade_no=trade_no):
+                return _ok()
             if notification.trade_state in wechat_module.CLOSED_TRADE_STATES:
                 fulfill.close_pending_after_channel_close(session, order=order)
             logger.info(
@@ -130,18 +137,22 @@ def _handle(request: Request, background: BackgroundTasks, raw: bytes) -> JSONRe
             )
             return _fail("金额与订单不符，拒绝入账")
 
-        settle_paid_order(
+        if not claim_notification(session, provider="wechat", identifier=nonce, trade_no=trade_no):
+            return _ok()
+        outcome = settle_paid_order(
             session,
             order=order,
             setting=setting,
             trade_no=notification.transaction_id,
             source="wechat.notify",
         )
-        background.add_task(
-            delivery.notify_license_issued,
-            database,
-            order_id=order.id,
-        )
+        # 幂等重放 / 二次支付冲突都不再调度发码任务，避免重复消耗发信重试预算。
+        if outcome.get("changed") and not outcome.get("alreadyFulfilled"):
+            background.add_task(
+                delivery.notify_license_issued,
+                database,
+                order_id=order.id,
+            )
         return _ok()
 
 

@@ -65,17 +65,17 @@ export function resetView(runtime: StudioAppRuntime) {
     isQuarterTurn = Math.abs(runtime.appCtx.planView.rotation / 90) % 2 === 1,
     screenExtentX = isQuarterTurn ? canvasSize.height : canvasSize.width,
     screenExtentY = isQuarterTurn ? canvasSize.width : canvasSize.height
-  ;(runtime.appCtx.planView.zoom = clamp(
+  runtime.appCtx.planView.zoom = clamp(
     Math.min(availableWidth / screenExtentX, availableHeight / screenExtentY),
     0.03,
     8,
-  )),
-    (runtime.appCtx.planView.offsetX =
-      runtime.appCtx.planViewWidth / 2 - (canvasSize.minX + canvasSize.width / 2) * runtime.appCtx.planView.zoom),
-    (runtime.appCtx.planView.offsetY =
-      runtime.appCtx.planViewHeight / 2 - (canvasSize.minY + canvasSize.height / 2) * runtime.appCtx.planView.zoom),
-    (runtime.appCtx.isAutoFitRequested = true),
-    runtime.refreshStudioView()
+  )
+  runtime.appCtx.planView.offsetX =
+    runtime.appCtx.planViewWidth / 2 - (canvasSize.minX + canvasSize.width / 2) * runtime.appCtx.planView.zoom
+  runtime.appCtx.planView.offsetY =
+    runtime.appCtx.planViewHeight / 2 - (canvasSize.minY + canvasSize.height / 2) * runtime.appCtx.planView.zoom
+  runtime.appCtx.isAutoFitRequested = true
+  runtime.refreshStudioView()
 }
 
 export function zoomByScale(
@@ -88,28 +88,28 @@ export function zoomByScale(
 ) {
   const zoomAnchorPlan = runtime.screenToPlan(zoomScreenPoint),
     zoomAnchorUnzoomed = runtime.screenToPlanPoint(zoomScreenPoint)
-  ;(runtime.appCtx.planView.zoom = clamp(runtime.appCtx.planView.zoom * zoomScale, 0.03, 12)),
-    (runtime.appCtx.planView.offsetX = zoomAnchorUnzoomed.x - zoomAnchorPlan.x * runtime.appCtx.planView.zoom),
-    (runtime.appCtx.planView.offsetY = zoomAnchorUnzoomed.y - zoomAnchorPlan.y * runtime.appCtx.planView.zoom),
-    runtime.refreshStudioView()
+  runtime.appCtx.planView.zoom = clamp(runtime.appCtx.planView.zoom * zoomScale, 0.03, 12)
+  runtime.appCtx.planView.offsetX = zoomAnchorUnzoomed.x - zoomAnchorPlan.x * runtime.appCtx.planView.zoom
+  runtime.appCtx.planView.offsetY = zoomAnchorUnzoomed.y - zoomAnchorPlan.y * runtime.appCtx.planView.zoom
+  runtime.refreshStudioView()
 }
 
 export function rotatePlanView(runtime: StudioAppRuntime) {
-  ;(runtime.appCtx.planView.rotation = (runtime.appCtx.planView.rotation + 90) % 360),
-    (runtime.appCtx.studioState.settings.planViewRotation = runtime.appCtx.planView.rotation),
-    runtime.resetView(),
-    runtime.markDocumentDirty()
+  runtime.appCtx.planView.rotation = (runtime.appCtx.planView.rotation + 90) % 360
+  runtime.appCtx.studioState.settings.planViewRotation = runtime.appCtx.planView.rotation
+  runtime.resetView()
+  runtime.markDocumentDirty()
 }
 
 export function resizePlanStage(runtime: StudioAppRuntime) {
   const planStageRect = runtime.planStageElement.getBoundingClientRect()
-  ;(runtime.appCtx.planViewWidth = Math.max(Math.round(planStageRect.width), 1)),
-    (runtime.appCtx.planViewHeight = Math.max(Math.round(planStageRect.height), 1))
+  runtime.appCtx.planViewWidth = Math.max(Math.round(planStageRect.width), 1)
+  runtime.appCtx.planViewHeight = Math.max(Math.round(planStageRect.height), 1)
   const min = Math.min(window.devicePixelRatio || 1, 2)
-  ;(runtime.planCanvasElement.width = Math.round(runtime.appCtx.planViewWidth * min)),
-    (runtime.planCanvasElement.height = Math.round(runtime.appCtx.planViewHeight * min)),
-    runtime.planCanvasRenderer.setTransform(min, 0, 0, min, 0, 0),
-    runtime.appCtx.isAutoFitRequested ? runtime.refreshStudioView() : runtime.resetView()
+  runtime.planCanvasElement.width = Math.round(runtime.appCtx.planViewWidth * min)
+  runtime.planCanvasElement.height = Math.round(runtime.appCtx.planViewHeight * min)
+  runtime.planCanvasRenderer.setTransform(min, 0, 0, min, 0, 0)
+  runtime.appCtx.isAutoFitRequested ? runtime.refreshStudioView() : runtime.resetView()
 }
 
 export function buildSnapIndex(runtime: StudioAppRuntime, snapTolerancePx: any) {
@@ -229,22 +229,22 @@ export function drawRailing(runtime: StudioAppRuntime, railingRecord: any, raili
     color: 'rgba(7, 16, 21, .94)',
     width: railingLineWidth,
     cap: 'butt',
-  }),
-    runtime.drawGuideSegment(railingSpan.start, railingSpan.end, {
-      color: railingColor,
-      width: railingSelected ? 5 : 3,
-      cap: 'butt',
-    }),
-    runtime.drawGuideSegment(railingSpan.start, railingSpan.end, {
-      color: 'rgba(224, 250, 255, .72)',
-      width: 1,
-      cap: 'butt',
-    }),
-    runtime.drawPointMarker(railingSpan.start, railingColor, railingSelected ? 3 : 2),
-    runtime.drawPointMarker(railingSpan.end, railingColor, railingSelected ? 3 : 2),
-    railingSelected &&
-      !railingView.preview &&
-      runtime.drawLabelText(railingSpan.center, '玻璃栏杆 · ' + railingRecord.width.toFixed(2) + ' m', '#8bd7e8')
+  })
+  runtime.drawGuideSegment(railingSpan.start, railingSpan.end, {
+    color: railingColor,
+    width: railingSelected ? 5 : 3,
+    cap: 'butt',
+  })
+  runtime.drawGuideSegment(railingSpan.start, railingSpan.end, {
+    color: 'rgba(224, 250, 255, .72)',
+    width: 1,
+    cap: 'butt',
+  })
+  runtime.drawPointMarker(railingSpan.start, railingColor, railingSelected ? 3 : 2)
+  runtime.drawPointMarker(railingSpan.end, railingColor, railingSelected ? 3 : 2)
+  railingSelected &&
+    !railingView.preview &&
+    runtime.drawLabelText(railingSpan.center, '玻璃栏杆 · ' + railingRecord.width.toFixed(2) + ' m', '#8bd7e8')
 }
 
 /** 抬亮上限：抬到这个比例还没达标就认了，免得把颜色冲成纯白、丢掉档位辨识度。 */
@@ -399,18 +399,18 @@ export function startFloorAlign(runtime: StudioAppRuntime) {
       runtime.showToast('当前层和参照层都需要先完成比例校准。', 'error')
       return
     }
-    ;(runtime.appCtx.alignmentState = {
+    runtime.appCtx.alignmentState = {
       floorId: activeFloor.id,
       referenceFloor: previousFloor,
       stage: 'reference',
       referencePoint: null as any,
-    }),
-      runtime.refreshSelection(),
-      runtime.selectStudioTool('select'),
-      (runtime.planCanvasElement.style.cursor = 'crosshair'),
-      runtime.renderFloorList(),
-      runtime.refreshStudioView(),
-      runtime.showToast('先在半透明的' + previousFloor.name + '上点击一个参照点。')
+    }
+    runtime.refreshSelection()
+    runtime.selectStudioTool('select')
+    runtime.planCanvasElement.style.cursor = 'crosshair'
+    runtime.renderFloorList()
+    runtime.refreshStudioView()
+    runtime.showToast('先在半透明的' + previousFloor.name + '上点击一个参照点。')
   }
 }
 
@@ -499,11 +499,11 @@ export function updatePreviewFloorGap(runtime: StudioAppRuntime) {
 }
 
 export function updateUniformOverviewStack(runtime: StudioAppRuntime) {
-  ;(runtime.appCtx.studioProject.uniformOverviewStack = runtime.previewFloorUniformInput.checked),
-    runtime.refreshSceneRender({
-      scene: true,
-    }),
-    runtime.markDocumentDirty()
+  runtime.appCtx.studioProject.uniformOverviewStack = runtime.previewFloorUniformInput.checked
+  runtime.refreshSceneRender({
+    scene: true,
+  })
+  runtime.markDocumentDirty()
 }
 
 export function updateExportFloorGap(runtime: StudioAppRuntime) {

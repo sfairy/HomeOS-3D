@@ -2816,7 +2816,6 @@
 
 @container hos-canvas (max-width: 900px) {
   .sov-zones__glow,
-  .sec-hub-status-glow,
   .sec-dash-hazard__glow {
     display: none;
   }
@@ -2843,7 +2842,6 @@
 }
 @media (pointer: coarse), (hover: none) {
   .sov-zones__glow,
-  .sec-hub-status-glow,
   .sec-dash-hazard__glow {
     display: none;
   }

@@ -24,6 +24,7 @@ from typing import Any
 from sqlalchemy import select
 
 from .cooldown import SendCooldown
+from .notification_binding import NotificationBindingMixin
 from .policy import AUTO_CLOSE_DOMAINS
 from .proactive import home_now, in_quiet_hours
 from ..runtime.agent_actor import AgentActor
@@ -85,7 +86,7 @@ def _parse_iso(raw: Any) -> datetime | None:
     return moment
 
 
-class AgentWatchdogService:
+class AgentWatchdogService(NotificationBindingMixin):
     """无人空转巡检（只读检测 + 受限自动关停）。"""
 
     def __init__(
@@ -131,9 +132,6 @@ class AgentWatchdogService:
         """装配后期注入共享状态库（冷却窗口跨重启 / 跨 worker 生效）。"""
         self._notify_cooldown.bind_store(store)
         self._device_cooldown.bind_store(store)
-
-    def bind_notification(self, notification: Any) -> None:
-        self._notification = notification
 
     def bind_presence(self, presence: Any) -> None:
         self._presence = presence

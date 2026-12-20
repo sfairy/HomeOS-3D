@@ -640,7 +640,7 @@ def _route_signature() -> None:
     ensure_repo_on_path()
 
     import homeos.backend.src.api as api_pkg
-    import homeos.backend.src.domains.interaction3d.api as interaction3d_api
+    import homeos.backend.src.api.interaction3d as interaction3d_api
 
     #: 出现在请求参数里就说明依赖签名被兜底了。
     _BOGUS_PARAMS = frozenset({"args", "kwargs"})
@@ -745,9 +745,9 @@ def _studio3d_light_ranges_and_glb_099() -> None:
         MAX_MODEL_BYTES,
         validate_restored_models,
     )
-    from homeos.backend.src.domains.studio3d.projects import schema as _studio_schema  # noqa: F401
+    from homeos.backend.src.domains.studio3d.projects import schema as _studio_schema  # pyright: ignore[reportUnusedImport]  # noqa: F401
     from homeos.backend.src.domains.studio3d.schemas import StudioLightRangesUpdate
-    from homeos.backend.src.platform.core.db import models as _models  # noqa: F401
+    from homeos.backend.src.platform.core.db import models as _models  # pyright: ignore[reportUnusedImport]  # noqa: F401
     from homeos.backend.src.platform.core.db.database import Base
 
     check("模板户型识别", is_template_scene({"interaction3dSource": "template"}) is True)
@@ -851,6 +851,7 @@ def _studio3d_light_ranges_and_glb_099() -> None:
 
             snapshot = draft_repository.read_snapshot(session)
             check("草稿快照可读", snapshot is not None)
+            assert snapshot is not None
             overrides_in_scene = snapshot.scene.get("lightRegionOverrides", {})
             next_scene = {
                 "floors": [
@@ -891,7 +892,7 @@ def _studio3d_light_ranges_and_glb_099() -> None:
             )
         )
     )
-    listed = studio3d_api.list_studio3d_models(fake_request, None)
+    listed = studio3d_api.list_studio3d_models(fake_request, None)  # type: ignore[arg-type]
     check("模型列表 maxBytes 使用库总量常量", listed["maxBytes"] == MAX_LIBRARY_BYTES)
     check("模型列表 maxUploadBytes 使用单文件上限常量", listed["maxUploadBytes"] == MAX_MODEL_BYTES)
     check("两个额度字段口径不同", listed["maxBytes"] != listed["maxUploadBytes"])
@@ -1075,6 +1076,170 @@ def _frontend_contract_099() -> None:
     report("前端与后端接线 0.9.9 对齐")
 
 
+def _scene_cleanup_contract() -> None:
+    """场景快照清理契约：引用保护 / 缓冲期 / keep / 租约 / 数据库异常 fail-closed。"""
+    import json
+    import os
+    from pathlib import Path as _Path
+    from tempfile import TemporaryDirectory
+
+    from _selftest_harness import check
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.exc import SQLAlchemyError
+    from sqlalchemy.orm import Session
+
+    from homeos.backend.src.domains.studio3d.scene_cleanup import (
+        SCENE_BUFFER_SECONDS,
+        prune_after_edit,
+        prune_scene_snapshots,
+    )
+
+    class FakeSettings:
+        def __init__(self, data_dir: str) -> None:
+            self.data_dir = data_dir
+
+    class BrokenSession:
+        def execute(self, *_args, **_kwargs):
+            raise SQLAlchemyError("simulated database failure")
+
+    def scene_id(index: int) -> str:
+        return f"{index:032x}"
+
+    def make_db(scene_ref: str | None = None, *, draft_scene_ref: str | None = None, bad_json: bool = False) -> Session:
+        engine = create_engine("sqlite://")
+        with engine.begin() as conn:
+            conn.execute(text("CREATE TABLE project_drafts (project_id TEXT PRIMARY KEY, document_json TEXT NOT NULL)"))
+            conn.execute(
+                text(
+                    "CREATE TABLE studio_drafts ("
+                    "id INTEGER PRIMARY KEY, revision INTEGER, schema_version INTEGER, scene_json TEXT, updated_at TEXT)"
+                )
+            )
+            if scene_ref is not None:
+                doc = {"scene": {"sceneId": scene_ref}}
+                conn.execute(
+                    text("INSERT INTO project_drafts VALUES (:id, :doc)"),
+                    {"id": "p1", "doc": "{broken" if bad_json else json.dumps(doc)},
+                )
+            if draft_scene_ref is not None:
+                conn.execute(
+                    text(
+                        "INSERT INTO studio_drafts VALUES (1, 1, 1, :scene, '2026-01-01T00:00:00+00:00')"
+                    ),
+                    {"scene": json.dumps({"sceneId": draft_scene_ref})},
+                )
+        return Session(engine)
+
+    now = 2_000_000_000.0
+    with TemporaryDirectory() as tmp:
+        scenes = _Path(tmp) / "modules" / "interaction3d" / "scenes"
+        scenes.mkdir(parents=True)
+        settings = FakeSettings(tmp)
+
+        def add_scene(sid: str, age: float) -> _Path:
+            path = scenes / f"{sid}.json"
+            path.write_text("{}", encoding="utf-8")
+            os.utime(path, (now - age, now - age))
+            return path
+
+        # 1) 数据库缺失 fail-closed
+        missing_db = add_scene(scene_id(1), 10_000)
+        check("database=None 时 fail-closed 不删除", prune_scene_snapshots(settings, now=now, database=None, keep=0) == [])
+        check("fail-closed 后快照仍在", missing_db.exists())
+
+        # 2) 项目草稿 / 当前户型草稿引用的快照受保护
+        referenced_project = add_scene(scene_id(2), 10_000)
+        referenced_current = add_scene(scene_id(3), 10_000)
+        unreferenced = add_scene(scene_id(4), 10_000)
+        db = make_db(scene_ref=scene_id(2), draft_scene_ref=scene_id(3))
+        removed = prune_scene_snapshots(settings, now=now, database=db, keep=0)
+        check("引用保护：项目草稿引用不删", referenced_project.exists())
+        check("引用保护：当前户型草稿引用不删", referenced_current.exists())
+        check("无引用快照被回收", unreferenced.exists() is False and scene_id(4) in removed)
+
+        # 3) 缓冲期内不清理
+        fresh = add_scene(scene_id(5), SCENE_BUFFER_SECONDS - 5)
+        removed = prune_scene_snapshots(settings, now=now, database=db, keep=0)
+        check("缓冲期内新快照保留", fresh.exists() and scene_id(5) not in removed)
+        os.utime(fresh, (now - SCENE_BUFFER_SECONDS - 1, now - SCENE_BUFFER_SECONDS - 1))
+        prune_scene_snapshots(settings, now=now, database=db, keep=0)
+        check("超出缓冲期后可回收", fresh.exists() is False)
+
+        # 4) keep 保留最近 N 份（默认 5 份语义）：清空前面用例留下的快照后单独构造 8 份
+        for stale in list(scenes.glob("*.json")) + list(scenes.glob(".lease-*")):
+            stale.unlink(missing_ok=True)
+        kept = []
+        for index in range(10, 18):
+            kept.append((index, add_scene(scene_id(index), 10_000 - index)))
+        removed = prune_scene_snapshots(settings, now=now, database=db)
+        check(
+            "keep 默认只回收超出最近 5 份的旧快照",
+            all((scene_id(index) in removed) == (index < 13) for index, _ in kept),
+            ",".join(removed),
+        )
+        check("最新 5 份仍在", all(path.exists() for index, path in kept if index >= 13))
+
+        # 5) 租约保护与过期回收
+        leased = add_scene(scene_id(30), 50_000)
+        marker = scenes / f".lease-{scene_id(30)}"
+        marker.write_text("", encoding="utf-8")
+        os.utime(marker, (now - 100, now - 100))
+        check("有效租约保护快照", scene_id(30) not in prune_scene_snapshots(settings, now=now, database=db, keep=0))
+        check("有效租约下快照仍在", leased.exists())
+        os.utime(marker, (now - 90_000, now - 90_000))
+        prune_scene_snapshots(settings, now=now, database=db, keep=0)
+        check("租约过期后回收", leased.exists() is False)
+
+        # 6) 草稿 JSON 损坏 / 数据库异常 fail-closed
+        survivor = add_scene(scene_id(40), 10_000)
+        broken_db = make_db(scene_ref=scene_id(41), bad_json=True)
+        check("草稿 JSON 损坏 fail-closed", prune_scene_snapshots(settings, now=now, database=broken_db, keep=0) == [])
+        check("草稿损坏时快照不删", survivor.exists())
+
+        class FakeAppState:
+            def __init__(self) -> None:
+                self.settings = settings
+                self.database = type("Db", (), {"session_factory": lambda _self: _BrokenCtx()})()
+
+        class _BrokenCtx:
+            def __enter__(self):
+                return BrokenSession()
+
+            def __exit__(self, *_args):
+                return False
+
+        class FakeApp:
+            state = FakeAppState()
+
+        check("读取数据库异常时 prune_after_edit 不删", prune_after_edit(FakeApp) == [])
+        check("异常路径快照仍在", survivor.exists())
+    report("场景清理契约")
+
+
+def _go2rtc_validation_samples() -> None:
+    """go2rtc 地址校验前后端共享样例：后端归一器接受/拒绝与前端预校验同口径。"""
+    import json
+
+    from _selftest_harness import ROOT, check
+
+    from homeos.backend.src.platform.core.http.go2rtc_target import normalize_go2rtc_target
+
+    samples = json.loads((ROOT / "ops" / "contracts" / "go2rtc_samples.json").read_text(encoding="utf-8"))
+    for value in samples["valid"]:
+        try:
+            target = normalize_go2rtc_target(value)
+            check(f"合法地址归一为 ws/wss：{value}", target.startswith(("ws://", "wss://")))
+        except ValueError as error:
+            raise AssertionError(f"合法 go2rtc 地址被后端拒绝：{value}（{error}）") from error
+    for value in samples["invalid"]:
+        try:
+            normalize_go2rtc_target(value)
+        except ValueError:
+            continue
+        raise AssertionError(f"非法 go2rtc 地址被后端放行：{value}")
+    report("go2rtc 共享样例")
+
+
 def main() -> int:
     _baked_surface_program()
     _floor_tone_by_style()
@@ -1084,6 +1249,8 @@ def main() -> int:
     _route_signature()
     _studio3d_light_ranges_and_glb_099()
     _frontend_contract_099()
+    _scene_cleanup_contract()
+    _go2rtc_validation_samples()
     report("场景与 3D 契约")
     return 0
 

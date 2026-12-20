@@ -245,14 +245,6 @@
   align-items: stretch;
 }
 
-.devices-view__layout.is-sidebar-collapsed {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.devices-view__layout.is-sidebar-collapsed .devices-view__sidebar {
-  display: none;
-}
-
 /* 左栏：概览 + 筛选双卡片，总高度与右栏对齐 */
 .devices-view__sidebar {
   display: flex;
@@ -613,7 +605,6 @@
   min-height: 0;
 }
 
-.device-detail-view__attrs-card,
 .device-detail-view__tab-stack > .device-health {
   display: flex;
   flex-direction: column;
@@ -621,21 +612,9 @@
   overflow: hidden;
 }
 
-.device-detail-view__attrs dt {
-  color: var(--set-text-label);
-  margin: 0;
-  padding-top: 2px;
-}
-
-.device-detail-view__attrs dd {
-  margin: 0;
-  color: var(--set-text-primary, rgba(255, 255, 255, 0.85));
-  word-break: break-all;
-}
-
 /* 中屏：侧栏变窄并保持左右布局，避免统计/筛选并排挤占主列表高度 */
 @container hos-canvas (max-width: 1200px) {
-  .devices-view__layout:not(.is-sidebar-collapsed) {
+  .devices-view__layout {
     grid-template-columns: minmax(240px, 260px) minmax(0, 1fr);
     gap: 12px;
   }
@@ -647,37 +626,37 @@
 
 /* 窄屏：侧栏叠到上方；提高上限避免筛选被 220 裁切（LAY-07） */
 @container hos-canvas (max-width: 900px) {
-  .devices-view__layout:not(.is-sidebar-collapsed) {
+  .devices-view__layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
   }
-  .devices-view__layout:not(.is-sidebar-collapsed) .devices-view__sidebar {
+  .devices-view__layout .devices-view__sidebar {
     display: grid;
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
     gap: 10px;
     height: auto;
     max-height: min(calc(var(--hos-screen-h, 100vh) * 0.42), 360px);
   }
-  .devices-view__layout:not(.is-sidebar-collapsed) .devices-view__sidebar > .device-stats,
-  .devices-view__layout:not(.is-sidebar-collapsed) .devices-view__sidebar > .device-filter {
+  .devices-view__layout .devices-view__sidebar > .device-stats,
+  .devices-view__layout .devices-view__sidebar > .device-filter {
     min-height: 0;
     max-height: min(calc(var(--hos-screen-h, 100vh) * 0.42), 360px);
     overflow: auto;
   }
-  .devices-view__layout:not(.is-sidebar-collapsed) .devices-view__sidebar .device-stats__charts {
+  .devices-view__layout .devices-view__sidebar .device-stats__charts {
     display: none;
   }
 }
 
 @container hos-canvas (max-width: 768px) {
-  .devices-view__layout:not(.is-sidebar-collapsed) .devices-view__sidebar {
+  .devices-view__layout .devices-view__sidebar {
     grid-template-columns: minmax(0, 1fr);
     max-height: min(calc(var(--hos-screen-h, 100vh) * 0.48), 420px);
   }
-  .devices-view__layout:not(.is-sidebar-collapsed) .devices-view__sidebar > .device-stats {
+  .devices-view__layout .devices-view__sidebar > .device-stats {
     max-height: min(calc(var(--hos-screen-h, 100vh) * 0.28), 220px);
   }
-  .devices-view__layout:not(.is-sidebar-collapsed) .devices-view__sidebar > .device-filter {
+  .devices-view__layout .devices-view__sidebar > .device-filter {
     max-height: min(calc(var(--hos-screen-h, 100vh) * 0.36), 280px);
   }
 }

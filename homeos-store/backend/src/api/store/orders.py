@@ -9,29 +9,11 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy import select, update
 
-from .catalog import (
-    ACCOUNT_ORDER_PAGE_SIZE,
-    _account_license_state,
-    _account_orders,
-    _account_orders_total,
-    _evaluate_coupon_limited,
-    _flush_order,
-    _has_used_trial,
-    _is_trial_product,
-    _product_or_404,
-    _reconcile_payment,
-    _reconcile_payments,
-    _resolve_upgrade_target,
-)
-from .session_auth import (
-    _base_url,
-    _customer_for,
-    _require_verified,
-    logger,
-)
 from ..payments.order_close import close_order_channel_best_effort
 from ...commerce import coupons, delivery, fulfill
+from ...commerce import site_settings as site_config
 from ...commerce.expiry import expire_stale_orders
+from ...commerce.product_rules import is_addon_product
 from ...commerce.products_cache import mark_products_changed
 from ...core.clock import utcnow
 from ...core.deps import AuthedAccount, CurrentAccount, DbSession, SettingsDep, order_or_404
@@ -48,7 +30,6 @@ from ...core.serializers import (
     is_sold_out,
     order_payload,
 )
-from ...ops import site_settings as site_config
 from ...payments import (
     default_channel_name,
     enabled_channel_names,
@@ -58,6 +39,22 @@ from ...payments import (
 )
 from ...payments.base import PaymentError
 from ...payments.settlement import _mark_fulfillment_failed
+from ...services.account_session import _base_url, _customer_for, _require_verified
+from ...services.catalog_view import (
+    ACCOUNT_ORDER_PAGE_SIZE,
+    _account_license_state,
+    _account_orders,
+    _account_orders_total,
+    _evaluate_coupon_limited,
+    _flush_order,
+    _has_used_trial,
+    _is_trial_product,
+    _product_or_404,
+    _reconcile_payment,
+    _reconcile_payments,
+    _resolve_upgrade_target,
+)
+from ...services.verification import logger
 
 router = APIRouter()
 
@@ -376,7 +373,7 @@ def create_order(
     if is_sold_out(product):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="该商品已售罄。")
 
-    is_addon = product.product_type in {"module", "template"} or bool(product.requires_license)
+    is_addon = is_addon_product(product)
     target_license = _resolve_target_license(
         session,
         account,

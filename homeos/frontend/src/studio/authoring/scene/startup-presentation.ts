@@ -26,14 +26,14 @@ export function createStartupPresentation({
     lastPreparationTimeMs: any = null
   const interruptEventNames = ['pointerdown', 'wheel', 'keydown']
   function detachEventListeners() {
-    animationFrameId !== null && windowHost.cancelAnimationFrame(animationFrameId),
-      fallbackTimeoutId !== null && windowHost.clearTimeout?.(fallbackTimeoutId),
-      (animationFrameId = fallbackTimeoutId = null),
-      coverWindow?.removeEventListener('hb-display-reveal', handleDisplayReveal)
+    animationFrameId !== null && windowHost.cancelAnimationFrame(animationFrameId)
+    fallbackTimeoutId !== null && windowHost.clearTimeout?.(fallbackTimeoutId)
+    animationFrameId = fallbackTimeoutId = null
+    coverWindow?.removeEventListener('hb-display-reveal', handleDisplayReveal)
     for (const removedEventName of interruptEventNames)
       windowHost.removeEventListener(removedEventName, finishPresentation, true)
-    windowHost.removeEventListener('pagehide', disposePresentation),
-      windowHost.document?.removeEventListener('visibilitychange', handleVisibilityChange)
+    windowHost.removeEventListener('pagehide', disposePresentation)
+    windowHost.document?.removeEventListener('visibilitychange', handleVisibilityChange)
   }
   function completeMotion() {
     hasCompletedMotion || ((hasCompletedMotion = true), onProgress(1), onMotionComplete())
@@ -95,7 +95,8 @@ export function createStartupPresentation({
     if (
       ((fallbackTimeoutId ??=
         windowHost.setTimeout?.(() => {
-          handleShadowsReady(), handleEffectsReady()
+          handleShadowsReady()
+          handleEffectsReady()
         }, 3000) ?? null),
       onShadowsProgress)
     ) {
@@ -117,10 +118,10 @@ export function createStartupPresentation({
     if (!hasStartedEffects) return
     effectsStartMs ??= frameTimeMs
     const effectsProgressRatio = Math.min(1, Math.max(0, (frameTimeMs - effectsStartMs) / effectsDurationMs))
-    onEffectsProgress(effectsProgressRatio * effectsProgressRatio * (3 - 2 * effectsProgressRatio)),
-      effectsProgressRatio === 1
-        ? finishPresentation()
-        : (animationFrameId = windowHost.requestAnimationFrame(advancePresentationFrame))
+    onEffectsProgress(effectsProgressRatio * effectsProgressRatio * (3 - 2 * effectsProgressRatio))
+    effectsProgressRatio === 1
+      ? finishPresentation()
+      : (animationFrameId = windowHost.requestAnimationFrame(advancePresentationFrame))
   }
   function handleDisplayReveal() {
     presentationPhase === 'waiting' &&
@@ -139,13 +140,16 @@ export function createStartupPresentation({
       finishPresentation()
       return
     }
-    ;(presentationPhase = 'waiting'), onProgress(0), onShadowsProgress?.(0), onEffectsProgress?.(0)
+    presentationPhase = 'waiting'
+    onProgress(0)
+    onShadowsProgress?.(0)
+    onEffectsProgress?.(0)
     for (const addedEventName of interruptEventNames)
       windowHost.addEventListener(addedEventName, finishPresentation, true)
-    windowHost.addEventListener('pagehide', disposePresentation),
-      windowHost.document?.addEventListener('visibilitychange', handleVisibilityChange),
-      coverWindow.addEventListener('hb-display-reveal', handleDisplayReveal),
-      displaySplashElement.classList.contains('is-leaving') && handleDisplayReveal()
+    windowHost.addEventListener('pagehide', disposePresentation)
+    windowHost.document?.addEventListener('visibilitychange', handleVisibilityChange)
+    coverWindow.addEventListener('hb-display-reveal', handleDisplayReveal)
+    displaySplashElement.classList.contains('is-leaving') && handleDisplayReveal()
   }
   function disposePresentation() {
     presentationPhase !== 'disposed' &&

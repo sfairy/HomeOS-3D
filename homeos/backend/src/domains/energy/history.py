@@ -18,20 +18,10 @@ from typing import Any
 from sqlalchemy import ColumnElement, func, select
 
 from .sgcc import account_identity_key, account_member_rank
-from ..logs.event_log_tier import is_billing_snapshot_entity
+from ..contracts.energy_rules import format_short_label as _format_short_label
+from ..contracts.event_log import is_billing_snapshot_entity
+from ..contracts.event_log import round_hundredths as _round_hundredths
 from ...platform.core.db.models import EnergyUsageDaily, EnergyUsageMonthly
-
-
-def _format_short_label(value: str) -> str:
-    """图表短标签（``2026-01-21`` → ``1/21``）。"""
-    parts = value.split("-")
-    if len(parts) == 3:
-        return f"{int(parts[1])}/{int(parts[2])}"
-    return value
-
-
-def _round_hundredths(number: float) -> float:
-    return round(number * 100) / 100
 
 
 def _month_key(today: Any, months_back: int) -> str:

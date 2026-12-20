@@ -14,6 +14,7 @@ import { findComponentLocation } from '../component-tree'
 import { groupNameForCollection } from '../editor'
 import { newId } from '../editor'
 import { syncSharedComponentReferenceOrder } from '../editor'
+import { normalizeHexColor as normalizeHexColorShared } from '@homeos/shared/utils/color'
 
 export interface WorkspaceDocumentDeps {
   editorCtx: EditorContext
@@ -74,7 +75,8 @@ export interface WorkspaceDocumentDeps {
 }
 
 export function destroyDashboardPreviewRenderer(deps: WorkspaceDocumentDeps) {
-  deps.editorCtx.dashboardPreviewRenderer?.destroy(), (deps.editorCtx.dashboardPreviewRenderer = null)
+  deps.editorCtx.dashboardPreviewRenderer?.destroy()
+  deps.editorCtx.dashboardPreviewRenderer = null
 }
 
 export function renderDashboardPreview(
@@ -86,11 +88,11 @@ export function renderDashboardPreview(
     return
   }
   if (!deps.editorCtx.activeProject?.document?.pages?.length) {
-    deps.destroyDashboardPreviewRenderer(),
-      (deps.dashboardPreviewElement.innerHTML =
-        '<div class="canvas-message"><strong>' +
-        (deps.editorCtx.activeProject ? '请从左侧新建页面。' : '请从左侧新建仪表盘。') +
-        '</strong></div>')
+    deps.destroyDashboardPreviewRenderer()
+    deps.dashboardPreviewElement.innerHTML =
+      '<div class="canvas-message"><strong>' +
+      (deps.editorCtx.activeProject ? '请从左侧新建页面。' : '请从左侧新建仪表盘。') +
+      '</strong></div>'
     return
   }
   deps.editorCtx.dashboardPreviewRenderer ||
@@ -111,25 +113,26 @@ export function renderDashboardPreview(
       deps.editorCtx.entities,
       deps.editorCtx.entityResourcesByDeviceId,
       deps.editorCtx.devices,
-    )),
-    deps.editorCtx.dashboardPreviewRenderer.setDocument(
-      deps.editorCtx.activeProject.document,
-      displayDeviceUnbindButtonElement,
-    )
+    ))
+  deps.editorCtx.dashboardPreviewRenderer.setDocument(
+    deps.editorCtx.activeProject.document,
+    displayDeviceUnbindButtonElement,
+  )
 }
 
 export function unbindDisplayDeviceError(deps: WorkspaceDocumentDeps) {
   const trim = String(deps.editorCtx.activeProject?.document?.name || '').trim(),
     openDisplayDevicesDialogState = deps.editorCtx.editorMode === 'dashboard' && !!trim
   if (((deps.dashboardDisplayHintElement.hidden = !openDisplayDevicesDialogState), !openDisplayDevicesDialogState)) {
-    deps.dashboardDisplayLinkElement.removeAttribute('href'), (deps.dashboardDisplayLinkElement.textContent = '')
+    deps.dashboardDisplayLinkElement.removeAttribute('href')
+    deps.dashboardDisplayLinkElement.textContent = ''
     return
   }
   // 用仪表盘名称寻址（/homeos/{name}）：地址简洁、可手抄/做书签；后端 named_display_page 与/display/{project_id} 同一套鉴权。projectId 形态留给展示页内部按主键定位。
   const uRL = new URL('/homeos/' + encodeURIComponent(trim), window.location.origin)
-  ;(deps.dashboardDisplayLinkElement.href = uRL.href),
-    (deps.dashboardDisplayLinkElement.textContent = decodeURI(uRL.href)),
-    (deps.dashboardDisplayLinkElement.title = uRL.href)
+  deps.dashboardDisplayLinkElement.href = uRL.href
+  deps.dashboardDisplayLinkElement.textContent = decodeURI(uRL.href)
+  deps.dashboardDisplayLinkElement.title = uRL.href
 }
 
 export function renderWorkspaceResolution(deps: WorkspaceDocumentDeps) {
@@ -143,10 +146,10 @@ export function renderWorkspaceResolution(deps: WorkspaceDocumentDeps) {
       canvasWidthValue > 0 &&
       Number.isFinite(canvasHeightValue) &&
       canvasHeightValue > 0
-  ;(deps.workspaceResolutionElement.hidden = !finite),
-    (deps.workspaceResolutionElement.textContent = finite
-      ? Math.round(canvasWidthValue) + ' × ' + Math.round(canvasHeightValue)
-      : '')
+  deps.workspaceResolutionElement.hidden = !finite
+  deps.workspaceResolutionElement.textContent = finite
+    ? Math.round(canvasWidthValue) + ' × ' + Math.round(canvasHeightValue)
+    : ''
 }
 
 export function setEditorMode(deps: WorkspaceDocumentDeps, editorModeValue: any) {
@@ -154,29 +157,30 @@ export function setEditorMode(deps: WorkspaceDocumentDeps, editorModeValue: any)
   const isEditingPage = deps.editorCtx.editorMode === 'edit',
     isDashboardMode = deps.editorCtx.editorMode === 'dashboard',
     isPopupMode = deps.editorCtx.editorMode === 'popup'
-  ;(deps.showPopupEditorButtonElement.hidden = isPopupMode),
-    (deps.pageNewButtonElement.hidden = !isPopupMode),
-    // 离开仪表盘预览必须销毁预览渲染器：它自带 30s 历史轮询、一条 `/ws/runtime` 连接和一份独立 DOM（还持有实体表）。不销毁的话，切回页面画布后这份实例会一直活着，同时再开第二个渲染器时就会出现两条重复订阅。
-    isDashboardMode || destroyDashboardPreviewRenderer(deps),
-    deps.navigatorContentElement.classList.toggle('popup-mode', isPopupMode),
-    deps.showPageEditorElement.classList.toggle('active', !isPopupMode),
-    deps.showPageEditorElement.setAttribute('aria-selected', String(!isPopupMode)),
-    deps.showPopupEditorElement.classList.toggle('active', isPopupMode),
-    deps.showPopupEditorElement.setAttribute('aria-selected', String(isPopupMode)),
-    isEditingPage || deps.resetPreviewStates(),
-    (deps.editorCanvasElement.hidden = !isEditingPage),
-    (deps.dashboardPreviewElement.hidden = !isDashboardMode),
-    (deps.customPopupEditorElement.hidden = !isPopupMode),
-    deps.displayDeviceCountElement.classList.toggle('empty', !deps.editorCtx.activeProject),
-    (deps.workspaceTitleElement.textContent = isDashboardMode ? '仪表盘' : isPopupMode ? '组合弹窗' : '页面画布'),
-    deps.renderWorkspaceResolution(),
-    deps.unbindDisplayDeviceError()
+  deps.showPopupEditorButtonElement.hidden = isPopupMode
+  deps.pageNewButtonElement.hidden = !isPopupMode
+  // 离开仪表盘预览必须销毁预览渲染器：它自带 30s 历史轮询、一条 `/ws/runtime` 连接和一份独立 DOM（还持有实体表）。不销毁的话，切回页面画布后这份实例会一直活着，同时再开第二个渲染器时就会出现两条重复订阅。
+  isDashboardMode || destroyDashboardPreviewRenderer(deps)
+  deps.navigatorContentElement.classList.toggle('popup-mode', isPopupMode)
+  deps.showPageEditorElement.classList.toggle('active', !isPopupMode)
+  deps.showPageEditorElement.setAttribute('aria-selected', String(!isPopupMode))
+  deps.showPopupEditorElement.classList.toggle('active', isPopupMode)
+  deps.showPopupEditorElement.setAttribute('aria-selected', String(isPopupMode))
+  isEditingPage || deps.resetPreviewStates()
+  deps.editorCanvasElement.hidden = !isEditingPage
+  deps.dashboardPreviewElement.hidden = !isDashboardMode
+  deps.customPopupEditorElement.hidden = !isPopupMode
+  deps.displayDeviceCountElement.classList.toggle('empty', !deps.editorCtx.activeProject)
+  deps.workspaceTitleElement.textContent = isDashboardMode ? '仪表盘' : isPopupMode ? '组合弹窗' : '页面画布'
+  deps.renderWorkspaceResolution()
+  deps.unbindDisplayDeviceError()
   for (const [modeToggleButton, modeToggleActive] of [
     [deps.showEditorPreviewButtonElement, isEditingPage],
     [deps.showDashboardPreviewButtonElement, isDashboardMode],
-  ])
-    modeToggleButton.classList.toggle('active', modeToggleActive),
-      modeToggleButton.setAttribute('aria-selected', String(modeToggleActive))
+  ]) {
+    modeToggleButton.classList.toggle('active', modeToggleActive)
+    modeToggleButton.setAttribute('aria-selected', String(modeToggleActive))
+  }
   isEditingPage
     ? (deps.destroyDashboardPreviewRenderer(),
       deps.editorCtx.activeProject?.document?.pages?.length &&
@@ -210,18 +214,18 @@ export function syncDefaultPageAction(
       isCurrentDefaultPage = !!(
         activePage && deps.editorCtx.activeProject?.document?.defaultPagePath === activePage.path
       )
-    ;(deps.defaultPageActionElement.textContent = isCurrentDefaultPage ? '已是默认首屏' : '设为默认首屏'),
-      (deps.defaultPageActionElement.disabled = !hasPages || isCurrentDefaultPage)
+    deps.defaultPageActionElement.textContent = isCurrentDefaultPage ? '已是默认首屏' : '设为默认首屏'
+    deps.defaultPageActionElement.disabled = !hasPages || isCurrentDefaultPage
   }
 }
 
 export function setPageControlsEnabled(deps: WorkspaceDocumentDeps, controlsEnabled: any) {
-  ;(deps.pageSelectElement.disabled = !controlsEnabled),
-    (deps.pageActionsButtonElement.disabled = !controlsEnabled),
-    deps.syncDefaultPageAction(controlsEnabled),
-    deps.syncAddComponentButton(),
-    deps.loadNavigationIconOptions(deps.pageSelectElement),
-    controlsEnabled || deps.value()
+  deps.pageSelectElement.disabled = !controlsEnabled
+  deps.pageActionsButtonElement.disabled = !controlsEnabled
+  deps.syncDefaultPageAction(controlsEnabled)
+  deps.syncAddComponentButton()
+  deps.loadNavigationIconOptions(deps.pageSelectElement)
+  controlsEnabled || deps.value()
 }
 
 export function resizeWorkspaceCanvas(deps: WorkspaceDocumentDeps) {
@@ -241,13 +245,13 @@ export function resizeWorkspaceCanvas(deps: WorkspaceDocumentDeps) {
     isHeightLimited = availableWidthPx / availableHeightPx > canvasAspectRatio,
     renderWidthPx = isHeightLimited ? availableHeightPx * canvasAspectRatio : availableWidthPx,
     renderHeightPx = isHeightLimited ? availableHeightPx : availableWidthPx / canvasAspectRatio
-  ;(deps.editorCanvasElement.style.width = Math.max(1, renderWidthPx) + 'px'),
-    (deps.editorCanvasElement.style.height = Math.max(1, renderHeightPx) + 'px'),
-    (deps.dashboardPreviewElement.style.width = Math.max(1, renderWidthPx) + 'px'),
-    (deps.dashboardPreviewElement.style.height = Math.max(1, renderHeightPx) + 'px'),
-    window.requestAnimationFrame(() => {
-      deps.editorCtx.editorRenderer?.resize(), deps.editorCtx.dashboardPreviewRenderer?.resize()
-    })
+  deps.editorCanvasElement.style.width = Math.max(1, renderWidthPx) + 'px'
+  deps.editorCanvasElement.style.height = Math.max(1, renderHeightPx) + 'px'
+  deps.dashboardPreviewElement.style.width = Math.max(1, renderWidthPx) + 'px'
+  deps.dashboardPreviewElement.style.height = Math.max(1, renderHeightPx) + 'px'
+  window.requestAnimationFrame(() => {
+    deps.editorCtx.editorRenderer?.resize(), deps.editorCtx.dashboardPreviewRenderer?.resize()
+  })
 }
 
 export function ensureMarqueeOverlay(deps: WorkspaceDocumentDeps) {
@@ -342,8 +346,8 @@ export function groupSelectedComponents(deps: WorkspaceDocumentDeps, requestedCo
           if (!matchedSharedIndexes.length) continue
           const firstSharedIndex = Math.min(...matchedSharedIndexes),
             remainingSharedIds = pageSharedIds.filter((remainingSharedIdEntry: any) => !set.has(remainingSharedIdEntry))
-          remainingSharedIds.splice(Math.min(firstSharedIndex, remainingSharedIds.length), 0, newGroupId),
-            (sharedSyncPageEntry.sharedComponentIds = [...new Set(remainingSharedIds)])
+          remainingSharedIds.splice(Math.min(firstSharedIndex, remainingSharedIds.length), 0, newGroupId)
+          sharedSyncPageEntry.sharedComponentIds = [...new Set(remainingSharedIds)]
         }
         syncSharedComponentReferenceOrder(groupDocument)
       }
@@ -357,72 +361,72 @@ export function ungroupComponent(deps: WorkspaceDocumentDeps, groupIdToUngroup: 
   const groupChildIds = (groupLocationEntry.component.children || []).map(
     (groupChildComponent: any) => groupChildComponent.id,
   )
-  ;(deps.editorCtx.selectedComponentId = groupChildIds[0] || null),
-    (deps.editorCtx.selectedComponentIdsSet = new Set(groupChildIds)),
-    (deps.editorCtx.selectionAnchorComponentId = deps.editorCtx.selectedComponentId),
-    (deps.editorCtx.activeGroupId = null),
-    deps.mutateDocument((ungroupDocument: any) => {
-      const ungroupLocation = findComponentLocation(ungroupDocument, groupIdToUngroup)
-      if (!ungroupLocation || ungroupLocation.component.type !== 'group') return
-      const groupPosition = ungroupLocation.component.position || {},
-        groupStyle = ungroupLocation.component.style || {},
-        groupRotationDeg = Number(groupPosition.rotation || 0),
-        groupScale = Math.max(0.01, Math.min(5, Number(groupStyle.scale || 1))),
-        groupRotationRad = (groupRotationDeg * Math.PI) / 180,
-        cos = Math.cos(groupRotationRad),
-        sin = Math.sin(groupRotationRad),
-        groupWidthPx = Number(groupPosition.width || 100),
-        groupHeightPx = Number(groupPosition.height || 100),
-        groupCenterX = Number(groupPosition.x || 0) + groupWidthPx / 2,
-        groupCenterY = Number(groupPosition.y || 0) + groupHeightPx / 2,
-        ungroupedChildren = (ungroupLocation.component.children || []).map((ungroupChildComponent: any) => {
-          const childPosition = ungroupChildComponent.position || {},
-            childWidthPx = Number(childPosition.width || 100),
-            childHeightPx = Number(childPosition.height || 100),
-            childOffsetX = Number(childPosition.x || 0) + childWidthPx / 2 - groupWidthPx / 2,
-            childOffsetY = Number(childPosition.y || 0) + childHeightPx / 2 - groupHeightPx / 2,
-            childScaledOffsetX = childOffsetX * groupScale,
-            childScaledOffsetY = childOffsetY * groupScale,
-            childRotatedX = groupCenterX + childScaledOffsetX * cos - childScaledOffsetY * sin,
-            childRotatedY = groupCenterY + childScaledOffsetX * sin + childScaledOffsetY * cos,
-            childStyle = {
-              ...(ungroupChildComponent.style || {}),
+  deps.editorCtx.selectedComponentId = groupChildIds[0] || null
+  deps.editorCtx.selectedComponentIdsSet = new Set(groupChildIds)
+  deps.editorCtx.selectionAnchorComponentId = deps.editorCtx.selectedComponentId
+  deps.editorCtx.activeGroupId = null
+  deps.mutateDocument((ungroupDocument: any) => {
+    const ungroupLocation = findComponentLocation(ungroupDocument, groupIdToUngroup)
+    if (!ungroupLocation || ungroupLocation.component.type !== 'group') return
+    const groupPosition = ungroupLocation.component.position || {},
+      groupStyle = ungroupLocation.component.style || {},
+      groupRotationDeg = Number(groupPosition.rotation || 0),
+      groupScale = Math.max(0.01, Math.min(5, Number(groupStyle.scale || 1))),
+      groupRotationRad = (groupRotationDeg * Math.PI) / 180,
+      cos = Math.cos(groupRotationRad),
+      sin = Math.sin(groupRotationRad),
+      groupWidthPx = Number(groupPosition.width || 100),
+      groupHeightPx = Number(groupPosition.height || 100),
+      groupCenterX = Number(groupPosition.x || 0) + groupWidthPx / 2,
+      groupCenterY = Number(groupPosition.y || 0) + groupHeightPx / 2,
+      ungroupedChildren = (ungroupLocation.component.children || []).map((ungroupChildComponent: any) => {
+        const childPosition = ungroupChildComponent.position || {},
+          childWidthPx = Number(childPosition.width || 100),
+          childHeightPx = Number(childPosition.height || 100),
+          childOffsetX = Number(childPosition.x || 0) + childWidthPx / 2 - groupWidthPx / 2,
+          childOffsetY = Number(childPosition.y || 0) + childHeightPx / 2 - groupHeightPx / 2,
+          childScaledOffsetX = childOffsetX * groupScale,
+          childScaledOffsetY = childOffsetY * groupScale,
+          childRotatedX = groupCenterX + childScaledOffsetX * cos - childScaledOffsetY * sin,
+          childRotatedY = groupCenterY + childScaledOffsetX * sin + childScaledOffsetY * cos,
+          childStyle = {
+            ...(ungroupChildComponent.style || {}),
+          },
+          childNextScale = Math.max(0.01, Math.min(5, Number(childStyle.scale || 1) * groupScale))
+        return (
+          groupStyle.visible === false && (childStyle.visible = false),
+          (childStyle.scale = childNextScale),
+          {
+            ...ungroupChildComponent,
+            position: {
+              ...childPosition,
+              x: childRotatedX - childWidthPx / 2,
+              y: childRotatedY - childHeightPx / 2,
+              rotation: Number(childPosition.rotation || 0) + groupRotationDeg,
             },
-            childNextScale = Math.max(0.01, Math.min(5, Number(childStyle.scale || 1) * groupScale))
-          return (
-            groupStyle.visible === false && (childStyle.visible = false),
-            (childStyle.scale = childNextScale),
-            {
-              ...ungroupChildComponent,
-              position: {
-                ...childPosition,
-                x: childRotatedX - childWidthPx / 2,
-                y: childRotatedY - childHeightPx / 2,
-                rotation: Number(childPosition.rotation || 0) + groupRotationDeg,
-              },
-              style: childStyle,
-            }
-          )
-        })
-      if (
-        (ungroupLocation.collection.splice(ungroupLocation.index, 1, ...ungroupedChildren),
-        applyCollectionLayerOrder(ungroupLocation.collection),
-        ungroupLocation.scope === 'shared' && ungroupLocation.root)
-      ) {
-        for (const ungroupPageEntry of ungroupDocument.pages || []) {
-          const ungroupPageSharedIds = ungroupPageEntry.sharedComponentIds || [],
-            sharedIndex = ungroupPageSharedIds.indexOf(groupIdToUngroup)
-          sharedIndex < 0 ||
-            (ungroupPageSharedIds.splice(
-              sharedIndex,
-              1,
-              ...ungroupedChildren.map((ungroupedChild: any) => ungroupedChild.id),
-            ),
-            (ungroupPageEntry.sharedComponentIds = [...new Set(ungroupPageSharedIds)]))
-        }
-        syncSharedComponentReferenceOrder(ungroupDocument)
+            style: childStyle,
+          }
+        )
+      })
+    if (
+      (ungroupLocation.collection.splice(ungroupLocation.index, 1, ...ungroupedChildren),
+      applyCollectionLayerOrder(ungroupLocation.collection),
+      ungroupLocation.scope === 'shared' && ungroupLocation.root)
+    ) {
+      for (const ungroupPageEntry of ungroupDocument.pages || []) {
+        const ungroupPageSharedIds = ungroupPageEntry.sharedComponentIds || [],
+          sharedIndex = ungroupPageSharedIds.indexOf(groupIdToUngroup)
+        sharedIndex < 0 ||
+          (ungroupPageSharedIds.splice(
+            sharedIndex,
+            1,
+            ...ungroupedChildren.map((ungroupedChild: any) => ungroupedChild.id),
+          ),
+          (ungroupPageEntry.sharedComponentIds = [...new Set(ungroupPageSharedIds)]))
       }
-    })
+      syncSharedComponentReferenceOrder(ungroupDocument)
+    }
+  })
 }
 
 export function openGroupRenameDialog(deps: WorkspaceDocumentDeps, renameGroupId: any) {
@@ -437,10 +441,7 @@ export function openGroupRenameDialog(deps: WorkspaceDocumentDeps, renameGroupId
 }
 
 export function normalizeHexColor(_deps: WorkspaceDocumentDeps, colorValue: any) {
-  const lowerCase = String(colorValue || '')
-    .trim()
-    .toLowerCase()
-  return /^#[\da-f]{6}$/.test(lowerCase) ? lowerCase : ''
+  return normalizeHexColorShared(colorValue) ?? ''
 }
 
 export function removedComponent(deps: WorkspaceDocumentDeps) {
@@ -472,9 +473,10 @@ export function collectComponentsByType(
   componentTypeFilter: any,
   collectedComponents: any[] = [],
 ) {
-  for (const treeComponent of componentTreeNode || [])
-    treeComponent?.type === componentTypeFilter && collectedComponents.push(treeComponent),
-      collectComponentsByType(deps, treeComponent?.children, componentTypeFilter, collectedComponents)
+  for (const treeComponent of componentTreeNode || []) {
+    treeComponent?.type === componentTypeFilter && collectedComponents.push(treeComponent)
+    collectComponentsByType(deps, treeComponent?.children, componentTypeFilter, collectedComponents)
+  }
   return collectedComponents
 }
 
@@ -509,18 +511,18 @@ export function findReplaceableComponents(deps: WorkspaceDocumentDeps, sourceCom
 }
 
 export function syncRendererSelection(deps: WorkspaceDocumentDeps) {
-  deps.editorCtx.editorRenderer?.setActiveGroup(deps.editorCtx.activeGroupId),
-    deps.editorCtx.editorRenderer?.setSelectedComponents(
-      [...deps.editorCtx.selectedComponentIdsSet],
-      deps.editorCtx.selectedComponentId,
-    )
+  deps.editorCtx.editorRenderer?.setActiveGroup(deps.editorCtx.activeGroupId)
+  deps.editorCtx.editorRenderer?.setSelectedComponents(
+    [...deps.editorCtx.selectedComponentIdsSet],
+    deps.editorCtx.selectedComponentId,
+  )
 }
 
 export function clearComponentSelection(deps: WorkspaceDocumentDeps) {
-  deps.resetPreviewStates(),
-    (deps.editorCtx.selectedComponentId = null),
-    (deps.editorCtx.selectedComponentIdsSet = new Set()),
-    (deps.editorCtx.selectionAnchorComponentId = null)
+  deps.resetPreviewStates()
+  deps.editorCtx.selectedComponentId = null
+  deps.editorCtx.selectedComponentIdsSet = new Set()
+  deps.editorCtx.selectionAnchorComponentId = null
 }
 
 export function resetPreviewStates(deps: WorkspaceDocumentDeps) {
@@ -547,10 +549,10 @@ export function selectComponent(
 ) {
   const clickedLocation = findComponent(deps.editorCtx.activeProject?.document, clickedComponentId)
   if (!clickedLocation) {
-    deps.clearComponentSelection(),
-      deps.syncRendererSelection(),
-      deps.renderComponentLists(),
-      deps.coverMotorButtonElement()
+    deps.clearComponentSelection()
+    deps.syncRendererSelection()
+    deps.renderComponentLists()
+    deps.coverMotorButtonElement()
     return
   }
   const anchorComponentLocation = findComponent(
@@ -574,27 +576,28 @@ export function selectComponent(
       if (index >= 0 && clickedIndexInList >= 0) {
         const [rangeStartIndex, rangeEndIndex] =
           index <= clickedIndexInList ? [index, clickedIndexInList] : [clickedIndexInList, index]
-        ;(deps.editorCtx.selectedComponentIdsSet = new Set(
+        deps.editorCtx.selectedComponentIdsSet = new Set(
           scopeComponentList
             .slice(rangeStartIndex, rangeEndIndex + 1)
             .map((rangedComponent: any) => rangedComponent.id),
-        )),
-          (deps.editorCtx.selectedComponentId = clickedComponentId)
-      } else
-        (deps.editorCtx.selectedComponentIdsSet = new Set([clickedComponentId])),
-          (deps.editorCtx.selectedComponentId = clickedComponentId),
-          (deps.editorCtx.selectionAnchorComponentId = clickedComponentId)
+        )
+        deps.editorCtx.selectedComponentId = clickedComponentId
+      } else {
+        deps.editorCtx.selectedComponentIdsSet = new Set([clickedComponentId])
+        deps.editorCtx.selectedComponentId = clickedComponentId
+        deps.editorCtx.selectionAnchorComponentId = clickedComponentId
+      }
     } else {
       if (toggleSelection && isSameComponentScope) {
         const toggledSelectionSet = new Set(deps.editorCtx.selectedComponentIdsSet)
         toggledSelectionSet.has(clickedComponentId)
           ? toggledSelectionSet.delete(clickedComponentId)
-          : toggledSelectionSet.add(clickedComponentId),
-          (deps.editorCtx.selectedComponentIdsSet = toggledSelectionSet),
-          (deps.editorCtx.selectedComponentId = toggledSelectionSet.has(clickedComponentId)
-            ? clickedComponentId
-            : toggledSelectionSet.values().next().value || null),
-          (deps.editorCtx.selectionAnchorComponentId = clickedComponentId)
+          : toggledSelectionSet.add(clickedComponentId)
+        deps.editorCtx.selectedComponentIdsSet = toggledSelectionSet
+        deps.editorCtx.selectedComponentId = toggledSelectionSet.has(clickedComponentId)
+          ? clickedComponentId
+          : toggledSelectionSet.values().next().value || null
+        deps.editorCtx.selectionAnchorComponentId = clickedComponentId
       } else
         !toggleSelection &&
         !rangeSelection &&
@@ -611,10 +614,10 @@ export function selectComponent(
     ensureSharedComponentReference(pendingDocument, clickedComponentId, deps.currentPage().path) &&
       deps.projectSummary(pendingDocument, deps.currentPage().path).catch(deps.handleOperationError)
   }
-  deps.editorCtx.selectedComponentId && deps.setComponentScope(clickedLocation.scope),
-    deps.syncRendererSelection(),
-    deps.renderComponentLists(),
-    deps.coverMotorButtonElement()
+  deps.editorCtx.selectedComponentId && deps.setComponentScope(clickedLocation.scope)
+  deps.syncRendererSelection()
+  deps.renderComponentLists()
+  deps.coverMotorButtonElement()
 }
 
 export function mutateDocument(

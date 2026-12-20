@@ -1,7 +1,6 @@
 """配置分区校验：appearance / core / devices / environment / lights / security 六域合一。
 
-拆分时六个域各自成文件，但它们**只被同一批判定使用**（`config.py` 与
-`config_diagnostics.py` 都是六条 import 一起写），且共享同一批原语：
+拆分时六个域各自成文件，但它们**只被同一批判定使用**（由 `config_diagnostics.py` 统一导入），且共享同一批原语：
 `IDENTITY_FIELDS` 与 `WIDGET_TEXT_FIELDS` 此前在 devices / environment 两个文件里
 各存一份**完全相同**的定义 —— 合并后收为一处，语义不变。
 
@@ -554,9 +553,10 @@ from .config_ctx import (
     validate_camera_source,
     validate_layout_widget,
 )
-from .device import DEVICE_PROFILES, GENERIC_DEVICE_COLLECTIONS, validate_device_bindings
+from .device import DEVICE_PROFILES, validate_device_bindings
 from .field_sets import WIDGET_COMMON_FIELDS
-from .media_device import MEDIA_DEVICE_COLLECTIONS, MEDIA_DEVICE_PROFILES
+from .media_device import MEDIA_DEVICE_PROFILES
+from ..contracts.scene_components import GENERIC_DEVICE_COLLECTIONS, MEDIA_DEVICE_COLLECTIONS
 
 #: 控件身份字段：必须存在且非空。
 IDENTITY_FIELDS = ('id', 'floorId', 'modelId')

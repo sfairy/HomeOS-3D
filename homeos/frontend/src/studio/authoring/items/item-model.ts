@@ -94,16 +94,16 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
       )
     return (
       courtyardModel.traverse((courtyardPart: any) => {
-        ;(courtyardPart.userData.exportRole = 'plan'),
-          courtyardPart.isMesh && (courtyardPart.userData.regionFloorId = activeFloorId)
+        ;courtyardPart.userData.exportRole = 'plan';
+        courtyardPart.isMesh && (courtyardPart.userData.regionFloorId = activeFloorId);
       }),
       applyAccentEmissive(courtyardModel, createSelectionRef('item', modelItem.id)),
       courtyardModel
     )
   }
   const itemModelNode = new THREE.Group()
-  ;(itemModelNode.userData.squareEdges = squareEdgeItemTypeSet.has(modelItem.type)),
-    nextTenItemTypeSet.has(modelItem.type) && (itemModelNode.userData.optimizationBatch = 'v1-next-ten')
+  ;itemModelNode.userData.squareEdges = squareEdgeItemTypeSet.has(modelItem.type);
+  nextTenItemTypeSet.has(modelItem.type) && (itemModelNode.userData.optimizationBatch = 'v1-next-ten');
   const itemWidth = modelItem.width,
     depth = modelItem.depth,
     itemHeight = modelItem.height,
@@ -222,7 +222,8 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
     const offlinePrunedChildren = [...itemModelNode.children]
     applyItemOptimization(itemModelNode, modelItem) &&
       offlinePrunedChildren.forEach((prunedChild) => {
-        itemModelNode.remove(prunedChild), disposeObjectTree(prunedChild)
+        itemModelNode.remove(prunedChild);
+        disposeObjectTree(prunedChild);
       })
   }
   if (
@@ -239,12 +240,12 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
       countedMesh.isMesh &&
         ((triangleCount += (countedMesh.geometry.index?.count ?? countedMesh.geometry.attributes.position.count) / 3),
         countedMesh.userData.externalModelSharedGeometry && externalMeshCount++)
-    }),
-      meshStatsByType.set(modelItem.type, {
+    });
+    meshStatsByType.set(modelItem.type, {
         triangles: triangleCount,
         externalMeshes: externalMeshCount,
         offlineExport: modelItem.offlineModelExport === true,
-      })
+      });
   }
   return (
     applyItemPosture(itemModelNode, modelItem),

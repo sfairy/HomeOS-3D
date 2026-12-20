@@ -2,7 +2,8 @@
 
 对应上游 ``scene_cleanup.py``：编辑器新建场景前 ``retain_scene()`` 写一个租约标记
 ``.lease-<sceneId>``；保存/删除后 ``prune_after_edit()`` 在素材目录写锁内清理。
-被项目草稿、当前户型草稿引用，或仍处于租约窗口内的场景绝不删除。
+被项目草稿、当前户型草稿引用，或仍处于租约窗口 / 缓冲期内的场景绝不删除；
+无法可靠判定引用（数据库缺失或读取失败）时 fail-closed，整轮跳过清理。
 """
 
 from __future__ import annotations
@@ -10,14 +11,17 @@ from __future__ import annotations
 import json
 import logging
 import re
-import sqlite3
 import time
 from pathlib import Path
+
+from sqlalchemy.exc import SQLAlchemyError
 
 logger = logging.getLogger("homeos.studio3d.scene_cleanup")
 
 #: 新建场景后等待编辑器保存的缓冲时间（秒）。
 SCENE_BUFFER_SECONDS = 600
+#: 无引用快照至少保留最近 N 份（与旧 interaction3d 清理器口径一致）。
+SCENE_SNAPSHOT_KEEP = 5
 #: 编辑会话租约（秒）。
 EDITOR_LEASE_SECONDS = 86400
 #: 场景目录内背景图副本：``<sceneId>-<assetId>.<ext>``。
@@ -69,6 +73,9 @@ def _collect_scene_ids(value, out: set[str], depth: int = 0) -> None:
 
 def collect_referenced_scene_ids(database) -> set[str] | None:
     """仍被任何项目草稿或当前户型草稿引用的场景标识；读取失败返回 ``None``。"""
+    if database is None:
+        logger.warning("场景清理缺少数据库会话，无法判定引用（fail-closed）")
+        return None
     referenced: set[str] = set()
     try:
         from sqlalchemy import select
@@ -76,9 +83,16 @@ def collect_referenced_scene_ids(database) -> set[str] | None:
         from .projects.schema import ProjectDraft
 
         for document_json in database.execute(select(ProjectDraft.document_json)).scalars().all():
-            if isinstance(document_json, str):
-                _collect_scene_ids(json.loads(document_json), referenced)
-    except (sqlite3.Error, ValueError, TypeError) as error:
+            if not isinstance(document_json, str):
+                continue
+            try:
+                parsed = json.loads(document_json)
+            except (ValueError, TypeError) as error:
+                # 解析不了就无法确认是否引用了某个快照 —— fail-closed，整轮跳过清理。
+                logger.warning("项目草稿 JSON 无法解析，跳过本次场景清理：%s", error)
+                return None
+            _collect_scene_ids(parsed, referenced)
+    except SQLAlchemyError as error:
         logger.warning("读取项目草稿失败，无法判定场景引用：%s", error)
         return None
     try:
@@ -87,8 +101,11 @@ def collect_referenced_scene_ids(database) -> set[str] | None:
         snapshot = draft_repository.read_snapshot(database)
         if snapshot is not None:
             _collect_scene_ids({"scene": snapshot.scene}, referenced)
-    except Exception:
-        logger.warning("读取当前户型草稿失败，无法判定场景引用", exc_info=True)
+    except (SQLAlchemyError, ValueError, TypeError) as error:
+        logger.warning("读取当前户型草稿失败，无法判定场景引用：%s", error)
+        return None
+    except Exception as error:
+        logger.warning("读取当前户型草稿失败，无法判定场景引用：%s", error)
         return None
     return referenced
 
@@ -107,30 +124,53 @@ def _leased(directory: Path, scene_id: str, now: float) -> bool:
     return age <= EDITOR_LEASE_SECONDS
 
 
-def prune_scene_snapshots(settings, *, now: float | None = None, database=None, keep: int | None = None) -> list[str]:
-    """清理无引用、无租约的旧场景快照及其背景图副本；返回删除的场景标识。"""
+def prune_scene_snapshots(
+    settings,
+    *,
+    now: float | None = None,
+    database=None,
+    keep: int | None = None,
+) -> list[str]:
+    """清理无引用、无租约、超出缓冲期与保留份数的旧场景快照及其背景图副本。
+
+    ``database`` 缺失或引用读取失败时 fail-closed 返回空列表，绝不按空引用集合误删。
+    """
     directory = _scene_directory(settings)
     if not directory.is_dir():
         return []
+    if database is None:
+        logger.warning("场景清理缺少数据库引用来源，跳过本次清理")
+        return []
     current = time.time() if now is None else now
-    referenced = collect_referenced_scene_ids(database) if database is not None else set()
+    referenced = collect_referenced_scene_ids(database)
     if referenced is None:
         return []
-    snapshots = sorted(
-        (
-            entry
-            for entry in directory.glob("*.json")
-            if entry.is_file() and SCENE_ID.fullmatch(entry.stem)
-        ),
-        key=lambda entry: entry.stat().st_mtime_ns,
-        reverse=True,
-    )
+    keep_count = SCENE_SNAPSHOT_KEEP if keep is None else max(0, int(keep))
+    try:
+        snapshots = sorted(
+            (
+                entry
+                for entry in directory.glob("*.json")
+                if entry.is_file() and SCENE_ID.fullmatch(entry.stem)
+            ),
+            key=lambda entry: entry.stat().st_mtime_ns,
+            reverse=True,
+        )
+    except OSError:
+        logger.warning("读取户型场景快照目录失败，跳过本次清理", exc_info=True)
+        return []
     removed: list[str] = []
-    for path in snapshots:
+    for index, path in enumerate(snapshots):
         scene_id = path.stem
+        if index < keep_count:
+            continue
         if scene_id in referenced:
             continue
         try:
+            # 缓冲期内的新快照可能尚未被任何草稿引用（编辑器还在保存链路中），不得清理。
+            age = current - path.stat().st_mtime
+            if age < SCENE_BUFFER_SECONDS:
+                continue
             if _leased(directory, scene_id, current):
                 continue
             path.unlink(missing_ok=True)
@@ -139,7 +179,7 @@ def prune_scene_snapshots(settings, *, now: float | None = None, database=None, 
                 if match and match.group(1) == scene_id and not background.is_symlink():
                     background.unlink(missing_ok=True)
             removed.append(scene_id)
-        except OSError:
+        except (OSError, ValueError):
             logger.warning("清理户型场景快照失败：%s", path, exc_info=True)
     # 清理租约过期的标记（只清理没有对应快照且超过编辑租约的）。
     for marker in directory.glob(".lease-*"):
@@ -160,14 +200,23 @@ def prune_after_edit(app) -> list[str]:
     """保存/删除户型后的回收入口：持有素材目录写锁，失败只记日志不打断保存。"""
     catalog = getattr(app.state, "asset_catalog", None)
     lock = catalog.mutation_lock if catalog is not None and hasattr(catalog, "mutation_lock") else None
+    database_state = getattr(app.state, "database", None)
+    session_factory = getattr(database_state, "session_factory", None)
+    if session_factory is None:
+        # fail-closed：拿不到数据库就跳过清理，而不是按「无引用」误删。
+        logger.warning("app.state.database.session_factory 缺失，跳过户型场景清理")
+        return []
     try:
+
+        def _run() -> list[str]:
+            with session_factory() as session:
+                return prune_scene_snapshots(app.state.settings, database=session)
+
         if lock is not None:
             with lock:
-                return prune_scene_snapshots(
-                    app.state.settings, database=getattr(app.state, "database_session", None)
-                )
-        return prune_scene_snapshots(app.state.settings)
-    except (OSError, ValueError, sqlite3.Error) as error:
+                return _run()
+        return _run()
+    except (OSError, ValueError, SQLAlchemyError, RuntimeError) as error:
         log = getattr(app.state, "global_log", None)
         if log is not None:
             log.append("warning", "系统后台", "文件", "未能核对户型快照回收", details=str(error))

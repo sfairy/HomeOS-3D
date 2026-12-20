@@ -16,7 +16,7 @@ export function cacheObjectTransforms(root: any, reference: any) {
         lastScaleY: any,
         lastScaleZ: any,
         lastParent: any
-      ;(object.updateMatrix = function () {
+      object.updateMatrix = function () {
         const position = this.position,
           quaternion = this.quaternion,
           scale = this.scale
@@ -47,9 +47,9 @@ export function cacheObjectTransforms(root: any, reference: any) {
           (lastScaleX = scale.x),
           (lastScaleY = scale.y),
           (lastScaleZ = scale.z)
-      }),
-        patchedObjectSet.add(object),
-        patchedCount++
+      }
+      patchedObjectSet.add(object)
+      patchedCount++
     }),
     patchedCount
   )

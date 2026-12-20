@@ -12,11 +12,12 @@ import {
 
 export function createLightColorPicker({ onPreview: onPreview, onCommit: onCommit, onCancel: onCancel }: any) {
   const pickerElement = document.createElement('div')
-  ;(pickerElement.className = 'i3d-color-picker'),
-    pickerElement.setAttribute('role', 'slider'),
-    pickerElement.setAttribute('aria-label', '选择灯光颜色')
+  pickerElement.className = 'i3d-color-picker'
+  pickerElement.setAttribute('role', 'slider')
+  pickerElement.setAttribute('aria-label', '选择灯光颜色')
   const handleElement = document.createElement('i')
-  ;(handleElement.className = 'i3d-color-handle'), pickerElement.append(handleElement)
+  handleElement.className = 'i3d-color-handle'
+  pickerElement.append(handleElement)
   let hsPair = [0, 0],
     isEnabled = false,
     pickerEntityId = '',
@@ -25,13 +26,13 @@ export function createLightColorPicker({ onPreview: onPreview, onCommit: onCommi
   const syncPickerVisual = () => {
     const pickerRect = pickerElement.getBoundingClientRect(),
       normalizedPoint = pointFromHs(hsPair, pickerRect.width / pickerRect.height)
-    pickerElement.style.setProperty('--i3d-color-x', normalizedPoint.x * 100 + '%'),
-      pickerElement.style.setProperty('--i3d-color-y', normalizedPoint.y * 100 + '%'),
-      pickerElement.style.setProperty('--i3d-color', 'rgb(' + hsToRgbColor!(hsPair)!.join(',') + ')'),
-      pickerElement.setAttribute(
-        'aria-valuetext',
-        '色相 ' + Math.round(hsPair[0]) + ' 度，饱和度 ' + Math.round(hsPair[1]) + '%',
-      )
+    pickerElement.style.setProperty('--i3d-color-x', normalizedPoint.x * 100 + '%')
+    pickerElement.style.setProperty('--i3d-color-y', normalizedPoint.y * 100 + '%')
+    pickerElement.style.setProperty('--i3d-color', 'rgb(' + hsToRgbColor!(hsPair)!.join(',') + ')')
+    pickerElement.setAttribute(
+      'aria-valuetext',
+      '色相 ' + Math.round(hsPair[0]) + ' 度，饱和度 ' + Math.round(hsPair[1]) + '%',
+    )
   }
   function releasePointer() {
     const releasedPointerId = activePointerId
@@ -45,10 +46,13 @@ export function createLightColorPicker({ onPreview: onPreview, onCommit: onCommi
   function cancelPicker() {
     releasePointer()
     const cancelledToken = previewToken
-    ;(previewToken = null), cancelledToken !== null && onCancel(pickerEntityId, cancelledToken)
+    previewToken = null
+    cancelledToken !== null && onCancel(pickerEntityId, cancelledToken)
   }
   const applyHsColor = (nextHs: any) => {
-      ;(hsPair = nextHs), syncPickerVisual(), (previewToken = onPreview([...hsPair]))
+      hsPair = nextHs
+      syncPickerVisual()
+      previewToken = onPreview([...hsPair])
     },
     updateColorFromPointer = (pointerEvent: any) => {
       const hitRect = pickerElement.getBoundingClientRect()
@@ -86,11 +90,14 @@ export function createLightColorPicker({ onPreview: onPreview, onCommit: onCommi
     pickerElement.addEventListener('keydown', (keyEvent) => {
       if (!isEnabled) return
       if (keyEvent.key === 'Escape') {
-        cancelPicker(), keyEvent.preventDefault()
+        cancelPicker()
+        keyEvent.preventDefault()
         return
       }
       if (keyEvent.key === 'Enter' || keyEvent.key === ' ') {
-        ;(previewToken = null), onCommit([...hsPair]), keyEvent.preventDefault()
+        previewToken = null
+        onCommit([...hsPair])
+        keyEvent.preventDefault()
         return
       }
       const stepAmount = keyEvent.shiftKey ? 10 : 3
@@ -106,7 +113,8 @@ export function createLightColorPicker({ onPreview: onPreview, onCommit: onCommi
           }
         }
       }
-      applyHsColor([((hue % 360) + 360) % 360, Math.max(0, Math.min(100, saturation))]), keyEvent.preventDefault()
+      applyHsColor([((hue % 360) + 360) % 360, Math.max(0, Math.min(100, saturation))])
+      keyEvent.preventDefault()
     }),
     {
       root: pickerElement,
@@ -116,13 +124,13 @@ export function createLightColorPicker({ onPreview: onPreview, onCommit: onCommi
         syncPickerVisual()
       },
       update(pickerState: any) {
-        ;(pickerEntityId !== pickerState.entityId || !pickerState.enabled || !pickerState.visible) && cancelPicker(),
-          (pickerEntityId = pickerState.entityId),
-          (isEnabled = pickerState.enabled && pickerState.visible),
-          (pickerElement.hidden = !pickerState.visible),
-          (pickerElement.tabIndex = isEnabled ? 0 : -1),
-          pickerElement.setAttribute('aria-disabled', String(!isEnabled)),
-          activePointerId === null && previewToken === null && ((hsPair = pickerState.hs || [0, 0]), syncPickerVisual())
+        ;(pickerEntityId !== pickerState.entityId || !pickerState.enabled || !pickerState.visible) && cancelPicker()
+        pickerEntityId = pickerState.entityId
+        isEnabled = pickerState.enabled && pickerState.visible
+        pickerElement.hidden = !pickerState.visible
+        pickerElement.tabIndex = isEnabled ? 0 : -1
+        pickerElement.setAttribute('aria-disabled', String(!isEnabled))
+        activePointerId === null && previewToken === null && ((hsPair = pickerState.hs || [0, 0]), syncPickerVisual())
       },
     }
   )
@@ -131,15 +139,15 @@ export function createLightModeMenu(onSelect: any) {
   const makeElement = (tagName: any, className: any) => domElement(document, tagName, className),
     modeRoot = makeElement('div', 'i3d-light-mode'),
     triggerButton = makeElement('button', 'i3d-light-mode-trigger')
-  ;(triggerButton.type = 'button'),
-    triggerButton.setAttribute('aria-label', '灯光模式'),
-    triggerButton.setAttribute('aria-haspopup', 'menu')
+  triggerButton.type = 'button'
+  triggerButton.setAttribute('aria-label', '灯光模式')
+  triggerButton.setAttribute('aria-haspopup', 'menu')
   const labelElement = makeElement('span', '')
   triggerButton.append(labelElement)
   const menuElement = makeElement('div', 'i3d-light-mode-menu')
-  menuElement.setAttribute('role', 'menu'),
-    menuElement.setAttribute('aria-label', '灯光模式'),
-    modeRoot.append(triggerButton, menuElement)
+  menuElement.setAttribute('role', 'menu')
+  menuElement.setAttribute('aria-label', '灯光模式')
+  modeRoot.append(triggerButton, menuElement)
   let selectedMode = '',
     menuEntityId = '',
     modesSignature = '',
@@ -147,13 +155,14 @@ export function createLightModeMenu(onSelect: any) {
   const modeButtons: any = [],
     getVisibleOptions = () => modeButtons.filter((optionButton: any) => !optionButton.hidden)
   function closeMenu(shouldRestoreFocus = false) {
-    ;(menuElement.hidden = true),
-      triggerButton.setAttribute('aria-expanded', 'false'),
-      shouldRestoreFocus && !triggerButton.disabled && triggerButton.focus()
+    menuElement.hidden = true
+    triggerButton.setAttribute('aria-expanded', 'false')
+    shouldRestoreFocus && !triggerButton.disabled && triggerButton.focus()
   }
   function openMenu(shouldFocusLast = false) {
     if (triggerButton.disabled || modeRoot.hidden) return
-    ;(menuElement.hidden = false), triggerButton.setAttribute('aria-expanded', 'true')
+    menuElement.hidden = false
+    triggerButton.setAttribute('aria-expanded', 'true')
     const visibleButtons = getVisibleOptions()
     ;(shouldFocusLast
       ? visibleButtons.at(-1)
@@ -166,52 +175,50 @@ export function createLightModeMenu(onSelect: any) {
     ['white', '白光'],
   ]) {
     const modeOptionButton = makeElement('button', 'i3d-light-mode-option')
-    ;(modeOptionButton.type = 'button'),
-      (modeOptionButton.value = modeKey),
-      (modeOptionButton.textContent = modeLabel),
-      (modeOptionButton.tabIndex = -1),
-      modeOptionButton.setAttribute('role', 'menuitemradio'),
-      modeOptionButton.addEventListener('click', () => {
-        triggerButton.disabled ||
-          modeOptionButton.hidden ||
-          (closeMenu(true), selectedMode !== modeKey && ((pendingMode = modeKey), onSelect(modeKey)))
-      }),
-      menuElement.append(modeOptionButton),
-      modeButtons.push(modeOptionButton)
-  }
-  triggerButton.addEventListener('click', () => (menuElement.hidden ? openMenu() : closeMenu())),
-    triggerButton.addEventListener('keydown', (triggerKeyEvent: any) => {
-      ;['ArrowDown', 'ArrowUp'].includes(triggerKeyEvent.key) &&
-        (triggerKeyEvent.preventDefault(),
-        triggerKeyEvent.stopPropagation(),
-        openMenu(triggerKeyEvent.key === 'ArrowUp'))
-    }),
-    modeRoot.addEventListener('keydown', (menuKeyEvent: any) => {
-      if (menuElement.hidden) return
-      if (menuKeyEvent.key === 'Escape') {
-        menuKeyEvent.preventDefault(), menuKeyEvent.stopPropagation(), closeMenu(true)
-        return
-      }
-      if (menuKeyEvent.key === 'Tab') {
-        closeMenu(true)
-        return
-      }
-      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(menuKeyEvent.key)) return
-      menuKeyEvent.preventDefault(), menuKeyEvent.stopPropagation()
-      const visibleOptions = getVisibleOptions(),
-        currentIndex = visibleOptions.indexOf(document.activeElement),
-        nextIndex =
-          menuKeyEvent.key === 'Home'
-            ? 0
-            : menuKeyEvent.key === 'End'
-              ? visibleOptions.length - 1
-              : (currentIndex + (menuKeyEvent.key === 'ArrowDown' ? 1 : -1) + visibleOptions.length) %
-                visibleOptions.length
-      visibleOptions[nextIndex]?.focus()
-    }),
-    modeRoot.addEventListener('focusout', (focusOutEvent: any) => {
-      modeRoot.contains(focusOutEvent.relatedTarget) || closeMenu()
+    modeOptionButton.type = 'button'
+    modeOptionButton.value = modeKey
+    modeOptionButton.textContent = modeLabel
+    modeOptionButton.tabIndex = -1
+    modeOptionButton.setAttribute('role', 'menuitemradio')
+    modeOptionButton.addEventListener('click', () => {
+      triggerButton.disabled ||
+        modeOptionButton.hidden ||
+        (closeMenu(true), selectedMode !== modeKey && ((pendingMode = modeKey), onSelect(modeKey)))
     })
+    menuElement.append(modeOptionButton)
+    modeButtons.push(modeOptionButton)
+  }
+  triggerButton.addEventListener('click', () => (menuElement.hidden ? openMenu() : closeMenu()))
+  triggerButton.addEventListener('keydown', (triggerKeyEvent: any) => {
+    ;['ArrowDown', 'ArrowUp'].includes(triggerKeyEvent.key) &&
+      (triggerKeyEvent.preventDefault(), triggerKeyEvent.stopPropagation(), openMenu(triggerKeyEvent.key === 'ArrowUp'))
+  })
+  modeRoot.addEventListener('keydown', (menuKeyEvent: any) => {
+    if (menuElement.hidden) return
+    if (menuKeyEvent.key === 'Escape') {
+      menuKeyEvent.preventDefault(), menuKeyEvent.stopPropagation(), closeMenu(true)
+      return
+    }
+    if (menuKeyEvent.key === 'Tab') {
+      closeMenu(true)
+      return
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(menuKeyEvent.key)) return
+    menuKeyEvent.preventDefault(), menuKeyEvent.stopPropagation()
+    const visibleOptions = getVisibleOptions(),
+      currentIndex = visibleOptions.indexOf(document.activeElement),
+      nextIndex =
+        menuKeyEvent.key === 'Home'
+          ? 0
+          : menuKeyEvent.key === 'End'
+            ? visibleOptions.length - 1
+            : (currentIndex + (menuKeyEvent.key === 'ArrowDown' ? 1 : -1) + visibleOptions.length) %
+              visibleOptions.length
+    visibleOptions[nextIndex]?.focus()
+  })
+  modeRoot.addEventListener('focusout', (focusOutEvent: any) => {
+    modeRoot.contains(focusOutEvent.relatedTarget) || closeMenu()
+  })
   const handleOutsidePointerDown = (documentPointerEvent: any) => {
     modeRoot.contains(documentPointerEvent.target) || closeMenu()
   }
@@ -225,26 +232,30 @@ export function createLightModeMenu(onSelect: any) {
         return selectedMode
       },
       reset() {
-        ;(pendingMode = ''), closeMenu()
+        pendingMode = ''
+        closeMenu()
       },
       dispose() {
-        document.removeEventListener('pointerdown', handleOutsidePointerDown, true), (pendingMode = ''), closeMenu()
+        document.removeEventListener('pointerdown', handleOutsidePointerDown, true)
+        pendingMode = ''
+        closeMenu()
       },
       update({ modes: modes, value: selectedValue, disabled: isDisabled, entity: entityId }: any) {
         const nextModesSignature = Object.keys(modes)
           .filter((modeName) => modes[modeName])
           .join(',')
-        ;(menuEntityId !== entityId || modesSignature !== nextModesSignature || isDisabled) && closeMenu(),
-          (menuEntityId !== entityId || !modes[pendingMode]) && (pendingMode = ''),
-          (menuEntityId = entityId),
-          (modesSignature = nextModesSignature),
-          (selectedMode = pendingMode || selectedValue),
-          (modeRoot.hidden = Object.values(modes).filter(Boolean).length < 2),
-          (triggerButton.disabled = isDisabled)
-        for (const menuButton of modeButtons)
-          (menuButton.hidden = !modes[menuButton.value]),
-            menuButton.setAttribute('aria-checked', String(menuButton.value === selectedMode)),
-            menuButton.value === selectedMode && (labelElement.textContent = menuButton.textContent)
+        ;(menuEntityId !== entityId || modesSignature !== nextModesSignature || isDisabled) && closeMenu()
+        ;(menuEntityId !== entityId || !modes[pendingMode]) && (pendingMode = '')
+        menuEntityId = entityId
+        modesSignature = nextModesSignature
+        selectedMode = pendingMode || selectedValue
+        modeRoot.hidden = Object.values(modes).filter(Boolean).length < 2
+        triggerButton.disabled = isDisabled
+        for (const menuButton of modeButtons) {
+          menuButton.hidden = !modes[menuButton.value]
+          menuButton.setAttribute('aria-checked', String(menuButton.value === selectedMode))
+          menuButton.value === selectedMode && (labelElement.textContent = menuButton.textContent)
+        }
         return selectedMode
       },
     }
@@ -546,10 +557,10 @@ function createLightHistoryStore(storage: any, scope: any, now: any, schedule: a
       for (const [mergedKey, newerRecord] of Object.entries(persistedAttributes))
         (!mergedRecords[mergedKey] || mergedRecords[mergedKey].at < newerRecord.at) &&
           (mergedRecords[mergedKey] = newerRecord)
-      mergedRecords.brightnessSupported?.value === false && delete mergedRecords.brightness,
-        mergedRecords.temperatureSupported?.value === false && delete mergedRecords.kelvin,
-        mergedRecords.colorSupported?.value === false && (delete mergedRecords.colorHs, delete mergedRecords.colorRgb),
-        historyByEntityId.set(persistedEntityId, mergedRecords)
+      mergedRecords.brightnessSupported?.value === false && delete mergedRecords.brightness
+      mergedRecords.temperatureSupported?.value === false && delete mergedRecords.kelvin
+      mergedRecords.colorSupported?.value === false && (delete mergedRecords.colorHs, delete mergedRecords.colorRgb)
+      historyByEntityId.set(persistedEntityId, mergedRecords)
     }
   }
   function flushHistory() {
@@ -558,7 +569,9 @@ function createLightHistoryStore(storage: any, scope: any, now: any, schedule: a
       hasPendingWrites = false
       try {
         mergeStoredHistory()
-        ;(nextPruneMs = 0), pruneExpiredRecords(now()), historyStorage.setItem(storageKey, serializeHistory())
+        nextPruneMs = 0
+        pruneExpiredRecords(now())
+        historyStorage.setItem(storageKey, serializeHistory())
       } catch {
         isStorageUsable = false
       }
@@ -571,7 +584,8 @@ function createLightHistoryStore(storage: any, scope: any, now: any, schedule: a
       flushTimerId !== null ||
       !hasPendingWrites ||
       (flushTimerId = schedule(() => {
-        ;(flushTimerId = null), flushHistory()
+        flushTimerId = null
+        flushHistory()
       }))
   }
   return {
@@ -583,7 +597,8 @@ function createLightHistoryStore(storage: any, scope: any, now: any, schedule: a
         const resolvedPatch = computeAttributePatch(resolveEntityId, resolveEntityState),
           patchSignature = JSON.stringify(resolvedPatch)
         if (signatureByEntityId.get(resolveEntityId) !== patchSignature) {
-          signatureByEntityId.delete(resolveEntityId), signatureByEntityId.set(resolveEntityId, patchSignature)
+          signatureByEntityId.delete(resolveEntityId)
+          signatureByEntityId.set(resolveEntityId, patchSignature)
           const entityHistory = historyByEntityId.get(resolveEntityId) || {}
           for (const [historyAttributeKey, historyAttributeValue] of Object.entries(resolvedPatch))
             JSON.stringify(entityHistory[historyAttributeKey]?.value) !== JSON.stringify(historyAttributeValue) &&
@@ -609,7 +624,8 @@ function createLightHistoryStore(storage: any, scope: any, now: any, schedule: a
             signatureByEntityId.delete(signatureByEntityId.keys().next().value)
         }
       }
-      ;(hasPendingWrites = pruneExpiredRecords(resolveNowMs) || hasPendingWrites), scheduleHistoryFlush()
+      hasPendingWrites = pruneExpiredRecords(resolveNowMs) || hasPendingWrites
+      scheduleHistoryFlush()
       const mergedAttributes = Object.fromEntries(
         Object.entries(historyByEntityId.get(resolveEntityId) || {}).map(([mergedKeyName, mergedRecord]) => [
           mergedKeyName,
@@ -633,7 +649,10 @@ function createLightHistoryStore(storage: any, scope: any, now: any, schedule: a
     refresh() {
       if (!historyStorage || !storageKey) return
       try {
-        mergeStoredHistory(), (nextPruneMs = 0), pruneExpiredRecords(now()), scheduleHistoryFlush()
+        mergeStoredHistory()
+        nextPruneMs = 0
+        pruneExpiredRecords(now())
+        scheduleHistoryFlush()
       } catch {
         /* 读取持久化历史失败时保留内存历史 */
       }
@@ -643,7 +662,10 @@ function createLightHistoryStore(storage: any, scope: any, now: any, schedule: a
       historyStorage = nextStorage
       storageKey = 'hb-i3d:light-history:v1:' + nextScope
       try {
-        mergeStoredHistory(), (nextPruneMs = 0), pruneExpiredRecords(now()), scheduleHistoryFlush()
+        mergeStoredHistory()
+        nextPruneMs = 0
+        pruneExpiredRecords(now())
+        scheduleHistoryFlush()
       } catch {
         historyStorage = null
         storageKey = ''
@@ -725,7 +747,8 @@ export function createLightStateCache({
       return historyStore?.attachStorage(attachedStorage, attachedScope) === true
     },
     clear() {
-      lastStateByEntityId.clear(), historyStore?.clear()
+      lastStateByEntityId.clear()
+      historyStore?.clear()
     },
   }
 }
@@ -802,38 +825,38 @@ export function createLightPreview({ now: previewNow = () => performance.now() }
         ...previewsByEntityId.get(previewEntityId)?.values,
         on: previewCommand === 'power' ? previewValue === true : true,
       }
-      previewCommand === 'brightness' && (previewValues.brightness = previewValue),
-        previewCommand === 'temperature' &&
-          ((previewValues.kelvin = previewValue),
+      previewCommand === 'brightness' && (previewValues.brightness = previewValue)
+      previewCommand === 'temperature' &&
+        ((previewValues.kelvin = previewValue),
+        (previewValues.colorMode = 'color_temp'),
+        delete previewValues.colorHs,
+        delete previewValues.colorRgb)
+      previewCommand === 'color' &&
+        isColorHsPair(previewValue) &&
+        ((previewValues.colorHs = [...previewValue]),
+        (previewValues.colorRgb = hsToRgbColor(previewValue)),
+        (previewValues.colorMode = 'hs'),
+        delete previewValues.kelvin)
+      previewCommand === 'white' &&
+        ((previewValues.colorMode = 'white'),
+        (previewValues.colorRgb = [255, 255, 255]),
+        (previewValues.colorHs = [0, 0]),
+        Number.isFinite(previewValue) && (previewValues.brightness = previewValue),
+        delete previewValues.kelvin)
+      previewCommand === 'preset' &&
+        (Number.isFinite(previewValue?.brightness) && (previewValues.brightness = previewValue.brightness),
+        Number.isFinite(previewValue?.kelvin) &&
+          ((previewValues.kelvin = previewValue.kelvin),
           (previewValues.colorMode = 'color_temp'),
           delete previewValues.colorHs,
-          delete previewValues.colorRgb),
-        previewCommand === 'color' &&
-          isColorHsPair(previewValue) &&
-          ((previewValues.colorHs = [...previewValue]),
-          (previewValues.colorRgb = hsToRgbColor(previewValue)),
-          (previewValues.colorMode = 'hs'),
-          delete previewValues.kelvin),
-        previewCommand === 'white' &&
-          ((previewValues.colorMode = 'white'),
-          (previewValues.colorRgb = [255, 255, 255]),
-          (previewValues.colorHs = [0, 0]),
-          Number.isFinite(previewValue) && (previewValues.brightness = previewValue),
-          delete previewValues.kelvin),
-        previewCommand === 'preset' &&
-          (Number.isFinite(previewValue?.brightness) && (previewValues.brightness = previewValue.brightness),
-          Number.isFinite(previewValue?.kelvin) &&
-            ((previewValues.kelvin = previewValue.kelvin),
-            (previewValues.colorMode = 'color_temp'),
-            delete previewValues.colorHs,
-            delete previewValues.colorRgb)),
-        previewCommand === 'power' &&
-          !previewValue &&
-          (delete previewValues.brightness,
-          delete previewValues.kelvin,
-          delete previewValues.colorHs,
-          delete previewValues.colorRgb,
-          delete previewValues.colorMode)
+          delete previewValues.colorRgb))
+      previewCommand === 'power' &&
+        !previewValue &&
+        (delete previewValues.brightness,
+        delete previewValues.kelvin,
+        delete previewValues.colorHs,
+        delete previewValues.colorRgb,
+        delete previewValues.colorMode)
       const previewEntry = {
         values: previewValues,
         revision: ++revisionCounter,
@@ -1070,14 +1093,16 @@ export function createLightStream({
   }
 
   function cancelReconnect() {
-    reconnectTimerId !== null && clearTimer(reconnectTimerId), (reconnectTimerId = null)
+    reconnectTimerId !== null && clearTimer(reconnectTimerId)
+    reconnectTimerId = null
   }
 
   function scheduleReconnect() {
     if (isDisposed || !isStreamActive || !wantedEntityIds.length || reconnectTimerId !== null) return
     const reconnectDelayMs = Math.min(15000, 500 * 2 ** Math.min(reconnectAttempt++, 5))
     reconnectTimerId = setTimer(() => {
-      ;(reconnectTimerId = null), openPendingSlot()
+      reconnectTimerId = null
+      openPendingSlot()
     }, reconnectDelayMs)
   }
 
@@ -1099,9 +1124,9 @@ export function createLightStream({
 
   function disposeAllSlots({ notify }: { notify: boolean } = { notify: true }) {
     const invalidatedEntityIds = [...wantedEntityIds]
-    cancelReconnect(),
-      pendingSlot !== null && (retireSlot(pendingSlot), (pendingSlot = null)),
-      activeSlot !== null && (retireSlot(activeSlot), (activeSlot = null))
+    cancelReconnect()
+    pendingSlot !== null && (retireSlot(pendingSlot), (pendingSlot = null))
+    activeSlot !== null && (retireSlot(activeSlot), (activeSlot = null))
     notify && invalidatedEntityIds.length && onInvalidate(invalidatedEntityIds)
   }
 
@@ -1178,7 +1203,8 @@ export function createLightStream({
       readyChunkCount = 0
     const chunkListenerCleanups: Array<() => void> = []
     const clearSlotTimers = () => {
-      slotHeartbeatTimerId !== null && clearTimer(slotHeartbeatTimerId), (slotHeartbeatTimerId = null)
+      slotHeartbeatTimerId !== null && clearTimer(slotHeartbeatTimerId)
+      slotHeartbeatTimerId = null
     }
     const slotIsAlive = () => !isDisposed && isStreamActive && !slot.closed
     slot.closeSocket = (force = false) => {
@@ -1208,15 +1234,18 @@ export function createLightStream({
       const invalidatedEntityIds =
           activeSlot === slot ? wantedEntityIds.filter((wantedId) => slot.ids.includes(wantedId)) : [],
         wasActive = activeSlot === slot
-      activeSlot === slot && (activeSlot = null), pendingSlot === slot && (pendingSlot = null)
-      ;(slot.closed = true), slot.closeSocket(), slot.stateById.clear()
-      wasActive && invalidatedEntityIds.length && (onInvalidate(invalidatedEntityIds), emitStates()),
-        reconnectTimerId === null && scheduleReconnect()
+      activeSlot === slot && (activeSlot = null)
+      pendingSlot === slot && (pendingSlot = null)
+      slot.closed = true
+      slot.closeSocket()
+      slot.stateById.clear()
+      wasActive && invalidatedEntityIds.length && (onInvalidate(invalidatedEntityIds), emitStates())
+      reconnectTimerId === null && scheduleReconnect()
     }
 
     function scheduleHeartbeatTimeout(heartbeatTimeoutMs: number) {
-      slotHeartbeatTimerId !== null && clearTimer(slotHeartbeatTimerId),
-        (slotHeartbeatTimerId = setTimer(() => slotFailed(0), heartbeatTimeoutMs))
+      slotHeartbeatTimerId !== null && clearTimer(slotHeartbeatTimerId)
+      slotHeartbeatTimerId = setTimer(() => slotFailed(0), heartbeatTimeoutMs)
     }
 
     // 注入给槽外（增量订阅）用的钩子：失败与心跳都由建槽的闭包管理。
@@ -1230,11 +1259,14 @@ export function createLightStream({
         scheduleHeartbeatTimeout(HEARTBEAT_TIMEOUT_MS)
         return
       }
-      ;(slot.ready = true), (reconnectAttempt = 0), scheduleHeartbeatTimeout(HEARTBEAT_TIMEOUT_MS)
+      slot.ready = true
+      reconnectAttempt = 0
+      scheduleHeartbeatTimeout(HEARTBEAT_TIMEOUT_MS)
       // 晋升：旧 active 交完班才退役，交接期两边都在，但 active 的值优先。
       if (pendingSlot === slot) {
         const previousActiveSlot = activeSlot
-        ;(activeSlot = slot), (pendingSlot = null)
+        activeSlot = slot
+        pendingSlot = null
         retireSlot(previousActiveSlot)
       }
       emitStates()
@@ -1272,7 +1304,9 @@ export function createLightStream({
           if (!messagePayload || typeof messagePayload != 'object') return
           if (messagePayload.type === 'resync_required') {
             // 与上游一致：重同步会失效一次，但立刻新建连接，不等退避。
-            slotFailed(), cancelReconnect(), openPendingSlot()
+            slotFailed()
+            cancelReconnect()
+            openPendingSlot()
             return
           }
           if (messagePayload.type === 'snapshot' && Array.isArray(messagePayload.states)) {
@@ -1305,8 +1339,8 @@ export function createLightStream({
           if (!slot.ready) return
           if (messagePayload.type === 'cover_memory_changed') {
             // 记忆是低频增量：只通知调用方重取，不影响状态表。
-            onCoverMemory(typeof messagePayload.entityId == 'string' ? messagePayload.entityId : undefined),
-              scheduleHeartbeatTimeout(HEARTBEAT_TIMEOUT_MS)
+            onCoverMemory(typeof messagePayload.entityId == 'string' ? messagePayload.entityId : undefined)
+            scheduleHeartbeatTimeout(HEARTBEAT_TIMEOUT_MS)
             return
           }
           if (applySingleEvent(slot, messagePayload)) {
@@ -1379,19 +1413,22 @@ export function createLightStream({
         )
       )
         return
-      cancelReconnect(), (reconnectAttempt = 0)
+      cancelReconnect()
+      reconnectAttempt = 0
       // 首选：在现有连接上增量换订阅（不新建连接、不重复快照）。
       if (tryUpdateActiveSubscription(nextSubscribedEntityIds)) return
       // 退化到两槽交接（分片边界变化 / 活跃槽还没 ready）：
       // pending 是按旧集合建的，订阅变了就没用了；active **保留**，
       // 它继续供交集部分的值，直到新连接拿到 snapshot。
-      pendingSlot !== null && (retireSlot(pendingSlot), (pendingSlot = null)),
-        (wantedEntityIds = nextSubscribedEntityIds),
-        (wantedEntityIdSet = new Set(wantedEntityIds))
+      pendingSlot !== null && (retireSlot(pendingSlot), (pendingSlot = null))
+      wantedEntityIds = nextSubscribedEntityIds
+      wantedEntityIdSet = new Set(wantedEntityIds)
       if (activeSlot && !activeSlot.ids.some((activeSlotId) => wantedEntityIdSet.has(activeSlotId))) {
-        retireSlot(activeSlot), (activeSlot = null)
+        retireSlot(activeSlot)
+        activeSlot = null
       }
-      emitStates(), openPendingSlot()
+      emitStates()
+      openPendingSlot()
     },
     setActive(isActiveNext: boolean) {
       isDisposed ||
@@ -1404,7 +1441,10 @@ export function createLightStream({
     suspend() {
       if (isDisposed) return
       wasActiveBeforePageCache = wasActiveBeforePageCache || isStreamActive
-      cancelReconnect(), parkSlot(pendingSlot), (pendingSlot = null), parkSlot(activeSlot)
+      cancelReconnect()
+      parkSlot(pendingSlot)
+      pendingSlot = null
+      parkSlot(activeSlot)
     },
     /** 从 bfcache 恢复后立刻重连（不能等心跳超时——那是最长 65s 旧值；清零退避计数避免多等） */
     resume() {
@@ -1413,9 +1453,9 @@ export function createLightStream({
       if (((wasActiveBeforePageCache = false), !shouldRestore || !wantedEntityIds.length)) return
       isStreamActive = true
       // 冻结期间 park 掉的槽已经关了 socket：退役它（状态已被新连接接管），再开新的。
-      activeSlot !== null && !activeSlot.stateById.size && (retireSlot(activeSlot), (activeSlot = null)),
-        (reconnectAttempt = 0),
-        pendingSlot || openPendingSlot()
+      activeSlot !== null && !activeSlot.stateById.size && (retireSlot(activeSlot), (activeSlot = null))
+      reconnectAttempt = 0
+      pendingSlot || openPendingSlot()
     },
     dispose() {
       isDisposed ||

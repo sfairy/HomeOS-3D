@@ -1,6 +1,6 @@
 import { mountInteraction3d } from '/api/v1/modules/interaction3d/core/runtime.js'
 import { acquireEditorPreview } from '../core/editor-preview'
-import { extraTypes } from '../climate/climate'
+import { extraTypes } from '../climate/climate-extras'
 import { applyNasLayout } from '../nas/nas'
 import { curtainGroupEntryId } from '../cover/cover'
 import { requestInteraction3dAccess, subscribeInteraction3dAccess } from '@/studio/bridge/bridge'
@@ -135,113 +135,113 @@ export async function openInteraction3dEditor({
     defaultIcon: any,
     modelIdKey: any
   function applyKindFlags(nextKind: any) {
-    ;(deviceKind = nextKind),
-      (isVacuumShortcutMode = deviceKind === 'vacuum-shortcut'),
-      (isVacuumMode = deviceKind === 'vacuum'),
-      // 按切换后的真实 kind 重新判定，不能沿用会话初始值
-      (usesStatusPanel =
-        (isCatalogDeviceKind(deviceKind) && !['water-heater', 'airer'].includes(deviceKind)) ||
-        isVacuumMode ||
-        isVacuumShortcutMode),
-      (isMediaDeviceMode = isMediaDeviceKind(deviceKind)),
-      (isSpeakerMode = deviceKind === 'speaker'),
-      (isGenericDeviceMode = isGenericDeviceKind(deviceKind)),
-      (isAirerMode = deviceKind === 'airer'),
-      (isWindowOpenerMode = deviceKind === 'window-opener'),
-      (isDoorOpenerMode = deviceKind === 'door-opener'),
-      (isClimateMode = [
-        'climate',
-        'bath-heater',
-        'heating-boiler',
-        'fan',
-        'exhaust-fan',
-        'purifier',
-        'water-heater',
-      ].includes(deviceKind)),
-      (isCoverMode = deviceKind === 'cover'),
-      (isNasMode = deviceKind === 'nas'),
-      (isTemperatureHumidityMode = deviceKind === 'temperature-humidity'),
-      (usesModelBinding =
-        isAirerMode ||
-        isClimateMode ||
-        isCoverMode ||
-        isWindowOpenerMode ||
-        isDoorOpenerMode ||
-        isNasMode ||
-        isMediaDeviceMode ||
-        isSpeakerMode ||
-        isGenericDeviceMode ||
-        isVacuumMode ||
-        isVacuumShortcutMode),
-      (kindLabel = isAirerMode
-        ? '晾衣架'
+    deviceKind = nextKind
+    isVacuumShortcutMode = deviceKind === 'vacuum-shortcut'
+    isVacuumMode = deviceKind === 'vacuum'
+    // 按切换后的真实 kind 重新判定，不能沿用会话初始值
+    usesStatusPanel =
+      (isCatalogDeviceKind(deviceKind) && !['water-heater', 'airer'].includes(deviceKind)) ||
+      isVacuumMode ||
+      isVacuumShortcutMode
+    isMediaDeviceMode = isMediaDeviceKind(deviceKind)
+    isSpeakerMode = deviceKind === 'speaker'
+    isGenericDeviceMode = isGenericDeviceKind(deviceKind)
+    isAirerMode = deviceKind === 'airer'
+    isWindowOpenerMode = deviceKind === 'window-opener'
+    isDoorOpenerMode = deviceKind === 'door-opener'
+    isClimateMode = [
+      'climate',
+      'bath-heater',
+      'heating-boiler',
+      'fan',
+      'exhaust-fan',
+      'purifier',
+      'water-heater',
+    ].includes(deviceKind)
+    isCoverMode = deviceKind === 'cover'
+    isNasMode = deviceKind === 'nas'
+    isTemperatureHumidityMode = deviceKind === 'temperature-humidity'
+    usesModelBinding =
+      isAirerMode ||
+      isClimateMode ||
+      isCoverMode ||
+      isWindowOpenerMode ||
+      isDoorOpenerMode ||
+      isNasMode ||
+      isMediaDeviceMode ||
+      isSpeakerMode ||
+      isGenericDeviceMode ||
+      isVacuumMode ||
+      isVacuumShortcutMode
+    kindLabel = isAirerMode
+      ? '晾衣架'
+      : isDoorOpenerMode
+        ? '开门器'
+        : isWindowOpenerMode
+          ? '开窗器'
+          : isSpeakerMode
+            ? '智能音响'
+            : isTemperatureHumidityMode
+              ? '环境标签'
+              : isVacuumShortcutMode
+                ? '快捷指令'
+                : isVacuumMode
+                  ? '扫地机'
+                  : isGenericDeviceMode
+                    ? genericDeviceProfile(deviceKind).label
+                    : isDeviceKind && deviceKind !== 'water-heater'
+                      ? '设备'
+                      : isCoverMode
+                        ? '窗帘'
+                        : isClimateMode
+                          ? climateKindLabel(deviceKind)
+                          : '灯光'
+    editorKindTitle = includes ? '环境' : isDeviceKind ? '设备' : isVacuumShortcutMode ? '扫地机' : kindLabel
+    collectionKey = isAirerMode
+      ? 'airers'
+      : isWindowOpenerMode
+        ? 'windowOpeners'
         : isDoorOpenerMode
-          ? '开门器'
-          : isWindowOpenerMode
-            ? '开窗器'
-            : isSpeakerMode
-              ? '智能音响'
+          ? 'doorOpeners'
+          : isSpeakerMode
+            ? 'speakers'
+            : isGenericDeviceMode
+              ? genericDeviceProfile(deviceKind).collection
               : isTemperatureHumidityMode
-                ? '环境标签'
-                : isVacuumShortcutMode
-                  ? '快捷指令'
-                  : isVacuumMode
-                    ? '扫地机'
-                    : isGenericDeviceMode
-                      ? genericDeviceProfile(deviceKind).label
-                      : isDeviceKind && deviceKind !== 'water-heater'
-                        ? '设备'
-                        : isCoverMode
-                          ? '窗帘'
-                          : isClimateMode
-                            ? climateKindLabel(deviceKind)
-                            : '灯光'),
-      (editorKindTitle = includes ? '环境' : isDeviceKind ? '设备' : isVacuumShortcutMode ? '扫地机' : kindLabel),
-      (collectionKey = isAirerMode
-        ? 'airers'
-        : isWindowOpenerMode
-          ? 'windowOpeners'
-          : isDoorOpenerMode
-            ? 'doorOpeners'
-            : isSpeakerMode
-              ? 'speakers'
-              : isGenericDeviceMode
-                ? genericDeviceProfile(deviceKind).collection
-                : isTemperatureHumidityMode
-                  ? 'temperatureHumidity'
-                  : isVacuumMode || isVacuumShortcutMode
-                    ? 'vacuums'
-                    : isMediaDeviceMode
-                      ? mediaDeviceProfile(deviceKind)!.collection
-                      : isNasMode
-                        ? 'nas'
-                        : isCoverMode
-                          ? 'curtains'
-                          : climateKindCollection(deviceKind)),
-      (defaultIcon = isAirerMode
-        ? 'mdi:hanger'
-        : isWindowOpenerMode
-          ? 'mdi:window-open-variant'
-          : isDoorOpenerMode
-            ? 'mdi:door-open'
-            : isSpeakerMode
-              ? 'mdi:speaker'
-              : isGenericDeviceMode
-                ? genericDeviceProfile(deviceKind).icon
-                : isVacuumShortcutMode
-                  ? 'mdi:broom'
-                  : isVacuumMode
-                    ? 'mdi:robot-vacuum'
-                    : isMediaDeviceMode
-                      ? mediaDeviceProfile(deviceKind)!.icon
-                      : isNasMode
-                        ? 'mdi:nas'
-                        : isCoverMode
-                          ? 'mdi:curtains'
-                          : isClimateMode
-                            ? climateKindIcon(deviceKind)
-                            : 'mdi:lightbulb-outline'),
-      (modelIdKey = usesModelBinding ? 'modelId' : 'groupId')
+                ? 'temperatureHumidity'
+                : isVacuumMode || isVacuumShortcutMode
+                  ? 'vacuums'
+                  : isMediaDeviceMode
+                    ? mediaDeviceProfile(deviceKind)!.collection
+                    : isNasMode
+                      ? 'nas'
+                      : isCoverMode
+                        ? 'curtains'
+                        : climateKindCollection(deviceKind)
+    defaultIcon = isAirerMode
+      ? 'mdi:hanger'
+      : isWindowOpenerMode
+        ? 'mdi:window-open-variant'
+        : isDoorOpenerMode
+          ? 'mdi:door-open'
+          : isSpeakerMode
+            ? 'mdi:speaker'
+            : isGenericDeviceMode
+              ? genericDeviceProfile(deviceKind).icon
+              : isVacuumShortcutMode
+                ? 'mdi:broom'
+                : isVacuumMode
+                  ? 'mdi:robot-vacuum'
+                  : isMediaDeviceMode
+                    ? mediaDeviceProfile(deviceKind)!.icon
+                    : isNasMode
+                      ? 'mdi:nas'
+                      : isCoverMode
+                        ? 'mdi:curtains'
+                        : isClimateMode
+                          ? climateKindIcon(deviceKind)
+                          : 'mdi:lightbulb-outline'
+    modelIdKey = usesModelBinding ? 'modelId' : 'groupId'
   }
   applyKindFlags(deviceKind)
   const describeItem = (describableItem: any) => modelChoiceLabel(describableItem, kindLabel),
@@ -262,7 +262,9 @@ export async function openInteraction3dEditor({
               ? rawClickAction
               : 'focus',
     element = document.createElement('link')
-  ;(element.rel = 'stylesheet'), (element.href = runtimeStyleHref()), document.head.append(element)
+  element.rel = 'stylesheet'
+  element.href = runtimeStyleHref()
+  document.head.append(element)
   const createElement = (tagName: any, className = '', textContent = '') =>
       domElement(document, tagName, className, textContent),
     createButton = (buttonLabel: any, handleButtonClick: any) => {
@@ -288,12 +290,12 @@ export async function openInteraction3dEditor({
     statusElement = createElement('p', 'i3d-editor-status')
   // 弹窗骨架样式（表头 flex、右栏网格与内边距、输入框 / 按钮外观）全挂在 `.i3d-editor` 上：自建弹窗创建时就带着这个类，借用编辑器宿主时（`dialog.hb-interaction3d-runtime`）却没人替它加，少了它表头会挤成一团、右栏也拿不到字体与间距。
   editorDialogElement.classList.add('i3d-editor')
-  editorDialogElement.setAttribute('aria-label', '3D ' + editorKindTitle + '配置'),
-    editorDialogElement.setAttribute('data-i3d-preview-scope', ''),
-    editorDialogElement.classList.add('i3d-unified-settings')
-  statusElement.setAttribute('role', 'status'),
-    aspectBoxElement.contains(stageHostElement) || aspectBoxElement.append(stageHostElement),
-    viewElement.append(aspectBoxElement, statusElement)
+  editorDialogElement.setAttribute('aria-label', '3D ' + editorKindTitle + '配置')
+  editorDialogElement.setAttribute('data-i3d-preview-scope', '')
+  editorDialogElement.classList.add('i3d-unified-settings')
+  statusElement.setAttribute('role', 'status')
+  aspectBoxElement.contains(stageHostElement) || aspectBoxElement.append(stageHostElement)
+  viewElement.append(aspectBoxElement, statusElement)
   const errorMessageElement = createElement('p', 'i3d-error')
   errorMessageElement.setAttribute('role', 'status')
   let draftProperties = structuredClone(component.properties || {}),
@@ -854,7 +856,8 @@ export async function openInteraction3dEditor({
             'vacuum-room:' + vacuumModel.id + ':' + shortcutCandidate.id === nextSelectedId,
         )
       if (!matchedShortcut) return
-      ;(vacuumId = vacuumModel.id), (resolvedSelectedId = matchedShortcut.id)
+      vacuumId = vacuumModel.id
+      resolvedSelectedId = matchedShortcut.id
     } else {
       const matchedItem = getItemList().find(
           (previewItemCandidate: any) =>
@@ -875,7 +878,10 @@ export async function openInteraction3dEditor({
       if (!matchedItem && !matchedCoverGroup && !matchedLightCombination) return
       matchedCoverGroup && (selectedCurtainGroupId = '')
     }
-    isVacuumMode && (vacuumId = resolvedSelectedId), (text = resolvedSelectedId), renderPanel(), refreshEditorPreview()
+    isVacuumMode && (vacuumId = resolvedSelectedId)
+    text = resolvedSelectedId
+    renderPanel()
+    refreshEditorPreview()
   }
   const getPopupCatalog = () => {
     const pickerCatalog = pickers?.getPopupCatalog?.() || {},
@@ -930,16 +936,16 @@ export async function openInteraction3dEditor({
             refreshSolarStatus())
         },
         onReady(sceneMetadataPayload: any = undefined) {
-          num++,
-            (isCameraEditing = false),
-            (isCameraCommandPending = false),
-            (pendingCameraDraft = null),
-            (sceneMetadata = sceneMetadataPayload),
-            sceneMetadata.floors.some((sceneFloorLookup: any) => sceneFloorLookup.id === floorSelection) ||
-              (floorSelection = sceneMetadata.floors[0]?.id || ''),
-            renderPanel(),
-            refreshEditorPreview(),
-            shouldStartAdding && ((shouldStartAdding = false), queueMicrotask(openAddDialog))
+          num++
+          isCameraEditing = false
+          isCameraCommandPending = false
+          pendingCameraDraft = null
+          sceneMetadata = sceneMetadataPayload
+          sceneMetadata.floors.some((sceneFloorLookup: any) => sceneFloorLookup.id === floorSelection) ||
+            (floorSelection = sceneMetadata.floors[0]?.id || '')
+          renderPanel()
+          refreshEditorPreview()
+          shouldStartAdding && ((shouldStartAdding = false), queueMicrotask(openAddDialog))
         },
         onEdit(editEvent: any) {
           if (!(isDisposed || !isAccessAllowed || addDialogState || __editorHost.auxDialogElement)) {
@@ -1019,14 +1025,14 @@ export async function openInteraction3dEditor({
                 )
               )
                 return
-              ;(matchedItem.extraControls = editEvent.extraControls.map((incomingExtraControl: any) => ({
+              matchedItem.extraControls = editEvent.extraControls.map((incomingExtraControl: any) => ({
                 ...(controlByEntityId.get(incomingExtraControl.entityId) || {}),
                 entityId: incomingExtraControl.entityId,
                 type: extraTypes(incomingExtraControl.entityId)[0],
                 columns: incomingExtraControl.columns,
                 rows: incomingExtraControl.rows,
-              }))),
-                refreshEditorPreview()
+              }))
+              refreshEditorPreview()
               return
             }
             if (
@@ -1080,7 +1086,9 @@ export async function openInteraction3dEditor({
                 )
               )
                 return
-              ;(text = editEvent.id), renderPanel(), refreshEditorPreview()
+              text = editEvent.id
+              renderPanel()
+              refreshEditorPreview()
             }
             if (editEvent.action === 'position') {
               const positionedItem =
@@ -1143,9 +1151,9 @@ export async function openInteraction3dEditor({
               ? previewHandle.discardRuntime()
               : (editorRuntime?.(), (editorRuntime = null), renderPanel()))))
   })
-  renderPanel(),
-    previewHandle.show(),
-    document.dispatchEvent(new Event('hb-i3d-preview-scope')),
-    syncPreviewSize(),
-    isAccessAllowed && !editorRuntime && mountEditorRuntime()
+  renderPanel()
+  previewHandle.show()
+  document.dispatchEvent(new Event('hb-i3d-preview-scope'))
+  syncPreviewSize()
+  isAccessAllowed && !editorRuntime && mountEditorRuntime()
 }

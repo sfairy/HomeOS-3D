@@ -9,7 +9,7 @@ import time
 from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager
 from functools import partial
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from fastapi import FastAPI
 
@@ -45,6 +45,7 @@ from ..domains.channels import (
     WecomService,
 )
 from ..domains.client_power import ClientPowerService
+from ..domains.contracts.agent_chat import AgentChatPort
 from ..domains.earthquake import (
     EarthquakeCatalogNotifyService,
     EarthquakeGlobalService,
@@ -52,6 +53,7 @@ from ..domains.earthquake import (
     EewLeaderService,
     EewPollService,
 )
+from ..domains.energy.event_log_service import EventLogService
 from ..domains.entity_state.entity_area import EntityAreaEnrichmentService, warm_area_index
 from ..domains.entity_state.entity_references import EntityReferencesService
 from ..domains.entity_state.entity_sync_filter import HaEntitySyncFilterService
@@ -65,7 +67,6 @@ from ..domains.license import LicenseService
 from ..domains.license import features as feature_codes
 from ..domains.license.process_lock import LicenseProcessLock
 from ..domains.license.store.discovery import StoreBaseUrlResolver
-from ..domains.logs.event_log import EventLogService
 from ..domains.media.lifestyle import MediaSceneService
 from ..domains.notification.service import NotificationService
 from ..domains.proxy.command_proxy import CommandProxyService
@@ -83,13 +84,13 @@ from ..domains.security.service import SecurityService
 from ..domains.setup import SetupWizardService
 from ..domains.system import DeviceHealthService, DeviceManagementService, SystemService
 from ..domains.system.embed_proxy import EmbedProxyService
+from ..domains.system.embed_proxy_util import embed_origin_problem
 from ..domains.system.jobs import JobRegistryService
 from ..domains.system.ops import ExternalApiService, MoviePilotProxyService
 from ..domains.ui_config import UiConfigService
 from ..platform.core.db import schema
 from ..platform.core.db.database import Database
 from ..platform.core.db.log_database import LogDatabase
-from ..platform.core.http.embed_proxy_util import embed_origin_problem
 from ..platform.core.http.resource_publication import recover_resource_publications
 from ..platform.core.runtime.config_events import subscribe as subscribe_config_updates
 from ..platform.core.runtime.distributed_lock import DistributedLockService
@@ -345,6 +346,11 @@ async def _init_core_services(app: FastAPI, startup: _StartupContext) -> None:
         logger.debug("数据库容量指标登记失败，已跳过", exc_info=True)
     configure_slow_query_threshold(app_settings.slow_db_query_ms)
     app.state.settings = app_settings
+    from types import SimpleNamespace
+
+    from ..api.ha.media_stream import reset_media_runtime
+
+    app.state.media_runtime = SimpleNamespace(reset_async=reset_media_runtime)
     app.state.version = startup.version
     app.state.started_at = time.monotonic()
     app.state.db_probe = None  # (at, ok)
@@ -376,6 +382,13 @@ async def _init_core_services(app: FastAPI, startup: _StartupContext) -> None:
 
     # 3D Studio 后端平面：必须早于下方 HA 块，以把 ``app.state.ha_connector``指向 3D HA 连接器本身。
     await studio3d_plane.install(app, app_settings, app.state.database)
+
+    def _active_ha_base_url() -> str:
+        with app.state.database.session_factory() as session:
+            endpoints = load_active_ha_endpoints(session, cipher=app.state.studio_ha.cipher)
+        return endpoints.ha_url_primary or ""
+
+    app.state.ha_base_url_resolver = _active_ha_base_url
 
     # 全局日志的延迟写入队列：中间件摘要、慢请求提示、长连接状态这些热路径只入队，落盘由单个 asyncio 任务顺序执行 —— 日志文件贴着容量上限、prune 持锁重写时，事件循环不再被写盘卡住。
     log_deferred_stack = AsyncExitStack()
@@ -1210,7 +1223,7 @@ async def _build_channels_and_notification(app: FastAPI, startup: _StartupContex
         email_service,
         web_push_service,
         wecom_service,
-        startup.agent_service,
+        cast(AgentChatPort, startup.agent_service),
         channel_config,
         app.state.database.session_factory,
     )

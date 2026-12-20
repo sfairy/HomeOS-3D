@@ -136,7 +136,7 @@ export function syncNasOverlayCore(deps: StageLayersSyncDeps) {
       deps.nasSyncSnapshot.brightness === nasBrightnessScale
     )
   ) {
-    ;(deps.nasSyncSnapshot = {
+    deps.nasSyncSnapshot = {
       root: nasModelRoot,
       revision: nasSceneRevision,
       config: deps.options,
@@ -144,23 +144,23 @@ export function syncNasOverlayCore(deps: StageLayersSyncDeps) {
       enabled: isNasOverlayEnabled,
       sizeScale: nasSizeScale,
       brightness: nasBrightnessScale,
-    }),
-      deps.nasStatus.sync({
-        root: nasModelRoot,
-        revision: nasSceneRevision,
-        bindings: deps.collectNasBindings(),
-        states: deps.deviceStates,
-        enabled: isNasOverlayEnabled,
-        sizeScale: nasSizeScale,
-        brightness: nasBrightnessScale,
-      }),
-      syncMediaStatusOverlays(deps, {
-        root: nasModelRoot,
-        revision: nasSceneRevision,
-        enabled: isNasOverlayEnabled,
-        sizeScale: nasSizeScale,
-        brightness: nasBrightnessScale,
-      })
+    }
+    deps.nasStatus.sync({
+      root: nasModelRoot,
+      revision: nasSceneRevision,
+      bindings: deps.collectNasBindings(),
+      states: deps.deviceStates,
+      enabled: isNasOverlayEnabled,
+      sizeScale: nasSizeScale,
+      brightness: nasBrightnessScale,
+    })
+    syncMediaStatusOverlays(deps, {
+      root: nasModelRoot,
+      revision: nasSceneRevision,
+      enabled: isNasOverlayEnabled,
+      sizeScale: nasSizeScale,
+      brightness: nasBrightnessScale,
+    })
     // deps 化后 `Object.values(...)` 的元素类型退化成 unknown（宿主侧靠推断拿到的类型没了），显式收窄回「带 sync 的模型助手」——这是本轮 deps 化唯一暴露出的类型洞（6j/7a 同款）。
     for (const waterHeaterStatus of Object.values(deps.waterHeaterStatusByModelType) as Array<{
       sync: (next: any) => void
@@ -299,11 +299,11 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
     sourceWidth = deps.mediaViewportSize?.width || stageBoundingRect.width,
     height = deps.mediaViewportSize?.height || stageBoundingRect.height
   if (!(sourceWidth > 0 && height > 0 && stageBoundingRect.width > 0 && stageBoundingRect.height > 0)) return
-  ;(deps.containerViewportSize = {
+  deps.containerViewportSize = {
     width: stageBoundingRect.width,
     height: stageBoundingRect.height,
-  }),
-    (deps.mediaScale = stageBoundingRect.width / sourceWidth)
+  }
+  deps.mediaScale = stageBoundingRect.width / sourceWidth
   const stageScaleY = stageBoundingRect.height / height,
     // 触控缩放用等比 fit。
     uniformMediaScale = Math.min(deps.mediaScale, stageScaleY),
@@ -662,18 +662,18 @@ export function syncStageVisibilityCore(deps: StageLayersSyncDeps) {
         !isStageHiddenClickable &&
         !deps.isEditing &&
         !deps.isAwaitingFloorViewAdjust)
-    stageMarkerElement.classList.toggle('is-hidden-clickable', isStageHiddenClickable),
-      stageMarkerElement.classList.toggle('is-idle-hidden', isStageMarkerIdleHidden),
-      isStageMarkerIdleHidden ||
-      isStageButtonHidden ||
-      (!deps.isEditing && (deps.isOverviewOrAllFloors() || stageMarkerItem?.overviewQuip === true))
-        ? (deps.restoreFocusWithin(stageMarkerElement), stageMarkerElement.setAttribute('inert', ''))
-        : stageMarkerElement.removeAttribute('inert'),
-      setMarkerAttr(
-        stageMarkerElement,
-        'title',
-        isStageHiddenClickable ? '' : stageMarkerElement.getAttribute('aria-label') || '',
-      )
+    stageMarkerElement.classList.toggle('is-hidden-clickable', isStageHiddenClickable)
+    stageMarkerElement.classList.toggle('is-idle-hidden', isStageMarkerIdleHidden)
+    isStageMarkerIdleHidden ||
+    isStageButtonHidden ||
+    (!deps.isEditing && (deps.isOverviewOrAllFloors() || stageMarkerItem?.overviewQuip === true))
+      ? (deps.restoreFocusWithin(stageMarkerElement), stageMarkerElement.setAttribute('inert', ''))
+      : stageMarkerElement.removeAttribute('inert')
+    setMarkerAttr(
+      stageMarkerElement,
+      'title',
+      isStageHiddenClickable ? '' : stageMarkerElement.getAttribute('aria-label') || '',
+    )
   }
   isStageConcealed
     ? (deps.restoreFocusWithin(
@@ -683,11 +683,11 @@ export function syncStageVisibilityCore(deps: StageLayersSyncDeps) {
       deps.markerLayerElement.setAttribute('inert', ''))
     : deps.outgoingGhostAnimation
       ? deps.markerLayerElement.setAttribute('inert', '')
-      : deps.markerLayerElement.removeAttribute('inert'),
-    deps.markerLayerElement.removeAttribute('aria-hidden'),
-    isStageConcealed && deps.lastInteractionMs === null
-      ? (deps.lastInteractionMs = performance.now())
-      : isStageConcealed || (deps.lastInteractionMs = null),
-    deps.markerLayerElement.classList.toggle('is-floor-concealed', isFloorMotionUnrevealed),
-    deps.markerLayerElement.classList.toggle('is-concealed', isStageConcealed)
+      : deps.markerLayerElement.removeAttribute('inert')
+  deps.markerLayerElement.removeAttribute('aria-hidden')
+  isStageConcealed && deps.lastInteractionMs === null
+    ? (deps.lastInteractionMs = performance.now())
+    : isStageConcealed || (deps.lastInteractionMs = null)
+  deps.markerLayerElement.classList.toggle('is-floor-concealed', isFloorMotionUnrevealed)
+  deps.markerLayerElement.classList.toggle('is-concealed', isStageConcealed)
 }

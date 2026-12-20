@@ -44,7 +44,6 @@
 .hos-panel > .hos-panel__head,
 .hos-panel > .hos-steps,
 .hos-panel > .hos-deck,
-.hos-panel > .hos-hub,
 .hos-panel > .hos-notice,
 .hos-panel > .hos-form,
 .hos-panel > .hos-actions,
@@ -268,13 +267,6 @@
 }
 
 /* 不适用：这道门对当前访问者不存在，墙面板不走登录流程。 */
-.hos-steps__item.is-skipped {
-  color: var(--hos-muted);
-}
-
-.hos-steps__item.is-skipped::after {
-  background: repeating-linear-gradient(90deg, rgba(var(--hos-tone-rgb), 0.16) 0 3px, transparent 3px 7px);
-}
 
 @keyframes hosStepBreathe {
   0%,
@@ -345,7 +337,7 @@
   overflow: hidden;
 }
 
-/* 与 .hos-hub 同一套语言：顶边一道 tone 光带 + 一道缓慢扫过的光。两处刻意同构 —— 它们都是「机器在读自己」，不该长得像两种组件。 */
+/* 甲板顶边一道 tone 光带 + 一道缓慢扫过的光 —— 「机器在读自己」，不该长得像普通组件。 */
 .hos-deck::before {
   content: "";
   position: absolute;
@@ -368,7 +360,7 @@
   pointer-events: none;
 }
 
-/* 比 .hos-hub 的 4.8s 慢一档：甲板上有一格每秒自走（时钟），扫光节奏若与它接近，眼睛会把两者读成同一个跳动的东西。 */
+/* 甲板上有一格每秒自走（时钟），扫光节奏慢一档，避免眼睛把两者读成同一个跳动的东西。 */
 @keyframes hosDeckScan {
   0%,
   10% {
@@ -454,10 +446,6 @@
   width: 100%;
 }
 
-.hos-deck__spark.is-high {
-  width: 72%;
-}
-
 .hos-deck__spark.is-mid {
   width: 48%;
 }
@@ -477,109 +465,6 @@
   .hos-deck {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-
-/* ── 能力小卡（Activate 用来说明令牌/指纹/序列/授权四段） */
-
-.hos-hub {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0;
-  margin-bottom: 22px;
-  padding: 12px 4px;
-  border-radius: 14px;
-  border: 1px solid rgba(var(--hos-tone-rgb), 0.18);
-  background: linear-gradient(180deg, rgba(var(--hos-sky-mid-rgb), 0.55), rgba(var(--hos-sky-deep-rgb), 0.62));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  overflow: hidden;
-}
-
-.hos-hub::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 6%;
-  right: 6%;
-  height: 1px;
-  /* 能力条顶部走整条极光带（主控暖金→极光紫→居家暖光），是坞里唯一一处三色渐变：它标的是「这个家有哪些能力」，正好是金、紫、暖光三种语义的交汇处。 */
-  background: var(--hos-grad-aurora);
-  opacity: 0.55;
-}
-
-.hos-hub__scan {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -20%;
-  width: 28%;
-  background: linear-gradient(90deg, transparent, rgba(var(--hos-tone-rgb), 0.08), transparent);
-  animation: hosHubScan 4.8s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes hosHubScan {
-  0%,
-  12% {
-    transform: translateX(0);
-    opacity: 0;
-  }
-  28% {
-    opacity: 1;
-  }
-  70% {
-    opacity: 0.55;
-  }
-  88%,
-  100% {
-    transform: translateX(420%);
-    opacity: 0;
-  }
-}
-
-.hos-hub__item {
-  position: relative;
-  padding: 4px 8px;
-  text-align: center;
-}
-
-.hos-hub__item + .hos-hub__item::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 16%;
-  bottom: 16%;
-  width: 1px;
-  background: linear-gradient(180deg, transparent, rgba(var(--hos-tone-rgb), 0.2), transparent);
-}
-
-.hos-hub__code {
-  display: block;
-  font-family: var(--hos-font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
-  color: var(--hos-muted);
-}
-
-.hos-hub__name {
-  display: block;
-  margin-top: 5px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-}
-
-.hos-hub__item:nth-of-type(1) .hos-hub__name {
-  color: rgba(var(--hb-lumen-rgb), 0.9);
-}
-.hos-hub__item:nth-of-type(2) .hos-hub__name {
-  color: rgba(var(--hb-accent-rgb), 0.9);
-}
-.hos-hub__item:nth-of-type(3) .hos-hub__name {
-  color: rgba(var(--hb-eco-rgb), 0.9);
-}
-.hos-hub__item:nth-of-type(4) .hos-hub__name {
-  color: rgba(var(--hb-aura-rgb), 0.9);
 }
 
 /* ── 表单骨架 */
@@ -815,303 +700,6 @@
   outline-offset: -2px;
 }
 
-/* ── 分段选择 */
-
-.hos-seg {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  padding: 5px;
-  border-radius: 14px;
-  border: 1px solid rgba(var(--hos-tone-rgb), 0.16);
-  background: rgba(var(--hos-sky-deep-rgb), 0.55);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
-}
-
-.hos-seg--wrap {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-@media (min-width: 520px) {
-  .hos-seg--wrap {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-.hos-seg button {
-  border: 0;
-  border-radius: 10px;
-  padding: 11px 10px;
-  background: transparent;
-  color: rgba(var(--hos-muted-rgb), 0.72);
-  font: 600 0.86rem / 1.2 var(--hos-font-ui);
-  cursor: pointer;
-  text-align: center;
-  transition:
-    background 0.18s ease,
-    color 0.18s ease,
-    box-shadow 0.18s ease;
-}
-
-.hos-seg button:hover {
-  color: rgba(var(--hos-ink-rgb), 0.85);
-}
-
-.hos-seg button[aria-pressed="true"] {
-  color: var(--hos-on-bright);
-  background: var(--hos-grad-tone);
-  box-shadow: 0 6px 16px rgba(var(--hos-tone-rgb), 0.22);
-}
-
-/* ── 日期字段与日历（Activate 签发页专用，随坞体一起分发） */
-
-.hos-date-field {
-  position: relative;
-  margin-top: 10px;
-  z-index: 2;
-}
-
-.hos-date-field__control {
-  padding-right: 4px;
-}
-
-.hos-date-field__control input {
-  font-family: var(--hos-font-mono);
-  font-size: 0.84rem;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-}
-
-.hos-date-field__control input:disabled {
-  cursor: default;
-  opacity: 0.78;
-  color: rgba(var(--hos-muted-rgb), 0.72);
-}
-
-.hos-date-field__control.is-open {
-  border-color: rgba(var(--hos-tone-rgb), 0.6);
-  box-shadow:
-    0 0 0 3px rgba(var(--hos-tone-rgb), 0.14),
-    0 0 24px rgba(var(--hos-tone-rgb), 0.12);
-}
-
-.hos-date-field__toggle {
-  flex: 0 0 auto;
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin-right: 4px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--hos-muted);
-  cursor: pointer;
-  transition:
-    color 0.18s ease,
-    background 0.18s ease;
-}
-
-.hos-date-field__toggle:hover:not(:disabled) {
-  color: var(--hos-tone);
-  background: rgba(var(--hos-tone-rgb), 0.12);
-}
-
-.hos-date-field__toggle:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.hos-date-field__control.is-open .hos-date-field__toggle {
-  color: var(--hos-tone);
-  background: rgba(var(--hos-tone-rgb), 0.16);
-}
-
-.hos-datepicker {
-  position: fixed;
-  z-index: 2000;
-  margin: 0;
-  padding: 14px 14px 12px;
-  border-radius: 16px;
-  border: 1px solid rgba(var(--hos-tone-rgb), 0.28);
-  background: linear-gradient(165deg, rgba(var(--hos-sky-mid-rgb), 0.96) 0%, rgba(var(--hos-sky-deep-rgb), 0.98) 100%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.03) inset,
-    0 0 28px rgba(var(--hos-tone-rgb), 0.12),
-    0 -16px 40px rgba(0, 0, 0, 0.45);
-  animation: hosDatepickerInUp 0.22s var(--hos-ease) both;
-  pointer-events: auto;
-  box-sizing: border-box;
-  color: var(--hos-ink);
-}
-
-@keyframes hosDatepickerInUp {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.hos-datepicker__edge {
-  position: absolute;
-  left: 0;
-  top: 18%;
-  bottom: 18%;
-  width: 2px;
-  border-radius: 999px;
-  background: linear-gradient(
-    180deg,
-    transparent,
-    var(--hos-tone) 30%,
-    rgba(var(--hb-lumen-rgb), 0.65) 70%,
-    transparent
-  );
-  box-shadow: 0 0 10px rgba(var(--hos-tone-rgb), 0.4);
-  pointer-events: none;
-}
-
-.hos-datepicker__head {
-  display: grid;
-  grid-template-columns: 36px 1fr 36px;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.hos-datepicker__title {
-  margin: 0;
-  text-align: center;
-  font-family: var(--hos-font-mono);
-  font-size: 0.78rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgba(var(--hos-tone-rgb), 0.95);
-  text-shadow: 0 0 10px rgba(var(--hos-tone-rgb), 0.3);
-}
-
-.hos-datepicker__nav {
-  width: 36px;
-  height: 36px;
-  border: 1px solid rgba(var(--hos-tone-rgb), 0.16);
-  border-radius: 10px;
-  background: rgba(var(--hos-sky-deep-rgb), 0.55);
-  color: rgba(var(--hos-muted-rgb), 0.72);
-  font: 600 1.15rem / 1 var(--hos-font-mono);
-  cursor: pointer;
-  transition:
-    color 0.18s ease,
-    border-color 0.18s ease,
-    background 0.18s ease;
-}
-
-.hos-datepicker__nav:hover {
-  color: var(--hos-tone);
-  border-color: rgba(var(--hos-tone-rgb), 0.45);
-  background: rgba(var(--hos-tone-rgb), 0.1);
-}
-
-.hos-datepicker__weekdays {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
-  margin-bottom: 6px;
-}
-
-.hos-datepicker__weekdays span {
-  text-align: center;
-  font-family: var(--hos-font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.12em;
-  color: var(--hos-muted);
-  padding: 4px 0;
-}
-
-.hos-datepicker__grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 3px;
-}
-
-.hos-datepicker__day {
-  aspect-ratio: 1;
-  min-height: 34px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: rgba(var(--hos-ink-rgb), 0.88);
-  font: 500 0.78rem / 1 var(--hos-font-mono);
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.hos-datepicker__day:hover {
-  background: rgba(var(--hos-tone-rgb), 0.12);
-  color: var(--hos-tone);
-}
-
-.hos-datepicker__day.is-out {
-  color: var(--hos-muted);
-}
-
-.hos-datepicker__day.is-today:not(.is-selected) {
-  box-shadow: inset 0 0 0 1px rgba(var(--hos-tone-rgb), 0.45);
-  color: var(--hos-tone);
-}
-
-.hos-datepicker__day.is-selected {
-  color: var(--hos-on-bright);
-  background: var(--hos-grad-tone);
-  box-shadow: 0 4px 12px rgba(var(--hos-tone-rgb), 0.28);
-}
-
-.hos-datepicker__day.is-selected.is-out {
-  color: var(--hos-on-bright);
-  opacity: 0.72;
-}
-
-.hos-datepicker__foot {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(var(--hos-tone-rgb), 0.1);
-}
-
-.hos-datepicker__chip {
-  border: 1px solid rgba(var(--hos-tone-rgb), 0.18);
-  border-radius: 999px;
-  padding: 6px 12px;
-  background: rgba(var(--hos-sky-deep-rgb), 0.45);
-  color: rgba(var(--hos-muted-rgb), 0.72);
-  font: 600 0.68rem / 1 var(--hos-font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition:
-    color 0.18s ease,
-    border-color 0.18s ease,
-    background 0.18s ease;
-}
-
-.hos-datepicker__chip:hover {
-  color: var(--hos-tone);
-  border-color: rgba(var(--hos-tone-rgb), 0.4);
-  background: rgba(var(--hos-tone-rgb), 0.1);
-}
-
 /* ── 动作与按钮 */
 
 .hos-actions {
@@ -1126,8 +714,7 @@
   margin-top: 2px;
 }
 
-.hos-panel button,
-.hos-modal button {
+.hos-panel button {
   border: 0;
   border-radius: 12px;
   cursor: pointer;
@@ -1139,13 +726,11 @@
     background 0.18s ease;
 }
 
-.hos-panel button:active:not(:disabled),
-.hos-modal button:active:not(:disabled) {
+.hos-panel button:active:not(:disabled) {
   transform: translateY(1px);
 }
 
-.hos-panel button:disabled,
-.hos-modal button:disabled {
+.hos-panel button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -1224,9 +809,7 @@
 
 /* 键盘焦点环。输入框不给：它外面那层 .hos-control 的 :focus-within 边框 + 光晕在这块玻璃坞上像贴了一张系统截图。 */
 .hos-panel a:focus-visible,
-.hos-panel button:focus-visible,
-.hos-modal a:focus-visible,
-.hos-modal button:focus-visible {
+.hos-panel button:focus-visible {
   outline: 2px solid rgba(var(--hos-tone-rgb), 0.85);
   outline-offset: 2px;
 }
@@ -1367,181 +950,7 @@
 
 /* ── 结果弹窗 */
 
-.hos-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.22s ease;
-}
-
-.hos-modal.is-open {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.hos-modal__backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(2, 6, 10, 0.72);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-
-.hos-modal__card {
-  position: relative;
-  z-index: 1;
-  width: min(100%, 560px);
-  max-height: min(86vh, 720px);
-  overflow: auto;
-  padding: 26px 26px 22px;
-  border-radius: 20px;
-  border: 1px solid rgba(var(--hos-tone-rgb), 0.28);
-  background: linear-gradient(165deg, rgba(var(--hos-sky-mid-rgb), 0.94) 0%, rgba(var(--hos-sky-low-rgb), 0.97) 100%);
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.03) inset,
-    0 0 48px rgba(var(--hos-tone-rgb), 0.12),
-    0 28px 80px rgba(0, 0, 0, 0.55);
-  transform: translateY(12px) scale(0.98);
-  transition: transform 0.28s var(--hos-ease);
-  scrollbar-width: thin;
-  scrollbar-color: rgba(var(--hos-tone-rgb), 0.28) transparent;
-}
-
-.hos-modal.is-open .hos-modal__card {
-  transform: translateY(0) scale(1);
-}
-
-.hos-modal__card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 12%;
-  right: 12%;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(var(--hos-tone-rgb), 0.55),
-    rgba(var(--hos-tone-rgb), 0.95),
-    rgba(var(--hos-tone-rgb), 0.55),
-    transparent
-  );
-}
-
-.hos-modal__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.hos-modal__kicker {
-  margin: 0 0 6px;
-  font-family: var(--hos-font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--hos-ok);
-}
-
-.hos-modal__title {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.hos-modal__close {
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--hos-muted);
-  font-size: 1.2rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.hos-modal__close:hover {
-  color: var(--hos-ink);
-  border-color: rgba(var(--hos-tone-rgb), 0.3);
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.hos-modal .hos-control {
-  margin-top: 0;
-}
-
-.hos-modal textarea {
-  min-height: 150px;
-  resize: vertical;
-  line-height: 1.55;
-}
-
-.hos-modal__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 14px;
-}
-
-.hos-modal__actions .hos-btn-primary {
-  flex: 1 1 140px;
-  min-height: 44px;
-}
-
-.hos-modal__tip {
-  margin: 14px 0 0;
-  color: var(--hos-muted);
-  font-size: 0.8rem;
-  line-height: 1.5;
-}
-
-.hos-result-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.hos-meta-pill {
-  padding: 5px 9px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(0, 0, 0, 0.22);
-  color: rgba(var(--hos-muted-rgb), 0.82);
-  font-family: var(--hos-font-mono);
-  font-size: 0.7rem;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.hos-meta-pill strong {
-  color: var(--hos-tone);
-  font-weight: 500;
-  margin-right: 4px;
-}
-
 /* 金额：收银台 / 订单确认里的视觉焦点，等宽数字比 UI 字体更像「账单」。cqw 按 .hos-page 解析（它是容器），窄屏下 dock 占满整屏所以不会缩得离谱。 */
-.hos-amount {
-  margin: 0;
-  font-family: var(--hos-font-mono);
-  font-size: clamp(26px, 5.5cqw, 38px);
-  line-height: 1.1;
-  letter-spacing: 0.02em;
-  color: var(--hos-tone);
-  text-shadow: 0 0 26px rgba(var(--hos-tone-rgb), 0.3);
-}
 
 /* 提交中：按钮自己转一圈，不需要额外的 spinner 元素。一个元素挂上这个类名就凭空多出一个伪元素。 */
 .hos-btn-primary.is-loading,
@@ -1816,7 +1225,6 @@ html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-page .hos-
 @media (prefers-reduced-motion: reduce) {
   /* 开通轨上「当前这一格」的呼吸光环同理：它表达的「正在处理」由实心点 + 更亮的前景色光斑正是这个偏好要避开的東西。 */
   .hos-btn-primary::after,
-  .hos-hub__scan,
   .hos-deck__scan,
   .hos-steps__item.is-current .hos-steps__dot {
     animation: none;
@@ -1831,7 +1239,6 @@ html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-page .hos-
 
 /* 触摸档（frozen / ambient）：坞体自己身上那几件持续动效它们的关键帧里有 `box-shadow` / 遮罩扫掠，每帧都要重绘；静止帧的「正在处理 / 正在读取」已经由状态点与读数表达，不需要靠扫光再来一遍。`ambient` 也不放行这几件（白名单在 scene.css）。 */
 html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-btn-primary::after,
-html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-hub__scan,
 html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-deck__scan,
 html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-steps__item.is-current .hos-steps__dot {
   animation: none;

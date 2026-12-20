@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import httpx
@@ -14,6 +15,7 @@ from ..base import (
     PaymentError,
     PaymentIntent,
     RefundResult,
+    resolve_provider_settings,
     summarize_credential_checks,
 )
 from ..channels import display_name_for
@@ -43,6 +45,10 @@ CLOSE_IDEMPOTENT_SUB_CODES = frozenset({"ACQ.TRADE_NOT_EXIST", "ACQ.TRADE_HAS_CL
 
 CLOSE_ALREADY_PAID_SUB_CODES = frozenset({"ACQ.TRADE_HAS_FINISHED"})
 
+#: 异步通知时间戳容忍窗口（与微信回调一致，防明显过期重放）。
+NOTIFICATION_MAX_SKEW_SECONDS = 300
+_ALIPAY_TIMEZONE = timezone(timedelta(hours=8))
+
 CREDENTIAL_ERROR_SUB_CODES = frozenset(
     {
         "isv.invalid-app-id",
@@ -68,6 +74,8 @@ class AlipayNotification:
     total_amount: str = ""
     app_id: str = ""
     seller_id: str = ""
+    notify_id: str = ""
+    notify_time: str = ""
     fields: dict[str, str] = field(default_factory=dict)
 
     @property
@@ -102,7 +110,7 @@ class AlipayProvider:
         self._settings = settings
 
     def _resolve(self, settings: StoreSettings) -> StoreSettings:
-        return self._settings or settings
+        return resolve_provider_settings(self._settings, settings)
 
     def resolve_settings(self, settings: StoreSettings) -> StoreSettings:
         """返回本次调用**实际生效**的凭据集合（已合并后台站点配置）。"""
@@ -331,6 +339,23 @@ class AlipayProvider:
         if not verify_content(content, signature, settings.alipay_public_key_text):
             return AlipayNotification(ok=False, reason="通知验签失败", fields=fields)
 
+        notify_id = fields.get("notify_id", "").strip()
+        notify_time = fields.get("notify_time", "").strip()
+        if not notify_id:
+            return AlipayNotification(ok=False, reason="通知缺少 notify_id 参数", fields=fields)
+        if not notify_time:
+            return AlipayNotification(ok=False, reason="通知缺少 notify_time 参数", fields=fields)
+        try:
+            sent_at = datetime.strptime(notify_time, "%Y-%m-%d %H:%M:%S").replace(tzinfo=_ALIPAY_TIMEZONE)
+        except ValueError:
+            return AlipayNotification(ok=False, reason="通知 notify_time 不是合法时间", fields=fields)
+        skew = abs((datetime.now(_ALIPAY_TIMEZONE) - sent_at).total_seconds())
+        if skew > NOTIFICATION_MAX_SKEW_SECONDS:
+            return AlipayNotification(
+                ok=False,
+                reason=f"通知时间戳偏差 {int(skew)} 秒，超出 {NOTIFICATION_MAX_SKEW_SECONDS} 秒容忍窗口",
+                fields=fields,
+            )
         return AlipayNotification(
             ok=True,
             out_trade_no=fields.get("out_trade_no", ""),
@@ -339,6 +364,8 @@ class AlipayProvider:
             total_amount=fields.get("total_amount", ""),
             app_id=fields.get("app_id", ""),
             seller_id=fields.get("seller_id", ""),
+            notify_id=notify_id,
+            notify_time=notify_time,
             fields=fields,
         )
 

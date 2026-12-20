@@ -37,27 +37,31 @@ export async function openInteraction3dRangeEditor({
     previouslyFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null,
     createElement = (tag: any, className = '', text = '') => domElement(document, tag, className, text),
     stylesheetLink = createElement('link')
-  ;(stylesheetLink.rel = 'stylesheet'), (stylesheetLink.href = runtimeStyleHref()), document.head.append(stylesheetLink)
+  stylesheetLink.rel = 'stylesheet'
+  stylesheetLink.href = runtimeStyleHref()
+  document.head.append(stylesheetLink)
   const dialogTitle = isSharedStudioRange ? LIGHT_RANGE_COPY.title : LIGHT_RANGE_COPY.ariaLabel,
     dialogElement = createElement('dialog', 'i3d-editor i3d-range-dialog')
-  dialogElement.setAttribute('aria-label', dialogTitle), dialogElement.setAttribute('data-i3d-preview-scope', '')
+  dialogElement.setAttribute('aria-label', dialogTitle)
+  dialogElement.setAttribute('data-i3d-preview-scope', '')
   const headerElement = createElement('header'),
     saveButton = createElement('button', 'primary', LIGHT_RANGE_COPY.save),
     closeButton = createElement('button', 'i3d-range-close', '×')
-  closeButton.setAttribute('aria-label', LIGHT_RANGE_COPY.close),
-    (closeButton.title = '关闭'),
-    (saveButton.type = closeButton.type = 'button'),
-    (saveButton.disabled = true)
+  closeButton.setAttribute('aria-label', LIGHT_RANGE_COPY.close)
+  closeButton.title = '关闭'
+  saveButton.type = closeButton.type = 'button'
+  saveButton.disabled = true
   const statusElement = createElement('p', 'i3d-range-status', '正在准备灯光预览…')
   statusElement.setAttribute('role', 'status')
   const reloadButton = createElement('button', '', '重新载入')
-  ;(reloadButton.type = 'button'), (reloadButton.hidden = true)
+  reloadButton.type = 'button'
+  reloadButton.hidden = true
   const bodyElement = createElement('div', 'i3d-range-dialog-body'),
     mountElement = createElement('div')
-  headerElement.append(createElement('strong', '', dialogTitle), reloadButton, saveButton, closeButton),
-    bodyElement.append(mountElement),
-    dialogElement.append(headerElement, statusElement, bodyElement),
-    document.body.append(dialogElement)
+  headerElement.append(createElement('strong', '', dialogTitle), reloadButton, saveButton, closeButton)
+  bodyElement.append(mountElement)
+  dialogElement.append(headerElement, statusElement, bodyElement)
+  document.body.append(dialogElement)
   let isClosed = false,
     isSaving = false,
     isRangeReady = false,
@@ -72,7 +76,8 @@ export async function openInteraction3dRangeEditor({
     resolveReady: any,
     rejectReady: any
   const readyPromise = new Promise((resolve, reject) => {
-    ;(resolveReady = resolve), (rejectReady = reject)
+    resolveReady = resolve
+    rejectReady = reject
   })
   readyPromise.catch(() => {})
   function close() {
@@ -100,82 +105,75 @@ export async function openInteraction3dRangeEditor({
   }
   function mountEditor() {
     const requestGeneration = ++generation
-    ;(isRangeReady = false),
-      editorHandle?.(),
-      (saveButton.disabled = true),
-      (reloadButton.hidden = true),
-      (componentSnapshot.properties.lightRegionOverrides = structuredClone(
-        component.properties.lightRegionOverrides || {},
-      )),
-      (baseOverrides = null),
-      modifiedKeys.clear(),
-      (overridesRevision = 0),
-      statusElement.classList.remove('is-error'),
-      (statusElement.textContent = '正在准备灯光预览…'),
-      (editorHandle = mountInteraction3d(mountElement, {
-        component: componentSnapshot,
-        context: {
-          document: panelDocument,
-          states: states,
-        },
-        editing: true,
-        rangeEditorOnly: true,
-        async onPresented() {
-          try {
-            const openedBase = await editorHandle.openRangeEditor(fixtureId)
-            if (isClosed || requestGeneration !== generation) return
-            baseOverrides =
-              openedBase && typeof openedBase === 'object' && !Array.isArray(openedBase) ? openedBase : null
-            isRangeReady = true
-            saveButton.disabled = false
-            saveButton.textContent = baseOverrides === null ? LIGHT_RANGE_COPY.save : LIGHT_RANGE_COPY.applyToPlan
-            statusElement.textContent =
-              baseOverrides === null ? LIGHT_RANGE_COPY.planEdit : LIGHT_RANGE_COPY.applyToPlanHint
-            if (isSharedStudioRange && baseOverrides === null) throw new Error(LIGHT_RANGE_COPY.needPlanSave)
-            resolveReady()
-          } catch (loadError: any) {
-            requestGeneration === generation && handleLoadError(loadError)
-          }
-        },
-        onLoadError: handleLoadError,
-        onEdit(editMessage: any) {
-          if (!(isClosed || requestGeneration !== generation)) {
-            if (editMessage.action === 'light-region-overrides') {
-              const incomingOverrides = structuredClone(editMessage.overrides || {}),
-                changedKeys = Array.isArray(editMessage.keys) ? editMessage.keys.map(String) : []
-              for (const key of changedKeys) modifiedKeys.add(key)
-              if (
-                changedKeys.length ||
-                JSON.stringify(incomingOverrides) !==
-                  JSON.stringify(componentSnapshot.properties.lightRegionOverrides || {})
-              ) {
-                overridesRevision++,
-                  isSaving ||
-                    ((statusElement.textContent = '范围已修改，点击保存应用。'),
-                    statusElement.classList.remove('is-error'))
-              }
-              componentSnapshot.properties.lightRegionOverrides = incomingOverrides
+    isRangeReady = false
+    editorHandle?.()
+    saveButton.disabled = true
+    reloadButton.hidden = true
+    componentSnapshot.properties.lightRegionOverrides = structuredClone(component.properties.lightRegionOverrides || {})
+    baseOverrides = null
+    modifiedKeys.clear()
+    overridesRevision = 0
+    statusElement.classList.remove('is-error')
+    statusElement.textContent = '正在准备灯光预览…'
+    editorHandle = mountInteraction3d(mountElement, {
+      component: componentSnapshot,
+      context: {
+        document: panelDocument,
+        states: states,
+      },
+      editing: true,
+      rangeEditorOnly: true,
+      async onPresented() {
+        try {
+          const openedBase = await editorHandle.openRangeEditor(fixtureId)
+          if (isClosed || requestGeneration !== generation) return
+          baseOverrides = openedBase && typeof openedBase === 'object' && !Array.isArray(openedBase) ? openedBase : null
+          isRangeReady = true
+          saveButton.disabled = false
+          saveButton.textContent = baseOverrides === null ? LIGHT_RANGE_COPY.save : LIGHT_RANGE_COPY.applyToPlan
+          statusElement.textContent =
+            baseOverrides === null ? LIGHT_RANGE_COPY.planEdit : LIGHT_RANGE_COPY.applyToPlanHint
+          if (isSharedStudioRange && baseOverrides === null) throw new Error(LIGHT_RANGE_COPY.needPlanSave)
+          resolveReady()
+        } catch (loadError: any) {
+          requestGeneration === generation && handleLoadError(loadError)
+        }
+      },
+      onLoadError: handleLoadError,
+      onEdit(editMessage: any) {
+        if (!(isClosed || requestGeneration !== generation)) {
+          if (editMessage.action === 'light-region-overrides') {
+            const incomingOverrides = structuredClone(editMessage.overrides || {}),
+              changedKeys = Array.isArray(editMessage.keys) ? editMessage.keys.map(String) : []
+            for (const key of changedKeys) modifiedKeys.add(key)
+            if (
+              changedKeys.length ||
+              JSON.stringify(incomingOverrides) !==
+                JSON.stringify(componentSnapshot.properties.lightRegionOverrides || {})
+            ) {
+              overridesRevision++,
+                isSaving ||
+                  ((statusElement.textContent = '范围已修改，点击保存应用。'),
+                  statusElement.classList.remove('is-error'))
             }
-            editMessage.action === 'range-editor-state' && editMessage.error
-              ? handleLoadError(new Error(editMessage.error))
-              : editMessage.action === 'range-editor-state' &&
-                !editMessage.active &&
-                isRangeReady &&
-                !isSaving &&
-                close()
+            componentSnapshot.properties.lightRegionOverrides = incomingOverrides
           }
-        },
-      }))
+          editMessage.action === 'range-editor-state' && editMessage.error
+            ? handleLoadError(new Error(editMessage.error))
+            : editMessage.action === 'range-editor-state' && !editMessage.active && isRangeReady && !isSaving && close()
+        }
+      },
+    })
   }
   return (
     saveButton.addEventListener('click', async () => {
       if (isClosed || isSaving || !isRangeReady || saveButton.disabled) return
-      ;(isSaving = true),
-        (saveButton.disabled = true),
-        (closeButton.disabled = true),
-        (reloadButton.hidden = true),
-        (mountElement.inert = true),
-        (statusElement.textContent = '正在保存范围…')
+      isSaving = true
+      saveButton.disabled = true
+      closeButton.disabled = true
+      reloadButton.hidden = true
+      mountElement.inert = true
+      statusElement.textContent = '正在保存范围…'
       try {
         await editorHandle.flushRangeEditor()
         const savedOverrides = structuredClone(componentSnapshot.properties.lightRegionOverrides || {}),
@@ -198,37 +196,37 @@ export async function openInteraction3dRangeEditor({
           channel?.postMessage(updateResult)
           channel?.close()
           if (isClosed) return
-          close(), onSharedSave(updateResult)
+          close()
+          onSharedSave(updateResult)
           return
         }
         await onSave?.(savedOverrides)
         if (isClosed) return // 保存后没有再改 → 「可继续调整」；保存期间又改了 → 「另有新修改待保存」（上游两条分支）。
-        ;(statusElement.textContent =
+        statusElement.textContent =
           revisionAtSave === overridesRevision
             ? LIGHT_RANGE_COPY.savedToLightConfig
-            : LIGHT_RANGE_COPY.savedWithMoreChanges),
-          statusElement.classList.remove('is-error')
+            : LIGHT_RANGE_COPY.savedWithMoreChanges
+        statusElement.classList.remove('is-error')
       } catch (saveError: any) {
         if (isClosed) return
-        ;(statusElement.textContent =
-          saveError.name === 'TimeoutError'
-            ? LIGHT_RANGE_COPY.resave
-            : saveError.message || LIGHT_RANGE_COPY.saveFailed),
-          statusElement.classList.add('is-error'),
-          (reloadButton.hidden = saveError.status !== 409)
+        statusElement.textContent =
+          saveError.name === 'TimeoutError' ? LIGHT_RANGE_COPY.resave : saveError.message || LIGHT_RANGE_COPY.saveFailed
+        statusElement.classList.add('is-error')
+        reloadButton.hidden = saveError.status !== 409
       } finally {
-        ;(isSaving = false),
-          isClosed ||
-            ((mountElement.inert = false),
-            (closeButton.disabled = false),
-            (saveButton.disabled = !editorHandle.ready || !editorHandle.rangeEditing))
+        isSaving = false
+        isClosed ||
+          ((mountElement.inert = false),
+          (closeButton.disabled = false),
+          (saveButton.disabled = !editorHandle.ready || !editorHandle.rangeEditing))
       }
     }),
     closeButton.addEventListener('click', () => {
       isSaving || close()
     }),
     dialogElement.addEventListener('cancel', (cancelEvent: any) => {
-      cancelEvent.preventDefault(), isSaving || close()
+      cancelEvent.preventDefault()
+      isSaving || close()
     }),
     reloadButton.addEventListener('click', mountEditor),
     window.addEventListener('pagehide', close),

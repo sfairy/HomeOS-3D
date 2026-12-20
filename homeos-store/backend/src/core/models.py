@@ -312,6 +312,29 @@ class DeviceBinding(Base):
     )
 
 
+class PaymentNotification(Base):
+    """支付回调幂等去重记录：同一 (provider, nonce/notify_id, trade_no) 在 TTL 内只处理一次。"""
+
+    __tablename__ = "payment_notifications"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_id)
+    provider: Mapped[str] = mapped_column(String(32), default="")
+    identifier: Mapped[str] = mapped_column(String(255), default="")
+    trade_no: Mapped[str] = mapped_column(String(128), default="")
+    expires_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    __table_args__ = (
+        Index(
+            "uq_payment_notifications_dedup",
+            "provider",
+            "identifier",
+            "trade_no",
+            unique=True,
+        ),
+    )
+
+
 __all__ = [
     "DEFAULT_SUPPORT_EMAIL",
     "Account",
@@ -330,6 +353,7 @@ __all__ = [
     "LoginAttempt",
     "Order",
     "OrderRefund",
+    "PaymentNotification",
     "Product",
     "ProductImage",
     "RecoveryToken",

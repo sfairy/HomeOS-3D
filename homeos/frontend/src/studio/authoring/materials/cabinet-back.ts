@@ -12,7 +12,8 @@ export function repairGlassCabinetBack(three: any, cabinetRoot: any, materialPre
     !backMesh || !spanMesh)
   )
     return false
-  backMesh.geometry.computeBoundingBox(), spanMesh!.geometry.computeBoundingBox()
+  backMesh.geometry.computeBoundingBox()
+  spanMesh!.geometry.computeBoundingBox()
   const backBounds = backMesh.geometry.boundingBox,
     spanBounds = spanMesh!.geometry.boundingBox
       .clone()
@@ -27,9 +28,9 @@ export function repairGlassCabinetBack(three: any, cabinetRoot: any, materialPre
     (spanBounds.min.x + spanBounds.max.x) / 2,
     (spanBounds.min.y + spanBounds.max.y) / 2,
     (startZ + backBounds.max.z) / 2,
-  ),
-    backBoxGeometry.computeBoundingBox(),
-    backBoxGeometry.computeBoundingSphere()
+  )
+  backBoxGeometry.computeBoundingBox()
+  backBoxGeometry.computeBoundingSphere()
   const previousGeometry = backMesh.geometry
   backMesh.geometry = backBoxGeometry
   let isGeometryRetained = false
@@ -48,12 +49,12 @@ function mergeBoxGeometries(threeBox: any, boxSpecs: any) {
   for (const [width, height, depth, offsetX, offsetY, offsetZ] of boxSpecs) {
     const boxGeometry = new threeBox.BoxGeometry(width, height, depth),
       nonIndexedGeometry = boxGeometry.toNonIndexed()
-    boxGeometry.dispose(),
-      nonIndexedGeometry.translate(offsetX, offsetY, offsetZ),
-      positions.push(...nonIndexedGeometry.attributes.position.array),
-      normals.push(...nonIndexedGeometry.attributes.normal.array),
-      uvs.push(...nonIndexedGeometry.attributes.uv.array),
-      nonIndexedGeometry.dispose()
+    boxGeometry.dispose()
+    nonIndexedGeometry.translate(offsetX, offsetY, offsetZ)
+    positions.push(...nonIndexedGeometry.attributes.position.array)
+    normals.push(...nonIndexedGeometry.attributes.normal.array)
+    uvs.push(...nonIndexedGeometry.attributes.uv.array)
+    nonIndexedGeometry.dispose()
   }
   const mergedGeometry = new threeBox.BufferGeometry()
   return (
@@ -116,7 +117,8 @@ export function repairSideboardJoints(threeSideboard: any, sideboardRoot: any) {
     ],
   ]
   for (const [sideboardSwapMesh, sideboardSwapGeometry] of sideboardGeometrySwaps) {
-    sideboardSwapGeometry.computeBoundingBox(), sideboardSwapGeometry.computeBoundingSphere()
+    sideboardSwapGeometry.computeBoundingBox()
+    sideboardSwapGeometry.computeBoundingSphere()
     const sideboardReplacedGeometry = sideboardSwapMesh.geometry
     sideboardSwapMesh.geometry = sideboardSwapGeometry
     let isGeometryShared = false
@@ -124,8 +126,8 @@ export function repairSideboardJoints(threeSideboard: any, sideboardRoot: any) {
       candidateMesh !== sideboardSwapMesh &&
         candidateMesh.geometry === sideboardReplacedGeometry &&
         (isGeometryShared = true)
-    }),
-      isGeometryShared || sideboardReplacedGeometry.dispose()
+    })
+    isGeometryShared || sideboardReplacedGeometry.dispose()
   }
   return true
 }
@@ -204,8 +206,8 @@ export function repairWallCabinetSides(threeWall: any, wallCabinetRoot: any) {
     let isGeometryReferenced = false
     wallCabinetRoot.traverse((siblingMesh: any) => {
       siblingMesh !== wallSwapMesh && siblingMesh.geometry === wallReplacedGeometry && (isGeometryReferenced = true)
-    }),
-      isGeometryReferenced || wallReplacedGeometry.dispose()
+    })
+    isGeometryReferenced || wallReplacedGeometry.dispose()
   }
   return true
 }
@@ -239,12 +241,12 @@ function clusterCabinetDoorBoxes(position: any, counterTopY: any) {
       const cornerX = position.getX(triangleStart + cornerIndex),
         cornerY = position.getY(triangleStart + cornerIndex),
         cornerZ = position.getZ(triangleStart + cornerIndex)
-      ;(minX = Math.min(minX, cornerX)),
-        (maxX = Math.max(maxX, cornerX)),
-        (minY = Math.min(minY, cornerY)),
-        (maxY = Math.max(maxY, cornerY)),
-        (minZ = Math.min(minZ, cornerZ)),
-        (maxZ = Math.max(maxZ, cornerZ))
+      minX = Math.min(minX, cornerX)
+      maxX = Math.max(maxX, cornerX)
+      minY = Math.min(minY, cornerY)
+      maxY = Math.max(maxY, cornerY)
+      minZ = Math.min(minZ, cornerZ)
+      maxZ = Math.max(maxZ, cornerZ)
     }
     if (Number.isFinite(minX)) spans.push({ minX, maxX, minY, maxY, minZ, maxZ })
   }
@@ -254,7 +256,10 @@ function clusterCabinetDoorBoxes(position: any, counterTopY: any) {
   for (const span of spans) {
     const column: any = columns[columns.length - 1]
     if (!column || span.minX - column.maxX > 0.008) columns.push({ maxX: span.maxX, spans: [span] })
-    else column.spans.push(span), (column.maxX = Math.max(column.maxX, span.maxX))
+    else {
+      column.spans.push(span)
+      column.maxX = Math.max(column.maxX, span.maxX)
+    }
   }
   const doorBoxes: any[] = []
   for (const column of columns) {
@@ -354,29 +359,30 @@ export function repairSideboardGlassDoor(threeSideboard: any, sideboardRoot: any
         const cornerX = sourcePosition.getX(triangleStart + cornerIndex),
           cornerY = sourcePosition.getY(triangleStart + cornerIndex),
           cornerZ = sourcePosition.getZ(triangleStart + cornerIndex)
-        ;(openingMinX = Math.min(openingMinX, cornerX)),
-          (openingMaxX = Math.max(openingMaxX, cornerX)),
-          (openingMinY = Math.min(openingMinY, cornerY)),
-          (openingMaxY = Math.max(openingMaxY, cornerY)),
-          (openingMinZ = Math.min(openingMinZ, cornerZ)),
-          (openingMaxZ = Math.max(openingMaxZ, cornerZ))
+        openingMinX = Math.min(openingMinX, cornerX)
+        openingMaxX = Math.max(openingMaxX, cornerX)
+        openingMinY = Math.min(openingMinY, cornerY)
+        openingMaxY = Math.max(openingMaxY, cornerY)
+        openingMinZ = Math.min(openingMinZ, cornerZ)
+        openingMaxZ = Math.max(openingMaxZ, cornerZ)
       }
       continue
     }
-    for (let cornerIndex = 0; cornerIndex < 3; cornerIndex += 1)
+    for (let cornerIndex = 0; cornerIndex < 3; cornerIndex += 1) {
       keptDoorParts.position.push(
         sourcePosition.getX(triangleStart + cornerIndex),
         sourcePosition.getY(triangleStart + cornerIndex),
         sourcePosition.getZ(triangleStart + cornerIndex),
-      ),
-        sourceNormal &&
-          keptDoorParts.normal.push(
-            sourceNormal.getX(triangleStart + cornerIndex),
-            sourceNormal.getY(triangleStart + cornerIndex),
-            sourceNormal.getZ(triangleStart + cornerIndex),
-          ),
-        sourceUv &&
-          keptDoorParts.uv.push(sourceUv.getX(triangleStart + cornerIndex), sourceUv.getY(triangleStart + cornerIndex))
+      )
+      sourceNormal &&
+        keptDoorParts.normal.push(
+          sourceNormal.getX(triangleStart + cornerIndex),
+          sourceNormal.getY(triangleStart + cornerIndex),
+          sourceNormal.getZ(triangleStart + cornerIndex),
+        )
+      sourceUv &&
+        keptDoorParts.uv.push(sourceUv.getX(triangleStart + cornerIndex), sourceUv.getY(triangleStart + cornerIndex))
+    }
   }
   if (!removedTriangleCount || !Number.isFinite(openingMinX)) return false
 
@@ -547,8 +553,8 @@ export function repairSideboardGlassDoor(threeSideboard: any, sideboardRoot: any
   let isDoorGeometryShared = false
   sideboardRoot.traverse((siblingMesh: any) => {
     siblingMesh !== doorMesh && siblingMesh.geometry === previousDoorGeometry && (isDoorGeometryShared = true)
-  }),
-    isDoorGeometryShared || previousDoorGeometry.dispose()
+  })
+  isDoorGeometryShared || previousDoorGeometry.dispose()
 
   const glassMaterial = new threeSideboard.MeshStandardMaterial({
     color: 0xbfe0ea,
@@ -558,13 +564,14 @@ export function repairSideboardGlassDoor(threeSideboard: any, sideboardRoot: any
     opacity: 0.34,
     depthWrite: false,
   })
-  ;(glassMaterial.name = 'sideboard-material-4'), (glassMaterial.userData.homeosSideboardGlass = true)
+  glassMaterial.name = 'sideboard-material-4'
+  glassMaterial.userData.homeosSideboardGlass = true
 
   const glassMesh = new threeSideboard.Mesh(mergeBoxGeometries(threeSideboard, glassBoxes), glassMaterial)
-  ;(glassMesh.name = 'sideboard-glass-double-door'),
-    (glassMesh.castShadow = false),
-    (glassMesh.receiveShadow = false),
-    doorMesh.add(glassMesh)
+  glassMesh.name = 'sideboard-glass-double-door'
+  glassMesh.castShadow = false
+  glassMesh.receiveShadow = false
+  doorMesh.add(glassMesh)
 
   const postStandoff = 0.02,
     buildHandleBoxes = (handleCenterX: any, doorCenterY: any, doorFaceZ: any, doorHeight: any) => {
@@ -611,7 +618,8 @@ export function repairSideboardGlassDoor(threeSideboard: any, sideboardRoot: any
       roughness: 0.32,
       metalness: 0.85,
     })
-  ;(handleMaterial.name = 'sideboard-material-5'), (handleMaterial.userData.homeosSideboardHandle = true)
+  handleMaterial.name = 'sideboard-material-5'
+  handleMaterial.userData.homeosSideboardHandle = true
   const hardwareBoxes = [
     ...doorBoxes.filter((doorBox) => doorBox !== glassDoorBox).flatMap(doorHandleBoxes),
     ...glassLeafHandleBoxes,
@@ -619,10 +627,10 @@ export function repairSideboardGlassDoor(threeSideboard: any, sideboardRoot: any
   ]
   if (hardwareBoxes.length) {
     const hardwareMesh = new threeSideboard.Mesh(mergeBoxGeometries(threeSideboard, hardwareBoxes), handleMaterial)
-    ;(hardwareMesh.name = 'sideboard-hardware'),
-      (hardwareMesh.castShadow = false),
-      (hardwareMesh.receiveShadow = false),
-      sideboardRoot.add(hardwareMesh)
+    hardwareMesh.name = 'sideboard-hardware'
+    hardwareMesh.castShadow = false
+    hardwareMesh.receiveShadow = false
+    sideboardRoot.add(hardwareMesh)
   }
 
   const bodyMinX = bodyBounds.min.x,

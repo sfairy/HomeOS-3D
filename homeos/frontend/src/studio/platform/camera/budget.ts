@@ -37,10 +37,10 @@ export function createCameraRequestBudget(maxConcurrent = DEFAULT_REQUEST_SLOTS)
   const pump = () => {
     while (activeCount < maxConcurrent && pendingQueue.length) {
       const nextRequest = pendingQueue.shift()!
-      ;(nextRequest.started = true),
-        activeCount++,
-        nextRequest.cancel && nextRequest.signal?.removeEventListener('abort', nextRequest.cancel),
-        nextRequest.resolve()
+      nextRequest.started = true
+      activeCount++
+      nextRequest.cancel && nextRequest.signal?.removeEventListener('abort', nextRequest.cancel)
+      nextRequest.resolve()
     }
   }
   return async (run, signal) => {
@@ -53,20 +53,22 @@ export function createCameraRequestBudget(maxConcurrent = DEFAULT_REQUEST_SLOTS)
         started: false,
       }
       // 排队期间被 abort：必须从队列里摘掉，否则预算会被一个已经取消的请求占住。
-      ;(queuedRequest.cancel = () => {
+      queuedRequest.cancel = () => {
         if (queuedRequest.started) return
         const queuedIndex = pendingQueue.indexOf(queuedRequest)
         queuedIndex >= 0 && pendingQueue.splice(queuedIndex, 1), reject(signal?.reason)
-      }),
-        signal?.addEventListener('abort', queuedRequest.cancel, { once: true }),
-        pendingQueue.push(queuedRequest),
-        pump()
+      }
+      signal?.addEventListener('abort', queuedRequest.cancel, { once: true })
+      pendingQueue.push(queuedRequest)
+      pump()
+      pump()
     })
     try {
       if (signal?.aborted) throw signal.reason
       return await run()
     } finally {
-      activeCount--, pump()
+      activeCount--
+      pump()
     }
   }
 }
@@ -104,14 +106,16 @@ export function createCameraStreamBudget(maxConcurrent = DEFAULT_REQUEST_SLOTS) 
     )
     while (activeCount < maxConcurrent && pendingQueue.length) {
       const nextStream = pendingQueue.shift()!
-      ;(nextStream.started = true),
-        activeCount++,
-        nextStream.cancel && nextStream.signal?.removeEventListener('abort', nextStream.cancel)
+      nextStream.started = true
+      activeCount++
+      nextStream.cancel && nextStream.signal?.removeEventListener('abort', nextStream.cancel)
       let isReleased = false
       nextStream.resolve({
         release() {
           if (isReleased) return
-          ;(isReleased = true), activeCount--, pump()
+          isReleased = true
+          activeCount--
+          pump()
         },
       })
     }
@@ -127,14 +131,15 @@ export function createCameraStreamBudget(maxConcurrent = DEFAULT_REQUEST_SLOTS) 
         signal,
         started: false,
       }
-      ;(queuedStream.cancel = () => {
+      queuedStream.cancel = () => {
         if (queuedStream.started) return
         const queuedIndex = pendingQueue.indexOf(queuedStream)
         queuedIndex >= 0 && pendingQueue.splice(queuedIndex, 1), reject(signal?.reason)
-      }),
-        signal?.addEventListener('abort', queuedStream.cancel, { once: true }),
-        pendingQueue.push(queuedStream),
-        pump()
+      }
+      signal?.addEventListener('abort', queuedStream.cancel, { once: true })
+      pendingQueue.push(queuedStream)
+      pump()
+      pump()
     })
   }
 }

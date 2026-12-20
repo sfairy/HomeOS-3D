@@ -118,10 +118,11 @@ export async function openSecurityEditor({
       return ((buttonElement.className = 'i3d-remove-light'), buttonElement)
     },
     styleSheetLinkElement = createElement('link')
-  ;(styleSheetLinkElement.rel = 'stylesheet'), (styleSheetLinkElement.href = runtimeStyleHref())
+  styleSheetLinkElement.rel = 'stylesheet'
+  styleSheetLinkElement.href = runtimeStyleHref()
   const editorDialogElement = createElement('dialog', 'i3d-editor')
-  editorDialogElement.setAttribute('aria-label', '3D 安防配置'),
-    (editorDialogElement.dataset.i3dPreviewScope = 'security')
+  editorDialogElement.setAttribute('aria-label', '3D 安防配置')
+  editorDialogElement.dataset.i3dPreviewScope = 'security'
   const headerElement = createElement('header'),
     bodyElement = createElement('div', 'i3d-editor-body'),
     viewElement = createElement('div', 'i3d-editor-view'),
@@ -132,13 +133,13 @@ export async function openSecurityEditor({
   const aspectBoxElement = createElement('div', 'i3d-editor-aspect'),
     stageHostElement = createElement('div', 'i3d-editor-stage'),
     errorMessageElement = createElement('p', 'i3d-error')
-  errorMessageElement.setAttribute('role', 'status'),
-    aspectBoxElement.append(stageHostElement),
-    viewElement.append(aspectBoxElement),
-    bodyElement.append(viewElement, panelElement)
+  errorMessageElement.setAttribute('role', 'status')
+  aspectBoxElement.append(stageHostElement)
+  viewElement.append(aspectBoxElement)
+  bodyElement.append(viewElement, panelElement)
   const setSaveResultMessage = (messageText: any) => {
-    ;(errorMessageElement.textContent = messageText || ''),
-      (errorMessageElement.hidden = !errorMessageElement.textContent)
+    errorMessageElement.textContent = messageText || ''
+    errorMessageElement.hidden = !errorMessageElement.textContent
   }
   setSaveResultMessage('')
   // 保存反馈状态机：脏状态按属性快照比较，退出前拦住未保存的修改。
@@ -246,28 +247,31 @@ export async function openSecurityEditor({
       (proceed: () => void, message: string) => {
         const confirmDialogElement = createElement('dialog', 'settings-dialog i3d-add-dialog'),
           closeConfirmDialog = () => {
-            confirmDialogElement.close(), confirmDialogElement.remove()
+            confirmDialogElement.close()
+            confirmDialogElement.remove()
           },
           confirmButtonElement = createButton('确定更换', () => {
             closeConfirmDialog()
             !isDisposed && isAccessAllowed && findSelectedItem() === cameraItem && proceed()
           }),
           cancelButtonElement = createButton('取消', closeConfirmDialog)
-        confirmDialogElement.setAttribute('aria-label', '确认更换'),
-          confirmDialogElement.append(
-            createElement('p', 'i3d-add-dialog-body', message),
-            cancelButtonElement,
-            confirmButtonElement,
-          ),
-          confirmDialogElement.addEventListener('cancel', (cancelEvent: any) => {
-            cancelEvent.preventDefault(), closeConfirmDialog()
-          }),
-          panelElement.append(confirmDialogElement),
-          confirmDialogElement.showModal()
+        confirmDialogElement.setAttribute('aria-label', '确认更换')
+        confirmDialogElement.append(
+          createElement('p', 'i3d-add-dialog-body', message),
+          cancelButtonElement,
+          confirmButtonElement,
+        )
+        confirmDialogElement.addEventListener('cancel', (cancelEvent: any) => {
+          cancelEvent.preventDefault(), closeConfirmDialog()
+        })
+        panelElement.append(confirmDialogElement)
+        confirmDialogElement.showModal()
       },
       () => {
         if (isDisposed || !isAccessAllowed || findSelectedItem() !== cameraItem) return
-        Object.assign(cameraItem, patch), markPropertiesDirty(), renderPanel()
+        Object.assign(cameraItem, patch)
+        markPropertiesDirty()
+        renderPanel()
       },
     )
   }
@@ -376,10 +380,13 @@ export async function openSecurityEditor({
       })
   }
   function markPropertiesDirty() {
-    configurationFeedback.changed(), syncEditorRuntime()
+    configurationFeedback.changed()
+    syncEditorRuntime()
   }
   function closeActivePicker() {
-    pickerGeneration++, activePickerHandle?.close(), (activePickerHandle = null)
+    pickerGeneration++
+    activePickerHandle?.close()
+    activePickerHandle = null
   }
   function maybePromptWindowMerge() {
     if (isDisposed || !isAccessAllowed || securityKind !== 'window' || windowMergeHandle) return
@@ -413,16 +420,20 @@ export async function openSecurityEditor({
     const groupElement = createElement('div', 'i3d-focus-actions'),
       optionButtonByValue = new Map(),
       markActiveValue = (activeValue: any) => {
-        for (const [optionValue, optionButtonElement] of optionButtonByValue)
-          optionButtonElement.classList.toggle('active', optionValue === activeValue),
-            optionButtonElement.setAttribute('aria-pressed', String(optionValue === activeValue))
+        for (const [optionValue, optionButtonElement] of optionButtonByValue) {
+          optionButtonElement.classList.toggle('active', optionValue === activeValue)
+          optionButtonElement.setAttribute('aria-pressed', String(optionValue === activeValue))
+        }
       }
-    groupElement.setAttribute('role', 'group'), groupElement.setAttribute('aria-label', labelText)
+    groupElement.setAttribute('role', 'group')
+    groupElement.setAttribute('aria-label', labelText)
     for (const [optionValue, optionLabel] of optionEntries) {
       const optionButtonElement = createButton(optionLabel, () => {
-        markActiveValue(optionValue), onValueChange(optionValue)
+        markActiveValue(optionValue)
+        onValueChange(optionValue)
       })
-      optionButtonByValue.set(optionValue, optionButtonElement), groupElement.append(optionButtonElement)
+      optionButtonByValue.set(optionValue, optionButtonElement)
+      groupElement.append(optionButtonElement)
     }
     markActiveValue(selectedValue)
     const labelElement = createElement('label')
@@ -434,14 +445,15 @@ export async function openSecurityEditor({
   }
   function createSelectField(labelText: any, optionEntries: any, selectedValue: any, onValueChange: any) {
     const selectElement = createElement('select')
-    selectElement.setAttribute('aria-label', labelText),
-      optionEntries.length || (optionEntries = [['', sceneMetadata ? '暂无可选项' : '正在加载…']])
+    selectElement.setAttribute('aria-label', labelText)
+    optionEntries.length || (optionEntries = [['', sceneMetadata ? '暂无可选项' : '正在加载…']])
     for (const [optionValue, optionLabel] of optionEntries) {
       const optionElement = createElement('option', '', optionLabel)
-      ;(optionElement.value = optionValue), selectElement.append(optionElement)
+      optionElement.value = optionValue
+      selectElement.append(optionElement)
     }
-    ;(selectElement.value = selectedValue),
-      selectElement.addEventListener('change', () => onValueChange(selectElement.value))
+    selectElement.value = selectedValue
+    selectElement.addEventListener('change', () => onValueChange(selectElement.value))
     const labelElement = createElement('label')
     return (
       labelElement.append(createElement('span', '', labelText), selectElement),
@@ -715,11 +727,11 @@ export async function openSecurityEditor({
                     hitPadding: 8,
                   }),
         }
-        getCollection().push(newItem),
-          (selectedItemId = newItem.id),
-          expandedDisclosureKeySet.delete('add:' + getSecurityCategory() + ':' + selectedFloorId),
-          markPropertiesDirty(),
-          renderPanel()
+        getCollection().push(newItem)
+        selectedItemId = newItem.id
+        expandedDisclosureKeySet.delete('add:' + getSecurityCategory() + ':' + selectedFloorId)
+        markPropertiesDirty()
+        renderPanel()
       },
       onClose() {
         activePickerHandle === addPickerHandle && (activePickerHandle = null)
@@ -747,42 +759,43 @@ export async function openSecurityEditor({
       min: minValue,
       max: maxValue,
       step: isHeightField ? 0.1 : stepSize,
-    }),
-      inputElement.setAttribute('aria-label', fieldLabel),
-      shouldCommitWhileTyping &&
-        inputElement.addEventListener('input', () => {
-          const typedValue = Number(inputElement.value)
-          inputElement.value.trim() &&
-            Number.isFinite(typedValue) &&
-            typedValue >= minValue &&
-            typedValue <= maxValue &&
-            ((currentValue = isHeightField ? Number(typedValue.toFixed(1)) : typedValue),
-            onValueCommit(currentValue),
-            markPropertiesDirty())
-        }),
-      inputElement.addEventListener('change', () => {
-        const changedValue = Number(inputElement.value)
-        if (
-          !inputElement.value.trim() ||
-          !Number.isFinite(changedValue) ||
-          changedValue < minValue ||
-          changedValue > maxValue
-        ) {
-          inputElement.value = formatFieldValue(currentValue)
-          return
-        }
-        ;(currentValue = isHeightField ? Number(changedValue.toFixed(1)) : changedValue),
-          (inputElement.value = formatFieldValue(currentValue)),
+    })
+    inputElement.setAttribute('aria-label', fieldLabel)
+    shouldCommitWhileTyping &&
+      inputElement.addEventListener('input', () => {
+        const typedValue = Number(inputElement.value)
+        inputElement.value.trim() &&
+          Number.isFinite(typedValue) &&
+          typedValue >= minValue &&
+          typedValue <= maxValue &&
+          ((currentValue = isHeightField ? Number(typedValue.toFixed(1)) : typedValue),
           onValueCommit(currentValue),
-          markPropertiesDirty()
+          markPropertiesDirty())
       })
+    inputElement.addEventListener('change', () => {
+      const changedValue = Number(inputElement.value)
+      if (
+        !inputElement.value.trim() ||
+        !Number.isFinite(changedValue) ||
+        changedValue < minValue ||
+        changedValue > maxValue
+      ) {
+        inputElement.value = formatFieldValue(currentValue)
+        return
+      }
+      ;(currentValue = isHeightField ? Number(changedValue.toFixed(1)) : changedValue),
+        (inputElement.value = formatFieldValue(currentValue)),
+        onValueCommit(currentValue),
+        markPropertiesDirty()
+    })
     const fieldLabelElement = createElement('label')
-    fieldLabelElement.append(createElement('span', '', fieldLabel), inputElement),
-      currentContainerElement.append(fieldLabelElement)
+    fieldLabelElement.append(createElement('span', '', fieldLabel), inputElement)
+    currentContainerElement.append(fieldLabelElement)
   }
   async function saveConfiguration() {
     if (!(isSaving || !isAccessAllowed || isCameraEditing || isPresenceEditorOpen)) {
-      ;(isSaving = true), renderPanel()
+      isSaving = true
+      renderPanel()
       try {
         // 保存前先跑一遍 go2rtc 地址校验：地址输入框不需要先失焦，点「保存配置」就能拿到最新值并给出准确提示（权威校验仍在后端 normalize_go2rtc_target）。
         for (const cameraItem of draftProperties.security?.cameras || []) {
@@ -809,11 +822,14 @@ export async function openSecurityEditor({
         }
         if ((await requestInteraction3dAccess(), isDisposed || !isAccessAllowed)) return
         const savedSnapshot = configurationFeedback.capture()
-        await onSaveConfig(structuredClone(savedSnapshot)), isDisposed || configurationFeedback.saved(savedSnapshot)
+        await onSaveConfig(structuredClone(savedSnapshot))
+        isDisposed || configurationFeedback.saved(savedSnapshot)
       } catch (saveError: any) {
-        showError(saveError), isDisposed || configurationFeedback.failed(saveError)
+        showError(saveError)
+        isDisposed || configurationFeedback.failed(saveError)
       } finally {
-        ;(isSaving = false), isDisposed || renderPanel()
+        isSaving = false
+        isDisposed || renderPanel()
       }
     }
   }
@@ -854,11 +870,11 @@ export async function openSecurityEditor({
     showAllLabelsToggle,
     saveButtonElement,
     createButton('退出', () => configurationFeedback.requestClose(closeEditor, saveConfiguration)),
-  ),
-    editorDialogElement.append(headerElement, bodyElement),
-    editorDialogElement.addEventListener('cancel', (cancelEvent: any) => {
-      cancelEvent.preventDefault(), configurationFeedback.requestClose(closeEditor, saveConfiguration)
-    })
+  )
+  editorDialogElement.append(headerElement, bodyElement)
+  editorDialogElement.addEventListener('cancel', (cancelEvent: any) => {
+    cancelEvent.preventDefault(), configurationFeedback.requestClose(closeEditor, saveConfiguration)
+  })
   function updatePreviewSize() {
     const previewSize = interaction3dPreviewSize(
       component,
@@ -866,23 +882,23 @@ export async function openSecurityEditor({
       viewElement.clientWidth,
       viewElement.clientHeight,
     )
-    ;(aspectBoxElement.style.width = previewSize.width + 'px'),
-      (aspectBoxElement.style.height = previewSize.height + 'px')
+    aspectBoxElement.style.width = previewSize.width + 'px'
+    aspectBoxElement.style.height = previewSize.height + 'px'
   }
   const previewResizeObserver = observeInteraction3dPreview(viewElement, updatePreviewSize)
   let unsubscribeAccessChange = () => {}
   const handleAccessState = (accessState: any) => {
     const isAllowed = accessState.allowed === true
     if (!isAllowed && accessState.status === 'denied') {
-      ;(isAccessAllowed = false),
-        (isCameraEditing = false),
-        closeActivePicker(),
-        presenceEditorHandle?.close(),
-        editorRuntime?.setAuthorized?.(false),
-        editorRuntime?.(),
-        (editorRuntime = null),
-        setSaveResultMessage(accessState.message || '3D 使用权限已失效。'),
-        isDisposed || renderPanel()
+      isAccessAllowed = false
+      isCameraEditing = false
+      closeActivePicker()
+      presenceEditorHandle?.close()
+      editorRuntime?.setAuthorized?.(false)
+      editorRuntime?.()
+      editorRuntime = null
+      setSaveResultMessage(accessState.message || '3D 使用权限已失效。')
+      isDisposed || renderPanel()
       return
     }
     isAllowed !== isAccessAllowed &&
@@ -902,30 +918,33 @@ export async function openSecurityEditor({
     const isFocalLengthCommand = commandName === 'focus-focal-length',
       previousQueuePromise = cameraCommandQueue
     let releaseQueueGate
-    ;(cameraCommandQueue = new Promise((resolveQueueGate) => {
+    cameraCommandQueue = new Promise((resolveQueueGate) => {
       releaseQueueGate = resolveQueueGate
-    })),
-      isFocalLengthCommand || ((isSaving = true), renderPanel())
+    })
+    isFocalLengthCommand || ((isSaving = true), renderPanel())
     try {
       if ((await previousQueuePromise, isDisposed || !isAccessAllowed || findSelectedItem() !== commandTargetItem))
         return
       const commandResult = await editorRuntime.focusCommand(commandName, toItemKey(commandTargetItem), commandPayload)
       if (isDisposed || !isAccessAllowed || findSelectedItem() !== commandTargetItem) return
-      commandResult?.camera && (pendingCameraDraft = commandResult.camera),
-        commandName === 'save-light-camera'
-          ? ((commandTargetItem.focusCamera = commandResult.camera), (isCameraEditing = false), markPropertiesDirty())
-          : commandName === 'cancel-light-camera'
-            ? ((isCameraEditing = false), (pendingCameraDraft = null))
-            : commandName === 'edit-light-camera' && (isCameraEditing = true)
+      commandResult?.camera && (pendingCameraDraft = commandResult.camera)
+      commandName === 'save-light-camera'
+        ? ((commandTargetItem.focusCamera = commandResult.camera), (isCameraEditing = false), markPropertiesDirty())
+        : commandName === 'cancel-light-camera'
+          ? ((isCameraEditing = false), (pendingCameraDraft = null))
+          : commandName === 'edit-light-camera' && (isCameraEditing = true)
     } catch (commandError: any) {
       isDisposed || showError(commandError)
     } finally {
-      releaseQueueGate!(), isFocalLengthCommand || ((isSaving = false), isDisposed || renderPanel())
+      releaseQueueGate!()
+      isFocalLengthCommand || ((isSaving = false), isDisposed || renderPanel())
     }
   }
   async function openPresenceSubEditor() {
     if (!(isSaving || isCameraEditing || isPresenceEditorOpen || !isAccessAllowed)) {
-      ;(isPresenceEditorOpen = true), editorRuntime?.(), (editorRuntime = null)
+      isPresenceEditorOpen = true
+      editorRuntime?.()
+      editorRuntime = null
       try {
         const openedPresenceEditor = await openPresenceEditor({
           component: {
@@ -946,18 +965,18 @@ export async function openSecurityEditor({
               setSaveResultMessage('路线已应用到本窗口，请保存配置。'))
           },
           onClose: () => {
-            ;(presenceEditorHandle = null),
-              (isPresenceEditorOpen = false),
-              !isDisposed && isAccessAllowed && (mountEditorRuntime(), renderPanel())
+            presenceEditorHandle = null
+            isPresenceEditorOpen = false
+            !isDisposed && isAccessAllowed && (mountEditorRuntime(), renderPanel())
           },
         })
         isDisposed || !isAccessAllowed || !isPresenceEditorOpen
           ? openedPresenceEditor?.close()
           : (presenceEditorHandle = openedPresenceEditor)
       } catch (presenceEditorError: any) {
-        ;(isPresenceEditorOpen = false),
-          showError(presenceEditorError),
-          !isDisposed && isAccessAllowed && mountEditorRuntime()
+        isPresenceEditorOpen = false
+        showError(presenceEditorError)
+        !isDisposed && isAccessAllowed && mountEditorRuntime()
       }
     }
   }
@@ -1009,13 +1028,11 @@ export async function openSecurityEditor({
   }
   function createDisclosure(summaryText: any, disclosureKey: any, hostElement = currentContainerElement) {
     const detailsElement = createElement('details', 'i3d-security-disclosure')
-    ;(detailsElement.open = expandedDisclosureKeySet.has(disclosureKey)),
-      detailsElement.append(createElement('summary', '', summaryText)),
-      detailsElement.addEventListener('toggle', () => {
-        detailsElement.open
-          ? expandedDisclosureKeySet.add(disclosureKey)
-          : expandedDisclosureKeySet.delete(disclosureKey)
-      })
+    detailsElement.open = expandedDisclosureKeySet.has(disclosureKey)
+    detailsElement.append(createElement('summary', '', summaryText))
+    detailsElement.addEventListener('toggle', () => {
+      detailsElement.open ? expandedDisclosureKeySet.add(disclosureKey) : expandedDisclosureKeySet.delete(disclosureKey)
+    })
     const disclosureBodyElement = createElement('div', 'i3d-security-disclosure-body')
     return (detailsElement.append(disclosureBodyElement), hostElement.append(detailsElement), disclosureBodyElement)
   }
@@ -1044,24 +1061,24 @@ export async function openSecurityEditor({
         openAngle: sourceItem.openAngle ?? 80,
         openDirection: sourceItem.openDirection ?? 1,
         hinge: sourceItem.hinge || 'left',
-      }),
-        (batchFields = LOCK_BATCH_APPEARANCE_FIELDS.map(([batchFieldKey, batchFieldLabel]) => ({
-          key: batchFieldKey,
-          label: batchFieldLabel,
-          ...(batchFieldKey === 'labelMode'
-            ? {
-                write: (writeTargetItem: any, writeLabelModeValue: any) => {
-                  writeTargetItem.labelMode = writeLabelModeValue
-                },
-              }
-            : {}),
-        }))),
-        batchFields.push({
-          key: 'duration',
-          label: '动画时长',
-          unit: ' 秒',
-          optional: true,
-        })
+      })
+      batchFields = LOCK_BATCH_APPEARANCE_FIELDS.map(([batchFieldKey, batchFieldLabel]) => ({
+        key: batchFieldKey,
+        label: batchFieldLabel,
+        ...(batchFieldKey === 'labelMode'
+          ? {
+              write: (writeTargetItem: any, writeLabelModeValue: any) => {
+                writeTargetItem.labelMode = writeLabelModeValue
+              },
+            }
+          : {}),
+      }))
+      batchFields.push({
+        key: 'duration',
+        label: '动画时长',
+        unit: ' 秒',
+        optional: true,
+      })
       const sourceDoorType = doorTypeOf(sourceItem),
         isHingeDoorType = ['solid', 'entry', 'entry-child-mother', 'glass'].includes(sourceDoorType)
       ;(isHingeDoorType || sourceDoorType === 'double') &&
@@ -1070,21 +1087,21 @@ export async function openSecurityEditor({
           label: '开门角度',
           optional: true,
           compatible: (angleCandidateItem: any) => doorTypeOf(angleCandidateItem) === sourceDoorType,
-        }),
-        (isHingeDoorType || ['double', 'sliding-glass'].includes(sourceDoorType)) &&
-          batchFields.push({
-            key: 'openDirection',
-            label: '开门方向',
-            optional: true,
-            compatible: (directionCandidateItem: any) => doorTypeOf(directionCandidateItem) === sourceDoorType,
-          }),
-        isHingeDoorType &&
-          batchFields.push({
-            key: 'hinge',
-            label: '铰链方向',
-            optional: true,
-            compatible: (hingeCandidateItem: any) => doorTypeOf(hingeCandidateItem) === sourceDoorType,
-          })
+        })
+      ;(isHingeDoorType || ['double', 'sliding-glass'].includes(sourceDoorType)) &&
+        batchFields.push({
+          key: 'openDirection',
+          label: '开门方向',
+          optional: true,
+          compatible: (directionCandidateItem: any) => doorTypeOf(directionCandidateItem) === sourceDoorType,
+        })
+      isHingeDoorType &&
+        batchFields.push({
+          key: 'hinge',
+          label: '铰链方向',
+          optional: true,
+          compatible: (hingeCandidateItem: any) => doorTypeOf(hingeCandidateItem) === sourceDoorType,
+        })
     } else if (securityKind === 'window') {
       // 窗户的批量项只有外观 + 开度 + 动画时长，没有门的铰链/开向。
       Object.assign(batchSource, {
@@ -1094,21 +1111,21 @@ export async function openSecurityEditor({
         labelMode: sourceItem.labelMode || 'always',
         openPercent: sourceItem.openPercent ?? 100,
         duration: sourceItem.duration ?? 0.7,
-      }),
-        (batchFields = [
-          ['icon', '图标'],
-          ['size', '卡片大小'],
-          ['fontSize', '文字大小'],
-          ['labelMode', '标签显示'],
-        ].map(([windowFieldKey, windowFieldLabel]) => ({
-          key: windowFieldKey,
-          label: windowFieldLabel,
-        }))),
-        batchFields.push(
-          // 顺序与文案按上游：动画时长在前，开度把单位写进标签（`显示开度 / %`）。
-          { key: 'duration', label: '动画时长', unit: ' 秒', optional: true },
-          { key: 'openPercent', label: '显示开度 / %', optional: true },
-        )
+      })
+      batchFields = [
+        ['icon', '图标'],
+        ['size', '卡片大小'],
+        ['fontSize', '文字大小'],
+        ['labelMode', '标签显示'],
+      ].map(([windowFieldKey, windowFieldLabel]) => ({
+        key: windowFieldKey,
+        label: windowFieldLabel,
+      }))
+      batchFields.push(
+        // 顺序与文案按上游：动画时长在前，开度把单位写进标签（`显示开度 / %`）。
+        { key: 'duration', label: '动画时长', unit: ' 秒', optional: true },
+        { key: 'openPercent', label: '显示开度 / %', optional: true },
+      )
     } else
       securityKind === 'camera'
         ? (batchFields = [
@@ -1146,44 +1163,44 @@ export async function openSecurityEditor({
         unit: '%',
         fallback: 1,
         format: (opacityRatio: any) => Math.round(opacityRatio * 100),
-      }),
-      // 告警卡片：`labelMode` 三态，文案与属性面板一致。
-      isSecurityAlarmKind(securityKind) &&
-        batchFields.push({
-          key: 'labelMode',
-          label: '标签显示',
-          fallback: 'always',
-          format: (alarmLabelMode: any) =>
-            alarmLabelMode === 'hidden' ? '隐藏标签' : alarmLabelMode === 'alarm' ? '报警时显示' : '常驻显示',
-        }),
-      securityKind !== 'presence' &&
-        batchFields.push({
-          key: 'height',
-          label: '高度',
-          unit: ' 米',
-          optional: true,
-          format: (heightValue: any) => Number(heightValue).toFixed(1),
-        }),
-      (batchDialogHandle = openBatchApply({
-        title: '应用' + getKindLabel() + '设置',
-        source: batchSource,
-        fields: batchFields,
-        targets: getItemList().filter(
-          (targetCandidateItem: any) =>
-            targetCandidateItem.id !== sourceItem.id && targetCandidateItem.floorId === sourceItem.floorId,
-        ),
-        onClose: () => {
-          batchDialogHandle = null
-        },
-        onApply: async (selectedTargetItems: any, selectedFieldDefs: any) => {
-          if ((await requestInteraction3dAccess(), isDisposed || !isAccessAllowed || !batchDialogHandle?.open))
-            throw new Error('配置已关闭或授权不可用')
-          for (const targetItem of selectedTargetItems) copyBatchFields(targetItem, batchSource, selectedFieldDefs)
-          markPropertiesDirty(),
-            renderPanel(),
-            setSaveResultMessage('已应用到 ' + selectedTargetItems.length + ' 个目标，请保存配置。')
-        },
-      }))
+      })
+    // 告警卡片：`labelMode` 三态，文案与属性面板一致。
+    isSecurityAlarmKind(securityKind) &&
+      batchFields.push({
+        key: 'labelMode',
+        label: '标签显示',
+        fallback: 'always',
+        format: (alarmLabelMode: any) =>
+          alarmLabelMode === 'hidden' ? '隐藏标签' : alarmLabelMode === 'alarm' ? '报警时显示' : '常驻显示',
+      })
+    securityKind !== 'presence' &&
+      batchFields.push({
+        key: 'height',
+        label: '高度',
+        unit: ' 米',
+        optional: true,
+        format: (heightValue: any) => Number(heightValue).toFixed(1),
+      })
+    batchDialogHandle = openBatchApply({
+      title: '应用' + getKindLabel() + '设置',
+      source: batchSource,
+      fields: batchFields,
+      targets: getItemList().filter(
+        (targetCandidateItem: any) =>
+          targetCandidateItem.id !== sourceItem.id && targetCandidateItem.floorId === sourceItem.floorId,
+      ),
+      onClose: () => {
+        batchDialogHandle = null
+      },
+      onApply: async (selectedTargetItems: any, selectedFieldDefs: any) => {
+        if ((await requestInteraction3dAccess(), isDisposed || !isAccessAllowed || !batchDialogHandle?.open))
+          throw new Error('配置已关闭或授权不可用')
+        for (const targetItem of selectedTargetItems) copyBatchFields(targetItem, batchSource, selectedFieldDefs)
+        markPropertiesDirty(),
+          renderPanel(),
+          setSaveResultMessage('已应用到 ' + selectedTargetItems.length + ' 个目标，请保存配置。')
+      },
+    })
   }
   /** 面板总装：序号按「本次渲染」重新编号，重绘完再把折叠状态落到新节点上。 */
   function renderPanel() {
@@ -1191,30 +1208,26 @@ export async function openSecurityEditor({
     syncSectionOpenState()
   }
   function renderPanelContent() {
-    panelElement.replaceChildren(),
-      (saveButtonElement.disabled =
-        isSaving || isCameraEditing || !isAccessAllowed || !sceneMetadata || isPresenceEditorOpen)
+    panelElement.replaceChildren()
+    saveButtonElement.disabled =
+      isSaving || isCameraEditing || !isAccessAllowed || !sceneMetadata || isPresenceEditorOpen
     const scopeSectionElement = createSectionHeading('配置范围', { collapsible: false }),
       scopeGridElement = createElement('div', 'i3d-security-scope-grid')
-    scopeSectionElement.append(scopeGridElement),
-      (currentContainerElement = scopeGridElement),
-      createSelectField(
-        '配置楼层',
-        (sceneMetadata?.floors || []).map((floorItem: any) => [floorItem.id, floorItem.name]),
-        selectedFloorId,
-        (nextFloorId: any) => {
-          closeActivePicker(),
-            (selectedFloorId = nextFloorId),
-            (selectedItemId = ''),
-            syncEditorRuntime(),
-            renderPanel()
-        },
-      ),
-      createPickerField(
-        '安防类别',
-        SECURITY_CATEGORY_CHOICES.find(([categoryKind]) => categoryKind === getSecurityCategory())?.[1] || '',
-        openSecurityCategoryPicker,
-      )
+    scopeSectionElement.append(scopeGridElement)
+    currentContainerElement = scopeGridElement
+    createSelectField(
+      '配置楼层',
+      (sceneMetadata?.floors || []).map((floorItem: any) => [floorItem.id, floorItem.name]),
+      selectedFloorId,
+      (nextFloorId: any) => {
+        closeActivePicker(), (selectedFloorId = nextFloorId), (selectedItemId = ''), syncEditorRuntime(), renderPanel()
+      },
+    )
+    createPickerField(
+      '安防类别',
+      SECURITY_CATEGORY_CHOICES.find(([categoryKind]) => categoryKind === getSecurityCategory())?.[1] || '',
+      openSecurityCategoryPicker,
+    )
     const itemsInSelectedFloor = getItemList().filter(
       (floorBoundItem: any) => floorBoundItem.floorId === selectedFloorId,
     )
@@ -1240,14 +1253,14 @@ export async function openSecurityEditor({
           fontSize: 21,
           opacity: 1,
         }
-        draftProperties.security.alarms.push(newItem),
-          (selectedItemId = newItem.id),
-          markPropertiesDirty(),
-          renderPanel()
+        draftProperties.security.alarms.push(newItem)
+        selectedItemId = newItem.id
+        markPropertiesDirty()
+        renderPanel()
       })
-      ;(addCardButton.className = 'primary i3d-alarm-add-card'),
-        (addCardButton.disabled = !selectedFloorId || !isAccessAllowed),
-        currentContainerElement.append(addCardButton)
+      addCardButton.className = 'primary i3d-alarm-add-card'
+      addCardButton.disabled = !selectedFloorId || !isAccessAllowed
+      currentContainerElement.append(addCardButton)
       // 报警卡片没有模型库：列表头只数「本层已配置」，与其它类别的进度行同一套口径。
       appendConfigurationCounts(cardSectionElement, currentCategoryProgress(), {
         document,
@@ -1266,11 +1279,11 @@ export async function openSecurityEditor({
           itemsInSelectedFloor.map((itemOption: any) => [itemOption.id, itemOption.label || getKindLabel()]),
           selectedItemId,
           (nextSelectedItemId: any) => {
-            closeActivePicker(),
-              nextSelectedItemId !== selectedItemId && stopAlarmPreview(),
-              (selectedItemId = nextSelectedItemId),
-              syncEditorRuntime(),
-              renderPanel()
+            closeActivePicker()
+            nextSelectedItemId !== selectedItemId && stopAlarmPreview()
+            selectedItemId = nextSelectedItemId
+            syncEditorRuntime()
+            renderPanel()
           },
         )
       }
@@ -1298,26 +1311,26 @@ export async function openSecurityEditor({
         '选择' + getKindLabel() + '模型',
         openSecurityAddPicker,
         !getFloorModelList().length,
-      ),
-        getFloorModelList().length ||
-          currentContainerElement.append(
-            createElement('p', 'i3d-note', '本层没有' + getKindLabel() + '模型，请先在 3D 户型图绘制中增加模型。'),
-          ),
-        (currentContainerElement = modelListSectionElement)
+      )
+      getFloorModelList().length ||
+        currentContainerElement.append(
+          createElement('p', 'i3d-note', '本层没有' + getKindLabel() + '模型，请先在 3D 户型图绘制中增加模型。'),
+        )
+      currentContainerElement = modelListSectionElement
     }
     const selectedItem = findSelectedItem()
     if (selectedItem && isAlarmKindValue(securityKind)) {
       currentContainerElement = createSectionHeading('显示内容')
       const nameInputElement = createElement('input')
-      ;(nameInputElement.value = selectedItem.label || ''),
-        (nameInputElement.maxLength = 128),
-        nameInputElement.setAttribute('aria-label', '名称'),
-        nameInputElement.addEventListener('input', () => {
-          ;(selectedItem.label = nameInputElement.value), markPropertiesDirty()
-        })
+      nameInputElement.value = selectedItem.label || ''
+      nameInputElement.maxLength = 128
+      nameInputElement.setAttribute('aria-label', '名称')
+      nameInputElement.addEventListener('input', () => {
+        ;(selectedItem.label = nameInputElement.value), markPropertiesDirty()
+      })
       const nameFieldElement = createElement('label')
-      nameFieldElement.append(createElement('span', '', '名称'), nameInputElement),
-        currentContainerElement.append(nameFieldElement)
+      nameFieldElement.append(createElement('span', '', '名称'), nameInputElement)
+      currentContainerElement.append(nameFieldElement)
       const alarmEntityButton = createButton(
         entityLabelOf(selectedItem.entityId) ||
           (selectedItem.entityId
@@ -1349,19 +1362,19 @@ export async function openSecurityEditor({
           }
         },
       )
-      ;(alarmEntityButton.className = 'i3d-picker-button'),
-        currentContainerElement.append(
-          (() => {
-            const field = createElement('label')
-            return (
-              field.append(
-                createElement('span', '', securityKind === 'moisture' ? '浸没状态实体' : getKindLabel() + '报警实体'),
-                alarmEntityButton,
-              ),
-              field
-            )
-          })(),
-        )
+      alarmEntityButton.className = 'i3d-picker-button'
+      currentContainerElement.append(
+        (() => {
+          const field = createElement('label')
+          return (
+            field.append(
+              createElement('span', '', securityKind === 'moisture' ? '浸没状态实体' : getKindLabel() + '报警实体'),
+              alarmEntityButton,
+            ),
+            field
+          )
+        })(),
+      )
       if (securityKind === 'moisture') {
         const sprayEntityButton = createButton(
           entityLabelOf(selectedItem.secondaryEntityId) ||
@@ -1390,21 +1403,21 @@ export async function openSecurityEditor({
             }
           },
         )
-        ;(sprayEntityButton.className = 'i3d-picker-button'),
-          currentContainerElement.append(
-            (() => {
-              const field = createElement('label')
-              return (field.append(createElement('span', '', '淋水状态实体（可选）'), sprayEntityButton), field)
-            })(),
+        sprayEntityButton.className = 'i3d-picker-button'
+        currentContainerElement.append(
+          (() => {
+            const field = createElement('label')
+            return (field.append(createElement('span', '', '淋水状态实体（可选）'), sprayEntityButton), field)
+          })(),
+        )
+        currentContainerElement.append(
+          createElement(
+            'p',
+            'i3d-note',
+            '可在同一卡片分别显示浸没与淋水状态；淋水实体可选。任一个 on 即报警，两个都明确 off 才恢复；状态未知与设备不可用分别显示。',
           ),
-          currentContainerElement.append(
-            createElement(
-              'p',
-              'i3d-note',
-              '可在同一卡片分别显示浸没与淋水状态；淋水实体可选。任一个 on 即报警，两个都明确 off 才恢复；状态未知与设备不可用分别显示。',
-            ),
-            createElement('p', 'i3d-note', '实体列表全部显示，匹配实体优先推荐；无法识别的状态显示“状态未知”。'),
-          )
+          createElement('p', 'i3d-note', '实体列表全部显示，匹配实体优先推荐；无法识别的状态显示“状态未知”。'),
+        )
       } else if (securityKind === 'smoke') {
         currentContainerElement.append(
           createElement(
@@ -1451,18 +1464,18 @@ export async function openSecurityEditor({
           }
         },
       )
-      ;(workStateEntityButton.className = 'i3d-picker-button'),
-        currentContainerElement.append(
-          (() => {
-            const field = createElement('label')
-            return (field.append(createElement('span', '', '工作状态实体（可选）'), workStateEntityButton), field)
-          })(),
-          createElement(
-            'p',
-            'i3d-note',
-            '在卡片右上角显示工作状态；监测正常/监测中为绿色，报警/故障为红色，预热/自检为琥珀色，未知与不可用为灰色。',
-          ),
-        )
+      workStateEntityButton.className = 'i3d-picker-button'
+      currentContainerElement.append(
+        (() => {
+          const field = createElement('label')
+          return (field.append(createElement('span', '', '工作状态实体（可选）'), workStateEntityButton), field)
+        })(),
+        createElement(
+          'p',
+          'i3d-note',
+          '在卡片右上角显示工作状态；监测正常/监测中为绿色，报警/故障为红色，预热/自检为琥珀色，未知与不可用为灰色。',
+        ),
+      )
       const batteryEntityButton = createButton(
         // 与其余实体选择器同口径：只印实体名，解析不到就给占位文案，绝不把实体 ID 当按钮标题。
         entityLabelOf(selectedItem.batteryEntityId) ||
@@ -1494,13 +1507,13 @@ export async function openSecurityEditor({
           }
         },
       )
-      ;(batteryEntityButton.className = 'i3d-picker-button'),
-        currentContainerElement.append(
-          (() => {
-            const field = createElement('label')
-            return (field.append(createElement('span', '', '电量实体（可选）'), batteryEntityButton), field)
-          })(),
-        )
+      batteryEntityButton.className = 'i3d-picker-button'
+      currentContainerElement.append(
+        (() => {
+          const field = createElement('label')
+          return (field.append(createElement('span', '', '电量实体（可选）'), batteryEntityButton), field)
+        })(),
+      )
       const appearanceSection = createSectionHeading('位置与外观')
       // 安防标签可固定在仪表盘画面中：`follow` 跟随户型，`fixed` 用画面百分比定位。
       createSegmentedField(
@@ -1511,14 +1524,15 @@ export async function openSecurityEditor({
         ],
         selectedItem.positionMode === 'fixed' ? 'fixed' : 'follow',
         (pickedPositionMode: string) => {
-          ;(selectedItem.positionMode = pickedPositionMode),
-            pickedPositionMode === 'fixed' && ((selectedItem.fixedX ??= 50), (selectedItem.fixedY ??= 50)),
-            markPropertiesDirty(),
-            renderPanel()
+          selectedItem.positionMode = pickedPositionMode
+          pickedPositionMode === 'fixed' && ((selectedItem.fixedX ??= 50), (selectedItem.fixedY ??= 50))
+          markPropertiesDirty()
+          renderPanel()
         },
       )
       const coordinateGrid = createElement('div', 'i3d-coordinate-grid')
-      appearanceSection.append(coordinateGrid), (currentContainerElement = coordinateGrid)
+      appearanceSection.append(coordinateGrid)
+      currentContainerElement = coordinateGrid
       const positionFieldDefs =
         selectedItem.positionMode === 'fixed'
           ? ([
@@ -1546,14 +1560,14 @@ export async function openSecurityEditor({
           true,
         )
       }
-      ;(currentContainerElement = appearanceSection),
-        selectedItem.positionMode === 'fixed' &&
-          appearanceSection.append(
-            createElement('p', 'i3d-note', '固定在画面位置，可拖动标签调整；转动、缩放户型时保持不动。'),
-          ),
-        selectedItem.positionMode !== 'fixed' &&
-          appearanceSection.append(createElement('p', 'i3d-note', '标签跟随户型位置，转动、缩放户型时一起移动。')),
-        appendBackgroundOpacityControl(appearanceSection, selectedItem, 'opacity', markPropertiesDirty)
+      currentContainerElement = appearanceSection
+      selectedItem.positionMode === 'fixed' &&
+        appearanceSection.append(
+          createElement('p', 'i3d-note', '固定在画面位置，可拖动标签调整；转动、缩放户型时保持不动。'),
+        )
+      selectedItem.positionMode !== 'fixed' &&
+        appearanceSection.append(createElement('p', 'i3d-note', '标签跟随户型位置，转动、缩放户型时一起移动。'))
+      appendBackgroundOpacityControl(appearanceSection, selectedItem, 'opacity', markPropertiesDirty)
       // 告警卡片标签三态（隐藏 / 常驻 / 报警时显示），默认常驻。
       const alarmLabelModeSelectElement = createElement('select')
       alarmLabelModeSelectElement.setAttribute('aria-label', '标签显示')
@@ -1563,23 +1577,23 @@ export async function openSecurityEditor({
         ['alarm', '报警时显示'],
       ]) {
         const alarmLabelModeOptionElement = createElement('option', '', alarmLabelModeLabel)
-        ;(alarmLabelModeOptionElement.value = alarmLabelModeValue),
-          alarmLabelModeSelectElement.append(alarmLabelModeOptionElement)
+        alarmLabelModeOptionElement.value = alarmLabelModeValue
+        alarmLabelModeSelectElement.append(alarmLabelModeOptionElement)
       }
-      ;(alarmLabelModeSelectElement.value = ['hidden', 'always', 'alarm'].includes(selectedItem.labelMode)
+      alarmLabelModeSelectElement.value = ['hidden', 'always', 'alarm'].includes(selectedItem.labelMode)
         ? selectedItem.labelMode
-        : 'always'),
-        alarmLabelModeSelectElement.addEventListener('change', () => {
-          ;(selectedItem.labelMode = alarmLabelModeSelectElement.value), markPropertiesDirty(), renderPanel()
-        })
+        : 'always'
+      alarmLabelModeSelectElement.addEventListener('change', () => {
+        ;(selectedItem.labelMode = alarmLabelModeSelectElement.value), markPropertiesDirty(), renderPanel()
+      })
       const alarmLabelModeFieldElement = createElement('label')
-      alarmLabelModeFieldElement.append(createElement('span', '', '标签显示'), alarmLabelModeSelectElement),
-        appearanceSection.append(alarmLabelModeFieldElement),
-        // 事件型烟感没有持续报警状态，`alarm` 会让标签永远不出现。
-        securityKind === 'smoke' &&
-          appearanceSection.append(
-            createElement('p', 'i3d-note', '事件型烟感不提供持续报警状态，选择常驻显示可查看最近事件。'),
-          )
+      alarmLabelModeFieldElement.append(createElement('span', '', '标签显示'), alarmLabelModeSelectElement)
+      appearanceSection.append(alarmLabelModeFieldElement)
+      // 事件型烟感没有持续报警状态，`alarm` 会让标签永远不出现。
+      securityKind === 'smoke' &&
+        appearanceSection.append(
+          createElement('p', 'i3d-note', '事件型烟感不提供持续报警状态，选择常驻显示可查看最近事件。'),
+        )
       // 位置与外观仅坐标/尺寸/背景不透明度，无「显示卡片」「参与全屏」开关
       const previewSection = createSectionHeading('报警效果预览', { collapsible: false })
       const alarmProfile = SECURITY_ALARM_TYPES[securityKind] || SECURITY_ALARM_TYPES.smoke
@@ -1620,20 +1634,20 @@ export async function openSecurityEditor({
       previewSection.append(
         previewButton,
         createElement('p', 'i3d-note', '这里的预览仅覆盖左侧画面；运行时覆盖整个仪表盘屏幕。'),
-      ),
-        // 「卡片管理」只有一个删除按钮：同「绑定管理」，不参与折叠、也不渲染标题。
-        createSectionHeading('卡片管理', { collapsible: false, hideTitle: true }).append(
-          createRemoveButton('删除报警卡片', () => {
-            closeActivePicker(),
-              stopAlarmPreview(),
-              (draftProperties.security.alarms = draftProperties.security.alarms.filter(
-                (remaining: any) => remaining !== selectedItem,
-              )),
-              (selectedItemId = ''),
-              markPropertiesDirty(),
-              renderPanel()
-          }),
-        )
+      )
+      // 「卡片管理」只有一个删除按钮：同「绑定管理」，不参与折叠、也不渲染标题。
+      createSectionHeading('卡片管理', { collapsible: false, hideTitle: true }).append(
+        createRemoveButton('删除报警卡片', () => {
+          closeActivePicker(),
+            stopAlarmPreview(),
+            (draftProperties.security.alarms = draftProperties.security.alarms.filter(
+              (remaining: any) => remaining !== selectedItem,
+            )),
+            (selectedItemId = ''),
+            markPropertiesDirty(),
+            renderPanel()
+        }),
+      )
     } else if (selectedItem) {
       /** 「弹窗位置」分区：摄像头排在「聚焦视角」上方（聚焦视角常驻面板最下方），其余安防设备仍在末尾。 */
       const createSelectedPopupPositionSection = () =>
@@ -1658,17 +1672,18 @@ export async function openSecurityEditor({
         })
       const bindingSectionElement = createSectionHeading('基础绑定'),
         bindingGridElement = createElement('div', 'i3d-security-scope-grid')
-      bindingSectionElement.append(bindingGridElement), (currentContainerElement = bindingGridElement)
+      bindingSectionElement.append(bindingGridElement)
+      currentContainerElement = bindingGridElement
       const nameInputElement = createElement('input')
-      ;(nameInputElement.value = selectedItem.label || ''),
-        (nameInputElement.maxLength = 128),
-        nameInputElement.setAttribute('aria-label', '名称'),
-        nameInputElement.addEventListener('input', () => {
-          ;(selectedItem.label = nameInputElement.value), markPropertiesDirty()
-        })
+      nameInputElement.value = selectedItem.label || ''
+      nameInputElement.maxLength = 128
+      nameInputElement.setAttribute('aria-label', '名称')
+      nameInputElement.addEventListener('input', () => {
+        ;(selectedItem.label = nameInputElement.value), markPropertiesDirty()
+      })
       const nameFieldElement = createElement('label')
-      nameFieldElement.append(createElement('span', '', '名称'), nameInputElement),
-        currentContainerElement.append(nameFieldElement)
+      nameFieldElement.append(createElement('span', '', '名称'), nameInputElement)
+      currentContainerElement.append(nameFieldElement)
       const allFloorModels = getFloorModelList(),
         occupiedModelIdSet = new Set(
           getCollection()
@@ -1812,18 +1827,19 @@ export async function openSecurityEditor({
                     findSelectedItem() !== selectedItem
                   )
                 ) {
-                  ;(selectedItem.deviceId = pickedDevice?.deviceId || ''),
-                    (selectedItem.deviceName = pickedDevice?.name || ''),
-                    Object.assign(selectedItem, identifyLockEntities(pickedDevice?.entities || [])),
-                    delete selectedItem.entityId,
-                    delete selectedItem.lowBatteryEntityId,
-                    delete selectedItem.tamperEntityId,
-                    // 窗户没有门的开/关事件与开合值字段，换设备时一并清掉。
-                    isWindowBinding &&
-                      (delete selectedItem.doorEventEntityId,
-                      delete selectedItem.doorOpenEntityId,
-                      delete selectedItem.doorCloseEntityId)
-                  markPropertiesDirty(), renderPanel()
+                  selectedItem.deviceId = pickedDevice?.deviceId || ''
+                  selectedItem.deviceName = pickedDevice?.name || ''
+                  Object.assign(selectedItem, identifyLockEntities(pickedDevice?.entities || []))
+                  delete selectedItem.entityId
+                  delete selectedItem.lowBatteryEntityId
+                  delete selectedItem.tamperEntityId
+                  // 窗户没有门的开/关事件与开合值字段，换设备时一并清掉。
+                  isWindowBinding &&
+                    (delete selectedItem.doorEventEntityId,
+                    delete selectedItem.doorOpenEntityId,
+                    delete selectedItem.doorCloseEntityId)
+                  markPropertiesDirty()
+                  renderPanel()
                 }
               },
             })
@@ -1901,9 +1917,9 @@ export async function openSecurityEditor({
               }
             },
           )
-          ;(entityButtonElement.disabled = !selectedItem.deviceId),
-            (entityButtonElement.className = 'i3d-picker-button i3d-lock-entity-picker'),
-            currentContainerElement.append(entityButtonElement)
+          entityButtonElement.disabled = !selectedItem.deviceId
+          entityButtonElement.className = 'i3d-picker-button i3d-lock-entity-picker'
+          currentContainerElement.append(entityButtonElement)
         }
         const doorType = isWindowBinding
             ? 'window'
@@ -1920,7 +1936,8 @@ export async function openSecurityEditor({
               : '门扇动作',
           ),
           motionGridElement = createElement('div', 'i3d-security-grid i3d-lock-motion-grid')
-        motionSectionElement.append(motionGridElement), (currentContainerElement = motionGridElement)
+        motionSectionElement.append(motionGridElement)
+        currentContainerElement = motionGridElement
         /* 这扇门已经在「环境 → 开门器」里配了门机时，门磁面板要明确分工 —— 门磁只管「确认」，开关门在开门器那边。不提示的话用户会在这里找开关门按钮。 */
         if (!isWindowBinding) {
           const doorOpenerEntry = ((draftProperties.environment?.doorOpeners as any[]) || []).find(
@@ -1933,10 +1950,10 @@ export async function openSecurityEditor({
             )
         }
         const commitMotionChange = () => {
-            markPropertiesDirty(),
-              isWindowBinding
-                ? editorRuntime?.previewWindowMotion?.(toItemKey(selectedItem), true)
-                : editorRuntime?.previewLockMotion?.(toItemKey(selectedItem), true)
+            markPropertiesDirty()
+            isWindowBinding
+              ? editorRuntime?.previewWindowMotion?.(toItemKey(selectedItem), true)
+              : editorRuntime?.previewLockMotion?.(toItemKey(selectedItem), true)
           },
           isHingeDoor = ['solid', 'entry', 'entry-child-mother', 'glass'].includes(doorType),
           isDoubleDoor = doorType === 'double',
@@ -1952,66 +1969,66 @@ export async function openSecurityEditor({
             (nextHinge: any) => {
               ;(selectedItem.hinge = nextHinge), commitMotionChange()
             },
-          ),
-          (isHingeDoor || isDoubleDoor) &&
-            createSelectField(
-              isDoubleDoor ? '双扇开启方向' : '开门方向',
-              [
-                ['1', '内开'],
-                ['-1', '外开'],
-              ],
-              String(selectedItem.openDirection ?? 1),
-              (nextDirection: any) => {
-                ;(selectedItem.openDirection = Number(nextDirection)), commitMotionChange()
-              },
-            ),
-          isSlidingDoor &&
-            createSelectField(
-              '滑动方向',
-              [
-                ['1', '向右收起'],
-                ['-1', '向左收起'],
-              ],
-              String(selectedItem.openDirection ?? 1),
-              (nextSlideDirection: any) => {
-                ;(selectedItem.openDirection = Number(nextSlideDirection)), commitMotionChange()
-              },
-            ),
-          doorType === 'roller-shutter' &&
-            motionGridElement.append(createElement('p', 'i3d-note', '卷帘门按上下卷收，不使用左右铰链或内外开方向。')),
-          (isHingeDoor || isDoubleDoor) &&
-            createNumberField(
-              '开门角度',
-              selectedItem.openAngle ?? 80,
-              10,
-              110,
-              (nextAngle: any) => {
-                selectedItem.openAngle = nextAngle
-              },
-              1,
-            ),
-          // 窗磁只有开/关两态，实际开合量按这里的百分比换算。
-          isWindowBinding &&
-            createNumberField(
-              '显示开度（%）',
-              selectedItem.openPercent ?? 100,
-              0,
-              100,
-              (nextOpenPercent: any) => {
-                selectedItem.openPercent = nextOpenPercent
-              },
-              1,
-            ),
-          createNumberField(
-            '动画时长（秒）',
-            selectedItem.duration ?? 0.7,
-            0.2,
-            3,
-            (nextDuration: any) => {
-              selectedItem.duration = nextDuration
-            },
-            0.1,
           )
+        ;(isHingeDoor || isDoubleDoor) &&
+          createSelectField(
+            isDoubleDoor ? '双扇开启方向' : '开门方向',
+            [
+              ['1', '内开'],
+              ['-1', '外开'],
+            ],
+            String(selectedItem.openDirection ?? 1),
+            (nextDirection: any) => {
+              ;(selectedItem.openDirection = Number(nextDirection)), commitMotionChange()
+            },
+          )
+        isSlidingDoor &&
+          createSelectField(
+            '滑动方向',
+            [
+              ['1', '向右收起'],
+              ['-1', '向左收起'],
+            ],
+            String(selectedItem.openDirection ?? 1),
+            (nextSlideDirection: any) => {
+              ;(selectedItem.openDirection = Number(nextSlideDirection)), commitMotionChange()
+            },
+          )
+        doorType === 'roller-shutter' &&
+          motionGridElement.append(createElement('p', 'i3d-note', '卷帘门按上下卷收，不使用左右铰链或内外开方向。'))
+        ;(isHingeDoor || isDoubleDoor) &&
+          createNumberField(
+            '开门角度',
+            selectedItem.openAngle ?? 80,
+            10,
+            110,
+            (nextAngle: any) => {
+              selectedItem.openAngle = nextAngle
+            },
+            1,
+          )
+        // 窗磁只有开/关两态，实际开合量按这里的百分比换算。
+        isWindowBinding &&
+          createNumberField(
+            '显示开度（%）',
+            selectedItem.openPercent ?? 100,
+            0,
+            100,
+            (nextOpenPercent: any) => {
+              selectedItem.openPercent = nextOpenPercent
+            },
+            1,
+          )
+        createNumberField(
+          '动画时长（秒）',
+          selectedItem.duration ?? 0.7,
+          0.2,
+          3,
+          (nextDuration: any) => {
+            selectedItem.duration = nextDuration
+          },
+          0.1,
+        )
         // 门扇动作的预览开门/关门按钮对：只驱动动画，不调用任何锁服务
         if (isHingeDoor || isDoubleDoor || isSlidingDoor || doorType === 'roller-shutter') {
           const previewGridElement = createElement('div', 'i3d-security-grid i3d-lock-motion-grid')
@@ -2024,7 +2041,8 @@ export async function openSecurityEditor({
                 ? editorRuntime?.previewWindowMotion?.(toItemKey(selectedItem), previewOpen)
                 : editorRuntime?.previewLockMotion?.(toItemKey(selectedItem), previewOpen)
             })
-            ;(previewButtonElement.disabled = !isAccessAllowed), previewGridElement.append(previewButtonElement)
+            previewButtonElement.disabled = !isAccessAllowed
+            previewGridElement.append(previewButtonElement)
           }
           motionGridElement.append(
             previewGridElement,
@@ -2039,7 +2057,8 @@ export async function openSecurityEditor({
         }
         const appearanceSectionElement = createSectionHeading('标签外观'),
           appearanceGridElement = createElement('div', 'i3d-security-grid i3d-lock-appearance-grid')
-        appearanceSectionElement.append(appearanceGridElement), (currentContainerElement = appearanceGridElement)
+        appearanceSectionElement.append(appearanceGridElement)
+        currentContainerElement = appearanceGridElement
         const lockDefaultIcon = isWindowBinding ? 'mdi:window-closed' : 'mdi:door-closed',
           iconPickerButtonElement = createButton(selectedItem.icon || lockDefaultIcon, async () => {
             const iconPickerGeneration = ++pickerGeneration
@@ -2069,11 +2088,11 @@ export async function openSecurityEditor({
         const lockIconMaskElement = createElement('i')
         lockIconMaskElement.setAttribute('aria-hidden', 'true')
         const iconId = selectedItem.icon || lockDefaultIcon
-        ;(lockIconMaskElement.style.maskImage = "url('/static/vendor/mdi/7.4.47/svg/" + iconId.slice(4) + ".svg')"),
-          (lockIconMaskElement.style.webkitMaskImage = lockIconMaskElement.style.maskImage),
-          (iconPickerButtonElement.textContent = ''),
-          iconPickerButtonElement.append(lockIconMaskElement, createElement('span', '', iconId)),
-          iconPickerButtonElement.setAttribute('aria-label', isWindowBinding ? '窗户图标' : '门图标')
+        lockIconMaskElement.style.maskImage = "url('/static/vendor/mdi/7.4.47/svg/" + iconId.slice(4) + ".svg')"
+        lockIconMaskElement.style.webkitMaskImage = lockIconMaskElement.style.maskImage
+        iconPickerButtonElement.textContent = ''
+        iconPickerButtonElement.append(lockIconMaskElement, createElement('span', '', iconId))
+        iconPickerButtonElement.setAttribute('aria-label', isWindowBinding ? '窗户图标' : '门图标')
         const iconFieldElement = createElement('label')
         iconFieldElement.append(createElement('span', '', '图标'), iconPickerButtonElement)
         const currentLabelMode =
@@ -2090,106 +2109,101 @@ export async function openSecurityEditor({
           ['open', '打开时显示'],
         ]) {
           const labelModeOptionElement = createElement('option', '', labelModeLabel)
-          ;(labelModeOptionElement.value = labelModeValue), labelModeSelectElement.append(labelModeOptionElement)
+          labelModeOptionElement.value = labelModeValue
+          labelModeSelectElement.append(labelModeOptionElement)
         }
-        ;(labelModeSelectElement.value = currentLabelMode),
-          labelModeSelectElement.addEventListener('change', () => {
-            ;(selectedItem.labelMode = labelModeSelectElement.value), markPropertiesDirty(), renderPanel()
-          })
+        labelModeSelectElement.value = currentLabelMode
+        labelModeSelectElement.addEventListener('change', () => {
+          ;(selectedItem.labelMode = labelModeSelectElement.value), markPropertiesDirty(), renderPanel()
+        })
         const labelModeFieldElement = createElement('label')
         labelModeFieldElement.append(createElement('span', '', '标签显示'), labelModeSelectElement)
         const appearanceRowElement = createElement('div', 'i3d-lock-appearance-row')
-        appearanceRowElement.append(iconFieldElement, labelModeFieldElement),
-          appearanceGridElement.append(appearanceRowElement),
-          createNumberField(
-            '卡片大小（px）',
-            selectedItem.size ?? DEFAULT_BUTTON_SIZE,
-            20,
-            500,
-            (nextSize: any) => {
-              selectedItem.size = nextSize
-            },
-            1,
-          ),
-          createNumberField(
-            '文字大小（px）',
-            selectedItem.fontSize ?? CARD_TEXT_SIZE_PX,
-            8,
-            100,
-            (nextLockFontSize: any) => {
-              selectedItem.fontSize = nextLockFontSize
-            },
-            1,
-          ),
-          appendBackgroundOpacityControl(
-            appearanceSectionElement,
-            selectedItem,
-            'backgroundOpacity',
-            markPropertiesDirty,
-          )
+        appearanceRowElement.append(iconFieldElement, labelModeFieldElement)
+        appearanceGridElement.append(appearanceRowElement)
+        createNumberField(
+          '卡片大小（px）',
+          selectedItem.size ?? DEFAULT_BUTTON_SIZE,
+          20,
+          500,
+          (nextSize: any) => {
+            selectedItem.size = nextSize
+          },
+          1,
+        )
+        createNumberField(
+          '文字大小（px）',
+          selectedItem.fontSize ?? CARD_TEXT_SIZE_PX,
+          8,
+          100,
+          (nextLockFontSize: any) => {
+            selectedItem.fontSize = nextLockFontSize
+          },
+          1,
+        )
+        appendBackgroundOpacityControl(appearanceSectionElement, selectedItem, 'backgroundOpacity', markPropertiesDirty)
         const labelPositionSectionElement = createSectionHeading('标签位置'),
           labelPositionGridElement = createElement('div', 'i3d-coordinate-grid')
-        labelPositionSectionElement.append(labelPositionGridElement),
-          (currentContainerElement = labelPositionGridElement),
-          createNumberField(
-            '位置 X',
-            selectedItem.x ??
-              getFloorModelList().find((xModelMatch: any) => getCandidateModelId(xModelMatch) === selectedItem.modelId)
-                ?.x ??
-              0,
-            -1000000,
-            1000000,
-            (nextX: any) => {
-              selectedItem.x = nextX
-            },
-            0.01,
-          ),
-          createNumberField(
-            '位置 Y',
-            selectedItem.y ??
-              getFloorModelList().find((yModelMatch: any) => getCandidateModelId(yModelMatch) === selectedItem.modelId)
-                ?.y ??
-              0,
-            -1000000,
-            1000000,
-            (nextY: any) => {
-              selectedItem.y = nextY
-            },
-            0.01,
-          ),
-          createNumberField(
-            '离地高度（米）',
-            selectedItem.height ??
-              getFloorModelList().find(
-                (heightModelMatch: any) => getCandidateModelId(heightModelMatch) === selectedItem.modelId,
-              )?.height ??
-              1.1,
-            -1000,
-            1000,
-            (nextHeight: any) => {
-              selectedItem.height = nextHeight
-            },
-            0.1,
-          )
+        labelPositionSectionElement.append(labelPositionGridElement)
+        currentContainerElement = labelPositionGridElement
+        createNumberField(
+          '位置 X',
+          selectedItem.x ??
+            getFloorModelList().find((xModelMatch: any) => getCandidateModelId(xModelMatch) === selectedItem.modelId)
+              ?.x ??
+            0,
+          -1000000,
+          1000000,
+          (nextX: any) => {
+            selectedItem.x = nextX
+          },
+          0.01,
+        )
+        createNumberField(
+          '位置 Y',
+          selectedItem.y ??
+            getFloorModelList().find((yModelMatch: any) => getCandidateModelId(yModelMatch) === selectedItem.modelId)
+              ?.y ??
+            0,
+          -1000000,
+          1000000,
+          (nextY: any) => {
+            selectedItem.y = nextY
+          },
+          0.01,
+        )
+        createNumberField(
+          '离地高度（米）',
+          selectedItem.height ??
+            getFloorModelList().find(
+              (heightModelMatch: any) => getCandidateModelId(heightModelMatch) === selectedItem.modelId,
+            )?.height ??
+            1.1,
+          -1000,
+          1000,
+          (nextHeight: any) => {
+            selectedItem.height = nextHeight
+          },
+          0.1,
+        )
         const doorBatchSectionElement = createSectionHeading('批量设置'),
           doorBatchApplyButtonElement = createButton(isWindowBinding ? '一键应用到其他窗户' : '一键应用到其他门', () =>
             openBatchApplyDialog(selectedItem),
           )
-        ;(doorBatchApplyButtonElement.className = 'i3d-batch-apply-button'),
-          (doorBatchApplyButtonElement.disabled =
-            getItemList().filter(
-              (otherItem: any) => otherItem !== selectedItem && otherItem.floorId === selectedFloorId,
-            ).length === 0),
-          doorBatchSectionElement.append(
-            doorBatchApplyButtonElement,
-            createElement(
-              'p',
-              'i3d-note',
-              isWindowBinding
-                ? '选择标签外观、高度、显示开度或动画时长。'
-                : '选择外观、高度或兼容门型的动作设置；保留模型、实体、坐标和视角。',
-            ),
-          )
+        doorBatchApplyButtonElement.className = 'i3d-batch-apply-button'
+        doorBatchApplyButtonElement.disabled =
+          getItemList().filter((otherItem: any) => otherItem !== selectedItem && otherItem.floorId === selectedFloorId)
+            .length === 0
+        doorBatchSectionElement.append(
+          doorBatchApplyButtonElement,
+          createElement(
+            'p',
+            'i3d-note',
+            isWindowBinding
+              ? '选择标签外观、高度、显示开度或动画时长。'
+              : '选择外观、高度或兼容门型的动作设置；保留模型、实体、坐标和视角。',
+          ),
+        )
       }
       let detectionSourceBodyElement: any = null
       if (securityKind === 'presence') {
@@ -2230,15 +2244,13 @@ export async function openSecurityEditor({
             showError(sensorPickerError)
           }
         })
-        ;(sensorPickerButtonElement.className = 'i3d-picker-button'),
-          sensorPickerButtonElement.setAttribute('aria-label', '选择人体传感器设备')
+        sensorPickerButtonElement.className = 'i3d-picker-button'
+        sensorPickerButtonElement.setAttribute('aria-label', '选择人体传感器设备')
         const deviceFieldElement = createElement('label')
-        deviceFieldElement.append(createElement('span', '', '绑定设备'), sensorPickerButtonElement),
-          currentContainerElement.append(deviceFieldElement),
-          currentContainerElement.append(
-            createElement('p', 'i3d-note', '选择设备后自动关联检测来源，通常无需再设置。'),
-          ),
-          (detectionSourceBodyElement = createDisclosure('检测来源（高级）', 'detection:' + selectedItem.id))
+        deviceFieldElement.append(createElement('span', '', '绑定设备'), sensorPickerButtonElement)
+        currentContainerElement.append(deviceFieldElement)
+        currentContainerElement.append(createElement('p', 'i3d-note', '选择设备后自动关联检测来源，通常无需再设置。'))
+        detectionSourceBodyElement = createDisclosure('检测来源（高级）', 'detection:' + selectedItem.id)
         const previousContainerElement = currentContainerElement
         if (((currentContainerElement = detectionSourceBodyElement), selectedItem.deviceId)) {
           const entityOptionList = (
@@ -2252,29 +2264,24 @@ export async function openSecurityEditor({
             entityOptionList.unshift([
               selectedItem.entityId,
               (entityLabelOf(selectedItem.entityId) || '已绑定实体') + '（当前绑定）',
-            ]),
-            entityOptionList.length > 1
-              ? createSelectField(
-                  '有人状态来源',
-                  entityOptionList,
-                  selectedItem.entityId || '',
-                  (nextEntityId: any) => {
-                    ;(selectedItem.entityId = nextEntityId),
-                      nextEntityId.startsWith('event.') &&
-                        !(selectedItem.displayDuration > 0) &&
-                        (selectedItem.displayDuration = 30),
-                      markPropertiesDirty()
-                  },
-                )
-              : currentContainerElement.append(
-                  createElement(
-                    'p',
-                    'i3d-note',
-                    entityOptionList.length
-                      ? '检测实体：' + entityOptionList[0][1]
-                      : '设备暂无可用检测实体，请重新选择设备。',
-                  ),
-                )
+            ])
+          entityOptionList.length > 1
+            ? createSelectField('有人状态来源', entityOptionList, selectedItem.entityId || '', (nextEntityId: any) => {
+                ;(selectedItem.entityId = nextEntityId),
+                  nextEntityId.startsWith('event.') &&
+                    !(selectedItem.displayDuration > 0) &&
+                    (selectedItem.displayDuration = 30),
+                  markPropertiesDirty()
+              })
+            : currentContainerElement.append(
+                createElement(
+                  'p',
+                  'i3d-note',
+                  entityOptionList.length
+                    ? '检测实体：' + entityOptionList[0][1]
+                    : '设备暂无可用检测实体，请重新选择设备。',
+                ),
+              )
         }
         currentContainerElement = previousContainerElement
       }
@@ -2305,17 +2312,17 @@ export async function openSecurityEditor({
                   changeCameraPrimary(selectedItem, { entityId: pickedEntityId }, latestCatalog)
                   return
                 }
-                ;(selectedItem.entityId = pickedEntityId),
-                  securityKind === 'presence' &&
-                    (delete selectedItem.deviceId,
-                    delete selectedItem.deviceName,
-                    deviceEntitiesByItemId.delete(selectedItem.id)),
-                  securityKind === 'presence' &&
-                    pickedEntityId.startsWith('event.') &&
-                    !(selectedItem.displayDuration > 0) &&
-                    (selectedItem.displayDuration = 30),
-                  markPropertiesDirty(),
-                  renderPanel()
+                selectedItem.entityId = pickedEntityId
+                securityKind === 'presence' &&
+                  (delete selectedItem.deviceId,
+                  delete selectedItem.deviceName,
+                  deviceEntitiesByItemId.delete(selectedItem.id))
+                securityKind === 'presence' &&
+                  pickedEntityId.startsWith('event.') &&
+                  !(selectedItem.displayDuration > 0) &&
+                  (selectedItem.displayDuration = 30)
+                markPropertiesDirty()
+                renderPanel()
               },
             })
             isDisposed || entityPickerGeneration !== pickerGeneration
@@ -2352,14 +2359,14 @@ export async function openSecurityEditor({
             PRESENCE_TRIGGER_MODES,
             selectedItem.triggerMode || 'auto',
             (nextTriggerMode: any) => {
-              ;(selectedItem.triggerMode = nextTriggerMode),
-                nextTriggerMode === 'equals' && (selectedItem.triggerValue ||= 'on'),
-                nextTriggerMode === 'threshold' && (selectedItem.triggerThreshold ??= 0),
-                presenceTriggerIsTimed(selectedItem) &&
-                  !(selectedItem.displayDuration > 0) &&
-                  (selectedItem.displayDuration = 30),
-                markPropertiesDirty(),
-                renderPanel()
+              selectedItem.triggerMode = nextTriggerMode
+              nextTriggerMode === 'equals' && (selectedItem.triggerValue ||= 'on')
+              nextTriggerMode === 'threshold' && (selectedItem.triggerThreshold ??= 0)
+              presenceTriggerIsTimed(selectedItem) &&
+                !(selectedItem.displayDuration > 0) &&
+                (selectedItem.displayDuration = 30)
+              markPropertiesDirty()
+              renderPanel()
             },
           ),
           selectedItem.triggerMode === 'threshold' &&
@@ -2377,20 +2384,19 @@ export async function openSecurityEditor({
           selectedItem.triggerMode === 'equals')
         ) {
           const triggerValueInputElement = createElement('input')
-          ;(triggerValueInputElement.value = selectedItem.triggerValue ?? 'on'),
-            (triggerValueInputElement.maxLength = 128),
-            triggerValueInputElement.setAttribute('aria-label', '触发值'),
-            triggerValueInputElement.addEventListener('input', () => {
-              triggerValueInputElement.value.trim() &&
-                ((selectedItem.triggerValue = triggerValueInputElement.value.trim().slice(0, 128)),
-                markPropertiesDirty())
-            }),
-            triggerValueInputElement.addEventListener('change', () => {
-              triggerValueInputElement.value = selectedItem.triggerValue ?? 'on'
-            })
+          triggerValueInputElement.value = selectedItem.triggerValue ?? 'on'
+          triggerValueInputElement.maxLength = 128
+          triggerValueInputElement.setAttribute('aria-label', '触发值')
+          triggerValueInputElement.addEventListener('input', () => {
+            triggerValueInputElement.value.trim() &&
+              ((selectedItem.triggerValue = triggerValueInputElement.value.trim().slice(0, 128)), markPropertiesDirty())
+          })
+          triggerValueInputElement.addEventListener('change', () => {
+            triggerValueInputElement.value = selectedItem.triggerValue ?? 'on'
+          })
           const triggerValueFieldElement = createElement('label')
-          triggerValueFieldElement.append(createElement('span', '', '触发值'), triggerValueInputElement),
-            currentContainerElement.append(triggerValueFieldElement)
+          triggerValueFieldElement.append(createElement('span', '', '触发值'), triggerValueInputElement)
+          currentContainerElement.append(triggerValueFieldElement)
         }
         const isTimedTrigger = presenceTriggerIsTimed(selectedItem)
         createNumberField(
@@ -2403,22 +2409,22 @@ export async function openSecurityEditor({
           },
           1,
           true,
-        ),
-          currentContainerElement.append(
-            createElement(
-              'p',
-              'i3d-note',
-              selectedItem.triggerMode === 'change' || selectedItem.triggerMode === 'equals'
-                ? '只比较状态值，属性刷新不触发；首次加载和离线恢复不触发。再次触发重新计时。'
-                : isTimedTrigger
-                  ? '按检测事件发生时间计时，再次检测重新计时；到时隐藏。'
-                  : '0 秒：满足条件时持续显示，不满足时隐藏。其他值：达到时长后隐藏。自动识别开关状态、检测事件及名称明确的人数；其他数值请设置阈值。',
-            ),
+        )
+        currentContainerElement.append(
+          createElement(
+            'p',
+            'i3d-note',
+            selectedItem.triggerMode === 'change' || selectedItem.triggerMode === 'equals'
+              ? '只比较状态值，属性刷新不触发；首次加载和离线恢复不触发。再次触发重新计时。'
+              : isTimedTrigger
+                ? '按检测事件发生时间计时，再次检测重新计时；到时隐藏。'
+                : '0 秒：满足条件时持续显示，不满足时隐藏。其他值：达到时长后隐藏。自动识别开关状态、检测事件及名称明确的人数；其他数值请设置阈值。',
           ),
-          (currentContainerElement = bindingSectionElement),
-          currentContainerElement.append(
-            createElement('p', 'i3d-note', '配置时点击标签选择传感器；正式页面仅展示模型和感应效果。'),
-          )
+        )
+        currentContainerElement = bindingSectionElement
+        currentContainerElement.append(
+          createElement('p', 'i3d-note', '配置时点击标签选择传感器；正式页面仅展示模型和感应效果。'),
+        )
       } else if (securityKind === 'camera') {
         // 与原版一致：名称、关联模型之后，来源 / 实体（或地址）/ 画面比例依次排在「基础绑定」里，不额外拆「视频来源」分区。
         currentContainerElement = bindingSectionElement
@@ -2495,21 +2501,21 @@ export async function openSecurityEditor({
             value: String(sourceItem.go2rtcUrl || ''),
             maxLength: 2048,
             placeholder: `http://192.168.1.100:1984/stream.html?src=camera${isSecond ? 2 : 1}`,
-          }),
-            cameraGo2rtcUrlInputElement.setAttribute(
-              'aria-label',
-              isSecond ? '第二画面 go2rtc 网页播放地址' : 'go2rtc 网页播放地址',
-            ),
-            // 用 input：边输边写进草稿，保存时不必先让输入框失焦。
-            cameraGo2rtcUrlInputElement.addEventListener('input', () => {
-              sourceItem.go2rtcUrl = cameraGo2rtcUrlInputElement.value.trim()
-              markPropertiesDirty()
-            }),
-            cameraGo2rtcUrlLabelElement.append(
-              createElement('span', '', 'go2rtc 网页播放地址'),
-              cameraGo2rtcUrlInputElement,
-            ),
-            currentContainerElement.append(cameraGo2rtcUrlLabelElement)
+          })
+          cameraGo2rtcUrlInputElement.setAttribute(
+            'aria-label',
+            isSecond ? '第二画面 go2rtc 网页播放地址' : 'go2rtc 网页播放地址',
+          )
+          // 用 input：边输边写进草稿，保存时不必先让输入框失焦。
+          cameraGo2rtcUrlInputElement.addEventListener('input', () => {
+            sourceItem.go2rtcUrl = cameraGo2rtcUrlInputElement.value.trim()
+            markPropertiesDirty()
+          })
+          cameraGo2rtcUrlLabelElement.append(
+            createElement('span', '', 'go2rtc 网页播放地址'),
+            cameraGo2rtcUrlInputElement,
+          )
+          currentContainerElement.append(cameraGo2rtcUrlLabelElement)
         }
         renderCameraSourceField(selectedItem, false)
         if (selectedItem.secondSource) renderCameraSourceField(selectedItem.secondSource, true)
@@ -2552,7 +2558,9 @@ export async function openSecurityEditor({
           ],
           selectedItem.fit === 'fill' ? 'fill' : 'contain',
           (nextCameraFit: any) => {
-            ;(selectedItem.fit = nextCameraFit), markPropertiesDirty(), renderPanel()
+            selectedItem.fit = nextCameraFit
+            markPropertiesDirty()
+            renderPanel()
           },
         )
         currentContainerElement.append(
@@ -2584,7 +2592,9 @@ export async function openSecurityEditor({
                 ],
                 viewFieldValue ? 'on' : 'off',
                 (pickedValue: string) => {
-                  ;(selectedItem[viewFieldKey] = pickedValue === 'on'), markPropertiesDirty(), renderPanel()
+                  selectedItem[viewFieldKey] = pickedValue === 'on'
+                  markPropertiesDirty()
+                  renderPanel()
                 },
               )
               if (viewFieldKey !== 'viewEnabled' && selectedItem.viewEnabled === false)
@@ -2625,8 +2635,8 @@ export async function openSecurityEditor({
         })
         const labelSettingsSectionElement = createSectionHeading('标签设置'),
           labelSettingsGridElement = createElement('div', 'i3d-security-scope-grid')
-        labelSettingsSectionElement.append(labelSettingsGridElement),
-          (currentContainerElement = labelSettingsGridElement)
+        labelSettingsSectionElement.append(labelSettingsGridElement)
+        currentContainerElement = labelSettingsGridElement
         const cameraIconPickerButtonElement = createButton(selectedItem.icon || 'mdi:cctv', async () => {
           const cameraIconPickerGeneration = ++pickerGeneration
           activePickerHandle?.close()
@@ -2652,73 +2662,73 @@ export async function openSecurityEditor({
         })
         cameraIconPickerButtonElement.className = 'i3d-picker-button i3d-icon-picker-button'
         const iconMaskElement = createElement('i')
-        ;(iconMaskElement.style.maskImage =
-          "url('/static/vendor/mdi/7.4.47/svg/" + (selectedItem.icon || 'mdi:cctv').slice(4) + ".svg')"),
-          (iconMaskElement.style.webkitMaskImage = iconMaskElement.style.maskImage),
-          (cameraIconPickerButtonElement.textContent = ''),
-          cameraIconPickerButtonElement.append(
-            iconMaskElement,
-            createElement('span', '', selectedItem.icon || 'mdi:cctv'),
-          ),
-          cameraIconPickerButtonElement.setAttribute('aria-label', '摄像头图标')
+        iconMaskElement.style.maskImage =
+          "url('/static/vendor/mdi/7.4.47/svg/" + (selectedItem.icon || 'mdi:cctv').slice(4) + ".svg')"
+        iconMaskElement.style.webkitMaskImage = iconMaskElement.style.maskImage
+        cameraIconPickerButtonElement.textContent = ''
+        cameraIconPickerButtonElement.append(
+          iconMaskElement,
+          createElement('span', '', selectedItem.icon || 'mdi:cctv'),
+        )
+        cameraIconPickerButtonElement.setAttribute('aria-label', '摄像头图标')
         const cameraIconFieldElement = createElement('label')
-        cameraIconFieldElement.append(createElement('span', '', '图标'), cameraIconPickerButtonElement),
-          currentContainerElement.append(cameraIconFieldElement),
-          createNumberField(
-            '标签缩放（%）',
+        cameraIconFieldElement.append(createElement('span', '', '图标'), cameraIconPickerButtonElement)
+        currentContainerElement.append(cameraIconFieldElement)
+        createNumberField(
+          '标签缩放（%）',
 
-            Math.round(((selectedItem.size ?? DEFAULT_BUTTON_SIZE) / DEFAULT_BUTTON_SIZE) * 100),
-            10,
-            500,
-            (nextScalePercent: any) => {
-              selectedItem.size = (nextScalePercent / 100) * DEFAULT_BUTTON_SIZE
-            },
-            1,
-          ),
-          appendBackgroundOpacityControl(
-            labelSettingsSectionElement,
-            selectedItem,
-            'backgroundOpacity',
-            markPropertiesDirty,
-          )
+          Math.round(((selectedItem.size ?? DEFAULT_BUTTON_SIZE) / DEFAULT_BUTTON_SIZE) * 100),
+          10,
+          500,
+          (nextScalePercent: any) => {
+            selectedItem.size = (nextScalePercent / 100) * DEFAULT_BUTTON_SIZE
+          },
+          1,
+        )
+        appendBackgroundOpacityControl(
+          labelSettingsSectionElement,
+          selectedItem,
+          'backgroundOpacity',
+          markPropertiesDirty,
+        )
         const sizeDisclosureBodyElement = createDisclosure('更多尺寸设置', 'camera-sizes', labelSettingsSectionElement),
           sizeGridElement = createElement('div', 'i3d-coordinate-grid i3d-security-size-grid')
-        sizeDisclosureBodyElement.append(sizeGridElement),
-          (currentContainerElement = sizeGridElement),
-          createNumberField(
-            '图标大小（px）',
-            selectedItem.iconSize ?? buttonIconSize(selectedItem.size ?? DEFAULT_BUTTON_SIZE),
-            4,
-            200,
-            (nextIconSize: any) => {
-              selectedItem.iconSize = nextIconSize
-            },
-            1,
-          ),
-          createNumberField(
-            '文字大小（px）',
-            selectedItem.fontSize ?? CARD_TEXT_SIZE_PX,
-            8,
-            100,
-            (nextFontSize: any) => {
-              selectedItem.fontSize = nextFontSize
-            },
-            1,
-          ),
-          createNumberField(
-            '触控范围（px）',
-            selectedItem.hitSize ?? DEFAULT_BUTTON_SIZE,
-            1,
-            1000,
-            (nextHitSize: any) => {
-              selectedItem.hitSize = nextHitSize
-            },
-            1,
-          )
+        sizeDisclosureBodyElement.append(sizeGridElement)
+        currentContainerElement = sizeGridElement
+        createNumberField(
+          '图标大小（px）',
+          selectedItem.iconSize ?? buttonIconSize(selectedItem.size ?? DEFAULT_BUTTON_SIZE),
+          4,
+          200,
+          (nextIconSize: any) => {
+            selectedItem.iconSize = nextIconSize
+          },
+          1,
+        )
+        createNumberField(
+          '文字大小（px）',
+          selectedItem.fontSize ?? CARD_TEXT_SIZE_PX,
+          8,
+          100,
+          (nextFontSize: any) => {
+            selectedItem.fontSize = nextFontSize
+          },
+          1,
+        )
+        createNumberField(
+          '触控范围（px）',
+          selectedItem.hitSize ?? DEFAULT_BUTTON_SIZE,
+          1,
+          1000,
+          (nextHitSize: any) => {
+            selectedItem.hitSize = nextHitSize
+          },
+          1,
+        )
         const cameraLabelPositionSectionElement = createSectionHeading('标签位置'),
           cameraLabelPositionGridElement = createElement('div', 'i3d-coordinate-grid')
-        cameraLabelPositionSectionElement.append(cameraLabelPositionGridElement),
-          (currentContainerElement = cameraLabelPositionGridElement)
+        cameraLabelPositionSectionElement.append(cameraLabelPositionGridElement)
+        currentContainerElement = cameraLabelPositionGridElement
         const modelDefaults = getFloorModelList().find(
           (modelMatch: any) => getCandidateModelId(modelMatch) === selectedItem.modelId,
         )
@@ -2740,23 +2750,28 @@ export async function openSecurityEditor({
           (nextCameraHeight: any) => {
             selectedItem.height = nextCameraHeight
           },
-        ),
-          (currentContainerElement = cameraLabelPositionSectionElement)
+        )
+        currentContainerElement = cameraLabelPositionSectionElement
         // 「弹窗位置」排在「聚焦视角」上方。
-        createSelectedPopupPositionSection(), (currentContainerElement = cameraLabelPositionSectionElement)
+        createSelectedPopupPositionSection()
+        currentContainerElement = cameraLabelPositionSectionElement
         const resetToModelButtonElement = createButton('恢复跟随模型', () => {
-          delete selectedItem.x, delete selectedItem.y, delete selectedItem.height, markPropertiesDirty(), renderPanel()
+          delete selectedItem.x
+          delete selectedItem.y
+          delete selectedItem.height
+          markPropertiesDirty()
+          renderPanel()
         })
-        ;(resetToModelButtonElement.disabled = !['x', 'y', 'height'].some((axisKey) =>
+        resetToModelButtonElement.disabled = !['x', 'y', 'height'].some((axisKey) =>
           Number.isFinite(selectedItem[axisKey]),
-        )),
-          (resetToModelButtonElement.className = 'i3d-focus-reset'),
-          currentContainerElement.append(resetToModelButtonElement),
-          currentContainerElement.append(
-            createElement('p', 'i3d-note', '仅调整标签，不移动摄像头模型。也可在预览中拖动标签。'),
-          ),
-          // 「聚焦视角」常驻展开：相机按钮不随其他分区收起而消失，不参与折叠。
-          createSectionHeading('聚焦视角', { collapsible: false })
+        )
+        resetToModelButtonElement.className = 'i3d-focus-reset'
+        currentContainerElement.append(resetToModelButtonElement)
+        currentContainerElement.append(
+          createElement('p', 'i3d-note', '仅调整标签，不移动摄像头模型。也可在预览中拖动标签。'),
+        )
+        // 「聚焦视角」常驻展开：相机按钮不随其他分区收起而消失，不参与折叠。
+        createSectionHeading('聚焦视角', { collapsible: false })
         const focusActionsElement = createElement('div', 'i3d-focus-actions')
         if (
           (isCameraEditing
@@ -2774,8 +2789,8 @@ export async function openSecurityEditor({
           isCameraEditing)
         ) {
           const projectionGroupElement = createElement('div', 'i3d-focus-actions')
-          projectionGroupElement.setAttribute('role', 'group'),
-            projectionGroupElement.setAttribute('aria-label', '聚焦投影')
+          projectionGroupElement.setAttribute('role', 'group')
+          projectionGroupElement.setAttribute('aria-label', '聚焦投影')
           for (const [projectionMode, projectionLabel] of [
             ['orthographic', '正交'],
             ['perspective', '透视'],
@@ -2786,8 +2801,8 @@ export async function openSecurityEditor({
             projectionButtonElement.setAttribute(
               'aria-pressed',
               String((pendingCameraDraft?.mode || 'orthographic') === projectionMode),
-            ),
-              projectionGroupElement.append(projectionButtonElement)
+            )
+            projectionGroupElement.append(projectionButtonElement)
           }
           const focalLengthInputElement = createElement('input')
           Object.assign(focalLengthInputElement, {
@@ -2796,43 +2811,46 @@ export async function openSecurityEditor({
             max: '120',
             step: '1',
             value: String(Math.round(pendingCameraDraft?.focalLength || 50)),
-          }),
-            focalLengthInputElement.setAttribute('aria-label', '焦段（mm）'),
-            (focalLengthInputElement.dataset.focusFocal = 'true'),
-            focalLengthInputElement.addEventListener('change', () => {
-              const nextFocalLength = Number(focalLengthInputElement.value)
-              if (!focalLengthInputElement.value.trim() || !Number.isFinite(nextFocalLength)) {
-                focalLengthInputElement.value = String(pendingCameraDraft?.focalLength || 50)
-                return
-              }
-              ;(focalLengthInputElement.value = String(Math.max(18, Math.min(120, nextFocalLength)))),
-                queueCameraCommand('focus-focal-length', Number(focalLengthInputElement.value))
-            })
+          })
+          focalLengthInputElement.setAttribute('aria-label', '焦段（mm）')
+          focalLengthInputElement.dataset.focusFocal = 'true'
+          focalLengthInputElement.addEventListener('change', () => {
+            const nextFocalLength = Number(focalLengthInputElement.value)
+            if (!focalLengthInputElement.value.trim() || !Number.isFinite(nextFocalLength)) {
+              focalLengthInputElement.value = String(pendingCameraDraft?.focalLength || 50)
+              return
+            }
+            ;(focalLengthInputElement.value = String(Math.max(18, Math.min(120, nextFocalLength)))),
+              queueCameraCommand('focus-focal-length', Number(focalLengthInputElement.value))
+          })
           const focalLengthFieldElement = createElement('label')
-          focalLengthFieldElement.append(createElement('span', '', '焦段（mm）'), focalLengthInputElement),
-            currentContainerElement.append(projectionGroupElement, focalLengthFieldElement)
+          focalLengthFieldElement.append(createElement('span', '', '焦段（mm）'), focalLengthInputElement)
+          currentContainerElement.append(projectionGroupElement, focalLengthFieldElement)
         }
         if (!isCameraEditing) {
           const resetFocusButtonElement = createButton('恢复自动聚焦', async () => {
             if (!(isSaving || !isAccessAllowed)) {
-              ;(isSaving = true), renderPanel()
+              isSaving = true
+              renderPanel()
               try {
                 if (
                   (await editorRuntime.focusCommand('cancel-light-camera', toItemKey(selectedItem)),
                   isDisposed || !isAccessAllowed)
                 )
                   return
-                delete selectedItem.focusCamera, markPropertiesDirty()
+                delete selectedItem.focusCamera
+                markPropertiesDirty()
               } catch (resetFocusError: any) {
                 showError(resetFocusError)
               } finally {
-                ;(isSaving = false), isDisposed || renderPanel()
+                isSaving = false
+                isDisposed || renderPanel()
               }
             }
           })
-          ;(resetFocusButtonElement.disabled = !selectedItem.focusCamera),
-            (resetFocusButtonElement.className = 'i3d-focus-reset'),
-            currentContainerElement.append(resetFocusButtonElement)
+          resetFocusButtonElement.disabled = !selectedItem.focusCamera
+          resetFocusButtonElement.className = 'i3d-focus-reset'
+          currentContainerElement.append(resetFocusButtonElement)
         }
       } else
         securityKind !== 'lock' &&
@@ -2849,7 +2867,9 @@ export async function openSecurityEditor({
             ],
             selectedItem.waveEnabled === false ? 'off' : 'on',
             (nextWaveEnabled: any) => {
-              ;(selectedItem.waveEnabled = nextWaveEnabled === 'on'), markPropertiesDirty(), renderPanel()
+              selectedItem.waveEnabled = nextWaveEnabled === 'on'
+              markPropertiesDirty()
+              renderPanel()
             },
           )
           const waveGridElement = createElement('div', 'i3d-security-scope-grid')
@@ -2881,11 +2901,11 @@ export async function openSecurityEditor({
             for (const waveInputElement of waveGridElement.querySelectorAll('input')) waveInputElement.disabled = true
           }
         }
-        createSectionHeading('人物展示'),
-          currentContainerElement.append(createButton('配置人物与行走路线', openPresenceSubEditor)),
-          currentContainerElement.append(
-            createElement('p', 'i3d-note', '按需设置人物、显示时长与行走路线。设备绑定在上方统一管理。'),
-          )
+        createSectionHeading('人物展示')
+        currentContainerElement.append(createButton('配置人物与行走路线', openPresenceSubEditor))
+        currentContainerElement.append(
+          createElement('p', 'i3d-note', '按需设置人物、显示时长与行走路线。设备绑定在上方统一管理。'),
+        )
       }
       securityKind !== 'lock' &&
         securityKind !== 'window' &&
@@ -2898,16 +2918,16 @@ export async function openSecurityEditor({
           hideTitle: true,
         }),
         removeBindingButtonElement = createButton('移除' + getKindLabel() + '绑定', () => {
-          closeActivePicker(),
-            (draftProperties.security[getCollectionKey()] = getCollection().filter(
-              (remainingItem: any) => remainingItem !== selectedItem,
-            )),
-            (selectedItemId = ''),
-            markPropertiesDirty(),
-            renderPanel()
+          closeActivePicker()
+          draftProperties.security[getCollectionKey()] = getCollection().filter(
+            (remainingItem: any) => remainingItem !== selectedItem,
+          )
+          selectedItemId = ''
+          markPropertiesDirty()
+          renderPanel()
         })
-      ;(removeBindingButtonElement.className = 'i3d-remove-light'),
-        bindingManagementSectionElement.append(removeBindingButtonElement)
+      removeBindingButtonElement.className = 'i3d-remove-light'
+      bindingManagementSectionElement.append(removeBindingButtonElement)
     }
     const currentPanelSignature = getSecurityCategory() + ':' + selectedFloorId + ':' + selectedItemId
     if (
@@ -2959,12 +2979,12 @@ export async function openSecurityEditor({
         editingSecurityKind: securityKind,
         editingShowAllLabels: editingShowAllLabels,
         onReady(readyMetadata?: any) {
-          ;(sceneMetadata = readyMetadata),
-            normalizeDoorModelIds(),
-            sceneMetadata.floors.some((floorMatch: any) => floorMatch.id === selectedFloorId) ||
-              (selectedFloorId = sceneMetadata.floors[0]?.id || ''),
-            renderPanel(),
-            syncEditorRuntime()
+          sceneMetadata = readyMetadata
+          normalizeDoorModelIds()
+          sceneMetadata.floors.some((floorMatch: any) => floorMatch.id === selectedFloorId) ||
+            (selectedFloorId = sceneMetadata.floors[0]?.id || '')
+          renderPanel()
+          syncEditorRuntime()
         },
         onStates(nextStates: any) {
           latestSecurityStates = nextStates || {}
@@ -3073,7 +3093,10 @@ export async function openSecurityEditor({
                 !previewTargetList.some((previewTarget: any) => previewTarget.id === nextItemId)
               )
                 return
-              ;(securityKind = nextKind), (selectedItemId = nextItemId), renderPanel(), maybePromptWindowMerge()
+              securityKind = nextKind
+              selectedItemId = nextItemId
+              renderPanel()
+              maybePromptWindowMerge()
             }
           }
         },

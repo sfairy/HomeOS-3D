@@ -68,20 +68,5 @@ export function scenePopupDefaultColors(value: unknown) {
   return DEFAULT_SCENE_POPUP_COLORS
 }
 
-/** 动态渲染缩放：自然木语默认满速（它靠静态材质与光照出效果，不需要降采样掩盖噪点），其余风格沿用配置值；未配置时返回 `null` 表示「不覆盖调用方的默认」。 */
-export function sceneMotionRenderScale(settings: unknown): number | null {
-  const source = (settings && typeof settings === 'object' ? settings : {}) as Record<string, unknown>
-  const configured = source.motionRenderScale
-  if (typeof configured === 'number' && Number.isFinite(configured)) {
-    return Math.max(0.25, Math.min(1, configured))
-  }
-  return normalizeSceneStyle(source.sceneStyle) === 'natural-wood' ? 1 : null
-}
-
 /** 自然木语的背景叶影版本号：改它即让缓存的背景图失效。 */
 export const NATURAL_BACKDROP_REVISION = 'natural-leaf-responsive-v6'
-
-/** 主题是否支持「背景动态」（飘叶/风动）开关。 */
-export function sceneStyleHasBackgroundMotion(value: unknown): boolean {
-  return isWarmSceneStyle(value)
-}

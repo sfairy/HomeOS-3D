@@ -31,8 +31,6 @@ from .service_retry import (
     state_requires_fetch_retry,
 )
 from ..display_precision import apply_sensor_display_precision
-from ...logs.global_log import _safe_text
-from ...studio3d.projects.schema import ProjectDraftEntityRef
 from ...ui_config.global_popups import global_popups
 from ....platform.core.db.models import (
     HAArea,
@@ -40,10 +38,12 @@ from ....platform.core.db.models import (
     HADevice,
     HAEntity,
     HASyncState,
+    ProjectDraftEntityRef,
     utc_now,
 )
 from ....platform.core.entity.refs import document_entity_ids
 from ....platform.core.runtime.observability import record_ha_counter, record_ha_sync_latency
+from ....platform.core.text import safe_text
 
 
 @dataclass
@@ -371,7 +371,11 @@ class HASyncMixin(HAConnectorHost):
                     states = [
                         raw for raw in snapshot.states if str(raw.get("entity_id") or "") in watched
                     ]
-                    await self.state_hub.replace(states, invalidated=invalidated if same_source else None)
+                    prepared_states = await asyncio.to_thread(self.state_hub.prepare_replace_states, states)
+                    await self.state_hub.replace_normalized(
+                        prepared_states,
+                        invalidated=invalidated if same_source else None,
+                    )
                     await self._notify_state(
                         "initial",
                         {
@@ -439,7 +443,7 @@ class HASyncMixin(HAConnectorHost):
         try:
             self._record_error(connection_id, message)
         except Exception:
-            LOGGER.error("Home Assistant 连接错误写入失败\n%s", _safe_text(traceback.format_exc(), limit=12000))
+            LOGGER.error("Home Assistant 连接错误写入失败\n%s", safe_text(traceback.format_exc(), limit=12000))
 
     def _mark_connected(self, connection_id: str) -> None:
         with self.database.session_factory() as database:

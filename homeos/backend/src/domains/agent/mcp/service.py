@@ -12,6 +12,7 @@ from typing import Any
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .protocol import DEFAULT_SERVER_VERSION, McpHandlerDeps, handle_mcp_json_rpc
+from ..audit_outcome import audit_outcome_status
 from ..runtime.agent_actor import AGENT_CONTROL_TOOLS, AgentActor
 from ..runtime.tool_i18n import localize_tool_schemas
 from ..runtime.turn_budget import apply_device_allowlist
@@ -20,25 +21,15 @@ from ....config import environment_is_production_from
 from ....platform.core.db.exec import run_db
 from ....platform.core.db.json_field import read_json_object
 from ....platform.core.db.models import User
+from ....platform.core.runtime.json_compat import js_stringify
 from ....platform.security.auth_context import resolve_restrictions
-
-#: 审计结论 → (日志级别, 中文状态)。与 ``AgentService`` 的映射同口径，但放在本模块避免为一个字典把 runtime.service 整条依赖链拉进来。
-_MCP_AUDIT_STATUS: dict[str, tuple[str, str]] = {
-    "success": ("success", "成功"),
-    "unverified": ("warning", "已下发未确认"),
-    "failed": ("error", "失败"),
-    "blocked": ("warning", "已拦截"),
-}
 
 logger = logging.getLogger("homeos.agent.mcp")
 
 
 def _js_stringify(value: Any) -> str:
-    """对齐 JS ``JSON.stringify``（紧凑分隔符、不转义中文）。"""
-    try:
-        return json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)
-    except (TypeError, ValueError):  # fmt: skip
-        return ""
+    """对齐 JS ``JSON.stringify``（唯一实现见 ``platform.core.runtime.json_compat``）。"""
+    return js_stringify(value, default=str, fallback="") or ""
 
 
 def _safe_equal_string(left: str, right: str) -> bool:
@@ -241,7 +232,7 @@ class McpGatewayService:
             from ..runtime.audit import audit_target, control_outcome
 
             outcome = control_outcome(name, result)
-            level, status = _MCP_AUDIT_STATUS.get(outcome, ("info", "已完成"))
+            level, status = audit_outcome_status(outcome)
             who = str(actor.username or actor.user_id) if actor is not None else "未绑定身份"
             self._audit_log.append(
                 level,
@@ -394,7 +385,7 @@ class McpGatewayService:
         - 客户端级限流与会话隔离（``mcp:<clientId>``）
         - 把 HomeToolsService / AgentService 注入为 handle_mcp_json_rpc 的依赖回调
         """
-        from ...channels.reply import format_channel_reply
+        from ...contracts.channel_reply import format_channel_reply
 
         payload = body if isinstance(body, dict) else {}
         resolved_client = self._resolve_client_id(payload, ip, client_id)

@@ -91,9 +91,10 @@ export function createEnvironmentAirflow({
             ].every(Number.isFinite) && accumulatedBounds.union(meshBounds)
           }
         }
-        for (const childNode of sceneNode.children || [])
-          childNode.matrixAutoUpdate && childNode.updateMatrix(),
-            accumulateNodeBounds(childNode, new THREE.Matrix4().multiplyMatrices(parentMatrix, childNode.matrix))
+        for (const childNode of sceneNode.children || []) {
+          childNode.matrixAutoUpdate && childNode.updateMatrix()
+          accumulateNodeBounds(childNode, new THREE.Matrix4().multiplyMatrices(parentMatrix, childNode.matrix))
+        }
       }
     }
     return (accumulateNodeBounds(modelNode, worldMatrix), accumulatedBounds.isEmpty() ? null : accumulatedBounds)
@@ -209,11 +210,11 @@ export function createEnvironmentAirflow({
       }
     }
     const element = new THREE.BufferGeometry()
-    element.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)),
-      element.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)),
-      element.setAttribute('flowLayer', new THREE.Float32BufferAttribute(layerIndices, 1)),
-      element.setIndex(indexTriples),
-      element.computeBoundingBox()
+    element.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    element.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
+    element.setAttribute('flowLayer', new THREE.Float32BufferAttribute(layerIndices, 1))
+    element.setIndex(indexTriples)
+    element.computeBoundingBox()
     const scratchVertex = new THREE.Vector3()
     for (let vertexIndex = 0; vertexIndex < positions.length / 3; vertexIndex++)
       element.boundingBox.expandByPoint(
@@ -264,11 +265,11 @@ export function createEnvironmentAirflow({
       }
     }
     const shellGeometry = new THREE.BufferGeometry()
-    shellGeometry.setAttribute('position', new THREE.Float32BufferAttribute(shellPositions, 3)),
-      shellGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(shellNormals, 3)),
-      shellGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(shellUvs, 2)),
-      shellGeometry.setAttribute('flowLayer', new THREE.Float32BufferAttribute(shellLayerIndices, 1)),
-      shellGeometry.setIndex(shellIndexTriples)
+    shellGeometry.setAttribute('position', new THREE.Float32BufferAttribute(shellPositions, 3))
+    shellGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(shellNormals, 3))
+    shellGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(shellUvs, 2))
+    shellGeometry.setAttribute('flowLayer', new THREE.Float32BufferAttribute(shellLayerIndices, 1))
+    shellGeometry.setIndex(shellIndexTriples)
     const shellHalfExtent = shellLayout.width * (0.48 * 1.56 * 1.12 + 0.12)
     return (
       (shellGeometry.boundingBox = new THREE.Box3(
@@ -280,9 +281,9 @@ export function createEnvironmentAirflow({
     )
   }
   function disposeEffect(effectToDispose: any) {
-    effectToDispose.mesh.removeFromParent(),
-      effectToDispose.mesh.geometry.dispose(),
-      effectToDispose.mesh.material.dispose()
+    effectToDispose.mesh.removeFromParent()
+    effectToDispose.mesh.geometry.dispose()
+    effectToDispose.mesh.material.dispose()
   }
   function refreshEffectLayout(effectEntry: any) {
     const nextLayout = resolveOutletLayout(effectEntry.model, effectEntry.binding)
@@ -387,19 +388,19 @@ export function createEnvironmentAirflow({
     )
   }
   function indexSceneModels() {
-    ;(map = new Map()),
-      value?.traverse?.((traversedNode: any) => {
-        if (traversedNode.userData?.environmentAirflow || traversedNode.userData?.environmentModelId == null) return
-        let environmentFloorId = traversedNode.userData.environmentFloorId
-        for (
-          let ancestorNode = traversedNode.parent;
-          environmentFloorId == null && ancestorNode;
-          ancestorNode = ancestorNode.parent
-        )
-          environmentFloorId = ancestorNode.userData?.environmentFloorId
-        map.set(sceneModelKey(environmentFloorId, traversedNode.userData.environmentModelId), traversedNode)
-      }),
-      (hasIndexedScene = true)
+    map = new Map()
+    value?.traverse?.((traversedNode: any) => {
+      if (traversedNode.userData?.environmentAirflow || traversedNode.userData?.environmentModelId == null) return
+      let environmentFloorId = traversedNode.userData.environmentFloorId
+      for (
+        let ancestorNode = traversedNode.parent;
+        environmentFloorId == null && ancestorNode;
+        ancestorNode = ancestorNode.parent
+      )
+        environmentFloorId = ancestorNode.userData?.environmentFloorId
+      map.set(sceneModelKey(environmentFloorId, traversedNode.userData.environmentModelId), traversedNode)
+    })
+    hasIndexedScene = true
   }
   function syncEffects(shouldRefreshLayouts = false) {
     !hasIndexedScene && isEnabled && list.length && indexSceneModels()
@@ -431,16 +432,16 @@ export function createEnvironmentAirflow({
       let existingEffect = effectsByBindingKey.get(bindingKey)
       existingEffect &&
         existingEffect.model !== boundModel &&
-        (disposeEffect(existingEffect), effectsByBindingKey.delete(bindingKey), (existingEffect = null)),
-        !existingEffect &&
-          isEnabled &&
-          ((existingEffect = createFlowEffect(boundModel, bindingConfig)),
-          existingEffect && effectsByBindingKey.set(bindingKey, existingEffect)),
-        existingEffect &&
-          ((existingEffect.binding = bindingConfig),
-          shouldRefreshLayouts &&
-            !refreshEffectLayout(existingEffect) &&
-            (disposeEffect(existingEffect), effectsByBindingKey.delete(bindingKey)))
+        (disposeEffect(existingEffect), effectsByBindingKey.delete(bindingKey), (existingEffect = null))
+      !existingEffect &&
+        isEnabled &&
+        ((existingEffect = createFlowEffect(boundModel, bindingConfig)),
+        existingEffect && effectsByBindingKey.set(bindingKey, existingEffect))
+      existingEffect &&
+        ((existingEffect.binding = bindingConfig),
+        shouldRefreshLayouts &&
+          !refreshEffectLayout(existingEffect) &&
+          (disposeEffect(existingEffect), effectsByBindingKey.delete(bindingKey)))
     }
     for (const [removedKey, removedEffect] of effectsByBindingKey)
       set.has(removedKey) || (disposeEffect(removedEffect), effectsByBindingKey.delete(removedKey))
@@ -534,30 +535,31 @@ export function createEnvironmentAirflow({
     if (!(isDisposed || (value === nextRoot && rootRevision === revision))) {
       if (value !== nextRoot) {
         for (const staleEffect of effectsByBindingKey.values()) disposeEffect(staleEffect)
-        effectsByBindingKey.clear(), map.clear(), (hasIndexedScene = false)
+        effectsByBindingKey.clear()
+        map.clear()
+        hasIndexedScene = false
       }
-      ;(value = nextRoot || null),
-        (rootRevision = revision),
-        (hasIndexedScene = false),
-        !(!isEnabled && !effectsByBindingKey.size) &&
-          (indexSceneModels(), syncEffects(true), updateEffectStates(), requestFrame())
+      value = nextRoot || null
+      rootRevision = revision
+      hasIndexedScene = false
+      !(!isEnabled && !effectsByBindingKey.size) &&
+        (indexSceneModels(), syncEffects(true), updateEffectStates(), requestFrame())
     }
   }
 
   function setState(stateUpdate: Record<string, any> = {}) {
     if (isDisposed) return
     const previousReducedMotion = prefersReducedMotion()
-    Object.hasOwn(stateUpdate, 'enabled') && (isEnabled = stateUpdate.enabled === true),
-      Object.hasOwn(stateUpdate, 'bindings') &&
-        (list = Array.isArray(stateUpdate.bindings) ? stateUpdate.bindings : []),
-      Object.hasOwn(stateUpdate, 'states') && (options = stateUpdate.states || {}),
-      Object.hasOwn(stateUpdate, 'focusedId') && (text = stateUpdate.focusedId || ''),
-      Object.hasOwn(stateUpdate, 'overview') &&
-        (overviewOverride = typeof stateUpdate.overview == 'boolean' ? stateUpdate.overview : undefined),
-      Object.hasOwn(stateUpdate, 'reducedMotion') && (reducedMotionOverride = stateUpdate.reducedMotion === true),
-      syncEffects(),
-      updateEffectStates(),
-      previousReducedMotion !== prefersReducedMotion() && requestFrame()
+    Object.hasOwn(stateUpdate, 'enabled') && (isEnabled = stateUpdate.enabled === true)
+    Object.hasOwn(stateUpdate, 'bindings') && (list = Array.isArray(stateUpdate.bindings) ? stateUpdate.bindings : [])
+    Object.hasOwn(stateUpdate, 'states') && (options = stateUpdate.states || {})
+    Object.hasOwn(stateUpdate, 'focusedId') && (text = stateUpdate.focusedId || '')
+    Object.hasOwn(stateUpdate, 'overview') &&
+      (overviewOverride = typeof stateUpdate.overview == 'boolean' ? stateUpdate.overview : undefined)
+    Object.hasOwn(stateUpdate, 'reducedMotion') && (reducedMotionOverride = stateUpdate.reducedMotion === true)
+    syncEffects()
+    updateEffectStates()
+    previousReducedMotion !== prefersReducedMotion() && requestFrame()
   }
   function hasAnimatingEffect() {
     for (const anyEffect of effectsByBindingKey.values()) if (needsAnimation(anyEffect)) return true
@@ -600,14 +602,14 @@ export function createEnvironmentAirflow({
             (animatedEffect.overviewTarget - animatedEffect.startOverview) * easedProgress
         ;(flowUniforms.flowOpacity.value !== opacityValue ||
           flowUniforms.flowOverview.value !== animatedOverviewValue) &&
-          (hasUniformsChanged = true),
-          (flowUniforms.flowOpacity.value = opacityValue),
-          (flowUniforms.flowOverview.value = animatedOverviewValue),
-          fadeProgress === 1
-            ? ((flowUniforms.flowOpacity.value = animatedEffect.target),
-              (flowUniforms.flowOverview.value = animatedEffect.overviewTarget),
-              (animatedEffect.mesh.visible = animatedEffect.target > 0))
-            : (shouldAnimate = true)
+          (hasUniformsChanged = true)
+        flowUniforms.flowOpacity.value = opacityValue
+        flowUniforms.flowOverview.value = animatedOverviewValue
+        fadeProgress === 1
+          ? ((flowUniforms.flowOpacity.value = animatedEffect.target),
+            (flowUniforms.flowOverview.value = animatedEffect.overviewTarget),
+            (animatedEffect.mesh.visible = animatedEffect.target > 0))
+          : (shouldAnimate = true)
       }
       if (animatedEffect.mesh.visible && (animatedEffect.target > 0 || flowUniforms.flowOpacity.value > 0)) {
         const isPurifierAnimation = animatedEffect.layout?.type === 'airpurifier',
@@ -629,9 +631,9 @@ export function createEnvironmentAirflow({
         const flowTimeSeconds = isPurifierAnimation
           ? flowUniforms.flowTime.value + frameDeltaSeconds * (0.35 + flowUniforms.flowStrength.value * 1.1)
           : (timestampMs / 1000) % 1000
-        flowUniforms.flowTime.value !== flowTimeSeconds && (hasUniformsChanged = true),
-          (flowUniforms.flowTime.value = flowTimeSeconds),
-          (shouldAnimate = true)
+        flowUniforms.flowTime.value !== flowTimeSeconds && (hasUniformsChanged = true)
+        flowUniforms.flowTime.value = flowTimeSeconds
+        shouldAnimate = true
       } else animatedEffect.lastTick = null
     }
     return (hasUniformsChanged && requestFrame(), shouldAnimate)
@@ -650,9 +652,14 @@ export function createEnvironmentAirflow({
       },
       dispose() {
         if (!isDisposed) {
-          ;(isDisposed = true), reducedMotionQuery?.removeEventListener?.('change', handleReducedMotionChange)
+          isDisposed = true
+          reducedMotionQuery?.removeEventListener?.('change', handleReducedMotionChange)
           for (const disposedEffect of effectsByBindingKey.values()) disposeEffect(disposedEffect)
-          effectsByBindingKey.clear(), map.clear(), (list = []), (options = {}), (value = null)
+          effectsByBindingKey.clear()
+          map.clear()
+          list = []
+          options = {}
+          value = null
         }
       },
     }

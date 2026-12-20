@@ -3074,9 +3074,6 @@ h2 {
   color: var(--wk-danger-text, #ff9aa0);
   background: var(--wk-danger-soft, #cd463e12);
 }
-.navigation-content-row label {
-  min-width: 0;
-}
 .navigation-property-group {
   display: grid;
   gap: var(--wk-space-2, 9px);
@@ -3516,12 +3513,6 @@ h2 {
   background: var(--wk-accent);
   box-shadow: 0 0 4px var(--wk-accent-line, #ff9d2e52);
   opacity: 0.9;
-}
-.navigation-visibility-options {
-  align-items: stretch;
-}
-.navigation-visibility-options .inspector-visibility-toggle:last-child {
-  grid-column: 1 / -1;
 }
 .navigation-icon-field-row {
   display: grid;
@@ -5136,18 +5127,6 @@ h2 {
   color: var(--wk-muted, #75818a);
   font-size: var(--wk-fs-micro, 11px);
 }
-.display-device-list {
-  display: grid;
-  gap: var(--wk-space-2, 8px);
-}
-.display-device-list > p {
-  margin: 0;
-  padding: var(--wk-space-4, 18px);
-  border: 1px dashed var(--line);
-  border-radius: var(--wk-radius-button, 9px);
-  color: var(--muted);
-  text-align: center;
-}
 .popup-module-dialog {
   width: min(560px, calc(100vw - 40px));
   overflow: visible;
@@ -5882,21 +5861,11 @@ h2 {
   min-height: 0;
   border-color: var(--wk-line-strong, #7e8d9929);
 }
-.hb-custom-popup-module--light .hb-light-details-slider-heading {}
-
 .hb-custom-popup-module--light .hb-light-details-slider-icon {
   width: 36px;
   height: 36px;
   font-size: var(--wk-fs-metric, 22px);
 }
-.hb-custom-popup-module--light .hb-light-details-slider strong {}
-
-.hb-custom-popup-module--light .hb-light-details-slider output {}
-
-.hb-custom-popup-module--light .hb-light-details-slider-legend small {}
-
-.hb-custom-popup-module--light .hb-light-details-slider input {}
-
 .hb-custom-popup-module--light > .hb-light-details-power {
   width: 100%;
   min-height: 50px;
@@ -5938,15 +5907,6 @@ h2 {
 .hb-custom-popup-module--climate .hb-climate-details-options button {
   font-size: var(--wk-fs-title, 16px);
 }
-.hb-custom-popup-module--climate
-  .hb-climate-details-group.fan-options
-  .hb-climate-details-options
-  button,
-.hb-custom-popup-module--climate
-  .hb-climate-details-group.compact-options
-  .hb-climate-details-options
-  button {}
-
 .hb-custom-popup-module--climate .hb-climate-fan-slider {
   gap: var(--wk-space-2-5, 10px);
   padding: var(--wk-space-2-5, 10px) var(--wk-space-3, 12px);

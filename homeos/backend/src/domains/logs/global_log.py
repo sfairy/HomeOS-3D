@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import math
 import os
 import re
@@ -29,6 +30,9 @@ from .log_dictionary import (
 from .log_dictionary import CONTEXT_LABELS as _CONTEXT_LABELS
 from ...platform.core.http.diagnostics import event_hint
 from ...platform.core.runtime.numbers import number_or_none
+from ...platform.core.text import safe_text
+
+logger = logging.getLogger("homeos.logs.global_log")
 
 event_context: ContextVar[dict[str, Any]] = ContextVar("global_log_context")
 
@@ -153,55 +157,8 @@ def format_log_context(context: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-_SECRET_PATTERNS = (
-    re.compile(r'(?i)(["\']?(?:密码|激活码|配对码)["\']?\s*[:=：]\s*)(?:"[^"\r\n]*"|\'[^\'\r\n]*\'|[^\s,;，；}\r\n]+)'),
-    re.compile("(?is)-----BEGIN [^-]*PRIVATE KEY-----.*?(?:-----END [^-]*PRIVATE KEY-----|$)"),
-    re.compile(
-        "(?im)([\"']?(?:cookie|set-cookie)[\"']?\\s*[:=]\\s*)(?:\"(?:\\\\.|[^\"\\\\\\r\\n])*\"|'(?:\\\\.|[^'\\\\\\r\\n])*'|[^\\r\\n]*)"
-    ),
-    re.compile(
-        "(?ix)([\"']?(?:authorization|(?:access|session|recovery|refresh)[_-]?token|token|password(?:[_-]?confirmation)?|passwd|secret|(?:activation|pairing)[_-]?code|(?:api|private)[_-]?key|signed[_-]?lease)[\"']?\\s*[:=]\\s*)(?:\"(?:\\\\.|[^\"\\\\\\r\\n])*\"|'(?:\\\\.|[^'\\\\\\r\\n])*'|[^,;\\r\\n]+)"
-    ),
-    re.compile("(?i)(\\bBearer\\s+)[^\\s,;\"']+"),
-    re.compile("(?i)(\\b(?:rtsps?|https?|wss?)://)[^/@\\s:]+:[^/@\\s]+@"),
-    re.compile("(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b"),
-    re.compile("\\beyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\b"),
-)
-
-
 def _utc_now() -> datetime:
     return datetime.now(UTC)
-
-
-#: 一次性业务票据：备份检查单路径与备份工作目录都带可重放的凭据。两个分支共用一个正则，`_mask_backup_ticket` 只在**读路径**（`_mask_event`）复用，保证「写时遮盖」与「读时兜底遮盖」用的是同一套规则，不会一边漏一边补。
-_BACKUP_TICKET = re.compile(r"(/api/v1/backups/jobs/)[A-Za-z0-9_-]+|([/\\]backup-work[/\\])[0-9a-f]{32}")
-
-
-def _mask_backup_ticket(text: str) -> str:
-    """把备份检查单 / 备份工作目录里的票据换成 ``[inspection]``。"""
-    return _BACKUP_TICKET.sub(lambda match: f"{match.group(1) or match.group(2)}[inspection]", text)
-
-_LOCAL_PATH = re.compile(
-    r"""(?P<quote>['"])(?P<quoted>(?:[A-Za-z]:[\\/]|/)[^'"\r\n]+)(?P=quote)"""
-    r"""|(?<![\w/\\\]])(?P<local>(?:[A-Za-z]:[\\/]|/(?:Users|home|private|var|tmp|opt|app|data|mnt|volume\d*|srv|root|usr|workspace)/)[^\r\n"'<>;,()，；]*)"""
-    r"""|(?<![\w/\\\]])(?P<bare>(?:[A-Za-z]:[\\/]|/)[^\s'"<>,;()]+)"""
-)
-_SOURCE_PATH = re.compile(r'(?:^|/)((?:backend/app|frontend/(?:static|modules))/[\w./-]+\.(?:py|m?js)(?::\d+){0,2})$')
-_WEB_PATH = re.compile(r'^/(?:api|embed|display|habridge|bridge-static|3d-studio|assets|login|setup|pair|license|health)(?:/|$)')
-
-
-def _local_path(match: re.Match[str]) -> str:
-    path = (match.group("quoted") or match.group("local") or match.group("bare")).strip().replace("\\", "/")
-    if _WEB_PATH.match(path) or path == "/":
-        return match.group(0)
-    source = _SOURCE_PATH.search(path)
-    if source and ".." not in source.group(1):
-        replacement = source.group(1)
-    else:
-        business = re.search(r"/(backup-work|logs|assets|exports|studio3d|modules/interaction3d)(?:/|$)", path)
-        replacement = "[data]/" + business.group(1) if business else "[本机路径]"
-    quote = match.group("quote") or ""
-    return quote + replacement + quote
 
 
 def _collect_event(events: dict[str, dict[str, Any]], event: Any) -> None:
@@ -231,26 +188,6 @@ def _storage_diagnostic(message: str) -> None:
         pass
 
 
-def _safe_text(value: Any, *, limit: int) -> str:
-    text = str(value or "").encode("utf-8", errors="replace").decode("utf-8", errors="replace").replace("\x00", "").strip()
-    # 一次性的业务票据同样是凭据：备份检查单、备份工作目录都不该进日志。
-    text = _mask_backup_ticket(text)
-    text = re.sub("/embed/[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])", "/embed/[session]", text)
-    for pattern in _SECRET_PATTERNS:
-        text = pattern.sub(lambda match: f"{match.group(1) if match.lastindex else ''}***", text)
-    # 协议从 http/rtsp 扩到含 ws/wss：实时通道的地址同样带一次性凭据。
-    text = re.sub(r'((?:https?|rtsps?|wss?)://[^\s?#\"\'<>]+)[?#][^\s\"\'<>]*', r"\1?***", text, flags=re.IGNORECASE)
-    text = re.sub(r'(/[^\s?\"\'<>]*)\?[^\s\"\'<>]*', r"\1?***", text)
-    text = re.sub(r'/api/hls/[^\s\"\'<>]*', "/api/hls/[stream]", text)
-    text = re.sub(r'(?i)\b(?:https?|rtsps?|wss?)://[^/\s?#\"\'<>]+', "[服务地址]", text)
-    if "/" in text or "\\" in text:
-        text = _LOCAL_PATH.sub(_local_path, text)
-    if len(text) > limit >= 512 and "\n" in text:
-        marker = "\n…【堆栈已截断，保留首尾】…\n"
-        head = (limit - len(marker)) // 3
-        return text[:head] + marker + text[-(limit - len(marker) - head) :]
-    return text[:limit]
-
 def safe_context(value: dict[str, Any] | None) -> dict[str, Any]:
     result = {}
     # 先落到局部变量再迭代：Cython 3.3.0 会在 `(value or {}).items()` 这种「带 `dict[...] | None` 注解的参数 + or 兜底 + 直接 .items()」的组合上崩在AnalyseExpressionsTransform（SimpleCallNode.args 为 None），构建期直接失败。
@@ -267,7 +204,7 @@ def safe_context(value: dict[str, Any] | None) -> dict[str, Any]:
             continue
         if key in {"page", "path"}:
             item = item.split("?", 1)[0].split("#", 1)[0]
-        result[key] = _safe_text(item, limit=256 if key != "userAgent" else 384)
+        result[key] = safe_text(item, limit=256 if key != "userAgent" else 384)
     return result
 
 
@@ -290,9 +227,9 @@ def _build_log_event(
         "id": str(uuid4()),
         "timestamp": _utc_now().isoformat(),
         "level": normalized_level,
-        "source": _safe_text(source, limit=64) or "系统后台",
-        "category": _safe_text(category, limit=64) or "系统",
-        "message": _safe_text(message, limit=1000) or "未提供说明",
+        "source": safe_text(source, limit=64) or "系统后台",
+        "category": safe_text(category, limit=64) or "系统",
+        "message": safe_text(message, limit=1000) or "未提供说明",
         "repeatCount": 1,
     }
     metadata = safe_context({**event_context.get({}), **(context or {})})
@@ -303,7 +240,7 @@ def _build_log_event(
     if metadata:
         event["context"] = metadata
     if details:
-        event["details"] = _safe_text(details, limit=8000)
+        event["details"] = safe_text(details, limit=8000)
     if client_timestamp:
         try:
             event["clientTimestamp"] = datetime.fromisoformat(client_timestamp).isoformat()
@@ -402,7 +339,7 @@ def _mask_event(stored: dict[str, Any]) -> dict[str, Any]:
     event = {key: value for key, value in stored.items() if key in fields}
     for key, limit in (("message", 1000), ("details", 8000), ("source", 64), ("category", 64)):
         if isinstance(event.get(key), str):
-            event[key] = _safe_text(event[key], limit=limit)
+            event[key] = safe_text(event[key], limit=limit)
     if isinstance(event.get("context"), dict):
         context = safe_context(event["context"])
         if "peer" in context:
@@ -611,7 +548,7 @@ class GlobalLogStore:
     def _io_failure(self, error: OSError) -> None:
         self._tail_checked = False
         self._write_failures += 1
-        self._last_error = _safe_text(error, limit=500)
+        self._last_error = safe_text(error, limit=500)
         now = _utc_now()
         if self._last_warning_at is None or now - self._last_warning_at >= timedelta(seconds=30):
             _storage_diagnostic(f"全局日志存储不可用，暂存最近 2000 条事件：{self._last_error}")
@@ -657,7 +594,7 @@ class GlobalLogStore:
                 await self.append_async(*args, context=context, _generation=generation)
             except Exception as error:
                 self._deferred_dropped += 1
-                _storage_diagnostic(f"后台诊断事件写入失败：{_safe_text(error, limit=500)}")
+                _storage_diagnostic(f"后台诊断事件写入失败：{safe_text(error, limit=500)}")
             finally:
                 queue.task_done()
 
@@ -785,6 +722,36 @@ class GlobalLogStore:
         """
         return await asyncio.to_thread(self.append, *args, **kwargs)
 
+    def _append_many_sync(self, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """批量写入：每条事件独立隔离 ``event_context``，失败按条隔离不中断整批。"""
+        written: list[dict[str, Any]] = []
+        for item in entries:
+            token = event_context.set({})
+            try:
+                event = self.append(
+                    item["level"],
+                    item.get("source") or "系统后台",
+                    item.get("category") or "请求阶段诊断",
+                    item["message"],
+                    context=item.get("context"),
+                    details=item.get("details"),
+                    client_timestamp=item.get("client_timestamp"),
+                    correlate=bool(item.get("correlate")),
+                )
+                if event:
+                    written.append(event)
+            except Exception:
+                logger.warning("批量写入全局日志失败: %s", item.get("category"), exc_info=True)
+            finally:
+                event_context.reset(token)
+        return written
+
+    async def append_many_async(self, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """批量异步写日志：一次线程池调度完成整批，保留逐条上下文隔离。"""
+        if not entries:
+            return []
+        return await asyncio.to_thread(self._append_many_sync, list(entries))
+
     def list_events(
         self,
         *,
@@ -853,7 +820,7 @@ class GlobalLogStore:
         predicate: Callable[[dict[str, Any]], bool] | None = None,
         request_id: str | None = None,
     ) -> tuple[list[dict[str, Any]], int, list[str]]:
-        search_key = _safe_text(search, limit=128).casefold() if search else ""
+        search_key = safe_text(search, limit=128).casefold() if search else ""
         if limit is not None:
             limit = max(1, min(int(limit), 2000))
         result: list[dict[str, Any]] = []

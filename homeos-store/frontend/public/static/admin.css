@@ -1388,26 +1388,6 @@ body {
 .admin-tab-pane[data-tone] .admin-grid__section::after {
   background: linear-gradient(90deg, var(--hb-tone-line), var(--a-line));
 }
-.admin-inline-msg {
-  margin: 0 0 10px;
-  padding: 8px 10px;
-  border: 1px solid var(--a-line);
-  border-radius: var(--hb-radius-sm);
-  color: var(--hb-muted);
-  background: rgba(var(--hb-sky-deep-rgb), 0.5);
-  font-size: var(--wk-fs-sm);
-  line-height: 1.5;
-}
-.admin-inline-msg.is-ok {
-  border-color: var(--hb-success-line);
-  color: var(--hb-success-text);
-  background: var(--hb-success-soft);
-}
-.admin-inline-msg.is-err {
-  border-color: rgba(var(--hb-alert-rgb), 0.32);
-  color: var(--hb-alert);
-  background: rgba(var(--hb-alert-rgb), 0.12);
-}
 
 /* 诊断条目：「通过 / 没测到」的结论由每条的 .is-ok / .is-warn 决定，
    但整段的边框与底纹跟着分区色调走，扫一眼就知道这一段的结论属于哪个分区。 */
@@ -2647,16 +2627,6 @@ body {
 }
 
 /* 启动占位 */
-.admin-boot {
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  color: var(--hb-ink-soft);
-}
 
 @keyframes admin-boot-spin {
   to { transform: rotate(360deg); }
@@ -2930,10 +2900,6 @@ body.hb-admin-body {
   flex-basis: 2px;
   background: var(--a-tint);
   opacity: 0.4;
-}
-
-.nav-group.open .nav-group__toggle::before {
-  opacity: 1;
 }
 
 .nav-group.open .nav-group__toggle {
@@ -3316,7 +3282,6 @@ body.hb-admin-body {
   font-size: var(--wk-fs-sm);
 }
 
-.hb-admin-body .admin-inline-msg,
 .hb-admin-body .confirm-dialog__impact {
   border-color: var(--wk-hairline);
   border-radius: var(--wk-radius-control);

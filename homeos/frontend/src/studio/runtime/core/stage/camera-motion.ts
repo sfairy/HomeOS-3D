@@ -146,45 +146,43 @@ export function advanceCameraMotionCore(deps: StageCameraMotionDeps, frameTimest
       deps.cameraMotionSnapshot.lastFrame ?? deps.cameraMotionSnapshot.started,
     )
   deps.cameraMotionSnapshot.firstFrame &&
-    ((deps.cameraMotionSnapshot.lastFrame = clampedFrameTimestamp), (deps.cameraMotionSnapshot.firstFrame = false)),
-    (deps.cameraMotionSnapshot.elapsed += Math.min(
-      50,
-      Math.max(0, clampedFrameTimestamp - (deps.cameraMotionSnapshot.lastFrame ?? clampedFrameTimestamp)),
-    )),
-    (deps.cameraMotionSnapshot.lastFrame = clampedFrameTimestamp)
+    ((deps.cameraMotionSnapshot.lastFrame = clampedFrameTimestamp), (deps.cameraMotionSnapshot.firstFrame = false))
+  deps.cameraMotionSnapshot.elapsed += Math.min(
+    50,
+    Math.max(0, clampedFrameTimestamp - (deps.cameraMotionSnapshot.lastFrame ?? clampedFrameTimestamp)),
+  )
+  deps.cameraMotionSnapshot.lastFrame = clampedFrameTimestamp
   const trackedCameraMotion = deps.cameraMotionSnapshot,
     elapsed = deps.cameraMotionSnapshot.elapsed,
     progress = deps.cameraMotionSnapshot.transition.progress(elapsed)
-  ;(deps.cameraMotionSnapshot.amount = progress),
-    (deps.focusInset =
-      deps.cameraMotionSnapshot.inset +
-      (deps.cameraMotionSnapshot.targetInset - deps.cameraMotionSnapshot.inset) * progress)
+  deps.cameraMotionSnapshot.amount = progress
+  deps.focusInset =
+    deps.cameraMotionSnapshot.inset +
+    (deps.cameraMotionSnapshot.targetInset - deps.cameraMotionSnapshot.inset) * progress
   const sample = deps.cameraMotionSnapshot.transition.sample(elapsed)
-  deps.cameraMotionSnapshot.owner === 'floor' && deps.mountOptions.advanceFloorTransition?.(progress, sample),
-    deps.mountOptions.applyCameraFrame
-      ? deps.mountOptions.applyCameraFrame(sample, progress, deps.focusInset)
-      : (deps.mountOptions.applyCameraPose(sample, progress), deps.mountOptions.setFocusViewport(deps.focusInset)),
-    deps.cameraMotionSnapshot.owner === 'floor' &&
-      progress >= 0.9 &&
-      !deps.cameraMotionSnapshot.presentationRevealed &&
-      ((deps.cameraMotionSnapshot.presentationRevealed = true), deps.refreshStageUi()),
-    deps.cameraMotionSnapshot.owner === 'floor' &&
-      progress >= 0.9 &&
-      !deps.cameraMotionSnapshot.markersRevealed &&
-      ((deps.cameraMotionSnapshot.markersRevealed = true),
-      deps.syncStageVisibility(),
-      deps.renderMarkerPositions(true)),
-    deps.cameraMotionSnapshot.owner === 'focus' &&
-      !deps.cameraMotionSnapshot.focused &&
-      progress >= 0.99 &&
-      deps.exitFollowMode(),
-    deps.cameraMotionSnapshot.transition.settled(elapsed) &&
-      deps.cameraMotionSnapshot === trackedCameraMotion &&
-      ((deps.cameraMotionSnapshot = null),
-      deps.mountOptions.endCameraMotion(),
-      syncCameraInteractionCore(deps),
-      trackedCameraMotion.done?.(),
-      deps.syncAvailability())
+  deps.cameraMotionSnapshot.owner === 'floor' && deps.mountOptions.advanceFloorTransition?.(progress, sample)
+  deps.mountOptions.applyCameraFrame
+    ? deps.mountOptions.applyCameraFrame(sample, progress, deps.focusInset)
+    : (deps.mountOptions.applyCameraPose(sample, progress), deps.mountOptions.setFocusViewport(deps.focusInset))
+  deps.cameraMotionSnapshot.owner === 'floor' &&
+    progress >= 0.9 &&
+    !deps.cameraMotionSnapshot.presentationRevealed &&
+    ((deps.cameraMotionSnapshot.presentationRevealed = true), deps.refreshStageUi())
+  deps.cameraMotionSnapshot.owner === 'floor' &&
+    progress >= 0.9 &&
+    !deps.cameraMotionSnapshot.markersRevealed &&
+    ((deps.cameraMotionSnapshot.markersRevealed = true), deps.syncStageVisibility(), deps.renderMarkerPositions(true))
+  deps.cameraMotionSnapshot.owner === 'focus' &&
+    !deps.cameraMotionSnapshot.focused &&
+    progress >= 0.99 &&
+    deps.exitFollowMode()
+  deps.cameraMotionSnapshot.transition.settled(elapsed) &&
+    deps.cameraMotionSnapshot === trackedCameraMotion &&
+    ((deps.cameraMotionSnapshot = null),
+    deps.mountOptions.endCameraMotion(),
+    syncCameraInteractionCore(deps),
+    trackedCameraMotion.done?.(),
+    deps.syncAvailability())
 }
 
 export function exitFocusModeCore(
@@ -214,37 +212,37 @@ export function exitFocusModeCore(
   const hasLightEffectPreview = !!deps.lightEditPreview
   deps.lightEditPreview = null
   const hasEditFocus = !!(deps.panelDisplayMode && deps.isEditing)
-  ;(deps.hasPendingStageRefresh = !!(
+  deps.hasPendingStageRefresh = !!(
     deps.idleReturnCamera &&
     !deps.isEditing &&
     deps.panelDisplayMode !== 'panel' &&
     exitOptions.immediate !== true &&
     !exitOptions.preserveCamera
-  )),
-    (deps.focusedItemId = ''),
-    (deps.panelDisplayMode = ''),
-    deps.restoreFocusWithin(deps.lightPanelSection),
-    deps.lightPanelSection.classList.remove('is-open'),
-    deps.lightPanelSection.setAttribute('inert', ''),
-    deps.syncPanelChrome(),
+  )
+  deps.focusedItemId = ''
+  deps.panelDisplayMode = ''
+  deps.restoreFocusWithin(deps.lightPanelSection)
+  deps.lightPanelSection.classList.remove('is-open')
+  deps.lightPanelSection.setAttribute('inert', '')
+  deps.syncPanelChrome()
+  postHostMessage({
+    type: 'focus-state',
+    active: false,
+  })
+  exitOptions.preserveCamera
+    ? ((deps.cameraMotionSnapshot = null), (deps.idleReturnCamera = null), deps.mountOptions.setOrbitPivot(null))
+    : deps.idleReturnCamera &&
+      deps.startCameraMotion(deps.idleReturnCamera, false, exitOptions.immediate === true, () => {
+        ;(deps.idleReturnCamera = null), deps.mountOptions.setOrbitPivot(null)
+      })
+  deps.syncAvailability()
+  hasEditFocus &&
     postHostMessage({
-      type: 'focus-state',
-      active: false,
-    }),
-    exitOptions.preserveCamera
-      ? ((deps.cameraMotionSnapshot = null), (deps.idleReturnCamera = null), deps.mountOptions.setOrbitPivot(null))
-      : deps.idleReturnCamera &&
-        deps.startCameraMotion(deps.idleReturnCamera, false, exitOptions.immediate === true, () => {
-          ;(deps.idleReturnCamera = null), deps.mountOptions.setOrbitPivot(null)
-        }),
-    deps.syncAvailability(),
-    hasEditFocus &&
-      postHostMessage({
-        type: 'edit',
-        action: 'focus-exited',
-      }),
-    hasLightEffectPreview && deps.applyLightStates(),
-    syncCameraInteractionCore(deps)
+      type: 'edit',
+      action: 'focus-exited',
+    })
+  hasLightEffectPreview && deps.applyLightStates()
+  syncCameraInteractionCore(deps)
 }
 
 /** 车辆聚焦时是否需要为竖屏弹窗让位：车辆、非「仅聚焦」、弹窗无自定义锚点、画布竖屏。与上游 `_0x…` 的三段判断一致，缺一段都会让车被弹窗压住或让偏移白做。 */
@@ -279,15 +277,15 @@ export function focusMarkerByIdCore(
   if (!targetMarkerItem) return
   const isCameraEditMode = focusMode === 'edit'
   const applyFocusChrome = () => {
-    ;(deps.focusedItemId = targetMarkerId),
-      (deps.panelDisplayMode = focusMode),
-      (deps.controlErrorElement.textContent = ''),
-      deps.isEditing || !deps.isPanelDeviceKind(targetMarkerItem) || targetMarkerItem.clickAction !== 'focus'
-        ? (deps.lightPanelSection.removeAttribute('inert'), deps.lightPanelSection.classList.add('is-open'))
-        : (deps.lightPanelSection.setAttribute('inert', ''), deps.lightPanelSection.classList.remove('is-open')),
-      deps.mountOptions.setOrbitPivot(null),
-      deps.syncPanelChrome(),
-      deps.updateDevicePanel()
+    deps.focusedItemId = targetMarkerId
+    deps.panelDisplayMode = focusMode
+    deps.controlErrorElement.textContent = ''
+    deps.isEditing || !deps.isPanelDeviceKind(targetMarkerItem) || targetMarkerItem.clickAction !== 'focus'
+      ? (deps.lightPanelSection.removeAttribute('inert'), deps.lightPanelSection.classList.add('is-open'))
+      : (deps.lightPanelSection.setAttribute('inert', ''), deps.lightPanelSection.classList.remove('is-open'))
+    deps.mountOptions.setOrbitPivot(null)
+    deps.syncPanelChrome()
+    deps.updateDevicePanel()
   }
   // 「弹窗位置」调整只是打开 DOM 弹层并编辑其摆放，不依赖 3D 模型存在：
   // 模型缺失/未同步（如尚未分配模型的 NAS）时也必须能进入 panel 态，否则
@@ -295,7 +293,8 @@ export function focusMarkerByIdCore(
   if (targetMarkerItem.modelAvailable === false && !isCameraEditMode && focusMode !== 'panel') return
   if (targetMarkerItem.modelAvailable === false) {
     deps.idleReturnCamera ||= deps.mountOptions.cameraState(true)
-    applyFocusChrome(), syncCameraInteractionCore(deps)
+    applyFocusChrome()
+    syncCameraInteractionCore(deps)
     if (focusMode !== 'panel') return
     deps.syncAvailability()
     postHostMessage({
@@ -328,23 +327,23 @@ export function focusMarkerByIdCore(
     ;(deps.idleReturnCamera || deps.cameraMotionSnapshot) &&
       exitFocusModeCore(deps, {
         immediate: true,
-      }),
-      (deps.focusedItemId = targetMarkerId),
-      (deps.panelDisplayMode = 'panel'),
-      (deps.controlErrorElement.textContent = ''),
-      deps.lightPanelSection.removeAttribute('inert'),
-      deps.lightPanelSection.classList.add('is-open'),
-      deps.syncPanelChrome(),
-      deps.updateDevicePanel(),
-      syncCameraInteractionCore(deps),
-      deps.syncAvailability(),
-      postHostMessage({
-        type: 'focus-state',
-        active: false,
-        panelOpen: true,
-        id: targetMarkerId,
-      }),
-      deps.handleMarkerActivate(targetMarkerItem)
+      })
+    deps.focusedItemId = targetMarkerId
+    deps.panelDisplayMode = 'panel'
+    deps.controlErrorElement.textContent = ''
+    deps.lightPanelSection.removeAttribute('inert')
+    deps.lightPanelSection.classList.add('is-open')
+    deps.syncPanelChrome()
+    deps.updateDevicePanel()
+    syncCameraInteractionCore(deps)
+    deps.syncAvailability()
+    postHostMessage({
+      type: 'focus-state',
+      active: false,
+      panelOpen: true,
+      id: targetMarkerId,
+    })
+    deps.handleMarkerActivate(targetMarkerItem)
     return
   }
   deps.idleReturnCamera ||= deps.mountOptions.cameraState(true)
@@ -363,7 +362,8 @@ export function focusMarkerByIdCore(
   if (!focusWorldPoint) {
     if (!isCameraEditMode) return
     deps.idleReturnCamera ||= deps.mountOptions.cameraState(true)
-    applyFocusChrome(), syncCameraInteractionCore(deps)
+    applyFocusChrome()
+    syncCameraInteractionCore(deps)
     return
   }
   applyFocusChrome()
@@ -395,10 +395,10 @@ export function focusMarkerByIdCore(
       type: 'focus-state',
       active: true,
       id: targetMarkerId,
-    }),
-    deps.startCameraMotion(focusCamera, true, isImmediate, () => {}),
-    (targetMarkerItem.deviceKind === 'camera' || targetMarkerItem.deviceKind === 'vacuum') &&
-      deps.handleMarkerActivate(targetMarkerItem)
+    })
+  deps.startCameraMotion(focusCamera, true, isImmediate, () => {})
+  ;(targetMarkerItem.deviceKind === 'camera' || targetMarkerItem.deviceKind === 'vacuum') &&
+    deps.handleMarkerActivate(targetMarkerItem)
 }
 
 export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerId: any, isShortcut = false) {
@@ -416,14 +416,14 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
     return
   const markerClickAction = activatedMarkerItem.clickAction || 'focus'
   if (deps.isEditing) {
-    ;(deps.text = activatedMarkerId),
-      postHostMessage({
-        type: 'edit',
-        action: 'select',
-        // 编辑器的选中项按文档裸 id 查条目：「设备」大类的标记 id 带 `<deviceKind>:` 前缀，原样发出去面板找不到条目，表现为「点 3D 标签没选中设备」。
-        id: documentIdOf(activatedMarkerItem),
-      }),
-      deps.syncMarkers()
+    deps.text = activatedMarkerId
+    postHostMessage({
+      type: 'edit',
+      action: 'select',
+      // 编辑器的选中项按文档裸 id 查条目：「设备」大类的标记 id 带 `<deviceKind>:` 前缀，原样发出去面板找不到条目，表现为「点 3D 标签没选中设备」。
+      id: documentIdOf(activatedMarkerItem),
+    })
+    deps.syncMarkers()
     return
   }
   if (activatedMarkerItem.isLightCombination) {
@@ -443,14 +443,14 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
       roomMarkerElement &&
         ((roomMarkerElement.disabled = false), (roomMarkerElement.title = '请求超时，请检查设备状态'))
     }, 14000)
-    deps.vacuumOverlayByKey.set(activatedMarkerId, roomTimeoutHandle),
-      deps.map.get(activatedMarkerId) && (deps.map.get(activatedMarkerId).disabled = true),
-      postHostMessage({
-        type: 'vacuum-room',
-        id: activatedMarkerId,
-        vacuumId: activatedMarkerItem.vacuumId,
-        shortcutId: activatedMarkerItem.shortcutId,
-      })
+    deps.vacuumOverlayByKey.set(activatedMarkerId, roomTimeoutHandle)
+    deps.map.get(activatedMarkerId) && (deps.map.get(activatedMarkerId).disabled = true)
+    postHostMessage({
+      type: 'vacuum-room',
+      id: activatedMarkerId,
+      vacuumId: activatedMarkerItem.vacuumId,
+      shortcutId: activatedMarkerItem.shortcutId,
+    })
     return
   }
   const isTurnOnAction = ['turn-on', 'turn-on-focus', 'turn-on-panel'].includes(markerClickAction),
@@ -462,9 +462,9 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
     reportMarkerError = (markerError: any) => {
       if (deps.isControlBusy) return
       const roomMarkerElementRef = deps.map.get(activatedMarkerId)
-      roomMarkerElementRef && (roomMarkerElementRef.title = markerError.message),
-        deps.focusedItemId === activatedMarkerId &&
-          ((deps.controlErrorElement.textContent = markerError.message), deps.updateDevicePanel())
+      roomMarkerElementRef && (roomMarkerElementRef.title = markerError.message)
+      deps.focusedItemId === activatedMarkerId &&
+        ((deps.controlErrorElement.textContent = markerError.message), deps.updateDevicePanel())
     }
   if (isMediaDeviceKind(activatedMarkerItem.deviceKind) && isTurnOnAction) {
     if (!deps.isControlReady) return
@@ -523,8 +523,8 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
         )
           try {
             const coverControlCommand = coverControl(coverCommandState, coverServiceName, undefined)
-            commandedEntityIdSet.add(coverCommandItem.entityId),
-              deps.coverPanelOptions.onControl(coverControlCommand, coverCommandItem).catch(reportMarkerError)
+            commandedEntityIdSet.add(coverCommandItem.entityId)
+            deps.coverPanelOptions.onControl(coverControlCommand, coverCommandItem).catch(reportMarkerError)
           } catch (coverCommandError: any) {
             reportMarkerError(coverCommandError)
           }
@@ -554,21 +554,21 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
         state: markerClimateState,
         states: deps.deviceStates,
         editing: deps.isEditing || !deps.isControlReady || !activatedMarkerItem.modelAvailable,
-      }),
-        deps.climatePanel.power?.({
-          toggle: true,
-        })
+      })
+      deps.climatePanel.power?.({
+        toggle: true,
+      })
       return
     }
     ;(markerClickAction === 'turn-on-focus' &&
       deps.focusedItemId === activatedMarkerId &&
       deps.panelDisplayMode === 'runtime') ||
-      focusMarkerByIdCore(deps, activatedMarkerId, markerClickAction === 'turn-on-panel' ? 'panel' : 'runtime'),
-      markerClickAction !== 'focus' &&
-        deps.focusedItemId === activatedMarkerId &&
-        deps.climatePanel.power?.({
-          toggle: false,
-        })
+      focusMarkerByIdCore(deps, activatedMarkerId, markerClickAction === 'turn-on-panel' ? 'panel' : 'runtime')
+    markerClickAction !== 'focus' &&
+      deps.focusedItemId === activatedMarkerId &&
+      deps.climatePanel.power?.({
+        toggle: false,
+      })
     return
   }
   const markerLightState = deps.readLightState(activatedMarkerItem.entityId)
@@ -585,45 +585,46 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
     return
   }
   if (markerClickAction === 'turn-on-panel') {
-    focusMarkerByIdCore(deps, activatedMarkerId, 'panel'),
-      markerLightState.available && !markerLightState.on && deps.sendLightCommand('power', true, activatedMarkerItem)
+    focusMarkerByIdCore(deps, activatedMarkerId, 'panel')
+    markerLightState.available && !markerLightState.on && deps.sendLightCommand('power', true, activatedMarkerItem)
     return
   }
   ;(markerClickAction === 'turn-on-focus' &&
     deps.focusedItemId === activatedMarkerId &&
     deps.panelDisplayMode === 'runtime') ||
-    focusMarkerByIdCore(deps, activatedMarkerId),
-    deps.focusedItemId === activatedMarkerId &&
-      deps.panelDisplayMode === 'runtime' &&
-      markerClickAction === 'turn-on-focus' &&
-      markerLightState.available &&
-      !markerLightState.on &&
-      deps.sendLightCommand('power', true)
+    focusMarkerByIdCore(deps, activatedMarkerId)
+  deps.focusedItemId === activatedMarkerId &&
+    deps.panelDisplayMode === 'runtime' &&
+    markerClickAction === 'turn-on-focus' &&
+    markerLightState.available &&
+    !markerLightState.on &&
+    deps.sendLightCommand('power', true)
 }
 
 export function beginMarkerDragCore(deps: StageCameraMotionDeps, dragStartEvent: any, dragMarkerId: any) {
   if (!deps.isEditing || deps.panelDisplayMode || dragStartEvent.button !== 0) return
-  dragStartEvent.preventDefault(), dragStartEvent.stopPropagation()
+  dragStartEvent.preventDefault()
+  dragStartEvent.stopPropagation()
   const dragMarkerItem = deps.findBindingById(dragMarkerId)
   if (!dragMarkerItem) return
   if (dragMarkerItem.deviceKind === 'presence') {
-    ;(deps.text = dragMarkerId),
-      deps.refreshStageUi(),
-      postHostMessage({
-        type: 'edit',
-        action: 'select',
-        // 编辑器只认文档裸 id（见 `documentIdOf`）；带前缀时选中项落空。
-        id: documentIdOf(dragMarkerItem),
-      })
-    return
-  }
-  ;(deps.text = dragMarkerId),
-    deps.refreshStageUi(),
+    deps.text = dragMarkerId
+    deps.refreshStageUi()
     postHostMessage({
       type: 'edit',
       action: 'select',
+      // 编辑器只认文档裸 id（见 `documentIdOf`）；带前缀时选中项落空。
       id: documentIdOf(dragMarkerItem),
     })
+    return
+  }
+  deps.text = dragMarkerId
+  deps.refreshStageUi()
+  postHostMessage({
+    type: 'edit',
+    action: 'select',
+    id: documentIdOf(dragMarkerItem),
+  })
   const isFixedAlarmDrag = dragMarkerItem.securityAlarm === true && dragMarkerItem.positionMode === 'fixed',
     clampFixedPercent = (fixedValue: unknown) => {
       const numericValue = Number(fixedValue)
@@ -633,7 +634,7 @@ export function beginMarkerDragCore(deps: StageCameraMotionDeps, dragStartEvent:
       ? { x: clampFixedPercent(dragMarkerItem.fixedX), y: clampFixedPercent(dragMarkerItem.fixedY) }
       : null,
     dragStartFloorPoint = deps.screenPointToFloor(dragStartEvent, dragMarkerItem)
-  ;(deps.activePointerDrag = {
+  deps.activePointerDrag = {
     id: dragMarkerId,
     pointerId: dragStartEvent.pointerId,
     clientX: dragStartEvent.clientX,
@@ -662,9 +663,9 @@ export function beginMarkerDragCore(deps: StageCameraMotionDeps, dragStartEvent:
             y: 0,
           },
     moved: false,
-  }),
-    dragStartEvent.currentTarget.setPointerCapture(dragStartEvent.pointerId),
-    (deps.mountOptions.controls.enabled = false)
+  }
+  dragStartEvent.currentTarget.setPointerCapture(dragStartEvent.pointerId)
+  deps.mountOptions.controls.enabled = false
 }
 
 export function endMarkerDragCore(deps: StageCameraMotionDeps, dragEndEvent: any) {
@@ -736,17 +737,19 @@ export function endMarkerDragCore(deps: StageCameraMotionDeps, dragEndEvent: any
               }
       if (draggedMarkerItem.deviceKind === 'smallcar') {
         const smallcarSceneItem = deps.stageModelIndex.item(draggedMarkerItem.floorId, draggedMarkerItem.modelId)
-        ;(nextMarkerPosition.x -= smallcarSceneItem?.x ?? 0), (nextMarkerPosition.y -= smallcarSceneItem?.y ?? 0)
+        nextMarkerPosition.x -= smallcarSceneItem?.x ?? 0
+        nextMarkerPosition.y -= smallcarSceneItem?.y ?? 0
       }
-      draggedTargetEntry && Object.assign(draggedTargetEntry, nextMarkerPosition),
-        postHostMessage({
-          type: 'edit',
-          action: 'position',
-          // 同上：坐标回写按文档裸 id 找条目，带前缀时编辑器找不到 → 拖完位置不保存。
-          id: documentIdOf(draggedMarkerItem),
-          ...nextMarkerPosition,
-        })
+      draggedTargetEntry && Object.assign(draggedTargetEntry, nextMarkerPosition)
+      postHostMessage({
+        type: 'edit',
+        action: 'position',
+        // 同上：坐标回写按文档裸 id 找条目，带前缀时编辑器找不到 → 拖完位置不保存。
+        id: documentIdOf(draggedMarkerItem),
+        ...nextMarkerPosition,
+      })
     }
-    ;(deps.activePointerDrag = null), syncCameraInteractionCore(deps)
+    deps.activePointerDrag = null
+    syncCameraInteractionCore(deps)
   }
 }

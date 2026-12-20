@@ -121,6 +121,14 @@ const INTENTIONAL_DUPLICATES = new Map([
     '.i3d-floor-entry-dialog',
     '`app.css` 服务 2D 壳（弹窗挂在 2D body），`runtime.css` 随 3D 编辑器模块加载；两张表各自都要能单独给出正确宽度',
   ],
+  [
+    '.hb-interaction3d-runtime.is-ready .i3d-frame',
+    '配置弹窗（config-editor / security-editor / range-dialog）只加载 runtime.css，不加载 viewport-transition.css；缺了这条 .i3d-frame 会永远 opacity:0，画面渲染了也看不见。viewport-transition.css 的同体规则必须共存',
+  ],
+  [
+    '.hb-interaction3d-runtime.is-ready.is-handoff-reveal .i3d-frame',
+    '同上：handoff 揭示过渡的时长规则也必须随 runtime.css 单独可用，不能依赖 viewport-transition.css',
+  ],
 ])
 
 /** @type {import('./audit-lib.mjs').Issue[]} */

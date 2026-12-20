@@ -19,7 +19,7 @@ from typing import Any
 from sqlalchemy import func, select
 
 from .units import unit_for_entity
-from ..client_power.energy_meter import (
+from ..contracts.energy_meter import (
     business_day_key,
     business_hour_key,
     business_month_key,
@@ -28,7 +28,7 @@ from ..client_power.energy_meter import (
     is_meter_reset,
     reading_kwh_or_none,
 )
-from ..logs.event_log_tier import is_energy_meter_state
+from ..contracts.event_log import is_energy_meter_state
 from ...platform.core.db.models import (
     EnergyCandidateEntity,
     EnergyUsageDaily,

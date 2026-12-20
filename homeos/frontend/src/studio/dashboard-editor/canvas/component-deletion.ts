@@ -1,5 +1,5 @@
 /* 控件删除：确认后从文档移除，并把被删控件剔出当前选择。 */
-import type { ComponentEditingDeps } from './component-editing'
+import type { ComponentEditingDeps } from './types'
 import { findComponent } from '../component-tree'
 import { componentLabel, removeComponent } from '../editor'
 import { confirmAction } from '../../shared/ui'

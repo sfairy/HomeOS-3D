@@ -28,6 +28,8 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from ..dependencies import DatabaseSession, LicensedUser
+from ..domains.interaction3d.access import require_access as require_interaction3d_access
+from ..domains.interaction3d.scene_io import load_scene_document
 from ..domains.studio3d import diagram_previews, export_service, service
 from ..domains.studio3d.cleanup import is_template_scene
 from ..domains.studio3d.model_glb import (
@@ -47,8 +49,6 @@ from ..domains.studio3d.models import (
 )
 from ..domains.studio3d.projects.schema import Project
 from ..domains.studio3d.schemas import Studio3DDraftUpdate, StudioLightRangesUpdate
-from ..domains.interaction3d.access import require_access as require_interaction3d_access
-from ..domains.interaction3d.scene_io import load_scene_document
 from ..panel.asset_refs import studio_asset_ids
 from ..platform.core.http.diagnostics import ResourceHTTPError, log_operation
 from ..platform.core.http.errors import BusinessException, ErrorCode, api_error
@@ -263,7 +263,7 @@ async def save_studio3d_export(request: Request, database: DatabaseSession, _use
             await asyncio.to_thread(os.fsync, sink.fileno())
         finally:
             await asyncio.to_thread(sink.close)
-        temporary_archive.chmod(0o600)
+        await asyncio.to_thread(temporary_archive.chmod, 0o600)
         if written == 0:
             raise HTTPException(422, "导出 ZIP 为空。")
         entries = await run_in_threadpool(export_service.validate_archive, temporary_archive)
@@ -272,8 +272,8 @@ async def save_studio3d_export(request: Request, database: DatabaseSession, _use
             export_service.store_export_package, request, name, overwrite, temporary_archive, entries
         )
     finally:
-        if temporary_archive.exists():
-            temporary_archive.unlink()
+        if await asyncio.to_thread(temporary_archive.exists):
+            await asyncio.to_thread(temporary_archive.unlink)
 
 
 @router.post("/exports/previews/webp-fallback", status_code=status.HTTP_201_CREATED, response_model=None)
@@ -289,7 +289,7 @@ async def stage_studio3d_previews(request: Request, database: DatabaseSession, _
         raise BusinessException(
             ErrorCode.VALIDATION_FAILED, api_error("STUDIO3D_PREVIEW_PROJECT_REQUIRED"), 422
         )
-    project = database.get(Project, project_id)
+    project = await asyncio.to_thread(database.get, Project, project_id)
     if project is None:
         raise BusinessException(ErrorCode.NOT_FOUND, api_error("STUDIO3D_PREVIEW_PROJECT_NOT_FOUND"), 404)
     name = export_service.folder_name(request)
@@ -314,13 +314,13 @@ async def stage_studio3d_previews(request: Request, database: DatabaseSession, _
             await asyncio.to_thread(os.fsync, sink.fileno())
         finally:
             await asyncio.to_thread(sink.close)
-        temporary_archive.chmod(0o600)
+        await asyncio.to_thread(temporary_archive.chmod, 0o600)
         if written == 0:
             raise HTTPException(422, "导出 ZIP 为空。")
         entries = await run_in_threadpool(export_service.validate_archive, temporary_archive)
         root = request.app.state.settings.studio3d_exports_dir
         staging = root / f".preview-staging-{uuid4().hex}"
-        staging.mkdir(mode=0o700)
+        await asyncio.to_thread(staging.mkdir, mode=0o700)
 
         def _stage() -> tuple[str, list[str]]:
             try:
@@ -351,8 +351,8 @@ async def stage_studio3d_previews(request: Request, database: DatabaseSession, _
             "images": images,
         }
     finally:
-        if temporary_archive.exists():
-            temporary_archive.unlink()
+        if await asyncio.to_thread(temporary_archive.exists):
+            await asyncio.to_thread(temporary_archive.unlink)
 
 
 @router.get("/exports/previews/{token}/{filename}", response_model=None)
@@ -568,8 +568,8 @@ async def upload_studio3d_model(request: Request, _user: LicensedUser) -> dict:
         payload = await asyncio.to_thread(temporary.read_bytes)
         summary = validate_glb(payload, max_bytes=MAX_STUDIO3D_MODEL_BYTES)
         asset_id = uuid4().hex
-        record = library.store(asset_id, name, payload)
-        request.app.state.global_log.append(
+        record = await asyncio.to_thread(library.store, asset_id, name, payload)
+        await request.app.state.global_log.append_async(
             "success",
             "3D户型图编辑器",
             "配置",
@@ -584,8 +584,8 @@ async def upload_studio3d_model(request: Request, _user: LicensedUser) -> dict:
         )
         return record.as_payload()
     finally:
-        if temporary.exists():
-            temporary.unlink()
+        if await asyncio.to_thread(temporary.exists):
+            await asyncio.to_thread(temporary.unlink)
 
 
 @router.delete("/models/{asset_id}", status_code=status.HTTP_204_NO_CONTENT)

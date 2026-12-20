@@ -52,7 +52,8 @@ class ConfigDiagnosticsRequest(BaseModel):
     properties: dict[str, Any] = Field(default_factory=dict)
 
 
-# 路由本身在 `studio_additions.py`（鉴权在路由层，校验纯函数留在这里）。为什么不在本模块挂路由：本模块依赖 `config`（保存路径要复用 `configured_validate_config`），而 `access` 又依赖 `config`；路由需要 `require_access`，于是`access ↔ config ↔ config_diagnostics` 成环。
+# 路由在 `api/interaction3d_studio.py`（鉴权在路由层，校验纯函数留在这里）。
+# 本模块是配置校验与诊断的唯一实现，`config.py` 仅薄转发；`access.py` 单向依赖本模块，不再保留旧版 `access ↔ config ↔ config_diagnostics` 环。
 
 #: 分区清单：(报告里的 scope 名, 校验函数)。顺序即报错优先级。
 CONFIG_SECTIONS: tuple[tuple[str, Callable[[ValidationContext, dict], None]], ...] = (

@@ -27,6 +27,7 @@ from .api.payments import alipay as alipay_api
 from .api.payments import license as license_api
 from .api.payments import wechat as wechat_api
 from .api.store import routes as store_api
+from .commerce.site_settings import get_setting
 from .config import PROJECT_ROOT, StoreSettings, _warn_order_ttl_against_qr, load_settings
 from .core.bootstrap import ensure_default_products, ensure_default_settings
 from .core.console_log import configure_console_logging
@@ -42,7 +43,6 @@ from .licensing.crypto import (
     as_naive_utc,
 )
 from .licensing.service import LicenseAuthority
-from .ops.site_settings import get_setting
 from .payments import resolve_provider
 from .payments.channels import enabled_channel_names
 from .payments.sweeper import (

@@ -48,10 +48,10 @@ function createMistPlume(THREE: any) {
     for (let sampleIndex = 0; sampleIndex <= 40; sampleIndex++) {
       const sampleRatio = sampleIndex / 40
       for (const sideSign of [-1, 1]) {
-        positionValues.push(layerOffsets[layerIndex] * 0.003 * sampleRatio, sampleRatio, 0),
-          uvValues.push((sideSign + 1) / 2, sampleRatio),
-          sideValues.push(sideSign),
-          phaseValues.push(layerIndex * 0.47)
+        positionValues.push(layerOffsets[layerIndex] * 0.003 * sampleRatio, sampleRatio, 0)
+        uvValues.push((sideSign + 1) / 2, sampleRatio)
+        sideValues.push(sideSign)
+        phaseValues.push(layerIndex * 0.47)
       }
       if (sampleIndex < 40) {
         const baseIndex = layerStartVertex + sampleIndex * 2
@@ -61,11 +61,11 @@ function createMistPlume(THREE: any) {
   }
 
   const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positionValues, 3)),
-    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvValues, 2)),
-    geometry.setAttribute('mistSide', new THREE.Float32BufferAttribute(sideValues, 1)),
-    geometry.setAttribute('mistPhase', new THREE.Float32BufferAttribute(phaseValues, 1)),
-    geometry.setIndex(indexValues)
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positionValues, 3))
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvValues, 2))
+  geometry.setAttribute('mistSide', new THREE.Float32BufferAttribute(sideValues, 1))
+  geometry.setAttribute('mistPhase', new THREE.Float32BufferAttribute(phaseValues, 1))
+  geometry.setIndex(indexValues)
 
   const uniforms = {
     mistTime: { value: 0 },
@@ -102,15 +102,15 @@ function createMistPlume(THREE: any) {
   })
 
   const mesh = new THREE.Mesh(geometry, material)
-  ;(mesh.name = 'device-mist'),
-    (mesh.visible = false),
-    (mesh.frustumCulled = false),
-    Object.assign(mesh.userData, {
-      environmentEffect: true,
-      deviceMist: true,
-      disableContactShadow: true,
-    }),
-    (mesh.raycast = () => {})
+  mesh.name = 'device-mist'
+  mesh.visible = false
+  mesh.frustumCulled = false
+  Object.assign(mesh.userData, {
+    environmentEffect: true,
+    deviceMist: true,
+    disableContactShadow: true,
+  })
+  mesh.raycast = () => {}
 
   let isRunning = false,
     isDisposed = false
@@ -118,12 +118,13 @@ function createMistPlume(THREE: any) {
     mesh,
     configure(requestedRunning: boolean, mistHeight = 0.42, visibleLayers = 7, mistOpacity = 1, mistContrast = 0.35) {
       if (isDisposed) return
-      isRunning !== requestedRunning && (uniforms.mistTime.value = 0), (isRunning = requestedRunning)
-      ;(mesh.visible = requestedRunning),
-        (uniforms.mistHeight.value = mistHeight),
-        (uniforms.mistOpacity.value = mistOpacity),
-        (uniforms.mistContrast.value = mistContrast),
-        geometry.setDrawRange(0, visibleLayers * 40 * 6)
+      isRunning !== requestedRunning && (uniforms.mistTime.value = 0)
+      isRunning = requestedRunning
+      mesh.visible = requestedRunning
+      uniforms.mistHeight.value = mistHeight
+      uniforms.mistOpacity.value = mistOpacity
+      uniforms.mistContrast.value = mistContrast
+      geometry.setDrawRange(0, visibleLayers * 40 * 6)
     },
     tick(elapsedSeconds: number) {
       if (isDisposed || !isRunning) return true
@@ -199,9 +200,9 @@ export function createDeviceMist({
       if (didFindOutlet || !Array.isArray(sceneNode.userData?.deviceMistOutlet)) return
       const outletPosition = new THREE.Vector3().fromArray(sceneNode.userData.deviceMistOutlet),
         outletMatrix = new THREE.Matrix4().multiplyMatrices(inverseModelMatrix, sceneNode.matrixWorld)
-      entryRecord.effect.mesh.position.copy(outletPosition.applyMatrix4(outletMatrix)),
-        entryRecord.effect.mesh.scale.setFromMatrixScale(outletMatrix),
-        (didFindOutlet = true)
+      entryRecord.effect.mesh.position.copy(outletPosition.applyMatrix4(outletMatrix))
+      entryRecord.effect.mesh.scale.setFromMatrixScale(outletMatrix)
+      didFindOutlet = true
     })
     return didFindOutlet
   }
@@ -211,9 +212,9 @@ export function createDeviceMist({
 
   /** 依据屏幕上的可见高度决定层数与节流，远景直接不画。 */
   function updateDetail(entryRecord: any, visibleLayers: number, opacity: number, delay: number) {
-    ;(entryRecord.detail.layers = visibleLayers),
-      (entryRecord.detail.opacity = opacity),
-      (entryRecord.detail.delay = delay)
+    entryRecord.detail.layers = visibleLayers
+    entryRecord.detail.opacity = opacity
+    entryRecord.detail.delay = delay
     return entryRecord.detail
   }
   function resolveDetail(entryRecord: any) {
@@ -221,9 +222,10 @@ export function createDeviceMist({
     const camera = getCamera?.(entryRecord.model)
     if (!camera) return updateDetail(entryRecord, 7, 1, 1000 / 30)
     const mistMesh = entryRecord.effect.mesh
-    mistMesh.updateWorldMatrix(true, false), camera.updateMatrixWorld(true)
-    headPosition.set(0, 0, 0).applyMatrix4(mistMesh.matrixWorld).project(camera),
-      topPosition.set(0, entryRecord.height, 0).applyMatrix4(mistMesh.matrixWorld).project(camera)
+    mistMesh.updateWorldMatrix(true, false)
+    camera.updateMatrixWorld(true)
+    headPosition.set(0, 0, 0).applyMatrix4(mistMesh.matrixWorld).project(camera)
+    topPosition.set(0, entryRecord.height, 0).applyMatrix4(mistMesh.matrixWorld).project(camera)
     const onScreenHeight = (Math.abs(topPosition.y - headPosition.y) * getViewportHeight()) / 2
     return !Number.isFinite(onScreenHeight) ||
       onScreenHeight < 6 ||
@@ -238,18 +240,19 @@ export function createDeviceMist({
   }
   function applyEntry(entryRecord: any) {
     if (!isAvailable || prefersReducedMotion() || !entryRecord.running) {
-      entryRecord.effect.configure(false, entryRecord.height), (entryRecord.lastTime = null)
+      entryRecord.effect.configure(false, entryRecord.height)
+      entryRecord.lastTime = null
       return
     }
-    resolveDetail(entryRecord),
-      entryRecord.effect.configure(
-        entryRecord.detail.layers > 0,
-        entryRecord.height,
-        entryRecord.detail.layers,
-        entryRecord.detail.opacity,
-        mistContrast,
-      ),
-      entryRecord.detail.layers || (entryRecord.lastTime = null)
+    resolveDetail(entryRecord)
+    entryRecord.effect.configure(
+      entryRecord.detail.layers > 0,
+      entryRecord.height,
+      entryRecord.detail.layers,
+      entryRecord.detail.opacity,
+      mistContrast,
+    )
+    entryRecord.detail.layers || (entryRecord.lastTime = null)
   }
   function refreshAll() {
     for (const entryRecord of plumeByKey.values()) applyEntry(entryRecord)
@@ -286,7 +289,9 @@ export function createDeviceMist({
         if (!model) continue
         let entryRecord = plumeByKey.get(bindingKey)
         if (entryRecord && entryRecord.model !== model) {
-          entryRecord.effect.dispose(), plumeByKey.delete(bindingKey), (entryRecord = null)
+          entryRecord.effect.dispose()
+          plumeByKey.delete(bindingKey)
+          entryRecord = null
         }
         if (entryRecord) {
           didSceneChange && placePlumeAtOutlet(entryRecord)
@@ -303,7 +308,9 @@ export function createDeviceMist({
             entryRecord.effect.dispose()
             continue
           }
-          model.add(entryRecord.effect.mesh), plumeByKey.set(bindingKey, entryRecord), (shouldRequestFrame = true)
+          model.add(entryRecord.effect.mesh)
+          plumeByKey.set(bindingKey, entryRecord)
+          shouldRequestFrame = true
         }
         liveKeySet.add(bindingKey)
         const shouldRun = enabled && deviceMistState(binding, states).running
@@ -352,9 +359,12 @@ export function createDeviceMist({
     },
     dispose() {
       if (isDisposed) return
-      ;(isDisposed = true), reducedMotionQuery?.removeEventListener?.('change', refreshAll)
+      isDisposed = true
+      reducedMotionQuery?.removeEventListener?.('change', refreshAll)
       for (const entryRecord of plumeByKey.values()) entryRecord.effect.dispose()
-      plumeByKey.clear(), modelsByKey.clear(), (rootObject = null)
+      plumeByKey.clear()
+      modelsByKey.clear()
+      rootObject = null
     },
   }
 }

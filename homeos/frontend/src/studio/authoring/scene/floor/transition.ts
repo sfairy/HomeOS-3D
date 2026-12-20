@@ -49,13 +49,14 @@ export function createFloorTransition({
       rootObject.updateMatrixWorld(true),
       captureFloorIds.map((floorId: any) => {
         const floorGroup = new three.Group()
-        ;(floorGroup.name = 'floor-transition-' + floorId),
-          (floorGroup.userData.floorId = floorGroup.userData.regionFloorId = floorId)
+        floorGroup.name = 'floor-transition-' + floorId
+        floorGroup.userData.floorId = floorGroup.userData.regionFloorId = floorId
         const sourceChildren = groupByFloorId
           ? rootObject.children.filter((matchedChild: any) => matchedChild.userData.floorId === floorId)
           : [...rootObject.children]
         // 先入根再刷新一次世界矩阵，随后用 add（保持局部变换）而不是 attach，让过渡组的初始帧与阴影/灯光快照落在同一个世界位置上。
-        rootObject.add(floorGroup), floorGroup.updateWorldMatrix(true, false)
+        rootObject.add(floorGroup)
+        floorGroup.updateWorldMatrix(true, false)
         for (const childObject of sourceChildren) floorGroup.add(childObject)
         const record = {
           id: floorId,
@@ -95,21 +96,21 @@ export function createFloorTransition({
               originalRenderOrder = sceneNode.renderOrder
             // 地面层整体压到渲染队列最前：`-1e8` 是「比任何常规 renderOrder 都靠前」的哨兵值，退出时必须写回原值，否则下一次过渡会在早已压低的序上继续叠加。
             isBackground && (sceneNode.renderOrder = -100000000 + originalRenderOrder)
-            ;(sceneNode.material = Array.isArray(originalMaterial)
+            sceneNode.material = Array.isArray(originalMaterial)
               ? originalMaterial.map(cloneGroundMaterial)
-              : cloneGroundMaterial(originalMaterial)),
-              record.ground.push({
-                node: sceneNode,
-                followsFloor: sceneNode.userData.exportRole === 'contact-shadow',
-                original: originalMaterial,
-                renderOrder: originalRenderOrder,
-                // 过渡期把 background/grid 的 transmission 关掉，退出时按原值恢复：不记这一组，墙面玻璃会在楼层切完以后一直是「不透射」的。
-                backgroundBeforeTransmission: isBackground
-                  ? originalMaterials.map((sourceMaterial) => sourceMaterial.transmission)
-                  : undefined,
-                materials: Array.isArray(sceneNode.material) ? sceneNode.material : [sceneNode.material],
-                opacity: originalMaterials.map((sourceMaterial) => sourceMaterial.opacity),
-              })
+              : cloneGroundMaterial(originalMaterial)
+            record.ground.push({
+              node: sceneNode,
+              followsFloor: sceneNode.userData.exportRole === 'contact-shadow',
+              original: originalMaterial,
+              renderOrder: originalRenderOrder,
+              // 过渡期把 background/grid 的 transmission 关掉，退出时按原值恢复：不记这一组，墙面玻璃会在楼层切完以后一直是「不透射」的。
+              backgroundBeforeTransmission: isBackground
+                ? originalMaterials.map((sourceMaterial) => sourceMaterial.transmission)
+                : undefined,
+              materials: Array.isArray(sceneNode.material) ? sceneNode.material : [sceneNode.material],
+              opacity: originalMaterials.map((sourceMaterial) => sourceMaterial.opacity),
+            })
           }),
           record
         )
@@ -121,7 +122,8 @@ export function createFloorTransition({
   }
   function restoreGroundMaterials(floorRecord: any) {
     for (const groundEntry of floorRecord.ground) {
-      ;(groundEntry.node.material = groundEntry.original), (groundEntry.node.renderOrder = groundEntry.renderOrder)
+      groundEntry.node.material = groundEntry.original
+      groundEntry.node.renderOrder = groundEntry.renderOrder
       const restoredMaterials = Array.isArray(groundEntry.original) ? groundEntry.original : [groundEntry.original]
       groundEntry.backgroundBeforeTransmission?.forEach((transmission: unknown, materialIndex: number) => {
         typeof transmission === 'number' && (restoredMaterials[materialIndex].transmission = transmission)
@@ -131,21 +133,25 @@ export function createFloorTransition({
     floorRecord.ground = []
   }
   function detachRecord(leavingRecord: any, shouldDispose = true) {
-    restoreGroundMaterials(leavingRecord),
-      leavingRecord.node.removeFromParent(),
-      !leavingRecord.transferred && !(shouldDispose && onRelease(leavingRecord)) && onDispose(leavingRecord.node)
+    restoreGroundMaterials(leavingRecord)
+    leavingRecord.node.removeFromParent()
+    !leavingRecord.transferred && !(shouldDispose && onRelease(leavingRecord)) && onDispose(leavingRecord.node)
   }
   function reuseRecord(cachedRecord: any, targetFrame: any) {
     restoreGroundMaterials(cachedRecord)
     const cachedChildren = [...cachedRecord.node.children]
     let reusedNode
-    if (cachedChildren.length === 1 && cachedChildren[0].userData.floorId === cachedRecord.id)
-      (reusedNode = cachedChildren[0]), cachedRecord.node.remove(reusedNode)
-    else {
-      ;(reusedNode = new three.Group()),
-        (reusedNode.name = 'floor-' + cachedRecord.id),
-        (reusedNode.userData.floorId = reusedNode.userData.regionFloorId = cachedRecord.id)
-      for (const cachedChild of cachedChildren) cachedRecord.node.remove(cachedChild), reusedNode.add(cachedChild)
+    if (cachedChildren.length === 1 && cachedChildren[0].userData.floorId === cachedRecord.id) {
+      reusedNode = cachedChildren[0]
+      cachedRecord.node.remove(reusedNode)
+    } else {
+      reusedNode = new three.Group()
+      reusedNode.name = 'floor-' + cachedRecord.id
+      reusedNode.userData.floorId = reusedNode.userData.regionFloorId = cachedRecord.id
+      for (const cachedChild of cachedChildren) {
+        cachedRecord.node.remove(cachedChild)
+        reusedNode.add(cachedChild)
+      }
     }
     return (
       reusedNode.applyMatrix4(targetFrame.clone().multiply(cachedRecord.baseFrame.clone().invert())),
@@ -160,8 +166,10 @@ export function createFloorTransition({
     const takenRecords = isTransitionActive
       ? activeRecords
       : captureFloors(takeFloorIds, resolveBaseFrame, takeGroupByFloorId)
-    for (const takenRecord of takenRecords)
-      (takenRecord.frame = computeRecordFrame(takenRecord)), takenRecord.node.removeFromParent()
+    for (const takenRecord of takenRecords) {
+      takenRecord.frame = computeRecordFrame(takenRecord)
+      takenRecord.node.removeFromParent()
+    }
     return (
       (activeRecords = []),
       (isTransitionActive = false),
@@ -195,8 +203,8 @@ export function createFloorTransition({
         !isScrollTransition && nextRecords.length > 1
           ? anchorRecord.frame.clone().multiply(focusRecord.baseFrame.clone().invert())
           : null
-    ;(assemblyState = handoffMatrix ? decomposeMatrix(handoffMatrix) : null),
-      assemblyState && (assemblyState.anchorId = focusRecord.id)
+    assemblyState = handoffMatrix ? decomposeMatrix(handoffMatrix) : null
+    assemblyState && (assemblyState.anchorId = focusRecord.id)
     const keptPreviousRecord = previousRecords.find((keptEntry: any) => keptEntry.keep) || previousRecords[0],
       orderIndexOf = (orderFloorId: any) => floorOrder.indexOf(orderFloorId),
       scrollAnchorRecord = previousRecords.find((scrollingEntry: any) =>
@@ -227,20 +235,20 @@ export function createFloorTransition({
         nextRecord.assemblyOffset !== null
           ? handoffMatrix.clone().multiply(new three.Matrix4().makeTranslation(0, nextRecord.assemblyOffset, 0))
           : recordFrame.clone().multiply(nextRecord.baseFrame.clone().invert())
-      ;(nextRecord.assemblyRelative = handoffMatrix
+      nextRecord.assemblyRelative = handoffMatrix
         ? decomposeMatrix(handoffMatrix.clone().invert().multiply(assemblyFrame))
-        : null),
-        assemblyFrame.decompose(nextRecord.node.position, nextRecord.node.quaternion, nextRecord.node.scale),
-        (nextRecord.scrollOffset = previousRecord?.scrollOffset),
-        (nextRecord.wasVisible = !!previousRecord),
-        (nextRecord.from = decomposeMatrix(assemblyFrame)),
-        (nextRecord.to = decomposeMatrix(new three.Matrix4())),
-        (nextRecord.keep = !isScrollTransition || nextRecord.id === focusRecord.id),
-        (nextRecord.node.userData.floorTransitionLeaving = !nextRecord.keep),
-        (nextRecord.groundFrom = previousRecord?.groundAlpha ?? 0),
-        (nextRecord.groundTo = nextRecord.keep ? 1 : 0),
-        activeRecords.push(nextRecord),
-        previousRecord && detachRecord(previousRecord, false)
+        : null
+      assemblyFrame.decompose(nextRecord.node.position, nextRecord.node.quaternion, nextRecord.node.scale)
+      nextRecord.scrollOffset = previousRecord?.scrollOffset
+      nextRecord.wasVisible = !!previousRecord
+      nextRecord.from = decomposeMatrix(assemblyFrame)
+      nextRecord.to = decomposeMatrix(new three.Matrix4())
+      nextRecord.keep = !isScrollTransition || nextRecord.id === focusRecord.id
+      nextRecord.node.userData.floorTransitionLeaving = !nextRecord.keep
+      nextRecord.groundFrom = previousRecord?.groundAlpha ?? 0
+      nextRecord.groundTo = nextRecord.keep ? 1 : 0
+      activeRecords.push(nextRecord)
+      previousRecord && detachRecord(previousRecord, false)
     }
     for (const restoredRecord of previousRecords) {
       if (nextById.has(restoredRecord.id)) continue
@@ -249,14 +257,14 @@ export function createFloorTransition({
         focusRecord.baseFrame,
         orderIndexOf(restoredRecord.id) - orderIndexOf(focusRecord.id),
       )
-      ;(restoredRecord.from = decomposeMatrix(restoredRecord.node.matrix)),
-        (restoredRecord.to = decomposeMatrix(restoredFrame.multiply(restoredRecord.baseFrame.clone().invert()))),
-        (restoredRecord.keep = false),
-        (restoredRecord.node.userData.floorTransitionLeaving = true),
-        (restoredRecord.wasVisible = true),
-        (restoredRecord.groundFrom = restoredRecord.groundAlpha),
-        (restoredRecord.groundTo = 0),
-        activeRecords.push(restoredRecord)
+      restoredRecord.from = decomposeMatrix(restoredRecord.node.matrix)
+      restoredRecord.to = decomposeMatrix(restoredFrame.multiply(restoredRecord.baseFrame.clone().invert()))
+      restoredRecord.keep = false
+      restoredRecord.node.userData.floorTransitionLeaving = true
+      restoredRecord.wasVisible = true
+      restoredRecord.groundFrom = restoredRecord.groundAlpha
+      restoredRecord.groundTo = 0
+      activeRecords.push(restoredRecord)
     }
     if (
       ((slideState = isScrollTransition
@@ -277,36 +285,39 @@ export function createFloorTransition({
           : null),
       !slideState)
     ) {
-      for (const staleRecord of activeRecords)
-        delete staleRecord.scrollPosition,
-          delete staleRecord.scrollSpacing,
-          delete staleRecord.scrollScreenSpacing,
-          delete staleRecord.scrollOffset
+      for (const staleRecord of activeRecords) {
+        delete staleRecord.scrollPosition
+        delete staleRecord.scrollSpacing
+        delete staleRecord.scrollScreenSpacing
+        delete staleRecord.scrollOffset
+      }
     }
     for (const easeRecord of activeRecords)
       easeRecord.departureEase = !isScrollTransition && nextRecords.length === 1 && !easeRecord.keep
-    ;(isTransitionActive = true), onSuspendReflections(true), sampleTransition(0)
+    isTransitionActive = true
+    onSuspendReflections(true)
+    sampleTransition(0)
   }
   function finishTransition() {
     if (!isTransitionActive && !activeRecords.length) return
     const finishRoot = getRootObject()
     for (const finishedRecord of activeRecords)
       if (finishedRecord.keep && finishedRecord.node.parent === finishRoot) {
-        finishedRecord.node.position.set(0, 0, 0),
-          finishedRecord.node.quaternion.identity(),
-          finishedRecord.node.scale.set(1, 1, 1),
-          finishedRecord.node.updateMatrixWorld(true),
-          restoreGroundMaterials(finishedRecord)
+        finishedRecord.node.position.set(0, 0, 0)
+        finishedRecord.node.quaternion.identity()
+        finishedRecord.node.scale.set(1, 1, 1)
+        finishedRecord.node.updateMatrixWorld(true)
+        restoreGroundMaterials(finishedRecord)
         for (const releasedChild of [...finishedRecord.node.children]) finishRoot.attach(releasedChild)
         finishedRecord.node.removeFromParent()
       } else detachRecord(finishedRecord)
-    ;(activeRecords = []),
-      (isTransitionActive = false),
-      (slideState = null),
-      (exitState = null),
-      (assemblyState = null),
-      onSuspendReflections(false),
-      onInvalidate(true)
+    activeRecords = []
+    isTransitionActive = false
+    slideState = null
+    exitState = null
+    assemblyState = null
+    onSuspendReflections(false)
+    onInvalidate(true)
   }
   const computeCameraFrame = (cameraDescriptor: any) => {
     const cameraPosition = new three.Vector3().fromArray(cameraDescriptor.position),
@@ -377,7 +388,8 @@ export function createFloorTransition({
           const anchorProjectionScale = projectedScaleAtDepth(projections.from, -anchorCenter.z),
             assemblySign =
               (assemblyRecord.assemblyOffset / Math.max(0.001, Math.abs(assemblyRecord.assemblyOffset))) * 1.8
-          screenFrom.copy(anchorCenter), (screenFrom.y += assemblySign * anchorProjectionScale)
+          screenFrom.copy(anchorCenter)
+          screenFrom.y += assemblySign * anchorProjectionScale
           const closerCount = activeRecords.filter(
             (otherRecord: any) =>
               !otherRecord.wasVisible &&
@@ -392,14 +404,14 @@ export function createFloorTransition({
           },
           screenStart = projectToScreenSpace(screenFrom, projections.from),
           screenEnd = projectToScreenSpace(screenTo, projections.to)
-        assemblyRecord.wasVisible || (screenStart.x = screenEnd.x),
-          (assemblyRecord.assemblyScreen = {
-            pivot: recordCenter,
-            from: decomposeMatrix(assemblyRecord.wasVisible ? recordWorldFrame : toViewFrame),
-            to: decomposeMatrix(toViewFrame),
-            start: screenStart,
-            end: screenEnd,
-          })
+        assemblyRecord.wasVisible || (screenStart.x = screenEnd.x)
+        assemblyRecord.assemblyScreen = {
+          pivot: recordCenter,
+          from: decomposeMatrix(assemblyRecord.wasVisible ? recordWorldFrame : toViewFrame),
+          to: decomposeMatrix(toViewFrame),
+          start: screenStart,
+          end: screenEnd,
+        }
       }
       return
     }
@@ -446,17 +458,17 @@ export function createFloorTransition({
                   exitLift = Math.max(exitLift, projectedHeight * 1.12 - exitSign * cornerPoint.y)
                 }
               }
-        }),
-          (exitingRecord.exitFrom = decomposeMatrix(exitStartFrame)),
-          (exitStartFrame.elements[13] += exitSign * exitLift),
-          (exitingRecord.exitTo = decomposeMatrix(exitStartFrame))
+        })
+        exitingRecord.exitFrom = decomposeMatrix(exitStartFrame)
+        exitStartFrame.elements[13] += exitSign * exitLift
+        exitingRecord.exitTo = decomposeMatrix(exitStartFrame)
       }
       return
     }
-    ;(slideState.from = computeCameraFrame(fromCameraSpec).invert()),
-      (slideState.to = computeCameraFrame(toCameraSpec).invert()),
-      (slideState.projected = !!projections),
-      (slideState.projections = projections)
+    slideState.from = computeCameraFrame(fromCameraSpec).invert()
+    slideState.to = computeCameraFrame(toCameraSpec).invert()
+    slideState.projected = !!projections
+    slideState.projections = projections
     const withVerticalOffset = (baseSlideFrame: any, offsetY: any) =>
         new three.Matrix4().makeTranslation(0, offsetY, 0).multiply(baseSlideFrame),
       projectedScaleAtZ = (slideProjection: any, worldZ: any) =>
@@ -499,12 +511,12 @@ export function createFloorTransition({
                 for (const cornerZ of [meshBoundingBox.min.z, meshBoundingBox.max.z])
                   boundCorners.push(new three.Vector3(cornerX, cornerY, cornerZ).applyMatrix4(meshToWorld))
           }
-        }),
-          (slideRecord.scrollCenter = recordBounds.isEmpty()
-            ? new three.Vector3()
-            : recordBounds.getCenter(new three.Vector3())),
-          (slideRecord.projectionFrom = slideRecord.wasVisible ? projections.from : projections.to),
-          (slideRecord.projectionTo = slideRecord.keep || !slideRecord.wasVisible ? projections.to : projections.from)
+        })
+        slideRecord.scrollCenter = recordBounds.isEmpty()
+          ? new three.Vector3()
+          : recordBounds.getCenter(new three.Vector3())
+        slideRecord.projectionFrom = slideRecord.wasVisible ? projections.from : projections.to
+        slideRecord.projectionTo = slideRecord.keep || !slideRecord.wasVisible ? projections.to : projections.from
         let exitExtentValue = 0
         if (!recordBounds.isEmpty()) {
           for (const [pairMatrix, pairProjection] of [
@@ -573,8 +585,8 @@ export function createFloorTransition({
             slideExitDepth = -candidateRecord.scrollCenter.clone().applyMatrix4(scaledSlideFrame).z,
             slideExitScale = projectedScaleAtZ(projections.to, -slideExitDepth),
             scaleRatio = slideExitScale / projectedScaleAtZ(candidateRecord.projectionTo, -slideExitDepth)
-          scaledSlideFrame.premultiply(new three.Matrix4().makeScale(scaleRatio, scaleRatio, scaleRatio)),
-            (scaledSlideFrame.elements[14] += slideExitDepth * (scaleRatio - 1))
+          scaledSlideFrame.premultiply(new three.Matrix4().makeScale(scaleRatio, scaleRatio, scaleRatio))
+          scaledSlideFrame.elements[14] += slideExitDepth * (scaleRatio - 1)
           const exitAnchorIndex = candidateRecord.independentDeparture ? slideState.scrollFrom : slideState.scrollTo
           scaledSlideFrame.elements[13] +=
             (recordOrderIndex - exitAnchorIndex) * slideState.screenSpacing * slideExitScale
@@ -594,19 +606,20 @@ export function createFloorTransition({
             }),
           )
         }
-      } else
-        (candidateRecord.slideFrom = decomposeMatrix(
+      } else {
+        candidateRecord.slideFrom = decomposeMatrix(
           candidateRecord.wasVisible
             ? candidateFrame
             : withVerticalOffset(slideState.to, (recordOrderIndex - slideState.scrollFrom) * slideState.spread),
-        )),
-          (candidateRecord.slideTo = decomposeMatrix(
-            candidateRecord.keep
-              ? slideState.to
-              : candidateRecord.wasVisible
-                ? withVerticalOffset(candidateFrame, (slideState.scrollFrom - slideState.scrollTo) * slideState.spread)
-                : withVerticalOffset(slideState.to, (recordOrderIndex - slideState.scrollTo) * slideState.spread),
-          ))
+        )
+        candidateRecord.slideTo = decomposeMatrix(
+          candidateRecord.keep
+            ? slideState.to
+            : candidateRecord.wasVisible
+              ? withVerticalOffset(candidateFrame, (slideState.scrollFrom - slideState.scrollTo) * slideState.spread)
+              : withVerticalOffset(slideState.to, (recordOrderIndex - slideState.scrollTo) * slideState.spread),
+        )
+      }
     }
   }
   function projectedScaleAtDepth(projectionSpec: any, depthValue: any) {
@@ -660,10 +673,10 @@ export function createFloorTransition({
           pivotPoint = assemblyScreen.pivot.clone().applyMatrix4(screenFrame)
         screenFrame.setPosition(
           new three.Vector3(screenPoint.x * screenScale, screenPoint.y * screenScale, -screenPoint.z).sub(pivotPoint),
-        ),
-          computeCameraFrame(cameraSpec)
-            .multiply(screenFrame)
-            .decompose(sampledRecord.node.position, sampledRecord.node.quaternion, sampledRecord.node.scale)
+        )
+        computeCameraFrame(cameraSpec)
+          .multiply(screenFrame)
+          .decompose(sampledRecord.node.position, sampledRecord.node.quaternion, sampledRecord.node.scale)
       } else {
         if (assemblyState && sampledRecord.assemblyRelative) {
           const assemblyRelative = sampledRecord.assemblyRelative,
@@ -752,10 +765,8 @@ export function createFloorTransition({
                           Math.max(0.001, projectionAtRecord.distance))) /
                     2,
                   scaleCorrection = slideScale / Math.max(0.001, recordScale)
-                slideFrame.premultiply(
-                  new three.Matrix4().makeScale(scaleCorrection, scaleCorrection, scaleCorrection),
-                ),
-                  (slideFrame.elements[14] += slideDepth * (scaleCorrection - 1))
+                slideFrame.premultiply(new three.Matrix4().makeScale(scaleCorrection, scaleCorrection, scaleCorrection))
+                slideFrame.elements[14] += slideDepth * (scaleCorrection - 1)
                 const scrollPositionAnchor = sampledRecord.independentDeparture
                   ? slideState.scrollFrom
                   : sampledRecord.scrollPosition
@@ -797,27 +808,28 @@ export function createFloorTransition({
                 sampledRecord.from.position,
                 sampledRecord.to.position,
                 easedProgress,
-              ),
-                sampledRecord.node.quaternion.slerpQuaternions(
-                  sampledRecord.from.quaternion,
-                  sampledRecord.to.quaternion,
-                  easedProgress,
-                ),
-                sampledRecord.node.scale.lerpVectors(sampledRecord.from.scale, sampledRecord.to.scale, easedProgress)
+              )
+              sampledRecord.node.quaternion.slerpQuaternions(
+                sampledRecord.from.quaternion,
+                sampledRecord.to.quaternion,
+                easedProgress,
+              )
+              sampledRecord.node.scale.lerpVectors(sampledRecord.from.scale, sampledRecord.to.scale, easedProgress)
             }
           }
         }
       }
-      sampledRecord.node.updateMatrixWorld(true),
-        (sampledRecord.groundAlpha =
-          sampledRecord.groundFrom + (sampledRecord.groundTo - sampledRecord.groundFrom) * clampedProgress)
+      sampledRecord.node.updateMatrixWorld(true)
+      sampledRecord.groundAlpha =
+        sampledRecord.groundFrom + (sampledRecord.groundTo - sampledRecord.groundFrom) * clampedProgress
       for (const recordGroundEntry of sampledRecord.ground)
         recordGroundEntry.materials.forEach((groundMaterial: any, materialIndex: any) => {
           groundMaterial.opacity =
             recordGroundEntry.opacity[materialIndex] * (recordGroundEntry.followsFloor ? 1 : sampledRecord.groundAlpha)
         })
     }
-    onInvalidate(false), clampedProgress === 1 && finishTransition()
+    onInvalidate(false)
+    clampedProgress === 1 && finishTransition()
   }
   return {
     capture: captureFloors,

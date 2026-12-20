@@ -132,7 +132,8 @@ function clampT(loopPoints: any, distanceTolerance: any) {
           1,
         )
       if (!(Math.abs(cross2d(incomingEdge, outgoingEdge)) > distanceTolerance * edgeLengthProduct)) {
-        dedupedPoints.splice(loopIndex, 1), (hasRemovedPoint = true)
+        dedupedPoints.splice(loopIndex, 1)
+        hasRemovedPoint = true
         break
       }
     }
@@ -196,8 +197,8 @@ export function tracePartitionedPolygonLoops(
           firstEdgeSplitT > 1 + epsilon
         )
           continue
-        pushClampedT(splitParamsByEdge, firstEdgeIndex, secondEdgeSplitT, epsilon),
-          pushClampedT(splitParamsByEdge, secondEdgeIndex, firstEdgeSplitT, epsilon)
+        pushClampedT(splitParamsByEdge, firstEdgeIndex, secondEdgeSplitT, epsilon)
+        pushClampedT(splitParamsByEdge, secondEdgeIndex, firstEdgeSplitT, epsilon)
         continue
       }
       if (Math.abs(cross2d(edgeStartDelta, firstEdgeVector)) > epsilon * Math.max(Math.sqrt(firstEdgeLengthSquared), 1))
@@ -207,8 +208,8 @@ export function tracePartitionedPolygonLoops(
         secondEdgeEndDelta = pointDelta(secondEdge.end, firstEdge.start),
         firstEdgeEndProjectionT =
           (secondEdgeEndDelta.x * firstEdgeVector.x + secondEdgeEndDelta.y * firstEdgeVector.y) / firstEdgeLengthSquared
-      pushClampedT(splitParamsByEdge, firstEdgeIndex, firstEdgeProjectionT, epsilon),
-        pushClampedT(splitParamsByEdge, firstEdgeIndex, firstEdgeEndProjectionT, epsilon)
+      pushClampedT(splitParamsByEdge, firstEdgeIndex, firstEdgeProjectionT, epsilon)
+      pushClampedT(splitParamsByEdge, firstEdgeIndex, firstEdgeEndProjectionT, epsilon)
       const firstEdgeStartDelta = pointDelta(firstEdge.start, secondEdge.start),
         secondEdgeProjectionT =
           (firstEdgeStartDelta.x * secondEdgeVector.x + firstEdgeStartDelta.y * secondEdgeVector.y) /
@@ -217,8 +218,8 @@ export function tracePartitionedPolygonLoops(
         secondEdgeEndProjectionT =
           (firstEdgeEndDelta.x * secondEdgeVector.x + firstEdgeEndDelta.y * secondEdgeVector.y) /
           secondEdgeLengthSquared
-      pushClampedT(splitParamsByEdge, secondEdgeIndex, secondEdgeProjectionT, epsilon),
-        pushClampedT(splitParamsByEdge, secondEdgeIndex, secondEdgeEndProjectionT, epsilon)
+      pushClampedT(splitParamsByEdge, secondEdgeIndex, secondEdgeProjectionT, epsilon)
+      pushClampedT(splitParamsByEdge, secondEdgeIndex, secondEdgeEndProjectionT, epsilon)
     }
   }
   const quantizeStep = epsilon * 8,
@@ -345,17 +346,6 @@ export function tracePartitionedPolygonLoops(
   return result
 }
 
-/** 追踪带洞填充轮廓（`geometry.js#traceFilledPolygonLoops`）：按源多边形判定内部并合并成外环。 */
-export function traceFilledPolygonLoops(sourceLoops: any, loopTolerance = 0.000001) {
-  return (
-    tracePartitionedPolygonLoops(
-      sourceLoops,
-      (candidatePoint) => (pointInPolygon(candidatePoint, sourceLoops?.[0] || [], 1e-6) ? true : null),
-      loopTolerance,
-    ).get(true) || []
-  )
-}
-
 function unionLoops(firstLoopSet: any, mergeDistance: any, extraLoops: any[] = [], shouldSkipUnion = false) {
   const epsilon = Math.max(Number(mergeDistance) || 0, 1e-7),
     primaryLoops = (firstLoopSet || [])
@@ -408,8 +398,8 @@ function unionLoops(firstLoopSet: any, mergeDistance: any, extraLoops: any[] = [
           firstEdgeSplitT > 1 + epsilon
         )
           continue
-        pushClampedT(splitParamsByEdge, firstEdgeIndex, secondEdgeSplitT, epsilon),
-          pushClampedT(splitParamsByEdge, secondEdgeIndex, firstEdgeSplitT, epsilon)
+        pushClampedT(splitParamsByEdge, firstEdgeIndex, secondEdgeSplitT, epsilon)
+        pushClampedT(splitParamsByEdge, secondEdgeIndex, firstEdgeSplitT, epsilon)
         continue
       }
       if (Math.abs(cross2d(edgeStartDelta, firstEdgeVector)) > epsilon * Math.max(Math.sqrt(firstEdgeLengthSquared), 1))
@@ -419,8 +409,8 @@ function unionLoops(firstLoopSet: any, mergeDistance: any, extraLoops: any[] = [
         secondEdgeEndDelta = pointDelta(secondEdge.end, firstEdge.start),
         firstEdgeEndProjectionT =
           (secondEdgeEndDelta.x * firstEdgeVector.x + secondEdgeEndDelta.y * firstEdgeVector.y) / firstEdgeLengthSquared
-      pushClampedT(splitParamsByEdge, firstEdgeIndex, firstEdgeProjectionT, epsilon),
-        pushClampedT(splitParamsByEdge, firstEdgeIndex, firstEdgeEndProjectionT, epsilon)
+      pushClampedT(splitParamsByEdge, firstEdgeIndex, firstEdgeProjectionT, epsilon)
+      pushClampedT(splitParamsByEdge, firstEdgeIndex, firstEdgeEndProjectionT, epsilon)
       const firstEdgeStartDelta = pointDelta(firstEdge.start, secondEdge.start),
         secondEdgeProjectionT =
           (firstEdgeStartDelta.x * secondEdgeVector.x + firstEdgeStartDelta.y * secondEdgeVector.y) /
@@ -429,8 +419,8 @@ function unionLoops(firstLoopSet: any, mergeDistance: any, extraLoops: any[] = [
         secondEdgeEndProjectionT =
           (firstEdgeEndDelta.x * secondEdgeVector.x + firstEdgeEndDelta.y * secondEdgeVector.y) /
           secondEdgeLengthSquared
-      pushClampedT(splitParamsByEdge, secondEdgeIndex, secondEdgeProjectionT, epsilon),
-        pushClampedT(splitParamsByEdge, secondEdgeIndex, secondEdgeEndProjectionT, epsilon)
+      pushClampedT(splitParamsByEdge, secondEdgeIndex, secondEdgeProjectionT, epsilon)
+      pushClampedT(splitParamsByEdge, secondEdgeIndex, secondEdgeEndProjectionT, epsilon)
     }
   }
   const isInsidePrimaryLoop = (candidatePoint: any) =>
@@ -499,8 +489,8 @@ function unionLoops(firstLoopSet: any, mergeDistance: any, extraLoops: any[] = [
   })
   const edgesByStartKey = new Map()
   outputEdges.forEach((outputEdge: any, outputEdgeIndex: any) => {
-    edgesByStartKey.has(outputEdge.start.key) || edgesByStartKey.set(outputEdge.start.key, []),
-      edgesByStartKey.get(outputEdge.start.key).push(outputEdgeIndex)
+    edgesByStartKey.has(outputEdge.start.key) || edgesByStartKey.set(outputEdge.start.key, [])
+    edgesByStartKey.get(outputEdge.start.key).push(outputEdgeIndex)
   })
   const remainingEdgeIndexSet = new Set(outputEdges.map((_edgeEntry: any, outputIndex: any) => outputIndex)),
     mergedLoops: any[] = []
@@ -594,8 +584,8 @@ function buildSegmentGrid(sourceSegments: any, cellSize: any) {
       nodePoints.push({
         x: gridPoint.x,
         y: gridPoint.y,
-      }),
-        nodeSegments.push([])
+      })
+      nodeSegments.push([])
       const cellKey = cellX + ',' + cellY
       return (
         nodeIndicesByCell.has(cellKey) || nodeIndicesByCell.set(cellKey, []),
@@ -612,7 +602,8 @@ function buildSegmentGrid(sourceSegments: any, cellSize: any) {
     const segmentStartNode = nodeIndexForPoint(segment.start),
       segmentEndNode = nodeIndexForPoint(segment.end)
     if (segmentStartNode === segmentEndNode) continue
-    nodeSegments[segmentStartNode].push(segment), nodeSegments[segmentEndNode].push(segment)
+    nodeSegments[segmentStartNode].push(segment)
+    nodeSegments[segmentEndNode].push(segment)
     const segmentKey = orderedPairKey(segmentStartNode, segmentEndNode)
     if (seenPairKeySet.has(segmentKey)) continue
     seenPairKeySet.add(segmentKey)
@@ -663,10 +654,10 @@ function buildSegmentGrid(sourceSegments: any, cellSize: any) {
         innerSegmentBox.maxY < outerSegmentBox.minY - cellSize
       )
         continue
-      addSegmentCut(outerSegmentBox, innerSegmentBox.start),
-        addSegmentCut(outerSegmentBox, innerSegmentBox.end),
-        addSegmentCut(innerSegmentBox, outerSegmentBox.start),
-        addSegmentCut(innerSegmentBox, outerSegmentBox.end)
+      addSegmentCut(outerSegmentBox, innerSegmentBox.start)
+      addSegmentCut(outerSegmentBox, innerSegmentBox.end)
+      addSegmentCut(innerSegmentBox, outerSegmentBox.start)
+      addSegmentCut(innerSegmentBox, outerSegmentBox.end)
       const segmentCrossingPoint = segmentIntersection(
         nodePoints[outerSegmentBox.start],
         nodePoints[outerSegmentBox.end],
@@ -675,7 +666,8 @@ function buildSegmentGrid(sourceSegments: any, cellSize: any) {
       )
       if (segmentCrossingPoint) {
         const crossingNodeIndex = nodeIndexForPoint(segmentCrossingPoint)
-        addSegmentCut(outerSegmentBox, crossingNodeIndex), addSegmentCut(innerSegmentBox, crossingNodeIndex)
+        addSegmentCut(outerSegmentBox, crossingNodeIndex)
+        addSegmentCut(innerSegmentBox, crossingNodeIndex)
       }
     }
   }
@@ -693,8 +685,8 @@ function buildSegmentGrid(sourceSegments: any, cellSize: any) {
         nodeEdges.push({
           start: previousNodeIndex,
           end: nextNodeIndex,
-        })),
-        (previousNodeIndex = nextNodeIndex)
+        }))
+      previousNodeIndex = nextNodeIndex
     }
   }
   return {
@@ -723,9 +715,9 @@ function wallPolygonFaces(polygonWalls: any, faceTolerance: any) {
         start: edgeRecord.end,
         end: edgeRecord.start,
       },
-    ),
-      nodeEdgeIndices[edgeRecord.start].push(edgeRecordIndex),
-      nodeEdgeIndices[edgeRecord.end].push(edgeRecordIndex + 1)
+    )
+    nodeEdgeIndices[edgeRecord.start].push(edgeRecordIndex)
+    nodeEdgeIndices[edgeRecord.end].push(edgeRecordIndex + 1)
   }
   const pairedEdgeIndex = new Int32Array(edgeRecords.length)
   nodeEdgeIndices.forEach((edgeIndicesAtNode, edgeNodeIndex) => {
@@ -736,10 +728,10 @@ function wallPolygonFaces(polygonWalls: any, faceTolerance: any) {
       )
     edgeIndicesAtNode.sort(
       (leftEdgeSlot, rightEdgeSlot) => edgeAngleAtNode(leftEdgeSlot) - edgeAngleAtNode(rightEdgeSlot),
-    ),
-      edgeIndicesAtNode.forEach((edgeSlot, orderedPosition) => {
-        pairedEdgeIndex[edgeSlot] = orderedPosition
-      })
+    )
+    edgeIndicesAtNode.forEach((edgeSlot, orderedPosition) => {
+      pairedEdgeIndex[edgeSlot] = orderedPosition
+    })
   })
   const nextSlotByEdge = edgeRecords.map((traversedEdge: any, edgeSlotIndex: any) => {
       const edgeIndicesAtEnd = nodeEdgeIndices[traversedEdge.end]
@@ -790,12 +782,16 @@ function wallPolygonFaces(polygonWalls: any, faceTolerance: any) {
       if (stackPosition !== undefined) {
         for (recordFaceLoop(pendingNodeIndices.slice(stackPosition)); pendingNodeIndices.length > stackPosition + 1; )
           stackIndexByNode.delete(pendingNodeIndices.pop())
-      } else stackIndexByNode.set(startNodeIndex, pendingNodeIndices.length), pendingNodeIndices.push(startNodeIndex)
+      } else {
+        stackIndexByNode.set(startNodeIndex, pendingNodeIndices.length)
+        pendingNodeIndices.push(startNodeIndex)
+      }
     }
-    for (; !visitedEdgeSlots[walkNodeIndex]; )
-      (visitedEdgeSlots[walkNodeIndex] = 1),
-        traverseFaceLoop(edgeRecords[walkNodeIndex].start),
-        (walkNodeIndex = nextSlotByEdge[walkNodeIndex])
+    for (; !visitedEdgeSlots[walkNodeIndex]; ) {
+      visitedEdgeSlots[walkNodeIndex] = 1
+      traverseFaceLoop(edgeRecords[walkNodeIndex].start)
+      walkNodeIndex = nextSlotByEdge[walkNodeIndex]
+    }
     walkNodeIndex === seedEdgeSlot && traverseFaceLoop(edgeRecords[seedEdgeSlot].start)
   }
   return [...faceByKey.values()].sort((faceA, faceB) => faceB.area - faceA.area)
@@ -818,8 +814,10 @@ function wallEndpointNodes(endpointSourceWalls: any, wallEndpointTolerance = 1) 
       endpointWalls: endpointWalls,
     } = buildSegmentGrid(endpointSourceWalls, endpointWallTolerance),
     nodeDegreeCounts = new Uint32Array(endpointNodes.length)
-  for (const countedEdge of endpointEdgeList)
-    (nodeDegreeCounts[countedEdge.start] += 1), (nodeDegreeCounts[countedEdge.end] += 1)
+  for (const countedEdge of endpointEdgeList) {
+    nodeDegreeCounts[countedEdge.start] += 1
+    nodeDegreeCounts[countedEdge.end] += 1
+  }
   return endpointNodes.flatMap((node: any, nodeIndex: any) =>
     nodeDegreeCounts[nodeIndex] === 1
       ? [
@@ -1121,10 +1119,10 @@ export function splitWallSegments(wallSegments: any, minSplitGap = 0.000001) {
         otherProjection = projectPointToSegment(wallCrossingPoint, otherWall.start, otherWall.end)
       currentProjection.t > splitGap &&
         currentProjection.t < 1 - splitGap &&
-        wallSplitParams[wallIndex].push(currentProjection.t),
-        otherProjection.t > splitGap &&
-          otherProjection.t < 1 - splitGap &&
-          wallSplitParams[otherWallIndex].push(otherProjection.t)
+        wallSplitParams[wallIndex].push(currentProjection.t)
+      otherProjection.t > splitGap &&
+        otherProjection.t < 1 - splitGap &&
+        wallSplitParams[otherWallIndex].push(otherProjection.t)
     }
   const wallSegmentPieces: any = []
   return (
@@ -1226,9 +1224,10 @@ export function uncoveredCollinearWallSegments(wallSegment: any, coveredSegments
   }
   const gapRanges: any[] = []
   let gapStart = 0
-  for (const [mergedStart, mergedEnd] of mergedRanges)
-    mergedStart - gapStart > normalizedTolerance && gapRanges.push([gapStart, mergedStart]),
-      (gapStart = Math.max(gapStart, mergedEnd))
+  for (const [mergedStart, mergedEnd] of mergedRanges) {
+    mergedStart - gapStart > normalizedTolerance && gapRanges.push([gapStart, mergedStart])
+    gapStart = Math.max(gapStart, mergedEnd)
+  }
   return (
     1 - gapStart > normalizedTolerance && gapRanges.push([gapStart, 1]),
     gapRanges.map(([gapStartT, gapEndT]) => ({
@@ -1389,12 +1388,12 @@ export function mergeCollinearWallSegments(wallEntries: any, mergeTolerance = 0.
                   ...sharedCorner.firstOuter,
                 },
         }
-        ;(filteredWalls[firstIndex] = {
+        filteredWalls[firstIndex] = {
           wall: mergedWall,
           sourceIds: new Set([...firstEntry.sourceIds, ...secondEntry.sourceIds]),
-        }),
-          filteredWalls.splice(secondIndex, 1),
-          (hasMerged = true)
+        }
+        filteredWalls.splice(secondIndex, 1)
+        hasMerged = true
         break
       }
   }
@@ -1910,14 +1909,14 @@ export function wallJoinExtensions(joinWalls: any, endpointEpsilon = 0.001, maxE
       x: solidWallDeltaX / solidWallSpan,
       y: solidWallDeltaY / solidWallSpan,
       halfThickness: halfThickness,
-    }),
-      junctionAt(solidWall.end).incidents.push({
-        wallId: solidWall.id,
-        endpoint: 'end',
-        x: -solidWallDeltaX / solidWallSpan,
-        y: -solidWallDeltaY / solidWallSpan,
-        halfThickness: halfThickness,
-      })
+    })
+    junctionAt(solidWall.end).incidents.push({
+      wallId: solidWall.id,
+      endpoint: 'end',
+      x: -solidWallDeltaX / solidWallSpan,
+      y: -solidWallDeltaY / solidWallSpan,
+      halfThickness: halfThickness,
+    })
   }
   const ANGLE_EPSILON = 0.0001
   for (const junctionGroup of junctionGroups) {
@@ -1948,14 +1947,14 @@ export function wallJoinExtensions(joinWalls: any, endpointEpsilon = 0.001, maxE
           0,
           joinOffsetBase,
         )
-      ;(endpointsByWallId[currentIncident.wallId][currentIncident.endpoint] = Math.max(
+      endpointsByWallId[currentIncident.wallId][currentIncident.endpoint] = Math.max(
         endpointsByWallId[currentIncident.wallId][currentIncident.endpoint],
         startJoinOffset,
-      )),
-        (endpointsByWallId[nextIncident.wallId][nextIncident.endpoint] = Math.max(
-          endpointsByWallId[nextIncident.wallId][nextIncident.endpoint],
-          endJoinOffset,
-        ))
+      )
+      endpointsByWallId[nextIncident.wallId][nextIncident.endpoint] = Math.max(
+        endpointsByWallId[nextIncident.wallId][nextIncident.endpoint],
+        endJoinOffset,
+      )
     }
   }
   return endpointsByWallId
@@ -2019,15 +2018,16 @@ export function wallSolidPieces(solidTargetWall: any, wallSegmentList: any, wall
         : mergedSpans.push([...currentSpan])
     }
     let cursorBottom = 0
-    for (const [spanStart, spanEnd] of mergedSpans)
+    for (const [spanStart, spanEnd] of mergedSpans) {
       spanStart - cursorBottom > 1e-7 &&
         solidPieces.push({
           start: currentPosition,
           end: nextPosition,
           bottom: cursorBottom,
           top: spanStart,
-        }),
-        (cursorBottom = Math.max(cursorBottom, spanEnd))
+        })
+      cursorBottom = Math.max(cursorBottom, spanEnd)
+    }
     wallHeightValue - cursorBottom > 1e-7 &&
       solidPieces.push({
         start: currentPosition,
@@ -2261,18 +2261,19 @@ export function resizeRotatedItemFromCorner(
   if (shouldScaleHeight) {
     const minimumScale = Math.max(Number(sizeLimits.minimum) || 0, 1e-7),
       maximumScale = Math.max(Number(sizeLimits.maximum) || Number.POSITIVE_INFINITY, minimumScale)
-    ;(dimensionScale = clamp(
+    dimensionScale = clamp(
       ratioX / rectangleWidth >= ratioY / rectangleDepth
         ? snappedWidth / rectangleWidth
         : snappedDepth / rectangleDepth,
       minimumScale,
       maximumScale,
-    )),
-      (scaledWidth = rectangleWidth * dimensionScale),
-      (scaledDepth = rectangleDepth * dimensionScale)
+    )
+    scaledWidth = rectangleWidth * dimensionScale
+    scaledDepth = rectangleDepth * dimensionScale
   }
   // 像素 → 米的换算会留下一串浮点尾巴，去尾巴但不量化：任意尺寸仍然任意，只是不会把垃圾位数写进属性面板和草稿。
-  ;(scaledWidth = roundResizeLength(scaledWidth)), (scaledDepth = roundResizeLength(scaledDepth))
+  scaledWidth = roundResizeLength(scaledWidth)
+  scaledDepth = roundResizeLength(scaledDepth)
   const snappedRectangle: ResizedRectangle = {
     ...rotatedCenterFromSpan(
       anchorPosition,

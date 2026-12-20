@@ -1,14 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-
-interface DeckTile {
-  label: string;
-  text: string;
-  unit?: string;
-  spark?: string;
-  hook?: string;
-  since?: string;
-}
+import { deckCache, type DeckTile } from "@store/shared/deck-cache";
 
 const props = defineProps<{ page: string }>();
 const emit = defineEmits<{ loaded: [] }>();
@@ -38,7 +30,10 @@ function handleVisibilityChange() {
   else startTimer();
 }
 
-const calm = () => window.matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse), (hover: none)").matches;
+let calm = false;
+function detectCalm() {
+  calm = window.matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse), (hover: none)").matches;
+}
 
 function pad(value: number) {
   return String(value).padStart(2, "0");
@@ -58,7 +53,7 @@ function renderTile(tile: DeckTile): string {
   if (tile.hook === "clock") {
     const d = new Date(now.value);
     const stamp = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    return calm() ? stamp : `${stamp}:${pad(d.getSeconds())}`;
+    return calm ? stamp : `${stamp}:${pad(d.getSeconds())}`;
   }
   if (tile.hook === "uptime") {
     const since = tile.since ? Date.parse(tile.since) : Number.NaN;
@@ -78,9 +73,6 @@ const PLACEHOLDER_TILES: { tile: DeckTile; text: string }[] = [
 const rendered = computed<{ tile: DeckTile; text: string }[]>(() =>
   tiles.value.length ? tiles.value.map((tile) => ({ tile, text: renderTile(tile) })) : PLACEHOLDER_TILES,
 );
-
-/** 按页面记住上一批读数。 */
-const deckCache = new Map<string, DeckTile[]>();
 
 async function load() {
   try {
@@ -103,6 +95,7 @@ async function load() {
 
 onMounted(async () => {
   mounted = true;
+  detectCalm();
   document.addEventListener("visibilitychange", handleVisibilityChange);
   if (typeof IntersectionObserver === "function" && deckRoot.value) {
     observer = new IntersectionObserver((entries) => {
@@ -117,7 +110,7 @@ onMounted(async () => {
   if (cached) tiles.value = cached;
   await load();
   if (!mounted || !tiles.value.some((tile) => tile.hook)) return;
-  tickInterval = calm() ? 30_000 : 1_000;
+  tickInterval = calm ? 30_000 : 1_000;
   startTimer();
 });
 

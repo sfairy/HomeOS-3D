@@ -32,6 +32,8 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
+from ...platform.core.runtime.concurrency import gather_map
+
 logger = logging.getLogger("homeos.setup.discovery")
 
 #: HA 默认端口
@@ -398,30 +400,27 @@ async def _scan_subnet(
     on_candidate: Callable[[dict[str, Any]], None] | None = None,
 ) -> list[dict[str, Any]]:
     """并发扫描一个网段，命中即回调（SSE 渐进展示）。"""
-    semaphore = asyncio.Semaphore(SCAN_CONCURRENCY)
     results: list[dict[str, Any]] = []
+    hosts = [str(host) for host in network.hosts()]
 
-    async def worker(address: str) -> None:
+    async def worker(address: str, _index: int) -> None:
         if cancel.is_set():
             return
-        async with semaphore:
-            if cancel.is_set():
-                return
-            candidate = await _probe_host(address)
+        candidate = await _probe_host(address)
         if candidate is None or cancel.is_set():
             return
         results.append(candidate)
         if on_candidate is not None:
             on_candidate(candidate)
 
-    tasks = [asyncio.create_task(worker(str(host))) for host in network.hosts()]
     try:
-        await asyncio.wait(tasks, timeout=SCAN_TOTAL_TIMEOUT)
-    finally:
-        for task in tasks:
-            if not task.done():
-                task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
+        await asyncio.wait_for(
+            gather_map(hosts, worker, limit=SCAN_CONCURRENCY),
+            timeout=SCAN_TOTAL_TIMEOUT,
+        )
+    except TimeoutError:
+        # 总时长到点：wait_for 已取消所有在飞探测，保留已命中的候选。
+        pass
     return results
 
 
@@ -543,3 +542,4 @@ __all__ = [
     "normalize_subnet",
     "probe_host",
 ]
+

@@ -268,20 +268,20 @@ export function renderIconButtonEffectLayer(effectLayerComponent: any, effectLay
     effectLightVisualState = iconButtonEffectLightVisualState(effectLayerComponent, effectLayerRenderEnvironment),
     isEffectAwaitingLight = iconButtonEffectLightVisualAwaiting(effectLayerComponent, effectLayerRenderEnvironment),
     effectLayerElement = document.createElement('div')
-  ;(effectLayerElement.className =
+  effectLayerElement.className =
     'hb-icon-button-effect-layer' +
     (isEffectAuthoredActive ? ' active' : '') +
-    (isEffectAwaitingLight ? ' awaiting-light-visual' : '')),
-    effectLayerElement.style.setProperty(
-      '--hb-effect-image-opacity',
-      String(clampNumberWithFallback(effectLayerProperties.effectOpacity, 0, 1, 1) * effectLightVisualState.opacity),
-    )
+    (isEffectAwaitingLight ? ' awaiting-light-visual' : '')
+  effectLayerElement.style.setProperty(
+    '--hb-effect-image-opacity',
+    String(clampNumberWithFallback(effectLayerProperties.effectOpacity, 0, 1, 1) * effectLightVisualState.opacity),
+  )
   const effectFadeDuration = clampNumberWithFallback(effectLayerProperties.effectFadeDuration, 0, 3, 0.52)
-  effectLayerElement.style.setProperty('--hb-effect-fade-duration', effectFadeDuration + 's'),
-    effectLayerElement.style.setProperty(
-      '--hb-effect-visual-transition-duration',
-      Math.max(0.45, effectFadeDuration) + 's',
-    )
+  effectLayerElement.style.setProperty('--hb-effect-fade-duration', effectFadeDuration + 's')
+  effectLayerElement.style.setProperty(
+    '--hb-effect-visual-transition-duration',
+    Math.max(0.45, effectFadeDuration) + 's',
+  )
   const effectImageElement = document.createElement('img')
   return (
     effectAssetOverride
@@ -399,16 +399,11 @@ export function applyTextOutline(textElement: any, fontWeightInput: any, fontSiz
         : clampNumberWithFallback(numericWeight, 0, 1, 0.4),
     fontSizePixels = Math.max(1, Number(fontSizeInput || 16)),
     strokeWidthPixels = strokeRatio * fontSizePixels * 0.05
-  ;(textElement.style.fontWeight = '100'),
-    (textElement.style.webkitTextStroke = strokeWidthPixels.toFixed(3) + 'px currentColor'),
-    (textElement.style.paintOrder = 'stroke fill')
+  textElement.style.fontWeight = '100'
+  textElement.style.webkitTextStroke = strokeWidthPixels.toFixed(3) + 'px currentColor'
+  textElement.style.paintOrder = 'stroke fill'
 }
-export function resolveMdiIconUrl(iconName: any) {
-  const normalizedIconName = String(iconName || '')
-    .trim()
-    .replace(/^mdi:/, '')
-  return /^[a-z0-9-]+$/.test(normalizedIconName) ? '/static/vendor/mdi/7.4.47/svg/' + normalizedIconName + '.svg' : ''
-}
+export { resolveMdiIconUrl } from '@homeos/shared/utils/mdi-icon'
 export function isActiveStateText(statePayload: any) {
   const stateText = String(statePayload?.state ?? statePayload?.newState?.state ?? '')
     .trim()
@@ -438,8 +433,8 @@ export function buildHistorySeries(historySource: any, historyEntityId: any, liv
     historyPoints.push({
       timestamp: nowTimestamp,
       value: liveValue,
-    }),
-    historyPoints.sort((previousPoint: any, currentPoint: any) => previousPoint.timestamp - currentPoint.timestamp)
+    })
+  historyPoints.sort((previousPoint: any, currentPoint: any) => previousPoint.timestamp - currentPoint.timestamp)
   const dedupedPoints = historyPoints.filter(
     (candidateHistoryPoint: any, candidatePointIndex: any) =>
       candidatePointIndex === 0 ||
@@ -456,8 +451,10 @@ export function buildHistorySeries(historySource: any, historyEntityId: any, liv
   for (let hourOffset = 0; hourOffset <= requestedHours; hourOffset += 1) {
     const sampleTimestamp =
       hourOffset === requestedHours ? nowTimestamp : windowStartTimestamp + hourOffset * HOUR_IN_MILLISECONDS
-    for (; historyCursor < dedupedPoints.length && dedupedPoints[historyCursor].timestamp <= sampleTimestamp; )
-      (lastPointBeforeWindow = dedupedPoints[historyCursor]), (historyCursor += 1)
+    for (; historyCursor < dedupedPoints.length && dedupedPoints[historyCursor].timestamp <= sampleTimestamp; ) {
+      lastPointBeforeWindow = dedupedPoints[historyCursor]
+      historyCursor += 1
+    }
     const samplePoint = lastPointBeforeWindow || dedupedPoints[historyCursor] || dedupedPoints[0]
     samplePoint &&
       seriesPoints.push({
@@ -536,16 +533,17 @@ export function createHoverLineChart(
   tooltipMountElement = document.body,
 ) {
   const tooltipElement = document.createElement('span')
-  ;(tooltipElement.className = 'hb-line-chart-tooltip'),
-    tooltipMountElement === tooltipHostElement && tooltipElement.classList.add('hb-line-chart-details-tooltip'),
-    (tooltipElement.hidden = true)
+  tooltipElement.className = 'hb-line-chart-tooltip'
+  tooltipMountElement === tooltipHostElement && tooltipElement.classList.add('hb-line-chart-details-tooltip')
+  tooltipElement.hidden = true
   const hoverGuideElement = document.createElement('i')
-  ;(hoverGuideElement.className = 'hb-line-chart-hover-guide'), (hoverGuideElement.hidden = true)
+  hoverGuideElement.className = 'hb-line-chart-hover-guide'
+  hoverGuideElement.hidden = true
   const hoverDotElement = document.createElement('i')
-  ;(hoverDotElement.className = 'hb-line-chart-hover-dot'),
-    (hoverDotElement.hidden = true),
-    tooltipHostElement.append(hoverGuideElement, hoverDotElement),
-    tooltipMountElement.append(tooltipElement)
+  hoverDotElement.className = 'hb-line-chart-hover-dot'
+  hoverDotElement.hidden = true
+  tooltipHostElement.append(hoverGuideElement, hoverDotElement)
+  tooltipMountElement.append(tooltipElement)
   // 悬停重算合并到每帧一次：pointermove 在高刷屏/触控板上可一帧触发多次，而每次都要读多份 rect（读布局会强制同步布局）并重算 tooltip 位置。
   let hoverFrame: number | null = null,
     pendingHoverEvent: any = null,
@@ -603,16 +601,16 @@ export function createHoverLineChart(
         ? (absoluteLeft - dialogLayerBounds.left) / horizontalScale
         : absoluteLeft,
       dialogLocalTop = isTooltipOnDialogLayer ? (absoluteTop - dialogLayerBounds.top) / verticalScale : absoluteTop
-    ;(tooltipElement.textContent =
+    tooltipElement.textContent =
       formatTimestamp(nearestPoint.timestamp) +
       '  ' +
       formatLineChartValue(nearestPoint.value, valueFormat) +
-      currentValueSuffix),
-      (tooltipElement.style.position = isTooltipOnHost || isTooltipOnDialogLayer ? 'absolute' : 'fixed'),
-      (tooltipElement.style.left = (isTooltipOnHost ? localOffsetX / horizontalScale : dialogLocalLeft) + 'px'),
-      (tooltipElement.style.top = (isTooltipOnHost ? localOffsetY / verticalScale : dialogLocalTop) + 'px'),
-      (tooltipElement.style.transformOrigin = '0 0'),
-      (tooltipElement.hidden = false)
+      currentValueSuffix
+    tooltipElement.style.position = isTooltipOnHost || isTooltipOnDialogLayer ? 'absolute' : 'fixed'
+    tooltipElement.style.left = (isTooltipOnHost ? localOffsetX / horizontalScale : dialogLocalLeft) + 'px'
+    tooltipElement.style.top = (isTooltipOnHost ? localOffsetY / verticalScale : dialogLocalTop) + 'px'
+    tooltipElement.style.transformOrigin = '0 0'
+    tooltipElement.hidden = false
     const tooltipPixelWidth = tooltipElement.offsetWidth * tooltipScale,
       containerLeftEdge = positionContainerBounds?.left ?? 0,
       containerRightEdge = positionContainerBounds?.right ?? window.innerWidth,
@@ -622,20 +620,20 @@ export function createHoverLineChart(
           : absoluteLeft + tooltipPixelWidth / 2 > containerRightEdge
             ? '-100%'
             : '-50%'
-    ;(tooltipElement.style.transform =
+    tooltipElement.style.transform =
       'scale(' +
       tooltipScale / horizontalScale +
       ', ' +
       tooltipScale / verticalScale +
       ') translate(' +
       tooltipTranslateX +
-      ', calc(-100% - 9px))'),
-      (hoverGuideElement.style.left = guideLeftPercent + '%'),
-      (hoverDotElement.style.left = guideLeftPercent + '%'),
-      (hoverDotElement.style.top = guideTopPercent + '%'),
-      (tooltipElement.hidden = false),
-      (hoverGuideElement.hidden = false),
-      (hoverDotElement.hidden = false)
+      ', calc(-100% - 9px))'
+    hoverGuideElement.style.left = guideLeftPercent + '%'
+    hoverDotElement.style.left = guideLeftPercent + '%'
+    hoverDotElement.style.top = guideTopPercent + '%'
+    tooltipElement.hidden = false
+    hoverGuideElement.hidden = false
+    hoverDotElement.hidden = false
   }
   const handleChartPointerMove = (pointerEvent: any) => {
     pendingHoverEvent = pointerEvent
@@ -654,7 +652,9 @@ export function createHoverLineChart(
       hoverFrame = null
     }
     pendingHoverEvent = null
-    ;(tooltipElement.hidden = true), (hoverGuideElement.hidden = true), (hoverDotElement.hidden = true)
+    tooltipElement.hidden = true
+    hoverGuideElement.hidden = true
+    hoverDotElement.hidden = true
   }
   const cleanup = () => {
     if (hoverFrame !== null) {
@@ -735,11 +735,11 @@ export function createDoorWindowSensorView(
           ? '离线'
           : '未知',
     doorWindowSensorElement = document.createElement('div')
-  ;(doorWindowSensorElement.className = 'hb-door-window-sensor is-' + (isDoorWindowOpen ? 'open' : sensorState.key)),
-    (doorWindowSensorElement.dataset.sensorState = isDoorWindowOpen ? 'open' : sensorState.key),
-    doorWindowSensorElement.style.setProperty('--hb-door-window-accent', sensorAccentColor),
-    doorWindowSensorElement.setAttribute('role', 'img'),
-    doorWindowSensorElement.setAttribute('aria-label', '门窗传感器：' + sensorStateLabel)
+  doorWindowSensorElement.className = 'hb-door-window-sensor is-' + (isDoorWindowOpen ? 'open' : sensorState.key)
+  doorWindowSensorElement.dataset.sensorState = isDoorWindowOpen ? 'open' : sensorState.key
+  doorWindowSensorElement.style.setProperty('--hb-door-window-accent', sensorAccentColor)
+  doorWindowSensorElement.setAttribute('role', 'img')
+  doorWindowSensorElement.setAttribute('aria-label', '门窗传感器：' + sensorStateLabel)
   const doorWindowVisualElement = domElement(document, 'div', 'hb-door-window-visual')
   const componentScale = Math.max(0.01, Number(sensorRenderEnvironment.document?.canvas?.componentScale || 1)),
     visualWidth = Math.max(1, Number(sensorComponent.position?.width || 100) / componentScale),
@@ -752,10 +752,10 @@ export function createDoorWindowSensorView(
   const doorWindowFrameElement = domElement(document, 'span', 'hb-door-window-frame')
   const leftPanelElement = domElement(document, 'span', 'hb-door-window-panel left')
   const rightPanelElement = document.createElement('span')
-  ;(rightPanelElement.className = 'hb-door-window-panel right'),
-    leftPanelElement.append(document.createElement('i')),
-    rightPanelElement.append(document.createElement('i')),
-    doorWindowFrameElement.append(leftPanelElement, rightPanelElement)
+  rightPanelElement.className = 'hb-door-window-panel right'
+  leftPanelElement.append(document.createElement('i'))
+  rightPanelElement.append(document.createElement('i'))
+  doorWindowFrameElement.append(leftPanelElement, rightPanelElement)
   const airflowElement = domElement(document, 'span', 'hb-door-window-airflow')
   for (let airflowDotIndex = 0; airflowDotIndex < 3; airflowDotIndex += 1)
     airflowElement.append(document.createElement('i'))
@@ -776,23 +776,23 @@ export function createWaterLeakSensorView(waterLeakProperties: any, waterLeakSta
           ? '离线'
           : '未知',
     waterLeakSensorElement = document.createElement('div')
-  ;(waterLeakSensorElement.className = 'hb-water-leak-sensor is-' + (isWaterLeakWet ? 'wet' : waterLeakState.key)),
-    (waterLeakSensorElement.dataset.sensorState = isWaterLeakWet ? 'wet' : waterLeakState.key),
-    waterLeakSensorElement.style.setProperty('--hb-water-leak-accent', waterLeakColor),
-    waterLeakSensorElement.setAttribute('role', 'img'),
-    waterLeakSensorElement.setAttribute('aria-label', '水浸传感器：' + waterLeakStateLabel)
+  waterLeakSensorElement.className = 'hb-water-leak-sensor is-' + (isWaterLeakWet ? 'wet' : waterLeakState.key)
+  waterLeakSensorElement.dataset.sensorState = isWaterLeakWet ? 'wet' : waterLeakState.key
+  waterLeakSensorElement.style.setProperty('--hb-water-leak-accent', waterLeakColor)
+  waterLeakSensorElement.setAttribute('role', 'img')
+  waterLeakSensorElement.setAttribute('aria-label', '水浸传感器：' + waterLeakStateLabel)
   const waterLeakVisualElement = domElement(document, 'div', 'hb-water-leak-visual')
   const puddleElement = domElement(document, 'span', 'hb-water-leak-puddle')
   const ripplesElement = domElement(document, 'span', 'hb-water-leak-ripples')
   for (let rippleIndex = 0; rippleIndex < 3; rippleIndex += 1) ripplesElement.append(document.createElement('i'))
   const svgUrl = 'http://www.w3.org/2000/svg',
     dropletSvgElement = document.createElementNS(svgUrl, 'svg')
-  dropletSvgElement.setAttribute('class', 'hb-water-leak-droplet'),
-    dropletSvgElement.setAttribute('viewBox', '0 0 48 64'),
-    dropletSvgElement.setAttribute('aria-hidden', 'true')
+  dropletSvgElement.setAttribute('class', 'hb-water-leak-droplet')
+  dropletSvgElement.setAttribute('viewBox', '0 0 48 64')
+  dropletSvgElement.setAttribute('aria-hidden', 'true')
   const dropletBodyPathElement = document.createElementNS(svgUrl, 'path')
-  dropletBodyPathElement.setAttribute('class', 'body'),
-    dropletBodyPathElement.setAttribute('d', 'M24 3C20 10 6 27 6 40c0 11 8 20 18 20s18-9 18-20C42 27 28 10 24 3Z')
+  dropletBodyPathElement.setAttribute('class', 'body')
+  dropletBodyPathElement.setAttribute('d', 'M24 3C20 10 6 27 6 40c0 11 8 20 18 20s18-9 18-20C42 27 28 10 24 3Z')
   const dropletHighlightPathElement = document.createElementNS(svgUrl, 'path')
   return (
     dropletHighlightPathElement.setAttribute('class', 'highlight'),
@@ -814,25 +814,26 @@ export function createSmokeSensorView(smokeProperties: any, smokeState: any) {
           ? '离线'
           : '未知',
     smokeSensorElement = document.createElement('div')
-  ;(smokeSensorElement.className = 'hb-smoke-sensor is-' + (isSmokeAlert ? 'alert' : smokeState.key)),
-    (smokeSensorElement.dataset.sensorState = isSmokeAlert ? 'alert' : smokeState.key),
-    smokeSensorElement.style.setProperty('--hb-smoke-accent', smokeColor),
-    smokeSensorElement.setAttribute('role', 'img'),
-    smokeSensorElement.setAttribute('aria-label', '烟雾传感器：' + smokeStateLabel)
+  smokeSensorElement.className = 'hb-smoke-sensor is-' + (isSmokeAlert ? 'alert' : smokeState.key)
+  smokeSensorElement.dataset.sensorState = isSmokeAlert ? 'alert' : smokeState.key
+  smokeSensorElement.style.setProperty('--hb-smoke-accent', smokeColor)
+  smokeSensorElement.setAttribute('role', 'img')
+  smokeSensorElement.setAttribute('aria-label', '烟雾传感器：' + smokeStateLabel)
   const smokeVisualElement = domElement(document, 'span', 'hb-smoke-visual')
   const smokeGroundElement = domElement(document, 'span', 'hb-smoke-ground')
   const smokeSvgUrl = 'http://www.w3.org/2000/svg',
     smokeWispsSvgElement = document.createElementNS(smokeSvgUrl, 'svg')
-  smokeWispsSvgElement.setAttribute('class', 'hb-smoke-wisps'),
-    smokeWispsSvgElement.setAttribute('viewBox', '0 0 100 100'),
-    smokeWispsSvgElement.setAttribute('aria-hidden', 'true')
+  smokeWispsSvgElement.setAttribute('class', 'hb-smoke-wisps')
+  smokeWispsSvgElement.setAttribute('viewBox', '0 0 100 100')
+  smokeWispsSvgElement.setAttribute('aria-hidden', 'true')
   for (const wispPathDefinition of [
     'M27 94C12 76 41 67 27 49C13 32 38 22 30 7',
     'M50 97C34 79 65 69 49 50C35 33 61 21 52 3',
     'M73 93C60 77 86 66 72 48C59 32 83 22 75 8',
   ]) {
     const wispPathElement = document.createElementNS(smokeSvgUrl, 'path')
-    wispPathElement.setAttribute('d', wispPathDefinition), smokeWispsSvgElement.append(wispPathElement)
+    wispPathElement.setAttribute('d', wispPathDefinition)
+    smokeWispsSvgElement.append(wispPathElement)
   }
   return (
     smokeVisualElement.append(smokeGroundElement, smokeWispsSvgElement),
@@ -876,26 +877,26 @@ export function createNaturalGasSensorView(naturalGasProperties: any, naturalGas
       naturalGasState.key === 'occupied' || naturalGasPresentationLabel(naturalGasState) === '天然气泄漏报警',
     naturalGasStateLabel = naturalGasPresentationLabel(naturalGasState),
     naturalGasSensorElement = document.createElement('div')
-  ;(naturalGasSensorElement.className =
-    'hb-natural-gas-sensor is-' + (isNaturalGasAlert ? 'alert' : naturalGasState.key)),
-    (naturalGasSensorElement.dataset.sensorState = isNaturalGasAlert ? 'alert' : naturalGasState.key),
-    naturalGasSensorElement.style.setProperty('--hb-natural-gas-accent', naturalGasColor),
-    naturalGasSensorElement.setAttribute('role', 'img'),
-    naturalGasSensorElement.setAttribute('aria-label', '天然气传感器：' + naturalGasStateLabel)
+  naturalGasSensorElement.className = 'hb-natural-gas-sensor is-' + (isNaturalGasAlert ? 'alert' : naturalGasState.key)
+  naturalGasSensorElement.dataset.sensorState = isNaturalGasAlert ? 'alert' : naturalGasState.key
+  naturalGasSensorElement.style.setProperty('--hb-natural-gas-accent', naturalGasColor)
+  naturalGasSensorElement.setAttribute('role', 'img')
+  naturalGasSensorElement.setAttribute('aria-label', '天然气传感器：' + naturalGasStateLabel)
   const naturalGasVisualElement = domElement(document, 'span', 'hb-natural-gas-visual')
   const naturalGasHazeElement = domElement(document, 'span', 'hb-natural-gas-haze')
   const naturalGasSvgUrl = 'http://www.w3.org/2000/svg',
     naturalGasSvgElement = document.createElementNS(naturalGasSvgUrl, 'svg')
-  naturalGasSvgElement.setAttribute('class', 'hb-natural-gas-currents'),
-    naturalGasSvgElement.setAttribute('viewBox', '0 0 120 80'),
-    naturalGasSvgElement.setAttribute('aria-hidden', 'true')
+  naturalGasSvgElement.setAttribute('class', 'hb-natural-gas-currents')
+  naturalGasSvgElement.setAttribute('viewBox', '0 0 120 80')
+  naturalGasSvgElement.setAttribute('aria-hidden', 'true')
   for (const currentPathDefinition of [
     'M3 19C23 5 38 32 58 18C78 4 94 29 117 13',
     'M0 40C20 26 35 53 55 39C76 24 94 54 120 35',
     'M5 62C26 47 42 74 64 58C85 43 101 67 117 54',
   ]) {
     const currentPathElement = document.createElementNS(naturalGasSvgUrl, 'path')
-    currentPathElement.setAttribute('d', currentPathDefinition), naturalGasSvgElement.append(currentPathElement)
+    currentPathElement.setAttribute('d', currentPathDefinition)
+    naturalGasSvgElement.append(currentPathElement)
   }
   return (
     naturalGasVisualElement.append(naturalGasHazeElement, naturalGasSvgElement),

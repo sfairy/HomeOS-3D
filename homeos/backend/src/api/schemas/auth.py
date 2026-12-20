@@ -190,18 +190,23 @@ class PublicMemberResponse(BaseModel):
 
 
 class StoreAdminSyncRequest(BaseModel):
-    """商店首次初始化管理员时同步过来的账号（服务端内部调用）。"""
+    """商店首次初始化管理员时同步过来的账号（服务端内部调用）。
+
+    只接收 argon2id 口令哈希（``passwordHash``），不再接收明文口令。
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     username: str = Field(min_length=3, max_length=64)
     email: str = Field(min_length=3, max_length=255)
-    password: str = Field(min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)
+    password_hash: str = Field(alias="passwordHash", min_length=20, max_length=512)
 
-    @field_validator("password")
+    @field_validator("password_hash")
     @classmethod
-    def validate_password_policy(cls, value: str) -> str:
-        return _check_password_policy(value)
+    def validate_password_hash(cls, value: str) -> str:
+        if not value.startswith("$argon2"):
+            raise ValueError("仅接受 argon2id 口令哈希。")
+        return value
 
     @model_validator(mode="after")
     def normalize(self) -> StoreAdminSyncRequest:

@@ -371,25 +371,6 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   accent-color: var(--hos-color-accent);
 }
 /* 关联设备清单：每行一台附加 HA 设备，移除需要二次确认。 */
-.i3d-editor .i3d-associated-device-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 6px;
-  border-bottom: 1px solid var(--line, #303840);
-}
-.i3d-editor .i3d-associated-device-row span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.i3d-editor .i3d-associated-device-row button {
-  width: auto;
-  flex: 0 0 auto;
-}
 .i3d-editor .i3d-extra-entity-row span {
   min-width: 0;
   overflow: hidden;
@@ -705,12 +686,6 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   margin: 0;
   accent-color: var(--hos-color-accent);
 }
-.i3d-editor .i3d-toggle {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 26px;
-}
 /* 背景不透明度滑条（label-appearance.ts）：琥珀渐变填充 + 玻璃凹槽 + 象牙拇指，进度由 --progress-pct 裁切；已从 main.css 全局 range 选择器排除。 */
 .i3d-editor input[type="range"].i3d-opacity-range {
   appearance: none;
@@ -887,18 +862,6 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 .i3d-editor aside .i3d-lock-appearance-row > label {
   min-width: 0;
   margin: 0;
-}
-.i3d-editor aside .i3d-lock-appearance-row .i3d-lock-label-toggle {
-  grid-column: auto;
-}
-.i3d-editor aside .i3d-lock-label-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  grid-column: 1 / -1;
-  margin: 0;
-  min-height: 28px;
 }
 .i3d-editor aside .i3d-lock-entity-picker {
   width: 100%;
@@ -1110,18 +1073,6 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
     transition: none;
   }
 }
-.i3d-editor .i3d-size-field {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-}
-.i3d-size-field input {
-  grid-area: 2 / 1 / 3 / 3;
-}
-.i3d-size-field output {
-  grid-area: 1 / 2;
-  color: var(--text, #e8ecef);
-  font-variant-numeric: tabular-nums;
-}
 .i3d-coordinate-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1163,12 +1114,6 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 .i3d-editor [hidden] {
   display: none;
 }
-.i3d-effect-settings summary {
-  cursor: pointer;
-  color: var(--text, #dce2e6);
-  font-size: 12px;
-  font-weight: 600;
-}
 .i3d-effect-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1183,12 +1128,6 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   margin-top: 4px;
   min-height: 25px;
   font-size: 11px;
-}
-.i3d-effect-settings > button {
-  width: 100%;
-  min-height: 26px;
-  color: var(--muted, #89949d);
-  background: transparent;
 }
 .i3d-editor.i3d-appearance-editor {
   width: min(360px, calc(var(--hos-screen-w, 100vw) - 16px));
@@ -2176,6 +2115,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   width: 100%;
   min-height: var(--i3d-control-height, 32px);
 }
+/* 灯光同层组合配置（上游 light-combinations / light-chooser 移植） */
 .i3d-unified-settings .i3d-group-member-actions {
   display: grid;
   gap: 8px;
@@ -3173,57 +3113,6 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 }
 
 /* 弹窗顶部的分段选择（如「设备类型：空调 / 浴霸」）：与 `app.css` 的 `.navigation-segmented-options` 同一套视觉，但弹窗挂在`document.body` 上、`.i3d-editor` 作用域够不到，故独立成 `.i3d-picker-*`。 */
-.i3d-picker-field {
-  display: grid;
-  min-width: 0;
-  gap: 8px;
-}
-.i3d-picker-segmented {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 160px;
-  justify-content: start;
-  gap: 3px;
-  width: fit-content;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--field);
-}
-.i3d-picker-segmented button {
-  min-width: 0;
-  min-height: 30px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 5px;
-  color: var(--muted);
-  background: transparent;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    color var(--hos-dur-fast) var(--hos-ease-standard, ease),
-    background var(--hos-dur-fast) var(--hos-ease-standard, ease);
-}
-.i3d-picker-segmented button:hover:not(.is-active) {
-  color: var(--text);
-  background: var(--hos-bg-tint-1);
-}
-.i3d-picker-segmented button.is-active {
-  color: var(--hos-fg-1);
-  background: var(--accent-soft, var(--hos-color-accent-soft));
-  box-shadow: inset 0 0 0 1px var(--hos-color-accent-line);
-}
-.i3d-picker-segmented button:focus-visible {
-  outline: 2px solid var(--accent-bright, var(--hos-color-accent));
-  outline-offset: 2px;
-}
-@media (max-width: 600px) {
-  .i3d-picker-segmented {
-    width: 100%;
-    grid-auto-columns: minmax(0, 1fr);
-  }
-}
 
 /* 配置入口的楼层选择：单层直接进入，多层弹这一张列表。 */
 .i3d-floor-entry-dialog {
@@ -3543,18 +3432,6 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   cursor: pointer;
 }
 
-/* 灯光同层组合配置（上游 light-combinations / light-chooser 移植） */
-.i3d-unified-settings .i3d-group-member-actions {
-  display: grid;
-  gap: 8px;
-}
-.i3d-unified-settings .i3d-group-member-actions > button {
-  width: 100%;
-  min-width: 0;
-  min-height: 32px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
 .i3d-light-chooser[open] {
   display: flex;
   flex-direction: column;

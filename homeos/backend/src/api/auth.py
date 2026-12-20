@@ -59,6 +59,7 @@ from ..platform.security.passwords import (
     PASSWORD_POLICY_MESSAGE,
     hash_password,
     is_credentialless,
+    is_password_hash,
     is_password_policy_compliant,
     verify_password,
     verify_password_or_dummy,
@@ -218,14 +219,21 @@ def _sync_store_admin_in_transaction(
     session_factory,
     username: str,
     email: str,
-    raw_password: str,
+    password_hash: str,
 ) -> dict[str, Any]:
     """把商店首次管理员同步成本机账号（幂等）。
 
     - 本机尚无可用账号（或仅有可接管的无凭据行）：建号 / 接管，角色为 ADMIN；
     - 已存在同邮箱或同账号名的用户：不覆盖密码，直接返回已存在；
     - 本机已有其他账号：不新建，避免商店初始化意外改写已有部署。
+
+    ``password_hash`` 是商店侧已按共享 argon2id 契约生成的哈希，这里直接入库。
     """
+    if not is_password_hash(password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="仅接受 argon2id 口令哈希。",
+        )
     with session_factory() as session:
         session.commit()
         session.execute(text("BEGIN IMMEDIATE"))
@@ -247,7 +255,7 @@ def _sync_store_admin_in_transaction(
             user = claim
             user.username = username
             user.email = email
-            user.password = hash_password(raw_password)
+            user.password = password_hash
             user.is_active = True
             user.email_verified_at = datetime.now(UTC)
             created = False
@@ -258,7 +266,7 @@ def _sync_store_admin_in_transaction(
             user = User(
                 username=username,
                 email=email,
-                password=hash_password(raw_password),
+                password=password_hash,
                 is_active=True,
                 email_verified_at=datetime.now(UTC),
                 role="ADMIN",
@@ -303,7 +311,7 @@ async def sync_store_admin(
         request.app.state.database.session_factory,
         payload.username,
         payload.email,
-        payload.password,
+        payload.password_hash,
     )
     if result.get("created") or result.get("reason") == "claimed":
         request.app.state.global_log.append(
@@ -396,6 +404,7 @@ def _register_in_transaction(
         session.commit()
         session.execute(text("BEGIN IMMEDIATE"))
         _assert_registrable(session)
+        password_hash = hash_password(raw_password)
         claim = _claimable_credentialless_user(session)
         conflict_query = select(User).where(or_(User.username == username, func.lower(User.email) == email))
         if claim is not None:
@@ -407,7 +416,7 @@ def _register_in_transaction(
             user = claim
             user.username = username
             user.email = email
-            user.password = hash_password(raw_password)
+            user.password = password_hash
             user.is_active = True
             user.email_verified_at = datetime.now(UTC)
             registered_note = f"账号 {user.username} 接管了无凭据行并完成注册"
@@ -415,7 +424,7 @@ def _register_in_transaction(
             user = User(
                 username=username,
                 email=email,
-                password=hash_password(raw_password),
+                password=password_hash,
                 is_active=True,
                 email_verified_at=datetime.now(UTC),
             )

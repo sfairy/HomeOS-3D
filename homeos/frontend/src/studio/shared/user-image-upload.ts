@@ -244,7 +244,8 @@ export function createUserImageUploader({ request, onCatalogUpdated }: UserImage
       }
     },
     dispose() {
-      listeners.clear(), (isDisposed = true)
+      listeners.clear()
+      isDisposed = true
     },
   }
 }

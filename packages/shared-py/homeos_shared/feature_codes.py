@@ -3,8 +3,7 @@
 真源是仓库根 ``ops/contracts/feature_codes.json``。开发态优先读磁盘；发行镜像没有 ``ops/``，
 回退到本模块内嵌的 ``EMBEDDED_CATALOG``（须与 JSON 逐字段一致）。
 
-判定语义（``granted`` / 租约展开）与商店运营展示（``feature_catalog_payload``）仍留在
-各自后端 —— 这里只消灭「同份目录、两处粘贴」的漂移。
+本文件由 ``node ops/scripts/sync-feature-codes.mjs`` 生成 —— 不要手改。
 """
 
 from __future__ import annotations

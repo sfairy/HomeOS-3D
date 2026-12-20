@@ -25,7 +25,6 @@ from .event_log_report import (
     _state_text,
     build_event_log_stats,
     map_history_row,
-    resolve_event_log_time_granularity,
     resolve_ops_timezone_name,
 )
 from .event_log_tier import (
@@ -38,9 +37,8 @@ from .event_log_tier import (
 )
 from .event_stats_rollup import build_counts, ensure_backfilled, local_hour_key, query_totals, upsert_counts
 from .event_stats_rollup import clear_all as clear_stats_rollup
-from ..client_power.energy_meter import resolve_business_timezone
-from ..energy.report import EnergyReportExtraMixin
-from ..energy.store import EnergyStoreMixin
+from ..contracts.energy_meter import resolve_business_timezone
+from ..contracts.event_log import resolve_event_log_time_granularity
 from ...platform.core.db.models import EventLog
 from ...platform.core.db.retention import (
     DEFAULT_OPS,
@@ -50,6 +48,7 @@ from ...platform.core.db.retention import (
 )
 from ...platform.core.entity.domain import get_entity_domain
 from ...platform.core.runtime.app_config import load_raw_config
+from ...platform.core.runtime.concurrency import gather_map
 from ...platform.security.entity_access import is_entity_allowed
 
 logger = logging.getLogger("homeos.event_log")
@@ -97,8 +96,16 @@ def _keep_old_state(entity_id: str, old_state: Any, event: dict[str, Any]) -> An
     return None
 
 
-class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMixin):
-    """事件日志缓冲写入 + 查询 + 报表 + 保留清理。"""
+class EventLogService(EventLogReportMixin):
+    """事件日志缓冲写入 + 查询 + 报表 + 保留清理。
+
+    能耗记账/报表由 :mod:`domains.energy.event_log_service` 的组合子类混入；
+    基础日志服务只调用契约层的电表判定，不反向依赖 ``domains.energy``。
+    """
+
+    def _apply_energy_side_effects(self, batch: list[dict[str, Any]]) -> None:
+        """能耗副作用扩展点：基础日志服务不记账，组合服务覆盖本方法。"""
+        return
 
     def __init__(
         self,
@@ -374,7 +381,7 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
             timer.cancel()
         pending = list(self._flush_tasks)
         if pending:
-            await asyncio.gather(*pending, return_exceptions=True)
+            await gather_map(pending, lambda task, _index: task, limit=8, return_exceptions=True)
         for attempt in range(2):
             await self.flush()
             if not self._buffer and not self._energy_buffer:

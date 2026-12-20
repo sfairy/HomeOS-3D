@@ -94,29 +94,34 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
       const ctrlKey = windowKeyDownEvent.metaKey || windowKeyDownEvent.ctrlKey
       const keyLowerStudio = windowKeyDownEvent.key.toLowerCase()
       if (ctrlKey && keyLowerStudio === 'z') {
-        windowKeyDownEvent.preventDefault(),
-          windowKeyDownEvent.shiftKey ? void redoStudioHistory() : void undoStudioHistory()
+        windowKeyDownEvent.preventDefault()
+        windowKeyDownEvent.shiftKey ? void redoStudioHistory() : void undoStudioHistory()
         return
       }
       if (ctrlKey && keyLowerStudio === 'y' && !windowKeyDownEvent.shiftKey) {
-        windowKeyDownEvent.preventDefault(), void redoStudioHistory()
+        windowKeyDownEvent.preventDefault()
+        void redoStudioHistory()
         return
       }
       if (ctrlKey && keyLowerStudio === 'd') {
-        windowKeyDownEvent.preventDefault(), duplicateSelection()
+        windowKeyDownEvent.preventDefault()
+        duplicateSelection()
         return
       }
       // mirrorSelection / rotateSelection 虽名误导，语义实为 copy / paste
       if (ctrlKey && keyLowerStudio === 'c' && !windowKeyDownEvent.shiftKey) {
-        windowKeyDownEvent.preventDefault(), mirrorSelection()
+        windowKeyDownEvent.preventDefault()
+        mirrorSelection()
         return
       }
       if (ctrlKey && keyLowerStudio === 'v' && !windowKeyDownEvent.shiftKey) {
-        windowKeyDownEvent.preventDefault(), rotateSelection()
+        windowKeyDownEvent.preventDefault()
+        rotateSelection()
         return
       }
       if (windowKeyDownEvent.key === 'Delete' || windowKeyDownEvent.key === 'Backspace') {
-        windowKeyDownEvent.preventDefault(), clearSelection()
+        windowKeyDownEvent.preventDefault()
+        clearSelection()
         return
       }
       const arrowKeyDirections = {
@@ -162,9 +167,9 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
             refreshScopeItems(getCurrentPreviewScope())
             return
           }
-          applyPlacementChange(elementSnapshotBeforeMove),
-            refreshScopeItems(getCurrentPreviewScope()),
-            markDocumentDirty()
+          applyPlacementChange(elementSnapshotBeforeMove)
+          refreshScopeItems(getCurrentPreviewScope())
+          markDocumentDirty()
           return
         }
       }
@@ -180,49 +185,59 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
             } catch {
               /* 指针捕获：指针已失效（pointercancel / 元素已卸载）时规范要求抛错，忽略即可 */
             }
-            ;(appCtx.marqueeBox = null), endStudioGesture()
+            appCtx.marqueeBox = null
+            endStudioGesture()
           }
           selectStudioTool('select')
           return
         }
         if (appCtx.alignmentState) {
-          windowKeyDownEvent.preventDefault(), cancelFloorAlign()
+          windowKeyDownEvent.preventDefault()
+          cancelFloorAlign()
           return
         }
-        hideLightGroupActionMenu(), resetCameraView()
+        hideLightGroupActionMenu()
+        resetCameraView()
         const previewScopeSelection = getPreviewScopeSelection()
-        refreshSelection(), refreshStudioUi(), refreshStudioView(), setPreviewScope(previewScopeSelection)
+        refreshSelection()
+        refreshStudioUi()
+        refreshStudioView()
+        setPreviewScope(previewScopeSelection)
       }
     }),
     on(window, 'keyup', (windowKeyUpEvent) => {
-      windowKeyUpEvent.code === 'Space' && (appCtx.isMiddleButtonPanning = false),
-        windowKeyUpEvent.key.toLowerCase() === 's' &&
-          ((appCtx.isSnapTemporarilyOff = false), updateSnapIndicator(), refreshStudioView()),
-        windowKeyUpEvent.key === 'Shift' &&
-          ((appCtx.isForceSnapDisabled = false), updateSnapIndicator(), refreshStudioView())
+      windowKeyUpEvent.code === 'Space' && (appCtx.isMiddleButtonPanning = false)
+      windowKeyUpEvent.key.toLowerCase() === 's' &&
+        ((appCtx.isSnapTemporarilyOff = false), updateSnapIndicator(), refreshStudioView())
+      windowKeyUpEvent.key === 'Shift' &&
+        ((appCtx.isForceSnapDisabled = false), updateSnapIndicator(), refreshStudioView())
     }),
     on(window, 'blur', () => {
-      ;(appCtx.isMiddleButtonPanning = false),
-        (appCtx.isForceSnapDisabled = false),
-        (appCtx.isSnapTemporarilyOff = false)
+      appCtx.isMiddleButtonPanning = false
+      appCtx.isForceSnapDisabled = false
+      appCtx.isSnapTemporarilyOff = false
     }),
     on(window, 'online', () => {
-      ;(appCtx.saveRetryDueAt = 0), deps.studioSaveStore?.setOnline(true), scheduleAutosave(0)
+      appCtx.saveRetryDueAt = 0
+      deps.studioSaveStore?.setOnline(true)
+      scheduleAutosave(0)
     }),
     on(window, 'offline', () => {
-      deps.studioSaveStore?.setOnline(false),
-        window.clearTimeout(appCtx.autosaveTimeoutId),
-        (appCtx.autosaveTimeoutId = null)
+      deps.studioSaveStore?.setOnline(false)
+      window.clearTimeout(appCtx.autosaveTimeoutId)
+      appCtx.autosaveTimeoutId = null
     }),
     on(window, 'pagehide', () => {
-      ;(appCtx.isPageSuspended = true),
-        window.clearTimeout(appCtx.autosaveTimeoutId),
-        (appCtx.autosaveTimeoutId = null),
-        // pagehide 用 keepalive PUT 尽力而为；不乐观推进 revision，下次 GET 为准。
-        !isEmbeddedStage && !appCtx.isLeavingStudio && deps.studioSaveStore?.flushOnPageHide()
+      appCtx.isPageSuspended = true
+      window.clearTimeout(appCtx.autosaveTimeoutId)
+      appCtx.autosaveTimeoutId = null
+      // pagehide 用 keepalive PUT 尽力而为；不乐观推进 revision，下次 GET 为准。
+      !isEmbeddedStage && !appCtx.isLeavingStudio && deps.studioSaveStore?.flushOnPageHide()
     }),
     on(window, 'pageshow', () => {
-      ;(appCtx.isPageSuspended = false), (appCtx.isLeavingStudio = false), scheduleAutosave()
+      appCtx.isPageSuspended = false
+      appCtx.isLeavingStudio = false
+      scheduleAutosave()
     }),
     on(window, 'beforeunload', (beforeUnloadEvent) => {
       isEmbeddedStage ||
@@ -231,7 +246,8 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
         (beforeUnloadEvent.preventDefault(), (beforeUnloadEvent.returnValue = ''))
     }),
     on(document, 'visibilitychange', () => {
-      document.hidden || refreshSceneRender(), scheduleAutosave()
+      document.hidden || refreshSceneRender()
+      scheduleAutosave()
     }),
     new URLSearchParams(window.location.search).has('model-export'))
   ) {
@@ -256,7 +272,8 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
           ...exportOverrides,
         },
         itemModel = buildItemModel(furnitureExportItem)
-      ;(itemModel.name = 'homeos-v1-' + furnitureExportType), itemModel.updateMatrixWorld(true)
+      itemModel.name = 'homeos-v1-' + furnitureExportType
+      itemModel.updateMatrixWorld(true)
       const jSON = itemModel.toJSON()
       disposeObjectTree(itemModel)
       // 离线导出单件模型时，地毯几何缓存只增不减；超过阈值顺手按场景存活集修剪。
@@ -304,14 +321,15 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
       requestAnimationFrame(() => {
         try {
           const exportPayloadField = document.createElement('textarea')
-          ;(exportPayloadField.id = 'homeos-model-export'), (exportPayloadField.hidden = true)
+          exportPayloadField.id = 'homeos-model-export'
+          exportPayloadField.hidden = true
           const exportPayloadJson = JSON.stringify(
             window.__homeosExportFurnitureJson!(resolvedExportType, modelExportPresets),
           )
-          ;(exportPayloadField.value = exportPayloadJson),
-            (exportPayloadField.textContent = exportPayloadJson),
-            document.body.append(exportPayloadField),
-            (document.documentElement.dataset.modelExportReady = modelExportType)
+          exportPayloadField.value = exportPayloadJson
+          exportPayloadField.textContent = exportPayloadJson
+          document.body.append(exportPayloadField)
+          document.documentElement.dataset.modelExportReady = modelExportType
         } catch (exportError: any) {
           document.documentElement.dataset.modelExportError = exportError?.message || String(exportError)
         }

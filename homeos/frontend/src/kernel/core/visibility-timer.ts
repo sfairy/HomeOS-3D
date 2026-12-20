@@ -9,7 +9,7 @@ export interface VisibilityTimerHandle {
   readonly active: boolean
 }
 
-export interface VisibilityIntervalOptions {
+interface VisibilityIntervalOptions {
   /** 重新可见时是否立即补跑一次，默认 true。 */
   runOnVisible?: boolean
   /** 测试注入用 document。 */
@@ -64,14 +64,4 @@ export function createVisibilityInterval(
       return timerId !== null && !disposed
     },
   }
-}
-
-/** 便捷函数：启动并返回释放函数，便于在 Vue watch / onBeforeUnmount 中直接保存。 */
-export function startVisibilityInterval(
-  handler: () => void,
-  intervalMs: number,
-  options?: VisibilityIntervalOptions,
-): () => void {
-  const handle = createVisibilityInterval(handler, intervalMs, options)
-  return () => handle.dispose()
 }

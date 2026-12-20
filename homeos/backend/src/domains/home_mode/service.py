@@ -476,25 +476,35 @@ class HomeModeService:
                     mode.sort_order = target
             session.commit()
 
+    def _seed_default_modes_sync(self) -> dict[str, Any]:
+        with self._session_factory() as session:
+            if int(session.execute(select(func.count()).select_from(HomeMode)).scalar() or 0) > 0:
+                return {"created": 0}
+            defaults = presets_module.HOME_MODE_DEFAULT_MODES
+            for mode in defaults:
+                fields = normalize_mode_fields(
+                    {
+                        "name": mode["name"],
+                        "icon": mode["icon"],
+                        "config": mode["config"],
+                        "triggers": mode.get("triggers"),
+                        "sortOrder": mode.get("sortOrder"),
+                        "exclusiveGroup": mode.get("exclusiveGroup"),
+                        "priority": mode.get("priority"),
+                        "settleMinutes": mode.get("settleMinutes"),
+                    }
+                )
+                session.add(HomeMode(**build_mode_row(fields)))
+            session.commit()
+        return {"created": len(defaults)}
+
     async def seed_defaults(self) -> dict[str, Any]:
-        count = await run_db(self._count_modes)
-        if count > 0:
-            return {"created": 0}
-        for mode in presets_module.HOME_MODE_DEFAULT_MODES:
-            await self.create(
-                {
-                    "name": mode["name"],
-                    "icon": mode["icon"],
-                    "config": mode["config"],
-                    "triggers": mode.get("triggers"),
-                    "sortOrder": mode.get("sortOrder"),
-                    "exclusiveGroup": mode.get("exclusiveGroup"),
-                    "priority": mode.get("priority"),
-                    "settleMinutes": mode.get("settleMinutes"),
-                }
-            )
-        logger.info("已创建 %s 个默认全屋模式", len(presets_module.HOME_MODE_DEFAULT_MODES))
-        return {"created": len(presets_module.HOME_MODE_DEFAULT_MODES)}
+        result = await run_db(self._seed_default_modes_sync)
+        created = int(result.get("created") or 0)
+        if created:
+            await self.reload_trigger_bindings()
+            logger.info("已创建 %s 个默认全屋模式", created)
+        return result
 
     # 预设 / 模板
     def get_action_templates(self) -> list[dict[str, Any]]:

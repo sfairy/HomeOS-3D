@@ -217,10 +217,10 @@ export function createCameraViews(
       cameraSceneChanged =
         cachedRoot !== host.modelRoot || cachedRevision !== host.sceneRevision || cachedFloorId !== floorId
     if (cameraSceneChanged) {
-      ;(cachedRoot = host.modelRoot),
-        (cachedRevision = host.sceneRevision),
-        (cachedFloorId = floorId),
-        (cachedWalls = null)
+      cachedRoot = host.modelRoot
+      cachedRevision = host.sceneRevision
+      cachedFloorId = floorId
+      cachedWalls = null
     }
     const matchedBindingIds = new Set<string>()
     let changed = false,
@@ -250,21 +250,24 @@ export function createCameraViews(
           entry.mesh.parent && (entry.mesh.removeFromParent(), (entry.mesh.visible = false), (changed = true))
           continue
         }
-        if (entry && !entry.mesh.parent) host.overlayScene.add(entry.mesh), (changed = true)
+        if (entry && !entry.mesh.parent) {
+          host.overlayScene.add(entry.mesh)
+          changed = true
+        }
         if (!entry) {
           const mesh = new THREE.Mesh(new THREE.BufferGeometry(), createCameraViewMaterial(THREE))
-          ;(mesh.name = 'camera-view-' + binding.id),
-            (mesh.raycast = () => {}),
-            (mesh.matrixAutoUpdate = false),
-            (mesh.userData.environmentEffect = true),
-            (mesh.visible = false),
-            host.overlayScene.add(mesh),
-            (entry = {
-              mesh,
-              local: new THREE.Matrix4(),
-              bounds: new THREE.Sphere(),
-            }),
-            viewEntries.set(binding.id, entry)
+          mesh.name = 'camera-view-' + binding.id
+          mesh.raycast = () => {}
+          mesh.matrixAutoUpdate = false
+          mesh.userData.environmentEffect = true
+          mesh.visible = false
+          host.overlayScene.add(mesh)
+          entry = {
+            mesh,
+            local: new THREE.Matrix4(),
+            bounds: new THREE.Sphere(),
+          }
+          viewEntries.set(binding.id, entry)
         }
         const { mesh, local } = entry
         local.makeTranslation(...(anchor.userData.cameraLensAnchor as Vec3))
@@ -306,7 +309,10 @@ export function createCameraViews(
         viewEntries.delete(bindingId)
         changed = true
       }
-    if (viewEntries.size === hiddenCount) (animating = false), cadence.reset()
+    if (viewEntries.size === hiddenCount) {
+      animating = false
+      cadence.reset()
+    }
     if (changed) requestCameraViewRender()
   }
 
@@ -337,7 +343,10 @@ export function createCameraViews(
       if (!mesh.parent) continue
       changed = updateCameraViewMesh(entry) || changed
       const visible = isVisible(model, bounds)
-      if (mesh.visible !== visible) (mesh.visible = visible), (changed = true)
+      if (mesh.visible !== visible) {
+        mesh.visible = visible
+        changed = true
+      }
       if (!visible) continue
       const shouldAnimate = settings!.viewAnimated && !reducedMotionQuery?.matches
       animating ||= shouldAnimate
@@ -378,7 +387,9 @@ export function createCameraModelLookup() {
   const keyOf = (floorId: any, modelId: any) => JSON.stringify([floorId, modelId])
   return (modelRoot: any, sceneRevision: any, binding: any) => {
     if (cachedRoot !== modelRoot || cachedRevision !== sceneRevision) {
-      ;(cachedRoot = modelRoot), (cachedRevision = sceneRevision), (modelsByKey = new Map())
+      cachedRoot = modelRoot
+      cachedRevision = sceneRevision
+      modelsByKey = new Map()
       modelRoot?.traverse((sceneObject: any) => {
         if (sceneObject.userData?.environmentModelType !== 'camera') return
         let resolvedFloorId = sceneObject.userData.environmentFloorId

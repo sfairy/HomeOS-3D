@@ -129,64 +129,63 @@ export function ensureItemCollections(deps: PanelSectionsDeps) {
           : vacuumShortcutItem,
       )
   }
-  ;(editorHost.vacuumId ||= editorHost.draftProperties.devices?.vacuums?.[0]?.id || ''),
-    editorHost.isVacuumMode && (editorHost.text = editorHost.vacuumId),
-    editorHost.setItemList(
-      (editorHost.getItemList() || [])
-        .filter(
-          (visibleItemProbe: any) =>
-            editorHost.isVacuumShortcutMode || editorHost.isCoverMode || visibleItemProbe.visible !== false,
-        )
-        .map((normalizedItem: any) => {
-          const size =
-            Number.isFinite(normalizedItem.size) && normalizedItem.size > 0 ? normalizedItem.size : DEFAULT_BUTTON_SIZE
-          return {
-            ...(editorHost.usesModelBinding || editorHost.isTemperatureHumidityMode
-              ? normalizedItem
-              : withInteractionLightEffects(
-                  normalizedItem,
-                  normalizeInteraction3dLightingMode(
-                    editorHost.draftProperties.lightingMode,
-                    editorHost.draftProperties.lightingModeVersion,
-                  ),
-                )),
-            size: size,
-            visible:
-              editorHost.isVacuumShortcutMode || editorHost.isCoverMode ? normalizedItem.visible !== false : true,
-            icon: normalizedItem.icon || editorHost.defaultIcon,
-            ...(editorHost.usesModelBinding || editorHost.isTemperatureHumidityMode
-              ? {}
-              : {
-                  fadeDuration: normalizedItem.fadeDuration ?? 0.3,
-                }),
-            ...(editorHost.isCoverMode
-              ? {
-                  coverKind: ['standard', 'dream', 'roller'].includes(normalizedItem.coverKind)
-                    ? normalizedItem.coverKind
-                    : 'standard',
-                  coverDirection: ['left', 'right', 'split'].includes(normalizedItem.coverDirection)
-                    ? normalizedItem.coverDirection
-                    : 'auto',
-                  curtainFabric: normalizedItem.curtainFabric === 'sheer' ? 'sheer' : 'cloth',
-                  unboundPosition: Number.isFinite(normalizedItem.unboundPosition)
-                    ? Math.max(0, Math.min(100, normalizedItem.unboundPosition))
-                    : 0,
-                }
-              : {}),
-            ...(editorHost.isVacuumShortcutMode
-              ? {}
-              : {
-                  clickAction: editorHost.normalizeClickAction(normalizedItem.clickAction),
-                }),
+  editorHost.vacuumId ||= editorHost.draftProperties.devices?.vacuums?.[0]?.id || ''
+  editorHost.isVacuumMode && (editorHost.text = editorHost.vacuumId)
+  editorHost.setItemList(
+    (editorHost.getItemList() || [])
+      .filter(
+        (visibleItemProbe: any) =>
+          editorHost.isVacuumShortcutMode || editorHost.isCoverMode || visibleItemProbe.visible !== false,
+      )
+      .map((normalizedItem: any) => {
+        const size =
+          Number.isFinite(normalizedItem.size) && normalizedItem.size > 0 ? normalizedItem.size : DEFAULT_BUTTON_SIZE
+        return {
+          ...(editorHost.usesModelBinding || editorHost.isTemperatureHumidityMode
+            ? normalizedItem
+            : withInteractionLightEffects(
+                normalizedItem,
+                normalizeInteraction3dLightingMode(
+                  editorHost.draftProperties.lightingMode,
+                  editorHost.draftProperties.lightingModeVersion,
+                ),
+              )),
+          size: size,
+          visible: editorHost.isVacuumShortcutMode || editorHost.isCoverMode ? normalizedItem.visible !== false : true,
+          icon: normalizedItem.icon || editorHost.defaultIcon,
+          ...(editorHost.usesModelBinding || editorHost.isTemperatureHumidityMode
+            ? {}
+            : {
+                fadeDuration: normalizedItem.fadeDuration ?? 0.3,
+              }),
+          ...(editorHost.isCoverMode
+            ? {
+                coverKind: ['standard', 'dream', 'roller'].includes(normalizedItem.coverKind)
+                  ? normalizedItem.coverKind
+                  : 'standard',
+                coverDirection: ['left', 'right', 'split'].includes(normalizedItem.coverDirection)
+                  ? normalizedItem.coverDirection
+                  : 'auto',
+                curtainFabric: normalizedItem.curtainFabric === 'sheer' ? 'sheer' : 'cloth',
+                unboundPosition: Number.isFinite(normalizedItem.unboundPosition)
+                  ? Math.max(0, Math.min(100, normalizedItem.unboundPosition))
+                  : 0,
+              }
+            : {}),
+          ...(editorHost.isVacuumShortcutMode
+            ? {}
+            : {
+                clickAction: editorHost.normalizeClickAction(normalizedItem.clickAction),
+              }),
 
-            iconSize: editorHost.isVacuumMode
-              ? Number.isFinite(normalizedItem.iconSize) && normalizedItem.iconSize > 0
-                ? normalizedItem.iconSize
-                : buttonIconSize(size)
-              : buttonIconSize(size),
-          }
-        }),
-    )
+          iconSize: editorHost.isVacuumMode
+            ? Number.isFinite(normalizedItem.iconSize) && normalizedItem.iconSize > 0
+              ? normalizedItem.iconSize
+              : buttonIconSize(size)
+            : buttonIconSize(size),
+        }
+      }),
+  )
 }
 
 export function renderStatusRuleSection(
@@ -196,19 +195,19 @@ export function renderStatusRuleSection(
   { deviceId: statusDeviceId = statusItem.deviceId, standardOnly: isStandardOnly = false } = {},
 ) {
   const { editorHost, closeAddDialog, refreshEditorPreview, createSettingRow, renderPanel } = deps
-  ;(statusSettingsSectionElement.className += ' i3d-status-settings'),
-    statusSettingsSectionElement.append(
-      editorHost.createElement(
-        'p',
-        'i3d-note',
-        '正常绿灯、提醒橙灯，均为呼吸效果；未知状态显示稳定灰灯。未设置任何规则时不显示指示灯。',
-      ),
-    )
+  statusSettingsSectionElement.className += ' i3d-status-settings'
+  statusSettingsSectionElement.append(
+    editorHost.createElement(
+      'p',
+      'i3d-note',
+      '正常绿灯、提醒橙灯，均为呼吸效果；未知状态显示稳定灰灯。未设置任何规则时不显示指示灯。',
+    ),
+  )
   // 选择实体时若该实体只有瞬时事件（button/scene/event），在这里给出原因而不是打开条件弹窗。
   const statusSectionErrorElement = editorHost.createElement('p', 'i3d-error')
-  statusSectionErrorElement.setAttribute('role', 'alert'),
-    (statusSectionErrorElement.hidden = true),
-    statusSettingsSectionElement.append(statusSectionErrorElement)
+  statusSectionErrorElement.setAttribute('role', 'alert')
+  statusSectionErrorElement.hidden = true
+  statusSettingsSectionElement.append(statusSectionErrorElement)
   const deviceStatusChoicesProvider =
       // 行内分支优先 `deviceIndicatorChoices`（含域状态表），不可用时退化到二进制状态表。
       typeof deviceIndicatorChoices == 'function'
@@ -268,7 +267,9 @@ export function renderStatusRuleSection(
       editorHost.states?.[stateEntityId],
     refreshStatusRules = () => {
       const scrollTop = editorHost.panelElement.scrollTop
-      refreshEditorPreview(), renderPanel(), (editorHost.panelElement.scrollTop = scrollTop)
+      refreshEditorPreview()
+      renderPanel()
+      editorHost.panelElement.scrollTop = scrollTop
     },
     canRefreshItem = (itemGeneration: any) =>
       !editorHost.isDisposed &&
@@ -282,13 +283,11 @@ export function renderStatusRuleSection(
       if (ruleKind === 'power') ruleValue ? (statusRulesDraft.power = ruleValue) : delete statusRulesDraft.power
       else {
         const slice = readHealthRules().slice()
-        ruleValue ? (slice[ruleIndex] = ruleValue) : slice.splice(ruleIndex, 1),
-          slice.length ? (statusRulesDraft.health = slice) : delete statusRulesDraft.health
+        ruleValue ? (slice[ruleIndex] = ruleValue) : slice.splice(ruleIndex, 1)
+        slice.length ? (statusRulesDraft.health = slice) : delete statusRulesDraft.health
       }
-      Object.keys(statusRulesDraft).length
-        ? (statusItem.statusRules = statusRulesDraft)
-        : delete statusItem.statusRules,
-        refreshStatusRules()
+      Object.keys(statusRulesDraft).length ? (statusItem.statusRules = statusRulesDraft) : delete statusItem.statusRules
+      refreshStatusRules()
     },
     openCustomStatusDialog = (dialogRuleKind: any, dialogRuleIndex: any, statusEntity: any, dialogGeneration: any) => {
       if (!canRefreshItem(dialogGeneration) || editorHost.addDialogState) return
@@ -296,8 +295,8 @@ export function renderStatusRuleSection(
         'dialog',
         'settings-dialog i3d-add-dialog i3d-indicator-dialog',
       )
-      ;(editorHost.addDialogState = statusDialogElement),
-        statusDialogElement.setAttribute('aria-label', '设置指示灯条件')
+      editorHost.addDialogState = statusDialogElement
+      statusDialogElement.setAttribute('aria-label', '设置指示灯条件')
       const statusDialogHeadingElement = editorHost.createElement('div', 'dialog-heading')
       statusDialogHeadingElement.append(editorHost.createElement('h2', '', '设置指示灯条件'))
       const statusDialogBodyElement = editorHost.createElement('div', 'i3d-add-dialog-body'),
@@ -325,7 +324,8 @@ export function renderStatusRuleSection(
         role: dialogRuleKind,
       })
       const statusDialogErrorElement = editorHost.createElement('p', 'i3d-error')
-      statusDialogErrorElement.setAttribute('role', 'status'), statusDialogBodyElement.append(statusDialogErrorElement)
+      statusDialogErrorElement.setAttribute('role', 'status')
+      statusDialogBodyElement.append(statusDialogErrorElement)
       const confirmStatusValuesButton = editorHost.createButton('确定', () => {
         if (!canRefreshItem(dialogGeneration)) {
           closeAddDialog()
@@ -338,25 +338,26 @@ export function renderStatusRuleSection(
           statusDialogErrorElement.textContent = statusRuleError.message
           return
         }
-        closeAddDialog(), writeStatusRule(dialogRuleKind, dialogRuleIndex, statusRule)
+        closeAddDialog()
+        writeStatusRule(dialogRuleKind, dialogRuleIndex, statusRule)
       })
       confirmStatusValuesButton.className = 'primary'
       const statusDialogActionsElement = editorHost.createElement('div', 'dialog-actions')
-      statusDialogActionsElement.append(editorHost.createButton('取消', closeAddDialog), confirmStatusValuesButton),
-        statusDialogElement.append(statusDialogHeadingElement, statusDialogBodyElement, statusDialogActionsElement),
-        editorHost.editorDialogElement.append(statusDialogElement),
-        statusDialogElement.addEventListener('cancel', (statusDialogCancelEvent: any) => {
-          statusDialogCancelEvent.preventDefault(), closeAddDialog()
-        }),
-        statusDialogElement.showModal()
+      statusDialogActionsElement.append(editorHost.createButton('取消', closeAddDialog), confirmStatusValuesButton)
+      statusDialogElement.append(statusDialogHeadingElement, statusDialogBodyElement, statusDialogActionsElement)
+      editorHost.editorDialogElement.append(statusDialogElement)
+      statusDialogElement.addEventListener('cancel', (statusDialogCancelEvent: any) => {
+        statusDialogCancelEvent.preventDefault(), closeAddDialog()
+      })
+      statusDialogElement.showModal()
     },
     openStatusEntityPicker = async (pickerRuleKind: any, pickerRuleIndex: any, statusPickerGeneration: any) => {
       if (!editorHost.isAccessAllowed || editorHost.isDisposed || !statusDeviceId) return
       const ruleRefreshGeneration = ++editorHost.pickerGeneration
-      editorHost.pickerHandle?.close(),
-        (editorHost.errorMessageElement.textContent = ''),
-        (statusSectionErrorElement.textContent = ''),
-        (statusSectionErrorElement.hidden = true)
+      editorHost.pickerHandle?.close()
+      editorHost.errorMessageElement.textContent = ''
+      statusSectionErrorElement.textContent = ''
+      statusSectionErrorElement.hidden = true
       const existingRule =
           pickerRuleKind === 'power' ? statusItem.statusRules?.power : readHealthRules()[pickerRuleIndex],
         usedEntityIds = (entryProbe: any) =>
@@ -383,7 +384,8 @@ export function renderStatusRuleSection(
           onSelect(selectedEntity: any, selectedEntry: any) {
             if (isRefreshingRules || !canRefreshItem(ruleRefreshGeneration)) return
             if (!selectedEntity) {
-              ;(isRefreshingRules = true), existingRule && writeStatusRule(pickerRuleKind, pickerRuleIndex, null)
+              isRefreshingRules = true
+              existingRule && writeStatusRule(pickerRuleKind, pickerRuleIndex, null)
               return
             }
             const resolvedCatalogEntry =
@@ -394,8 +396,8 @@ export function renderStatusRuleSection(
               resolveEntityState(selectedEntity),
             )
             if (!selectedEntitySupport.supported) {
-              ;(statusSectionErrorElement.textContent = selectedEntitySupport.reason),
-                (statusSectionErrorElement.hidden = false)
+              statusSectionErrorElement.textContent = selectedEntitySupport.reason
+              statusSectionErrorElement.hidden = false
               return
             }
             if (
@@ -458,7 +460,8 @@ export function renderStatusRuleSection(
         statusRuleRowElement.append(ruleValueInputElement),
         !ruleEntity)
       ) {
-        ;(statusRuleRowElement.className += ' is-empty'), statusSettingsSectionElement.append(statusRuleRowElement)
+        statusRuleRowElement.className += ' is-empty'
+        statusSettingsSectionElement.append(statusRuleRowElement)
         return
       }
       const choiceDefinition = deviceStatusChoicesProvider(ruleCatalogEntry, resolveEntityState(ruleEntity.entityId)),
@@ -484,25 +487,26 @@ export function renderStatusRuleSection(
             '',
             optionLabel + '时' + (rowRuleKind === 'power' ? '亮灯' : '提醒'),
           )
-          ;(reminderOptionElement.value = optionValue), ruleDefaultButton.append(reminderOptionElement)
+          reminderOptionElement.value = optionValue
+          ruleDefaultButton.append(reminderOptionElement)
         }
-        ;(ruleDefaultButton.value = activeRuleValue),
-          ruleDefaultButton.addEventListener('change', () => {
-            const inactiveOptionValue = ruleDefaultButton.value,
-              inactiveOption = choiceDefinition.options.find(
-                (otherOptionProbe) => otherOptionProbe.value !== inactiveOptionValue,
-              )?.value
-            !inactiveOption ||
-              !choiceDefinition.options.some(
-                (matchingOptionProbe) => matchingOptionProbe.value === inactiveOptionValue,
-              ) ||
-              (Object.assign(ruleEntity, {
-                active: inactiveOptionValue,
-                inactive: inactiveOption,
-              }),
-              refreshEditorPreview())
-          }),
-          statusRuleRowElement.append(ruleDefaultButton)
+        ruleDefaultButton.value = activeRuleValue
+        ruleDefaultButton.addEventListener('change', () => {
+          const inactiveOptionValue = ruleDefaultButton.value,
+            inactiveOption = choiceDefinition.options.find(
+              (otherOptionProbe) => otherOptionProbe.value !== inactiveOptionValue,
+            )?.value
+          !inactiveOption ||
+            !choiceDefinition.options.some(
+              (matchingOptionProbe) => matchingOptionProbe.value === inactiveOptionValue,
+            ) ||
+            (Object.assign(ruleEntity, {
+              active: inactiveOptionValue,
+              inactive: inactiveOption,
+            }),
+            refreshEditorPreview())
+        })
+        statusRuleRowElement.append(ruleDefaultButton)
       } else {
         if (isStandardOnly && !choiceDefinition)
           statusRuleRowElement.append(editorHost.createElement('span', 'i3d-note', '状态暂不可识别，请重新选择实体。'))
@@ -510,19 +514,19 @@ export function renderStatusRuleSection(
           const ruleActionsElement = editorHost.createButton('设置匹配条件', () =>
             openCustomStatusDialog(rowRuleKind, rowRuleIndex, ruleEntity, ++editorHost.pickerGeneration),
           )
-          ruleActionsElement.setAttribute('aria-label', '设置' + statusEntityIdText + '匹配条件'),
-            statusRuleRowElement.append(ruleActionsElement)
+          ruleActionsElement.setAttribute('aria-label', '设置' + statusEntityIdText + '匹配条件')
+          statusRuleRowElement.append(ruleActionsElement)
         }
       }
       const pickerCloseButton = editorHost.createButton('×', () => {
-        editorHost.pickerGeneration++,
-          editorHost.pickerHandle?.close(),
-          writeStatusRule(rowRuleKind, rowRuleIndex, null)
+        editorHost.pickerGeneration++
+        editorHost.pickerHandle?.close()
+        writeStatusRule(rowRuleKind, rowRuleIndex, null)
       })
-      ;(pickerCloseButton.className = 'i3d-status-remove'),
-        (pickerCloseButton.title = rowRuleKind === 'power' ? '移除亮灭依据' : '删除' + statusEntityIdText + '提醒'),
-        pickerCloseButton.setAttribute('aria-label', pickerCloseButton.title),
-        statusRuleRowElement.append(pickerCloseButton)
+      pickerCloseButton.className = 'i3d-status-remove'
+      pickerCloseButton.title = rowRuleKind === 'power' ? '移除亮灭依据' : '删除' + statusEntityIdText + '提醒'
+      pickerCloseButton.setAttribute('aria-label', pickerCloseButton.title)
+      statusRuleRowElement.append(pickerCloseButton)
       // 数值规则在行内给出一句可读摘要，避免每次都要打开弹窗确认阈值。
       if (ruleEntity.kind === 'numeric') {
         const ruleUnit = ruleCatalogEntry.attributes?.unit_of_measurement || '',
@@ -540,30 +544,31 @@ export function renderStatusRuleSection(
               '：' +
               formatRuleCondition(ruleEntity.inactive),
           )
-        ;(ruleSummaryElement.title = ruleSummaryElement.textContent), statusRuleRowElement.append(ruleSummaryElement)
+        ruleSummaryElement.title = ruleSummaryElement.textContent
+        statusRuleRowElement.append(ruleSummaryElement)
       }
       statusSettingsSectionElement.append(statusRuleRowElement)
     }
-  statusSettingsSectionElement.append(editorHost.createElement('p', 'i3d-status-label', '亮灭依据（可选）')),
-    writeRuleRow('power', 0, statusItem.statusRules?.power),
-    statusSettingsSectionElement.append(editorHost.createElement('p', 'i3d-status-label', '提醒条件')),
-    readHealthRules().forEach((healthRuleEntity: any, healthRuleIndex: any) =>
-      writeRuleRow('health', healthRuleIndex, healthRuleEntity),
-    )
+  statusSettingsSectionElement.append(editorHost.createElement('p', 'i3d-status-label', '亮灭依据（可选）'))
+  writeRuleRow('power', 0, statusItem.statusRules?.power)
+  statusSettingsSectionElement.append(editorHost.createElement('p', 'i3d-status-label', '提醒条件'))
+  readHealthRules().forEach((healthRuleEntity: any, healthRuleIndex: any) =>
+    writeRuleRow('health', healthRuleIndex, healthRuleEntity),
+  )
   const addRuleButtonElement = editorHost.createButton(
     '＋ 添加提醒',
     () => void openStatusEntityPicker('health', readHealthRules().length, addRuleButtonElement),
   )
-  ;(addRuleButtonElement.disabled = !statusDeviceId),
-    (addRuleButtonElement.className = 'i3d-status-add'),
-    statusSettingsSectionElement.append(addRuleButtonElement),
-    statusSettingsSectionElement.append(
-      editorHost.createElement(
-        'p',
-        'i3d-note',
-        '任一提醒条件触发时优先亮橙灯；没有提醒时，按亮灭依据亮灯或熄灭。不设置亮灭依据则只看提醒条件。',
-      ),
-    )
+  addRuleButtonElement.disabled = !statusDeviceId
+  addRuleButtonElement.className = 'i3d-status-add'
+  statusSettingsSectionElement.append(addRuleButtonElement)
+  statusSettingsSectionElement.append(
+    editorHost.createElement(
+      'p',
+      'i3d-note',
+      '任一提醒条件触发时优先亮橙灯；没有提醒时，按亮灭依据亮灯或熄灭。不设置亮灭依据则只看提醒条件。',
+    ),
+  )
 }
 
 export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup: any) {
@@ -584,46 +589,46 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
   const groupEntrySectionElement = createConfigSection('组合入口'),
     groupNameRowElement = createConfigRow(groupEntrySectionElement),
     groupNameInputElement = editorHost.createElement('input')
-  ;(groupNameInputElement.value = curtainGroup.label || '双层窗帘'),
-    (groupNameInputElement.maxLength = 128),
-    groupNameInputElement.addEventListener('change', () => {
-      ;(curtainGroup.label = groupNameInputElement.value.trim() || '双层窗帘'), refreshEditorPreview()
-    }),
-    createSettingRow(groupNameRowElement, '组合名称', groupNameInputElement),
-    groupEntrySectionElement.append(
-      editorHost.createElement(
-        'p',
-        'i3d-note',
-        '双图标各自显示状态，共用点击范围。名称只用于配置和弹窗，不在户型上显示。',
-      ),
-    )
+  groupNameInputElement.value = curtainGroup.label || '双层窗帘'
+  groupNameInputElement.maxLength = 128
+  groupNameInputElement.addEventListener('change', () => {
+    ;(curtainGroup.label = groupNameInputElement.value.trim() || '双层窗帘'), refreshEditorPreview()
+  })
+  createSettingRow(groupNameRowElement, '组合名称', groupNameInputElement)
+  groupEntrySectionElement.append(
+    editorHost.createElement(
+      'p',
+      'i3d-note',
+      '双图标各自显示状态，共用点击范围。名称只用于配置和弹窗，不在户型上显示。',
+    ),
+  )
   const memberItemList = curtainGroup.memberIds.map((memberId: any) =>
       editorHost.getItemList().find((memberItemProbe: any) => memberItemProbe.id === memberId),
     ),
     memberSectionElement = createConfigSection('组合成员'),
     memberActionsElement = editorHost.createElement('div', 'i3d-group-member-actions')
-  memberSectionElement.append(memberActionsElement),
-    memberItemList.forEach((memberItem: any, memberIndex: any) =>
-      memberActionsElement.append(
-        editorHost.createButton(
-          (memberIndex === 0 ? '左图标 / 上控制区' : '右图标 / 下控制区') +
-            '：' +
-            (memberItem.label || '窗帘') +
-            ' · 编辑',
-          () => {
-            ;(editorHost.text = memberItem.id),
-              (editorHost.selectedCurtainGroupId = memberItem.id),
-              refreshEditorPreview(),
-              renderPanel()
-          },
-        ),
+  memberSectionElement.append(memberActionsElement)
+  memberItemList.forEach((memberItem: any, memberIndex: any) =>
+    memberActionsElement.append(
+      editorHost.createButton(
+        (memberIndex === 0 ? '左图标 / 上控制区' : '右图标 / 下控制区') +
+          '：' +
+          (memberItem.label || '窗帘') +
+          ' · 编辑',
+        () => {
+          ;(editorHost.text = memberItem.id),
+            (editorHost.selectedCurtainGroupId = memberItem.id),
+            refreshEditorPreview(),
+            renderPanel()
+        },
       ),
     ),
-    memberActionsElement.append(
-      editorHost.createButton('交换两层顺序', () => {
-        curtainGroup.memberIds.reverse(), refreshEditorPreview(), renderPanel()
-      }),
-    )
+  )
+  memberActionsElement.append(
+    editorHost.createButton('交换两层顺序', () => {
+      curtainGroup.memberIds.reverse(), refreshEditorPreview(), renderPanel()
+    }),
+  )
   const behaviorSectionElement = createConfigSection('交互行为')
   createSelectRow(
     behaviorSectionElement,
@@ -636,36 +641,36 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
     (pickedPanelLayout: any) => {
       ;(curtainGroup.panelLayout = pickedPanelLayout), refreshEditorPreview()
     },
-  ),
-    behaviorSectionElement.append(
-      editorHost.createElement(
-        'p',
-        'i3d-note',
-        '左右布局保持普通弹窗大小；上下布局增加高度。均跟随自定义弹窗缩放与位置。',
-      ),
+  )
+  behaviorSectionElement.append(
+    editorHost.createElement(
+      'p',
+      'i3d-note',
+      '左右布局保持普通弹窗大小；上下布局增加高度。均跟随自定义弹窗缩放与位置。',
     ),
-    createSelectRow(
-      behaviorSectionElement,
-      '点击组合入口',
-      [
-        ['focus', '聚焦并显示控制'],
-        ['panel', '仅显示控制'],
-        ['turn-on-focus', '开合窗帘（打开时聚焦）'],
-        ['turn-on', '仅开合窗帘'],
-        ['turn-on-panel', '开合窗帘（打开时显示控制）'],
-      ],
-      curtainGroup.clickAction || 'focus',
-      (pickedClickAction: any) => {
-        ;(curtainGroup.clickAction = pickedClickAction), refreshEditorPreview()
-      },
+  )
+  createSelectRow(
+    behaviorSectionElement,
+    '点击组合入口',
+    [
+      ['focus', '聚焦并显示控制'],
+      ['panel', '仅显示控制'],
+      ['turn-on-focus', '开合窗帘（打开时聚焦）'],
+      ['turn-on', '仅开合窗帘'],
+      ['turn-on-panel', '开合窗帘（打开时显示控制）'],
+    ],
+    curtainGroup.clickAction || 'focus',
+    (pickedClickAction: any) => {
+      ;(curtainGroup.clickAction = pickedClickAction), refreshEditorPreview()
+    },
+  )
+  behaviorSectionElement.append(
+    editorHost.createElement(
+      'p',
+      'i3d-note',
+      '开关类行为：任一窗帘打开或半开时关闭两层，全部关闭时打开两层；运动中点击先停止。仅打开时执行所选聚焦或弹窗。',
     ),
-    behaviorSectionElement.append(
-      editorHost.createElement(
-        'p',
-        'i3d-note',
-        '开关类行为：任一窗帘打开或半开时关闭两层，全部关闭时打开两层；运动中点击先停止。仅打开时执行所选聚焦或弹窗。',
-      ),
-    )
+  )
   const visibilityRowElement = editorHost.createElement('div', 'i3d-button-visibility-row')
   behaviorSectionElement.append(visibilityRowElement)
   for (const [visibilityFieldKey, visibilityFieldLabel, oppositeVisibilityKey] of [
@@ -673,29 +678,26 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
     ['buttonHidden', '隐藏（不可点击）', 'hiddenClickable'],
   ]) {
     const visibilityCheckboxElement = editorHost.createElement('input')
-    ;(visibilityCheckboxElement.type = 'checkbox'),
-      (visibilityCheckboxElement.checked =
-        curtainGroup[visibilityFieldKey] === true &&
-        (visibilityFieldKey === 'buttonHidden' || curtainGroup.buttonHidden !== true)),
-      visibilityCheckboxElement.addEventListener('change', () => {
-        ;(curtainGroup.visible = true),
-          (curtainGroup[visibilityFieldKey] = visibilityCheckboxElement.checked),
-          visibilityCheckboxElement.checked && (curtainGroup[oppositeVisibilityKey] = false),
-          refreshEditorPreview(),
-          renderPanel()
-      }),
-      (createSettingRow(
-        visibilityRowElement,
-        visibilityFieldLabel,
-        visibilityCheckboxElement,
-      ).parentElement.className += ' i3d-hidden-clickable-setting')
+    visibilityCheckboxElement.type = 'checkbox'
+    visibilityCheckboxElement.checked =
+      curtainGroup[visibilityFieldKey] === true &&
+      (visibilityFieldKey === 'buttonHidden' || curtainGroup.buttonHidden !== true)
+    visibilityCheckboxElement.addEventListener('change', () => {
+      ;(curtainGroup.visible = true),
+        (curtainGroup[visibilityFieldKey] = visibilityCheckboxElement.checked),
+        visibilityCheckboxElement.checked && (curtainGroup[oppositeVisibilityKey] = false),
+        refreshEditorPreview(),
+        renderPanel()
+    })
+    createSettingRow(visibilityRowElement, visibilityFieldLabel, visibilityCheckboxElement).parentElement.className +=
+      ' i3d-hidden-clickable-setting'
   }
   const appearanceSectionElement = createConfigSection('按钮外观'),
     buttonSizeRowElement = createConfigRow(appearanceSectionElement),
     sizeGridElement = editorHost.createElement('div', 'i3d-coordinate-grid i3d-size-grid'),
     sizeDetailsElement = editorHost.createElement('details')
-  sizeDetailsElement.append(editorHost.createElement('summary', '', '更多尺寸设置'), sizeGridElement),
-    appearanceSectionElement.append(sizeDetailsElement)
+  sizeDetailsElement.append(editorHost.createElement('summary', '', '更多尺寸设置'), sizeGridElement)
+  appearanceSectionElement.append(sizeDetailsElement)
   for (const [buttonSizeFieldKey, buttonSizeFieldLabel, buttonSizeDefaultValue] of [
     ['size', '按钮大小（px）', DEFAULT_BUTTON_SIZE],
     ['hitSize', '触控范围（px）', DEFAULT_BUTTON_SIZE],
@@ -705,9 +707,9 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
       buttonSizeFieldLabel,
       () => curtainGroup[buttonSizeFieldKey] ?? buttonSizeDefaultValue,
       (nextSizeValue: any) => {
-        ;(curtainGroup[buttonSizeFieldKey] = nextSizeValue),
-          buttonSizeFieldKey === 'size' && syncLinkedIconSize(curtainGroup, nextSizeValue),
-          refreshEditorPreview()
+        curtainGroup[buttonSizeFieldKey] = nextSizeValue
+        buttonSizeFieldKey === 'size' && syncLinkedIconSize(curtainGroup, nextSizeValue)
+        refreshEditorPreview()
       },
     )
   }
@@ -734,18 +736,19 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
       positionMax,
       positionStep,
       (nextPositionValue: any) => {
-        ;(curtainGroup[positionFieldKey] = nextPositionValue), refreshEditorPreview()
+        curtainGroup[positionFieldKey] = nextPositionValue
+        refreshEditorPreview()
       },
     )
   buttonPositionSectionElement.append(
     editorHost.createButton('一键应用到其他组合窗帘', () => openCurtainGroupBatchApplyDialog(curtainGroup, true)),
-  ),
-    buttonPositionSectionElement.append(
-      editorHost.createButton('恢复跟随第一层入口', () => {
-        for (const positionFieldName of ['x', 'y', 'height']) delete curtainGroup[positionFieldName]
-        refreshEditorPreview(), renderPanel()
-      }),
-    )
+  )
+  buttonPositionSectionElement.append(
+    editorHost.createButton('恢复跟随第一层入口', () => {
+      for (const positionFieldName of ['x', 'y', 'height']) delete curtainGroup[positionFieldName]
+      refreshEditorPreview(), renderPanel()
+    }),
+  )
   // 「聚焦视角」常驻展开：调整 / 预览 / 恢复要在任何分区状态下都能直接点到，不参与折叠。
   const focusSectionElement = createConfigSection('聚焦视角', { collapsible: false })
   focusSectionElement.className += ' i3d-focus-settings'
@@ -756,10 +759,10 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
       isFocalLengthCommand = cameraCommandName === 'focus-focal-length',
       previousCameraQueue = editorHost.cameraCommandQueue
     let resolveCameraCommand
-    ;(editorHost.cameraCommandQueue = new Promise((finishCameraCommand) => {
+    editorHost.cameraCommandQueue = new Promise((finishCameraCommand) => {
       resolveCameraCommand = finishCameraCommand
-    })),
-      isFocalLengthCommand || ((editorHost.isCameraCommandPending = true), renderPanel())
+    })
+    isFocalLengthCommand || ((editorHost.isCameraCommandPending = true), renderPanel())
     // 同设备面板：预览刷新后不能静默 return。
     const isCommandStale = () => !editorHost.isDisposed && cameraCommandGeneration !== editorHost.num
     const reportStaleCommand = () => {
@@ -789,8 +792,8 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
       editorHost.isDisposed || (editorHost.errorMessageElement.textContent = cameraError.message)
     } finally {
       // 清 pending 标志，放行按钮。
-      resolveCameraCommand!(),
-        !editorHost.isDisposed && !isFocalLengthCommand && ((editorHost.isCameraCommandPending = false), renderPanel())
+      resolveCameraCommand!()
+      !editorHost.isDisposed && !isFocalLengthCommand && ((editorHost.isCameraCommandPending = false), renderPanel())
     }
     return commandSucceeded
   }
@@ -799,15 +802,15 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
       '保存视角',
       () => void queueGroupCameraCommand('save-light-camera'),
     )
-    ;(entrySectionElement.className = 'primary'),
-      focusActionsElement.append(
-        entrySectionElement,
-        editorHost.createButton('取消调整', () => void queueGroupCameraCommand('cancel-light-camera')),
-      )
+    entrySectionElement.className = 'primary'
+    focusActionsElement.append(
+      entrySectionElement,
+      editorHost.createButton('取消调整', () => void queueGroupCameraCommand('cancel-light-camera')),
+    )
     const projectionGroupElement = editorHost.createElement('div', 'i3d-focus-actions')
-    projectionGroupElement.setAttribute('role', 'group'),
-      projectionGroupElement.setAttribute('aria-label', '聚焦投影'),
-      focusSectionElement.append(projectionGroupElement)
+    projectionGroupElement.setAttribute('role', 'group')
+    projectionGroupElement.setAttribute('aria-label', '聚焦投影')
+    focusSectionElement.append(projectionGroupElement)
     for (const [projectionMode, projectionModeLabel] of [
       ['orthographic', '正交'],
       ['perspective', '透视'],
@@ -819,8 +822,8 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
       projectionButtonElement.setAttribute(
         'aria-pressed',
         String((editorHost.pendingCameraDraft?.mode || 'orthographic') === projectionMode),
-      ),
-        projectionGroupElement.append(projectionButtonElement)
+      )
+      projectionGroupElement.append(projectionButtonElement)
     }
     const focalLengthInputElement = createNumberRow(
       focusSectionElement,
@@ -847,18 +850,18 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
       refreshEditorPreview()
       renderPanel()
     })
-    ;(resetFocusButtonElement.className = 'i3d-focus-reset'),
-      (resetFocusButtonElement.disabled = !curtainGroup.focusCamera),
-      focusSectionElement.append(resetFocusButtonElement)
+    resetFocusButtonElement.className = 'i3d-focus-reset'
+    resetFocusButtonElement.disabled = !curtainGroup.focusCamera
+    focusSectionElement.append(resetFocusButtonElement)
   }
   const dissolveGroupButton = editorHost.createButton('解除组合', () => {
-    ;(editorHost.draftProperties.environment.curtainGroups = editorHost
+    editorHost.draftProperties.environment.curtainGroups = editorHost
       .getCurtainGroupList()
-      .filter((remainingGroupProbe: any) => remainingGroupProbe.id !== curtainGroup.id)),
-      (editorHost.text = curtainGroup.memberIds[0]),
-      (editorHost.selectedCurtainGroupId = ''),
-      refreshEditorPreview(),
-      renderPanel()
+      .filter((remainingGroupProbe: any) => remainingGroupProbe.id !== curtainGroup.id)
+    editorHost.text = curtainGroup.memberIds[0]
+    editorHost.selectedCurtainGroupId = ''
+    refreshEditorPreview()
+    renderPanel()
   })
   // 「解除组合」是组合关系上的移除出口，与「绑定管理」的删除按钮同一套配色。
   dissolveGroupButton.className = 'i3d-remove-light'
@@ -1205,65 +1208,64 @@ export function renderExtraControlsSection(deps: PanelSectionsDeps) {
       iconSize: DEFAULT_LABEL_ICON_SIZE,
       hitSize: 44,
     }
-    editorHost.getItemList().push(newLabelDraft),
-      (editorHost.text = newLabelDraft.id),
-      renderPanel(),
-      refreshEditorPreview()
+    editorHost.getItemList().push(newLabelDraft)
+    editorHost.text = newLabelDraft.id
+    renderPanel()
+    refreshEditorPreview()
   })
-  ;(addLabelButtonElement.className = 'primary'),
-    (addLabelButtonElement.disabled = !editorHost.isAccessAllowed),
-    labelListRowElement.append(addLabelButtonElement),
-    // 其它类别（灯光 / 模型列表）的列表头都带配置进度；环境标签没有模型库，只数本层已配置条目。
-    appendConfigListSummary(editorHost, labelListSectionElement),
-    labelListSectionElement.append(
-      editorHost.createElement('p', 'i3d-note', '环境标签是独立信息框，不绑定户型模型，不聚焦，不发送控制指令。'),
-    ),
-    floorLabelList.length &&
-      createPickerRow({
-        rowContainer: labelListSectionElement,
-        rowLabel: '当前环境标签',
-        currentLabel:
-          floorLabelList.find((labelOption: any) => labelOption.id === editorHost.text)?.label || '环境标签',
-        onOpen: () => {
-          const pickerGeneration = ++editorHost.pickerGeneration
-          editorHost.pickerHandle?.close()
-          const pickerHandle = openConfigurationPicker({
-            document: editorHost.editorDialogElement.ownerDocument,
-            title: '选择当前环境标签',
-            kicker: 'CONFIGURED ITEMS',
-            unit: '环境标签',
-            selectedId: editorHost.text,
-            emptyMessage: '当前楼层还没有环境标签。',
-            sections: [
-              {
-                options: floorLabelList.map((labelOption: any) => ({
-                  id: labelOption.id,
-                  label: labelOption.label || '环境标签',
-                  icon: 'mdi:thermometer',
-                  wrapLabel: true,
-                  detail: '已配置 · 环境标签',
-                })),
-              },
-            ],
-            async onSelect(pickedLabelId: string) {
-              if (
-                editorHost.isDisposed ||
-                !editorHost.isAccessAllowed ||
-                pickerGeneration !== editorHost.pickerGeneration
-              )
-                throw new Error('该配置已变更，请重新选择。')
-              pickerGeneration === editorHost.pickerGeneration &&
-                ((editorHost.text = pickedLabelId), refreshEditorPreview(), renderPanel())
+  addLabelButtonElement.className = 'primary'
+  addLabelButtonElement.disabled = !editorHost.isAccessAllowed
+  labelListRowElement.append(addLabelButtonElement)
+  // 其它类别（灯光 / 模型列表）的列表头都带配置进度；环境标签没有模型库，只数本层已配置条目。
+  appendConfigListSummary(editorHost, labelListSectionElement)
+  labelListSectionElement.append(
+    editorHost.createElement('p', 'i3d-note', '环境标签是独立信息框，不绑定户型模型，不聚焦，不发送控制指令。'),
+  )
+  floorLabelList.length &&
+    createPickerRow({
+      rowContainer: labelListSectionElement,
+      rowLabel: '当前环境标签',
+      currentLabel: floorLabelList.find((labelOption: any) => labelOption.id === editorHost.text)?.label || '环境标签',
+      onOpen: () => {
+        const pickerGeneration = ++editorHost.pickerGeneration
+        editorHost.pickerHandle?.close()
+        const pickerHandle = openConfigurationPicker({
+          document: editorHost.editorDialogElement.ownerDocument,
+          title: '选择当前环境标签',
+          kicker: 'CONFIGURED ITEMS',
+          unit: '环境标签',
+          selectedId: editorHost.text,
+          emptyMessage: '当前楼层还没有环境标签。',
+          sections: [
+            {
+              options: floorLabelList.map((labelOption: any) => ({
+                id: labelOption.id,
+                label: labelOption.label || '环境标签',
+                icon: 'mdi:thermometer',
+                wrapLabel: true,
+                detail: '已配置 · 环境标签',
+              })),
             },
-            onClose() {
-              editorHost.pickerHandle === pickerHandle && (editorHost.pickerHandle = null)
-            },
-          })
-          editorHost.isDisposed || !editorHost.isAccessAllowed || pickerGeneration !== editorHost.pickerGeneration
-            ? pickerHandle.close()
-            : (editorHost.pickerHandle = pickerHandle)
-        },
-      })
+          ],
+          async onSelect(pickedLabelId: string) {
+            if (
+              editorHost.isDisposed ||
+              !editorHost.isAccessAllowed ||
+              pickerGeneration !== editorHost.pickerGeneration
+            )
+              throw new Error('该配置已变更，请重新选择。')
+            pickerGeneration === editorHost.pickerGeneration &&
+              ((editorHost.text = pickedLabelId), refreshEditorPreview(), renderPanel())
+          },
+          onClose() {
+            editorHost.pickerHandle === pickerHandle && (editorHost.pickerHandle = null)
+          },
+        })
+        editorHost.isDisposed || !editorHost.isAccessAllowed || pickerGeneration !== editorHost.pickerGeneration
+          ? pickerHandle.close()
+          : (editorHost.pickerHandle = pickerHandle)
+      },
+    })
   const selectedFloorLabel = floorLabelList.find((matchedLabel: any) => matchedLabel.id === editorHost.text)
   if (!selectedFloorLabel) {
     editorHost.panelElement.append(
@@ -1274,20 +1276,20 @@ export function renderExtraControlsSection(deps: PanelSectionsDeps) {
   }
   const groupHiddenClickableCheckbox = createConfigSection('显示内容（含文字）'),
     groupButtonHiddenCheckbox = editorHost.createElement('input')
-  ;(groupButtonHiddenCheckbox.value = selectedFloorLabel.label ?? '环境标签'),
-    (groupButtonHiddenCheckbox.maxLength = 120),
-    groupButtonHiddenCheckbox.addEventListener('change', () => {
-      ;(selectedFloorLabel.label = groupButtonHiddenCheckbox.value.trim()), refreshEditorPreview()
-    }),
-    createSettingRow(groupHiddenClickableCheckbox, '名称（留空隐藏）', groupButtonHiddenCheckbox)
+  groupButtonHiddenCheckbox.value = selectedFloorLabel.label ?? '环境标签'
+  groupButtonHiddenCheckbox.maxLength = 120
+  groupButtonHiddenCheckbox.addEventListener('change', () => {
+    ;(selectedFloorLabel.label = groupButtonHiddenCheckbox.value.trim()), refreshEditorPreview()
+  })
+  createSettingRow(groupHiddenClickableCheckbox, '名称（留空隐藏）', groupButtonHiddenCheckbox)
   const showMetricNamesCheckboxElement = editorHost.createElement('input')
-  ;(showMetricNamesCheckboxElement.type = 'checkbox'),
-    (showMetricNamesCheckboxElement.checked = selectedFloorLabel.showMetricNames !== false),
-    showMetricNamesCheckboxElement.addEventListener('change', () => {
-      ;(selectedFloorLabel.showMetricNames = showMetricNamesCheckboxElement.checked), refreshEditorPreview()
-    }),
-    createSettingRow(groupHiddenClickableCheckbox, '显示指标名称', showMetricNamesCheckboxElement),
-    groupHiddenClickableCheckbox.append(editorHost.createElement('p', 'i3d-note', '关闭后只显示图标、数值和单位。'))
+  showMetricNamesCheckboxElement.type = 'checkbox'
+  showMetricNamesCheckboxElement.checked = selectedFloorLabel.showMetricNames !== false
+  showMetricNamesCheckboxElement.addEventListener('change', () => {
+    ;(selectedFloorLabel.showMetricNames = showMetricNamesCheckboxElement.checked), refreshEditorPreview()
+  })
+  createSettingRow(groupHiddenClickableCheckbox, '显示指标名称', showMetricNamesCheckboxElement)
+  groupHiddenClickableCheckbox.append(editorHost.createElement('p', 'i3d-note', '关闭后只显示图标、数值和单位。'))
   const renderEntityBindingRow = ({ key: entityFieldKey, label: entityFieldLabel }: any) => {
     const entityIdFieldName = entityFieldKey + 'EntityId',
       groupSizeDetailsElement = editorHost.createButton(
@@ -1324,13 +1326,13 @@ export function renderExtraControlsSection(deps: PanelSectionsDeps) {
           }
         },
       )
-    ;(groupSizeDetailsElement.className = 'i3d-picker-button'),
-      createSettingRow(groupHiddenClickableCheckbox, entityFieldLabel + '实体', groupSizeDetailsElement)
+    groupSizeDetailsElement.className = 'i3d-picker-button'
+    createSettingRow(groupHiddenClickableCheckbox, entityFieldLabel + '实体', groupSizeDetailsElement)
   }
-  renderEntityBindingRow(ENVIRONMENT_BATTERY),
-    groupHiddenClickableCheckbox.append(
-      editorHost.createElement('p', 'i3d-note', '电量显示在名称右侧；传感器均可选，未绑定的项目不显示。'),
-    )
+  renderEntityBindingRow(ENVIRONMENT_BATTERY)
+  groupHiddenClickableCheckbox.append(
+    editorHost.createElement('p', 'i3d-note', '电量显示在名称右侧；传感器均可选，未绑定的项目不显示。'),
+  )
   for (const pickedGroupHitSizeValue of ENVIRONMENT_METRICS) renderEntityBindingRow(pickedGroupHitSizeValue)
   const labelPositionSectionElement = createConfigSection('位置与大小'),
     groupPositionGridElement = editorHost.createElement('div', 'i3d-coordinate-grid')
@@ -1348,7 +1350,8 @@ export function renderExtraControlsSection(deps: PanelSectionsDeps) {
       coordinateMax,
       coordinateStep,
       (pickedGroupCoordinateValue: any) => {
-        ;(selectedFloorLabel[coordinateKey] = pickedGroupCoordinateValue), refreshEditorPreview()
+        selectedFloorLabel[coordinateKey] = pickedGroupCoordinateValue
+        refreshEditorPreview()
       },
     )
   renderAirPurifierBindingSection(deps, labelPositionSectionElement, selectedFloorLabel, {
@@ -1370,27 +1373,27 @@ export function renderExtraControlsSection(deps: PanelSectionsDeps) {
   const applyToLabelGroupButton = editorHost.createButton('一键应用到其他环境标签', () =>
     openLabelBatchApplyDialog(selectedFloorLabel),
   )
-  ;(targetCountElement.textContent = renderEntityList().length + ' 个同层目标'),
-    labelBatchSectionElement.append(labelBatchHeadingElement, applyToLabelGroupButton)
+  targetCountElement.textContent = renderEntityList().length + ' 个同层目标'
+  labelBatchSectionElement.append(labelBatchHeadingElement, applyToLabelGroupButton)
   const manageSectionElement = createConfigSection('绑定管理', { collapsible: false, hideTitle: true })
   // 「绑定管理」删除按钮走统一破坏性按钮规范（实心红 + 白字）。
   const removeEnvironmentLabelButton = editorHost.createButton('删除此环境标签', () => {
     editorHost.setItemList(
       editorHost.getItemList().filter((otherLabelProbe: any) => otherLabelProbe.id !== selectedFloorLabel.id),
-    ),
-      (editorHost.text = ''),
-      refreshEditorPreview(),
-      renderPanel()
+    )
+    editorHost.text = ''
+    refreshEditorPreview()
+    renderPanel()
   })
   removeEnvironmentLabelButton.className = 'i3d-remove-light'
-  manageSectionElement.append(removeEnvironmentLabelButton),
-    editorHost.panelElement.append(
-      labelListSectionElement,
-      groupHiddenClickableCheckbox,
-      labelPositionSectionElement,
-      labelBatchSectionElement,
-      manageSectionElement,
-    )
+  manageSectionElement.append(removeEnvironmentLabelButton)
+  editorHost.panelElement.append(
+    labelListSectionElement,
+    groupHiddenClickableCheckbox,
+    labelPositionSectionElement,
+    labelBatchSectionElement,
+    manageSectionElement,
+  )
 }
 
 export function renderAirPurifierBindingSection(
@@ -1414,7 +1417,8 @@ export function renderAirPurifierBindingSection(
       labelSizeMax,
       'any',
       (nextSizeFieldValue: any) => {
-        ;(sizeFieldTarget[labelSizeFieldKey] = nextSizeFieldValue), refreshEditorPreview()
+        sizeFieldTarget[labelSizeFieldKey] = nextSizeFieldValue
+        refreshEditorPreview()
       },
       'number',
       editorHost.isTemperatureHumidityMode,
@@ -1430,7 +1434,8 @@ export function renderAirPurifierBindingSection(
       ],
       String(sizeFieldTarget.columns ?? 0),
       (pickedColumnCount: any) => {
-        ;(sizeFieldTarget.columns = Number(pickedColumnCount)), refreshEditorPreview()
+        sizeFieldTarget.columns = Number(pickedColumnCount)
+        refreshEditorPreview()
       },
     )
   const opacityControlElement = appendBackgroundOpacityControl(
@@ -1498,18 +1503,19 @@ export function renderVacuumShortcutPanel(deps: PanelSectionsDeps) {
     ]),
     editorHost.vacuumId,
     (pickedVacuumId: any) => {
-      ;(editorHost.vacuumId = pickedVacuumId),
-        (editorHost.text = ''),
-        editorSession.baselineItemsById.clear(),
-        renderPanel(),
-        refreshEditorPreview()
+      editorHost.vacuumId = pickedVacuumId
+      editorHost.text = ''
+      editorSession.baselineItemsById.clear()
+      renderPanel()
+      refreshEditorPreview()
     },
   )
   const shortcutSectionElement = createConfigSection('快捷按钮', { collapsible: false })
   shortcutSectionElement.className += ' i3d-compact-list'
   const shortcutHeaderRowElement = editorHost.createElement('div', 'i3d-config-list-row'),
     addShortcutButton = editorHost.createButton('添加快捷指令', openAddDialog)
-  shortcutHeaderRowElement.append(addShortcutButton), shortcutSectionElement.append(shortcutHeaderRowElement)
+  shortcutHeaderRowElement.append(addShortcutButton)
+  shortcutSectionElement.append(shortcutHeaderRowElement)
   // 快捷指令没有模型库：列表头上只数「本层已配置」（与灯光列表同一套进度行）。
   appendConfigListSummary(editorHost, shortcutSectionElement)
   if (
@@ -1528,35 +1534,35 @@ export function renderVacuumShortcutPanel(deps: PanelSectionsDeps) {
     editorHost.getItemList().map((shortcutOptionItem: any) => [shortcutOptionItem.id, shortcutOptionItem.label]),
     editorHost.text,
     (pickedShortcutId: any) => {
-      ;(editorHost.text = pickedShortcutId),
-        editorHost.pickerGeneration++,
-        editorHost.pickerHandle?.close(),
-        renderPanel(),
-        refreshEditorPreview()
+      editorHost.text = pickedShortcutId
+      editorHost.pickerGeneration++
+      editorHost.pickerHandle?.close()
+      renderPanel()
+      refreshEditorPreview()
     },
   )
   const selectedShortcut = editorHost
       .getItemList()
       .find((matchedShortcut: any) => matchedShortcut.id === editorHost.text),
     removeShortcutButton = editorHost.createButton('删除此快捷按钮', () => {
-      editorHost.pickerGeneration++,
-        editorHost.pickerHandle?.close(),
-        editorHost.setItemList(
-          editorHost.getItemList().filter((removedShortcutProbe: any) => removedShortcutProbe !== selectedShortcut),
-        ),
-        (editorHost.text = ''),
-        renderPanel(),
-        refreshEditorPreview()
+      editorHost.pickerGeneration++
+      editorHost.pickerHandle?.close()
+      editorHost.setItemList(
+        editorHost.getItemList().filter((removedShortcutProbe: any) => removedShortcutProbe !== selectedShortcut),
+      )
+      editorHost.text = ''
+      renderPanel()
+      refreshEditorPreview()
     })
   removeShortcutButton.className = 'i3d-remove-light'
   const bindingSectionElement = createConfigRow(createConfigSection('基础绑定')),
     shortcutNameInput = editorHost.createElement('input')
-  ;(shortcutNameInput.value = selectedShortcut.label),
-    (shortcutNameInput.maxLength = 128),
-    (shortcutNameInput.onchange = () => {
-      ;(selectedShortcut.label = shortcutNameInput.value.trim() || '房间清扫'), renderPanel(), refreshEditorPreview()
-    }),
-    createSettingRow(bindingSectionElement, '名称', shortcutNameInput)
+  shortcutNameInput.value = selectedShortcut.label
+  shortcutNameInput.maxLength = 128
+  shortcutNameInput.onchange = () => {
+    ;(selectedShortcut.label = shortcutNameInput.value.trim() || '房间清扫'), renderPanel(), refreshEditorPreview()
+  }
+  createSettingRow(bindingSectionElement, '名称', shortcutNameInput)
   const openShortcutPicker = (pickerName: any, shortcutPickerTrigger: any) => {
       const shortcutPickerGeneration = ++editorHost.pickerGeneration
       Promise.resolve(
@@ -1591,22 +1597,22 @@ export function renderVacuumShortcutPanel(deps: PanelSectionsDeps) {
         (selectedShortcut.entityId ? '已绑定实体' : '选择实体（全部）'),
       () => openShortcutPicker('entity', entityPickerButton),
     )
-  ;(entityPickerButton.className = 'i3d-picker-button'),
-    (entityPickerButton.title = selectedShortcut.entityId || ''),
-    createSettingRow(bindingSectionElement, '指令实体', entityPickerButton)
+  entityPickerButton.className = 'i3d-picker-button'
+  entityPickerButton.title = selectedShortcut.entityId || ''
+  createSettingRow(bindingSectionElement, '指令实体', entityPickerButton)
   const shortcutAppearanceSectionElement = createConfigSection('按钮外观'),
     shortcutAppearanceRowElement = createConfigRow(shortcutAppearanceSectionElement),
     iconPickerButton = editorHost.createButton('', () => openShortcutPicker('icon', iconPickerButton))
   iconPickerButton.className = 'i3d-picker-button i3d-icon-picker-button'
   const iconPreviewElement = editorHost.createElement('i')
-  ;(iconPreviewElement.style.maskImage =
-    "url('/static/vendor/mdi/7.4.47/svg/" + (selectedShortcut.icon || editorHost.defaultIcon).slice(4) + ".svg')"),
-    (iconPreviewElement.style.webkitMaskImage = iconPreviewElement.style.maskImage),
-    iconPickerButton.append(
-      iconPreviewElement,
-      editorHost.createElement('span', '', selectedShortcut.icon || editorHost.defaultIcon),
-    ),
-    createSettingRow(shortcutAppearanceRowElement, '图标', iconPickerButton)
+  iconPreviewElement.style.maskImage =
+    "url('/static/vendor/mdi/7.4.47/svg/" + (selectedShortcut.icon || editorHost.defaultIcon).slice(4) + ".svg')"
+  iconPreviewElement.style.webkitMaskImage = iconPreviewElement.style.maskImage
+  iconPickerButton.append(
+    iconPreviewElement,
+    editorHost.createElement('span', '', selectedShortcut.icon || editorHost.defaultIcon),
+  )
+  createSettingRow(shortcutAppearanceRowElement, '图标', iconPickerButton)
   const shortcutVisibilityRowElement = editorHost.createElement(
     'div',
     'i3d-button-visibility-row i3d-shortcut-visibility',
@@ -1617,28 +1623,28 @@ export function renderVacuumShortcutPanel(deps: PanelSectionsDeps) {
     ['buttonHidden', '隐藏（不可点击）'],
   ]) {
     const shortcutVisibilityCheckboxElement = editorHost.createElement('input')
-    ;(shortcutVisibilityCheckboxElement.type = 'checkbox'),
-      (shortcutVisibilityCheckboxElement.checked = selectedShortcut[visibilityPropertyKey] === true),
-      (shortcutVisibilityCheckboxElement.onchange = () => {
-        ;(selectedShortcut[visibilityPropertyKey] = shortcutVisibilityCheckboxElement.checked),
-          shortcutVisibilityCheckboxElement.checked &&
-            (selectedShortcut[visibilityPropertyKey === 'buttonHidden' ? 'hiddenClickable' : 'buttonHidden'] = false),
-          renderPanel(),
-          refreshEditorPreview()
-      }),
-      createSettingRow(shortcutVisibilityRowElement, visibilityToggleLabel, shortcutVisibilityCheckboxElement)
+    shortcutVisibilityCheckboxElement.type = 'checkbox'
+    shortcutVisibilityCheckboxElement.checked = selectedShortcut[visibilityPropertyKey] === true
+    shortcutVisibilityCheckboxElement.onchange = () => {
+      ;(selectedShortcut[visibilityPropertyKey] = shortcutVisibilityCheckboxElement.checked),
+        shortcutVisibilityCheckboxElement.checked &&
+          (selectedShortcut[visibilityPropertyKey === 'buttonHidden' ? 'hiddenClickable' : 'buttonHidden'] = false),
+        renderPanel(),
+        refreshEditorPreview()
+    }
+    createSettingRow(shortcutVisibilityRowElement, visibilityToggleLabel, shortcutVisibilityCheckboxElement)
   }
   for (const [hiddenPropertyKey, hiddenToggleLabel] of [
     ['iconHidden', '隐藏图标'],
     ['labelHidden', '隐藏名称'],
   ]) {
     const hiddenCheckboxElement = editorHost.createElement('input')
-    ;(hiddenCheckboxElement.type = 'checkbox'),
-      (hiddenCheckboxElement.checked = selectedShortcut[hiddenPropertyKey] === true),
-      (hiddenCheckboxElement.onchange = () => {
-        ;(selectedShortcut[hiddenPropertyKey] = hiddenCheckboxElement.checked), refreshEditorPreview()
-      }),
-      createSettingRow(shortcutVisibilityRowElement, hiddenToggleLabel, hiddenCheckboxElement)
+    hiddenCheckboxElement.type = 'checkbox'
+    hiddenCheckboxElement.checked = selectedShortcut[hiddenPropertyKey] === true
+    hiddenCheckboxElement.onchange = () => {
+      ;(selectedShortcut[hiddenPropertyKey] = hiddenCheckboxElement.checked), refreshEditorPreview()
+    }
+    createSettingRow(shortcutVisibilityRowElement, hiddenToggleLabel, hiddenCheckboxElement)
   }
   const shortcutSizeGridElement = editorHost.createElement(
       'div',
@@ -1648,8 +1654,8 @@ export function renderVacuumShortcutPanel(deps: PanelSectionsDeps) {
   shortcutAdvancedDetailsElement.append(
     editorHost.createElement('summary', '', '更多尺寸设置'),
     shortcutSizeGridElement,
-  ),
-    shortcutAppearanceSectionElement.append(shortcutAdvancedDetailsElement)
+  )
+  shortcutAppearanceSectionElement.append(shortcutAdvancedDetailsElement)
   for (const [sizePropertyKey, sizeSettingLabel, shortcutSizeDefaultValue] of [
     ['size', '按钮大小（px）', DEFAULT_BUTTON_SIZE],
     ['fontSize', '文字大小（px）', 12],
@@ -1660,9 +1666,9 @@ export function renderVacuumShortcutPanel(deps: PanelSectionsDeps) {
       sizeSettingLabel,
       () => selectedShortcut[sizePropertyKey] || shortcutSizeDefaultValue,
       (updatedShortcutSize: any) => {
-        ;(selectedShortcut[sizePropertyKey] = updatedShortcutSize),
-          sizePropertyKey === 'size' && syncLinkedIconSize(selectedShortcut, updatedShortcutSize),
-          refreshEditorPreview()
+        selectedShortcut[sizePropertyKey] = updatedShortcutSize
+        sizePropertyKey === 'size' && syncLinkedIconSize(selectedShortcut, updatedShortcutSize)
+        refreshEditorPreview()
       },
     )
   }
@@ -1678,7 +1684,8 @@ export function renderVacuumShortcutPanel(deps: PanelSectionsDeps) {
       1000000,
       1,
       (updatedShortcutPosition: any) => {
-        ;(selectedShortcut[positionAxis] = updatedShortcutPosition), refreshEditorPreview()
+        selectedShortcut[positionAxis] = updatedShortcutPosition
+        refreshEditorPreview()
       },
     )
   createNumberRow(
@@ -1691,14 +1698,14 @@ export function renderVacuumShortcutPanel(deps: PanelSectionsDeps) {
     (updatedShortcutHeight: any) => {
       ;(selectedShortcut.height = updatedShortcutHeight), refreshEditorPreview()
     },
-  ),
-    shortcutPositionSectionElement.append(
-      editorHost.createElement(
-        'p',
-        'i3d-note',
-        '拖动按钮调整位置，拖动空白处旋转户型。点击只执行绑定指令，不弹窗、不聚焦。',
-      ),
-    )
+  )
+  shortcutPositionSectionElement.append(
+    editorHost.createElement(
+      'p',
+      'i3d-note',
+      '拖动按钮调整位置，拖动空白处旋转户型。点击只执行绑定指令，不弹窗、不聚焦。',
+    ),
+  )
   const shortcutBatchSectionElement = editorHost.createElement('section', 'navigation-batch-section i3d-light-batch'),
     shortcutBatchApplyButton = editorHost.createButton('一键应用到其他快捷按钮', () =>
       openCurtainGroupBatchApplyDialog(selectedShortcut),
@@ -1706,11 +1713,11 @@ export function renderVacuumShortcutPanel(deps: PanelSectionsDeps) {
   shortcutBatchSectionElement.append(
     editorHost.createElement('h4', '', editorHost.deviceKind === 'smallcar' ? '卡片设置一键应用' : '图标设置一键应用'),
     shortcutBatchApplyButton,
-  ),
-    editorHost.panelElement.append(shortcutBatchSectionElement),
-    (refreshBatchButtonsCell.current = () => {
-      shortcutBatchApplyButton.disabled = !editorHost.isAccessAllowed
-    }),
-    refreshBatchButtonsCell.current(),
-    createConfigSection('绑定管理', { collapsible: false, hideTitle: true }).append(removeShortcutButton)
+  )
+  editorHost.panelElement.append(shortcutBatchSectionElement)
+  refreshBatchButtonsCell.current = () => {
+    shortcutBatchApplyButton.disabled = !editorHost.isAccessAllowed
+  }
+  refreshBatchButtonsCell.current()
+  createConfigSection('绑定管理', { collapsible: false, hideTitle: true }).append(removeShortcutButton)
 }

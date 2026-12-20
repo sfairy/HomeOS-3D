@@ -88,15 +88,15 @@ export function createPopupLayoutPreview(hostElement: any, getLayout: any, onClo
   const headingElement = createElement('header', 'i3d-popup-preview-heading'),
     headingTextElement = createElement('strong', '', ''),
     closeButton = createElement('button', '', '×')
-  ;(closeButton.type = 'button'),
-    closeButton.setAttribute('aria-label', '关闭弹窗布局预览'),
-    closeButton.addEventListener('pointerdown', (pointerEvent: any) => pointerEvent.stopPropagation()),
-    closeButton.addEventListener('click', onClose),
-    headingElement.append(headingTextElement, closeButton)
+  closeButton.type = 'button'
+  closeButton.setAttribute('aria-label', '关闭弹窗布局预览')
+  closeButton.addEventListener('pointerdown', (pointerEvent: any) => pointerEvent.stopPropagation())
+  closeButton.addEventListener('click', onClose)
+  headingElement.append(headingTextElement, closeButton)
   const bodyElement = createElement('div', 'i3d-popup-preview-body')
-  previewElement.append(headingElement, bodyElement),
-    layerElement.append(previewElement),
-    hostElement.append(layerElement)
+  previewElement.append(headingElement, bodyElement)
+  layerElement.append(previewElement)
+  hostElement.append(layerElement)
   let currentKind = 'general',
     currentSettings: PopupPreviewSettings = {},
     currentOptions: PopupPreviewOptions = { showHeightLimit: true },
@@ -292,31 +292,31 @@ export function createPopupLayoutPreview(hostElement: any, getLayout: any, onClo
           const actionsElement = createElement('div', 'i3d-popup-preview-actions')
           actionsElement.append(
             ...['关闭', '暂停', '打开'].map((actionLabel) => createElement('span', '', actionLabel)),
-          ),
-            bodyElement.append(
-              createElement('p', 'i3d-popup-preview-name', '窗帘控制示例 · 50%'),
-              createElement('div', 'i3d-popup-preview-track'),
-              actionsElement,
-            )
+          )
+          bodyElement.append(
+            createElement('p', 'i3d-popup-preview-name', '窗帘控制示例 · 50%'),
+            createElement('div', 'i3d-popup-preview-track'),
+            actionsElement,
+          )
         }
       }
-      ;(currentKind = nextKind),
-        (currentSettings = {
-          ...nextSettings,
-        }),
-        (currentOptions = {
-          ...nextOptions,
-        }),
-        applyPopupOpacity(),
-        resize()
+      currentKind = nextKind
+      currentSettings = {
+        ...nextSettings,
+      }
+      currentOptions = {
+        ...nextOptions,
+      }
+      applyPopupOpacity()
+      resize()
     },
     /** 只刷新不透明度（滑条拖动时用）：不动布局，也不需要调用方知道当前预览的是哪个预设。 */
     setOpacity(nextOpacity: number) {
-      ;(currentSettings = {
+      currentSettings = {
         ...(currentSettings || {}),
         opacity: nextOpacity,
-      }),
-        applyPopupOpacity()
+      }
+      applyPopupOpacity()
     },
     resize: resize,
     dispose() {
@@ -333,18 +333,19 @@ function mountFocusPopupPreview(
 ) {
   const popupOwnerDocument = popupHostElement.ownerDocument || document,
     previewRootElement = popupOwnerDocument.createElement('div')
-  ;(previewRootElement.className = 'i3d-focus-popup-preview'),
-    (previewRootElement.inert = !isLayoutEditing),
-    isLayoutEditing && previewRootElement.classList.add('is-card-editor')
+  previewRootElement.className = 'i3d-focus-popup-preview'
+  previewRootElement.inert = !isLayoutEditing
+  isLayoutEditing && previewRootElement.classList.add('is-card-editor')
   // 预览渲染器不走 render，仪表盘字体在外层容器上单独挂。
   const previewFonts = createDashboardFonts(previewRootElement)
   previewFonts.apply(panelDocument?.theme?.fonts)
   const stylesheetLink = popupOwnerDocument.createElement('link')
-  ;(stylesheetLink.rel = 'stylesheet'), (stylesheetLink.href = versionedAssetUrl('/static/renderer/renderer.css'))
+  stylesheetLink.rel = 'stylesheet'
+  stylesheetLink.href = versionedAssetUrl('/static/renderer/renderer.css')
   const rendererHostElement = popupOwnerDocument.createElement('div')
-  ;(rendererHostElement.className = 'i3d-focus-popup-host'),
-    previewRootElement.append(stylesheetLink, rendererHostElement),
-    popupHostElement.append(previewRootElement)
+  rendererHostElement.className = 'i3d-focus-popup-host'
+  previewRootElement.append(stylesheetLink, rendererHostElement)
+  popupHostElement.append(previewRootElement)
   return { previewRootElement, rendererHostElement, previewFonts }
 }
 
@@ -393,10 +394,10 @@ export function createFocusDevicePopup(
     },
     ready: import('@/studio/panel-renderer/renderer').then(({ PanelRenderer: PanelRenderer }) => {
       if (isDisposed) return
-      ;(renderer = new PanelRenderer(rendererHostElement, {
+      renderer = new PanelRenderer(rendererHostElement, {
         editable: true,
-      })),
-        (renderer.document = panelDocument)
+      })
+      renderer.document = panelDocument
       const createInteraction3dOptions = (extraOptions: Record<string, any> = {}) => ({
           extrasHost: extrasController?.host,
           root: rendererHostElement,
@@ -441,16 +442,16 @@ export function createFocusDevicePopup(
             createInteraction3dOptions({
               states: getStates(),
             }),
-          )),
-        isLayoutEditing &&
-          (
-            renderer.detailsDialog?.querySelectorAll?.(
-              '.hb-camera-preview-stage,.hb-camera-preview-heading,.hb-entity-details-heading,.hb-vacuum-details-layout,.hb-related-entity-extensions',
-            ) || []
-          ).forEach((inertNode: HTMLElement) => {
-            inertNode.inert = true
-          }),
-        resizePreview()
+          ))
+      isLayoutEditing &&
+        (
+          renderer.detailsDialog?.querySelectorAll?.(
+            '.hb-camera-preview-stage,.hb-camera-preview-heading,.hb-entity-details-heading,.hb-vacuum-details-layout,.hb-related-entity-extensions',
+          ) || []
+        ).forEach((inertNode: HTMLElement) => {
+          inertNode.inert = true
+        })
+      resizePreview()
     }),
     resize: resizePreview,
     refreshExtras: () => {
@@ -462,12 +463,12 @@ export function createFocusDevicePopup(
       panelHandle?.updateStates?.(getStates())
     },
     dispose() {
-      ;(isDisposed = true),
-        extrasController?.dispose?.(),
-        panelHandle?.close(),
-        renderer?.destroy(),
-        previewFonts.dispose(),
-        previewRootElement.remove()
+      isDisposed = true
+      extrasController?.dispose?.()
+      panelHandle?.close()
+      renderer?.destroy()
+      previewFonts.dispose()
+      previewRootElement.remove()
     },
   }
 }

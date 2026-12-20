@@ -40,11 +40,12 @@ export function createBackgroundTheme(sceneHost: any, onThemeChanged = () => {},
       !(testedMesh.userData.floorBackgroundHidden && !testedMesh.userData.backgroundThemeKeepVisible)
   function restoreMeshRecord(meshRecord: any) {
     const { material: meshMaterial, beforeCompile: savedBeforeCompile, programKey: savedProgramKey } = meshRecord
-    ;(meshRecord.uniforms.hbGroundTheme.value = 0), delete meshRecord.object.userData.backgroundThemeKeepVisible
+    meshRecord.uniforms.hbGroundTheme.value = 0
+    delete meshRecord.object.userData.backgroundThemeKeepVisible
     for (const blendName of blendPropertyNames) meshMaterial[blendName] = meshRecord.blend[blendName]
-    meshMaterial.onBeforeCompile === meshRecord.compile && (meshMaterial.onBeforeCompile = savedBeforeCompile),
-      meshMaterial.customProgramCacheKey === meshRecord.key && (meshMaterial.customProgramCacheKey = savedProgramKey),
-      (meshMaterial.needsUpdate = true)
+    meshMaterial.onBeforeCompile === meshRecord.compile && (meshMaterial.onBeforeCompile = savedBeforeCompile)
+    meshMaterial.customProgramCacheKey === meshRecord.key && (meshMaterial.customProgramCacheKey = savedProgramKey)
+    meshMaterial.needsUpdate = true
   }
   /** 地面主题注入记录：保存材质原始状态，并挂上改写过的onBeforeCompile / customProgramCacheKey。 */
   type GroundThemeRecord = {
@@ -107,12 +108,12 @@ export function createBackgroundTheme(sceneHost: any, onThemeChanged = () => {},
       existingUniforms = uniformsByMaterial.get(targetMaterial)
     existingUniforms
       ? (themeRecord.uniforms = existingUniforms)
-      : uniformsByMaterial.set(targetMaterial, themeRecord.uniforms),
-      (themeRecord.uniforms.hbGroundTheme.value = currentTheme === 'dots' ? 1 : 0),
-      (themeRecord.uniforms.hbGroundCoverage.value = 1),
-      (themeRecord.uniforms.hbGroundFallback.value = -1)
+      : uniformsByMaterial.set(targetMaterial, themeRecord.uniforms)
+    themeRecord.uniforms.hbGroundTheme.value = currentTheme === 'dots' ? 1 : 0
+    themeRecord.uniforms.hbGroundCoverage.value = 1
+    themeRecord.uniforms.hbGroundFallback.value = -1
     const cleanedProgramKey = themeRecord.programKey.call(targetMaterial).replace(/:hb-ground-theme-v[0-9]+/g, '')
-    ;(themeRecord.compile = function (shader, renderer) {
+    themeRecord.compile = function (shader, renderer) {
       themeRecord.beforeCompile.call(this, shader, renderer),
         Object.assign(shader.uniforms, themeRecord.uniforms),
         !shader.fragmentShader.includes('uniform float hbGroundTheme;') &&
@@ -122,17 +123,20 @@ export function createBackgroundTheme(sceneHost: any, onThemeChanged = () => {},
           (shader.fragmentShader = shader.fragmentShader
             .replace('#include <common>', '#include <common>\n' + groundThemeUniformDeclarations)
             .replace('#include <color_fragment>', '#include <color_fragment>\n' + groundThemeShaderSource)))
-    }),
-      (themeRecord.key = () => cleanedProgramKey + ':hb-ground-theme-v5'),
-      (targetMaterial.onBeforeCompile = themeRecord.compile),
-      (targetMaterial.customProgramCacheKey = themeRecord.key),
-      (targetMaterial.needsUpdate = true),
-      recordsByMesh.set(targetMesh, themeRecord)
+    }
+    themeRecord.key = () => cleanedProgramKey + ':hb-ground-theme-v5'
+    targetMaterial.onBeforeCompile = themeRecord.compile
+    targetMaterial.customProgramCacheKey = themeRecord.key
+    targetMaterial.needsUpdate = true
+    recordsByMesh.set(targetMesh, themeRecord)
   }
   function resetActivity() {
-    ;(lastInteractionMs = lastHitMs = -Infinity), (hoveredMesh = null)
-    for (const animatedRecord of recordsByMesh.values())
-      (animatedRecord.uniforms.hbGroundActivity.value = 0), (animatedRecord.uniforms.hbGroundPulse.value.z = 2)
+    lastInteractionMs = lastHitMs = -Infinity
+    hoveredMesh = null
+    for (const animatedRecord of recordsByMesh.values()) {
+      animatedRecord.uniforms.hbGroundActivity.value = 0
+      animatedRecord.uniforms.hbGroundPulse.value.z = 2
+    }
     isActive && ((isActive = false), sceneHost.backgroundFrame?.(false))
   }
   return {
@@ -148,26 +152,29 @@ export function createBackgroundTheme(sceneHost: any, onThemeChanged = () => {},
     configure(requestedTheme: any) {
       const normalizedTheme = normalizeBackgroundTheme(requestedTheme)
       if (isDisposed || normalizedTheme === currentTheme) return false
-      resetActivity(), (currentTheme = normalizedTheme)
+      resetActivity()
+      currentTheme = normalizedTheme
       for (const syncedRecord of recordsByMesh.values())
         syncedRecord.uniforms.hbGroundTheme.value = normalizedTheme === 'dots' ? 1 : 0
       return (onThemeChanged(), true)
     },
     sync(syncedMeshes: any, enabled: any) {
       if (isDisposed) return
-      ;(isSyncEnabled = enabled !== false), isSyncEnabled || resetActivity()
+      isSyncEnabled = enabled !== false
+      isSyncEnabled || resetActivity()
       const keptMeshSet = new Set()
       for (const syncedMesh of syncedMeshes)
-        if (syncedMesh.userData.exportRole === 'grid')
-          (syncedMesh.userData.backgroundThemeHidden = currentTheme !== 'grid'), hiddenGridMeshSet.add(syncedMesh)
-        else {
+        if (syncedMesh.userData.exportRole === 'grid') {
+          syncedMesh.userData.backgroundThemeHidden = currentTheme !== 'grid'
+          hiddenGridMeshSet.add(syncedMesh)
+        } else {
           if (syncedMesh.userData.exportRole === 'background' && currentTheme !== 'grid') {
             keptMeshSet.add(syncedMesh)
             const staleRecord = recordsByMesh.get(syncedMesh)
             staleRecord &&
               staleRecord.material !== syncedMesh.material &&
-              (restoreMeshRecord(staleRecord), recordsByMesh.delete(syncedMesh)),
-              recordsByMesh.has(syncedMesh) || buildMeshRecord(syncedMesh)
+              (restoreMeshRecord(staleRecord), recordsByMesh.delete(syncedMesh))
+            recordsByMesh.has(syncedMesh) || buildMeshRecord(syncedMesh)
             const activeRecord = recordsByMesh.get(syncedMesh),
               orbitCenter = sceneHost.getOrbitCenter?.()
             if (activeRecord && orbitCenter?.length === 3 && orbitCenter.every(Number.isFinite)) {
@@ -183,9 +190,10 @@ export function createBackgroundTheme(sceneHost: any, onThemeChanged = () => {},
       for (const removedGridMesh of hiddenGridMeshSet)
         syncedMeshes.includes(removedGridMesh) ||
           (delete removedGridMesh.userData.backgroundThemeHidden, hiddenGridMeshSet.delete(removedGridMesh))
-      for (const clearedRecord of recordsByMesh.values())
-        delete clearedRecord.object.userData.backgroundThemeKeepVisible,
-          (clearedRecord.uniforms.hbGroundFallback.value = -1)
+      for (const clearedRecord of recordsByMesh.values()) {
+        delete clearedRecord.object.userData.backgroundThemeKeepVisible
+        clearedRecord.uniforms.hbGroundFallback.value = -1
+      }
       const visibleRecords = [...recordsByMesh.values()].filter((candidateRecord) =>
         isBackgroundVisible(candidateRecord.object),
       )
@@ -211,19 +219,16 @@ export function createBackgroundTheme(sceneHost: any, onThemeChanged = () => {},
           (totalOpacity = 1))
         : visibleRecords.length === 1 &&
           visibleRecords[0].material.opacity > 0.999 &&
-          (primaryMesh = visibleRecords[0].object),
-        (totalOpacity = Math.max(1, totalOpacity))
+          (primaryMesh = visibleRecords[0].object)
+      totalOpacity = Math.max(1, totalOpacity)
       for (const blendedRecord of recordsByMesh.values()) {
         const { material: blendedMaterial, uniforms: blendedUniforms } = blendedRecord
-        ;(blendedUniforms.hbGroundCoverage.value = blendedMaterial.transparent ? totalOpacity : 1),
-          blendedMaterial.transparent &&
-            ((blendedMaterial.blending = three.CustomBlending),
-            (blendedMaterial.blendEquation = blendedMaterial.blendEquationAlpha = three.AddEquation),
-            (blendedMaterial.blendSrc = blendedMaterial.premultipliedAlpha ? three.OneFactor : three.SrcAlphaFactor),
-            (blendedMaterial.blendDst =
-              blendedMaterial.blendSrcAlpha =
-              blendedMaterial.blendDstAlpha =
-                three.OneFactor))
+        blendedUniforms.hbGroundCoverage.value = blendedMaterial.transparent ? totalOpacity : 1
+        blendedMaterial.transparent &&
+          ((blendedMaterial.blending = three.CustomBlending),
+          (blendedMaterial.blendEquation = blendedMaterial.blendEquationAlpha = three.AddEquation),
+          (blendedMaterial.blendSrc = blendedMaterial.premultipliedAlpha ? three.OneFactor : three.SrcAlphaFactor),
+          (blendedMaterial.blendDst = blendedMaterial.blendSrcAlpha = blendedMaterial.blendDstAlpha = three.OneFactor))
       }
     },
     interact(pointerEvent: any, shouldPick = false) {
@@ -235,8 +240,8 @@ export function createBackgroundTheme(sceneHost: any, onThemeChanged = () => {},
           pointerNdc.set(
             ((pointerEvent.clientX - canvasRect.left) / canvasRect.width) * 2 - 1,
             1 - ((pointerEvent.clientY - canvasRect.top) / canvasRect.height) * 2,
-          ),
-            raycaster.setFromCamera(pointerNdc, sceneHost.camera)
+          )
+          raycaster.setFromCamera(pointerNdc, sceneHost.camera)
           const candidateMeshes = [...recordsByMesh.keys()].filter((candidateMesh) => {
               for (let ancestor = candidateMesh; ancestor; ancestor = ancestor.parent)
                 if (!ancestor.visible) return false
@@ -245,9 +250,9 @@ export function createBackgroundTheme(sceneHost: any, onThemeChanged = () => {},
             nearestHit = raycaster.intersectObjects(candidateMeshes, false)[0]
           if (nearestHit) {
             const localHitPoint = nearestHit.object.worldToLocal(nearestHit.point)
-            pulsePosition.set(localHitPoint.x, -localHitPoint.y),
-              (hoveredMesh = nearestHit.object),
-              (lastHitMs = interactionTimeMs)
+            pulsePosition.set(localHitPoint.x, -localHitPoint.y)
+            hoveredMesh = nearestHit.object
+            lastHitMs = interactionTimeMs
           }
         }
       }
@@ -260,13 +265,14 @@ export function createBackgroundTheme(sceneHost: any, onThemeChanged = () => {},
         hitAge = Math.min(2, Math.max(0, (nowMs - lastHitMs) / 1000)),
         shouldAnimate = interactionStrength > 0 || hitAge < 1.25
       if (!shouldAnimate && !isActive) return Infinity
-      for (const [animatedMesh, animatedEntry] of recordsByMesh)
-        (animatedEntry.uniforms.hbGroundActivity.value = interactionStrength),
-          animatedEntry.uniforms.hbGroundPulse.value.set(
-            pulsePosition.x,
-            pulsePosition.y,
-            animatedMesh === hoveredMesh ? hitAge : 2,
-          )
+      for (const [animatedMesh, animatedEntry] of recordsByMesh) {
+        animatedEntry.uniforms.hbGroundActivity.value = interactionStrength
+        animatedEntry.uniforms.hbGroundPulse.value.set(
+          pulsePosition.x,
+          pulsePosition.y,
+          animatedMesh === hoveredMesh ? hitAge : 2,
+        )
+      }
       return (
         (isActive = shouldAnimate), sceneHost.backgroundFrame?.(shouldAnimate), shouldAnimate ? 1000 / 30 : Infinity
       )
@@ -275,10 +281,12 @@ export function createBackgroundTheme(sceneHost: any, onThemeChanged = () => {},
       resetActivity()
     },
     dispose() {
-      resetActivity(), (isDisposed = true)
+      resetActivity()
+      isDisposed = true
       for (const restoredEntry of recordsByMesh.values()) restoreMeshRecord(restoredEntry)
       for (const clearedGridMesh of hiddenGridMeshSet) delete clearedGridMesh.userData.backgroundThemeHidden
-      recordsByMesh.clear(), hiddenGridMeshSet.clear()
+      recordsByMesh.clear()
+      hiddenGridMeshSet.clear()
     },
   }
 }

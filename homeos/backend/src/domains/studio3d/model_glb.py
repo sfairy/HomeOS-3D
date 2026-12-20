@@ -529,11 +529,6 @@ def _jpeg_dimensions(data: bytes) -> tuple[int, int] | None:
     return None
 
 
-def image_dimensions(data: bytes) -> tuple[int, int] | None:
-    """内嵌贴图的宽高；不是 PNG/JPEG 或数据截断时返回 ``None``。"""
-    return _png_dimensions(data) or _jpeg_dimensions(data)
-
-
 def _validate_images(
     images: list[dict],
     views: list[tuple[int, int, int | None]],

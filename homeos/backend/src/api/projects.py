@@ -11,7 +11,7 @@ from typing import Any, cast
 from uuid import uuid4
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
-from sqlalchemy import Table, delete, or_, select, update
+from sqlalchemy import Table, and_, case, delete, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
 from .ha.routes import ha_catalog_status
@@ -30,6 +30,16 @@ from ..dependencies import (
     LicensedViewer,
     require_license_feature,
     require_viewer_project,
+)
+from ..domains.interaction3d.access import (
+    document_scene_ids,
+    validate_module_component,
+)
+from ..domains.interaction3d.access import (
+    require_access as require_interaction3d_access,
+)
+from ..domains.interaction3d.access import (
+    require_document_changes as require_interaction3d_changes,
 )
 from ..domains.license import features as feature_codes
 from ..domains.studio3d.cleanup import (
@@ -65,16 +75,6 @@ from ..domains.ui_config.global_popups import (
     strip_document_popups,
 )
 from ..domains.ui_config.models import GlobalCustomPopupState
-from ..domains.interaction3d.access import (
-    document_scene_ids,
-    require_ha_source,
-)
-from ..domains.interaction3d.access import (
-    require_access as require_interaction3d_access,
-)
-from ..domains.interaction3d.access import (
-    require_document_changes as require_interaction3d_changes,
-)
 from ..panel.asset_refs import material_theme_ids_in_document, validate_assets
 from ..panel.documents import create_blank_project
 from ..panel.schema import validate_panel_document
@@ -82,6 +82,7 @@ from ..platform.core.db.database import begin_read_snapshot
 from ..platform.core.db.exec import run_db
 from ..platform.core.entity.refs import document_entity_ids
 from ..platform.core.http.diagnostics import log_operation
+from ..platform.core.http.ha_source import require_ha_source
 from ..platform.core.http.http_cache import make_etag, not_modified, request_etag_matches, set_private_revalidate
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -524,6 +525,7 @@ def check_project_bindings(
                 database,
                 payload.component_ids,
                 problems=problems,
+                validate_component=validate_module_component,
             )
         except ValueError as error:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
@@ -594,8 +596,8 @@ def _remove_popup_refs_from_drafts(
     """
     if not removed_popup_ids:
         return
-    candidates = database.scalars(
-        select(ProjectDraft)
+    candidates = database.execute(
+        select(ProjectDraft.project_id, ProjectDraft.revision, ProjectDraft.document_json)
         .where(ProjectDraft.project_id != project_id)
         .where(
             or_(
@@ -605,40 +607,68 @@ def _remove_popup_refs_from_drafts(
                 )
             )
         )
-    )
-    for referenced_draft in candidates:
+    ).all()
+    pending_updates: list[dict[str, Any]] = []
+    for candidate_project_id, candidate_revision, document_json in candidates:
         try:
-            referenced_document = json.loads(referenced_draft.document_json)
+            referenced_document = json.loads(document_json)
         except (TypeError, json.JSONDecodeError):  # fmt: skip
             continue
         cleared_changes: list = []
         if not clear_popup_references(referenced_document, removed_popup_ids, cleared_changes):
             continue
-        referenced_result = database.execute(
-            update(ProjectDraft)
-            .where(
-                ProjectDraft.project_id == referenced_draft.project_id,
-                ProjectDraft.revision == referenced_draft.revision,
-            )
-            .values(
-                document_json=serialize_document(referenced_document),
-                revision=ProjectDraft.revision + 1,
-                updated_by=user_id,
-            )
-            .execution_options(synchronize_session=False)
+        pending_updates.append(
+            {
+                "project_id": candidate_project_id,
+                "revision": candidate_revision,
+                "next_revision": candidate_revision + 1,
+                "document_json": serialize_document(referenced_document),
+                "cleared_changes": cleared_changes,
+            }
         )
-        if referenced_result.rowcount != 1:  # pyright: ignore[reportAttributeAccessIssue]
-            database.rollback()
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail={
-                    "code": "PROJECT_REVISION_CONFLICT",
-                    "message": "其他仪表盘正在更新，组合弹窗尚未删除，请重试。",
-                },
-            )
-        if receipts is not None:
+    if not pending_updates:
+        return
+    conditions = [
+        and_(
+            ProjectDraft.project_id == item["project_id"],
+            ProjectDraft.revision == item["revision"],
+        )
+        for item in pending_updates
+    ]
+    referenced_result = database.execute(
+        update(ProjectDraft)
+        .where(or_(*conditions))
+        .values(
+            document_json=case(
+                *((condition, item["document_json"]) for condition, item in zip(conditions, pending_updates, strict=False)),
+                else_=ProjectDraft.document_json,
+            ),
+            revision=case(
+                *((condition, item["next_revision"]) for condition, item in zip(conditions, pending_updates, strict=False)),
+                else_=ProjectDraft.revision,
+            ),
+            updated_by=user_id,
+        )
+        .execution_options(synchronize_session=False)
+    )
+    if referenced_result.rowcount != len(pending_updates):  # pyright: ignore[reportAttributeAccessIssue]
+        database.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "PROJECT_REVISION_CONFLICT",
+                "message": "其他仪表盘正在更新，组合弹窗尚未删除，请重试。",
+            },
+        )
+    if receipts is not None:
+        for item in pending_updates:
             receipts.append(
-                popup_undo_receipt(user_id, referenced_draft.project_id, referenced_draft.revision + 1, cleared_changes)
+                popup_undo_receipt(
+                    user_id,
+                    item["project_id"],
+                    item["next_revision"],
+                    item["cleared_changes"],
+                )
             )
 
 
@@ -972,27 +1002,51 @@ def update_project_draft(
         if isinstance(popup, dict) and isinstance((popup_id := popup.get("id")), str)
     }
     added_popup_ids = submitted_popup_ids - stored_popup_ids
-    for receipt in body.popup_undo:
-        other_id = receipt.get("projectId") if isinstance(receipt, dict) else None
+    undo_receipts: list[dict[str, Any]] = []
+    seen_receipts: set[tuple[str, int, str]] = set()
+    for raw_receipt in body.popup_undo:
+        receipt = raw_receipt.model_dump(by_alias=True)
+        other_id = receipt.get("projectId")
         if not isinstance(other_id, str) or other_id == project_id:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="无效的弹窗撤销记录。")
-        other = database.get(ProjectDraft, other_id, populate_existing=True)
-        if other is None:
-            other_name = database.scalar(select(Project.name).where(Project.id == other_id)) or other_id
-            popup_undo_skipped.append(other_name)
+        dedupe_key = (other_id, int(receipt.get("revision") or 0), str(receipt.get("signature") or ""))
+        if dedupe_key in seen_receipts:
             continue
-        restored = restore_popup_references(user.id, other, receipt, added_popup_ids)
-        if restored is None:
-            other_name = database.scalar(select(Project.name).where(Project.id == other_id)) or other_id
-            popup_undo_skipped.append(other_name)
-            continue
-        validated_restored = validate_panel_document(restored)
-        stored_restored = strip_document_popups(validated_restored)
-        other.document_json = serialize_document(stored_restored)
-        _replace_draft_entity_refs(database, other_id, stored_restored)
-        other.updated_by = user.id
-        other.revision += 1
-        database.flush()
+        seen_receipts.add(dedupe_key)
+        undo_receipts.append(receipt)
+    if undo_receipts:
+        other_ids = list(dict.fromkeys(str(receipt["projectId"]) for receipt in undo_receipts))
+        other_drafts = {
+            draft.project_id: draft
+            for draft in database.scalars(
+                select(ProjectDraft)
+                .where(ProjectDraft.project_id.in_(other_ids))
+                .execution_options(populate_existing=True)
+            ).all()
+        }
+        other_names = dict(
+            database.execute(select(Project.id, Project.name).where(Project.id.in_(other_ids))).all()
+        )
+        undo_touched = False
+        for receipt in undo_receipts:
+            other_id = str(receipt["projectId"])
+            other = other_drafts.get(other_id)
+            if other is None:
+                popup_undo_skipped.append(other_names.get(other_id) or other_id)
+                continue
+            restored = restore_popup_references(user.id, other, receipt, added_popup_ids)
+            if restored is None:
+                popup_undo_skipped.append(other_names.get(other_id) or other_id)
+                continue
+            validated_restored = validate_panel_document(restored)
+            stored_restored = strip_document_popups(validated_restored)
+            other.document_json = serialize_document(stored_restored)
+            _replace_draft_entity_refs(database, other_id, stored_restored)
+            other.updated_by = user.id
+            other.revision += 1
+            undo_touched = True
+        if undo_touched:
+            database.flush()
     require_available_project_scenes(request.app.state.settings, introduced_scenes)
     for scene_id in removed_scenes:
         retain_scene(request.app.state.settings, scene_id)

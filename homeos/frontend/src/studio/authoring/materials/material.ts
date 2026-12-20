@@ -671,12 +671,13 @@ export function groupVehicleMaterialSlots(modelType: any, sortedSlotEntries: any
         variants: [],
         hasAtlas: false,
       }
-      groupedByKey.set(groupKey, groupedEntry), groupedEntries.push(groupedEntry)
+      groupedByKey.set(groupKey, groupedEntry)
+      groupedEntries.push(groupedEntry)
     }
-    groupedEntry.members.push(slotEntry.name),
-      (groupedEntry.hasAtlas = groupedEntry.hasAtlas || slotEntry.hasAtlas),
-      (groupedEntry.fromPalette = groupedEntry.fromPalette || slotEntry.fromPalette),
-      (groupedEntry.slot = Math.min(groupedEntry.slot, slotEntry.slot))
+    groupedEntry.members.push(slotEntry.name)
+    groupedEntry.hasAtlas = groupedEntry.hasAtlas || slotEntry.hasAtlas
+    groupedEntry.fromPalette = groupedEntry.fromPalette || slotEntry.fromPalette
+    groupedEntry.slot = Math.min(groupedEntry.slot, slotEntry.slot)
     let variant = groupedEntry.variants.find((slotVariant: any) => slotVariant.key === variantKey)
     if (!variant) {
       variant = { ...slotEntry, key: variantKey, names: [] }

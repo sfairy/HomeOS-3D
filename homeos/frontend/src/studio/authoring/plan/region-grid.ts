@@ -50,10 +50,10 @@ export function fillRegionGrid(
       ]
     if (!rect.every(Number.isFinite)) return false
     projectedRects.push(rect)
-    ;(minX = Math.min(minX, rect[0])),
-      (minZ = Math.min(minZ, rect[1])),
-      (maxX = Math.max(maxX, rect[2])),
-      (maxZ = Math.max(maxZ, rect[3]))
+    minX = Math.min(minX, rect[0])
+    minZ = Math.min(minZ, rect[1])
+    maxX = Math.max(maxX, rect[2])
+    maxZ = Math.max(maxZ, rect[3])
   }
 
   gridData.fill(0)
@@ -188,7 +188,10 @@ function longestEdge(corners: number[]) {
       corners[cornerA * 2] - corners[cornerB * 2],
       corners[cornerA * 2 + 1] - corners[cornerB * 2 + 1],
     )
-    if (length > bestLength) (best = [cornerA, cornerB]), (bestLength = length)
+    if (length > bestLength) {
+      best = [cornerA, cornerB]
+      bestLength = length
+    }
   }
   return { best, bestLength }
 }
@@ -203,7 +206,8 @@ export function projectMeshTriangles(
   const position = mesh.geometry?.attributes?.position,
     index = mesh.geometry?.index
   if (!position) return
-  mesh.updateWorldMatrix(true, false), scratch.matrix.copy(mesh.matrixWorld)
+  mesh.updateWorldMatrix(true, false)
+  scratch.matrix.copy(mesh.matrixWorld)
   if (motionMatrix) scratch.matrix.premultiply(motionMatrix)
   const vertexCount = index ? index.count : position.count
   for (let first = 0; first + 2 < vertexCount; first += 3) {
@@ -212,8 +216,10 @@ export function projectMeshTriangles(
       maxY = -Infinity
     for (let corner = 0; corner < 3; corner++) {
       const vertex = scratch.vertex.fromBufferAttribute(position, index ? index.getX(first + corner) : first + corner)
-      vertex.applyMatrix4(scratch.matrix), corners.push(vertex.x, vertex.z)
-      ;(minY = Math.min(minY, vertex.y)), (maxY = Math.max(maxY, vertex.y))
+      vertex.applyMatrix4(scratch.matrix)
+      corners.push(vertex.x, vertex.z)
+      minY = Math.min(minY, vertex.y)
+      maxY = Math.max(maxY, vertex.y)
     }
     const { best, bestLength } = longestEdge(corners)
     if (bestLength < 0.0001) continue
@@ -324,7 +330,8 @@ function createVisibilityTexture(THREE: VisibilityThree, capacity: number) {
     THREE.RedFormat,
     THREE.UnsignedByteType,
   )
-  ;(texture.minFilter = texture.magFilter = THREE.LinearFilter), (texture.generateMipmaps = false)
+  texture.minFilter = texture.magFilter = THREE.LinearFilter
+  texture.generateMipmaps = false
   texture.needsUpdate = true
   return texture
 }
@@ -356,7 +363,8 @@ export function createRegionWallVisibility(THREE: VisibilityThree, renderer: Vis
       const record = floorRecord(floorId)
       if (record.capacity === capacity) return !!record.texture
       record.texture?.dispose()
-      ;(record.capacity = capacity), (record.keys = [])
+      record.capacity = capacity
+      record.keys = []
       record.texture = record.uniform.value = supportsCapacity(renderer, capacity)
         ? createVisibilityTexture(THREE, capacity)
         : null
@@ -364,7 +372,11 @@ export function createRegionWallVisibility(THREE: VisibilityThree, renderer: Vis
     },
     /** 结构重扫开始：清掉上一轮收集的墙带与线段缓存。 */
     resetOccluders() {
-      for (const record of floors.values()) (record.meshes.length = 0), (record.segments = null), (record.keys = [])
+      for (const record of floors.values()) {
+        record.meshes.length = 0
+        record.segments = null
+        record.keys = []
+      }
     },
     addOccluder(mesh: OccluderMesh, floorId: string) {
       if (mesh.userData?.lightOccluder === true) floorRecord(floorId).meshes.push(mesh)
@@ -391,7 +403,8 @@ export function createRegionWallVisibility(THREE: VisibilityThree, renderer: Vis
       if (!record.segments.length) return 0
       const nearby = segmentsWithin(record.segments, mapBounds(region, halfSize, origins))
       paintVisibility(record.texture.image.data, slotIndex, region, halfSize, origins, nearby)
-      ;(record.keys[slotIndex] = key), (record.texture.needsUpdate = true)
+      record.keys[slotIndex] = key
+      record.texture.needsUpdate = true
       return halfSize
     },
     dispose() {

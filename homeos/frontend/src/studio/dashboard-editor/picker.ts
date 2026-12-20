@@ -60,77 +60,78 @@ export function createEditorAssetToolbar({
 }: any) {
   return function (state: any, { toolbar: toolbarElement, controller: controller }: any) {
     const sourceTabsElement = ownerDocument.createElement('div')
-    ;(sourceTabsElement.className = 'asset-source-tabs'),
-      sourceTabsElement.setAttribute('role', 'tablist'),
-      sourceTabsElement.setAttribute('aria-label', '图片来源')
+    sourceTabsElement.className = 'asset-source-tabs'
+    sourceTabsElement.setAttribute('role', 'tablist')
+    sourceTabsElement.setAttribute('aria-label', '图片来源')
     for (const [sourceId, sourceLabel] of [
       ['user', '我的图片'],
       ['builtin', 'HomeOS素材'],
     ]) {
       const sourceTabButton = ownerDocument.createElement('button')
-      ;(sourceTabButton.type = 'button'),
-        (sourceTabButton.textContent = sourceLabel),
-        (sourceTabButton.dataset.editorAssetSource = sourceId),
-        sourceTabButton.addEventListener('click', () => {
-          setSource(state, sourceId)
-          const sourceFolders = editorAssetFolders(getAssets(sourceId))
-          setFolder(state, editorAssetSelectedFolder(getFolder(state), sourceFolders)),
-            controller.syncAssetToolbar?.(),
-            controller.refresh({
-              resetPage: true,
-            })
-        }),
-        sourceTabsElement.append(sourceTabButton)
-    }
-    const folderSelectElement = ownerDocument.createElement('select')
-    ;(folderSelectElement.className = 'editor-paged-picker-folder'),
-      folderSelectElement.setAttribute('aria-label', '选择图片文件夹'),
-      folderSelectElement.addEventListener('change', () => {
-        setFolder(state, folderSelectElement.value),
+      sourceTabButton.type = 'button'
+      sourceTabButton.textContent = sourceLabel
+      sourceTabButton.dataset.editorAssetSource = sourceId
+      sourceTabButton.addEventListener('click', () => {
+        setSource(state, sourceId)
+        const sourceFolders = editorAssetFolders(getAssets(sourceId))
+        setFolder(state, editorAssetSelectedFolder(getFolder(state), sourceFolders)),
           controller.syncAssetToolbar?.(),
           controller.refresh({
             resetPage: true,
           })
       })
+      sourceTabsElement.append(sourceTabButton)
+    }
+    const folderSelectElement = ownerDocument.createElement('select')
+    folderSelectElement.className = 'editor-paged-picker-folder'
+    folderSelectElement.setAttribute('aria-label', '选择图片文件夹')
+    folderSelectElement.addEventListener('change', () => {
+      setFolder(state, folderSelectElement.value),
+        controller.syncAssetToolbar?.(),
+        controller.refresh({
+          resetPage: true,
+        })
+    })
     const deleteFolderButton = ownerDocument.createElement('button')
-    ;(deleteFolderButton.type = 'button'),
-      (deleteFolderButton.className = 'asset-folder-delete'),
-      (deleteFolderButton.textContent = '删除'),
-      deleteFolderButton.setAttribute('aria-label', '删除当前自动导图文件夹'),
-      (deleteFolderButton.title = '删除当前自动导图文件夹'),
-      deleteFolderButton.addEventListener('click', () => onDeleteFolder?.(state, folderSelectElement.value))
+    deleteFolderButton.type = 'button'
+    deleteFolderButton.className = 'asset-folder-delete'
+    deleteFolderButton.textContent = '删除'
+    deleteFolderButton.setAttribute('aria-label', '删除当前自动导图文件夹')
+    deleteFolderButton.title = '删除当前自动导图文件夹'
+    deleteFolderButton.addEventListener('click', () => onDeleteFolder?.(state, folderSelectElement.value))
     const folderRowElement = ownerDocument.createElement('div')
-    ;(folderRowElement.className = 'editor-paged-picker-folder-row'),
-      folderRowElement.append(folderSelectElement, deleteFolderButton)
+    folderRowElement.className = 'editor-paged-picker-folder-row'
+    folderRowElement.append(folderSelectElement, deleteFolderButton)
     const uploadButton = ownerDocument.createElement('button')
-    ;(uploadButton.type = 'button'),
-      (uploadButton.className = 'asset-upload-button'),
-      (uploadButton.textContent = '上传'),
-      uploadButton.setAttribute('title', USER_IMAGE_HINT),
-      uploadButton.addEventListener('click', () => getUploadInput(state).click())
+    uploadButton.type = 'button'
+    uploadButton.className = 'asset-upload-button'
+    uploadButton.textContent = '上传'
+    uploadButton.setAttribute('title', USER_IMAGE_HINT)
+    uploadButton.addEventListener('click', () => getUploadInput(state).click())
     // 上传口径与失败反馈统一来自 `user-image-upload`：提示语、busy 禁用、「图已传上去但目录没刷新」时的重试入口都在这里呈现。
     const uploadHintElement = ownerDocument.createElement('p')
-    ;(uploadHintElement.className = 'asset-upload-hint'), (uploadHintElement.textContent = USER_IMAGE_HINT)
+    uploadHintElement.className = 'asset-upload-hint'
+    uploadHintElement.textContent = USER_IMAGE_HINT
     const uploadStatusElement = ownerDocument.createElement('p')
-    ;(uploadStatusElement.className = 'asset-upload-status'),
-      uploadStatusElement.setAttribute('role', 'status'),
-      (uploadStatusElement.hidden = true)
+    uploadStatusElement.className = 'asset-upload-status'
+    uploadStatusElement.setAttribute('role', 'status')
+    uploadStatusElement.hidden = true
     const retryUploadButton = ownerDocument.createElement('button')
-    ;(retryUploadButton.type = 'button'),
-      (retryUploadButton.className = 'asset-upload-retry'),
-      (retryUploadButton.textContent = '重试刷新'),
-      retryUploadButton.addEventListener('click', () => {
-        void retryUploadRefresh?.()
-      }),
-      (retryUploadButton.hidden = true)
+    retryUploadButton.type = 'button'
+    retryUploadButton.className = 'asset-upload-retry'
+    retryUploadButton.textContent = '重试刷新'
+    retryUploadButton.addEventListener('click', () => {
+      void retryUploadRefresh?.()
+    })
+    retryUploadButton.hidden = true
     const syncUploaderState = (uploaderState: AssetUploaderState | null = getUploaderState?.()) => {
       // 进度与失败共用一行状态位：有错误时错误优先（用户此刻只需要知道为什么没传上），否则显示「正在上传 x/n…关闭窗口后会继续上传」这类过程信息。
       const uploaderStatusText = uploaderState?.error || uploaderState?.message || ''
-      ;(uploadButton.disabled = Boolean(uploaderState?.busy)),
-        (uploadStatusElement.hidden = !uploaderStatusText),
-        (uploadStatusElement.textContent = uploaderStatusText),
-        uploadStatusElement.classList.toggle('is-error', Boolean(uploaderState?.error)),
-        (retryUploadButton.hidden = !uploaderState?.refreshFailed)
+      uploadButton.disabled = Boolean(uploaderState?.busy)
+      uploadStatusElement.hidden = !uploaderStatusText
+      uploadStatusElement.textContent = uploaderStatusText
+      uploadStatusElement.classList.toggle('is-error', Boolean(uploaderState?.error))
+      retryUploadButton.hidden = !uploaderState?.refreshFailed
     }
     toolbarElement.append(
       sourceTabsElement,
@@ -150,19 +151,20 @@ export function createEditorAssetToolbar({
         ...currentFolders.map(
           (mappedFolderName) => new Option(mappedFolderName === '.' ? '根目录' : mappedFolderName, mappedFolderName),
         ),
-      ),
-        (folderSelectElement.value = currentFolderName),
-        (folderRowElement.hidden = !currentFolders.length),
-        (deleteFolderButton.hidden = !canDeleteFolder?.(activeSourceId, currentFolderName)),
-        (uploadButton.hidden = activeSourceId !== 'user'),
-        (uploadHintElement.hidden = activeSourceId !== 'user'),
-        (uploadStatusElement.hidden = activeSourceId !== 'user' || !getUploaderState?.()?.error),
-        (retryUploadButton.hidden = activeSourceId !== 'user' || !getUploaderState?.()?.refreshFailed)
+      )
+      folderSelectElement.value = currentFolderName
+      folderRowElement.hidden = !currentFolders.length
+      deleteFolderButton.hidden = !canDeleteFolder?.(activeSourceId, currentFolderName)
+      uploadButton.hidden = activeSourceId !== 'user'
+      uploadHintElement.hidden = activeSourceId !== 'user'
+      uploadStatusElement.hidden = activeSourceId !== 'user' || !getUploaderState?.()?.error
+      retryUploadButton.hidden = activeSourceId !== 'user' || !getUploaderState?.()?.refreshFailed
     }
     // 每次重建工具条都换新 DOM：旧的订阅必须先退掉，否则会一直往已摘除的节点写状态。
     controller.uploadUnsubscribe?.()
     controller.uploadUnsubscribe = subscribeUploader?.(syncUploaderState)
-    controller.syncAssetToolbar(), syncUploaderState()
+    controller.syncAssetToolbar()
+    syncUploaderState()
   }
 }
 
@@ -188,11 +190,11 @@ export function createEditorPickerElements({
   }
   function createIconPickerOption(icon: any, selectedIconName: any, iconDatasetKey: any) {
     const iconOptionElement = document.createElement('button')
-    ;(iconOptionElement.type = 'button'),
-      (iconOptionElement.className = `navigation-icon-option${icon.name === selectedIconName ? ' selected' : ''}`),
-      (iconOptionElement.dataset[iconDatasetKey] = icon.name),
-      iconOptionElement.setAttribute('aria-label', icon.name),
-      (iconOptionElement.dataset.iconName = icon.name)
+    iconOptionElement.type = 'button'
+    iconOptionElement.className = `navigation-icon-option${icon.name === selectedIconName ? ' selected' : ''}`
+    iconOptionElement.dataset[iconDatasetKey] = icon.name
+    iconOptionElement.setAttribute('aria-label', icon.name)
+    iconOptionElement.dataset.iconName = icon.name
     const iconMaskElement = document.createElement('i')
     return (
       iconMaskElement.setAttribute('aria-hidden', 'true'),
@@ -206,15 +208,15 @@ export function createEditorPickerElements({
   function createEditorPickerCurrentIcon(iconName: any, emptyIconLabel = '未使用图标') {
     const trimmedIconName = String(iconName || '').trim(),
       currentIconElement = document.createElement('span')
-    ;(currentIconElement.className = 'editor-paged-picker-current-icon'),
-      (currentIconElement.title = trimmedIconName || emptyIconLabel)
+    currentIconElement.className = 'editor-paged-picker-current-icon'
+    currentIconElement.title = trimmedIconName || emptyIconLabel
     const iconGlyphElement = document.createElement('i')
     iconGlyphElement.setAttribute('aria-hidden', 'true')
     const maskImageUrl = mdiIconUrl(trimmedIconName)
     maskImageUrl &&
       (iconGlyphElement.style.setProperty('mask-image', `url("${maskImageUrl}")`),
-      iconGlyphElement.style.setProperty('-webkit-mask-image', `url("${maskImageUrl}")`)),
-      currentIconElement.append(iconGlyphElement)
+      iconGlyphElement.style.setProperty('-webkit-mask-image', `url("${maskImageUrl}")`))
+    currentIconElement.append(iconGlyphElement)
     const iconNameLabelElement = document.createElement('strong')
     return (
       (iconNameLabelElement.className = 'editor-paged-picker-current-icon-name'),
@@ -225,23 +227,23 @@ export function createEditorPickerElements({
   }
   function createEditorEntityPickerOption(entity: any, selectedEntityId: any) {
     const entityOptionElement = document.createElement('button')
-    ;(entityOptionElement.type = 'button'),
-      (entityOptionElement.className = `inspector-entity-option${entity.entityId === selectedEntityId ? ' selected' : ''}`),
-      (entityOptionElement.dataset.editorPickerValue = entity.entityId),
-      entityOptionElement.setAttribute('role', 'option'),
-      entityOptionElement.setAttribute('aria-selected', String(entity.entityId === selectedEntityId))
+    entityOptionElement.type = 'button'
+    entityOptionElement.className = `inspector-entity-option${entity.entityId === selectedEntityId ? ' selected' : ''}`
+    entityOptionElement.dataset.editorPickerValue = entity.entityId
+    entityOptionElement.setAttribute('role', 'option')
+    entityOptionElement.setAttribute('aria-selected', String(entity.entityId === selectedEntityId))
     const entityContentElement = document.createElement('span')
-    ;(entityContentElement.className = 'inspector-entity-option-content'),
-      (entityContentElement.title = entityPickerText(entity))
+    entityContentElement.className = 'inspector-entity-option-content'
+    entityContentElement.title = entityPickerText(entity)
     const entityNameLineElement = document.createElement('span')
     entityNameLineElement.className = 'inspector-entity-option-line inspector-entity-name-line'
     const entityKindElement = document.createElement('span')
-    ;(entityKindElement.className = 'inspector-entity-kind'),
-      (entityKindElement.textContent = `[${entityKindLabel(entity)}] `)
+    entityKindElement.className = 'inspector-entity-kind'
+    entityKindElement.textContent = `[${entityKindLabel(entity)}] `
     const entityNameElement = document.createElement('span')
-    ;(entityNameElement.className = 'inspector-entity-name'),
-      (entityNameElement.textContent = entityPickerPrimaryName(entity) || '未命名实体'),
-      entityNameLineElement.append(entityKindElement, entityNameElement)
+    entityNameElement.className = 'inspector-entity-name'
+    entityNameElement.textContent = entityPickerPrimaryName(entity) || '未命名实体'
+    entityNameLineElement.append(entityKindElement, entityNameElement)
     const entityIdElement = document.createElement('span')
     return (
       (entityIdElement.className = 'inspector-entity-option-line inspector-entity-id'),
@@ -347,7 +349,8 @@ export function createEditorPickerLifecycle({
           hasExistingPromise || reportError(haSourceChangedMessage(loadError, 'picker') || loadError)
         })
         .finally(() => {
-          deferredHostSet.delete(hostElement), hostElement?.removeAttribute('aria-busy')
+          deferredHostSet.delete(hostElement)
+          hostElement?.removeAttribute('aria-busy')
         }),
       true
     )

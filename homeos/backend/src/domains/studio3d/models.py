@@ -31,8 +31,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
 from .model_glb import model_error, model_too_large_error
+from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
 
 logger = logging.getLogger("homeos.studio3d.models")
 

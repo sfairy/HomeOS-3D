@@ -12,7 +12,7 @@ from datetime import timedelta
 from sqlalchemy import or_, select, update
 from sqlalchemy.exc import SQLAlchemyError
 
-from ..core import site_settings as site_config
+from . import site_settings as site_config
 from ..core.models import License, Order, utcnow
 from ..core.persistence.database import Database
 from ..core.timeutil import format_local

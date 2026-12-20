@@ -1,4 +1,5 @@
 import { moveStepMeters, planDirectionForScreenArrow } from './edit-metrics'
+import { copyTextToClipboard } from '@homeos/shared/utils/clipboard'
 import { validateLevelsScene } from './plan/levels-trial'
 import { resolveStageLightingPipeline } from './scene/stage-lighting-mode'
 import { courtyardPlanColor } from './plan/courtyard-palette'
@@ -661,6 +662,7 @@ import {
 } from './export/presets'
 import {
   initializeNumberInputs,
+  disposeNumberInputs,
   initializeStudioSelects,
 } from './editor-ui/widgets'
 import {
@@ -3078,8 +3080,8 @@ export function bootStudio(): void {
       isAutoDiagramEmbed && document.body.classList.add('auto-diagram-embedded')
       // 嵌入舞台（总览 / 展示 iframe）默认透明底：等父页 config 再决定是否显示网格/星空。否则场景 JSON 默认 backgroundVisible:true 会先铺一层不透明背景，房子周围看起来「没铺满」。
       if (isEmbeddedStage) {
-        document.body.classList.add('is-background-hidden'),
-          document.documentElement.classList.add('is-background-hidden')
+        document.body.classList.add('is-background-hidden');
+        document.documentElement.classList.add('is-background-hidden');
       }
       const planCanvasElement = selectElement('#plan-canvas'),
         planStageElement = selectElement('#plan-stage'),
@@ -3330,12 +3332,12 @@ export function bootStudio(): void {
           once: true,
         },
       )
-      ;(window.externalModelLoadsDeferred = false),
-        (window.__homeosDeferExternalModel = (modelTypeName) => {
+      ;window.externalModelLoadsDeferred = false;
+      window.__homeosDeferExternalModel = (modelTypeName) => {
           modelTypeName &&
             (appCtx.deferredModelTypes.includes(modelTypeName) || appCtx.deferredModelTypes.push(modelTypeName),
             scheduleModelLoadFlush())
-        })
+        };
       const externalModelRegistry = createExternalModelManager({
           THREE,
           geometryCache: isEmbeddedStage ? stageStartup?.furnitureCache : null,
@@ -3579,7 +3581,9 @@ export function bootStudio(): void {
         /** 服务端返回的错误体，detail.code 用来细分失败原因。 */
         payload: any
         constructor(errorMessage: any, errorStatus: any, errorPayload: any) {
-          super(errorMessage), (this.status = errorStatus), (this.payload = errorPayload)
+          super(errorMessage);
+          this.status = errorStatus;
+          this.payload = errorPayload;
         }
       }
       function applyLoadedDraft(...args: any[]): any {
@@ -3657,12 +3661,12 @@ export function bootStudio(): void {
       const loadServerVersionFromConflict = async () => {
         const pendingConflictSnapshot = appCtx.pendingConflict
         if (!pendingConflictSnapshot) return
-        window.clearTimeout(appCtx.autosaveTimeoutId),
-          (appCtx.autosaveTimeoutId = null),
-          (appCtx.pendingConflict = null),
-          (appCtx.blockedSaveRevision = -1),
-          (appCtx.firstLocalChangeAt = appCtx.lastLocalChangeAt = null),
-          closeSaveConflictDialog()
+        window.clearTimeout(appCtx.autosaveTimeoutId);
+        appCtx.autosaveTimeoutId = null;
+        appCtx.pendingConflict = null;
+        appCtx.blockedSaveRevision = -1;
+        appCtx.firstLocalChangeAt = appCtx.lastLocalChangeAt = null;
+        closeSaveConflictDialog();
         // 出口一硬约束：先导出本地副本，再载入服务器版本（本地改动绝不静默丢失）。
         downloadStudioLocalCopy(pendingConflictSnapshot.localScene)
         try {
@@ -3671,16 +3675,17 @@ export function bootStudio(): void {
           showSaveState('已加载服务器版本', 'saved')
           showToast('已加载另一页面保存的户型，本地副本已导出。', 'success')
         } catch (loadFailure: any) {
-          showSaveState('载入失败', 'error'), showToast(loadFailure?.message || '服务器版本载入失败。', 'error')
+          showSaveState('载入失败', 'error');
+          showToast(loadFailure?.message || '服务器版本载入失败。', 'error');
         }
       }
       const overwriteServerFromConflict = async () => {
         if (!appCtx.pendingConflict) return
-        window.clearTimeout(appCtx.autosaveTimeoutId),
-          (appCtx.autosaveTimeoutId = null),
-          (appCtx.pendingConflict = null),
-          closeSaveConflictDialog(),
-          showSaveState('正在确认覆盖…', 'saving')
+        window.clearTimeout(appCtx.autosaveTimeoutId);
+        appCtx.autosaveTimeoutId = null;
+        appCtx.pendingConflict = null;
+        closeSaveConflictDialog();
+        showSaveState('正在确认覆盖…', 'saving');
         // 出口二：显式带 currentRevision 覆盖；local === remote 也必须发一次（markWholeDocumentDirty）。
         studioDocumentStore.markWholeDocumentDirty()
         appCtx.localSaveRevision += 1
@@ -3709,24 +3714,26 @@ export function bootStudio(): void {
           return
         // 已保存：交给外壳路由同文档内切回总览（该链接是普通 <a>，不拦截就会整页跳转）。
         if (!hasUnsavedChanges()) {
-          studioBackLinkEvent.preventDefault(), navigateInShell(studioBackLinkElement.href)
+          studioBackLinkEvent.preventDefault();
+          navigateInShell(studioBackLinkElement.href);
           return
         }
-        studioBackLinkEvent.preventDefault(),
-          window.clearTimeout(appCtx.autosaveTimeoutId),
-          (appCtx.autosaveTimeoutId = null),
-          (studioExitMessageElement.textContent = appCtx.isSaveInFlight
+        studioBackLinkEvent.preventDefault();
+        window.clearTimeout(appCtx.autosaveTimeoutId);
+        appCtx.autosaveTimeoutId = null;
+        studioExitMessageElement.textContent = appCtx.isSaveInFlight
             ? '户型正在保存。可以等待保存完成后退出，或继续编辑。'
-            : '户型还有未保存的修改。保存成功后再退出，或不保存本次待提交的修改。已保存的内容会保留。'),
-          refreshExitDialogButtons(),
-          studioExitDialogElement.open || studioExitDialogElement.showModal()
+            : '户型还有未保存的修改。保存成功后再退出，或不保存本次待提交的修改。已保存的内容会保留。';
+        refreshExitDialogButtons();
+        studioExitDialogElement.open || studioExitDialogElement.showModal();
       })
       studioExitContinueButton.addEventListener('click', closeExitDialog)
       studioExitDialogElement.addEventListener('keydown', (studioExitKeyEvent: any) =>
         studioExitKeyEvent.stopPropagation(),
       )
       studioExitDialogElement.addEventListener('cancel', (studioExitCancelEvent: any) => {
-        studioExitCancelEvent.preventDefault(), closeExitDialog()
+        studioExitCancelEvent.preventDefault();
+        closeExitDialog();
       })
       studioExitDiscardButton.addEventListener('click', () => {
         if (!appCtx.isSaveInFlight && !appCtx.isExitSaveInFlight) leaveStudio()
@@ -3734,21 +3741,23 @@ export function bootStudio(): void {
       studioExitSaveButton.addEventListener('click', async () => {
         if (appCtx.isExitSaveInFlight) return
         const exitSaveRequestToken = ++appCtx.exitSaveRequestId
-        ;(appCtx.isExitSaveInFlight = true),
-          refreshExitDialogButtons(),
-          (studioExitMessageElement.textContent = '正在保存，成功后将返回编辑器。你也可以继续编辑。')
+        ;appCtx.isExitSaveInFlight = true;
+        refreshExitDialogButtons();
+        studioExitMessageElement.textContent = '正在保存，成功后将返回编辑器。你也可以继续编辑。';
         try {
           saveExportPreset()
           // 退出必须真正 await 保存：save-store 会对在途 PUT 去重，requestExit 遇到可重试失败会立刻再试一次。
           const exitSaveResult = await flushStudioSaveOnce('exit')
           if (exitSaveRequestToken !== appCtx.exitSaveRequestId) return
           if (exitSaveResult.reason === 'conflict') {
-            closeExitDialog(), showToast('请先处理保存冲突，再返回编辑器。', 'error')
+            closeExitDialog();
+            showToast('请先处理保存冲突，再返回编辑器。', 'error');
             return
           }
           if (exitSaveResult.ok) {
             if (hasUnsavedChanges()) {
-              closeExitDialog(), leaveStudio()
+              closeExitDialog();
+              leaveStudio();
               return
             }
             leaveStudio()
@@ -3762,10 +3771,10 @@ export function bootStudio(): void {
                 : '修改尚未全部保存，已留在当前页面。请重试保存，或继续编辑处理提示。'
         } catch (exitSaveFailure: any) {
           exitSaveRequestToken === appCtx.exitSaveRequestId &&
-            (studioExitMessageElement.textContent = '保存未完成，已留在当前页面。请重试或继续编辑。'),
-            window.HomeOSLog?.error!(exitSaveFailure, {
+            (studioExitMessageElement.textContent = '保存未完成，已留在当前页面。请重试或继续编辑。');
+          window.HomeOSLog?.error!(exitSaveFailure, {
               phase: 'studio-exit-save',
-            })!
+            })!;
         } finally {
           exitSaveRequestToken === appCtx.exitSaveRequestId &&
             ((appCtx.isExitSaveInFlight = false), refreshExitDialogButtons())
@@ -4293,8 +4302,8 @@ export function bootStudio(): void {
       })
       document.addEventListener('visibilitychange', () => {
         !document.hidden && appCtx.isEnvironmentLoading && scheduleLightPrecompile()
-      }),
-        window.addEventListener(
+      });
+      window.addEventListener(
           'pagehide',
           () => {
             ;(appCtx.isPageHidden = true), window.clearTimeout(appCtx.precompileDebounceId)
@@ -4302,7 +4311,7 @@ export function bootStudio(): void {
           {
             once: true,
           },
-        )
+        );
       function buildStudioScene(...args: any[]): any {
         return (buildStudioSceneImpl as any)(buildStudioSceneDeps(), ...args)
       }
@@ -4424,49 +4433,50 @@ export function bootStudio(): void {
       }
       toolButtons.forEach((toolClickButton) =>
         toolClickButton.addEventListener('click', () => selectStudioTool(toolClickButton.dataset.tool)),
-      ),
-        addFloorButton.addEventListener('click', () => {
+      );
+      addFloorButton.addEventListener('click', () => {
           addNewFloor()
-        }),
-        alignFloorButton.addEventListener('click', startFloorAlign),
-        previewFloorGapInput.addEventListener('change', updatePreviewFloorGap),
-        previewFloorUniformInput.addEventListener('change', updateUniformOverviewStack),
-        exportFloorGapInput.addEventListener('change', updateExportFloorGap)
+        });
+      alignFloorButton.addEventListener('click', startFloorAlign);
+      previewFloorGapInput.addEventListener('change', updatePreviewFloorGap);
+      previewFloorUniformInput.addEventListener('change', updateUniformOverviewStack);
+      exportFloorGapInput.addEventListener('change', updateExportFloorGap);
       for (const drawingToolSection of drawingToolSections) {
         const drawingToolToggle = drawingToolSection.querySelector('.drawing-tool-toggle')
         if (!drawingToolToggle) continue
         drawingToolToggle.addEventListener('click', (drawingToolToggleClickEvent) => {
-          drawingToolToggleClickEvent.stopPropagation(),
-            closeDrawingToolGroups(drawingToolSection),
-            setDrawingToolGroupOpen(drawingToolSection, !drawingToolSection.classList.contains('open'))
+          drawingToolToggleClickEvent.stopPropagation();
+          closeDrawingToolGroups(drawingToolSection);
+          setDrawingToolGroupOpen(drawingToolSection, !drawingToolSection.classList.contains('open'));
         })
       }
       for (const previewFloorButton of previewFloorControls)
         previewFloorButton.addEventListener('click', () => setPreviewFloor(previewFloorButton.dataset.previewFloor))
-      importPlanButton.addEventListener('click', () => planFileInput.click()),
-        selectElement('#background-import-copy').addEventListener('click', async () => {
+      importPlanButton.addEventListener('click', () => planFileInput.click());
+      selectElement('#background-import-copy').addEventListener('click', async () => {
           const backgroundImportDetailsField = selectElement('#background-import-details')
           try {
-            await navigator.clipboard.writeText(backgroundImportDetailsField.value), showToast('诊断信息已复制。')
+            await copyTextToClipboard(backgroundImportDetailsField.value)
+            showToast('诊断信息已复制。')
           } catch {
             ;(backgroundImportDetailsField.closest('details').open = true),
               backgroundImportDetailsField.focus(),
               backgroundImportDetailsField.select(),
               showToast('请长按或按 Ctrl/Cmd+C 复制选中的诊断信息。', 'warning')
           }
-        }),
-        planFileInput.addEventListener('change', async () => {
+        });
+      planFileInput.addEventListener('change', async () => {
           await importBackgroundFile(planFileInput.files?.[0]), (planFileInput.value = '')
-        }),
-        toggleBackgroundButton.addEventListener('click', () => {
+        });
+      toggleBackgroundButton.addEventListener('click', () => {
           appCtx.studioState.background &&
             (deselectAll(),
             (appCtx.studioState.settings.backgroundVisible = !appCtx.studioState.settings.backgroundVisible),
             refreshBackground(),
             refreshStudioView(),
             markDocumentDirty())
-        }),
-        removePlanButton.addEventListener('click', () => {
+        });
+      removePlanButton.addEventListener('click', () => {
           appCtx.studioState.background &&
             (deselectAll(),
             (appCtx.studioState.background = null),
@@ -4475,22 +4485,24 @@ export function bootStudio(): void {
             resetView(),
             markDocumentDirty(),
             showToast('底图引用已移除，现在可以在编辑器中删除这张图片。', 'success'))
-        })
+        });
       for (const [wallOpacityInput, wallOpacitySetting] of [
         [globalWallHeightInput, commitWallHeight],
         [globalWallThicknessInput, commitWallThickness],
         [globalWallOpacityInput, commitWallOpacity],
       ])
-        wallOpacityInput.addEventListener('input', wallOpacitySetting),
+        {
+          wallOpacityInput.addEventListener('input', wallOpacitySetting);
           wallOpacityInput.addEventListener('change', () => {
             wallOpacitySetting(), scheduleWallApply()
-          }),
-          wallOpacityInput.addEventListener('blur', () => scheduleWallApply(0))
+          });
+          wallOpacityInput.addEventListener('blur', () => scheduleWallApply(0));
+        }
       toggleFloorEdgeButton.addEventListener('click', () => {
-        deselectAll(),
-          (appCtx.studioState.settings.floorEdgeVisible = appCtx.studioState.settings.floorEdgeVisible === false),
-          refreshScopeItems(),
-          markDocumentDirty()
+        deselectAll();
+        appCtx.studioState.settings.floorEdgeVisible = appCtx.studioState.settings.floorEdgeVisible === false;
+        refreshScopeItems();
+        markDocumentDirty();
       })
       /* 地面分区检查器的交互。 */
       bindFloorRegionInspector({
@@ -4508,10 +4520,10 @@ export function bootStudio(): void {
         assetCategoryClickButton.addEventListener('click', () =>
           setAssetCategory(assetCategoryClickButton.dataset.assetCategory),
         )
-      assetSearchInput?.addEventListener('input', filterAssetList),
-        assetSearchInput?.addEventListener('search', filterAssetList),
-        setAssetCategory('home'),
-        addLightGroupButton.addEventListener('click', () => {
+      assetSearchInput?.addEventListener('input', filterAssetList);
+      assetSearchInput?.addEventListener('search', filterAssetList);
+      setAssetCategory('home');
+      addLightGroupButton.addEventListener('click', () => {
           deselectAll()
           const assetCategoryClickButtonLightGroupNameSet = new Set(
             appCtx.studioState.lightGroups.map(
@@ -4532,16 +4544,16 @@ export function bootStudio(): void {
             syncLightGroupList(),
             refreshStudioUi(),
             markDocumentDirty()
-        }),
-        lightGroupsOffButton.addEventListener('click', () => setAllLightGroupsEnabled(false))
+        });
+      lightGroupsOffButton.addEventListener('click', () => setAllLightGroupsEnabled(false));
       for (const lightGroupActionButton of lightGroupActionMenuElement.querySelectorAll('[data-light-group-action]'))
         lightGroupActionButton.addEventListener('click', () => {
           const selectedLightGroup = appCtx.studioState.lightGroups.find(
               (targetLightGroup) => targetLightGroup.id === appCtx.pendingLightGroupId,
             ),
             lightGroupAction = lightGroupActionButton.dataset.lightGroupAction
-          hideLightGroupActionMenu(),
-            selectedLightGroup &&
+          hideLightGroupActionMenu();
+          selectedLightGroup &&
               (lightGroupAction === 'area'
                 ? openLightGroupAreaDialog(selectedLightGroup)
                 : lightGroupAction === 'rename'
@@ -4551,7 +4563,7 @@ export function bootStudio(): void {
                     requestAnimationFrame(() => lightGroupRenameInputElement.select()))
                   : lightGroupAction === 'duplicate'
                     ? duplicateLightGroup(selectedLightGroup)
-                    : lightGroupAction === 'delete' && deleteLightGroup(selectedLightGroup))
+                    : lightGroupAction === 'delete' && deleteLightGroup(selectedLightGroup));
         })
 
       lightGroupListElement.addEventListener(
@@ -4591,34 +4603,34 @@ export function bootStudio(): void {
               (selectedFloorTargetFloor: any) => selectedFloorTargetFloor.id === appCtx.pendingFloorMenuId,
             ),
             floorAction = floorActionButton.dataset.floorAction
-          hideFloorActionMenu(),
-            floorActionButtonSelectedFloor &&
+          hideFloorActionMenu();
+          floorActionButtonSelectedFloor &&
               (
                 {
                   duplicate: () => copyFloor(floorActionButtonSelectedFloor),
                   rename: () => openFloorRenameDialog(floorActionButtonSelectedFloor),
                   delete: () => floorActionHandler(floorActionButtonSelectedFloor),
                 } as Record<string, () => unknown>
-              )[floorAction || '']?.()
+              )[floorAction || '']?.();
         })
       document.addEventListener('pointerdown', (documentPointerDownEvent) => {
         !lightGroupActionMenuElement.hidden &&
           !lightGroupActionMenuElement.contains(documentPointerDownEvent.target) &&
-          hideLightGroupActionMenu(),
-          !floorActionMenuElement.hidden &&
+          hideLightGroupActionMenu();
+        !floorActionMenuElement.hidden &&
             !floorActionMenuElement.contains(documentPointerDownEvent.target) &&
-            hideFloorActionMenu(),
-          !snapSettingsPanel.hidden &&
+            hideFloorActionMenu();
+        !snapSettingsPanel.hidden &&
             !(documentPointerDownEvent.target as Element).closest('.snap-control') &&
-            setSnapSettingsOpen(false),
-          !(documentPointerDownEvent.target as Element).closest('.drawing-tool-section') && closeDrawingToolGroups()
+            setSnapSettingsOpen(false);
+        !(documentPointerDownEvent.target as Element).closest('.drawing-tool-section') && closeDrawingToolGroups();
       })
-      selectElement('#floor-rename-close').addEventListener('click', closeOpenPopovers),
-        selectElement('#floor-rename-cancel').addEventListener('click', closeOpenPopovers),
-        floorRenameDialogElement.addEventListener('cancel', () => {
+      selectElement('#floor-rename-close').addEventListener('click', closeOpenPopovers);
+      selectElement('#floor-rename-cancel').addEventListener('click', closeOpenPopovers);
+      floorRenameDialogElement.addEventListener('cancel', () => {
           appCtx.pendingFloorMenuId = ''
-        }),
-        floorRenameFormElement.addEventListener('submit', (floorRenameSubmitEvent: any) => {
+        });
+      floorRenameFormElement.addEventListener('submit', (floorRenameSubmitEvent: any) => {
           floorRenameSubmitEvent.preventDefault()
           const renamedFloor = appCtx.studioProject.floors.find(
             (renameFloorTarget: any) => renameFloorTarget.id === appCtx.pendingFloorMenuId,
@@ -4638,13 +4650,13 @@ export function bootStudio(): void {
             markDocumentDirty(),
             showToast('已重命名为“' + floorRenamePayload + '”。', 'success')),
             closeOpenPopovers()
-        })
-      selectElement('#light-group-rename-close').addEventListener('click', applyLightGroupRename),
-        selectElement('#light-group-rename-cancel').addEventListener('click', applyLightGroupRename),
-        lightGroupRenameDialogElement.addEventListener('cancel', () => {
+        });
+      selectElement('#light-group-rename-close').addEventListener('click', applyLightGroupRename);
+      selectElement('#light-group-rename-cancel').addEventListener('click', applyLightGroupRename);
+      lightGroupRenameDialogElement.addEventListener('cancel', () => {
           appCtx.renamingLightGroupId = ''
-        }),
-        lightGroupRenameFormElement.addEventListener('submit', (lightGroupCreateSubmitEvent: any) => {
+        });
+      lightGroupRenameFormElement.addEventListener('submit', (lightGroupCreateSubmitEvent: any) => {
           lightGroupCreateSubmitEvent.preventDefault()
           const createdLightGroup = appCtx.studioState.lightGroups.find(
             (createLightGroupTarget) => createLightGroupTarget.id === appCtx.renamingLightGroupId,
@@ -4664,7 +4676,7 @@ export function bootStudio(): void {
             refreshScopeItems('none'),
             markDocumentDirty()),
             applyLightGroupRename()
-        })
+        });
       for (const lightTargetToggleRow of applyLightPropertyControls)
         lightTargetToggleRow.addEventListener('click', () => {
           const lightTargetPlacedElement = getSelectedObject(),
@@ -4682,24 +4694,24 @@ export function bootStudio(): void {
             selectElement(lightPropertyBinding.input).value,
             lightTargetPlacedElement.type,
           )
-          ;(appCtx.pendingLightPropertyApply = {
+          ;appCtx.pendingLightPropertyApply = {
             property: applyLightProperty,
             label: lightPropertyBinding.label,
             value: normalizedLightValue,
-          }),
-            (lightPropertyApplyTitleElement.textContent = '应用' + lightPropertyBinding.label),
-            (lightPropertyApplyValueElement.textContent = formatLightPropertyValue(applyLightProperty, normalizedLightValue)),
-            buildLightGroupList(applyLightProperty),
-            lightPropertyApplyDialogElement.showModal(),
-            requestAnimationFrame(() => lightPropertyToggleAllButton.focus())
+          };
+          lightPropertyApplyTitleElement.textContent = '应用' + lightPropertyBinding.label;
+          lightPropertyApplyValueElement.textContent = formatLightPropertyValue(applyLightProperty, normalizedLightValue);
+          buildLightGroupList(applyLightProperty);
+          lightPropertyApplyDialogElement.showModal();
+          requestAnimationFrame(() => lightPropertyToggleAllButton.focus());
         })
       lightPropertyToggleAllButton.addEventListener('click', () => {
         const allTargetInputs = collectLightTargetInputs(),
           shouldCheckAllTargets = !allTargetInputs.length || !allTargetInputs.every((partialToggleInput: any) => partialToggleInput.checked)
         for (const synchronizedToggleInput of allTargetInputs) synchronizedToggleInput.checked = shouldCheckAllTargets
         syncLightTargetGroups()
-      }),
-        lightPropertyTargetListElement.addEventListener('click', (lightTargetClickEvent: any) => {
+      });
+      lightPropertyTargetListElement.addEventListener('click', (lightTargetClickEvent: any) => {
           const closest = lightTargetClickEvent.target.closest('[data-light-target-group-toggle]')
           if (!closest) return
           const closestLightTargetRow = closest.closest('[data-light-target-group-id]'),
@@ -4707,14 +4719,14 @@ export function bootStudio(): void {
             isAllTargetsChecked = !groupTargetInputs.every((allTargetsInput: any) => allTargetsInput.checked)
           for (const bulkToggleInput of groupTargetInputs) bulkToggleInput.checked = isAllTargetsChecked
           syncLightTargetGroups()
-        }),
-        lightPropertyTargetListElement.addEventListener('change', syncLightTargetGroups),
-        selectElement('#light-property-apply-close').addEventListener('click', createLightGroup),
-        selectElement('#light-property-apply-cancel').addEventListener('click', createLightGroup),
-        lightPropertyApplyDialogElement.addEventListener('cancel', () => {
+        });
+      lightPropertyTargetListElement.addEventListener('change', syncLightTargetGroups);
+      selectElement('#light-property-apply-close').addEventListener('click', createLightGroup);
+      selectElement('#light-property-apply-cancel').addEventListener('click', createLightGroup);
+      lightPropertyApplyDialogElement.addEventListener('cancel', () => {
           appCtx.pendingLightPropertyApply = null
-        }),
-        lightPropertyApplyFormElement.addEventListener('submit', (lightTargetSubmitEvent: any) => {
+        });
+      lightPropertyApplyFormElement.addEventListener('submit', (lightTargetSubmitEvent: any) => {
           if ((lightTargetSubmitEvent.preventDefault(), !appCtx.pendingLightPropertyApply)) {
             createLightGroup()
             return
@@ -4749,8 +4761,8 @@ export function bootStudio(): void {
             refreshScopeItems('lights'), markDocumentDirty()
           }
           createLightGroup(), showToast('已将' + propertyLabel + '应用到 ' + lightTargetItems.length + ' 盏灯。', 'success')
-        }),
-        selectElement('#courtyard-gate-style').addEventListener('change', () => {
+        });
+      selectElement('#courtyard-gate-style').addEventListener('change', () => {
           const gatePlacedElement = getSelectedObject(),
             courtyardGateStyle = selectElement('#courtyard-gate-style').value
           !isCourtyardGate(gatePlacedElement) ||
@@ -4762,15 +4774,16 @@ export function bootStudio(): void {
             (gardenGateItemType = courtyardGateStyle),
             refreshScopeItems(resolvePreviewScope(gatePlacedElement)),
             markDocumentDirty())
-        })
+        });
       for (const assetToolbarDragButton of itemTypeButtons)
-        assetToolbarDragButton.addEventListener('dragstart', (assetDragStartEvent) => {
+        {
+          assetToolbarDragButton.addEventListener('dragstart', (assetDragStartEvent) => {
           ;(assetDragStartEvent.dataTransfer!.effectAllowed = 'copy'),
             assetDragStartEvent.dataTransfer!.setData(
               'application/x-homeos-item',
               assetToolbarDragButton.dataset.itemType!,
             )
-        }),
+        });
           assetToolbarDragButton.addEventListener('click', () => {
             if (
               isCourtyardGate({
@@ -4785,7 +4798,8 @@ export function bootStudio(): void {
               y: appCtx.planViewHeight / 2,
             })
             createSceneItem(assetToolbarDragButton.dataset.itemType, planCenter)
-          })
+          });
+        }
       bindModelDragDrop({
         appCtx,
         applyCameraSnapshot,
@@ -4949,9 +4963,9 @@ export function bootStudio(): void {
         requestSceneRebuild({
           force: true,
         }),
-      ),
-        refreshLightPreviewButton?.addEventListener('click', discardLightingEdit),
-        detailsResizerElement.addEventListener('pointerdown', (panelPointerDownEvent: any) => {
+      );
+      refreshLightPreviewButton?.addEventListener('click', discardLightingEdit);
+      detailsResizerElement.addEventListener('pointerdown', (panelPointerDownEvent: any) => {
           panelPointerDownEvent.button === 0 &&
             ((appCtx.dragStart = {
               pointerId: panelPointerDownEvent.pointerId,
@@ -4964,8 +4978,8 @@ export function bootStudio(): void {
             studioShellElement.classList.add('resizing'),
             (detailsResizerElement.dataset.resizeAxis = 'pending'),
             detailsResizerElement.setPointerCapture(panelPointerDownEvent.pointerId))
-        }),
-        detailsResizerElement.addEventListener('pointermove', (panelPointerMoveEvent: any) => {
+        });
+      detailsResizerElement.addEventListener('pointermove', (panelPointerMoveEvent: any) => {
           if (appCtx.dragStart?.pointerId === panelPointerMoveEvent.pointerId) {
             if ((panelPointerMoveEvent.buttons & 1) === 0) {
               finishPanelResize(panelPointerMoveEvent)
@@ -4973,7 +4987,7 @@ export function bootStudio(): void {
             }
             applySnapTolerance(panelPointerMoveEvent)
           }
-        })
+        });
       const finishPanelResize = (panelPointerUpEvent: any = null, shouldPersistPanelSize = true) => {
         if (
           !appCtx.dragStart ||
@@ -4999,15 +5013,15 @@ export function bootStudio(): void {
           }
         didPanelSizeChange && markDocumentDirty()
       }
-      detailsResizerElement.addEventListener('pointerup', finishPanelResize),
-        detailsResizerElement.addEventListener('pointercancel', finishPanelResize),
-        detailsResizerElement.addEventListener('lostpointercapture', (panelLostCaptureEvent: any) =>
+      detailsResizerElement.addEventListener('pointerup', finishPanelResize);
+      detailsResizerElement.addEventListener('pointercancel', finishPanelResize);
+      detailsResizerElement.addEventListener('lostpointercapture', (panelLostCaptureEvent: any) =>
           finishPanelResize(panelLostCaptureEvent, false),
-        ),
-        window.addEventListener('pointerup', finishPanelResize, true),
-        window.addEventListener('pointercancel', finishPanelResize, true),
-        window.addEventListener('blur', () => finishPanelResize()),
-        detailsResizerElement.addEventListener('keydown', (panelKeyDownEvent: any) => {
+        );
+      window.addEventListener('pointerup', finishPanelResize, true);
+      window.addEventListener('pointercancel', finishPanelResize, true);
+      window.addEventListener('blur', () => finishPanelResize());
+      detailsResizerElement.addEventListener('keydown', (panelKeyDownEvent: any) => {
           const panelVerticalDelta =
               panelKeyDownEvent.key === 'ArrowUp' ? -0.03 : panelKeyDownEvent.key === 'ArrowDown' ? 0.03 : 0,
             panelHorizontalDelta =
@@ -5029,7 +5043,7 @@ export function bootStudio(): void {
             applyDetailsRatio(),
             cachePanelRatios(),
             markDocumentDirty()
-        })
+        });
       // 焦段可用性（面板本身由 `bindStudioChrome` 安装）。
       syncCameraFocalAvailability(getCameraMode())
       for (const cameraModeOptionRow of cameraModeControls)
@@ -5087,21 +5101,23 @@ export function bootStudio(): void {
               : markDocumentDirty())
         })
       for (const resetCameraButton of baseLightControlInputs)
-        resetCameraButton.addEventListener('input', () => updateBaseLightingFromInput(resetCameraButton)),
+        {
+          resetCameraButton.addEventListener('input', () => updateBaseLightingFromInput(resetCameraButton));
           resetCameraButton.addEventListener('change', () => {
             updateBaseLightingFromInput(resetCameraButton), syncBaseLightingControls()
-          })
+          });
+        }
       /* 「进阶设置」是**开关**：面板开着再点一次要关掉。这个面板盖在 3D 画布上、又不是 `<dialog>`（没有 Esc / 遮罩点击可退），所以这颗按钮是唯一的开关，必须能关。 */
       for (const baseLightingToggleButton of openBaseLightingButtons)
         baseLightingToggleButton.addEventListener('click', toggleBaseLightingPanel)
       // 首帧把开合态写进 aria（面板初始是 `hidden`）。
       syncBaseLightingToggleState()
-      closeBaseLightingButton?.addEventListener('click', openLightingDialog),
-        saveBaseLightingButton?.addEventListener('click', confirmLightingDialog),
-        resetBaseLightingButton?.addEventListener('click', () => {
+      closeBaseLightingButton?.addEventListener('click', openLightingDialog);
+      saveBaseLightingButton?.addEventListener('click', confirmLightingDialog);
+      resetBaseLightingButton?.addEventListener('click', () => {
           applyBaseLighting(DEFAULT_BASE_LIGHTING)
-        }),
-        baseLightHeaderElement?.addEventListener('pointerdown', (viewportPointerDownEvent: any) => {
+        });
+      baseLightHeaderElement?.addEventListener('pointerdown', (viewportPointerDownEvent: any) => {
           if (viewportPointerDownEvent.button !== 0 || viewportPointerDownEvent.target.closest('button')) return
           const viewportRectBox = baseLightControlsElement.getBoundingClientRect()
           appCtx.pointerDragState = {
@@ -5117,8 +5133,8 @@ export function bootStudio(): void {
           } catch {
             /* 指针捕获：指针已失效（pointercancel / 元素已卸载）时规范要求抛错，忽略即可 */
           }
-        }),
-        baseLightHeaderElement?.addEventListener('pointermove', (viewportPointerMoveEvent: any) => {
+        });
+      baseLightHeaderElement?.addEventListener('pointermove', (viewportPointerMoveEvent: any) => {
           if (!appCtx.pointerDragState || viewportPointerMoveEvent.pointerId !== appCtx.pointerDragState.pointerId)
             return
           const viewportDragDeltaX = viewportPointerMoveEvent.clientX - appCtx.pointerDragState.startX,
@@ -5133,48 +5149,48 @@ export function bootStudio(): void {
               clamp(appCtx.pointerDragState.startLeft + viewportDragDeltaX, 8, maxViewportLeft) + 'px'),
             (baseLightControlsElement.style.top =
               clamp(appCtx.pointerDragState.startTop + viewportDragDeltaY, 8, maxViewportTop) + 'px')
-        })
+        });
       const finishViewportDrag = (viewportPointerUpEvent: any) => {
         !appCtx.pointerDragState ||
           viewportPointerUpEvent.pointerId !== appCtx.pointerDragState.pointerId ||
           (appCtx.pointerDragState = null)
       }
-      baseLightHeaderElement?.addEventListener('pointerup', finishViewportDrag),
-        baseLightHeaderElement?.addEventListener('pointercancel', finishViewportDrag),
-        appCtx.lightPreviewWorker?.addEventListener('message', (lightingMessageEvent: any) => {
+      baseLightHeaderElement?.addEventListener('pointerup', finishViewportDrag);
+      baseLightHeaderElement?.addEventListener('pointercancel', finishViewportDrag);
+      appCtx.lightPreviewWorker?.addEventListener('message', (lightingMessageEvent: any) => {
           if (lightingMessageEvent.data?.type !== 'base-lighting-saved') return
           const lightingMessageEventNormalizedBaseLighting = normalizeBaseLighting(lightingMessageEvent.data.lighting)
           appCtx.studioProject && (appCtx.studioProject.baseLighting = lightingMessageEventNormalizedBaseLighting),
             applyBaseLighting(lightingMessageEventNormalizedBaseLighting)
-        }),
-        snapToggleButton.addEventListener('click', () => {
+        });
+      snapToggleButton.addEventListener('click', () => {
           deselectAll(),
             (appCtx.studioState.settings.snapEnabled = appCtx.studioState.settings.snapEnabled === false),
             syncSnapControls(),
             updateSnapIndicator(),
             refreshStudioView(),
             markDocumentDirty()
-        }),
-        snapSettingsToggleButton.addEventListener('click', (settingsPanelClickEvent: any) => {
+        });
+      snapSettingsToggleButton.addEventListener('click', (settingsPanelClickEvent: any) => {
           settingsPanelClickEvent.stopPropagation(), setSnapSettingsOpen(snapSettingsPanel.hidden)
-        }),
-        snapSettingsPanel.addEventListener('pointerdown', (settingsPanelPointerDownEvent: any) =>
+        });
+      snapSettingsPanel.addEventListener('pointerdown', (settingsPanelPointerDownEvent: any) =>
           settingsPanelPointerDownEvent.stopPropagation(),
-        )
+        );
       for (const settingsPanelPointerDownEventSnapSettingInput of snapSettingControls)
         settingsPanelPointerDownEventSnapSettingInput.addEventListener('change', () => {
-          deselectAll(),
-            ((appCtx.studioState.settings as any)[settingsPanelPointerDownEventSnapSettingInput.dataset.snapSetting!] =
-              settingsPanelPointerDownEventSnapSettingInput.checked),
-            updateSnapIndicator(),
-            refreshStudioView(),
-            markDocumentDirty()
+          deselectAll();
+          (appCtx.studioState.settings as any)[settingsPanelPointerDownEventSnapSettingInput.dataset.snapSetting!] =
+              settingsPanelPointerDownEventSnapSettingInput.checked;
+          updateSnapIndicator();
+          refreshStudioView();
+          markDocumentDirty();
         })
       snapToleranceInput.addEventListener('input', () => {
         ;(snapToleranceValueElement.textContent = snapToleranceInput.value + ' px'),
           syncHtmlRangeProgress(snapToleranceInput)
-      }),
-        snapToleranceInput.addEventListener('change', () => {
+      });
+      snapToleranceInput.addEventListener('change', () => {
           const snapToleranceValue = clamp(Math.round(finite(snapToleranceInput.value, 13)), 6, 24)
           snapToleranceValue !== appCtx.studioState.settings.snapTolerance &&
             (deselectAll(),
@@ -5183,16 +5199,16 @@ export function bootStudio(): void {
             updateSnapIndicator(),
             refreshStudioView(),
             markDocumentDirty())
-        }),
-        finishWallButton.addEventListener('click', () => resetCameraView()),
-        deleteSelectionButton.addEventListener('click', clearSelection),
-        selectElement('#scale-close').addEventListener('click', () => {
+        });
+      finishWallButton.addEventListener('click', () => resetCameraView());
+      deleteSelectionButton.addEventListener('click', clearSelection);
+      selectElement('#scale-close').addEventListener('click', () => {
           ;(appCtx.measureSpan = null), scaleDialogElement.close(), refreshStudioView()
-        }),
-        selectElement('#scale-cancel').addEventListener('click', () => {
+        });
+      selectElement('#scale-cancel').addEventListener('click', () => {
           ;(appCtx.measureSpan = null), scaleDialogElement.close(), selectStudioTool('scale')
-        }),
-        scaleFormElement.addEventListener('submit', (alignmentSubmitEvent: any) => {
+        });
+      scaleFormElement.addEventListener('submit', (alignmentSubmitEvent: any) => {
           if ((alignmentSubmitEvent.preventDefault(), !appCtx.measureSpan)) return
           const floorOffsetValue = finite(referenceMetersInput.value, 0),
             floorReferenceDistance = distance(appCtx.measureSpan.start, appCtx.measureSpan.end)
@@ -5242,7 +5258,7 @@ export function bootStudio(): void {
           ) > 0 && floorReferenceDistanceActiveFloorRecord?.alignmentPending
             ? (requestAnimationFrame(() => startFloorAlign()), showToast('比例已标定，接下来设置上下楼层的参照点。'))
             : showToast('比例已标定，可以沿着底图连续描墙了。')
-        })
+        });
       for (const doorOptionInput of [
         selectElement('#wall-height'),
         selectElement('#wall-thickness'),
@@ -5326,8 +5342,8 @@ export function bootStudio(): void {
         'curtain-preview',
       ])
         selectElement('#' + lightingOptionInput).addEventListener('change', () => applyToolSetting('item'))
-      selectElement('#round-table-turntable').addEventListener('change', () => applyToolSetting('item')),
-        selectElement('#sofa-chaise-side').addEventListener('change', () => applyToolSetting('item'))
+      selectElement('#round-table-turntable').addEventListener('change', () => applyToolSetting('item'));
+      selectElement('#sofa-chaise-side').addEventListener('change', () => applyToolSetting('item'));
       for (const lightingOptionInputFridgeStyleInput of document.querySelectorAll('input[name="fridge-style"]'))
         lightingOptionInputFridgeStyleInput.addEventListener('change', () => applyToolSetting('item'))
       bindToolOptionWiring({
@@ -5417,9 +5433,9 @@ export function bootStudio(): void {
             refreshScopeItems(resolvePreviewScope(rotatePlacedElement))
             return
           }
-          applyPlacementChange(elementSnapshot),
-            refreshScopeItems(resolvePreviewScope(rotatePlacedElement)),
-            markDocumentDirty()
+          applyPlacementChange(elementSnapshot);
+          refreshScopeItems(resolvePreviewScope(rotatePlacedElement));
+          markDocumentDirty();
         })
       bindGlobalShortcuts({
         resources: studioResources,
@@ -5510,11 +5526,11 @@ export function bootStudio(): void {
                   ? materialTestMesh.material
                   : [materialTestMesh.material]
                 materialTestResults.push(...meshMaterialList.filter(Boolean))
-              }),
-                materialTestGroup.add(materialTestNode)
+              });
+              materialTestGroup.add(materialTestNode);
             }
-            ;(document.documentElement.dataset.materialTestStage = 'compiling'),
-              appCtx.threeRenderer.compile(materialTestGroup, appCtx.threeCamera, appCtx.threeScene)
+            ;document.documentElement.dataset.materialTestStage = 'compiling';
+            appCtx.threeRenderer.compile(materialTestGroup, appCtx.threeCamera, appCtx.threeScene);
             const uniqueMaterialCount = new Set(materialTestResults).size
             for (let materialWaitFrameIndex = 0; materialWaitFrameIndex < 600; materialWaitFrameIndex += 1) {
               const pendingModelLoadState = externalModelRegistry.modelLoadState()
@@ -5532,9 +5548,9 @@ export function bootStudio(): void {
               }
             document.documentElement.dataset.materialTestStats = JSON.stringify(materialTestStats)
             const materialTestStatusElement = document.createElement('output')
-            ;(materialTestStatusElement.id = 'homeos-material-test-output'),
-              materialTestStatusElement.setAttribute('aria-live', 'polite'),
-              (materialTestStatusElement.textContent =
+            ;materialTestStatusElement.id = 'homeos-material-test-output';
+            materialTestStatusElement.setAttribute('aria-live', 'polite');
+            materialTestStatusElement.textContent =
                 '材质测试 ' +
                 materialTestType +
                 '：' +
@@ -5549,14 +5565,14 @@ export function bootStudio(): void {
                 materialTestStats.cacheMaterials +
                 ' 种，累计复用 ' +
                 materialTestStats.cacheReuses +
-                ' 次。'),
-              document.body.append(materialTestStatusElement),
-              (document.documentElement.dataset.materialTestReady = materialTestType),
-              (document.documentElement.dataset.materialTestStage = 'ready')
+                ' 次。';
+            document.body.append(materialTestStatusElement);
+            document.documentElement.dataset.materialTestReady = materialTestType;
+            document.documentElement.dataset.materialTestStage = 'ready';
           } catch (materialTestError: any) {
-            ;(document.documentElement.dataset.materialTestError =
-              materialTestError?.message || String(materialTestError)),
-              (document.documentElement.dataset.materialTestStage = 'error')
+            ;document.documentElement.dataset.materialTestError =
+              materialTestError?.message || String(materialTestError);
+            document.documentElement.dataset.materialTestStage = 'error';
           } finally {
             disposeObjectTree(materialTestGroup)
           }
@@ -5582,29 +5598,33 @@ export function bootStudio(): void {
                   roughness: 0.72,
                 }),
               )
-            ;(instanceTestMesh.position.y = 0.43),
-              (instanceTestMesh.userData.externalModelSharedGeometry = true),
-              (instanceTestItemGroup.position.x = instanceTestIndex * 0.9),
-              (instanceTestItemGroup.rotation.y = THREE.MathUtils.degToRad(instanceTestIndex * 30)),
-              instanceTestItemGroup.add(instanceTestMesh),
-              instanceTestGroup.add(instanceTestItemGroup),
-              instanceTestEntries.push({
+            ;instanceTestMesh.position.y = 0.43;
+            instanceTestMesh.userData.externalModelSharedGeometry = true;
+            instanceTestItemGroup.position.x = instanceTestIndex * 0.9;
+            instanceTestItemGroup.rotation.y = THREE.MathUtils.degToRad(instanceTestIndex * 30);
+            instanceTestItemGroup.add(instanceTestMesh);
+            instanceTestGroup.add(instanceTestItemGroup);
+            instanceTestEntries.push({
                 item: instanceTestItem,
                 group: instanceTestItemGroup,
-              })
+              });
           }
           const instanceTestStats = batchSharedMeshes(instanceTestGroup, instanceTestEntries)
-          ;(document.documentElement.dataset.instanceTestStats = JSON.stringify(instanceTestStats)),
-            (document.documentElement.dataset.instanceTestReady = instanceTestType)
+          ;document.documentElement.dataset.instanceTestStats = JSON.stringify(instanceTestStats);
+          document.documentElement.dataset.instanceTestReady = instanceTestType;
         } catch (instanceTestError: any) {
           document.documentElement.dataset.instanceTestError = instanceTestError?.message || String(instanceTestError)
         } finally {
-          disposeObjectTree(instanceTestGroup), instanceTestGeometry.dispose()
+          disposeObjectTree(instanceTestGroup);
+          instanceTestGeometry.dispose();
         }
       }
-      new ResizeObserver(resizePlanStage).observe(planStageElement)
+      const planStageResizeObserver = new ResizeObserver(resizePlanStage)
+      planStageResizeObserver.observe(planStageElement)
+      studioResources.observe(planStageResizeObserver)
       const disposeEnhancedSelects = initializeStudioSelects()
-      initializeNumberInputs(), syncBaseLightingControls()
+      initializeNumberInputs()
+      syncBaseLightingControls()
       function runStudioRenderLoop(): any {
         const studioRenderLoop = runStudioRenderLoopImpl(renderLoopDeps())
         setStudioRenderLoop(studioRenderLoop)
@@ -5840,17 +5860,20 @@ export function bootStudio(): void {
           /* 清理期失败无需处理：资源可能已释放 / 上下文已丢失，继续走后续清理 */
         }
         try {
-          interactionBatches?.dispose?.(), (interactionBatches = null)
+          interactionBatches?.dispose?.();
+          interactionBatches = null;
         } catch {
           /* 清理期失败无需处理：资源可能已释放 / 上下文已丢失，继续走后续清理 */
         }
         try {
-          effectCache?.dispose?.(), (effectCache = null)
+          effectCache?.dispose?.();
+          effectCache = null;
         } catch {
           /* 清理期失败无需处理：资源可能已释放 / 上下文已丢失，继续走后续清理 */
         }
         try {
-          previewResources?.release?.(), (previewResources = null)
+          previewResources?.release?.();
+          previewResources = null;
         } catch {
           /* 清理期失败无需处理：资源可能已释放 / 上下文已丢失，继续走后续清理 */
         }
@@ -5869,18 +5892,20 @@ export function bootStudio(): void {
         }
         try {
           // 入场演示 / 地面反射探针 / 总览细节 / 交互批次 + 渲染循环自管的 RAF 与定时器：不能只挂 pagehide：SPA 路由切换时会整批漏掉，必须早于 renderer.dispose()。
-          peekStudioRenderLoop()?.dispose?.(), setStudioRenderLoop(null)
+          peekStudioRenderLoop()?.dispose?.();
+          setStudioRenderLoop(null);
         } catch {
           /* 清理期失败无需处理：资源可能已释放 / 上下文已丢失，继续走后续清理 */
         }
         try {
-          disposeStudioRendererEvents?.(),
-            releaseStudioOwnedResources(studioRuntime, externalModelRegistry, studioRuntime)
+          disposeStudioRendererEvents?.();
+          releaseStudioOwnedResources(studioRuntime, externalModelRegistry, studioRuntime);
         } catch {
           /* 清理期失败无需处理：资源可能已释放 / 上下文已丢失，继续走后续清理 */
         }
         disposeStudioRendererEvents = null
-        disposeEnhancedSelects() // 下拉框登记表是模块级的：不释放就会跨实例留住整套编辑器 DOM
+        disposeEnhancedSelects()
+        disposeNumberInputs() // 数字步进器的禁用状态观察器同理，必须随实例断开 // 下拉框登记表是模块级的：不释放就会跨实例留住整套编辑器 DOM
         releaseStudioRenderer(appCtx)
         clearStudioDocumentResidue()
       }

@@ -34,11 +34,12 @@ export function createFocusSection(options: FocusSectionOptions): HTMLElement {
       ['follow', '跟随视角'],
     ]) {
       const cameraModeButton = editorHost.createButton(cameraModeLabel, () => {
-        ;(editorHost.vacuumCameraMode = cameraModeKey), renderPanel()
+        editorHost.vacuumCameraMode = cameraModeKey
+        renderPanel()
       })
-      cameraModeButton.setAttribute('aria-pressed', String(editorHost.vacuumCameraMode === cameraModeKey)),
-        (cameraModeButton.disabled = editorHost.isCameraCommandPending),
-        cameraModeActionsElement.append(cameraModeButton)
+      cameraModeButton.setAttribute('aria-pressed', String(editorHost.vacuumCameraMode === cameraModeKey))
+      cameraModeButton.disabled = editorHost.isCameraCommandPending
+      cameraModeActionsElement.append(cameraModeButton)
     }
     focusSectionElement.append(cameraModeActionsElement)
   }
@@ -55,11 +56,11 @@ export function createFocusSection(options: FocusSectionOptions): HTMLElement {
         isFocalLengthRangeCommand = cameraCommand === 'focus-focal-length',
         pendingCameraQueue = editorHost.cameraCommandQueue
       let cameraRangeResolve: (() => void) | undefined
-      ;(editorHost.cameraCommandQueue = new Promise<void>((resolveCameraQueuePromise) => {
+      editorHost.cameraCommandQueue = new Promise<void>((resolveCameraQueuePromise) => {
         cameraRangeResolve = resolveCameraQueuePromise
-      })),
-        isFocalLengthRangeCommand ||
-          ((editorHost.isCameraCommandPending = true), (editorHost.errorMessageElement.textContent = ''), renderPanel())
+      })
+      isFocalLengthRangeCommand ||
+        ((editorHost.isCameraCommandPending = true), (editorHost.errorMessageElement.textContent = ''), renderPanel())
       // 预览重载后旧相机快照已失效，不能静默 return。
       const isPreviewStale = () => !editorHost.isDisposed && sceneReadySnapshot !== editorHost.num
       const reportStalePreview = () => {
@@ -101,15 +102,15 @@ export function createFocusSection(options: FocusSectionOptions): HTMLElement {
   focusSectionElement.append(cameraActionsElement)
   if (editorHost.isCameraEditing) {
     const saveCameraButton = editorHost.createButton('保存视角', () => void queueCameraCommand('save-light-camera'))
-    ;(saveCameraButton.className = 'primary'),
-      cameraActionsElement.append(
-        saveCameraButton,
-        editorHost.createButton('取消调整', () => void queueCameraCommand('cancel-light-camera')),
-      )
+    saveCameraButton.className = 'primary'
+    cameraActionsElement.append(
+      saveCameraButton,
+      editorHost.createButton('取消调整', () => void queueCameraCommand('cancel-light-camera')),
+    )
     const projectionGroupElement = editorHost.createElement('div', 'i3d-focus-actions')
-    projectionGroupElement.setAttribute('role', 'group'),
-      projectionGroupElement.setAttribute('aria-label', '聚焦投影'),
-      focusSectionElement.append(projectionGroupElement)
+    projectionGroupElement.setAttribute('role', 'group')
+    projectionGroupElement.setAttribute('aria-label', '聚焦投影')
+    focusSectionElement.append(projectionGroupElement)
     for (const [projectionKey, projectionLabel] of [
       ['orthographic', '正交'],
       ['perspective', '透视'],
@@ -121,8 +122,8 @@ export function createFocusSection(options: FocusSectionOptions): HTMLElement {
       projectionButton.setAttribute(
         'aria-pressed',
         String((editorHost.pendingCameraDraft?.mode || 'orthographic') === projectionKey),
-      ),
-        projectionGroupElement.append(projectionButton)
+      )
+      projectionGroupElement.append(projectionButton)
     }
     const focalLengthInput = createNumberRow(
       focusSectionElement,
@@ -148,16 +149,17 @@ export function createFocusSection(options: FocusSectionOptions): HTMLElement {
       cameraPropertyKey === 'followCamera' ? '恢复默认鸟瞰' : '恢复自动聚焦',
       async () => {
         try {
-          await editorHost.editorRuntime.focusCommand('cancel-light-camera', focusTargetId),
-            delete item[cameraPropertyKey],
-            refreshEditorPreview(),
-            renderPanel()
+          await editorHost.editorRuntime.focusCommand('cancel-light-camera', focusTargetId)
+          delete item[cameraPropertyKey]
+          refreshEditorPreview()
+          renderPanel()
         } catch (cameraSaveError: any) {
           editorHost.errorMessageElement.textContent = cameraSaveError.message
         }
       },
     )
-    ;(resetCameraButton.disabled = !item[cameraPropertyKey]), (resetCameraButton.className = 'i3d-focus-reset')
+    resetCameraButton.disabled = !item[cameraPropertyKey]
+    resetCameraButton.className = 'i3d-focus-reset'
     focusSectionElement.append(resetCameraButton)
   }
   if (editorHost.isCameraCommandPending) {

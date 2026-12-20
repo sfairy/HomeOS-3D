@@ -157,36 +157,6 @@ def get_draft(database: Session) -> dict:
     return {"revision": snapshot.revision, "scene": snapshot.scene, "updatedAt": snapshot.updated_at}
 
 
-def merge_light_ranges(scene: dict, payload) -> dict:
-    """把一次「只改柔光范围」的局部更新合进当前场景，返回新场景（不改入参）。
-
-    语义与前端 ``studio-light-ranges.ts`` 一致：
-    - ``changes is None`` → 删除该场景条目（清空）；
-    - ``changes == {}`` → 同样视为清空（等价于「没有自定义」）；
-    - ``archive`` 非空时追加到 ``lightRangeArchive[sceneId]`` 尾部。
-
-    不在这里做区间校验：合并后的场景会走 ``save_draft`` 的完整校验，
-    免得「局部更新」与「整份保存」出现两套判定。
-    """
-    merged = dict(scene) if isinstance(scene, dict) else {}
-    overrides = dict(merged.get("lightRegionOverrides") or {})
-    if payload.changes:
-        overrides[payload.sceneId] = payload.changes
-    else:
-        overrides.pop(payload.sceneId, None)
-    if overrides:
-        merged["lightRegionOverrides"] = overrides
-    else:
-        merged.pop("lightRegionOverrides", None)
-    if payload.archive:
-        archive = dict(merged.get("lightRangeArchive") or {})
-        entries = list(archive.get(payload.sceneId) or [])
-        entries.extend(payload.archive)
-        archive[payload.sceneId] = entries
-        merged["lightRangeArchive"] = archive
-    return merged
-
-
 def validate_base_lighting_by_theme(scene: Any) -> None:
     """草稿里的分主题基础光照必须合法（每个风格各自保存一份）。"""
     if not isinstance(scene, dict) or "baseLightingByTheme" not in scene:

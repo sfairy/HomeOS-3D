@@ -12,6 +12,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from ...commerce import money
+from ...commerce import site_settings as site_config
 from ...commerce.catalog_queries import image_map, license_meta, product_stats
 from ...commerce.order_status import (
     FULFILLABLE_STATUSES as ORDER_FULFILLABLE_STATUSES,
@@ -21,7 +22,6 @@ from ...core.clock import iso, iso_z, naive_utc, utcnow
 from ...core.deps import AdminAccount, SettingsDep
 from ...core.models import (
     Account,
-    AccountSession,
     AuditLog,
     Entitlement,
     License,
@@ -32,7 +32,6 @@ from ...core.models import (
     StoreSetting,
 )
 from ...core.serializers import license_payload, product_payload
-from ...ops import site_settings as site_config
 
 logger = logging.getLogger(__name__)
 
@@ -87,69 +86,56 @@ def _product_or_404(session, product_id: str) -> Product:
     return product
 
 
-def _account_payload(session, account: Account) -> dict:
-    """账号序列化。
-    """
-    wallet = session.scalars(
-        select(ReferralWallet).where(ReferralWallet.account_id == account.id)
-    ).first()
-    return {
-        "id": account.id,
-        "username": account.username,
-        "email": account.email,
-        "isAdmin": bool(account.is_admin),
-        "isActive": bool(account.is_active),
-        "emailVerifiedAt": iso(account.email_verified_at),
-        "lastLoginAt": iso(account.last_login_at),
-        "createdAt": iso(account.created_at),
-        "referralCode": wallet.code if wallet else account.referral_code,
-        "balance": money.format_centi(wallet.balance_centi) if wallet else "0.00",
-        "licenseCount": int(
-            session.execute(
-                select(func.count(License.id)).where(License.account_id == account.id)
-            ).scalar_one()
-            or 0
-        ),
-    }
-
-
-def _drop_account_sessions(session, account_id: str, *, keep_hash: str | None = None) -> int:
-    """清掉某个账号的全部登录会话，返回删除条数。
-
-    keep_hash 给定时保留该会话（改密码 / 改邮箱只踢其它设备，当前设备不下线）。
-    """
-    records = list(
-        session.scalars(select(AccountSession).where(AccountSession.account_id == account_id))
-    )
-    removed = 0
-    for record in records:
-        if keep_hash is not None and record.id_hash == keep_hash:
-            continue
-        session.delete(record)
-        removed += 1
-    return removed
-
-
-def _mark_admin_sessions(session, account_id: str) -> int:
-    """给某个账号全部未过期会话打上管理员标记，返回被更新的会话数。
-
-    后台接口（AdminAccount）同时校验账号的 is_admin 与本次会话的
-    is_admin_session。运营显式提权后，用户**已经登录**的会话要在服务端刷新标记，
-    否则他得退出重登才看得见后台入口——「刚给了权限却进不去」。
-    """
-    moment = utcnow()
-    records = list(
-        session.scalars(
-            select(AccountSession).where(
-                AccountSession.account_id == account_id,
-                AccountSession.expires_at > moment,
-                AccountSession.is_admin_session.is_(False),
+def _account_payloads(session, accounts: list[Account]) -> list[dict]:
+    """账号批量序列化：钱包与授权数各一次批量查询，避免列表页 2N+1。"""
+    ids = [account.id for account in accounts]
+    wallets = (
+        {
+            wallet.account_id: wallet
+            for wallet in session.scalars(
+                select(ReferralWallet).where(ReferralWallet.account_id.in_(ids))
             )
-        )
+        }
+        if ids
+        else {}
     )
-    for record in records:
-        record.is_admin_session = True
-    return len(records)
+    license_counts = (
+        {
+            account_id: int(count or 0)
+            for account_id, count in session.execute(
+                select(License.account_id, func.count(License.id))
+                .where(License.account_id.in_(ids))
+                .group_by(License.account_id)
+            ).all()
+        }
+        if ids
+        else {}
+    )
+    payloads = []
+    for account in accounts:
+        wallet = wallets.get(account.id)
+        payloads.append(
+            {
+                "id": account.id,
+                "username": account.username,
+                "email": account.email,
+                "isAdmin": bool(account.is_admin),
+                "isActive": bool(account.is_active),
+                "emailVerifiedAt": iso(account.email_verified_at),
+                "lastLoginAt": iso(account.last_login_at),
+                "createdAt": iso(account.created_at),
+                "referralCode": wallet.code if wallet else account.referral_code,
+                "balance": money.format_centi(wallet.balance_centi) if wallet else "0.00",
+                "licenseCount": license_counts.get(account.id, 0),
+            }
+        )
+    return payloads
+
+
+def _account_payload(session, account: Account) -> dict:
+    """单账号序列化（复用批量实现，避免两套口径漂移）。"""
+    return _account_payloads(session, [account])[0]
+
 
 
 def _cooldown(setting: StoreSetting, settings: SettingsDep) -> int:
@@ -386,25 +372,28 @@ def _resolve_by_hash_hint(session: Session, model, hint: str, label: str):
     return rows[0]
 
 
-def _product_delete_refs(session) -> tuple[dict[str, int], dict[str, int]]:
-    """统计每个商品被多少条授权 / 订单引用。
-    """
+def _product_delete_refs(session, product_ids=None) -> tuple[dict[str, int], dict[str, int]]:
+    """统计每个商品被多少条授权 / 订单引用；传入 ``product_ids`` 时只聚合目标商品。"""
+    license_query = select(License.product_id, func.count(License.id)).group_by(License.product_id)
+    order_query = select(Order.product_id, func.count(Order.id)).group_by(Order.product_id)
+    if product_ids is not None:
+        wanted = [str(item) for item in product_ids if item]
+        if not wanted:
+            return {}, {}
+        license_query = license_query.where(License.product_id.in_(wanted))
+        order_query = order_query.where(Order.product_id.in_(wanted))
     licenses = {
         product_id: int(count or 0)
-        for product_id, count in session.execute(
-            select(License.product_id, func.count(License.id)).group_by(License.product_id)
-        ).all()
+        for product_id, count in session.execute(license_query).all()
     }
     orders = {
         product_id: int(count or 0)
-        for product_id, count in session.execute(
-            select(Order.product_id, func.count(Order.id)).group_by(Order.product_id)
-        ).all()
+        for product_id, count in session.execute(order_query).all()
     }
     return licenses, orders
 
 def _admin_product_context(session, product_ids=None) -> dict:
-    licenses, orders = _product_delete_refs(session)
+    licenses, orders = _product_delete_refs(session, product_ids)
     return {
         "stats": product_stats(session, product_ids),
         "images": image_map(session),

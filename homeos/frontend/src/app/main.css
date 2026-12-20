@@ -298,11 +298,11 @@ input:-webkit-autofill:focus {
  */
 /* hb-range / i3d-control-range / i3d-opacity-range：studio 灯光/窗帘/配置面板自带轨道样式，
    勿套全局蓝条默认 50% 与白点拇指（样式分别见 stage.css、runtime.css、cover-panel.css） */
-input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num-slider):not(.alert-dnd-range):not(
-  .hos-range
-):not(.hos-range-ui):not(.media-range):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(
-  .i3d-control-range
-):not(.i3d-opacity-range):not(.vox-range):not(.mts-range) {
+input[type="range"]:not(.slider-range):not(.temp-slider):not(.alert-dnd-range):not(.hos-range):not(.hos-range-ui):not(
+  .media-range
+):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(.i3d-control-range):not(.i3d-opacity-range):not(
+  .vox-range
+):not(.mts-range) {
   appearance: none;
   -webkit-appearance: none;
   background: transparent;
@@ -313,11 +313,11 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
   cursor: pointer;
 }
 
-input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num-slider):not(.alert-dnd-range):not(
-  .hos-range
-):not(.hos-range-ui):not(.media-range):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(
-  .i3d-control-range
-):not(.i3d-opacity-range):not(.vox-range):not(.mts-range)::-webkit-slider-runnable-track {
+input[type="range"]:not(.slider-range):not(.temp-slider):not(.alert-dnd-range):not(.hos-range):not(.hos-range-ui):not(
+  .media-range
+):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(.i3d-control-range):not(.i3d-opacity-range):not(
+  .vox-range
+):not(.mts-range)::-webkit-slider-runnable-track {
   appearance: none;
   height: 6px;
   border-radius: var(--hos-radius-pill);
@@ -332,11 +332,11 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
-input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num-slider):not(.alert-dnd-range):not(
-  .hos-range
-):not(.hos-range-ui):not(.media-range):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(
-  .i3d-control-range
-):not(.i3d-opacity-range):not(.vox-range):not(.mts-range)::-moz-range-track {
+input[type="range"]:not(.slider-range):not(.temp-slider):not(.alert-dnd-range):not(.hos-range):not(.hos-range-ui):not(
+  .media-range
+):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(.i3d-control-range):not(.i3d-opacity-range):not(
+  .vox-range
+):not(.mts-range)::-moz-range-track {
   height: 6px;
   border-radius: var(--hos-radius-pill);
   background: var(--track-bg, var(--hos-range-ui-track, rgba(255, 255, 255, 0.1)));
@@ -344,11 +344,11 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
-input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num-slider):not(.alert-dnd-range):not(
-  .hos-range
-):not(.hos-range-ui):not(.media-range):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(
-  .i3d-control-range
-):not(.i3d-opacity-range):not(.vox-range):not(.mts-range)::-moz-range-progress {
+input[type="range"]:not(.slider-range):not(.temp-slider):not(.alert-dnd-range):not(.hos-range):not(.hos-range-ui):not(
+  .media-range
+):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(.i3d-control-range):not(.i3d-opacity-range):not(
+  .vox-range
+):not(.mts-range)::-moz-range-progress {
   height: 6px;
   border-radius: var(--hos-radius-pill);
   background: linear-gradient(
@@ -362,11 +362,11 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
  * WebKit 滑块拖拽手柄（thumb）
  * 24x24 白色圆形 + 蓝色光晕 ring + 弹性缩放过渡
  */
-input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num-slider):not(.alert-dnd-range):not(
-  .hos-range
-):not(.hos-range-ui):not(.media-range):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(
-  .i3d-control-range
-):not(.i3d-opacity-range):not(.vox-range):not(.mts-range)::-webkit-slider-thumb {
+input[type="range"]:not(.slider-range):not(.temp-slider):not(.alert-dnd-range):not(.hos-range):not(.hos-range-ui):not(
+  .media-range
+):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(.i3d-control-range):not(.i3d-opacity-range):not(
+  .vox-range
+):not(.mts-range)::-webkit-slider-thumb {
   appearance: none;
   cursor: pointer;
   background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
@@ -387,11 +387,11 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
 }
 
 /** thumb 悬停：放大 1.1 倍 + 光晕扩展 */
-input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num-slider):not(.alert-dnd-range):not(
-  .hos-range
-):not(.hos-range-ui):not(.media-range):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(
-  .i3d-control-range
-):not(.i3d-opacity-range):not(.vox-range):not(.mts-range)::-webkit-slider-thumb:hover {
+input[type="range"]:not(.slider-range):not(.temp-slider):not(.alert-dnd-range):not(.hos-range):not(.hos-range-ui):not(
+  .media-range
+):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(.i3d-control-range):not(.i3d-opacity-range):not(
+  .vox-range
+):not(.mts-range)::-webkit-slider-thumb:hover {
   transform: scale(1.1);
   box-shadow:
     0 3px 12px rgba(0, 0, 0, 0.38),
@@ -399,11 +399,11 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
 }
 
 /** thumb 拖拽中：放大 1.18 倍 + 光晕进一步扩大 */
-input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num-slider):not(.alert-dnd-range):not(
-  .hos-range
-):not(.hos-range-ui):not(.media-range):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(
-  .i3d-control-range
-):not(.i3d-opacity-range):not(.vox-range):not(.mts-range):active::-webkit-slider-thumb {
+input[type="range"]:not(.slider-range):not(.temp-slider):not(.alert-dnd-range):not(.hos-range):not(.hos-range-ui):not(
+  .media-range
+):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(.i3d-control-range):not(.i3d-opacity-range):not(
+  .vox-range
+):not(.mts-range):active::-webkit-slider-thumb {
   transform: scale(1.18);
   box-shadow:
     0 4px 16px rgba(0, 0, 0, 0.42),
@@ -922,8 +922,6 @@ html[data-perf="medium"] {
  * 从帧缓冲重读并重算模糊。中档只保留 24px（远看几乎一致），低档已整体关闭模糊。
  * 这一条必须写在全局表里：玻璃面板由 `Teleport to="body"` 渲染，不继承 `.app-shell`。
  */
-.perf-medium .hos-glass-shell,
-html[data-perf="medium"] .hos-glass-shell,
 .perf-medium .popup-shell,
 html[data-perf="medium"] .popup-shell,
 .perf-medium .hos-modal-panel,
@@ -983,15 +981,6 @@ html[data-perf="low"] .animate-afh-in {
  */
 .perf-low .i3d-marker-icon,
 html[data-perf="low"] .i3d-marker-icon {
-  animation: none !important;
-}
-
-.perf-low .earthquake-wave,
-html[data-perf="low"] .earthquake-wave,
-.perf-low .media-modal__bg-glow,
-html[data-perf="low"] .media-modal__bg-glow,
-.perf-low .presence-pulse,
-html[data-perf="low"] .presence-pulse {
   animation: none !important;
 }
 
@@ -1240,7 +1229,7 @@ html[data-perf="low"] .presence-pulse {
   .list-page__btn,
   .icon-btn,
   .hos-degrade-banner__retry,
-  .widget-glass-card button:not(.widget-ignore-touch-min):not(.toggle-btn):not(.sg-toggle):not([role="switch"]),
+  .widget-glass-card button:not(.widget-ignore-touch-min):not(.toggle-btn):not([role="switch"]),
   .settings-card button:not([aria-hidden="true"]):not(.widget-ignore-touch-min):not(.toggle-btn):not([role="switch"]) {
     min-height: var(--touch-target-min, 44px);
   }
@@ -1312,13 +1301,10 @@ html[data-perf="low"] .presence-pulse {
   }
 
   .sov-zones__glow,
-  .linkage-overview__analytics-glow,
-  .linkage-overview__stream-glow,
   .hm-preset-card__glow,
   .premium-head__glow,
   .sw-step-hero__glow,
-  .ef-preview__glow,
-  .edit-command-glow {
+  .ef-preview__glow {
     display: none !important;
   }
 
@@ -1356,7 +1342,7 @@ html[data-perf="low"] .presence-pulse {
   .list-page__btn,
   .icon-btn,
   .hos-degrade-banner__retry,
-  .widget-glass-card button:not(.widget-ignore-touch-min):not(.toggle-btn):not(.sg-toggle):not([role="switch"]),
+  .widget-glass-card button:not(.widget-ignore-touch-min):not(.toggle-btn):not([role="switch"]),
   .settings-card button:not([aria-hidden="true"]):not(.widget-ignore-touch-min):not(.toggle-btn):not([role="switch"]) {
     min-height: var(--touch-target-min, 44px);
   }
@@ -1428,13 +1414,10 @@ html[data-perf="low"] .presence-pulse {
   }
 
   .sov-zones__glow,
-  .linkage-overview__analytics-glow,
-  .linkage-overview__stream-glow,
   .hm-preset-card__glow,
   .premium-head__glow,
   .sw-step-hero__glow,
-  .ef-preview__glow,
-  .edit-command-glow {
+  .ef-preview__glow {
     display: none !important;
   }
 
@@ -1528,15 +1511,9 @@ html[data-glass-effect="static"] .popup-shell {
  *  1. 数字对齐 registry；
  *  2. 一律写成 `auto <长度>` —— `auto` 让浏览器**记住上一次渲染后的真实高度**，
  *     长度只在首次渲染前作为占位。这样即便某个部件将来改了默认高度，也不会再抖。 */
-.widget-card,
 .widget-wrapper,
 .info-panel .widget-wrapper,
 .security-camera-tile,
-/* 长列表行：设置页分组卡、设备行。两者都在可滚动容器里按需进入视口，
-   加上 `content-visibility: auto` 后，屏外行不再参与布局与绘制。
-   `contain-intrinsic-size: auto <长度>` 的 `auto` 让浏览器记住上一次真实高度，
-   长度只在首帧占位 —— 写死数字会带来「滚动条长度乱跳 / 锚点跳位」。
-   （事件流不在此列：它走 VirtualList 窗口化，再叠一层跳过渲染没有收益。） */
 .settings-card,
 .device-row {
   content-visibility: auto;
@@ -1566,23 +1543,11 @@ html[data-glass-effect="static"] .popup-shell {
 .widget-wrapper.widget-elastic {
   contain-intrinsic-size: auto 320px;
 }
-.widget-wrapper.widget-elastic--heroSwiper {
-  contain-intrinsic-size: auto 250px;
-}
 .widget-wrapper.widget-elastic--homeClimateChart {
   contain-intrinsic-size: auto 320px; /* registry: homeClimateChart */
 }
-.widget-wrapper.widget-elastic--homeEnvironment {
-  contain-intrinsic-size: auto 330px;
-}
-.widget-wrapper.widget-elastic--switchGroup {
-  contain-intrinsic-size: auto 360px;
-}
 .widget-wrapper.widget-elastic--systemTimeline {
   contain-intrinsic-size: auto 340px;
-}
-.widget-wrapper.widget-elastic--customHtml {
-  contain-intrinsic-size: auto 480px;
 }
 .widget-wrapper.widget-compact,
 .security-camera-tile {

@@ -32,7 +32,9 @@ function preloadStageLoaderModules(env: typeof globalThis) {
   for (const href of STAGE_LOADER_MODULES) {
     if (head.querySelector(`link[rel="modulepreload"][href="${href}"]`)) continue
     const link = env.document.createElement('link')
-    ;(link.rel = 'modulepreload'), (link.href = href), head.append(link)
+    link.rel = 'modulepreload'
+    link.href = href
+    head.append(link)
   }
 }
 

@@ -374,21 +374,37 @@ export function useSettingsPendingChanges(options: SettingsHubPendingOptions) {
    */
   let recomputeTimer: ReturnType<typeof setTimeout> | null = null
   const scheduleRecompute = () => {
+    if (paused.value || !ready()) return
     if (recomputeTimer !== null) clearTimeout(recomputeTimer)
     recomputeTimer = setTimeout(() => {
       recomputeTimer = null
       recompute()
     }, 200)
   }
-  watch(() => current(), scheduleRecompute, { deep: true, flush: 'post' })
+  // 仅在「已暂停结束、数据就绪且已有基线」时挂深 watch：初始化/批量覆盖/未就绪阶段
+  // 不再为每次响应式写入遍历整份配置树；其余场景保留深 watch 兜底 v-model 的嵌套写入。
+  let stopCurrentWatch: (() => void) | null = null
+  const syncCurrentWatch = () => {
+    const shouldWatch = !paused.value && ready() && snapshot.value != null && snapshot.value !== ''
+    if (shouldWatch && !stopCurrentWatch) {
+      stopCurrentWatch = watch(() => current(), scheduleRecompute, { deep: true, flush: 'post' })
+    } else if (!shouldWatch && stopCurrentWatch) {
+      stopCurrentWatch()
+      stopCurrentWatch = null
+    }
+  }
+  watch([paused, ready, snapshot], syncCurrentWatch, { flush: 'sync' })
+  syncCurrentWatch()
   watch(() => (typeof ready === 'function' ? ready() : true), recompute)
 
   const pendingLabel = computed(() => label.replace('{n}', String(pendingCount.value)))
 
-  // 防抖定时器随作用域销毁：组件卸载后不能再跑一次全量 diff。
+  // 防抖定时器与深 watch 随作用域销毁：组件卸载后不能再跑一次全量 diff。
   onScopeDispose(() => {
     if (recomputeTimer !== null) clearTimeout(recomputeTimer)
     recomputeTimer = null
+    stopCurrentWatch?.()
+    stopCurrentWatch = null
   })
 
   function parseSnapshot<T = unknown>(): T | null {

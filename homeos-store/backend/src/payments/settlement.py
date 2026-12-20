@@ -59,16 +59,61 @@ def settle_paid_order(
     if result.rowcount == 0:  # pyright: ignore[reportAttributeAccessIssue]  # SQLAlchemy CursorResult.rowcount 动态属性
         session.refresh(order)
         if order.status in {"refunded", "partially_refunded"}:
+            # 已退款订单又收到支付成功：不是幂等重放，而是可能多收一笔钱，必须留痕待人工退款。
             logger.error(
-                "收到支付成功但订单已退款（%s），已忽略 order=%s trade_no=%s source=%s",
+                "收到支付成功但订单已退款（%s），已标记待复核 order=%s trade_no=%s source=%s",
                 order.status,
                 order.order_no,
                 trade_no,
                 source,
             )
-            return {"changed": False, "skipped": order.status}
-        logger.info("订单已由其它路径入账，跳过 order=%s source=%s", order.order_no, source)
-        return {"changed": False, "alreadyFulfilled": True, "licenseId": order.license_id}
+            _flag_payment_conflict(
+                session,
+                order=order,
+                source=source,
+                trade_no=trade_no,
+                reason=f"订单{order_status_label(order.status)}后又收到支付",
+            )
+            return {
+                "changed": False,
+                "duplicatePayment": True,
+                "conflict": True,
+                "skipped": order.status,
+                "licenseId": order.license_id,
+            }
+        if _same_payment(order, source=source, trade_no=trade_no):
+            logger.info(
+                "同一笔支付重复回调，幂等跳过 order=%s source=%s trade_no=%s",
+                order.order_no,
+                source,
+                trade_no or "-",
+            )
+            return {"changed": False, "alreadyFulfilled": True, "licenseId": order.license_id}
+        # 不同流水 / 人工入账后又收到渠道通知：第二笔钱不能静默丢掉，标记复核并上报事件。
+        logger.error(
+            "订单已入账又收到另一笔支付（order=%s status=%s stored=(%s, %s, manual=%s) incoming=(%s, %s)）",
+            order.order_no,
+            order.status,
+            order.payment_provider,
+            order.payment_trade_no or "-",
+            order.manual_settlement,
+            source,
+            trade_no or "-",
+        )
+        _flag_payment_conflict(
+            session,
+            order=order,
+            source=source,
+            trade_no=trade_no,
+            reason=f"已入账后又收到另一笔支付（来源 {source}，流水 {trade_no or '-'}）",
+        )
+        return {
+            "changed": False,
+            "alreadyFulfilled": True,
+            "duplicatePayment": True,
+            "conflict": True,
+            "licenseId": order.license_id,
+        }
 
     session.refresh(order)
     revived = order.stock_reservation_released_at is not None or (original_status not in RESERVING_STATUSES)
@@ -114,6 +159,51 @@ def settle_paid_order(
         order.status,
     )
     return {"changed": True, "alreadyFulfilled": False, "licenseId": order.license_id}
+
+
+def _payment_channel(source: str) -> str:
+    """把结算来源（``alipay.notify`` / ``wechat.sweep`` / ``manual`` 等）归一成渠道名。"""
+    return (source or "").strip().lower().split(".", 1)[0]
+
+
+def _same_payment(order: Order, *, source: str, trade_no: str) -> bool:
+    """传入的到账通知是否就是订单已经入账的那一笔。"""
+    incoming_channel = _payment_channel(source)
+    stored_channel = (order.payment_provider or "").strip().lower()
+    if incoming_channel == "manual" and not order.manual_settlement:
+        return False
+    if order.manual_settlement and incoming_channel != "manual":
+        return False
+    if stored_channel and incoming_channel != stored_channel:
+        return False
+    stored_trade = (order.payment_trade_no or "").strip()
+    incoming_trade = (trade_no or "").strip()
+    if stored_trade and incoming_trade:
+        return stored_trade == incoming_trade
+    # 任一侧没有流水号时只能按渠道一致判同一笔（人工入账天然没有渠道流水）。
+    return True
+
+
+def _flag_payment_conflict(
+    session: Session, *, order: Order, source: str, trade_no: str, reason: str
+) -> None:
+    """把疑似二次支付写入待复核备注并上报巡检事件（不改订单状态、不重发授权）。"""
+    incident_detail = f"{reason}；来源 {source}，流水 {trade_no or '-'}"
+    incidents.note("payment_duplicate", order_no=order.order_no, error=incident_detail)
+    previous = (order.review_note or "").strip()
+    if order.needs_review and previous and reason[:40] in previous:
+        return
+    note = reason
+    if previous and note not in previous:
+        keep = max(0, 255 - len(note) - 1)
+        note = f"{previous[:keep]}｜{note}" if keep else note
+    session.execute(
+        update(Order)
+        .where(Order.id == order.id)
+        .values(needs_review=True, review_note=note[:255])
+        .execution_options(synchronize_session=False)
+    )
+    session.flush()
 
 
 def _mark_fulfillment_failed(session: Session, *, order_id: str, error: Exception) -> None:

@@ -260,135 +260,135 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
         deps.syncHistoryButtons()
       },
       onComponentTransform(transformedComponentId: any, componentTransform: any) {
-        ;(deps.editorCtx.selectedComponentId = transformedComponentId),
-          (deps.editorCtx.selectedComponentIdsSet = new Set([transformedComponentId])),
-          deps.mutateDocument((transformDocument: any) => {
-            const draftComponent = findComponent(transformDocument, transformedComponentId)?.component
-            if (!draftComponent) return
-            const widthEntry = deps.entryStateRecord(draftComponent, 'width'),
-              heightEntry = deps.entryStateRecord(draftComponent, 'height'),
-              scaleEntry = deps.entryStateRecord(draftComponent, 'scale'),
-              rotationEntry = deps.entryStateRecord(draftComponent, 'rotation'),
-              {
+        deps.editorCtx.selectedComponentId = transformedComponentId
+        deps.editorCtx.selectedComponentIdsSet = new Set([transformedComponentId])
+        deps.mutateDocument((transformDocument: any) => {
+          const draftComponent = findComponent(transformDocument, transformedComponentId)?.component
+          if (!draftComponent) return
+          const widthEntry = deps.entryStateRecord(draftComponent, 'width'),
+            heightEntry = deps.entryStateRecord(draftComponent, 'height'),
+            scaleEntry = deps.entryStateRecord(draftComponent, 'scale'),
+            rotationEntry = deps.entryStateRecord(draftComponent, 'rotation'),
+            {
+              scale: nextScale,
+              airflowOffsetX: nextAirflowOffsetX,
+              airflowOffsetY: nextAirflowOffsetY,
+              ...positionPatch
+            } = componentTransform
+          ;(draftComponent.position = {
+            ...(draftComponent.position || {}),
+            ...positionPatch,
+          }),
+            Number.isFinite(nextScale) &&
+              (draftComponent.style = {
+                ...(draftComponent.style || {}),
                 scale: nextScale,
-                airflowOffsetX: nextAirflowOffsetX,
-                airflowOffsetY: nextAirflowOffsetY,
-                ...positionPatch
-              } = componentTransform
-            ;(draftComponent.position = {
-              ...(draftComponent.position || {}),
-              ...positionPatch,
-            }),
-              Number.isFinite(nextScale) &&
-                (draftComponent.style = {
-                  ...(draftComponent.style || {}),
-                  scale: nextScale,
-                }),
-              draftComponent.type === 'air-conditioner' &&
-                (Number.isFinite(nextAirflowOffsetX) || Number.isFinite(nextAirflowOffsetY)) &&
-                (draftComponent.properties = {
-                  ...(draftComponent.properties || {}),
-                  ...(Number.isFinite(nextAirflowOffsetX)
-                    ? {
-                        airflowOffsetX: nextAirflowOffsetX,
-                      }
-                    : {}),
-                  ...(Number.isFinite(nextAirflowOffsetY)
-                    ? {
-                        airflowOffsetY: nextAirflowOffsetY,
-                      }
-                    : {}),
-                }),
-              deps.navigationLabelTextInputElement(draftComponent) &&
-                Number.isFinite(componentTransform.width) &&
-                deps.onImageAssetUploadButtonClick(
-                  transformedComponentId,
-                  'width',
-                  widthEntry,
-                  deps.entryStateRecord(draftComponent, 'width'),
-                ),
-              deps.navigationLabelTextInputElement(draftComponent) &&
-                Number.isFinite(componentTransform.height) &&
-                deps.onImageAssetUploadButtonClick(
-                  transformedComponentId,
-                  'height',
-                  heightEntry,
-                  deps.entryStateRecord(draftComponent, 'height'),
-                ),
-              deps.navigationLabelTextInputElement(draftComponent) &&
-                Number.isFinite(componentTransform.scale) &&
-                deps.onImageAssetUploadButtonClick(
-                  transformedComponentId,
-                  'scale',
-                  scaleEntry,
-                  deps.entryStateRecord(draftComponent, 'scale'),
-                ),
-              deps.navigationLabelTextInputElement(draftComponent) &&
-                Number.isFinite(componentTransform.rotation) &&
-                deps.onImageAssetUploadButtonClick(
-                  transformedComponentId,
-                  'rotation',
-                  rotationEntry,
-                  deps.entryStateRecord(draftComponent, 'rotation'),
-                )
-          })
+              }),
+            draftComponent.type === 'air-conditioner' &&
+              (Number.isFinite(nextAirflowOffsetX) || Number.isFinite(nextAirflowOffsetY)) &&
+              (draftComponent.properties = {
+                ...(draftComponent.properties || {}),
+                ...(Number.isFinite(nextAirflowOffsetX)
+                  ? {
+                      airflowOffsetX: nextAirflowOffsetX,
+                    }
+                  : {}),
+                ...(Number.isFinite(nextAirflowOffsetY)
+                  ? {
+                      airflowOffsetY: nextAirflowOffsetY,
+                    }
+                  : {}),
+              }),
+            deps.navigationLabelTextInputElement(draftComponent) &&
+              Number.isFinite(componentTransform.width) &&
+              deps.onImageAssetUploadButtonClick(
+                transformedComponentId,
+                'width',
+                widthEntry,
+                deps.entryStateRecord(draftComponent, 'width'),
+              ),
+            deps.navigationLabelTextInputElement(draftComponent) &&
+              Number.isFinite(componentTransform.height) &&
+              deps.onImageAssetUploadButtonClick(
+                transformedComponentId,
+                'height',
+                heightEntry,
+                deps.entryStateRecord(draftComponent, 'height'),
+              ),
+            deps.navigationLabelTextInputElement(draftComponent) &&
+              Number.isFinite(componentTransform.scale) &&
+              deps.onImageAssetUploadButtonClick(
+                transformedComponentId,
+                'scale',
+                scaleEntry,
+                deps.entryStateRecord(draftComponent, 'scale'),
+              ),
+            deps.navigationLabelTextInputElement(draftComponent) &&
+              Number.isFinite(componentTransform.rotation) &&
+              deps.onImageAssetUploadButtonClick(
+                transformedComponentId,
+                'rotation',
+                rotationEntry,
+                deps.entryStateRecord(draftComponent, 'rotation'),
+              )
+        })
       },
       onComponentsTransform(leadComponentId: any, transformDraftDocument: any) {
-        ;(deps.editorCtx.selectedComponentId = transformDraftDocument),
-          deps.mutateDocument((transformEntry: any) => {
-            for (const vector of leadComponentId) {
-              const entryComponent = findComponent(transformEntry, vector.componentId)?.component
-              entryComponent &&
-                ((entryComponent.position = {
-                  ...(entryComponent.position || {}),
-                  ...(Number.isFinite(vector.x)
-                    ? {
-                        x: vector.x,
-                      }
-                    : {}),
-                  ...(Number.isFinite(vector.y)
-                    ? {
-                        y: vector.y,
-                      }
-                    : {}),
-                  ...(Number.isFinite(vector.rotation)
-                    ? {
-                        rotation: vector.rotation,
-                      }
-                    : {}),
-                }),
-                Number.isFinite(vector.scale) &&
-                  (entryComponent.style = {
-                    ...(entryComponent.style || {}),
-                    scale: vector.scale,
-                  }))
-            }
-          })
+        deps.editorCtx.selectedComponentId = transformDraftDocument
+        deps.mutateDocument((transformEntry: any) => {
+          for (const vector of leadComponentId) {
+            const entryComponent = findComponent(transformEntry, vector.componentId)?.component
+            entryComponent &&
+              ((entryComponent.position = {
+                ...(entryComponent.position || {}),
+                ...(Number.isFinite(vector.x)
+                  ? {
+                      x: vector.x,
+                    }
+                  : {}),
+                ...(Number.isFinite(vector.y)
+                  ? {
+                      y: vector.y,
+                    }
+                  : {}),
+                ...(Number.isFinite(vector.rotation)
+                  ? {
+                      rotation: vector.rotation,
+                    }
+                  : {}),
+              }),
+              Number.isFinite(vector.scale) &&
+                (entryComponent.style = {
+                  ...(entryComponent.style || {}),
+                  scale: vector.scale,
+                }))
+          }
+        })
       },
       onComponentDuplicate(sourceComponentIdState: any, sourceComponentId: any) {
-        ;(deps.editorCtx.selectedComponentId = sourceComponentId.id),
-          (deps.editorCtx.selectedComponentIdsSet = new Set([sourceComponentId.id])),
-          (deps.editorCtx.selectionAnchorComponentId = sourceComponentId.id),
-          deps.mutateDocument((copiedComponent: any) => {
-            duplicateComponent(copiedComponent, sourceComponentIdState, sourceComponentId, false)
-          })
+        deps.editorCtx.selectedComponentId = sourceComponentId.id
+        deps.editorCtx.selectedComponentIdsSet = new Set([sourceComponentId.id])
+        deps.editorCtx.selectionAnchorComponentId = sourceComponentId.id
+        deps.mutateDocument((copiedComponent: any) => {
+          duplicateComponent(copiedComponent, sourceComponentIdState, sourceComponentId, false)
+        })
       },
       onComponentsDuplicate(duplicateDraftDocument: any, _copiedComponentEntries: any, draggedCopyId: any) {
         const copiedComponentIds = duplicateDraftDocument.map(
           (copiedComponentEntry: any) => copiedComponentEntry.copiedComponent.id,
         )
-        ;(deps.editorCtx.selectedComponentId = draggedCopyId || copiedComponentIds[0] || null),
-          (deps.editorCtx.selectedComponentIdsSet = new Set(copiedComponentIds)),
-          (deps.editorCtx.selectionAnchorComponentId = deps.editorCtx.selectedComponentId),
-          deps.mutateDocument((duplicateApplyDocument: any) => {
-            for (const duplicateEntry of duplicateDraftDocument)
-              duplicateComponent(
-                duplicateApplyDocument,
-                duplicateEntry.sourceComponentId,
-                duplicateEntry.copiedComponent,
-                false,
-              )
-          })
+        deps.editorCtx.selectedComponentId = draggedCopyId || copiedComponentIds[0] || null
+        deps.editorCtx.selectedComponentIdsSet = new Set(copiedComponentIds)
+        deps.editorCtx.selectionAnchorComponentId = deps.editorCtx.selectedComponentId
+        deps.mutateDocument((duplicateApplyDocument: any) => {
+          for (const duplicateEntry of duplicateDraftDocument)
+            duplicateComponent(
+              duplicateApplyDocument,
+              duplicateEntry.sourceComponentId,
+              duplicateEntry.copiedComponent,
+              false,
+            )
+        })
       },
       onComponentTransformPreview(previewedComponentId: any, previewedTransformPatch: any) {
         deps.applyTransformToInspector(previewedComponentId, previewedTransformPatch)
@@ -433,15 +433,15 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
           deps.renderLightStatisticsEntityList(runtimeSelectedComponent)
       },
       onPageChange(pageSelection: any) {
-        ;(deps.pageSelectElement.value = pageSelection.path),
-          deps.loadNavigationIconOptions(deps.pageSelectElement),
-          deps.retainExistingSelection(deps.editorCtx.activeProject?.document, pageSelection.path),
-          deps.editorCtx.editorRenderer?.setSelectedComponents(
-            [...deps.editorCtx.selectedComponentIdsSet],
-            deps.editorCtx.selectedComponentId,
-          ),
-          deps.renderComponentLists(),
-          deps.coverMotorButtonElement()
+        deps.pageSelectElement.value = pageSelection.path
+        deps.loadNavigationIconOptions(deps.pageSelectElement)
+        deps.retainExistingSelection(deps.editorCtx.activeProject?.document, pageSelection.path)
+        deps.editorCtx.editorRenderer?.setSelectedComponents(
+          [...deps.editorCtx.selectedComponentIdsSet],
+          deps.editorCtx.selectedComponentId,
+        )
+        deps.renderComponentLists()
+        deps.coverMotorButtonElement()
       },
     })),
     deps.editorCtx.editorRenderer.setEntityCatalog(
@@ -454,49 +454,43 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
 }
 
 export function renderEditorWorkspace(deps: WorkspaceHistoryDeps, activePagePath: any = null) {
-  deps.renderWorkspaceResolution(),
-    deps.renderCustomPopupSelector(deps.editorCtx.activeProject.document, deps.editorCtx.selectedPopupId)
+  deps.renderWorkspaceResolution()
+  deps.renderCustomPopupSelector(deps.editorCtx.activeProject.document, deps.editorCtx.selectedPopupId)
   const renderedPage = deps.renderPageSelect(deps.editorCtx.activeProject.document, activePagePath)
   if ((deps.setPageControlsEnabled(renderedPage), deps.resizeWorkspaceCanvas(), !renderedPage)) {
-    deps.clearComponentSelection(),
-      deps.editorCtx.editorRenderer?.destroy(),
-      (deps.editorCtx.editorRenderer = null),
-      (deps.editorCanvasElement.innerHTML = '<div class="canvas-message"><strong>请从左侧新建页面。</strong></div>'),
-      deps.renderComponentLists(),
-      deps.coverMotorButtonElement(),
-      deps.renderDashboardPreview(activePagePath),
-      deps.editorCtx.editorMode === 'popup' && deps.renderCustomPopupEditor()
+    deps.clearComponentSelection()
+    deps.editorCtx.editorRenderer?.destroy()
+    deps.editorCtx.editorRenderer = null
+    deps.editorCanvasElement.innerHTML = '<div class="canvas-message"><strong>请从左侧新建页面。</strong></div>'
+    deps.renderComponentLists()
+    deps.coverMotorButtonElement()
+    deps.renderDashboardPreview(activePagePath)
+    deps.editorCtx.editorMode === 'popup' && deps.renderCustomPopupEditor()
     return
   }
-  deps.retainExistingSelection(deps.editorCtx.activeProject.document, deps.pageSelectElement.value),
-    deps.editorCtx.editorMode === 'edit'
-      ? (deps.ensureEditorRenderer().setDocument(deps.editorCtx.activeProject.document, deps.pageSelectElement.value),
-        deps.editorCtx.editorRenderer.setActiveGroup(deps.editorCtx.activeGroupId),
-        deps.editorCtx.editorRenderer.setSelectedComponents(
-          [...deps.editorCtx.selectedComponentIdsSet],
-          deps.editorCtx.selectedComponentId,
-        ))
-      : (deps.editorCtx.editorRenderer?.destroy(), (deps.editorCtx.editorRenderer = null)),
-    deps.renderComponentLists(),
-    deps.coverMotorButtonElement(),
-    deps.editorCtx.editorMode === 'dashboard'
-      ? deps.renderDashboardPreview(deps.pageSelectElement.value)
-      : deps.editorCtx.editorMode === 'popup'
-        ? deps.renderCustomPopupEditor()
-        : deps.destroyDashboardPreviewRenderer()
+  deps.retainExistingSelection(deps.editorCtx.activeProject.document, deps.pageSelectElement.value)
+  deps.editorCtx.editorMode === 'edit'
+    ? (deps.ensureEditorRenderer().setDocument(deps.editorCtx.activeProject.document, deps.pageSelectElement.value),
+      deps.editorCtx.editorRenderer.setActiveGroup(deps.editorCtx.activeGroupId),
+      deps.editorCtx.editorRenderer.setSelectedComponents(
+        [...deps.editorCtx.selectedComponentIdsSet],
+        deps.editorCtx.selectedComponentId,
+      ))
+    : (deps.editorCtx.editorRenderer?.destroy(), (deps.editorCtx.editorRenderer = null))
+  deps.renderComponentLists()
+  deps.coverMotorButtonElement()
+  deps.editorCtx.editorMode === 'dashboard'
+    ? deps.renderDashboardPreview(deps.pageSelectElement.value)
+    : deps.editorCtx.editorMode === 'popup'
+      ? deps.renderCustomPopupEditor()
+      : deps.destroyDashboardPreviewRenderer()
 }
 
 export function syncHistoryButtons(deps: WorkspaceHistoryDeps) {
-  ;(deps.undoElement.disabled =
-    deps.editorCtx.isSaving ||
-    deps.historyState.busy ||
-    !deps.historyState.undo.length ||
-    !deps.editorCtx.activeProject),
-    (deps.redoElement.disabled =
-      deps.editorCtx.isSaving ||
-      deps.historyState.busy ||
-      !deps.historyState.redo.length ||
-      !deps.editorCtx.activeProject)
+  deps.undoElement.disabled =
+    deps.editorCtx.isSaving || deps.historyState.busy || !deps.historyState.undo.length || !deps.editorCtx.activeProject
+  deps.redoElement.disabled =
+    deps.editorCtx.isSaving || deps.historyState.busy || !deps.historyState.redo.length || !deps.editorCtx.activeProject
   patchEditorFacadeState({
     dirty: deps.editorCtx.hasUnsavedChanges,
     saveState: deps.editorCtx.isSaving ? 'saving' : deps.editorCtx.hasUnsavedChanges ? 'dirty' : 'idle',
@@ -622,22 +616,22 @@ export function writeError(
   deps: WorkspaceHistoryDeps,
   { preserveRecovery: notifyRecoveryWriteFailure = false, signature: signatureOverride = null }: any = {},
 ) {
-  ;(deps.editorCtx.hasUnsavedChanges =
+  deps.editorCtx.hasUnsavedChanges =
     !!deps.editorCtx.activeProject &&
     (signatureOverride ?? documentSignature(deps.editorCtx.activeProject.document)) !==
-      deps.editorCtx.savedDocumentSignature),
-    (deps.saveButtonElement.disabled =
-      !deps.editorCtx.activeProject || !deps.editorCtx.hasUnsavedChanges || deps.editorCtx.isSaving),
-    deps.editorCtx.hasUnsavedChanges
-      ? deps.scheduleRecoverySnapshot()
-      : notifyRecoveryWriteFailure || deps.discardRecoverySnapshot()
+      deps.editorCtx.savedDocumentSignature
+  deps.saveButtonElement.disabled =
+    !deps.editorCtx.activeProject || !deps.editorCtx.hasUnsavedChanges || deps.editorCtx.isSaving
+  deps.editorCtx.hasUnsavedChanges
+    ? deps.scheduleRecoverySnapshot()
+    : notifyRecoveryWriteFailure || deps.discardRecoverySnapshot()
 }
 
 export function resetHistoryState(deps: WorkspaceHistoryDeps) {
-  ;(deps.historyState.undo = []),
-    (deps.historyState.redo = []),
-    (deps.historyState.busy = false),
-    deps.syncHistoryButtons()
+  deps.historyState.undo = []
+  deps.historyState.redo = []
+  deps.historyState.busy = false
+  deps.syncHistoryButtons()
 }
 
 export function refreshDirtyState(deps: WorkspaceHistoryDeps, keepRecovery: any, signatureOverride: any) {
@@ -680,70 +674,74 @@ export async function historyEntry(deps: WorkspaceHistoryDeps, prunedEntry: any,
     if (createEditHistoryEntryState !== deps.editorCtx.activeProjectState) return
     throw openProjectDraft
   }
-  deps.recoveryWriter.flush(),
-    (deps.editorCtx.activeProject = createEditHistoryEntry),
-    (deps.editorCtx.componentScopeState += 1),
-    window.HomeOSLog?.setContext!({
-      projectId: prunedEntry,
-    })!,
-    deps.navigationButtonSavedSettingsByComponentId.clear(),
-    clearCoverMotorDirectionValueById(),
-    deps.panelFrameBaselineByComponentId.clear(),
-    deps.lineChartBaselineByComponentId.clear(),
-    deps.iconButtonEffectBaselineByComponentId.clear(),
-    deps.iconButtonBaselineByComponentId.clear(),
-    deps.airConditionerBaselineByComponentId.clear()
+  deps.recoveryWriter.flush()
+  deps.editorCtx.activeProject = createEditHistoryEntry
+  deps.editorCtx.componentScopeState += 1
+  window.HomeOSLog?.setContext!({
+    projectId: prunedEntry,
+  })!
+  deps.navigationButtonSavedSettingsByComponentId.clear()
+  clearCoverMotorDirectionValueById()
+  deps.panelFrameBaselineByComponentId.clear()
+  deps.lineChartBaselineByComponentId.clear()
+  deps.iconButtonEffectBaselineByComponentId.clear()
+  deps.iconButtonBaselineByComponentId.clear()
+  deps.airConditionerBaselineByComponentId.clear()
   const mappedItemByIdByKey = new Map(
     nasProfiles(deps.editorCtx.entities, deps.editorCtx.devices).map((requestedProjectId) => [
       requestedProjectId.deviceId,
       requestedProjectId,
     ]),
   )
-  reconcileNasDocument(deps.editorCtx.activeProject.document, mappedItemByIdByKey),
-    (deps.editorCtx.baselineDocument = clone(deps.editorCtx.activeProject.document)),
-    (deps.editorCtx.savedDocumentSignature = documentSignature(deps.editorCtx.activeProject.document)),
-    // 加载项目时清空本机会话的保存尝试；只有点「恢复修改」才从快照接回来。
-    deps.setRecoverySaveAttempts([]),
-    (deps.editorCtx.recoverySnapshot = deps.readRecoverySnapshot(prunedEntry)),
-    deps.editorCtx.recoverySnapshot &&
-      reconcileNasDocument(deps.editorCtx.recoverySnapshot.document, mappedItemByIdByKey),
-    (() => {
-      // 四态：discard（无价值）/ restore（可直接恢复）/ restored（已保存但快照没清）/ conflict（服务器已被别处改过，只能下载副本或丢弃）。
-      const recoveryResolution = deps.editorCtx.recoverySnapshot
-        ? resolveUnsavedRecovery(deps.editorCtx.recoverySnapshot, deps.editorCtx.activeProject)
-        : { status: 'discard' as const, recovery: null }
-      ;(deps.editorCtx.recoverySnapshot = recoveryResolution.recovery),
-        (deps.editorCtx.recoveryConflict = recoveryResolution.status === 'conflict'),
-        deps.editorCtx.recoverySnapshot || deps.discardRecoverySnapshot(prunedEntry)
-    })(),
-    deps.clearComponentSelection(),
-    deps.resetHistoryState(),
-    deps.writeError({
-      preserveRecovery: !!deps.editorCtx.recoverySnapshot,
-    }),
-    deps.syncWorkspaceEmptyState(true),
-    (deps.projectSelectElement.value = prunedEntry),
-    deps.loadNavigationIconOptions(deps.projectSelectElement),
-    deps.renderEditorWorkspace(pruneCandidate),
-    rememberEditorProject(prunedEntry),
-    // 换项目必须换历史：条目里的 document 属于上一个项目，留着就是跨项目撤销。同项目重载（如「加载远端」丢弃本地修改）也一并清空 —— 那份历史指向的是被丢弃的版本。
-    resetHistoryState(deps),
-    deps.editorCtx.recoverySnapshot &&
-      !deps.editorCtx.isAreEntitiesLoaded &&
-      (await deps.ensureEntitiesLoaded().catch(() => {})),
+  reconcileNasDocument(deps.editorCtx.activeProject.document, mappedItemByIdByKey)
+  const loadedDocumentSignature = documentSignature(deps.editorCtx.activeProject.document)
+  deps.editorCtx.baselineDocument = clone(deps.editorCtx.activeProject.document)
+  deps.editorCtx.savedDocumentSignature = loadedDocumentSignature
+  // 加载项目时清空本机会话的保存尝试；只有点「恢复修改」才从快照接回来。
+  deps.setRecoverySaveAttempts([])
+  deps.editorCtx.recoverySnapshot = deps.readRecoverySnapshot(prunedEntry)
+  deps.editorCtx.recoverySnapshot && reconcileNasDocument(deps.editorCtx.recoverySnapshot.document, mappedItemByIdByKey)
+  {
+    // 四态：discard（无价值）/ restore（可直接恢复）/ restored（已保存但快照没清）/ conflict（服务器已被别处改过，只能下载副本或丢弃）。
+    const recoveryResolution = deps.editorCtx.recoverySnapshot
+      ? resolveUnsavedRecovery(deps.editorCtx.recoverySnapshot, deps.editorCtx.activeProject, loadedDocumentSignature)
+      : { status: 'discard' as const, recovery: null }
+    deps.editorCtx.recoverySnapshot = recoveryResolution.recovery
+    deps.editorCtx.recoveryConflict = recoveryResolution.status === 'conflict'
+    deps.editorCtx.recoverySnapshot || deps.discardRecoverySnapshot(prunedEntry)
+  }
+  deps.clearComponentSelection()
+  deps.resetHistoryState()
+  deps.writeError({
+    preserveRecovery: !!deps.editorCtx.recoverySnapshot,
+    signature: loadedDocumentSignature,
+  })
+  deps.syncWorkspaceEmptyState(true)
+  deps.projectSelectElement.value = prunedEntry
+  deps.loadNavigationIconOptions(deps.projectSelectElement)
+  deps.renderEditorWorkspace(pruneCandidate)
+  rememberEditorProject(prunedEntry)
+  // 换项目必须换历史：条目里的 document 属于上一个项目，留着就是跨项目撤销。同项目重载（如「加载远端」丢弃本地修改）也一并清空 —— 那份历史指向的是被丢弃的版本。
+  resetHistoryState(deps)
+  deps.editorCtx.recoverySnapshot &&
+    !deps.editorCtx.isAreEntitiesLoaded &&
+    (await deps.ensureEntitiesLoaded().catch(() => {}))
+  if (
     createEditHistoryEntryState === deps.editorCtx.activeProjectState &&
-      deps.editorCtx.recoverySnapshot &&
-      deps.editorCtx.activeProject?.projectId === prunedEntry &&
-      !deps.recoveryDialogElement.open &&
-      ((deps.recoveryRestoreElement.hidden = deps.editorCtx.recoveryConflict),
-      (deps.recoveryDownloadElement.hidden = !deps.editorCtx.recoveryConflict),
-      (deps.recoveryMessageTitleElement.textContent = deps.editorCtx.recoveryConflict
-        ? '已保存的内容有更新，本机修改仍已保留'
-        : '检测到刷新前的编辑内容'),
-      (deps.recoveryMessageDetailElement.textContent = deps.editorCtx.recoveryConflict
-        ? '仪表盘或共享弹窗已有其他更新，无法安全地直接恢复。请先下载未保存副本以便核对；丢弃修改后将使用当前已保存的内容。'
-        : '这些修改尚未保存到仪表盘。可以继续编辑，或丢弃并使用上次已保存的内容。'),
-      deps.recoveryDialogElement.showModal())
+    deps.editorCtx.recoverySnapshot &&
+    deps.editorCtx.activeProject?.projectId === prunedEntry &&
+    !deps.recoveryDialogElement.open
+  ) {
+    deps.recoveryRestoreElement.hidden = deps.editorCtx.recoveryConflict
+    deps.recoveryDownloadElement.hidden = !deps.editorCtx.recoveryConflict
+    deps.recoveryMessageTitleElement.textContent = deps.editorCtx.recoveryConflict
+      ? '已保存的内容有更新，本机修改仍已保留'
+      : '检测到刷新前的编辑内容'
+    deps.recoveryMessageDetailElement.textContent = deps.editorCtx.recoveryConflict
+      ? '仪表盘或共享弹窗已有其他更新，无法安全地直接恢复。请先下载未保存副本以便核对；丢弃修改后将使用当前已保存的内容。'
+      : '这些修改尚未保存到仪表盘。可以继续编辑，或丢弃并使用上次已保存的内容。'
+    deps.recoveryDialogElement.showModal()
+  }
 }
 
 export async function initialPagePath(deps: WorkspaceHistoryDeps, loadProjects: unknown = null) {
@@ -762,45 +760,46 @@ async function initialPagePathInner(deps: WorkspaceHistoryDeps, loadProjects: un
     deps.projectSelectElement.replaceChildren(),
     !deps.editorCtx.projects.length)
   ) {
-    ;(deps.editorCtx.activeProjectState += 1),
-      (deps.editorCtx.componentScopeState += 1),
-      deps.editorCtx.editorRenderer?.destroy(),
-      (deps.editorCtx.editorRenderer = null),
-      deps.destroyDashboardPreviewRenderer(),
-      (deps.editorCtx.activeProject = null),
-      deps.navigationButtonSavedSettingsByComponentId.clear(),
-      clearCoverMotorDirectionValueById(),
-      deps.panelFrameBaselineByComponentId.clear(),
-      deps.lineChartBaselineByComponentId.clear(),
-      deps.iconButtonEffectBaselineByComponentId.clear(),
-      deps.iconButtonBaselineByComponentId.clear(),
-      deps.airConditionerBaselineByComponentId.clear(),
-      deps.clearComponentSelection(),
-      (deps.editorCtx.baselineDocument = null),
-      (deps.editorCtx.savedDocumentSignature = ''),
-      (deps.editorCtx.recoverySnapshot = null),
-      deps.resetHistoryState(),
-      deps.writeError(),
-      deps.syncWorkspaceEmptyState(false),
-      deps.setPageControlsEnabled(false),
-      deps.projectSelectElement.append(new Option('暂无仪表盘', '')),
-      deps.pageSelectElement.replaceChildren(new Option('暂无页面', '')),
-      deps.popupSelectElement.replaceChildren(new Option('暂无组合弹窗', '')),
-      (deps.popupListElement.innerHTML = '<div class="popup-list-empty">还没有组合弹窗</div>'),
-      (deps.projectSelectElement.disabled = true),
-      (deps.pageSelectElement.disabled = true),
-      (deps.popupSelectElement.disabled = true),
-      (deps.popupActionsButtonElement.disabled = true),
-      deps.loadNavigationIconOptions(deps.projectSelectElement),
-      deps.loadNavigationIconOptions(deps.pageSelectElement),
-      deps.loadNavigationIconOptions(deps.popupSelectElement),
-      deps.renderComponentLists(),
-      deps.renderDashboardPreview()
+    deps.editorCtx.activeProjectState += 1
+    deps.editorCtx.componentScopeState += 1
+    deps.editorCtx.editorRenderer?.destroy()
+    deps.editorCtx.editorRenderer = null
+    deps.destroyDashboardPreviewRenderer()
+    deps.editorCtx.activeProject = null
+    deps.navigationButtonSavedSettingsByComponentId.clear()
+    clearCoverMotorDirectionValueById()
+    deps.panelFrameBaselineByComponentId.clear()
+    deps.lineChartBaselineByComponentId.clear()
+    deps.iconButtonEffectBaselineByComponentId.clear()
+    deps.iconButtonBaselineByComponentId.clear()
+    deps.airConditionerBaselineByComponentId.clear()
+    deps.clearComponentSelection()
+    deps.editorCtx.baselineDocument = null
+    deps.editorCtx.savedDocumentSignature = ''
+    deps.editorCtx.recoverySnapshot = null
+    deps.resetHistoryState()
+    deps.writeError()
+    deps.syncWorkspaceEmptyState(false)
+    deps.setPageControlsEnabled(false)
+    deps.projectSelectElement.append(new Option('暂无仪表盘', ''))
+    deps.pageSelectElement.replaceChildren(new Option('暂无页面', ''))
+    deps.popupSelectElement.replaceChildren(new Option('暂无组合弹窗', ''))
+    deps.popupListElement.innerHTML = '<div class="popup-list-empty">还没有组合弹窗</div>'
+    deps.projectSelectElement.disabled = true
+    deps.pageSelectElement.disabled = true
+    deps.popupSelectElement.disabled = true
+    deps.popupActionsButtonElement.disabled = true
+    deps.loadNavigationIconOptions(deps.projectSelectElement)
+    deps.loadNavigationIconOptions(deps.pageSelectElement)
+    deps.loadNavigationIconOptions(deps.popupSelectElement)
+    deps.renderComponentLists()
+    deps.renderDashboardPreview()
     return
   }
   for (const preferredProjectId of deps.editorCtx.projects)
     deps.projectSelectElement.append(new Option(preferredProjectId.name, preferredProjectId.id))
-  ;(deps.projectSelectElement.disabled = false), deps.loadNavigationIconOptions(deps.projectSelectElement)
+  deps.projectSelectElement.disabled = false
+  deps.loadNavigationIconOptions(deps.projectSelectElement)
   const projectSummaryState = restoredEditorProject(deps.editorCtx.projects, loadProjects)
   await deps.historyEntry(projectSummaryState)
 }
@@ -842,11 +841,11 @@ export async function projectSummary(
   updatedSignature()
   const changedComponents = deps.collectChangedComponents(startDocument, applyDocumentChange, updatedDocument),
     historySnapshot = deps.historyEntries()
-  ;(deps.editorCtx.activeProject = {
+  deps.editorCtx.activeProject = {
     ...deps.editorCtx.activeProject,
     document: clone(applyDocumentChange),
-  }),
-    recordHistory && (deps.refreshDirtyState(deps.historyState.undo, historySnapshot), (deps.historyState.redo = []))
+  }
+  recordHistory && (deps.refreshDirtyState(deps.historyState.undo, historySnapshot), (deps.historyState.redo = []))
   const matchingProject = deps.editorCtx.projects.find(
     (candidateProject: any) => candidateProject.id === deps.editorCtx.activeProject.projectId,
   )
@@ -911,7 +910,9 @@ export async function recoverDraftConflict(
     revision: latestDraft.revision,
     globalPopupRevision: latestDraft.globalPopupRevision,
   }
-  ;(deps.editorCtx.isSaving = false), deps.writeError(), deps.syncHistoryButtons()
+  deps.editorCtx.isSaving = false
+  deps.writeError()
+  deps.syncHistoryButtons()
   await deps.saveDraft()
 }
 
@@ -927,11 +928,13 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
     componentScopeDuringSave = deps.editorCtx.componentScopeState,
     baselineBeforeSave = clone(deps.editorCtx.baselineDocument)
   let draftBeforeSave = clone(deps.editorCtx.activeProject.document)
+  const baselinePopupsSignature = documentSignature(deps.editorCtx.baselineDocument.customPopups || [])
   let draftSignatureBeforeSave = documentSignature(draftBeforeSave),
-    isPopupsDirty =
-      documentSignature(draftBeforeSave.customPopups || []) !==
-      documentSignature(deps.editorCtx.baselineDocument.customPopups || [])
-  ;(deps.editorCtx.isSaving = true), deps.writeError(), deps.syncHistoryButtons()
+    draftPopupsSignatureBeforeSave = documentSignature(draftBeforeSave.customPopups || []),
+    isPopupsDirty = draftPopupsSignatureBeforeSave !== baselinePopupsSignature
+  deps.editorCtx.isSaving = true
+  deps.writeError()
+  deps.syncHistoryButtons()
   try {
     // 地址框不必先失焦：保存前先本地校验，非法地址不把整份草稿发上去。
     validateGo2rtcDocument(draftBeforeSave)
@@ -947,9 +950,8 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
       if (!repairedDraft) return
       draftBeforeSave = repairedDraft.document || draftBeforeSave
       draftSignatureBeforeSave = documentSignature(draftBeforeSave)
-      isPopupsDirty =
-        documentSignature(draftBeforeSave.customPopups || []) !==
-        documentSignature(deps.editorCtx.baselineDocument.customPopups || [])
+      draftPopupsSignatureBeforeSave = documentSignature(draftBeforeSave.customPopups || [])
+      isPopupsDirty = draftPopupsSignatureBeforeSave !== baselinePopupsSignature
       validateGo2rtcDocument(draftBeforeSave)
     }
     // 把这次「保存尝试」记进恢复快照（revision + 文档指纹）。刷新后若服务器 revision 正好推进一格，指纹能证明本地这份内容其实已保存成功，从而判定为 `restored` 而不是误报冲突。
@@ -981,38 +983,38 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
       isPopupsChanged = changedDuringSave,
       mergedDocument = changedDuringSave ? clone(deps.editorCtx.activeProject.document) : saveResponse.document
     reconcilePopupHistory(deps, draftBeforeSave, saveResponse.document, changedDuringSave ? mergedDocument : null)
+    const savedResponseDocumentSignature = documentSignature(saveResponse.document)
     isPopupsChanged &&
-      documentSignature(mergedDocument.customPopups || []) === documentSignature(draftBeforeSave.customPopups || []) &&
-      (mergedDocument.customPopups = clone(saveResponse.document.customPopups || [])),
-      (deps.editorCtx.activeProject = {
-        ...saveResponse,
-        document: mergedDocument,
-      }),
-      (deps.editorCtx.baselineDocument = clone(saveResponse.document)),
-      (deps.editorCtx.savedDocumentSignature = documentSignature(saveResponse.document)),
-      isPopupsChanged ||
-        (deps.panelFrameBaselineByComponentId.clear(),
-        deps.lineChartBaselineByComponentId.clear(),
-        deps.iconButtonEffectBaselineByComponentId.clear(),
-        deps.iconButtonBaselineByComponentId.clear(),
-        deps.airConditionerBaselineByComponentId.clear()),
-      deps.refreshDirtyState(deps.historyState.undo, {
-        kind: 'save',
-        popupUndo: saveResponse.popupUndo,
-        replacedDiagramFolders: saveResponse.replacedDiagramFolders,
-        beforeSavedDocument: baselineBeforeSave,
-        afterSavedDocument: clone(saveResponse.document),
-      }),
-      (deps.historyState.redo = [])
+      documentSignature(mergedDocument.customPopups || []) === draftPopupsSignatureBeforeSave &&
+      (mergedDocument.customPopups = clone(saveResponse.document.customPopups || []))
+    deps.editorCtx.activeProject = {
+      ...saveResponse,
+      document: mergedDocument,
+    }
+    deps.editorCtx.baselineDocument = clone(saveResponse.document)
+    deps.editorCtx.savedDocumentSignature = savedResponseDocumentSignature
+    isPopupsChanged ||
+      (deps.panelFrameBaselineByComponentId.clear(),
+      deps.lineChartBaselineByComponentId.clear(),
+      deps.iconButtonEffectBaselineByComponentId.clear(),
+      deps.iconButtonBaselineByComponentId.clear(),
+      deps.airConditionerBaselineByComponentId.clear())
+    deps.refreshDirtyState(deps.historyState.undo, {
+      kind: 'save',
+      popupUndo: saveResponse.popupUndo,
+      replacedDiagramFolders: saveResponse.replacedDiagramFolders,
+      beforeSavedDocument: baselineBeforeSave,
+      afterSavedDocument: clone(saveResponse.document),
+    })
+    deps.historyState.redo = []
     const currentDraftDocument = deps.editorCtx.projects.find(
       (historyStepDirection: any) => historyStepDirection.id === deps.editorCtx.activeProject.projectId,
     )
     currentDraftDocument && (currentDraftDocument.name = deps.editorCtx.activeProject.document.name)
     const validComponentIds = deps.projectSelectElement.selectedOptions[0]
-    validComponentIds && (validComponentIds.textContent = deps.editorCtx.activeProject.document.name),
-      deps.loadNavigationIconOptions(deps.projectSelectElement),
-      documentSignature(deps.editorCtx.activeProject.document) !== savedProjectSummary &&
-        deps.renderEditorWorkspace(deps.pageSelectElement.value)
+    validComponentIds && (validComponentIds.textContent = deps.editorCtx.activeProject.document.name)
+    deps.loadNavigationIconOptions(deps.projectSelectElement)
+    changedDuringSave && deps.renderEditorWorkspace(deps.pageSelectElement.value)
     // 保存期间的新编辑仍留在本地（mergedDocument 与回显不同）：明确告诉用户这批改动**还没存**，否则「看到『已保存』提示 + 内容也是新的」会让人以为全部落库，关掉页面就丢。
     changedDuringSave && shellNotify('已保存到点击保存时的内容；保存期间的新修改尚未保存，请再保存一次。', 'warning')
     void renewDraftPreviewLease(deps, saveResponse.document)
@@ -1038,7 +1040,9 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
     }
     deps.handleOperationError(refreshAuthSession)
   } finally {
-    ;(deps.editorCtx.isSaving = false), deps.writeError(), deps.syncHistoryButtons()
+    deps.editorCtx.isSaving = false
+    deps.writeError()
+    deps.syncHistoryButtons()
   }
 }
 
@@ -1134,13 +1138,13 @@ export async function entityLoadError(deps: WorkspaceHistoryDeps, syncHaConnecti
       resetHistoryState(deps)
       return
     }
-    ;(deps.historyState.busy = true),
-      deps.syncHistoryButtons(),
-      deps.panelFrameBaselineByComponentId.clear(),
-      deps.lineChartBaselineByComponentId.clear(),
-      deps.iconButtonEffectBaselineByComponentId.clear(),
-      deps.iconButtonBaselineByComponentId.clear(),
-      deps.airConditionerBaselineByComponentId.clear()
+    deps.historyState.busy = true
+    deps.syncHistoryButtons()
+    deps.panelFrameBaselineByComponentId.clear()
+    deps.lineChartBaselineByComponentId.clear()
+    deps.iconButtonEffectBaselineByComponentId.clear()
+    deps.iconButtonBaselineByComponentId.clear()
+    deps.airConditionerBaselineByComponentId.clear()
     try {
       if (pop.kind === 'save') {
         if (!(await deps.loadHaConnection(pop, syncHaConnectionUi))) {
@@ -1219,21 +1223,21 @@ export async function syncAspectLockButton(deps: WorkspaceHistoryDeps) {
     areas: 0,
   }
   if (!isAspectLockActive.configured) {
-    ;(deps.editorCtx.lastConnectedSignature = null),
-      (deps.editorCtx.isAreEntitiesLoaded = false),
-      (deps.editorCtx.entities.length ||
-        deps.editorCtx.devices.length ||
-        Object.keys(deps.editorCtx.entityResourcesByDeviceId).length) &&
-        ((deps.editorCtx.entities = []),
-        (deps.editorCtx.devices = []),
-        (deps.editorCtx.deviceNamesByDeviceId = new Map()),
-        (deps.editorCtx.entityResourcesByDeviceId = {}),
-        deps.editorCtx.editorRenderer?.setEntityCatalog([], {}, []),
-        deps.editorCtx.dashboardPreviewRenderer?.setEntityCatalog([], {}, []),
-        deps.syncPopupEntityInputs(),
-        deps.interaction3dEntryActive() ||
-          document.activeElement?.closest?.('.inspector-form') ||
-          deps.coverMotorButtonElement())
+    deps.editorCtx.lastConnectedSignature = null
+    deps.editorCtx.isAreEntitiesLoaded = false
+    ;(deps.editorCtx.entities.length ||
+      deps.editorCtx.devices.length ||
+      Object.keys(deps.editorCtx.entityResourcesByDeviceId).length) &&
+      ((deps.editorCtx.entities = []),
+      (deps.editorCtx.devices = []),
+      (deps.editorCtx.deviceNamesByDeviceId = new Map()),
+      (deps.editorCtx.entityResourcesByDeviceId = {}),
+      deps.editorCtx.editorRenderer?.setEntityCatalog([], {}, []),
+      deps.editorCtx.dashboardPreviewRenderer?.setEntityCatalog([], {}, []),
+      deps.syncPopupEntityInputs(),
+      deps.interaction3dEntryActive() ||
+        document.activeElement?.closest?.('.inspector-form') ||
+        deps.coverMotorButtonElement())
     return
   }
   const stringify = JSON.stringify([

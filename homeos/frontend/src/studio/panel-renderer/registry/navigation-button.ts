@@ -1,6 +1,6 @@
-import { clampNumberWithFallback, normalizeCssColor, resolveMdiIconUrl } from './sync-family'
+import { clampNumberWithFallback, normalizeCssColor, resolveMdiIconUrl } from './contracts'
 import { navigationButtonIsActive, createNavigationEffectsSvg } from './navigation-effects'
-import { navigationContentUnitPx } from './sync-family'
+import { navigationContentUnitPx } from './contracts'
 import { isEntityComponentActive } from './cover-climate-state'
 import { componentStaticKey, setCssVariableIfChanged, toggleClassIfChanged } from './patch-dom'
 
@@ -269,15 +269,12 @@ export function navigationComponentRenderer(navigationButtonComponent: any, navi
     const navigationIconUrl = resolveMdiIconUrl(navigationButtonProperties.icon || 'mdi:home-lightbulb-outline')
     if (navigationIconUrl) {
       const navigationIconElement = document.createElement('i')
-      ;(navigationIconElement.className = 'hb-navigation-icon'),
-        navigationIconElement.setAttribute('aria-hidden', 'true'),
-        (navigationIconElement.style.backgroundColor = normalizeCssColor(
-          navigationButtonProperties.iconColor,
-          '#e9edf0',
-        )),
-        navigationIconElement.style.setProperty('mask-image', 'url("' + navigationIconUrl + '")'),
-        navigationIconElement.style.setProperty('-webkit-mask-image', 'url("' + navigationIconUrl + '")'),
-        navigationButtonElement.append(navigationIconElement)
+      navigationIconElement.className = 'hb-navigation-icon'
+      navigationIconElement.setAttribute('aria-hidden', 'true')
+      navigationIconElement.style.backgroundColor = normalizeCssColor(navigationButtonProperties.iconColor, '#e9edf0')
+      navigationIconElement.style.setProperty('mask-image', 'url("' + navigationIconUrl + '")')
+      navigationIconElement.style.setProperty('-webkit-mask-image', 'url("' + navigationIconUrl + '")')
+      navigationButtonElement.append(navigationIconElement)
     }
   }
   const navigationTextElement = document.createElement('span')
@@ -285,21 +282,21 @@ export function navigationComponentRenderer(navigationButtonComponent: any, navi
     ((navigationTextElement.className = 'hb-navigation-text'), navigationButtonProperties.mainTextVisible !== false)
   ) {
     const navigationMainTextElement = document.createElement('strong')
-    ;(navigationMainTextElement.textContent = navigationButtonProperties.mainText || '页面导航'),
-      (navigationMainTextElement.style.color = mainTextColor),
-      (navigationMainTextElement.style.webkitTextStrokeColor = mainTextColor),
-      (navigationMainTextElement.style.webkitTextStrokeWidth =
-        clampNumberWithFallback(navigationButtonProperties.mainWeight, 0, 3, 0) * contentUnitScale + 'px'),
-      navigationTextElement.append(navigationMainTextElement)
+    navigationMainTextElement.textContent = navigationButtonProperties.mainText || '页面导航'
+    navigationMainTextElement.style.color = mainTextColor
+    navigationMainTextElement.style.webkitTextStrokeColor = mainTextColor
+    navigationMainTextElement.style.webkitTextStrokeWidth =
+      clampNumberWithFallback(navigationButtonProperties.mainWeight, 0, 3, 0) * contentUnitScale + 'px'
+    navigationTextElement.append(navigationMainTextElement)
   }
   if (navigationButtonProperties.secondaryTextVisible !== false) {
     const navigationSecondaryTextElement = document.createElement('small')
-    ;(navigationSecondaryTextElement.textContent = navigationButtonProperties.secondaryText || 'NAVIGATION'),
-      (navigationSecondaryTextElement.style.color = secondaryTextColor),
-      (navigationSecondaryTextElement.style.webkitTextStrokeColor = secondaryTextColor),
-      (navigationSecondaryTextElement.style.webkitTextStrokeWidth =
-        clampNumberWithFallback(navigationButtonProperties.secondaryWeight, 0, 3, 0) * contentUnitScale + 'px'),
-      navigationTextElement.append(navigationSecondaryTextElement)
+    navigationSecondaryTextElement.textContent = navigationButtonProperties.secondaryText || 'NAVIGATION'
+    navigationSecondaryTextElement.style.color = secondaryTextColor
+    navigationSecondaryTextElement.style.webkitTextStrokeColor = secondaryTextColor
+    navigationSecondaryTextElement.style.webkitTextStrokeWidth =
+      clampNumberWithFallback(navigationButtonProperties.secondaryWeight, 0, 3, 0) * contentUnitScale + 'px'
+    navigationTextElement.append(navigationSecondaryTextElement)
   }
   return (
     navigationTextElement.childElementCount && navigationButtonElement.append(navigationTextElement),

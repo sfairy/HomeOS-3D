@@ -40,6 +40,8 @@ from .messages import (
     split_wecom_text,
 )
 from .reply import format_channel_reply
+from ..contracts.agent_actor import AgentActor
+from ..contracts.agent_chat import AgentChatOptions, AgentChatPort
 from ...platform.core.db.json_field import read_json_object
 from ...platform.core.db.models import WebPushSubscription
 from ...platform.core.http.errors import (
@@ -48,6 +50,7 @@ from ...platform.core.http.errors import (
     api_error,
     bad_request,
 )
+from ...platform.core.runtime.concurrency import gather_map
 from ...platform.core.runtime.config_events import subscribe as subscribe_config_updates
 
 logger = logging.getLogger("homeos.channels.providers")
@@ -419,7 +422,7 @@ class ChannelsService:
         email_service: Any,
         web_push_service: Any,
         wecom_service: Any,
-        agent_service: Any,
+        agent_service: AgentChatPort,
         channel_config: Any,
         session_factory: Any,
     ) -> None:
@@ -492,8 +495,6 @@ class ChannelsService:
         """
         if channel != "wecom":
             return None
-        from ..agent.runtime.agent_actor import AgentActor
-
         cfg = await self._channel_config.get_wecom_config()
         user_id = str((cfg.bound_home_os_user_id if cfg else "") or "").strip()
         if not user_id:
@@ -699,9 +700,7 @@ class ChannelsService:
         return result.get("outcome", "") if isinstance(result, dict) else getattr(result, "outcome", "")
 
     @staticmethod
-    def _build_options(actor: Any) -> Any:
-        from ..agent.runtime.service import AgentChatOptions
-
+    def _build_options(actor: Any) -> AgentChatOptions:
         return AgentChatOptions(actor=actor, entry="wecom")
 
 
@@ -1325,7 +1324,12 @@ class WebPushService:
             return {"attempted": 0, "delivered": 0}
 
         payload = self._build_push_payload(text, title)
-        results = await asyncio.gather(*(self._send_one(sub, payload) for sub in targets), return_exceptions=True)
+        results = await gather_map(
+            targets,
+            lambda sub, _index: self._send_one(sub, payload),
+            limit=16,
+            return_exceptions=True,
+        )
         delivered = sum(1 for item in results if item is True)
         return {"attempted": len(targets), "delivered": delivered}
 

@@ -44,12 +44,12 @@ export function transitionLightGroups(runtime: StudioAppRuntime, transitionGroup
       runtime.requestSceneRebuild({
         scope: 'lights',
         preserveLightCache: true,
-      }),
-    runtime.syncLightGroupList(),
-    runtime.refreshStudioUi(),
-    runtime.refreshStudioView(),
-    runtime.requestStudioRender(),
-    runtime.scheduleLightPrecompile()
+      })
+  runtime.syncLightGroupList()
+  runtime.refreshStudioUi()
+  runtime.refreshStudioView()
+  runtime.requestStudioRender()
+  runtime.scheduleLightPrecompile()
 }
 
 export function syncLightCache(runtime: StudioAppRuntime) {
@@ -74,8 +74,8 @@ export function buildLightCacheMap(runtime: StudioAppRuntime) {
       const cachedLightItemId = cacheLightObject.userData?.lightItemId
       if (!cacheLightObject.isLight || !cachedLightItemId) return
       const composedItemKey = composeItemKey(cacheLightObject.userData?.lightFloorId, cachedLightItemId)
-      lightsByItemKey.has(composedItemKey) || lightsByItemKey.set(composedItemKey, []),
-        lightsByItemKey.get(composedItemKey).push(cacheLightObject)
+      lightsByItemKey.has(composedItemKey) || lightsByItemKey.set(composedItemKey, [])
+      lightsByItemKey.get(composedItemKey).push(cacheLightObject)
     }),
     lightsByItemKey
   )
@@ -85,11 +85,13 @@ export function ensureLightCache(runtime: StudioAppRuntime, lightEntries: any) {
   let lightCacheMap = runtime.buildLightCacheMap()
   if (lightEntries.every((lightCacheEntry: any) => lightCacheMap.has(lightCacheEntry.itemKey))) return lightCacheMap
   if (runtime.isEmbeddedStage) return runtime.updateLightCache(lightEntries, lightCacheMap)
-  ;(runtime.appCtx.isResidentCacheMode = true), (runtime.appCtx.overriddenFloorIds = new Set())
+  runtime.appCtx.isResidentCacheMode = true
+  runtime.appCtx.overriddenFloorIds = new Set()
   try {
     runtime.syncLightCache()
   } finally {
-    ;(runtime.appCtx.overriddenFloorIds = null), (runtime.appCtx.isResidentCacheMode = false)
+    runtime.appCtx.overriddenFloorIds = null
+    runtime.appCtx.isResidentCacheMode = false
   }
   return ((lightCacheMap = runtime.buildLightCacheMap()), lightCacheMap)
 }
@@ -109,34 +111,35 @@ export function updateLightCache(runtime: StudioAppRuntime, incrementalLightEntr
           )
         : runtime.appCtx.sceneRootNode
       if (!floorGroup) continue
-      ;(runtime.appCtx.studioState = cacheFloor.scene), (runtime.appCtx.activeFloorId = cacheFloor.id)
+      runtime.appCtx.studioState = cacheFloor.scene
+      runtime.appCtx.activeFloorId = cacheFloor.id
       const lightCacheTargetPixelsPerMeter = runtime.getPixelsPerMeter()
       if (!lightCacheTargetPixelsPerMeter) continue
       const floorModelOrigin = sceneModelOrigin(cacheFloor.scene, cacheFloor),
         floorOriginX = isAllFloorsView ? finite(cacheFloor.originX, 0) : floorModelOrigin.x,
         floorOriginY = isAllFloorsView ? finite(cacheFloor.originY, 0) : floorModelOrigin.y,
         lightProxyGroup = new THREE.Group()
-      runtime.addLightModel(lightProxyGroup, cacheLightItem, runtime.collectLightSourceSpecs()),
-        lightProxyGroup.position.set(
-          (cacheLightItem.x - floorOriginX) / lightCacheTargetPixelsPerMeter,
-          cacheLightItem.elevation || 0,
-          (cacheLightItem.y - floorOriginY) / lightCacheTargetPixelsPerMeter,
-        ),
-        applyItemOrientation(lightProxyGroup, cacheLightItem),
-        (lightProxyGroup.userData.modelLayer = 'lights'),
-        (lightProxyGroup.userData.exportRole = 'plan'),
-        floorGroup.add(lightProxyGroup),
-        runtime.isEmbeddedStage && cacheObjectTransforms(lightProxyGroup, THREE.Object3D)
+      runtime.addLightModel(lightProxyGroup, cacheLightItem, runtime.collectLightSourceSpecs())
+      lightProxyGroup.position.set(
+        (cacheLightItem.x - floorOriginX) / lightCacheTargetPixelsPerMeter,
+        cacheLightItem.elevation || 0,
+        (cacheLightItem.y - floorOriginY) / lightCacheTargetPixelsPerMeter,
+      )
+      applyItemOrientation(lightProxyGroup, cacheLightItem)
+      lightProxyGroup.userData.modelLayer = 'lights'
+      lightProxyGroup.userData.exportRole = 'plan'
+      floorGroup.add(lightProxyGroup)
+      runtime.isEmbeddedStage && cacheObjectTransforms(lightProxyGroup, THREE.Object3D)
       const proxyLights: any = []
       lightProxyGroup.traverse((proxyLightObject: any) => {
         proxyLightObject.isLight && proxyLights.push(proxyLightObject)
-      }),
-        proxyLights.length && lightCacheTarget.set(cacheItemKey, proxyLights)
+      })
+      proxyLights.length && lightCacheTarget.set(cacheItemKey, proxyLights)
     }
   } finally {
-    ;(runtime.appCtx.studioState = sceneSnapshot),
-      (runtime.appCtx.activeFloorId = activeFloorId),
-      (runtime.appCtx.isResidentCacheMode = wasResidentCacheMode)
+    runtime.appCtx.studioState = sceneSnapshot
+    runtime.appCtx.activeFloorId = activeFloorId
+    runtime.appCtx.isResidentCacheMode = wasResidentCacheMode
   }
   return (
     runtime.setupSceneShadows(runtime.appCtx.sceneRootNode, {
@@ -149,19 +152,20 @@ export function updateLightCache(runtime: StudioAppRuntime, incrementalLightEntr
 export function showLightCacheFor(runtime: StudioAppRuntime, cacheMapSource: any, activeCacheKey = '') {
   for (const [cacheEntryKey, cacheLightObjects] of cacheMapSource) {
     const isCacheEntryActive = cacheEntryKey === activeCacheKey
-    for (const cacheTargetLight of cacheLightObjects)
-      (cacheTargetLight.visible = isCacheEntryActive),
-        applyLightOnState(cacheTargetLight, isCacheEntryActive),
-        cacheTargetLight.isSpotLight &&
-          ((cacheTargetLight.castShadow = isCacheEntryActive),
-          isCacheEntryActive &&
-            cacheTargetLight.shadow &&
-            !cacheTargetLight.shadow.map &&
-            (cacheTargetLight.shadow.needsUpdate = true))
+    for (const cacheTargetLight of cacheLightObjects) {
+      cacheTargetLight.visible = isCacheEntryActive
+      applyLightOnState(cacheTargetLight, isCacheEntryActive)
+      cacheTargetLight.isSpotLight &&
+        ((cacheTargetLight.castShadow = isCacheEntryActive),
+        isCacheEntryActive &&
+          cacheTargetLight.shadow &&
+          !cacheTargetLight.shadow.map &&
+          (cacheTargetLight.shadow.needsUpdate = true))
+    }
   }
   runtime.isEmbeddedStage ||
-    runtime.appCtx.lightPrecompileController?.syncRenderUniforms(runtime.appCtx.threeScene, runtime.appCtx.threeCamera),
-    runtime.renderStudioFrame()
+    runtime.appCtx.lightPrecompileController?.syncRenderUniforms(runtime.appCtx.threeScene, runtime.appCtx.threeCamera)
+  runtime.renderStudioFrame()
 }
 
 export function collectActiveLightGroupKeys(runtime: StudioAppRuntime) {
@@ -180,14 +184,15 @@ export function showCachedLights(runtime: StudioAppRuntime, cacheMapForDisplay: 
   const lightGroupKeys = runtime.collectActiveLightGroupKeys()
   for (const [displayCacheKey, displayLightObjects] of cacheMapForDisplay) {
     const isDisplayEntryActive = lightGroupKeys.has(displayCacheKey)
-    for (const displayLightObject of displayLightObjects)
-      (displayLightObject.visible = isDisplayEntryActive),
-        applyLightOnState(displayLightObject, isDisplayEntryActive),
-        displayLightObject.isSpotLight && (displayLightObject.castShadow = false)
+    for (const displayLightObject of displayLightObjects) {
+      displayLightObject.visible = isDisplayEntryActive
+      applyLightOnState(displayLightObject, isDisplayEntryActive)
+      displayLightObject.isSpotLight && (displayLightObject.castShadow = false)
+    }
   }
   runtime.isEmbeddedStage ||
-    runtime.appCtx.lightPrecompileController?.syncRenderUniforms(runtime.appCtx.threeScene, runtime.appCtx.threeCamera),
-    runtime.renderStudioFrame()
+    runtime.appCtx.lightPrecompileController?.syncRenderUniforms(runtime.appCtx.threeScene, runtime.appCtx.threeCamera)
+  runtime.renderStudioFrame()
 }
 
 export function captureLightSnapshot(runtime: StudioAppRuntime) {
@@ -198,9 +203,9 @@ export function captureLightSnapshot(runtime: StudioAppRuntime) {
     (window.clearTimeout(runtime.appCtx.previewShieldTimeoutId),
     (runtime.appCtx.previewShieldTimeoutId = null),
     (runtime.previewRenderShieldElement.style.transition = 'none'),
-    (runtime.previewRenderShieldElement.style.opacity = '1')),
-    (runtime.previewRenderShieldElement.width = canvasElement.width),
-    (runtime.previewRenderShieldElement.height = canvasElement.height)
+    (runtime.previewRenderShieldElement.style.opacity = '1'))
+  runtime.previewRenderShieldElement.width = canvasElement.width
+  runtime.previewRenderShieldElement.height = canvasElement.height
   const compositeSurfacePainter = runtime.previewRenderShieldElement.getContext('2d')
   compositeSurfacePainter &&
     ((compositeSurfacePainter.globalCompositeOperation = 'source-over'),
@@ -236,18 +241,18 @@ export function restorePreviewAfterFade(runtime: StudioAppRuntime, { smooth: isS
         (runtime.appCtx.previewShieldTimeoutId = null),
         isSmoothRestore && !runtime.previewRenderShieldElement.hidden)
       ) {
-        ;(runtime.previewRenderShieldElement.style.transition = 'opacity 180ms ease-out'),
-          (runtime.previewRenderShieldElement.style.opacity = '0'),
-          (runtime.appCtx.previewShieldTimeoutId = window.setTimeout(() => {
-            ;(runtime.appCtx.previewShieldTimeoutId = null),
-              (runtime.previewRenderShieldElement.hidden = true),
-              (runtime.previewRenderShieldElement.style.transition = 'none'),
-              (runtime.previewRenderShieldElement.style.opacity = '1')
-          }, 180))
+        runtime.previewRenderShieldElement.style.transition = 'opacity 180ms ease-out'
+        runtime.previewRenderShieldElement.style.opacity = '0'
+        runtime.appCtx.previewShieldTimeoutId = window.setTimeout(() => {
+          ;(runtime.appCtx.previewShieldTimeoutId = null),
+            (runtime.previewRenderShieldElement.hidden = true),
+            (runtime.previewRenderShieldElement.style.transition = 'none'),
+            (runtime.previewRenderShieldElement.style.opacity = '1')
+        }, 180)
         return
       }
-      ;(runtime.previewRenderShieldElement.style.transition = 'none'),
-        (runtime.previewRenderShieldElement.style.opacity = '1')
+      runtime.previewRenderShieldElement.style.transition = 'none'
+      runtime.previewRenderShieldElement.style.opacity = '1'
     }
     runtime.previewRenderShieldElement.hidden = true
   }

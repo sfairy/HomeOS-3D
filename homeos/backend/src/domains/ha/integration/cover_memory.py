@@ -28,6 +28,7 @@ import hashlib
 import json
 import logging
 import math
+import threading
 import time
 from collections.abc import Callable, Iterable
 from copy import deepcopy
@@ -173,8 +174,12 @@ class CoverMemory:
         self.entries: dict[str, dict[str, Any]] = {}
         self.generation = object()
         self._timer: asyncio.TimerHandle | None = None
-        self._write_lock = asyncio.Lock()
+        self._flush_task: asyncio.Task | None = None
+        self._write_lock = threading.RLock()
+        self._state_lock = threading.RLock()
         self._dirty = False
+        self._revision = 0
+        self._snapshot_cache: dict[tuple[int, str | None], dict[str, Any]] = {}
         self._tokens: dict[str, dict[str, Any]] = {}
         self._sequence = 0
         #: 已报过、尚未恢复的失败码（同一故障只记一次，避免磁盘坏掉时刷屏）。
@@ -190,12 +195,18 @@ class CoverMemory:
         now = self.now
         credential = self.credential
         event_log = self.event_log
+        if self._timer is not None:
+            self._timer.cancel()
+            self._timer = None
+        if self._flush_task is not None and not self._flush_task.done():
+            self._flush_task.cancel()
         self.__init__(path, now=now, credential=credential, event_log=event_log)
 
     def invalidate_requests(self) -> None:
         """作废在途读取与估算（保留已确认的历史）。"""
-        self.generation = object()
-        self._tokens.clear()
+        with self._state_lock:
+            self.generation = object()
+            self._tokens.clear()
 
     # 诊断
 
@@ -292,19 +303,30 @@ class CoverMemory:
         self.activate_scope(self.connection_scope(connection))
 
     def activate_scope(self, scope: str) -> None:
-        if scope == self.scope and self.entries:
-            return
-        if scope != self.scope:
-            # 换作用域＝换了一套凭据：在途读取必须作废，否则旧凭据的结果会写进新作用域。
-            self.invalidate_requests()
-        self.scope = scope
-        self.entries = {}
-        self._tokens = {}
-        self._last_completed_sequence = {}
-        if not scope:
-            return
-        self._recovered(self.IDENTITY_FAILED, "Home Assistant 身份已恢复，位置记忆可以继续使用。")
-        self._load()
+        with self._state_lock:
+            if scope == self.scope and self.entries:
+                return
+            if scope != self.scope:
+                # 换作用域＝换了一套凭据：在途读取必须作废，否则旧凭据的结果会写进新作用域。
+                self.invalidate_requests()
+                if self._timer is not None:
+                    self._timer.cancel()
+                    self._timer = None
+                self._dirty = False
+            self.scope = scope
+            self.entries = {}
+            self._tokens = {}
+            self._last_completed_sequence = {}
+            self._touch_revision()
+            if not scope:
+                return
+            self._recovered(self.IDENTITY_FAILED, "Home Assistant 身份已恢复，位置记忆可以继续使用。")
+            self._load()
+
+    def _touch_revision(self) -> None:
+        """内容/作用域变化时递增版本并作废旧快照缓存（调用方持有 ``_state_lock``）。"""
+        self._revision += 1
+        self._snapshot_cache.clear()
 
     def _load(self) -> None:
         try:
@@ -328,10 +350,12 @@ class CoverMemory:
         entries = payload.get("entries")
         if not isinstance(entries, dict):
             return
-        self.entries = {
-            key: value for key, value in entries.items() if isinstance(key, str) and isinstance(value, dict)
-        }
-        self._prune()
+        with self._state_lock:
+            self.entries = {
+                key: value for key, value in entries.items() if isinstance(key, str) and isinstance(value, dict)
+            }
+            self._prune()
+            self._touch_revision()
 
     # 写入节流
 
@@ -347,7 +371,9 @@ class CoverMemory:
             self.entries.pop(key, None)
 
     def _changed(self) -> None:
-        self._dirty = True
+        with self._state_lock:
+            self._dirty = True
+            self._touch_revision()
         self._schedule_write()
 
     def _schedule_write(self) -> None:
@@ -360,34 +386,67 @@ class CoverMemory:
             self.flush()
             return
         generation = self.generation
-        self._timer = loop.call_later(WRITE_DELAY_SECONDS, lambda: asyncio.ensure_future(self._flush_once(generation)))
+        self._timer = loop.call_later(WRITE_DELAY_SECONDS, self._spawn_flush, generation)
+
+    def _spawn_flush(self, generation: object) -> None:
+        self._timer = None
+        if generation is not self.generation or not self._dirty:
+            return
+        # 保存强引用，避免 asyncio 只保留弱引用时任务被提前回收；重入时等上一轮写完再排期。
+        if self._flush_task is not None and not self._flush_task.done():
+            try:
+                loop = asyncio.get_running_loop()
+            except RuntimeError:
+                return
+            self._timer = loop.call_later(WRITE_DELAY_SECONDS, self._spawn_flush, generation)
+            return
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            self.flush()
+            return
+        task = loop.create_task(self._flush_once(generation))
+        self._flush_task = task
+        task.add_done_callback(self._on_flush_done)
+
+    def _on_flush_done(self, task: asyncio.Task) -> None:
+        if self._flush_task is task:
+            self._flush_task = None
+        if task.cancelled():
+            return
+        error = task.exception()
+        if error is not None:
+            LOGGER.error("窗帘姿态历史后台写回异常：%s", self.path, exc_info=error)
 
     async def _flush_once(self, generation: object) -> None:
         if generation is not self.generation:
             return
-        self._timer = None
         if not self._dirty:
             return
         self._dirty = False
-        await self._write()
+        try:
+            await self._write()
+        except Exception:
+            self._dirty = True
+            raise
 
     def flush(self) -> None:
         """立即落盘（同步版本，供关闭 / 备份前调用）。"""
         if self._timer is not None:
             self._timer.cancel()
             self._timer = None
-        if not self._dirty:
-            return
-        self._dirty = False
-        payload = self._payload()
+        with self._state_lock:
+            if not self._dirty:
+                return
+            self._dirty = False
+            payload = self._payload()
         try:
-            ensure_private_dir(self.path.parent)
-            atomic_write_text(
-                self.path,
-                json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
-            )
+            with self._write_lock:
+                self._write_sync(payload)
             self._recovered(self.WRITE_FAILED, "窗帘位置记忆存储已恢复，已保存当前记忆。")
         except OSError as error:
+            with self._state_lock:
+                self._dirty = True
             LOGGER.warning("窗帘姿态历史写入失败（忽略，不影响控制）：%s", self.path, exc_info=True)
             self._diagnostic(
                 self.WRITE_FAILED,
@@ -397,39 +456,54 @@ class CoverMemory:
                 "检查数据目录写入权限和剩余空间；重启前请先恢复存储，否则本次记忆可能丢失。",
             )
 
-    async def _write(self) -> None:
-        async with self._write_lock:
-            payload = self._payload()
+    async def aclose(self) -> None:
+        """关闭时取消待执行任务并等待在途写入结束，避免后台任务悬挂。"""
+        if self._timer is not None:
+            self._timer.cancel()
+            self._timer = None
+        task = self._flush_task
+        if task is not None and not task.done():
+            task.cancel()
             try:
-                await asyncio.to_thread(
-                    self._write_sync,
-                    payload,
-                )
-            except OSError as error:
-                LOGGER.warning("窗帘姿态历史写入失败（忽略，不影响控制）：%s", self.path, exc_info=True)
-                self._diagnostic(
-                    self.WRITE_FAILED,
-                    "warning",
-                    "窗帘位置记忆保存失败，本次变化仍保留在内存中。",
-                    error,
-                    "检查数据目录写入权限和剩余空间；重启前请先恢复存储，否则本次记忆可能丢失。",
-                )
-                return
-            self._recovered(self.WRITE_FAILED, "窗帘位置记忆存储已恢复，已保存当前记忆。")
+                await task
+            except (asyncio.CancelledError, Exception):
+                pass
+        self._flush_task = None
+        await asyncio.to_thread(self.flush)
 
-    def _write_sync(self, payload: dict) -> None:
-        ensure_private_dir(self.path.parent)
-        atomic_write_text(
-            self.path,
-            json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
-        )
+    async def _write(self) -> None:
+        try:
+            await asyncio.to_thread(self._write_sync)
+        except OSError as error:
+            LOGGER.warning("窗帘姿态历史写入失败（忽略，不影响控制）：%s", self.path, exc_info=True)
+            self._diagnostic(
+                self.WRITE_FAILED,
+                "warning",
+                "窗帘位置记忆保存失败，本次变化仍保留在内存中。",
+                error,
+                "检查数据目录写入权限和剩余空间；重启前请先恢复存储，否则本次记忆可能丢失。",
+            )
+            return
+        self._recovered(self.WRITE_FAILED, "窗帘位置记忆存储已恢复，已保存当前记忆。")
+
+    def _write_sync(self, payload: dict | None = None) -> None:
+        with self._write_lock:
+            if payload is None:
+                with self._state_lock:
+                    payload = self._payload()
+            ensure_private_dir(self.path.parent)
+            atomic_write_text(
+                self.path,
+                json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+            )
 
     def _payload(self) -> dict[str, Any]:
-        return {
-            "version": FILE_VERSION,
-            "scope": self.scope,
-            "entries": self.entries,
-        }
+        with self._state_lock:
+            return {
+                "version": FILE_VERSION,
+                "scope": self.scope,
+                "entries": self.entries,
+            }
 
     # 观察与指令
 
@@ -437,6 +511,10 @@ class CoverMemory:
         """记录一次实体状态（HA 推送 / 轮询都会走这里）。"""
         if not isinstance(state, dict):
             return
+        with self._state_lock:
+            self._observe_locked(entity_id, state, axis=axis)
+
+    def _observe_locked(self, entity_id: str, state: dict, *, axis: str = "rail") -> None:
         attributes = state.get("attributes") or {}
         if not isinstance(attributes, dict):
             attributes = {}
@@ -508,44 +586,58 @@ class CoverMemory:
         if self.scope and source is not None and source != self.scope:
             return []
         changed: list[str] = []
-        for state in states:
-            if not isinstance(state, dict):
-                continue
-            entity_id = str(state.get("entityId") or "")
-            if not entity_id.startswith("cover."):
-                continue
-            entry = self.entries.get(entity_id)
-            axis = entry.get("identity") if isinstance(entry, dict) else None
-            before = deepcopy(entry) if isinstance(entry, dict) else None
-            self.observe(entity_id, state, axis=str(axis or "rail"))
-            if self.entries.get(entity_id) != before:
-                changed.append(entity_id)
+        with self._state_lock:
+            for state in states:
+                if not isinstance(state, dict):
+                    continue
+                entity_id = str(state.get("entityId") or "")
+                if not entity_id.startswith("cover."):
+                    continue
+                entry = self.entries.get(entity_id)
+                axis = entry.get("identity") if isinstance(entry, dict) else None
+                before = deepcopy(entry) if isinstance(entry, dict) else None
+                self._observe_locked(entity_id, state, axis=str(axis or "rail"))
+                if self.entries.get(entity_id) != before:
+                    changed.append(entity_id)
         return changed
 
     def identify(self, entity_id: str, axis: str) -> dict[str, Any] | None:
         """取某实体在某条记忆轴上的历史条目。"""
-        entry = self.entries.get(entity_id)
-        if not isinstance(entry, dict) or entry.get("identity") != axis:
-            return None
-        return deepcopy(entry)
+        with self._state_lock:
+            entry = self.entries.get(entity_id)
+            if not isinstance(entry, dict) or entry.get("identity") != axis:
+                return None
+            return deepcopy(entry)
 
     def snapshot(self, axis: str | None = None) -> dict[str, Any]:
-        """给 ``GET /cover-memory`` 用的只读快照。"""
-        entries = {
-            key: deepcopy(value) for key, value in self.entries.items() if axis is None or value.get("identity") == axis
-        }
-        return {"version": FILE_VERSION, "scope": self.scope, "entries": entries}
+        """给 ``GET /cover-memory`` 用的只读快照；按内容 revision 缓存，避免每次请求全量深拷贝。"""
+        with self._state_lock:
+            key = (self._revision, axis)
+            cached = self._snapshot_cache.get(key)
+            if cached is not None:
+                return cached
+            entries = {
+                entity_id: deepcopy(value)
+                for entity_id, value in self.entries.items()
+                if axis is None or value.get("identity") == axis
+            }
+            snapshot = {"version": FILE_VERSION, "scope": self.scope, "entries": entries}
+            if len(self._snapshot_cache) >= 8:
+                self._snapshot_cache.clear()
+            self._snapshot_cache[key] = snapshot
+            return snapshot
 
     def begin(self, token: str, entity_id: str, *, target: float | None, axis: str = "rail") -> None:
         """登记一次下发（在**网络 I/O 之前**），保证失败时能回滚顺序。"""
-        self._sequence += 1
-        self._tokens[token] = {
-            "entityId": entity_id,
-            "axis": axis,
-            "target": target,
-            "at": self.now(),
-            "sequence": self._sequence,
-        }
+        with self._state_lock:
+            self._sequence += 1
+            self._tokens[token] = {
+                "entityId": entity_id,
+                "axis": axis,
+                "target": target,
+                "at": self.now(),
+                "sequence": self._sequence,
+            }
 
     def complete(self, token: str, *, ok: bool) -> None:
         """下发结束后决定是否把这次目标写进历史。
@@ -553,35 +645,36 @@ class CoverMemory:
         只有成功才写：失败的指令若也记下目标，动画会朝着一个**没发生**的位移跑，
         用户看到的画面与设备真实状态相反。
         """
-        record = self._tokens.pop(token, None)
-        if record is None:
-            return
-        entity_id = record["entityId"]
-        completed_sequence = int(record.get("sequence") or 0)
-        # 同一实体两次下发并发时，完成顺序可能与发起顺序相反（后发的先返回）。若按完成顺序追加，动画会朝「先发的那次目标」跑，而设备实际停在「后发的那次」上。
-        if completed_sequence < int(self._last_completed_sequence.get(entity_id) or 0):
-            return
-        self._last_completed_sequence[entity_id] = max(
-            completed_sequence, int(self._last_completed_sequence.get(entity_id) or 0)
-        )
-        if not ok:
-            return
-        entry = self.entries.get(entity_id) or {}
-        previous = entry.get("open")
-        estimate = sample(
-            {"position": previous, "target": record["target"], "duration": entry.get("duration")},
-            self.now(),
-        )
-        entry.update(
-            {
-                "entityId": entity_id,
-                "identity": record["axis"],
-                "reportAt": self.now() * 1000,
-            }
-        )
-        if estimate is not None:
-            entry.setdefault("estimates", []).append(estimate)
-            entry["estimates"] = entry["estimates"][-8:]
-        self.entries[entity_id] = entry
-        self._prune()
-        self._changed()
+        with self._state_lock:
+            record = self._tokens.pop(token, None)
+            if record is None:
+                return
+            entity_id = record["entityId"]
+            completed_sequence = int(record.get("sequence") or 0)
+            # 同一实体两次下发并发时，完成顺序可能与发起顺序相反（后发的先返回）。若按完成顺序追加，动画会朝「先发的那次目标」跑，而设备实际停在「后发的那次」上。
+            if completed_sequence < int(self._last_completed_sequence.get(entity_id) or 0):
+                return
+            self._last_completed_sequence[entity_id] = max(
+                completed_sequence, int(self._last_completed_sequence.get(entity_id) or 0)
+            )
+            if not ok:
+                return
+            entry = self.entries.get(entity_id) or {}
+            previous = entry.get("open")
+            estimate = sample(
+                {"position": previous, "target": record["target"], "duration": entry.get("duration")},
+                self.now(),
+            )
+            entry.update(
+                {
+                    "entityId": entity_id,
+                    "identity": record["axis"],
+                    "reportAt": self.now() * 1000,
+                }
+            )
+            if estimate is not None:
+                entry.setdefault("estimates", []).append(estimate)
+                entry["estimates"] = entry["estimates"][-8:]
+            self.entries[entity_id] = entry
+            self._prune()
+            self._changed()

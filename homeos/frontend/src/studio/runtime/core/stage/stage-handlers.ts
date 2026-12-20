@@ -135,7 +135,8 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
   function syncPanelExtras(panelItem: any, bodyElement: HTMLElement | null) {
     if (panelExtrasBody !== bodyElement || !panelItem?.extraControls?.length) {
       panelExtras?.dispose?.()
-      ;(panelExtras = null), (panelExtrasBody = null)
+      panelExtras = null
+      panelExtrasBody = null
     }
     if (!bodyElement || !panelItem?.extraControls?.length) return
     panelExtrasBody = bodyElement
@@ -208,15 +209,15 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
         'is-nas-panel',
         'is-television-panel',
         'has-light-controls',
-      ),
-        host.lightPanelSection.setAttribute('aria-label', '门'),
-        host.lockPanel.update({
-          item: panelItem,
-          states: host.deviceStates,
-          editing: host.isEditing || !host.isControlReady || !panelItem.modelAvailable,
-          numberFormats: host.numberFormats,
-          catalogContext: catalogContext(),
-        })
+      )
+      host.lightPanelSection.setAttribute('aria-label', '门')
+      host.lockPanel.update({
+        item: panelItem,
+        states: host.deviceStates,
+        editing: host.isEditing || !host.isControlReady || !panelItem.modelAvailable,
+        numberFormats: host.numberFormats,
+        catalogContext: catalogContext(),
+      })
       return
     }
     const isCurtainGroupKind = panelItem?.isCurtainGroup === true
@@ -230,7 +231,8 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
       !isCurtainGroupKind && typeof host.coverGroupPanel < 'u' && host.coverGroupPanel.deactivate(),
       ['vacuum', 'presence', 'camera'].includes(panelItem?.deviceKind))
     ) {
-      host.lightPanelSection.classList.remove('is-open'), host.lightPanelSection.setAttribute('inert', '')
+      host.lightPanelSection.classList.remove('is-open')
+      host.lightPanelSection.setAttribute('inert', '')
       return
     }
     const isGenericDevice = isGenericDeviceKind(panelItem?.deviceKind)
@@ -256,63 +258,63 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
       host.lightPanelSection.classList.toggle('is-television-panel', isTelevisionDevice || isSpeakerDevice),
       isNasDevice || isTelevisionDevice || isSpeakerDevice || isGenericDevice)
     ) {
-      host.lightPanelSection.classList.remove('is-cover-panel', 'is-climate-panel', 'has-light-controls', 'has-error'),
-        host.lightPanelSection.classList.toggle('is-climate-panel', isGenericDevice),
-        host.lightPanelSection.setAttribute(
-          'aria-label',
-          isGenericDevice
-            ? (panelItem.deviceLabel || genericDeviceProfile(panelItem.deviceKind)?.label || '设备') + '控制'
-            : isSpeakerDevice
-              ? '智能音响控制'
-              : isTelevisionDevice
-                ? mediaLabel + '状态'
-                : 'NAS 状态',
-        ),
-        panelItem.clickAction === 'focus' &&
-          !host.isEditing &&
-          (host.lightPanelSection.classList.remove('is-open'), host.lightPanelSection.setAttribute('inert', '')),
-        (host.climatePanel.root.hidden =
-          host.coverPanel.root.hidden =
-          host.lightPanelHeader.hidden =
-          host.lightControlsElement.hidden =
-          host.controlErrorElement.hidden =
-            true),
-        isSpeakerDevice
+      host.lightPanelSection.classList.remove('is-cover-panel', 'is-climate-panel', 'has-light-controls', 'has-error')
+      host.lightPanelSection.classList.toggle('is-climate-panel', isGenericDevice)
+      host.lightPanelSection.setAttribute(
+        'aria-label',
+        isGenericDevice
+          ? (panelItem.deviceLabel || genericDeviceProfile(panelItem.deviceKind)?.label || '设备') + '控制'
+          : isSpeakerDevice
+            ? '智能音响控制'
+            : isTelevisionDevice
+              ? mediaLabel + '状态'
+              : 'NAS 状态',
+      )
+      panelItem.clickAction === 'focus' &&
+        !host.isEditing &&
+        (host.lightPanelSection.classList.remove('is-open'), host.lightPanelSection.setAttribute('inert', ''))
+      host.climatePanel.root.hidden =
+        host.coverPanel.root.hidden =
+        host.lightPanelHeader.hidden =
+        host.lightControlsElement.hidden =
+        host.controlErrorElement.hidden =
+          true
+      isSpeakerDevice
+        ? (host.isEditing || panelItem.clickAction !== 'focus') &&
+          host.lightPanelSection.classList.contains('is-open') &&
+          host.speakerPanel.update({
+            item: panelItem,
+            states: host.deviceStates,
+            editing: host.isEditing || !host.isControlReady || !panelItem.modelAvailable,
+            numberFormats: host.numberFormats,
+            catalogContext: catalogContext(),
+          })
+        : isTelevisionDevice
           ? (host.isEditing || panelItem.clickAction !== 'focus') &&
             host.lightPanelSection.classList.contains('is-open') &&
-            host.speakerPanel.update({
+            host.televisionPanel.update({
               item: panelItem,
               states: host.deviceStates,
-              editing: host.isEditing || !host.isControlReady || !panelItem.modelAvailable,
+              editing: host.isEditing || !host.isControlReady,
               numberFormats: host.numberFormats,
               catalogContext: catalogContext(),
             })
-          : isTelevisionDevice
-            ? (host.isEditing || panelItem.clickAction !== 'focus') &&
-              host.lightPanelSection.classList.contains('is-open') &&
-              host.televisionPanel.update({
+          : isGenericDevice && typeof host.devicePanel < 'u'
+            ? host.devicePanel.update({
                 item: panelItem,
                 states: host.deviceStates,
-                editing: host.isEditing || !host.isControlReady,
+                // 详情面板与 3D 指示灯共用同一份迟滞记忆，数值规则落在恢复区间时不会一边亮一边未知。
+                statusResult: host.readDeviceStatus?.(panelItem, host.deviceStates),
+                editing: host.isEditing || !host.isControlReady || !panelItem.modelAvailable,
                 numberFormats: host.numberFormats,
                 catalogContext: catalogContext(),
               })
-            : isGenericDevice && typeof host.devicePanel < 'u'
-              ? host.devicePanel.update({
-                  item: panelItem,
-                  states: host.deviceStates,
-                  // 详情面板与 3D 指示灯共用同一份迟滞记忆，数值规则落在恢复区间时不会一边亮一边未知。
-                  statusResult: host.readDeviceStatus?.(panelItem, host.deviceStates),
-                  editing: host.isEditing || !host.isControlReady || !panelItem.modelAvailable,
-                  numberFormats: host.numberFormats,
-                  catalogContext: catalogContext(),
-                })
-              : host.nasPanel.update({
-                  item: panelItem,
-                  states: host.deviceStates,
-                  numberFormats: host.numberFormats,
-                  catalogContext: catalogContext(),
-                })
+            : host.nasPanel.update({
+                item: panelItem,
+                states: host.deviceStates,
+                numberFormats: host.numberFormats,
+                catalogContext: catalogContext(),
+              })
       return
     }
     const isCoverDevice = panelItem?.deviceKind === 'cover',
@@ -421,16 +423,16 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
     if (isClimateDevice) {
       host.lightPanelSection.classList.remove('has-light-controls', 'has-error')
       const climateState = climateStateImpl(panelItem.entityId, (host.deviceStates as any)[panelItem.entityId])
-      panelItem.modelAvailable || (climateState.available = false),
-        host.climatePanel.update({
-          item: panelItem,
-          state: climateState,
-          states: host.deviceStates,
-          editing: host.isEditing || !host.isControlReady || !panelItem.modelAvailable,
-          error: panelItem.modelAvailable ? '' : '设备模型已移除，请重新配置。',
-          numberFormats: host.numberFormats,
-          catalogContext: catalogContext(),
-        })
+      panelItem.modelAvailable || (climateState.available = false)
+      host.climatePanel.update({
+        item: panelItem,
+        state: climateState,
+        states: host.deviceStates,
+        editing: host.isEditing || !host.isControlReady || !panelItem.modelAvailable,
+        error: panelItem.modelAvailable ? '' : '设备模型已移除，请重新配置。',
+        numberFormats: host.numberFormats,
+        catalogContext: catalogContext(),
+      })
       return
     }
     if (isLightCombinationPanel) {
@@ -443,26 +445,26 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
       return
     }
     const panelLightState = host.resolveLightState(panelItem)
-    ;(host.lightTitleElement.textContent = panelItem.label || panelLightState.name),
-      (host.deviceStatusElement.textContent = panelItem.entityId
-        ? panelLightState.available
-          ? panelLightState.on
-            ? '已开启'
-            : '已关闭'
-          : '设备不可用'
-        : '尚未绑定设备'),
-      (host.lightTitleElement.title = host.lightTitleElement.textContent),
-      (host.controlErrorElement.title = host.controlErrorElement.textContent),
-      host.updateLampButton(panelLightState),
-      host.deviceStatusElement.classList.toggle('is-on', panelLightState.available && panelLightState.on)
+    host.lightTitleElement.textContent = panelItem.label || panelLightState.name
+    host.deviceStatusElement.textContent = panelItem.entityId
+      ? panelLightState.available
+        ? panelLightState.on
+          ? '已开启'
+          : '已关闭'
+        : '设备不可用'
+      : '尚未绑定设备'
+    host.lightTitleElement.title = host.lightTitleElement.textContent
+    host.controlErrorElement.title = host.controlErrorElement.textContent
+    host.updateLampButton(panelLightState)
+    host.deviceStatusElement.classList.toggle('is-on', panelLightState.available && panelLightState.on)
     const anyLightGroupBusy = [...host.lightGroupByKey.values()].some(
       (pendingLightCommand) => pendingLightCommand.entityId === panelItem.entityId,
     )
     host.lightPanelSection.classList.toggle(
       'is-command-pending',
       anyLightGroupBusy && panelLightState.available && !host.isEditing,
-    ),
-      host.lightPanelSection.setAttribute('aria-busy', String(anyLightGroupBusy))
+    )
+    host.lightPanelSection.setAttribute('aria-busy', String(anyLightGroupBusy))
     const colorSupported =
         panelLightState.brightnessSupported || panelLightState.temperatureSupported || panelLightState.colorSupported,
       colorModeName =
@@ -483,31 +485,31 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
       value: colorModeName,
       disabled: host.isEditing || !panelLightState.available,
       entity: panelItem.entityId,
-    }),
-      host.lightColorPicker.update({
-        entityId: panelItem.entityId,
-        hs: panelLightState.colorHs,
-        visible: panelLightState.colorSupported && colorModeName === 'color',
-        enabled: !host.isEditing && panelLightState.available,
-      }),
-      host.lightPanelSection.classList.toggle('has-light-controls', colorSupported),
-      host.lightPanelSection.classList.toggle(
-        'has-color-controls',
-        panelLightState.colorSupported && colorModeName === 'color',
-      ),
-      host.lightPanelSection.classList.toggle('has-error', !!host.controlErrorElement.textContent),
-      (host.isEditing || !panelLightState.available || !panelLightState.on) &&
-        host.restoreFocusWithin(host.lightControlsElement, host.lightPanelSection),
-      colorSupported
-        ? host.lightControlsElement.removeAttribute('inert')
-        : (host.restoreFocusWithin(host.lightControlsElement, host.lightPanelSection),
-          host.lightControlsElement.setAttribute('inert', '')),
-      host.lightControlsElement.removeAttribute('aria-hidden'),
-      (host.powerButton.disabled = host.isEditing || !panelLightState.available),
-      (host.brightnessSlider.input.min = 0),
-      (host.brightnessSlider.input.max = 100),
-      (host.temperatureSlider.input.min = panelLightState.minimum),
-      (host.temperatureSlider.input.max = panelLightState.maximum)
+    })
+    host.lightColorPicker.update({
+      entityId: panelItem.entityId,
+      hs: panelLightState.colorHs,
+      visible: panelLightState.colorSupported && colorModeName === 'color',
+      enabled: !host.isEditing && panelLightState.available,
+    })
+    host.lightPanelSection.classList.toggle('has-light-controls', colorSupported)
+    host.lightPanelSection.classList.toggle(
+      'has-color-controls',
+      panelLightState.colorSupported && colorModeName === 'color',
+    )
+    host.lightPanelSection.classList.toggle('has-error', !!host.controlErrorElement.textContent)
+    ;(host.isEditing || !panelLightState.available || !panelLightState.on) &&
+      host.restoreFocusWithin(host.lightControlsElement, host.lightPanelSection)
+    colorSupported
+      ? host.lightControlsElement.removeAttribute('inert')
+      : (host.restoreFocusWithin(host.lightControlsElement, host.lightPanelSection),
+        host.lightControlsElement.setAttribute('inert', ''))
+    host.lightControlsElement.removeAttribute('aria-hidden')
+    host.powerButton.disabled = host.isEditing || !panelLightState.available
+    host.brightnessSlider.input.min = 0
+    host.brightnessSlider.input.max = 100
+    host.temperatureSlider.input.min = panelLightState.minimum
+    host.temperatureSlider.input.max = panelLightState.maximum
     for (const [lightSliderControl, isSliderEnabled, sliderValue, sliderUnitSuffix] of [
       [host.brightnessSlider, panelLightState.brightnessSupported, panelLightState.brightness, '%'],
       [
@@ -516,18 +518,19 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
         panelLightState.kelvin,
         ' K',
       ],
-    ])
-      (lightSliderControl.root.hidden = !isSliderEnabled),
-        (lightSliderControl.input.disabled = host.isEditing || !panelLightState.available),
-        lightSliderControl === host.brightnessSlider &&
-          !panelLightState.on &&
-          isSliderEnabled &&
-          (lightSliderControl.input.value = '0'),
-        document.activeElement !== lightSliderControl.input &&
-          ((lightSliderControl.input.value =
-            sliderValue ?? (lightSliderControl === host.brightnessSlider ? 100 : panelLightState.minimum)),
-          (lightSliderControl.value.value = sliderValue === null ? '—' : '' + sliderValue + sliderUnitSuffix)),
-        lightSliderControl.syncProgress?.()
+    ]) {
+      lightSliderControl.root.hidden = !isSliderEnabled
+      lightSliderControl.input.disabled = host.isEditing || !panelLightState.available
+      lightSliderControl === host.brightnessSlider &&
+        !panelLightState.on &&
+        isSliderEnabled &&
+        (lightSliderControl.input.value = '0')
+      document.activeElement !== lightSliderControl.input &&
+        ((lightSliderControl.input.value =
+          sliderValue ?? (lightSliderControl === host.brightnessSlider ? 100 : panelLightState.minimum)),
+        (lightSliderControl.value.value = sliderValue === null ? '—' : '' + sliderValue + sliderUnitSuffix))
+      lightSliderControl.syncProgress?.()
+    }
     host.lightPresetsElement.hidden =
       panelLightState.colorSupported || (!panelLightState.brightnessSupported && !panelLightState.temperatureSupported)
     for (const lightPreset of host.lightPresetRecords) {
@@ -542,10 +545,10 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
           (!panelLightState.temperatureSupported ||
             Math.abs(panelLightState.kelvin - round) <=
               Math.max(50, (panelLightState.maximum - panelLightState.minimum) * 0.06))
-      ;(lightPreset.button.disabled = host.isEditing || !panelLightState.available || host.lightPresetsElement.hidden),
-        lightPreset.button.classList.toggle('is-active', isPresetActive),
-        lightPreset.button.setAttribute('aria-pressed', String(isPresetActive)),
-        (lightPreset.detail.textContent = panelLightState.brightnessSupported ? lightPreset.brightness + '%' : '开启')
+      lightPreset.button.disabled = host.isEditing || !panelLightState.available || host.lightPresetsElement.hidden
+      lightPreset.button.classList.toggle('is-active', isPresetActive)
+      lightPreset.button.setAttribute('aria-pressed', String(isPresetActive))
+      lightPreset.detail.textContent = panelLightState.brightnessSupported ? lightPreset.brightness + '%' : '开启'
     }
   }
 }
@@ -584,21 +587,21 @@ export function createRenderMarkerPositions(host: StageHandlersHost) {
   }
   return function renderMarkerPositions(isForced = false) {
     if (host.isRangeEditorOpen || host.isCameraMoving || host.isControlBusy) return
-    ;(host.mountOptions.floorTransitionActive || host.cameraMotionSnapshot) && host.screenOutlines.pause(),
-      host.screenOutlines.update(),
-      host.editorSelectionOutlines.update()
+    ;(host.mountOptions.floorTransitionActive || host.cameraMotionSnapshot) && host.screenOutlines.pause()
+    host.screenOutlines.update()
+    host.editorSelectionOutlines.update()
     const isConcealGraceElapsed = host.lastInteractionMs !== null && performance.now() - host.lastInteractionMs >= 240
     if (isConcealGraceElapsed && !host.vacuumWorkingLayerElement.childElementCount) {
       host.lastRenderSignature = ''
       setMarkerMotionActive(false)
       return
     }
-    host.mountOptions.camera.updateMatrixWorld(),
-      (host.cachedDocumentSource !== host.mountOptions.document ||
-        host.cachedDocumentFloorId !== host.selectedFloorId) &&
-        (host.sceneCacheByKey.clear(),
-        (host.cachedDocumentSource = host.mountOptions.document),
-        (host.cachedDocumentFloorId = host.selectedFloorId))
+    host.mountOptions.camera.updateMatrixWorld()
+    ;(host.cachedDocumentSource !== host.mountOptions.document ||
+      host.cachedDocumentFloorId !== host.selectedFloorId) &&
+      (host.sceneCacheByKey.clear(),
+      (host.cachedDocumentSource = host.mountOptions.document),
+      (host.cachedDocumentFloorId = host.selectedFloorId))
     const renderCanvasRect = host.containerViewportSize || host.element.getBoundingClientRect(),
       markerViewportWidth = (host.hasStageRect() && host.mediaViewportSize?.width) || renderCanvasRect.width,
       markerViewportHeight = (host.hasStageRect() && host.mediaViewportSize?.height) || renderCanvasRect.height
@@ -616,13 +619,13 @@ export function createRenderMarkerPositions(host: StageHandlersHost) {
           continue
         }
         const project = presentationPoint.project(host.mountOptions.camera)
-        ;(outgoingMarker.node.hidden =
-          project.z < -1 || project.z > 1 || Math.abs(project.x) > 1.05 || Math.abs(project.y) > 1.05),
-          placeMarker(
-            outgoingMarker.node,
-            ((project.x + 1) * markerViewportWidth) / 2,
-            ((1 - project.y) * markerViewportHeight) / 2,
-          )
+        outgoingMarker.node.hidden =
+          project.z < -1 || project.z > 1 || Math.abs(project.x) > 1.05 || Math.abs(project.y) > 1.05
+        placeMarker(
+          outgoingMarker.node,
+          ((project.x + 1) * markerViewportWidth) / 2,
+          ((1 - project.y) * markerViewportHeight) / 2,
+        )
       }
     const isUniformOverviewStack =
       host.selectedFloorId === 'all' && host.mountOptions.document.uniformOverviewStack === true
@@ -746,16 +749,16 @@ export function createRenderMarkerPositions(host: StageHandlersHost) {
           continue
         }
         const projectedPoint = host.scratchVector.copy(markerPresentationPoint).project(host.mountOptions.camera)
-        ;(layoutMarkerElement.hidden =
+        layoutMarkerElement.hidden =
           projectedPoint.z < -1 ||
           projectedPoint.z > 1 ||
           Math.abs(projectedPoint.x) > 1.05 ||
-          Math.abs(projectedPoint.y) > 1.05),
-          placeMarker(
-            layoutMarkerElement,
-            ((projectedPoint.x + 1) * markerViewportWidth) / 2,
-            ((1 - projectedPoint.y) * markerViewportHeight) / 2,
-          )
+          Math.abs(projectedPoint.y) > 1.05
+        placeMarker(
+          layoutMarkerElement,
+          ((projectedPoint.x + 1) * markerViewportWidth) / 2,
+          ((1 - projectedPoint.y) * markerViewportHeight) / 2,
+        )
       }
     }
     // 胎压标签自己算投影（锚点来自车模包围盒），每帧都要走，不受上方签名缓存影响。
@@ -825,9 +828,9 @@ export function createPickMarkerAtPoint(host: StageHandlersHost) {
 export function createSyncMarkers(host: StageHandlersHost) {
   return function syncMarkers(markerChange: any = null) {
     if (host.isCameraMoving) return
-    markerChange || (host.stateUpdatePlanner.invalidate(), host.stageModelIndex.invalidate()),
-      host.wakeSceneBackground(),
-      host.markerLayerElement.classList.toggle('is-editing', host.isEditing)
+    markerChange || (host.stateUpdatePlanner.invalidate(), host.stageModelIndex.invalidate())
+    host.wakeSceneBackground()
+    host.markerLayerElement.classList.toggle('is-editing', host.isEditing)
     const syncMarkerItems = host
         .markerBindings()
         .filter((filteredMarkerItem: any) => host.isEditing || filteredMarkerItem.deviceKind !== 'presence'),
@@ -854,68 +857,68 @@ export function createSyncMarkers(host: StageHandlersHost) {
       }
       writtenMarkerCount += 1
       if (((hasMarkerChange = true), !syncMarkerElement)) {
-        ;(syncMarkerElement = createStageElement(
+        syncMarkerElement = createStageElement(
           syncMarkerItem.passiveSensor ||
             syncMarkerItem.securityAlarm ||
             ['temperature-humidity', 'smallcar', 'lock'].includes(syncMarkerItem.deviceKind)
             ? 'div'
             : 'button',
           'i3d-marker',
-        )),
-          (syncMarkerElement.type = 'button')
+        )
+        syncMarkerElement.type = 'button'
         const markerTouch = createMarkerTouch((markerHitEvent: any) =>
           host.pickMarkerAtPoint(markerHitEvent, syncMarkerItem.id),
         )
         syncMarkerElement.addEventListener('pointerdown', (dragDownEvent: any) => {
           host.isEditing || markerTouch.down(dragDownEvent)
-        }),
-          // 逐灯「长按打开弹窗」（判定与计时见 `marker-long-press.ts`）。
-          bindMarkerLongPress(host as unknown as MarkerLongPressHost, syncMarkerElement, syncMarkerItem.id),
-          syncMarkerElement.addEventListener('pointermove', (dragMoveEvent: any) => markerTouch.move(dragMoveEvent)),
-          syncMarkerElement.addEventListener('pointerup', (dragUpEvent: any) => markerTouch.up(dragUpEvent)),
-          syncMarkerElement.addEventListener('pointercancel', () => markerTouch.cancel()),
-          syncMarkerElement.addEventListener('click', (markerClickEvent: any) => {
-            if ((markerClickEvent.stopPropagation(), syncMarkerElement.dataset.previewReference === 'true')) {
-              host.selectPreviewReference(syncMarkerItem.id)
-              return
-            }
-            if (
-              host.findBindingById(syncMarkerItem.id)?.passiveSensor ||
-              host.isCameraMoving ||
-              host.isAwaitingFloorViewAdjust ||
-              host.panelDisplayMode === 'edit' ||
-              (!host.isEditing && host.findBindingById(syncMarkerItem.id)?.buttonHidden === true)
-            )
-              return
-            if (syncMarkerElement.dataset.dragged === 'true') {
-              syncMarkerElement.dataset.dragged = ''
-              return
-            }
-            const clickedMarkerId =
-                !host.isEditing && markerClickEvent.detail > 0
-                  ? host.pickMarkerAtPoint(markerClickEvent, syncMarkerItem.id)
-                  : syncMarkerItem.id,
-              target = host.isEditing ? syncMarkerItem.id : markerTouch.target(markerClickEvent, clickedMarkerId)
-            target && host.activateMarker(target, true)
-          }),
-          syncMarkerElement.addEventListener('keydown', (markerKeyEvent: any) => {
-            syncMarkerElement.tagName !== 'BUTTON' &&
-              host.isEditing &&
-              ['Enter', ' '].includes(markerKeyEvent.key) &&
-              (markerKeyEvent.preventDefault(),
-              syncMarkerElement.dataset.previewReference === 'true'
-                ? host.selectPreviewReference(syncMarkerItem.id)
-                : host.activateMarker(syncMarkerItem.id, true))
-          }),
-          syncMarkerElement.addEventListener('pointerdown', (markerDragEvent: any) => {
-            syncMarkerElement.dataset.previewReference === 'true' ||
-              host.beginMarkerDrag(markerDragEvent, syncMarkerItem.id)
-          }),
-          syncMarkerElement.addEventListener('pointermove', host.moveMarkerDrag),
-          syncMarkerElement.addEventListener('pointerup', host.endMarkerDrag),
-          syncMarkerElement.addEventListener('pointercancel', host.cancelMarkerDrag),
-          host.markerLayerElement.append(syncMarkerElement),
-          host.map.set(syncMarkerItem.id, syncMarkerElement)
+        })
+        // 逐灯「长按打开弹窗」（判定与计时见 `marker-long-press.ts`）。
+        bindMarkerLongPress(host as unknown as MarkerLongPressHost, syncMarkerElement, syncMarkerItem.id)
+        syncMarkerElement.addEventListener('pointermove', (dragMoveEvent: any) => markerTouch.move(dragMoveEvent))
+        syncMarkerElement.addEventListener('pointerup', (dragUpEvent: any) => markerTouch.up(dragUpEvent))
+        syncMarkerElement.addEventListener('pointercancel', () => markerTouch.cancel())
+        syncMarkerElement.addEventListener('click', (markerClickEvent: any) => {
+          if ((markerClickEvent.stopPropagation(), syncMarkerElement.dataset.previewReference === 'true')) {
+            host.selectPreviewReference(syncMarkerItem.id)
+            return
+          }
+          if (
+            host.findBindingById(syncMarkerItem.id)?.passiveSensor ||
+            host.isCameraMoving ||
+            host.isAwaitingFloorViewAdjust ||
+            host.panelDisplayMode === 'edit' ||
+            (!host.isEditing && host.findBindingById(syncMarkerItem.id)?.buttonHidden === true)
+          )
+            return
+          if (syncMarkerElement.dataset.dragged === 'true') {
+            syncMarkerElement.dataset.dragged = ''
+            return
+          }
+          const clickedMarkerId =
+              !host.isEditing && markerClickEvent.detail > 0
+                ? host.pickMarkerAtPoint(markerClickEvent, syncMarkerItem.id)
+                : syncMarkerItem.id,
+            target = host.isEditing ? syncMarkerItem.id : markerTouch.target(markerClickEvent, clickedMarkerId)
+          target && host.activateMarker(target, true)
+        })
+        syncMarkerElement.addEventListener('keydown', (markerKeyEvent: any) => {
+          syncMarkerElement.tagName !== 'BUTTON' &&
+            host.isEditing &&
+            ['Enter', ' '].includes(markerKeyEvent.key) &&
+            (markerKeyEvent.preventDefault(),
+            syncMarkerElement.dataset.previewReference === 'true'
+              ? host.selectPreviewReference(syncMarkerItem.id)
+              : host.activateMarker(syncMarkerItem.id, true))
+        })
+        syncMarkerElement.addEventListener('pointerdown', (markerDragEvent: any) => {
+          syncMarkerElement.dataset.previewReference === 'true' ||
+            host.beginMarkerDrag(markerDragEvent, syncMarkerItem.id)
+        })
+        syncMarkerElement.addEventListener('pointermove', host.moveMarkerDrag)
+        syncMarkerElement.addEventListener('pointerup', host.endMarkerDrag)
+        syncMarkerElement.addEventListener('pointercancel', host.cancelMarkerDrag)
+        host.markerLayerElement.append(syncMarkerElement)
+        host.map.set(syncMarkerItem.id, syncMarkerElement)
       }
       const markerIcon = /^mdi:[a-z0-9-]+$/.test(syncMarkerItem.icon || '') ? syncMarkerItem.icon : '',
         isVacuumDevice = syncMarkerItem.deviceKind === 'vacuum',
@@ -950,9 +953,9 @@ export function createSyncMarkers(host: StageHandlersHost) {
             const markerIconElement = createStageElement('span', 'i3d-marker-icon')
             markerIconElement.setAttribute('aria-hidden', 'true')
             const markerIconMaskUrl = 'url("/static/vendor/mdi/7.4.47/svg/' + markerIcon.slice(4) + '.svg")'
-            markerIconElement.style.setProperty('mask-image', markerIconMaskUrl),
-              markerIconElement.style.setProperty('-webkit-mask-image', markerIconMaskUrl),
-              syncMarkerElement.replaceChildren(markerIconElement)
+            markerIconElement.style.setProperty('mask-image', markerIconMaskUrl)
+            markerIconElement.style.setProperty('-webkit-mask-image', markerIconMaskUrl)
+            syncMarkerElement.replaceChildren(markerIconElement)
           } else syncMarkerElement.innerHTML = lampIconSvgMarkup
         }
       }
@@ -1112,40 +1115,40 @@ export function createSyncMarkers(host: StageHandlersHost) {
             batteryIconElement = createStageElement('i', 'i3d-meter-icon')
           batteryIconElement.setAttribute('aria-hidden', 'true')
           const batteryIconMaskUrl = "url('/static/vendor/mdi/7.4.47/svg/battery.svg')"
-          batteryIconElement.style.setProperty('mask-image', batteryIconMaskUrl),
-            batteryIconElement.style.setProperty('-webkit-mask-image', batteryIconMaskUrl),
-            batteryRowElement.append(
-              batteryIconElement,
-              createStageElement('span', 'i3d-meter-label', '电量'),
-              createStageElement('span', 'i3d-meter-number'),
-            ),
-            environmentHeaderElement.append(
-              createStageElement('strong', 'i3d-temperature-humidity-title'),
-              batteryRowElement,
-            ),
-            selector.append(environmentHeaderElement, createStageElement('span', 'i3d-temperature-humidity-values'))
+          batteryIconElement.style.setProperty('mask-image', batteryIconMaskUrl)
+          batteryIconElement.style.setProperty('-webkit-mask-image', batteryIconMaskUrl)
+          batteryRowElement.append(
+            batteryIconElement,
+            createStageElement('span', 'i3d-meter-label', '电量'),
+            createStageElement('span', 'i3d-meter-number'),
+          )
+          environmentHeaderElement.append(
+            createStageElement('strong', 'i3d-temperature-humidity-title'),
+            batteryRowElement,
+          )
+          selector.append(environmentHeaderElement, createStageElement('span', 'i3d-temperature-humidity-values'))
           for (const { key: metricKey, label: metricLabelText, icon: metricIconName } of environmentMetricNames) {
             const metricReadingElement = createStageElement('span', 'i3d-meter-reading is-' + metricKey),
               metricReadingIconElement = createStageElement('i', 'i3d-meter-icon')
             metricReadingIconElement.setAttribute('aria-hidden', 'true')
             const metricIconMaskUrl = "url('/static/vendor/mdi/7.4.47/svg/" + metricIconName + ".svg')"
-            metricReadingIconElement.style.setProperty('mask-image', metricIconMaskUrl),
-              metricReadingIconElement.style.setProperty('-webkit-mask-image', metricIconMaskUrl),
-              metricReadingElement.setAttribute('aria-label', metricLabelText),
-              (metricReadingElement.title = metricLabelText),
-              metricReadingElement.append(
-                metricReadingIconElement,
-                createStageElement('span', 'i3d-meter-label', metricLabelText),
-                createStageElement('span', 'i3d-meter-number'),
-                createStageElement('span', 'i3d-meter-unit'),
-              ),
-              selector.lastElementChild.append(metricReadingElement)
+            metricReadingIconElement.style.setProperty('mask-image', metricIconMaskUrl)
+            metricReadingIconElement.style.setProperty('-webkit-mask-image', metricIconMaskUrl)
+            metricReadingElement.setAttribute('aria-label', metricLabelText)
+            metricReadingElement.title = metricLabelText
+            metricReadingElement.append(
+              metricReadingIconElement,
+              createStageElement('span', 'i3d-meter-label', metricLabelText),
+              createStageElement('span', 'i3d-meter-number'),
+              createStageElement('span', 'i3d-meter-unit'),
+            )
+            selector.lastElementChild.append(metricReadingElement)
           }
           syncMarkerElement.replaceChildren(selector)
         }
         const humidityTitleElement = selector.querySelector('.i3d-temperature-humidity-title')
-        ;(humidityTitleElement.textContent = syncMarkerItem.label ?? '环境标签'),
-          (humidityTitleElement.hidden = !humidityTitleElement.textContent)
+        humidityTitleElement.textContent = syncMarkerItem.label ?? '环境标签'
+        humidityTitleElement.hidden = !humidityTitleElement.textContent
         const isMetricNamesVisible = syncMarkerItem.showMetricNames !== false
         selector.classList.toggle('is-metric-names-hidden', !isMetricNamesVisible)
         const batteryPanelElement = selector.querySelector('.i3d-environment-battery'),
@@ -1153,15 +1156,15 @@ export function createSyncMarkers(host: StageHandlersHost) {
             (host.deviceStates as any)[syncMarkerItem.batteryEntityId],
             (host.numberFormats || {})[syncMarkerItem.batteryEntityId],
           )
-        ;(batteryPanelElement.hidden = !syncMarkerItem.batteryEntityId),
-          (batteryPanelElement.querySelector('.i3d-meter-label').hidden = !isMetricNamesVisible),
-          batteryPanelElement.classList.toggle('is-unavailable', !temperatureHumidity.available)
+        batteryPanelElement.hidden = !syncMarkerItem.batteryEntityId
+        batteryPanelElement.querySelector('.i3d-meter-label').hidden = !isMetricNamesVisible
+        batteryPanelElement.classList.toggle('is-unavailable', !temperatureHumidity.available)
         const batteryValueText =
           '' + temperatureHumidity.value + (temperatureHumidity.available ? temperatureHumidity.unit || '%' : '')
-        ;(batteryPanelElement.querySelector('.i3d-meter-number').textContent = batteryValueText),
-          batteryPanelElement.setAttribute('aria-label', '电量 ' + batteryValueText),
-          (selector.querySelector('.i3d-environment-header').hidden =
-            humidityTitleElement.hidden && batteryPanelElement.hidden)
+        batteryPanelElement.querySelector('.i3d-meter-number').textContent = batteryValueText
+        batteryPanelElement.setAttribute('aria-label', '电量 ' + batteryValueText)
+        selector.querySelector('.i3d-environment-header').hidden =
+          humidityTitleElement.hidden && batteryPanelElement.hidden
         const hasEnvironmentMetricEntities = environmentMetricNames.some(
           ({ key: metricEntitySuffix }) => syncMarkerItem[metricEntitySuffix + 'EntityId'],
         )
@@ -1173,13 +1176,13 @@ export function createSyncMarkers(host: StageHandlersHost) {
               (host.numberFormats || {})[metricEntityId],
             ),
             metricRowElement = selector.querySelector('.is-' + metricLoopKey)
-          ;(metricRowElement.hidden = !metricEntityId),
-            (metricRowElement.querySelector('.i3d-meter-label').hidden = !isMetricNamesVisible),
-            metricRowElement.classList.toggle('is-unavailable', !temperatureHumidity.available),
-            (metricRowElement.querySelector('.i3d-meter-number').textContent = temperatureHumidity.value)
+          metricRowElement.hidden = !metricEntityId
+          metricRowElement.querySelector('.i3d-meter-label').hidden = !isMetricNamesVisible
+          metricRowElement.classList.toggle('is-unavailable', !temperatureHumidity.available)
+          metricRowElement.querySelector('.i3d-meter-number').textContent = temperatureHumidity.value
           const metricUnitElement = metricRowElement.querySelector('.i3d-meter-unit')
-          ;(metricUnitElement.textContent = temperatureHumidity.unit),
-            (metricUnitElement.hidden = !temperatureHumidity.unit)
+          metricUnitElement.textContent = temperatureHumidity.unit
+          metricUnitElement.hidden = !temperatureHumidity.unit
         }
 
         const min = Math.min(maxLabelSize, Math.max(minLabelSize, Number(syncMarkerItem.size) || defaultLabelSize))
@@ -1274,10 +1277,10 @@ export function createSyncMarkers(host: StageHandlersHost) {
           (vacuumStatusElement.querySelector('.i3d-vacuum-status-text').textContent = vacuumPresentation.status),
           (vacuumStatusElement.querySelector('.i3d-vacuum-status-battery').textContent = vacuumPresentation.battery))
         const vacuumQuipElement = vacuumStatusElement.querySelector('.i3d-vacuum-quip')
-        ;(vacuumQuipElement.textContent = vacuumPresentation.active
+        vacuumQuipElement.textContent = vacuumPresentation.active
           ? vacuumQuip(syncMarkerItem, host.deviceStates, performance.now())
-          : ''),
-          (vacuumQuipElement.hidden = !vacuumQuipElement.textContent)
+          : ''
+        vacuumQuipElement.hidden = !vacuumQuipElement.textContent
         setMarkerStyle(
           vacuumStatusElement as HTMLElement,
           'transform',
@@ -1359,27 +1362,27 @@ export function createSyncMarkers(host: StageHandlersHost) {
                 ? securityDeviceState?.state === 'recording'
                 : securityDeviceState?.state === 'on'),
           syncMarkerItem.passiveSensor)
-        )
+        ) {
           syncMarkerElement.querySelector('.i3d-sensor-wave') ||
-            syncMarkerElement.replaceChildren(...[0, 1, 2].map(() => createStageElement('span', 'i3d-sensor-wave'))),
-            (syncMarkerElement.hidden = !markerAvailable),
-            setMarkerAttr(syncMarkerElement, 'aria-hidden', 'true'),
-            toggleMarkerClass(syncMarkerElement, 'is-inactive', !markerAvailable)
-        else {
+            syncMarkerElement.replaceChildren(...[0, 1, 2].map(() => createStageElement('span', 'i3d-sensor-wave')))
+          syncMarkerElement.hidden = !markerAvailable
+          setMarkerAttr(syncMarkerElement, 'aria-hidden', 'true')
+          toggleMarkerClass(syncMarkerElement, 'is-inactive', !markerAvailable)
+        } else {
           const isPresenceChoice = syncMarkerItem.deviceKind === 'presence' && host.isEditing
           toggleMarkerClass(syncMarkerElement, 'is-sensor-choice', isPresenceChoice)
           let securityLabelElement = syncMarkerElement.querySelector('.i3d-security-label')
           securityLabelElement ||
             ((securityLabelElement = createStageElement('span', 'i3d-security-label')),
             securityLabelElement.append(createStageElement('strong'), createStageElement('span')),
-            syncMarkerElement.append(securityLabelElement)),
-            (securityLabelElement.children[0].textContent =
-              syncMarkerItem.label ||
-              (syncMarkerItem.deviceKind === 'lock'
-                ? '门'
-                : syncMarkerItem.deviceKind === 'camera'
-                  ? '摄像头'
-                  : '人体传感器'))
+            syncMarkerElement.append(securityLabelElement))
+          securityLabelElement.children[0].textContent =
+            syncMarkerItem.label ||
+            (syncMarkerItem.deviceKind === 'lock'
+              ? '门'
+              : syncMarkerItem.deviceKind === 'camera'
+                ? '摄像头'
+                : '人体传感器')
           const lockBoundEntityId =
             syncMarkerItem.deviceKind === 'lock' &&
             (syncMarkerItem.doorEntityId ||
@@ -1439,8 +1442,8 @@ export function createSyncMarkers(host: StageHandlersHost) {
             const securityMarkerIconElement = syncMarkerElement.querySelector('.i3d-marker-icon')
             securityMarkerIconElement &&
               securityMarkerIconElement.parentNode !== securityLabelElement &&
-              securityLabelElement.append(securityMarkerIconElement),
-              setMarkerStyle(securityLabelElement as HTMLElement, '--i3d-marker-icon-size', iconSize + 'px')
+              securityLabelElement.append(securityMarkerIconElement)
+            setMarkerStyle(securityLabelElement as HTMLElement, '--i3d-marker-icon-size', iconSize + 'px')
           }
           let securityBaseWidth = 180,
             securityBaseHeight = 58
@@ -1479,14 +1482,14 @@ export function createSyncMarkers(host: StageHandlersHost) {
         let vacuumRoomLabelElement = syncMarkerElement.querySelector('.i3d-room-label')
         vacuumRoomLabelElement ||
           ((vacuumRoomLabelElement = createStageElement('span', 'i3d-room-label')),
-          syncMarkerElement.append(vacuumRoomLabelElement)),
-          (vacuumRoomLabelElement.textContent = syncMarkerItem.label || '清扫'),
-          (vacuumRoomLabelElement.hidden = syncMarkerItem.labelHidden === true),
-          setMarkerStyle(
-            vacuumRoomLabelElement as HTMLElement,
-            'fontSize',
-            (syncMarkerItem.fontSize || cardTextSizePx) * baseScaleFactor + 'px',
-          )
+          syncMarkerElement.append(vacuumRoomLabelElement))
+        vacuumRoomLabelElement.textContent = syncMarkerItem.label || '清扫'
+        vacuumRoomLabelElement.hidden = syncMarkerItem.labelHidden === true
+        setMarkerStyle(
+          vacuumRoomLabelElement as HTMLElement,
+          'fontSize',
+          (syncMarkerItem.fontSize || cardTextSizePx) * baseScaleFactor + 'px',
+        )
       }
       setMarkerStyle(syncMarkerElement, 'width', finalMarkerWidth + 'px')
       setMarkerStyle(syncMarkerElement, 'height', finalMarkerHeight + 'px')
@@ -1547,10 +1550,13 @@ export function createSyncMarkers(host: StageHandlersHost) {
       if (markerVisibilityText) {
         visibilityHint ||
           ((visibilityHint = createStageElement('span', 'i3d-marker-visibility-hint')),
-          syncMarkerElement.append(visibilityHint)),
-          (visibilityHint.textContent = markerVisibilityText),
-          syncMarkerElement.setAttribute('aria-description', markerVisibilityText)
-      } else visibilityHint?.remove(), syncMarkerElement.removeAttribute('aria-description')
+          syncMarkerElement.append(visibilityHint))
+        visibilityHint.textContent = markerVisibilityText
+        syncMarkerElement.setAttribute('aria-description', markerVisibilityText)
+      } else {
+        visibilityHint?.remove()
+        syncMarkerElement.removeAttribute('aria-description')
+      }
     }
     writtenMarkerCount && countMarkerWrite(writtenMarkerCount)
     // 四轮胎压：标签跟车模包围盒走，独立于 `i3d-marker` 的坐标点表。
@@ -1567,8 +1573,8 @@ export function createSyncMarkers(host: StageHandlersHost) {
       false,
       normalizeSceneStyle(host.options.sceneStyle),
     )
-    ;(!markerChange || markerChange.lighting) && host.applyLightStates(undefined, markerChange),
-      (!markerChange || markerChange.environment) && host.refreshStageUi()
+    ;(!markerChange || markerChange.lighting) && host.applyLightStates(undefined, markerChange)
+    ;(!markerChange || markerChange.environment) && host.refreshStageUi()
     const isPanelAffected = !markerChange || !!(host.focusedItemId && markerChange.affects(host.getFocusedEntry()))
     // 相机在动（自动旋转 / 拖拽 / 楼层过渡 / 跟随扫地机）时，帧循环每帧自己会重算一遍标记位置；这里再同步强制算一次，等于在消息任务里多做一遍投影 + 样式写入 + 强制布局，正好插在旋转的两帧之间，表现就是「状态一变卡一下」。
     const isCameraMotionActive =
@@ -1578,12 +1584,12 @@ export function createSyncMarkers(host: StageHandlersHost) {
       host.set?.size > 0 ||
       host.isPointerHeld === true ||
       !!host.followVacuumId
-    isPanelAffected && (host.updateDevicePanel(), host.syncLayoutMetrics()),
-      (!markerChange || hasMarkerChange || isPanelAffected) &&
-        (host.syncStageVisibility(),
-        isCameraMotionActive
-          ? ((host.lastRenderSignature = ''), host.wakeSceneBackground())
-          : host.renderMarkerPositions(true))
+    isPanelAffected && (host.updateDevicePanel(), host.syncLayoutMetrics())
+    ;(!markerChange || hasMarkerChange || isPanelAffected) &&
+      (host.syncStageVisibility(),
+      isCameraMotionActive
+        ? ((host.lastRenderSignature = ''), host.wakeSceneBackground())
+        : host.renderMarkerPositions(true))
   }
 }
 
@@ -1631,13 +1637,13 @@ export function createHandleHostMessage(host: StageHandlersHost) {
           nextOptions = applyLabelConfigPatch(host.options, data.patches)
         if (!nextBaseStageConfig || !nextOptions) return
         const patchedEntries = data.patches as Array<{ id?: string; floorId?: string }>
-        ;(host.baseStageConfig = nextBaseStageConfig as typeof host.baseStageConfig),
-          (host.options = nextOptions as typeof host.options),
-          host.syncMarkers({
-            // `syncMarkers` 的回调入参就是当前的标签条目，形状与补丁条目一致。
-            affects: (markerItem: { id?: string; floorId?: string }) => labelPatchAffects(patchedEntries, markerItem),
-          }),
-          host.mountOptions.requestRender?.()
+        host.baseStageConfig = nextBaseStageConfig as typeof host.baseStageConfig
+        host.options = nextOptions as typeof host.options
+        host.syncMarkers({
+          // `syncMarkers` 的回调入参就是当前的标签条目，形状与补丁条目一致。
+          affects: (markerItem: { id?: string; floorId?: string }) => labelPatchAffects(patchedEntries, markerItem),
+        })
+        host.mountOptions.requestRender?.()
         return
       }
       if (data.type === 'config') {
@@ -1660,82 +1666,82 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                 }
               })()
             : null
-        ;(host.isRangeEditorOnly = data.rangeEditorOnly === true),
-          (host.canEditLightRange = data.allowRangeEditing === true || data.editing === true),
-          host.isRangeEditorOpen &&
-            (!host.canEditLightRange ||
-              data.viewEditing === true ||
-              data.properties?.lightingMode !== 'region' ||
-              data.properties?.floorSelection !== host.baseStageConfig.floorSelection ||
-              JSON.stringify(data.properties?.camera) !== JSON.stringify(host.baseStageConfig.camera) ||
-              JSON.stringify(data.properties?.lightRegionOverrides || {}) !==
-                JSON.stringify(host.baseStageConfig.lightRegionOverrides || {})) &&
-            host.rangeEditorHandle?.close(),
-          (host.hasIdleIconActivity = false),
-          host.focusedItemId.startsWith('vacuum:') &&
+        host.isRangeEditorOnly = data.rangeEditorOnly === true
+        host.canEditLightRange = data.allowRangeEditing === true || data.editing === true
+        host.isRangeEditorOpen &&
+          (!host.canEditLightRange ||
+            data.viewEditing === true ||
+            data.properties?.lightingMode !== 'region' ||
+            data.properties?.floorSelection !== host.baseStageConfig.floorSelection ||
+            JSON.stringify(data.properties?.camera) !== JSON.stringify(host.baseStageConfig.camera) ||
+            JSON.stringify(data.properties?.lightRegionOverrides || {}) !==
+              JSON.stringify(host.baseStageConfig.lightRegionOverrides || {})) &&
+          host.rangeEditorHandle?.close()
+        host.hasIdleIconActivity = false
+        host.focusedItemId.startsWith('vacuum:') &&
+          JSON.stringify(
+            (host.baseStageConfig.devices?.vacuums || []).find(
+              (currentVacuumEntry: any) => 'vacuum:' + currentVacuumEntry.id === host.focusedItemId,
+            ),
+          ) !==
             JSON.stringify(
-              (host.baseStageConfig.devices?.vacuums || []).find(
-                (currentVacuumEntry: any) => 'vacuum:' + currentVacuumEntry.id === host.focusedItemId,
+              (data.properties.devices?.vacuums || []).find(
+                (nextVacuumEntry: any) => 'vacuum:' + nextVacuumEntry.id === host.focusedItemId,
               ),
-            ) !==
-              JSON.stringify(
-                (data.properties.devices?.vacuums || []).find(
-                  (nextVacuumEntry: any) => 'vacuum:' + nextVacuumEntry.id === host.focusedItemId,
-                ),
-              ) &&
-            host.exitFocusMode({
-              immediate: true,
-            }),
-          (data.editing ||
-            data.viewEditing ||
-            host.baseStageConfig.floorSelection !== data.properties.floorSelection ||
-            JSON.stringify(host.baseStageConfig.floorCameras) !== JSON.stringify(data.properties.floorCameras)) &&
-            ((host.pendingFloorId = ''), (host.pendingModule = '')),
-          (host.baseStageConfig = structuredClone(data.properties)),
-          String(data.properties?.sceneId || '') === STUDIO_RANGE_SCENE_ID &&
-            host.mountOptions.document?.lightRegionOverrides &&
-            typeof host.mountOptions.document.lightRegionOverrides === 'object' &&
-            !Array.isArray(host.mountOptions.document.lightRegionOverrides) &&
-            ((host.baseStageConfig.lightRegionOverrides = structuredClone(
-              host.mountOptions.document.lightRegionOverrides,
-            )),
-            (data.properties.lightRegionOverrides = structuredClone(host.mountOptions.document.lightRegionOverrides))),
-          openingDefaults &&
-            ((host.hasAutoSelectedFloors = true),
-            host.mountOptions.document.floors.length > 1 &&
-              openingDefaults.floorId &&
-              (host.pendingFloorId = openingDefaults.floorId)),
-          host.pendingFloorId &&
-            host.pendingFloorId !== 'all' &&
-            !host.mountOptions.document.floors.some(
-              (knownFloorEntry: any) => knownFloorEntry.id === host.pendingFloorId,
             ) &&
-            (host.pendingFloorId = ''),
-          (data?.editing ||
-            data?.viewEditing ||
-            (host.baseStageConfig.floorSelection !== host.options.floorSelection && !host.pendingFloorId)) &&
-            host.mountOptions.finishFloorTransition?.(),
-          host.mountOptions.setFloorGap?.(host.baseStageConfig.floorGap),
-          host.mountOptions.setUniformOverviewStack?.(host.baseStageConfig.uniformOverviewStack),
-          (data.properties = host.buildFloorCameraConfig({
-            ...host.baseStageConfig,
-            ...(host.pendingFloorId
-              ? {
-                  floorSelection: host.pendingFloorId,
-                }
-              : {}),
-          })),
-          host.pendingFloorId && host.activeCameraPose
-            ? (data.properties.camera = host.activeCameraPose)
-            : host.pendingFloorId &&
-              host.pendingFloorId !== host.baseStageConfig.floorSelection &&
-              (data.properties.camera = host.transformFloorCamera(
-                host.baseStageConfig.floorCameras?.[host.pendingFloorId] || null,
-                host.pendingFloorId,
-              )),
-          host.idleRotationControl.activity(),
-          host.idleIconVisibilityControl.activity(),
-          host.idleFocusExitControl.activity()
+          host.exitFocusMode({
+            immediate: true,
+          })
+        ;(data.editing ||
+          data.viewEditing ||
+          host.baseStageConfig.floorSelection !== data.properties.floorSelection ||
+          JSON.stringify(host.baseStageConfig.floorCameras) !== JSON.stringify(data.properties.floorCameras)) &&
+          ((host.pendingFloorId = ''), (host.pendingModule = ''))
+        host.baseStageConfig = structuredClone(data.properties)
+        String(data.properties?.sceneId || '') === STUDIO_RANGE_SCENE_ID &&
+          host.mountOptions.document?.lightRegionOverrides &&
+          typeof host.mountOptions.document.lightRegionOverrides === 'object' &&
+          !Array.isArray(host.mountOptions.document.lightRegionOverrides) &&
+          ((host.baseStageConfig.lightRegionOverrides = structuredClone(
+            host.mountOptions.document.lightRegionOverrides,
+          )),
+          (data.properties.lightRegionOverrides = structuredClone(host.mountOptions.document.lightRegionOverrides)))
+        openingDefaults &&
+          ((host.hasAutoSelectedFloors = true),
+          host.mountOptions.document.floors.length > 1 &&
+            openingDefaults.floorId &&
+            (host.pendingFloorId = openingDefaults.floorId))
+        host.pendingFloorId &&
+          host.pendingFloorId !== 'all' &&
+          !host.mountOptions.document.floors.some(
+            (knownFloorEntry: any) => knownFloorEntry.id === host.pendingFloorId,
+          ) &&
+          (host.pendingFloorId = '')
+        ;(data?.editing ||
+          data?.viewEditing ||
+          (host.baseStageConfig.floorSelection !== host.options.floorSelection && !host.pendingFloorId)) &&
+          host.mountOptions.finishFloorTransition?.()
+        host.mountOptions.setFloorGap?.(host.baseStageConfig.floorGap)
+        host.mountOptions.setUniformOverviewStack?.(host.baseStageConfig.uniformOverviewStack)
+        data.properties = host.buildFloorCameraConfig({
+          ...host.baseStageConfig,
+          ...(host.pendingFloorId
+            ? {
+                floorSelection: host.pendingFloorId,
+              }
+            : {}),
+        })
+        host.pendingFloorId && host.activeCameraPose
+          ? (data.properties.camera = host.activeCameraPose)
+          : host.pendingFloorId &&
+            host.pendingFloorId !== host.baseStageConfig.floorSelection &&
+            (data.properties.camera = host.transformFloorCamera(
+              host.baseStageConfig.floorCameras?.[host.pendingFloorId] || null,
+              host.pendingFloorId,
+            ))
+        host.idleRotationControl.activity()
+        host.idleIconVisibilityControl.activity()
+        host.idleFocusExitControl.activity()
         // 配置编辑器只认文档裸 id，而舞台内部条目 id 在「设备」大类里带 `<deviceKind>:` 前缀（见 `collectModuleBindingsCore`）。回填前先换回舞台 id，否则「选中的是不是同一台设备」判定恒为否：面板刚点开就被下一次配置关掉，标签选中态也永远点不亮。
         const nextSelectedId = host.stageEntryId?.(data.selectedId || '') || data.selectedId || ''
         const isCameraChanged =
@@ -1767,23 +1773,23 @@ export function createHandleHostMessage(host: StageHandlersHost) {
           data.editing !== true ||
           (editingSecurityKind !== 'lock' && editingSecurityKind !== 'window') ||
           (host.text && host.text !== nextSelectedId)) &&
-          (host.selectedLockEntry = null),
-          (host.options = structuredClone(data.properties)),
-          (host.isEditing = data.editing === true),
-          (host.selectedSecurityKind = editingSecurityKind),
-          (host.isAwaitingFloorViewAdjust = data.viewEditing === true),
-          (host.text = nextSelectedId),
-          (host.deviceStates = data.states || {}),
-          host.syncAirConditionerHistory(),
-          (host.isNavigationVisible = data.editorCanvas === true && !host.isEditing),
-          (host.navigationEditing = data.navigationEditing === true && host.isNavigationVisible),
-          (host.popupEditing = data.popupEditing === true && host.isEditing),
-          document.body?.dataset && (document.body.dataset.sceneStyle = normalizeSceneStyle(host.options.sceneStyle)),
-          host.sceneBackgroundController.configure(host.options.backgroundTheme, host.options),
-          (host.isControlReady = !host.isEditing && data.interactive === true),
-          (host.editingVacuumId = data.editingVacuumId || ''),
-          (host.showAllLabels = data.showAllLabels === true),
-          (host.configuredModuleKinds = configuredModuleKinds(host.options))
+          (host.selectedLockEntry = null)
+        host.options = structuredClone(data.properties)
+        host.isEditing = data.editing === true
+        host.selectedSecurityKind = editingSecurityKind
+        host.isAwaitingFloorViewAdjust = data.viewEditing === true
+        host.text = nextSelectedId
+        host.deviceStates = data.states || {}
+        host.syncAirConditionerHistory()
+        host.isNavigationVisible = data.editorCanvas === true && !host.isEditing
+        host.navigationEditing = data.navigationEditing === true && host.isNavigationVisible
+        host.popupEditing = data.popupEditing === true && host.isEditing
+        document.body?.dataset && (document.body.dataset.sceneStyle = normalizeSceneStyle(host.options.sceneStyle))
+        host.sceneBackgroundController.configure(host.options.backgroundTheme, host.options)
+        host.isControlReady = !host.isEditing && data.interactive === true
+        host.editingVacuumId = data.editingVacuumId || ''
+        host.showAllLabels = data.showAllLabels === true
+        host.configuredModuleKinds = configuredModuleKinds(host.options)
         let editingModule = host.isEditing
           ? [
               'security',
@@ -1815,20 +1821,20 @@ export function createHandleHostMessage(host: StageHandlersHost) {
         !host.isEditing &&
           editingModule !== 'overview' &&
           !host.configuredModuleKinds.includes(editingModule) &&
-          (editingModule = 'light'),
-          host.pendingModule && !host.configuredModuleKinds.includes(host.pendingModule) && (host.pendingModule = ''),
-          host.activeModule !== editingModule &&
-            (host.stopVacuumFollow(),
-            host.exitFocusMode({
-              immediate: true,
-            }),
-            host.cancelGhostAnimation(),
-            (host.activeModule = editingModule),
-            host.sceneCacheByKey.clear()),
-          // 首次打开落到配置的默认分类（「3D（总览）」也在其中，所以不能用`editingModule !== "overview"` 那套回落规则把它过滤掉）。
-          openingDefaults &&
-            host.configuredModuleKinds.includes(openingDefaults.category) &&
-            (host.sceneCacheByKey.clear(), (host.activeModule = openingDefaults.category))
+          (editingModule = 'light')
+        host.pendingModule && !host.configuredModuleKinds.includes(host.pendingModule) && (host.pendingModule = '')
+        host.activeModule !== editingModule &&
+          (host.stopVacuumFollow(),
+          host.exitFocusMode({
+            immediate: true,
+          }),
+          host.cancelGhostAnimation(),
+          (host.activeModule = editingModule),
+          host.sceneCacheByKey.clear())
+        // 首次打开落到配置的默认分类（「3D（总览）」也在其中，所以不能用`editingModule !== "overview"` 那套回落规则把它过滤掉）。
+        openingDefaults &&
+          host.configuredModuleKinds.includes(openingDefaults.category) &&
+          (host.sceneCacheByKey.clear(), (host.activeModule = openingDefaults.category))
         for (const queuedCommandEntry of host.lightGroupByKey.values())
           queuedCommandEntry.next &&
             (!host.isControlReady ||
@@ -1837,42 +1843,42 @@ export function createHandleHostMessage(host: StageHandlersHost) {
               )) &&
             (host.vector.reject(queuedCommandEntry.entityId, queuedCommandEntry.next.previewToken),
             (queuedCommandEntry.next = null))
-        host.configureIdleBehaviors(),
-          host.syncAvailability(),
-          host.mountOptions.appearance(
-            applyRegionLightingPreset(
-              host.isRangeEditorOpen
-                ? {
-                    ...host.options,
-                    lightRegionOverrides: host.mountOptions.regionLighting.getOverrides(),
-                  }
-                : host.options,
-            ),
-          )
+        host.configureIdleBehaviors()
+        host.syncAvailability()
+        host.mountOptions.appearance(
+          applyRegionLightingPreset(
+            host.isRangeEditorOpen
+              ? {
+                  ...host.options,
+                  lightRegionOverrides: host.mountOptions.regionLighting.getOverrides(),
+                }
+              : host.options,
+          ),
+        )
         const floorSelection =
           resolveRuntimeFloor(host.mountOptions.document.floors, host.options.floorSelection) ||
           host.mountOptions.document.floors[0].id
-        host.isEditing || (floorSelection === 'all' && (host.activeModule = 'overview')),
-          host.selectedFloorId !== floorSelection
-            ? (host.stopVacuumFollow(false),
-              (host.selectedFloorId = floorSelection),
-              host.mountOptions.setFloor(floorSelection),
-              host.mountOptions.restoreCamera(
-                host.normalizeCameraPose(host.options.camera || host.mountOptions.floorDefaultCamera?.(floorSelection)),
-              ),
-              (host.activeCameraPose = host.mountOptions.cameraState()))
-            : isCameraChanged &&
-              (host.mountOptions.restoreCamera(host.normalizeCameraPose(host.options.camera || host.activeCameraPose)),
-              (host.activeCameraPose = host.mountOptions.cameraState())),
-          host.syncCameraInteraction(),
-          (host.toolbarElement.hidden = true),
-          host.syncPanelChrome(),
-          host.syncLayoutMetrics(),
-          (host.isAwaitingFloorViewAdjust || (!host.isEditing && !host.isControlReady)) &&
-            host.exitFocusMode({
-              immediate: true,
-            }),
-          host.syncMarkers()
+        host.isEditing || (floorSelection === 'all' && (host.activeModule = 'overview'))
+        host.selectedFloorId !== floorSelection
+          ? (host.stopVacuumFollow(false),
+            (host.selectedFloorId = floorSelection),
+            host.mountOptions.setFloor(floorSelection),
+            host.mountOptions.restoreCamera(
+              host.normalizeCameraPose(host.options.camera || host.mountOptions.floorDefaultCamera?.(floorSelection)),
+            ),
+            (host.activeCameraPose = host.mountOptions.cameraState()))
+          : isCameraChanged &&
+            (host.mountOptions.restoreCamera(host.normalizeCameraPose(host.options.camera || host.activeCameraPose)),
+            (host.activeCameraPose = host.mountOptions.cameraState()))
+        host.syncCameraInteraction()
+        host.toolbarElement.hidden = true
+        host.syncPanelChrome()
+        host.syncLayoutMetrics()
+        ;(host.isAwaitingFloorViewAdjust || (!host.isEditing && !host.isControlReady)) &&
+          host.exitFocusMode({
+            immediate: true,
+          })
+        host.syncMarkers()
         const adoptGeneration = ++host.animationFrameRequestId
         ;(host.isStagePresented ? Promise.resolve() : host.mountOptions.whenPresented())
           .then(() => {
@@ -1899,27 +1905,28 @@ export function createHandleHostMessage(host: StageHandlersHost) {
           })
       } else {
         if (data.type === 'vacuum-room-result') {
-          clearTimeout(host.vacuumOverlayByKey.get(data.id)), host.vacuumOverlayByKey.delete(data.id)
+          clearTimeout(host.vacuumOverlayByKey.get(data.id))
+          host.vacuumOverlayByKey.delete(data.id)
           const roomResultMarkerElement = host.map.get(data.id)
           roomResultMarkerElement &&
-            ((roomResultMarkerElement.disabled = false), (roomResultMarkerElement.title = data.error || '')),
-            data.error && ((host.moduleEmptyElement.hidden = false), (host.moduleEmptyElement.textContent = data.error))
+            ((roomResultMarkerElement.disabled = false), (roomResultMarkerElement.title = data.error || ''))
+          data.error && ((host.moduleEmptyElement.hidden = false), (host.moduleEmptyElement.textContent = data.error))
         } else {
           if (data.type === 'range-editor') {
             if (data.flush === true) {
               const rangeEditorFlushError =
                 !host.canEditLightRange || !host.isRangeEditorOpen ? '请先打开照射范围编辑。' : ''
-              rangeEditorFlushError || host.rangeEditorHandle.flush(),
-                postHostMessage({
-                  type: 'range-editor-state',
-                  active: host.isRangeEditorOpen,
-                  requestId: data.requestId,
-                  ...(rangeEditorFlushError
-                    ? {
-                        error: rangeEditorFlushError,
-                      }
-                    : {}),
-                })
+              rangeEditorFlushError || host.rangeEditorHandle.flush()
+              postHostMessage({
+                type: 'range-editor-state',
+                active: host.isRangeEditorOpen,
+                requestId: data.requestId,
+                ...(rangeEditorFlushError
+                  ? {
+                      error: rangeEditorFlushError,
+                    }
+                  : {}),
+              })
             } else {
               if (data.open === false) {
                 host.isRangeEditorSuppressingClose = !!data.requestId
@@ -1939,36 +1946,36 @@ export function createHandleHostMessage(host: StageHandlersHost) {
           } else {
             if (data.type === 'range-save-result') host.rangeEditorHandle?.setSaveStatus?.(data.error || '')
             else {
-              if (data.type === 'activity-state')
-                (host.hasPresentedOnce = true),
-                  (host.isStageVisible = data.visible === true),
-                  (host.isPresentedVisible =
-                    data.presentedVisible === undefined ? host.isStageVisible : data.presentedVisible === true),
-                  (!host.isStageVisible || !host.isPresentedVisible) &&
-                    host.focusExitPointer &&
-                    host.releaseFocusExit({
-                      pointerId: host.focusExitPointer.pointerId,
-                    }),
-                  host.mountOptions.setPresentedVisible?.(host.isPresentedVisible),
-                  host.syncVacuumMap(),
-                  host.isStageVisible || (host.hasIdleIconActivity = false),
-                  host.syncAvailability()
-              else {
-                if (data.type === 'user-activity')
-                  (host.hasIdleIconActivity = false),
-                    (host.furthestFloorOrder = performance.now()),
-                    host.syncStageVisibility(),
-                    (host.isPointerHeld = data.held === true),
-                    host.syncIdleHold()
-                else {
-                  if (data.type === 'dismiss-focus')
-                    host.idleRotationControl.activity(),
-                      host.idleIconVisibilityControl.activity(),
-                      host.stopVacuumFollow(data.immediate !== true),
-                      host.exitFocusMode({
-                        immediate: data.immediate === true,
-                      })
-                  else {
+              if (data.type === 'activity-state') {
+                host.hasPresentedOnce = true
+                host.isStageVisible = data.visible === true
+                host.isPresentedVisible =
+                  data.presentedVisible === undefined ? host.isStageVisible : data.presentedVisible === true
+                ;(!host.isStageVisible || !host.isPresentedVisible) &&
+                  host.focusExitPointer &&
+                  host.releaseFocusExit({
+                    pointerId: host.focusExitPointer.pointerId,
+                  })
+                host.mountOptions.setPresentedVisible?.(host.isPresentedVisible)
+                host.syncVacuumMap()
+                host.isStageVisible || (host.hasIdleIconActivity = false)
+                host.syncAvailability()
+              } else {
+                if (data.type === 'user-activity') {
+                  host.hasIdleIconActivity = false
+                  host.furthestFloorOrder = performance.now()
+                  host.syncStageVisibility()
+                  host.isPointerHeld = data.held === true
+                  host.syncIdleHold()
+                } else {
+                  if (data.type === 'dismiss-focus') {
+                    host.idleRotationControl.activity()
+                    host.idleIconVisibilityControl.activity()
+                    host.stopVacuumFollow(data.immediate !== true)
+                    host.exitFocusMode({
+                      immediate: data.immediate === true,
+                    })
+                  } else {
                     if (data.type === 'states') {
                       const haSourceChanged =
                         host.applyHaSource?.(data.haSource, data.haEpoch, data.patch !== true) === true
@@ -1989,13 +1996,13 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                             snapshotLightState(lightOnlyId),
                           ]),
                         )
-                      ;(host.deviceStates = statesArePatch
+                      host.deviceStates = statesArePatch
                         ? {
                             ...host.deviceStates,
                             ...(data.states || {}),
                           }
-                        : data.states || {}),
-                        host.syncAirConditionerHistory(stateUpdatePlan)
+                        : data.states || {}
+                      host.syncAirConditionerHistory(stateUpdatePlan)
                       host.observeStatusHistory?.(host.deviceStates, statesArePatch ? data.states || {} : null)
                       for (const patchedLightItem of host.options.lights || [])
                         (!statesArePatch || Object.hasOwn(data.states || {}, patchedLightItem.entityId)) &&
@@ -2077,12 +2084,12 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                                 !previewMotionBindingItem.modelAvailable
                               )
                                 throw new Error('请选择可用的门或窗扇模型。')
-                              ;(host.selectedLockEntry = {
+                              host.selectedLockEntry = {
                                 id: data.id,
                                 open: data.value !== 'closed',
-                              }),
-                                host.wakeSceneBackground(),
-                                host.syncCameraInteraction()
+                              }
+                              host.wakeSceneBackground()
+                              host.syncCameraInteraction()
                               return
                             } else {
                               if (data.command === 'presence-top-view') {
@@ -2123,36 +2130,38 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                                 )
                                 host.exitFocusMode({
                                   immediate: true,
-                                }),
-                                  host.mountOptions.restoreCamera({
-                                    mode: 'orthographic',
-                                    view: 'top',
-                                    topRotation: 0,
-                                    position: [
-                                      presenceCenterPoint.x,
-                                      presenceCenterPoint.y + Math.max(20, presenceFrameSize * 2),
-                                      presenceCenterPoint.z,
-                                    ],
-                                    target: presenceCenterPoint.toArray(),
-                                    up: [0, 0, -1],
-                                    zoom: 1,
-                                    frameSize: presenceFrameSize,
-                                  })
+                                })
+                                host.mountOptions.restoreCamera({
+                                  mode: 'orthographic',
+                                  view: 'top',
+                                  topRotation: 0,
+                                  position: [
+                                    presenceCenterPoint.x,
+                                    presenceCenterPoint.y + Math.max(20, presenceFrameSize * 2),
+                                    presenceCenterPoint.z,
+                                  ],
+                                  target: presenceCenterPoint.toArray(),
+                                  up: [0, 0, -1],
+                                  zoom: 1,
+                                  frameSize: presenceFrameSize,
+                                })
                               } else {
-                                if (data.command === 'presence-3d-view')
-                                  host.mountOptions.setCameraView?.('free'),
-                                    host.mountOptions.restoreCamera(
-                                      host.options.camera ||
-                                        host.mountOptions.floorDefaultCamera?.(host.selectedFloorId) ||
-                                        host.activeCameraPose,
-                                    )
-                                else {
-                                  if (data.command === 'presence-preview-walk')
-                                    (host.isPresencePressed = data.value === true), host.syncPresenceScene()
-                                  else {
-                                    if (data.command === 'presence-show-hit-range')
-                                      (host.isPresenceEditing = data.value === true), host.layoutPresenceHitBoxes()
-                                    else {
+                                if (data.command === 'presence-3d-view') {
+                                  host.mountOptions.setCameraView?.('free')
+                                  host.mountOptions.restoreCamera(
+                                    host.options.camera ||
+                                      host.mountOptions.floorDefaultCamera?.(host.selectedFloorId) ||
+                                      host.activeCameraPose,
+                                  )
+                                } else {
+                                  if (data.command === 'presence-preview-walk') {
+                                    host.isPresencePressed = data.value === true
+                                    host.syncPresenceScene()
+                                  } else {
+                                    if (data.command === 'presence-show-hit-range') {
+                                      host.isPresenceEditing = data.value === true
+                                      host.layoutPresenceHitBoxes()
+                                    } else {
                                       if (data.command === 'edit-follow-camera') {
                                         const followMarkerItem = host.findBindingById(data.id)
                                         if (followMarkerItem?.deviceKind !== 'vacuum') throw new Error('请选择扫地机。')
@@ -2206,15 +2215,15 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                                                 if (!host.findBindingById(data.id)) throw new Error('灯光按钮已移除。')
                                                 if (!host.findBindingById(data.id).entityId)
                                                   throw new Error('请先绑定实体，再预览灯光效果。')
-                                                host.focusMarkerById(data.id, 'preview'),
-                                                  (host.lightEditPreview = {
-                                                    id: data.id,
-                                                    kind: data.value,
-                                                  }),
-                                                  host.applyLightStates({
-                                                    preview: true,
-                                                  }),
-                                                  host.updateDevicePanel()
+                                                host.focusMarkerById(data.id, 'preview')
+                                                host.lightEditPreview = {
+                                                  id: data.id,
+                                                  kind: data.value,
+                                                }
+                                                host.applyLightStates({
+                                                  preview: true,
+                                                })
+                                                host.updateDevicePanel()
                                               } else {
                                                 if (data.command === 'cancel-light-camera')
                                                   host.exitFocusMode({
@@ -2226,9 +2235,9 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                                                     throw new Error('找不到要保存视角的设备，请重新选择后再调整视角。')
                                                   // 投影 / 焦段只重投影当前相机，不依赖编辑会话：面板已经在调整态时（预览刚刷新、舞台会话丢失）也必须能生效，否则会和面板状态自相矛盾（「请先进入视角调整」）。
                                                   data.command === 'focus-projection' &&
-                                                    host.mountOptions.setCameraProjection(data.value),
-                                                    data.command === 'focus-focal-length' &&
-                                                      host.mountOptions.setCameraFocalLength(data.value)
+                                                    host.mountOptions.setCameraProjection(data.value)
+                                                  data.command === 'focus-focal-length' &&
+                                                    host.mountOptions.setCameraFocalLength(data.value)
                                                 }
                                               }
                                             }
@@ -2248,11 +2257,11 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                               requestId: data.requestId,
                               id: data.id,
                               camera: editCameraSnapshot,
-                            }),
-                              data.command === 'save-light-camera' &&
-                                host.exitFocusMode({
-                                  immediate: true,
-                                })
+                            })
+                            data.command === 'save-light-camera' &&
+                              host.exitFocusMode({
+                                immediate: true,
+                              })
                           } catch (editorCommandError: any) {
                             postHostMessage({
                               type: 'edit',
@@ -2361,19 +2370,19 @@ export function createRunFrame(host: StageHandlersHost) {
     const floorTransitionRunning =
       host.mountOptions.floorTransitionActive || host.cameraMotionSnapshot?.owner === 'floor'
     if ((host.mountOptions.recordFloorFrame?.(frameTimestamp, !!floorTransitionRunning), !floorTransitionRunning)) {
-      host.rebuildCurtainMotion(),
-        host.syncNasOverlay(),
-        host.syncCameraOverlay(),
-        host.syncEnvironmentLayers(),
-        host.syncVacuumMotion(),
-        host.speakerRings.tick(frameTimestamp),
-        host.carCharging.tick(frameTimestamp),
-        host.fanMotion.tick(frameTimestamp),
-        host.airerMotion.tick(frameTimestamp),
-        host.carPresence.tick(frameTimestamp),
-        host.carOpenings.tick(frameTimestamp),
-        host.nasStatus.tick(frameTimestamp),
-        host.projectorStatus.tick(frameTimestamp)
+      host.rebuildCurtainMotion()
+      host.syncNasOverlay()
+      host.syncCameraOverlay()
+      host.syncEnvironmentLayers()
+      host.syncVacuumMotion()
+      host.speakerRings.tick(frameTimestamp)
+      host.carCharging.tick(frameTimestamp)
+      host.fanMotion.tick(frameTimestamp)
+      host.airerMotion.tick(frameTimestamp)
+      host.carPresence.tick(frameTimestamp)
+      host.carOpenings.tick(frameTimestamp)
+      host.nasStatus.tick(frameTimestamp)
+      host.projectorStatus.tick(frameTimestamp)
       for (let tickerIndex = 0; tickerIndex < speakerTickers.length; tickerIndex++)
         speakerTickers[tickerIndex].tick(frameTimestamp)
       for (let tickerIndex = 0; tickerIndex < waterHeaterTickers.length; tickerIndex++)
@@ -2385,31 +2394,30 @@ export function createRunFrame(host: StageHandlersHost) {
       ;(coverFeedbackChanged || dreamTiltFeedbackChanged) &&
         (host.pruneTiltPreviews(),
         host.syncCoverIconStates(),
-        host.getFocusedEntry()?.deviceKind === 'cover' && host.updateDevicePanel()),
-        host.curtainMotion.update(frameTimestamp)
+        host.getFocusedEntry()?.deviceKind === 'cover' && host.updateDevicePanel())
+      host.curtainMotion.update(frameTimestamp)
     }
-    host.syncVacuumMap(),
-      host.mountOptions.curtainFrame?.({
-        key: host.curtainMotion.poseKey(),
-        structure: host.curtainMotion.structureKey(),
-        floorIds: host.list,
-        moving:
-          host.startupProgress > 0 && (host.curtainMotion.isMoving() || host.nextCoverFeedbackDelay() <= 1000 / 30),
-      })
+    host.syncVacuumMap()
+    host.mountOptions.curtainFrame?.({
+      key: host.curtainMotion.poseKey(),
+      structure: host.curtainMotion.structureKey(),
+      floorIds: host.list,
+      moving: host.startupProgress > 0 && (host.curtainMotion.isMoving() || host.nextCoverFeedbackDelay() <= 1000 / 30),
+    })
     host.cameraViews.tick(frameTimestamp)
     const tick = host.presenceWaves.tick(frameTimestamp),
       environmentAnimating = host.environmentScene.tick(frameTimestamp),
       tickDeviceMist = host.deviceMist?.tick(frameTimestamp),
       tickRangehoodAirflow = host.rangehoodAirflow?.tick(frameTimestamp)
-    floorTransitionRunning || host.environmentAirflow.tick(frameTimestamp),
-      host.mountOptions.setEnvironmentActive?.(host.environmentScene.isActive),
-      host.advanceCameraMotion(frameTimestamp)
+    floorTransitionRunning || host.environmentAirflow.tick(frameTimestamp)
+    host.mountOptions.setEnvironmentActive?.(host.environmentScene.isActive)
+    host.advanceCameraMotion(frameTimestamp)
     const backgroundAnimating = host.sceneBackgroundController.tick(frameTimestamp),
       vacuumMapsAnimating = host.vacuumMaps.tick(frameTimestamp)
-    host.idleFocusExitControl.tick(frameTimestamp),
-      host.idleRotationControl.tick(frameTimestamp),
-      host.idleIconVisibilityControl.tick(frameTimestamp),
-      host.vector.expire() && host.syncMarkers()
+    host.idleFocusExitControl.tick(frameTimestamp)
+    host.idleRotationControl.tick(frameTimestamp)
+    host.idleIconVisibilityControl.tick(frameTimestamp)
+    host.vector.expire() && host.syncMarkers()
     const deltaSeconds = host.lastIdleFrameMs ? Math.min(0.1, (frameTimestamp - host.lastIdleFrameMs) / 1000) : 0
     host.lastIdleFrameMs = frameTimestamp
     const lightBindingFrame = host.buildLockMotionInput(),
@@ -2431,8 +2439,8 @@ export function createRunFrame(host: StageHandlersHost) {
     const vacuumList = host.options.devices?.vacuums,
       anyVacuumActive = resolveAnyVacuumActive(vacuumList),
       floor = Math.floor(frameTimestamp / 7000)
-    anyVacuumActive && floor !== host.lastIdleFloorId && ((host.lastIdleFloorId = floor), host.syncMarkers()),
-      host.revealFollowCamera()
+    anyVacuumActive && floor !== host.lastIdleFloorId && ((host.lastIdleFloorId = floor), host.syncMarkers())
+    host.revealFollowCamera()
     const cameraQuaternion = host.mountOptions.camera.quaternion
     if (cameraQuaternion && (!host.cameraQuaternionKey || !host.scratchQuaternion.equals(cameraQuaternion))) {
       const frameDeltaSeconds =
@@ -2442,10 +2450,11 @@ export function createRunFrame(host: StageHandlersHost) {
         !host.cameraMotionSnapshot &&
         !host.followVacuumId &&
         (host.set.size || host.isPointerHeld || cameraAngularSpeed > 0.035) &&
-        (host.idleIconDelayUntilMs = frameTimestamp + 60),
-        (host.cameraQuaternionKey = 'tracked')
+        (host.idleIconDelayUntilMs = frameTimestamp + 60)
+      host.cameraQuaternionKey = 'tracked'
     }
-    host.scratchQuaternion.copy(host.mountOptions.camera.quaternion), (host.lastQuaternionMs = frameTimestamp)
+    host.scratchQuaternion.copy(host.mountOptions.camera.quaternion)
+    host.lastQuaternionMs = frameTimestamp
     const isRotatingByPointer =
         host.isIdleIconHidden &&
         !host.cameraMotionSnapshot &&
@@ -2463,10 +2472,10 @@ export function createRunFrame(host: StageHandlersHost) {
     const followHidden =
         host.isEditing || (!host.followVacuumId && (host.activeModule !== 'vacuum' || !anyTrackedVacuumOnFloor)),
       followDisabled = !host.followVacuumId && !anyTrackedVacuumOnFloor
-    host.followToggleButton.hidden !== followHidden && (host.followToggleButton.hidden = followHidden),
-      host.toolbarElement.hidden !== followHidden && (host.toolbarElement.hidden = followHidden),
-      host.followToggleButton.disabled !== followDisabled && (host.followToggleButton.disabled = followDisabled),
-      host.renderMarkerPositions()
+    host.followToggleButton.hidden !== followHidden && (host.followToggleButton.hidden = followHidden)
+    host.toolbarElement.hidden !== followHidden && (host.toolbarElement.hidden = followHidden)
+    host.followToggleButton.disabled !== followDisabled && (host.followToggleButton.disabled = followDisabled)
+    host.renderMarkerPositions()
     const stageFrameCheckCount = host.sceneBackground?.stats?.frames ?? 0
     stageFrameCheckCount !== lastStageFrameChecks &&
       ((lastStageFrameChecks = stageFrameCheckCount),

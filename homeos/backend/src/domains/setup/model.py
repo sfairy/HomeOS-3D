@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from ...platform.core.runtime.concurrency import gather_map
+
 #: 生活账户绑定类别 → 简短中文标签映射（电网/燃气/水务/电信/联通）
 ACCOUNT_BINDING_SOURCE_LABELS: dict[str, str] = {
     "grid": "电网",
@@ -564,7 +566,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import func, select
 
-from ..client_power.energy_meter import (
+from ..contracts.energy_meter import (
     describe_energy_entity,
     describe_meter_scope,
     normalize_meter_scope,
@@ -846,9 +848,14 @@ class SetupWizardService:
                 _remember_energy_entity(eid, state.get("attributes"), entities, friendly_names)
             else:
                 need_ha.append(eid)
-        for eid in need_ha:
-            live = await self._fetch_live_entity(eid)
-            if live is None:
+        need_ha = list(dict.fromkeys(need_ha))
+
+        async def fetch_one(eid: str, _index: int) -> dict[str, Any] | None:
+            return await self._fetch_live_entity(eid)
+
+        live_rows = await gather_map(need_ha, fetch_one, limit=8, return_exceptions=True)
+        for eid, live in zip(need_ha, live_rows, strict=False):
+            if not isinstance(live, dict):
                 missing.append(eid)
             else:
                 _remember_energy_entity(eid, live.get("attributes"), entities, friendly_names)

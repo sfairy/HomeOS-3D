@@ -20,15 +20,15 @@ export function renderExportLayers(deps: StudioExportLayerDeps) {
       const exportLayerRow = document.createElement('li'),
         exportLayerLabel = document.createElement('label'),
         exportLayerCheckbox = document.createElement('input')
-      ;(exportLayerCheckbox.type = 'checkbox'),
-        (exportLayerCheckbox.checked = true),
-        (exportLayerCheckbox.dataset.exportFile = layerFileKey)
+      exportLayerCheckbox.type = 'checkbox'
+      exportLayerCheckbox.checked = true
+      exportLayerCheckbox.dataset.exportFile = layerFileKey
       const exportLayerCaption = domElement(document, 'span', null, layerLabel)
       const exportLayerNote = document.createElement('small')
-      ;(exportLayerNote.textContent = layerNote),
-        exportLayerLabel.append(exportLayerCheckbox, exportLayerCaption),
-        exportLayerRow.append(exportLayerLabel, exportLayerNote),
-        exportLayerItems.push(exportLayerRow)
+      exportLayerNote.textContent = layerNote
+      exportLayerLabel.append(exportLayerCheckbox, exportLayerCaption)
+      exportLayerRow.append(exportLayerLabel, exportLayerNote)
+      exportLayerItems.push(exportLayerRow)
     }
   deps
     .listScreenRows(orderedFloors)
@@ -42,41 +42,41 @@ export function renderExportLayers(deps: StudioExportLayerDeps) {
         sanitizeExportName(screenLayerName, '电视画面-' + (screenIndex + 1)) + '.' + EXPORT_IMAGE_EXTENSION,
         '该电视的独立开启透明层',
       )
-    }),
-    deps
-      .listChargingRows(orderedFloors)
-      .forEach(
-        ({
-          floor: vehicleLayerFloor,
-          item: renderExportLayersVehicleItem,
-          index: vehicleIndex,
-          key: vehicleKey,
-        }: any) => {
-          const vehicleLayerName =
-            '' +
-            (orderedFloors.length > 1 ? vehicleLayerFloor.name + '-' : '') +
-            (renderExportLayersVehicleItem.chargingLayerName || '汽车充电 ' + (vehicleIndex + 1))
-          addExportLayerItem(
-            'vehicle:' + vehicleKey,
-            sanitizeExportName(vehicleLayerName, '汽车充电-' + (vehicleIndex + 1)) + '.' + EXPORT_IMAGE_EXTENSION,
-            '该汽车的独立充电光效层',
-          )
-        },
-      ),
-    deps
-      .listLightGroupRows(orderedFloors)
-      .forEach(({ floor: groupLayerFloor, group: layerLightGroup, index: groupIndex, key: groupLayerKey }: any) => {
-        const groupLayerName =
+    })
+  deps
+    .listChargingRows(orderedFloors)
+    .forEach(
+      ({
+        floor: vehicleLayerFloor,
+        item: renderExportLayersVehicleItem,
+        index: vehicleIndex,
+        key: vehicleKey,
+      }: any) => {
+        const vehicleLayerName =
           '' +
-          (orderedFloors.length > 1 ? groupLayerFloor.name + '-' : '') +
-          (layerLightGroup.name || '灯组-' + (groupIndex + 1))
+          (orderedFloors.length > 1 ? vehicleLayerFloor.name + '-' : '') +
+          (renderExportLayersVehicleItem.chargingLayerName || '汽车充电 ' + (vehicleIndex + 1))
         addExportLayerItem(
-          'group:' + groupLayerKey,
-          sanitizeExportName(groupLayerName, '灯组-' + (groupIndex + 1)) + '.' + EXPORT_IMAGE_EXTENSION,
-          '该灯组的透明光效层',
+          'vehicle:' + vehicleKey,
+          sanitizeExportName(vehicleLayerName, '汽车充电-' + (vehicleIndex + 1)) + '.' + EXPORT_IMAGE_EXTENSION,
+          '该汽车的独立充电光效层',
         )
-      }),
-    deps.exportGroupFilesElement.replaceChildren(...exportLayerItems)
+      },
+    )
+  deps
+    .listLightGroupRows(orderedFloors)
+    .forEach(({ floor: groupLayerFloor, group: layerLightGroup, index: groupIndex, key: groupLayerKey }: any) => {
+      const groupLayerName =
+        '' +
+        (orderedFloors.length > 1 ? groupLayerFloor.name + '-' : '') +
+        (layerLightGroup.name || '灯组-' + (groupIndex + 1))
+      addExportLayerItem(
+        'group:' + groupLayerKey,
+        sanitizeExportName(groupLayerName, '灯组-' + (groupIndex + 1)) + '.' + EXPORT_IMAGE_EXTENSION,
+        '该灯组的透明光效层',
+      )
+    })
+  deps.exportGroupFilesElement.replaceChildren(...exportLayerItems)
 }
 
 export function sanitizeExportName(rawExportName: any, fallbackName: any) {

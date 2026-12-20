@@ -17,6 +17,8 @@ from datetime import UTC, datetime
 
 from homeos_shared.clock import utc_now
 
+from .time_parse import parse_iso_ms as parse_iso_ms_float
+
 __all__ = ["iso_ms_or_none", "iso_now_ms", "now_ms", "now_ms_float", "parse_iso_ms", "utc_now"]
 
 
@@ -54,15 +56,6 @@ def now_ms_float() -> float:
 
 
 def parse_iso_ms(value: object) -> int | None:
-    """把 ISO8601 时间串解析为 epoch 毫秒；无法解析时返回 ``None``。"""
-    text = str(value or "").strip()
-    if not text:
-        return None
-    normalized = text.replace("Z", "+00:00")
-    try:
-        parsed = datetime.fromisoformat(normalized)
-    except ValueError:
-        return None
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=UTC)
-    return int(parsed.timestamp() * 1000)
+    """把 ISO8601 时间串解析为整数 epoch 毫秒（唯一实现在 ``time_parse``）；失败返回 ``None``。"""
+    parsed = parse_iso_ms_float(value)
+    return int(parsed) if parsed is not None else None

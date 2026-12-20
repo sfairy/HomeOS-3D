@@ -413,15 +413,12 @@ export function createStageDeviceVisual({
       const doorRightOpen = available && !!openings.right
       const drawerTopOpen = available && !!openings.top
       const drawerBottomOpen = available && !!openings.bottom
-      root.classList.toggle('fridge-door-left-open', doorLeftOpen),
-        root.classList.toggle('fridge-door-right-open', doorRightOpen),
-        root.classList.toggle('fridge-drawer-top-open', drawerTopOpen),
-        root.classList.toggle('fridge-drawer-bottom-open', drawerBottomOpen),
-        // 任一开口打开 → 内腔亮灯，和实体冰箱开门亮灯一致。
-        root.classList.toggle(
-          'is-fridge-opening',
-          !!(doorLeftOpen || doorRightOpen || drawerTopOpen || drawerBottomOpen),
-        )
+      root.classList.toggle('fridge-door-left-open', doorLeftOpen)
+      root.classList.toggle('fridge-door-right-open', doorRightOpen)
+      root.classList.toggle('fridge-drawer-top-open', drawerTopOpen)
+      root.classList.toggle('fridge-drawer-bottom-open', drawerBottomOpen)
+      // 任一开口打开 → 内腔亮灯，和实体冰箱开门亮灯一致。
+      root.classList.toggle('is-fridge-opening', !!(doorLeftOpen || doorRightOpen || drawerTopOpen || drawerBottomOpen))
     } else {
       root.classList.remove(
         'fridge-door-left-open',

@@ -1,13 +1,12 @@
 /** 外部模型「材质槽位 / 角色 → 材质配方」集中表（对齐参考实现）。 */
-import { courtyardPalette } from '../plan/courtyard-palette'
+import { courtyardPalette } from './courtyard-palette'
 import { DECOR_MODELS, DECOR_THEMES } from '../items/decor-models'
 import { COLLECTION_MODELS, collectionRoleColorSpec } from '../loaders/external-models/collection-models'
 import { hasSemanticSlotRoles, resolveSemanticSlotRole } from './model-slot-roles'
 import { SEMANTIC_DEFAULT_BY_PALETTE_KEY, resolveSemanticRoleColor, semanticRoleAppearance } from './semantic-roles'
 
-/** 表面族：决定默认粗糙度 / 金属度（对齐参考实现的 SURFACE_ROUGHNESS / SURFACE_METALNESS）。 */
-export type MaterialSurface =
-  'fabric' | 'leather' | 'wood' | 'marble' | 'stone' | 'metal' | 'lacquer' | 'glass' | 'ceramic' | 'foliage' | 'paint'
+import type { MaterialSurface } from './material-types'
+export type { MaterialSurface } from './material-types'
 
 /** 石材板色号（大理石贴图的两支画法）：整块石材按**一张整图**贴到板面上，颜色由贴图自己带（材质基色只作一层薄染色），所以它不属于「表面族」的粗糙度兜底，而是独立的一层：抛光面 + 自带纹路。 */
 export type StoneSlabFlavor = 'marble' | 'marble-dark'

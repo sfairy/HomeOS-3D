@@ -36,6 +36,11 @@ RESERVED_PREFIXES = (
 )
 
 
+def _is_reserved_path(path: str) -> bool:
+    """路径段边界匹配：`/api` 预留不等于 `/apix`/`/apiary` 也预留。"""
+    return any(path == prefix or path.startswith(prefix + "/") for prefix in RESERVED_PREFIXES)
+
+
 def _shell_text(request: Request, account: Account | None = None) -> str:
     shell_dir: Path = request.app.state.settings.shell_dir
     template_path = shell_dir / SHELL_TEMPLATE_NAME
@@ -115,6 +120,6 @@ def spa_fallback(
     不能返回 HTML —— 否则客户端会把一段标记当成接口响应解析。
     """
     path = "/" + full_path
-    if path.startswith(RESERVED_PREFIXES):
+    if _is_reserved_path(path):
         return JSONResponse({"detail": "未找到。"}, status_code=404)
     return _render_shell(request, account)

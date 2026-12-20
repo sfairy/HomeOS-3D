@@ -24,7 +24,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..domains.studio3d.projects.schema import ProjectDraft
+from ..platform.core.db.models import ProjectDraft
 
 #: 文档里允许出现在 ``*assetId`` 字段上的前缀。
 ASSET_PREFIXES = ('builtin:', 'user:', 'studio3d:')
@@ -102,9 +102,15 @@ def saved_project_documents(database: Session) -> Iterator[tuple[str, dict]]:
 
     生成器在迭代时才可能抛错，调用方（删除素材 / 覆盖导图）必须让它先跑完再动手。
     """
-    for draft in database.scalars(select(ProjectDraft)):
+    rows = (
+        database.execute(
+            select(ProjectDraft.project_id, ProjectDraft.document_json).execution_options(yield_per=128)
+        )
+        .yield_per(128)
+    )
+    for project_id, document_json in rows:
         try:
-            document = json.loads(draft.document_json)
+            document = json.loads(document_json)
             if not isinstance(document, dict):
                 raise ValueError('dashboard document must be an object')
         except (TypeError, ValueError) as error:
@@ -112,7 +118,7 @@ def saved_project_documents(database: Session) -> Iterator[tuple[str, dict]]:
                 status_code=status.HTTP_409_CONFLICT,
                 detail='无法核对仪表盘的图片引用，请先恢复草稿后再删除或覆盖。',
             ) from error
-        yield draft.project_id, document
+        yield str(project_id), document
 
 
 #: 材质主题 id：``mtheme:<32 位小写 hex>``（与 ``domains.studio3d.material_themes`` 同口径）。
@@ -160,7 +166,7 @@ def projects_using_material_theme(database: Session, theme_id: str) -> list[str]
 
 def theme_texture_ids(themes: Any, theme_ids: set[str]) -> set[str]:
     """把主题 id 展开成贴图 id（``theme_texture_ids``，供 viewer 投影使用）。"""
-    from ..domains.studio3d.material_themes import texture_ids
+    from ..platform.core.material_contract import texture_ids
 
     result: set[str] = set()
     for theme_id in theme_ids:

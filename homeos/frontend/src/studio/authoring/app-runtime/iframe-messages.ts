@@ -111,7 +111,8 @@ export function bindAutoDiagramMessages(deps: Record<string, any>): void {
               bridgeMessageData.value === 'all' && appCtx.studioProject.floors.length > 1
                 ? 'all'
                 : bridgeFloorRecord?.id || getActiveFloor()?.id || appCtx.activeFloorId
-          selectPreviewFloor(bridgeFloorId), postBridgeFloors()
+          selectPreviewFloor(bridgeFloorId)
+          postBridgeFloors()
         }
         return
       }
@@ -144,16 +145,16 @@ export function bindAutoDiagramMessages(deps: Record<string, any>): void {
           'input[data-export-file]',
         ))
           bridgeCameraStateExportFileCheckbox.checked = true
-        ;(exportFolderNameInput.value = String(bridgeMessageData.folderName || '').trim()),
-          (exportWidthInput.value = String(
-            Math.round(clamp(finite(bridgeMessageData.width, exportWidthInput.value), 320, 4096)),
-          )),
-          (exportHeightInput.value = String(
-            Math.round(clamp(finite(bridgeMessageData.height, exportHeightInput.value), 320, 4096)),
-          )),
-          (exportLockRatioInput.checked = true),
-          refreshCanvasSizeUi(),
-          generateExportBundle()
+        exportFolderNameInput.value = String(bridgeMessageData.folderName || '').trim()
+        exportWidthInput.value = String(
+          Math.round(clamp(finite(bridgeMessageData.width, exportWidthInput.value), 320, 4096)),
+        )
+        exportHeightInput.value = String(
+          Math.round(clamp(finite(bridgeMessageData.height, exportHeightInput.value), 320, 4096)),
+        )
+        exportLockRatioInput.checked = true
+        refreshCanvasSizeUi()
+        generateExportBundle()
       }
     }
   })

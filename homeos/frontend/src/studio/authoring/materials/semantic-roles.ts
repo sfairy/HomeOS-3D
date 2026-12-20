@@ -1,5 +1,5 @@
 /** **语义角色 → 写实外观** 配色层。 */
-import type { MaterialSurface } from './model-material-roles'
+import type { MaterialSurface } from './material-types'
 
 /** 语义大类（面板分组 / 审计归类用）。 */
 type SemanticCategory =

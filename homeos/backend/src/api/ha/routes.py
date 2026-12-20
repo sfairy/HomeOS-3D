@@ -17,6 +17,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, WebSocket, WebSock
 from fastapi.responses import Response
 from sqlalchemy import func, or_, select
 
+from .service_call_http import dispatch_service_call_http
 from ...api_payloads import (
     HAAreaCreateRequest,
     HAAreaEntitiesRequest,
@@ -24,9 +25,6 @@ from ...api_payloads import (
     HAAreaSortRequest,
     HAAreaUpdateRequest,
     HABrowseMediaRequest,
-    HAConnectionInput,
-    HAServiceCallRequest,
-    HATestRequest,
 )
 from ...config import DEFAULT_RUNTIME_ACCESS_CACHE_SECONDS
 from ...dependencies import (
@@ -72,17 +70,14 @@ from ...domains.ha.integration.runtime_frames import (
     merge_runtime_state_events,
     runtime_queue_put,
 )
-from ...domains.ha.integration.service_call import (
-    ServiceCallRejected,
-    execute_service_call,
-    load_ha_entity_context,
-)
+from ...domains.ha.integration.schema import HAConnectionInput, HAServiceCallRequest, HATestRequest
+from ...domains.ha.integration.service_call import load_ha_entity_context
 from ...domains.ha.integration.state_hub import runtime_source_identity
 from ...domains.ha.integration.vacuum_position import RoborockPositionReads
+from ...domains.interaction3d.access import require_access
+from ...domains.interaction3d.control_index import control_component
 from ...domains.license import features as feature_codes
 from ...domains.logs.global_log import event_context
-from ...domains.interaction3d.access import require_access, require_ha_source
-from ...domains.interaction3d.control_index import control_component
 from ...platform.core.db.database import Database
 from ...platform.core.db.exec import run_db
 from ...platform.core.db.models import (
@@ -98,6 +93,7 @@ from ...platform.core.db.models import (
 from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
 from ...platform.core.http.fast_json import dumps_text, json_response
 from ...platform.core.http.websocket_transport import send_websocket_handshake
+from ...platform.core.runtime.concurrency import gather_map
 from ...platform.security.request_origin import browser_origin_allowed
 from ...platform.security.session_store import session_token_hash
 from ...platform.security.viewer_scope import require_viewer_entity, revalidate_viewer
@@ -569,7 +565,7 @@ async def _roborock_activity(hub: Any, source: str, epoch: int, entity_id: str):
     return state, states[0].get("lastChanged")
 
 
-@router.get("/vacuum/position")
+@router.get("/vacuum/position", response_model=None)
 async def vacuum_position(
     request: Request,
     response: Response,
@@ -831,15 +827,19 @@ async def set_area_entities(
 ) -> dict[str, Any]:
     """批量把实体归入房间（逐个调用 HA ``config/entity_registry/update``）。"""
     connector = request.app.state.studio_ha
-    updated = 0
-    failed: list[str] = []
-    for entity_id in payload.entity_ids:
+
+    async def update_one(entity_id: str, _index: int) -> str:
         try:
             await connector.update_entity_area(entity_id, area_id)
-            updated += 1
+            return ""
         except Exception as exc:
             logger.debug("归区失败 entity=%s: %s", entity_id, exc)
-            failed.append(entity_id)
+            return entity_id
+
+    results = await gather_map(list(payload.entity_ids), update_one, limit=8, return_exceptions=True)
+    failed = [result if isinstance(result, str) and result else str(payload.entity_ids[idx])
+              for idx, result in enumerate(results) if not isinstance(result, str) or result]
+    updated = len(payload.entity_ids) - len(failed)
     await asyncio.to_thread(database.commit)
     return {"success": not failed, "updated": updated, "failed": failed}
 
@@ -985,18 +985,13 @@ async def call_service(
     _database: DatabaseSession,
     viewer: LicensedViewer,
 ) -> dict[str, Any]:
-    require_ha_source(request, command.expected_ha_source)
-    # 校验与下发全部住在 ``domains/ha/integration/service_call.py``（唯一出口）：HTTP 语义只在这一行转换，状态码与 detail 文案保持字节级不变。
-    try:
-        result = await execute_service_call(
-            request,
-            command,
-            access_check=lambda database, entity_id: require_viewer_entity(database, viewer, entity_id),
-        )
-    except ServiceCallRejected as error:
-        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
-    _mark_agent_local_control(request, command.entity_id)
-    return result
+    # 校验与下发全部住在 ``domains/ha/integration/service_call.py``（唯一出口）：HTTP 语义由共享适配器转换，状态码与 detail 文案保持字节级不变。
+    return await dispatch_service_call_http(
+        request,
+        command,
+        viewer=viewer,
+        on_success=lambda: _mark_agent_local_control(request, command.entity_id),
+    )
 
 
 def _mark_agent_local_control(request: Request, entity_id: str) -> None:

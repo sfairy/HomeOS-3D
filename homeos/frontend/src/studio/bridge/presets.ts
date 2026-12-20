@@ -83,17 +83,18 @@ function suspendTabStops(subtreeRootElement: any, memberState: any) {
 }
 function applyHiddenState(memberElement: any, memberRecordElement: any, isHidden: any) {
   if (memberRecordElement.hidden === isHidden) return
-  if (((memberRecordElement.hidden = isHidden), isHidden))
-    suspendTabStops(memberElement, memberRecordElement),
-      memberElement.contains(memberElement.ownerDocument.activeElement) &&
-        memberElement.ownerDocument.activeElement.blur(),
-      (memberElement.style.pointerEvents = 'none')
-  else {
+  if (((memberRecordElement.hidden = isHidden), isHidden)) {
+    suspendTabStops(memberElement, memberRecordElement)
+    memberElement.contains(memberElement.ownerDocument.activeElement) &&
+      memberElement.ownerDocument.activeElement.blur()
+    memberElement.style.pointerEvents = 'none'
+  } else {
     for (const [tabStopElement, previousTabIndex] of memberRecordElement.tabStops)
       previousTabIndex === null
         ? tabStopElement.removeAttribute('tabindex')
         : tabStopElement.setAttribute('tabindex', previousTabIndex)
-    memberRecordElement.tabStops.clear(), (memberElement.style.pointerEvents = memberRecordElement.style.pointerEvents)
+    memberRecordElement.tabStops.clear()
+    memberElement.style.pointerEvents = memberRecordElement.style.pointerEvents
   }
   const ariaHiddenValue = isHidden ? 'true' : memberRecordElement.ariaHidden
   memberElement.getAttribute('aria-hidden') !== ariaHiddenValue &&
@@ -108,30 +109,31 @@ function focusTranslationDistance(distance: number, amount: number, zoomText: st
 }
 function applyMemberMotion(layoutState: any, motionElement: any, memberSnapshot: any, amount: any) {
   const [translateX, translateY = '0px', translateZ] = memberSnapshot.translate
-  ;(motionElement.style.translate =
+  motionElement.style.translate =
     'calc(' +
     translateX +
     ' - ' +
     focusTranslationDistance(layoutState.distance, amount, motionElement.style.zoom) +
     'px) ' +
     translateY +
-    (translateZ ? ' ' + translateZ : '')),
-    (motionElement.style.opacity = String(memberSnapshot.opacity * (1 - amount))),
-    applyHiddenState(
-      motionElement,
-      memberSnapshot,
-      amount > 0 || (layoutState.owners.size > 0 && layoutState.targets.has(motionElement)),
-    )
+    (translateZ ? ' ' + translateZ : '')
+  motionElement.style.opacity = String(memberSnapshot.opacity * (1 - amount))
+  applyHiddenState(
+    motionElement,
+    memberSnapshot,
+    amount > 0 || (layoutState.owners.size > 0 && layoutState.targets.has(motionElement)),
+  )
 }
 function detachMember(layout: any, detachedElement: any, detachedMemberState: any) {
   for (const styleProperty of TRACKED_STYLE_PROPS)
     detachedElement.style[styleProperty] = detachedMemberState.style[styleProperty]
-  applyHiddenState(detachedElement, detachedMemberState, false),
-    layout.members.delete(detachedElement),
-    layout.targets.delete(detachedElement)
+  applyHiddenState(detachedElement, detachedMemberState, false)
+  layout.members.delete(detachedElement)
+  layout.targets.delete(detachedElement)
 }
 function cancelMotionFrame(frameOwner: any) {
-  frameOwner.frame !== null && frameOwner.view.cancelAnimationFrame(frameOwner.frame), (frameOwner.frame = null)
+  frameOwner.frame !== null && frameOwner.view.cancelAnimationFrame(frameOwner.frame)
+  frameOwner.frame = null
 }
 function renderMembers(renderingLayout: any) {
   for (const renderedElement of renderingLayout.targets) {
@@ -154,7 +156,8 @@ function animateAmount(animatingLayout: any, targetAmount: any, shouldAnimate = 
     ((animatingLayout.to = targetAmount),
     !shouldAnimate || animatingLayout.view.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   ) {
-    ;(animatingLayout.amount = targetAmount), renderMembers(animatingLayout)
+    animatingLayout.amount = targetAmount
+    renderMembers(animatingLayout)
     return
   }
   const startTimeMs = animatingLayout.view.performance.now(),
@@ -162,9 +165,9 @@ function animateAmount(animatingLayout: any, targetAmount: any, shouldAnimate = 
     advanceMotion = (timestampMs: any) => {
       animatingLayout.frame = null
       const elapsedFraction = durationMs ? Math.max(0, Math.min(1, (timestampMs - startTimeMs) / durationMs)) : 1
-      ;(animatingLayout.amount = fromAmount + (targetAmount - fromAmount) * easeProgress(elapsedFraction)),
-        renderMembers(animatingLayout),
-        elapsedFraction < 1 && (animatingLayout.frame = animatingLayout.view.requestAnimationFrame(advanceMotion))
+      animatingLayout.amount = fromAmount + (targetAmount - fromAmount) * easeProgress(elapsedFraction)
+      renderMembers(animatingLayout)
+      elapsedFraction < 1 && (animatingLayout.frame = animatingLayout.view.requestAnimationFrame(advanceMotion))
     }
   animatingLayout.frame = animatingLayout.view.requestAnimationFrame(advanceMotion)
 }
@@ -205,7 +208,7 @@ function updateLayout(canvasLayout: any) {
       !childMemberState)
     ) {
       const computedStyle = canvasLayout.view.getComputedStyle(childElement)
-      ;(childMemberState = {
+      childMemberState = {
         style: Object.fromEntries(
           TRACKED_STYLE_PROPS.map((trackedProperty) => [trackedProperty, childElement.style[trackedProperty] || '']),
         ),
@@ -214,13 +217,13 @@ function updateLayout(canvasLayout: any) {
         hidden: false,
         tabStops: new Map(),
         ariaHidden: childElement.getAttribute('aria-hidden'),
-      }),
-        canvasLayout.members.set(childElement, childMemberState),
-        (childElement.style.transition = 'none'),
-        (childElement.style.willChange = [childMemberState.style.willChange, 'opacity', 'translate']
-          .filter((styleValue) => styleValue && styleValue !== 'auto')
-          .join(',')),
-        applyMemberMotion(canvasLayout, childElement, childMemberState, 0)
+      }
+      canvasLayout.members.set(childElement, childMemberState)
+      childElement.style.transition = 'none'
+      childElement.style.willChange = [childMemberState.style.willChange, 'opacity', 'translate']
+        .filter((styleValue) => styleValue && styleValue !== 'auto')
+        .join(',')
+      applyMemberMotion(canvasLayout, childElement, childMemberState, 0)
     }
   }
   if (((canvasLayout.distance = distancePx), canvasLayout.owners.size)) {
@@ -247,10 +250,12 @@ function releaseLayout(releasedLayout: any, clientRegistration: any) {
     (releasedLayout.owners.delete(clientRegistration),
     releasedLayout.clients.delete(clientRegistration),
     releasedLayout.clients.size)
-  )
-    updateLayout(releasedLayout), animateAmount(releasedLayout, releasedLayout.owners.size ? 1 : 0, false)
-  else {
-    cancelMotionFrame(releasedLayout), releasedLayout.observer.disconnect()
+  ) {
+    updateLayout(releasedLayout)
+    animateAmount(releasedLayout, releasedLayout.owners.size ? 1 : 0, false)
+  } else {
+    cancelMotionFrame(releasedLayout)
+    releasedLayout.observer.disconnect()
     for (const eventName of GUARD_EVENT_TYPES)
       releasedLayout.canvas.removeEventListener(eventName, releasedLayout.guard, true)
     for (const [releasedElement, releasedMemberState] of releasedLayout.members)
@@ -290,22 +295,24 @@ export function createInteraction3dFocusLayout(rootElement: any, focusOptions: {
         activeLayout.guard = (event: any) => {
           for (const [blockedElement, blockingMemberStateElement] of capturedLayout.members)
             if (blockingMemberStateElement.hidden && blockedElement.contains(event.target)) {
-              event.preventDefault(), event.stopImmediatePropagation(), event.type === 'focusin' && event.target.blur()
+              event.preventDefault()
+              event.stopImmediatePropagation()
+              event.type === 'focusin' && event.target.blur()
               return
             }
         }
         for (const eventType of GUARD_EVENT_TYPES) canvasElement.addEventListener(eventType, activeLayout.guard, true)
-        ;(activeLayout.observer = new canvasView.MutationObserver((mutationRecords: any) => {
+        activeLayout.observer = new canvasView.MutationObserver((mutationRecords: any) => {
           mutationRecords.some((mutationRecord: any) => mutationRecord.target === canvasElement) &&
             updateLayout(capturedLayout)
           for (const [hiddenElement, hiddenMemberStateElement] of capturedLayout.members)
             hiddenMemberStateElement.hidden && suspendTabStops(hiddenElement, hiddenMemberStateElement)
-        })),
-          activeLayout.observer.observe(canvasElement, {
-            childList: true,
-            subtree: true,
-          }),
-          layoutStateByCanvas.set(canvasElement, activeLayout)
+        })
+        activeLayout.observer.observe(canvasElement, {
+          childList: true,
+          subtree: true,
+        })
+        layoutStateByCanvas.set(canvasElement, activeLayout)
       }
       activeLayout.clients.add(registration)
     }
@@ -643,10 +650,10 @@ export function popupPlacement({
   fitHeight: fitHeight,
   minContentHeight: minContentHeight = 0,
 }: PopupPlacementOptions): PopupPlacement {
-  ;(width = Math.max(1, width)),
-    (height = Math.max(1, height)),
-    (panelWidth = Math.max(1, panelWidth)),
-    (panelHeight = Math.max(1, panelHeight))
+  width = Math.max(1, width)
+  height = Math.max(1, height)
+  panelWidth = Math.max(1, panelWidth)
+  panelHeight = Math.max(1, panelHeight)
   const placementSettings: PopupPlacementSettings = rawSettings ?? {},
     custom = popupCustomEnabled(placementSettings),
     customScale = custom ? clampOrDefault(placementSettings.scale, 1, 0.5, 10) : 1,

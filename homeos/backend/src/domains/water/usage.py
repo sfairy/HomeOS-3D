@@ -85,7 +85,7 @@ def meter_reading_m3(entity: dict[str, Any]) -> float | None:
 
 def business_day(now: datetime | None = None, timezone_name: str | None = None) -> str:
     """家庭时区的日键（与能耗日切同口径）。"""
-    from ..client_power.energy_meter import business_day_key
+    from ..contracts.energy_meter import business_day_key
 
     return business_day_key(now or datetime.now(UTC), timezone_name)
 

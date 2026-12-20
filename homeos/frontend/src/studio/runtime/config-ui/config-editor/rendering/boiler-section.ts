@@ -1,5 +1,6 @@
 /** 「采暖」配置段（取暖壁挂炉）。 */
-import { BOILER_COPY, extraTypes, floorHeatingSourceAllowed } from '../../../climate/climate'
+import { BOILER_COPY, floorHeatingSourceAllowed } from '../../../climate/climate'
+import { extraTypes } from '../../../climate/climate-extras'
 import { catalogEntityLabel } from './catalog-entity-label'
 import { appendFloorHeatingSection, pruneFloorHeating } from './floor-heating-section'
 import { bindPickerRow } from './picker-row'

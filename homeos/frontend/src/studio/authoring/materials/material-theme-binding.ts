@@ -30,7 +30,7 @@ import {
   persistSceneStylePreference,
   syncExportSceneStyleLabel,
   syncPreviewStyleSelect,
-} from '../editor-ui/preview-style'
+} from '../editor-ui/preview-style-state'
 import { pickMaterialThemeSurface } from './material-theme-slots'
 import {
   openMaterialThemeStudio,

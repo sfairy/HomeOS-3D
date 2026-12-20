@@ -1,5 +1,6 @@
 /** 3D 弹窗在页面中的直接拖动：编辑预览态按住弹窗顶部把手或标题区域拖动，
  *  把位移换算成 `popupLayout` 的 x / y 百分比并回传给编辑器。 */
+import { POPUP_DRAG_BLOCKED_SELECTOR, clamp, popupPercentFromLayout } from '@/studio/shared/popup-drag-core'
 
 export interface PopupDragPlacement {
   custom: true
@@ -42,41 +43,8 @@ interface PopupDragDeps {
 }
 
 /** 弹窗内除交互控件外都可以起拖（顶部把手 / 标题 / 空白背景 / 文本标签）。 */
-const INTERACTIVE_SELECTOR = [
-  'button',
-  'input',
-  'select',
-  'textarea',
-  'a',
-  'label',
-  'canvas',
-  'video',
-  'audio',
-  'details',
-  'summary',
-  '[contenteditable="true"]',
-  '[role="button"]',
-  '[role="slider"]',
-  '[role="switch"]',
-  '[role="checkbox"]',
-  '[role="radio"]',
-  '[role="tab"]',
-  '[role="combobox"]',
-  '[role="listbox"]',
-  '[role="option"]',
-  '[role="menu"]',
-  '[role="menuitem"]',
-  '[role="menuitemradio"]',
-  '[role="menuitemcheckbox"]',
-  '[role="textbox"]',
-  '[role="spinbutton"]',
-  '[data-no-popup-drag]',
-  '.i3d-light-controls',
-  '.i3d-popup-extras',
-].join(', ')
-
-const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
-const clampPercent = (value: number) => clamp(Math.round(value), 0, 100)
+/** 弹窗内除交互控件外都可以起拖（顶部把手 / 标题 / 空白背景 / 文本标签）。 */
+const INTERACTIVE_SELECTOR = POPUP_DRAG_BLOCKED_SELECTOR
 
 /** 由弹窗左上角逻辑坐标反算 `x / y` 百分比（与 `popupPlacement` 的映射互逆）。 */
 export function popupPercentFromPosition(
@@ -84,12 +52,7 @@ export function popupPercentFromPosition(
   left: number,
   top: number,
 ): { x: number; y: number } {
-  const availableWidth = Math.max(0, geometry.width - geometry.margin * 2 - geometry.scaledWidth)
-  const availableHeight = Math.max(0, geometry.height - geometry.margin * 2 - geometry.scaledHeight)
-  return {
-    x: availableWidth > 0 ? clampPercent(((left - geometry.margin) / availableWidth) * 100) : 0,
-    y: availableHeight > 0 ? clampPercent(((top - geometry.margin) / availableHeight) * 100) : 0,
-  }
+  return popupPercentFromLayout(geometry, left, top)
 }
 
 export function createPopupDragController(deps: PopupDragDeps) {

@@ -10,8 +10,8 @@ import {
   resolveStateSnapshot,
 } from '../controls/event-log-runtime'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
-import { clampNumberWithFallback, normalizeCssColor } from './sync-family'
-import { componentContentUnitsPx } from './sync-family'
+import { clampNumberWithFallback, normalizeCssColor } from './contracts'
+import { componentContentUnitsPx } from './contracts'
 
 import { domElement } from '@/studio/shared/util/dom'
 type ComponentControllerHooks = {

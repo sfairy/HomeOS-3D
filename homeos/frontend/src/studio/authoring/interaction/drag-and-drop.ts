@@ -340,12 +340,14 @@ export function createDragController(options: DragControllerOptions): DragContro
 }
 
 export function clearLightGroupDropIndicator(runtime: StudioAppRuntime) {
-  for (const lightGroupDropIndicatorElement of runtime.lightGroupListElement.querySelectorAll('.light-group-row'))
-    lightGroupDropIndicatorElement.classList.remove('drop-before', 'drop-after'),
-      delete lightGroupDropIndicatorElement.dataset.dropPosition
-  for (const areaDropIndicatorElement of runtime.lightGroupListElement.querySelectorAll('.light-area-row'))
-    areaDropIndicatorElement.classList.remove('drop-into', 'drop-before', 'drop-after'),
-      delete areaDropIndicatorElement.dataset.dropPosition
+  for (const lightGroupDropIndicatorElement of runtime.lightGroupListElement.querySelectorAll('.light-group-row')) {
+    lightGroupDropIndicatorElement.classList.remove('drop-before', 'drop-after')
+    delete lightGroupDropIndicatorElement.dataset.dropPosition
+  }
+  for (const areaDropIndicatorElement of runtime.lightGroupListElement.querySelectorAll('.light-area-row')) {
+    areaDropIndicatorElement.classList.remove('drop-into', 'drop-before', 'drop-after')
+    delete areaDropIndicatorElement.dataset.dropPosition
+  }
 }
 
 /** 起拖瞬间把所有落点的矩形抓一份快照，之后拖动过程中不再读 DOM：这样即使源行被重绘（同一帧内不会），本次拖动的判定也不会错位。 */
@@ -401,16 +403,16 @@ export function applyListDragDropIndicator(runtime: StudioAppRuntime, listDragSe
 }
 
 export function activateListDrag(runtime: StudioAppRuntime, listDragSession: any) {
-  ;(listDragSession.active = true),
-    (listDragSession.dropTargets = runtime.collectListDragDropTargets()),
-    listDragSession.rowElement.classList.remove('drag-ready'),
-    listDragSession.rowElement.classList.add('dragging'),
-    document.documentElement.classList.add('list-drag-active')
+  listDragSession.active = true
+  listDragSession.dropTargets = runtime.collectListDragDropTargets()
+  listDragSession.rowElement.classList.remove('drag-ready')
+  listDragSession.rowElement.classList.add('dragging')
+  document.documentElement.classList.add('list-drag-active')
   const dragGhostElement = document.createElement('div')
-  ;(dragGhostElement.className = 'light-row-drag-ghost'),
-    (dragGhostElement.textContent = listDragSession.name || ''),
-    document.body.append(dragGhostElement),
-    (listDragSession.ghostElement = dragGhostElement)
+  dragGhostElement.className = 'light-row-drag-ghost'
+  dragGhostElement.textContent = listDragSession.name || ''
+  document.body.append(dragGhostElement)
+  listDragSession.ghostElement = dragGhostElement
   try {
     listDragSession.rowElement.setPointerCapture(listDragSession.pointerId)
   } catch {
@@ -433,16 +435,16 @@ export function handleListDragPointerMove(runtime: StudioAppRuntime, listDragPoi
     if (movedDistance < runtime.LIST_DRAG_START_DISTANCE) return
     runtime.activateListDrag(listDragSession)
   }
-  listDragPointerMoveEvent.cancelable && listDragPointerMoveEvent.preventDefault(),
-    listDragSession.ghostElement &&
-      ((listDragSession.ghostElement.style.left = listDragPointerMoveEvent.clientX + 'px'),
-      (listDragSession.ghostElement.style.top = listDragPointerMoveEvent.clientY + 'px')),
-    (listDragSession.pendingDrop = resolveListDragDrop(
-      listDragSession,
-      listDragPointerMoveEvent.clientX,
-      listDragPointerMoveEvent.clientY,
-    )),
-    runtime.applyListDragDropIndicator(listDragSession, listDragSession.pendingDrop)
+  listDragPointerMoveEvent.cancelable && listDragPointerMoveEvent.preventDefault()
+  listDragSession.ghostElement &&
+    ((listDragSession.ghostElement.style.left = listDragPointerMoveEvent.clientX + 'px'),
+    (listDragSession.ghostElement.style.top = listDragPointerMoveEvent.clientY + 'px'))
+  listDragSession.pendingDrop = resolveListDragDrop(
+    listDragSession,
+    listDragPointerMoveEvent.clientX,
+    listDragPointerMoveEvent.clientY,
+  )
+  runtime.applyListDragDropIndicator(listDragSession, listDragSession.pendingDrop)
 }
 
 export function handleListDragPointerUp(runtime: StudioAppRuntime, listDragPointerUpEvent: any) {
@@ -465,16 +467,16 @@ export function handleListDragTouchMove(runtime: StudioAppRuntime, listDragTouch
 export function finishListDrag(runtime: StudioAppRuntime, commitListDropFlag: any) {
   const listDragSession = runtime.appCtx.activeListDragSession
   if (!listDragSession) return
-  ;(runtime.appCtx.activeListDragSession = null),
-    listDragSession.holdTimeoutId && clearTimeout(listDragSession.holdTimeoutId),
-    window.removeEventListener('pointermove', runtime.handleListDragPointerMove),
-    window.removeEventListener('pointerup', runtime.handleListDragPointerUp),
-    window.removeEventListener('pointercancel', runtime.handleListDragPointerCancel),
-    window.removeEventListener('touchmove', runtime.handleListDragTouchMove),
-    listDragSession.ghostElement?.remove(),
-    listDragSession.rowElement.classList.remove('dragging', 'drag-ready'),
-    document.documentElement.classList.remove('list-drag-active'),
-    runtime.clearLightGroupDropIndicator()
+  runtime.appCtx.activeListDragSession = null
+  listDragSession.holdTimeoutId && clearTimeout(listDragSession.holdTimeoutId)
+  window.removeEventListener('pointermove', runtime.handleListDragPointerMove)
+  window.removeEventListener('pointerup', runtime.handleListDragPointerUp)
+  window.removeEventListener('pointercancel', runtime.handleListDragPointerCancel)
+  window.removeEventListener('touchmove', runtime.handleListDragTouchMove)
+  listDragSession.ghostElement?.remove()
+  listDragSession.rowElement.classList.remove('dragging', 'drag-ready')
+  document.documentElement.classList.remove('list-drag-active')
+  runtime.clearLightGroupDropIndicator()
 
   if (!listDragSession.active) return
   runtime.appCtx.listDragEndedAt = Date.now()
@@ -498,27 +500,27 @@ export function beginListRowDrag(
   listDragPointerDownEvent: any,
 ) {
   runtime.appCtx.activeListDragSession && runtime.finishListDrag(false)
-  ;(listDragRowSession!.pointerId = listDragPointerDownEvent.pointerId),
-    (listDragRowSession!.pointerType = listDragPointerDownEvent.pointerType || 'mouse'),
-    (listDragRowSession!.startX = listDragPointerDownEvent.clientX),
-    (listDragRowSession!.startY = listDragPointerDownEvent.clientY),
-    (listDragRowSession!.armed = listDragRowSession!.pointerType !== 'touch'),
-    (listDragRowSession!.active = false),
-    (listDragRowSession!.pendingDrop = null),
-    (listDragRowSession!.ghostElement = null),
-    (listDragRowSession!.dropTargets = []),
-    (listDragRowSession!.holdTimeoutId = null),
-    (runtime.appCtx.activeListDragSession = listDragRowSession)
+  listDragRowSession!.pointerId = listDragPointerDownEvent.pointerId
+  listDragRowSession!.pointerType = listDragPointerDownEvent.pointerType || 'mouse'
+  listDragRowSession!.startX = listDragPointerDownEvent.clientX
+  listDragRowSession!.startY = listDragPointerDownEvent.clientY
+  listDragRowSession!.armed = listDragRowSession!.pointerType !== 'touch'
+  listDragRowSession!.active = false
+  listDragRowSession!.pendingDrop = null
+  listDragRowSession!.ghostElement = null
+  listDragRowSession!.dropTargets = []
+  listDragRowSession!.holdTimeoutId = null
+  runtime.appCtx.activeListDragSession = listDragRowSession
   listDragRowSession!.armed ||
     (listDragRowSession!.holdTimeoutId = setTimeout(() => {
-      ;(listDragRowSession!.holdTimeoutId = null),
-        runtime.appCtx.activeListDragSession === listDragRowSession &&
-          ((listDragRowSession!.armed = true), listDragRowSession!.rowElement.classList.add('drag-ready'))
+      listDragRowSession!.holdTimeoutId = null
+      runtime.appCtx.activeListDragSession === listDragRowSession &&
+        ((listDragRowSession!.armed = true), listDragRowSession!.rowElement.classList.add('drag-ready'))
     }, runtime.LIST_DRAG_TOUCH_HOLD_MS))
-  window.addEventListener('pointermove', runtime.handleListDragPointerMove, { passive: false }),
-    window.addEventListener('pointerup', runtime.handleListDragPointerUp),
-    window.addEventListener('pointercancel', runtime.handleListDragPointerCancel),
-    window.addEventListener('touchmove', runtime.handleListDragTouchMove, { passive: false })
+  window.addEventListener('pointermove', runtime.handleListDragPointerMove, { passive: false })
+  window.addEventListener('pointerup', runtime.handleListDragPointerUp)
+  window.addEventListener('pointercancel', runtime.handleListDragPointerCancel)
+  window.addEventListener('touchmove', runtime.handleListDragTouchMove, { passive: false })
 }
 
 /* 模型库拖放到平面画布：dragenter / dragover / drop / dragleave 与落点建物。
@@ -625,113 +627,113 @@ export function bindModelDragDrop(deps: Record<string, any>): void {
 
   planStageElement.addEventListener('dragenter', (assetDragEnterEvent: any) => {
     hasDraggablePayload(assetDragEnterEvent) && planStageElement.classList.add('dragging-item')
-  }),
-    planStageElement.addEventListener('dragover', (assetDragOverEvent: any) => {
-      hasDraggablePayload(assetDragOverEvent) &&
-        (assetDragOverEvent.preventDefault(),
-        (assetDragOverEvent.dataTransfer.dropEffect = 'copy'),
-        planStageElement.classList.add('dragging-item'))
-    }),
-    planStageElement.addEventListener('dragleave', (assetDragLeaveEvent: any) => {
-      planStageElement.contains(assetDragLeaveEvent.relatedTarget) || planStageElement.classList.remove('dragging-item')
-    }),
-    planStageElement.addEventListener('drop', (assetDropEvent: any) => {
-      assetDropEvent.preventDefault(), planStageElement.classList.remove('dragging-item')
-      const dropPoint = screenToPlan(eventToLocalPoint(assetDropEvent))
-      // 「自定义」卡片带的是 assetId（上游 `x-ha-bridge-3d-item` 契约），
-      // 资源库里其它卡片带的是类型名。先判装饰，再走类型名 —— 两者的有效负载
-      // 都可能是裸字符串，只靠内容无法区分，必须靠 MIME。
-      const decorationAssetId = assetDropEvent.dataTransfer.getData(USER_DECORATION_DRAG_TYPE)
-      if (decorationAssetId) {
-        createUserDecorationAt(decorationAssetId, dropPoint)
-        return
-      }
-      const data = assetDropEvent.dataTransfer.getData('application/x-homeos-item')
-      data && createSceneItem(data, dropPoint)
-    }),
-    (deps.planPainter = createCourtyardDrawingEditor({
-      canvas: planCanvasElement,
-      toolbar: document.querySelector('.plan-toolbar'),
-      inspector: selectionInspectorElement,
-      scene: () => appCtx.studioState,
-      selected: () => (appCtx.selectedItem?.kind === 'item' ? getSelectedObject() : null),
-      point: (pointerPlanPoint: any) => screenToPlan(eventToLocalPoint(pointerPlanPoint)),
-      screen: planToScreen,
-      ppm: () => getPixelsPerMeter() || 100,
-      zoom: () => appCtx.planView.zoom,
-      feedback: (toolFeedback: any) => {
-        ;(snapIndicatorElement.textContent = toolFeedback?.kind
-          ? '吸附：' + toolFeedback.label
-          : isSnapEnabled()
-            ? '吸附：自由'
-            : '吸附：关闭'),
-          toolFeedback?.point &&
-            (cursorPositionElement.textContent =
-              'X ' +
-              (toolFeedback.point.x / (getPixelsPerMeter() || 100)).toFixed(2) +
-              ' m · Y ' +
-              (toolFeedback.point.y / (getPixelsPerMeter() || 100)).toFixed(2) +
-              ' m')
-      },
-      snap: axisLockedDistance,
-      snapping: isSnapEnabled,
-      calibrated: ensureCalibrationReady,
-      panning: () => appCtx.isMiddleButtonPanning,
-      planColor: (planItemType: any) => courtyardPlanColor(planItemType, itemTypeCatalog),
-      buildings: () =>
-        buildingFootprints(appCtx.studioState.walls, cachedWallPolygons(getPixelsPerMeter()), getPixelsPerMeter()),
-      clone: captureUndoSnapshot,
-      snapshot: deselectAll,
-      push: applyPlacementChange,
-      changed: markDocumentDirty,
-      refresh: () => refreshScopeItems(getDefaultSelectionScope()),
-      draw: refreshStudioView,
-      interactionEnded: handleInteractionEnded,
-      select: (selectedToolItem: any) => selectSceneObject('item', selectedToolItem),
-      isSelected: (toolSelectionItem: any) => createSelectionRef('item', toolSelectionItem),
-      id: () => generateId('courtyard'),
-      setTool: selectStudioTool,
-      toast: showToast,
-    })),
-    planCanvasElement.addEventListener('pointerdown', handlePointerDown),
-    planCanvasElement.addEventListener('pointermove', handlePointerMove),
-    planCanvasElement.addEventListener('pointerup', handlePointerRelease),
-    planCanvasElement.addEventListener('pointercancel', handlePointerRelease),
-    planCanvasElement.addEventListener('contextmenu', (canvasMenuEvent: any) => canvasMenuEvent.preventDefault()),
-    planCanvasElement.addEventListener(
-      'wheel',
-      (canvasPointerEvent: any) => {
-        canvasPointerEvent.preventDefault(), handleCanvasWheel(canvasPointerEvent)
-      },
-      {
-        passive: false,
-      },
-    ),
-    selectElement('#fit-view').addEventListener('click', resetView),
-    selectElement('#rotate-plan-view').addEventListener('click', rotatePlanView),
-    selectElement('#zoom-in').addEventListener('click', () => zoomByScale(1.18)),
-    selectElement('#zoom-out').addEventListener('click', () => zoomByScale(1 / 1.18)),
-    selectElement('#reset-camera').addEventListener('click', updateCameraView),
-    saveCameraViewButton.addEventListener('click', saveCameraView),
-    fixedCameraViewButton.addEventListener('click', applyCameraSnapshot),
-    saveOverviewViewButton.addEventListener('click', saveCameraView),
-    fixedOverviewViewButton.addEventListener('click', applyCameraSnapshot),
-    exportSaveViewButton.addEventListener('click', saveCameraView),
-    selectElement('#open-export').addEventListener('click', openExportPanel),
-    selectElement('#export-close').addEventListener('click', () => {
-      appCtx.isInteractionLocked || exportDialogElement.close()
-    }),
-    exportDialogElement.addEventListener('cancel', (exportDialogCancelEvent: any) => {
-      exportDialogCancelEvent.preventDefault(), appCtx.isInteractionLocked || exportDialogElement.close()
-    }),
-    exportDialogElement.addEventListener('close', restorePreviewAfterExport),
-    selectElement('#export-overwrite-close').addEventListener('click', () => resolveOverwriteChoice('cancel')),
-    selectElement('#export-overwrite-cancel').addEventListener('click', () => resolveOverwriteChoice('cancel')),
-    selectElement('#export-overwrite-rename').addEventListener('click', () => resolveOverwriteChoice('rename')),
-    selectElement('#export-overwrite-confirm').addEventListener('click', () => resolveOverwriteChoice('overwrite')),
-    exportOverwriteDialogElement.addEventListener('cancel', (overwriteDialogCancelEvent: any) => {
-      overwriteDialogCancelEvent.preventDefault(), resolveOverwriteChoice('cancel')
-    })
+  })
+  planStageElement.addEventListener('dragover', (assetDragOverEvent: any) => {
+    hasDraggablePayload(assetDragOverEvent) &&
+      (assetDragOverEvent.preventDefault(),
+      (assetDragOverEvent.dataTransfer.dropEffect = 'copy'),
+      planStageElement.classList.add('dragging-item'))
+  })
+  planStageElement.addEventListener('dragleave', (assetDragLeaveEvent: any) => {
+    planStageElement.contains(assetDragLeaveEvent.relatedTarget) || planStageElement.classList.remove('dragging-item')
+  })
+  planStageElement.addEventListener('drop', (assetDropEvent: any) => {
+    assetDropEvent.preventDefault(), planStageElement.classList.remove('dragging-item')
+    const dropPoint = screenToPlan(eventToLocalPoint(assetDropEvent))
+    // 「自定义」卡片带的是 assetId（上游 `x-ha-bridge-3d-item` 契约），
+    // 资源库里其它卡片带的是类型名。先判装饰，再走类型名 —— 两者的有效负载
+    // 都可能是裸字符串，只靠内容无法区分，必须靠 MIME。
+    const decorationAssetId = assetDropEvent.dataTransfer.getData(USER_DECORATION_DRAG_TYPE)
+    if (decorationAssetId) {
+      createUserDecorationAt(decorationAssetId, dropPoint)
+      return
+    }
+    const data = assetDropEvent.dataTransfer.getData('application/x-homeos-item')
+    data && createSceneItem(data, dropPoint)
+  })
+  deps.planPainter = createCourtyardDrawingEditor({
+    canvas: planCanvasElement,
+    toolbar: document.querySelector('.plan-toolbar'),
+    inspector: selectionInspectorElement,
+    scene: () => appCtx.studioState,
+    selected: () => (appCtx.selectedItem?.kind === 'item' ? getSelectedObject() : null),
+    point: (pointerPlanPoint: any) => screenToPlan(eventToLocalPoint(pointerPlanPoint)),
+    screen: planToScreen,
+    ppm: () => getPixelsPerMeter() || 100,
+    zoom: () => appCtx.planView.zoom,
+    feedback: (toolFeedback: any) => {
+      ;(snapIndicatorElement.textContent = toolFeedback?.kind
+        ? '吸附：' + toolFeedback.label
+        : isSnapEnabled()
+          ? '吸附：自由'
+          : '吸附：关闭'),
+        toolFeedback?.point &&
+          (cursorPositionElement.textContent =
+            'X ' +
+            (toolFeedback.point.x / (getPixelsPerMeter() || 100)).toFixed(2) +
+            ' m · Y ' +
+            (toolFeedback.point.y / (getPixelsPerMeter() || 100)).toFixed(2) +
+            ' m')
+    },
+    snap: axisLockedDistance,
+    snapping: isSnapEnabled,
+    calibrated: ensureCalibrationReady,
+    panning: () => appCtx.isMiddleButtonPanning,
+    planColor: (planItemType: any) => courtyardPlanColor(planItemType, itemTypeCatalog),
+    buildings: () =>
+      buildingFootprints(appCtx.studioState.walls, cachedWallPolygons(getPixelsPerMeter()), getPixelsPerMeter()),
+    clone: captureUndoSnapshot,
+    snapshot: deselectAll,
+    push: applyPlacementChange,
+    changed: markDocumentDirty,
+    refresh: () => refreshScopeItems(getDefaultSelectionScope()),
+    draw: refreshStudioView,
+    interactionEnded: handleInteractionEnded,
+    select: (selectedToolItem: any) => selectSceneObject('item', selectedToolItem),
+    isSelected: (toolSelectionItem: any) => createSelectionRef('item', toolSelectionItem),
+    id: () => generateId('courtyard'),
+    setTool: selectStudioTool,
+    toast: showToast,
+  })
+  planCanvasElement.addEventListener('pointerdown', handlePointerDown)
+  planCanvasElement.addEventListener('pointermove', handlePointerMove)
+  planCanvasElement.addEventListener('pointerup', handlePointerRelease)
+  planCanvasElement.addEventListener('pointercancel', handlePointerRelease)
+  planCanvasElement.addEventListener('contextmenu', (canvasMenuEvent: any) => canvasMenuEvent.preventDefault())
+  planCanvasElement.addEventListener(
+    'wheel',
+    (canvasPointerEvent: any) => {
+      canvasPointerEvent.preventDefault(), handleCanvasWheel(canvasPointerEvent)
+    },
+    {
+      passive: false,
+    },
+  )
+  selectElement('#fit-view').addEventListener('click', resetView)
+  selectElement('#rotate-plan-view').addEventListener('click', rotatePlanView)
+  selectElement('#zoom-in').addEventListener('click', () => zoomByScale(1.18))
+  selectElement('#zoom-out').addEventListener('click', () => zoomByScale(1 / 1.18))
+  selectElement('#reset-camera').addEventListener('click', updateCameraView)
+  saveCameraViewButton.addEventListener('click', saveCameraView)
+  fixedCameraViewButton.addEventListener('click', applyCameraSnapshot)
+  saveOverviewViewButton.addEventListener('click', saveCameraView)
+  fixedOverviewViewButton.addEventListener('click', applyCameraSnapshot)
+  exportSaveViewButton.addEventListener('click', saveCameraView)
+  selectElement('#open-export').addEventListener('click', openExportPanel)
+  selectElement('#export-close').addEventListener('click', () => {
+    appCtx.isInteractionLocked || exportDialogElement.close()
+  })
+  exportDialogElement.addEventListener('cancel', (exportDialogCancelEvent: any) => {
+    exportDialogCancelEvent.preventDefault(), appCtx.isInteractionLocked || exportDialogElement.close()
+  })
+  exportDialogElement.addEventListener('close', restorePreviewAfterExport)
+  selectElement('#export-overwrite-close').addEventListener('click', () => resolveOverwriteChoice('cancel'))
+  selectElement('#export-overwrite-cancel').addEventListener('click', () => resolveOverwriteChoice('cancel'))
+  selectElement('#export-overwrite-rename').addEventListener('click', () => resolveOverwriteChoice('rename'))
+  selectElement('#export-overwrite-confirm').addEventListener('click', () => resolveOverwriteChoice('overwrite'))
+  exportOverwriteDialogElement.addEventListener('cancel', (overwriteDialogCancelEvent: any) => {
+    overwriteDialogCancelEvent.preventDefault(), resolveOverwriteChoice('cancel')
+  })
 }
 
 /**

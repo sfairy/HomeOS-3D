@@ -118,27 +118,6 @@ export function normalizeHomeModeTimeAt(raw: string | undefined | null): string 
   return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`
 }
 
-/**
- * 从 Date 对象生成分钟级时间 key（"HH:mm"），定时触发器轮询时用来匹配规则。
- *
- * @param date 任意 Date 对象
- * @returns "HH:mm" 格式字符串
- */
-export function homeModeMinuteKey(date: Date, timeZone?: string): string {
-  if (!timeZone) {
-    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
-  }
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date)
-  const h = parts.find((p) => p.type === 'hour')?.value ?? '00'
-  const m = parts.find((p) => p.type === 'minute')?.value ?? '00'
-  return `${h.padStart(2, '0')}:${m.padStart(2, '0')}`
-}
-
 /* ------------------------------------------------------------------
  * mode-trigger-log
  * ------------------------------------------------------------------ */
@@ -267,20 +246,6 @@ export function getPresencePersonsFromSecurity(security: { presencePersons?: unk
 }
 
 /**
- * 聚合所有人员的追踪实体 ID（去重）。
- *
- * @param persons 已归一化的人员列表
- * @returns 去重后的 entity_id 数组（用于批量订阅 / 状态查询）
- */
-export function collectPresenceEntityIds(persons: PresencePerson[]): string[] {
-  const set = new Set<string>()
-  for (const person of persons) {
-    for (const id of person.entityIds) set.add(id)
-  }
-  return [...set]
-}
-
-/**
  * 计算指定人员当前是否在家。
  * @param person            人员对象（仅需 entityIds）
  * @param entityAtHome      实体在家状态查询回调（返回 undefined 视为无数据）
@@ -319,17 +284,6 @@ export type SecurityArmingMode = 'disarmed' | 'armed_home' | 'armed_away' | 'arm
 type SecurityZoneType = 'perimeter' | 'interior' | 'all'
 
 /**
- * 全部布防模式（顺序用于设置页渲染与白名单校验）。
- * 注意 disarmed 排在末位，避免新建模式时默认命中撤防。
- */
-const SECURITY_ARMING_MODES: readonly SecurityArmingMode[] = [
-  'armed_home',
-  'armed_away',
-  'armed_night',
-  'disarmed',
-] as const
-
-/**
  * 区域是否参与当前布防模式的传感器告警。
  *
  * @param mode     当前布防模式
@@ -351,17 +305,6 @@ export function shouldZoneAlarmInMode(
     return zt !== 'interior'
   }
   return true
-}
-
-/**
- * 规范化区域类型：仅接受合法枚举值，其余回退为 'all'。
- *
- * @param raw 原始值（来自配置文件或前端表单）
- * @returns 合法的 SecurityZoneType
- */
-export function normalizeZoneType(raw: unknown): SecurityZoneType {
-  if (raw === 'perimeter' || raw === 'interior' || raw === 'all') return raw
-  return 'all'
 }
 
 /**
@@ -406,31 +349,6 @@ export function inferSecurityModeFromHomeModeName(name: string): SecurityArmingM
   if (/回家|居家|在家|(^|[^a-z])home([^a-z]|$)/i.test(n)) return 'armed_home'
   if (/撤防|disarm/i.test(n)) return 'disarmed'
   return null
-}
-
-/**
- * 构造家庭模式的"安防动作"描述（用于触发器动作序列化）。
- *
- * @param mode 目标布防模式
- * @returns 形如 { kind: 'security', entity_id: <mode>, service: 'arm' | 'disarm' } 的动作对象
- */
-export function buildHomeModeSecurityAction(mode: SecurityArmingMode) {
-  return {
-    kind: 'security' as const,
-    entity_id: mode,
-    domain: 'security',
-    service: mode === 'disarmed' ? 'disarm' : 'arm',
-  }
-}
-
-/**
- * 判断某个 entity_id 是否为安防布防模式值（用于过滤 HA 实体列表中的"伪实体"）。
- *
- * @param id 待判定的 entity_id
- * @returns true 表示该 id 是合法的 SecurityArmingMode
- */
-export function isSecurityArmingEntityId(id: string): boolean {
-  return (SECURITY_ARMING_MODES as readonly string[]).includes(id)
 }
 
 /**

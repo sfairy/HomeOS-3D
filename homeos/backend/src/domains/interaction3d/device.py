@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from typing import Any, NoReturn
 
 from fastapi import HTTPException
@@ -208,8 +208,7 @@ DEVICE_PROFILES: dict[str, dict[str, Any]] = {
     },
 }
 
-#: ``devices`` 分区里归本模块管的集合名。
-GENERIC_DEVICE_COLLECTIONS = tuple(profile["collection"] for profile in DEVICE_PROFILES.values())
+#: ``devices`` 分区里归本模块管的集合名（真源在 contracts，避免清理/校验漂移）。
 
 #: 家电公共白名单（注意：家电**不允许**有 ``entityId``，主实体由设备档案推断）。
 GENERIC_DEVICE_FIELDS = frozenset(
@@ -496,15 +495,6 @@ def _device_failure_reason(model_type: str = "") -> str:
     else:
         reason = "实体、布局和状态灯规则"
     return f"设备配置无效，请检查{reason}。"
-
-
-def _fail_device(profile: Mapping[str, Any], model_type: str = "") -> NoReturn:
-    """设备类校验失败：文案带上设备类型与具体检查面，前端好定位。
-
-    床与沙发没有状态灯也没有吸风动画，检查面只剩「实体和布局」；
-    油烟机多一个吸风动画来源；其余家电是实体、布局和状态灯规则。
-    """
-    raise HTTPException(422, detail=_device_failure_reason(model_type))
 
 
 def _validate_game_console_bindings(item: dict, model_type: str, fail: Callable[[], NoReturn]) -> None:

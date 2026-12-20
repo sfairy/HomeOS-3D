@@ -43,7 +43,10 @@ export class SameOriginDRACOLoader extends DRACOLoaderWithInternals {
   declare decoderDirectory: string
   declare disposed: boolean
   constructor(workerUrl: any, options: any) {
-    super(options), (this.sameOriginWorkerUrl = workerUrl), (this.decoderDirectory = ''), (this.disposed = false)
+    super(options)
+    this.sameOriginWorkerUrl = workerUrl
+    this.decoderDirectory = ''
+    this.disposed = false
   }
   /** 交给基类解析出 decoderPaths，再从结果反推目录供同源 Worker 使用。 */
   setDecoderPath(path: any) {
@@ -72,33 +75,33 @@ export class SameOriginDRACOLoader extends DRACOLoaderWithInternals {
             } catch (workerError: any) {
               throw toWorkerError(workerError)
             }
-            ;(worker._callbacks = {}),
-              (worker._taskCosts = {}),
-              (worker._taskLoad = 0),
-              (worker._fatalError = null),
-              (worker.onmessage = (message) => {
-                const payload = message.data,
-                  callback = worker._callbacks[payload?.id]
-                payload?.type === 'decode'
-                  ? callback?.resolve(payload)
-                  : payload?.type === 'error' && callback?.reject(new Error(payload.error || 'Draco 模型解码失败'))
-              }),
-              (worker.onerror = (errorEvent) => {
-                const fatalError = toWorkerError(errorEvent)
-                worker._fatalError = fatalError
-                for (const pending of Object.values<DracoPendingCallback>(worker._callbacks)) pending.reject(fatalError)
-                worker._callbacks = {}
+            worker._callbacks = {}
+            worker._taskCosts = {}
+            worker._taskLoad = 0
+            worker._fatalError = null
+            worker.onmessage = (message) => {
+              const payload = message.data,
+                callback = worker._callbacks[payload?.id]
+              payload?.type === 'decode'
+                ? callback?.resolve(payload)
+                : payload?.type === 'error' && callback?.reject(new Error(payload.error || 'Draco 模型解码失败'))
+            }
+            worker.onerror = (errorEvent) => {
+              const fatalError = toWorkerError(errorEvent)
+              worker._fatalError = fatalError
+              for (const pending of Object.values<DracoPendingCallback>(worker._callbacks)) pending.reject(fatalError)
+              worker._callbacks = {}
 
-                const poolIndex = this.workerPool.indexOf(worker)
-                poolIndex >= 0 && this.workerPool.splice(poolIndex, 1)
-                worker.terminate(), errorEvent.preventDefault?.()
-              }),
-              worker.postMessage({
-                type: 'init',
-                decoderPath: this.decoderDirectory,
-                decoderConfig: this.decoderConfig,
-              }),
-              this.workerPool.push(worker)
+              const poolIndex = this.workerPool.indexOf(worker)
+              poolIndex >= 0 && this.workerPool.splice(poolIndex, 1)
+              worker.terminate(), errorEvent.preventDefault?.()
+            }
+            worker.postMessage({
+              type: 'init',
+              decoderPath: this.decoderDirectory,
+              decoderConfig: this.decoderConfig,
+            })
+            this.workerPool.push(worker)
           } else this.workerPool.sort((workerA: any, workerB: any) => (workerA._taskLoad > workerB._taskLoad ? -1 : 1))
           const selectedWorker = this.workerPool[this.workerPool.length - 1]
           if (selectedWorker._fatalError) throw selectedWorker._fatalError

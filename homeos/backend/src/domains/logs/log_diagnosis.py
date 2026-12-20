@@ -7,8 +7,8 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
-from .global_log import _safe_text
 from .log_dictionary import PHASE_LABELS, is_abnormal
+from ...platform.core.text import safe_text
 
 _FRAME = re.compile(r'\b((?:backend/app|frontend/(?:static|modules))/[\w./-]+\.(?:py|m?js))(?::|", line )(\d+)')
 _SCRIPT = re.compile(r"/bridge-static/([\w./-]+\.m?js)(?::(\d+)(?::\d+)?)?")
@@ -108,7 +108,7 @@ def diagnosis_text(anchor: dict[str, Any], linked: list[dict[str, Any]], storage
     def label(value: Any, default: str = "未记录") -> str:
         if not isinstance(value, str) or not value.strip():
             return default
-        text = _safe_text(value, limit=256).splitlines()
+        text = safe_text(value, limit=256).splitlines()
         text = text[0] if text else ""
         for name in names:
             text = text.replace(name, "[已隐去]")
@@ -176,7 +176,7 @@ def diagnosis_text(anchor: dict[str, Any], linked: list[dict[str, Any]], storage
     js_error = _JS_ERROR.match(details)
     _exc_type = context.get("exceptionType")
     if _exc_type or js_error:
-        _src = _exc_type if _exc_type else (js_error[0] if js_error else "")
+        _src = _exc_type or (js_error[0] if js_error else "")
         lines.append("底层异常：" + _technical(_src, "未记录"))
     location = str(context.get("causeLocation") or "")
     directory = _DIRECTORY.search(details)

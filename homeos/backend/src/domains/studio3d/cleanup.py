@@ -29,16 +29,16 @@ from typing import Any
 from fastapi import HTTPException, status
 
 from . import draft_repository
-from ...domains.interaction3d.access import (
+from ...domains.contracts.scene_components import (
+    GENERIC_DEVICE_COLLECTIONS,
+    MEDIA_DEVICE_COLLECTIONS,
+    canonical_door_id,
     configuration_location,
+    courtyard_gate_model_ids,
     module_components,
     scene_snapshot_file,
-    validate_module_component,
+    window_targets,
 )
-from ...domains.interaction3d.device import GENERIC_DEVICE_COLLECTIONS
-from ...domains.interaction3d.lock import canonical_door_id, courtyard_gate_model_ids
-from ...domains.interaction3d.media_device import MEDIA_DEVICE_COLLECTIONS
-from ...domains.interaction3d.window import window_targets
 
 logger = logging.getLogger(__name__)
 
@@ -485,7 +485,9 @@ def propose_device_name_repairs(properties, location):
                     yield {**issue, "sourceDeviceId": source.get("deviceId")}
 
 
-def repair_binding_document(document, settings, database, component_ids, *, problems=None):
+def repair_binding_document(
+    document, settings, database, component_ids, *, problems=None, validate_component=None
+):
     updated = deepcopy(document)
     components = list(_interaction3d_components(updated, set(component_ids or ())))
     source_errors: dict[str, str] = {}
@@ -539,9 +541,10 @@ def repair_binding_document(document, settings, database, component_ids, *, prob
         if problems is None:
             continue
         issues.extend(propose_device_name_repairs(properties, location))
-        findings: list[dict] = []
-        validate_module_component(deepcopy(component), findings)
-        problems.extend({**location, **finding} for finding in findings)
+        if validate_component is not None:
+            findings: list[dict] = []
+            validate_component(deepcopy(component), findings)
+            problems.extend({**location, **finding} for finding in findings)
         if isinstance(scene_id, str) and scene_id in source_errors:
             problems.append(
                 {
@@ -676,13 +679,26 @@ def plan_cleanup(documents, old_scene, new_scene, archives, settings, *, asset_e
     def missing(item, parts):
         return item.get("floorId") in removed_floors or binding_key(item, parts) in removed
 
+    # 同一份场景快照常被多个组件复用：每快照只读盘/解析一次，避免逐组件重复 I/O 与 JSON 解析。
+    snapshot_cache: dict[str, tuple[str, dict | None]] = {}
     for project_id, document in documents.items():
         updated = deepcopy(document)
         for _, component in module_components(updated):
             properties = component.get("properties", {})
             scene_id = properties.get("sceneId", "")
-            snapshot = scene_snapshot_file(settings, scene_id)
-            if snapshot is None:
+            if scene_id not in snapshot_cache:
+                snapshot = scene_snapshot_file(settings, scene_id)
+                if snapshot is None:
+                    snapshot_cache[scene_id] = ("missing", None)
+                else:
+                    try:
+                        parsed = json.loads(snapshot.read_text(encoding="utf-8"))
+                        snapshot_cache[scene_id] = ("ok", parsed if isinstance(parsed, dict) else None)
+                    except (OSError, UnicodeDecodeError, json.JSONDecodeError, TypeError):  # fmt: skip
+                        logger.warning("3D 交互场景快照无法解析，跳过级联清理：%s", snapshot, exc_info=True)
+                        snapshot_cache[scene_id] = ("invalid", None)
+            state, payload = snapshot_cache[scene_id]
+            if state == "missing":
                 # 不静默跳过：记录一次（同一组件只记一次），继续处理其余组件/项目。
                 if scene_id and (project_id, component.get("id"), scene_id) not in reported_missing:
                     reported_missing.add((project_id, component.get("id"), scene_id))
@@ -693,10 +709,7 @@ def plan_cleanup(documents, old_scene, new_scene, archives, settings, *, asset_e
                         scene_id,
                     )
                 continue
-            try:
-                payload = json.loads(snapshot.read_text(encoding="utf-8"))
-            except (OSError, UnicodeDecodeError, json.JSONDecodeError, TypeError):  # fmt: skip
-                logger.warning("3D 交互场景快照无法解析，跳过级联清理：%s", snapshot, exc_info=True)
+            if state == "invalid" or payload is None:
                 continue
             if is_template_scene(payload):
                 # 模板户型不是用户的房子：既不清理，也不参与「删了又加回来」的恢复。

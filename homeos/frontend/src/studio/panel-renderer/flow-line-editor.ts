@@ -57,22 +57,22 @@ export function openFlowLinePathEditor(
     isSaving = false,
     isDestroyed = false
   const editorRootElement = document.createElement('div')
-  ;(editorRootElement.className = 'flow-line-canvas-editor'),
-    editorRootElement.setAttribute('role', 'region'),
-    editorRootElement.setAttribute('aria-label', '画布路径编辑'),
-    (editorRootElement.innerHTML =
-      '<div class="flow-line-draw-stage"><div data-preview></div><svg tabindex="0" aria-label="仪表盘路径画布"></svg></div><div class="flow-line-draw-tools"><strong>绘制流水线条</strong><button type="button" data-draw>重新绘制</button><button type="button" data-finish>完成绘制</button><button type="button" data-undo>撤销</button><button type="button" data-insert>插入节点</button><button type="button" data-delete>删除节点</button><label>路径形态 <select data-shape id="flow-line-path-shape" aria-label="路径形态"><option value="straight">折线</option><option value="rounded">圆角</option><option value="curve">曲线</option></select></label><button type="button" data-cancel>取消</button><button type="button" data-save>确认路径</button><p data-hint></p><p data-error role="alert" hidden></p><span data-count></span></div>')
+  editorRootElement.className = 'flow-line-canvas-editor'
+  editorRootElement.setAttribute('role', 'region')
+  editorRootElement.setAttribute('aria-label', '画布路径编辑')
+  editorRootElement.innerHTML =
+    '<div class="flow-line-draw-stage"><div data-preview></div><svg tabindex="0" aria-label="仪表盘路径画布"></svg></div><div class="flow-line-draw-tools"><strong>绘制流水线条</strong><button type="button" data-draw>重新绘制</button><button type="button" data-finish>完成绘制</button><button type="button" data-undo>撤销</button><button type="button" data-insert>插入节点</button><button type="button" data-delete>删除节点</button><label>路径形态 <select data-shape id="flow-line-path-shape" aria-label="路径形态"><option value="straight">折线</option><option value="rounded">圆角</option><option value="curve">曲线</option></select></label><button type="button" data-cancel>取消</button><button type="button" data-save>确认路径</button><p data-hint></p><p data-error role="alert" hidden></p><span data-count></span></div>'
   const queryEditor = (selector: any) => editorRootElement.querySelector(selector),
     drawingSvgElement = queryEditor('svg'),
     drawStageElement = queryEditor('.flow-line-draw-stage')
-  drawingSvgElement.setAttribute('viewBox', '0 0 ' + clientWidth + ' ' + clientHeight),
-    drawingSvgElement.setAttribute('preserveAspectRatio', 'none'),
-    Object.assign(drawStageElement.style, {
-      width: clientWidth + 'px',
-      height: clientHeight + 'px',
-    }),
-    containerElement.append(editorRootElement),
-    containerElement.classList.add('flow-line-path-editing')
+  drawingSvgElement.setAttribute('viewBox', '0 0 ' + clientWidth + ' ' + clientHeight)
+  drawingSvgElement.setAttribute('preserveAspectRatio', 'none')
+  Object.assign(drawStageElement.style, {
+    width: clientWidth + 'px',
+    height: clientHeight + 'px',
+  })
+  containerElement.append(editorRootElement)
+  containerElement.classList.add('flow-line-path-editing')
   const propertyValue = containerElement.style.getPropertyValue('--flow-line-toolbar-space')
   function syncToolbarSpace() {
     const toolbarSpaceValue = queryEditor('.flow-line-draw-tools').offsetHeight + 20 + 'px'
@@ -80,11 +80,11 @@ export function openFlowLinePathEditor(
       (containerElement!.style.setProperty('--flow-line-toolbar-space', toolbarSpaceValue), onLayoutChange?.())
   }
   const restoreEditingLayout = () => {
-    containerElement.classList.remove('flow-line-path-editing'),
-      propertyValue
-        ? containerElement.style.setProperty('--flow-line-toolbar-space', propertyValue)
-        : containerElement.style.removeProperty('--flow-line-toolbar-space'),
-      onLayoutChange?.()
+    containerElement.classList.remove('flow-line-path-editing')
+    propertyValue
+      ? containerElement.style.setProperty('--flow-line-toolbar-space', propertyValue)
+      : containerElement.style.removeProperty('--flow-line-toolbar-space')
+    onLayoutChange?.()
   }
   syncToolbarSpace()
   function syncStageTransform() {
@@ -97,33 +97,35 @@ export function openFlowLinePathEditor(
         'scale(' + boundingClientRect.width / clientWidth + ',' + boundingClientRect.height / clientHeight + ')',
     })
     const scaleFactor = Math.min(boundingClientRect.width / clientWidth, boundingClientRect.height / clientHeight) || 1
-    for (const nodeElement of drawingSvgElement.querySelectorAll('.flow-line-draw-node'))
-      nodeElement.children[0].setAttribute('r', 14 / scaleFactor),
-        nodeElement.children[1].setAttribute('r', 5 / scaleFactor)
+    for (const nodeElement of drawingSvgElement.querySelectorAll('.flow-line-draw-node')) {
+      nodeElement.children[0].setAttribute('r', 14 / scaleFactor)
+      nodeElement.children[1].setAttribute('r', 5 / scaleFactor)
+    }
   }
   syncStageTransform()
   const elementNS = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  elementNS.setAttribute('viewBox', '0 0 ' + num + ' ' + flowHeight),
-    elementNS.setAttribute('preserveAspectRatio', 'none'),
-    Object.assign(elementNS.style, {
-      position: 'absolute',
-      inset: '0',
-      width: '100%',
-      height: '100%',
-      pointerEvents: 'none',
-      visibility: 'hidden',
-    }),
-    hostElement.append(elementNS)
+  elementNS.setAttribute('viewBox', '0 0 ' + num + ' ' + flowHeight)
+  elementNS.setAttribute('preserveAspectRatio', 'none')
+  Object.assign(elementNS.style, {
+    position: 'absolute',
+    inset: '0',
+    width: '100%',
+    height: '100%',
+    pointerEvents: 'none',
+    visibility: 'hidden',
+  })
+  hostElement.append(elementNS)
   const hidden = hostElement.hidden
   hostElement.hidden = false
   let canvasToOverlayTransform: any, overlayToCanvasTransform
   try {
-    ;(canvasToOverlayTransform = drawingSvgElement.getScreenCTM().inverse().multiply(elementNS.getScreenCTM())),
-      (overlayToCanvasTransform = canvasToOverlayTransform.inverse())
+    canvasToOverlayTransform = drawingSvgElement.getScreenCTM().inverse().multiply(elementNS.getScreenCTM())
+    overlayToCanvasTransform = canvasToOverlayTransform.inverse()
   } catch (error: any) {
     throw (editorRootElement.remove(), restoreEditingLayout(), error)
   } finally {
-    elementNS.remove(), (hostElement.hidden = hidden)
+    elementNS.remove()
+    hostElement.hidden = hidden
   }
   const transformPoint = (sourcePoint: any, transformMatrix: any) => {
     const matrixTransform = new DOMPoint(...sourcePoint).matrixTransform(transformMatrix)
@@ -164,8 +166,8 @@ export function openFlowLinePathEditor(
       historyEntries.push({
         points: list.map((undoPoint: any) => [...undoPoint]),
         shape: flowLineProperties.shape,
-      }),
-        historyEntries.length > 100 && historyEntries.shift()
+      })
+      historyEntries.length > 100 && historyEntries.shift()
     },
     updateAxisGuide = (guideAnchorPoint: any, guideAxis: any) =>
       axisGuidePathElement.setAttribute(
@@ -331,84 +333,84 @@ export function openFlowLinePathEditor(
     updateGhostPreview()
   })
   function rebuildNodeHandles() {
-    nodeGroupElement.replaceChildren(),
-      list.forEach((_nodePoint: any, nodeIndex: any) => {
-        const draggableNodeElement = createSvgElement(
-          'g',
-          {
-            role: 'button',
-            tabindex: '0',
-            'aria-label': '路径节点 ' + (nodeIndex + 1),
-            class: 'flow-line-draw-node',
-          },
-          nodeGroupElement,
-        )
+    nodeGroupElement.replaceChildren()
+    list.forEach((_nodePoint: any, nodeIndex: any) => {
+      const draggableNodeElement = createSvgElement(
+        'g',
+        {
+          role: 'button',
+          tabindex: '0',
+          'aria-label': '路径节点 ' + (nodeIndex + 1),
+          class: 'flow-line-draw-node',
+        },
+        nodeGroupElement,
+      )
+      createSvgElement(
+        'circle',
+        {
+          r: 14,
+          fill: 'transparent',
+        },
+        draggableNodeElement,
+      ),
         createSvgElement(
           'circle',
           {
-            r: 14,
-            fill: 'transparent',
+            r: 5,
+            class: 'flow-line-node-handle',
+            'vector-effect': 'non-scaling-stroke',
           },
           draggableNodeElement,
         ),
-          createSvgElement(
-            'circle',
-            {
-              r: 5,
-              class: 'flow-line-node-handle',
-              'vector-effect': 'non-scaling-stroke',
-            },
-            draggableNodeElement,
-          ),
-          draggableNodeElement.addEventListener('pointerdown', (pointerDownEvent: any) => {
-            isDrawing ||
-              pointerDownEvent.button !== 0 ||
-              isSaving ||
-              (pointerDownEvent.preventDefault(),
-              pointerDownEvent.stopPropagation(),
-              (selectedNodeIndex = nodeIndex),
-              (activeDragState = {
-                index: nodeIndex,
-                id: pointerDownEvent.pointerId,
-                node: draggableNodeElement,
-                origin: [...list[nodeIndex]],
-                raw: [...list[nodeIndex]],
-                axis: null as any,
-                remembered: false,
-              }),
-              draggableNodeElement.setPointerCapture(pointerDownEvent.pointerId),
-              draggableNodeElement.focus(),
-              renderEditorPreview())
-          }),
-          draggableNodeElement.addEventListener('pointermove', (pointerMoveEvent: any) => {
-            if (!activeDragState || activeDragState.id !== pointerMoveEvent.pointerId) return
-            dragFrame.schedule(pointerMoveEvent)
-          })
-        const finishDrag = (releaseEvent: any) => {
-          if (activeDragState?.id !== releaseEvent.pointerId) return
-          dragFrame.flush()
-          if (
-            activeDragState?.remembered &&
-            list[activeDragState.index].every(
-              (movedPointValue: any, movedAxisIndex: any) =>
-                Math.abs(movedPointValue - activeDragState.origin[movedAxisIndex]) < 1e-9,
-            )
-          ) {
-            historyEntries.pop()
-            renderEditorPreview()
-          }
-          activeDragState = null
-          updateAxisGuide(null, null)
+        draggableNodeElement.addEventListener('pointerdown', (pointerDownEvent: any) => {
+          isDrawing ||
+            pointerDownEvent.button !== 0 ||
+            isSaving ||
+            (pointerDownEvent.preventDefault(),
+            pointerDownEvent.stopPropagation(),
+            (selectedNodeIndex = nodeIndex),
+            (activeDragState = {
+              index: nodeIndex,
+              id: pointerDownEvent.pointerId,
+              node: draggableNodeElement,
+              origin: [...list[nodeIndex]],
+              raw: [...list[nodeIndex]],
+              axis: null as any,
+              remembered: false,
+            }),
+            draggableNodeElement.setPointerCapture(pointerDownEvent.pointerId),
+            draggableNodeElement.focus(),
+            renderEditorPreview())
+        }),
+        draggableNodeElement.addEventListener('pointermove', (pointerMoveEvent: any) => {
+          if (!activeDragState || activeDragState.id !== pointerMoveEvent.pointerId) return
+          dragFrame.schedule(pointerMoveEvent)
+        })
+      const finishDrag = (releaseEvent: any) => {
+        if (activeDragState?.id !== releaseEvent.pointerId) return
+        dragFrame.flush()
+        if (
+          activeDragState?.remembered &&
+          list[activeDragState.index].every(
+            (movedPointValue: any, movedAxisIndex: any) =>
+              Math.abs(movedPointValue - activeDragState.origin[movedAxisIndex]) < 1e-9,
+          )
+        ) {
+          historyEntries.pop()
+          renderEditorPreview()
         }
-        draggableNodeElement.addEventListener('pointerup', finishDrag),
-          draggableNodeElement.addEventListener('pointercancel', finishDrag),
-          draggableNodeElement.addEventListener('lostpointercapture', finishDrag),
-          draggableNodeElement.addEventListener('focus', () => {
-            ;(selectedNodeIndex = nodeIndex), renderEditorPreview()
-          })
-      }),
-      syncStageTransform(),
-      renderEditorPreview()
+        activeDragState = null
+        updateAxisGuide(null, null)
+      }
+      draggableNodeElement.addEventListener('pointerup', finishDrag),
+        draggableNodeElement.addEventListener('pointercancel', finishDrag),
+        draggableNodeElement.addEventListener('lostpointercapture', finishDrag),
+        draggableNodeElement.addEventListener('focus', () => {
+          ;(selectedNodeIndex = nodeIndex), renderEditorPreview()
+        })
+    })
+    syncStageTransform()
+    renderEditorPreview()
   }
   function updateDragPoint() {
     const constrainedDragPoint = constrainFlowPoint(
@@ -418,17 +420,17 @@ export function openFlowLinePathEditor(
       activeDragState.axis,
       [clientWidth, clientHeight],
     )
-    ;(activeDragState.axis = constrainedDragPoint.axis),
-      constrainedDragPoint.point.some(
-        (dragPointValue: any, dragAxisIndex: any) =>
-          Math.abs(dragPointValue - list[activeDragState.index][dragAxisIndex]) > 1e-9,
-      ) &&
-        (activeDragState.remembered ||
-          (pushUndoSnapshot(), (activeDragState.remembered = true), (queryEditor('[data-undo]').disabled = false)),
-        (list[activeDragState.index] = constrainedDragPoint.point),
-        updatePreviewElement(),
-        updateNodeMarkers()),
-      updateAxisGuide(activeDragState.origin, constrainedDragPoint.axis)
+    activeDragState.axis = constrainedDragPoint.axis
+    constrainedDragPoint.point.some(
+      (dragPointValue: any, dragAxisIndex: any) =>
+        Math.abs(dragPointValue - list[activeDragState.index][dragAxisIndex]) > 1e-9,
+    ) &&
+      (activeDragState.remembered ||
+        (pushUndoSnapshot(), (activeDragState.remembered = true), (queryEditor('[data-undo]').disabled = false)),
+      (list[activeDragState.index] = constrainedDragPoint.point),
+      updatePreviewElement(),
+      updateNodeMarkers())
+    updateAxisGuide(activeDragState.origin, constrainedDragPoint.axis)
   }
   function finishDrawing() {
     list.length < 2 ||
@@ -454,14 +456,16 @@ export function openFlowLinePathEditor(
     else {
       const pop = historyEntries.pop()
       if (!pop) return
-      ;(list = pop.points),
-        (flowLineProperties.shape = pop.shape),
-        (queryEditor('[data-shape]').value = pop.shape),
-        pathSelectEnhancer?.sync()
+      list = pop.points
+      flowLineProperties.shape = pop.shape
+      queryEditor('[data-shape]').value = pop.shape
+      pathSelectEnhancer?.sync()
     }
-    ;(selectedNodeIndex = -1), rebuildNodeHandles(), drawingSvgElement.focus()
+    selectedNodeIndex = -1
+    rebuildNodeHandles()
+    drawingSvgElement.focus()
   }
-  ;(queryEditor('[data-draw]').onclick = () => {
+  queryEditor('[data-draw]').onclick = () => {
     ;(value = {
       points: list.map((snapshotPoint: any) => [...snapshotPoint]),
       shape: flowLineProperties.shape,
@@ -474,56 +478,55 @@ export function openFlowLinePathEditor(
       (pointerPoint = null),
       rebuildNodeHandles(),
       drawingSvgElement.focus()
-  }),
-    (queryEditor('[data-finish]').onclick = finishDrawing),
-    (queryEditor('[data-undo]').onclick = undoLastStep),
-    (queryEditor('[data-delete]').onclick = deleteSelectedNode),
-    (queryEditor('[data-insert]').onclick = () => {
-      if (selectedNodeIndex < 0 || list.length >= 256) return
-      pushUndoSnapshot()
-      const insertBasePoint = list[selectedNodeIndex],
-        insertAnchorPoint = list[selectedNodeIndex + 1] || list[Math.max(0, selectedNodeIndex - 1)],
-        insertIndex = selectedNodeIndex === list.length - 1 ? selectedNodeIndex : selectedNodeIndex + 1
-      list.splice(
-        insertIndex,
-        0,
-        insertBasePoint.map(
-          (averagePointValue: any, averageAxisIndex: any) =>
-            (averagePointValue + insertAnchorPoint[averageAxisIndex]) / 2,
-        ),
+  }
+  queryEditor('[data-finish]').onclick = finishDrawing
+  queryEditor('[data-undo]').onclick = undoLastStep
+  queryEditor('[data-delete]').onclick = deleteSelectedNode
+  queryEditor('[data-insert]').onclick = () => {
+    if (selectedNodeIndex < 0 || list.length >= 256) return
+    pushUndoSnapshot()
+    const insertBasePoint = list[selectedNodeIndex],
+      insertAnchorPoint = list[selectedNodeIndex + 1] || list[Math.max(0, selectedNodeIndex - 1)],
+      insertIndex = selectedNodeIndex === list.length - 1 ? selectedNodeIndex : selectedNodeIndex + 1
+    list.splice(
+      insertIndex,
+      0,
+      insertBasePoint.map(
+        (averagePointValue: any, averageAxisIndex: any) =>
+          (averagePointValue + insertAnchorPoint[averageAxisIndex]) / 2,
       ),
-        (selectedNodeIndex = insertIndex),
-        rebuildNodeHandles()
-    }),
-    (queryEditor('[data-shape]').value = flowLineProperties.shape),
-    (queryEditor('[data-shape]').onchange = (shapeSelectEvent: any) => {
-      isSaving ||
-        (pushUndoSnapshot(), (flowLineProperties.shape = shapeSelectEvent.target.value), renderEditorPreview())
-    })
+    ),
+      (selectedNodeIndex = insertIndex),
+      rebuildNodeHandles()
+  }
+  queryEditor('[data-shape]').value = flowLineProperties.shape
+  queryEditor('[data-shape]').onchange = (shapeSelectEvent: any) => {
+    isSaving || (pushUndoSnapshot(), (flowLineProperties.shape = shapeSelectEvent.target.value), renderEditorPreview())
+  }
   const pathSelectEnhancer = enhancePathSelect?.(queryEditor('[data-shape]'))
   drawingSvgElement.addEventListener('pointermove', (svgPointerEvent: any) => {
     if (!isDrawing || isSaving) return
     drawFrame.schedule(svgPointerEvent)
-  }),
-    drawingSvgElement.addEventListener('pointerleave', () => {
-      if (!isDrawing) return
-      drawFrame.cancel()
-      pointerPoint = null
-      updateGhostPreview()
-    }),
-    drawingSvgElement.addEventListener('click', (svgClickEvent: any) => {
-      if (!isDrawing || isSaving || svgClickEvent.button !== 0 || svgClickEvent.detail > 1 || list.length >= 256) return
-      const point = constrainFlowPoint(toNormalizedPoint(svgClickEvent), list.at(-1), svgClickEvent.shiftKey, null, [
-        clientWidth,
-        clientHeight,
-      ]).point
-      ;(list.length &&
-        Math.hypot((point[0] - list.at(-1)[0]) * clientWidth, (point[1] - list.at(-1)[1]) * clientHeight) < 2) ||
-        (drawFrame.cancel(), list.push(point), (pointerPoint = null), rebuildNodeHandles(), drawingSvgElement.focus())
-    }),
-    drawingSvgElement.addEventListener('dblclick', (svgDoubleClickEvent: any) => {
-      isDrawing && (svgDoubleClickEvent.preventDefault(), finishDrawing())
-    })
+  })
+  drawingSvgElement.addEventListener('pointerleave', () => {
+    if (!isDrawing) return
+    drawFrame.cancel()
+    pointerPoint = null
+    updateGhostPreview()
+  })
+  drawingSvgElement.addEventListener('click', (svgClickEvent: any) => {
+    if (!isDrawing || isSaving || svgClickEvent.button !== 0 || svgClickEvent.detail > 1 || list.length >= 256) return
+    const point = constrainFlowPoint(toNormalizedPoint(svgClickEvent), list.at(-1), svgClickEvent.shiftKey, null, [
+      clientWidth,
+      clientHeight,
+    ]).point
+    ;(list.length &&
+      Math.hypot((point[0] - list.at(-1)[0]) * clientWidth, (point[1] - list.at(-1)[1]) * clientHeight) < 2) ||
+      (drawFrame.cancel(), list.push(point), (pointerPoint = null), rebuildNodeHandles(), drawingSvgElement.focus())
+  })
+  drawingSvgElement.addEventListener('dblclick', (svgDoubleClickEvent: any) => {
+    isDrawing && (svgDoubleClickEvent.preventDefault(), finishDrawing())
+  })
   function handleDocumentKeyDown(keyEvent: any) {
     if ((keyEvent.stopImmediatePropagation(), isSaving)) {
       keyEvent.preventDefault()
@@ -531,18 +534,18 @@ export function openFlowLinePathEditor(
     }
     if (pathSelectEnhancer?.keydown(keyEvent)) return
     if (keyEvent.key === 'Escape') {
-      keyEvent.preventDefault(),
-        isDrawing
-          ? ((list = value.points),
-            (flowLineProperties.shape = value.shape),
-            (historyEntries = value.undo),
-            (queryEditor('[data-shape]').value = flowLineProperties.shape),
-            pathSelectEnhancer?.sync(),
-            (isDrawing = false),
-            (selectedNodeIndex = -1),
-            (pointerPoint = null),
-            rebuildNodeHandles())
-          : destroyEditor()
+      keyEvent.preventDefault()
+      isDrawing
+        ? ((list = value.points),
+          (flowLineProperties.shape = value.shape),
+          (historyEntries = value.undo),
+          (queryEditor('[data-shape]').value = flowLineProperties.shape),
+          pathSelectEnhancer?.sync(),
+          (isDrawing = false),
+          (selectedNodeIndex = -1),
+          (pointerPoint = null),
+          rebuildNodeHandles())
+        : destroyEditor()
       return
     }
     if (
@@ -553,16 +556,17 @@ export function openFlowLinePathEditor(
     )
       return
     if ((keyEvent.metaKey || keyEvent.ctrlKey) && keyEvent.key.toLowerCase() === 'z') {
-      keyEvent.preventDefault(), undoLastStep()
+      keyEvent.preventDefault()
+      undoLastStep()
       return
     }
     keyEvent.key === 'Enter' &&
       keyEvent.target === drawingSvgElement &&
       isDrawing &&
-      (keyEvent.preventDefault(), finishDrawing()),
-      ['Delete', 'Backspace'].includes(keyEvent.key) &&
-        keyEvent.target.closest('svg') &&
-        (keyEvent.preventDefault(), isDrawing ? (list.pop(), rebuildNodeHandles()) : deleteSelectedNode())
+      (keyEvent.preventDefault(), finishDrawing())
+    ;['Delete', 'Backspace'].includes(keyEvent.key) &&
+      keyEvent.target.closest('svg') &&
+      (keyEvent.preventDefault(), isDrawing ? (list.pop(), rebuildNodeHandles()) : deleteSelectedNode())
     const arrowKeyDelta = (
       {
         ArrowLeft: [-1, 0],
@@ -588,20 +592,23 @@ export function openFlowLinePathEditor(
     }
   }
   function handleDocumentKeyUp(keyUpEvent: any) {
-    keyUpEvent.stopImmediatePropagation(),
-      keyUpEvent.key === 'Shift' &&
-        ((isShiftPressed = false),
-        activeDragState ? updateDragPoint() : isDrawing ? updateGhostPreview() : renderEditorPreview())
+    keyUpEvent.stopImmediatePropagation()
+    keyUpEvent.key === 'Shift' &&
+      ((isShiftPressed = false),
+      activeDragState ? updateDragPoint() : isDrawing ? updateGhostPreview() : renderEditorPreview())
   }
   const resetInteraction = () => {
-      ;(isShiftPressed = false), (activeDragState = null), updateAxisGuide(null, null)
+      isShiftPressed = false
+      activeDragState = null
+      updateAxisGuide(null, null)
     },
     resizeObserver = new ResizeObserver(() => {
-      syncToolbarSpace(), syncStageTransform()
+      syncToolbarSpace()
+      syncStageTransform()
     })
-  resizeObserver.observe(canvasElement),
-    resizeObserver.observe(containerElement),
-    resizeObserver.observe(queryEditor('.flow-line-draw-tools'))
+  resizeObserver.observe(canvasElement)
+  resizeObserver.observe(containerElement)
+  resizeObserver.observe(queryEditor('.flow-line-draw-tools'))
   const mutationObserver = new MutationObserver(syncStageTransform)
   mutationObserver.observe(canvasElement, {
     attributes: true,
@@ -615,11 +622,11 @@ export function openFlowLinePathEditor(
   containerObserver.observe(containerElement, {
     childList: true,
     subtree: true,
-  }),
-    document.addEventListener('keydown', handleDocumentKeyDown, true),
-    document.addEventListener('keyup', handleDocumentKeyUp, true),
-    window.addEventListener('blur', resetInteraction),
-    window.addEventListener('resize', syncStageTransform)
+  })
+  document.addEventListener('keydown', handleDocumentKeyDown, true)
+  document.addEventListener('keyup', handleDocumentKeyUp, true)
+  window.addEventListener('blur', resetInteraction)
+  window.addEventListener('resize', syncStageTransform)
   function destroyEditor() {
     isSaving ||
       isDestroyed ||
@@ -653,8 +660,8 @@ export function openFlowLinePathEditor(
       if (
         list.every((savedPoint: any) => Math.hypot(savedPoint[0] - list[0][0], savedPoint[1] - list[0][1]) < 0.00001)
       ) {
-        ;(queryEditor('[data-error]').hidden = false),
-          (queryEditor('[data-error]').textContent = '请至少绘制两个不同位置的节点。')
+        queryEditor('[data-error]').hidden = false
+        queryEditor('[data-error]').textContent = '请至少绘制两个不同位置的节点。'
         return
       }
       const options =
@@ -675,16 +682,20 @@ export function openFlowLinePathEditor(
                 },
               }
             })()
-      ;(isSaving = true), renderEditorPreview(), (queryEditor('.flow-line-draw-tools').inert = true)
+      isSaving = true
+      renderEditorPreview()
+      queryEditor('.flow-line-draw-tools').inert = true
       try {
-        await onSave?.(options), (isSaving = false), destroyEditor()
+        await onSave?.(options)
+        isSaving = false
+        destroyEditor()
       } catch (saveError: any) {
-        ;(isSaving = false),
-          (queryEditor('.flow-line-draw-tools').inert = false),
-          (queryEditor('[data-error]').hidden = false),
-          (queryEditor('[data-error]').textContent = saveError.message || '保存失败，请重试。'),
-          onError?.(saveError),
-          renderEditorPreview()
+        isSaving = false
+        queryEditor('.flow-line-draw-tools').inert = false
+        queryEditor('[data-error]').hidden = false
+        queryEditor('[data-error]').textContent = saveError.message || '保存失败，请重试。'
+        onError?.(saveError)
+        renderEditorPreview()
       }
     }),
     (activeEditorInstance = {

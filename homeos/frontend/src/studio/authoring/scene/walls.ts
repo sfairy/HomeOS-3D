@@ -305,18 +305,18 @@ function attachCapMesh(
   renderOrder: number,
 ) {
   const capMesh = new THREE.Mesh(geometry, material)
-  ;(capMesh.rotation.x = Math.PI / 2),
-    (capMesh.position.y = height + (facing === 'up' ? 0.0005 : -0.0005)),
-    (capMesh.userData.reflectionRole = 'wall'),
-    (capMesh.userData.wallCapFacing = facing),
-    // 盖面属于墙：不显式声明的话，`classifyReceiverKind` 会沿祖先读到 `modelLayer = 'architecture'`，落到 `furniture` 受光体 —— 吃 `furnitureGain`而不是墙的`wallGain`，于是同一段墙的顶面永远比立面亮一档，看起来像另贴了一条白边。
-    (capMesh.userData.regionReceiverKind = 'wall'),
-    (capMesh.castShadow = false),
-    // 过梁底面（`facing === 'down'`）是朝下的，柜体/窗框的影子落上去才有「洞口进深」；顶盖朝上，收不收阴影无所谓，但两边共用一份材质与程序，一起打开更省一次分支。
-    (capMesh.receiveShadow = true),
-    (capMesh.renderOrder = renderOrder),
-    context.deps.isEmbeddedStage && material.transparent && (material.forceSinglePass = true),
-    context.deps.sceneRootNode.add(capMesh)
+  capMesh.rotation.x = Math.PI / 2
+  capMesh.position.y = height + (facing === 'up' ? 0.0005 : -0.0005)
+  capMesh.userData.reflectionRole = 'wall'
+  capMesh.userData.wallCapFacing = facing
+  // 盖面属于墙：不显式声明的话，`classifyReceiverKind` 会沿祖先读到 `modelLayer = 'architecture'`，落到 `furniture` 受光体 —— 吃 `furnitureGain`而不是墙的`wallGain`，于是同一段墙的顶面永远比立面亮一档，看起来像另贴了一条白边。
+  capMesh.userData.regionReceiverKind = 'wall'
+  capMesh.castShadow = false
+  // 过梁底面（`facing === 'down'`）是朝下的，柜体/窗框的影子落上去才有「洞口进深」；顶盖朝上，收不收阴影无所谓，但两边共用一份材质与程序，一起打开更省一次分支。
+  capMesh.receiveShadow = true
+  capMesh.renderOrder = renderOrder
+  context.deps.isEmbeddedStage && material.transparent && (material.forceSinglePass = true)
+  context.deps.sceneRootNode.add(capMesh)
 }
 
 /** 在 `height` 处铺一层盖面。面片本身是 `ShapeGeometry`（法线 +Z），绕 X 轴 +90° 之后法线朝 **-Y**；材质是 `DoubleSide`，所以 `up` / `down` 的差别只在高度 epsilon 与压暗，不在朝向 —— 保持与原顶盖完全一致的朝向，避免改变既有观感。 */
@@ -625,23 +625,23 @@ function buildWallBandMesh(
       wallBandMesh = new THREE.Mesh(wallBandGeometry, [hiddenWallBandMaterial, wallBandMaterial])
     // 材质主题槽位：墙体是「室内墙面／横梁／立柱」这一槽。标在材质上，共享材质的多个网格只会被套用一次（见 material-theme-batches）。
     tagMaterialThemeSlot(wallBandMaterial, 'wall')
-    ;(wallBandMesh.userData.hbMergeWallBand =
-      wallBandOptions.polygonOffset !== true && (wallBandOptions.renderOrder ?? 4) === 4),
-      (wallBandMesh.userData.reflectionRole = 'wall'),
-      // 区域光照的受光体类型必须显式声明：墙带是「薄 + 高」的盒子（厚 0.15 < 0.18、高 2.8 > 1.5），正好命中包围盒启发式里「地面」那条判据，整圈墙被当成地面受光体 —— 吃 floorGain 而不是wallGain，也拿不到墙面朝向补偿，轻量柔光下整面墙一个亮度。合并墙带路径本来就写了 'wall'。
-      (wallBandMesh.userData.regionReceiverKind = 'wall'),
-      (wallBandMesh.rotation.x = Math.PI / 2),
-      (wallBandMesh.position.y = wallBandTopHeight)
-    ;(wallBandMesh.castShadow = wallBandOptions.castShadow === true),
-      wallBandOptions.lightOccluder && wallBandMesh.layers.set(deps.lampsLayerIndex),
-      // 区域灯（轻量柔光）没有阴影图，靠这个标记从墙带里取墙体线段做遮挡。
-      (wallBandMesh.userData.lightOccluder = wallBandOptions.lightOccluder === true),
-      // 墙面必须吃阴影：现实里白天的窗光、家具影、人的影子都会落在墙上，夜晚吊灯的光被柜体挡住的那一块也靠这张阴影图。别按「墙不透明」开关（默认 0.36 永远到不了不透明）：那会让墙成为唯一不接收阴影的受体，整面墙平得像贴图。
-      (wallBandMesh.receiveShadow = wallBandOptions.receiveShadow ?? true),
-      (wallBandMesh.renderOrder = wallBandOptions.renderOrder ?? 4),
-      // 半透明合并墙带：每帧按相机侧重排三角形顺序。不能只在创作态启用（`deps.isEmbedStageMode ||`）：运行态舞台沿用固定顺序时，站在墙背面看，近侧墙被远侧墙抢先画，整面墙糊成一层雾。
-      prepareWallSideOrder(THREE, wallBandMesh),
-      deps.sceneRootNode.add(wallBandMesh)
+    wallBandMesh.userData.hbMergeWallBand =
+      wallBandOptions.polygonOffset !== true && (wallBandOptions.renderOrder ?? 4) === 4
+    wallBandMesh.userData.reflectionRole = 'wall'
+    // 区域光照的受光体类型必须显式声明：墙带是「薄 + 高」的盒子（厚 0.15 < 0.18、高 2.8 > 1.5），正好命中包围盒启发式里「地面」那条判据，整圈墙被当成地面受光体 —— 吃 floorGain 而不是wallGain，也拿不到墙面朝向补偿，轻量柔光下整面墙一个亮度。合并墙带路径本来就写了 'wall'。
+    wallBandMesh.userData.regionReceiverKind = 'wall'
+    wallBandMesh.rotation.x = Math.PI / 2
+    wallBandMesh.position.y = wallBandTopHeight
+    wallBandMesh.castShadow = wallBandOptions.castShadow === true
+    wallBandOptions.lightOccluder && wallBandMesh.layers.set(deps.lampsLayerIndex)
+    // 区域灯（轻量柔光）没有阴影图，靠这个标记从墙带里取墙体线段做遮挡。
+    wallBandMesh.userData.lightOccluder = wallBandOptions.lightOccluder === true
+    // 墙面必须吃阴影：现实里白天的窗光、家具影、人的影子都会落在墙上，夜晚吊灯的光被柜体挡住的那一块也靠这张阴影图。别按「墙不透明」开关（默认 0.36 永远到不了不透明）：那会让墙成为唯一不接收阴影的受体，整面墙平得像贴图。
+    wallBandMesh.receiveShadow = wallBandOptions.receiveShadow ?? true
+    wallBandMesh.renderOrder = wallBandOptions.renderOrder ?? 4
+    // 半透明合并墙带：每帧按相机侧重排三角形顺序。不能只在创作态启用（`deps.isEmbedStageMode ||`）：运行态舞台沿用固定顺序时，站在墙背面看，近侧墙被远侧墙抢先画，整面墙糊成一层雾。
+    prepareWallSideOrder(THREE, wallBandMesh)
+    deps.sceneRootNode.add(wallBandMesh)
   }
 }
 
@@ -747,16 +747,16 @@ function createWallContactShadowMesh(
       side: THREE.DoubleSide,
     }),
   )
-  ;(wallContactShadowMesh.renderOrder = 1),
-    (wallContactShadowMesh.userData.batchedWallContactShadowCount = wallPolygonList.length),
-    levels &&
-      Object.assign(wallContactShadowMesh.userData, {
-        levelContactPolygons: wallPolygonList,
-        contactY: contactShadowHeight,
-      }),
-    (wallContactShadowMesh.userData.exportRole = 'background'),
-    (wallContactShadowMesh.visible = deps.sceneStyle !== 'warm-wood'),
-    deps.sceneRootNode.add(wallContactShadowMesh)
+  wallContactShadowMesh.renderOrder = 1
+  wallContactShadowMesh.userData.batchedWallContactShadowCount = wallPolygonList.length
+  levels &&
+    Object.assign(wallContactShadowMesh.userData, {
+      levelContactPolygons: wallPolygonList,
+      contactY: contactShadowHeight,
+    })
+  wallContactShadowMesh.userData.exportRole = 'background'
+  wallContactShadowMesh.visible = deps.sceneStyle !== 'warm-wood'
+  deps.sceneRootNode.add(wallContactShadowMesh)
 }
 
 export function buildInteriorScene(
@@ -952,7 +952,8 @@ export function buildInteriorScene(
         },
         windowWorldPoint = interiorToWorld(windowCenterPlanPoint),
         windowGroup = new THREE.Group()
-      windowGroup.position.set(windowWorldPoint.x, 0, windowWorldPoint.z), (windowGroup.rotation.y = openingWallAngle)
+      windowGroup.position.set(windowWorldPoint.x, 0, windowWorldPoint.z)
+      windowGroup.rotation.y = openingWallAngle
       const windowWidth = Math.min(currentWindow.width, wallLengthMeters(openingWall, interiorPixelsPerMeter)),
         windowSillHeight = clamp(currentWindow.sill, 0, openingWall.height),
         windowHeight = Math.min(currentWindow.height, openingWall.height - windowSillHeight)
@@ -1047,13 +1048,13 @@ export function buildInteriorScene(
             backgroundSettingsSnapshot.windowFrame ?? backgroundSettingsSnapshot.furniture,
             backgroundSettingsSnapshot,
           )
-      deps.addArchitectureMesh(windowGroup, windowParts.frames, accent, WINDOW_FRAME_MESH_OPTIONS),
-        (windowGroup.userData.optimizationStats = {
-          type: windowParts.divided ? 'window-divided' : 'window-plain',
-          before: windowParts.divided ? 6 : 5,
-          after: 2,
-        }),
-        deps.sceneRootNode.add(windowGroup)
+      deps.addArchitectureMesh(windowGroup, windowParts.frames, accent, WINDOW_FRAME_MESH_OPTIONS)
+      windowGroup.userData.optimizationStats = {
+        type: windowParts.divided ? 'window-divided' : 'window-plain',
+        before: windowParts.divided ? 6 : 5,
+        after: 2,
+      }
+      deps.sceneRootNode.add(windowGroup)
     }
     for (const currentRailing of deps.studioState.railings.filter(
       (buildInteriorSceneRailingCandidate: any) => buildInteriorSceneRailingCandidate.wallId === openingWall.id,
@@ -1065,8 +1066,8 @@ export function buildInteriorScene(
         },
         railingWorldPoint = interiorToWorld(railingCenterPlanPoint),
         railingGroup = new THREE.Group()
-      railingGroup.position.set(railingWorldPoint.x, 0, railingWorldPoint.z),
-        (railingGroup.rotation.y = openingWallAngle)
+      railingGroup.position.set(railingWorldPoint.x, 0, railingWorldPoint.z)
+      railingGroup.rotation.y = openingWallAngle
       const railingWidth = Math.min(currentRailing.width, wallLengthMeters(openingWall, interiorPixelsPerMeter)),
         railingHeight = Math.min(currentRailing.height, openingWall.height),
         railingSelectionRef = deps.createSelectionRef('railing', currentRailing.id)
@@ -1107,29 +1108,29 @@ export function buildInteriorScene(
         railingRailSpans: any[] = []
       for (let railingPostIndex = 0; railingPostIndex < railingPostCount; railingPostIndex += 1) {
         const railingPostX = -railingWidth / 2 + (railingWidth * railingPostIndex) / (railingPostCount - 1)
-        railingPostSpans.push([railingPostThickness, railingHeight, 0.055, railingPostX, railingHeight * 0.5, 0]),
-          railingRailSpans.push([
-            railingPostThickness * 2,
-            railingPostThickness * 0.8,
-            0.08,
-            railingPostX,
-            railingPostThickness * 0.4,
-            0,
-          ])
+        railingPostSpans.push([railingPostThickness, railingHeight, 0.055, railingPostX, railingHeight * 0.5, 0])
+        railingRailSpans.push([
+          railingPostThickness * 2,
+          railingPostThickness * 0.8,
+          0.08,
+          railingPostX,
+          railingPostThickness * 0.4,
+          0,
+        ])
       }
-      deps.addArchitectureMesh(railingGroup, railingPostSpans, railingSelectionRef, railingMaterialOptions),
-        deps.addArchitectureMesh(
-          railingGroup,
-          railingRailSpans,
-          backgroundSettingsSnapshot.furnitureSoft,
-          railingMaterialOptions,
-        ),
-        (railingGroup.userData.optimizationStats = {
-          type: 'glass-railing',
-          before: 2 + railingPostCount * 2,
-          after: 3,
-        }),
-        deps.sceneRootNode.add(railingGroup)
+      deps.addArchitectureMesh(railingGroup, railingPostSpans, railingSelectionRef, railingMaterialOptions)
+      deps.addArchitectureMesh(
+        railingGroup,
+        railingRailSpans,
+        backgroundSettingsSnapshot.furnitureSoft,
+        railingMaterialOptions,
+      )
+      railingGroup.userData.optimizationStats = {
+        type: 'glass-railing',
+        before: 2 + railingPostCount * 2,
+        after: 3,
+      }
+      deps.sceneRootNode.add(railingGroup)
     }
     for (const currentDoor of deps.studioState.doors.filter(
       (buildInteriorSceneDoorCandidate: any) => buildInteriorSceneDoorCandidate.wallId === openingWall.id,
@@ -1150,14 +1151,14 @@ export function buildInteriorScene(
         Object.assign(doorGroup.userData, {
           editorModelId: 'door:' + currentDoor.id,
           editorFloorId: activeFloorId,
-        }),
-        doorGroup.position.set(doorWorldPoint.x, doorThresholdOffset, doorWorldPoint.z),
-        (doorGroup.rotation.y = openingWallAngle),
-        buildInteriorSceneIsEmbeddedStage &&
-          ((doorGroup.userData.environmentModelId = 'door:' + currentDoor.id),
-          (doorGroup.userData.environmentFloorId = activeFloorId),
-          (doorGroup.userData.environmentModelType = 'door'),
-          (doorGroup.userData.doorAnimationType = resolveDoorMaterialType(currentDoor.doorType || 'solid')))
+        })
+      doorGroup.position.set(doorWorldPoint.x, doorThresholdOffset, doorWorldPoint.z)
+      doorGroup.rotation.y = openingWallAngle
+      buildInteriorSceneIsEmbeddedStage &&
+        ((doorGroup.userData.environmentModelId = 'door:' + currentDoor.id),
+        (doorGroup.userData.environmentFloorId = activeFloorId),
+        (doorGroup.userData.environmentModelType = 'door'),
+        (doorGroup.userData.doorAnimationType = resolveDoorMaterialType(currentDoor.doorType || 'solid')))
       const doorOpenRatio = defaultDoorOpening(currentDoor, buildInteriorSceneIsEmbeddedStage) / 100
       doorGroup.userData.defaultOpening = doorOpenRatio * 100
       const buildInteriorSceneDoorWidth = Math.min(
@@ -1250,12 +1251,12 @@ export function buildInteriorScene(
         ),
         doorType === 'frame-only')
       ) {
-        ;(doorGroup.userData.optimizationStats = {
+        doorGroup.userData.optimizationStats = {
           type: 'door-frame-only',
           before: 3,
           after: 1,
-        }),
-          deps.sceneRootNode.add(doorGroup)
+        }
+        deps.sceneRootNode.add(doorGroup)
         continue
       }
       if (doorType === 'sliding-glass') {
@@ -1269,28 +1270,28 @@ export function buildInteriorScene(
               slidingPanelSign === -doorHingeSign
                 ? doorHingeSign * buildInteriorSceneDoorWidth * 0.46 * doorOpenRatio
                 : 0
-          ;(slidingPanelGroup.position.x = slidingPanelRestOffset),
-            buildInteriorSceneIsEmbeddedStage &&
-              Object.assign(slidingPanelGroup.userData, {
-                doorSlidePivot: true,
-                doorSlideSide: slidingPanelSign,
-                doorRestTranslation: slidingPanelRestOffset,
-                doorSlideTravel: buildInteriorSceneDoorWidth * 0.46,
-              }),
-            doorGroup.add(slidingPanelGroup),
-            deps.addWindowFrames(
-              slidingPanelGroup,
-              [
-                {
-                  width: doorLeafMaxWidth,
-                  height: doorLeafMaxHeight,
-                  centerX: slidingPanelOffset,
-                  centerZ: slidingPanelSign * 0.024,
-                },
-              ],
-              doorPartColor('frame'),
-              doorGlassColor,
-            )
+          slidingPanelGroup.position.x = slidingPanelRestOffset
+          buildInteriorSceneIsEmbeddedStage &&
+            Object.assign(slidingPanelGroup.userData, {
+              doorSlidePivot: true,
+              doorSlideSide: slidingPanelSign,
+              doorRestTranslation: slidingPanelRestOffset,
+              doorSlideTravel: buildInteriorSceneDoorWidth * 0.46,
+            })
+          doorGroup.add(slidingPanelGroup)
+          deps.addWindowFrames(
+            slidingPanelGroup,
+            [
+              {
+                width: doorLeafMaxWidth,
+                height: doorLeafMaxHeight,
+                centerX: slidingPanelOffset,
+                centerZ: slidingPanelSign * 0.024,
+              },
+            ],
+            doorPartColor('frame'),
+            doorGlassColor,
+          )
           const slidingPanelTrackOffset = slidingPanelOffset - slidingPanelSign * doorLeafMaxWidth * 0.36
           deps.addArchitectureMesh(
             slidingPanelGroup,
@@ -1315,13 +1316,13 @@ export function buildInteriorScene(
         }
         buildInteriorSceneIsEmbeddedStage &&
           ((doorGroup.userData.doorSlideOpenTranslation = buildInteriorSceneDoorWidth * 0.46),
-          (doorGroup.userData.doorSlideClosedTranslation = 0)),
-          (doorGroup.userData.optimizationStats = {
-            type: 'door-sliding-glass',
-            before: 15,
-            after: 5,
-          }),
-          deps.sceneRootNode.add(doorGroup)
+          (doorGroup.userData.doorSlideClosedTranslation = 0))
+        doorGroup.userData.optimizationStats = {
+          type: 'door-sliding-glass',
+          before: 15,
+          after: 5,
+        }
+        deps.sceneRootNode.add(doorGroup)
         continue
       }
       if (doorType === 'roller-shutter') {
@@ -1329,26 +1330,26 @@ export function buildInteriorScene(
           pocketDoorHeight = Math.max(buildInteriorSceneDoorHeight - doorLeafThickness * 0.85, 0.8),
           pocketSwingSign = currentDoor.swing === -1 ? -1 : 1,
           pocketDoorGroup = new THREE.Group()
-        ;(pocketDoorGroup.position.y = pocketDoorHeight * doorOpenRatio),
-          (pocketDoorGroup.scale.y = Math.max(0.001, 1 - doorOpenRatio)),
-          buildInteriorSceneIsEmbeddedStage &&
-            ((pocketDoorGroup.userData.doorRollerPivot = true),
-            (pocketDoorGroup.userData.doorRestTranslation = pocketDoorGroup.position.y),
-            (pocketDoorGroup.userData.doorRollerClosedTranslation = 0),
-            (pocketDoorGroup.userData.doorRollerOpenTranslation = pocketDoorHeight)),
-          deps.addArchitectureMesh(
-            pocketDoorGroup,
-            [[pocketDoorWidth, pocketDoorHeight, 0.045, 0, pocketDoorHeight * 0.5, pocketSwingSign * 0.04]],
-            doorPartColor('shutter'),
-            doorPartOptions('shutter', {
-              ...doorLeafMaterialOptions,
-              rounded: false,
-              metalness: backgroundSettingsSnapshot.warmWood ? 0.08 : 0.36,
-              roughness: 0.42,
-              castShadow: false,
-              receiveShadow: false,
-            }),
-          )
+        pocketDoorGroup.position.y = pocketDoorHeight * doorOpenRatio
+        pocketDoorGroup.scale.y = Math.max(0.001, 1 - doorOpenRatio)
+        buildInteriorSceneIsEmbeddedStage &&
+          ((pocketDoorGroup.userData.doorRollerPivot = true),
+          (pocketDoorGroup.userData.doorRestTranslation = pocketDoorGroup.position.y),
+          (pocketDoorGroup.userData.doorRollerClosedTranslation = 0),
+          (pocketDoorGroup.userData.doorRollerOpenTranslation = pocketDoorHeight))
+        deps.addArchitectureMesh(
+          pocketDoorGroup,
+          [[pocketDoorWidth, pocketDoorHeight, 0.045, 0, pocketDoorHeight * 0.5, pocketSwingSign * 0.04]],
+          doorPartColor('shutter'),
+          doorPartOptions('shutter', {
+            ...doorLeafMaterialOptions,
+            rounded: false,
+            metalness: backgroundSettingsSnapshot.warmWood ? 0.08 : 0.36,
+            roughness: 0.42,
+            castShadow: false,
+            receiveShadow: false,
+          }),
+        )
         const pocketSlatCount = Math.max(5, Math.min(36, Math.round(pocketDoorHeight / 0.12))),
           pocketSlatOffsets: any[] = []
         for (let pocketSlatIndex = 1; pocketSlatIndex < pocketSlatCount; pocketSlatIndex += 1) {
@@ -1367,14 +1368,14 @@ export function buildInteriorScene(
             castShadow: false,
             receiveShadow: false,
           }),
-        ),
-          doorGroup.add(pocketDoorGroup),
-          (doorGroup.userData.optimizationStats = {
-            type: 'door-roller-shutter',
-            before: 5 + pocketSlatCount,
-            after: 3,
-          }),
-          deps.sceneRootNode.add(doorGroup)
+        )
+        doorGroup.add(pocketDoorGroup)
+        doorGroup.userData.optimizationStats = {
+          type: 'door-roller-shutter',
+          before: 5 + pocketSlatCount,
+          after: 3,
+        }
+        deps.sceneRootNode.add(doorGroup)
         continue
       }
       if (doorType === 'entry') {
@@ -1389,16 +1390,16 @@ export function buildInteriorScene(
           [[pocketLeafWidth, pocketLeafHeight, 0.065, 0, pocketLeafHeight * 0.5, pocketLeafFaceZ]],
           doorPartColor('door'),
           doorPartOptions('door', doorLeafPartMeshOptions),
-        ),
-          deps.addArchitectureMesh(
-            doorGroup,
-            [
-              [pocketLeafWidth * 0.76, 0.022, 0.078, 0, buildInteriorSceneDoorHeight * 0.68, pocketTrimZ],
-              [pocketLeafWidth * 0.76, 0.022, 0.078, 0, buildInteriorSceneDoorHeight * 0.34, pocketTrimZ],
-            ],
-            doorPartColor('trim'),
-            doorPartOptions('trim', doorTrimMeshOptions),
-          )
+        )
+        deps.addArchitectureMesh(
+          doorGroup,
+          [
+            [pocketLeafWidth * 0.76, 0.022, 0.078, 0, buildInteriorSceneDoorHeight * 0.68, pocketTrimZ],
+            [pocketLeafWidth * 0.76, 0.022, 0.078, 0, buildInteriorSceneDoorHeight * 0.34, pocketTrimZ],
+          ],
+          doorPartColor('trim'),
+          doorPartOptions('trim', doorTrimMeshOptions),
+        )
         const pocketHingeOffset = currentDoor.hinge === 'right' ? -pocketLeafWidth * 0.34 : pocketLeafWidth * 0.34
         deps.addArchitectureMesh(
           doorGroup,
@@ -1408,28 +1409,27 @@ export function buildInteriorScene(
         )
         const pocketLeafGroup = new THREE.Group()
         pocketLeafGroup.position.x = ((currentDoor.hinge === 'right' ? 1 : -1) * pocketLeafWidth) / 2
-        for (const pocketPanel of [...doorGroup.children].slice(1))
-          (pocketPanel.position.x -= pocketLeafGroup.position.x), pocketLeafGroup.add(pocketPanel)
-        doorGroup.add(pocketLeafGroup),
-          (pocketLeafGroup.rotation.y = doorDisplayRotation(
-            doorLeafRotation(currentDoor, Math.PI * 0.42),
-            doorOpenRatio,
-          )),
-          buildInteriorSceneIsEmbeddedStage &&
-            ((pocketLeafGroup.userData.entryDoorPivot = true),
-            (pocketLeafGroup.userData.doorHingePivot = true),
-            (pocketLeafGroup.userData.doorRestRotation = pocketLeafGroup.rotation.y),
-            (doorGroup.userData.entryDoorSign =
-              (currentDoor.hinge === 'right' ? 1 : -1) * (currentDoor.swing === -1 ? -1 : 1)),
-            (doorGroup.userData.entryDoorLeafWidth = pocketLeafWidth),
-            (doorGroup.userData.doorLeafWidth = pocketLeafWidth),
-            (doorGroup.userData.doorClosedRotation = 0)),
-          (doorGroup.userData.optimizationStats = {
-            type: 'door-entry',
-            before: 7,
-            after: 4,
-          }),
-          deps.sceneRootNode.add(doorGroup)
+        for (const pocketPanel of [...doorGroup.children].slice(1)) {
+          pocketPanel.position.x -= pocketLeafGroup.position.x
+          pocketLeafGroup.add(pocketPanel)
+        }
+        doorGroup.add(pocketLeafGroup)
+        pocketLeafGroup.rotation.y = doorDisplayRotation(doorLeafRotation(currentDoor, Math.PI * 0.42), doorOpenRatio)
+        buildInteriorSceneIsEmbeddedStage &&
+          ((pocketLeafGroup.userData.entryDoorPivot = true),
+          (pocketLeafGroup.userData.doorHingePivot = true),
+          (pocketLeafGroup.userData.doorRestRotation = pocketLeafGroup.rotation.y),
+          (doorGroup.userData.entryDoorSign =
+            (currentDoor.hinge === 'right' ? 1 : -1) * (currentDoor.swing === -1 ? -1 : 1)),
+          (doorGroup.userData.entryDoorLeafWidth = pocketLeafWidth),
+          (doorGroup.userData.doorLeafWidth = pocketLeafWidth),
+          (doorGroup.userData.doorClosedRotation = 0))
+        doorGroup.userData.optimizationStats = {
+          type: 'door-entry',
+          before: 7,
+          after: 4,
+        }
+        deps.sceneRootNode.add(doorGroup)
         continue
       }
       if (doorType === 'entry-child-mother') {
@@ -1554,29 +1554,29 @@ export function buildInteriorScene(
             receiveShadow: false,
           }),
         )
-        doorGroup.add(childMotherMotherGroup),
-          (childMotherMotherGroup.rotation.y = doorDisplayRotation(
-            doorLeafRotation(currentDoor, Math.PI * 0.42),
-            doorOpenRatio,
-          )),
-          buildInteriorSceneIsEmbeddedStage &&
-            (Object.assign(childMotherMotherGroup.userData, {
-              entryDoorPivot: true,
-              doorHingePivot: true,
-              doorFixedHinge: true,
-              doorRestRotation: childMotherMotherGroup.rotation.y,
-              doorClosedRotation: 0,
-            }),
-            (doorGroup.userData.entryDoorSign = childMotherHingeSign * childMotherSwingSign),
-            (doorGroup.userData.entryDoorLeafWidth = childMotherMotherWidth),
-            (doorGroup.userData.doorLeafWidth = childMotherMotherWidth),
-            (doorGroup.userData.doorClosedRotation = 0)),
-          (doorGroup.userData.optimizationStats = {
-            type: 'door-entry-child-mother',
-            before: 9,
-            after: 6,
+        doorGroup.add(childMotherMotherGroup)
+        childMotherMotherGroup.rotation.y = doorDisplayRotation(
+          doorLeafRotation(currentDoor, Math.PI * 0.42),
+          doorOpenRatio,
+        )
+        buildInteriorSceneIsEmbeddedStage &&
+          (Object.assign(childMotherMotherGroup.userData, {
+            entryDoorPivot: true,
+            doorHingePivot: true,
+            doorFixedHinge: true,
+            doorRestRotation: childMotherMotherGroup.rotation.y,
+            doorClosedRotation: 0,
           }),
-          deps.sceneRootNode.add(doorGroup)
+          (doorGroup.userData.entryDoorSign = childMotherHingeSign * childMotherSwingSign),
+          (doorGroup.userData.entryDoorLeafWidth = childMotherMotherWidth),
+          (doorGroup.userData.doorLeafWidth = childMotherMotherWidth),
+          (doorGroup.userData.doorClosedRotation = 0))
+        doorGroup.userData.optimizationStats = {
+          type: 'door-entry-child-mother',
+          before: 9,
+          after: 6,
+        }
+        deps.sceneRootNode.add(doorGroup)
         continue
       }
       if (doorType === 'double') {
@@ -1587,13 +1587,13 @@ export function buildInteriorScene(
           const splitPanelOffset = splitPanelSign * (buildInteriorSceneDoorWidth / 2 - doorLeafThickness * 0.5),
             splitPanelGroup = new THREE.Group()
           const splitPanelOpenRotation = splitPanelSign < 0 ? splitPanelSwingAngle : -splitPanelSwingAngle
-          ;(splitPanelGroup.position.x = splitPanelOffset),
-            (splitPanelGroup.rotation.y = doorDisplayRotation(splitPanelOpenRotation, doorOpenRatio)),
-            buildInteriorSceneIsEmbeddedStage &&
-              ((splitPanelGroup.userData.doorHingePivot = true),
-              (splitPanelGroup.userData.doorFixedHinge = true),
-              (splitPanelGroup.userData.doorRestRotation = splitPanelGroup.rotation.y),
-              (splitPanelGroup.userData.doorOpenRotation = splitPanelOpenRotation))
+          splitPanelGroup.position.x = splitPanelOffset
+          splitPanelGroup.rotation.y = doorDisplayRotation(splitPanelOpenRotation, doorOpenRatio)
+          buildInteriorSceneIsEmbeddedStage &&
+            ((splitPanelGroup.userData.doorHingePivot = true),
+            (splitPanelGroup.userData.doorFixedHinge = true),
+            (splitPanelGroup.userData.doorRestRotation = splitPanelGroup.rotation.y),
+            (splitPanelGroup.userData.doorOpenRotation = splitPanelOpenRotation))
           const splitPanelHandleOffset = splitPanelSign < 0 ? splitPanelWidth / 2 : -splitPanelWidth / 2
           deps.addArchitectureMesh(
             splitPanelGroup,
@@ -1618,29 +1618,29 @@ export function buildInteriorScene(
               castShadow: false,
               receiveShadow: false,
             }),
-          ),
-            doorGroup.add(splitPanelGroup)
+          )
+          doorGroup.add(splitPanelGroup)
         }
-        ;(doorGroup.userData.optimizationStats = {
+        doorGroup.userData.optimizationStats = {
           type: 'door-double',
           before: 7,
           after: 3,
-        }),
-          deps.sceneRootNode.add(doorGroup)
+        }
+        deps.sceneRootNode.add(doorGroup)
         continue
       }
       const isRightHingeLeaf = currentDoor.hinge === 'right',
         foldLeafWidth = Math.max(buildInteriorSceneDoorWidth - doorLeafThickness * 1.4, 0.2),
         foldLeafHeight = Math.max(buildInteriorSceneDoorHeight - doorLeafThickness * 0.8, 0.4),
         foldLeafGroup = new THREE.Group()
-      ;(foldLeafGroup.position.x = isRightHingeLeaf
+      foldLeafGroup.position.x = isRightHingeLeaf
         ? buildInteriorSceneDoorWidth / 2 - doorLeafThickness * 0.5
-        : -buildInteriorSceneDoorWidth / 2 + doorLeafThickness * 0.5),
-        (foldLeafGroup.rotation.y = doorDisplayRotation(doorLeafRotation(currentDoor, Math.PI * 0.42), doorOpenRatio)),
-        buildInteriorSceneIsEmbeddedStage &&
-          ((foldLeafGroup.userData.doorHingePivot = true),
-          (foldLeafGroup.userData.doorRestRotation = foldLeafGroup.rotation.y)),
-        doorGroup.add(foldLeafGroup)
+        : -buildInteriorSceneDoorWidth / 2 + doorLeafThickness * 0.5
+      foldLeafGroup.rotation.y = doorDisplayRotation(doorLeafRotation(currentDoor, Math.PI * 0.42), doorOpenRatio)
+      buildInteriorSceneIsEmbeddedStage &&
+        ((foldLeafGroup.userData.doorHingePivot = true),
+        (foldLeafGroup.userData.doorRestRotation = foldLeafGroup.rotation.y))
+      doorGroup.add(foldLeafGroup)
       const foldLeafOffset = isRightHingeLeaf ? -foldLeafWidth / 2 : foldLeafWidth / 2
       doorType === 'glass'
         ? deps.addWindowFrames(
@@ -1679,18 +1679,18 @@ export function buildInteriorScene(
           castShadow: false,
           receiveShadow: false,
         }),
-      ),
-        buildInteriorSceneIsEmbeddedStage &&
-          ((doorGroup.userData.doorLeafWidth = foldLeafWidth),
-          (doorGroup.userData.doorClosedRotation = 0),
-          // 会给普通门扇写开门位：拿不到楼层多边形时（开放平面）靠它定开向。
-          (doorGroup.userData.doorOpenRotation = doorLeafRotation(currentDoor, Math.PI * 0.42))),
-        (doorGroup.userData.optimizationStats = {
-          type: doorType === 'glass' ? 'door-glass' : 'door-solid',
-          before: doorType === 'glass' ? 9 : 5,
-          after: doorType === 'glass' ? 4 : 3,
-        }),
-        deps.sceneRootNode.add(doorGroup)
+      )
+      buildInteriorSceneIsEmbeddedStage &&
+        ((doorGroup.userData.doorLeafWidth = foldLeafWidth),
+        (doorGroup.userData.doorClosedRotation = 0),
+        // 会给普通门扇写开门位：拿不到楼层多边形时（开放平面）靠它定开向。
+        (doorGroup.userData.doorOpenRotation = doorLeafRotation(currentDoor, Math.PI * 0.42)))
+      doorGroup.userData.optimizationStats = {
+        type: doorType === 'glass' ? 'door-glass' : 'door-solid',
+        before: doorType === 'glass' ? 9 : 5,
+        after: doorType === 'glass' ? 4 : 3,
+      }
+      deps.sceneRootNode.add(doorGroup)
     }
   }
   for (const interiorChildObject of deps.sceneRootNode.children)

@@ -22,6 +22,7 @@ from typing import Any
 
 from sqlalchemy import delete, select
 
+from .notification_binding import NotificationBindingMixin
 from .policy import actor_from_snapshot, actor_label, actor_snapshot, touch_editor
 from .scheduler_action import run_action
 from .scheduler_payload import apply_schedule, apply_task_fields
@@ -65,7 +66,7 @@ def _task_result_ok(result: dict[str, Any]) -> bool:
     return task_result_ok(result)
 
 
-class AgentSchedulerService:
+class AgentSchedulerService(NotificationBindingMixin):
     """计划任务调度器（默认不启动后台循环，由装配层显式 ``start``）。"""
 
     def __init__(
@@ -94,9 +95,6 @@ class AgentSchedulerService:
     def bind_tools(self, tools: Any) -> None:
         """延迟绑定工具服务（HomeToolsService 先于调度器构造，避免循环依赖）。"""
         self._tools = tools
-
-    def bind_notification(self, notification: Any) -> None:
-        self._notification = notification
 
     def bind_agent_config(self, agent_config: Any) -> None:
         """延迟绑定 Agent 配置：到期执行时据此叠加设备白名单。"""

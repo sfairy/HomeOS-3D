@@ -25,15 +25,15 @@ workerScope.onmessage = (event) => {
             payload.taskConfig,
           ),
           transferables = geometryPayload.attributes.map((attribute) => attribute.array.buffer)
-        geometryPayload.index && transferables.push(geometryPayload.index.array.buffer),
-          workerScope.postMessage(
-            {
-              type: 'decode',
-              id: payload.id,
-              geometry: geometryPayload,
-            },
-            transferables,
-          )
+        geometryPayload.index && transferables.push(geometryPayload.index.array.buffer)
+        workerScope.postMessage(
+          {
+            type: 'decode',
+            id: payload.id,
+            geometry: geometryPayload,
+          },
+          transferables,
+        )
       } catch (decodeError: any) {
         workerScope.postMessage({
           type: 'error',
@@ -69,10 +69,10 @@ function initializeDecoder(options: any) {
     new Promise((resolve, reject) => {
       let isModuleLoaded = false
       decoderConfig.onModuleLoaded = (module: any) => {
-        ;(isModuleLoaded = true),
-          resolve({
-            draco: module,
-          })
+        isModuleLoaded = true
+        resolve({
+          draco: module,
+        })
       }
       try {
         const modulePromise = workerScope.DracoDecoderModule(decoderConfig)
@@ -95,14 +95,14 @@ function decodeGeometry(draco: any, decoder: any, decodeBuffer: any, taskConfig:
     attributeTypes = taskConfig.attributeTypes
   let dracoGeometry, decodeResult
   const geometryType = decoder.GetEncodedGeometryType(decodeBuffer)
-  if (geometryType === draco.TRIANGULAR_MESH)
-    (dracoGeometry = new draco.Mesh()),
-      (decodeResult = decoder.DecodeArrayToMesh(decodeBuffer, decodeBuffer.byteLength, dracoGeometry))
-  else {
-    if (geometryType === draco.POINT_CLOUD)
-      (dracoGeometry = new draco.PointCloud()),
-        (decodeResult = decoder.DecodeArrayToPointCloud(decodeBuffer, decodeBuffer.byteLength, dracoGeometry))
-    else throw new Error('THREE.DRACOLoader: Unexpected geometry type.')
+  if (geometryType === draco.TRIANGULAR_MESH) {
+    dracoGeometry = new draco.Mesh()
+    decodeResult = decoder.DecodeArrayToMesh(decodeBuffer, decodeBuffer.byteLength, dracoGeometry)
+  } else {
+    if (geometryType === draco.POINT_CLOUD) {
+      dracoGeometry = new draco.PointCloud()
+      decodeResult = decoder.DecodeArrayToPointCloud(decodeBuffer, decodeBuffer.byteLength, dracoGeometry)
+    } else throw new Error('THREE.DRACOLoader: Unexpected geometry type.')
   }
   if (!decodeResult.ok() || dracoGeometry.ptr === 0)
     throw new Error('THREE.DRACOLoader: Decoding failed: ' + decodeResult.error_msg())
@@ -121,8 +121,8 @@ function decodeGeometry(draco: any, decoder: any, decodeBuffer: any, taskConfig:
       dracoAttribute = decoder.GetAttribute(dracoGeometry, attributeId)
     }
     const decodedAttribute = decodeAttribute(draco, decoder, dracoGeometry, attributeKey, attributeType, dracoAttribute)
-    attributeKey === 'color' && (decodedAttribute.vertexColorSpace = taskConfig.vertexColorSpace),
-      geometrySource.attributes.push(decodedAttribute)
+    attributeKey === 'color' && (decodedAttribute.vertexColorSpace = taskConfig.vertexColorSpace)
+    geometrySource.attributes.push(decodedAttribute)
   }
   return (
     geometryType === draco.TRIANGULAR_MESH && (geometrySource.index = decodeIndex(draco, decoder, dracoGeometry)),

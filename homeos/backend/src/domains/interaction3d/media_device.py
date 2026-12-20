@@ -24,5 +24,4 @@ MEDIA_DEVICE_PROFILES: dict[str, dict[str, Any]] = {
     },
 }
 
-#: 媒体设备在 ``devices`` 下的全部分类名（供白名单与清理集合展开使用）。
-MEDIA_DEVICE_COLLECTIONS: tuple[str, ...] = tuple(profile["collection"] for profile in MEDIA_DEVICE_PROFILES.values())
+#: 媒体设备在 ``devices`` 下的全部分类名（真源在 contracts，供白名单与清理集合展开使用）。

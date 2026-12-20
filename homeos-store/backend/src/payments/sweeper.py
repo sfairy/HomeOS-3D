@@ -11,8 +11,8 @@ from sqlalchemy import select
 
 from .reconcile import SweepResult, reconcile_due_orders
 from ..commerce import fulfill
+from ..commerce import site_settings as site_config
 from ..config import StoreSettings
-from ..core import site_settings as site_config
 from ..core.clock import iso_z
 from ..core.models import Order, utcnow
 from ..core.persistence.database import Database

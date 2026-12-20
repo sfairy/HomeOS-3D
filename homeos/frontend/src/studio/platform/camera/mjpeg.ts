@@ -42,7 +42,8 @@ function indexOfBytes(haystack: Uint8Array, needle: Uint8Array, fromIndex = 0) {
 function concatBytes(left: Uint8Array, right: Uint8Array): Uint8Array<ArrayBuffer> {
   if (!left.length) return right as Uint8Array<ArrayBuffer>
   const combined = new Uint8Array(left.length + right.length)
-  combined.set(left), combined.set(right, left.length)
+  combined.set(left)
+  combined.set(right, left.length)
   return combined
 }
 
@@ -229,7 +230,9 @@ export function createCameraMjpegStream({
   return {
     start,
     dispose() {
-      ;(isDisposed = true), signal?.removeEventListener('abort', abortFromOutside), controller?.abort()
+      isDisposed = true
+      signal?.removeEventListener('abort', abortFromOutside)
+      controller?.abort()
       const lastObjectUrl = currentObjectUrl
       currentObjectUrl = ''
       lastObjectUrl && revokeObjectUrl(lastObjectUrl)

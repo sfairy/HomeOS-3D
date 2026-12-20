@@ -117,7 +117,7 @@ async def upload_font(request: Request, _user: LicensedUser) -> dict:
         empty_detail="请选择需要上传的字体文件。",
     )
     data = await asyncio.to_thread(spooled.path.read_bytes)
-    spooled.path.unlink(missing_ok=True)
+    await asyncio.to_thread(spooled.path.unlink, missing_ok=True)
     catalog = request.app.state.asset_catalog
 
     def save() -> dict:

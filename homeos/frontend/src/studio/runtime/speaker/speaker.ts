@@ -6,7 +6,7 @@ import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
 import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
 import { enhancePopupSelects } from '@/studio/shared/util/select-picker'
-import { DEVICE_STATUS_NORMAL_COLOR } from '../device/device'
+import { DEVICE_STATUS_NORMAL_COLOR } from '../device/device-primitives'
 import { buildBindingIndex } from '../shared/binding-index'
 
 /** 音响造型（`speaker-models.js`）。设备种类仍是 speaker，模型类型有三种。 */
@@ -53,7 +53,8 @@ export function createSpeakerPanel({
       void executeCommand(targetService)
     },
   })
-  headingTextElement.append(titleElement, statusElement), headingElement.append(headingTextElement, deviceVisual.root)
+  headingTextElement.append(titleElement, statusElement)
+  headingElement.append(headingTextElement, deviceVisual.root)
   const contentElement = createElement('div', 'i3d-tv-content'),
     artworkImage = createElement('img', 'i3d-tv-artwork'),
     detailsElement = createElement('div', 'i3d-tv-details'),
@@ -61,23 +62,24 @@ export function createSpeakerPanel({
     artistElement = createElement('span'),
     albumElement = createElement('span'),
     timeElement = createElement('span', 'i3d-tv-time')
-  ;(artworkImage.alt = '正在播放的内容封面'), (artworkImage.hidden = true)
+  artworkImage.alt = '正在播放的内容封面'
+  artworkImage.hidden = true
   const progressElement = createElement('progress'),
     seekInput = createElement('input', 'hos-range-ui')
-  ;(seekInput.type = 'range'),
-    (seekInput.min = '0'),
-    (seekInput.step = '1'),
-    seekInput.setAttribute('aria-label', '播放进度'),
-    seekInput.addEventListener('input', () => syncHtmlRangeProgress(seekInput)),
-    detailsElement.append(trackTitleElement, artistElement, albumElement, progressElement, seekInput, timeElement),
-    contentElement.append(artworkImage, detailsElement)
+  seekInput.type = 'range'
+  seekInput.min = '0'
+  seekInput.step = '1'
+  seekInput.setAttribute('aria-label', '播放进度')
+  seekInput.addEventListener('input', () => syncHtmlRangeProgress(seekInput))
+  detailsElement.append(trackTitleElement, artistElement, albumElement, progressElement, seekInput, timeElement)
+  contentElement.append(artworkImage, detailsElement)
   const actionsElement = createElement('div', 'i3d-tv-actions i3d-speaker-actions'),
     settingsElement = createElement('div', 'i3d-speaker-settings'),
     errorElement = createElement('p', 'i3d-tv-error')
   errorElement.setAttribute('role', 'status')
   const bodyElement = createElement('div', 'i3d-popup-body')
-  bodyElement.append(contentElement, actionsElement, settingsElement, errorElement),
-    panelElement.append(headingElement, bodyElement)
+  bodyElement.append(contentElement, actionsElement, settingsElement, errorElement)
+  panelElement.append(headingElement, bodyElement)
   // 来源 / 音效 / 循环等原生长下拉在缩放弹窗里点不中，统一换成主题化 picker（`speaker-panel.js` 的 `select-picker`）。
   const popupSelects = enhancePopupSelects(panelElement)
   let activeEntity: any = null,
@@ -101,19 +103,19 @@ export function createSpeakerPanel({
   let volumeFeedbackToken: Record<string, any> | null = null,
     volumeFeedbackTimer: any = null
   const clearVolumeFeedback = () => {
-      volumeFeedbackTimer !== null && clearTimeout(volumeFeedbackTimer),
-        (volumeFeedbackTimer = null),
-        (volumeFeedbackToken = null)
+      volumeFeedbackTimer !== null && clearTimeout(volumeFeedbackTimer)
+      volumeFeedbackTimer = null
+      volumeFeedbackToken = null
     },
     commitVolumeFeedback = (percent: number, messageElement: any) => {
-      clearVolumeFeedback(),
-        (volumeFeedbackToken = { value: percent }),
-        (volumeFeedbackTimer = setTimeout(() => {
-          volumeFeedbackTimer = null
-          if (isDisposed || volumeFeedbackToken === null) return
-          volumeFeedbackToken = null
-          messageElement.textContent = '设备未响应，请重试。'
-        }, SPEAKER_VOLUME_FEEDBACK_TIMEOUT_MS))
+      clearVolumeFeedback()
+      volumeFeedbackToken = { value: percent }
+      volumeFeedbackTimer = setTimeout(() => {
+        volumeFeedbackTimer = null
+        if (isDisposed || volumeFeedbackToken === null) return
+        volumeFeedbackToken = null
+        messageElement.textContent = '设备未响应，请重试。'
+      }, SPEAKER_VOLUME_FEEDBACK_TIMEOUT_MS)
     },
     readVolumeFeedback = (volumeLevel: any) => {
       if (
@@ -126,15 +128,18 @@ export function createSpeakerPanel({
   const controlBindings: any = [],
     pendingCommandMap = new Map(),
     clearVisualDraft = () => {
-      draftTimeoutId !== null && clearTimeout(draftTimeoutId),
-        (draftTimeoutId = null),
-        (draftPowerOn = null),
-        (draftPlaying = null)
+      draftTimeoutId !== null && clearTimeout(draftTimeoutId)
+      draftTimeoutId = null
+      draftPowerOn = null
+      draftPlaying = null
     },
     armVisualDraftTimeout = () => {
       draftTimeoutId !== null && clearTimeout(draftTimeoutId)
       draftTimeoutId = setTimeout(() => {
-        ;(draftTimeoutId = null), (draftPowerOn = null), (draftPlaying = null), isDisposed || renderPanel()
+        draftTimeoutId = null
+        draftPowerOn = null
+        draftPlaying = null
+        isDisposed || renderPanel()
       }, 8000)
     },
     resolveServiceGroup = (serviceName: any) =>
@@ -175,13 +180,13 @@ export function createSpeakerPanel({
         : targetService === 'media_play'
           ? ((draftPlaying = true), (draftPowerOn = true), armVisualDraftTimeout())
           : (targetService === 'media_pause' || targetService === 'media_stop') &&
-            ((draftPlaying = false), armVisualDraftTimeout()),
-      pendingCommandMap.set(serviceGroup, pendingToken),
-      (messageElement.textContent = ''),
-      targetService === 'volume_set' &&
-        Number.isFinite(Number(serviceData.volume_level)) &&
-        commitVolumeFeedback(Number(serviceData.volume_level) * 100, messageElement),
-      renderPanel()
+            ((draftPlaying = false), armVisualDraftTimeout())
+    pendingCommandMap.set(serviceGroup, pendingToken)
+    messageElement.textContent = ''
+    targetService === 'volume_set' &&
+      Number.isFinite(Number(serviceData.volume_level)) &&
+      commitVolumeFeedback(Number(serviceData.volume_level) * 100, messageElement)
+    renderPanel()
     try {
       return (await sendCommand(commandSpec.command), !isDisposed && revisionAtStart === revisionCount)
     } catch (controlError: any) {
@@ -224,49 +229,50 @@ export function createSpeakerPanel({
     )
   }
   const powerActionsElement = createElement('div', 'i3d-popup-power-actions is-visual-replaced')
-  headingElement.append(powerActionsElement),
-    (createControlButton('开机', 'turn_on', null, powerActionsElement).className = 'i3d-tv-power'),
-    (createControlButton('关机', 'turn_off', null, powerActionsElement).className = 'i3d-tv-power'),
-    createControlButton('上一首', 'media_previous_track')
+  headingElement.append(powerActionsElement)
+  createControlButton('开机', 'turn_on', null, powerActionsElement).className = 'i3d-tv-power'
+  createControlButton('关机', 'turn_off', null, powerActionsElement).className = 'i3d-tv-power'
+  createControlButton('上一首', 'media_previous_track')
   const playPauseButton = createControlButton('播放', (playbackState: any) =>
     playbackState.playing ? 'media_pause' : 'media_play',
   )
-  createControlButton('下一首', 'media_next_track'), createControlButton('停止', 'media_stop')
+  createControlButton('下一首', 'media_next_track')
+  createControlButton('停止', 'media_stop')
   const volumeContainer = createElement('div', 'i3d-speaker-volume')
   settingsElement.append(volumeContainer)
   const volumeField = createElement('label', 'i3d-speaker-field i3d-volume-slider'),
     volumeLabel = createElement('span', '', '音量'),
     volumeInput = createElement('input', 'i3d-control-range')
-  ;(volumeInput.type = 'range'),
-    (volumeInput.min = '0'),
-    (volumeInput.max = '100'),
-    (volumeInput.step = '1'),
-    volumeInput.setAttribute('aria-label', '音量'),
-    volumeField.append(volumeLabel, volumeInput),
-    volumeContainer.append(volumeField),
-    controlBindings.push({
-      element: volumeField,
-      input: volumeInput,
-      service: 'volume_set',
-    }),
-    volumeInput.addEventListener('input', () => {
-      syncHtmlRangeProgress(volumeInput),
-        (volumeLabel.textContent = '音量 ' + Math.round(Number(volumeInput.value)) + '%')
-    }),
-    volumeInput.addEventListener(
-      'change',
-      () =>
-        void executeCommand('volume_set', {
-          volume_level: Number(volumeInput.value) / 100,
-        }),
-    ),
-    seekInput.addEventListener(
-      'change',
-      () =>
-        void executeCommand('media_seek', {
-          seek_position: Number(seekInput.value),
-        }),
-    )
+  volumeInput.type = 'range'
+  volumeInput.min = '0'
+  volumeInput.max = '100'
+  volumeInput.step = '1'
+  volumeInput.setAttribute('aria-label', '音量')
+  volumeField.append(volumeLabel, volumeInput)
+  volumeContainer.append(volumeField)
+  controlBindings.push({
+    element: volumeField,
+    input: volumeInput,
+    service: 'volume_set',
+  })
+  volumeInput.addEventListener('input', () => {
+    syncHtmlRangeProgress(volumeInput),
+      (volumeLabel.textContent = '音量 ' + Math.round(Number(volumeInput.value)) + '%')
+  })
+  volumeInput.addEventListener(
+    'change',
+    () =>
+      void executeCommand('volume_set', {
+        volume_level: Number(volumeInput.value) / 100,
+      }),
+  )
+  seekInput.addEventListener(
+    'change',
+    () =>
+      void executeCommand('media_seek', {
+        seek_position: Number(seekInput.value),
+      }),
+  )
   const volumeActions = createElement('div', 'i3d-speaker-actions')
   volumeContainer.append(volumeActions)
   const volumeDownButton = createControlButton('音量−', 'volume_down', null, volumeActions),
@@ -295,37 +301,37 @@ export function createSpeakerPanel({
   ]) {
     const controlField = createElement('label', 'i3d-speaker-field'),
       selectElement = createElement('select')
-    controlField.append(createElement('span', '', fieldLabel!), selectElement),
-      settingsElement.append(controlField),
-      selectElement.setAttribute('aria-label', fieldLabel),
-      selectElement.addEventListener(
-        'change',
-        () =>
-          void executeCommand(fieldService, {
-            [attributeName as string]: selectElement.value,
-          }),
-      ),
-      selectControls.push({
-        select: selectElement,
-        attribute: attributeName,
-        choices: choicesAttribute,
-        signature: '',
-      }),
-      controlBindings.push({
-        element: controlField,
-        input: selectElement,
-        service: fieldService,
-      })
+    controlField.append(createElement('span', '', fieldLabel!), selectElement)
+    settingsElement.append(controlField)
+    selectElement.setAttribute('aria-label', fieldLabel)
+    selectElement.addEventListener(
+      'change',
+      () =>
+        void executeCommand(fieldService, {
+          [attributeName as string]: selectElement.value,
+        }),
+    )
+    selectControls.push({
+      select: selectElement,
+      attribute: attributeName,
+      choices: choicesAttribute,
+      signature: '',
+    })
+    controlBindings.push({
+      element: controlField,
+      input: selectElement,
+      service: fieldService,
+    })
   }
   const browseButton = createElement('button', 'i3d-speaker-browse'),
     backButton = createElement('button', '', '返回上级'),
     libraryHeading = createElement('h3', '', '媒体库'),
     mediaListElement = createElement('div', 'i3d-speaker-media-list')
-  ;(browseButton.title = '浏览媒体'),
-    browseButton.setAttribute('aria-label', '浏览媒体'),
-    (browseButton.innerHTML =
-      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h10M4 10h10M4 15h5M17 18V5l4-1v4l-4 1"/><ellipse cx="14" cy="18" rx="3" ry="2.5"/></svg>'),
-    contentElement.append(browseButton)
+  browseButton.title = '浏览媒体'
+  browseButton.setAttribute('aria-label', '浏览媒体')
+  browseButton.innerHTML =
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h10M4 10h10M4 15h5M17 18V5l4-1v4l-4 1"/><ellipse cx="14" cy="18" rx="3" ry="2.5"/></svg>'
+  contentElement.append(browseButton)
   const mediaDialog = createElement('dialog', 'i3d-speaker-media-dialog'),
     mediaHeadingElement = createElement('div', 'i3d-speaker-media-heading'),
     closeButton = createElement('button', '', '关闭'),
@@ -333,50 +339,50 @@ export function createSpeakerPanel({
     playCurrentButton = createElement('button', '', '播放当前内容'),
     mediaToolbarElement = createElement('div', 'i3d-speaker-media-toolbar'),
     mediaErrorElement = createElement('p', 'i3d-tv-error')
-  mediaDialog.setAttribute('aria-label', '选择播放媒体'),
-    mediaErrorElement.setAttribute('role', 'status'),
-    closeButton.setAttribute('aria-label', '关闭媒体库')
+  mediaDialog.setAttribute('aria-label', '选择播放媒体')
+  mediaErrorElement.setAttribute('role', 'status')
+  closeButton.setAttribute('aria-label', '关闭媒体库')
   for (const actionButton of [browseButton, backButton, closeButton, reloadButton, playCurrentButton])
     actionButton.type = 'button'
-  ;(backButton.hidden = playCurrentButton.hidden = true),
-    mediaHeadingElement.append(libraryHeading, closeButton),
-    mediaToolbarElement.append(backButton, reloadButton, playCurrentButton),
-    mediaDialog.append(mediaHeadingElement, mediaToolbarElement, mediaListElement, mediaErrorElement),
-    panelElement.append(mediaDialog)
+  backButton.hidden = playCurrentButton.hidden = true
+  mediaHeadingElement.append(libraryHeading, closeButton)
+  mediaToolbarElement.append(backButton, reloadButton, playCurrentButton)
+  mediaDialog.append(mediaHeadingElement, mediaToolbarElement, mediaListElement, mediaErrorElement)
+  panelElement.append(mediaDialog)
   let currentLibrary: any = null
   function closeLibrary() {
-    abortBrowse(),
-      mediaDialog.open && mediaDialog.close(),
-      mediaListElement.replaceChildren(),
-      (mediaErrorElement.textContent = ''),
-      activeEntity && !isDisposed && renderPanel()
+    abortBrowse()
+    mediaDialog.open && mediaDialog.close()
+    mediaListElement.replaceChildren()
+    mediaErrorElement.textContent = ''
+    activeEntity && !isDisposed && renderPanel()
   }
-  closeButton.addEventListener('click', closeLibrary),
-    mediaDialog.addEventListener('keydown', (keyEvent: any) => {
-      keyEvent.key === 'Escape' && (keyEvent.preventDefault(), keyEvent.stopPropagation(), closeLibrary())
-    }),
-    mediaDialog.addEventListener('cancel', (cancelEvent: any) => {
-      cancelEvent.preventDefault(), closeLibrary()
-    }),
-    mediaDialog.addEventListener('close', () => {
-      mediaDialog.open || abortBrowse()
-    }),
-    browseButton.addEventListener('click', () => {
-      !activeEntity ||
-        isDisposed ||
-        activeEntity.editing ||
-        !speakerState(activeEntity.item, activeEntity.states).available ||
-        (mediaDialog.open || (mediaDialog.showModal(), mediaDialog.focus({ preventScroll: true })),
-        loadMediaLibrary(null, []))
-    }),
-    backButton.addEventListener('click', () => {
-      const parentBreadcrumbPath = breadcrumbPath.slice(0, -1)
-      loadMediaLibrary(parentBreadcrumbPath.at(-1) || null, parentBreadcrumbPath.slice(0, -1))
-    }),
-    reloadButton.addEventListener(
-      'click',
-      () => void loadMediaLibrary(breadcrumbPath.at(-1) || null, breadcrumbPath.slice(0, -1)),
-    )
+  closeButton.addEventListener('click', closeLibrary)
+  mediaDialog.addEventListener('keydown', (keyEvent: any) => {
+    keyEvent.key === 'Escape' && (keyEvent.preventDefault(), keyEvent.stopPropagation(), closeLibrary())
+  })
+  mediaDialog.addEventListener('cancel', (cancelEvent: any) => {
+    cancelEvent.preventDefault(), closeLibrary()
+  })
+  mediaDialog.addEventListener('close', () => {
+    mediaDialog.open || abortBrowse()
+  })
+  browseButton.addEventListener('click', () => {
+    !activeEntity ||
+      isDisposed ||
+      activeEntity.editing ||
+      !speakerState(activeEntity.item, activeEntity.states).available ||
+      (mediaDialog.open || (mediaDialog.showModal(), mediaDialog.focus({ preventScroll: true })),
+      loadMediaLibrary(null, []))
+  })
+  backButton.addEventListener('click', () => {
+    const parentBreadcrumbPath = breadcrumbPath.slice(0, -1)
+    loadMediaLibrary(parentBreadcrumbPath.at(-1) || null, parentBreadcrumbPath.slice(0, -1))
+  })
+  reloadButton.addEventListener(
+    'click',
+    () => void loadMediaLibrary(breadcrumbPath.at(-1) || null, breadcrumbPath.slice(0, -1)),
+  )
   async function playMedia(mediaItem: any) {
     ;(await executeCommand(
       'play_media',
@@ -391,7 +397,8 @@ export function createSpeakerPanel({
     currentLibrary && playMedia(currentLibrary)
   })
   function abortBrowse() {
-    browseAbortController?.abort(), (browseAbortController = null)
+    browseAbortController?.abort()
+    browseAbortController = null
   }
   async function loadMediaLibrary(folderItem: any, ancestorTrail: any) {
     if (
@@ -405,11 +412,11 @@ export function createSpeakerPanel({
     const abortController = new AbortController()
     browseAbortController = abortController
     const revisionBeforeLoad = revisionCount
-    ;(mediaErrorElement.textContent = ''),
-      mediaListElement.replaceChildren(),
-      (libraryHeading.textContent = '正在加载…'),
-      (playCurrentButton.hidden = true),
-      renderPanel()
+    mediaErrorElement.textContent = ''
+    mediaListElement.replaceChildren()
+    libraryHeading.textContent = '正在加载…'
+    playCurrentButton.hidden = true
+    renderPanel()
     try {
       const response = await fetchMedia('/api/v1/ha/media/browse', {
           method: 'POST',
@@ -430,12 +437,12 @@ export function createSpeakerPanel({
         throw new Error(responseBody.detail || responseBody.error || '媒体库加载失败')
       if (isDisposed || revisionBeforeLoad !== revisionCount || abortController.signal.aborted) return
       const libraryResult = responseBody.result || {}
-      ;(currentLibrary = libraryResult),
-        (playCurrentButton.hidden =
-          !libraryResult.can_play || !speakerState(activeEntity.item, activeEntity.states).supports('play_media')),
-        (breadcrumbPath = folderItem ? [...ancestorTrail, folderItem] : []),
-        (backButton.hidden = breadcrumbPath.length === 0),
-        (libraryHeading.textContent = libraryResult.title || '媒体库')
+      currentLibrary = libraryResult
+      playCurrentButton.hidden =
+        !libraryResult.can_play || !speakerState(activeEntity.item, activeEntity.states).supports('play_media')
+      breadcrumbPath = folderItem ? [...ancestorTrail, folderItem] : []
+      backButton.hidden = breadcrumbPath.length === 0
+      libraryHeading.textContent = libraryResult.title || '媒体库'
       for (const libraryItem of libraryResult.children || []) {
         const mediaRow = createElement('div', 'i3d-speaker-media-row')
         if (
@@ -443,15 +450,15 @@ export function createSpeakerPanel({
           libraryItem.can_expand)
         ) {
           const openButton = createElement('button', '', '打开')
-          ;(openButton.type = 'button'),
-            (openButton.onclick = () => void loadMediaLibrary(libraryItem, breadcrumbPath)),
-            mediaRow.append(openButton)
+          openButton.type = 'button'
+          openButton.onclick = () => void loadMediaLibrary(libraryItem, breadcrumbPath)
+          mediaRow.append(openButton)
         }
         if (libraryItem.can_play && speakerState(activeEntity.item, activeEntity.states).supports('play_media')) {
           const libraryItemPlayButton = createElement('button', '', '播放')
-          ;(libraryItemPlayButton.type = 'button'),
-            (libraryItemPlayButton.onclick = () => void playMedia(libraryItem)),
-            mediaRow.append(libraryItemPlayButton)
+          libraryItemPlayButton.type = 'button'
+          libraryItemPlayButton.onclick = () => void playMedia(libraryItem)
+          mediaRow.append(libraryItemPlayButton)
         }
         mediaListElement.append(mediaRow)
       }
@@ -469,15 +476,15 @@ export function createSpeakerPanel({
   /** 只刷新进度条与时间文本。播放时 ``position`` 是按 ``media_position_updated_at`` 推算的，必须每秒重算；但整面板 ``renderPanel`` 会把标题、封面、每个按钮、下拉选项都重写一遍 —— 每秒一次的定时器只需要走这一小段。 */
   function renderTimeline(entityState: any) {
     const hasTimeline = entityState.duration !== null && entityState.position !== null
-    ;(progressElement.hidden = !hasTimeline || entityState.supports('media_seek')),
-      (seekInput.hidden = !hasTimeline || !entityState.supports('media_seek')),
-      (timeElement.hidden = !hasTimeline),
-      (progressElement.max = seekInput.max = entityState.duration || 1),
-      (progressElement.value = entityState.position || 0),
-      document.activeElement !== seekInput && (seekInput.value = entityState.position || 0),
-      syncHtmlRangeProgress(seekInput),
-      (seekInput.disabled = isControlDisabled(entityState, 'media_seek') || !entityState.on),
-      (timeElement.textContent = televisionTime(entityState.position) + ' / ' + televisionTime(entityState.duration))
+    progressElement.hidden = !hasTimeline || entityState.supports('media_seek')
+    seekInput.hidden = !hasTimeline || !entityState.supports('media_seek')
+    timeElement.hidden = !hasTimeline
+    progressElement.max = seekInput.max = entityState.duration || 1
+    progressElement.value = entityState.position || 0
+    document.activeElement !== seekInput && (seekInput.value = entityState.position || 0)
+    syncHtmlRangeProgress(seekInput)
+    seekInput.disabled = isControlDisabled(entityState, 'media_seek') || !entityState.on
+    timeElement.textContent = televisionTime(entityState.position) + ' / ' + televisionTime(entityState.duration)
   }
   /** 定时器专用：只按当前实体重算时间轴（面板已隐藏或已销毁时直接跳过）。 */
   function renderTimelineTick() {
@@ -499,66 +506,66 @@ export function createSpeakerPanel({
       (albumElement.hidden = !entityState.album),
       artworkUrl !== entityState.artwork)
     ) {
-      ;(artworkUrl = entityState.artwork), (artworkImage.hidden = true)
+      artworkUrl = entityState.artwork
+      artworkImage.hidden = true
       const artworkRevision = revisionCount
-      ;(artworkImage.onload = () => {
+      artworkImage.onload = () => {
         !isDisposed &&
           artworkRevision === revisionCount &&
           activeEntity &&
           artworkUrl === entityState.artwork &&
           (artworkImage.hidden = false)
-      }),
-        (artworkImage.onerror = () => {
-          artworkImage.hidden = true
-        }),
-        entityState.artwork ? (artworkImage.src = entityState.artwork) : artworkImage.removeAttribute('src')
+      }
+      artworkImage.onerror = () => {
+        artworkImage.hidden = true
+      }
+      entityState.artwork ? (artworkImage.src = entityState.artwork) : artworkImage.removeAttribute('src')
     }
     playPauseButton.textContent = entityState.playing ? '暂停' : '播放'
     for (const controlBinding of controlBindings) {
       const resolvedService =
         typeof controlBinding.service == 'function' ? controlBinding.service(entityState) : controlBinding.service
-      ;(controlBinding.element.hidden = !entityState.supports(resolvedService)),
-        (controlBinding.input || controlBinding.element).setAttribute(
-          'aria-busy',
-          String(isServicePending(resolvedService)),
-        ),
-        ((controlBinding.input || controlBinding.element).disabled =
-          isControlDisabled(entityState, resolvedService) ||
-          !speakerCommand(activeEntity.item, activeEntity.states, resolvedService).enabled)
+      controlBinding.element.hidden = !entityState.supports(resolvedService)
+      ;(controlBinding.input || controlBinding.element).setAttribute(
+        'aria-busy',
+        String(isServicePending(resolvedService)),
+      )
+      ;(controlBinding.input || controlBinding.element).disabled =
+        isControlDisabled(entityState, resolvedService) ||
+        !speakerCommand(activeEntity.item, activeEntity.states, resolvedService).enabled
     }
-    ;(volumeDownButton.hidden ||= entityState.supports('volume_set')),
-      (volumeUpButton.hidden ||= entityState.supports('volume_set')),
-      (volumeActions.hidden = volumeDownButton.hidden && volumeUpButton.hidden),
-      (volumeContainer.hidden = volumeField.hidden && volumeActions.hidden && muteButton.hidden),
-      (settingsElement.hidden = ![
-        'volume_set',
-        'volume_up',
-        'volume_down',
-        'volume_mute',
-        'shuffle_set',
-        'select_source',
-        'select_sound_mode',
-        'repeat_set',
-      ].some((supportedService) => entityState.supports(supportedService)))
+    volumeDownButton.hidden ||= entityState.supports('volume_set')
+    volumeUpButton.hidden ||= entityState.supports('volume_set')
+    volumeActions.hidden = volumeDownButton.hidden && volumeUpButton.hidden
+    volumeContainer.hidden = volumeField.hidden && volumeActions.hidden && muteButton.hidden
+    settingsElement.hidden = ![
+      'volume_set',
+      'volume_up',
+      'volume_down',
+      'volume_mute',
+      'shuffle_set',
+      'select_source',
+      'select_sound_mode',
+      'repeat_set',
+    ].some((supportedService) => entityState.supports(supportedService))
     renderTimeline(entityState)
     const volumeLevel = entityState.attributes.volume_level
     readVolumeFeedback(volumeLevel)
     document.activeElement !== volumeInput &&
       ((volumeInput.value = Number.isFinite(volumeLevel) ? volumeLevel * 100 : 0),
       syncHtmlRangeProgress(volumeInput),
-      (volumeLabel.textContent = Number.isFinite(volumeLevel)
-        ? '音量 ' + Math.round(volumeLevel * 100) + '%'
-        : '音量')),
-      (muteButton.textContent = entityState.attributes.is_volume_muted === true ? '取消静音' : '静音'),
-      muteButton.setAttribute('aria-pressed', String(entityState.attributes.is_volume_muted === true)),
-      shuffleButton.setAttribute('aria-pressed', String(entityState.attributes.shuffle === true))
+      (volumeLabel.textContent = Number.isFinite(volumeLevel) ? '音量 ' + Math.round(volumeLevel * 100) + '%' : '音量'))
+    muteButton.textContent = entityState.attributes.is_volume_muted === true ? '取消静音' : '静音'
+    muteButton.setAttribute('aria-pressed', String(entityState.attributes.is_volume_muted === true))
+    shuffleButton.setAttribute('aria-pressed', String(entityState.attributes.shuffle === true))
     for (const selectControl of selectControls) {
       const choiceValues = selectControl.choices
           ? entityState.attributes[selectControl.choices] || []
           : ['off', 'all', 'one'],
         choiceSignature = JSON.stringify(choiceValues)
       if (selectControl.signature !== choiceSignature) {
-        ;(selectControl.signature = choiceSignature), selectControl.select.replaceChildren()
+        selectControl.signature = choiceSignature
+        selectControl.select.replaceChildren()
         for (const choiceValue of choiceValues) {
           if (typeof choiceValue != 'string') continue
           const optionElement = createElement(
@@ -572,27 +579,28 @@ export function createSpeakerPanel({
                 }[choiceValue]
               : choiceValue,
           )
-          ;(optionElement.value = choiceValue), selectControl.select.append(optionElement)
+          optionElement.value = choiceValue
+          selectControl.select.append(optionElement)
         }
       }
-      ;(selectControl.select.value = entityState.attributes[selectControl.attribute] || ''),
-        (selectControl.select.disabled ||= choiceValues.length === 0)
+      selectControl.select.value = entityState.attributes[selectControl.attribute] || ''
+      selectControl.select.disabled ||= choiceValues.length === 0
     }
-    ;(browseButton.hidden = !entityState.supports('browse_media')),
-      (browseButton.disabled = isControlDisabled(entityState) || !!browseAbortController),
-      !entityState.supports('browse_media') && mediaDialog.open && closeLibrary()
+    browseButton.hidden = !entityState.supports('browse_media')
+    browseButton.disabled = isControlDisabled(entityState) || !!browseAbortController
+    !entityState.supports('browse_media') && mediaDialog.open && closeLibrary()
     for (const mediaButton of [backButton, reloadButton, ...mediaListElement.querySelectorAll('button')])
       mediaButton.disabled =
         isControlDisabled(entityState) ||
         !!browseAbortController ||
         (mediaButton.textContent === '播放' && isServicePending('play_media'))
-    ;(playCurrentButton.disabled = isControlDisabled(entityState, 'play_media') || !!browseAbortController),
-      mediaDialog.setAttribute('aria-busy', String(!!browseAbortController)),
-      !entityState.playing && stopTimelineClock !== null && (stopTimelineClock(), (stopTimelineClock = null)),
-      entityState.playing &&
-        stopTimelineClock === null &&
-        !panelElement.hidden &&
-        (stopTimelineClock = subscribeSharedClock(renderTimelineTick, false))
+    playCurrentButton.disabled = isControlDisabled(entityState, 'play_media') || !!browseAbortController
+    mediaDialog.setAttribute('aria-busy', String(!!browseAbortController))
+    !entityState.playing && stopTimelineClock !== null && (stopTimelineClock(), (stopTimelineClock = null))
+    entityState.playing &&
+      stopTimelineClock === null &&
+      !panelElement.hidden &&
+      (stopTimelineClock = subscribeSharedClock(renderTimelineTick, false))
     draftPowerOn !== null && entityState.on === draftPowerOn && (draftPowerOn = null)
     draftPlaying !== null && entityState.playing === draftPlaying && (draftPlaying = null)
     draftPowerOn === null &&
@@ -619,22 +627,22 @@ export function createSpeakerPanel({
     popupSelects.sync()
   }
   function resetPanel() {
-    revisionCount++,
-      closeLibrary(),
-      (currentLibrary = null),
-      pendingCommandMap.clear(),
-      clearVisualDraft(),
-      clearVolumeFeedback(),
-      stopTimelineClock !== null && stopTimelineClock(),
-      (stopTimelineClock = null),
-      (breadcrumbPath = []),
-      mediaListElement.replaceChildren(),
-      (libraryHeading.textContent = ''),
-      (backButton.hidden = true),
-      (errorElement.textContent = ''),
-      (artworkUrl = ''),
-      artworkImage.removeAttribute('src'),
-      (artworkImage.hidden = true)
+    revisionCount++
+    closeLibrary()
+    currentLibrary = null
+    pendingCommandMap.clear()
+    clearVisualDraft()
+    clearVolumeFeedback()
+    stopTimelineClock !== null && stopTimelineClock()
+    stopTimelineClock = null
+    breadcrumbPath = []
+    mediaListElement.replaceChildren()
+    libraryHeading.textContent = ''
+    backButton.hidden = true
+    errorElement.textContent = ''
+    artworkUrl = ''
+    artworkImage.removeAttribute('src')
+    artworkImage.hidden = true
   }
   return {
     root: panelElement,
@@ -716,12 +724,12 @@ export function createSpeakerRings({
             speakerModel.traverse((ringPartMesh: any) => {
               ;(ringPartMesh.userData?.speakerRing || ringPartMesh.userData?.speakerHalo) &&
                 speakerParts.push(ringPartMesh)
-            }),
-              ringEntries.push({
-                model: speakerModel,
-                parts: speakerParts,
-                state: 'off',
-              })
+            })
+            ringEntries.push({
+              model: speakerModel,
+              parts: speakerParts,
+              state: 'off',
+            })
           }))
         const findSpeakerBinding = buildBindingIndex(speakerBindings)
         for (const syncEntry of ringEntries) {
@@ -752,13 +760,13 @@ export function createSpeakerRings({
             (speakerPart.visible !== ringFrame.visible && (isDirty = true),
             (speakerPart.visible = ringFrame.visible),
             speakerPart.userData.speakerRing)
-          )
-            speakerPart.material.color.r !== ringFrame.brightness && (isDirty = true),
-              speakerPart.material.color.setRGB(ringFrame.brightness, ringFrame.brightness, ringFrame.brightness)
-          else {
+          ) {
+            speakerPart.material.color.r !== ringFrame.brightness && (isDirty = true)
+            speakerPart.material.color.setRGB(ringFrame.brightness, ringFrame.brightness, ringFrame.brightness)
+          } else {
             const haloOpacity = speakerPart.userData.speakerHalo * ringFrame.breath
-            speakerPart.material.opacity !== haloOpacity && (isDirty = true),
-              (speakerPart.material.opacity = haloOpacity)
+            speakerPart.material.opacity !== haloOpacity && (isDirty = true)
+            speakerPart.material.opacity = haloOpacity
           }
           tickEntry.state === 'playing' &&
             !isReducedMotion &&

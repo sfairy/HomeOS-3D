@@ -33,7 +33,14 @@ from .signing import (
     sign,
     verify_notification,
 )
-from ..base import CloseResult, PaymentError, PaymentIntent, RefundResult, summarize_credential_checks
+from ..base import (
+    CloseResult,
+    PaymentError,
+    PaymentIntent,
+    RefundResult,
+    resolve_provider_settings,
+    summarize_credential_checks,
+)
 from ..channels import display_name_for
 from ..http_pool import request as http_request
 from ..urls import callback_url_check
@@ -117,7 +124,7 @@ class WeChatPayProvider:
         self._settings = settings
 
     def _resolve(self, settings: StoreSettings) -> StoreSettings:
-        return self._settings or settings
+        return resolve_provider_settings(self._settings, settings)
 
     def resolve_settings(self, settings: StoreSettings) -> StoreSettings:
         """本次调用**实际生效**的凭据集合（已合并后台站点配置）。"""

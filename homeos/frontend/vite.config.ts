@@ -7,14 +7,10 @@ import { resolve } from 'path'
 import { fileURLToPath } from 'url'
 import devServerPlugin from './vite-plugin-dev-server.ts'
 import { ensureLockParent, pidAlive, withFileLock } from './vite-file-lock.ts'
-import {
-  SPA_ENTRY,
-  assertSpaShellPresent,
-  publishFrontendEntries,
-  stripCssComments,
-  walkFiles,
-} from '../../ops/vite/build.ts'
+import { SPA_ENTRY, assertSpaShellPresent, publishFrontendEntries, stripCssComments } from '../../ops/vite/build.ts'
+import { walkFiles } from '../../ops/lib/fs.mjs'
 import { updatePublicStaticManifest } from '../../ops/vite/public-static-manifest.ts'
+import { isBenignProxyError, logBenignProxyOnce } from '../../ops/lib/vite-proxy.mjs'
 import { writeResourceVersion } from '../../ops/vite/resource-version.ts'
 import {
   CLASSIC_IIFE_OUTPUTS,
@@ -114,14 +110,6 @@ const ANONYMOUS_VENDOR_DIRS = ['static/vendor/three'] as const
 /** 开发代理目标：127.0.0.1 避免 Windows 下 localhost → IPv6 导致 ECONNREFUSED */
 const backendDevTarget = 'http://127.0.0.1:8801'
 
-/** 开发代理/WebSocket 断连时的可忽略错误码（重连、刷新、后端重启均属正常）。 */
-const BENIGN_PROXY_ERROR_CODES = new Set(['ECONNABORTED', 'ECONNRESET', 'ECONNREFUSED', 'EPIPE'])
-
-function isBenignProxyError(err: unknown): boolean {
-  const code = (err as NodeJS.ErrnoException | undefined)?.code
-  return !!code && BENIGN_PROXY_ERROR_CODES.has(code)
-}
-
 const BACKEND_UNAVAILABLE_HINT = '后端暂未就绪，请先运行 bun run dev:backend，稍后刷新'
 
 /** 后端未就绪时返回 503 JSON，避免浏览器看到含糊的 500 Internal Server Error */
@@ -143,18 +131,6 @@ function respondBackendUnavailable(res: unknown): void {
   } catch {
     /* 响应可能已关闭 */
   }
-}
-
-/** 良性代理失败节流日志，避免启动竞态时刷屏 */
-let lastBenignProxyLogAt = 0
-function logBenignProxyOnce(err: unknown): void {
-  const code = (err as NodeJS.ErrnoException | undefined)?.code
-  // EPIPE 说明对端是「先关掉」的一方（页面刷新 / 后端重启），后端本身可能活得好好的，打「请先运行 bun run dev:backend」只会把人往错方向带，干脆静默。
-  if (code === 'EPIPE') return
-  const now = Date.now()
-  if (now - lastBenignProxyLogAt < 15_000) return
-  lastBenignProxyLogAt = now
-  console.warn(`[vite] ${BACKEND_UNAVAILABLE_HINT}${code ? `（${code}）` : ''}`)
 }
 
 /** HTTP/WS 代理共享：抑制良性断连日志，并对 HTTP 返回可读的 503 */

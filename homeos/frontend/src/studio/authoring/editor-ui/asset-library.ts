@@ -129,14 +129,16 @@ export function setAssetCategory(runtime: StudioAppRuntime, assetCategory: any) 
   // 合法大类只在模型库里定义一次：非法值回落 `home`，卡片过滤与按钮态都用收窄后的值。
   const selectedAssetCategory = normalizeLibraryCategory(assetCategory),
     previewScopeSelection = runtime.getPreviewScopeSelection()
-  runtime.hideLightGroupActionMenu(), (runtime.appCtx.activeLibraryCategory = selectedAssetCategory)
+  runtime.hideLightGroupActionMenu()
+  runtime.appCtx.activeLibraryCategory = selectedAssetCategory
   for (const assetCategoryButton of runtime.assetCategoryButtons) {
     const isActiveAssetCategory = assetCategoryButton.dataset.assetCategory === selectedAssetCategory
-    assetCategoryButton.classList.toggle('active', isActiveAssetCategory),
-      assetCategoryButton.setAttribute('aria-pressed', String(isActiveAssetCategory))
+    assetCategoryButton.classList.toggle('active', isActiveAssetCategory)
+    assetCategoryButton.setAttribute('aria-pressed', String(isActiveAssetCategory))
   }
   // 切大类回到「全部收起」的初始态：不同大类的同名分区（如宠物用品）不会带着上一个大类的展开态。
-  resetAssetGroupExpansion(runtime), runtime.filterAssetList()
+  resetAssetGroupExpansion(runtime)
+  runtime.filterAssetList()
   for (const setAssetCategoryToolButton of runtime.toolButtons)
     setAssetCategoryToolButton.disabled =
       selectedAssetCategory === 'courtyard' && !courtyardToolAllowed(setAssetCategoryToolButton.dataset.tool)
@@ -149,15 +151,15 @@ export function setAssetCategory(runtime: StudioAppRuntime, assetCategory: any) 
     const elementById = document.getElementById(toolControlEntry) as StudioControlElement | null
     elementById && (elementById.disabled = selectedAssetCategory === 'courtyard')
   }
-  ;(runtime.assetGridElement.hidden = selectedAssetCategory === 'light'),
-    (runtime.lightAssetRowElement.hidden = selectedAssetCategory !== 'light')
+  runtime.assetGridElement.hidden = selectedAssetCategory === 'light'
+  runtime.lightAssetRowElement.hidden = selectedAssetCategory !== 'light'
   // 「自定义」：动态大类。隐藏静态栅格、显示面板，并在进入时刷新列表（列表走服务端，切分类就是最自然的刷新时机，也让上传/删除后的改动可见）。
   syncDecorationPanel(runtime, selectedAssetCategory)
-  runtime.appCtx.selectedItem && !runtime.isSelectionAllowed(runtime.appCtx.selectedItem) && runtime.refreshSelection(),
-    runtime.appCtx.selectedItems.length && runtime.refreshSelection(),
-    runtime.selectStudioTool('select'),
-    runtime.syncLightGroupList(),
-    runtime.refreshStudioUi(),
-    runtime.refreshStudioView(),
-    previewScopeSelection !== runtime.getPreviewScopeSelection() && runtime.setPreviewScope(previewScopeSelection)
+  runtime.appCtx.selectedItem && !runtime.isSelectionAllowed(runtime.appCtx.selectedItem) && runtime.refreshSelection()
+  runtime.appCtx.selectedItems.length && runtime.refreshSelection()
+  runtime.selectStudioTool('select')
+  runtime.syncLightGroupList()
+  runtime.refreshStudioUi()
+  runtime.refreshStudioView()
+  previewScopeSelection !== runtime.getPreviewScopeSelection() && runtime.setPreviewScope(previewScopeSelection)
 }

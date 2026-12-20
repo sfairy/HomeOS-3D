@@ -789,8 +789,8 @@ def _store_money_flow() -> None:
         """
         from sqlalchemy import event, update
         from sqlalchemy.orm import selectinload
-        from src.api.store.catalog import _reload_orders
         from src.core.serializers import order_payload
+        from src.services.catalog_view import _reload_orders
 
         session = make_session()
         make_setting(session)
@@ -1474,6 +1474,71 @@ def _store_request_scheme() -> None:
     report("商店请求协议")
 
 
+def _store_contract_boundaries() -> None:
+    """商店协议与跨系统口令契约：预留前缀边界、路由无重复、共享 argon2id 哈希。"""
+    import sys
+
+    from _selftest_harness import ROOT, check
+
+    _STORE_BACKEND = ROOT / "homeos-store" / "backend"
+    if str(_STORE_BACKEND) not in sys.path:
+        sys.path.insert(0, str(_STORE_BACKEND))
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+
+    from src.api.admin import routes as admin_routes
+    from src.api.pages import RESERVED_PREFIXES, _is_reserved_path
+    from src.security.passwords import hash_password, is_password_hash, needs_rehash, verify_password
+
+    check("预留前缀 /api 精确命中", _is_reserved_path("/api") is True)
+    check("预留前缀 /api 子路径命中", _is_reserved_path("/api/v1/x") is True)
+    check("/apifoo 不被误判为预留", _is_reserved_path("/apifoo") is False)
+    check("/apiary/abc 不被误判为预留", _is_reserved_path("/apiary/abc") is False)
+    check("/store/v1x 不被误判为预留", _is_reserved_path("/store/v1x") is False)
+    check("/store/v1/x 命中预留", _is_reserved_path("/store/v1/x") is True)
+    check("根路径不是预留", _is_reserved_path("/") is False)
+    check("预留前缀清单保留核心 API 段", "/store/v1" in RESERVED_PREFIXES and "/store-admin/v1" in RESERVED_PREFIXES)
+
+    def flatten(router, prefix: str = "") -> list[tuple[str, str]]:
+        entries: list[tuple[str, str]] = []
+        for route in router.routes:
+            if type(route).__name__ == "_IncludedRouter":
+                ctx = route.include_context
+                inherited = prefix + (getattr(ctx, "prefix", "") or "")
+                entries.extend(flatten(route.original_router, inherited))
+                continue
+            methods = getattr(route, "methods", None)
+            path = getattr(route, "path", None)
+            if not methods or not path:
+                continue
+            full_path = prefix + path
+            for method in methods:
+                entries.append((method.upper(), full_path))
+        return entries
+
+    seen: set[tuple[str, str]] = set()
+    duplicates: list[str] = []
+    declared: set[tuple[str, str]] = set()
+    for key in flatten(admin_routes.router):
+        declared.add(key)
+        if key in seen:
+            duplicates.append(f"{key[0]} {key[1]}")
+        seen.add(key)
+    check("后台路由无重复方法+路径", duplicates == [], "、".join(duplicates))
+    check("后台路由快照覆盖各子路由", len(declared) >= 30, str(len(declared)))
+    check("商品图删除合并进主 router", ("DELETE", "/store-admin/v1/products/{product_id}/image") in declared)
+    check("绑定删除合并进主 router", ("DELETE", "/store-admin/v1/bindings/{binding_id}") in declared)
+
+    sample = "Store-Contract-Passw0rd!"
+    digest = hash_password(sample)
+    check("商店口令哈希为共享 argon2id", digest.startswith("$argon2id$"), digest[:24])
+    check("共享校验器接受新哈希", verify_password(sample, digest) is True)
+    check("共享校验器拒绝错误口令", verify_password("wrong-password", digest) is False)
+    check("新哈希无需 rehash", needs_rehash(digest) is False)
+    check("is_password_hash 接受 argon2id", is_password_hash(digest) is True)
+    report("商店契约边界")
+
+
 def main() -> int:
     _store_licensing()
     _store_links()
@@ -1482,6 +1547,7 @@ def main() -> int:
     _store_setup_guard()
     _store_payments()
     _store_request_scheme()
+    _store_contract_boundaries()
     report("商店")
     return 0
 

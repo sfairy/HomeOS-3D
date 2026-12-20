@@ -8,7 +8,7 @@ import { drawCoveredScreenImage, screenUploadSource } from '@/studio/shared/disp
 import { drawTelevisionGlass as drawGlass } from '@/studio/shared/scene/television'
 import { drawTelevisionPoster as drawPosterArt } from '@/studio/shared/scene/television'
 import { dashboardCanvasFont } from '@/studio/shared/dashboard-fonts'
-import { DEVICE_STATUS_NORMAL_COLOR } from '../device/device'
+import { DEVICE_STATUS_NORMAL_COLOR } from '../device/device-primitives'
 
 export function createTelevisionPanel({
   onControl: onControl = async () => {},
@@ -30,9 +30,11 @@ export function createTelevisionPanel({
     powerOnButton = createElement('button', 'i3d-tv-power'),
     powerOffButton = createElement('button', 'i3d-tv-power'),
     errorElement = createElement('p', 'i3d-tv-error')
-  ;(powerOnButton.type = powerOffButton.type = 'button'), errorElement.setAttribute('role', 'status')
+  powerOnButton.type = powerOffButton.type = 'button'
+  errorElement.setAttribute('role', 'status')
   const actionsElement = createElement('div', 'i3d-tv-actions')
-  actionsElement.setAttribute('role', 'group'), actionsElement.setAttribute('aria-label', '电视播放控制')
+  actionsElement.setAttribute('role', 'group')
+  actionsElement.setAttribute('aria-label', '电视播放控制')
   const mediaButtons = ['previous', 'play', 'next'].map((action) => {
     const createdButton = createElement('button', '')
     return (
@@ -45,7 +47,9 @@ export function createTelevisionPanel({
           mediaKey = currentDeviceKey(),
           mediaRequest = { key: mediaKey, instanceId: instanceAtSend }
         pendingMedia = mediaRequest
-        ;(isBusy = true), (errorElement.textContent = ''), render()
+        isBusy = true
+        errorElement.textContent = ''
+        render()
         try {
           await onControl(mediaControl.command)
         } catch (error: any) {
@@ -54,7 +58,9 @@ export function createTelevisionPanel({
             (errorElement.textContent = error?.message || '播放控制失败，请重试。')
         } finally {
           if (isMediaRequestLive(mediaRequest, instanceAtSend)) {
-            ;(isBusy = false), (pendingMedia = null), render()
+            isBusy = false
+            pendingMedia = null
+            render()
           } else if (pendingMedia === mediaRequest) pendingMedia = null
         }
       }),
@@ -65,11 +71,11 @@ export function createTelevisionPanel({
       }
     )
   })
-  ;(artworkElement.hidden = true),
-    (artworkElement.alt = '正在播放的内容封面'),
-    artworkElement.addEventListener('error', () => {
-      artworkElement.hidden = true
-    })
+  artworkElement.hidden = true
+  artworkElement.alt = '正在播放的内容封面'
+  artworkElement.addEventListener('error', () => {
+    artworkElement.hidden = true
+  })
   const headingTextElement = createElement('div', 'i3d-popup-heading-text'),
     powerActionsElement = createElement('div', 'i3d-popup-power-actions')
   const deviceVisual = createStageDeviceVisual({
@@ -82,16 +88,16 @@ export function createTelevisionPanel({
       sendPower(!effectiveOn)
     },
   })
-  headingTextElement.append(titleElement, statusElement),
-    powerActionsElement.append(powerOnButton, powerOffButton),
-    powerActionsElement.classList.add('is-visual-replaced'),
-    headingElement.append(headingTextElement, powerActionsElement, deviceVisual.root),
-    detailsElement.append(mediaTitleElement, mediaMetaElement, progressElement, timeElement),
-    contentElement.append(artworkElement, detailsElement)
+  headingTextElement.append(titleElement, statusElement)
+  powerActionsElement.append(powerOnButton, powerOffButton)
+  powerActionsElement.classList.add('is-visual-replaced')
+  headingElement.append(headingTextElement, powerActionsElement, deviceVisual.root)
+  detailsElement.append(mediaTitleElement, mediaMetaElement, progressElement, timeElement)
+  contentElement.append(artworkElement, detailsElement)
   const bodyElement = createElement('div', 'i3d-popup-body')
-  bodyElement.append(contentElement, actionsElement, errorElement),
-    rootElement.append(headingElement, bodyElement),
-    (rootElement.hidden = true)
+  bodyElement.append(contentElement, actionsElement, errorElement)
+  rootElement.append(headingElement, bodyElement)
+  rootElement.hidden = true
   let viewModel: any,
     artworkUrl = '',
     stopTimelineClock: (() => void) | null = null,
@@ -121,10 +127,10 @@ export function createTelevisionPanel({
     return mediaDeviceProfile(viewModel?.item?.deviceKind) || mediaDeviceProfile('television')!
   }
   function clearPendingPower() {
-    powerTimeoutId !== null && clearTimeout(powerTimeoutId),
-      (powerTimeoutId = null),
-      (pendingPower = null),
-      (isPowerConfirmed = false)
+    powerTimeoutId !== null && clearTimeout(powerTimeoutId)
+    powerTimeoutId = null
+    pendingPower = null
+    isPowerConfirmed = false
   }
   async function sendPower(powerOn: any) {
     if (!viewModel || isDisposed || viewModel.editing || isBusy) return
@@ -149,18 +155,18 @@ export function createTelevisionPanel({
       }
       render()
     }
-    powerTimeoutId !== null && clearTimeout(powerTimeoutId),
-      (pendingPower = powerOn),
-      (isPowerConfirmed = false),
-      (errorElement.textContent = ''),
-      render(),
-      (powerTimeoutId = setTimeout(() => {
-        powerTimeoutId = null
-        if (isDisposed || instanceId !== powerInstanceAtSend || pendingPower !== powerOn) return
-        powerDeadlineReached = true
-        if (powerAccepted) finishPowerTimeout()
-        else clearPendingPower(), render()
-      }, 14000))
+    powerTimeoutId !== null && clearTimeout(powerTimeoutId)
+    pendingPower = powerOn
+    isPowerConfirmed = false
+    errorElement.textContent = ''
+    render()
+    powerTimeoutId = setTimeout(() => {
+      powerTimeoutId = null
+      if (isDisposed || instanceId !== powerInstanceAtSend || pendingPower !== powerOn) return
+      powerDeadlineReached = true
+      if (powerAccepted) finishPowerTimeout()
+      else clearPendingPower(), render()
+    }, 14000)
     try {
       await onControl(powerControl.command)
       if (!isDisposed && powerInstanceAtSend === instanceId && pendingPower === powerOn) {
@@ -176,14 +182,14 @@ export function createTelevisionPanel({
         (clearPendingPower(), (errorElement.textContent = powerError?.message || '开关机失败，请重试。'), render())
     }
   }
-  powerOnButton.addEventListener('click', () => sendPower(true)),
-    powerOffButton.addEventListener('click', () => sendPower(false))
+  powerOnButton.addEventListener('click', () => sendPower(true))
+  powerOffButton.addEventListener('click', () => sendPower(false))
   /** 时间轴 / 进度条的独立刷新。播放中 `position` 由 `media_position_updated_at` 推算，必须每秒重算；秒级定时器只需重绘这一小段，而不是整个面板（标题、封面、按钮、设备视觉）。 */
   function renderTimeline(state: any) {
-    ;(progressElement.hidden = timeElement.hidden = false),
-      (progressElement.max = state.duration || 1),
-      (progressElement.value = state.position || 0),
-      (timeElement.textContent = televisionTime(state.position) + ' / ' + televisionTime(state.duration))
+    progressElement.hidden = timeElement.hidden = false
+    progressElement.max = state.duration || 1
+    progressElement.value = state.position || 0
+    timeElement.textContent = televisionTime(state.position) + ' / ' + televisionTime(state.duration)
   }
   /** 秒级定时器：面板隐藏或已销毁时跳过，播放结束后自动停表。 */
   function renderTimelineTick() {
@@ -229,11 +235,11 @@ export function createTelevisionPanel({
       [powerOffButton, false],
     ] as const) {
       const buttonControl = televisionPower(viewModel.item, viewModel.states, desiredOn)
-      ;(powerButton.textContent =
-        pendingPower === desiredOn ? (desiredOn ? '开机中…' : '关机中…') : desiredOn ? '开机' : '关机'),
-        powerButton.setAttribute('aria-label', (desiredOn ? '开启' : '关闭') + mediaProfile.label),
-        (powerButton.disabled = isPowerButtonDisabled(desiredOn, isMediaPending, buttonControl)),
-        (powerButton.title = viewModel.editing ? '编辑预览不可控制设备' : buttonControl.reason)
+      powerButton.textContent =
+        pendingPower === desiredOn ? (desiredOn ? '开机中…' : '关机中…') : desiredOn ? '开机' : '关机'
+      powerButton.setAttribute('aria-label', (desiredOn ? '开启' : '关闭') + mediaProfile.label)
+      powerButton.disabled = isPowerButtonDisabled(desiredOn, isMediaPending, buttonControl)
+      powerButton.title = viewModel.editing ? '编辑预览不可控制设备' : buttonControl.reason
     }
   }
 
@@ -241,12 +247,12 @@ export function createTelevisionPanel({
   function renderMediaButtons(effectivePlaying: boolean, isMediaPending: boolean): void {
     for (const { action: mediaAction, button: mediaButton } of mediaButtons) {
       const mediaControlState = televisionMediaControl(viewModel.item, viewModel.states, mediaAction)
-      ;(mediaButton.textContent =
-        mediaAction === 'previous' ? '上一集' : mediaAction === 'next' ? '下一集' : effectivePlaying ? '暂停' : '播放'),
-        mediaButton.setAttribute('aria-label', mediaButton.textContent),
-        (mediaButton.disabled =
-          !!viewModel.editing || isBusy || pendingPower !== null || isMediaPending || !mediaControlState.enabled),
-        (mediaButton.title = mediaControlState.enabled ? '' : '当前设备状态或播放器不支持此操作')
+      mediaButton.textContent =
+        mediaAction === 'previous' ? '上一集' : mediaAction === 'next' ? '下一集' : effectivePlaying ? '暂停' : '播放'
+      mediaButton.setAttribute('aria-label', mediaButton.textContent)
+      mediaButton.disabled =
+        !!viewModel.editing || isBusy || pendingPower !== null || isMediaPending || !mediaControlState.enabled
+      mediaButton.title = mediaControlState.enabled ? '' : '当前设备状态或播放器不支持此操作'
     }
   }
 
@@ -272,23 +278,23 @@ export function createTelevisionPanel({
     renderPowerButtons(mediaProfile, isMediaPending)
     rootElement.setAttribute('aria-busy', String(pendingPower !== null || isMediaPending))
     renderMediaButtons(effectivePlaying, isMediaPending)
-    ;(titleElement.textContent = state.name),
-      (statusElement.textContent = pendingPower !== null ? (pendingPower ? '开机中…' : '关机中…') : state.status),
-      (mediaTitleElement.textContent = effectiveOn ? state.title : state.status),
-      (mediaMetaElement.textContent = [state.app, state.artist].filter(Boolean).join(' · ') || '—'),
-      (mediaMetaElement.hidden = false),
-      state.artwork !== artworkUrl &&
-        ((artworkUrl = state.artwork),
-        (artworkElement.hidden = !artworkUrl),
-        artworkUrl
-          ? ((artworkElement.hidden = true),
-            (artworkElement.onload = () => {
-              viewModel && artworkUrl === state.artwork && (artworkElement.hidden = false)
-            }),
-            (artworkElement.src = artworkUrl))
-          : artworkElement.removeAttribute('src')),
-      renderTimeline(state),
-      !effectivePlaying && stopTimelineClock !== null && (stopTimelineClock(), (stopTimelineClock = null))
+    titleElement.textContent = state.name
+    statusElement.textContent = pendingPower !== null ? (pendingPower ? '开机中…' : '关机中…') : state.status
+    mediaTitleElement.textContent = effectiveOn ? state.title : state.status
+    mediaMetaElement.textContent = [state.app, state.artist].filter(Boolean).join(' · ') || '—'
+    mediaMetaElement.hidden = false
+    state.artwork !== artworkUrl &&
+      ((artworkUrl = state.artwork),
+      (artworkElement.hidden = !artworkUrl),
+      artworkUrl
+        ? ((artworkElement.hidden = true),
+          (artworkElement.onload = () => {
+            viewModel && artworkUrl === state.artwork && (artworkElement.hidden = false)
+          }),
+          (artworkElement.src = artworkUrl))
+        : artworkElement.removeAttribute('src'))
+    renderTimeline(state)
+    !effectivePlaying && stopTimelineClock !== null && (stopTimelineClock(), (stopTimelineClock = null))
     const canTogglePower = powerState.available && powerState.supported && !viewModel.editing && !isBusy
     deviceVisual.sync({
       kind: 'television',
@@ -307,28 +313,28 @@ export function createTelevisionPanel({
     body: bodyElement,
     update(nextViewModel: any) {
       viewModel?.item.id !== nextViewModel.item.id &&
-        (instanceId++, (isBusy = false), (pendingMedia = null), clearPendingPower(), (errorElement.textContent = '')),
-        (viewModel = nextViewModel),
-        render(),
-        televisionState(nextViewModel.item, nextViewModel.states).playing &&
-          stopTimelineClock === null &&
-          (stopTimelineClock = subscribeSharedClock(renderTimelineTick, false))
+        (instanceId++, (isBusy = false), (pendingMedia = null), clearPendingPower(), (errorElement.textContent = ''))
+      viewModel = nextViewModel
+      render()
+      televisionState(nextViewModel.item, nextViewModel.states).playing &&
+        stopTimelineClock === null &&
+        (stopTimelineClock = subscribeSharedClock(renderTimelineTick, false))
     },
     hide() {
-      ;(rootElement.hidden = true),
-        (pendingMedia = null),
-        stopTimelineClock !== null && stopTimelineClock(),
-        (stopTimelineClock = null)
+      rootElement.hidden = true
+      pendingMedia = null
+      stopTimelineClock !== null && stopTimelineClock()
+      stopTimelineClock = null
     },
     dispose() {
-      ;(isDisposed = true),
-        instanceId++,
-        clearPendingPower(),
-        this.hide(),
-        (viewModel = null),
-        artworkElement.removeAttribute('src'),
-        deviceVisual.dispose(),
-        rootElement.remove()
+      isDisposed = true
+      instanceId++
+      clearPendingPower()
+      this.hide()
+      viewModel = null
+      artworkElement.removeAttribute('src')
+      deviceVisual.dispose()
+      rootElement.remove()
     },
   }
 }
@@ -348,21 +354,21 @@ function drawPoster(posterCanvas: any, canvasPainter: any, posterState: any) {
         ? '#ff9f36'
         : '#6d8398',
     artScale = posterCanvas.width / 960
-  canvasPainter.save(),
-    canvasPainter.scale(artScale, artScale),
-    (canvasPainter.fillStyle = 'rgba(7,17,29,0.86)'),
-    canvasPainter.beginPath(),
-    canvasPainter.roundRect(602, 492, 300, 40, 20),
-    canvasPainter.fill(),
-    (canvasPainter.fillStyle = statusColor),
-    canvasPainter.beginPath(),
-    canvasPainter.arc(624, 512, 5, 0, Math.PI * 2),
-    canvasPainter.fill(),
-    (canvasPainter.fillStyle = '#f4f8fb'),
-    (canvasPainter.font = dashboardCanvasFont('600 16px', 'Arial, sans-serif')),
-    (canvasPainter.textAlign = 'center'),
-    canvasPainter.fillText(statusText, 760, 518),
-    canvasPainter.restore()
+  canvasPainter.save()
+  canvasPainter.scale(artScale, artScale)
+  canvasPainter.fillStyle = 'rgba(7,17,29,0.86)'
+  canvasPainter.beginPath()
+  canvasPainter.roundRect(602, 492, 300, 40, 20)
+  canvasPainter.fill()
+  canvasPainter.fillStyle = statusColor
+  canvasPainter.beginPath()
+  canvasPainter.arc(624, 512, 5, 0, Math.PI * 2)
+  canvasPainter.fill()
+  canvasPainter.fillStyle = '#f4f8fb'
+  canvasPainter.font = dashboardCanvasFont('600 16px', 'Arial, sans-serif')
+  canvasPainter.textAlign = 'center'
+  canvasPainter.fillText(statusText, 760, 518)
+  canvasPainter.restore()
 }
 export function createTelevisionScreens({
   THREE: THREE,
@@ -379,12 +385,13 @@ export function createTelevisionScreens({
   const sceneModelKey = (locationSource: any) => JSON.stringify([locationSource.floorId, locationSource.modelId])
   function releaseScreen(targetEntry: any) {
     if (!targetEntry.removed) {
-      ;(targetEntry.removed = true),
-        targetEntry.screen.geometry.removeEventListener('dispose', targetEntry.onGeometryDispose),
-        targetEntry.generation++,
-        targetEntry.screen.material === targetEntry.materials && (targetEntry.screen.material = targetEntry.original)
+      targetEntry.removed = true
+      targetEntry.screen.geometry.removeEventListener('dispose', targetEntry.onGeometryDispose)
+      targetEntry.generation++
+      targetEntry.screen.material === targetEntry.materials && (targetEntry.screen.material = targetEntry.original)
       for (const [glow, wasVisible] of targetEntry.glows) glow.visible = wasVisible
-      targetEntry.texture.dispose(), targetEntry.material.dispose()
+      targetEntry.texture.dispose()
+      targetEntry.material.dispose()
     }
   }
   function renderScreen(entry: any) {
@@ -400,7 +407,8 @@ export function createTelevisionScreens({
       // 铺满（cover）而不是等比内嵌（contain）：电视上留黑边就是「画面没有全屏」。内容超出画布的部分交给画布裁剪，宁可裁掉一点也不能露边。
       drawCoveredScreenImage(screenPainter, image, canvas.width, canvas.height)
     } else state.on && drawPoster(canvas, screenPainter, state)
-    ;(entry.texture.needsUpdate = true), requestFrame([entry.floorId])
+    entry.texture.needsUpdate = true
+    requestFrame([entry.floorId])
   }
   return {
     sync({
@@ -459,7 +467,8 @@ export function createTelevisionScreens({
           !screenEntry)
         ) {
           const canvasElement = document.createElement('canvas')
-          ;(canvasElement.width = 512), (canvasElement.height = 288)
+          canvasElement.width = 512
+          canvasElement.height = 288
           const posterPainter = canvasElement.getContext('2d')
           if (!posterPainter) continue
           const texture = new THREE.CanvasTexture(canvasElement)
@@ -483,32 +492,32 @@ export function createTelevisionScreens({
           model.traverse((childObject: any) => {
             childObject.userData?.televisionGlow &&
               (glows.push([childObject, childObject.visible]), (childObject.visible = false))
-          }),
-            (screenEntry = {
-              floorId: bindingEntry.floorId,
-              modelId: bindingEntry.modelId,
-              screen: screenMesh,
-              original: originalMaterial,
-              materials: materials,
-              material: material,
-              canvas: canvasElement,
-              context: posterPainter,
-              texture: texture,
-              glows: glows,
-              generation: 0,
-              artwork: '',
-              customPoster: '',
-              signature: '',
-              image: null as any,
-            })
+          })
+          screenEntry = {
+            floorId: bindingEntry.floorId,
+            modelId: bindingEntry.modelId,
+            screen: screenMesh,
+            original: originalMaterial,
+            materials: materials,
+            material: material,
+            canvas: canvasElement,
+            context: posterPainter,
+            texture: texture,
+            glows: glows,
+            generation: 0,
+            artwork: '',
+            customPoster: '',
+            signature: '',
+            image: null as any,
+          }
           const createdEntry = screenEntry
-          ;(screenEntry.onGeometryDispose = () => {
+          screenEntry.onGeometryDispose = () => {
             releaseScreen(createdEntry),
               screensByLocation.get(location) === createdEntry && screensByLocation.delete(location)
-          }),
-            screenMesh.geometry.addEventListener('dispose', screenEntry.onGeometryDispose),
-            (screenMesh.material = materials),
-            screensByLocation.set(location, screenEntry)
+          }
+          screenMesh.geometry.addEventListener('dispose', screenEntry.onGeometryDispose)
+          screenMesh.material = materials
+          screensByLocation.set(location, screenEntry)
         }
         const deviceState = televisionState(bindingEntry, states),
           signature = JSON.stringify([
@@ -569,7 +578,8 @@ export function createTelevisionScreens({
                     return
                   }
                   // 重试用尽：保留上一帧（后端也可能已回落旧帧），别把屏幕切成待机宣传画。
-                  ;(screenEntry.image = previousImage), renderScreen(screenEntry)
+                  screenEntry.image = previousImage
+                  renderScreen(screenEntry)
                 }
                 loadedImage.src =
                   screenUploadSource(nextScreenImageUrl, screenEntry.canvas.width, screenEntry.canvas.height, {
@@ -592,7 +602,9 @@ export function createTelevisionScreens({
     dispose() {
       isDisposed = true
       for (const disposedEntry of screensByLocation.values()) releaseScreen(disposedEntry)
-      screensByLocation.clear(), modelsByLocation.clear(), (syncedRoot = null)
+      screensByLocation.clear()
+      modelsByLocation.clear()
+      syncedRoot = null
     },
   }
 }

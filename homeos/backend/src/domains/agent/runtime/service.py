@@ -18,9 +18,7 @@ from .agent_actor import AgentActor
 from .audit import (
     CONTROL_TOOL_NAMES,
     OUTCOME_BLOCKED,
-    OUTCOME_FAILED,
     OUTCOME_SUCCESS,
-    OUTCOME_UNVERIFIED,
     audit_target,
     control_outcome,
     control_succeeded,
@@ -33,6 +31,7 @@ from .fast_path import FastPathService
 from .lang_template_service import LangTemplateService
 from .tool_i18n import agent_text, localize_tool_schemas
 from .tool_runtime import BatchOperationService, build_undo_calls, normalize_tool_result
+from ..audit_outcome import audit_outcome_status
 from ..learning.habits import CANDIDATE_SCHEDULED_CONTROL, habit_observe_key
 from ..memory.command_cache import CommandCacheService
 from ..memory.memory_store import AgentMemoryService, parse_memory_command
@@ -68,13 +67,6 @@ MAX_ROUNDS = 8
 #: 意图门 enforce 的「立即执行」出口：被拦后用户可以用这些词表明「现在就做一次」。
 _EXPLICIT_NOW = re.compile(r"(现在就|现在执行|立刻执行|马上执行|立即执行|就现在|right now|do it now)", re.IGNORECASE)
 
-#: 审计结论 → (日志级别, 中文状态)。四态：成功/已下发未确认/失败/已拦截。
-_AUDIT_STATUS = {
-    OUTCOME_SUCCESS: ("success", "成功"),
-    OUTCOME_UNVERIFIED: ("warning", "已下发未确认"),
-    OUTCOME_FAILED: ("error", "失败"),
-    OUTCOME_BLOCKED: ("warning", "已拦截"),
-}
 #: 审计时需要打码的参数字段（凭证类，绝不能进日志）
 SENSITIVE_ARG_KEYS = frozenset({"code", "pin", "password", "passwd", "token", "secret", "apikey", "api_key", "key"})
 #: 入口标识 → 中文标签（写入 global_log 便于人读）
@@ -978,7 +970,7 @@ class AgentService:
             return
         try:
             outcome = control_outcome(name, result)
-            level, status = _AUDIT_STATUS[outcome]
+            level, status = audit_outcome_status(outcome)
             entry = (ctx.options.entry if ctx.options else "web") or "web"
             label = ENTRY_LABELS.get(entry, entry)
             target = audit_target(name, args)

@@ -349,26 +349,6 @@ def hardware_instance_id(
     ).instance_id
 
 
-#: 心跳间隔下限（秒）：商店下发的 heartbeatIn 再小也不能低于这个值，否则会把商店打爆。允许用 HOMEOS_LICENSE_HEARTBEAT_SECONDS 覆盖（现场排障时想更频繁地拉状态）。
-DEFAULT_MIN_HEARTBEAT_SECONDS = 30
-
-
-def min_heartbeat_seconds() -> int:
-    """心跳间隔下限（秒）：环境变量优先，缺失或非法值回落到 30，且至少 1 秒。"""
-    raw = os.getenv("HOMEOS_LICENSE_HEARTBEAT_SECONDS")
-    if not raw:
-        return DEFAULT_MIN_HEARTBEAT_SECONDS
-    try:
-        value = int(raw)
-    except (TypeError, ValueError):  # fmt: skip
-        # 写错的值不阻断启动：回落到默认下限即可，但要留痕（现场排障时常在这一行）。
-        logger.warning(
-            "HOMEOS_LICENSE_HEARTBEAT_SECONDS 不是整数，按 %s 秒处理: %r", DEFAULT_MIN_HEARTBEAT_SECONDS, raw
-        )
-        return DEFAULT_MIN_HEARTBEAT_SECONDS
-    return max(1, value)
-
-
 def heartbeat_seconds(raw: Any, default: int = 300) -> int:
     """商店返回的心跳间隔（秒）。
 
@@ -387,19 +367,7 @@ def heartbeat_seconds(raw: Any, default: int = 300) -> int:
 
 
 #: 不可被 INVALID 覆盖的终端态：吊销 / 停用 / 到期这类结论要原样展示给用户。``ACCESS_EXPIRED`` 必须在列：否则进程重启时 ``_validate_saved_state`` 会因本地签名租约尚未过期而把状态写回 ``ACTIVE``，绕过商店侧的访问到期结论。
-TERMINAL_STATES = frozenset(
-    {
-        "INVALID",
-        "REVOKED",
-        "DEACTIVATED",
-        "ACCESS_EXPIRED",
-        "CLOCK_ROLLBACK",
-        "REMOTE_REJECTED",
-        "INSTANCE_CHANGED",
-        "INSTANCE_MISMATCH",
-        "RECOVERY_REQUIRED",
-    }
-)
+
 
 #: 这些状态下「本地校验失败」才是关键结论（其余终端态本身就是结论）。
 _UNVERIFIED_OVERRIDABLE = frozenset({"ACTIVE", "CONNECTION_WARNING", "STARTUP_VALIDATION_REQUIRED"})

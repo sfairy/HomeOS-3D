@@ -23,7 +23,10 @@ export function openBatchApply({
   dialogElement.setAttribute('aria-label', title)
   let isFinished = false
   const finish = () => {
-      ;(isFinished = true), dialogElement.close(), dialogElement.remove(), onClose()
+      isFinished = true
+      dialogElement.close()
+      dialogElement.remove()
+      onClose()
     },
     createDialogButton = (buttonText: any, onClick: any) => {
       const buttonElement = create('button', buttonText)
@@ -110,15 +113,15 @@ export function openBatchApply({
       const shouldSelectAllTargets = !targetCheckboxEntries.every((targetEntry: any) => targetEntry.input.checked)
       targetCheckboxEntries.forEach((targetRow: any) => {
         targetRow.input.checked = shouldSelectAllTargets
-      }),
-        refreshTargetSelection()
+      })
+      refreshTargetSelection()
     }),
     refreshTargetSelection = () => {
       const checkedTargetCount = targetCheckboxEntries.filter(
         (checkedTargetEntry: any) => checkedTargetEntry.input.checked,
       ).length
-      ;(targetSelectionCountElement.textContent = '已选 ' + checkedTargetCount + '/' + targets.length),
-        (targetToggleButton.textContent = checkedTargetCount === targets.length ? '取消全选' : '全选')
+      targetSelectionCountElement.textContent = '已选 ' + checkedTargetCount + '/' + targets.length
+      targetToggleButton.textContent = checkedTargetCount === targets.length ? '取消全选' : '全选'
     }
   targetsColumnElement.append(create('strong', '同楼层、同类型目标'), targetSelectionCountElement, targetToggleButton)
   for (const targetItem of targets)
@@ -131,7 +134,8 @@ export function openBatchApply({
         targetItem,
       ),
     )
-  targetsColumnElement.addEventListener('change', refreshTargetSelection), refreshTargetSelection()
+  targetsColumnElement.addEventListener('change', refreshTargetSelection)
+  refreshTargetSelection()
   const messageElement = create(
     'p',
     targets.length ? '只复制勾选的设置；保留实体、模型、名称、X/Y、视角、地图与路线。' : '没有其他可应用的目标。',
@@ -152,12 +156,15 @@ export function openBatchApply({
     }
     applyButtonElement.disabled = true
     try {
-      await onApply(selectedTargetIds, selectedFieldKeys), finish()
+      await onApply(selectedTargetIds, selectedFieldKeys)
+      finish()
     } catch (applyError: any) {
-      ;(messageElement.textContent = applyError.message), (applyButtonElement.disabled = false)
+      messageElement.textContent = applyError.message
+      applyButtonElement.disabled = false
     }
   })
-  ;(applyButtonElement.className = 'primary'), (applyButtonElement.disabled = !targets.length)
+  applyButtonElement.className = 'primary'
+  applyButtonElement.disabled = !targets.length
   const actionsElement = create('div', '', 'dialog-actions')
   return (
     actionsElement.append(createDialogButton('取消', finish), applyButtonElement),
@@ -165,7 +172,8 @@ export function openBatchApply({
     dialogBodyElement.append(columnsElement, messageElement, actionsElement),
     dialogElement.append(dialogHeadingElement, dialogBodyElement),
     dialogElement.addEventListener('cancel', (cancelEvent: any) => {
-      cancelEvent.preventDefault(), finish()
+      cancelEvent.preventDefault()
+      finish()
     }),
     document.body.append(dialogElement),
     dialogElement.showModal(),

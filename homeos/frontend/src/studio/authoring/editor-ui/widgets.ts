@@ -1,6 +1,7 @@
 import { editNumberText, numberEditValue, rememberNumberValue, steppedNumber } from '../edit-metrics'
 
 import { domElement, uiButton } from '@/studio/shared/util/dom'
+import { bindStepperPress } from '@/studio/shared/util/number-stepper'
 /** 浮动菜单与视口边缘 / 触发器之间留的间距。 */
 const FLOATING_MENU_EDGE = 8
 const FLOATING_MENU_GAP = 4
@@ -61,62 +62,62 @@ export function syncStudioSelect(selectElement: any) {
   if (!selectRecord) return
   const selectedOptionElement =
     selectElement.selectedOptions?.[0] || selectElement.options[selectElement.selectedIndex] || selectElement.options[0]
-  ;(selectRecord.trigger.textContent = selectedOptionElement?.textContent || '请选择'),
-    (selectRecord.trigger.disabled = selectElement.disabled),
-    selectRecord.trigger.setAttribute('aria-disabled', String(selectElement.disabled)),
-    selectRecord.menu.replaceChildren(
-      ...[...selectElement.options].map((optionElement) => {
-        const optionButton = document.createElement('button')
-        return (
-          (optionButton.type = 'button'),
-          (optionButton.className = 'studio-select-option'),
-          (optionButton.textContent = optionElement.textContent),
-          (optionButton.dataset.value = optionElement.value),
-          (optionButton.disabled = optionElement.disabled),
-          optionButton.setAttribute('role', 'option'),
-          optionButton.setAttribute('aria-selected', String(optionElement.value === selectElement.value)),
-          optionButton.classList.toggle('selected', optionElement.value === selectElement.value),
-          optionButton.addEventListener('click', (optionClickEvent) => {
-            optionClickEvent.preventDefault(),
-              optionClickEvent.stopPropagation(),
-              !optionElement.disabled &&
-                ((selectElement.value = optionElement.value),
-                syncStudioSelect(selectElement),
-                closeStudioSelect(selectRecord),
-                selectElement.dispatchEvent(
-                  new Event('change', {
-                    bubbles: true,
-                  }),
-                ),
-                selectRecord.trigger.focus())
-          }),
-          optionButton
-        )
-      }),
-    ),
-    selectElement.disabled && closeStudioSelect(selectRecord)
+  selectRecord.trigger.textContent = selectedOptionElement?.textContent || '请选择'
+  selectRecord.trigger.disabled = selectElement.disabled
+  selectRecord.trigger.setAttribute('aria-disabled', String(selectElement.disabled))
+  selectRecord.menu.replaceChildren(
+    ...[...selectElement.options].map((optionElement) => {
+      const optionButton = document.createElement('button')
+      return (
+        (optionButton.type = 'button'),
+        (optionButton.className = 'studio-select-option'),
+        (optionButton.textContent = optionElement.textContent),
+        (optionButton.dataset.value = optionElement.value),
+        (optionButton.disabled = optionElement.disabled),
+        optionButton.setAttribute('role', 'option'),
+        optionButton.setAttribute('aria-selected', String(optionElement.value === selectElement.value)),
+        optionButton.classList.toggle('selected', optionElement.value === selectElement.value),
+        optionButton.addEventListener('click', (optionClickEvent) => {
+          optionClickEvent.preventDefault(),
+            optionClickEvent.stopPropagation(),
+            !optionElement.disabled &&
+              ((selectElement.value = optionElement.value),
+              syncStudioSelect(selectElement),
+              closeStudioSelect(selectRecord),
+              selectElement.dispatchEvent(
+                new Event('change', {
+                  bubbles: true,
+                }),
+              ),
+              selectRecord.trigger.focus())
+        }),
+        optionButton
+      )
+    }),
+  )
+  selectElement.disabled && closeStudioSelect(selectRecord)
 }
 export function enhanceStudioSelect(nativeSelectElement: any, options: { menuRoot?: HTMLElement | null } = {}) {
   if (!nativeSelectElement || selectRecordsBySelect.has(nativeSelectElement)) return
   const wrapperElement = document.createElement('div')
-  ;(wrapperElement.className = 'studio-select'),
-    nativeSelectElement.before(wrapperElement),
-    wrapperElement.append(nativeSelectElement),
-    nativeSelectElement.classList.add('studio-native-select'),
-    (nativeSelectElement.tabIndex = -1),
-    nativeSelectElement.setAttribute('aria-hidden', 'true')
+  wrapperElement.className = 'studio-select'
+  nativeSelectElement.before(wrapperElement)
+  wrapperElement.append(nativeSelectElement)
+  nativeSelectElement.classList.add('studio-native-select')
+  nativeSelectElement.tabIndex = -1
+  nativeSelectElement.setAttribute('aria-hidden', 'true')
   const triggerButton = document.createElement('button')
-  ;(triggerButton.type = 'button'),
-    (triggerButton.className = 'studio-select-trigger'),
-    triggerButton.setAttribute('aria-haspopup', 'listbox'),
-    triggerButton.setAttribute('aria-expanded', 'false')
+  triggerButton.type = 'button'
+  triggerButton.className = 'studio-select-trigger'
+  triggerButton.setAttribute('aria-haspopup', 'listbox')
+  triggerButton.setAttribute('aria-expanded', 'false')
   const menuElement = document.createElement('div')
-  ;(menuElement.className = 'studio-select-menu'),
-    (menuElement.id = (nativeSelectElement.id || 'studio-select-' + (selectRecordsBySelect.size + 1)) + '-menu'),
-    menuElement.setAttribute('role', 'listbox'),
-    (menuElement.hidden = true),
-    triggerButton.setAttribute('aria-controls', menuElement.id),
-    wrapperElement.append(triggerButton)
+  menuElement.className = 'studio-select-menu'
+  menuElement.id = (nativeSelectElement.id || 'studio-select-' + (selectRecordsBySelect.size + 1)) + '-menu'
+  menuElement.setAttribute('role', 'listbox')
+  menuElement.hidden = true
+  triggerButton.setAttribute('aria-controls', menuElement.id)
+  wrapperElement.append(triggerButton)
   // `data-floating-menu` 的元素菜单挂到外部：它所在容器是 overflow:hidden 的，菜单留在里面会被裁掉。
   // 默认挂 body；模态 `<dialog>` 必须把 `menuRoot` 指向自身 —— 顶层（top layer）会盖住普通 body 子节点。
   const isFloatingMenu = nativeSelectElement.hasAttribute('data-floating-menu')
@@ -141,43 +142,42 @@ export function enhanceStudioSelect(nativeSelectElement: any, options: { menuRoo
     menu: menuElement,
     menuHome,
   }
-  selectRecordsBySelect.set(nativeSelectElement, selectComponent),
-    triggerButton.addEventListener('click', (triggerClickEvent) => {
-      if ((triggerClickEvent.preventDefault(), triggerClickEvent.stopPropagation(), !nativeSelectElement.disabled)) {
-        if (openSelectRecord === selectComponent) {
-          closeStudioSelect(selectComponent)
-          return
-        }
-        closeStudioSelect(),
-          syncStudioSelect(nativeSelectElement),
-          wrapperElement.classList.add('open'),
-          triggerButton.setAttribute('aria-expanded', 'true'),
-          (menuElement.hidden = false),
-          (openSelectRecord = selectComponent),
-          // 浮动菜单要等 hidden=false 之后才有尺寸，定位必须放在这之后。
-          menuElement.classList.contains('studio-select-floating-menu') &&
-            layoutFloatingMenu(triggerButton, menuElement)
+  selectRecordsBySelect.set(nativeSelectElement, selectComponent)
+  triggerButton.addEventListener('click', (triggerClickEvent) => {
+    if ((triggerClickEvent.preventDefault(), triggerClickEvent.stopPropagation(), !nativeSelectElement.disabled)) {
+      if (openSelectRecord === selectComponent) {
+        closeStudioSelect(selectComponent)
+        return
       }
-    }),
-    nativeSelectElement.addEventListener('change', () => syncStudioSelect(nativeSelectElement)),
-    (selectComponent.observer = new MutationObserver(() => syncStudioSelect(nativeSelectElement))),
-    selectComponent.observer.observe(nativeSelectElement, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-    }),
-    syncStudioSelect(nativeSelectElement)
+      closeStudioSelect(),
+        syncStudioSelect(nativeSelectElement),
+        wrapperElement.classList.add('open'),
+        triggerButton.setAttribute('aria-expanded', 'true'),
+        (menuElement.hidden = false),
+        (openSelectRecord = selectComponent),
+        // 浮动菜单要等 hidden=false 之后才有尺寸，定位必须放在这之后。
+        menuElement.classList.contains('studio-select-floating-menu') && layoutFloatingMenu(triggerButton, menuElement)
+    }
+  })
+  nativeSelectElement.addEventListener('change', () => syncStudioSelect(nativeSelectElement))
+  selectComponent.observer = new MutationObserver(() => syncStudioSelect(nativeSelectElement))
+  selectComponent.observer.observe(nativeSelectElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+  })
+  syncStudioSelect(nativeSelectElement)
 }
 function disposeStudioSelect(enhancedSelect: Element) {
   const boundSelectRecord = selectRecordsBySelect.get(enhancedSelect)
   if (!boundSelectRecord) return
-  openSelectRecord === boundSelectRecord && closeStudioSelect(boundSelectRecord),
-    boundSelectRecord.observer.disconnect(),
-    // 浮动菜单挂在外部宿主上，不随 wrapper / 面板一起消失：不显式移除就会每次 boot 漏一个。
-    boundSelectRecord.menuHome && boundSelectRecord.menu.parentElement === boundSelectRecord.menuHome
-      ? boundSelectRecord.menu.remove()
-      : boundSelectRecord.menu.parentElement === document.body && boundSelectRecord.menu.remove(),
-    selectRecordsBySelect.delete(enhancedSelect)
+  openSelectRecord === boundSelectRecord && closeStudioSelect(boundSelectRecord)
+  boundSelectRecord.observer.disconnect()
+  // 浮动菜单挂在外部宿主上，不随 wrapper / 面板一起消失：不显式移除就会每次 boot 漏一个。
+  boundSelectRecord.menuHome && boundSelectRecord.menu.parentElement === boundSelectRecord.menuHome
+    ? boundSelectRecord.menu.remove()
+    : boundSelectRecord.menu.parentElement === document.body && boundSelectRecord.menu.remove()
+  selectRecordsBySelect.delete(enhancedSelect)
 }
 export function disposeStudioSelects(rootElement: any) {
   for (const enhancedSelect of rootElement.querySelectorAll('select')) disposeStudioSelect(enhancedSelect)
@@ -200,9 +200,11 @@ export function initializeStudioSelects(
   }
   const closeOnEscape = (keyDownEvent: KeyboardEvent) => {
     if (keyDownEvent.key !== 'Escape' || !openSelectRecord) return
-    keyDownEvent.preventDefault(), keyDownEvent.stopPropagation()
+    keyDownEvent.preventDefault()
+    keyDownEvent.stopPropagation()
     const openTriggerButton = openSelectRecord.trigger
-    closeStudioSelect(), openTriggerButton.focus()
+    closeStudioSelect()
+    openTriggerButton.focus()
   }
   /** 视口变了就按新触发器位置重排浮动菜单（菜单在 body 上，不会跟着布局自己动）。 */
   const relayoutFloatingMenu = () => {
@@ -229,7 +231,9 @@ function syncStepperButtons(numberInputElement: any, stepperButtons: any) {
 function enhanceNumberInput(numberInput: any) {
   if (!numberInput || numberInput.closest('.number-stepper')) return
   const stepperElement = document.createElement('span')
-  ;(stepperElement.className = 'number-stepper'), numberInput.before(stepperElement), stepperElement.append(numberInput)
+  stepperElement.className = 'number-stepper'
+  numberInput.before(stepperElement)
+  stepperElement.append(numberInput)
   const buttonGroupElement = domElement(document, 'span', 'number-stepper-buttons')
   const stepperButtonConfigs = [
     {
@@ -267,7 +271,8 @@ function enhanceNumberInput(numberInput: any) {
             maximumValue,
           )
         if (nextValue === null) return false
-        ;(numberInput.value = editNumberText(nextValue)), rememberNumberValue(numberInput, nextValue)
+        numberInput.value = editNumberText(nextValue)
+        rememberNumberValue(numberInput, nextValue)
       } catch {
         return false
       }
@@ -280,61 +285,40 @@ function enhanceNumberInput(numberInput: any) {
           ),
           true)
     }
-    return (
-      stepButton.addEventListener('click', (buttonClickEvent) => {
-        buttonClickEvent.preventDefault(), buttonClickEvent.stopPropagation()
-      }),
-      stepButton.addEventListener('pointerdown', (buttonPointerDownEvent) => {
-        if (buttonPointerDownEvent.button !== 0 || numberInput.disabled || numberInput.readOnly) return
-        buttonPointerDownEvent.preventDefault(),
-          buttonPointerDownEvent.stopPropagation(),
-          numberInput.focus({
-            preventScroll: true,
-          })
-        let hasValueChanged = performStep(),
-          isReleaseHandled = false,
-          repeatTimerId = window.setTimeout(() => {
-            repeatTimerId = window.setInterval(() => {
-              hasValueChanged = performStep() || hasValueChanged
-            }, 55)
-          }, 320)
-        const handlePointerRelease = () => {
-          isReleaseHandled ||
-            ((isReleaseHandled = true),
-            window.clearTimeout(repeatTimerId),
-            window.clearInterval(repeatTimerId),
-            stepButton.removeEventListener('pointerup', handlePointerRelease),
-            stepButton.removeEventListener('pointercancel', handlePointerRelease),
-            stepButton.removeEventListener('lostpointercapture', handlePointerRelease),
-            hasValueChanged &&
-              numberInput.dispatchEvent(
-                new Event('change', {
-                  bubbles: true,
-                }),
-              ))
-        }
-        stepButton.addEventListener('pointerup', handlePointerRelease),
-          stepButton.addEventListener('pointercancel', handlePointerRelease),
-          stepButton.addEventListener('lostpointercapture', handlePointerRelease)
-        try {
-          stepButton.setPointerCapture(buttonPointerDownEvent.pointerId)
-        } catch {
-          /* 指针捕获：指针已失效（pointercancel / 元素已卸载）时规范要求抛错，忽略即可 */
-        }
-      }),
-      buttonGroupElement.append(stepButton),
-      stepButton
-    )
+    bindStepperPress(stepButton, numberInput, performStep)
+    buttonGroupElement.append(stepButton)
+    return stepButton
   })
-  stepperElement.append(buttonGroupElement),
-    new MutationObserver(() => syncStepperButtons(numberInput, stepperButtonConfigs)).observe(numberInput, {
-      attributes: true,
-      attributeFilter: ['disabled', 'readonly'],
-    }),
-    syncStepperButtons(numberInput, stepperButtonConfigs)
+  stepperElement.append(buttonGroupElement)
+  const buttonStateObserver = new MutationObserver(() => syncStepperButtons(numberInput, stepperButtonConfigs))
+  buttonStateObserver.observe(numberInput, {
+    attributes: true,
+    attributeFilter: ['disabled', 'readonly'],
+  })
+  numberInputObservers.set(numberInput, buttonStateObserver)
+  syncStepperButtons(numberInput, stepperButtonConfigs)
 }
+
+/** 每个被增强输入框上的禁用状态观察器；卸载时必须断开，否则游离节点仍被浏览器持有。 */
+const numberInputObservers = new WeakMap<Element, MutationObserver>()
+
 /** 扫描并增强容器内的数字输入框； */
 export function initializeNumberInputs(searchRootElement: ParentNode = document) {
   for (const targetNumberInput of searchRootElement.querySelectorAll('input[type="number"]'))
     enhanceNumberInput(targetNumberInput)
+}
+
+/** 断开给定容器（默认整页）内所有数字步进器的观察器；编辑器卸载时调用。 */
+export function disposeNumberInputs(searchRootElement: ParentNode = document) {
+  const inputs: Element[] = []
+  if (searchRootElement instanceof Element && searchRootElement.matches('input[type="number"]')) {
+    inputs.push(searchRootElement)
+  }
+  inputs.push(...searchRootElement.querySelectorAll('input[type="number"]'))
+  for (const input of inputs) {
+    const observer = numberInputObservers.get(input)
+    if (!observer) continue
+    observer.disconnect()
+    numberInputObservers.delete(input)
+  }
 }

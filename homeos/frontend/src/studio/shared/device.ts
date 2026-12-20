@@ -684,8 +684,8 @@ export function rgbToHsColor(rgbColor: any) {
       ? (hueDegrees = 60 * (((normalizedChannels[1] - normalizedChannels[2]) / channelRange) % 6))
       : maximumChannel === normalizedChannels[1]
         ? (hueDegrees = 60 * ((normalizedChannels[2] - normalizedChannels[0]) / channelRange + 2))
-        : (hueDegrees = 60 * ((normalizedChannels[0] - normalizedChannels[1]) / channelRange + 4))),
-    hueDegrees < 0 && (hueDegrees += 360)
+        : (hueDegrees = 60 * ((normalizedChannels[0] - normalizedChannels[1]) / channelRange + 4)))
+  hueDegrees < 0 && (hueDegrees += 360)
   const saturationRatio = maximumChannel <= 0 ? 0 : channelRange / maximumChannel
   return [hueDegrees, saturationRatio * 100]
 }
@@ -875,19 +875,19 @@ export function createVacuumMapImageLoader({
     lastRequestAtMs = -Infinity,
     isRefreshPending = false
   const cancelImageLoad = () => {
-      requestGeneration++,
-        clearTimeout(retryTimerId),
-        clearTimeout(loadTimeoutId),
-        (retryTimerId = loadTimeoutId = null),
-        loadingImage &&
-          ((loadingImage.onload = loadingImage.onerror = null), (loadingImage.src = ''), (loadingImage = null))
+      requestGeneration++
+      clearTimeout(retryTimerId)
+      clearTimeout(loadTimeoutId)
+      retryTimerId = loadTimeoutId = null
+      loadingImage &&
+        ((loadingImage.onload = loadingImage.onerror = null), (loadingImage.src = ''), (loadingImage = null))
     },
     shouldLoadImage = () => !isDisposed && isActive() && vacuumMapRequestable(getState()),
     scheduleRefresh = (delayMs: any) => {
-      clearTimeout(retryTimerId),
-        (retryTimerId = setTimeout(() => {
-          ;(retryTimerId = null), loadMapImage()
-        }, delayMs))
+      clearTimeout(retryTimerId)
+      retryTimerId = setTimeout(() => {
+        ;(retryTimerId = null), loadMapImage()
+      }, delayMs)
     }
   function loadMapImage() {
     if (!shouldLoadImage()) {
@@ -898,7 +898,8 @@ export function createVacuumMapImageLoader({
       isRefreshPending = true
       return
     }
-    ;(lastRequestAtMs = Date.now()), (isRefreshPending = false)
+    lastRequestAtMs = Date.now()
+    isRefreshPending = false
     const mapImage = new Image(),
       generation = ++requestGeneration
     loadingImage = mapImage
@@ -912,25 +913,26 @@ export function createVacuumMapImageLoader({
           (mapImage.onload = mapImage.onerror = null),
           !shouldLoadImage())
         ) {
-          ;(mapImage.src = ''), syncState()
+          mapImage.src = ''
+          syncState()
           return
         }
         isLoaded
           ? ((retryCount = 0), vacuumMapAvailable(getState()) ? onFrame(mapImage) : onUnavailable())
-          : ((mapImage.src = ''), retryCount++, onUnavailable()),
-          scheduleRefresh(
-            isRefreshPending
-              ? Math.max(0, 1000 - (Date.now() - lastRequestAtMs))
-              : isLoaded
-                ? 5000
-                : Math.min(30000, 1000 * 2 ** Math.min(retryCount - 1, 5)),
-          )
+          : ((mapImage.src = ''), retryCount++, onUnavailable())
+        scheduleRefresh(
+          isRefreshPending
+            ? Math.max(0, 1000 - (Date.now() - lastRequestAtMs))
+            : isLoaded
+              ? 5000
+              : Math.min(30000, 1000 * 2 ** Math.min(retryCount - 1, 5)),
+        )
       }
     }
-    ;(mapImage.onload = () => handleImageResult(true)),
-      (mapImage.onerror = () => handleImageResult(false)),
-      (loadTimeoutId = setTimeout(() => handleImageResult(false), 15000)),
-      (mapImage.src = vacuumMapSource(entityId, Date.now() + '-' + generation))
+    mapImage.onload = () => handleImageResult(true)
+    mapImage.onerror = () => handleImageResult(false)
+    loadTimeoutId = setTimeout(() => handleImageResult(false), 15000)
+    mapImage.src = vacuumMapSource(entityId, Date.now() + '-' + generation)
   }
   function syncState() {
     if (isDisposed) return
@@ -960,35 +962,35 @@ export function createVacuumMapImageLoader({
       vacuumStateAttributes.is_empty,
     ])
     if (!isLoadAllowed) {
-      cancelImageLoad(),
-        (hasSynced = false),
-        (wasAvailable = false),
-        (lastStateSignature = stateSignature),
-        onUnavailable()
+      cancelImageLoad()
+      hasSynced = false
+      wasAvailable = false
+      lastStateSignature = stateSignature
+      onUnavailable()
       return
     }
     const isMapAvailable = vacuumMapAvailable(reportedState),
       hasBecomeAvailable = isMapAvailable && !wasAvailable,
       isFirstSync = !hasSynced,
       hasStateChanged = lastStateSignature !== stateSignature
-    ;(hasSynced = true),
-      (wasAvailable = isMapAvailable),
-      (lastStateSignature = stateSignature),
-      (!isMapAvailable || hasIdentityChanged) && onUnavailable(),
-      isFirstSync || hasBecomeAvailable || hasIdentityChanged
-        ? ((hasBecomeAvailable || hasIdentityChanged) && cancelImageLoad(),
-          (retryCount = 0),
-          (isRefreshPending = false),
-          loadMapImage())
-        : hasStateChanged &&
-          (loadingImage
-            ? (isRefreshPending = true)
-            : scheduleRefresh(Math.max(0, 1000 - (Date.now() - lastRequestAtMs))))
+    hasSynced = true
+    wasAvailable = isMapAvailable
+    lastStateSignature = stateSignature
+    ;(!isMapAvailable || hasIdentityChanged) && onUnavailable()
+    isFirstSync || hasBecomeAvailable || hasIdentityChanged
+      ? ((hasBecomeAvailable || hasIdentityChanged) && cancelImageLoad(),
+        (retryCount = 0),
+        (isRefreshPending = false),
+        loadMapImage())
+      : hasStateChanged &&
+        (loadingImage ? (isRefreshPending = true) : scheduleRefresh(Math.max(0, 1000 - (Date.now() - lastRequestAtMs))))
   }
   return {
     sync: syncState,
     dispose() {
-      ;(isDisposed = true), cancelImageLoad(), onUnavailable()
+      isDisposed = true
+      cancelImageLoad()
+      onUnavailable()
     },
   }
 }
@@ -1602,9 +1604,8 @@ export function createWaterHeaterFeedback({
       isDisposed || onStatusChange(feedbackMessage)
     },
     clearPendingCommand = (commandRecord: any) => {
-      cancelTimeout(commandRecord.timer),
-        pendingCommandsByMode.get(commandRecord.key) === commandRecord &&
-          pendingCommandsByMode.delete(commandRecord.key)
+      cancelTimeout(commandRecord.timer)
+      pendingCommandsByMode.get(commandRecord.key) === commandRecord && pendingCommandsByMode.delete(commandRecord.key)
     }
   return {
     begin(requestedCommand: any) {
@@ -1636,7 +1637,8 @@ export function createWaterHeaterFeedback({
       if (isDisposed || !pendingCommandsByMode.size) return
       if (!waterHeaterCapabilities(syncEntityState).available) {
         for (const offlineCommandRecord of pendingCommandsByMode.values()) cancelTimeout(offlineCommandRecord.timer)
-        pendingCommandsByMode.clear(), emitFeedback('设备已离线，操作结果未确认')
+        pendingCommandsByMode.clear()
+        emitFeedback('设备已离线，操作结果未确认')
         return
       }
       let hasConfirmedCommand = false

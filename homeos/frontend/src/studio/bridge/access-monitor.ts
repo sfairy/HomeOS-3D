@@ -39,15 +39,20 @@ export function createAccessMonitor({
     for (const listener of subscriberSet) listener(currentState)
   }
   function clearTimers() {
-    ;(generation += 1), (retryIndex = 0), clearTimer(refreshTimer), clearTimer(expiryTimer)
-    abortController?.abort('lifecycle'), (abortController = null)
+    generation += 1
+    retryIndex = 0
+    clearTimer(refreshTimer)
+    clearTimer(expiryTimer)
+    abortController?.abort('lifecycle')
+    abortController = null
   }
   async function refreshGrant() {
     if (!subscriberSet.size || isSuspended) return
     const requestGeneration = ++generation,
       startedAt = now(),
       controller = new AbortController()
-    abortController?.abort('lifecycle'), (abortController = controller)
+    abortController?.abort('lifecycle')
+    abortController = controller
     try {
       const grant = await requestGrant(controller.signal)
       if (requestGeneration !== generation || !subscriberSet.size || isSuspended) return
@@ -60,21 +65,21 @@ export function createAccessMonitor({
         remainingMs = deadline - now()
       if (remainingMs <= 0) throw new Error('grant response arrived too late')
       retryIndex = 0
-      clearTimer(expiryTimer),
-        (expiryTimer = setTimer(() => {
-          publishState({
-            allowed: false,
-            status: 'checking',
-            message: '正在重新验证 3D 交互授权…',
-          })
-        }, remainingMs)),
+      clearTimer(expiryTimer)
+      expiryTimer = setTimer(() => {
         publishState({
-          allowed: true,
-          status: 'allowed',
-          message: '',
-          deadline,
-        }),
-        (refreshTimer = setTimer(refreshGrant, Math.min(REFRESH_MAX_MS, Math.max(100, remainingMs / 2))))
+          allowed: false,
+          status: 'checking',
+          message: '正在重新验证 3D 交互授权…',
+        })
+      }, remainingMs)
+      publishState({
+        allowed: true,
+        status: 'allowed',
+        message: '',
+        deadline,
+      })
+      refreshTimer = setTimer(refreshGrant, Math.min(REFRESH_MAX_MS, Math.max(100, remainingMs / 2)))
     } catch (grantError: any) {
       if (requestGeneration !== generation || !subscriberSet.size || isSuspended) return
       const status = grantError?.status
@@ -114,21 +119,25 @@ export function createAccessMonitor({
         subscriber(currentState),
         subscriberSet.size === 1 && refreshGrant(),
         () => {
-          subscriberSet.delete(subscriber), subscriberSet.size || (clearTimers(), (currentState = checkingState()))
+          subscriberSet.delete(subscriber)
+          subscriberSet.size || (clearTimers(), (currentState = checkingState()))
         }
       )
     },
     suspend() {
-      ;(isSuspended = true),
-        clearTimers(),
-        publishState({
-          allowed: false,
-          status: 'suspended',
-          message: '3D 交互已暂停，返回页面后重新验证授权。',
-        })
+      isSuspended = true
+      clearTimers()
+      publishState({
+        allowed: false,
+        status: 'suspended',
+        message: '3D 交互已暂停，返回页面后重新验证授权。',
+      })
     },
     resume() {
-      ;(isSuspended = false), clearTimers(), publishState(checkingState()), refreshGrant()
+      isSuspended = false
+      clearTimers()
+      publishState(checkingState())
+      refreshGrant()
     },
   }
 }

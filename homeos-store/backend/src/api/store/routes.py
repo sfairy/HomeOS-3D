@@ -13,31 +13,13 @@ from sqlalchemy.exc import SQLAlchemyError
 from . import auth as store_auth
 from . import orders as store_orders
 from . import referrals as store_referrals
-from .catalog import (
-    _center_payload,
-    _evaluate_coupon_limited,
-    _product_item,
-    _product_or_404,
-    _release_snapshot_conflict,
-)
-from .session_auth import (
-    MAX_VERIFICATION_SENDS_PER_HOUR,
-    _assert_purpose_allowed,
-    _check_verification_code,
-    _consume_verification,
-    _consume_verification_record,
-    _enforce_password_confirmation_gate,
-    _enforce_verification_send_quota,
-    _note_password_confirmation_failure,
-    _require_verified,
-    logger,
-)
 from .. import telemetry
-from ..admin.admin_deps import _drop_account_sessions
 from ...commerce import delivery
+from ...commerce import site_settings as site_config
 from ...commerce.products_cache import etag_matches, get_products_payload
 from ...config import StoreSettings
 from ...core import features
+from ...core.account_sessions import drop_account_sessions as _drop_account_sessions
 from ...core.clock import utcnow
 from ...core.deps import AuthedAccount, CurrentAccount, DbSession, SettingsDep
 from ...core.ids import code_hash, new_code_salt, new_verification_code, token_hash
@@ -64,11 +46,29 @@ from ...core.schemas import (
 from ...core.serializers import device_release_policy
 from ...core.text import is_valid_email
 from ...infra import incidents, mail_settings, mailer
-from ...ops import site_settings as site_config
 from ...security import password_gate
 from ...security.limiter import SlidingWindowLimiter
 from ...security.passwords import verify_password
 from ...security.request_security import request_origin
+from ...services.account_session import _require_verified
+from ...services.catalog_view import (
+    _center_payload,
+    _evaluate_coupon_limited,
+    _product_item,
+    _product_or_404,
+    _release_snapshot_conflict,
+)
+from ...services.verification import (
+    MAX_VERIFICATION_SENDS_PER_HOUR,
+    _assert_purpose_allowed,
+    _check_verification_code,
+    _consume_verification,
+    _consume_verification_record,
+    _enforce_password_confirmation_gate,
+    _enforce_verification_send_quota,
+    _note_password_confirmation_failure,
+    logger,
+)
 
 router = APIRouter(prefix="/store/v1", tags=["store"])
 
@@ -420,7 +420,7 @@ def change_account_email(
     )
 
     taken = session.scalars(
-        select(Account).where(func.lower(Account.email) == email)
+        select(Account).where(Account.email == email)
     ).first()
     if taken is not None:
         raise HTTPException(

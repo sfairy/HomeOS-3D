@@ -28,6 +28,7 @@ from ..admin_deps import (
 )
 from ...payments.order_close import close_order_channel_best_effort
 from ....commerce import delivery, fulfill
+from ....commerce import site_settings as site_config
 from ....commerce.order_status import (
     FAILURE_MARKABLE_STATUSES as ORDER_FAILURE_MARKABLE_STATUSES,
 )
@@ -40,7 +41,6 @@ from ....core.deps import AdminAccount, DbSession, order_or_404
 from ....core.models import Order, StoreSetting
 from ....core.schemas import AdminOrderReviewRequest
 from ....core.serializers import order_payload
-from ....ops import site_settings as site_config
 from ....payments.channels import provider_label
 
 logger = logging.getLogger("src.admin")

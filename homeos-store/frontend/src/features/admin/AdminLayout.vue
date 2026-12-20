@@ -20,6 +20,7 @@ import PurgeDialog from "@store/features/admin/PurgeDialog.vue";
 import RefundDialog from "@store/features/admin/RefundDialog.vue";
 import PanelHead from "@store/features/admin/PanelHead.vue";
 import { useAdminStore } from "@store/features/admin/admin";
+import { STORE_RELOAD_GUARD_KEY, lazyWithStaleChunkRecovery } from "@homeos/shared/router/stale-chunk";
 import { api, onAdminUnauthorized } from "@store/shared/api/http";
 import { errorMessage } from "@store/shared/store-types";
 import { localZoneLabel } from "@store/features/admin/format";
@@ -162,22 +163,25 @@ const router = useRouter();
 const admin = useAdminStore();
 const toast = useToastStore();
 
-/** 面板按 `:page` 懒加载；未知 page 渲染空白。 */
+/** 面板按 `:page` 懒加载，与路由页共用陈旧 chunk 重试/刷新预算，部署后旧面板 chunk 失效也能自愈；未知 page 渲染空白。 */
+const lazyPanel = (loader: () => Promise<{ default: Component }>) =>
+  defineAsyncComponent(lazyWithStaleChunkRecovery(loader, STORE_RELOAD_GUARD_KEY));
+
 const PANELS: Record<string, Component> = {
-  overview: defineAsyncComponent(() => import("./OverviewView.vue")),
-  products: defineAsyncComponent(() => import("./catalog/ProductsView.vue")),
-  orders: defineAsyncComponent(() => import("./settlement/OrdersView.vue")),
-  licenses: defineAsyncComponent(() => import("./accounts/LicensesView.vue")),
-  bindings: defineAsyncComponent(() => import("./accounts/BindingsView.vue")),
-  coupons: defineAsyncComponent(() => import("./catalog/CouponsView.vue")),
-  withdrawals: defineAsyncComponent(() => import("./settlement/WithdrawalsView.vue")),
-  accounts: defineAsyncComponent(() => import("./accounts/AccountsView.vue")),
-  settings: defineAsyncComponent(() => import("./settings/SettingsView.vue")),
-  audits: defineAsyncComponent(() => import("./audits/AuditsView.vue")),
-  entitlements: defineAsyncComponent(() => import("./catalog/EntitlementsView.vue")),
-  ledger: defineAsyncComponent(() => import("./settlement/LedgerView.vue")),
-  customers: defineAsyncComponent(() => import("./accounts/CustomersView.vue")),
-  diagnostics: defineAsyncComponent(() => import("./DiagnosticsView.vue")),
+  overview: lazyPanel(() => import("./OverviewView.vue")),
+  products: lazyPanel(() => import("./catalog/ProductsView.vue")),
+  orders: lazyPanel(() => import("./settlement/OrdersView.vue")),
+  licenses: lazyPanel(() => import("./accounts/LicensesView.vue")),
+  bindings: lazyPanel(() => import("./accounts/BindingsView.vue")),
+  coupons: lazyPanel(() => import("./catalog/CouponsView.vue")),
+  withdrawals: lazyPanel(() => import("./settlement/WithdrawalsView.vue")),
+  accounts: lazyPanel(() => import("./accounts/AccountsView.vue")),
+  settings: lazyPanel(() => import("./settings/SettingsView.vue")),
+  audits: lazyPanel(() => import("./audits/AuditsView.vue")),
+  entitlements: lazyPanel(() => import("./catalog/EntitlementsView.vue")),
+  ledger: lazyPanel(() => import("./settlement/LedgerView.vue")),
+  customers: lazyPanel(() => import("./accounts/CustomersView.vue")),
+  diagnostics: lazyPanel(() => import("./DiagnosticsView.vue")),
 };
 
 const loginEmail = ref("");

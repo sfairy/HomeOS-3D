@@ -129,7 +129,9 @@ export function createCarPresence({
       rootList.every((candidate, index) => candidate === indexedRoots[index])
     )
       return
-    ;(indexedRoots = rootList), (indexedRevision = revision), (modelIndex = new Map())
+    indexedRoots = rootList
+    indexedRevision = revision
+    modelIndex = new Map()
     for (const root of rootList)
       root?.traverse?.((sceneObject: any) => {
         const { environmentModelType, environmentFloorId, environmentModelId } = sceneObject.userData || {}
@@ -175,8 +177,8 @@ export function createCarPresence({
     const targetPosition = pose.rest.clone(),
       isMoving = amount > 0 && amount < 1
     if (entry.distance > 0 && amount > 0) {
-      pose.forward.set(0, 0, 1).applyQuaternion(model.quaternion),
-        targetPosition.addScaledVector(pose.forward, entry.distance * amount)
+      pose.forward.set(0, 0, 1).applyQuaternion(model.quaternion)
+      targetPosition.addScaledVector(pose.forward, entry.distance * amount)
     }
     // 驶离到位即隐藏：车不留在远处。回来途中（amount < 1）已经可见。
     const visible = amount < 1
@@ -265,7 +267,8 @@ export function createCarPresence({
       // 换场景 / 换 HA 来源时不沿用旧补间：目标可能整批变了。
       const sameSource = lastSceneId === currentSceneId && lastHaSource === currentHaSource,
         previousEntries = sameSource ? entries : new Map<string, CarPresenceEntry>()
-      ;(lastSceneId = currentSceneId), (lastHaSource = currentHaSource)
+      lastSceneId = currentSceneId
+      lastHaSource = currentHaSource
       const nextEntries = new Map<string, CarPresenceEntry>()
       let hasChanged = false
 
@@ -360,7 +363,11 @@ export function createCarPresence({
 
     dispose() {
       if (isDisposed) return
-      ;(isDisposed = true), entries.clear(), modelIndex.clear(), (indexedRoots = []), (movingModels = [])
+      isDisposed = true
+      entries.clear()
+      modelIndex.clear()
+      indexedRoots = []
+      movingModels = []
       setRenderObjects([])
     },
   }

@@ -1,4 +1,6 @@
 /* 设备组弹窗的色阶令牌。 */
+/* color-debt: --dgm-temp-* / --dgm-* 是本弹窗专用的温度与状态设计调色板（直接以变量定义裸 hex），
+   其余裸 rgba 为玻璃层白黑透明度刻度；属该浮层的视觉调色板，token 化收益低于迁移风险。 */
 
 :root {
   --dgm-temp-hot: #fb7185; /* 过热 */
@@ -202,21 +204,6 @@
 
 .dgm-climate-stat-val.is-muted {
   color: var(--hos-text-secondary);
-}
-.dgm-climate-stat-val.is-hot {
-  color: var(--dgm-temp-hot);
-}
-.dgm-climate-stat-val.is-warm {
-  color: var(--dgm-temp-warm);
-}
-.dgm-climate-stat-val.is-comfy {
-  color: var(--dgm-temp-comfy);
-}
-.dgm-climate-stat-val.is-cool {
-  color: var(--dgm-temp-cool);
-}
-.dgm-climate-stat-val.is-cold {
-  color: var(--dgm-temp-cold);
 }
 
 .dgm-climate-stat-lbl {

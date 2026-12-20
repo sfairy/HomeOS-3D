@@ -15,11 +15,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import os
 import ssl
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any, cast
-from urllib.parse import urlsplit
 
 if TYPE_CHECKING:
     # 仅出现在 ``cast`` 的字符串标注里，运行期不需要求值；放进 TYPE_CHECKING 可以省掉 websockets 整条导入链（源码态约 20 ms）。
@@ -70,44 +68,9 @@ def verify_embed_ws_auth(token: str | None, session: Any) -> bool:
     return True
 
 
-#: 显式信任「自签证书上游」的主机列表（逗号分隔，``host[:port]``）。默认**校验证书**：局域网 MITM（ARP/DNS 投毒、被控交换机或恶意容器）可以冒充go2rtc / 内嵌服务，而反代会转发非 HomeOS 的 Cookie 与请求体。
-INSECURE_TLS_HOSTS_ENV = "HOMEOS_INSECURE_TLS_HOSTS"
-
-
-def _insecure_tls_hosts() -> set[str]:
-    raw = os.getenv(INSECURE_TLS_HOSTS_ENV, "")
-    return {item.strip().lower() for item in raw.split(",") if item.strip()}
-
-
-def _upstream_host(url: str) -> str:
-    """``wss://host:port/path`` → ``host:port``（无端口时用 scheme 默认端口）。"""
-    parsed = urlsplit(url)
-    host = (parsed.hostname or "").lower().strip("[]")
-    if not host:
-        return ""
-    port = parsed.port
-    if port is None:
-        port = 443 if parsed.scheme in {"https", "wss"} else 80
-    return f"{host}:{port}"
-
-
-def _insecure_tls_allowed(url: str) -> bool:
-    """目标是否被显式列为「自签证书」：支持 ``host:port`` 与裸 ``host``（裸 host 覆盖任意端口）。"""
-    host = _upstream_host(url)
-    if not host:
-        return False
-    allowed = _insecure_tls_hosts()
-    bare = host.rsplit(":", 1)[0]
-    return host in allowed or bare in allowed
-
-
-def is_insecure_tls_target(url: str) -> bool:
-    """该上游是否被显式列为「自签证书」目标（``HOMEOS_INSECURE_TLS_HOSTS``）。
-
-    供 ``wss://`` 与 ``https://`` 两条反代路径共用同一份判定：口径一旦分叉，
-    就会出现「WebSocket 校验、HTTP 不校验」这种半开状态。
-    """
-    return _insecure_tls_allowed(url)
+from ...platform.core.http.tls_targets import INSECURE_TLS_HOSTS_ENV
+from ...platform.core.http.tls_targets import insecure_tls_allowed as _insecure_tls_allowed
+from ...platform.core.http.tls_targets import upstream_host as _upstream_host
 
 
 def ssl_context_for(url: str) -> ssl.SSLContext | None:
@@ -248,14 +211,11 @@ async def resolve_ha_base_url(app: Any) -> str:
     摄像头 WebRTC 信令再打到内网地址就会一直连不上。
     """
     try:
-        from ..ha.config.ha_config import load_active_ha_endpoints
-
-        def _load() -> str:
-            with app.state.database.session_factory() as session:
-                endpoints = load_active_ha_endpoints(session, cipher=app.state.studio_ha.cipher)
-            return endpoints.ha_url_primary or ""
-
-        return await asyncio.to_thread(_load)
+        resolver = getattr(getattr(app, "state", None), "ha_base_url_resolver", None)
+        if not callable(resolver):
+            return ""
+        resolved = await asyncio.to_thread(cast(Callable[[], str], resolver))
+        return resolved if isinstance(resolved, str) else ""
     except Exception:
         logger.debug("resolve_ha_base_url 忽略异常", exc_info=True)
         return ""

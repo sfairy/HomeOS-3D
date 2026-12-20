@@ -8,7 +8,6 @@
 
 from __future__ import annotations
 
-import re
 from datetime import UTC, datetime
 
 from fastapi import HTTPException, Request
@@ -16,6 +15,10 @@ from fastapi import HTTPException, Request
 from .config import validate_config
 from .config_ctx import CONFIG_INVALID
 from .config_diagnostics import ConfigurationCheck
+from ..contracts.scene_components import (
+    configuration_location,
+    module_components,
+)
 from ...domains.license import features as feature_codes
 from ...domains.license.crypto import LicenseCryptoError
 from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
@@ -23,20 +26,6 @@ from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
 FEATURE = feature_codes.FEATURE_INTERACTION_3D
 COMPONENT_TYPE = 'interaction3d'
 MAX_GRANT_SECONDS = 60
-
-SCENE_ID_PATTERN = re.compile('[0-9a-f]{32}')
-
-
-def is_scene_id(scene_id) -> bool:
-    return isinstance(scene_id, str) and SCENE_ID_PATTERN.fullmatch(scene_id) is not None
-
-
-def scene_snapshot_file(settings, scene_id):
-    if not is_scene_id(scene_id):
-        return None
-    path = settings.data_dir / 'modules' / 'interaction3d' / 'scenes' / f'{scene_id}.json'
-    return path if path.is_file() else None
-
 
 def allowed(request: Request, *, database=None) -> bool:
     service = request.app.state.license_service
@@ -90,20 +79,6 @@ def ha_connection_facts(request: Request) -> dict:
     }
 
 
-def module_components(value, path=()):
-    """同时遍历嵌套的分组/模板；列表位置不应阻碍正常编辑。"""
-    if isinstance(value, dict):
-        if value.get('type') == COMPONENT_TYPE:
-            yield (path, value)
-        for key, item in value.items():
-            yield from module_components(item, (*path, key))
-        return
-    if isinstance(value, list):
-        for index, item in enumerate(value):
-            identity = item.get('id', item.get('path', index)) if isinstance(item, dict) else index
-            yield from module_components(item, (*path, str(identity)))
-
-
 def _object_field(component: dict, key: str) -> dict:
     value = component.get(key, {})
     if not isinstance(value, dict):
@@ -125,18 +100,6 @@ def document_scene_ids(value) -> set[str]:
         if isinstance(scene_id, str) and scene_id:
             result.add(scene_id)
     return result
-
-
-def configuration_location(component: dict) -> dict:
-    """配置校验失败时追加到 ``detail.configuration`` 的控件定位信息。"""
-    properties = component.get('properties', {})
-    label = None
-    if isinstance(properties, dict):
-        label = properties.get('label') or properties.get('instanceName')
-    return {
-        'componentId': component.get('id'),
-        'componentLabel': label[:128] if isinstance(label, str) and label.strip() else '3D 交互',
-    }
 
 
 def _attach_configuration_location(error: Exception, component: dict) -> None:
@@ -195,44 +158,7 @@ def protected_config(component):
         'position': {key: value for key, value in component.get('position', {}).items() if key != 'zIndex'},
     }
 
-#: 浏览器回传的 HA 连接身份。与 `access_grant` 响应里的 `haSource` 同源。
-HA_SOURCE_HEADER = 'x-habridge-ha-source'
 
-#: 请求体/查询串里的同义字段（`expectedHaSource`，另兼容 snake_case）。
-HA_SOURCE_FIELDS = ('expectedHaSource', 'expected_ha_source')
-
-
-def declared_ha_source(request: Request, expected: str | None = None) -> str:
-    """取出「调用方以为自己连的是哪台 HA」。
-
-    三处来源，优先级从高到低：显式参数（已解析的请求体字段）→ 请求头 → 查询串。
-    为什么不能只读请求头：保存类接口把身份放在 JSON 体里
-    （`expectedHaSource`），只读头会把这类请求当成「未声明」而永远放行。
-    """
-    if expected is not None and str(expected).strip():
-        return str(expected).strip()
-    header = request.headers.get(HA_SOURCE_HEADER, '')
-    if header:
-        return header
-    for name in HA_SOURCE_FIELDS:
-        value = request.query_params.get(name)
-        if value:
-            return value
-    return ''
-
-
-def require_ha_source(request: Request, expected: str | None = None) -> None:
-    """写操作前核对「我以为连的那台 HA」是否仍是当前连接。
-
-    不匹配就 409 —— 换 HA 之后旧页面里的按钮不该继续控制新机器的同名实体。
-    旧客户端不声明身份（空串）时一律放行：`StateHub.source_changed` 把空值视为
-    「未声明」。
-    """
-    hub = getattr(request.app.state, 'state_hub', None)
-    if hub is None:
-        return
-    if hub.source_changed(declared_ha_source(request, expected)):
-        raise BusinessException(ErrorCode.CONFLICT, api_error('HA_SOURCE_CHANGED'), 409)
 
 def _project_scene_ids(database, project_id: str) -> set[str] | None:
     """该项目草稿引用的 **sceneId**；无法判定时返回 ``None``（调用方放行）。
@@ -243,7 +169,7 @@ def _project_scene_ids(database, project_id: str) -> set[str] | None:
     # 延迟导入：access 被 api.py 与若干校验路径引用，模块级导入 ProjectDraft 会拉长冷启动。
     import json
 
-    from ..studio3d.projects.schema import ProjectDraft
+    from ...platform.core.db.models import ProjectDraft
 
     draft = database.get(ProjectDraft, project_id)
     if draft is None:

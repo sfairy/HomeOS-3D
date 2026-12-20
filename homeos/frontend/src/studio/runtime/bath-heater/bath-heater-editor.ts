@@ -62,11 +62,11 @@ export function bathEffectEditor({
         redraw())
     },
   )
-  ;(element.disabled = !effectControls.length && list.length >= 12),
-    element.disabled && (element.title = '原有绑定已达到数量上限'),
-    !item.entityId &&
-      !filter.length &&
-      hostElement.append(createNode('p', 'i3d-note', '先在附加功能中选好浴霸的运行开关，再来选择。'))
+  element.disabled = !effectControls.length && list.length >= 12
+  element.disabled && (element.title = '原有绑定已达到数量上限')
+  !item.entityId &&
+    !filter.length &&
+    hostElement.append(createNode('p', 'i3d-note', '先在附加功能中选好浴霸的运行开关，再来选择。'))
   const statusNoteElement = createNode('p', 'i3d-note'),
     refreshStatus = () => {
       const heaterState = bathHeaterState(item, readStates())

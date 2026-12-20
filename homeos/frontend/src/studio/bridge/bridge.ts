@@ -172,9 +172,9 @@ export function getInteraction3dEditorView(editorId: string) {
 export function waitInteraction3dEditorView(targetEditorId: string): Promise<Interaction3dEditorView> {
   return new Promise((resolveView, rejectView) => {
     const removeViewWaiter = () => {
-        clearTimeout(waitTimeoutId),
-          viewListenersById.get(targetEditorId)?.delete(handleViewUpdate),
-          viewListenersById.get(targetEditorId)?.size || viewListenersById.delete(targetEditorId)
+        clearTimeout(waitTimeoutId)
+        viewListenersById.get(targetEditorId)?.delete(handleViewUpdate)
+        viewListenersById.get(targetEditorId)?.size || viewListenersById.delete(targetEditorId)
       },
       handleViewUpdate = (viewError: any = null) => {
         const editorView = editorViewsById.get(targetEditorId)
@@ -183,23 +183,24 @@ export function waitInteraction3dEditorView(targetEditorId: string): Promise<Int
           : editorView?.ready && editorView.metadata && (removeViewWaiter(), resolveView(editorView))
       },
       waitTimeoutId = setTimeout(() => {
-        removeViewWaiter(), rejectView(new Error('户型准备较慢，请稍候重试。'))
+        removeViewWaiter()
+        rejectView(new Error('户型准备较慢，请稍候重试。'))
       }, 25000)
-    viewListenersById.has(targetEditorId) ||
-      viewListenersById.set(targetEditorId, new Set<(viewError?: any) => void>()),
-      viewListenersById.get(targetEditorId)!.add(handleViewUpdate),
-      handleViewUpdate()
+    viewListenersById.has(targetEditorId) || viewListenersById.set(targetEditorId, new Set<(viewError?: any) => void>())
+    viewListenersById.get(targetEditorId)!.add(handleViewUpdate)
+    handleViewUpdate()
   })
 }
 export function cancelOtherInteraction3dViews(currentEditorId: string) {
-  for (const [otherEditorId, otherEditorView] of editorViewsById)
-    otherEditorId !== currentEditorId && otherEditorView.viewEditing && otherEditorView.setViewEditing!(false),
-      otherEditorId !== currentEditorId &&
-        otherEditorView.navigationEditing &&
-        otherEditorView.setNavigationEditing?.(false),
-      otherEditorId !== currentEditorId && otherEditorView.popupEditing && otherEditorView.setPopupEditing?.(false),
-      otherEditorId !== currentEditorId && otherEditorView.closePopupLayoutPreview?.(),
-      otherEditorId !== currentEditorId && otherEditorView.rangeEditing && otherEditorView.closeRangeEditor?.()
+  for (const [otherEditorId, otherEditorView] of editorViewsById) {
+    otherEditorId !== currentEditorId && otherEditorView.viewEditing && otherEditorView.setViewEditing!(false)
+    otherEditorId !== currentEditorId &&
+      otherEditorView.navigationEditing &&
+      otherEditorView.setNavigationEditing?.(false)
+    otherEditorId !== currentEditorId && otherEditorView.popupEditing && otherEditorView.setPopupEditing?.(false)
+    otherEditorId !== currentEditorId && otherEditorView.closePopupLayoutPreview?.()
+    otherEditorId !== currentEditorId && otherEditorView.rangeEditing && otherEditorView.closeRangeEditor?.()
+  }
 }
 function getAccessMonitor() {
   return (
@@ -231,9 +232,9 @@ export function syncInteraction3dUiScale(hostElement: any) {
 }
 export function renderInteraction3d(component: any, options: Interaction3dRenderOptions = {}) {
   const hostElement: Interaction3dHostElement = document.createElement('section')
-  ;(hostElement.className = 'hb-interaction3d-host'),
-    hostElement.setAttribute('role', 'region'),
-    hostElement.setAttribute('aria-label', '3D 交互')
+  hostElement.className = 'hb-interaction3d-host'
+  hostElement.setAttribute('role', 'region')
+  hostElement.setAttribute('aria-label', '3D 交互')
   let isDisposed = false,
     isMounting = false,
     isMounted = false,
@@ -246,7 +247,8 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
   hostElement.isInteraction3dPresentationPending = () => isMounted && !isPresented
   hostElement.getInteraction3dLoadIssue = describeLoadIssue
   hostElement.setInteraction3dPageVisible = (shouldShowPage) => {
-    ;(isPageVisible = shouldShowPage !== false), interaction3dInstance?.setPageVisible?.(isPageVisible)
+    isPageVisible = shouldShowPage !== false
+    interaction3dInstance?.setPageVisible?.(isPageVisible)
   }
   let styleLinkElement: any
   hostLoadTiming('i3d-host-created')
@@ -258,55 +260,55 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
     if (!!options.editable === isEditableEnabled) return
     isEditableEnabled && interaction3dInstance?.setEditable
       ? interaction3dInstance.setEditable(isEditableEnabled)
-      : (options.editable = isEditableEnabled),
-      isEditableEnabled && interaction3dInstance
-        ? editorViewsById.set(component.id, interaction3dInstance)
-        : editorViewsById.get(component.id) === interaction3dInstance && editorViewsById.delete(component.id),
-      emitEditorViewEvent(component.id, isEditableEnabled ? undefined : new Error('已切换到仪表盘。')),
+      : (options.editable = isEditableEnabled)
+    isEditableEnabled && interaction3dInstance
+      ? editorViewsById.set(component.id, interaction3dInstance)
+      : editorViewsById.get(component.id) === interaction3dInstance && editorViewsById.delete(component.id)
+    emitEditorViewEvent(component.id, isEditableEnabled ? undefined : new Error('已切换到仪表盘。'))
+    focusLayout.refresh()
+  }
+  hostElement.classList.toggle('is-background-hidden', component.properties?.backgroundVisible === false)
+  hostElement.updateInteraction3d = (
+    nextComponent,
+    contentDocument,
+    entityMetadata = options.entityMetadata,
+    entityTranslations = options.entityTranslations,
+    entityTranslationSource = options.entityTranslationSource,
+    page = options.page,
+    preserveState = false,
+    deviceMetadata = options.deviceMetadata,
+  ) => {
+    if (
+      preserveState &&
+      !options.editable &&
+      nextComponent === component &&
+      contentDocument === options.document &&
+      page === options.page &&
+      entityMetadata === options.entityMetadata &&
+      deviceMetadata === options.deviceMetadata &&
+      entityTranslations === options.entityTranslations &&
+      entityTranslationSource === options.entityTranslationSource
+    ) {
+      interaction3dInstance?.refreshHostStates?.()
+      return
+    }
+    ;(component = nextComponent),
+      (options.document = contentDocument),
+      (options.page = page),
+      hostElement.classList.toggle('is-background-hidden', component.properties?.backgroundVisible === false),
+      interaction3dInstance?.update(
+        component.properties || {},
+        undefined,
+        null,
+        component,
+        entityMetadata,
+        entityTranslations,
+        entityTranslationSource,
+        deviceMetadata,
+      ),
+      Object.assign(options, { entityMetadata, deviceMetadata, entityTranslations, entityTranslationSource }),
       focusLayout.refresh()
   }
-  hostElement.classList.toggle('is-background-hidden', component.properties?.backgroundVisible === false),
-    (hostElement.updateInteraction3d = (
-      nextComponent,
-      contentDocument,
-      entityMetadata = options.entityMetadata,
-      entityTranslations = options.entityTranslations,
-      entityTranslationSource = options.entityTranslationSource,
-      page = options.page,
-      preserveState = false,
-      deviceMetadata = options.deviceMetadata,
-    ) => {
-      if (
-        preserveState &&
-        !options.editable &&
-        nextComponent === component &&
-        contentDocument === options.document &&
-        page === options.page &&
-        entityMetadata === options.entityMetadata &&
-        deviceMetadata === options.deviceMetadata &&
-        entityTranslations === options.entityTranslations &&
-        entityTranslationSource === options.entityTranslationSource
-      ) {
-        interaction3dInstance?.refreshHostStates?.()
-        return
-      }
-      ;(component = nextComponent),
-        (options.document = contentDocument),
-        (options.page = page),
-        hostElement.classList.toggle('is-background-hidden', component.properties?.backgroundVisible === false),
-        interaction3dInstance?.update(
-          component.properties || {},
-          undefined,
-          null,
-          component,
-          entityMetadata,
-          entityTranslations,
-          entityTranslationSource,
-          deviceMetadata,
-        ),
-        Object.assign(options, { entityMetadata, deviceMetadata, entityTranslations, entityTranslationSource }),
-        focusLayout.refresh()
-    })
   // 当前失败短码：屏上提示、编辑器欢迎层与客服工单都读它，而不是原始英文错误。
   let loadIssueCode = ''
   function describeLoadIssue() {
@@ -342,17 +344,17 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
     loadIssueCode = code
     const messageText = loadDiagnosticText(code) || '户型暂时无法载入，请稍候重试。'
     const errorElement = document.createElement('div')
-    ;(errorElement.className = 'i3d-access-pending is-load-error'),
-      (errorElement.textContent = messageText),
-      errorElement.setAttribute('role', 'status')
+    errorElement.className = 'i3d-access-pending is-load-error'
+    errorElement.textContent = messageText
+    errorElement.setAttribute('role', 'status')
     const retryButton = document.createElement('button')
-    ;(retryButton.type = 'button'),
-      (retryButton.className = 'i3d-load-retry'),
-      (retryButton.textContent = '重试此户型'),
-      (retryButton.onclick = (retryEvent: Event) => {
-        retryEvent.stopPropagation(), retryLoadIssue()
-      }),
-      errorElement.append(retryButton)
+    retryButton.type = 'button'
+    retryButton.className = 'i3d-load-retry'
+    retryButton.textContent = '重试此户型'
+    retryButton.onclick = (retryEvent: Event) => {
+      retryEvent.stopPropagation(), retryLoadIssue()
+    }
+    errorElement.append(retryButton)
     syncInteraction3dUiScale(hostElement)
     hostElement.replaceChildren(errorElement)
     hostElement.dataset.access = 'pending'
@@ -375,29 +377,29 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
   }
   function lockInteraction3d(lockCode = '3D-A02') {
     loadIssueCode = lockCode
-    focusLayout.setActive(false),
-      (operationCount += 1),
-      (isMounting = false),
-      (isMounted = false),
-      (isPresented = false),
-      editorViewsById.get(component.id) === interaction3dInstance && editorViewsById.delete(component.id),
-      isDisposed ||
-        emitEditorViewEvent(
-          component.id,
-          new Error(loadDiagnosticText(lockCode) || '3D 户型暂不可用，请检查授权或重新载入。'),
-        ),
-      interaction3dInstance?.(),
-      (interaction3dInstance = null),
-      styleLinkElement?.remove(),
-      (styleLinkElement = null),
-      hostElement.dataset.access !== 'locked' &&
-        hostElement.replaceChildren(
-          createInteraction3dCover({
-            lines: [loadDiagnosticText(lockCode) || '请移步商店购买3D交互包', '购买后请重启本项目'],
-          }),
-        ),
-      (hostElement.dataset.access = 'locked'),
-      hostElement.setAttribute('aria-busy', 'false')
+    focusLayout.setActive(false)
+    operationCount += 1
+    isMounting = false
+    isMounted = false
+    isPresented = false
+    editorViewsById.get(component.id) === interaction3dInstance && editorViewsById.delete(component.id)
+    isDisposed ||
+      emitEditorViewEvent(
+        component.id,
+        new Error(loadDiagnosticText(lockCode) || '3D 户型暂不可用，请检查授权或重新载入。'),
+      )
+    interaction3dInstance?.()
+    interaction3dInstance = null
+    styleLinkElement?.remove()
+    styleLinkElement = null
+    hostElement.dataset.access !== 'locked' &&
+      hostElement.replaceChildren(
+        createInteraction3dCover({
+          lines: [loadDiagnosticText(lockCode) || '请移步商店购买3D交互包', '购买后请重启本项目'],
+        }),
+      )
+    hostElement.dataset.access = 'locked'
+    hostElement.setAttribute('aria-busy', 'false')
   }
   const unsubscribeAccess = subscribeInteraction3dAccess(async (accessState: any) => {
     if (isDisposed) return
@@ -416,23 +418,24 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
         return
       }
       if (!isMounted) {
-        ;(operationCount += 1), (isMounting = false)
+        operationCount += 1
+        isMounting = false
         const pendingElement = document.createElement('div')
-        ;(pendingElement.className = 'i3d-access-pending'),
-          pendingElement.setAttribute('role', 'status'),
-          pendingElement.setAttribute('aria-label', accessState.message || '正在准备 3D 户型'),
-          (pendingElement.textContent = accessState.message || '正在准备 3D 户型…'),
-          syncInteraction3dUiScale(hostElement),
-          hostElement.replaceChildren(pendingElement)
+        pendingElement.className = 'i3d-access-pending'
+        pendingElement.setAttribute('role', 'status')
+        pendingElement.setAttribute('aria-label', accessState.message || '正在准备 3D 户型')
+        pendingElement.textContent = accessState.message || '正在准备 3D 户型…'
+        syncInteraction3dUiScale(hostElement)
+        hostElement.replaceChildren(pendingElement)
       }
       return
     }
     if (isMounted) {
       loadIssueCode = ''
-      interaction3dInstance?.setAuthorized(true),
-        (hostElement.dataset.access = 'allowed'),
-        hostElement.setAttribute('aria-busy', 'false'),
-        options.editable && emitEditorViewEvent(component.id)
+      interaction3dInstance?.setAuthorized(true)
+      hostElement.dataset.access = 'allowed'
+      hostElement.setAttribute('aria-busy', 'false')
+      options.editable && emitEditorViewEvent(component.id)
       return
     }
     if (isMounting) return
@@ -445,56 +448,58 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
       const runtimeModule = await loadInteraction3dRuntime()
       hostLoadTiming('i3d-runtime-loaded')
       if (isDisposed || operationToken !== operationCount || document.hidden) return
-      ;(styleLinkElement = document.createElement('link')),
-        (styleLinkElement.rel = 'stylesheet'),
-        (styleLinkElement.href = runtimeStyleHref(interaction3dRuntimeAttempt)),
-        (styleLinkElement.onload = () => {
-          styleLinkElement.isConnected && (hostElement.dataset.styleState = 'ready')
-        }),
-        (styleLinkElement.onerror = () => {
-          if (isDisposed || !styleLinkElement?.isConnected) return
-          ;(operationCount += 1), (isMounting = false), (isMounted = false)
-          const mountedInstance = interaction3dInstance
-          interaction3dInstance?.(),
-            (interaction3dInstance = null),
-            mountedInstance &&
-              editorViewsById.get(component.id) === mountedInstance &&
-              editorViewsById.delete(component.id),
-            (hostElement.dataset.styleState = 'error')
-          renderLoadError('3D-H01')
-        }),
-        hostElement.append(styleLinkElement)
+      styleLinkElement = document.createElement('link')
+      styleLinkElement.rel = 'stylesheet'
+      styleLinkElement.href = runtimeStyleHref(interaction3dRuntimeAttempt)
+      styleLinkElement.onload = () => {
+        styleLinkElement.isConnected && (hostElement.dataset.styleState = 'ready')
+      }
+      styleLinkElement.onerror = () => {
+        if (isDisposed || !styleLinkElement?.isConnected) return
+        ;(operationCount += 1), (isMounting = false), (isMounted = false)
+        const mountedInstance = interaction3dInstance
+        interaction3dInstance?.(),
+          (interaction3dInstance = null),
+          mountedInstance &&
+            editorViewsById.get(component.id) === mountedInstance &&
+            editorViewsById.delete(component.id),
+          (hostElement.dataset.styleState = 'error')
+        renderLoadError('3D-H01')
+      }
+      hostElement.append(styleLinkElement)
       // 编辑器/编辑工作区里用 <dialog open> 承载，供读屏与焦点语义；只读预览仍是普通 div。
       const isEditorMount = options.editable === true || options.editorWorkspace === true,
         mountElement = document.createElement(isEditorMount ? 'dialog' : 'div')
       isEditorMount &&
         (mountElement.setAttribute('open', ''),
         mountElement.setAttribute('role', 'region'),
-        mountElement.setAttribute('aria-label', '3D 交互户型')),
-        [...hostElement.childNodes].forEach((childNode) => {
-          childNode !== styleLinkElement && childNode.remove()
-        }),
-        hostElement.append(mountElement),
-        (isPresented = false),
-        (interaction3dInstance = runtimeModule.mountInteraction3d(mountElement, {
-          component: component,
-          context: options,
-          onPresented: () => {
-            ;(isPresented = true), focusLayout.refresh(), options.editable && emitEditorViewEvent(component.id)
-          },
-          onLoadError: (loadError: any) => {
-            options.editable && emitEditorViewEvent(component.id, loadError)
-          },
-          onFocusChange: (isFocused: any) => focusLayout.setActive(isFocused),
-        })),
-        interaction3dInstance.setPageVisible?.(isPageVisible),
-        options.editable && editorViewsById.set(component.id, interaction3dInstance),
-        (hostElement.dataset.access = 'allowed'),
-        hostElement.setAttribute('aria-busy', 'false'),
-        (isMounted = true)
+        mountElement.setAttribute('aria-label', '3D 交互户型'))
+      ;[...hostElement.childNodes].forEach((childNode) => {
+        childNode !== styleLinkElement && childNode.remove()
+      })
+      hostElement.append(mountElement)
+      isPresented = false
+      interaction3dInstance = runtimeModule.mountInteraction3d(mountElement, {
+        component: component,
+        context: options,
+        onPresented: () => {
+          ;(isPresented = true), focusLayout.refresh(), options.editable && emitEditorViewEvent(component.id)
+        },
+        onLoadError: (loadError: any) => {
+          options.editable && emitEditorViewEvent(component.id, loadError)
+        },
+        onFocusChange: (isFocused: any) => focusLayout.setActive(isFocused),
+      })
+      interaction3dInstance.setPageVisible?.(isPageVisible)
+      options.editable && editorViewsById.set(component.id, interaction3dInstance)
+      hostElement.dataset.access = 'allowed'
+      hostElement.setAttribute('aria-busy', 'false')
+      isMounted = true
+      isMounted = true
     } catch (runtimeLoadError: any) {
       if (!isDisposed && operationToken === operationCount) {
-        styleLinkElement?.remove(), (styleLinkElement = null)
+        styleLinkElement?.remove()
+        styleLinkElement = null
         renderLoadError('3D-H02', runtimeLoadError)
       }
     } finally {
@@ -529,14 +534,14 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
             projectId: options.document?.projectId || '',
           },
         }),
-      ),
-        (isDisposed = true),
-        unsubscribeAccess(),
-        document.removeEventListener('visibilitychange', retryWhenVisible),
-        window.removeEventListener('pageshow', retryWhenVisible),
-        window.removeEventListener('online', retryWhenVisible),
-        lockInteraction3d('3D 交互已停止。'),
-        focusLayout.dispose()
+      )
+      isDisposed = true
+      unsubscribeAccess()
+      document.removeEventListener('visibilitychange', retryWhenVisible)
+      window.removeEventListener('pageshow', retryWhenVisible)
+      window.removeEventListener('online', retryWhenVisible)
+      lockInteraction3d('3D 交互已停止。')
+      focusLayout.dispose()
     }),
     hostElement
   )

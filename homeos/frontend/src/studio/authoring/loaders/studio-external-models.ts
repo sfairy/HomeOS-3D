@@ -217,14 +217,14 @@ export function createExternalModelManager({
   function pumpLoadQueue() {
     for (; !isDisposed && activeLoadCount < effectiveConcurrentLimit && loadQueue.length; ) {
       const queuedLoadEntry = loadQueue.shift()
-      ;(activeLoadCount += 1),
-        notifyLoadStateChange(),
-        Promise.resolve()
-          .then(() => (isDisposed ? null : queuedLoadEntry.run()))
-          .then(queuedLoadEntry.resolve, queuedLoadEntry.reject)
-          .finally(() => {
-            ;(activeLoadCount -= 1), pumpLoadQueue(), notifyLoadStateChange()
-          })
+      activeLoadCount += 1
+      notifyLoadStateChange()
+      Promise.resolve()
+        .then(() => (isDisposed ? null : queuedLoadEntry.run()))
+        .then(queuedLoadEntry.resolve, queuedLoadEntry.reject)
+        .finally(() => {
+          ;(activeLoadCount -= 1), pumpLoadQueue(), notifyLoadStateChange()
+        })
     }
   }
   function enqueueLoadTask(loadTaskRunner: any, loadKey: string | null = null) {
@@ -236,9 +236,9 @@ export function createExternalModelManager({
             key: loadKey,
             resolve: resolveLoadTask,
             reject: rejectLoadTask,
-          }),
-            notifyLoadStateChange(),
-            pumpLoadQueue()
+          })
+          notifyLoadStateChange()
+          pumpLoadQueue()
         })
   }
   /**
@@ -384,12 +384,14 @@ export function createExternalModelManager({
   }
   function scheduleTimeout(onTimeoutElapsed: any, timeoutDelayMs: any) {
     const scheduledTimeoutHandle = setTimeout(() => {
-      activeTimeoutHandles.delete(scheduledTimeoutHandle), onTimeoutElapsed()
+      activeTimeoutHandles.delete(scheduledTimeoutHandle)
+      onTimeoutElapsed()
     }, timeoutDelayMs)
     return (activeTimeoutHandles.add(scheduledTimeoutHandle), scheduledTimeoutHandle)
   }
   function cancelScheduledTimeout(timeoutHandleToCancel: any) {
-    clearTimeout(timeoutHandleToCancel), activeTimeoutHandles.delete(timeoutHandleToCancel)
+    clearTimeout(timeoutHandleToCancel)
+    activeTimeoutHandles.delete(timeoutHandleToCancel)
   }
   function isPermanentAssetFailure(assetLoadError: any) {
     return Array.isArray(assetLoadError?.errors)
@@ -441,22 +443,22 @@ export function createExternalModelManager({
         retryAt: Date.now() + retryDelayForAttemptMs,
         timer: null as any,
       }
-    retryStateByItemType.set(failedItemTypeName, retryStateEntry),
-      !isPermanentFailure &&
-        attemptCount <= Math.max(0, maxAutomaticRetries) &&
-        ((retryStateEntry.timer = scheduleTimeout(() => {
-          ;(retryStateEntry.timer = null),
-            (retryStateEntry.retryAt = 0),
-            !isDisposed &&
-              isModelInUse(failedItemTypeName) &&
-              lifecycleTarget?.navigator?.onLine !== false &&
-              loadExternalItemModel(failedItemTypeName)
-        }, retryDelayForAttemptMs)),
-        retryStateEntry.timer.unref?.()),
-      reportLoadFailureOnce(failedItemTypeName, failureCause, {
-        permanent: isPermanentFailure,
-        alreadyReported: alreadyReportedPermanent,
-      })
+    retryStateByItemType.set(failedItemTypeName, retryStateEntry)
+    !isPermanentFailure &&
+      attemptCount <= Math.max(0, maxAutomaticRetries) &&
+      ((retryStateEntry.timer = scheduleTimeout(() => {
+        ;(retryStateEntry.timer = null),
+          (retryStateEntry.retryAt = 0),
+          !isDisposed &&
+            isModelInUse(failedItemTypeName) &&
+            lifecycleTarget?.navigator?.onLine !== false &&
+            loadExternalItemModel(failedItemTypeName)
+      }, retryDelayForAttemptMs)),
+      retryStateEntry.timer.unref?.())
+    reportLoadFailureOnce(failedItemTypeName, failureCause, {
+      permanent: isPermanentFailure,
+      alreadyReported: alreadyReportedPermanent,
+    })
   }
   function retryPendingModels() {
     if (!isDisposed) {
@@ -469,34 +471,35 @@ export function createExternalModelManager({
   }
   function disposeModelManager() {
     if (!isDisposed) {
-      ;(isDisposed = true),
-        assetLoader.dispose?.(),
-        furnitureBatchCache.dispose(),
-        lifecycleTarget?.removeEventListener?.('online', retryPendingModels),
-        lifecycleTarget?.removeEventListener?.('pagehide', disposeModelManager)
+      isDisposed = true
+      assetLoader.dispose?.()
+      furnitureBatchCache.dispose()
+      lifecycleTarget?.removeEventListener?.('online', retryPendingModels)
+      lifecycleTarget?.removeEventListener?.('pagehide', disposeModelManager)
       for (const timeoutHandleToClear of activeTimeoutHandles) clearTimeout(timeoutHandleToClear)
       activeTimeoutHandles.clear()
       for (const cancelResolver of pendingCancelResolvers) cancelResolver(null)
       pendingCancelResolvers.clear()
       for (const discardedQueueEntry of loadQueue.splice(0)) discardedQueueEntry.resolve(null)
-      activeItemTypes.clear(),
-        retryStateByItemType.clear(),
-        inflightLoadsByItemType.clear(),
-        restorePromisesByItemType.clear(),
-        restoreEligibleByItemType.clear()
+      activeItemTypes.clear()
+      retryStateByItemType.clear()
+      inflightLoadsByItemType.clear()
+      restorePromisesByItemType.clear()
+      restoreEligibleByItemType.clear()
       // 这两张 Map 才是真正持有 GPU 资源的地方：已准备的 GLTF 模板（几何 + 贴图）
       // 与按签名共享的调色板材质。只清「状态集合」不清它们 = 没释放任何东西，
       // 而且下次进入 studio 会拿到上一轮的模板（跨项目脏读）。
       for (const preparedTemplate of preparedTemplatesByItemType.values()) releaseModelAsset(preparedTemplate)
-      preparedTemplatesByItemType.clear(), preparedVariantByItemType.clear()
+      preparedTemplatesByItemType.clear()
+      preparedVariantByItemType.clear()
       for (const cachedMaterial of materialCacheBySignature.values()) cachedMaterial?.dispose?.()
       materialCacheBySignature.clear()
     }
   }
-  lifecycleTarget?.addEventListener?.('online', retryPendingModels),
-    lifecycleTarget?.addEventListener?.('pagehide', disposeModelManager, {
-      once: true,
-    })
+  lifecycleTarget?.addEventListener?.('online', retryPendingModels)
+  lifecycleTarget?.addEventListener?.('pagehide', disposeModelManager, {
+    once: true,
+  })
   function resolveModelTypeForItem(item: any): string {
     // 用户装饰不查静态清单：按 assetId 现注册一条 `model:<hex>` 描述符。
     // 放在最前是因为它的 `type` 是 `user-decoration`，掉进下面的静态分支只会拿到空模型。
@@ -624,8 +627,8 @@ export function createExternalModelManager({
         if (!carMesh.isMesh) return
         const originalGeometry = carMesh.geometry
         smoothedGeometryByOriginal.has(originalGeometry) ||
-          smoothedGeometryByOriginal.set(originalGeometry, smoothCarSurfaceNormals(threeNamespace, originalGeometry)),
-          (carMesh.geometry = smoothedGeometryByOriginal.get(originalGeometry))
+          smoothedGeometryByOriginal.set(originalGeometry, smoothCarSurfaceNormals(threeNamespace, originalGeometry))
+        carMesh.geometry = smoothedGeometryByOriginal.get(originalGeometry)
       })
       for (const [cachedGeometry, smoothedGeometry] of smoothedGeometryByOriginal)
         cachedGeometry !== smoothedGeometry && cachedGeometry.dispose()
@@ -633,8 +636,8 @@ export function createExternalModelManager({
     loadedItemType === 'bed' &&
       templateScene.traverse((bedMesh: any) => {
         bedMesh.isMesh && (bedMesh.geometry = insetBedBaseGeometry(bedMesh.geometry))
-      }),
-      templateScene.updateMatrixWorld(true)
+      })
+    templateScene.updateMatrixWorld(true)
     // 取尺寸优先用模型里烘焙的 `homeosPlacementBounds`（省一次整树遍历、结果确定）；
     // 没烘焙 / 烘焙不可信时回退几何体自算。
     const modelSize = (
@@ -737,9 +740,9 @@ export function createExternalModelManager({
           notifyLoadStateChange())
       }
     })
-    pendingCancelResolvers.add(settleInFlightLoad),
-      inflightLoadsByItemType.set(modelItemType, inFlightLoadPromise),
-      activeItemTypes.add(modelItemType)
+    pendingCancelResolvers.add(settleInFlightLoad)
+    inflightLoadsByItemType.set(modelItemType, inFlightLoadPromise)
+    activeItemTypes.add(modelItemType)
     const hardTimeoutHandle = scheduleTimeout(() => settleInFlightLoad(null), effectiveLoadTimeoutMs)
     return (
       notifyLoadStateChange(),
@@ -755,27 +758,27 @@ export function createExternalModelManager({
             startQueuedLoad().then(resolveOuterLoad, rejectOuterLoad)
           }
         }
-        ;(restoreTimeoutHandle = scheduleTimeout(completeLoad, preparedRestoreTimeoutMs)),
-          restorePromise.then((preparedTemplateResult: any) => {
-            if (isLoadSettled) {
-              preparedTemplateResult &&
-                preparedTemplatesByItemType.get(modelItemType) !== preparedTemplateResult &&
-                releaseModelAsset(preparedTemplateResult)
-              return
+        restoreTimeoutHandle = scheduleTimeout(completeLoad, preparedRestoreTimeoutMs)
+        restorePromise.then((preparedTemplateResult: any) => {
+          if (isLoadSettled) {
+            preparedTemplateResult &&
+              preparedTemplatesByItemType.get(modelItemType) !== preparedTemplateResult &&
+              releaseModelAsset(preparedTemplateResult)
+            return
+          }
+          if ((cancelScheduledTimeout(restoreTimeoutHandle), preparedTemplateResult)) {
+            ;(isLoadSettled = true), restoreEligibleByItemType.set(modelItemType, false)
+            try {
+              resolveOuterLoad(
+                applyLoadedTemplate(modelItemType, {
+                  preparedTemplate: preparedTemplateResult,
+                }),
+              )
+            } catch (preparedApplyError: any) {
+              releaseModelAsset(preparedTemplateResult), rejectOuterLoad(preparedApplyError)
             }
-            if ((cancelScheduledTimeout(restoreTimeoutHandle), preparedTemplateResult)) {
-              ;(isLoadSettled = true), restoreEligibleByItemType.set(modelItemType, false)
-              try {
-                resolveOuterLoad(
-                  applyLoadedTemplate(modelItemType, {
-                    preparedTemplate: preparedTemplateResult,
-                  }),
-                )
-              } catch (preparedApplyError: any) {
-                releaseModelAsset(preparedTemplateResult), rejectOuterLoad(preparedApplyError)
-              }
-            } else completeLoad()
-          }, completeLoad)
+          } else completeLoad()
+        }, completeLoad)
       })
         .catch((loadAttemptError) => (isDisposed || recordLoadFailure(modelItemType, loadAttemptError), null))
         .then(settleInFlightLoad)
@@ -890,35 +893,33 @@ export function createExternalModelManager({
       (warmPalette = {
         ...warmPalette,
         wood: warmPalette.cabinetWood ?? warmPalette.wood,
-      }),
-      warmPalette.warmWood &&
-        (['sofa', 'bed', 'chair', 'rug', 'curtain_left', 'curtain_right', 'curtain_split'].includes(
-          furnitureItemType,
-        ) ||
-          (warmPalette = {
-            ...warmPalette,
-            furnitureSoft: warmPalette.furnitureLight,
-          }),
-        [
-          'cabinet',
-          'wallcabinet',
-          'shoecabinet',
-          'sideboard',
-          'bookcase',
-          'shelf',
-          'nightstand',
-          'tvstand',
-          'kitchenbase',
-          'desk',
-          'vanity',
-          'glasscabinet',
-        ].includes(furnitureItemType) &&
-          (warmPalette = {
-            ...warmPalette,
-            furniture: warmPalette.wood,
-            furnitureSoft: warmPalette.wood,
-            furnitureDark: warmPalette.wood,
-          }))
+      })
+    warmPalette.warmWood &&
+      (['sofa', 'bed', 'chair', 'rug', 'curtain_left', 'curtain_right', 'curtain_split'].includes(furnitureItemType) ||
+        (warmPalette = {
+          ...warmPalette,
+          furnitureSoft: warmPalette.furnitureLight,
+        }),
+      [
+        'cabinet',
+        'wallcabinet',
+        'shoecabinet',
+        'sideboard',
+        'bookcase',
+        'shelf',
+        'nightstand',
+        'tvstand',
+        'kitchenbase',
+        'desk',
+        'vanity',
+        'glasscabinet',
+      ].includes(furnitureItemType) &&
+        (warmPalette = {
+          ...warmPalette,
+          furniture: warmPalette.wood,
+          furnitureSoft: warmPalette.wood,
+          furnitureDark: warmPalette.wood,
+        }))
     const materialName = canonicalExternalMaterialName(meshMaterial?.name, furnitureItemType)
     if (furnitureItemType === 'shower' && warmPalette.showerMetal !== undefined)
       return createPaletteMaterial(meshMaterial, warmPalette.showerMetal, {
@@ -1085,48 +1086,47 @@ export function createExternalModelManager({
       furnitureItemType === 'bed' &&
         (resolvedMaterialColor = ['1', '3'].includes(warmWoodMaterialIndex)
           ? warmPalette.furnitureLight
-          : warmPalette.wood),
-        furnitureItemType === 'sofa' &&
-          (resolvedMaterialColor = materialName.includes('cushion')
-            ? (warmPalette.sofaFabric ??
-              (warmPalette.warmWood ? warmPalette.furnitureLight : warmPalette.furnitureSoft))
-            : warmPalette.wood),
-        furnitureItemType === 'cabinet' &&
-          (resolvedMaterialColor = warmWoodMaterialIndex === '2' ? 5462356 : warmPalette.wood),
-        furnitureItemType === 'nightstand' &&
-          (resolvedMaterialColor = warmWoodMaterialIndex === '2' ? 5462356 : warmPalette.wood),
-        ['table', 'rounddiningtable', 'rounddiningtable_turntable'].includes(furnitureItemType) &&
-          (resolvedMaterialColor = ['0', '3'].includes(warmWoodMaterialIndex)
-            ? warmPalette.wood
-            : warmPalette.furnitureLight),
-        furnitureItemType === 'tvstand' && (resolvedMaterialColor = warmPalette.wood),
-        furnitureItemType === 'sideboard' && (resolvedMaterialColor = warmPalette.wood),
-        furnitureItemType === 'bookcase' &&
-          Number(warmWoodMaterialIndex) >= 11 &&
-          (resolvedMaterialColor = [warmPalette.joineryAccent, warmPalette.decorAccent, warmPalette.furnitureLight][
-            Number(warmWoodMaterialIndex) % 3
-          ]),
-        furnitureItemType === 'plant' &&
-          (resolvedMaterialColor = materialName.includes('foliagesoft')
-            ? 9877369
-            : materialName.includes('foliage')
-              ? warmPalette.leafColor
-              : materialName.endsWith('-soft')
-                ? warmPalette.decorAccent
-                : warmPalette.furnitureDark),
-        furnitureItemType === 'rug' &&
-          (resolvedMaterialColor = materialName.endsWith('-soft')
-            ? warmPalette.furnitureLight
-            : warmPalette.joineryAccent),
-        furnitureItemType.startsWith('curtain_') &&
-          (resolvedMaterialColor = ['2', '3', '5', '1'].includes(warmWoodMaterialIndex)
-            ? 16776696
-            : warmPalette.furnitureDark),
-        furnitureItemType === 'chair' &&
-          (resolvedMaterialColor =
-            warmWoodMaterialIndex === '0' ? (warmPalette.chairFabric ?? warmPalette.furnitureSoft) : warmPalette.wood),
-        ['toilet', 'squattoilet', 'urinal', 'bathtub', 'basin'].includes(furnitureItemType) &&
-          (resolvedMaterialColor = warmPalette.applianceSoft)
+          : warmPalette.wood)
+      furnitureItemType === 'sofa' &&
+        (resolvedMaterialColor = materialName.includes('cushion')
+          ? (warmPalette.sofaFabric ?? (warmPalette.warmWood ? warmPalette.furnitureLight : warmPalette.furnitureSoft))
+          : warmPalette.wood)
+      furnitureItemType === 'cabinet' &&
+        (resolvedMaterialColor = warmWoodMaterialIndex === '2' ? 5462356 : warmPalette.wood)
+      furnitureItemType === 'nightstand' &&
+        (resolvedMaterialColor = warmWoodMaterialIndex === '2' ? 5462356 : warmPalette.wood)
+      ;['table', 'rounddiningtable', 'rounddiningtable_turntable'].includes(furnitureItemType) &&
+        (resolvedMaterialColor = ['0', '3'].includes(warmWoodMaterialIndex)
+          ? warmPalette.wood
+          : warmPalette.furnitureLight)
+      furnitureItemType === 'tvstand' && (resolvedMaterialColor = warmPalette.wood)
+      furnitureItemType === 'sideboard' && (resolvedMaterialColor = warmPalette.wood)
+      furnitureItemType === 'bookcase' &&
+        Number(warmWoodMaterialIndex) >= 11 &&
+        (resolvedMaterialColor = [warmPalette.joineryAccent, warmPalette.decorAccent, warmPalette.furnitureLight][
+          Number(warmWoodMaterialIndex) % 3
+        ])
+      furnitureItemType === 'plant' &&
+        (resolvedMaterialColor = materialName.includes('foliagesoft')
+          ? 9877369
+          : materialName.includes('foliage')
+            ? warmPalette.leafColor
+            : materialName.endsWith('-soft')
+              ? warmPalette.decorAccent
+              : warmPalette.furnitureDark)
+      furnitureItemType === 'rug' &&
+        (resolvedMaterialColor = materialName.endsWith('-soft')
+          ? warmPalette.furnitureLight
+          : warmPalette.joineryAccent)
+      furnitureItemType.startsWith('curtain_') &&
+        (resolvedMaterialColor = ['2', '3', '5', '1'].includes(warmWoodMaterialIndex)
+          ? 16776696
+          : warmPalette.furnitureDark)
+      furnitureItemType === 'chair' &&
+        (resolvedMaterialColor =
+          warmWoodMaterialIndex === '0' ? (warmPalette.chairFabric ?? warmPalette.furnitureSoft) : warmPalette.wood)
+      ;['toilet', 'squattoilet', 'urinal', 'bathtub', 'basin'].includes(furnitureItemType) &&
+        (resolvedMaterialColor = warmPalette.applianceSoft)
     }
     let isCountertopMaterial = false,
       isMetalFinish = false
@@ -1145,20 +1145,20 @@ export function createExternalModelManager({
         isCountertopMaterial =
           materialName.endsWith('-soft') || (!materialName.includes('ha-tvstand-') && tvstandMaterialLuminance >= 0.3)
       }
-      ;['kitchensink', 'kitchencooktop'].includes(furnitureItemType) && (resolvedMaterialColor = warmPalette.wood),
-        furnitureItemType === 'kitchensink' &&
-          ['3', '4', '5', '6'].includes(warmCabinetMaterialIndex) &&
-          ((resolvedMaterialColor = ['3', '4'].includes(warmCabinetMaterialIndex) ? 10200481 : 11450548),
-          (isMetalFinish = true)),
-        furnitureItemType === 'kitchencooktop' &&
-          ['3', '6', '7'].includes(warmCabinetMaterialIndex) &&
-          (resolvedMaterialColor = 4212549),
-        ((furnitureItemType === 'kitchenbase' && warmCabinetMaterialIndex === '4') ||
-          (furnitureItemType === 'kitchensink' && warmCabinetMaterialIndex === '8') ||
-          (furnitureItemType === 'kitchencooktop' && warmCabinetMaterialIndex === '5')) &&
-          (resolvedMaterialColor = 7830384),
-        furnitureItemType === 'cabinet' && warmCabinetMaterialIndex === '1' && (resolvedMaterialColor = 9794135),
-        isCountertopMaterial && (resolvedMaterialColor = warmPalette.countertop ?? 16117989)
+      ;['kitchensink', 'kitchencooktop'].includes(furnitureItemType) && (resolvedMaterialColor = warmPalette.wood)
+      furnitureItemType === 'kitchensink' &&
+        ['3', '4', '5', '6'].includes(warmCabinetMaterialIndex) &&
+        ((resolvedMaterialColor = ['3', '4'].includes(warmCabinetMaterialIndex) ? 10200481 : 11450548),
+        (isMetalFinish = true))
+      furnitureItemType === 'kitchencooktop' &&
+        ['3', '6', '7'].includes(warmCabinetMaterialIndex) &&
+        (resolvedMaterialColor = 4212549)
+      ;((furnitureItemType === 'kitchenbase' && warmCabinetMaterialIndex === '4') ||
+        (furnitureItemType === 'kitchensink' && warmCabinetMaterialIndex === '8') ||
+        (furnitureItemType === 'kitchencooktop' && warmCabinetMaterialIndex === '5')) &&
+        (resolvedMaterialColor = 7830384)
+      furnitureItemType === 'cabinet' && warmCabinetMaterialIndex === '1' && (resolvedMaterialColor = 9794135)
+      isCountertopMaterial && (resolvedMaterialColor = warmPalette.countertop ?? 16117989)
     }
     const usePolygonOffset = furnitureItemType === 'rug' && materialName.endsWith('-soft'),
       isTransparentFinish =
@@ -1736,7 +1736,8 @@ export function createExternalModelManager({
       maxY = -Infinity
     for (const measuredVertexIndex of vertexIndexIterable) {
       const vertexY = geometryAttribute.getY(measuredVertexIndex)
-      ;(minY = Math.min(minY, vertexY)), (maxY = Math.max(maxY, vertexY))
+      minY = Math.min(minY, vertexY)
+      maxY = Math.max(maxY, vertexY)
     }
     return {
       min: minY,
@@ -1769,8 +1770,8 @@ export function createExternalModelManager({
         y: sourcePositionAttribute.getY(vertexLoopIndex),
         z: sourcePositionAttribute.getZ(vertexLoopIndex),
       }
-      vertexPosition.y <= midY && (!lowerVertex || vertexPosition.z > lowerVertex.z) && (lowerVertex = vertexPosition),
-        vertexPosition.y > midY && (!upperVertex || vertexPosition.z > upperVertex.z) && (upperVertex = vertexPosition)
+      vertexPosition.y <= midY && (!lowerVertex || vertexPosition.z > lowerVertex.z) && (lowerVertex = vertexPosition)
+      vertexPosition.y > midY && (!upperVertex || vertexPosition.z > upperVertex.z) && (upperVertex = vertexPosition)
     }
     if (!lowerVertex || !upperVertex || upperVertex.y - lowerVertex.y < 0.001) return screenGeometry
     const screenHeight = upperVertex.y - lowerVertex.y,
@@ -1781,7 +1782,8 @@ export function createExternalModelManager({
       maxZ = -Infinity
     for (const zVertexIndex of screenVertexIndices) {
       const vertexZ = screenPositionAttribute.getZ(zVertexIndex)
-      ;(minZ = Math.min(minZ, vertexZ)), (maxZ = Math.max(maxZ, vertexZ))
+      minZ = Math.min(minZ, vertexZ)
+      maxZ = Math.max(maxZ, vertexZ)
     }
     const zRange = Math.max(maxZ - minZ, 0.001),
       zInset = Math.min(zRange, screenHeight * 0.022),
@@ -1795,8 +1797,8 @@ export function createExternalModelManager({
         alignedZ =
           lowerVertex.z + ((alignedY - lowerVertex.y) / screenHeight) * (upperVertex.z - lowerVertex.z) + zOffset,
         zRatio = (screenPositionAttribute.getZ(alignVertexIndex) - minZ) / zRange
-      alignedPositionAttribute.setY(alignVertexIndex, alignedY),
-        alignedPositionAttribute.setZ(alignVertexIndex, alignedZ - zInset * (1 - zRatio))
+      alignedPositionAttribute.setY(alignVertexIndex, alignedY)
+      alignedPositionAttribute.setZ(alignVertexIndex, alignedZ - zInset * (1 - zRatio))
     }
     return (
       (alignedPositionAttribute.needsUpdate = true),
@@ -2188,7 +2190,8 @@ export function createExternalModelManager({
     styleRecipe.opacity !== undefined && (resolvedMaterial.opacity = styleRecipe.opacity)
     styleRecipe.depthWrite !== undefined && (resolvedMaterial.depthWrite = styleRecipe.depthWrite)
     if (styleRecipe.flatShading !== undefined && resolvedMaterial.flatShading !== styleRecipe.flatShading) {
-      ;(resolvedMaterial.flatShading = styleRecipe.flatShading), (resolvedMaterial.needsUpdate = true)
+      resolvedMaterial.flatShading = styleRecipe.flatShading
+      resolvedMaterial.needsUpdate = true
     }
     styleRecipe.fabricLike && resolvedMaterial.userData && (resolvedMaterial.userData.warmDiningFabric = true)
 
@@ -2256,15 +2259,15 @@ export function createExternalModelManager({
       palette.warmWood && itemType === 'stairs')
     ) {
       const isFloorTreadMaterial = /(?:material-1|-soft)$/.test(sourceMaterial.name || '')
-      resolvedMaterial.color?.set?.(isFloorTreadMaterial ? palette.floor : palette.floorEdge),
-        resolvedMaterial.emissive?.copy?.(resolvedMaterial.color),
-        (resolvedMaterial.metalness = 0),
-        isFloorTreadMaterial &&
-          (decorateWarmFloor(resolvedMaterial, palette), (resolvedMaterial.userData.warmFloorTread = true))
+      resolvedMaterial.color?.set?.(isFloorTreadMaterial ? palette.floor : palette.floorEdge)
+      resolvedMaterial.emissive?.copy?.(resolvedMaterial.color)
+      resolvedMaterial.metalness = 0
+      isFloorTreadMaterial &&
+        (decorateWarmFloor(resolvedMaterial, palette), (resolvedMaterial.userData.warmFloorTread = true))
     }
-    resolvedMaterial.userData?.warmFloorTread && (resolvedMaterial.emissiveIntensity = 0.075),
-      resolvedMaterial.userData?.warmDiningMaterial &&
-        (resolvedMaterial.emissiveIntensity = resolvedMaterial.userData.warmDiningFabric ? 0.1 : 0.05)
+    resolvedMaterial.userData?.warmFloorTread && (resolvedMaterial.emissiveIntensity = 0.075)
+    resolvedMaterial.userData?.warmDiningMaterial &&
+      (resolvedMaterial.emissiveIntensity = resolvedMaterial.userData.warmDiningFabric ? 0.1 : 0.05)
     const cabinetDoorMaterialIndex = (
         {
           sideboard: '3',
@@ -2295,7 +2298,7 @@ export function createExternalModelManager({
             : ['sideboard', 'shoecabinet', 'wallcabinet'].includes(itemType)
               ? new threeNamespace.Color(palette.woodDark ?? palette.furnitureDark)
               : null
-      ;(resolvedMaterial.onBeforeCompile = (shaderProgram: any) => {
+      resolvedMaterial.onBeforeCompile = (shaderProgram: any) => {
         ;(shaderProgram.vertexShader = shaderProgram.vertexShader
           .replace('#include <common>', '#include <common>\nvarying float warmDoorFace;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nwarmDoorFace = abs(normal.z);')),
@@ -2322,16 +2325,14 @@ export function createExternalModelManager({
                   '#include <color_fragment>',
                   '#include <color_fragment>\ndiffuseColor.rgb *= mix(0.70, 1.0, smoothstep(0.45, 0.85, warmDoorFace));',
                 ))
-      }),
-        (resolvedMaterial.customProgramCacheKey = () =>
-          doorEdgeColor
-            ? 'warm-cabinet-door-returns-v2-' + doorEdgeColor.getHexString()
-            : 'warm-cabinet-door-returns-v1'),
-        doorEdgeColor && (resolvedMaterial.userData.warmCabinetDoorReturns = true)
+      }
+      resolvedMaterial.customProgramCacheKey = () =>
+        doorEdgeColor ? 'warm-cabinet-door-returns-v2-' + doorEdgeColor.getHexString() : 'warm-cabinet-door-returns-v1'
+      doorEdgeColor && (resolvedMaterial.userData.warmCabinetDoorReturns = true)
     }
     if (palette.warmWood && itemType === 'shoecabinet' && /material-3$/.test(sourceMaterial.name || '')) {
       const shoeTopColor = new threeNamespace.Color(palette.countertop)
-      ;(resolvedMaterial.onBeforeCompile = (shoeShaderProgram: any) => {
+      resolvedMaterial.onBeforeCompile = (shoeShaderProgram: any) => {
         ;(shoeShaderProgram.uniforms.warmShoeTopColor = {
           value: shoeTopColor,
         }),
@@ -2351,8 +2352,8 @@ export function createExternalModelManager({
               '#include <emissivemap_fragment>',
               '#include <emissivemap_fragment>\ntotalEmissiveRadiance = mix(totalEmissiveRadiance, warmShoeTopColor * 0.065, warmShoeTop);',
             ))
-      }),
-        (resolvedMaterial.customProgramCacheKey = () => 'warm-shoe-countertop-v1-' + shoeTopColor.getHexString())
+      }
+      resolvedMaterial.customProgramCacheKey = () => 'warm-shoe-countertop-v1-' + shoeTopColor.getHexString()
     }
     /**
      * 床品「搭毯」支料：按角色判定，不认死 `material-1`。
@@ -2366,26 +2367,26 @@ export function createExternalModelManager({
       (bedRunnerSlot.role === 'fabric' || bedRunnerSlot.role === 'upholstery' || bedRunnerSlot.slot === 1)
     ) {
       const bedRunnerColor = new threeNamespace.Color(palette.runnerColor ?? palette.furnitureSoft)
-      ;(resolvedMaterial.roughness = 0.94),
-        (resolvedMaterial.onBeforeCompile = (bedShaderProgram: any) => {
-          ;(bedShaderProgram.uniforms.warmBedRunner = {
-            value: bedRunnerColor,
-          }),
-            (bedShaderProgram.vertexShader = bedShaderProgram.vertexShader
-              .replace('#include <common>', '#include <common>\nvarying float warmBedZ;')
-              .replace('#include <begin_vertex>', '#include <begin_vertex>\nwarmBedZ = position.z;')),
-            (bedShaderProgram.fragmentShader = bedShaderProgram.fragmentShader
-              .replace('#include <common>', '#include <common>\nvarying float warmBedZ;\nuniform vec3 warmBedRunner;')
-              .replace(
-                '#include <color_fragment>',
-                '#include <color_fragment>\nfloat warmRunner = smoothstep(0.40, 0.415, warmBedZ) * (1.0 - smoothstep(0.86, 0.875, warmBedZ));\ndiffuseColor.rgb = mix(diffuseColor.rgb, warmBedRunner, warmRunner);',
-              )
-              .replace(
-                '#include <emissivemap_fragment>',
-                '#include <emissivemap_fragment>\ntotalEmissiveRadiance = mix(totalEmissiveRadiance, warmBedRunner * 0.12, warmRunner);',
-              ))
+      resolvedMaterial.roughness = 0.94
+      resolvedMaterial.onBeforeCompile = (bedShaderProgram: any) => {
+        ;(bedShaderProgram.uniforms.warmBedRunner = {
+          value: bedRunnerColor,
         }),
-        (resolvedMaterial.customProgramCacheKey = () => 'warm-bed-runner-v1-' + bedRunnerColor.getHexString())
+          (bedShaderProgram.vertexShader = bedShaderProgram.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying float warmBedZ;')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\nwarmBedZ = position.z;')),
+          (bedShaderProgram.fragmentShader = bedShaderProgram.fragmentShader
+            .replace('#include <common>', '#include <common>\nvarying float warmBedZ;\nuniform vec3 warmBedRunner;')
+            .replace(
+              '#include <color_fragment>',
+              '#include <color_fragment>\nfloat warmRunner = smoothstep(0.40, 0.415, warmBedZ) * (1.0 - smoothstep(0.86, 0.875, warmBedZ));\ndiffuseColor.rgb = mix(diffuseColor.rgb, warmBedRunner, warmRunner);',
+            )
+            .replace(
+              '#include <emissivemap_fragment>',
+              '#include <emissivemap_fragment>\ntotalEmissiveRadiance = mix(totalEmissiveRadiance, warmBedRunner * 0.12, warmRunner);',
+            ))
+      }
+      resolvedMaterial.customProgramCacheKey = () => 'warm-bed-runner-v1-' + bedRunnerColor.getHexString()
     }
     itemType === 'smallcar' &&
       (palette.warmWood &&
@@ -2400,28 +2401,28 @@ export function createExternalModelManager({
         // 合批会把平移烘进 `position`，此时 shader 按 `vHbCarHeight` 分档的高光带
         // 会与首次加载不一致。合批路径统一标记为不可信，取固定值保证两次渲染一致。
         heightTrusted: resolvedMaterial.userData?.hbCarBatched !== true,
-      })),
-      ((itemType === 'glasscabinet' && /^glasscabinet-material-(0|10)$/.test(sourceMaterial.name)) ||
-        (itemType === 'bookcase' && /^bookcase-material-(0|7)$/.test(sourceMaterial.name))) &&
-        (resolvedMaterial.color?.set?.(palette.warmWood ? (palette.cabinetWood ?? palette.wood) : palette.furniture),
-        (resolvedMaterial.transparent = false),
-        (resolvedMaterial.opacity = 1),
-        (resolvedMaterial.depthWrite = true),
-        (resolvedMaterial.depthTest = true)),
-      ['suv', 'scooter'].includes(itemType) &&
-        applyVehicleFinish(threeNamespace, resolvedMaterial, sourceMaterial, palette),
-      itemType === 'steelstairs' &&
-        ((resolvedMaterial.metalness = 0),
-        (resolvedMaterial.roughness = 0.9),
-        (resolvedMaterial.envMap = null),
-        (resolvedMaterial.envMapIntensity = 0)),
-      itemType === 'steelstairs' &&
-        partKey === 'handrail' &&
-        (resolvedMaterial.color?.set?.(palette.furnitureDark),
-        resolvedMaterial.emissive?.copy?.(resolvedMaterial.color),
-        (resolvedMaterial.onBeforeCompile = threeNamespace.Material.prototype.onBeforeCompile),
-        (resolvedMaterial.customProgramCacheKey = threeNamespace.Material.prototype.customProgramCacheKey),
-        delete resolvedMaterial.userData.warmFloorTread)
+      }))
+    ;((itemType === 'glasscabinet' && /^glasscabinet-material-(0|10)$/.test(sourceMaterial.name)) ||
+      (itemType === 'bookcase' && /^bookcase-material-(0|7)$/.test(sourceMaterial.name))) &&
+      (resolvedMaterial.color?.set?.(palette.warmWood ? (palette.cabinetWood ?? palette.wood) : palette.furniture),
+      (resolvedMaterial.transparent = false),
+      (resolvedMaterial.opacity = 1),
+      (resolvedMaterial.depthWrite = true),
+      (resolvedMaterial.depthTest = true))
+    ;['suv', 'scooter'].includes(itemType) &&
+      applyVehicleFinish(threeNamespace, resolvedMaterial, sourceMaterial, palette)
+    itemType === 'steelstairs' &&
+      ((resolvedMaterial.metalness = 0),
+      (resolvedMaterial.roughness = 0.9),
+      (resolvedMaterial.envMap = null),
+      (resolvedMaterial.envMapIntensity = 0))
+    itemType === 'steelstairs' &&
+      partKey === 'handrail' &&
+      (resolvedMaterial.color?.set?.(palette.furnitureDark),
+      resolvedMaterial.emissive?.copy?.(resolvedMaterial.color),
+      (resolvedMaterial.onBeforeCompile = threeNamespace.Material.prototype.onBeforeCompile),
+      (resolvedMaterial.customProgramCacheKey = threeNamespace.Material.prototype.customProgramCacheKey),
+      delete resolvedMaterial.userData.warmFloorTread)
 
     /**
      * 材质叠加顺序（从「通用」到「具体」，后写的覆盖先写的）：
@@ -2461,7 +2462,8 @@ export function createExternalModelManager({
     const resolvedSignature =
       materialSignature(resolvedMaterial) + '|theme:' + materialThemeController().contentSignature()
     if (materialCacheBySignature.has(resolvedSignature)) {
-      ;(materialReuseCount += 1), resolvedMaterial !== sourceMaterial && resolvedMaterial.dispose?.()
+      materialReuseCount += 1
+      resolvedMaterial !== sourceMaterial && resolvedMaterial.dispose?.()
       const cachedSharedMaterial = materialCacheBySignature.get(resolvedSignature)
       return (
         variantCacheByStyle.set(variantCacheKey, {
@@ -2536,13 +2538,13 @@ export function createExternalModelManager({
     ;(modelType === 'ceiling-fan' || modelType === 'exhaust-fan') &&
       modelClone.traverse((fanNode: any) => {
         if (fanNode.userData?.fanPart !== 'rotor' && fanNode.name !== 'ceiling-fan-rotor') return
-        ;(fanNode.userData.fanPart = 'rotor'),
-          fanNode.updateMatrix(),
-          (fanNode.userData.contactShadowRestMatrix = fanNode.matrix.toArray()),
-          fanNode.traverse((fanPartNode: any) => {
-            fanPartNode.userData ||= {}
-            fanPartNode.userData.interactionDynamicPart = true
-          })
+        fanNode.userData.fanPart = 'rotor'
+        fanNode.updateMatrix()
+        fanNode.userData.contactShadowRestMatrix = fanNode.matrix.toArray()
+        fanNode.traverse((fanPartNode: any) => {
+          fanPartNode.userData ||= {}
+          fanPartNode.userData.interactionDynamicPart = true
+        })
       })
     let screenReference: any = null
     modelType === 'laptop' &&
@@ -2559,130 +2561,127 @@ export function createExternalModelManager({
             geometry: laptopMesh.geometry,
             materialIndex: Array.isArray(laptopMesh.material) ? screenMaterialIndexInMesh : null,
           })
-      }),
-      modelClone.traverse((modelMesh: any) => {
-        if (!modelMesh.isMesh) return
-        const meshMaterials = Array.isArray(modelMesh.material) ? modelMesh.material : [modelMesh.material]
-        if (
-          ((modelMesh.userData.externalModelSharedGeometry = true),
-          (modelMesh.userData.externalModelSharedTextures = true),
-          PILLAR_MODEL_ITEM_TYPES.has(modelType) && (modelMesh.userData.reflectionRole = 'wall'),
-          isHiddenApplianceGuideMesh(modelType, meshMaterials))
-        ) {
-          ;(modelMesh.visible = false),
-            (modelMesh.userData.hiddenApplianceGuide = true),
-            (modelMesh.userData.externalModelSharedMaterial = true)
-          return
-        }
-        if (modelType === 'plant' && addOptions.warmWood) {
-          const leafMaterialKey =
-            'warm-leaves:' +
-            meshMaterials
-              .map((leafMaterialEntry: any) => (/foliage/i.test(leafMaterialEntry?.name || '') ? 1 : 0))
-              .join(',')
-          modelMesh.geometry = getCachedGeometryVariant(loadedModel, modelMesh.geometry, leafMaterialKey, () =>
-            enlargeWarmLeaves(modelMesh.geometry, meshMaterials),
-          )
-        }
-        if (curtainPart) {
-          const curtainMaterialNumber = Number(/material-(\d+)$/.exec(meshMaterials[0]?.name || '')?.[1])
-          modelMesh.userData.curtainPart =
-            curtainMaterialNumber === 0
-              ? 'rod'
-              : curtainMaterialNumber === (curtainPart === 'split' ? 1 : 3)
-                ? 'cap'
-                : (curtainPart === 'split' ? [2, 3] : [4, 5]).includes(curtainMaterialNumber)
-                  ? 'cloth'
-                  : 'band'
-          // 帘布：局部坐标采样；纱帘（sheer）由函数内部跳过，别把半透明纱换成实心亚麻。
-          modelMesh.userData.curtainPart === 'cloth' &&
-            applyNaturalWoodCurtainCloth(modelMesh, targetSize?.curtainFabric)
-        }
-        const panelMaterialIndex = meshMaterials.findIndex(
-          (panelMaterialEntry: any) =>
-            (panelMaterialEntry?.name || '').toLowerCase().match(/material-(\d+)/)?.[1] === '2',
+      })
+    modelClone.traverse((modelMesh: any) => {
+      if (!modelMesh.isMesh) return
+      const meshMaterials = Array.isArray(modelMesh.material) ? modelMesh.material : [modelMesh.material]
+      if (
+        ((modelMesh.userData.externalModelSharedGeometry = true),
+        (modelMesh.userData.externalModelSharedTextures = true),
+        PILLAR_MODEL_ITEM_TYPES.has(modelType) && (modelMesh.userData.reflectionRole = 'wall'),
+        isHiddenApplianceGuideMesh(modelType, meshMaterials))
+      ) {
+        ;(modelMesh.visible = false),
+          (modelMesh.userData.hiddenApplianceGuide = true),
+          (modelMesh.userData.externalModelSharedMaterial = true)
+        return
+      }
+      if (modelType === 'plant' && addOptions.warmWood) {
+        const leafMaterialKey =
+          'warm-leaves:' +
+          meshMaterials
+            .map((leafMaterialEntry: any) => (/foliage/i.test(leafMaterialEntry?.name || '') ? 1 : 0))
+            .join(',')
+        modelMesh.geometry = getCachedGeometryVariant(loadedModel, modelMesh.geometry, leafMaterialKey, () =>
+          enlargeWarmLeaves(modelMesh.geometry, meshMaterials),
         )
-        if (modelType === 'laptop' && panelMaterialIndex >= 0 && screenReference) {
-          const screenPanelMaterialIndex = Array.isArray(modelMesh.material) ? panelMaterialIndex : null,
-            screenGeometryKey = JSON.stringify([
-              'laptop-screen',
-              screenReference.geometry.uuid,
-              screenPanelMaterialIndex,
-              screenReference.materialIndex,
-            ])
-          modelMesh.geometry = getCachedGeometryVariant(loadedModel, modelMesh.geometry, screenGeometryKey, () =>
-            alignLaptopScreenGeometry(
-              modelMesh.geometry,
-              screenReference.geometry,
-              screenPanelMaterialIndex,
-              screenReference.materialIndex,
-            ),
-          )
-        } else
-          (modelType === 'tea_bar_machine' || modelType === 'dishwasher') &&
-            (modelMesh.geometry = getCachedGeometryVariant(loadedModel, modelMesh.geometry, 'smooth-appliance', () =>
-              smoothGeometryNormals(modelMesh.geometry),
-            ))
-        const resolveMeshMaterial = (meshSourceMaterial: any) => {
-          const steelStairPartKey =
-              modelType === 'steelstairs' && ['Geom3D_8', 'Geom3D_61'].includes(modelMesh.name) ? 'handrail' : '',
-            sharedMaterial = resolveSharedMaterial(
-              meshSourceMaterial,
-              addOptions,
-              modelType,
-              optionsKey,
-              steelStairPartKey,
-            ),
-            materialForMesh = (isSelected && sharedMaterial?.clone?.()) || sharedMaterial
-          return (
-            isSelected &&
-              [
-                'sideboard',
-                'shoecabinet',
-                'wallcabinet',
+      }
+      if (curtainPart) {
+        const curtainMaterialNumber = Number(/material-(\d+)$/.exec(meshMaterials[0]?.name || '')?.[1])
+        modelMesh.userData.curtainPart =
+          curtainMaterialNumber === 0
+            ? 'rod'
+            : curtainMaterialNumber === (curtainPart === 'split' ? 1 : 3)
+              ? 'cap'
+              : (curtainPart === 'split' ? [2, 3] : [4, 5]).includes(curtainMaterialNumber)
+                ? 'cloth'
+                : 'band'
+        // 帘布：局部坐标采样；纱帘（sheer）由函数内部跳过，别把半透明纱换成实心亚麻。
+        modelMesh.userData.curtainPart === 'cloth' && applyNaturalWoodCurtainCloth(modelMesh, targetSize?.curtainFabric)
+      }
+      const panelMaterialIndex = meshMaterials.findIndex(
+        (panelMaterialEntry: any) =>
+          (panelMaterialEntry?.name || '').toLowerCase().match(/material-(\d+)/)?.[1] === '2',
+      )
+      if (modelType === 'laptop' && panelMaterialIndex >= 0 && screenReference) {
+        const screenPanelMaterialIndex = Array.isArray(modelMesh.material) ? panelMaterialIndex : null,
+          screenGeometryKey = JSON.stringify([
+            'laptop-screen',
+            screenReference.geometry.uuid,
+            screenPanelMaterialIndex,
+            screenReference.materialIndex,
+          ])
+        modelMesh.geometry = getCachedGeometryVariant(loadedModel, modelMesh.geometry, screenGeometryKey, () =>
+          alignLaptopScreenGeometry(
+            modelMesh.geometry,
+            screenReference.geometry,
+            screenPanelMaterialIndex,
+            screenReference.materialIndex,
+          ),
+        )
+      } else
+        (modelType === 'tea_bar_machine' || modelType === 'dishwasher') &&
+          (modelMesh.geometry = getCachedGeometryVariant(loadedModel, modelMesh.geometry, 'smooth-appliance', () =>
+            smoothGeometryNormals(modelMesh.geometry),
+          ))
+      const resolveMeshMaterial = (meshSourceMaterial: any) => {
+        const steelStairPartKey =
+            modelType === 'steelstairs' && ['Geom3D_8', 'Geom3D_61'].includes(modelMesh.name) ? 'handrail' : '',
+          sharedMaterial = resolveSharedMaterial(
+            meshSourceMaterial,
+            addOptions,
+            modelType,
+            optionsKey,
+            steelStairPartKey,
+          ),
+          materialForMesh = (isSelected && sharedMaterial?.clone?.()) || sharedMaterial
+        return (
+          isSelected &&
+            [
+              'sideboard',
+              'shoecabinet',
+              'wallcabinet',
 
-                'cabinet',
-                'suv',
-                'scooter',
-              ].includes(modelType) &&
-              ((materialForMesh.onBeforeCompile = sharedMaterial.onBeforeCompile),
-              (materialForMesh.customProgramCacheKey = sharedMaterial.customProgramCacheKey)),
-            materialForMesh
-          )
-        }
-        if (
-          ((modelMesh.material = Array.isArray(modelMesh.material)
-            ? modelMesh.material.map(resolveMeshMaterial)
-            : resolveMeshMaterial(modelMesh.material)),
-          warmWoodFurnitureItemTypes.has(modelType) &&
-            (Array.isArray(modelMesh.material) ? modelMesh.material : [modelMesh.material]).some(
-              (transparentMaterialEntry: any) =>
-                transparentMaterialEntry?.transparent && transparentMaterialEntry.opacity < 1,
-            ) &&
-            (modelMesh.renderOrder = Math.max(modelMesh.renderOrder, 6)),
-          (modelMesh.castShadow = modelType !== 'rug'),
-          (modelMesh.receiveShadow =
-            !['glassstairs', 'floatingstairs'].includes(modelType) || modelMesh.material?.transparent !== true),
-          modelType === 'laptop' || modelType === 'nas')
-        ) {
-          const meshMaterialList = Array.isArray(modelMesh.material) ? modelMesh.material : [modelMesh.material]
-          for (const opaqueMaterial of meshMaterialList)
-            opaqueMaterial &&
-              !opaqueMaterial.transparent &&
-              opaqueMaterial.opacity >= 0.999 &&
-              ((opaqueMaterial.depthWrite = true),
-              (opaqueMaterial.depthTest = true),
-              (opaqueMaterial.forceSinglePass = true))
-        }
-        if (modelType === 'rug') {
-          const rugMaterialList = Array.isArray(modelMesh.material) ? modelMesh.material : [modelMesh.material]
-          modelMesh.renderOrder = rugMaterialList.some((rugMaterialEntry: any) => rugMaterialEntry?.polygonOffset)
-            ? 1
-            : 0
-        }
-        modelMesh.userData.externalModelSharedMaterial = !isSelected
-      }),
-      isSelected || furnitureBatchCache.prepare(modelClone, loadedModel, modelType, staticMaterialKey, staticVertexTint)
+              'cabinet',
+              'suv',
+              'scooter',
+            ].includes(modelType) &&
+            ((materialForMesh.onBeforeCompile = sharedMaterial.onBeforeCompile),
+            (materialForMesh.customProgramCacheKey = sharedMaterial.customProgramCacheKey)),
+          materialForMesh
+        )
+      }
+      if (
+        ((modelMesh.material = Array.isArray(modelMesh.material)
+          ? modelMesh.material.map(resolveMeshMaterial)
+          : resolveMeshMaterial(modelMesh.material)),
+        warmWoodFurnitureItemTypes.has(modelType) &&
+          (Array.isArray(modelMesh.material) ? modelMesh.material : [modelMesh.material]).some(
+            (transparentMaterialEntry: any) =>
+              transparentMaterialEntry?.transparent && transparentMaterialEntry.opacity < 1,
+          ) &&
+          (modelMesh.renderOrder = Math.max(modelMesh.renderOrder, 6)),
+        (modelMesh.castShadow = modelType !== 'rug'),
+        (modelMesh.receiveShadow =
+          !['glassstairs', 'floatingstairs'].includes(modelType) || modelMesh.material?.transparent !== true),
+        modelType === 'laptop' || modelType === 'nas')
+      ) {
+        const meshMaterialList = Array.isArray(modelMesh.material) ? modelMesh.material : [modelMesh.material]
+        for (const opaqueMaterial of meshMaterialList)
+          opaqueMaterial &&
+            !opaqueMaterial.transparent &&
+            opaqueMaterial.opacity >= 0.999 &&
+            ((opaqueMaterial.depthWrite = true),
+            (opaqueMaterial.depthTest = true),
+            (opaqueMaterial.forceSinglePass = true))
+      }
+      if (modelType === 'rug') {
+        const rugMaterialList = Array.isArray(modelMesh.material) ? modelMesh.material : [modelMesh.material]
+        modelMesh.renderOrder = rugMaterialList.some((rugMaterialEntry: any) => rugMaterialEntry?.polygonOffset) ? 1 : 0
+      }
+      modelMesh.userData.externalModelSharedMaterial = !isSelected
+    })
+    isSelected || furnitureBatchCache.prepare(modelClone, loadedModel, modelType, staticMaterialKey, staticVertexTint)
     const catalogDefinition = (ALL_ITEM_MODELS as any)[modelType],
       scaleBasisSize =
         Array.isArray(catalogDefinition?.scaleBasis) && catalogDefinition.scaleBasis.length === 3
@@ -2709,8 +2708,8 @@ export function createExternalModelManager({
       if (catalogDefinition?.groundAlign) {
         modelClone.updateMatrixWorld(true)
         const groundBox = new threeNamespace.Box3().setFromObject(modelClone)
-        ;(modelClone.position.y -= groundBox.min.y),
-          (modelClone.position.y += finite(catalogDefinition.groundOffset, 0))
+        modelClone.position.y -= groundBox.min.y
+        modelClone.position.y += finite(catalogDefinition.groundOffset, 0)
       }
     } else {
       modelClone.updateMatrixWorld(true)
@@ -2726,7 +2725,8 @@ export function createExternalModelManager({
         boundsCenter = boundsBox.getCenter(new threeNamespace.Vector3())
       modelClone.position.set(-boundsCenter.x, -boundsBox.min.y, -boundsCenter.z)
     }
-    applyModelAnchors(modelType, modelClone), (modelClone.userData.externalModelType = modelType)
+    applyModelAnchors(modelType, modelClone)
+    modelClone.userData.externalModelType = modelType
     parentGroup.add(modelClone)
     if (articulateCourtyardGate && isCourtyardGate(targetSize)) {
       parentGroup.updateMatrixWorld(true)

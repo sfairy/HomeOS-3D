@@ -284,11 +284,11 @@ function sampleRegionVolumes(
       (1 - verticalRatio * verticalRatio * (3 - 2 * verticalRatio)) *
       clamp(center.w, 0, 1.5) *
       faceWeight
-    ;(totalWeight += influence),
-      (coverage += (1 - coverage) * influence),
-      (accumulatedColor[0] += color.x * influence),
-      (accumulatedColor[1] += color.y * influence),
-      (accumulatedColor[2] += color.z * influence)
+    totalWeight += influence
+    coverage += (1 - coverage) * influence
+    accumulatedColor[0] += color.x * influence
+    accumulatedColor[1] += color.y * influence
+    accumulatedColor[2] += color.z * influence
   }
   return accumulatedColor.map((channelValue) => (totalWeight > 0 ? (channelValue / totalWeight) * coverage * gain : 0))
 }
@@ -481,40 +481,40 @@ export function createRegionLightController({
     if (lightGroup.capacity !== capacity) {
       lightGroup.capacity = capacity
       const maxFragmentUniforms = coercedFiniteNumberOr(renderer?.capabilities?.maxFragmentUniforms, 1024)
-      ;(lightGroup.textureMode = capacity * 4 + 128 > maxFragmentUniforms),
-        (lightGroup.visibilitySupported = wallVisibility.resize(groupFloorId, capacity)),
-        lightGroup.texture?.dispose(),
-        (lightGroup.texture = null),
-        lightGroup.grid?.dispose(),
-        (lightGroup.grid = null),
-        (lightGroup.gridSupported =
-          coercedFiniteNumberOr(renderer?.capabilities?.maxTextures, 16) >= 16 &&
-          capacity + 1 <= coercedFiniteNumberOr(renderer?.capabilities?.maxTextureSize, 4096)),
-        lightGroup.gridSupported &&
-          ((lightGroup.grid = new THREE.DataTexture(
-            new Float32Array((capacity + 1) * REGION_GRID_SIZE * REGION_GRID_SIZE),
-            capacity + 1,
-            REGION_GRID_SIZE * REGION_GRID_SIZE,
-            THREE.RedFormat,
-            THREE.FloatType,
-          )),
-          (lightGroup.grid.minFilter = lightGroup.grid.magFilter = THREE.NearestFilter),
-          (lightGroup.grid.generateMipmaps = false),
-          (lightGroup.grid.needsUpdate = true)),
-        (lightGroup.gridDirty = true),
-        (lightGroup.uniforms.plan2Grid.value = lightGroup.grid),
-        (lightGroup.uniforms.plan2GridEnabled.value = false),
-        (lightGroup.slots = Array.from(
-          {
-            length: capacity,
-          },
-          () => ({
-            center: new THREE.Vector4(),
-            extent: new THREE.Vector4(),
-            color: new THREE.Vector4(),
-            axis: new THREE.Vector4(),
-          }),
-        ))
+      lightGroup.textureMode = capacity * 4 + 128 > maxFragmentUniforms
+      lightGroup.visibilitySupported = wallVisibility.resize(groupFloorId, capacity)
+      lightGroup.texture?.dispose()
+      lightGroup.texture = null
+      lightGroup.grid?.dispose()
+      lightGroup.grid = null
+      lightGroup.gridSupported =
+        coercedFiniteNumberOr(renderer?.capabilities?.maxTextures, 16) >= 16 &&
+        capacity + 1 <= coercedFiniteNumberOr(renderer?.capabilities?.maxTextureSize, 4096)
+      lightGroup.gridSupported &&
+        ((lightGroup.grid = new THREE.DataTexture(
+          new Float32Array((capacity + 1) * REGION_GRID_SIZE * REGION_GRID_SIZE),
+          capacity + 1,
+          REGION_GRID_SIZE * REGION_GRID_SIZE,
+          THREE.RedFormat,
+          THREE.FloatType,
+        )),
+        (lightGroup.grid.minFilter = lightGroup.grid.magFilter = THREE.NearestFilter),
+        (lightGroup.grid.generateMipmaps = false),
+        (lightGroup.grid.needsUpdate = true))
+      lightGroup.gridDirty = true
+      lightGroup.uniforms.plan2Grid.value = lightGroup.grid
+      lightGroup.uniforms.plan2GridEnabled.value = false
+      lightGroup.slots = Array.from(
+        {
+          length: capacity,
+        },
+        () => ({
+          center: new THREE.Vector4(),
+          extent: new THREE.Vector4(),
+          color: new THREE.Vector4(),
+          axis: new THREE.Vector4(),
+        }),
+      )
       for (const [uniformName, slotProperty] of [
         ['plan2Centers', 'center'],
         ['plan2Extents', 'extent'],
@@ -526,16 +526,16 @@ export function createRegionLightController({
         const maxTextureSize = coercedFiniteNumberOr(renderer?.capabilities?.maxTextureSize, 4096)
         if (capacity > maxTextureSize)
           throw new RangeError('区域灯数量 ' + lightCount + ' 超出本机数据纹理容量 ' + maxTextureSize)
-        ;(lightGroup.texture = new THREE.DataTexture(
+        lightGroup.texture = new THREE.DataTexture(
           new Float32Array(capacity * 16),
           4,
           capacity,
           THREE.RGBAFormat,
           THREE.FloatType,
-        )),
-          (lightGroup.texture.minFilter = lightGroup.texture.magFilter = THREE.NearestFilter),
-          (lightGroup.texture.generateMipmaps = false),
-          (lightGroup.texture.needsUpdate = true)
+        )
+        lightGroup.texture.minFilter = lightGroup.texture.magFilter = THREE.NearestFilter
+        lightGroup.texture.generateMipmaps = false
+        lightGroup.texture.needsUpdate = true
       }
       lightGroup.uniforms.plan2LightData.value = lightGroup.texture
       for (const cachedMaterial of lightGroup.materials) cachedMaterial.needsUpdate = true
@@ -581,23 +581,23 @@ export function createRegionLightController({
     let cloneMaterial = clonesByVariantKey.get(variantKey)
     const materialGroup = groupsByKey.get(materialGroupKey)
     if (!cloneMaterial) {
-      ;(cloneMaterial = sourceMaterial.clone()),
-        sourceMaterial.userData.hbDedicatedWall && (cloneMaterial.color = sourceMaterial.color.clone()),
-        (cloneMaterial.name = (sourceMaterial.name || sourceMaterial.type || 'material') + ' / region ' + materialKind)
+      cloneMaterial = sourceMaterial.clone()
+      sourceMaterial.userData.hbDedicatedWall && (cloneMaterial.color = sourceMaterial.color.clone())
+      cloneMaterial.name = (sourceMaterial.name || sourceMaterial.type || 'material') + ' / region ' + materialKind
       const originalOnBeforeCompile = sourceMaterial.onBeforeCompile
       cloneMaterial.onBeforeCompile = function (shader: any, webglRenderer: any) {
-        originalOnBeforeCompile?.call(this, shader, webglRenderer),
-          Object.assign(shader.uniforms, materialGroup.uniforms),
-          isFloorTone &&
-            ((shader.uniforms.plan2FloorBrightness = floorBrightnessUniform),
-            (shader.fragmentShader = 'uniform float plan2FloorBrightness;\n' + shader.fragmentShader),
-            (shader.fragmentShader = shader.fragmentShader.replace(
-              '#include <color_fragment>',
-              '#include <color_fragment>\ndiffuseColor.rgb *= plan2FloorBrightness;',
-            ))),
-          (shader.uniforms.plan2ContactViewToWorld = materialGroup.uniforms.plan2ViewToWorld),
-          (shader.vertexShader =
-            'uniform mat4 plan2ViewToWorld;\nvarying vec3 vPlan2WorldPosition;\n' + shader.vertexShader)
+        originalOnBeforeCompile?.call(this, shader, webglRenderer)
+        Object.assign(shader.uniforms, materialGroup.uniforms)
+        isFloorTone &&
+          ((shader.uniforms.plan2FloorBrightness = floorBrightnessUniform),
+          (shader.fragmentShader = 'uniform float plan2FloorBrightness;\n' + shader.fragmentShader),
+          (shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <color_fragment>',
+            '#include <color_fragment>\ndiffuseColor.rgb *= plan2FloorBrightness;',
+          )))
+        shader.uniforms.plan2ContactViewToWorld = materialGroup.uniforms.plan2ViewToWorld
+        shader.vertexShader =
+          'uniform mat4 plan2ViewToWorld;\nvarying vec3 vPlan2WorldPosition;\n' + shader.vertexShader
         const PROJECT_VERTEX_INCLUDE = '#include <project_vertex>'
         if (!shader.vertexShader.includes(PROJECT_VERTEX_INCLUDE)) throw new Error('区域灯材质缺少 project_vertex')
         if (
@@ -608,15 +608,15 @@ export function createRegionLightController({
           (shader.fragmentShader = buildShaderChunk(materialGroup) + shader.fragmentShader),
           sourceMaterial.userData.hbDedicatedWall)
         ) {
-          ;(shader.uniforms.diffuse = {
+          shader.uniforms.diffuse = {
             value: cloneMaterial.color,
-          }),
-            (shader.uniforms.opacity = {
-              get value() {
-                return cloneMaterial.opacity
-              },
-            }),
-            (stats.shaderCompiles += 1)
+          }
+          shader.uniforms.opacity = {
+            get value() {
+              return cloneMaterial.opacity
+            },
+          }
+          stats.shaderCompiles += 1
           return
         }
         const LIGHTS_FRAGMENT_END_INCLUDE = '#include <lights_fragment_end>',
@@ -652,7 +652,7 @@ export function createRegionLightController({
               PLAIN_BASE_SHADOW_WEIGHT +
               ') + plan2BakedSun * plan2SunShadow;'
             : ''
-        ;(shader.fragmentShader = shader.fragmentShader.replace(
+        shader.fragmentShader = shader.fragmentShader.replace(
           LIGHTS_FRAGMENT_END_INCLUDE,
           LIGHTS_FRAGMENT_END_INCLUDE +
             '\nvec3 plan2ReceivingColor = mix(diffuseColor.rgb, sqrt(max(diffuseColor.rgb, vec3(0.0))), plan2AlbedoLift);' +
@@ -662,41 +662,41 @@ export function createRegionLightController({
             bakedSurfaceTerms +
             // 高光肩部：灯芯线性亮度先过软膝再乘 albedo/增益。放在这里而不是`plan2SurfaceLight` 里面，是因为它要压的是「这盏灯这一帧能贡献多少」，与灯的数量、叠加方式无关；多灯叠加仍由 `plan2SurfaceLight` 的有界并集负责。
             '\n          reflectedLight.indirectDiffuse += plan2ReceivingColor * plan2HighlightShoulder(plan2SurfaceLight(vPlan2WorldPosition, plan2LayoutNormal), plan2HighlightKnee) * plan2Gain;',
-        )),
-          contactShadows &&
-            ((shader.fragmentShader =
-              'uniform sampler2D plan2ContactMap;\n            uniform mat4 plan2ContactTransform;\n            uniform vec4 plan2ContactBounds;\n            uniform float plan2ContactY, plan2ContactOpacity;\n            uniform sampler2D plan2SurfaceMap;\n            uniform vec4 plan2SurfaceBounds;\n            uniform sampler2D plan2SurfaceLookup;\n            uniform vec2 plan2SurfaceLayout;\n            uniform mat4 plan2ContactViewToWorld;\n            uniform float plan2SurfaceOpacity, plan2ContactContrast;\n            // Deepen soft contact midtones without changing clear pixels or\n            // maximum occlusion. Opacity and motion fades stay linear outside.\n            float plan2ContactCoverage(float coverage, float weight) {\n              return coverage + plan2ContactContrast * weight * coverage * (1.0 - coverage);\n            }\n' +
-              shader.fragmentShader),
-            (shader.fragmentShader = shader.fragmentShader.replace(
-              '#include <opaque_fragment>',
-              '\n            float plan2ContactTransmission = 1.0;\n            vec3 contactPosition = (plan2ContactTransform * vec4(vPlan2WorldPosition, 1.0)).xyz;\n            // Derivatives must be evaluated outside the height/tile branches.\n            float contactFaceUp = abs(normalize(cross(dFdx(contactPosition), dFdy(contactPosition))).y);\n            float contactNormalUp = normalize(mat3(plan2ContactTransform) * mat3(plan2ContactViewToWorld) * normal).y;\n            vec2 contactUv = (contactPosition.xz - plan2ContactBounds.xy) / plan2ContactBounds.zw;\n            float contactHeight = contactPosition.y - plan2ContactY;\n            if (contactHeight >= -0.015 && ' +
-                (isTrialCap ? 'true' : isFloorTone ? 'contactHeight <= 0.015' : 'contactHeight < 0.12') +
-                '\n                && all(greaterThanEqual(contactUv, vec2(0.0))) && all(lessThanEqual(contactUv, vec2(1.0)))) {\n              // Rugs and the lowest furniture surfaces also receive contact\n              // shading. Fade it over the first 12cm; upper surfaces stay lit.\n              float contactWeight = 1.0 - smoothstep(0.035, 0.12, max(contactHeight, 0.0));\n              plan2ContactTransmission *= 1.0 - plan2ContactCoverage(texture2D(plan2ContactMap, contactUv).r, 1.0) * plan2ContactOpacity * contactWeight * plan2ShadowPresentation;\n            }\n            ' +
-                (!isTrialCap && usesSurfaceCaptureLookup(materialKind, sourceMaterial)
-                  ? ''
-                  : 'if (contactHeight > ' +
-                    (isFloorTone ? '0.015' : '0.12') +
-                    ' && plan2SurfaceOpacity > 0.0) {\n              // These are already baked shadow pixels, not an occluder depth\n              // map. No shadow comparison or light-space projection per frame.\n              vec4 tile = texture2D(plan2SurfaceLookup, vec2(clamp(contactHeight / plan2SurfaceLayout.y, 0.0, 1.0), 0.5));\n              float surfaceCaptureCode = dot(floor(tile.ba * 255.0 + 0.5), vec2(256.0, 1.0));\n              float surfaceCaptureHeight = surfaceCaptureCode * (plan2SurfaceLayout.y / 65535.0);\n              vec2 localUv = (contactPosition.xz - plan2SurfaceBounds.xy) / plan2SurfaceBounds.zw;\n              if (surfaceCaptureCode > 0.0 && contactHeight <= surfaceCaptureHeight\n                  && all(greaterThanEqual(localUv, vec2(0.0))) && all(lessThanEqual(localUv, vec2(1.0)))) {\n                // Keep cushion self-shadow rejection. Wide cloth shoulders instead fade\n                // with slope and height, with a softer contact than rigid tabletops.\n                float upward = ' +
-                    (sourceMaterial.userData?.plan2SurfaceSlope === true
-                      ? '0.5 * smoothstep(0.8, 0.98, contactNormalUp) * smoothstep(0.9, 0.999, contactFaceUp) * (1.0 - smoothstep(0.006, 0.018, surfaceCaptureHeight - contactHeight))'
-                      : 'step(0.8, contactNormalUp) * smoothstep(0.999, 0.9999, contactFaceUp)') +
-                    ';\n                vec2 tileOrigin = floor(tile.rg * 255.0 + 0.5);\n                vec2 surfaceUv = (tileOrigin + clamp(localUv, vec2(0.002), vec2(0.998))) / plan2SurfaceLayout.x;\n                plan2ContactTransmission *= 1.0 - plan2ContactCoverage(texture2D(plan2SurfaceMap, surfaceUv).r, 0.75) * plan2SurfaceOpacity * upward * plan2ShadowPresentation;\n              }\n            }') +
-                '\n            #include <opaque_fragment>',
-            )),
-            (shader.fragmentShader = shader.fragmentShader.replace(
-              '#include <tonemapping_fragment>',
-              '#include <tonemapping_fragment>\ngl_FragColor.rgb *= plan2ContactTransmission;',
-            ))),
-          usesBakedBase &&
-            (shader.fragmentShader = shader.fragmentShader
-              // token 已被上游补丁展开时这里落空，交给上面的 `bakedSurfaceTerms` 在 `lights_fragment_end` 处收尾（原生灯光块原样保留）。
-              .replace(LIGHTS_FRAGMENT_BEGIN_INCLUDE, PLAN2_GEOMETRY_SCOPE_DECLARATIONS)
-              .replace('#include <lights_fragment_maps>', '')
-              .replace(LIGHTS_FRAGMENT_END_INCLUDE, '')),
-          (stats.shaderCompiles += 1)
+        )
+        contactShadows &&
+          ((shader.fragmentShader =
+            'uniform sampler2D plan2ContactMap;\n            uniform mat4 plan2ContactTransform;\n            uniform vec4 plan2ContactBounds;\n            uniform float plan2ContactY, plan2ContactOpacity;\n            uniform sampler2D plan2SurfaceMap;\n            uniform vec4 plan2SurfaceBounds;\n            uniform sampler2D plan2SurfaceLookup;\n            uniform vec2 plan2SurfaceLayout;\n            uniform mat4 plan2ContactViewToWorld;\n            uniform float plan2SurfaceOpacity, plan2ContactContrast;\n            // Deepen soft contact midtones without changing clear pixels or\n            // maximum occlusion. Opacity and motion fades stay linear outside.\n            float plan2ContactCoverage(float coverage, float weight) {\n              return coverage + plan2ContactContrast * weight * coverage * (1.0 - coverage);\n            }\n' +
+            shader.fragmentShader),
+          (shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <opaque_fragment>',
+            '\n            float plan2ContactTransmission = 1.0;\n            vec3 contactPosition = (plan2ContactTransform * vec4(vPlan2WorldPosition, 1.0)).xyz;\n            // Derivatives must be evaluated outside the height/tile branches.\n            float contactFaceUp = abs(normalize(cross(dFdx(contactPosition), dFdy(contactPosition))).y);\n            float contactNormalUp = normalize(mat3(plan2ContactTransform) * mat3(plan2ContactViewToWorld) * normal).y;\n            vec2 contactUv = (contactPosition.xz - plan2ContactBounds.xy) / plan2ContactBounds.zw;\n            float contactHeight = contactPosition.y - plan2ContactY;\n            if (contactHeight >= -0.015 && ' +
+              (isTrialCap ? 'true' : isFloorTone ? 'contactHeight <= 0.015' : 'contactHeight < 0.12') +
+              '\n                && all(greaterThanEqual(contactUv, vec2(0.0))) && all(lessThanEqual(contactUv, vec2(1.0)))) {\n              // Rugs and the lowest furniture surfaces also receive contact\n              // shading. Fade it over the first 12cm; upper surfaces stay lit.\n              float contactWeight = 1.0 - smoothstep(0.035, 0.12, max(contactHeight, 0.0));\n              plan2ContactTransmission *= 1.0 - plan2ContactCoverage(texture2D(plan2ContactMap, contactUv).r, 1.0) * plan2ContactOpacity * contactWeight * plan2ShadowPresentation;\n            }\n            ' +
+              (!isTrialCap && usesSurfaceCaptureLookup(materialKind, sourceMaterial)
+                ? ''
+                : 'if (contactHeight > ' +
+                  (isFloorTone ? '0.015' : '0.12') +
+                  ' && plan2SurfaceOpacity > 0.0) {\n              // These are already baked shadow pixels, not an occluder depth\n              // map. No shadow comparison or light-space projection per frame.\n              vec4 tile = texture2D(plan2SurfaceLookup, vec2(clamp(contactHeight / plan2SurfaceLayout.y, 0.0, 1.0), 0.5));\n              float surfaceCaptureCode = dot(floor(tile.ba * 255.0 + 0.5), vec2(256.0, 1.0));\n              float surfaceCaptureHeight = surfaceCaptureCode * (plan2SurfaceLayout.y / 65535.0);\n              vec2 localUv = (contactPosition.xz - plan2SurfaceBounds.xy) / plan2SurfaceBounds.zw;\n              if (surfaceCaptureCode > 0.0 && contactHeight <= surfaceCaptureHeight\n                  && all(greaterThanEqual(localUv, vec2(0.0))) && all(lessThanEqual(localUv, vec2(1.0)))) {\n                // Keep cushion self-shadow rejection. Wide cloth shoulders instead fade\n                // with slope and height, with a softer contact than rigid tabletops.\n                float upward = ' +
+                  (sourceMaterial.userData?.plan2SurfaceSlope === true
+                    ? '0.5 * smoothstep(0.8, 0.98, contactNormalUp) * smoothstep(0.9, 0.999, contactFaceUp) * (1.0 - smoothstep(0.006, 0.018, surfaceCaptureHeight - contactHeight))'
+                    : 'step(0.8, contactNormalUp) * smoothstep(0.999, 0.9999, contactFaceUp)') +
+                  ';\n                vec2 tileOrigin = floor(tile.rg * 255.0 + 0.5);\n                vec2 surfaceUv = (tileOrigin + clamp(localUv, vec2(0.002), vec2(0.998))) / plan2SurfaceLayout.x;\n                plan2ContactTransmission *= 1.0 - plan2ContactCoverage(texture2D(plan2SurfaceMap, surfaceUv).r, 0.75) * plan2SurfaceOpacity * upward * plan2ShadowPresentation;\n              }\n            }') +
+              '\n            #include <opaque_fragment>',
+          )),
+          (shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <tonemapping_fragment>',
+            '#include <tonemapping_fragment>\ngl_FragColor.rgb *= plan2ContactTransmission;',
+          )))
+        usesBakedBase &&
+          (shader.fragmentShader = shader.fragmentShader
+            // token 已被上游补丁展开时这里落空，交给上面的 `bakedSurfaceTerms` 在 `lights_fragment_end` 处收尾（原生灯光块原样保留）。
+            .replace(LIGHTS_FRAGMENT_BEGIN_INCLUDE, PLAN2_GEOMETRY_SCOPE_DECLARATIONS)
+            .replace('#include <lights_fragment_maps>', '')
+            .replace(LIGHTS_FRAGMENT_END_INCLUDE, ''))
+        stats.shaderCompiles += 1
       }
       const baseProgramCacheKey = sourceMaterial.customProgramCacheKey?.call(sourceMaterial) || ''
-      ;(cloneMaterial.customProgramCacheKey = () =>
+      cloneMaterial.customProgramCacheKey = () =>
         baseProgramCacheKey +
         // 烘焙面/查找表的**布局版本**参与程序缓存键：布局算法一改，旧程序必须重新编译，否则画面上用的是上一版采样约定（表现是「参数改了但阴影形状没变」）。版本源在 `region-lighting-profile.ts`，与 profile 系数同一处升版。
         `|${REGION_LIGHT_PROGRAM}-begin-token-fallback|` +
@@ -720,24 +720,25 @@ export function createRegionLightController({
         Number(materialGroup.gridSupported) +
         Number(!!materialGroup.visibilitySupported) * 2 +
         '|' +
-        !!contactShadows),
-        (cloneMaterial.userData.plan2RegionMaterial = true),
-        (cloneMaterial.userData.plan2DetailedSurface = isDetailedSurface),
-        sourceMaterialByClone.set(cloneMaterial, sourceMaterial),
-        clonesByVariantKey.set(variantKey, cloneMaterial),
-        materialGroup.materials.add(cloneMaterial)
+        !!contactShadows
+      cloneMaterial.userData.plan2RegionMaterial = true
+      cloneMaterial.userData.plan2DetailedSurface = isDetailedSurface
+      sourceMaterialByClone.set(cloneMaterial, sourceMaterial)
+      clonesByVariantKey.set(variantKey, cloneMaterial)
+      materialGroup.materials.add(cloneMaterial)
     }
     return (resultMaterials.add(cloneMaterial), cloneMaterial)
   }
   function rebuildStructure() {
-    ;(stats.structureScans += 1), wallVisibility.resetOccluders()
+    stats.structureScans += 1
+    wallVisibility.resetOccluders()
     const currentNodeSet = new Set<EventTargetNodeLike>(),
       meshNodes: any = [],
       registeredLightSet = new Set()
     rootObject?.traverse((visitedNode: any) => {
-      currentNodeSet.add(visitedNode),
-        registrationsByLight.has(visitedNode) && registeredLightSet.add(visitedNode),
-        visitedNode.isMesh && meshNodes.push(visitedNode)
+      currentNodeSet.add(visitedNode)
+      registrationsByLight.has(visitedNode) && registeredLightSet.add(visitedNode)
+      visitedNode.isMesh && meshNodes.push(visitedNode)
     })
     for (const staleNode of listenedNodeSet)
       currentNodeSet.has(staleNode) ||
@@ -755,15 +756,15 @@ export function createRegionLightController({
         registrationsByLight.delete(registeredLight))
     registrationsByFloorId = new Map()
     for (const registration of registrationsByLight.values()) {
-      ;(registration.floorId = String(
+      registration.floorId = String(
         registration.light.userData?.regionFloorId ??
           registration.light.userData?.lightFloorId ??
           findAncestorField(registration.light, 'regionFloorId') ??
           findAncestorField(registration.light, 'floorId') ??
           'default',
-      )),
-        (registration.id = String(registration.item.id ?? registration.light.uuid)),
-        (registration.key = regionLightKey(registration.floorId, registration.id))
+      )
+      registration.id = String(registration.item.id ?? registration.light.uuid)
+      registration.key = regionLightKey(registration.floorId, registration.id)
       let floorRoot = rootObject
       for (let ancestor = registration.light.parent; ancestor && ancestor !== rootObject; ancestor = ancestor.parent)
         if (ancestor.userData?.regionFloorId !== undefined || ancestor.userData?.floorId !== undefined) {
@@ -772,7 +773,8 @@ export function createRegionLightController({
         }
       registration.floorRoot = floorRoot
       const floorRecords = registrationsByFloorId.get(registration.floorId) || []
-      floorRecords.push(registration), registrationsByFloorId.set(registration.floorId, floorRecords)
+      floorRecords.push(registration)
+      registrationsByFloorId.set(registration.floorId, floorRecords)
     }
     const defaultFloorId = registrationsByFloorId.size === 1 ? registrationsByFloorId.keys().next().value : 'default'
     registrationsByFloorId.size || registrationsByFloorId.set(defaultFloorId, [])
@@ -824,14 +826,14 @@ export function createRegionLightController({
         ? assignedMaterial.some(
             (swappedMaterial: any, materialIndex: any) => swappedMaterial !== material[materialIndex],
           )
-        : assignedMaterial !== material) && (mesh.material = assignedMaterial),
-        (Array.isArray(assignedMaterial)
-          ? assignedMaterial.some((regionMaterial) => sourceMaterialByClone.has(regionMaterial))
-          : sourceMaterialByClone.has(assignedMaterial)) &&
-          (swappedMeshSet.add(mesh),
-          assignmentsByMesh.set(mesh, {
-            assigned: mesh.material,
-          }))
+        : assignedMaterial !== material) && (mesh.material = assignedMaterial)
+      ;(Array.isArray(assignedMaterial)
+        ? assignedMaterial.some((regionMaterial) => sourceMaterialByClone.has(regionMaterial))
+        : sourceMaterialByClone.has(assignedMaterial)) &&
+        (swappedMeshSet.add(mesh),
+        assignmentsByMesh.set(mesh, {
+          assigned: mesh.material,
+        }))
     }
     const stillAssignedMeshSet = new Set()
     for (const trackedRoot of retainedRootSet)
@@ -862,28 +864,28 @@ export function createRegionLightController({
       !registrationsByFloorId.has(staleGroup.floorId) &&
         !staleGroup.materials.size &&
         (staleGroup.texture?.dispose(), staleGroup.grid?.dispose(), groupsByKey.delete(staleGroupKey))
-    ;(nativeLights = []),
-      scene.traverse((sceneNode: any) => {
-        sceneNode.isLight && !registrationsByLight.has(sceneNode) && nativeLights.push(sceneNode)
-      }),
-      (stats.registered = stats.slotCount = registrationsByLight.size),
-      (stats.materials = liveMaterialSet.size),
-      (stats.meshCount = swappedMeshSet.size),
-      (stats.floorCount = registrationsByFloorId.size),
-      (stats.detailedMaterials = [...liveMaterialSet].filter(
-        (surfaceMaterial) =>
-          surfaceMaterial.userData.plan2DetailedSurface ||
-          surfaceMaterial.userData.alphaWallBand ||
-          surfaceMaterial.transmission! > 0,
-      ).length),
-      (stats.capacity = [...registrationsByFloorId].reduce(
-        (totalCapacity, [, floorEntryList]) => totalCapacity + alignTo16(floorEntryList.length),
-        0,
-      )),
-      (stats.textureFloors = [...registrationsByFloorId.keys()].filter(
-        (floorKey) => groupsByKey.get(floorKey + '\0floor')?.textureMode,
-      ).length),
-      (shouldRescanStructure = false)
+    nativeLights = []
+    scene.traverse((sceneNode: any) => {
+      sceneNode.isLight && !registrationsByLight.has(sceneNode) && nativeLights.push(sceneNode)
+    })
+    stats.registered = stats.slotCount = registrationsByLight.size
+    stats.materials = liveMaterialSet.size
+    stats.meshCount = swappedMeshSet.size
+    stats.floorCount = registrationsByFloorId.size
+    stats.detailedMaterials = [...liveMaterialSet].filter(
+      (surfaceMaterial) =>
+        surfaceMaterial.userData.plan2DetailedSurface ||
+        surfaceMaterial.userData.alphaWallBand ||
+        surfaceMaterial.transmission! > 0,
+    ).length
+    stats.capacity = [...registrationsByFloorId].reduce(
+      (totalCapacity, [, floorEntryList]) => totalCapacity + alignTo16(floorEntryList.length),
+      0,
+    )
+    stats.textureFloors = [...registrationsByFloorId.keys()].filter(
+      (floorKey) => groupsByKey.get(floorKey + '\0floor')?.textureMode,
+    ).length
+    shouldRescanStructure = false
   }
   function restoreMeshMaterial(swappedMesh: any, assignmentRecord: any) {
     swappedMesh.material === assignmentRecord.assigned &&
@@ -909,10 +911,10 @@ export function createRegionLightController({
             coercedFiniteNumberOr(lightObject.userData?.lightOnIntensity, lightObject.intensity) || 1,
           ),
         ),
-      }),
-      lightObject.layers.set(30),
-      (lightObject.castShadow = false),
-      (shouldRescanStructure = true)
+      })
+    lightObject.layers.set(30)
+    lightObject.castShadow = false
+    shouldRescanStructure = true
   }
   function syncCamera(camera: any) {
     !isDisposed && camera?.matrixWorld && (viewToWorldUniform.value = camera.matrixWorld)
@@ -931,21 +933,22 @@ export function createRegionLightController({
   function prepareMaterials() {
     if (isDisposed) return
     const preparedRootObject = getRoot?.() || null
-    preparedRootObject !== rootObject && ((rootObject = preparedRootObject), (shouldRescanStructure = true)),
-      shouldRescanStructure && rebuildStructure()
+    preparedRootObject !== rootObject && ((rootObject = preparedRootObject), (shouldRescanStructure = true))
+    shouldRescanStructure && rebuildStructure()
   }
   function sync(activeCamera: any, skipStructureScan = false, matricesUpToDate = false) {
     if (isDisposed) return
     if (!skipStructureScan) {
       contactShadows?.sync()
       const nextRootObject = getRoot?.() || null
-      nextRootObject !== rootObject && ((rootObject = nextRootObject), (shouldRescanStructure = true)),
-        shouldRescanStructure && (!isMotionEnabled || isMotionInstant) && rebuildStructure()
+      nextRootObject !== rootObject && ((rootObject = nextRootObject), (shouldRescanStructure = true))
+      shouldRescanStructure && (!isMotionEnabled || isMotionInstant) && rebuildStructure()
     }
     if ((syncCamera(activeCamera), isMotionEnabled && !isMotionInstant)) return
     const motionFadeProgress =
       motionFadeStartMs === null ? 1 : Math.min(1, Math.max(0, (performance.now() - motionFadeStartMs) / 280))
-    motionFadeProgress < 1 ? requestFrame() : (motionFadeStartMs = null), (stats.active = 0)
+    motionFadeProgress < 1 ? requestFrame() : (motionFadeStartMs = null)
+    stats.active = 0
     let shouldUpdateUniforms = false
     const updatedNodeSet = matricesUpToDate ? null : new Set()
     for (const [loopFloorId, loopRegistrations] of registrationsByFloorId) {
@@ -955,28 +958,28 @@ export function createRegionLightController({
       for (const activeLightGroup of loopGroups) {
         motionMatrix
           ? activeLightGroup.uniforms.plan2MotionToLayout.value.copy(motionMatrix)
-          : activeLightGroup.uniforms.plan2MotionToLayout.value.identity(),
-          (activeLightGroup.presentationBaseGain =
-            settings.gain * (settings as any)[activeLightGroup.kind + 'Gain'] * sceneStyleGain * motionFadeProgress)
+          : activeLightGroup.uniforms.plan2MotionToLayout.value.identity()
+        activeLightGroup.presentationBaseGain =
+          settings.gain * (settings as any)[activeLightGroup.kind + 'Gain'] * sceneStyleGain * motionFadeProgress
         const gainValue = activeLightGroup.presentationBaseGain * presentationGain
-        ;(shouldUpdateUniforms ||= activeLightGroup.uniforms.plan2Gain.value !== gainValue),
-          (activeLightGroup.uniforms.plan2Gain.value = gainValue)
+        shouldUpdateUniforms ||= activeLightGroup.uniforms.plan2Gain.value !== gainValue
+        activeLightGroup.uniforms.plan2Gain.value = gainValue
         const sunShadowStrength =
           clamp(coercedFiniteNumberOr(settings.sunShadowStrength, 0.6), 0, 1) * motionFadeProgress
-        ;(shouldUpdateUniforms ||= activeLightGroup.uniforms.plan2SunShadowStrength.value !== sunShadowStrength),
-          (activeLightGroup.uniforms.plan2SunShadowStrength.value = sunShadowStrength),
-          (activeLightGroup.changed = false)
+        shouldUpdateUniforms ||= activeLightGroup.uniforms.plan2SunShadowStrength.value !== sunShadowStrength
+        activeLightGroup.uniforms.plan2SunShadowStrength.value = sunShadowStrength
+        activeLightGroup.changed = false
       }
       loopRegistrations.forEach((floorEntry: any, slotIndex: any) => {
         const { light: light, item: lightItem } = floorEntry
-        refreshWorldMatrices(light, updatedNodeSet),
-          lightWorldMatrix.copy(light.matrixWorld),
-          motionMatrix && lightWorldMatrix.premultiply(motionMatrix),
-          lightWorldPosition.setFromMatrixPosition(lightWorldMatrix),
-          floorEntry.floorRoot &&
-            (refreshWorldMatrices(floorEntry.floorRoot, updatedNodeSet),
-            floorRootPosition.setFromMatrixPosition(floorEntry.floorRoot.matrixWorld)),
-          motionMatrix && floorRootPosition.applyMatrix4(motionMatrix)
+        refreshWorldMatrices(light, updatedNodeSet)
+        lightWorldMatrix.copy(light.matrixWorld)
+        motionMatrix && lightWorldMatrix.premultiply(motionMatrix)
+        lightWorldPosition.setFromMatrixPosition(lightWorldMatrix)
+        floorEntry.floorRoot &&
+          (refreshWorldMatrices(floorEntry.floorRoot, updatedNodeSet),
+          floorRootPosition.setFromMatrixPosition(floorEntry.floorRoot.matrixWorld))
+        motionMatrix && floorRootPosition.applyMatrix4(motionMatrix)
         const floorElevation = floorEntry.floorRoot ? floorRootPosition.y : 0,
           actualAmount = isVisibleWithin(light, rootObject)
             ? clamp(coercedFiniteNumberOr(light.intensity) / floorEntry.fullIntensity, 0, 1.5)
@@ -1047,43 +1050,43 @@ export function createRegionLightController({
             },
           }),
           regionDefaults = region.defaults
-        ;(regionDefaults.width = 2 * (isStripLight ? regionAxis.halfLength + baseRadius : baseRadius)),
-          (regionDefaults.depth = 2 * baseRadius),
-          (regionDefaults.shape = isStripLight ? 'strip' : 'ellipse'),
-          (regionDefaults.axis[0] = directionX),
-          (regionDefaults.axis[1] = directionZ),
-          (region.floorId = loopFloorId),
-          (region.id = floorEntry.id),
-          (region.key = floorEntry.key),
-          (region.type = lightItem.type),
-          (region.lampCenter[0] = lightWorldPosition.x),
-          (region.lampCenter[1] = lightWorldPosition.y),
-          (region.lampCenter[2] = lightWorldPosition.z),
-          (region.offsetX = lightOverride?.offsetX ?? 0),
-          (region.offsetZ = lightOverride?.offsetZ ?? 0),
-          (region.moveCenterEnabled = lightOverride?.moveCenterEnabled === true),
-          (region.center[0] = lightWorldPosition.x + region.offsetX),
-          (region.center[1] = lightWorldPosition.y),
-          (region.center[2] = lightWorldPosition.z + region.offsetZ),
-          (region.axis[0] = rotatedDirectionX),
-          (region.axis[1] = rotatedDirectionZ),
-          (region.width = lightOverride?.width ?? regionDefaults.width),
-          (region.depth = lightOverride?.depth ?? regionDefaults.depth),
-          (region.rotation = lightOverride?.rotation ?? 0),
-          (region.softness = lightOverride?.softness ?? 1),
-          (region.shape = lightOverride?.shape ?? regionDefaults.shape),
-          (region.overridden = !!lightOverride),
-          (region.amount = effectiveAmount),
-          (region.realAmount = actualAmount),
-          (region.heightAbove = lightOverride?.heightAbove),
-          (region.heightBelow = lightOverride?.heightBelow),
-          (region.lampHeight = lightWorldPosition.y - floorElevation),
-          (region.heightMin =
-            lightOverride?.heightMin ??
-            (lightOverride?.heightBelow === undefined ? undefined : region.lampHeight - lightOverride.heightBelow)),
-          (region.heightMax =
-            lightOverride?.heightMax ??
-            (lightOverride?.heightAbove === undefined ? undefined : region.lampHeight + lightOverride.heightAbove))
+        regionDefaults.width = 2 * (isStripLight ? regionAxis.halfLength + baseRadius : baseRadius)
+        regionDefaults.depth = 2 * baseRadius
+        regionDefaults.shape = isStripLight ? 'strip' : 'ellipse'
+        regionDefaults.axis[0] = directionX
+        regionDefaults.axis[1] = directionZ
+        region.floorId = loopFloorId
+        region.id = floorEntry.id
+        region.key = floorEntry.key
+        region.type = lightItem.type
+        region.lampCenter[0] = lightWorldPosition.x
+        region.lampCenter[1] = lightWorldPosition.y
+        region.lampCenter[2] = lightWorldPosition.z
+        region.offsetX = lightOverride?.offsetX ?? 0
+        region.offsetZ = lightOverride?.offsetZ ?? 0
+        region.moveCenterEnabled = lightOverride?.moveCenterEnabled === true
+        region.center[0] = lightWorldPosition.x + region.offsetX
+        region.center[1] = lightWorldPosition.y
+        region.center[2] = lightWorldPosition.z + region.offsetZ
+        region.axis[0] = rotatedDirectionX
+        region.axis[1] = rotatedDirectionZ
+        region.width = lightOverride?.width ?? regionDefaults.width
+        region.depth = lightOverride?.depth ?? regionDefaults.depth
+        region.rotation = lightOverride?.rotation ?? 0
+        region.softness = lightOverride?.softness ?? 1
+        region.shape = lightOverride?.shape ?? regionDefaults.shape
+        region.overridden = !!lightOverride
+        region.amount = effectiveAmount
+        region.realAmount = actualAmount
+        region.heightAbove = lightOverride?.heightAbove
+        region.heightBelow = lightOverride?.heightBelow
+        region.lampHeight = lightWorldPosition.y - floorElevation
+        region.heightMin =
+          lightOverride?.heightMin ??
+          (lightOverride?.heightBelow === undefined ? undefined : region.lampHeight - lightOverride.heightBelow)
+        region.heightMax =
+          lightOverride?.heightMax ??
+          (lightOverride?.heightAbove === undefined ? undefined : region.lampHeight + lightOverride.heightAbove)
         const visibilityHalf = wallVisibility.update(
           loopFloorId,
           slotIndex,
@@ -1120,10 +1123,10 @@ export function createRegionLightController({
                     ? topY + edgeFade
                     : lightWorldPosition.y + lightOverride.heightAbove,
               heightSpan = Math.max(0, topLimit - bottomLimit)
-            ;(edgeFade = Math.max(0.00001, Math.min(edgeFade, heightSpan / 2))),
-              (bottomY = bottomLimit + edgeFade),
-              (topY = Math.max(bottomY, topLimit - edgeFade)),
-              heightSpan <= 0.00001 && (slotAmount = 0)
+            edgeFade = Math.max(0.00001, Math.min(edgeFade, heightSpan / 2))
+            bottomY = bottomLimit + edgeFade
+            topY = Math.max(bottomY, topLimit - edgeFade)
+            heightSpan <= 0.00001 && (slotAmount = 0)
           }
           const slotHalfWidth = lightOverride
               ? lightOverride.width / 2
@@ -1142,12 +1145,12 @@ export function createRegionLightController({
             region.center[2],
             slotAmount,
           )
-          ;(slotChanged =
+          slotChanged =
             setVector4IfChanged(loopSlot.extent, slotHalfWidth, (topY - bottomY) / 2, slotHalfDepth, edgeFade) ||
-            slotChanged),
-            (slotChanged =
-              setVector4IfChanged(loopSlot.color, light.color.r, light.color.g, light.color.b, visibilityHalf) ||
-              slotChanged)
+            slotChanged
+          slotChanged =
+            setVector4IfChanged(loopSlot.color, light.color.r, light.color.g, light.color.b, visibilityHalf) ||
+            slotChanged
           const cornerFade = clamp((2 * Math.min(slotHalfWidth, slotHalfDepth) - 4) / 4, 0, 1),
             effectiveSoftness = (lightOverride?.softness ?? 1) * (1 - 0.3 * cornerFade)
           if (
@@ -1172,35 +1175,36 @@ export function createRegionLightController({
           ) {
             const texturePixels = loopLightGroup.texture.image.data,
               slotByteOffset = slotIndex * 16
-            loopSlot.center.toArray(texturePixels, slotByteOffset),
-              loopSlot.extent.toArray(texturePixels, slotByteOffset + 4),
-              loopSlot.color.toArray(texturePixels, slotByteOffset + 8),
-              loopSlot.axis.toArray(texturePixels, slotByteOffset + 12)
+            loopSlot.center.toArray(texturePixels, slotByteOffset)
+            loopSlot.extent.toArray(texturePixels, slotByteOffset + 4)
+            loopSlot.color.toArray(texturePixels, slotByteOffset + 8)
+            loopSlot.axis.toArray(texturePixels, slotByteOffset + 12)
           }
         }
       })
-      for (const dirtyLightGroup of loopGroups)
-        dirtyLightGroup.changed && dirtyLightGroup.texture && (dirtyLightGroup.texture.needsUpdate = true),
-          dirtyLightGroup.grid &&
-            (dirtyLightGroup.changed || dirtyLightGroup.gridDirty) &&
-            ((dirtyLightGroup.uniforms.plan2GridEnabled.value =
-              loopRegistrations.length >= 8 &&
-              fillRegionGrid(
-                dirtyLightGroup.slots,
-                loopRegistrations.length,
-                dirtyLightGroup.capacity,
-                dirtyLightGroup.grid.image.data,
-                dirtyLightGroup.uniforms.plan2GridBounds.value,
-              )),
-            (dirtyLightGroup.grid.needsUpdate = true),
-            (dirtyLightGroup.gridDirty = false)),
-          (shouldUpdateUniforms ||= dirtyLightGroup.changed)
+      for (const dirtyLightGroup of loopGroups) {
+        dirtyLightGroup.changed && dirtyLightGroup.texture && (dirtyLightGroup.texture.needsUpdate = true)
+        dirtyLightGroup.grid &&
+          (dirtyLightGroup.changed || dirtyLightGroup.gridDirty) &&
+          ((dirtyLightGroup.uniforms.plan2GridEnabled.value =
+            loopRegistrations.length >= 8 &&
+            fillRegionGrid(
+              dirtyLightGroup.slots,
+              loopRegistrations.length,
+              dirtyLightGroup.capacity,
+              dirtyLightGroup.grid.image.data,
+              dirtyLightGroup.uniforms.plan2GridBounds.value,
+            )),
+          (dirtyLightGroup.grid.needsUpdate = true),
+          (dirtyLightGroup.gridDirty = false))
+        shouldUpdateUniforms ||= dirtyLightGroup.changed
+      }
     }
-    shouldUpdateUniforms && (stats.uniformUpdates += 1),
-      (stats.nativeLights = nativeLights.filter(
-        (sceneLight: any) =>
-          isVisibleWithin(sceneLight, scene) && (!activeCamera || sceneLight.layers.test(activeCamera.layers)),
-      ).length)
+    shouldUpdateUniforms && (stats.uniformUpdates += 1)
+    stats.nativeLights = nativeLights.filter(
+      (sceneLight: any) =>
+        isVisibleWithin(sceneLight, scene) && (!activeCamera || sceneLight.layers.test(activeCamera.layers)),
+    ).length
   }
   function inspect() {
     return {
@@ -1256,10 +1260,10 @@ export function createRegionLightController({
       }))
   }
   function setPreview(previewKeyList: any) {
-    ;(previewKeys = Array.isArray(previewKeyList)
+    previewKeys = Array.isArray(previewKeyList)
       ? new Set(previewKeyList.filter((previewKey) => typeof previewKey == 'string' && isRegionLightKey(previewKey)))
-      : null),
-      sync(undefined, true)
+      : null
+    sync(undefined, true)
   }
   /** 直接读某个受光体的线性发光量（已乘 `plan2Gain`），给体检/对照用。传了它才会算立面朝向权重 —— 地板/墙顶用默认的水平法线，行为和加权重之前完全一致，所以已有的对照表不会因为这一步改动而失真。 */
   function sampleFloorVolume(
@@ -1280,33 +1284,36 @@ export function createRegionLightController({
   }
   function dispose() {
     if (!isDisposed) {
-      ;(isDisposed = true),
-        (stats.disposed = true),
-        scene.onBeforeRender === onBeforeRender && (scene.onBeforeRender = originalOnBeforeRender)
-      for (const listenedNode of listenedNodeSet)
-        listenedNode.removeEventListener('childadded', markStructureDirty),
-          listenedNode.removeEventListener('childremoved', markStructureDirty)
+      isDisposed = true
+      stats.disposed = true
+      scene.onBeforeRender === onBeforeRender && (scene.onBeforeRender = originalOnBeforeRender)
+      for (const listenedNode of listenedNodeSet) {
+        listenedNode.removeEventListener('childadded', markStructureDirty)
+        listenedNode.removeEventListener('childremoved', markStructureDirty)
+      }
       for (const [swappedMeshEntry, meshAssignmentRecord] of assignmentsByMesh)
         restoreMeshMaterial(swappedMeshEntry, meshAssignmentRecord)
       for (const cloneMapToDispose of clonesByMaterial.values())
         for (const cloneToDispose of cloneMapToDispose.values()) cloneToDispose.dispose()
-      for (const disposedLightGroup of groupsByKey.values())
-        disposedLightGroup.texture?.dispose(), disposedLightGroup.grid?.dispose()
+      for (const disposedLightGroup of groupsByKey.values()) {
+        disposedLightGroup.texture?.dispose()
+        disposedLightGroup.grid?.dispose()
+      }
       for (const restoredLight of registrationsByLight.values())
         restoredLight.light.layers.mask = restoredLight.originalLayers
-      listenedNodeSet.clear(),
-        assignmentsByMesh.clear(),
-        clonesByMaterial.clear(),
-        registrationsByLight.clear(),
-        groupsByKey.clear(),
-        wallVisibility.dispose(),
-        retainedRootSet.clear(),
-        typeof window < 'u' && window.__plan2Region === controller && delete window.__plan2Region
+      listenedNodeSet.clear()
+      assignmentsByMesh.clear()
+      clonesByMaterial.clear()
+      registrationsByLight.clear()
+      groupsByKey.clear()
+      wallVisibility.dispose()
+      retainedRootSet.clear()
+      typeof window < 'u' && window.__plan2Region === controller && delete window.__plan2Region
     }
   }
   function onBeforeRender(this: any, ...renderArgs: any[]) {
-    originalOnBeforeRender?.apply(this, renderArgs),
-      sync(renderArgs[2], false, reuseRendererMatrices && scene.matrixWorldAutoUpdate === true)
+    originalOnBeforeRender?.apply(this, renderArgs)
+    sync(renderArgs[2], false, reuseRendererMatrices && scene.matrixWorldAutoUpdate === true)
   }
   function setSunDirection(directionX: number, directionY: number, directionZ: number) {
     const xComponent = coercedFiniteNumberOr(directionX, 0),
@@ -1356,10 +1363,13 @@ export function createRegionLightController({
       (motionFadeStartMs = isMotionEnabled || motionInstant || previousMotionInstant ? null : performance.now()),
       isMotionEnabled && !isMotionInstant)
     ) {
-      for (const frozenLightGroup of groupsByKey.values())
-        (frozenLightGroup.uniforms.plan2Gain.value = 0), (frozenLightGroup.uniforms.plan2SunShadowStrength.value = 0)
+      for (const frozenLightGroup of groupsByKey.values()) {
+        frozenLightGroup.uniforms.plan2Gain.value = 0
+        frozenLightGroup.uniforms.plan2SunShadowStrength.value = 0
+      }
     }
-    ;(shouldRescanStructure = true), requestFrame()
+    shouldRescanStructure = true
+    requestFrame()
   }
   function applyPresentationGain(nextPresentationGain: any) {
     presentationGain = nextPresentationGain
@@ -1440,11 +1450,13 @@ export function createRegionLightController({
     withPresentationGain(scopedGain: any, scopedAction: any) {
       const previousPresentationGain = presentationGain,
         previousShadowGain = shadowPresentationUniform.value
-      ;(shadowPresentationUniform.value = 1), applyPresentationGain(clamp(coercedFiniteNumberOr(scopedGain, 1), 0, 1))
+      shadowPresentationUniform.value = 1
+      applyPresentationGain(clamp(coercedFiniteNumberOr(scopedGain, 1), 0, 1))
       try {
         return scopedAction()
       } finally {
-        applyPresentationGain(previousPresentationGain), (shadowPresentationUniform.value = previousShadowGain)
+        applyPresentationGain(previousPresentationGain)
+        shadowPresentationUniform.value = previousShadowGain
       }
     },
     setMotionTransformProvider(provider: any) {
@@ -1456,10 +1468,12 @@ export function createRegionLightController({
     setPreview: setPreview,
     setSceneStyle: setSceneStyle,
     retainRoot(retainedRoot: any) {
-      retainedRootSet.add(retainedRoot), markStructureDirty()
+      retainedRootSet.add(retainedRoot)
+      markStructureDirty()
     },
     releaseRoot(releasedRoot: any) {
-      retainedRootSet.delete(releasedRoot), markStructureDirty()
+      retainedRootSet.delete(releasedRoot)
+      markStructureDirty()
     },
   }
   return (

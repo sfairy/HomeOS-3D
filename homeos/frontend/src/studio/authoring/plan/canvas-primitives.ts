@@ -19,16 +19,16 @@ export function drawTrackedText(painter: any, text: any, originX: any, originY: 
       glyphWidths.reduce((accumulatedWidth, glyphWidth) => accumulatedWidth + glyphWidth, 0) +
       Math.max(characters.length - 1, 0) * trackingPx,
     widthScale = totalWidth > 0 ? Math.min(1, maxWidthPx / totalWidth) : 1
-  painter.save(),
-    painter.translate(originX, originY),
-    painter.scale(widthScale, 1),
-    (painter.textAlign = 'left'),
-    (painter.textBaseline = 'middle')
+  painter.save()
+  painter.translate(originX, originY)
+  painter.scale(widthScale, 1)
+  painter.textAlign = 'left'
+  painter.textBaseline = 'middle'
   let cursorX = 0
   return (
     characters.forEach((character, characterIndex) => {
-      painter.fillText(character, cursorX, 0),
-        (cursorX += glyphWidths[characterIndex] + (characterIndex < characters.length - 1 ? trackingPx : 0))
+      painter.fillText(character, cursorX, 0)
+      cursorX += glyphWidths[characterIndex] + (characterIndex < characters.length - 1 ? trackingPx : 0)
     }),
     painter.restore(),
     totalWidth * widthScale
@@ -62,7 +62,8 @@ export function createPlanDrawingTools({
       maxPlanX = Math.max(...canvasCorners.map((cornerForMaxX) => cornerForMaxX.x)),
       minPlanY = Math.min(...canvasCorners.map((cornerForMinY) => cornerForMinY.y)),
       maxPlanY = Math.max(...canvasCorners.map((cornerForMaxY) => cornerForMaxY.y))
-    canvasPainter.save(), (canvasPainter.lineWidth = 1)
+    canvasPainter.save()
+    canvasPainter.lineWidth = 1
     for (let gridX = Math.floor(minPlanX / gridStep) * gridStep; gridX <= maxPlanX; gridX += gridStep) {
       const screenTop = planToScreen({
           x: gridX,
@@ -73,11 +74,11 @@ export function createPlanDrawingTools({
           y: maxPlanY,
         }),
         halfMeterIndexX = Math.round((gridX / meterScale) * 2)
-      ;(canvasPainter.strokeStyle = halfMeterIndexX % 2 === 0 ? 'rgba(91, 119, 139, .13)' : 'rgba(91, 119, 139, .065)'),
-        canvasPainter.beginPath(),
-        canvasPainter.moveTo(screenTop.x, screenTop.y),
-        canvasPainter.lineTo(screenBottom.x, screenBottom.y),
-        canvasPainter.stroke()
+      canvasPainter.strokeStyle = halfMeterIndexX % 2 === 0 ? 'rgba(91, 119, 139, .13)' : 'rgba(91, 119, 139, .065)'
+      canvasPainter.beginPath()
+      canvasPainter.moveTo(screenTop.x, screenTop.y)
+      canvasPainter.lineTo(screenBottom.x, screenBottom.y)
+      canvasPainter.stroke()
     }
     for (let gridY = Math.floor(minPlanY / gridStep) * gridStep; gridY <= maxPlanY; gridY += gridStep) {
       const screenLeft = planToScreen({
@@ -89,78 +90,78 @@ export function createPlanDrawingTools({
           y: gridY,
         }),
         halfMeterIndexY = Math.round((gridY / meterScale) * 2)
-      ;(canvasPainter.strokeStyle = halfMeterIndexY % 2 === 0 ? 'rgba(91, 119, 139, .13)' : 'rgba(91, 119, 139, .065)'),
-        canvasPainter.beginPath(),
-        canvasPainter.moveTo(screenLeft.x, screenLeft.y),
-        canvasPainter.lineTo(screenRight.x, screenRight.y),
-        canvasPainter.stroke()
+      canvasPainter.strokeStyle = halfMeterIndexY % 2 === 0 ? 'rgba(91, 119, 139, .13)' : 'rgba(91, 119, 139, .065)'
+      canvasPainter.beginPath()
+      canvasPainter.moveTo(screenLeft.x, screenLeft.y)
+      canvasPainter.lineTo(screenRight.x, screenRight.y)
+      canvasPainter.stroke()
     }
     canvasPainter.restore()
   }
   function drawLine(fromPlan: any, toPlan: any, lineOptions: PlanLineOptions = {}) {
     const fromScreen = planToScreen(fromPlan),
       toScreen = planToScreen(toPlan)
-    canvasPainter.save(),
-      (canvasPainter.strokeStyle = lineOptions.color || '#fff'),
-      (canvasPainter.lineWidth = lineOptions.width || 1),
-      (canvasPainter.lineCap = lineOptions.cap || 'round'),
-      lineOptions.dash && canvasPainter.setLineDash(lineOptions.dash),
-      canvasPainter.beginPath(),
-      canvasPainter.moveTo(fromScreen.x, fromScreen.y),
-      canvasPainter.lineTo(toScreen.x, toScreen.y),
-      canvasPainter.stroke(),
-      canvasPainter.restore()
+    canvasPainter.save()
+    canvasPainter.strokeStyle = lineOptions.color || '#fff'
+    canvasPainter.lineWidth = lineOptions.width || 1
+    canvasPainter.lineCap = lineOptions.cap || 'round'
+    lineOptions.dash && canvasPainter.setLineDash(lineOptions.dash)
+    canvasPainter.beginPath()
+    canvasPainter.moveTo(fromScreen.x, fromScreen.y)
+    canvasPainter.lineTo(toScreen.x, toScreen.y)
+    canvasPainter.stroke()
+    canvasPainter.restore()
   }
   function drawPoint(planPoint: any, strokeColor: any, radiusPx = 4) {
     const screenPoint = planToScreen(planPoint)
-    canvasPainter.save(),
-      (canvasPainter.fillStyle = '#0e151b'),
-      (canvasPainter.strokeStyle = strokeColor),
-      (canvasPainter.lineWidth = 2),
-      canvasPainter.beginPath(),
-      canvasPainter.arc(screenPoint.x, screenPoint.y, radiusPx, 0, Math.PI * 2),
-      canvasPainter.fill(),
-      canvasPainter.stroke(),
-      canvasPainter.restore()
+    canvasPainter.save()
+    canvasPainter.fillStyle = '#0e151b'
+    canvasPainter.strokeStyle = strokeColor
+    canvasPainter.lineWidth = 2
+    canvasPainter.beginPath()
+    canvasPainter.arc(screenPoint.x, screenPoint.y, radiusPx, 0, Math.PI * 2)
+    canvasPainter.fill()
+    canvasPainter.stroke()
+    canvasPainter.restore()
   }
   function drawOpenEndpointWarning(endpointPlan: any) {
     const endpointScreen = planToScreen(endpointPlan)
-    canvasPainter.save(),
-      (canvasPainter.globalAlpha = 1),
-      (canvasPainter.shadowColor = 'rgba(255, 84, 76, .75)'),
-      (canvasPainter.shadowBlur = 12),
-      (canvasPainter.fillStyle = 'rgba(255, 84, 76, .18)'),
-      (canvasPainter.strokeStyle = '#ff6258'),
-      (canvasPainter.lineWidth = 2.5),
-      canvasPainter.beginPath(),
-      canvasPainter.arc(endpointScreen.x, endpointScreen.y, 9, 0, Math.PI * 2),
-      canvasPainter.fill(),
-      canvasPainter.stroke(),
-      (canvasPainter.shadowBlur = 0),
-      (canvasPainter.fillStyle = '#ff6258'),
-      canvasPainter.beginPath(),
-      canvasPainter.arc(endpointScreen.x, endpointScreen.y, 3.2, 0, Math.PI * 2),
-      canvasPainter.fill(),
-      canvasPainter.restore()
+    canvasPainter.save()
+    canvasPainter.globalAlpha = 1
+    canvasPainter.shadowColor = 'rgba(255, 84, 76, .75)'
+    canvasPainter.shadowBlur = 12
+    canvasPainter.fillStyle = 'rgba(255, 84, 76, .18)'
+    canvasPainter.strokeStyle = '#ff6258'
+    canvasPainter.lineWidth = 2.5
+    canvasPainter.beginPath()
+    canvasPainter.arc(endpointScreen.x, endpointScreen.y, 9, 0, Math.PI * 2)
+    canvasPainter.fill()
+    canvasPainter.stroke()
+    canvasPainter.shadowBlur = 0
+    canvasPainter.fillStyle = '#ff6258'
+    canvasPainter.beginPath()
+    canvasPainter.arc(endpointScreen.x, endpointScreen.y, 3.2, 0, Math.PI * 2)
+    canvasPainter.fill()
+    canvasPainter.restore()
   }
   function drawFloatingLabel(anchorPlan: any, labelText: any, labelColor = '#dce3e8') {
     if (!labelText) return
     const anchorScreen = planToScreen(anchorPlan)
-    canvasPainter.save(),
-      (canvasPainter.font = dashboardCanvasFont('600 10px', 'ui-monospace, monospace')),
-      (canvasPainter.textAlign = 'center'),
-      (canvasPainter.textBaseline = 'middle')
+    canvasPainter.save()
+    canvasPainter.font = dashboardCanvasFont('600 10px', 'ui-monospace, monospace')
+    canvasPainter.textAlign = 'center'
+    canvasPainter.textBaseline = 'middle'
     const labelWidth = canvasPainter.measureText(labelText).width + 12
-    ;(canvasPainter.fillStyle = 'rgba(8, 13, 18, .88)'),
-      (canvasPainter.strokeStyle = 'rgba(255, 255, 255, .11)'),
-      (canvasPainter.lineWidth = 1),
-      canvasPainter.beginPath(),
-      canvasPainter.roundRect(anchorScreen.x - labelWidth / 2, anchorScreen.y - 25, labelWidth, 18, 5),
-      canvasPainter.fill(),
-      canvasPainter.stroke(),
-      (canvasPainter.fillStyle = labelColor),
-      canvasPainter.fillText(labelText, anchorScreen.x, anchorScreen.y - 16),
-      canvasPainter.restore()
+    canvasPainter.fillStyle = 'rgba(8, 13, 18, .88)'
+    canvasPainter.strokeStyle = 'rgba(255, 255, 255, .11)'
+    canvasPainter.lineWidth = 1
+    canvasPainter.beginPath()
+    canvasPainter.roundRect(anchorScreen.x - labelWidth / 2, anchorScreen.y - 25, labelWidth, 18, 5)
+    canvasPainter.fill()
+    canvasPainter.stroke()
+    canvasPainter.fillStyle = labelColor
+    canvasPainter.fillText(labelText, anchorScreen.x, anchorScreen.y - 16)
+    canvasPainter.restore()
   }
   return {
     drawMetricGrid: drawMetricGrid,

@@ -13,9 +13,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Iterator
 from typing import Any
-from urllib.parse import quote
 
 from fastapi import HTTPException, status
 
@@ -99,62 +97,7 @@ _ENTITY_PATTERN = re.compile(r"(?:binary_sensor|sensor)\.[a-z0-9_-]+")
 _ICON_PATTERN = re.compile(r"mdi:[a-z0-9][a-z0-9-]{0,119}")
 
 
-def window_model_id(window_id: Any, sash_id: Any) -> str:
-    """拼出窗扇的模型身份；两段都按 URL 规则转义。"""
-    safe = "-_.!~*'()"
-    return f"window:{quote(str(window_id), safe=safe)}:{quote(str(sash_id), safe=safe)}"
-
-
-def _iter_sashes(layout: Any) -> Iterator[str]:
-    """深度优先产出设计树里**可绑定**的窗扇 id。
-
-    - 推拉组只产出组 id（整组一起滑动）—— ``panelIds`` 是几何分片，不是可绑定的身份；
-    - 平开 / 上悬 / 下悬产出自身 id；
-    - 固定扇不产出 —— 它没有可动的行程。
-    """
-    if not isinstance(layout, dict):
-        return
-    children = layout.get("children")
-    if isinstance(children, list):
-        for child in children:
-            yield from _iter_sashes(child)
-        return
-    kind = layout.get("kind")
-    if kind == "sliding":
-        yield str(layout.get("id"))
-        return
-    if kind in ("casement", "top-hung", "bottom-hung"):
-        yield str(layout.get("id"))
-
-
-def window_targets(scene: Any) -> set[str]:
-    """**单个楼层场景**里所有可绑定窗扇的模型身份（``window:{窗}:{扇}``）。
-
-    窗户挂在 ``scene['windows']``（墙体开洞）上，由 ``wallId`` 指回 ``scene['walls']``。
-    只有带 ``windowDesign`` + ``mode == 'custom'`` + 版式 ``version == 1`` 的窗户才有
-    细分窗扇；普通窗型是一整块玻璃，没有可绑定的目标。``wallId`` 指向的墙体已删除时
-    也跳过 —— 那扇窗在 3D 里根本画不出来。
-    """
-    if not isinstance(scene, dict):
-        return set()
-    wall_ids = {wall.get("id") for wall in scene.get("walls") or [] if isinstance(wall, dict)}
-    targets: set[str] = set()
-    for window in scene.get("windows") or []:
-        if not isinstance(window, dict):
-            continue
-        design = window.get("windowDesign")
-        if not isinstance(design, dict):
-            continue
-        if design.get("version") != 1 or design.get("mode") != "custom":
-            continue
-        if window.get("wallId") not in wall_ids:
-            continue
-        window_id = window.get("id")
-        if not isinstance(window_id, str) or not window_id:
-            continue
-        for sash_id in _iter_sashes(design.get("layout")):
-            targets.add(window_model_id(window_id, sash_id))
-    return targets
+from ..contracts.scene_components import window_targets
 
 
 def require_window_model(binding: dict, scene: dict) -> None:

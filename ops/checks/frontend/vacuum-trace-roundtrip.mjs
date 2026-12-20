@@ -3,13 +3,14 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { importSourceModule } from '../../lib/import-source.mjs'
 import { REPO_ROOT } from '../../lib/repo.mjs'
 
 const SRC = path.join(REPO_ROOT, 'homeos/frontend/src/studio')
 const VACUUM_SRC = path.join(SRC, 'runtime/vacuum')
 
-const { parseVacuumMapSvg, dreameTracePaths, ecovacsTraceSvg } = await import(
-  path.join(VACUUM_SRC, 'vacuum-map-frame.ts')
+const { parseVacuumMapSvg, dreameTracePaths, ecovacsTraceSvg } = await importSourceModule(
+  path.join(VACUUM_SRC, 'vacuum-map-frame.ts'),
 )
 
 const failures = []
@@ -95,7 +96,7 @@ function near(actual, expected, tolerance = 1e-6) {
 
 // 控制失败文案（第 3 项：连接已更新的触发点）
 {
-  const { controlErrorText } = await import(path.join(SRC, 'shared/util/control-error.ts'))
+  const { controlErrorText } = await importSourceModule(path.join(SRC, 'shared/util/control-error.ts'))
   check('文案：HA 断开', controlErrorText({ haOffline: true }) === 'Home Assistant 连接已断开，等待恢复…')
   check('文案：连接已更新', controlErrorText({ controlsAvailable: true }) === '连接已更新，请重新操作。')
   check('文案：未连接', controlErrorText({ controlsAvailable: false }) === '当前未连接，设备操作未发送。')

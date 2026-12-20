@@ -113,11 +113,6 @@
   opacity: 0.55;
 }
 
-.mode-logs-empty--rose .mode-logs-empty__icon {
-  color: var(--hos-color-danger-text);
-  opacity: 0.55;
-}
-
 .mode-logs-empty__title {
   margin: 0;
   font-size: var(--hos-fs-4);
@@ -165,17 +160,6 @@
 .mode-logs-empty__btn:focus-visible {
   outline: 2px solid var(--hos-color-accent);
   outline-offset: 2px;
-}
-
-.mode-logs-empty--rose .mode-logs-empty__btn {
-  border-color: var(--hos-color-danger-line);
-  background: var(--hos-color-danger-soft);
-  color: var(--hos-color-danger-text);
-}
-
-.mode-logs-empty--rose .mode-logs-empty__btn:hover {
-  background: rgba(var(--hos-color-danger-rgb), 0.18);
-  border-color: var(--hos-color-danger-text);
 }
 
 /* 窄屏保留全部列，靠横向滚动查看（LAY-17） */

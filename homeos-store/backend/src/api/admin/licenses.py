@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Request, status
 from sqlalchemy import func, or_, select
 
 from ...commerce import fulfill
+from ...commerce import site_settings as site_config
 from ...commerce.catalog_queries import license_meta
 from ...core.clock import iso_z, utcnow
 from ...core.deps import AdminAccount, DbSession, SettingsDep
@@ -29,7 +30,6 @@ from ...core.serializers import (
     license_payload,
     list_json,
 )
-from ...ops import site_settings as site_config
 
 logger = logging.getLogger("src.admin")
 
@@ -114,7 +114,7 @@ def admin_issue_license(
 ) -> dict:
     product = _product_or_404(session, payload.product_id)
     email = payload.email.strip().lower()
-    account = session.scalars(select(Account).where(func.lower(Account.email) == email)).first()
+    account = session.scalars(select(Account).where(Account.email == email)).first()
     if account is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="该邮箱尚未注册账号。")
     customer = session.scalars(

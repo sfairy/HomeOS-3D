@@ -26,7 +26,7 @@ from typing import Any
 from fastapi import HTTPException
 from starlette.requests import Request
 
-from ....domains.logs.log_dictionary import BACKUP_PHASES
+from ..runtime.log_vocabulary import BACKUP_PHASES
 
 #: 慢请求阈值（毫秒）。与 `bootstrap/middleware.py` 的日志判定共用同一常量。
 SLOW_REQUEST_MILLISECONDS = 2000

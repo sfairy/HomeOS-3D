@@ -102,13 +102,6 @@ SLOW_SERVICE_TIMEOUT = 115
 REMOTE_LEARNING_MAX_TIMEOUT = 180
 
 
-def slow_service_timeout(domain: str, service: str, default: float) -> float:
-    """慢服务超时；非慢服务返回调用方默认值。"""
-    if is_slow_service(domain, service):
-        return max(default, SLOW_SERVICE_TIMEOUT)
-    return default
-
-
 def is_slow_service(domain: str, service: str) -> bool:
     """该服务是否属于「慢服务」（AI 生成 / 语音提问 / 固件安装 / 远程学习）。
 

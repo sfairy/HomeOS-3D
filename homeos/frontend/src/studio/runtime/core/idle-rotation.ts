@@ -33,13 +33,13 @@ export function createIdleRotation({
     rotationActivityRevision = 0
   function resetRotationState(activityTimestampMs = now()) {
     const wasRotating = rotationPhase === 'returning' || rotationPhase === 'rotating'
-    rotationActivityRevision++,
-      (rotationPhase = 'waiting'),
-      (waitingSinceMs = activityTimestampMs),
-      (lastRotationMs = 0),
-      (rotationAngleRad = 0),
-      (rotationElapsedS = 0),
-      wasRotating && stopRotation()
+    rotationActivityRevision++
+    rotationPhase = 'waiting'
+    waitingSinceMs = activityTimestampMs
+    lastRotationMs = 0
+    rotationAngleRad = 0
+    rotationElapsedS = 0
+    wasRotating && stopRotation()
   }
   return {
     configure(configureOptions: IdleRotationOptions = {}, configureTimestampMs = now()) {
@@ -59,7 +59,8 @@ export function createIdleRotation({
         ((isRotationAvailable = !!availableFlag), resetRotationState(availableTimestampMs))
     },
     hold(heldFlag: any, holdTimestampMs = now()) {
-      ;(isRotationHeld = !!heldFlag), resetRotationState(holdTimestampMs)
+      isRotationHeld = !!heldFlag
+      resetRotationState(holdTimestampMs)
     },
     activity: resetRotationState,
     tick(tickTimestampMs = now()) {
@@ -84,20 +85,21 @@ export function createIdleRotation({
             const deltaSeconds = Math.max(0, Math.min(0.1, (tickTimestampMs - lastRotationMs) / 1000))
             lastRotationMs = tickTimestampMs
             const rampProgress = Math.min(1, rotationElapsedS / 0.6)
-            ;(rotationElapsedS += deltaSeconds),
-              (rotationAngleRad =
-                (rotationAngleRad +
-                  (((deltaSeconds * rotationConfig.speed * Math.PI) / 180) *
-                    (rampProgress + Math.min(1, rotationElapsedS / 0.6))) /
-                    2) %
-                (Math.PI * 2)),
-              applyRotationStep(rotationConfig.direction === 'counterclockwise' ? -rotationAngleRad : rotationAngleRad)
+            rotationElapsedS += deltaSeconds
+            rotationAngleRad =
+              (rotationAngleRad +
+                (((deltaSeconds * rotationConfig.speed * Math.PI) / 180) *
+                  (rampProgress + Math.min(1, rotationElapsedS / 0.6))) /
+                  2) %
+              (Math.PI * 2)
+            applyRotationStep(rotationConfig.direction === 'counterclockwise' ? -rotationAngleRad : rotationAngleRad)
           }
         }
       }
     },
     dispose() {
-      ;(isRotationAvailable = false), resetRotationState()
+      isRotationAvailable = false
+      resetRotationState()
     },
     nextDelay(delayTimestampMs = now()) {
       return !rotationConfig.enabled || !isRotationAvailable || isRotationHeld
@@ -175,7 +177,9 @@ export function createIdleFocusExit({
         : Math.max(0, focusExitActivityMs + focusExitConfig.idleSeconds * 1000 - focusExitDelayMs)
     },
     dispose() {
-      ;(isFocusExitDisposed = true), (isFocusExitAvailable = false), (isFocusExitHeld = false)
+      isFocusExitDisposed = true
+      isFocusExitAvailable = false
+      isFocusExitHeld = false
     },
   }
 }

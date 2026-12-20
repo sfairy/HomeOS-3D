@@ -12,11 +12,11 @@ import json
 import time
 from collections import deque
 from collections.abc import Iterable
-from datetime import datetime
 from typing import Any
 
 from ..platform.core.db.json_field import object_field
 from ..platform.core.runtime.clock import iso_now_ms
+from ..platform.core.runtime.time_parse import parse_iso_ms
 
 #: 最近变更环形缓冲容量（``stateStore.maxRecentChanges`` 默认值，与 Nest 一致）。
 _RECENT_CHANGES_MAX = 3000
@@ -433,13 +433,9 @@ class StateStore:
 
 
 def _parse_iso_ms(value: str | None) -> float:
-    if not value:
-        return 0.0
-    try:
-        text = value.replace("Z", "+00:00")
-        return datetime.fromisoformat(text).timestamp() * 1000
-    except (TypeError, ValueError):  # fmt: skip
-        return 0.0
+    """ISO 时间 → 毫秒（缺失 / 非法按 0 处理；解析实现在 ``time_parse``）。"""
+    parsed = parse_iso_ms(value)
+    return 0.0 if parsed is None else parsed
 
 
 def _updated_ms(entity: dict[str, Any]) -> float:

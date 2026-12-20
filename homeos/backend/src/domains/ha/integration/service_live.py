@@ -38,12 +38,12 @@ from .service_retry import (
     classify_disconnect_reason,
 )
 from ..config.perf_windows import resolve_live_event_batch_window_seconds
-from ...logs.global_log import _safe_text
 from ....platform.core.runtime.observability import (
     record_ha_counter,
     record_ha_sync_latency,
     record_ha_ws_deferred_dropped,
 )
+from ....platform.core.text import safe_text
 
 #: HA 注册表事件 → 进程内事件名（区域索引与语音快路径缓存据此失效）。
 _REGISTRY_EVENT_NAMES = {
@@ -216,7 +216,7 @@ class HALiveMixin(HAConnectorHost):
             if first_of_kind or not within_window:
                 self._failure_logged_at = now
                 LOGGER.error(
-                    "Home Assistant 连接循环出现未预期异常\n%s", _safe_text(traceback.format_exc(), limit=12000)
+                    "Home Assistant 连接循环出现未预期异常\n%s", safe_text(traceback.format_exc(), limit=12000)
                 )
             else:
                 LOGGER.debug("HA 连接重试失败（第 %d 次）：%s", attempt, error)
@@ -232,7 +232,7 @@ class HALiveMixin(HAConnectorHost):
         # 认证失败重试一万次也不会成功、网络断了等着就好 —— 提示语必须不一样。
         hint = DISCONNECT_REASON_HINTS.get(reason) if reason else None
         suffix = f"。{hint}" if hint else ""
-        summary = _safe_text(str(error), limit=300).rstrip("。")
+        summary = safe_text(str(error), limit=300).rstrip("。")
         # 端点汇总等文案自身已经点名 Home Assistant，这里只兜没有主语的短原因（超时、拒绝连接…）。
         headline = summary if "Home Assistant" in summary else f"Home Assistant 连接失败：{summary}"
         if first_of_kind:

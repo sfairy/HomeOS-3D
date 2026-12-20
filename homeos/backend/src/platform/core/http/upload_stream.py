@@ -25,6 +25,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -81,27 +82,35 @@ async def spool_upload(
     """
     del chunk_size  # 契约参数；当前实现直接消费框架分片
     target = Path(target)
-    target.parent.mkdir(parents=True, exist_ok=True)
+    await asyncio.to_thread(target.parent.mkdir, parents=True, exist_ok=True)
     temporary = target.parent / f".{target.name}.{uuid4().hex}.part"
     written = 0
+    sink: Any = None
     try:
-        with temporary.open("wb") as sink:
-            async for chunk in request.stream():
-                if not chunk:
-                    continue
-                written += len(chunk)
-                if written > limit:
-                    raise HTTPException(status_code=413, detail=_limit_detail(limit))
-                sink.write(chunk)
-            sink.flush()
-            # 只有确认写成功才同步：中途失败时这份数据本来就要丢掉。
-            os.fsync(sink.fileno())
+        sink = await asyncio.to_thread(temporary.open, "wb")
+        async for chunk in request.stream():
+            if not chunk:
+                continue
+            written += len(chunk)
+            if written > limit:
+                raise HTTPException(status_code=413, detail=_limit_detail(limit))
+            await asyncio.to_thread(sink.write, chunk)
+        await asyncio.to_thread(sink.flush)
+        # 只有确认写成功才同步：中途失败时这份数据本来就要丢掉。
+        await asyncio.to_thread(os.fsync, sink.fileno())
+        await asyncio.to_thread(sink.close)
+        sink = None
         if written == 0 and not allow_empty:
             raise HTTPException(status_code=422, detail=empty_detail)
         # 同目录 replace 是原子的：读者要么看到旧文件，要么看到完整新文件。
-        os.replace(temporary, target)
+        await asyncio.to_thread(os.replace, temporary, target)
     except BaseException:
-        _discard(temporary)
+        if sink is not None:
+            try:
+                await asyncio.to_thread(sink.close)
+            except Exception:
+                pass
+        await asyncio.to_thread(_discard, temporary)
         raise
     return SpoolResult(path=target, bytes_written=written)
 

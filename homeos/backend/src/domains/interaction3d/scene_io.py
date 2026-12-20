@@ -14,11 +14,10 @@ from __future__ import annotations
 
 import json
 import logging
-import re
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-from .access import is_scene_id, scene_snapshot_file
-from ..studio3d.projects.schema import ProjectDraft
+from ..contracts.scene_components import is_scene_id, scene_snapshot_file
+from ...platform.core.db.models import ProjectDraft
 from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
 
 if TYPE_CHECKING:  # pragma: no cover - 仅类型
@@ -26,11 +25,12 @@ if TYPE_CHECKING:  # pragma: no cover - 仅类型
 
 LOGGER = logging.getLogger("homeos.interaction3d")
 
-#: 装饰模型 id 形状（32 位小写 hex，与 `domains.studio3d.models.MODEL_UUID` 一致）。
-MODEL_ID_PATTERN = re.compile("[0-9a-f]{32}")
-
-#: 场景里「自定义装饰」的物品类型。
-USER_DECORATION_TYPE = "user-decoration"
+from ..contracts.scene_components import (
+    MODEL_ID_PATTERN,
+    USER_DECORATION_TYPE,
+    scene_model_ids,
+    strip_decoration_asset_prefix,
+)
 
 
 def _not_found(key: str) -> BusinessException:
@@ -87,49 +87,6 @@ def current_scene_payload(request: Request, database, scene_id: str, reference: 
             raise ValueError("saved source unavailable")
         return reference
     return payload
-
-
-def strip_decoration_asset_prefix(value: object) -> str:
-    """剥掉上游的 ``model:`` 前缀（本仓存裸 hex，上游带前缀）。
-
-    不剥的后果：从导入的户型里引用会算不出来 ——
-    场景内模型路由会 404，仪表盘里那件装饰永远加载不出来。
-    """
-    text = str(value or "").strip().lower()
-    return text.removeprefix("model:")
-
-
-def scene_model_ids(document: Any) -> set[str]:
-    """收集一份场景文档里引用的装饰模型 id（逐楼层，兼容单层老文档）。
-
-    只看 `type == 'user-decoration'` 的物件：其它类型的 `assetId` 是图片素材，
-    走资产路由，与模型库无关。
-    """
-    root = document.get("scene") if isinstance(document, dict) else None
-    if not isinstance(root, dict):
-        return set()
-    floors = root.get("floors")
-    scenes: list[dict] = []
-    if isinstance(floors, list):
-        # 用显式循环而不是推导式：``floor.get("scene")`` 的静态类型是 ``Any``，推导式里再收窄成 dict 后仍会把 ``None`` 带进列表类型。
-        for floor in floors:
-            if not isinstance(floor, dict):
-                continue
-            floor_scene = floor.get("scene")
-            if isinstance(floor_scene, dict):
-                scenes.append(floor_scene)
-    if not scenes:
-        scenes = [root]
-    found: set[str] = set()
-    for scene in scenes:
-        for item in scene.get("items") or []:
-            if not isinstance(item, dict) or item.get("type") != USER_DECORATION_TYPE:
-                continue
-            # 双键：本仓 `assetId`、上游 `modelAssetId`（带 `model:` 前缀）。
-            asset_id = strip_decoration_asset_prefix(item.get("assetId") or item.get("modelAssetId"))
-            if MODEL_ID_PATTERN.fullmatch(asset_id):
-                found.add(asset_id)
-    return found
 
 
 __all__ = [

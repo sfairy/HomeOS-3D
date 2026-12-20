@@ -38,11 +38,6 @@ def is_static_asset_path(path: str) -> bool:
     return path.startswith(STATIC_ASSET_PREFIXES)
 
 
-def _etag_matches(request: Request, response: Response) -> bool:
-    """GET/HEAD 条件请求的校验器是否命中此可缓存响应（实现见 ``homeos_shared.http_cache``）。"""
-    return etag_matches(request, response)
-
-
 class StaticAssetCacheMiddleware:
     """给静态 / 素材响应按「URL 是否内容寻址」选择缓存头，并补齐 ETag → 304。"""
 
@@ -90,7 +85,7 @@ class StaticAssetCacheMiddleware:
                     response.headers.setdefault('Cache-Control', 'no-cache')
                 if (
                     not is_immutable_asset
-                    and _etag_matches(request, response)
+                    and etag_matches(request, response)
                     and response.headers.get('cache-control', '').startswith('no-cache')
                 ):
                     headers = {

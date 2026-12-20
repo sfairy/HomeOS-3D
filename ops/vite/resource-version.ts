@@ -2,7 +2,8 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { withFileLock } from '../../homeos/frontend/vite-file-lock.ts'
-import { walkFiles } from './build.ts'
+import { walkFiles } from '../lib/fs.mjs'
+import { SIDECAR_SUFFIXES } from '../lib/dist-sidecar.mjs'
 
 export type ResourceVersionTarget = 'app' | 'store'
 
@@ -53,7 +54,6 @@ function layoutFor(target: ResourceVersionTarget | undefined): ResourceVersionLa
 const RESOURCE_VERSION_FILE = 'resource-version.json'
 const RESOURCE_VERSION_TOKEN = '__HOMEOS_RESOURCE_REVISION__'
 const HASH_PATTERN = /^[0-9a-f]{16}$/
-const SIDECAR_SUFFIXES = ['.br', '.gz']
 const MODEL_DIR_PREFIXES = ['static/3d-studio/models/', 'static/homeos/models/']
 const VENDOR_PREFIX = 'static/vendor/'
 /** Vite / Rolldown 输出到 `static/assets/` 的内容哈希 chunk（商店按源码路径建子目录）。 */

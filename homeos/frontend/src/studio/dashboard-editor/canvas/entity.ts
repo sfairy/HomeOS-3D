@@ -186,18 +186,18 @@ export function describeEntityState(deps: EntityLabelsDeps, entityId: any, entit
 }
 
 export function showLightStatisticsMessage(deps: EntityLabelsDeps, message = '', isError = false) {
-  ;(deps.lightStatisticsEntityMessageElement.textContent = message),
-    (deps.lightStatisticsEntityMessageElement.hidden = !message),
-    deps.lightStatisticsEntityMessageElement.classList.toggle('error', !!isError)
+  deps.lightStatisticsEntityMessageElement.textContent = message
+  deps.lightStatisticsEntityMessageElement.hidden = !message
+  deps.lightStatisticsEntityMessageElement.classList.toggle('error', !!isError)
 }
 
 export function clearLightStatisticsSelection(deps: EntityLabelsDeps, { clearMessage: runBound = true } = {}) {
-  ;(deps.editorCtx.statisticsEntityId = ''),
-    (deps.editorCtx.statisticsReplaceIndex = -1),
-    (deps.editorCtx.statisticsComponentId = ''),
-    (deps.lightStatisticsEntityPendingElement.hidden = true),
-    deps.setPickerButtonLabel(deps.lightStatisticsEntityButtonElement, '选择一个实体'),
-    runBound && deps.showLightStatisticsMessage('')
+  deps.editorCtx.statisticsEntityId = ''
+  deps.editorCtx.statisticsReplaceIndex = -1
+  deps.editorCtx.statisticsComponentId = ''
+  deps.lightStatisticsEntityPendingElement.hidden = true
+  deps.setPickerButtonLabel(deps.lightStatisticsEntityButtonElement, '选择一个实体')
+  runBound && deps.showLightStatisticsMessage('')
 }
 
 export function renderLightStatisticsEntityOptions(deps: EntityLabelsDeps, query = '') {
@@ -231,28 +231,27 @@ export function renderLightStatisticsEntityOptions(deps: EntityLabelsDeps, query
       )
       .map(({ entity: mappedItemsRef }: any) => {
         const navigationIconUrlElement = document.createElement('button')
-        ;(navigationIconUrlElement.type = 'button'),
-          (navigationIconUrlElement.className =
-            'inspector-entity-option' +
-            (mappedItemsRef.entityId === deps.editorCtx.statisticsEntityId ? ' selected' : '')),
-          (navigationIconUrlElement.dataset.lightStatisticsEntityId = mappedItemsRef.entityId),
-          navigationIconUrlElement.setAttribute('role', 'option'),
-          navigationIconUrlElement.setAttribute(
-            'aria-selected',
-            String(mappedItemsRef.entityId === deps.editorCtx.statisticsEntityId),
-          )
+        navigationIconUrlElement.type = 'button'
+        navigationIconUrlElement.className =
+          'inspector-entity-option' + (mappedItemsRef.entityId === deps.editorCtx.statisticsEntityId ? ' selected' : '')
+        navigationIconUrlElement.dataset.lightStatisticsEntityId = mappedItemsRef.entityId
+        navigationIconUrlElement.setAttribute('role', 'option')
+        navigationIconUrlElement.setAttribute(
+          'aria-selected',
+          String(mappedItemsRef.entityId === deps.editorCtx.statisticsEntityId),
+        )
         const navigationIconUrlElementElement = document.createElement('span')
-        ;(navigationIconUrlElementElement.className = 'inspector-entity-option-content'),
-          (navigationIconUrlElementElement.title = deps.formatEntitySummary(mappedItemsRef))
+        navigationIconUrlElementElement.className = 'inspector-entity-option-content'
+        navigationIconUrlElementElement.title = deps.formatEntitySummary(mappedItemsRef)
         const navigationIconUrlElementPanel = document.createElement('span')
         navigationIconUrlElementPanel.className = 'inspector-entity-option-line inspector-entity-name-line'
         const navigationIconUrlElementSection = document.createElement('span')
-        ;(navigationIconUrlElementSection.className = 'inspector-entity-kind'),
-          (navigationIconUrlElementSection.textContent = '[' + deps.describeEntityDomain(mappedItemsRef) + '] ')
+        navigationIconUrlElementSection.className = 'inspector-entity-kind'
+        navigationIconUrlElementSection.textContent = '[' + deps.describeEntityDomain(mappedItemsRef) + '] '
         const navigationIconUrlElementCard = document.createElement('span')
-        ;(navigationIconUrlElementCard.className = 'inspector-entity-name'),
-          (navigationIconUrlElementCard.textContent = deps.formatEntityLabel(mappedItemsRef)),
-          navigationIconUrlElementPanel.append(navigationIconUrlElementSection, navigationIconUrlElementCard)
+        navigationIconUrlElementCard.className = 'inspector-entity-name'
+        navigationIconUrlElementCard.textContent = deps.formatEntityLabel(mappedItemsRef)
+        navigationIconUrlElementPanel.append(navigationIconUrlElementSection, navigationIconUrlElementCard)
         const navigationIconUrlElementBar = document.createElement('span')
         return (
           (navigationIconUrlElementBar.className = 'inspector-entity-option-line inspector-entity-id'),
@@ -266,12 +265,12 @@ export function renderLightStatisticsEntityOptions(deps: EntityLabelsDeps, query
       })
   if (!navigationIconLabelElementConfig.length) {
     const navigationIconUrlElementList = document.createElement('div')
-    ;(navigationIconUrlElementList.className = 'inspector-picker-empty'),
-      (navigationIconUrlElementList.textContent = '没有匹配的实体'),
-      navigationIconLabelElementConfig.push(navigationIconUrlElementList)
+    navigationIconUrlElementList.className = 'inspector-picker-empty'
+    navigationIconUrlElementList.textContent = '没有匹配的实体'
+    navigationIconLabelElementConfig.push(navigationIconUrlElementList)
   }
-  deps.lightStatisticsEntityOptionsElement.replaceChildren(...navigationIconLabelElementConfig),
-    (deps.lightStatisticsEntityOptionsElement.scrollTop = 0)
+  deps.lightStatisticsEntityOptionsElement.replaceChildren(...navigationIconLabelElementConfig)
+  deps.lightStatisticsEntityOptionsElement.scrollTop = 0
 }
 
 export function addLightStatisticsEntity(
@@ -390,12 +389,12 @@ export function removeLightStatisticsEntityAt(deps: EntityLabelsDeps, entityInde
         effectIconPreviewCache = {
           ...(effectIconPreviewElementKey.properties?.entityLabels || {}),
         }
-      removedEntityId && delete effectIconPreviewCache[String(removedEntityId)],
-        (effectIconPreviewElementKey.properties = {
-          ...(effectIconPreviewElementKey.properties || {}),
-          entityIds: orderEntries,
-          entityLabels: effectIconPreviewCache,
-        })
+      removedEntityId && delete effectIconPreviewCache[String(removedEntityId)]
+      effectIconPreviewElementKey.properties = {
+        ...(effectIconPreviewElementKey.properties || {}),
+        entityIds: orderEntries,
+        entityLabels: effectIconPreviewCache,
+      }
     }),
     deps.clearLightStatisticsSelection())
 }
@@ -420,13 +419,13 @@ export function renderLightStatisticsEntityList(deps: EntityLabelsDeps, componen
       ? deps.formatEntityLabel(effectIconPreviewElementText)
       : effectIconPreviewElementPath[String(mappedItemsName)] || mappedItemsName
     const effectIconValueElement = document.createElement('small')
-    ;(effectIconValueElement.textContent = mappedItemsName + ' · ' + entityStatus.label),
-      effectIconPreviewElementPanel.append(effectIconPreviewElementSection, effectIconValueElement)
+    effectIconValueElement.textContent = mappedItemsName + ' · ' + entityStatus.label
+    effectIconPreviewElementPanel.append(effectIconPreviewElementSection, effectIconValueElement)
     const effectIconPreviewElementCard = domElement(document, 'span', 'light-statistics-entity-actions')
     const effectIconLabelElementElement = document.createElement('button')
-    ;(effectIconLabelElementElement.type = 'button'),
-      (effectIconLabelElementElement.dataset.lightStatisticsReplaceIndex = String(mappedItemsKey)),
-      (effectIconLabelElementElement.textContent = '更换')
+    effectIconLabelElementElement.type = 'button'
+    effectIconLabelElementElement.dataset.lightStatisticsReplaceIndex = String(mappedItemsKey)
+    effectIconLabelElementElement.textContent = '更换'
     const effectIconUrlElement = document.createElement('button')
     return (
       (effectIconUrlElement.type = 'button'),
@@ -441,9 +440,10 @@ export function renderLightStatisticsEntityList(deps: EntityLabelsDeps, componen
 }
 
 export function flattenComponentTree(deps: EntityLabelsDeps, component: any, collected: any[] = []) {
-  for (const effectIconLabelElementState of component || [])
-    collected.push(effectIconLabelElementState),
-      flattenComponentTree(deps, effectIconLabelElementState.children, collected)
+  for (const effectIconLabelElementState of component || []) {
+    collected.push(effectIconLabelElementState)
+    flattenComponentTree(deps, effectIconLabelElementState.children, collected)
+  }
   return collected
 }
 
@@ -505,9 +505,9 @@ export function stopOverflowScrollAnimation(deps: EntityLabelsDeps, effectIconLa
   effectIconLabelElement &&
     (window.clearTimeout(effectIconLabelElement.timer),
     window.cancelAnimationFrame(effectIconLabelElement.frame),
-    deps.effectIconLabelElementById.delete(effectIconLabelElementCard)),
-    (effectIconLabelElementCard.scrollLeft = 0),
-    effectIconLabelElementCard.classList.remove('hover-scrolling')
+    deps.effectIconLabelElementById.delete(effectIconLabelElementCard))
+  effectIconLabelElementCard.scrollLeft = 0
+  effectIconLabelElementCard.classList.remove('hover-scrolling')
 }
 
 export function ensureInspectorPickerValueSpan(deps: EntityLabelsDeps, effectIconUrlElementElement: any) {
@@ -563,15 +563,15 @@ export function renderEntityOptionButtons<T extends EntityOptionListEntity>(
   container.replaceChildren(
     ...items.map((entity) => {
       const button = document.createElement('button')
-      ;(button.type = 'button'),
-        (button.className = 'inspector-entity-option' + (entity.entityId === selectedId ? ' selected' : '')),
-        (button.dataset[datasetKey] = entity.entityId),
-        button.setAttribute('role', 'option'),
-        button.setAttribute('aria-selected', String(entity.entityId === selectedId))
+      button.type = 'button'
+      button.className = 'inspector-entity-option' + (entity.entityId === selectedId ? ' selected' : '')
+      button.dataset[datasetKey] = entity.entityId
+      button.setAttribute('role', 'option')
+      button.setAttribute('aria-selected', String(entity.entityId === selectedId))
       const content = domElement(document, 'span', 'inspector-entity-option-content')
       const nameLine = document.createElement('span')
-      ;(nameLine.className = 'inspector-entity-option-line inspector-entity-name-line'),
-        (nameLine.textContent = '[' + deps.describeEntityDomain(entity) + '] ' + deps.formatEntityLabel(entity))
+      nameLine.className = 'inspector-entity-option-line inspector-entity-name-line'
+      nameLine.textContent = '[' + deps.describeEntityDomain(entity) + '] ' + deps.formatEntityLabel(entity)
       const idLine = document.createElement('span')
       return (
         (idLine.className = 'inspector-entity-option-line inspector-entity-id'),

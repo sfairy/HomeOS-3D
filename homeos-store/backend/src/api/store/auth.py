@@ -8,29 +8,9 @@ from fastapi import APIRouter, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
 from sqlalchemy import or_, select
 
-from .catalog import (
-    _account_license_state,
-    _has_used_trial,
-)
-from .session_auth import (
-    LOGIN_IP_MAX_ATTEMPTS,
-    _check_verification_code,
-    _clear_session_cookies,
-    _consume_verification,
-    _consume_verification_record,
-    _create_session,
-    _customer_for,
-    _enforce_password_confirmation_gate,
-    _login_scopes,
-    _note_login_failure,
-    _note_password_confirmation_failure,
-    _set_session_cookies,
-    logger,
-)
-from ..admin.admin_deps import _drop_account_sessions
-from ..setup import _sync_admin_to_homeos
 from ...commerce import referrals
 from ...config import StoreSettings
+from ...core.account_sessions import drop_account_sessions as _drop_account_sessions
 from ...core.clock import utcnow
 from ...core.deps import AuthedAccount, CurrentAccount, DbSession
 from ...core.ids import token_hash
@@ -52,6 +32,27 @@ from ...core.text import normalize_referral_code
 from ...security import password_gate
 from ...security.passwords import hash_password, needs_rehash, verify_password
 from ...security.request_security import resolve_client_ip
+from ...services.account_session import (
+    _clear_session_cookies,
+    _create_session,
+    _customer_for,
+    _set_session_cookies,
+)
+from ...services.catalog_view import (
+    _account_license_state,
+    _has_used_trial,
+)
+from ...services.verification import (
+    LOGIN_IP_MAX_ATTEMPTS,
+    _check_verification_code,
+    _consume_verification,
+    _consume_verification_record,
+    _enforce_password_confirmation_gate,
+    _login_scopes,
+    _note_login_failure,
+    _note_password_confirmation_failure,
+    logger,
+)
 
 
 def _find_account_by_login(session, account_key: str) -> Account | None:
@@ -203,14 +204,6 @@ def login(payload: LoginRequest, request: Request, session: DbSession) -> Respon
 
     token = _create_session(session, request, account)
     session.commit()
-    if account.is_admin and account.username:
-        # 兼容升级前已建好的管理员：首次登录商店时补同步到同机主应用（幂等）。
-        _sync_admin_to_homeos(
-            request.app.state.settings,
-            username=account.username,
-            email=account.email,
-            password=payload.password,
-        )
     permanent, temporary = _account_license_state(session, account)
     response = JSONResponse(
         account_state_payload(

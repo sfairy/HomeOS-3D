@@ -77,16 +77,6 @@ export function withoutFloorTones(scene: any) {
     next.floorRegions = next.floorRegions.map((region: any) => (region ? omitKeys(region, ['tones']) : region))
   return next
 }
-/** 保存回执匹配：服务端版本恰好 +1，且除灯具分区覆盖外场景内容一致。 */
-export function matchesStudioWrite(savedScene: any, nextSavedScene: any): boolean {
-  return !!(
-    savedScene &&
-    nextSavedScene?.scene &&
-    nextSavedScene.revision === savedScene.revision + 1 &&
-    canonicalJSON(omitKeys(savedScene.scene, ['lightRegionOverrides'])) ===
-      canonicalJSON(omitKeys(nextSavedScene.scene, ['lightRegionOverrides']))
-  )
-}
 export function savedLightRangesOnlyChanged(previousScene: any, nextScene: any): boolean {
   return (
     !!previousScene &&

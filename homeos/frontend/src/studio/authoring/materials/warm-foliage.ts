@@ -18,7 +18,8 @@ export function enlargeWarmLeaves(sourceGeometry: any, materials: any, enlargeFa
         currentRootIndex = parentVertexMap.get(currentRootIndex)
       for (; vertexIndex !== currentRootIndex; ) {
         const parentVertexIndex = parentVertexMap.get(vertexIndex)
-        parentVertexMap.set(vertexIndex, currentRootIndex), (vertexIndex = parentVertexIndex)
+        parentVertexMap.set(vertexIndex, currentRootIndex)
+        vertexIndex = parentVertexIndex
       }
       return currentRootIndex
     },
@@ -53,15 +54,15 @@ export function enlargeWarmLeaves(sourceGeometry: any, materials: any, enlargeFa
           }
           triangleVertexIndices.push(cornerVertexIndex)
         }
-        unionVertices(triangleVertexIndices[0], triangleVertexIndices[1]),
-          unionVertices(triangleVertexIndices[1], triangleVertexIndices[2])
+        unionVertices(triangleVertexIndices[0], triangleVertexIndices[1])
+        unionVertices(triangleVertexIndices[1], triangleVertexIndices[2])
       }
   if (!parentVertexMap.size) return sourceGeometry
   const vertexIndicesByRoot = new Map()
   for (const sourceVertexIndex of parentVertexMap.keys()) {
     const rootVertexIndex = resolveRootIndex(sourceVertexIndex)
-    vertexIndicesByRoot.has(rootVertexIndex) || vertexIndicesByRoot.set(rootVertexIndex, []),
-      vertexIndicesByRoot.get(rootVertexIndex).push(sourceVertexIndex)
+    vertexIndicesByRoot.has(rootVertexIndex) || vertexIndicesByRoot.set(rootVertexIndex, [])
+    vertexIndicesByRoot.get(rootVertexIndex).push(sourceVertexIndex)
   }
   const enlargedGeometry = sourceGeometry.clone(),
     enlargedPositionAttribute = enlargedGeometry.attributes.position
@@ -75,9 +76,10 @@ export function enlargeWarmLeaves(sourceGeometry: any, materials: any, enlargeFa
         positionAttribute.getY(memberVertexIndex),
         positionAttribute.getZ(memberVertexIndex),
       ]
-      for (let axisIndex = 0; axisIndex < 3; axisIndex++)
-        (minBounds[axisIndex] = Math.min(minBounds[axisIndex], vertexCoordinates[axisIndex])),
-          (maxBounds[axisIndex] = Math.max(maxBounds[axisIndex], vertexCoordinates[axisIndex]))
+      for (let axisIndex = 0; axisIndex < 3; axisIndex++) {
+        minBounds[axisIndex] = Math.min(minBounds[axisIndex], vertexCoordinates[axisIndex])
+        maxBounds[axisIndex] = Math.max(maxBounds[axisIndex], vertexCoordinates[axisIndex])
+      }
     }
     const groupCenter = minBounds.map(
         (minBoundCoordinate, boundAxisIndex) => (minBoundCoordinate + maxBounds[boundAxisIndex]) * 0.5,

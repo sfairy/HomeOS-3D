@@ -21,7 +21,6 @@ from fastapi.responses import FileResponse, Response
 
 from ..dependencies import LicensedUser, LicensedViewer, require_license_feature
 from ..domains.license import features as feature_codes
-from ..domains.studio3d.material_themes import texture_ids
 from ..domains.studio3d.materials import (
     MATERIAL_CONTENT_TYPE,
     MAX_UPLOAD_BYTES,
@@ -31,6 +30,7 @@ from ..domains.studio3d.materials import (
     material_response,
 )
 from ..platform.core.http.upload_stream import spool_upload
+from ..platform.core.material_contract import texture_ids
 
 router = APIRouter(prefix="/materials", tags=["materials"])
 
@@ -64,7 +64,7 @@ async def upload_material(request: Request, _user: LicensedUser) -> dict:
     target = request.query_params.get("target", "standard")
     hex_id = uuid4().hex
     staging_dir = store.root / f".upload-{hex_id}"
-    staging_dir.mkdir(parents=True, exist_ok=True)
+    await asyncio.to_thread(staging_dir.mkdir, parents=True, exist_ok=True)
     staging = staging_dir / "source"
     try:
         await spool_upload(
@@ -75,9 +75,12 @@ async def upload_material(request: Request, _user: LicensedUser) -> dict:
         )
         record = await asyncio.to_thread(store.store, hex_id, name, category, target, staging)
     finally:
-        for leftover in staging_dir.glob("*"):
-            leftover.unlink(missing_ok=True)
-        staging_dir.rmdir()
+        def _cleanup_staging() -> None:
+            for leftover in staging_dir.glob("*"):
+                leftover.unlink(missing_ok=True)
+            staging_dir.rmdir()
+
+        await asyncio.to_thread(_cleanup_staging)
 
     await _notify(request)
     return material_response(record)

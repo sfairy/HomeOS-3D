@@ -1,6 +1,6 @@
-/** 摄像头弹窗里 go2rtc 播放地址的前端预校验。前端这一层只为「输错立刻提示」，**不是安全边界** —— 真正的白名单判定在后端`domains/proxy/go2rtc_target.py`，两边规则刻意保持一致（局域网字面量 IP + `/stream.html?src=`），避免出现「前端放行、后端 422」的错位体验。 */
+/** 摄像头弹窗里 go2rtc 播放地址的前端预校验。前端这一层只为「输错立刻提示」，**不是安全边界** —— 真正的白名单判定在后端`platform/core/http/go2rtc_target.py`，两边规则刻意保持一致（局域网字面量 IP + `/stream.html?src=`），避免出现「前端放行、后端 422」的错位体验。 */
 
-/** 与后端一致的整条地址长度上限（`domains/proxy/go2rtc_target.py` 的 `MAX_URL_LENGTH`）。 */
+/** 与后端一致的整条地址长度上限（`platform/core/http/go2rtc_target.py` 的 `MAX_URL_LENGTH`）。 */
 const MAX_URL_LENGTH = 2048
 /** 与后端一致的 src 流名长度上限与禁用字符（防 CRLF / 参数注入）。 */
 const MAX_SRC_LENGTH = 128

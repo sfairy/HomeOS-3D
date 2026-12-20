@@ -18,46 +18,48 @@ export function createRenderLightIndex() {
       isDirty = true
     }
   function detachChildListeners() {
-    for (const observedObject of observedObjects)
-      observedObject.removeEventListener('childadded', markIndexDirty),
-        observedObject.removeEventListener('childremoved', markIndexDirty)
-    ;(observedObjects = []), (spotlightEntries = [])
+    for (const observedObject of observedObjects) {
+      observedObject.removeEventListener('childadded', markIndexDirty)
+      observedObject.removeEventListener('childremoved', markIndexDirty)
+    }
+    observedObjects = []
+    spotlightEntries = []
   }
   function rebuildLightIndex() {
-    detachChildListeners(),
-      (visibleLightOrder = []),
-      (visibleLightWeights = []),
-      (sortedVisibleLights = []),
-      indexedSceneRoot.traverse((sceneNode: any) => {
-        if (
-          (observedObjects.push(sceneNode),
-          sceneNode.addEventListener('childadded', markIndexDirty),
-          sceneNode.addEventListener('childremoved', markIndexDirty),
-          !sceneNode.isSpotLight)
-        )
-          return
-        const ancestorPath: any[] = []
-        for (
-          let pathCursor = sceneNode;
-          pathCursor && (ancestorPath.push(pathCursor), pathCursor !== indexedSceneRoot);
-          pathCursor = pathCursor.parent
-        );
-        spotlightEntries.push({
-          object: sceneNode,
-          path: ancestorPath,
-        })
-      }),
-      (isDirty = false),
-      indexStats.builds++
+    detachChildListeners()
+    visibleLightOrder = []
+    visibleLightWeights = []
+    sortedVisibleLights = []
+    indexedSceneRoot.traverse((sceneNode: any) => {
+      if (
+        (observedObjects.push(sceneNode),
+        sceneNode.addEventListener('childadded', markIndexDirty),
+        sceneNode.addEventListener('childremoved', markIndexDirty),
+        !sceneNode.isSpotLight)
+      )
+        return
+      const ancestorPath: any[] = []
+      for (
+        let pathCursor = sceneNode;
+        pathCursor && (ancestorPath.push(pathCursor), pathCursor !== indexedSceneRoot);
+        pathCursor = pathCursor.parent
+      );
+      spotlightEntries.push({
+        object: sceneNode,
+        path: ancestorPath,
+      })
+    })
+    isDirty = false
+    indexStats.builds++
   }
   return {
     stats: indexStats,
     read(sceneRoot: any, camera: any) {
       if (isDisposed) return []
-      indexedSceneRoot !== sceneRoot && ((indexedSceneRoot = sceneRoot), (isDirty = true)),
-        isDirty && rebuildLightIndex(),
-        indexStats.reads++,
-        visibilityByObject.clear()
+      indexedSceneRoot !== sceneRoot && ((indexedSceneRoot = sceneRoot), (isDirty = true))
+      isDirty && rebuildLightIndex()
+      indexStats.reads++
+      visibilityByObject.clear()
       let visibleLightCount = 0,
         isOrderChanged = false
       for (const { object: lightObject, path: entryPath } of spotlightEntries) {
@@ -79,10 +81,10 @@ export function createRenderLightIndex() {
         const lightSortWeight = (lightObject.castShadow ? 2 : 0) + (lightObject.map ? 1 : 0)
         ;(visibleLightOrder[visibleLightCount] !== lightObject ||
           visibleLightWeights[visibleLightCount] !== lightSortWeight) &&
-          (isOrderChanged = true),
-          (visibleLightOrder[visibleLightCount] = lightObject),
-          (visibleLightWeights[visibleLightCount] = lightSortWeight),
-          visibleLightCount++
+          (isOrderChanged = true)
+        visibleLightOrder[visibleLightCount] = lightObject
+        visibleLightWeights[visibleLightCount] = lightSortWeight
+        visibleLightCount++
       }
       if (
         (visibleLightOrder.length !== visibleLightCount && (isOrderChanged = true),
@@ -96,18 +98,18 @@ export function createRenderLightIndex() {
             (rightLight.castShadow ? 2 : 0) +
             (rightLight.map ? 1 : 0) -
             ((leftLight.castShadow ? 2 : 0) + (leftLight.map ? 1 : 0)),
-        ),
-          indexStats.sorts++
+        )
+        indexStats.sorts++
       }
       return sortedVisibleLights
     },
     invalidate: markIndexDirty,
     dispose() {
-      ;(isDisposed = true),
-        detachChildListeners(),
-        visibilityByObject.clear(),
-        (indexedSceneRoot = null),
-        (sortedVisibleLights = visibleLightOrder = visibleLightWeights = [])
+      isDisposed = true
+      detachChildListeners()
+      visibilityByObject.clear()
+      indexedSceneRoot = null
+      sortedVisibleLights = visibleLightOrder = visibleLightWeights = []
     },
   }
 }

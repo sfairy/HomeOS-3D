@@ -212,8 +212,8 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
         color: doorColor,
         width: doorSelection ? 4 : 3,
         cap: 'butt',
-      }),
-        drawPointMarker(slideSign < 0 ? panelEndPoint : panelStartPoint, doorColor, 2)
+      })
+      drawPointMarker(slideSign < 0 ? panelEndPoint : panelStartPoint, doorColor, 2)
     }
     doorSelection &&
       drawLabelText(doorSpan.center, '玻璃推拉门（常开）· ' + doorRecord.width.toFixed(2) + ' m', '#ffaf46')
@@ -289,22 +289,22 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
         width: doorView.preview ? 3 : doorSelection ? 5 : 4,
         cap: 'butt',
       },
-    ),
-      drawGuideSegment(
-        {
-          x: doorSpan.start.x - rollerNormalVector.x * rollerFrameOffset,
-          y: doorSpan.start.y - rollerNormalVector.y * rollerFrameOffset,
-        },
-        {
-          x: doorSpan.end.x - rollerNormalVector.x * rollerFrameOffset,
-          y: doorSpan.end.y - rollerNormalVector.y * rollerFrameOffset,
-        },
-        {
-          color: 'rgba(167, 178, 188, .72)',
-          width: 1,
-          cap: 'butt',
-        },
-      )
+    )
+    drawGuideSegment(
+      {
+        x: doorSpan.start.x - rollerNormalVector.x * rollerFrameOffset,
+        y: doorSpan.start.y - rollerNormalVector.y * rollerFrameOffset,
+      },
+      {
+        x: doorSpan.end.x - rollerNormalVector.x * rollerFrameOffset,
+        y: doorSpan.end.y - rollerNormalVector.y * rollerFrameOffset,
+      },
+      {
+        color: 'rgba(167, 178, 188, .72)',
+        width: 1,
+        cap: 'butt',
+      },
+    )
     const hingeSign = doorRecord.hinge === 'right' ? -1 : 1
     drawPointMarker(
       {
@@ -313,9 +313,8 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
       },
       doorColor,
       doorSelection ? 3 : 2,
-    ),
-      doorSelection &&
-        drawLabelText(doorSpan.center, '入户门（常闭）· ' + doorRecord.width.toFixed(2) + ' m', '#ffaf46')
+    )
+    doorSelection && drawLabelText(doorSpan.center, '入户门（常闭）· ' + doorRecord.width.toFixed(2) + ' m', '#ffaf46')
     return
   }
   if (doorTypeName === 'double') {
@@ -337,15 +336,15 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
       color: doorColor,
       width: doorView.preview ? 2 : doorSelection ? 4 : 3,
       cap: 'butt',
-    }),
-      drawGuideSegment(doorSpan.end, swingEndPoint, {
-        color: doorColor,
-        width: doorView.preview ? 2 : doorSelection ? 4 : 3,
-        cap: 'butt',
-      }),
-      drawPointMarker(doorSpan.start, doorColor, doorSelection ? 3.5 : 2.5),
-      drawPointMarker(doorSpan.end, doorColor, doorSelection ? 3.5 : 2.5),
-      doorSelection && drawLabelText(doorSpan.center, '双开门 · ' + doorRecord.width.toFixed(2) + ' m', '#ffaf46')
+    })
+    drawGuideSegment(doorSpan.end, swingEndPoint, {
+      color: doorColor,
+      width: doorView.preview ? 2 : doorSelection ? 4 : 3,
+      cap: 'butt',
+    })
+    drawPointMarker(doorSpan.start, doorColor, doorSelection ? 3.5 : 2.5)
+    drawPointMarker(doorSpan.end, doorColor, doorSelection ? 3.5 : 2.5)
+    doorSelection && drawLabelText(doorSpan.center, '双开门 · ' + doorRecord.width.toFixed(2) + ' m', '#ffaf46')
     return
   }
   const isChildMotherDoor = doorTypeName === 'entry-child-mother',
@@ -427,24 +426,24 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
     )
     drawPointMarker(childSplitPoint, doorColor, doorSelection ? 3 : 2)
   }
-  planCanvasRenderer.save(),
-    (planCanvasRenderer.strokeStyle = doorColor),
-    (planCanvasRenderer.lineWidth = doorView.preview ? 1 : doorSelection ? 2 : 1.25),
-    doorView.preview && planCanvasRenderer.setLineDash([5, 4]),
-    planCanvasRenderer.beginPath(),
-    planCanvasRenderer.arc(endPoint.x, endPoint.y, arcScreenRadius, arcStartAngle, arcEndAngle, swingSign < 0),
-    planCanvasRenderer.stroke(),
-    planCanvasRenderer.restore(),
-    drawPointMarker(end, doorColor, doorSelection ? 3.5 : 2.5),
-    doorSelection &&
-      drawLabelText(
-        doorSpan.center,
-        '' +
-          (isChildMotherDoor ? '入户子母门 · ' : doorTypeName === 'glass' ? '玻璃门 · ' : '') +
-          doorRecord.width.toFixed(2) +
-          ' m',
-        '#ffaf46',
-      )
+  planCanvasRenderer.save()
+  planCanvasRenderer.strokeStyle = doorColor
+  planCanvasRenderer.lineWidth = doorView.preview ? 1 : doorSelection ? 2 : 1.25
+  doorView.preview && planCanvasRenderer.setLineDash([5, 4])
+  planCanvasRenderer.beginPath()
+  planCanvasRenderer.arc(endPoint.x, endPoint.y, arcScreenRadius, arcStartAngle, arcEndAngle, swingSign < 0)
+  planCanvasRenderer.stroke()
+  planCanvasRenderer.restore()
+  drawPointMarker(end, doorColor, doorSelection ? 3.5 : 2.5)
+  doorSelection &&
+    drawLabelText(
+      doorSpan.center,
+      '' +
+        (isChildMotherDoor ? '入户子母门 · ' : doorTypeName === 'glass' ? '玻璃门 · ' : '') +
+        doorRecord.width.toFixed(2) +
+        ' m',
+      '#ffaf46',
+    )
 }
 
 export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any) {
@@ -479,23 +478,23 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
     (planCanvasRenderer.strokeStyle = itemSelection ? '#ff9d2e' : 'rgba(234, 240, 244, .72)'),
     (planCanvasRenderer.lineWidth = itemSelection ? 2 : 1),
     planItem.type === 'flooropening')
-  )
-    (planCanvasRenderer.fillStyle = 'rgba(9, 17, 25, .55)'),
-      planCanvasRenderer.fillRect(-itemPixelWidth / 2, -itemPixelDepth / 2, itemPixelWidth, itemPixelDepth),
-      planCanvasRenderer.setLineDash([6, 4]),
-      planCanvasRenderer.strokeRect(-itemPixelWidth / 2, -itemPixelDepth / 2, itemPixelWidth, itemPixelDepth),
-      planCanvasRenderer.setLineDash([]),
-      planCanvasRenderer.beginPath(),
-      planCanvasRenderer.moveTo(-itemPixelWidth / 2, -itemPixelDepth / 2),
-      planCanvasRenderer.lineTo(itemPixelWidth / 2, itemPixelDepth / 2),
-      planCanvasRenderer.moveTo(itemPixelWidth / 2, -itemPixelDepth / 2),
-      planCanvasRenderer.lineTo(-itemPixelWidth / 2, itemPixelDepth / 2),
-      planCanvasRenderer.stroke(),
-      (planCanvasRenderer.fillStyle = '#ffd39c'),
-      (planCanvasRenderer.font = dashboardCanvasFont('12px', 'sans-serif')),
-      (planCanvasRenderer.textAlign = 'center'),
-      planCanvasRenderer.fillText('楼板洞口', 0, 4)
-  else {
+  ) {
+    planCanvasRenderer.fillStyle = 'rgba(9, 17, 25, .55)'
+    planCanvasRenderer.fillRect(-itemPixelWidth / 2, -itemPixelDepth / 2, itemPixelWidth, itemPixelDepth)
+    planCanvasRenderer.setLineDash([6, 4])
+    planCanvasRenderer.strokeRect(-itemPixelWidth / 2, -itemPixelDepth / 2, itemPixelWidth, itemPixelDepth)
+    planCanvasRenderer.setLineDash([])
+    planCanvasRenderer.beginPath()
+    planCanvasRenderer.moveTo(-itemPixelWidth / 2, -itemPixelDepth / 2)
+    planCanvasRenderer.lineTo(itemPixelWidth / 2, itemPixelDepth / 2)
+    planCanvasRenderer.moveTo(itemPixelWidth / 2, -itemPixelDepth / 2)
+    planCanvasRenderer.lineTo(-itemPixelWidth / 2, itemPixelDepth / 2)
+    planCanvasRenderer.stroke()
+    planCanvasRenderer.fillStyle = '#ffd39c'
+    planCanvasRenderer.font = dashboardCanvasFont('12px', 'sans-serif')
+    planCanvasRenderer.textAlign = 'center'
+    planCanvasRenderer.fillText('楼板洞口', 0, 4)
+  } else {
     if (lampItemTypeSet.has(planItem.type)) {
       const lampGlyphRadius = Math.max(
           Math.min(itemPixelWidth, itemPixelDepth) * 0.44,
@@ -503,38 +502,38 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
         ),
         lampColorHex = '#' + kelvinToRgbHex(planItem.lightTemperature).toString(16).padStart(6, '0'),
         lampEnabled = isLampEnabled(planItem)
-      ;(planCanvasRenderer.fillStyle = lampEnabled ? lampColorHex : '#68737d'),
-        (planCanvasRenderer.strokeStyle = lampEnabled ? 'rgba(255, 221, 163, .88)' : 'rgba(196, 207, 216, .48)'),
-        (planCanvasRenderer.lineWidth = 1.2)
+      planCanvasRenderer.fillStyle = lampEnabled ? lampColorHex : '#68737d'
+      planCanvasRenderer.strokeStyle = lampEnabled ? 'rgba(255, 221, 163, .88)' : 'rgba(196, 207, 216, .48)'
+      planCanvasRenderer.lineWidth = 1.2
       if (!drawStripLightPlanGlyph(planCanvasRenderer, planItem, itemPixelWidth, itemPixelDepth, lampEnabled)) {
         if (planItem.type === 'ceilinglight') {
           const lampSquareSize = Math.max(Math.min(itemPixelWidth, itemPixelDepth) * 0.82, 16)
-          planCanvasRenderer.beginPath(),
-            planCanvasRenderer.rect(-lampSquareSize / 2, -lampSquareSize / 2, lampSquareSize, lampSquareSize),
-            planCanvasRenderer.fill(),
-            planCanvasRenderer.stroke()
+          planCanvasRenderer.beginPath()
+          planCanvasRenderer.rect(-lampSquareSize / 2, -lampSquareSize / 2, lampSquareSize, lampSquareSize)
+          planCanvasRenderer.fill()
+          planCanvasRenderer.stroke()
           const lampInnerSize = lampSquareSize * 0.58
           planCanvasRenderer.strokeRect(-lampInnerSize / 2, -lampInnerSize / 2, lampInnerSize, lampInnerSize)
         } else {
-          planCanvasRenderer.beginPath(),
-            planCanvasRenderer.arc(0, 0, lampGlyphRadius, 0, Math.PI * 2),
-            planCanvasRenderer.fill(),
-            planCanvasRenderer.stroke(),
-            planCanvasRenderer.beginPath(),
-            planCanvasRenderer.arc(0, 0, lampGlyphRadius * 0.5, 0, Math.PI * 2),
-            planCanvasRenderer.stroke()
+          planCanvasRenderer.beginPath()
+          planCanvasRenderer.arc(0, 0, lampGlyphRadius, 0, Math.PI * 2)
+          planCanvasRenderer.fill()
+          planCanvasRenderer.stroke()
+          planCanvasRenderer.beginPath()
+          planCanvasRenderer.arc(0, 0, lampGlyphRadius * 0.5, 0, Math.PI * 2)
+          planCanvasRenderer.stroke()
           for (let rayIndex = 0; rayIndex < 4; rayIndex += 1) {
             const rayAngle = (rayIndex * Math.PI) / 2
-            planCanvasRenderer.beginPath(),
-              planCanvasRenderer.moveTo(
-                Math.cos(rayAngle) * lampGlyphRadius * 0.68,
-                Math.sin(rayAngle) * lampGlyphRadius * 0.68,
-              ),
-              planCanvasRenderer.lineTo(
-                Math.cos(rayAngle) * lampGlyphRadius * 1.12,
-                Math.sin(rayAngle) * lampGlyphRadius * 1.12,
-              ),
-              planCanvasRenderer.stroke()
+            planCanvasRenderer.beginPath()
+            planCanvasRenderer.moveTo(
+              Math.cos(rayAngle) * lampGlyphRadius * 0.68,
+              Math.sin(rayAngle) * lampGlyphRadius * 0.68,
+            )
+            planCanvasRenderer.lineTo(
+              Math.cos(rayAngle) * lampGlyphRadius * 1.12,
+              Math.sin(rayAngle) * lampGlyphRadius * 1.12,
+            )
+            planCanvasRenderer.stroke()
           }
         }
       }
@@ -544,73 +543,74 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
         const labelColors = planLabelThemeColors(planItem.labelColor, deps.backgroundSettings())
         planCanvasRenderer.fillStyle = labelColors.text
         const titleFontSize = labelMetrics.titleFontSize
-        ;(planCanvasRenderer.font = dashboardCanvasFont('700 ' + titleFontSize + 'px', 'sans-serif')),
-          drawTrackedText(
-            planCanvasRenderer,
-            planItem.title || '家庭总览',
-            labelMetrics.titleStartX,
-            labelMetrics.titleY,
-            titleFontSize * clamp(finite(planItem.titleSpacing, 1.05), 0, 1.8),
-            labelMetrics.titleMaxWidth,
-          )
+        planCanvasRenderer.font = dashboardCanvasFont('700 ' + titleFontSize + 'px', 'sans-serif')
+        drawTrackedText(
+          planCanvasRenderer,
+          planItem.title || '家庭总览',
+          labelMetrics.titleStartX,
+          labelMetrics.titleY,
+          titleFontSize * clamp(finite(planItem.titleSpacing, 1.05), 0, 1.8),
+          labelMetrics.titleMaxWidth,
+        )
         const iconX = labelMetrics.iconX,
           iconY = labelMetrics.iconY,
           iconSize = labelMetrics.iconSize
-        ;(planCanvasRenderer.fillStyle = labelColors.text),
-          planCanvasRenderer.beginPath(),
-          planCanvasRenderer.moveTo(iconX, iconY - iconSize * 0.58),
-          planCanvasRenderer.lineTo(iconX + iconSize * 0.56, iconY - iconSize * 0.02),
-          planCanvasRenderer.lineTo(iconX + iconSize * 0.38, iconY - iconSize * 0.02),
-          planCanvasRenderer.lineTo(iconX + iconSize * 0.38, iconY + iconSize * 0.5),
-          planCanvasRenderer.lineTo(iconX - iconSize * 0.38, iconY + iconSize * 0.5),
-          planCanvasRenderer.lineTo(iconX - iconSize * 0.38, iconY - iconSize * 0.02),
-          planCanvasRenderer.lineTo(iconX - iconSize * 0.56, iconY - iconSize * 0.02),
-          planCanvasRenderer.lineTo(iconX, iconY - iconSize * 0.52),
-          planCanvasRenderer.closePath(),
-          planCanvasRenderer.fill(),
-          (planCanvasRenderer.fillStyle = labelColors.text),
-          (planCanvasRenderer.textAlign = 'left')
+        planCanvasRenderer.fillStyle = labelColors.text
+        planCanvasRenderer.beginPath()
+        planCanvasRenderer.moveTo(iconX, iconY - iconSize * 0.58)
+        planCanvasRenderer.lineTo(iconX + iconSize * 0.56, iconY - iconSize * 0.02)
+        planCanvasRenderer.lineTo(iconX + iconSize * 0.38, iconY - iconSize * 0.02)
+        planCanvasRenderer.lineTo(iconX + iconSize * 0.38, iconY + iconSize * 0.5)
+        planCanvasRenderer.lineTo(iconX - iconSize * 0.38, iconY + iconSize * 0.5)
+        planCanvasRenderer.lineTo(iconX - iconSize * 0.38, iconY - iconSize * 0.02)
+        planCanvasRenderer.lineTo(iconX - iconSize * 0.56, iconY - iconSize * 0.02)
+        planCanvasRenderer.lineTo(iconX, iconY - iconSize * 0.52)
+        planCanvasRenderer.closePath()
+        planCanvasRenderer.fill()
+        planCanvasRenderer.fillStyle = labelColors.text
+        planCanvasRenderer.textAlign = 'left'
         const subtitleFontSize = labelMetrics.subtitleFontSize
-        ;(planCanvasRenderer.font = dashboardCanvasFont(
+        planCanvasRenderer.font = dashboardCanvasFont(
           '400 ' + subtitleFontSize + 'px',
           '"Arial Narrow", Arial, sans-serif',
-        )),
-          drawTrackedText(
-            planCanvasRenderer,
-            planItem.subtitle || 'HOME PLAN',
-            labelMetrics.subtitleStartX,
-            labelMetrics.subtitleY,
-            subtitleFontSize * clamp(finite(planItem.subtitleSpacing, 0.08), 0, 0.6),
-            labelMetrics.subtitleMaxWidth,
-          ),
-          (planCanvasRenderer.strokeStyle = labelColors.line || planLabelAccentColor(labelColors.text)),
-          (planCanvasRenderer.lineWidth = labelMetrics.baselineLineWidth)
+        )
+        drawTrackedText(
+          planCanvasRenderer,
+          planItem.subtitle || 'HOME PLAN',
+          labelMetrics.subtitleStartX,
+          labelMetrics.subtitleY,
+          subtitleFontSize * clamp(finite(planItem.subtitleSpacing, 0.08), 0, 0.6),
+          labelMetrics.subtitleMaxWidth,
+        )
+        planCanvasRenderer.strokeStyle = labelColors.line || planLabelAccentColor(labelColors.text)
+        planCanvasRenderer.lineWidth = labelMetrics.baselineLineWidth
         const baselineY = labelMetrics.baselineY,
           baselineStartX = labelMetrics.baselineStartX,
           baselineEndX = baselineStartX + labelMetrics.baselineLength
-        planCanvasRenderer.beginPath(),
-          planCanvasRenderer.moveTo(baselineStartX, baselineY),
-          planCanvasRenderer.lineTo(baselineEndX, baselineY),
-          planCanvasRenderer.moveTo(baselineStartX, baselineY - labelMetrics.baselineCapHalfHeight),
-          planCanvasRenderer.lineTo(baselineStartX, baselineY + labelMetrics.baselineCapHalfHeight),
-          planCanvasRenderer.moveTo(baselineEndX, baselineY - labelMetrics.baselineCapHalfHeight),
-          planCanvasRenderer.lineTo(baselineEndX, baselineY + labelMetrics.baselineCapHalfHeight),
-          planCanvasRenderer.stroke()
+        planCanvasRenderer.beginPath()
+        planCanvasRenderer.moveTo(baselineStartX, baselineY)
+        planCanvasRenderer.lineTo(baselineEndX, baselineY)
+        planCanvasRenderer.moveTo(baselineStartX, baselineY - labelMetrics.baselineCapHalfHeight)
+        planCanvasRenderer.lineTo(baselineStartX, baselineY + labelMetrics.baselineCapHalfHeight)
+        planCanvasRenderer.moveTo(baselineEndX, baselineY - labelMetrics.baselineCapHalfHeight)
+        planCanvasRenderer.lineTo(baselineEndX, baselineY + labelMetrics.baselineCapHalfHeight)
+        planCanvasRenderer.stroke()
       } else {
         if (['smallcar', 'suv', 'scooter'].includes(planItem.type)) {
           const itemCornerRadius = Math.min(itemPixelWidth * 0.22, itemPixelDepth * 0.08)
           if (planItem.chargingEnabled === true) {
-            planCanvasRenderer.save(), planCanvasRenderer.scale(itemPixelWidth * 0.76, itemPixelDepth * 0.62)
+            planCanvasRenderer.save()
+            planCanvasRenderer.scale(itemPixelWidth * 0.76, itemPixelDepth * 0.62)
             const radialGradient = planCanvasRenderer.createRadialGradient(0, 0, 0, 0, 0, 1)
-            radialGradient.addColorStop(0, 'rgba(79, 239, 183, .32)'),
-              radialGradient.addColorStop(0.48, 'rgba(79, 239, 183, .17)'),
-              radialGradient.addColorStop(1, 'rgba(79, 239, 183, 0)'),
-              (planCanvasRenderer.fillStyle = radialGradient),
-              planCanvasRenderer.beginPath(),
-              planCanvasRenderer.arc(0, 0, 1, 0, Math.PI * 2),
-              planCanvasRenderer.fill(),
-              planCanvasRenderer.restore(),
-              (planCanvasRenderer.fillStyle = 'rgba(79, 239, 183, .24)')
+            radialGradient.addColorStop(0, 'rgba(79, 239, 183, .32)')
+            radialGradient.addColorStop(0.48, 'rgba(79, 239, 183, .17)')
+            radialGradient.addColorStop(1, 'rgba(79, 239, 183, 0)')
+            planCanvasRenderer.fillStyle = radialGradient
+            planCanvasRenderer.beginPath()
+            planCanvasRenderer.arc(0, 0, 1, 0, Math.PI * 2)
+            planCanvasRenderer.fill()
+            planCanvasRenderer.restore()
+            planCanvasRenderer.fillStyle = 'rgba(79, 239, 183, .24)'
             const lampDotSpacing = Math.max(9, Math.min(itemPixelWidth, itemPixelDepth) * 0.07)
             for (let dotX = -itemPixelWidth * 0.62; dotX <= itemPixelWidth * 0.62; dotX += lampDotSpacing)
               for (let dotY = -itemPixelDepth * 0.54; dotY <= itemPixelDepth * 0.54; dotY += lampDotSpacing) {
@@ -621,28 +621,29 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                   planCanvasRenderer.arc(dotX, dotY, Math.max(0.7, lampDotSpacing * 0.1), 0, Math.PI * 2),
                   planCanvasRenderer.fill())
               }
-            ;(planCanvasRenderer.globalAlpha = 1), (planCanvasRenderer.fillStyle = planItem.color + 'c7')
+            planCanvasRenderer.globalAlpha = 1
+            planCanvasRenderer.fillStyle = planItem.color + 'c7'
           }
-          planCanvasRenderer.beginPath(),
-            planCanvasRenderer.roundRect(
-              -itemPixelWidth * 0.48,
-              -itemPixelDepth * 0.49,
-              itemPixelWidth * 0.96,
-              itemPixelDepth * 0.98,
-              itemCornerRadius,
-            ),
-            planCanvasRenderer.fill(),
-            planCanvasRenderer.stroke(),
-            (planCanvasRenderer.fillStyle = 'rgba(38, 48, 57, .72)'),
-            planCanvasRenderer.beginPath(),
-            planCanvasRenderer.roundRect(
-              -itemPixelWidth * 0.38,
-              -itemPixelDepth * 0.2,
-              itemPixelWidth * 0.76,
-              itemPixelDepth * 0.42,
-              itemCornerRadius * 0.7,
-            ),
-            planCanvasRenderer.fill()
+          planCanvasRenderer.beginPath()
+          planCanvasRenderer.roundRect(
+            -itemPixelWidth * 0.48,
+            -itemPixelDepth * 0.49,
+            itemPixelWidth * 0.96,
+            itemPixelDepth * 0.98,
+            itemCornerRadius,
+          )
+          planCanvasRenderer.fill()
+          planCanvasRenderer.stroke()
+          planCanvasRenderer.fillStyle = 'rgba(38, 48, 57, .72)'
+          planCanvasRenderer.beginPath()
+          planCanvasRenderer.roundRect(
+            -itemPixelWidth * 0.38,
+            -itemPixelDepth * 0.2,
+            itemPixelWidth * 0.76,
+            itemPixelDepth * 0.42,
+            itemCornerRadius * 0.7,
+          )
+          planCanvasRenderer.fill()
           for (const handleX of [-0.5, 0.5])
             for (const handleY of [-0.3, 0.3])
               planCanvasRenderer.fillRect(
@@ -667,9 +668,9 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
             const curtainTrackPath = createCurtainTrack(planItem),
               curtainPixelScale = itemPixelWidth / planItem.width,
               strokeCurtainSegment = (segmentStartT: any, segmentEndT: any, strokeWidth: any, strokeColor: any) => {
-                planCanvasRenderer.beginPath(),
-                  (planCanvasRenderer.lineWidth = strokeWidth),
-                  (planCanvasRenderer.strokeStyle = strokeColor)
+                planCanvasRenderer.beginPath()
+                planCanvasRenderer.lineWidth = strokeWidth
+                planCanvasRenderer.strokeStyle = strokeColor
                 const sampleCount = Math.max(16, Math.ceil((segmentEndT - segmentStartT) * 30))
                 for (let sampleIndex = 0; sampleIndex <= sampleCount; sampleIndex++) {
                   const sample = curtainTrackPath.sample(
@@ -702,58 +703,58 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
           } else {
             if (planItem.type === 'curtain' && planItem.curtainForm === 'roller') {
               const curtainOpenRatio = Math.max(0, Math.min(100, Number(planItem.curtainPreview) || 0)) / 100
-              ;(planCanvasRenderer.fillStyle = itemSelection ? '#ff9d2e' : '#b6c0ca'),
-                planCanvasRenderer.fillRect(
-                  -itemPixelWidth * 0.5,
-                  -itemPixelDepth * 0.42,
-                  itemPixelWidth,
-                  Math.max(itemPixelDepth * 0.08, itemPixelDepth * 0.7 * (1 - curtainOpenRatio)),
-                ),
-                (planCanvasRenderer.fillStyle = planItem.color),
-                planCanvasRenderer.fillRect(
-                  -itemPixelWidth * 0.5,
-                  -itemPixelDepth * 0.38,
-                  itemPixelWidth,
-                  Math.max(itemPixelDepth * 0.05, itemPixelDepth * 0.62 * (1 - curtainOpenRatio)),
-                )
+              planCanvasRenderer.fillStyle = itemSelection ? '#ff9d2e' : '#b6c0ca'
+              planCanvasRenderer.fillRect(
+                -itemPixelWidth * 0.5,
+                -itemPixelDepth * 0.42,
+                itemPixelWidth,
+                Math.max(itemPixelDepth * 0.08, itemPixelDepth * 0.7 * (1 - curtainOpenRatio)),
+              )
+              planCanvasRenderer.fillStyle = planItem.color
+              planCanvasRenderer.fillRect(
+                -itemPixelWidth * 0.5,
+                -itemPixelDepth * 0.38,
+                itemPixelWidth,
+                Math.max(itemPixelDepth * 0.05, itemPixelDepth * 0.62 * (1 - curtainOpenRatio)),
+              )
             } else {
               if (planItem.type === 'curtain') {
                 const curtainPosition = ['left', 'right', 'split'].includes(planItem.curtainPosition)
                     ? planItem.curtainPosition
                     : 'split',
                   drawSlatGroup = (slatX: any, slatWidth: any) => {
-                    planCanvasRenderer.beginPath(),
-                      planCanvasRenderer.roundRect(
-                        slatX,
-                        -itemPixelDepth * 0.46,
-                        slatWidth,
-                        itemPixelDepth * 0.92,
-                        Math.min(itemPixelDepth * 0.32, slatWidth * 0.18),
-                      ),
-                      planCanvasRenderer.fill(),
-                      planCanvasRenderer.stroke(),
-                      (planCanvasRenderer.strokeStyle = 'rgba(25, 34, 43, .48)'),
-                      (planCanvasRenderer.lineWidth = 1)
+                    planCanvasRenderer.beginPath()
+                    planCanvasRenderer.roundRect(
+                      slatX,
+                      -itemPixelDepth * 0.46,
+                      slatWidth,
+                      itemPixelDepth * 0.92,
+                      Math.min(itemPixelDepth * 0.32, slatWidth * 0.18),
+                    )
+                    planCanvasRenderer.fill()
+                    planCanvasRenderer.stroke()
+                    planCanvasRenderer.strokeStyle = 'rgba(25, 34, 43, .48)'
+                    planCanvasRenderer.lineWidth = 1
                     for (let slatLineIndex = 1; slatLineIndex < 5; slatLineIndex += 1) {
                       const slatLineX = slatX + (slatWidth * slatLineIndex) / 5
-                      planCanvasRenderer.beginPath(),
-                        planCanvasRenderer.moveTo(slatLineX, -itemPixelDepth * 0.34),
-                        planCanvasRenderer.lineTo(slatLineX, itemPixelDepth * 0.34),
-                        planCanvasRenderer.stroke()
+                      planCanvasRenderer.beginPath()
+                      planCanvasRenderer.moveTo(slatLineX, -itemPixelDepth * 0.34)
+                      planCanvasRenderer.lineTo(slatLineX, itemPixelDepth * 0.34)
+                      planCanvasRenderer.stroke()
                     }
                   }
-                ;(planCanvasRenderer.strokeStyle = itemSelection ? '#ff9d2e' : 'rgba(234, 240, 244, .72)'),
-                  (planCanvasRenderer.lineWidth = itemSelection ? 2 : 1.5),
-                  planCanvasRenderer.beginPath(),
-                  planCanvasRenderer.moveTo(-itemPixelWidth * 0.5, 0),
-                  planCanvasRenderer.lineTo(itemPixelWidth * 0.5, 0),
-                  planCanvasRenderer.stroke(),
-                  curtainPosition === 'left'
-                    ? drawSlatGroup(-itemPixelWidth * 0.5, itemPixelWidth * 0.24)
-                    : curtainPosition === 'right'
-                      ? drawSlatGroup(itemPixelWidth * 0.26, itemPixelWidth * 0.24)
-                      : (drawSlatGroup(-itemPixelWidth * 0.5, itemPixelWidth * 0.16),
-                        drawSlatGroup(itemPixelWidth * 0.34, itemPixelWidth * 0.16))
+                planCanvasRenderer.strokeStyle = itemSelection ? '#ff9d2e' : 'rgba(234, 240, 244, .72)'
+                planCanvasRenderer.lineWidth = itemSelection ? 2 : 1.5
+                planCanvasRenderer.beginPath()
+                planCanvasRenderer.moveTo(-itemPixelWidth * 0.5, 0)
+                planCanvasRenderer.lineTo(itemPixelWidth * 0.5, 0)
+                planCanvasRenderer.stroke()
+                curtainPosition === 'left'
+                  ? drawSlatGroup(-itemPixelWidth * 0.5, itemPixelWidth * 0.24)
+                  : curtainPosition === 'right'
+                    ? drawSlatGroup(itemPixelWidth * 0.26, itemPixelWidth * 0.24)
+                    : (drawSlatGroup(-itemPixelWidth * 0.5, itemPixelWidth * 0.16),
+                      drawSlatGroup(itemPixelWidth * 0.34, itemPixelWidth * 0.16))
               } else {
                 if (planItem.type === 'pillar')
                   pillarIsLying(planItem)
@@ -789,59 +790,56 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                       planCanvasRenderer.stroke())
                 else {
                   if (planItem.type === 'bar') {
-                    planCanvasRenderer.beginPath(),
-                      planCanvasRenderer.roundRect(
-                        -itemPixelWidth / 2,
-                        -itemPixelDepth / 2,
-                        itemPixelWidth,
-                        itemPixelDepth,
-                        Math.min(5, itemPixelDepth * 0.16),
-                      ),
-                      planCanvasRenderer.fill(),
-                      planCanvasRenderer.stroke(),
-                      planCanvasRenderer.beginPath(),
-                      planCanvasRenderer.moveTo(-itemPixelWidth * 0.44, -itemPixelDepth * 0.18),
-                      planCanvasRenderer.lineTo(itemPixelWidth * 0.44, -itemPixelDepth * 0.18),
+                    planCanvasRenderer.beginPath()
+                    planCanvasRenderer.roundRect(
+                      -itemPixelWidth / 2,
+                      -itemPixelDepth / 2,
+                      itemPixelWidth,
+                      itemPixelDepth,
+                      Math.min(5, itemPixelDepth * 0.16),
+                    )
+                    planCanvasRenderer.fill()
+                    planCanvasRenderer.stroke()
+                    planCanvasRenderer.beginPath()
+                    planCanvasRenderer.moveTo(-itemPixelWidth * 0.44, -itemPixelDepth * 0.18)
+                    planCanvasRenderer.lineTo(itemPixelWidth * 0.44, -itemPixelDepth * 0.18)
+                    planCanvasRenderer.stroke()
+                    for (const sideDotOffset of [-0.28, 0, 0.28]) {
+                      planCanvasRenderer.beginPath()
+                      planCanvasRenderer.arc(
+                        itemPixelWidth * sideDotOffset,
+                        itemPixelDepth * 0.38,
+                        Math.max(2, itemPixelDepth * 0.12),
+                        0,
+                        Math.PI * 2,
+                      )
                       planCanvasRenderer.stroke()
-                    for (const sideDotOffset of [-0.28, 0, 0.28])
-                      planCanvasRenderer.beginPath(),
-                        planCanvasRenderer.arc(
-                          itemPixelWidth * sideDotOffset,
-                          itemPixelDepth * 0.38,
-                          Math.max(2, itemPixelDepth * 0.12),
-                          0,
-                          Math.PI * 2,
-                        ),
-                        planCanvasRenderer.stroke()
+                    }
                   } else {
                     if (planItem.type === 'aquarium') {
-                      ;(planCanvasRenderer.fillStyle = 'rgba(92, 174, 202, .25)'),
-                        (planCanvasRenderer.strokeStyle = itemSelection ? '#ff9d2e' : 'rgba(178, 225, 238, .9)'),
-                        planCanvasRenderer.beginPath(),
-                        planCanvasRenderer.rect(
-                          -itemPixelWidth / 2,
-                          -itemPixelDepth / 2,
-                          itemPixelWidth,
-                          itemPixelDepth,
-                        ),
-                        planCanvasRenderer.fill(),
-                        planCanvasRenderer.stroke(),
-                        planCanvasRenderer.strokeRect(
-                          -itemPixelWidth * 0.43,
-                          -itemPixelDepth * 0.34,
-                          itemPixelWidth * 0.86,
-                          itemPixelDepth * 0.68,
+                      planCanvasRenderer.fillStyle = 'rgba(92, 174, 202, .25)'
+                      planCanvasRenderer.strokeStyle = itemSelection ? '#ff9d2e' : 'rgba(178, 225, 238, .9)'
+                      planCanvasRenderer.beginPath()
+                      planCanvasRenderer.rect(-itemPixelWidth / 2, -itemPixelDepth / 2, itemPixelWidth, itemPixelDepth)
+                      planCanvasRenderer.fill()
+                      planCanvasRenderer.stroke()
+                      planCanvasRenderer.strokeRect(
+                        -itemPixelWidth * 0.43,
+                        -itemPixelDepth * 0.34,
+                        itemPixelWidth * 0.86,
+                        itemPixelDepth * 0.68,
+                      )
+                      for (const edgeDotOffset of [-0.25, 0.18]) {
+                        planCanvasRenderer.beginPath()
+                        planCanvasRenderer.arc(
+                          itemPixelWidth * edgeDotOffset,
+                          itemPixelDepth * (edgeDotOffset > 0 ? 0.08 : -0.06),
+                          Math.max(2, itemPixelDepth * 0.08),
+                          0,
+                          Math.PI * 2,
                         )
-                      for (const edgeDotOffset of [-0.25, 0.18])
-                        planCanvasRenderer.beginPath(),
-                          planCanvasRenderer.arc(
-                            itemPixelWidth * edgeDotOffset,
-                            itemPixelDepth * (edgeDotOffset > 0 ? 0.08 : -0.06),
-                            Math.max(2, itemPixelDepth * 0.08),
-                            0,
-                            Math.PI * 2,
-                          ),
-                          planCanvasRenderer.stroke()
+                        planCanvasRenderer.stroke()
+                      }
                     } else {
                       if (planItem.type === 'coffeetable') {
                         const coffeeTableBaseLengthRatio = 1.72 / 1.9,
@@ -851,56 +849,57 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                           coffeeTableTopDepthRatio = 0.85 / 1.05,
                           coffeeTableCornerRadiusPx = Math.min(itemPixelWidth, itemPixelDepth) * 0.02
 
-                        planCanvasRenderer.beginPath(),
-                          planCanvasRenderer.roundRect(
-                            (-coffeeTableBaseLengthRatio / 2 + coffeeTableBaseOffsetRatio) * itemPixelWidth,
-                            -itemPixelDepth / 2,
-                            coffeeTableBaseLengthRatio * itemPixelWidth,
-                            itemPixelDepth,
-                            coffeeTableCornerRadiusPx,
-                          ),
-                          planCanvasRenderer.fill(),
-                          planCanvasRenderer.stroke(),
-                          planCanvasRenderer.beginPath(),
-                          planCanvasRenderer.roundRect(
-                            (-coffeeTableTopLengthRatio / 2 + coffeeTableTopOffsetRatio) * itemPixelWidth,
-                            (-coffeeTableTopDepthRatio / 2) * itemPixelDepth,
-                            coffeeTableTopLengthRatio * itemPixelWidth,
-                            coffeeTableTopDepthRatio * itemPixelDepth,
-                            coffeeTableCornerRadiusPx,
-                          ),
-                          planCanvasRenderer.fill(),
-                          planCanvasRenderer.stroke()
+                        planCanvasRenderer.beginPath()
+                        planCanvasRenderer.roundRect(
+                          (-coffeeTableBaseLengthRatio / 2 + coffeeTableBaseOffsetRatio) * itemPixelWidth,
+                          -itemPixelDepth / 2,
+                          coffeeTableBaseLengthRatio * itemPixelWidth,
+                          itemPixelDepth,
+                          coffeeTableCornerRadiusPx,
+                        )
+                        planCanvasRenderer.fill()
+                        planCanvasRenderer.stroke()
+                        planCanvasRenderer.beginPath()
+                        planCanvasRenderer.roundRect(
+                          (-coffeeTableTopLengthRatio / 2 + coffeeTableTopOffsetRatio) * itemPixelWidth,
+                          (-coffeeTableTopDepthRatio / 2) * itemPixelDepth,
+                          coffeeTableTopLengthRatio * itemPixelWidth,
+                          coffeeTableTopDepthRatio * itemPixelDepth,
+                          coffeeTableCornerRadiusPx,
+                        )
+                        planCanvasRenderer.fill()
+                        planCanvasRenderer.stroke()
                       } else {
                         if (roundTableTypeSet.has(planItem.type)) {
-                          planCanvasRenderer.beginPath(),
-                            planCanvasRenderer.ellipse(
-                              0,
-                              0,
-                              itemPixelWidth * 0.32,
-                              itemPixelDepth * 0.32,
-                              0,
-                              0,
-                              Math.PI * 2,
-                            ),
-                            planCanvasRenderer.fill(),
-                            planCanvasRenderer.stroke()
+                          planCanvasRenderer.beginPath()
+                          planCanvasRenderer.ellipse(
+                            0,
+                            0,
+                            itemPixelWidth * 0.32,
+                            itemPixelDepth * 0.32,
+                            0,
+                            0,
+                            Math.PI * 2,
+                          )
+                          planCanvasRenderer.fill()
+                          planCanvasRenderer.stroke()
                           for (const [handleDotX, handleDotY] of [
                             [-0.38, 0],
                             [0.38, 0],
                             [0, -0.38],
                             [0, 0.38],
-                          ])
-                            planCanvasRenderer.beginPath(),
-                              planCanvasRenderer.roundRect(
-                                itemPixelWidth * handleDotX - itemPixelWidth * 0.085,
-                                itemPixelDepth * handleDotY - itemPixelDepth * 0.095,
-                                itemPixelWidth * 0.17,
-                                itemPixelDepth * 0.19,
-                                Math.min(itemPixelWidth, itemPixelDepth) * 0.035,
-                              ),
-                              planCanvasRenderer.fill(),
-                              planCanvasRenderer.stroke()
+                          ]) {
+                            planCanvasRenderer.beginPath()
+                            planCanvasRenderer.roundRect(
+                              itemPixelWidth * handleDotX - itemPixelWidth * 0.085,
+                              itemPixelDepth * handleDotY - itemPixelDepth * 0.095,
+                              itemPixelWidth * 0.17,
+                              itemPixelDepth * 0.19,
+                              Math.min(itemPixelWidth, itemPixelDepth) * 0.035,
+                            )
+                            planCanvasRenderer.fill()
+                            planCanvasRenderer.stroke()
+                          }
                           isTurntableRoundTable(planItem) &&
                             (planCanvasRenderer.beginPath(),
                             planCanvasRenderer.ellipse(
@@ -916,107 +915,108 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                             planCanvasRenderer.stroke())
                         } else {
                           if (planItem.type === 'squarecoffeetable') {
-                            planCanvasRenderer.beginPath(),
-                              planCanvasRenderer.roundRect(
-                                -itemPixelWidth * 0.47,
-                                -itemPixelDepth * 0.47,
-                                itemPixelWidth * 0.94,
-                                itemPixelDepth * 0.94,
-                                Math.min(itemPixelWidth, itemPixelDepth) * 0.08,
-                              ),
-                              planCanvasRenderer.fill(),
-                              planCanvasRenderer.stroke(),
-                              planCanvasRenderer.strokeRect(
-                                -itemPixelWidth * 0.33,
-                                -itemPixelDepth * 0.38,
-                                itemPixelWidth * 0.66,
-                                itemPixelDepth * 0.76,
-                              ),
-                              planCanvasRenderer.beginPath(),
-                              planCanvasRenderer.moveTo(-itemPixelWidth * 0.08, -itemPixelDepth * 0.38),
-                              planCanvasRenderer.lineTo(-itemPixelWidth * 0.08, itemPixelDepth * 0.38),
-                              planCanvasRenderer.moveTo(itemPixelWidth * 0.08, -itemPixelDepth * 0.38),
-                              planCanvasRenderer.lineTo(itemPixelWidth * 0.08, itemPixelDepth * 0.38),
-                              planCanvasRenderer.stroke(),
-                              (planCanvasRenderer.fillStyle = 'rgba(25, 34, 43, .58)')
+                            planCanvasRenderer.beginPath()
+                            planCanvasRenderer.roundRect(
+                              -itemPixelWidth * 0.47,
+                              -itemPixelDepth * 0.47,
+                              itemPixelWidth * 0.94,
+                              itemPixelDepth * 0.94,
+                              Math.min(itemPixelWidth, itemPixelDepth) * 0.08,
+                            )
+                            planCanvasRenderer.fill()
+                            planCanvasRenderer.stroke()
+                            planCanvasRenderer.strokeRect(
+                              -itemPixelWidth * 0.33,
+                              -itemPixelDepth * 0.38,
+                              itemPixelWidth * 0.66,
+                              itemPixelDepth * 0.76,
+                            )
+                            planCanvasRenderer.beginPath()
+                            planCanvasRenderer.moveTo(-itemPixelWidth * 0.08, -itemPixelDepth * 0.38)
+                            planCanvasRenderer.lineTo(-itemPixelWidth * 0.08, itemPixelDepth * 0.38)
+                            planCanvasRenderer.moveTo(itemPixelWidth * 0.08, -itemPixelDepth * 0.38)
+                            planCanvasRenderer.lineTo(itemPixelWidth * 0.08, itemPixelDepth * 0.38)
+                            planCanvasRenderer.stroke()
+                            planCanvasRenderer.fillStyle = 'rgba(25, 34, 43, .58)'
                             for (const endpointX of [-0.39, 0.39])
-                              for (const endpointY of [-0.34, 0.34])
-                                planCanvasRenderer.beginPath(),
-                                  planCanvasRenderer.arc(
-                                    itemPixelWidth * endpointX,
-                                    itemPixelDepth * endpointY,
-                                    Math.max(1.5, Math.min(itemPixelWidth, itemPixelDepth) * 0.045),
-                                    0,
-                                    Math.PI * 2,
-                                  ),
-                                  planCanvasRenderer.fill()
+                              for (const endpointY of [-0.34, 0.34]) {
+                                planCanvasRenderer.beginPath()
+                                planCanvasRenderer.arc(
+                                  itemPixelWidth * endpointX,
+                                  itemPixelDepth * endpointY,
+                                  Math.max(1.5, Math.min(itemPixelWidth, itemPixelDepth) * 0.045),
+                                  0,
+                                  Math.PI * 2,
+                                )
+                                planCanvasRenderer.fill()
+                              }
                           } else {
                             if (planItem.type === 'floorlamp') {
                               const leftCircleX = -itemPixelWidth * 0.34,
                                 rightCircleX = itemPixelWidth * 0.31,
                                 leftCircleRadius = Math.min(itemPixelDepth * 0.34, itemPixelWidth * 0.13),
                                 rightCircleRadius = Math.min(itemPixelDepth * 0.46, itemPixelWidth * 0.14)
-                              ;(planCanvasRenderer.lineCap = 'round'),
-                                (planCanvasRenderer.lineWidth = itemSelection ? 2.4 : 1.5),
-                                planCanvasRenderer.beginPath(),
-                                planCanvasRenderer.moveTo(leftCircleX, 0),
-                                planCanvasRenderer.lineTo(rightCircleX, 0),
-                                planCanvasRenderer.stroke(),
-                                planCanvasRenderer.beginPath(),
-                                planCanvasRenderer.arc(leftCircleX, 0, leftCircleRadius, 0, Math.PI * 2),
-                                planCanvasRenderer.fill(),
-                                planCanvasRenderer.stroke(),
-                                planCanvasRenderer.beginPath(),
-                                planCanvasRenderer.arc(rightCircleX, 0, rightCircleRadius, 0, Math.PI * 2),
-                                planCanvasRenderer.fill(),
-                                planCanvasRenderer.stroke()
+                              planCanvasRenderer.lineCap = 'round'
+                              planCanvasRenderer.lineWidth = itemSelection ? 2.4 : 1.5
+                              planCanvasRenderer.beginPath()
+                              planCanvasRenderer.moveTo(leftCircleX, 0)
+                              planCanvasRenderer.lineTo(rightCircleX, 0)
+                              planCanvasRenderer.stroke()
+                              planCanvasRenderer.beginPath()
+                              planCanvasRenderer.arc(leftCircleX, 0, leftCircleRadius, 0, Math.PI * 2)
+                              planCanvasRenderer.fill()
+                              planCanvasRenderer.stroke()
+                              planCanvasRenderer.beginPath()
+                              planCanvasRenderer.arc(rightCircleX, 0, rightCircleRadius, 0, Math.PI * 2)
+                              planCanvasRenderer.fill()
+                              planCanvasRenderer.stroke()
                             } else {
-                              if (planItem.type === 'toilet')
-                                planCanvasRenderer.beginPath(),
-                                  planCanvasRenderer.moveTo(-itemPixelWidth * 0.42, -itemPixelDepth * 0.42),
-                                  planCanvasRenderer.lineTo(itemPixelWidth * 0.42, -itemPixelDepth * 0.42),
-                                  planCanvasRenderer.bezierCurveTo(
-                                    itemPixelWidth * 0.48,
-                                    -itemPixelDepth * 0.08,
-                                    itemPixelWidth * 0.48,
-                                    itemPixelDepth * 0.28,
-                                    0,
-                                    itemPixelDepth * 0.48,
-                                  ),
-                                  planCanvasRenderer.bezierCurveTo(
-                                    -itemPixelWidth * 0.48,
-                                    itemPixelDepth * 0.28,
-                                    -itemPixelWidth * 0.48,
-                                    -itemPixelDepth * 0.08,
-                                    -itemPixelWidth * 0.42,
-                                    -itemPixelDepth * 0.42,
-                                  ),
-                                  planCanvasRenderer.closePath(),
-                                  planCanvasRenderer.fill(),
-                                  planCanvasRenderer.stroke()
-                              else {
+                              if (planItem.type === 'toilet') {
+                                planCanvasRenderer.beginPath()
+                                planCanvasRenderer.moveTo(-itemPixelWidth * 0.42, -itemPixelDepth * 0.42)
+                                planCanvasRenderer.lineTo(itemPixelWidth * 0.42, -itemPixelDepth * 0.42)
+                                planCanvasRenderer.bezierCurveTo(
+                                  itemPixelWidth * 0.48,
+                                  -itemPixelDepth * 0.08,
+                                  itemPixelWidth * 0.48,
+                                  itemPixelDepth * 0.28,
+                                  0,
+                                  itemPixelDepth * 0.48,
+                                )
+                                planCanvasRenderer.bezierCurveTo(
+                                  -itemPixelWidth * 0.48,
+                                  itemPixelDepth * 0.28,
+                                  -itemPixelWidth * 0.48,
+                                  -itemPixelDepth * 0.08,
+                                  -itemPixelWidth * 0.42,
+                                  -itemPixelDepth * 0.42,
+                                )
+                                planCanvasRenderer.closePath()
+                                planCanvasRenderer.fill()
+                                planCanvasRenderer.stroke()
+                              } else {
                                 if (planItem.type === 'squattoilet') {
-                                  planCanvasRenderer.beginPath(),
-                                    planCanvasRenderer.roundRect(
-                                      -itemPixelWidth / 2,
-                                      -itemPixelDepth / 2,
-                                      itemPixelWidth,
-                                      itemPixelDepth,
-                                      Math.min(itemPixelWidth, itemPixelDepth) * 0.12,
-                                    ),
-                                    planCanvasRenderer.fill(),
-                                    planCanvasRenderer.stroke(),
-                                    planCanvasRenderer.beginPath(),
-                                    planCanvasRenderer.ellipse(
-                                      0,
-                                      itemPixelDepth * 0.04,
-                                      itemPixelWidth * 0.18,
-                                      itemPixelDepth * 0.31,
-                                      0,
-                                      0,
-                                      Math.PI * 2,
-                                    ),
-                                    planCanvasRenderer.stroke()
+                                  planCanvasRenderer.beginPath()
+                                  planCanvasRenderer.roundRect(
+                                    -itemPixelWidth / 2,
+                                    -itemPixelDepth / 2,
+                                    itemPixelWidth,
+                                    itemPixelDepth,
+                                    Math.min(itemPixelWidth, itemPixelDepth) * 0.12,
+                                  )
+                                  planCanvasRenderer.fill()
+                                  planCanvasRenderer.stroke()
+                                  planCanvasRenderer.beginPath()
+                                  planCanvasRenderer.ellipse(
+                                    0,
+                                    itemPixelDepth * 0.04,
+                                    itemPixelWidth * 0.18,
+                                    itemPixelDepth * 0.31,
+                                    0,
+                                    0,
+                                    Math.PI * 2,
+                                  )
+                                  planCanvasRenderer.stroke()
                                   for (const fixtureOffsetX of [-1, 1])
                                     planCanvasRenderer.strokeRect(
                                       fixtureOffsetX * itemPixelWidth * 0.38 - itemPixelWidth * 0.07,
@@ -1025,83 +1025,83 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                                       itemPixelDepth * 0.5,
                                     )
                                 } else {
-                                  if (planItem.type === 'urinal')
-                                    planCanvasRenderer.beginPath(),
+                                  if (planItem.type === 'urinal') {
+                                    planCanvasRenderer.beginPath()
+                                    planCanvasRenderer.roundRect(
+                                      -itemPixelWidth * 0.38,
+                                      -itemPixelDepth * 0.42,
+                                      itemPixelWidth * 0.76,
+                                      itemPixelDepth * 0.84,
+                                      Math.min(itemPixelWidth, itemPixelDepth) * 0.28,
+                                    )
+                                    planCanvasRenderer.fill()
+                                    planCanvasRenderer.stroke()
+                                    planCanvasRenderer.beginPath()
+                                    planCanvasRenderer.ellipse(
+                                      0,
+                                      itemPixelDepth * 0.04,
+                                      itemPixelWidth * 0.2,
+                                      itemPixelDepth * 0.28,
+                                      0,
+                                      0,
+                                      Math.PI * 2,
+                                    )
+                                    planCanvasRenderer.stroke()
+                                  } else {
+                                    if (planItem.type === 'bathtub') {
+                                      planCanvasRenderer.beginPath()
                                       planCanvasRenderer.roundRect(
-                                        -itemPixelWidth * 0.38,
-                                        -itemPixelDepth * 0.42,
-                                        itemPixelWidth * 0.76,
-                                        itemPixelDepth * 0.84,
-                                        Math.min(itemPixelWidth, itemPixelDepth) * 0.28,
-                                      ),
-                                      planCanvasRenderer.fill(),
-                                      planCanvasRenderer.stroke(),
-                                      planCanvasRenderer.beginPath(),
+                                        -itemPixelWidth * 0.48,
+                                        -itemPixelDepth * 0.45,
+                                        itemPixelWidth * 0.96,
+                                        itemPixelDepth * 0.9,
+                                        Math.min(itemPixelWidth, itemPixelDepth) * 0.36,
+                                      )
+                                      planCanvasRenderer.fill()
+                                      planCanvasRenderer.stroke()
+                                      planCanvasRenderer.beginPath()
                                       planCanvasRenderer.ellipse(
                                         0,
-                                        itemPixelDepth * 0.04,
-                                        itemPixelWidth * 0.2,
-                                        itemPixelDepth * 0.28,
+                                        0,
+                                        itemPixelWidth * 0.34,
+                                        itemPixelDepth * 0.29,
                                         0,
                                         0,
                                         Math.PI * 2,
-                                      ),
+                                      )
                                       planCanvasRenderer.stroke()
-                                  else {
-                                    if (planItem.type === 'bathtub')
-                                      planCanvasRenderer.beginPath(),
-                                        planCanvasRenderer.roundRect(
-                                          -itemPixelWidth * 0.48,
-                                          -itemPixelDepth * 0.45,
-                                          itemPixelWidth * 0.96,
-                                          itemPixelDepth * 0.9,
+                                    } else {
+                                      if (planItem.type === 'walllamp') {
+                                        planCanvasRenderer.beginPath()
+                                        planCanvasRenderer.arc(
+                                          0,
+                                          0,
                                           Math.min(itemPixelWidth, itemPixelDepth) * 0.36,
-                                        ),
-                                        planCanvasRenderer.fill(),
-                                        planCanvasRenderer.stroke(),
-                                        planCanvasRenderer.beginPath(),
-                                        planCanvasRenderer.ellipse(
-                                          0,
-                                          0,
-                                          itemPixelWidth * 0.34,
-                                          itemPixelDepth * 0.29,
-                                          0,
                                           0,
                                           Math.PI * 2,
-                                        ),
+                                        )
+                                        planCanvasRenderer.fill()
                                         planCanvasRenderer.stroke()
-                                    else {
-                                      if (planItem.type === 'walllamp')
-                                        planCanvasRenderer.beginPath(),
-                                          planCanvasRenderer.arc(
-                                            0,
-                                            0,
-                                            Math.min(itemPixelWidth, itemPixelDepth) * 0.36,
-                                            0,
-                                            Math.PI * 2,
-                                          ),
-                                          planCanvasRenderer.fill(),
-                                          planCanvasRenderer.stroke(),
-                                          planCanvasRenderer.beginPath(),
-                                          planCanvasRenderer.moveTo(-itemPixelWidth * 0.42, itemPixelDepth * 0.38),
-                                          planCanvasRenderer.lineTo(itemPixelWidth * 0.42, itemPixelDepth * 0.38),
+                                        planCanvasRenderer.beginPath()
+                                        planCanvasRenderer.moveTo(-itemPixelWidth * 0.42, itemPixelDepth * 0.38)
+                                        planCanvasRenderer.lineTo(itemPixelWidth * 0.42, itemPixelDepth * 0.38)
+                                        planCanvasRenderer.stroke()
+                                      } else {
+                                        if (planItem.type === 'glasspartition') {
+                                          planCanvasRenderer.fillStyle = 'rgba(169, 197, 211, .2)'
+                                          planCanvasRenderer.strokeStyle = itemSelection
+                                            ? '#ff9d2e'
+                                            : 'rgba(183, 218, 231, .82)'
+                                          planCanvasRenderer.beginPath()
+                                          planCanvasRenderer.rect(
+                                            -itemPixelWidth / 2,
+                                            -itemPixelDepth / 2,
+                                            itemPixelWidth,
+                                            itemPixelDepth,
+                                          )
+                                          planCanvasRenderer.fill()
                                           planCanvasRenderer.stroke()
-                                      else {
-                                        if (planItem.type === 'glasspartition')
-                                          (planCanvasRenderer.fillStyle = 'rgba(169, 197, 211, .2)'),
-                                            (planCanvasRenderer.strokeStyle = itemSelection
-                                              ? '#ff9d2e'
-                                              : 'rgba(183, 218, 231, .82)'),
-                                            planCanvasRenderer.beginPath(),
-                                            planCanvasRenderer.rect(
-                                              -itemPixelWidth / 2,
-                                              -itemPixelDepth / 2,
-                                              itemPixelWidth,
-                                              itemPixelDepth,
-                                            ),
-                                            planCanvasRenderer.fill(),
-                                            planCanvasRenderer.stroke()
-                                        else {
+                                        } else {
                                           if (planItem.type === 'solar-panel') {
                                             const { solarColumns, solarRows, solarFinish } = solarSettings(planItem)
                                             planCanvasRenderer.fillStyle =
@@ -1117,232 +1117,212 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                                                 planCanvasRenderer.fillRect(solarX, solarY, solarWidth, solarHeight)
                                                 planCanvasRenderer.strokeRect(solarX, solarY, solarWidth, solarHeight)
                                               }
-                                          } else if (planItem.type === 'storagewaterheater')
-                                            planCanvasRenderer.beginPath(),
-                                              planCanvasRenderer.ellipse(
-                                                0,
-                                                0,
-                                                itemPixelWidth * 0.46,
-                                                itemPixelDepth * 0.44,
-                                                0,
-                                                0,
-                                                Math.PI * 2,
-                                              ),
-                                              planCanvasRenderer.fill(),
-                                              planCanvasRenderer.stroke(),
-                                              (planCanvasRenderer.fillStyle = 'rgba(47, 58, 69, .82)'),
-                                              planCanvasRenderer.beginPath(),
+                                          } else if (planItem.type === 'storagewaterheater') {
+                                            planCanvasRenderer.beginPath()
+                                            planCanvasRenderer.ellipse(
+                                              0,
+                                              0,
+                                              itemPixelWidth * 0.46,
+                                              itemPixelDepth * 0.44,
+                                              0,
+                                              0,
+                                              Math.PI * 2,
+                                            )
+                                            planCanvasRenderer.fill()
+                                            planCanvasRenderer.stroke()
+                                            planCanvasRenderer.fillStyle = 'rgba(47, 58, 69, .82)'
+                                            planCanvasRenderer.beginPath()
+                                            planCanvasRenderer.roundRect(
+                                              -itemPixelWidth * 0.2,
+                                              -itemPixelDepth * 0.28,
+                                              itemPixelWidth * 0.4,
+                                              itemPixelDepth * 0.22,
+                                              Math.min(itemPixelWidth, itemPixelDepth) * 0.08,
+                                            )
+                                            planCanvasRenderer.fill()
+                                            planCanvasRenderer.strokeStyle = 'rgba(25, 34, 43, .5)'
+                                            planCanvasRenderer.beginPath()
+                                            planCanvasRenderer.moveTo(-itemPixelWidth * 0.3, itemPixelDepth * 0.36)
+                                            planCanvasRenderer.lineTo(-itemPixelWidth * 0.3, itemPixelDepth * 0.52)
+                                            planCanvasRenderer.moveTo(itemPixelWidth * 0.3, itemPixelDepth * 0.36)
+                                            planCanvasRenderer.lineTo(itemPixelWidth * 0.3, itemPixelDepth * 0.52)
+                                            planCanvasRenderer.stroke()
+                                          } else {
+                                            if (planItem.type === 'gaswaterheater') {
+                                              planCanvasRenderer.beginPath()
                                               planCanvasRenderer.roundRect(
-                                                -itemPixelWidth * 0.2,
-                                                -itemPixelDepth * 0.28,
-                                                itemPixelWidth * 0.4,
-                                                itemPixelDepth * 0.22,
-                                                Math.min(itemPixelWidth, itemPixelDepth) * 0.08,
-                                              ),
-                                              planCanvasRenderer.fill(),
-                                              (planCanvasRenderer.strokeStyle = 'rgba(25, 34, 43, .5)'),
-                                              planCanvasRenderer.beginPath(),
-                                              planCanvasRenderer.moveTo(-itemPixelWidth * 0.3, itemPixelDepth * 0.36),
-                                              planCanvasRenderer.lineTo(-itemPixelWidth * 0.3, itemPixelDepth * 0.52),
-                                              planCanvasRenderer.moveTo(itemPixelWidth * 0.3, itemPixelDepth * 0.36),
-                                              planCanvasRenderer.lineTo(itemPixelWidth * 0.3, itemPixelDepth * 0.52),
+                                                -itemPixelWidth * 0.46,
+                                                -itemPixelDepth * 0.46,
+                                                itemPixelWidth * 0.92,
+                                                itemPixelDepth * 0.92,
+                                                Math.min(itemPixelWidth, itemPixelDepth) * 0.1,
+                                              )
+                                              planCanvasRenderer.fill()
                                               planCanvasRenderer.stroke()
-                                          else {
-                                            if (planItem.type === 'gaswaterheater')
-                                              planCanvasRenderer.beginPath(),
+                                              planCanvasRenderer.fillStyle = 'rgba(47, 58, 69, .82)'
+                                              planCanvasRenderer.fillRect(
+                                                -itemPixelWidth * 0.22,
+                                                -itemPixelDepth * 0.26,
+                                                itemPixelWidth * 0.44,
+                                                itemPixelDepth * 0.17,
+                                              )
+                                              planCanvasRenderer.strokeStyle = 'rgba(25, 34, 43, .5)'
+                                              planCanvasRenderer.beginPath()
+                                              planCanvasRenderer.moveTo(-itemPixelWidth * 0.24, itemPixelDepth * 0.44)
+                                              planCanvasRenderer.lineTo(-itemPixelWidth * 0.24, itemPixelDepth * 0.58)
+                                              planCanvasRenderer.moveTo(0, itemPixelDepth * 0.44)
+                                              planCanvasRenderer.lineTo(0, itemPixelDepth * 0.58)
+                                              planCanvasRenderer.moveTo(itemPixelWidth * 0.24, itemPixelDepth * 0.44)
+                                              planCanvasRenderer.lineTo(itemPixelWidth * 0.24, itemPixelDepth * 0.58)
+                                              planCanvasRenderer.stroke()
+                                            } else {
+                                              if (PIPELINE_DISPENSER_PLAN_TYPES.has(planItem.type)) {
+                                                planCanvasRenderer.beginPath()
                                                 planCanvasRenderer.roundRect(
                                                   -itemPixelWidth * 0.46,
                                                   -itemPixelDepth * 0.46,
                                                   itemPixelWidth * 0.92,
                                                   itemPixelDepth * 0.92,
-                                                  Math.min(itemPixelWidth, itemPixelDepth) * 0.1,
-                                                ),
-                                                planCanvasRenderer.fill(),
-                                                planCanvasRenderer.stroke(),
-                                                (planCanvasRenderer.fillStyle = 'rgba(47, 58, 69, .82)'),
-                                                planCanvasRenderer.fillRect(
-                                                  -itemPixelWidth * 0.22,
-                                                  -itemPixelDepth * 0.26,
-                                                  itemPixelWidth * 0.44,
-                                                  itemPixelDepth * 0.17,
-                                                ),
-                                                (planCanvasRenderer.strokeStyle = 'rgba(25, 34, 43, .5)'),
-                                                planCanvasRenderer.beginPath(),
-                                                planCanvasRenderer.moveTo(
-                                                  -itemPixelWidth * 0.24,
-                                                  itemPixelDepth * 0.44,
-                                                ),
-                                                planCanvasRenderer.lineTo(
-                                                  -itemPixelWidth * 0.24,
-                                                  itemPixelDepth * 0.58,
-                                                ),
-                                                planCanvasRenderer.moveTo(0, itemPixelDepth * 0.44),
-                                                planCanvasRenderer.lineTo(0, itemPixelDepth * 0.58),
-                                                planCanvasRenderer.moveTo(itemPixelWidth * 0.24, itemPixelDepth * 0.44),
-                                                planCanvasRenderer.lineTo(itemPixelWidth * 0.24, itemPixelDepth * 0.58),
+                                                  Math.min(itemPixelWidth, itemPixelDepth) * 0.08,
+                                                )
+                                                planCanvasRenderer.fill()
                                                 planCanvasRenderer.stroke()
-                                            else {
-                                              if (PIPELINE_DISPENSER_PLAN_TYPES.has(planItem.type)) {
-                                                planCanvasRenderer.beginPath(),
-                                                  planCanvasRenderer.roundRect(
+                                                planCanvasRenderer.fillStyle = 'rgba(31, 39, 45, .9)'
+                                                planCanvasRenderer.beginPath()
+                                                planCanvasRenderer.roundRect(
+                                                  -itemPixelWidth * 0.4,
+                                                  -itemPixelDepth * 0.35,
+                                                  itemPixelWidth * 0.8,
+                                                  itemPixelDepth * 0.28,
+                                                  Math.min(itemPixelWidth, itemPixelDepth) * 0.05,
+                                                )
+                                                planCanvasRenderer.fill()
+                                                planCanvasRenderer.strokeStyle = 'rgba(231, 235, 236, .74)'
+                                                planCanvasRenderer.beginPath()
+                                                planCanvasRenderer.moveTo(
+                                                  -itemPixelWidth * 0.12,
+                                                  -itemPixelDepth * 0.18,
+                                                )
+                                                planCanvasRenderer.lineTo(itemPixelWidth * 0.12, -itemPixelDepth * 0.18)
+                                                planCanvasRenderer.stroke()
+                                                planCanvasRenderer.fillStyle = 'rgba(47, 58, 69, .7)'
+                                                for (const fixtureScaleX of [-0.2, 0.2]) {
+                                                  planCanvasRenderer.beginPath()
+                                                  planCanvasRenderer.arc(
+                                                    itemPixelWidth * fixtureScaleX,
+                                                    itemPixelDepth * 0.18,
+                                                    Math.max(1.5, Math.min(itemPixelWidth, itemPixelDepth) * 0.055),
+                                                    0,
+                                                    Math.PI * 2,
+                                                  )
+                                                  planCanvasRenderer.fill()
+                                                }
+                                                planCanvasRenderer.strokeStyle = 'rgba(25, 34, 43, .5)'
+                                                planCanvasRenderer.beginPath()
+                                                planCanvasRenderer.moveTo(-itemPixelWidth * 0.26, itemPixelDepth * 0.36)
+                                                planCanvasRenderer.lineTo(-itemPixelWidth * 0.26, itemPixelDepth * 0.5)
+                                                planCanvasRenderer.moveTo(itemPixelWidth * 0.26, itemPixelDepth * 0.36)
+                                                planCanvasRenderer.lineTo(itemPixelWidth * 0.26, itemPixelDepth * 0.5)
+                                                planCanvasRenderer.stroke()
+                                              } else {
+                                                if (planItem.type === 'tea_bar_machine') {
+                                                  planCanvasRenderer.beginPath()
+                                                  planCanvasRenderer.rect(
                                                     -itemPixelWidth * 0.46,
                                                     -itemPixelDepth * 0.46,
                                                     itemPixelWidth * 0.92,
                                                     itemPixelDepth * 0.92,
-                                                    Math.min(itemPixelWidth, itemPixelDepth) * 0.08,
-                                                  ),
-                                                  planCanvasRenderer.fill(),
-                                                  planCanvasRenderer.stroke(),
-                                                  (planCanvasRenderer.fillStyle = 'rgba(31, 39, 45, .9)'),
-                                                  planCanvasRenderer.beginPath(),
-                                                  planCanvasRenderer.roundRect(
-                                                    -itemPixelWidth * 0.4,
-                                                    -itemPixelDepth * 0.35,
-                                                    itemPixelWidth * 0.8,
-                                                    itemPixelDepth * 0.28,
-                                                    Math.min(itemPixelWidth, itemPixelDepth) * 0.05,
-                                                  ),
-                                                  planCanvasRenderer.fill(),
-                                                  (planCanvasRenderer.strokeStyle = 'rgba(231, 235, 236, .74)'),
-                                                  planCanvasRenderer.beginPath(),
-                                                  planCanvasRenderer.moveTo(
-                                                    -itemPixelWidth * 0.12,
-                                                    -itemPixelDepth * 0.18,
-                                                  ),
-                                                  planCanvasRenderer.lineTo(
-                                                    itemPixelWidth * 0.12,
-                                                    -itemPixelDepth * 0.18,
-                                                  ),
-                                                  planCanvasRenderer.stroke(),
-                                                  (planCanvasRenderer.fillStyle = 'rgba(47, 58, 69, .7)')
-                                                for (const fixtureScaleX of [-0.2, 0.2])
-                                                  planCanvasRenderer.beginPath(),
-                                                    planCanvasRenderer.arc(
-                                                      itemPixelWidth * fixtureScaleX,
-                                                      itemPixelDepth * 0.18,
-                                                      Math.max(1.5, Math.min(itemPixelWidth, itemPixelDepth) * 0.055),
-                                                      0,
-                                                      Math.PI * 2,
-                                                    ),
-                                                    planCanvasRenderer.fill()
-                                                ;(planCanvasRenderer.strokeStyle = 'rgba(25, 34, 43, .5)'),
-                                                  planCanvasRenderer.beginPath(),
-                                                  planCanvasRenderer.moveTo(
-                                                    -itemPixelWidth * 0.26,
-                                                    itemPixelDepth * 0.36,
-                                                  ),
-                                                  planCanvasRenderer.lineTo(
-                                                    -itemPixelWidth * 0.26,
-                                                    itemPixelDepth * 0.5,
-                                                  ),
-                                                  planCanvasRenderer.moveTo(
-                                                    itemPixelWidth * 0.26,
-                                                    itemPixelDepth * 0.36,
-                                                  ),
-                                                  planCanvasRenderer.lineTo(
-                                                    itemPixelWidth * 0.26,
-                                                    itemPixelDepth * 0.5,
-                                                  ),
+                                                  )
+                                                  planCanvasRenderer.fill()
                                                   planCanvasRenderer.stroke()
-                                              } else {
-                                                if (planItem.type === 'tea_bar_machine')
-                                                  planCanvasRenderer.beginPath(),
+                                                  planCanvasRenderer.fillStyle = 'rgba(38, 44, 47, .86)'
+                                                  planCanvasRenderer.fillRect(
+                                                    -itemPixelWidth * 0.38,
+                                                    -itemPixelDepth * 0.36,
+                                                    itemPixelWidth * 0.76,
+                                                    itemPixelDepth * 0.2,
+                                                  )
+                                                  planCanvasRenderer.strokeStyle = 'rgba(25, 34, 43, .5)'
+                                                  planCanvasRenderer.beginPath()
+                                                  planCanvasRenderer.moveTo(
+                                                    -itemPixelWidth * 0.46,
+                                                    itemPixelDepth * 0.08,
+                                                  )
+                                                  planCanvasRenderer.lineTo(
+                                                    itemPixelWidth * 0.46,
+                                                    itemPixelDepth * 0.08,
+                                                  )
+                                                  planCanvasRenderer.moveTo(
+                                                    -itemPixelWidth * 0.46,
+                                                    itemPixelDepth * 0.3,
+                                                  )
+                                                  planCanvasRenderer.lineTo(itemPixelWidth * 0.46, itemPixelDepth * 0.3)
+                                                  planCanvasRenderer.stroke()
+                                                } else {
+                                                  if (
+                                                    ['dishwasher', 'steamoven', 'microwave'].includes(planItem.type)
+                                                  ) {
+                                                    planCanvasRenderer.beginPath()
                                                     planCanvasRenderer.rect(
-                                                      -itemPixelWidth * 0.46,
-                                                      -itemPixelDepth * 0.46,
-                                                      itemPixelWidth * 0.92,
-                                                      itemPixelDepth * 0.92,
-                                                    ),
-                                                    planCanvasRenderer.fill(),
-                                                    planCanvasRenderer.stroke(),
-                                                    (planCanvasRenderer.fillStyle = 'rgba(38, 44, 47, .86)'),
-                                                    planCanvasRenderer.fillRect(
-                                                      -itemPixelWidth * 0.38,
-                                                      -itemPixelDepth * 0.36,
-                                                      itemPixelWidth * 0.76,
-                                                      itemPixelDepth * 0.2,
-                                                    ),
-                                                    (planCanvasRenderer.strokeStyle = 'rgba(25, 34, 43, .5)'),
-                                                    planCanvasRenderer.beginPath(),
-                                                    planCanvasRenderer.moveTo(
-                                                      -itemPixelWidth * 0.46,
-                                                      itemPixelDepth * 0.08,
-                                                    ),
-                                                    planCanvasRenderer.lineTo(
-                                                      itemPixelWidth * 0.46,
-                                                      itemPixelDepth * 0.08,
-                                                    ),
-                                                    planCanvasRenderer.moveTo(
-                                                      -itemPixelWidth * 0.46,
-                                                      itemPixelDepth * 0.3,
-                                                    ),
-                                                    planCanvasRenderer.lineTo(
-                                                      itemPixelWidth * 0.46,
-                                                      itemPixelDepth * 0.3,
-                                                    ),
+                                                      -itemPixelWidth / 2,
+                                                      -itemPixelDepth / 2,
+                                                      itemPixelWidth,
+                                                      itemPixelDepth,
+                                                    )
+                                                    planCanvasRenderer.fill()
                                                     planCanvasRenderer.stroke()
-                                                else {
-                                                  if (['dishwasher', 'steamoven', 'microwave'].includes(planItem.type))
-                                                    planCanvasRenderer.beginPath(),
-                                                      planCanvasRenderer.rect(
-                                                        -itemPixelWidth / 2,
-                                                        -itemPixelDepth / 2,
-                                                        itemPixelWidth,
-                                                        itemPixelDepth,
-                                                      ),
-                                                      planCanvasRenderer.fill(),
+                                                  } else {
+                                                    if (planItem.type === 'ricecooker') {
+                                                      planCanvasRenderer.beginPath()
+                                                      planCanvasRenderer.ellipse(
+                                                        0,
+                                                        0,
+                                                        itemPixelWidth * 0.46,
+                                                        itemPixelDepth * 0.46,
+                                                        0,
+                                                        0,
+                                                        Math.PI * 2,
+                                                      )
+                                                      planCanvasRenderer.fill()
                                                       planCanvasRenderer.stroke()
-                                                  else {
-                                                    if (planItem.type === 'ricecooker')
-                                                      planCanvasRenderer.beginPath(),
-                                                        planCanvasRenderer.ellipse(
-                                                          0,
-                                                          0,
-                                                          itemPixelWidth * 0.46,
-                                                          itemPixelDepth * 0.46,
-                                                          0,
-                                                          0,
-                                                          Math.PI * 2,
-                                                        ),
-                                                        planCanvasRenderer.fill(),
-                                                        planCanvasRenderer.stroke()
-                                                    else {
+                                                    } else {
                                                       if (planItem.type === 'sofa-l') {
                                                         const chaiseSideSign =
                                                           planItem.sofaChaiseSide === 'left' ? -1 : 1
-                                                        planCanvasRenderer.beginPath(),
-                                                          [
-                                                            [-0.5, -0.5],
-                                                            [0.5, -0.5],
-                                                            [0.5, 0.5],
-                                                            [0.13, 0.5],
-                                                            [0.13, 0.05],
-                                                            [-0.5, 0.05],
-                                                          ].forEach(([chaiseX, chaiseY], chaiseSide) => {
-                                                            chaiseSide
-                                                              ? planCanvasRenderer.lineTo(
-                                                                  chaiseX * itemPixelWidth * chaiseSideSign,
-                                                                  chaiseY * itemPixelDepth,
-                                                                )
-                                                              : planCanvasRenderer.moveTo(
-                                                                  chaiseX * itemPixelWidth * chaiseSideSign,
-                                                                  chaiseY * itemPixelDepth,
-                                                                )
-                                                          }),
-                                                          planCanvasRenderer.closePath(),
-                                                          planCanvasRenderer.fill(),
-                                                          planCanvasRenderer.stroke()
-                                                      } else
-                                                        planCanvasRenderer.beginPath(),
-                                                          planCanvasRenderer.roundRect(
-                                                            -itemPixelWidth / 2,
-                                                            -itemPixelDepth / 2,
-                                                            itemPixelWidth,
-                                                            itemPixelDepth,
-                                                            Math.min(6, itemPixelWidth / 5, itemPixelDepth / 5),
-                                                          ),
-                                                          planCanvasRenderer.fill(),
-                                                          planCanvasRenderer.stroke()
+                                                        planCanvasRenderer.beginPath()
+                                                        ;[
+                                                          [-0.5, -0.5],
+                                                          [0.5, -0.5],
+                                                          [0.5, 0.5],
+                                                          [0.13, 0.5],
+                                                          [0.13, 0.05],
+                                                          [-0.5, 0.05],
+                                                        ].forEach(([chaiseX, chaiseY], chaiseSide) => {
+                                                          chaiseSide
+                                                            ? planCanvasRenderer.lineTo(
+                                                                chaiseX * itemPixelWidth * chaiseSideSign,
+                                                                chaiseY * itemPixelDepth,
+                                                              )
+                                                            : planCanvasRenderer.moveTo(
+                                                                chaiseX * itemPixelWidth * chaiseSideSign,
+                                                                chaiseY * itemPixelDepth,
+                                                              )
+                                                        })
+                                                        planCanvasRenderer.closePath()
+                                                        planCanvasRenderer.fill()
+                                                        planCanvasRenderer.stroke()
+                                                      } else {
+                                                        planCanvasRenderer.beginPath()
+                                                        planCanvasRenderer.roundRect(
+                                                          -itemPixelWidth / 2,
+                                                          -itemPixelDepth / 2,
+                                                          itemPixelWidth,
+                                                          itemPixelDepth,
+                                                          Math.min(6, itemPixelWidth / 5, itemPixelDepth / 5),
+                                                        )
+                                                        planCanvasRenderer.fill()
+                                                        planCanvasRenderer.stroke()
+                                                      }
                                                     }
                                                   }
                                                 }
@@ -1371,14 +1351,14 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
   }
   if (planItem.type === 'beam') {
     // 横梁 2D 图元：实心矩形由通用路径画出，这里补一条虚线中线表示梁的轴线（与 3D 的梁走向、两端点放置一致；上游同口径）。
-    ;(planCanvasRenderer.strokeStyle = 'rgba(17, 24, 31, .55)'),
-      (planCanvasRenderer.lineWidth = 1),
-      planCanvasRenderer.setLineDash([5, 3]),
-      planCanvasRenderer.beginPath(),
-      planCanvasRenderer.moveTo(-itemPixelWidth / 2, 0),
-      planCanvasRenderer.lineTo(itemPixelWidth / 2, 0),
-      planCanvasRenderer.stroke(),
-      planCanvasRenderer.setLineDash([])
+    planCanvasRenderer.strokeStyle = 'rgba(17, 24, 31, .55)'
+    planCanvasRenderer.lineWidth = 1
+    planCanvasRenderer.setLineDash([5, 3])
+    planCanvasRenderer.beginPath()
+    planCanvasRenderer.moveTo(-itemPixelWidth / 2, 0)
+    planCanvasRenderer.lineTo(itemPixelWidth / 2, 0)
+    planCanvasRenderer.stroke()
+    planCanvasRenderer.setLineDash([])
   }
   if (
     ((planCanvasRenderer.strokeStyle = 'rgba(17, 24, 31, .5)'),
@@ -1404,135 +1384,136 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
         itemPixelDepth * 0.7,
       )
     else {
-      if (planItem.type === 'bed')
+      if (planItem.type === 'bed') {
         planCanvasRenderer.strokeRect(
           -itemPixelWidth * 0.4,
           -itemPixelDepth * 0.4,
           itemPixelWidth * 0.8,
           itemPixelDepth * 0.23,
-        ),
-          planCanvasRenderer.beginPath(),
-          planCanvasRenderer.moveTo(-itemPixelWidth / 2, -itemPixelDepth * 0.12),
-          planCanvasRenderer.lineTo(itemPixelWidth / 2, -itemPixelDepth * 0.12),
+        )
+        planCanvasRenderer.beginPath()
+        planCanvasRenderer.moveTo(-itemPixelWidth / 2, -itemPixelDepth * 0.12)
+        planCanvasRenderer.lineTo(itemPixelWidth / 2, -itemPixelDepth * 0.12)
+        planCanvasRenderer.stroke()
+      } else {
+        if (planItem.type === 'sofa' || planItem.type === 'sofa-single') {
+          planCanvasRenderer.beginPath()
+          planCanvasRenderer.moveTo(-itemPixelWidth / 2, -itemPixelDepth * 0.27)
+          planCanvasRenderer.lineTo(itemPixelWidth / 2, -itemPixelDepth * 0.27)
           planCanvasRenderer.stroke()
-      else {
-        if (planItem.type === 'sofa' || planItem.type === 'sofa-single')
-          planCanvasRenderer.beginPath(),
-            planCanvasRenderer.moveTo(-itemPixelWidth / 2, -itemPixelDepth * 0.27),
-            planCanvasRenderer.lineTo(itemPixelWidth / 2, -itemPixelDepth * 0.27),
-            planCanvasRenderer.stroke(),
-            planCanvasRenderer.strokeRect(
-              -itemPixelWidth * 0.42,
-              -itemPixelDepth * 0.12,
-              itemPixelWidth * 0.84,
-              itemPixelDepth * 0.43,
-            )
-        else {
+          planCanvasRenderer.strokeRect(
+            -itemPixelWidth * 0.42,
+            -itemPixelDepth * 0.12,
+            itemPixelWidth * 0.84,
+            itemPixelDepth * 0.43,
+          )
+        } else {
           if (planItem.type === 'table') {
             for (const shapeOffsetX of [-0.38, 0.38])
-              for (const shapeOffsetY of [-0.32, 0.32])
-                planCanvasRenderer.beginPath(),
-                  planCanvasRenderer.arc(
-                    itemPixelWidth * shapeOffsetX,
-                    itemPixelDepth * shapeOffsetY,
-                    Math.max(1.5, Math.min(itemPixelWidth, itemPixelDepth) * 0.045),
-                    0,
-                    Math.PI * 2,
-                  ),
-                  planCanvasRenderer.stroke()
-          } else {
-            if (roundTableTypeSet.has(planItem.type) && isTurntableRoundTable(planItem))
-              planCanvasRenderer.beginPath(),
-                planCanvasRenderer.arc(0, 0, Math.min(itemPixelWidth, itemPixelDepth) * 0.17, 0, Math.PI * 2),
+              for (const shapeOffsetY of [-0.32, 0.32]) {
+                planCanvasRenderer.beginPath()
+                planCanvasRenderer.arc(
+                  itemPixelWidth * shapeOffsetX,
+                  itemPixelDepth * shapeOffsetY,
+                  Math.max(1.5, Math.min(itemPixelWidth, itemPixelDepth) * 0.045),
+                  0,
+                  Math.PI * 2,
+                )
                 planCanvasRenderer.stroke()
-            else {
-              if (planItem.type === 'fridge')
-                planCanvasRenderer.beginPath(),
-                  planCanvasRenderer.moveTo(-itemPixelWidth / 2, -itemPixelDepth * 0.12),
-                  planCanvasRenderer.lineTo(itemPixelWidth / 2, -itemPixelDepth * 0.12),
+              }
+          } else {
+            if (roundTableTypeSet.has(planItem.type) && isTurntableRoundTable(planItem)) {
+              planCanvasRenderer.beginPath()
+              planCanvasRenderer.arc(0, 0, Math.min(itemPixelWidth, itemPixelDepth) * 0.17, 0, Math.PI * 2)
+              planCanvasRenderer.stroke()
+            } else {
+              if (planItem.type === 'fridge') {
+                planCanvasRenderer.beginPath()
+                planCanvasRenderer.moveTo(-itemPixelWidth / 2, -itemPixelDepth * 0.12)
+                planCanvasRenderer.lineTo(itemPixelWidth / 2, -itemPixelDepth * 0.12)
+                planCanvasRenderer.stroke()
+              } else if (planItem.type === 'freezer') {
+                planCanvasRenderer.beginPath()
+                planCanvasRenderer.moveTo(-itemPixelWidth * 0.46, itemPixelDepth * 0.3)
+                planCanvasRenderer.lineTo(itemPixelWidth * 0.46, itemPixelDepth * 0.3)
+                planCanvasRenderer.stroke()
+                planCanvasRenderer.beginPath()
+                planCanvasRenderer.arc(
+                  itemPixelWidth * 0.34,
+                  itemPixelDepth * 0.06,
+                  Math.min(itemPixelWidth, itemPixelDepth) * 0.07,
+                  0,
+                  Math.PI * 2,
+                )
+                planCanvasRenderer.stroke()
+              } else {
+                if (planItem.type === 'storagewaterheater') {
+                  planCanvasRenderer.beginPath()
+                  planCanvasRenderer.arc(0, 0, Math.min(itemPixelWidth, itemPixelDepth) * 0.26, 0, Math.PI * 2)
                   planCanvasRenderer.stroke()
-              else if (planItem.type === 'freezer')
-                planCanvasRenderer.beginPath(),
-                  planCanvasRenderer.moveTo(-itemPixelWidth * 0.46, itemPixelDepth * 0.3),
-                  planCanvasRenderer.lineTo(itemPixelWidth * 0.46, itemPixelDepth * 0.3),
-                  planCanvasRenderer.stroke(),
-                  planCanvasRenderer.beginPath(),
-                  planCanvasRenderer.arc(
-                    itemPixelWidth * 0.34,
-                    itemPixelDepth * 0.06,
-                    Math.min(itemPixelWidth, itemPixelDepth) * 0.07,
-                    0,
-                    Math.PI * 2,
-                  ),
+                  planCanvasRenderer.beginPath()
+                  planCanvasRenderer.moveTo(-itemPixelWidth * 0.29, itemPixelDepth * 0.36)
+                  planCanvasRenderer.lineTo(itemPixelWidth * 0.29, itemPixelDepth * 0.36)
                   planCanvasRenderer.stroke()
-              else {
-                if (planItem.type === 'storagewaterheater')
-                  planCanvasRenderer.beginPath(),
-                    planCanvasRenderer.arc(0, 0, Math.min(itemPixelWidth, itemPixelDepth) * 0.26, 0, Math.PI * 2),
-                    planCanvasRenderer.stroke(),
-                    planCanvasRenderer.beginPath(),
-                    planCanvasRenderer.moveTo(-itemPixelWidth * 0.29, itemPixelDepth * 0.36),
-                    planCanvasRenderer.lineTo(itemPixelWidth * 0.29, itemPixelDepth * 0.36),
+                } else {
+                  if (planItem.type === 'gaswaterheater') {
+                    planCanvasRenderer.beginPath()
+                    planCanvasRenderer.moveTo(-itemPixelWidth * 0.36, -itemPixelDepth * 0.08)
+                    planCanvasRenderer.lineTo(itemPixelWidth * 0.36, -itemPixelDepth * 0.08)
                     planCanvasRenderer.stroke()
-                else {
-                  if (planItem.type === 'gaswaterheater')
-                    planCanvasRenderer.beginPath(),
-                      planCanvasRenderer.moveTo(-itemPixelWidth * 0.36, -itemPixelDepth * 0.08),
-                      planCanvasRenderer.lineTo(itemPixelWidth * 0.36, -itemPixelDepth * 0.08),
-                      planCanvasRenderer.stroke(),
-                      planCanvasRenderer.beginPath(),
-                      planCanvasRenderer.moveTo(-itemPixelWidth * 0.3, itemPixelDepth * 0.36),
-                      planCanvasRenderer.lineTo(itemPixelWidth * 0.3, itemPixelDepth * 0.36),
+                    planCanvasRenderer.beginPath()
+                    planCanvasRenderer.moveTo(-itemPixelWidth * 0.3, itemPixelDepth * 0.36)
+                    planCanvasRenderer.lineTo(itemPixelWidth * 0.3, itemPixelDepth * 0.36)
+                    planCanvasRenderer.stroke()
+                  } else {
+                    if (PIPELINE_DISPENSER_PLAN_TYPES.has(planItem.type)) {
+                      planCanvasRenderer.beginPath()
+                      planCanvasRenderer.moveTo(-itemPixelWidth * 0.3, itemPixelDepth * 0.34)
+                      planCanvasRenderer.lineTo(itemPixelWidth * 0.3, itemPixelDepth * 0.34)
                       planCanvasRenderer.stroke()
-                  else {
-                    if (PIPELINE_DISPENSER_PLAN_TYPES.has(planItem.type))
-                      planCanvasRenderer.beginPath(),
-                        planCanvasRenderer.moveTo(-itemPixelWidth * 0.3, itemPixelDepth * 0.34),
-                        planCanvasRenderer.lineTo(itemPixelWidth * 0.3, itemPixelDepth * 0.34),
-                        planCanvasRenderer.stroke(),
-                        planCanvasRenderer.beginPath(),
-                        planCanvasRenderer.arc(
-                          itemPixelWidth * 0.02,
-                          itemPixelDepth * 0.16,
-                          Math.min(itemPixelWidth, itemPixelDepth) * 0.08,
-                          0,
-                          Math.PI * 2,
-                        ),
+                      planCanvasRenderer.beginPath()
+                      planCanvasRenderer.arc(
+                        itemPixelWidth * 0.02,
+                        itemPixelDepth * 0.16,
+                        Math.min(itemPixelWidth, itemPixelDepth) * 0.08,
+                        0,
+                        Math.PI * 2,
+                      )
+                      planCanvasRenderer.stroke()
+                    } else {
+                      if (planItem.type === 'tea_bar_machine') {
+                        planCanvasRenderer.beginPath()
+                        planCanvasRenderer.moveTo(-itemPixelWidth * 0.38, -itemPixelDepth * 0.02)
+                        planCanvasRenderer.lineTo(itemPixelWidth * 0.38, -itemPixelDepth * 0.02)
+                        planCanvasRenderer.moveTo(-itemPixelWidth * 0.42, itemPixelDepth * 0.2)
+                        planCanvasRenderer.lineTo(itemPixelWidth * 0.42, itemPixelDepth * 0.2)
                         planCanvasRenderer.stroke()
-                    else {
-                      if (planItem.type === 'tea_bar_machine')
-                        planCanvasRenderer.beginPath(),
-                          planCanvasRenderer.moveTo(-itemPixelWidth * 0.38, -itemPixelDepth * 0.02),
-                          planCanvasRenderer.lineTo(itemPixelWidth * 0.38, -itemPixelDepth * 0.02),
-                          planCanvasRenderer.moveTo(-itemPixelWidth * 0.42, itemPixelDepth * 0.2),
-                          planCanvasRenderer.lineTo(itemPixelWidth * 0.42, itemPixelDepth * 0.2),
+                      } else {
+                        if (['dishwasher', 'steamoven', 'microwave'].includes(planItem.type)) {
+                          planCanvasRenderer.beginPath()
+                          planCanvasRenderer.moveTo(-itemPixelWidth * 0.42, itemPixelDepth * 0.3)
+                          planCanvasRenderer.lineTo(itemPixelWidth * 0.42, itemPixelDepth * 0.3)
                           planCanvasRenderer.stroke()
-                      else {
-                        if (['dishwasher', 'steamoven', 'microwave'].includes(planItem.type))
-                          planCanvasRenderer.beginPath(),
-                            planCanvasRenderer.moveTo(-itemPixelWidth * 0.42, itemPixelDepth * 0.3),
-                            planCanvasRenderer.lineTo(itemPixelWidth * 0.42, itemPixelDepth * 0.3),
+                        } else {
+                          if (planItem.type === 'glasspartition') {
+                            planCanvasRenderer.strokeStyle = 'rgba(183, 218, 231, .72)'
+                            planCanvasRenderer.beginPath()
+                            planCanvasRenderer.moveTo(-itemPixelWidth * 0.46, 0)
+                            planCanvasRenderer.lineTo(itemPixelWidth * 0.46, 0)
                             planCanvasRenderer.stroke()
-                        else {
-                          if (planItem.type === 'glasspartition')
-                            (planCanvasRenderer.strokeStyle = 'rgba(183, 218, 231, .72)'),
-                              planCanvasRenderer.beginPath(),
-                              planCanvasRenderer.moveTo(-itemPixelWidth * 0.46, 0),
-                              planCanvasRenderer.lineTo(itemPixelWidth * 0.46, 0),
+                          } else {
+                            if (planItem.type === 'ricecooker') {
+                              planCanvasRenderer.beginPath()
+                              planCanvasRenderer.arc(
+                                0,
+                                -itemPixelDepth * 0.04,
+                                Math.min(itemPixelWidth, itemPixelDepth) * 0.28,
+                                0,
+                                Math.PI * 2,
+                              )
                               planCanvasRenderer.stroke()
-                          else {
-                            if (planItem.type === 'ricecooker')
-                              planCanvasRenderer.beginPath(),
-                                planCanvasRenderer.arc(
-                                  0,
-                                  -itemPixelDepth * 0.04,
-                                  Math.min(itemPixelWidth, itemPixelDepth) * 0.28,
-                                  0,
-                                  Math.PI * 2,
-                                ),
-                                planCanvasRenderer.stroke()
-                            else {
-                              if (planItem.type === 'tv')
+                            } else {
+                              if (planItem.type === 'tv') {
                                 planItem.tvMountStyle === 'mobile'
                                   ? ((planCanvasRenderer.fillStyle = 'rgba(46, 53, 61, .88)'),
                                     planCanvasRenderer.fillRect(
@@ -1568,58 +1549,56 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                                         -itemPixelDepth * 0.34,
                                         itemPixelWidth * 0.6,
                                         itemPixelDepth * 0.68,
-                                      ),
-                                  (planCanvasRenderer.fillStyle =
-                                    planItem.screenEnabled === false
-                                      ? 'rgba(8, 12, 15, .8)'
-                                      : 'rgba(48, 113, 153, .86)'),
+                                      )
+                                planCanvasRenderer.fillStyle =
+                                  planItem.screenEnabled === false ? 'rgba(8, 12, 15, .8)' : 'rgba(48, 113, 153, .86)'
+                                planCanvasRenderer.fillRect(
+                                  -itemPixelWidth * 0.44,
+                                  -itemPixelDepth * 0.28,
+                                  itemPixelWidth * 0.88,
+                                  itemPixelDepth * 0.56,
+                                )
+                                planItem.screenEnabled !== false &&
+                                  ((planCanvasRenderer.fillStyle = 'rgba(255, 159, 54, .92)'),
                                   planCanvasRenderer.fillRect(
-                                    -itemPixelWidth * 0.44,
-                                    -itemPixelDepth * 0.28,
-                                    itemPixelWidth * 0.88,
-                                    itemPixelDepth * 0.56,
-                                  ),
-                                  planItem.screenEnabled !== false &&
-                                    ((planCanvasRenderer.fillStyle = 'rgba(255, 159, 54, .92)'),
-                                    planCanvasRenderer.fillRect(
-                                      -itemPixelWidth * 0.37,
-                                      -itemPixelDepth * 0.18,
-                                      itemPixelWidth * 0.05,
-                                      itemPixelDepth * 0.36,
-                                    ))
-                              else {
-                                if (planItem.type === 'plant')
-                                  planCanvasRenderer.beginPath(),
-                                    planCanvasRenderer.arc(
-                                      0,
-                                      0,
-                                      Math.min(itemPixelWidth, itemPixelDepth) * 0.31,
-                                      0,
-                                      Math.PI * 2,
-                                    ),
-                                    planCanvasRenderer.stroke()
-                                else if (planItem.type === 'spiral-stairs') {
+                                    -itemPixelWidth * 0.37,
+                                    -itemPixelDepth * 0.18,
+                                    itemPixelWidth * 0.05,
+                                    itemPixelDepth * 0.36,
+                                  ))
+                              } else {
+                                if (planItem.type === 'plant') {
+                                  planCanvasRenderer.beginPath()
+                                  planCanvasRenderer.arc(
+                                    0,
+                                    0,
+                                    Math.min(itemPixelWidth, itemPixelDepth) * 0.31,
+                                    0,
+                                    Math.PI * 2,
+                                  )
+                                  planCanvasRenderer.stroke()
+                                } else if (planItem.type === 'spiral-stairs') {
                                   // 旋转楼梯俯视是圆：外接椭圆 + 四道放射线下分踏步，与「直跑楼梯横线 + 上行箭头」区分开，避免平面图上看混。
-                                  planCanvasRenderer.beginPath(),
-                                    planCanvasRenderer.ellipse(
-                                      0,
-                                      0,
-                                      itemPixelWidth / 2,
-                                      itemPixelDepth / 2,
-                                      0,
-                                      0,
-                                      Math.PI * 2,
-                                    ),
-                                    planCanvasRenderer.stroke()
+                                  planCanvasRenderer.beginPath()
+                                  planCanvasRenderer.ellipse(
+                                    0,
+                                    0,
+                                    itemPixelWidth / 2,
+                                    itemPixelDepth / 2,
+                                    0,
+                                    0,
+                                    Math.PI * 2,
+                                  )
+                                  planCanvasRenderer.stroke()
                                   for (let spokeIndex = 0; spokeIndex < 4; spokeIndex += 1) {
                                     const spokeAngle = (Math.PI / 2) * spokeIndex + Math.PI / 4
-                                    planCanvasRenderer.beginPath(),
-                                      planCanvasRenderer.moveTo(0, 0),
-                                      planCanvasRenderer.lineTo(
-                                        Math.cos(spokeAngle) * (itemPixelWidth / 2),
-                                        Math.sin(spokeAngle) * (itemPixelDepth / 2),
-                                      ),
-                                      planCanvasRenderer.stroke()
+                                    planCanvasRenderer.beginPath()
+                                    planCanvasRenderer.moveTo(0, 0)
+                                    planCanvasRenderer.lineTo(
+                                      Math.cos(spokeAngle) * (itemPixelWidth / 2),
+                                      Math.sin(spokeAngle) * (itemPixelDepth / 2),
+                                    )
+                                    planCanvasRenderer.stroke()
                                   }
                                 } else {
                                   if (stairItemTypeSet.has(planItem.type)) {
@@ -1627,24 +1606,24 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                                     for (let stripeIndex = 1; stripeIndex < planStepCount; stripeIndex += 1) {
                                       const stripeY =
                                         -itemPixelDepth / 2 + (itemPixelDepth * stripeIndex) / planStepCount
-                                      planCanvasRenderer.beginPath(),
-                                        planCanvasRenderer.moveTo(-itemPixelWidth / 2, stripeY),
-                                        planCanvasRenderer.lineTo(itemPixelWidth / 2, stripeY),
-                                        planCanvasRenderer.stroke()
-                                    }
-                                    planCanvasRenderer.beginPath(),
-                                      planCanvasRenderer.moveTo(0, itemPixelDepth * 0.34),
-                                      planCanvasRenderer.lineTo(0, -itemPixelDepth * 0.3),
-                                      planCanvasRenderer.lineTo(
-                                        -Math.min(itemPixelWidth, itemPixelDepth) * 0.08,
-                                        -itemPixelDepth * 0.2,
-                                      ),
-                                      planCanvasRenderer.moveTo(0, -itemPixelDepth * 0.3),
-                                      planCanvasRenderer.lineTo(
-                                        Math.min(itemPixelWidth, itemPixelDepth) * 0.08,
-                                        -itemPixelDepth * 0.2,
-                                      ),
+                                      planCanvasRenderer.beginPath()
+                                      planCanvasRenderer.moveTo(-itemPixelWidth / 2, stripeY)
+                                      planCanvasRenderer.lineTo(itemPixelWidth / 2, stripeY)
                                       planCanvasRenderer.stroke()
+                                    }
+                                    planCanvasRenderer.beginPath()
+                                    planCanvasRenderer.moveTo(0, itemPixelDepth * 0.34)
+                                    planCanvasRenderer.lineTo(0, -itemPixelDepth * 0.3)
+                                    planCanvasRenderer.lineTo(
+                                      -Math.min(itemPixelWidth, itemPixelDepth) * 0.08,
+                                      -itemPixelDepth * 0.2,
+                                    )
+                                    planCanvasRenderer.moveTo(0, -itemPixelDepth * 0.3)
+                                    planCanvasRenderer.lineTo(
+                                      Math.min(itemPixelWidth, itemPixelDepth) * 0.08,
+                                      -itemPixelDepth * 0.2,
+                                    )
+                                    planCanvasRenderer.stroke()
                                   }
                                 }
                               }
@@ -1669,11 +1648,11 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
     planCanvasRenderer.save()
     ;(footprintOffset.x || footprintOffset.y) &&
       planCanvasRenderer.translate(footprintOffset.x * footprintPixelScale, footprintOffset.y * footprintPixelScale)
-    ;(planCanvasRenderer.strokeStyle = 'rgba(255, 157, 46, .9)'),
-      (planCanvasRenderer.lineWidth = 1),
-      planCanvasRenderer.setLineDash([5, 3]),
-      planCanvasRenderer.strokeRect(-itemPixelWidth / 2, -itemPixelDepth / 2, itemPixelWidth, itemPixelDepth),
-      planCanvasRenderer.setLineDash([])
+    planCanvasRenderer.strokeStyle = 'rgba(255, 157, 46, .9)'
+    planCanvasRenderer.lineWidth = 1
+    planCanvasRenderer.setLineDash([5, 3])
+    planCanvasRenderer.strokeRect(-itemPixelWidth / 2, -itemPixelDepth / 2, itemPixelWidth, itemPixelDepth)
+    planCanvasRenderer.setLineDash([])
     const markerSize = 7
     if (
       ((planCanvasRenderer.fillStyle = '#111820'),
@@ -1684,21 +1663,22 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
         [itemPixelWidth / 2, -itemPixelDepth / 2],
         [itemPixelWidth / 2, itemPixelDepth / 2],
         [-itemPixelWidth / 2, itemPixelDepth / 2],
-      ])
-        planCanvasRenderer.fillRect(markerX - markerSize / 2, markerY - markerSize / 2, markerSize, markerSize),
-          planCanvasRenderer.strokeRect(markerX - markerSize / 2, markerY - markerSize / 2, markerSize, markerSize)
+      ]) {
+        planCanvasRenderer.fillRect(markerX - markerSize / 2, markerY - markerSize / 2, markerSize, markerSize)
+        planCanvasRenderer.strokeRect(markerX - markerSize / 2, markerY - markerSize / 2, markerSize, markerSize)
+      }
     }
     const arrowTipY = -itemPixelDepth / 2 - 17
-    ;(planCanvasRenderer.strokeStyle = '#ff9d2e'),
-      planCanvasRenderer.beginPath(),
-      planCanvasRenderer.moveTo(0, -itemPixelDepth / 2),
-      planCanvasRenderer.lineTo(0, arrowTipY + 4),
-      planCanvasRenderer.stroke(),
-      (planCanvasRenderer.fillStyle = '#111820'),
-      planCanvasRenderer.beginPath(),
-      planCanvasRenderer.arc(0, arrowTipY, 4, 0, Math.PI * 2),
-      planCanvasRenderer.fill(),
-      planCanvasRenderer.stroke()
+    planCanvasRenderer.strokeStyle = '#ff9d2e'
+    planCanvasRenderer.beginPath()
+    planCanvasRenderer.moveTo(0, -itemPixelDepth / 2)
+    planCanvasRenderer.lineTo(0, arrowTipY + 4)
+    planCanvasRenderer.stroke()
+    planCanvasRenderer.fillStyle = '#111820'
+    planCanvasRenderer.beginPath()
+    planCanvasRenderer.arc(0, arrowTipY, 4, 0, Math.PI * 2)
+    planCanvasRenderer.fill()
+    planCanvasRenderer.stroke()
     planCanvasRenderer.restore()
   }
   planCanvasRenderer.restore()

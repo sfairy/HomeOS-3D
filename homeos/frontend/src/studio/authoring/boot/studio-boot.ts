@@ -96,7 +96,9 @@ export async function startupStudio(deps: StudioBootDeps) {
     // 组件族是动态 chunk：先等注册表就绪，否则面板会先画成「控件尚未实现」再被替换。与建渲染器并行等待，避免串行化这两段互不依赖的启动工作。
     const registryReady = ensureRegistryComponents()
     registryReady.catch(() => {})
-    deps.createStudioRenderer(), deps.stageLoadTiming('renderer-created'), deps.resizePlanStage()
+    deps.createStudioRenderer()
+    deps.stageLoadTiming('renderer-created')
+    deps.resizePlanStage()
     announceStudioCompatMode(deps)
     // 阶段②：渲染器就位，接下来是一次草稿往返 —— 这时说「读取户型」才是用户真正在等的事。
     studioStartupPhase('正在读取户型…')
@@ -116,16 +118,16 @@ export async function startupStudio(deps: StudioBootDeps) {
         previewPanelRatio: draftViewSettings.previewPanelRatio,
       })
     }
-    ;(deps.projectNameElement.textContent = '户型图绘制'),
-      deps.stageLoadTiming('draft-fetched'),
-      (document.title = '户型图绘制')
+    deps.projectNameElement.textContent = '户型图绘制'
+    deps.stageLoadTiming('draft-fetched')
+    document.title = '户型图绘制'
     let sceneDocument: any = null
     if (stageStartup) {
       const { cache: startupCache, key: startupKey } = stageStartup,
         preparedDocument = prepareSceneDocument(startupDraft, startupCache.peek(startupKey), deps.normalizeDocument)
-      ;(sceneDocument = preparedDocument.document),
-        deps.stageLoadTiming(preparedDocument.reused ? 'scene-preparation-reused' : 'scene-preparation-built'),
-        preparedDocument.reused || startupCache.schedule(startupKey, startupDraft, sceneDocument)
+      sceneDocument = preparedDocument.document
+      deps.stageLoadTiming(preparedDocument.reused ? 'scene-preparation-reused' : 'scene-preparation-built')
+      preparedDocument.reused || startupCache.schedule(startupKey, startupDraft, sceneDocument)
     }
     await waitForStudioFonts(deps.isAutoDiagramEmbed)
     // 阶段③：整篇草稿落进文档模型后，真正的建场景在下一帧的 rAF 里跑（requestSceneRebuild）。文案在这里换成「构建」，用户才不会以为还卡在网络请求上。
@@ -137,14 +139,14 @@ export async function startupStudio(deps: StudioBootDeps) {
       deps.isEmbeddedStage)
     ) {
       const module = await stageStartup!.module
-      await new Promise(requestAnimationFrame),
-        module.mountStage(deps.runStudioRenderLoop()),
-        deps.stageLoadTiming('stage-mounted')
+      await new Promise(requestAnimationFrame)
+      module.mountStage(deps.runStudioRenderLoop())
+      deps.stageLoadTiming('stage-mounted')
       return
     }
-    deps.showSaveState('已自动保存', 'saved'),
-      deps.autoDiagramComponentId &&
-        (deps.isAutoDiagramEmbed ? deps.openExportPanel() : window.setTimeout(() => deps.openExportPanel(), 180))
+    deps.showSaveState('已自动保存', 'saved')
+    deps.autoDiagramComponentId &&
+      (deps.isAutoDiagramEmbed ? deps.openExportPanel() : window.setTimeout(() => deps.openExportPanel(), 180))
     // 阶段④：等建场景那一帧落地再撤遮罩。这里等的两帧不是凑数——第一帧跑 rebuild，第二帧才有真实画面；提前撤掉会让用户看见一帧空壳。
     if (overlayActive) {
       studioStartupPhase('正在准备预览画面…')
@@ -162,6 +164,7 @@ export async function startupStudio(deps: StudioBootDeps) {
         window.location.origin,
       )
     }
-    deps.showSaveState('载入失败', 'error'), deps.showToast(friendlyFailure, 'error')
+    deps.showSaveState('载入失败', 'error')
+    deps.showToast(friendlyFailure, 'error')
   }
 }

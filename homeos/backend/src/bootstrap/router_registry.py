@@ -28,6 +28,7 @@ from ..api.ha.routes import runtime_router
 from ..api.ha.webrtc import router as ha_webrtc_router
 from ..api.home_mode import router as home_mode_router
 from ..api.icons import router as icons_router
+from ..api.interaction3d import router as interaction3d_router
 from ..api.license import router as license_router
 from ..api.material_themes import router as material_themes_router
 from ..api.materials import router as materials_router
@@ -56,7 +57,6 @@ from ..api.ui_config import router as ui_config_router
 from ..api.voice import router as voice_router
 from ..api.voice_device import router as voice_device_router
 from ..api.water import router as water_router
-from ..domains.interaction3d.api import router as interaction3d_router
 
 API_PREFIX = "/api/v1"
 

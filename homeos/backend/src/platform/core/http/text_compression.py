@@ -33,6 +33,8 @@ from typing import Any
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from homeos_shared.http_headers import parse_content_length
+
 #: 可压缩的 ``Content-Type``（去参数后比对）。
 _TEXT_TYPES = frozenset(
     {
@@ -111,14 +113,7 @@ def _gzip_headers(headers: MutableHeaders, length: int | None) -> None:
 
 
 def _content_length(headers: Headers) -> int | None:
-    raw = headers.get("content-length")
-    if not raw:
-        return None
-    try:
-        value = int(raw)
-    except ValueError:
-        return None
-    return value if value >= 0 else None
+    return parse_content_length(headers.get("content-length"))
 
 
 class TextGZipMiddleware:

@@ -627,11 +627,11 @@ export function clickPopupListOption(
   dataValue: any,
 ) {
   const popupMenuRectElement = document.createElement('button')
-  ;(popupMenuRectElement.type = 'button'),
-    (popupMenuRectElement.dataset[dataKey] = dataValue),
-    popupListItemElementPanel.replaceChildren(popupMenuRectElement),
-    popupMenuRectElement.click(),
-    popupListItemElementPanel.replaceChildren()
+  popupMenuRectElement.type = 'button'
+  popupMenuRectElement.dataset[dataKey] = dataValue
+  popupListItemElementPanel.replaceChildren(popupMenuRectElement)
+  popupMenuRectElement.click()
+  popupListItemElementPanel.replaceChildren()
 }
 
 export function onPopupListContextmenu(deps: CopyBackupPickersDeps, popupListMenuEvent: any) {

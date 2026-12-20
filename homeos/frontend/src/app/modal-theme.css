@@ -720,17 +720,6 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
 }
 
 :is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
-  .hos-modal-head__orb,
-:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
-  .hos-modal-hero-icon {
-  border-radius: var(--wk-radius-card);
-  background: var(--wk-accent-soft);
-  border-color: var(--wk-accent-line);
-  color: var(--wk-accent-text);
-  box-shadow: none;
-}
-
-:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
   .hos-modal-btn {
   height: var(--wk-control-h);
   padding: 0 var(--wk-space-3-5);

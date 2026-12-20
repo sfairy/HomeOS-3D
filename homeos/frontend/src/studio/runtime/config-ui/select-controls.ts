@@ -141,12 +141,12 @@ function attachSelectControls(root: HTMLElement, options: SelectControlsOptions 
 
   function createSearchField(control: SelectControl): HTMLInputElement {
     const searchElement = ownerDocument.createElement('input')
-    ;(searchElement.type = 'search'),
-      (searchElement.className = 'custom-select-search'),
-      (searchElement.autocomplete = 'off'),
-      searchElement.setAttribute('aria-label', '筛选选项'),
-      (searchElement.placeholder = '筛选…'),
-      searchElement.addEventListener('input', () => applyFilter(control))
+    searchElement.type = 'search'
+    searchElement.className = 'custom-select-search'
+    searchElement.autocomplete = 'off'
+    searchElement.setAttribute('aria-label', '筛选选项')
+    searchElement.placeholder = '筛选…'
+    searchElement.addEventListener('input', () => applyFilter(control))
     return searchElement
   }
 
@@ -156,12 +156,12 @@ function attachSelectControls(root: HTMLElement, options: SelectControlsOptions 
       sourceOptions.length >= SEARCHABLE_OPTION_COUNT ? (control.search ?? createSearchField(control)) : null
     control.options = sourceOptions.map((option) => {
       const optionButton = ownerDocument.createElement('button')
-      ;(optionButton.type = 'button'),
-        (optionButton.className = 'custom-select-option'),
-        (optionButton.dataset.value = option.value),
-        optionButton.setAttribute('role', 'option'),
-        (optionButton.disabled = option.disabled),
-        (optionButton.textContent = option.textContent)
+      optionButton.type = 'button'
+      optionButton.className = 'custom-select-option'
+      optionButton.dataset.value = option.value
+      optionButton.setAttribute('role', 'option')
+      optionButton.disabled = option.disabled
+      optionButton.textContent = option.textContent
       return { value: option.value, label: optionButton.textContent ?? '', button: optionButton }
     })
     control.menu.replaceChildren(
@@ -175,7 +175,8 @@ function attachSelectControls(root: HTMLElement, options: SelectControlsOptions 
     if (select.selectedIndex >= 0) return select.options[select.selectedIndex]
     const firstOption = Array.from(select.options).find((option) => !option.hidden)
     if (!firstOption) return undefined
-    ;(select.value = firstOption.value), (select.selectedIndex = firstOption.index)
+    select.value = firstOption.value
+    select.selectedIndex = firstOption.index
     return firstOption
   }
 
@@ -230,13 +231,13 @@ function attachSelectControls(root: HTMLElement, options: SelectControlsOptions 
     const control = openControl
     if (!control) return
     openControl = null
-    ;(control.isOpen = false),
-      (control.menu.hidden = true),
-      control.button.setAttribute('aria-expanded', 'false'),
-      ownerDocument.removeEventListener('pointerdown', handleDocumentPointerDown, true),
-      ownerDocument.removeEventListener('keydown', handleDocumentKeydown, true),
-      ownerDocument.removeEventListener('scroll', handleDocumentScroll, true),
-      ownerWindow?.removeEventListener('resize', closeControlOnResize)
+    control.isOpen = false
+    control.menu.hidden = true
+    control.button.setAttribute('aria-expanded', 'false')
+    ownerDocument.removeEventListener('pointerdown', handleDocumentPointerDown, true)
+    ownerDocument.removeEventListener('keydown', handleDocumentKeydown, true)
+    ownerDocument.removeEventListener('scroll', handleDocumentScroll, true)
+    ownerWindow?.removeEventListener('resize', closeControlOnResize)
     restoreFocus && control.button.focus({ preventScroll: true })
     syncControl(control)
   }
@@ -248,7 +249,8 @@ function attachSelectControls(root: HTMLElement, options: SelectControlsOptions 
   function pickOption(control: SelectControl, pickedValue: string) {
     closeControl(true)
     if (control.select.disabled || control.select.value === pickedValue) return
-    ;(control.select.value = pickedValue), control.select.dispatchEvent(new Event('change', { bubbles: true }))
+    control.select.value = pickedValue
+    control.select.dispatchEvent(new Event('change', { bubbles: true }))
   }
 
   function visibleOptionIndexes(control: SelectControl): number[] {
@@ -276,20 +278,20 @@ function attachSelectControls(root: HTMLElement, options: SelectControlsOptions 
     if (disposed || control.select.disabled || control.isOpen) return
     closeControl()
     syncControl(control)
-    ;(control.isOpen = true),
-      (openControl = control),
-      (control.menu.hidden = false),
-      control.button.setAttribute('aria-expanded', 'true')
+    control.isOpen = true
+    openControl = control
+    control.menu.hidden = false
+    control.button.setAttribute('aria-expanded', 'true')
     control.search && ((control.search.value = ''), applyFilter(control))
     setActiveIndex(
       control,
       control.options.findIndex((optionControl) => optionControl.value === control.select.value),
     )
     positionMenu(control)
-    ownerDocument.addEventListener('pointerdown', handleDocumentPointerDown, true),
-      ownerDocument.addEventListener('keydown', handleDocumentKeydown, true),
-      ownerDocument.addEventListener('scroll', handleDocumentScroll, true),
-      ownerWindow?.addEventListener('resize', closeControlOnResize)
+    ownerDocument.addEventListener('pointerdown', handleDocumentPointerDown, true)
+    ownerDocument.addEventListener('keydown', handleDocumentKeydown, true)
+    ownerDocument.addEventListener('scroll', handleDocumentScroll, true)
+    ownerWindow?.addEventListener('resize', closeControlOnResize)
     // 长列表直接进入筛选状态：点开就能输入灯名首字。
     control.search?.focus({ preventScroll: true })
   }
@@ -316,27 +318,29 @@ function attachSelectControls(root: HTMLElement, options: SelectControlsOptions 
     if (!control) return
     switch (keyboardEvent.key) {
       case 'Escape':
-        keyboardEvent.preventDefault(), keyboardEvent.stopPropagation(), closeControl(true)
+        keyboardEvent.preventDefault()
+        keyboardEvent.stopPropagation()
+        closeControl(true)
         return
       case 'Tab':
         closeControl()
         return
       case 'ArrowDown':
       case 'ArrowUp':
-        keyboardEvent.preventDefault(),
-          keyboardEvent.stopPropagation(),
-          stepActiveIndex(control, keyboardEvent.key === 'ArrowDown' ? 1 : -1)
+        keyboardEvent.preventDefault()
+        keyboardEvent.stopPropagation()
+        stepActiveIndex(control, keyboardEvent.key === 'ArrowDown' ? 1 : -1)
         return
       case 'Home':
       case 'End': {
         const visibleIndexes = visibleOptionIndexes(control)
         if (!visibleIndexes.length) return
-        keyboardEvent.preventDefault(),
-          keyboardEvent.stopPropagation(),
-          setActiveIndex(
-            control,
-            keyboardEvent.key === 'Home' ? visibleIndexes[0] : visibleIndexes[visibleIndexes.length - 1],
-          )
+        keyboardEvent.preventDefault()
+        keyboardEvent.stopPropagation()
+        setActiveIndex(
+          control,
+          keyboardEvent.key === 'Home' ? visibleIndexes[0] : visibleIndexes[visibleIndexes.length - 1],
+        )
         return
       }
       case 'Enter':
@@ -346,7 +350,9 @@ function attachSelectControls(root: HTMLElement, options: SelectControlsOptions 
         {
           const activeOption = control.options[control.activeIndex]
           if (!activeOption || activeOption.button.hidden || activeOption.button.disabled) return
-          keyboardEvent.preventDefault(), keyboardEvent.stopPropagation(), pickOption(control, activeOption.value)
+          keyboardEvent.preventDefault()
+          keyboardEvent.stopPropagation()
+          pickOption(control, activeOption.value)
         }
         return
       default:
@@ -356,19 +362,22 @@ function attachSelectControls(root: HTMLElement, options: SelectControlsOptions 
   function decorate(select: HTMLSelectElement): SelectControl {
     const wrapper = domElement(ownerDocument, 'span', 'custom-select i3d-select')
     const button = ownerDocument.createElement('button')
-    ;(button.type = 'button'),
-      (button.className = 'custom-select-button'),
-      button.setAttribute('aria-haspopup', 'listbox'),
-      button.setAttribute('aria-expanded', 'false')
+    button.type = 'button'
+    button.className = 'custom-select-button'
+    button.setAttribute('aria-haspopup', 'listbox')
+    button.setAttribute('aria-expanded', 'false')
     const valueElement = ownerDocument.createElement('span')
-    ;(valueElement.className = 'custom-select-value'), button.append(valueElement)
+    valueElement.className = 'custom-select-value'
+    button.append(valueElement)
     const menu = ownerDocument.createElement('div')
-    ;(menu.className = 'custom-select-menu'), menu.setAttribute('role', 'listbox'), (menu.hidden = true)
-    select.classList.add('native-select-control'),
-      (select.tabIndex = -1),
-      select.setAttribute('aria-hidden', 'true'),
-      select.before(wrapper),
-      wrapper.append(select, button, menu)
+    menu.className = 'custom-select-menu'
+    menu.setAttribute('role', 'listbox')
+    menu.hidden = true
+    select.classList.add('native-select-control')
+    select.tabIndex = -1
+    select.setAttribute('aria-hidden', 'true')
+    select.before(wrapper)
+    wrapper.append(select, button, menu)
     const control: SelectControl = {
       select,
       wrapper,
@@ -383,10 +392,12 @@ function attachSelectControls(root: HTMLElement, options: SelectControlsOptions 
     }
     controls.set(select, control)
     select.addEventListener('change', () => {
-      syncControl(control), control.isOpen && closeControl()
+      syncControl(control)
+      control.isOpen && closeControl()
     })
     button.addEventListener('click', (clickEvent) => {
-      clickEvent.preventDefault(), control.isOpen ? closeControl() : openControlMenu(control)
+      clickEvent.preventDefault()
+      control.isOpen ? closeControl() : openControlMenu(control)
     })
     button.addEventListener('keydown', (keyboardEvent) => {
       ;['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(keyboardEvent.key) &&
@@ -410,7 +421,8 @@ function attachSelectControls(root: HTMLElement, options: SelectControlsOptions 
       if (!(clickedOption instanceof Element)) return
       const optionButton = clickedOption.closest('.custom-select-option')
       if (!(optionButton instanceof HTMLButtonElement)) return
-      clickEvent.preventDefault(), pickOption(control, optionButton.dataset.value ?? '')
+      clickEvent.preventDefault()
+      pickOption(control, optionButton.dataset.value ?? '')
     })
     return control
   }
@@ -436,7 +448,8 @@ function attachSelectControls(root: HTMLElement, options: SelectControlsOptions 
     if (queuedRefresh || disposed) return
     queuedRefresh = true
     queueMicrotask(() => {
-      ;(queuedRefresh = false), refresh()
+      queuedRefresh = false
+      refresh()
     })
   }
 
@@ -476,7 +489,9 @@ function attachSelectControls(root: HTMLElement, options: SelectControlsOptions 
     refresh,
     dispose: () => {
       if (disposed) return
-      ;(disposed = true), observer.disconnect(), closeControl()
+      disposed = true
+      observer.disconnect()
+      closeControl()
     },
   }
 }

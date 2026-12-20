@@ -24,7 +24,8 @@ export function createMotionBuffer({
         'uniform sampler2D map; varying vec2 uvMotion; void main(){gl_FragColor=texture2D(map,uvMotion);}',
     }),
     fullscreenMesh = new three.Mesh(meshGeometry, meshMaterial)
-  ;(fullscreenMesh.frustumCulled = false), screenScene.add(fullscreenMesh)
+  fullscreenMesh.frustumCulled = false
+  screenScene.add(fullscreenMesh)
   let renderTarget: any = null,
     targetKey = '',
     isPrepared = false,
@@ -51,12 +52,12 @@ export function createMotionBuffer({
     }
   }
   function clearRenderTarget() {
-    renderTarget?.dispose(),
-      (renderTarget = null),
-      (targetKey = ''),
-      (isPrepared = false),
-      (stats.bytes = 0),
-      (meshMaterial.uniforms.map.value = null)
+    renderTarget?.dispose()
+    renderTarget = null
+    targetKey = ''
+    isPrepared = false
+    stats.bytes = 0
+    meshMaterial.uniforms.map.value = null
   }
   function matchesTarget(requestedScale: any) {
     return !isDisposed && isPrepared && targetKey === computeTargetDescriptor(requestedScale).key
@@ -74,21 +75,21 @@ export function createMotionBuffer({
     if (matchesTarget(targetScale)) return true
     clearRenderTarget()
     try {
-      ;(renderTarget = new three.WebGLRenderTarget(targetDescriptor.width, targetDescriptor.height, {
+      renderTarget = new three.WebGLRenderTarget(targetDescriptor.width, targetDescriptor.height, {
         samples: targetDescriptor.samples,
         colorSpace: renderer.outputColorSpace,
         depthBuffer: true,
         stencilBuffer: false,
-      })),
-        (renderTarget.isXRRenderTarget = true),
-        (renderTarget.texture.internalFormat = 'RGBA8'),
-        renderer.initRenderTarget(renderTarget)
+      })
+      renderTarget.isXRRenderTarget = true
+      renderTarget.texture.internalFormat = 'RGBA8'
+      renderer.initRenderTarget(renderTarget)
       const webgl = renderer.getContext?.()
       if (webgl) {
         let isFramebufferComplete
         try {
-          renderer.setRenderTarget(renderTarget),
-            (isFramebufferComplete = webgl.checkFramebufferStatus(webgl.FRAMEBUFFER) === webgl.FRAMEBUFFER_COMPLETE)
+          renderer.setRenderTarget(renderTarget)
+          isFramebufferComplete = webgl.checkFramebufferStatus(webgl.FRAMEBUFFER) === webgl.FRAMEBUFFER_COMPLETE
         } finally {
           renderer.setRenderTarget(null)
         }
@@ -120,29 +121,29 @@ export function createMotionBuffer({
     let previousRenderStats
     isScreenPassActive = true
     try {
-      renderer.setRenderTarget(renderTarget),
-        renderer.render(scene, camera),
-        (previousRenderStats = {
-          ...renderer.info.render,
-        }),
-        renderer.setRenderTarget(null),
-        renderer.setScissorTest(false),
-        (renderer.autoClear = true),
-        renderer.render(screenScene, screenCamera),
-        stats.frames++
+      renderer.setRenderTarget(renderTarget)
+      renderer.render(scene, camera)
+      previousRenderStats = {
+        ...renderer.info.render,
+      }
+      renderer.setRenderTarget(null)
+      renderer.setScissorTest(false)
+      renderer.autoClear = true
+      renderer.render(screenScene, screenCamera)
+      stats.frames++
     } finally {
-      renderer.setRenderTarget(null),
-        renderer.setViewport(previousViewport),
-        renderer.setScissor(previousScissor),
-        renderer.setScissorTest(previousScissorTest),
-        (renderer.autoClear = previousAutoClear),
-        (renderer.info.autoReset = previousAutoReset),
-        previousRenderStats &&
-          Object.assign(renderer.info.render, previousRenderStats, {
-            calls: previousRenderStats.calls + 1,
-            triangles: previousRenderStats.triangles + 1,
-          }),
-        (isScreenPassActive = false)
+      renderer.setRenderTarget(null)
+      renderer.setViewport(previousViewport)
+      renderer.setScissor(previousScissor)
+      renderer.setScissorTest(previousScissorTest)
+      renderer.autoClear = previousAutoClear
+      renderer.info.autoReset = previousAutoReset
+      previousRenderStats &&
+        Object.assign(renderer.info.render, previousRenderStats, {
+          calls: previousRenderStats.calls + 1,
+          triangles: previousRenderStats.triangles + 1,
+        })
+      isScreenPassActive = false
     }
   }
   return {

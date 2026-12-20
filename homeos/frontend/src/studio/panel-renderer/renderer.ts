@@ -1,3 +1,4 @@
+import type { PanelRenderer as PanelRendererContract } from './renderer-types'
 import {
   cameraRecordNeedsHlsPrewarm,
   componentFamiliesForDocument,
@@ -146,6 +147,7 @@ import {
   updateDoorWindowPerspectiveHandles,
   appendDoorWindowPerspectiveHandles,
   updateAirflowHandleScale,
+  updateSelectionBoundsGeometry,
   updateTransformHandleScale,
 } from './selection'
 import {
@@ -282,45 +284,7 @@ export {
   historyRequestStillRelevant,
 }
 export { lineChartRuntimeStateNeedsHydration, syncedLineChartProperties }
-export interface PanelRenderer {
-  componentParentTransform(transformChainComponentId: any): any
-  componentTransformChain(chainStartComponentId: any): any
-  componentWorldTransform(worldTransformComponentId: any): any
-  worldPointToComponentLocal(localPointComponentId: any, worldPointX: any, worldPointY: any): any
-  componentLocalPointToWorld(worldPointComponentKey: any, localPointX: any, localPointY: any): any
-  componentVisualBounds(boundsComponentRecord: any, boundsHostElement?: any): any
-  scaleRecordsBounds(componentSelectionEntries: any): any
-  refreshMultiSelectionBounds(): any
-  updateMultiSelectionHandleScale(multiSelectionHandleElement: any): any
-  appendMultiSelectionBounds(): any
-  renderComponent(
-    renderComponentRecord: any,
-    renderParentElement?: any,
-    baseRenderZIndex?: any,
-    componentIdToHostMap?: any,
-    componentIdToEffectHostMap?: any,
-  ): any
-  connectRuntime(options?: { force?: boolean }): any
-  suspendRuntime(): void
-  resumeRuntime(): void
-  showCustomPopup(customPopupModule: any, options?: any): any
-  showEntityDetails(entityDetailsComponent: any, options?: any): any
-  showWeatherForecast(weatherDetailsComponent: any, options?: any): any
-  showTimeCalendar(
-    timeCalendarComponent: any,
-    calendarTrigger?: HTMLElement | null,
-    calendarActivation?: 'keyboard' | 'pointer',
-  ): any
-  showScenePopup(scenePopupComponent: any, options?: { preview?: boolean }): any
-  showVacuumDetails(vacuumComponent: any, options?: any): any
-  showPresenceDetails(presenceComponent: any, options?: any): any
-  showAirPurifierDetails(airPurifierComponent: any, options?: any): any
-  createCapabilityDetailsControls(...args: any[]): any
-  createClimateDetailsControls(...args: any[]): any
-  createLightDetailsControls(...args: any[]): any
-  createCoverDetailsControls(...args: any[]): any
-  createWaterHeaterExtensionControls(...args: any[]): any
-}
+export interface PanelRenderer extends PanelRendererContract {}
 export class PanelRenderer {
   declare container: HTMLElement
   declare viewport: HTMLElement
@@ -419,138 +383,138 @@ export class PanelRenderer {
   declare retainedInteraction3d: any
   declare prewarmingStageId: string | null
   constructor(rootContainerElement: HTMLElement, rendererOptions: PanelRendererOptions = {}) {
-    ;(this.container = rootContainerElement),
-      (this.options = {
-        ...rendererOptions,
-        onError: (errorObject) => {
-          window.HomeOSLog?.error!(errorObject, {
-            phase: 'runtime-operation',
-          }),
-            rendererOptions.onError?.(errorObject)!
-        },
-      }),
-      (this.renderNamespace = 'renderer-' + randomUUID().replace(/[^a-z0-9]/gi, '')),
-      (this.document = null),
-      (this.page = null),
-      (this.states = rendererOptions.runtimeStateCache instanceof Map ? rendererOptions.runtimeStateCache : new Map()),
-      (this.virtualEntityStates =
-        rendererOptions.virtualEntityStateCache instanceof Map ? rendererOptions.virtualEntityStateCache : new Map()),
-      (this.entityMetadata = new Map()),
-      (this.deviceMetadata = new Map()),
-      (this.entityCatalogReady = false),
-      (this.entityTranslations = {}),
-      (this.historySeries = new Map()),
-      (this.historySeriesCache =
-        rendererOptions.historySeriesCache instanceof Map ? rendererOptions.historySeriesCache : new Map()),
-      (this.historyFetches = new Set()),
-      (this.historyRefreshCoordinator = new HistoryRefreshCoordinator()),
-      (this.historyRequestPolicy = new EntityRequestPolicy()),
-      (this.historyAbortControllers = new Set()),
-      (this.historyRetryTimer = 0),
-      (this.historyRetryAttempt = 0),
-      (this.historyDocumentGeneration = 0),
-      (this.historySourceGeneration = 0),
-      (this.historyPopupGeneration = 0),
-      (this.historyChartRefreshers = new Set()),
-      (this.runtimeStateHandlers = new Map()),
-      (this.runtimeRenderEntityIds = new Set()),
-      (this.runtimeRenderTimer = 0),
-      (this.eventLogWallComponentIds = new Set()),
-      (this.runtimeStaticImageCache = new RuntimeStaticImageCache({
-        maxConcurrent: 2,
-        maxDecoded: 32,
-        idleDelay: 120,
-      })),
-      (this.runtimeEffectImageLoader = new RuntimeEffectImageLoader({
-        maxConcurrent: 4,
-        idleDelay: 160,
-      })),
-      (this.runtimeVacuumMapImagePreloader = new RuntimeVacuumMapImagePreloader({
-        maxConcurrent: 1,
-      })),
-      (this.vacuumMapEntityIds = new Set()),
-      (this.cleanups = []),
-      (this.componentCleanups = new Map()),
-      (this.cameraCleanups = new Map()),
-      (this.runtimeEntityComponentIndex = new Map()),
-      (this.componentParentIds = new Map()),
-      (this.componentHosts = new Map()),
-      (this.componentRecords = new Map()),
-      (this.componentAirflowLayers = new Map()),
-      (this.componentEffectLayers = new Map()),
-      (this.componentSelectionOverlays = new Map()),
-      (this.componentSelectionLayers = new Map()),
-      (this.componentPreviewStates = new Map()),
-      (this.themeVariableNames = new Set()),
-      (this.detailsStateSync = null),
-      (this.activePopupId = null),
-      (this.replacingDocument = false),
-      (this.pendingEntityDetails = null),
-      (this.runtimeDialogScaleContext = null),
-      (this.selectedComponentId = null),
-      (this.selectedComponentIds = new Set()),
-      (this.activeGroupId = null),
-      (this.socket = null),
-      (this.runtimeSubscription = null),
-      (this.socketGeneration = 0),
-      (this.reconnectTimer = null),
-      (this.reconnectAttempt = 0),
-      (this.runtimeWatchdogTimer = null),
-      (this.runtimeSuspended = false),
-      (this.runtimeHaConnected = false),
-      (this.runtimeHydrationRetryTimer = null),
-      (this.runtimeHydrationRetryAttempt = 0),
-      (this.lastRuntimeResumeAt = 0),
-      (this.runtimeEntityLimitSignature = ''),
-      (this.removedRuntimeEntityIds = new Set()),
-      (this.clearTouchNavigationClick = null),
-      (this.stagePrewarmTimer = null),
-      (this.stagePrewarmIdleCancel = null),
-      (this.pendingOptimisticStates = new Map()),
-      (this.confirmedLightVisualStates = new Map()),
-      (this.destroyed = false),
-      (this.resizeObserver = new ResizeObserver(() => this.resize())),
-      this.resizeObserver.observe(rootContainerElement),
-      (this.boundResize = () => this.resize()),
-      (this.boundReconnect = () => {
-        this.historyRequestPolicy.resume(),
-          this.refreshHistorySeries(),
-          !this.destroyed && (!this.socket || this.socket.readyState >= WebSocket.CLOSING) && this.connectRuntime()
-      }),
-      (this.boundVisibilityChange = () => {
-        if (document.visibilityState === 'hidden') {
-          this.suspendCameraMedia()
-          cancelInteraction3dPrewarm(this)
-          this.releaseRetainedInteraction3d()
-          for (const runtimeAbortController of this.historyAbortControllers) runtimeAbortController.abort('lifecycle')
-          window.clearTimeout(this.historyRetryTimer), (this.historyRetryTimer = 0)
-        }
-        if (document.visibilityState === 'visible') {
-          this.resumeCameraMedia()
-          this.document && this.scheduleInteraction3dPrewarm()
-          const now = Date.now()
-          this.document &&
-            now - this.lastRuntimeResumeAt >= 1500 &&
-            ((this.lastRuntimeResumeAt = now),
-            this.connectRuntime({
-              force: true,
-            })),
-            this.refreshHistorySeries()
-        }
-      }),
-      (this.boundPageCacheSuspend = () => this.suspendRuntime()),
-      (this.boundPageCacheResume = () => this.resumeRuntime()),
-      (this.unbindPageCacheSuspend = onPageCacheSuspend(this.boundPageCacheSuspend)),
-      (this.unbindPageCacheResume = onPageCacheResume(this.boundPageCacheResume)),
-      // 历史轮询仅在页面可见且当前存在历史曲线控件时触发，隐藏或无关页面不空转/不发请求。
-      (this.historyPollTimer = window.setInterval(() => {
-        if (document.visibilityState === 'hidden' || !this.document || !this.historyChartRefreshers.size) return
-        this.refreshHistorySeries()
-      }, 30000)),
-      window.visualViewport?.addEventListener('resize', this.boundResize),
-      window.addEventListener('orientationchange', this.boundResize),
-      window.addEventListener('online', this.boundReconnect),
-      document.addEventListener('visibilitychange', this.boundVisibilityChange)
+    this.container = rootContainerElement
+    this.options = {
+      ...rendererOptions,
+      onError: (errorObject) => {
+        window.HomeOSLog?.error!(errorObject, {
+          phase: 'runtime-operation',
+        }),
+          rendererOptions.onError?.(errorObject)!
+      },
+    }
+    this.renderNamespace = 'renderer-' + randomUUID().replace(/[^a-z0-9]/gi, '')
+    this.document = null
+    this.page = null
+    this.states = rendererOptions.runtimeStateCache instanceof Map ? rendererOptions.runtimeStateCache : new Map()
+    this.virtualEntityStates =
+      rendererOptions.virtualEntityStateCache instanceof Map ? rendererOptions.virtualEntityStateCache : new Map()
+    this.entityMetadata = new Map()
+    this.deviceMetadata = new Map()
+    this.entityCatalogReady = false
+    this.entityTranslations = {}
+    this.historySeries = new Map()
+    this.historySeriesCache =
+      rendererOptions.historySeriesCache instanceof Map ? rendererOptions.historySeriesCache : new Map()
+    this.historyFetches = new Set()
+    this.historyRefreshCoordinator = new HistoryRefreshCoordinator()
+    this.historyRequestPolicy = new EntityRequestPolicy()
+    this.historyAbortControllers = new Set()
+    this.historyRetryTimer = 0
+    this.historyRetryAttempt = 0
+    this.historyDocumentGeneration = 0
+    this.historySourceGeneration = 0
+    this.historyPopupGeneration = 0
+    this.historyChartRefreshers = new Set()
+    this.runtimeStateHandlers = new Map()
+    this.runtimeRenderEntityIds = new Set()
+    this.runtimeRenderTimer = 0
+    this.eventLogWallComponentIds = new Set()
+    this.runtimeStaticImageCache = new RuntimeStaticImageCache({
+      maxConcurrent: 2,
+      maxDecoded: 32,
+      idleDelay: 120,
+    })
+    this.runtimeEffectImageLoader = new RuntimeEffectImageLoader({
+      maxConcurrent: 4,
+      idleDelay: 160,
+    })
+    this.runtimeVacuumMapImagePreloader = new RuntimeVacuumMapImagePreloader({
+      maxConcurrent: 1,
+    })
+    this.vacuumMapEntityIds = new Set()
+    this.cleanups = []
+    this.componentCleanups = new Map()
+    this.cameraCleanups = new Map()
+    this.runtimeEntityComponentIndex = new Map()
+    this.componentParentIds = new Map()
+    this.componentHosts = new Map()
+    this.componentRecords = new Map()
+    this.componentAirflowLayers = new Map()
+    this.componentEffectLayers = new Map()
+    this.componentSelectionOverlays = new Map()
+    this.componentSelectionLayers = new Map()
+    this.componentPreviewStates = new Map()
+    this.themeVariableNames = new Set()
+    this.detailsStateSync = null
+    this.activePopupId = null
+    this.replacingDocument = false
+    this.pendingEntityDetails = null
+    this.runtimeDialogScaleContext = null
+    this.selectedComponentId = null
+    this.selectedComponentIds = new Set()
+    this.activeGroupId = null
+    this.socket = null
+    this.runtimeSubscription = null
+    this.socketGeneration = 0
+    this.reconnectTimer = null
+    this.reconnectAttempt = 0
+    this.runtimeWatchdogTimer = null
+    this.runtimeSuspended = false
+    this.runtimeHaConnected = false
+    this.runtimeHydrationRetryTimer = null
+    this.runtimeHydrationRetryAttempt = 0
+    this.lastRuntimeResumeAt = 0
+    this.runtimeEntityLimitSignature = ''
+    this.removedRuntimeEntityIds = new Set()
+    this.clearTouchNavigationClick = null
+    this.stagePrewarmTimer = null
+    this.stagePrewarmIdleCancel = null
+    this.pendingOptimisticStates = new Map()
+    this.confirmedLightVisualStates = new Map()
+    this.destroyed = false
+    this.resizeObserver = new ResizeObserver(() => this.resize())
+    this.resizeObserver.observe(rootContainerElement)
+    this.boundResize = () => this.resize()
+    this.boundReconnect = () => {
+      this.historyRequestPolicy.resume(),
+        this.refreshHistorySeries(),
+        !this.destroyed && (!this.socket || this.socket.readyState >= WebSocket.CLOSING) && this.connectRuntime()
+    }
+    this.boundVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        this.suspendCameraMedia()
+        cancelInteraction3dPrewarm(this)
+        this.releaseRetainedInteraction3d()
+        for (const runtimeAbortController of this.historyAbortControllers) runtimeAbortController.abort('lifecycle')
+        window.clearTimeout(this.historyRetryTimer), (this.historyRetryTimer = 0)
+      }
+      if (document.visibilityState === 'visible') {
+        this.resumeCameraMedia()
+        this.document && this.scheduleInteraction3dPrewarm()
+        const now = Date.now()
+        this.document &&
+          now - this.lastRuntimeResumeAt >= 1500 &&
+          ((this.lastRuntimeResumeAt = now),
+          this.connectRuntime({
+            force: true,
+          })),
+          this.refreshHistorySeries()
+      }
+    }
+    this.boundPageCacheSuspend = () => this.suspendRuntime()
+    this.boundPageCacheResume = () => this.resumeRuntime()
+    this.unbindPageCacheSuspend = onPageCacheSuspend(this.boundPageCacheSuspend)
+    this.unbindPageCacheResume = onPageCacheResume(this.boundPageCacheResume)
+    // 历史轮询仅在页面可见且当前存在历史曲线控件时触发，隐藏或无关页面不空转/不发请求。
+    this.historyPollTimer = window.setInterval(() => {
+      if (document.visibilityState === 'hidden' || !this.document || !this.historyChartRefreshers.size) return
+      this.refreshHistorySeries()
+    }, 30000)
+    window.visualViewport?.addEventListener('resize', this.boundResize)
+    window.addEventListener('orientationchange', this.boundResize)
+    window.addEventListener('online', this.boundReconnect)
+    document.addEventListener('visibilitychange', this.boundVisibilityChange)
   }
   ['setDocument'](documentPayload: any, requestedPagePath: any = null) {
     this.destroyed = false
@@ -569,36 +533,37 @@ export class PanelRenderer {
       replacingDocument = this.replacingDocument
     this.replacingDocument = true
     try {
-      window.clearTimeout(this.historyRetryTimer),
-        (this.historyRetryTimer = 0),
-        (this.historyRetryAttempt = 0),
-        window.clearTimeout(this.runtimeHydrationRetryTimer!),
-        (this.runtimeHydrationRetryTimer = null),
-        (this.runtimeHydrationRetryAttempt = 0),
-        this.closeRuntimeDialog(),
-        this.runtimeStaticImageCache.stopped && this.runtimeStaticImageCache.reset(),
-        this.runtimeEffectImageLoader.stopped && this.runtimeEffectImageLoader.reset(),
-        this.runtimeVacuumMapImagePreloader.stopped && this.runtimeVacuumMapImagePreloader.reset(),
-        (this.activePopupId = null)
+      window.clearTimeout(this.historyRetryTimer)
+      this.historyRetryTimer = 0
+      this.historyRetryAttempt = 0
+      window.clearTimeout(this.runtimeHydrationRetryTimer!)
+      this.runtimeHydrationRetryTimer = null
+      this.runtimeHydrationRetryAttempt = 0
+      this.closeRuntimeDialog()
+      this.runtimeStaticImageCache.stopped && this.runtimeStaticImageCache.reset()
+      this.runtimeEffectImageLoader.stopped && this.runtimeEffectImageLoader.reset()
+      this.runtimeVacuumMapImagePreloader.stopped && this.runtimeVacuumMapImagePreloader.reset()
+      this.activePopupId = null
       for (const historyAbortController of this.historyAbortControllers) historyAbortController.abort('lifecycle')
-      this.historyRequestPolicy.resume(),
-        this.historySeries.clear(),
-        this.historyFetches.clear(),
-        (this.historyDocumentGeneration += 1),
-        (this.historyPopupGeneration += 1),
-        this.removedRuntimeEntityIds.clear(),
-        (this.document = this.options.editable ? structuredClone(documentPayload) : documentPayload),
-        (this.vacuumMapEntityIds = new Set(
-          collectComponents(
-            [
-              ...(this.document.sharedComponents || []),
-              ...this.document.pages.flatMap((documentPageRecord: any) => documentPageRecord.components || []),
-            ],
-            (vacuumMapComponent) => vacuumMapComponent.type === 'vacuum-map',
-          )
-            .map((imageEntityComponent) => String(imageEntityComponent.bindings?.entity?.entityId || ''))
-            .filter((entityIdText) => entityIdText.startsWith('image.')),
-        ))
+      this.historyRequestPolicy.resume()
+      this.historySeries.clear()
+      this.historyFetches.clear()
+      this.historyDocumentGeneration += 1
+      this.historyPopupGeneration += 1
+      this.removedRuntimeEntityIds.clear()
+      // 渲染器把文档当只读输入（编辑变更由外部克隆后整份替换）；直接持有引用，省掉每次 setDocument 的整树 structuredClone。
+      this.document = documentPayload
+      this.vacuumMapEntityIds = new Set(
+        collectComponents(
+          [
+            ...(this.document.sharedComponents || []),
+            ...this.document.pages.flatMap((documentPageRecord: any) => documentPageRecord.components || []),
+          ],
+          (vacuumMapComponent) => vacuumMapComponent.type === 'vacuum-map',
+        )
+          .map((imageEntityComponent) => String(imageEntityComponent.bindings?.entity?.entityId || ''))
+          .filter((entityIdText) => entityIdText.startsWith('image.')),
+      )
       const matchedPageRecord = this.document.pages.find(
           (searchedPageRecord: any) => searchedPageRecord.path === requestedPagePath,
         ),
@@ -622,7 +587,8 @@ export class PanelRenderer {
           .filter(Boolean)
         prewarmCameraMedia(filter)
       }
-      this.connectRuntime(), this.refreshHistorySeries()
+      this.connectRuntime()
+      this.refreshHistorySeries()
       // 组件族按草稿裁剪懒加载：编辑器要全量（随时可插入新类型），展示端只要文档里出现的族。少数后到的类型（运行期新增/切页露出新族）靠这一次补渲染兜住，不让面板停在占位框。
       const loadedDocument = this.document,
         pendingComponentFamilies =
@@ -681,22 +647,22 @@ export class PanelRenderer {
     /** 设备目录的**来源标识**。切换 HA 时旧目录会先到一拍，记下来源就能在渲染前判断「这份目录是不是当前连接的」，避免混用两个来源。 */
     entityCatalogSource = '',
   ) {
-    ;(this.entityMetadata = new Map(
+    this.entityMetadata = new Map(
       (entityCatalogEntries || [])
         .map((entityCatalogEntry): [string, any] => [String(entityCatalogEntry.entityId || ''), entityCatalogEntry])
         .filter(([entityCatalogId]) => entityCatalogId),
-    )),
-      (this.deviceMetadata = new Map(
-        (deviceCatalogEntries || [])
-          .map((deviceCatalogEntry): [string, any] => [String(deviceCatalogEntry.deviceId || ''), deviceCatalogEntry])
-          .filter(([deviceCatalogId]) => deviceCatalogId),
-      )),
-      (this.entityTranslations = entityTranslations && typeof entityTranslations == 'object' ? entityTranslations : {}),
-      (this.entityCatalogSource = String(entityCatalogSource || '')),
-      (this.entityCatalogReady = true),
-      this.tryOpenPendingEntityDetails(),
-      this.document &&
-        (this.detailsStateSync?.refreshEntityCatalog?.(), this.renderComponents(true), this.connectRuntime())
+    )
+    this.deviceMetadata = new Map(
+      (deviceCatalogEntries || [])
+        .map((deviceCatalogEntry): [string, any] => [String(deviceCatalogEntry.deviceId || ''), deviceCatalogEntry])
+        .filter(([deviceCatalogId]) => deviceCatalogId),
+    )
+    this.entityTranslations = entityTranslations && typeof entityTranslations == 'object' ? entityTranslations : {}
+    this.entityCatalogSource = String(entityCatalogSource || '')
+    this.entityCatalogReady = true
+    this.tryOpenPendingEntityDetails()
+    this.document &&
+      (this.detailsStateSync?.refreshEntityCatalog?.(), this.renderComponents(true), this.connectRuntime())
   }
   ['deviceProfile'](runtimeEntityKey: any) {
     return resolveXiaomiDeviceProfile(runtimeEntityKey, this.entityMetadata, this.deviceMetadata, this.states)
@@ -723,13 +689,13 @@ export class PanelRenderer {
       throw new Error('当前页面没有图标按钮（效果）。')
     const iconVisibilityPageKey = this.iconVisibilityPageKey(),
       isNextIconVisible = !this.iconVisibilityState()
-    this.virtualEntityStates.set(iconVisibilityPageKey, isNextIconVisible),
-      this.states.set(virtualEntityId, {
-        entityId: virtualEntityId,
-        state: isNextIconVisible ? 'on' : 'off',
-        attributes: {} as Record<string, any>,
-      }),
-      this.renderComponents(true)
+    this.virtualEntityStates.set(iconVisibilityPageKey, isNextIconVisible)
+    this.states.set(virtualEntityId, {
+      entityId: virtualEntityId,
+      state: isNextIconVisible ? 'on' : 'off',
+      attributes: {} as Record<string, any>,
+    })
+    this.renderComponents(true)
   }
   ['waterHeaterDetailsReady'](waterHeaterEntityId: any) {
     if (!this.entityCatalogReady) return false
@@ -746,9 +712,9 @@ export class PanelRenderer {
     )
   }
   ['cancelPendingEntityDetails']() {
-    window.clearTimeout(this.pendingEntityDetails?.timer),
-      window.clearTimeout(this.pendingEntityDetails?.retryTimer),
-      (this.pendingEntityDetails = null)
+    window.clearTimeout(this.pendingEntityDetails?.timer)
+    window.clearTimeout(this.pendingEntityDetails?.retryTimer)
+    this.pendingEntityDetails = null
   }
   ['deferEntityDetailsUntilReady'](
     detailsComponentRecord: any,
@@ -776,14 +742,14 @@ export class PanelRenderer {
           pendingDetailsRequest.retryTimer = window.setTimeout(retryPendingDetails, 260)
           return
         }
-        this.cancelPendingEntityDetails(),
-          this.showEntityDetails(pendingDetailsRequest.component, {
-            preview: pendingDetailsRequest.preview,
-          })
+        this.cancelPendingEntityDetails()
+        this.showEntityDetails(pendingDetailsRequest.component, {
+          preview: pendingDetailsRequest.preview,
+        })
       }
       pendingDetailsRequest.retryTimer = window.setTimeout(retryPendingDetails, 260)
     }
-    ;(pendingDetailsRequest.timer = window.setTimeout(
+    pendingDetailsRequest.timer = window.setTimeout(
       () => {
         this.pendingEntityDetails === pendingDetailsRequest &&
           (this.cancelPendingEntityDetails(),
@@ -795,8 +761,8 @@ export class PanelRenderer {
             : this.options.onError?.(new Error('热水器状态正在加载，请稍后重试。')))
       },
       isCatalogDeferReason ? 10000 : 3000,
-    )),
-      (this.pendingEntityDetails = pendingDetailsRequest)
+    )
+    this.pendingEntityDetails = pendingDetailsRequest
   }
   ['tryOpenPendingEntityDetails']() {
     const pendingEntityDetails = this.pendingEntityDetails
@@ -885,19 +851,20 @@ export class PanelRenderer {
     this.setSelectedComponents(selectedComponentIdValue ? [selectedComponentIdValue] : [], selectedComponentIdValue)
   }
   ['setSelectedComponents'](nextSelectedIds: any, primarySelectedId: any = null) {
-    ;(this.selectedComponentIds = new Set(
+    this.selectedComponentIds = new Set(
       (nextSelectedIds || []).filter((existingSelectedId: any) => !!this.componentRecords.get(existingSelectedId)),
-    )),
-      (this.selectedComponentId = this.selectedComponentIds.has(primarySelectedId)
-        ? primarySelectedId
-        : this.selectedComponentIds.values().next().value || null),
-      this.syncSelection()
+    )
+    this.selectedComponentId = this.selectedComponentIds.has(primarySelectedId)
+      ? primarySelectedId
+      : this.selectedComponentIds.values().next().value || null
+    this.syncSelection()
   }
   /** 运行时切换编辑态（`renderer.setEditable`）。不重建组件：已挂载的 3D 交互直接收到开关（bridge 退出视角/范围编辑并清掉弹窗预览），其余组件只更新编辑标记，避免切回浏览态后仍残留可拖拽把手。 */
   ['setEditable'](nextEditable: any) {
     const editableEnabled = nextEditable === true
     if (this.options.editable === editableEnabled) return
-    ;(this.options.editable = editableEnabled), this.releaseRetainedInteraction3d()
+    this.options.editable = editableEnabled
+    this.releaseRetainedInteraction3d()
     for (const [hostedComponentId, hostedComponentElement] of this.componentHosts) {
       this.componentRecords.get(hostedComponentId)?.type === 'interaction3d' &&
         (hostedComponentElement.classList.toggle('editable', editableEnabled),
@@ -905,11 +872,9 @@ export class PanelRenderer {
     }
   }
   ['setActiveGroup'](activeGroupIdValue: any = null) {
-    ;(this.activeGroupId =
-      activeGroupIdValue && this.componentRecords.get(activeGroupIdValue)?.type === 'group'
-        ? activeGroupIdValue
-        : null),
-      this.syncActiveGroup()
+    this.activeGroupId =
+      activeGroupIdValue && this.componentRecords.get(activeGroupIdValue)?.type === 'group' ? activeGroupIdValue : null
+    this.syncActiveGroup()
   }
   ['syncActiveGroup']() {
     if (this.canvas) {
@@ -935,8 +900,8 @@ export class PanelRenderer {
   ['setComponentPreviewState'](previewComponentId: any, previewStateValue = 'auto') {
     previewStateValue === 'on' || previewStateValue === 'off'
       ? this.componentPreviewStates.set(previewComponentId, previewStateValue)
-      : this.componentPreviewStates.delete(previewComponentId),
-      this.previewComponentProperties(previewComponentId)
+      : this.componentPreviewStates.delete(previewComponentId)
+    this.previewComponentProperties(previewComponentId)
   }
   ['previewComponentTransform'](transformComponentId: any, transformInput: Record<string, number> = {}) {
     const transformComponentRecord = this.componentRecords.get(transformComponentId),
@@ -1077,20 +1042,20 @@ export class PanelRenderer {
         ((renderedComponentElement.style.width = 100 / canvasComponentScale + '%'),
         (renderedComponentElement.style.height = 100 / canvasComponentScale + '%'),
         (renderedComponentElement.style.transform = 'scale(' + canvasComponentScale + ')'),
-        (renderedComponentElement.style.transformOrigin = 'top left')),
-        existingHostElement
-          ? existingHostElement.replaceWith(renderedComponentElement)
-          : propertyHostElement.prepend(renderedComponentElement)
+        (renderedComponentElement.style.transformOrigin = 'top left'))
+      existingHostElement
+        ? existingHostElement.replaceWith(renderedComponentElement)
+        : propertyHostElement.prepend(renderedComponentElement)
     }
   }
   ['syncSelection']() {
     this.canvas
       ?.querySelectorAll('.hb-multi-selection-bounds')
-      .forEach((multiBoundsElement) => multiBoundsElement.remove()),
-      this.canvas
-        ?.querySelectorAll('.hb-component-selection-overlay')
-        .forEach((multiBoundsLayerElement) => multiBoundsLayerElement.remove()),
-      this.componentSelectionOverlays.clear()
+      .forEach((multiBoundsElement) => multiBoundsElement.remove())
+    this.canvas
+      ?.querySelectorAll('.hb-component-selection-overlay')
+      .forEach((multiBoundsLayerElement) => multiBoundsLayerElement.remove())
+    this.componentSelectionOverlays.clear()
     for (const groupedAirflowLayerElement of this.componentAirflowLayers.values())
       groupedAirflowLayerElement
         .querySelectorAll(':scope > .hb-selection-bounds')
@@ -1172,6 +1137,38 @@ export class PanelRenderer {
     }
     this.selectedComponentIds.size > 1 && this.appendMultiSelectionBounds()
   }
+  ['syncSelectionGeometry']() {
+    if (!this.canvas) return
+    // 特殊层（气流/特效/透视/多选）仍走完整同步，普通控件只更新已有 overlay 与边框几何。
+    const needsFullSync = [...this.selectedComponentIds].some((selectedId) => {
+      const record = this.componentRecords.get(selectedId)
+      return (
+        !record ||
+        record.type === 'air-conditioner' ||
+        record.type === 'icon-button-effect' ||
+        record.type === 'floorplan-auto-diagram' ||
+        (record.type === 'presence-sensor' &&
+          record.properties?.sensorKind === 'door-window' &&
+          this.componentSelectionLayers.get(selectedId) === 'perspective') ||
+        (record.type === 'air-conditioner' && this.componentSelectionLayers.get(selectedId) === 'airflow') ||
+        (record.type === 'icon-button-effect' && this.componentSelectionLayers.get(selectedId) === 'effect')
+      )
+    })
+    if (needsFullSync || this.selectedComponentIds.size > 1) {
+      this.syncSelection()
+      return
+    }
+    for (const selectedId of this.selectedComponentIds) {
+      const hostElement = this.componentHosts.get(selectedId)
+      const componentRecord = this.componentRecords.get(selectedId)
+      if (!hostElement || !componentRecord) continue
+      syncComponentSelectionOverlay(this, selectedId)
+      const boundsElement =
+        this.componentSelectionOverlays.get(selectedId)?.querySelector(':scope > .hb-selection-bounds') ||
+        hostElement.querySelector(':scope > .hb-selection-bounds')
+      if (boundsElement) updateSelectionBoundsGeometry(this, hostElement, componentRecord, boundsElement)
+    }
+  }
   ['selectedScaleRecords']() {
     const selectionEntries = [...this.selectedComponentIds].map((selectionComponentId) => ({
         component: this.componentRecords.get(selectionComponentId),
@@ -1224,7 +1221,8 @@ export class PanelRenderer {
             Number(previewComponentRecord.style?.scale || 1) +
             ')'))
     }
-    this.syncSelection(), this.options.onComponentsTransformPreview?.(componentTransforms, primaryComponentId)
+    this.syncSelectionGeometry()
+    this.options.onComponentsTransformPreview?.(componentTransforms, primaryComponentId)
   }
   ['startComponentsScale'](
     scalePointerEvent: any,
@@ -1253,10 +1251,10 @@ export class PanelRenderer {
     this.renderComponents(true)
   }
   ['cleanupComponents'](shouldPreserveSelection = false, retainedComponentIds = new Set()) {
-    cancelInteraction3dPrewarm(this),
-      this.retainedInteraction3d &&
-        !retainedComponentIds.has(this.retainedInteraction3d.component.id) &&
-        this.releaseRetainedInteraction3d()
+    cancelInteraction3dPrewarm(this)
+    this.retainedInteraction3d &&
+      !retainedComponentIds.has(this.retainedInteraction3d.component.id) &&
+      this.releaseRetainedInteraction3d()
     for (const pendingCleanupCallback of this.cleanups.splice(0)) pendingCleanupCallback()
     for (const registeredComponentId of [...this.componentCleanups.keys()])
       retainedComponentIds.has(registeredComponentId) || this.cleanupRenderedComponent(registeredComponentId)
@@ -1288,8 +1286,8 @@ export class PanelRenderer {
       this.viewport?.isConnected &&
       [...dirtyComponentIds.values()].some((orphanHostElement) => orphanHostElement.parentElement === this.canvas)
     )
-    shouldFullRender || (this.cleanupComponents(), this.container.replaceChildren()),
-      (this.container.dataset.uiTheme = this.document?.theme?.name || '')
+    shouldFullRender || (this.cleanupComponents(), this.container.replaceChildren())
+    this.container.dataset.uiTheme = this.document?.theme?.name || ''
     this.dashboardFonts ||= createDashboardFonts(this.container, {
       // 字体换好后文字宽高会变：重新适配缩放与选中框。
       onReady: () => this.destroyed || this.resize(),
@@ -1308,19 +1306,19 @@ export class PanelRenderer {
       const rendererRootElement = document.createElement('div')
       rendererRootElement.className = 'hb-renderer-viewport' + (this.options.editable ? '' : ' hb-runtime-no-select')
       const rendererCanvasElement = document.createElement('div')
-      ;(rendererCanvasElement.className = 'hb-renderer-canvas'),
-        rendererRootElement.append(rendererCanvasElement),
-        this.container.append(rendererRootElement),
-        (this.viewport = rendererRootElement),
-        (this.canvas = rendererCanvasElement)
+      rendererCanvasElement.className = 'hb-renderer-canvas'
+      rendererRootElement.append(rendererCanvasElement)
+      this.container.append(rendererRootElement)
+      this.viewport = rendererRootElement
+      this.canvas = rendererCanvasElement
     }
-    ;(this.viewport.className = 'hb-renderer-viewport' + (this.options.editable ? '' : ' hb-runtime-no-select')),
-      (this.canvas.style.width = this.document.canvas.width + 'px'),
-      (this.canvas.style.height = this.document.canvas.height + 'px'),
-      (this.canvas.style.background =
-        this.document.canvas.background?.type === 'color' ? this.document.canvas.background.color || '#0b1116' : ''),
-      this.renderComponents(shouldFullRender, dirtyComponentIds),
-      this.resize()
+    this.viewport.className = 'hb-renderer-viewport' + (this.options.editable ? '' : ' hb-runtime-no-select')
+    this.canvas.style.width = this.document.canvas.width + 'px'
+    this.canvas.style.height = this.document.canvas.height + 'px'
+    this.canvas.style.background =
+      this.document.canvas.background?.type === 'color' ? this.document.canvas.background.color || '#0b1116' : ''
+    this.renderComponents(shouldFullRender, dirtyComponentIds)
+    this.resize()
   }
   ['renderComponents'](isForcedRender = false, retainedInteractionIds: any = null) {
     if (!this.canvas || !this.page) return
@@ -1406,18 +1404,18 @@ export class PanelRenderer {
             !interaction3dMatches(staleComponentRecord, interaction3dComponentMap.get(staleComponentId))
           )
         ) {
-          ;(retainedInteraction = {
+          retainedInteraction = {
             component: structuredClone(staleComponentRecord),
             host: staleHostElement,
             timer: null as any,
-          }),
-            (this.retainedInteraction3d = retainedInteraction),
-            (staleHostElement.hidden = true),
-            (staleHostElement.inert = true),
-            staleHostElement.querySelector('.hb-interaction3d-host')?.setInteraction3dPageVisible?.(false),
-            (retainedInteraction.timer = setTimeout(() => {
-              this.retainedInteraction3d === retainedInteraction && this.releaseRetainedInteraction3d()
-            }, INTERACTION3D_RETAIN_TTL_MS))
+          }
+          this.retainedInteraction3d = retainedInteraction
+          staleHostElement.hidden = true
+          staleHostElement.inert = true
+          staleHostElement.querySelector('.hb-interaction3d-host')?.setInteraction3dPageVisible?.(false)
+          retainedInteraction.timer = setTimeout(() => {
+            this.retainedInteraction3d === retainedInteraction && this.releaseRetainedInteraction3d()
+          }, INTERACTION3D_RETAIN_TTL_MS)
           break
         }
       }
@@ -1459,13 +1457,13 @@ export class PanelRenderer {
       for (const canvasChildNode of [...this.canvas.children] as HTMLElement[])
         activeEffectForIdSet.has(canvasChildNode) || canvasChildNode.remove()
     } else this.canvas.replaceChildren()
-    this.componentHosts.clear(),
-      this.componentRecords.clear(),
-      this.componentAirflowLayers.clear(),
-      this.componentEffectLayers.clear(),
-      this.componentSelectionOverlays.clear(),
-      this.runtimeEntityComponentIndex.clear(),
-      this.componentParentIds.clear()
+    this.componentHosts.clear()
+    this.componentRecords.clear()
+    this.componentAirflowLayers.clear()
+    this.componentEffectLayers.clear()
+    this.componentSelectionOverlays.clear()
+    this.runtimeEntityComponentIndex.clear()
+    this.componentParentIds.clear()
     for (const pageComponentRecord of this.page.components || [])
       this.renderComponent(pageComponentRecord, this.canvas, 0, hostByComponentId, effectLayerByComponentId)
     for (const pageSharedComponentRecord of sharedComponentList)
@@ -1479,12 +1477,12 @@ export class PanelRenderer {
         retainedInteraction.host.removeAttribute('aria-hidden')),
       clearTimeout(retainedInteraction.timer),
       (this.retainedInteraction3d = null),
-      retainedInteraction.host.querySelector('.hb-interaction3d-host')?.setInteraction3dPageVisible?.(true)),
-      this.syncActiveGroup(),
-      this.syncSelection(),
-      this.runtimeEffectImageLoader.pruneDisconnected(),
-      pruneComponentVisibility(this),
-      this.scheduleInteraction3dPrewarm()
+      retainedInteraction.host.querySelector('.hb-interaction3d-host')?.setInteraction3dPageVisible?.(true))
+    this.syncActiveGroup()
+    this.syncSelection()
+    this.runtimeEffectImageLoader.pruneDisconnected()
+    pruneComponentVisibility(this)
+    this.scheduleInteraction3dPrewarm()
   }
   ['registerRuntimeStateHandler'](
     stateHandlerEntityId: any,
@@ -1534,20 +1532,20 @@ export class PanelRenderer {
     isEffectLayerActive &&
       this.runtimeEffectImageLoader.promote(effectLayerElement.querySelector(':scope > img[data-effect-source]'))
     const hasActiveStateChanged = effectLayerElement.classList.contains('active') !== isEffectLayerActive
-    window.clearTimeout(effectLayerElement.hbTransitionTimer),
-      effectLayerElement.classList.remove('is-transitioning'),
-      hasActiveStateChanged &&
-        effectFadeDurationSec > 0 &&
-        (effectLayerElement.classList.add('is-transitioning'), effectLayerElement.offsetWidth),
-      effectLayerElement.classList.toggle('active', isEffectLayerActive),
-      hasActiveStateChanged &&
-        effectFadeDurationSec > 0 &&
-        (effectLayerElement.hbTransitionTimer = window.setTimeout(
-          () => {
-            effectLayerElement.classList.remove('is-transitioning'), (effectLayerElement.hbTransitionTimer = null)
-          },
-          effectFadeDurationSec * 1000 + 80,
-        ))
+    window.clearTimeout(effectLayerElement.hbTransitionTimer)
+    effectLayerElement.classList.remove('is-transitioning')
+    hasActiveStateChanged &&
+      effectFadeDurationSec > 0 &&
+      (effectLayerElement.classList.add('is-transitioning'), effectLayerElement.offsetWidth)
+    effectLayerElement.classList.toggle('active', isEffectLayerActive)
+    hasActiveStateChanged &&
+      effectFadeDurationSec > 0 &&
+      (effectLayerElement.hbTransitionTimer = window.setTimeout(
+        () => {
+          effectLayerElement.classList.remove('is-transitioning'), (effectLayerElement.hbTransitionTimer = null)
+        },
+        effectFadeDurationSec * 1000 + 80,
+      ))
   }
   ['syncEffectLayerLightVisual'](lightEffectComponent: any, lightEffectLayerElement: any) {
     if (!lightEffectLayerElement || lightEffectComponent?.type !== 'icon-button-effect') return
@@ -1741,48 +1739,48 @@ export class PanelRenderer {
     const airflowBoundsElement = domElement(document, 'div', 'hb-selection-bounds hb-airflow-selection-bounds')
     for (const airflowCornerName of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
       const airflowCornerElement = document.createElement('i')
-      ;(airflowCornerElement.className = 'hb-corner-marker hb-corner-' + airflowCornerName),
-        airflowCornerElement.setAttribute('aria-hidden', 'true'),
-        airflowBoundsElement.append(airflowCornerElement)
+      airflowCornerElement.className = 'hb-corner-marker hb-corner-' + airflowCornerName
+      airflowCornerElement.setAttribute('aria-hidden', 'true')
+      airflowBoundsElement.append(airflowCornerElement)
     }
     const airflowResizeHandleElement = document.createElement('button')
-    ;(airflowResizeHandleElement.type = 'button'),
-      (airflowResizeHandleElement.className = 'hb-transform-handle hb-resize-handle'),
-      (airflowResizeHandleElement.title = '拖动缩放出风效果'),
-      airflowResizeHandleElement.addEventListener('pointerdown', (airflowResizeEvent) =>
-        this.startAirflowScale(
-          airflowResizeEvent,
-          airflowHandleComponent,
-          airflowHandleLayerElement,
-          airflowBoundsElement,
-          airflowSelectionOverlay,
-        ),
-      )
+    airflowResizeHandleElement.type = 'button'
+    airflowResizeHandleElement.className = 'hb-transform-handle hb-resize-handle'
+    airflowResizeHandleElement.title = '拖动缩放出风效果'
+    airflowResizeHandleElement.addEventListener('pointerdown', (airflowResizeEvent) =>
+      this.startAirflowScale(
+        airflowResizeEvent,
+        airflowHandleComponent,
+        airflowHandleLayerElement,
+        airflowBoundsElement,
+        airflowSelectionOverlay,
+      ),
+    )
     const airflowRotateHandleElement = document.createElement('button')
-    ;(airflowRotateHandleElement.type = 'button'),
-      (airflowRotateHandleElement.className = 'hb-transform-handle hb-rotate-handle'),
-      (airflowRotateHandleElement.title = '拖动旋转出风效果'),
-      airflowRotateHandleElement.addEventListener('pointerdown', (airflowRotateEvent) =>
-        this.startAirflowRotate(
-          airflowRotateEvent,
-          airflowHandleComponent,
-          airflowHandleLayerElement,
-          airflowBoundsElement,
-          airflowSelectionOverlay,
-        ),
+    airflowRotateHandleElement.type = 'button'
+    airflowRotateHandleElement.className = 'hb-transform-handle hb-rotate-handle'
+    airflowRotateHandleElement.title = '拖动旋转出风效果'
+    airflowRotateHandleElement.addEventListener('pointerdown', (airflowRotateEvent) =>
+      this.startAirflowRotate(
+        airflowRotateEvent,
+        airflowHandleComponent,
+        airflowHandleLayerElement,
+        airflowBoundsElement,
+        airflowSelectionOverlay,
       ),
-      airflowBoundsElement.append(airflowResizeHandleElement, airflowRotateHandleElement),
-      airflowBoundsElement.addEventListener('pointerdown', (airflowBoundsEvent) =>
-        this.startAirflowMove(
-          airflowBoundsEvent,
-          airflowHandleComponent,
-          airflowHandleLayerElement,
-          airflowBoundsElement,
-          airflowSelectionOverlay,
-        ),
+    )
+    airflowBoundsElement.append(airflowResizeHandleElement, airflowRotateHandleElement)
+    airflowBoundsElement.addEventListener('pointerdown', (airflowBoundsEvent) =>
+      this.startAirflowMove(
+        airflowBoundsEvent,
+        airflowHandleComponent,
+        airflowHandleLayerElement,
+        airflowBoundsElement,
+        airflowSelectionOverlay,
       ),
-      airflowSelectionOverlay.append(airflowBoundsElement),
-      this.updateAirflowHandleScale(airflowHandleComponent, airflowBoundsElement)
+    )
+    airflowSelectionOverlay.append(airflowBoundsElement)
+    this.updateAirflowHandleScale(airflowHandleComponent, airflowBoundsElement)
   }
   ['startAirflowMove'](
     airflowMovePointerEvent: any,
@@ -2077,17 +2075,17 @@ export class PanelRenderer {
       fitScale = scaleMode === 'cover' ? Math.max(canvasScaleX, canvasScaleY) : Math.min(canvasScaleX, canvasScaleY),
       appliedScaleXValue = scaleMode === 'stretch' ? canvasScaleX : fitScale,
       appliedScaleYValue = scaleMode === 'stretch' ? canvasScaleY : fitScale
-    ;(this.appliedScaleX = appliedScaleXValue),
-      (this.appliedScaleY = appliedScaleYValue),
-      (this.canvas.style.transform = 'scale(' + appliedScaleXValue + ', ' + appliedScaleYValue + ')'),
-      (this.viewport.style.width = this.document.canvas.width * appliedScaleXValue + 'px'),
-      (this.viewport.style.height = this.document.canvas.height * appliedScaleYValue + 'px'),
-      (this.container.dataset.viewportAspect = (containerWidth / containerHeight).toFixed(3)),
-      (this.container.dataset.renderScale = Math.min(appliedScaleXValue, appliedScaleYValue).toFixed(4))
+    this.appliedScaleX = appliedScaleXValue
+    this.appliedScaleY = appliedScaleYValue
+    this.canvas.style.transform = 'scale(' + appliedScaleXValue + ', ' + appliedScaleYValue + ')'
+    this.viewport.style.width = this.document.canvas.width * appliedScaleXValue + 'px'
+    this.viewport.style.height = this.document.canvas.height * appliedScaleYValue + 'px'
+    this.container.dataset.viewportAspect = (containerWidth / containerHeight).toFixed(3)
+    this.container.dataset.renderScale = Math.min(appliedScaleXValue, appliedScaleYValue).toFixed(4)
     for (const [componentHostKey, componentHost] of this.componentHosts)
       this.updateTransformHandleScale(componentHost, this.componentRecords.get(componentHostKey))
-    this.updateMultiSelectionHandleScale(this.canvas.querySelector(':scope > .hb-multi-selection-bounds')),
-      this.updateRuntimeDialogScale()
+    this.updateMultiSelectionHandleScale(this.canvas.querySelector(':scope > .hb-multi-selection-bounds'))
+    this.updateRuntimeDialogScale()
   }
   ['pauseRuntimeFlowLines']() {
     this.runtimeSnapshotReady = false
@@ -2115,38 +2113,39 @@ export class PanelRenderer {
     this.destroyed = true
     this.clearTouchNavigationClick?.()
     this.clearTouchNavigationClick = null
-    this.dashboardFonts?.dispose(), (this.dashboardFonts = null)
+    this.dashboardFonts?.dispose()
+    this.dashboardFonts = null
     for (const destroyHistoryAbortController of this.historyAbortControllers)
       destroyHistoryAbortController.abort('lifecycle')
-    ;(this.activePopupId = null),
-      (this.historyDocumentGeneration += 1),
-      (this.historyPopupGeneration += 1),
-      this.disconnectRuntime(),
-      window.clearTimeout(this.reconnectTimer!),
-      window.clearTimeout(this.runtimeRenderTimer),
-      window.clearTimeout(this.historyRetryTimer),
-      window.clearTimeout(this.runtimeHydrationRetryTimer!),
-      this.cancelPendingEntityDetails(),
-      window.clearInterval(this.historyPollTimer),
-      this.runtimeStaticImageCache.stop(),
-      this.runtimeEffectImageLoader.stop(),
-      this.runtimeVacuumMapImagePreloader.stop(),
-      (this.reconnectTimer = null),
-      (this.historyRetryTimer = 0),
-      (this.runtimeHydrationRetryTimer = null),
-      (this.runtimeHydrationRetryAttempt = 0),
-      this.cleanupComponents(),
-      this.closeRuntimeDialog(),
-      (this.pendingEntityDetails = null),
-      (this.runtimeDialogScaleContext = null),
-      this.resizeObserver.disconnect(),
-      window.visualViewport?.removeEventListener('resize', this.boundResize),
-      window.removeEventListener('orientationchange', this.boundResize),
-      window.removeEventListener('online', this.boundReconnect),
-      document.removeEventListener('visibilitychange', this.boundVisibilityChange),
-      this.unbindPageCacheSuspend?.(),
-      this.unbindPageCacheResume?.(),
-      this.container.replaceChildren()
+    this.activePopupId = null
+    this.historyDocumentGeneration += 1
+    this.historyPopupGeneration += 1
+    this.disconnectRuntime()
+    window.clearTimeout(this.reconnectTimer!)
+    window.clearTimeout(this.runtimeRenderTimer)
+    window.clearTimeout(this.historyRetryTimer)
+    window.clearTimeout(this.runtimeHydrationRetryTimer!)
+    this.cancelPendingEntityDetails()
+    window.clearInterval(this.historyPollTimer)
+    this.runtimeStaticImageCache.stop()
+    this.runtimeEffectImageLoader.stop()
+    this.runtimeVacuumMapImagePreloader.stop()
+    this.reconnectTimer = null
+    this.historyRetryTimer = 0
+    this.runtimeHydrationRetryTimer = null
+    this.runtimeHydrationRetryAttempt = 0
+    this.cleanupComponents()
+    this.closeRuntimeDialog()
+    this.pendingEntityDetails = null
+    this.runtimeDialogScaleContext = null
+    this.resizeObserver.disconnect()
+    window.visualViewport?.removeEventListener('resize', this.boundResize)
+    window.removeEventListener('orientationchange', this.boundResize)
+    window.removeEventListener('online', this.boundReconnect)
+    document.removeEventListener('visibilitychange', this.boundVisibilityChange)
+    this.unbindPageCacheSuspend?.()
+    this.unbindPageCacheResume?.()
+    this.container.replaceChildren()
   }
 }
 

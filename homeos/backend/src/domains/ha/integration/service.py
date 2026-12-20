@@ -41,6 +41,7 @@ from ....config import Settings
 from ....platform.core.db.database import Database
 from ....platform.core.db.models import HAConnection
 from ....platform.core.runtime.app_config import load_raw_config
+from ....platform.core.runtime.concurrency import gather_map
 from ....platform.core.runtime.observability import record_ha_counter
 
 
@@ -298,8 +299,8 @@ class HAConnectorService(
         finally:
             # 无论任务收尾是否正常，连接都必须关掉，字段也要复位。
             self._connected = False
-            # 姿态历史的写盘是 2 秒节流：停机时不冲一次，最后一段行程就丢了。
-            await asyncio.to_thread(self.cover_memory.flush)
+            # 姿态历史写盘是 2 秒节流：关闭时先收尾在途任务并立即落盘，避免丢失最后一段行程与悬挂任务。
+            await self.cover_memory.aclose()
             await pool.aclose()
             await http_pool.aclose()
 
@@ -324,7 +325,8 @@ class HAConnectorService(
         for task in registry_tasks:
             task.cancel()
         if registry_tasks:
-            await asyncio.gather(*registry_tasks, return_exceptions = True)
+            # 实体多时去抖任务可能有上百个：有界收尾，避免停机瞬间同时恢复大量协程。
+            await gather_map(registry_tasks, lambda task, _index: task, limit=16, return_exceptions=True)
         history_tasks = list(self._history_fetches.values())
         self._history_fetches.clear()
         # 先作废缓存再取消任务：在飞的查询即使没被取消干净，也会因「代」不符而不写回。
@@ -334,7 +336,7 @@ class HAConnectorService(
         for task in history_tasks:
             task.cancel()
         if history_tasks:
-            await asyncio.gather(*history_tasks, return_exceptions = True)
+            await gather_map(history_tasks, lambda task, _index: task, limit=16, return_exceptions=True)
         if self._runner is None:
             return
         self._runner.cancel()

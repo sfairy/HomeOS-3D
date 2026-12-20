@@ -3,21 +3,8 @@ import { ref, onMounted } from 'vue'
 import { loadPresenceHome } from '@/domain/presence/load-presence-home'
 import { useActivationScopedPoll } from '@/kernel/core/use-activation-scoped-poll'
 
-/**
- * 在家状态成员信息
- */
-export interface PresenceHomeMember {
-  /** 成员唯一标识 */
-  id: string
-  /** 成员显示名称 */
-  name: string
-  /** 数据来源（如 device_tracker / bluetooth 等） */
-  source: string
-  /** 是否在家 */
-  atHome: boolean
-  /** 最后一次检测到的时间戳（ISO 字符串） */
-  lastSeen: string
-}
+import type { PresenceHomeMember } from '@/domain/presence/types'
+export type { PresenceHomeMember } from '@/domain/presence/types'
 
 /**
  * 按选中 ID 过滤成员列表

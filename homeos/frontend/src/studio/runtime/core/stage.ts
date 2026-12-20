@@ -276,25 +276,29 @@ export function mountStage(mountOptions: any) {
     ['security', '安防'],
   ]) {
     const moduleTabButton = createStageElement('button', '', moduleLabel)
-    ;(moduleTabButton.type = 'button'),
-      (moduleTabButton.dataset.module = moduleKind),
-      moduleTabButton.style.setProperty('--i3d-tab-index', String(moduleTabsByKind.size)),
-      moduleTabButton.addEventListener('click', () => {
-        if (moduleTabsElement.dataset.dragged === 'true') {
-          moduleTabsElement.dataset.dragged = ''
-          return
-        }
-        selectModule(moduleKind)
-      }),
-      moduleTabsElement.append(moduleTabButton),
-      moduleTabsByKind.set(moduleKind, moduleTabButton)
+    moduleTabButton.type = 'button'
+    moduleTabButton.dataset.module = moduleKind
+    moduleTabButton.style.setProperty('--i3d-tab-index', String(moduleTabsByKind.size))
+    moduleTabButton.addEventListener('click', () => {
+      if (moduleTabsElement.dataset.dragged === 'true') {
+        moduleTabsElement.dataset.dragged = ''
+        return
+      }
+      selectModule(moduleKind)
+    })
+    moduleTabsElement.append(moduleTabButton)
+    moduleTabsByKind.set(moduleKind, moduleTabButton)
   }
   const moduleEmptyElement = createStageElement('p', 'i3d-module-empty')
-  moduleEmptyElement.setAttribute('role', 'status'), (moduleEmptyElement.hidden = true)
+  moduleEmptyElement.setAttribute('role', 'status')
+  moduleEmptyElement.hidden = true
   const restoreViewButton = createStageElement('button', '', '恢复视角')
-  ;(restoreViewButton.type = 'button'), (restoreViewButton.hidden = true), toolbarElement.append(restoreViewButton)
+  restoreViewButton.type = 'button'
+  restoreViewButton.hidden = true
+  toolbarElement.append(restoreViewButton)
   const lightPanelSection = createStageElement('section', 'i3d-light-panel')
-  lightPanelSection.setAttribute('aria-label', '灯光控制'), lightPanelSection.setAttribute('inert', '')
+  lightPanelSection.setAttribute('aria-label', '灯光控制')
+  lightPanelSection.setAttribute('inert', '')
   const popupDragHandle = createStageElement('button', 'i3d-popup-drag-handle')
   popupDragHandle.type = 'button'
   popupDragHandle.hidden = true
@@ -314,22 +318,22 @@ export function mountStage(mountOptions: any) {
     lampBodyElement = createStageElement('span', 'i3d-lamp-body')
   for (const lampPartName of ['cord', 'shade', 'bulb', 'filament'])
     lampBodyElement.append(createStageElement('i', 'i3d-lamp-' + lampPartName))
-  lampDrawingElement.append(lampAuraElement, lampBodyElement),
-    powerButton.append(lampDrawingElement),
-    lightPanelHeader.append(lightHeadingElement, powerButton)
+  lampDrawingElement.append(lampAuraElement, lampBodyElement)
+  powerButton.append(lampDrawingElement)
+  lightPanelHeader.append(lightHeadingElement, powerButton)
   const lightModeMenu = createLightModeMenu((menuMode: any) => {
     const menuLightEntry = getFocusedEntry()
     if (!menuLightEntry) return
     const menuLightRenderState = resolveLightState(menuLightEntry)
-    lightColorPicker.cancel(),
-      sendLightCommand(
-        menuMode,
-        menuMode === 'color'
-          ? menuLightRenderState.colorHs || [0, 0]
-          : menuMode === 'temperature'
-            ? menuLightRenderState.kelvin || menuLightRenderState.minimum
-            : true,
-      )
+    lightColorPicker.cancel()
+    sendLightCommand(
+      menuMode,
+      menuMode === 'color'
+        ? menuLightRenderState.colorHs || [0, 0]
+        : menuMode === 'temperature'
+          ? menuLightRenderState.kelvin || menuLightRenderState.minimum
+          : true,
+    )
   })
   lightHeadingElement.append(lightModeMenu.root)
   const lightControlsElement = createStageElement('div', 'i3d-light-controls'),
@@ -349,11 +353,11 @@ export function mountStage(mountOptions: any) {
       },
       onCommit: (committedColor: any) => void sendLightCommand('color', committedColor),
       onCancel(cancelEntityId: any, cancelReason: any) {
-        vector.reject(cancelEntityId, cancelReason),
-          applyLightStates({
-            preview: true,
-          }),
-          updateDevicePanel()
+        vector.reject(cancelEntityId, cancelReason)
+        applyLightStates({
+          preview: true,
+        })
+        updateDevicePanel()
       },
     })
   lightControlsElement.append(lightColorPicker.root)
@@ -514,7 +518,8 @@ export function mountStage(mountOptions: any) {
   const temperatureSlider = buildSliderControl('色温', 'temperature', '2000', '6500'),
     brightnessSlider = buildSliderControl('亮度', 'brightness', '1', '100'),
     lightPresetsElement = createStageElement('div', 'i3d-light-presets')
-  lightPresetsElement.setAttribute('role', 'group'), lightPresetsElement.setAttribute('aria-label', '灯光预设')
+  lightPresetsElement.setAttribute('role', 'group')
+  lightPresetsElement.setAttribute('aria-label', '灯光预设')
   const lightPresetRecords = lightPresetEntries.map((presetEntry) => {
     const lightPresetButton = createStageElement('button', 'i3d-light-preset')
     lightPresetButton.type = 'button'
@@ -614,31 +619,31 @@ export function mountStage(mountOptions: any) {
             { resolve: climateResolve, reject: climateReject },
             interaction3dControlTimeout(climateControl) + 2000,
             () => settleClimateRequest(climateRequestId, '请求超时，请检查设备状态。'),
-          ),
-            postHostMessage({
-              type: 'control',
-              requestId: climateRequestId,
-              command:
-                climateBinding.climateType === 'bath-heater'
-                  ? buildBindingCommand(
-                      {
-                        ...climateControl,
-                        deviceKind: climateControl.deviceKind?.endsWith('-extra') ? 'climate-extra' : 'bath-heater',
-                      },
-                      climateBinding,
-                    )
-                  : climateControl.deviceKind?.endsWith('-extra')
-                    ? buildBindingCommand(climateControl, climateBinding)
-                    : climateBinding?.heatingBoiler || climateBinding?.climateType === 'heating-boiler'
-                      ? buildBindingCommand(
-                          {
-                            ...climateControl,
-                            deviceKind: 'heating-boiler',
-                          },
-                          climateBinding,
-                        )
-                      : climateControl,
-            })
+          )
+          postHostMessage({
+            type: 'control',
+            requestId: climateRequestId,
+            command:
+              climateBinding.climateType === 'bath-heater'
+                ? buildBindingCommand(
+                    {
+                      ...climateControl,
+                      deviceKind: climateControl.deviceKind?.endsWith('-extra') ? 'climate-extra' : 'bath-heater',
+                    },
+                    climateBinding,
+                  )
+                : climateControl.deviceKind?.endsWith('-extra')
+                  ? buildBindingCommand(climateControl, climateBinding)
+                  : climateBinding?.heatingBoiler || climateBinding?.climateType === 'heating-boiler'
+                    ? buildBindingCommand(
+                        {
+                          ...climateControl,
+                          deviceKind: 'heating-boiler',
+                        },
+                        climateBinding,
+                      )
+                    : climateControl,
+          })
         }),
     })
   function settleClimateRequest(climateSettledRequestId: any, climateSettleErrorMessage: any) {
@@ -824,15 +829,15 @@ export function mountStage(mountOptions: any) {
               { resolve: coverResolve, reject: coverReject },
               interaction3dControlTimeout(coverControlRequest) + 2000,
               () => settleMediaRequest(airerRequestId, '请求超时，请检查设备状态。'),
-            ),
-              postHostMessage({
-                type: 'control',
-                requestId: airerRequestId,
-                command: {
-                  ...coverControlRequest,
-                  deviceKind: 'airer',
-                },
-              })
+            )
+            postHostMessage({
+              type: 'control',
+              requestId: airerRequestId,
+              command: {
+                ...coverControlRequest,
+                deviceKind: 'airer',
+              },
+            })
             return
           }
           const coverEntryKey = computeCoverKey(coverActionBinding),
@@ -860,34 +865,35 @@ export function mountStage(mountOptions: any) {
               readCoverFeedback(coverActionBinding),
             )
           ) {
-            clearTimeout(coverRequestTimeoutId), coverReject(new Error('只有确认整体完全关闭且停止后，才能调整叶片。'))
+            clearTimeout(coverRequestTimeoutId)
+            coverReject(new Error('只有确认整体完全关闭且停止后，才能调整叶片。'))
             return
           }
           let isDreamTiltPreview = false
           if (!includes && coverActionBinding.coverKind === 'dream') {
             tiltPreviewByCoverKey.delete(coverEntryKey)
             const coverBindingState = readCoverFeedback(coverActionBinding)
-            ;(isDreamTiltPreview =
+            isDreamTiltPreview =
               coverControlRequest.service === 'open_cover' &&
               coverBindingState.tiltPosition !== null &&
-              Math.abs(coverBindingState.tiltPosition - 50) > 0.01),
-              isDreamTiltPreview &&
-                tiltPreviewByCoverKey.set(coverEntryKey, {
-                  requestId: coverRequestId,
-                  reported: coverBindingState.raw.attributes.current_position,
-                }),
-              coverControlRequest.service === 'stop_cover'
-                ? dreamTiltFeedback.begin(tiltCommand, coverRequestId)
-                : dreamTiltFeedback.begin(
-                    {
-                      ...tiltCommand,
-                      service: 'set_cover_position',
-                      data: {
-                        position: 50,
-                      },
+              Math.abs(coverBindingState.tiltPosition - 50) > 0.01
+            isDreamTiltPreview &&
+              tiltPreviewByCoverKey.set(coverEntryKey, {
+                requestId: coverRequestId,
+                reported: coverBindingState.raw.attributes.current_position,
+              })
+            coverControlRequest.service === 'stop_cover'
+              ? dreamTiltFeedback.begin(tiltCommand, coverRequestId)
+              : dreamTiltFeedback.begin(
+                  {
+                    ...tiltCommand,
+                    service: 'set_cover_position',
+                    data: {
+                      position: 50,
                     },
-                    coverRequestId,
-                  )
+                  },
+                  coverRequestId,
+                )
           }
           const activeCoverFeedback = includes ? dreamTiltFeedback : coverFeedback
           activeCoverFeedback.begin(
@@ -904,22 +910,22 @@ export function mountStage(mountOptions: any) {
             {
               defer: isDreamTiltPreview,
             },
-          ),
-            syncCoverIconStates(),
-            coverControlRequestsByRequestId.set(coverRequestId, {
-              resolve: coverResolve,
-              reject: coverReject,
-              timeout: coverRequestTimeoutId,
-              key: coverEntryKey,
-              feedback: activeCoverFeedback,
-            }),
-            postHostMessage({
-              type: 'control',
-              requestId: coverRequestId,
-              command: coverControlRequest,
-            }),
-            syncMarkers(),
-            wakeSceneBackground()
+          )
+          syncCoverIconStates()
+          coverControlRequestsByRequestId.set(coverRequestId, {
+            resolve: coverResolve,
+            reject: coverReject,
+            timeout: coverRequestTimeoutId,
+            key: coverEntryKey,
+            feedback: activeCoverFeedback,
+          })
+          postHostMessage({
+            type: 'control',
+            requestId: coverRequestId,
+            command: coverControlRequest,
+          })
+          syncMarkers()
+          wakeSceneBackground()
         }),
     },
     coverPanel = createCoverPanel({
@@ -960,25 +966,26 @@ export function mountStage(mountOptions: any) {
             { resolve: coverExtraResolve, reject: coverExtraReject },
             interaction3dControlTimeout(coverExtraControl) + 2000,
             () => settleMediaRequest(airerExtraRequestId, '请求超时，请检查设备状态。'),
-          ),
-            postHostMessage({
-              type: 'control',
-              requestId: airerExtraRequestId,
-              command: buildBindingCommand(
-                {
-                  ...coverExtraControl,
-                  deviceKind: 'airer-extra',
-                },
-                extraControlEntry,
-              ),
-            })
+          )
+          postHostMessage({
+            type: 'control',
+            requestId: airerExtraRequestId,
+            command: buildBindingCommand(
+              {
+                ...coverExtraControl,
+                deviceKind: 'airer-extra',
+              },
+              extraControlEntry,
+            ),
+          })
         }),
     }),
     coverGroupPanel = createCoverGroupPanel(coverPanelOptions)
   function failCoverRequest(coverFailedRequestId: any, coverFailedErrorMessage: any, coverResult?: any) {
     const coverRequestEntry = coverControlRequestsByRequestId.get(coverFailedRequestId)
     if (!coverRequestEntry) return
-    clearTimeout(coverRequestEntry.timeout), coverControlRequestsByRequestId.delete(coverFailedRequestId)
+    clearTimeout(coverRequestEntry.timeout)
+    coverControlRequestsByRequestId.delete(coverFailedRequestId)
     if (coverRequestEntry.doorSwitch) {
       coverFailedErrorMessage
         ? coverRequestEntry.reject(new Error(coverFailedErrorMessage))
@@ -1021,13 +1028,13 @@ export function mountStage(mountOptions: any) {
           { resolve: mediaResolve, reject: mediaReject, entityId: mediaCommand.entityId },
           interaction3dControlTimeout(mediaCommand) + 2000,
           () => settleMediaRequest(mediaRequestId, '请求超时，请检查设备状态。'),
-        ),
-          postHostMessage({
-            type: 'control',
-            requestId: mediaRequestId,
-            // 绑定身份走 `buildBindingCommand`：它会剥掉「设备」大类的 `<deviceKind>:` 前缀。直接传 `mediaTargetEntry.id` 会把 `television:<uuid>` 当成绑定 id 发给后端，后端按裸 id 比对必然落空 → 403「此电源实体未配置到当前电视。」。
-            command: buildBindingCommand(mediaCommand, mediaTargetEntry),
-          })
+        )
+        postHostMessage({
+          type: 'control',
+          requestId: mediaRequestId,
+          // 绑定身份走 `buildBindingCommand`：它会剥掉「设备」大类的 `<deviceKind>:` 前缀。直接传 `mediaTargetEntry.id` 会把 `television:<uuid>` 当成绑定 id 发给后端，后端按裸 id 比对必然落空 → 403「此电源实体未配置到当前电视。」。
+          command: buildBindingCommand(mediaCommand, mediaTargetEntry),
+        })
       }),
     speakerPanel = createSpeakerPanel({
       onControl: controlMediaDevice,
@@ -1084,12 +1091,12 @@ export function mountStage(mountOptions: any) {
             { resolve: genericDeviceResolve, reject: genericDeviceReject },
             interaction3dControlTimeout(genericDeviceControl) + 2000,
             () => settleMediaRequest(deviceRequestId, '请求超时，请检查设备状态。'),
-          ),
-            postHostMessage({
-              type: 'control',
-              requestId: deviceRequestId,
-              command: buildBindingCommand(genericDeviceControl, genericDeviceEntry),
-            })
+          )
+          postHostMessage({
+            type: 'control',
+            requestId: deviceRequestId,
+            command: buildBindingCommand(genericDeviceControl, genericDeviceEntry),
+          })
         }),
     })
   function settleMediaRequest(mediaSettledRequestId: any, mediaSettleErrorMessage: any) {
@@ -1118,12 +1125,12 @@ export function mountStage(mountOptions: any) {
           { resolve: lockResolve, reject: lockReject },
           interaction3dControlTimeout(lockControl) + 2000,
           () => settleMediaRequest(lockRequestId, '请求超时，请检查门锁状态。'),
-        ),
-          postHostMessage({
-            type: 'control',
-            requestId: lockRequestId,
-            command: lockControl,
-          })
+        )
+        postHostMessage({
+          type: 'control',
+          requestId: lockRequestId,
+          command: lockControl,
+        })
       }),
   })
   lightPanelSection.append(
@@ -1204,12 +1211,12 @@ export function mountStage(mountOptions: any) {
           memberCoverElement?.classList.toggle(
             'is-on',
             groupMemberBinding.modelAvailable && coverIconIsOn(groupMemberBinding, memberCoverState),
-          ),
-            memberCoverElement?.classList.toggle(
-              'is-offline',
-              !ctx.isEditing &&
-                (!groupMemberBinding.entityId || !groupMemberBinding.modelAvailable || !memberCoverState?.available),
-            )
+          )
+          memberCoverElement?.classList.toggle(
+            'is-offline',
+            !ctx.isEditing &&
+              (!groupMemberBinding.entityId || !groupMemberBinding.modelAvailable || !memberCoverState?.available),
+          )
         })
     }
   }
@@ -1314,7 +1321,8 @@ export function mountStage(mountOptions: any) {
     nasStatus = createNasStatus({
       THREE: three,
       requestFrame: () => {
-        mountOptions.requestRender?.(), wakeBackgroundAnimation()
+        mountOptions.requestRender?.()
+        wakeBackgroundAnimation()
       },
     }),
     entries = Object.fromEntries(
@@ -1325,7 +1333,8 @@ export function mountStage(mountOptions: any) {
           modelType: genericDeviceProfile(waterHeaterKindName).modelType,
           readState: readDeviceStatus,
           requestFrame: () => {
-            mountOptions.requestRender?.(), wakeBackgroundAnimation()
+            mountOptions.requestRender?.()
+            wakeBackgroundAnimation()
           },
         }),
       ]),
@@ -1335,7 +1344,8 @@ export function mountStage(mountOptions: any) {
       modelType: 'projector',
       readState: mediaDeviceIndicator,
       requestFrame: () => {
-        mountOptions.requestRender?.(), wakeBackgroundAnimation()
+        mountOptions.requestRender?.()
+        wakeBackgroundAnimation()
       },
     }),
     speakerStatusByModelType = Object.fromEntries(
@@ -1346,7 +1356,8 @@ export function mountStage(mountOptions: any) {
           modelType: speakerModelType,
           readState: speakerIndicator,
           requestFrame: () => {
-            mountOptions.requestRender?.(), wakeBackgroundAnimation()
+            mountOptions.requestRender?.()
+            wakeBackgroundAnimation()
           },
         }),
       ]),
@@ -1359,7 +1370,8 @@ export function mountStage(mountOptions: any) {
           modelType: waterHeaterModelType,
           readState: readDeviceStatus,
           requestFrame: () => {
-            mountOptions.requestRender?.(), wakeBackgroundAnimation()
+            mountOptions.requestRender?.()
+            wakeBackgroundAnimation()
           },
         }),
       ]),
@@ -1689,20 +1701,21 @@ export function mountStage(mountOptions: any) {
     }),
     // 持续动画帧：优先走宿主的"动态渲染"通道（studio 有），运行时就退回普通渲染。
     requestAnimation = () => {
-      mountOptions.requestDynamicRender?.() ?? mountOptions.requestEffectRender?.() ?? mountOptions.requestRender?.(),
-        wakeBackgroundAnimation()
+      mountOptions.requestDynamicRender?.() ?? mountOptions.requestEffectRender?.() ?? mountOptions.requestRender?.()
+      wakeBackgroundAnimation()
     },
     televisionScreens = createTelevisionScreens({
       THREE: three,
       requestFrame: (televisionModelRoot) => {
-        mountOptions.requestRender?.(),
-          mountOptions.invalidateReflections?.(televisionModelRoot),
-          wakeBackgroundAnimation()
+        mountOptions.requestRender?.()
+        mountOptions.invalidateReflections?.(televisionModelRoot)
+        wakeBackgroundAnimation()
       },
     }),
     airerMotion = createAirerMotion({
       requestFrame: () => {
-        mountOptions.requestRender?.(), wakeBackgroundAnimation()
+        mountOptions.requestRender?.()
+        wakeBackgroundAnimation()
       },
       requestAnimation,
       setRenderObjects: (airerRenderObjects: unknown[]) =>
@@ -1711,7 +1724,8 @@ export function mountStage(mountOptions: any) {
     fanMotion = createFanMotion({
       THREE: three,
       requestFrame: () => {
-        mountOptions.requestRender?.(), wakeBackgroundAnimation()
+        mountOptions.requestRender?.()
+        wakeBackgroundAnimation()
       },
       requestAnimation: requestAnimation,
       isVisible: (fanModel: any) => animationVisibility.visible(fanModel, { reflected: true }),
@@ -1719,14 +1733,16 @@ export function mountStage(mountOptions: any) {
     }),
     carCharging = createCarCharging({
       requestFrame: () => {
-        mountOptions.requestRender?.(), wakeBackgroundAnimation()
+        mountOptions.requestRender?.()
+        wakeBackgroundAnimation()
       },
       isVisible: (carModel: any) => animationVisibility.visible(carModel, { reflected: true }),
     }),
     /** 车辆「在家 / 离家」驶离动画。与 `carCharging` 同一套节流通道：`setDynamicRenderObjects('car-presence', …)` 把在动的车交给反射 / 阴影重算，`requestFrame` 只做唤醒。 */
     carPresence = createCarPresence({
       requestFrame: () => {
-        mountOptions.requestRender?.(), wakeBackgroundAnimation()
+        mountOptions.requestRender?.()
+        wakeBackgroundAnimation()
       },
       setRenderObjects: (presenceRenderObjects: unknown[]) =>
         mountOptions.setDynamicRenderObjects?.('car-presence', presenceRenderObjects),
@@ -1745,26 +1761,28 @@ export function mountStage(mountOptions: any) {
     carOpenings = createCarOpeningMotion({
       THREE: three,
       requestFrame: () => {
-        mountOptions.requestRender?.(), wakeBackgroundAnimation()
+        mountOptions.requestRender?.()
+        wakeBackgroundAnimation()
       },
       setRenderObjects: (openingRenderObjects: unknown[]) =>
         mountOptions.setDynamicRenderObjects?.('car-openings', openingRenderObjects),
     })
   const startupEffectsUnsubscribe = mountOptions.onStartupEffectsProgress?.((startupProgressValue: any) => {
     const isStartupBeforeFirstFrame = ctx.startupProgress === 0
-    ;(ctx.startupProgress = startupProgressValue),
-      carCharging.setPresentationGain(startupProgressValue),
-      (markerLayerElement.style.opacity = vacuumWorkingLayerElement.style.opacity = String(startupProgressValue)),
-      presentationLayerElement.classList.toggle('i3d-startup-effects-pending', startupProgressValue === 0),
-      ctx.hasStartupProgressListener &&
-        isStartupBeforeFirstFrame &&
-        startupProgressValue > 0 &&
-        ((ctx.lastIdleFrameMs = 0), syncLockMotion(), syncMarkers(), wakeSceneBackground())
+    ctx.startupProgress = startupProgressValue
+    carCharging.setPresentationGain(startupProgressValue)
+    markerLayerElement.style.opacity = vacuumWorkingLayerElement.style.opacity = String(startupProgressValue)
+    presentationLayerElement.classList.toggle('i3d-startup-effects-pending', startupProgressValue === 0)
+    ctx.hasStartupProgressListener &&
+      isStartupBeforeFirstFrame &&
+      startupProgressValue > 0 &&
+      ((ctx.lastIdleFrameMs = 0), syncLockMotion(), syncMarkers(), wakeSceneBackground())
   })
   ctx.hasStartupProgressListener = true
   const speakerRings = createSpeakerRings({
     requestFrame: () => {
-      mountOptions.requestRender?.(), wakeBackgroundAnimation()
+      mountOptions.requestRender?.()
+      wakeBackgroundAnimation()
     },
     isVisible: (speakerModel: any) => animationVisibility.visible(speakerModel, { reflected: true }),
   })
@@ -1884,20 +1902,21 @@ export function mountStage(mountOptions: any) {
     THREE: three,
     prepareMaterials: () => mountOptions.prepareEnvironmentMaterials?.(),
     requestFrame: (environmentModelRoot: any = null) => {
-      mountOptions.requestRender?.(),
-        mountOptions.invalidateReflections?.(environmentModelRoot),
-        wakeBackgroundAnimation()
+      mountOptions.requestRender?.()
+      mountOptions.invalidateReflections?.(environmentModelRoot)
+      wakeBackgroundAnimation()
     },
   })
-  mountOptions.setTelevisionSync?.(syncEnvironmentLayers),
-    mountOptions.setStartupDeviceSync?.(syncStartupDeviceLayers),
-    mountOptions.setEnvironmentScene?.(environmentScene)
+  mountOptions.setTelevisionSync?.(syncEnvironmentLayers)
+  mountOptions.setStartupDeviceSync?.(syncStartupDeviceLayers)
+  mountOptions.setEnvironmentScene?.(environmentScene)
 
   const environmentAirflowOptions = {
     THREE: three,
     camera: mountOptions.camera,
     requestFrame: () => {
-      mountOptions.requestRender?.(), wakeBackgroundAnimation()
+      mountOptions.requestRender?.()
+      wakeBackgroundAnimation()
     },
   }
   const environmentAirflow = createEnvironmentAirflow(environmentAirflowOptions)
@@ -1906,7 +1925,8 @@ export function mountStage(mountOptions: any) {
   const deviceMistOptions = {
     THREE: three,
     requestFrame: () => {
-      mountOptions.requestRender?.(), wakeBackgroundAnimation()
+      mountOptions.requestRender?.()
+      wakeBackgroundAnimation()
     },
     getCamera: () => mountOptions.camera,
   }
@@ -1915,14 +1935,16 @@ export function mountStage(mountOptions: any) {
   const rangehoodAirflow = createRangehoodAirflow({
     THREE: three,
     requestFrame: () => {
-      mountOptions.requestRender?.(), wakeBackgroundAnimation()
+      mountOptions.requestRender?.()
+      wakeBackgroundAnimation()
     },
   })
   mountOptions.setRangehoodAirflow?.(rangehoodAirflow)
   const computerScreens = createComputerScreens({
     THREE: three,
     requestFrame: () => {
-      mountOptions.requestRender?.(), wakeBackgroundAnimation()
+      mountOptions.requestRender?.()
+      wakeBackgroundAnimation()
     },
   })
   mountOptions.setComputerScreens?.(computerScreens)
@@ -1931,20 +1953,20 @@ export function mountStage(mountOptions: any) {
     'i3d-view-help',
     '拖动旋转 · 右键平移 · 滚轮缩放。调整完成后固定视角。',
   )
-  ;(viewHelpElement.hidden = true),
-    navigationLayerElement.append(moduleTabsElement),
-    presentationLayerElement.append(
-      markerLayerElement,
-      vacuumWorkingLayerElement,
-      navigationLayerElement,
-      floorTabsElement,
-      moduleEmptyElement,
-      lightPanelSection,
-      popupDragHandle,
-      viewHelpElement,
-    ),
-    navigationLayerElement.append(toolbarElement),
-    element.append(focusVignetteElement, presentationLayerElement)
+  viewHelpElement.hidden = true
+  navigationLayerElement.append(moduleTabsElement)
+  presentationLayerElement.append(
+    markerLayerElement,
+    vacuumWorkingLayerElement,
+    navigationLayerElement,
+    floorTabsElement,
+    moduleEmptyElement,
+    lightPanelSection,
+    popupDragHandle,
+    viewHelpElement,
+  )
+  navigationLayerElement.append(toolbarElement)
+  element.append(focusVignetteElement, presentationLayerElement)
   const popupDragController = createPopupDragController({
     panelElement: lightPanelSection,
     handleElement: popupDragHandle,
@@ -2057,9 +2079,9 @@ export function mountStage(mountOptions: any) {
       editorSelection: true,
     }),
     editorSelectionElement = createStageElement('div', 'i3d-editor-selection')
-  editorSelectionElement.setAttribute('role', 'status'),
-    (editorSelectionElement.hidden = true),
-    presentationLayerElement.append(editorSelectionElement)
+  editorSelectionElement.setAttribute('role', 'status')
+  editorSelectionElement.hidden = true
+  presentationLayerElement.append(editorSelectionElement)
   function collectCoverBindings() {
     return [...(ctx.options.environment?.curtains || []), ...(ctx.options.environment?.airers || [])].map(
       (coverSourceEntry) => {
@@ -2272,36 +2294,36 @@ export function mountStage(mountOptions: any) {
     })
   }
   const followToggleButton = createStageElement('button', '', '跟随漫游')
-  ;(followToggleButton.type = 'button'),
-    (followToggleButton.hidden = true),
-    (followToggleButton.title = '以鸟瞰视角跟随扫地机'),
-    toolbarElement.append(followToggleButton)
+  followToggleButton.type = 'button'
+  followToggleButton.hidden = true
+  followToggleButton.title = '以鸟瞰视角跟随扫地机'
+  toolbarElement.append(followToggleButton)
   function stopVacuumFollow(shouldRestoreCamera = true) {
     if (!ctx.followVacuumId) return
     const returnCameraSnapshot = ctx.followReturnCamera
-    ;(ctx.followVacuumId = ''),
-      (ctx.followReturnCamera = null),
-      (ctx.followCameraPose = null),
-      vacuumFollowCamera.reset(),
-      postHostMessage({
-        type: 'vacuum-follow-state',
-        active: false,
-      }),
-      (followToggleButton.textContent = '跟随漫游'),
-      followToggleButton.setAttribute('aria-pressed', 'false'),
-      mountOptions.endCameraMotion(),
-      shouldRestoreCamera &&
-        returnCameraSnapshot &&
-        startCameraMotion(
-          returnCameraSnapshot,
-          false,
-          false,
-          () => mountOptions.restoreCamera(returnCameraSnapshot),
-          'follow-return',
-        ),
-      syncFocusHidden(),
-      syncCameraInteraction(),
-      syncAvailability()
+    ctx.followVacuumId = ''
+    ctx.followReturnCamera = null
+    ctx.followCameraPose = null
+    vacuumFollowCamera.reset()
+    postHostMessage({
+      type: 'vacuum-follow-state',
+      active: false,
+    })
+    followToggleButton.textContent = '跟随漫游'
+    followToggleButton.setAttribute('aria-pressed', 'false')
+    mountOptions.endCameraMotion()
+    shouldRestoreCamera &&
+      returnCameraSnapshot &&
+      startCameraMotion(
+        returnCameraSnapshot,
+        false,
+        false,
+        () => mountOptions.restoreCamera(returnCameraSnapshot),
+        'follow-return',
+      )
+    syncFocusHidden()
+    syncCameraInteraction()
+    syncAvailability()
   }
   followToggleButton.addEventListener('click', () => {
     if (ctx.followVacuumId) {
@@ -2326,33 +2348,33 @@ export function mountStage(mountOptions: any) {
     postHostMessage({
       type: 'vacuum-follow-state',
       active: true,
-    }),
-      postHostMessage({
-        type: 'vacuum-popup-close',
-      }),
-      exitFocusMode({
-        immediate: true,
-      }),
-      (ctx.cameraMotionSnapshot = null),
-      mountOptions.endCameraMotion(),
-      (ctx.followReturnCamera = cameraStateSnapshot),
-      (ctx.followVacuumId = followVacuum.id),
-      (ctx.followCameraPose = structuredClone(
-        followVacuum.followCamera ||
-          vacuumBirdCamera(
-            ctx.options.camera || cameraStateSnapshot,
-            mountOptions.environmentModelPose(followVacuum.floorId, followVacuum.modelId)?.center ||
-              cameraStateSnapshot.target,
-          ),
-      )),
-      mountOptions.setFocusViewport(0),
-      mountOptions.beginCameraMotion(ctx.followCameraPose.mode),
-      (followToggleButton.textContent = '退出跟随'),
-      followToggleButton.setAttribute('aria-pressed', 'true'),
-      syncFocusHidden(),
-      syncCameraInteraction(),
-      syncAvailability(),
-      wakeSceneBackground()
+    })
+    postHostMessage({
+      type: 'vacuum-popup-close',
+    })
+    exitFocusMode({
+      immediate: true,
+    })
+    ctx.cameraMotionSnapshot = null
+    mountOptions.endCameraMotion()
+    ctx.followReturnCamera = cameraStateSnapshot
+    ctx.followVacuumId = followVacuum.id
+    ctx.followCameraPose = structuredClone(
+      followVacuum.followCamera ||
+        vacuumBirdCamera(
+          ctx.options.camera || cameraStateSnapshot,
+          mountOptions.environmentModelPose(followVacuum.floorId, followVacuum.modelId)?.center ||
+            cameraStateSnapshot.target,
+        ),
+    )
+    mountOptions.setFocusViewport(0)
+    mountOptions.beginCameraMotion(ctx.followCameraPose.mode)
+    followToggleButton.textContent = '退出跟随'
+    followToggleButton.setAttribute('aria-pressed', 'true')
+    syncFocusHidden()
+    syncCameraInteraction()
+    syncAvailability()
+    wakeSceneBackground()
   })
   const vacuumFollowCamera = createVacuumFollowCamera(three)
   // 跟拍 scratch 向量，每帧复用避免 GC 压力
@@ -2384,9 +2406,9 @@ export function mountStage(mountOptions: any) {
         followPose.position[1],
         followPose.position[2],
       )
-    vacuumFollowCamera.reveal(mountOptions, followVacuumBinding, add, followTargetVector),
-      mountOptions.setFocusViewport(0),
-      mountOptions.applyCameraPose(followPose)
+    vacuumFollowCamera.reveal(mountOptions, followVacuumBinding, add, followTargetVector)
+    mountOptions.setFocusViewport(0)
+    mountOptions.applyCameraPose(followPose)
   }
   const isPanelDeviceKind = (panelDeviceEntry: any) =>
       ['lock', 'nas', 'speaker', 'vacuum', 'presence', 'camera'].includes(panelDeviceEntry?.deviceKind) ||
@@ -2500,7 +2522,8 @@ export function mountStage(mountOptions: any) {
   const vacuumMaps = createVacuumMaps(
       mountOptions,
       () => {
-        mountOptions.requestRender?.(), wakeBackgroundAnimation()
+        mountOptions.requestRender?.()
+        wakeBackgroundAnimation()
       },
       (entityId: string, frame: VacuumFrame | null) => {
         syncVacuumMotion(true)
@@ -2551,7 +2574,8 @@ export function mountStage(mountOptions: any) {
     presenceScene = createPresenceScene(mountOptions, wakeSceneBackground, undefined),
     presenceWaves = createPresenceWaves(mountOptions, wakeBackgroundAnimation)
   const presenceHitLayerElement = createStageElement('div', 'i3d-presence-hit-layer')
-  presenceHitLayerElement.setAttribute('aria-hidden', 'true'), presentationLayerElement.append(presenceHitLayerElement)
+  presenceHitLayerElement.setAttribute('aria-hidden', 'true')
+  presentationLayerElement.append(presenceHitLayerElement)
   const presenceHitBoxesByRectId = new Map()
   function layoutPresenceHitBoxes() {
     if ((!ctx.isEditing || !ctx.isPresenceEditing) && !presenceHitBoxesByRectId.size) return
@@ -2577,14 +2601,14 @@ export function mountStage(mountOptions: any) {
         hitBoxElement ||
           ((hitBoxElement = createStageElement('div', 'i3d-presence-hit-box')),
           presenceHitBoxesByRectId.set(layoutHitRect.id, hitBoxElement),
-          presenceHitLayerElement.append(hitBoxElement)),
-          Object.assign(hitBoxElement.style, {
-            left: (layoutHitRect.left - boundingClientRect.left) / presenceHitScaleX - layoutHitRect.padding + 'px',
-            top: (layoutHitRect.top - boundingClientRect.top) / presenceHitScaleY - layoutHitRect.padding + 'px',
-            width: layoutHitRect.width / presenceHitScaleX + layoutHitRect.padding * 2 + 'px',
-            height: layoutHitRect.height / presenceHitScaleY + layoutHitRect.padding * 2 + 'px',
-            borderRadius: layoutHitRect.padding + 'px',
-          })
+          presenceHitLayerElement.append(hitBoxElement))
+        Object.assign(hitBoxElement.style, {
+          left: (layoutHitRect.left - boundingClientRect.left) / presenceHitScaleX - layoutHitRect.padding + 'px',
+          top: (layoutHitRect.top - boundingClientRect.top) / presenceHitScaleY - layoutHitRect.padding + 'px',
+          width: layoutHitRect.width / presenceHitScaleX + layoutHitRect.padding * 2 + 'px',
+          height: layoutHitRect.height / presenceHitScaleY + layoutHitRect.padding * 2 + 'px',
+          borderRadius: layoutHitRect.padding + 'px',
+        })
       }
     }
   }
@@ -3106,46 +3130,44 @@ export function mountStage(mountOptions: any) {
         previewMarkerCandidate.id === previewReferenceId && previewMarkerCandidate.previewReference,
     )
     if (!previewReferenceEntry?.previewSelection || !matchesSelectedFloor(previewReferenceEntry)) return
-    ctx.panelDisplayMode === 'panel' && exitFocusMode({ immediate: true }),
-      postHostMessage({
-        type: 'edit',
-        action: 'select',
-        ...previewReferenceEntry.previewSelection,
-        previewReference: true,
-      })
+    ctx.panelDisplayMode === 'panel' && exitFocusMode({ immediate: true })
+    postHostMessage({
+      type: 'edit',
+      action: 'select',
+      ...previewReferenceEntry.previewSelection,
+      previewReference: true,
+    })
   }
   function syncFloorTabs() {
-    ;(navigationLayerElement.hidden =
-      !ctx.isNavigationVisible && (ctx.isEditing || ctx.isAwaitingFloorViewAdjust || ctx.isRangeEditorOpen)),
-      (floorTabsElement.hidden =
-        ctx.isEditing ||
-        ctx.isAwaitingFloorViewAdjust ||
-        ctx.isRangeEditorOpen ||
-        mountOptions.document.floors.length < 2)
+    navigationLayerElement.hidden =
+      !ctx.isNavigationVisible && (ctx.isEditing || ctx.isAwaitingFloorViewAdjust || ctx.isRangeEditorOpen)
+    floorTabsElement.hidden =
+      ctx.isEditing || ctx.isAwaitingFloorViewAdjust || ctx.isRangeEditorOpen || mountOptions.document.floors.length < 2
     const floorChoices = floorNavigationChoices(mountOptions.document.floors, ctx.options.floorNumbers),
       outsideFloorId =
         ctx.selectedFloorId === 'all'
           ? floorChoices.filter(([floorChoiceId]) => floorChoiceId !== 'all').at(-1)?.[0] || ''
           : null
-    mountOptions.groundReflections?.setOutsideFloor?.(outsideFloorId),
-      mountOptions.groundReflections?.setVisibleFloor?.(null)
+    mountOptions.groundReflections?.setOutsideFloor?.(outsideFloorId)
+    mountOptions.groundReflections?.setVisibleFloor?.(null)
     const stringify = JSON.stringify(floorChoices)
     if (stringify !== ctx.floorTabsSignature) {
-      ;(ctx.floorTabsSignature = stringify), floorTabsElement.replaceChildren()
+      ctx.floorTabsSignature = stringify
+      floorTabsElement.replaceChildren()
       for (const [floorChoiceKey, floorChoiceLabel, floorChoiceTitle] of floorChoices) {
         const floorTabButton = createStageElement('button', '', floorChoiceLabel)
-        ;(floorTabButton.type = 'button'),
-          (floorTabButton.dataset.floor = floorChoiceKey),
-          (floorTabButton.title = floorChoiceTitle),
-          floorTabButton.setAttribute('aria-label', floorChoiceTitle),
-          floorTabButton.addEventListener('click', () => {
-            if (floorTabsElement.dataset.dragged === 'true') {
-              floorTabsElement.dataset.dragged = ''
-              return
-            }
-            selectFloor(floorChoiceKey)
-          }),
-          floorTabsElement.append(floorTabButton)
+        floorTabButton.type = 'button'
+        floorTabButton.dataset.floor = floorChoiceKey
+        floorTabButton.title = floorChoiceTitle
+        floorTabButton.setAttribute('aria-label', floorChoiceTitle)
+        floorTabButton.addEventListener('click', () => {
+          if (floorTabsElement.dataset.dragged === 'true') {
+            floorTabsElement.dataset.dragged = ''
+            return
+          }
+          selectFloor(floorChoiceKey)
+        })
+        floorTabsElement.append(floorTabButton)
       }
     }
     for (const floorTabElement of floorTabsElement.children)
@@ -3923,7 +3945,8 @@ export function mountStage(mountOptions: any) {
     const ghostAnimation = ctx.outgoingGhostAnimation
     if (((ctx.outgoingGhostAnimation = null), !!ghostAnimation)) {
       for (const ghostAnimationEntry of ghostAnimation.animations) ghostAnimationEntry.cancel()
-      ghostAnimation.ghost?.remove(), markerLayerElement.removeAttribute('inert')
+      ghostAnimation.ghost?.remove()
+      markerLayerElement.removeAttribute('inert')
     }
   }
   /** 分类过渡采样：只在 `selectModule()` 的一次切换期间开启。采样结果通过 `reportLifecycle` 上报（`category-transition-profile` / `-slow`）。 */
@@ -3932,7 +3955,8 @@ export function mountStage(mountOptions: any) {
         mountOptions.reportLifecycle?.(diagnosticsCode, diagnosticsCounts),
     }),
     releaseCategoryDiagnostics = () => {
-      categoryTransitionDiagnostics.dispose(), mountOptions.setCategoryDiagnostics?.(null)
+      categoryTransitionDiagnostics.dispose()
+      mountOptions.setCategoryDiagnostics?.(null)
     }
   mountOptions.setCategoryDiagnostics?.(categoryTransitionDiagnostics)
   function reportModuleSwitch(lifecycleEventName: any, fromModuleName: any, toModuleName: any) {
@@ -3969,19 +3993,19 @@ export function mountStage(mountOptions: any) {
       return
     }
     const previousModule = ctx.activeModule
-    reportModuleSwitch('category-switch-start', previousModule, targetModule),
-      ctx.followVacuumId && stopVacuumFollow(),
-      exitFocusMode(),
-      animateModuleSwitch(() => {
-        ;(ctx.activeModule = targetModule),
-          idleRotationControl.activity(),
-          idleIconVisibilityControl.activity(),
-          idleFocusExitControl.activity(),
-          sceneCacheByKey.clear(),
-          refreshStageUi(),
-          syncMarkers(),
-          reportModuleSwitch('category-switch-applied', previousModule, targetModule)
-      })
+    reportModuleSwitch('category-switch-start', previousModule, targetModule)
+    ctx.followVacuumId && stopVacuumFollow()
+    exitFocusMode()
+    animateModuleSwitch(() => {
+      ;(ctx.activeModule = targetModule),
+        idleRotationControl.activity(),
+        idleIconVisibilityControl.activity(),
+        idleFocusExitControl.activity(),
+        sceneCacheByKey.clear(),
+        refreshStageUi(),
+        syncMarkers(),
+        reportModuleSwitch('category-switch-applied', previousModule, targetModule)
+    })
   }
   const getFocusedEntry = () => findBindingById(ctx.focusedItemId),
     readLightState = (lightEntityId: any) => vector.state(lightEntityId, resolveDeviceState(lightEntityId))
@@ -4336,18 +4360,18 @@ export function mountStage(mountOptions: any) {
       focusScopeElement.contains(document.activeElement) && (activeElement as HTMLElement).blur())
   }
   function syncFocusHidden() {
-    moduleTabsElement.classList.toggle('is-follow-hidden', !!ctx.followVacuumId),
-      (moduleTabsElement.inert = !!(ctx.followVacuumId || ctx.isModuleTabsHidden)),
-      moduleTabsElement.setAttribute('aria-hidden', String(!!(ctx.followVacuumId || ctx.isModuleTabsHidden)))
+    moduleTabsElement.classList.toggle('is-follow-hidden', !!ctx.followVacuumId)
+    moduleTabsElement.inert = !!(ctx.followVacuumId || ctx.isModuleTabsHidden)
+    moduleTabsElement.setAttribute('aria-hidden', String(!!(ctx.followVacuumId || ctx.isModuleTabsHidden)))
     const isFocusHidden =
       ctx.hasPendingStageRefresh || !!(ctx.focusedItemId && ctx.panelDisplayMode && ctx.panelDisplayMode !== 'panel')
     for (const focusTabElement of [navigationLayerElement, floorTabsElement]) {
       const isTabFocusHidden =
         (isFocusHidden || (!!ctx.followVacuumId && focusTabElement === floorTabsElement)) &&
         !(ctx.isNavigationVisible && focusTabElement === navigationLayerElement)
-      focusTabElement.classList.toggle('is-focus-hidden', isTabFocusHidden),
-        (focusTabElement.inert = isTabFocusHidden),
-        focusTabElement.setAttribute('aria-hidden', String(isTabFocusHidden))
+      focusTabElement.classList.toggle('is-focus-hidden', isTabFocusHidden)
+      focusTabElement.inert = isTabFocusHidden
+      focusTabElement.setAttribute('aria-hidden', String(isTabFocusHidden))
     }
   }
   function exitFollowMode() {
@@ -4363,28 +4387,28 @@ export function mountStage(mountOptions: any) {
     const focusVignettePercent = Number.isFinite(ctx.options.focusVignetteStrength)
       ? Math.max(0, Math.min(60, ctx.options.focusVignetteStrength))
       : 14
-    focusVignetteElement.style.setProperty('--i3d-vignette-opacity', String(focusVignettePercent / 100)),
-      (focusVignetteElement.hidden =
-        ctx.isAwaitingFloorViewAdjust || ctx.panelDisplayMode === 'edit' || ctx.panelDisplayMode === 'panel'),
-      focusVignetteElement.classList.toggle(
-        'is-active',
-        focusVignettePercent > 0 && !!ctx.focusedItemId && !!ctx.panelDisplayMode && !focusVignetteElement.hidden,
-      ),
-      (viewHelpElement.hidden =
-        !ctx.isAwaitingFloorViewAdjust && ctx.panelDisplayMode !== 'edit' && !(ctx.isEditing && !ctx.panelDisplayMode)),
-      (viewHelpElement.textContent =
-        ctx.panelDisplayMode === 'edit'
-          ? '围绕当前设备旋转 · 右键拖动平移 · 滚轮缩放。调整完成后保存视角。'
-          : ctx.isEditing && !ctx.isAwaitingFloorViewAdjust
-            ? '拖动空白处旋转 · 右键平移 · 滚轮缩放。临时查看不改变已保存视角。'
-            : '拖动旋转 · 右键平移 · 滚轮缩放。调整完成后固定视角。'),
-      markerLayerElement.classList.toggle(
-        'is-view-editing',
-        ctx.isAwaitingFloorViewAdjust || ctx.panelDisplayMode === 'edit',
-      ),
-      lightPanelSection.classList.toggle('is-preview', ctx.isEditing),
-      refreshStageUi(),
-      syncStageVisibility()
+    focusVignetteElement.style.setProperty('--i3d-vignette-opacity', String(focusVignettePercent / 100))
+    focusVignetteElement.hidden =
+      ctx.isAwaitingFloorViewAdjust || ctx.panelDisplayMode === 'edit' || ctx.panelDisplayMode === 'panel'
+    focusVignetteElement.classList.toggle(
+      'is-active',
+      focusVignettePercent > 0 && !!ctx.focusedItemId && !!ctx.panelDisplayMode && !focusVignetteElement.hidden,
+    )
+    viewHelpElement.hidden =
+      !ctx.isAwaitingFloorViewAdjust && ctx.panelDisplayMode !== 'edit' && !(ctx.isEditing && !ctx.panelDisplayMode)
+    viewHelpElement.textContent =
+      ctx.panelDisplayMode === 'edit'
+        ? '围绕当前设备旋转 · 右键拖动平移 · 滚轮缩放。调整完成后保存视角。'
+        : ctx.isEditing && !ctx.isAwaitingFloorViewAdjust
+          ? '拖动空白处旋转 · 右键平移 · 滚轮缩放。临时查看不改变已保存视角。'
+          : '拖动旋转 · 右键平移 · 滚轮缩放。调整完成后固定视角。'
+    markerLayerElement.classList.toggle(
+      'is-view-editing',
+      ctx.isAwaitingFloorViewAdjust || ctx.panelDisplayMode === 'edit',
+    )
+    lightPanelSection.classList.toggle('is-preview', ctx.isEditing)
+    refreshStageUi()
+    syncStageVisibility()
   }
   function normalizeCameraPose(rawCameraPose: any) {
     if (!rawCameraPose) return rawCameraPose
@@ -4420,7 +4444,7 @@ export function mountStage(mountOptions: any) {
       beginCameraMotion = mountOptions.beginCameraMotion(normalizedCameraPose.mode, normalizedCameraPose, motionOwner)
     motionOwner === 'floor' && mountOptions.setFloorSlideCameras?.(beginCameraMotion, normalizedCameraPose)
     const isReducedMotion = isImmediateMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    ;(ctx.cameraMotionSnapshot = {
+    ctx.cameraMotionSnapshot = {
       from: beginCameraMotion,
       to: structuredClone(normalizedCameraPose),
       inset: ctx.focusInset,
@@ -4435,47 +4459,47 @@ export function mountStage(mountOptions: any) {
       started: performance.now(),
       elapsed: 0,
       done: doneCallback,
-    }),
-      (motionOwner !== 'focus' || isFocused) && exitFollowMode(),
-      syncAvailability(),
-      syncCameraInteraction(),
-      advanceCameraMotion(ctx.cameraMotionSnapshot.started),
-      ctx.cameraMotionSnapshot && (ctx.cameraMotionSnapshot.firstFrame = true),
-      wakeSceneBackground()
+    }
+    ;(motionOwner !== 'focus' || isFocused) && exitFollowMode()
+    syncAvailability()
+    syncCameraInteraction()
+    advanceCameraMotion(ctx.cameraMotionSnapshot.started)
+    ctx.cameraMotionSnapshot && (ctx.cameraMotionSnapshot.firstFrame = true)
+    wakeSceneBackground()
   }
   const idleRotationControl = createIdleRotation({
       returnToBase(returnCallback: any) {
-        ;(ctx.isCameraRotating = true),
-          (ctx.idleRotationCameraPose = structuredClone(
-            ctx.pageBehavior.autoRotate.returnToDefault === true
-              ? normalizeCameraPose(ctx.options.camera || ctx.activeCameraPose || mountOptions.cameraState())
-              : mountOptions.cameraState(true),
-          ))
+        ctx.isCameraRotating = true
+        ctx.idleRotationCameraPose = structuredClone(
+          ctx.pageBehavior.autoRotate.returnToDefault === true
+            ? normalizeCameraPose(ctx.options.camera || ctx.activeCameraPose || mountOptions.cameraState())
+            : mountOptions.cameraState(true),
+        )
         const hasActiveFocus = !!(ctx.focusedItemId || ctx.panelDisplayMode)
-        ;(ctx.focusedItemId = ''),
-          (ctx.panelDisplayMode = ''),
-          (ctx.idleReturnCamera = null),
-          (ctx.hasPendingStageRefresh = false),
-          restoreFocusWithin(lightPanelSection),
-          lightPanelSection.classList.remove('is-open'),
-          lightPanelSection.setAttribute('inert', ''),
-          syncPanelChrome(),
-          hasActiveFocus &&
-            postHostMessage({
-              type: 'focus-state',
-              active: false,
-            }),
-          mountOptions.setOrbitPivot(null),
-          !ctx.cameraMotionSnapshot &&
-          !ctx.focusInset &&
-          isSameCameraPose(mountOptions.cameraState(), ctx.idleRotationCameraPose)
-            ? returnCallback()
-            : startCameraMotion(ctx.idleRotationCameraPose, false, false, returnCallback, 'idle')
+        ctx.focusedItemId = ''
+        ctx.panelDisplayMode = ''
+        ctx.idleReturnCamera = null
+        ctx.hasPendingStageRefresh = false
+        restoreFocusWithin(lightPanelSection)
+        lightPanelSection.classList.remove('is-open')
+        lightPanelSection.setAttribute('inert', '')
+        syncPanelChrome()
+        hasActiveFocus &&
+          postHostMessage({
+            type: 'focus-state',
+            active: false,
+          })
+        mountOptions.setOrbitPivot(null)
+        !ctx.cameraMotionSnapshot &&
+        !ctx.focusInset &&
+        isSameCameraPose(mountOptions.cameraState(), ctx.idleRotationCameraPose)
+          ? returnCallback()
+          : startCameraMotion(ctx.idleRotationCameraPose, false, false, returnCallback, 'idle')
       },
       start() {
-        ;(ctx.isIdleRotationRunning = true),
-          mountOptions.beginCameraMotion(ctx.idleRotationCameraPose.mode),
-          syncCameraInteraction()
+        ctx.isIdleRotationRunning = true
+        mountOptions.beginCameraMotion(ctx.idleRotationCameraPose.mode)
+        syncCameraInteraction()
       },
       rotate(rotationDelta: any) {
         mountOptions.applyCameraPose(mountOptions.orbitCameraPose(ctx.idleRotationCameraPose, rotationDelta))
@@ -4483,32 +4507,33 @@ export function mountStage(mountOptions: any) {
       stop() {
         const isIdleMotionOwned = ctx.cameraMotionSnapshot?.owner === 'idle',
           isIdleRotationStopping = ctx.isIdleRotationRunning
-        ;(ctx.isIdleRotationRunning = false),
-          (ctx.isCameraRotating = false),
-          (ctx.isIdleIconHidden = false),
-          (ctx.idleIconDelayUntilMs = 0),
-          (ctx.cameraQuaternionKey = mountOptions.camera.quaternion?.toArray?.().join(',') || ''),
-          syncStageVisibility(),
-          isIdleMotionOwned && (ctx.cameraMotionSnapshot = null),
-          (isIdleMotionOwned || isIdleRotationStopping) && mountOptions.endCameraMotion(),
-          syncCameraInteraction()
+        ctx.isIdleRotationRunning = false
+        ctx.isCameraRotating = false
+        ctx.isIdleIconHidden = false
+        ctx.idleIconDelayUntilMs = 0
+        ctx.cameraQuaternionKey = mountOptions.camera.quaternion?.toArray?.().join(',') || ''
+        syncStageVisibility()
+        isIdleMotionOwned && (ctx.cameraMotionSnapshot = null)
+        ;(isIdleMotionOwned || isIdleRotationStopping) && mountOptions.endCameraMotion()
+        syncCameraInteraction()
       },
     }),
     idleIconVisibilityControl = createIdleIconVisibility({
       onChange(isIconVisible) {
-        ;(ctx.isUserActive = isIconVisible), syncStageVisibility()
+        ctx.isUserActive = isIconVisible
+        syncStageVisibility()
       },
     }),
     idleFocusExitControl = createIdleFocusExit({
       onExit: () => exitFocusMode(),
     })
   function configureIdleBehaviors() {
-    ;(ctx.pageBehavior = resolvePageBehavior(ctx.options, ctx.activeModule)),
-      idleRotationControl.configure(ctx.pageBehavior.autoRotate),
-      idleIconVisibilityControl.configure(ctx.pageBehavior.idleHideIcons),
-      idleFocusExitControl.configure(ctx.pageBehavior.idleExitFocus),
-      syncCameraInteraction(),
-      ctx.pageBehavior.hideIconsWhileRotating || ((ctx.isIdleIconHidden = false), (ctx.idleIconDelayUntilMs = 0))
+    ctx.pageBehavior = resolvePageBehavior(ctx.options, ctx.activeModule)
+    idleRotationControl.configure(ctx.pageBehavior.autoRotate)
+    idleIconVisibilityControl.configure(ctx.pageBehavior.idleHideIcons)
+    idleFocusExitControl.configure(ctx.pageBehavior.idleExitFocus)
+    syncCameraInteraction()
+    ctx.pageBehavior.hideIconsWhileRotating || ((ctx.isIdleIconHidden = false), (ctx.idleIconDelayUntilMs = 0))
   }
   function syncAvailability() {
     const isIdleRotationAvailable =
@@ -4520,48 +4545,48 @@ export function mountStage(mountOptions: any) {
       !ctx.isRangeEditorOpen &&
       !document.hidden &&
       !ctx.isControlBusy
-    isIdleRotationAvailable || clearActivityState(),
-      idleRotationControl.setAvailable(
-        isIdleRotationAvailable &&
-          !ctx.followVacuumId &&
-          !ctx.focusedItemId &&
-          !ctx.panelDisplayMode &&
-          !(ctx.cameraMotionSnapshot && ctx.cameraMotionSnapshot.owner !== 'idle'),
-      ),
-      idleFocusExitControl.setAvailable(
-        isIdleRotationAvailable &&
-          !!ctx.focusedItemId &&
-          ['runtime', 'panel'].includes(ctx.panelDisplayMode) &&
-          !ctx.cameraMotionSnapshot,
-      ),
-      idleIconVisibilityControl.setAvailable(isIdleRotationAvailable)
+    isIdleRotationAvailable || clearActivityState()
+    idleRotationControl.setAvailable(
+      isIdleRotationAvailable &&
+        !ctx.followVacuumId &&
+        !ctx.focusedItemId &&
+        !ctx.panelDisplayMode &&
+        !(ctx.cameraMotionSnapshot && ctx.cameraMotionSnapshot.owner !== 'idle'),
+    )
+    idleFocusExitControl.setAvailable(
+      isIdleRotationAvailable &&
+        !!ctx.focusedItemId &&
+        ['runtime', 'panel'].includes(ctx.panelDisplayMode) &&
+        !ctx.cameraMotionSnapshot,
+    )
+    idleIconVisibilityControl.setAvailable(isIdleRotationAvailable)
     const isFrameLoopAvailable =
       !ctx.isControlBusy && !document.hidden && (!ctx.hasPresentedOnce || ctx.isPresentedVisible)
-    isFrameLoopAvailable || categoryTransitionDiagnostics.cancel(),
-      ctx.sceneBackground?.setAvailable(isFrameLoopAvailable),
-      screenOutlines.setAvailable(isFrameLoopAvailable),
-      editorSelectionOutlines.setAvailable(isFrameLoopAvailable),
-      document.body?.classList.toggle('is-render-suspended', !isFrameLoopAvailable),
-      (document.hidden || !ctx.isPresentedVisible) && sceneBackgroundController.suspend(),
-      wakeSceneBackground()
+    isFrameLoopAvailable || categoryTransitionDiagnostics.cancel()
+    ctx.sceneBackground?.setAvailable(isFrameLoopAvailable)
+    screenOutlines.setAvailable(isFrameLoopAvailable)
+    editorSelectionOutlines.setAvailable(isFrameLoopAvailable)
+    document.body?.classList.toggle('is-render-suspended', !isFrameLoopAvailable)
+    ;(document.hidden || !ctx.isPresentedVisible) && sceneBackgroundController.suspend()
+    wakeSceneBackground()
   }
   function syncIdleHold() {
     const isIdleHeld = ctx.isPointerHeld || set.size > 0 || lightSyncKeySet.size > 0
-    idleRotationControl.hold(isIdleHeld),
-      idleIconVisibilityControl.hold(isIdleHeld),
-      idleFocusExitControl.hold(isIdleHeld),
-      wakeSceneBackground()
+    idleRotationControl.hold(isIdleHeld)
+    idleIconVisibilityControl.hold(isIdleHeld)
+    idleFocusExitControl.hold(isIdleHeld)
+    wakeSceneBackground()
   }
   function handleActivityInput(inputEvent: any) {
-    ctx.followVacuumId && inputEvent.key === 'Escape' && stopVacuumFollow(),
-      (ctx.furthestFloorOrder = performance.now()),
-      (ctx.hasIdleIconActivity = false),
-      syncStageVisibility(),
-      inputEvent.type === 'pointerdown' && set.add(inputEvent.pointerId),
-      (inputEvent.type === 'pointerup' || inputEvent.type === 'pointercancel') && set.delete(inputEvent.pointerId),
-      inputEvent.type === 'keydown' && lightSyncKeySet.add(inputEvent.code || inputEvent.key),
-      inputEvent.type === 'keyup' && lightSyncKeySet.delete(inputEvent.code || inputEvent.key),
-      syncIdleHold()
+    ctx.followVacuumId && inputEvent.key === 'Escape' && stopVacuumFollow()
+    ctx.furthestFloorOrder = performance.now()
+    ctx.hasIdleIconActivity = false
+    syncStageVisibility()
+    inputEvent.type === 'pointerdown' && set.add(inputEvent.pointerId)
+    ;(inputEvent.type === 'pointerup' || inputEvent.type === 'pointercancel') && set.delete(inputEvent.pointerId)
+    inputEvent.type === 'keydown' && lightSyncKeySet.add(inputEvent.code || inputEvent.key)
+    inputEvent.type === 'keyup' && lightSyncKeySet.delete(inputEvent.code || inputEvent.key)
+    syncIdleHold()
   }
   const activityEventNames = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel', 'keydown', 'keyup']
   for (const activityEventName of activityEventNames)
@@ -4570,7 +4595,10 @@ export function mountStage(mountOptions: any) {
       passive: true,
     })
   function clearActivityState() {
-    set.clear(), lightSyncKeySet.clear(), (ctx.isPointerHeld = false), syncIdleHold()
+    set.clear()
+    lightSyncKeySet.clear()
+    ctx.isPointerHeld = false
+    syncIdleHold()
   }
   window.addEventListener('blur', clearActivityState)
   function handleVisibilityChange() {
@@ -4578,19 +4606,19 @@ export function mountStage(mountOptions: any) {
       ctx.focusExitPointer &&
       releaseFocusExit({
         pointerId: ctx.focusExitPointer.pointerId,
-      }),
-      syncAvailability()
+      })
+    syncAvailability()
   }
   document.addEventListener && document.addEventListener('visibilitychange', handleVisibilityChange)
   restoreViewButton.addEventListener('click', () => {
     ctx.panelDisplayMode || ctx.idleReturnCamera || ctx.cameraMotionSnapshot
       ? exitFocusMode()
       : mountOptions.restoreCamera(normalizeCameraPose(ctx.options.camera || ctx.activeCameraPose))
-  }),
-    powerButton.addEventListener('click', () => {
-      const clickedLightItem = getFocusedEntry()
-      clickedLightItem && sendLightCommand('power', !readLightState(clickedLightItem.entityId).on)
-    })
+  })
+  powerButton.addEventListener('click', () => {
+    const clickedLightItem = getFocusedEntry()
+    clickedLightItem && sendLightCommand('power', !readLightState(clickedLightItem.entityId).on)
+  })
   function stageLightingDeps() {
     return {
       powerButton,
@@ -4640,12 +4668,12 @@ export function mountStage(mountOptions: any) {
       previewToken: previewToken,
       timeout: commandTimeoutHandle,
       next: null as any,
-    }),
-      postHostMessage({
-        type: 'control',
-        requestId: requestId,
-        command: controlCommand,
-      })
+    })
+    postHostMessage({
+      type: 'control',
+      requestId: requestId,
+      command: controlCommand,
+    })
   }
   function enqueueControlCommand(nextCommand: any, nextPreviewToken: any) {
     const existingCommandEntry = [...lightGroupByKey.values()].find(
@@ -4658,27 +4686,27 @@ export function mountStage(mountOptions: any) {
         ...command.data,
       }
       ;('brightness' in nextCommand.data || 'brightness_pct' in nextCommand.data) &&
-        (delete retainedCommandFields.brightness, delete retainedCommandFields.brightness_pct),
-        ['hs_color', 'rgb_color', 'color_temp_kelvin', 'white'].some(
-          (colorFieldName) => colorFieldName in nextCommand.data,
-        ) &&
-          (delete retainedCommandFields.hs_color,
-          delete retainedCommandFields.rgb_color,
-          delete retainedCommandFields.color_temp_kelvin,
-          delete retainedCommandFields.white),
-        (nextCommand = {
-          ...nextCommand,
-          data: {
-            ...retainedCommandFields,
-            ...nextCommand.data,
-          },
-        })
+        (delete retainedCommandFields.brightness, delete retainedCommandFields.brightness_pct)
+      ;['hs_color', 'rgb_color', 'color_temp_kelvin', 'white'].some(
+        (colorFieldName) => colorFieldName in nextCommand.data,
+      ) &&
+        (delete retainedCommandFields.hs_color,
+        delete retainedCommandFields.rgb_color,
+        delete retainedCommandFields.color_temp_kelvin,
+        delete retainedCommandFields.white)
+      nextCommand = {
+        ...nextCommand,
+        data: {
+          ...retainedCommandFields,
+          ...nextCommand.data,
+        },
+      }
     }
-    ;(existingCommandEntry.next = {
+    existingCommandEntry.next = {
       command: nextCommand,
       previewToken: nextPreviewToken,
-    }),
-      vector.hold(nextCommand.entityId, nextPreviewToken)
+    }
+    vector.hold(nextCommand.entityId, nextPreviewToken)
   }
   /** 连接未就绪时拒绝控制：写屏上提示并返回 Error；与「设备不可控」分开（前者是网络状态）。 */
   function refuseDisconnectedControl() {
@@ -4689,7 +4717,8 @@ export function mountStage(mountOptions: any) {
   function settleControlCommand(settledRequestId: any, errorMessage = '', isTimedOut = false) {
     const settledEntry = lightGroupByKey.get(settledRequestId)
     if (!settledEntry) return
-    clearTimeout(settledEntry.timeout), lightGroupByKey.delete(settledRequestId)
+    clearTimeout(settledEntry.timeout)
+    lightGroupByKey.delete(settledRequestId)
     const next = settledEntry.next,
       available =
         next &&
@@ -4707,12 +4736,12 @@ export function mountStage(mountOptions: any) {
         resolveDeviceState(settledEntry.entityId).available
     errorMessage
       ? vector.reject(settledEntry.entityId, settledEntry.previewToken)
-      : vector.acknowledge(settledEntry.entityId, settledEntry.previewToken),
-      available
-        ? dispatchControlCommand(next.command, next.previewToken)
-        : next && vector.reject(settledEntry.entityId, next.previewToken),
-      getFocusedEntry()?.entityId === settledEntry.entityId &&
-        (controlErrorElement.textContent = available ? '' : errorMessage)
+      : vector.acknowledge(settledEntry.entityId, settledEntry.previewToken)
+    available
+      ? dispatchControlCommand(next.command, next.previewToken)
+      : next && vector.reject(settledEntry.entityId, next.previewToken)
+    getFocusedEntry()?.entityId === settledEntry.entityId &&
+      (controlErrorElement.textContent = available ? '' : errorMessage)
     const combinationFeedbackHandled = lightCombinationPanel.feedback(settledEntry.entityId, errorMessage || '')
     combinationFeedbackHandled && updateDevicePanel()
     ctx.isControlBusy || lightCombinationPanel.resume()
@@ -4779,10 +4808,10 @@ export function mountStage(mountOptions: any) {
   function cancelMarkerDrag() {
     ctx.activePointerDrag &&
       ctx.activeModule === 'light' &&
-      Object.assign(findBindingById(ctx.activePointerDrag.id), ctx.activePointerDrag.original),
-      (ctx.activePointerDrag = null),
-      syncCameraInteraction(),
-      renderMarkerPositions(true)
+      Object.assign(findBindingById(ctx.activePointerDrag.id), ctx.activePointerDrag.original)
+    ctx.activePointerDrag = null
+    syncCameraInteraction()
+    renderMarkerPositions(true)
   }
   const getPointerSlop = (slopPointerEvent: any) => (slopPointerEvent.pointerType === 'touch' ? 8 : 5)
   canvasElement.addEventListener(
@@ -4838,27 +4867,27 @@ export function mountStage(mountOptions: any) {
     {
       capture: true,
     },
-  ),
-    canvasElement.addEventListener(
-      'pointermove',
-      (stageMoveEvent: any) => {
-        const pendingFocusExitPointer = ctx.focusExitPointer
-        !pendingFocusExitPointer ||
-          stageMoveEvent.pointerId !== pendingFocusExitPointer.pointerId ||
-          Math.hypot(
-            stageMoveEvent.clientX - pendingFocusExitPointer.x,
-            stageMoveEvent.clientY - pendingFocusExitPointer.y,
-          ) < pendingFocusExitPointer.slop ||
-          ((ctx.focusExitPointer = null),
-          !ctx.cameraMotionSnapshot &&
-            !ctx.panelDisplayMode &&
-            ctx.idleReturnCamera === pendingFocusExitPointer.returnCamera &&
-            ((ctx.idleReturnCamera = null), mountOptions.setOrbitPivot(null), exitFollowMode(), syncAvailability()))
-      },
-      {
-        capture: true,
-      },
-    )
+  )
+  canvasElement.addEventListener(
+    'pointermove',
+    (stageMoveEvent: any) => {
+      const pendingFocusExitPointer = ctx.focusExitPointer
+      !pendingFocusExitPointer ||
+        stageMoveEvent.pointerId !== pendingFocusExitPointer.pointerId ||
+        Math.hypot(
+          stageMoveEvent.clientX - pendingFocusExitPointer.x,
+          stageMoveEvent.clientY - pendingFocusExitPointer.y,
+        ) < pendingFocusExitPointer.slop ||
+        ((ctx.focusExitPointer = null),
+        !ctx.cameraMotionSnapshot &&
+          !ctx.panelDisplayMode &&
+          ctx.idleReturnCamera === pendingFocusExitPointer.returnCamera &&
+          ((ctx.idleReturnCamera = null), mountOptions.setOrbitPivot(null), exitFollowMode(), syncAvailability()))
+    },
+    {
+      capture: true,
+    },
+  )
   const releaseFocusExit = (releasePointerEvent: any) => {
     const releasedFocusExitPointer = ctx.focusExitPointer
     !releasedFocusExitPointer ||
@@ -4875,116 +4904,114 @@ export function mountStage(mountOptions: any) {
     syncCameraInteraction,
     setCameraView: mountOptions.setCameraView,
   })
-  canvasElement.addEventListener('pointerup', releaseFocusExit, { capture: true }),
-    canvasElement.addEventListener('pointercancel', releaseFocusExit, { capture: true }),
-    focusExitListeners.install(),
-    // 单层浏览手势：默认关闭，由控件配置 `viewGesturesEnabled` 打开。只在「非编辑态 + 无面板编辑 + 无照射范围编辑 + 非跟随扫地机」时接管指针，其余情况直接不认领（点击 / 长按路径完全不受影响）。
-    canvasElement.addEventListener('pointerdown', (gestureStartEvent: any) => {
-      ctx.pointerGesture =
-        (gestureStartEvent.button == null || gestureStartEvent.button === 0) && gestureStartEvent.isPrimary !== false
-          ? {
-              x: gestureStartEvent.clientX,
-              y: gestureStartEvent.clientY,
-              id: gestureStartEvent.pointerId,
-              slop: getPointerSlop(gestureStartEvent),
-              moved: false,
-            }
-          : null
-    }),
-    canvasElement.addEventListener('pointermove', (gestureMoveEvent: any) => {
+  canvasElement.addEventListener('pointerup', releaseFocusExit, { capture: true })
+  canvasElement.addEventListener('pointercancel', releaseFocusExit, { capture: true })
+  focusExitListeners.install()
+  // 单层浏览手势：默认关闭，由控件配置 `viewGesturesEnabled` 打开。只在「非编辑态 + 无面板编辑 + 无照射范围编辑 + 非跟随扫地机」时接管指针，其余情况直接不认领（点击 / 长按路径完全不受影响）。
+  canvasElement.addEventListener('pointerdown', (gestureStartEvent: any) => {
+    ctx.pointerGesture =
+      (gestureStartEvent.button == null || gestureStartEvent.button === 0) && gestureStartEvent.isPrimary !== false
+        ? {
+            x: gestureStartEvent.clientX,
+            y: gestureStartEvent.clientY,
+            id: gestureStartEvent.pointerId,
+            slop: getPointerSlop(gestureStartEvent),
+            moved: false,
+          }
+        : null
+  })
+  canvasElement.addEventListener('pointermove', (gestureMoveEvent: any) => {
+    ctx.pointerGesture &&
+      (gestureMoveEvent.pointerId !== ctx.pointerGesture.id ||
+        Math.hypot(gestureMoveEvent.clientX - ctx.pointerGesture.x, gestureMoveEvent.clientY - ctx.pointerGesture.y) >=
+          ctx.pointerGesture.slop) &&
+      (ctx.pointerGesture.moved = true),
+      ctx.pointerGesture?.moved &&
+        !ctx.isRangeEditorOpen &&
+        sceneBackgroundController.interact(gestureMoveEvent, undefined)
+  })
+  canvasElement.addEventListener(
+    'wheel',
+    (stageWheelEvent: any) => {
+      ctx.isRangeEditorOpen || sceneBackgroundController.interact(stageWheelEvent, undefined)
+    },
+    {
+      passive: true,
+    },
+  )
+  canvasElement.addEventListener('pointercancel', () => {
+    ctx.pointerGesture = null
+  })
+  canvasElement.addEventListener('pointerup', (stageUpEvent: any) => {
+    const isTap =
       ctx.pointerGesture &&
-        (gestureMoveEvent.pointerId !== ctx.pointerGesture.id ||
-          Math.hypot(
-            gestureMoveEvent.clientX - ctx.pointerGesture.x,
-            gestureMoveEvent.clientY - ctx.pointerGesture.y,
-          ) >= ctx.pointerGesture.slop) &&
-        (ctx.pointerGesture.moved = true),
-        ctx.pointerGesture?.moved &&
-          !ctx.isRangeEditorOpen &&
-          sceneBackgroundController.interact(gestureMoveEvent, undefined)
-    }),
-    canvasElement.addEventListener(
-      'wheel',
-      (stageWheelEvent: any) => {
-        ctx.isRangeEditorOpen || sceneBackgroundController.interact(stageWheelEvent, undefined)
-      },
-      {
-        passive: true,
-      },
-    ),
-    canvasElement.addEventListener('pointercancel', () => {
-      ctx.pointerGesture = null
-    }),
-    canvasElement.addEventListener('pointerup', (stageUpEvent: any) => {
-      const isTap =
-        ctx.pointerGesture &&
-        !ctx.pointerGesture.moved &&
-        ctx.pointerGesture.id === stageUpEvent.pointerId &&
-        Math.hypot(stageUpEvent.clientX - ctx.pointerGesture.x, stageUpEvent.clientY - ctx.pointerGesture.y) <
-          ctx.pointerGesture.slop
-      if (((ctx.pointerGesture = null), !isTap || ctx.followVacuumId || ctx.panelDisplayMode === 'edit')) return
-      if (ctx.panelDisplayMode && ctx.panelDisplayMode !== 'panel' && !ctx.isEditing) {
-        exitFocusMode()
+      !ctx.pointerGesture.moved &&
+      ctx.pointerGesture.id === stageUpEvent.pointerId &&
+      Math.hypot(stageUpEvent.clientX - ctx.pointerGesture.x, stageUpEvent.clientY - ctx.pointerGesture.y) <
+        ctx.pointerGesture.slop
+    if (((ctx.pointerGesture = null), !isTap || ctx.followVacuumId || ctx.panelDisplayMode === 'edit')) return
+    if (ctx.panelDisplayMode && ctx.panelDisplayMode !== 'panel' && !ctx.isEditing) {
+      exitFocusMode()
+      return
+    }
+    if (!ctx.isEditing && isOverviewOrAllFloors()) return
+    const isScenePickable =
+      !ctx.cameraMotionSnapshot ||
+      (ctx.cameraMotionSnapshot.owner === 'focus' &&
+        !ctx.cameraMotionSnapshot.focused &&
+        !ctx.focusedItemId &&
+        !ctx.panelDisplayMode)
+    if (
+      ctx.activeModule === 'security' &&
+      !ctx.isEditing &&
+      !ctx.isAwaitingFloorViewAdjust &&
+      ctx.isControlReady &&
+      isScenePickable
+    ) {
+      const pick = presenceScene.pick(
+        stageUpEvent.clientX,
+        stageUpEvent.clientY,
+        mountOptions.camera,
+        canvasElement,
+        ctx.options.security?.presenceSensors || [],
+        ctx.mediaViewportSize,
+      )
+      if (pick) {
+        focusMarkerById('presence:' + pick)
         return
       }
-      if (!ctx.isEditing && isOverviewOrAllFloors()) return
-      const isScenePickable =
-        !ctx.cameraMotionSnapshot ||
-        (ctx.cameraMotionSnapshot.owner === 'focus' &&
-          !ctx.cameraMotionSnapshot.focused &&
-          !ctx.focusedItemId &&
-          !ctx.panelDisplayMode)
-      if (
-        ctx.activeModule === 'security' &&
-        !ctx.isEditing &&
-        !ctx.isAwaitingFloorViewAdjust &&
-        ctx.isControlReady &&
-        isScenePickable
-      ) {
-        const pick = presenceScene.pick(
+    }
+    if (
+      !isOverviewOrAllFloors() &&
+      ctx.activeModule !== 'light' &&
+      !ctx.isAwaitingFloorViewAdjust &&
+      isScenePickable &&
+      (ctx.isEditing || ctx.isControlReady)
+    ) {
+      const pickedEnvironmentModel = mountOptions.pickEnvironmentModel?.(
           stageUpEvent.clientX,
           stageUpEvent.clientY,
-          mountOptions.camera,
-          canvasElement,
-          ctx.options.security?.presenceSensors || [],
-          ctx.mediaViewportSize,
-        )
-        if (pick) {
-          focusMarkerById('presence:' + pick)
-          return
-        }
-      }
-      if (
-        !isOverviewOrAllFloors() &&
-        ctx.activeModule !== 'light' &&
-        !ctx.isAwaitingFloorViewAdjust &&
-        isScenePickable &&
-        (ctx.isEditing || ctx.isControlReady)
-      ) {
-        const pickedEnvironmentModel = mountOptions.pickEnvironmentModel?.(
-            stageUpEvent.clientX,
-            stageUpEvent.clientY,
-            expandGroupMembers(currentModuleBindings()),
-            (stageUpEvent.pointerType === 'touch' ? 10 : 5) * Math.min(ctx.value?.x || 1, ctx.value?.y || 1),
+          expandGroupMembers(currentModuleBindings()),
+          (stageUpEvent.pointerType === 'touch' ? 10 : 5) * Math.min(ctx.value?.x || 1, ctx.value?.y || 1),
+        ),
+        matchedMarkerItem =
+          pickedEnvironmentModel &&
+          expandGroupMembers(currentModuleBindings()).find(
+            (matchedMarkerFilterItem: any) =>
+              matchedMarkerFilterItem.floorId === pickedEnvironmentModel.floorId &&
+              matchedMarkerFilterItem.modelId === pickedEnvironmentModel.modelId,
           ),
-          matchedMarkerItem =
-            pickedEnvironmentModel &&
-            expandGroupMembers(currentModuleBindings()).find(
-              (matchedMarkerFilterItem: any) =>
-                matchedMarkerFilterItem.floorId === pickedEnvironmentModel.floorId &&
-                matchedMarkerFilterItem.modelId === pickedEnvironmentModel.modelId,
-            ),
-          pickedMarkerEntry = matchedMarkerItem && findBindingById(matchedMarkerItem.entryId || matchedMarkerItem.id)
-        if (pickedMarkerEntry) {
-          activateMarker(pickedMarkerEntry.id)
-          return
-        }
+        pickedMarkerEntry = matchedMarkerItem && findBindingById(matchedMarkerItem.entryId || matchedMarkerItem.id)
+      if (pickedMarkerEntry) {
+        activateMarker(pickedMarkerEntry.id)
+        return
       }
-      exitFocusMode()
-    }),
-    window.addEventListener('keydown', (stageKeydownEvent) => {
-      stageKeydownEvent.key === 'Escape' && exitFocusMode()
-    })
+    }
+    exitFocusMode()
+  })
+  window.addEventListener('keydown', (stageKeydownEvent) => {
+    stageKeydownEvent.key === 'Escape' && exitFocusMode()
+  })
   // 具名句柄：上面这条是 mountStage 里唯一没有卸载路径的 window 监听。
   const handleStageEscapeKeydown = (keydownEvent: KeyboardEvent) => {
     keydownEvent.key === 'Escape' && exitFocusMode()
@@ -5511,10 +5538,10 @@ export function mountStage(mountOptions: any) {
     cameraChangeUnsubscribe = mountOptions.onCameraChange?.(() => {
       const cameraChanged = screenOutlines.cameraChanged()
       // 地面四边形跟相机走，否则水花会飘离地板
-      weatherGround.sync(),
-        renderMarkerPositions(),
-        layoutPresenceHitBoxes(),
-        (cameraChanged || ctx.pageBehavior.hideIconsWhileRotating === true) && wakeSceneBackground()
+      weatherGround.sync()
+      renderMarkerPositions()
+      layoutPresenceHitBoxes()
+      ;(cameraChanged || ctx.pageBehavior.hideIconsWhileRotating === true) && wakeSceneBackground()
     })
   cameraChangeUnsubscribe || controls.addEventListener('change', renderMarkerPositions)
   viewGestureHandle = installStageViewGestures({
@@ -5545,10 +5572,10 @@ export function mountStage(mountOptions: any) {
     weatherGround.sync()
     syncLayoutMetrics()
   })
-  resizeObserver.observe(element),
-    resizeObserver.observe(lightPanelSection),
-    resizeObserver.observe(navigationLayerElement),
-    resizeObserver.observe(floorTabsElement)
+  resizeObserver.observe(element)
+  resizeObserver.observe(lightPanelSection)
+  resizeObserver.observe(navigationLayerElement)
+  resizeObserver.observe(floorTabsElement)
   const sceneSync = mountOptions.readSceneUpdate
     ? startSceneSync({
         eligible: () =>
@@ -5579,32 +5606,32 @@ export function mountStage(mountOptions: any) {
         apply: adoptSceneUpdate,
       })
     : () => {}
-  ;(ctx.sceneBackground = mountOptions.createFrameLoop({
+  ctx.sceneBackground = mountOptions.createFrameLoop({
     // 舞台帧循环按推进间隔对齐截止时间，短帧不再被 setTimeout 抖动顶到下一帧。
     alignDeadlines: true,
     step: (frameStepTimestamp: any) =>
       mountOptions.profileFrameWork
         ? mountOptions.profileFrameWork('stage-updates', () => renderStageFrame(frameStepTimestamp))
         : renderStageFrame(frameStepTimestamp),
-  })),
-    // 共享 IntersectionObserver：舞台离屏时给根节点挂 `data-hos-offscreen`，CSS 暂停子树内无限动画。
-    (() => {
-      if (typeof IntersectionObserver !== 'function') return
-      const offscreenObserver = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            const targetElement = entry.target as HTMLElement
-            if (entry.isIntersecting) targetElement.removeAttribute('data-hos-offscreen')
-            else targetElement.setAttribute('data-hos-offscreen', '1')
-          }
-        },
-        { threshold: 0 },
-      )
-      offscreenObserver.observe(element)
-      if (markerLayerElement instanceof Element) offscreenObserver.observe(markerLayerElement)
-      stageOffscreenObserver = offscreenObserver
-    })(),
-    syncAvailability()
+  })
+  // 共享 IntersectionObserver：舞台离屏时给根节点挂 `data-hos-offscreen`，CSS 暂停子树内无限动画。
+  ;(() => {
+    if (typeof IntersectionObserver !== 'function') return
+    const offscreenObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const targetElement = entry.target as HTMLElement
+          if (entry.isIntersecting) targetElement.removeAttribute('data-hos-offscreen')
+          else targetElement.setAttribute('data-hos-offscreen', '1')
+        }
+      },
+      { threshold: 0 },
+    )
+    offscreenObserver.observe(element)
+    if (markerLayerElement instanceof Element) offscreenObserver.observe(markerLayerElement)
+    stageOffscreenObserver = offscreenObserver
+  })()
+  syncAvailability()
   let stageDisposed = false
   const disposeStageResources = () => {
     if (stageDisposed) return
@@ -5614,42 +5641,42 @@ export function mountStage(mountOptions: any) {
     historyScopeAbortController = null
     stageOffscreenObserver?.disconnect()
     stageOffscreenObserver = null
-    releaseCategoryDiagnostics(),
-      stateUpdatePlanner.invalidate(),
-      stageModelIndex.invalidate(),
-      animationVisibility.invalidate(),
-      lockMotion.dispose(),
-      mountOptions.setLockMoving?.(false),
-      windowMotion.dispose(),
-      mountOptions.setWindowMoving?.(false),
-      lockPanel.dispose(),
-      securityAlarmOverlay.dispose(),
-      sceneBackgroundController.dispose(),
-      mountOptions.setBackgroundTheme?.(null),
-      ctx.moduleTabsAnimation?.cancel(),
-      (ctx.moduleTabsAnimation = null),
-      cancelGhostAnimation(),
-      document.removeEventListener('visibilitychange', syncVacuumMap),
-      window.removeEventListener('message', handleHostMessage),
-      vacuumMaps.dispose(),
-      vacuumMotion.dispose(),
-      roborockPoller.dispose(),
-      presenceScene.dispose(),
-      presenceWaves.dispose(),
-      ctx.followVacuumId && stopVacuumFollow(false)
+    releaseCategoryDiagnostics()
+    stateUpdatePlanner.invalidate()
+    stageModelIndex.invalidate()
+    animationVisibility.invalidate()
+    lockMotion.dispose()
+    mountOptions.setLockMoving?.(false)
+    windowMotion.dispose()
+    mountOptions.setWindowMoving?.(false)
+    lockPanel.dispose()
+    securityAlarmOverlay.dispose()
+    sceneBackgroundController.dispose()
+    mountOptions.setBackgroundTheme?.(null)
+    ctx.moduleTabsAnimation?.cancel()
+    ctx.moduleTabsAnimation = null
+    cancelGhostAnimation()
+    document.removeEventListener('visibilitychange', syncVacuumMap)
+    window.removeEventListener('message', handleHostMessage)
+    vacuumMaps.dispose()
+    vacuumMotion.dispose()
+    roborockPoller.dispose()
+    presenceScene.dispose()
+    presenceWaves.dispose()
+    ctx.followVacuumId && stopVacuumFollow(false)
     for (const roomTimeoutHandleRef of vacuumOverlayByKey.values()) clearTimeout(roomTimeoutHandleRef)
-    vacuumOverlayByKey.clear(),
-      (ctx.canEditLightRange = false),
-      ctx.rangeEditorHandle?.dispose(),
-      mountOptions.setCurtainSync?.(null),
-      mountOptions.setTelevisionSync?.(null),
-      mountOptions.setStartupDeviceSync?.(null),
-      coverPanel.dispose(),
-      coverGroupPanel.dispose(),
-      curtainMotion.dispose(),
-      coverFeedback.clear(),
-      dreamTiltFeedback.clear(),
-      tiltPreviewByCoverKey.clear()
+    vacuumOverlayByKey.clear()
+    ctx.canEditLightRange = false
+    ctx.rangeEditorHandle?.dispose()
+    mountOptions.setCurtainSync?.(null)
+    mountOptions.setTelevisionSync?.(null)
+    mountOptions.setStartupDeviceSync?.(null)
+    coverPanel.dispose()
+    coverGroupPanel.dispose()
+    curtainMotion.dispose()
+    coverFeedback.clear()
+    dreamTiltFeedback.clear()
+    tiltPreviewByCoverKey.clear()
     for (const pendingControlRequestId of mediaControlRequestsByRequestId.keys())
       settleMediaRequest(pendingControlRequestId, '页面已关闭。')
     for (const pendingSceneRequestId of coverControlRequestsByRequestId.keys())
@@ -5705,28 +5732,28 @@ export function mountStage(mountOptions: any) {
     ])
     for (const pendingSyncRequestId of pendingControlRequestsByRequestId.keys())
       settleClimateRequest(pendingSyncRequestId, '页面已关闭。')
-    mountOptions.finishFloorTransition?.(),
-      (ctx.isControlBusy = true),
-      idleRotationControl.dispose(),
-      idleIconVisibilityControl.dispose(),
-      idleFocusExitControl.dispose(),
-      (ctx.cameraMotionSnapshot = null),
-      postHostMessage({
-        type: 'focus-state',
-        active: false,
-      })
+    mountOptions.finishFloorTransition?.()
+    ctx.isControlBusy = true
+    idleRotationControl.dispose()
+    idleIconVisibilityControl.dispose()
+    idleFocusExitControl.dispose()
+    ctx.cameraMotionSnapshot = null
+    postHostMessage({
+      type: 'focus-state',
+      active: false,
+    })
     for (const activityEventNameRef of activityEventNames)
       window.removeEventListener(activityEventNameRef, handleActivityInput, true)
-    window.removeEventListener('blur', clearActivityState),
-      window.removeEventListener('keydown', handleStageEscapeKeydown),
-      focusExitListeners.uninstall(),
-      document.removeEventListener?.('visibilitychange', handleVisibilityChange),
-      ctx.sceneBackground.dispose(),
-      cameraChangeUnsubscribe?.(),
-      cameraChangeUnsubscribe || controls.removeEventListener('change', renderMarkerPositions),
-      resizeObserver.disconnect(),
-      lightGroupByKey.forEach((pendingCommandEntry) => clearTimeout(pendingCommandEntry.timeout)),
-      lightGroupByKey.clear()
+    window.removeEventListener('blur', clearActivityState)
+    window.removeEventListener('keydown', handleStageEscapeKeydown)
+    focusExitListeners.uninstall()
+    document.removeEventListener?.('visibilitychange', handleVisibilityChange)
+    ctx.sceneBackground.dispose()
+    cameraChangeUnsubscribe?.()
+    cameraChangeUnsubscribe || controls.removeEventListener('change', renderMarkerPositions)
+    resizeObserver.disconnect()
+    lightGroupByKey.forEach((pendingCommandEntry) => clearTimeout(pendingCommandEntry.timeout))
+    lightGroupByKey.clear()
     try {
       mountOptions.dispose?.()
     } catch {

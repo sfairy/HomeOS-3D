@@ -223,7 +223,7 @@ def _safety_regressions() -> None:
         EewDedupeState,
         EewRawMessage,
     )
-    from homeos.backend.src.platform.core.http.embed_proxy_util import (
+    from homeos.backend.src.domains.system.embed_proxy_util import (
         host_is_ip_literal,
         resolves_to_local_machine,
     )

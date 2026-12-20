@@ -430,16 +430,6 @@ export async function uploadPreparedMaterial(
   return item
 }
 
-/** 上传用户材质：先压缩，再以八位字节流发送。 */
-export async function uploadMaterialImage(
-  file: File,
-  target: MaterialTarget,
-  signal?: AbortSignal,
-): Promise<MaterialLibraryItem> {
-  const body = await prepareMaterialUploadFile(file, target, signal)
-  return uploadPreparedMaterial(body, file.name, target, signal)
-}
-
 /** 删除用户上传的材质（仍被主题引用时服务端返回 409 `MATERIAL_IN_USE`）。 */
 export async function deleteUploadedMaterial(materialId: string, signal?: AbortSignal): Promise<void> {
   await requestMaterialLibrary(`/materials/user/${encodeURIComponent(materialId.slice(4))}`, {

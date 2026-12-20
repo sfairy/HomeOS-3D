@@ -339,50 +339,6 @@ function matchesDomainOnly(entityId: string, prefix: string): boolean {
   return getEntityDomain(entityId) === prefix
 }
 
-/**
- * 按用户权限批量过滤实体列表。
- *
- * @param entities 实体数组，元素至少包含 entity_id 字段
- * @param user     JWT 用户对象
- * @returns 过滤后的实体数组（不修改原数组）
- *
- * 无限制直接返回；限制 >4 时预构建 domainSet/exactSet/prefixSet 三组索引一次过滤；否则退化为逐个 isEntityAllowed。
- */
-export function filterEntitiesByAccess<T extends { entity_id: string }>(entities: T[], user?: JwtUserLike | null): T[] {
-  const restrictions = resolveEntityRestrictions(user)
-  if (restrictions === null) return entities
-
-  if (restrictions.length > 4) {
-    // 预构建索引以避免 O(n*m) 的重复字符串解析
-    const domainSet = new Set<string>()
-    const exactSet = new Set<string>()
-    const prefixSet = new Set<string>()
-    for (const r of restrictions) {
-      if (r.includes('.')) {
-        // 含 "." 的限制项：可能是完整 entity_id 或以 "." 结尾表示前缀。
-        // 仅按精确/前缀匹配，绝不能据此放行整个 domain，否则 >4 条限制会越权放行所有 light.* 等。
-        // Logic fix: 仅当以 "." 结尾时才加入前缀集合，否则 "light.living" 会误匹配 "light.living_room"。
-        exactSet.add(r)
-        if (r.endsWith('.')) prefixSet.add(r)
-      } else {
-        // 不含 "." 的限制项：仅按 domain 精确匹配
-        domainSet.add(r)
-      }
-    }
-    return entities.filter((e) => {
-      if (exactSet.has(e.entity_id)) return true
-      const d = getEntityDomain(e.entity_id)
-      if (domainSet.has(d)) return true
-      for (const p of prefixSet) {
-        if (e.entity_id.startsWith(p)) return true
-      }
-      return false
-    })
-  }
-
-  return entities.filter((e) => isEntityAllowed(e.entity_id, restrictions))
-}
-
 /* ------------------------------------------------------------------
  * references
  * ------------------------------------------------------------------ */

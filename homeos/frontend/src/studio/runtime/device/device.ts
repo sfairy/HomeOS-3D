@@ -1,5 +1,22 @@
 import { drawCoveredScreenImage, screenUploadSource } from '@/studio/shared/display-image-source'
-import { createPurifierExtras } from '../climate/climate'
+import { createPurifierExtras } from '../climate/climate-extras'
+export {
+  DEVICE_STATUS_NORMAL_COLOR,
+  deviceStatusChoices,
+  haNumber,
+  attributesOf,
+  featureFlags,
+  stringOptions,
+  brightnessModes,
+  extraContextChanged,
+  fanCapabilities,
+} from './device-primitives'
+import {
+  DEVICE_STATUS_NORMAL_COLOR,
+  deviceStatusChoices,
+  type EntityDescriptor,
+  stateLabels,
+} from './device-primitives'
 import { carState } from '../vehicle/vehicle'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
 import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
@@ -24,7 +41,8 @@ const sceneModelKey = (binding: any) => JSON.stringify([binding.floorId, binding
 
 /** 关机画面：纯黑，避免屏幕材质透出场景。 */
 function paintOffScreen(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D) {
-  ;(context.fillStyle = '#050609'), context.fillRect(0, 0, canvas.width, canvas.height)
+  context.fillStyle = '#050609'
+  context.fillRect(0, 0, canvas.width, canvas.height)
 }
 
 type ComputerScreensController = {
@@ -56,11 +74,12 @@ export function createComputerScreens({
 
   /** 清掉加载中的图片与计时器（重试前统一收口）。 */
   function cancelImageLoad(screenRecord: any) {
-    clearTimeout(screenRecord.retry), clearTimeout(screenRecord.timeout)
+    clearTimeout(screenRecord.retry)
+    clearTimeout(screenRecord.timeout)
     screenRecord.retry = screenRecord.timeout = null
     const pendingImage = screenRecord.loading
-    ;(screenRecord.loading = null),
-      pendingImage && ((pendingImage.onload = pendingImage.onerror = null), pendingImage.removeAttribute?.('src'))
+    screenRecord.loading = null
+    pendingImage && ((pendingImage.onload = pendingImage.onerror = null), pendingImage.removeAttribute?.('src'))
   }
 
   function loadScreenImage(screenRecord: any) {
@@ -91,22 +110,21 @@ export function createComputerScreens({
         redrawScreen(screenRecord),
         (screenRecord.retry = setTimeout(
           () => {
-            ;(screenRecord.retry = null), loadScreenImage(screenRecord)
+            screenRecord.retry = null
+            loadScreenImage(screenRecord)
           },
           Math.min(MAX_RETRY_DELAY_MS, 1000 * 2 ** Math.min(screenRecord.failures - 1, 9)),
         )),
         screenRecord.retry?.['unref']?.())
     }
-    ;(loadingImage.onerror = handleFailure),
-      (screenRecord.timeout = setTimeout(handleFailure, LOAD_TIMEOUT_MS)),
-      screenRecord.timeout?.['unref']?.(),
-      // 电脑屏自定义图片与电视一致按 cover 铺满，宁可裁边也不留黑边；纹理只要静帧。
-      (loadingImage.src = screenUploadSource(
-        screenRecord.source,
-        screenRecord.canvas.width,
-        screenRecord.canvas.height,
-        { fit: 'cover', still: true },
-      ))
+    loadingImage.onerror = handleFailure
+    screenRecord.timeout = setTimeout(handleFailure, LOAD_TIMEOUT_MS)
+    screenRecord.timeout?.['unref']?.()
+    // 电脑屏自定义图片与电视一致按 cover 铺满，宁可裁边也不留黑边；纹理只要静帧。
+    loadingImage.src = screenUploadSource(screenRecord.source, screenRecord.canvas.width, screenRecord.canvas.height, {
+      fit: 'cover',
+      still: true,
+    })
   }
 
   /** 在线/可见性变化后重新调度所有屏幕的加载队列。 */
@@ -121,11 +139,12 @@ export function createComputerScreens({
     refreshLoadQueue()
   }
   const handleOffline = () => {
-    ;(isOffline = true), refreshLoadQueue()
+    isOffline = true
+    refreshLoadQueue()
   }
-  ownerWindow?.addEventListener?.('online', handleOnline),
-    ownerWindow?.addEventListener?.('offline', handleOffline),
-    ownerDocument?.addEventListener?.('visibilitychange', refreshLoadQueue)
+  ownerWindow?.addEventListener?.('online', handleOnline)
+  ownerWindow?.addEventListener?.('offline', handleOffline)
+  ownerDocument?.addEventListener?.('visibilitychange', refreshLoadQueue)
 
   /** 重绘屏幕贴图：黑底 + 满屏铺满的屏幕图。 */
   function redrawScreen(screenRecord: any) {
@@ -135,7 +154,8 @@ export function createComputerScreens({
     if (screenRecord.on && screenRecord.image) {
       drawCoveredScreenImage(context, screenRecord.image, canvas.width, canvas.height)
     }
-    ;(screenRecord.texture.needsUpdate = true), requestFrame([screenRecord.floorId])
+    screenRecord.texture.needsUpdate = true
+    requestFrame([screenRecord.floorId])
   }
 
   function disposeScreenRecord(screenKey: string, screenRecord: any) {
@@ -184,11 +204,13 @@ export function createComputerScreens({
         liveKeySet.add(bindingKey)
         let screenRecord = screensByKey.get(bindingKey)
         if (screenRecord && screenRecord.screen !== screenMesh) {
-          disposeScreenRecord(bindingKey, screenRecord), (screenRecord = null)
+          disposeScreenRecord(bindingKey, screenRecord)
+          screenRecord = null
         }
         if (!screenRecord) {
           const canvas = document.createElement('canvas')
-          ;(canvas.width = SCREEN_CANVAS_WIDTH), (canvas.height = SCREEN_CANVAS_HEIGHT)
+          canvas.width = SCREEN_CANVAS_WIDTH
+          canvas.height = SCREEN_CANVAS_HEIGHT
           const context = canvas.getContext('2d')
           if (!context) continue
           const texture = new THREE.CanvasTexture(canvas)
@@ -201,7 +223,7 @@ export function createComputerScreens({
               polygonOffsetUnits: -2,
             }),
             originalMaterial = screenMesh.material
-          ;(screenRecord = {
+          screenRecord = {
             floorId: binding.floorId,
             screen: screenMesh,
             original: originalMaterial,
@@ -218,22 +240,22 @@ export function createComputerScreens({
             failures: 0,
             signature: '',
             removed: false,
-          }),
-            (screenMesh.material = screenRecord.material),
-            screensByKey.set(bindingKey, screenRecord)
+          }
+          screenMesh.material = screenRecord.material
+          screensByKey.set(bindingKey, screenRecord)
         }
         const power = computerPower(binding, states),
           screenSource = power.on ? computerScreenImage(binding) : '',
           screenSignature = JSON.stringify([power.on, power.available, screenSource])
-        ;(screenRecord.on = power.on),
-          screenRecord.source !== screenSource &&
-            (cancelImageLoad(screenRecord),
-            (screenRecord.source = screenSource),
-            (screenRecord.image = null),
-            (screenRecord.failures = 0)),
-          loadScreenImage(screenRecord),
-          screenRecord.signature !== screenSignature &&
-            ((screenRecord.signature = screenSignature), redrawScreen(screenRecord))
+        screenRecord.on = power.on
+        screenRecord.source !== screenSource &&
+          (cancelImageLoad(screenRecord),
+          (screenRecord.source = screenSource),
+          (screenRecord.image = null),
+          (screenRecord.failures = 0))
+        loadScreenImage(screenRecord)
+        screenRecord.signature !== screenSignature &&
+          ((screenRecord.signature = screenSignature), redrawScreen(screenRecord))
       }
       for (const [staleKey, staleRecord] of screensByKey)
         liveKeySet.has(staleKey) || disposeScreenRecord(staleKey, staleRecord)
@@ -246,12 +268,14 @@ export function createComputerScreens({
       }
     },
     dispose() {
-      ;(isDisposed = true),
-        ownerWindow?.removeEventListener?.('online', handleOnline),
-        ownerWindow?.removeEventListener?.('offline', handleOffline),
-        ownerDocument?.removeEventListener?.('visibilitychange', refreshLoadQueue)
+      isDisposed = true
+      ownerWindow?.removeEventListener?.('online', handleOnline)
+      ownerWindow?.removeEventListener?.('offline', handleOffline)
+      ownerDocument?.removeEventListener?.('visibilitychange', refreshLoadQueue)
       for (const [screenKey, screenRecord] of screensByKey) disposeScreenRecord(screenKey, screenRecord)
-      screensByKey.clear(), modelsByKey.clear(), (rootObject = null)
+      screensByKey.clear()
+      modelsByKey.clear()
+      rootObject = null
     },
   }
 }
@@ -334,18 +358,19 @@ function computerPower(device: any, states: any = {}, requestedOn?: boolean): Om
 const POWER_RESPONSE_TIMEOUT_MS = 14_000
 export function createDevicePanel({ onControl: onControl, onLayout: onLayout = () => {} }: any) {
   const rootElement = document.createElement('div')
-  ;(rootElement.className = 'i3d-climate-panel i3d-nas-panel i3d-device-panel'), (rootElement.hidden = true)
+  rootElement.className = 'i3d-climate-panel i3d-nas-panel i3d-device-panel'
+  rootElement.hidden = true
   const titleElement = document.createElement('h3'),
     statusElement = document.createElement('p'),
     extraGridElement = document.createElement('div'),
     hintElement = document.createElement('p'),
     badgeElement = document.createElement('p'),
     powerButton = document.createElement('button')
-  ;(extraGridElement.className = 'i3d-climate-groups i3d-extra-grid'),
-    (hintElement.textContent = '请在设备配置中选择弹窗内容。'),
-    (powerButton.className = 'i3d-device-power'),
-    (powerButton.type = 'button'),
-    (powerButton.hidden = true)
+  extraGridElement.className = 'i3d-climate-groups i3d-extra-grid'
+  hintElement.textContent = '请在设备配置中选择弹窗内容。'
+  powerButton.className = 'i3d-device-power'
+  powerButton.type = 'button'
+  powerButton.hidden = true
   let powerSignature = '',
     isDisposed = false,
     lastItem: any = null,
@@ -355,24 +380,26 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
     isSharedSwitch = (entityId: any) =>
       lastItem?.item?.deviceKind === 'computer' && entityId === lastItem.item.powerEntityId
   const extraErrorElement = document.createElement('p')
-  ;(extraErrorElement.className = 'i3d-extra-error'), extraErrorElement.setAttribute('role', 'status')
+  extraErrorElement.className = 'i3d-extra-error'
+  extraErrorElement.setAttribute('role', 'status')
   const headingElement = domElement(document, 'div', 'i3d-climate-heading i3d-nas-heading i3d-popup-heading')
   const headingTextElement = document.createElement('div')
   const deviceVisual = createStageDeviceVisual({
     kind: 'generic',
     onActivate: undefined,
   })
-  ;(headingTextElement.className = 'i3d-climate-heading-text i3d-popup-heading-text'),
-    (badgeElement.hidden = true),
-    headingTextElement.append(titleElement, statusElement),
-    headingElement.append(headingTextElement, badgeElement, powerButton, deviceVisual.root)
+  headingTextElement.className = 'i3d-climate-heading-text i3d-popup-heading-text'
+  badgeElement.hidden = true
+  headingTextElement.append(titleElement, statusElement)
+  headingElement.append(headingTextElement, badgeElement, powerButton, deviceVisual.root)
   // 游戏机主屏：封面 / 账号 / 唤醒休眠 / 选源，只有主机类设备才显示。
   const gameMainElement = document.createElement('div')
-  ;(gameMainElement.className = 'i3d-game-main'), (gameMainElement.hidden = true)
+  gameMainElement.className = 'i3d-game-main'
+  gameMainElement.hidden = true
   const bodyElement = document.createElement('div')
-  ;(bodyElement.className = 'i3d-popup-body'),
-    bodyElement.append(gameMainElement, extraGridElement, hintElement),
-    rootElement.append(headingElement, bodyElement)
+  bodyElement.className = 'i3d-popup-body'
+  bodyElement.append(gameMainElement, extraGridElement, hintElement)
+  rootElement.append(headingElement, bodyElement)
   // 电源键失败/超时提示统一走弹窗反馈聚合区（`device-panel.js`）。
   const feedbackSlot = createPopupFeedback({ element: rootElement }),
     releaseExtraError = feedbackSlot.attach(extraErrorElement, {
@@ -529,16 +556,16 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
       refreshPower()
       // 游戏机：惰性建主屏（只为主机类设备付这份开销），状态行改用它归一后的 label / 颜色。
       const isGameConsole = isGameConsoleKind(incomingState.item.deviceKind)
-      ;(gameMainElement.hidden = !isGameConsole),
-        isGameConsole
-          ? ((gameConsoleMain ||= createGameConsoleMain({
-              element: gameMainElement,
-              feedbackSlot: feedbackSlot,
-              onControl: onControl,
-            })),
-            gameConsoleMain.update(incomingState),
-            gameConsoleMain.setVisible(true))
-          : gameConsoleMain?.setVisible(false)
+      gameMainElement.hidden = !isGameConsole
+      isGameConsole
+        ? ((gameConsoleMain ||= createGameConsoleMain({
+            element: gameMainElement,
+            feedbackSlot: feedbackSlot,
+            onControl: onControl,
+          })),
+          gameConsoleMain.update(incomingState),
+          gameConsoleMain.setVisible(true))
+        : gameConsoleMain?.setVisible(false)
       titleElement.textContent =
         incomingState.item.label ||
         incomingState.item.deviceName ||
@@ -567,19 +594,20 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
         incomingState.item.deviceKind === 'smallcar')
       ) {
         const carStatus = carState(incomingState.item, incomingState.states)
-        ;(statusElement.hidden = false),
-          (statusElement.textContent = '电量 ' + carStatus.batteryText + ' · ' + carStatus.status),
-          (hintElement.hidden = true)
+        statusElement.hidden = false
+        statusElement.textContent = '电量 ' + carStatus.batteryText + ' · ' + carStatus.status
+        hintElement.hidden = true
       }
       // 游戏机状态行覆盖通用状态：文案 / 颜色取归一后的主机视图（上游在通用状态之后覆盖）。
       if (isGameConsole) {
         const gameConsoleView = gameConsoleState(incomingState.item, incomingState.states)
-        ;(statusElement.hidden = false),
-          (statusElement.textContent = gameConsoleView.label),
-          (statusElement.style.color = gameConsoleView.color),
-          (hintElement.hidden = true)
+        statusElement.hidden = false
+        statusElement.textContent = gameConsoleView.label
+        statusElement.style.color = gameConsoleView.color
+        hintElement.hidden = true
       }
-      ;(titleElement.title = titleElement.textContent || ''), (statusElement.title = statusElement.textContent || '')
+      titleElement.title = titleElement.textContent || ''
+      statusElement.title = statusElement.textContent || ''
       purifierExtras.update(incomingState)
       // 冰箱用专属图形（对开门 + 两层抽屉），开口开合由门磁实时驱动；其余通用设备仍是通用图形。
       const isFridge = incomingState.item.deviceKind === 'fridge'
@@ -601,7 +629,8 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
     },
     setVisible(nextVisible: any) {
       !nextVisible && lastItem && (powerGeneration++, (extraErrorElement.textContent = ''))
-      purifierExtras.setVisible?.(!!nextVisible), gameConsoleMain?.setVisible(!!nextVisible && !gameMainElement.hidden)
+      purifierExtras.setVisible?.(!!nextVisible)
+      gameConsoleMain?.setVisible(!!nextVisible && !gameMainElement.hidden)
     },
     clearFeedback() {
       feedbackSlot.clear()
@@ -1083,99 +1112,6 @@ export function isDeviceKind(candidateKind: any) {
 
 /** 某个设备类型在场景里的全部模型类型（`modelTypes` 优先）。 */
 
-/** 指示灯「正常」色：设备状态、NAS、音响、电视共用同一处来源，避免各写一份字面量。 */
-export const DEVICE_STATUS_NORMAL_COLOR = '#43ce82'
-
-const deviceClassLabels = {
-    door: ['打开', '关闭'],
-    garage_door: ['打开', '关闭'],
-    window: ['打开', '关闭'],
-    opening: ['打开', '关闭'],
-    moisture: ['有漏水', '无漏水'],
-    problem: ['有故障', '无故障'],
-    safety: ['不安全', '安全'],
-    smoke: ['有烟雾', '无烟雾'],
-    gas: ['有气体', '无气体'],
-    tamper: ['被拆动', '未拆动'],
-    carbon_monoxide: ['有一氧化碳', '无一氧化碳'],
-    connectivity: ['在线', '离线'],
-    plug: ['已插电', '未插电'],
-    power: ['有电', '无电'],
-    battery: ['电量低', '电量正常'],
-    battery_charging: ['充电', '未充电'],
-    lock: ['未锁定', '已锁定'],
-    running: ['运行', '停止'],
-    moving: ['移动', '静止'],
-    occupancy: ['有人', '无人'],
-    presence: ['有人', '无人'],
-    motion: ['有移动', '无移动'],
-    vibration: ['有振动', '无振动'],
-    sound: ['有声音', '无声音'],
-    light: ['有光', '无光'],
-    heat: ['过热', '正常'],
-    cold: ['过冷', '正常'],
-    update: ['有更新', '无更新'],
-  },
-  stateLabels = {
-    on: '开启',
-    off: '关闭',
-    open: '打开',
-    closed: '关闭',
-    online: '在线',
-    offline: '离线',
-    normal: '正常',
-    fault: '故障',
-    error: '错误',
-  }
-/** 实体描述来自 Home Assistant 的实体注册表，字段既有 camelCase 也有 snake_case，且 attributes 是自由字典，所以这里显式声明两个命名变体。 */
-type EntityDescriptor = {
-  entityId?: unknown
-  entity_id?: unknown
-  deviceClass?: unknown
-  device_class?: unknown
-  attributes?: Record<string, any>
-}
-export function deviceStatusChoices(entityDescriptor: EntityDescriptor = {}, stateUpdate: any) {
-  const newState = stateUpdate?.newState || stateUpdate,
-    entityDomain = String(entityDescriptor.entityId || entityDescriptor.entity_id || '').split('.')[0],
-    stateAttributes = {
-      ...entityDescriptor.attributes,
-      ...newState?.attributes,
-    },
-    deviceClass = stateAttributes.device_class || entityDescriptor.deviceClass || entityDescriptor.device_class
-  if (
-    ['binary_sensor', 'switch', 'input_boolean', 'light', 'fan', 'remote', 'siren', 'humidifier'].includes(entityDomain)
-  ) {
-    const choiceLabels =
-      entityDomain === 'binary_sensor' ? (deviceClassLabels as any)[deviceClass] || ['开启', '关闭'] : ['开启', '关闭']
-    return {
-      options: ['on', 'off'].map((choiceValue, choiceIndex) => ({
-        value: choiceValue,
-        label: choiceLabels[choiceIndex],
-      })),
-      reminderValue:
-        entityDomain === 'binary_sensor' && ['connectivity', 'plug', 'power'].includes(deviceClass) ? 'off' : 'on',
-    }
-  }
-  const optionValues = stateAttributes.options
-  return !Array.isArray(optionValues) ||
-    optionValues.length !== 2 ||
-    new Set(optionValues).size !== 2 ||
-    optionValues.some(
-      (candidateOption) =>
-        typeof candidateOption != 'string' ||
-        !candidateOption.trim() ||
-        ['unknown', 'unavailable'].includes(candidateOption),
-    )
-    ? null
-    : {
-        options: optionValues.map((optionValue) => ({
-          value: optionValue,
-          label: (stateLabels as any)[optionValue] || optionValue,
-        })),
-        reminderValue: optionValues[0],
-      }
-}
 export function defaultDeviceStatusRule(entityRule: any, currentState: any, ruleKind: any) {
   const statusChoices = deviceStatusChoices(entityRule, currentState)
   if (!statusChoices) return null
@@ -1540,89 +1476,6 @@ export function deviceIndicatorChoices(entityDescriptor: EntityDescriptor = {}, 
   return { options }
 }
 
-export function haNumber(rawValue: any) {
-  if (typeof rawValue == 'string') {
-    if (((rawValue = rawValue.trim()), !/^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(rawValue)))
-      return null
-    rawValue = Number(rawValue)
-  }
-  return typeof rawValue == 'number' && Number.isFinite(rawValue) ? rawValue : null
-}
-export function attributesOf(entityState: any) {
-  const attributes = entityState?.attributes
-  return attributes && typeof attributes == 'object' && !Array.isArray(attributes) ? attributes : {}
-}
-export function featureFlags(attributes: any) {
-  const parsedFeatures = haNumber(attributes.supported_features)
-  return Number.isInteger(parsedFeatures) && parsedFeatures! >= 0 && parsedFeatures! <= 2147483647
-    ? (parsedFeatures as number)
-    : 0
-}
-export const stringOptions = (values: any) =>
-    Array.isArray(values) ? [...new Set(values.filter((value) => typeof value == 'string' && value.trim()))] : [],
-  brightnessModes = new Set(['brightness', 'color_temp', 'hs', 'xy', 'rgb', 'rgbw', 'rgbww', 'white'])
-/** 无状态动作实体：`unknown` 表示"可执行"而不是离线。 */
-const STATELESS_ACTION_DOMAINS = new Set(['button', 'input_button', 'scene'])
-/** 只在"有调用记录"时才有状态的服务域：`unknown` 属于正常态。 */
-const STATELESS_SERVICE_DOMAINS = new Set([
-  'ai_task',
-  'notify',
-  'tts',
-  'stt',
-  'wake_word',
-  'infrared',
-  'radio_frequency',
-  'conversation',
-])
-
-/**
- * 附加面板是否需要整体重建。
- *
- * 只比较"会改变控件结构"的字段：换设备、进入/退出编辑、实体可用性翻转、
- * 能力位变化。状态值本身变化不触发重建，交给面板的 update 增量刷新。
- */
-export function extraContextChanged(previousContext: any, nextContext: any) {
-  const signatureOf = (context: any) => {
-    const liveState = context?.state?.newState || context?.state
-    const attributes = attributesOf(liveState)
-    const domain = String(context?.item?.entityId || '').split('.')[0]
-    const statelessUnknown =
-      liveState?.state === 'unknown' &&
-      ((STATELESS_ACTION_DOMAINS.has(domain) && liveState.available !== false) ||
-        (STATELESS_SERVICE_DOMAINS.has(domain) && liveState.availabilityReason === 'unknown'))
-    return [
-      context?.item?.id,
-      context?.item?.entityId,
-      !!context?.editing,
-      context?.item?.modelAvailable !== false,
-      liveState?.available !== false || statelessUnknown,
-      statelessUnknown
-        ? 'ready'
-        : ['unknown', 'unavailable'].includes(liveState?.state)
-          ? liveState.state
-          : liveState
-            ? 'ready'
-            : 'missing',
-      attributes.supported_features,
-      attributes.supported_color_modes,
-    ]
-  }
-  return JSON.stringify(signatureOf(previousContext)) !== JSON.stringify(signatureOf(nextContext))
-}
-
-export function fanCapabilities(attributes: any) {
-  const flags = featureFlags(attributes),
-    unversioned = !Object.hasOwn(attributes, 'supported_features')
-  return {
-    canTurnOn: unversioned || !!(flags! & 32),
-    canTurnOff: unversioned || !!(flags! & 16),
-    percentageSupported: unversioned ? haNumber(attributes.percentage) !== null : !!(flags! & 1),
-    oscillatingSupported: !!(flags! & 2),
-    directionSupported: !!(flags! & 4),
-    presetModes: unversioned || flags! & 8 ? stringOptions(attributes.preset_modes) : [],
-  }
-}
-
 /**
  * 多设备合并（`extra-sources`）：一台舞台设备背后可以挂多个 HA 设备的实体。
  *
@@ -1838,25 +1691,26 @@ function createGameConsoleMain({
   powerOnButton.type = powerOffButton.type = 'button'
   const sourceLabelElement = createElement('label', 'i3d-game-source'),
     sourceSelectElement = createElement('select')
-  ;(sourceSelectElement.name = 'i3d-game-source'), sourceSelectElement.setAttribute('aria-label', '游戏 / 应用')
+  sourceSelectElement.name = 'i3d-game-source'
+  sourceSelectElement.setAttribute('aria-label', '游戏 / 应用')
   const errorElement = createElement('p', 'i3d-extra-error')
-  errorElement.setAttribute('role', 'status'),
-    (avatarElement.alt = '玩家头像'),
-    (coverElement.alt = '当前游戏或应用封面'),
-    (avatarElement.hidden = coverElement.hidden = reloadArtworkButton.hidden = reloadAvatarButton.hidden = true),
-    accountElement.append(avatarElement, accountTextElement),
-    detailElement.append(
-      titleElement,
-      accountElement,
-      hoursElement,
-      artworkMessageElement,
-      reloadArtworkButton,
-      reloadAvatarButton,
-    ),
-    contentElement.append(coverElement, detailElement),
-    actionsElement.append(powerOnButton, powerOffButton),
-    sourceLabelElement.append(createElement('span', '', '游戏 / 应用'), sourceSelectElement),
-    hostElement.append(contentElement, actionsElement, sourceLabelElement, errorElement)
+  errorElement.setAttribute('role', 'status')
+  avatarElement.alt = '玩家头像'
+  coverElement.alt = '当前游戏或应用封面'
+  avatarElement.hidden = coverElement.hidden = reloadArtworkButton.hidden = reloadAvatarButton.hidden = true
+  accountElement.append(avatarElement, accountTextElement)
+  detailElement.append(
+    titleElement,
+    accountElement,
+    hoursElement,
+    artworkMessageElement,
+    reloadArtworkButton,
+    reloadAvatarButton,
+  )
+  contentElement.append(coverElement, detailElement)
+  actionsElement.append(powerOnButton, powerOffButton)
+  sourceLabelElement.append(createElement('span', '', '游戏 / 应用'), sourceSelectElement)
+  hostElement.append(contentElement, actionsElement, sourceLabelElement, errorElement)
   const pickers = enhancePopupSelects(hostElement)
   let lastItem: any = null,
     lastSignature = '',
@@ -1885,16 +1739,16 @@ function createGameConsoleMain({
 
   /** 清掉一个图片槽位：中止在途请求、释放 blob、隐藏 `<img>`。 */
   function resetImageSlot(imageSlot: any) {
-    imageSlot.version++,
-      imageSlot.controller?.abort(),
-      (imageSlot.controller = null),
-      (imageSlot.image.onload = imageSlot.image.onerror = null),
-      imageSlot.image.removeAttribute?.('src'),
-      (imageSlot.image.hidden = true),
-      imageSlot.blob && URL.revokeObjectURL(imageSlot.blob),
-      (imageSlot.blob = ''),
-      (imageSlot.source = ''),
-      (imageSlot.retry.hidden = true)
+    imageSlot.version++
+    imageSlot.controller?.abort()
+    imageSlot.controller = null
+    imageSlot.image.onload = imageSlot.image.onerror = null
+    imageSlot.image.removeAttribute?.('src')
+    imageSlot.image.hidden = true
+    imageSlot.blob && URL.revokeObjectURL(imageSlot.blob)
+    imageSlot.blob = ''
+    imageSlot.source = ''
+    imageSlot.retry.hidden = true
   }
 
   /**
@@ -1929,15 +1783,15 @@ function createGameConsoleMain({
         if (!isCurrentRequest()) return
         if (imageBlob.size > MAX_IMAGE_BYTES || !ALLOWED_IMAGE_TYPES.test(imageBlob.type))
           throw new Error('图片格式不可用')
-        ;(imageSlot.blob = URL.createObjectURL(imageBlob)),
-          (imageSlot.image.onload = () => {
-            isCurrentRequest() &&
-              ((imageSlot.image.hidden = false),
-              (imageSlot.retry.hidden = true),
-              imageSlot === imageSlots[0] && (artworkMessageElement.textContent = ''))
-          }),
-          (imageSlot.image.onerror = onFailure),
-          (imageSlot.image.src = imageSlot.blob)
+        imageSlot.blob = URL.createObjectURL(imageBlob)
+        imageSlot.image.onload = () => {
+          isCurrentRequest() &&
+            ((imageSlot.image.hidden = false),
+            (imageSlot.retry.hidden = true),
+            imageSlot === imageSlots[0] && (artworkMessageElement.textContent = ''))
+        }
+        imageSlot.image.onerror = onFailure
+        imageSlot.image.src = imageSlot.blob
       })
       .catch(onFailure)
       .finally(() => {
@@ -1947,7 +1801,9 @@ function createGameConsoleMain({
 
   /** 结束一次等待回报的指令（成功、超时、失败都走这里）。 */
   function clearPendingRequest() {
-    clearTimeout(ackTimeoutId), (ackTimeoutId = null), (pendingRequest = null)
+    clearTimeout(ackTimeoutId)
+    ackTimeoutId = null
+    pendingRequest = null
   }
 
   /** 主机回报的状态是否已经满足这次指令（用于「唤醒中…」自动收起）。 */
@@ -1964,64 +1820,63 @@ function createGameConsoleMain({
     const consoleState = gameConsoleState(lastItem.item, lastItem.states)
     pendingRequest &&
       !consoleState.available &&
-      (clearPendingRequest(), (errorElement.textContent = '主实体状态不可用')),
-      pendingRequest?.accepted &&
-        isRequestSatisfied(consoleState, pendingRequest) &&
-        (clearPendingRequest(), (errorElement.textContent = '')),
-      (titleElement.textContent =
-        consoleState.title || (consoleState.mode === 'unknown' ? '等待状态回报' : '暂无运行内容')),
-      (accountTextElement.textContent = [consoleState.account, consoleState.platform].filter(Boolean).join(' · ')),
-      (accountElement.hidden = !accountTextElement.textContent && !consoleState.avatar),
-      (hoursElement.hidden = consoleState.hours === null),
-      (hoursElement.textContent =
-        consoleState.hours === null
-          ? ''
-          : '本作累计 ' +
-            (consoleState.hours as number).toLocaleString('zh-CN', { maximumFractionDigits: 2 }) +
-            ' 小时'),
-      // 换了游戏（封面地址变了）才清掉上一条「暂无封面」提示。
-      imageSlots[0].source !== consoleState.artwork &&
-        ((artworkMessageElement.textContent = consoleState.artwork ? '' : '暂无游戏封面'),
-        (reloadArtworkButton.hidden = true)),
-      loadImage(imageSlots[0], isVisible ? consoleState.artwork : ''),
-      loadImage(imageSlots[1], isVisible ? consoleState.avatar : ''),
-      // 只有 PlayStation 支持开关机 / 选源（Switch 是只读 sensor）。
-      (powerOnButton.hidden = consoleState.kind !== 'playstation' || !(consoleState.features & 0x80)),
-      (powerOffButton.hidden = consoleState.kind !== 'playstation' || !(consoleState.features & 0x100)),
-      (powerOnButton.disabled =
-        !isVisible ||
-        !!(lastItem.editing || pendingRequest) ||
-        !gameConsoleCommand(lastItem.item, lastItem.states, 'turn_on').enabled),
-      (powerOffButton.disabled =
-        !isVisible ||
-        !!(lastItem.editing || pendingRequest) ||
-        !gameConsoleCommand(lastItem.item, lastItem.states, 'turn_off').enabled),
-      (actionsElement.hidden = powerOnButton.hidden && powerOffButton.hidden),
-      (powerOnButton.textContent = pendingRequest?.service === 'turn_on' ? '唤醒中…' : '唤醒'),
-      (powerOffButton.textContent = pendingRequest?.service === 'turn_off' ? '休眠中…' : '休眠'),
-      (sourceLabelElement.hidden = consoleState.kind !== 'playstation' || !(consoleState.features & 0x800))
+      (clearPendingRequest(), (errorElement.textContent = '主实体状态不可用'))
+    pendingRequest?.accepted &&
+      isRequestSatisfied(consoleState, pendingRequest) &&
+      (clearPendingRequest(), (errorElement.textContent = ''))
+    titleElement.textContent = consoleState.title || (consoleState.mode === 'unknown' ? '等待状态回报' : '暂无运行内容')
+    accountTextElement.textContent = [consoleState.account, consoleState.platform].filter(Boolean).join(' · ')
+    accountElement.hidden = !accountTextElement.textContent && !consoleState.avatar
+    hoursElement.hidden = consoleState.hours === null
+    hoursElement.textContent =
+      consoleState.hours === null
+        ? ''
+        : '本作累计 ' + (consoleState.hours as number).toLocaleString('zh-CN', { maximumFractionDigits: 2 }) + ' 小时'
+    // 换了游戏（封面地址变了）才清掉上一条「暂无封面」提示。
+    imageSlots[0].source !== consoleState.artwork &&
+      ((artworkMessageElement.textContent = consoleState.artwork ? '' : '暂无游戏封面'),
+      (reloadArtworkButton.hidden = true))
+    loadImage(imageSlots[0], isVisible ? consoleState.artwork : '')
+    loadImage(imageSlots[1], isVisible ? consoleState.avatar : '')
+    // 只有 PlayStation 支持开关机 / 选源（Switch 是只读 sensor）。
+    powerOnButton.hidden = consoleState.kind !== 'playstation' || !(consoleState.features & 0x80)
+    powerOffButton.hidden = consoleState.kind !== 'playstation' || !(consoleState.features & 0x100)
+    powerOnButton.disabled =
+      !isVisible ||
+      !!(lastItem.editing || pendingRequest) ||
+      !gameConsoleCommand(lastItem.item, lastItem.states, 'turn_on').enabled
+    powerOffButton.disabled =
+      !isVisible ||
+      !!(lastItem.editing || pendingRequest) ||
+      !gameConsoleCommand(lastItem.item, lastItem.states, 'turn_off').enabled
+    actionsElement.hidden = powerOnButton.hidden && powerOffButton.hidden
+    powerOnButton.textContent = pendingRequest?.service === 'turn_on' ? '唤醒中…' : '唤醒'
+    powerOffButton.textContent = pendingRequest?.service === 'turn_off' ? '休眠中…' : '休眠'
+    sourceLabelElement.hidden = consoleState.kind !== 'playstation' || !(consoleState.features & 0x800)
     const sourcesJson = JSON.stringify(consoleState.sources)
     if (sourcesJson !== lastSourcesJson) {
-      ;(lastSourcesJson = sourcesJson), sourceSelectElement.replaceChildren()
+      lastSourcesJson = sourcesJson
+      sourceSelectElement.replaceChildren()
       const placeholderOption = createElement('option', '', '选择游戏或应用')
-      ;(placeholderOption.value = ''),
-        (placeholderOption.disabled = true),
-        sourceSelectElement.append(placeholderOption)
+      placeholderOption.value = ''
+      placeholderOption.disabled = true
+      sourceSelectElement.append(placeholderOption)
       for (const sourceName of consoleState.sources) {
         const sourceOption = createElement('option', '', sourceName)
-        ;(sourceOption.value = sourceName), sourceSelectElement.append(sourceOption)
+        sourceOption.value = sourceName
+        sourceSelectElement.append(sourceOption)
       }
     }
     pickers.focused(sourceSelectElement) ||
-      (sourceSelectElement.value = consoleState.sources.includes(consoleState.source) ? consoleState.source : ''),
-      (sourceSelectElement.disabled =
-        !isVisible ||
-        !!(lastItem.editing || pendingRequest) ||
-        !consoleState.available ||
-        !consoleState.on ||
-        !consoleState.sources.length),
-      hostElement.setAttribute('aria-busy', String(!!pendingRequest)),
-      pickers.sync()
+      (sourceSelectElement.value = consoleState.sources.includes(consoleState.source) ? consoleState.source : '')
+    sourceSelectElement.disabled =
+      !isVisible ||
+      !!(lastItem.editing || pendingRequest) ||
+      !consoleState.available ||
+      !consoleState.on ||
+      !consoleState.sources.length
+    hostElement.setAttribute('aria-busy', String(!!pendingRequest))
+    pickers.sync()
   }
 
   /**
@@ -2041,21 +1896,21 @@ function createGameConsoleMain({
       accepted: false,
       initialTitle: gameConsoleState(lastItem.item, lastItem.states).title,
     }
-    ;(pendingRequest = request),
-      (errorElement.textContent = ''),
-      refresh(),
-      (ackTimeoutId = setTimeout(() => {
-        pendingRequest !== request ||
-          isDisposed ||
-          (clearPendingRequest(), (errorElement.textContent = '主机未回报操作结果，请检查状态后重试。'), refresh())
-      }, COMMAND_ACK_TIMEOUT_MS)),
-      ackTimeoutId.unref?.()
+    pendingRequest = request
+    errorElement.textContent = ''
+    refresh()
+    ackTimeoutId = setTimeout(() => {
+      pendingRequest !== request ||
+        isDisposed ||
+        (clearPendingRequest(), (errorElement.textContent = '主机未回报操作结果，请检查状态后重试。'), refresh())
+    }, COMMAND_ACK_TIMEOUT_MS)
+    ackTimeoutId.unref?.()
     try {
-      await onControl(command.command),
-        !isDisposed &&
-          pendingRequest === request &&
-          generation === request.generation &&
-          ((request.accepted = true), refresh())
+      await onControl(command.command)
+      !isDisposed &&
+        pendingRequest === request &&
+        generation === request.generation &&
+        ((request.accepted = true), refresh())
     } catch (commandError: any) {
       !isDisposed &&
         pendingRequest === request &&
@@ -2099,9 +1954,9 @@ function createGameConsoleMain({
           clearPendingRequest(),
           (errorElement.textContent = ''),
           pickers.close(),
-          imageSlots.forEach(resetImageSlot)),
-          (lastItem = incomingState),
-          refresh()
+          imageSlots.forEach(resetImageSlot))
+        lastItem = incomingState
+        refresh()
       },
       setVisible(nextVisible: any) {
         isDisposed ||
@@ -2223,16 +2078,16 @@ export function gameConsoleState(gameConfig: any, stateSource: any = {}) {
     platform = '',
     hours: number | null = null
   if (deviceKind === 'playstation') {
-    isAvailable && (mode = PLAYSTATION_MODES[entityStateCode.toLowerCase()] || 'unknown'),
-      mode === 'running' &&
-        ((title = readText(stateAttributes.media_title) || readText(stateAttributes.source)),
-        (artwork = televisionArtwork(stateAttributes)),
-        artwork &&
-          (artwork +=
-            (artwork.includes('?') ? '&' : '?') +
-            'hb_game=' +
-            contentHash([stateAttributes.media_content_id, title, stateAttributes.source]))),
-      (platform = 'PlayStation')
+    isAvailable && (mode = PLAYSTATION_MODES[entityStateCode.toLowerCase()] || 'unknown')
+    mode === 'running' &&
+      ((title = readText(stateAttributes.media_title) || readText(stateAttributes.source)),
+      (artwork = televisionArtwork(stateAttributes)),
+      artwork &&
+        (artwork +=
+          (artwork.includes('?') ? '&' : '?') +
+          'hb_game=' +
+          contentHash([stateAttributes.media_content_id, title, stateAttributes.source])))
+    platform = 'PlayStation'
   } else if (deviceKind === 'switch-console') {
     const upperState = entityStateCode.toUpperCase(),
       gameName = readText(stateAttributes['Game Name'])
@@ -2246,16 +2101,16 @@ export function gameConsoleState(gameConfig: any, stateSource: any = {}) {
               ? 'running'
               : upperState === 'ONLINE'
                 ? 'online'
-                : 'unknown'),
-      (account = readText(stateAttributes['Account Name']) || readText(stateAttributes.Name)),
-      (platform = readText(stateAttributes.Platform)),
-      mode !== 'unknown' &&
-        readText(stateAttributes.entity_picture) &&
-        (avatar = gameImageUrl(gameConfig.mainEntityId, 'avatar', [stateAttributes.entity_picture])),
-      mode === 'running' &&
-        ((title = gameName),
-        readText(stateAttributes['Game Image URL']) &&
-          (artwork = gameImageUrl(gameConfig.mainEntityId, 'game', [stateAttributes['Game Image URL'], title])))
+                : 'unknown')
+    account = readText(stateAttributes['Account Name']) || readText(stateAttributes.Name)
+    platform = readText(stateAttributes.Platform)
+    mode !== 'unknown' &&
+      readText(stateAttributes.entity_picture) &&
+      (avatar = gameImageUrl(gameConfig.mainEntityId, 'avatar', [stateAttributes.entity_picture]))
+    mode === 'running' &&
+      ((title = gameName),
+      readText(stateAttributes['Game Image URL']) &&
+        (artwork = gameImageUrl(gameConfig.mainEntityId, 'game', [stateAttributes['Game Image URL'], title])))
     if (mode === 'running') {
       const totalPlayTime = stateAttributes['Total Play Time']
       hours =

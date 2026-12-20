@@ -7,10 +7,11 @@ export function sha256(text: any) {
   const messageBytes = new TextEncoder().encode(text),
     byteLength = messageBytes.length,
     paddedBytes = new Uint8Array(Math.ceil((byteLength + 9) / 64) * 64)
-  paddedBytes.set(messageBytes), (paddedBytes[byteLength] = 128)
+  paddedBytes.set(messageBytes)
+  paddedBytes[byteLength] = 128
   const byteView = new DataView(paddedBytes.buffer)
-  byteView.setUint32(paddedBytes.length - 8, Math.floor(byteLength / 536870912)),
-    byteView.setUint32(paddedBytes.length - 4, byteLength * 8)
+  byteView.setUint32(paddedBytes.length - 8, Math.floor(byteLength / 536870912))
+  byteView.setUint32(paddedBytes.length - 4, byteLength * 8)
   const primes: any = [],
     cubeRootConstants: any[] = [],
     squareRootConstants: any[] = []
@@ -47,14 +48,14 @@ export function sha256(text: any) {
           ((rotateRight(stateA, 2) ^ rotateRight(stateA, 13) ^ rotateRight(stateA, 22)) +
             ((stateA & stateB) ^ (stateA & stateC) ^ (stateB & stateC))) >>>
           0
-      ;(stateH = stateG),
-        (stateG = stateF),
-        (stateF = stateE),
-        (stateE = (stateD + roundTermA) >>> 0),
-        (stateD = stateC),
-        (stateC = stateB),
-        (stateB = stateA),
-        (stateA = (roundTermA + roundTermB) >>> 0)
+      stateH = stateG
+      stateG = stateF
+      stateF = stateE
+      stateE = (stateD + roundTermA) >>> 0
+      stateD = stateC
+      stateC = stateB
+      stateB = stateA
+      stateA = (roundTermA + roundTermB) >>> 0
     }
     ;[stateA, stateB, stateC, stateD, stateE, stateF, stateG, stateH].forEach((stateWord, stateIndex) => {
       hashState[stateIndex] = (hashState[stateIndex] + stateWord) >>> 0
@@ -240,7 +241,8 @@ export function createRenderCache({
         decodedFrames: decodedRecordsByKey.size,
       })
   function releaseEntry(leaseRecord: any) {
-    leaseRecord.refs--, !leaseRecord.retained && leaseRecord.refs === 0 && leaseRecord.image.close()
+    leaseRecord.refs--
+    !leaseRecord.retained && leaseRecord.refs === 0 && leaseRecord.image.close()
   }
   function evictDecodedEntry(evictedKey: any) {
     const cachedRecord = decodedRecordsByKey.get(evictedKey)
@@ -294,7 +296,8 @@ export function createRenderCache({
       memoryBytes > maxBytes || encodedBlobsByKey.size > 64;
     ) {
       const oldestKey = encodedBlobsByKey.keys().next().value
-      ;(memoryBytes -= encodedBlobsByKey.get(oldestKey).size), encodedBlobsByKey.delete(oldestKey)
+      memoryBytes -= encodedBlobsByKey.get(oldestKey).size
+      encodedBlobsByKey.delete(oldestKey)
     }
   }
   async function requestBlob(
@@ -331,7 +334,9 @@ export function createRenderCache({
     } catch {
       return (!isClosed && isRequestWanted() && (stats.errors++, (errorCooldownUntil = now() + 15000)), null)
     } finally {
-      clearTimeout(timeoutId), releaseStaleWatch?.(), abortControllerSet.delete(requestAbortController)
+      clearTimeout(timeoutId)
+      releaseStaleWatch?.()
+      abortControllerSet.delete(requestAbortController)
     }
   }
   async function flushPendingUploads() {
@@ -340,18 +345,18 @@ export function createRenderCache({
       try {
         for (; pendingUploadsByKey.size && !isClosed; ) {
           const [uploadKey, uploadBlob] = pendingUploadsByKey.entries().next().value!
-          pendingUploadsByKey.delete(uploadKey),
-            (pendingBytes -= uploadBlob.size),
-            (
-              (await requestBlob(uploadKey, {
-                method: 'PUT',
-                headers: {
-                  'Content-Type': 'image/png',
-                },
-                body: uploadBlob,
-              })) as Response | null
-            )?.ok && stats.uploads++,
-            emitStats()
+          pendingUploadsByKey.delete(uploadKey)
+          pendingBytes -= uploadBlob.size
+          ;(
+            (await requestBlob(uploadKey, {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'image/png',
+              },
+              body: uploadBlob,
+            })) as Response | null
+          )?.ok && stats.uploads++
+          emitStats()
         }
       } finally {
         isUploading = false
@@ -396,40 +401,41 @@ export function createRenderCache({
           }),
           inFlightReadsByKey.set(acquireRecordKey, inFlightEntry))
         const isStillWanted = () => !isClosed && isAcquireWanted()
-        inFlightEntry.waiters.add(isStillWanted),
-          inFlightEntry.promise ||
-            (inFlightEntry.promise = cache
-              .read(acquireKey, acquireWidth, acquireHeight, () =>
-                [...inFlightEntry.waiters].some((waiterCheck) => waiterCheck()),
-              )
-              .then((fetchedRecord) =>
-                fetchedRecord
-                  ? isClosed || ![...inFlightEntry.waiters].some((pendingWaiterCheck) => pendingWaiterCheck())
-                    ? (fetchedRecord.close!(), null!)
-                    : ((inFlightEntry.entry = storeDecodedImage(
-                        acquireRecordKey,
-                        fetchedRecord,
-                        acquireWidth,
-                        acquireHeight,
-                      )),
-                      emitStats(),
-                      inFlightEntry.entry)
-                  : null,
-              ))
+        inFlightEntry.waiters.add(isStillWanted)
+        inFlightEntry.promise ||
+          (inFlightEntry.promise = cache
+            .read(acquireKey, acquireWidth, acquireHeight, () =>
+              [...inFlightEntry.waiters].some((waiterCheck) => waiterCheck()),
+            )
+            .then((fetchedRecord) =>
+              fetchedRecord
+                ? isClosed || ![...inFlightEntry.waiters].some((pendingWaiterCheck) => pendingWaiterCheck())
+                  ? (fetchedRecord.close!(), null!)
+                  : ((inFlightEntry.entry = storeDecodedImage(
+                      acquireRecordKey,
+                      fetchedRecord,
+                      acquireWidth,
+                      acquireHeight,
+                    )),
+                    emitStats(),
+                    inFlightEntry.entry)
+                : null,
+            ))
         try {
           const sharedRecord = await inFlightEntry.promise
           return sharedRecord && isStillWanted() ? createDecodedLease(sharedRecord) : null
         } finally {
-          inFlightEntry.waiters.delete(isStillWanted),
-            inFlightEntry.waiters.size ||
-              (inFlightReadsByKey.delete(acquireRecordKey), inFlightEntry.entry && releaseEntry(inFlightEntry.entry))
+          inFlightEntry.waiters.delete(isStillWanted)
+          inFlightEntry.waiters.size ||
+            (inFlightReadsByKey.delete(acquireRecordKey), inFlightEntry.entry && releaseEntry(inFlightEntry.entry))
         }
       },
       async read(readKey: any, readWidth: any, readHeight: any, isReadWanted = () => true) {
         if (isClosed || !readKey || !isReadWanted()) return null
         if (readWidth * readHeight > 2097152) {
           const canvasElement = makeCanvas()
-          ;(canvasElement.width = readWidth), (canvasElement.height = readHeight)
+          canvasElement.width = readWidth
+          canvasElement.height = readHeight
           let isComplete = false
           try {
             const readPainter = canvasElement.getContext('2d')
@@ -487,11 +493,12 @@ export function createRenderCache({
           try {
             for (const tile of createTilePlan(writeKey, writeImage.width, writeImage.height)) {
               if (isClosed || !isWriteWanted()) return
-              ;(tileCanvas.width = tile.width), (tileCanvas.height = tile.height)
+              tileCanvas.width = tile.width
+              tileCanvas.height = tile.height
               const tilePainter = tileCanvas.getContext('2d')
               if (!tilePainter) return
-              tilePainter.drawImage(writeImage, tile.x, tile.y, tile.width, tile.height, 0, 0, tile.width, tile.height),
-                await cache.write(tile.key, tileCanvas, isWriteWanted)
+              tilePainter.drawImage(writeImage, tile.x, tile.y, tile.width, tile.height, 0, 0, tile.width, tile.height)
+              await cache.write(tile.key, tileCanvas, isWriteWanted)
             }
           } finally {
             tileCanvas.width = tileCanvas.height = 0
@@ -502,7 +509,8 @@ export function createRenderCache({
         try {
           blob = await new Promise((resolveBlob) => writeImage.toBlob(resolveBlob, 'image/png'))
         } catch {
-          stats.errors++, emitStats()
+          stats.errors++
+          emitStats()
           return
         }
         isClosed ||
@@ -524,7 +532,10 @@ export function createRenderCache({
         staleWatches.clear()
         stopStaleWatchTimer()
         for (const decodedKey of decodedRecordsByKey.keys()) evictDecodedEntry(decodedKey)
-        encodedBlobsByKey.clear(), pendingUploadsByKey.clear(), (memoryBytes = pendingBytes = 0), emitStats()
+        encodedBlobsByKey.clear()
+        pendingUploadsByKey.clear()
+        memoryBytes = pendingBytes = 0
+        emitStats()
       },
     }
   return cache
