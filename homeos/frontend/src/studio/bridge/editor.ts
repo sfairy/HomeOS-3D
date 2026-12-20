@@ -2942,12 +2942,10 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       disabled: isViewEditing,
     })
     popupCustomToggleElement.setAttribute('aria-label', popupPresetLabel + '自定义大小与位置')
-    const popupCustomToggleLabelElement = createLabeledField(
-      popupGroupSection,
-      '自定义大小与位置',
-      popupCustomToggleElement,
-    )
-    popupCustomToggleLabelElement.className = 'i3d-setting-toggle i3d-view-toggle'
+    createLabeledField(popupGroupSection, '自定义大小与位置', popupCustomToggleElement)
+    // `createLabeledField` 返回的是控件（input）本身；开关样式必须挂在包裹它的 `<label>` 上，
+    // 否则 label 退化成 `.inspector-section label` 的纵向栅格，复选框被拉成整行大方块。
+    popupCustomToggleElement.parentElement!.className = 'i3d-setting-toggle i3d-view-toggle'
     const popupLayoutHintElement = createElement(
       'p',
       'i3d-popup-layout-hint',

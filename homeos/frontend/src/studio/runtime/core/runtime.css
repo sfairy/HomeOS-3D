@@ -852,6 +852,18 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 .i3d-editor aside .i3d-lock-appearance-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* 预览开 / 关按钮各占半行列宽，文字不允许折成「预览开 / 门」两行；说明段落横跨整行。 */
+.i3d-editor aside .i3d-lock-motion-grid > button {
+  min-width: 0;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+.i3d-editor aside .i3d-lock-motion-grid > .i3d-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
 .i3d-editor aside .i3d-lock-appearance-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

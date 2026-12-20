@@ -99,6 +99,10 @@ export function syncStudioSelect(selectElement: any) {
 }
 export function enhanceStudioSelect(nativeSelectElement: any, options: { menuRoot?: HTMLElement | null } = {}) {
   if (!nativeSelectElement || selectRecordsBySelect.has(nativeSelectElement)) return
+  // `<hb-choice>` 会自己把内部 `<select>` 换成本地富下拉（`.i3d-climate-picker`）。
+  // 全局 `initializeStudioSelects()` 会扫到这个内部 select，再包一层 `.studio-select` 会出现
+  // 两个并排 / 叠放的触发按钮和两份菜单（如 `#drawing-natural-phase`）。已有富下拉的 select 一律跳过。
+  if (nativeSelectElement.closest?.('hb-choice, .i3d-climate-picker')) return
   const wrapperElement = document.createElement('div')
   wrapperElement.className = 'studio-select'
   nativeSelectElement.before(wrapperElement)
@@ -229,7 +233,9 @@ function syncStepperButtons(numberInputElement: any, stepperButtons: any) {
   numberInputElement.closest('.number-stepper')?.classList.toggle('is-disabled', isInputDisabled)
 }
 function enhanceNumberInput(numberInput: any) {
-  if (!numberInput || numberInput.closest('.number-stepper')) return
+  // 编辑器属性面板的数字输入由 `.inspector-number-control` 自带步进器；跨页切换时
+  // 旧页面的增强逻辑可能还没收尾，这里再包一层 `.number-stepper` 会出现上下两套箭头。
+  if (!numberInput || numberInput.closest('.number-stepper, .inspector-number-control, .plan2-range-editor')) return
   const stepperElement = document.createElement('span')
   stepperElement.className = 'number-stepper'
   numberInput.before(stepperElement)

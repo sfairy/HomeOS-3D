@@ -375,7 +375,9 @@ export function formatLastSeen(deps: NumberStepperDeps, lastSeenTimestamp: Docum
   for (const formatDisplayTokenExpiryElement of sources) {
     if (
       enhancedNumberInputsSet.has(formatDisplayTokenExpiryElement) ||
-      formatDisplayTokenExpiryElement.closest(NUMBER_STEPPER_OWNED_SELECTOR)
+      formatDisplayTokenExpiryElement.closest(NUMBER_STEPPER_OWNED_SELECTOR) ||
+      // 3D 户型图页面有一套互斥全局 CSS（不加载 app.css），编辑器步进器壳不能注入到它的 DOM。
+      formatDisplayTokenExpiryElement.closest('.studio-chrome-root')
     )
       continue
     enhancedNumberInputsSet.add(formatDisplayTokenExpiryElement)
@@ -428,6 +430,7 @@ export function formatLastSeen(deps: NumberStepperDeps, lastSeenTimestamp: Docum
     if (
       enhancedNumberInputsSet.has(rangeInputElement) ||
       rangeInputElement.closest(RANGE_STEPPER_OWNED_SELECTOR) ||
+      rangeInputElement.closest('.studio-chrome-root') ||
       !rangeInputElement.closest(RANGE_STEPPER_SCOPE_SELECTOR)
     )
       continue
@@ -1488,9 +1491,9 @@ export function positionTitleButtonIconMenuCore(deps: TitleButtonMenuDeps, regis
     !registerOverflowPreviewRow ||
     deps.customSelectsBySelectElement.has(registerOverflowPreviewRow) ||
     registerOverflowPreviewRow.dataset.nativeSelect === 'true' ||
-    // 已被别的装饰器（如 runtime 的 select-controls）接管：再套一层会渲染出两个下拉框。
+    // 已被别的装饰器（如 runtime 的 select-controls / 户型的 studio-select）接管：再套一层会渲染出两个下拉框。
     registerOverflowPreviewRow.classList.contains('native-select-control') ||
-    registerOverflowPreviewRow.closest('.custom-select, .i3d-select')
+    registerOverflowPreviewRow.closest('.custom-select, .i3d-select, .studio-select, .studio-chrome-root')
   )
     return
   const removeLightStatisticsEntityElement = document.createElement('span')

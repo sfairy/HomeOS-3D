@@ -337,6 +337,13 @@ export function createFloatingLayout({
       return false
     }
     if (measureContentWidth) panel.style.width = 'max-content'
+    // 字体必须在量宽/量高**之前**抄到浮层上：`inheritFont` 会改写面板字号/行高，
+    // 若放在测量之后，`max-content` 宽度是按菜单自身字体算的，换字体后选项可能被挤到折行
+    // （预览标题条里的 `<hb-choice>` 选项就因此变成两行高）。
+    if (inheritFont) {
+      const anchorStyles = view?.getComputedStyle?.(anchor)
+      if (anchorStyles?.font) panel.style.font = anchorStyles.font
+    }
     // 面板尺寸只能读布局像素（`offset*` / `scroll*`）。本函数每帧都会给面板写一个`transform: scale(scaleX, scaleY)`，再拿 `getBoundingClientRect()` 去量，就把上一帧写进去的缩放又量了一遍：`maxHeight` 每帧乘一次 `scaleY`，容器缩到 0.8 倍时几十毫秒内就把下拉菜单压成一条十几像素的缝（缩放容器里「点了没反应」的真正原因）。
     const anchorRect = anchor.getBoundingClientRect(),
       layoutWidth = anchor.offsetWidth || anchorRect.width || 1,
@@ -379,10 +386,6 @@ export function createFloatingLayout({
       panel.style.transformOrigin = '0 0'
     }
     applyFloatingColorVariables(panel, anchor, ownerDocument)
-    if (inheritFont) {
-      const anchorStyles = view?.getComputedStyle?.(anchor)
-      if (anchorStyles?.font) panel.style.font = anchorStyles.font
-    }
     panel.dataset.side = placement.above ? 'top' : 'bottom'
     return true
   }

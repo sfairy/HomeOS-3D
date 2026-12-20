@@ -887,7 +887,8 @@ canvas:focus-visible {
 .model-settings-option-row input:focus {
   border-color: var(--wk-accent-line, #ff9d2e7a);
 }
-.model-settings-option-row button {
+/* 只命中行尾的「显示/隐藏」按钮；数字输入步进按钮嵌在 label 里，不能吃到这组橙色按钮样式。 */
+.model-settings-option-row > button {
   min-width: 42px;
   height: 26px;
   padding: 0 var(--wk-space-1-5, 6px);
@@ -897,7 +898,7 @@ canvas:focus-visible {
   background: var(--wk-accent-faint, #ff9d2e14);
   font-size: var(--wk-fs-micro, 11px);
 }
-.model-settings-option-row button[aria-pressed="false"] {
+.model-settings-option-row > button[aria-pressed="false"] {
   border-color: var(--line);
   color: var(--wk-muted, #7f8b95);
   background: rgba(0, 0, 0, 0.16);
@@ -3745,6 +3746,17 @@ select option:disabled {
 #export-natural-phase-control .studio-select-trigger {
   height: 30px;
   line-height: 28px;
+}
+#export-natural-phase-control .i3d-climate-picker-value {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  min-height: 30px;
+  line-height: 1.2;
+}
+#export-natural-phase-control hb-choice {
+  display: block;
+  width: 100%;
 }
 /* 与侧栏卡片同一节奏：标题独占一行，三个存档操作等宽铺满整行。 */
 .export-preset-heading {
@@ -6950,6 +6962,27 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   height: 30px;
   line-height: 28px;
   border-radius: var(--wk-radius-button, 9px);
+}
+/* `#drawing-natural-phase` 现在是 `<hb-choice>`，由共享富下拉（`.i3d-climate-picker`）接管；
+   对齐 `.studio-select-trigger` 的视觉与高度，右侧留出箭头的空间。 */
+#drawing-natural-phase-control .i3d-climate-picker-value {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 22px 0 var(--wk-space-2, 8px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-button, 9px);
+  color: var(--wk-ink, #d9e0e5);
+  background: var(--wk-field, #10171e);
+  font-size: var(--wk-fs-micro, 11px);
+  /* 用 flex 居中，行高不设 28px：富下拉展开时会把触发按钮的 `font` 抄给菜单，
+     过大的行高会让选项变成两行高。 */
+  line-height: 1.2;
+}
+#drawing-natural-phase-control .i3d-climate-picker.i3d-popup-select:after {
+  right: 10px;
+  border-color: var(--wk-surface-3, #788590);
 }
 
 /* 3. 「已更新 / 待更新 · 更新」：上游只改颜色，尺寸沿用 `.preview-heading button` */

@@ -108,7 +108,6 @@ function goBack() {
 
 function openFloorplan() {
   editorStore.command({ type: "openFloorplan" });
-  router.push("/3d-studio").catch(() => undefined);
 }
 
 onMounted(async () => {

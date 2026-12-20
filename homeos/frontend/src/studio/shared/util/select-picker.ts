@@ -1,5 +1,6 @@
 /** 弹窗里 `<select>` 的富下拉（支持主题化、键盘导航、视口内翻转）。 */
 import { createFloatingLayout, type FloatingLayout } from './editor-floating-layout'
+import './select-picker.css'
 
 /** 同一个页面里多个 picker 的 id 计数器（`aria-controls` 需要唯一 id）。 */
 let pickerSeed = 0
@@ -286,6 +287,17 @@ export function enhancePopupSelects(hostElement: any) {
     }
     for (const select of selects) {
       if (!select.replaceWith || !select.options) continue
+      // `.studio-select` / `data-floating-menu` 接管的原生 `<select>`（如 `#editor-scene-style`）
+      // 以及已经被其它富下拉接管的 select（如 `<hb-choice>` 内部的 select），
+      // 这里再包 `.i3d-climate-picker` 会造出重复控件。
+      if (
+        !enhancers.has(select) &&
+        (select.closest?.('.studio-select') ||
+          select.closest?.('.i3d-climate-picker') ||
+          select.hasAttribute('data-floating-menu'))
+      ) {
+        continue
+      }
       const options = [...select.options]
       const signature = JSON.stringify(
         options.map((option) => [option.value, option.textContent, isOptionDisabled(option)]),

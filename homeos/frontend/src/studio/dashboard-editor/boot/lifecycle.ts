@@ -5740,15 +5740,31 @@ export function bootEditor(): void {
         setWorkspaceHasProject()
     })
     const editorBodyObserver = new MutationObserver((records) => {
+      // 离开编辑器时 `teardownEditor` 是异步的（先 flush 未保存改动再释放资源）：这段时间
+      // 观察器还挂在 body 上，新建的 `/3d-studio` DOM 会被误当作编辑器节点增强，出现重复
+      // 步进箭头 / 重复下拉框。编辑器根已卸载就直接退出；新旧页面并存的瞬间只处理仍在
+      // 编辑器根或编辑器自有 body 弹窗里的节点，跳过 `.studio-chrome-root`。
+      const editorRootElement = document.querySelector('.editor-chrome-root')
+      if (!editorRootElement?.isConnected) return
+      const studioRootElement = document.querySelector('.studio-chrome-root')
       for (const record of records) {
         for (const node of record.addedNodes) {
           if (!(node instanceof HTMLElement)) continue
+          if (
+            node.closest('.studio-chrome-root') ||
+            (!editorRootElement.contains(node) &&
+              studioRootElement &&
+              !node.closest(
+                '.i3d-editor, dialog.settings-dialog, .popup-related-entity-dialog, .editor-paged-picker, .editor-paged-picker-dialog',
+              ))
+          )
+            continue
           // 先按选择器筛一遍，避免给无关节点（文本/布局壳层）反复跑三条 querySelectorAll 链。
           // `.i3d-editor` / i3d 子弹窗里的 select 由 runtime 的 select-controls 统一接管；
           // 这里再装饰会套出两层 `.custom-select`（界面上出现两个重复下拉框）。
           if (
             (node.matches('select') || node.querySelector('select')) &&
-            !node.closest(".i3d-editor, dialog[class*='i3d-']")
+            !node.closest(".i3d-editor, dialog[class*='i3d-'], .studio-select, hb-choice, .i3d-climate-picker")
           ) {
             selectableEntities(node)
           }

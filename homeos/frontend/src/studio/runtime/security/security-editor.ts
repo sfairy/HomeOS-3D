@@ -2029,9 +2029,10 @@ export async function openSecurityEditor({
           },
           0.1,
         )
-        // 门扇动作的预览开门/关门按钮对：只驱动动画，不调用任何锁服务
+        // 门扇动作的预览开门/关门按钮对：只驱动动画，不调用任何锁服务。
+        // 直接放进两列的 `.i3d-lock-motion-grid`：再套一层双列栅格会把按钮挤成半列宽，
+        // 说明文字也会被排到按钮右侧。说明段落由 CSS 横跨整行。
         if (isHingeDoor || isDoubleDoor || isSlidingDoor || doorType === 'roller-shutter') {
-          const previewGridElement = createElement('div', 'i3d-security-grid i3d-lock-motion-grid')
           for (const [previewButtonLabel, previewOpen] of [
             [isWindowBinding ? '预览开窗' : '预览开门', true],
             [isWindowBinding ? '预览关窗' : '预览关门', false],
@@ -2042,10 +2043,9 @@ export async function openSecurityEditor({
                 : editorRuntime?.previewLockMotion?.(toItemKey(selectedItem), previewOpen)
             })
             previewButtonElement.disabled = !isAccessAllowed
-            previewGridElement.append(previewButtonElement)
+            motionGridElement.append(previewButtonElement)
           }
           motionGridElement.append(
-            previewGridElement,
             createElement(
               'p',
               'i3d-note',
