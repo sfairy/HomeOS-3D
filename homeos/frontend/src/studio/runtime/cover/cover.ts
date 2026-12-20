@@ -8,6 +8,7 @@ import {
   normalizeAirerDirection,
 } from './airer-bridge'
 import { domElement } from '@/studio/shared/util/dom'
+import { isFiniteNumber } from '@/studio/shared/util/number'
 import { applyRangeProgressCss } from '@/studio/shared/util/range-progress'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
 import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
@@ -781,11 +782,6 @@ const COVER_ENTITY_PATTERN = /^cover\.[a-z0-9_]+$/
 /** 允许参与记忆聚合的 HA 状态（瞬态也要，方向本身就是证据）。 */
 const COVER_MEMORY_STATES = ['open', 'closed', 'opening', 'closing']
 
-/** 有限数字；`bool` 不算数字（`true` 在 JS 里会被 `Number()` 变成 1）。 */
-function finiteNumber(value: any): number | null {
-  return typeof value == 'number' && Number.isFinite(value) ? value : null
-}
-
 /** 0–100 的位置；越界视为脏数据。 */
 function coverPosition(value: any): number | null {
   const numericValue = typeof value == 'number' ? value : typeof value == 'string' && value.trim() ? Number(value) : NaN
@@ -794,8 +790,7 @@ function coverPosition(value: any): number | null {
 
 /** 毫秒时间戳：只接受正数，避免 0 / NaN 把「更新」判定搞反。 */
 function timestamp(value: any): number | null {
-  const numericValue = finiteNumber(value)
-  return numericValue !== null && numericValue > 0 ? numericValue : null
+  return isFiniteNumber(value) && value > 0 ? value : null
 }
 
 /** 单轴「位置 + 时刻」点：`nativeTilt` / `assumed` 只在为真时写入（保持条目精简）。 */
@@ -878,9 +873,9 @@ function normalizeCoverMemoryEntry(raw: any): CoverMemoryEntry | null {
     const estimate: CoverMemoryEstimate = { position: estimatePosition, at: estimateAt }
     const target = coverPosition(value.target)
     if (target !== null) estimate.target = target
-    if (finiteNumber(value.duration) !== null && value.duration >= 0 && value.duration <= 600)
+    if (isFiniteNumber(value.duration) && value.duration >= 0 && value.duration <= 600)
       estimate.duration = value.duration
-    if (finiteNumber(value.delay) !== null && value.delay >= 0 && value.delay <= 2400) estimate.delay = value.delay
+    if (isFiniteNumber(value.delay) && value.delay >= 0 && value.delay <= 2400) estimate.delay = value.delay
     return estimate
   }
 

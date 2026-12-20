@@ -425,7 +425,7 @@ def _energy_reading() -> None:
 
     ensure_repo_on_path()
 
-    from homeos.backend.src.domains.client_power.energy_meter import reading_kwh_or_none
+    from homeos.backend.src.domains.contracts.energy_meter import reading_kwh_or_none
     from homeos.backend.src.domains.energy.aggregate import accumulate_energy_totals
 
     PRIMARY = "sensor.house_power_total"

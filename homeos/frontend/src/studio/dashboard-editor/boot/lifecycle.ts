@@ -515,12 +515,13 @@ import {
 import { createBindingRepair } from '@/studio/platform/navigation/binding-repair'
 import { weatherSceneStyle as weatherSceneStyleImpl } from '../../panel-renderer/weather-forecast'
 import { confirmAction } from '../../shared/ui'
-let disposeActiveEditor: (() => void) | null = null
-/** 未保存副本恢复用的「保存尝试」记录（revision + 文档指纹）。每次保存成功前先记一笔；刷新加载项目时清空，只有点「恢复修改」时才从快照里接回来。 */
-let recoverySaveAttempts: any[] = []
-function setRecoverySaveAttempts(saveAttempts: any[]): void {
-  recoverySaveAttempts = Array.isArray(saveAttempts) ? saveAttempts : []
+/** 每次 bootEditor 创建一份实例级控制器：持有 dispose 与恢复快照状态，teardown 后不跨实例残留。 */
+interface EditorInstanceController {
+  dispose: () => void
+  getRecoverySaveAttempts: () => any[]
+  setRecoverySaveAttempts: (saveAttempts: any[]) => void
 }
+let activeEditorController: EditorInstanceController | null = null
 
 /** 删除页面后，把指向它的导航按钮与 navigate 动作改指回退页（没有回退页则移除）。 */
 function remapDeletedPageReferences(
@@ -571,6 +572,11 @@ function remapDeletedPageReferences(
 /** 引导仪表盘编辑器（重复调用会先回收上一次）。 */
 export function bootEditor(): void {
   teardownEditor()
+  /** 未保存副本恢复用的「保存尝试」记录（revision + 文档指纹）：随本次编辑器实例创建与销毁。 */
+  let recoverySaveAttempts: any[] = []
+  const setRecoverySaveAttempts = (saveAttempts: any[]): void => {
+    recoverySaveAttempts = Array.isArray(saveAttempts) ? saveAttempts : []
+  }
   const scope = createLegacyScope('editor-home')
   const innerCleanup = scope.executeInLegacyScope(() => {
     const editorCtx = createEditorContext()
@@ -5776,11 +5782,8 @@ export function bootEditor(): void {
       ),
     ])
       editorResources.track(disposePoll, 'timers')
-    document.addEventListener('visibilitychange', () => {
-      document.visibilityState === 'visible' &&
-        (actionDraftDocument().catch(() => {}), pollAssetCatalogVersion().catch(() => {}), triggerKey().catch(() => {}))
-    })
-    // 页面恢复可见时的补跑已由 poll-scheduler 统一处理（可见即刻执行一次），这里不再重复注册，避免同一次切回标签页发两遍请求。
+    // 页面恢复可见时的补跑已由 poll-scheduler 统一处理（可见即刻执行到期任务），这里不再重复注册，
+    // 否则同一次切回标签页会把 draft / asset-catalog / key 三组请求各打两遍。
     Promise.all([
       reuseTokenForNewUrl(),
       triggerKey(),
@@ -5866,20 +5869,26 @@ export function bootEditor(): void {
     }
   })
 
-  disposeActiveEditor = () => {
+  const disposeActiveEditor = () => {
     try {
       innerCleanup?.()
     } finally {
       // 无论显式回收是否成功，登记过的全局监听/定时器/观察器都必须释放
       scope.dispose()
       resetEditorFacade()
+      recoverySaveAttempts = []
     }
+  }
+  activeEditorController = {
+    dispose: disposeActiveEditor,
+    getRecoverySaveAttempts: () => recoverySaveAttempts,
+    setRecoverySaveAttempts,
   }
 }
 
 /** 回收仪表盘编辑器（`/studio/editor`）：释放渲染器、观察者与引导期登记的全局副作用。 */
 export function teardownEditor(): void {
-  const dispose = disposeActiveEditor
-  disposeActiveEditor = null
-  dispose?.()
+  const controller = activeEditorController
+  activeEditorController = null
+  controller?.dispose()
 }

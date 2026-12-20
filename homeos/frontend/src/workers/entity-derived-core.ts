@@ -6,7 +6,7 @@ import {
   snapshotFromDerivedAcc,
   type EntityDerivedAccumulator,
 } from '../domain/entity/derived'
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 import type {
   DerivedBatteryEntry,
   DerivedEntityPatch,

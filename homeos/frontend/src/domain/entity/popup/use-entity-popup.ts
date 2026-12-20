@@ -1,6 +1,6 @@
 /** 实体弹窗通用基础组合式函数模块。 */
 import { computed, type ComputedRef, type Ref, type PropType } from 'vue'
-import { popupDomainStateLabel } from '@/kernel/index'
+import { popupDomainStateLabel } from '@/kernel/entity-state'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import { useLiveEntity } from '@/domain/entity/use-live-entity'
 import { useHaEntityService } from '@/domain/entity/ha'

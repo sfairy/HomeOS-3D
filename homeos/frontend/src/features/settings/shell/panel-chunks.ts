@@ -77,10 +77,10 @@ function lazyPanel(tabId: string, loader: () => Promise<{ default?: Component }>
 
 /** 入门与连接 */
 const connectPanels = {
-  'setup-wizard': lazyPanel('setup-wizard', () => import('@/features/settings/onboarding/SetupWizardPanel.vue')),
-  connection: lazyPanel('connection', () => import('@/features/settings/onboarding/ConnectionPanel.vue')),
-  bindings: lazyPanel('bindings', () => import('@/features/settings/onboarding/BindingsPanel.vue')),
-  devices: lazyPanel('devices', () => import('@/features/settings/onboarding/DeviceManagementPanel.vue')),
+  'setup-wizard': lazyPanel('setup-wizard', () => import('@/features/onboarding/SetupWizardPanel.vue')),
+  connection: lazyPanel('connection', () => import('@/features/onboarding/ConnectionPanel.vue')),
+  bindings: lazyPanel('bindings', () => import('@/features/onboarding/BindingsPanel.vue')),
+  devices: lazyPanel('devices', () => import('@/features/onboarding/DeviceManagementPanel.vue')),
 }
 
 /** 家居配置（空间 + 能源 + 快捷设备） */
@@ -106,29 +106,29 @@ const displayPanels = {
 
 /** 自动化与安防 */
 const automatePanels = {
-  'home-mode': lazyPanel('home-mode', () => import('@/features/settings/automation/HomeModePanel.vue')),
-  'security-modes': lazyPanel('security-modes', () => import('@/features/settings/automation/SecurityModesPanel.vue')),
-  'automation-drafts': lazyPanel('automation-drafts', () => import('@/features/settings/automation/DraftsPanel.vue')),
+  'home-mode': lazyPanel('home-mode', () => import('@/features/automation/HomeModePanel.vue')),
+  'security-modes': lazyPanel('security-modes', () => import('@/features/automation/SecurityModesPanel.vue')),
+  'automation-drafts': lazyPanel('automation-drafts', () => import('@/features/automation/DraftsPanel.vue')),
 }
 
 /** 感知交互 */
 const interactPanels = {
-  alerts: lazyPanel('alerts', () => import('@/features/settings/panels/alerts/AlertRulesPanel.vue')),
-  voice: lazyPanel('voice', () => import('@/features/settings/panels/voice/VoicePanel.vue')),
-  agent: lazyPanel('agent', () => import('@/features/settings/panels/agent/AgentPanel.vue')),
-  media: lazyPanel('media', () => import('@/features/settings/panels/media/MediaPanel.vue')),
+  alerts: lazyPanel('alerts', () => import('@/features/panels/alerts/AlertRulesPanel.vue')),
+  voice: lazyPanel('voice', () => import('@/features/panels/voice/VoicePanel.vue')),
+  agent: lazyPanel('agent', () => import('@/features/panels/agent/AgentPanel.vue')),
+  media: lazyPanel('media', () => import('@/features/panels/media/MediaPanel.vue')),
 }
 
 /** 系统与账户 */
 const systemPanels = {
-  profiles: lazyPanel('profiles', () => import('@/features/settings/system/ProfilesPanel.vue')),
-  family: lazyPanel('family', () => import('@/features/settings/system/FamilyPanel.vue')),
-  access: lazyPanel('access', () => import('@/features/settings/system/AccessPanel.vue')),
-  diagnostics: lazyPanel('diagnostics', () => import('@/features/settings/system/DiagnosticsPanel.vue')),
-  network: lazyPanel('network', () => import('@/features/settings/system/NetworkPanel.vue')),
-  params: lazyPanel('params', () => import('@/features/settings/system/ConfigPanel.vue')),
-  retention: lazyPanel('retention', () => import('@/features/settings/system/RetentionPanel.vue')),
-  license: lazyPanel('license', () => import('@/features/settings/system/LicensePanel.vue')),
+  profiles: lazyPanel('profiles', () => import('@/features/system/ProfilesPanel.vue')),
+  family: lazyPanel('family', () => import('@/features/system/FamilyPanel.vue')),
+  access: lazyPanel('access', () => import('@/features/system/AccessPanel.vue')),
+  diagnostics: lazyPanel('diagnostics', () => import('@/features/system/DiagnosticsPanel.vue')),
+  network: lazyPanel('network', () => import('@/features/system/NetworkPanel.vue')),
+  params: lazyPanel('params', () => import('@/features/system/ConfigPanel.vue')),
+  retention: lazyPanel('retention', () => import('@/features/system/RetentionPanel.vue')),
+  license: lazyPanel('license', () => import('@/features/system/LicensePanel.vue')),
 }
 
 /** PANEL_MAP：对象常量，字段 / 方法语义见定义处。 */

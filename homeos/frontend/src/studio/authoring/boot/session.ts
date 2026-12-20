@@ -2,8 +2,9 @@
 const session: {
   dispose: (() => void) | null
   flush: (() => Promise<void>) | null
+  abort: (() => void) | null
   renderLoop: { dispose?: () => void } | null
-} = { dispose: null, flush: null, renderLoop: null }
+} = { dispose: null, flush: null, abort: null, renderLoop: null }
 
 /** 是否已有活动实例（`bootStudio` 用它在入口拒绝第二次引导）。 */
 export function hasActiveStudio(): boolean {
@@ -14,10 +15,12 @@ export function hasActiveStudio(): boolean {
 export function registerStudioInstance(handle: {
   dispose: () => void
   flush?: (() => Promise<void>) | null
+  abort?: (() => void) | null
   renderLoop?: { dispose?: () => void } | null
 }): void {
   session.dispose = handle.dispose
   session.flush = handle.flush ?? null
+  session.abort = handle.abort ?? null
   session.renderLoop = handle.renderLoop ?? null
 }
 
@@ -31,10 +34,16 @@ export function takeStudioFlush(): (() => Promise<void>) | null {
   return session.flush
 }
 
+/** 取启动中止钩子：teardown 一开始就中止进行中的启动流程，避免落盘等待期间继续挂载舞台。 */
+export function takeStudioAbort(): (() => void) | null {
+  return session.abort
+}
+
 /** 清空登记（teardown 完成后调用）。 */
 export function clearStudioInstance(): void {
   session.dispose = null
   session.flush = null
+  session.abort = null
   session.renderLoop = null
 }
 

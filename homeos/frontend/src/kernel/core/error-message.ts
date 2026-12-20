@@ -1,5 +1,5 @@
 /** 识别后端不可达错误（502/503/504/网络错误/超时）。 */
-import { HTTP_MESSAGE_PATTERNS, HTTP_MESSAGE_TEXTS } from '@homeos/shared'
+import { HTTP_MESSAGE_PATTERNS, HTTP_MESSAGE_TEXTS } from '@homeos/shared/errors'
 import { parseRetryAfterSeconds } from '@homeos/shared/utils/retry-after'
 /** Axios 风格错误的最小结构（无需引入 axios 类型） */
 type AxiosLikeError = {

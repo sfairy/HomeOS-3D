@@ -19,7 +19,6 @@ from .core import (
     validate_optional_entity_id,
 )
 from .sections import (
-    _validate_circadian,
     _validate_client_power,
     _validate_command_proxy,
     _validate_energy,
@@ -28,24 +27,27 @@ from .sections import (
     _validate_frontend,
     _validate_ha_connector,
     _validate_home_mode,
-    _validate_iaq,
-    _validate_media_playlists,
-    _validate_notification,
     _validate_ops,
     _validate_other,
     _validate_pricing,
     _validate_profiles,
     _validate_retention,
-    _validate_screensaver,
-    _validate_security,
     _validate_state_store,
-    _validate_ui,
-    _validate_voice,
-    _validate_water,
     _validate_webrtc,
     _validate_ws_push,
     clock_ranges_overlap,
     normalize_pricing_patch,
+)
+from .sections_advanced import (
+    _validate_circadian,
+    _validate_iaq,
+    _validate_media_playlists,
+    _validate_notification,
+    _validate_screensaver,
+    _validate_security,
+    _validate_ui,
+    _validate_voice,
+    _validate_water,
     validate_voice_commands_array,
 )
 from ..constants import PUBLIC_CONFIG_SECTIONS  # noqa: F401 - 保持既有 re-export 便利  # pyright: ignore[reportUnusedImport]

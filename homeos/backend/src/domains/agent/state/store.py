@@ -179,6 +179,8 @@ class SqliteStateStore(SharedStateStore):
         self._path = Path(path)
         self._path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
+        #: 只读连接也会被多个线程（事件循环 + 线程池）共享，sqlite3 连接不能并发 execute；读路径同样串行化。
+        self._read_lock = threading.Lock()
         self._conn = sqlite3.connect(
             str(self._path),
             timeout=SQLITE_BUSY_TIMEOUT,
@@ -235,13 +237,18 @@ class SqliteStateStore(SharedStateStore):
                 result = action()
                 self._conn.execute("COMMIT")
                 return result
-            except sqlite3.Error as exc:
-                logger.warning("共享状态库操作失败，本次按未命中处理: %s", exc)
+            except Exception as exc:
+                # 必须回滚后重新抛出非 sqlite 异常（如 mutator / json.dumps 抛出的 TypeError）：
+                # 否则连接停在上一个未结束事务里，后续 BEGIN IMMEDIATE 会持续报
+                # 「cannot start a transaction within a transaction」，写路径全部静默失败。
                 try:
                     self._conn.execute("ROLLBACK")
                 except sqlite3.Error as rollback_exc:
                     logger.debug("共享状态库回滚失败: %s", rollback_exc)
-                return None
+                if isinstance(exc, sqlite3.Error):
+                    logger.warning("共享状态库操作失败，本次按未命中处理: %s", exc)
+                    return None
+                raise
 
     @staticmethod
     def _decode(raw: str) -> Any:
@@ -265,10 +272,11 @@ class SqliteStateStore(SharedStateStore):
         （LRU 淘汰粒度从「读」变成「写」，对容量上限没有实质影响）。
         """
         try:
-            row = self._read_conn.execute(
-                "SELECT value, expires_at FROM agent_state WHERE namespace = ? AND key = ?",
-                (namespace, key),
-            ).fetchone()
+            with self._read_lock:
+                row = self._read_conn.execute(
+                    "SELECT value, expires_at FROM agent_state WHERE namespace = ? AND key = ?",
+                    (namespace, key),
+                ).fetchone()
         except sqlite3.Error as exc:
             logger.warning("共享状态库读取失败，本次按未命中处理: %s", exc)
             return None

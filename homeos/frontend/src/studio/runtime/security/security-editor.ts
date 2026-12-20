@@ -2088,7 +2088,7 @@ export async function openSecurityEditor({
         const lockIconMaskElement = createElement('i')
         lockIconMaskElement.setAttribute('aria-hidden', 'true')
         const iconId = selectedItem.icon || lockDefaultIcon
-        lockIconMaskElement.style.maskImage = "url('/static/vendor/mdi/7.4.47/svg/" + iconId.slice(4) + ".svg')"
+        lockIconMaskElement.style.maskImage = "url('/api/v1/icons/asset/" + iconId.slice(4) + ".svg')"
         lockIconMaskElement.style.webkitMaskImage = lockIconMaskElement.style.maskImage
         iconPickerButtonElement.textContent = ''
         iconPickerButtonElement.append(lockIconMaskElement, createElement('span', '', iconId))
@@ -2663,7 +2663,7 @@ export async function openSecurityEditor({
         cameraIconPickerButtonElement.className = 'i3d-picker-button i3d-icon-picker-button'
         const iconMaskElement = createElement('i')
         iconMaskElement.style.maskImage =
-          "url('/static/vendor/mdi/7.4.47/svg/" + (selectedItem.icon || 'mdi:cctv').slice(4) + ".svg')"
+          "url('/api/v1/icons/asset/" + (selectedItem.icon || 'mdi:cctv').slice(4) + ".svg')"
         iconMaskElement.style.webkitMaskImage = iconMaskElement.style.maskImage
         cameraIconPickerButtonElement.textContent = ''
         cameraIconPickerButtonElement.append(

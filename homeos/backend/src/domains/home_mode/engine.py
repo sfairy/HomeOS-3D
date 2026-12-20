@@ -852,6 +852,24 @@ def _cancel_hold(state: HomeModeTriggersState, binding: HomeModeTriggerBinding) 
         handle.cancel()
 
 
+def cancel_home_mode_holds(state: HomeModeTriggersState, *, cancel_tasks: bool = True) -> list[Any]:
+    """取消全部待触发的持续判定定时器；返回被取消的到点任务供调用方 await 收尾。
+
+    ``cancel_tasks=False`` 只取消尚未到点的定时器，让已经到点、正在激活模式的异步任务自然收尾
+    （触发器配置热更新时不应拦腰掐断一次进行中的模式激活）。
+    """
+    for handle in state.hold_timers.values():
+        handle.cancel()
+    state.hold_timers.clear()
+    if not cancel_tasks:
+        return []
+    tasks = list(state.hold_tasks)
+    state.hold_tasks.clear()
+    for task in tasks:
+        task.cancel()
+    return tasks
+
+
 def _schedule_hold(
     state: HomeModeTriggersState,
     deps: Any,

@@ -57,7 +57,6 @@ from ..domains.studio3d.diagram_previews import (
     resolve_document_previews,
     retain_previews,
 )
-from ..domains.studio3d.json_validation import require_finite_json_value
 from ..domains.studio3d.models import MODEL_UUID, RETIRED_SCENE_KEY
 from ..domains.studio3d.projects.schema import (
     Project,
@@ -83,7 +82,11 @@ from ..platform.core.db.exec import run_db
 from ..platform.core.entity.refs import document_entity_ids
 from ..platform.core.http.diagnostics import log_operation
 from ..platform.core.http.ha_source import require_ha_source
-from ..platform.core.http.http_cache import make_etag, not_modified, request_etag_matches, set_private_revalidate
+from ..platform.core.http.http_cache import (
+    etag_matches as _etag_matches,
+)
+from ..platform.core.http.http_cache import make_etag, not_modified, set_private_revalidate
+from ..platform.core.json_validation import require_finite_json_value
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -412,39 +415,50 @@ def delete_project(
 
 @router.get("/{project_id}/draft", response_model=None)
 async def get_project_draft(
-    project_id: str, request: Request, response: Response, database: DatabaseSession, viewer: LicensedViewer
+    project_id: str, request: Request, response: Response, viewer: LicensedViewer
 ) -> dict | Response:
     await request.app.state.license_service.confirm_binding()
     require_viewer_project(viewer, project_id)
+    if_none_match = request.headers.get("if-none-match") if request.method in {"GET", "HEAD"} else None
 
-    def _load_draft_payload() -> tuple[ProjectDraft | None, dict | None, int, str]:
-        begin_read_snapshot(database)
-        draft = database.get(ProjectDraft, project_id)
-        if draft is None:
-            return None, None, 0, ""
-        popup_revision = global_popup_state(database).revision
-        # 校验器只依赖修订号等稳定字段，命中时完全不解析 30~40KB 的 document_json。
-        etag = make_etag(
-            "project-draft", project_id, draft.schema_version, draft.revision, popup_revision, draft.updated_at
-        )
-        if request_etag_matches(request, etag):
-            return draft, None, popup_revision, etag
-        document = hydrate_document_popups(database, json.loads(draft.document_json))
-        return draft, document, popup_revision, etag
+    def _load_draft_payload() -> dict[str, Any] | None:
+        # 线程内自建并关闭会话，只返回可序列化快照（不把 ORM 对象带出线程）。
+        with request.app.state.database.session_factory() as session:
+            begin_read_snapshot(session)
+            draft = session.get(ProjectDraft, project_id)
+            if draft is None:
+                return None
+            popup_revision = global_popup_state(session).revision
+            # 校验器只依赖修订号等稳定字段，命中时完全不解析 30~40KB 的 document_json。
+            etag = make_etag(
+                "project-draft", project_id, draft.schema_version, draft.revision, popup_revision, draft.updated_at
+            )
+            document = None
+            if not (if_none_match and _etag_matches(if_none_match, etag)):
+                document = hydrate_document_popups(session, json.loads(draft.document_json))
+            return {
+                "schemaVersion": draft.schema_version,
+                "revision": draft.revision,
+                "globalPopupRevision": popup_revision,
+                "updatedAt": draft.updated_at,
+                "document": document,
+                "etag": etag,
+            }
 
-    draft, document, popup_revision, draft_etag = await run_db(_load_draft_payload)
-    if draft is None:
+    payload = await run_db(_load_draft_payload)
+    if payload is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="项目草稿不存在。")
-    if document is None:
+    draft_etag = str(payload["etag"])
+    if payload["document"] is None:
         return not_modified(draft_etag)
     set_private_revalidate(response, draft_etag)
     return {
         "projectId": project_id,
-        "schemaVersion": draft.schema_version,
-        "revision": draft.revision,
-        "globalPopupRevision": popup_revision,
-        "document": document,
-        "updatedAt": draft.updated_at,
+        "schemaVersion": payload["schemaVersion"],
+        "revision": payload["revision"],
+        "globalPopupRevision": payload["globalPopupRevision"],
+        "document": payload["document"],
+        "updatedAt": payload["updatedAt"],
     }
 
 
@@ -863,6 +877,7 @@ def restore_project_popup_references(
     project_id: str,
     body: dict,
     request: Request,
+    background_tasks: BackgroundTasks,
     database: DatabaseSession,
     user: LicensedUser,
 ) -> dict:
@@ -897,7 +912,13 @@ def restore_project_popup_references(
         _replace_draft_entity_refs(database, project_id, stored)
         database.commit()
     prune_after_edit(request.app)
-    return _draft_update_response(request, BackgroundTasks(), database, project_id, body.get("projectName") or restricted_project_name(database, project_id))
+    return _draft_update_response(
+        request,
+        background_tasks,
+        database,
+        project_id,
+        body.get("projectName") or restricted_project_name(database, project_id),
+    )
 
 
 def restricted_project_name(database: DatabaseSession, project_id: str) -> str:

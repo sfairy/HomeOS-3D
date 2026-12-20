@@ -25,6 +25,7 @@ from ..dependencies import license_feature, owner_only_user
 from ..domains.channels.wecom_crypto import compute_msg_signature, decrypt_wecom, sha1
 from ..domains.license import features as feature_codes
 from ..platform.core.http.errors import BusinessException, ErrorCode
+from ..platform.core.runtime.background_tasks import background_tasks
 from ..platform.security.auth_context import require_user
 from ..platform.security.xml_safe import safe_fromstring
 
@@ -312,17 +313,11 @@ async def handle_callback(
             logger.info("忽略重复的企微回调: %s", replay_key)
             return _text("success")
         if inner.get("MsgType") == "text" and inner.get("FromUserName") and inner.get("Content"):
-            import asyncio
-
-            task = asyncio.ensure_future(
-                _wecom(request).handle_incoming_message(inner["FromUserName"], inner["Content"])
+            # 回调必须立刻返回 success；靠受管后台任务保留强引用并统一记录异常（裸 ensure_future 只被事件循环弱引用，可能被 GC 中断）。
+            background_tasks.spawn(
+                _wecom(request).handle_incoming_message(inner["FromUserName"], inner["Content"]),
+                label="channels.wecom.incoming",
             )
-
-            def _log_failure(fut: Any) -> None:
-                if not fut.cancelled() and fut.exception() is not None:
-                    logger.error("异步处理企微消息失败: %s", fut.exception())
-
-            task.add_done_callback(_log_failure)
         return _text("success")
     except Exception as exc:
         logger.error("处理企微 POST 回调失败: %s", exc)

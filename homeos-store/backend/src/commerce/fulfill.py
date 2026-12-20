@@ -12,7 +12,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..commerce import coupons, referrals
-from ..commerce.order_status import RESERVING_STATUSES as RESERVING_STATUS_FROM_ORDER
 from ..core.clock import utcnow
 from ..core.ids import activation_code_hint, new_activation_code
 from ..core.models import (
@@ -23,6 +22,7 @@ from ..core.models import (
     Product,
     StoreSetting,
 )
+from ..core.order_status import RESERVING_STATUSES as RESERVING_STATUS_FROM_ORDER
 from ..core.serializers import json_list, list_json
 from ..infra import incidents
 
@@ -329,6 +329,74 @@ def _apply_grant(
         entry.source_order_id = source_order_id
 
 
+def _upsert_entitlements(
+    session: Session,
+    *,
+    customer: Customer,
+    license: License,
+    product: Product,
+    feature_codes: list[str],
+    starts_at: datetime,
+    expires_at: datetime | None,
+    source_order_id: str | None = None,
+) -> int:
+    """批量确保多个功能码的权益存在（一次预取已有行，避免逐码 SELECT）；返回新建条数。"""
+    codes = list(dict.fromkeys(str(code) for code in feature_codes if str(code)))
+    if not codes:
+        return 0
+    existing = {
+        entry.feature_code: entry
+        for entry in session.scalars(
+            select(Entitlement).where(
+                Entitlement.license_id == license.id,
+                Entitlement.feature_code.in_(codes),
+            )
+        ).all()
+    }
+    created = 0
+    for feature_code in codes:
+        entry = existing.get(feature_code)
+        if entry is not None:
+            _apply_grant(
+                entry,
+                product=product,
+                starts_at=starts_at,
+                expires_at=expires_at,
+                source_order_id=source_order_id,
+            )
+            continue
+        entry = Entitlement(
+            customer_id=customer.id,
+            license_id=license.id,
+            product_id=product.id,
+            product_name=product.name,
+            product_type=product.product_type,
+            feature_code=feature_code,
+            source_order_id=source_order_id,
+            active=True,
+            starts_at=starts_at,
+            expires_at=expires_at,
+        )
+        try:
+            with session.no_autoflush, session.begin_nested():
+                session.add(entry)
+                session.flush()
+        except IntegrityError:
+            if entry in session:
+                session.expunge(entry)
+            entry = _entitlement_for(session, license.id, feature_code)
+            if entry is None:
+                raise
+            _apply_grant(entry, product=product, starts_at=starts_at, expires_at=expires_at, source_order_id=source_order_id)
+            existing[feature_code] = entry
+            continue
+        existing[feature_code] = entry
+        created += 1
+    if created:
+        session.flush()
+    return created
+
+
 def _upsert_entitlement(
     session: Session,
     *,
@@ -341,42 +409,18 @@ def _upsert_entitlement(
     source_order_id: str | None = None,
 ) -> bool:
     """确保该授权上存在 ``feature_code`` 的权益并刷新有效期；返回是否**新建**。"""
-    existing = _entitlement_for(session, license.id, feature_code)
-    if existing is not None:
-        _apply_grant(
-            existing,
+    return bool(
+        _upsert_entitlements(
+            session,
+            customer=customer,
+            license=license,
             product=product,
+            feature_codes=[feature_code],
             starts_at=starts_at,
             expires_at=expires_at,
             source_order_id=source_order_id,
         )
-        return False
-
-    entry = Entitlement(
-        customer_id=customer.id,
-        license_id=license.id,
-        product_id=product.id,
-        product_name=product.name,
-        product_type=product.product_type,
-        feature_code=feature_code,
-        source_order_id=source_order_id,
-        active=True,
-        starts_at=starts_at,
-        expires_at=expires_at,
     )
-    try:
-        with session.no_autoflush, session.begin_nested():
-            session.add(entry)
-            session.flush()
-    except IntegrityError:
-        if entry in session:
-            session.expunge(entry)
-        existing = _entitlement_for(session, license.id, feature_code)
-        if existing is None:
-            raise
-        _apply_grant(existing, product=product, starts_at=starts_at, expires_at=expires_at)
-        return False
-    return True
 
 
 def grant_bundled_entitlements(
@@ -389,21 +433,15 @@ def grant_bundled_entitlements(
 ) -> int:
     """把套餐包含商品的功能码写成该授权上的权益，返回新增条数。"""
     moment = now or utcnow()
-    created = 0
-    for feature_code in bundled_feature_codes(session, product):
-        if _upsert_entitlement(
-            session,
-            customer=customer,
-            license=license,
-            product=product,
-            feature_code=feature_code,
-            starts_at=moment,
-            expires_at=license.access_expires_at,
-        ):
-            created += 1
-    if created:
-        session.flush()
-    return created
+    return _upsert_entitlements(
+        session,
+        customer=customer,
+        license=license,
+        product=product,
+        feature_codes=list(bundled_feature_codes(session, product)),
+        starts_at=moment,
+        expires_at=license.access_expires_at,
+    )
 
 
 def upgrade_license_in_place(
@@ -502,18 +540,17 @@ def apply_addon_to_license(
     _capture_license_state(session, order, license)
     own_codes = [str(code) for code in json_list(product.feature_codes_json)]
     codes = own_codes + [code for code in bundled_feature_codes(session, product) if code not in own_codes]
-    for feature_code in codes:
-        _upsert_entitlement(
-            session,
-            customer=customer,
-            license=license,
-            product=product,
-            feature_code=feature_code,
-            starts_at=moment,
-            expires_at=expires_at,
-            source_order_id=order.id,
-        )
-        created += 1
+    _upsert_entitlements(
+        session,
+        customer=customer,
+        license=license,
+        product=product,
+        feature_codes=codes,
+        starts_at=moment,
+        expires_at=expires_at,
+        source_order_id=order.id,
+    )
+    created += len(dict.fromkeys(codes))
     if validity_days and license.access_expires_at is not None:
         license.access_expires_at = license.access_expires_at + timedelta(days=int(validity_days))
     license.access_started_at = license.access_started_at or moment

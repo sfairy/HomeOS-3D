@@ -486,7 +486,7 @@ def _notification_webpush() -> None:
 
     ensure_repo_on_path()
 
-    from homeos.backend.src.domains.channels import providers as channels_providers
+    from homeos.backend.src.domains.channels import providers_webpush as channels_providers
     from homeos.backend.src.domains.channels.providers import WebPushService
 
     service = WebPushService(SimpleNamespace(), lambda: None)

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-styles-timeout-ms="8000">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,7 +7,7 @@
   <meta name="description" content="注册账号、购买授权与管理激活设备">
   <link rel="icon" type="image/png" href="/store-static/favicon-rounded.png">
   <title>HomeOS 授权服务 · HomeOS 授权中心</title>
-  <!-- 设计令牌必须最先加载：store-critical / theme 里大量 --hb-* 派生值建立在 canonical 令牌之上。源文件在 packages/shared/src/styles/，本文件只是 1 行 @import 转发（见 src/styles/design-tokens.css）。 -->
+  <!-- 设计令牌必须最先加载：theme 里大量 --hb-* 派生值建立在 canonical 令牌之上。源文件在 packages/shared/src/styles/，本文件只是 1 行 @import 转发（见 src/styles/design-tokens.css）。 -->
   <link rel="stylesheet" href="/src/styles/design-tokens.css">
   <!-- 首屏关键样式内联：首帧只需要 design-tokens 与 theme.css 两张阻塞样式表。 -->
   <style>
@@ -101,14 +101,16 @@
       }
       if (pending === 0) revealAll();
       // 硬上限：某张表 404 或被网关拦掉时不能把首屏永久锁死。
-      // 5s 仍给慢网留出「八张表齐活」的窗口；超时后移除未就绪的 link 再揭幕，
-      // 避免 media=all 反过来把整页渲染继续阻塞在一张永远不返回的样式表上。
+      // 超时值与 shared/styles-ready.ts 共用 html[data-styles-timeout-ms]，由服务端模板统一注入，
+      // 避免两边各写一个数值导致慢网下遮罩提前揭幕出现裸排版。
+      var timeoutMs = parseInt(document.documentElement.getAttribute("data-styles-timeout-ms") || "", 10);
+      if (!timeoutMs || timeoutMs <= 0) timeoutMs = 8000;
       setTimeout(function () {
         for (var j = 0; j < links.length; j += 1) {
           if (!links[j].sheet && links[j].parentNode) links[j].parentNode.removeChild(links[j]);
         }
         revealAll();
-      }, 5000);
+      }, timeoutMs);
     })();
   </script>
 </head>

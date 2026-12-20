@@ -34,7 +34,7 @@ import {
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { logger } from '@/kernel/core/logger'
 import { observeChartResize } from '@/kernel/ui/chart-resize'
-import { notificationSourceLabel } from '@homeos/shared'
+import { notificationSourceLabel } from '@homeos/shared/notification'
 import type { ECElementEvent, ECharts, EChartsCoreOption } from 'echarts'
 import {
   computed,

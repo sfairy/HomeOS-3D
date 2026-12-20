@@ -13,11 +13,7 @@ from sqlalchemy.orm import Session
 
 from ...commerce import money
 from ...commerce import site_settings as site_config
-from ...commerce.catalog_queries import image_map, license_meta, product_stats
-from ...commerce.order_status import (
-    FULFILLABLE_STATUSES as ORDER_FULFILLABLE_STATUSES,
-)
-from ...commerce.order_status import ORDER_STATUS_LABELS
+from ...commerce.catalog_queries import bundled_map, image_map, license_meta, product_stats
 from ...core.clock import iso, iso_z, naive_utc, utcnow
 from ...core.deps import AdminAccount, SettingsDep
 from ...core.models import (
@@ -26,11 +22,14 @@ from ...core.models import (
     Entitlement,
     License,
     Order,
-    OrderRefund,
     Product,
     ReferralWallet,
     StoreSetting,
 )
+from ...core.order_status import (
+    FULFILLABLE_STATUSES as ORDER_FULFILLABLE_STATUSES,
+)
+from ...core.order_status import ORDER_STATUS_LABELS
 from ...core.serializers import license_payload, product_payload
 
 logger = logging.getLogger(__name__)
@@ -157,65 +156,6 @@ PAID_MONEY_STATUSES: tuple[str, ...] = (
 )
 
 OVERVIEW_EXPIRING_DAYS = 30
-
-
-def _billable_money_clause():
-    """营收口径的过滤条件：**排除人工补记**。
-    """
-    return Order.manual_settlement.is_(False)
-
-
-def _window_money(session: Session, since: datetime) -> dict:
-    """统计 ``[since, now)`` 内的收款与退款（后台时间窗 KPI 都读它）。
-
-    收款按**订单支付时间**归因；退款按**退款流水的发生时间**归因（不是订单支付时间）。
-    两者若都用支付时间，今天为 40 天前订单办的退款不会被计入「近 24 小时/7 天」，
-    而今天支付、明天退款的单又会把退款算进今天的窗口 —— netCents 就与窗口内真实
-    现金流对不上（累计 ``totalRefunded`` 不受影响）。
-    """
-    row = session.execute(
-        select(
-            func.coalesce(func.sum(Order.amount_cents), 0),
-            func.count(Order.id),
-        ).where(
-            Order.paid_at.is_not(None),
-            Order.paid_at >= since,
-            Order.status.in_(PAID_MONEY_STATUSES),
-            _billable_money_clause(),
-        )
-    ).one()
-    refunded = int(
-        session.execute(
-            select(func.coalesce(func.sum(OrderRefund.amount_cents), 0))
-            .join(Order, Order.id == OrderRefund.order_id)
-            .where(
-                OrderRefund.status == "succeeded",
-                OrderRefund.created_at >= since,
-                Order.manual_settlement.is_(False),
-            )
-        ).scalar_one()
-        or 0
-    )
-    manual_row = session.execute(
-        select(
-            func.coalesce(func.sum(Order.amount_cents), 0),
-            func.count(Order.id),
-        ).where(
-            Order.paid_at.is_not(None),
-            Order.paid_at >= since,
-            Order.status.in_(PAID_MONEY_STATUSES),
-            Order.manual_settlement.is_(True),
-        )
-    ).one()
-    gross = int(row[0] or 0)
-    return {
-        "grossCents": gross,
-        "refundCents": refunded,
-        "netCents": gross - refunded,
-        "paidOrders": int(row[1] or 0),
-        "manualCents": int(manual_row[0] or 0),
-        "manualOrders": int(manual_row[1] or 0),
-    }
 
 
 def _page_bounds(limit: int, offset: int) -> tuple[int, int]:
@@ -393,11 +333,12 @@ def _product_delete_refs(session, product_ids=None) -> tuple[dict[str, int], dic
     return licenses, orders
 
 def _admin_product_context(session, product_ids=None) -> dict:
+    """按请求涉及的商品范围批量取统计 / 图片 / 计数，避免列表页全表查商品与图片。"""
     licenses, orders = _product_delete_refs(session, product_ids)
     return {
         "stats": product_stats(session, product_ids),
-        "images": image_map(session),
-        "bundled": {item.id: item for item in session.scalars(select(Product))},
+        "images": image_map(session, product_ids),
+        "bundled": bundled_map(session, product_ids),
         "licenses": licenses,
         "orders": orders,
     }

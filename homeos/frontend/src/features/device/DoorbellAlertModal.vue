@@ -69,7 +69,7 @@
 
 <script setup>
 /** 门铃提醒弹窗：实时视频 + 可选远程开门。 */
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 import { ref, computed, watch, onMounted, onUnmounted, toRef } from 'vue'
 import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
 import { useBackgroundInert } from '@/kernel/ui/use-background-inert'

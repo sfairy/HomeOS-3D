@@ -69,6 +69,7 @@ export interface WsPushPublicSection {
 /** 安防分区（公开） */
 interface SecurityPublicSection {
   sensorAlertCooldownSec: number // 传感器告警冷却时间（秒）
+  armExitGraceSeconds?: number // 布防后出口宽限期（秒）；0 表示关闭
 }
 
 /** 房间元信息分区（公开） */

@@ -7,7 +7,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from .json_validation import require_finite_json
+from ...platform.core.json_validation import require_finite_json
 
 EMPTY_REVISION = 0
 

@@ -1,7 +1,7 @@
 import { computed, ref, toValue, type MaybeRefOrGetter } from 'vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useChromeStore } from '../../kernel/ui/chrome-store'
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 import { logger } from '@/kernel/core/logger'
 import { blockDangerousHaServiceWhenOffline, HA_OFFLINE_DANGEROUS_CONTROL_MSG } from '@/kernel/ha'
 

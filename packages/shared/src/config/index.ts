@@ -296,7 +296,7 @@ export type SharedHomeModeConfig = {
   maxTriggerLogs: number
   /** 模式执行历史（含详细步骤耗时）最大保留条数 */
   maxExecHistory: number
-  /** 首页是否显示「离家」快捷按钮（安防模式独立开关时可隐藏） */
+  /** 首页是否显示「在家 / 外出」状态徽章（含在场与日历外出） */
   showAwayButton: boolean
   /** 首页是否显示家庭模式切换入口（纯安防用户可隐藏） */
   showHomeMode: boolean

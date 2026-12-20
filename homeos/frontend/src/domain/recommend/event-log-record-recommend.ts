@@ -1,5 +1,5 @@
 /** 事件日志记录筛选智能推荐 */
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 import type {
   RecommendBanner,
   RecommendGroup,

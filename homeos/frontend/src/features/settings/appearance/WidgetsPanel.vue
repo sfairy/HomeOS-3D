@@ -42,6 +42,8 @@
 </template>
 
 <script setup lang="ts">
+import './layout-panels-style-loader'
+import './widgets/widgets.css'
 import { computed, provide } from 'vue'
 import PageShell from '@/features/settings/shell/PageShell.vue'
 import HubSection from './widgets/HubSection.vue'

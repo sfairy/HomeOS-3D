@@ -44,7 +44,6 @@ from .media_stream import (
     camera_snapshot_cache_key,
     camera_snapshot_refreshes,
     close_shared_media_clients,
-    load_active_connection,
     load_authorized_camera_connection,
     media_artwork_cache_key,
     open_licensed_camera_stream,
@@ -52,6 +51,7 @@ from .media_stream import (
 )
 from ...dependencies import ShortLivedLicensedViewer, ViewerPrincipal
 from ...domains.ha.integration.client import HAClientError, bypass_environment_proxy
+from ...domains.ha.integration.connection_query import load_active_connection_snapshot as load_active_connection
 from ...domains.ha.integration.crypto import CredentialCipherError
 from ...domains.ha.integration.errors import (
     ha_http_detail,

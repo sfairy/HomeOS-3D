@@ -610,9 +610,9 @@ def _validate_restored_business_data(settings: Any) -> None:
     user_assets = Path(getattr(settings, "user_assets_dir", None) or "")
     if not str(user_assets):
         return
-    from ..studio3d.json_validation import require_finite_json_value
     from ..studio3d.material_themes import validate_restored_themes
     from ..studio3d.materials import MaterialStore, validate_restored_materials
+    from ...platform.core.json_validation import require_finite_json_value
 
     frontend_dir = Path(getattr(settings, "frontend_dir", None) or "")
     _validate_restored_json_columns(settings, require_finite_json_value)

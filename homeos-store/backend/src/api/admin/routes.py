@@ -12,17 +12,6 @@ from sqlalchemy.orm import Session
 
 from ...commerce import coupons, fulfill, money, referrals
 from ...commerce import site_settings as site_config
-from ...commerce.order_status import (
-    FULFILLABLE_STATUSES as ORDER_FULFILLABLE_STATUSES,
-)
-from ...commerce.order_status import (
-    ORDER_ATTENTION_STATUSES,
-    ORDER_STATUS_CHOICES,
-    ORDER_STATUS_LABELS,
-)
-from ...commerce.order_status import (
-    REFUNDABLE_STATUSES as ORDER_REFUNDABLE_STATUSES,
-)
 from ...core import features
 from ...core.clock import iso_z, utcnow
 from ...core.deps import AdminAccount, DbSession, SettingsDep
@@ -36,6 +25,17 @@ from ...core.models import (
     Product,
     ReferralWallet,
     ReferralWithdrawal,
+)
+from ...core.order_status import (
+    FULFILLABLE_STATUSES as ORDER_FULFILLABLE_STATUSES,
+)
+from ...core.order_status import (
+    ORDER_ATTENTION_STATUSES,
+    ORDER_STATUS_CHOICES,
+    ORDER_STATUS_LABELS,
+)
+from ...core.order_status import (
+    REFUNDABLE_STATUSES as ORDER_REFUNDABLE_STATUSES,
 )
 from ...core.schemas import (
     AdminLicensePatch,

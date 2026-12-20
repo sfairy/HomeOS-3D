@@ -174,7 +174,7 @@
 </template>
 
 <script setup lang="ts">
-import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
+import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
 import { ref, computed, onMounted } from 'vue'
 import { History } from '@lucide/vue'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
@@ -188,7 +188,7 @@ import { formatDetailedDateTimeOrDash } from '@/kernel/format/text'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 
-import { homeModeLogSourceLabel, homeModeLogReasonLabel, HOME_MODE_LOG_SOURCE_LABELS } from '@homeos/shared'
+import { homeModeLogSourceLabel, homeModeLogReasonLabel, HOME_MODE_LOG_SOURCE_LABELS } from '@homeos/shared/home'
 
 type TriggerLogRow = {
   id?: string | number

@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from ..runtime.agent_actor import AgentActor
+from ...contracts.agent_actor import AgentActor
 from ....platform.core.db.json_field import read_json_object
 from ....platform.core.db.models import AgentScheduledTask, AgentTaskExecutionLog
 

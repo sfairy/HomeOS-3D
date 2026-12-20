@@ -1606,7 +1606,7 @@ export function renderVacuumShortcutPanel(deps: PanelSectionsDeps) {
   iconPickerButton.className = 'i3d-picker-button i3d-icon-picker-button'
   const iconPreviewElement = editorHost.createElement('i')
   iconPreviewElement.style.maskImage =
-    "url('/static/vendor/mdi/7.4.47/svg/" + (selectedShortcut.icon || editorHost.defaultIcon).slice(4) + ".svg')"
+    "url('/api/v1/icons/asset/" + (selectedShortcut.icon || editorHost.defaultIcon).slice(4) + ".svg')"
   iconPreviewElement.style.webkitMaskImage = iconPreviewElement.style.maskImage
   iconPickerButton.append(
     iconPreviewElement,

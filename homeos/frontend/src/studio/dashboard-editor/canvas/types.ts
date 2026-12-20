@@ -24,8 +24,6 @@ export interface ComponentEditingDeps {
   copyTargetsForDocument: any
   coverMotorButtonElement: any
   currentPage: any
-  deleteComponentDialogElement: any
-  deleteComponentNameElement: any
   findCommonCopyTargets: any
   getDocumentCanvasSize: any
   handleOperationError: any

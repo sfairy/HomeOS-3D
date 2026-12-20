@@ -2,6 +2,7 @@
 
 /** 装饰模型库的合约类型与路径真源在 `@/domain/api/studio`（domain 不得反向依赖 studio）。这里再导出，既有 `from './user-decorations'` 的引用无需改动。 */
 import type { DecorationLibraryState, DecorationModel, DecorationUploadLimits } from '@/domain/api/studio'
+import { finiteNumber } from '@/studio/shared/util/number'
 
 export type { DecorationLibraryState, DecorationModel }
 
@@ -29,11 +30,6 @@ function formatBytes(value: number): string {
   if (mib >= 1) return `${mib.toFixed(1)} MiB`
   const kib = value / 1024
   return kib >= 1 ? `${Math.round(kib)} KiB` : `${Math.round(value)} 字节`
-}
-
-function finiteNumber(value: unknown, fallback = 0): number {
-  const parsed = typeof value === 'number' ? value : Number(value)
-  return Number.isFinite(parsed) ? parsed : fallback
 }
 
 /** `uploadLimits` 归一化：逐字段有限数字，缺失视为 0（该行文案隐藏）。 */

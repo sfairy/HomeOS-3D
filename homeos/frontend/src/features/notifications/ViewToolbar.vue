@@ -2,7 +2,7 @@
 <script setup>
 import { Clock, Filter } from '@lucide/vue'
 
-import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
+import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
 import QueryToolbar from '@/kernel/ui/list-page/QueryToolbar.vue'
 
 defineProps({

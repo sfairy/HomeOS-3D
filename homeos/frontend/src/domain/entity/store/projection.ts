@@ -1,6 +1,6 @@
 /** 按路由/布局维护精简实体投影（组件层只读展示字段） */
 import { shallowReactive, markRaw } from 'vue'
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import type { EntitiesMap, EntityProjection, EntityProjectionChange, HaEntityState } from '@/kernel/entity'
 

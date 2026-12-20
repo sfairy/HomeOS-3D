@@ -122,7 +122,7 @@
 </template>
 
 <script setup>
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { X, Search, CheckCircle, Circle } from '@lucide/vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'

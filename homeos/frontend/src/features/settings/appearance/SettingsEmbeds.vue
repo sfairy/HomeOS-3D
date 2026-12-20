@@ -212,6 +212,7 @@
 </template>
 
 <script setup>
+import './layout-panels-style-loader'
 import SettingsEmptyState from '@/features/settings/shared/SettingsEmptyState.vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'

@@ -1,6 +1,6 @@
 /** 可暂停实体状态监听器组合式函数 */
 import { onMounted, onUnmounted, onActivated, onDeactivated, watch, unref, type MaybeRefOrGetter } from 'vue'
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import type { EntityStateListenerPayload } from '@/kernel/entity'
 /**
@@ -135,8 +135,13 @@ export function usePausableStateListener(
     }
     resumeListener()
   }
+  /** keep-alive 激活时仅在页面可见时恢复，隐藏标签页首次激活不得开始监听扇出。 */
+  const resumeIfVisible = () => {
+    if (typeof document !== 'undefined' && document.hidden) return
+    resumeListener()
+  }
   onMounted(refreshPaused)
-  onActivated(resumeListener)
+  onActivated(resumeIfVisible)
   onDeactivated(() => {
     paused = true
   })

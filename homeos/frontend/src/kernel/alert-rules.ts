@@ -1,5 +1,5 @@
 /** 应用内告警规则与条件编辑器类型。 */
-import type { AlertLevel, AlertRule } from '@homeos/shared'
+import type { AlertLevel, AlertRule } from '@homeos/shared/notification'
 
 export type { AlertLevel }
 

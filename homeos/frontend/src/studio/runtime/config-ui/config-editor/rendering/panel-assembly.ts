@@ -3285,8 +3285,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           itemIconPickerButton.className = 'i3d-picker-button i3d-icon-picker-button'
           const itemIconPreviewElement = editorHost.createElement('i')
           itemIconPreviewElement.setAttribute('aria-hidden', 'true')
-          const memberBindingManageSectionElement =
-            '/static/vendor/mdi/7.4.47/svg/' + vector.icon.replace(/^mdi:/, '') + '.svg'
+          const memberBindingManageSectionElement = '/api/v1/icons/asset/' + vector.icon.replace(/^mdi:/, '') + '.svg'
           itemIconPreviewElement.style.maskImage = 'url("' + memberBindingManageSectionElement + '")'
           itemIconPreviewElement.style.webkitMaskImage = 'url("' + memberBindingManageSectionElement + '")'
           itemIconPickerButton.append(itemIconPreviewElement, editorHost.createElement('span', '', vector.icon))

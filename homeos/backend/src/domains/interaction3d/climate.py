@@ -10,7 +10,7 @@ import math
 
 from fastapi import HTTPException
 
-from .capabilities import attribute_number, feature_flags, string_options
+from ..contracts.capabilities import attribute_number, feature_flags, string_options
 from ...platform.core.ha import errors as ha_errors
 
 # 允许透传的服务 → 该服务唯一允许出现的参数名。

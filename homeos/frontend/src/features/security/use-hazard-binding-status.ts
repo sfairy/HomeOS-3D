@@ -1,6 +1,6 @@
 /* 原 useHazardBindingStatus.ts 的实现 */
 import { computed, type Ref } from 'vue'
-import { collectHazardBindingSummary, collectHazardWatchedEntityIds, type HazardSensorKind } from '@homeos/shared'
+import { collectHazardBindingSummary, collectHazardWatchedEntityIds, type HazardSensorKind } from '@homeos/shared/setup'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import { countOfflineDevices } from '@/domain/entity/device-group-model'

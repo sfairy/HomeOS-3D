@@ -1,6 +1,6 @@
 /** 安防区域模式工具模块。 */
 /** 前端镜像后端 zoneType × mode 告警逻辑 — 判定自 @homeos/shared */
-import { type SecurityArmingMode, shouldZoneAlarmInMode } from '@homeos/shared'
+import { type SecurityArmingMode, shouldZoneAlarmInMode } from '@homeos/shared/home'
 import type { SecurityZoneType } from './zone-room'
 
 /** 安防布防模式类型（armed_away/armed_home/armed_night/disarmed） */

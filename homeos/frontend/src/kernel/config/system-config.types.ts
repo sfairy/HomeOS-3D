@@ -1,5 +1,4 @@
 import type {
-  EnvSensorMap,
   SharedCircadianConfig,
   SharedCommandProxyConfig,
   SharedEnergyConfig,
@@ -18,7 +17,8 @@ import type {
   SharedWaterConfig,
   SharedWebrtcConfig,
   SharedWsPushConfig,
-} from '@homeos/shared'
+} from '@homeos/shared/config'
+import type { EnvSensorMap } from '@homeos/shared/room'
 import type { ClientPowerSettings } from '@/kernel/client-power'
 
 /** 高级运行参数编辑器：分区 / 字段结构。用于系统配置编辑器的动态表单渲染与序列化。 */

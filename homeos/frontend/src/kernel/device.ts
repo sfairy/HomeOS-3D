@@ -1,5 +1,5 @@
 /** 设备列表与分析相关类型。 */
-import type { EntityAreaInfo } from '@homeos/shared'
+import type { EntityAreaInfo } from '@homeos/shared/entity'
 
 /** 设备列表项（设备页展示用） */
 export interface DeviceListItem {

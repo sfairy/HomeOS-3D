@@ -45,8 +45,8 @@ jobs:
         run: bun install --frozen-lockfile
 
       # 版本与开发机 `.venv-store` 对齐；`lint:py` 走 `python -m ruff`，所以装进解释器而不是只放二进制（node ops/lib/py.mjs -m ruff check .）。
-      - name: Install ruff
-        run: pip install "ruff==0.17.8"
+      - name: Install ruff and pytest
+        run: pip install "ruff==0.17.8" "pytest==9.2.0" "pytest-asyncio==1.5.0"
 
       # 内置字体自检要读 woff2 的 cmap（`maintenance_selftest` 里的字形覆盖断言），需要 fontTools + brotli；两者都不是运行期依赖，所以不在 requirements.txt / requirements.lock 里，只由 `homeos/backend/requirements-dev.txt` 声明、在这里按版本装上（与开发机`.venv-store` 对齐）。
       - name: Install font tools for font selftest
@@ -58,8 +58,11 @@ jobs:
           pip install -r homeos/backend/requirements.txt
           pip install -r homeos-store/backend/requirements.txt
 
-      - name: Static gates
-        run: bun run gate:static
+      - name: Typecheck, architecture and unit tests
+        run: |
+          bun run typecheck
+          bun run check:import-cycles
+          bun run test
 
   # 前端产物构建 + 结构断言。
   build:
@@ -80,9 +83,11 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
 
-      # gate:build 自己会先清空 dist/：干净检出（没有 dist）才是当年构建锁 ENOENT 的现场。
-      - name: Build gates
-        run: bun run gate:build
+      - name: Build frontend
+        run: bun run build:frontend
+
+      - name: Frontend dist budget
+        run: bun run bench:baseline
 
       # 两个制品总是上传：本工作流只有 workflow_call（docker.yml 发版取用）与手动 dispatch两个入口，两者都需要这份产物。
       - name: Upload app frontend dist

@@ -6003,7 +6003,7 @@ h2 {
   width: 12cqw;
   height: 12cqw;
   background: var(--wk-surface-3, #89949d);
-  mask: url(/static/vendor/mdi/7.4.47/svg/home-import-outline.svg) center / contain no-repeat;
+  mask: url(/api/v1/icons/asset/home-import-outline.svg) center / contain no-repeat;
 }
 .scene-mode-template-text {
   display: flex;

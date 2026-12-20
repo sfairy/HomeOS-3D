@@ -1,4 +1,4 @@
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 
 /** HA 实体 state → 中文标签工具函数 */
 

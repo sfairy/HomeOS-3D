@@ -137,13 +137,8 @@ html[data-hos-page-hidden] .route-fade-leave-active {
   position: absolute;
 }
 
-/* 总览首页：让「导航 + 户型图 + 侧边栏 + 底部信息栏」四块区域都透出背景图。必须放在这个**非 scoped** 的全局表里：`.info-panel` / `.info-card` 是子组件内部元素，挂在 `<style scoped>` 的 main-layout.css 里会被 scope 变换丢弃。 */
-.app-shell--light-backdrop .app-shell__content .tab-bar {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, transparent 38%), rgba(8, 8, 14, 0.58);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
-  backdrop-filter: blur(16px) saturate(150%);
-}
-
+/* 总览首页：让「户型图 + 侧边栏 + 底部信息栏」透出背景图。必须放在这个**非 scoped** 的全局表里：`.info-panel` / `.info-card` 是子组件内部元素，挂在 `<style scoped>` 的 main-layout.css 里会被 scope 变换丢弃。
+   顶栏（.tab-bar）刻意不参与：总览与其它页面共用同一套顶栏背景/模糊，避免切页时导航条忽明忽暗。 */
 .app-shell--light-backdrop .shell-right-sidebar .info-panel {
   background: linear-gradient(180deg, rgba(14, 16, 26, 0.34) 0%, rgba(8, 10, 18, 0.42) 100%);
   -webkit-backdrop-filter: blur(14px) saturate(150%);
@@ -164,7 +159,6 @@ html[data-hos-page-hidden] .route-fade-leave-active {
 
 /* 触控 / 窄屏：沿用全局重毛玻璃退化策略，直接去掉模糊（背景图反而更清楚） */
 @media (pointer: coarse), (hover: none) {
-  .app-shell--light-backdrop .app-shell__content .tab-bar,
   .app-shell--light-backdrop .shell-right-sidebar .info-panel,
   .app-shell--light-backdrop .shell-footer.power-panel {
     -webkit-backdrop-filter: none;
@@ -172,7 +166,6 @@ html[data-hos-page-hidden] .route-fade-leave-active {
   }
 }
 @container hos-canvas (max-width: 900px) {
-  .app-shell--light-backdrop .app-shell__content .tab-bar,
   .app-shell--light-backdrop .shell-right-sidebar .info-panel,
   .app-shell--light-backdrop .shell-footer.power-panel {
     -webkit-backdrop-filter: none;

@@ -1,5 +1,5 @@
 import { coverToggleService } from '@/domain/entity/control/cover'
-import { entityMatchesAreaFilter, getEntityDomain, resolveEntityArea } from '@homeos/shared'
+import { entityMatchesAreaFilter, getEntityDomain, resolveEntityArea } from '@homeos/shared/entity'
 import type { DeviceListItem, DeviceFilterState } from '@/kernel/device'
 import type { HaEntityState, HaEntityView } from '@/kernel/entity'
 import { resolveListRowEntity } from '@/domain/entity/projection-row'

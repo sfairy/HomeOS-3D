@@ -3,7 +3,7 @@ import { defineConfig, createLogger, type Plugin, type UserConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
-import { resolve } from 'path'
+import { relative, resolve, sep } from 'path'
 import { fileURLToPath } from 'url'
 import devServerPlugin from './vite-plugin-dev-server.ts'
 import { ensureLockParent, pidAlive, withFileLock } from './vite-file-lock.ts'
@@ -12,6 +12,7 @@ import { walkFiles } from '../../ops/lib/fs.mjs'
 import { updatePublicStaticManifest } from '../../ops/vite/public-static-manifest.ts'
 import { isBenignProxyError, logBenignProxyOnce } from '../../ops/lib/vite-proxy.mjs'
 import { writeResourceVersion } from '../../ops/vite/resource-version.ts'
+import { writeMdiBundle } from '../../ops/vite/mdi-bundle.ts'
 import {
   CLASSIC_IIFE_OUTPUTS,
   THREE_VENDOR,
@@ -83,11 +84,23 @@ async function publishStagingToLive(): Promise<void> {
   })
 }
 
-/** Vite 已在 renderStart 拷过 public；收尾前再镜像一次，抵消并发/半残旁路。 */
+/** MDI 源 SVG 位于 `public/static/vendor/mdi/<版本>`（第三方库源目录），但产物只发布构建期生成的 `mdi-bundle.pack`，不逐文件复制。 */
+const MDI_SOURCE_REL = 'static/vendor/mdi'
+
+/** 镜像 public 到旁路产物目录，并跳过只作为构建输入的 MDI 源目录。 */
 function mirrorPublicDirIntoStaging(): void {
   const publicDir = resolve(__dirname, 'public')
   if (!fs.existsSync(publicDir)) return
-  fs.cpSync(publicDir, outDir, { recursive: true, force: true })
+  fs.cpSync(publicDir, outDir, {
+    recursive: true,
+    force: true,
+    filter: (source) => {
+      const rel = relative(publicDir, resolve(source)).split(sep).join('/')
+      return rel !== MDI_SOURCE_REL && !rel.startsWith(`${MDI_SOURCE_REL}/`)
+    },
+  })
+  fs.rmSync(resolve(outDir, 'static/vendor/mdi'), { recursive: true, force: true })
+  writeMdiBundle(outDir, resolve(__dirname, 'public/static/vendor/mdi/7.4.47'))
 }
 
 /**
@@ -449,7 +462,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
           './src/app/widget-registry.ts',
           './src/features/notifications/widgets/ClockWidget.vue',
           './src/features/weather/HubPanel.vue',
-          './src/domain/widget/QuickActionsCard.vue',
+          './src/features/entity/QuickActionsCard.vue',
           './src/features/media/MiniWidget.vue',
           './src/features/energy/climate/HomeClimateChartWidget.vue',
           './src/features/security/widgets/PanelWidget.vue',
@@ -516,6 +529,8 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
       outDir,
       // 只清空旁路 ``frontend.building``；线上 ``frontend/`` 在 closeBundle 原子替换前保持可伺服。
       emptyOutDir: true,
+      /** public 由 `mirrorPublicDirIntoStaging` 手动镜像：MDI 源目录只作为 `mdi-bundle.pack` 的构建输入，不能整份进产物。 */
+      copyPublicDir: false,
       /** 哈希产物落在 ``static/assets/``（与商店同构）：注意 ``assetsDir`` 只对未显式给出 ``assetFileNames`` 的产物生效（Worker 已经在 ``worker.rollupOptions`` 里另写模板），这里仍保持一致，避免只看这一行误判。 */
       assetsDir: 'static/assets',
       manifest: true,

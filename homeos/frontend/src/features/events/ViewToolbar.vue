@@ -2,8 +2,8 @@
 <script setup>
 import { computed } from 'vue'
 import { Activity, Clock, Flame, Search, Layers } from '@lucide/vue'
-import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
-import SearchableSelect from '@/domain/entity/entity-select/SearchableSelect.vue'
+import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
+import SearchableSelect from '@/features/entity/entity-select/SearchableSelect.vue'
 import { getDomainLabel } from '@/domain/device/labels'
 import QueryToolbar from '@/kernel/ui/list-page/QueryToolbar.vue'
 import './toolbar.css'

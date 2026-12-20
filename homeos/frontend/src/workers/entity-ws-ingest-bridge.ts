@@ -42,9 +42,27 @@ let workerFaultReason: string | null = null
 /** 当前 Worker 实例的故障信号：脚本级故障时立刻 reject，让在途批次不必等满超时 */
 let workerFaultSignal: Promise<never> | null = null
 let rejectWorkerFault: ((err: Error) => void) | null = null
+/** 当前 Worker 事件监听清理函数与实例世代（dispose / 重建后丢弃旧实例事件与迟到结果） */
+let workerListenersCleanup: (() => void) | null = null
+let workerGeneration = 0
 
-/** 立刻把当前 Worker 判为不可用：终止实例并按重试窗口降级，本批交给主线程 */
-function markWorkerUnusable(): void {
+function clearIngestWorkerListeners(): void {
+  workerListenersCleanup?.()
+  workerListenersCleanup = null
+}
+
+/** 让当前故障信号 reject 并复位，在途请求立刻失败且后续重建不复用已 reject 的信号。 */
+function failPendingIngestCalls(reason: string): void {
+  const reject = rejectWorkerFault
+  rejectWorkerFault = null
+  workerFaultSignal = null
+  reject?.(new Error(reason))
+}
+
+/** 立刻把当前 Worker 判为不可用：移除监听、终止实例、拒绝在途请求并按重试窗口降级，本批交给主线程 */
+function markWorkerUnusable(reason = 'Ingest Worker 不可用'): void {
+  workerGeneration += 1
+  clearIngestWorkerListeners()
   workerFailed = true
   workerRetryAt = Date.now() + WORKER_RETRY_INTERVAL_MS
   try {
@@ -55,6 +73,19 @@ function markWorkerUnusable(): void {
   worker = null
   workerApi = null
   workerWarmed = false
+  failPendingIngestCalls(reason)
+}
+
+/** 释放 WS 批次规范化 Worker（登出 / 会话切换 / 卸载）：拒绝在途任务、移除监听、终止实例，后续可按需重新创建 */
+export function disposeIngestWorker(): void {
+  const reason = 'Ingest Worker 已销毁'
+  workerFaultReason = reason
+  markWorkerUnusable(reason)
+  // dispose 后允许下次调用立即重建，不被失败退避窗口挡住
+  workerFailed = false
+  workerRetryAt = 0
+  workerWarmed = false
+  failStreak = 0
 }
 
 /** 懒加载并复用 entity-ws-ingest.worker。降级状态下按 WORKER_RETRY_INTERVAL_MS 周期重试重建，避免一次失败后永久停用；环境不支持 Worker 或初始化异常时回退主线程并安排下次重试。 */
@@ -73,27 +104,39 @@ async function ensureIngestWorker(): Promise<typeof workerApi> {
   }
   try {
     // 新实例先用一次全新信号：上一次的故障 reject 已被上一批消费，不能复用
+    clearIngestWorkerListeners()
     workerFaultReason = null
     workerFaultSignal = new Promise<never>((_, reject) => {
       rejectWorkerFault = reject
     })
     // 无人等待时 fault 也会 reject（例如故障发生在两批之间），这里先兜住避免 unhandled rejection
     workerFaultSignal.catch(() => undefined)
+    workerGeneration += 1
+    const generation = workerGeneration
     const created = new Worker(new URL('./entity-ws-ingest.worker', import.meta.url), {
       type: 'module',
     })
     // 先登记实例再挂监听：脚本 404 时 error 事件可能在下一 tick 就到达，markWorkerUnusable 需要能 terminate 到这个实例
     worker = created
-    created.addEventListener('error', (event) => {
-      workerFaultReason = event.message || 'Ingest Worker 脚本加载失败（多为 dist 重建后旧 hash 被删除，刷新页面即可）'
+    const onError = (event: Event) => {
+      if (generation !== workerGeneration) return
+      workerFaultReason =
+        (event as ErrorEvent).message || 'Ingest Worker 脚本加载失败（多为 dist 重建后旧 hash 被删除，刷新页面即可）'
       rejectWorkerFault?.(new Error(workerFaultReason))
-      markWorkerUnusable()
-    })
-    created.addEventListener('messageerror', () => {
+      markWorkerUnusable(workerFaultReason)
+    }
+    const onMessageError = () => {
+      if (generation !== workerGeneration) return
       workerFaultReason = 'Ingest Worker 消息无法反序列化（回传值含不可克隆结构）'
       rejectWorkerFault?.(new Error(workerFaultReason))
-      markWorkerUnusable()
-    })
+      markWorkerUnusable(workerFaultReason)
+    }
+    created.addEventListener('error', onError)
+    created.addEventListener('messageerror', onMessageError)
+    workerListenersCleanup = () => {
+      created.removeEventListener('error', onError)
+      created.removeEventListener('messageerror', onMessageError)
+    }
     workerApi = wrap(created)
     return workerApi
   } catch (err) {
@@ -183,6 +226,7 @@ export async function normalizeWsBatchChanges(
 
   const api = await ensureIngestWorker()
   if (!api) return normalizeWsBatchChangesSync(changes, entities)
+  const generation = workerGeneration
 
   const snapshots = collectSnapshots(deltas, entities)
   const timeoutMs = resolveWorkerTimeoutMs(deltas.length)
@@ -190,6 +234,7 @@ export async function normalizeWsBatchChanges(
   const pending = api.normalizeBatch(deltas, snapshots)
   try {
     const result = await raceWithTimeout(pending, timeoutMs, workerFaultSignal)
+    if (generation !== workerGeneration) return normalizeWsBatchChangesSync(changes, entities)
     const merged = Array.isArray(result) ? mergeNormalizedDeltas(changes, positions, result) : null
     if (merged) {
       workerWarmed = true
@@ -199,7 +244,9 @@ export async function normalizeWsBatchChanges(
   } catch (err) {
     // 脚本级故障已由 markWorkerUnusable 立即降级，不计入超时次数（否则会误报「连续超时 3 次」）
     if (workerFaultReason) {
-      logger.warn('[实体 WS 摄入] worker 不可用,本批回退主线程', workerFaultReason)
+      if (workerFaultReason !== 'Ingest Worker 已销毁') {
+        logger.warn('[实体 WS 摄入] worker 不可用,本批回退主线程', workerFaultReason)
+      }
       workerFaultReason = null
       return normalizeWsBatchChangesSync(changes, entities)
     }

@@ -29,6 +29,7 @@ import logging
 from collections.abc import Iterable
 from typing import Any, NotRequired, TypedDict
 
+from .presence_rules import collect_evictions, mode_implies_away
 from .presets import collect_home_mode_target_actions, resolve_action_kind
 from .snapshot import HA_ENTITY_FETCH_CONCURRENCY
 from ..automation.exec.snapshot_restore import build_snapshot_restore_calls, describe_restore_support
@@ -195,27 +196,54 @@ def _empty_outcome() -> HomeModeSnapshotOutcome:
     }
 
 
-def build_activation_preview(mode: dict[str, Any] | None, active_modes: Iterable[dict[str, Any]]) -> dict[str, Any]:
-    """激活前预览：这次激活会与哪些**仍生效**的模式改动同一批设备。
+def build_activation_preview(
+    mode: dict[str, Any] | None,
+    active_modes: Iterable[dict[str, Any]],
+    *,
+    single_active_mode: bool = True,
+) -> dict[str, Any]:
+    """激活前预览：这次激活会与哪些**仍生效**的模式改动同一批设备，以及会退出哪些模式。
 
-    互斥组只保证同组单一激活，跨组并存是允许的；但两个模式改到同一台设备时，
-    「后激活的为准」是隐式语义。激活前把冲突点名，用户才能判断要不要先退出对方，
-    而不是激活后发现灯被改了却不知道为什么。
+    互斥组只保证同组单一激活，跨组并存取决于 ``homeMode.singleActiveMode``（默认开启：
+    家只有一个当前状态）。激活前把冲突与将退出的模式点名，用户才能判断要不要继续，
+    而不是激活后发现灯被改了、另一个模式也消失了却不知道为什么。
 
-    返回 ``{entities, conflicts, securityTarget}``：``conflicts`` 里每条含占用模式名与
-    重叠的实体（按目标动作算，不是快照键 —— 快照只是「进门前的样子」）。
+    返回 ``{entities, conflicts, securityTarget, evictions, singleActiveMode}``：
+    - ``conflicts`` 里每条含占用模式名与重叠的实体（按目标动作算，不是快照键 —— 快照只是「进门前的样子」）；
+    - ``evictions`` 与后端激活后的实际退场口径一致：单选开启（或目标为离家类）按
+      ``collect_evictions``，否则仅同互斥组顶替。
     """
+    active_list = [active for active in (active_modes or []) if isinstance(active, dict)]
     targets = collect_owned_targets(mode) if isinstance(mode, dict) else set()
     self_id = str((mode or {}).get("id"))
     conflicts: list[dict[str, Any]] = []
-    for active in active_modes or []:
-        if not isinstance(active, dict) or str(active.get("id")) == self_id:
+    for active in active_list:
+        if str(active.get("id")) == self_id:
             continue
         owned = collect_owned_targets(active)
         shared = sorted(t for t in targets if target_covers(owned, t))
         if shared:
             name = active.get("name") or active.get("id")
             conflicts.append({"modeId": active.get("id"), "modeName": name, "entities": shared})
+    displaced: list[dict[str, Any]] = []
+    if isinstance(mode, dict):
+        if single_active_mode or mode_implies_away(mode):
+            displaced = collect_evictions(mode, active_list)
+        else:
+            group = mode.get("exclusiveGroup") or "default"
+            displaced = [
+                active
+                for active in active_list
+                if str(active.get("id")) != self_id and (active.get("exclusiveGroup") or "default") == group
+            ]
+    evictions = [
+        {
+            "modeId": active.get("id"),
+            "modeName": active.get("name") or active.get("id"),
+            "exclusiveGroup": active.get("exclusiveGroup") or "default",
+        }
+        for active in displaced
+    ]
     security = [
         action
         for action in ((mode or {}).get("config") or [])
@@ -227,6 +255,8 @@ def build_activation_preview(mode: dict[str, Any] | None, active_modes: Iterable
         "entities": sorted(targets),
         "conflicts": conflicts,
         "securityTarget": str(security[0].get("entity_id") or "").strip() if security else None,
+        "evictions": evictions,
+        "singleActiveMode": bool(single_active_mode),
     }
 
 

@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { logger } from '@/kernel/core/logger'
 import { readLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
-import type { ClientPowerWakePublic } from '@homeos/shared'
+import type { ClientPowerWakePublic } from '@homeos/shared/config'
 // 语音告警默认矩阵单点在 ``@homeos/shared``：这里只是「公开配置还没拉到时」的一份兜底，再抄一遍 14 个布尔键就等于让「后端默认值」和「前端兜底值」各走各的（见 voice-alert.ts）。
 import type {
   AppPublicConfig,
@@ -91,24 +91,49 @@ export function onConfigChange(fn: ConfigChangeListener): () => void {
   return () => _listeners.delete(fn)
 }
 
+/** 深拷贝配置值：默认值里含嵌套对象 / 数组，直接引用会让调用方就地修改时污染 FRONTEND_CONFIG_DEFAULTS。 */
+function cloneConfigValue<T>(value: T): T {
+  if (value === null || typeof value !== 'object') return value
+  return structuredClone(value)
+}
+
 function applyConfig(data: Partial<AppPublicConfig> | null | undefined): void {
+  const changed = new Set<string>()
   for (const section of Object.keys(defaults) as ConfigSectionKey[]) {
     const incoming = data?.[section]
-    if (incoming && typeof incoming === 'object' && !Array.isArray(incoming)) {
-      const def = defaults[section]
-      if (def && typeof def === 'object' && !Array.isArray(def)) {
-        Object.assign(_app[section] as object, def, incoming)
-      }
+    if (incoming === undefined || incoming === null) continue
+    if (Array.isArray(incoming)) {
+      // 数组分区（voiceCommands）不是对象：不能走对象合并分支，否则后端下发的语音命令永远应用不到运行态。
+      ;(_app as unknown as Record<string, unknown>)[section] = cloneConfigValue(incoming)
+      changed.add(section)
+      continue
     }
+    if (typeof incoming !== 'object') continue
+    const def = defaults[section]
+    if (!def || typeof def !== 'object' || Array.isArray(def)) continue
+    const target = _app[section] as Record<string, unknown>
+    const defaultsRecord = def as Record<string, unknown>
+    const incomingRecord = incoming as Record<string, unknown>
+    // 缺省键逐键回落默认值并深拷贝，避免 _app 与 FRONTEND_CONFIG_DEFAULTS 共享嵌套对象 / 数组。
+    for (const key of Object.keys(defaultsRecord)) {
+      if (!(key in incomingRecord)) target[key] = cloneConfigValue(defaultsRecord[key])
+    }
+    for (const [key, value] of Object.entries(incomingRecord)) {
+      target[key] = cloneConfigValue(value)
+    }
+    changed.add(section)
   }
   if (data?.eventLog && typeof data.eventLog === 'object') {
-    _app.eventLog = { ...defaults.eventLog, ...data.eventLog }
+    _app.eventLog = { ...cloneConfigValue(defaults.eventLog), ...cloneConfigValue(data.eventLog) }
+    changed.add('eventLog')
   }
   if (data?.energy && typeof data.energy === 'object') {
-    _app.energy = { ...defaults.energy, ...data.energy }
+    _app.energy = { ...cloneConfigValue(defaults.energy), ...cloneConfigValue(data.energy) }
+    changed.add('energy')
   }
   if (data?.security && typeof data.security === 'object') {
-    _app.security = { ...defaults.security, ...data.security }
+    _app.security = { ...cloneConfigValue(defaults.security), ...cloneConfigValue(data.security) }
+    changed.add('security')
   }
   if (data?.roomMeta && typeof data.roomMeta === 'object') {
     _app.roomMeta = {
@@ -118,6 +143,7 @@ function applyConfig(data: Partial<AppPublicConfig> | null | undefined): void {
         ...(data.roomMeta.deviceGroupLabels || {}),
       },
     }
+    changed.add('roomMeta')
   }
   if (Array.isArray(data?.haAreas)) {
     _app.haAreas = data.haAreas
@@ -126,6 +152,7 @@ function applyConfig(data: Partial<AppPublicConfig> | null | undefined): void {
         name: String(area?.name || area?.id || '').trim(),
       }))
       .filter((area) => area.id)
+    changed.add('haAreas')
   }
   if (data?.clientPowerWake && typeof data.clientPowerWake === 'object') {
     const incoming = data.clientPowerWake as ClientPowerWakePublic
@@ -140,14 +167,17 @@ function applyConfig(data: Partial<AppPublicConfig> | null | undefined): void {
             .filter((row) => row.id && row.chargerSwitchEntityId && row.presenceWakeEnabled)
         : [],
     }
+    changed.add('clientPowerWake')
   }
   setFrontendConfigRuntime(_app.frontend)
   if (data?.wsPush && typeof data.wsPush === 'object') {
     _wsPush = { ..._wsPush, ...data.wsPush }
     _app.wsPush = _wsPush
+    changed.add('wsPush')
   }
   configEpoch.value += 1
-  const sections = Object.keys(_app)
+  // 只把本次真正应用到的分区传给监听器；没有可识别分区时传 null，表示「未知 / 全量刷新」。
+  const sections = changed.size ? [...changed] : null
   for (const fn of _listeners) {
     try {
       fn(sections)

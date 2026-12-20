@@ -1,5 +1,5 @@
 /** 首装向导 API 响应与门铃配置类型。用于首装向导流程的状态查询与门铃设备配置。 */
-import type { EnergyMeterGrain, EnergyMeterScope } from '@homeos/shared'
+import type { EnergyMeterGrain, EnergyMeterScope } from '@homeos/shared/config'
 
 /** 首装向导步骤 ID：connection=连接，security=安防，energy=能耗，environment=环境，dashboard=户型/收藏（可选），complete=完成 */
 export type SetupWizardStepId = 'connection' | 'security' | 'energy' | 'environment' | 'dashboard' | 'complete'

@@ -8,8 +8,8 @@ import {
   normalizeWakeWords,
   normalizeCustomTtsAlerts,
   normalizeEntityTtsAlerts,
-  getDefaultVoiceRoomLabels,
-} from '@homeos/shared'
+} from '@homeos/shared/notification'
+import { getDefaultVoiceRoomLabels } from '@homeos/shared/room'
 
 /** 语音播报警报目录与工厂 */
 export {

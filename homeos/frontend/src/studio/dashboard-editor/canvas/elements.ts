@@ -92,11 +92,6 @@ function chromeEditorElements(findElement: ElementQuery) {
   const deletePageConfirmButtonElement = findElement('#delete-page-confirm')
   const deletePageNameElement = findElement('#delete-page-name')
   const deletePageMessageElement = findElement('#delete-page-message')
-  const deleteComponentDialogElement = findElement('#delete-component-dialog')
-  const deleteComponentCloseButtonElement = findElement('#delete-component-close')
-  const deleteComponentCancelButtonElement = findElement('#delete-component-cancel')
-  const deleteComponentConfirmButtonElement = findElement('#delete-component-confirm')
-  const deleteComponentNameElement = findElement('#delete-component-name')
   const copyComponentPageDialogElement = findElement('#copy-component-page-dialog')
   const copyComponentPageCloseButtonElement = findElement('#copy-component-page-close')
   const copyComponentPageCancelButtonElement = findElement('#copy-component-page-cancel')
@@ -261,11 +256,6 @@ function chromeEditorElements(findElement: ElementQuery) {
     deletePageConfirmButtonElement,
     deletePageNameElement,
     deletePageMessageElement,
-    deleteComponentDialogElement,
-    deleteComponentCloseButtonElement,
-    deleteComponentCancelButtonElement,
-    deleteComponentConfirmButtonElement,
-    deleteComponentNameElement,
     copyComponentPageDialogElement,
     copyComponentPageCloseButtonElement,
     copyComponentPageCancelButtonElement,

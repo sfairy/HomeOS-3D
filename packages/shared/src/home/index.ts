@@ -40,6 +40,12 @@ const HOME_MODE_LOG_REASON_LABELS: Record<string, string> = {
   entity: '实体变化',
   everyone_left: '全员离家',
   time: '定时计划',
+  all_leave: '全员离家',
+  calendar_away: '日历外出',
+  auto_settle: '自动回落',
+  away_mode_active: '离家模式生效，跳过',
+  condition_unmet: '条件不满足，跳过',
+  activation_in_progress: '切换进行中',
 }
 
 /**

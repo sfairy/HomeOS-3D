@@ -16,6 +16,7 @@ let navigateToLoginHandler: VoidHandler | null = null
 /** 401 时尝试无感刷新会话；返回 true 表示已恢复 */
 let sessionRefreshHandler: (() => Promise<boolean>) | null = null
 let authChangeHandler: VoidHandler | null = null
+const authResetHandlers = new Set<VoidHandler>()
 let uiNotifyHandler: NotifyHandler | null = null
 let securityPanelRefreshHandler: VoidHandler | null = null
 let securityPanelModeHandler: ((data: SecurityModeSocketPayload) => void) | null = null
@@ -99,6 +100,26 @@ export function notifyAuthChanged(): void {
     authChangeHandler?.()
   } catch (err) {
     logger.warn('[Store 桥接] 认证变更处理器失败(pinia 未就绪?)', err)
+  }
+}
+
+/**
+ * 注册会话级状态重置处理器（登录 / 登出 / 401 时清空上一会话的模块级状态）。
+ * 与 ``registerAuthChangeHandler`` 不同，这里支持多个订阅者。
+ */
+export function registerAuthResetHandler(handler: VoidHandler): () => void {
+  authResetHandlers.add(handler)
+  return () => authResetHandlers.delete(handler)
+}
+
+/** 通知所有会话级状态持有者清理上一会话的数据。 */
+export function notifyAuthReset(): void {
+  for (const handler of authResetHandlers) {
+    try {
+      handler()
+    } catch (err) {
+      logger.warn('[Store 桥接] 会话重置处理器失败', err)
+    }
   }
 }
 

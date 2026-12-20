@@ -1,6 +1,6 @@
 /** 家居气候图表业务逻辑 composable：通过 scheduleEchartsTask 队列化渲染任务，避免高频更新抢占主线程。 */
 import { ref, computed, watch, onMounted, onUnmounted, nextTick, type Ref, type ComputedRef } from 'vue'
-import { useScheduledPoll } from '@/domain/widget/use-scheduled-poll'
+import { usePoll } from '@/kernel/core/use-poll'
 import type * as EchartsModuleNS from '@/kernel/chart'
 import { useAuthStore } from '../../../../domain/auth/store'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
@@ -417,7 +417,7 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
   })
 
   // 每 5 分钟轮询刷新一次历史，immediate:false 避免与 onMounted 重复
-  useScheduledPoll(
+  usePoll(
     () => {
       if (panelVisible.value) return fetchData()
     },

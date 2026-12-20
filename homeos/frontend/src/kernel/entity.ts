@@ -1,4 +1,4 @@
-import type { HaEntity } from '@homeos/shared'
+import type { HaEntity } from '@homeos/shared/ha'
 import type { Ref } from 'vue'
 
 /** 实体反向引用（前端类型，与后端 EntityReferencesResponse 对齐）。本文件仅做再导出，实际类型定义与常量位于 @homeos/shared，避免前后端类型不一致。 */
@@ -14,7 +14,7 @@ export {
   LAYOUT_ENTITY_REFERENCE_KINDS,
   SYSTEM_CONFIG_ENTITY_REFERENCE_KINDS,
   UNLINKABLE_ENTITY_REFERENCE_KINDS,
-} from '@homeos/shared'
+} from '@homeos/shared/entity'
 
 /** 实体 store 运行时类型：HA 实体快照、WebSocket 同步、派生索引、缓存与依赖接口。 */
 

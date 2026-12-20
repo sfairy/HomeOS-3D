@@ -74,9 +74,10 @@ export function buildHistorySeries(historySource: any, historyEntityId: any, liv
   for (let hourOffset = 0; hourOffset <= requestedHours; hourOffset += 1) {
     const sampleTimestamp =
       hourOffset === requestedHours ? nowTimestamp : windowStartTimestamp + hourOffset * HOUR_IN_MILLISECONDS
-    for (; historyCursor < dedupedPoints.length && dedupedPoints[historyCursor].timestamp <= sampleTimestamp; )
+    for (; historyCursor < dedupedPoints.length && dedupedPoints[historyCursor].timestamp <= sampleTimestamp; ) {
       lastPointBeforeWindow = dedupedPoints[historyCursor]
-    historyCursor += 1
+      historyCursor += 1
+    }
     const samplePoint = lastPointBeforeWindow || dedupedPoints[historyCursor] || dedupedPoints[0]
     samplePoint &&
       seriesPoints.push({
@@ -86,21 +87,21 @@ export function buildHistorySeries(historySource: any, historyEntityId: any, liv
   }
   return seriesPoints
 }
+const TIMESTAMP_FORMAT_WITH_DATE = new Intl.DateTimeFormat('zh-CN', {
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+const TIMESTAMP_FORMAT_TIME_ONLY = new Intl.DateTimeFormat('zh-CN', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
 export function formatTimestamp(timestampInput: any, hasTimeComponent = true) {
-  const dateTimeFormatOptions: Intl.DateTimeFormatOptions = hasTimeComponent
-    ? {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-      }
-    : {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-      }
-  return new Intl.DateTimeFormat('zh-CN', dateTimeFormatOptions).format(new Date(timestampInput)).replace(/\//g, '-')
+  const formatter = hasTimeComponent ? TIMESTAMP_FORMAT_WITH_DATE : TIMESTAMP_FORMAT_TIME_ONLY
+  return formatter.format(new Date(timestampInput)).replace(/\//g, '-')
 }
 /** 点集是否按时间升序（同一份 geometry.points 只判一次，WeakMap 随数组一起回收）。 */
 const ascendingPointsCache = new WeakMap<any[], boolean>()

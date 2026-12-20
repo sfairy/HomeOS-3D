@@ -8,6 +8,7 @@ import {
   type Point,
 } from './placement-math'
 import { overlapArea } from '@/kernel/format/numeric'
+import { clampNumber } from '@/studio/shared/util/number'
 import type { LightRangeArchiveStore, LightRegionDescriptor, LightRegionOverrides } from '@/domain/api/studio'
 
 /**
@@ -572,10 +573,6 @@ function toNumber(value: unknown): number | undefined {
   if (value === null || value === undefined || value === '') return undefined
   const parsed = typeof value === 'number' ? value : Number(value)
   return Number.isFinite(parsed) ? parsed : undefined
-}
-
-function clampNumber(value: number, min: number, max: number): number {
-  return value < min ? min : value > max ? max : value
 }
 
 /** 灯具键必须是紧凑 JSON 二元数组 `[floorId, fixtureId]`（与后端 `light_region_key` 一致）。 */

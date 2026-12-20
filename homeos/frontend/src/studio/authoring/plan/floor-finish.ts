@@ -15,6 +15,7 @@
  */
 
 import { clamp } from '@homeos/shared/math/clamp'
+import { finiteNumber } from '@/studio/shared/util/number'
 import { enclosedCourtyardPolygons, validHole, validLoop } from './courtyard-geometry'
 import {
   distance as geometryDistance,
@@ -167,11 +168,6 @@ const MAX_COORD = 1e6
 
 /** 分区 id 的合法形状：前端生成，后端按同一正则校验。 */
 const REGION_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/
-
-function finiteNumber(value: unknown, fallback = 0): number {
-  const parsed = typeof value === 'number' ? value : Number(value)
-  return Number.isFinite(parsed) ? parsed : fallback
-}
 
 /** 合法高差：-300..300 的整数厘米。 */
 export const FLOOR_LEVEL_LIMIT_CM = 300

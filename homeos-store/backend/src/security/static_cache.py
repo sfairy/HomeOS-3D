@@ -19,7 +19,11 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from homeos_shared.http_cache import etag_matches
 
-from .resource_version import is_store_asset_revision_pinned
+from .resource_version import (
+    StoreResourceVersion,
+    is_store_asset_revision_pinned_version,
+    read_store_resource_version,
+)
 
 #: 走「no-cache + ETag 回源校验」的稳定 URL 前缀。
 STATIC_ASSET_PREFIXES = ('/store-static/', '/fonts/', '/store/v1/product-images/')
@@ -44,6 +48,10 @@ class StaticAssetCacheMiddleware:
     def __init__(self, app: ASGIApp, *, shell_dir: str | Path | None = None) -> None:
         self.app = app
         self.shell_dir = Path(shell_dir) if shell_dir is not None else None
+        # 构建期清单在启动时加载一次；请求路径不再做同步文件 stat/读取。
+        self._resource_versions: dict[Path, StoreResourceVersion | None] = {}
+        if self.shell_dir is not None:
+            self._resource_versions[self.shell_dir] = read_store_resource_version(self.shell_dir)
 
     def _frontend_dir(self, scope: Scope) -> Path | None:
         if self.shell_dir is not None:
@@ -52,6 +60,13 @@ class StaticAssetCacheMiddleware:
         settings = getattr(getattr(app, 'state', None), 'settings', None)
         shell_dir = getattr(settings, 'shell_dir', None)
         return Path(shell_dir) if shell_dir is not None else None
+
+    def _resource_version(self, frontend_dir: Path) -> StoreResourceVersion | None:
+        if frontend_dir in self._resource_versions:
+            return self._resource_versions[frontend_dir]
+        version = read_store_resource_version(frontend_dir)
+        self._resource_versions[frontend_dir] = version
+        return version
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope['type'] != 'http':
@@ -67,8 +82,8 @@ class StaticAssetCacheMiddleware:
         # 哈希构建产物 / 带正确 `?v=` 的稳定资源 → 一年 immutable；其余稳定 URL → no-cache + ETag 回源。
         is_immutable_asset = is_hashed_build_asset(request.url.path) or (
             frontend_dir is not None
-            and is_store_asset_revision_pinned(
-                frontend_dir,
+            and is_store_asset_revision_pinned_version(
+                self._resource_version(frontend_dir),
                 request.url.path,
                 request.query_params.get('v'),
             )

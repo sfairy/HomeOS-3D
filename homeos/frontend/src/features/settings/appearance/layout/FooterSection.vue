@@ -349,14 +349,14 @@
 
 <script setup>
 import SettingsEmptyState from '@/features/settings/shared/SettingsEmptyState.vue'
-import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
+import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
 import { computed } from 'vue'
 import { PanelBottom, Eye, EyeOff, Plus, Sparkles, RotateCcw, Trash2, Type, Database, Radio } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import CardIntro from '@/features/settings/shell/CardIntro.vue'
 import OrchTabs from '@/features/settings/shell/OrchTabs.vue'
-import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'
-import FooterIconPicker from '@/features/settings/FooterIconPicker.vue'
+import EntityInput from '@/features/entity/entity-input/EntityInput.vue'
+import FooterIconPicker from '@/features/settings/appearance/layout/FooterIconPicker.vue'
 import FooterColorPicker from './FooterColorPicker.vue'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'

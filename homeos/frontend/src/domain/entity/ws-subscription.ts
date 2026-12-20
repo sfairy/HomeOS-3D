@@ -1,5 +1,6 @@
 import type { PanelWidget } from '@/kernel/layout-config'
-import { getEntityDomain, resolveChargerSwitchWakeEntityIdForDevice } from '@homeos/shared'
+import { resolveChargerSwitchWakeEntityIdForDevice } from '@homeos/shared/config'
+import { getEntityDomain } from '@homeos/shared/entity'
 import { getClientDeviceId } from '@/domain/client/system'
 import { getConfigSection } from '@/kernel/config/frontend-config.store'
 import type { EntitySocketSyncState } from '@/kernel/entity'

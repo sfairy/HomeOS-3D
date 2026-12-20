@@ -317,13 +317,13 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { Activity, Trash2 } from '@lucide/vue'
-import { isEewSimulationEventId } from '@homeos/shared'
+import { isEewSimulationEventId } from '@homeos/shared/earthquake'
 import {
   deleteEarthquakeSimulationHistory,
   fetchEarthquakeHistory,
   fetchGlobalEarthquakes,
 } from '@/domain/api/earthquake'
-import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
+import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
 import PageHero from '@/kernel/ui/list-page/PageHero.vue'
 import ListPageMetrics from '@/kernel/ui/list-page/ListPageMetrics.vue'

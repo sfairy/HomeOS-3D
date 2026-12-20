@@ -11,10 +11,10 @@ from fastapi import APIRouter, HTTPException, Request, status
 from ..admin_deps import _admin_actor, _audit
 from ...payments.order_close import close_order_channel_best_effort
 from ....commerce import fulfill
-from ....commerce.order_status import order_status_label
 from ....core.clock import utcnow
 from ....core.deps import AdminAccount, DbSession, order_or_404
 from ....core.models import Product
+from ....core.order_status import order_status_label
 from ....core.schemas import AdminOrderActionRequest
 from ....core.serializers import order_payload
 from ....payments.reconcile import RECONCILE_LOOKBACK_HOURS, channel_still_payable

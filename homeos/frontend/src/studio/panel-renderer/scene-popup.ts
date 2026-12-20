@@ -114,7 +114,7 @@ export function createScenePopupView({
           const iconBox = createPopupElement('span', 'hb-scene-popup-icon'),
             iconGlyph = createPopupElement('i', 'hb-scene-popup-glyph')
           iconGlyph.setAttribute('aria-hidden', 'true')
-          const maskUrl = 'url("/bridge-static/vendor/mdi/7.4.47/svg/' + iconSlug + '.svg")'
+          const maskUrl = 'url("/api/v1/icons/asset/' + iconSlug + '.svg")'
           iconGlyph.style.maskImage = maskUrl
           ;(iconGlyph.style as any).webkitMaskImage = maskUrl
           iconBox.append(iconGlyph)

@@ -13,6 +13,7 @@ from ..core.models import (
     Product,
     ProductImage,
 )
+from ..core.serializers import json_list
 
 
 def product_stats(session, product_ids=None) -> dict[str, dict]:
@@ -45,14 +46,37 @@ def product_stats(session, product_ids=None) -> dict[str, dict]:
     }
 
 
-def image_map(session) -> dict[str, ProductImage]:
-    """商品 id → 首选商品图（一个商品只展示一张）。"""
-    return {image.product_id: image for image in session.scalars(select(ProductImage))}
+def image_map(session, product_ids=None) -> dict[str, ProductImage]:
+    """商品 id → 首选商品图（一个商品只展示一张）；传入 ``product_ids`` 时只查目标商品。"""
+    query = select(ProductImage)
+    if product_ids is not None:
+        wanted = {str(item) for item in product_ids if item}
+        if not wanted:
+            return {}
+        query = query.where(ProductImage.product_id.in_(wanted))
+    return {image.product_id: image for image in session.scalars(query)}
 
 
-def bundled_map(session) -> dict[str, Product]:
-    """商品 id → 商品本身，用于解析套餐里内嵌的子商品。"""
-    return {product.id: product for product in session.scalars(select(Product))}
+def bundled_map(session, product_ids=None) -> dict[str, Product]:
+    """商品 id → 商品本身，用于解析套餐里内嵌的子商品。
+
+    传入 ``product_ids`` 时只查这些商品及其套餐子商品，避免后台列表页把全表商品读出来。
+    """
+    if product_ids is None:
+        return {product.id: product for product in session.scalars(select(Product))}
+    wanted = {str(item) for item in product_ids if item}
+    if not wanted:
+        return {}
+    products = list(session.scalars(select(Product).where(Product.id.in_(wanted))))
+    bundled = {product.id: product for product in products}
+    included_ids: set[str] = set()
+    for product in products:
+        included_ids.update(str(item) for item in json_list(product.included_product_ids_json))
+    missing = included_ids - set(bundled)
+    if missing:
+        for item in session.scalars(select(Product).where(Product.id.in_(missing))):
+            bundled[item.id] = item
+    return bundled
 
 
 def license_meta(session, licenses: list[License]) -> dict[str, dict]:

@@ -126,6 +126,7 @@
 </template>
 
 <script setup>
+import './household-style-loader'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Layers, MapPin, RefreshCw, Sparkles } from '@lucide/vue'
@@ -137,7 +138,7 @@ import FlowStat from '@/features/settings/shared/layout/FlowStat.vue'
 import SectionHead from '@/features/settings/shared/layout/SectionHead.vue'
 import HubSubnav from '@/features/settings/shared/layout/HubSubnav.vue'
 import PendingSaveAction from '@/features/settings/shared/PendingSaveAction.vue'
-import EnvironmentSection from '@/features/settings/onboarding/bindings/EnvironmentSection.vue'
+import EnvironmentSection from '@/features/onboarding/bindings/EnvironmentSection.vue'
 import RoomEntityOrderPanel from '@/features/settings/household/RoomEntityOrderPanel.vue'
 import RegistryDegradedGuide from '@/features/settings/shared/RegistryDegradedGuide.vue'
 import { useSettingsEnvHub } from '@/features/settings/shared/hub'

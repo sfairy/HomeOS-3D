@@ -108,6 +108,11 @@ from .validation import (
 )
 
 
+def _quote_identifier(name: str) -> str:
+    """SQLite 标识符引用：双引号包裹并把内部双引号翻倍，避免表名里的引号打断语句（表名来自上传的备份库，不可信）。"""
+    return '"' + str(name).replace('"', '""') + '"'
+
+
 def purge_excluded_tables(path: Path) -> list[str]:
     """清空快照中历史/日志/缓存表的数据（保留表结构），并回收空间。
 
@@ -123,7 +128,7 @@ def purge_excluded_tables(path: Path) -> list[str]:
         for table in EXCLUDED_DB_TABLES:
             if table not in existing:
                 continue
-            connection.execute(f'DELETE FROM "{table}"')  # noqa: S608 - 表名来自常量白名单
+            connection.execute(f"DELETE FROM {_quote_identifier(table)}")  # noqa: S608 - 表名来自常量白名单
             purged.append(table)
         connection.execute("VACUUM")
     except sqlite3.Error as error:
@@ -142,7 +147,7 @@ def _database_counts(path: Path) -> dict[str, int]:
             ("users", "users"),
         ):
             try:
-                row = connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()  # noqa: S608
+                row = connection.execute(f"SELECT COUNT(*) FROM {_quote_identifier(table)}").fetchone()  # noqa: S608 - 已做标识符转义
                 counts[key] = int(row[0]) if row else 0
             except sqlite3.Error:
                 counts[key] = 0
@@ -165,7 +170,7 @@ def _restorable_tables(path: Path) -> list[str]:
                 # 授权不参与还原（恢复后保持本机原样），不该出现在「可恢复范围」里。
                 continue
             try:
-                count = connection.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()  # noqa: S608
+                count = connection.execute(f"SELECT COUNT(*) FROM {_quote_identifier(name)}").fetchone()  # noqa: S608 - 已做标识符转义
             except sqlite3.Error:
                 continue
             if count and int(count[0]) > 0:

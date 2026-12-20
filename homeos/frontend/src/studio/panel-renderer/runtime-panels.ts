@@ -1887,7 +1887,15 @@ export function scheduleInteraction3dPrewarm(self: PanelRenderer) {
       prewarmHostElement.style.pointerEvents = 'none'
       prewarmHostElement.setAttribute('aria-hidden', 'true')
       self.retainedInteraction3d = {
-        component: structuredClone(prewarmPageRecord),
+        component: {
+          id: prewarmPageRecord.id,
+          type: prewarmPageRecord.type,
+          properties: {
+            sceneId: prewarmPageRecord.properties?.sceneId,
+            lightingMode: prewarmPageRecord.properties?.lightingMode,
+            lightingModeVersion: prewarmPageRecord.properties?.lightingModeVersion,
+          },
+        },
         host: prewarmHostElement,
         timer: null as any,
         prewarmed: true,

@@ -122,7 +122,7 @@ async def get_activation_preview(mode_id: str, request: Request, user: dict[str,
     service = _service(request)
     mode = await run_db(service.find_one, mode_id)
     active = await run_db(service.get_active_modes)
-    return build_activation_preview(mode, active)
+    return build_activation_preview(mode, active, single_active_mode=service.get_single_active_mode())
 
 
 @router.get("/trigger-logs")

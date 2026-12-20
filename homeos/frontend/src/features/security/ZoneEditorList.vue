@@ -223,9 +223,9 @@
 
 <script setup>
 import { computed, onMounted, nextTick } from 'vue'
-import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
+import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
 import { X, Map, Sparkles, Plus } from '@lucide/vue'
-import EntityMultiSelect from '@/domain/entity/entity-multi-select/EntityMultiSelect.vue'
+import EntityMultiSelect from '@/features/entity/entity-multi-select/EntityMultiSelect.vue'
 import { HomeModeItemNav } from '@/features/home-mode'
 import { useSecurityZoneRooms } from '@/features/security/zone'
 import { useSecurityZoneEditorList } from '@/features/security/zone'

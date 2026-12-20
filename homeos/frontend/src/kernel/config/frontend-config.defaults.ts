@@ -1,5 +1,6 @@
 /** 前端公开配置的代码兜底默认值（无运行期依赖，可被 runtime/store 安全引用）。 */
-import { AGENT_QUICK_PROMPTS, SS_DEFAULTS } from '@/kernel/index'
+import { AGENT_QUICK_PROMPTS } from '@/kernel/agent-quick-prompts'
+import { SS_DEFAULTS } from '@/kernel/screensaver-defaults'
 import { DEFAULT_VOICE_ALERT_RULES } from '@homeos/shared/notification/voice-alert'
 import type { AppPublicConfig } from '@/kernel/config/frontend-config.types'
 

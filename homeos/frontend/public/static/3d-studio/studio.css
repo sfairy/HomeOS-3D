@@ -1034,13 +1034,13 @@ canvas:focus-visible {
   pointer-events: none;
 }
 .light-asset-icon-downlight {
-  --light-asset-icon: url(/static/vendor/mdi/7.4.47/svg/light-recessed.svg);
+  --light-asset-icon: url(/api/v1/icons/asset/light-recessed.svg);
 }
 .light-asset-icon-ceiling {
-  --light-asset-icon: url(/static/vendor/mdi/7.4.47/svg/ceiling-light-outline.svg);
+  --light-asset-icon: url(/api/v1/icons/asset/ceiling-light-outline.svg);
 }
 .light-asset-icon-strip {
-  --light-asset-icon: url(/static/vendor/mdi/7.4.47/svg/led-strip-variant.svg);
+  --light-asset-icon: url(/api/v1/icons/asset/led-strip-variant.svg);
 }
 .light-layer-panel {
   display: grid;
@@ -1480,43 +1480,43 @@ html.list-drag-active * {
   height: 18px;
 }
 .tool-button[data-tool="select"] > .hb-ui-icon {
-  --hb-ui-icon-source: url(/static/vendor/mdi/7.4.47/svg/cursor-default-outline.svg);
+  --hb-ui-icon-source: url(/api/v1/icons/asset/cursor-default-outline.svg);
 }
 .tool-button[data-tool="pan"] > .hb-ui-icon {
-  --hb-ui-icon-source: url(/static/vendor/mdi/7.4.47/svg/pan.svg);
+  --hb-ui-icon-source: url(/api/v1/icons/asset/pan.svg);
 }
 .tool-button[data-tool="scale"] > .hb-ui-icon {
-  --hb-ui-icon-source: url(/static/vendor/mdi/7.4.47/svg/ruler.svg);
+  --hb-ui-icon-source: url(/api/v1/icons/asset/ruler.svg);
 }
 .tool-button[data-tool="label"] > .hb-ui-icon {
-  --hb-ui-icon-source: url(/static/vendor/mdi/7.4.47/svg/format-text.svg);
+  --hb-ui-icon-source: url(/api/v1/icons/asset/format-text.svg);
 }
 .tool-button[data-tool="wall"] > .hb-ui-icon {
-  --hb-ui-icon-source: url(/static/vendor/mdi/7.4.47/svg/wall.svg);
+  --hb-ui-icon-source: url(/api/v1/icons/asset/wall.svg);
 }
 .tool-button[data-tool="window"] > .hb-ui-icon {
-  --hb-ui-icon-source: url(/static/vendor/mdi/7.4.47/svg/window-closed-variant.svg);
+  --hb-ui-icon-source: url(/api/v1/icons/asset/window-closed-variant.svg);
 }
 .tool-button[data-tool="door"] > .hb-ui-icon {
-  --hb-ui-icon-source: url(/static/vendor/mdi/7.4.47/svg/door.svg);
+  --hb-ui-icon-source: url(/api/v1/icons/asset/door.svg);
 }
 .tool-button[data-tool="railing"] > .hb-ui-icon {
-  --hb-ui-icon-source: url(/static/vendor/mdi/7.4.47/svg/fence.svg);
+  --hb-ui-icon-source: url(/api/v1/icons/asset/fence.svg);
 }
 .tool-button[data-tool="flooropening"] > .hb-ui-icon {
-  --hb-ui-icon-source: url(/static/vendor/mdi/7.4.47/svg/vector-square.svg);
+  --hb-ui-icon-source: url(/api/v1/icons/asset/vector-square.svg);
 }
 .tool-button[data-tool="courtyard-area"] > .hb-ui-icon {
-  --hb-ui-icon-source: url(/static/vendor/mdi/7.4.47/svg/texture-box.svg);
+  --hb-ui-icon-source: url(/api/v1/icons/asset/texture-box.svg);
 }
 .tool-button[data-tool="courtyard-path"] > .hb-ui-icon {
-  --hb-ui-icon-source: url(/static/vendor/mdi/7.4.47/svg/dots-grid.svg);
+  --hb-ui-icon-source: url(/api/v1/icons/asset/dots-grid.svg);
 }
 .tool-button[data-tool="courtyard-fence"] > .hb-ui-icon {
-  --hb-ui-icon-source: url(/static/vendor/mdi/7.4.47/svg/fence.svg);
+  --hb-ui-icon-source: url(/api/v1/icons/asset/fence.svg);
 }
 .tool-button[data-tool="courtyard-gate"] > .hb-ui-icon {
-  --hb-ui-icon-source: url(/static/vendor/mdi/7.4.47/svg/gate.svg);
+  --hb-ui-icon-source: url(/api/v1/icons/asset/gate.svg);
 }
 .tool-button.active {
   color: var(--wk-ink, #fff);
@@ -6771,7 +6771,7 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 
 /* 地面分区工具的图标（上游用 border-vertical，本项目 vendor 路径不同）。 */
 .tool-button[data-tool="floor-region"] > .hb-ui-icon {
-  --hb-ui-icon-source: url("/static/vendor/mdi/7.4.47/svg/border-vertical.svg");
+  --hb-ui-icon-source: url("/api/v1/icons/asset/border-vertical.svg");
 }
 
 /* 吸附提示用青色：与选中态的琥珀色区分，避免误读成「已选中」。 */

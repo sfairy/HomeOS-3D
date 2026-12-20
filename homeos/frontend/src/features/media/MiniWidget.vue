@@ -150,7 +150,7 @@ import { useEntityDisplayEpoch } from '@/domain/entity/entity'
 import { resolveHaEntityPicture } from '@/kernel/ha'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import { useSwiperDraggable } from '@/kernel/ui/use-swiper-draggable'
-import HubHeader from '@/domain/widget/HubHeader.vue'
+import HubHeader from '@/features/entity/HubHeader.vue'
 import { useHubTabs } from '@/domain/widget/use-hub-tabs'
 
 import MediaPlaylistWidget from './PlaylistWidget.vue'

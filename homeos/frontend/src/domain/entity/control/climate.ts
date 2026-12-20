@@ -1,6 +1,6 @@
 /** 温控控制核心（无 Vue）：HVAC / 风扇 / 预设标签与展示文案。栈 A ClimateControlPopup 与未来栈 C·D 共用。 */
 
-import { HVAC_MODE_LABELS, FAN_MODE_LABELS, PRESET_MODE_LABELS } from '@/kernel/index'
+import { HVAC_MODE_LABELS, FAN_MODE_LABELS, PRESET_MODE_LABELS } from '@/kernel/meta/climate-labels'
 
 export { HVAC_MODE_LABELS }
 

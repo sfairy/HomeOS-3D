@@ -6,17 +6,15 @@ const READY_ATTR = "data-styles-ready";
 /** 内联脚本揭幕成功后派发的事件名。 */
 const READY_EVENT = "hos:styles-ready";
 
-/**
- * 首屏样式表迟迟不到时的硬上限。
- *
- * 必须与 `index.html` 里的 8s 一致：那边超时会一次性揭幕，这边若等得更久，
- * 占位壳就会比样式多留一会儿（黑屏转圈），比「带旧样式渲染」更糟。
- *
- * 为什么敢等到 8s：占位壳是**不透明**的，多等一会儿用户只看到转圈；
- * 而在样式只到一半时揭幕，用户会看到「裸排版 → 重排成完整样式」两次布局。
- * 实测 Slow 3G + 4x CPU 下 8 张表约 4~5s 齐，3s 的旧上限必然踩到半套样式。
- */
-const STYLES_TIMEOUT_MS = 8000;
+/** 首屏样式表硬上限的默认值；实际值由服务端注入到 html[data-styles-timeout-ms]，与内联脚本共用同一份。 */
+const DEFAULT_STYLES_TIMEOUT_MS = 8000;
+
+/** 读取服务端/模板注入的首屏样式超时上限。 */
+function stylesTimeoutMs(): number {
+  if (typeof document === "undefined") return DEFAULT_STYLES_TIMEOUT_MS;
+  const parsed = Number.parseInt(document.documentElement.getAttribute("data-styles-timeout-ms") || "", 10);
+  return parsed > 0 ? parsed : DEFAULT_STYLES_TIMEOUT_MS;
+}
 
 /** 后台样式表同样给一个上限：它只影响后台首屏，不能拖住整个 SPA。 */
 const ADMIN_STYLES_TIMEOUT_MS = 3000;
@@ -32,7 +30,7 @@ function isStylesReady(): boolean {
 /**
  * 等首屏样式揭幕。
  *
- * 三种出口：已经就绪（同步 resolve）、事件到达、3s 超时。**永不 reject**。
+ * 三种出口：已经就绪（同步 resolve）、事件到达、超时（与内联脚本共用 data-styles-timeout-ms）。**永不 reject**。
  * 已就绪时会多等一个渲染帧：内联脚本置位与样式生效在同一帧内，若立刻揭遮罩，
  * 有可能先看到一帧「遮罩没了但样式还没算」。
  */
@@ -51,7 +49,7 @@ export function waitForDeferredStyles(): Promise<void> {
       window.clearTimeout(timer);
       resolve();
     };
-    const timer = window.setTimeout(finish, STYLES_TIMEOUT_MS);
+    const timer = window.setTimeout(finish, stylesTimeoutMs());
     document.addEventListener(READY_EVENT, finish);
   });
   return ready.then(nextFrame);

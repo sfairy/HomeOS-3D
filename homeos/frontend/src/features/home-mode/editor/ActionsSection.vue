@@ -347,9 +347,9 @@
 </template>
 
 <script setup>
-import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
+import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
 import { Zap, Plus, Layers, Trash2, Copy, GripVertical, ChevronUp, ChevronDown, Settings } from '@lucide/vue'
-import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'
+import EntityInput from '@/features/entity/entity-input/EntityInput.vue'
 import HomeModeItemNav from '@/features/home-mode/HomeModeItemNav.vue'
 import { useHomeModeActionsSection } from '.'
 import { sceneEntityIdFromRecord, scriptEntityIdFromRecord } from '@/domain/entity/scene-script'

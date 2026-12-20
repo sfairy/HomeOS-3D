@@ -14,7 +14,7 @@ import {
   computePersonAtHome,
   normalizePresencePersons as normalizePresencePersonsShared,
   type PresencePerson as SharedPresencePerson,
-} from '@homeos/shared'
+} from '@homeos/shared/home'
 import { randomUUID } from '@/kernel/core/random-uuid'
 
 /** 前端人员配置类型：在共享类型基础上补充 userId 字段 */

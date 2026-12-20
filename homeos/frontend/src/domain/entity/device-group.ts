@@ -28,8 +28,8 @@ import {
 } from '@lucide/vue'
 import { climateHasDualSetpoint } from '@/domain/entity/control/climate'
 import { resolveTemperatureUnit } from '@/domain/entity/temperature-unit'
-import { entityDomainColor } from '@/kernel/index'
-import { getEntityDomain } from '@homeos/shared'
+import { entityDomainColor } from '@/kernel/meta/entity-domain'
+import { getEntityDomain } from '@homeos/shared/entity'
 import { formatRelativeFromNow } from '@/kernel/format/text'
 
 /** 批量执行结果项：success 标识单条是否成功，entity_id 用于重试定位。 */

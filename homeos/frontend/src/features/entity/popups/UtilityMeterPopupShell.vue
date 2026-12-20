@@ -103,7 +103,7 @@
 <script setup>
 /** 为水/电/气仪表弹窗提供统一外壳样式（主题色、标题、账户切换、余额展示）。 */
 /** UtilityMeterPopupShell - 公事业仪表弹窗外壳组件功能特性 */
-import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
+import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
 import { computed } from 'vue'
 import { ChevronDown } from '@lucide/vue'
 import '@/kernel/ui/utility-meter-popup.css'

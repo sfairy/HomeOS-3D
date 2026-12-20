@@ -60,7 +60,7 @@
  */
 import { computed, defineAsyncComponent } from 'vue'
 import WeatherWidget from '@/features/weather/Widget.vue'
-import HubHeader from '@/domain/widget/HubHeader.vue'
+import HubHeader from '@/features/entity/HubHeader.vue'
 import { useHubTabs } from '@/domain/widget/use-hub-tabs'
 
 /** 气象预报部件（异步加载） */

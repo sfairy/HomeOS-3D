@@ -34,7 +34,10 @@ import { useWakeWord } from '@/features/voice/index'
 import { useTtsSpeak } from '@/domain/voice/use-tts-speak'
 import { executeVoiceCommand } from '@/kernel/http/index'
 import { getClientDeviceId } from '@/domain/client/system'
-import { resolveChargerSwitchWakeEntityIdForDevice, shouldDismissScreensaverOnChargerSwitch } from '@homeos/shared'
+import {
+  resolveChargerSwitchWakeEntityIdForDevice,
+  shouldDismissScreensaverOnChargerSwitch,
+} from '@homeos/shared/config'
 import type { useEarthquakeStore } from '@/domain/earthquake/earthquake.store'
 
 // ===== clock-weather.ts =====

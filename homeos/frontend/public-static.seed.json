@@ -47,48 +47,12 @@
       "why": "公开页外观样式（主题/配色）"
     },
     {
-      "path": "/static/assets/manifest/manifest.webmanifest",
-      "why": "PWA 清单"
-    },
-    {
-      "path": "/static/assets/manifest/manifest-h3.webmanifest",
-      "why": "PWA 清单"
-    },
-    {
-      "path": "/static/assets/manifest/manifest-h4.webmanifest",
-      "why": "PWA 清单"
-    },
-    {
       "path": "/static/assets/manifest/manifest-h5.webmanifest",
       "why": "PWA 清单"
     },
     {
       "path": "/static/assets/manifest/dashboard.webmanifest",
       "why": "PWA 清单"
-    },
-    {
-      "path": "/static/assets/icons/homeos-favicon.ico",
-      "why": "站点图标（浏览器标签页 / 桌面快捷方式）"
-    },
-    {
-      "path": "/static/assets/icons/homeos-favicon.svg",
-      "why": "站点图标（浏览器标签页 / 桌面快捷方式）"
-    },
-    {
-      "path": "/static/assets/icons/homeos-favicon-h3.ico",
-      "why": "站点图标（浏览器标签页 / 桌面快捷方式）"
-    },
-    {
-      "path": "/static/assets/icons/homeos-favicon-h3.svg",
-      "why": "站点图标（浏览器标签页 / 桌面快捷方式）"
-    },
-    {
-      "path": "/static/assets/icons/homeos-favicon-h4.ico",
-      "why": "站点图标（浏览器标签页 / 桌面快捷方式）"
-    },
-    {
-      "path": "/static/assets/icons/homeos-favicon-h4.svg",
-      "why": "站点图标（浏览器标签页 / 桌面快捷方式）"
     },
     {
       "path": "/static/assets/icons/homeos-favicon-h5.ico",
@@ -99,79 +63,7 @@
       "why": "站点图标（浏览器标签页 / 桌面快捷方式）"
     },
     {
-      "path": "/static/assets/icons/homeos-icon-16.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-16-h3.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-16-h4.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-16-h5.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-32.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-32-h3.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-32-h4.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-32-h5.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-48.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-48-h3.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-48-h4.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-48-h5.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-180.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-180-h3.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-180-h4.png",
-      "why": "PWA 图标"
-    },
-    {
       "path": "/static/assets/icons/homeos-icon-180-h5.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-192.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-192-h3.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-192-h4.png",
       "why": "PWA 图标"
     },
     {
@@ -179,24 +71,8 @@
       "why": "PWA 图标"
     },
     {
-      "path": "/static/assets/icons/homeos-icon-512.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-512-h3.png",
-      "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-icon-512-h4.png",
-      "why": "PWA 图标"
-    },
-    {
       "path": "/static/assets/icons/homeos-icon-512-h5.png",
       "why": "PWA 图标"
-    },
-    {
-      "path": "/static/assets/icons/homeos-mark-black-orange.svg",
-      "why": "品牌标记"
     },
     {
       "path": "/static/assets/icons/homeos-mark-white-orange.svg",

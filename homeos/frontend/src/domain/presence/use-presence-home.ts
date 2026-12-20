@@ -1,7 +1,7 @@
 /* 原 usePresenceHome.ts 的实现 */
 import { ref, onMounted } from 'vue'
 import { loadPresenceHome } from '@/domain/presence/load-presence-home'
-import { useActivationScopedPoll } from '@/kernel/core/use-activation-scoped-poll'
+import { usePoll } from '@/kernel/core/use-poll'
 
 import type { PresenceHomeMember } from '@/domain/presence/types'
 export type { PresenceHomeMember } from '@/domain/presence/types'
@@ -53,12 +53,12 @@ export function usePresenceHome(pollMs = 30_000) {
     void refresh()
   })
   pollMs > 0 &&
-    useActivationScopedPoll(
-      'presence-home:poll',
+    usePoll(
       () => {
         void refresh()
       },
       pollMs,
+      { key: 'presence-home:poll' },
     )
 
   return { loading, members, autoMode, refresh }

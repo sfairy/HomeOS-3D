@@ -69,11 +69,20 @@ function parseChineseLunarDay(dayText: unknown) {
 
 const dateTimeFormatterCache = new Map<string, Intl.DateTimeFormat>()
 let cachedDateTimeFormatterConstructor: typeof Intl.DateTimeFormat | undefined
+let cachedSystemTimeZone: string | undefined
+
+/** 系统时区只解析一次：`resolvedOptions()` 需要临时构造 DateTimeFormat，时钟类控件每次 tick 调用时不能重复付这个成本。 */
+function systemTimeZone(): string {
+  if (cachedSystemTimeZone === undefined) {
+    cachedSystemTimeZone = new Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+  }
+  return cachedSystemTimeZone
+}
 
 export function cachedDateTimeFormatter(locale: string, options: any = {}) {
   cachedDateTimeFormatterConstructor !== Intl.DateTimeFormat &&
     (dateTimeFormatterCache.clear(), (cachedDateTimeFormatterConstructor = Intl.DateTimeFormat))
-  const timeZone = options?.timeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone,
+  const timeZone = options?.timeZone ?? systemTimeZone(),
     cacheKey = JSON.stringify([locale, options, timeZone])
   if (!dateTimeFormatterCache.has(cacheKey))
     dateTimeFormatterCache.set(cacheKey, new Intl.DateTimeFormat(locale, options))

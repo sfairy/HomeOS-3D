@@ -23,13 +23,8 @@ from starlette.types import Message, Send
 
 from ...dependencies import ViewerPrincipal
 from ...domains.ha.integration.connection_query import active_connection
-from ...domains.ha.integration.connection_query import (
-    load_active_connection_snapshot as load_active_connection,
-)
 
-# api/ha/proxy 从本模块导入 load_active_connection（历史实现）；已移到 connection_query，本模块只保留别名，列进 __all__ 防 ruff 删未使用别名。
-
-__all__ = ["load_active_connection", "reset_media_runtime"]
+__all__ = ["reset_media_runtime"]
 from ...domains.license import features as feature_codes
 from ...platform.core.db.database import Database
 from ...platform.core.runtime.background_tasks import background_tasks

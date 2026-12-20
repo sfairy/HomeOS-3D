@@ -1,5 +1,5 @@
 /** 实体弹窗解析（纯元数据层）——「entity_id → 弹窗种类」的判定与 props 构造。 */
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 import type { HaEntityState } from '@/kernel/entity'
 import { isCommEntity, isElectricityEntity, isGasEntity, isWaterEntity } from './state'
 

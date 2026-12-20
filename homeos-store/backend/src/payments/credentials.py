@@ -15,7 +15,7 @@ from .wechat.provider import WeChatPayProvider
 from .wechat.signing import api_v3_key_error
 from ..config import StoreSettings
 from ..core.models import StoreSetting
-from ..security.secret_fields import (
+from ..core.secrets import (
     MASK_PREFIX,
     is_masked_secret,
     mask_secret,

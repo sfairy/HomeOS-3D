@@ -55,11 +55,12 @@ test -f dist/homeos/frontend/index.html.br
 test -f dist/homeos-store/frontend/index.html.gz
 # 外壳必须真的引用新路径；否则说明 output 模板与 assetsDir 有一处没改。
 grep -q '/static/assets/index-' dist/homeos/frontend/index.html
-# 第三方插件整棵子树原样复制：public/static/vendor 由 Vite 逐字节搬进产物，不经任何改写。排除构建期预压缩生成的 .br / .gz sidecar：它们只属于 dist（源目录里没有），是 build:frontend 末尾按 sidecar 契约新加的，不算对插件目录的改写。
-if ! diff -rq -x '*.br' -x '*.gz' homeos/frontend/public/static/vendor dist/homeos/frontend/static/vendor; then
+# 第三方插件整棵子树原样复制：public/static/vendor 由构建期逐字节搬进产物，不经任何改写。排除构建期预压缩生成的 .br / .gz sidecar（只属于 dist），以及 mdi 源目录（它是 mdi-bundle.pack 的构建输入，产物里只保留打包文件）。
+if ! diff -rq -x '*.br' -x '*.gz' -x 'mdi' homeos/frontend/public/static/vendor dist/homeos/frontend/static/vendor; then
     echo "static/vendor 与源不一致：第三方插件目录必须原样复制。" >&2
     exit 1
 fi
+test -f dist/homeos/frontend/static/vendor/mdi/7.4.47/mdi-bundle.pack
 test -f dist/homeos-store/frontend/static/store.css
 test -f dist/homeos-store/frontend/static/store-home.css
 # 首页样式（store-home.css）不再无条件挂在模板里：只有服务端按请求路径注入（见`homeos-store/backend/src/api/page_shell.py` 的 `inject_route_styles`）。

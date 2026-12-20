@@ -2,7 +2,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { EarthquakeAlertPayload } from '@/kernel/earthquake'
-import { haversineDistanceKm, refineAlertCountdown } from '@homeos/shared'
+import { haversineDistanceKm, refineAlertCountdown } from '@homeos/shared/earthquake'
 import { syncEarthquakeDismiss } from './layout'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { schedulePoll } from '@/kernel/core/poll-scheduler'

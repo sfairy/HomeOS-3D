@@ -12,8 +12,8 @@ services:
     security_opt:
       - no-new-privileges:true
     ports:
-      # 默认 0.0.0.0：方便隧道直连；可用 STORE_BIND 收窄。商店无内置 TLS，绑 0.0.0.0 会明文暴露管理后台。
-      - "${STORE_BIND:-0.0.0.0}:8802:8802"
+      # 默认仅绑定回环地址；需要局域网/隧道访问时显式设置 STORE_BIND=0.0.0.0。商店无内置 TLS，避免默认明文暴露管理后台。
+      - "${STORE_BIND:-127.0.0.1}:8802:8802"
     environment:
       APP_ENVIRONMENT: production
       STORE_DATA_DIR: /data
@@ -72,9 +72,9 @@ services:
       homeos-store:
         condition: service_healthy
     ports:
-      # 8801 HTTP 直连 / 8803 内置 Caddy HTTPS（自签证书）。
-      - "8801:8801"
-      - "8803:8803"
+      # 8801 HTTP 直连 / 8803 内置 Caddy HTTPS（自签证书）；默认仅回环，局域网访问设置 APP_BIND=0.0.0.0。
+      - "${APP_BIND:-127.0.0.1}:8801:8801"
+      - "${APP_BIND:-127.0.0.1}:8803:8803"
     environment:
       APP_ENVIRONMENT: production
       # 同项目服务名，勿改。

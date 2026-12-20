@@ -1,5 +1,5 @@
 /** 勿扰模式（DND）工具。核心判定 / 默认窗口 / 时长计算以 @homeos/shared 为唯一源；本文件保留 FE UI 辅助（格式化、预设、滑块样式、设置解析）。 */
-import { DEFAULT_DND_START, DEFAULT_DND_END, isDndActive, dndDurationHours } from '@homeos/shared'
+import { DEFAULT_DND_START, DEFAULT_DND_END, isDndActive, dndDurationHours } from '@homeos/shared/notification'
 import { sliderTrackStyle } from '@/kernel/ui/progress-bar'
 import type { DndPreset, NotificationSettingsParsed } from '@/kernel/alert-rules'
 

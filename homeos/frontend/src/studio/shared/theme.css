@@ -17,7 +17,13 @@ html.interaction3d-stage {
 
 body.has-editor-chrome,
 body.studio-active,
-body.display-active,
+/* 总览路由的展示页嵌在 MainLayout 壳层里，不能把整页令牌桥接挂到 body：
+   否则顶栏（.tab-bar）会跟着展示面一起变成 7/15 圆角、12px 字号与琥珀主色，
+   切到其它页面又恢复站内令牌，导航条尺寸/配色来回跳。无 .app-shell 的整屏展示页
+   仍走 body 桥接；嵌壳展示只把桥接作用到内容区与壳层浮层。 */
+body.display-active:not(:has(.app-shell)),
+body.display-active .app-shell .dashboard-shell,
+body.display-active .app-shell .teleport-target,
 body.interaction3d-stage {
   /* ── 强制锁定琥珀主色：不让用户 UI 偏好色污染创作面 / 展示 / 舞台 ── */
   --wk-accent: #ff9d2e;
@@ -467,6 +473,21 @@ body.interaction3d-stage {
   --shell-scrim-card-rgb: 17, 24, 32;
   --shell-scrim-dock-rgb: 10, 15, 20;
   --shell-scrim-frame-rgb: 10, 15, 20;
+}
+
+/* 上面这组令牌同时挂在内容容器与整屏挂载层上：这两个容器只借变量，不能再吃下 body 级的
+   画布底色。`.teleport-target` 是铺满整屏的挂载层，不透明背景会直接盖住页面；
+   `.dashboard-shell` 需保持透明，总览背景图才能透出。 */
+body.display-active .app-shell .dashboard-shell,
+body.display-active .app-shell .teleport-target {
+  background: transparent;
+}
+
+body.display-active .app-shell .teleport-target {
+  color: inherit;
+  font-family: inherit;
+  accent-color: auto;
+  color-scheme: inherit;
 }
 
 body.has-editor-chrome .homeos-theme-atmosphere,

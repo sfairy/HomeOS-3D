@@ -678,7 +678,7 @@ def _state_divergence() -> None:
     本自检钉住四个判定，外加一条「宁可多报不可漏报」的兜底：时间戳缺失时按真差异算。
 
     用法：
-        node ops/lib/py.mjs ops/checks/business/state_divergence_selftest.py
+        node ops/lib/py.mjs ops/checks/run_selftests.py --module maintenance_selftest
     """
 
 
@@ -687,7 +687,7 @@ def _state_divergence() -> None:
 
     ensure_repo_on_path()
 
-    from homeos.backend.src.realtime.state_divergence import (
+    from homeos.backend.src.platform.core.state.divergence import (
         compare_state_models,
         record_divergence,
     )

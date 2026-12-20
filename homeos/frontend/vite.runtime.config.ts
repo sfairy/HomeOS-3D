@@ -50,8 +50,15 @@ function walkCss(dir: string): string[] {
 
 const CSS_IMPORT_PATTERN = /^[ \t]*@import\s+(?:url\(\s*)?["']([^"']+)["']\s*\)?\s*;[ \t]*\r?\n?/gm
 
-/** 原地展开相对 @import；绝对路径（/static/** 等）提到文件头保留引用 */
-function flattenRuntimeCss(file: string, seen = new Set<string>()): { imports: string[]; body: string } {
+/** 直接由浏览器请求的运行时 CSS 根文件；其余 CSS 只作为它们的本地 @import 被内联。 */
+const RUNTIME_PUBLIC_CSS = new Set(['core/runtime.css', 'core/stage.css', 'presence/presence-editor.css'])
+
+/** 原地展开相对 @import；绝对路径（/static/** 等）提到文件头保留引用；其它公开根文件保留原 @import，避免重复内联。 */
+function flattenRuntimeCss(
+  file: string,
+  seen = new Set<string>(),
+  preserve = new Set<string>(),
+): { imports: string[]; body: string } {
   if (seen.has(file)) return { imports: [], body: '' }
   seen.add(file)
   const imports: string[] = []
@@ -60,15 +67,20 @@ function flattenRuntimeCss(file: string, seen = new Set<string>()): { imports: s
       imports.push(statement.trim())
       return ''
     }
-    const nested = flattenRuntimeCss(path.resolve(path.dirname(file), target), seen)
+    const resolved = path.resolve(path.dirname(file), target)
+    if (preserve.has(resolved)) {
+      imports.push(statement.trim())
+      return ''
+    }
+    const nested = flattenRuntimeCss(resolved, seen, preserve)
     imports.push(...nested.imports)
     return `${nested.body.trimEnd()}\n`
   })
   return { imports, body }
 }
 
-function bundleRuntimeCss(file: string): string {
-  const { imports, body } = flattenRuntimeCss(file)
+function bundleRuntimeCss(file: string, publicCssFiles: Set<string>): string {
+  const { imports, body } = flattenRuntimeCss(file, new Set(), publicCssFiles)
   const uniqueImports = [...new Set(imports)]
   const bundled = uniqueImports.length ? `${uniqueImports.join('\n')}\n${body}` : body
   // 压缩必须在这里做——manifestPlugin 用 fs.writeFileSync 绕过了 Vite 的 minify，漏掉会让 stage.css 以源码形态下发；失败时保留原文 + warn，与 minify-dist-assets 同策略。
@@ -148,11 +160,19 @@ function manifestPlugin(): Plugin {
           files.push(path.relative(outDir, full).replace(/\\/g, '/'))
         }
       }
-      for (const cssAbs of walkCss(runtimeSrc)) {
+      // 只输出公开根 CSS：被它们本地 @import 的公共片段已内联进根文件，
+      // 再单独写一份会在 runtime dist 里产生重复规则（stage.css 与 climate/nas/cover 等）。
+      const runtimeCssFiles = walkCss(runtimeSrc)
+      const publicCssFiles = new Set(
+        runtimeCssFiles.filter((cssAbs) =>
+          RUNTIME_PUBLIC_CSS.has(path.relative(runtimeSrc, cssAbs).replace(/\\/g, '/')),
+        ),
+      )
+      for (const cssAbs of publicCssFiles) {
         const cssRel = path.relative(runtimeSrc, cssAbs).replace(/\\/g, '/')
         const to = path.join(outDir, cssRel)
         fs.mkdirSync(path.dirname(to), { recursive: true })
-        fs.writeFileSync(to, bundleRuntimeCss(cssAbs), 'utf8')
+        fs.writeFileSync(to, bundleRuntimeCss(cssAbs, publicCssFiles), 'utf8')
         if (!files.includes(cssRel)) files.push(cssRel)
       }
       files.sort()

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-/** 入户场景静态资源真源在 ``packages/shared/scene/static/``（CSS + fonts）。homeos-store/frontend/public/static/scene/ 例外（真源里没有、但必须留在副本里的文件）：见 KEEP_IN_TARGET。 */
+/** 入户场景静态资源真源在 ``packages/shared/scene/static/``（CSS + fonts）；主应用保留手抄 scene-depth.js 兜底件，商店不再保留同步副本。 */
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -19,11 +19,14 @@ const targets = [
   path.join(monorepoRoot, 'homeos-store/frontend/public/static/scene'),
 ]
 
-/** 目标副本里**不受真源管理、必须原样保留**的文件名（按 basename 匹配，任意层级）。``scene-depth.js`` 是主应用保留的兜底手抄件：它是 ``index.html`` 里的**阻塞脚本**，public/ 下不经打包、不能 import，只能各存一份。 */
-const KEEP_IN_TARGET = new Set(['scene-depth.js'])
+/** 主应用保留手抄 `scene-depth.js`（阻塞脚本，public 下不经打包）；商店只有打包入口，不再保留同步副本。 */
+const KEEP_BY_TARGET = new Map([
+  [targets[0], new Set(['scene-depth.js'])],
+  [targets[1], new Set()],
+])
 
-function isKept(relPath) {
-  return KEEP_IN_TARGET.has(path.basename(relPath))
+function isKept(relPath, target) {
+  return KEEP_BY_TARGET.get(target)?.has(path.basename(relPath)) ?? false
 }
 
 /** 递归列出 root 下所有文件的相对路径（正斜杠），按字典序。 */
@@ -73,7 +76,7 @@ if (!fs.existsSync(sourceDir)) {
   process.exit(1)
 }
 
-const wanted = collectFiles(sourceDir).filter((rel) => !isKept(rel))
+const wanted = collectFiles(sourceDir)
 const wantedSet = new Set(wanted)
 let failed = false
 
@@ -88,7 +91,7 @@ for (const target of targets) {
         existing.includes(rel) &&
         !fs.readFileSync(path.join(sourceDir, rel)).equals(fs.readFileSync(path.join(target, rel))),
     )
-    const extra = existing.filter((rel) => !wantedSet.has(rel) && !isKept(rel))
+    const extra = existing.filter((rel) => !wantedSet.has(rel) && !isKept(rel, target))
 
     if (checkOnly) {
       if (missing.length || differs.length || extra.length) {
@@ -102,6 +105,7 @@ for (const target of targets) {
       fs.mkdirSync(target, { recursive: true })
       let written = 0
       for (const rel of wanted) {
+        if (isKept(rel, target)) continue
         const src = path.join(sourceDir, rel)
         const dest = path.join(target, rel)
         fs.mkdirSync(path.dirname(dest), { recursive: true })
@@ -121,7 +125,7 @@ for (const target of targets) {
   }
 
   // 生成物必须留在 git 之外：被跟踪的副本会随每次 sync 变成「未提交的修改」，也可能在真源删文件后继续以旧内容留在历史里。
-  const offenders = trackedFiles(target).filter((p) => !KEEP_IN_TARGET.has(path.basename(p)))
+  const offenders = trackedFiles(target).filter((p) => !isKept(p, target))
   if (offenders.length > 0) {
     failed = true
     console.error(

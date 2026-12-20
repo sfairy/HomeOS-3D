@@ -2,7 +2,7 @@
 
 纯字符串工具，与算法/密钥环无关，因此放在 ``core`` 叶子层：``infra.mail_settings``
 需要 ``mask_secret`` 给后台展示 SMTP 授权码，而 ``infra`` 只允许依赖 ``core``。
-``security.secret_fields`` 保留为门面，旧导入路径不变。
+所有调用方直接从 ``core.secrets`` 导入。
 """
 
 from __future__ import annotations

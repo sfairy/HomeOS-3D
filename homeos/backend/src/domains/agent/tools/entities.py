@@ -19,7 +19,7 @@ from .host import (
     logger,
     sanitize_entity_attributes,
 )
-from ..runtime.agent_actor import AgentActor
+from ...contracts.agent_actor import AgentActor
 from ...device_profile.climate import validate_climate_command
 from ...system.device_health import device_key, is_offline_entity
 from ....platform.core.db.json_field import object_field

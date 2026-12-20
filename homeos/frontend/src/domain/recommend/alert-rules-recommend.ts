@@ -1,5 +1,5 @@
 /** 告警规则推荐模块。 */
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 import type { EventLogStatsSnapshot, RecommendInsightResult } from '@/domain/recommend/types'
 import { buildRecommendInsight } from '@/domain/recommend/insight'
 

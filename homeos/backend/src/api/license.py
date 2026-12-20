@@ -84,8 +84,10 @@ async def get_status(request: Request, user: CurrentUser) -> dict[str, Any]:
 @router.get("/availability")
 async def get_availability(request: Request) -> dict[str, Any]:
     """公开的授权可用性：脱敏状态 + 门禁布尔（匿名可读）。"""
+    import asyncio
+
     payload = await _service(request).availability_async()
-    payload.update(_gating_flags(request))
+    payload.update(await asyncio.to_thread(_gating_flags, request))
     return payload
 
 

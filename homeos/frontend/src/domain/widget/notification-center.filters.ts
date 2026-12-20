@@ -7,7 +7,7 @@ import {
   buildNotificationSourceFilters,
   matchesNotificationSourceFilter,
   isLifeSafetyNotification,
-} from '@homeos/shared'
+} from '@homeos/shared/notification'
 
 /** 通知中心展示条目（远程 + 本地合并） */
 export interface NotificationCenterItem {

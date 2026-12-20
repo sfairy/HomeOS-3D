@@ -151,7 +151,7 @@ import { formatLocaleTime } from '@/kernel/format/text'
 import { hapticAlert } from '@/kernel/ui/haptics'
 import { notifyError } from '@/kernel/ui/toast'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
-import HubHeader from '@/domain/widget/HubHeader.vue'
+import HubHeader from '@/features/entity/HubHeader.vue'
 import { useHubTabs } from '@/domain/widget/use-hub-tabs'
 
 const chrome = useChromeStore()

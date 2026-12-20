@@ -1,5 +1,5 @@
 /** 家庭模式图标工具。 */
-import { Home, Moon, DoorOpen, DoorClosed, Film, Utensils, Palmtree, Users, Bot } from '@lucide/vue'
+import { Home, Moon, DoorOpen, DoorClosed, Film, Utensils, Palmtree, Users, Bot, Car } from '@lucide/vue'
 import type { Component } from 'vue'
 
 /** 存储为 emoji 字符的模式图标（非 lucide key） */
@@ -22,6 +22,7 @@ const HOME_MODE_ICON_MAP = {
   '🎬': Film,
   '🍽': Utensils,
   '🌴': Palmtree,
+  '🚗': Car,
   'door-open': DoorOpen,
   'door-closed': DoorClosed,
   moon: Moon,
@@ -30,6 +31,8 @@ const HOME_MODE_ICON_MAP = {
   palmtree: Palmtree,
   users: Users,
   vacuum: Bot,
+  home: Home,
+  car: Car,
 }
 
 /**

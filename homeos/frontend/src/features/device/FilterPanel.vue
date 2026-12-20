@@ -89,7 +89,7 @@
 </template>
 
 <script setup lang="ts">
-import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
+import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
 import { computed, watch } from 'vue'
 import { SlidersHorizontal, RotateCcw, Settings2 } from '@lucide/vue'
 import { useAreaOptions } from '@/domain/entity/use-area-options'

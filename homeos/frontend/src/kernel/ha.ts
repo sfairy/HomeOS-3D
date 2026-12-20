@@ -2,7 +2,7 @@ import {
   normalizeHaUrl,
   isDangerousHaControl,
   validateHaUrlForDeploy as validateHaUrlForDeployShared,
-} from '@homeos/shared'
+} from '@homeos/shared/ha'
 import { appNotify } from '@/kernel/bridge/store-bridge'
 
 /** 摄像头流地址工具。 */

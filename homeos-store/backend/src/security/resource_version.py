@@ -82,21 +82,28 @@ def versioned_store_asset_url(frontend_dir: Path, url: str) -> str:
     return urlunsplit(parts._replace(query=urlencode(query)))
 
 
-def is_store_asset_revision_pinned(frontend_dir: Path, path: str, requested_version: str | None) -> bool:
-    """请求的 ``?v=`` 是否恰好等于该文件当前内容哈希。"""
-    if not requested_version:
-        return False
-    version = read_store_resource_version(frontend_dir)
-    if version is None:
+def is_store_asset_revision_pinned_version(
+    version: StoreResourceVersion | None, path: str, requested_version: str | None
+) -> bool:
+    """基于已加载清单判定请求的 ``?v=`` 是否恰好等于该文件当前内容哈希。"""
+    if version is None or not requested_version:
         return False
     current = version.files.get(path)
     return bool(current and requested_version == current)
+
+
+def is_store_asset_revision_pinned(frontend_dir: Path, path: str, requested_version: str | None) -> bool:
+    """请求的 ``?v=`` 是否恰好等于该文件当前内容哈希。"""
+    return is_store_asset_revision_pinned_version(
+        read_store_resource_version(frontend_dir), path, requested_version
+    )
 
 
 __all__ = [
     'RESOURCE_VERSION_FILE',
     'StoreResourceVersion',
     'is_store_asset_revision_pinned',
+    'is_store_asset_revision_pinned_version',
     'read_store_resource_version',
     'versioned_store_asset_url',
 ]

@@ -226,8 +226,26 @@ const WORKER_RETRY_INTERVAL_MS = 30_000
 /** Worker 脚本层故障信号：`new Worker()` 的 error 事件不抛错，靠它让在途调用立刻失败 */
 let workerFaultSignal: Promise<never> = new Promise<never>(() => undefined)
 let rejectWorkerFault: ((error: Error) => void) | null = null
+/** 当前 Worker 事件监听的清理函数；重建 / dispose 时先移除，避免旧实例事件污染新实例 */
+let workerListenersCleanup: (() => void) | null = null
+/** Worker 实例世代：dispose / 失联后递增，用来丢弃旧实例的迟到结果 */
+let workerGeneration = 0
 /** 主线程已应用的最新 Worker 基线版本号（失步校验用） */
 let appliedEpoch = 0
+
+function clearWorkerListeners(): void {
+  workerListenersCleanup?.()
+  workerListenersCleanup = null
+}
+
+/** 让当前故障信号 reject 并换成新的未决信号，确保在途调用立刻失败且不影响后续重建。 */
+function failPendingWorkerCalls(reason: string): void {
+  const reject = rejectWorkerFault
+  rejectWorkerFault = null
+  workerFaultSignal = new Promise<never>(() => undefined)
+  workerFaultSignal.catch(() => undefined)
+  reject?.(new Error(reason))
+}
 
 /** 超时竞速；`Promise.race` 不会取消败者，必须在竞速结束后清掉 `setTimeout` 以免堆泄漏 */
 async function raceWithTimeout<T>(task: Promise<T>, timeoutMs: number, message: string): Promise<T> {
@@ -246,8 +264,10 @@ async function raceWithTimeout<T>(task: Promise<T>, timeoutMs: number, message: 
   }
 }
 
-/** 标记派生 worker 不可用：终止实例、登记退避并让在途等待立刻失败 */
+/** 标记派生 worker 不可用：终止实例、移除监听、登记退避并让在途等待立刻失败 */
 function markDerivedWorkerUnusable(reason: string): void {
+  workerGeneration += 1
+  clearWorkerListeners()
   if (worker) {
     try {
       worker.terminate()
@@ -261,11 +281,13 @@ function markDerivedWorkerUnusable(reason: string): void {
   workerRetryAt = Date.now() + WORKER_RETRY_INTERVAL_MS
   // 基线作废：新 worker 的 epoch 从 0 开始，沿用旧基线会让第一批 patch 永远 expectedEpoch 失配。
   appliedEpoch = -1
-  rejectWorkerFault?.(new Error(reason))
+  failPendingWorkerCalls(reason)
 }
 
-/** 释放派生 worker（登出 / 断开实时连接 / 整页卸载）；重置所有单例 */
+/** 释放派生 worker（登出 / 断开实时连接 / 整页卸载）；拒绝在途任务、移除监听并重置单例，后续可重新创建 */
 export function disposeDerivedWorker(): void {
+  workerGeneration += 1
+  clearWorkerListeners()
   try {
     worker?.terminate()
   } catch (terminateError) {
@@ -276,6 +298,7 @@ export function disposeDerivedWorker(): void {
   workerFailed = false
   workerRetryAt = 0
   appliedEpoch = -1
+  failPendingWorkerCalls('Derived Worker 已销毁')
 }
 
 /** 使主线程侧 Worker 基线失效（-1），下次增量 patch 回退全量重建以免基线分叉 */
@@ -296,24 +319,35 @@ async function ensureDerivedWorker(): Promise<Remote<DerivedWorkerApi> | null> {
     return null
   }
   try {
+    clearWorkerListeners()
     workerFaultSignal = new Promise<never>((_, reject) => {
       rejectWorkerFault = reject
     })
     // 无人等待时 fault 也会 reject，先兜住避免 unhandled rejection
     workerFaultSignal.catch(() => undefined)
+    workerGeneration += 1
+    const generation = workerGeneration
     const created = new Worker(new URL('./entity-derived.worker', import.meta.url), {
       type: 'module',
     })
     // 先登记实例再挂监听：脚本 404 时 error 事件可能在下一 tick 就到达，markDerivedWorkerUnusable 需要能 terminate 到这个实例
     worker = created
-    created.addEventListener('error', (event) => {
+    const onError = (event: Event) => {
+      if (generation !== workerGeneration) return
       markDerivedWorkerUnusable(
-        event.message || 'Derived Worker 脚本加载失败（多为 dist 重建后旧 hash 被删除，刷新页面即可）',
+        (event as ErrorEvent).message || 'Derived Worker 脚本加载失败（多为 dist 重建后旧 hash 被删除，刷新页面即可）',
       )
-    })
-    created.addEventListener('messageerror', () => {
+    }
+    const onMessageError = () => {
+      if (generation !== workerGeneration) return
       markDerivedWorkerUnusable('Derived Worker 消息无法反序列化（回传值含不可克隆结构）')
-    })
+    }
+    created.addEventListener('error', onError)
+    created.addEventListener('messageerror', onMessageError)
+    workerListenersCleanup = () => {
+      created.removeEventListener('error', onError)
+      created.removeEventListener('messageerror', onMessageError)
+    }
     workerApi = wrap<DerivedWorkerApi>(created)
     return workerApi
   } catch (err) {
@@ -332,12 +366,14 @@ export async function rebuildDerivedSnapshotViaWorker(
 ): Promise<{ epoch: number; snapshot: DerivedSnapshot } | null> {
   const api = await ensureDerivedWorker()
   if (!api?.rebuildDerivedSnapshot) return null
+  const generation = workerGeneration
   try {
     const res = await raceWithTimeout(
       api.rebuildDerivedSnapshot(projectDerivedEntities(entities), opts),
       timeoutMs,
       'Worker 超时',
     )
+    if (generation !== workerGeneration) return null
     // 重建成功即建立新基线，主线程记录已应用版本
     appliedEpoch = res.epoch
     return res
@@ -355,26 +391,34 @@ export async function patchDerivedSnapshotViaWorker(
 ): Promise<DerivedSnapshotPatch | null> {
   const api = await ensureDerivedWorker()
   if (!api?.patchDerivedSnapshot) return null
+  const generation = workerGeneration
   // 保持同一个 Promise 引用：超时后仍要能拿到「迟到结果」里的 epoch。
-  const task = api.patchDerivedSnapshot(projectDerivedPatches(patches), {
-    deferSecondary: opts.deferSecondary ?? false,
-    expectedEpoch: appliedEpoch,
-  })
+  let task: Promise<DerivedSnapshotPatch | null> | null = null
   try {
+    // 投影与 RPC 调用都放进 try：同步抛错（如异常实体字段）也必须回退主线程，而不是把异常抛给调用方。
+    task = api.patchDerivedSnapshot(projectDerivedPatches(patches), {
+      deferSecondary: opts.deferSecondary ?? false,
+      expectedEpoch: appliedEpoch,
+    })
     const patch = await raceWithTimeout(task, timeoutMs, 'Worker 补丁超时')
+    if (generation !== workerGeneration) return null
     if (patch) appliedEpoch = patch.epoch
     return patch
   } catch (err) {
     logger.warn('[实体派生桥] worker 补丁失败', err)
     // 迟到结果返回时把基线补回来：否则 Worker 递增了 epoch 而主线程置 -1，后续永远失配。只在 appliedEpoch === -1 时采纳，避免覆盖更晚的全量重建。
-    void task.then(
-      (latePatch) => {
-        if (latePatch && appliedEpoch === -1) appliedEpoch = latePatch.epoch
-      },
-      () => {
-        /* 真的失败了：保持原样，调用方已经回退主线程 patch */
-      },
-    )
+    if (task) {
+      const pendingTask = task
+      void pendingTask.then(
+        (latePatch) => {
+          if (generation !== workerGeneration) return
+          if (latePatch && appliedEpoch === -1) appliedEpoch = latePatch.epoch
+        },
+        () => {
+          /* 真的失败了：保持原样，调用方已经回退主线程 patch */
+        },
+      )
+    }
     return null
   }
 }

@@ -152,7 +152,7 @@ import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Clock, History, ChevronDown, Check, XCircle, AlertCircle } from '@lucide/vue'
 import { formatShortDateTime } from '@/kernel/format/text'
-import { homeModeLogSourceLabel } from '@homeos/shared'
+import { homeModeLogSourceLabel } from '@homeos/shared/home'
 
 const props = defineProps({
   triggerLogs: { type: Array, default: () => [] },

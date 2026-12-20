@@ -1,5 +1,5 @@
 /** 小库走内存（直接 map memoryItems），大库打开下拉时 REST 拉取建议。 */
-import { getEntityDomain, resolveEntityArea } from '@homeos/shared'
+import { getEntityDomain, resolveEntityArea } from '@homeos/shared/entity'
 import { ref, watch, type Ref, type ComputedRef } from 'vue'
 import { fetchEntities } from '@/domain/api/entities'
 import { formatEntitySelectOption } from '@/domain/entity/select'

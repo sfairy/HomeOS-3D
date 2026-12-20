@@ -38,10 +38,10 @@ import {
   DEFAULT_CLIENT_POWER_SELF_CHARGE,
   DEFAULT_CLIENT_POWER_SETTINGS,
   resolveChargerSwitchWakeForDevice,
-} from '@homeos/shared'
+} from '@homeos/shared/config'
 import type { Ref } from 'vue'
 import { computed, ref } from 'vue'
-import { useActivationScopedPoll } from '@/kernel/core/use-activation-scoped-poll'
+import { usePoll } from '@/kernel/core/use-poll'
 
 // ── useClientPowerConfig ── 滞回充电默认阈值（20% 开充电 / 80% 关充电，关闭峰谷错峰，应急阈值 15%）来自共享契约
 function defaultSelfCharge() {
@@ -575,12 +575,12 @@ function useClientPowerDisplay(deps: ClientPowerDisplayDeps) {
   }
 
   // 状态轮询绑定「活跃态」：`<KeepAlive>` 切走后停，回来重新注册（20s 一次静默刷新）。
-  useActivationScopedPoll(
-    'client-power:status-poll',
+  usePoll(
     () => {
       void refreshStatus({ silent: true })
     },
     20_000,
+    { key: 'client-power:status-poll' },
   )
 
   return {

@@ -34,11 +34,11 @@ from .notify import HomeToolsNotifyMixin, _NotifyRateLimiter
 from .scenes import HomeToolsScenesMixin
 from .schemas import build_home_tool_schemas
 from .voice import HomeToolsVoiceMixin
-from ..runtime.agent_actor import (
+from ..runtime.config_service import AgentConfigService
+from ...contracts.agent_actor import (
     AGENT_CONTROL_TOOLS,
     AgentActor,
 )
-from ..runtime.config_service import AgentConfigService
 from ...proxy.command_proxy_auth import assert_command_proxy_authorized
 from ....platform.core.db.json_field import object_field
 from ....platform.security.entity_access import (

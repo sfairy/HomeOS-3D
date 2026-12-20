@@ -477,10 +477,18 @@
   }
 
   /**
-   * 清掉可能仍在接管旧资源的 Service Worker 与缓存。
+   * 用户已下载的 3D 模型缓存（`homeos-models-v1`）体积可达 300MB，刷新重试时绝不能误删。
+   * 只清理与外壳 / 静态资源相关的缓存，模型缓存始终保留。
+   */
+  function isPreservedCache(key) {
+    return /^homeos-models(?:-|$)/.test(String(key || ''))
+  }
+
+  /**
+   * 清掉可能仍在接管旧资源的 Service Worker 与 shell / static 缓存。
    *
    * SW 会把 SPA 外壳一并缓存，重建后会一直喂回引用了已被删除 chunk 的旧外壳，
-   * 导致「重载也修不好」。整组清掉最省事。
+   * 导致「重载也修不好」；但用户已下载的模型缓存与本次构建无关，必须保留。
    */
   function purgeClientCaches() {
     try {
@@ -503,6 +511,7 @@
           .keys()
           .then(function (keys) {
             keys.forEach(function (key) {
+              if (isPreservedCache(key)) return
               try {
                 window.caches.delete(key)
               } catch (e) {
@@ -578,26 +587,46 @@
 
   // 就绪后收掉覆盖层 —— 但必须先确认**真的渲染出了可见内容**，否则会把「全黑页」当成成功。
   //
-  // 轮询用 setTimeout 自循环而不是固定 setInterval：`hasVisibleContent()` 每轮都要读
-  // getComputedStyle + getBoundingClientRect，200ms 一次就是每 200ms 强制一次同步布局，
-  // 在入户页这种大面积模糊 / 动画的场景里直接变成掉帧源。所以：
-  //   - 内容可见 → 收掉覆盖层并**停掉轮询**（启动期结束，不再需要它）；
-  //   - 已升级为说明态 → 降到 1s 一次继续守望（用户点导航后内容出现仍能自动放行）；
-  //   - 启动期（未就绪 / 未到宽限期）→ 保持 200ms，这段窗口短且需要及时放行。
-  // 最长守望 POLL_MAX_MS：超时后停掉，避免一个标签页永久每 200ms 触发布局。
-  var POLL_INTERVAL_MS = 200
+  // 检测改为事件 / 状态驱动：
+  //   - MutationObserver 监听 html 的 ready/mounted 属性与 #app/body 子节点变化；
+  //   - 低频兜底（1s）覆盖第三方异步内容变化，且只在页面可见时运行；
+  //   - 页面隐藏时暂停全部检查，避免后台标签页每轮触发布局。
+  // 只有状态变化或兜底 tick 才调用 hasVisibleContent()（getComputedStyle + getBoundingClientRect）。
+  var POLL_INTERVAL_MS = 1000
   var ESCALATED_POLL_INTERVAL_MS = 1000
+  var EVENT_CHECK_DEBOUNCE_MS = 50
   var POLL_MAX_MS = 180000
   var pollStartedAt = Date.now()
+  var finished = false
+  var observer = null
+  var visibilityBound = false
+  var eventCheckTimer = null
 
   function stopPolling() {
     if (pollTimer != null) {
       window.clearTimeout(pollTimer)
       pollTimer = null
     }
+    if (eventCheckTimer != null) {
+      window.clearTimeout(eventCheckTimer)
+      eventCheckTimer = null
+    }
+    if (observer) {
+      try {
+        observer.disconnect()
+      } catch (e) {
+        /* ignore */
+      }
+      observer = null
+    }
+    if (visibilityBound && typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      visibilityBound = false
+    }
   }
 
   function schedulePoll(delay) {
+    if (finished) return
     if (pollTimer != null) return
     if (Date.now() - pollStartedAt > POLL_MAX_MS) {
       stopPolling()
@@ -606,8 +635,63 @@
     pollTimer = window.setTimeout(pollTick, delay)
   }
 
+  /** 状态变化触发的即时检查：节流到 50ms，已完成的启动不再响应。 */
+  function scheduleEventCheck() {
+    if (finished || eventCheckTimer != null) return
+    if (typeof document !== 'undefined' && document.hidden) return
+    eventCheckTimer = window.setTimeout(function () {
+      eventCheckTimer = null
+      if (finished) return
+      if (typeof document !== 'undefined' && document.hidden) return
+      if (pollTimer != null) {
+        window.clearTimeout(pollTimer)
+        pollTimer = null
+      }
+      schedulePoll(0)
+    }, EVENT_CHECK_DEBOUNCE_MS)
+  }
+
+  function onVisibilityChange() {
+    if (typeof document === 'undefined') return
+    if (document.hidden) {
+      // 隐藏标签页暂停检查与观察器；内容可见后重新计时由兜底 tick 接管。
+      stopPolling()
+      return
+    }
+    if (!finished && observer == null) startWatching()
+  }
+
+  function startWatching() {
+    if (finished || typeof document === 'undefined') return
+    if (pollTimer == null && eventCheckTimer == null) pollStartedAt = Date.now()
+    if (observer == null && typeof MutationObserver !== 'undefined') {
+      observer = new MutationObserver(scheduleEventCheck)
+      try {
+        observer.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: [READY_ATTR, MOUNTED_ATTR],
+        })
+        var appRoot = byId('app')
+        if (appRoot) observer.observe(appRoot, { childList: true })
+        if (document.body) observer.observe(document.body, { childList: true })
+      } catch (e) {
+        /* observe 失败时仍有低频兜底 */
+      }
+    }
+    if (!visibilityBound) {
+      document.addEventListener('visibilitychange', onVisibilityChange)
+      visibilityBound = true
+    }
+    if (!document.hidden) schedulePoll(POLL_INTERVAL_MS)
+  }
+
   function pollTick() {
     pollTimer = null
+    if (finished) return
+    if (typeof document !== 'undefined' && document.hidden) {
+      stopPolling()
+      return
+    }
     if (!isReady()) {
       readySince = 0
       schedulePoll(POLL_INTERVAL_MS)
@@ -618,6 +702,7 @@
       hide()
       // 内容已渲染：轻推一次，绕开「首帧未被合成」导致的假性全黑（见 nudgeFirstPaint）。
       schedulePaintNudges()
+      finished = true
       stopPolling()
       return
     }
@@ -630,6 +715,7 @@
       readySince = 0
       hide()
       schedulePaintNudges()
+      finished = true
       stopPolling()
       return
     }
@@ -645,7 +731,7 @@
     schedulePoll(ESCALATED_POLL_INTERVAL_MS)
   }
 
-  schedulePoll(POLL_INTERVAL_MS)
+  startWatching()
 
   // 迟迟不就绪：升级提示但保持可见。最常见的成因是后端还在冷启动 / 热重载
   // （前端会重试约 2 分钟），所以要给出「等待中」而不是「失败」的语义。

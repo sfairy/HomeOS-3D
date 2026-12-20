@@ -162,7 +162,7 @@ function collectGatewayEmits(files) {
 const backendEmits = collectEmits(backendFiles)
 const backendHandlers = collectHandlers(backendFiles)
 const bridge = collect(
-  backendFiles.filter((file) => file.endsWith('domain_events.py') || file.endsWith('bootstrap/lifespan.py')),
+  backendFiles.filter((file) => file.endsWith('domain_events.py') || file.includes('/bootstrap/lifespan')),
   /^\s*["']([A-Za-z][\w.:-]*)["']\s*:\s*(?:self\._handle|_handle|_on_)/gm,
 )
 const gatewayEmits = collectGatewayEmits(backendFiles)

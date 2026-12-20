@@ -554,8 +554,12 @@ class AssetCatalog:
         self._effect_variant_paths = { }
         self._builtin_revision = uuid4().hex
         self._user_revision = uuid4().hex
-        # 展示端素材复核缓存：asset_ids → (检查时刻 monotonic, 版本摘要)。
-        self._display_reviews: dict[tuple[str, ...] | None, tuple[float, str | None]] = {}
+        # 展示端素材复核缓存：单槽即可（摘要覆盖全部用户素材，不按请求参数无限增长）。
+        self._display_review: tuple[float, str | None] | None = None
+
+    def _touch_user_revision(self) -> None:
+        self._user_revision = uuid4().hex
+        self._display_review = None
 
     def _display_stamp(self) -> str | None:
         """对用户素材目录做一次防符号链接的文件身份摘要；异常返回 None。"""
@@ -600,16 +604,15 @@ class AssetCatalog:
         return hashlib.sha256('\n'.join(stamps).encode('utf-8')).hexdigest()
 
     def display_user_version(self, asset_ids=None) -> str | None:
-        """展示端使用的用户素材复核版本：1 秒内复用，检测目录内变更与符号链接。"""
-        key = tuple(sorted(asset_ids)) if asset_ids is not None else None
+        """展示端使用的用户素材复核版本；API 变更时失效，外部变更由单槽短缓存兜底。"""
         now = time.monotonic()
         with self.mutation_lock:
-            cached = self._display_reviews.get(key)
+            cached = self._display_review
         if cached is not None and now - cached[0] < 1.0:
             return cached[1]
         stamp = self._display_stamp()
         with self.mutation_lock:
-            self._display_reviews[key] = (now, stamp)
+            self._display_review = (now, stamp)
         return stamp
 
     def _attach_effect_variant(self, body: dict, path: Path) -> None:
@@ -757,7 +760,7 @@ class AssetCatalog:
             if stale_ids:
                 for asset_id in stale_ids:
                     self._user_items.pop(asset_id, None)
-                self._user_revision = uuid4().hex
+                self._touch_user_revision()
             items = [dict(item) for item in self._user_items.values()]
         items.sort(key = user_asset_sort_key)
         return items
@@ -806,7 +809,7 @@ class AssetCatalog:
         self._attach_effect_variant(body, path)
         with self.mutation_lock:
             self._user_items[body['assetId']] = body
-            self._user_revision = uuid4().hex
+            self._touch_user_revision()
         return dict(body)
 
     def register_studio3d_export(self, folder_name: str, path: Path) -> dict:
@@ -816,7 +819,7 @@ class AssetCatalog:
         self._attach_effect_variant(body, path)
         with self.mutation_lock:
             self._user_items[body['assetId']] = body
-            self._user_revision = uuid4().hex
+            self._touch_user_revision()
         return dict(body)
 
     def reload_user(self) -> None:
@@ -829,7 +832,7 @@ class AssetCatalog:
                 for key, path in self._effect_variant_paths.items()
                 if key.startswith("builtin:")
             }
-            self._user_revision = uuid4().hex
+            self._touch_user_revision()
         self._load_user()
 
     def remove_user(self, full_asset_id: str) -> None:
@@ -837,7 +840,7 @@ class AssetCatalog:
         with self.mutation_lock:
             self._user_items.pop(full_asset_id, None)
             self._effect_variant_paths.pop(full_asset_id, None)
-            self._user_revision = uuid4().hex
+            self._touch_user_revision()
 
     def remove_studio3d_folder(self, folder_name: str) -> None:
         self._load_user()
@@ -848,7 +851,7 @@ class AssetCatalog:
                 self._user_items.pop(asset_id, None)
                 self._effect_variant_paths.pop(asset_id, None)
             if removed_ids:
-                self._user_revision = uuid4().hex
+                self._touch_user_revision()
 
     def effect_variant_path(self, asset_id: str) -> Path | None:
         self._load_builtin()

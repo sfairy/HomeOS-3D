@@ -11,7 +11,7 @@ import type {
 } from '@/kernel/entity'
 import { describeAttrChange } from './control-attr-change'
 import { logger } from '@/kernel/core/logger'
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 
 /**
  * 合并 WS delta 状态变更到本地实体对象

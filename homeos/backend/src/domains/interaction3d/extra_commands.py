@@ -16,8 +16,8 @@ from typing import Any, NoReturn
 
 from fastapi import HTTPException
 
-from .capabilities import string_options
 from .climate import _number
+from ..contracts.capabilities import string_options
 
 #: 本校验器负责的域。
 SERVICE_DOMAINS = frozenset(
@@ -265,7 +265,7 @@ def validate_service_extra(domain: str, service: str, data: Any, state: Any) -> 
 
 from datetime import date, datetime, timedelta
 
-from .capabilities import attributes_of, feature_flags
+from ..contracts.capabilities import attributes_of, feature_flags
 
 #: 本校验器负责的域。
 LIST_DOMAINS = frozenset({'todo', 'update', 'weather', 'calendar'})
@@ -509,7 +509,7 @@ def validate_list_extra(domain: str, service: str, data: Any, state: Any) -> Non
 
 
 
-from .capabilities import attribute_number
+from ..contracts.capabilities import attribute_number
 
 #: 本校验器负责的域。
 COMPOUND_DOMAINS = frozenset(
@@ -773,7 +773,7 @@ def validate_device_extra(domain: str, service: str, data: Any, state: Any) -> N
 
 
 
-from .capabilities import (
+from ..contracts.capabilities import (
     BRIGHTNESS_MODES,
 )
 

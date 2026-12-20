@@ -69,7 +69,8 @@ def _build(session: Session) -> ProductsPayload:
 def get_products_payload(session: Session, ttl_seconds: float) -> ProductsPayload:
     """取商品目录响应；TTL 内复用同一份字节，过期后重建。
 
-    构建放在锁内：冷缓存时 32 个并发只会有一个线程查库，其余等待后直接命中，避免缓存刚过期就被打穿。
+    锁外构建、锁内按世代号提交：慢查询不再占用全局锁，避免商品目录读阻塞并发写入口的缓存失效；
+    构建期间若发生失效（世代号变化），本次结果照常返回但不写回缓存。
     """
     global _entry, _entry_expires_at
     ttl = max(0.0, float(ttl_seconds))
@@ -77,13 +78,15 @@ def get_products_payload(session: Session, ttl_seconds: float) -> ProductsPayloa
         if _entry is not None and _entry_expires_at > time.monotonic():
             return _entry
         generation = _generation
-        entry = _build(session)
-        if ttl > 0 and generation == _generation:
-            _entry = entry
-            _entry_expires_at = time.monotonic() + ttl
-        else:
-            _entry = None
-            _entry_expires_at = 0.0
+    entry = _build(session)
+    with _lock:
+        if generation == _generation:
+            if ttl > 0:
+                _entry = entry
+                _entry_expires_at = time.monotonic() + ttl
+            else:
+                _entry = None
+                _entry_expires_at = 0.0
         return entry
 
 

@@ -221,7 +221,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   --i3d-danger-line: var(--wk-danger-line, rgba(255, 107, 114, 0.32));
   --i3d-danger-soft: var(--wk-danger-soft, rgba(255, 107, 114, 0.12));
   --i3d-danger-text-on: var(--wk-on-danger, #fff0ef);
-  --i3d-danger-icon: url("/static/vendor/mdi/7.4.47/svg/delete-outline.svg");
+  --i3d-danger-icon: url("/api/v1/icons/asset/delete-outline.svg");
   width: min(1600px, calc(var(--hos-screen-w, 100vw) - 32px));
   height: calc(var(--hos-screen-h, 100dvh) - 32px);
   max-width: calc(var(--hos-screen-w, 100vw) - 32px);

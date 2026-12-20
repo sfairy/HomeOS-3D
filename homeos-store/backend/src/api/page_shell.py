@@ -18,7 +18,13 @@ HOME_ROUTE_PATHS = frozenset({'/', '/index.html'})
 #: 外壳上写登录态用的属性。渲染这一页时服务端已经解过会话，直接把结论交给前端，前端挂载时就不必再打一发注定 401 的 ``/store/v1/auth/me`` 探针。
 AUTH_STATE_ATTR = 'data-auth'
 
-HTML_OPEN_TAG = '<html lang="zh-CN">'
+HTML_OPEN_TAG = '<html lang="zh-CN"'
+
+#: 首屏样式揭幕超时（毫秒）：与前端内联脚本 / shared/styles-ready.ts 共用。
+STYLES_TIMEOUT_MS = 8000
+
+#: 前端模板中读取该超时的属性，由服务端在渲染页面时统一注入。
+STYLES_TIMEOUT_ATTR = 'data-styles-timeout-ms'
 
 #: 首页专属样式表路径（与前端 vite dev 注入的片段逐字一致）。
 HOME_ROUTE_STYLE_PATH = '/store-static/store-home.css'
@@ -52,9 +58,12 @@ def inject_auth_state(text: str, account) -> str:
         state = 'guest'
     else:
         state = 'admin' if getattr(account, 'is_admin', False) else 'user'
+    attrs = f'{AUTH_STATE_ATTR}="{state}"'
+    if f'{STYLES_TIMEOUT_ATTR}=' not in text:
+        attrs += f' {STYLES_TIMEOUT_ATTR}="{STYLES_TIMEOUT_MS}"'
     return text.replace(
         HTML_OPEN_TAG,
-        f'<html lang="zh-CN" {AUTH_STATE_ATTR}="{state}">',
+        f'{HTML_OPEN_TAG} {attrs}',
         1,
     )
 

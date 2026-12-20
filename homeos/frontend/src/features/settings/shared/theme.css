@@ -8,26 +8,7 @@
 @import "./hero-card-shell.css";
 @import "./bindings-theme.css";
 @import "./cards.css";
-@import "../appearance/layout-panels.css";
-@import "../appearance/floating/floating.css";
-@import "../appearance/layout/layout.css";
-@import "../appearance/widgets/widgets.css";
-@import "../asset-picker/asset-picker.css";
-@import "../automation/linkage/linkage.css";
-@import "../automation/security-modes.css";
-@import "../household/client-power/client-power.css";
-@import "../household/household.css";
-@import "../onboarding/setup-wizard/setup-wizard.css";
-@import "../onboarding/connection/connection.css";
-@import "../onboarding/bindings/styles.css";
-@import "../panels/alerts/alert-rules.css";
-@import "../panels/voice/form.css";
-@import "../panels/voice/overview.css";
 @import "../setup/banners.css";
-@import "../shared/config-fields/config-fields.css";
-@import "../system/diagnostics/theme.css";
-@import "../system/profiles/theme.css";
-@import "../system/system.css";
 @import "@/kernel/ui/list-page/premium-head.css";
 /* ===== inlined: features/settings/shared/settings-tokens.css ===== */
 /* 设置页排版 token + 颜色 token + 全站 premium token */
@@ -78,7 +59,11 @@
   }
 }
 
-body.settings-active,
+/* 设置页也在 MainLayout 壳层内渲染：body.settings-active 的令牌桥接会污染顶栏，
+   让导航条变成 7/15 圆角与 12px 字号。这里只对设置页内容与壳层浮层生效，
+   顶栏继续使用站内 :root 令牌，保证各页面导航条一致。 */
+body.settings-active:not(:has(.app-shell)),
+body.settings-active .teleport-target,
 .settings-shell,
 .settings-page {
   color-scheme: dark;

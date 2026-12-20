@@ -108,7 +108,7 @@
 <script setup>
 import { reactive, ref, watch } from 'vue'
 import { Zap, Clock, Loader2, Sparkles, ChevronDown } from '@lucide/vue'
-import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'
+import EntityInput from '@/features/entity/entity-input/EntityInput.vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { isHomeModeEmojiIcon, resolveHomeModeIcon } from '@/features/home-mode/mode-icon'
 import { collectPresetActionTags } from '@/features/home-mode/mode-preset-meta'

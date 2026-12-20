@@ -30,7 +30,6 @@ from .pipeline_parts.event_handlers import (
 )
 from .pipeline_parts.prune import PRUNE_BATCH_SIZE, PRUNE_DEBOUNCE_MS, NotificationPruneHelper
 from .pipeline_parts.rules import (
-    _BACKGROUND_TASKS,
     _RULE_FIELD_APPLIERS,
     _STRUCTURED_OPERATORS,
     DEFAULT_COOLDOWN_MINUTES,
@@ -64,7 +63,6 @@ __all__ = [
     "PRUNE_BATCH_SIZE",
     "PRUNE_DEBOUNCE_MS",
     "RULE_REVISIONS_ID",
-    "_BACKGROUND_TASKS",
     "_CHANNEL_LABELS",
     "_EXTERNAL_CHANNELS",
     "_EXTERNAL_MAX_ATTEMPTS",

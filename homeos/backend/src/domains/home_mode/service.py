@@ -26,6 +26,7 @@ from .engine import (
     apply_mode_fields,
     apply_security_mode_or_fail,
     build_mode_row,
+    cancel_home_mode_holds,
     check_home_mode_time_triggers,
     coerce_int_field,
     dispatch_home_mode_notify,
@@ -228,6 +229,9 @@ class HomeModeService:
 
     async def stop(self) -> None:
         self._cancel_settle()
+        pending_holds = cancel_home_mode_holds(self._trigger_state)
+        if pending_holds:
+            await asyncio.gather(*pending_holds, return_exceptions=True)
         if self._timer is not None:
             self._timer.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
@@ -293,6 +297,9 @@ class HomeModeService:
     async def reload_trigger_bindings(self) -> None:
         # 不再限制前 N 个模式：达到上限后第 N+1 个模式的定时 / 状态触发器会静默失效。
         modes = await run_db(self._load_mode_dicts)
+        # 触发器集合已变化：旧的待触发持续判定（forSeconds）不能再按已经改掉/删掉的规则到点触发；
+        # 已经到点并在执行激活的任务不取消，避免拦截一次进行中的模式切换。
+        cancel_home_mode_holds(self._trigger_state, cancel_tasks=False)
         self._trigger_state.cached_modes = modes
         self._trigger_state.trigger_bindings = parse_home_mode_trigger_bindings(modes)
         prune_home_mode_trigger_cooldown(self._trigger_state.trigger_cooldown)
@@ -618,6 +625,10 @@ class HomeModeService:
 
     def get_active_mode_id(self) -> str | None:
         return self._active_mode_id
+
+    def get_single_active_mode(self) -> bool:
+        """当前 ``homeMode.singleActiveMode`` 设置（缺省开启）。"""
+        return bool(self._home_mode_cfg.get("singleActiveMode", True))
 
     # 运行日志
     def get_trigger_logs(self, limit: int = 20) -> list[dict[str, Any]]:

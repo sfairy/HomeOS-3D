@@ -10,7 +10,7 @@ import {
   type MaybeRefOrGetter,
 } from 'vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 import { fetchEntities } from '@/domain/api/entities'
 import { useDropdownPosition } from '@/kernel/ui/popup/use-dropdown-position'
 import { collectIndexedEntityIds } from '@/domain/entity/derived'

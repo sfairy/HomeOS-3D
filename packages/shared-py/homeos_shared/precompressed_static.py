@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import mimetypes
 from collections.abc import Iterable
@@ -66,7 +67,8 @@ class PrecompressedStaticFiles(StaticFiles):
         selected = self._select_sidecar(scope)
         if selected is None:
             return await super().get_response(path, scope)
-        response = self._sidecar_response(path, selected)
+        # lookup_path + stat 是同步文件系统调用，放到线程避免阻塞事件循环。
+        response = await asyncio.to_thread(self._sidecar_response, path, selected)
         if response is None:
             return await super().get_response(path, scope)
         return response

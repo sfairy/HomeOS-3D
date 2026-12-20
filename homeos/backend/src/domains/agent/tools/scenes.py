@@ -16,7 +16,7 @@ from .host import (
     _s,
     logger,
 )
-from ..runtime.agent_actor import AgentActor
+from ...contracts.agent_actor import AgentActor
 from ...proxy.command_proxy import is_control_success
 from ....platform.core.db.exec import run_db
 from ....platform.core.db.json_field import object_field

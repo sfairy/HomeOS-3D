@@ -35,6 +35,7 @@ from ...app_config.pricing import (
     time_period_label,
 )
 from ...app_config.service import APP_CONFIG_UPDATED
+from ....platform.core.runtime.background_tasks import background_tasks
 from ....platform.core.runtime.circuit_breaker import CircuitBreaker
 from ....platform.core.runtime.icalendar import (
     get_upcoming_away_events,
@@ -121,6 +122,7 @@ class ExternalApiService:
         }
         self._dynamic_price_error = ""
         self._dynamic_price_task: asyncio.Task[None] | None = None
+        self._dynamic_price_transition_task: asyncio.Task[None] | None = None
         self._weather_alerts: list[dict[str, Any]] = []
         self._last_alert_check = 0.0
         self._weather_snapshot: dict[str, Any] | None = None
@@ -147,13 +149,24 @@ class ExternalApiService:
         self._schedule_dynamic_pricing_refresh()
 
     async def stop(self) -> None:
-        """模块销毁：清理定时任务。"""
+        """模块销毁：清理定时任务（取消并等待收尾，不无限等待不协作任务）。"""
         self._calendar_sync_stopped = True
-        for task in (self._calendar_sync_task, self._dynamic_price_task):
-            if task is not None and not task.done():
-                task.cancel()
-                with suppress(asyncio.CancelledError, Exception):
-                    await asyncio.wait_for(asyncio.shield(task), timeout=2)
+        tasks = [
+            task
+            for task in (
+                self._calendar_sync_task,
+                self._dynamic_price_task,
+                self._dynamic_price_transition_task,
+            )
+            if task is not None and not task.done()
+        ]
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            with suppress(asyncio.TimeoutError):
+                await asyncio.wait(tasks, timeout=2)
+        self._dynamic_price_task = None
+        self._dynamic_price_transition_task = None
 
     def bind_config_events(self) -> None:
         """订阅配置变更事件（pricing → 重算电价；external → 重启定时器）。"""
@@ -450,14 +463,37 @@ class ExternalApiService:
 
     # 动态电价 API
     def _schedule_dynamic_pricing_refresh(self) -> None:
-        if not self.external_cfg.get("dynamicPricingEnabled"):
-            return
-        if self._dynamic_price_task is not None and not self._dynamic_price_task.done():
-            self._dynamic_price_task.cancel()
+        """按当前配置启动/停止动态电价循环；禁用时取消并等待旧任务退出。"""
+        enabled = bool(self.external_cfg.get("dynamicPricingEnabled"))
+        previous_task = self._dynamic_price_task
+        previous_transition = self._dynamic_price_transition_task
+        self._dynamic_price_task = None
+        self._dynamic_price_transition_task = None
         try:
-            self._dynamic_price_task = asyncio.create_task(self._dynamic_pricing_loop())
+            self._dynamic_price_transition_task = background_tasks.spawn(
+                self._apply_dynamic_pricing_transition(previous_task, previous_transition, enabled),
+                label="external.dynamic-price.transition",
+            )
         except RuntimeError as exc:
             logger.debug("动态电价定时器未启动: %s", exc)
+
+    async def _apply_dynamic_pricing_transition(
+        self,
+        previous_task: asyncio.Task[None] | None,
+        previous_transition: asyncio.Task[None] | None,
+        enabled: bool,
+    ) -> None:
+        # 先取消并等待旧循环退出，确保禁用后不会留下仍在刷新的后台任务；也不并发启动两个循环。
+        for pending in (previous_transition, previous_task):
+            if pending is not None and not pending.done() and pending is not asyncio.current_task():
+                pending.cancel()
+                with suppress(asyncio.CancelledError, Exception):
+                    await asyncio.wait_for(pending, timeout=5)
+        if not enabled:
+            return
+        self._dynamic_price_task = background_tasks.spawn(
+            self._dynamic_pricing_loop(), label="external.dynamic-price"
+        )
 
     async def _dynamic_pricing_loop(self) -> None:
         hours = max(1, int(self.external_cfg.get("dynamicPricingRefreshHours") or 24))

@@ -1,9 +1,5 @@
 /** 能源字段静态映射表（attr keys / aliases / field defs） */
-/** 能源统计类别 ID */
-
-export const ENERGY_CATEGORIES = ['grid', 'gas', 'water', 'ct', 'cu'] as const
-/** 能源统计类别（与 ENERGY_CATEGORIES 元组元素对齐） */
-export type EnergyCategory = (typeof ENERGY_CATEGORIES)[number]
+export { ENERGY_CATEGORIES, type EnergyCategory } from './categories'
 /** 约定命名前缀（sensor.{prefix}_{accountLast4}_） */
 export const ENERGY_CONVENTION_PREFIX = {
   grid: 'ele',

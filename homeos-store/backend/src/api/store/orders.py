@@ -12,7 +12,6 @@ from sqlalchemy import select, update
 from ..payments.order_close import close_order_channel_best_effort
 from ...commerce import coupons, delivery, fulfill
 from ...commerce import site_settings as site_config
-from ...commerce.expiry import expire_stale_orders
 from ...commerce.product_rules import is_addon_product
 from ...commerce.products_cache import mark_products_changed
 from ...core.clock import utcnow
@@ -366,7 +365,7 @@ def create_order(
     _require_verified(account)
     setting = site_config.get_setting(session)
     _assert_store_open(setting)
-    expire_stale_orders(session, settings)
+    # 过期订单由后台 sweeper 统一收尾，下单路径不再顺带扫描并写入过期订单。
     _assert_no_pending_order(session, account)
 
     product = _product_or_404(session, body.product_id)

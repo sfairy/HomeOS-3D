@@ -117,21 +117,23 @@ watch(maintenance, (enabled) => {
 
 onMounted(async () => {
   document.addEventListener("pointerdown", onDocumentPointerDown);
-  await site.load();
+  // 站点配置、商品目录与会话探针互不依赖，并行发起；只剩「站点配置 → 维持模式判断」一级依赖。
+  const catalogLoad = catalog.ensureLoaded().then(
+    () => null,
+    (error: unknown) => error,
+  );
+  // 服务端渲染这一页时给出的 `data-auth` 是登录态的唯一来源：guest —— 确实没有会话，不打注定 401 的 `/auth/me`；user/admin —— 有会话，探一次把账号、授权与订单读下来。
+  const probe = shouldProbeSession(serverAuthState());
+  const sessionLoad = probe ? session.fetchMe().catch(logAndIgnore("会话探针 /auth/me")) : Promise.resolve();
+  const [, catalogError] = await Promise.all([site.load(), catalogLoad, sessionLoad]);
   if (site.announcement) toast.show(site.announcement);
   if (site.maintenanceMode) {
     document.body.classList.remove("hb-store-loading");
     return;
   }
-  await catalog.ensureLoaded().catch((error) => {
+  if (catalogError) {
     // 首屏商品目录拉不下来 = 首页看着像「没上架」，属于用户可感知，必须说话。
-    toast.show(errorMessage(error, "商品目录加载失败，请刷新重试。"), "err");
-  });
-  // 服务端渲染这一页时给出的 `data-auth` 是登录态的唯一来源：guest —— 确实没有会话，不打注定 401 的 `/auth/me`；user/admin —— 有会话，探一次把账号、授权与订单读下来。
-  const probe = shouldProbeSession(serverAuthState());
-  if (probe) {
-    // 会话探针失败是**可降级**的：拿不到账号就按未登录处理（下面会转登录页），但必须留痕 —— 否则「会话过期」与「网络抖动」在日志里长得一模一样。
-    await session.fetchMe().catch(logAndIgnore("会话探针 /auth/me"));
+    toast.show(errorMessage(catalogError, "商品目录加载失败，请刷新重试。"), "err");
   }
   authSettled.value = true;
   if (requiresAuth.value && !session.account) {

@@ -1,5 +1,6 @@
 import type { DevicePopupPreset } from '@/studio/shared/popup-placement'
 import { devicePopupOverride } from '@/studio/shared/popup-placement'
+import { isFiniteNumber } from '@/studio/shared/util/number'
 
 type PopupPositionHost = {
   createElement: (tag: string, className?: string, text?: string) => any
@@ -22,7 +23,6 @@ type PopupPositionSectionOptions = {
 }
 
 const CLAMP_PERCENT = (value: number) => Math.max(0, Math.min(100, value))
-const finiteNumber = (value: unknown): value is number => typeof value == 'number' && Number.isFinite(value)
 
 /** 分区节点 → 拖动/输入后的同步函数。重绘后旧节点被替换，按节点找回当前那一份即可。 */
 const popupSectionSyncHandlers = new WeakMap<
@@ -84,8 +84,8 @@ export function createPopupPositionSection(options: PopupPositionSectionOptions)
 
   const existingOverride = devicePopupOverride(draftProperties.popupLayout, itemId)
   const inherited = inheritedAxes(draftProperties, preset)
-  let xValue = existingOverride && finiteNumber(existingOverride.x) ? CLAMP_PERCENT(existingOverride.x) : inherited.x
-  let yValue = existingOverride && finiteNumber(existingOverride.y) ? CLAMP_PERCENT(existingOverride.y) : inherited.y
+  let xValue = existingOverride && isFiniteNumber(existingOverride.x) ? CLAMP_PERCENT(existingOverride.x) : inherited.x
+  let yValue = existingOverride && isFiniteNumber(existingOverride.y) ? CLAMP_PERCENT(existingOverride.y) : inherited.y
   let isDragEditing = options.getPopupEditing?.() === true
   let transientMessage = ''
 
@@ -188,8 +188,8 @@ export function createPopupPositionSection(options: PopupPositionSectionOptions)
 
   popupSectionSyncHandlers.set(sectionElement, (state) => {
     if (host.isDisposed?.()) return
-    if (finiteNumber(state.x)) xValue = CLAMP_PERCENT(state.x)
-    if (finiteNumber(state.y)) yValue = CLAMP_PERCENT(state.y)
+    if (isFiniteNumber(state.x)) xValue = CLAMP_PERCENT(state.x)
+    if (isFiniteNumber(state.y)) yValue = CLAMP_PERCENT(state.y)
     if (typeof state.editing === 'boolean') isDragEditing = state.editing
     syncControls()
   })

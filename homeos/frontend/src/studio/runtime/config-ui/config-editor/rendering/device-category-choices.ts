@@ -133,4 +133,4 @@ export function deviceCategoryGroups(): Array<[string, string[]]> {
   return groups
 }
 
-export const MDI_SVG_ROOT = '/static/vendor/mdi/7.4.47/svg/'
+export const MDI_SVG_ROOT = '/api/v1/icons/asset/'

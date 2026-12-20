@@ -1,5 +1,5 @@
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { getWholeHomeOffConfig } from '@/kernel/index'
 import type { HaEntityState } from '@/kernel/entity'

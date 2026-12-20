@@ -3,7 +3,7 @@
 import { Loader2, Monitor, Plus, PlugZap, Save, Smartphone, Tablet, Trash2 } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import CardIntro from '@/features/settings/shell/CardIntro.vue'
-import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'
+import EntityInput from '@/features/entity/entity-input/EntityInput.vue'
 import BatteryBar from './BatteryBar.vue'
 
 defineProps({

@@ -19,7 +19,7 @@ from .router import NestRouter
 from ..dependencies import license_feature, owner_only_user
 from ..domains.agent.memory.memory_store import MAX_PREFERENCES
 from ..domains.agent.providers.implementations import DeepseekLlmProvider
-from ..domains.agent.runtime.agent_actor import AgentActor
+from ..domains.contracts.agent_actor import AgentActor
 from ..domains.license import features as feature_codes
 from ..platform.core.http.errors import BusinessException, ErrorCode
 from ..platform.core.http.url_safety import safe_http_base
@@ -442,6 +442,8 @@ async def chat_stream(
         finally:
             if not task.done():
                 task.cancel()
+                # 取消后必须 await 收尾：只 cancel 不等待会留下孤儿任务 / 未取异常，并在客户端断开后继续占用模型调用。
+                await asyncio.gather(task, return_exceptions=True)
 
     return StreamingResponse(
         event_stream(),

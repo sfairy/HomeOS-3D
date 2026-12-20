@@ -1,8 +1,8 @@
 /** 户型图浮动实体卡片配色工具 */
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 import { normalizeHexColor } from '@homeos/shared/utils/color'
 import type { FloatingWidget, FloatingWidgetConfig } from '@/kernel/layout-config'
-import { entityDomainColor } from '@/kernel/index'
+import { entityDomainColor } from '@/kernel/meta/entity-domain'
 import { isCommEntity, isElectricityEntity, isGasEntity, isWaterEntity } from '@/domain/entity/state'
 
 interface EntityFloatingCustomColors {

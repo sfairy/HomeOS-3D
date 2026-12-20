@@ -1,13 +1,13 @@
 """地震模块（EEW / 台网目录）。"""
 
 from .eew_diagnostics import EewDiagnosticsBuffer
-from .service import (
+from .eew_services import (
     EarthquakeCatalogNotifyService,
     EarthquakeGlobalService,
-    EarthquakeService,
     EewLeaderService,
     EewPollService,
 )
+from .service import EarthquakeService
 from .state import format_eew_notify_message
 from .types import EEW_CATALOG_COOLDOWN_PREFIX, EEW_EVENTS, eew_catalog_cooldown_key
 from .wolfx_ws import WolfxWsClient

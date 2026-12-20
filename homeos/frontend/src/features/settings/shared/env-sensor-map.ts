@@ -8,7 +8,7 @@ import {
   buildRoomInferKeywordsMap,
   buildRoomListFromHaAreas,
   filterEnvSensorMapToKnownAreas,
-} from '@homeos/shared'
+} from '@homeos/shared/room'
 import { useSettingsSave } from '@/domain/layout/settings-save'
 import {
   fetchSystemConfigFresh,

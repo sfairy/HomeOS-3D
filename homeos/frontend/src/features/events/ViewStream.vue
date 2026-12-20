@@ -2,7 +2,7 @@
 <script setup>
 import { computed } from 'vue'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
-import HaDegradeBanner from '@/domain/entity/HaDegradeBanner.vue'
+import HaDegradeBanner from '@/features/entity/HaDegradeBanner.vue'
 import VEmptyState from '@/kernel/ui/primitives/VEmptyState.vue'
 import VirtualList from '@/kernel/ui/primitives/VirtualList.vue'
 import { formatDetailedDateTimeOrDash } from '@/kernel/format/text'

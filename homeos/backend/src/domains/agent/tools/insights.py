@@ -18,7 +18,7 @@ from sqlalchemy import select
 from homeos_shared.clock import naive_utc_now
 
 from .host import HomeToolsHost, _error_message, _s, logger
-from ..runtime.agent_actor import AgentActor
+from ...contracts.agent_actor import AgentActor
 from ...contracts.energy_meter import business_day_key, business_month_key
 from ...energy.history import select_energy_candidates
 from ....platform.core.db.exec import run_db

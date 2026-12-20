@@ -340,6 +340,37 @@ def _home_mode_restore() -> None:
         check("无激活模式时无冲突", build_activation_preview(sleep, [])["conflicts"] == [])
         check("模式缺失时安全兜底", build_activation_preview(None, active)["conflicts"] == [])
 
+        # 激活预览的退场口径必须跟随后台 singleActiveMode 设置与离家规则
+        home_base = {"id": "m-home", "name": "回家模式", "exclusiveGroup": "default", "config": []}
+        overlay_active = {"id": "m-cinema", "name": "影音模式", "exclusiveGroup": "overlay", "config": []}
+        comfort_sleep = {"id": "m-sleep", "name": "睡眠模式", "exclusiveGroup": "comfort", "config": []}
+        single_preview = build_activation_preview(
+            comfort_sleep, [home_base, overlay_active], single_active_mode=True
+        )
+        check(
+            "单选开启：基础态退场、叠加活动保留",
+            [item["modeId"] for item in single_preview["evictions"]] == ["m-home"],
+            str(single_preview["evictions"]),
+        )
+        cross_preview = build_activation_preview(
+            comfort_sleep, [home_base, overlay_active], single_active_mode=False
+        )
+        check(
+            "单选关闭：跨互斥组不自动退场",
+            cross_preview["evictions"] == [],
+            str(cross_preview["evictions"]),
+        )
+        away_preview = build_activation_preview(
+            {**home_base, "config": [{"kind": "security", "entity_id": "armed_away"}]},
+            [comfort_sleep, overlay_active],
+            single_active_mode=False,
+        )
+        check(
+            "离家类模式即使关闭单选也会清场",
+            sorted(item["modeId"] for item in away_preview["evictions"]) == ["m-cinema", "m-sleep"],
+            str(away_preview["evictions"]),
+        )
+
 
     def test_presence_rules() -> None:
         """离家（家里没人）与睡眠必须互斥：准入拦住，激活后退场。"""

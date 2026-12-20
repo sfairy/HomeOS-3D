@@ -466,7 +466,7 @@ import {
 } from '@lucide/vue'
 import PageHero from '@/kernel/ui/list-page/PageHero.vue'
 import ListPageMetrics from '@/kernel/ui/list-page/ListPageMetrics.vue'
-import HaDegradeBanner from '@/domain/entity/HaDegradeBanner.vue'
+import HaDegradeBanner from '@/features/entity/HaDegradeBanner.vue'
 import MediaPagerControls from './MediaPagerControls.vue'
 import SecurityMonitorPanel from './MonitorPanel.vue'
 import SecurityOverview from './Overview.vue'

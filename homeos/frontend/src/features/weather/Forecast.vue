@@ -57,7 +57,7 @@
  * - vue: computed/onMounted/watch 响应式与生命周期
  * - vue-router: RouterLink 路由跳转
  * - @lucide/vue: 多种天气图标
- * - @/shared/widget/composables/useScheduledPoll: 定时轮询
+ * - @/kernel/core/use-poll: 定时轮询
  * - @/stores/entities.store: 实体状态
  * - @/composables/entity/useWeatherEntity: 天气实体 composable
  * - @/domain/weather/labels: 天气状态标签与视觉键
@@ -66,7 +66,7 @@
 import { weatherStateLabel, weatherVisualKey } from '@/domain/weather/labels'
 import { formatLocaleDate } from '@/kernel/format/text'
 import { computed, onMounted, watch } from 'vue'
-import { useScheduledPoll } from '@/domain/widget/use-scheduled-poll'
+import { usePoll } from '@/kernel/core/use-poll'
 import { RouterLink } from 'vue-router'
 import { Cloud, Sun, Droplets, Wind, Moon, CloudRain, CloudFog, CloudLightning, CloudSnow } from '@lucide/vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
@@ -97,7 +97,7 @@ function refresh() {
 onMounted(() => {
   refresh()
 })
-useScheduledPoll(refresh, 1800000, { key: 'widget:WeatherForecast', configKey: 'weather' })
+usePoll(refresh, 1800000, { key: 'widget:WeatherForecast', configKey: 'weather' })
 watch(weatherEid, refresh)
 
 /** 天气状况 → 图标映射表（visual key） */

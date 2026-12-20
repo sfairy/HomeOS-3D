@@ -153,12 +153,13 @@
 </template>
 
 <script setup>
+import './household-style-loader'
 import { ref, computed } from 'vue'
 import PageShell from '@/features/settings/shell/PageShell.vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
 import FlowStat from '@/features/settings/shared/layout/FlowStat.vue'
-import InsightCard from '@/domain/recommend/InsightCard.vue'
+import InsightCard from '@/features/entity/InsightCard.vue'
 import { useFavoritesHub } from '@/features/settings/shared/hub'
 import { ChevronRight, Layers, Monitor, Star, Zap } from '@lucide/vue'
 import { defineAsyncComponent } from 'vue'

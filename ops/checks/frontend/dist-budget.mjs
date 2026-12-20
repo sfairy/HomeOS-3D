@@ -40,8 +40,8 @@ function collectFirstScreenAssets(html, distRoot, urlPrefixMap = {}) {
     urls.add(match[1])
   const assets = []
   for (const url of urls) {
-    if (!/\.(?:js|css)$/.test(url)) continue
     const cleanUrl = url.split('?')[0]
+    if (!/\.(?:js|css)$/.test(cleanUrl)) continue
     // 商店把产物挂在 `/store-static/`，磁盘上是 `<dist>/static/`：URL 前缀与目录不同名。
     let relativePath = cleanUrl.replace(/^\//, '')
     for (const [prefix, target] of Object.entries(urlPrefixMap))

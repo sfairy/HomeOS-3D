@@ -451,15 +451,17 @@ def _register_spa_fallback(app: FastAPI, settings: Settings, version: str) -> No
                 f'<html data-license-blocked="1" data-license-status="{html_escape(blocked)}"',
                 1,
             )
-        elif _has_login_cookie(request):
-            # 路由样式表属于「登录后可见」的静态资源：未带登录凭证时不预载，否则匿名访问会打出一串 401 的预载请求（控制台噪音，且毫无收益）。
+        else:
+            # 认证场景样式与 preload 只在入户页需要；其他页面（无论匿名或已登录）在服务端首屏就剥离，
+            # 避免先下载再卸载；运行时导航到登录页由 page-assets.ts 按路由重新挂载。
             if not is_auth_page_path(request.url.path):
                 html = strip_auth_scene_assets(html)
-            html = _inject_preload_stylesheets(
-                html,
-                page_preload_stylesheets(request.url.path),
-                request.app.state.settings.frontend_dir,
-            )
+            if _has_login_cookie(request):
+                html = _inject_preload_stylesheets(
+                    html,
+                    page_preload_stylesheets(request.url.path),
+                    request.app.state.settings.frontend_dir,
+                )
         return _spa_shell_response(html, request)
 
     @app.get("/", include_in_schema=False)

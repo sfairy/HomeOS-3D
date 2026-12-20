@@ -176,7 +176,7 @@
 </template>
 
 <script setup>
-import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
+import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
 import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Shield, AlertTriangle, Settings as SettingsIcon } from '@lucide/vue'

@@ -1,6 +1,6 @@
 <script setup>
 import { ChevronRight, Sparkles, X } from '@lucide/vue'
-import { notificationSourceLabel } from '@homeos/shared'
+import { notificationSourceLabel } from '@homeos/shared/notification'
 
 /** 通知行内容（级别图标 + 正文 + 跳转箭头 + 关闭按钮）。为什么单独成文件：`NotificationCenter` 里「固定分页列表」与「虚拟列表插槽」两处各写了一遍这 30 行标记 —— 两边的 @click.stop / aria-hidden / 图标尺寸必须一起改，而它们分处文件两端，改一处漏一处是必然。 */
 defineProps({

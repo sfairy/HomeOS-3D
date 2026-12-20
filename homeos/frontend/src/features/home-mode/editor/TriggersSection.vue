@@ -207,14 +207,14 @@
 
 <script setup>
 import { ref, computed, nextTick } from 'vue'
-import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
+import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
 import { Clock, Plus, Trash2 } from '@lucide/vue'
-import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'
-import InsightCard from '@/domain/recommend/InsightCard.vue'
+import EntityInput from '@/features/entity/entity-input/EntityInput.vue'
+import InsightCard from '@/features/entity/InsightCard.vue'
 import HomeModeItemNav from '@/features/home-mode/HomeModeItemNav.vue'
 import { useHomeModeItemExpansion, useHomeModeItemFocus } from '.'
 import { useHomeModeRecommend } from '../panel'
-import { normalizeHomeModeTimeAt } from '@homeos/shared'
+import { normalizeHomeModeTimeAt } from '@homeos/shared/home'
 import { describeTriggerSubtitle, normalizeSunOffset } from '@/features/home-mode/trigger-summary'
 
 const activeDraft = defineModel('activeDraft', { type: Object, required: true })

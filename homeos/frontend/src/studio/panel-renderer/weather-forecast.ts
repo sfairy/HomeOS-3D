@@ -181,6 +181,8 @@ function splitForecastDateTime(datetimeValue: any) {
   return matchResult ? { date: matchResult[1], time: matchResult[2] } : { date: '', time: '' }
 }
 
+const FORECAST_WEEKDAY_FORMATTER = new Intl.DateTimeFormat('zh-CN', { weekday: 'short', timeZone: 'UTC' })
+
 function forecastDayLabel(datetimeValue: any, todayValue: any) {
   const forecastDate = splitForecastDateTime(datetimeValue).date,
     todayDate = splitForecastDateTime(todayValue).date,
@@ -190,9 +192,7 @@ function forecastDayLabel(datetimeValue: any, todayValue: any) {
     : dayOffset === 1
       ? '明天'
       : Number.isFinite(Date.parse(forecastDate + 'T12:00:00Z'))
-        ? new Intl.DateTimeFormat('zh-CN', { weekday: 'short', timeZone: 'UTC' }).format(
-            new Date(forecastDate + 'T12:00:00Z'),
-          )
+        ? FORECAST_WEEKDAY_FORMATTER.format(new Date(forecastDate + 'T12:00:00Z'))
         : '—'
 }
 

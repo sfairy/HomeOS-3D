@@ -284,6 +284,7 @@ class NotificationService:
                 await task
             self._escalation_task = None
         await self._prune_helper.dispose()
+        await self._rules_helper.shutdown()
 
     def bind_events(self) -> None:
         """订阅领域事件（对齐 ``@OnEvent`` 装饰的方法集）。"""

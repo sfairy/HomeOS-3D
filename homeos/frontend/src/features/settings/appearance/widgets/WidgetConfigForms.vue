@@ -2,7 +2,7 @@
 <script setup>
 import { LayoutGrid, Music2, Ruler, Shield } from '@lucide/vue'
 import { computed, inject } from 'vue'
-import EntityMultiSelect from '@/domain/entity/entity-multi-select/EntityMultiSelect.vue'
+import EntityMultiSelect from '@/features/entity/entity-multi-select/EntityMultiSelect.vue'
 import HubTabsConfigField from './HubTabsConfigField.vue'
 import RangeField from '@/features/settings/shared/layout/RangeField.vue'
 import { WIDGET_PANEL_CONFIG_KEY } from '@/features/settings/appearance/use-layout'

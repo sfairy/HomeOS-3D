@@ -8,7 +8,7 @@ import {
   hubAccentColor,
 } from '@/kernel/chart-primitives'
 import { getKioskAnimationOptions } from '@/domain/layout/kiosk-animation'
-import { HOME_MODE_LOG_SOURCE_LABELS, type HomeModeTriggerLogAnalytics } from '@homeos/shared'
+import { HOME_MODE_LOG_SOURCE_LABELS, type HomeModeTriggerLogAnalytics } from '@homeos/shared/home'
 
 /** 与后端 / shared aggregateHomeModeTriggerLogs 返回结构对齐 */
 export type ModeLogAnalytics = HomeModeTriggerLogAnalytics

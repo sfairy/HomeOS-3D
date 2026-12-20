@@ -773,7 +773,7 @@ export {
   LOCK_ENTITY_FIELDS,
 } from '@/studio/bridge/lock-state-runtime'
 
-const MDI_SVG = '/static/vendor/mdi/7.4.47/svg/'
+const MDI_SVG = '/api/v1/icons/asset/'
 
 export const SECURITY_ALARM_TYPES: Record<string, { label: string; icon: string; alarm: string; normal: string }> = {
   moisture: {

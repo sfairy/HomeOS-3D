@@ -9,13 +9,6 @@ import math
 
 from fastapi import HTTPException
 
-from .capabilities import (
-    BRIGHTNESS_MODES,
-    attribute_number,
-    attributes_of,
-    feature_flags,
-    string_options,
-)
 from .climate import _number, validate_climate_command
 from .cover import validate_cover_command
 from .extra_commands import (
@@ -31,6 +24,13 @@ from .extra_types import EXTRA_TYPES
 from .lock import validate_lock_command
 from .speaker import validate_speaker_command
 from .water_heater import validate_water_heater_command
+from ..contracts.capabilities import (
+    BRIGHTNESS_MODES,
+    attribute_number,
+    attributes_of,
+    feature_flags,
+    string_options,
+)
 
 #: 服务型附加卡的域（参数由 ``extra_services`` 校验）。
 SERVICE_DOMAINS = frozenset(

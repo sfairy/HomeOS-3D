@@ -135,8 +135,25 @@ def _check_verification_code(
 def _consume_verification_record(
     session, record: EmailVerification, *, email: str
 ) -> None:
-    """消费一条已通过校验的验证码记录（同时清掉该邮箱的错误计数）。"""
-    record.consumed_at = utcnow()
+    """原子消费一条已通过校验的验证码记录（同时清掉该邮箱的错误计数）。
+
+    用条件 UPDATE ``WHERE consumed_at IS NULL`` 抢占：先查后改会让并发请求同时通过校验，
+    两个注册/重置流程拿到同一张验证码。更新影响行数必须为 1，否则说明已被另一请求消费。
+    """
+    now = utcnow()
+    result = session.execute(
+        update(EmailVerification)
+        .where(EmailVerification.id == record.id)
+        .where(EmailVerification.consumed_at.is_(None))
+        .values(consumed_at=now)
+        .execution_options(synchronize_session=False)
+    )
+    if int(result.rowcount or 0) != 1:  # pyright: ignore[reportAttributeAccessIssue]
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="验证码已被使用，请重新获取。",
+        )
+    record.consumed_at = now
     password_gate.clear(session, f"verify:{email}")
     session.flush()
 

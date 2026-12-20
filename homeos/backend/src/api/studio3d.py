@@ -198,6 +198,17 @@ def update_studio3d_light_ranges(
     )
     return result
 
+def _scan_export_usages(database_manager: Any, name: str) -> list[str]:
+    """在线程内自建会话扫描导出图引用，避免请求级 Session 跨线程使用。"""
+    with database_manager.session_factory() as session:
+        return export_service.scan_usages(session, name)
+
+
+def _project_exists(database_manager: Any, project_id: str) -> bool:
+    with database_manager.session_factory() as session:
+        return session.get(Project, project_id) is not None
+
+
 @router.get("/exports/check")
 def check_studio3d_export(request: Request, _user: LicensedUser) -> dict:
     name = export_service.folder_name(request)
@@ -239,13 +250,13 @@ async def export_webp_fallback(request: Request, _user: LicensedUser) -> Respons
 
 
 @router.post("/exports", status_code=status.HTTP_201_CREATED)
-async def save_studio3d_export(request: Request, database: DatabaseSession, _user: LicensedUser) -> dict:
+async def save_studio3d_export(request: Request, _user: LicensedUser) -> dict:
     """流式收包：512MB 的 ZIP 不整个读进内存，超过上限立刻 413 并中断。"""
     name = export_service.folder_name(request)
     overwrite = request.headers.get("x-export-overwrite", "").strip().lower() == "true"
     if overwrite:
         # 覆盖会替换整个文件夹里的图片：正在被仪表盘/户型图/全局弹窗使用的图片不能悄悄换掉，否则项目里留下的是「同名不同图」。
-        usages = await run_in_threadpool(export_service.scan_usages, database, name)
+        usages = await run_in_threadpool(_scan_export_usages, request.app.state.database, name)
         if usages:
             raise export_service.export_in_use(usages)
     temporary_archive = request.app.state.settings.studio3d_exports_dir / f".upload-{uuid4().hex}.zip"
@@ -282,22 +293,21 @@ async def export_preview_webp_fallback(request: Request, _user: LicensedUser) ->
 
 
 @router.post("/exports/previews", status_code=status.HTTP_201_CREATED)
-async def stage_studio3d_previews(request: Request, database: DatabaseSession, _user: LicensedUser) -> dict:
+async def stage_studio3d_previews(request: Request, _user: LicensedUser) -> dict:
     """把自动导图打包的 ZIP 暂存为私有预览（不立即发布到 exports 目录）。"""
     project_id = request.headers.get("x-export-project", "").strip()
     if not project_id:
         raise BusinessException(
             ErrorCode.VALIDATION_FAILED, api_error("STUDIO3D_PREVIEW_PROJECT_REQUIRED"), 422
         )
-    project = await asyncio.to_thread(database.get, Project, project_id)
-    if project is None:
+    if not await asyncio.to_thread(_project_exists, request.app.state.database, project_id):
         raise BusinessException(ErrorCode.NOT_FOUND, api_error("STUDIO3D_PREVIEW_PROJECT_NOT_FOUND"), 404)
     name = export_service.folder_name(request)
     overwrite = request.headers.get("x-export-overwrite", "").strip().lower() == "true"
     if export_service.export_folder_exists(request, name):
         if not overwrite:
             raise export_service._folder_exists(name)
-        usages = await run_in_threadpool(export_service.scan_usages, database, name)
+        usages = await run_in_threadpool(_scan_export_usages, request.app.state.database, name)
         if usages:
             raise export_service.export_in_use(usages)
     temporary_archive = request.app.state.settings.studio3d_exports_dir / f".upload-{uuid4().hex}.zip"

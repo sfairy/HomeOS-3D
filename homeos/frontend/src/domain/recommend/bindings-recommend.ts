@@ -1,6 +1,7 @@
 /** 集成绑定推荐模块。 */
-import { getEntityDomain, filterBindingGapsBySection } from '@homeos/shared'
-import type { BindingGapItem, BindingGapSection } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
+import { filterBindingGapsBySection } from '@homeos/shared/setup'
+import type { BindingGapItem, BindingGapSection } from '@homeos/shared/setup'
 import type { RecommendInsightResult } from '@/domain/recommend/types'
 import { buildRecommendInsight } from '@/domain/recommend/insight'
 import { getEntityDisplayName } from '@/domain/entity/derived'

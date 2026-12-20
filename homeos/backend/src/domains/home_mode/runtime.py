@@ -339,7 +339,14 @@ class HomeModeRuntimeLogStore:
     def _schedule_persist(self) -> None:
         if self._persist_task is not None:
             self._persist_task.cancel()
-        self._persist_task = asyncio.get_event_loop().create_task(self._debounced_persist())
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            # 无事件循环的同步装配 / 测试上下文：没人 await 持久化任务，退化为同步落盘以免丢失日志。
+            self._persist_task = None
+            self._persist()
+            return
+        self._persist_task = loop.create_task(self._debounced_persist())
 
     async def _debounced_persist(self) -> None:
         try:

@@ -1,7 +1,7 @@
 import { createAnimationCadence } from '../core/animation-work'
 import { createExtractorAirflow } from '../environment/exhaust-airflow'
 import { exhaustFanState } from '../contracts/fan-state'
-import { finiteNumberOrCoerced } from '@/studio/shared/util/number'
+import { finiteNumberOrNull as finiteNumber } from '@/studio/shared/util/number'
 import { isPrimaryExtra } from '@/studio/shared/extra-sources'
 import { buildBindingIndex } from '../shared/binding-index'
 
@@ -241,10 +241,6 @@ function readEntityState(stateSource: any, entityId: any) {
   if (!entityId) return null
   const entry = stateSource instanceof Map ? stateSource.get(entityId) : stateSource?.[entityId]
   return entry?.newState || entry || null
-}
-
-function finiteNumber(raw: unknown, fallback: number | null = null) {
-  return finiteNumberOrCoerced(raw, fallback)
 }
 
 function isBinaryOnOff(entityState: any) {

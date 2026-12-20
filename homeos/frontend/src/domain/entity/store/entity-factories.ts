@@ -37,7 +37,7 @@ import {
 } from '@/domain/entity/state'
 import { applyAdaptiveFrontendPerf } from '@/kernel/perf/adaptive-perf'
 import { applyTabletDefaultPerformanceMode } from '@/kernel/perf/tablet-default-perf'
-import { sortEntitiesBySyncPriority } from '@homeos/shared'
+import { sortEntitiesBySyncPriority } from '@homeos/shared/entity'
 import { handleEntityFallbackFailure } from '@/domain/entity/sync-guards'
 import { fetchEntitiesChanged } from '@/domain/api/entities'
 import { reactive, shallowReactive } from 'vue'

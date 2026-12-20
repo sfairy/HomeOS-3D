@@ -1,5 +1,5 @@
 /** 通知中心列表数据聚合与统计 */
-import { notificationSourceLabel, normalizeNotificationSource } from '@homeos/shared'
+import { notificationSourceLabel, normalizeNotificationSource } from '@homeos/shared/notification'
 
 /** 通知来源分桶：按来源聚合计数 + 展示标签 + 语义色 */
 interface NotificationSourceBucket {

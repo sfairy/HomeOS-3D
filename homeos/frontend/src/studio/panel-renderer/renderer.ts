@@ -1405,7 +1405,15 @@ export class PanelRenderer {
           )
         ) {
           retainedInteraction = {
-            component: structuredClone(staleComponentRecord),
+            component: {
+              id: staleComponentRecord.id,
+              type: staleComponentRecord.type,
+              properties: {
+                sceneId: staleComponentRecord.properties?.sceneId,
+                lightingMode: staleComponentRecord.properties?.lightingMode,
+                lightingModeVersion: staleComponentRecord.properties?.lightingModeVersion,
+              },
+            },
             host: staleHostElement,
             timer: null as any,
           }

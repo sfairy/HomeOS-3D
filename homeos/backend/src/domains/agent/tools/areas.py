@@ -16,7 +16,7 @@ from .host import (
     _s,
     logger,
 )
-from ..runtime.agent_actor import AgentActor
+from ...contracts.agent_actor import AgentActor
 from ...proxy.outcome import outcome_from_tool_result
 from ....platform.core.entity.domain import get_entity_domain
 from ....platform.core.ha.service_catalog import agent_service_allowed

@@ -20,10 +20,11 @@ from ...ha.config.ha_filters import AlertRuleWatchIndex
 from ....platform.core.db.models import AlertRule
 from ....platform.core.db.runtime_kv import load_runtime_kv, persist_runtime_kv
 from ....platform.core.http.errors import api_error, bad_request
+from ....platform.core.runtime.background_tasks import background_tasks
 from ....platform.core.runtime.params import non_negative_seconds
 
-#: 定时器回调创建的复评 / 解锁任务：必须被强引用，否则事件循环只持弱引用，任务可能在跑之前就被 GC 掉（「持续 5 分钟」的规则会静默丢失）。
-_BACKGROUND_TASKS: set[asyncio.Task[Any]] = set()
+#: 单个规则助手最多同时存在的后台复评/解锁任务数：超出后丢弃新任务，避免事件风暴下无限堆积。
+MAX_BACKGROUND_TASKS = 64
 
 RULE_REVISIONS_ID = "alert-rule-revisions"
 MAX_REVISIONS_PER_RULE = 20
@@ -133,8 +134,39 @@ class NotificationRulesHelper:
         self._confirm_timers: dict[str, asyncio.TimerHandle] = {}
         #: ``clearDelaySeconds`` 到点解锁的定时器：只有**再一次**不成立事件才会走到真实解锁，没有它「开 → 关 → 再开」会让规则永久静默。
         self._clear_timers: dict[str, asyncio.TimerHandle] = {}
+        #: 实例级、有界的后台任务注册表（取代模块级全局集合，随 shutdown 统一取消）。
+        self._background_tasks: set[asyncio.Task[Any]] = set()
         #: 已报出但未恢复的告警（未确认抑制 / 恢复 / 升级）。
         self.lifecycle = AlertLifecycle()
+
+    def _spawn_background(self, coroutine: Any, *, label: str) -> asyncio.Task[Any] | None:
+        """登记一个受管后台任务；容量已满时关闭协程并告警，防止事件风暴下任务无限堆积。"""
+        if len(self._background_tasks) >= MAX_BACKGROUND_TASKS:
+            close = getattr(coroutine, "close", None)
+            if callable(close):
+                close()
+            logger.warning("告警规则后台任务已达上限 %d，丢弃 %s", MAX_BACKGROUND_TASKS, label)
+            return None
+        task = background_tasks.spawn(coroutine, label=label)
+        self._background_tasks.add(task)
+        task.add_done_callback(self._background_tasks.discard)
+        return task
+
+    async def shutdown(self) -> None:
+        """停用助手：取消所有定时器与在飞后台任务并等待收尾。"""
+        for timers in (self._confirm_timers, self._clear_timers):
+            for handle in timers.values():
+                handle.cancel()
+            timers.clear()
+        tasks = list(self._background_tasks)
+        self._background_tasks.clear()
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            try:
+                await asyncio.wait(tasks, timeout=2)
+            except Exception:
+                logger.debug("告警规则后台任务收尾失败", exc_info=True)
 
     def _confirm_duration(self, rule: dict[str, Any], edge_key: str) -> bool:
         """条件需连续成立 ``forSeconds`` 秒；未满足时记下起点并返回 ``False``。"""
@@ -191,9 +223,10 @@ class NotificationRulesHelper:
             # 到点前条件可能已不再成立（``_release_edge`` 会清掉起点并取消定时器）。若定时器已经出队、释放逻辑才跑到，这里拿的是**武装那一刻**的 state ——直接复评会重新武装一轮 forSeconds，门已关仍会在几分钟后补发告警。
             if edge_key not in self._pending_since:
                 return
-            task = loop.create_task(self.evaluate_rules(entity_id, state, attributes))
-            _BACKGROUND_TASKS.add(task)
-            task.add_done_callback(_BACKGROUND_TASKS.discard)
+            self._spawn_background(
+                self.evaluate_rules(entity_id, state, attributes),
+                label=f"notification.rule.confirm:{edge_key}",
+            )
 
         self._confirm_timers[edge_key] = loop.call_later(remaining, _fire)
 
@@ -215,9 +248,10 @@ class NotificationRulesHelper:
 
         def _fire() -> None:
             self._clear_timers.pop(edge_key, None)
-            task = loop.create_task(self._release_after_delay(edge_key))
-            _BACKGROUND_TASKS.add(task)
-            task.add_done_callback(_BACKGROUND_TASKS.discard)
+            self._spawn_background(
+                self._release_after_delay(edge_key),
+                label=f"notification.rule.clear:{edge_key}",
+            )
 
         self._clear_timers[edge_key] = loop.call_later(remaining, _fire)
 

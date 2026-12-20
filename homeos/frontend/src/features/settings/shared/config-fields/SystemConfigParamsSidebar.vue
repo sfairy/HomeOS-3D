@@ -136,6 +136,7 @@
 </template>
 
 <script setup>
+import './config-fields-style-loader'
 import { nextTick, onMounted, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Search, X, ChevronDown } from '@lucide/vue'
@@ -145,7 +146,7 @@ import {
   DELEGATED_ACTION_ITEMS,
   DELEGATED_COUNT,
   useSystemConfigParamsSidebar,
-} from '@/features/settings/system/config-sidebar'
+} from '@/features/system/config-sidebar'
 import MediaPlaylistSettingsModal from '@/features/settings/shared/config-fields/MediaPlaylistSettingsModal.vue'
 
 const delegatedPanelLinks = DELEGATED_PANEL_LINKS

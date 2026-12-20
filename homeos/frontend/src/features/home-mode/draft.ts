@@ -1,5 +1,6 @@
 /** 家居模式草稿解析与序列化。 */
-import { getEntityDomain, normalizeHomeModeTimeAt } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
+import { normalizeHomeModeTimeAt } from '@homeos/shared/home'
 import { normalizeSunOffset } from '@/features/home-mode/trigger-summary'
 
 export interface ModeActionDraft {

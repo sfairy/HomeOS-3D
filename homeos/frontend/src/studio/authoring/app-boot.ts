@@ -712,24 +712,43 @@ import {
   registerStudioInstance,
   setStudioRenderLoop,
   STUDIO_MODULE_VERSION,
+  takeStudioAbort,
   takeStudioDispose,
   takeStudioFlush,
 } from './boot/session'
 
 /** 引导户型图绘制。同一时刻只允许一个活动实例：上一实例的回收是异步的（需先落盘），无法在此同步等待，所以重复调用会被拒绝并打日志，调用方必须先 `await teardownStudio()`。 */
+type StudioRuntimeMethod = (...args: any[]) => any
+type StudioRuntimeImpl = (runtime: StudioAppRuntime, ...args: any[]) => any
+
+/** 把以 `studioRuntime` 为第一参数的实现函数统一绑定为运行时方法（替代数百个手写的 `(...args: any[]) => impl(runtime, ...args)` 转发器）。 */
+function bindStudioRuntimeImpls(
+  runtime: StudioAppRuntime,
+  impls: Record<string, StudioRuntimeImpl>,
+): Record<string, StudioRuntimeMethod> {
+  const bound: Record<string, StudioRuntimeMethod> = {}
+  for (const [name, impl] of Object.entries(impls)) {
+    bound[name] = (...args: any[]) => impl(runtime, ...args)
+  }
+  return bound
+}
+
 export function bootStudio(): void {
   if (hasActiveStudio()) {
     console.error('[studio] bootStudio 重复调用被拒绝：上一实例尚未 teardownStudio()。')
     return
   }
   const scope = createLegacyScope('studio-app')
+  // 本次引导的中止信号：teardown / 路由切换时 abort，让 startupStudio 的所有 await 检查点立即退出。
+  const bootAbortController = new AbortController()
   // 渐进迁移：本实例自有资源的显式回收器。已被迁移的模块（如键盘快捷键）经它登记，未迁移的仍由上面的 legacy 窗口改写兜底 —— 两者并存，互不干扰。
   const studioResources = createEditorResources('studio-app')
   let innerCleanup: (() => void) | null = null
   let flushBeforeTeardownRef: (() => Promise<void>) | null = null
   try {
     innerCleanup = scope.executeInLegacyScope(() => {
-      const studioRuntime: StudioAppRuntime = {
+      // 原先有 339 个转发方法写在这里的 getter 中；现在延后到 `bindStudioRuntimeImpls` 统一补齐（见下方 `Object.assign`），构造期只保留状态与直接依赖。
+      const studioRuntime = {
         get appCtx() {
           return appCtx
         },
@@ -760,9 +779,6 @@ export function bootStudio(): void {
         get StudioApiError() {
           return StudioApiError
         },
-        get activateListDrag() {
-          return activateListDrag
-        },
         get activeDoorType() {
           return activeDoorType as keyof typeof import('./scene/payload/scene-payload').doorTypeCatalog
         },
@@ -770,77 +786,11 @@ export function bootStudio(): void {
           return activeToolLabel
         },
         addLightModel,
-        get adjustFrameSize() {
-          return adjustFrameSize
-        },
         get alignFloorButton() {
           return alignFloorButton
         },
-        get applyAdaptiveQuality() {
-          return applyAdaptiveQuality
-        },
-        get applyBaseLighting() {
-          return applyBaseLighting
-        },
-        get applyCameraFocalLength() {
-          return applyCameraFocalLength
-        },
-        get applyCameraSnapshot() {
-          return applyCameraSnapshot
-        },
-        get applyCameraState() {
-          return applyCameraState
-        },
-        get applyDetailsRatio() {
-          return applyDetailsRatio
-        },
-        get applyExportPreset() {
-          return applyExportPreset
-        },
-        get applyListDragDropIndicator() {
-          return applyListDragDropIndicator
-        },
         get applyLoadedDraft() {
           return applyLoadedDraft
-        },
-        get applyOrthoFrame() {
-          return applyOrthoFrame
-        },
-        get applyPanelRatios() {
-          return applyPanelRatios
-        },
-        get applyPlacementChange() {
-          return applyPlacementChange
-        },
-        get applyPreviewTransforms() {
-          return applyPreviewTransforms
-        },
-        get applySavedLightAreaOrder() {
-          return applySavedLightAreaOrder
-        },
-        get applyStudioHistoryDirection() {
-          return applyStudioHistoryDirection
-        },
-        get applyStudioSaveState() {
-          return applyStudioSaveState
-        },
-        get applyWallHeightInput() {
-          return applyWallHeightInput
-        },
-        get applyWallOpacityInput() {
-          return applyWallOpacityInput
-        },
-        get applyWallThicknessInput() {
-          return applyWallThicknessInput
-        },
-        get scheduleWallApply() {
-          return scheduleWallApply
-        },
-        get areLightsEnabled() {
-          return areLightsEnabled
-        },
-        get assessRenderBudget() {
-          return assessRenderBudget
         },
         get assetCategoryButtons() {
           return assetCategoryButtons
@@ -863,83 +813,14 @@ export function bootStudio(): void {
         get autoDiagramComponentId() {
           return autoDiagramComponentId
         },
-        get axisLockedDistance() {
-          return axisLockedDistance
-        },
-        get backgroundSettings() {
-          return backgroundSettings
-        },
         get baseLightControlInputs() {
           return baseLightControlInputs
         },
         get baseLightControlsElement() {
           return baseLightControlsElement
         },
-        get batchSharedMeshes() {
-          return batchSharedMeshes
-        },
         get beginLightingPreview() {
           return beginLightingPreview
-        },
-        get beginListRowDrag() {
-          return beginListRowDrag
-        },
-        get boundsFromCorners() {
-          return boundsFromCorners
-        },
-        get buildArchitectureLayer() {
-          return buildArchitectureLayer
-        },
-        get buildCameraUpVector() {
-          return buildCameraUpVector
-        },
-        get buildCourtyardFoundation() {
-          return buildCourtyardFoundation
-        },
-        get buildExportPreset() {
-          return buildExportPreset
-        },
-        get buildFloorAtIndex() {
-          return buildFloorAtIndex
-        },
-        get buildFloorsAsync() {
-          return buildFloorsAsync
-        },
-        get buildHandleGeometry() {
-          return buildHandleGeometry
-        },
-        get buildInteriorScene() {
-          return buildInteriorScene
-        },
-        get buildItemModel() {
-          return buildItemModel
-        },
-        get buildItemsLayer() {
-          return buildItemsLayer
-        },
-        get buildLayerForFloor() {
-          return buildLayerForFloor
-        },
-        get buildLayerGroup() {
-          return buildLayerGroup
-        },
-        get buildLightCacheMap() {
-          return buildLightCacheMap
-        },
-        get buildLightsLayer() {
-          return buildLightsLayer
-        },
-        get buildRugGeometry() {
-          return buildRugGeometry
-        },
-        get buildSceneLayers() {
-          return buildSceneLayers
-        },
-        get buildShapesWithHoles() {
-          return buildShapesWithHoles
-        },
-        get buildSnapIndex() {
-          return buildSnapIndex
         },
         get buildStudioScene() {
           return buildStudioScene
@@ -956,167 +837,17 @@ export function bootStudio(): void {
         get cameraRotateTopControls() {
           return cameraRotateTopControls
         },
-        get cameraSettings() {
-          return cameraSettings
-        },
         get cameraViewControls() {
           return cameraViewControls
         },
-        get canRenderScene() {
-          return canRenderScene
-        },
-        get cancelFloorAlign() {
-          return cancelFloorAlign
-        },
-        get cancelPointerDrag() {
-          return cancelPointerDrag
-        },
         get canvasEmptyElement() {
           return canvasEmptyElement
-        },
-        get canvasToBlob() {
-          return canvasToBlob
-        },
-        get captureCameraView() {
-          return captureCameraView
-        },
-        get captureLightSnapshot() {
-          return captureLightSnapshot
-        },
-        get captureOverviewCamera() {
-          return captureOverviewCamera
-        },
-        get capturePreviewTransforms() {
-          return capturePreviewTransforms
-        },
-        get captureStudioSnapshot() {
-          return captureStudioSnapshot
-        },
-        get captureUndoSnapshot() {
-          return captureUndoSnapshot
-        },
-        get classifySelectionScope() {
-          return classifySelectionScope
-        },
-        get clearDropIndicator() {
-          return clearDropIndicator
-        },
-        get clearLightGroupDropIndicator() {
-          return clearLightGroupDropIndicator
-        },
-        get closeDrawingToolGroups() {
-          return closeDrawingToolGroups
-        },
-        get cachedWallPolygons() {
-          return cachedWallPolygons
-        },
-        get collectActiveLightEntries() {
-          return collectActiveLightEntries
-        },
-        get collectActiveLightGroupKeys() {
-          return collectActiveLightGroupKeys
-        },
-        get collectLampEntries() {
-          return collectLampEntries
-        },
-        get collectLightSourceSpecs() {
-          return collectLightSourceSpecs
-        },
-        get collectLightTargetInputs() {
-          return collectLightTargetInputs
-        },
-        get collectListDragDropTargets() {
-          return collectListDragDropTargets
-        },
-        get collectPatchFloorIds() {
-          return collectPatchFloorIds
-        },
-        get collectScenePayload() {
-          return collectScenePayload
-        },
-        get collectSelectedExportFiles() {
-          return collectSelectedExportFiles
-        },
-        get collectSelectedFloors() {
-          return collectSelectedFloors
-        },
-        get collectSelectedPlanItems() {
-          return collectSelectedPlanItems
-        },
-        get collectShadowCandidates() {
-          return collectShadowCandidates
-        },
-        get collectSharedMaterials() {
-          return collectSharedMaterials
-        },
-        get commitItemMaterialEdit() {
-          return commitItemMaterialEdit
-        },
-        get composeLightGroupKey() {
-          return composeLightGroupKey
-        },
-        get computeCourtyardBounds() {
-          return computeCourtyardBounds
-        },
-        get computeFrameSize() {
-          return computeFrameSize
-        },
-        get computeRenderPixelRatio() {
-          return computeRenderPixelRatio
-        },
-        get computeSceneBounds() {
-          return computeSceneBounds
-        },
-        get computeSceneExtent() {
-          return computeSceneExtent
-        },
-        get computeVisibleHeight() {
-          return computeVisibleHeight
-        },
-        get cachedWallIntersections() {
-          return cachedWallIntersections
-        },
-        get configureLightSourcePreview() {
-          return configureLightSourcePreview
-        },
-        get countInspectorGroupFields() {
-          return countInspectorGroupFields
-        },
-        get countMaterialTextures() {
-          return countMaterialTextures
-        },
-        get createAreaSection() {
-          return createAreaSection
-        },
-        get createFloorMaterial() {
-          return createFloorMaterial
-        },
-        get createFloorWorldMapper() {
-          return createFloorWorldMapper
-        },
-        get createLightGroupRow() {
-          return createLightGroupRow
-        },
-        get createMaterialSlotRow() {
-          return createMaterialSlotRow
-        },
-        get createOrbitControls() {
-          return createOrbitControls
-        },
-        get createOutlinePath() {
-          return createOutlinePath
-        },
-        get createRugMaterial() {
-          return createRugMaterial
         },
         get createSceneItem() {
           return createSceneItem
         },
         get placeUserDecoration() {
           return placeUserDecoration
-        },
-        get createSelectionRef() {
-          return createSelectionRef
         },
         get cursorPositionElement() {
           return cursorPositionElement
@@ -1126,9 +857,6 @@ export function bootStudio(): void {
         },
         get defaultExportWidth() {
           return defaultExportWidth
-        },
-        get deselectAll() {
-          return deselectAll
         },
         get detailsPanelElement() {
           return detailsPanelElement
@@ -1142,23 +870,8 @@ export function bootStudio(): void {
         get dirtyFloorIdSet() {
           return dirtyFloorIdSet
         },
-        get disposeFloorScene() {
-          return disposeFloorScene
-        },
-        get disposeObjectTree() {
-          return disposeObjectTree
-        },
-        get disposeShadowAtlas() {
-          return disposeShadowAtlas
-        },
         get disposedMaterialSet() {
           return disposedMaterialSet
-        },
-        get doorMaterialPeerCount() {
-          return doorMaterialPeerCount
-        },
-        get downloadStudioLocalCopy() {
-          return downloadStudioLocalCopy
         },
         get drawGuideSegment() {
           return drawGuideSegment
@@ -1175,38 +888,14 @@ export function bootStudio(): void {
         get effectCache() {
           return effectCache
         },
-        get emitRuntimeDiagnostic() {
-          return emitRuntimeDiagnostic
-        },
         get naturalWoodSync() {
           return naturalWoodRuntimeFor(appCtx).sync
-        },
-        get endStudioGesture() {
-          return endStudioGesture
-        },
-        get ensureCalibrationReady() {
-          return ensureCalibrationReady
-        },
-        get ensureCustomMaterialStylesLoaded() {
-          return ensureCustomMaterialStylesLoaded
         },
         get ensureExternalModelLoaded() {
           return ensureExternalModelLoaded
         },
-        get ensureRenderReady() {
-          return ensureRenderReady
-        },
-        get ensureSceneRendered() {
-          return ensureSceneRendered
-        },
-        get eventToLocalPoint() {
-          return eventToLocalPoint
-        },
         get exitWaiterResolvers() {
           return exitWaiterResolvers
-        },
-        get expandPolygonOutward() {
-          return expandPolygonOutward
         },
         get exportAspectLabelElement() {
           return exportAspectLabelElement
@@ -1301,36 +990,6 @@ export function bootStudio(): void {
         get externalModelRegistry() {
           return externalModelRegistry
         },
-        get fadeLightsIn() {
-          return fadeLightsIn
-        },
-        get fadeLightsOut() {
-          return fadeLightsOut
-        },
-        get fetchStudioApi() {
-          return fetchStudioApi
-        },
-        get filterAssetList() {
-          return filterAssetList
-        },
-        get finalizeAddedItem() {
-          return finalizeAddedItem
-        },
-        get findLightGroup() {
-          return findLightGroup
-        },
-        get findMaxMaterialTextures() {
-          return findMaxMaterialTextures
-        },
-        get finishListDrag() {
-          return finishListDrag
-        },
-        get finishModelLoad() {
-          return finishModelLoad
-        },
-        get finishPointerDrag() {
-          return finishPointerDrag
-        },
         get finishWallButton() {
           return finishWallButton
         },
@@ -1346,9 +1005,6 @@ export function bootStudio(): void {
         get floorCameraActionsElement() {
           return floorCameraActionsElement
         },
-        get floorElevationFor() {
-          return floorElevationFor
-        },
         get floorGroupCacheByKey() {
           return floorGroupCacheByKey
         },
@@ -1360,21 +1016,6 @@ export function bootStudio(): void {
         },
         get floorRenameInputElement() {
           return floorRenameInputElement
-        },
-        get flushAutosave() {
-          return flushAutosave
-        },
-        get flushGpuQueries() {
-          return flushGpuQueries
-        },
-        get flushPendingHistory() {
-          return flushPendingHistory
-        },
-        get formatMeasurement() {
-          return formatMeasurement
-        },
-        get formatPresetLabel() {
-          return formatPresetLabel
         },
         get gardenGateItemType() {
           return gardenGateItemType
@@ -1391,75 +1032,6 @@ export function bootStudio(): void {
         get textureCacheByKey() {
           return textureCacheByKey
         },
-        get getActiveFloor() {
-          return getActiveFloor
-        },
-        get getActiveWalls() {
-          return getActiveWalls
-        },
-        get getCameraFocalLength() {
-          return getCameraFocalLength
-        },
-        get getCameraMode() {
-          return getCameraMode
-        },
-        get getCameraTopRotation() {
-          return getCameraTopRotation
-        },
-        get getCameraView() {
-          return getCameraView
-        },
-        get getCanvasSize() {
-          return getCanvasSize
-        },
-        get getChargingLightGroups() {
-          return getChargingLightGroups
-        },
-        get getCurrentPreviewScope() {
-          return getCurrentPreviewScope
-        },
-        get getDefaultSelectionScope() {
-          return getDefaultSelectionScope
-        },
-        get getLightGroups() {
-          return getLightGroups
-        },
-        get getLocalSaveRevision() {
-          return getLocalSaveRevision
-        },
-        get getMaxTextureUnits() {
-          return getMaxTextureUnits
-        },
-        get getOrderedFloorList() {
-          return getOrderedFloorList
-        },
-        get getPanelRatioLimits() {
-          return getPanelRatioLimits
-        },
-        get getPixelsPerMeter() {
-          return getPixelsPerMeter
-        },
-        get getPreviewFloorMode() {
-          return getPreviewFloorMode
-        },
-        get getPreviewScopeSelection() {
-          return getPreviewScopeSelection
-        },
-        get getPreviewSyncMode() {
-          return getPreviewSyncMode
-        },
-        get getSceneContentBounds() {
-          return getSceneContentBounds
-        },
-        get getScreenLightGroups() {
-          return getScreenLightGroups
-        },
-        get getSelectedObject() {
-          return getSelectedObject
-        },
-        get getStudioSaveStore() {
-          return getStudioSaveStore
-        },
         get globalWallHeightInput() {
           return globalWallHeightInput
         },
@@ -1469,35 +1041,8 @@ export function bootStudio(): void {
         get globalWallThicknessInput() {
           return globalWallThicknessInput
         },
-        get handleInteractionEnded() {
-          return handleInteractionEnded
-        },
-        get handleListDragPointerCancel() {
-          return handleListDragPointerCancel
-        },
-        get handleListDragPointerMove() {
-          return handleListDragPointerMove
-        },
-        get handleListDragPointerUp() {
-          return handleListDragPointerUp
-        },
-        get handleListDragTouchMove() {
-          return handleListDragTouchMove
-        },
-        get handleOrbitChange() {
-          return handleOrbitChange
-        },
-        get handleOrbitEnd() {
-          return handleOrbitEnd
-        },
-        get handleOrbitStart() {
-          return handleOrbitStart
-        },
         get handlePointerUp() {
           return handlePointerUp
-        },
-        get hasPendingSceneWork() {
-          return hasPendingSceneWork
         },
         get hasShownDrawingLightNotice() {
           return hasShownDrawingLightNotice
@@ -1505,32 +1050,8 @@ export function bootStudio(): void {
         set hasShownDrawingLightNotice(value: any) {
           hasShownDrawingLightNotice = value
         },
-        get hideLightGroupActionMenu() {
-          return hideLightGroupActionMenu
-        },
-        get hideStudioReadonlyBanner() {
-          return hideStudioReadonlyBanner
-        },
-        get historyFailureMessage() {
-          return historyFailureMessage
-        },
-        get historyRedoDepth() {
-          return historyRedoDepth
-        },
-        get historyUndoDepth() {
-          return historyUndoDepth
-        },
-        get hitTestHandle() {
-          return hitTestHandle
-        },
-        get importCameraPreset() {
-          return importCameraPreset
-        },
         get importPlanButton() {
           return importPlanButton
-        },
-        get inspectorGroupHasVisibleField() {
-          return inspectorGroupHasVisibleField
         },
         get inspectorGroupsElement() {
           return inspectorGroupsElement
@@ -1541,41 +1062,17 @@ export function bootStudio(): void {
         get isAutoDiagramEmbed() {
           return isAutoDiagramEmbed
         },
-        get isDescendantOfRoot() {
-          return isDescendantOfRoot
-        },
-        get isEffectCacheReady() {
-          return isEffectCacheReady
-        },
         get isEmbedStageMode() {
           return isEmbedStageMode
         },
         get isEmbeddedStage() {
           return isEmbeddedStage
         },
-        get isInteractionBusy() {
-          return isInteractionBusy
-        },
-        get isLampEnabled() {
-          return isLampEnabled
-        },
         get isPerformanceDiagnostics() {
           return isPerformanceDiagnostics
         },
-        get isPlanItemVisible() {
-          return isPlanItemVisible
-        },
         get isRenderStatsTest() {
           return isRenderStatsTest
-        },
-        get isSelectionAllowed() {
-          return isSelectionAllowed
-        },
-        get isSnapEnabled() {
-          return isSnapEnabled
-        },
-        get isStudioDraftReadonly() {
-          return isStudioDraftReadonly
         },
         get itemTypeButtons() {
           return itemTypeButtons
@@ -1625,59 +1122,17 @@ export function bootStudio(): void {
         get lightTransitionMs() {
           return lightTransitionMs
         },
-        get listChargingRows() {
-          return listChargingRows
-        },
-        get listLightGroupRows() {
-          return listLightGroupRows
-        },
-        get listScreenRows() {
-          return listScreenRows
-        },
-        get loadBackgroundImage() {
-          return loadBackgroundImage
-        },
-        get loadCustomMaterialStyles() {
-          return loadCustomMaterialStyles
-        },
-        get loadModelsForTypes() {
-          return loadModelsForTypes
-        },
-        get makeUniquePresetName() {
-          return makeUniquePresetName
-        },
-        get markDocumentDirty() {
-          return markDocumentDirty
-        },
-        get marqueeDelta() {
-          return marqueeDelta
-        },
         get materialApplySameButton() {
           return materialApplySameButton
         },
         get materialCacheByKey() {
           return materialCacheByKey
         },
-        get materialCoverageSummary() {
-          return materialCoverageSummary
-        },
-        get materialEditModelType() {
-          return materialEditModelType
-        },
         get materialFieldsElement() {
           return materialFieldsElement
         },
-        get materialLoadOptionsForItem() {
-          return materialLoadOptionsForItem
-        },
         get materialResetAllButton() {
           return materialResetAllButton
-        },
-        get materialSameModelPeerCount() {
-          return materialSameModelPeerCount
-        },
-        get materialSameModelPeerRecords() {
-          return materialSameModelPeerRecords
         },
         get materialSavePresetButton() {
           return materialSavePresetButton
@@ -1688,12 +1143,6 @@ export function bootStudio(): void {
         get materialSlotListElement() {
           return materialSlotListElement
         },
-        get materialSlotMetaText() {
-          return materialSlotMetaText
-        },
-        get materialSlotPanelSignatureFor() {
-          return materialSlotPanelSignatureFor
-        },
         get materialStyleDeleteButton() {
           return materialStyleDeleteButton
         },
@@ -1702,9 +1151,6 @@ export function bootStudio(): void {
         },
         get materialStyleStripElement() {
           return materialStyleStripElement
-        },
-        get materialStyleSwatchColors() {
-          return materialStyleSwatchColors
         },
         get materialSummaryElement() {
           return materialSummaryElement
@@ -1721,12 +1167,6 @@ export function bootStudio(): void {
         get maxPrecompileBatchSize() {
           return maxPrecompileBatchSize
         },
-        get maybeShowDrawingLightNotice() {
-          return maybeShowDrawingLightNotice
-        },
-        get mergeStaticItemMeshes() {
-          return mergeStaticItemMeshes
-        },
         get minCameraNear() {
           return minCameraNear
         },
@@ -1739,29 +1179,8 @@ export function bootStudio(): void {
         get modelTypeForItem() {
           return modelTypeForItem
         },
-        get moveAreaRow() {
-          return moveAreaRow
-        },
-        get moveFloorRow() {
-          return moveFloorRow
-        },
-        get moveLightGroupToArea() {
-          return moveLightGroupToArea
-        },
-        get needsMotionPresentation() {
-          return needsMotionPresentation
-        },
-        get notifyStudioDraftLoadFailure() {
-          return notifyStudioDraftLoadFailure
-        },
-        get openExportDialog() {
-          return openExportDialog
-        },
         get openExportPanel() {
           return openExportPanel
-        },
-        get openLightingDialog() {
-          return openLightingDialog
         },
         get optimizedItemKeySet() {
           return optimizedItemKeySet
@@ -1781,20 +1200,11 @@ export function bootStudio(): void {
         set pendingHistoryScene(value: any) {
           pendingHistoryScene = value
         },
-        get persistLightAreaOrder() {
-          return persistLightAreaOrder
-        },
         get planCanvasElement() {
           return planCanvasElement
         },
         get planCanvasRenderer() {
           return planCanvasRenderer
-        },
-        get planLabelAccentColor() {
-          return planLabelAccentColor
-        },
-        get planLightPrecompileBatches() {
-          return planLightPrecompileBatches
         },
         get planPainter() {
           return planPainter
@@ -1802,29 +1212,8 @@ export function bootStudio(): void {
         get planStageElement() {
           return planStageElement
         },
-        get planToScreen() {
-          return planToScreen
-        },
-        get planToWorldPoint() {
-          return planToWorldPoint
-        },
-        get positionLightFromAngles() {
-          return positionLightFromAngles
-        },
         get precompiledMaterialKeySet() {
           return precompiledMaterialKeySet
-        },
-        get preloadDefaultModels() {
-          return preloadDefaultModels
-        },
-        get prepareExportRender() {
-          return prepareExportRender
-        },
-        get prepareFreeCameraCapture() {
-          return prepareFreeCameraCapture
-        },
-        get prepareShadowAtlas() {
-          return prepareShadowAtlas
         },
         get previewFloorControls() {
           return previewFloorControls
@@ -1859,65 +1248,11 @@ export function bootStudio(): void {
         get previewTransformCache() {
           return previewTransformCache
         },
-        get previewTransformContext() {
-          return previewTransformContext
-        },
-        get primeHistorySnapshot() {
-          return primeHistorySnapshot
-        },
-        get projectItemAnchor() {
-          return projectItemAnchor
-        },
         get projectNameElement() {
           return projectNameElement
         },
-        get publishModelLoadState() {
-          return publishModelLoadState
-        },
         get publishRenderStats() {
           return publishRenderStats
-        },
-        get pushBoundedSample() {
-          return pushBoundedSample
-        },
-        get pushUndoEntry() {
-          return pushUndoEntry
-        },
-        get readSavedLightAreaOrder() {
-          return readSavedLightAreaOrder
-        },
-        get readStoredCustomMaterialStyles() {
-          return readStoredCustomMaterialStyles
-        },
-        get rebuildFloorLayers() {
-          return rebuildFloorLayers
-        },
-        get rebuildWallIndex() {
-          return rebuildWallIndex
-        },
-        get recordSaveConflict() {
-          return recordSaveConflict
-        },
-        get recordSaveConflictFromServer() {
-          return recordSaveConflictFromServer
-        },
-        get refreshAfterHistoryChange() {
-          return refreshAfterHistoryChange
-        },
-        get refreshBackground() {
-          return refreshBackground
-        },
-        get refreshBaseLighting() {
-          return refreshBaseLighting
-        },
-        get refreshCanvasSizeUi() {
-          return refreshCanvasSizeUi
-        },
-        get refreshExitDialogButtons() {
-          return refreshExitDialogButtons
-        },
-        get refreshFloorControls() {
-          return refreshFloorControls
         },
         get refreshLightPreviewButton() {
           return refreshLightPreviewButton
@@ -1925,26 +1260,8 @@ export function bootStudio(): void {
         get refreshPreviewButton() {
           return refreshPreviewButton
         },
-        get refreshPreviewScene() {
-          return refreshPreviewScene
-        },
-        get refreshPreviewSync() {
-          return refreshPreviewSync
-        },
-        get refreshSceneRender() {
-          return refreshSceneRender
-        },
         get refreshSceneSyncLightingDerived() {
           return refreshSceneSyncLightingDerived
-        },
-        get refreshScopeItems() {
-          return refreshScopeItems
-        },
-        get refreshSelection() {
-          return refreshSelection
-        },
-        get refreshStudioUi() {
-          return refreshStudioUi
         },
         get refreshStudioUiInner() {
           return refreshStudioUiInner
@@ -1961,92 +1278,8 @@ export function bootStudio(): void {
         get renderCacheWriter() {
           return renderCacheWriter
         },
-        get renderExportImage() {
-          return renderExportImage
-        },
-        get renderExportLayers() {
-          return renderExportLayers
-        },
-        get renderExportPresetSlots() {
-          return renderExportPresetSlots
-        },
-        get renderFloorList() {
-          return renderFloorList
-        },
-        get renderMaterialSlotGroupChips() {
-          return renderMaterialSlotGroupChips
-        },
-        get renderMaterialSlotPanel() {
-          return renderMaterialSlotPanel
-        },
-        get renderStudioFrame() {
-          return renderStudioFrame
-        },
-        get renderStudioReadonlyBanner() {
-          return renderStudioReadonlyBanner
-        },
-        get requestSceneRebuild() {
-          return requestSceneRebuild
-        },
-        get requestSceneRender() {
-          return requestSceneRender
-        },
-        get requestStudioRender() {
-          return requestStudioRender
-        },
-        get resetFrameSamples() {
-          return resetFrameSamples
-        },
-        get resetPlanInteraction() {
-          return resetPlanInteraction
-        },
-        get resetView() {
-          return resetView
-        },
-        get resizePlanStage() {
-          return resizePlanStage
-        },
-        get resizeRenderCanvas() {
-          return resizeRenderCanvas
-        },
-        get resizeStudioRenderer() {
-          return resizeStudioRenderer
-        },
-        get resolveFloorDefaultGroup() {
-          return resolveFloorDefaultGroup
-        },
-        get resolveFrameSize() {
-          return resolveFrameSize
-        },
-        get resolveLightGroup() {
-          return resolveLightGroup
-        },
-        get resolveOverwriteChoice() {
-          return resolveOverwriteChoice
-        },
-        get resolvePixelRatio() {
-          return resolvePixelRatio
-        },
-        get resolvePreviewScope() {
-          return resolvePreviewScope
-        },
-        get restoreLightVisibility() {
-          return restoreLightVisibility
-        },
-        get retryStudioDraftLoad() {
-          return retryStudioDraftLoad
-        },
-        get rotateLocalPoint() {
-          return rotateLocalPoint
-        },
-        get flushStudioSaveOnce() {
-          return flushStudioSaveOnce
-        },
         get saveConflictDialogElement() {
           return saveConflictDialogElement
-        },
-        get saveExportPreset() {
-          return saveExportPreset
         },
         get saveStateElement() {
           return saveStateElement
@@ -2063,83 +1296,8 @@ export function bootStudio(): void {
         set sceneSyncSinceKey(value: any) {
           sceneSyncSinceKey = value
         },
-        get scheduleAutosave() {
-          return scheduleAutosave
-        },
-        get scheduleDragUpdate() {
-          return scheduleDragUpdate
-        },
-        get scheduleExternalPrecompile() {
-          return scheduleExternalPrecompile
-        },
-        get scheduleLightPrecompile() {
-          return scheduleLightPrecompile
-        },
-        get scheduleModelLoadFlush() {
-          return scheduleModelLoadFlush
-        },
-        get schedulePointerMove() {
-          return schedulePointerMove
-        },
-        get scheduleStudioRender() {
-          return scheduleStudioRender
-        },
-        get screenToPlan() {
-          return screenToPlan
-        },
-        get screenToPlanPoint() {
-          return screenToPlanPoint
-        },
         get selectElement() {
           return selectElement
-        },
-        get selectFloor() {
-          return selectFloor
-        },
-        get selectPreviewFloor() {
-          return selectPreviewFloor
-        },
-        get selectSceneObject() {
-          return selectSceneObject
-        },
-        get selectStudioTool() {
-          return selectStudioTool
-        },
-        get selectedMaterialEditTarget() {
-          return selectedMaterialEditTarget
-        },
-        get setAssetCategory() {
-          return setAssetCategory
-        },
-        get setCameraMode() {
-          return setCameraMode
-        },
-        get setCameraView() {
-          return setCameraView
-        },
-        get setDrawingToolGroupOpen() {
-          return setDrawingToolGroupOpen
-        },
-        get setFadeOverlay() {
-          return setFadeOverlay
-        },
-        get setItemMaterialStyle() {
-          return setItemMaterialStyle
-        },
-        get setMaterialSlotGroupFilter() {
-          return setMaterialSlotGroupFilter
-        },
-        get setPreviewScope() {
-          return setPreviewScope
-        },
-        get settleStudioSaveResult() {
-          return settleStudioSaveResult
-        },
-        get setupSceneShadows() {
-          return setupSceneShadows
-        },
-        get shouldDeferSceneWork() {
-          return shouldDeferSceneWork
         },
         get shouldForceEffectFrame() {
           return shouldForceEffectFrame
@@ -2147,29 +1305,11 @@ export function bootStudio(): void {
         set shouldForceEffectFrame(value: any) {
           shouldForceEffectFrame = value
         },
-        get shouldSuspendSceneWork() {
-          return shouldSuspendSceneWork
-        },
         get shouldTrimSharedGeometry() {
           return shouldTrimSharedGeometry
         },
         set shouldTrimSharedGeometry(value: any) {
           shouldTrimSharedGeometry = value
-        },
-        get showConflictDialog() {
-          return showConflictDialog
-        },
-        get showFloorActionMenu() {
-          return showFloorActionMenu
-        },
-        get showLightGroupActionMenu() {
-          return showLightGroupActionMenu
-        },
-        get showSaveState() {
-          return showSaveState
-        },
-        get showToast() {
-          return showToast
         },
         get snapIndicatorElement() {
           return snapIndicatorElement
@@ -2196,12 +1336,6 @@ export function bootStudio(): void {
           return snapToleranceValueElement
         },
         stageLoadTiming,
-        get stateViewportAspectGetCanvasSize() {
-          return stateViewportAspectGetCanvasSize
-        },
-        get storeFixedCameraView() {
-          return storeFixedCameraView
-        },
         get studioBackLinkElement() {
           return studioBackLinkElement
         },
@@ -2268,72 +1402,6 @@ export function bootStudio(): void {
         get studioWallsDeps() {
           return studioWallsDeps
         },
-        get syncAreaAssignOptions() {
-          return syncAreaAssignOptions
-        },
-        get syncBaseLightingControls() {
-          return syncBaseLightingControls
-        },
-        get syncCameraFocalLengthControl() {
-          return syncCameraFocalLengthControl
-        },
-        get syncCameraModeControls() {
-          return syncCameraModeControls
-        },
-        get syncCameraViewControls() {
-          return syncCameraViewControls
-        },
-        get syncCanvasSizeInputs() {
-          return syncCanvasSizeInputs
-        },
-        get syncChargingLayers() {
-          return syncChargingLayers
-        },
-        get syncDraftPayloadAfterSave() {
-          return syncDraftPayloadAfterSave
-        },
-        get syncDrawingToolGroupStates() {
-          return syncDrawingToolGroupStates
-        },
-        get syncExportControls() {
-          return syncExportControls
-        },
-        get syncFloorGroups() {
-          return syncFloorGroups
-        },
-        get syncGlobalControls() {
-          return syncGlobalControls
-        },
-        get syncInspectorGroups() {
-          return syncInspectorGroups
-        },
-        get syncLightCache() {
-          return syncLightCache
-        },
-        get syncLightGroupList() {
-          return syncLightGroupList
-        },
-        get syncLightTargetGroups() {
-          return syncLightTargetGroups
-        },
-        get syncMaterialStyleStrip() {
-          return syncMaterialStyleStrip
-        },
-        get syncScreenLayers() {
-          return syncScreenLayers
-        },
-        get syncSnapControls() {
-          return syncSnapControls
-        },
-        get syncStudioClipboardFacade() {
-          return syncStudioClipboardFacade
-        },
-        get syncStudioHistoryFacade() {
-          return syncStudioHistoryFacade
-        },
-        get toggleAreaExpanded() {
-          return toggleAreaExpanded
-        },
         get toggleBackgroundButton() {
           return toggleBackgroundButton
         },
@@ -2347,89 +1415,1320 @@ export function bootStudio(): void {
           return toolHelpElement
         },
         toolHelpMessages,
-        get transitionLightGroups() {
-          return transitionLightGroups
-        },
-        get undoStudioHistory() {
-          return undoStudioHistory
-        },
-        get uniqueFloorName() {
-          return uniqueFloorName
-        },
-        get uniqueLightGroupName() {
-          return uniqueLightGroupName
-        },
-        get updateCameraPlanes() {
-          return updateCameraPlanes
-        },
-        get updateCameraView() {
-          return updateCameraView
-        },
-        get updateExternalModelDataset() {
-          return updateExternalModelDataset
-        },
-        get updateFloorPreviewButtons() {
-          return updateFloorPreviewButtons
-        },
-        get updateLightCache() {
-          return updateLightCache
-        },
-        get updateModelLoadIndicator() {
-          return updateModelLoadIndicator
-        },
-        get updateRenderStatsHud() {
-          return updateRenderStatsHud
-        },
-        get updateShadowState() {
-          return updateShadowState
-        },
-        get updateSnapIndicator() {
-          return updateSnapIndicator
-        },
-        get validateSelectionChange() {
-          return validateSelectionChange
-        },
-        get waitForIdleFrame() {
-          return waitForIdleFrame
-        },
-        get waitForStudioInteractionIdle() {
-          return waitForStudioInteractionIdle
-        },
         get wallJoinCacheByWall() {
           return wallJoinCacheByWall
         },
-        get wallWindowSpan() {
-          return wallWindowSpan
-        },
-        get worldPointForFloor() {
-          return worldPointForFloor
-        },
-        get worldToPlanPoint() {
-          return worldToPlanPoint
-        },
-        get writeInspectorGroupCollapseState() {
-          return writeInspectorGroupCollapseState
-        },
-        get writeStoredCustomMaterialStyles() {
-          return writeStoredCustomMaterialStyles
-        },
-        get zoomByScale() {
-          return zoomByScale
-        },
-      }
+      } as StudioAppRuntime
 
-      const sceneCacheDescriptor = (...args: any[]): any => (sceneCacheDescriptorImpl as any)(studioRuntime, ...args)
-      const checkModelInUse = (...args: any[]): any => (checkModelInUseImpl as any)(studioRuntime, ...args)
-      const collectScenePayload = (...args: any[]): any => (collectScenePayloadImpl as any)(studioRuntime, ...args)
-      const collectSelectedFloors = (...args: any[]): any => (collectSelectedFloorsImpl as any)(studioRuntime, ...args)
-      const scheduleModelLoadFlush = (...args: any[]): any =>
-        (scheduleModelLoadFlushImpl as any)(studioRuntime, ...args)
-      const loadModelsForTypes = (...args: any[]): any => (loadModelsForTypesImpl as any)(studioRuntime, ...args)
-      const preloadDefaultModels = (...args: any[]): any => (preloadDefaultModelsImpl as any)(studioRuntime, ...args)
-      const requestSceneRender = (...args: any[]): any => (requestSceneRenderImpl as any)(studioRuntime, ...args)
-      const finishModelLoad = (...args: any[]): any => (finishModelLoadImpl as any)(studioRuntime, ...args)
-      const publishModelLoadState = (...args: any[]): any => (publishModelLoadStateImpl as any)(studioRuntime, ...args)
-      const emitRuntimeDiagnostic = (...args: any[]): any => (emitRuntimeDiagnosticImpl as any)(studioRuntime, ...args)
+      const forwarders = bindStudioRuntimeImpls(studioRuntime, {
+        sceneCacheDescriptor: sceneCacheDescriptorImpl,
+        checkModelInUse: checkModelInUseImpl,
+        collectScenePayload: collectScenePayloadImpl,
+        collectSelectedFloors: collectSelectedFloorsImpl,
+        scheduleModelLoadFlush: scheduleModelLoadFlushImpl,
+        loadModelsForTypes: loadModelsForTypesImpl,
+        preloadDefaultModels: preloadDefaultModelsImpl,
+        requestSceneRender: requestSceneRenderImpl,
+        finishModelLoad: finishModelLoadImpl,
+        publishModelLoadState: publishModelLoadStateImpl,
+        emitRuntimeDiagnostic: emitRuntimeDiagnosticImpl,
+        updateModelLoadIndicator: updateModelLoadIndicatorImpl,
+        materialLoadOptionsForItem: materialLoadOptionsForItemImpl,
+        applyItemOptimization: applyItemOptimizationImpl,
+        getActiveFloor: getActiveFloorImpl,
+        captureStudioSnapshot: captureStudioSnapshotImpl,
+        getLocalSaveRevision: getLocalSaveRevisionImpl,
+        uniqueFloorName: uniqueFloorNameImpl,
+        hideFloorActionMenu: hideFloorActionMenuImpl,
+        showFloorActionMenu: showFloorActionMenuImpl,
+        floorActionHandler: floorActionHandlerImpl,
+        openFloorRenameDialog: openFloorRenameDialogImpl,
+        syncGlobalControls: syncGlobalControlsImpl,
+        clearDropIndicator: clearDropIndicatorImpl,
+        moveFloorRow: moveFloorRowImpl,
+        renderFloorList: renderFloorListImpl,
+        selectFloor: selectFloorImpl,
+        addNewFloor: addNewFloorImpl,
+        copyFloor: copyFloorImpl,
+        planToWorldPoint: planToWorldPointImpl,
+        worldToPlanPoint: worldToPlanPointImpl,
+        worldPointForFloor: worldPointForFloorImpl,
+        getActiveWalls: getActiveWallsImpl,
+        startFloorAlign: startFloorAlignImpl,
+        cancelFloorAlign: cancelFloorAlignImpl,
+        isSameAlignmentFloor: isSameAlignmentFloorImpl,
+        updatePreviewFloorGap: updatePreviewFloorGapImpl,
+        updateUniformOverviewStack: updateUniformOverviewStackImpl,
+        updateExportFloorGap: updateExportFloorGapImpl,
+        captureUndoSnapshot: captureUndoSnapshotImpl,
+        resolveLightGroup: resolveLightGroupImpl,
+        resolveFloorDefaultGroup: resolveFloorDefaultGroupImpl,
+        isLampEnabled: isLampEnabledImpl,
+        getScreenLightGroups: getScreenLightGroupsImpl,
+        getChargingLightGroups: getChargingLightGroupsImpl,
+        getOrderedFloorList: getOrderedFloorListImpl,
+        floorElevationFor: floorElevationForImpl,
+        composeLightGroupKey: composeLightGroupKeyImpl,
+        collectLampEntries: collectLampEntriesImpl,
+        listLightGroupRows: listLightGroupRowsImpl,
+        listScreenRows: listScreenRowsImpl,
+        listChargingRows: listChargingRowsImpl,
+        syncScreenLayers: syncScreenLayersImpl,
+        syncChargingLayers: syncChargingLayersImpl,
+        pushUndoEntry: pushUndoEntryImpl,
+        getLightGroups: getLightGroupsImpl,
+        syncLightGroupSelect: syncLightGroupSelectImpl,
+        hideLightGroupActionMenu: hideLightGroupActionMenuImpl,
+        showLightGroupActionMenu: showLightGroupActionMenuImpl,
+        deleteLightGroup: deleteLightGroupImpl,
+        uniqueLightGroupName: uniqueLightGroupNameImpl,
+        duplicateLightGroup: duplicateLightGroupImpl,
+        clearLightGroupDropIndicator: clearLightGroupDropIndicatorImpl,
+        collectListDragDropTargets: collectListDragDropTargetsImpl,
+        applyListDragDropIndicator: applyListDragDropIndicatorImpl,
+        activateListDrag: activateListDragImpl,
+        handleListDragPointerMove: handleListDragPointerMoveImpl,
+        handleListDragPointerUp: handleListDragPointerUpImpl,
+        handleListDragPointerCancel: handleListDragPointerCancelImpl,
+        handleListDragTouchMove: handleListDragTouchMoveImpl,
+        finishListDrag: finishListDragImpl,
+        beginListRowDrag: beginListRowDragImpl,
+        moveAreaRow: moveAreaRowImpl,
+        moveLightGroupToArea: moveLightGroupToAreaImpl,
+        refreshLightAreasFromHa: refreshLightAreasFromHaImpl,
+        readSavedLightAreaOrder: readSavedLightAreaOrderImpl,
+        persistLightAreaOrder: persistLightAreaOrderImpl,
+        applySavedLightAreaOrder: applySavedLightAreaOrderImpl,
+        isKnownLightAreaId: isKnownLightAreaIdImpl,
+        syncAreaAssignOptions: syncAreaAssignOptionsImpl,
+        openLightGroupAreaDialog: openLightGroupAreaDialogImpl,
+        closeLightGroupAreaDialog: closeLightGroupAreaDialogImpl,
+        toggleAreaExpanded: toggleAreaExpandedImpl,
+        createLightGroupRow: createLightGroupRowImpl,
+        createAreaSection: createAreaSectionImpl,
+        maybeShowDrawingLightNotice: maybeShowDrawingLightNoticeImpl,
+        syncLightGroupList: syncLightGroupListImpl,
+        setAllLightGroupsEnabled: setAllLightGroupsEnabledImpl,
+        createSelectionRef: createSelectionRefImpl,
+        refreshSelection: refreshSelectionImpl,
+        isPlanItemVisible: isPlanItemVisibleImpl,
+        isSelectionAllowed: isSelectionAllowedImpl,
+        selectSceneObject: selectSceneObjectImpl,
+        getDefaultSelectionScope: getDefaultSelectionScopeImpl,
+        resolvePreviewScope: resolvePreviewScopeImpl,
+        classifySelectionScope: classifySelectionScopeImpl,
+        getCurrentPreviewScope: getCurrentPreviewScopeImpl,
+        getPreviewScopeSelection: getPreviewScopeSelectionImpl,
+        setPreviewScope: setPreviewScopeImpl,
+        markWallsChanged: markWallsChangedImpl,
+        rebuildWallIndex: rebuildWallIndexImpl,
+        getPixelsPerMeter: getPixelsPerMeterImpl,
+        historyUndoDepth: historyUndoDepthImpl,
+        historyRedoDepth: historyRedoDepthImpl,
+        isStudioDraftReadonly: isStudioDraftReadonlyImpl,
+        downloadStudioLocalCopy: downloadStudioLocalCopyImpl,
+        renderStudioReadonlyBanner: renderStudioReadonlyBannerImpl,
+        hideStudioReadonlyBanner: hideStudioReadonlyBannerImpl,
+        applyStudioSaveState: applyStudioSaveStateImpl,
+        getStudioSaveStore: getStudioSaveStoreImpl,
+        syncDraftPayloadAfterSave: syncDraftPayloadAfterSaveImpl,
+        recordSaveConflictFromServer: recordSaveConflictFromServerImpl,
+        settleStudioSaveResult: settleStudioSaveResultImpl,
+        waitForStudioInteractionIdle: waitForStudioInteractionIdleImpl,
+        flushStudioSaveOnce: runStudioSaveOnceImpl,
+        notifyStudioDraftLoadFailure: notifyStudioDraftLoadFailureImpl,
+        retryStudioDraftLoad: retryStudioDraftLoadImpl,
+        flushStudioSaveBeforeTeardown: flushStudioSaveBeforeTeardownImpl,
+        sceneSyncFlushIsDirty: sceneSyncFlushIsDirtyImpl,
+        flushSceneSyncRuntime: flushSceneSyncRuntimeImpl,
+        currentSceneSyncSinceKey: currentSceneSyncSinceKeyImpl,
+        rememberSceneSyncKey: rememberSceneSyncKeyImpl,
+        refreshAfterSceneSyncOutcome: refreshAfterSceneSyncOutcomeImpl,
+        fetchStudioApi: fetchStudioApiImpl,
+        showToast: showToastImpl,
+        showSaveState: showSaveStateImpl,
+        syncStudioHistoryFacade: syncStudioHistoryFacadeImpl,
+        historyFailureMessage: historyFailureMessageImpl,
+        undoStudioHistory: undoStudioHistoryImpl,
+        redoStudioHistory: redoStudioHistoryImpl,
+        applyStudioHistoryDirection: applyStudioHistoryDirectionImpl,
+        collectPatchFloorIds: collectPatchFloorIdsImpl,
+        canApplyHistoryPatch: canApplyHistoryPatchImpl,
+        refreshAfterHistoryChange: refreshAfterHistoryChangeImpl,
+        validateSelectionChange: validateSelectionChangeImpl,
+        primeHistorySnapshot: primeHistorySnapshotImpl,
+        deselectAll: deselectAllImpl,
+        applyPlacementChange: applyPlacementChangeImpl,
+        flushPendingHistory: flushPendingHistoryImpl,
+        markDocumentDirty: markDocumentDirtyImpl,
+        recordSaveConflict: recordSaveConflictImpl,
+        scheduleAutosave: scheduleAutosaveImpl,
+        handleInteractionEnded: handleInteractionEndedImpl,
+        isInteractionBusy: isInteractionBusyImpl,
+        hasUnsavedChanges: hasUnsavedChangesImpl,
+        refreshExitDialogButtons: refreshExitDialogButtonsImpl,
+        closeExitDialog: closeExitDialogImpl,
+        leaveStudio: leaveStudioImpl,
+        flushAutosave: flushAutosaveImpl,
+        planToScreen: planToScreenImpl,
+        screenToPlanPoint: screenToPlanPointImpl,
+        screenToPlan: screenToPlanImpl,
+        eventToLocalPoint: eventToLocalPointImpl,
+        getCanvasSize: getCanvasSizeImpl,
+        resetView: resetViewImpl,
+        zoomByScale: zoomByScaleImpl,
+        rotatePlanView: rotatePlanViewImpl,
+        resizePlanStage: resizePlanStageImpl,
+        buildSnapIndex: buildSnapIndexImpl,
+        cachedWallPolygons: closedWallLoopsImpl,
+        cachedWallIntersections: computeWallIntersectionsImpl,
+        cachedWallJoinExtensions: computeSurfaceExclusionsImpl,
+        computeWallPolygons: computeWallPolygonsImpl,
+        wallWindowSpan: wallWindowSpanImpl,
+        drawRailing: drawRailingImpl,
+        rotateLocalPoint: rotateLocalPointImpl,
+        buildHandleGeometry: buildHandleGeometryImpl,
+        hitTestHandle: hitTestHandleImpl,
+        boundsFromCorners: boundsFromCornersImpl,
+        marqueeDelta: marqueeDeltaImpl,
+        updateMarqueeOverlay: updateMarqueeOverlayImpl,
+        drawMarqueeOverlay: drawMarqueeOverlayImpl,
+        renderPlanScene: renderPlanSceneImpl,
+        getSelectedObject: getSelectedObjectImpl,
+        getPanelRatioLimits: getPanelRatioLimitsImpl,
+        applyPanelRatios: applyPanelRatiosImpl,
+        applyDetailsRatio: applyDetailsRatioImpl,
+        isSnapEnabled: isSnapEnabledImpl,
+        setSnapSettingsOpen: setSnapSettingsOpenImpl,
+        syncSnapControls: syncSnapControlsImpl,
+        applySnapTolerance: applySnapToleranceImpl,
+        refreshBackground: refreshBackgroundImpl,
+        refreshStudioUi: refreshStudioUiImpl,
+        readInspectorGroupCollapseState: readInspectorGroupCollapseStateImpl,
+        writeInspectorGroupCollapseState: writeInspectorGroupCollapseStateImpl,
+        inspectorGroupHasVisibleField: inspectorGroupHasVisibleFieldImpl,
+        countInspectorGroupFields: countInspectorGroupFieldsImpl,
+        syncInspectorGroups: syncInspectorGroupsImpl,
+        toggleInspectorGroup: toggleInspectorGroupImpl,
+        materialSlotPanelSignatureFor: materialSlotPanelSignatureForImpl,
+        materialStyleSwatchColors: materialStyleSwatchColorsImpl,
+        syncMaterialStyleStrip: syncMaterialStyleStripImpl,
+        renderMaterialSlotGroupChips: renderMaterialSlotGroupChipsImpl,
+        setMaterialSlotGroupFilter: setMaterialSlotGroupFilterImpl,
+        materialSlotMetaText: materialSlotMetaTextImpl,
+        doorPartDisplayColor: doorPartDisplayColorImpl,
+        doorPartMeshOptions: doorPartMeshOptionsImpl,
+        doorMaterialPeerCount: doorMaterialPeerCountImpl,
+        renderDoorMaterialPanel: renderDoorMaterialPanelImpl,
+        renderMaterialSlotPanel: renderMaterialSlotPanelImpl,
+        materialCoverageSummary: materialCoverageSummaryImpl,
+        createMaterialSlotRow: createMaterialSlotRowImpl,
+        materialSameModelPeerCount: materialSameModelPeerCountImpl,
+        materialEditModelType: materialEditModelTypeImpl,
+        selectedMaterialEditTarget: selectedMaterialEditTargetImpl,
+        materialSameModelPeerRecords: materialSameModelPeerRecordsImpl,
+        commitItemMaterialEdit: commitItemMaterialEditImpl,
+        setItemMaterialOverride: setItemMaterialOverrideImpl,
+        setItemMaterialStyle: setItemMaterialStyleImpl,
+        resetItemMaterialAll: resetItemMaterialAllImpl,
+        setItemMaterialSurfaceOverride: setItemMaterialSurfaceOverrideImpl,
+        readStoredCustomMaterialStyles: readStoredCustomMaterialStylesImpl,
+        loadCustomMaterialStyles: loadCustomMaterialStylesImpl,
+        ensureCustomMaterialStylesLoaded: ensureCustomMaterialStylesLoadedImpl,
+        writeStoredCustomMaterialStyles: writeStoredCustomMaterialStylesImpl,
+        saveCurrentItemMaterialStyle: saveCurrentItemMaterialStyleImpl,
+        deleteCustomMaterialStyle: deleteCustomMaterialStyleImpl,
+        applyMaterialToSameModelItems: applyMaterialToSameModelItemsImpl,
+        refreshScopeItems: refreshScopeItemsImpl,
+        setDrawingToolGroupOpen: setDrawingToolGroupOpenImpl,
+        closeDrawingToolGroups: closeDrawingToolGroupsImpl,
+        syncDrawingToolGroupStates: syncDrawingToolGroupStatesImpl,
+        selectStudioTool: selectStudioToolImpl,
+        ensureCalibrationReady: ensureCalibrationReadyImpl,
+        clearSelection: clearSelectionImpl,
+        finalizeAddedItem: finalizeAddedItemImpl,
+        duplicateSelection: duplicateSelectionImpl,
+        collectSelectedPlanItems: collectSelectedPlanItemsImpl,
+        mirrorSelection: mirrorSelectionImpl,
+        rotateSelection: rotateSelectionImpl,
+        loadBackgroundImage: loadBackgroundImageImpl,
+        importBackgroundFile: importBackgroundFileImpl,
+        backgroundSettings: backgroundSettingsImpl,
+        positionLightFromAngles: positionLightFromAnglesImpl,
+        refreshBaseLighting: refreshBaseLightingImpl,
+        setShadowQualityHigh: setShadowQualityHighImpl,
+        clampShadowMapSize: clampShadowMapSizeImpl,
+        syncBaseLightingControls: syncBaseLightingControlsImpl,
+        applyBaseLighting: applyBaseLightingImpl,
+        saveBaseLightingEdit: saveBaseLightingEditImpl,
+        openLightingDialog: openLightingDialogImpl,
+        toggleBaseLightingPanel: toggleBaseLightingPanelImpl,
+        syncBaseLightingToggleState: syncBaseLightingToggleStateImpl,
+        confirmLightingDialog: confirmLightingDialogImpl,
+        updateBaseLightingFromInput: updateBaseLightingFromInputImpl,
+        cameraSettings: cameraSettingsImpl,
+        getCameraMode: getCameraModeImpl,
+        getCameraView: getCameraViewImpl,
+        getCameraTopRotation: getCameraTopRotationImpl,
+        buildCameraUpVector: buildCameraUpVectorImpl,
+        getCameraFocalLength: getCameraFocalLengthImpl,
+        collectActiveLightEntries: collectActiveLightEntriesImpl,
+        assessRenderBudget: assessRenderBudgetImpl,
+        canRenderScene: canRenderSceneImpl,
+        areLightsEnabled: areLightsEnabledImpl,
+        applyAdaptiveQuality: applyAdaptiveQualityImpl,
+        resetFrameSamples: resetFrameSamplesImpl,
+        recordFrameTime: recordFrameTimeImpl,
+        getPreviewSyncMode: getPreviewSyncModeImpl,
+        refreshPreviewSync: refreshPreviewSyncImpl,
+        syncCameraModeControls: syncCameraModeControlsImpl,
+        syncCameraViewControls: syncCameraViewControlsImpl,
+        syncCameraFocalLengthControl: syncCameraFocalLengthControlImpl,
+        applyCameraFocalLength: applyCameraFocalLengthImpl,
+        requestStudioRender: requestStudioRenderImpl,
+        computeRenderPixelRatio: computeRenderPixelRatioImpl,
+        updateRenderStatsHud: updateRenderStatsHudImpl,
+        pushBoundedSample: pushBoundedSampleImpl,
+        computeAverage: computeAverageImpl,
+        computePercentile: computePercentileImpl,
+        roundToDigits: roundToDigitsImpl,
+        ensureDiagnosticsHud: ensureDiagnosticsHudImpl,
+        beginMotionMeasurement: beginMotionMeasurementImpl,
+        endMotionMeasurement: endMotionMeasurementImpl,
+        flushGpuQueries: flushGpuQueriesImpl,
+        measureFloorSwitchPhase: measureFloorSwitchPhaseImpl,
+        recordFloorSwitchTick: recordFloorSwitchTickImpl,
+        recordRenderTiming: recordRenderTimingImpl,
+        snapshotRenderStats: snapshotRenderStatsImpl,
+        updateMotionStats: updateMotionStatsImpl,
+        renderStudioFrame: renderStudioFrameImpl,
+        needsMotionPresentation: needsMotionPresentationImpl,
+        bindFrameDriver: bindFrameDriverImpl,
+        setFadeOverlay: setFadeOverlayImpl,
+        hasPendingSceneWork: hasPendingSceneWorkImpl,
+        canBuildScene: canBuildSceneImpl,
+        drawToActiveSurface: drawToActiveSurfaceImpl,
+        restoreLightVisibility: restoreLightVisibilityImpl,
+        fadeLightsIn: fadeLightsInImpl,
+        findLightGroup: findLightGroupImpl,
+        fadeLightsOut: fadeLightsOutImpl,
+        transitionLightGroups: transitionLightGroupsImpl,
+        refreshSceneRender: refreshSceneRenderImpl,
+        syncLightCache: syncLightCacheImpl,
+        buildLightCacheMap: buildLightCacheMapImpl,
+        ensureLightCache: ensureLightCacheImpl,
+        updateLightCache: updateLightCacheImpl,
+        showLightCacheFor: showLightCacheForImpl,
+        collectActiveLightGroupKeys: collectActiveLightGroupKeysImpl,
+        showCachedLights: showCachedLightsImpl,
+        captureLightSnapshot: captureLightSnapshotImpl,
+        restorePreviewAfterFade: restorePreviewAfterFadeImpl,
+        awaitNextFramePair: awaitNextFramePairImpl,
+        captureFramePixels: captureFramePixelsImpl,
+        rerenderScene: rerenderSceneImpl,
+        ensureRenderReady: ensureRenderReadyImpl,
+        waitForIdleFrame: waitForIdleFrameImpl,
+        scheduleStudioRender: scheduleStudioRenderImpl,
+        discardLightingEdit: discardLightingEditImpl,
+        resetPlanInteraction: resetPlanInteractionImpl,
+        endStudioGesture: endStudioGestureImpl,
+        disposeShadowAtlas: disposeShadowAtlasImpl,
+        prepareShadowAtlas: prepareShadowAtlasImpl,
+        isEffectCacheReady: isEffectCacheReadyImpl,
+        setShadowFreeze: setShadowFreezeImpl,
+        updateShadowState: updateShadowStateImpl,
+        handleOrbitStart: handleOrbitStartImpl,
+        handleOrbitChange: handleOrbitChangeImpl,
+        handleOrbitEnd: handleOrbitEndImpl,
+        refreshFloorControls: refreshFloorControlsImpl,
+        captureCameraView: captureCameraViewImpl,
+        storeFixedCameraView: storeFixedCameraViewImpl,
+        createOrbitControls: createOrbitControlsImpl,
+        updateCameraPlanes: updateCameraPlanesImpl,
+        computeVisibleHeight: computeVisibleHeightImpl,
+        adjustFrameSize: adjustFrameSizeImpl,
+        computeFrameSize: computeFrameSizeImpl,
+        resolveFrameSize: resolveFrameSizeImpl,
+        saveCameraView: saveCameraViewImpl,
+        applyCameraSnapshot: applyCameraSnapshotImpl,
+        setCameraView: setCameraViewImpl,
+        setCameraMode: setCameraModeImpl,
+        applyOrthoFrame: applyOrthoFrameImpl,
+        resizeStudioRenderer: resizeStudioRendererImpl,
+        captureOverviewCamera: captureOverviewCameraImpl,
+        applyCameraState: applyCameraStateImpl,
+        stateViewportAspectGetCanvasSize: stateViewportAspectGetCanvasSizeImpl,
+        refreshCanvasSizeUi: refreshCanvasSizeUiImpl,
+        resolvePixelRatio: resolvePixelRatioImpl,
+        resizeRenderCanvas: resizeRenderCanvasImpl,
+        syncCanvasSizeInputs: syncCanvasSizeInputsImpl,
+        handleCanvasSizeInput: handleCanvasSizeInputImpl,
+        openExportDialog: openExportDialogImpl,
+        renderExportPresetSlots: renderExportPresetSlotsImpl,
+        buildExportPreset: buildExportPresetImpl,
+        importCameraPreset: importCameraPresetImpl,
+        applyExportPreset: applyExportPresetImpl,
+        selectExportPresetSlot: selectExportPresetSlotImpl,
+        saveExportPreset: saveExportPresetImpl,
+        syncExportControls: syncExportControlsImpl,
+        formatPresetLabel: formatPresetLabelImpl,
+        makeUniquePresetName: makeUniquePresetNameImpl,
+        saveAsNewPreset: saveAsNewPresetImpl,
+        closePresetRenameDialog: closePresetRenameDialogImpl,
+        openPresetRenameDialog: openPresetRenameDialogImpl,
+        openPresetDeleteDialog: openPresetDeleteDialogImpl,
+        ensureSceneRendered: ensureSceneRenderedImpl,
+        prepareFreeCameraCapture: prepareFreeCameraCaptureImpl,
+        selectPreviewFloor: selectPreviewFloorImpl,
+        collectSelectedExportFiles: collectSelectedExportFilesImpl,
+        restorePreviewAfterExport: restorePreviewAfterExportImpl,
+        setExportBusy: setExportBusyImpl,
+        prepareExportRender: prepareExportRenderImpl,
+        canvasToBlob: canvasToBlobImpl,
+        renderExportImage: renderExportImageImpl,
+        renderLightDeltaLayer: renderLightDeltaLayerImpl,
+        renderLightShadowLayer: renderLightShadowLayerImpl,
+        renderBackgroundLayer: renderBackgroundLayerImpl,
+        makeUniqueFileName: makeUniqueFileNameImpl,
+        buildExportCamera: buildExportCameraImpl,
+        buildLightExportEntry: buildLightExportEntryImpl,
+        projectItemAnchor: projectItemAnchorImpl,
+        projectLightGroupAnchor: projectLightGroupAnchorImpl,
+        blobToBytes: blobToBytesImpl,
+        applyExportVisibility: applyExportVisibilityImpl,
+        setExportRoleVisibility: setExportRoleVisibilityImpl,
+        resolveOverwriteChoice: resolveOverwriteChoiceImpl,
+        showConflictDialog: showConflictDialogImpl,
+        beginExportFlow: beginExportFlowImpl,
+        reportExportFailure: reportExportFailureImpl,
+        showExportResult: showExportResultImpl,
+        disposeObjectTree: disposeObjectTreeImpl,
+        disposeFloorScene: disposeFloorSceneImpl,
+        createOutlinePath: createOutlinePathImpl,
+        buildShapesWithHoles: buildShapesWithHolesImpl,
+        createWallSideMaterial: createWallSideMaterialImpl,
+        createWallTopMaterial: createWallTopMaterialImpl,
+        expandPolygonOutward: expandPolygonOutwardImpl,
+        buildInteriorScene: buildInteriorSceneImpl,
+        buildItemModel: buildItemModelImpl,
+        drawDoor: drawDoorImpl,
+        drawCourtyardArea: drawCourtyardAreaImpl,
+        renderExportLayers: renderExportLayersImpl,
+        addArchitectureMesh: addArchitectureMeshImpl,
+        addWindowFrames: addWindowFramesImpl,
+        buildRugGeometry: buildRugGeometryImpl,
+        createRugMaterial: createRugMaterialImpl,
+        addRugMeshes: addRugMeshesImpl,
+        mergeMeshesByType: mergeMeshesByTypeImpl,
+        configureLightSourcePreview: configureLightSourcePreviewImpl,
+        addStripLightPreview: addStripLightPreviewImpl,
+        applyAccentEmissive: applyAccentEmissiveImpl,
+        planLabelAccentColor: planLabelAccentColorImpl,
+        createPlanLabel: createPlanLabelImpl,
+        collectLightSourceSpecs: collectLightSourceSpecsImpl,
+        countMaterialTextures: countMaterialTexturesImpl,
+        findMaxMaterialTextures: findMaxMaterialTexturesImpl,
+        getMaxTextureUnits: getMaxTextureUnitsImpl,
+        collectShadowCandidates: collectShadowCandidatesImpl,
+        setupSceneShadows: setupSceneShadowsImpl,
+        batchSharedMeshes: batchSharedMeshesImpl,
+        mergeStaticItemMeshes: mergeStaticItemMeshesImpl,
+        collectSharedMaterials: collectSharedMaterialsImpl,
+        updateExternalModelDataset: updateExternalModelDatasetImpl,
+        planLightPrecompileBatches: planLightPrecompileBatchesImpl,
+        shouldSuspendSceneWork: shouldSuspendSceneWorkImpl,
+        shouldDeferSceneWork: shouldDeferSceneWorkImpl,
+        scheduleLightPrecompile: scheduleLightPrecompileImpl,
+        scheduleExternalPrecompile: scheduleExternalPrecompileImpl,
+        requestSceneRebuild: requestSceneRebuildImpl,
+        getSceneContentBounds: getSceneContentBoundsImpl,
+        computeCourtyardBounds: computeCourtyardBoundsImpl,
+        createFloorMaterial: createFloorMaterialImpl,
+        buildCourtyardFoundation: buildCourtyardFoundationImpl,
+        buildGroundShadow: buildGroundShadowImpl,
+        getPreviewFloorMode: getPreviewFloorModeImpl,
+        updateFloorPreviewButtons: updateFloorPreviewButtonsImpl,
+        setPreviewFloor: setPreviewFloorImpl,
+        rebuildFloorLayers: rebuildFloorLayersImpl,
+        waitForSceneRevision: waitForSceneRevisionImpl,
+        waitForSceneReady: waitForSceneReadyImpl,
+        buildFloorsAsync: buildFloorsAsyncImpl,
+        syncFloorGroups: syncFloorGroupsImpl,
+        createFloorWorldMapper: createFloorWorldMapperImpl,
+        previewTransformContext: previewTransformContextImpl,
+        capturePreviewTransforms: capturePreviewTransformsImpl,
+        applyPreviewTransforms: applyPreviewTransformsImpl,
+        buildSceneLayers: buildSceneLayersImpl,
+        buildLayerGroup: buildLayerGroupImpl,
+        buildArchitectureLayer: buildArchitectureLayerImpl,
+        buildItemsLayer: buildItemsLayerImpl,
+        buildLightsLayer: buildLightsLayerImpl,
+        buildFloorAtIndex: buildFloorAtIndexImpl,
+        buildLayerForFloor: buildLayerForFloorImpl,
+        isDescendantOfRoot: isDescendantOfRootImpl,
+        computeSceneBounds: computeSceneBoundsImpl,
+        computeSceneExtent: computeSceneExtentImpl,
+        updateCameraView: updateCameraViewImpl,
+        axisLockedDistance: axisLockedDistanceImpl,
+        formatMeasurement: formatMeasurementImpl,
+        updateSnapIndicator: updateSnapIndicatorImpl,
+        toggleSnapSetting: toggleSnapSettingImpl,
+        schedulePointerMove: schedulePointerMoveImpl,
+        handlePointerMove: handlePointerMoveImpl,
+        cancelPointerDrag: cancelPointerDragImpl,
+        scheduleDragUpdate: scheduleDragUpdateImpl,
+        handleCanvasWheel: handleCanvasWheelImpl,
+        finishPointerDrag: finishPointerDragImpl,
+        handlePointerRelease: handlePointerReleaseImpl,
+        refreshPreviewScene: refreshPreviewSceneImpl,
+        resetCameraView: resetCameraViewImpl,
+        applyWallHeightInput: applyWallHeightInputImpl,
+        applyWallThicknessInput: applyWallThicknessInputImpl,
+        applyWallOpacityInput: applyWallOpacityInputImpl,
+        scheduleWallApply: scheduleWallApplyImpl,
+        commitWallHeight: commitWallHeightImpl,
+        commitWallThickness: commitWallThicknessImpl,
+        commitWallOpacity: commitWallOpacityImpl,
+        filterAssetList: filterAssetListImpl,
+        setAssetCategory: setAssetCategoryImpl,
+        closeOpenPopovers: closeOpenPopoversImpl,
+        applyLightGroupRename: applyLightGroupRenameImpl,
+        createLightGroup: createLightGroupImpl,
+        collectLightTargetInputs: collectLightTargetInputsImpl,
+        syncLightTargetGroups: syncLightTargetGroupsImpl,
+        buildLightGroupList: buildLightGroupListImpl,
+        postBridgeState: postBridgeStateImpl,
+        postBridgeFloors: postBridgeFloorsImpl,
+        waitForStageReady: waitForStageReadyImpl,
+        jumpWorkflowStep: jumpWorkflowStepImpl,
+        syncStudioClipboardFacade: syncStudioClipboardFacadeImpl,
+        cachePanelRatios: cachePanelRatiosImpl,
+      })
+      const {
+        sceneCacheDescriptor,
+        checkModelInUse,
+        collectScenePayload,
+        collectSelectedFloors,
+        scheduleModelLoadFlush,
+        loadModelsForTypes,
+        preloadDefaultModels,
+        requestSceneRender,
+        finishModelLoad,
+        publishModelLoadState,
+        emitRuntimeDiagnostic,
+        updateModelLoadIndicator,
+        materialLoadOptionsForItem,
+        applyItemOptimization,
+        getActiveFloor,
+        captureStudioSnapshot,
+        getLocalSaveRevision,
+        uniqueFloorName,
+        hideFloorActionMenu,
+        showFloorActionMenu,
+        floorActionHandler,
+        openFloorRenameDialog,
+        syncGlobalControls,
+        clearDropIndicator,
+        moveFloorRow,
+        renderFloorList,
+        selectFloor,
+        addNewFloor,
+        copyFloor,
+        planToWorldPoint,
+        worldToPlanPoint,
+        worldPointForFloor,
+        getActiveWalls,
+        startFloorAlign,
+        cancelFloorAlign,
+        isSameAlignmentFloor,
+        updatePreviewFloorGap,
+        updateUniformOverviewStack,
+        updateExportFloorGap,
+        captureUndoSnapshot,
+        resolveLightGroup,
+        resolveFloorDefaultGroup,
+        isLampEnabled,
+        getScreenLightGroups,
+        getChargingLightGroups,
+        getOrderedFloorList,
+        floorElevationFor,
+        composeLightGroupKey,
+        collectLampEntries,
+        listLightGroupRows,
+        listScreenRows,
+        listChargingRows,
+        syncScreenLayers,
+        syncChargingLayers,
+        pushUndoEntry,
+        getLightGroups,
+        syncLightGroupSelect,
+        hideLightGroupActionMenu,
+        showLightGroupActionMenu,
+        deleteLightGroup,
+        uniqueLightGroupName,
+        duplicateLightGroup,
+        clearLightGroupDropIndicator,
+        collectListDragDropTargets,
+        applyListDragDropIndicator,
+        activateListDrag,
+        handleListDragPointerMove,
+        handleListDragPointerUp,
+        handleListDragPointerCancel,
+        handleListDragTouchMove,
+        finishListDrag,
+        beginListRowDrag,
+        moveAreaRow,
+        moveLightGroupToArea,
+        refreshLightAreasFromHa,
+        readSavedLightAreaOrder,
+        persistLightAreaOrder,
+        applySavedLightAreaOrder,
+        isKnownLightAreaId,
+        syncAreaAssignOptions,
+        openLightGroupAreaDialog,
+        closeLightGroupAreaDialog,
+        toggleAreaExpanded,
+        createLightGroupRow,
+        createAreaSection,
+        maybeShowDrawingLightNotice,
+        syncLightGroupList,
+        setAllLightGroupsEnabled,
+        createSelectionRef,
+        refreshSelection,
+        isPlanItemVisible,
+        isSelectionAllowed,
+        selectSceneObject,
+        getDefaultSelectionScope,
+        resolvePreviewScope,
+        classifySelectionScope,
+        getCurrentPreviewScope,
+        getPreviewScopeSelection,
+        setPreviewScope,
+        markWallsChanged,
+        rebuildWallIndex,
+        getPixelsPerMeter,
+        historyUndoDepth,
+        historyRedoDepth,
+        isStudioDraftReadonly,
+        downloadStudioLocalCopy,
+        renderStudioReadonlyBanner,
+        hideStudioReadonlyBanner,
+        applyStudioSaveState,
+        getStudioSaveStore,
+        syncDraftPayloadAfterSave,
+        recordSaveConflictFromServer,
+        settleStudioSaveResult,
+        waitForStudioInteractionIdle,
+        flushStudioSaveOnce,
+        notifyStudioDraftLoadFailure,
+        retryStudioDraftLoad,
+        flushStudioSaveBeforeTeardown,
+        sceneSyncFlushIsDirty,
+        flushSceneSyncRuntime,
+        currentSceneSyncSinceKey,
+        rememberSceneSyncKey,
+        refreshAfterSceneSyncOutcome,
+        fetchStudioApi,
+        showToast,
+        showSaveState,
+        syncStudioHistoryFacade,
+        historyFailureMessage,
+        undoStudioHistory,
+        redoStudioHistory,
+        applyStudioHistoryDirection,
+        collectPatchFloorIds,
+        canApplyHistoryPatch,
+        refreshAfterHistoryChange,
+        validateSelectionChange,
+        primeHistorySnapshot,
+        deselectAll,
+        applyPlacementChange,
+        flushPendingHistory,
+        markDocumentDirty,
+        recordSaveConflict,
+        scheduleAutosave,
+        handleInteractionEnded,
+        isInteractionBusy,
+        hasUnsavedChanges,
+        refreshExitDialogButtons,
+        closeExitDialog,
+        leaveStudio,
+        flushAutosave,
+        planToScreen,
+        screenToPlanPoint,
+        screenToPlan,
+        eventToLocalPoint,
+        getCanvasSize,
+        resetView,
+        zoomByScale,
+        rotatePlanView,
+        resizePlanStage,
+        buildSnapIndex,
+        cachedWallPolygons,
+        cachedWallIntersections,
+        cachedWallJoinExtensions,
+        computeWallPolygons,
+        wallWindowSpan,
+        drawRailing,
+        rotateLocalPoint,
+        buildHandleGeometry,
+        hitTestHandle,
+        boundsFromCorners,
+        marqueeDelta,
+        updateMarqueeOverlay,
+        drawMarqueeOverlay,
+        renderPlanScene,
+        getSelectedObject,
+        getPanelRatioLimits,
+        applyPanelRatios,
+        applyDetailsRatio,
+        isSnapEnabled,
+        setSnapSettingsOpen,
+        syncSnapControls,
+        applySnapTolerance,
+        refreshBackground,
+        refreshStudioUi,
+        readInspectorGroupCollapseState,
+        writeInspectorGroupCollapseState,
+        inspectorGroupHasVisibleField,
+        countInspectorGroupFields,
+        syncInspectorGroups,
+        toggleInspectorGroup,
+        materialSlotPanelSignatureFor,
+        materialStyleSwatchColors,
+        syncMaterialStyleStrip,
+        renderMaterialSlotGroupChips,
+        setMaterialSlotGroupFilter,
+        materialSlotMetaText,
+        doorPartDisplayColor,
+        doorPartMeshOptions,
+        doorMaterialPeerCount,
+        renderDoorMaterialPanel,
+        renderMaterialSlotPanel,
+        materialCoverageSummary,
+        createMaterialSlotRow,
+        materialSameModelPeerCount,
+        materialEditModelType,
+        selectedMaterialEditTarget,
+        materialSameModelPeerRecords,
+        commitItemMaterialEdit,
+        setItemMaterialOverride,
+        setItemMaterialStyle,
+        resetItemMaterialAll,
+        setItemMaterialSurfaceOverride,
+        readStoredCustomMaterialStyles,
+        loadCustomMaterialStyles,
+        ensureCustomMaterialStylesLoaded,
+        writeStoredCustomMaterialStyles,
+        saveCurrentItemMaterialStyle,
+        deleteCustomMaterialStyle,
+        applyMaterialToSameModelItems,
+        refreshScopeItems,
+        setDrawingToolGroupOpen,
+        closeDrawingToolGroups,
+        syncDrawingToolGroupStates,
+        selectStudioTool,
+        ensureCalibrationReady,
+        clearSelection,
+        finalizeAddedItem,
+        duplicateSelection,
+        collectSelectedPlanItems,
+        mirrorSelection,
+        rotateSelection,
+        loadBackgroundImage,
+        importBackgroundFile,
+        backgroundSettings,
+        positionLightFromAngles,
+        refreshBaseLighting,
+        setShadowQualityHigh,
+        clampShadowMapSize,
+        syncBaseLightingControls,
+        applyBaseLighting,
+        saveBaseLightingEdit,
+        openLightingDialog,
+        toggleBaseLightingPanel,
+        syncBaseLightingToggleState,
+        confirmLightingDialog,
+        updateBaseLightingFromInput,
+        cameraSettings,
+        getCameraMode,
+        getCameraView,
+        getCameraTopRotation,
+        buildCameraUpVector,
+        getCameraFocalLength,
+        collectActiveLightEntries,
+        assessRenderBudget,
+        canRenderScene,
+        areLightsEnabled,
+        applyAdaptiveQuality,
+        resetFrameSamples,
+        recordFrameTime,
+        getPreviewSyncMode,
+        refreshPreviewSync,
+        syncCameraModeControls,
+        syncCameraViewControls,
+        syncCameraFocalLengthControl,
+        applyCameraFocalLength,
+        requestStudioRender,
+        computeRenderPixelRatio,
+        updateRenderStatsHud,
+        pushBoundedSample,
+        computeAverage,
+        computePercentile,
+        roundToDigits,
+        ensureDiagnosticsHud,
+        beginMotionMeasurement,
+        endMotionMeasurement,
+        flushGpuQueries,
+        measureFloorSwitchPhase,
+        recordFloorSwitchTick,
+        recordRenderTiming,
+        snapshotRenderStats,
+        updateMotionStats,
+        renderStudioFrame,
+        needsMotionPresentation,
+        bindFrameDriver,
+        setFadeOverlay,
+        hasPendingSceneWork,
+        canBuildScene,
+        drawToActiveSurface,
+        restoreLightVisibility,
+        fadeLightsIn,
+        findLightGroup,
+        fadeLightsOut,
+        transitionLightGroups,
+        refreshSceneRender,
+        syncLightCache,
+        buildLightCacheMap,
+        ensureLightCache,
+        updateLightCache,
+        showLightCacheFor,
+        collectActiveLightGroupKeys,
+        showCachedLights,
+        captureLightSnapshot,
+        restorePreviewAfterFade,
+        awaitNextFramePair,
+        captureFramePixels,
+        rerenderScene,
+        ensureRenderReady,
+        waitForIdleFrame,
+        scheduleStudioRender,
+        discardLightingEdit,
+        resetPlanInteraction,
+        endStudioGesture,
+        disposeShadowAtlas,
+        prepareShadowAtlas,
+        isEffectCacheReady,
+        setShadowFreeze,
+        updateShadowState,
+        handleOrbitStart,
+        handleOrbitChange,
+        handleOrbitEnd,
+        refreshFloorControls,
+        captureCameraView,
+        storeFixedCameraView,
+        createOrbitControls,
+        updateCameraPlanes,
+        computeVisibleHeight,
+        adjustFrameSize,
+        computeFrameSize,
+        resolveFrameSize,
+        saveCameraView,
+        applyCameraSnapshot,
+        setCameraView,
+        setCameraMode,
+        applyOrthoFrame,
+        resizeStudioRenderer,
+        captureOverviewCamera,
+        applyCameraState,
+        stateViewportAspectGetCanvasSize,
+        refreshCanvasSizeUi,
+        resolvePixelRatio,
+        resizeRenderCanvas,
+        syncCanvasSizeInputs,
+        handleCanvasSizeInput,
+        openExportDialog,
+        renderExportPresetSlots,
+        buildExportPreset,
+        importCameraPreset,
+        applyExportPreset,
+        selectExportPresetSlot,
+        saveExportPreset,
+        syncExportControls,
+        formatPresetLabel,
+        makeUniquePresetName,
+        saveAsNewPreset,
+        closePresetRenameDialog,
+        openPresetRenameDialog,
+        openPresetDeleteDialog,
+        ensureSceneRendered,
+        prepareFreeCameraCapture,
+        selectPreviewFloor,
+        collectSelectedExportFiles,
+        restorePreviewAfterExport,
+        setExportBusy,
+        prepareExportRender,
+        canvasToBlob,
+        renderExportImage,
+        renderLightDeltaLayer,
+        renderLightShadowLayer,
+        renderBackgroundLayer,
+        makeUniqueFileName,
+        buildExportCamera,
+        buildLightExportEntry,
+        projectItemAnchor,
+        projectLightGroupAnchor,
+        blobToBytes,
+        applyExportVisibility,
+        setExportRoleVisibility,
+        resolveOverwriteChoice,
+        showConflictDialog,
+        beginExportFlow,
+        reportExportFailure,
+        showExportResult,
+        disposeObjectTree,
+        disposeFloorScene,
+        createOutlinePath,
+        buildShapesWithHoles,
+        createWallSideMaterial,
+        createWallTopMaterial,
+        expandPolygonOutward,
+        buildInteriorScene,
+        buildItemModel,
+        drawDoor,
+        drawCourtyardArea,
+        renderExportLayers,
+        addArchitectureMesh,
+        addWindowFrames,
+        buildRugGeometry,
+        createRugMaterial,
+        addRugMeshes,
+        mergeMeshesByType,
+        configureLightSourcePreview,
+        addStripLightPreview,
+        applyAccentEmissive,
+        planLabelAccentColor,
+        createPlanLabel,
+        collectLightSourceSpecs,
+        countMaterialTextures,
+        findMaxMaterialTextures,
+        getMaxTextureUnits,
+        collectShadowCandidates,
+        setupSceneShadows,
+        batchSharedMeshes,
+        mergeStaticItemMeshes,
+        collectSharedMaterials,
+        updateExternalModelDataset,
+        planLightPrecompileBatches,
+        shouldSuspendSceneWork,
+        shouldDeferSceneWork,
+        scheduleLightPrecompile,
+        scheduleExternalPrecompile,
+        requestSceneRebuild,
+        getSceneContentBounds,
+        computeCourtyardBounds,
+        createFloorMaterial,
+        buildCourtyardFoundation,
+        buildGroundShadow,
+        getPreviewFloorMode,
+        updateFloorPreviewButtons,
+        setPreviewFloor,
+        rebuildFloorLayers,
+        waitForSceneRevision,
+        waitForSceneReady,
+        buildFloorsAsync,
+        syncFloorGroups,
+        createFloorWorldMapper,
+        previewTransformContext,
+        capturePreviewTransforms,
+        applyPreviewTransforms,
+        buildSceneLayers,
+        buildLayerGroup,
+        buildArchitectureLayer,
+        buildItemsLayer,
+        buildLightsLayer,
+        buildFloorAtIndex,
+        buildLayerForFloor,
+        isDescendantOfRoot,
+        computeSceneBounds,
+        computeSceneExtent,
+        updateCameraView,
+        axisLockedDistance,
+        formatMeasurement,
+        updateSnapIndicator,
+        toggleSnapSetting,
+        schedulePointerMove,
+        handlePointerMove,
+        cancelPointerDrag,
+        scheduleDragUpdate,
+        handleCanvasWheel,
+        finishPointerDrag,
+        handlePointerRelease,
+        refreshPreviewScene,
+        resetCameraView,
+        applyWallHeightInput,
+        applyWallThicknessInput,
+        applyWallOpacityInput,
+        scheduleWallApply,
+        commitWallHeight,
+        commitWallThickness,
+        commitWallOpacity,
+        filterAssetList,
+        setAssetCategory,
+        closeOpenPopovers,
+        applyLightGroupRename,
+        createLightGroup,
+        collectLightTargetInputs,
+        syncLightTargetGroups,
+        buildLightGroupList,
+        postBridgeState,
+        postBridgeFloors,
+        waitForStageReady,
+        jumpWorkflowStep,
+        syncStudioClipboardFacade,
+        cachePanelRatios,
+      } = forwarders
+      Object.assign(studioRuntime, {
+        collectScenePayload,
+        collectSelectedFloors,
+        scheduleModelLoadFlush,
+        loadModelsForTypes,
+        preloadDefaultModels,
+        requestSceneRender,
+        finishModelLoad,
+        publishModelLoadState,
+        emitRuntimeDiagnostic,
+        updateModelLoadIndicator,
+        materialLoadOptionsForItem,
+        getActiveFloor,
+        captureStudioSnapshot,
+        getLocalSaveRevision,
+        uniqueFloorName,
+        showFloorActionMenu,
+        syncGlobalControls,
+        clearDropIndicator,
+        moveFloorRow,
+        renderFloorList,
+        selectFloor,
+        planToWorldPoint,
+        worldToPlanPoint,
+        worldPointForFloor,
+        getActiveWalls,
+        cancelFloorAlign,
+        captureUndoSnapshot,
+        resolveLightGroup,
+        resolveFloorDefaultGroup,
+        isLampEnabled,
+        getScreenLightGroups,
+        getChargingLightGroups,
+        getOrderedFloorList,
+        floorElevationFor,
+        composeLightGroupKey,
+        collectLampEntries,
+        listLightGroupRows,
+        listScreenRows,
+        listChargingRows,
+        syncScreenLayers,
+        syncChargingLayers,
+        pushUndoEntry,
+        getLightGroups,
+        hideLightGroupActionMenu,
+        showLightGroupActionMenu,
+        uniqueLightGroupName,
+        clearLightGroupDropIndicator,
+        collectListDragDropTargets,
+        applyListDragDropIndicator,
+        activateListDrag,
+        handleListDragPointerMove,
+        handleListDragPointerUp,
+        handleListDragPointerCancel,
+        handleListDragTouchMove,
+        finishListDrag,
+        beginListRowDrag,
+        moveAreaRow,
+        moveLightGroupToArea,
+        readSavedLightAreaOrder,
+        persistLightAreaOrder,
+        applySavedLightAreaOrder,
+        syncAreaAssignOptions,
+        toggleAreaExpanded,
+        createLightGroupRow,
+        createAreaSection,
+        maybeShowDrawingLightNotice,
+        syncLightGroupList,
+        createSelectionRef,
+        refreshSelection,
+        isPlanItemVisible,
+        isSelectionAllowed,
+        selectSceneObject,
+        getDefaultSelectionScope,
+        resolvePreviewScope,
+        classifySelectionScope,
+        getCurrentPreviewScope,
+        getPreviewScopeSelection,
+        setPreviewScope,
+        rebuildWallIndex,
+        getPixelsPerMeter,
+        historyUndoDepth,
+        historyRedoDepth,
+        isStudioDraftReadonly,
+        downloadStudioLocalCopy,
+        renderStudioReadonlyBanner,
+        hideStudioReadonlyBanner,
+        applyStudioSaveState,
+        getStudioSaveStore,
+        syncDraftPayloadAfterSave,
+        recordSaveConflictFromServer,
+        settleStudioSaveResult,
+        waitForStudioInteractionIdle,
+        flushStudioSaveOnce,
+        notifyStudioDraftLoadFailure,
+        retryStudioDraftLoad,
+        fetchStudioApi,
+        showToast,
+        showSaveState,
+        syncStudioHistoryFacade,
+        historyFailureMessage,
+        undoStudioHistory,
+        applyStudioHistoryDirection,
+        collectPatchFloorIds,
+        refreshAfterHistoryChange,
+        validateSelectionChange,
+        primeHistorySnapshot,
+        deselectAll,
+        applyPlacementChange,
+        flushPendingHistory,
+        markDocumentDirty,
+        recordSaveConflict,
+        scheduleAutosave,
+        handleInteractionEnded,
+        isInteractionBusy,
+        refreshExitDialogButtons,
+        flushAutosave,
+        planToScreen,
+        screenToPlanPoint,
+        screenToPlan,
+        eventToLocalPoint,
+        getCanvasSize,
+        resetView,
+        zoomByScale,
+        resizePlanStage,
+        buildSnapIndex,
+        cachedWallPolygons,
+        cachedWallIntersections,
+        wallWindowSpan,
+        rotateLocalPoint,
+        buildHandleGeometry,
+        hitTestHandle,
+        boundsFromCorners,
+        marqueeDelta,
+        getSelectedObject,
+        getPanelRatioLimits,
+        applyPanelRatios,
+        applyDetailsRatio,
+        isSnapEnabled,
+        syncSnapControls,
+        refreshBackground,
+        refreshStudioUi,
+        writeInspectorGroupCollapseState,
+        inspectorGroupHasVisibleField,
+        countInspectorGroupFields,
+        syncInspectorGroups,
+        materialSlotPanelSignatureFor,
+        materialStyleSwatchColors,
+        syncMaterialStyleStrip,
+        renderMaterialSlotGroupChips,
+        setMaterialSlotGroupFilter,
+        materialSlotMetaText,
+        doorMaterialPeerCount,
+        renderMaterialSlotPanel,
+        materialCoverageSummary,
+        createMaterialSlotRow,
+        materialSameModelPeerCount,
+        materialEditModelType,
+        selectedMaterialEditTarget,
+        materialSameModelPeerRecords,
+        commitItemMaterialEdit,
+        setItemMaterialStyle,
+        readStoredCustomMaterialStyles,
+        loadCustomMaterialStyles,
+        ensureCustomMaterialStylesLoaded,
+        writeStoredCustomMaterialStyles,
+        refreshScopeItems,
+        setDrawingToolGroupOpen,
+        closeDrawingToolGroups,
+        syncDrawingToolGroupStates,
+        selectStudioTool,
+        ensureCalibrationReady,
+        finalizeAddedItem,
+        collectSelectedPlanItems,
+        loadBackgroundImage,
+        backgroundSettings,
+        positionLightFromAngles,
+        refreshBaseLighting,
+        syncBaseLightingControls,
+        applyBaseLighting,
+        openLightingDialog,
+        cameraSettings,
+        getCameraMode,
+        getCameraView,
+        getCameraTopRotation,
+        buildCameraUpVector,
+        getCameraFocalLength,
+        collectActiveLightEntries,
+        assessRenderBudget,
+        canRenderScene,
+        areLightsEnabled,
+        applyAdaptiveQuality,
+        resetFrameSamples,
+        getPreviewSyncMode,
+        refreshPreviewSync,
+        syncCameraModeControls,
+        syncCameraViewControls,
+        syncCameraFocalLengthControl,
+        applyCameraFocalLength,
+        requestStudioRender,
+        computeRenderPixelRatio,
+        updateRenderStatsHud,
+        pushBoundedSample,
+        flushGpuQueries,
+        renderStudioFrame,
+        needsMotionPresentation,
+        setFadeOverlay,
+        hasPendingSceneWork,
+        restoreLightVisibility,
+        fadeLightsIn,
+        findLightGroup,
+        fadeLightsOut,
+        transitionLightGroups,
+        refreshSceneRender,
+        syncLightCache,
+        buildLightCacheMap,
+        updateLightCache,
+        collectActiveLightGroupKeys,
+        captureLightSnapshot,
+        ensureRenderReady,
+        waitForIdleFrame,
+        scheduleStudioRender,
+        resetPlanInteraction,
+        endStudioGesture,
+        disposeShadowAtlas,
+        prepareShadowAtlas,
+        isEffectCacheReady,
+        updateShadowState,
+        handleOrbitStart,
+        handleOrbitChange,
+        handleOrbitEnd,
+        refreshFloorControls,
+        captureCameraView,
+        storeFixedCameraView,
+        createOrbitControls,
+        updateCameraPlanes,
+        computeVisibleHeight,
+        adjustFrameSize,
+        computeFrameSize,
+        resolveFrameSize,
+        applyCameraSnapshot,
+        setCameraView,
+        setCameraMode,
+        applyOrthoFrame,
+        resizeStudioRenderer,
+        captureOverviewCamera,
+        applyCameraState,
+        stateViewportAspectGetCanvasSize,
+        refreshCanvasSizeUi,
+        resolvePixelRatio,
+        resizeRenderCanvas,
+        syncCanvasSizeInputs,
+        openExportDialog,
+        renderExportPresetSlots,
+        buildExportPreset,
+        importCameraPreset,
+        applyExportPreset,
+        saveExportPreset,
+        syncExportControls,
+        formatPresetLabel,
+        makeUniquePresetName,
+        ensureSceneRendered,
+        prepareFreeCameraCapture,
+        selectPreviewFloor,
+        collectSelectedExportFiles,
+        prepareExportRender,
+        canvasToBlob,
+        renderExportImage,
+        projectItemAnchor,
+        resolveOverwriteChoice,
+        showConflictDialog,
+        disposeObjectTree,
+        disposeFloorScene,
+        createOutlinePath,
+        buildShapesWithHoles,
+        expandPolygonOutward,
+        buildInteriorScene,
+        buildItemModel,
+        renderExportLayers,
+        buildRugGeometry,
+        createRugMaterial,
+        configureLightSourcePreview,
+        planLabelAccentColor,
+        collectLightSourceSpecs,
+        countMaterialTextures,
+        findMaxMaterialTextures,
+        getMaxTextureUnits,
+        collectShadowCandidates,
+        setupSceneShadows,
+        batchSharedMeshes,
+        mergeStaticItemMeshes,
+        collectSharedMaterials,
+        updateExternalModelDataset,
+        planLightPrecompileBatches,
+        shouldSuspendSceneWork,
+        shouldDeferSceneWork,
+        scheduleLightPrecompile,
+        scheduleExternalPrecompile,
+        requestSceneRebuild,
+        getSceneContentBounds,
+        computeCourtyardBounds,
+        createFloorMaterial,
+        buildCourtyardFoundation,
+        getPreviewFloorMode,
+        updateFloorPreviewButtons,
+        rebuildFloorLayers,
+        buildFloorsAsync,
+        syncFloorGroups,
+        createFloorWorldMapper,
+        previewTransformContext,
+        capturePreviewTransforms,
+        applyPreviewTransforms,
+        buildSceneLayers,
+        buildLayerGroup,
+        buildArchitectureLayer,
+        buildItemsLayer,
+        buildLightsLayer,
+        buildFloorAtIndex,
+        buildLayerForFloor,
+        isDescendantOfRoot,
+        computeSceneBounds,
+        computeSceneExtent,
+        updateCameraView,
+        axisLockedDistance,
+        formatMeasurement,
+        updateSnapIndicator,
+        schedulePointerMove,
+        cancelPointerDrag,
+        scheduleDragUpdate,
+        finishPointerDrag,
+        refreshPreviewScene,
+        applyWallHeightInput,
+        applyWallThicknessInput,
+        applyWallOpacityInput,
+        scheduleWallApply,
+        filterAssetList,
+        setAssetCategory,
+        collectLightTargetInputs,
+        syncLightTargetGroups,
+        syncStudioClipboardFacade,
+      })
       // 材质贴图失败 → 诊断（宿主机收敛成短码 `3D-M01`「部分材质未能载入，已使用基础外观」）。
       setMaterialThemeTextureErrorReporter((textureId: string) => {
         try {
@@ -2446,606 +2745,6 @@ export function bootStudio(): void {
           return null
         }
       })
-      const updateModelLoadIndicator = (...args: any[]): any =>
-        (updateModelLoadIndicatorImpl as any)(studioRuntime, ...args)
-      const materialLoadOptionsForItem = (...args: any[]): any =>
-        (materialLoadOptionsForItemImpl as any)(studioRuntime, ...args)
-      const applyItemOptimization = (...args: any[]): any => (applyItemOptimizationImpl as any)(studioRuntime, ...args)
-      const getActiveFloor = (...args: any[]): any => (getActiveFloorImpl as any)(studioRuntime, ...args)
-      const captureStudioSnapshot = (...args: any[]): any => (captureStudioSnapshotImpl as any)(studioRuntime, ...args)
-      const getLocalSaveRevision = (...args: any[]): any => (getLocalSaveRevisionImpl as any)(studioRuntime, ...args)
-      const uniqueFloorName = (...args: any[]): any => (uniqueFloorNameImpl as any)(studioRuntime, ...args)
-      const hideFloorActionMenu = (...args: any[]): any => (hideFloorActionMenuImpl as any)(studioRuntime, ...args)
-      const showFloorActionMenu = (...args: any[]): any => (showFloorActionMenuImpl as any)(studioRuntime, ...args)
-      const floorActionHandler = (...args: any[]): any => (floorActionHandlerImpl as any)(studioRuntime, ...args)
-      const openFloorRenameDialog = (...args: any[]): any => (openFloorRenameDialogImpl as any)(studioRuntime, ...args)
-      const syncGlobalControls = (...args: any[]): any => (syncGlobalControlsImpl as any)(studioRuntime, ...args)
-      const clearDropIndicator = (...args: any[]): any => (clearDropIndicatorImpl as any)(studioRuntime, ...args)
-      const moveFloorRow = (...args: any[]): any => (moveFloorRowImpl as any)(studioRuntime, ...args)
-      const renderFloorList = (...args: any[]): any => (renderFloorListImpl as any)(studioRuntime, ...args)
-      const selectFloor = (...args: any[]): any => (selectFloorImpl as any)(studioRuntime, ...args)
-      const addNewFloor = (...args: any[]): any => (addNewFloorImpl as any)(studioRuntime, ...args)
-      const copyFloor = (...args: any[]): any => (copyFloorImpl as any)(studioRuntime, ...args)
-      const planToWorldPoint = (...args: any[]): any => (planToWorldPointImpl as any)(studioRuntime, ...args)
-      const worldToPlanPoint = (...args: any[]): any => (worldToPlanPointImpl as any)(studioRuntime, ...args)
-      const worldPointForFloor = (...args: any[]): any => (worldPointForFloorImpl as any)(studioRuntime, ...args)
-      const getActiveWalls = (...args: any[]): any => (getActiveWallsImpl as any)(studioRuntime, ...args)
-      const startFloorAlign = (...args: any[]): any => (startFloorAlignImpl as any)(studioRuntime, ...args)
-      const cancelFloorAlign = (...args: any[]): any => (cancelFloorAlignImpl as any)(studioRuntime, ...args)
-      const isSameAlignmentFloor = (...args: any[]): any => (isSameAlignmentFloorImpl as any)(studioRuntime, ...args)
-      const updatePreviewFloorGap = (...args: any[]): any => (updatePreviewFloorGapImpl as any)(studioRuntime, ...args)
-      const updateUniformOverviewStack = (...args: any[]): any =>
-        (updateUniformOverviewStackImpl as any)(studioRuntime, ...args)
-      const updateExportFloorGap = (...args: any[]): any => (updateExportFloorGapImpl as any)(studioRuntime, ...args)
-      const captureUndoSnapshot = (...args: any[]): any => (captureUndoSnapshotImpl as any)(studioRuntime, ...args)
-      const resolveLightGroup = (...args: any[]): any => (resolveLightGroupImpl as any)(studioRuntime, ...args)
-      const resolveFloorDefaultGroup = (...args: any[]): any =>
-        (resolveFloorDefaultGroupImpl as any)(studioRuntime, ...args)
-      const isLampEnabled = (...args: any[]): any => (isLampEnabledImpl as any)(studioRuntime, ...args)
-      const getScreenLightGroups = (...args: any[]): any => (getScreenLightGroupsImpl as any)(studioRuntime, ...args)
-      const getChargingLightGroups = (...args: any[]): any =>
-        (getChargingLightGroupsImpl as any)(studioRuntime, ...args)
-      const getOrderedFloorList = (...args: any[]): any => (getOrderedFloorListImpl as any)(studioRuntime, ...args)
-      const floorElevationFor = (...args: any[]): any => (floorElevationForImpl as any)(studioRuntime, ...args)
-      const composeLightGroupKey = (...args: any[]): any => (composeLightGroupKeyImpl as any)(studioRuntime, ...args)
-      const collectLampEntries = (...args: any[]): any => (collectLampEntriesImpl as any)(studioRuntime, ...args)
-      const listLightGroupRows = (...args: any[]): any => (listLightGroupRowsImpl as any)(studioRuntime, ...args)
-      const listScreenRows = (...args: any[]): any => (listScreenRowsImpl as any)(studioRuntime, ...args)
-      const listChargingRows = (...args: any[]): any => (listChargingRowsImpl as any)(studioRuntime, ...args)
-      const syncScreenLayers = (...args: any[]): any => (syncScreenLayersImpl as any)(studioRuntime, ...args)
-      const syncChargingLayers = (...args: any[]): any => (syncChargingLayersImpl as any)(studioRuntime, ...args)
-      const pushUndoEntry = (...args: any[]): any => (pushUndoEntryImpl as any)(studioRuntime, ...args)
-      const getLightGroups = (...args: any[]): any => (getLightGroupsImpl as any)(studioRuntime, ...args)
-      const syncLightGroupSelect = (...args: any[]): any => (syncLightGroupSelectImpl as any)(studioRuntime, ...args)
-      const hideLightGroupActionMenu = (...args: any[]): any =>
-        (hideLightGroupActionMenuImpl as any)(studioRuntime, ...args)
-      const showLightGroupActionMenu = (...args: any[]): any =>
-        (showLightGroupActionMenuImpl as any)(studioRuntime, ...args)
-      const deleteLightGroup = (...args: any[]): any => (deleteLightGroupImpl as any)(studioRuntime, ...args)
-      const uniqueLightGroupName = (...args: any[]): any => (uniqueLightGroupNameImpl as any)(studioRuntime, ...args)
-      const duplicateLightGroup = (...args: any[]): any => (duplicateLightGroupImpl as any)(studioRuntime, ...args)
-      const clearLightGroupDropIndicator = (...args: any[]): any =>
-        (clearLightGroupDropIndicatorImpl as any)(studioRuntime, ...args)
-      const collectListDragDropTargets = (...args: any[]): any =>
-        (collectListDragDropTargetsImpl as any)(studioRuntime, ...args)
-      const applyListDragDropIndicator = (...args: any[]): any =>
-        (applyListDragDropIndicatorImpl as any)(studioRuntime, ...args)
-      const activateListDrag = (...args: any[]): any => (activateListDragImpl as any)(studioRuntime, ...args)
-      const handleListDragPointerMove = (...args: any[]): any =>
-        (handleListDragPointerMoveImpl as any)(studioRuntime, ...args)
-      const handleListDragPointerUp = (...args: any[]): any =>
-        (handleListDragPointerUpImpl as any)(studioRuntime, ...args)
-      const handleListDragPointerCancel = (...args: any[]): any =>
-        (handleListDragPointerCancelImpl as any)(studioRuntime, ...args)
-      const handleListDragTouchMove = (...args: any[]): any =>
-        (handleListDragTouchMoveImpl as any)(studioRuntime, ...args)
-      const finishListDrag = (...args: any[]): any => (finishListDragImpl as any)(studioRuntime, ...args)
-      const beginListRowDrag = (...args: any[]): any => (beginListRowDragImpl as any)(studioRuntime, ...args)
-      const moveAreaRow = (...args: any[]): any => (moveAreaRowImpl as any)(studioRuntime, ...args)
-      const moveLightGroupToArea = (...args: any[]): any => (moveLightGroupToAreaImpl as any)(studioRuntime, ...args)
-      const refreshLightAreasFromHa = (...args: any[]): any =>
-        (refreshLightAreasFromHaImpl as any)(studioRuntime, ...args)
-      const readSavedLightAreaOrder = (...args: any[]): any =>
-        (readSavedLightAreaOrderImpl as any)(studioRuntime, ...args)
-      const persistLightAreaOrder = (...args: any[]): any => (persistLightAreaOrderImpl as any)(studioRuntime, ...args)
-      const applySavedLightAreaOrder = (...args: any[]): any =>
-        (applySavedLightAreaOrderImpl as any)(studioRuntime, ...args)
-      const isKnownLightAreaId = (...args: any[]): any => (isKnownLightAreaIdImpl as any)(studioRuntime, ...args)
-      const syncAreaAssignOptions = (...args: any[]): any => (syncAreaAssignOptionsImpl as any)(studioRuntime, ...args)
-      const openLightGroupAreaDialog = (...args: any[]): any =>
-        (openLightGroupAreaDialogImpl as any)(studioRuntime, ...args)
-      const closeLightGroupAreaDialog = (...args: any[]): any =>
-        (closeLightGroupAreaDialogImpl as any)(studioRuntime, ...args)
-      const toggleAreaExpanded = (...args: any[]): any => (toggleAreaExpandedImpl as any)(studioRuntime, ...args)
-      const createLightGroupRow = (...args: any[]): any => (createLightGroupRowImpl as any)(studioRuntime, ...args)
-      const createAreaSection = (...args: any[]): any => (createAreaSectionImpl as any)(studioRuntime, ...args)
-      const maybeShowDrawingLightNotice = (...args: any[]): any =>
-        (maybeShowDrawingLightNoticeImpl as any)(studioRuntime, ...args)
-      const syncLightGroupList = (...args: any[]): any => (syncLightGroupListImpl as any)(studioRuntime, ...args)
-      const setAllLightGroupsEnabled = (...args: any[]): any =>
-        (setAllLightGroupsEnabledImpl as any)(studioRuntime, ...args)
-      const createSelectionRef = (...args: any[]): any => (createSelectionRefImpl as any)(studioRuntime, ...args)
-      const refreshSelection = (...args: any[]): any => (refreshSelectionImpl as any)(studioRuntime, ...args)
-      const isPlanItemVisible = (...args: any[]): any => (isPlanItemVisibleImpl as any)(studioRuntime, ...args)
-      const isSelectionAllowed = (...args: any[]): any => (isSelectionAllowedImpl as any)(studioRuntime, ...args)
-      const selectSceneObject = (...args: any[]): any => (selectSceneObjectImpl as any)(studioRuntime, ...args)
-      const getDefaultSelectionScope = (...args: any[]): any =>
-        (getDefaultSelectionScopeImpl as any)(studioRuntime, ...args)
-      const resolvePreviewScope = (...args: any[]): any => (resolvePreviewScopeImpl as any)(studioRuntime, ...args)
-      const classifySelectionScope = (...args: any[]): any =>
-        (classifySelectionScopeImpl as any)(studioRuntime, ...args)
-      const getCurrentPreviewScope = (...args: any[]): any =>
-        (getCurrentPreviewScopeImpl as any)(studioRuntime, ...args)
-      const getPreviewScopeSelection = (...args: any[]): any =>
-        (getPreviewScopeSelectionImpl as any)(studioRuntime, ...args)
-      const setPreviewScope = (...args: any[]): any => (setPreviewScopeImpl as any)(studioRuntime, ...args)
-      const markWallsChanged = (...args: any[]): any => (markWallsChangedImpl as any)(studioRuntime, ...args)
-      const rebuildWallIndex = (...args: any[]): any => (rebuildWallIndexImpl as any)(studioRuntime, ...args)
-      const getPixelsPerMeter = (...args: any[]): any => (getPixelsPerMeterImpl as any)(studioRuntime, ...args)
-      const historyUndoDepth = (...args: any[]): any => (historyUndoDepthImpl as any)(studioRuntime, ...args)
-      const historyRedoDepth = (...args: any[]): any => (historyRedoDepthImpl as any)(studioRuntime, ...args)
-      const isStudioDraftReadonly = (...args: any[]): any => (isStudioDraftReadonlyImpl as any)(studioRuntime, ...args)
-      const downloadStudioLocalCopy = (...args: any[]): any =>
-        (downloadStudioLocalCopyImpl as any)(studioRuntime, ...args)
-      const renderStudioReadonlyBanner = (...args: any[]): any =>
-        (renderStudioReadonlyBannerImpl as any)(studioRuntime, ...args)
-      const hideStudioReadonlyBanner = (...args: any[]): any =>
-        (hideStudioReadonlyBannerImpl as any)(studioRuntime, ...args)
-      const applyStudioSaveState = (...args: any[]): any => (applyStudioSaveStateImpl as any)(studioRuntime, ...args)
-      const getStudioSaveStore = (...args: any[]): any => (getStudioSaveStoreImpl as any)(studioRuntime, ...args)
-      const syncDraftPayloadAfterSave = (...args: any[]): any =>
-        (syncDraftPayloadAfterSaveImpl as any)(studioRuntime, ...args)
-      const recordSaveConflictFromServer = (...args: any[]): any =>
-        (recordSaveConflictFromServerImpl as any)(studioRuntime, ...args)
-      const settleStudioSaveResult = (...args: any[]): any =>
-        (settleStudioSaveResultImpl as any)(studioRuntime, ...args)
-      const waitForStudioInteractionIdle = (...args: any[]): any =>
-        (waitForStudioInteractionIdleImpl as any)(studioRuntime, ...args)
-      const flushStudioSaveOnce = (...args: any[]): any => (runStudioSaveOnceImpl as any)(studioRuntime, ...args)
-      const notifyStudioDraftLoadFailure = (...args: any[]): any =>
-        (notifyStudioDraftLoadFailureImpl as any)(studioRuntime, ...args)
-      const retryStudioDraftLoad = (...args: any[]): any => (retryStudioDraftLoadImpl as any)(studioRuntime, ...args)
-      const flushStudioSaveBeforeTeardown = (...args: any[]): any =>
-        (flushStudioSaveBeforeTeardownImpl as any)(studioRuntime, ...args)
-      const sceneSyncFlushIsDirty = (...args: any[]): any => (sceneSyncFlushIsDirtyImpl as any)(studioRuntime, ...args)
-      const flushSceneSyncRuntime = (...args: any[]): any => (flushSceneSyncRuntimeImpl as any)(studioRuntime, ...args)
-      const currentSceneSyncSinceKey = (...args: any[]): any =>
-        (currentSceneSyncSinceKeyImpl as any)(studioRuntime, ...args)
-      const rememberSceneSyncKey = (...args: any[]): any => (rememberSceneSyncKeyImpl as any)(studioRuntime, ...args)
-      const refreshAfterSceneSyncOutcome = (...args: any[]): any =>
-        (refreshAfterSceneSyncOutcomeImpl as any)(studioRuntime, ...args)
-      const fetchStudioApi = (...args: any[]): any => (fetchStudioApiImpl as any)(studioRuntime, ...args)
-      const showToast = (...args: any[]): any => (showToastImpl as any)(studioRuntime, ...args)
-      const showSaveState = (...args: any[]): any => (showSaveStateImpl as any)(studioRuntime, ...args)
-      const syncStudioHistoryFacade = (...args: any[]): any =>
-        (syncStudioHistoryFacadeImpl as any)(studioRuntime, ...args)
-      /* 剪贴板可用性没有参数，直接收敛成无参方法，不给类型豁免棘轮添新条目。 */
-      const syncStudioClipboardFacade = (): void => {
-        syncStudioClipboardFacadeImpl(studioRuntime)
-      }
-      const historyFailureMessage = (...args: any[]): any => (historyFailureMessageImpl as any)(studioRuntime, ...args)
-      const undoStudioHistory = (...args: any[]): any => (undoStudioHistoryImpl as any)(studioRuntime, ...args)
-      const redoStudioHistory = (...args: any[]): any => (redoStudioHistoryImpl as any)(studioRuntime, ...args)
-      const applyStudioHistoryDirection = (...args: any[]): any =>
-        (applyStudioHistoryDirectionImpl as any)(studioRuntime, ...args)
-      const collectPatchFloorIds = (...args: any[]): any => (collectPatchFloorIdsImpl as any)(studioRuntime, ...args)
-      const canApplyHistoryPatch = (...args: any[]): any => (canApplyHistoryPatchImpl as any)(studioRuntime, ...args)
-      const refreshAfterHistoryChange = (...args: any[]): any =>
-        (refreshAfterHistoryChangeImpl as any)(studioRuntime, ...args)
-      const validateSelectionChange = (...args: any[]): any =>
-        (validateSelectionChangeImpl as any)(studioRuntime, ...args)
-      const primeHistorySnapshot = (...args: any[]): any => (primeHistorySnapshotImpl as any)(studioRuntime, ...args)
-      const deselectAll = (...args: any[]): any => (deselectAllImpl as any)(studioRuntime, ...args)
-      const applyPlacementChange = (...args: any[]): any => (applyPlacementChangeImpl as any)(studioRuntime, ...args)
-      const flushPendingHistory = (...args: any[]): any => (flushPendingHistoryImpl as any)(studioRuntime, ...args)
-      const markDocumentDirty = (...args: any[]): any => (markDocumentDirtyImpl as any)(studioRuntime, ...args)
-      const recordSaveConflict = (...args: any[]): any => (recordSaveConflictImpl as any)(studioRuntime, ...args)
-      const scheduleAutosave = (...args: any[]): any => (scheduleAutosaveImpl as any)(studioRuntime, ...args)
-      const handleInteractionEnded = (...args: any[]): any =>
-        (handleInteractionEndedImpl as any)(studioRuntime, ...args)
-      const isInteractionBusy = (...args: any[]): any => (isInteractionBusyImpl as any)(studioRuntime, ...args)
-      const hasUnsavedChanges = (...args: any[]): any => (hasUnsavedChangesImpl as any)(studioRuntime, ...args)
-      const refreshExitDialogButtons = (...args: any[]): any =>
-        (refreshExitDialogButtonsImpl as any)(studioRuntime, ...args)
-      const closeExitDialog = (...args: any[]): any => (closeExitDialogImpl as any)(studioRuntime, ...args)
-      const leaveStudio = (...args: any[]): any => (leaveStudioImpl as any)(studioRuntime, ...args)
-      const flushAutosave = (...args: any[]): any => (flushAutosaveImpl as any)(studioRuntime, ...args)
-      const planToScreen = (...args: any[]): any => (planToScreenImpl as any)(studioRuntime, ...args)
-      const screenToPlanPoint = (...args: any[]): any => (screenToPlanPointImpl as any)(studioRuntime, ...args)
-      const screenToPlan = (...args: any[]): any => (screenToPlanImpl as any)(studioRuntime, ...args)
-      const eventToLocalPoint = (...args: any[]): any => (eventToLocalPointImpl as any)(studioRuntime, ...args)
-      const getCanvasSize = (...args: any[]): any => (getCanvasSizeImpl as any)(studioRuntime, ...args)
-      const resetView = (...args: any[]): any => (resetViewImpl as any)(studioRuntime, ...args)
-      const zoomByScale = (...args: any[]): any => (zoomByScaleImpl as any)(studioRuntime, ...args)
-      const rotatePlanView = (...args: any[]): any => (rotatePlanViewImpl as any)(studioRuntime, ...args)
-      const resizePlanStage = (...args: any[]): any => (resizePlanStageImpl as any)(studioRuntime, ...args)
-      const buildSnapIndex = (...args: any[]): any => (buildSnapIndexImpl as any)(studioRuntime, ...args)
-      const cachedWallPolygons = (...args: any[]): any => (closedWallLoopsImpl as any)(studioRuntime, ...args)
-      const cachedWallIntersections = (...args: any[]): any =>
-        (computeWallIntersectionsImpl as any)(studioRuntime, ...args)
-      const cachedWallJoinExtensions = (...args: any[]): any =>
-        (computeSurfaceExclusionsImpl as any)(studioRuntime, ...args)
-      const computeWallPolygons = (...args: any[]): any => (computeWallPolygonsImpl as any)(studioRuntime, ...args)
-      const wallWindowSpan = (...args: any[]): any => (wallWindowSpanImpl as any)(studioRuntime, ...args)
-      const drawRailing = (...args: any[]): any => (drawRailingImpl as any)(studioRuntime, ...args)
-      const rotateLocalPoint = (...args: any[]): any => (rotateLocalPointImpl as any)(studioRuntime, ...args)
-      const buildHandleGeometry = (...args: any[]): any => (buildHandleGeometryImpl as any)(studioRuntime, ...args)
-      const hitTestHandle = (...args: any[]): any => (hitTestHandleImpl as any)(studioRuntime, ...args)
-      const boundsFromCorners = (...args: any[]): any => (boundsFromCornersImpl as any)(studioRuntime, ...args)
-      const marqueeDelta = (...args: any[]): any => (marqueeDeltaImpl as any)(studioRuntime, ...args)
-      const updateMarqueeOverlay = (...args: any[]): any => (updateMarqueeOverlayImpl as any)(studioRuntime, ...args)
-      const drawMarqueeOverlay = (...args: any[]): any => (drawMarqueeOverlayImpl as any)(studioRuntime, ...args)
-      const renderPlanScene = (...args: any[]): any => (renderPlanSceneImpl as any)(studioRuntime, ...args)
-      const getSelectedObject = (...args: any[]): any => (getSelectedObjectImpl as any)(studioRuntime, ...args)
-      const getPanelRatioLimits = (...args: any[]): any => (getPanelRatioLimitsImpl as any)(studioRuntime, ...args)
-      const applyPanelRatios = (...args: any[]): any => (applyPanelRatiosImpl as any)(studioRuntime, ...args)
-      const applyDetailsRatio = (...args: any[]): any => (applyDetailsRatioImpl as any)(studioRuntime, ...args)
-      const cachePanelRatios = (): any => (cachePanelRatiosImpl as any)(studioRuntime)
-      const isSnapEnabled = (...args: any[]): any => (isSnapEnabledImpl as any)(studioRuntime, ...args)
-      const setSnapSettingsOpen = (...args: any[]): any => (setSnapSettingsOpenImpl as any)(studioRuntime, ...args)
-      const syncSnapControls = (...args: any[]): any => (syncSnapControlsImpl as any)(studioRuntime, ...args)
-      const applySnapTolerance = (...args: any[]): any => (applySnapToleranceImpl as any)(studioRuntime, ...args)
-      const refreshBackground = (...args: any[]): any => (refreshBackgroundImpl as any)(studioRuntime, ...args)
-      const refreshStudioUi = (...args: any[]): any => (refreshStudioUiImpl as any)(studioRuntime, ...args)
-      const readInspectorGroupCollapseState = (...args: any[]): any =>
-        (readInspectorGroupCollapseStateImpl as any)(studioRuntime, ...args)
-      const writeInspectorGroupCollapseState = (...args: any[]): any =>
-        (writeInspectorGroupCollapseStateImpl as any)(studioRuntime, ...args)
-      const inspectorGroupHasVisibleField = (...args: any[]): any =>
-        (inspectorGroupHasVisibleFieldImpl as any)(studioRuntime, ...args)
-      const countInspectorGroupFields = (...args: any[]): any =>
-        (countInspectorGroupFieldsImpl as any)(studioRuntime, ...args)
-      const syncInspectorGroups = (...args: any[]): any => (syncInspectorGroupsImpl as any)(studioRuntime, ...args)
-      const toggleInspectorGroup = (...args: any[]): any => (toggleInspectorGroupImpl as any)(studioRuntime, ...args)
-      const materialSlotPanelSignatureFor = (...args: any[]): any =>
-        (materialSlotPanelSignatureForImpl as any)(studioRuntime, ...args)
-      const materialStyleSwatchColors = (...args: any[]): any =>
-        (materialStyleSwatchColorsImpl as any)(studioRuntime, ...args)
-      const syncMaterialStyleStrip = (...args: any[]): any =>
-        (syncMaterialStyleStripImpl as any)(studioRuntime, ...args)
-      const renderMaterialSlotGroupChips = (...args: any[]): any =>
-        (renderMaterialSlotGroupChipsImpl as any)(studioRuntime, ...args)
-      const setMaterialSlotGroupFilter = (...args: any[]): any =>
-        (setMaterialSlotGroupFilterImpl as any)(studioRuntime, ...args)
-      const materialSlotMetaText = (...args: any[]): any => (materialSlotMetaTextImpl as any)(studioRuntime, ...args)
-      const doorPartDisplayColor = (...args: any[]): any => (doorPartDisplayColorImpl as any)(studioRuntime, ...args)
-      const doorPartMeshOptions = (...args: any[]): any => (doorPartMeshOptionsImpl as any)(studioRuntime, ...args)
-      const doorMaterialPeerCount = (...args: any[]): any => (doorMaterialPeerCountImpl as any)(studioRuntime, ...args)
-      const renderDoorMaterialPanel = (...args: any[]): any =>
-        (renderDoorMaterialPanelImpl as any)(studioRuntime, ...args)
-      const renderMaterialSlotPanel = (...args: any[]): any =>
-        (renderMaterialSlotPanelImpl as any)(studioRuntime, ...args)
-      const materialCoverageSummary = (...args: any[]): any =>
-        (materialCoverageSummaryImpl as any)(studioRuntime, ...args)
-      const createMaterialSlotRow = (...args: any[]): any => (createMaterialSlotRowImpl as any)(studioRuntime, ...args)
-      const materialSameModelPeerCount = (...args: any[]): any =>
-        (materialSameModelPeerCountImpl as any)(studioRuntime, ...args)
-      const materialEditModelType = (...args: any[]): any => (materialEditModelTypeImpl as any)(studioRuntime, ...args)
-      const selectedMaterialEditTarget = (...args: any[]): any =>
-        (selectedMaterialEditTargetImpl as any)(studioRuntime, ...args)
-      const materialSameModelPeerRecords = (...args: any[]): any =>
-        (materialSameModelPeerRecordsImpl as any)(studioRuntime, ...args)
-      const commitItemMaterialEdit = (...args: any[]): any =>
-        (commitItemMaterialEditImpl as any)(studioRuntime, ...args)
-      const setItemMaterialOverride = (...args: any[]): any =>
-        (setItemMaterialOverrideImpl as any)(studioRuntime, ...args)
-      const setItemMaterialStyle = (...args: any[]): any => (setItemMaterialStyleImpl as any)(studioRuntime, ...args)
-      const resetItemMaterialAll = (...args: any[]): any => (resetItemMaterialAllImpl as any)(studioRuntime, ...args)
-      const setItemMaterialSurfaceOverride = (...args: any[]): any =>
-        (setItemMaterialSurfaceOverrideImpl as any)(studioRuntime, ...args)
-      const readStoredCustomMaterialStyles = (...args: any[]): any =>
-        (readStoredCustomMaterialStylesImpl as any)(studioRuntime, ...args)
-      const loadCustomMaterialStyles = (...args: any[]): any =>
-        (loadCustomMaterialStylesImpl as any)(studioRuntime, ...args)
-      const ensureCustomMaterialStylesLoaded = (...args: any[]): any =>
-        (ensureCustomMaterialStylesLoadedImpl as any)(studioRuntime, ...args)
-      const writeStoredCustomMaterialStyles = (...args: any[]): any =>
-        (writeStoredCustomMaterialStylesImpl as any)(studioRuntime, ...args)
-      const saveCurrentItemMaterialStyle = (...args: any[]): any =>
-        (saveCurrentItemMaterialStyleImpl as any)(studioRuntime, ...args)
-      const deleteCustomMaterialStyle = (...args: any[]): any =>
-        (deleteCustomMaterialStyleImpl as any)(studioRuntime, ...args)
-      const applyMaterialToSameModelItems = (...args: any[]): any =>
-        (applyMaterialToSameModelItemsImpl as any)(studioRuntime, ...args)
-      const refreshScopeItems = (...args: any[]): any => (refreshScopeItemsImpl as any)(studioRuntime, ...args)
-      const setDrawingToolGroupOpen = (...args: any[]): any =>
-        (setDrawingToolGroupOpenImpl as any)(studioRuntime, ...args)
-      const closeDrawingToolGroups = (...args: any[]): any =>
-        (closeDrawingToolGroupsImpl as any)(studioRuntime, ...args)
-      const syncDrawingToolGroupStates = (...args: any[]): any =>
-        (syncDrawingToolGroupStatesImpl as any)(studioRuntime, ...args)
-      const selectStudioTool = (...args: any[]): any => (selectStudioToolImpl as any)(studioRuntime, ...args)
-      const ensureCalibrationReady = (...args: any[]): any =>
-        (ensureCalibrationReadyImpl as any)(studioRuntime, ...args)
-      const clearSelection = (...args: any[]): any => (clearSelectionImpl as any)(studioRuntime, ...args)
-      const finalizeAddedItem = (...args: any[]): any => (finalizeAddedItemImpl as any)(studioRuntime, ...args)
-      const duplicateSelection = (...args: any[]): any => (duplicateSelectionImpl as any)(studioRuntime, ...args)
-      const collectSelectedPlanItems = (...args: any[]): any =>
-        (collectSelectedPlanItemsImpl as any)(studioRuntime, ...args)
-      const mirrorSelection = (...args: any[]): any => (mirrorSelectionImpl as any)(studioRuntime, ...args)
-      const rotateSelection = (...args: any[]): any => (rotateSelectionImpl as any)(studioRuntime, ...args)
-      const loadBackgroundImage = (...args: any[]): any => (loadBackgroundImageImpl as any)(studioRuntime, ...args)
-      const importBackgroundFile = (...args: any[]): any => (importBackgroundFileImpl as any)(studioRuntime, ...args)
-      const backgroundSettings = (...args: any[]): any => (backgroundSettingsImpl as any)(studioRuntime, ...args)
-      const positionLightFromAngles = (...args: any[]): any =>
-        (positionLightFromAnglesImpl as any)(studioRuntime, ...args)
-      const refreshBaseLighting = (...args: any[]): any => (refreshBaseLightingImpl as any)(studioRuntime, ...args)
-      const setShadowQualityHigh = (...args: any[]): any => (setShadowQualityHighImpl as any)(studioRuntime, ...args)
-      const clampShadowMapSize = (...args: any[]): any => (clampShadowMapSizeImpl as any)(studioRuntime, ...args)
-      const syncBaseLightingControls = (...args: any[]): any =>
-        (syncBaseLightingControlsImpl as any)(studioRuntime, ...args)
-      const applyBaseLighting = (...args: any[]): any => (applyBaseLightingImpl as any)(studioRuntime, ...args)
-      const saveBaseLightingEdit = (...args: any[]): any => (saveBaseLightingEditImpl as any)(studioRuntime, ...args)
-      const openLightingDialog = (...args: any[]): any => (openLightingDialogImpl as any)(studioRuntime, ...args)
-      const toggleBaseLightingPanel = (...args: any[]): any =>
-        (toggleBaseLightingPanelImpl as any)(studioRuntime, ...args)
-      const syncBaseLightingToggleState = (...args: any[]): any =>
-        (syncBaseLightingToggleStateImpl as any)(studioRuntime, ...args)
-      const confirmLightingDialog = (...args: any[]): any => (confirmLightingDialogImpl as any)(studioRuntime, ...args)
-      const updateBaseLightingFromInput = (...args: any[]): any =>
-        (updateBaseLightingFromInputImpl as any)(studioRuntime, ...args)
-      const cameraSettings = (...args: any[]): any => (cameraSettingsImpl as any)(studioRuntime, ...args)
-      const getCameraMode = (...args: any[]): any => (getCameraModeImpl as any)(studioRuntime, ...args)
-      const getCameraView = (...args: any[]): any => (getCameraViewImpl as any)(studioRuntime, ...args)
-      const getCameraTopRotation = (...args: any[]): any => (getCameraTopRotationImpl as any)(studioRuntime, ...args)
-      const buildCameraUpVector = (...args: any[]): any => (buildCameraUpVectorImpl as any)(studioRuntime, ...args)
-      const getCameraFocalLength = (...args: any[]): any => (getCameraFocalLengthImpl as any)(studioRuntime, ...args)
-      const collectActiveLightEntries = (...args: any[]): any =>
-        (collectActiveLightEntriesImpl as any)(studioRuntime, ...args)
-      const assessRenderBudget = (...args: any[]): any => (assessRenderBudgetImpl as any)(studioRuntime, ...args)
-      const canRenderScene = (...args: any[]): any => (canRenderSceneImpl as any)(studioRuntime, ...args)
-      const areLightsEnabled = (...args: any[]): any => (areLightsEnabledImpl as any)(studioRuntime, ...args)
-      const applyAdaptiveQuality = (...args: any[]): any => (applyAdaptiveQualityImpl as any)(studioRuntime, ...args)
-      const resetFrameSamples = (...args: any[]): any => (resetFrameSamplesImpl as any)(studioRuntime, ...args)
-      const recordFrameTime = (...args: any[]): any => (recordFrameTimeImpl as any)(studioRuntime, ...args)
-      const getPreviewSyncMode = (...args: any[]): any => (getPreviewSyncModeImpl as any)(studioRuntime, ...args)
-      const refreshPreviewSync = (...args: any[]): any => (refreshPreviewSyncImpl as any)(studioRuntime, ...args)
-      const syncCameraModeControls = (...args: any[]): any =>
-        (syncCameraModeControlsImpl as any)(studioRuntime, ...args)
-      const syncCameraViewControls = (...args: any[]): any =>
-        (syncCameraViewControlsImpl as any)(studioRuntime, ...args)
-      const syncCameraFocalLengthControl = (...args: any[]): any =>
-        (syncCameraFocalLengthControlImpl as any)(studioRuntime, ...args)
-      const applyCameraFocalLength = (...args: any[]): any =>
-        (applyCameraFocalLengthImpl as any)(studioRuntime, ...args)
-      const requestStudioRender = (...args: any[]): any => (requestStudioRenderImpl as any)(studioRuntime, ...args)
-      const computeRenderPixelRatio = (...args: any[]): any =>
-        (computeRenderPixelRatioImpl as any)(studioRuntime, ...args)
-      const updateRenderStatsHud = (...args: any[]): any => (updateRenderStatsHudImpl as any)(studioRuntime, ...args)
-      const pushBoundedSample = (...args: any[]): any => (pushBoundedSampleImpl as any)(studioRuntime, ...args)
-      const computeAverage = (...args: any[]): any => (computeAverageImpl as any)(studioRuntime, ...args)
-      const computePercentile = (...args: any[]): any => (computePercentileImpl as any)(studioRuntime, ...args)
-      const roundToDigits = (...args: any[]): any => (roundToDigitsImpl as any)(studioRuntime, ...args)
-      const ensureDiagnosticsHud = (...args: any[]): any => (ensureDiagnosticsHudImpl as any)(studioRuntime, ...args)
-      const beginMotionMeasurement = (...args: any[]): any =>
-        (beginMotionMeasurementImpl as any)(studioRuntime, ...args)
-      const endMotionMeasurement = (...args: any[]): any => (endMotionMeasurementImpl as any)(studioRuntime, ...args)
-      const flushGpuQueries = (...args: any[]): any => (flushGpuQueriesImpl as any)(studioRuntime, ...args)
-      const measureFloorSwitchPhase = (...args: any[]): any =>
-        (measureFloorSwitchPhaseImpl as any)(studioRuntime, ...args)
-      const recordFloorSwitchTick = (...args: any[]): any => (recordFloorSwitchTickImpl as any)(studioRuntime, ...args)
-      const recordRenderTiming = (...args: any[]): any => (recordRenderTimingImpl as any)(studioRuntime, ...args)
-      const snapshotRenderStats = (...args: any[]): any => (snapshotRenderStatsImpl as any)(studioRuntime, ...args)
-      const updateMotionStats = (...args: any[]): any => (updateMotionStatsImpl as any)(studioRuntime, ...args)
-      const renderStudioFrame = (...args: any[]): any => (renderStudioFrameImpl as any)(studioRuntime, ...args)
-      const needsMotionPresentation = (...args: any[]): any =>
-        (needsMotionPresentationImpl as any)(studioRuntime, ...args)
-      const bindFrameDriver = (...args: any[]): any => (bindFrameDriverImpl as any)(studioRuntime, ...args)
-      const setFadeOverlay = (...args: any[]): any => (setFadeOverlayImpl as any)(studioRuntime, ...args)
-      const hasPendingSceneWork = (...args: any[]): any => (hasPendingSceneWorkImpl as any)(studioRuntime, ...args)
-      const canBuildScene = (...args: any[]): any => (canBuildSceneImpl as any)(studioRuntime, ...args)
-      const drawToActiveSurface = (...args: any[]): any => (drawToActiveSurfaceImpl as any)(studioRuntime, ...args)
-      const restoreLightVisibility = (...args: any[]): any =>
-        (restoreLightVisibilityImpl as any)(studioRuntime, ...args)
-      const fadeLightsIn = (...args: any[]): any => (fadeLightsInImpl as any)(studioRuntime, ...args)
-      const findLightGroup = (...args: any[]): any => (findLightGroupImpl as any)(studioRuntime, ...args)
-      const fadeLightsOut = (...args: any[]): any => (fadeLightsOutImpl as any)(studioRuntime, ...args)
-      const transitionLightGroups = (...args: any[]): any => (transitionLightGroupsImpl as any)(studioRuntime, ...args)
-      const refreshSceneRender = (...args: any[]): any => (refreshSceneRenderImpl as any)(studioRuntime, ...args)
-      const syncLightCache = (...args: any[]): any => (syncLightCacheImpl as any)(studioRuntime, ...args)
-      const buildLightCacheMap = (...args: any[]): any => (buildLightCacheMapImpl as any)(studioRuntime, ...args)
-      const ensureLightCache = (...args: any[]): any => (ensureLightCacheImpl as any)(studioRuntime, ...args)
-      const updateLightCache = (...args: any[]): any => (updateLightCacheImpl as any)(studioRuntime, ...args)
-      const showLightCacheFor = (...args: any[]): any => (showLightCacheForImpl as any)(studioRuntime, ...args)
-      const collectActiveLightGroupKeys = (...args: any[]): any =>
-        (collectActiveLightGroupKeysImpl as any)(studioRuntime, ...args)
-      const showCachedLights = (...args: any[]): any => (showCachedLightsImpl as any)(studioRuntime, ...args)
-      const captureLightSnapshot = (...args: any[]): any => (captureLightSnapshotImpl as any)(studioRuntime, ...args)
-      const restorePreviewAfterFade = (...args: any[]): any =>
-        (restorePreviewAfterFadeImpl as any)(studioRuntime, ...args)
-      const awaitNextFramePair = (...args: any[]): any => (awaitNextFramePairImpl as any)(studioRuntime, ...args)
-      const captureFramePixels = (...args: any[]): any => (captureFramePixelsImpl as any)(studioRuntime, ...args)
-      const rerenderScene = (...args: any[]): any => (rerenderSceneImpl as any)(studioRuntime, ...args)
-      const ensureRenderReady = (...args: any[]): any => (ensureRenderReadyImpl as any)(studioRuntime, ...args)
-      const waitForIdleFrame = (...args: any[]): any => (waitForIdleFrameImpl as any)(studioRuntime, ...args)
-      const scheduleStudioRender = (...args: any[]): any => (scheduleStudioRenderImpl as any)(studioRuntime, ...args)
-      const discardLightingEdit = (...args: any[]): any => (discardLightingEditImpl as any)(studioRuntime, ...args)
-      const resetPlanInteraction = (...args: any[]): any => (resetPlanInteractionImpl as any)(studioRuntime, ...args)
-      const endStudioGesture = (...args: any[]): any => (endStudioGestureImpl as any)(studioRuntime, ...args)
-      const disposeShadowAtlas = (...args: any[]): any => (disposeShadowAtlasImpl as any)(studioRuntime, ...args)
-      const prepareShadowAtlas = (...args: any[]): any => (prepareShadowAtlasImpl as any)(studioRuntime, ...args)
-      const isEffectCacheReady = (...args: any[]): any => (isEffectCacheReadyImpl as any)(studioRuntime, ...args)
-      const setShadowFreeze = (...args: any[]): any => (setShadowFreezeImpl as any)(studioRuntime, ...args)
-      const updateShadowState = (...args: any[]): any => (updateShadowStateImpl as any)(studioRuntime, ...args)
-      const handleOrbitStart = (...args: any[]): any => (handleOrbitStartImpl as any)(studioRuntime, ...args)
-      const handleOrbitChange = (...args: any[]): any => (handleOrbitChangeImpl as any)(studioRuntime, ...args)
-      const handleOrbitEnd = (...args: any[]): any => (handleOrbitEndImpl as any)(studioRuntime, ...args)
-      const refreshFloorControls = (...args: any[]): any => (refreshFloorControlsImpl as any)(studioRuntime, ...args)
-      const captureCameraView = (...args: any[]): any => (captureCameraViewImpl as any)(studioRuntime, ...args)
-      const storeFixedCameraView = (...args: any[]): any => (storeFixedCameraViewImpl as any)(studioRuntime, ...args)
-      const createOrbitControls = (...args: any[]): any => (createOrbitControlsImpl as any)(studioRuntime, ...args)
-      const updateCameraPlanes = (...args: any[]): any => (updateCameraPlanesImpl as any)(studioRuntime, ...args)
-      const computeVisibleHeight = (...args: any[]): any => (computeVisibleHeightImpl as any)(studioRuntime, ...args)
-      const adjustFrameSize = (...args: any[]): any => (adjustFrameSizeImpl as any)(studioRuntime, ...args)
-      const computeFrameSize = (...args: any[]): any => (computeFrameSizeImpl as any)(studioRuntime, ...args)
-      const resolveFrameSize = (...args: any[]): any => (resolveFrameSizeImpl as any)(studioRuntime, ...args)
-      const saveCameraView = (...args: any[]): any => (saveCameraViewImpl as any)(studioRuntime, ...args)
-      const applyCameraSnapshot = (...args: any[]): any => (applyCameraSnapshotImpl as any)(studioRuntime, ...args)
-      const setCameraView = (...args: any[]): any => (setCameraViewImpl as any)(studioRuntime, ...args)
-      const setCameraMode = (...args: any[]): any => (setCameraModeImpl as any)(studioRuntime, ...args)
-      const applyOrthoFrame = (...args: any[]): any => (applyOrthoFrameImpl as any)(studioRuntime, ...args)
-      const resizeStudioRenderer = (...args: any[]): any => (resizeStudioRendererImpl as any)(studioRuntime, ...args)
-      const captureOverviewCamera = (...args: any[]): any => (captureOverviewCameraImpl as any)(studioRuntime, ...args)
-      const applyCameraState = (...args: any[]): any => (applyCameraStateImpl as any)(studioRuntime, ...args)
-      const stateViewportAspectGetCanvasSize = (...args: any[]): any =>
-        (stateViewportAspectGetCanvasSizeImpl as any)(studioRuntime, ...args)
-      const refreshCanvasSizeUi = (...args: any[]): any => (refreshCanvasSizeUiImpl as any)(studioRuntime, ...args)
-      const resolvePixelRatio = (...args: any[]): any => (resolvePixelRatioImpl as any)(studioRuntime, ...args)
-      const resizeRenderCanvas = (...args: any[]): any => (resizeRenderCanvasImpl as any)(studioRuntime, ...args)
-      const syncCanvasSizeInputs = (...args: any[]): any => (syncCanvasSizeInputsImpl as any)(studioRuntime, ...args)
-      const handleCanvasSizeInput = (...args: any[]): any => (handleCanvasSizeInputImpl as any)(studioRuntime, ...args)
-      const openExportDialog = (...args: any[]): any => (openExportDialogImpl as any)(studioRuntime, ...args)
-      const renderExportPresetSlots = (...args: any[]): any =>
-        (renderExportPresetSlotsImpl as any)(studioRuntime, ...args)
-      const buildExportPreset = (...args: any[]): any => (buildExportPresetImpl as any)(studioRuntime, ...args)
-      const importCameraPreset = (...args: any[]): any => (importCameraPresetImpl as any)(studioRuntime, ...args)
-      const applyExportPreset = (...args: any[]): any => (applyExportPresetImpl as any)(studioRuntime, ...args)
-      const selectExportPresetSlot = (...args: any[]): any =>
-        (selectExportPresetSlotImpl as any)(studioRuntime, ...args)
-      const saveExportPreset = (...args: any[]): any => (saveExportPresetImpl as any)(studioRuntime, ...args)
-      const syncExportControls = (...args: any[]): any => (syncExportControlsImpl as any)(studioRuntime, ...args)
-      const formatPresetLabel = (...args: any[]): any => (formatPresetLabelImpl as any)(studioRuntime, ...args)
-      const makeUniquePresetName = (...args: any[]): any => (makeUniquePresetNameImpl as any)(studioRuntime, ...args)
-      const saveAsNewPreset = (...args: any[]): any => (saveAsNewPresetImpl as any)(studioRuntime, ...args)
-      const closePresetRenameDialog = (...args: any[]): any =>
-        (closePresetRenameDialogImpl as any)(studioRuntime, ...args)
-      const openPresetRenameDialog = (...args: any[]): any =>
-        (openPresetRenameDialogImpl as any)(studioRuntime, ...args)
-      const openPresetDeleteDialog = (...args: any[]): any =>
-        (openPresetDeleteDialogImpl as any)(studioRuntime, ...args)
-      const ensureSceneRendered = (...args: any[]): any => (ensureSceneRenderedImpl as any)(studioRuntime, ...args)
-      const prepareFreeCameraCapture = (...args: any[]): any =>
-        (prepareFreeCameraCaptureImpl as any)(studioRuntime, ...args)
-      const selectPreviewFloor = (...args: any[]): any => (selectPreviewFloorImpl as any)(studioRuntime, ...args)
-      const collectSelectedExportFiles = (...args: any[]): any =>
-        (collectSelectedExportFilesImpl as any)(studioRuntime, ...args)
-      const restorePreviewAfterExport = (...args: any[]): any =>
-        (restorePreviewAfterExportImpl as any)(studioRuntime, ...args)
-      const setExportBusy = (...args: any[]): any => (setExportBusyImpl as any)(studioRuntime, ...args)
-      const prepareExportRender = (...args: any[]): any => (prepareExportRenderImpl as any)(studioRuntime, ...args)
-      const canvasToBlob = (...args: any[]): any => (canvasToBlobImpl as any)(studioRuntime, ...args)
-      const renderExportImage = (...args: any[]): any => (renderExportImageImpl as any)(studioRuntime, ...args)
-      const renderLightDeltaLayer = (...args: any[]): any => (renderLightDeltaLayerImpl as any)(studioRuntime, ...args)
-      const renderLightShadowLayer = (...args: any[]): any =>
-        (renderLightShadowLayerImpl as any)(studioRuntime, ...args)
-      const renderBackgroundLayer = (...args: any[]): any => (renderBackgroundLayerImpl as any)(studioRuntime, ...args)
-      const makeUniqueFileName = (...args: any[]): any => (makeUniqueFileNameImpl as any)(studioRuntime, ...args)
-      const buildExportCamera = (...args: any[]): any => (buildExportCameraImpl as any)(studioRuntime, ...args)
-      const buildLightExportEntry = (...args: any[]): any => (buildLightExportEntryImpl as any)(studioRuntime, ...args)
-      const projectItemAnchor = (...args: any[]): any => (projectItemAnchorImpl as any)(studioRuntime, ...args)
-      const projectLightGroupAnchor = (...args: any[]): any =>
-        (projectLightGroupAnchorImpl as any)(studioRuntime, ...args)
-      const blobToBytes = (...args: any[]): any => (blobToBytesImpl as any)(studioRuntime, ...args)
-      const applyExportVisibility = (...args: any[]): any => (applyExportVisibilityImpl as any)(studioRuntime, ...args)
-      const setExportRoleVisibility = (...args: any[]): any =>
-        (setExportRoleVisibilityImpl as any)(studioRuntime, ...args)
-      const resolveOverwriteChoice = (...args: any[]): any =>
-        (resolveOverwriteChoiceImpl as any)(studioRuntime, ...args)
-      const showConflictDialog = (...args: any[]): any => (showConflictDialogImpl as any)(studioRuntime, ...args)
-      const beginExportFlow = (...args: any[]): any => (beginExportFlowImpl as any)(studioRuntime, ...args)
-      const reportExportFailure = (...args: any[]): any => (reportExportFailureImpl as any)(studioRuntime, ...args)
-      const showExportResult = (...args: any[]): any => (showExportResultImpl as any)(studioRuntime, ...args)
-      const disposeObjectTree = (...args: any[]): any => (disposeObjectTreeImpl as any)(studioRuntime, ...args)
-      const disposeFloorScene = (...args: any[]): any => (disposeFloorSceneImpl as any)(studioRuntime, ...args)
-      const createOutlinePath = (...args: any[]): any => (createOutlinePathImpl as any)(studioRuntime, ...args)
-      const buildShapesWithHoles = (...args: any[]): any => (buildShapesWithHolesImpl as any)(studioRuntime, ...args)
-      const createWallSideMaterial = (...args: any[]): any =>
-        (createWallSideMaterialImpl as any)(studioRuntime, ...args)
-      const createWallTopMaterial = (...args: any[]): any => (createWallTopMaterialImpl as any)(studioRuntime, ...args)
-      const expandPolygonOutward = (...args: any[]): any => (expandPolygonOutwardImpl as any)(studioRuntime, ...args)
-      const buildInteriorScene = (...args: any[]): any => (buildInteriorSceneImpl as any)(studioRuntime, ...args)
-      const buildItemModel = (...args: any[]): any => (buildItemModelImpl as any)(studioRuntime, ...args)
-      const drawDoor = (...args: any[]): any => (drawDoorImpl as any)(studioRuntime, ...args)
-      const drawCourtyardArea = (...args: any[]): any => (drawCourtyardAreaImpl as any)(studioRuntime, ...args)
-      const renderExportLayers = (...args: any[]): any => (renderExportLayersImpl as any)(studioRuntime, ...args)
-      const addArchitectureMesh = (...args: any[]): any => (addArchitectureMeshImpl as any)(studioRuntime, ...args)
-      const addWindowFrames = (...args: any[]): any => (addWindowFramesImpl as any)(studioRuntime, ...args)
-      const buildRugGeometry = (...args: any[]): any => (buildRugGeometryImpl as any)(studioRuntime, ...args)
-      const createRugMaterial = (...args: any[]): any => (createRugMaterialImpl as any)(studioRuntime, ...args)
-      const addRugMeshes = (...args: any[]): any => (addRugMeshesImpl as any)(studioRuntime, ...args)
-      const mergeMeshesByType = (...args: any[]): any => (mergeMeshesByTypeImpl as any)(studioRuntime, ...args)
-      const configureLightSourcePreview = (...args: any[]): any =>
-        (configureLightSourcePreviewImpl as any)(studioRuntime, ...args)
-      const addStripLightPreview = (...args: any[]): any => (addStripLightPreviewImpl as any)(studioRuntime, ...args)
-      const applyAccentEmissive = (...args: any[]): any => (applyAccentEmissiveImpl as any)(studioRuntime, ...args)
-      const planLabelAccentColor = (...args: any[]): any => (planLabelAccentColorImpl as any)(studioRuntime, ...args)
-      const createPlanLabel = (...args: any[]): any => (createPlanLabelImpl as any)(studioRuntime, ...args)
-      const collectLightSourceSpecs = (...args: any[]): any =>
-        (collectLightSourceSpecsImpl as any)(studioRuntime, ...args)
-      const countMaterialTextures = (...args: any[]): any => (countMaterialTexturesImpl as any)(studioRuntime, ...args)
-      const findMaxMaterialTextures = (...args: any[]): any =>
-        (findMaxMaterialTexturesImpl as any)(studioRuntime, ...args)
-      const getMaxTextureUnits = (...args: any[]): any => (getMaxTextureUnitsImpl as any)(studioRuntime, ...args)
-      const collectShadowCandidates = (...args: any[]): any =>
-        (collectShadowCandidatesImpl as any)(studioRuntime, ...args)
-      const setupSceneShadows = (...args: any[]): any => (setupSceneShadowsImpl as any)(studioRuntime, ...args)
-      const batchSharedMeshes = (...args: any[]): any => (batchSharedMeshesImpl as any)(studioRuntime, ...args)
-      const mergeStaticItemMeshes = (...args: any[]): any => (mergeStaticItemMeshesImpl as any)(studioRuntime, ...args)
-      const collectSharedMaterials = (...args: any[]): any =>
-        (collectSharedMaterialsImpl as any)(studioRuntime, ...args)
-      const updateExternalModelDataset = (...args: any[]): any =>
-        (updateExternalModelDatasetImpl as any)(studioRuntime, ...args)
-      const planLightPrecompileBatches = (...args: any[]): any =>
-        (planLightPrecompileBatchesImpl as any)(studioRuntime, ...args)
-      const shouldSuspendSceneWork = (...args: any[]): any =>
-        (shouldSuspendSceneWorkImpl as any)(studioRuntime, ...args)
-      const shouldDeferSceneWork = (...args: any[]): any => (shouldDeferSceneWorkImpl as any)(studioRuntime, ...args)
-      const scheduleLightPrecompile = (...args: any[]): any =>
-        (scheduleLightPrecompileImpl as any)(studioRuntime, ...args)
-      const scheduleExternalPrecompile = (...args: any[]): any =>
-        (scheduleExternalPrecompileImpl as any)(studioRuntime, ...args)
-      const requestSceneRebuild = (...args: any[]): any => (requestSceneRebuildImpl as any)(studioRuntime, ...args)
-      const getSceneContentBounds = (...args: any[]): any => (getSceneContentBoundsImpl as any)(studioRuntime, ...args)
-      const computeCourtyardBounds = (...args: any[]): any =>
-        (computeCourtyardBoundsImpl as any)(studioRuntime, ...args)
-      const createFloorMaterial = (...args: any[]): any => (createFloorMaterialImpl as any)(studioRuntime, ...args)
-      const buildCourtyardFoundation = (...args: any[]): any =>
-        (buildCourtyardFoundationImpl as any)(studioRuntime, ...args)
-      const buildGroundShadow = (...args: any[]): any => (buildGroundShadowImpl as any)(studioRuntime, ...args)
-      const getPreviewFloorMode = (...args: any[]): any => (getPreviewFloorModeImpl as any)(studioRuntime, ...args)
-      const updateFloorPreviewButtons = (...args: any[]): any =>
-        (updateFloorPreviewButtonsImpl as any)(studioRuntime, ...args)
-      const setPreviewFloor = (...args: any[]): any => (setPreviewFloorImpl as any)(studioRuntime, ...args)
-      const rebuildFloorLayers = (...args: any[]): any => (rebuildFloorLayersImpl as any)(studioRuntime, ...args)
-      const waitForSceneRevision = (...args: any[]): any => (waitForSceneRevisionImpl as any)(studioRuntime, ...args)
-      const waitForSceneReady = (...args: any[]): any => (waitForSceneReadyImpl as any)(studioRuntime, ...args)
-      const buildFloorsAsync = (...args: any[]): any => (buildFloorsAsyncImpl as any)(studioRuntime, ...args)
-      const syncFloorGroups = (...args: any[]): any => (syncFloorGroupsImpl as any)(studioRuntime, ...args)
-      const createFloorWorldMapper = (...args: any[]): any =>
-        (createFloorWorldMapperImpl as any)(studioRuntime, ...args)
-      const previewTransformContext = (...args: any[]): any =>
-        (previewTransformContextImpl as any)(studioRuntime, ...args)
-      const capturePreviewTransforms = (...args: any[]): any =>
-        (capturePreviewTransformsImpl as any)(studioRuntime, ...args)
-      const applyPreviewTransforms = (...args: any[]): any =>
-        (applyPreviewTransformsImpl as any)(studioRuntime, ...args)
-      const buildSceneLayers = (...args: any[]): any => (buildSceneLayersImpl as any)(studioRuntime, ...args)
-      const buildLayerGroup = (...args: any[]): any => (buildLayerGroupImpl as any)(studioRuntime, ...args)
-      const buildArchitectureLayer = (...args: any[]): any =>
-        (buildArchitectureLayerImpl as any)(studioRuntime, ...args)
-      const buildItemsLayer = (...args: any[]): any => (buildItemsLayerImpl as any)(studioRuntime, ...args)
-      const buildLightsLayer = (...args: any[]): any => (buildLightsLayerImpl as any)(studioRuntime, ...args)
-      const buildFloorAtIndex = (...args: any[]): any => (buildFloorAtIndexImpl as any)(studioRuntime, ...args)
-      const buildLayerForFloor = (...args: any[]): any => (buildLayerForFloorImpl as any)(studioRuntime, ...args)
-      const isDescendantOfRoot = (...args: any[]): any => (isDescendantOfRootImpl as any)(studioRuntime, ...args)
-      const computeSceneBounds = (...args: any[]): any => (computeSceneBoundsImpl as any)(studioRuntime, ...args)
-      const computeSceneExtent = (...args: any[]): any => (computeSceneExtentImpl as any)(studioRuntime, ...args)
-      const updateCameraView = (...args: any[]): any => (updateCameraViewImpl as any)(studioRuntime, ...args)
-      const axisLockedDistance = (...args: any[]): any => (axisLockedDistanceImpl as any)(studioRuntime, ...args)
-      const formatMeasurement = (...args: any[]): any => (formatMeasurementImpl as any)(studioRuntime, ...args)
-      const updateSnapIndicator = (...args: any[]): any => (updateSnapIndicatorImpl as any)(studioRuntime, ...args)
-      const toggleSnapSetting = (...args: any[]): any => (toggleSnapSettingImpl as any)(studioRuntime, ...args)
-      const schedulePointerMove = (...args: any[]): any => (schedulePointerMoveImpl as any)(studioRuntime, ...args)
-      const handlePointerMove = (...args: any[]): any => (handlePointerMoveImpl as any)(studioRuntime, ...args)
-      const cancelPointerDrag = (...args: any[]): any => (cancelPointerDragImpl as any)(studioRuntime, ...args)
-      const scheduleDragUpdate = (...args: any[]): any => (scheduleDragUpdateImpl as any)(studioRuntime, ...args)
-      const handleCanvasWheel = (...args: any[]): any => (handleCanvasWheelImpl as any)(studioRuntime, ...args)
-      const finishPointerDrag = (...args: any[]): any => (finishPointerDragImpl as any)(studioRuntime, ...args)
-      const handlePointerRelease = (...args: any[]): any => (handlePointerReleaseImpl as any)(studioRuntime, ...args)
-      const refreshPreviewScene = (...args: any[]): any => (refreshPreviewSceneImpl as any)(studioRuntime, ...args)
-      const resetCameraView = (...args: any[]): any => (resetCameraViewImpl as any)(studioRuntime, ...args)
-      const applyWallHeightInput = (...args: any[]): any => (applyWallHeightInputImpl as any)(studioRuntime, ...args)
-      const applyWallThicknessInput = (...args: any[]): any =>
-        (applyWallThicknessInputImpl as any)(studioRuntime, ...args)
-      const applyWallOpacityInput = (...args: any[]): any => (applyWallOpacityInputImpl as any)(studioRuntime, ...args)
-      const scheduleWallApply = (...args: any[]): any => (scheduleWallApplyImpl as any)(studioRuntime, ...args)
-      const commitWallHeight = (...args: any[]): any => (commitWallHeightImpl as any)(studioRuntime, ...args)
-      const commitWallThickness = (...args: any[]): any => (commitWallThicknessImpl as any)(studioRuntime, ...args)
-      const commitWallOpacity = (...args: any[]): any => (commitWallOpacityImpl as any)(studioRuntime, ...args)
-      const filterAssetList = (...args: any[]): any => (filterAssetListImpl as any)(studioRuntime, ...args)
-      const setAssetCategory = (...args: any[]): any => (setAssetCategoryImpl as any)(studioRuntime, ...args)
-      const closeOpenPopovers = (...args: any[]): any => (closeOpenPopoversImpl as any)(studioRuntime, ...args)
-      const applyLightGroupRename = (...args: any[]): any => (applyLightGroupRenameImpl as any)(studioRuntime, ...args)
-      const createLightGroup = (...args: any[]): any => (createLightGroupImpl as any)(studioRuntime, ...args)
-      const collectLightTargetInputs = (...args: any[]): any =>
-        (collectLightTargetInputsImpl as any)(studioRuntime, ...args)
-      const syncLightTargetGroups = (...args: any[]): any => (syncLightTargetGroupsImpl as any)(studioRuntime, ...args)
-      const buildLightGroupList = (...args: any[]): any => (buildLightGroupListImpl as any)(studioRuntime, ...args)
-      const postBridgeState = (...args: any[]): any => (postBridgeStateImpl as any)(studioRuntime, ...args)
-      const postBridgeFloors = (...args: any[]): any => (postBridgeFloorsImpl as any)(studioRuntime, ...args)
-      const waitForStageReady = (...args: any[]): any => (waitForStageReadyImpl as any)(studioRuntime, ...args)
-      const jumpWorkflowStep = (...args: any[]): any => (jumpWorkflowStepImpl as any)(studioRuntime, ...args)
-
       const appCtx = createStudioAppContext()
 
       // 路由 fade 过渡期间编辑器与户型页会短暂共存；必须限定在本页根节点内查询，否则 #inspector-empty / #backup-open 等撞 id 会拿到对方 DOM（例如编辑器空态没有 <strong>）。
@@ -4254,6 +3953,7 @@ export function bootStudio(): void {
       })
       /** 引导序列的外部状态（见 `boot/studio-boot`）：入口判定 / 取数 / 渲染器与舞台挂载 / 状态提示 / 嵌入契约。 */
       const studioBootDeps = () => ({
+        signal: bootAbortController.signal,
         isStudioEntry,
         isEmbeddedStage,
         isAutoDiagramEmbed,
@@ -5738,7 +5438,7 @@ export function bootStudio(): void {
         }
       }
 
-      startupStudio(studioBootDeps())
+      void startupStudio(studioBootDeps())
 
       registerStudioCommandHandler((command) => {
         switch (command.type) {
@@ -5912,12 +5612,15 @@ export function bootStudio(): void {
     })
   } catch (error) {
     // 引导中途抛错时 ``disposeActiveStudio`` 还没登记，若不在此收尾，本次已登记的全局监听/定时器/观察器将永久泄漏，且 facade 停留在半初始化状态。
+    bootAbortController.abort()
     scope.dispose()
     resetStudioFacade()
     throw error
   }
 
   const disposeActiveStudio = async () => {
+    // 立即中止进行中的启动流程，不要让落盘等待期间继续挂载舞台 / 打开导出面板。
+    bootAbortController.abort()
     try {
       // SPA teardown 前置：可等待地落盘一次（不丢未保存改动）；失败不阻塞回收。
       await takeStudioFlush()?.()
@@ -5935,13 +5638,20 @@ export function bootStudio(): void {
       }
     }
   }
-  registerStudioInstance({ dispose: disposeActiveStudio, flush: flushBeforeTeardownRef })
+  registerStudioInstance({
+    dispose: disposeActiveStudio,
+    flush: flushBeforeTeardownRef,
+    abort: () => bootAbortController.abort(),
+  })
 }
 
 /** 回收户型图绘制（`/3d-studio`、`/stage`）：释放渲染器、观察者与引导期登记的全局副作用。 */
 export async function teardownStudio(): Promise<void> {
+  const abort = takeStudioAbort()
   const dispose = takeStudioDispose()
   const flushBeforeTeardown = takeStudioFlush()
+  // 先中止启动流程再等待落盘，避免启动序列在 teardown 等待期间继续执行后续阶段。
+  abort?.()
   clearStudioInstance()
   await flushBeforeTeardown?.()
   await dispose?.()

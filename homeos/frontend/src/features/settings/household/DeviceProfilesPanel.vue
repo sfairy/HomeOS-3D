@@ -237,6 +237,7 @@
 </template>
 
 <script setup>
+import './household-style-loader'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Filter, Plus, RefreshCw, Search, SlidersHorizontal, Wand2 } from '@lucide/vue'
@@ -246,7 +247,7 @@ import CardIntro from '@/features/settings/shell/CardIntro.vue'
 import VEmptyState from '@/kernel/ui/primitives/VEmptyState.vue'
 import DeviceProfilesAuditCard from './DeviceProfilesAuditCard.vue'
 import DeviceProfilesDefaultsCard from './DeviceProfilesDefaultsCard.vue'
-import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
+import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
 import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { countOfflineDevices } from '@/domain/entity/device-group-model'

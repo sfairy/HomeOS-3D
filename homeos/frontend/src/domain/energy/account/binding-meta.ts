@@ -1,11 +1,11 @@
 /** 生活账户绑定元数据 */
-import { ACCOUNT_BINDING_SOURCE_LABELS } from '@homeos/shared'
+import { ACCOUNT_BINDING_SOURCE_LABELS } from '@homeos/shared/setup'
 import { ENERGY_CONVENTION_PREFIX } from '@/domain/energy/fields'
 
 export {
   ACCOUNT_BINDING_SOURCE_LABELS,
   collectFooterAccountSources,
-} from '@homeos/shared'
+} from '@homeos/shared/setup'
 
 /**
  * 生活账户子 Tab（公用事业 + 运营商）

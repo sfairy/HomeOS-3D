@@ -1,5 +1,5 @@
 /** 家庭模式预设动作元数据工具。 */
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 
 /** 从家庭模式预设动作提取展示用标签（含 notify / security） */
 export function collectPresetActionTags(preset: {

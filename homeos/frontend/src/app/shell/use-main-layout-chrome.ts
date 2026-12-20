@@ -21,7 +21,7 @@ import {
 import { buildMainLayoutNavMenu, capBarItemsForViewport, mainLayoutIconMap } from '@/kernel/ui/main-layout-nav'
 import { hapticAlert } from '@/kernel/ui/haptics'
 import { readSettingsLockStatus } from '@/kernel/settings-lock'
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 import { useLicenseFeatureAccess } from '@/domain/license/license'
 import { useExclusiveDropdown } from '@/kernel/ui/popup/use-exclusive-dropdown'
 import { useCanvasMetrics } from '@/kernel/ui/use-canvas-metrics'

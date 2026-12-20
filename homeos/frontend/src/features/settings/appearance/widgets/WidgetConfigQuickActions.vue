@@ -2,7 +2,7 @@
 <script setup>
 import { Zap } from '@lucide/vue'
 import { inject } from 'vue'
-import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'
+import EntityInput from '@/features/entity/entity-input/EntityInput.vue'
 import WidgetConfigShell from './WidgetConfigShell.vue'
 import WidgetConfigFooter from './WidgetConfigFooter.vue'
 import { WIDGET_PANEL_CONFIG_KEY } from '@/features/settings/appearance/use-layout'

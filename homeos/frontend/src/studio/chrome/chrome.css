@@ -258,10 +258,6 @@ html.editor-viewport-fit body {
   flex: none;
   align-items: center;
   gap: var(--wk-space-1);
-  padding: 2px;
-  border: var(--wk-hairline-width, 1px) solid var(--wk-line);
-  border-radius: var(--wk-radius-button);
-  background: var(--wk-surface);
 }
 
 .sc-zoom-bar__label {

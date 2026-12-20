@@ -17,7 +17,7 @@ import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { logger } from '@/kernel/core/logger'
 import type { HaEntityState } from '@/kernel/entity'
 import { notifyError } from '@/kernel/ui/toast'
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 import { computed, ref, type Ref, watch } from 'vue'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 

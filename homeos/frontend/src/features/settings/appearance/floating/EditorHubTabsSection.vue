@@ -3,7 +3,7 @@
 import { computed } from 'vue'
 import { Settings2 } from '@lucide/vue'
 import HubTabsConfigField from '../widgets/HubTabsConfigField.vue'
-import EntityMultiSelect from '@/domain/entity/entity-multi-select/EntityMultiSelect.vue'
+import EntityMultiSelect from '@/features/entity/entity-multi-select/EntityMultiSelect.vue'
 import { hubTabOptions } from '@/features/settings/appearance/use-layout-floating'
 import { useDraftObjectField } from '@/features/settings/shared/hub'
 import { joinCommaEntityIds, parseCommaEntityIds } from '@/domain/entity/comma-entity-ids'

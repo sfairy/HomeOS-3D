@@ -1,5 +1,5 @@
 /** 家居模式编辑动作与状态聚合。 */
-import { getEntityLeaf } from '@homeos/shared'
+import { getEntityLeaf } from '@homeos/shared/entity'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { domainIndexToArray } from '@/domain/entity/derived'
 import { resolveHomeModeTabEmoji } from '@/kernel/settings'

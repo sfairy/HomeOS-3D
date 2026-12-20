@@ -14,6 +14,7 @@ const {
   open,
   showAwayButton,
   showHomeMode,
+  singleActiveMode,
   menuPlacement,
   menuStyle,
   menuTeleportTarget,
@@ -24,6 +25,7 @@ const {
   activeMode,
   primaryActiveMode,
   activeModeIds,
+  activeSettleHints,
   loading,
   acting,
   activeLoadError,
@@ -58,7 +60,7 @@ function registerMenuRef(el) {
 <template>
   <div ref="rootRef" class="home-mode-switcher">
     <span
-      v-if="modeContext.calendarAway"
+      v-if="showAwayButton && modeContext.calendarAway"
       class="home-mode-switcher__away"
       :title="'日历标记外出中'"
     >
@@ -99,6 +101,8 @@ function registerMenuRef(el) {
       :overlay-modes="overlayModes"
       :active-mode="primaryActiveMode"
       :active-mode-ids="activeModeIds"
+      :active-settle-hints="activeSettleHints"
+      :single-active-mode="singleActiveMode"
       :mode-context="modeContext"
       :acting="acting"
       :state-error="activeLoadError"

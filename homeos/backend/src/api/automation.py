@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict
 
 from .router import NestRouter
 from ..dependencies import license_feature
-from ..domains.agent.runtime.agent_actor import AgentActor
+from ..domains.contracts.agent_actor import AgentActor
 from ..domains.license import features as feature_codes
 from ..platform.core.http.errors import BusinessException, ErrorCode
 from ..platform.security.auth_context import require_user

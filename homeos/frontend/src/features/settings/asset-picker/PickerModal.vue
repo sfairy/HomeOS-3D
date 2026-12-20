@@ -56,6 +56,7 @@
 </template>
 
 <script setup lang="ts">
+import './asset-picker-style-loader'
 /** 以模态形式承载 AssetManager（拾取器模式）。 */
 import { ref, computed, defineAsyncComponent, watch } from 'vue'
 import { X, Images, MousePointer2 } from '@lucide/vue'

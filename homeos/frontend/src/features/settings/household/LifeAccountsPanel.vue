@@ -65,11 +65,12 @@
 </template>
 
 <script setup lang="ts">
+import './household-style-loader'
 import { RouterLink } from 'vue-router'
 import PageShell from '@/features/settings/shell/PageShell.vue'
 import PendingSaveAction from '@/features/settings/shared/PendingSaveAction.vue'
-import AccountSection from '@/features/settings/onboarding/bindings/AccountSection.vue'
-import { useSettingsLifeAccountsHub } from '@/features/settings/onboarding/bindings/index'
+import AccountSection from '@/features/onboarding/bindings/AccountSection.vue'
+import { useSettingsLifeAccountsHub } from '@/features/onboarding/bindings/index'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 
 const props = defineProps({ activeTab: { type: String, default: 'life-accounts' } })

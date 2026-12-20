@@ -7,7 +7,7 @@ import type {
   HaEntityState,
   HaEntityView,
 } from '../../kernel/entity'
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 
 /**
  * 实体派生累加器。用于全量重建与增量 patch 的可变中间状态。

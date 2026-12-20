@@ -12,7 +12,7 @@ import { loadPresenceHome as fetchPresenceHomeData } from '@/domain/presence/loa
 import { formatPresenceBadgeSummary, isPresenceConfigured } from '@/domain/presence/display'
 import { systemConfigRef } from '@/domain/layout/use-system-config'
 import { hapticAlert } from '@/kernel/ui/haptics'
-import { useActivationScopedPoll } from '@/kernel/core/use-activation-scoped-poll'
+import { usePoll } from '@/kernel/core/use-poll'
 import { logger } from '@/kernel/core/logger'
 
 const MEMBER_TONES = ['cyan', 'violet', 'emerald', 'amber', 'rose'] as const
@@ -64,21 +64,32 @@ function normalizeModeContext(data: unknown): HomeModeContext {
 }
 
 interface ActivationConflictPreview {
+  modeId?: string
   modeName?: string
   entities?: string[]
+}
+
+interface ActivationEvictionPreview {
+  modeId?: string
+  modeName?: string
+  exclusiveGroup?: string
 }
 
 interface ActivationPreview {
   conflicts?: ActivationConflictPreview[]
   securityTarget?: string | null
+  /** 激活成功后按当前 singleActiveMode / 离家规则会自动退出的模式（由后端按同一口径计算）。 */
+  evictions?: ActivationEvictionPreview[]
+  singleActiveMode?: boolean
 }
 
-/** 预览文案：点名「会覆盖哪些仍生效模式控制的设备」（无冲突返回空串）。 */
+/** 预览文案：点名「会与哪些仍生效模式控制的设备重叠」（将自动退出的模式不算冲突）。 */
 function describeActivationConflicts(preview: ActivationPreview | null): string {
-  const conflicts = preview?.conflicts || []
+  const evictedIds = new Set((preview?.evictions || []).map((item) => String(item.modeId ?? '')))
+  const conflicts = (preview?.conflicts || []).filter((item) => !evictedIds.has(String(item.modeId ?? '')))
   if (!conflicts.length) return ''
   const parts = conflicts.map((item) => `${item.modeName || '其它模式'}（${(item.entities || []).length} 台）`)
-  return `\n\n会覆盖仍在生效的 ${parts.join('、')} 控制的设备。`
+  return `\n\n与仍在生效的 ${parts.join('、')} 控制的设备有重叠，以本次激活结果为准。`
 }
 
 /** 拉取激活预览；失败不阻断激活（少一条提示好过点不动），但留日志。 */
@@ -100,6 +111,8 @@ export function useHomeModeSwitcher() {
 
   const showAwayButton = computed(() => systemConfigRef.value?.homeMode?.showAwayButton ?? true)
   const showHomeMode = computed(() => systemConfigRef.value?.homeMode?.showHomeMode ?? true)
+  /** 后台 homeMode.singleActiveMode（默认开启）：家只有一个当前状态，叠加活动除外。 */
+  const singleActiveMode = computed(() => systemConfigRef.value?.homeMode?.singleActiveMode ?? true)
 
   const {
     dropdownStyle: menuStyle,
@@ -107,11 +120,12 @@ export function useHomeModeSwitcher() {
     teleportDisabled: menuTeleportDisabled,
     placement: menuPlacement,
   } = useDropdownPosition(rootRef, open, {
-    minWidth: 140,
-    maxHeight: 280,
+    gap: 6,
+    minWidth: 264,
+    maxHeight: 480,
     chromeHeight: 0,
     minListHeight: 96,
-    minRowHeight: 40,
+    minRowHeight: 36,
     dropdownRef: menuRef,
     fitContent: true,
   })
@@ -130,6 +144,17 @@ export function useHomeModeSwitcher() {
   const activeOverlayModes = computed(() => activeModes.value.filter((m) => isOverlayMode(m)))
   /** 「退出」按钮的目标：优先家庭状态，只有一个叠加活动时才退它。 */
   const primaryActiveMode = computed(() => activeBaseModes.value[0] ?? activeModes.value[0] ?? null)
+  /** 生效中的过渡模式（settleMinutes > 0）：按后端 auto_settle 语义提示自动回落，不改写设备。 */
+  const activeSettleHints = computed(() =>
+    activeModes.value
+      .map((m) => ({
+        id: String(m.id),
+        name: m.name || '当前模式',
+        minutes: Math.max(0, Math.round(Number(m.settleMinutes) || 0)),
+        overlay: isOverlayMode(m),
+      }))
+      .filter((m) => m.minutes > 0),
+  )
   const baseModes = computed(() => modes.value.filter((m) => !isOverlayMode(m)))
   const overlayModes = computed(() => modes.value.filter((m) => isOverlayMode(m)))
 
@@ -147,7 +172,7 @@ export function useHomeModeSwitcher() {
     const names = activeLabels.value
     return names.length > 1 ? names.join(' · ') : ''
   })
-  const modeIcon = computed(() => resolveHomeModeIcon(activeMode.value?.icon, Home))
+  const modeIcon = computed(() => resolveHomeModeIcon(primaryActiveMode.value?.icon, Home))
   const presenceHome = ref<Record<string, unknown> | null>(null)
   const modeContext = ref<HomeModeContext>(normalizeModeContext(null))
 
@@ -250,12 +275,28 @@ export function useHomeModeSwitcher() {
     return `「${modeName}」仍有设备未恢复。仍要强制退出吗？快照会保留，可稍后手动恢复。`
   }
 
-  /** 「激活」确认文案：说清已在生效的模式与设备冲突的裁决口径。 */
-  function buildActivationConfirmText(modeName: string, others: Array<{ name?: string }>): string {
-    const coexist = others.length
-      ? `\n\n当前还生效：${remainingNames(others)}。两个模式改到同一台设备时，以后激活的为准。`
+  /** 「激活」确认文案：按后端预览点名将自动退出的模式，以及仍保持生效的其它模式。 */
+  function buildActivationConfirmText(
+    modeName: string,
+    others: Array<{ id?: string | number; name?: string }>,
+    preview: ActivationPreview | null,
+  ): string {
+    const evictions = preview?.evictions || []
+    const evictedIds = new Set(evictions.map((item) => String(item.modeId ?? '')))
+    const evictedNames = evictions.map((item) => item.modeName).filter((name): name is string => !!name)
+    const evictedLine = evictedNames.length
+      ? `\n\n激活成功后，以下模式将自动退出并尝试按快照还原其设备：${evictedNames.join('、')}。`
       : ''
-    return `确定激活「${modeName}」？将按该模式动作联动设备，并保留激活前快照以便退出时还原。${coexist}`
+    const remaining = others.filter((m) => !evictedIds.has(String(m.id ?? '')))
+    const coexist = remaining.length
+      ? `\n\n仍保持生效：${remainingNames(remaining)}。若改到同一台设备，以后激活的为准。`
+      : ''
+    // 预览接口失败时按设置兜底说明单选语义，不让用户误以为会并存。
+    const singleNote =
+      !preview && singleActiveMode.value
+        ? '\n\n当前开启了「同一时间只生效一个家庭状态」，激活后其它家庭状态会自动退出。'
+        : ''
+    return `确定激活「${modeName}」？将按该模式动作联动设备，并保留激活前快照以便退出时还原。${evictedLine}${singleNote}${coexist}`
   }
 
   /** 条件不满足是**正常的跳过**（后端 success=true），但必须告诉用户为什么没执行。 */
@@ -296,7 +337,7 @@ export function useHomeModeSwitcher() {
       return
     }
     const preview = activeModes.value.length ? await loadActivationPreview(targetId) : null
-    const text = buildActivationConfirmText(modeName, activeModes.value) + describeActivationConflicts(preview)
+    const text = buildActivationConfirmText(modeName, activeModes.value, preview) + describeActivationConflicts(preview)
     const ok = await useChromeStore().confirm(text, '激活家庭模式', { type: 'danger', confirmText: '确认激活' })
     if (!ok) return
     // 确认通过后才收起菜单：取消时菜单还在，用户不用重新点开。
@@ -308,7 +349,7 @@ export function useHomeModeSwitcher() {
     const target = primaryActiveMode.value
     if (!target) return
     const name = target.name || '当前模式'
-    const ok = await useChromeStore().confirm(`确定退出「${name}」？将尝试按激活前快照还原设备状态。`, '退出家庭模式', {
+    const ok = await useChromeStore().confirm(`确定退出「${name}」？将尝试按激活前快照还原设备状态。`, '退出模式', {
       type: 'danger',
       confirmText: '确认退出',
     })
@@ -343,12 +384,12 @@ export function useHomeModeSwitcher() {
     loadModeContext()
   })
   // 在场轮询绑定「路由活跃态」：`<KeepAlive>` 切走后停，回来重新注册。
-  useActivationScopedPoll(
-    'home-mode:presence',
+  usePoll(
     () => {
       void loadPresenceHome()
     },
     30_000,
+    { key: 'home-mode:presence' },
   )
 
   watch(
@@ -367,6 +408,7 @@ export function useHomeModeSwitcher() {
     open,
     showAwayButton,
     showHomeMode,
+    singleActiveMode,
     menuPlacement,
     menuStyle,
     menuTeleportTarget,
@@ -380,6 +422,7 @@ export function useHomeModeSwitcher() {
     primaryActiveMode,
     activeModes,
     activeModeIds,
+    activeSettleHints,
     activeLabels,
     activeLabelTitle,
     loading,

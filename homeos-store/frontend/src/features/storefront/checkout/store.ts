@@ -2,7 +2,6 @@
 
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import QRCode from "qrcode";
 import { api } from "@store/shared/api/http";
 import { errorMessage, type StoreOrder } from "@store/shared/store-types";
 import { formatCents } from "@store/shared/money";
@@ -78,6 +77,7 @@ export const useOrderStore = defineStore("order", () => {
   const paymentHint = ref("");
 
   let pollTimer: number | null = null;
+  let redirectTimer: number | null = null;
   let visibilityWake: (() => void) | null = null;
   let pendingTicker: VisibilityInterval | null = null;
   let countdownTickHandler: () => void = () => {};
@@ -88,6 +88,24 @@ export const useOrderStore = defineStore("order", () => {
   let pollFailures = 0;
   /** 轮询世代守卫：开始/关闭一次支付会话时换代。在途的订单查询响应会带上取号时的世代，世代不一致说明弹窗已关闭或已换单，该响应必须整体丢弃——否则会出现「用户已关闭支付弹窗，仍在途的轮询把订单写回currentOrder，并在 fulfilled 时把整页跳转到账号中心」。 */
   const pollGuard = createEpochGuard();
+  /** 待支付订单复查的世代守卫：关闭待支付弹窗后，在途复查结果不得再弹提示或改状态。 */
+  const pendingGuard = createEpochGuard();
+
+  function clearRedirectTimer() {
+    if (redirectTimer !== null) {
+      window.clearTimeout(redirectTimer);
+      redirectTimer = null;
+    }
+  }
+
+  /** 统一管理支付成功后的跳转定时器：关闭弹窗 / 卸载 / 发起新支付时取消。 */
+  function scheduleRedirect(delay = 800) {
+    clearRedirectTimer();
+    redirectTimer = window.setTimeout(() => {
+      redirectTimer = null;
+      window.location.assign("/user/dashboard/index");
+    }, delay);
+  }
 
   function stopPolling() {
     pollGuard.invalidate();
@@ -120,9 +138,7 @@ export const useOrderStore = defineStore("order", () => {
     if (markDone) statusDone.value = true;
     toast.show(label);
     void session.load(true).catch(logAndIgnore(refreshReason));
-    window.setTimeout(() => {
-      window.location.assign("/user/dashboard/index");
-    }, 800);
+    scheduleRedirect();
   }
 
   /** 下单响应直接就是终态（免费单已开通 / 人工履约 / 已关闭）时的收尾。两条都做：刷新账号数据（新激活码不在 store 里，必须重新拉）与给出与真实状态一致的提示。 */
@@ -149,6 +165,8 @@ export const useOrderStore = defineStore("order", () => {
   }
 
   async function showPayment(order: StoreOrder) {
+    // 发起新支付时取消上一单可能还排着的跳转定时器。
+    clearRedirectTimer();
     // 已经不再等付款的订单不该弹二维码：0 元 / 100% 抵扣的订单服务端**已经**履约并发卡（payload 里只有 ``payment.type = "free"``，没有 qrCode），失败单也已经关闭。
     if (order.status && order.status !== "pending") {
       settleNonPendingOrder(order);
@@ -165,6 +183,7 @@ export const useOrderStore = defineStore("order", () => {
     paymentKicker.value = copy.kicker;
     paymentTitle.value = copy.title;
     paymentHint.value = copy.hint;
+    const { default: QRCode } = await import("qrcode");
     qrDataUrl.value = await QRCode.toDataURL(order.payment.qrCode, {
       width: 396,
       margin: 1,
@@ -227,6 +246,7 @@ export const useOrderStore = defineStore("order", () => {
 
   function closePayment() {
     paymentOpen.value = false;
+    clearRedirectTimer();
     stopPolling();
     currentOrder.value = null;
     // 文案随订单走：清空订单时一并复位，避免下一次下单前有上一单的渠道文案残留。
@@ -268,9 +288,7 @@ export const useOrderStore = defineStore("order", () => {
         void session.load(true).catch(logAndIgnore("订单履约后刷新账号数据"));
         // 只有「支付弹窗还开着」才跳去账号中心。用户如果已经切走（关弹窗 / 去后台），这里再 `location.assign` 就会把人从正在看的页面强行拽走 —— 那是一次无关的导航。
         if (paymentOpen.value) {
-          window.setTimeout(() => {
-            if (paymentOpen.value) window.location.assign("/user/dashboard/index");
-          }, 800);
+          scheduleRedirect();
         }
       }
       if (order.status === "paid" && order.fulfillmentMode === "manual") {
@@ -310,6 +328,7 @@ export const useOrderStore = defineStore("order", () => {
     pendingOrder.value = order;
     pendingOpen.value = true;
     stopPendingCountdown();
+    const pendingEpoch = pendingGuard.begin();
     const update = () => {
       const remaining = orderRemainingSeconds(order.expiresAt);
       if (remaining > 0) return;
@@ -321,6 +340,8 @@ export const useOrderStore = defineStore("order", () => {
         } catch (error) {
           logAndIgnore("PendingOrderDialog 关闭后的订单复查")(error);
         }
+        // 弹窗已关闭 / 已换单：在途复查结果整体丢弃，不再弹提示或刷新会话。
+        if (!pendingGuard.isCurrent(pendingEpoch)) return;
         pendingOpen.value = false;
         pendingOrder.value = null;
         // 倒计时归零只说明「本地到点」，订单到底怎么收场必须看服务端状态：支付回调可能刚好在这一刻把它结清，一律喊「已自动关闭」会误导用户重新下单。
@@ -344,6 +365,7 @@ export const useOrderStore = defineStore("order", () => {
   }
 
   function closePendingOrder() {
+    pendingGuard.invalidate();
     pendingOpen.value = false;
     pendingOrder.value = null;
     stopPendingCountdown();
@@ -426,8 +448,13 @@ export const useOrderStore = defineStore("order", () => {
     }
   }
 
-  /** 支付轮询的对外停止入口（`StoreLayout` 卸载时调用）。 */
-  const stopPaymentPolling = stopPolling;
+  /** 支付流程的对外清理入口（`StoreLayout` 卸载时调用）：同时取消轮询、倒计时与跳转定时器。 */
+  const stopPaymentPolling = () => {
+    clearRedirectTimer();
+    stopPolling();
+    stopPendingCountdown();
+    pendingGuard.invalidate();
+  };
 
   return {
     paymentOpen,

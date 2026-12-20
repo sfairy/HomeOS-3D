@@ -1,6 +1,6 @@
 import { snapToSliderStep } from '@/kernel/ui/progress-bar-gradient'
 import { stepDecimals } from '@/kernel/format/numeric'
-import { roomTabEmoji as sharedRoomTabEmoji } from '@homeos/shared'
+import { roomTabEmoji as sharedRoomTabEmoji } from '@homeos/shared/room'
 
 /** 设置页滑块步长语义（与 RangeField 配合） */
 

@@ -88,7 +88,7 @@
 </template>
 
 <script setup>
-import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
+import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
 import { createFetchSequence } from '@/kernel/core/browser'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'

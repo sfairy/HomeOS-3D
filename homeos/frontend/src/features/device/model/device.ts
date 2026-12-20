@@ -1,4 +1,4 @@
-import { getEntityDomain, resolveEntityArea } from '@homeos/shared'
+import { getEntityDomain, resolveEntityArea } from '@homeos/shared/entity'
 import { computed, ref, toRaw, watch, type Ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {

@@ -24,10 +24,10 @@ from sqlalchemy.orm import Session
 
 from homeos_shared.artifact_versions import DASHBOARD_SCHEMA_VERSION
 
-from .json_validation import require_finite_json
 from .projects.schema import StudioInteractionSync
 from .studio_draft import validate_studio_scene
 from ...platform.core.http.upload_limits import MAX_STUDIO3D_DRAFT_BYTES
+from ...platform.core.json_validation import require_finite_json
 
 logger = logging.getLogger(__name__)
 

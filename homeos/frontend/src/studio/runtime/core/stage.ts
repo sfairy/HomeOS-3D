@@ -100,15 +100,11 @@ export { createStageModelIndex } from './stage/stage-shared'
 import { buildMetadata } from './stage/build-metadata'
 import { documentIdOf, entryMatchesId, withStagePrefix } from './stage/entry-id'
 import { devicePopupSettings, popupDeviceKeys } from '@/studio/shared/popup-placement'
-import {
-  createHandleHostMessage,
-  createPickMarkerAtPoint,
-  createRenderMarkerPositions,
-  createRunFrame,
-  createSyncMarkers,
-  createUpdateDevicePanel,
-  type StageHandlersHost,
-} from './stage/stage-handlers'
+import { type StageHandlersHost } from './stage/host'
+import { createUpdateDevicePanel } from './stage/device-panel-handler'
+import { createPickMarkerAtPoint, createRenderMarkerPositions, createSyncMarkers } from './stage/marker-handlers'
+import { createHandleHostMessage } from './stage/host-message-handler'
+import { createRunFrame } from './stage/frame-handler'
 import { buildFloorCameraConfig as buildFloorCameraConfigExternal } from './stage/floor-camera-config'
 import { updateLampButtonCore, sendLightCommandCore } from './stage/lighting'
 import {
@@ -2577,6 +2573,7 @@ export function mountStage(mountOptions: any) {
   presenceHitLayerElement.setAttribute('aria-hidden', 'true')
   presentationLayerElement.append(presenceHitLayerElement)
   const presenceHitBoxesByRectId = new Map()
+  let presenceHitClientRect: DOMRect | null = null
   function layoutPresenceHitBoxes() {
     if ((!ctx.isEditing || !ctx.isPresenceEditing) && !presenceHitBoxesByRectId.size) return
     const hitRects =
@@ -2589,7 +2586,7 @@ export function mountStage(mountOptions: any) {
             )
           : [],
       activeHitRectIdSet = new Set(hitRects.map((hitRectEntry) => hitRectEntry.id)),
-      boundingClientRect = element.getBoundingClientRect(),
+      boundingClientRect = presenceHitClientRect || (presenceHitClientRect = element.getBoundingClientRect()),
       presenceHitScaleX = ctx.mediaViewportSize ? boundingClientRect.width / ctx.mediaViewportSize.width : 1,
       presenceHitScaleY = ctx.mediaViewportSize ? boundingClientRect.height / ctx.mediaViewportSize.height : 1
     if (presenceHitScaleX > 0 && presenceHitScaleY > 0) {
@@ -5009,10 +5006,7 @@ export function mountStage(mountOptions: any) {
     }
     exitFocusMode()
   })
-  window.addEventListener('keydown', (stageKeydownEvent) => {
-    stageKeydownEvent.key === 'Escape' && exitFocusMode()
-  })
-  // 具名句柄：上面这条是 mountStage 里唯一没有卸载路径的 window 监听。
+  // 具名句柄：mountStage 里唯一的 Escape 监听，卸载路径可精确移除。
   const handleStageEscapeKeydown = (keydownEvent: KeyboardEvent) => {
     keydownEvent.key === 'Escape' && exitFocusMode()
   }
@@ -5566,6 +5560,7 @@ export function mountStage(mountOptions: any) {
   })
   const uninstallNativeSelectionGuard = installNativeSelectionGuard(element)
   const resizeObserver = new ResizeObserver((entries) => {
+    presenceHitClientRect = null
     for (const resizeEntry of entries) {
       if (resizeEntry.target === floorTabsElement) invalidateFloorTabsMeasure(floorTabsElement)
     }

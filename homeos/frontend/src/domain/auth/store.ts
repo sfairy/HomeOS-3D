@@ -10,6 +10,7 @@ import {
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { disposeDerivedWorker } from '@/workers/entity-derived-bridge'
+import { disposeIngestWorker } from '@/workers/entity-ws-ingest-bridge'
 import {
   changePassword as apiChangePassword,
   getMe,
@@ -27,8 +28,8 @@ import type {
   VerificationPurpose,
 } from '@/domain/api/auth'
 import { getConfigSection, onConfigChange } from '@/kernel/config/frontend-config.store'
-import { isEntityAllowed as checkEntityAllowed } from '@homeos/shared'
-import { notifyAuthChanged } from '@/kernel/bridge/store-bridge'
+import { isEntityAllowed as checkEntityAllowed } from '@homeos/shared/entity'
+import { notifyAuthChanged, notifyAuthReset } from '@/kernel/bridge/store-bridge'
 import { bumpAuthGeneration, getAuthGeneration } from '@/kernel/http/index'
 import { readServerAuthHint, shouldProbeSession } from '@/kernel/auth'
 import { setLicenseFeatureAccess } from '@/domain/license/license'
@@ -138,6 +139,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function login(account: string, password: string): Promise<AuthUserPayload> {
     const res = await apiLogin(account.trim(), password)
     bumpAuthGeneration()
+    notifyAuthReset()
     syncAuthFromResponse(res.data)
     isAuthenticated.value = true
     startSessionRefresh()
@@ -165,6 +167,8 @@ export const useAuthStore = defineStore('auth', () => {
     // 派生索引 worker 持有上一账号的实体快照：**必须**在这里终止，
     // 否则登出后它仍在内存里留着旧账号的数据，且下次登录的首次 patch 会带着旧基线。
     disposeDerivedWorker()
+    disposeIngestWorker()
+    notifyAuthReset()
     // 断开旧用户的实体 WS 订阅并清空实体缓存：
     // reconnectForAuthChange 内部 connect() 在未认证时直接跳过，此处仅执行断开 + 清空
     reconnectEntitiesAfterAuthChange()
@@ -184,6 +188,8 @@ export const useAuthStore = defineStore('auth', () => {
     setLicenseFeatureAccess(null)
     // 401 后同样断开实体 WS 并清空实体，避免残留旧用户的连接与订阅；派生 worker 一并终止。
     disposeDerivedWorker()
+    disposeIngestWorker()
+    notifyAuthReset()
     reconnectEntitiesAfterAuthChange()
   }
 
@@ -325,8 +331,11 @@ export const useAuthStore = defineStore('auth', () => {
     )
   }
 
-  // 监听 frontend 配置变化：sessionRefreshHours 改动后重启轮询任务
+  // 监听 frontend 配置变化：sessionRefreshHours 改动后重启轮询任务。
+  // 未登录时不能启动：logout / handleUnauthorized 已停掉轮询，若配置重载（切回标签页）又把它拉起，
+  // 会留下一个无意义的 6 小时后台常驻任务持续唤醒调度器。
   onConfigChange((sections?: string[] | null) => {
+    if (!isAuthenticated.value) return
     if (!sections || sections.includes('frontend')) {
       startSessionRefresh()
     }
@@ -388,6 +397,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function register(payload: RegisterPayload) {
     const res = await apiRegister(payload)
     bumpAuthGeneration()
+    notifyAuthReset()
     syncAuthFromResponse(res.data)
     isAuthenticated.value = true
     startSessionRefresh()

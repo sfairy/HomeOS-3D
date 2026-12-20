@@ -18,8 +18,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from .agent_actor import AGENT_CONTROL_TOOLS
 from ..audit_outcome import OUTCOME_BLOCKED, OUTCOME_FAILED, OUTCOME_SUCCESS, OUTCOME_UNVERIFIED
+from ...contracts.agent_actor import AGENT_CONTROL_TOOLS
 from ...proxy.command_proxy import is_control_success
 from ....platform.core.runtime.numbers import is_real_number
 

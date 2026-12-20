@@ -13,7 +13,7 @@ const FRONTEND = resolve(HERE, "..");
 const SOURCE_CSS = join(FRONTEND, "font", "font-awesome.css");
 const OUT_CSS = join(FRONTEND, "public", "static", "font.min.css");
 const FONT_DIR = join(FRONTEND, "public", "static", "fonts");
-const FULL_WOFF2 = join(FONT_DIR, "font.woff2");
+const FULL_WOFF2 = join(FRONTEND, "font", "font.woff2");
 const SUBSET_WOFF2 = join(FONT_DIR, "font-subset.woff2");
 const SCAN_ROOTS = [join(FRONTEND, "src"), join(FRONTEND, "index.html")];
 /** 外壳模板：里面有一条按路由决定是否发出的字体预载。 */
@@ -146,12 +146,7 @@ function rewriteFontFace(rules) {
     return rule.replace(
       /src:[^;}]+/,
       (() => {
-        const sources = [
-          'url(../fonts/font-subset.woff2) format("woff2")',
-          'url(../fonts/font.woff2) format("woff2")',
-          'url(../fonts/font.ttf) format("truetype")',
-        ];
-        return "src:" + sources.join(",");
+        return 'src:url(../fonts/font-subset.woff2) format("woff2")';
       })(),
     );
   });

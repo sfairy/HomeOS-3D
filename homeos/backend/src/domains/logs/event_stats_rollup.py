@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from typing import Any, cast
 
@@ -189,73 +191,114 @@ def backfill_missing_bucket_utc(session: Any, *, batch_size: int = 5000) -> int:
     UTC 文本」近似补值（等价于把历史行当 UTC 桶），只为让它们**不再被空串比较误删**。
     真实的 UTC 偏移差异交给后续按 ``bucketKey`` 的报表口径，不影响小时级趋势。
     """
-    rows = session.execute(
-        select(EventLogStat.id, EventLogStat.bucket_key).where(EventLogStat.bucket_utc == "").limit(batch_size)
-    ).all()
-    for row_id, bucket_key in rows:
-        text = str(bucket_key or "").strip()
-        # ``YYYY-MM-DD HH`` 已经是 13 字符；不合法就跳过（下次启动再试）。
-        if len(text) != 13 or text[4] != "-" or text[7] != "-" or text[10] != " ":
-            continue
-        session.execute(
-            cast(Table, EventLogStat.__table__).update().where(EventLogStat.id == row_id).values(bucketUtc=text)
+    table = cast(Table, EventLogStat.__table__)
+    bucket_key = table.c.bucketKey
+    result = session.execute(
+        table.update()
+        .where(
+            table.c.bucketUtc == "",
+            func.length(bucket_key) == 13,
+            func.substr(bucket_key, 5, 1) == "-",
+            func.substr(bucket_key, 8, 1) == "-",
+            func.substr(bucket_key, 11, 1) == " ",
         )
-    return len(rows)
+        .values(bucketUtc=func.substr(bucket_key, 1, 13))
+    )
+    return int(result.rowcount or 0)
 
 
-#: 本进程是否已尝试过「首次回填」。回填只做一次，失败也不再重试（避免每个报表请求都扫全表）。
-_backfill_attempted = False
+#: 首次回填状态：失败后允许冷却重试；回填在后台线程执行，报表请求不再扫描原始表。
+_BACKFILL_RETRY_SECONDS = 30.0
+_backfill_lock = threading.Lock()
+_backfill_done = False
+_backfill_inflight = False
+_backfill_retry_at = 0.0
+_backfill_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="homeos-event-backfill")
 
 
-def ensure_backfilled(session_factory: Any, timezone: Any, *, batch_size: int = 20000) -> None:
-    """**首次升级自愈**：汇总表为空但原始表有数据时，就地回填一次。
+def _needs_backfill(session_factory: Any) -> bool:
+    with session_factory() as session:
+        if session.scalar(select(EventLogStat.id).limit(1)) is not None:
+            return False
+        return session.scalar(select(EventLog.id).limit(1)) is not None
 
-    为什么需要：汇总表是新增的，老库升级后它一开始是空的 —— 报表会静默显示 0，
-    而「静默显示 0」比报错更难排查（用户以为没人动过设备）。这里在第一次读报表时
-    自动补一次，之后走增量。
 
-    代价：一次性扫描（227 万行量级约十几秒，同步路由本身已在线程池里）。失败只记日志、
-    不再重试；手工重建入口仍是 ``ops/scripts/rebuild-event-stats.py``。
-    """
-    global _backfill_attempted
-    if _backfill_attempted:
-        return
-    _backfill_attempted = True
-    try:
-        with session_factory() as session:
-            if session.scalar(select(EventLogStat.id).limit(1)) is not None:
-                return
-            if session.scalar(select(EventLog.id).limit(1)) is None:
-                return  # 全新安装：没有历史，不需要回填
-            total = int(session.scalar(select(func.count()).select_from(EventLog)) or 0)
-            LOGGER.info("事件汇总表为空，开始一次性回填（原始表 %s 行）…", total)
-            started = time.monotonic()
-            counts: dict[tuple[str, str, str, str], int] = {}
-            scanned = 0
-            for _row_id, entity_id, domain, created_at in session.execute(
-                select(EventLog.id, EventLog.entity_id, EventLog.domain, EventLog.created_at).order_by(EventLog.id)
-            ):
+def _backfill_history(session_factory: Any, timezone: Any, *, batch_size: int = 20000) -> None:
+    """按 (UTC 小时, domain, entity) 在 SQL 侧聚合后批量写入汇总表。"""
+    started = time.monotonic()
+    hour_text = func.substr(EventLog.created_at, 1, 13)
+    statement = (
+        select(hour_text, EventLog.domain, EventLog.entity_id, func.count())
+        .group_by(hour_text, EventLog.domain, EventLog.entity_id)
+        .order_by(hour_text)
+    )
+    total_rows = 0
+    with session_factory() as read_session, session_factory() as write_session:
+        result = read_session.execute(statement)
+        counts: dict[tuple[str, str, str, str], int] = {}
+        while True:
+            chunk = result.fetchmany(5000)
+            if not chunk:
+                break
+            for raw_hour, domain, entity_id, count in chunk:
+                text = str(raw_hour or "").strip()[:13]
+                try:
+                    moment = datetime.strptime(text, "%Y-%m-%d %H").replace(tzinfo=UTC)
+                except ValueError:
+                    continue
                 key = (
-                    local_hour_key(created_at, timezone),
-                    utc_hour_key(created_at),
+                    local_hour_key(moment, timezone),
+                    utc_hour_key(moment),
                     str(domain or ""),
                     str(entity_id or ""),
                 )
-                counts[key] = counts.get(key, 0) + 1
-                scanned += 1
+                counts[key] = counts.get(key, 0) + int(count or 0)
+                total_rows += int(count or 0)
                 if len(counts) >= batch_size:
-                    upsert_counts(session, counts)
-                    session.commit()
+                    upsert_counts(write_session, counts)
+                    write_session.commit()
                     counts.clear()
-            upsert_counts(session, counts)
-            session.commit()
-            LOGGER.info(
-                "事件汇总回填完成：扫描 %s 行，用时 %.1fs",
-                scanned,
-                time.monotonic() - started,
-            )
+        if counts:
+            upsert_counts(write_session, counts)
+            write_session.commit()
+    LOGGER.info("事件汇总回填完成：聚合 %s 行，用时 %.1fs", total_rows, time.monotonic() - started)
+
+
+def _run_backfill(session_factory: Any, timezone: Any, batch_size: int) -> None:
+    global _backfill_done, _backfill_inflight, _backfill_retry_at
+    ok = False
+    try:
+        if _needs_backfill(session_factory):
+            LOGGER.info("事件汇总表为空，后台开始一次性历史回填…")
+            _backfill_history(session_factory, timezone, batch_size=batch_size)
+            ok = True
+        else:
+            ok = True
     except Exception:
-        LOGGER.warning("事件汇总首次回填失败（报表将显示空数据）：请手工运行 rebuild-event-stats.py", exc_info=True)
+        LOGGER.warning("事件汇总首次回填失败，稍后重试；也可手工运行 rebuild-event-stats.py", exc_info=True)
+    finally:
+        with _backfill_lock:
+            _backfill_inflight = False
+            if ok:
+                _backfill_done = True
+            else:
+                _backfill_retry_at = time.monotonic() + _BACKFILL_RETRY_SECONDS
+
+
+def ensure_backfilled(session_factory: Any, timezone: Any, *, batch_size: int = 20000) -> None:
+    """**首次升级自愈**：后台线程聚合历史日志并回填汇总表（失败后冷却重试）。"""
+    global _backfill_inflight
+    now = time.monotonic()
+    with _backfill_lock:
+        if _backfill_done or _backfill_inflight or now < _backfill_retry_at:
+            return
+        _backfill_inflight = True
+    try:
+        _backfill_executor.submit(_run_backfill, session_factory, timezone, batch_size)
+    except Exception:
+        with _backfill_lock:
+            _backfill_inflight = False
+        raise
 
 
 __all__ = [

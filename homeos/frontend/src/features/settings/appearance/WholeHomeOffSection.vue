@@ -158,10 +158,10 @@ import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
 import FlowStat from '@/features/settings/shared/layout/FlowStat.vue'
 import FeatureMaster from '@/features/settings/shared/layout/FeatureMaster.vue'
-import EntityMultiSelect from '@/domain/entity/entity-multi-select/EntityMultiSelect.vue'
-import InsightCard from '@/domain/recommend/InsightCard.vue'
-import { useWholeHomeOffSection } from '@/features/settings/automation/security-modes'
-import { useWholeHomeOffRecommend } from '@/features/settings/automation/security-modes'
+import EntityMultiSelect from '@/features/entity/entity-multi-select/EntityMultiSelect.vue'
+import InsightCard from '@/features/entity/InsightCard.vue'
+import { useWholeHomeOffSection } from '@/features/automation/security-modes'
+import { useWholeHomeOffRecommend } from '@/features/automation/security-modes'
 
 const { wholeHomeOff, entityDomains, domainCards, enabledDomainCount } = useWholeHomeOffSection()
 

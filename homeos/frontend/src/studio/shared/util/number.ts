@@ -21,3 +21,18 @@ export function finiteNumberOrCoerced(candidateValue: unknown, fallbackValue: an
   const numericValue = Number(candidateValue)
   return Number.isFinite(numericValue) ? numericValue : fallbackValue
 }
+
+/** 严格判断：仅接受 number 且为有限值（`"1"` / `true` 都不算）。 */
+export function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+/** 先 `Number(...)` 再判有限，非法值退回 `fallback`；用于 JSON / DOM 输入归一化。 */
+export function finiteNumber(value: unknown, fallback = 0): number {
+  return finiteNumberOrCoerced(value, fallback)
+}
+
+/** 先 `Number(...)` 再判有限，非法值返回 `null`；用于「缺失即无值」的可选数值解析。 */
+export function finiteNumberOrNull(value: unknown): number | null {
+  return finiteNumberOrCoerced(value, null) as number | null
+}

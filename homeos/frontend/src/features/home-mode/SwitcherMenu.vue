@@ -6,6 +6,7 @@ import { Home, Power, Check } from '@lucide/vue'
 import { RouterLink } from 'vue-router'
 import { resolveHomeModeIcon } from '@/features/home-mode/mode-icon'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
+import { homeModeLogReasonLabel } from '@homeos/shared/home'
 
 const props = defineProps({
   open: { type: Boolean, required: true },
@@ -26,6 +27,10 @@ const props = defineProps({
   activeMode: { type: [Object, null], default: null },
   /** 全部激活模式 id（家庭状态单选 + 叠加活动可并存；菜单必须把每一项都标为已激活） */
   activeModeIds: { type: Array, required: true },
+  /** 生效中的过渡模式（settleMinutes > 0）：按后端自动回落口径展示提示 */
+  activeSettleHints: { type: Array, default: () => [] },
+  /** 后台 homeMode.singleActiveMode：开启时家庭状态单选，叠加活动不计入 */
+  singleActiveMode: { type: Boolean, default: true },
   /** 模式上下文（含触发日志等） */
   modeContext: { type: Object, required: true },
   /** 切换请求进行中：禁用点击，避免「点了没反应」的静默丢弃 */
@@ -49,6 +54,11 @@ const sections = computed(() => {
   ]
   return groups.filter((group) => group.modes.length > 0)
 })
+
+/** 触发原因与触发日志页使用同一套中文映射，避免菜单里裸露 all_leave 等后端 key。 */
+function logReason(reason) {
+  return homeModeLogReasonLabel(reason || '')
+}
 </script>
 
 <template>
@@ -65,34 +75,53 @@ const sections = computed(() => {
       >
         <div v-if="loading" class="home-mode-switcher__empty">{{ '加载中…' }}</div>
         <template v-else>
-          <div v-if="stateError" class="home-mode-switcher__hint">{{ stateError }}</div>
-          <template v-for="section in sections" :key="section.key">
+          <div
+            v-if="stateError"
+            class="home-mode-switcher__hint home-mode-switcher__hint--error"
+          >
+            {{ stateError }}
+          </div>
+          <div
+            v-for="section in sections"
+            :key="section.key"
+            :class="[
+              'home-mode-switcher__section',
+              section.overlay && 'home-mode-switcher__section--overlay',
+            ]"
+          >
             <div class="home-mode-switcher__section-label">{{ section.label }}</div>
-            <button
-              v-for="m in section.modes"
-              :key="m.id"
-              type="button"
-              :class="[
-                'home-mode-switcher__item',
-                section.overlay && 'home-mode-switcher__item--overlay',
-                activeModeIds.includes(String(m.id)) && 'home-mode-switcher__item--active',
-              ]"
-              :disabled="acting"
-              @click="emit('select-mode', m)"
-            >
-              <component
-                :is="resolveHomeModeIcon(m.icon, Home)"
-                class="wk-w-14 wk-h-14 wk-shrink-0 wk-opacity-80"
-              />
-              <span class="home-mode-switcher__item-label">{{ m.name }}</span>
-              <Check
-                v-if="activeModeIds.includes(String(m.id))"
-                class="home-mode-switcher__item-check"
-                aria-hidden="true"
-              />
-            </button>
-          </template>
-          <div v-if="activeModeIds.length > 1" class="home-mode-switcher__hint">
+            <div class="home-mode-switcher__grid">
+              <button
+                v-for="m in section.modes"
+                :key="m.id"
+                type="button"
+                :class="[
+                  'home-mode-switcher__item',
+                  section.overlay && 'home-mode-switcher__item--overlay',
+                  activeModeIds.includes(String(m.id)) && 'home-mode-switcher__item--active',
+                ]"
+                :disabled="acting"
+                :aria-pressed="activeModeIds.includes(String(m.id))"
+                :title="m.name"
+                @click="emit('select-mode', m)"
+              >
+                <component
+                  :is="resolveHomeModeIcon(m.icon, Home)"
+                  class="home-mode-switcher__item-icon"
+                />
+                <span class="home-mode-switcher__item-label">{{ m.name }}</span>
+                <Check
+                  v-if="activeModeIds.includes(String(m.id))"
+                  class="home-mode-switcher__item-check"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          </div>
+          <div v-if="singleActiveMode && baseModes.length > 1" class="home-mode-switcher__hint">
+            {{ '同一时间只生效一个家庭状态；叠加活动可同时进行' }}
+          </div>
+          <div v-else-if="activeModeIds.length > 1" class="home-mode-switcher__hint">
             {{ '勾选 = 已生效；再点一次退出该项。叠加活动退出后会回到家庭状态。' }}
           </div>
           <button
@@ -102,11 +131,15 @@ const sections = computed(() => {
             :disabled="acting"
             @click="emit('toggle-off')"
           >
-            <Power class="wk-w-14 wk-h-14" />
-            <span>{{ `退出「${activeMode.name || '当前模式'}」` }}</span>
+            <Power class="home-mode-switcher__item-icon" />
+            <span class="home-mode-switcher__item-label">{{ `退出「${activeMode.name || '当前模式'}」` }}</span>
           </button>
-          <div v-if="activeMode?.settleMinutes" class="home-mode-switcher__hint">
-            {{ `${activeMode.settleMinutes} 分钟后自动回到「日常」，设备保持现状` }}
+          <div v-for="hint in activeSettleHints" :key="hint.id" class="home-mode-switcher__hint">
+            {{
+              hint.overlay
+                ? `「${hint.name}」${hint.minutes} 分钟后自动退出，保留当前家庭状态，设备保持现状`
+                : `「${hint.name}」${hint.minutes} 分钟后自动回落，设备保持现状`
+            }}
           </div>
           <div v-if="pendingRestore.length" class="home-mode-switcher__logs">
             <div class="home-mode-switcher__logs-title">{{ '待恢复设备' }}</div>
@@ -118,8 +151,8 @@ const sections = computed(() => {
               :disabled="acting"
               @click="emit('restore-pending', item)"
             >
-              <span class="hmsm-dot-fail">●</span>
-              <span class="wk-truncate">{{ item.name }}</span>
+              <span class="home-mode-switcher__log-dot home-mode-switcher__log-dot--fail" aria-hidden="true" />
+              <span class="home-mode-switcher__log-mode">{{ item.name }}</span>
               <span class="home-mode-switcher__log-reason">{{ item.entities }} 个设备</span>
             </button>
           </div>
@@ -131,9 +164,19 @@ const sections = computed(() => {
               :key="log.id"
               class="home-mode-switcher__log-item"
             >
-              <span :class="log.success === false ? 'hmsm-dot-fail' : 'hmsm-dot-home'">●</span>
-              <span class="wk-truncate">{{ log.modeName }}</span>
-              <span class="home-mode-switcher__log-reason">{{ log.reason }}</span>
+              <span
+                :class="[
+                  'home-mode-switcher__log-dot',
+                  log.success === false
+                    ? 'home-mode-switcher__log-dot--fail'
+                    : 'home-mode-switcher__log-dot--ok',
+                ]"
+                aria-hidden="true"
+              />
+              <span class="home-mode-switcher__log-mode">{{ log.modeName }}</span>
+              <span class="home-mode-switcher__log-reason" :title="logReason(log.reason)">{{
+                logReason(log.reason)
+              }}</span>
             </div>
           </div>
           <div v-if="modes.length === 0" class="home-mode-switcher__empty">
@@ -152,13 +195,3 @@ const sections = computed(() => {
     </Transition>
   </Teleport>
 </template>
-
-<style scoped>
-/* 作用域语义色类（替代 Tailwind 颜色工具类）。 */
-.hmsm-dot-home {
-  color: var(--hos-color-success-text);
-}
-.hmsm-dot-fail {
-  color: var(--hos-color-danger-text);
-}
-</style>

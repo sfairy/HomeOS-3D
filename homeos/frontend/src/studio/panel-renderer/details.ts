@@ -78,6 +78,19 @@ import {
 import { popupPlacement as popupPlacementImpl } from '../bridge/presets'
 import { attachPopupLayoutDrag, type PopupLayoutDragMetrics } from './popup-drag'
 
+const PRESENCE_TIME_FORMATTER = new Intl.DateTimeFormat('zh-CN', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+const PRESENCE_DATE_TIME_FORMATTER = new Intl.DateTimeFormat('zh-CN', {
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+
 export function showAirPurifierDetails(
   this: PanelRenderer,
   airPurifierComponent: any,
@@ -771,6 +784,8 @@ export function showEntityDetails(
     isEntityDetailsPreviewToggleHandler: any = null,
     isTogglePending = false,
     toggleResetTimerId: any = null,
+    climateLoadingObserver: MutationObserver | null = null,
+    climateLoadingTimeoutId: any = null,
     toggleStatusText = 'idle',
     bathHeaterLightEntityId = '',
     bathLightControl: any = null,
@@ -1794,15 +1809,27 @@ export function showEntityDetails(
         }),
         isClimateEntity && coverVisualControllerElement?.querySelector('.hb-climate-details-loading'))
       ) {
-        const requestStartedAt = Date.now()
-        toggleResetTimerId = window.setInterval(() => {
+        const stopClimateLoadingWatch = () => {
+          climateLoadingObserver?.disconnect()
+          climateLoadingObserver = null
+          window.clearTimeout(climateLoadingTimeoutId)
+          climateLoadingTimeoutId = null
+        }
+        const syncClimateLoadingState = () => {
           const latestEntityState = this.states.get(detailEntityIdText),
             currentEntityStateValue = latestEntityState?.newState || latestEntityState
           currentEntityStateValue && applyEntityState(currentEntityStateValue)
-          ;(!coverVisualControllerElement?.querySelector('.hb-climate-details-loading') ||
-            Date.now() - requestStartedAt >= 30000) &&
-            (window.clearInterval(toggleResetTimerId), (toggleResetTimerId = null))
-        }, 120)
+          !coverVisualControllerElement?.querySelector('.hb-climate-details-loading') && stopClimateLoadingWatch()
+        }
+        climateLoadingObserver = new MutationObserver(syncClimateLoadingState)
+        coverVisualControllerElement &&
+          climateLoadingObserver.observe(coverVisualControllerElement, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['class'],
+          })
+        climateLoadingTimeoutId = window.setTimeout(stopClimateLoadingWatch, 30000)
       }
     } else {
       if (isCoverEntity) {
@@ -1841,6 +1868,10 @@ export function showEntityDetails(
       window.clearTimeout(historyRefreshTimerId),
         window.clearInterval(toggleResetTimerId),
         (toggleResetTimerId = null),
+        climateLoadingObserver?.disconnect(),
+        (climateLoadingObserver = null),
+        window.clearTimeout(climateLoadingTimeoutId),
+        (climateLoadingTimeoutId = null),
         coverVisualControllerElement?.cleanupLightDetails?.(),
         coverVisualControllerElement?.cleanupClimateDetails?.(),
         coverVisualControllerElement?.cleanupCoverDetails?.(),
@@ -2042,26 +2073,12 @@ export function showPresenceDetails(
       if (!Number.isFinite(timestamp)) return '--'
       const date = new Date(timestamp),
         todayDate = new Date(),
-        formattedTime =
+        sameDay =
           date.getFullYear() === todayDate.getFullYear() &&
           date.getMonth() === todayDate.getMonth() &&
           date.getDate() === todayDate.getDate(),
-        format = new Intl.DateTimeFormat('zh-CN', {
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        }).format(date)
-      return formattedTime
-        ? '今天 ' + format
-        : new Intl.DateTimeFormat('zh-CN', {
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false,
-          })
-            .format(date)
-            .replace(/\//g, '-')
+        formattedTime = sameDay ? PRESENCE_TIME_FORMATTER.format(date) : PRESENCE_DATE_TIME_FORMATTER.format(date)
+      return sameDay ? '今天 ' + formattedTime : formattedTime.replace(/\//g, '-')
     },
     refreshPresence = () => {
       const historyBuckets = presenceHistoryBuckets(

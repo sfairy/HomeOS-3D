@@ -174,7 +174,7 @@ import '../shared/theme.css'
 
 const appVersion = pkg.version
 
-const ExitEditConfirmDialog = defineAsyncComponent(() => import('@/domain/layout/ExitEditConfirmDialog.vue'))
+const ExitEditConfirmDialog = defineAsyncComponent(() => import('@/features/settings/shell/ExitEditConfirmDialog.vue'))
 
 // 同步引入而不是 defineAsyncComponent：侧栏账号条是一进来就可见的，异步组件的模板 ref 要等解析完成才拿得到 open()，会让第一次点击落空。
 import ChangePasswordDialog from '../appearance/ChangePasswordDialog.vue'

@@ -19,3 +19,7 @@ pyright>=1.1.414
 # （见 .github/workflows/checks.yml）。
 fonttools>=4.69.1
 brotli>=1.2.1
+
+# 标准 Python 测试（根 tests/python）。
+pytest>=9.0
+pytest-asyncio>=1.3

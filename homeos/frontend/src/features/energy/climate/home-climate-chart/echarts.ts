@@ -1,5 +1,5 @@
 /** home-climate-chart-echarts.util - 家庭气候图表 ECharts 工具函数 */
-import { getEntityLeaf } from '@homeos/shared'
+import { getEntityLeaf } from '@homeos/shared/entity'
 import { pad2 } from '@/kernel/format/text'
 import { getKioskAnimationOptions } from '@/domain/layout/kiosk-animation'
 import { chartLinearGradient } from '@/kernel/chart-primitives'

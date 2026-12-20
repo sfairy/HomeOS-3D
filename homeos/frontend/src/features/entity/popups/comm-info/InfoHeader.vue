@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** 展示运营商品牌标签（电信/联通）与账户标签。 */
 import type { PropType } from 'vue'
-import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
+import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
 import { Signal } from '@lucide/vue'
 
 defineProps({

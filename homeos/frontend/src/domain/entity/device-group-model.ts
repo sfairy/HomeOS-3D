@@ -1,8 +1,8 @@
-import { MONITORED_ENTITY_IDS, DOMAIN_LIST } from '@/kernel/index'
+import { MONITORED_ENTITY_IDS, DOMAIN_LIST } from '@/kernel/device-group'
 import { domainIndexToArray } from '@/domain/entity/derived'
 import type { HaEntityState } from '@/kernel/entity'
 import { touchEntityStoreDisplayDeps } from '@/domain/entity/entity'
-import { getEntityDomain, isControllableEntityId } from '@homeos/shared'
+import { getEntityDomain, isControllableEntityId } from '@homeos/shared/entity'
 
 /* 原 group-battery-util.ts 的实现 */
 

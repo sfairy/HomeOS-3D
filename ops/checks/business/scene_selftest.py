@@ -1060,7 +1060,7 @@ def _frontend_contract_099() -> None:
     ):
         check(f"原生设备材质模块包含 {token}", token in native)
     for relative in (
-        "homeos/frontend/src/studio/authoring/items/builders.ts",
+        "homeos/frontend/src/studio/authoring/items/builders/sanitary.ts",
         "homeos/frontend/src/studio/authoring/items/models.ts",
         "homeos/frontend/src/studio/authoring/loaders/security-models.ts",
     ):
@@ -1108,7 +1108,12 @@ def _scene_cleanup_contract() -> None:
     def make_db(scene_ref: str | None = None, *, draft_scene_ref: str | None = None, bad_json: bool = False) -> Session:
         engine = create_engine("sqlite://")
         with engine.begin() as conn:
-            conn.execute(text("CREATE TABLE project_drafts (project_id TEXT PRIMARY KEY, document_json TEXT NOT NULL)"))
+            conn.execute(
+                text(
+                    "CREATE TABLE project_drafts ("
+                    "project_id TEXT PRIMARY KEY, revision INTEGER, document_json TEXT NOT NULL)"
+                )
+            )
             conn.execute(
                 text(
                     "CREATE TABLE studio_drafts ("
@@ -1118,7 +1123,7 @@ def _scene_cleanup_contract() -> None:
             if scene_ref is not None:
                 doc = {"scene": {"sceneId": scene_ref}}
                 conn.execute(
-                    text("INSERT INTO project_drafts VALUES (:id, :doc)"),
+                    text("INSERT INTO project_drafts (project_id, revision, document_json) VALUES (:id, 1, :doc)"),
                     {"id": "p1", "doc": "{broken" if bad_json else json.dumps(doc)},
                 )
             if draft_scene_ref is not None:

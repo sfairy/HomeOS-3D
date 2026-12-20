@@ -1,6 +1,6 @@
 /** 系统运维、环境、语音、备份等 REST API 封装（/system/*、/environment/*、/ha/webrtc/*）。 */
 import type { AxiosRequestConfig } from 'axios'
-import type { RuntimeLogEntry, RuntimeLogLevel, RuntimeLogQueryResult } from '@homeos/shared'
+import type { RuntimeLogEntry, RuntimeLogLevel, RuntimeLogQueryResult } from '@homeos/shared/observability'
 import { apiDelete, apiGet, apiPost, apiPut } from './client'
 
 /** 获取系统配置（完整）。 */

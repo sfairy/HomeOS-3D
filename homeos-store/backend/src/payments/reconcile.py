@@ -40,6 +40,9 @@ SWEEP_EXPIRE_LIMIT = EXPIRE_BATCH_LIMIT * 5
 _last_query_at: dict[str, float] = {}
 _lock = threading.Lock()
 
+#: 列表查单共享的有界执行器：避免每次请求新建/销毁线程池；单次预算超时后取消未完成任务。
+_RECONCILE_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="store-reconcile")
+
 
 def channel_still_payable(order: Order, *, now: datetime | None = None) -> bool:
     """这笔订单的渠道交易是否**仍可能被付款**。"""
@@ -206,46 +209,43 @@ def reconcile_pending_orders_bounded(
         return []
 
     settled: list[Order] = []
-    executor = ThreadPoolExecutor(max_workers=len(candidates), thread_name_prefix="store-reconcile")
-    try:
-        futures = {
-            executor.submit(_query_payment_without_session, provider, settings, order.order_no): (
-                order,
-                channel,
-                provider,
-            )
-            for order, channel, provider in candidates
-        }
-        done, not_done = wait(futures, timeout=max(0.0, float(budget_seconds)))
-        for future in done:
-            order, channel, provider = futures[future]
-            node = future.result()
-            if not node:
-                continue
-            try:
-                if _settle_paid_node(
-                    session,
-                    order=order,
-                    setting=setting,
-                    channel=channel,
-                    provider=provider,
-                    node=node,
-                ):
-                    settled.append(order)
-            except Exception as error:
-                # 单笔入账失败只影响这一笔：记 incident，列表照常返回。
-                incidents.note("reconcile.poll", order_no=order.order_no, error=error)
-                logger.exception("列表查单入账失败 order=%s", order.order_no)
-        if not_done:
-            # wait() 返回的是 future 集合，订单信息要经 futures 映射回查。
-            logger.info(
-                "订单列表查单超出 %.2fs 预算，%d 笔交给后台巡检 order=%s",
-                budget_seconds,
-                len(not_done),
-                ",".join(futures[future][0].order_no for future in not_done),
-            )
-    finally:
-        executor.shutdown(wait=False, cancel_futures=True)
+    futures = {
+        _RECONCILE_EXECUTOR.submit(_query_payment_without_session, provider, settings, order.order_no): (
+            order,
+            channel,
+            provider,
+        )
+        for order, channel, provider in candidates
+    }
+    done, not_done = wait(futures, timeout=max(0.0, float(budget_seconds)))
+    for future in not_done:
+        future.cancel()
+    for future in done:
+        order, channel, provider = futures[future]
+        node = future.result()
+        if not node:
+            continue
+        try:
+            if _settle_paid_node(
+                session,
+                order=order,
+                setting=setting,
+                channel=channel,
+                provider=provider,
+                node=node,
+            ):
+                settled.append(order)
+        except Exception as error:
+            # 单笔入账失败只影响这一笔：记 incident，列表照常返回。
+            incidents.note("reconcile.poll", order_no=order.order_no, error=error)
+            logger.exception("列表查单入账失败 order=%s", order.order_no)
+    if not_done:
+        logger.info(
+            "订单列表查单超出 %.2fs 预算，%d 笔交给后台巡检 order=%s",
+            budget_seconds,
+            len(not_done),
+            ",".join(futures[future][0].order_no for future in not_done),
+        )
     return settled
 
 

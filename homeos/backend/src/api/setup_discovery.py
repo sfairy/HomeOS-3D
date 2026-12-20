@@ -207,8 +207,7 @@ async def test_and_sync(
         name=name[:128],
         verifyTls=verify_tls,
     )
-    with request.app.state.database.session_factory() as session:
-        result = await ha_routes.save_connection(command, request, session, owner)
+    result = await ha_routes.save_connection(command, request, owner)
     return {"success": True, "saved": True, **result}
 
 

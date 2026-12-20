@@ -231,8 +231,8 @@ def _validate_ha_connections(rows: list[sqlite3.Row]) -> None:
 def _validate_global_popups(rows: list[sqlite3.Row]) -> list[Any]:
     from pydantic import ValidationError
 
-    from ..studio3d.json_validation import require_finite_json_value
     from ...panel.schema import CustomPopup
+    from ...platform.core.json_validation import require_finite_json_value
 
     popup_library: list[Any] = []
     popup_ids: set[str] = set()
@@ -261,8 +261,8 @@ def _validate_global_popups(rows: list[sqlite3.Row]) -> list[Any]:
 
 
 def _validate_studio_sync(rows: list[sqlite3.Row]) -> None:
-    from ..studio3d.json_validation import require_finite_json_value
     from ..studio3d.lighting import LIGHT_REGION_ARCHIVE, valid_light_region_overrides
+    from ...platform.core.json_validation import require_finite_json_value
 
     for row in rows:
         if row["id"] != 1:
@@ -288,8 +288,8 @@ def _validate_studio_drafts(
     from fastapi import HTTPException
 
     from ..contracts.scene_components import scene_model_ids
-    from ..studio3d.json_validation import require_finite_json_value
     from ..studio3d.studio_draft import normalize_legacy_ids, validate_studio_scene
+    from ...platform.core.json_validation import require_finite_json_value
 
     model_references: set[str] = set()
     for row in rows:
@@ -336,9 +336,9 @@ def _validate_business_database(database_path: Path, settings: Any) -> dict[str,
     from fastapi import HTTPException
     from pydantic import ValidationError
 
-    from ..studio3d.json_validation import require_finite_json_value
     from ...panel.asset_refs import material_theme_ids_in_document
     from ...panel.schema import validate_panel_document
+    from ...platform.core.json_validation import require_finite_json_value
 
     connection = sqlite3.connect(database_path)
     connection.row_factory = sqlite3.Row
@@ -462,9 +462,9 @@ def _validate_backup_scenes(
     from fastapi import HTTPException
 
     from ..contracts.scene_components import scene_model_ids
-    from ..studio3d.json_validation import require_finite_json_value
     from ..studio3d.studio_draft import normalize_legacy_ids, validate_studio_scene
     from ...platform.core.http.asset_paths import UPLOAD_CONTENT_TYPES
+    from ...platform.core.json_validation import require_finite_json_value
 
     files = manifest.get("files") or {}
     if not isinstance(files, dict):

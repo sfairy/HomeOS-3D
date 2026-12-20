@@ -2,7 +2,7 @@
  * @file entities.store.ts
  * @module frontend/src/stores
  */
-import { isEntityAllowed } from '@homeos/shared'
+import { isEntityAllowed } from '@homeos/shared/entity'
 import { defineStore } from 'pinia'
 import { ref, toRaw, shallowReactive, reactive, watch } from 'vue'
 import apiClient from '@/kernel/http/index'

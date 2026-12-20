@@ -31,7 +31,67 @@
     "./utils/storage": "./src/utils/storage.ts",
     "./utils/uuid": "./src/utils/uuid.ts",
     "./utils/asset-version": "./src/utils/asset-version.ts",
-    "./contracts/artifact-versions": "./src/contracts/artifact-versions.ts"
+    "./contracts/artifact-versions": "./src/contracts/artifact-versions.ts",
+    "./config": {
+      "types": "./src/config/index.ts",
+      "import": "./src/config/index.ts",
+      "default": "./src/config/index.ts"
+    },
+    "./earthquake": {
+      "types": "./src/earthquake/index.ts",
+      "import": "./src/earthquake/index.ts",
+      "default": "./src/earthquake/index.ts"
+    },
+    "./embed": {
+      "types": "./src/embed/index.ts",
+      "import": "./src/embed/index.ts",
+      "default": "./src/embed/index.ts"
+    },
+    "./entity": {
+      "types": "./src/entity/index.ts",
+      "import": "./src/entity/index.ts",
+      "default": "./src/entity/index.ts"
+    },
+    "./errors": {
+      "types": "./src/errors/index.ts",
+      "import": "./src/errors/index.ts",
+      "default": "./src/errors/index.ts"
+    },
+    "./ha": {
+      "types": "./src/ha/index.ts",
+      "import": "./src/ha/index.ts",
+      "default": "./src/ha/index.ts"
+    },
+    "./home": {
+      "types": "./src/home/index.ts",
+      "import": "./src/home/index.ts",
+      "default": "./src/home/index.ts"
+    },
+    "./notification": {
+      "types": "./src/notification/index.ts",
+      "import": "./src/notification/index.ts",
+      "default": "./src/notification/index.ts"
+    },
+    "./observability": {
+      "types": "./src/observability/index.ts",
+      "import": "./src/observability/index.ts",
+      "default": "./src/observability/index.ts"
+    },
+    "./room": {
+      "types": "./src/room/index.ts",
+      "import": "./src/room/index.ts",
+      "default": "./src/room/index.ts"
+    },
+    "./setup": {
+      "types": "./src/setup/index.ts",
+      "import": "./src/setup/index.ts",
+      "default": "./src/setup/index.ts"
+    },
+    "./ws": {
+      "types": "./src/ws/index.ts",
+      "import": "./src/ws/index.ts",
+      "default": "./src/ws/index.ts"
+    }
   },
   "scripts": {
     "sync:scene": "bun scripts/sync-scene-static.mjs",

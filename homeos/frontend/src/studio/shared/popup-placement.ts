@@ -8,6 +8,7 @@
  */
 
 import type { PopupPlacementSettings } from '@/studio/bridge/presets'
+import { isFiniteNumber } from '@/studio/shared/util/number'
 
 export type DevicePopupPreset = 'general' | 'camera'
 
@@ -17,13 +18,11 @@ export interface DevicePopupLayoutSettings {
   devices?: Record<string, PopupPlacementSettings>
 }
 
-const finiteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
-
 /** 弹窗布局是否带用户自定义参数（与 `popupPlacement` 内部的 `popupCustomEnabled` 同口径）。 */
 export function popupSettingsCustomEnabled(settings: PopupPlacementSettings | null | undefined): boolean {
   if (!settings || typeof settings !== 'object') return false
   if (typeof settings.custom === 'boolean') return settings.custom
-  const scale = finiteNumber(settings.scale) ? settings.scale : 1
+  const scale = isFiniteNumber(settings.scale) ? settings.scale : 1
   return (
     scale !== 1 || Number.isFinite(settings.maxHeight) || Number.isFinite(settings.x) || Number.isFinite(settings.y)
   )

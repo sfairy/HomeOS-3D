@@ -6,7 +6,6 @@ import sqlite3
 from typing import Any
 
 from homeos_shared.schema_migrate import Migration, MigrationContext, noop_migration
-from homeos_shared.sqlite_schema import table_columns, table_indexes
 
 LOGGER = logging.getLogger("homeos.platform.core.migrations")
 
@@ -469,15 +468,9 @@ MIGRATIONS: tuple[Migration, ...] = (
 )
 
 
-#: 结构比对脚本用的兼容别名：真源在 ``homeos_shared.sqlite_schema``。
-schema_columns = table_columns
-schema_indexes = table_indexes
-
 __all__ = [
     "BASELINE_CHECKSUM",
     "BASELINE_NAME",
     "BASELINE_VERSION",
     "MIGRATIONS",
-    "schema_columns",
-    "schema_indexes",
 ]

@@ -128,10 +128,11 @@
 </template>
 
 <script setup>
-import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
+import './config-fields-style-loader'
+import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
 import { computed, ref, watch } from 'vue'
-import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'
-import EntityMultiSelect from '@/domain/entity/entity-multi-select/EntityMultiSelect.vue'
+import EntityInput from '@/features/entity/entity-input/EntityInput.vue'
+import EntityMultiSelect from '@/features/entity/entity-multi-select/EntityMultiSelect.vue'
 import SystemConfigNestedObjectEditor from '@/features/settings/shared/config-fields/SystemConfigNestedObjectEditor.vue'
 import {
   haEntityDomainFilter,

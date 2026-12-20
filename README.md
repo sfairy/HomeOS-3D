@@ -385,7 +385,7 @@ bfcache 交接在 `kernel/page-cache-lifecycle.ts`：`pagehide(persisted)` / `fr
 - 磁盘中文名、代码英文 id；映射在 `loaders/external-models/model-asset-folders.ts` + `model-file-names.generated.ts`。
 - `MODEL-NAMES.md` 由 `bun run index:model-names` 生成。
 - 物品模型 16 族 / 64 类型分支（`items/builders.ts` 的 `ITEM_MODEL_FAMILIES` + `items/*.ts`），族序即命中优先级，重排前先确认没有交叠条件。
-- vendor：three 0.187.0、hls.js 1.7.5、meshoptimizer 1.3.0、mdi 7.4.47、meteocons。
+- vendor：three 0.187.0、hls.js 1.7.5、meshoptimizer 1.3.0、mdi 7.4.47、meteocons；mdi 源 SVG 仍在 `homeos/frontend/public/static/vendor/mdi/7.4.47/`，但构建期不整份复制，而是打成 `static/vendor/mdi/7.4.47/mdi-bundle.pack`，由后端 `/api/v1/icons` 按需提供。
 
 新增模型：`model-asset-folders.ts` 登记 id → 放两个 GLB → `StudioView.vue` 加 `data-library-name` 卡片 → `index:model-names`。
 

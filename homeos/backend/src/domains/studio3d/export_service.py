@@ -15,7 +15,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import draft_repository
-from .json_validation import require_finite_json_value
 from .projects.schema import Project
 from ..ui_config.global_popups import global_popups
 from ...panel.asset_refs import saved_project_documents
@@ -23,6 +22,7 @@ from ...platform.core.http.resource_publication import (
     recover_export_replacements,
     replace_export_directory,
 )
+from ...platform.core.json_validation import require_finite_json_value
 
 MAX_EXPORT_EXPANDED_BYTES = 1073741824
 #: 单个成员解压后上限：累计上限挡不住「一个条目吃掉整个预算」的高压缩率 zip。

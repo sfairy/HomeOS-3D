@@ -5,13 +5,10 @@ export {
   ENERGY_CONVENTION_PREFIX,
   ENERGY_FIELD_DEFS,
 } from './attr-maps'
-import {
-  ENERGY_CATEGORIES,
-  type EnergyCategory,
-  ENERGY_BALANCE_ATTR_KEYS,
-  ENERGY_FIELD_ALIASES,
-  ENERGY_FIELD_DEFS,
-} from './attr-maps'
+import { ENERGY_CATEGORIES, type EnergyCategory } from './categories'
+import { ENERGY_BALANCE_ATTR_KEYS, ENERGY_FIELD_ALIASES, ENERGY_FIELD_DEFS } from './attr-maps'
+
+export { createDefaultEnergySource, createDefaultEnergySources } from './default-source'
 
 /** 能源字段定义：在静态表项基础上扩展可选的列表回退与仅余额标记 */
 export type EnergyFieldDef = (typeof ENERGY_FIELD_DEFS)[EnergyCategory][number] & {
@@ -20,27 +17,6 @@ export type EnergyFieldDef = (typeof ENERGY_FIELD_DEFS)[EnergyCategory][number] 
 }
 /** 字段别名表的 key 联合类型 */
 type EnergyFieldAliasKey = keyof typeof ENERGY_FIELD_ALIASES
-/** 单个类别的默认 energySources 条目 */
-export function createDefaultEnergySource() {
-  return {
-    mode: 'convention',
-    account: '',
-    accountEntries: [{ number: '', label: '' }],
-    accountEntities: [{ entityId: '', label: '' }],
-    multiAccounts: [{ label: '', entityId: '', entityMap: {} }],
-    primaryAccountIndex: 0,
-    entityId: '',
-    attrMap: {},
-    entityMap: {},
-  }
-}
-/** 全部 6 类别的默认 energySources */
-export function createDefaultEnergySources() {
-  return Object.fromEntries(ENERGY_CATEGORIES.map((cat) => [cat, createDefaultEnergySource()])) as Record<
-    EnergyCategory,
-    ReturnType<typeof createDefaultEnergySource>
-  >
-}
 /** UI 映射字段（排除仅用于弹窗图表的 list/object） */
 export function getMappableFields(cat: EnergyCategory) {
   return ENERGY_FIELD_DEFS[cat].filter((f) => f.type === 'number' || f.type === 'string')

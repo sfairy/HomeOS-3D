@@ -2,7 +2,7 @@
 <script setup>
 import { computed } from 'vue'
 import { Eye, EyeOff, Palette, Zap } from '@lucide/vue'
-import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'
+import EntityInput from '@/features/entity/entity-input/EntityInput.vue'
 import { useDraftObjectField } from '@/features/settings/shared/hub'
 import { AFH_THEMES } from '@/features/settings/appearance/use-layout-floating'
 import { AFH_SEMANTIC_COLOR_PRESETS, normalizeHexColor } from '@/domain/entity/floating-entity-colors'

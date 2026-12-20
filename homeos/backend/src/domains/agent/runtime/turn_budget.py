@@ -16,10 +16,10 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from .agent_actor import AgentActor
 from ..policy.pricing import LlmPricing
 from ..policy.pricing import estimate_cost_cny as _estimate_cost_with_pricing
 from ..providers.llm_provider_interface import LlmMessage, LlmToolCall
+from ...contracts.agent_actor import AgentActor
 from ...proxy.outcome import outcome_from_tool_result
 from ....platform.core.entity.domain import get_entity_domain
 from ....platform.core.runtime.json_compat import js_stringify

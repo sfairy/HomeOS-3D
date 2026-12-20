@@ -8,10 +8,13 @@ import { useNotificationCenter } from '@/domain/widget/use-notification-center'
 import { NOTIFICATION_CENTER_KEY } from '@/domain/widget/notification-center.context'
 import { useTeleportTargetGuard } from '@/kernel/ui/shell/use-teleport-target-guard'
 import ControlHost from '@/features/entity/ControlHost.vue'
+const EarthquakeAlertOverlay = defineAsyncComponent(() => import('@/features/earthquake/AlertOverlay.vue'))
+const CencBulletinCard = defineAsyncComponent(() => import('@/features/earthquake/CencBulletinCard.vue'))
+const ChatPalette = defineAsyncComponent(() => import('@/features/agent/widgets/ChatPalette.vue'))
+const Companion = defineAsyncComponent(() => import('@/features/agent/Companion.vue'))
+const HomeModeSwitcher = defineAsyncComponent(() => import('@/features/home-mode/switcher'))
+const HaStatusDegradeBanner = defineAsyncComponent(() => import('@/features/entity/HaStatusDegradeBanner.vue'))
 import ScaledViewport from '@/app/layouts/ScaledViewport.vue'
-import { AlertOverlay as EarthquakeAlertOverlay, CencBulletinCard } from '@/features/earthquake/index'
-import ChatPalette from '@/features/agent/widgets/ChatPalette.vue'
-import Companion from '@/features/agent/Companion.vue'
 /** 壳层浮层合并为同一动态 chunk，避免多次独立小请求（媒体全屏已挂 App 根） */
 const loadShellOverlays = () => import('@/app/layouts/shell-overlays')
 const DoorbellAlertModal = defineAsyncComponent(() => import('@/features/device/DoorbellAlertModal.vue'))
@@ -19,13 +22,11 @@ const EarthquakeSetupWizard = defineAsyncComponent(() => loadShellOverlays().the
 const SetupChecklistBanner = defineAsyncComponent(() => loadShellOverlays().then((m) => m.SetupChecklistBanner))
 const ColdEntityPerfBanner = defineAsyncComponent(() => loadShellOverlays().then((m) => m.ColdEntityPerfBanner))
 const SettingsLockModal = defineAsyncComponent(() => loadShellOverlays().then((m) => m.SettingsLockModal))
-import { HomeModeSwitcher } from '@/features/home-mode/index'
-import HaStatusDegradeBanner from '@/domain/entity/HaStatusDegradeBanner.vue'
 const NotificationDrawer = defineAsyncComponent(() => loadShellOverlays().then((m) => m.NotificationDrawer))
 import { useMainLayoutChrome } from '@/app/shell/use-main-layout-chrome'
 import { useDailyAdvisorGreeting } from '@/features/voice/index'
 import { useEntityWsSubscriptionSync } from '@/domain/entity/entity'
-import { useEarthquakeBootstrap } from '@/features/earthquake/index'
+import { useEarthquakeBootstrap } from '@/features/earthquake/bootstrap'
 import { useDisplayLightBackdropState } from '@/features/dashboard/shell/display-light-backdrop'
 import { setDerivedRoutePath } from '@/domain/entity/derived'
 import { resolvePerfShellClass } from '@/kernel/perf/adaptive-perf'
@@ -42,7 +43,7 @@ import { useShellTeleportTarget } from '@/kernel/ui/shell/use-shell-teleport-tar
 import { useEscLayer } from '@/kernel/ui/use-esc-stack'
 import { isLicenseFeatureGranted } from '@/domain/license/license'
 import { getTeleportContainerSize } from '@/kernel/ui/popup/bounds'
-import Screensaver from '@/features/dashboard/screensaver/Screensaver.vue'
+const Screensaver = defineAsyncComponent(() => import('@/features/dashboard/screensaver/Screensaver.vue'))
 // 仪表盘外壳：浮动组件 / 右侧栏 / 页脚。
 const FloatingHub = defineAsyncComponent(() => import('@/app/shell/FloatingHub.vue'))
 const RightSidebar = defineAsyncComponent(() => import('@/features/dashboard/shell/RightSidebar.vue'))

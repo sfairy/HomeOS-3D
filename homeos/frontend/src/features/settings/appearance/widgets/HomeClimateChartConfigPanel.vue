@@ -95,7 +95,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import EntityMultiSelect from '@/domain/entity/entity-multi-select/EntityMultiSelect.vue'
+import EntityMultiSelect from '@/features/entity/entity-multi-select/EntityMultiSelect.vue'
 import { climateEntityBaseName } from '@/features/energy/climate/home-climate-chart/echarts'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import {

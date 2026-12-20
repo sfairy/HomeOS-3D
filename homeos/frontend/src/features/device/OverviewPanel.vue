@@ -362,7 +362,7 @@ import {
   Cpu,
 } from '@lucide/vue'
 import type { Component } from 'vue'
-import { getEntityDomain, resolveEntityArea } from '@homeos/shared'
+import { getEntityDomain, resolveEntityArea } from '@homeos/shared/entity'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { getDomainLabel } from '@/domain/device/labels'
 import { formatEntityAttrValue } from '@/domain/entity/attr-format'

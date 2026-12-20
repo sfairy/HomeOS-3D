@@ -13,10 +13,10 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .protocol import DEFAULT_SERVER_VERSION, McpHandlerDeps, handle_mcp_json_rpc
 from ..audit_outcome import audit_outcome_status
-from ..runtime.agent_actor import AGENT_CONTROL_TOOLS, AgentActor
 from ..runtime.tool_i18n import localize_tool_schemas
 from ..runtime.turn_budget import apply_device_allowlist
 from ..state.store import MemoryStateStore, SharedStateStore
+from ...contracts.agent_actor import AGENT_CONTROL_TOOLS, AgentActor
 from ....config import environment_is_production_from
 from ....platform.core.db.exec import run_db
 from ....platform.core.db.json_field import read_json_object

@@ -34,7 +34,7 @@ import {
 import type { DomControl } from '@/studio/shared/util/dom'
 import { domElement } from '@/studio/shared/util/dom'
 /** 分组图标的 SVG 根目录。故意写字面量而非 import runtime 常量，避免跨构建把 runtime 模块树拖进主应用产物。 */
-const INSPECTOR_GROUP_ICON_ROOT = '/static/vendor/mdi/7.4.47/svg/'
+const INSPECTOR_GROUP_ICON_ROOT = '/api/v1/icons/asset/'
 import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 import { listMaterialThemes } from '@/studio/authoring/materials/material-theme-source'
 import {
@@ -285,6 +285,22 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   inspectorAbortByHost.get(hostElement)?.abort()
   const inspectorAbortController = new AbortController()
   inspectorAbortByHost.set(hostElement, inspectorAbortController)
+  const inspectorTimers = new Set<number>()
+  const scheduleInspectorTimeout = (fn: () => void, delay: number) => {
+    const timer = window.setTimeout(() => {
+      inspectorTimers.delete(timer)
+      if (!inspectorAbortController.signal.aborted) fn()
+    }, delay)
+    inspectorTimers.add(timer)
+  }
+  inspectorAbortController.signal.addEventListener(
+    'abort',
+    () => {
+      for (const timer of inspectorTimers) window.clearTimeout(timer)
+      inspectorTimers.clear()
+    },
+    { once: true },
+  )
   cancelOtherInteraction3dViews(targetComponent?.type === 'interaction3d' ? targetComponent.id : null)
   let interaction3dInspectorElement = (hostElement as DomControl).querySelector<DomControl>('#interaction3d-inspector')
   interaction3dInspectorElement ||
@@ -2525,15 +2541,19 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     const MAX_NUDGES = 4
     let nudgeCount = 0
     const pollStep = () => {
-      if (!renderRatioNoteElement.isConnected) return
+      if (inspectorAbortController.signal.aborted) return
+      if (!renderRatioNoteElement.isConnected) {
+        inspectorAbortController.abort()
+        return
+      }
       refreshRenderRatioNote()
       const { liveRatio } = inspectStagePixelRatio(),
         reachedTarget = targetRatio !== null && Math.abs(liveRatio - targetRatio) <= 0.05
       if (reachedTarget || performance.now() - startedAt >= deadlineMs) return
       nudgeStage && nudgeCount < MAX_NUDGES && (nudgeCount++, requestStageRenderQualityRefresh())
-      window.setTimeout(pollStep, 400)
+      scheduleInspectorTimeout(pollStep, 400)
     }
-    window.setTimeout(pollStep, 400)
+    scheduleInspectorTimeout(pollStep, 400)
   }
   /**
    * 订阅「兼容模式状态被舞台侧改动」。
@@ -2548,8 +2568,9 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
    */
   const subscribeCompatStateChange = () => {
     const handleStorage = (storageEvent: StorageEvent) => {
+      if (inspectorAbortController.signal.aborted) return
       if (!renderRatioNoteElement.isConnected) {
-        window.removeEventListener('storage', handleStorage)
+        inspectorAbortController.abort()
         return
       }
       const changedKey = storageEvent.key
@@ -2563,7 +2584,8 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       // 此刻实测值多半还是旧的：观察一小段窗口，等它收敛到新状态。
       pollRenderRatioUntilSettled(null, true)
     }
-    window.addEventListener('storage', handleStorage)
+    // 监听随 inspectorAbortController 生命周期统一卸载：重渲染 / 面板卸载后不再残留 window 监听。
+    window.addEventListener('storage', handleStorage, { signal: inspectorAbortController.signal })
   }
   subscribeCompatStateChange()
   /**

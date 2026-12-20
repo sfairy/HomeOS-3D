@@ -37,6 +37,7 @@
 </template>
 
 <script setup lang="ts">
+import './asset-picker-style-loader'
 import { defineAsyncComponent, computed, ref, watch } from 'vue'
 import { X, Images } from '@lucide/vue'
 import { useKeepAliveGate } from '@/kernel/ui/use-keep-alive-gate'

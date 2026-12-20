@@ -6,7 +6,7 @@ import {
   type EarthquakeAlertPayload,
   type GlobalEarthquakePeriod,
   type GlobalEarthquakeSource,
-} from '@homeos/shared'
+} from '@homeos/shared/earthquake'
 
 export type { EarthquakeAlertPayload }
 export { EEW_COUNTDOWN_LEAD_OPTIONS, eewCountdownLeadLabel }

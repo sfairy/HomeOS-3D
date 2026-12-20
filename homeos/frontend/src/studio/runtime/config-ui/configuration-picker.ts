@@ -8,7 +8,7 @@ interface ConfigurationSummaryOptions {
 }
 
 const MDI_ICON_PATTERN = /^mdi:[a-z0-9-]+$/
-const MDI_SVG_ROOT = '/static/vendor/mdi/7.4.47/svg/'
+const MDI_SVG_ROOT = '/api/v1/icons/asset/'
 
 export interface ConfigurationChoice {
   id: string

@@ -10,6 +10,8 @@ from sqlalchemy.orm import selectinload
 from ..commerce import coupons, money
 from ..commerce import site_settings as site_config
 from ..commerce.catalog_queries import (
+    bundled_map,
+    image_map,
     license_meta,
     product_stats,
 )
@@ -22,7 +24,6 @@ from ..core.models import (
     License,
     Order,
     Product,
-    ProductImage,
     ReferralWallet,
     ReferralWithdrawal,
 )
@@ -104,16 +105,8 @@ def _product_or_404(session, product_id: str) -> Product:
     return product
 def _product_item(session, product: Product) -> dict:
     stats = product_stats(session, {product.id})
-    image = session.scalars(
-        select(ProductImage).where(ProductImage.product_id == product.id).limit(1)
-    ).first()
-    included_ids = [str(item) for item in json_list(product.included_product_ids_json)]
-    bundled: dict[str, Product] = {}
-    if included_ids:
-        bundled = {
-            item.id: item
-            for item in session.scalars(select(Product).where(Product.id.in_(included_ids)))
-        }
+    image = image_map(session, {product.id}).get(product.id)
+    bundled = bundled_map(session, {product.id})
     return product_payload(
         product,
         image,

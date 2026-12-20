@@ -1,7 +1,9 @@
 /** 事件中心展示工具 */
-import { getEntityDomain } from '@homeos/shared'
-import { displayEntityStateLabel } from '@/kernel/index'
+import { getEntityDomain } from '@homeos/shared/entity'
+import { displayEntityStateLabel } from '@/kernel/entity-state'
 import { parseAttrStateDiff } from '@/domain/entity/control-attr-change'
+
+const COUNT_FORMATTER = new Intl.NumberFormat('zh-CN')
 
 /**
  * 归一化「按域聚合」数据为数组（兼容数组 / 对象两种返回形态）。
@@ -61,7 +63,7 @@ export function formatCount(n: unknown) {
   const v = Number(n) || 0
   if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`
   if (v >= 10_000) return `${(v / 1_000).toFixed(1)}k`
-  return new Intl.NumberFormat('zh-CN').format(v)
+  return COUNT_FORMATTER.format(v)
 }
 
 /**

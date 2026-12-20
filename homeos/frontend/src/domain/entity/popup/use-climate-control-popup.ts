@@ -1,6 +1,6 @@
 /** 基于 useEntityPopupBase 获取实时实体，并派生模式/温度/湿度等展示信息。 */
 import { computed } from 'vue'
-import { getEntityDomain } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared/entity'
 import { Settings, ThermometerSnowflake, Droplets, Fan, Flame, Power } from '@lucide/vue'
 import { useEntityPopupBase, type EntityPopupBaseProps } from '@/domain/entity/popup/use-entity-popup'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
