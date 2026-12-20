@@ -217,8 +217,8 @@ class VoiceService:
     async def _agent_fallback(
         self, text: str, user: dict[str, Any] | None, room: str | None = None
     ) -> dict[str, Any]:
-        from ..agent.runtime.service import AgentChatOptions
         from ..contracts.agent_actor import AgentActor
+        from ..contracts.agent_chat import AgentChatOptions
 
         owner = (user or {}).get("userId") or "anon"
         room_label = str(room or "").strip()

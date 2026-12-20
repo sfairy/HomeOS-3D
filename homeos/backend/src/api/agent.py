@@ -20,6 +20,7 @@ from ..dependencies import license_feature, owner_only_user
 from ..domains.agent.memory.memory_store import MAX_PREFERENCES
 from ..domains.agent.providers.implementations import DeepseekLlmProvider
 from ..domains.contracts.agent_actor import AgentActor
+from ..domains.contracts.agent_chat import AgentChatOptions
 from ..domains.license import features as feature_codes
 from ..platform.core.http.errors import BusinessException, ErrorCode
 from ..platform.core.http.url_safety import safe_http_base
@@ -372,8 +373,6 @@ async def chat(
     user: dict[str, Any] = Depends(rate_limit_authenticated(_CHAT_RATE_LIMIT, _CHAT_RATE_WINDOW_SECONDS)),
 ):
     """自然语言对话 / 控制（支持 sessionId 实现连续对话）。"""
-    from ..domains.agent.runtime.service import AgentChatOptions
-
     result = await _service(request).chat(
         dto.message,
         _normalized_history(dto),
@@ -403,8 +402,6 @@ async def chat_stream(
     user: dict[str, Any] = Depends(rate_limit_authenticated(_CHAT_RATE_LIMIT, _CHAT_RATE_WINDOW_SECONDS)),
 ):
     """流式对话（SSE：token / tool / done / error）。"""
-    from ..domains.agent.runtime.service import AgentChatOptions
-
     actor = _actor_from_user(user)
     history = _normalized_history(dto)
     service = _service(request)

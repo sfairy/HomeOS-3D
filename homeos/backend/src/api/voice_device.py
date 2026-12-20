@@ -372,8 +372,8 @@ async def _run_voice_turn(payload: dict[str, Any], request: Request, grant: dict
     依赖方向固定为「voice_device → agent」单向，只取 ``ChatDto`` 做同一份请求体校验。
     """
     from .agent import ChatDto, _validate_voice_context
-    from ..domains.agent.runtime.service import AgentChatOptions
     from ..domains.contracts.agent_actor import AgentActor
+    from ..domains.contracts.agent_chat import AgentChatOptions
     from ..domains.voice_device.session import voice_session_key
 
     dto = ChatDto.model_validate(payload)

@@ -412,7 +412,7 @@ class McpGatewayService:
             return localize_tool_schemas(self._tools.get_tool_schemas(), lang)
 
         async def call_smart_home(message: str) -> dict[str, Any]:
-            from ..runtime.service import AgentChatOptions
+            from ...contracts.agent_chat import AgentChatOptions
 
             if scopes is not None and "control" not in scopes:
                 raise _forbidden(f"MCP 客户端 {resolved_client} 只有只读作用域，禁止执行自然语言控制")
