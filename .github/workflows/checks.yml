@@ -83,6 +83,11 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
 
+      # 构建前必须先装依赖：缺 node_modules 时嵌套的 vite 只能读到全局缓存，
+      # 会因解析不到 vite/vue/tailwindcss/comlink 等包而在 build 阶段失败。
+      - name: Install JS deps
+        run: bun install --frozen-lockfile
+
       - name: Build frontend
         run: bun run build:frontend
 
