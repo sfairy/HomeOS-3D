@@ -1,4 +1,4 @@
-"""仪表盘（项目）与其草稿的接口，编辑器的所有读写都落在这里。 路由前缀 /api/v1/projects。"""
+﻿"""仪表盘（项目）与其草稿的接口，编辑器的所有读写都落在这里。 路由前缀 /api/v1/projects。"""
 
 from __future__ import annotations
 
@@ -65,14 +65,14 @@ from ..domains.ui_config.global_popups import (
     strip_document_popups,
 )
 from ..domains.ui_config.models import GlobalCustomPopupState
-from ..modules.interaction3d.access import (
+from ..domains.interaction3d.access import (
     document_scene_ids,
     require_ha_source,
 )
-from ..modules.interaction3d.access import (
+from ..domains.interaction3d.access import (
     require_access as require_interaction3d_access,
 )
-from ..modules.interaction3d.access import (
+from ..domains.interaction3d.access import (
     require_document_changes as require_interaction3d_changes,
 )
 from ..panel.asset_refs import material_theme_ids_in_document, validate_assets

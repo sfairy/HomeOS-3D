@@ -1,4 +1,4 @@
-"""交互侧读取「当前 3D 户型草稿」的唯一入口。
+﻿"""交互侧读取「当前 3D 户型草稿」的唯一入口。
 
 权威草稿只有 ``studio_drafts`` 单行表一处：数据库有行就是当前草稿；无行或损坏时返回
 ``None``，调用方按「没有草稿」处理（409/404），绝不猜。
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 
-from ...domains.studio3d import draft_repository
+from ..studio3d import draft_repository
 
 LOGGER = logging.getLogger(__name__)
 

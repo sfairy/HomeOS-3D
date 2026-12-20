@@ -1,4 +1,4 @@
-"""Home Assistant 集成的主接口面：连接配置、目录查询、历史、同步与设备控制，按 api / ha.control / ha.sync / ha.configure 四档能力码放行。"""
+﻿"""Home Assistant 集成的主接口面：连接配置、目录查询、历史、同步与设备控制，按 api / ha.control / ha.sync / ha.configure 四档能力码放行。"""
 
 from __future__ import annotations
 
@@ -81,8 +81,8 @@ from ...domains.ha.integration.state_hub import runtime_source_identity
 from ...domains.ha.integration.vacuum_position import RoborockPositionReads
 from ...domains.license import features as feature_codes
 from ...domains.logs.global_log import event_context
-from ...modules.interaction3d.access import require_access, require_ha_source
-from ...modules.interaction3d.control_index import control_component
+from ...domains.interaction3d.access import require_access, require_ha_source
+from ...domains.interaction3d.control_index import control_component
 from ...platform.core.db.database import Database
 from ...platform.core.db.exec import run_db
 from ...platform.core.db.models import (

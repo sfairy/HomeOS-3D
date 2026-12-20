@@ -1,4 +1,4 @@
-"""3D 交互增量包的授权门禁与控件配置校验。
+﻿"""3D 交互增量包的授权门禁与控件配置校验。
 
 同一个功能有两条能力码：``editor``（编辑器整包）与 ``module.3d_interaction``（本增量包
 自己），任一有效即放行 —— 既能随整包售卖，也能只给 3D 交互单独授权。这个蕴含关系登记在
@@ -243,7 +243,7 @@ def _project_scene_ids(database, project_id: str) -> set[str] | None:
     # 延迟导入：access 被 api.py 与若干校验路径引用，模块级导入 ProjectDraft 会拉长冷启动。
     import json
 
-    from ...domains.studio3d.projects.schema import ProjectDraft
+    from ..studio3d.projects.schema import ProjectDraft
 
     draft = database.get(ProjectDraft, project_id)
     if draft is None:

@@ -1,4 +1,4 @@
-"""3D 户型图（Studio 3D）草稿与导出接口。
+﻿"""3D 户型图（Studio 3D）草稿与导出接口。
 
 薄路由层：业务全部在 domains/studio3d。本文件只负责鉴权依赖、参数解析、流式收包、
 状态码与操作日志 —— 一个 handler 超过一屏就说明业务该往下沉了。
@@ -47,8 +47,8 @@ from ..domains.studio3d.models import (
 )
 from ..domains.studio3d.projects.schema import Project
 from ..domains.studio3d.schemas import Studio3DDraftUpdate, StudioLightRangesUpdate
-from ..modules.interaction3d.access import require_access as require_interaction3d_access
-from ..modules.interaction3d.scene_io import load_scene_document
+from ..domains.interaction3d.access import require_access as require_interaction3d_access
+from ..domains.interaction3d.scene_io import load_scene_document
 from ..panel.asset_refs import studio_asset_ids
 from ..platform.core.http.diagnostics import ResourceHTTPError, log_operation
 from ..platform.core.http.errors import BusinessException, ErrorCode, api_error
@@ -405,7 +405,7 @@ def _model_library(request: Request):
     return library
 
 
-from ..modules.interaction3d.scene_io import strip_decoration_asset_prefix
+from ..domains.interaction3d.scene_io import strip_decoration_asset_prefix
 
 
 def _document_references_model(document: Any, asset_id: str) -> bool:

@@ -1,4 +1,4 @@
-"""3D 交互增量包的全部 HTTP 路由，统一挂在 /modules/interaction3d 前缀下。"""
+﻿"""3D 交互增量包的全部 HTTP 路由，统一挂在 /modules/interaction3d 前缀下。"""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ from ...domains.ha.integration.service_call import (
     execute_service_call,
     ha_entity_conditions,
 )
-from ...domains.studio3d.projects.schema import ProjectDraft
+from ..studio3d.projects.schema import ProjectDraft
 from ...platform.core.db.database import begin_read_snapshot
 from ...platform.core.db.models import HAEntity
 from ...platform.core.http.asset_paths import UPLOAD_CONTENT_TYPES, user_asset_file

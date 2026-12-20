@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """baked_surface_program、floor_tone_by_style、region_highlight_shoulder、scene_version_gate、spiral_stairs_registry、route_signature 的业务自检（合并模块）。
 
 由 6 个原 *_selftest.py 合并而来：baked_surface_program, floor_tone_by_style, region_highlight_shoulder, scene_version_gate, spiral_stairs_registry, route_signature。
@@ -640,7 +640,7 @@ def _route_signature() -> None:
     ensure_repo_on_path()
 
     import homeos.backend.src.api as api_pkg
-    import homeos.backend.src.modules.interaction3d.api as interaction3d_api
+    import homeos.backend.src.domains.interaction3d.api as interaction3d_api
 
     #: 出现在请求参数里就说明依赖签名被兜底了。
     _BOGUS_PARAMS = frozenset({"args", "kwargs"})

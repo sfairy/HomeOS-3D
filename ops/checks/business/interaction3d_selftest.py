@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """interaction3d_binding_fields、interaction3d_media_binding 的业务自检（合并模块）。
 
 由 2 个原 *_selftest.py 合并而来：interaction3d_binding_fields, interaction3d_media_binding。
@@ -37,7 +37,7 @@ def _interaction3d_binding_fields() -> None:
 
     from fastapi import HTTPException
 
-    from homeos.backend.src.modules.interaction3d import device, door_opener, window
+    from homeos.backend.src.domains.interaction3d import device, door_opener, window
 
     ASSET_ID = 'user:' + 'a' * 32
 
@@ -185,7 +185,7 @@ def _interaction3d_media_binding() -> None:
 
     ensure_repo_on_path()
 
-    from homeos.backend.src.modules.interaction3d.api import (
+    from homeos.backend.src.domains.interaction3d.api import (
         Interaction3dControlRequest,
         _bare_binding_id,
         _match_media_bindings,
@@ -292,8 +292,8 @@ def _interaction3d_focus_config() -> None:
 
     from fastapi import HTTPException
 
-    from homeos.backend.src.modules.interaction3d.config_ctx import ValidationContext
-    from homeos.backend.src.modules.interaction3d.config_sections import (
+    from homeos.backend.src.domains.interaction3d.config_ctx import ValidationContext
+    from homeos.backend.src.domains.interaction3d.config_sections import (
         validate_environment_section,
         validate_light_combinations,
     )
@@ -421,11 +421,11 @@ def _interaction3d_099_alignment() -> None:
 
     from homeos.backend.src.api_payloads import ProjectBindingCheckRequest
     from homeos.backend.src.domains.studio3d.cleanup import propose_device_name_repairs
-    from homeos.backend.src.modules.interaction3d.config_ctx import (
+    from homeos.backend.src.domains.interaction3d.config_ctx import (
         TYPE_CONFIG_REASON,
         ValidationContext,
     )
-    from homeos.backend.src.modules.interaction3d.config_diagnostics import (
+    from homeos.backend.src.domains.interaction3d.config_diagnostics import (
         check_configuration,
         configured_validate_config,
         diagnostic_payload,

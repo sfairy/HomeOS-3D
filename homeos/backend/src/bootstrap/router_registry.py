@@ -1,4 +1,4 @@
-"""业务路由注册表：合并 ``app.py`` 与 ``studio3d_plane.mount`` 的 ``include_router`` 顺序。
+﻿"""业务路由注册表：合并 ``app.py`` 与 ``studio3d_plane.mount`` 的 ``include_router`` 顺序。
 
 顺序不可改：业务路由须在 SPA catch-all 之前；3D 数据面紧随 homeos ``/api/v1`` 路由之后。
 """
@@ -56,7 +56,7 @@ from ..api.ui_config import router as ui_config_router
 from ..api.voice import router as voice_router
 from ..api.voice_device import router as voice_device_router
 from ..api.water import router as water_router
-from ..modules.interaction3d.api import router as interaction3d_router
+from ..domains.interaction3d.api import router as interaction3d_router
 
 API_PREFIX = "/api/v1"
 

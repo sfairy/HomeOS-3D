@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import asyncio
 import traceback
@@ -147,7 +147,7 @@ def _saved_cover_context(request: Any, payload: Any) -> tuple[dict | None, dict 
 async def _validate_cover_service_call(request: Any, payload: Any) -> None:
     from fastapi import HTTPException
 
-    from ....modules.interaction3d.cover import (
+    from ....domains.interaction3d.cover import (
         COVER_SERVICES,
         resolve_cover_context,
         validate_cover_command,

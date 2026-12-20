@@ -1,4 +1,4 @@
-"""Home Assistant 实体状态的内存中枢与订阅分发。 连接器把 HA 推来的原始状态归一成前端约定的 camelCase 结构后存在这里，再由 WebSocket / SSE 端点 通过订阅队列实时取走，避免每个前端连接各自去 HA 拉一次状态。"""
+﻿"""Home Assistant 实体状态的内存中枢与订阅分发。 连接器把 HA 推来的原始状态归一成前端约定的 camelCase 结构后存在这里，再由 WebSocket / SSE 端点 通过订阅队列实时取走，避免每个前端连接各自去 HA 拉一次状态。"""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from ....modules.interaction3d.momentary_switch import MomentarySwitchGuard
+from ....domains.interaction3d.momentary_switch import MomentarySwitchGuard
 from ....platform.core.runtime.observability import record_ha_counter
 
 LOGGER = logging.getLogger(__name__)

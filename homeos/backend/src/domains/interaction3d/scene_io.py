@@ -1,4 +1,4 @@
-"""户型快照与草稿文档的读取原语 + 装饰模型引用的收集。
+﻿"""户型快照与草稿文档的读取原语 + 装饰模型引用的收集。
 
 这三件事放一起，是因为它们共享同一个「scene / document 长什么样」的知识：
 - 快照文件在哪、怎么解析（:func:`scene_path` / :func:`load_scene_document`）；
@@ -18,7 +18,7 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from .access import is_scene_id, scene_snapshot_file
-from ...domains.studio3d.projects.schema import ProjectDraft
+from ..studio3d.projects.schema import ProjectDraft
 from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
 
 if TYPE_CHECKING:  # pragma: no cover - 仅类型

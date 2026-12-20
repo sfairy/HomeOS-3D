@@ -1,4 +1,4 @@
-"""Studio 3D 删除级联清理：把 3D 场景里被删掉的物件/灯组/门/窗扇/楼层从项目交互配置中摘除。
+﻿"""Studio 3D 删除级联清理：把 3D 场景里被删掉的物件/灯组/门/窗扇/楼层从项目交互配置中摘除。
 
 原 ``modules/interaction3d/studio_cleanup.py`` 已并入本模块（C1），那里只保留了
 一段时间的 re-export 垫片，随零引用清理一并删除。这里只保留业务规则：
@@ -29,16 +29,16 @@ from typing import Any
 from fastapi import HTTPException, status
 
 from . import draft_repository
-from ...modules.interaction3d.access import (
+from ...domains.interaction3d.access import (
     configuration_location,
     module_components,
     scene_snapshot_file,
     validate_module_component,
 )
-from ...modules.interaction3d.device import GENERIC_DEVICE_COLLECTIONS
-from ...modules.interaction3d.lock import canonical_door_id, courtyard_gate_model_ids
-from ...modules.interaction3d.media_device import MEDIA_DEVICE_COLLECTIONS
-from ...modules.interaction3d.window import window_targets
+from ...domains.interaction3d.device import GENERIC_DEVICE_COLLECTIONS
+from ...domains.interaction3d.lock import canonical_door_id, courtyard_gate_model_ids
+from ...domains.interaction3d.media_device import MEDIA_DEVICE_COLLECTIONS
+from ...domains.interaction3d.window import window_targets
 
 logger = logging.getLogger(__name__)
 

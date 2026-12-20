@@ -1,4 +1,4 @@
-"""两条 3D 路由：配置诊断 + 按场景下发装饰模型。
+﻿"""两条 3D 路由：配置诊断 + 按场景下发装饰模型。
 
 单独成路由器（而不是塞进 `api.py`）的理由：
 
@@ -19,7 +19,7 @@ from .access import require_access, require_scene_transfer
 from .config_diagnostics import ConfigDiagnosticsRequest, diagnostic_payload
 from .scene_io import MODEL_ID_PATTERN, load_scene_document, scene_model_ids
 from ...dependencies import LicensedViewer
-from ...domains.studio3d.models import MODEL_CONTENT_TYPE
+from ..studio3d.models import MODEL_CONTENT_TYPE
 from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
 
 router = APIRouter(tags=["3D interaction"])

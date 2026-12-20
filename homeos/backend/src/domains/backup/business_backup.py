@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import asyncio
 import hashlib
@@ -524,7 +524,7 @@ def _validate_studio_drafts(
 
     from ..studio3d.json_validation import require_finite_json_value
     from ..studio3d.studio_draft import normalize_legacy_ids, validate_studio_scene
-    from ...modules.interaction3d.scene_io import scene_model_ids
+    from ...domains.interaction3d.scene_io import scene_model_ids
 
     model_references: set[str] = set()
     for row in rows:
@@ -698,7 +698,7 @@ def _validate_backup_scenes(
 
     from ..studio3d.json_validation import require_finite_json_value
     from ..studio3d.studio_draft import normalize_legacy_ids, validate_studio_scene
-    from ...modules.interaction3d.scene_io import scene_model_ids
+    from ...domains.interaction3d.scene_io import scene_model_ids
     from ...platform.core.http.asset_paths import UPLOAD_CONTENT_TYPES
 
     files = manifest.get("files") or {}

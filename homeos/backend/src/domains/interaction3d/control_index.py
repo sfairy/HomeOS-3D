@@ -1,4 +1,4 @@
-"""Read-only 3D binding projections. Never cache the viewer, HA state or authority.
+﻿"""Read-only 3D binding projections. Never cache the viewer, HA state or authority.
 
 对应上游 0.9.6 ``modules/interaction3d/control_index.py``：把项目草稿里的 3D 交互控件
 投影成冻结的只读结构，供请求链路按 ``(project_id, component_id)`` 快速取用，避免多个
@@ -74,7 +74,7 @@ def _components(document_json: str | None) -> dict[str, ControlComponent]:
 
 def control_component(database, project_id: str, component_id: str) -> tuple[int, ControlComponent | None]:
     """返回 ``(revision, component)``；草稿或控件不存在时返回 ``(revision|0, None)``。"""
-    from ...domains.studio3d.projects.schema import ProjectDraft
+    from ..studio3d.projects.schema import ProjectDraft
 
     draft = database.get(ProjectDraft, project_id)
     if draft is None:

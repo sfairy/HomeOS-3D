@@ -1,4 +1,4 @@
-"""配置分区校验：appearance / core / devices / environment / lights / security 六域合一。
+﻿"""配置分区校验：appearance / core / devices / environment / lights / security 六域合一。
 
 拆分时六个域各自成文件，但它们**只被同一批判定使用**（`config.py` 与
 `config_diagnostics.py` 都是六条 import 一起写），且共享同一批原语：
@@ -1841,10 +1841,10 @@ from .config_ctx import (
     WIDGET_FLAG_FIELDS,
     WidgetRules,
 )
-from ...domains.studio3d.lighting import (
+from ..studio3d.lighting import (
     BASE_LIGHTING_BOUNDS as LIGHTING_BOUNDS,
 )
-from ...domains.studio3d.lighting import (
+from ..studio3d.lighting import (
     valid_base_lighting_by_theme,
 )
 
