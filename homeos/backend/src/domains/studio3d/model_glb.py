@@ -30,7 +30,27 @@ import math
 import struct
 from dataclasses import dataclass
 
-from .models import model_error, model_too_large_error
+from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
+
+# ---------------------------------------------------------------------------
+# 异常工厂（从 models.py 搬来，消除 model_glb ↔ models 循环 import）
+# ---------------------------------------------------------------------------
+
+def model_error(reason: str) -> BusinessException:
+    """构造「模型不合法」业务异常（携带稳定 ``apiErrorCode``）。"""
+    return BusinessException(
+        ErrorCode.VALIDATION_FAILED,
+        api_error("STUDIO3D_MODEL_INVALID", reason),
+        422,
+    )
+
+
+def model_too_large_error(limit: int) -> BusinessException:
+    return BusinessException(
+        ErrorCode.VALIDATION_FAILED,
+        api_error("STUDIO3D_MODEL_TOO_LARGE", f"{limit // (1024 * 1024)} MiB"),
+        413,
+    )
 
 _logger = logging.getLogger("homeos.studio3d.model_glb")
 

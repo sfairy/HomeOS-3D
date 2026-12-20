@@ -407,7 +407,7 @@ def _check_sqlite_value(table: str, column: str, declared: str, value: Any, requ
 
 def _validate_critical_table_rows(connection: sqlite3.Connection) -> dict[str, list[sqlite3.Row]]:
     """校验关键业务表的行数、字段集合、必填与声明类型；返回逐表行列表。"""
-    from ...platform.core.db import models as _models  # noqa: F401  # 注册 SQLAlchemy 表结构
+    from ...platform.core.db import models as _models  # noqa: F401  # pyright: ignore[reportUnusedImport]  # 注册 SQLAlchemy 表结构
     from ...platform.core.db.database import Base
 
     rows_by_table: dict[str, list[sqlite3.Row]] = {}

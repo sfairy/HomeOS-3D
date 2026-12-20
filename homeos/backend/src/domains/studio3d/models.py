@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
+from .model_glb import model_error, model_too_large_error
 
 logger = logging.getLogger("homeos.studio3d.models")
 
@@ -93,23 +94,6 @@ def normalize_model_name(raw: object) -> str:
     if not text:
         return "自定义"
     return text[:NAME_LIMIT]
-
-
-def model_error(reason: str) -> BusinessException:
-    """构造「模型不合法」业务异常（携带稳定 ``apiErrorCode``）。"""
-    return BusinessException(
-        ErrorCode.VALIDATION_FAILED,
-        api_error("STUDIO3D_MODEL_INVALID", reason),
-        422,
-    )
-
-
-def model_too_large_error(limit: int) -> BusinessException:
-    return BusinessException(
-        ErrorCode.VALIDATION_FAILED,
-        api_error("STUDIO3D_MODEL_TOO_LARGE", f"{limit // (1024 * 1024)} MiB"),
-        413,
-    )
 
 
 class ModelLibrary:
@@ -396,7 +380,7 @@ class ModelLibrary:
             for candidate in candidates:
                 try:
                     # 用 st_ctime 而不是 st_mtime：``remove()`` 的 ``os.replace`` 会保留原文件的 mtime（可能是一年前上传的），按 mtime 判断会让「刚删的老模型」当场就被回收，草稿窗口直接失效。
-                    age = now - candidate.stat().st_ctime
+                    age = now - candidate.stat().st_ctime  # pyright: ignore[reportDeprecated]  # 有意使用 ctime：os.replace 保留 mtime，st_birthtime 在 Linux 上不存在
                     if age < max_age_seconds:
                         continue
                     size = candidate.stat().st_size
