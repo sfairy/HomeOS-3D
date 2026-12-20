@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """interaction3d_binding_fields、interaction3d_media_binding 的业务自检（合并模块）。
 
 由 2 个原 *_selftest.py 合并而来：interaction3d_binding_fields, interaction3d_media_binding。

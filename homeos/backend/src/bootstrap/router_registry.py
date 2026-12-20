@@ -1,4 +1,4 @@
-﻿"""业务路由注册表：合并 ``app.py`` 与 ``studio3d_plane.mount`` 的 ``include_router`` 顺序。
+"""业务路由注册表：合并 ``app.py`` 与 ``studio3d_plane.mount`` 的 ``include_router`` 顺序。
 
 顺序不可改：业务路由须在 SPA catch-all 之前；3D 数据面紧随 homeos ``/api/v1`` 路由之后。
 """

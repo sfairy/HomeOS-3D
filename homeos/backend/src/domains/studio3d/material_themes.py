@@ -185,9 +185,14 @@ def _valid_value(key: str, value: object) -> bool:
         return type(value) is bool
     if key == "rotation":
         return type(value) is int and value in _ROTATIONS
+    low: float
+    high: float
     low, high = NUMBERS[key]
     # 排除 bool（bool 是 int 子类）与 NaN / Infinity：比较运算对 NaN 恒为 False，Infinity 会超出上界。
-    return type(value) in (int, float) and low <= value <= high
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    value_f: float = float(value)
+    return low <= value_f <= high
 
 
 def normalize_theme(
@@ -567,7 +572,8 @@ def validate_restored_themes(
             entry.unlink(missing_ok=True)
             removed.append(entry.name)
             continue
-        slots = payload.get("slots") if isinstance(payload.get("slots"), dict) else {}
+        _slots_val = payload.get("slots")
+        slots: dict[str, Any] = _slots_val if isinstance(_slots_val, dict) else {}
         cleaned_slots: dict[str, Any] = {}
         dropped: list[str] = []
         for slot_name, slot in slots.items():

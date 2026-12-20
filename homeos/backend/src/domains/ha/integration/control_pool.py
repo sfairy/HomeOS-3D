@@ -142,6 +142,8 @@ class ControlCatalog:
         )
 
     def same_lookup(self, current: ControlCatalog | None, key: str) -> bool:
+        if current is None:
+            return False
         return self is current or (
             self.same_session(current)
             and self.bindings is current.bindings

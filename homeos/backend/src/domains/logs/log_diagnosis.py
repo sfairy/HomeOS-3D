@@ -48,7 +48,9 @@ def _environment(agent: Any) -> str:
         return "未记录"
     platform = next((name for name in ("iPad", "iPhone", "Android", "Windows", "Macintosh", "Linux") if name in agent), "")
     match = re.search(r"\b(Chrome|Firefox|Version|CriOS|Edg)/(\d+)", agent)
-    browser = "Safari" if match[1] == "Version" else f"{match[1]} {match[2]}" if match else ""
+    browser = ""
+    if match:
+        browser = "Safari" if match[1] == "Version" else f"{match[1]} {match[2]}"
     return " · ".join(filter(None, (platform, browser))) or "未记录"
 
 
@@ -118,7 +120,8 @@ def diagnosis_text(anchor: dict[str, Any], linked: list[dict[str, Any]], storage
         return default
 
     def operation(ctx: dict[str, Any]) -> str:
-        return label(ctx.get("operation"), PHASE_LABELS.get(ctx.get("phase"), "未记录"))
+        _phase: str = str(ctx.get("phase") or "")
+        return label(ctx.get("operation"), PHASE_LABELS.get(_phase, "未记录"))
 
     result = "降级" if context.get("eventType") == "降级提示" else "异常，操作结果须核对"
     if roots and type(context.get("status")) is int and context["status"] >= 400:
@@ -128,12 +131,13 @@ def diagnosis_text(anchor: dict[str, Any], linked: list[dict[str, Any]], storage
         operation_name = operation(client)
     if operation_name == "未记录":
         operation_name = root["category"]
+    _code: str = str(context.get("code") or "")
     fallback_reason = {
         "ADMIN_LOGIN_DENIED": "管理员登录验证未通过。",
         "DISPLAY_PAIRING_DENIED": "展示设备配对验证未通过。",
         "COVER_HISTORY_READ_FAILED": "窗帘位置记忆读取失败，旧记录缺少具体原因。",
         "COVER_HISTORY_WRITE_FAILED": "窗帘位置记忆写入失败，旧记录缺少具体原因。",
-    }.get(context.get("code"), "未取得可安全转发的具体原因")
+    }.get(_code, "未取得可安全转发的具体原因")
     rule = label(context.get("validationRule"), "")
     reason = label(context.get("causeReason"), label(context.get("reason"), rule or fallback_reason))
     if "服务未提供具体错误原因" in reason:
@@ -150,7 +154,7 @@ def diagnosis_text(anchor: dict[str, Any], linked: list[dict[str, Any]], storage
         f"所选事件：{_technical(anchor['id'])}",
         f"请求编号：{_technical(rid)}",
         f"后台事件：{_technical(root['id']) if roots else '未取得'}",
-        f"阶段：{PHASE_LABELS.get(context.get('phase'), '未记录')}",
+        f"阶段：{PHASE_LABELS.get(str(context.get('phase') or ''), '未记录')}",
         f"诊断代码：{_technical(context.get('code'))}",
     ]
     if context.get("stage"):
@@ -170,8 +174,10 @@ def diagnosis_text(anchor: dict[str, Any], linked: list[dict[str, Any]], storage
             lines.append(f"{title}：{context[key]}")
     details = str(root.get("details") or "")
     js_error = _JS_ERROR.match(details)
-    if context.get("exceptionType") or js_error:
-        lines.append("底层异常：" + _technical(context.get("exceptionType") or js_error[0], "未记录"))
+    _exc_type = context.get("exceptionType")
+    if _exc_type or js_error:
+        _src = _exc_type if _exc_type else (js_error[0] if js_error else "")
+        lines.append("底层异常：" + _technical(_src, "未记录"))
     location = str(context.get("causeLocation") or "")
     directory = _DIRECTORY.search(details)
     if directory:

@@ -11,6 +11,7 @@ Node 侧读 V8 堆统计；CPython 无同等概念，这里以进程常驻内存
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 _MB = 1024 * 1024
@@ -25,14 +26,16 @@ def _rss_bytes() -> int:
                 return int(line.split()[1]) * 1024
     except (OSError, ValueError, IndexError):  # fmt: skip
         pass
-    try:
-        import resource
+    if sys.platform != "win32":
+        try:
+            import resource
 
-        usage = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        # Linux 单位为 KB，macOS 为字节
-        return int(usage) * 1024 if os.uname().sysname == "Linux" else int(usage)
-    except Exception:
-        return 0
+            usage = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss  # type: ignore[attr-defined]
+            # Linux 单位为 KB，macOS 为字节；os.uname 仅在 POSIX 上存在
+            return int(usage) * 1024 if os.uname().sysname == "Linux" else int(usage)  # type: ignore[attr-defined]
+        except Exception:
+            pass
+    return 0
 
 
 def _memory_limit_bytes() -> int:
@@ -47,13 +50,14 @@ def _memory_limit_bytes() -> int:
                 return int(raw)
         except (OSError, ValueError):  # fmt: skip
             continue
-    try:
-        pages = os.sysconf("SC_PHYS_PAGES")
-        page_size = os.sysconf("SC_PAGE_SIZE")
-        if pages > 0 and page_size > 0:
-            return int(pages) * int(page_size)
-    except (ValueError, OSError, AttributeError):  # fmt: skip
-        pass
+    if sys.platform != "win32":
+        try:
+            pages = os.sysconf("SC_PHYS_PAGES")  # type: ignore[attr-defined]
+            page_size = os.sysconf("SC_PAGE_SIZE")  # type: ignore[attr-defined]
+            if pages > 0 and page_size > 0:
+                return int(pages) * int(page_size)
+        except (ValueError, OSError, AttributeError):  # fmt: skip
+            pass
     return 1024 * _MB
 
 

@@ -211,7 +211,8 @@ def _collect_event(events: dict[str, dict[str, Any]], event: Any) -> None:
     event_id = str(event.get("id") or uuid4())
     previous = events.pop(event_id, None)
     if previous is not None:
-        context = event.get("context") if isinstance(event.get("context"), dict) else {}
+        _ctx_val = event.get("context")
+        context: dict[str, Any] = _ctx_val if isinstance(_ctx_val, dict) else {}
         current_rid = context.get("requestId") if isinstance(context.get("requestId"), str) else ""
         samples: dict[str, list[Any]] = {}
         for rid, duration, when in _occurrences(previous):
@@ -897,7 +898,7 @@ class GlobalLogStore:
                         + " "
                         + EVENT_TYPES.get(kind, "")
                         + " "
-                        + LEVEL_LABELS.get(event.get("level"), "")
+                        + LEVEL_LABELS.get(str(event.get("level") or ""), "")
                     )
                     haystack = haystack.casefold()
                     if search_key not in haystack:

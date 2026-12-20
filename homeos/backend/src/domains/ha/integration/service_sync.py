@@ -98,6 +98,13 @@ class HASyncMixin(HAConnectorHost):
     #: 当前连接的 HA 版本号。由 ``HAConnectorService.__init__`` 初始化、本 mixin 的同步流程刷新；类体声明只是为了满足 pyright 的实例变量检查（跨 mixin 共享字段）。
     ha_version: str | None = None
 
+    # Pyright attribute declarations (跨 mixin 共享字段)
+    _catalog_fetch_changes: dict[str, CatalogFetchChanges] = {}
+    _state_fetch_generation: int = 0
+    _catalog_source: Any = None
+    control_catalog: ControlCatalog | None = None
+    cover_memory: Any = None
+
     @asynccontextmanager
     async def _track_catalog_fetch(self, connection_id: str, *, full: bool = False):
         changes = CatalogFetchChanges(present_entities=set() if full else None)

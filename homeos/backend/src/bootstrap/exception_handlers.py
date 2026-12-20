@@ -114,7 +114,7 @@ def _remember_failure_context(request: Request, exc: Exception) -> dict[str, obj
         updates["reason"] = "服务内部运行异常。"
     if not updates.get("hint"):
         updates["hint"] = CODE_HINTS.get("UNHANDLED_EXCEPTION", "保留本次请求编号与日志，检查服务运行环境与数据文件状态。")
-    update_request_context(request, **updates)
+    update_request_context(request, finished=False, **updates)
     request.state.diagnostic_trace = failure_trace(exc)
     return updates
 
@@ -269,7 +269,7 @@ def client_disconnect_json(request: Request) -> JSONResponse:
 def register_exception_handlers(app: FastAPI, settings: Settings) -> None:
     """注册统一 Nest 结构异常处理器（须在路由装配前调用）。"""
 
-    async def _validation_response(request: Request, errors: list[dict], *, error: str = "Bad Request") -> JSONResponse:
+    async def _validation_response(request: Request, errors: list, *, error: str = "Bad Request") -> JSONResponse:
         status = 400
         message = validation_reason(errors)
         message = localize_http_exception_message(message, status, error)
@@ -379,7 +379,7 @@ def register_exception_handlers(app: FastAPI, settings: Settings) -> None:
         context = getattr(request.state, "diagnostic_context", {})
         phase = str(fields.get("phase") or context.get("phase") or "")
         if fields:
-            update_request_context(request, **fields)
+            update_request_context(request, finished=False, **fields)
         if phase:
             failure = backup_failure({**context, **fields})
             if failure:

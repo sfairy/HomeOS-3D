@@ -1,4 +1,4 @@
-﻿"""Home Assistant 集成的主接口面：连接配置、目录查询、历史、同步与设备控制，按 api / ha.control / ha.sync / ha.configure 四档能力码放行。"""
+"""Home Assistant 集成的主接口面：连接配置、目录查询、历史、同步与设备控制，按 api / ha.control / ha.sync / ha.configure 四档能力码放行。"""
 
 from __future__ import annotations
 
@@ -579,7 +579,7 @@ async def vacuum_position(
     component_id: str = Query(alias="componentId", min_length=1, max_length=255),
     binding_id: str = Query(alias="bindingId", min_length=1, max_length=255),
     expected_source: str = Query(alias="haSource", pattern=r"^[0-9a-f]{64}$"),
-) -> Response:
+) -> dict[str, Any] | Response:
     """读取石头官方扫地机当前位置（共享限流，严格来源与活动态双检）。"""
     connector = request.app.state.ha_connector
     hub = connector.state_hub

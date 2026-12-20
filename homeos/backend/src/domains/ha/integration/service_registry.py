@@ -35,6 +35,15 @@ def _event_changes(event_data: dict[str, Any]) -> dict[str, Any]:
 class HARegistryMixin(HAConnectorHost):
     """HA 注册表事件订阅与防抖刷新。"""
 
+    # Pyright attribute declarations (跨 mixin 共享字段)
+    _state_fetch_generation: int = 0
+    _track_catalog_fetch: Any = None
+    _report_registry_gaps: Any = None
+    _confirm_registry: Any = None
+    connected: bool = False
+    control_catalog: Any = None
+    _registry_reads: dict[Any, Any] = {}
+
     def _apply_registry_event(self, connection_id: str, event_type: str, event_data: dict[str, Any]) -> str | None:
         """把一条 HA 注册表事件落到库内，并推进同步状态。
 

@@ -350,22 +350,22 @@ def diagnostic_detail(detail: Any) -> Any:
         return result
     if isinstance(detail, dict):
         allowed = {"code", "hint", "reason", "message", "revision", "currentRevision", "expectedRevision"}
-        result: dict[str, Any] = {
+        result_dict: dict[str, Any] = {
             key: value
             for key, value in detail.items()
             if key in allowed and isinstance(value, (str, int, float, bool))
         }
         if isinstance(detail.get("errors"), list):
-            result["errors"] = diagnostic_detail(detail["errors"])
+            result_dict["errors"] = diagnostic_detail(detail["errors"])
         config = detail.get("configuration")
-        if result.get("code") == "INTERACTION3D_CONFIG_INVALID" and isinstance(config, dict):
+        if result_dict.get("code") == "INTERACTION3D_CONFIG_INVALID" and isinstance(config, dict):
             projected: dict[str, Any] = {"path": _field_path(config.get("path")) or "properties"}
             if isinstance(config.get("componentId"), str):
                 projected["componentId"] = config["componentId"][:128]
             if isinstance(config.get("reason"), str):
                 projected["reason"] = config["reason"][:240]
-            result["configuration"] = projected
-        return result
+            result_dict["configuration"] = projected
+        return result_dict
     return None
 
 def _state(request: Request) -> dict[str, Any]:

@@ -75,8 +75,10 @@ def update_light_ranges(database: Session, user, payload, catalog=None) -> dict:
         try:
             database.execute(text("BEGIN IMMEDIATE"))
             snapshot = draft_repository.read_snapshot(database)
-            scene = snapshot.scene if snapshot is not None and isinstance(snapshot.scene, dict) else {}
-            if not isinstance(scene, dict) or not scene:
+            if snapshot is None:
+                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="请先保存户型图。")
+            scene = snapshot.scene if isinstance(snapshot.scene, dict) else {}
+            if not scene:
                 raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="请先保存户型图。")
             fixtures = scene_light_fixture_keys(scene)
             if not payload.changes.keys() <= fixtures:

@@ -1,4 +1,4 @@
-﻿"""Read-only 3D binding projections. Never cache the viewer, HA state or authority.
+"""Read-only 3D binding projections. Never cache the viewer, HA state or authority.
 
 对应上游 0.9.6 ``modules/interaction3d/control_index.py``：把项目草稿里的 3D 交互控件
 投影成冻结的只读结构，供请求链路按 ``(project_id, component_id)`` 快速取用，避免多个

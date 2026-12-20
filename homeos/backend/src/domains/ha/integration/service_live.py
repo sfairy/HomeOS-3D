@@ -102,6 +102,12 @@ def _event_lag_ms(time_fired: Any) -> float | None:
 class HALiveMixin(HAConnectorHost):
     """常驻运行循环：取启用连接、全量同步、WebSocket 长连与指数退避重连。"""
 
+    # Pyright attribute declarations (跨 mixin 共享字段)
+    _catalog_source: Any = None
+    _state_fetch_generation: int = 0
+    cover_memory: Any = None
+    control_catalog: ControlCatalog | None = None
+
     async def _run(self) -> None:
         attempt = 0
         backoff = self._reconnect_base_backoff()

@@ -391,20 +391,22 @@ def _startup_metric_lines(
 
 def _resident_memory_bytes() -> int:
     """当前进程 RSS（Linux 读 /proc/self/statm，其它平台退回 ru_maxrss）。"""
-    try:
-        with open("/proc/self/statm", encoding="ascii") as handle:
-            pages = int(handle.read().split()[1])
-        return pages * int(os.sysconf("SC_PAGE_SIZE"))
-    except (OSError, ValueError, IndexError):
-        logger.debug("读取 /proc/self/statm 失败，回退 ru_maxrss", exc_info=True)
-    try:
-        import resource
+    if sys.platform != "win32":
+        try:
+            with open("/proc/self/statm", encoding="ascii") as handle:
+                pages = int(handle.read().split()[1])
+            # os.sysconf 仅在 POSIX 上存在
+            return pages * int(os.sysconf("SC_PAGE_SIZE"))  # type: ignore[attr-defined]
+        except (OSError, ValueError, IndexError):
+            logger.debug("读取 /proc/self/statm 失败，回退 ru_maxrss", exc_info=True)
+        try:
+            import resource
 
-        peak = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
-        return peak if sys.platform == "darwin" else peak * 1024
-    except (ImportError, OSError, ValueError):
-        logger.debug("读取 ru_maxrss 失败", exc_info=True)
-        return 0
+            peak = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)  # type: ignore[attr-defined]
+            return peak if sys.platform == "darwin" else peak * 1024
+        except (ImportError, OSError, ValueError):
+            logger.debug("读取 ru_maxrss 失败", exc_info=True)
+    return 0
 
 
 def _open_fd_count() -> int | None:

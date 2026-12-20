@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """baked_surface_program、floor_tone_by_style、region_highlight_shoulder、scene_version_gate、spiral_stairs_registry、route_signature 的业务自检（合并模块）。
 
 由 6 个原 *_selftest.py 合并而来：baked_surface_program, floor_tone_by_style, region_highlight_shoulder, scene_version_gate, spiral_stairs_registry, route_signature。

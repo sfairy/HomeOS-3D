@@ -1094,14 +1094,18 @@ def _foreign_entities(item: dict, ids: set[str], fail: Callable[[], NoReturn]) -
         if 'independent' in extra:
             if extra['independent'] is not True or 'sourceDeviceId' in extra:
                 fail()
-            foreign_entities.add(extra.get('entityId'))
+            _eid = extra.get('entityId')
+            if isinstance(_eid, str):
+                foreign_entities.add(_eid)
             continue
         if 'sourceDeviceId' not in extra:
             continue
         source = extra['sourceDeviceId']
         if not isinstance(source, str) or source not in ids:
             fail()
-        foreign_entities.add(extra.get('entityId'))
+        _eid = extra.get('entityId')
+        if isinstance(_eid, str):
+            foreign_entities.add(_eid)
     return foreign_entities
 
 
