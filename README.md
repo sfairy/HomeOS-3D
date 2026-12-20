@@ -176,7 +176,7 @@ HomeOS/
 
 ## 3. 本地开发
 
-依赖：Bun 1.4.5（根 `packageManager`）、Python 3.15（镜像 `PYTHON_IMAGE`）。端口真源：`ops/ports.mjs`。
+依赖：Bun 1.5.0（根 `packageManager`）、Python 3.15（镜像 `PYTHON_IMAGE`）。端口真源：`ops/ports.mjs`。
 
 ```bash
 bun install

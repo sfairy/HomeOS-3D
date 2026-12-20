@@ -2,7 +2,7 @@
 
 # ═══════════════════════════════════════════════════════════════════════镜像与工具链版本：**全部按 digest / 精确版本钉死**，禁止浮动引用。换版本必须同步改 tag + digest（真源 ops/docker-pins.json）。
 
-ARG PYTHON_IMAGE=python:3.15-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+ARG PYTHON_IMAGE=python:3.15-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
 ARG CADDY_IMAGE=caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
 ARG CYTHON_VERSION=3.3.2
 ARG PIP_VERSION=26.3.1
