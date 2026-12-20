@@ -15,6 +15,8 @@ import logging
 import random
 import time
 from collections import OrderedDict
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Any
 
@@ -44,6 +46,16 @@ _IDEMPOTENCY_RESULT_TTL_MS = 30_000
 _IDEMPOTENCY_INFLIGHT_TTL_MS = 180_000
 #: 按实体串行锁的数量上限（LRU 淘汰空闲锁，避免大户型把锁表撑大）。
 _ENTITY_LOCK_MAX_ENTRIES = 512
+
+
+class _EntityLockEntry:
+    """按实体的串行锁条目：引用计数用于判断是否仍有持有者/等待者。"""
+
+    __slots__ = ("lock", "waiters")
+
+    def __init__(self) -> None:
+        self.lock = asyncio.Lock()
+        self.waiters = 0
 
 #: 离线待下发队列：条目上限 / 有效期 / 可安全重放的域。只收「幂等且用户意图明确」的控制命令：灯、开关、风扇、窗帘、空调模式、媒体暂停。
 _OFFLINE_MAX_ENTRIES = 200
@@ -163,10 +175,14 @@ class CommandProxyService:
         self._idempotency_pruned_at = 0.0
         #: 幂等请求 TTL 的内存副本：启动时用默认值，之后由 ``refresh_idempotency_ttl``在线程池里从配置刷新（剪枝路径绝不读库）。
         self._idempotency_ttl_cache = float(DEFAULT_COMMAND_PROXY["idempotencyTtlMs"])
+        #: 剪枝间隔的内存副本：与 TTL 同在 ``refresh_idempotency_ttl`` 里刷新，避免剪枝热路径同步读库。
+        self._idempotency_cleanup_cache = max(
+            1000.0, float(DEFAULT_COMMAND_PROXY.get("idempotencyCleanupIntervalMs") or 60_000.0)
+        )
         self._idempotency_ttl_refreshed_at = 0.0
         self._command_proxy_cfg = DEFAULT_COMMAND_PROXY
-        #: 按实体的串行锁（LRU 上限，见 ``_entity_lock``）。
-        self._entity_locks: OrderedDict[str, asyncio.Lock] = OrderedDict()
+        #: 按实体的串行锁（LRU 上限，见 ``_entity_lock_entry``）。
+        self._entity_locks: OrderedDict[str, _EntityLockEntry] = OrderedDict()
         #: 离线待下发队列：``entityId → (入队时刻, dto)``；同一实体只留最后一条意图。
         self._offline_queue: OrderedDict[str, tuple[float, dict[str, Any]]] = OrderedDict()
 
@@ -347,17 +363,12 @@ class CommandProxyService:
         return self._idempotency_ttl_cache
 
     def _idempotency_cleanup_ms(self) -> float:
-        """剪枝间隔：``commandProxy.idempotencyCleanupIntervalMs``（运行时必须读取该配置）。"""
-        try:
-            raw = self._config().get("idempotencyCleanupIntervalMs")
-            value = reading_float_or(raw, 60_000.0)
-        except (TypeError, ValueError):  # fmt: skip
-            return 60_000.0
+        """剪枝间隔：``commandProxy.idempotencyCleanupIntervalMs`` 的内存副本（不读库）。"""
         # 下限 1 秒：设成 0 等于每请求都整表重建一次字典。
-        return max(1000.0, value)
+        return max(1000.0, self._idempotency_cleanup_cache)
 
     async def refresh_idempotency_ttl(self) -> None:
-        """从配置刷新幂等 TTL（在**线程池**里读库，绝不占事件循环）。"""
+        """从配置刷新幂等 TTL 与剪枝间隔（在**线程池**里读库，绝不占事件循环）。"""
         try:
             cfg = await asyncio.to_thread(self._config)
         except Exception:
@@ -367,6 +378,15 @@ class CommandProxyService:
             self._idempotency_ttl_cache = float(max(int(cfg.get("idempotencyTtlMs") or 3000), 1))
         except (TypeError, ValueError):  # fmt: skip
             logger.debug("idempotencyTtlMs 非法，沿用旧值: %r", cfg.get("idempotencyTtlMs"))
+        try:
+            self._idempotency_cleanup_cache = max(
+                1000.0, reading_float_or(cfg.get("idempotencyCleanupIntervalMs"), 60_000.0)
+            )
+        except (TypeError, ValueError):  # fmt: skip
+            logger.debug(
+                "idempotencyCleanupIntervalMs 非法，沿用旧值: %r",
+                cfg.get("idempotencyCleanupIntervalMs"),
+            )
 
     def _prune_idempotency(self, now: float) -> None:
         """按 TTL 惰性剪枝（替代 Nest 的 setInterval 定期清理）。"""
@@ -435,27 +455,37 @@ class CommandProxyService:
             return await self._connector.call_service(
                 domain, service, entity_id, service_data, return_response, idempotency_key
             )
-        lock = self._entity_lock(entity_id)
-        async with lock:
+        async with self._entity_locked(entity_id):
             return await self._connector.call_service(
                 domain, service, entity_id, service_data, return_response, idempotency_key
             )
 
-    def _entity_lock(self, entity_id: str) -> asyncio.Lock:
-        """取（或建）该实体的串行锁；超出上限时淘汰最久未用的空闲锁。"""
-        lock = self._entity_locks.get(entity_id)
-        if lock is not None:
+    @asynccontextmanager
+    async def _entity_locked(self, entity_id: str) -> AsyncIterator[None]:
+        """按实体串行：获取/归还引用计数，保证在途或有等待者的锁不被淘汰。"""
+        entry = self._entity_lock_entry(entity_id)
+        entry.waiters += 1
+        try:
+            async with entry.lock:
+                yield
+        finally:
+            entry.waiters -= 1
+
+    def _entity_lock_entry(self, entity_id: str) -> _EntityLockEntry:
+        """取（或建）该实体的锁条目；超出上限时只淘汰无持有者且无等待者的空闲条目。"""
+        entry = self._entity_locks.get(entity_id)
+        if entry is not None:
             self._entity_locks.move_to_end(entity_id)
-            return lock
+            return entry
         if len(self._entity_locks) >= _ENTITY_LOCK_MAX_ENTRIES:
             for key in list(self._entity_locks):
                 candidate = self._entity_locks[key]
-                if not candidate.locked():
+                if candidate.waiters == 0 and not candidate.lock.locked():
                     del self._entity_locks[key]
                     break
-        lock = asyncio.Lock()
-        self._entity_locks[entity_id] = lock
-        return lock
+        entry = _EntityLockEntry()
+        self._entity_locks[entity_id] = entry
+        return entry
 
     @staticmethod
     def _assert_service_policy(dto: dict[str, Any], policy: str | None) -> None:

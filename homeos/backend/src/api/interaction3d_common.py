@@ -46,6 +46,7 @@ from ..domains.interaction3d.access import (
 )
 from ..domains.interaction3d.climate import require_air_conditioner_model, validate_climate_command
 from ..domains.interaction3d.cover import require_curtain_model, validate_cover_command
+from ..domains.interaction3d.environment_command import APPLIANCE_EXTRA_KINDS, PANEL_EXTRAS
 from ..domains.interaction3d.game_console import fetch_switch_artwork, switch_artwork_url
 from ..domains.interaction3d.media_device import MEDIA_DEVICE_PROFILES
 from ..domains.interaction3d.render_cache import MAX_ENTRY_BYTES, cache_path, read_cache, write_cache
@@ -87,29 +88,6 @@ def _binding_not_found(label: str) -> HTTPException:
             'deviceLabel': label,
         },
     )
-
-#: 面板类控件的附加控制 dispatch 映射：设备类型 → (分区, 集合, 模型类型, 名称)。
-PANEL_EXTRAS: dict[str, tuple[str, str, tuple[str, ...], str]] = {
-    **{
-        f'{kind}-extra': ('devices', profile['collection'], (profile['model_type'],), profile['label'])
-        for kind, profile in MEDIA_DEVICE_PROFILES.items()
-    },
-    'speaker-extra': ('devices', 'speakers', tuple(SPEAKER_MODEL_TYPES), '智能音响'),
-    'vacuum-extra': ('devices', 'vacuums', ('robotvacuum',), '扫地机'),
-    'camera-extra': ('security', 'cameras', ('camera', 'outdoor-camera'), '摄像头'),
-}
-#: 全部设备附加控制类型集合。
-APPLIANCE_EXTRA_KINDS = frozenset({
-    'climate-extra',
-    'airer-extra',
-    'fan-extra',
-    'exhaust-fan-extra',
-    'purifier-extra',
-    'water-heater-extra',
-    'heating-boiler-extra',
-    'device-extra',
-    *PANEL_EXTRAS,
-})
 
 _runtime_media_type_cache: dict[tuple[str, int], dict[str, str]] = {}
 

@@ -146,7 +146,7 @@ async def _notify(request: Request) -> None:
     ``publish_material_themes_changed`` 是协程：不 ``await`` 就只会造出一个永远不会被
     调度的 coroutine —— 广播静默失效，同时留一条 "coroutine was never awaited" 警告。
     """
-    from .projects import publish_material_themes_changed  # 局部导入避免循环
+    from ..domains.studio3d.project_draft_ops import publish_material_themes_changed
 
     await publish_material_themes_changed(request, None)
 

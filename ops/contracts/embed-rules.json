@@ -1,0 +1,61 @@
+{
+  "HOMEOS_FRONTEND_RESOURCE_PREFIXES": [
+    "/static/assets/",
+    "/assets/",
+    "/backgrounds/",
+    "/sounds/",
+    "/logo/"
+  ],
+  "HOMEOS_FRONTEND_ROOT_FILES": [
+    "/manifest.json",
+    "/sw.js"
+  ],
+  "STATIC_MIME": {
+    ".js": "application/javascript",
+    ".mjs": "application/javascript",
+    ".cjs": "application/javascript",
+    ".css": "text/css",
+    ".json": "application/json",
+    ".wasm": "application/wasm",
+    ".map": "application/json",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".avif": "image/avif",
+    ".ico": "image/x-icon",
+    ".woff": "font/woff",
+    ".woff2": "font/woff2",
+    ".ttf": "font/ttf",
+    ".otf": "font/otf",
+    ".mp3": "audio/mpeg"
+  },
+  "EMBED_PROXY_STRIP_RESPONSE_HEADERS": [
+    "x-frame-options",
+    "content-security-policy",
+    "content-security-policy-report-only",
+    "referrer-policy",
+    "transfer-encoding",
+    "connection",
+    "content-encoding",
+    "content-length"
+  ],
+  "EMBED_PROXY_SKIP_REQUEST_HEADERS": [
+    "host",
+    "connection",
+    "content-length",
+    "content-encoding",
+    "transfer-encoding",
+    "accept-encoding",
+    "x-forwarded-for",
+    "x-forwarded-proto",
+    "x-forwarded-host",
+    "x-forwarded-port",
+    "x-forwarded-server",
+    "forwarded",
+    "x-real-ip"
+  ],
+  "EMBED_STATIC_ASSET_EXT": "js|mjs|cjs|css|json|wasm|map|woff2?|ttf|otf|eot|png|jpe?g|svg|gif|webp|avif|ico|mp3|mp4|webm|ogg"
+}

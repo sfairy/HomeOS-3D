@@ -1,0 +1,101 @@
+/* 设置页内嵌 home-mode / presence 组件作用域覆盖（按需加载）。 */
+/* home-mode */
+body.settings-active .home-mode-switcher__presence:focus-visible {
+  box-shadow: var(--wk-focus-ring);
+}
+body.settings-active .home-mode-switcher__btn--active {
+  border-color: var(--wk-accent-line);
+  background: var(--wk-accent-soft);
+}
+body.settings-active .home-mode-switcher__settings-link {
+  color: var(--wk-accent-text);
+}
+body.settings-active .presence-pop-row--tone-cyan .presence-pop-row__avatar,
+body.settings-active .presence-pop-row--tone-violet .presence-pop-row__avatar {
+  background: var(--wk-accent-soft);
+}
+body.settings-active .hm-preset-sidebar__icon {
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+  color: var(--wk-accent-text);
+}
+body.settings-active .hm-preset-card {
+  --preset-accent: var(--wk-accent) !important;
+  border-color: var(--wk-hairline);
+}
+body.settings-active .hm-preset-card:hover,
+body.settings-active .hm-preset-card--open {
+  border-color: var(--wk-accent-line);
+  box-shadow: none;
+  transform: none;
+}
+body.settings-active .hm-preset-card__glow {
+  display: none;
+}
+body.settings-active .hm-preset-card__icon {
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+}
+body.settings-active .hm-preset-card__lucide {
+  color: var(--wk-accent-text);
+}
+body.settings-active .hm-preset-stat--domain {
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+}
+body.settings-active .hm-preset-card__install {
+  color: var(--wk-on-accent);
+  background: var(--wk-accent-grad);
+  border-color: transparent;
+  box-shadow: none;
+}
+body.settings-active .hm-preset-card__install:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+body.settings-active .home-mode-panel .hm-template-card {
+  --chip-rgb: var(--wk-accent-rgb) !important;
+  --chip-color: var(--wk-accent-text) !important;
+  border-color: var(--wk-hairline);
+  background: var(--wk-surface);
+}
+body.settings-active .home-mode-panel .hm-template-card:hover {
+  border-color: var(--wk-accent-line);
+  background: var(--wk-surface-2);
+  box-shadow: none;
+  transform: none;
+}
+body.settings-active .home-mode-panel .hm-template-card:focus-visible {
+  outline-color: var(--wk-accent);
+}
+body.settings-active .home-mode-panel .hm-template-card__icon {
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+}
+body.settings-active .home-mode-panel .hm-template-card__add {
+  color: var(--wk-accent-text);
+}
+body.settings-active .home-mode-panel .hm-toolbar-btn--accent {
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+  box-shadow: none;
+}
+body.settings-active .home-mode-panel .hm-toolbar-btn--accent:hover:not(:disabled) {
+  background: rgba(var(--wk-accent-rgb), 0.18);
+  border-color: rgba(var(--wk-accent-rgb), 0.42);
+  box-shadow: none;
+}
+body.settings-active .hm-logs-head__icon--sky,
+body.settings-active .hm-log-card__source {
+  color: var(--wk-accent-text);
+}
+body.settings-active .hm-log-card__source {
+  background: var(--wk-accent-soft);
+}
+body.settings-active .hm-log-card--trigger {
+  background: var(--wk-surface-2);
+  border-color: var(--wk-hairline);
+}

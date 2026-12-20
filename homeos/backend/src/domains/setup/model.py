@@ -661,16 +661,50 @@ class SetupWizardService:
         ha_config = layout.get("haConfig")
         return ha_config if isinstance(ha_config, dict) else {}
 
-    def _get_configured_doorbell_count(self) -> int:
-        ha = self.get_ha_config_snapshot()
+    @staticmethod
+    def _ha_config_from_layout(layout: dict[str, Any] | None) -> dict[str, Any]:
+        if not isinstance(layout, dict):
+            return {}
+        ha_config = layout.get("haConfig")
+        return ha_config if isinstance(ha_config, dict) else {}
+
+    @staticmethod
+    def _configured_doorbell_count_in_layout(layout: dict[str, Any] | None) -> int:
+        ha = SetupWizardService._ha_config_from_layout(layout)
         doorbells = ha.get("doorbells")
         if not isinstance(doorbells, list):
             return 0
         return sum(1 for item in doorbells if isinstance(item, dict) and str(item.get("triggerEntityId") or "").strip())
 
-    def _get_configured_motion_sensor(self) -> bool:
-        ha = self.get_ha_config_snapshot()
+    @staticmethod
+    def _configured_motion_sensor_in_layout(layout: dict[str, Any] | None) -> bool:
+        ha = SetupWizardService._ha_config_from_layout(layout)
         return bool(str(ha.get("motionSensorEntityId") or "").strip())
+
+    def _get_configured_doorbell_count(self, layout: dict[str, Any] | None = None) -> int:
+        if layout is None:
+            layout = self.get_ha_config_snapshot()
+            ha = layout if isinstance(layout, dict) else {}
+            doorbells = ha.get("doorbells")
+            if not isinstance(doorbells, list):
+                return 0
+            return sum(
+                1
+                for item in doorbells
+                if isinstance(item, dict) and str(item.get("triggerEntityId") or "").strip()
+            )
+        return self._configured_doorbell_count_in_layout(layout)
+
+    def _get_configured_motion_sensor(self, layout: dict[str, Any] | None = None) -> bool:
+        if layout is None:
+            return bool(str(self.get_ha_config_snapshot().get("motionSensorEntityId") or "").strip())
+        return self._configured_motion_sensor_in_layout(layout)
+
+    def _load_status_inputs(self) -> tuple[dict[str, Any] | None, bool]:
+        """一次线程任务读取布局与 3D 项目存在性，避免重复查询同一张表。"""
+        layout = self._get_project_layout()
+        has_studio_project = self._has_studio_project()
+        return layout, has_studio_project
 
     @staticmethod
     def _count_favorite_entities(layout: dict[str, Any] | None) -> int:
@@ -710,13 +744,12 @@ class SetupWizardService:
         entity_count = self._state_store.get_count()
         energy = self._app_config.get("energy") or {}
         env_map = self._app_config.get("envSensorMap")
-        doorbell_count = self._get_configured_doorbell_count()
-        motion_configured = self._get_configured_motion_sensor()
+        layout, has_studio_project = await asyncio.to_thread(self._load_status_inputs)
+        doorbell_count = self._configured_doorbell_count_in_layout(layout)
+        motion_configured = self._configured_motion_sensor_in_layout(layout)
         env_room_count = self._count_env_rooms(env_map)
 
-        layout = self._get_project_layout()
         favorite_count = self._count_favorite_entities(layout)
-        has_studio_project = await asyncio.to_thread(self._has_studio_project)
         dashboard_done = has_studio_project or favorite_count >= 1
 
         connection_done = bool(ha_status.get("connected")) and entity_count > 0
@@ -935,11 +968,22 @@ class SetupWizardService:
         self._checklist_cache = {"at": now, "data": data}
         return data
 
-    async def _build_post_setup_checklist(self) -> dict[str, Any]:
+    async def _build_post_setup_checklist(
+        self,
+        layout: dict[str, Any] | None = None,
+        status: dict[str, Any] | None = None,
+        *,
+        has_studio_project: bool | None = None,
+    ) -> dict[str, Any]:
         voice = self._app_config.get("voice") or {}
         external = self._app_config.get("external") or {}
         other = self._app_config.get("other") or {}
-        layout = self._get_project_layout()
+        if layout is None or has_studio_project is None:
+            loaded_layout, loaded_studio = await asyncio.to_thread(self._load_status_inputs)
+            if layout is None:
+                layout = loaded_layout
+            if has_studio_project is None:
+                has_studio_project = loaded_studio
         favorite_count = self._count_favorite_entities(layout)
         tts_ids = external.get("ttsMediaPlayerIds")
         voice_ready = bool(
@@ -951,7 +995,7 @@ class SetupWizardService:
             {
                 "id": "studio3d",
                 "label": "绘制 3D 户型图",
-                "done": await asyncio.to_thread(self._has_studio_project),
+                "done": has_studio_project,
                 "hint": "设置 → 布局 → 3D 户型图绘制",
                 "route": "/settings?tab=layout",
             },
@@ -973,8 +1017,11 @@ class SetupWizardService:
 
         completed = sum(1 for item in items if item["done"])
         dismissed = bool(other.get("setupChecklistDismissedAt"))
-        status = await self.get_status()
-        wizard_complete = bool(status["steps"]["complete"]["done"])
+        if status is not None:
+            wizard_complete = bool(status["steps"]["complete"]["done"])
+        else:
+            energy = self._app_config.get("energy") or {}
+            wizard_complete = bool(energy.get("learningStartedAt"))
 
         return {
             "items": items,
@@ -994,7 +1041,7 @@ class SetupWizardService:
 
     # 绑定缺口 / 健康评分
     async def get_binding_gaps(self) -> dict[str, Any]:
-        layout = self._get_project_layout() or {}
+        layout = await asyncio.to_thread(self._get_project_layout) or {}
         ha_config = object_field(layout, "haConfig")
         stats = object_field(layout, "statsSensors")
         env_map = self._app_config.get("envSensorMap")

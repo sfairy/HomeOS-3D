@@ -45,19 +45,24 @@ export function useOrderDialog(
     now.value = Date.now();
   }, 1000);
 
-  watch(isOpen, (open) => {
-    const node = dialog.value;
-    if (!node) return;
-    if (open) {
-      if (!node.open) node.showModal();
-      ticker.start();
-    } else if (node.open) {
-      node.close();
-      ticker.stop();
-    } else {
-      ticker.stop();
-    }
-  });
+  // 弹窗按需挂载（`v-if="order.paymentOpen"`）：挂载时 isOpen 已经是 true，必须同时监听
+  // dialog ref 落位并 immediate，才能在组件首次挂载后立即 showModal。
+  watch(
+    [isOpen, dialog],
+    ([open, node]) => {
+      if (!node) return;
+      if (open) {
+        if (!node.open) node.showModal();
+        ticker.start();
+      } else if (node.open) {
+        node.close();
+        ticker.stop();
+      } else {
+        ticker.stop();
+      }
+    },
+    { immediate: true },
+  );
 
   // 卸载时清掉：否则弹窗关掉后 interval 仍每秒改一次 now，把已销毁组件的 computed 拖住。
   onBeforeUnmount(() => ticker.stop());

@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { withFileLock } from '../../homeos/frontend/vite-file-lock.ts'
+import { withFileLock } from '../lib/file-lock.mjs'
 import { walkFiles } from '../lib/fs.mjs'
 import { SIDECAR_SUFFIXES } from '../lib/dist-sidecar.mjs'
 

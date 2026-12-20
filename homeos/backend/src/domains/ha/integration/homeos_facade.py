@@ -371,6 +371,7 @@ class HomeOSFacadeMixin:
 
         lock = getattr(host, "_area_registry_lock", None)
         if lock is None:
+            # 兜底：宿主未按约定初始化锁时补建一次（HAConnectorService.__init__ 已预先创建）。
             lock = asyncio.Lock()
             host._area_registry_lock = lock
         async with lock:

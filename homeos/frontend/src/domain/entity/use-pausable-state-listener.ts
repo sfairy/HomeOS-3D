@@ -3,6 +3,14 @@ import { onMounted, onUnmounted, onActivated, onDeactivated, watch, unref, type 
 import { getEntityDomain } from '@homeos/shared/entity'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import type { EntityStateListenerPayload } from '@/kernel/entity'
+
+/**
+ * 汇总 keep-alive 停用与标签页隐藏两个独立暂停源：
+ * 任一为真都应保持暂停，只有两者同时解除才允许恢复监听。
+ */
+export function resolvePausableListenerPaused(deactivated: boolean, hidden: boolean): boolean {
+  return deactivated || hidden
+}
 /**
  * 在页面隐藏或 keep-alive 停用时暂停实体状态监听，减少批更新扇出。
  * @param {(payload: { entity_id: string, new_state: object | null, old_state: object | null }) => void} callback
@@ -27,7 +35,14 @@ export function usePausableStateListener(
   } = {},
 ) {
   const entitiesStore = useEntitiesStore()
-  let paused = false
+  /**
+   * keep-alive 停用与标签页隐藏是两个相互独立的暂停源：
+   * 任一为真都应保持暂停；只有两者同时解除才重新订阅并补发当前值。
+   */
+  let deactivated = false
+  let hidden = typeof document !== 'undefined' && !!document.hidden
+  let paused = resolvePausableListenerPaused(deactivated, hidden)
+  let subscribed = false
   let unsub = () => {}
   const { filter, entityIds: entityIdsRef, domains: domainsRef } = options
   /** 未传 entityIds/domains 选项时为 intentional 全局监听 */
@@ -49,10 +64,16 @@ export function usePausableStateListener(
     if (!raw?.length) return undefined
     return raw
   }
-  function resubscribe() {
+  function unsubscribe() {
     unsub()
+    unsub = () => {}
+    subscribed = false
+  }
+  function resubscribe() {
+    unsubscribe()
     if (!scoped) {
       unsub = entitiesStore.onStateChanged(wrapped, {})
+      subscribed = true
       return
     }
     const domains = resolveDomains()
@@ -65,26 +86,28 @@ export function usePausableStateListener(
       entityIds: ids,
       domains,
     })
+    subscribed = true
   }
-  resubscribe()
+  if (!paused) resubscribe()
   // 订阅源用轻量指纹替代 deep watch：实体/域列表常为大型数组，
   // deep 比较逐元素遍历开销大；join 指纹在内容变化时才产生新字符串，触发重订阅语义等价。
+  const onScopeChange = () => {
+    if (paused) return
+    resubscribe()
+  }
   if (entityIdsRef != null) {
     watch(() => {
       const ids = resolveEntityIds()
       if (Array.isArray(ids)) return ids.join('\u0000')
       return ids ?? null
-    }, resubscribe)
+    }, onScopeChange)
   }
   if (domainsRef != null) {
     watch(() => {
       const domains = resolveDomains()
       if (Array.isArray(domains)) return domains.join('\u0000')
       return domains ?? null
-    }, resubscribe)
-  }
-  const refreshPaused = () => {
-    paused = typeof document !== 'undefined' && document.hidden
+    }, onScopeChange)
   }
 
   /** 按缓存现值给订阅者补一次回调（不依赖网络，也不会放大成全局扇出） */
@@ -121,29 +144,41 @@ export function usePausableStateListener(
     options.onResume?.()
   }
 
-  /** 退出暂停并补一次同步 */
-  function resumeListener() {
-    if (!paused) return
-    paused = false
-    resyncScope()
+  /**
+   * 汇总两个暂停源并同步订阅状态。
+   * 仅在暂停状态真正翻转时取消/恢复订阅；从暂停恢复时补发一次当前值。
+   */
+  function syncPaused() {
+    const shouldPause = resolvePausableListenerPaused(deactivated, hidden)
+    if (shouldPause === paused) {
+      if (!paused && !subscribed) resubscribe()
+      return
+    }
+    const wasPaused = paused
+    paused = shouldPause
+    if (paused) {
+      unsubscribe()
+      return
+    }
+    resubscribe()
+    if (wasPaused) resyncScope()
   }
 
   const onVisibility = () => {
-    if (typeof document !== 'undefined' && document.hidden) {
-      paused = true
-      return
-    }
-    resumeListener()
+    hidden = typeof document !== 'undefined' && !!document.hidden
+    syncPaused()
   }
-  /** keep-alive 激活时仅在页面可见时恢复，隐藏标签页首次激活不得开始监听扇出。 */
-  const resumeIfVisible = () => {
-    if (typeof document !== 'undefined' && document.hidden) return
-    resumeListener()
-  }
-  onMounted(refreshPaused)
-  onActivated(resumeIfVisible)
+  onMounted(() => {
+    hidden = typeof document !== 'undefined' && !!document.hidden
+    syncPaused()
+  })
+  onActivated(() => {
+    deactivated = false
+    syncPaused()
+  })
   onDeactivated(() => {
-    paused = true
+    deactivated = true
+    syncPaused()
   })
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', onVisibility)
@@ -152,7 +187,7 @@ export function usePausableStateListener(
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', onVisibility)
     }
-    unsub()
+    unsubscribe()
   })
   return unsub
 }

@@ -20,7 +20,7 @@ from ...core.models import Order
 from ...infra import incidents
 from ...payments.alipay.provider import cents_from_yuan, public_key_error
 from ...payments.base import PaymentError
-from ...payments.notification_dedup import claim_notification, is_processed_notification
+from ...payments.notification_dedup import claim_notification
 from ...payments.reconcile import reconcile_channel_order
 from ...payments.settlement import settle_paid_order
 from ...security.limiter import SlidingWindowLimiter
@@ -106,6 +106,7 @@ def _settle_alipay_notification(
     ).first()
     if order is None:
         logger.error("支付宝异步通知找不到订单 out_trade_no=%s", notification.out_trade_no)
+        session.rollback()
         return PlainTextResponse("failure")
     if (order.payment_provider or "").lower() != "alipay":
         logger.error(
@@ -118,13 +119,9 @@ def _settle_alipay_notification(
             order_no=order.order_no,
             error=f"order.payment_provider={order.payment_provider!r}",
         )
+        session.rollback()
         return PlainTextResponse("failure")
     trade_no = notification.trade_no or notification.out_trade_no
-    if not claim_notification(
-        session, provider="alipay", identifier=notification.notify_id, trade_no=trade_no
-    ):
-        session.commit()
-        return PlainTextResponse("success")
     if not notification.is_success:
         if notification.trade_status == "TRADE_CLOSED":
             fulfill.close_pending_after_channel_close(session, order=order)
@@ -145,7 +142,15 @@ def _settle_alipay_notification(
             expected,
             notification.total_amount,
         )
+        # 金额不符不占去重位：显式回滚，确保同一条通知修正金额（或重投）后仍能正常入账。
+        session.rollback()
         return PlainTextResponse("failure")
+    # 去重占位必须放在全部校验通过之后：否则金额不符时 dedup 行会随提交落库，支付宝重试同一 notify_id 会被误判为已处理而跳过真实入账。
+    identifier = notification.notify_id or f"{notification.out_trade_no}:{trade_no}:{notification.trade_status}"
+    if not claim_notification(
+        session, provider="alipay", identifier=identifier, trade_no=trade_no
+    ):
+        return PlainTextResponse("success")
     setting = site_config.get_setting(session)
     outcome = settle_paid_order(
         session,
@@ -183,9 +188,6 @@ def alipay_notify(
     form_fields = _parse_alipay_notify_form(request, body)
     if form_fields is None:
         return PlainTextResponse("failure")
-    notify_id = (form_fields.get("notify_id") or "").strip()
-    if notify_id and is_processed_notification(session, provider="alipay", identifier=notify_id):
-        return PlainTextResponse("success")
     notification = _verify_alipay_notification(provider, settings, form_fields)
     if notification is None:
         return PlainTextResponse("failure")

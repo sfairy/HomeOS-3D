@@ -28,9 +28,10 @@ node ops/lib/py.mjs ops/scripts/reset-schema-version.py --app store
 
 from __future__ import annotations
 
+import sqlite3
 from typing import Any
 
-from homeos_shared.schema_migrate import Migration, noop_migration
+from homeos_shared.schema_migrate import Migration, MigrationContext, noop_migration
 
 #: 1 号基线：空操作。表结构由 ORM 模型负责（见模块说明）。
 BASELINE_VERSION = 1
@@ -38,7 +39,29 @@ BASELINE_NAME = "baseline-0.8.8"
 BASELINE_CHECKSUM = "s0001-baseline"
 
 
-MIGRATIONS: tuple[Migration, ...] = (Migration(BASELINE_VERSION, BASELINE_NAME, BASELINE_CHECKSUM, noop_migration),)
+def _table_exists(connection: sqlite3.Connection, table: str) -> bool:
+    row = connection.execute(
+        "SELECT 1 FROM main.sqlite_master WHERE type='table' AND name=? LIMIT 1", (table,)
+    ).fetchone()
+    return row is not None
+
+
+#: 2 号：发货邮件发送中抢占列（`license_email_claimed_at` / `license_email_claim_token`）。
+#: 并发履约/后台重发靠「时间 + 令牌」CAS 抢占，超时未释放的标记可被回收。
+def _order_license_email_claim(connection: sqlite3.Connection, _context: MigrationContext) -> None:
+    if not _table_exists(connection, "orders"):
+        return
+    existing = {row[1] for row in connection.execute("PRAGMA table_info(orders)")}
+    if "license_email_claimed_at" not in existing:
+        connection.execute("ALTER TABLE orders ADD COLUMN license_email_claimed_at DATETIME")
+    if "license_email_claim_token" not in existing:
+        connection.execute("ALTER TABLE orders ADD COLUMN license_email_claim_token VARCHAR(64)")
+
+
+MIGRATIONS: tuple[Migration, ...] = (
+    Migration(BASELINE_VERSION, BASELINE_NAME, BASELINE_CHECKSUM, noop_migration),
+    Migration(2, "order-license-email-claim", "s0002-email-claim", _order_license_email_claim),
+)
 
 
 __all__: list[Any] = [

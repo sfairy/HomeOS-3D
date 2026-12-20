@@ -39,18 +39,28 @@ function preloadStageLoaderModules(env: typeof globalThis) {
 }
 
 /** 宿主仪表盘字体：与草稿往返并行加载，建场景前等它，名牌 / 电视画面首帧即用新字体。 */
-function loadStageFonts(env: typeof globalThis, searchParams: URLSearchParams): Promise<unknown> {
+function loadStageFonts(env: typeof globalThis, searchParams: URLSearchParams) {
   const root = env.document?.documentElement
-  if (!searchParams.has('fontChinese') || !root) return Promise.resolve()
+  if (!searchParams.has('fontChinese') || !root) {
+    return { promise: Promise.resolve(), dispose: () => {} }
+  }
   const fonts = createDashboardFonts(root, { env, onError: (error) => env.console?.warn?.(error.message) })
   // 永久离页时主动释放字体控制器：中止尚未完成的字体下载，避免主动取消被误判为加载失败。
   onPermanentPageHide(env as unknown as EventTarget, () => fonts.dispose())
-  return Promise.resolve(
-    fonts.apply({
-      chinese: searchParams.get('fontChinese') || 'device',
-      latin: searchParams.get('fontLatin') || 'device',
-    }),
-  )
+  let disposed = false
+  return {
+    promise: Promise.resolve(
+      fonts.apply({
+        chinese: searchParams.get('fontChinese') || 'device',
+        latin: searchParams.get('fontLatin') || 'device',
+      }),
+    ),
+    dispose: () => {
+      if (disposed) return
+      disposed = true
+      fonts.dispose()
+    },
+  }
 }
 
 /** 加载舞台模块，失败时**换一个 URL 重试一次**。**preload 失败污染**：`stage.html` 里有 `<link rel="modulepreload" href="…stage.js?v=X">`。 */
@@ -155,11 +165,12 @@ function beginStageStartup({
     sceneReadOwners.delete(sceneReadController)
     sceneReadController.abort(Object.assign(new Error('场景预读已取消'), { name: 'AbortError' }))
   }
-  env.addEventListener?.('pagehide', cancelSceneRead)
-  env.addEventListener?.('pageshow', () => {
+  const onPageShow = () => {
     // bfcache 恢复：旧请求已被 abort，标记收尾即可（不整页重载，见 display 恢复口径）。
     finishSceneRead()
-  })
+  }
+  env.addEventListener?.('pagehide', cancelSceneRead)
+  env.addEventListener?.('pageshow', onPageShow)
   const preparationResponse = env.fetch('/api/v1' + scenePath, {
     cache: 'no-store',
     credentials: 'same-origin',
@@ -169,20 +180,58 @@ function beginStageStartup({
   preparationResponse.catch(() => {})
   const stageModule = loadModule()
   preloadStageLoaderModules(env)
-  return (
-    stageModule.catch(() => {}),
-    {
-      path: scenePath,
-      response: preparationResponse,
-      module: stageModule,
-      cache: cache,
-      key: preparationKey,
-      geometryCache: geometryCache,
-      furnitureCache: furnitureCache,
-      shadowCache: shadowCache,
-      reflectionCache: reflectionCache,
-      fontReady: loadStageFonts(env, searchParams),
-    }
-  )
+  const stageFonts = loadStageFonts(env, searchParams)
+  stageModule.catch(() => {})
+  const dispose = () => {
+    env.removeEventListener?.('pagehide', cancelSceneRead)
+    env.removeEventListener?.('pageshow', onPageShow)
+    cancelSceneRead()
+    stageFonts.dispose()
+  }
+  return {
+    path: scenePath,
+    response: preparationResponse,
+    module: stageModule,
+    cache: cache,
+    key: preparationKey,
+    geometryCache: geometryCache,
+    furnitureCache: furnitureCache,
+    shadowCache: shadowCache,
+    reflectionCache: reflectionCache,
+    fontReady: stageFonts.promise,
+    dispose,
+  }
 }
-export const stageStartup = beginStageStartup()
+
+export type StageStartup = NonNullable<ReturnType<typeof beginStageStartup>>
+
+/** 惰性缓存：模块求值期不再发起场景预读 / 舞台模块 import，进入舞台路由时再由 ensureStageStartup 触发。 */
+let stageStartupState: StageStartup | null | undefined
+
+/**
+ * 取当前舞台启动状态（首次访问时按当前地址惰性初始化；非舞台路由返回 null 并缓存，
+ * 避免在普通页面产生任何预读请求）。
+ */
+export function getStageStartup(env: typeof globalThis = globalThis): StageStartup | null {
+  if (stageStartupState === undefined) {
+    stageStartupState = beginStageStartup({ env })
+  }
+  return stageStartupState
+}
+
+/** 进入舞台路由时提前触发场景 / 舞台模块预读；非舞台路由为 no-op。 */
+export function ensureStageStartup(env: typeof globalThis = globalThis): StageStartup | null {
+  return getStageStartup(env)
+}
+
+/** 释放舞台预读（取消未完成的场景请求、摘掉页面监听与字体控制器），并允许下次进入重新开始。 */
+export function teardownStageStartup(): void {
+  const startup = stageStartupState
+  stageStartupState = undefined
+  if (!startup) return
+  try {
+    startup.dispose()
+  } catch {
+    /* 清理期失败无需处理：继续走后续回收 */
+  }
+}

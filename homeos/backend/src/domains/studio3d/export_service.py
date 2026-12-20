@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import draft_repository
+from .draft_refs import project_ids_with_asset_prefix
 from .projects.schema import Project
 from ..ui_config.global_popups import global_popups
 from ...panel.asset_refs import saved_project_documents
@@ -266,11 +267,20 @@ def scan_usages(database: Session, name: str) -> list[str]:
     """扫描所有可能引用 studio3d:{name}/ 的存储面，返回可读的使用方名称。"""
     prefix = f"studio3d:{name}/"
     usages: list[str] = []
-    project_names = {project.id: project.name for project in database.scalars(select(Project)).all()}
-    # 读不出来的仪表盘草稿一律 409：证明不了「没引用」就不能覆盖或删除。
-    for project_id, document in saved_project_documents(database):
-        if _document_uses_asset_prefix(document, prefix):
-            usages.append(project_names.get(project_id, project_id))
+    indexed_project_ids = project_ids_with_asset_prefix(database, prefix)
+    if indexed_project_ids is not None:
+        if indexed_project_ids:
+            project_names = {
+                project.id: project.name
+                for project in database.scalars(select(Project).where(Project.id.in_(indexed_project_ids))).all()
+            }
+            usages.extend(project_names.get(project_id, project_id) for project_id in indexed_project_ids)
+    else:
+        # 索引未回填/不可用时回退全表扫描；读不出来的仪表盘草稿一律 409。
+        project_names = {project.id: project.name for project in database.scalars(select(Project)).all()}
+        for project_id, document in saved_project_documents(database):
+            if _document_uses_asset_prefix(document, prefix):
+                usages.append(project_names.get(project_id, project_id))
     if _document_uses_asset_prefix({"customPopups": global_popups(database)}, prefix):
         usages.append("全局组合弹窗")
     scene = _draft_scene(database)

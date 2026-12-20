@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass, field
 from typing import Any
@@ -189,6 +190,27 @@ class AgentShortTermMemoryService:
         """读取最近一次控制目标；会话过期时返回空列表。"""
         session = self._load(session_id)
         return list(session.last_targets) if session is not None else []
+
+    # 异步包装：共享状态库可能是跨进程 SQLite，事件循环内统一走线程池。
+    async def get_history_async(self, session_id: str = "default") -> list[ShortTermTurn]:
+        return await asyncio.to_thread(self.get_history, session_id)
+
+    async def append_turn_async(
+        self,
+        session_id: str = "default",
+        user_text: str = "",
+        assistant_text: str = "",
+    ) -> None:
+        await asyncio.to_thread(self.append_turn, session_id, user_text, assistant_text)
+
+    async def clear_async(self, session_id: str = "default") -> None:
+        await asyncio.to_thread(self.clear, session_id)
+
+    async def remember_targets_async(self, session_id: str, entity_ids: list[str]) -> None:
+        await asyncio.to_thread(self.remember_targets, session_id, entity_ids)
+
+    async def get_last_targets_async(self, session_id: str) -> list[str]:
+        return await asyncio.to_thread(self.get_last_targets, session_id)
 
 
 __all__ = [

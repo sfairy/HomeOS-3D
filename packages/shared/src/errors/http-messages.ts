@@ -3,11 +3,10 @@
  * @module @homeos/shared/errors
  * @brief HTTP 错误「英文文案/状态码 → 中文用户提示」的共享映射表。
  *
- * backend（http-exception-message.util，Nest 异常过滤器）与 frontend
- * （utils/core/error-message，Axios 错误兜底）引用同一份映射，避免双侧重复维护。
- * 仅收录两侧语义与文案完全一致的条目；401（后端「未登录或登录已过期」、
- * 前端「登录已过期，请重新登录」）、动态限流等待时长、后端不可达提示等
- * 各端特有逻辑留在各自文件。
+ * 生成物 —— 不要手改。真源：ops/contracts/http-messages.json
+ * 生成：node ops/scripts/sync-http-messages.mjs（--check 用于门禁）
+ *
+ * 后端等价模块见 packages/shared-py/homeos_shared/http_messages.py。
  * 正则均不带 g 标志，可安全跨模块复用（无 lastIndex 状态）。
  */
 
@@ -17,14 +16,10 @@ export const HTTP_MESSAGE_TEXTS = {
   forbidden: '没有权限执行此操作',
   notFound: '请求的资源不存在',
   conflict: '操作冲突，请刷新后重试',
-  /** 请求超时 */
   timeout: '请求超时，请稍后重试',
-  /** 触发限流（无 Retry-After 信息时的默认提示） */
   rateLimited: '操作过于频繁，请约 1 分钟后再试',
   internalServerError: '服务器内部错误',
-  /** CSRF 安全校验失败 */
   csrf: '安全校验失败，请刷新页面后重试',
-  /** 会话/令牌失效 */
   tokenExpired: '登录已过期，请重新登录',
 } as const
 
@@ -44,23 +39,14 @@ export const HTTP_STATUS_MESSAGES: Readonly<Record<number, string>> = {
 
 /** 共享关键词匹配正则（两侧 source 完全一致的条目） */
 export const HTTP_MESSAGE_PATTERNS = {
-  /** 限流器 / 请求过频 */
   throttler: /throttler|too many requests/i,
-  /** 笼统 Bad Request（锚定整条消息） */
   badRequest: /^bad request$/i,
-  /** 无权限（锚定整条消息） */
   forbidden: /^forbidden$/i,
-  /** Nest 风格的 Forbidden Resource */
   forbiddenResource: /forbidden resource/i,
-  /** 资源不存在（锚定整条消息） */
   notFound: /^not found$/i,
-  /** 操作冲突（锚定整条消息） */
   conflict: /^conflict$/i,
-  /** 超时（含 timed out / time out 变体） */
   timeout: /timeout|timed?\s*out/i,
-  /** 服务器内部错误 */
   internalServerError: /internal server error/i,
-  /** CSRF 校验失败 */
   csrf: /csrf/i,
   tokenExpired: /jwt expired|token expired|invalid token|jwt malformed/i,
 } as const

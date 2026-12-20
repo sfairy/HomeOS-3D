@@ -326,6 +326,7 @@
 
 <script setup>
 import './system-style-loader'
+import '@/features/settings/shared/overrides/presence.css'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import {
   Bell,

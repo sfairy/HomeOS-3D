@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from fastapi import Depends, Query, Request
@@ -96,7 +97,7 @@ async def ack_frigate_events(
             bad_request("ids 须为数组")
         if any(not isinstance(item, str) for item in ids):
             bad_request("ids 每项须为字符串")
-    return _frigate(request).ack_events(ids or [])
+    return await asyncio.to_thread(_frigate(request).ack_events, ids or [])
 
 
 @router.get("/presence/home")

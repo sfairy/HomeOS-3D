@@ -300,7 +300,8 @@ class SmartAdvisorUsageHelper:
 
     async def get_forgotten_devices(self) -> list[dict[str, Any]]:
         entities = await self.build_entity_state_map()
-        return self.detect_forgotten_devices(entities)
+        # 检测过程会读取家庭时区（60s 缓存的同步 SQLite 读），整体放到线程池避免卡事件循环。
+        return await asyncio.to_thread(self.detect_forgotten_devices, entities)
 
     async def check_forgotten_on_leave(self) -> None:
         try:
@@ -390,7 +391,7 @@ class SmartAdvisorUsageHelper:
             entry = {"onCount": 0, "lastOn": 0, "totalRuntime": 0}
             self.device_usage[str(entity_id)] = entry
 
-        day = self._local_day()
+        day = await asyncio.to_thread(self._local_day)
         now = datetime.now(UTC)
         now_ms = now.timestamp() * 1000
 
@@ -534,7 +535,7 @@ class SmartAdvisorUsageHelper:
 
     async def get_entity_usage(self, entity_id: str, days: int = 7) -> dict[str, Any]:
         safe_days = min(max(int(days), 1), 90)
-        since = self._local_day(safe_days)
+        since = await asyncio.to_thread(self._local_day, safe_days)
         await self.flush_usage_stats()
         rows = await run_db(self._load_entity_usage_rows, entity_id, since)
         daily = [
@@ -560,7 +561,7 @@ class SmartAdvisorUsageHelper:
 
     async def get_usage_summary(self, days: int = 7) -> dict[str, Any]:
         safe_days = min(max(int(days), 1), 90)
-        since = self._local_day(safe_days)
+        since = await asyncio.to_thread(self._local_day, safe_days)
         await self.flush_usage_stats()
 
         entity_rows, daily_rows = await run_db(self._load_usage_totals, since)

@@ -1259,7 +1259,6 @@ html[data-perf="low"] .i3d-marker-icon {
 
   /* 去掉玻璃顶/装饰细线，避免圆角裁剪失败时的亮边光晕 */
   .ios-card::after,
-  .climate-card::before,
   .glass-shine::after {
     content: none !important;
   }
@@ -1372,7 +1371,6 @@ html[data-perf="low"] .i3d-marker-icon {
 
   /* 去掉玻璃顶/装饰细线，避免圆角裁剪失败时的亮边光晕 */
   .ios-card::after,
-  .climate-card::before,
   .glass-shine::after {
     content: none !important;
   }

@@ -391,7 +391,7 @@ async def clear_session(
     session_id = str(dto.sessionId or "").strip()
     if not session_id or len(session_id) > _SESSION_ID_MAX:
         raise BusinessException(ErrorCode.VALIDATION_FAILED, "sessionId 不合法")
-    cleared = _service(request).clear_conversation(session_id, _actor_from_user(user))
+    cleared = await _service(request).clear_conversation(session_id, _actor_from_user(user))
     return {"ok": cleared}
 
 

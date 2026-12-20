@@ -446,6 +446,129 @@ def _diagram_save_receipts_table(connection: sqlite3.Connection, _context: Migra
     )
 
 
+#: 19 号：草稿场景 / 素材 / 交互绑定派生引用索引 + 首次回填。
+_PROJECT_DRAFT_REF_INDEX_SQL: tuple[str, ...] = (
+    """
+    CREATE TABLE IF NOT EXISTS project_draft_scene_refs (
+        project_id VARCHAR(36) NOT NULL,
+        scene_id VARCHAR(255) NOT NULL,
+        PRIMARY KEY (project_id, scene_id),
+        FOREIGN KEY (project_id) REFERENCES project_drafts (project_id) ON DELETE CASCADE
+    )
+    """,
+    (
+        "CREATE INDEX IF NOT EXISTS ix_project_draft_scene_refs_scene_id "
+        "ON project_draft_scene_refs (scene_id)"
+    ),
+    """
+    CREATE TABLE IF NOT EXISTS project_draft_asset_refs (
+        project_id VARCHAR(36) NOT NULL,
+        asset_id VARCHAR(512) NOT NULL,
+        PRIMARY KEY (project_id, asset_id),
+        FOREIGN KEY (project_id) REFERENCES project_drafts (project_id) ON DELETE CASCADE
+    )
+    """,
+    (
+        "CREATE INDEX IF NOT EXISTS ix_project_draft_asset_refs_asset_id "
+        "ON project_draft_asset_refs (asset_id)"
+    ),
+    """
+    CREATE TABLE IF NOT EXISTS project_draft_binding_refs (
+        project_id VARCHAR(36) NOT NULL,
+        scene_id VARCHAR(255) NOT NULL DEFAULT '',
+        floor_id VARCHAR(255) NOT NULL DEFAULT '',
+        kind VARCHAR(32) NOT NULL DEFAULT '',
+        ref_id VARCHAR(255) NOT NULL DEFAULT '',
+        PRIMARY KEY (project_id, scene_id, floor_id, kind, ref_id),
+        FOREIGN KEY (project_id) REFERENCES project_drafts (project_id) ON DELETE CASCADE
+    )
+    """,
+    (
+        "CREATE INDEX IF NOT EXISTS ix_project_draft_binding_refs_target "
+        "ON project_draft_binding_refs (scene_id, floor_id, kind, ref_id)"
+    ),
+    (
+        "CREATE INDEX IF NOT EXISTS ix_project_draft_binding_refs_identity "
+        "ON project_draft_binding_refs (floor_id, kind, ref_id)"
+    ),
+    """
+    CREATE TABLE IF NOT EXISTS project_draft_ref_index_state (
+        id INTEGER PRIMARY KEY CHECK (id = 1)
+    )
+    """,
+)
+
+
+def _project_draft_reference_indexes(connection: sqlite3.Connection, _context: MigrationContext) -> None:
+    for statement in _PROJECT_DRAFT_REF_INDEX_SQL:
+        connection.execute(statement)
+    if connection.execute("SELECT 1 FROM project_draft_ref_index_state WHERE id = 1").fetchone():
+        return
+    if not _table_exists(connection, "project_drafts"):
+        # 全新库先迁移后 create_all：空库直接标记已回填，后续写入由业务侧维护索引。
+        connection.execute("INSERT OR IGNORE INTO project_draft_ref_index_state (id) VALUES (1)")
+        return
+
+    # 提取规则归 domains/studio3d 维护：由组合根在 prepare_schema 前注册，platform 不反向 import domains。
+    from .draft_ref_hooks import get_draft_ref_extractor
+
+    extractor = get_draft_ref_extractor()
+    if extractor is None:
+        LOGGER.warning("草稿引用提取器未注册，跳过引用索引回填（不写完成标记，下次启动会重试）")
+        return
+    from ..entity.refs import document_entity_ids
+
+    rows = connection.execute("SELECT project_id, document_json FROM project_drafts").fetchall()
+    entity_payload: list[tuple[str, str]] = []
+    scene_payload: list[tuple[str, str]] = []
+    asset_payload: list[tuple[str, str]] = []
+    binding_payload: list[tuple[str, str, str, str, str]] = []
+    corrupt = False
+    for project_id, document_json in rows:
+        try:
+            document = json.loads(document_json)
+            if not isinstance(document, dict):
+                raise ValueError("dashboard document must be an object")
+        except (TypeError, ValueError) as error:  # fmt: skip
+            LOGGER.warning("草稿文档 JSON 解析失败，引用索引回填留待后续修复：project=%s（%s）", project_id, error)
+            corrupt = True
+            continue
+        pid = str(project_id)
+        scene_ids, asset_ids, binding_ids = extractor(document)
+        entity_payload.extend((pid, str(entity_id)) for entity_id in document_entity_ids(document))
+        scene_payload.extend((pid, scene_id) for scene_id in scene_ids)
+        asset_payload.extend((pid, asset_id) for asset_id in asset_ids)
+        binding_payload.extend(
+            (pid, scene_id, floor_id, kind, ref_id)
+            for scene_id, floor_id, kind, ref_id in binding_ids
+        )
+    if corrupt:
+        # 有草稿解析失败时不写回填标记：运行时保持 fail-closed，回退全表扫描直到草稿被修复/重存。
+        return
+    if entity_payload:
+        connection.executemany(
+            "INSERT OR IGNORE INTO project_draft_entity_refs (project_id, entity_id) VALUES (?, ?)",
+            entity_payload,
+        )
+    if scene_payload:
+        connection.executemany(
+            "INSERT OR IGNORE INTO project_draft_scene_refs (project_id, scene_id) VALUES (?, ?)",
+            scene_payload,
+        )
+    if asset_payload:
+        connection.executemany(
+            "INSERT OR IGNORE INTO project_draft_asset_refs (project_id, asset_id) VALUES (?, ?)",
+            asset_payload,
+        )
+    if binding_payload:
+        connection.executemany(
+            "INSERT OR IGNORE INTO project_draft_binding_refs "
+            "(project_id, scene_id, floor_id, kind, ref_id) VALUES (?, ?, ?, ?, ?)",
+            binding_payload,
+        )
+    connection.execute("INSERT OR IGNORE INTO project_draft_ref_index_state (id) VALUES (1)")
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(BASELINE_VERSION, BASELINE_NAME, BASELINE_CHECKSUM, noop_migration),
     Migration(2, "agent-timeline-open-index", "h0002-timeline-open-index", _timeline_open_index),
@@ -465,6 +588,18 @@ MIGRATIONS: tuple[Migration, ...] = (
     Migration(16, "user-avatar-image", "h0016-user-avatar", _user_avatar_image),
     Migration(17, "license-recovery-attempt", "h0017-license-recovery-attempt", _license_recovery_attempt),
     Migration(18, "diagram-save-receipts", "h0018-diagram-save-receipts", _diagram_save_receipts_table),
+    Migration(
+        19,
+        "draft-reference-indexes",
+        "h0019-draft-reference-indexes",
+        _project_draft_reference_indexes,
+    ),
+    Migration(
+        20,
+        "draft-binding-ref-identity-index",
+        "h0020-draft-binding-ref-identity-index",
+        _project_draft_reference_indexes,
+    ),
 )
 
 

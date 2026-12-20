@@ -32,6 +32,7 @@ from sqlalchemy.orm import Session
 
 from . import cleanup as cleanup_service
 from . import draft_repository
+from .draft_refs import project_ids_for_binding_changes, replace_draft_refs
 from .geometry_rules import (
     retain_omitted_floor_finishes,
     validate_door_openings,
@@ -364,6 +365,7 @@ def _apply_cleanup(database: Session, changed: dict, archive: list | None, updat
             # updated_by 是非空列：没有登录用户时（内部投递/测试）保留原值，不能把 NOT NULL 列写成 NULL。
             if updated_by is not None:
                 draft.updated_by = updated_by
+            replace_draft_refs(database, draft.project_id, changed[draft.project_id])
     if archive is not None:
         draft_repository.write_archive(database, archive)
 
@@ -387,12 +389,28 @@ def _plan_interaction_cleanup(
     的屏幕图片可能已经被删了 —— 那种情况下只恢复条目、丢掉失效的 ``screenImage``，
     而不是把一条点了就 404 的配置放回用户面板。
     """
-    if cleanup_service.identities(previous_scene) == cleanup_service.identities(scene):
+    before = cleanup_service.identities(previous_scene)
+    after = cleanup_service.identities(scene)
+    if before == after:
         return {}, {}, None, [], {}
     archive = draft_repository.read_archive(database)
+    candidate_ids = project_ids_for_binding_changes(
+        database,
+        before - after,
+        after - before,
+        archive,
+    )
+    if candidate_ids is None:
+        drafts = database.scalars(select(ProjectDraft)).all()
+    elif candidate_ids:
+        drafts = database.scalars(
+            select(ProjectDraft).where(ProjectDraft.project_id.in_(sorted(candidate_ids)))
+        ).all()
+    else:
+        drafts = []
     documents = {}
     revisions: dict[str, int] = {}
-    for draft in database.scalars(select(ProjectDraft)).all():
+    for draft in drafts:
         document = _decode_document(draft.document_json)
         if document is not None:
             documents[draft.project_id] = document

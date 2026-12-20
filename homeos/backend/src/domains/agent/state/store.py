@@ -69,6 +69,10 @@ class SharedStateStore:
     def mutate(self, namespace: str, key: str, mutator: Mutator, ttl_seconds: float | None = None) -> Any:
         raise NotImplementedError
 
+    def purge_expired(self, namespace: str) -> int:
+        """删除指定命名空间内的过期行，返回删除条数。"""
+        return 0
+
     # 便捷方法
     def count(self, namespace: str) -> int:
         return len(self.entries(namespace))
@@ -146,11 +150,27 @@ class MemoryStateStore(SharedStateStore):
         with self._lock:
             bucket = self._data.get(namespace) or {}
             alive = [(key, entry) for key, entry in bucket.items() if not self._expired(entry[1], now)]
-            dead = [key for key in bucket if key not in {item[0] for item in alive}]
-            for key in dead:
-                bucket.pop(key, None)
         alive.sort(key=lambda item: item[1][2])
         return [(key, entry[0]) for key, entry in alive]
+
+    def purge_expired(self, namespace: str) -> int:
+        now = time.time()
+        with self._lock:
+            bucket = self._data.get(namespace)
+            if not bucket:
+                return 0
+            dead = [key for key, entry in bucket.items() if self._expired(entry[1], now)]
+            for key in dead:
+                bucket.pop(key, None)
+            if not bucket:
+                self._data.pop(namespace, None)
+            return len(dead)
+
+    def count(self, namespace: str) -> int:
+        now = time.time()
+        with self._lock:
+            bucket = self._data.get(namespace) or {}
+            return sum(1 for entry in bucket.values() if not self._expired(entry[1], now))
 
     def mutate(self, namespace: str, key: str, mutator: Mutator, ttl_seconds: float | None = None) -> Any:
         with self._lock:
@@ -313,24 +333,80 @@ class SqliteStateStore(SharedStateStore):
         )
 
     def entries(self, namespace: str) -> list[tuple[str, Any]]:
-        def _action():
-            now = time.time()
-            self._conn.execute(
-                "DELETE FROM agent_state WHERE namespace = ? AND expires_at IS NOT NULL AND expires_at <= ?",
-                (namespace, now),
-            )
-            return self._conn.execute(
-                "SELECT key, value FROM agent_state WHERE namespace = ? ORDER BY touched_at ASC",
-                (namespace,),
-            ).fetchall()
-
-        rows = self._transaction(_action) or []
+        """只读返回未过期条目；过期清理交给 ``purge_expired``/后台任务。"""
+        now = time.time()
+        try:
+            with self._read_lock:
+                rows = self._read_conn.execute(
+                    """
+                    SELECT key, value FROM agent_state
+                    WHERE namespace = ? AND (expires_at IS NULL OR expires_at > ?)
+                    ORDER BY touched_at ASC
+                    """,
+                    (namespace, now),
+                ).fetchall()
+        except sqlite3.Error as exc:
+            logger.warning("共享状态库枚举失败，本次按空处理: %s", exc)
+            return []
         decoded: list[tuple[str, Any]] = []
         for key, raw in rows:
             value = self._decode(raw)
             if value is not None:
                 decoded.append((str(key), value))
         return decoded
+
+    def count(self, namespace: str) -> int:
+        now = time.time()
+        try:
+            with self._read_lock:
+                row = self._read_conn.execute(
+                    """
+                    SELECT COUNT(*) FROM agent_state
+                    WHERE namespace = ? AND (expires_at IS NULL OR expires_at > ?)
+                    """,
+                    (namespace, now),
+                ).fetchone()
+        except sqlite3.Error as exc:
+            logger.warning("共享状态库计数失败，本次按 0 处理: %s", exc)
+            return 0
+        return int(row[0]) if row else 0
+
+    def purge_expired(self, namespace: str) -> int:
+        now = time.time()
+
+        def _action() -> int:
+            cursor = self._conn.execute(
+                "DELETE FROM agent_state WHERE namespace = ? AND expires_at IS NOT NULL AND expires_at <= ?",
+                (namespace, now),
+            )
+            return int(cursor.rowcount or 0)
+
+        return int(self._transaction(_action) or 0)
+
+    def prune(self, namespace: str, keep: int) -> int:
+        """单条删除语句保留最近活跃的 ``keep`` 条，一次事务返回删除数。"""
+        limit = max(0, int(keep))
+
+        def _action() -> int:
+            if limit <= 0:
+                cursor = self._conn.execute("DELETE FROM agent_state WHERE namespace = ?", (namespace,))
+            else:
+                cursor = self._conn.execute(
+                    """
+                    DELETE FROM agent_state
+                    WHERE namespace = ?
+                      AND key NOT IN (
+                          SELECT key FROM agent_state
+                          WHERE namespace = ?
+                          ORDER BY touched_at DESC, key DESC
+                          LIMIT ?
+                      )
+                    """,
+                    (namespace, namespace, limit),
+                )
+            return int(cursor.rowcount or 0)
+
+        return int(self._transaction(_action) or 0)
 
     def mutate(self, namespace: str, key: str, mutator: Mutator, ttl_seconds: float | None = None) -> Any:
         now = time.time()

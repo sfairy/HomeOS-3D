@@ -61,6 +61,7 @@ from . import withdrawals as admin_withdrawals
 from .admin_deps import (
     _OVERVIEW_WINDOWS,
     OVERVIEW_EXPIRING_DAYS,
+    OVERVIEW_LOW_STOCK_THRESHOLD,
     PAID_MONEY_STATUSES,
     _admin_actor,
     _audit,
@@ -273,16 +274,29 @@ def _overview_attention(
             .limit(20)
         )
     )
+    # 与商品列表「soldout / lowstock」筛选同一口径：可用库存 = 现货 - 已预占，而不是只看现货。
+    available_stock = Product.stock_quantity - func.coalesce(Product.reserved_stock, 0)
+    low_stock_filters = (
+        Product.active.is_(True),
+        Product.stock_quantity.is_not(None),
+        available_stock <= OVERVIEW_LOW_STOCK_THRESHOLD,
+    )
     low_stock = list(
         session.scalars(
             select(Product)
-            .where(
-                Product.active.is_(True),
-                Product.stock_quantity.is_not(None),
-            )
-            .order_by(Product.stock_quantity.asc())
+            .where(*low_stock_filters)
+            .order_by(available_stock.asc(), Product.sort_order.asc(), Product.created_at.asc())
             .limit(20)
         )
+    )
+    low_stock_total = _scalar_count(session, select(func.count(Product.id)).where(*low_stock_filters))
+    sold_out_total = _scalar_count(
+        session,
+        select(func.count(Product.id)).where(
+            Product.active.is_(True),
+            Product.stock_quantity.is_not(None),
+            available_stock <= 0,
+        ),
     )
     summary = {
         "awaitingFulfillment": awaiting_fulfillment,
@@ -291,16 +305,9 @@ def _overview_attention(
         "needsReview": needs_review,
         "expiringLicenses": len(expiring_licenses),
         "expiringWindowDays": OVERVIEW_EXPIRING_DAYS,
-        "lowStock": len(low_stock),
+        "lowStock": low_stock_total,
         "pendingWithdrawals": pending_withdrawals,
-        "soldOut": _scalar_count(
-            session,
-            select(func.count(Product.id)).where(
-                Product.active.is_(True),
-                Product.stock_quantity.is_not(None),
-                Product.stock_quantity <= 0,
-            ),
-        ),
+        "soldOut": sold_out_total,
     }
     return summary, expiring_licenses, low_stock
 

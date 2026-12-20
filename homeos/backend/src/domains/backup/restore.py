@@ -704,8 +704,10 @@ def restore_business(
         _validate_restored_business_data(settings)
 
         # 补齐缺失的表并校验结构与完整性。metadata 来自组合根（src/schema_assembly.py）：platform 是叶子层，不持有模型清单。
+        from ..studio3d.draft_refs import register_draft_ref_extractor
         from ... import schema_assembly
 
+        register_draft_ref_extractor()
         prepare_schema(settings, metadata=schema_assembly.main_metadata(), log_metadata=schema_assembly.log_metadata())
 
         _report_progress(progress, "backup-restore-commit")

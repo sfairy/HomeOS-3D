@@ -1,0 +1,553 @@
+/* ===== inlined: features/settings/shared/settings-tokens.css ===== */
+/* 设置页排版 token + 颜色 token + 全站 premium token */
+
+/* 统一动画（替代分散的 fade-in / pulse keyframes） */
+@keyframes setFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes setFadeInSm {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes setFadeInLg {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes setPulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.85);
+  }
+}
+
+/* 设置页也在 MainLayout 壳层内渲染：body.settings-active 的令牌桥接会污染顶栏，
+   让导航条变成 7/15 圆角与 12px 字号。这里只对设置页内容与壳层浮层生效，
+   顶栏继续使用站内 :root 令牌，保证各页面导航条一致。 */
+body.settings-active:not(:has(.app-shell)),
+body.settings-active .teleport-target,
+.settings-shell,
+.settings-page {
+  color-scheme: dark;
+  --settings-content-gap: var(--wk-gap-section, 12px);
+  --settings-inset-x: var(--wk-content-pad, 16px);
+  font-size: var(--wk-fs-base, 12px);
+  line-height: var(--wk-lh-base, 1.5);
+
+  /* ── 面板内边距：与户型图面板 9–12px 密度对齐；4K 档在下方渐进放大 ── */
+  --hos-panel-padding-default: var(--wk-pad-card, 12px);
+  --hos-panel-padding-compact-y: var(--wk-space-2-5, 10px);
+  --hos-panel-padding-compact-x: var(--wk-space-3, 12px);
+  --hos-panel-padding-nested-y: var(--wk-space-2-5, 10px);
+  --hos-panel-padding-nested-x: var(--wk-space-3, 12px);
+  --hos-panel-padding-hero-y: var(--wk-space-3, 12px);
+  --hos-panel-padding-hero-x: var(--wk-space-4, 16px);
+  --hos-panel-gap-default: var(--wk-gap-field, 10px);
+
+  /* ── 字体阶梯桥接：--set-* / --premium-* / --hos-fs-* 指向统一的 --wk-fs-* ── */
+  --hos-fs-1: var(--wk-fs-micro);
+  --hos-fs-2: var(--wk-fs-sm);
+  --hos-fs-3: var(--wk-fs-base);
+  --hos-fs-4: var(--wk-fs-base);
+  --hos-fs-5: var(--wk-fs-md);
+  --hos-fs-6: var(--wk-fs-title-sm);
+  --hos-fs-7: var(--wk-fs-title);
+  --hos-fs-8: var(--wk-fs-page);
+  --set-fs-display-sm: var(--wk-fs-metric);
+  --set-fs-title: var(--wk-fs-title);
+  --set-fs-title-sm: var(--wk-fs-title-sm);
+  --set-fs-body: var(--wk-fs-base);
+  --set-fs-body-sm: var(--wk-fs-sm);
+  --set-fs-caption: var(--wk-fs-sm);
+  --set-fs-micro: var(--wk-fs-micro);
+  --set-fs-nav-brand: var(--wk-fs-title);
+  --set-fs-nav-brand-sub: var(--wk-fs-micro);
+  --set-fs-nav-l1: var(--wk-fs-md);
+  --set-fs-nav-l2: var(--wk-fs-base);
+  --set-fs-nav-badge: var(--wk-fs-micro);
+  --set-fs-btn: var(--wk-fs-base);
+  --set-fs-input: var(--wk-fs-base);
+  --premium-fs-title: var(--wk-fs-title);
+  --premium-fs-body: var(--wk-fs-md);
+  --premium-fs-body-sm: var(--wk-fs-base);
+  --premium-fs-caption: var(--wk-fs-sm);
+  --premium-fs-micro: var(--wk-fs-micro);
+  --premium-fs-stat: var(--wk-fs-metric);
+
+  /* ── 主色锁定：后台固定使用 3D 户型图主橙，不让 UI 偏好 accentColor 污染管理界面 ──
+     use-app-theme 会把 ui.accentColor 写到 <html> 的 --wk-accent* 上（站点亮色/主题色）；
+     这里在后台作用域（body 及其 Teleport 弹窗）重新声明整套琥珀令牌，保证设置页与
+     户型图/仪表盘编辑器同为 var(--wk-accent)，而不是跟随用户主题色变成蓝/紫。 */
+  --wk-accent: #ff9d2e;
+  --wk-bg-deep-rgb: 10, 15, 20;
+  --wk-bg-rgb: 12, 18, 24;
+  --wk-accent-rgb: 255, 157, 46;
+  --wk-accent-bright: #ffb358;
+  --wk-accent-deep: #f38a22;
+  --wk-accent-text: #ffc071;
+  --wk-accent-soft: rgba(255, 157, 46, 0.12);
+  --wk-accent-soft-strong: rgba(255, 157, 46, 0.18);
+  --wk-accent-line: rgba(255, 157, 46, 0.32);
+  --wk-accent-line-strong: rgba(255, 167, 58, 0.5);
+  --wk-accent-faint: rgba(255, 157, 46, 0.06);
+  --wk-accent-grad: linear-gradient(180deg, #ffac3c, #f38a22);
+  --wk-accent-grad-hover: linear-gradient(180deg, #ffba53, #f7942d);
+  --wk-on-accent: #201308;
+  --wk-shadow-accent: 0 7px 18px rgba(240, 126, 23, 0.18);
+  --wk-shadow-accent-hover: 0 9px 22px rgba(var(--wk-accent-rgb), 0.28);
+  --wk-focus-ring: 0 0 0 2px var(--wk-bg-deep), 0 0 0 4px var(--wk-accent);
+  --wk-focus-border: rgba(255, 167, 58, 0.72);
+  --wk-focus-outline: 2px solid var(--wk-accent-bright);
+  /* 壳层 / 浮层专用表面色：所有面板只消费令牌，不再散落色值字面量 */
+  --wk-sidebar-bg: linear-gradient(180deg, #0d141c 0%, #0b1118 100%);
+  --wk-topbar-bg: rgba(17, 24, 32, 0.84);
+  --wk-bg-glow: rgba(66, 93, 118, 0.16);
+  --wk-overlay: rgba(6, 10, 14, 0.72);
+  --wk-scrollbar-thumb: #2a333c;
+  --wk-switch-knob: #fffaf3;
+
+  /* ── 后台令牌桥接：旧变量在设置页作用域内全部指向 --wk-*（不污染非设置页） ── */
+  --hos-bg-canvas: var(--wk-bg-deep);
+  --hos-bg-elev-1: var(--wk-bg);
+  --hos-bg-elev-2: var(--wk-surface);
+  --hos-bg-elev-3: var(--wk-surface-2);
+  --hos-bg-well: var(--wk-field);
+  --hos-bg-tint-1: rgba(255, 255, 255, 0.04);
+  --hos-bg-tint-2: var(--wk-surface);
+  --hos-bg-tint-3: var(--wk-surface-2);
+  --hos-surface-1: var(--wk-surface);
+  --hos-surface-2: var(--wk-surface-2);
+  --hos-surface-3: var(--wk-surface-3);
+  --hos-surface-well: var(--wk-field);
+  --hos-surface-well-border: var(--wk-hairline);
+  --hos-surface-panel: var(--wk-panel-bg);
+  --hos-surface-panel-hover: var(--wk-panel-bg-hover);
+  --hos-panel-surface: var(--wk-panel-bg);
+  --hos-panel-surface-hover: var(--wk-panel-bg-hover);
+  --hos-sidebar-surface: var(--wk-bg);
+  --hos-surface-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --hos-surface-well-inset: inset 0 1px 0 rgba(0, 0, 0, 0.18);
+  --hos-border-subtle: var(--wk-line);
+  --hos-border-strong: var(--wk-line-strong);
+  --hos-border-hairline: var(--wk-hairline);
+  --hos-border-hairline-strong: var(--wk-line-strong);
+  --hos-line-1: var(--wk-hairline);
+  --hos-line-2: var(--wk-line);
+  --hos-line-3: var(--wk-line-strong);
+  --hos-hairline: 1px;
+  --hos-shadow-panel: var(--wk-shadow-panel);
+  --hos-shadow-card: var(--wk-shadow-card);
+  --hos-shadow-card-hover: var(--wk-shadow-card);
+  --hos-shadow-2: var(--wk-shadow-card);
+  --hos-shadow-3: var(--wk-shadow-panel);
+  --hos-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+
+  --hos-text-strong: var(--wk-ink);
+  --hos-text-primary: var(--wk-ink);
+  --hos-text-body: var(--wk-ink-body);
+  --hos-text-secondary: var(--wk-muted);
+  /* 说明文字大量使用 tertiary：压到 --wk-muted(#8794a1) 才满足 12px 小字 4.5:1 对比度；
+     --wk-muted-dim(#6f7d88) 只留给眉标 / 角标 / 弱占位。 */
+  --hos-text-tertiary: var(--wk-muted);
+  --hos-text-label: var(--wk-muted);
+  --hos-text-faint: var(--wk-muted-dim);
+  --hos-fg-1: var(--wk-ink);
+  --hos-fg-body: var(--wk-ink-body);
+  --hos-fg-2: var(--wk-muted);
+  --hos-fg-3: var(--wk-muted);
+  --hos-fg-4: var(--wk-muted-dim);
+
+  --hos-color-accent: var(--wk-accent);
+  --hos-color-accent-rgb: var(--wk-accent-rgb);
+  --hos-color-accent-strong: var(--wk-accent-bright);
+  --hos-color-accent-strong-rgb: var(--wk-accent-rgb);
+  --hos-color-accent-deep: var(--wk-accent-deep);
+  --hos-color-accent-deep-rgb: var(--wk-accent-rgb);
+  --hos-color-accent-soft: var(--wk-accent-soft);
+  --hos-color-accent-soft-strong: var(--wk-accent-soft-strong);
+  --hos-color-accent-line: var(--wk-accent-line);
+  --hos-color-accent-faint: var(--wk-accent-faint);
+  --hos-color-accent-grad: var(--wk-accent-grad);
+  --hos-color-accent-grad-hover: var(--wk-accent-grad-hover);
+  --accent: var(--wk-accent);
+  --accent-rgb: var(--wk-accent-rgb);
+  --accent-glow: rgba(var(--wk-accent-rgb), 0.28);
+  --accent-glow-warm: rgba(var(--wk-accent-rgb), 0.24);
+  --hos-accent: var(--wk-accent-rgb);
+  --hos-accent-end: var(--wk-accent-rgb);
+
+  /* 语义色：信息=户型图青色、成功=绿、危险=红、警告=琥珀亮色。 */
+  --hos-color-info: var(--wk-info);
+  --hos-color-info-rgb: var(--wk-info-rgb);
+  --hos-color-info-soft: var(--wk-info-soft);
+  --hos-color-info-line: var(--wk-info-line);
+  --hos-color-info-text: var(--wk-info-text);
+  --hos-color-success: var(--wk-success);
+  --hos-color-success-rgb: var(--wk-success-rgb);
+  --hos-color-success-soft: var(--wk-success-soft);
+  --hos-color-success-line: var(--wk-success-line);
+  --hos-color-success-text: var(--wk-success-text);
+  --hos-color-danger: var(--wk-danger);
+  --hos-color-danger-rgb: var(--wk-danger-rgb);
+  --hos-color-danger-soft: var(--wk-danger-soft);
+  --hos-color-danger-line: var(--wk-danger-line);
+  --hos-color-danger-text: var(--wk-danger-text);
+  --hos-color-warning: var(--wk-warning);
+  --hos-color-warning-rgb: var(--wk-warning-rgb);
+  --hos-color-warning-soft: var(--wk-warning-soft);
+  --hos-color-warning-line: var(--wk-warning-line);
+  --hos-color-warning-text: var(--wk-warning-text);
+
+  /* 下拉/浮层原语令牌（原 main.css 的蓝色 #0a84ff 下拉体系）在后台域内统一收敛到 --wk-*。 */
+  --hos-dd-panel-bg: var(--wk-popover-bg);
+  --hos-dd-panel-border: var(--wk-line-strong);
+  --hos-dd-panel-radius: var(--wk-radius-nested);
+  --hos-dd-panel-shadow: var(--wk-shadow-popover);
+  --hos-dd-accent: var(--wk-accent);
+  --hos-dd-accent-rgb: var(--wk-accent-rgb);
+  --hos-dd-accent-soft: var(--wk-accent-soft);
+  --hos-dd-accent-mid: var(--wk-accent-line);
+  --hos-dd-accent-bg: rgba(255, 157, 46, 0.14);
+  --hos-dd-accent-text: var(--wk-accent-text);
+  --hos-dd-accent-text-bright: var(--wk-accent-text);
+  --hos-dd-group-color: var(--wk-muted);
+  --hos-dd-divider: var(--wk-hairline);
+  --hos-dd-empty-color: var(--wk-muted-dim);
+  --hos-dd-domain-menu-bg: var(--wk-popover-bg);
+  --hos-dd-fs-item: var(--wk-fs-sm);
+  --hos-dd-fs-item-from-body-sm: var(--wk-fs-md);
+  --hos-dd-fs-item-from-body: var(--wk-fs-md);
+
+  --page-accent: var(--wk-accent);
+  --page-accent-rgb: var(--wk-accent-rgb);
+  --page-accent-secondary: var(--wk-accent-bright);
+  --page-accent-secondary-rgb: var(--wk-accent-rgb);
+  --page-accent-bg: rgba(var(--wk-accent-rgb), 0.12);
+  --page-accent-bg-strong: rgba(var(--wk-accent-rgb), 0.18);
+  --page-accent-border: rgba(var(--wk-accent-rgb), 0.24);
+  --page-accent-glow: rgba(var(--wk-accent-rgb), 0.1);
+  --page-accent-text: var(--wk-accent-text);
+  --page-card-tint-soft: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0));
+
+  --theme-glow-a: rgba(var(--wk-accent-rgb), 0.08);
+  --theme-glow-b: rgba(var(--wk-accent-rgb), 0.04);
+  --flow-glow-a: rgba(var(--wk-accent-rgb), 0.06);
+  --flow-glow-b: rgba(255, 255, 255, 0.025);
+
+  --premium-accent-blue: var(--wk-accent);
+  --premium-accent-cyan: var(--wk-accent-bright);
+  --premium-accent-cyan-rgb: var(--wk-accent-rgb);
+  --premium-accent-violet: var(--wk-accent);
+  --premium-accent-violet-bg: var(--wk-accent-soft);
+  --premium-accent-violet-border: var(--wk-accent-line);
+  --premium-accent-violet-text: var(--wk-accent-text);
+  --premium-accent-amber: var(--hos-color-warning);
+  --premium-accent-green: var(--hos-color-success);
+  --premium-accent-red: var(--hos-color-danger);
+  --premium-glass-bg: var(--wk-panel-bg);
+  --premium-glass-bg-hover: var(--wk-panel-bg-hover);
+  --premium-glass-bg-open: var(--wk-panel-bg-hover);
+  --premium-border: var(--wk-line);
+  --premium-border-strong: var(--wk-line-strong);
+  --premium-border-open: var(--wk-accent-line);
+  --premium-blur: none;
+  --premium-shadow: var(--wk-shadow-card);
+  --premium-shadow-open: var(--wk-shadow-panel);
+
+  --set-glass-bg: var(--wk-surface);
+  --set-glass-bg-hover: var(--wk-surface-2);
+  --set-glass-bg-subtle: var(--wk-field);
+  --set-bg-dark: var(--wk-field);
+  --set-bg-dark-hover: var(--wk-field-hover);
+  --set-border: var(--wk-line-strong);
+  --set-border-subtle: var(--wk-line);
+  --set-border-strong: var(--wk-line-strong);
+  --set-info: var(--wk-info-text);
+  --set-info-rgb: var(--wk-info-rgb);
+  --set-info-bg: var(--wk-info-soft);
+  --set-info-border: var(--wk-info-line);
+  --set-info-bg-strong: rgba(var(--wk-info-rgb), 0.18);
+  --set-info-glow: rgba(var(--wk-info-rgb), 0.12);
+  --set-neutral: var(--wk-muted);
+  --set-neutral-rgb: var(--wk-muted-rgb);
+  --set-neutral-bg: rgba(255, 255, 255, 0.05);
+  --set-neutral-border: var(--wk-hairline);
+  --set-violet: var(--wk-accent);
+  --set-violet-rgb: var(--wk-accent-rgb);
+  --set-warn: var(--wk-warning-text);
+  --set-warn-rgb: var(--wk-warning-rgb);
+  --set-warn-bg: var(--wk-warning-soft);
+  --set-warn-border: var(--wk-warning-line);
+  --set-warn-deep: rgba(var(--wk-warning-rgb), 0.08);
+  /* 浮动组件面板 token 在 :root 先计算了旧变量，这里在后台作用域内重新解析到实际使用的表面/边框，避免继承到根作用域的蓝色描边与 14px 圆角。 */
+  --afh-radius-md: var(--wk-radius-card);
+  --afh-border: var(--wk-hairline);
+  --afh-border-strong: var(--wk-line-strong);
+  --afh-text: var(--wk-ink);
+  --afh-text-soft: var(--wk-muted);
+  --afh-text-muted: var(--wk-muted);
+  --afh-accent-strong: var(--wk-accent-text);
+  --afh-accent-border: var(--wk-accent-line);
+  --set-danger: var(--wk-danger-text);
+  --set-danger-rgb: var(--wk-danger-rgb);
+  --set-danger-bg: var(--wk-danger-soft);
+  --set-danger-border: var(--wk-danger-line);
+  --set-success: var(--wk-success-text);
+  --set-success-rgb: var(--wk-success-rgb);
+  --set-success-bg: var(--wk-success-soft);
+  --set-success-border: var(--wk-success-line);
+  /* 旧全局文字别名（main.css 半透明白）在后台域统一桥接到 --wk-* 可读色阶。 */
+  --text-primary: var(--wk-ink);
+  --text-secondary: var(--wk-muted);
+  --text-tertiary: var(--wk-muted);
+  --text-muted: var(--wk-muted-dim);
+  --set-text-strong: var(--wk-ink);
+  --set-text-primary: var(--wk-ink);
+  --set-text-heading: var(--wk-ink);
+  --set-text-body: var(--wk-ink-body);
+  --set-text-secondary: var(--wk-muted);
+  --set-text-tertiary: var(--wk-muted);
+  --set-text-label: var(--wk-muted);
+  --set-text-faint: var(--wk-muted-dim);
+  --set-text-quiet: var(--wk-ink-body);
+  --set-text-soft: var(--wk-ink-body);
+  --set-transition-fast: 0.15s ease;
+  --set-transition-normal: 0.2s ease;
+
+  /* 13 组模块强调色在后台只保留琥珀/中性，不改变非设置页的原色板。 */
+  --module-accent-devices: var(--wk-accent);
+  --module-accent-devices-rgb: var(--wk-accent-rgb);
+  --module-accent-devices-sub: var(--wk-accent-bright);
+  --module-accent-devices-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-scenes: var(--wk-accent);
+  --module-accent-scenes-rgb: var(--wk-accent-rgb);
+  --module-accent-scenes-sub: var(--wk-accent-bright);
+  --module-accent-scenes-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-bindings: var(--wk-accent);
+  --module-accent-bindings-rgb: var(--wk-accent-rgb);
+  --module-accent-bindings-sub: var(--wk-accent-bright);
+  --module-accent-bindings-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-connection: var(--wk-accent);
+  --module-accent-connection-rgb: var(--wk-accent-rgb);
+  --module-accent-connection-sub: var(--wk-accent-bright);
+  --module-accent-connection-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-voice: var(--wk-accent);
+  --module-accent-voice-rgb: var(--wk-accent-rgb);
+  --module-accent-voice-sub: var(--wk-accent-bright);
+  --module-accent-voice-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-template: var(--wk-accent);
+  --module-accent-template-rgb: var(--wk-accent-rgb);
+  --module-accent-template-sub: var(--wk-accent-bright);
+  --module-accent-template-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-layout: var(--wk-accent);
+  --module-accent-layout-rgb: var(--wk-accent-rgb);
+  --module-accent-layout-sub: var(--wk-accent-bright);
+  --module-accent-layout-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-events: var(--wk-accent);
+  --module-accent-events-rgb: var(--wk-accent-rgb);
+  --module-accent-events-sub: var(--wk-accent-bright);
+  --module-accent-events-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-energy: var(--wk-accent);
+  --module-accent-energy-rgb: var(--wk-accent-rgb);
+  --module-accent-energy-sub: var(--wk-accent-bright);
+  --module-accent-energy-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-script: var(--wk-accent);
+  --module-accent-script-rgb: var(--wk-accent-rgb);
+  --module-accent-script-sub: var(--wk-accent-bright);
+  --module-accent-script-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-agent: var(--wk-accent);
+  --module-accent-agent-rgb: var(--wk-accent-rgb);
+  --module-accent-agent-sub: var(--wk-accent-bright);
+  --module-accent-agent-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-life: var(--wk-accent);
+  --module-accent-life-rgb: var(--wk-accent-rgb);
+  --module-accent-life-sub: var(--wk-accent-bright);
+  --module-accent-life-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-automation: var(--wk-accent);
+  --module-accent-automation-rgb: var(--wk-accent-rgb);
+  --module-accent-automation-sub: var(--wk-accent-bright);
+  --module-accent-automation-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-home-mode: var(--wk-accent);
+  --module-accent-home-mode-rgb: var(--wk-accent-rgb);
+  --module-accent-home-mode-sub: var(--wk-accent-bright);
+  --module-accent-home-mode-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-security: var(--wk-accent);
+  --module-accent-security-rgb: var(--wk-accent-rgb);
+  --module-accent-security-sub: var(--wk-accent-bright);
+  --module-accent-security-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-admin: var(--wk-muted);
+  --module-accent-admin-rgb: var(--wk-muted-rgb);
+  --module-accent-admin-sub: var(--wk-accent);
+  --module-accent-admin-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-admin-sub-bg: var(--wk-accent-soft);
+  --module-accent-admin-sub-border: var(--wk-accent-line);
+  --module-accent-automation-sub-border: var(--wk-accent-line);
+  --module-accent-home-mode-sub-bg: var(--wk-accent-soft);
+  --module-accent-home-mode-sub-border: var(--wk-accent-line);
+  --module-accent-security-sub-bg: var(--wk-accent-soft);
+  --module-accent-security-sub-border: var(--wk-accent-line);
+
+  /* 圆角收敛到 3D 户型图同款：控件 7 / 按钮 9 / 卡片 15 / 弹窗 15。 */
+  --hos-radius-control: var(--wk-radius-control);
+  --hos-radius-card: var(--wk-radius-card);
+  --hos-radius-panel: var(--wk-radius-dialog);
+  --hos-radius-shell: var(--wk-radius-dialog);
+  --hos-r-1: var(--wk-radius-control);
+  --hos-r-2: var(--wk-radius-card);
+  --hos-r-3: var(--wk-radius-dialog);
+  --hos-r-4: var(--wk-radius-dialog);
+  --acc-radius: var(--wk-radius-card);
+  --radius-2xl: var(--wk-radius-dialog);
+  --radius-ipad-md: var(--wk-radius-dialog);
+  --radius-ipad-lg: var(--wk-radius-dialog);
+  --radius-ipad-xl: var(--wk-radius-dialog);
+  --radius-ipad-2xl: var(--wk-radius-dialog);
+
+  --control-height-xs: var(--wk-control-h-xs);
+  --control-height-sm: var(--wk-control-h-sm);
+  --control-height-md: var(--wk-control-h);
+  --control-height-lg: var(--wk-control-h);
+  --control-padding-y: 8px;
+  --control-padding-inline-compact: 10px;
+  --touch-target-min: 44px;
+
+  /* 卡片复合变量：cards.css / bindings-theme.css / 内联段共享同一套半透玻璃表面。 */
+  --wk-card-bg: var(--wk-panel-bg);
+  --wk-card-bg-hover: var(--wk-panel-bg-hover);
+  --wk-card-border: var(--wk-hairline);
+  --wk-card-border-hover: var(--wk-line-strong);
+  --wk-card-shadow: var(--wk-shadow-card);
+  --wk-panel-head-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent);
+  --set-card-accent-glow: none;
+  --set-card-accent-glow-soft: none;
+  --set-card-surface-bg: var(--wk-card-bg);
+  --set-card-surface-bg-hover: var(--wk-card-bg-hover);
+  --set-card-surface-border: var(--wk-card-border);
+  --set-card-surface-border-hover: var(--wk-card-border-hover);
+  --set-card-surface-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --set-card-surface-shadow: var(--wk-card-shadow);
+  --set-mini-surface-bg: var(--wk-nested-bg);
+  --set-mini-surface-bg-hover: var(--wk-nested-bg-hover);
+  --set-mini-surface-border: var(--wk-hairline);
+  --set-mini-surface-border-hover: var(--wk-line);
+}
+
+@media (pointer: coarse), (hover: none) {
+  .settings-page {
+    --set-card-surface-inset: none;
+  }
+}
+@container hos-canvas (max-width: 900px) {
+  .settings-page {
+    --set-card-surface-inset: none;
+  }
+}
+
+/* Hub 页 · 同步 --hos-color-accent-rgb（卡片 accent 渐变依赖此变量） */
+.settings-page.general-hub,
+.settings-page.family-hub,
+.settings-page.profiles-hub,
+.settings-page.diagnostics-hub,
+.settings-page.access-hub,
+.settings-page.alert-hub,
+.settings-page.life-accounts-hub,
+.settings-page.favorites-hub {
+  --hos-color-accent-rgb: var(--hos-color-accent-strong-rgb);
+  --hos-color-accent-strong: var(--hos-color-accent);
+  --hos-color-accent-strong-rgb: var(--hos-color-accent-rgb);
+}
+
+.smart-charge-hub__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--settings-content-gap, var(--wk-space-5));
+}
+
+.settings-page.widgets-hub,
+.settings-page.sm-panel {
+  --hos-color-accent-strong: var(--hos-color-accent);
+  --hos-color-accent-strong-rgb: var(--hos-color-accent-rgb);
+}
+
+/* ══ 大屏 / 4K 适配 ══ 桌面端未开启整页等比缩放时，4K(3840×2160) 下 12-15px 字号会显得过小。通过视口宽度渐进放大设置页字号 token 与面板内边距（在 .settings-shell 内覆盖，仅作用于设置页，不影响全站其它视图）。 */
+@container hos-canvas (min-width: 1920px) {
+  .settings-shell {
+    --settings-content-gap: 20px;
+    --settings-inset-x: 2.5rem;
+
+    --wk-fs-micro: 14px;
+    --wk-fs-sm: 15px;
+    --wk-fs-base: 17px;
+    --wk-fs-md: 18px;
+    --wk-fs-title-sm: 20px;
+    --wk-fs-lg: 21px;
+    --wk-fs-title: 23px;
+    --wk-fs-page: 25px;
+    --wk-fs-metric: 26px;
+    --wk-fs-hero: 30px;
+    /* --premium-fs-* / --set-fs-* / --hos-fs-* 已在上方桥接到 --wk-fs-*，这里不再重复声明，
+       避免大屏档位出现两套字号来源相互漂移。 */
+
+    /* 面板内边距 / 间距（设置页内覆盖 hos 全局 token，仅影响设置页卡片） */
+    --hos-panel-padding-default: 24px;
+    --hos-panel-padding-compact-y: 16px;
+    --hos-panel-padding-compact-x: 20px;
+    --hos-panel-padding-nested-y: 16px;
+    --hos-panel-padding-nested-x: 20px;
+    --hos-panel-gap-default: 20px;
+  }
+}
+
+@container hos-canvas (min-width: 3200px) {
+  .settings-shell {
+    --settings-content-gap: 24px;
+    --settings-inset-x: 3.5rem;
+
+    --wk-fs-micro: 16px;
+    --wk-fs-sm: 18px;
+    --wk-fs-base: 20px;
+    --wk-fs-md: 21px;
+    --wk-fs-title-sm: 24px;
+    --wk-fs-lg: 25px;
+    --wk-fs-title: 26px;
+    --wk-fs-page: 28px;
+    --wk-fs-metric: 32px;
+    --wk-fs-hero: 36px;
+    /* 旧字号别名由 --wk-fs-* 桥接自动放大，无需重复声明。 */
+
+    --hos-panel-padding-default: 32px;
+    --hos-panel-padding-compact-y: 20px;
+    --hos-panel-padding-compact-x: 24px;
+    --hos-panel-padding-nested-y: 20px;
+    --hos-panel-padding-nested-x: 24px;
+    --hos-panel-gap-default: 24px;
+  }
+}
+
+/* ===== end: features/settings/shared/settings-tokens.css ===== */

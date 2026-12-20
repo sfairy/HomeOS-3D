@@ -513,6 +513,7 @@
 
 <script setup>
 import './alert-rules.css'
+import '@/features/settings/shared/overrides/notifications-earthquake.css'
 import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
 import { stableKey } from '@/kernel/format/values'
 import { toRef, ref, watch, computed, provide } from 'vue'

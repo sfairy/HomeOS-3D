@@ -51,6 +51,8 @@ const emptyCounts = (): Record<ResourceCategory, number> => ({
   nodes: 0,
 })
 
+const isDevBuild = (): boolean => Boolean((import.meta as any).env?.DEV)
+
 /** 创建一个资源回收器。与 `legacy-scope` 的差别：不接管任何全局对象，因此**可以同时存在多个实例**。 */
 export function createEditorResources(scopeName = 'editor'): EditorResources {
   const entries = new Map<ResourceRelease, ResourceCategory>()
@@ -59,12 +61,16 @@ export function createEditorResources(scopeName = 'editor'): EditorResources {
   const track: EditorResources['track'] = (release, category = 'nodes') => {
     if (disposed) {
       // 卸载后再登记：立刻释放，避免「释放后仍有资源存活」的静默泄漏。
+      if (isDevBuild()) console.warn(`[editor-resources] ${scopeName} 已卸载后仍登记资源，已立即释放。`)
       release()
       return () => {}
     }
     let active = true
     const guarded = () => {
-      if (!active) return
+      if (!active) {
+        if (isDevBuild()) console.warn(`[editor-resources] ${scopeName} 检测到重复释放已注销资源（已忽略）。`)
+        return
+      }
       active = false
       entries.delete(guarded)
       release()

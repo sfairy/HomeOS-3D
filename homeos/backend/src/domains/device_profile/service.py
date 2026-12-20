@@ -102,10 +102,12 @@ class DeviceProfileService(AppleTvMixin):
         #: 画像索引缓存（``entity_id -> (domain, kind, aliases, confirmed)``），写入后立即失效
         self._index_cache: dict[str, tuple[str, str, list[str], bool]] | None = None
         self._index_at = 0.0
-        #: 状态事件驱动的增量同步：到期时刻（monotonic）与后台合并线程
+        #: 状态事件驱动的增量同步：到期时刻（monotonic）与单个常驻后台合并线程
         self._sync_due = 0.0
         self._sync_lock = threading.Lock()
+        self._sync_cond = threading.Condition(self._sync_lock)
         self._sync_worker: threading.Thread | None = None
+        self._sync_stop = False
 
     # 事件
     def bind_events(self, bus: Any = None) -> None:
@@ -124,32 +126,52 @@ class DeviceProfileService(AppleTvMixin):
     def _on_state_event(self, payload: Any = None) -> None:
         if not _touches_profile_domains(payload):
             return
-        with self._sync_lock:
-            self._sync_due = time.monotonic() + _SYNC_DEBOUNCE_SECONDS
-            if self._sync_worker is not None:
+        with self._sync_cond:
+            if self._sync_stop:
                 return
-            worker = threading.Thread(target=self._sync_loop, name="device-profile-sync", daemon=True)
-            self._sync_worker = worker
-        worker.start()
+            self._sync_due = time.monotonic() + _SYNC_DEBOUNCE_SECONDS
+            worker = self._sync_worker
+            if worker is None or not worker.is_alive():
+                worker = threading.Thread(target=self._sync_loop, name="device-profile-sync", daemon=True)
+                self._sync_worker = worker
+                worker.start()
+            self._sync_cond.notify_all()
 
     def _sync_loop(self) -> None:
-        """合并窗口到期后刷新一次；期间再有事件就把截止时间往后推。"""
+        """常驻合并线程：等待窗口到期刷新一次；期间再有事件则顺延截止时间。"""
         while True:
-            delay = self._sync_due - time.monotonic()
-            if delay > 0:
-                time.sleep(min(delay, 0.5))
-                continue
-            with self._sync_lock:
+            with self._sync_cond:
+                while not self._sync_stop and self._sync_due <= 0.0:
+                    self._sync_cond.wait()
+                if self._sync_stop:
+                    if self._sync_worker is threading.current_thread():
+                        self._sync_worker = None
+                    return
+                delay = self._sync_due - time.monotonic()
+                if delay > 0:
+                    self._sync_cond.wait(timeout=delay)
+                    continue
                 self._sync_due = 0.0
             try:
                 self.refresh()
             except Exception as exc:
                 logger.warning("状态事件触发的画像同步失败: %s", exc, exc_info=True)
-            with self._sync_lock:
-                if self._sync_due > 0.0:
-                    continue
+
+    def shutdown(self, timeout: float = 2.0) -> None:
+        """停止画像同步线程并等待退出（纳入应用关停，避免访问已关闭的数据库）。"""
+        with self._sync_cond:
+            self._sync_stop = True
+            self._sync_due = 0.0
+            worker = self._sync_worker
+            self._sync_cond.notify_all()
+        if worker is not None and worker.is_alive() and worker is not threading.current_thread():
+            worker.join(timeout=timeout)
+        with self._sync_cond:
+            if self._sync_worker is worker and (worker is None or not worker.is_alive()):
                 self._sync_worker = None
-                return
+
+    def close(self) -> None:
+        self.shutdown()
 
     # 同步
     def refresh(self) -> dict[str, int]:

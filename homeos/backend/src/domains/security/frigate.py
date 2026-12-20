@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 from collections.abc import Callable
 from typing import Any
 
@@ -113,6 +114,7 @@ class FrigateService:
         self._active_detections: dict[str, dict[str, Any]] = {}
         self._dedup_timestamps: dict[str, float] = {}
         self._dismissed_ids: set[str] = set()
+        self._dismissed_lock = threading.Lock()
 
     @property
     def _max_events(self) -> int:
@@ -123,14 +125,23 @@ class FrigateService:
         return int(self._config().get("frigateDedupMs") or 30_000)
 
     async def start(self) -> None:
-        self._dismissed_ids = await asyncio.to_thread(
+        loaded = await asyncio.to_thread(
             load_dismissed_id_set, self._session_factory, FRIGATE_DISMISSED_ID
+        )
+        with self._dismissed_lock:
+            self._dismissed_ids = set(loaded)
+
+    def _dismissed_snapshot(self) -> set[str]:
+        with self._dismissed_lock:
+            return set(self._dismissed_ids)
+
+    def _persist_dismissed_snapshot(self, snapshot: set[str]) -> None:
+        persist_dismissed_id_set(
+            self._session_factory, "Frigate 已确认事件持久化", FRIGATE_DISMISSED_ID, snapshot
         )
 
     def _persist_dismissed(self) -> None:
-        persist_dismissed_id_set(
-            self._session_factory, "Frigate 已确认事件持久化", FRIGATE_DISMISSED_ID, self._dismissed_ids
-        )
+        self._persist_dismissed_snapshot(self._dismissed_snapshot())
 
     async def handle_state_change(self, event: dict[str, Any]) -> None:
         entity_id = str(event.get("entity_id") or "")
@@ -257,20 +268,24 @@ class FrigateService:
         return None
 
     def ack_events(self, ids: list[str] | None) -> dict[str, Any]:
+        """确认事件（线程安全：集合读写在锁内完成，持久化使用快照）。"""
         count = 0
-        for item in ids or []:
-            value = str(item or "").strip()
-            if value:
-                self._dismissed_ids.add(value)
-                count += 1
-        self._persist_dismissed()
+        with self._dismissed_lock:
+            for item in ids or []:
+                value = str(item or "").strip()
+                if value:
+                    self._dismissed_ids.add(value)
+                    count += 1
+            snapshot = set(self._dismissed_ids)
+        self._persist_dismissed_snapshot(snapshot)
         return {"ok": True, "dismissed": count}
 
     def get_recent_events(self, limit: int = 20) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
+        dismissed = self._dismissed_snapshot()
         for event in self._recent_events:
             event_id = event.get("id") or f"{event.get('camera')}:{event.get('label')}:{event.get('timestamp')}"
-            if event_id in self._dismissed_ids:
+            if event_id in dismissed:
                 continue
             out.append({**event, "id": event_id})
             if len(out) >= limit:

@@ -1274,7 +1274,7 @@
   margin: var(--wk-space-2-5) 0 0;
   font-size: var(--diag-fs-caption);
   line-height: 1.45;
-  color: var(--set-text-muted);
+  color: var(--set-text-secondary);
 }
 
 .diag-quick-link {

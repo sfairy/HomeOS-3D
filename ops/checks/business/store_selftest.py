@@ -1539,6 +1539,561 @@ def _store_contract_boundaries() -> None:
     report("商店契约边界")
 
 
+def _store_payment_integrity() -> None:
+    """支付/资金一致性自检：回调去重顺序、提现冻结核销、人工入账 CAS 与延迟关单、退款不提前提交、发码邮件抢占。"""
+    import sys
+    from contextlib import contextmanager
+    from datetime import timedelta
+    from types import SimpleNamespace
+    from typing import Any
+    from unittest import mock
+    from uuid import uuid4
+
+    from _selftest_harness import ROOT, check, report
+
+    _STORE_BACKEND = ROOT / "homeos-store" / "backend"
+    if str(_STORE_BACKEND) not in sys.path:
+        sys.path.insert(0, str(_STORE_BACKEND))
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+
+    from fastapi import HTTPException
+    from sqlalchemy import create_engine, func, select
+    from sqlalchemy.orm import Session, sessionmaker
+    from src.api.admin.orders import refund as refund_module
+    from src.api.admin.orders.settlement import _manual_payment
+    from src.api.payments.alipay import _settle_alipay_notification, alipay_notify
+    from src.commerce import delivery, referrals
+    from src.core.clock import utcnow
+    from src.core.models import (
+        Account,
+        AuditLog,
+        Base,
+        Customer,
+        License,
+        Order,
+        PaymentNotification,
+        Product,
+        StoreSetting,
+    )
+
+    def new_engine():
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        return engine
+
+    def ensure_setting(session: Session) -> StoreSetting:
+        setting = session.get(StoreSetting, 1)
+        if setting is None:
+            setting = StoreSetting(id=1)
+            session.add(setting)
+            session.flush()
+        return setting
+
+    def make_order(
+        session: Session,
+        *,
+        status: str = "pending",
+        amount_cents: int = 1000,
+        provider: str = "alipay",
+        manual_settlement: bool = False,
+        paid_at=None,
+        fulfillment_mode: str = "manual",
+    ) -> Order:
+        product = Product(name="测试商品", price_cents=amount_cents, fulfillment_mode=fulfillment_mode)
+        session.add(product)
+        session.flush()
+        order = Order(
+            order_no=f"ORD-{uuid4().hex[:10]}",
+            email="buyer@example.com",
+            product_id=product.id,
+            product_name=product.name,
+            amount_cents=amount_cents,
+            status=status,
+            payment_provider=provider,
+            manual_settlement=manual_settlement,
+            paid_at=paid_at,
+            fulfillment_mode=fulfillment_mode,
+        )
+        session.add(order)
+        session.flush()
+        return order
+
+    def test_alipay_dedup_order() -> None:
+        engine = new_engine()
+        with Session(engine) as session:
+            ensure_setting(session)
+            order = make_order(session, amount_cents=1000, provider="alipay")
+            session.commit()
+            background: Any = SimpleNamespace(add_task=lambda *args, **kwargs: None)
+            request: Any = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(database=None)))
+            bad: Any = SimpleNamespace(
+                out_trade_no=order.order_no,
+                trade_no="T1",
+                notify_id="N1",
+                trade_status="TRADE_SUCCESS",
+                total_amount="1.00",
+                is_success=True,
+            )
+            response = _settle_alipay_notification(session, request, background, bad)
+            check("金额不符返回 failure", response.body == b"failure", str(response.body))
+            check(
+                "金额不符不落去重记录",
+                session.scalar(select(func.count()).select_from(PaymentNotification)) == 0,
+            )
+
+            good: Any = SimpleNamespace(**{**vars(bad), "total_amount": "10.00"})
+            response = _settle_alipay_notification(session, request, background, good)
+            session.commit()
+            check("金额正确首次入账成功", response.body == b"success", str(response.body))
+            session.refresh(order)
+            check("订单状态入账为 paid", order.status == "paid", order.status)
+            check(
+                "成功入账后写入去重记录",
+                session.scalar(select(func.count()).select_from(PaymentNotification)) == 1,
+            )
+            response = _settle_alipay_notification(session, request, background, good)
+            session.commit()
+            check("重复 notify 幂等返回 success", response.body == b"success", str(response.body))
+            check(
+                "重复 notify 不新增去重记录",
+                session.scalar(select(func.count()).select_from(PaymentNotification)) == 1,
+            )
+
+            # 验签失败时即使存在同 notify_id 的去重记录，也必须返回 failure 而不是被短路成 success。
+            fake_request: Any = SimpleNamespace(
+                headers={"content-type": "application/x-www-form-urlencoded"},
+                app=SimpleNamespace(state=SimpleNamespace(settings=SimpleNamespace())),
+            )
+            body = f"notify_id=N1&out_trade_no={order.order_no}&sign=bad".encode()
+            with (
+                mock.patch("src.api.payments.alipay._alipay_provider_for_callback", return_value=object()),
+                mock.patch("src.api.payments.alipay._verify_alipay_notification", return_value=None),
+                mock.patch("src.api.payments.alipay._settle_alipay_notification") as settle,
+            ):
+                response = alipay_notify(fake_request, session, background, body=body)
+            check("验签失败不被去重记录短路为 success", response.body == b"failure", str(response.body))
+            check("验签失败不进入结算", not settle.called)
+        engine.dispose()
+
+    def test_withdrawal_freeze_guard() -> None:
+        engine = new_engine()
+        with Session(engine) as session:
+            account = Account(email="ref-guard@example.com", password_hash="x", is_active=True)  # noqa: S106
+            session.add(account)
+            session.flush()
+            wallet = referrals.get_or_create_wallet(session, account)
+            wallet.balance_centi = 500
+            wallet.frozen_centi = 0
+            session.flush()
+            first = referrals.create_withdrawal(
+                session, wallet, points_centi=100, request_key="req-guard-1", fee_percent=0
+            )
+            second = referrals.create_withdrawal(
+                session, wallet, points_centi=200, request_key="req-guard-2", fee_percent=0
+            )
+            session.flush()
+            check("两笔提现累计冻结 300", int(wallet.frozen_centi) == 300, str(wallet.frozen_centi))
+            # 模拟人工调账提前释放了第一笔冻结（未改申请状态）。
+            referrals.ledger_entry(
+                session,
+                wallet,
+                kind="manual_adjust",
+                frozen_delta_centi=-100,
+                note="模拟人工调低冻结",
+                reference="admin",
+            )
+            session.commit()
+
+            raised = None
+            try:
+                referrals.resolve_withdrawal(session, first, approve=False)
+            except referrals.WalletGuardError as error:
+                raised = error
+            check("冻结额低于待审总额时驳回被拒绝", raised is not None, repr(raised))
+            session.rollback()
+            session.refresh(first)
+            session.refresh(wallet)
+            check("被拒绝后申请仍为 pending", first.status == "pending", first.status)
+            check("未跨申请扣减冻结额", int(wallet.frozen_centi) == 200, str(wallet.frozen_centi))
+            check(
+                "未写 release 流水",
+                session.scalar(
+                    select(func.count())
+                    .select_from(referrals.ReferralLedger)  # type: ignore[attr-defined]
+                    .where(referrals.ReferralLedger.kind == "release")
+                )
+                == 0,
+            )
+
+        with Session(engine) as session:
+            account = Account(email="ref-normal@example.com", password_hash="x", is_active=True)  # noqa: S106
+            session.add(account)
+            session.flush()
+            wallet = referrals.get_or_create_wallet(session, account)
+            wallet.balance_centi = 500
+            wallet.frozen_centi = 0
+            session.flush()
+            first = referrals.create_withdrawal(
+                session, wallet, points_centi=100, request_key="req-normal-1", fee_percent=0
+            )
+            second = referrals.create_withdrawal(
+                session, wallet, points_centi=200, request_key="req-normal-2", fee_percent=0
+            )
+            session.commit()
+            referrals.resolve_withdrawal(session, second, approve=False)
+            session.commit()
+            session.refresh(wallet)
+            check("正常驳回释放本笔冻结 200", int(wallet.frozen_centi) == 100, str(wallet.frozen_centi))
+            referrals.resolve_withdrawal(session, first, approve=True)
+            session.commit()
+            session.refresh(wallet)
+            check("正常通过后冻结归零", int(wallet.frozen_centi) == 0, str(wallet.frozen_centi))
+            check("正常通过后余额扣减本笔", int(wallet.balance_centi) == 400, str(wallet.balance_centi))
+        engine.dispose()
+
+    def test_manual_payment_cas_and_deferred_close() -> None:
+        engine = new_engine()
+        with Session(engine) as session:
+            ensure_setting(session)
+            admin: Any = SimpleNamespace(email="admin@example.com", id="admin")
+            order = make_order(session, status="pending", amount_cents=1000, provider="")
+            session.commit()
+            paid_ids: list[str] = []
+            with mock.patch(
+                "src.api.admin.orders.settlement.close_order_channel_best_effort",
+                side_effect=AssertionError("人工入账不得在事务内同步关单"),
+            ):
+                payload = _manual_payment(
+                    session,
+                    order.order_no,
+                    request=None,
+                    admin=admin,
+                    manual_settlement=True,
+                    on_paid=paid_ids.append,
+                )
+                session.commit()
+            check("人工入账成功", payload.get("status") == "paid", str(payload.get("status")))
+            check("关单动作排到提交之后执行", paid_ids == [order.id], str(paid_ids))
+            session.expire_all()
+            row = session.get(Order, order.id)
+            assert row is not None
+            check("paid_at 已写入", row.paid_at is not None)
+            check("手动口径保存为不计营收", row.manual_settlement is True)
+            first_paid_at = row.paid_at
+
+            raised = None
+            try:
+                _manual_payment(
+                    session, order.order_no, admin=admin, manual_settlement=False, override_revenue=False
+                )
+            except HTTPException as error:
+                raised = error
+            check("已入账翻转口径无 override 返回 409", raised is not None and raised.status_code == 409)
+            session.rollback()
+
+            _manual_payment(
+                session,
+                order.order_no,
+                admin=admin,
+                manual_settlement=False,
+                override_revenue=True,
+                on_paid=paid_ids.append,
+            )
+            session.commit()
+            session.expire_all()
+            row = session.get(Order, order.id)
+            assert row is not None
+            check("override 可翻转营收口径", row.manual_settlement is False)
+            check("翻转口径不重置 paid_at", row.paid_at == first_paid_at, f"{row.paid_at} vs {first_paid_at}")
+        engine.dispose()
+
+    def test_refund_no_precommit() -> None:
+        engine = new_engine()
+        with Session(engine) as session:
+            ensure_setting(session)
+            order = make_order(
+                session, status="paid", amount_cents=1000, provider="alipay", paid_at=utcnow()
+            )
+            session.commit()
+            plan = refund_module._RefundPlan(
+                total_cents=1000,
+                refunded_cents=0,
+                amount_cents=1000,
+                reason="测试退款",
+                out_request_no="RF-TEST-1000",
+                offline=False,
+                forced_offline="",
+                free_order=False,
+            )
+            refund = refund_module._open_refund_record(session, order, plan, "admin")
+            setting = ensure_setting(session)
+            session.add(AuditLog(actor="other", action="unrelated.write", target="x", detail="must rollback"))
+            with (
+                mock.patch.object(session, "commit", side_effect=AssertionError("退款不得在调渠道前提交")),
+                mock.patch.object(refund_module.refunds, "open_refund_gate", side_effect=AssertionError("不应走到闸门")),
+            ):
+                raised = None
+                try:
+                    fake_request_target: Any = SimpleNamespace()
+                    refund_module._attempt_channel_refund(
+                        session, fake_request_target, order, setting, plan, refund
+                    )
+                except HTTPException as error:
+                    raised = error
+            check("存在无关挂起写入时退款返回 409", raised is not None and raised.status_code == 409, repr(raised))
+            check(
+                "无关挂起写入未被持久化",
+                session.scalar(
+                    select(func.count()).select_from(AuditLog).where(AuditLog.action == "unrelated.write")
+                )
+                == 0,
+            )
+
+            session.commit()
+            # 闸门 in_flight：不得先提交调用方会话里的挂起写入。
+            order2 = make_order(
+                session, status="paid", amount_cents=1000, provider="alipay", paid_at=utcnow()
+            )
+            session.commit()
+            plan2 = refund_module._RefundPlan(
+                total_cents=1000,
+                refunded_cents=0,
+                amount_cents=1000,
+                reason="测试退款2",
+                out_request_no="RF-TEST-2000",
+                offline=False,
+                forced_offline="",
+                free_order=False,
+            )
+            refund2 = refund_module._open_refund_record(session, order2, plan2, "admin")
+            setting2 = ensure_setting(session)
+            order2.needs_review = True
+            with (
+                mock.patch.object(session, "commit", side_effect=AssertionError("闸门返回 in_flight 不得提交")),
+                mock.patch.object(refund_module.refunds, "open_refund_gate", return_value=("in_flight", None)),
+            ):
+                raised = None
+                try:
+                    fake_request_target2: Any = SimpleNamespace()
+                    refund_module._attempt_channel_refund(
+                        session, fake_request_target2, order2, setting2, plan2, refund2
+                    )
+                except HTTPException as error:
+                    raised = error
+            check("闸门 in_flight 返回 409", raised is not None and raised.status_code == 409, repr(raised))
+            session.rollback()
+            session.expire_all()
+            row2 = session.get(Order, order2.id)
+            assert row2 is not None
+            check("调用方挂起写入未被提前提交", row2.needs_review is False)
+        engine.dispose()
+
+    def test_delivery_email_claim() -> None:
+        engine = new_engine()
+        factory = sessionmaker(bind=engine, expire_on_commit=False, future=True)
+
+        class TestDatabase:
+            def __init__(self) -> None:
+                self.settings = SimpleNamespace()
+
+            @contextmanager
+            def session(self):
+                current = factory()
+                try:
+                    yield current
+                    current.commit()
+                except Exception:
+                    current.rollback()
+                    raise
+                finally:
+                    current.close()
+
+        database: Any = TestDatabase()
+
+        def seed_order(order_no: str) -> str:
+            with database.session() as session:
+                ensure_setting(session)
+                product = Product(name="发码商品", fulfillment_mode="manual")
+                session.add(product)
+                session.flush()
+                account = Account(email=f"{order_no}@example.com", password_hash="x", is_active=True)  # noqa: S106
+                session.add(account)
+                session.flush()
+                customer = Customer(account_id=account.id, email=account.email, name="客户")
+                session.add(customer)
+                session.flush()
+                license_row = License(
+                    activation_code=f"CODE-{order_no}",
+                    customer_id=customer.id,
+                    product_id=product.id,
+                    product_name=product.name,
+                )
+                session.add(license_row)
+                session.flush()
+                order = Order(
+                    order_no=order_no,
+                    email=f"{order_no}@example.com",
+                    product_id=product.id,
+                    product_name=product.name,
+                    amount_cents=100,
+                    status="fulfilled",
+                    license_id=license_row.id,
+                    fulfilled_at=utcnow(),
+                    paid_at=utcnow(),
+                    fulfillment_mode="manual",
+                )
+                session.add(order)
+                session.flush()
+                return order.id
+
+        calls: list[dict] = []
+        holder: dict = {}
+
+        def fake_send(_settings, _setting, **kwargs):
+            calls.append(kwargs)
+            if holder.get("reenter"):
+                holder["second"] = delivery.notify_license_issued(database, order_id=holder["order_id"])
+            if holder.get("raise"):
+                raise RuntimeError("smtp down")
+            return SimpleNamespace(delivered=True, mode="smtp", error=None)
+
+        with mock.patch.object(delivery.mailer, "send_license_email", side_effect=fake_send):
+            order_id = seed_order("ORD-MAIL-1")
+            holder.update({"order_id": order_id, "reenter": True})
+            first = delivery.notify_license_issued(database, order_id=order_id)
+            holder["reenter"] = False
+            check("首封发送成功", first.get("sent") is True, str(first))
+            check("并发第二次被 claim 挡住", holder.get("second", {}).get("reason") == "in_flight", str(holder.get("second")))
+            check("并发调用只发一封", len(calls) == 1, str(len(calls)))
+
+            order_id2 = seed_order("ORD-MAIL-2")
+            holder.update({"order_id": order_id2, "raise": True})
+            failed = delivery.notify_license_issued(database, order_id=order_id2)
+            holder["raise"] = False
+            check("发信异常返回 exception", failed.get("reason") == "exception", str(failed))
+            with database.session() as session:
+                row = session.get(Order, order_id2)
+                assert row is not None
+                check("发信异常后释放 claim", row.license_email_claimed_at is None and row.license_email_claim_token is None)
+            retried = delivery.notify_license_issued(database, order_id=order_id2)
+            check("异常后下一次可立即重试", retried.get("sent") is True, str(retried))
+
+            order_id3 = seed_order("ORD-MAIL-3")
+            with database.session() as session:
+                row = session.get(Order, order_id3)
+                assert row is not None
+                row.license_email_claimed_at = utcnow() - timedelta(seconds=600)
+                row.license_email_claim_token = "stale-token"
+            holder["order_id"] = order_id3
+            reclaimed = delivery.notify_license_issued(database, order_id=order_id3)
+            check("过期 claim 可被回收重试", reclaimed.get("sent") is True, str(reclaimed))
+        engine.dispose()
+
+    test_alipay_dedup_order()
+    test_withdrawal_freeze_guard()
+    test_manual_payment_cas_and_deferred_close()
+    test_refund_no_precommit()
+    test_delivery_email_claim()
+    report("商店支付与资金一致性")
+
+
+def _store_inventory_and_media() -> None:
+    """低库存/售罄口径（可售库存、阈值、计数不截断）与商品图片事务后磁盘队列。"""
+    import sys
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    from _selftest_harness import ROOT, check, report
+
+    _STORE_BACKEND = ROOT / "homeos-store" / "backend"
+    if str(_STORE_BACKEND) not in sys.path:
+        sys.path.insert(0, str(_STORE_BACKEND))
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+
+    from sqlalchemy import create_engine, func, select
+    from sqlalchemy.orm import Session
+    from src.api.admin.admin_deps import OVERVIEW_LOW_STOCK_THRESHOLD
+    from src.api.admin.routes import _overview_attention
+    from src.commerce import product_media
+    from src.core.clock import utcnow
+    from src.core.models import Base, Product
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        # 边界：可售 0（售罄且低库存）、可售=阈值、可售=阈值+1；并覆盖 20 条展示截断。
+        for index in range(22):
+            session.add(Product(name=f"低库存-{index}", stock_quantity=index % 5, reserved_stock=0, active=True))
+        session.add(
+            Product(name="阈值边界-入库", stock_quantity=OVERVIEW_LOW_STOCK_THRESHOLD, reserved_stock=0, active=True)
+        )
+        session.add(
+            Product(name="阈值边界-超出", stock_quantity=OVERVIEW_LOW_STOCK_THRESHOLD + 1, reserved_stock=0, active=True)
+        )
+        # 现货 10、预占 6 → 可售 4，应计入低库存；现货 1、预占 1 → 可售 0，应计入售罄。
+        session.add(Product(name="预留导致低库存", stock_quantity=10, reserved_stock=6, active=True))
+        session.add(Product(name="全部预留", stock_quantity=1, reserved_stock=1, active=True))
+        # 未跟踪库存（None）与停用商品不计入。
+        session.add(Product(name="不限库存", stock_quantity=None, active=True))
+        session.add(Product(name="停用低库存", stock_quantity=0, active=False))
+        session.commit()
+
+        summary, _licenses, low_stock = _overview_attention(session, utcnow(), 0)
+        # 22 条基础 + 阈值边界 + 预留导致 + 全部预留 = 25；阈值+1 不计入。
+        low_total = session.scalar(
+            select(func.count(Product.id)).where(
+                Product.active.is_(True),
+                Product.stock_quantity.is_not(None),
+                Product.stock_quantity - func.coalesce(Product.reserved_stock, 0) <= OVERVIEW_LOW_STOCK_THRESHOLD,
+            )
+        )
+        check("低库存计数按可售库存与阈值口径", summary["lowStock"] == int(low_total or 0) == 25, str(summary))
+        check("低库存列表展示仍限制 20 条", len(low_stock) == 20, str(len(low_stock)))
+        # 售罄口径：可售 <= 0（22 条基数中 index 0/5/10/15/20 共 5 条 + 全部预留 1 条 = 6）。
+        check("售罄计数按可售库存 <= 0", summary["soldOut"] == 6, str(summary["soldOut"]))
+    engine.dispose()
+
+    product_media.register_product_media_listeners()
+    with TemporaryDirectory() as tmpdir:
+        root = Path(tmpdir)
+        tmp = root / "new.tmp"
+        target = root / "target.png"
+        stale = root / "stale.png"
+        deleted = root / "deleted.png"
+        tmp.write_bytes(b"new")
+        target.write_bytes(b"old")
+        stale.write_bytes(b"stale")
+        deleted.write_bytes(b"delete")
+
+        rollback_tmp = root / "rollback.tmp"
+        rollback_tmp.write_bytes(b"rollback")
+        rollback_engine = create_engine("sqlite://")
+        Base.metadata.create_all(rollback_engine)
+        with Session(rollback_engine) as session:
+            product_media.queue_publish_after_commit(session, rollback_tmp, root / "never.png", None)
+            session.add(Product(name="回滚商品"))
+            session.flush()
+            session.rollback()
+            check("回滚清理临时文件", not rollback_tmp.exists())
+            check("回滚不发布目标文件", not (root / "never.png").exists())
+        rollback_engine.dispose()
+
+        commit_engine = create_engine("sqlite://")
+        Base.metadata.create_all(commit_engine)
+        with Session(commit_engine) as session:
+            product_media.queue_publish_after_commit(session, tmp, target, stale)
+            product_media.queue_delete_after_commit(session, deleted)
+            session.add(Product(name="提交商品"))
+            session.commit()
+        product_media.drain_product_media_tasks(timeout=5)
+        check("提交后发布新图片", target.read_bytes() == b"new")
+        check("提交后清理旧图与待删图", not tmp.exists() and not stale.exists() and not deleted.exists())
+        commit_engine.dispose()
+    report("商店库存口径与商品图片提交后 IO")
+
+
 def main() -> int:
     _store_licensing()
     _store_links()
@@ -1548,6 +2103,8 @@ def main() -> int:
     _store_payments()
     _store_request_scheme()
     _store_contract_boundaries()
+    _store_payment_integrity()
+    _store_inventory_and_media()
     report("商店")
     return 0
 

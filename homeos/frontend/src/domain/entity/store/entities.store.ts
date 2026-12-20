@@ -391,6 +391,7 @@ export const useEntitiesStore = defineStore('entities', () => {
     reconnectForAuthChange,
     ensureWsConnected,
     wsTransportEpoch,
+    getSessionEpoch,
     onHomeModeEvent,
   } = wsState
 
@@ -641,6 +642,7 @@ export const useEntitiesStore = defineStore('entities', () => {
     reconnectForAuthChange,
     ensureWsConnected,
     wsTransportEpoch,
+    getSessionEpoch,
     refreshEntitiesFromServer,
     setEntityProjectionScope: setProjectionScope,
     rollbackAllOptimistic,

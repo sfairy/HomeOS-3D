@@ -279,6 +279,10 @@ export function createEntitySocketSyncState(): EntitySocketSyncState {
     incrementalReceivedCount: 0,
     pendingChunkApplies: 0,
     incrementalEndScheduled: false,
+    reconnectTimer: null,
+    serverReconnectTimer: null,
+    replayResyncFallbackTimer: null,
+    connectionEpoch: 0,
     chunkedEntityIds: new Set<string>(),
     pendingPreChunkDeltas: [],
   }
@@ -303,6 +307,7 @@ export function scheduleIncrementalEnd(sync: EntitySocketSyncState): { token: un
   return { token: sync.incrementalToken, received: sync.incrementalReceivedCount }
 }
 
+/** 统一清理一条 socket 同步状态上的所有定时器（连接 / REST 兜底 / 分块 / 回放 / 重连）。 */
 export function clearEntitySocketSyncTimers(sync: EntitySocketSyncState): void {
   if (sync.restFallbackTimer) {
     clearTimeout(sync.restFallbackTimer)
@@ -311,5 +316,17 @@ export function clearEntitySocketSyncTimers(sync: EntitySocketSyncState): void {
   if (sync.loadingFallbackTimer) {
     clearTimeout(sync.loadingFallbackTimer)
     sync.loadingFallbackTimer = null
+  }
+  if (sync.reconnectTimer) {
+    clearTimeout(sync.reconnectTimer)
+    sync.reconnectTimer = null
+  }
+  if (sync.serverReconnectTimer) {
+    clearTimeout(sync.serverReconnectTimer)
+    sync.serverReconnectTimer = null
+  }
+  if (sync.replayResyncFallbackTimer) {
+    clearTimeout(sync.replayResyncFallbackTimer)
+    sync.replayResyncFallbackTimer = null
   }
 }

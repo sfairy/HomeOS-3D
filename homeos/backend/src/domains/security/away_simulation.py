@@ -438,8 +438,7 @@ class AwaySimulationService:
         except Exception as exc:
             logger.warning("离家模拟执行失败: %s", exc)
 
-    def _is_active_hour(self) -> bool:
-        hour = self._local_parts()["hour"]
+    def _is_active_hour_for(self, hour: int) -> bool:
         # 起止相同 = 「全天窗口」（对齐 alerts/dnd.py 的同一约定）。少了这条，20:00–20:00 会算成 20 ≤ h < 20 —— 恒为 False，模拟一次都不执行，用户却以为「离家模式在工作」。
         if self._active_start_hour == self._active_end_hour:
             return True
@@ -448,17 +447,29 @@ class AwaySimulationService:
         # 跨零点：20 → 6 表示 20–23 与 0–5
         return hour >= self._active_start_hour or hour < self._active_end_hour
 
-    def _should_toggle_light(self) -> bool:
-        bucket = self._current_bucket()
+    def _is_active_hour(self) -> bool:
+        return self._is_active_hour_for(self._local_parts()["hour"])
+
+    def _should_toggle_light_for(self, bucket: dict[str, Any] | None) -> bool:
         if not bucket:
             return random.random() < 0.5
         return random.random() < float(bucket.get("lightOnProb") or 0)
+
+    def _should_toggle_light(self) -> bool:
+        return self._should_toggle_light_for(self._current_bucket())
 
     async def _tick(self) -> None:
         if not self._enabled:
             return
         try:
-            if self._is_active_hour() and self._light_pool and self._should_toggle_light():
+            # 配置读取（SecurityConfigProvider）与家庭时区都是同步 SQLite 读：一次性在
+            # 线程池里取好，后续判定只使用纯内存快照，避免阻塞事件循环。
+            sec = await asyncio.to_thread(self._config)
+            parts = await asyncio.to_thread(self._local_parts)
+            hour = int(parts["hour"])
+            active = self._is_active_hour_for(hour)
+            bucket = self._pattern_buckets.get(f"{parts['weekday']}|{hour}")
+            if active and self._light_pool and self._should_toggle_light_for(bucket):
                 if self._last_toggled:
                     try:
                         await self._ha.call_service("light", "turn_off", self._last_toggled, {})
@@ -470,7 +481,6 @@ class AwaySimulationService:
                             entity_id=self._last_toggled,
                         )
                 next_light = self._light_pool[random.randrange(len(self._light_pool))]
-                sec = self._config()
                 brightness = int(sec.get("awaySimBrightnessMin") or 40) + int(
                     random.random() * (int(sec.get("awaySimBrightnessRange") or 50))
                 )
@@ -485,7 +495,7 @@ class AwaySimulationService:
                         f"离家模拟点灯失败 [{next_light}]: {exc}",
                         entity_id=next_light,
                     )
-            elif not self._is_active_hour() and self._last_toggled:
+            elif not active and self._last_toggled:
                 try:
                     await self._ha.call_service("light", "turn_off", self._last_toggled, {})
                 except Exception as exc:
@@ -497,8 +507,7 @@ class AwaySimulationService:
                     )
                 self._last_toggled = None
 
-            bucket = self._current_bucket()
-            if self._is_active_hour() and self._cover_pool and bucket and float(bucket.get("lightOnProb") or 0) > 0.3:
+            if active and self._cover_pool and bucket and float(bucket.get("lightOnProb") or 0) > 0.3:
                 if self._last_cover_toggled and self._last_cover_action:
                     revert = "close_cover" if self._last_cover_action == "open_cover" else "open_cover"
                     try:

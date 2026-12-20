@@ -17,7 +17,6 @@ from .interaction3d_common import (
     active_connection,
     begin_read_snapshot,
     current_scene_payload,
-    dataclass,
     decode_draft_document,
     delivery,
     dispatch_service_call_http,
@@ -33,6 +32,7 @@ from .interaction3d_common import (
     scene_path,
     select,
 )
+from ..domains.interaction3d.environment_command import _EnvironmentDeviceFlags  # noqa: F401
 from ..domains.studio3d.cleanup import is_template_scene
 from ..platform.security.viewer_scope import require_viewer_entity, revalidate_viewer
 
@@ -229,26 +229,6 @@ def _build_current_scene_entry(request: Request, database, scene_id: str, projec
         SCENE_SOURCE_KEY,
         allow_shared_light_ranges=not is_template_scene(reference),
     )
-
-@dataclass(frozen=True)
-class _EnvironmentDeviceFlags:
-    """环境类设备分支的布尔开关（由 device_kind / domain 派生）。"""
-
-    is_climate_extra: bool
-    is_bath_heater: bool
-    is_airer: bool
-    is_fan: bool
-    is_exhaust: bool
-    is_cover: bool
-    is_water_heater: bool
-    generic_device: bool
-    extra_domain: bool
-    is_purifier: bool
-    is_window_opener: bool
-    #: 环境「开门器」：绑定集合 ``doorOpeners``，实体是 ``switch.*``。
-    is_door_opener: bool
-    #: 取暖壁挂炉：主实体 ``climate.*``，绑定集合 ``heatingBoilers``。
-    is_heating_boiler: bool
 
 def _cover_memory_for(request: Request, connection) -> CoverMemory:
     """取共用的 CoverMemory，并把连接凭据映射成隔离作用域。

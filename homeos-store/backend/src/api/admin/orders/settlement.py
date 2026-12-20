@@ -41,6 +41,7 @@ from ....core.order_status import (
 from ....core.order_status import order_status_label
 from ....core.schemas import AdminOrderReviewRequest
 from ....core.serializers import order_payload
+from ....infra import incidents
 from ....payments.channels import provider_label
 
 logger = logging.getLogger("src.admin")
@@ -111,6 +112,55 @@ def _delivery_scheduler(request: Request, background: BackgroundTasks):
     return schedule
 
 
+def _channel_close_scheduler(request: Request, background: BackgroundTasks):
+    """把「关闭支付渠道二维码」排到响应之后执行：绝不把渠道 HTTP 调用放进 SQLite 写事务。"""
+    database = request.app.state.database
+
+    def schedule(order_id: str) -> None:
+        background.add_task(_close_order_channel_after_payment, request, database, order_id)
+
+    return schedule
+
+
+def _close_order_channel_after_payment(request: Request, database, order_id: str) -> None:
+    """提交之后 best-effort 关单：成功回写 ``channel_closed_at``，冲突/失败留痕供人工或巡检处理。"""
+    try:
+        with database.session() as session:
+            order = session.get(Order, order_id)
+            if order is None or order.channel_closed_at is not None:
+                return
+            if order.status not in {"paid", "fulfillment_failed", "fulfilled"}:
+                return
+            try:
+                closed = close_order_channel_best_effort(
+                    request,
+                    session,
+                    order,
+                    log_context="后台人工入账后",
+                    already_paid_detail="该订单在人工入账后渠道提示已付款，请核对是否重复收款并走退款流程。",
+                )
+            except HTTPException as conflict:
+                detail = str(conflict.detail or "渠道提示订单已付款")
+                previous = (order.review_note or "").strip()
+                note = "人工入账后渠道提示已付款，请核对是否重复收款"
+                if previous and note not in previous:
+                    keep = max(0, 255 - len(note) - 1)
+                    order.review_note = f"{previous[:keep]}｜{note}"[:255]
+                else:
+                    order.review_note = note[:255]
+                order.needs_review = True
+                session.flush()
+                incidents.note("payment_duplicate", order_no=order.order_no, error=f"{note}：{detail}")
+                logger.warning("人工入账后渠道关单发现已付款 order=%s: %s", order.order_no, detail)
+                return
+            if closed:
+                order.channel_closed_at = utcnow()
+                session.flush()
+    except Exception as error:
+        incidents.note("channel_close", order_no=order_id, error=error)
+        logger.exception("人工入账后渠道关单任务异常 order=%s", order_id)
+
+
 @router.post("/orders/{order_no}/mark-paid")
 def admin_mark_paid(
     order_no: str,
@@ -128,6 +178,7 @@ def admin_mark_paid(
         admin=admin,
         manual_settlement=True,
         on_fulfilled=_delivery_scheduler(request, background),
+        on_paid=_channel_close_scheduler(request, background),
         override_revenue=overrideRevenue,
     )
 
@@ -149,6 +200,7 @@ def admin_settle_offline(
         admin=admin,
         manual_settlement=False,
         on_fulfilled=_delivery_scheduler(request, background),
+        on_paid=_channel_close_scheduler(request, background),
         override_revenue=overrideRevenue,
     )
 
@@ -188,6 +240,7 @@ def _manual_payment(
     admin: AdminAccount,
     manual_settlement: bool,
     on_fulfilled: Callable[[str], None] | None = None,
+    on_paid: Callable[[str], None] | None = None,
     override_revenue: bool = False,
 ) -> dict:
     """``mark-paid`` / ``settle-offline`` 的共用实现。"""
@@ -204,18 +257,29 @@ def _manual_payment(
             ),
         )
     previous_flag = bool(order.manual_settlement)
+    paid_at_before = order.paid_at
     flips_revenue = _revenue_guard(
         order,
         manual_settlement=manual_settlement,
         override_revenue=override_revenue,
     )
+    # 守卫条件必须并入同一条 CAS UPDATE：把「未支付 + 口径仍是我读到的值」作为写入前提，
+    # 并发 mark-paid / settle-offline 只有一个能成功，第二个会在 rowcount=0 分支按最新行返回幂等或 409。
+    conditions = [
+        Order.id == order.id,
+        Order.status.in_(ORDER_FULFILLABLE_STATUSES),
+        Order.manual_settlement == previous_flag,
+    ]
+    if paid_at_before is None:
+        conditions.append(Order.paid_at.is_(None))
+    else:
+        conditions.append(Order.paid_at == paid_at_before)
     result = session.execute(
         update(Order)
-        .where(Order.id == order.id)
-        .where(Order.status.in_(ORDER_FULFILLABLE_STATUSES))
+        .where(*conditions)
         .values(
             status="paid",
-            paid_at=order.paid_at or utcnow(),
+            paid_at=paid_at_before or utcnow(),
             payment_provider=order.payment_provider or "manual",
             manual_settlement=manual_settlement,
         )
@@ -223,21 +287,44 @@ def _manual_payment(
     )
     if result.rowcount == 0:  # pyright: ignore[reportAttributeAccessIssue]  # SQLAlchemy CursorResult.rowcount 动态属性
         session.refresh(order)
-        logger.info("标记支付重复提交，已忽略 order=%s status=%s", order.order_no, order.status)
+        if order.status == "fulfilled":
+            return order_payload(order)
+        if order.status not in ORDER_FULFILLABLE_STATUSES:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"订单状态已变为{order_status_label(order.status)}，无法标记支付，请刷新后重试。",
+            )
+        if order.paid_at is None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="订单刚被其它操作修改，请刷新后重试。",
+            )
+        provider = str(order.payment_provider or "").strip()
+        if provider not in ("", "manual"):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"该订单已通过「{provider_label(provider)}」入账，营收口径由渠道决定，不能人工改写。",
+            )
+        if bool(order.manual_settlement) != manual_settlement:
+            if not override_revenue:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=(
+                        "该订单已入账，本操作会改写营收口径（"
+                        + ("移出营收" if manual_settlement else "计入营收")
+                        + "）。确认要更正报表请重试并带上 overrideRevenue=true。"
+                    ),
+                )
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="订单口径刚被其它操作修改，请刷新后重试。",
+            )
+        logger.info("标记支付重复提交，已按最新状态幂等返回 order=%s status=%s", order.order_no, order.status)
         return order_payload(order)
     session.refresh(order)
-    # 人工入账后必须把渠道二维码关掉：否则客户再扫一次仍能付款，而回调会因为「订单已入账」被静默吞掉（只留一条 info 日志），商家收了两次钱却毫不知情。
-    if request is not None and order.status != "fulfilled":
-        channel_closed = close_order_channel_best_effort(
-            request,
-            session,
-            order,
-            log_context="后台人工入账时",
-            already_paid_detail="该订单已有付款记录，请改用退款流程。",
-        )
-        if channel_closed:
-            order.channel_closed_at = utcnow()
-            session.flush()
+    # 渠道关单排到响应提交之后（BackgroundTasks），避免在 SQLite 写事务内同步发起外部 HTTP。
+    if on_paid is not None and order.status != "fulfilled":
+        on_paid(order.id)
     note = "" if manual_settlement else "人工确认已收到钱（线下），计入营收"
     if flips_revenue:
         delta = f"覆盖营收口径：manual_settlement {previous_flag} → {manual_settlement}"
@@ -283,7 +370,7 @@ def admin_fulfill(
         )
     if order.paid_at is None:
         # 记录线下收款的同时必须把状态推进到 ``paid``：否则履约失败时``FAILURE_MARKABLE_STATUSES`` 里没有 ``pending``，那条失败标记是一条空更新（rowcount 0），订单停在「待付款」，15 分钟后被 ``expire_stale_orders`` 过期，已收到的钱从此既不在收入口径里、也不可退款。
-        session.execute(
+        recorded = session.execute(
             update(Order)
             .where(Order.id == order.id)
             .where(Order.paid_at.is_(None))
@@ -292,15 +379,14 @@ def admin_fulfill(
         )
         session.refresh(order)
         # 线下收款已记录，二维码必须关掉：否则客户再扫一次仍可支付，回调会被静默吞掉。
-        if close_order_channel_best_effort(
-            request,
-            session,
-            order,
-            log_context="后台履约时记录收款",
-            already_paid_detail="该订单已有付款记录，请改用退款流程。",
-        ):
-            order.channel_closed_at = utcnow()
-            session.flush()
+        # 关单放到响应提交之后执行，避免在 SQLite 写事务里同步发起渠道 HTTP。
+        if recorded.rowcount == 1:  # pyright: ignore[reportAttributeAccessIssue]  # SQLAlchemy CursorResult.rowcount 动态属性
+            background.add_task(
+                _close_order_channel_after_payment,
+                request,
+                request.app.state.database,
+                order.id,
+            )
     return _fulfill_with_failure_state(
         session,
         order=order,

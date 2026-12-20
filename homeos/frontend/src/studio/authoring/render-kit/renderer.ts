@@ -16,7 +16,7 @@ import {
   resolveSunShadowMapSize,
 } from '../app-resources'
 import type { StudioAppContext } from '../app-context'
-import { stageStartup } from '../stage-startup'
+import { getStageStartup } from '../stage-startup'
 import { createOverviewStack } from '../scene/overview/stack'
 import { hasPendingVisibleShaderWarmup, whenVisibleShaderWarmupSettled } from '../scene/shader-precompile'
 import { createDemandFrameLoop } from '@/studio/bridge/scene/frame-loop'
@@ -575,7 +575,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
         THREE,
         renderer: appCtx.threeRenderer,
         ...(isEmbeddedStage ? interactionResourcePolicy.contactShadows : {}),
-        persistentCache: isEmbeddedStage ? stageStartup?.shadowCache : null,
+        persistentCache: isEmbeddedStage ? getStageStartup()?.shadowCache : null,
         getRoot: () => appCtx.sceneRootNode,
         requestFrame: renderStudioFrame,
         followMotion: true,

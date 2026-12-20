@@ -120,6 +120,14 @@ export interface EntitySocketSyncState {
   pendingChunkApplies: number
   /** 本批 INITIAL_STATES_END 是否已进入收尾（防止重叠 END 二次回退） */
   incrementalEndScheduled: boolean
+  /** 服务端主动断开后的自动重连定时器（由统一同步定时器清理）。 */
+  reconnectTimer?: ReturnType<typeof setTimeout> | null
+  /** 服务端主动断开后的指数退避重连定时器。 */
+  serverReconnectTimer?: ReturnType<typeof setTimeout> | null
+  /** replay_truncated 后等待服务端 WS 全量快照的兜底定时器。 */
+  replayResyncFallbackTimer?: ReturnType<typeof setTimeout> | null
+  /** 连接世代：connect / disconnect 时递增，避免旧连接的回放兜底回调触发。 */
+  connectionEpoch?: number
   /** 本批分块同步中「已经到达 chunk」的实体 id 集合。 */
   chunkedEntityIds?: Set<string>
   /** 分块批次进行中、实体基线尚未到达的 delta：暂存到对应 chunk 落地后再合并。超出上限的部分直接丢弃（等下一次全量兜底），避免异常流量把内存顶爆。 */

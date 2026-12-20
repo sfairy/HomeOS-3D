@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from dataclasses import dataclass, field
@@ -206,6 +207,25 @@ class BatchOperationService:
     def clear(self, key: str) -> None:
         self._store.delete(PENDING_NAMESPACE, key)
         self._store.delete(UNDO_NAMESPACE, key)
+
+    # 异步包装：共享状态库跨进程 SQLite 读写放到线程池。
+    async def stage_async(self, key: str, calls: list[tuple[str, dict[str, Any]]], summary: str) -> None:
+        await asyncio.to_thread(self.stage, key, calls, summary)
+
+    async def clear_pending_async(self, key: str) -> None:
+        await asyncio.to_thread(self.clear_pending, key)
+
+    async def pop_undo_async(self, key: str) -> UndoRecord | None:
+        return await asyncio.to_thread(self.pop_undo, key)
+
+    async def pop_pending_async(self, key: str) -> PendingBatch | None:
+        return await asyncio.to_thread(self.pop_pending, key)
+
+    async def remember_undo_async(self, key: str, snapshot: list[dict[str, Any]], summary: str = "") -> None:
+        await asyncio.to_thread(self.remember_undo, key, snapshot, summary)
+
+    async def clear_async(self, key: str) -> None:
+        await asyncio.to_thread(self.clear, key)
 
 
 def build_undo_calls(snapshot: list[dict[str, Any]]) -> list[tuple[str, dict[str, Any]]]:

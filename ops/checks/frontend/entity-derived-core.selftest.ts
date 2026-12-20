@@ -1,6 +1,6 @@
 /** 派生 Worker 增量协议自检（bun 直接执行 TS）：覆盖实体新增 / 删除 / 状态修改、投影裁剪与增量回写。 */
 import type { DerivedSnapshotTargets, HaEntityState } from '../../../homeos/frontend/src/kernel/entity'
-import { projectDerivedEntity } from '../../../homeos/frontend/src/domain/entity/derived'
+import { createEntityDerivedRebuilder, projectDerivedEntity } from '../../../homeos/frontend/src/domain/entity/derived'
 import { createDerivedIndexEngine } from '../../../homeos/frontend/src/workers/entity-derived-core'
 import {
   applyDerivedSnapshot,
@@ -273,6 +273,74 @@ function emptyTargets(): DerivedSnapshotTargets {
   ])
   check('patch 投影裁剪大属性', patches[0].oldEntity?.attributes === undefined)
   check('patch 投影保留 friendly_name', patches[0].newEntity?.attributes?.friendly_name === 'A')
+}
+
+// ── 4. 派生重建器 cancelDerivedRebuild：旧定时器 / idle / rAF 回调全部失效
+{
+  const entities: Record<string, HaEntityState> = {
+    'light.a': { ...entity('on', 't1', { friendly_name: 'A' }), entity_id: 'light.a' },
+    'light.b': { ...entity('on', 't2', { friendly_name: 'B' }), entity_id: 'light.b' },
+  }
+  const leftRaf: Array<() => void> = []
+  const leftIdle: Array<(deadline: { timeRemaining(): number }) => void> = []
+  let completes = 0
+  const deps = {
+    getEntities: () => entities,
+    getChunkSize: () => 1,
+    batteryDevices: [],
+    offlineDevices: [],
+    onlineCount: { value: 0 },
+    lightCount: { value: 0 },
+    climateCount: { value: 0 },
+    sensorIndex: new Map<string, string[]>(),
+    onComplete: () => {
+      completes += 1
+    },
+    getRebuildDebounceMs: () => 0,
+    getPatchDebounceMs: () => 10,
+    requestIdleCallback: (fn: (deadline: { timeRemaining(): number }) => void) => {
+      leftIdle.push(fn)
+    },
+    requestAnimationFrame: (fn: () => void) => {
+      leftRaf.push(fn)
+      return leftRaf.length
+    },
+  }
+  const rebuilder = createEntityDerivedRebuilder(deps as never)
+
+  // rAF 定时器：取消后旧回调不得触发重建
+  rebuilder.scheduleRebuildDerived()
+  rebuilder.cancelDerivedRebuild()
+  leftRaf.shift()?.()
+  check('cancel 后旧 rAF 回调不写派生计数', deps.onlineCount.value === 0 && completes === 0)
+  check('cancel 后未调度新的 idle 分片', leftIdle.length === 0)
+
+  // 分片重建：进入 idle 队列后取消，旧分片不得继续
+  rebuilder.scheduleRebuildDerived()
+  leftRaf.shift()?.()
+  check('取消前首次重建已调度 idle 分片', leftIdle.length === 1, String(leftIdle.length))
+  rebuilder.cancelDerivedRebuild()
+  leftIdle.shift()?.({ timeRemaining: () => 50 })
+  check('cancel 后旧 idle 分片不写派生计数', deps.onlineCount.value === 0 && completes === 0)
+
+  // 取消后重新调度必须恢复正常（epoch 递增不能误伤新任务）
+  rebuilder.scheduleRebuildDerived()
+  leftRaf.shift()?.()
+  for (let i = 0; i < 4 && leftIdle.length; i += 1) leftIdle.shift()?.({ timeRemaining: () => 50 })
+  check(
+    'cancel 后重新重建可完成',
+    deps.onlineCount.value === 2 && completes === 1,
+    JSON.stringify({ online: deps.onlineCount.value, completes }),
+  )
+
+  // pending patch 的 debounce 定时器：取消后不触发 onComplete / 不改计数
+  const before = completes
+  rebuilder.patchDerivedChanges([
+    { entity_id: 'light.a', oldEntity: entities['light.a'], newEntity: entities['light.a'] },
+  ])
+  rebuilder.cancelDerivedRebuild()
+  await new Promise((resolve) => setTimeout(resolve, 40))
+  check('cancel 后旧 patch 定时器不触发完成回调', completes === before && deps.onlineCount.value === 2)
 }
 
 if (failures.length) {

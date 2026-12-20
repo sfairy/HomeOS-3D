@@ -1,0 +1,939 @@
+/* ════════════════════════════════════════════════════════════════════════
+   最终公共契约：图标几何 / 控件尺寸 / 焦点与原生控件 / 响应式压缩。
+   所有设置域页面只消费这里的令牌与尺寸档（36 / 30 / 28），不再新增旁路。
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ── 壳层图标几何 ── */
+.settings-shell .premium-head__orb,
+body.settings-active .premium-head__orb {
+  width: var(--wk-control-h);
+  height: var(--wk-control-h);
+  flex-shrink: 0;
+}
+
+.settings-shell .premium-head__orb-icon,
+body.settings-active .premium-head__orb-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.settings-shell .settings-sidebar-reopen:hover {
+  transform: none;
+}
+
+.settings-shell .settings-sidebar-reopen__icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.settings-shell .settings-main > .settings-sidebar-reopen {
+  position: absolute;
+}
+
+body.settings-active .settings-shell .settings-sidebar-reopen {
+  transform: none;
+}
+
+/* ── 内容栈间距 12px ── */
+.settings-shell .settings-page-stack {
+  gap: var(--wk-gap-section, var(--wk-space-3));
+}
+
+.settings-shell .settings-page-stack--compact {
+  gap: var(--wk-gap-section, var(--wk-space-3));
+}
+
+/* ── 旁路按钮尺寸收口（36 / 30 / 28） ── */
+.settings-shell .sm-btn,
+.settings-shell .hm-toolbar-btn,
+.settings-shell .settings-list-btn {
+  min-height: var(--wk-control-h-sm);
+}
+
+.settings-shell .settings-btn--sm,
+.settings-shell .sm-btn--compact {
+  height: var(--wk-control-h-sm);
+  min-height: var(--wk-control-h-sm);
+}
+
+.settings-shell .sm-field__input {
+  min-height: var(--wk-control-h);
+  height: var(--wk-control-h);
+  border-radius: var(--wk-radius-control);
+}
+
+.settings-shell .sm-btn--primary {
+  color: var(--wk-on-accent);
+  background: var(--wk-accent-grad);
+  border-color: transparent;
+  font-weight: 650;
+}
+
+.settings-shell .sm-btn--primary:hover:not(:disabled) {
+  color: var(--wk-on-accent);
+  background: var(--wk-accent-grad-hover);
+  box-shadow: var(--wk-shadow-accent-hover);
+}
+
+/* 开关点击热区不小于 30px（视觉轨道保持 22-24px） */
+.settings-shell .toggle-btn,
+.settings-shell .settings-switch-toggle {
+  min-height: var(--wk-control-h-sm);
+}
+
+.settings-shell .toggle-btn,
+.settings-shell .settings-switch-toggle,
+.settings-shell .settings-orch-tab,
+.settings-shell .settings-hub-subnav__btn,
+.settings-shell .hos-select__trigger,
+.settings-shell .sidebar-tab,
+.settings-shell .sidebar-group-header {
+  cursor: pointer;
+}
+
+/* ── 键盘焦点：强可见 2px 琥珀环 + 外描边 ── */
+body.settings-active .hos-modal-panel button:focus-visible,
+body.settings-active .hos-modal-panel a:focus-visible,
+body.settings-active .hos-modal-panel [role="button"]:focus-visible,
+body.settings-active .hos-modal-panel input:focus-visible,
+body.settings-active .hos-modal-panel select:focus-visible,
+body.settings-active .hos-modal-panel textarea:focus-visible,
+body.settings-active .settings-modal-overlay button:focus-visible,
+body.settings-active .settings-modal-overlay a:focus-visible,
+body.settings-active .settings-modal-overlay [role="button"]:focus-visible,
+.settings-shell .settings-orch-tab:focus-visible,
+.settings-shell .settings-hub-subnav__btn:focus-visible,
+.settings-shell [role="tab"]:focus-visible,
+.settings-shell [role="option"]:focus-visible,
+.settings-shell [role="switch"]:focus-visible,
+.settings-shell summary:focus-visible,
+.settings-shell .chip:focus-visible {
+  outline: var(--wk-focus-outline);
+  outline-offset: 2px;
+}
+
+.settings-shell .settings-field:focus-visible,
+.settings-shell .settings-main input:focus-visible,
+.settings-shell .settings-main select:focus-visible,
+.settings-shell .settings-main textarea:focus-visible,
+.settings-shell input:focus-visible,
+.settings-shell select:focus-visible,
+.settings-shell textarea:focus-visible,
+body.settings-active input:focus-visible,
+body.settings-active select:focus-visible,
+body.settings-active textarea:focus-visible {
+  border-color: var(--wk-focus-border);
+  box-shadow: var(--wk-focus-ring);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+.settings-shell [tabindex]:not([tabindex="-1"]):focus-visible,
+.settings-shell summary:focus-visible,
+body.settings-active .hos-modal-panel [tabindex]:not([tabindex="-1"]):focus-visible,
+body.settings-active .hos-modal-panel summary:focus-visible,
+body.settings-active .settings-modal-overlay [tabindex]:not([tabindex="-1"]):focus-visible,
+body.settings-active .settings-modal-overlay summary:focus-visible {
+  outline: var(--wk-focus-outline);
+  outline-offset: 2px;
+}
+
+.settings-shell button:disabled,
+.settings-shell input:disabled,
+.settings-shell select:disabled,
+.settings-shell textarea:disabled,
+body.settings-active .hos-modal-panel button:disabled,
+body.settings-active .hos-modal-panel input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── 原生控件 / 选择 / 自动填充 ── */
+html.settings-active,
+body.settings-active {
+  color-scheme: dark;
+}
+
+.settings-shell ::selection,
+body.settings-active ::selection {
+  background: rgba(var(--wk-accent-rgb), 0.34);
+  color: var(--wk-ink);
+}
+
+.settings-shell input:-webkit-autofill,
+.settings-shell input:-webkit-autofill:hover,
+.settings-shell input:-webkit-autofill:focus,
+body.settings-active input:-webkit-autofill,
+body.settings-active textarea:-webkit-autofill,
+body.settings-active select:-webkit-autofill {
+  -webkit-text-fill-color: var(--wk-ink);
+  caret-color: var(--wk-ink);
+  box-shadow: inset 0 0 0 1000px var(--wk-field);
+  transition: background-color 9999s ease-out 0s;
+}
+
+body.settings-active select option,
+body.settings-active select optgroup,
+.settings-shell select option,
+.settings-shell select optgroup {
+  background: var(--wk-field);
+  color: var(--wk-ink);
+}
+
+body.settings-active input[type="date"],
+body.settings-active input[type="time"],
+body.settings-active input[type="datetime-local"],
+body.settings-active input[type="month"],
+body.settings-active input[type="week"],
+body.settings-active input[type="color"],
+.settings-shell input[type="date"],
+.settings-shell input[type="time"],
+.settings-shell input[type="datetime-local"],
+.settings-shell input[type="month"],
+.settings-shell input[type="week"] {
+  color-scheme: dark;
+  accent-color: var(--wk-accent);
+}
+
+body.settings-active input[type="color"]::-webkit-color-swatch-wrapper,
+.settings-shell input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+body.settings-active input[type="color"]::-webkit-color-swatch,
+.settings-shell input[type="color"]::-webkit-color-swatch {
+  border: 1px solid var(--wk-line);
+  border-radius: var(--wk-radius-control-sm);
+}
+
+/* ── 动态减弱 ── */
+@media (prefers-reduced-motion: reduce) {
+  html.settings-active {
+    scroll-behavior: auto !important;
+  }
+
+  .settings-shell,
+  .settings-shell *,
+  .settings-shell *::before,
+  .settings-shell *::after,
+  body.settings-active *,
+  body.settings-active *::before,
+  body.settings-active *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Compact：压缩顶栏 / 页头 / 内衬，恢复首屏内容区高度 ── */
+@container hos-canvas (max-width: 900px) {
+  .settings-shell {
+    --wk-topbar-h: 44px;
+    --wk-content-pad: 12px;
+  }
+
+  .settings-shell--compact .settings-sidebar--desktop {
+    width: min(calc(100% - 32px), var(--settings-sidebar-w, 280px));
+  }
+
+  .settings-shell--compact .settings-breadcrumb {
+    min-height: var(--wk-topbar-h);
+    height: var(--wk-topbar-h);
+    padding: 0 var(--wk-content-pad);
+    padding-left: calc(var(--wk-content-pad) + var(--settings-utility-reopen-slot, 0px));
+  }
+
+  .settings-shell .settings-page {
+    gap: var(--wk-gap-section);
+    padding: var(--wk-space-2-5) var(--wk-space-3) var(--wk-space-4);
+  }
+
+  .settings-shell .settings-page .premium-head--card {
+    padding: var(--wk-space-2-5) var(--wk-space-3);
+  }
+
+  .settings-shell .settings-page .premium-head__orb,
+  body.settings-active .settings-page .premium-head__orb {
+    width: var(--wk-control-h-sm);
+    height: var(--wk-control-h-sm);
+  }
+
+  .settings-shell .settings-page .premium-head__title {
+    font-size: var(--wk-fs-title);
+    font-weight: 650;
+  }
+
+  .settings-shell .settings-page .premium-head__desc {
+    font-size: var(--wk-fs-sm);
+  }
+
+  .settings-shell .settings-page .premium-head__accent {
+    left: var(--wk-space-3);
+    width: 28px;
+  }
+}
+
+/* ══ 设置域令牌化排版 / 间距原子类（替代 Tailwind 工具类，仅消费 --wk-* 阶梯） ══ */
+.wk-text-xs {
+  font-size: var(--wk-fs-sm);
+}
+.wk-text-sm {
+  font-size: var(--wk-fs-base);
+}
+.wk-text-11-px {
+  font-size: var(--wk-fs-micro);
+}
+.wk-text-12-px {
+  font-size: var(--wk-fs-base);
+}
+.wk-font-medium {
+  font-weight: 500;
+}
+.wk-font-semibold {
+  font-weight: 600;
+}
+.wk-font-bold {
+  font-weight: 700;
+}
+.wk-font-black {
+  font-weight: 750;
+}
+.wk-tracking-widest {
+  letter-spacing: var(--wk-tracking-caps);
+}
+.wk-tracking-wider {
+  letter-spacing: 0.06em;
+}
+.wk-leading-relaxed {
+  line-height: var(--wk-lh-relaxed);
+}
+.wk-mt-0\.5 {
+  margin-top: var(--wk-space-0-5);
+}
+.wk-mt-1 {
+  margin-top: var(--wk-space-1);
+}
+.wk-mt-1\.5 {
+  margin-top: var(--wk-space-1-5);
+}
+.wk-mt-2 {
+  margin-top: var(--wk-space-2);
+}
+.wk-mt-2\.5 {
+  margin-top: var(--wk-space-2-5);
+}
+.wk-mt-3 {
+  margin-top: var(--wk-space-3);
+}
+.wk-mt-4 {
+  margin-top: var(--wk-space-4);
+}
+.wk-mt-5 {
+  margin-top: var(--wk-space-5);
+}
+.wk-mt-6 {
+  margin-top: var(--wk-space-6);
+}
+.wk-mb-1 {
+  margin-bottom: var(--wk-space-1);
+}
+.wk-mb-1\.5 {
+  margin-bottom: var(--wk-space-1-5);
+}
+.wk-mb-2 {
+  margin-bottom: var(--wk-space-2);
+}
+.wk-mb-3 {
+  margin-bottom: var(--wk-space-3);
+}
+.wk-mb-4 {
+  margin-bottom: var(--wk-space-4);
+}
+.wk-mb-5 {
+  margin-bottom: var(--wk-space-5);
+}
+.wk-mb-0 {
+  margin-bottom: 0 !important;
+}
+.wk-gap-1 {
+  gap: var(--wk-space-1);
+}
+.wk-gap-1\.5 {
+  gap: var(--wk-space-1-5);
+}
+.wk-gap-2 {
+  gap: var(--wk-space-2);
+}
+.wk-gap-3 {
+  gap: var(--wk-space-3);
+}
+.wk-gap-6 {
+  gap: var(--wk-space-6);
+}
+.wk-px-1 {
+  padding-inline: var(--wk-space-1);
+}
+.wk-px-2 {
+  padding-inline: var(--wk-space-2);
+}
+.wk-px-3 {
+  padding-inline: var(--wk-space-3);
+}
+.wk-px-4 {
+  padding-inline: var(--wk-space-4);
+}
+.wk-px-6 {
+  padding-inline: var(--wk-space-6);
+}
+.wk-py-1 {
+  padding-block: var(--wk-space-1);
+}
+.wk-py-1\.5 {
+  padding-block: var(--wk-space-1-5);
+}
+.wk-py-2 {
+  padding-block: var(--wk-space-2);
+}
+.wk-py-2\.5 {
+  padding-block: var(--wk-space-2-5);
+}
+.wk-py-3 {
+  padding-block: var(--wk-space-3);
+}
+.wk-py-6 {
+  padding-block: var(--wk-space-6);
+}
+.wk-p-2 {
+  padding: var(--wk-space-2);
+}
+.wk-p-4 {
+  padding: var(--wk-space-4);
+}
+.wk-p-0 {
+  padding: 0;
+}
+.wk-space-y-1 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: var(--wk-space-1);
+}
+.wk-space-y-2 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: var(--wk-space-2);
+}
+.wk-space-y-3 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: var(--wk-space-3);
+}
+.wk-space-y-4 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: var(--wk-space-4);
+}
+.wk-space-y-5 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: var(--wk-space-5);
+}
+.wk-w-auto {
+  width: auto;
+}
+.settings-shell .settings-list-btn.wk-p-2,
+body.settings-active .settings-list-btn.wk-p-2 {
+  padding: var(--wk-space-2);
+}
+.params-panel-card.wk-p-0 {
+  padding: 0 !important;
+}
+.settings-card.wk-py-3 {
+  padding-top: var(--wk-space-3);
+  padding-bottom: var(--wk-space-3);
+}
+.settings-card.wk-px-4 {
+  padding-left: var(--wk-space-4);
+  padding-right: var(--wk-space-4);
+}
+
+/* ══ 语义色映射类（替代模板 / TS 中的 Tailwind 调色板工具类） ══ */
+.wk-text-accent {
+  color: var(--wk-accent-text);
+}
+.wk-text-muted {
+  color: var(--wk-muted);
+}
+.wk-text-success {
+  color: var(--wk-success-text);
+}
+.wk-text-warning {
+  color: var(--wk-warning-text);
+}
+.wk-text-danger {
+  color: var(--wk-danger-text);
+}
+.wk-text-info {
+  color: var(--wk-info-text);
+}
+.wk-bg-accent-soft {
+  background: var(--wk-accent-soft);
+}
+.wk-bg-success-soft {
+  background: var(--wk-success-soft);
+}
+.wk-bg-warning-soft {
+  background: var(--wk-warning-soft);
+}
+.wk-bg-danger-soft {
+  background: var(--wk-danger-soft);
+}
+.wk-bg-info-soft {
+  background: var(--wk-info-soft);
+}
+
+/* ── 设置域基础布局原子类（替代 Tailwind 工具类） ── */
+.wk-w-12 {
+  width: 12px;
+}
+.wk-h-12 {
+  height: 12px;
+}
+.wk-w-14 {
+  width: 14px;
+}
+.wk-h-14 {
+  height: 14px;
+}
+.wk-w-16 {
+  width: 16px;
+}
+.wk-h-16 {
+  height: 16px;
+}
+.wk-w-20 {
+  width: 20px;
+}
+.wk-h-20 {
+  height: 20px;
+}
+.wk-w-24 {
+  width: 24px;
+}
+.wk-h-24 {
+  height: 24px;
+}
+.wk-w-32 {
+  width: 32px;
+}
+.wk-h-32 {
+  height: 32px;
+}
+.wk-w-36 {
+  width: 36px;
+}
+.wk-h-36 {
+  height: 36px;
+}
+.wk-w-48 {
+  width: 48px;
+}
+.wk-h-48 {
+  height: 48px;
+}
+.wk-w-64 {
+  width: 64px;
+}
+.wk-h-64 {
+  height: 64px;
+}
+.wk-w-176 {
+  width: 176px;
+}
+.wk-w-192 {
+  width: 192px;
+}
+.wk-w-224 {
+  width: 224px;
+}
+.wk-w-full {
+  width: 100%;
+}
+.wk-h-full {
+  height: 100%;
+}
+.wk-max-w-320 {
+  max-width: 320px;
+}
+.wk-min-w-0 {
+  min-width: 0;
+}
+.wk-shrink-0 {
+  flex-shrink: 0;
+}
+.wk-flex-1 {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+.wk-flex-col {
+  flex-direction: column;
+}
+.wk-flex-wrap {
+  flex-wrap: wrap;
+}
+.wk-items-center {
+  align-items: center;
+}
+.wk-items-start {
+  align-items: flex-start;
+}
+.wk-items-end {
+  align-items: flex-end;
+}
+.wk-justify-between {
+  justify-content: space-between;
+}
+.wk-justify-center {
+  justify-content: center;
+}
+.wk-justify-end {
+  justify-content: flex-end;
+}
+.wk-self-end {
+  align-self: flex-end;
+}
+.wk-grid-cols-1 {
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+.wk-col-span-2 {
+  grid-column: span 2 / span 2;
+}
+.wk-text-center {
+  text-align: center;
+}
+.wk-text-white {
+  color: var(--wk-ink);
+}
+.wk-font-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+.wk-font-normal {
+  font-weight: 400;
+}
+.wk-opacity-40 {
+  opacity: 0.4;
+}
+.wk-opacity-50 {
+  opacity: 0.5;
+}
+.wk-opacity-55 {
+  opacity: 0.55;
+}
+.wk-opacity-60 {
+  opacity: 0.6;
+}
+.wk-opacity-70 {
+  opacity: 0.7;
+}
+.wk-opacity-75 {
+  opacity: 0.75;
+}
+.wk-opacity-80 {
+  opacity: 0.8;
+}
+.wk-bg-black-40 {
+  background: rgba(0, 0, 0, 0.4);
+}
+.wk-bg-white-5 {
+  background: rgba(255, 255, 255, 0.05);
+}
+.wk-border-white-5 {
+  border-color: rgba(255, 255, 255, 0.05);
+}
+.wk-border-white-6 {
+  border-color: rgba(255, 255, 255, 0.06);
+}
+.wk-border-white-10 {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.wk-border-b {
+  border-bottom: 1px solid var(--wk-hairline);
+}
+.wk-border-t {
+  border-top: 1px solid var(--wk-hairline);
+}
+.wk-rounded-lg {
+  border-radius: var(--wk-radius-button);
+}
+.wk-rounded-xl {
+  border-radius: var(--wk-radius-card);
+}
+.wk-rounded-2xl {
+  border-radius: var(--wk-radius-card);
+}
+.wk-overflow-hidden {
+  overflow: hidden;
+}
+.wk-overflow-visible {
+  overflow: visible;
+}
+.wk-overflow-x-hidden {
+  overflow-x: hidden;
+}
+.wk-overflow-y-auto {
+  overflow-y: auto;
+}
+.wk-pointer-events-none {
+  pointer-events: none;
+}
+.wk-cursor-pointer {
+  cursor: pointer;
+}
+.wk-pr-10 {
+  padding-right: calc(var(--wk-space-5) * 2);
+}
+.wk-pt-4 {
+  padding-top: var(--wk-space-4);
+}
+.wk-z-1 {
+  z-index: 1;
+}
+
+.wk-flex {
+  display: flex;
+}
+.wk-grid {
+  display: grid;
+}
+.wk-hidden {
+  display: none;
+}
+.wk-relative {
+  position: relative;
+}
+.wk-inline {
+  display: inline;
+}
+.wk-truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wk-border {
+  border: 1px solid var(--wk-hairline);
+}
+.wk-rounded {
+  border-radius: var(--wk-radius-control);
+}
+.wk-uppercase {
+  text-transform: uppercase;
+}
+.wk-underline {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.wk-min-h-0 {
+  min-height: 0;
+}
+.wk-min-h-120 {
+  min-height: 120px;
+}
+.wk-max-h-288 {
+  max-height: 288px;
+}
+.wk-resize-none {
+  resize: none;
+}
+.wk-rotate-180 {
+  transform: rotate(180deg);
+}
+.wk-list-decimal {
+  list-style-type: decimal;
+}
+.wk-list-inside {
+  list-style-position: inside;
+}
+.wk-transition-all {
+  transition: all 0.2s ease;
+}
+.wk-duration-500 {
+  transition-duration: 500ms;
+}
+.wk-animate-spin {
+  animation: wk-spin 0.9s linear infinite;
+}
+.wk-animate-pulse {
+  animation: wk-pulse 1.4s ease-in-out infinite;
+}
+@keyframes wk-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes wk-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+.wk-disabled-opacity-60:disabled,
+.wk-disabled-opacity-60[aria-disabled="true"] {
+  opacity: 0.6;
+}
+.wk-disabled-cursor-not-allowed:disabled,
+.wk-disabled-cursor-not-allowed[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+@media (min-width: 640px) {
+  .wk-sm-flex-row {
+    flex-direction: row;
+  }
+  .wk-sm-grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.wk-h-auto {
+  height: auto;
+}
+.wk-text-left {
+  text-align: left;
+}
+.wk-transition-colors {
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+.wk-bg-white-4 {
+  background: rgba(255, 255, 255, 0.04);
+}
+.wk-bg-white-10 {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ── 控件高度补齐：消除实测偏离 36 / 30 / 28 档的旁路控件 ── */
+.settings-shell .conn-scan__btn,
+.settings-shell .conn-scan__use {
+  height: var(--wk-control-h-xs);
+  min-height: var(--wk-control-h-xs);
+  padding: 0 var(--wk-space-2-5);
+  box-sizing: border-box;
+}
+
+.settings-shell .charge-id-copy,
+.settings-shell .charge-device-card__remove,
+.settings-shell .ei-clear,
+.settings-shell .hos-icon-btn {
+  width: var(--wk-control-h-xs);
+  height: var(--wk-control-h-xs);
+  min-width: var(--wk-control-h-xs);
+  min-height: var(--wk-control-h-xs);
+  padding: 0;
+}
+
+.settings-shell .charge-poll-setting__input {
+  height: var(--wk-control-h-xs);
+  min-height: var(--wk-control-h-xs);
+  box-sizing: border-box;
+  padding: 0 var(--wk-space-2);
+}
+
+.settings-shell .charge-add-btn {
+  height: var(--wk-control-h);
+  padding: 0 var(--wk-space-3);
+  box-sizing: border-box;
+}
+
+.settings-shell .layout-edit-hero__cta,
+.settings-shell .agent-rail-cta {
+  height: var(--wk-control-h);
+  min-height: var(--wk-control-h);
+  padding: 0 var(--wk-space-4);
+  box-sizing: border-box;
+}
+
+.settings-shell .family-profile__save,
+.settings-shell .nested-obj-editor__add,
+.settings-shell .orch-toolbar-btn {
+  height: var(--wk-control-h-sm);
+  min-height: var(--wk-control-h-sm);
+  padding: 0 var(--wk-space-3);
+  box-sizing: border-box;
+}
+
+.settings-shell .settings-orch-dock--toolbar .settings-orch-tab {
+  height: var(--wk-control-h-sm);
+  min-height: var(--wk-control-h-sm);
+  padding: 0 var(--wk-space-2-5);
+  gap: var(--wk-space-2);
+  align-items: center;
+}
+
+.settings-shell .params-sidebar__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--wk-control-h-xs);
+  padding: 0 var(--wk-space-2);
+  box-sizing: border-box;
+}
+
+.settings-shell .nested-obj-editor__toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--wk-control-h-xs);
+}
+
+.settings-shell .device-health__install {
+  display: inline-flex;
+  align-items: center;
+  height: var(--wk-control-h-xs);
+  min-height: var(--wk-control-h-xs);
+  padding: 0 var(--wk-space-2);
+  box-sizing: border-box;
+}
+
+/* 内核 v-empty / 状态面板在设置域内的色调收敛 */
+body.settings-active .v-empty,
+.settings-shell .v-empty {
+  border-color: var(--wk-hairline);
+  background: var(--wk-nested-bg);
+}
+
+body.settings-active .v-empty--violet,
+.settings-shell .v-empty--violet,
+body.settings-active .v-empty--sky,
+.settings-shell .v-empty--sky,
+body.settings-active .v-empty--cyan,
+.settings-shell .v-empty--cyan,
+body.settings-active .v-empty--indigo,
+.settings-shell .v-empty--indigo {
+  border-color: var(--wk-accent-line);
+  background: linear-gradient(160deg, var(--wk-accent-soft) 0%, var(--wk-nested-bg) 100%);
+}
+
+body.settings-active .v-empty--emerald,
+.settings-shell .v-empty--emerald {
+  border-color: var(--wk-success-line);
+  background: linear-gradient(160deg, var(--wk-success-soft) 0%, var(--wk-nested-bg) 100%);
+}
+
+body.settings-active .v-empty--amber,
+.settings-shell .v-empty--amber {
+  border-color: var(--wk-warning-line);
+  background: linear-gradient(160deg, var(--wk-warning-soft) 0%, var(--wk-nested-bg) 100%);
+}
+
+body.settings-active .v-empty--rose,
+.settings-shell .v-empty--rose,
+body.settings-active .v-empty--pink,
+.settings-shell .v-empty--pink {
+  border-color: var(--wk-danger-line);
+  background: linear-gradient(160deg, var(--wk-danger-soft) 0%, var(--wk-nested-bg) 100%);
+}
+
+body.settings-active .v-empty--violet .v-empty__icon,
+.settings-shell .v-empty--violet .v-empty__icon,
+body.settings-active .v-empty--sky .v-empty__icon,
+.settings-shell .v-empty--sky .v-empty__icon,
+body.settings-active .v-empty--cyan .v-empty__icon,
+.settings-shell .v-empty--cyan .v-empty__icon,
+body.settings-active .v-empty--indigo .v-empty__icon,
+.settings-shell .v-empty--indigo .v-empty__icon {
+  color: var(--wk-accent-text);
+}

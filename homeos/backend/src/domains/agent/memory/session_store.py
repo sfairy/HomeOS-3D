@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass, field
 from datetime import UTC, timedelta
@@ -232,6 +233,21 @@ class AgentSessionStoreService:
                 session.commit()
         except Exception as exc:  # pragma: no cover
             logger.warning("会话历史删除失败: %s", exc)
+
+    # 异步包装：事件循环内统一走线程池，避免同步 SQLite 读写阻塞对话。
+    async def get_async(self, session_id: str) -> list[AgentSessionTurn]:
+        return await asyncio.to_thread(self.get, session_id)
+
+    async def push_turn_async(
+        self,
+        session_id: str,
+        user_message: str,
+        assistant_content: str | None = None,
+    ) -> None:
+        await asyncio.to_thread(self.push_turn, session_id, user_message, assistant_content)
+
+    async def clear_async(self, session_id: str) -> None:
+        await asyncio.to_thread(self.clear, session_id)
 
     @property
     def size(self) -> int:

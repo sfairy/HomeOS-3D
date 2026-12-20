@@ -1,251 +1,230 @@
-<script lang="ts">
-/** 卸载顺序：上一次 studio 的异步 teardown（flush 未保存改动 + 释放渲染器）可能与下一次进入并发。teardownStudio 返回 Promise，Vue 的 onBeforeUnmount 不会等待；这里把它串成一条串行链，下一次 onMounted 先等链尾，避免新实例 boot 与旧实例回收交错（旧实例finally 里的 resetStudioFacade 会把新实例的 facade 清掉）。 */
-let pendingStudioTeardown: Promise<void> = Promise.resolve()
-
-function scheduleStudioTeardown(teardown: (() => Promise<void> | void) | null | undefined): Promise<void> {
-  if (!teardown) return pendingStudioTeardown
-  pendingStudioTeardown = pendingStudioTeardown.then(() =>
-    Promise.resolve(teardown()).catch((error: unknown) => {
-      window.HomeOSLog?.error?.(error, { phase: 'studio-view-teardown' })
-    }),
-  )
-  return pendingStudioTeardown
-}
-</script>
 
 <script setup lang="ts">
 /** Vue 壳层（顶栏 / 工作流 / 平面聚焦 / 撤销）+ DOM 契约供 bootStudio 操作。 */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
-import { useStudioFloorplanStore } from "@/studio/state/floorplan.store";
-import { useChromeStore } from "../../kernel/ui/chrome-store";
-import { versionedAssetUrl } from "@/studio/shared/util/asset-revision";
-const logoSrc = versionedAssetUrl("/static/assets/icons/homeos-mark-white-orange.svg");
-import { StudioTopBar } from "@/studio/chrome/index";
-import { useMobileDrawers } from "@/studio/chrome/use-mobile-drawers";
-import "@/studio/chrome/chrome.css";
-import "@/studio/chrome/native-dialogs.css";
-import "@/studio/shared/theme.css";
-import { Undo2, Redo2, Focus, PanelsTopLeft } from "@lucide/vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { createBootController } from '@/studio/platform/boot-controller'
+import { useStudioFloorplanStore } from '@/studio/state/floorplan.store'
+import { useChromeStore } from '../../kernel/ui/chrome-store'
+import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
+const logoSrc = versionedAssetUrl('/static/assets/icons/homeos-mark-white-orange.svg')
+import { StudioTopBar } from '@/studio/chrome/index'
+import { useMobileDrawers } from '@/studio/chrome/use-mobile-drawers'
+import '@/studio/chrome/chrome.css'
+import '@/studio/chrome/native-dialogs.css'
+import '@/studio/shared/theme.css'
+import { Undo2, Redo2, Focus, PanelsTopLeft } from '@lucide/vue'
 import { studioStartupFail, studioStartupPhase } from '@/kernel/ui/studio-startup'
 import { applyStudioPanelRatios } from '@/studio/shared/panel-ratios'
 // bootStudio 在 onMounted 同步读 #plan-canvas / 对话框等节点：这些壳必须同步挂载，不能 defineAsyncComponent。
-import PlanPanel from "@/studio/chrome/creator/PlanPanel.vue";
-import PlacedPanel from "@/studio/chrome/creator/PlacedPanel.vue";
-import StudioDialogs from "@/studio/chrome/creator/StudioDialogs.vue";
-import Overlays from "@/studio/chrome/creator/Overlays.vue";
-import { WORKFLOW_STEPS } from "./creator-async";
-import { shellNotify } from "@/studio/platform/shell-chrome";
-import { LEAVE_PLAN_FOCUS_EVENT } from "@/studio/authoring/editor-ui/workspace";
-// stage-startup 必须在 lifecycle 之前求值（模块顶层发起场景 / 舞台请求）；它已被lifecycle / app-boot 静态引用，这里静态引入与既有模块图一致，避免动态 import 生成 re-export 壳。
-import "@/studio/authoring/stage-startup";
+import PlanPanel from '@/studio/chrome/creator/PlanPanel.vue'
+import PlacedPanel from '@/studio/chrome/creator/PlacedPanel.vue'
+import StudioDialogs from '@/studio/chrome/creator/StudioDialogs.vue'
+import Overlays from '@/studio/chrome/creator/Overlays.vue'
+import { WORKFLOW_STEPS } from './creator-async'
+import { shellNotify } from '@/studio/platform/shell-chrome'
+import { LEAVE_PLAN_FOCUS_EVENT } from '@/studio/shared/studio-events'
 // 平面分区工具被 authoring 交互模块静态引用，按需动态 import 只会让构建器生成空壳 chunk。
 import {
   beginFloorRegionSplit,
   cancelFloorRegionSplit as cancelFloorRegionSplitAction,
-} from "@/studio/authoring/interaction/floor-region-tools";
+} from '@/studio/authoring/interaction/floor-region-tools'
 
-const route = useRoute();
-const router = useRouter();
-const floorplanStore = useStudioFloorplanStore();
-const chrome = useChromeStore();
+const route = useRoute()
+const router = useRouter()
+const floorplanStore = useStudioFloorplanStore()
+const chrome = useChromeStore()
 
 /** 首帧排布用的两个宿主：右栏宽度（`.studio-shell` 的 `--details-panel-width`）与右栏内预览高度（`.details-panel` 的 `--preview-panel-height`）。首帧先按上次落地的比例排布，否则从仪表盘编辑器切进来时会先按 CSS 兜底画一帧、再跳到用户实际调过的宽度 —— 那就是切换过程中那一下「样式不对」。 */
-const studioShellEl = ref<HTMLElement | null>(null);
-const detailsPanelEl = ref<HTMLElement | null>(null);
+const studioShellEl = ref<HTMLElement | null>(null)
+const detailsPanelEl = ref<HTMLElement | null>(null)
 
 /** 舞台 iframe / 自动导图嵌入态：不挂创作顶栏，避免步骤条叠进 3D 画布 */
 const showCreatorChrome = computed(
-  () =>
-    route.meta.bodyClass !== "interaction3d-stage" &&
-    route.query["auto-diagram-embed"] !== "1",
-);
+  () => route.meta.bodyClass !== 'interaction3d-stage' && route.query['auto-diagram-embed'] !== '1',
+)
 
-const {
-  isNarrow,
-  leftOpen: mobileLeftOpen,
-  rightOpen: mobileRightOpen,
-  setLeftOpen,
-  setRightOpen,
-} = useMobileDrawers();
+const { isNarrow, leftOpen: mobileLeftOpen, rightOpen: mobileRightOpen, setLeftOpen, setRightOpen } = useMobileDrawers()
 
 /** 窄屏左右栏按抽屉显示，默认闭合且一次只开一侧；桌面沿用持久化折叠偏好。嵌入舞台（3D 交互 / 自动导图）必须始终展开预览，不能被抽屉默认折叠。 */
 const libraryPanelClosed = computed(() =>
-  !showCreatorChrome.value
-    ? false
-    : isNarrow.value
-      ? !mobileLeftOpen.value
-      : floorplanStore.libraryCollapsed,
-);
+  !showCreatorChrome.value ? false : isNarrow.value ? !mobileLeftOpen.value : floorplanStore.libraryCollapsed,
+)
 const rightPanelClosed = computed(() =>
-  !showCreatorChrome.value
-    ? false
-    : isNarrow.value
-      ? !mobileRightOpen.value
-      : floorplanStore.planFocus,
-);
+  !showCreatorChrome.value ? false : isNarrow.value ? !mobileRightOpen.value : floorplanStore.planFocus,
+)
 
 const rootClass = computed(() => [
-  "studio-chrome-root",
-  !showCreatorChrome.value ? "sc-embed-stage" : "",
-  showCreatorChrome.value && !isNarrow.value && floorplanStore.libraryCollapsed ? "sc-shell--library-rail" : "",
-  showCreatorChrome.value && !isNarrow.value && floorplanStore.planFocus ? "sc-shell--plan-focus" : "",
-  showCreatorChrome.value && isNarrow.value && mobileLeftOpen.value ? "sc-shell--mobile-left-open" : "",
-  showCreatorChrome.value && isNarrow.value && mobileRightOpen.value ? "sc-shell--mobile-right-open" : "",
-]);
+  'studio-chrome-root',
+  !showCreatorChrome.value ? 'sc-embed-stage' : '',
+  showCreatorChrome.value && !isNarrow.value && floorplanStore.libraryCollapsed ? 'sc-shell--library-rail' : '',
+  showCreatorChrome.value && !isNarrow.value && floorplanStore.planFocus ? 'sc-shell--plan-focus' : '',
+  showCreatorChrome.value && isNarrow.value && mobileLeftOpen.value ? 'sc-shell--mobile-left-open' : '',
+  showCreatorChrome.value && isNarrow.value && mobileRightOpen.value ? 'sc-shell--mobile-right-open' : '',
+])
 
 function toggleLibraryPanel() {
-  if (isNarrow.value) setLeftOpen(!mobileLeftOpen.value);
-  else floorplanStore.toggleLibrary();
+  if (isNarrow.value) setLeftOpen(!mobileLeftOpen.value)
+  else floorplanStore.toggleLibrary()
 }
 
 function toggleRightPanel() {
-  if (isNarrow.value) setRightOpen(!mobileRightOpen.value);
-  else floorplanStore.togglePlanFocus();
+  if (isNarrow.value) setRightOpen(!mobileRightOpen.value)
+  else floorplanStore.togglePlanFocus()
 }
 
-let teardownStudio: (() => Promise<void> | void) | null = null;
-let embeddedResizeFrame = 0;
-let facadeBound = false;
-let disposed = false;
+let embeddedResizeFrame = 0
+let facadeBound = false
+let disposed = false
+
+/** 卸载顺序：上一次 studio 的异步 teardown（flush 未保存改动 + 释放渲染器）可能与下一次进入并发。
+ * 控制器统一串行链与 epoch，下一次 mount 先等链尾，避免旧实例的 resetStudioFacade 清掉新实例 facade。 */
+const bootController = createBootController({
+  name: 'studio-view',
+  canRun: () => !disposed,
+  boot: async (ctx) => {
+    // 界面顶栏已经挂上，但 3D 那半边还没影子：遮罩文案从这里开始接管，直到 boot 自己走完四段并把遮罩撤掉。
+    studioStartupPhase('正在准备户型模型…')
+    if (!ctx.isCurrent()) return
+    floorplanStore.bindFacade()
+    facadeBound = true
+    const [stageStartupModule, studio] = await Promise.all([
+      import('@/studio/authoring/stage-startup'),
+      import('@/studio/authoring/lifecycle'),
+    ])
+    if (!ctx.isCurrent()) return
+    // 只在进入舞台/户型页后触发场景预读与舞台模块 import，普通路由不再在模块求值期发请求。
+    stageStartupModule.ensureStageStartup()
+    studio.bootStudio()
+    ctx.registerTeardown(studio.teardownStudio)
+  },
+  onError: (error) => {
+    studioStartupFail(error instanceof Error ? error.message : undefined)
+  },
+})
 
 onBeforeRouteLeave(async () => {
   // SPA 内返回不会触发 beforeunload；dirty 时先让用户确认，避免 teardown 的异步 flush 失败后只留一条日志、编辑静默丢失。
-  if (!floorplanStore.dirty) return true;
+  if (!floorplanStore.dirty) return true
   return await chrome.confirm(
-    "户型还有未保存的修改。选择「继续编辑」可返回保存；选择「放弃修改并离开」将丢失本次修改。",
-    "离开户型绘制？",
-    { confirmText: "放弃修改并离开", cancelText: "继续编辑", type: "danger" },
-  );
-});
+    '户型还有未保存的修改。选择「继续编辑」可返回保存；选择「放弃修改并离开」将丢失本次修改。',
+    '离开户型绘制？',
+    { confirmText: '放弃修改并离开', cancelText: '继续编辑', type: 'danger' },
+  )
+})
 
 function goBack() {
-  router.push("/studio/editor").catch(() => {
-    router.push("/settings").catch(() => undefined);
-  });
+  router.push('/studio/editor').catch(() => {
+    router.push('/settings').catch(() => undefined)
+  })
 }
 
 function jumpStep(step: string) {
   // 第 6 步不是「跳到导出面板」，而是先让用户选出路（2D 导图 / 3D 交互）。上游把这一步做成 `apply-floorplan-dialog`；这里保持同一语义，弹窗由本文件绑定。
-  if (step === "export") {
-    openApplyFloorplanDialog();
-    return;
+  if (step === 'export') {
+    openApplyFloorplanDialog()
+    return
   }
-  floorplanStore.command({ type: "setWorkflowStep", step });
+  floorplanStore.command({ type: 'setWorkflowStep', step })
 }
 
 /** 打开「应用户型」弹窗。 */
 function openApplyFloorplanDialog() {
-  const dialog = document.getElementById("apply-floorplan-dialog") as HTMLDialogElement | null;
-  if (!dialog) return;
-  if (typeof dialog.showModal === "function") dialog.showModal();
-  else dialog.open = true;
+  const dialog = document.getElementById('apply-floorplan-dialog') as HTMLDialogElement | null
+  if (!dialog) return
+  if (typeof dialog.showModal === 'function') dialog.showModal()
+  else dialog.open = true
 }
 
 function bindApplyFloorplanDialog() {
-  const dialog = document.getElementById("apply-floorplan-dialog") as HTMLDialogElement | null;
-  if (!dialog || dialog.dataset.applyFloorplanBound === "1") return;
-  dialog.dataset.applyFloorplanBound = "1";
-  dialog.querySelector("#apply-floorplan-export")?.addEventListener("click", () => {
-    dialog.close();
-    document.getElementById("open-export")?.click();
-  });
-  dialog.querySelector("#apply-floorplan-interaction")?.addEventListener("click", () => {
-    dialog.close();
-    router.push("/studio/editor").catch(() => undefined);
-  });
+  const dialog = document.getElementById('apply-floorplan-dialog') as HTMLDialogElement | null
+  if (!dialog || dialog.dataset.applyFloorplanBound === '1') return
+  dialog.dataset.applyFloorplanBound = '1'
+  dialog.querySelector('#apply-floorplan-export')?.addEventListener('click', () => {
+    dialog.close()
+    document.getElementById('open-export')?.click()
+  })
+  dialog.querySelector('#apply-floorplan-interaction')?.addEventListener('click', () => {
+    dialog.close()
+    router.push('/studio/editor').catch(() => undefined)
+  })
 }
 
 /** 地面分区检查器：按 facade 选区显隐。标记必须常驻（boot 按固定 id 绑定元素），所以这里只切 `hidden` 与文案，不创建/销毁节点 —— 否则 boot 再渲染时拿不到元素。 */
 function syncFloorRegionInspector(selection: { label: string; regionCount: number; canSplit: boolean } | null) {
-  const section = document.getElementById("floor-region-inspector");
-  if (!section) return;
-  section.hidden = !selection;
-  if (!selection) return;
-  const title = document.getElementById("floor-region-title");
-  if (title) title.textContent = selection.label;
-  const hint = section.querySelector<HTMLElement>("[data-floor-region-instruction]");
+  const section = document.getElementById('floor-region-inspector')
+  if (!section) return
+  section.hidden = !selection
+  if (!selection) return
+  const title = document.getElementById('floor-region-title')
+  if (title) title.textContent = selection.label
+  const hint = section.querySelector<HTMLElement>('[data-floor-region-instruction]')
   if (hint) {
-    hint.textContent = "点「画分割线」后在平面上依次点起点与终点；分割线需留在本区域内。";
+    hint.textContent = '点「画分割线」后在平面上依次点起点与终点；分割线需留在本区域内。'
   }
-  const actions = section.querySelector<HTMLElement>("[data-floor-region-actions]");
-  if (actions) actions.hidden = !selection.canSplit;
+  const actions = section.querySelector<HTMLElement>('[data-floor-region-actions]')
+  if (actions) actions.hidden = !selection.canSplit
 }
 
 /** 「画分割线」：只把工具状态切到切分模式，真正的两个点由画布点击收集。 */
 function startFloorRegionSplit() {
   if (!beginFloorRegionSplit()) {
-    shellNotify("请先在平面上点选一块地面（地面分区工具）。", "warning");
+    shellNotify('请先在平面上点选一块地面（地面分区工具）。', 'warning')
   }
 }
 /** 「取消画线」：放弃当前分割线的第一个点，回到选铺面状态。与 Esc 等价，但必须有一个可点的按钮：触屏设备没有 Esc。 */
 function cancelFloorRegionSplit() {
-  cancelFloorRegionSplitAction();
+  cancelFloorRegionSplitAction()
 }
 
 /** 「平面聚焦」把右栏压成 0 宽（见 chrome.css），而「3D为主」要把 3D 面板搬进那一列：引擎在切换前发这个事件，这里退出聚焦，避免 3D 画布量成 0×0、连切换条都一起隐身。必须走 store（根类由 `floorplanStore.planFocus` 算出），只改 class 会被下一次渲染覆盖回去。 */
 function leavePlanFocusForWorkspace() {
-  floorplanStore.leavePlanFocus();
+  floorplanStore.leavePlanFocus()
 }
 
 // 地面分区选区变化 → 检查器显隐（facade 是唯一来源；这里不缓存副本，避免两处状态打架）。
 watch(
   () => floorplanStore.floorRegion,
   (next) => syncFloorRegionInspector(next),
-  { flush: "post" },
-);
+  { flush: 'post' },
+)
 
 onMounted(async () => {
   // 第一帧就按上次的面板比例排布（同步执行，早于浏览器绘制与下面的 await）：否则场景 settings 到达前壳层按 CSS 兜底排，随后再跳到真实宽度。
-  applyStudioPanelRatios(studioShellEl.value, detailsPanelEl.value);
+  applyStudioPanelRatios(studioShellEl.value, detailsPanelEl.value)
   // 引擎侧的工作区切换会发这个事件：先挂监听，别等 boot 完成才收得到。
-  window.addEventListener(LEAVE_PLAN_FOCUS_EVENT, leavePlanFocusForWorkspace);
-  // 界面顶栏已经挂上，但 3D 那半边还没影子：遮罩文案从这里开始接管，直到 boot 自己走完「准备模型 → 读取户型 → 构建户型 → 准备预览」四段并把遮罩撤掉。动态 import 的失败不归 boot 管（boot 还没跑），所以单独接在 try 里交给遮罩。
-  try {
-    studioStartupPhase("正在准备户型模型…");
-    // 上一次 studio 的异步回收必须先结束：它会 resetStudioFacade 并释放全局监听，与新实例的 bindFacade/bootStudio 交错时会把新实例的 facade 清掉。
-    await pendingStudioTeardown;
-    if (disposed) return;
-    floorplanStore.bindFacade();
-    facadeBound = true;
-    const studio = await import("@/studio/authoring/lifecycle");
-    if (disposed) return;
-    studio.bootStudio();
-    teardownStudio = studio.teardownStudio;
-  } catch (error) {
-    studioStartupFail(error instanceof Error ? error.message : undefined);
-    return;
-  }
+  window.addEventListener(LEAVE_PLAN_FOCUS_EVENT, leavePlanFocusForWorkspace)
+  // 上一次 studio 的异步回收必须先结束：它会 resetStudioFacade 并释放全局监听，与新实例的 bindFacade/bootStudio 交错时会把新实例的 facade 清掉。
+  const booted = await bootController.mount()
+  if (!booted || disposed) return
   floorplanStore.command({
-    type: "setLibraryCollapsed",
+    type: 'setLibraryCollapsed',
     collapsed: floorplanStore.libraryCollapsed,
-  });
-  floorplanStore.command({ type: "setPlanFocus", focus: floorplanStore.planFocus });
-  syncFloorRegionInspector(floorplanStore.floorRegion);
-  bindApplyFloorplanDialog();
+  })
+  floorplanStore.command({ type: 'setPlanFocus', focus: floorplanStore.planFocus })
+  syncFloorRegionInspector(floorplanStore.floorRegion)
+  bindApplyFloorplanDialog()
   // 嵌入舞台：壳层裁成全屏后再催一次 resize，避免首帧按错误视口框相机
   if (!showCreatorChrome.value) {
     embeddedResizeFrame = requestAnimationFrame(() => {
-      embeddedResizeFrame = 0;
-      window.dispatchEvent(new Event("resize"));
-    });
+      embeddedResizeFrame = 0
+      window.dispatchEvent(new Event('resize'))
+    })
   }
-});
+})
 
 onBeforeUnmount(() => {
-  disposed = true;
-  window.removeEventListener(LEAVE_PLAN_FOCUS_EVENT, leavePlanFocusForWorkspace);
-  if (embeddedResizeFrame) cancelAnimationFrame(embeddedResizeFrame);
-  embeddedResizeFrame = 0;
+  disposed = true
+  window.removeEventListener(LEAVE_PLAN_FOCUS_EVENT, leavePlanFocusForWorkspace)
+  if (embeddedResizeFrame) cancelAnimationFrame(embeddedResizeFrame)
+  embeddedResizeFrame = 0
   if (facadeBound) {
-    facadeBound = false;
-    floorplanStore.unbindFacade();
+    facadeBound = false
+    floorplanStore.unbindFacade()
   }
-  const dispose = teardownStudio;
-  teardownStudio = null;
-  // onBeforeUnmount 是同步的：异步回收交给模块级串行链，失败只记日志；下一次挂载前会等它。
-  void scheduleStudioTeardown(dispose);
-});
+  // onBeforeUnmount 是同步的：异步回收交给控制器共享串行链，失败只记日志；下一次挂载前会等它。
+  void bootController.unmount()
+})
 </script>
 
 <template>

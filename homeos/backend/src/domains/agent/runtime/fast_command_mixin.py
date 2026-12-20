@@ -1,6 +1,8 @@
 """智能管家快捷指令：工具调用、缓存命令、记忆与快速控制路径。"""
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from .service_shared import (
     CONTROL_TOOL_NAMES,
     TOOL_TIMEOUT_SECONDS,
@@ -19,8 +21,41 @@ from .service_shared import (
     parse_memory_command,
 )
 
+if TYPE_CHECKING:
 
-class AgentFastCommandMixin:
+    class _AgentFastCommandHost:
+        """宿主（AgentService）在兄弟混入类上提供的属性/方法；运行期由组合类提供。"""
+
+        _L: Any = None
+        _audit_control: Any = None
+        _budget: Any = None
+        _budget_owner: Any = None
+        _cmd_cache: Any = None
+        _describe_fast_action: Any = None
+        _empty_system_reply: Any = None
+        _evidence_for: Any = None
+        _fast_path: Any = None
+        _lang_code: Any = None
+        _learning: Any = None
+        _match_query_fast_path: Any = None
+        _media: Any = None
+        _media_choices: Any = None
+        _memory: Any = None
+        _negative: Any = None
+        _observe_habit: Any = None
+        _record_tool_result: Any = None
+        _remember_targets: Any = None
+        _sessions: Any = None
+        _short_term: Any = None
+        _stage_batch: Any = None
+        _t: Any = None
+        _tools: Any = None
+
+else:
+    _AgentFastCommandHost = object
+
+
+class AgentFastCommandMixin(_AgentFastCommandHost):
     async def _call_tool(
         self,
         ctx: _ChatRunContext,
@@ -244,9 +279,10 @@ class AgentFastCommandMixin:
             if self._memory is not None:
                 self._memory.clear(self._memory_scope(ctx))
             if ctx.session_id:
-                self._sessions.clear(ctx.session_id)
+                await self._sessions.clear_async(ctx.session_id)
                 # 短时记忆一并清空，避免遗留的反问语境在「忘掉一切」后继续生效
-                self._short_term.clear(ctx.session_id)
+                if self._short_term is not None:
+                    await self._short_term.clear_async(ctx.session_id)
             return self._empty_system_reply(agent_text("memory_cleared", self._lang_code()))
         # 纠正：删除最近一条缓存，用其原话作为新指令继续走后续流程
         last = self._cmd_cache.correct_last(ctx.actor.user_id if ctx.actor else None)
@@ -301,10 +337,10 @@ class AgentFastCommandMixin:
             cached.hit_count,
         )
         # 独立完整的指令已执行完毕，重置短时记忆，杜绝跨意图污染
-        if ctx.session_id:
-            self._short_term.clear(ctx.session_id)
+        if ctx.session_id and self._short_term is not None:
+            await self._short_term.clear_async(ctx.session_id)
             ctx.state["short_term_reset"] = True
-        self._remember_targets(ctx, cached.tool_name, cached.tool_args, tool_result)
+        await self._remember_targets(ctx, cached.tool_name, cached.tool_args, tool_result)
         return AgentChatResponse(
             reply="",
             speak=False,
@@ -392,7 +428,7 @@ class AgentFastCommandMixin:
         if ctx.control_blocked:
             return None
         hints = (
-            self._short_term.get_last_targets(ctx.session_id)
+            await self._short_term.get_last_targets_async(ctx.session_id)
             if ctx.session_id and self._short_term is not None
             else None
         )
@@ -415,7 +451,7 @@ class AgentFastCommandMixin:
         # 整房间 / 全屋批量控制：先确认，避免「关灯」误关整屋
         if fast["kind"] == "room":
             summary = self._describe_fast_action(fast)
-            return self._stage_batch(ctx, [(tool_name, tool_args)], summary)
+            return await self._stage_batch(ctx, [(tool_name, tool_args)], summary)
         tool_result = await self._call_tool(ctx, tool_name, tool_args)
         ctx.tool_ms = now_ms() - s0
         # 点歌多版本：不能只回一个空成功/失败 —— 用户看不到候选就没法说「第二个」。候选已由 `_call_tool` 存进候选槽，这里把名字念出来。
@@ -468,10 +504,10 @@ class AgentFastCommandMixin:
                 verified_evidence=evidence.verified,
             )
             # 快路径是独立完整的指令执行，成功后重置短时记忆，杜绝跨意图污染
-            if ctx.session_id:
-                self._short_term.clear(ctx.session_id)
+            if ctx.session_id and self._short_term is not None:
+                await self._short_term.clear_async(ctx.session_id)
                 ctx.state["short_term_reset"] = True
-            self._remember_targets(ctx, tool_name, tool_args, tool_result)
+            await self._remember_targets(ctx, tool_name, tool_args, tool_result)
         return AgentChatResponse(
             reply="",
             speak=False,

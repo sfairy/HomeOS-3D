@@ -180,6 +180,9 @@ class Order(Base):
     license_email_sent_at: Mapped[datetime | None] = mapped_column(DateTime)
     license_email_error: Mapped[str] = mapped_column(String(255), default="", server_default=text("''"))
     license_email_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    #: 发货邮件发送中抢占标记（时间 + 令牌）：并发发送只允许一个请求通过 CAS，超时后可回收。
+    license_email_claimed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    license_email_claim_token: Mapped[str | None] = mapped_column(String(64))
     fulfillment_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime)

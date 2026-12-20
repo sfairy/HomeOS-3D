@@ -33,6 +33,7 @@
       :entity-id="chrome.activeMediaEntityId"
       @close="chrome.closeMediaPlayer()"
     />
+    <ClientPowerReporter v-if="shouldReportClientPower" />
     <div v-if="isAppChromeToastHost" class="app-chrome-toast-host" aria-live="off">
       <VNotification />
     </div>
@@ -47,7 +48,7 @@ import { useAuthStore } from './domain/auth/store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useAppTheme } from '@/kernel/ui/use-app-theme'
 import { logger } from '@/kernel/core/logger'
-import { useClientPowerReporter } from '@/features/energy/use-client-power-reporter'
+import { getLicenseActivated } from '@/domain/license/license'
 import { useDisplayLightBackdropState } from '@/features/dashboard/shell/display-light-backdrop'
 import ErrorBoundary from '@/kernel/ui/ErrorBoundary.vue'
 import VConfirmModal from '@/kernel/ui/primitives/VConfirmModal.vue'
@@ -67,16 +68,23 @@ import type { PageAssets } from '@/studio/index'
 
 const LicenseRecoveryView = defineAsyncComponent(() => import('@/features/auth/views/LicenseRecoveryView.vue'))
 const MediaPlayerModal = defineAsyncComponent(() => import('@/features/media/PlayerModal.vue'))
+const ClientPowerReporter = defineAsyncComponent(() => import('@/features/energy/client-power-reporter'))
 
 // 初始化应用主题（监听并应用用户偏好的亮/暗主题）
 useAppTheme()
-// 启动客户端能耗数据上报器（用于在服务端汇总展示各终端功耗）
-useClientPowerReporter()
 const authStore = useAuthStore()
 const layoutStore = useLayoutStore()
 const chrome = useChromeStore()
 const route = useRoute()
 const router = useRouter()
+/** 客户端能耗上报只在已认证、已授权且不在登录/激活页时按需加载；离开或登出自动卸载并停止定时器。 */
+const shouldReportClientPower = computed(
+  () =>
+    authStore.isAuthenticated &&
+    getLicenseActivated() === true &&
+    route.name !== 'activation' &&
+    route.name !== 'login',
+)
 
 /** 独立整屏展示页路由名集合：只有这些页面（无主布局壳）把开关灯背景图铺满整个视口。 */
 const DISPLAY_BACKDROP_ROUTES = new Set(['display', 'homeos'])

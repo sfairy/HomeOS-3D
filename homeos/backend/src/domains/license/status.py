@@ -4,7 +4,7 @@ from __future__ import annotations
 import time
 from collections.abc import Collection
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
 
@@ -31,8 +31,40 @@ from .lifecycle import (
 from ...platform.core.db.models import LicenseState
 from ...platform.core.license_contract import TERMINAL_STATES
 
+if TYPE_CHECKING:
 
-class LicenseStatusMixin:
+    class _LicenseStatusHost:
+        """宿主（LicenseService）提供的属性/方法；运行期由组合类提供。"""
+
+        _allow_cache: Any = None
+        _allow_cache_ttl_seconds: Any = None
+        _error_code: Any = None
+        _failures: Any = None
+        _full_activation_code: Any = None
+        _heartbeat_lock: Any = None
+        _identity_snapshot: Any = None
+        _instance_id: Any = None
+        _lease_features_and_products: Any = None
+        _mask_email: Any = None
+        _next_attempt: Any = None
+        _public_key_fingerprint: Any = None
+        _public_key_fingerprint_full: Any = None
+        _record_failure: Any = None
+        _record_local_success: Any = None
+        _resolve_effective_license_status: Any = None
+        _resolve_signed_lease_dict: Any = None
+        _run_local: Any = None
+        _startup_validation_pending: Any = None
+        _state: Any = None
+        database: Any = None
+        settings: Any = None
+        verifier: Any = None
+
+else:
+    _LicenseStatusHost = object
+
+
+class LicenseStatusMixin(_LicenseStatusHost):
     def _build_license_status_body(
         self,
         state: LicenseState,

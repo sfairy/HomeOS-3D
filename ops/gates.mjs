@@ -55,6 +55,8 @@ const GATE_GROUPS = {
     { name: 'check:ledgers', ...bun('run', 'check:ledgers') },
     // 后端领域环检测：环会让导入顺序敏感，类型检查看不见；已知环登记理由，新增直接失败
     { name: 'check:import-cycles', ...bun('run', 'check:import-cycles') },
+    // 事件循环同步 IO 门禁：async def 内不得直接查库/读文件/同步 HTTP（含同文件同步助手传递调用）
+    { name: 'check:backend-async-io', ...bun('run', 'check:backend-async-io') },
     // 已迁 EditorResources 的模块不得退回 document/window 注册 —— 跨路由存活泄漏 typecheck 看不见
     { name: 'check:lifecycle-listeners', ...bun('run', 'check:lifecycle-listeners') },
     // Vue PascalCase 未解析标签只打运行期 warning —— 组件改名漏改模板时 typecheck/lint 全绿
@@ -63,6 +65,10 @@ const GATE_GROUPS = {
     { name: 'check:decoration-library', ...bun('run', 'check:decoration-library') },
     // artifact-versions.json 生成物必须一致 —— 改一处写进用户数据的数字不会有人发现
     { name: 'check:artifact-versions', ...bun('run', 'check:artifact-versions') },
+    // embed 规则跨端真源 + TS/Python fixture 行为一致（静态资源扩展名/兜底重定向）
+    { name: 'check:embed-rules', ...bun('run', 'check:embed-rules') },
+    // HTTP 错误文案/正则双端真源生成物校验
+    { name: 'check:http-messages', ...bun('run', 'check:http-messages') },
     // feature_codes.json 生成物必须一致 —— Python 内嵌目录 / 前端展示表漂移会让授权展示与后端判定对不上
     { name: 'check:feature-codes', ...bun('run', 'check:feature-codes') },
     // go2rtc 地址前后端共享样例：预校验与后端白名单接受/拒绝集合不能分叉
@@ -73,10 +79,16 @@ const GATE_GROUPS = {
     { name: 'check:legacy-scope', ...bun('run', 'check:legacy-scope') },
     // boot/teardown.ts 显式回收的顺序与幂等
     { name: 'check:editor-teardown', ...bun('run', 'check:editor-teardown') },
+    // Studio/Editor/Display 共享引导控制器：epoch / 并发挂载 / 失败回收 / 串行 teardown 链
+    { name: 'check:boot-controller', ...bun('run', 'check:boot-controller') },
     // 派生 Worker 增量协议：投影裁剪 / 新增删除修改 / 失步 / deferSecondary
     { name: 'check:entity-derived', ...bun('run', 'check:entity-derived') },
     // WS delta 属性合并：纯状态复用引用 / 属性单遍拷贝 / 时间戳语义
     { name: 'check:entity-state-merge', ...bun('run', 'check:entity-state-merge') },
+    // keep-alive 停用与标签页隐藏双暂停源互不覆盖
+    { name: 'check:pausable-listener', ...bun('run', 'check:pausable-listener') },
+    // JSON 叶子 diff：容器结构化等价比 JSON.stringify 快路，对拍旧实现
+    { name: 'check:count-json-leaf-diff', ...bun('run', 'check:count-json-leaf-diff') },
     // 面板图片缓存：淘汰/移除/停止释放 src，effect loadedSources 有界
     { name: 'check:panel-image-cache', ...bun('run', 'check:panel-image-cache') },
     // 性能生命周期：可见性定时器 / 共享时钟 / client-log 防抖落盘 / 舞台 dispose 握手 / WebGL 释放
@@ -299,17 +311,23 @@ const TAG_GROUPS = {
     'check:studio-deps',
     'check:ledgers',
     'check:import-cycles',
+    'check:backend-async-io',
     'check:lifecycle-listeners',
     'check:component-tags',
     'check:decoration-library',
     'check:artifact-versions',
+    'check:embed-rules',
+    'check:http-messages',
     'check:feature-codes',
     'check:go2rtc-validation',
     'check:editor-resources',
     'check:legacy-scope',
     'check:editor-teardown',
+    'check:boot-controller',
     'check:entity-derived',
     'check:entity-state-merge',
+    'check:pausable-listener',
+    'check:count-json-leaf-diff',
     'check:panel-image-cache',
     'check:perf-lifecycle',
     'check:perf-audit',

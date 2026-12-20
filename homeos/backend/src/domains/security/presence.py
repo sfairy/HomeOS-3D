@@ -538,13 +538,16 @@ class PresenceService:
     def _mark_dirty(self) -> None:
         self._dirty = True
 
-    async def _load_persisted_state(self) -> None:
+    def _load_persisted_state_sync(self) -> Any:
         try:
             with self._session_factory() as session:
-                data = load_runtime_kv(session, PRESENCE_CONFIG_ID)
+                return load_runtime_kv(session, PRESENCE_CONFIG_ID)
         except Exception as exc:
             logger.warning("加载在家判定持久化状态失败，从空状态开始: %s", exc)
-            data = None
+            return None
+
+    async def _load_persisted_state(self) -> None:
+        data = await asyncio.to_thread(self._load_persisted_state_sync)
         if not isinstance(data, dict):
             return
         self._entity_states = {}

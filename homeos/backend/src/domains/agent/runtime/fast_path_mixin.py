@@ -1,6 +1,8 @@
 """智能管家快速路径辅助：意图门、诊断观察、批量执行与审计。"""
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from .service_shared import (
     _EXPLICIT_NOW,
     CANDIDATE_SCHEDULED_CONTROL,
@@ -38,8 +40,29 @@ from .service_shared import (
     truncate_tool_result,
 )
 
+if TYPE_CHECKING:
 
-class AgentFastPathMixin:
+    class _AgentFastPathHost:
+        """宿主（AgentService）在兄弟混入类上提供的属性/方法；运行期由组合类提供。"""
+
+        _L: Any = None
+        _agent_config: Any = None
+        _audit_log: Any = None
+        _batch_ops: Any = None
+        _call_tool: Any = None
+        _diagnostics: Any = None
+        _empty_system_reply: Any = None
+        _env_context: Any = None
+        _habits: Any = None
+        _llm: Any = None
+        _short_term: Any = None
+        _tools: Any = None
+
+else:
+    _AgentFastPathHost = object
+
+
+class AgentFastPathMixin(_AgentFastPathHost):
     def _batch_key(self, ctx: _ChatRunContext) -> str:
         """批量确认 / 撤销的隔离 key：优先会话，其次登录用户。"""
         if ctx.session_id:
@@ -116,13 +139,13 @@ class AgentFastPathMixin:
         """批量操作：撤销口令 / 上一轮待确认计划的确认与取消。"""
         key = self._batch_key(ctx)
         if BatchOperationService.is_undo(ctx.user_message):
-            self._batch_ops.clear_pending(key)
-            record = self._batch_ops.pop_undo(key)
+            await self._batch_ops.clear_pending_async(key)
+            record = await self._batch_ops.pop_undo_async(key)
             if record is None:
                 return self._empty_system_reply(self._t("没有可撤销的批量操作。", "There is no batch action to undo."))
             return await self._restore_undo(ctx, record.snapshot, record.summary)
 
-        pending = self._batch_ops.pop_pending(key)
+        pending = await self._batch_ops.pop_pending_async(key)
         if pending is None:
             return None
         if BatchOperationService.is_cancel(ctx.user_message):
@@ -168,11 +191,11 @@ class AgentFastPathMixin:
             return f"场景 {fast.get('sceneName')}"
         return "控制多台设备"
 
-    def _stage_batch(
+    async def _stage_batch(
         self, ctx: _ChatRunContext, calls: list[tuple[str, dict[str, Any]]], summary: str
     ) -> AgentChatResponse:
         """暂存批量计划并返回确认提示。"""
-        self._batch_ops.stage(self._batch_key(ctx), calls, summary)
+        await self._batch_ops.stage_async(self._batch_key(ctx), calls, summary)
         total_ms = now_ms() - ctx.start_ms
         return AgentChatResponse(
             reply=self._batch_confirm_prompt(summary),
@@ -233,14 +256,14 @@ class AgentFastPathMixin:
             all_ok = all_ok and outcome.applied
             any_blocked = any_blocked or outcome.blocked
             if outcome.applied:
-                self._remember_targets(ctx, tool_name, tool_args, tool_result)
+                await self._remember_targets(ctx, tool_name, tool_args, tool_result)
         ctx.tool_ms += now_ms() - s0
         # 去重：同一实体只保留第一次（最早）的执行前状态
         deduped: dict[str, dict[str, Any]] = {}
         for item in snapshot:
             if isinstance(item, dict) and item.get("entity_id"):
                 deduped.setdefault(str(item["entity_id"]), item)
-        self._batch_ops.remember_undo(key, list(deduped.values()), summary)
+        await self._batch_ops.remember_undo_async(key, list(deduped.values()), summary)
         total_ms = now_ms() - ctx.start_ms
         outcome = "success" if all_ok else ("blocked" if any_blocked else "failed")
         logger.info(
@@ -349,7 +372,7 @@ class AgentFastPathMixin:
             blocked=is_blocked(payload),
         )
 
-    def _remember_targets(
+    async def _remember_targets(
         self,
         ctx: _ChatRunContext,
         tool_name: str,
@@ -368,7 +391,7 @@ class AgentFastPathMixin:
                 if isinstance(item, dict) and item.get("entity_id"):
                     ids.append(str(item["entity_id"]))
         if ids or tool_name in CONTROL_TOOL_NAMES:
-            self._short_term.remember_targets(ctx.session_id, ids)
+            await self._short_term.remember_targets_async(ctx.session_id, ids)
 
     async def _observe_habit(self, ctx: _ChatRunContext, name: str, args: dict[str, Any]) -> None:
         """把一次成功的单设备控制记进习惯候选（同一设备 + 动作 + 小时反复出现）。

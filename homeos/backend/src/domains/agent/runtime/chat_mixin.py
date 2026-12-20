@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from typing import TYPE_CHECKING
 
 from .service_shared import (
     TOOL_RESULT_PREVIEW_CHARS,
@@ -35,7 +36,82 @@ from .service_shared import (
 )
 
 
-class AgentChatMixin:
+def _should_end_voice(
+    patterns: tuple[re.Pattern[str], ...],
+    user_message: str,
+    options: AgentChatOptions | None,
+    *,
+    match_patterns: bool,
+) -> bool:
+    if options is None or not isinstance(options.voice_context, dict):
+        return False
+    capabilities = options.voice_context.get("capabilities")
+    if not isinstance(capabilities, list) or "end_conversation" not in capabilities:
+        return False
+    text = (user_message or "").strip().strip("，,、。！!？? ")
+    if match_patterns:
+        return any(pattern.match(text) for pattern in patterns)
+    return text == "晚安"
+
+
+def _build_voice_end_response(options: AgentChatOptions) -> AgentChatResponse:
+    voice = options.voice_context if isinstance(options.voice_context, dict) else {}
+    return AgentChatResponse(
+        reply="",
+        speak=False,
+        outcome="answer",
+        provider="system",
+        terminal_actions=[
+            {
+                "actionId": str(uuid4()),
+                "type": "end_conversation",
+                "speakerId": str(voice.get("speakerId") or ""),
+                "conversationId": str(voice.get("conversationId") or ""),
+                "turnId": str(voice.get("turnId") or ""),
+                "parameters": {"acknowledgement": "earcon"},
+            }
+        ],
+        timing={"llmMs": 0, "toolMs": 0, "totalMs": 0},
+        usage={"promptTokens": 0, "completionTokens": 0, "cachedTokens": 0, "estimatedCostCNY": 0},
+    )
+
+
+def _append_voice_end_action(result: AgentChatResponse, options: AgentChatOptions) -> None:
+    voice = options.voice_context if isinstance(options.voice_context, dict) else {}
+    result.terminal_actions = [
+        *result.terminal_actions,
+        {
+            "actionId": str(uuid4()),
+            "type": "end_conversation",
+            "speakerId": str(voice.get("speakerId") or ""),
+            "conversationId": str(voice.get("conversationId") or ""),
+            "turnId": str(voice.get("turnId") or ""),
+            "parameters": {"acknowledgement": "earcon"},
+        },
+    ]
+
+
+if TYPE_CHECKING:
+
+    class _AgentChatHost:
+        """宿主（AgentService）在兄弟混入类上提供的属性/方法；运行期由组合类提供。"""
+
+        _apply_intent_gate: Any = None
+        _finalize_llm_reply: Any = None
+        _handle_memory_command: Any = None
+        _run_llm_tool_loop: Any = None
+        _serve_batch_flow: Any = None
+        _serve_budget_guard: Any = None
+        _serve_cached_command: Any = None
+        _serve_control_fast_path: Any = None
+        _serve_media_choice: Any = None
+        _serve_query_fast_path: Any = None
+
+else:
+    _AgentChatHost = object
+
+
+class AgentChatMixin(_AgentChatHost):
     def __init__(
         self,
         llm: LlmProvider,
@@ -160,7 +236,7 @@ class AgentChatMixin:
         owner = (actor.user_id if actor else None) or (actor.username if actor else None) or "anon"
         return f"{owner}:{raw}"
 
-    def clear_conversation(self, session_id: str | None, actor: AgentActor | None) -> bool:
+    async def clear_conversation(self, session_id: str | None, actor: AgentActor | None) -> bool:
         """清空一段服务器端会话（前端「清空记录 / 删除对话」）。
 
         会话 key 与对话链路同一套身份隔离口径：先按登录身份作用域化，再清
@@ -170,9 +246,9 @@ class AgentChatMixin:
         scoped = self._scope_session_id(AgentChatOptions(actor=actor, session_id=session_id))
         if not scoped:
             return False
-        self._sessions.clear(scoped)
-        self._short_term.clear(scoped)
-        self._batch_ops.clear(f"session:{scoped}")
+        await self._sessions.clear_async(scoped)
+        await self._short_term.clear_async(scoped)
+        await self._batch_ops.clear_async(f"session:{scoped}")
         logger.info("已清空会话上下文: %s", scoped)
         return True
 
@@ -228,30 +304,30 @@ class AgentChatMixin:
                 voice_context=scoped_options.voice_context,
             )
         # 语音「自然结束」先于一切处理：它既不该进 LLM，也不该消耗一次工具调用。
-        ended = self._voice_end_reply(user_message, scoped_options, session_id)
+        ended = await self._voice_end_reply_async(user_message, scoped_options, session_id)
         if ended is not None:
             return ended
         # 连续对话：服务端会话优先；过期 / 空会话时回退前端 history
         effective_history = history
         if session_id:
-            stored = self._sessions.get(session_id)
+            stored = await self._sessions.get_async(session_id)
             if stored:
                 effective_history = [{"role": t.role, "content": t.content} for t in stored]
         # 短时记忆（90s / 2 轮）追加在末尾：保证上一轮管家的反问句紧邻当前输入
-        effective_history = self._merge_short_term_history(effective_history, session_id)
+        effective_history = await self._merge_short_term_history(effective_history, session_id)
         state = {"short_term_reset": False}
         result = await self._chat_internal(user_message, effective_history, scoped_options, state)
         self._attach_tts(result)
         # 「晚安」是「先执行睡眠场景，再收麦」：场景要照常跑（不能像「退下」那样提前返回），但这一轮不该留在会话里 —— 音箱已经结束对话了。
-        if self._attach_voice_end(result, user_message, scoped_options, session_id):
+        if await self._attach_voice_end_async(result, user_message, scoped_options, session_id):
             return result
         # 记录本轮上下文（清除记忆口令除外），供后续指令补全实体 / 意图
         if session_id and user_message.strip() != self._L.clear_memory:
             session_summary = self._build_session_summary(result)
-            self._sessions.push_turn(session_id, user_message, session_summary)
+            await self._sessions.push_turn_async(session_id, user_message, session_summary)
             # 短时记忆同样记录一轮；但确定性路径已重置上下文时跳过，避免把上一意图重新写回窗口
             if not state["short_term_reset"]:
-                self._short_term.append_turn(
+                await self._short_term.append_turn_async(
                     session_id,
                     user_message,
                     session_summary or self._build_short_term_summary(result),
@@ -269,7 +345,7 @@ class AgentChatMixin:
         options: AgentChatOptions | None,
         session_id: str | None,
     ) -> AgentChatResponse | None:
-        """语音通道的「自然结束对话」。
+        """语音通道的「自然结束对话」（同步兼容路径，供测试/同步调用方使用）。
 
         只在音箱显式声明 ``end_conversation`` 能力时生效（声明了才说明它在等这个动作）；
         web 端说「退下」仍然是一句普通的话，不能把会话历史清掉。
@@ -277,36 +353,28 @@ class AgentChatMixin:
         「晚安」也走这里：它既是结束口令，也顺带执行睡眠场景 —— 由 ``_chat_internal``
         处理场景，这里只负责收麦。
         """
-        if options is None or not isinstance(options.voice_context, dict):
+        if not _should_end_voice(self._VOICE_END_PATTERNS, user_message, options, match_patterns=True):
             return None
-        capabilities = options.voice_context.get("capabilities")
-        if not isinstance(capabilities, list) or "end_conversation" not in capabilities:
-            return None
-        text = (user_message or "").strip().strip("，,、。！!？? ")
-        if not any(pattern.match(text) for pattern in self._VOICE_END_PATTERNS):
-            return None
+        assert options is not None
         if session_id:
             self._sessions.clear(session_id)
             self._short_term.clear(session_id)
-        voice = options.voice_context
-        return AgentChatResponse(
-            reply="",
-            speak=False,
-            outcome="answer",
-            provider="system",
-            terminal_actions=[
-                {
-                    "actionId": str(uuid4()),
-                    "type": "end_conversation",
-                    "speakerId": str(voice.get("speakerId") or ""),
-                    "conversationId": str(voice.get("conversationId") or ""),
-                    "turnId": str(voice.get("turnId") or ""),
-                    "parameters": {"acknowledgement": "earcon"},
-                }
-            ],
-            timing={"llmMs": 0, "toolMs": 0, "totalMs": 0},
-            usage={"promptTokens": 0, "completionTokens": 0, "cachedTokens": 0, "estimatedCostCNY": 0},
-        )
+        return _build_voice_end_response(options)
+
+    async def _voice_end_reply_async(
+        self,
+        user_message: str,
+        options: AgentChatOptions | None,
+        session_id: str | None,
+    ) -> AgentChatResponse | None:
+        """语音「自然结束」异步主路径：会话清理走不阻塞事件循环的异步包装。"""
+        if not _should_end_voice(self._VOICE_END_PATTERNS, user_message, options, match_patterns=True):
+            return None
+        assert options is not None
+        if session_id:
+            await self._sessions.clear_async(session_id)
+            await self._short_term.clear_async(session_id)
+        return _build_voice_end_response(options)
 
     def _attach_voice_end(
         self,
@@ -315,39 +383,35 @@ class AgentChatMixin:
         options: AgentChatOptions | None,
         session_id: str | None,
     ) -> bool:
-        """「晚安」这类**需要先执行动作**的结束口令：给结果补上 ``end_conversation``。
-
-        与 :meth:`_voice_end_reply` 的分工：
-
-        - 「退下 / 结束对话」没有任何动作可做 → 直接在入口返回，省掉一次 LLM 调用；
-        - 「晚安」要先把睡眠场景跑一遍（快路径会命中场景），所以只能等 ``_chat_internal``
-          结束后再挂收麦动作 —— 否则用户说完晚安，灯没关、麦克风倒先关了。
-
-        返回 ``True`` 表示已经收麦（调用方不再把这一轮写进会话记忆）。
-        """
-        if options is None or not isinstance(options.voice_context, dict) or result is None:
+        """「晚安」这类**需要先执行动作**的结束口令（同步兼容路径）。"""
+        if result is None or not _should_end_voice(
+            self._VOICE_END_PATTERNS, user_message, options, match_patterns=False
+        ):
             return False
-        capabilities = options.voice_context.get("capabilities")
-        if not isinstance(capabilities, list) or "end_conversation" not in capabilities:
-            return False
-        text = (user_message or "").strip().strip("，,、。！!？? ")
-        if text != "晚安":
-            return False
-        voice = options.voice_context
-        result.terminal_actions = [
-            *result.terminal_actions,
-            {
-                "actionId": str(uuid4()),
-                "type": "end_conversation",
-                "speakerId": str(voice.get("speakerId") or ""),
-                "conversationId": str(voice.get("conversationId") or ""),
-                "turnId": str(voice.get("turnId") or ""),
-                "parameters": {"acknowledgement": "earcon"},
-            },
-        ]
+        assert options is not None
+        _append_voice_end_action(result, options)
         if session_id:
             self._sessions.clear(session_id)
             self._short_term.clear(session_id)
+        return True
+
+    async def _attach_voice_end_async(
+        self,
+        result: AgentChatResponse,
+        user_message: str,
+        options: AgentChatOptions | None,
+        session_id: str | None,
+    ) -> bool:
+        """「晚安」异步主路径：给结果补上 ``end_conversation`` 并异步清理会话。"""
+        if result is None or not _should_end_voice(
+            self._VOICE_END_PATTERNS, user_message, options, match_patterns=False
+        ):
+            return False
+        assert options is not None
+        _append_voice_end_action(result, options)
+        if session_id:
+            await self._sessions.clear_async(session_id)
+            await self._short_term.clear_async(session_id)
         return True
 
     def _attach_tts(self, result: AgentChatResponse) -> None:
@@ -367,7 +431,7 @@ class AgentChatMixin:
         if signed is not None:
             result.tts_url = signed.tts_url
 
-    def _merge_short_term_history(
+    async def _merge_short_term_history(
         self,
         history: list[dict[str, str]],
         session_id: str | None,
@@ -375,7 +439,10 @@ class AgentChatMixin:
         """合并「长会话历史」与「短时记忆」，避免最近两轮重复出现。"""
         if not session_id:
             return history
-        recent = [{"role": t.role, "content": t.content} for t in self._short_term.get_history(session_id)]
+        recent = [
+            {"role": t.role, "content": t.content}
+            for t in await self._short_term.get_history_async(session_id)
+        ]
         if not recent:
             return history
         # 短时记忆已是历史末尾连续后缀 → 无需重复追加

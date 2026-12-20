@@ -281,10 +281,51 @@ def _ha_runtime_hydration() -> None:
     report("实时连接状态补全")
 
 
+def _ha_area_registry_single_flight() -> None:
+    """区域注册表 single-flight：并发调用合并成一次抓取，TTL 缓存命中后不再访问 HA。"""
+
+    import asyncio
+
+    from _selftest_harness import check, ensure_repo_on_path, report
+
+    ensure_repo_on_path()
+
+    from homeos.backend.src.domains.ha.integration.homeos_facade import HomeOSFacadeMixin
+
+    class FakeFacade(HomeOSFacadeMixin):
+        def __init__(self) -> None:
+            # 宿主约定：锁在初始化期一次创建，不在协程里惰性补建。
+            self._area_registry_lock = asyncio.Lock()
+            self._area_registry_cache = None
+            self._area_registry_last_ok = None
+            self._area_registry_error = None
+            self.calls = 0
+
+        async def _facade_client(self) -> FakeFacade:
+            return self
+
+        async def fetch_registries(self) -> tuple[list[dict], list[dict], list[dict]]:
+            self.calls += 1
+            await asyncio.sleep(0)
+            return [], [], [{"area_id": "living", "name": "客厅"}]
+
+    async def run() -> None:
+        facade = FakeFacade()
+        results = await asyncio.gather(*(facade.fetch_area_registry() for _ in range(5)))
+        check("并发 5 次只触发一次 fetch_registries", facade.calls == 1, str(facade.calls))
+        check("并发调用共享同一份区域结果", all(item == [{"area_id": "living", "name": "客厅"}] for item in results))
+        cached = await facade.fetch_area_registry()
+        check("缓存命中不再触发 fetch_registries", facade.calls == 1 and cached == results[0], str(facade.calls))
+
+    asyncio.run(run())
+    report("区域注册表并发去重")
+
+
 def main() -> int:
     _ha_discovery()
     _ha_live_merge()
     _ha_runtime_hydration()
+    _ha_area_registry_single_flight()
     report("Home Assistant")
     return 0
 

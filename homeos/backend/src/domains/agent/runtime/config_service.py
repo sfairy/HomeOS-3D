@@ -13,6 +13,7 @@ from sqlalchemy import select
 from ...app_config.constants import CONFIG_MASK_PLACEHOLDER
 from ...app_config.mask import is_masked_value
 from ....config import environment_is_production_from
+from ....platform.core.db.exec import run_db
 from ....platform.core.db.json_field import read_json_object
 from ....platform.core.db.models import ProjectConfig
 from ....platform.core.runtime.config_events import subscribe as subscribe_config_updates
@@ -197,7 +198,7 @@ class AgentConfigService:
         if self._cached_config is not None:
             return self._cached_config
 
-        db = self._read_from_db()
+        db = await run_db(self._read_from_db)
         if db is not None and db.api_key and not self._is_unconfigured_key(db.api_key):
             logger.debug("使用数据库配置:提供商=%s,模型=%s", db.provider, db.model)
             self._cached_config = db
@@ -251,7 +252,7 @@ class AgentConfigService:
     # MCP 网关
     async def get_mcp_gateway_secret(self) -> str:
         """读取 MCP 网关专用密钥（明文，仅服务端校验用）。"""
-        agent = self._read_agent_config()
+        agent = await self._read_agent_config_async()
         if not agent:
             return ""
         secret = agent.get("mcpGatewaySecret")
@@ -261,7 +262,7 @@ class AgentConfigService:
 
     async def get_mcp_actor_user_id(self) -> str:
         """MCP 网关绑定的 HomeOS 用户 ID（控制类工具走该用户 ACL）。"""
-        agent = self._read_agent_config()
+        agent = await self._read_agent_config_async()
         if not agent:
             return ""
         ident = agent.get("mcpActorUserId")
@@ -273,7 +274,7 @@ class AgentConfigService:
 
         缺省 / 非法一律 ``shadow``：只记录不拦截，避免升级后突然拦掉既有用户口令。
         """
-        agent = self._read_agent_config()
+        agent = await self._read_agent_config_async()
         raw = agent.get("intentGate") if agent else None
         mode = raw.get("mode") if isinstance(raw, dict) else None
         from .intent_gate import normalize_mode
@@ -290,7 +291,7 @@ class AgentConfigService:
             return self._cached_scene_voice_control
         fallback = SceneVoiceControlConfig(enabled=False, allow=[])
         try:
-            agent = self._read_agent_config()
+            agent = await self._read_agent_config_async()
             raw = agent.get("sceneVoiceControl") if agent else None
             if not isinstance(raw, dict):
                 self._cached_scene_voice_control = fallback
@@ -321,7 +322,7 @@ class AgentConfigService:
         非法项直接丢弃，避免一条坏配置把管家锁死。
         """
         try:
-            agent = self._read_agent_config()
+            agent = await self._read_agent_config_async()
             raw = agent.get("deviceAllowlist") if agent else None
             if not isinstance(raw, list):
                 return []
@@ -347,7 +348,7 @@ class AgentConfigService:
         """
         raw: dict[str, Any] = {}
         try:
-            agent = self._read_agent_config()
+            agent = await self._read_agent_config_async()
             proactive = agent.get("proactive") if agent else None
             if isinstance(proactive, dict):
                 raw = proactive
@@ -398,7 +399,7 @@ class AgentConfigService:
         仍能看到 ``web_search`` 工具，但调用会返回「已在设置中关闭」。
         """
         try:
-            agent = self._read_agent_config()
+            agent = await self._read_agent_config_async()
         except Exception:
             logger.debug("get_web_search_enabled 忽略异常", exc_info=True)
             return True
@@ -433,6 +434,10 @@ class AgentConfigService:
         layout = self._read_layout()
         agent = layout.get("agentConfig") if isinstance(layout, dict) else None
         return agent if isinstance(agent, dict) else {}
+
+    async def _read_agent_config_async(self) -> dict[str, Any]:
+        """线程池读取 layout.agentConfig，避免在事件循环上同步查库。"""
+        return await run_db(self._read_agent_config)
 
     @staticmethod
     def _is_unconfigured_key(api_key: Any) -> bool:

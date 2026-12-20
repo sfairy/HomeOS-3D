@@ -698,36 +698,9 @@
   color: inherit;
   padding: 4px 8px;
 }
-.i3d-extra-select-menu > button {
-  display: block;
-  width: 100%;
-  min-height: 38px;
-  padding: 8px 11px;
-  margin: 0;
-  border: 0;
-  border-radius: 7px;
-  text-align: left;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.i3d-extra-select-menu > button[aria-selected="true"] {
-  background: var(--wk-line, rgba(255, 255, 255, 0.09));
-  color: var(--wk-ink, #f5f7f9);
-  font-weight: 600;
-}
 .i3d-extra-select-menu > button[aria-selected="true"]:focus-visible {
   outline: 0;
   box-shadow: inset 0 0 0 1px var(--i3d-climate-accent);
-}
-.i3d-extra-select-menu > button:hover,
-.i3d-extra-select-menu > button:focus-visible {
-  outline: 1px solid var(--wk-info-line, rgba(67, 210, 230, 0.32));
-  outline-offset: -1px;
-  background: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
 }
 .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"]) .i3d-extra-select-menu {
   color-scheme: light;
@@ -749,11 +722,6 @@
   .i3d-extra-select-menu
   > button:focus-visible {
   background: #65594712;
-  outline-color: #9b8666;
-}
-.i3d-extra-select-menu:is([data-theme="warm-wood"], [data-theme="natural-wood"]) > button:hover,
-.i3d-extra-select-menu:is([data-theme="warm-wood"], [data-theme="natural-wood"]) > button:focus-visible {
-  background: #eee3d0;
   outline-color: #9b8666;
 }
 .i3d-extra-select-menu:is([data-theme="warm-wood"], [data-theme="natural-wood"])
@@ -1008,22 +976,6 @@
 }
 .is-air-conditioner-panel .i3d-climate-picker:has([aria-expanded="true"]):after {
   transform: translateY(-20%) rotate(225deg);
-}
-.i3d-climate-picker-menu {
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-}
-.i3d-climate-picker-menu > button {
-  position: relative;
-  padding-right: 28px;
-  min-height: 40px;
-}
-.i3d-climate-picker-menu > button[aria-selected="true"]:after {
-  content: "\2713";
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
 }
 .is-air-conditioner-panel .i3d-climate-range {
   display: grid;

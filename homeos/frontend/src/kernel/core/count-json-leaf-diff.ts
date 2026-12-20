@@ -15,17 +15,62 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return valueKind(value) === 'object'
 }
 
+/** JSON.stringify 会忽略的对象属性值（undefined / 函数 / symbol）。 */
+function isJsonOmitted(value: unknown): boolean {
+  return value === undefined || typeof value === 'function' || typeof value === 'symbol'
+}
+
+/** 数组槽位里被 JSON 序列化成 `null` 的值（undefined / 函数 / symbol）。 */
+function jsonArraySlot(value: unknown): unknown {
+  return isJsonOmitted(value) ? null : value
+}
+
+/** JSON 对象自有键（过滤掉 `JSON.stringify` 会忽略的属性，保持原键序）。 */
+function jsonObjectKeys(value: Record<string, unknown>): string[] {
+  return Object.keys(value).filter((key) => !isJsonOmitted(value[key]))
+}
+
+/**
+ * 无分配结构化等价：与 `JSON.stringify(a) === JSON.stringify(b)` 逐字等价，
+ * 但不再为每个容器节点生成整棵子树的字符串（避免大对象 diff 的 O(n²) 序列化开销）。
+ * 键序差异按 JSON 序列化语义视为不同。
+ */
+function jsonContainerEqual(a: object, b: object): boolean {
+  const aArray = Array.isArray(a),
+    bArray = Array.isArray(b)
+  if (aArray !== bArray) return false
+  if (aArray) {
+    const arrA = a as unknown[],
+      arrB = b as unknown[]
+    if (arrA.length !== arrB.length) return false
+    for (let i = 0; i < arrA.length; i++) {
+      if (!leafEqual(jsonArraySlot(arrA[i]), jsonArraySlot(arrB[i]))) return false
+    }
+    return true
+  }
+  const objA = a as Record<string, unknown>,
+    objB = b as Record<string, unknown>,
+    keysA = jsonObjectKeys(objA),
+    keysB = jsonObjectKeys(objB)
+  if (keysA.length !== keysB.length) return false
+  for (let i = 0; i < keysA.length; i++) {
+    if (keysA[i] !== keysB[i]) return false
+    if (!leafEqual(objA[keysA[i]], objB[keysA[i]])) return false
+  }
+  return true
+}
+
 /**
  * 叶子节点相等性比较。
  *
  * 过去无条件 `JSON.stringify(a) === JSON.stringify(b)`：`walk()` 在**每个节点**上都会调用它，
  * 于是 100–500KB 的布局配置每改一个字符就要对整棵树做一次完整序列化（30–300ms）。
- * 这里给标量走「不生成字符串」的快路，判定语义与 JSON 序列化**逐字等价**：
+ * 这里标量走「不生成字符串」的快路，容器走结构化递归，判定语义与 JSON 序列化**逐字等价**：
  * - `NaN` / `±Infinity` 序列化成 `null`，所以它们之间、以及它们与 `null` 都相等；
- * - `null` 的 `typeof` 是 `'object'`，因此与 `undefined` 不等（`JSON.stringify(undefined)` 是 `undefined`）。
- * 容器仍回落到序列化比较，保证结构与顺序差异都能识别。
+ * - `null` 的 `typeof` 是 `'object'`，因此与 `undefined` 不等（`JSON.stringify(undefined)` 是 `undefined`）；
+ * - 对象里值为 `undefined` / 函数 / symbol 的键被忽略，数组对应槽位序列化成 `null`。
  */
-function leafEqual(a: unknown, b: unknown) {
+function leafEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true
   const kindA = typeof a,
     kindB = typeof b
@@ -37,7 +82,8 @@ function leafEqual(a: unknown, b: unknown) {
     }
     return false
   }
-  return JSON.stringify(a) === JSON.stringify(b)
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false
+  return jsonContainerEqual(a, b)
 }
 
 /**

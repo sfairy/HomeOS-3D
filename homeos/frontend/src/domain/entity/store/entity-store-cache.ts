@@ -78,6 +78,15 @@ export function createEntityCacheHelpers(deps: EntityCacheDeps) {
   let lastWrittenCacheKey: string | null = null
   /** 上次缓存持久化成功时间戳，用于最小写入间隔节流（0 表示尚未写入过）。 */
   let lastPersistAt = 0
+  /**
+   * 缓存写入世代：取消定时器 / 清理登录缓存时递增。
+   * 异步 IDB 读写完成后校验 epoch，旧会话结果不得更新 savedAt / 清 dirty / 水合实体。
+   */
+  let cacheEpoch = 0
+  function bumpCacheEpoch(): number {
+    cacheEpoch += 1
+    return cacheEpoch
+  }
 
   function markEntityCacheDirty(entityId: string) {
     if (entityId) dirtyEntityIds.add(entityId)
@@ -129,12 +138,15 @@ export function createEntityCacheHelpers(deps: EntityCacheDeps) {
     try {
       const snapshot = collectEntitiesForPersist()
       if (!snapshot) return
+      const epoch = cacheEpoch
       const startedGeneration = dirtyGeneration
       const cacheKey = deps.currentEntityCacheKey()
       lastWrittenCacheKey = cacheKey
       const ok = await saveEntityCacheShards(cacheKey, snapshot.shards, {
         fullSnapshot: snapshot.fullSnapshot,
       })
+      // 登出 / 切换账号 / 取消定时器后，旧写入结果不得回写保存时间或清空新脏标记。
+      if (epoch !== cacheEpoch) return
       if (ok) {
         deps.entitiesCacheSavedAt.value = Date.now()
         lastPersistAt = Date.now()
@@ -147,6 +159,7 @@ export function createEntityCacheHelpers(deps: EntityCacheDeps) {
   }
 
   function cancelPersistCacheTimer() {
+    bumpCacheEpoch()
     if (persistCacheTimer && persistCacheTimer !== -1) {
       clearTimeout(persistCacheTimer)
     }
@@ -172,8 +185,14 @@ export function createEntityCacheHelpers(deps: EntityCacheDeps) {
    * 键用「最近一次真写过的那份」而不是当前的 ``currentEntityCacheKey()`` —— 走到这里时 auth 已经清空。
    */
   async function clearPersistedEntityCacheForLogout(): Promise<boolean> {
+    bumpCacheEpoch()
+    if (persistCacheTimer && persistCacheTimer !== -1) {
+      clearTimeout(persistCacheTimer)
+    }
+    persistCacheTimer = null
     const cacheKey = lastWrittenCacheKey
     lastWrittenCacheKey = null
+    lastPersistAt = 0
     dirtyEntityIds = new Set<string>()
     dirtyGeneration += 1
     persistCacheDirty = false
@@ -189,8 +208,10 @@ export function createEntityCacheHelpers(deps: EntityCacheDeps) {
     if (!isEntityCacheEnabled()) return
     persistCacheDirty = true
     if (persistCacheTimer) return
+    const epoch = cacheEpoch
     const run = () => {
       persistCacheTimer = null
+      if (epoch !== cacheEpoch) return
       if (!persistCacheDirty) return
       const remainingWait = lastPersistAt + MIN_PERSIST_INTERVAL_MS - Date.now()
       if (remainingWait > 0) {
@@ -218,7 +239,10 @@ export function createEntityCacheHelpers(deps: EntityCacheDeps) {
   async function hydrateFromEntityCache(): Promise<boolean> {
     if (!isEntityCacheEnabled()) return false
     try {
+      const epoch = cacheEpoch
       const snapshot = await loadEntityCache(deps.currentEntityCacheKey())
+      // 读取期间登出 / 清理缓存：旧账号快照不得再灌回内存。
+      if (epoch !== cacheEpoch) return false
       if (!snapshot?.entities?.length) return false
 
       const layoutConfig = deps.getLayoutConfig?.()

@@ -7,7 +7,7 @@ import os
 import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .attempt import RecoveryAttempt
 from .crypto import (
@@ -150,7 +150,31 @@ STATUS_LABELS = {
 }
 
 
-class LicenseLeaseMixin:
+if TYPE_CHECKING:
+
+    class _LicenseLeaseHost:
+        """宿主（LicenseService）提供的属性/方法；运行期由组合类提供。"""
+
+        _cached_instance_id: Any = None
+        _clock_sample: Any = None
+        _credential_snapshot: Any = None
+        _expect_state: Any = None
+        _read_attempt: Any = None
+        _record_status: Any = None
+        _run_local: Any = None
+        _startup_validation_pending: Any = None
+        _state: Any = None
+        _verified_access: Any = None
+        cipher: Any = None
+        database: Any = None
+        settings: Any = None
+        verifier: Any = None
+
+else:
+    _LicenseLeaseHost = object
+
+
+class LicenseLeaseMixin(_LicenseLeaseHost):
     @staticmethod
     def _valid_instance_id(value: str) -> bool:
         return 16 <= len(value) <= 64 and all(character.isalnum() or character in "-_." for character in value)

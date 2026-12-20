@@ -376,6 +376,69 @@ export async function loadComponentFamilies(
   return loadedNow
 }
 
+/**
+ * 空闲分片预取组件族：每次 idle 只加载一个尚未加载 / 在途的族，避免编辑器启动时把 8 个族
+ * 同时拉起来争抢首屏带宽与主线程。返回幂等取消句柄。
+ */
+export function prefetchComponentFamiliesIdle(
+  registerComponent: (type: any, def: any) => void,
+  families?: Iterable<string>,
+  onDone?: () => void,
+): () => void {
+  const queue = families ? [...new Set(families)] : Object.keys(componentFamilyLoaders)
+  let cancelled = false
+  let finished = false
+  let idleId: number | null = null
+  let timeoutId: ReturnType<typeof setTimeout> | null = null
+
+  const finish = () => {
+    if (finished) return
+    finished = true
+    onDone?.()
+  }
+  const schedule = () => {
+    if (cancelled || finished) return
+    const nextFamily = queue.find((family) => {
+      const loader = componentFamilyLoaders[family]
+      return !!loader && !loadedFamilies.has(family) && !loadingFamilies.has(family)
+    })
+    if (!nextFamily) {
+      finish()
+      return
+    }
+    const run = () => {
+      idleId = null
+      timeoutId = null
+      if (cancelled) return
+      if (typeof document !== 'undefined' && document.hidden) {
+        timeoutId = setTimeout(run, 1500)
+        return
+      }
+      const queueIndex = queue.indexOf(nextFamily)
+      if (queueIndex !== -1) queue.splice(queueIndex, 1)
+      void loadComponentFamilies(registerComponent, [nextFamily])
+        .catch(() => {})
+        .then(() => {
+          if (!cancelled) schedule()
+        })
+    }
+    if (typeof requestIdleCallback === 'function') {
+      idleId = requestIdleCallback(run, { timeout: 2500 })
+    } else {
+      timeoutId = setTimeout(run, 600)
+    }
+  }
+  schedule()
+  return () => {
+    if (cancelled) return
+    cancelled = true
+    if (idleId != null && typeof cancelIdleCallback === 'function') cancelIdleCallback(idleId)
+    if (timeoutId != null) clearTimeout(timeoutId)
+    idleId = null
+    timeoutId = null
+  }
+}
+
 function markComponentFamily(family: string) {
   typeof performance === 'undefined' || performance.mark?.(`homeos:component-family:${family}`)
 }

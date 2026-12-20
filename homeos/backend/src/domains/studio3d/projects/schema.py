@@ -5,7 +5,11 @@ from ....platform.core.db.models import (
     DiagramSaveReceipt,
     Project,
     ProjectDraft,
+    ProjectDraftAssetRef,
+    ProjectDraftBindingRef,
     ProjectDraftEntityRef,
+    ProjectDraftRefIndexState,
+    ProjectDraftSceneRef,
     StudioDraft,
     StudioInteractionSync,
 )
@@ -14,7 +18,11 @@ __all__ = [
     "DiagramSaveReceipt",
     "Project",
     "ProjectDraft",
+    "ProjectDraftAssetRef",
+    "ProjectDraftBindingRef",
     "ProjectDraftEntityRef",
+    "ProjectDraftRefIndexState",
+    "ProjectDraftSceneRef",
     "StudioDraft",
     "StudioInteractionSync",
 ]

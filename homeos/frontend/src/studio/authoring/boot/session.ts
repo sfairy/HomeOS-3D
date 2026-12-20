@@ -60,3 +60,28 @@ export function peekStudioRenderLoop(): { dispose?: () => void } | null {
 /** 模块版本戳：供外部探针与缓存排查读取。必须由**代码**写入（而不是 `index.html`），否则打包后与构建号会脱钩。 */
 export const STUDIO_MODULE_VERSION =
   '20260904-local-shadow-edge-v6-depth-precision-v1-model-load-state-v3-floor-scope-v1-ground-grid-v3-depth-fade-v2-local-shadow-depth-v1-export-shadow-quality-v1-base-light-entry-v1-auto-diagram-preview-hd-v1-auto-diagram-floor-v1-20260905-first-light-prewarm-v3-20260905-orbit-architecture-center-v1'
+
+/** 执行当前实例的 teardown：先中止启动、再等待落盘、最后释放资源；任一步失败都不阻断后续回收。 */
+export async function teardownStudioSession(
+  options: { onError?: (error: unknown, phase: string) => void } = {},
+): Promise<void> {
+  const abort = takeStudioAbort()
+  const dispose = takeStudioDispose()
+  const flushBeforeTeardown = takeStudioFlush()
+  // 先中止启动流程再等待落盘，避免启动序列在 teardown 等待期间继续执行后续阶段。
+  abort?.()
+  try {
+    // 落盘失败不能阻断资源回收：否则 WebGL 上下文、监听与定时器会永久泄漏。
+    await flushBeforeTeardown?.()
+  } catch (error) {
+    options.onError?.(error, 'studio-teardown-flush')
+  } finally {
+    try {
+      await dispose?.()
+    } catch (error) {
+      options.onError?.(error, 'studio-teardown-dispose')
+    } finally {
+      clearStudioInstance()
+    }
+  }
+}

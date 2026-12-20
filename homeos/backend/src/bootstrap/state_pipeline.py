@@ -746,6 +746,9 @@ async def shutdown_all(app: FastAPI, startup: Any) -> None:
     ):
         await shutdown(label, service.stop)
     await shutdown_business_monitors(app, shutdown)
+    device_profiles = getattr(app.state, "device_profiles", None)
+    if device_profiles is not None:
+        await shutdown("设备画像同步", lambda: asyncio.to_thread(device_profiles.shutdown, 2.0))
     await shutdown("家庭模式", startup.home_mode.stop)
     # 客户端在线/电池状态由两个裸 task 周期落库；服务没登记在 startup 上，只能从app.state 取。stop() 会 cancel 两个循环并 flush 待落库的运行时状态，必须赶在数据库 dispose 之前。
     client_power = getattr(app.state, "client_power", None)
@@ -792,6 +795,9 @@ async def shutdown_all(app: FastAPI, startup: Any) -> None:
         await shutdown("全局日志刷盘", lambda: asyncio.to_thread(event_log.close, 5.0))
     # 兜底收尾用 background_tasks.spawn 起的后台任务（不属于任何具体服务，服务 stop() 覆盖不到）。
     await shutdown("后台任务", background_tasks.shutdown)
+    cooldown = getattr(startup, "cooldown", None)
+    if cooldown is not None:
+        await shutdown("通知冷却落盘", cooldown.shutdown)
     startup.auto_backup.stop()
     await dispose_databases_after_shutdown(app, startup)
 

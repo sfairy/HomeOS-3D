@@ -9,6 +9,7 @@ import math
 import posixpath
 import re
 import socket
+import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
@@ -22,11 +23,15 @@ from ....platform.core.http.errors import (
     bad_request,
     not_found,
 )
+from ....platform.core.runtime.config_events import subscribe as subscribe_config_updates
 
 logger = logging.getLogger("homeos.system.ops.moviepilot")
 
 #: 解析 IP 的回调签名（返回 ``None`` 表示解析失败，保守拒绝）
 ResolveHost = Callable[[str], Awaitable[list[str] | None]]
+
+#: MoviePilot 地址缓存 TTL（秒）：配置更新事件会立即失效，TTL 是事件丢失时的兜底。
+MOVIEPILOT_URL_CACHE_TTL_SECONDS = 15.0
 
 _IPV4_MAPPED_DOTTED = re.compile(r"^::ffff:(?:\d+:)?(\d{1,3}(?:\.\d{1,3}){3})$", re.IGNORECASE)
 
@@ -125,20 +130,32 @@ class MoviePilotProxyService:
         self,
         ui_config: Any,
         *,
+        event_bus: Any = None,
         http_fetch: Callable[..., Awaitable[UpstreamResponse]] | None = None,
         resolve_host: ResolveHost | None = None,
     ) -> None:
         self._ui_config = ui_config
         self._http_fetch = http_fetch or fetch_raw
         self._resolve_host = resolve_host or _default_resolve_host
+        self._url_cache: tuple[float, str] | None = None
+        self._url_lock = asyncio.Lock()
+        if event_bus is not None:
+            subscribe_config_updates(event_bus, self._on_config_updated)
+
+    def _on_config_updated(self, _payload: Any = None) -> None:
+        self.invalidate_cache()
+
+    def invalidate_cache(self) -> None:
+        self._url_cache = None
+
+    def _cached_moviepilot_url(self) -> str | None:
+        cached = self._url_cache
+        if cached is not None and time.monotonic() < cached[0]:
+            return cached[1]
+        return None
 
     # 目标解析
-    def get_moviepilot_url(self) -> str:
-        """MoviePilot 地址：唯一真源是 ``mediaConfig.mpUrl``。
-
-        不要引入第二个地址位置：两个入口描述同一台服务时，用户改了一个「看起来生效」
-        的输入框，是最难排查的配置矛盾。
-        """
+    def _read_moviepilot_url(self) -> str:
         project_id = self._ui_config.resolve_active_project_id()
         config = self._ui_config.get_config(project_id)
         # 与 Nest 一致：`!config || !config.layout` 走 JS 真值判定（空对象 {} 视为真值）
@@ -156,12 +173,36 @@ class MoviePilotProxyService:
             url = from_media
             if not url:
                 not_found(api_error("MOVIEPILOT_URL_NOT_CONFIGURED"))
-            return str(url).rstrip("/")
+            resolved = str(url).rstrip("/")
+            self._url_cache = (time.monotonic() + MOVIEPILOT_URL_CACHE_TTL_SECONDS, resolved)
+            return resolved
         except BusinessException:
             raise
         except Exception as exc:
             logger.error("解析布局配置失败:%s", exc)
             raise _internal_error(api_error("SYSTEM_INVALID_LAYOUT")) from exc
+
+    def get_moviepilot_url(self) -> str:
+        """MoviePilot 地址：唯一真源是 ``mediaConfig.mpUrl``。
+
+        不要引入第二个地址位置：两个入口描述同一台服务时，用户改了一个「看起来生效」
+        的输入框，是最难排查的配置矛盾。
+        """
+        cached = self._cached_moviepilot_url()
+        if cached is not None:
+            return cached
+        return self._read_moviepilot_url()
+
+    async def get_moviepilot_url_async(self) -> str:
+        """异步路径读取地址：缓存命中不碰 DB，miss 时去线程池解析，避免并发击穿。"""
+        cached = self._cached_moviepilot_url()
+        if cached is not None:
+            return cached
+        async with self._url_lock:
+            cached = self._cached_moviepilot_url()
+            if cached is not None:
+                return cached
+            return await asyncio.to_thread(self._read_moviepilot_url)
 
     async def is_safe_img_url(self, url: str) -> bool:
         """图片 URL 安全性校验（防 SSRF）。"""
@@ -194,7 +235,7 @@ class MoviePilotProxyService:
         """代理 MoviePilot 图像请求（SSRF 校验 → 拉取二进制 → 透传内容类型）。"""
         if not await self.is_safe_img_url(img_url):
             bad_request(api_error("SYSTEM_INVALID_IMAGE_URL"))
-        base_url = self.get_moviepilot_url()
+        base_url = await self.get_moviepilot_url_async()
         target_url = (
             f"{base_url}/api/v1/system/img/0?imgurl={quote(str(img_url), safe='')}"
         )
@@ -231,7 +272,7 @@ class MoviePilotProxyService:
         """通用 GET/POST 转发（透传目标状态码与响应体）。"""
         if not is_safe_proxy_path(path):
             bad_request(api_error("SYSTEM_INVALID_API_PATH"))
-        base_url = self.get_moviepilot_url()
+        base_url = await self.get_moviepilot_url_async()
         target_url = f"{base_url}/api/v1/system/{path}"
         logger.debug("代理 %s 请求到:%s", method, target_url)
 

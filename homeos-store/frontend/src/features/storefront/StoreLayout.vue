@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useSiteStore } from "@store/shared/site";
 import { useCatalogStore } from "@store/features/storefront/catalog/store";
@@ -9,8 +9,11 @@ import { errorMessage } from "@store/shared/store-types";
 import { logAndIgnore } from "@store/shared/best-effort";
 import { shouldProbeSession } from "@homeos/shared/utils/session-probe";
 import { useOrderStore } from "@store/features/storefront/checkout/store";
-import PaymentDialog from "@store/features/storefront/checkout/PaymentDialog.vue";
-import PendingOrderDialog from "@store/features/storefront/checkout/PendingOrderDialog.vue";
+// 支付 / 待支付弹窗只在打开时异步加载（含二维码与轮询逻辑），不进入商店首屏 chunk。
+const PaymentDialog = defineAsyncComponent(() => import("@store/features/storefront/checkout/PaymentDialog.vue"));
+const PendingOrderDialog = defineAsyncComponent(
+  () => import("@store/features/storefront/checkout/PendingOrderDialog.vue"),
+);
 
 const site = useSiteStore();
 const catalog = useCatalogStore();
@@ -247,8 +250,8 @@ onBeforeUnmount(() => {
 
     <RouterView v-else />
 
-    <PaymentDialog v-if="!maintenance" />
-    <PendingOrderDialog v-if="!maintenance" />
+    <PaymentDialog v-if="!maintenance && order.paymentOpen" />
+    <PendingOrderDialog v-if="!maintenance && order.pendingOpen" />
 
     <footer v-if="!maintenance" class="hb-site-footer">
       <div class="hb-container hb-site-footer__inner">

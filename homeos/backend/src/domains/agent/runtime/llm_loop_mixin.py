@@ -1,6 +1,8 @@
 """智能管家 LLM 工具循环：消息构建、轮次调用与回复收尾。"""
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from .service_shared import (
     CONTROL_TOOL_NAMES,
     MAX_PROMPT_TOKENS_PER_REQUEST,
@@ -39,8 +41,38 @@ from .service_shared import (
     resolve_pricing,
 )
 
+if TYPE_CHECKING:
 
-class AgentLlmLoopMixin:
+    class _AgentLlmLoopHost:
+        """宿主（AgentService）在兄弟混入类上提供的属性/方法；运行期由组合类提供。"""
+
+        _L: Any = None
+        _agent_config: Any = None
+        _batch_confirm_prompt: Any = None
+        _batch_confirmation: Any = None
+        _batch_key: Any = None
+        _batch_ops: Any = None
+        _budget: Any = None
+        _budget_owner: Any = None
+        _call_tool: Any = None
+        _cmd_cache: Any = None
+        _env_context: Any = None
+        _evidence_for: Any = None
+        _lang_code: Any = None
+        _llm: Any = None
+        _llm_model: Any = None
+        _memory: Any = None
+        _memory_scope: Any = None
+        _record_tool_result: Any = None
+        _remember_targets: Any = None
+        _t: Any = None
+        _tools: Any = None
+
+else:
+    _AgentLlmLoopHost = object
+
+
+class AgentLlmLoopMixin(_AgentLlmLoopHost):
     async def _run_llm_tool_loop(self, ctx: _ChatRunContext) -> _LlmLoopResult:
         """兜底 LLM 链路：构造首轮消息并跑 tool-calling 多轮循环。"""
         messages = await self._build_llm_messages(ctx.history, ctx.user_message, ctx)
@@ -85,7 +117,7 @@ class AgentLlmLoopMixin:
             if _needs_batch_confirmation(control_calls):
                 plan = [(call.name, dict(call.arguments or {})) for call in calls]
                 summary = describe_plan([(call.name, dict(call.arguments or {})) for call in control_calls])
-                self._batch_ops.stage(self._batch_key(ctx), plan, summary)
+                await self._batch_ops.stage_async(self._batch_key(ctx), plan, summary)
                 logger.info("LLM 批量计划待确认: session=%s calls=%s", ctx.session_id, len(plan))
                 loop.reply = self._batch_confirm_prompt(summary)
                 loop.speak = True
@@ -250,7 +282,7 @@ class AgentLlmLoopMixin:
                 if not outcome.control_ok:
                     batch.all_ok = False
                 else:
-                    self._remember_targets(ctx, call.name, call.arguments or {}, tool_result)
+                    await self._remember_targets(ctx, call.name, call.arguments or {}, tool_result)
                 if outcome.blocked:
                     batch.any_blocked = True
             # 摄像头快照：工具只回 URL，真正的图片由前端渲染。清空重填保证只带本轮的。

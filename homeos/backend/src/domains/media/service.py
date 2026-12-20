@@ -134,7 +134,7 @@ class MediaService:
         target = clean_text(kind).lower()
         if target not in ("ma", "mp"):
             return {"success": False, "message": "kind 须为 ma 或 mp"}
-        url, token = self._ma() if target == "ma" else self._mp()
+        url, token = await asyncio.to_thread(self._ma if target == "ma" else self._mp)
         if not url:
             return {"success": False, "message": "未配置地址"}
         if not _is_http_url(url):
@@ -176,7 +176,7 @@ class MediaService:
 
     # Music Assistant
     async def players(self) -> dict[str, Any]:
-        url, token = self._ma()
+        url, token = await asyncio.to_thread(self._ma)
         if not url:
             return {"success": False, "items": [], "message": "未配置 Music Assistant 地址"}
         payload = await self._ma_json("GET", "/api/players/all", token=token)
@@ -202,7 +202,7 @@ class MediaService:
         if not text or len(text) > 160:
             return {"success": False, "message": "搜索词为空或过长"}
         capped = max(1, min(MAX_SEARCH_LIMIT, int(limit or 10)))
-        url, token = self._ma()
+        url, token = await asyncio.to_thread(self._ma)
         if not url:
             return {"success": False, "message": "未配置 Music Assistant 地址"}
         payload = await self._ma_json(
@@ -271,12 +271,12 @@ class MediaService:
                     "candidates": [{"name": item["name"], "uri": item["uri"]} for item in exact[:4]],
                 }
         chosen = exact[0]
-        player = self._resolve_player(area_id)
+        player = await self._resolve_player_async(area_id)
         if isinstance(player, dict):
             return player
         if not player:
             return {"success": False, "message": "没有可用的默认音箱。"}
-        _url, token = self._ma()
+        _url, token = await asyncio.to_thread(self._ma)
         result = await self._ma_json(
             "POST",
             "/api/playerqueues/play_media",
@@ -305,12 +305,12 @@ class MediaService:
         target = str(uri or "").strip()
         if not target:
             return {"success": False, "message": "曲目信息缺失，请重新点歌。"}
-        player = self._resolve_player(area_id)
+        player = await self._resolve_player_async(area_id)
         if isinstance(player, dict):
             return player
         if not player:
             return {"success": False, "message": "没有可用的默认音箱。"}
-        _url, token = self._ma()
+        _url, token = await asyncio.to_thread(self._ma)
         result = await self._ma_json(
             "POST",
             "/api/playerqueues/play_media",
@@ -328,6 +328,9 @@ class MediaService:
             "uri": target,
         }
 
+    async def _resolve_player_async(self, area_id: str) -> Any:
+        return await asyncio.to_thread(self._resolve_player, area_id)
+
     def _resolve_player(self, area_id: str) -> Any:
         """默认播放器：房间 → ``speaker`` 默认；无房间时要求全屋恰好 1 台。
 
@@ -338,16 +341,20 @@ class MediaService:
 
             from ..device_profile.schema import DeviceProfileDefault
 
+            stmt = _select(DeviceProfileDefault.ma_player_id).where(
+                DeviceProfileDefault.kind == "speaker",
+                DeviceProfileDefault.ma_player_id.is_not(None),
+            )
+            if area_id:
+                stmt = stmt.where(DeviceProfileDefault.area_id == area_id)
             with self._session_factory() as session:
-                rows = session.scalars(_select(DeviceProfileDefault)).all()
+                rows = session.scalars(stmt).all()
         except Exception as exc:
             logger.debug("读取默认播放器失败: %s", exc)
             return {"success": False, "message": "读取默认播放器失败"}
-        candidates = [row for row in rows if row.kind == "speaker" and row.ma_player_id]
-        if area_id:
-            candidates = [row for row in candidates if row.area_id == area_id]
+        candidates = [str(player_id) for player_id in rows if player_id]
         if len(candidates) == 1:
-            return candidates[0].ma_player_id
+            return candidates[0]
         if not candidates:
             scope = "该房间" if area_id else "全屋"
             return {"success": False, "message": f"{scope}没有配置默认音箱（设备画像 → 房间默认设备）。"}
@@ -355,7 +362,7 @@ class MediaService:
             "success": False,
             "reason": "ambiguous",
             "message": "多个房间都配置了默认音箱，请说明在哪个房间播放。",
-            "candidates": [row.ma_player_id for row in candidates],
+            "candidates": candidates,
         }
 
     async def _ma_json(
@@ -368,7 +375,7 @@ class MediaService:
         json_body: dict[str, Any] | None = None,
         timeout: float = 10.0,
     ) -> Any | None:
-        url, _ = self._ma()
+        url, _ = await asyncio.to_thread(self._ma)
         headers = {"authorization": f"Bearer {token}"} if token else {}
         try:
             async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
@@ -415,7 +422,7 @@ class MediaService:
             return await self._poll_once()
 
     async def _poll_once(self) -> dict[str, Any]:
-        url, token = self._mp()
+        url, token = await asyncio.to_thread(self._mp)
         if not url:
             return {"success": False, "message": "未配置 MoviePilot 地址", "added": 0}
         # 游标读写是同步 SQLite：轮询线程与事件循环共用同一个进程，读一次库、写一次库都可能在 WAL 检查点/写锁上阻塞，必须离开事件循环。
@@ -651,7 +658,8 @@ class ArrivalPoller:
             except Exception as exc:
                 logger.warning("入库轮询异常: %s", exc)
             try:
-                await asyncio.wait_for(self._stop.wait(), timeout=self._media.interval_seconds())
+                interval = await asyncio.to_thread(self._media.interval_seconds)
+                await asyncio.wait_for(self._stop.wait(), timeout=interval)
             except TimeoutError:
                 # 正常节奏：间隔到点（默认 90s）进入下一轮，不是错误。debug 级别避免刷屏。
                 logger.debug("入库轮询间隔到点，继续下一轮")

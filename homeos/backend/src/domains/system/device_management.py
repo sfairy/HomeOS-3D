@@ -160,7 +160,8 @@ class DeviceManagementService:
         self.collect_room_bindings(items)
         self.collect_stats_bindings(items, layout)
         self.collect_ha_config_bindings(items, layout)
-        self.collect_alert_rule_bindings(items)
+        alert_rows = await run_db(self._load_alert_rule_binding_rows)
+        self._append_alert_rule_bindings(items, alert_rows)
 
         scanned: dict[str, int] = {}
         for item in items:
@@ -348,29 +349,41 @@ class DeviceManagementService:
                 }
             )
 
-    def collect_alert_rule_bindings(self, items: list[dict[str, Any]]) -> None:
-        """告警规则（AlertRule.entityId 非空）。"""
+    def _load_alert_rule_binding_rows(self) -> list[tuple[Any, Any, Any, Any]]:
+        """同步读取告警规则绑定行（由 ``run_db`` 放进线程池）。"""
         try:
             with self._session_factory() as session:
-                rows = session.execute(
-                    select(AlertRule.id, AlertRule.name, AlertRule.entity_id, AlertRule.enabled)
-                    .where(AlertRule.entity_id.is_not(None))
-                    .limit(ALERT_RULE_SCAN_LIMIT)
-                ).all()
-            for rule_id, name, entity_id, enabled in rows:
-                if not entity_id:
-                    continue
-                items.append(
-                    {
-                        "source": "alertRule",
-                        "entityId": entity_id,
-                        "entityName": "",
-                        "refId": rule_id,
-                        "location": f"告警规则「{name or '未命名规则'}」{'' if enabled else '（已停用）'}",
-                    }
+                return list(
+                    session.execute(
+                        select(AlertRule.id, AlertRule.name, AlertRule.entity_id, AlertRule.enabled)
+                        .where(AlertRule.entity_id.is_not(None))
+                        .limit(ALERT_RULE_SCAN_LIMIT)
+                    ).all()
                 )
         except Exception as err:
             logger.warning("扫描告警规则绑定失败: %s", err)
+            return []
+
+    @staticmethod
+    def _append_alert_rule_bindings(
+        items: list[dict[str, Any]], rows: list[tuple[Any, Any, Any, Any]]
+    ) -> None:
+        for rule_id, name, entity_id, enabled in rows:
+            if not entity_id:
+                continue
+            items.append(
+                {
+                    "source": "alertRule",
+                    "entityId": entity_id,
+                    "entityName": "",
+                    "refId": rule_id,
+                    "location": f"告警规则「{name or '未命名规则'}」{'' if enabled else '（已停用）'}",
+                }
+            )
+
+    def collect_alert_rule_bindings(self, items: list[dict[str, Any]]) -> None:
+        """告警规则（AlertRule.entityId 非空）。保留同步入口兼容旧调用。"""
+        self._append_alert_rule_bindings(items, self._load_alert_rule_binding_rows())
 
     # 批量解绑
     async def unbind_zombies(self, req: dict[str, Any] | None) -> dict[str, Any]:
@@ -392,7 +405,7 @@ class DeviceManagementService:
             elif source == "room":
                 results[index] = await self.unbind_room_binding(item)
             else:
-                results[index] = self.unbind_non_layout(item)
+                results[index] = await self.unbind_non_layout(item)
 
         if layout_entries:
             for index, result in await self.unbind_layout_bindings(layout_entries):
@@ -429,7 +442,7 @@ class DeviceManagementService:
                 else:
                     results.append((index, {**base, "status": "skipped", "message": message or "布局中已不存在该绑定"}))
             if changed:
-                self._ui_config.save_config("default", layout)
+                await run_db(self._ui_config.save_config, "default", layout)
             return results
         except Exception as err:
             logger.warning("移除布局绑定失败: %s", err)
@@ -553,8 +566,7 @@ class DeviceManagementService:
             logger.warning("清除房间映射失败 [%s/%s]: %s", room_id, item.get("entityId"), err)
             return {**base, "status": "failed", "message": "房间映射保存失败，请重试"}
 
-    def unbind_non_layout(self, item: dict[str, Any]) -> dict[str, Any]:
-        """解绑非布局来源（告警规则），单条幂等处理。"""
+    def _unbind_non_layout_sync(self, item: dict[str, Any]) -> dict[str, Any]:
         base = self.result_base(item)
         try:
             if item.get("source") == "alertRule":
@@ -577,6 +589,10 @@ class DeviceManagementService:
                 err,
             )
             return {**base, "status": "failed", "message": "解绑失败，请重试"}
+
+    async def unbind_non_layout(self, item: dict[str, Any]) -> dict[str, Any]:
+        """解绑非布局来源（告警规则），在线程池内完成读取 / 删除。"""
+        return await run_db(self._unbind_non_layout_sync, item)
 
     @staticmethod
     def result_base(item: dict[str, Any]) -> dict[str, Any]:

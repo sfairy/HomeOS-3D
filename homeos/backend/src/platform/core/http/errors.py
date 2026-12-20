@@ -15,6 +15,13 @@ from typing import Any, NoReturn
 
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from homeos_shared.http_messages import (
+    HTTP_MESSAGE_PATTERNS as _HTTP_MESSAGE_PATTERNS,
+)
+from homeos_shared.http_messages import (
+    HTTP_MESSAGE_TEXTS as _SHARED_HTTP_MESSAGE_TEXTS,
+)
+
 
 class ErrorCode(StrEnum):
     """业务错误码枚举（与 Nest ``ErrorCode`` 取值一致）。"""
@@ -115,31 +122,8 @@ def unauthorized(message: str) -> NoReturn:
     raise BusinessException(ErrorCode.UNAUTHORIZED, message, 401)
 
 
-# HTTP 文案本地化（共享包 http-messages.ts 的等价实现）
-HTTP_MESSAGE_TEXTS: dict[str, str] = {
-    "badRequest": "请求无效",
-    "forbidden": "没有权限执行此操作",
-    "notFound": "请求的资源不存在",
-    "conflict": "操作冲突，请刷新后重试",
-    "timeout": "请求超时，请稍后重试",
-    "rateLimited": "操作过于频繁，请约 1 分钟后再试",
-    "internalServerError": "服务器内部错误",
-    "csrf": "安全校验失败，请刷新页面后重试",
-    "tokenExpired": "登录已过期，请重新登录",
-}
-
-_HTTP_MESSAGE_PATTERNS = {
-    "throttler": re.compile(r"throttler|too many requests", re.IGNORECASE),
-    "badRequest": re.compile(r"^bad request$", re.IGNORECASE),
-    "forbidden": re.compile(r"^forbidden$", re.IGNORECASE),
-    "forbiddenResource": re.compile(r"forbidden resource", re.IGNORECASE),
-    "notFound": re.compile(r"^not found$", re.IGNORECASE),
-    "conflict": re.compile(r"^conflict$", re.IGNORECASE),
-    "timeout": re.compile(r"timeout|timed?\s*out", re.IGNORECASE),
-    "internalServerError": re.compile(r"internal server error", re.IGNORECASE),
-    "csrf": re.compile(r"csrf", re.IGNORECASE),
-    "tokenExpired": re.compile(r"jwt expired|token expired|invalid token|jwt malformed", re.IGNORECASE),
-}
+# HTTP 文案本地化：常量与正则由 `ops/contracts/http-messages.json` 生成，TS/Python 共用同一真源。
+HTTP_MESSAGE_TEXTS: dict[str, str] = _SHARED_HTTP_MESSAGE_TEXTS
 
 _CJK = re.compile(r"[\u4e00-\u9fff]")
 _EXCEPTION_PREFIX = re.compile(r"^[A-Za-z][A-Za-z0-9]*Exception:\s*", re.IGNORECASE)

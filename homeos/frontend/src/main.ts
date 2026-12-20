@@ -67,8 +67,8 @@ import { scrollRegion } from './app/directive/scroll-region'
 import { studioStartupReady } from '@/kernel/ui/studio-startup'
 import { ensureStudioLoadingStyle } from '@/kernel/ui/studio-loading-style'
 import { forgetLicenseAvailability } from '@/domain/license/license'
-import { adoptPreloadedStylesheets, pruneAuthFontPreloadForPath } from '@/studio/index'
-import { defineChoiceControl } from '@/studio'
+import { adoptPreloadedStylesheets, pruneAuthFontPreloadForPath } from '@/kernel/ui/page-preload'
+import { registerEntityWorkerRuntime } from './app/entity-worker-runtime'
 
 // CSRF 兜底注入已收敛到单 HTTP 栈：`services/api/client` 在模块求值时调用`services/api/csrf.ts#installFetchCsrf()`，覆盖 studio 遗留的裸 fetch 写请求。
 
@@ -91,9 +91,10 @@ adoptPreloadedStylesheets()
 // 卸载，留着它浏览器会在 load 数秒后报「preloaded but not used」。认证页 / `/setup/*` 保留首帧字形。
 pruneAuthFontPreloadForPath(location.pathname)
 
-// 共用下拉控件 `<hb-choice>`：上游把它挂在 3d-studio / index / display 三页。本仓库是单 SPA 入口，在入口模块求值期注册一次即可覆盖全部路由；重复调用安全。
-defineChoiceControl()
-
+// 组合层注入实体 Worker 端口：领域层不直接依赖 `@/workers/*`，无 Worker 环境自动回退主线程。
+registerEntityWorkerRuntime()
+// 共用下拉控件 `<hb-choice>` 由 `@/studio` 的视图懒加载器在进入 studio / display 路由前按需注册，
+// 入口不再静态拉入富下拉实现 chunk。
 // 优先加载系统配置（阻塞直到完成，确保 stores 使用正确参数）
 const app = createApp(App)
 // 注册全局基础组件，避免在每个使用处重复 import

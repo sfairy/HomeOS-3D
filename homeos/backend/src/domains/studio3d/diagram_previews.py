@@ -276,14 +276,16 @@ def _removed_asset_conflict(database, folder: str, existing: set[str], incoming:
         return None
     # scan_usages 只能证明整个文件夹被引用；再确认被移除的图片是否真的被引用。
     removed_ids = {f"studio3d:{folder}/{name}" for name in removed}
+    from .draft_refs import project_ids_referencing_assets
     from ..ui_config.global_popups import global_popups
-    from ...panel.asset_refs import saved_project_documents
 
-    referenced = False
-    for _, saved_document in saved_project_documents(database):
-        if _contains_any(saved_document, removed_ids):
-            referenced = True
-            break
+    indexed_projects = project_ids_referencing_assets(database, removed_ids)
+    if indexed_projects is not None:
+        referenced = bool(indexed_projects)
+    else:
+        from ...panel.asset_refs import saved_project_documents
+
+        referenced = any(_contains_any(saved_document, removed_ids) for _, saved_document in saved_project_documents(database))
     if not referenced and _contains_any({"customPopups": global_popups(database)}, removed_ids):
         referenced = True
     return removed[0] if referenced else None

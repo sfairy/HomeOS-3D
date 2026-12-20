@@ -1,0 +1,23 @@
+/* 设置页内嵌人员/实体选择组件作用域覆盖（按需加载）。 */
+/* presence */
+body.settings-active .ppli-tab--tone-0.ppli-tab--active,
+body.settings-active .ppli-tab--tone-1.ppli-tab--active {
+  border-color: var(--wk-accent-line);
+}
+body.settings-active .ppli-tab--tone-0 .ppli-tab__avatar,
+body.settings-active .ppli-tab--tone-1 .ppli-tab__avatar {
+  background: var(--wk-accent-soft);
+}
+body.settings-active .ppli-tab-add:hover,
+body.settings-active .ppli-add-inline:hover {
+  border-color: var(--wk-accent-line);
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+}
+body.settings-active .ppli-add-inline {
+  color: var(--wk-accent-text);
+}
+body.settings-active .ppli-wrap--embedded .ppli-name:focus,
+body.settings-active .ppli-wrap--embedded .ems-trigger:hover {
+  border-color: var(--wk-accent-line);
+}

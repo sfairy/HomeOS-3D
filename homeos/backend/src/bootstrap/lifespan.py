@@ -189,6 +189,10 @@ async def _prepare_database_schema(app: FastAPI, startup: _StartupContext) -> No
     单独成 phase 有两个目的：``startup_phases`` 里能把「建库 + 迁移」的耗时与
     后面的服务装配分开看；并让这段纯同步 IO 走线程池，不再阻塞事件循环。
     """
+    # 草稿引用索引回填规则由领域模块维护；platform 迁移通过注册点调用，避免反向依赖 domains。
+    from ..domains.studio3d.draft_refs import register_draft_ref_extractor
+
+    register_draft_ref_extractor()
     app_settings = startup.app_settings
     app_settings.data_dir.mkdir(parents=True, exist_ok=True)
     # 必须早于建库：先回滚中断的还原，避免在半还原的结构上继续建表。
@@ -563,7 +567,7 @@ async def _build_ui_and_system_services(app: FastAPI, startup: _StartupContext) 
     app.state.external_api = external_api
     startup.external_api = external_api
 
-    app.state.moviepilot_proxy = MoviePilotProxyService(ui_config)
+    app.state.moviepilot_proxy = MoviePilotProxyService(ui_config, event_bus=startup.security_bus)
     app.state.embed_proxy = EmbedProxyService(ui_config, app_settings)
 
     # 备份与还原：统一全量备份（含数据库）/ 服务器备份文件 / 定时自动备份
@@ -662,6 +666,8 @@ def _publish_security_services(app: FastAPI, startup: _StartupContext) -> None:
 
 async def _start_security_services(app: FastAPI, startup: _StartupContext) -> None:
     """启动安防域需要异步首启的服务（四个服务互不读取对方的启动产物）。"""
+    # 冷却持久化在启动期显式异步预载，运行期热路径不再同步读 SQLite。
+    await startup.cooldown.preload()
     await _start_services(
         startup.security_panel.start(),
         startup.frigate.start(),

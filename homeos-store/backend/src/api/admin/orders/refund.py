@@ -208,6 +208,9 @@ def _attempt_channel_refund(
             ledger_booked=False,
         )
 
+    # 先检查无关挂起写入再发出任何查询：查询会触发 autoflush，把调用方顺手写入的行
+    # 从 ``session.new/dirty`` 冲进当前事务，之后再检查就看不见它们了。
+    _reject_unrelated_pending_writes(session)
     other = refunds.unsettled_refund(session, order_id=order.id)
     if other is not None and other.out_request_no != plan.out_request_no:
         raise HTTPException(
@@ -218,9 +221,9 @@ def _attempt_channel_refund(
                 "请先用**相同的金额**重试那一笔，或到渠道后台确认后再操作，不要改成别的金额。"
             ),
         )
-    # ``open_refund_gate`` 自己开独立事务写 ``running`` 闸门，所以这里的 commit 唯一作用是把「请求前半段」的挂起写入落库 —— 是个**隐式契约**：任何调用方在调渠道前顺手写了别的业务数据，都会在「渠道还没答应」时被一起提交（退款失败也回滚不了那些写入）。与其依赖调用顺序，不如让违反契约这件事在日志里可见。
-    _warn_on_unrelated_pending_writes(session)
-    session.commit()
+    # ``open_refund_gate`` 自己开独立事务写 ``running`` 闸门，不需要也不应该提前提交调用方会话：
+    # 这里的无条件 commit 会把退款前半段（甚至调用方顺手写入的其它业务数据）在渠道答应前永久提交，
+    # 渠道失败或闸门返回 409 时无法回滚。存在无关挂起写入时直接拒绝并回滚，而不是替调用方提交。
     gate, _gate_row = refunds.open_refund_gate(session, refund)
     if gate == "settled":
         raise HTTPException(
@@ -238,18 +241,21 @@ def _attempt_channel_refund(
     return _invoke_refund_provider(session, request, order, setting, plan)
 
 
-def _warn_on_unrelated_pending_writes(session: Session) -> None:
-    """在「调渠道前提交」处检查是否有无关的挂起写入。
+def _reject_unrelated_pending_writes(session: Session) -> None:
+    """调用渠道前检查无关挂起写入：有则回滚并拒绝，绝不为调用方「先提交再继续」。
 
     正常调用链只应挂着本笔退款相关的行；出现别的模型说明有人在前半段顺手写了业务数据，
-    那些写入即将被**提前**提交（渠道失败也回滚不了）。
+    若提前提交会越过渠道结果永久落库，渠道失败或闸门 409 时无法回滚。
     """
     allowed = (Order, OrderRefund)
     pending = [obj for obj in (*session.new, *session.dirty) if not isinstance(obj, allowed)]
     if pending:
-        logger.warning(
-            "退款前置提交将带上无关的挂起写入：%s",
-            ", ".join(sorted({type(obj).__name__ for obj in pending})),
+        names = ", ".join(sorted({type(obj).__name__ for obj in pending}))
+        logger.error("退款前存在无关的挂起写入，已中止并回滚：%s", names)
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="退款前存在其它未提交的写入，为避免误提交已中止本次退款，请重试。",
         )
 
 

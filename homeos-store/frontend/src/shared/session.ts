@@ -146,18 +146,21 @@ export const useSessionStore = defineStore("session", () => {
   }
 
   async function fetchMe() {
+    const epoch = sessionEpoch;
     let payload: (AccountPayload & { account?: StoreAccount }) | null = null;
     try {
       payload = await api<AccountPayload>("/auth/me");
     } catch (error) {
       const status = (error as { status?: number }).status;
       // 401/403：会话已失效，必须清掉遗留数据，否则外壳一直把访客当已登录、每次白打 /auth/me。
-      if (status === 401 || status === 403) {
+      // 若期间已登出 / 发生过 resetSession，这次旧请求不能再改写任何状态。
+      if ((status === 401 || status === 403) && epoch === sessionEpoch) {
         resetSession();
       }
       return null;
     }
-    if (!payload) return null;
+    // 慢响应期间用户已登出 / 会话已换代：旧账号响应整体丢弃，不写状态、不刷 auth hint、不再打 /account。
+    if (!payload || epoch !== sessionEpoch) return null;
     account.value = payload.account || null;
     hasLicense.value = Boolean(payload.hasLicense);
     hasTemporaryLicense.value = Boolean(payload.hasTemporaryLicense);
@@ -166,7 +169,7 @@ export const useSessionStore = defineStore("session", () => {
     syncAuthHint();
     // /auth/me 不含 licenses；结账/Addon 依赖完整 /account 会话。失败可降级（me 的 flags 已经写进 store），但要留痕。
     await load().catch(logAndIgnore("账号中心 /account（保留 /auth/me 的 flags）"));
-    return payload;
+    return epoch === sessionEpoch ? payload : null;
   }
 
   async function loadMoreOrders() {

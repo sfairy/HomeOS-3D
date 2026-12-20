@@ -208,14 +208,17 @@ class SecurityPanelStateHelper:
         self._session_factory = session_factory
         self._state = accessors
 
-    async def load_persisted_state(self) -> None:
+    def _load_persisted_state_sync(self) -> Any:
         try:
             with self._session_factory() as session:
-                data = load_runtime_kv(session, PANEL_RUNTIME_KEY)
+                return load_runtime_kv(session, PANEL_RUNTIME_KEY)
         except Exception as exc:
             # 读不到就沿用当前（默认）状态，但配置读坏了必须留痕，否则布防状态会莫名回到默认。
             logger.warning("加载安防面板持久化状态失败，沿用当前状态: %s", exc)
-            return
+            return None
+
+    async def load_persisted_state(self) -> None:
+        data = await asyncio.to_thread(self._load_persisted_state_sync)
         if not isinstance(data, dict):
             return
         mode = data.get("mode")

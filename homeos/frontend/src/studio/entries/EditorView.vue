@@ -1,161 +1,179 @@
-<script lang="ts">
-/** 与 StudioView 同因：teardownEditor 是异步的（先 flush 未保存改动再释放），Vue 的onBeforeUnmount 不会等待；把多次挂载/卸载串成一条链，下一次挂载先等链尾，避免旧实例finally 里的 resetEditorFacade 清掉新实例的 facade。 */
-let pendingEditorTeardown: Promise<void> = Promise.resolve()
-
-function scheduleEditorTeardown(teardown: (() => Promise<void> | void) | null | undefined): Promise<void> {
-  if (!teardown) return pendingEditorTeardown
-  pendingEditorTeardown = pendingEditorTeardown.then(() =>
-    Promise.resolve(teardown()).catch((error: unknown) => {
-      window.HomeOSLog?.error?.(error, { phase: 'editor-view-teardown' })
-    }),
-  )
-  return pendingEditorTeardown
-}
-</script>
 
 <script setup lang="ts">
 /** Vue 壳层（顶栏 / 分栏折叠 / 缩放）+ 既有 DOM 契约供 bootEditor 操作。 */
-import { computed, onBeforeUnmount, onMounted, watch } from "vue";
-import { onBeforeRouteLeave, useRouter } from "vue-router";
-import { useChromeStore } from "../../kernel/ui/chrome-store";
-import pkg from "../../../package.json";
-import { versionedAssetUrl } from "@/studio/shared/util/asset-revision";
-const logoSrc = versionedAssetUrl("/static/assets/icons/homeos-mark-white-orange.svg");
-import { useStudioEditorStore } from "@/studio/state/editor.store";
-import { StudioTopBar, StudioZoomBar } from "@/studio/chrome/index";
-import { useMobileDrawers } from "@/studio/chrome/use-mobile-drawers";
-import EditorAlignBar from "@/studio/chrome/EditorAlignBar.vue";
-import "@/studio/chrome/chrome.css";
-import "@/studio/chrome/native-dialogs.css";
-import "@/studio/chrome/canvas-welcome.css";
-import "@/studio/shared/theme.css";
-import { Undo2, Redo2, Shapes } from "@lucide/vue";
-import { SETTINGS_ROUTES } from "@/kernel/registry/settings-route";
-import MediaInspectors from "@/studio/chrome/editor/MediaInspectors.vue";
-import ChartInspectors from "@/studio/chrome/editor/ChartInspectors.vue";
-import DeviceInspectors from "@/studio/chrome/editor/DeviceInspectors.vue";
-import ButtonInspectors from "@/studio/chrome/editor/ButtonInspectors.vue";
-import LayoutInspectors from "@/studio/chrome/editor/LayoutInspectors.vue";
-import EditorDialogs from "@/studio/chrome/editor/EditorDialogs.vue";
-import Overlays from "@/studio/chrome/editor/Overlays.vue";
-import { disposeEditorCanvasWelcome } from "../dashboard-editor/canvas/welcome";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { isDynamicImportFailure, reloadOnceForStaleChunk, STALE_CHUNK_HINT } from '@/kernel/core/lazy-component'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import { createBootController } from '@/studio/platform/boot-controller'
+import { useChromeStore } from '../../kernel/ui/chrome-store'
+import pkg from '../../../package.json'
+import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
+const logoSrc = versionedAssetUrl('/static/assets/icons/homeos-mark-white-orange.svg')
+import { useStudioEditorStore } from '@/studio/state/editor.store'
+import { StudioTopBar, StudioZoomBar } from '@/studio/chrome/index'
+import { useMobileDrawers } from '@/studio/chrome/use-mobile-drawers'
+import EditorAlignBar from '@/studio/chrome/EditorAlignBar.vue'
+import '@/studio/chrome/chrome.css'
+import '@/studio/chrome/native-dialogs.css'
+import '@/studio/chrome/canvas-welcome.css'
+import '@/studio/shared/theme.css'
+import { Undo2, Redo2, Shapes } from '@lucide/vue'
+import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
+import MediaInspectors from '@/studio/chrome/editor/MediaInspectors.vue'
+import ChartInspectors from '@/studio/chrome/editor/ChartInspectors.vue'
+import DeviceInspectors from '@/studio/chrome/editor/DeviceInspectors.vue'
+import ButtonInspectors from '@/studio/chrome/editor/ButtonInspectors.vue'
+import LayoutInspectors from '@/studio/chrome/editor/LayoutInspectors.vue'
+import EditorDialogs from '@/studio/chrome/editor/EditorDialogs.vue'
+import Overlays from '@/studio/chrome/editor/Overlays.vue'
+import { disposeEditorCanvasWelcome } from '../dashboard-editor/canvas/welcome'
 
-const router = useRouter();
-const editorStore = useStudioEditorStore();
-const chrome = useChromeStore();
+const router = useRouter()
+const editorStore = useStudioEditorStore()
+const chrome = useChromeStore()
 
 /** 离开仪表盘编辑器前拦住未保存的修改。 */
 onBeforeRouteLeave(async () => {
-  if (!editorStore.dirty) return true;
+  if (!editorStore.dirty) return true
   return await chrome.confirm(
-    "仪表盘还有未保存的修改。选择「继续编辑」可返回保存；选择「放弃修改并离开」将丢失本次修改。",
-    "离开仪表盘编辑器？",
-    { confirmText: "放弃修改并离开", cancelText: "继续编辑", type: "danger" },
-  );
-});
+    '仪表盘还有未保存的修改。选择「继续编辑」可返回保存；选择「放弃修改并离开」将丢失本次修改。',
+    '离开仪表盘编辑器？',
+    { confirmText: '放弃修改并离开', cancelText: '继续编辑', type: 'danger' },
+  )
+})
 
-const {
-  isNarrow,
-  leftOpen: mobileLeftOpen,
-  rightOpen: mobileRightOpen,
-  setLeftOpen,
-  setRightOpen,
-} = useMobileDrawers();
+const { isNarrow, leftOpen: mobileLeftOpen, rightOpen: mobileRightOpen, setLeftOpen, setRightOpen } = useMobileDrawers()
 
 /** 窄屏抽屉默认收起且与桌面折叠偏好隔离；桌面继续沿用持久化的折叠状态。 */
-const leftPanelClosed = computed(() =>
-  isNarrow.value ? !mobileLeftOpen.value : editorStore.leftCollapsed,
-);
-const rightPanelClosed = computed(() =>
-  isNarrow.value ? !mobileRightOpen.value : editorStore.rightCollapsed,
-);
+const leftPanelClosed = computed(() => (isNarrow.value ? !mobileLeftOpen.value : editorStore.leftCollapsed))
+const rightPanelClosed = computed(() => (isNarrow.value ? !mobileRightOpen.value : editorStore.rightCollapsed))
 
 const rootClass = computed(() => [
-  "editor-chrome-root",
-  !isNarrow.value && editorStore.leftCollapsed ? "sc-shell--left-collapsed" : "",
-  !isNarrow.value && editorStore.rightCollapsed ? "sc-shell--right-collapsed" : "",
-  isNarrow.value && mobileLeftOpen.value ? "sc-shell--mobile-left-open" : "",
-  isNarrow.value && mobileRightOpen.value ? "sc-shell--mobile-right-open" : "",
-]);
+  'editor-chrome-root',
+  !isNarrow.value && editorStore.leftCollapsed ? 'sc-shell--left-collapsed' : '',
+  !isNarrow.value && editorStore.rightCollapsed ? 'sc-shell--right-collapsed' : '',
+  isNarrow.value && mobileLeftOpen.value ? 'sc-shell--mobile-left-open' : '',
+  isNarrow.value && mobileRightOpen.value ? 'sc-shell--mobile-right-open' : '',
+])
 
 const rootStyle = computed(() => ({
   // 折叠时内联变量必须归零，否则会盖过 .sc-shell--left-collapsed 的 --sc-left
-  "--sc-left": editorStore.leftCollapsed ? "0px" : `${editorStore.leftWidth}px`,
-  "--sc-right": editorStore.rightCollapsed ? "0px" : `${editorStore.rightWidth}px`,
-  "--sc-canvas-zoom": String(editorStore.canvasZoom),
-}));
+  '--sc-left': editorStore.leftCollapsed ? '0px' : `${editorStore.leftWidth}px`,
+  '--sc-right': editorStore.rightCollapsed ? '0px' : `${editorStore.rightWidth}px`,
+  '--sc-canvas-zoom': String(editorStore.canvasZoom),
+}))
 
 function toggleLeft() {
-  if (isNarrow.value) setLeftOpen(!mobileLeftOpen.value);
-  else editorStore.toggleLeft();
+  if (isNarrow.value) setLeftOpen(!mobileLeftOpen.value)
+  else editorStore.toggleLeft()
 }
 
 function toggleRight() {
-  if (isNarrow.value) setRightOpen(!mobileRightOpen.value);
-  else editorStore.toggleRight();
+  if (isNarrow.value) setRightOpen(!mobileRightOpen.value)
+  else editorStore.toggleRight()
 }
-
-let teardownEditor: (() => Promise<void> | void) | null = null;
-let facadeBound = false;
-let disposed = false;
 
 function goBack() {
   // 设置页深链是 /settings?tab=layout，不是 /settings/display（后者会命中 pathMatch 兜底）
   router.push(SETTINGS_ROUTES.layout()).catch(() => {
-    router.push("/settings").catch(() => undefined);
-  });
+    router.push('/settings').catch(() => undefined)
+  })
 }
 
 function openFloorplan() {
-  editorStore.command({ type: "openFloorplan" });
+  editorStore.command({ type: 'openFloorplan' })
 }
 
-onMounted(async () => {
-  // 上一次编辑器的异步回收先结束，避免与新实例的 boot 交错。
-  await pendingEditorTeardown;
-  if (disposed) return;
-  editorStore.bindFacade();
-  facadeBound = true;
-  document.documentElement.style.setProperty("--sc-canvas-zoom", String(editorStore.canvasZoom));
-  // hls.min.js 不再在编辑器引导阶段阻塞加载：相机预览创建播放器前由@/shared/camera/hls-loader 按需加载，无摄像头页面完全不下发该脚本。
-  await import("@/studio/logging/global-log");
-  // 编辑器的坞脚没有商店入口（那里只有一个购买提示文案），因此不再在引导路径上打一次 /public/config：登录/注册/激活三页各自用 useStoreLinks 拿地址。
-  const editor = await import("@/studio/dashboard-editor/boot");
-  if (disposed) return;
-  editor.bootEditor();
-  teardownEditor = editor.teardownEditor;
-  editorStore.command({ type: "setLeftCollapsed", collapsed: editorStore.leftCollapsed });
-  editorStore.command({ type: "setRightCollapsed", collapsed: editorStore.rightCollapsed });
-  editorStore.command({ type: "setZoom", zoom: editorStore.canvasZoom });
-});
+let facadeBound = false
+let disposed = false
+const bootError = ref('')
+
+/** canvasZoom 落在 document / 两个容器 class 上：引导失败与卸载时必须收回，重试时再恢复。 */
+function clearCanvasZoomArtifacts(): void {
+  document.documentElement.style.removeProperty('--sc-canvas-zoom')
+  document.getElementById('editor-canvas')?.classList.remove('sc-canvas-zoom')
+  document.getElementById('dashboard-preview')?.classList.remove('sc-canvas-zoom')
+}
+
+function applyCanvasZoomArtifacts(): void {
+  document.documentElement.style.setProperty('--sc-canvas-zoom', String(editorStore.canvasZoom))
+  document.getElementById('editor-canvas')?.classList.add('sc-canvas-zoom')
+  document.getElementById('dashboard-preview')?.classList.add('sc-canvas-zoom')
+}
+
+/** teardownEditor 是异步的（先 flush 未保存改动再释放），Vue 的 onBeforeUnmount 不会等待。
+ * 控制器把多次挂载/卸载串成共享串行链，下一次 mount 先等链尾，避免旧实例 finally 里的 resetEditorFacade 清掉新实例的 facade。 */
+const bootController = createBootController({
+  name: 'editor-view',
+  canRun: () => !disposed,
+  boot: async (ctx) => {
+    if (!ctx.isCurrent()) return
+    if (!facadeBound) {
+      editorStore.bindFacade()
+      facadeBound = true
+    }
+    applyCanvasZoomArtifacts()
+    // hls.min.js 不再在编辑器引导阶段阻塞加载：相机预览创建播放器前由@/shared/camera/hls-loader 按需加载，无摄像头页面完全不下发该脚本。
+    await import('@/studio/logging/global-log')
+    if (!ctx.isCurrent()) return
+    // 编辑器的坞脚没有商店入口（那里只有一个购买提示文案），因此不再在引导路径上打一次 /public/config：登录/注册/激活三页各自用 useStoreLinks 拿地址。
+    const editor = await import('@/studio/dashboard-editor/boot')
+    if (!ctx.isCurrent()) return
+    editor.bootEditor()
+    ctx.registerTeardown(editor.teardownEditor)
+    editorStore.command({ type: 'setLeftCollapsed', collapsed: editorStore.leftCollapsed })
+    editorStore.command({ type: 'setRightCollapsed', collapsed: editorStore.rightCollapsed })
+    editorStore.command({ type: 'setZoom', zoom: editorStore.canvasZoom })
+  },
+  onError: (error) => {
+    if (isDynamicImportFailure(error) && reloadOnceForStaleChunk(error)) return
+    window.HomeOSLog?.error?.(error, { phase: 'editor-view-boot' })
+    if (facadeBound) {
+      facadeBound = false
+      editorStore.unbindFacade()
+    }
+    clearCanvasZoomArtifacts()
+    disposeEditorCanvasWelcome()
+    bootError.value = isDynamicImportFailure(error) ? STALE_CHUNK_HINT : '编辑器加载失败，请检查网络后重试。'
+  },
+})
+
+async function bootEditorView(): Promise<void> {
+  if (disposed) return
+  bootError.value = ''
+  await bootController.mount()
+}
+
+function retryBoot(): void {
+  if (disposed) return
+  void bootEditorView()
+}
+
+onMounted(() => {
+  void bootEditorView()
+})
 
 onBeforeUnmount(() => {
-  disposed = true;
+  disposed = true
   if (facadeBound) {
-    facadeBound = false;
-    editorStore.unbindFacade();
+    facadeBound = false
+    editorStore.unbindFacade()
   }
   // canvasZoom 是全局 document 级副作用（CSS 变量 + 两个容器的 class），卸载时必须收回，否则离开编辑器后仪表盘预览仍带着编辑器的缩放比例与 class。
-  document.documentElement.style.removeProperty("--sc-canvas-zoom");
-  document.getElementById("editor-canvas")?.classList.remove("sc-canvas-zoom");
-  document.getElementById("dashboard-preview")?.classList.remove("sc-canvas-zoom");
+  clearCanvasZoomArtifacts()
   // 欢迎叠层的动画帧与轮询都在模块闭包里，离开编辑器必须主动收：否则路由切换后它仍会每帧 draw 一块已经被 Vue 拆掉的 canvas。
-  disposeEditorCanvasWelcome();
-  const dispose = teardownEditor;
-  teardownEditor = null;
-  // onBeforeUnmount 是同步的：异步回收交给模块级串行链，失败只记日志；下一次挂载前会等它。
-  void scheduleEditorTeardown(dispose);
-});
+  disposeEditorCanvasWelcome()
+  // onBeforeUnmount 是同步的：异步回收交给控制器共享串行链，失败只记日志；下一次挂载前会等它。
+  void bootController.unmount()
+})
 
 watch(
   () => editorStore.canvasZoom,
-  (zoom) => {
-    document.documentElement.style.setProperty("--sc-canvas-zoom", String(zoom));
-    document.getElementById("editor-canvas")?.classList.add("sc-canvas-zoom");
-    document.getElementById("dashboard-preview")?.classList.add("sc-canvas-zoom");
+  () => {
+    applyCanvasZoomArtifacts()
   },
   { immediate: true },
-);
+)
 </script>
 
 <template>
@@ -374,5 +392,16 @@ watch(
     </main>
     <EditorDialogs />
     <Overlays />
+    <div
+      v-if="bootError"
+      class="editor-boot-error"
+      role="alert"
+      style="position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: rgba(5, 9, 18, 0.86);"
+    >
+      <div style="max-width: 420px; padding: 24px; border-radius: 16px; background: #0f172a; color: #e2e8f0; text-align: center;">
+        <p style="margin: 0 0 16px;">{{ bootError }}</p>
+        <button type="button" class="sc-btn sc-btn--primary" @click="retryBoot">重试</button>
+      </div>
+    </div>
   </div>
 </template>

@@ -1,0 +1,22 @@
+/* 设置页内嵌通知/地震组件作用域覆盖（按需加载）。 */
+/* notifications / earthquake */
+body.settings-active .nc-lan-push {
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+}
+body.settings-active .earthquake-history-view {
+  background: transparent;
+}
+body.settings-active .earthquake-history-view__card--mag-sky::before {
+  background: var(--wk-accent);
+  box-shadow: none;
+}
+body.settings-active .earthquake-history-view__badge--confirm,
+body.settings-active .earthquake-history-view__badge--src-cenc,
+body.settings-active .earthquake-history-view__badge--src-usgs,
+body.settings-active .earthquake-history-view__mag--sky {
+  color: var(--wk-accent-text);
+  border-color: var(--wk-accent-line);
+  background: var(--wk-accent-soft);
+}

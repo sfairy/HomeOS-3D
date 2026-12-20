@@ -29,6 +29,7 @@
 
 <script setup lang="ts">
 import './linkage/linkage.css'
+import '@/features/settings/shared/overrides/home-mode.css'
 import { computed, unref } from 'vue'
 import PageShell from '@/features/settings/shell/PageShell.vue'
 import PendingSaveAction from '@/features/settings/shared/PendingSaveAction.vue'

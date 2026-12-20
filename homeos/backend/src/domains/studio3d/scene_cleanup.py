@@ -80,55 +80,23 @@ _scene_ref_cache_lock = threading.Lock()
 
 def _invalidate_scene_ref_cache(database=None) -> None:
     """清空场景引用索引缓存（测试 / 数据库切换时使用）。"""
-    bind_id = None
-    if database is not None:
-        try:
-            bind_id = id(database.get_bind())
-        except Exception:
-            bind_id = None
     with _scene_ref_cache_lock:
-        if bind_id is None:
-            _scene_ref_cache.clear()
-        else:
-            for key in [key for key in _scene_ref_cache if key[0] == bind_id]:
-                _scene_ref_cache.pop(key, None)
+        _scene_ref_cache.clear()
 
 
-def collect_referenced_scene_ids(database) -> set[str] | None:
-    """仍被任何项目草稿或当前户型草稿引用的场景标识；读取失败返回 ``None``。"""
-    if database is None:
-        logger.warning("场景清理缺少数据库会话，无法判定引用（fail-closed）")
-        return None
-    referenced: set[str] = set()
+def _scan_referenced_scene_ids(database) -> set[str] | None:
+    """索引不可用时的安全回退：全表解析草稿；任何一份损坏都 fail-closed。"""
     try:
         from sqlalchemy import select
 
         from .projects.schema import ProjectDraft
 
-        try:
-            bind_id = id(database.get_bind())
-        except Exception:
-            bind_id = id(database)
         rows = database.execute(
-            select(ProjectDraft.project_id, ProjectDraft.revision).order_by(ProjectDraft.project_id)
+            select(ProjectDraft.project_id, ProjectDraft.document_json).order_by(ProjectDraft.project_id)
         ).all()
-        seen_projects: set[str] = set()
-        for project_id, revision in rows:
-            project_id = str(project_id)
-            seen_projects.add(project_id)
-            cache_key = (bind_id, project_id)
-            rev = int(revision or 0)
-            with _scene_ref_cache_lock:
-                cached = _scene_ref_cache.get(cache_key)
-            if cached is not None and cached[0] == rev:
-                referenced.update(cached[1])
-                continue
-            document_json = database.execute(
-                select(ProjectDraft.document_json).where(ProjectDraft.project_id == project_id)
-            ).scalar_one_or_none()
+        referenced: set[str] = set()
+        for _project_id, document_json in rows:
             if not isinstance(document_json, str):
-                with _scene_ref_cache_lock:
-                    _scene_ref_cache[cache_key] = (rev, frozenset())
                 continue
             try:
                 parsed = json.loads(document_json)
@@ -136,18 +104,23 @@ def collect_referenced_scene_ids(database) -> set[str] | None:
                 # 解析不了就无法确认是否引用了某个快照 —— fail-closed，整轮跳过清理。
                 logger.warning("项目草稿 JSON 无法解析，跳过本次场景清理：%s", error)
                 return None
-            ids: set[str] = set()
-            _collect_scene_ids(parsed, ids)
-            frozen = frozenset(ids)
-            with _scene_ref_cache_lock:
-                _scene_ref_cache[cache_key] = (rev, frozen)
-            referenced.update(frozen)
-        with _scene_ref_cache_lock:
-            for key in [key for key in _scene_ref_cache if key[0] == bind_id]:
-                if key[1] not in seen_projects:
-                    _scene_ref_cache.pop(key, None)
+            _collect_scene_ids(parsed, referenced)
+        return referenced
     except SQLAlchemyError as error:
         logger.warning("读取项目草稿失败，无法判定场景引用：%s", error)
+        return None
+
+
+def collect_referenced_scene_ids(database) -> set[str] | None:
+    """仍被任何项目草稿或当前户型草稿引用的场景标识；读取失败返回 ``None``。"""
+    if database is None:
+        logger.warning("场景清理缺少数据库会话，无法判定引用（fail-closed）")
+        return None
+    from .draft_refs import referenced_scene_ids_from_index
+
+    indexed = referenced_scene_ids_from_index(database)
+    referenced = indexed if indexed is not None else _scan_referenced_scene_ids(database)
+    if referenced is None:
         return None
     try:
         from . import draft_repository

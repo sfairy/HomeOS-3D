@@ -4,13 +4,11 @@ from __future__ import annotations
 
 import io
 import logging
-import os
 import secrets
 from pathlib import Path
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile, status
-from sqlalchemy import event, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy import or_, select
 
 from ...commerce import catalog
 from ...core import features
@@ -33,6 +31,7 @@ logger = logging.getLogger("src.admin")
 
 
 from .admin_deps import (
+    OVERVIEW_LOW_STOCK_THRESHOLD,
     _admin_actor,
     _admin_product_context,
     _audit,
@@ -43,58 +42,13 @@ from .admin_deps import (
     _product_or_404,
     _safe_image_target,
 )
+from ...commerce.product_media import (
+    queue_delete_after_commit,
+    queue_publish_after_commit,
+)
 from ...commerce.products_cache import mark_products_changed
 
 router = APIRouter()
-
-#: 「事务提交后再删」的磁盘路径队列（``session.info`` 键）。
-_PENDING_DELETES_KEY = "product_images_pending_delete"
-#: 上传图片的「提交后再原子发布」队列：``(临时文件, 目标文件, 过期旧文件)``。
-_PENDING_PUBLISH_KEY = "product_images_pending_publish"
-
-
-def _delete_after_commit(session: Session, target: Path) -> None:
-    """把磁盘删除推迟到事务提交之后。
-
-    先删后写的顺序（原实现）在 DB 侧失败时不可回滚：文件已经没了，行还指着旧路径，
-    商品图变成 404 —— 而事务回滚恰好是「什么都没发生」的语义。
-    """
-    session.info.setdefault(_PENDING_DELETES_KEY, []).append(target)
-
-
-@event.listens_for(Session, "after_commit")
-def _flush_pending_image_changes(session: Session) -> None:  # pyright: ignore[reportUnusedFunction]
-    for tmp, target, stale in session.info.pop(_PENDING_PUBLISH_KEY, []):
-        try:
-            os.replace(tmp, target)
-        except OSError as exc:
-            logger.warning("发布商品图片文件失败 %s：%s", target, exc)
-            try:
-                tmp.unlink(missing_ok=True)
-            except OSError:
-                pass
-            continue
-        if stale is not None and stale != target:
-            try:
-                stale.unlink(missing_ok=True)
-            except OSError as exc:
-                logger.warning("清理旧商品图片失败 %s：%s", stale, exc)
-    for target in session.info.pop(_PENDING_DELETES_KEY, []):
-        try:
-            target.unlink(missing_ok=True)
-        except OSError as exc:
-            # 提交后再失败只能记日志：DB 已经是新状态，留下孤儿文件比让接口报错好。
-            logger.warning("清理商品图片文件失败 %s：%s", target, exc)
-
-
-@event.listens_for(Session, "after_rollback")
-def _drop_pending_image_changes(session: Session) -> None:  # pyright: ignore[reportUnusedFunction]
-    session.info.pop(_PENDING_DELETES_KEY, None)
-    for tmp, _target, _stale in session.info.pop(_PENDING_PUBLISH_KEY, []):
-        try:
-            tmp.unlink(missing_ok=True)
-        except OSError:
-            pass
 
 
 @router.get("/products")
@@ -134,7 +88,7 @@ def admin_list_products(
         base = base.where(
             Product.active.is_(True),
             Product.stock_quantity.is_not(None),
-            Product.stock_quantity - Product.reserved_stock <= 5,
+            Product.stock_quantity - Product.reserved_stock <= OVERVIEW_LOW_STOCK_THRESHOLD,
         )
 
     size, skip = _page_bounds(limit, offset)
@@ -322,7 +276,7 @@ def admin_delete_product(product_id: str, session: DbSession, admin: AdminAccoun
         if target is None:
             logger.warning("商品图片路径越界，跳过文件删除：%s", raw_path)
             continue
-        _delete_after_commit(session, target)
+        queue_delete_after_commit(session, target)
 
     _audit(session, _admin_actor(admin), "product.delete", product.id, product.name)
     return {"id": product_id, "deleted": True, "deactivated": False}
@@ -434,7 +388,7 @@ def admin_upload_product_image(
         except OSError:
             pass
         raise
-    session.info.setdefault(_PENDING_PUBLISH_KEY, []).append((tmp, target, stale))
+    queue_publish_after_commit(session, tmp, target, stale)
 
     version = secrets.token_hex(6)
     if image is None:
@@ -469,7 +423,7 @@ def admin_delete_product_image(product_id: str, request: Request, session: DbSes
             missing.append(image.path)
         elif target.is_file():
             # 提交后再删：事务回滚时文件必须还在（否则「删除失败」反而把图弄丢了）。
-            _delete_after_commit(session, target)
+            queue_delete_after_commit(session, target)
             removed.append(image.path)
         else:
             missing.append(image.path)

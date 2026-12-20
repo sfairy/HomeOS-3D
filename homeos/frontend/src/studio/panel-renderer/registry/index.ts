@@ -38,7 +38,7 @@ export {
 export { renderAirConditionerAirflowLayer } from './sync-family'
 export { renderIconButtonEffectLayer } from './sync-family'
 
-import { installRegistryComponents, loadComponentFamilies } from './sync-family'
+import { installRegistryComponents, loadComponentFamilies, prefetchComponentFamiliesIdle } from './sync-family'
 
 import { domElement } from '@/studio/shared/util/dom'
 export {
@@ -82,6 +82,23 @@ installRegistryComponents(registerComponent)
 /** 组件族按 chunk 懒加载，由调用方决定要哪些：这里**不能**在模块顶层启动全量加载：`registry/index.ts` 同时被展示端引入，模块顶层`import()` 会让展示端无条件下载全部 8 个族。 */
 export function ensureRegistryComponents(families?: Iterable<string>): Promise<string[]> {
   return loadComponentFamilies(registerComponent, families)
+}
+
+let idlePrefetchCancel: (() => void) | null = null
+
+/** 空闲分批补齐未加载的组件族；重复调用复用同一轮预取，避免每份文档 setDocument 都起一批调度器。 */
+export function prefetchRegistryComponentsIdle(families?: Iterable<string>): () => void {
+  if (idlePrefetchCancel) return idlePrefetchCancel
+  let wrapped: () => void
+  const cancel = prefetchComponentFamiliesIdle(registerComponent, families, () => {
+    if (idlePrefetchCancel === wrapped) idlePrefetchCancel = null
+  })
+  wrapped = () => {
+    if (idlePrefetchCancel === wrapped) idlePrefetchCancel = null
+    cancel()
+  }
+  idlePrefetchCancel = wrapped
+  return wrapped
 }
 
 export function renderRegisteredComponent(componentProps: any, renderEnvironment: any) {

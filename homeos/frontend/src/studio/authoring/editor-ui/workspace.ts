@@ -57,10 +57,8 @@ export function cachePanelRatios(runtime: StudioAppRuntime): void {
   })
 }
 
-/** 工作区主视图与壳层之间的事件契约。单独成文件而且**只有常量**：引擎侧的 `studio-workspace-view` 与 Vue 入口`StudioView.vue` 都要用它，直接从引擎模块 import 会把 editor-3d / overlap 那一串依赖拖进入口 chunk（还会打乱 chunk 初始化顺序那道门禁）。 */
-
-/** 切到「3D为主」前请壳层退出「平面聚焦」。聚焦的真源在 Vue store 里（根类由它算出），所以引擎只能发事件请壳层改，不能自己改 class。 */
-export const LEAVE_PLAN_FOCUS_EVENT = 'studio:leave-plan-focus'
+export { LEAVE_PLAN_FOCUS_EVENT } from '@/studio/shared/studio-events'
+import { LEAVE_PLAN_FOCUS_EVENT } from '@/studio/shared/studio-events'
 
 export function closeOpenPopovers(runtime: StudioAppRuntime) {
   runtime.appCtx.pendingFloorMenuId = ''
@@ -85,33 +83,42 @@ const SCROLL_HOSTS = ':is(#asset-grid, .placed-items-list, #light-layer-panel, .
 /** 滚动停下多久后收起滑块。太短会在惯性滚动 / 滚轮连滚的间隙里闪烁，太长又像「一直显示」，0.8s 与系统浮层条接近。 */
 const HIDE_DELAY_MS = 800
 
-let installed = false
+let disposeInstalled: (() => void) | null = null
 
-export function installScrollbarReveal(): void {
+/** 安装侧栏滚动条显形监听，返回幂等释放句柄（SPA teardown 时随实例回收，避免监听跨次引导残留）。 */
+export function installScrollbarReveal(): () => void {
+  if (disposeInstalled) return disposeInstalled
   const documentNode = globalThis.document
-  if (installed || !documentNode) return
-  installed = true
+  if (!documentNode) return () => {}
   /** 每个容器各有一条收起定时器：连滚时重置，避免上一个定时器提前把新的显形态摘掉。 */
-  const hideTimers = new WeakMap<Element, ReturnType<typeof setTimeout>>()
+  const hideTimers = new Map<Element, ReturnType<typeof setTimeout>>()
+  const onScroll = (event: Event) => {
+    const target = event.target as Element | null
+    if (!target?.matches?.(SCROLL_HOSTS)) return
+    target.classList.add('is-scrolling')
+    const pending = hideTimers.get(target)
+    if (pending !== undefined) clearTimeout(pending)
+    hideTimers.set(
+      target,
+      setTimeout(() => {
+        hideTimers.delete(target)
+        target.classList.remove('is-scrolling')
+      }, HIDE_DELAY_MS),
+    )
+  }
 
-  documentNode.addEventListener(
-    'scroll',
-    (event) => {
-      const target = event.target as Element | null
-      if (!target?.matches?.(SCROLL_HOSTS)) return
-      target.classList.add('is-scrolling')
-      const pending = hideTimers.get(target)
-      if (pending !== undefined) clearTimeout(pending)
-      hideTimers.set(
-        target,
-        setTimeout(() => {
-          hideTimers.delete(target)
-          target.classList.remove('is-scrolling')
-        }, HIDE_DELAY_MS),
-      )
-    },
-    { capture: true, passive: true },
-  )
+  documentNode.addEventListener('scroll', onScroll, { capture: true, passive: true })
+  let disposed = false
+  const dispose = () => {
+    if (disposed) return
+    disposed = true
+    documentNode.removeEventListener('scroll', onScroll, true)
+    for (const pending of hideTimers.values()) clearTimeout(pending)
+    hideTimers.clear()
+    if (disposeInstalled === dispose) disposeInstalled = null
+  }
+  disposeInstalled = dispose
+  return dispose
 }
 
 /** 工作区主视图切换（`createEditorWorkspace` 的对应实现）。这里照做而不是用 CSS 调换顺序，原因是副视图形态不同：平面面板退到右栏时只保留一条紧凑工具条（`.editor-secondary-view` 里隐藏 `.tool-group`），纯改列宽做不出这个形态。 */

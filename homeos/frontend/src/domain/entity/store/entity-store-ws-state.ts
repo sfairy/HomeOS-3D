@@ -5,7 +5,7 @@ import { useAuthStore } from '../../auth/store'
 import { refreshPinnedEntitiesAfterStale } from './entity-factories'
 import { type EntityStateUpdateDeps, applyEntityStatesBatch } from './ws'
 import { type WsDeltaChange, normalizeWsBatchChangesSync } from '@/domain/entity/state'
-import { normalizeWsBatchChanges } from '@/workers/entity-ws-ingest-bridge'
+import { getIngestWorkerPort } from '@/domain/entity/worker-ports'
 import {
   appNotify,
   applySecurityEntryPendingFromSocket,
@@ -193,6 +193,25 @@ export function createEntityWsState(deps: EntityWsStateDeps) {
     connected.value = status
   }
 
+  /**
+   * 会话世代：登出 / 清空实体 / socket 断开或重建时递增。
+   *
+   * 异步批次（REST normalize、关键域微任务等）在入口捕获 epoch，每个 await/微任务
+   * 断点后校验；旧会话的迟到结果一律丢弃，避免写回上一账号的实体并落 IndexedDB。
+   */
+  let sessionEpoch = 0
+  function bumpSessionEpoch(): number {
+    sessionEpoch += 1
+    return sessionEpoch
+  }
+  function getSessionEpoch(): number {
+    return sessionEpoch
+  }
+  function clearAllEntitiesAndBumpEpoch(): void {
+    bumpSessionEpoch()
+    deps.clearAllEntities()
+  }
+
   const { listeners: modeEventListeners, onHomeModeEvent } = createEntityModeEventRegistry()
 
   const {
@@ -228,7 +247,7 @@ export function createEntityWsState(deps: EntityWsStateDeps) {
     largeEntityThreshold: deps.largeEntityThreshold,
     scheduleRebuildDerived: deps.scheduleRebuildDerived,
     setConnected,
-    clearAllEntities: deps.clearAllEntities,
+    clearAllEntities: clearAllEntitiesAndBumpEpoch,
     cancelPersistCacheTimer: () => deps.cachePersistBridge.cancelPersistCacheTimer(),
     persistEntityCacheNow: () => deps.cachePersistBridge.persistEntityCacheNow(),
     // 权限指纹（restrictions），变化时全量快照强制接受，清掉已无权查看的陈旧实体
@@ -311,6 +330,7 @@ export function createEntityWsState(deps: EntityWsStateDeps) {
   let getSocket: () => Socket | null = () => null
 
   function updateStatesBatch(changes: WsDeltaChange[]): Promise<void> {
+    const batchEpoch = sessionEpoch
     deps.perfStats.wsBatchCount++
     deps.perfStats.lastWsBatchSize = changes?.length ?? 0
     const critical: WsDeltaChange[] = []
@@ -324,6 +344,7 @@ export function createEntityWsState(deps: EntityWsStateDeps) {
 
     const applyCriticalChunk = () => {
       if (!critical.length) return
+      if (batchEpoch !== sessionEpoch) return
       const t0 = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()
       const normalized = normalizeWsBatchChangesSync(critical, deps.entities)
       applyEntityStatesBatch(deps.getStateUpdateDeps(), normalized)
@@ -336,8 +357,14 @@ export function createEntityWsState(deps: EntityWsStateDeps) {
 
     const applyRestChunk = async () => {
       if (!rest.length) return
+      if (batchEpoch !== sessionEpoch) return
       const t0 = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()
-      const normalized = await normalizeWsBatchChanges(rest, deps.entities)
+      const ingestPort = getIngestWorkerPort()
+      const normalized = ingestPort
+        ? await ingestPort.normalizeWsBatchChanges(rest, deps.entities)
+        : normalizeWsBatchChangesSync(rest, deps.entities)
+      // normalize 可能走 Worker / 异步合并，期间若登出、清空或重连则丢弃整批结果。
+      if (batchEpoch !== sessionEpoch) return
       applyEntityStatesBatch(deps.getStateUpdateDeps(), normalized)
       const ms = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) - t0
       deps.perfStats.lastSensorApplyMs = Math.round(ms * 100) / 100
@@ -490,9 +517,21 @@ export function createEntityWsState(deps: EntityWsStateDeps) {
     listeners: modeEventListeners,
     onTransportReady: () => {
       wsTransportEpoch.value++
+      bumpSessionEpoch()
+      const sock = transport.getSocket()
+      if (sock) {
+        sock.on('disconnect', () => {
+          bumpSessionEpoch()
+        })
+      }
     },
   })
-  const { connect, disconnect } = transport
+  const { connect } = transport
+  const rawDisconnect = transport.disconnect
+  function disconnect() {
+    bumpSessionEpoch()
+    rawDisconnect()
+  }
   getSocket = transport.getSocket
   resolveSocket = getSocket
 
@@ -528,10 +567,11 @@ export function createEntityWsState(deps: EntityWsStateDeps) {
 
   /** 认证变化后重连：清空缓存状态、清空实体、断开并重新连接。 */
   function reconnectForAuthChange() {
+    bumpSessionEpoch()
     deps.entitiesCacheHydrated.value = false
     deps.entitiesCacheSavedAt.value = null
     deps.cancelPersistCacheTimer()
-    deps.clearAllEntities()
+    clearAllEntitiesAndBumpEpoch()
     // 登出（而不是登录）才清 IDB 分片：共享墙面板换人时，上一账号的实体名/状态/属性
     // 仍能从 ``homeos_entity_cache`` 读出来；同时避免「用户 × 限制组合」的分片只增不减。
     if (!deps.isAuthenticated?.()) {
@@ -564,6 +604,7 @@ export function createEntityWsState(deps: EntityWsStateDeps) {
     reconnectForAuthChange,
     ensureWsConnected,
     wsTransportEpoch,
+    getSessionEpoch,
     onHomeModeEvent,
   }
 }

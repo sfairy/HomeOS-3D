@@ -1,6 +1,5 @@
 /** 引导序列（原 `studio-app.ts` 里的顶层 `startupStudio()`）：建渲染器 → 拉草稿 → 净化文档 → 应用草稿 → 按嵌入与否挂载舞台 / 打开导出面板，失败时按嵌入契约向宿主报错。它是**编排**，不是实现：15 个外部依赖全部按 deps 显式传入，其中 `stageLoadTiming` 是文件顶层的计时器单例（必须与宿主共用同一个实例，新建一个会把耗时算丢）。 */
 
-import { ensureRegistryComponents } from '@/studio/panel-renderer/registry/index'
 import {
   createDashboardFonts,
   reportDashboardFontError,
@@ -8,7 +7,7 @@ import {
 } from '@/studio/shared/dashboard-fonts'
 import { onPermanentPageHide } from '@/studio/runtime/core/page-disposal'
 import { prepareSceneDocument } from '../cache'
-import { stageStartup } from '../stage-startup'
+import { getStageStartup } from '../stage-startup'
 import { describeStageFailure } from '@/studio/shared/util/stage-failure-message'
 import { writeStudioPanelRatios } from '@/studio/shared/panel-ratios'
 import { STUDIO_COMPAT_NOTICE, studioCompatModeSource } from '../gpu-compat'
@@ -66,7 +65,8 @@ async function applyStudioFontsFromQuery(applyToDom: boolean, signal?: AbortSign
 
 /** 走 stage 预热时字体已随草稿并行加载；否则（独立户型图 / 自动导图）在这里按查询串加载。 */
 function waitForStudioFonts(applyToDom: boolean, signal?: AbortSignal) {
-  return stageStartup ? stageStartup.fontReady : applyStudioFontsFromQuery(applyToDom, signal)
+  const startup = getStageStartup()
+  return startup ? startup.fontReady : applyStudioFontsFromQuery(applyToDom, signal)
 }
 
 export function disposeStudioFonts() {
@@ -99,6 +99,7 @@ export async function startupStudio(deps: StudioBootDeps) {
   }
   // 首屏遮罩（`/static/3d-studio/studio-loading.js`）是否在管这一屏。为 false 时下面所有阶段调用都是 no-op —— 嵌入态 / 自动导图 / 直接 vite dev 都没有遮罩。
   const overlayActive = studioStartupActive()
+  const startupState = getStageStartup()
   try {
     ensureActive()
     // 阶段①：先把「正在准备户型模型…」这一帧真正画出来，再开始初始化渲染器与等组件 chunk。少了这一帧等待，浏览器会一口气把主线程占满，用户看到的永远是初始文案。
@@ -107,16 +108,14 @@ export async function startupStudio(deps: StudioBootDeps) {
       await studioStartupWait(new Promise(requestAnimationFrame))
       ensureActive()
     }
-    // 组件族是动态 chunk：先等注册表就绪，否则面板会先画成「控件尚未实现」再被替换。与建渲染器并行等待，避免串行化这两段互不依赖的启动工作。
-    const registryReady = ensureRegistryComponents()
-    registryReady.catch(() => {})
+    // 组件族由空闲分片预取（见 app-boot 的 prefetchRegistryComponentsIdle）：不再阻塞启动等待全量注册表；当前文档所需族由渲染路径精确加载。
     deps.createStudioRenderer()
     deps.stageLoadTiming('renderer-created')
     deps.resizePlanStage()
     announceStudioCompatMode(deps)
     // 阶段②：渲染器就位，接下来是一次草稿往返 —— 这时说「读取户型」才是用户真正在等的事。
     studioStartupPhase('正在读取户型…')
-    const draftRequest = deps.fetchStudioApi(stageStartup?.path || '/studio3d', {}, stageStartup?.response)
+    const draftRequest = deps.fetchStudioApi(startupState?.path || '/studio3d', {}, startupState?.response)
     // 草稿请求与遮罩共用中止信号：用户点重试 / 关页面时不再白等一次往返。
     const startupDraft = await (overlayActive ? studioStartupWait(draftRequest) : draftRequest)
     ensureActive()
@@ -137,8 +136,8 @@ export async function startupStudio(deps: StudioBootDeps) {
     deps.stageLoadTiming('draft-fetched')
     document.title = '户型图绘制'
     let sceneDocument: any = null
-    if (stageStartup) {
-      const { cache: startupCache, key: startupKey } = stageStartup,
+    if (startupState) {
+      const { cache: startupCache, key: startupKey } = startupState,
         preparedDocument = prepareSceneDocument(startupDraft, startupCache.peek(startupKey), deps.normalizeDocument)
       sceneDocument = preparedDocument.document
       deps.stageLoadTiming(preparedDocument.reused ? 'scene-preparation-reused' : 'scene-preparation-built')
@@ -148,13 +147,12 @@ export async function startupStudio(deps: StudioBootDeps) {
     ensureActive()
     // 阶段③：整篇草稿落进文档模型后，真正的建场景在下一帧的 rAF 里跑（requestSceneRebuild）。文案在这里换成「构建」，用户才不会以为还卡在网络请求上。
     studioStartupPhase('正在构建户型…')
-    await registryReady
     ensureActive()
     const draftApplied = await deps.applyLoadedDraft(startupDraft, sceneDocument)
     ensureActive()
     deps.stageLoadTiming('draft-loaded')
     if (deps.isEmbeddedStage) {
-      const module = await stageStartup!.module
+      const module = await startupState!.module
       ensureActive()
       await new Promise(requestAnimationFrame)
       ensureActive()

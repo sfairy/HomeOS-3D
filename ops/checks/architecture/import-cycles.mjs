@@ -359,6 +359,26 @@ function checkFrontend() {
       if (!typeOnly) runtimeEdges.get(file).add(target)
     }
   }
+  // 前端分层边界：domain 不得依赖 workers（Worker 由 app 组合层注入端口）；workers 不得依赖 domain 的 store 状态。
+  const frontendBoundaryViolations = []
+  for (const [from, targets] of allEdges.entries()) {
+    const fromRel = path.relative(REPO_ROOT, from).replace(/\\/g, '/')
+    for (const target of targets) {
+      const toRel = path.relative(REPO_ROOT, target).replace(/\\/g, '/')
+      if (fromRel.startsWith('homeos/frontend/src/domain/') && toRel.startsWith('homeos/frontend/src/workers/')) {
+        frontendBoundaryViolations.push(`${fromRel} -> ${toRel}`)
+      }
+      if (
+        fromRel.startsWith('homeos/frontend/src/workers/') &&
+        /^homeos\/frontend\/src\/domain\/(?:.*\/)?store(?:[/.]|$)/.test(toRel)
+      ) {
+        frontendBoundaryViolations.push(`${fromRel} -> ${toRel}`)
+      }
+    }
+  }
+  for (const violation of frontendBoundaryViolations) {
+    failures.push(`[frontend] 分层边界违规（domain 不得依赖 workers，workers 不得依赖 domain store）：${violation}`)
+  }
   const runtimeCycles = stronglyConnected(files, runtimeEdges)
   const typeCycles = stronglyConnected(files, allEdges)
   for (const cycle of runtimeCycles) {
@@ -368,13 +388,52 @@ function checkFrontend() {
     failures.push(`[frontend] 类型/全量环：${cycle.map((item) => path.relative(REPO_ROOT, item)).join(' ↔ ')}`)
   }
   summary.push(
-    `前端 TS/Vue：${files.length} 文件，运行时环 ${runtimeCycles.length}，类型/全量环 ${typeCycles.length}，内部未解析 ${unresolvedInternal.length}`,
+    `前端 TS/Vue：${files.length} 文件，运行时环 ${runtimeCycles.length}，类型/全量环 ${typeCycles.length}，分层违规 ${frontendBoundaryViolations.length}，内部未解析 ${unresolvedInternal.length}`,
   )
   return unresolvedInternal
 }
 
+/** ops 构建工具不得反向依赖应用源码（homeos/**、homeos-store/**）；ops/checks 是测试夹具，允许引用被测模块。 */
+function checkOpsBoundary() {
+  const files = []
+  walkCode(path.join(REPO_ROOT, 'ops'), files)
+  let scanned = 0
+  for (const file of files) {
+    const rel = path.relative(REPO_ROOT, file).replace(/\\/g, '/')
+    if (rel.startsWith('ops/checks/')) continue
+    scanned += 1
+    let specifiers = []
+    try {
+      specifiers = collectModuleSpecifiers(file)
+    } catch (error) {
+      failures.push(`[ops] 解析失败：${rel}（${error.message}）`)
+      continue
+    }
+    for (const { spec } of specifiers) {
+      const clean = spec.split('?')[0].split('#')[0]
+      if (
+        clean.startsWith('@/') ||
+        clean.startsWith('@store/') ||
+        clean.startsWith('homeos/') ||
+        clean.startsWith('homeos-store/')
+      ) {
+        failures.push(`[ops] 反向依赖应用源码：${rel} -> ${spec}`)
+        continue
+      }
+      if (!clean.startsWith('.')) continue
+      const resolved = path.resolve(path.dirname(file), clean).replace(/\\/g, '/')
+      const repoRel = path.relative(REPO_ROOT, resolved).replace(/\\/g, '/')
+      if (repoRel.startsWith('homeos/') || repoRel.startsWith('homeos-store/')) {
+        failures.push(`[ops] 反向依赖应用源码：${rel} -> ${spec}`)
+      }
+    }
+  }
+  summary.push(`ops 构建工具边界：${scanned} 文件，反向依赖 0`)
+}
+
 checkPython()
 const unresolvedInternal = checkFrontend()
+checkOpsBoundary()
 
 for (const line of summary) console.log(`  · ${line}`)
 if (unresolvedInternal.length) {

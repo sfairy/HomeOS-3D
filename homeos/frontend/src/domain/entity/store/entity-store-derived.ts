@@ -6,13 +6,8 @@ import {
   filterDerivedPatchesForRoute,
   getRouteDerivedDebounceMultiplier,
 } from '@/domain/entity/derived'
-import {
-  applyDerivedSnapshot,
-  applyDerivedSnapshotPatch,
-  invalidateDerivedWorkerBaseline,
-  patchDerivedSnapshotViaWorker,
-  rebuildDerivedSnapshotViaWorker,
-} from '@/workers/entity-derived-bridge'
+import { applyDerivedSnapshot, applyDerivedSnapshotPatch } from '@/domain/entity/derived-snapshot-apply'
+import { getDerivedWorkerPort } from '@/domain/entity/worker-ports'
 
 export interface EntityCachePersistBridge {
   cancelPersistCacheTimer: () => void
@@ -107,14 +102,24 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
   let workerPatchDrainScheduled = false
   let workerPatchInFlight = false
 
-  /** 通过 Worker 全量重建派生索引；Worker 不可用时回退主线程。 */
+  /** 通过 Worker 全量重建派生索引；Worker 不可用 / 未注册时回退主线程。 */
   async function rebuildDerivedDataViaWorker(): Promise<void> {
+    const port = getDerivedWorkerPort()
+    if (!port) {
+      derivedRebuilder.rebuildDerivedData()
+      return
+    }
+    const epoch = derivedResetEpoch
     try {
-      const res = await rebuildDerivedSnapshotViaWorker(deps.getEntities(), {
+      const res = await port.rebuildDerivedSnapshot(deps.getEntities(), {
         deferSecondary: deps.getDeferSecondaryIndexes?.() ?? false,
       })
+      if (epoch !== derivedResetEpoch) {
+        port.invalidateBaseline()
+        return
+      }
       if (!res) {
-        invalidateDerivedWorkerBaseline()
+        port.invalidateBaseline()
         derivedRebuilder.rebuildDerivedData()
         return
       }
@@ -123,7 +128,8 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
       deps.onDerivedComplete?.()
       cachedDomains.value = [...domainCounts.keys()].sort()
     } catch {
-      invalidateDerivedWorkerBaseline()
+      port.invalidateBaseline()
+      if (epoch !== derivedResetEpoch) return
       derivedRebuilder.rebuildDerivedData()
     }
   }
@@ -141,8 +147,10 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
   function scheduleRebuildDerived(): void {
     const debounceMs = Math.round((deps.getRebuildDebounceMs?.() ?? 80) * getRouteDerivedDebounceMultiplier())
     if (storeRebuildTimer) clearTimeout(storeRebuildTimer)
+    const epoch = derivedResetEpoch
     storeRebuildTimer = setTimeout(() => {
       storeRebuildTimer = null
+      if (epoch !== derivedResetEpoch) return
       rebuildDerivedData()
     }, debounceMs)
   }
@@ -150,6 +158,12 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
   /** 清空所有派生索引并失效 Worker 基线。 */
   function resetDerivedIndexes(): void {
     derivedResetEpoch += 1
+    if (storeRebuildTimer) {
+      clearTimeout(storeRebuildTimer)
+      storeRebuildTimer = null
+    }
+    // 取消派生重建器内所有待执行的定时器 / idle 分块 / pending patch；旧回调按 epoch 失效。
+    derivedRebuilder.cancelDerivedRebuild()
     onlineCount.value = 0
     lightCount.value = 0
     climateCount.value = 0
@@ -159,7 +173,7 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
     domainEntityIndex.clear()
     cachedDomains.value = []
     workerPatchQueue.clear()
-    invalidateDerivedWorkerBaseline()
+    getDerivedWorkerPort()?.invalidateBaseline()
   }
 
   function sameDomainList(left: readonly string[], right: readonly string[]): boolean {
@@ -203,23 +217,28 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
   async function drainWorkerDerivedPatches(): Promise<void> {
     if (workerPatchInFlight) return
     workerPatchInFlight = true
+    const port = getDerivedWorkerPort()
     try {
       while (workerPatchQueue.size) {
         const batchResetEpoch = derivedResetEpoch
         const batchMap = workerPatchQueue
         workerPatchQueue = new Map()
         const batch = [...batchMap.values()]
-        let patch: Awaited<ReturnType<typeof patchDerivedSnapshotViaWorker>> = null
+        let patch: Awaited<
+          ReturnType<NonNullable<ReturnType<typeof getDerivedWorkerPort>>['patchDerivedSnapshot']>
+        > | null = null
         try {
-          patch = await patchDerivedSnapshotViaWorker(batch, {
-            deferSecondary: deps.getDeferSecondaryIndexes?.() ?? false,
-          })
+          patch = port
+            ? await port.patchDerivedSnapshot(batch, {
+                deferSecondary: deps.getDeferSecondaryIndexes?.() ?? false,
+              })
+            : null
         } catch {
           patch = null
         }
         // reset 之后旧批次结果不再回写（与原有 epochAtStart 语义一致），并作废 Worker 基线
         if (batchResetEpoch !== derivedResetEpoch) {
-          invalidateDerivedWorkerBaseline()
+          port?.invalidateBaseline()
           continue
         }
         if (patch) {
@@ -228,7 +247,7 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
           deps.onDerivedComplete?.()
           refreshCachedDomains()
         } else {
-          invalidateDerivedWorkerBaseline()
+          port?.invalidateBaseline()
           derivedRebuilder.patchDerivedChanges(batch)
           refreshCachedDomains()
         }
@@ -251,7 +270,7 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
     const filtered = filterDerivedPatchesForRoute(changes) as EntityPatch[]
     if (!filtered?.length) return
 
-    if (deps.getUseWorkerDerived?.()) {
+    if (deps.getUseWorkerDerived?.() && getDerivedWorkerPort()) {
       enqueueWorkerDerivedPatches(filtered)
       return
     }
@@ -261,7 +280,10 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
 
   // 隐藏期间 patchDerivedChanges 被跳过，派生索引会陈旧；恢复可见时经统一防抖调度全量重建，
   // 避免标签页频繁切换 / 浏览器冻结恢复时连续触发多次全量 Worker 克隆。
-  onDocumentVisibilityChange((visible) => {
+  // store 为应用级单例：监听器与 store 同寿命（仅在 SSR / 测试无 document 时为空函数），
+  // reset 时通过 derivedResetEpoch + storeRebuildTimer 清理使旧调度失效；若未来 store 可销毁，
+  // 可调用返回的 disposeDerivedVisibility 显式解绑。
+  const disposeDerivedVisibility = onDocumentVisibilityChange((visible) => {
     if (visible) scheduleRebuildDerived()
   })
 
@@ -278,6 +300,7 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
     getDomainEpoch: (domain: string) => domainEpochs.get(domain) || 0,
     derivedRebuilder,
     resetDerivedIndexes,
+    disposeDerivedVisibility,
     rebuildDerivedData,
     scheduleRebuildDerived,
     patchDerivedChanges,

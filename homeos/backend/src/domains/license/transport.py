@@ -7,7 +7,7 @@ import secrets
 import time
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
 
@@ -42,8 +42,59 @@ from .responses import (
 from ...platform.core.db.models import LicenseState
 from ...platform.core.license_contract import TERMINAL_STATES
 
+if TYPE_CHECKING:
 
-class LicenseTransportMixin:
+    class _LicenseTransportHost:
+        """宿主（LicenseService）在兄弟混入类上提供的属性/方法；运行期由组合类提供。"""
+
+        _activation_credentials: Any = None
+        _activation_retry_after: Any = None
+        _clock_problem: Any = None
+        _clock_sample: Any = None
+        _decrypt_optional: Any = None
+        _endpoint_pool: Any = None
+        _error_code: Any = None
+        _failures: Any = None
+        _heartbeat_lock: Any = None
+        _legacy_rechecks_remaining: Any = None
+        _log_event: Any = None
+        _manual_retry_after: Any = None
+        _next_attempt: Any = None
+        _payload: Any = None
+        _prepare_check: Any = None
+        _probe_again_at: Any = None
+        _process_lock: Any = None
+        _rate_limited_until: Any = None
+        _read_bound_lease: Any = None
+        _record_failure: Any = None
+        _record_online_success: Any = None
+        _record_status: Any = None
+        _retry_task: Any = None
+        _run_durable: Any = None
+        _run_local: Any = None
+        _saved_delivery: Any = None
+        _scheduled_wait_seconds: Any = None
+        _server_capabilities: Any = None
+        _startup_validation_pending: Any = None
+        _state: Any = None
+        _still_current: Any = None
+        _success_generation: Any = None
+        _transport: Any = None
+        _wake_schedule: Any = None
+        cipher: Any = None
+        database: Any = None
+        invalidate_allow_cache: Any = None
+        settings: Any = None
+        status: Any = None
+        status_async: Any = None
+        transport_cipher: Any = None
+        verifier: Any = None
+
+else:
+    _LicenseTransportHost = object
+
+
+class LicenseTransportMixin(_LicenseTransportHost):
     def _credential_snapshot(self) -> dict[str, Any]:
         """一次性取出当前凭据代次快照，供恢复尝试与异步响应回写时做一致性校验。"""
         with self.database.session_factory() as database:
@@ -588,7 +639,7 @@ class LicenseTransportMixin:
                         str(error), status_code=429, code="RATE_LIMITED", retry_after=error.retry_after
                     )
                 if error.is_instance_mismatch:
-                    self._mark_instance_conflict(str(error))
+                    await self._run_local(self._mark_instance_conflict, str(error))
             raise error if isinstance(error, LicenseClientError) else LicenseClientError(str(error)) from error
         self._record_online_success("激活")
         self._wake_schedule()

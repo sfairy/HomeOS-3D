@@ -419,6 +419,44 @@ export function createEntityDerivedRebuilder(deps: EntityDerivedRebuilderDeps) {
   let secondaryChunkIndex = 0
   let secondaryKeys: string[] = []
   let pendingPatches = new Map<string, EntityDerivedPatch>()
+  /**
+   * 重建世代：仅在 cancelDerivedRebuild() 时递增；正常重建不递增。
+   * 已调度的 idle / 定时器 / rAF 回调捕获 epoch，取消后直接退出，不再写入派生索引。
+   */
+  let rebuildEpoch = 0
+
+  function scheduleRic(task: (deadline: IdleDeadline) => void) {
+    const epoch = rebuildEpoch
+    ric((deadline) => {
+      if (epoch !== rebuildEpoch) return
+      task(deadline)
+    })
+  }
+
+  /** 取消所有待执行的重建 / patch / 分块任务并清空中间状态；调用后旧的异步回调全部失效。 */
+  function cancelDerivedRebuild() {
+    rebuildEpoch += 1
+    if (patchDerivedTimer) {
+      clearTimeout(patchDerivedTimer)
+      patchDerivedTimer = null
+    }
+    if (rebuildDerivedTimer) {
+      clearTimeout(rebuildDerivedTimer)
+      rebuildDerivedTimer = null
+    }
+    pendingPatches.clear()
+    rebuildDerivedScheduled = false
+    rebuildChunkIndex = 0
+    rebuildKeys = []
+    rebuildBatteryList = []
+    rebuildOfflineList = []
+    rebuildOnline = 0
+    rebuildLightCount = 0
+    rebuildClimateCount = 0
+    secondaryRebuildScheduled = false
+    secondaryChunkIndex = 0
+    secondaryKeys = []
+  }
 
   /**
    * 提交重建结果到依赖容器。
@@ -454,7 +492,7 @@ export function createEntityDerivedRebuilder(deps: EntityDerivedRebuilderDeps) {
     deps.sensorIndex.clear()
     secondaryChunkIndex = 0
     secondaryKeys = []
-    ric((deadline) => {
+    scheduleRic((deadline) => {
       secondaryRebuildScheduled = false
       rebuildSecondaryIndexes(deadline)
     })
@@ -509,7 +547,7 @@ export function createEntityDerivedRebuilder(deps: EntityDerivedRebuilderDeps) {
     }
 
     if (secondaryChunkIndex < secondaryKeys.length) {
-      ric(rebuildSecondaryIndexes)
+      scheduleRic(rebuildSecondaryIndexes)
       return
     }
     secondaryChunkIndex = 0
@@ -554,7 +592,7 @@ export function createEntityDerivedRebuilder(deps: EntityDerivedRebuilderDeps) {
 
     if (rebuildChunkIndex < rebuildKeys.length) {
       deps.onProgress?.()
-      ric(processRebuildChunk)
+      scheduleRic(processRebuildChunk)
     } else {
       commitResults()
       if (deferSecondary) scheduleSecondaryRebuild()
@@ -589,7 +627,7 @@ export function createEntityDerivedRebuilder(deps: EntityDerivedRebuilderDeps) {
     if (rebuildKeys.length <= deps.getChunkSize()) {
       processRebuildChunk({ timeRemaining: () => 50 })
     } else {
-      ric(processRebuildChunk)
+      scheduleRic(processRebuildChunk)
     }
   }
 
@@ -685,7 +723,11 @@ export function createEntityDerivedRebuilder(deps: EntityDerivedRebuilderDeps) {
       return
     }
     if (patchDerivedTimer) clearTimeout(patchDerivedTimer)
-    patchDerivedTimer = setTimeout(flushPendingPatches, debounceMs)
+    const epoch = rebuildEpoch
+    patchDerivedTimer = setTimeout(() => {
+      if (epoch !== rebuildEpoch) return
+      flushPendingPatches()
+    }, debounceMs)
   }
 
   /**
@@ -702,7 +744,9 @@ export function createEntityDerivedRebuilder(deps: EntityDerivedRebuilderDeps) {
       }
       if (!rebuildDerivedScheduled) {
         rebuildDerivedScheduled = true
+        const epoch = rebuildEpoch
         raf(() => {
+          if (epoch !== rebuildEpoch) return
           rebuildDerivedScheduled = false
           rebuildDerivedData()
         })
@@ -710,7 +754,9 @@ export function createEntityDerivedRebuilder(deps: EntityDerivedRebuilderDeps) {
       return
     }
     if (rebuildDerivedTimer) clearTimeout(rebuildDerivedTimer)
+    const epoch = rebuildEpoch
     rebuildDerivedTimer = setTimeout(() => {
+      if (epoch !== rebuildEpoch) return
       rebuildDerivedTimer = null
       rebuildDerivedScheduled = false
       rebuildDerivedData()
@@ -736,6 +782,7 @@ export function createEntityDerivedRebuilder(deps: EntityDerivedRebuilderDeps) {
     scheduleRebuildDerived,
     patchDerivedChanges,
     schedulePatchDerived,
+    cancelDerivedRebuild,
     getRebuildProgress,
   }
 }

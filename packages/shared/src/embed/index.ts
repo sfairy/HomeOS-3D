@@ -9,47 +9,15 @@
 /** `embed` 域的公开面：由根 barrel（`src/index.ts`）转发，调用方仍可只 import `@homeos/shared`。 */
 
 /** 识别 HomeOS 前端自有静态资源路径（绝不应被内嵌反代兜底重定向劫持）。 */
+import { HOMEOS_FRONTEND_RESOURCE_PREFIXES, HOMEOS_FRONTEND_ROOT_FILES, STATIC_RESOURCE_EXTENSIONS } from './rules'
 
-/** HomeOS 前端自有静态资源路径：绝不应被内嵌反代兜底重定向劫持 */
-const HOMEOS_FRONTEND_RESOURCE_PREFIXES = [
-  // 哈希 chunk（static/assets/<name>-<hash>.js|css）：绝不能被子资源兜底重定向劫持
-  '/static/assets/',
-  // 内置 3D 素材路由（/assets/builtin/**）
-  '/assets/',
-  '/backgrounds/',
-  '/sounds/',
-  '/logo/',
-] as const
-
-const HOMEOS_FRONTEND_ROOT_FILES = new Set(['/manifest.json', '/sw.js'])
-
-const STATIC_RESOURCE_EXTENSIONS = new Set([
-  '.js',
-  '.mjs',
-  '.cjs',
-  '.css',
-  '.json',
-  '.wasm',
-  '.map',
-  '.svg',
-  '.png',
-  '.jpg',
-  '.jpeg',
-  '.gif',
-  '.webp',
-  '.avif',
-  '.ico',
-  '.woff',
-  '.woff2',
-  '.ttf',
-  '.otf',
-])
+export * from './rules'
 
 /**
  * 与 HTTP 框架无关的兜底请求最小形状。
  * 供 spa-fallback.middleware 与 Vite dev 插件共用，避免对框架 Request 类型的强耦合。
  */
-type EmbedFallbackRequestLike = {
+export type EmbedFallbackRequestLike = {
   /** HTTP 方法（大写；缺省按 GET 处理） */
   method?: string
   /** URL path（不含 query，如 /assets/logo.svg） */
@@ -70,7 +38,7 @@ function headerValue(value: string | string[] | undefined): string {
  * 判断路径是否为 HomeOS 前端自有静态资源（前缀命中或根文件命中）。
  * 命中则不应被内嵌反代兜底重定向劫持。
  */
-function isHomeosFrontendResourcePath(urlPath: string): boolean {
+export function isHomeosFrontendResourcePath(urlPath: string): boolean {
   const path = String(urlPath || '').split('?')[0]
   if (!path.startsWith('/')) return false
   if (HOMEOS_FRONTEND_ROOT_FILES.has(path)) return true
@@ -87,7 +55,7 @@ function pathExtname(urlPath: string): string {
 }
 
 /** 顶层文档/子框架导航不应被内嵌反代兜底劫持 */
-function isEmbedFallbackNavigationDest(req: EmbedFallbackRequestLike): boolean {
+export function isEmbedFallbackNavigationDest(req: EmbedFallbackRequestLike): boolean {
   const dest = headerValue(req.headers['sec-fetch-dest']).toLowerCase()
   if (dest === 'document' || dest === 'iframe' || dest === 'frame') return true
   if (!dest && (req.method || 'GET').toUpperCase() === 'GET') {

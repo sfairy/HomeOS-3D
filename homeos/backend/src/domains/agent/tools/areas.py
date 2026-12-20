@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from .high_risk_denylist import (
@@ -432,10 +433,13 @@ class HomeToolsAreasMixin(HomeToolsHost):
 
     # 布局
 
-    async def _read_layout(self) -> dict[str, Any]:
-        """读取当前激活方案的布局配置并解析 layout 字段。"""
+    def _read_layout_sync(self) -> dict[str, Any]:
         cfg = self._ui_config.get_config(self._ui_config.resolve_active_project_id())
         layout, _ = self._ui_config.parse_layout_field(cfg.get("layout"))
         return layout
+
+    async def _read_layout(self) -> dict[str, Any]:
+        """读取当前激活方案的布局配置并解析 layout 字段。"""
+        return await asyncio.to_thread(self._read_layout_sync)
 
     # 家庭模式

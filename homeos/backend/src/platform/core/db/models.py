@@ -928,6 +928,53 @@ class ProjectDraftEntityRef(Base):
     entity_id: Mapped[str] = mapped_column(String(255), primary_key=True, index=True)
 
 
+class ProjectDraftSceneRef(Base):
+    """项目草稿引用的 3D 场景快照 id（派生索引，主数据仍是 ``document_json``）。"""
+
+    __tablename__ = "project_draft_scene_refs"
+
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("project_drafts.project_id", ondelete="CASCADE"), primary_key=True
+    )
+    scene_id: Mapped[str] = mapped_column(String(255), primary_key=True, index=True)
+
+
+class ProjectDraftAssetRef(Base):
+    """项目草稿引用的素材 id（含内置 / 用户 / 导图 / 字体）。"""
+
+    __tablename__ = "project_draft_asset_refs"
+
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("project_drafts.project_id", ondelete="CASCADE"), primary_key=True
+    )
+    asset_id: Mapped[str] = mapped_column(String(512), primary_key=True, index=True)
+
+
+class ProjectDraftBindingRef(Base):
+    """项目草稿里交互配置绑定的户型目标身份 ``(scene, floor, kind, id)``。"""
+
+    __tablename__ = "project_draft_binding_refs"
+    __table_args__ = (
+        Index("ix_project_draft_binding_refs_identity", "floor_id", "kind", "ref_id"),
+    )
+
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("project_drafts.project_id", ondelete="CASCADE"), primary_key=True
+    )
+    scene_id: Mapped[str] = mapped_column(String(255), primary_key=True, default="")
+    floor_id: Mapped[str] = mapped_column(String(255), primary_key=True, default="")
+    kind: Mapped[str] = mapped_column(String(32), primary_key=True, default="")
+    ref_id: Mapped[str] = mapped_column(String(255), primary_key=True, default="")
+
+
+class ProjectDraftRefIndexState(Base):
+    """派生引用索引的回填标记（只允许单行 ``id=1``）。"""
+
+    __tablename__ = "project_draft_ref_index_state"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+
+
 class StudioInteractionSync(Base):
     """Studio ↔ interaction3d 的同步文档（单例行，``id`` 恒为 1）。"""
 

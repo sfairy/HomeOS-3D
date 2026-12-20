@@ -201,9 +201,9 @@ class UiConfigService:
         if not project_id:
             bad_request(api_error("UI_CONFIG_PROJECT_ID_REQUIRED"))
         if project_id == "default":
-            self._ensure_default_profile()
+            await asyncio.to_thread(self._ensure_default_profile)
         else:
-            self._assert_profile_exists(project_id)
+            await asyncio.to_thread(self._assert_profile_exists, project_id)
         if self.resolve_active_project_id() == project_id:
             return {"success": True, "activeProfileId": project_id}
         self._app_config.update({"profiles": {"activeProfileId": project_id}})
@@ -245,7 +245,9 @@ class UiConfigService:
             (binding for binding in (profiles.get("terminalBindings") or []) if binding.get("clientId") == client_id),
             None,
         )
-        if binding and binding.get("profileId") and self._profile_exists(binding["profileId"]):
+        if binding and binding.get("profileId") and await asyncio.to_thread(
+            self._profile_exists, binding["profileId"]
+        ):
             return {
                 "success": True,
                 "data": {"profileId": binding["profileId"], "source": "binding"},
@@ -254,7 +256,7 @@ class UiConfigService:
         strategy = profiles.get("newTerminalDefault") or "activeProfile"
         if strategy == "activeProfile":
             active_id = str(profiles.get("activeProfileId") or "").strip() or "default"
-            if self._profile_exists(active_id):
+            if await asyncio.to_thread(self._profile_exists, active_id):
                 return {"success": True, "data": {"profileId": active_id, "source": "activeProfile"}}
 
         return {"success": True, "data": {"profileId": "default", "source": "default"}}
@@ -282,7 +284,7 @@ class UiConfigService:
             bad_request(api_error("UI_CONFIG_CLIENT_ID_REQUIRED"))
         if not profile_id:
             bad_request(api_error("UI_CONFIG_PROFILE_ID_REQUIRED"))
-        self._assert_profile_exists(profile_id)
+        await asyncio.to_thread(self._assert_profile_exists, profile_id)
 
         config = {
             "clientId": client_id,
@@ -315,7 +317,7 @@ class UiConfigService:
             bad_request(api_error("UI_CONFIG_CLIENT_ID_REQUIRED"))
         if not profile_id:
             bad_request(api_error("UI_CONFIG_PROFILE_ID_REQUIRED"))
-        self._assert_profile_exists(profile_id)
+        await asyncio.to_thread(self._assert_profile_exists, profile_id)
 
         caller = caller or {}
         # 单一管理员模型：绑定即写整表，无需再区分调用者角色。

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -56,6 +57,31 @@ from ...platform.core.http.tls_targets import is_insecure_tls_target
 from ...platform.security.cookies import is_request_secure
 
 logger = logging.getLogger("homeos.system.embed_proxy")
+
+#: 可改写响应（HTML / CSS / JS）的最大缓冲字节数；超过后改为流式透传，防止异常上游撑爆内存。
+EMBED_PROXY_MAX_REWRITE_BYTES = 5 * 1024 * 1024
+
+
+def _rewrite_limit_bytes() -> int:
+    raw = os.environ.get("EMBED_PROXY_MAX_REWRITE_BYTES")
+    if raw:
+        try:
+            value = int(raw)
+            if value > 0:
+                return value
+        except ValueError:
+            logger.warning("EMBED_PROXY_MAX_REWRITE_BYTES 非法，回退默认值: %s", raw)
+    return EMBED_PROXY_MAX_REWRITE_BYTES
+
+
+def _content_length(value: str | None) -> int | None:
+    if not value:
+        return None
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed >= 0 else None
 
 
 @dataclass
@@ -171,9 +197,9 @@ class EmbedProxyService:
         if verdict is None:
             logger.warning("内嵌反代目标无法判定是否本机，按放行处理：%s", host)
 
-    def resolve_embed_configured_url(self, embed_id: str) -> EmbedTarget:
-        """解析内嵌目标配置 URL（含路径），供反代取 origin 与 base 路径使用。"""
-        layout = self.load_layout()
+    @staticmethod
+    def _resolve_embed_target(embed_id: str, layout: dict[str, Any]) -> EmbedTarget:
+        """从已加载的布局解析内嵌目标 URL（纯函数，不触发同步读库）。"""
         # 先绑定再判类型：重复 `layout.get(...)` 时收窄不会传递到第二次读取，推导结果里始终带None（下面的列表推导因此被判成「可能遍历 None」）。
         embeds_source = layout.get("customEmbeds")
         raw_embeds = embeds_source if isinstance(embeds_source, list) else []
@@ -198,6 +224,11 @@ class EmbedProxyService:
             not_found(_message("EMBED_NOT_FOUND", embed_id))
         return _target_from(embed.url)
 
+    def resolve_embed_configured_url(self, embed_id: str, layout: dict[str, Any] | None = None) -> EmbedTarget:
+        """解析内嵌目标配置 URL（含路径），供反代取 origin 与 base 路径使用。"""
+        resolved_layout = self.load_layout() if layout is None else layout
+        return self._resolve_embed_target(embed_id, resolved_layout)
+
     def resolve_embed_base_url(self, embed_id: str) -> str:
         return self.resolve_embed_configured_url(embed_id).origin
 
@@ -218,17 +249,16 @@ class EmbedProxyService:
             return None
         return local_path
 
-    def _try_serve_local_frontend_asset(
+    def _try_serve_local_frontend_asset_sync(
         self,
         embed_id: str,
         embed_base: str,
         base_path: str | None,
         sub_path: str,
-        request: Request,
+        host_header: str | None,
+        req_secure: bool,
     ) -> Response | None:
-        """同机内嵌时从本地 dist 直接伺服 ``/static/assets/*``（避免经 LAN/HTTPS 回环）。"""
-        req_secure = is_request_secure(request)
-        if not is_embed_same_origin_as_request(embed_base, request.headers.get("host"), req_secure):
+        if not is_embed_same_origin_as_request(embed_base, host_header, req_secure):
             return None
         local_path = self.resolve_local_asset_path(sub_path)
         if local_path is None:
@@ -247,6 +277,26 @@ class EmbedProxyService:
                 headers=headers,
             )
         return FileResponse(local_path, media_type=mime, headers=headers)
+
+    async def _try_serve_local_frontend_asset(
+        self,
+        embed_id: str,
+        embed_base: str,
+        base_path: str | None,
+        sub_path: str,
+        request: Request,
+    ) -> Response | None:
+        """同机内嵌时从本地 dist 直接伺服 ``/static/assets/*``（避免经 LAN/HTTPS 回环）。"""
+        req_secure = is_request_secure(request)
+        return await asyncio.to_thread(
+            self._try_serve_local_frontend_asset_sync,
+            embed_id,
+            embed_base,
+            base_path,
+            sub_path,
+            request.headers.get("host"),
+            req_secure,
+        )
 
     def _respond_asset_not_found(self, sub_path: str) -> Response:
         """上游对静态资源返回 HTML（SPA 回退）时，返回正确 MIME 的 404。"""
@@ -310,7 +360,8 @@ class EmbedProxyService:
 
     # 代理主流程
     async def proxy(self, embed_id: str, request: Request) -> Response:
-        target = self.resolve_embed_configured_url(embed_id)
+        layout = await asyncio.to_thread(self.load_layout)
+        target = self._resolve_embed_target(embed_id, layout)
         embed_base = target.origin
         await self._guard_loopback_target(embed_base)
         # 配置 URL 的 base 路径（如 /p）；基路径型 SPA 的 basename 据此重定位到反代前缀下
@@ -325,7 +376,9 @@ class EmbedProxyService:
         query = f"?{request.url.query}" if request.url.query else ""
         upstream_url = build_embed_upstream_url(embed_base, sub_path, query)
 
-        local_response = self._try_serve_local_frontend_asset(embed_id, embed_base, base_path, sub_path, request)
+        local_response = await self._try_serve_local_frontend_asset(
+            embed_id, embed_base, base_path, sub_path, request
+        )
         if local_response is not None:
             return local_response
 
@@ -399,23 +452,60 @@ class EmbedProxyService:
 
         response_headers = _filter_response_headers(upstream)
         content_type = upstream.headers.get("content-type")
+        rewrite_limit = _rewrite_limit_bytes()
+
+        def apply_headers(response: Response) -> None:
+            for key, value in response_headers.items():
+                response.headers[key] = value
+            forward_set_cookies(response)
+
+        def stream_response(
+            prefix: list[bytes] | None = None,
+            iterator: AsyncIterator[bytes] | None = None,
+        ) -> StreamingResponse:
+            """把上游响应按块透传，内存占用不随响应体增长。"""
+
+            async def body_iterator() -> AsyncIterator[bytes]:
+                try:
+                    for chunk in prefix or []:
+                        yield chunk
+                    stream = iterator if iterator is not None else upstream.aiter_bytes()
+                    async for chunk in stream:
+                        yield chunk
+                finally:
+                    await _close_upstream(client, upstream)
+
+            streamed = StreamingResponse(body_iterator(), status_code=status, media_type=content_type)
+            apply_headers(streamed)
+            return streamed
 
         if is_html_content_type(content_type):
             if is_frontend_dist_asset_path(sub_path):
                 await _close_upstream(client, upstream)
-                local_response = self._try_serve_local_frontend_asset(
+                local_response = await self._try_serve_local_frontend_asset(
                     embed_id, embed_base, base_path, sub_path, request
                 )
                 if local_response is not None:
                     return local_response
                 return self._respond_asset_not_found(sub_path)
-            html = (await upstream.aread()).decode("utf-8", errors="replace")
+            declared = _content_length(upstream.headers.get("content-length"))
+            if declared is not None and declared > rewrite_limit:
+                logger.warning(
+                    "内嵌代理 HTML 响应超过改写上限 %s 字节（Content-Length=%s），改为流式透传: %s",
+                    rewrite_limit,
+                    declared,
+                    sub_path,
+                )
+                return stream_response()
+            html_bytes, buffered, iterator = await self._read_upstream_limited(upstream, rewrite_limit)
+            if html_bytes is None:
+                logger.warning("内嵌代理 HTML 响应超过改写上限 %s 字节，改为流式透传: %s", rewrite_limit, sub_path)
+                return stream_response(buffered, iterator)
             await _close_upstream(client, upstream)
+            html = html_bytes.decode("utf-8", errors="replace")
             rewritten = rewrite_embed_html(html, embed_base, proxy_prefix, embed_id, sub_path, base_path)
             response = Response(content=rewritten, status_code=status)
-            for key, value in response_headers.items():
-                response.headers[key] = value
-            forward_set_cookies(response)
+            apply_headers(response)
             # 设置内嵌上下文 Cookie（Path=/），使子资源请求在 Referer 缺失时仍可被识别
             embed_secure_part = "; Secure" if req_secure else ""
             embed_cookie = f"embed_ctx__{_encode(embed_id)}=1; Path=/; SameSite=Lax{embed_secure_part}"
@@ -424,37 +514,56 @@ class EmbedProxyService:
 
         if status == 404 and is_frontend_dist_asset_path(sub_path):
             await _close_upstream(client, upstream)
-            local_response = self._try_serve_local_frontend_asset(embed_id, embed_base, base_path, sub_path, request)
+            local_response = await self._try_serve_local_frontend_asset(
+                embed_id, embed_base, base_path, sub_path, request
+            )
             if local_response is not None:
                 return local_response
             return self._respond_asset_not_found(sub_path)
 
         if is_embed_rewriteable_content_type(content_type):
-            text = (await upstream.aread()).decode("utf-8", errors="replace")
+            declared = _content_length(upstream.headers.get("content-length"))
+            if declared is not None and declared > rewrite_limit:
+                logger.warning(
+                    "内嵌代理脚本/样式响应超过改写上限 %s 字节（Content-Length=%s），改为流式透传: %s",
+                    rewrite_limit,
+                    declared,
+                    sub_path,
+                )
+                return stream_response()
+            text_bytes, buffered, iterator = await self._read_upstream_limited(upstream, rewrite_limit)
+            if text_bytes is None:
+                logger.warning(
+                    "内嵌代理脚本/样式响应超过改写上限 %s 字节，改为流式透传: %s", rewrite_limit, sub_path
+                )
+                return stream_response(buffered, iterator)
             await _close_upstream(client, upstream)
+            text = text_bytes.decode("utf-8", errors="replace")
             response = Response(
                 content=rewrite_embed_asset_content(text, embed_base, embed_id, base_path),
                 status_code=status,
                 media_type=content_type,
             )
-            for key, value in response_headers.items():
-                response.headers[key] = value
-            forward_set_cookies(response)
+            apply_headers(response)
             return response
 
         # 二进制 / 其他：流式透传（大文件、媒体下载不落内存）
-        async def body_iterator() -> AsyncIterator[bytes]:
-            try:
-                async for chunk in upstream.aiter_bytes():
-                    yield chunk
-            finally:
-                await _close_upstream(client, upstream)
+        return stream_response()
 
-        response = StreamingResponse(body_iterator(), status_code=status, media_type=content_type)
-        for key, value in response_headers.items():
-            response.headers[key] = value
-        forward_set_cookies(response)
-        return response
+    @staticmethod
+    async def _read_upstream_limited(
+        upstream: httpx.Response, limit: int
+    ) -> tuple[bytes | None, list[bytes], AsyncIterator[bytes] | None]:
+        """最多缓冲 ``limit`` 字节；超限时返回已读块与剩余迭代器，供调用方继续流式透传。"""
+        iterator = upstream.aiter_bytes()
+        buffered: list[bytes] = []
+        total = 0
+        async for chunk in iterator:
+            buffered.append(chunk)
+            total += len(chunk)
+            if total > limit:
+                return None, buffered, iterator
+        return b"".join(buffered), [], None
 
 
 def _maybe_json(raw_body: bytes) -> Any:

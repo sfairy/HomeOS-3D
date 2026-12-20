@@ -3,6 +3,7 @@ import {
   cameraRecordNeedsHlsPrewarm,
   componentFamiliesForDocument,
   ensureRegistryComponents,
+  prefetchRegistryComponentsIdle,
   iconButtonEffectLightVisualAwaiting,
   iconButtonEffectLightVisualState,
   prewarmCameraMedia,
@@ -589,12 +590,11 @@ export class PanelRenderer {
       }
       this.connectRuntime()
       this.refreshHistorySeries()
-      // 组件族按草稿裁剪懒加载：编辑器要全量（随时可插入新类型），展示端只要文档里出现的族。少数后到的类型（运行期新增/切页露出新族）靠这一次补渲染兜住，不让面板停在占位框。
+      // 组件族按草稿裁剪懒加载：展示端只要文档里出现的族；编辑器先加载当前文档所需族，
+      // 其余族由空闲分片补齐（用户随时可插入任意类型），少数后到的类型靠这次补渲染兜住。
       const loadedDocument = this.document,
-        pendingComponentFamilies =
-          this.options.editable === true
-            ? ensureRegistryComponents()
-            : ensureRegistryComponents(componentFamiliesForDocument(loadedDocument))
+        pendingComponentFamilies = ensureRegistryComponents(componentFamiliesForDocument(loadedDocument))
+      if (this.options.editable === true) prefetchRegistryComponentsIdle()
       pendingComponentFamilies.then(
         (newlyLoadedFamilies: string[]) => {
           // 只有「这次真的补到了新族」才重渲染：首帧已经画成占位框的控件需要被替换，已经就绪时重复重渲染只是白白多一次布局。

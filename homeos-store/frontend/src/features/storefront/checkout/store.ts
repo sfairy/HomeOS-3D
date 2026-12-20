@@ -173,9 +173,14 @@ export const useOrderStore = defineStore("order", () => {
       return;
     }
     if (!order.payment?.qrCode) {
+      stopPolling();
+      paymentOpen.value = false;
       toast.show("该订单暂无可用付款二维码。", "err");
       return;
     }
+    // 在第一个 await 之前就结束上一轮轮询并取号：二维码生成期间用户关闭弹窗或切换订单都会作废本次会话。
+    stopPolling();
+    const epoch = pollGuard.begin();
     currentOrder.value = order;
     statusDone.value = false;
     paymentStatus.value = "等待支付";
@@ -183,17 +188,29 @@ export const useOrderStore = defineStore("order", () => {
     paymentKicker.value = copy.kicker;
     paymentTitle.value = copy.title;
     paymentHint.value = copy.hint;
-    const { default: QRCode } = await import("qrcode");
-    qrDataUrl.value = await QRCode.toDataURL(order.payment.qrCode, {
-      width: 396,
-      margin: 1,
-      color: { dark: "#0b1220", light: "#ffffff" },
-    });
+    let dataUrl: string;
+    try {
+      const { default: QRCode } = await import("qrcode");
+      dataUrl = await QRCode.toDataURL(order.payment.qrCode, {
+        width: 396,
+        margin: 1,
+        color: { dark: "#0b1220", light: "#ffffff" },
+      });
+    } catch (error) {
+      if (!pollGuard.isCurrent(epoch)) return;
+      stopPolling();
+      paymentOpen.value = false;
+      currentOrder.value = null;
+      toast.show("付款二维码生成失败，请稍后重试。", "err");
+      reportBestEffort("付款二维码生成失败", error);
+      return;
+    }
+    // 异步生成期间弹窗可能已关闭 / 已切换订单：过期结果不得改 UI 或启动轮询。
+    if (!pollGuard.isCurrent(epoch)) return;
+    qrDataUrl.value = dataUrl;
     paymentOpen.value = true;
 
-    stopPolling();
     pollFailures = 0;
-    const epoch = pollGuard.begin();
     const updateCountdown = () => {
       const current = currentOrder.value;
       if (!current || (current.status && current.status !== "pending")) {
@@ -249,6 +266,7 @@ export const useOrderStore = defineStore("order", () => {
     clearRedirectTimer();
     stopPolling();
     currentOrder.value = null;
+    qrDataUrl.value = "";
     // 文案随订单走：清空订单时一并复位，避免下一次下单前有上一单的渠道文案残留。
     paymentKicker.value = "Payment";
     paymentTitle.value = "扫码支付";

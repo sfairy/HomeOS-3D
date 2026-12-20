@@ -135,7 +135,7 @@ async def _embed_proxy_ws(websocket: WebSocket, embed_id: str, sub_path: str) ->
         await _reject(websocket, CLOSE_NOT_FOUND)
         return
     try:
-        embed_base = embed_proxy.resolve_embed_base_url(embed_id)
+        embed_base = await asyncio.to_thread(embed_proxy.resolve_embed_base_url, embed_id)
     except BusinessException:
         await _reject(websocket, CLOSE_NOT_FOUND)
         return

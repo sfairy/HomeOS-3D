@@ -300,14 +300,17 @@ class HomeModeRuntimeLogStore:
         self._persist_task: asyncio.Task | None = None
 
     # 持久化
-    async def load(self) -> None:
-        limits = self._get_limits()
+    def _load_sync(self) -> Any:
         try:
             with self._session_factory() as session:
-                data = load_runtime_kv(session, HOME_MODE_RUNTIME_CONFIG_ID)
+                return load_runtime_kv(session, HOME_MODE_RUNTIME_CONFIG_ID)
         except Exception as exc:
             logger.warning("加载家庭模式运行日志失败: %s", exc)
-            return
+            return None
+
+    async def load(self) -> None:
+        limits = self._get_limits()
+        data = await asyncio.to_thread(self._load_sync)
         if not isinstance(data, dict):
             return
         logs = data.get("triggerLogs")

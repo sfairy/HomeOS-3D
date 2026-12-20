@@ -116,11 +116,7 @@ class SystemService:
             return "--"
 
     # 跨端网络与远程访问
-    async def get_external_url(self) -> str:
-        """读取远程访问地址（layout.externalUrl）。
-
-        容错：配置缺失 / 解析失败返回空串，绝不抛错（设置页需稳定返回）。
-        """
+    def _read_external_url(self) -> str:
         try:
             data = self._ui_config.get_config("default")
             layout, _ = self._ui_config.parse_layout_field(
@@ -131,6 +127,13 @@ class SystemService:
         except Exception as err:
             logger.warning("读取 externalUrl 失败: %s", err)
             return ""
+
+    async def get_external_url(self) -> str:
+        """读取远程访问地址（layout.externalUrl）。
+
+        容错：配置缺失 / 解析失败返回空串，绝不抛错（设置页需稳定返回）。
+        """
+        return await asyncio.to_thread(self._read_external_url)
 
     async def probe_public_ip(self, family: int) -> str | None:
         """探测公网 IP。按候选列表顺序尝试，任一成功即返回；全部失败返回 null。
@@ -261,8 +264,8 @@ class SystemService:
         """
         port = self.resolve_backend_port()
         frontend_port = self.resolve_frontend_port(req)
-        local_ip = self.get_local_ip()
-        local_ipv6 = self.get_local_ipv6()
+        local_ip = await asyncio.to_thread(self.get_local_ip)
+        local_ipv6 = await asyncio.to_thread(self.get_local_ipv6)
 
         ipv4, ipv6 = await asyncio.gather(self.probe_public_ip(4), self.probe_public_ip(6))
 

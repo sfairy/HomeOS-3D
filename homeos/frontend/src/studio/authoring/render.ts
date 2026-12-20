@@ -27,7 +27,7 @@ import { trimRetainedFloors as trimRetainedFloorsImpl } from './scene/floor/cach
 import { normalizeNaturalPhase, normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { sceneModelOrigin } from './plan/courtyard-geometry'
 import { createInteractionBatches } from './app-resources'
-import { stageStartup } from './stage-startup'
+import { getStageStartup } from './stage-startup'
 import { createStartupPresentation } from './scene/startup-presentation'
 import { createGroundReflections, createReflectionDetail, createReflectionPasses } from './reflection/reflection'
 import { createOverviewDetail } from './scene/overview/detail'
@@ -1400,7 +1400,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       getRoot: () => appCtx.sceneRootNode,
       getSceneRevision: () => appCtx.sceneRevisionCount + ':' + appCtx.curtainFrameKey,
       floorLighting: isEmbedStageMode,
-      persistentCache: isEmbedStageMode ? stageStartup?.reflectionCache : null,
+      persistentCache: isEmbedStageMode ? getStageStartup()?.reflectionCache : null,
       getPersistentState: (floorId: any) => appCtx.regionLightController?.persistentKey?.(floorId),
       getPersistentMaterialState: (material: any) => ctx.floorRetentionService?.persistentMaterialKey?.(material),
       getFloorCamera: (floorCamera: any, cameraFloorId: any) =>
@@ -3385,7 +3385,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
               isCurrentAppInstance() &&
                 (stageLoadTiming('presented'),
                 geometryCacheHandle?.presented?.(),
-                stageStartup?.furnitureCache?.presented?.(),
+                getStageStartup()?.furnitureCache?.presented?.(),
                 stageLoadTiming(cameraReadyResolve ? 'complete-model-frame' : 'fallback-model-frame'),
                 startupPresentation.start(),
                 (modelPresentationState.presented = true))))

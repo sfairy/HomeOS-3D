@@ -563,6 +563,42 @@ def _global_log() -> None:
         check('事件 id 命中关联', _is_related({'id': 'c9', 'context': {}}, None, 'c9') is True)
 
 
+    def test_diagnosis_requires_abnormal_event(tmp: Path) -> None:
+        """诊断摘要只接受异常事件：正常事件/缺失事件/不匹配 requestId 一律 404。"""
+        from types import SimpleNamespace
+        from typing import Any
+
+        from fastapi import HTTPException
+
+        from homeos.backend.src.api.global_logs import get_log_diagnosis
+
+        store = _store(tmp)
+        store.append("error", "系统后台", "故障", "错误事件", context={"requestId": "r-err"})
+        store.append("info", "系统后台", "测试", "正常事件", context={"requestId": "r-ok"})
+        store.flush(2)
+        items, _total, _ = store.event_page(limit=10)
+        error_event = next(item for item in items if item["level"] == "error")
+        info_event = next(item for item in items if item["level"] == "info")
+        request: Any = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(global_log=store)))
+        viewer: Any = None
+
+        result = get_log_diagnosis(request, viewer, eventId=error_event["id"], requestId="r-err")
+        check("异常事件可生成诊断摘要", result["eventId"] == error_event["id"] and bool(result["text"]), str(result))
+
+        for label, kwargs in (
+            ("正常事件", {"eventId": info_event["id"], "requestId": "r-ok"}),
+            ("不存在事件", {"eventId": "missing-id", "requestId": None}),
+            ("requestId 不匹配", {"eventId": error_event["id"], "requestId": "r-other"}),
+        ):
+            try:
+                get_log_diagnosis(request, viewer, **kwargs)
+            except HTTPException as exc:
+                check(f"诊断摘要拒绝{label}（404）", exc.status_code == 404, str(exc.status_code))
+            else:
+                check(f"诊断摘要拒绝{label}（404）", False, "未抛出 HTTPException")
+        store.close(2)
+
+
     def main() -> int:
         test_mask_event()
         test_related_matching_tolerates_shapes()
@@ -575,6 +611,7 @@ def _global_log() -> None:
             test_prune_low_water(base / "prune")
             test_storage_status_keys(base / "status")
             test_mask_search_consistency(base / "masksearch")
+            test_diagnosis_requires_abnormal_event(base / "diagnosis")
         report("全局日志存储")
         return 0
     main()

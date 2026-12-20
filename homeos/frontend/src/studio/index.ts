@@ -9,10 +9,24 @@ export * from './engine/index'
 // shell 导航（根 router 把跳转能力注册给 studio）
 export * from './platform/shell-navigation'
 
-// 自定义元素注册（根入口在挂载 Vue 之前调用；导出它避免根代码深引 studio 内部实现）
-export { defineChoiceControl } from './shared/picker/choice-control'
+// 自定义元素 `hb-choice` 注册：改成路由按需加载，避免根入口静态拉入整套富下拉实现；
+// 根代码仍只通过 `@/studio` 引用，不产生深引。
+let choiceControlReady: Promise<void> | null = null
+export function ensureChoiceControlRegistered(): Promise<void> {
+  if (!choiceControlReady) {
+    choiceControlReady = import('./shared/picker/choice-control').then(({ defineChoiceControl }) => {
+      defineChoiceControl()
+    })
+  }
+  return choiceControlReady
+}
 
 // 路由入口：入口视图留在 studio 内（`entries/`），只暴露懒加载器给根 router，保持按路由分包。
-export const loadStudioView = () => import('./entries/StudioView.vue')
-export const loadEditorView = () => import('./entries/EditorView.vue')
-export const loadDisplayView = () => import('./entries/DisplayView.vue')
+// studio 系视图（含 display / 编辑器）可能渲染 `<hb-choice>`，在视图 chunk 就绪前先注册自定义元素。
+const withChoiceControl = async (loader: () => Promise<any>) => {
+  await ensureChoiceControlRegistered()
+  return loader()
+}
+export const loadStudioView = () => withChoiceControl(() => import('./entries/StudioView.vue'))
+export const loadEditorView = () => withChoiceControl(() => import('./entries/EditorView.vue'))
+export const loadDisplayView = () => withChoiceControl(() => import('./entries/DisplayView.vue'))

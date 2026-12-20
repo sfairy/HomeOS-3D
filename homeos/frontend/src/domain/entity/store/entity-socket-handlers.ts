@@ -361,17 +361,8 @@ function filterDeltaBeforeFullSync(
 function bindEntitySocketHaSync(socket: Socket, ctx: EntitySocketHandlerContext, sync: EntitySocketSyncState): void {
   const { logger, refs, entities, track, actions } = ctx
 
-  let replayResyncFallbackTimer: ReturnType<typeof setTimeout> | null = null
-  const clearReplayResyncFallback = () => {
-    if (replayResyncFallbackTimer !== null) {
-      clearTimeout(replayResyncFallbackTimer)
-      replayResyncFallbackTimer = null
-    }
-  }
-
   const clearSyncTimers = () => {
     clearEntitySocketSyncTimers(sync)
-    clearReplayResyncFallback()
   }
 
   /**
@@ -468,10 +459,11 @@ function bindEntitySocketHaSync(socket: Socket, ctx: EntitySocketHandlerContext,
       // 立即打整包 REST 只是把同一份实体再拉一遍。先给 WS 快照一个窗口，
       // 收到 initial_states / begin / end / state_replay / sync_error 任一即取消
       // （这些分支都会走 ``clearSyncTimers``）；窗口内没来才回退整包。
-      clearReplayResyncFallback()
-      replayResyncFallbackTimer = setTimeout(() => {
-        replayResyncFallbackTimer = null
-        if (!socket.connected) return
+      clearEntitySocketSyncTimers(sync)
+      const replayEpoch = sync.connectionEpoch ?? 0
+      sync.replayResyncFallbackTimer = setTimeout(() => {
+        sync.replayResyncFallbackTimer = null
+        if (!socket.connected || (sync.connectionEpoch ?? 0) !== replayEpoch) return
         logger.warn('增量游标失效且未收到 WS 全量快照,回退 REST 整包')
         void runFallbackAndMarkSynced('增量游标失效且 WS 快照未到')
       }, ctx.getInitialStatesWaitMs())
@@ -751,19 +743,9 @@ function bindEntitySocketHaSync(socket: Socket, ctx: EntitySocketHandlerContext,
 function bindEntitySocketLifecycle(socket: Socket, ctx: EntitySocketHandlerContext, sync: EntitySocketSyncState): void {
   const { logger, getInitialStatesWaitMs, getPreloadPromise, refs, track, actions } = ctx
 
-  let reconnectTimer: ReturnType<typeof setTimeout> | null = null
   /** 服务端主动断开后的重连计数（socket.io 此分支不自动重连，原立刻重连会变同步忙循环，现按指数退避上限 30s）。 */
   let serverDisconnectAttempt = 0
-  let serverReconnectTimer: ReturnType<typeof setTimeout> | null = null
   const clearSyncTimers = () => {
-    if (reconnectTimer !== null) {
-      clearTimeout(reconnectTimer)
-      reconnectTimer = null
-    }
-    if (serverReconnectTimer !== null) {
-      clearTimeout(serverReconnectTimer)
-      serverReconnectTimer = null
-    }
     clearEntitySocketSyncTimers(sync)
   }
 
@@ -771,6 +753,7 @@ function bindEntitySocketLifecycle(socket: Socket, ctx: EntitySocketHandlerConte
   const hasTrustedBaseline = () => refs.totalCount.value > 0 && !refs.entitiesCacheHydrated.value
 
   socket.on('connect', () => {
+    sync.connectionEpoch = (sync.connectionEpoch ?? 0) + 1
     logger.info('WebSocket 已连接到 HomeOS 后端')
     // 连接恢复即清零退避，避免一次长时间抖动把后续重连永久钉在 30s。
     serverDisconnectAttempt = 0
@@ -818,6 +801,7 @@ function bindEntitySocketLifecycle(socket: Socket, ctx: EntitySocketHandlerConte
   })
 
   socket.on('disconnect', (reason: Socket.DisconnectReason) => {
+    sync.connectionEpoch = (sync.connectionEpoch ?? 0) + 1
     logger.info('WebSocket 已断开 HomeOS 后端连接:', reason)
     clearSyncTimers()
     if (refs.totalCount.value > 0) {
@@ -837,8 +821,8 @@ function bindEntitySocketLifecycle(socket: Socket, ctx: EntitySocketHandlerConte
       const attempt = (serverDisconnectAttempt += 1)
       const delay = Math.min(30_000, 1_000 * 2 ** Math.min(attempt - 1, 5))
       clearSyncTimers()
-      serverReconnectTimer = setTimeout(() => {
-        serverReconnectTimer = null
+      sync.serverReconnectTimer = setTimeout(() => {
+        sync.serverReconnectTimer = null
         if (socket.connected) {
           serverDisconnectAttempt = 0
           return
@@ -883,8 +867,8 @@ function bindEntitySocketLifecycle(socket: Socket, ctx: EntitySocketHandlerConte
       // 「已恢复」必须等全量同步完成：initial_states 到达或 REST 回退成功后才会收起横幅。
       // 4s 兜底仅处理「服务端已推完但事件漏记」的边角；未收到全量前保持重连横幅，
       // 避免用户在实体状态未对齐窗口内看到误导性的「已连接」。
-      reconnectTimer = setTimeout(() => {
-        reconnectTimer = null
+      sync.reconnectTimer = setTimeout(() => {
+        sync.reconnectTimer = null
         if (socket.connected && refs.totalCount.value > 0 && sync.initialStatesReceived) {
           actions.clearHaDisconnectDebounce()
           actions.setConnected(true)

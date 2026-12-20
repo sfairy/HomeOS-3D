@@ -1,6 +1,7 @@
 /** 性能生命周期回归自检：可见性定时器、共享时钟、client-log 防抖落盘、舞台 dispose 握手与 WebGL 上下文释放。 */
 import { readFileSync } from 'node:fs'
 import { createVisibilityInterval } from '../../../homeos/frontend/src/kernel/core/visibility-timer'
+import { createToggleableVisibilityInterval } from '../../../packages/shared/src/utils/visibility-timer'
 import {
   disposeStageFrameElement,
   respondToStageDispose,
@@ -152,6 +153,68 @@ function createFakeTimers() {
     quietDoc.setVisibility(false)
     check('runOnVisible=false 时恢复不补跑', quietTicks === 0 && quietHandle.active)
     quietHandle.dispose()
+  } finally {
+    globals.setInterval = realSetInterval
+    globals.clearInterval = realClearInterval
+  }
+}
+
+// ── 1b. 共享可启停适配（商店 start/stop/running）：显式启动、隐藏暂停、恢复补跑、幂等 ──
+{
+  const realSetInterval = globalThis.setInterval
+  const realClearInterval = globalThis.clearInterval
+  let nextIntervalId = 1
+  const activeIntervals = new Map<number, () => void>()
+  globals.setInterval = (fn: () => void) => {
+    const id = nextIntervalId++
+    activeIntervals.set(id, fn)
+    return id
+  }
+  globals.clearInterval = (id: number) => {
+    activeIntervals.delete(id)
+  }
+  try {
+    let ticks = 0
+    const doc = createFakeDocument()
+    const timer = createToggleableVisibilityInterval(() => (ticks += 1), 100, {
+      documentRef: doc as unknown as Document,
+    })
+    check(
+      '可启停定时器初始不运行、不创建 interval 与监听',
+      !timer.running && ticks === 0 && activeIntervals.size === 0 && doc.listenerCount('visibilitychange') === 0,
+    )
+    timer.start()
+    check(
+      'start 立即补跑并创建定时器与监听',
+      timer.running && ticks === 1 && activeIntervals.size === 1 && doc.listenerCount('visibilitychange') === 1,
+    )
+    timer.start()
+    check('重复 start 不重复补跑或加监听', ticks === 1 && doc.listenerCount('visibilitychange') === 1)
+    doc.setVisibility(true)
+    check('隐藏暂停定时器但保持 running 状态', timer.running && activeIntervals.size === 0)
+    doc.setVisibility(false)
+    check('恢复可见立即补跑并重建定时器', ticks === 2 && activeIntervals.size === 1)
+    for (const intervalHandler of activeIntervals.values()) intervalHandler()
+    check('周期回调正常触发', ticks === 3)
+    timer.stop()
+    check(
+      'stop 清理定时器与监听',
+      !timer.running && ticks === 3 && activeIntervals.size === 0 && doc.listenerCount('visibilitychange') === 0,
+    )
+    timer.stop()
+    doc.setVisibility(true)
+    doc.setVisibility(false)
+    check('stop 幂等且不再响应可见性', ticks === 3 && activeIntervals.size === 0)
+
+    let quietTicks = 0
+    const quietDoc = createFakeDocument()
+    const quietTimer = createToggleableVisibilityInterval(() => (quietTicks += 1), 100, {
+      documentRef: quietDoc as unknown as Document,
+      runOnResume: false,
+    })
+    quietTimer.start()
+    check('runOnResume=false 时启动不补跑', quietTicks === 0 && quietTimer.running)
+    quietTimer.stop()
   } finally {
     globals.setInterval = realSetInterval
     globals.clearInterval = realClearInterval

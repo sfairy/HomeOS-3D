@@ -383,7 +383,7 @@ function startFrontendWatchBuild() {
         path.join(HOMEOS_STORE, 'frontend', 'public'),
         SCENE_STATIC_SRC,
       ],
-      buildArgs: ['run', '--cwd', HOMEOS_STORE, 'build'],
+      buildArgs: ['run', '--cwd', path.join(HOMEOS_STORE, 'frontend'), 'build:assets'],
       refreshPort: STORE_PORT,
       precompressDir: STORE_FRONTEND,
       ignoreRelativePrefixes: [...STORE_SCENE_GENERATED],
@@ -432,13 +432,43 @@ function startFrontendWatchBuild() {
       })
     }
 
-    const onSourceChange = (_eventType, filename) => {
+    // Bun 在 macOS 上执行 Vite 构建时，`fs.cpSync` 复制 public 里的大文件会向源文件补发 FSEvents
+    // 「change」（stat 的 mtime/size/inode 都不变）。不校验签名会让 watch-build 每轮构建触发下一轮，
+    // 陷入无限重建。只有签名真的变化（新建/修改/删除）才排期重建。
+    const sourceSignatures = new Map()
+    const watcherStartedAt = Date.now()
+    const statFile = (fullPath) => {
+      try {
+        return fs.statSync(fullPath, { throwIfNoEntry: false }) ?? null
+      } catch {
+        return null
+      }
+    }
+    const makeSourceHandler = (target) => (_eventType, filename) => {
       const relative = String(filename || '').replace(/\\/g, '/')
       const ignored = group.ignoreRelativePrefixes?.some(
         (prefix) =>
           relative === prefix.replace(/\\/g, '/').replace(/\/$/, '') || relative.startsWith(prefix.replace(/\\/g, '/')),
       )
       if (ignored) return
+      if (!filename) {
+        // 没有相对路径的事件无法判断签名，按改动处理（极少数平台会省略 filename）。
+        if (debounceTimer) clearTimeout(debounceTimer)
+        debounceTimer = setTimeout(() => {
+          debounceTimer = null
+          rebuild()
+        }, 400)
+        return
+      }
+      const fullPath = path.join(target, relative)
+      const stat = statFile(fullPath)
+      const signature = stat ? `${stat.mtimeMs}:${stat.ctimeMs}:${stat.size}:${stat.ino}` : 'missing'
+      const previous = sourceSignatures.get(fullPath)
+      if (previous === signature) return
+      sourceSignatures.set(fullPath, signature)
+      // 监听启动前就存在的文件首次收到的事件（含上面那种复制补发的伪事件）视为基线：
+      // 启动前 ensureFrontendBuild 已覆盖它们的改动，不需要再排一轮重建。
+      if (previous === undefined && stat && stat.mtimeMs < watcherStartedAt) return
       if (debounceTimer) clearTimeout(debounceTimer)
       debounceTimer = setTimeout(() => {
         debounceTimer = null
@@ -448,7 +478,7 @@ function startFrontendWatchBuild() {
 
     for (const target of group.sources) {
       try {
-        fs.watch(target, { recursive: true, persistent: false }, onSourceChange)
+        fs.watch(target, { recursive: true, persistent: false }, makeSourceHandler(target))
         watchedCount += 1
       } catch (error) {
         console.log(`[watch-build] 无法监听 ${target}：${error?.message ?? error}`)

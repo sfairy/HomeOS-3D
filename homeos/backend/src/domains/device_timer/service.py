@@ -249,6 +249,7 @@ class DeviceTimerService:
         ``outcome`` 非空表示本次已经执行过一次（调用方给的结果），循环从失败分支继续。
         """
         attempts = attempts_done
+        exhausted = False
         while True:
             if outcome is None:
                 outcome = await self._fire(
@@ -259,11 +260,7 @@ class DeviceTimerService:
                 break
             attempts += 1
             if attempts >= MAX_FIRE_ATTEMPTS:
-                await self._notify(
-                    "error",
-                    f"设备倒计时多次重试仍未执行（{entity_id}）：{outcome.reason or '未知原因'}",
-                    entity_id,
-                )
+                exhausted = True
                 break
             logger.warning(
                 "设备倒计时执行未生效，%s 秒后重试（第 %s/%s 次）：%s",
@@ -280,7 +277,15 @@ class DeviceTimerService:
         self._tasks.pop(timer_id, None)
         if self._entity_timer.get(entity_id) == timer_id:
             self._entity_timer.pop(entity_id, None)
+        # 先落库删除再通知：通知一旦发出（用户看到失败），重启后不能再把同一行补发一遍。
         await asyncio.to_thread(self._delete, timer_id)
+        if exhausted:
+            reason = outcome.reason if outcome is not None else ""
+            await self._notify(
+                "error",
+                f"设备倒计时多次重试仍未执行（{entity_id}）：{reason or '未知原因'}",
+                entity_id,
+            )
 
     async def _fire(
         self, timer_id: str, entity_id: str, service: str, service_data: str, *, overdue: bool = False

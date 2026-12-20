@@ -2,6 +2,8 @@
 /** 展示页视图（`/`、`/display/:projectId`、`/homeos/:name`）。 */
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { isDynamicImportFailure, reloadOnceForStaleChunk, STALE_CHUNK_HINT } from '@/kernel/core/lazy-component'
+import { createBootController } from '@/studio/platform/boot-controller'
 import '@/studio/shared/theme.css'
 
 const route = useRoute()
@@ -53,23 +55,29 @@ let bootedInActiveCycle = false
 async function ensureModules(): Promise<DisplayModules> {
   if (modules) return modules
   // 四个子模块各自独立懒加载：写 `@/studio/display/index` 四次会解析成同一个模块（功能等价），但丢掉了「这里在拉哪四件东西」的信息；直接指到子模块后，chunk 边界也按职责分开。
-  const [bootModule, startupModule, displayModule, guideModule] = await Promise.all([
-    import('@/studio/display/boot'),
-    import('@/studio/display/startup'),
-    import('@/studio/display/display'),
-    import('@/studio/display/apple-install-guide'),
-  ])
-  modules = {
-    bootDisplayBoot: bootModule.bootDisplayBoot,
-    teardownDisplayBoot: bootModule.teardownDisplayBoot,
-    bootDisplayStartup: startupModule.bootDisplayStartup,
-    teardownDisplayStartup: startupModule.teardownDisplayStartup,
-    bootDisplay: displayModule.bootDisplay,
-    teardownDisplay: displayModule.teardownDisplay,
-    bootAppleInstallGuide: guideModule.bootAppleInstallGuide,
-    teardownAppleInstallGuide: guideModule.teardownAppleInstallGuide,
+  try {
+    const [bootModule, startupModule, displayModule, guideModule] = await Promise.all([
+      import('@/studio/display/boot'),
+      import('@/studio/display/startup'),
+      import('@/studio/display/display'),
+      import('@/studio/display/apple-install-guide'),
+    ])
+    modules = {
+      bootDisplayBoot: bootModule.bootDisplayBoot,
+      teardownDisplayBoot: bootModule.teardownDisplayBoot,
+      bootDisplayStartup: startupModule.bootDisplayStartup,
+      teardownDisplayStartup: startupModule.teardownDisplayStartup,
+      bootDisplay: displayModule.bootDisplay,
+      teardownDisplay: displayModule.teardownDisplay,
+      bootAppleInstallGuide: guideModule.bootAppleInstallGuide,
+      teardownAppleInstallGuide: guideModule.teardownAppleInstallGuide,
+    }
+    return modules
+  } catch (error) {
+    // 失败不缓存半成品：下一次重试仍会重新拉取全部子模块。
+    modules = null
+    throw error
   }
-  return modules
 }
 
 /** 让出一次「到绘制完成」的机会：先等一帧（浏览器完成 layout / paint），再用 setTimeout(0) 把控制权交回事件循环。 */
@@ -83,42 +91,63 @@ function yieldToPaint(): Promise<void> {
   })
 }
 
-/** 引导代次（epoch）。 */
-let bootEpoch = 0
+/** 引导失败提示；为空表示正常。 */
+const bootError = ref('')
 
-/** 引导顺序即依赖顺序：splash 契约 → 预取 → 展示页 → 安装引导（读 `display-booting` 类）。 */
-async function startDisplay(): Promise<void> {
-  const epoch = ++bootEpoch
-  const loaded = await ensureModules()
-  if (!isCurrentEpoch(epoch)) return
-  loaded.bootDisplayBoot()
-  loaded.bootDisplayStartup()
-  // splash / 外壳先上屏，再开始重量级的 3D 引导：把一条数秒的长任务拆成两段。
-  await yieldToPaint()
-  if (!isCurrentEpoch(epoch)) return
-  loaded.bootDisplay()
-  loaded.bootAppleInstallGuide()
+/** 引导顺序即依赖顺序：splash 契约 → 预取 → 展示页 → 安装引导（读 `display-booting` 类）。
+ * 串行 teardown / epoch / 失活后丢弃迟到引导由共享控制器统一处理。 */
+const bootController = createBootController({
+  name: 'display-view',
+  canRun: () => !isUnmounted && !isInactive && isDisplayRouteName(route.name),
+  boot: async (ctx) => {
+    bootError.value = ''
+    const loaded = await ensureModules()
+    if (!ctx.isCurrent()) return
+    // 模块一旦加载成功就登记全部阶段的回收：后续任一步失败 / 失活都按原顺序释放。
+    ctx.registerTeardown(() => {
+      loaded.teardownAppleInstallGuide()
+      loaded.teardownDisplay()
+      loaded.teardownDisplayStartup()
+      loaded.teardownDisplayBoot()
+    })
+    loaded.bootDisplayBoot()
+    loaded.bootDisplayStartup()
+    // splash / 外壳先上屏，再开始重量级的 3D 引导：把一条数秒的长任务拆成两段。
+    await yieldToPaint()
+    if (!ctx.isCurrent()) return
+    loaded.bootDisplay()
+    loaded.bootAppleInstallGuide()
+  },
+  onError: (error) => {
+    if (isDynamicImportFailure(error) && reloadOnceForStaleChunk(error)) return
+    window.HomeOSLog?.error?.(error, { phase: 'display-view-boot' })
+    // 回滚已引导的阶段由控制器在 onError 之后自动执行；splash 仍作为错误提示的宿主保留。
+    bootError.value = isDynamicImportFailure(error) ? STALE_CHUNK_HINT : '仪表盘加载失败，请检查网络后重试。'
+  },
+})
+
+function startDisplay(): void {
+  void bootController.mount()
 }
 
-function isCurrentEpoch(epoch: number): boolean {
-  return epoch === bootEpoch && !isUnmounted && !isInactive && isDisplayRouteName(route.name)
+function retryDisplayBoot(): void {
+  if (isUnmounted || isInactive || !isDisplayRouteName(route.name)) return
+  bootError.value = ''
+  splashPresent.value = true
+  stopDisplay()
+  startDisplay()
 }
 
 function stopDisplay(): void {
   // 作废所有在途代次：拆掉运行时之后，任何还挂在 await 上的引导都不得继续往下走。
-  bootEpoch++
-  if (!modules) return
-  modules.teardownAppleInstallGuide()
-  modules.teardownDisplay()
-  modules.teardownDisplayStartup()
-  modules.teardownDisplayBoot()
+  void bootController.unmount()
 }
 
 onMounted(() => {
   isInactive = false
   bootedInActiveCycle = true
   window.addEventListener('hb-display-splash-detach', detachSplashFromVue)
-  void startDisplay()
+  startDisplay()
 })
 
 onActivated(() => {
@@ -129,7 +158,7 @@ onActivated(() => {
   if (!isDisplayRouteName(route.name)) return
   // 从其它 Tab 回到总览：运行时已在 deactivated 里拆掉，需重新引导。
   splashPresent.value = true
-  void startDisplay()
+  startDisplay()
 })
 
 onDeactivated(() => {
@@ -153,7 +182,7 @@ watch(bootKey, async () => {
   splashPresent.value = true
   await nextTick()
   if (isUnmounted || isInactive || !isDisplayRouteName(route.name)) return
-  void startDisplay()
+  startDisplay()
 })
 </script>
 
@@ -262,6 +291,15 @@ watch(bootKey, async () => {
             <p id="display-splash-message" role="status" aria-live="polite">正在连接你的家…</p>
             <div id="display-splash-actions" hidden> <button id="display-splash-retry" type="button">重新加载</button>
                 <button id="display-splash-enter" type="button" hidden>先进入仪表盘</button> </div>
+            <div
+                v-if="bootError"
+                class="display-boot-error"
+                role="alert"
+                style="margin-top: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px;"
+            >
+                <p style="margin: 0;">{{ bootError }}</p>
+                <button type="button" class="display-boot-retry" @click="retryDisplayBoot">重试</button>
+            </div>
         </div>
         <div class="display-splash-footer" aria-hidden="true">让家，触手可及</div>
     </section>

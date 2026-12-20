@@ -9,8 +9,7 @@ import {
 
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { disposeDerivedWorker } from '@/workers/entity-derived-bridge'
-import { disposeIngestWorker } from '@/workers/entity-ws-ingest-bridge'
+import { disposeEntityWorkers } from '@/domain/entity/worker-ports'
 import {
   changePassword as apiChangePassword,
   getMe,
@@ -166,8 +165,7 @@ export const useAuthStore = defineStore('auth', () => {
     setLicenseFeatureAccess(null)
     // 派生索引 worker 持有上一账号的实体快照：**必须**在这里终止，
     // 否则登出后它仍在内存里留着旧账号的数据，且下次登录的首次 patch 会带着旧基线。
-    disposeDerivedWorker()
-    disposeIngestWorker()
+    disposeEntityWorkers()
     notifyAuthReset()
     // 断开旧用户的实体 WS 订阅并清空实体缓存：
     // reconnectForAuthChange 内部 connect() 在未认证时直接跳过，此处仅执行断开 + 清空
@@ -187,8 +185,7 @@ export const useAuthStore = defineStore('auth', () => {
     // 会话失效即清空功能码明细，避免 401 后导航仍按旧授权显隐
     setLicenseFeatureAccess(null)
     // 401 后同样断开实体 WS 并清空实体，避免残留旧用户的连接与订阅；派生 worker 一并终止。
-    disposeDerivedWorker()
-    disposeIngestWorker()
+    disposeEntityWorkers()
     notifyAuthReset()
     reconnectEntitiesAfterAuthChange()
   }

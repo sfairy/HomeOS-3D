@@ -1,6 +1,10 @@
 /** WS delta 属性合并自检（bun 直接执行 TS）：纯状态更新复用 attributes 引用、属性变更单遍拷贝、时间戳语义。 */
 import type { HaEntityState } from '../../../homeos/frontend/src/kernel/entity'
 import { mergeWsStateChange } from '../../../homeos/frontend/src/domain/entity/state'
+import {
+  clearEntitySocketSyncTimers,
+  createEntitySocketSyncState,
+} from '../../../homeos/frontend/src/domain/entity/ws-subscription'
 
 const failures: string[] = []
 function check(name: string, condition: boolean, detail = '') {
@@ -125,6 +129,33 @@ function makeExisting(): HaEntityState {
 {
   const next = { entity_id: 'light.living', state: 'off', attributes: {} } as HaEntityState
   check('非 delta 返回 new_state', mergeWsStateChange(null, { entity_id: 'light.living', new_state: next }) === next)
+}
+
+// ── 8. 统一清理同步定时器：包含 replayResyncFallbackTimer 与所有重连/REST 兜底定时器
+{
+  const sync = createEntitySocketSyncState()
+  let fired = 0
+  const timerHandle = (label: string) =>
+    setTimeout(() => {
+      fired += 1
+      void label
+    }, 25)
+  sync.restFallbackTimer = timerHandle('rest') as never
+  sync.loadingFallbackTimer = timerHandle('loading') as never
+  sync.reconnectTimer = timerHandle('reconnect') as never
+  sync.serverReconnectTimer = timerHandle('server-reconnect') as never
+  sync.replayResyncFallbackTimer = timerHandle('replay') as never
+  clearEntitySocketSyncTimers(sync)
+  check(
+    'clearEntitySocketSyncTimers 清空全部定时器字段',
+    sync.restFallbackTimer == null &&
+      sync.loadingFallbackTimer == null &&
+      sync.reconnectTimer == null &&
+      sync.serverReconnectTimer == null &&
+      sync.replayResyncFallbackTimer == null,
+  )
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  check('clearEntitySocketSyncTimers 后旧回放兜底定时器不再触发', fired === 0, String(fired))
 }
 
 if (failures.length) {

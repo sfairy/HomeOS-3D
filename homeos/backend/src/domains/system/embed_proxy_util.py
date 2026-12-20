@@ -21,65 +21,18 @@ import time
 from typing import Any
 from urllib.parse import quote, unquote, urlsplit
 
+from homeos_shared.embed import (
+    EMBED_PROXY_SKIP_REQUEST_HEADERS,
+    EMBED_PROXY_STRIP_RESPONSE_HEADERS,
+    EMBED_STATIC_ASSET_EXT,
+    HOMEOS_FRONTEND_RESOURCE_PREFIXES,
+    HOMEOS_FRONTEND_ROOT_FILES,
+    STATIC_MIME,
+    STATIC_RESOURCE_EXTENSIONS,
+)
+
 from ...platform.core.http.errors import api_error, bad_request
 from ...platform.security.cookies import is_lan_origin
-
-#: 静态资源扩展名 → MIME 类型（对齐 ``STATIC_MIME``）
-STATIC_MIME: dict[str, str] = {
-    ".js": "application/javascript",
-    ".mjs": "application/javascript",
-    ".cjs": "application/javascript",
-    ".css": "text/css",
-    ".json": "application/json",
-    ".wasm": "application/wasm",
-    ".map": "application/json",
-    ".svg": "image/svg+xml",
-    ".png": "image/png",
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".gif": "image/gif",
-    ".webp": "image/webp",
-    ".avif": "image/avif",
-    ".ico": "image/x-icon",
-    ".woff": "font/woff",
-    ".woff2": "font/woff2",
-    ".ttf": "font/ttf",
-    ".otf": "font/otf",
-    ".mp3": "audio/mpeg",
-}
-
-#: 转发上游响应时需剥离的响应头（CSP / referrer / 压缩相关）
-EMBED_PROXY_STRIP_RESPONSE_HEADERS = frozenset(
-    {
-        "x-frame-options",
-        "content-security-policy",
-        "content-security-policy-report-only",
-        "referrer-policy",
-        "transfer-encoding",
-        "connection",
-        "content-encoding",
-        "content-length",
-    }
-)
-
-#: 转发给上游请求时需剔除的请求头（压缩协商 / 转发头 / HomeOS 注入头）
-EMBED_PROXY_SKIP_REQUEST_HEADERS = frozenset(
-    {
-        "host",
-        "connection",
-        "content-length",
-        "content-encoding",
-        "transfer-encoding",
-        "accept-encoding",
-        "x-forwarded-for",
-        "x-forwarded-proto",
-        "x-forwarded-host",
-        "x-forwarded-port",
-        "x-forwarded-server",
-        "forwarded",
-        "x-real-ip",
-    }
-)
 
 #: HomeOS 自身的鉴权/CSRF cookie，不可泄露给被反代的内嵌站。真正剥离时以 ``settings.cookie_name`` / ``csrf_cookie_name`` 为准，这里保留一份兜底，避免调用方漏传 settings 时把会话 cookie 转给上游。
 HOMEOS_PRIVATE_COOKIES = frozenset({"auth_token", "csrf_token"})
@@ -90,22 +43,10 @@ HOMEOS_NON_AUTH_COOKIES = frozenset(
     {"fusra_session_id", "fusra_user_info", "lastloginusername", "trim-mc-token", "homeos_cprt"}
 )
 
-#: 根相对静态资源引用的扩展名（据扩展名识别 JS/CSS 里的资源引用）
-EMBED_STATIC_ASSET_EXT = (
-    "js|mjs|cjs|css|json|wasm|map|woff2?|ttf|otf|eot|png|jpe?g|svg|gif|webp|avif|ico|mp3|mp4|webm|ogg"
-)
-
-_HOMEOS_FRONTEND_RESOURCE_PREFIXES = (
-    # 哈希 chunk（static/assets/<name>-<hash>.js|css）：绝不能被子资源兜底重定向劫持。
-    "/static/assets/",
-    # 内置 3D 素材路由（/assets/builtin/**）。
-    "/assets/",
-    "/backgrounds/",
-    "/sounds/",
-    "/logo/",
-)
-_HOMEOS_FRONTEND_ROOT_FILES = frozenset({"/manifest.json", "/sw.js"})
-_STATIC_RESOURCE_EXTENSIONS = frozenset(STATIC_MIME)
+# 兼容旧私有名字（模块内调用点保留原样，实际值均来自共享真源生成物）。
+_HOMEOS_FRONTEND_RESOURCE_PREFIXES = HOMEOS_FRONTEND_RESOURCE_PREFIXES
+_HOMEOS_FRONTEND_ROOT_FILES = HOMEOS_FRONTEND_ROOT_FILES
+_STATIC_RESOURCE_EXTENSIONS = STATIC_RESOURCE_EXTENSIONS
 
 _DEFAULT_PORTS = {"http": 80, "https": 443, "ws": 80, "wss": 443}
 

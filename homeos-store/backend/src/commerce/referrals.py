@@ -458,6 +458,29 @@ def create_withdrawal(
     return withdrawal
 
 
+def _withdrawal_frozen_remaining(session: Session, wallet_id: str, withdrawal_id: str) -> int:
+    """该笔提现在账本引用上的剩余冻结额：只统计与本申请 reference 绑定的冻结/核销流水。"""
+    total = session.scalar(
+        select(func.coalesce(func.sum(ReferralLedger.frozen_delta_centi), 0)).where(
+            ReferralLedger.wallet_id == wallet_id,
+            ReferralLedger.reference == withdrawal_id,
+            ReferralLedger.kind.in_(("freeze", "release", "withdrawal")),
+        )
+    )
+    return int(total or 0)
+
+
+def _pending_withdrawal_frozen(session: Session, wallet_id: str) -> int:
+    """钱包上所有待审核提现的冻结总额。"""
+    total = session.scalar(
+        select(func.coalesce(func.sum(ReferralWithdrawal.points_centi), 0)).where(
+            ReferralWithdrawal.wallet_id == wallet_id,
+            ReferralWithdrawal.status == "pending",
+        )
+    )
+    return int(total or 0)
+
+
 def resolve_withdrawal(
     session: Session,
     withdrawal: ReferralWithdrawal,
@@ -471,6 +494,20 @@ def resolve_withdrawal(
     wallet = session.get(ReferralWallet, withdrawal.wallet_id)
     if wallet is None:
         return withdrawal
+
+    points_centi = int(withdrawal.points_centi or 0)
+    # 每笔提现的冻结必须能与本申请的流水引用对上，且钱包冻结额仍覆盖全部待审申请：
+    # 人工调账/历史重复核销可能已提前释放本笔冻结，此时直接扣减会挪用其它申请（或余额）的冻结额。
+    remaining_freeze = _withdrawal_frozen_remaining(session, wallet.id, withdrawal.id)
+    if remaining_freeze != points_centi:
+        raise WalletGuardError(
+            "这笔提现的冻结流水与申请金额不一致（可能已被人工调账或重复核销），已拒绝扣减，请先核对账本。"
+        )
+    pending_before = _pending_withdrawal_frozen(session, wallet.id)
+    if int(wallet.frozen_centi or 0) < pending_before:
+        raise WalletGuardError(
+            "钱包冻结额低于待审核提现总额（可能已被人工调账），已拒绝本次审批，请先核对账本。"
+        )
 
     target_status = "paid" if approve else "rejected"
     claimed = session.execute(
@@ -486,7 +523,8 @@ def resolve_withdrawal(
         session.refresh(withdrawal)
         return withdrawal
 
-    points_centi = int(withdrawal.points_centi or 0)
+    # CAS 之后仍留在 pending 的其它申请：本次核销后钱包冻结额不得低于它们，杜绝跨申请扣减。
+    other_pending_frozen = _pending_withdrawal_frozen(session, wallet.id)
     if approve:
         ledger_entry(
             session,
@@ -498,8 +536,8 @@ def resolve_withdrawal(
             note=note or "提现完成",
             reference=withdrawal.id,
             min_balance_centi=0,
-            # 冻结额同样不得变成负数：人工调账可能已解掉这份申请的冻结，无条件扣减会写出负 frozen_centi，available = balance - frozen 随之被夸大。
-            min_frozen_centi=0,
+            # 冻结额必须保留其它待审核申请的份额，不能只满足「结果非负」。
+            min_frozen_centi=other_pending_frozen,
         )
     else:
         ledger_entry(
@@ -509,7 +547,7 @@ def resolve_withdrawal(
             frozen_delta_centi=-points_centi,
             note=note or "提现未通过，积分退回",
             reference=withdrawal.id,
-            min_frozen_centi=0,
+            min_frozen_centi=other_pending_frozen,
         )
 
     session.refresh(withdrawal)

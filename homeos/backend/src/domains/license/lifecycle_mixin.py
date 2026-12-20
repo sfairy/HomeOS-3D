@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import time
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
 
@@ -30,8 +31,53 @@ from ...platform.core.db.models import LicenseState
 from ...platform.core.license_contract import TERMINAL_STATES
 from ...platform.core.runtime.async_work import durable_work
 
+if TYPE_CHECKING:
 
-class LicenseLifecycleMixin:
+    class _LicenseLifecycleHost:
+        """宿主（LicenseService）提供的属性/方法；运行期由组合类提供。"""
+
+        BINDING_CONFIRM_THROTTLE_SECONDS: Any = None
+        _clock_problem: Any = None
+        _clock_sample_outside_window: Any = None
+        _credential_snapshot: Any = None
+        _endpoint_pool: Any = None
+        _error_code: Any = None
+        _event_failures: Any = None
+        _event_lock: Any = None
+        _instance_id: Any = None
+        _last_binding_confirm_at: Any = None
+        _legacy_rechecks_remaining: Any = None
+        _loop: Any = None
+        _mark_access_expired: Any = None
+        _mark_binding_released: Any = None
+        _mark_instance_conflict: Any = None
+        _mark_revoked: Any = None
+        _next_attempt: Any = None
+        _observed_status: Any = None
+        _owns_process_lock: Any = None
+        _payload: Any = None
+        _process_lock: Any = None
+        _rate_limited_until: Any = None
+        _read_bound_lease: Any = None
+        _retry_task: Any = None
+        _schedule_changed: Any = None
+        _schedule_loop: Any = None
+        _startup_validation_pending: Any = None
+        _status_listeners: Any = None
+        _stop: Any = None
+        _task: Any = None
+        database: Any = None
+        event_log: Any = None
+        heartbeat: Any = None
+        recover: Any = None
+        settings: Any = None
+        verifier: Any = None
+
+else:
+    _LicenseLifecycleHost = object
+
+
+class LicenseLifecycleMixin(_LicenseLifecycleHost):
     def add_status_listener(self, listener) -> None:
         """注册状态变化回调；同一回调只注册一次（网关重连时不会越积越多）。"""
         with self._event_lock:

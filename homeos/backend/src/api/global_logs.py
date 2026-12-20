@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import threading
@@ -11,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from ..dependencies import (
@@ -39,6 +40,10 @@ router = APIRouter(prefix='/logs', tags=['global-logs'])
 logger = logging.getLogger(__name__)
 
 STAGE_PAGE = '/api/v1/modules/interaction3d/stage.html'
+#: 单次导出的硬上限：超限直接 413，避免无限占用内存/连接。
+EXPORT_MAX_EVENTS = 10_000
+EXPORT_MAX_BYTES = 50 * 1024 * 1024
+_EXPORT_SEPARATOR = '\n\n────────────────────────────────────\n\n'
 
 
 class ClientLogEvent(BaseModel):
@@ -282,7 +287,7 @@ def get_log_diagnosis(
     """可分享的脱敏故障摘要：仅异常事件可生成，不返回整条事件与异常正文。"""
     store = request.app.state.global_log
     selected = store.list_events(limit=1, request_id=requestId, related=lambda row: row.get('id') == eventId)
-    if not selected or is_abnormal(selected[0]):
+    if not selected or not is_abnormal(selected[0]):
         raise HTTPException(404, detail='故障记录已不可用，请刷新日志。')
     anchor = selected[0]
     context = anchor.get('context') or {}
@@ -302,7 +307,51 @@ def get_log_diagnosis(
     return {'eventId': eventId, 'text': diagnosis_text(anchor, linked, store.storage_status())}
 
 
-@router.get('/export', response_class=PlainTextResponse)
+def _encode_log_cursor(item: dict) -> str:
+    effective = item.get('lastTimestamp') or item.get('timestamp')
+    payload = json.dumps(
+        {'i': str(item.get('id') or ''), 't': str(effective or '')},
+        ensure_ascii=False,
+        separators=(',', ':'),
+    ).encode('utf-8')
+    return base64.urlsafe_b64encode(payload).decode('ascii').rstrip('=')
+
+
+def _decode_log_cursor(raw: str) -> tuple[str, str]:
+    try:
+        padding = '=' * (-len(raw) % 4)
+        value = json.loads(base64.urlsafe_b64decode((raw + padding).encode('ascii')))
+        if (
+            not isinstance(value, dict)
+            or not isinstance(value.get('i'), str)
+            or not isinstance(value.get('t'), str)
+            or not value['t']
+        ):
+            raise ValueError('invalid cursor payload')
+        return value['i'], value['t']
+    except (ValueError, TypeError, UnicodeError, json.JSONDecodeError) as error:
+        raise HTTPException(status_code=422, detail='分页游标无效。') from error
+
+
+def _format_export_item(item: dict) -> str:
+    return ' | '.join(
+        (
+            str(item.get('timestamp') or ''),
+            LEVEL_LABELS.get(str(item.get('level') or ''), '信息'),
+            str(item.get('source') or '系统后台'),
+            str(item.get('category') or '系统'),
+            str(item.get('message') or ''),
+            f"次数={item.get('repeatCount', 1)}",
+            f"最近发生={item.get('lastTimestamp') or item.get('timestamp') or ''}",
+            f"客户端发生时间={item.get('clientTimestamp') or ''}",
+            f"客户端最近发生={item.get('lastClientTimestamp') or item.get('clientTimestamp') or ''}",
+            format_log_context(item.get('context') if isinstance(item.get('context'), dict) else {}),  # pyright: ignore[reportArgumentType]
+            str(item.get('details') or ''),
+        )
+    )
+
+
+@router.get('/export', response_class=StreamingResponse)
 def export_global_logs(
     request: Request,
     _user: ReadOnlyAdmin,
@@ -317,7 +366,8 @@ def export_global_logs(
     pageSessionId: str | None = Query(None, max_length=128),
     format: str = Query('txt', pattern='^(txt|jsonl)$'),
     abnormalOnly: bool = Query(False),
-) -> PlainTextResponse:
+) -> StreamingResponse:
+    store = request.app.state.global_log
     matches = event_filter(
         kind=eventType,
         source=source,
@@ -327,52 +377,67 @@ def export_global_logs(
         correlation_id=correlationId,
         abnormal_only=abnormalOnly,
     )
-    items = list(
-        reversed(
-            request.app.state.global_log.list_events(
-                limit=None,
-                level=level,
-                category=category,
-                search=search,
-                request_id=requestId,
-                related=matches,
-            )
+
+    def stream_events():
+        yield from store.iter_events_chronological(
+            level=level,
+            category=category,
+            search=search,
+            related=matches,
+            request_id=requestId,
         )
-    )
+
+    # 先轻量预检条数与序列化体积，超限在发送响应头之前返回 413；正文仍按条流式写出。
+    count = 0
+    body_bytes = 0
+    separator_bytes = len(_EXPORT_SEPARATOR.encode('utf-8'))
+    for item in stream_events():
+        count += 1
+        if count > EXPORT_MAX_EVENTS:
+            raise HTTPException(
+                status_code=413,
+                detail=f'导出事件超过上限（{EXPORT_MAX_EVENTS} 条），请缩小时间范围或增加筛选条件后重试。',
+            )
+        if format == 'jsonl':
+            body_bytes += len((json.dumps(item, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8'))
+        else:
+            body_bytes += len(_format_export_item(item).encode('utf-8')) + (separator_bytes if count > 1 else 0)
+        if body_bytes > EXPORT_MAX_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f'导出内容超过上限（{EXPORT_MAX_BYTES // 1048576} MB），请缩小时间范围或增加筛选条件后重试。',
+            )
+
     if format == 'jsonl':
-        return PlainTextResponse(
-            ''.join(json.dumps(item, ensure_ascii=False, separators=(',', ':')) + '\n' for item in items),
+
+        def jsonl_chunks():
+            for item in stream_events():
+                yield json.dumps(item, ensure_ascii=False, separators=(',', ':')) + '\n'
+
+        return StreamingResponse(
+            jsonl_chunks(),
             media_type='application/x-ndjson',
             headers={'Content-Disposition': 'attachment; filename="homeos-global-log.jsonl"'},
         )
-    level_labels = LEVEL_LABELS
-    content = '\n\n────────────────────────────────────\n\n'.join(
-        ' | '.join(
-            (
-                str(item.get('timestamp') or ''),
-                level_labels.get(str(item.get('level') or ''), '信息'),
-                str(item.get('source') or '系统后台'),
-                str(item.get('category') or '系统'),
-                str(item.get('message') or ''),
-                f"次数={item.get('repeatCount', 1)}",
-                f"最近发生={item.get('lastTimestamp') or item.get('timestamp') or ''}",
-                f"客户端发生时间={item.get('clientTimestamp') or ''}",
-                f"客户端最近发生={item.get('lastClientTimestamp') or item.get('clientTimestamp') or ''}",
-                format_log_context(item.get('context') if isinstance(item.get('context'), dict) else {}),
-                str(item.get('details') or ''),
-            )
-        )
-        for item in items
-    )
+
     settings = request.app.state.settings
     heading = _export_heading(
-        request.app.state.global_log,
+        store,
         version=getattr(settings, 'version', ''),
         revision=_frontend_revision(settings),
-        count=len(items),
+        count=count,
     )
-    return PlainTextResponse(
-        heading + content,
+
+    def text_chunks():
+        yield heading
+        first = True
+        for item in stream_events():
+            block = _format_export_item(item)
+            yield block if first else _EXPORT_SEPARATOR + block
+            first = False
+
+    return StreamingResponse(
+        text_chunks(),
         media_type='text/plain; charset=utf-8',
         headers={'Content-Disposition': 'attachment; filename="homeos-global-log.txt"'},
     )
@@ -396,6 +461,7 @@ def list_global_logs(
     search: str | None = Query(None, max_length=128),
     limit: int = Query(500, ge=1, le=2000),
     offset: int = Query(0, ge=0, le=1000000),
+    cursor: str | None = Query(None, max_length=512),
     requestId: str | None = Query(None, max_length=128),
     correlationId: str | None = Query(None, max_length=128),
     eventType: str | None = Query(None, max_length=64, pattern='^(fault|operation|security|telemetry)$'),
@@ -405,12 +471,14 @@ def list_global_logs(
     abnormalOnly: bool = Query(False),
 ) -> dict:
     store = request.app.state.global_log
+    cursor_value = _decode_log_cursor(cursor) if cursor else None
+    effective_offset = 0 if cursor_value is not None else offset
     items, total, categories = store.event_page(
         level=level,
         category=category,
         search=search,
         limit=limit,
-        offset=offset,
+        offset=effective_offset,
         related=event_filter(
             kind=eventType,
             source=source,
@@ -421,7 +489,10 @@ def list_global_logs(
             abnormal_only=abnormalOnly,
         ),
         request_id=requestId,
+        cursor=cursor_value,
     )
+    has_more = effective_offset + len(items) < total
+    next_cursor = _encode_log_cursor(items[-1]) if items and has_more else None
     return {
         'items': items,
         'categories': categories,
@@ -430,9 +501,10 @@ def list_global_logs(
         'abnormalIds': [item['id'] for item in items if item.get('id') and is_abnormal(item)],
         'dictionary': DICTIONARY,
         'total': total,
-        'offset': offset,
-        'hasMore': offset + len(items) < total,
-        'nextOffset': offset + len(items),
+        'offset': effective_offset,
+        'hasMore': has_more,
+        'nextOffset': effective_offset + len(items),
+        'nextCursor': next_cursor,
         'storage': store.storage_status(),
         'related': bool(requestId or correlationId),
     }

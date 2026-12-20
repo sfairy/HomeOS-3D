@@ -10,7 +10,7 @@ from collections.abc import Callable
 from datetime import timedelta
 from typing import Any, TypeVar
 
-from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy import and_, delete, func, or_, select, update
 
 from homeos_shared.clock import naive_utc_now
 
@@ -390,7 +390,7 @@ class NotificationService:
         return raw_count if isinstance(raw_count, int) else -1
 
     async def check_device_offline(self, entity_id: str, friendly_name: str) -> None:
-        cfg = self._cfg()
+        cfg = await asyncio.to_thread(self._cfg)
         if cfg.get("globalNotifyEnabled") is False or cfg.get("offlineNotifyEnabled") is False:
             return
         cooldown_key = f"offline:{entity_id}"
@@ -467,7 +467,7 @@ class NotificationService:
         if self._ha_outage_inflight:
             return
         # 「压根没配 HA」的环境先挡在休眠之外：否则连接器每个重连周期都会挂一个 5 分钟的休眠任务（虽然最终不告警，但白占任务）。配置在宽限期内被补上也没关系 ——连接器会重新走一轮连接，那时再判断。
-        if not self._ha_configured():
+        if not await asyncio.to_thread(self._ha_configured):
             logger.debug("HA 未配置连接，跳过中枢失联告警")
             return
         self._ha_outage_inflight = True
@@ -519,7 +519,7 @@ class NotificationService:
         return str(entity.get("state")) in ("unavailable", "unknown")
 
     async def check_low_battery(self, entity_id: str, friendly_name: str, level: float) -> None:
-        cfg = self._cfg()
+        cfg = await asyncio.to_thread(self._cfg)
         if cfg.get("globalNotifyEnabled") is False or cfg.get("lowBatteryNotifyEnabled") is False:
             return
         cooldown_key = f"lowbattery:{entity_id}"
@@ -783,15 +783,16 @@ class NotificationService:
 
     async def mark_all_as_read(self, *, user_id: str | None = None) -> dict[str, Any]:
         def _update() -> int:
-            condition = self._visible_to(user_id)
+            condition = and_(Notification.read.is_(False), self._visible_to(user_id))
             with self._session_factory() as session:
-                rows = (
-                    session.execute(select(Notification).where(Notification.read.is_(False), condition)).scalars().all()
+                result = session.execute(
+                    update(Notification)
+                    .where(condition)
+                    .values(read=True)
+                    .execution_options(synchronize_session=False)
                 )
-                for row in rows:
-                    row.read = True
                 session.commit()
-                return len(rows)
+                return int(result.rowcount or 0)
 
         count = await asyncio.to_thread(_update)
         return {"updated": count}
@@ -815,17 +816,26 @@ class NotificationService:
         if not sources:
             return {"deleted": 0}
 
+        unique_sources = list(dict.fromkeys(str(source) for source in sources))
+
         def _clear() -> int:
+            deleted = 0
             with self._session_factory() as session:
-                rows = session.execute(select(Notification).where(Notification.source.in_(sources))).scalars().all()
-                for row in rows:
-                    session.delete(row)
+                # SQLite 对单条语句参数数量有上限；来源列表通常很小，这里仍按 500 分批兜底。
+                for offset in range(0, len(unique_sources), 500):
+                    chunk = unique_sources[offset : offset + 500]
+                    result = session.execute(
+                        delete(Notification)
+                        .where(Notification.source.in_(chunk))
+                        .execution_options(synchronize_session=False)
+                    )
+                    deleted += int(result.rowcount or 0)
                 session.commit()
-                return len(rows)
+            return deleted
 
         count = await asyncio.to_thread(_clear)
         if count > 0:
-            logger.info("已清理 %s 条来源为 [%s] 的通知", count, ", ".join(sources))
+            logger.info("已清理 %s 条来源为 [%s] 的通知", count, ", ".join(unique_sources))
         return {"deleted": count}
 
     # 告警规则

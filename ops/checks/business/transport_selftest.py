@@ -202,6 +202,80 @@ def _command_proxy() -> None:
         check("入队结果整体不算控制成功", is_control_success(queued_result) is False, str(queued_result))
 
 
+    def test_entity_lock_serial_and_eviction() -> None:
+        """A7：同实体严格串行、不同实体不互相阻塞，且 LRU 不淘汰在途/等待中的锁。"""
+        from homeos.backend.src.domains.proxy.command_proxy import _ENTITY_LOCK_MAX_ENTRIES
+
+        proxy, _connector = build(connected=True)
+
+        async def run() -> None:
+            order: list[str] = []
+
+            async def same_entity(tag: str) -> None:
+                async with proxy._entity_locked("light.serial"):
+                    order.append(f"start:{tag}")
+                    await asyncio.sleep(0.01)
+                    order.append(f"end:{tag}")
+
+            await asyncio.gather(same_entity("a"), same_entity("b"))
+            check(
+                "同实体严格串行（后一命令在前一结束后开始）",
+                order == ["start:a", "end:a", "start:b", "end:b"],
+                str(order),
+            )
+
+            first_entered = asyncio.Event()
+            release_first = asyncio.Event()
+
+            async def slower() -> None:
+                async with proxy._entity_locked("light.slow"):
+                    first_entered.set()
+                    await release_first.wait()
+
+            async def quicker() -> None:
+                await first_entered.wait()
+                async with proxy._entity_locked("light.quick"):
+                    pass
+                release_first.set()
+
+            await asyncio.wait_for(asyncio.gather(slower(), quicker()), timeout=1.0)
+            check("不同实体不被慢实体阻塞", release_first.is_set())
+
+            entered = asyncio.Event()
+            release = asyncio.Event()
+            waiter_entered = asyncio.Event()
+
+            async def holder() -> None:
+                async with proxy._entity_locked("light.held"):
+                    entered.set()
+                    await release.wait()
+
+            async def waiter() -> None:
+                async with proxy._entity_locked("light.held"):
+                    waiter_entered.set()
+
+            held_task = asyncio.create_task(holder())
+            await entered.wait()
+            waiter_task = asyncio.create_task(waiter())
+            await asyncio.sleep(0)
+            for index in range(_ENTITY_LOCK_MAX_ENTRIES + 32):
+                proxy._entity_lock_entry(f"light.fill-{index}")
+            check("在途锁不被 LRU 淘汰", "light.held" in proxy._entity_locks)
+            check("锁表不超过上限", len(proxy._entity_locks) <= _ENTITY_LOCK_MAX_ENTRIES, str(len(proxy._entity_locks)))
+            check("等待者仍在同一锁条目", proxy._entity_locks["light.held"].waiters == 2)
+            release.set()
+            await held_task
+            await waiter_task
+            check("等待者确实拿到锁并完成", waiter_entered.is_set())
+            check(
+                "释放后引用归零且空闲项可被淘汰",
+                proxy._entity_locks["light.held"].waiters == 0,
+                str(proxy._entity_locks["light.held"].waiters),
+            )
+
+        asyncio.run(run())
+
+
     def main() -> int:
         test_offline_enqueue()
         test_last_intent_wins()
@@ -211,6 +285,7 @@ def _command_proxy() -> None:
         test_online_path_unchanged()
         test_replay_with_idempotency_key()
         test_queued_is_not_control_success()
+        test_entity_lock_serial_and_eviction()
         report("命令出口")
         return 0
     main()

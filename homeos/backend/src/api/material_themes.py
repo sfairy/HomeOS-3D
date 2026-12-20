@@ -18,7 +18,6 @@ import asyncio
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import Response
 
-from .projects import publish_material_themes_changed
 from ..dependencies import DatabaseSession, LicensedUser, LicensedViewer, viewer_asset_ids
 from ..domains.backup.business_backup import restore_generation
 from ..domains.studio3d.material_themes import (
@@ -26,6 +25,7 @@ from ..domains.studio3d.material_themes import (
     MaterialThemeStore,
     theme_not_found,
 )
+from ..domains.studio3d.project_draft_ops import publish_material_themes_changed
 from ..panel.asset_refs import projects_using_material_theme
 from ..platform.core.http.diagnostics import ResourceHTTPError
 from ..platform.core.http.errors import api_error

@@ -27,6 +27,7 @@ from .api.payments import alipay as alipay_api
 from .api.payments import license as license_api
 from .api.payments import wechat as wechat_api
 from .api.store import routes as store_api
+from .commerce.product_media import register_product_media_listeners
 from .commerce.site_settings import get_setting
 from .config import PROJECT_ROOT, StoreSettings, _warn_order_ttl_against_qr, load_settings
 from .core.bootstrap import ensure_default_products, ensure_default_settings
@@ -434,6 +435,7 @@ def create_app(settings: StoreSettings | None = None) -> FastAPI:
     assert_single_process("授权商店后端")
     configure_console_logging()
     settings = settings or load_settings()
+    register_product_media_listeners()
     runtime = _build_runtime(settings)
 
     app = FastAPI(

@@ -156,6 +156,8 @@ PAID_MONEY_STATUSES: tuple[str, ...] = (
 )
 
 OVERVIEW_EXPIRING_DAYS = 30
+#: 后台总览与商品列表共用的低库存阈值：可用库存（现货 - 预占）≤ 该值即视为告警。
+OVERVIEW_LOW_STOCK_THRESHOLD = 5
 
 
 def _page_bounds(limit: int, offset: int) -> tuple[int, int]:

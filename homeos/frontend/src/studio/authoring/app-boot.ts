@@ -12,446 +12,69 @@ import {
 } from './plan/courtyard-geometry'
 import { createCourtyardDrawingEditor } from './plan/courtyard-editor'
 
-import {
+import
+{
   generateExportBundle as generateExportBundleImpl,
-  type GenerateExportBundleDeps,
+  GenerateExportBundleDeps,
   openExportPanel as openExportPanelImpl,
-  type OpenExportPanelDeps,
-  openExportDialog as openExportDialogImpl,
-  renderExportPresetSlots as renderExportPresetSlotsImpl,
-  buildExportPreset as buildExportPresetImpl,
-  importCameraPreset as importCameraPresetImpl,
-  applyExportPreset as applyExportPresetImpl,
-  selectExportPresetSlot as selectExportPresetSlotImpl,
-  saveExportPreset as saveExportPresetImpl,
-  syncExportControls as syncExportControlsImpl,
-  formatPresetLabel as formatPresetLabelImpl,
-  makeUniquePresetName as makeUniquePresetNameImpl,
-  saveAsNewPreset as saveAsNewPresetImpl,
-  ensureSceneRendered as ensureSceneRenderedImpl,
-  prepareFreeCameraCapture as prepareFreeCameraCaptureImpl,
-  selectPreviewFloor as selectPreviewFloorImpl,
-  collectSelectedExportFiles as collectSelectedExportFilesImpl,
-  restorePreviewAfterExport as restorePreviewAfterExportImpl,
-  setExportBusy as setExportBusyImpl,
-  prepareExportRender as prepareExportRenderImpl,
-  canvasToBlob as canvasToBlobImpl,
-  renderExportImage as renderExportImageImpl,
-  renderLightDeltaLayer as renderLightDeltaLayerImpl,
-  renderLightShadowLayer as renderLightShadowLayerImpl,
-  renderBackgroundLayer as renderBackgroundLayerImpl,
-  makeUniqueFileName as makeUniqueFileNameImpl,
-  buildExportCamera as buildExportCameraImpl,
-  buildLightExportEntry as buildLightExportEntryImpl,
-  projectItemAnchor as projectItemAnchorImpl,
-  projectLightGroupAnchor as projectLightGroupAnchorImpl,
-  blobToBytes as blobToBytesImpl,
-  applyExportVisibility as applyExportVisibilityImpl,
-  setExportRoleVisibility as setExportRoleVisibilityImpl,
-  resolveOverwriteChoice as resolveOverwriteChoiceImpl,
-  showConflictDialog as showConflictDialogImpl,
-  beginExportFlow as beginExportFlowImpl,
-  reportExportFailure as reportExportFailureImpl,
-  showExportResult as showExportResultImpl,
-  renderExportLayers as renderExportLayersImpl,
-  closePresetRenameDialog as closePresetRenameDialogImpl,
-  openPresetRenameDialog as openPresetRenameDialogImpl,
-  openPresetDeleteDialog as openPresetDeleteDialogImpl,
+  OpenExportPanelDeps,
 } from '@/studio/authoring/export/export'
 import { addCylinderMesh } from './scene-geometry'
-import {
+import
+{
   handlePointerUp as handlePointerUpImpl,
-  type HandlePointerUpDeps,
+  HandlePointerUpDeps,
   handlePointerDown as handlePointerDownImpl,
-  type HandlePointerDownDeps,
-  updateSnapIndicator as updateSnapIndicatorImpl,
-  toggleSnapSetting as toggleSnapSettingImpl,
-  schedulePointerMove as schedulePointerMoveImpl,
-  handlePointerMove as handlePointerMoveImpl,
-  cancelPointerDrag as cancelPointerDragImpl,
-  scheduleDragUpdate as scheduleDragUpdateImpl,
-  handleCanvasWheel as handleCanvasWheelImpl,
-  finishPointerDrag as finishPointerDragImpl,
-  handlePointerRelease as handlePointerReleaseImpl,
-  refreshPreviewScene as refreshPreviewSceneImpl,
-  resetCameraView as resetCameraViewImpl,
+  HandlePointerDownDeps,
 } from '@/studio/authoring/interaction/pointer-input'
-import {
+import
+{
   applyToolSetting as applyToolSettingImpl,
-  type ApplyToolSettingDeps,
-  setDrawingToolGroupOpen as setDrawingToolGroupOpenImpl,
-  closeDrawingToolGroups as closeDrawingToolGroupsImpl,
-  syncDrawingToolGroupStates as syncDrawingToolGroupStatesImpl,
-  selectStudioTool as selectStudioToolImpl,
-  ensureCalibrationReady as ensureCalibrationReadyImpl,
-  clearSelection as clearSelectionImpl,
-  finalizeAddedItem as finalizeAddedItemImpl,
-  duplicateSelection as duplicateSelectionImpl,
-  collectSelectedPlanItems as collectSelectedPlanItemsImpl,
-  mirrorSelection as mirrorSelectionImpl,
-  rotateSelection as rotateSelectionImpl,
+  ApplyToolSettingDeps,
 } from '@/studio/authoring/interaction/tool-selection'
 import { bindFloorRegionInspector } from '@/studio/authoring/interaction/floor-region-tools'
 import {
   createSceneItem as createSceneItemImpl,
   type CreateSceneItemDeps,
 } from '@/studio/authoring/interaction/create-scene-item'
-import {
+import
+{
   hitTestPlanItem as hitTestPlanItemImpl,
-  type HitTestPlanItemDeps,
-  createSelectionRef as createSelectionRefImpl,
-  refreshSelection as refreshSelectionImpl,
-  isPlanItemVisible as isPlanItemVisibleImpl,
-  isSelectionAllowed as isSelectionAllowedImpl,
-  selectSceneObject as selectSceneObjectImpl,
-  getDefaultSelectionScope as getDefaultSelectionScopeImpl,
-  resolvePreviewScope as resolvePreviewScopeImpl,
-  classifySelectionScope as classifySelectionScopeImpl,
-  getCurrentPreviewScope as getCurrentPreviewScopeImpl,
-  getPreviewScopeSelection as getPreviewScopeSelectionImpl,
-  setPreviewScope as setPreviewScopeImpl,
+  HitTestPlanItemDeps,
 } from '@/studio/authoring/interaction/picking'
-import {
-  hitTestHandle as hitTestHandleImpl,
-  boundsFromCorners as boundsFromCornersImpl,
-  marqueeDelta as marqueeDeltaImpl,
-  updateMarqueeOverlay as updateMarqueeOverlayImpl,
-  drawMarqueeOverlay as drawMarqueeOverlayImpl,
-  renderPlanScene as renderPlanSceneImpl,
-  getSelectedObject as getSelectedObjectImpl,
-} from '@/studio/authoring/interaction/gesture'
-import {
-  clearLightGroupDropIndicator as clearLightGroupDropIndicatorImpl,
-  collectListDragDropTargets as collectListDragDropTargetsImpl,
-  applyListDragDropIndicator as applyListDragDropIndicatorImpl,
-  activateListDrag as activateListDragImpl,
-  handleListDragPointerMove as handleListDragPointerMoveImpl,
-  handleListDragPointerUp as handleListDragPointerUpImpl,
-  handleListDragPointerCancel as handleListDragPointerCancelImpl,
-  handleListDragTouchMove as handleListDragTouchMoveImpl,
-  finishListDrag as finishListDragImpl,
-  beginListRowDrag as beginListRowDragImpl,
+import
+{
   bindModelDragDrop,
 } from '@/studio/authoring/interaction/drag-and-drop'
-import {
+import
+{
   beginLightingPreview as beginLightingPreviewImpl,
-  type BeginLightingPreviewDeps,
-  refreshBaseLighting as refreshBaseLightingImpl,
-  setShadowQualityHigh as setShadowQualityHighImpl,
-  clampShadowMapSize as clampShadowMapSizeImpl,
-  syncBaseLightingControls as syncBaseLightingControlsImpl,
-  applyBaseLighting as applyBaseLightingImpl,
-  saveBaseLightingEdit as saveBaseLightingEditImpl,
-  openLightingDialog as openLightingDialogImpl,
-  toggleBaseLightingPanel as toggleBaseLightingPanelImpl,
-  syncBaseLightingToggleState as syncBaseLightingToggleStateImpl,
-  confirmLightingDialog as confirmLightingDialogImpl,
-  updateBaseLightingFromInput as updateBaseLightingFromInputImpl,
-  collectActiveLightEntries as collectActiveLightEntriesImpl,
-  areLightsEnabled as areLightsEnabledImpl,
-  planLightPrecompileBatches as planLightPrecompileBatchesImpl,
-  shouldSuspendSceneWork as shouldSuspendSceneWorkImpl,
-  shouldDeferSceneWork as shouldDeferSceneWorkImpl,
-  scheduleLightPrecompile as scheduleLightPrecompileImpl,
-  scheduleExternalPrecompile as scheduleExternalPrecompileImpl,
-  addStripLightPreview as addStripLightPreviewImpl,
-  applyAccentEmissive as applyAccentEmissiveImpl,
-  planLabelAccentColor as planLabelAccentColorImpl,
-  createPlanLabel as createPlanLabelImpl,
-  collectLightSourceSpecs as collectLightSourceSpecsImpl,
+  BeginLightingPreviewDeps,
 } from '@/studio/authoring/lights/lighting'
 import { addLightModel as addLightModelImpl, type AddLightModelDeps } from '@/studio/authoring/lights/add-light-model'
-import {
-  captureUndoSnapshot as captureUndoSnapshotImpl,
-  resolveLightGroup as resolveLightGroupImpl,
-  resolveFloorDefaultGroup as resolveFloorDefaultGroupImpl,
-  isLampEnabled as isLampEnabledImpl,
-  getScreenLightGroups as getScreenLightGroupsImpl,
-  getChargingLightGroups as getChargingLightGroupsImpl,
-  getOrderedFloorList as getOrderedFloorListImpl,
-  composeLightGroupKey as composeLightGroupKeyImpl,
-  collectLampEntries as collectLampEntriesImpl,
-  listLightGroupRows as listLightGroupRowsImpl,
-  listScreenRows as listScreenRowsImpl,
-  listChargingRows as listChargingRowsImpl,
-  syncScreenLayers as syncScreenLayersImpl,
-  syncChargingLayers as syncChargingLayersImpl,
-  pushUndoEntry as pushUndoEntryImpl,
-  getLightGroups as getLightGroupsImpl,
-  syncLightGroupSelect as syncLightGroupSelectImpl,
-  hideLightGroupActionMenu as hideLightGroupActionMenuImpl,
-  showLightGroupActionMenu as showLightGroupActionMenuImpl,
-  deleteLightGroup as deleteLightGroupImpl,
-  uniqueLightGroupName as uniqueLightGroupNameImpl,
-  duplicateLightGroup as duplicateLightGroupImpl,
-  createLightGroupRow as createLightGroupRowImpl,
-  syncLightGroupList as syncLightGroupListImpl,
-  setAllLightGroupsEnabled as setAllLightGroupsEnabledImpl,
-  collectLightTargetInputs as collectLightTargetInputsImpl,
-  syncLightTargetGroups as syncLightTargetGroupsImpl,
-  buildLightGroupList as buildLightGroupListImpl,
-} from '@/studio/authoring/lights/light-groups'
-import {
-  moveAreaRow as moveAreaRowImpl,
-  moveLightGroupToArea as moveLightGroupToAreaImpl,
-  refreshLightAreasFromHa as refreshLightAreasFromHaImpl,
-  readSavedLightAreaOrder as readSavedLightAreaOrderImpl,
-  persistLightAreaOrder as persistLightAreaOrderImpl,
-  applySavedLightAreaOrder as applySavedLightAreaOrderImpl,
-  isKnownLightAreaId as isKnownLightAreaIdImpl,
-  syncAreaAssignOptions as syncAreaAssignOptionsImpl,
-  openLightGroupAreaDialog as openLightGroupAreaDialogImpl,
-  closeLightGroupAreaDialog as closeLightGroupAreaDialogImpl,
-  toggleAreaExpanded as toggleAreaExpandedImpl,
-  createAreaSection as createAreaSectionImpl,
-  maybeShowDrawingLightNotice as maybeShowDrawingLightNoticeImpl,
-} from '@/studio/authoring/lights/light-areas'
-import {
-  restoreLightVisibility as restoreLightVisibilityImpl,
-  findLightGroup as findLightGroupImpl,
-  transitionLightGroups as transitionLightGroupsImpl,
-  syncLightCache as syncLightCacheImpl,
-  buildLightCacheMap as buildLightCacheMapImpl,
-  ensureLightCache as ensureLightCacheImpl,
-  updateLightCache as updateLightCacheImpl,
-  showLightCacheFor as showLightCacheForImpl,
-  collectActiveLightGroupKeys as collectActiveLightGroupKeysImpl,
-  showCachedLights as showCachedLightsImpl,
-  captureLightSnapshot as captureLightSnapshotImpl,
-  restorePreviewAfterFade as restorePreviewAfterFadeImpl,
-} from '@/studio/authoring/lights/light-cache'
-import {
-  setShadowFreeze as setShadowFreezeImpl,
-  updateShadowState as updateShadowStateImpl,
-  collectShadowCandidates as collectShadowCandidatesImpl,
-  setupSceneShadows as setupSceneShadowsImpl,
-} from '@/studio/authoring/lights/shadows'
 import { resolveDoorPartMaterials, doorPartThemeColor } from '@/studio/authoring/materials/door-materials'
-import {
-  materialSameModelPeerCount as materialSameModelPeerCountImpl,
-  materialEditModelType as materialEditModelTypeImpl,
-  selectedMaterialEditTarget as selectedMaterialEditTargetImpl,
-  materialSameModelPeerRecords as materialSameModelPeerRecordsImpl,
-  commitItemMaterialEdit as commitItemMaterialEditImpl,
-  setItemMaterialOverride as setItemMaterialOverrideImpl,
-  setItemMaterialStyle as setItemMaterialStyleImpl,
-  resetItemMaterialAll as resetItemMaterialAllImpl,
-  setItemMaterialSurfaceOverride as setItemMaterialSurfaceOverrideImpl,
-  readStoredCustomMaterialStyles as readStoredCustomMaterialStylesImpl,
-  loadCustomMaterialStyles as loadCustomMaterialStylesImpl,
-  ensureCustomMaterialStylesLoaded as ensureCustomMaterialStylesLoadedImpl,
-  writeStoredCustomMaterialStyles as writeStoredCustomMaterialStylesImpl,
-  materialSlotPanelSignatureFor as materialSlotPanelSignatureForImpl,
-  materialStyleSwatchColors as materialStyleSwatchColorsImpl,
-  syncMaterialStyleStrip as syncMaterialStyleStripImpl,
-  renderMaterialSlotGroupChips as renderMaterialSlotGroupChipsImpl,
-  setMaterialSlotGroupFilter as setMaterialSlotGroupFilterImpl,
-  materialSlotMetaText as materialSlotMetaTextImpl,
-  doorPartDisplayColor as doorPartDisplayColorImpl,
-  doorPartMeshOptions as doorPartMeshOptionsImpl,
-  doorMaterialPeerCount as doorMaterialPeerCountImpl,
-  renderDoorMaterialPanel as renderDoorMaterialPanelImpl,
-  renderMaterialSlotPanel as renderMaterialSlotPanelImpl,
-  materialCoverageSummary as materialCoverageSummaryImpl,
-  createMaterialSlotRow as createMaterialSlotRowImpl,
-  saveCurrentItemMaterialStyle as saveCurrentItemMaterialStyleImpl,
-  deleteCustomMaterialStyle as deleteCustomMaterialStyleImpl,
-  applyMaterialToSameModelItems as applyMaterialToSameModelItemsImpl,
-  refreshScopeItems as refreshScopeItemsImpl,
-} from '@/studio/authoring/materials/materials'
-import {
+import
+{
   applyLoadedDraft as applyLoadedDraftImpl,
-  type ApplyLoadedDraftDeps,
-  markWallsChanged as markWallsChangedImpl,
-  rebuildWallIndex as rebuildWallIndexImpl,
-  getPixelsPerMeter as getPixelsPerMeterImpl,
-  historyUndoDepth as historyUndoDepthImpl,
-  historyRedoDepth as historyRedoDepthImpl,
-  isStudioDraftReadonly as isStudioDraftReadonlyImpl,
-  downloadStudioLocalCopy as downloadStudioLocalCopyImpl,
-  renderStudioReadonlyBanner as renderStudioReadonlyBannerImpl,
-  syncStudioHistoryFacade as syncStudioHistoryFacadeImpl,
-  syncStudioClipboardFacade as syncStudioClipboardFacadeImpl,
-  historyFailureMessage as historyFailureMessageImpl,
-  undoStudioHistory as undoStudioHistoryImpl,
-  redoStudioHistory as redoStudioHistoryImpl,
-  applyStudioHistoryDirection as applyStudioHistoryDirectionImpl,
-  collectPatchFloorIds as collectPatchFloorIdsImpl,
-  canApplyHistoryPatch as canApplyHistoryPatchImpl,
-  refreshAfterHistoryChange as refreshAfterHistoryChangeImpl,
-  validateSelectionChange as validateSelectionChangeImpl,
-  primeHistorySnapshot as primeHistorySnapshotImpl,
-  deselectAll as deselectAllImpl,
-  applyPlacementChange as applyPlacementChangeImpl,
-  flushPendingHistory as flushPendingHistoryImpl,
-  hideStudioReadonlyBanner as hideStudioReadonlyBannerImpl,
-  applyStudioSaveState as applyStudioSaveStateImpl,
-  getStudioSaveStore as getStudioSaveStoreImpl,
-  syncDraftPayloadAfterSave as syncDraftPayloadAfterSaveImpl,
-  recordSaveConflictFromServer as recordSaveConflictFromServerImpl,
-  settleStudioSaveResult as settleStudioSaveResultImpl,
-  waitForStudioInteractionIdle as waitForStudioInteractionIdleImpl,
-  flushStudioSaveOnce as runStudioSaveOnceImpl,
-  notifyStudioDraftLoadFailure as notifyStudioDraftLoadFailureImpl,
-  retryStudioDraftLoad as retryStudioDraftLoadImpl,
-  flushStudioSaveBeforeTeardown as flushStudioSaveBeforeTeardownImpl,
-  showToast as showToastImpl,
-  showSaveState as showSaveStateImpl,
-  markDocumentDirty as markDocumentDirtyImpl,
-  scheduleAutosave as scheduleAutosaveImpl,
-  handleInteractionEnded as handleInteractionEndedImpl,
-  isInteractionBusy as isInteractionBusyImpl,
-  hasUnsavedChanges as hasUnsavedChangesImpl,
-  refreshExitDialogButtons as refreshExitDialogButtonsImpl,
-  closeExitDialog as closeExitDialogImpl,
-  leaveStudio as leaveStudioImpl,
-  flushAutosave as flushAutosaveImpl,
-  sceneSyncFlushIsDirty as sceneSyncFlushIsDirtyImpl,
-  flushSceneSyncRuntime as flushSceneSyncRuntimeImpl,
-  currentSceneSyncSinceKey as currentSceneSyncSinceKeyImpl,
-  rememberSceneSyncKey as rememberSceneSyncKeyImpl,
-  refreshAfterSceneSyncOutcome as refreshAfterSceneSyncOutcomeImpl,
-  fetchStudioApi as fetchStudioApiImpl,
+  ApplyLoadedDraftDeps,
 } from './persistence'
-import {
-  planToWorldPoint as planToWorldPointImpl,
-  worldToPlanPoint as worldToPlanPointImpl,
-  worldPointForFloor as worldPointForFloorImpl,
-  getActiveWalls as getActiveWallsImpl,
-  startFloorAlign as startFloorAlignImpl,
-  cancelFloorAlign as cancelFloorAlignImpl,
-  isSameAlignmentFloor as isSameAlignmentFloorImpl,
-  updatePreviewFloorGap as updatePreviewFloorGapImpl,
-  updateUniformOverviewStack as updateUniformOverviewStackImpl,
-  updateExportFloorGap as updateExportFloorGapImpl,
-  floorElevationFor as floorElevationForImpl,
-  planToScreen as planToScreenImpl,
-  screenToPlanPoint as screenToPlanPointImpl,
-  screenToPlan as screenToPlanImpl,
-  eventToLocalPoint as eventToLocalPointImpl,
-  getCanvasSize as getCanvasSizeImpl,
-  resetView as resetViewImpl,
-  zoomByScale as zoomByScaleImpl,
-  rotatePlanView as rotatePlanViewImpl,
-  resizePlanStage as resizePlanStageImpl,
-  buildSnapIndex as buildSnapIndexImpl,
-  cachedWallPolygons as closedWallLoopsImpl,
-  cachedWallIntersections as computeWallIntersectionsImpl,
-  cachedWallJoinExtensions as computeSurfaceExclusionsImpl,
-  computeWallPolygons as computeWallPolygonsImpl,
-  wallWindowSpan as wallWindowSpanImpl,
-  drawRailing as drawRailingImpl,
-  rotateLocalPoint as rotateLocalPointImpl,
-  buildHandleGeometry as buildHandleGeometryImpl,
-} from '@/studio/authoring/plan/bindings'
-import {
+import
+{
   runStudioRenderLoop as runStudioRenderLoopImpl,
-  type StudioRenderDeps,
+  StudioRenderDeps,
   publishRenderStats as publishRenderStatsImpl,
-  type PublishRenderStatsDeps,
-  renderStudioFrame as renderStudioFrameImpl,
-  bindFrameDriver as bindFrameDriverImpl,
-  setFadeOverlay as setFadeOverlayImpl,
-  hasPendingSceneWork as hasPendingSceneWorkImpl,
-  canBuildScene as canBuildSceneImpl,
-  drawToActiveSurface as drawToActiveSurfaceImpl,
-  awaitNextFramePair as awaitNextFramePairImpl,
-  captureFramePixels as captureFramePixelsImpl,
-  rerenderScene as rerenderSceneImpl,
-  ensureRenderReady as ensureRenderReadyImpl,
-  waitForIdleFrame as waitForIdleFrameImpl,
-  scheduleStudioRender as scheduleStudioRenderImpl,
-  discardLightingEdit as discardLightingEditImpl,
-  resetPlanInteraction as resetPlanInteractionImpl,
-  endStudioGesture as endStudioGestureImpl,
-  isEffectCacheReady as isEffectCacheReadyImpl,
-  fadeLightsIn as fadeLightsInImpl,
-  fadeLightsOut as fadeLightsOutImpl,
+  PublishRenderStatsDeps,
 } from './render'
-import {
+import
+{
   createStudioRenderer as createStudioRendererImpl,
-  type CreateStudioRendererDeps,
+  CreateStudioRendererDeps,
   acquireRenderSurface as acquireRenderSurfaceImpl,
-  type AcquireRenderSurfaceDeps,
-  refreshFloorControls as refreshFloorControlsImpl,
-  resizeStudioRenderer as resizeStudioRendererImpl,
-  stateViewportAspectGetCanvasSize as stateViewportAspectGetCanvasSizeImpl,
-  refreshCanvasSizeUi as refreshCanvasSizeUiImpl,
-  resolvePixelRatio as resolvePixelRatioImpl,
-  resizeRenderCanvas as resizeRenderCanvasImpl,
-  syncCanvasSizeInputs as syncCanvasSizeInputsImpl,
-  handleCanvasSizeInput as handleCanvasSizeInputImpl,
+  AcquireRenderSurfaceDeps,
   clearStudioDocumentResidue,
   releaseStudioRenderer,
   releaseStudioOwnedResources,
 } from './render'
-import {
-  cameraSettings as cameraSettingsImpl,
-  getCameraMode as getCameraModeImpl,
-  getCameraView as getCameraViewImpl,
-  getCameraTopRotation as getCameraTopRotationImpl,
-  buildCameraUpVector as buildCameraUpVectorImpl,
-  getCameraFocalLength as getCameraFocalLengthImpl,
-  syncCameraModeControls as syncCameraModeControlsImpl,
-  syncCameraViewControls as syncCameraViewControlsImpl,
-  syncCameraFocalLengthControl as syncCameraFocalLengthControlImpl,
-  applyCameraFocalLength as applyCameraFocalLengthImpl,
-  captureCameraView as captureCameraViewImpl,
-  storeFixedCameraView as storeFixedCameraViewImpl,
-  updateCameraPlanes as updateCameraPlanesImpl,
-  computeVisibleHeight as computeVisibleHeightImpl,
-  adjustFrameSize as adjustFrameSizeImpl,
-  computeFrameSize as computeFrameSizeImpl,
-  resolveFrameSize as resolveFrameSizeImpl,
-  saveCameraView as saveCameraViewImpl,
-  applyCameraSnapshot as applyCameraSnapshotImpl,
-  setCameraView as setCameraViewImpl,
-  setCameraMode as setCameraModeImpl,
-  applyOrthoFrame as applyOrthoFrameImpl,
-  captureOverviewCamera as captureOverviewCameraImpl,
-  applyCameraState as applyCameraStateImpl,
-  handleOrbitStart as handleOrbitStartImpl,
-  handleOrbitChange as handleOrbitChangeImpl,
-  handleOrbitEnd as handleOrbitEndImpl,
-  createOrbitControls as createOrbitControlsImpl,
-} from './render'
-import {
-  assessRenderBudget as assessRenderBudgetImpl,
-  canRenderScene as canRenderSceneImpl,
-  applyAdaptiveQuality as applyAdaptiveQualityImpl,
-  resetFrameSamples as resetFrameSamplesImpl,
-  recordFrameTime as recordFrameTimeImpl,
-  getPreviewSyncMode as getPreviewSyncModeImpl,
-  refreshPreviewSync as refreshPreviewSyncImpl,
-  requestStudioRender as requestStudioRenderImpl,
-  computeRenderPixelRatio as computeRenderPixelRatioImpl,
-  updateRenderStatsHud as updateRenderStatsHudImpl,
-  pushBoundedSample as pushBoundedSampleImpl,
-  computeAverage as computeAverageImpl,
-  computePercentile as computePercentileImpl,
-  roundToDigits as roundToDigitsImpl,
-  ensureDiagnosticsHud as ensureDiagnosticsHudImpl,
-  flushGpuQueries as flushGpuQueriesImpl,
-  measureFloorSwitchPhase as measureFloorSwitchPhaseImpl,
-  recordFloorSwitchTick as recordFloorSwitchTickImpl,
-  recordRenderTiming as recordRenderTimingImpl,
-  snapshotRenderStats as snapshotRenderStatsImpl,
-} from './render'
-import {
-  beginMotionMeasurement as beginMotionMeasurementImpl,
-  endMotionMeasurement as endMotionMeasurementImpl,
-  updateMotionStats as updateMotionStatsImpl,
-  needsMotionPresentation as needsMotionPresentationImpl,
-} from './render'
-import {
-  refreshSceneRender as refreshSceneRenderImpl,
-  disposeShadowAtlas as disposeShadowAtlasImpl,
-  prepareShadowAtlas as prepareShadowAtlasImpl,
-} from './render'
-import {
-  waitForStageReady as waitForStageReadyImpl,
-  jumpWorkflowStep as jumpWorkflowStepImpl,
-} from './app-runtime/contract'
 import { bindAutoDiagramMessages } from './app-runtime/iframe-messages'
 import { applyEditorMaterialTheme } from './materials/material-theme-binding'
 import {
@@ -460,109 +83,10 @@ import {
 } from './materials/material-theme'
 import { bindGlobalShortcuts } from './app-runtime/keyboard-shortcuts'
 import { disposeDecorationLibrary } from './editor-ui/decoration-library'
-import {
+import
+{
   buildStudioScene as buildStudioSceneImpl,
-  type BuildStudioSceneDeps,
-  disposeObjectTree as disposeObjectTreeImpl,
-  disposeFloorScene as disposeFloorSceneImpl,
-  createOutlinePath as createOutlinePathImpl,
-  buildShapesWithHoles as buildShapesWithHolesImpl,
-  createWallSideMaterial as createWallSideMaterialImpl,
-  createWallTopMaterial as createWallTopMaterialImpl,
-  expandPolygonOutward as expandPolygonOutwardImpl,
-  buildInteriorScene as buildInteriorSceneImpl,
-  buildItemModel as buildItemModelImpl,
-  drawDoor as drawDoorImpl,
-  drawCourtyardArea as drawCourtyardAreaImpl,
-  addArchitectureMesh as addArchitectureMeshImpl,
-  addWindowFrames as addWindowFramesImpl,
-  buildRugGeometry as buildRugGeometryImpl,
-  createRugMaterial as createRugMaterialImpl,
-  addRugMeshes as addRugMeshesImpl,
-  mergeMeshesByType as mergeMeshesByTypeImpl,
-  configureLightSourcePreview as configureLightSourcePreviewImpl,
-  previewTransformContext as previewTransformContextImpl,
-  capturePreviewTransforms as capturePreviewTransformsImpl,
-  applyPreviewTransforms as applyPreviewTransformsImpl,
-  buildSceneLayers as buildSceneLayersImpl,
-  buildLayerGroup as buildLayerGroupImpl,
-  buildArchitectureLayer as buildArchitectureLayerImpl,
-  buildItemsLayer as buildItemsLayerImpl,
-  buildLightsLayer as buildLightsLayerImpl,
-  sceneCacheDescriptor as sceneCacheDescriptorImpl,
-  checkModelInUse as checkModelInUseImpl,
-  collectScenePayload as collectScenePayloadImpl,
-  collectSelectedFloors as collectSelectedFloorsImpl,
-  scheduleModelLoadFlush as scheduleModelLoadFlushImpl,
-  loadModelsForTypes as loadModelsForTypesImpl,
-  preloadDefaultModels as preloadDefaultModelsImpl,
-  requestSceneRender as requestSceneRenderImpl,
-  finishModelLoad as finishModelLoadImpl,
-  publishModelLoadState as publishModelLoadStateImpl,
-  emitRuntimeDiagnostic as emitRuntimeDiagnosticImpl,
-  updateModelLoadIndicator as updateModelLoadIndicatorImpl,
-  materialLoadOptionsForItem as materialLoadOptionsForItemImpl,
-  applyItemOptimization as applyItemOptimizationImpl,
-  getActiveFloor as getActiveFloorImpl,
-  captureStudioSnapshot as captureStudioSnapshotImpl,
-  getLocalSaveRevision as getLocalSaveRevisionImpl,
-  countMaterialTextures as countMaterialTexturesImpl,
-  findMaxMaterialTextures as findMaxMaterialTexturesImpl,
-  getMaxTextureUnits as getMaxTextureUnitsImpl,
-  batchSharedMeshes as batchSharedMeshesImpl,
-  mergeStaticItemMeshes as mergeStaticItemMeshesImpl,
-  collectSharedMaterials as collectSharedMaterialsImpl,
-  updateExternalModelDataset as updateExternalModelDatasetImpl,
-} from './scene-assembly'
-import {
-  uniqueFloorName as uniqueFloorNameImpl,
-  hideFloorActionMenu as hideFloorActionMenuImpl,
-  showFloorActionMenu as showFloorActionMenuImpl,
-  floorActionHandler as floorActionHandlerImpl,
-  openFloorRenameDialog as openFloorRenameDialogImpl,
-  clearDropIndicator as clearDropIndicatorImpl,
-  moveFloorRow as moveFloorRowImpl,
-  renderFloorList as renderFloorListImpl,
-  selectFloor as selectFloorImpl,
-  addNewFloor as addNewFloorImpl,
-  copyFloor as copyFloorImpl,
-  buildCourtyardFoundation as buildCourtyardFoundationImpl,
-  buildGroundShadow as buildGroundShadowImpl,
-  getPreviewFloorMode as getPreviewFloorModeImpl,
-  updateFloorPreviewButtons as updateFloorPreviewButtonsImpl,
-  setPreviewFloor as setPreviewFloorImpl,
-  rebuildFloorLayers as rebuildFloorLayersImpl,
-  syncFloorGroups as syncFloorGroupsImpl,
-  createFloorWorldMapper as createFloorWorldMapperImpl,
-  buildFloorAtIndex as buildFloorAtIndexImpl,
-  buildLayerForFloor as buildLayerForFloorImpl,
-  buildFloorsAsync as buildFloorsAsyncImpl,
-} from './scene-assembly'
-import { syncGlobalControls as syncGlobalControlsImpl } from './scene-assembly'
-import {
-  requestSceneRebuild as requestSceneRebuildImpl,
-  getSceneContentBounds as getSceneContentBoundsImpl,
-  computeCourtyardBounds as computeCourtyardBoundsImpl,
-  createFloorMaterial as createFloorMaterialImpl,
-  waitForSceneRevision as waitForSceneRevisionImpl,
-  waitForSceneReady as waitForSceneReadyImpl,
-  postBridgeState as postBridgeStateImpl,
-  postBridgeFloors as postBridgeFloorsImpl,
-} from './scene-assembly'
-import {
-  isDescendantOfRoot as isDescendantOfRootImpl,
-  computeSceneBounds as computeSceneBoundsImpl,
-  computeSceneExtent as computeSceneExtentImpl,
-  updateCameraView as updateCameraViewImpl,
-  axisLockedDistance as axisLockedDistanceImpl,
-  formatMeasurement as formatMeasurementImpl,
-} from './scene-assembly'
-import {
-  refreshBackground as refreshBackgroundImpl,
-  refreshStudioUi as refreshStudioUiImpl,
-  loadBackgroundImage as loadBackgroundImageImpl,
-  importBackgroundFile as importBackgroundFileImpl,
-  backgroundSettings as backgroundSettingsImpl,
+  BuildStudioSceneDeps,
 } from './scene-assembly'
 import {
   refreshStudioUiInner as refreshStudioUiInnerImpl,
@@ -570,48 +94,17 @@ import {
   refreshStudioView as refreshStudioViewImpl,
   type RefreshStudioViewDeps,
 } from '@/studio/authoring/editor-ui/refresh-view'
-import {
-  recordSaveConflict as recordSaveConflictImpl,
+import
+{
   bindExportDialogWiring,
   prepareSaveConflictDialog,
 } from '@/studio/authoring/editor-ui/dialogs'
-import {
-  readInspectorGroupCollapseState as readInspectorGroupCollapseStateImpl,
-  writeInspectorGroupCollapseState as writeInspectorGroupCollapseStateImpl,
-  inspectorGroupHasVisibleField as inspectorGroupHasVisibleFieldImpl,
-  countInspectorGroupFields as countInspectorGroupFieldsImpl,
-  syncInspectorGroups as syncInspectorGroupsImpl,
-  toggleInspectorGroup as toggleInspectorGroupImpl,
-} from '@/studio/authoring/editor-ui/inspector-groups'
-import {
-  getPanelRatioLimits as getPanelRatioLimitsImpl,
-  applyPanelRatios as applyPanelRatiosImpl,
-  applyDetailsRatio as applyDetailsRatioImpl,
-  cachePanelRatios as cachePanelRatiosImpl,
-  closeOpenPopovers as closeOpenPopoversImpl,
-  applyLightGroupRename as applyLightGroupRenameImpl,
-  createLightGroup as createLightGroupImpl,
-} from '@/studio/authoring/editor-ui/workspace'
-import {
-  isSnapEnabled as isSnapEnabledImpl,
-  setSnapSettingsOpen as setSnapSettingsOpenImpl,
-  syncSnapControls as syncSnapControlsImpl,
-  applySnapTolerance as applySnapToleranceImpl,
-  applyWallHeightInput as applyWallHeightInputImpl,
-  applyWallThicknessInput as applyWallThicknessInputImpl,
-  applyWallOpacityInput as applyWallOpacityInputImpl,
-  scheduleWallApply as scheduleWallApplyImpl,
-  commitWallHeight as commitWallHeightImpl,
-  commitWallThickness as commitWallThicknessImpl,
-  commitWallOpacity as commitWallOpacityImpl,
+import
+{
   applyUserDecorationStageContext,
   placeUserDecorationAtViewCenter,
   planCanvasContext,
 } from '@/studio/authoring/editor-ui/placement'
-import {
-  filterAssetList as filterAssetListImpl,
-  setAssetCategory as setAssetCategoryImpl,
-} from '@/studio/authoring/editor-ui/asset-library'
 import { bindToolOptionWiring, bindWindowDesignerWiring } from '@/studio/authoring/editor-ui/chrome-bindings'
 import { refreshStepChecklist, toolHelpMessages } from '@/studio/authoring/editor-ui/onboarding'
 import { installPlacedItemsPanel } from './editor-ui/placed-items-panel'
@@ -624,7 +117,6 @@ import { placeSelectedItemOnSurface } from './editor-ui/placement'
 import { installOverlapAndPreview, overlapDragTarget } from './editor-ui/overlap-and-preview'
 import { exactHeightBoundsOf } from './editor-ui/editor-3d'
 import { refreshEditor3D } from './editor-ui/editor-3d'
-import { positionLightFromAngles as positionLightFromAnglesImpl } from './lights/light-placement'
 import type { StudioAppRuntime } from './app-runtime/contract'
 let planPainter: any = null,
   gardenGateItemType = 'garden-gate',
@@ -641,17 +133,14 @@ let effectCache: any = null,
 import { materialStyleGroupFor, materialStyleLabel, normalizeMaterialStyle } from './materials/material'
 
 import { createLoadTiming } from '@/studio/bridge/scene/load-timing'
-import { stageStartup } from './stage-startup'
-import { createPreviewTransformCache } from './preview-transforms'
+import { getStageStartup, teardownStageStartup } from './stage-startup'
+import { prefetchRegistryComponentsIdle } from '@/studio/panel-renderer/registry/index'
 
 const stageLoadTiming = createLoadTiming('stage')
 stageLoadTiming('module-ready')
 
-import { createRenderCache } from '@/studio/bridge/scene/render-cache'
 import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
-import { SameOriginDRACOLoader } from './export/draco-loader'
-import { createModelAssetLoader } from './loaders/model-asset-loader'
 
 import { clamp, distance } from './plan/geometry'
 import { clampCameraFocalLength } from './scene/camera-constraints'
@@ -697,6 +186,7 @@ import { createStudioDocument } from './scene/payload/scene-payload'
 import { normalizeStudioDocument } from './scene/payload/document-payload'
 
 import { startupStudio } from './boot/studio-boot'
+import { studioRuntimeImpls } from './studio-runtime-impls'
 import { StudioDocumentStore, applyDocumentPatch } from './store'
 import { StudioHistoryStore } from './store'
 import { StudioSceneSyncController } from './store'
@@ -706,15 +196,13 @@ import { createStudioDraftRepository } from './store'
 import { createStudioAppContext } from './app-context'
 import { type StudioStaticItemMeshesDeps } from './items/batching'
 import {
-  clearStudioInstance,
   hasActiveStudio,
   peekStudioRenderLoop,
   registerStudioInstance,
   setStudioRenderLoop,
   STUDIO_MODULE_VERSION,
-  takeStudioAbort,
-  takeStudioDispose,
   takeStudioFlush,
+  teardownStudioSession,
 } from './boot/session'
 
 /** 引导户型图绘制。同一时刻只允许一个活动实例：上一实例的回收是异步的（需先落盘），无法在此同步等待，所以重复调用会被拒绝并打日志，调用方必须先 `await teardownStudio()`。 */
@@ -1420,490 +908,7 @@ export function bootStudio(): void {
         },
       } as StudioAppRuntime
 
-      const forwarders = bindStudioRuntimeImpls(studioRuntime, {
-        sceneCacheDescriptor: sceneCacheDescriptorImpl,
-        checkModelInUse: checkModelInUseImpl,
-        collectScenePayload: collectScenePayloadImpl,
-        collectSelectedFloors: collectSelectedFloorsImpl,
-        scheduleModelLoadFlush: scheduleModelLoadFlushImpl,
-        loadModelsForTypes: loadModelsForTypesImpl,
-        preloadDefaultModels: preloadDefaultModelsImpl,
-        requestSceneRender: requestSceneRenderImpl,
-        finishModelLoad: finishModelLoadImpl,
-        publishModelLoadState: publishModelLoadStateImpl,
-        emitRuntimeDiagnostic: emitRuntimeDiagnosticImpl,
-        updateModelLoadIndicator: updateModelLoadIndicatorImpl,
-        materialLoadOptionsForItem: materialLoadOptionsForItemImpl,
-        applyItemOptimization: applyItemOptimizationImpl,
-        getActiveFloor: getActiveFloorImpl,
-        captureStudioSnapshot: captureStudioSnapshotImpl,
-        getLocalSaveRevision: getLocalSaveRevisionImpl,
-        uniqueFloorName: uniqueFloorNameImpl,
-        hideFloorActionMenu: hideFloorActionMenuImpl,
-        showFloorActionMenu: showFloorActionMenuImpl,
-        floorActionHandler: floorActionHandlerImpl,
-        openFloorRenameDialog: openFloorRenameDialogImpl,
-        syncGlobalControls: syncGlobalControlsImpl,
-        clearDropIndicator: clearDropIndicatorImpl,
-        moveFloorRow: moveFloorRowImpl,
-        renderFloorList: renderFloorListImpl,
-        selectFloor: selectFloorImpl,
-        addNewFloor: addNewFloorImpl,
-        copyFloor: copyFloorImpl,
-        planToWorldPoint: planToWorldPointImpl,
-        worldToPlanPoint: worldToPlanPointImpl,
-        worldPointForFloor: worldPointForFloorImpl,
-        getActiveWalls: getActiveWallsImpl,
-        startFloorAlign: startFloorAlignImpl,
-        cancelFloorAlign: cancelFloorAlignImpl,
-        isSameAlignmentFloor: isSameAlignmentFloorImpl,
-        updatePreviewFloorGap: updatePreviewFloorGapImpl,
-        updateUniformOverviewStack: updateUniformOverviewStackImpl,
-        updateExportFloorGap: updateExportFloorGapImpl,
-        captureUndoSnapshot: captureUndoSnapshotImpl,
-        resolveLightGroup: resolveLightGroupImpl,
-        resolveFloorDefaultGroup: resolveFloorDefaultGroupImpl,
-        isLampEnabled: isLampEnabledImpl,
-        getScreenLightGroups: getScreenLightGroupsImpl,
-        getChargingLightGroups: getChargingLightGroupsImpl,
-        getOrderedFloorList: getOrderedFloorListImpl,
-        floorElevationFor: floorElevationForImpl,
-        composeLightGroupKey: composeLightGroupKeyImpl,
-        collectLampEntries: collectLampEntriesImpl,
-        listLightGroupRows: listLightGroupRowsImpl,
-        listScreenRows: listScreenRowsImpl,
-        listChargingRows: listChargingRowsImpl,
-        syncScreenLayers: syncScreenLayersImpl,
-        syncChargingLayers: syncChargingLayersImpl,
-        pushUndoEntry: pushUndoEntryImpl,
-        getLightGroups: getLightGroupsImpl,
-        syncLightGroupSelect: syncLightGroupSelectImpl,
-        hideLightGroupActionMenu: hideLightGroupActionMenuImpl,
-        showLightGroupActionMenu: showLightGroupActionMenuImpl,
-        deleteLightGroup: deleteLightGroupImpl,
-        uniqueLightGroupName: uniqueLightGroupNameImpl,
-        duplicateLightGroup: duplicateLightGroupImpl,
-        clearLightGroupDropIndicator: clearLightGroupDropIndicatorImpl,
-        collectListDragDropTargets: collectListDragDropTargetsImpl,
-        applyListDragDropIndicator: applyListDragDropIndicatorImpl,
-        activateListDrag: activateListDragImpl,
-        handleListDragPointerMove: handleListDragPointerMoveImpl,
-        handleListDragPointerUp: handleListDragPointerUpImpl,
-        handleListDragPointerCancel: handleListDragPointerCancelImpl,
-        handleListDragTouchMove: handleListDragTouchMoveImpl,
-        finishListDrag: finishListDragImpl,
-        beginListRowDrag: beginListRowDragImpl,
-        moveAreaRow: moveAreaRowImpl,
-        moveLightGroupToArea: moveLightGroupToAreaImpl,
-        refreshLightAreasFromHa: refreshLightAreasFromHaImpl,
-        readSavedLightAreaOrder: readSavedLightAreaOrderImpl,
-        persistLightAreaOrder: persistLightAreaOrderImpl,
-        applySavedLightAreaOrder: applySavedLightAreaOrderImpl,
-        isKnownLightAreaId: isKnownLightAreaIdImpl,
-        syncAreaAssignOptions: syncAreaAssignOptionsImpl,
-        openLightGroupAreaDialog: openLightGroupAreaDialogImpl,
-        closeLightGroupAreaDialog: closeLightGroupAreaDialogImpl,
-        toggleAreaExpanded: toggleAreaExpandedImpl,
-        createLightGroupRow: createLightGroupRowImpl,
-        createAreaSection: createAreaSectionImpl,
-        maybeShowDrawingLightNotice: maybeShowDrawingLightNoticeImpl,
-        syncLightGroupList: syncLightGroupListImpl,
-        setAllLightGroupsEnabled: setAllLightGroupsEnabledImpl,
-        createSelectionRef: createSelectionRefImpl,
-        refreshSelection: refreshSelectionImpl,
-        isPlanItemVisible: isPlanItemVisibleImpl,
-        isSelectionAllowed: isSelectionAllowedImpl,
-        selectSceneObject: selectSceneObjectImpl,
-        getDefaultSelectionScope: getDefaultSelectionScopeImpl,
-        resolvePreviewScope: resolvePreviewScopeImpl,
-        classifySelectionScope: classifySelectionScopeImpl,
-        getCurrentPreviewScope: getCurrentPreviewScopeImpl,
-        getPreviewScopeSelection: getPreviewScopeSelectionImpl,
-        setPreviewScope: setPreviewScopeImpl,
-        markWallsChanged: markWallsChangedImpl,
-        rebuildWallIndex: rebuildWallIndexImpl,
-        getPixelsPerMeter: getPixelsPerMeterImpl,
-        historyUndoDepth: historyUndoDepthImpl,
-        historyRedoDepth: historyRedoDepthImpl,
-        isStudioDraftReadonly: isStudioDraftReadonlyImpl,
-        downloadStudioLocalCopy: downloadStudioLocalCopyImpl,
-        renderStudioReadonlyBanner: renderStudioReadonlyBannerImpl,
-        hideStudioReadonlyBanner: hideStudioReadonlyBannerImpl,
-        applyStudioSaveState: applyStudioSaveStateImpl,
-        getStudioSaveStore: getStudioSaveStoreImpl,
-        syncDraftPayloadAfterSave: syncDraftPayloadAfterSaveImpl,
-        recordSaveConflictFromServer: recordSaveConflictFromServerImpl,
-        settleStudioSaveResult: settleStudioSaveResultImpl,
-        waitForStudioInteractionIdle: waitForStudioInteractionIdleImpl,
-        flushStudioSaveOnce: runStudioSaveOnceImpl,
-        notifyStudioDraftLoadFailure: notifyStudioDraftLoadFailureImpl,
-        retryStudioDraftLoad: retryStudioDraftLoadImpl,
-        flushStudioSaveBeforeTeardown: flushStudioSaveBeforeTeardownImpl,
-        sceneSyncFlushIsDirty: sceneSyncFlushIsDirtyImpl,
-        flushSceneSyncRuntime: flushSceneSyncRuntimeImpl,
-        currentSceneSyncSinceKey: currentSceneSyncSinceKeyImpl,
-        rememberSceneSyncKey: rememberSceneSyncKeyImpl,
-        refreshAfterSceneSyncOutcome: refreshAfterSceneSyncOutcomeImpl,
-        fetchStudioApi: fetchStudioApiImpl,
-        showToast: showToastImpl,
-        showSaveState: showSaveStateImpl,
-        syncStudioHistoryFacade: syncStudioHistoryFacadeImpl,
-        historyFailureMessage: historyFailureMessageImpl,
-        undoStudioHistory: undoStudioHistoryImpl,
-        redoStudioHistory: redoStudioHistoryImpl,
-        applyStudioHistoryDirection: applyStudioHistoryDirectionImpl,
-        collectPatchFloorIds: collectPatchFloorIdsImpl,
-        canApplyHistoryPatch: canApplyHistoryPatchImpl,
-        refreshAfterHistoryChange: refreshAfterHistoryChangeImpl,
-        validateSelectionChange: validateSelectionChangeImpl,
-        primeHistorySnapshot: primeHistorySnapshotImpl,
-        deselectAll: deselectAllImpl,
-        applyPlacementChange: applyPlacementChangeImpl,
-        flushPendingHistory: flushPendingHistoryImpl,
-        markDocumentDirty: markDocumentDirtyImpl,
-        recordSaveConflict: recordSaveConflictImpl,
-        scheduleAutosave: scheduleAutosaveImpl,
-        handleInteractionEnded: handleInteractionEndedImpl,
-        isInteractionBusy: isInteractionBusyImpl,
-        hasUnsavedChanges: hasUnsavedChangesImpl,
-        refreshExitDialogButtons: refreshExitDialogButtonsImpl,
-        closeExitDialog: closeExitDialogImpl,
-        leaveStudio: leaveStudioImpl,
-        flushAutosave: flushAutosaveImpl,
-        planToScreen: planToScreenImpl,
-        screenToPlanPoint: screenToPlanPointImpl,
-        screenToPlan: screenToPlanImpl,
-        eventToLocalPoint: eventToLocalPointImpl,
-        getCanvasSize: getCanvasSizeImpl,
-        resetView: resetViewImpl,
-        zoomByScale: zoomByScaleImpl,
-        rotatePlanView: rotatePlanViewImpl,
-        resizePlanStage: resizePlanStageImpl,
-        buildSnapIndex: buildSnapIndexImpl,
-        cachedWallPolygons: closedWallLoopsImpl,
-        cachedWallIntersections: computeWallIntersectionsImpl,
-        cachedWallJoinExtensions: computeSurfaceExclusionsImpl,
-        computeWallPolygons: computeWallPolygonsImpl,
-        wallWindowSpan: wallWindowSpanImpl,
-        drawRailing: drawRailingImpl,
-        rotateLocalPoint: rotateLocalPointImpl,
-        buildHandleGeometry: buildHandleGeometryImpl,
-        hitTestHandle: hitTestHandleImpl,
-        boundsFromCorners: boundsFromCornersImpl,
-        marqueeDelta: marqueeDeltaImpl,
-        updateMarqueeOverlay: updateMarqueeOverlayImpl,
-        drawMarqueeOverlay: drawMarqueeOverlayImpl,
-        renderPlanScene: renderPlanSceneImpl,
-        getSelectedObject: getSelectedObjectImpl,
-        getPanelRatioLimits: getPanelRatioLimitsImpl,
-        applyPanelRatios: applyPanelRatiosImpl,
-        applyDetailsRatio: applyDetailsRatioImpl,
-        isSnapEnabled: isSnapEnabledImpl,
-        setSnapSettingsOpen: setSnapSettingsOpenImpl,
-        syncSnapControls: syncSnapControlsImpl,
-        applySnapTolerance: applySnapToleranceImpl,
-        refreshBackground: refreshBackgroundImpl,
-        refreshStudioUi: refreshStudioUiImpl,
-        readInspectorGroupCollapseState: readInspectorGroupCollapseStateImpl,
-        writeInspectorGroupCollapseState: writeInspectorGroupCollapseStateImpl,
-        inspectorGroupHasVisibleField: inspectorGroupHasVisibleFieldImpl,
-        countInspectorGroupFields: countInspectorGroupFieldsImpl,
-        syncInspectorGroups: syncInspectorGroupsImpl,
-        toggleInspectorGroup: toggleInspectorGroupImpl,
-        materialSlotPanelSignatureFor: materialSlotPanelSignatureForImpl,
-        materialStyleSwatchColors: materialStyleSwatchColorsImpl,
-        syncMaterialStyleStrip: syncMaterialStyleStripImpl,
-        renderMaterialSlotGroupChips: renderMaterialSlotGroupChipsImpl,
-        setMaterialSlotGroupFilter: setMaterialSlotGroupFilterImpl,
-        materialSlotMetaText: materialSlotMetaTextImpl,
-        doorPartDisplayColor: doorPartDisplayColorImpl,
-        doorPartMeshOptions: doorPartMeshOptionsImpl,
-        doorMaterialPeerCount: doorMaterialPeerCountImpl,
-        renderDoorMaterialPanel: renderDoorMaterialPanelImpl,
-        renderMaterialSlotPanel: renderMaterialSlotPanelImpl,
-        materialCoverageSummary: materialCoverageSummaryImpl,
-        createMaterialSlotRow: createMaterialSlotRowImpl,
-        materialSameModelPeerCount: materialSameModelPeerCountImpl,
-        materialEditModelType: materialEditModelTypeImpl,
-        selectedMaterialEditTarget: selectedMaterialEditTargetImpl,
-        materialSameModelPeerRecords: materialSameModelPeerRecordsImpl,
-        commitItemMaterialEdit: commitItemMaterialEditImpl,
-        setItemMaterialOverride: setItemMaterialOverrideImpl,
-        setItemMaterialStyle: setItemMaterialStyleImpl,
-        resetItemMaterialAll: resetItemMaterialAllImpl,
-        setItemMaterialSurfaceOverride: setItemMaterialSurfaceOverrideImpl,
-        readStoredCustomMaterialStyles: readStoredCustomMaterialStylesImpl,
-        loadCustomMaterialStyles: loadCustomMaterialStylesImpl,
-        ensureCustomMaterialStylesLoaded: ensureCustomMaterialStylesLoadedImpl,
-        writeStoredCustomMaterialStyles: writeStoredCustomMaterialStylesImpl,
-        saveCurrentItemMaterialStyle: saveCurrentItemMaterialStyleImpl,
-        deleteCustomMaterialStyle: deleteCustomMaterialStyleImpl,
-        applyMaterialToSameModelItems: applyMaterialToSameModelItemsImpl,
-        refreshScopeItems: refreshScopeItemsImpl,
-        setDrawingToolGroupOpen: setDrawingToolGroupOpenImpl,
-        closeDrawingToolGroups: closeDrawingToolGroupsImpl,
-        syncDrawingToolGroupStates: syncDrawingToolGroupStatesImpl,
-        selectStudioTool: selectStudioToolImpl,
-        ensureCalibrationReady: ensureCalibrationReadyImpl,
-        clearSelection: clearSelectionImpl,
-        finalizeAddedItem: finalizeAddedItemImpl,
-        duplicateSelection: duplicateSelectionImpl,
-        collectSelectedPlanItems: collectSelectedPlanItemsImpl,
-        mirrorSelection: mirrorSelectionImpl,
-        rotateSelection: rotateSelectionImpl,
-        loadBackgroundImage: loadBackgroundImageImpl,
-        importBackgroundFile: importBackgroundFileImpl,
-        backgroundSettings: backgroundSettingsImpl,
-        positionLightFromAngles: positionLightFromAnglesImpl,
-        refreshBaseLighting: refreshBaseLightingImpl,
-        setShadowQualityHigh: setShadowQualityHighImpl,
-        clampShadowMapSize: clampShadowMapSizeImpl,
-        syncBaseLightingControls: syncBaseLightingControlsImpl,
-        applyBaseLighting: applyBaseLightingImpl,
-        saveBaseLightingEdit: saveBaseLightingEditImpl,
-        openLightingDialog: openLightingDialogImpl,
-        toggleBaseLightingPanel: toggleBaseLightingPanelImpl,
-        syncBaseLightingToggleState: syncBaseLightingToggleStateImpl,
-        confirmLightingDialog: confirmLightingDialogImpl,
-        updateBaseLightingFromInput: updateBaseLightingFromInputImpl,
-        cameraSettings: cameraSettingsImpl,
-        getCameraMode: getCameraModeImpl,
-        getCameraView: getCameraViewImpl,
-        getCameraTopRotation: getCameraTopRotationImpl,
-        buildCameraUpVector: buildCameraUpVectorImpl,
-        getCameraFocalLength: getCameraFocalLengthImpl,
-        collectActiveLightEntries: collectActiveLightEntriesImpl,
-        assessRenderBudget: assessRenderBudgetImpl,
-        canRenderScene: canRenderSceneImpl,
-        areLightsEnabled: areLightsEnabledImpl,
-        applyAdaptiveQuality: applyAdaptiveQualityImpl,
-        resetFrameSamples: resetFrameSamplesImpl,
-        recordFrameTime: recordFrameTimeImpl,
-        getPreviewSyncMode: getPreviewSyncModeImpl,
-        refreshPreviewSync: refreshPreviewSyncImpl,
-        syncCameraModeControls: syncCameraModeControlsImpl,
-        syncCameraViewControls: syncCameraViewControlsImpl,
-        syncCameraFocalLengthControl: syncCameraFocalLengthControlImpl,
-        applyCameraFocalLength: applyCameraFocalLengthImpl,
-        requestStudioRender: requestStudioRenderImpl,
-        computeRenderPixelRatio: computeRenderPixelRatioImpl,
-        updateRenderStatsHud: updateRenderStatsHudImpl,
-        pushBoundedSample: pushBoundedSampleImpl,
-        computeAverage: computeAverageImpl,
-        computePercentile: computePercentileImpl,
-        roundToDigits: roundToDigitsImpl,
-        ensureDiagnosticsHud: ensureDiagnosticsHudImpl,
-        beginMotionMeasurement: beginMotionMeasurementImpl,
-        endMotionMeasurement: endMotionMeasurementImpl,
-        flushGpuQueries: flushGpuQueriesImpl,
-        measureFloorSwitchPhase: measureFloorSwitchPhaseImpl,
-        recordFloorSwitchTick: recordFloorSwitchTickImpl,
-        recordRenderTiming: recordRenderTimingImpl,
-        snapshotRenderStats: snapshotRenderStatsImpl,
-        updateMotionStats: updateMotionStatsImpl,
-        renderStudioFrame: renderStudioFrameImpl,
-        needsMotionPresentation: needsMotionPresentationImpl,
-        bindFrameDriver: bindFrameDriverImpl,
-        setFadeOverlay: setFadeOverlayImpl,
-        hasPendingSceneWork: hasPendingSceneWorkImpl,
-        canBuildScene: canBuildSceneImpl,
-        drawToActiveSurface: drawToActiveSurfaceImpl,
-        restoreLightVisibility: restoreLightVisibilityImpl,
-        fadeLightsIn: fadeLightsInImpl,
-        findLightGroup: findLightGroupImpl,
-        fadeLightsOut: fadeLightsOutImpl,
-        transitionLightGroups: transitionLightGroupsImpl,
-        refreshSceneRender: refreshSceneRenderImpl,
-        syncLightCache: syncLightCacheImpl,
-        buildLightCacheMap: buildLightCacheMapImpl,
-        ensureLightCache: ensureLightCacheImpl,
-        updateLightCache: updateLightCacheImpl,
-        showLightCacheFor: showLightCacheForImpl,
-        collectActiveLightGroupKeys: collectActiveLightGroupKeysImpl,
-        showCachedLights: showCachedLightsImpl,
-        captureLightSnapshot: captureLightSnapshotImpl,
-        restorePreviewAfterFade: restorePreviewAfterFadeImpl,
-        awaitNextFramePair: awaitNextFramePairImpl,
-        captureFramePixels: captureFramePixelsImpl,
-        rerenderScene: rerenderSceneImpl,
-        ensureRenderReady: ensureRenderReadyImpl,
-        waitForIdleFrame: waitForIdleFrameImpl,
-        scheduleStudioRender: scheduleStudioRenderImpl,
-        discardLightingEdit: discardLightingEditImpl,
-        resetPlanInteraction: resetPlanInteractionImpl,
-        endStudioGesture: endStudioGestureImpl,
-        disposeShadowAtlas: disposeShadowAtlasImpl,
-        prepareShadowAtlas: prepareShadowAtlasImpl,
-        isEffectCacheReady: isEffectCacheReadyImpl,
-        setShadowFreeze: setShadowFreezeImpl,
-        updateShadowState: updateShadowStateImpl,
-        handleOrbitStart: handleOrbitStartImpl,
-        handleOrbitChange: handleOrbitChangeImpl,
-        handleOrbitEnd: handleOrbitEndImpl,
-        refreshFloorControls: refreshFloorControlsImpl,
-        captureCameraView: captureCameraViewImpl,
-        storeFixedCameraView: storeFixedCameraViewImpl,
-        createOrbitControls: createOrbitControlsImpl,
-        updateCameraPlanes: updateCameraPlanesImpl,
-        computeVisibleHeight: computeVisibleHeightImpl,
-        adjustFrameSize: adjustFrameSizeImpl,
-        computeFrameSize: computeFrameSizeImpl,
-        resolveFrameSize: resolveFrameSizeImpl,
-        saveCameraView: saveCameraViewImpl,
-        applyCameraSnapshot: applyCameraSnapshotImpl,
-        setCameraView: setCameraViewImpl,
-        setCameraMode: setCameraModeImpl,
-        applyOrthoFrame: applyOrthoFrameImpl,
-        resizeStudioRenderer: resizeStudioRendererImpl,
-        captureOverviewCamera: captureOverviewCameraImpl,
-        applyCameraState: applyCameraStateImpl,
-        stateViewportAspectGetCanvasSize: stateViewportAspectGetCanvasSizeImpl,
-        refreshCanvasSizeUi: refreshCanvasSizeUiImpl,
-        resolvePixelRatio: resolvePixelRatioImpl,
-        resizeRenderCanvas: resizeRenderCanvasImpl,
-        syncCanvasSizeInputs: syncCanvasSizeInputsImpl,
-        handleCanvasSizeInput: handleCanvasSizeInputImpl,
-        openExportDialog: openExportDialogImpl,
-        renderExportPresetSlots: renderExportPresetSlotsImpl,
-        buildExportPreset: buildExportPresetImpl,
-        importCameraPreset: importCameraPresetImpl,
-        applyExportPreset: applyExportPresetImpl,
-        selectExportPresetSlot: selectExportPresetSlotImpl,
-        saveExportPreset: saveExportPresetImpl,
-        syncExportControls: syncExportControlsImpl,
-        formatPresetLabel: formatPresetLabelImpl,
-        makeUniquePresetName: makeUniquePresetNameImpl,
-        saveAsNewPreset: saveAsNewPresetImpl,
-        closePresetRenameDialog: closePresetRenameDialogImpl,
-        openPresetRenameDialog: openPresetRenameDialogImpl,
-        openPresetDeleteDialog: openPresetDeleteDialogImpl,
-        ensureSceneRendered: ensureSceneRenderedImpl,
-        prepareFreeCameraCapture: prepareFreeCameraCaptureImpl,
-        selectPreviewFloor: selectPreviewFloorImpl,
-        collectSelectedExportFiles: collectSelectedExportFilesImpl,
-        restorePreviewAfterExport: restorePreviewAfterExportImpl,
-        setExportBusy: setExportBusyImpl,
-        prepareExportRender: prepareExportRenderImpl,
-        canvasToBlob: canvasToBlobImpl,
-        renderExportImage: renderExportImageImpl,
-        renderLightDeltaLayer: renderLightDeltaLayerImpl,
-        renderLightShadowLayer: renderLightShadowLayerImpl,
-        renderBackgroundLayer: renderBackgroundLayerImpl,
-        makeUniqueFileName: makeUniqueFileNameImpl,
-        buildExportCamera: buildExportCameraImpl,
-        buildLightExportEntry: buildLightExportEntryImpl,
-        projectItemAnchor: projectItemAnchorImpl,
-        projectLightGroupAnchor: projectLightGroupAnchorImpl,
-        blobToBytes: blobToBytesImpl,
-        applyExportVisibility: applyExportVisibilityImpl,
-        setExportRoleVisibility: setExportRoleVisibilityImpl,
-        resolveOverwriteChoice: resolveOverwriteChoiceImpl,
-        showConflictDialog: showConflictDialogImpl,
-        beginExportFlow: beginExportFlowImpl,
-        reportExportFailure: reportExportFailureImpl,
-        showExportResult: showExportResultImpl,
-        disposeObjectTree: disposeObjectTreeImpl,
-        disposeFloorScene: disposeFloorSceneImpl,
-        createOutlinePath: createOutlinePathImpl,
-        buildShapesWithHoles: buildShapesWithHolesImpl,
-        createWallSideMaterial: createWallSideMaterialImpl,
-        createWallTopMaterial: createWallTopMaterialImpl,
-        expandPolygonOutward: expandPolygonOutwardImpl,
-        buildInteriorScene: buildInteriorSceneImpl,
-        buildItemModel: buildItemModelImpl,
-        drawDoor: drawDoorImpl,
-        drawCourtyardArea: drawCourtyardAreaImpl,
-        renderExportLayers: renderExportLayersImpl,
-        addArchitectureMesh: addArchitectureMeshImpl,
-        addWindowFrames: addWindowFramesImpl,
-        buildRugGeometry: buildRugGeometryImpl,
-        createRugMaterial: createRugMaterialImpl,
-        addRugMeshes: addRugMeshesImpl,
-        mergeMeshesByType: mergeMeshesByTypeImpl,
-        configureLightSourcePreview: configureLightSourcePreviewImpl,
-        addStripLightPreview: addStripLightPreviewImpl,
-        applyAccentEmissive: applyAccentEmissiveImpl,
-        planLabelAccentColor: planLabelAccentColorImpl,
-        createPlanLabel: createPlanLabelImpl,
-        collectLightSourceSpecs: collectLightSourceSpecsImpl,
-        countMaterialTextures: countMaterialTexturesImpl,
-        findMaxMaterialTextures: findMaxMaterialTexturesImpl,
-        getMaxTextureUnits: getMaxTextureUnitsImpl,
-        collectShadowCandidates: collectShadowCandidatesImpl,
-        setupSceneShadows: setupSceneShadowsImpl,
-        batchSharedMeshes: batchSharedMeshesImpl,
-        mergeStaticItemMeshes: mergeStaticItemMeshesImpl,
-        collectSharedMaterials: collectSharedMaterialsImpl,
-        updateExternalModelDataset: updateExternalModelDatasetImpl,
-        planLightPrecompileBatches: planLightPrecompileBatchesImpl,
-        shouldSuspendSceneWork: shouldSuspendSceneWorkImpl,
-        shouldDeferSceneWork: shouldDeferSceneWorkImpl,
-        scheduleLightPrecompile: scheduleLightPrecompileImpl,
-        scheduleExternalPrecompile: scheduleExternalPrecompileImpl,
-        requestSceneRebuild: requestSceneRebuildImpl,
-        getSceneContentBounds: getSceneContentBoundsImpl,
-        computeCourtyardBounds: computeCourtyardBoundsImpl,
-        createFloorMaterial: createFloorMaterialImpl,
-        buildCourtyardFoundation: buildCourtyardFoundationImpl,
-        buildGroundShadow: buildGroundShadowImpl,
-        getPreviewFloorMode: getPreviewFloorModeImpl,
-        updateFloorPreviewButtons: updateFloorPreviewButtonsImpl,
-        setPreviewFloor: setPreviewFloorImpl,
-        rebuildFloorLayers: rebuildFloorLayersImpl,
-        waitForSceneRevision: waitForSceneRevisionImpl,
-        waitForSceneReady: waitForSceneReadyImpl,
-        buildFloorsAsync: buildFloorsAsyncImpl,
-        syncFloorGroups: syncFloorGroupsImpl,
-        createFloorWorldMapper: createFloorWorldMapperImpl,
-        previewTransformContext: previewTransformContextImpl,
-        capturePreviewTransforms: capturePreviewTransformsImpl,
-        applyPreviewTransforms: applyPreviewTransformsImpl,
-        buildSceneLayers: buildSceneLayersImpl,
-        buildLayerGroup: buildLayerGroupImpl,
-        buildArchitectureLayer: buildArchitectureLayerImpl,
-        buildItemsLayer: buildItemsLayerImpl,
-        buildLightsLayer: buildLightsLayerImpl,
-        buildFloorAtIndex: buildFloorAtIndexImpl,
-        buildLayerForFloor: buildLayerForFloorImpl,
-        isDescendantOfRoot: isDescendantOfRootImpl,
-        computeSceneBounds: computeSceneBoundsImpl,
-        computeSceneExtent: computeSceneExtentImpl,
-        updateCameraView: updateCameraViewImpl,
-        axisLockedDistance: axisLockedDistanceImpl,
-        formatMeasurement: formatMeasurementImpl,
-        updateSnapIndicator: updateSnapIndicatorImpl,
-        toggleSnapSetting: toggleSnapSettingImpl,
-        schedulePointerMove: schedulePointerMoveImpl,
-        handlePointerMove: handlePointerMoveImpl,
-        cancelPointerDrag: cancelPointerDragImpl,
-        scheduleDragUpdate: scheduleDragUpdateImpl,
-        handleCanvasWheel: handleCanvasWheelImpl,
-        finishPointerDrag: finishPointerDragImpl,
-        handlePointerRelease: handlePointerReleaseImpl,
-        refreshPreviewScene: refreshPreviewSceneImpl,
-        resetCameraView: resetCameraViewImpl,
-        applyWallHeightInput: applyWallHeightInputImpl,
-        applyWallThicknessInput: applyWallThicknessInputImpl,
-        applyWallOpacityInput: applyWallOpacityInputImpl,
-        scheduleWallApply: scheduleWallApplyImpl,
-        commitWallHeight: commitWallHeightImpl,
-        commitWallThickness: commitWallThicknessImpl,
-        commitWallOpacity: commitWallOpacityImpl,
-        filterAssetList: filterAssetListImpl,
-        setAssetCategory: setAssetCategoryImpl,
-        closeOpenPopovers: closeOpenPopoversImpl,
-        applyLightGroupRename: applyLightGroupRenameImpl,
-        createLightGroup: createLightGroupImpl,
-        collectLightTargetInputs: collectLightTargetInputsImpl,
-        syncLightTargetGroups: syncLightTargetGroupsImpl,
-        buildLightGroupList: buildLightGroupListImpl,
-        postBridgeState: postBridgeStateImpl,
-        postBridgeFloors: postBridgeFloorsImpl,
-        waitForStageReady: waitForStageReadyImpl,
-        jumpWorkflowStep: jumpWorkflowStepImpl,
-        syncStudioClipboardFacade: syncStudioClipboardFacadeImpl,
-        cachePanelRatios: cachePanelRatiosImpl,
-      })
+      const forwarders = bindStudioRuntimeImpls(studioRuntime, studioRuntimeImpls)
       const {
         sceneCacheDescriptor,
         checkModelInUse,
@@ -2751,21 +1756,58 @@ export function bootStudio(): void {
       const studioRootElement = document.querySelector('.studio-chrome-root') || document
       const selectElement = (selectorText: any) => studioRootElement.querySelector(selectorText),
         isEmbeddedStage = window.location.pathname === '/api/v1/modules/interaction3d/stage.html',
-        geometryCacheHandle: any = isEmbeddedStage ? stageStartup?.geometryCache : null,
+        geometryCacheHandle: any = isEmbeddedStage ? getStageStartup()?.geometryCache : null,
         stageSearchParams = new URLSearchParams(window.location.search),
         isEmbedStageMode = isEmbeddedStage && resolveStageLightingPipeline(stageSearchParams),
         defaultWallRuntimeProfile = 'baseline'
       window.__homeosWallRuntimeProfile = defaultWallRuntimeProfile || 'baseline'
       // 把舞台上下文交给用户装饰的模型登记表（见 `applyUserDecorationStageContext`）。
       applyUserDecorationStageContext(isEmbeddedStage)
-      const renderCacheWriter = isEmbeddedStage
-        ? createRenderCache({
-            sceneId: new URLSearchParams(window.location.search).get('sceneId'),
-            projectId: new URLSearchParams(window.location.search).get('projectId'),
-            report: (reportPayload) => {
-              document.documentElement.dataset.lightRenderCache = JSON.stringify(reportPayload)
-            },
+      // 渲染缓存只在嵌入式 stage 使用且体积较大：按需动态加载，代理在真实缓存就绪前保持惰性，
+      // 首次访问/写入时才触发模块加载，避免把 render-cache 静态带入创作入口 chunk。
+      let loadedRenderCache: any = null,
+        renderCacheClosed = false,
+        renderCachePromise: Promise<any> | null = null
+      const resolveRenderCache = () => {
+        if (!renderCachePromise) {
+          const search = new URLSearchParams(window.location.search)
+          renderCachePromise = import('@/studio/bridge/scene/render-cache').then(({ createRenderCache }) => {
+            if (renderCacheClosed) return null
+            loadedRenderCache = createRenderCache({
+              sceneId: search.get('sceneId'),
+              projectId: search.get('projectId'),
+              report: (reportPayload) => {
+                document.documentElement.dataset.lightRenderCache = JSON.stringify(reportPayload)
+              },
+            })
+            return loadedRenderCache
           })
+        }
+        return renderCachePromise
+      }
+      const renderCacheWriter = isEmbeddedStage
+        ? {
+            get closed() {
+              return renderCacheClosed || loadedRenderCache?.closed === true
+            },
+            get stats() {
+              return loadedRenderCache?.stats
+            },
+            acquire(...args: any[]) {
+              return renderCacheClosed ? Promise.resolve(null) : resolveRenderCache().then((cache) => cache?.acquire(...args) ?? null)
+            },
+            read(...args: any[]) {
+              return renderCacheClosed ? Promise.resolve(null) : resolveRenderCache().then((cache) => cache?.read(...args) ?? null)
+            },
+            write(...args: any[]) {
+              return renderCacheClosed ? Promise.resolve() : resolveRenderCache().then((cache) => cache?.write(...args))
+            },
+            close() {
+              if (renderCacheClosed) return
+              renderCacheClosed = true
+              void renderCachePromise?.then((cache) => cache?.close())
+            },
+          }
         : null
       window.addEventListener('pagehide', () => renderCacheWriter?.close(), {
         once: true,
@@ -2993,27 +2035,51 @@ export function bootStudio(): void {
         const deviceCoreCount = Math.max(1, Math.floor(Number(navigator.hardwareConcurrency) || 2))
         return Math.min(6, Math.max(2, deviceCoreCount))
       }
-      const modelAssetLoader = createModelAssetLoader({
-        THREE,
-        resolveGLTFLoader: () =>
-          import('/static/vendor/three/0.187.0/GLTFLoader.js').then((loaderModule: any) => loaderModule.GLTFLoader),
-        createDracoLoader(loaderConfig: any) {
-          const dracoLoader = new SameOriginDRACOLoader(
-            versionedAssetUrl('/static/3d-studio/export/draco-decoder-worker.js'),
-            loaderConfig,
-          )
-          return (
-            dracoLoader.setDecoderPath('/static/vendor/three/0.187.0/draco/'),
-            dracoLoader.setDecoderConfig({
-              type: 'wasm',
-            }),
-            // 340/340 个 `-lite` 模型都是 Draco：单 worker 会把解码串行化（40 类型 0.2–0.8s）。3 个 worker 与 `maxConcurrentLoads=2` 匹配，再多只会争抢主线程回调。
-            dracoLoader.setWorkerLimit(3),
-            dracoLoader
-          )
+      let modelAssetLoaderPromise: Promise<any> | null = null,
+        modelAssetLoaderDisposed = false
+      const resolveModelAssetLoader = () => {
+        if (!modelAssetLoaderPromise) {
+          modelAssetLoaderPromise = Promise.all([
+            import('./loaders/model-asset-loader'),
+            import('./export/draco-loader'),
+          ]).then(([loaderModule, dracoModule]) => {
+            if (modelAssetLoaderDisposed) return null
+            return loaderModule.createModelAssetLoader({
+              THREE,
+              resolveGLTFLoader: () =>
+                import('/static/vendor/three/0.187.0/GLTFLoader.js').then((loaderModule: any) => loaderModule.GLTFLoader),
+              createDracoLoader(loaderConfig: any) {
+                const dracoLoader = new dracoModule.SameOriginDRACOLoader(
+                  versionedAssetUrl('/static/3d-studio/export/draco-decoder-worker.js'),
+                  loaderConfig,
+                )
+                return (
+                  dracoLoader.setDecoderPath('/static/vendor/three/0.187.0/draco/'),
+                  dracoLoader.setDecoderConfig({
+                    type: 'wasm',
+                  }),
+                  // 340/340 个 `-lite` 模型都是 Draco：单 worker 会把解码串行化（40 类型 0.2–0.8s）。3 个 worker 与 `maxConcurrentLoads=2` 匹配，再多只会争抢主线程回调。
+                  dracoLoader.setWorkerLimit(3),
+                  dracoLoader
+                )
+              },
+              getRenderer: () => appCtx.threeRenderer,
+            })
+          })
+        }
+        return modelAssetLoaderPromise
+      }
+      const modelAssetLoader = {
+        async loadAsync(modelUrl: any) {
+          const loader = await resolveModelAssetLoader()
+          if (!loader || modelAssetLoaderDisposed) throw new DOMException('模型加载器已关闭', 'AbortError')
+          return loader.loadAsync(modelUrl)
         },
-        getRenderer: () => appCtx.threeRenderer,
-      })
+        dispose() {
+          modelAssetLoaderDisposed = true
+          void modelAssetLoaderPromise?.then((loader) => loader?.dispose())
+        },
+      }
       const modelPresentationState = {
         presented: false,
         pending: false,
@@ -3039,7 +2105,7 @@ export function bootStudio(): void {
         };
       const externalModelRegistry = createExternalModelManager({
           THREE,
-          geometryCache: isEmbeddedStage ? stageStartup?.furnitureCache : null,
+          geometryCache: isEmbeddedStage ? getStageStartup()?.furnitureCache : null,
           loader: modelAssetLoader,
           stairItemTypes: stairItemTypeSet,
           isModelInUse: checkModelInUse,
@@ -3225,8 +2291,10 @@ export function bootStudio(): void {
       appCtx.lightGroupCacheByFloor = new Map()
       appCtx.lightGainByFloor = new Map()
       installPlacedItemsPanel(studioRuntime) // 必须在 appCtx 初始化之后：安装时读 runtime.appCtx
-      // 侧栏滚动条「滚动时显形」：全局单例监听，与 runtime 无关，放在面板安装之后即可。
-      installScrollbarReveal()
+      // 侧栏滚动条「滚动时显形」：全局单例监听，与 runtime 无关，放在面板安装之后即可；teardown 时随实例释放。
+      const disposeScrollbarReveal = installScrollbarReveal()
+      // 组件族空闲分片预取：不阻塞绘制台启动，teardown 时取消剩余调度。
+      studioResources.track(prefetchRegistryComponentsIdle())
       installOverlapAndPreview(studioRuntime)
       const disposedMaterialSet = new WeakSet()
       const precompiledMaterialKeySet = new Set(),
@@ -4043,7 +3111,25 @@ export function bootStudio(): void {
           setupSceneShadows,
         }
       }
-      const previewTransformCache = createPreviewTransformCache()
+      // 预览变换缓存仅在交互式平面预览热路径使用：先异步拉取模块，就绪前不缓存基线（消费方自动回退全量重建，语义安全）。
+      let previewTransformCacheImpl: any = null
+      const previewTransformCache = {
+        capture(...args: any[]) {
+          return previewTransformCacheImpl ? previewTransformCacheImpl.capture(...args) : false
+        },
+        planReplacements(...args: any[]) {
+          return previewTransformCacheImpl ? previewTransformCacheImpl.planReplacements(...args) : null
+        },
+        commitReplacements(...args: any[]) {
+          return previewTransformCacheImpl ? previewTransformCacheImpl.commitReplacements(...args) : false
+        },
+        clear(...args: any[]) {
+          previewTransformCacheImpl?.clear(...args)
+        },
+      }
+      void import('./preview-transforms').then(({ createPreviewTransformCache }) => {
+        previewTransformCacheImpl ||= createPreviewTransformCache()
+      })
       function handlePointerDown(...args: any[]): any {
         return (handlePointerDownImpl as any)(handlePointerDownDeps(), ...args)
       }
@@ -5606,6 +4692,7 @@ export function bootStudio(): void {
         disposeStudioRendererEvents = null
         disposeEnhancedSelects()
         disposeNumberInputs() // 数字步进器的禁用状态观察器同理，必须随实例断开 // 下拉框登记表是模块级的：不释放就会跨实例留住整套编辑器 DOM
+        disposeScrollbarReveal()
         releaseStudioRenderer(appCtx)
         clearStudioDocumentResidue()
       }
@@ -5634,6 +4721,7 @@ export function bootStudio(): void {
         disposeDecorationLibrary()
         // 无论显式回收是否成功，登记过的全局监听/定时器/观察器都必须释放
         scope.dispose()
+        teardownStageStartup()
         resetStudioFacade()
       }
     }
@@ -5647,12 +4735,7 @@ export function bootStudio(): void {
 
 /** 回收户型图绘制（`/3d-studio`、`/stage`）：释放渲染器、观察者与引导期登记的全局副作用。 */
 export async function teardownStudio(): Promise<void> {
-  const abort = takeStudioAbort()
-  const dispose = takeStudioDispose()
-  const flushBeforeTeardown = takeStudioFlush()
-  // 先中止启动流程再等待落盘，避免启动序列在 teardown 等待期间继续执行后续阶段。
-  abort?.()
-  clearStudioInstance()
-  await flushBeforeTeardown?.()
-  await dispose?.()
+  await teardownStudioSession({
+    onError: (error, phase) => window.HomeOSLog?.error?.(error, { phase }),
+  })
 }

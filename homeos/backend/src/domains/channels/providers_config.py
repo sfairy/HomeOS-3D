@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from typing import Any
@@ -100,23 +101,29 @@ class ChannelConfigService:
         subscribe_config_updates(self._event_bus, on_system_config_updated)
 
     # layout 读取
-    async def get_layout(self) -> dict[str, Any] | None:
-        """获取通道 layout 配置（带缓存）；失败返回 None，不抛出。"""
-        now = time.monotonic() * 1000
-        if self._layout_cache is not None and now < self._cache_ttl:
-            return self._layout_cache
+    def _load_layout_sync(self) -> dict[str, Any] | None:
         try:
             project_id = self._ui_config.resolve_active_project_id()
             cfg = self._ui_config.get_config(project_id)
             if not cfg or not cfg.get("layout"):
                 return None
             layout, _ = self._ui_config.parse_layout_field(cfg.get("layout"))
-            self._layout_cache = layout
-            self._cache_ttl = now + CACHE_MS
             return layout
         except Exception as exc:
             logger.warning("读取通道配置失败: %s", exc)
             return None
+
+    async def get_layout(self) -> dict[str, Any] | None:
+        """获取通道 layout 配置（带缓存）；失败返回 None，不抛出。"""
+        now = time.monotonic() * 1000
+        if self._layout_cache is not None and now < self._cache_ttl:
+            return self._layout_cache
+        layout = await asyncio.to_thread(self._load_layout_sync)
+        if layout is None:
+            return None
+        self._layout_cache = layout
+        self._cache_ttl = time.monotonic() * 1000 + CACHE_MS
+        return layout
 
     def invalidate_cache(self) -> None:
         """主动失效缓存（供配置更新事件或外部强制刷新调用）。"""

@@ -76,6 +76,8 @@ class HAConnectorService(
         self._lifecycle_lock = asyncio.Lock()
         #: 设备控制请求的连接池（按连接隔离，见 HAControlPool）。
         self._control_pool = HAControlPool(self._control_configuration)
+        #: 区域注册表 single-flight 锁：在实例初始化时一次创建，避免并发请求各自创建锁导致去重失效。
+        self._area_registry_lock = asyncio.Lock()
         #: 连接代次/取数代次：换连接或重新建连后自增，用于丢弃过期的同步与控制准入。
         self._state_fetch_generation = 0
         #: 进行中的目录/状态抓取窗口，记录期间的实时事件变化（见 CatalogFetchChanges）。

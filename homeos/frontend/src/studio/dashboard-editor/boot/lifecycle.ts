@@ -1,3 +1,4 @@
+import { createEditorFeatureBindings } from './editor-feature-bindings'
 import { DEFAULT_PERSPECTIVE_CORNERS } from '../metadata/editor-perspective-constants'
 import { applyFlowLineStyle } from '../../shared/flow-line-model'
 import {
@@ -31,7 +32,7 @@ import { dashboardFontChoices } from '../../shared/dashboard-fonts'
 import { createDashboardFontSettings } from '../dashboard'
 import { createUserImageUploader } from '../../shared/user-image-upload'
 import type { UserImageUploadState } from '../../shared/user-image-upload'
-import { ensureRegistryComponents } from '../../panel-renderer/registry/index'
+import { prefetchRegistryComponentsIdle } from '../../panel-renderer/registry/index'
 import {
   deferHiddenEditorDialogs,
   installSettingsDialogBackdropGuard,
@@ -74,275 +75,56 @@ import { floorplanAutoDiagramExportResolution } from '../floorplan-auto-diagram-
 import { createEditorResources } from '@/studio/platform/editor-resources'
 import { createLegacyScope } from '@/studio/platform/legacy-scope'
 import { runEditorTeardown } from '../boot/teardown'
-import {
-  bindIconListInfiniteScroll as bindIconListInfiniteScrollImpl,
-  bindIconNameTooltipEvents as bindIconNameTooltipEventsImpl,
-  closeOtherPickerMenus as closeOtherPickerMenusImpl,
-  closePickerMenu as closePickerMenuImpl,
-  copyTextToClipboard as copyTextToClipboardImpl,
-  enhanceEntityCopyButton as enhanceEntityCopyButtonImpl,
-  enhanceEntityCopyButtons as enhanceEntityCopyButtonsImpl,
-  ensureIconListPaginationState as ensureIconListPaginationStateImpl,
-  hideIconNameTooltip as hideIconNameTooltipImpl,
-  iconTooltipElementBuffer as iconTooltipElementBufferImpl,
-  iconTooltipElementCount as iconTooltipElementCountImpl,
-  iconTooltipElementFlag as iconTooltipElementFlagImpl,
-  iconTooltipElementStep as iconTooltipElementStepImpl,
-  iconTooltipElementStore as iconTooltipElementStoreImpl,
-  layoutTitleButtonIconMenu as layoutTitleButtonIconMenuImpl,
-  positionIbeIconMenu as positionIbeIconMenuImpl,
-  positionIconButtonIconMenu as positionIconButtonIconMenuImpl,
-  positionNavigationIconMenu as positionNavigationIconMenuImpl,
-  renderEntityIconButtonPreview as renderEntityIconButtonPreviewImpl,
-  renderLightStatisticsButtonIcon as renderLightStatisticsButtonIconImpl,
-  renderLightStatisticsIconPreview as renderLightStatisticsIconPreviewImpl,
-  renderNavigationIconButton as renderNavigationIconButtonImpl,
-  renderTitleButtonIconPreview as renderTitleButtonIconPreviewImpl,
-  resolveMdiIconUrl as resolveMdiIconUrlImpl,
-  showIconNameTooltip as showIconNameTooltipImpl,
-  type IconPickersDeps,
+import
+{
+  IconPickersDeps,
 } from '../assets/icons'
-import {
-  cancelDeletePopupDialog as cancelDeletePopupDialogImpl,
-  mutationRecord as mutationRecordImpl,
-  onGlobalColorPickerHexTextInputInput as onGlobalColorPickerHexTextInputInputImpl,
-  onPopupModuleClimateDeviceTypeClick as onPopupModuleClimateDeviceTypeClickImpl,
-  onSessionsRevokeOthersConfirmButtonClick as onSessionsRevokeOthersConfirmButtonClickImpl,
-  popupModuleTypeValue as popupModuleTypeValueImpl,
-  refreshAssetPickers as refreshAssetPickersImpl,
-  requestDeleteAssetFolder as requestDeleteAssetFolderImpl,
-  requestDeleteUserAsset as requestDeleteUserAssetImpl,
-  saturationPointerMoveEventState as saturationPointerMoveEventStateImpl,
-  scaleDraftDocument as scaleDraftDocumentImpl,
-  selectAssetFolder as selectAssetFolderImpl,
-  type AssetManagementDeps,
+import
+{
+  AssetManagementDeps,
 } from '../assets/management'
-import {
-  allAssets as allAssetsImpl,
-  applyAssetNaturalSize as applyAssetNaturalSizeImpl,
-  assetDisplayName as assetDisplayNameImpl,
-  assetMatchesId as assetMatchesIdImpl,
-  canDeleteAssetFolder as canDeleteAssetFolderImpl,
-  exportedAssetsInFolder as exportedAssetsInFolderImpl,
-  findAssetById as findAssetByIdImpl,
-  hideAssetLargePreview as hideAssetLargePreviewImpl,
-  leftFolderName as leftFolderNameImpl,
-  measureAssetImageSize as measureAssetImageSizeImpl,
-  positionAssetLargePreview as positionAssetLargePreviewImpl,
-  positionImageAssetMenu as positionImageAssetMenuImpl,
-  positionLightStatisticsEntityMenu as positionLightStatisticsEntityMenuImpl,
-  positionLightStatisticsIconMenu as positionLightStatisticsIconMenuImpl,
-  probeAssetNaturalSize as probeAssetNaturalSizeImpl,
-  readEffectNaturalSize as readEffectNaturalSizeImpl,
-  refreshImageAssetPickerPreview as refreshImageAssetPickerPreviewImpl,
-  renderRelatedPopupEntityOptions as renderRelatedPopupEntityOptionsImpl,
-  resolveAssetFileUrl as resolveAssetFileUrlImpl,
-  resolveAssetPreviewUrl as resolveAssetPreviewUrlImpl,
-  resolveEffectAssetUrl as resolveEffectAssetUrlImpl,
-  resolveEntityPickerConfig as resolveEntityPickerConfigImpl,
-  scheduleAssetPreview as scheduleAssetPreviewImpl,
-  syncAssetFolderOptions as syncAssetFolderOptionsImpl,
-  syncPopupEntityPickerButton as syncPopupEntityPickerButtonImpl,
-  type AssetPickerDeps,
+import
+{
+  AssetPickerDeps,
 } from '../assets/picker'
-import {
+import
+{
   bindAssetDialogWiring,
   bindCanvasMarquee,
-  bindDeps,
   bindFloorplanAutoDiagramMessages,
   bindNavigationStyleWiring,
   bindScenePopupEditorBoot,
   bindWeatherInspectorToggles,
   createInspectorContexts,
 } from './bindings'
-import {
-  applyTransformToInspector as applyTransformToInspectorImpl,
-  clickPopupListOption as clickPopupListOptionImpl,
-  iconTooltipElementValue as iconTooltipElementValueImpl,
-  inspectorSyncDeps as inspectorSyncDepsImpl,
-  loadNavigationIconOptions as loadNavigationIconOptionsImpl,
-  nudgeDeltaX as nudgeDeltaXImpl,
-  nudgeDeps as nudgeDepsImpl,
-  onPopupListContextmenu as onPopupListContextmenuImpl,
-  onPopupModuleCancelButtonClick as onPopupModuleCancelButtonClickImpl,
-  openEntityCopyBackupPicker as openEntityCopyBackupPickerImpl,
-  openLightStatisticsCopyBackupPicker as openLightStatisticsCopyBackupPickerImpl,
-  openPopupEntityCopyBackupPicker as openPopupEntityCopyBackupPickerImpl,
-  positionTitleButtonIconMenu as positionTitleButtonIconMenuImpl,
-  previewModeForIcon as previewModeForIconImpl,
-  sharedReferenceId as sharedReferenceIdImpl,
-  stopHoverScroll as stopHoverScrollImpl,
-  syncComponentActionControls as syncComponentActionControlsImpl,
-  titleButtonMenuDeps as titleButtonMenuDepsImpl,
-  type CopyBackupPickersDeps,
+import
+{
+  CopyBackupPickersDeps,
 } from '../shell/backup'
-import {
-  closeAllDropdownMenus as closeAllDropdownMenusImpl,
-  closeCustomSelect as closeCustomSelectImpl,
-  closeDropdownMenu as closeDropdownMenuImpl,
-  closeProjectMenu as closeProjectMenuImpl,
-  destroyDashboardPreview as destroyDashboardPreviewImpl,
-  formatLastSeen as formatLastSeenImpl,
-  handleOperationError as handleOperationErrorImpl,
-  hasActiveProject as hasActiveProjectImpl,
-  hidePopupActionsMenu as hidePopupActionsMenuImpl,
-  openColorPickerForInput as openColorPickerForInputImpl,
-  openEntityPicker as openEntityPickerImpl,
-  positionCustomSelectMenu as positionCustomSelectMenuImpl,
-  refreshComponentDialogScale as refreshComponentDialogScaleImpl,
-  refreshEditorViewportFit as refreshEditorViewportFitImpl,
-  requestJson as requestJsonImpl,
-  selectableEntities as selectableEntitiesImpl,
-  setSettingsMessage as setSettingsMessageImpl,
-  setWorkspaceHasProject as setWorkspaceHasProjectImpl,
-  syncAirConditionerInspector as syncAirConditionerInspectorImpl,
-  syncIconButtonInspector as syncIconButtonInspectorImpl,
-  syncLineChartInspector as syncLineChartInspectorImpl,
-  syncNavigationInspector as syncNavigationInspectorImpl,
-  syncWorkspaceEmptyState as syncWorkspaceEmptyStateImpl,
-  type ShellControlsDeps,
-  value as valueImpl,
+import
+{
+  ShellControlsDeps,
 } from '../shell/controls'
-import {
-  actionDraftDocument as actionDraftDocumentImpl,
-  applyLightingPanelDragMove as applyLightingPanelDragMoveImpl,
-  assetIdToDelete as assetIdToDeleteImpl,
-  buttonVisibilityDraftDocument as buttonVisibilityDraftDocumentImpl,
-  cancelRemovesComponent as cancelRemovesComponentImpl,
-  closeDeletePopupDialog as closeDeletePopupDialogImpl,
-  documentSource as documentSourceImpl,
-  findDiagramPreviewFrame as findDiagramPreviewFrameImpl,
-  folderDocumentNode as folderDocumentNodeImpl,
-  imageEntityDraftDocument as imageEntityDraftDocumentImpl,
-  lightFieldElement as lightFieldElementImpl,
-  lightInputElement as lightInputElementImpl,
-  lightInputNode as lightInputNodeImpl,
-  lightStatisticsEntityListClickEvent as lightStatisticsEntityListClickEventImpl,
-  lightStatisticsIconCopyError as lightStatisticsIconCopyErrorImpl,
-  lightingPayload as lightingPayloadImpl,
-  onFloorplanAutoLightingCloseButtonClick as onFloorplanAutoLightingCloseButtonClickImpl,
-  onFloorplanAutoLightingResetButtonClick as onFloorplanAutoLightingResetButtonClickImpl,
-  openAssetPicker as openAssetPickerImpl,
-  openLightingPanel as openLightingPanelImpl,
-  popupId as popupIdImpl,
-  targetPageCandidate as targetPageCandidateImpl,
-  titleButtonIconDraftDocument as titleButtonIconDraftDocumentImpl,
-  titleButtonIconOptionClickEvent as titleButtonIconOptionClickEventImpl,
-  triggerKey as triggerKeyImpl,
-  type LightingPanelDeps,
+import
+{
+  LightingPanelDeps,
 } from '../shell/lighting-panel'
-import {
-  appliedStylePropertyKey as appliedStylePropertyKeyImpl,
-  areStyleValuesEqual as areStyleValuesEqualImpl,
-  collectChangedAirConditionerStyleKeys as collectChangedAirConditionerStyleKeysImpl,
-  collectChangedCameraStyleKeys as collectChangedCameraStyleKeysImpl,
-  collectChangedIconButtonEffectStyleKeys as collectChangedIconButtonEffectStyleKeysImpl,
-  collectChangedPanelFrameStyleKeys as collectChangedPanelFrameStyleKeysImpl,
-  collectChangedTitleButtonStyleKeys as collectChangedTitleButtonStyleKeysImpl,
-  entryStateRecord as entryStateRecordImpl,
-  formatAirConditionerStyleValue as formatAirConditionerStyleValueImpl,
-  formatCameraStyleValue as formatCameraStyleValueImpl,
-  formatIconButtonEffectStyleValue as formatIconButtonEffectStyleValueImpl,
-  formatPanelFrameStyleValue as formatPanelFrameStyleValueImpl,
-  formatSensorKindLabel as formatSensorKindLabelImpl,
-  navigationIconCopyError as navigationIconCopyErrorImpl,
-  normalizeSensorKind as normalizeSensorKindImpl,
-  onAssetOptionsClick as onAssetOptionsClickImpl,
-  onImageAssetUploadButtonClick as onImageAssetUploadButtonClickImpl,
-  onNavigationIconCopyButtonClick as onNavigationIconCopyButtonClickImpl,
-  onNavigationStyleApplyCancelButtonClick as onNavigationStyleApplyCancelButtonClickImpl,
-  onNavigationStyleApplyConfirmButtonClick as onNavigationStyleApplyConfirmButtonClickImpl,
+import
+{
   resetStyleApplyBaselines,
-  resolveAirConditionerStyleValue as resolveAirConditionerStyleValueImpl,
-  resolveCameraStyleValue as resolveCameraStyleValueImpl,
-  resolvePanelFrameStyleValue as resolvePanelFrameStyleValueImpl,
-  resolvePresenceSensorStyleKeys as resolvePresenceSensorStyleKeysImpl,
-  styleTargetCheckbox as styleTargetCheckboxImpl,
-  type StyleApplyDeps,
+  StyleApplyDeps,
 } from '../shell/style-apply'
-import {
-  applyCameraDimensionChange as applyCameraDimensionChangeImpl,
-  applyEffectAssetDimensionChange as applyEffectAssetDimensionChangeImpl,
-  applyInspectorDimensionChange as applyInspectorDimensionChangeImpl,
-  applyLineChartDimensionChange as applyLineChartDimensionChangeImpl,
-  applyNavigationStyleToTargets as applyNavigationStyleToTargetsImpl,
-  closePopupRenameDialog as closePopupRenameDialogImpl,
-  collectPendingNavigationStyleKeys as collectPendingNavigationStyleKeysImpl,
-  createCopyBackupDeps as createCopyBackupDepsImpl,
-  imageAssetClickEvent as imageAssetClickEventImpl,
-  imageAssetMeasureError as imageAssetMeasureErrorImpl,
-  imageAssetPointerOverEvent as imageAssetPointerOverEventImpl,
-  onComponentTemplateDialogClick as onComponentTemplateDialogClickImpl,
-  onDeleteAssetCancelButtonClick as onDeleteAssetCancelButtonClickImpl,
-  onErrorDialogCloseButtonClick as onErrorDialogCloseButtonClickImpl,
-  onIconButtonEffectAssetFolderSelectChange as onIconButtonEffectAssetFolderSelectChangeImpl,
-  onImageAssetFolderSelectChange as onImageAssetFolderSelectChangeImpl,
-  onShowSharedComponentsButtonClick as onShowSharedComponentsButtonClickImpl,
-  openAirConditionerStyleApplyDialog as openAirConditionerStyleApplyDialogImpl,
-  openCameraStyleApplyDialog as openCameraStyleApplyDialogImpl,
-  openIconButtonEffectStyleApplyDialog as openIconButtonEffectStyleApplyDialogImpl,
-  openIconButtonStyleApplyDialog as openIconButtonStyleApplyDialogImpl,
-  openNavigationStyleApplyDialog as openNavigationStyleApplyDialogImpl,
-  openTitleButtonStyleApplyDialog as openTitleButtonStyleApplyDialogImpl,
-  recoveredComponentId as recoveredComponentIdImpl,
-  renderCopyBackupDialog as renderCopyBackupDialogImpl,
-  type StyleDialogsDeps,
+import
+{
+  StyleDialogsDeps,
 } from '../shell/style-dialogs'
-import {
-  clearComponentSelection as clearComponentSelectionImpl,
-  collectComponentsByType as collectComponentsByTypeImpl,
-  componentListForScope as componentListForScopeImpl,
-  currentPage as currentPageImpl,
-  destroyDashboardPreviewRenderer as destroyDashboardPreviewRendererImpl,
-  ensureMarqueeOverlay as ensureMarqueeOverlayImpl,
-  findPageComponentsByType as findPageComponentsByTypeImpl,
-  findReplaceableComponents as findReplaceableComponentsImpl,
-  groupSelectedComponents as groupSelectedComponentsImpl,
-  mutateDocument as mutateDocumentImpl,
-  normalizeHexColor as normalizeHexColorImpl,
-  openGroupRenameDialog as openGroupRenameDialogImpl,
-  removalPageEntry as removalPageEntryImpl,
-  removedComponent as removedComponentImpl,
-  renderDashboardPreview as renderDashboardPreviewImpl,
-  renderWorkspaceResolution as renderWorkspaceResolutionImpl,
-  resetPreviewStates as resetPreviewStatesImpl,
-  resizeWorkspaceCanvas as resizeWorkspaceCanvasImpl,
-  selectComponent as selectComponentImpl,
-  setEditorMode as setEditorModeImpl,
-  setPageControlsEnabled as setPageControlsEnabledImpl,
-  syncDefaultPageAction as syncDefaultPageActionImpl,
-  syncRendererSelection as syncRendererSelectionImpl,
-  type WorkspaceDocumentDeps,
-  unbindDisplayDeviceError as unbindDisplayDeviceErrorImpl,
-  ungroupComponent as ungroupComponentImpl,
+import
+{
+  WorkspaceDocumentDeps,
 } from '../workspace/document'
-import {
-  alignSelectedComponents as alignSelectedComponentsImpl,
-  applyEditorCanvasZoom as applyEditorCanvasZoomImpl,
-  collectPageComponentBounds as collectPageComponentBoundsImpl,
-  discardRecoverySnapshot as discardRecoverySnapshotImpl,
-  ensureEditorRenderer as ensureEditorRendererImpl,
-  entityLoadError as entityLoadErrorImpl,
-  historyEntries as historyEntriesImpl,
-  historyEntry as historyEntryImpl,
-  initialPagePath as initialPagePathImpl,
-  interaction3dEntryActive as interaction3dEntryActiveImpl,
-  loadHaConnection as loadHaConnectionImpl,
-  persistRecoverySnapshot as persistRecoverySnapshotImpl,
-  projectSummary as projectSummaryImpl,
-  readRecoverySnapshot as readRecoverySnapshotImpl,
-  recoverDraftConflict as recoverDraftConflictImpl,
-  refreshDirtyState as refreshDirtyStateImpl,
-  renderEditorWorkspace as renderEditorWorkspaceImpl,
-  resetHistoryState as resetHistoryStateImpl,
-  reuseTokenForNewUrl as reuseTokenForNewUrlImpl,
-  saveDraft as saveDraftImpl,
-  scheduleRecoverySnapshot as scheduleRecoverySnapshotImpl,
-  selectAllPageComponents as selectAllPageComponentsImpl,
-  syncAspectLockButton as syncAspectLockButtonImpl,
-  syncHistoryButtons as syncHistoryButtonsImpl,
-  type WorkspaceHistoryDeps,
-  writeError as writeErrorImpl,
+import
+{
+  WorkspaceHistoryDeps,
 } from '../workspace/history'
 
 import { navigateInShell } from '@/studio/platform/shell-navigation'
@@ -370,151 +152,31 @@ import { attachPageshowDiagramPreviewRestore } from '../bindings'
 import { createEditorContext } from '../canvas/editor-context'
 
 import { queryEditorElements } from '../canvas/elements'
-import {
-  scaledSelectionPlacements as scaledSelectionPlacementsImpl,
-  selectedComponentIdsFromDom as selectedComponentIdsFromDomImpl,
-  setComponentsRotation as setComponentsRotationImpl,
-  setComponentsVisibility as setComponentsVisibilityImpl,
-  closeComponentMenu as closeComponentMenuImpl,
-  openComponentMenu as openComponentMenuImpl,
-  findCommonCopyTargets as findCommonCopyTargetsImpl,
-  showCopySuccessDialog as showCopySuccessDialogImpl,
-  handleCopySuccessConfirm as handleCopySuccessConfirmImpl,
-  duplicateComponents as duplicateComponentsImpl,
-  copyTargetsForDocument as copyTargetsForDocumentImpl,
-  renderCopyTargetOptions as renderCopyTargetOptionsImpl,
-  getDocumentCanvasSize as getDocumentCanvasSizeImpl,
-  renderCopyScaleOptions as renderCopyScaleOptionsImpl,
-  renderCopyComponentDialog as renderCopyComponentDialogImpl,
-  openCopyComponentDialog as openCopyComponentDialogImpl,
-  setComponentsLabelColor as setComponentsLabelColorImpl,
-  renderComponentList as renderComponentListImpl,
-  prependGroupBackButton as prependGroupBackButtonImpl,
-  renderComponentLists as renderComponentListsImpl,
-  setComponentScope as setComponentScopeImpl,
-  syncAddComponentButton as syncAddComponentButtonImpl,
-  renderComponentTemplates as renderComponentTemplatesImpl,
-  renderNavigationIconPreview as renderNavigationIconPreviewImpl,
-  type ComponentEditingDeps,
+import
+{
+  ComponentEditingDeps,
 } from '@/studio/dashboard-editor/canvas/component-editing'
-import { deleteComponentIds as deleteComponentIdsImpl } from '@/studio/dashboard-editor/canvas/component-deletion'
-import {
-  describeEntityDomain as describeEntityDomainImpl,
-  normalizeWhitespace as normalizeWhitespaceImpl,
-  navigationIconValue as navigationIconValueImpl,
-  resolveEntityDisplayName as resolveEntityDisplayNameImpl,
-  formatEntityLabel as formatEntityLabelImpl,
-  formatEntityPrimaryName as formatEntityPrimaryNameImpl,
-  formatEntitySummary as formatEntitySummaryImpl,
-  collectEntityIds as collectEntityIdsImpl,
-  describeEntityState as describeEntityStateImpl,
-  showLightStatisticsMessage as showLightStatisticsMessageImpl,
-  clearLightStatisticsSelection as clearLightStatisticsSelectionImpl,
-  renderLightStatisticsEntityOptions as renderLightStatisticsEntityOptionsImpl,
-  addLightStatisticsEntity as addLightStatisticsEntityImpl,
-  effectIconName as effectIconNameImpl,
-  removeLightStatisticsEntityAt as removeLightStatisticsEntityAtImpl,
-  renderLightStatisticsEntityList as renderLightStatisticsEntityListImpl,
-  flattenComponentTree as flattenComponentTreeImpl,
-  collectPageComponents as collectPageComponentsImpl,
-  findIconVisibilityVirtualEntity as findIconVisibilityVirtualEntityImpl,
-  resolveEntityCatalog as resolveEntityCatalogImpl,
-  registerOverflowScrollPreviewRow as registerOverflowScrollPreviewRowImpl,
-  resolveOverflowScrollPreviewContainer as resolveOverflowScrollPreviewContainerImpl,
-  findEnclosingScrollPreviewRow as findEnclosingScrollPreviewRowImpl,
-  stopOverflowScrollAnimation as stopOverflowScrollAnimationImpl,
-  ensureInspectorPickerValueSpan as ensureInspectorPickerValueSpanImpl,
-  setPickerButtonLabel as setPickerButtonLabelImpl,
-  type EntityLabelsDeps,
+import
+{
+  EntityLabelsDeps,
 } from '../canvas/entity'
-import {
-  createAssetOptionButton as createAssetOptionButtonImpl,
-  renderImageAssetOptions as renderImageAssetOptionsImpl,
-  syncImageAssetSelection as syncImageAssetSelectionImpl,
-  positionEffectAssetMenu as positionEffectAssetMenuImpl,
-  renderEffectAssetOptions as renderEffectAssetOptionsImpl,
-  syncEffectAssetSelection as syncEffectAssetSelectionImpl,
-  assignActionControlIds as assignActionControlIdsImpl,
-  initActionPopupConfig as initActionPopupConfigImpl,
-  closePopupEntityMenus as closePopupEntityMenusImpl,
-  syncPopupEntityButton as syncPopupEntityButtonImpl,
-  renderPopupEntityOptions as renderPopupEntityOptionsImpl,
-  positionPopupEntityMenu as positionPopupEntityMenuImpl,
-  timeFitComponent as timeFitComponentImpl,
-  renderTimeInspector as renderTimeInspectorImpl,
-  weatherProperties as weatherPropertiesImpl,
-  fitWeatherComponentToDimensions as fitWeatherComponentToDimensionsImpl,
-  entitiesByEntityId as entitiesByEntityIdImpl,
-  devicesByDeviceId as devicesByDeviceIdImpl,
-  buildCustomPopupEditorContext as buildCustomPopupEditorContextImpl,
-  renderCustomPopupEditor as renderCustomPopupEditorImpl,
-  syncCustomPopupStage as syncCustomPopupStageImpl,
-  buildTimeInspectorContext as buildTimeInspectorContextImpl,
-  syncTimeInspector as syncTimeInspectorImpl,
-  buildWeatherInspectorContext as buildWeatherInspectorContextImpl,
-  syncWeatherInspector as syncWeatherInspectorImpl,
-  type PopupInspectorsDeps,
+import
+{
+  PopupInspectorsDeps,
 } from '../inspectors/popup-inspectors'
-import {
-  buildTitleButtonInspectorContext as buildTitleButtonInspectorContextImpl,
-  syncTitleButtonInspector as syncTitleButtonInspectorImpl,
-  buildLightStatisticsInspectorContext as buildLightStatisticsInspectorContextImpl,
-  syncLightStatisticsInspector as syncLightStatisticsInspectorImpl,
-  buildCameraInspectorContext as buildCameraInspectorContextImpl,
-  syncCameraInspector as syncCameraInspectorImpl,
-  buildVacuumMapInspectorContext as buildVacuumMapInspectorContextImpl,
-  syncVacuumMapInspector as syncVacuumMapInspectorImpl,
-  buildCoverMotorInspectorContext as buildCoverMotorInspectorContextImpl,
-  coverMotorButtonElement as coverMotorButtonElementImpl,
-  computeCoverMotorStyleChanges as computeCoverMotorStyleChangesImpl,
-  reloadAssetCatalog as reloadAssetCatalogImpl,
-  pollAssetCatalogVersion as pollAssetCatalogVersionImpl,
-  ensureEntitiesLoaded as ensureEntitiesLoadedImpl,
-  renderCustomPopupSelector as renderCustomPopupSelectorImpl,
-  syncPopupEntityInputs as syncPopupEntityInputsImpl,
-  syncPopupModuleClimateDeviceType as syncPopupModuleClimateDeviceTypeImpl,
-  deviceNameValue as deviceNameValueImpl,
-  initialPopupId as initialPopupIdImpl,
-  renderPopupModuleEntityOptions as renderPopupModuleEntityOptionsImpl,
-  closePopupModuleEntityMenu as closePopupModuleEntityMenuImpl,
-  openPopupModuleDialog as openPopupModuleDialogImpl,
-  renderPageSelect as renderPageSelectImpl,
-  retainExistingSelection as retainExistingSelectionImpl,
-  collectChangedComponents as collectChangedComponentsImpl,
-  type InspectorContextsDeps,
+import
+{
+  InspectorContextsDeps,
 } from '../inspectors/inspector-context-builders'
 import { bindFloorplanAutoDiagramControls } from '../canvas/floorplan-auto-diagram-bindings'
-import {
-  closeAutoDiagramDialog as closeAutoDiagramDialogImpl,
-  settleAutoDiagramDialog as settleAutoDiagramDialogImpl,
-  cancelRemoveDraftDocument as cancelRemoveDraftDocumentImpl,
-  bindMessageSection as bindMessageSectionImpl,
-  onWindowMessage as onWindowMessageImpl,
-  exportSpliceError as exportSpliceErrorImpl,
-  collectPageImages as collectPageImagesImpl,
-  createImageAlignOption as createImageAlignOptionImpl,
-  openImageAlignDialog as openImageAlignDialogImpl,
-  applyAirConditionerPreviewState as applyAirConditionerPreviewStateImpl,
-  airflowSectionEvent as airflowSectionEventImpl,
-  previewSyncEventName as previewSyncEventNameImpl,
-  onCoverSettingsKindClick as onCoverSettingsKindClickImpl,
-  coverKindDraftDocument as coverKindDraftDocumentImpl,
-  navigationSavedPropertyKey as navigationSavedPropertyKeyImpl,
-  previewDateResize as previewDateResizeImpl,
-  previewWeatherComponentResize as previewWeatherComponentResizeImpl,
-  setNavigationPreviewState as setNavigationPreviewStateImpl,
-  applyNavigationPreviewState as applyNavigationPreviewStateImpl,
-  syncNavigationPreviewFromElement as syncNavigationPreviewFromElementImpl,
-  navigationPropertyNameFromElement as navigationPropertyNameFromElementImpl,
-  resolveComponentStyleValue as resolveComponentStyleValueImpl,
-  collectChangedLineChartStyleKeys as collectChangedLineChartStyleKeysImpl,
-  formatLineChartStyleValue as formatLineChartStyleValueImpl,
-  resolveNavigationStyleValue as resolveNavigationStyleValueImpl,
-  type NavigationPreviewDeps,
+import
+{
+  NavigationPreviewDeps,
 } from '../canvas/navigation-preview'
 import { createBindingRepair } from '@/studio/platform/navigation/binding-repair'
 import { weatherSceneStyle as weatherSceneStyleImpl } from '../../panel-renderer/weather-forecast'
 import { confirmAction } from '../../shared/ui'
+import { deletePageWithConfirm as deletePageWithConfirmAction } from './page-actions'
 /** 每次 bootEditor 创建一份实例级控制器：持有 dispose 与恢复快照状态，teardown 后不跨实例残留。 */
 interface EditorInstanceController {
   dispose: () => void
@@ -522,52 +184,6 @@ interface EditorInstanceController {
   setRecoverySaveAttempts: (saveAttempts: any[]) => void
 }
 let activeEditorController: EditorInstanceController | null = null
-
-/** 删除页面后，把指向它的导航按钮与 navigate 动作改指回退页（没有回退页则移除）。 */
-function remapDeletedPageReferences(
-  scannedComponent: any,
-  pagePath: string,
-  deletedName: string | undefined,
-  fallbackPagePath: string | null,
-  fallbackName: string | undefined,
-): void {
-  for (const actionKind of scannedComponent || []) {
-    if (
-      ((actionKind.properties = {
-        ...(actionKind.properties || {}),
-      }),
-      actionKind.type === 'navigation-button' && actionKind.properties.targetPage === pagePath)
-    ) {
-      ;(!actionKind.properties.mainText ||
-        actionKind.properties.mainText === '页面导航' ||
-        actionKind.properties.mainText === deletedName) &&
-        (actionKind.properties.mainText = fallbackName || '页面导航')
-      const upperCase = String(pagePath).replace(/[-_]+/g, ' ').toUpperCase()
-      ;(!actionKind.properties.secondaryText ||
-        actionKind.properties.secondaryText === 'NAVIGATION' ||
-        actionKind.properties.secondaryText === upperCase) &&
-        (actionKind.properties.secondaryText = fallbackPagePath
-          ? String(fallbackPagePath).replace(/[-_]+/g, ' ').toUpperCase()
-          : 'NAVIGATION');
-      fallbackPagePath
-          ? (actionKind.properties.targetPage = fallbackPagePath)
-          : delete actionKind.properties.targetPage;
-    }
-    actionKind.actions = {
-      ...(actionKind.actions || {}),
-    }
-    for (const scannedPage of ['tap', 'doubleTap', 'hold'])
-      actionKind.actions[scannedPage]?.type === 'navigate' &&
-        actionKind.actions[scannedPage]?.target === pagePath &&
-        (actionKind.type === 'navigation-button' && fallbackPagePath
-          ? (actionKind.actions[scannedPage] = {
-              type: 'navigate',
-              target: fallbackPagePath,
-            })
-          : delete actionKind.actions[scannedPage])
-    remapDeletedPageReferences(actionKind.children, pagePath, deletedName, fallbackPagePath, fallbackName)
-  }
-}
 
 /** 引导仪表盘编辑器（重复调用会先回收上一次）。 */
 export function bootEditor(): void {
@@ -578,78 +194,32 @@ export function bootEditor(): void {
     recoverySaveAttempts = Array.isArray(saveAttempts) ? saveAttempts : []
   }
   const scope = createLegacyScope('editor-home')
-  const innerCleanup = scope.executeInLegacyScope(() => {
+  let innerCleanup: (() => void) | undefined
+  try {
+  innerCleanup = scope.executeInLegacyScope(() => {
     const editorCtx = createEditorContext()
-    async function deletePageWithConfirm(activePage: any) {
-      const pagePath = activePage.path
-      const pageName = activePage.name
-      const confirmed = await confirmAction({
-        title: '删除页面',
-        message:
-          '确认删除页面“' +
-          pageName +
-          '”？\n页面内的主页面控件会一并删除。删除最后一个页面后，可以从左侧重新新建页面。',
-        confirmLabel: '确认删除',
-        cancelLabel: '取消',
-        tone: 'danger',
-      })
-      if (!confirmed) return
-      const deletePageDocument = clone(editorCtx.activeProject.document),
-        deletedPageIndex = deletePageDocument.pages.findIndex(
-          (deletedPageCandidate: any) => deletedPageCandidate.path === pagePath,
-        )
-      if (deletedPageIndex < 0) {
-        handleOperationError(new Error('页面已经不存在，请刷新后重试。'))
-        return
-      }
-      const deletedPage = deletePageDocument.pages[deletedPageIndex]
-      deletePageDocument.pages.splice(deletedPageIndex, 1)
-      const fallbackPagePath =
-          deletePageDocument.pages[Math.max(0, deletedPageIndex - 1)]?.path ||
-          deletePageDocument.pages[0]?.path ||
-          null,
-        fallbackPage = deletePageDocument.pages.find(
-          (fallbackCandidate: any) => fallbackCandidate.path === fallbackPagePath,
-        )
-      deletePageDocument.defaultPagePath === pagePath && (deletePageDocument.defaultPagePath = fallbackPagePath)
-      const remap = (components: unknown) =>
-        remapDeletedPageReferences(components, pagePath, deletedPage?.name, fallbackPagePath, fallbackPage?.name)
-      remap(deletePageDocument.sharedComponents)
-      for (const deletePageError of deletePageDocument.pages) remap(deletePageError.components)
-      try {
-        await projectSummary(deletePageDocument, fallbackPagePath)
-      } catch (onComponentMenuClick: any) {
-        handleOperationError(onComponentMenuClick)
-      }
-    }
+    const deletePageWithConfirm = (activePage: any) =>
+      deletePageWithConfirmAction(activePage, { editorCtx, handleOperationError, projectSummary })
 
     // 依赖域绑定（原 355 条手写转发包装）：deps 容器构造一次，对外函数同形
-    const shellControls = bindDeps(shellControlsDeps)({
-      refreshEditorViewportFit: refreshEditorViewportFitImpl,
-      refreshComponentDialogScale: refreshComponentDialogScaleImpl,
-      syncIconButtonInspector: syncIconButtonInspectorImpl,
-      syncNavigationInspector: syncNavigationInspectorImpl,
-      syncLineChartInspector: syncLineChartInspectorImpl,
-      syncAirConditionerInspector: syncAirConditionerInspectorImpl,
-      requestJson: requestJsonImpl,
-      formatLastSeen: formatLastSeenImpl,
-      setSettingsMessage: setSettingsMessageImpl,
-      handleOperationError: handleOperationErrorImpl,
-      closeProjectMenu: closeProjectMenuImpl,
-      value: valueImpl,
-      hidePopupActionsMenu: hidePopupActionsMenuImpl,
-      closeCustomSelect: closeCustomSelectImpl,
-      positionCustomSelectMenu: positionCustomSelectMenuImpl,
-      selectableEntities: selectableEntitiesImpl,
-      openEntityPicker: openEntityPickerImpl,
-      closeAllDropdownMenus: closeAllDropdownMenusImpl,
-      closeDropdownMenu: closeDropdownMenuImpl,
-      openColorPickerForInput: openColorPickerForInputImpl,
-      setWorkspaceHasProject: setWorkspaceHasProjectImpl,
-      hasActiveProject: hasActiveProjectImpl,
-      destroyDashboardPreview: destroyDashboardPreviewImpl,
-      syncWorkspaceEmptyState: syncWorkspaceEmptyStateImpl,
+    const editorFeatureBindings = createEditorFeatureBindings({
+      shellControlsDeps,
+      workspaceDocumentDeps,
+      componentEditingDeps,
+      entityLabelsDeps,
+      iconPickersDeps,
+      assetPickerDeps,
+      popupInspectorsDeps,
+      inspectorContextsDeps,
+      workspaceHistoryDeps,
+      lightingPanelDeps,
+      navigationPreviewDeps,
+      styleApplyDeps,
+      styleDialogsDeps,
+      copyBackupPickersDeps,
+      assetManagementDeps,
     })
+    const shellControls = editorFeatureBindings.shellControls
     const {
       refreshEditorViewportFit,
       refreshComponentDialogScale,
@@ -668,33 +238,7 @@ export function bootEditor(): void {
       setWorkspaceHasProject,
       destroyDashboardPreview,
     } = shellControls
-    const workspaceDocument = bindDeps(workspaceDocumentDeps)({
-      destroyDashboardPreviewRenderer: destroyDashboardPreviewRendererImpl,
-      renderDashboardPreview: renderDashboardPreviewImpl,
-      unbindDisplayDeviceError: unbindDisplayDeviceErrorImpl,
-      renderWorkspaceResolution: renderWorkspaceResolutionImpl,
-      setEditorMode: setEditorModeImpl,
-      syncDefaultPageAction: syncDefaultPageActionImpl,
-      setPageControlsEnabled: setPageControlsEnabledImpl,
-      resizeWorkspaceCanvas: resizeWorkspaceCanvasImpl,
-      ensureMarqueeOverlay: ensureMarqueeOverlayImpl,
-      currentPage: currentPageImpl,
-      groupSelectedComponents: groupSelectedComponentsImpl,
-      ungroupComponent: ungroupComponentImpl,
-      openGroupRenameDialog: openGroupRenameDialogImpl,
-      normalizeHexColor: normalizeHexColorImpl,
-      removedComponent: removedComponentImpl,
-      removalPageEntry: removalPageEntryImpl,
-      componentListForScope: componentListForScopeImpl,
-      collectComponentsByType: collectComponentsByTypeImpl,
-      findPageComponentsByType: findPageComponentsByTypeImpl,
-      findReplaceableComponents: findReplaceableComponentsImpl,
-      syncRendererSelection: syncRendererSelectionImpl,
-      clearComponentSelection: clearComponentSelectionImpl,
-      resetPreviewStates: resetPreviewStatesImpl,
-      selectComponent: selectComponentImpl,
-      mutateDocument: mutateDocumentImpl,
-    })
+    const workspaceDocument = editorFeatureBindings.workspaceDocument
     const {
       setEditorMode,
       syncDefaultPageAction,
@@ -711,33 +255,7 @@ export function bootEditor(): void {
       selectComponent,
       mutateDocument,
     } = workspaceDocument
-    const componentEditing = bindDeps(componentEditingDeps)({
-      scaledSelectionPlacements: scaledSelectionPlacementsImpl,
-      selectedComponentIdsFromDom: selectedComponentIdsFromDomImpl,
-      setComponentsRotation: setComponentsRotationImpl,
-      setComponentsVisibility: setComponentsVisibilityImpl,
-      closeComponentMenu: closeComponentMenuImpl,
-      openComponentMenu: openComponentMenuImpl,
-      findCommonCopyTargets: findCommonCopyTargetsImpl,
-      showCopySuccessDialog: showCopySuccessDialogImpl,
-      handleCopySuccessConfirm: handleCopySuccessConfirmImpl,
-      duplicateComponents: duplicateComponentsImpl,
-      copyTargetsForDocument: copyTargetsForDocumentImpl,
-      renderCopyTargetOptions: renderCopyTargetOptionsImpl,
-      getDocumentCanvasSize: getDocumentCanvasSizeImpl,
-      renderCopyScaleOptions: renderCopyScaleOptionsImpl,
-      renderCopyComponentDialog: renderCopyComponentDialogImpl,
-      openCopyComponentDialog: openCopyComponentDialogImpl,
-      deleteComponentIds: deleteComponentIdsImpl,
-      setComponentsLabelColor: setComponentsLabelColorImpl,
-      renderComponentList: renderComponentListImpl,
-      prependGroupBackButton: prependGroupBackButtonImpl,
-      renderComponentLists: renderComponentListsImpl,
-      setComponentScope: setComponentScopeImpl,
-      syncAddComponentButton: syncAddComponentButtonImpl,
-      renderComponentTemplates: renderComponentTemplatesImpl,
-      renderNavigationIconPreview: renderNavigationIconPreviewImpl,
-    })
+    const componentEditing = editorFeatureBindings.componentEditing
     const {
       scaledSelectionPlacements,
       setComponentsRotation,
@@ -755,34 +273,7 @@ export function bootEditor(): void {
       renderComponentTemplates,
       renderNavigationIconPreview,
     } = componentEditing
-    const entityLabels = bindDeps(entityLabelsDeps)({
-      describeEntityDomain: describeEntityDomainImpl,
-      normalizeWhitespace: normalizeWhitespaceImpl,
-      navigationIconValue: navigationIconValueImpl,
-      resolveEntityDisplayName: resolveEntityDisplayNameImpl,
-      formatEntityLabel: formatEntityLabelImpl,
-      formatEntityPrimaryName: formatEntityPrimaryNameImpl,
-      formatEntitySummary: formatEntitySummaryImpl,
-      collectEntityIds: collectEntityIdsImpl,
-      describeEntityState: describeEntityStateImpl,
-      showLightStatisticsMessage: showLightStatisticsMessageImpl,
-      clearLightStatisticsSelection: clearLightStatisticsSelectionImpl,
-      renderLightStatisticsEntityOptions: renderLightStatisticsEntityOptionsImpl,
-      addLightStatisticsEntity: addLightStatisticsEntityImpl,
-      effectIconName: effectIconNameImpl,
-      removeLightStatisticsEntityAt: removeLightStatisticsEntityAtImpl,
-      renderLightStatisticsEntityList: renderLightStatisticsEntityListImpl,
-      flattenComponentTree: flattenComponentTreeImpl,
-      collectPageComponents: collectPageComponentsImpl,
-      findIconVisibilityVirtualEntity: findIconVisibilityVirtualEntityImpl,
-      resolveEntityCatalog: resolveEntityCatalogImpl,
-      registerOverflowScrollPreviewRow: registerOverflowScrollPreviewRowImpl,
-      resolveOverflowScrollPreviewContainer: resolveOverflowScrollPreviewContainerImpl,
-      findEnclosingScrollPreviewRow: findEnclosingScrollPreviewRowImpl,
-      stopOverflowScrollAnimation: stopOverflowScrollAnimationImpl,
-      ensureInspectorPickerValueSpan: ensureInspectorPickerValueSpanImpl,
-      setPickerButtonLabel: setPickerButtonLabelImpl,
-    })
+    const entityLabels = editorFeatureBindings.entityLabels
     const {
       describeEntityDomain,
       formatEntityLabel,
@@ -801,33 +292,7 @@ export function bootEditor(): void {
       stopOverflowScrollAnimation,
       setPickerButtonLabel,
     } = entityLabels
-    const iconPickers = bindDeps(iconPickersDeps)({
-      closePickerMenu: closePickerMenuImpl,
-      closeOtherPickerMenus: closeOtherPickerMenusImpl,
-      resolveMdiIconUrl: resolveMdiIconUrlImpl,
-      renderNavigationIconButton: renderNavigationIconButtonImpl,
-      renderTitleButtonIconPreview: renderTitleButtonIconPreviewImpl,
-      renderEntityIconButtonPreview: renderEntityIconButtonPreviewImpl,
-      renderLightStatisticsIconPreview: renderLightStatisticsIconPreviewImpl,
-      renderLightStatisticsButtonIcon: renderLightStatisticsButtonIconImpl,
-      copyTextToClipboard: copyTextToClipboardImpl,
-      enhanceEntityCopyButton: enhanceEntityCopyButtonImpl,
-      enhanceEntityCopyButtons: enhanceEntityCopyButtonsImpl,
-      ensureIconListPaginationState: ensureIconListPaginationStateImpl,
-      hideIconNameTooltip: hideIconNameTooltipImpl,
-      showIconNameTooltip: showIconNameTooltipImpl,
-      bindIconNameTooltipEvents: bindIconNameTooltipEventsImpl,
-      bindIconListInfiniteScroll: bindIconListInfiniteScrollImpl,
-      iconTooltipElementCount: iconTooltipElementCountImpl,
-      iconTooltipElementFlag: iconTooltipElementFlagImpl,
-      iconTooltipElementStep: iconTooltipElementStepImpl,
-      iconTooltipElementStore: iconTooltipElementStoreImpl,
-      iconTooltipElementBuffer: iconTooltipElementBufferImpl,
-      positionNavigationIconMenu: positionNavigationIconMenuImpl,
-      positionIbeIconMenu: positionIbeIconMenuImpl,
-      positionIconButtonIconMenu: positionIconButtonIconMenuImpl,
-      layoutTitleButtonIconMenu: layoutTitleButtonIconMenuImpl,
-    })
+    const iconPickers = editorFeatureBindings.iconPickers
     const {
       closePickerMenu,
       closeOtherPickerMenus,
@@ -848,33 +313,7 @@ export function bootEditor(): void {
       positionIconButtonIconMenu,
       layoutTitleButtonIconMenu,
     } = iconPickers
-    const assetPicker = bindDeps(assetPickerDeps)({
-      positionLightStatisticsIconMenu: positionLightStatisticsIconMenuImpl,
-      positionLightStatisticsEntityMenu: positionLightStatisticsEntityMenuImpl,
-      resolveEntityPickerConfig: resolveEntityPickerConfigImpl,
-      renderRelatedPopupEntityOptions: renderRelatedPopupEntityOptionsImpl,
-      syncPopupEntityPickerButton: syncPopupEntityPickerButtonImpl,
-      resolveAssetPreviewUrl: resolveAssetPreviewUrlImpl,
-      refreshImageAssetPickerPreview: refreshImageAssetPickerPreviewImpl,
-      resolveAssetFileUrl: resolveAssetFileUrlImpl,
-      resolveEffectAssetUrl: resolveEffectAssetUrlImpl,
-      assetMatchesId: assetMatchesIdImpl,
-      allAssets: allAssetsImpl,
-      findAssetById: findAssetByIdImpl,
-      assetDisplayName: assetDisplayNameImpl,
-      exportedAssetsInFolder: exportedAssetsInFolderImpl,
-      canDeleteAssetFolder: canDeleteAssetFolderImpl,
-      syncAssetFolderOptions: syncAssetFolderOptionsImpl,
-      leftFolderName: leftFolderNameImpl,
-      measureAssetImageSize: measureAssetImageSizeImpl,
-      applyAssetNaturalSize: applyAssetNaturalSizeImpl,
-      readEffectNaturalSize: readEffectNaturalSizeImpl,
-      probeAssetNaturalSize: probeAssetNaturalSizeImpl,
-      positionImageAssetMenu: positionImageAssetMenuImpl,
-      positionAssetLargePreview: positionAssetLargePreviewImpl,
-      scheduleAssetPreview: scheduleAssetPreviewImpl,
-      hideAssetLargePreview: hideAssetLargePreviewImpl,
-    })
+    const assetPicker = editorFeatureBindings.assetPicker
     const {
       positionLightStatisticsIconMenu,
       positionLightStatisticsEntityMenu,
@@ -895,33 +334,7 @@ export function bootEditor(): void {
       scheduleAssetPreview,
       hideAssetLargePreview,
     } = assetPicker
-    const popupInspectors = bindDeps(popupInspectorsDeps)({
-      createAssetOptionButton: createAssetOptionButtonImpl,
-      renderImageAssetOptions: renderImageAssetOptionsImpl,
-      syncImageAssetSelection: syncImageAssetSelectionImpl,
-      positionEffectAssetMenu: positionEffectAssetMenuImpl,
-      renderEffectAssetOptions: renderEffectAssetOptionsImpl,
-      syncEffectAssetSelection: syncEffectAssetSelectionImpl,
-      assignActionControlIds: assignActionControlIdsImpl,
-      initActionPopupConfig: initActionPopupConfigImpl,
-      closePopupEntityMenus: closePopupEntityMenusImpl,
-      syncPopupEntityButton: syncPopupEntityButtonImpl,
-      renderPopupEntityOptions: renderPopupEntityOptionsImpl,
-      positionPopupEntityMenu: positionPopupEntityMenuImpl,
-      timeFitComponent: timeFitComponentImpl,
-      renderTimeInspector: renderTimeInspectorImpl,
-      weatherProperties: weatherPropertiesImpl,
-      fitWeatherComponentToDimensions: fitWeatherComponentToDimensionsImpl,
-      entitiesByEntityId: entitiesByEntityIdImpl,
-      devicesByDeviceId: devicesByDeviceIdImpl,
-      buildCustomPopupEditorContext: buildCustomPopupEditorContextImpl,
-      renderCustomPopupEditor: renderCustomPopupEditorImpl,
-      syncCustomPopupStage: syncCustomPopupStageImpl,
-      buildTimeInspectorContext: buildTimeInspectorContextImpl,
-      syncTimeInspector: syncTimeInspectorImpl,
-      buildWeatherInspectorContext: buildWeatherInspectorContextImpl,
-      syncWeatherInspector: syncWeatherInspectorImpl,
-    })
+    const popupInspectors = editorFeatureBindings.popupInspectors
     const {
       renderImageAssetOptions,
       positionEffectAssetMenu,
@@ -938,33 +351,7 @@ export function bootEditor(): void {
       devicesByDeviceId,
       syncCustomPopupStage,
     } = popupInspectors
-    const inspectorContexts = bindDeps(inspectorContextsDeps)({
-      buildTitleButtonInspectorContext: buildTitleButtonInspectorContextImpl,
-      syncTitleButtonInspector: syncTitleButtonInspectorImpl,
-      buildLightStatisticsInspectorContext: buildLightStatisticsInspectorContextImpl,
-      syncLightStatisticsInspector: syncLightStatisticsInspectorImpl,
-      buildCameraInspectorContext: buildCameraInspectorContextImpl,
-      syncCameraInspector: syncCameraInspectorImpl,
-      buildVacuumMapInspectorContext: buildVacuumMapInspectorContextImpl,
-      syncVacuumMapInspector: syncVacuumMapInspectorImpl,
-      buildCoverMotorInspectorContext: buildCoverMotorInspectorContextImpl,
-      coverMotorButtonElement: coverMotorButtonElementImpl,
-      computeCoverMotorStyleChanges: computeCoverMotorStyleChangesImpl,
-      reloadAssetCatalog: reloadAssetCatalogImpl,
-      pollAssetCatalogVersion: pollAssetCatalogVersionImpl,
-      ensureEntitiesLoaded: ensureEntitiesLoadedImpl,
-      renderCustomPopupSelector: renderCustomPopupSelectorImpl,
-      syncPopupEntityInputs: syncPopupEntityInputsImpl,
-      syncPopupModuleClimateDeviceType: syncPopupModuleClimateDeviceTypeImpl,
-      deviceNameValue: deviceNameValueImpl,
-      initialPopupId: initialPopupIdImpl,
-      renderPopupModuleEntityOptions: renderPopupModuleEntityOptionsImpl,
-      closePopupModuleEntityMenu: closePopupModuleEntityMenuImpl,
-      openPopupModuleDialog: openPopupModuleDialogImpl,
-      renderPageSelect: renderPageSelectImpl,
-      retainExistingSelection: retainExistingSelectionImpl,
-      collectChangedComponents: collectChangedComponentsImpl,
-    })
+    const inspectorContexts = editorFeatureBindings.inspectorContexts
     const {
       coverMotorButtonElement,
       reloadAssetCatalog,
@@ -976,33 +363,7 @@ export function bootEditor(): void {
       renderPopupModuleEntityOptions,
       closePopupModuleEntityMenu,
     } = inspectorContexts
-    const workspaceHistory = bindDeps(workspaceHistoryDeps)({
-      collectPageComponentBounds: collectPageComponentBoundsImpl,
-      alignSelectedComponents: alignSelectedComponentsImpl,
-      ensureEditorRenderer: ensureEditorRendererImpl,
-      renderEditorWorkspace: renderEditorWorkspaceImpl,
-      syncHistoryButtons: syncHistoryButtonsImpl,
-      applyEditorCanvasZoom: applyEditorCanvasZoomImpl,
-      selectAllPageComponents: selectAllPageComponentsImpl,
-      discardRecoverySnapshot: discardRecoverySnapshotImpl,
-      readRecoverySnapshot: readRecoverySnapshotImpl,
-      scheduleRecoverySnapshot: scheduleRecoverySnapshotImpl,
-      persistRecoverySnapshot: persistRecoverySnapshotImpl,
-      writeError: writeErrorImpl,
-      resetHistoryState: resetHistoryStateImpl,
-      refreshDirtyState: refreshDirtyStateImpl,
-      historyEntries: historyEntriesImpl,
-      historyEntry: historyEntryImpl,
-      initialPagePath: initialPagePathImpl,
-      projectSummary: projectSummaryImpl,
-      recoverDraftConflict: recoverDraftConflictImpl,
-      saveDraft: saveDraftImpl,
-      interaction3dEntryActive: interaction3dEntryActiveImpl,
-      loadHaConnection: loadHaConnectionImpl,
-      entityLoadError: entityLoadErrorImpl,
-      reuseTokenForNewUrl: reuseTokenForNewUrlImpl,
-      syncAspectLockButton: syncAspectLockButtonImpl,
-    })
+    const workspaceHistory = editorFeatureBindings.workspaceHistory
     const {
       collectPageComponentBounds,
       alignSelectedComponents,
@@ -1023,33 +384,7 @@ export function bootEditor(): void {
       entityLoadError,
       reuseTokenForNewUrl,
     } = workspaceHistory
-    const lightingPanel = bindDeps(lightingPanelDeps)({
-      actionDraftDocument: actionDraftDocumentImpl,
-      targetPageCandidate: targetPageCandidateImpl,
-      buttonVisibilityDraftDocument: buttonVisibilityDraftDocumentImpl,
-      titleButtonIconOptionClickEvent: titleButtonIconOptionClickEventImpl,
-      titleButtonIconDraftDocument: titleButtonIconDraftDocumentImpl,
-      lightStatisticsIconCopyError: lightStatisticsIconCopyErrorImpl,
-      lightStatisticsEntityListClickEvent: lightStatisticsEntityListClickEventImpl,
-      imageEntityDraftDocument: imageEntityDraftDocumentImpl,
-      openAssetPicker: openAssetPickerImpl,
-      assetIdToDelete: assetIdToDeleteImpl,
-      folderDocumentNode: folderDocumentNodeImpl,
-      closeDeletePopupDialog: closeDeletePopupDialogImpl,
-      documentSource: documentSourceImpl,
-      popupId: popupIdImpl,
-      triggerKey: triggerKeyImpl,
-      findDiagramPreviewFrame: findDiagramPreviewFrameImpl,
-      lightInputElement: lightInputElementImpl,
-      cancelRemovesComponent: cancelRemovesComponentImpl,
-      lightingPayload: lightingPayloadImpl,
-      lightFieldElement: lightFieldElementImpl,
-      openLightingPanel: openLightingPanelImpl,
-      lightInputNode: lightInputNodeImpl,
-      onFloorplanAutoLightingResetButtonClick: onFloorplanAutoLightingResetButtonClickImpl,
-      onFloorplanAutoLightingCloseButtonClick: onFloorplanAutoLightingCloseButtonClickImpl,
-      applyLightingPanelDragMove: applyLightingPanelDragMoveImpl,
-    })
+    const lightingPanel = editorFeatureBindings.lightingPanel
     const {
       actionDraftDocument,
       targetPageCandidate,
@@ -1074,33 +409,7 @@ export function bootEditor(): void {
       onFloorplanAutoLightingCloseButtonClick,
       applyLightingPanelDragMove,
     } = lightingPanel
-    const navigationPreview = bindDeps(navigationPreviewDeps)({
-      closeAutoDiagramDialog: closeAutoDiagramDialogImpl,
-      settleAutoDiagramDialog: settleAutoDiagramDialogImpl,
-      cancelRemoveDraftDocument: cancelRemoveDraftDocumentImpl,
-      bindMessageSection: bindMessageSectionImpl,
-      onWindowMessage: onWindowMessageImpl,
-      exportSpliceError: exportSpliceErrorImpl,
-      collectPageImages: collectPageImagesImpl,
-      createImageAlignOption: createImageAlignOptionImpl,
-      openImageAlignDialog: openImageAlignDialogImpl,
-      applyAirConditionerPreviewState: applyAirConditionerPreviewStateImpl,
-      airflowSectionEvent: airflowSectionEventImpl,
-      previewSyncEventName: previewSyncEventNameImpl,
-      onCoverSettingsKindClick: onCoverSettingsKindClickImpl,
-      coverKindDraftDocument: coverKindDraftDocumentImpl,
-      navigationSavedPropertyKey: navigationSavedPropertyKeyImpl,
-      previewDateResize: previewDateResizeImpl,
-      previewWeatherComponentResize: previewWeatherComponentResizeImpl,
-      setNavigationPreviewState: setNavigationPreviewStateImpl,
-      applyNavigationPreviewState: applyNavigationPreviewStateImpl,
-      syncNavigationPreviewFromElement: syncNavigationPreviewFromElementImpl,
-      navigationPropertyNameFromElement: navigationPropertyNameFromElementImpl,
-      resolveComponentStyleValue: resolveComponentStyleValueImpl,
-      collectChangedLineChartStyleKeys: collectChangedLineChartStyleKeysImpl,
-      formatLineChartStyleValue: formatLineChartStyleValueImpl,
-      resolveNavigationStyleValue: resolveNavigationStyleValueImpl,
-    })
+    const navigationPreview = editorFeatureBindings.navigationPreview
     const {
       closeAutoDiagramDialog,
       settleAutoDiagramDialog,
@@ -1120,33 +429,7 @@ export function bootEditor(): void {
       navigationPropertyNameFromElement,
       collectChangedLineChartStyleKeys,
     } = navigationPreview
-    const styleApply = bindDeps(styleApplyDeps)({
-      collectChangedTitleButtonStyleKeys: collectChangedTitleButtonStyleKeysImpl,
-      onNavigationStyleApplyCancelButtonClick: onNavigationStyleApplyCancelButtonClickImpl,
-      onNavigationStyleApplyConfirmButtonClick: onNavigationStyleApplyConfirmButtonClickImpl,
-      collectChangedAirConditionerStyleKeys: collectChangedAirConditionerStyleKeysImpl,
-      formatAirConditionerStyleValue: formatAirConditionerStyleValueImpl,
-      resolveAirConditionerStyleValue: resolveAirConditionerStyleValueImpl,
-      collectChangedIconButtonEffectStyleKeys: collectChangedIconButtonEffectStyleKeysImpl,
-      formatIconButtonEffectStyleValue: formatIconButtonEffectStyleValueImpl,
-      normalizeSensorKind: normalizeSensorKindImpl,
-      formatSensorKindLabel: formatSensorKindLabelImpl,
-      resolvePresenceSensorStyleKeys: resolvePresenceSensorStyleKeysImpl,
-      styleTargetCheckbox: styleTargetCheckboxImpl,
-      appliedStylePropertyKey: appliedStylePropertyKeyImpl,
-      onNavigationIconCopyButtonClick: onNavigationIconCopyButtonClickImpl,
-      navigationIconCopyError: navigationIconCopyErrorImpl,
-      resolveCameraStyleValue: resolveCameraStyleValueImpl,
-      collectChangedCameraStyleKeys: collectChangedCameraStyleKeysImpl,
-      formatCameraStyleValue: formatCameraStyleValueImpl,
-      resolvePanelFrameStyleValue: resolvePanelFrameStyleValueImpl,
-      collectChangedPanelFrameStyleKeys: collectChangedPanelFrameStyleKeysImpl,
-      formatPanelFrameStyleValue: formatPanelFrameStyleValueImpl,
-      entryStateRecord: entryStateRecordImpl,
-      areStyleValuesEqual: areStyleValuesEqualImpl,
-      onImageAssetUploadButtonClick: onImageAssetUploadButtonClickImpl,
-      onAssetOptionsClick: onAssetOptionsClickImpl,
-    })
+    const styleApply = editorFeatureBindings.styleApply
     const {
       collectChangedAirConditionerStyleKeys,
       normalizeSensorKind,
@@ -1155,33 +438,7 @@ export function bootEditor(): void {
       entryStateRecord,
       onImageAssetUploadButtonClick,
     } = styleApply
-    const styleDialogs = bindDeps(styleDialogsDeps)({
-      collectPendingNavigationStyleKeys: collectPendingNavigationStyleKeysImpl,
-      onDeleteAssetCancelButtonClick: onDeleteAssetCancelButtonClickImpl,
-      applyNavigationStyleToTargets: applyNavigationStyleToTargetsImpl,
-      openNavigationStyleApplyDialog: openNavigationStyleApplyDialogImpl,
-      onImageAssetFolderSelectChange: onImageAssetFolderSelectChangeImpl,
-      imageAssetPointerOverEvent: imageAssetPointerOverEventImpl,
-      imageAssetClickEvent: imageAssetClickEventImpl,
-      openCameraStyleApplyDialog: openCameraStyleApplyDialogImpl,
-      openTitleButtonStyleApplyDialog: openTitleButtonStyleApplyDialogImpl,
-      openIconButtonEffectStyleApplyDialog: openIconButtonEffectStyleApplyDialogImpl,
-      openAirConditionerStyleApplyDialog: openAirConditionerStyleApplyDialogImpl,
-      openIconButtonStyleApplyDialog: openIconButtonStyleApplyDialogImpl,
-      imageAssetMeasureError: imageAssetMeasureErrorImpl,
-      applyInspectorDimensionChange: applyInspectorDimensionChangeImpl,
-      onIconButtonEffectAssetFolderSelectChange: onIconButtonEffectAssetFolderSelectChangeImpl,
-      applyEffectAssetDimensionChange: applyEffectAssetDimensionChangeImpl,
-      applyCameraDimensionChange: applyCameraDimensionChangeImpl,
-      applyLineChartDimensionChange: applyLineChartDimensionChangeImpl,
-      recoveredComponentId: recoveredComponentIdImpl,
-      onErrorDialogCloseButtonClick: onErrorDialogCloseButtonClickImpl,
-      onShowSharedComponentsButtonClick: onShowSharedComponentsButtonClickImpl,
-      onComponentTemplateDialogClick: onComponentTemplateDialogClickImpl,
-      closePopupRenameDialog: closePopupRenameDialogImpl,
-      createCopyBackupDeps: createCopyBackupDepsImpl,
-      renderCopyBackupDialog: renderCopyBackupDialogImpl,
-    })
+    const styleDialogs = editorFeatureBindings.styleDialogs
     const {
       collectPendingNavigationStyleKeys,
       openNavigationStyleApplyDialog,
@@ -1202,26 +459,7 @@ export function bootEditor(): void {
       onComponentTemplateDialogClick,
       renderCopyBackupDialog,
     } = styleDialogs
-    const copyBackupPickers = bindDeps(copyBackupPickersDeps)({
-      titleButtonMenuDeps: titleButtonMenuDepsImpl,
-      loadNavigationIconOptions: loadNavigationIconOptionsImpl,
-      positionTitleButtonIconMenu: positionTitleButtonIconMenuImpl,
-      stopHoverScroll: stopHoverScrollImpl,
-      iconTooltipElementValue: iconTooltipElementValueImpl,
-      inspectorSyncDeps: inspectorSyncDepsImpl,
-      syncComponentActionControls: syncComponentActionControlsImpl,
-      applyTransformToInspector: applyTransformToInspectorImpl,
-      previewModeForIcon: previewModeForIconImpl,
-      sharedReferenceId: sharedReferenceIdImpl,
-      nudgeDeps: nudgeDepsImpl,
-      nudgeDeltaX: nudgeDeltaXImpl,
-      clickPopupListOption: clickPopupListOptionImpl,
-      onPopupListContextmenu: onPopupListContextmenuImpl,
-      openEntityCopyBackupPicker: openEntityCopyBackupPickerImpl,
-      openLightStatisticsCopyBackupPicker: openLightStatisticsCopyBackupPickerImpl,
-      openPopupEntityCopyBackupPicker: openPopupEntityCopyBackupPickerImpl,
-      onPopupModuleCancelButtonClick: onPopupModuleCancelButtonClickImpl,
-    })
+    const copyBackupPickers = editorFeatureBindings.copyBackupPickers
     const {
       loadNavigationIconOptions,
       syncComponentActionControls,
@@ -1242,20 +480,7 @@ export function bootEditor(): void {
       loadEntities: ensureEntitiesLoaded,
       reportError: handleOperationError,
     })
-    const assetManagement = bindDeps(assetManagementDeps)({
-      onPopupModuleClimateDeviceTypeClick: onPopupModuleClimateDeviceTypeClickImpl,
-      selectAssetFolder: selectAssetFolderImpl,
-      popupModuleTypeValue: popupModuleTypeValueImpl,
-      requestDeleteUserAsset: requestDeleteUserAssetImpl,
-      requestDeleteAssetFolder: requestDeleteAssetFolderImpl,
-      refreshAssetPickers: refreshAssetPickersImpl,
-      scaleDraftDocument: scaleDraftDocumentImpl,
-      cancelDeletePopupDialog: cancelDeletePopupDialogImpl,
-      onSessionsRevokeOthersConfirmButtonClick: onSessionsRevokeOthersConfirmButtonClickImpl,
-      onGlobalColorPickerHexTextInputInput: onGlobalColorPickerHexTextInputInputImpl,
-      saturationPointerMoveEventState: saturationPointerMoveEventStateImpl,
-      mutationRecord: mutationRecordImpl,
-    })
+    const assetManagement = editorFeatureBindings.assetManagement
     const {
       onPopupModuleClimateDeviceTypeClick,
       selectAssetFolder,
@@ -1291,10 +516,8 @@ export function bootEditor(): void {
     // 引导期注册的全局副作用句柄：卸载时必须显式释放（此前两个定时器与 body 级MutationObserver 都是「一次性注册、永不解绑」，切走编辑器后仍在后台唤醒主线程）。引导体自己创建的资源统一登记到托管实例：释放逻辑只有一份（editor-resources.ts），回收清单也从「散落的 let / 数组」变成这一个句柄。
     const editorResources = createEditorResources('editor-home')
     installSettingsDialogBackdropGuard()
-    // 组件族是全量的按需 chunk：编辑器里用户随时能插入任意类型，所以这里**在引导阶段就预取全量**，不跟着某份草稿裁剪。预取与随后的取数/建 DOM 并行，正常情况下第一次 setDocument 时已就绪；万一没赶上，`PanelRenderer.setDocument` 末尾还有一次「补到新族就重渲染」的兜底。
-    ensureRegistryComponents().catch((registryError: unknown) => {
-      console.error('[editor] 组件族 chunk 预取失败', registryError)
-    })
+    // 组件族不全量阻塞启动：当前文档所需族由 `PanelRenderer.setDocument` 精确加载，其余族按空闲逐族预取（首屏更轻、失败也会在首次插入时按需补载）。
+    editorResources.track(prefetchRegistryComponentsIdle())
     const EDITOR_DESIGN_WIDTH = 1020,
       AUTO_DIAGRAM_LAYOUT_VERSION = 2,
       COMPONENT_DIALOG_DESIGN_WIDTH = 1920,
@@ -5910,6 +5133,21 @@ export function bootEditor(): void {
     dispose: disposeActiveEditor,
     getRecoverySaveAttempts: () => recoverySaveAttempts,
     setRecoverySaveAttempts,
+  }
+  } catch (error) {
+    try {
+      innerCleanup?.()
+    } catch {
+      /* 引导中途失败：清理阶段自身的异常不遮蔽原始错误 */
+    }
+    try {
+      scope.dispose()
+    } finally {
+      activeEditorController = null
+      resetEditorFacade()
+      recoverySaveAttempts = []
+    }
+    throw error
   }
 }
 

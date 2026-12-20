@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 import time
 from datetime import timedelta
+from uuid import uuid4
 
 from sqlalchemy import or_, select, update
 from sqlalchemy.exc import SQLAlchemyError
@@ -23,6 +24,22 @@ logger = logging.getLogger("src.commerce.delivery")
 MAX_AUTO_DELIVERY_ATTEMPTS = 3
 #: 强制重发的幂等窗口（秒）：同一订单在这个窗口内只有一次强制重发能通过 CAS。
 FORCE_RESEND_LOCK_SECONDS = 120
+#: 「发送中」抢占标记的过期时长（秒）：进程崩溃遗留的 claim 超时后允许下一次重试回收。
+EMAIL_CLAIM_STALE_SECONDS = 300
+
+
+def _release_email_claim(database: Database, *, order_no: str, order_id: str, token: str) -> None:
+    """失败/异常路径尽力释放抢占标记：只清除仍属于本次 token 的 claim，避免误释放别人的。"""
+    try:
+        with database.session() as session:
+            session.execute(
+                update(Order)
+                .where(Order.id == order_id, Order.license_email_claim_token == token)
+                .values(license_email_claimed_at=None, license_email_claim_token=None)
+                .execution_options(synchronize_session=False)
+            )
+    except SQLAlchemyError:
+        logger.exception("发货邮件抢占标记释放失败 order=%s（等待超时自动回收）", order_no)
 
 
 def _expires_text(license_row: License) -> str:
@@ -38,6 +55,8 @@ def notify_license_issued(database: Database, *, order_id: str, force: bool = Fa
     ``force=True`` 供「重发激活码邮件」使用：跳过已发过与重试次数闸门，但仍走同一领取标记保证并发只发一封。
     本函数不抛异常 —— 调用点在订单履约、授权签发之后，投递问题只留 license_email_error 与 incident。
     """
+    claimed_token: str | None = None
+    order_no = order_id
     try:
         with database.session() as session:
             setting = site_config.get_setting(session)
@@ -48,6 +67,7 @@ def notify_license_issued(database: Database, *, order_id: str, force: bool = Fa
             order = session.get(Order, order_id)
             if order is None:
                 return {"sent": False, "reason": "order_not_found"}
+            order_no = order.order_no
             if order.status != "fulfilled" or not order.license_id:
                 return {"sent": False, "reason": "not_fulfilled"}
             license_row = session.get(License, order.license_id)
@@ -59,14 +79,23 @@ def notify_license_issued(database: Database, *, order_id: str, force: bool = Fa
 
             already_sent = order.license_email_sent_at is not None
             attempts_used = int(order.license_email_attempts or 0)
+            now_moment = utcnow()
+            claim_token = uuid4().hex
+            stale_before = now_moment - timedelta(seconds=EMAIL_CLAIM_STALE_SECONDS)
 
-            conditions = [Order.id == order.id]
+            conditions = [
+                Order.id == order.id,
+                # 同一时刻只允许一个发送者持有 claim；崩溃遗留的过期 claim 可被下一次重试回收。
+                or_(
+                    Order.license_email_claimed_at.is_(None),
+                    Order.license_email_claimed_at <= stale_before,
+                ),
+            ]
             if not force:
                 conditions.append(Order.license_email_sent_at.is_(None))
                 conditions.append(Order.license_email_attempts < MAX_AUTO_DELIVERY_ATTEMPTS)
             else:
                 # 强制重发同样要可抢占：用短暂的「发送中」窗口做 CAS，避免并发发多封。
-                now_moment = utcnow()
                 window_start = now_moment - timedelta(seconds=FORCE_RESEND_LOCK_SECONDS)
                 conditions.append(
                     or_(
@@ -77,48 +106,77 @@ def notify_license_issued(database: Database, *, order_id: str, force: bool = Fa
             claimed = session.execute(
                 update(Order)
                 .where(*conditions)
-                .values(license_email_attempts=Order.license_email_attempts + 1)
+                .values(
+                    license_email_attempts=Order.license_email_attempts + 1,
+                    license_email_claimed_at=now_moment,
+                    license_email_claim_token=claim_token,
+                )
                 .execution_options(synchronize_session=False)
             )
             if claimed.rowcount == 0:  # pyright: ignore[reportAttributeAccessIssue]  # SQLAlchemy CursorResult.rowcount 动态属性
-                return {
-                    "sent": False,
-                    "reason": "already_sent" if already_sent else "attempts_exhausted",
-                }
+                session.refresh(order)
+                if order.license_email_claimed_at is not None and order.license_email_claimed_at > stale_before:
+                    reason = "in_flight"
+                elif already_sent:
+                    reason = "already_sent"
+                else:
+                    reason = "attempts_exhausted"
+                return {"sent": False, "reason": reason}
+            # 发送前先提交抢占：后续发信不持有 SQLite 写事务，且其它并发请求能立即看到 claim。
+            activation_code = license_row.activation_code
+            product_name = license_row.product_name or order.product_name or "HomeOS 授权"
+            expires_text = _expires_text(license_row)
+            license_action = order.license_action or "issue"
             session.commit()
+            claimed_token = claim_token
 
             result = mailer.send_license_email(
                 database.settings,
                 setting,
                 email=recipient,
-                activation_code=license_row.activation_code,
-                product_name=license_row.product_name or order.product_name or "HomeOS 授权",
-                order_no=order.order_no,
-                expires_text=_expires_text(license_row),
-                action=order.license_action or "issue",
+                activation_code=activation_code,
+                product_name=product_name,
+                order_no=order_no,
+                expires_text=expires_text,
+                action=license_action,
             )
 
+            delivered = bool(result.delivered)
+            error_text = ("" if delivered else (result.error or "未投递"))[:255]
             try:
-                order.license_email_error = ("" if result.delivered else (result.error or "未投递"))[:255]
-                if result.delivered:
-                    order.license_email_sent_at = utcnow()
-                session.commit()
+                with database.session() as result_session:
+                    values: dict[str, object] = {
+                        "license_email_error": error_text,
+                        "license_email_claimed_at": None,
+                        "license_email_claim_token": None,
+                    }
+                    if delivered:
+                        values["license_email_sent_at"] = utcnow()
+                    written = result_session.execute(
+                        update(Order)
+                        .where(Order.id == order_id, Order.license_email_claim_token == claim_token)
+                        .values(**values)
+                        .execution_options(synchronize_session=False)
+                    )
+                    if written.rowcount == 1:  # pyright: ignore[reportAttributeAccessIssue]
+                        claimed_token = None
+                    else:
+                        logger.warning("发货邮件结果落库时 claim 已不属于本次发送 order=%s", order_no)
             except SQLAlchemyError as error:
-                session.rollback()
-                incidents.note("delivery.record", order_no=order.order_no, error=error)
-                logger.exception("发货邮件结果落库失败 order=%s", order.order_no)
+                incidents.note("delivery.record", order_no=order_no, error=error)
+                logger.exception("发货邮件结果落库失败 order=%s", order_no)
 
-            if result.delivered:
+            if delivered:
                 logger.info(
                     "激活码已邮件送达 order=%s 收件人=%s 第 %d 次尝试",
-                    order.order_no,
+                    order_no,
                     recipient,
                     attempts_used + 1,
                 )
             else:
-                incidents.note("delivery", order_no=order.order_no, error=result.error or "未投递")
+                incidents.note("delivery", order_no=order_no, error=result.error or "未投递")
             return {
-                "sent": result.delivered,
+                "sent": delivered,
                 "attempts": attempts_used + 1,
                 "mode": result.mode,
                 "error": result.error,
@@ -127,6 +185,9 @@ def notify_license_issued(database: Database, *, order_id: str, force: bool = Fa
         incidents.note("delivery", order_no=order_id, error=error)
         logger.exception("发货邮件流程异常 order=%s", order_id)
         return {"sent": False, "reason": "exception", "error": str(error)[:200]}
+    finally:
+        if claimed_token is not None:
+            _release_email_claim(database, order_no=order_no, order_id=order_id, token=claimed_token)
 
 
 def sweep_undelivered(

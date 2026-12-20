@@ -27,7 +27,7 @@ from ...core.models import Order
 from ...infra import incidents
 from ...payments import normalize_provider_name
 from ...payments.base import PaymentError
-from ...payments.notification_dedup import claim_notification, is_processed_notification
+from ...payments.notification_dedup import claim_notification
 from ...payments.settlement import settle_paid_order
 from ...payments.wechat import provider as wechat_module
 
@@ -91,8 +91,7 @@ def _handle(request: Request, background: BackgroundTasks, raw: bytes) -> JSONRe
             return _fail("微信支付凭据未配置完整，无法验签", status_code=503)
 
         nonce = str(request.headers.get("wechatpay-nonce") or "").strip()
-        if nonce and is_processed_notification(session, provider="wechat", identifier=nonce):
-            return _ok()
+        # 验签通过前不信任请求头里的 nonce 做去重短路；去重占位统一放在校验之后的 claim_notification。
         notification = provider.verify_notification(settings, headers=dict(request.headers), body=body)
         if not notification.ok:
             return _fail(f"回调不可信：{notification.reason}", quiet=True)
