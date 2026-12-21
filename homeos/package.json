@@ -4,15 +4,14 @@
   "version": "0.9.9",
   "description": "HomeOS 智能家居中央控制平台 — Home Assistant 上层 UI 网关，提供 Dashboard、户型图可视化、设备触控、安防、能源管理与语音交互",
   "scripts": {
-    "prep": "bun scripts/run.mjs prep",
     "build:shared": "bun run --cwd .. build:shared",
     "dev": "bun run --cwd frontend dev",
     "dev:backend": "bun run --cwd .. dev:backend",
     "dev:frontend": "bun run --cwd frontend dev",
     "dev:runtime": "bun run --cwd frontend dev:runtime",
-    "build": "bun scripts/run.mjs build",
-    "build:frontend": "bun scripts/run.mjs build:frontend",
+    "build": "bun run build:shared && bun run --cwd frontend build",
+    "build:frontend": "bun run --cwd frontend build",
     "start:prod": "bash ../ops/deploy/run-backend.sh",
-    "typecheck": "bun scripts/run.mjs typecheck"
+    "typecheck": "bun run build:shared && bun run --cwd ../packages/shared typecheck && bun run --cwd frontend typecheck"
   }
 }

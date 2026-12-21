@@ -1,6 +1,6 @@
 /** 功能码 → 中文名映射（授权状态面板与权益清单展示用）。
  *
- * 本文件由 `node ops/scripts/sync/sync-feature-codes.mjs` 从真源
+ * 本文件由 `node ops/scripts/sync/sync-contracts.mjs` 从真源
  * `ops/contracts/feature_codes.json` 生成 —— 不要手改。
  */
 

@@ -7,12 +7,12 @@ Nest 侧对公开预认证端点用 ``@Throttle({limit, ttl})`` 声明限流；�
 两条不可退让的约束：
 
 1. **key 必须有界**：计数表不能以「路由 + 客户端 IP」为 key 无限增长 —— 每个请求换一个假 IP
-   就能无限往表里塞键。走 ``shared_python.http.rate_limit.SlidingWindowLimiter``：有 ``max_keys``
+   就能无限往表里塞键。走 ``shared_py.http.rate_limit.SlidingWindowLimiter``：有 ``max_keys``
    上限与淘汰策略。
 2. **IP 必须可信**：地址解析走 ``platform.security.client_address``（先验 TCP 对端是否可信）。
    判不出具体客户端时走**全局桶**，而不是「每请求一个新桶」—— 后者等于无限放行。
 
-依赖方向：判定与计数都在 ``shared_python``（两个后端各自内联编译一份），本模块只做
+依赖方向：判定与计数都在 ``shared_py``（两个后端各自内联编译一份），本模块只做
 「FastAPI 依赖 + 429 文案」这一层适配。
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ from typing import Any
 
 from fastapi import Depends, Request
 
-from shared_python.http.rate_limit import SlidingWindowLimiter, resolve_limiter_key
+from shared_py.http.rate_limit import SlidingWindowLimiter, resolve_limiter_key
 
 from .client_address import resolve_client_address_from_request
 from ..http.errors import BusinessException, ErrorCode

@@ -90,7 +90,7 @@ def main() -> None:
     logging.getLogger("homeos.bootstrap").info("HomeOS 后端 v%s 运行在 http://%s:%s", load_app_version(), host, port)
     if reload_enabled:
         # 开发期降噪：重载提示与 watchfiles 的逐次改动日志（必须在 uvicorn.run 之前挂）。
-        from shared_python.runtime.logging_noise import install_reload_noise_filter
+        from shared_py.runtime.logging_noise import install_reload_noise_filter
 
         install_reload_noise_filter()
         uvicorn.run(

@@ -19,7 +19,7 @@ const SKIP_DIRS = new Set(['assets', 'vendor'])
 const HANDLED_EXTENSIONS = ['.css', '.js']
 const CHECK_ONLY = process.argv.includes('--check')
 
-/** 可选 `--dir <路径>`：只处理指定目录（可重复），用于 dev 的增量重建 —— 每个 watch 组只该压自己那棵树，否则「只重建了主应用」也会顺手改写商店产物。不给时仍扫描上面三棵默认根，`bun run minify:dist-assets` 的行为不变。 */
+/** 可选 `--dir <路径>`：只处理指定目录（可重复），用于 dev 的增量重建 —— 每个 watch 组只该压自己那棵树，否则「只重建了主应用」也会顺手改写商店产物。不给时仍扫描上面三棵默认根。 */
 const EXPLICIT_DIRS = (() => {
   const dirs = []
   const argv = process.argv.slice(2)

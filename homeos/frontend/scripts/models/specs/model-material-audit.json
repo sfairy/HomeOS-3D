@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-05T02:19:22.022Z",
   "unit": "m",
-  "note": "由 scripts/models/build-material-audit.mjs 从磁盘 GLB + 运行时角色解析器合成；target 沿用上一版契约（美术意图不可推导）。",
+  "note": "由 scripts/models/tools/build-material-audit.mjs 从磁盘 GLB + 运行时角色解析器合成；target 沿用上一版契约（美术意图不可推导）。",
   "totals": {
     "models": 346,
     "materials": 1541,

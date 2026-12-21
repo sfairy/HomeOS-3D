@@ -91,7 +91,7 @@ jobs:
         run: bun run build:frontend
 
       - name: Frontend dist budget
-        run: bun run bench:baseline
+        run: bun run check:dist-budget
 
       # 两个制品总是上传：本工作流只有 workflow_call（docker.yml 发版取用）与手动 dispatch两个入口，两者都需要这份产物。
       - name: Upload app frontend dist

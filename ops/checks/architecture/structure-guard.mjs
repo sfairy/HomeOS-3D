@@ -62,7 +62,7 @@ const DEPTH_LIMITS = [
   ['homeos/backend/api', 4],
   ['homeos-store/backend/api', 4],
   ['packages/shared/src', 3],
-  ['packages/shared_python', 3],
+  ['packages/shared_py', 3],
   ['ops', 3],
 ]
 
@@ -93,8 +93,11 @@ const LEGACY_DIRS = [
   'packages/shared-py',
   'packages/shared-python',
   'packages/shared-python/src',
+  'packages/shared_python',
   'packages/shared_python/homeos_shared',
   'packages/shared_python/src',
+  'packages/shared_py/homeos_shared',
+  'packages/shared_py/src',
   'homeos/frontend/src/features',
   'homeos/frontend/src/domain',
   'homeos/frontend/src/kernel',
@@ -128,7 +131,7 @@ const NAMING_SCOPES = [
   'homeos/backend/api',
   'homeos-store/backend/api',
   'packages/shared/src',
-  'packages/shared_python',
+  'packages/shared_py',
 ]
 for (const scope of NAMING_SCOPES) {
   const scopeAbs = path.join(ROOT, scope)
@@ -252,6 +255,7 @@ const STALE_TOKENS = [
   'homeos_store_api',
   'assets-default',
   'ops/ports.mjs',
+  'shared_python',
   'shared-py/',
   'homeos/frontend/src/features',
   'homeos/frontend/src/domain/',
@@ -309,6 +313,102 @@ for (const dir of CONFIG_SCAN_DIRS) {
       if (text.includes(token)) failures.push(`[config] ${rel(entry.path)} 含废弃路径前缀：${token}`)
     }
   }
+}
+
+/* 7. 工程结构断言：包 __init__.py / 空目录 / 桶名文件（原 ledger-assertions 中仍有价值的部分） */
+
+const hasFile = (relPath) => fs.existsSync(path.join(ROOT, relPath))
+
+// modules/* 顶层目录必须有 __init__.py（避免唯一一个命名空间包）。
+{
+  const modulesDir = path.join(ROOT, 'homeos/backend/api/modules')
+  const missing = []
+  if (fs.existsSync(modulesDir)) {
+    for (const entry of fs.readdirSync(modulesDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name === '__pycache__') continue
+      if (!hasFile(`homeos/backend/api/modules/${entry.name}/__init__.py`)) missing.push(entry.name)
+    }
+  }
+  if (missing.length) failures.push(`[python] modules/* 缺少 __init__.py：${missing.join('、')}`)
+}
+
+// 商店后端每个含 .py 的包目录都必须有 __init__.py。
+{
+  const missing = []
+  const stack = ['homeos-store/backend/api']
+  while (stack.length) {
+    const rel = stack.pop()
+    let entries
+    try {
+      entries = fs.readdirSync(path.join(ROOT, rel), { withFileTypes: true })
+    } catch {
+      continue
+    }
+    const dirs = entries.filter((entry) => entry.isDirectory() && entry.name !== '__pycache__')
+    const files = entries.filter((entry) => !entry.isDirectory())
+    const hasPy = files.some((entry) => entry.name.endsWith('.py'))
+    if (hasPy && !files.some((entry) => entry.name === '__init__.py')) missing.push(rel)
+    for (const dir of dirs) stack.push(path.posix.join(rel, dir.name))
+  }
+  if (missing.length) failures.push(`[python] 商店后端包缺少 __init__.py：${missing.join('、')}`)
+}
+
+// 源码树与 ops 不得留下空目录（__pycache__ / node_modules 除外）。
+{
+  const emptyDirs = []
+  const scanRoots = [
+    'homeos/frontend/src',
+    'homeos/backend/api',
+    'homeos-store/backend/api',
+    'homeos-store/frontend/src',
+    'packages/shared/src',
+    'packages/shared_py',
+    'ops',
+  ]
+  for (const root of scanRoots) {
+    const stack = [root]
+    while (stack.length) {
+      const rel = stack.pop()
+      let entries
+      try {
+        entries = fs.readdirSync(path.join(ROOT, rel), { withFileTypes: true })
+      } catch {
+        continue
+      }
+      const dirs = entries.filter(
+        (entry) => entry.isDirectory() && entry.name !== '__pycache__' && entry.name !== 'node_modules',
+      )
+      const files = entries.filter((entry) => !entry.isDirectory())
+      if (rel !== root && dirs.length === 0 && files.length === 0) emptyDirs.push(rel)
+      for (const dir of dirs) stack.push(path.posix.join(rel, dir.name))
+    }
+  }
+  if (emptyDirs.length) failures.push(`[empty] 存在空目录：${emptyDirs.join('、')}`)
+}
+
+// 桶名文件（helpers/support/parts/...）不得新增。
+{
+  const BUCKET_RE =
+    /(^|\/)(helpers|support|parts|shared|wiring|services|utils|tools)\.(ts|py|mjs|css)$|_(support|parts|helpers)\.py$|-(support|parts|wiring|helpers)\.(ts|py)$/
+  const scanRoots = [
+    'homeos/frontend/src',
+    'homeos/backend/api',
+    'homeos-store/backend/api',
+    'homeos-store/frontend/src',
+    'packages/shared/src',
+    'homeos/frontend/scripts',
+    'homeos-store/frontend/scripts',
+    'ops',
+  ]
+  const bucketFiles = []
+  for (const root of scanRoots) {
+    for (const entry of walk(path.join(ROOT, root))) {
+      if (entry.type !== 'file') continue
+      const relative = rel(entry.path)
+      if (BUCKET_RE.test(relative)) bucketFiles.push(relative)
+    }
+  }
+  if (bucketFiles.length) failures.push(`[bucket] 禁用桶名文件：${bucketFiles.join('、')}`)
 }
 
 if (failures.length) {

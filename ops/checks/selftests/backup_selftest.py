@@ -63,7 +63,7 @@ def _backup() -> None:
         is_excluded,
         oversize_message,
     )
-    from shared_python.persistence.schema_migrate import prune_backups
+    from shared_py.persistence.schema_migrate import prune_backups
 
 
     class FakeSettings:

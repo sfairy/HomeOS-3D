@@ -1,4 +1,4 @@
-"""状态日志去重（主应用侧；真源见 ``shared_python.runtime.status_log_dedupe``）。
+"""状态日志去重（主应用侧；真源见 ``shared_py.runtime.status_log_dedupe``）。
 
 本模块只做一层薄绑定 + 钉住主应用这一侧的变量名：窗口由 ``LOG_STATUS_DEDUPE_MS`` 选择
 （毫秒，``0`` 关闭，未设置默认 30 分钟；非法值回退默认）。
@@ -14,7 +14,7 @@
 
 from __future__ import annotations
 
-from shared_python.runtime.status_log_dedupe import (
+from shared_py.runtime.status_log_dedupe import (
     DEFAULT_DEDUPE_MS,
     FOLD_NOTE,
     FOLD_REPORT_AT,
@@ -23,12 +23,12 @@ from shared_python.runtime.status_log_dedupe import (
     reset_status_dedupe,
     stabilize_status_message,
 )
-from shared_python.runtime.status_log_dedupe import (
+from shared_py.runtime.status_log_dedupe import (
     StatusLogDedupeFilter as _StatusLogDedupeFilter,
 )
-from shared_python.runtime.status_log_dedupe import dedupe_decision as _dedupe_decision
-from shared_python.runtime.status_log_dedupe import should_emit_status_log as _should_emit_status_log
-from shared_python.runtime.status_log_dedupe import suppressed_count as _suppressed_count
+from shared_py.runtime.status_log_dedupe import dedupe_decision as _dedupe_decision
+from shared_py.runtime.status_log_dedupe import should_emit_status_log as _should_emit_status_log
+from shared_py.runtime.status_log_dedupe import suppressed_count as _suppressed_count
 
 #: 主应用这一侧的去重窗口变量（商店侧是 ``STORE_LOG_STATUS_DEDUPE_MS``）
 ENV_VAR = "LOG_STATUS_DEDUPE_MS"

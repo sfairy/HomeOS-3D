@@ -31,7 +31,7 @@ if (!python) {
   process.exit(127)
 }
 
-/** 注入 PYTHONPATH：仓库根 + packages（shared_python）+ ops + 各 checks 子目录。脚本统一经本入口运行，避免每个脚本各写 sys.path.insert 造成重复样板。 */
+/** 注入 PYTHONPATH：仓库根 + packages（shared_py）+ ops + 各 checks 子目录。脚本统一经本入口运行，避免每个脚本各写 sys.path.insert 造成重复样板。 */
 function pythonPath() {
   const dirs = [
     REPO_ROOT,
@@ -52,7 +52,7 @@ const result = spawnSync(python, args, {
   env: { ...process.env, PYTHONPATH: pythonPath() },
 })
 
-// `status === null` 只有「进程压根没起来」一种情况：和「脚本自己退出 1」必须区分开，否则工具链缺失会伪装成门禁失败，排查方向完全不同（见 homeos/scripts/run.mjs 的同款处理）。
+// `status === null` 只有「进程压根没起来」一种情况：和「脚本自己退出 1」必须区分开，否则工具链缺失会伪装成门禁失败，排查方向完全不同。
 if (result.error || result.status === null) {
   const why = result.error ? `${result.error.code ?? ''} ${result.error.message}`.trim() : '被信号中断'
   console.error(`[py] 无法执行：${python} ${args.join(' ')}`)

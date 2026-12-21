@@ -4,7 +4,7 @@ import base64
 from datetime import UTC, datetime
 from typing import Any
 
-from shared_python.runtime.clock import naive_utc
+from shared_py.runtime.clock import naive_utc
 
 #: 游标里允许的最大长度（挡住把整篇正文塞进 query 的攻击面）。
 MAX_CURSOR_LENGTH = 256

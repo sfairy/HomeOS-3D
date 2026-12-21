@@ -5,7 +5,7 @@ from __future__ import annotations
 import zlib
 from collections.abc import Sequence
 
-from shared_python.http.http_headers import parse_content_length
+from shared_py.http.http_headers import parse_content_length
 
 COMPRESSIBLE_CONTENT_TYPES: tuple[str, ...] = (
     'application/javascript',

@@ -28,7 +28,7 @@ from typing import Any
 from sqlalchemy import delete, select
 from sqlalchemy.orm import load_only
 
-from shared_python.runtime.clock import naive_utc, naive_utc_now
+from shared_py.runtime.clock import naive_utc, naive_utc_now
 
 from ....platform.database.exec import run_db
 from ....platform.database.json_field import read_json_object

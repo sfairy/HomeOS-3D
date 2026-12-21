@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { collectModelVariants, listModelFiles, modelsDir, repoRoot, specsDir } from '../lib/glb-io.mjs'
 import { enumerateSlots } from '../lib/material-slots.mjs'
-import { materialAuditFile, repoRelative, resolveMaterialAuditFile } from '../lib/model-audit-paths.mjs'
+import { materialAuditFile, repoRelative } from '../lib/model-audit-paths.mjs'
 import { OPEN_SHELL_ITEM_TYPES } from '../lib/open-shell-models.mjs'
 
 const specsPath = path.join(specsDir, 'model-specs.json')
@@ -299,14 +299,13 @@ function basisFor(material) {
 }
 
 function main() {
-  const auditSource = resolveMaterialAuditFile()
-  if (!auditSource) {
+  if (!fs.existsSync(materialAuditFile)) {
     console.error(
       `缺少材质审计快照：${materialAuditFile}\n请先运行 bun run build:material-audit（从磁盘 GLB + 运行时角色解析器合成）。`,
     )
     process.exit(1)
   }
-  const audit = JSON.parse(fs.readFileSync(auditSource, 'utf8'))
+  const audit = JSON.parse(fs.readFileSync(materialAuditFile, 'utf8'))
   const specs = JSON.parse(fs.readFileSync(specsPath, 'utf8'))
   const specById = new Map(specs.models.map((spec) => [spec.id, spec]))
   const variants = collectModelVariants(listModelFiles())
@@ -427,7 +426,7 @@ function main() {
       expectedRoles: uniqueRoles,
       exceptions: [],
       source: {
-        audit: repoRelative(auditSource),
+        audit: repoRelative(materialAuditFile),
         // 时间戳取**审计快照**的时间：每次生成都用 `now()` 会让契约在内容未变时也变成 dirty，仓库里的这份契约就再也没法做「是否最新」的比对。
         generatedAt: audit.generatedAt ?? null,
         geometry: fullPath ? path.relative(repoRoot, fullPath) : litePath ? path.relative(repoRoot, litePath) : null,

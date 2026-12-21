@@ -1,4 +1,4 @@
-/** 精修件重建执行器：跑 `items/<id>.mjs` 的配方，校验尺寸后写完整件 + lite。 */
+/** 精修件重建执行器：跑 `recipes/<id>.mjs` 的配方，校验尺寸后写完整件 + lite。 */
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -66,7 +66,7 @@ async function rebuild(id) {
   const variants = collectModelVariants(listModelFiles())
   const variantMap = variants.get(id)
   if (!variantMap?.full) return { id, skipped: '没有完整件' }
-  const itemModule = await import(`./items/${id}.mjs`)
+  const itemModule = await import(`../recipes/${id}.mjs`)
   const fullPath = path.join(modelsDir, variantMap.full)
   const litePath = variantMap.lite ? path.join(modelsDir, variantMap.lite) : null
   const materials = readSourceMaterials(fullPath)
@@ -154,7 +154,7 @@ async function main() {
   const positional = args.filter((arg) => !arg.startsWith('--') && arg !== valueOf('model'))
   const only = [...(valueOf('model')?.split(',') ?? []), ...positional].map((id) => id.trim()).filter(Boolean)
   const available = fs
-    .readdirSync(path.join(hereDir, 'items'))
+    .readdirSync(path.join(hereDir, '../recipes'))
     .filter((file) => file.endsWith('.mjs'))
     .map((file) => file.replace(/\.mjs$/, ''))
   const ids = hasFlag('all') ? available : (only ?? [])

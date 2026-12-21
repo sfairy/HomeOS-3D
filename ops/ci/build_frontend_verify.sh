@@ -6,11 +6,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
 bun install --frozen-lockfile
 
-# three 运行时副本的漂移检查：副本（public/static/vendor/three/<版本>/）由`homeos/frontend/scripts/build-three-vendor.mjs` 从 node_modules/three 单向生成，但它是提交进仓库的静态资源，npm 侧升级后不会自动跟着变。
-bun run --cwd homeos/frontend sync:three:check
-
-# hls.js 运行时副本的漂移检查：public/static/vendor/hls.js/<版本>/ 由`homeos/frontend/scripts/sync-hls-vendor.mjs` 从 node_modules/hls.js 单向生成。同样放在 build 之前：npm 侧升了 hls.js 而副本/源码常量没跟上时，这里直接报出是哪个文件、哪个版本不一致；等到构建后再发现只会在浏览器里表现为「HLS 播放器加载失败」。
-bun run --cwd homeos/frontend sync:hls:check
+# 第三方运行时副本（three / hls.js）漂移检查：public/static/vendor/** 由 `homeos/frontend/scripts/sync-vendor.mjs` 从 node_modules 单向生成，但它是提交进仓库的静态资源，npm 侧升级后不会自动跟着变。放在 build 之前：副本/源码常量没跟上时直接报出是哪个文件、哪个版本不一致，避免等到浏览器里才发现加载失败。
+bun run --cwd homeos/frontend sync:vendor:check
 
 bun run build:frontend
 

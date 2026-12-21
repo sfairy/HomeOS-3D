@@ -76,15 +76,14 @@ HomeOS-3D/
 │   │   ├── vite.runtime.config.ts # 3D 运行时构建与公开入口清单
 │   │   └── public/static/         # images / models / vendor / fonts / scripts / manifests 等
 │   ├── assets/                    # 默认 UI 素材种子（镜像内置 /app/assets-seed）
-│   ├── data/                      # 源码态运行时数据（不入库；容器内 /data）
-│   └── scripts/run.mjs            # TS 侧 prep / typecheck / build 编排
+│   └── data/                      # 源码态运行时数据（不入库；容器内 /data）
 ├── homeos-store/                  # 授权商店（部署服务/镜像同名 homeos-store）
 │   ├── backend/api/               # FastAPI：bootstrap / modules / platform
 │   ├── frontend/src/              # app / core / modules（storefront/admin/setup）/ styles
 │   └── data/ keys/local/          # 源码态运行时数据 + 开发态授权密钥
 ├── packages/
 │   ├── shared/                    # @homeos/shared：src / assets/scene / scripts
-│   └── shared_python/             # 双后端共享 Python 包（构建期内联进 .so）
+│   └── shared_py/                 # 双后端共享 Python 包（构建期内联进 .so）
 ├── ops/
 │   ├── gates.mjs                  # 门禁清单（唯一来源）
 │   ├── build/ dev/ ci/            # 构建与镜像 / 本地联调 / CI 校验
@@ -193,6 +192,9 @@ bun run gate                 # static（默认）
 bun run gate:fast            # 日常快检：static 的 types + lint
 bun run check:selftests      # 业务规则自检（模块清单以 --list 为准）
 bun run check:selftests -- --module device_selftest
+bun run check:frontend-guards     # 前端静态守卫合集（runtime manifest / 边界 / 模板标签 / 监听 / scene-depth）
+bun run check:frontend-selftests  # 前端行为自检合集（-- --only <name> 单项调试）
+bun run check:contracts      # 跨端契约生成物校验；改真源后 `bun run sync:contracts` 重新生成
 bun run check:acceptance     # 实机验收探针（需先 bun run dev；服务未起时 SKIP）
 node ops/gates.mjs --tag business
 node ops/gates.mjs --step selftests
@@ -209,16 +211,9 @@ node ops/gates.mjs --list --json
 
 `check:acceptance` 在服务不可达时以退出码 3 结束，门禁记为 **SKIP** 而非 PASS。
 
-### 前端审计（按需，不进 `gates`）
+### 前端性能审计
 
-```bash
-bun run audit:frontend          # 报告 → docs/analysis/frontend-audit-<date>/
-bun run audit:frontend:check    # 只对 P0/P1 失败
-bun run audit:frontend:baseline # 保存体积 / 问题数基线
-bun run audit:frontend:diff     # 与基线逐项对比
-```
-
-只读审计脚本在 `ops/checks/frontend/`：`style-audit`、`layout-audit`、`perf-audit`、`geometry-audit`。可判定的缺陷计入失败，其余指标只记录。
+`ops/checks/frontend/perf-audit.mjs` 已纳入 `gate:static`（`check:perf-audit`），报告仍写到 `docs/analysis/frontend-audit-<date>/`。原先的 `style-audit` / `layout-audit` / `geometry-audit` 规则重叠且不可门禁化，已移除。
 
 ### 调试
 
@@ -294,12 +289,12 @@ bfcache 交接在 `core/page-cache-lifecycle.ts`：`pagehide(persisted)` / `free
 
 | 文件 | 生成方式 |
 | --- | --- |
-| `homeos/frontend/scripts/models/tools/model-material-audit.json`（**入库**） | `build:material-audit`（从磁盘 GLB + 运行时角色解析器合成；内容未变时逐字节不变） |
-| `homeos/frontend/scripts/models/tools/model-slot-contracts.json` | `build:slot-contracts`（**输入**上一行的审计快照） |
-| `homeos/frontend/scripts/models/tools/model-specs.json` | `build-model-specs.mjs --write` |
+| `homeos/frontend/scripts/models/specs/model-material-audit.json`（**入库**） | `build:material-audit`（从磁盘 GLB + 运行时角色解析器合成；内容未变时逐字节不变） |
+| `homeos/frontend/scripts/models/specs/model-slot-contracts.json` | `build:slot-contracts`（**输入**上一行的审计快照） |
+| `homeos/frontend/scripts/models/specs/model-specs.json` | `build-model-specs.mjs --write` |
 | `homeos/frontend/src/studio/authoring/materials/model-slot-roles.generated.ts` | 已提交版本保持不动 |
 
-`check:model-artifacts` 校验生成物与磁盘 GLB 一致；`check:material-coverage` 校验材质角色 / 主题槽 / 面板分组的一致性。已退役的模型资产登记在 `model-asset-folders.ts` 的 `RETIRED_MODEL_ASSET_IDS`（当前只有 `floor-lamp`）。
+`check:model-artifacts` 校验生成物与磁盘 GLB 一致；`check:frontend-selftests` 中的 `material-coverage` 用例校验材质角色 / 主题槽 / 面板分组的一致性。已退役的模型资产登记在 `model-asset-folders.ts` 的 `RETIRED_MODEL_ASSET_IDS`（当前只有 `floor-lamp`）。
 
 ### 地面分区与高差
 
@@ -356,7 +351,7 @@ bfcache 交接在 `core/page-cache-lifecycle.ts`：`pagehide(persisted)` / `free
 | 端口 | `ops/dev/ports.mjs` | dev 脚本 / compose |
 | 设置页标签与文案 | `core/registry/settings-nav.ts` | 侧栏 / 页头 / 深链 |
 | 能力码 | `ops/contracts/feature_codes.json` | 授权校验 |
-| 产物版本号 | `ops/contracts/artifact-versions.json` | 生成 `artifact-versions.ts` / `artifact_versions.py`；`check:artifact-versions` 比对生成物 |
+| 产物版本号 | `ops/contracts/artifact-versions.json` | 生成 `artifact-versions.ts` / `artifact_versions.py`；`check:contracts` 比对生成物 |
 
 改 Python 依赖必须 `python3 ops/ci/python_lock.py generate`（单包 `--upgrade-package <名>`），否则 `check:python-lock` 与镜像哈希校验都会失败。
 

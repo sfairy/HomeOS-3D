@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable, Mapping
 from datetime import UTC, datetime
 
-from shared_python.contracts.feature_codes import EMBEDDED_CATALOG, load_catalog
+from shared_py.contracts.feature_codes import EMBEDDED_CATALOG, load_catalog
 
 # 功能码字面量控制类 API（HA 代理的写操作）。
 FEATURE_API = "api"

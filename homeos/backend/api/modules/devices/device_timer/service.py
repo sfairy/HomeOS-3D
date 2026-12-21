@@ -8,7 +8,7 @@ from typing import Any
 
 from sqlalchemy import delete, select
 
-from shared_python.runtime.clock import naive_utc, naive_utc_now
+from shared_py.runtime.clock import naive_utc, naive_utc_now
 
 from ..commands.outcome import ControlOutcome, outcome_from_tool_result
 from ....platform.database.models import DeviceTimer

@@ -1208,8 +1208,7 @@
  * 没有「二者任一成立」的写法 —— 想合并只能把容器查询降级成 `@media (max-width:900px)`，
  * 而整页缩放开启时 media 量的是窗口、container 量的是画布，语义会变。
  *
- * 因此改动规则是：**改这一块必须同步改另一块**。`audit:frontend` 的
- * `style-audit` 会比对这两段，任一侧漂移即报 `twin-block-drift`。
+ * 因此改动规则是：**改这一块必须同步改另一块**，任一侧漂移都会让断点行为分叉。
  */
   @media (pointer: coarse), (hover: none) {
     /* 设置页 / Widget 常用按钮：统一触控下限，覆盖 32–36px 硬编码。
@@ -1319,8 +1318,7 @@
  * 没有「二者任一成立」的写法 —— 想合并只能把容器查询降级成 `@media (max-width:900px)`，
  * 而整页缩放开启时 media 量的是窗口、container 量的是画布，语义会变。
  *
- * 因此改动规则是：**改这一块必须同步改另一块**。`audit:frontend` 的
- * `style-audit` 会比对这两段，任一侧漂移即报 `twin-block-drift`。
+ * 因此改动规则是：**改这一块必须同步改另一块**，任一侧漂移都会让断点行为分叉。
  */
   @container hos-canvas (max-width: 900px) {
     /* 设置页 / Widget 常用按钮：统一触控下限，覆盖 32–36px 硬编码。
@@ -1426,7 +1424,7 @@
     /* 开关热区外扩：与 `@media (pointer: coarse)` 那一份保持一致。
      窄画布同样可能是手指在点（大屏分屏 / 平板竖屏窗口化）；只写一侧会让
      「窄但不是粗指针」的设备上开关只有 20~24px 高，基本点不中。
-     `style-audit` 的 twin-block-drift 会盯着这两段，任一侧漂移即报。 */
+     这两段必须保持一致，任一侧漂移都会让断点行为分叉。 */
     .toggle-btn {
       position: relative;
       overflow: visible;

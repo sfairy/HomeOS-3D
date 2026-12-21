@@ -1,13 +1,13 @@
 """客户端能力码目录（中文名 + 说明）：位于 core 叶子层，供授权判定与运营展示共用。
 
 **唯一真源是仓库根的 ``ops/contracts/feature_codes.json``**：加载与内嵌副本在
-``shared_python.contracts.feature_codes``（主应用同一份）。本模块只派生商店后台下拉 / 商品种子
+``shared_py.contracts.feature_codes``（主应用同一份）。本模块只派生商店后台下拉 / 商品种子
 需要的结构。
 """
 
 from __future__ import annotations
 
-from shared_python.contracts.feature_codes import EMBEDDED_CATALOG, load_catalog
+from shared_py.contracts.feature_codes import EMBEDDED_CATALOG, load_catalog
 
 CATALOG: dict = load_catalog()
 

@@ -1,6 +1,6 @@
-"""FastAPI 侧的真实客户端地址解析（薄包装，判据真源在 ``shared_python.contracts.client_ip``）。
+"""FastAPI 侧的真实客户端地址解析（薄包装，判据真源在 ``shared_py.contracts.client_ip``）。
 
-为什么单独一层：``shared_python`` 刻意不依赖 FastAPI（它同时被两个独立编译的后端内联），
+为什么单独一层：``shared_py`` 刻意不依赖 FastAPI（它同时被两个独立编译的后端内联），
 所以 ``Request`` → 纯函数入参的映射留在各自后端。这一层**只做映射**，不含任何判定逻辑 ——
 判定逻辑一旦在这里再写一遍，就等于又开了第二份判据。
 
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from fastapi import Request
 
-from shared_python.contracts.client_ip import ClientAddress, resolve_client_address
+from shared_py.contracts.client_ip import ClientAddress, resolve_client_address
 
 __all__ = ["ClientAddress", "client_ip_from_request", "resolve_client_address_from_request"]
 
@@ -22,7 +22,7 @@ def _trusted_proxies(request: Request) -> tuple[str, ...]:
 
 
 def resolve_client_address_from_request(request: Request) -> ClientAddress:
-    """解析本次请求的真实来源地址（口径见 ``shared_python.contracts.client_ip``）。"""
+    """解析本次请求的真实来源地址（口径见 ``shared_py.contracts.client_ip``）。"""
     peer = ""
     client = getattr(request, "client", None)
     if client is not None:

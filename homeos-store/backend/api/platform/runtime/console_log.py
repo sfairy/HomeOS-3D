@@ -3,12 +3,12 @@ from __future__ import annotations
 import logging
 import sys
 
-from shared_python.http.uvicorn_messages import (
+from shared_py.http.uvicorn_messages import (
     is_uvicorn_logger,
     localize_uvicorn_context,
     localize_uvicorn_message,
 )
-from shared_python.runtime.status_log_dedupe import StatusLogDedupeFilter
+from shared_py.runtime.status_log_dedupe import StatusLogDedupeFilter
 
 #: 控制台行格式：时间、级别、logger 名、消息
 FORMAT = "%(asctime)s %(levelname)-7s %(name)s | %(message)s"

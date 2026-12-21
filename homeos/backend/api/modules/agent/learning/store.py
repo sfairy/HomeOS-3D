@@ -20,7 +20,7 @@ from typing import Any
 
 from sqlalchemy import select, update
 
-from shared_python.runtime.clock import naive_utc_now
+from shared_py.runtime.clock import naive_utc_now
 
 from .schema import (
     ACTION_CREATE,

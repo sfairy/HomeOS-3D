@@ -409,7 +409,7 @@ from .energy_meter import resolve_business_timezone
 
 def resolve_event_log_time_granularity(window_hours: int) -> str:
     """48 小时以内按小时聚合，超过则按天聚合（与通知统计共用一份判据）。"""
-    from shared_python.persistence.timeseries_bucket import resolve_granularity
+    from shared_py.persistence.timeseries_bucket import resolve_granularity
 
     return resolve_granularity(window_hours)
 

@@ -140,14 +140,14 @@ def _security() -> None:
 
 
     def test_request_scheme() -> None:
-        """``is_request_secure`` 的信任边界（判据真源 ``shared_python.http.request_scheme``）。
+        """``is_request_secure`` 的信任边界（判据真源 ``shared_py.http.request_scheme``）。
 
         为什么这是一条安全断言：Cookie 的 ``Secure`` 属性就是从这里取的。写宽了，明文
         入口的会话 Cookie 被浏览器丢弃，表现成「登录成功，刷新又变未登录」；写严了，
         反向的就是公网入口的会话能在明文上重放。``X-Forwarded-Proto`` 是客户端可伪造的
         头，采信范围只能是配置里的可信代理。
         """
-        from shared_python.http.request_scheme import forwarded_scheme
+        from shared_py.http.request_scheme import forwarded_scheme
 
 
         def transport_request(
@@ -1610,7 +1610,7 @@ def _license_key_ids() -> None:
     from homeos.backend.api.config import _derive_key_id as homeos_derive_key_id
     from ops.build import license_keys
     from ops.build.docker import bootstrap_keys
-    from shared_python.security.license_keys import (
+    from shared_py.security.license_keys import (
         PUBLIC_KEY_MARKER,
         SIGNING_PUBLIC_KEY_FILENAME,
         TRANSPORT_PUBLIC_KEY_FILENAME,

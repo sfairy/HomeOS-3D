@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from shared_python.security.license_keys import (
+from shared_py.security.license_keys import (
     SIGNING_PUBLIC_KEY_FILENAME,
     TRANSPORT_PUBLIC_KEY_FILENAME,
     derive_key_id,

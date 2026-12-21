@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 from fastapi import Request, Response
 
-from shared_python.http.request_scheme import resolve_request_scheme
+from shared_py.http.request_scheme import resolve_request_scheme
 
 from .client_address import resolve_client_address_from_request
 from .csrf import CSRF_COOKIE, generate_csrf_token
@@ -31,7 +31,7 @@ def get_cookie_secure_mode() -> CookieSecureMode:
 def is_request_secure(request: Request) -> bool:
     """本次请求是否走在 HTTPS 上（``COOKIE_SECURE=auto`` 时 Cookie 的 ``Secure`` 判据）。
 
-    判据真源在 ``shared_python.http.request_scheme``（与商店共用）：``X-Forwarded-Proto`` 是客户端
+    判据真源在 ``shared_py.http.request_scheme``（与商店共用）：``X-Forwarded-Proto`` 是客户端
     可伪造的头，只有 TCP 对端确实是可信代理时才采信 —— 否则直连客户端发一个
     ``X-Forwarded-Proto: https`` 就能让本应 Secure 的 Cookie 变成非 Secure（或反过来让 http
     部署写 Secure 后浏览器不回传，登录直接失效）。信任判定本身复用

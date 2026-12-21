@@ -6,7 +6,7 @@
  * 1. Python（AST 精确解析，经 python_import_cycles.py）
  *    - homeos/backend/api（包名 api）：模块级运行期 SCC=0、模块子包级 SCC=0、分层违规=0；
  *    - homeos-store/backend/api（包名 api）：模块级运行期 SCC=0、模块子包级 SCC=0、分层违规=0；
- *    - packages/shared_python：模块级运行期 SCC=0；
+ *    - packages/shared_py：模块级运行期 SCC=0；
  *    - 含函数内延迟导入与 __init__.py，忽略 TYPE_CHECKING 分支。
  * 2. 前端 TS/TSX/Vue/JS（TypeScript AST，忽略注释；.vue 只解析 <script> 块）
  *    - 运行时依赖图（剥离 import type / export type / 纯 type specifier）SCC=0；

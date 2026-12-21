@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import Boolean, DateTime, String, exists, func, insert, literal, select
 
-from shared_python.security.password_policy import PASSWORD_POLICY_MESSAGE, is_password_policy_compliant
+from shared_py.security.password_policy import PASSWORD_POLICY_MESSAGE, is_password_policy_compliant
 
 from ..accounts.account_session import customer_for as _customer_for
 from ..accounts.account_session import set_session_cookies as _set_session_cookies

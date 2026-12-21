@@ -3,8 +3,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join, relative } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, relative } from 'node:path'
 
 import { walkFiles } from '../../shared/fs.mjs'
 import { REPO_ROOT } from '../../shared/repo.mjs'
@@ -12,7 +11,6 @@ import { REPO_ROOT } from '../../shared/repo.mjs'
 const require = createRequire(import.meta.url)
 const compilerSfc = require('@vue/compiler-sfc')
 
-export const HERE = dirname(fileURLToPath(import.meta.url))
 export const ROOT = REPO_ROOT
 
 /** 两套前端 + 共享样式的扫描根（相对仓库根）。 */
@@ -45,18 +43,6 @@ export const STYLE_COPY_SOURCE_FILES = new Set([
 
 export function isStaticStyleSource(rel) {
   return STYLE_COPY_SOURCE_FILES.has(rel) || STYLE_SOURCE_ROOTS.some((sourceRoot) => rel.startsWith(`${sourceRoot}/`))
-}
-
-/** 3D 舞台/运行时是独立视觉系统：视觉类规则整体豁免，只在语法层检查。 */
-export const VISUAL_EXEMPT_PATTERNS = [
-  /\/studio\/runtime\//,
-  /\/styles\/runtime\//,
-  /\/studio\/chrome\//,
-  /\/studio\/authoring\//,
-]
-
-export function isVisualExempt(file) {
-  return VISUAL_EXEMPT_PATTERNS.some((pattern) => pattern.test(file))
 }
 
 /**
@@ -361,47 +347,6 @@ export function scanTags(text, lineBase = 1) {
     i = j + 1
   }
   return tags
-}
-
-/** 取属性值：`name="v"` / `:name="v"` / `v-bind:name="v"` / 裸 `name`。 */
-export function attrValue(attrs, name) {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const quoted = new RegExp(`(?:^|\\s)(?::|v-bind:)?${escaped}\\s*=\\s*"([^"]*)"`).exec(attrs)
-  if (quoted) return { present: true, value: quoted[1] }
-  const single = new RegExp(`(?:^|\\s)(?::|v-bind:)?${escaped}\\s*=\\s*'([^']*)'`).exec(attrs)
-  if (single) return { present: true, value: single[1] }
-  const bare = new RegExp(`(?:^|\\s)(?::|v-bind:)?${escaped}(?=\\s|$)`).exec(attrs)
-  if (bare) return { present: true, value: '' }
-  return { present: false, value: '' }
-}
-
-export function hasAttr(attrs, name) {
-  return attrValue(attrs, name).present
-}
-
-/** `index` 位置处是否仍处于未闭合的 `<label>` 内部。表单控件被 label 包裹即隐含关联，可豁免「缺可访问名」判定。 */
-export function insideLabel(text, index) {
-  const before = text.slice(0, index)
-  const opens = (before.match(/<label\b/gi) ?? []).length
-  const closes = (before.match(/<\/label\s*>/gi) ?? []).length
-  return opens > closes
-}
-
-/** 把 `var(--x)` 调用全部取出来，并标记是否带 fallback。 */
-export function collectVarUsages(css) {
-  const usages = []
-  const pattern = /var\(\s*(--[\w-]+)\s*(,)?/g
-  for (const match of css.matchAll(pattern)) {
-    usages.push({ name: match[1], hasFallback: Boolean(match[2]) })
-  }
-  return usages
-}
-
-/** 把 `--x: value` 的定义全部取出来。 */
-export function collectVarDefinitions(css) {
-  const names = new Set()
-  for (const match of css.matchAll(/(--[\w-]+)\s*:/g)) names.add(match[1])
-  return names
 }
 
 /** 剥掉 CSS 注释。注释里会写「`--x: var(--hos-y)` 已经被冻结成旧值」这类**散文**，直接对原文跑正则会把它们当成真实用法，凭空造出「未定义变量」的误报。 */

@@ -10,7 +10,7 @@ sha256 当成信任锚（``/v2/keys`` 原样下发）—— 服务端签发租�
 因此：同目录临时文件 + ``fsync`` + ``os.replace``；落盘前自校验可解析；读取时再校验
 私钥与公钥**确实成对**，不成对就从私钥重建公钥。
 
-原子写与指纹 / keyId 的口径真源在 ``packages/shared_python/security/license_keys.py``；
+原子写与指纹 / keyId 的口径真源在 ``packages/shared_py/security/license_keys.py``；
 本模块只负责需要 ``cryptography`` 的密钥生成与加载。
 """
 
@@ -24,7 +24,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
 
-from shared_python.security.license_keys import derive_key_id, public_key_sha256, write_key_atomically
+from shared_py.security.license_keys import derive_key_id, public_key_sha256, write_key_atomically
 
 logger = logging.getLogger("homeos.store.licensing.keys")
 

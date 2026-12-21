@@ -5,7 +5,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from shared_python.security.password_policy import (
+from shared_py.security.password_policy import (
     PASSWORD_MAX_LENGTH,
     PASSWORD_MIN_LENGTH,
     PASSWORD_POLICY_MESSAGE,
@@ -18,7 +18,7 @@ EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 def _check_password_policy(value: str) -> str:
     """请求解析期就挡下弱口令（早于任何「消费验证码」的副作用）。
 
-    长度上下界与判据都来自 ``shared_python.security.password_policy``：这里若再抄一份字面量,
+    长度上下界与判据都来自 ``shared_py.security.password_policy``：这里若再抄一份字面量,
     共享实现一改就会变成「Field 放行、校验器拒绝」的自相矛盾。"""
     if not is_password_policy_compliant(value):
         raise ValueError(PASSWORD_POLICY_MESSAGE)

@@ -5,7 +5,7 @@ import logging
 import sqlite3
 from typing import Any
 
-from shared_python.persistence.schema_migrate import Migration, MigrationContext, noop_migration
+from shared_py.persistence.schema_migrate import Migration, MigrationContext, noop_migration
 
 LOGGER = logging.getLogger("homeos.platform.core.migrations")
 

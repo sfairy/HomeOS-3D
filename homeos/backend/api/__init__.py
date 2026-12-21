@@ -7,7 +7,7 @@
 - ``api.run``            uvicorn 启动入口
 
 与商店共用的叶子模块（``logging_noise`` / ``file_lock`` / ``schema_core`` / ``client_ip`` /
-``rate_limit`` / ``license_transport``）**不在本包内**：它们在 ``packages/shared_python``，
+``rate_limit`` / ``license_transport``）**不在本包内**：它们在 ``packages/shared_py``，
 由本包导入时挂好 ``sys.path``（见下）。
 
 版本号：构建期烘进 ``api/_version.py``（见根 Dockerfile，且该文件在 ``.gitignore`` 中）；
@@ -20,12 +20,12 @@ import sys
 from pathlib import Path
 
 
-def _register_shared_python_root() -> Path | None:
-    """源码态把 ``packages`` 挂上 ``sys.path``，让 ``import shared_python`` 可用。
+def _register_shared_py_root() -> Path | None:
+    """源码态把 ``packages`` 挂上 ``sys.path``，让 ``import shared_py`` 可用。
 
-    镜像态**不做也不该做**：构建阶段已把 ``shared_python`` 内联进 ``/app``（见 Dockerfile 的
-    ``COPY packages/shared_python ./shared_python``），而 ``PYTHONPATH=/app`` 已经让它
-    可解析。判据是「上溯祖先目录里有没有 ``packages/shared_python/__init__.py``」——
+    镜像态**不做也不该做**：构建阶段已把 ``shared_py`` 内联进 ``/app``（见 Dockerfile 的
+    ``COPY packages/shared_py ./shared_py``），而 ``PYTHONPATH=/app`` 已经让它
+    可解析。判据是「上溯祖先目录里有没有 ``packages/shared_py/__init__.py``」——
     镜像里 ``__file__`` 是 ``/app/api/__init__*.so``，一路查到 ``/`` 都落空，自然无害跳过。
 
     为什么放在包入口而不是各启动脚本里：多个工具脚本各自往 ``sys.path`` 插后端目录
@@ -34,15 +34,15 @@ def _register_shared_python_root() -> Path | None:
     """
     for parent in Path(__file__).resolve().parents:
         packages = parent / "packages"
-        if (packages / "shared_python" / "__init__.py").is_file():
+        if (packages / "shared_py" / "__init__.py").is_file():
             if str(packages) not in sys.path:
                 sys.path.append(str(packages))
             return packages
     return None
 
 
-# 必须在任何 ``from .xxx import …`` 之前执行：下面这些子模块里会 ``import shared_python``。
-_register_shared_python_root()
+# 必须在任何 ``from .xxx import …`` 之前执行：下面这些子模块里会 ``import shared_py``。
+_register_shared_py_root()
 
 from .platform.config.env import load_env_files
 from .platform.runtime.log import configure_app_logging

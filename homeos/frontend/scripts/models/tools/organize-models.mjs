@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const hereDir = path.dirname(fileURLToPath(import.meta.url))
 /** `homeos/frontend`：脚本位于 `<frontend>/scripts/models/`。 */
-const frontendDir = path.resolve(hereDir, '../..')
+const frontendDir = path.resolve(hereDir, '../../..')
 const repoRoot = path.resolve(frontendDir, '../..')
 const modelsDir = path.join(frontendDir, 'public/static/models/library')
 
@@ -27,7 +27,7 @@ const {
 } = await loadModule('src/studio/authoring/loaders/external-models/model-asset-folders.ts')
 const { ALL_ITEM_MODELS } = await loadModule('src/studio/authoring/loaders/external-models/all-item-models.ts')
 const { EXTERNAL_ITEM_MODELS } = await loadModule(
-  'src/studio/authoring/loaders/external-models/external-models-shared.ts',
+  'src/studio/authoring/loaders/external-models/model-geometry-fixes.ts',
 )
 const { COLLECTION_MODELS } = await loadModule('src/studio/authoring/loaders/external-models/collection-models.ts')
 

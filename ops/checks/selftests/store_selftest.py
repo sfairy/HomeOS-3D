@@ -1388,7 +1388,7 @@ def _store_payments() -> None:
 
 
 def _store_request_scheme() -> None:
-    """商店「本次请求是否走 HTTPS」判据自检（真源 ``shared_python.http.request_scheme``）。
+    """商店「本次请求是否走 HTTPS」判据自检（真源 ``shared_py.http.request_scheme``）。
 
     Cookie 的 ``Secure`` 属性、HSTS、同源判定都从这一个判据取，且它直接决定两条入口
     （公网 https + 局域网明文直连）能不能同时登录：写宽了明文那条的会话 Cookie 被浏览器

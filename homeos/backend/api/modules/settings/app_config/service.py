@@ -13,7 +13,7 @@ import threading
 from datetime import UTC, datetime
 from typing import Any
 
-from shared_python.runtime.clock import naive_utc
+from shared_py.runtime.clock import naive_utc
 
 from .constants import (
     APP_CONFIG_SCHEMA_VERSION,

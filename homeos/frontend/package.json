@@ -18,10 +18,8 @@
     "lint:ci": "bun run --cwd ../.. lint && node ../../ops/shared/check-css-syntax.mjs",
     "check:css": "node ../../ops/shared/check-css-syntax.mjs src public/static",
     "typecheck": "tsc --runExternalCode -p tsconfig.json --noEmit",
-    "sync:three": "node scripts/build-three-vendor.mjs",
-    "sync:three:check": "node scripts/build-three-vendor.mjs --check",
-    "sync:hls": "node scripts/sync-hls-vendor.mjs",
-    "sync:hls:check": "node scripts/sync-hls-vendor.mjs --check"
+    "sync:vendor": "node scripts/sync-vendor.mjs",
+    "sync:vendor:check": "node scripts/sync-vendor.mjs --check"
   },
   "dependencies": {
     "@homeos/shared": "workspace:*",

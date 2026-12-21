@@ -17,7 +17,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from shared_python.http.http_cache import etag_matches
+from shared_py.http.http_cache import etag_matches
 
 from .resource_version import (
     StoreResourceVersion,

@@ -21,7 +21,6 @@
     "homeos/frontend/vite.runtime.config.ts",
     "homeos/frontend/vite-studio.ts",
     "homeos/frontend/vite-plugin-dev-server.ts",
-    "homeos/frontend/vite-file-lock.ts",
     "homeos-store/frontend/vite.config.ts"
   ]
 }

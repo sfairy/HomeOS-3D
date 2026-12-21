@@ -1,4 +1,4 @@
-"""HTTP 访问日志降噪（主应用侧；真源见 ``shared_python.http.http_access_log``）。
+"""HTTP 访问日志降噪（主应用侧；真源见 ``shared_py.http.http_access_log``）。
 
 本模块只做一层薄转发 + 钉住主应用这一侧的变量名与说明日志的挂载点：
 
@@ -22,7 +22,7 @@ WebSocket 握手行（``uvicorn.error`` 上的 ``<来源> - "WebSocket <路径>"
 
 from __future__ import annotations
 
-from shared_python.http.http_access_log import (
+from shared_py.http.http_access_log import (
     MODE_ALL,
     MODE_ERRORS,
     MODE_OFF,
@@ -30,13 +30,13 @@ from shared_python.http.http_access_log import (
     WebSocketHandshakeLogFilter,
     mode_label,
 )
-from shared_python.http.http_access_log import (
+from shared_py.http.http_access_log import (
     install_http_access_log_filter as _install_http_access_log_filter,
 )
-from shared_python.http.http_access_log import (
+from shared_py.http.http_access_log import (
     install_websocket_handshake_log_filter as _install_websocket_handshake_log_filter,
 )
-from shared_python.http.http_access_log import (
+from shared_py.http.http_access_log import (
     resolve_http_access_mode as _resolve_http_access_mode,
 )
 

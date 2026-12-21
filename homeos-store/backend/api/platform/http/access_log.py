@@ -1,7 +1,7 @@
 """访问日志降噪（商店侧）。
 
 两层过滤器：
-1. HttpAccessLogFilter（shared_python.http.http_access_log）：丢掉 2xx/3xx 只留 4xx/5xx，同一来源重复请求折叠。详略由 STORE_LOG_HTTP_ACCESS 选择（errors 默认 / off 全静默 / all 不过滤）。与主应用 LOG_HTTP_ACCESS 共用同一份实现。
+1. HttpAccessLogFilter（shared_py.http.http_access_log）：丢掉 2xx/3xx 只留 4xx/5xx，同一来源重复请求折叠。详略由 STORE_LOG_HTTP_ACCESS 选择（errors 默认 / off 全静默 / all 不过滤）。与主应用 LOG_HTTP_ACCESS 共用同一份实现。
 2. AccessLogNoiseFilter：丢掉已知无信息量的路径（/sm/ 浏览器 source map 等）。
 
 另有 WebSocketHandshakeLogFilter（同真源）挂在 uvicorn.error 上，按来源 IP + 路径 + 结果折叠。
@@ -12,11 +12,11 @@ from __future__ import annotations
 import logging
 import re
 
-from shared_python.http.http_access_log import MODE_OFF, HttpAccessLogFilter
-from shared_python.http.http_access_log import (
+from shared_py.http.http_access_log import MODE_OFF, HttpAccessLogFilter
+from shared_py.http.http_access_log import (
     install_http_access_log_filter as _install_http_access_log_filter,
 )
-from shared_python.http.http_access_log import (
+from shared_py.http.http_access_log import (
     install_websocket_handshake_log_filter as _install_websocket_handshake_log_filter,
 )
 

@@ -53,7 +53,7 @@
   // 两个后端源码包目录都叫 api（分别在 homeos/backend 与 homeos-store/backend 下）：
   // 商店自检以裸包名 api.* 导入，主后端自检以 homeos.backend.api.* 经仓库根解析。
   //
-  // `packages/shared_python`（导入根为 `packages`）同理：两个后端导入的 shared_python 由包入口
+  // `packages/shared_py`（导入根为 `packages`）同理：两个后端导入的 shared_py 由包入口
   // __init__.py 在运行期挂上 sys.path（镜像态则靠 PYTHONPATH=/app 里那份内联产物），静态分析同样
   // 看不到，故逐个执行环境点名。它不属于任何一方，所以每个环境都要挂，不存在「两边同名撞车」的问题。
   // 环境是**从头到尾按顺序**比的：每个文件只归属一条 —— `root` 包含该文件的**第一条**

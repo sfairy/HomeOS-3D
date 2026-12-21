@@ -1,7 +1,7 @@
 """容器启动期的授权公钥同步：把授权商店写出的公钥镜像到主应用读取的 keys/。
 
 公钥必须现算 sha256 注入环境变量（商店首次启动随机生成密钥对）。
-指纹 / keyId / PEM 完整性 / 原子写的真源在 ``shared_python.security.license_keys``。
+指纹 / keyId / PEM 完整性 / 原子写的真源在 ``shared_py.security.license_keys``。
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ _SHARED_PY = _ROOT / "packages"
 if _SHARED_PY.is_dir() and str(_SHARED_PY) not in sys.path:
     sys.path.insert(0, str(_SHARED_PY))
 
-from shared_python.security.license_keys import (
+from shared_py.security.license_keys import (
     SIGNING_PUBLIC_KEY_FILENAME,
     TRANSPORT_PUBLIC_KEY_FILENAME,
     derive_key_id,

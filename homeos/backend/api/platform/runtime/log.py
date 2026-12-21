@@ -18,7 +18,7 @@ import sys
 from datetime import datetime
 from typing import Any
 
-from shared_python.http.uvicorn_messages import (
+from shared_py.http.uvicorn_messages import (
     is_uvicorn_logger,
     localize_uvicorn_context,
     localize_uvicorn_message,
@@ -203,7 +203,7 @@ _CONTEXT_ZH: dict[str, str] = {
     "homeos.interaction3d": "3D交互",
 }
 
-# uvicorn 文案与上下文名的真源在共享包（商店侧启动日志用同一份规则，避免一边中文一边英文）见 ``shared_python/uvicorn_messages.py``：那边只放翻译规则，装配（handler / 颜色 / 进程身份）在这里。
+# uvicorn 文案与上下文名的真源在共享包（商店侧启动日志用同一份规则，避免一边中文一边英文）见 ``shared_py/uvicorn_messages.py``：那边只放翻译规则，装配（handler / 颜色 / 进程身份）在这里。
 
 
 def localize_logger_context(name: str) -> str:

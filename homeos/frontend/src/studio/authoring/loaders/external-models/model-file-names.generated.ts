@@ -1,4 +1,14 @@
-/** 模型 GLB 的**中文文件名主干**：模型 id → 磁盘文件名（不含 `-lite` 与扩展名）。 */
+/**
+ * 模型 GLB 的**中文文件名主干**：模型 id → 磁盘文件名（不含 `-lite` 与扩展名）。
+ *
+ * **生成文件，请勿手工编辑** —— 由 `homeos/frontend/scripts/models/tools/build-model-name-index.mjs`
+ * 从模型库卡片（`src/studio/entries/StudioView.vue` 的 `data-library-name`）、
+ * `scripts/models/specs/model-name-overrides.json` 与
+ * `scripts/models/specs/model-file-name-overrides.json` 生成。
+ *
+ * 代码里始终用英文 id：`modelAssetFileStem()` 负责把 id 翻成文件名，
+ * `modelAssetIdForStem()` 负责反向解析。
+ */
 export const MODEL_FILE_STEMS: Readonly<Record<string, string>> = Object.freeze({
   'bicycle-rack': '自行车＋停放架',
   coffeetable: '组合茶几',

@@ -31,7 +31,7 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from shared_python.persistence.schema_migrate import Migration, MigrationContext, noop_migration
+from shared_py.persistence.schema_migrate import Migration, MigrationContext, noop_migration
 
 #: 1 号基线：空操作。表结构由 ORM 模型负责（见模块说明）。
 BASELINE_VERSION = 1

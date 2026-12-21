@@ -27,7 +27,7 @@ dispatch**的发版工作流）里跑。绝对导入写进去之后，push 阶�
     COPY ops/build/container_entrypoint.py ./ops/
     COPY ops/build/license_keys.py ./ops/
     COPY ops/build/docker ./ops/build/docker
-    COPY packages/shared_python ./shared_python
+    COPY packages/shared_py ./shared_py
 
 **改 Dockerfile 的 COPY 就要同步改下面的清单**（多一条少一条都会让门禁与构建错位）。
 
@@ -54,7 +54,7 @@ IMAGE_SOURCE_ROOTS = (
     'ops/build/container_entrypoint.py',
     'ops/build/license_keys.py',
     'ops/build/docker',
-    'packages/shared_python',
+    'packages/shared_py',
 )
 
 

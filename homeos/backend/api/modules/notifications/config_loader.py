@@ -13,7 +13,7 @@ from typing import Any
 from sqlalchemy import and_, or_
 from sqlalchemy.sql.elements import ColumnElement
 
-from shared_python.persistence.timeseries_bucket import (
+from shared_py.persistence.timeseries_bucket import (
     build_time_series,
     floor_local,
     format_local_label,

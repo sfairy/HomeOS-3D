@@ -111,7 +111,7 @@ def _baseline(target: AppTarget) -> tuple[int, str, str]:
 
 
 def _db_schema(connection: sqlite3.Connection) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
-    from shared_python.persistence.sqlite_schema import table_columns, table_indexes
+    from shared_py.persistence.sqlite_schema import table_columns, table_indexes
 
     return table_columns(connection), table_indexes(connection)
 

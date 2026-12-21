@@ -22,7 +22,7 @@ from typing import Any
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from shared_python.http.http_headers import parse_content_length
+from shared_py.http.http_headers import parse_content_length
 
 from ..http.errors import ErrorCode, api_error
 

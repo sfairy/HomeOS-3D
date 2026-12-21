@@ -8,7 +8,7 @@ from typing import Any, cast
 
 from fastapi import FastAPI
 
-from shared_python.persistence.schema_core import mark_clean_shutdown
+from shared_py.persistence.schema_core import mark_clean_shutdown
 
 from . import studio3d_plane
 from ..modules.energy.backfill import EnergyBackfillService

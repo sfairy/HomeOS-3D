@@ -19,7 +19,7 @@ import {
   shadingOf,
   specOverrides,
   topologyClassOf,
-} from './spec-overrides.mjs'
+} from '../specs/spec-overrides.mjs'
 
 const specsFile = path.join(specsDir, 'model-specs.json')
 const exceptionsFile = path.join(specsDir, 'spec-exceptions.json')
@@ -62,7 +62,7 @@ function indexByAssetId(allItemModels) {
   return byAsset
 }
 
-/** 已审过的几何例外（尺寸保留原生比例 / 拓扑开口），由 `build-spec-exceptions.mjs` 生成。 */
+/** 已审定的几何例外（尺寸保留原生比例 / 拓扑开口），来自 `specs/spec-exceptions.json` 台账。 */
 function loadDeclaredExceptions() {
   if (!fs.existsSync(exceptionsFile)) return {}
   return JSON.parse(fs.readFileSync(exceptionsFile, 'utf8')).models ?? {}

@@ -14,7 +14,7 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
-from shared_python.runtime.clock import naive_utc_now
+from shared_py.runtime.clock import naive_utc_now
 
 from ...platform.runtime.numbers import iso_seconds_or_none
 from ...platform.runtime.text import clean_text

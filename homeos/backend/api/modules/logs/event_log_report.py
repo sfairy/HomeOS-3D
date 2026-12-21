@@ -14,8 +14,8 @@ from typing import TYPE_CHECKING, Any, TypedDict
 
 from sqlalchemy import func, or_, select
 
-from shared_python.persistence.timeseries_bucket import build_time_series
-from shared_python.runtime.clock import naive_utc
+from shared_py.persistence.timeseries_bucket import build_time_series
+from shared_py.runtime.clock import naive_utc
 
 logger = logging.getLogger("homeos.event_log")
 
@@ -162,7 +162,7 @@ def _bucket_frame_ms(reference: datetime) -> int:
 
 
 def _build_time_series(rows: list[tuple[str, int]], window_hours: int, now: datetime) -> list[dict[str, Any]]:
-    """把 SQL 的墙钟桶键聚合成补零序列（分桶与刻度口径在 ``shared_python``）。"""
+    """把 SQL 的墙钟桶键聚合成补零序列（分桶与刻度口径在 ``shared_py``）。"""
     return build_time_series(rows, window_hours, _bucket_frame_ms(now))
 
 

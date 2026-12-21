@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-from shared_python.security.license_transport import (
+from shared_py.security.license_transport import (
     AES_GCM_IV_LENGTH,
     PROTOCOL,
     REQUEST_DIRECTION,
@@ -46,7 +46,7 @@ class LicenseTransportCipher:
     跨请求复用必然解不开）。
 
     协议参数（``PROTOCOL`` / HKDF info / AAD / base64url / 规范化 JSON）来自共享真源
-    ``shared_python.security.license_transport``，与商店侧服务端实现是同一份代码 —— 不再依赖
+    ``shared_py.security.license_transport``，与商店侧服务端实现是同一份代码 —— 不再依赖
     "两处字面量记得同步"（那种漂移只会表现为对手端突然解不开）。
     """
     PROTOCOL = PROTOCOL

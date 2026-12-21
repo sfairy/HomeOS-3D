@@ -10,7 +10,7 @@ from typing import Any
 
 from sqlalchemy import and_, delete, or_, select
 
-from shared_python.runtime.clock import naive_utc_now
+from shared_py.runtime.clock import naive_utc_now
 
 from ....platform.database.models import AgentSessionRow
 from ....platform.runtime.clock import now_ms as _now_ms

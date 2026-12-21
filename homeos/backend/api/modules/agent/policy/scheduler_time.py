@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from shared_python.runtime.clock import naive_utc, naive_utc_now
+from shared_py.runtime.clock import naive_utc, naive_utc_now
 
 logger = logging.getLogger("homeos.agent.scheduler")
 

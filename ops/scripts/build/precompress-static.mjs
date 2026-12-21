@@ -264,7 +264,7 @@ if (options.check) {
       console.error(`  ${item.reason}，sidecar 应删除：${displayPath(item.sidecar)}`)
     }
     if (orphanSidecars.length > 20) console.error(`  …… 另有 ${orphanSidecars.length - 20} 个孤儿 sidecar`)
-    console.error('先跑 bun run build:frontend（或 bun run precompress:static）重新生成 sidecar。')
+    console.error('先跑 bun run build:frontend（或 node ops/scripts/build/precompress-static.mjs）重新生成 sidecar。')
     process.exit(1)
   }
   console.log(`预压缩检查通过：${files.length} 个可压缩文件均有最新 .br / .gz。`)

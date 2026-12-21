@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 import socketio
 
-from shared_python.runtime.clock import naive_utc_now
+from shared_py.runtime.clock import naive_utc_now
 
 from .ws_payloads import (
     DomainBroadcastEvent,

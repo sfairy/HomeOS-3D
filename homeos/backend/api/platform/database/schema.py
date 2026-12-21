@@ -14,14 +14,14 @@ import logging
 
 from sqlalchemy.schema import MetaData
 
-from shared_python.persistence.schema_core import (
+from shared_py.persistence.schema_core import (
     IntegrityReport,
     SchemaError,
     ensure_schema,
     missing_schema_objects,
     validate_database,
 )
-from shared_python.persistence.schema_migrate import run_migrations
+from shared_py.persistence.schema_migrate import run_migrations
 
 from .migrations import MIGRATIONS
 from ...config import Settings

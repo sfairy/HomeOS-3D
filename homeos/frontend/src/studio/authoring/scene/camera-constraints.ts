@@ -42,7 +42,7 @@ interface OrthoFrustumBounds {
   bottom: number
 }
 
-/** `frameSize`（短边）→ 正交视锥上下左右。抽成纯函数：`applyOrthoFrame` 只负责写回相机，取景几何在门禁里可以单独断言（`ops/checks/frontend/camera-frame-roundtrip.mjs`）—— 这套换算是「正交看起来对不对」的唯一真源，复制一份到测试里就失去意义了。 */
+/** `frameSize`（短边）→ 正交视锥上下左右。抽成纯函数：`applyOrthoFrame` 只负责写回相机，取景几何在门禁里可以单独断言（`ops/checks/frontend/selftests/camera-frame-roundtrip.mjs`）—— 这套换算是「正交看起来对不对」的唯一真源，复制一份到测试里就失去意义了。 */
 export function orthoFrustumBounds(frameSize: unknown, aspectRatio: unknown): OrthoFrustumBounds {
   const halfHeight = clampFrameSize(frameSize) / 2
   const aspect = Math.max(Number(aspectRatio) || 1, 0.1)

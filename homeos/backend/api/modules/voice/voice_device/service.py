@@ -24,7 +24,7 @@ from typing import Any
 
 from sqlalchemy import delete, select, update
 
-from shared_python.runtime.clock import naive_utc_now
+from shared_py.runtime.clock import naive_utc_now
 
 from ....platform.database.models import User, VoiceDeviceGrant
 

@@ -1,5 +1,5 @@
 {
-  "note": "模型 id → 磁盘文件名主干（中文）。生成文件，请勿手工编辑；由 scripts/models/build-model-name-index.mjs 产出，供 Python / 非 TS 工具使用。",
+  "note": "模型 id → 磁盘文件名主干（中文）。生成文件，请勿手工编辑；由 scripts/models/tools/build-model-name-index.mjs 产出，供 Python / 非 TS 工具使用。",
   "stems": {
     "bicycle-rack": "自行车＋停放架",
     "coffeetable": "组合茶几",
@@ -103,6 +103,7 @@
     "pet-bed-bowls": "宠物窝＋食盆",
     "pet-feeder": "自动喂食器",
     "pet-fountain": "宠物饮水机",
+    "pet-fountain-pad": "宠物饮水机托垫",
     "pet-pen": "宠物围栏",
     "pet-steps": "宠物台阶",
     "pet-stroller": "宠物推车",
@@ -209,6 +210,7 @@
     "washer": "洗衣机",
     "floor-washer": "洗地机",
     "robotvacuum": "扫地机器人",
+    "robotvacuum-slim": "超薄扫地机器人",
     "3d-printer": "3D打印机",
     "desktop": "台式电脑",
     "drawing-tablet": "绘图板",
@@ -225,6 +227,7 @@
     "air-outlet": "空调出风口",
     "airpurifier": "空气净化器",
     "aroma-diffuser": "香氛机",
+    "camera": "摄像头",
     "ceiling-fan": "吊扇",
     "dehumidifier": "除湿机",
     "electric-valve": "电动阀门",

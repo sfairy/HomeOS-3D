@@ -2,7 +2,7 @@
  * embed 规则生成物 —— 不要手改。
  *
  * 真源：ops/contracts/embed-rules.json
- * 生成：node ops/scripts/sync/sync-embed-rules.mjs（--check 用于门禁）
+ * 生成：node ops/scripts/sync/sync-contracts.mjs（--check 用于门禁）
  */
 
 export const HOMEOS_FRONTEND_RESOURCE_PREFIXES = [

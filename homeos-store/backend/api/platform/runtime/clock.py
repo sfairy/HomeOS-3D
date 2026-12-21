@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from shared_python.runtime.clock import naive_utc, naive_utc_now
+from shared_py.runtime.clock import naive_utc, naive_utc_now
 
 __all__ = ["iso", "iso_micro", "iso_z", "naive_utc", "utcnow"]
 

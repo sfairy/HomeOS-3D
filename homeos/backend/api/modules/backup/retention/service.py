@@ -22,7 +22,7 @@ from typing import Any
 
 from sqlalchemy import delete, literal_column, select, text
 
-from shared_python.runtime.clock import naive_utc_now
+from shared_py.runtime.clock import naive_utc_now
 
 from ...logs.event_stats_rollup import backfill_missing_bucket_utc, prune_before
 from ....platform.database.log_database import LOG_TABLE_NAMES

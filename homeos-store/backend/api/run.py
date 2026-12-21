@@ -10,7 +10,7 @@ import os
 
 import uvicorn
 
-from shared_python.runtime.logging_noise import install_reload_noise_filter
+from shared_py.runtime.logging_noise import install_reload_noise_filter
 
 from .config import STORE_ROOT, load_settings
 from .main import create_app

@@ -7,7 +7,7 @@ import logging
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import func, or_, select
 
-from shared_python.security.password_policy import PASSWORD_POLICY_MESSAGE, is_password_policy_compliant
+from shared_py.security.password_policy import PASSWORD_POLICY_MESSAGE, is_password_policy_compliant
 
 from ...bootstrap.deps import AdminAccount, DbSession
 from ...platform.contracts.schemas import (

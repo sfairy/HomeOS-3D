@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import { relative, resolve, sep } from 'path'
 import { fileURLToPath } from 'url'
 import devServerPlugin from './vite-plugin-dev-server.ts'
-import { ensureLockParent, pidAlive, withFileLock } from './vite-file-lock.ts'
+import { ensureLockParent, pidAlive, withFileLock } from '../../ops/shared/file-lock.mjs'
 import {
   SPA_ENTRY,
   assertSpaShellPresent,

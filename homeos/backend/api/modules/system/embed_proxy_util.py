@@ -21,7 +21,7 @@ import time
 from typing import Any
 from urllib.parse import quote, unquote, urlsplit
 
-from shared_python.contracts.embed import (
+from shared_py.contracts.embed import (
     EMBED_PROXY_SKIP_REQUEST_HEADERS,
     EMBED_PROXY_STRIP_RESPONSE_HEADERS,
     EMBED_STATIC_ASSET_EXT,

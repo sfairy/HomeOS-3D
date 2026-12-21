@@ -1,4 +1,4 @@
-"""口令哈希（商店侧薄绑定：实现统一在 ``shared_python.security.passwords``）。
+"""口令哈希（商店侧薄绑定：实现统一在 ``shared_py.security.passwords``）。
 
 历史版本使用 PBKDF2-HMAC-SHA256；现已统一为共享 argon2id 契约，存量 pbkdf2 哈希仍可
 登录校验并在下次成功登录时就地 rehash。口令策略符号继续转发自共享模块。
@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from shared_python.security.passwords import (
+from shared_py.security.passwords import (
     EXTERNAL_PASSWORD_SENTINEL,
     PASSWORD_MAX_LENGTH,
     PASSWORD_MIN_LENGTH,

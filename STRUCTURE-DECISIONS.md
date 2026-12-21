@@ -13,7 +13,7 @@ HomeOS-3D/
 ├── homeos-store/backend/api/   # 商店后端：bootstrap / modules / platform
 ├── homeos-store/frontend/src/   # 商店前端：app / core / modules / styles
 ├── packages/shared/             # @homeos/shared 前端共享包（src / assets/scene / scripts）
-├── packages/shared_python/      # 双后端共享 Python 包（导入包名 shared_python）
+├── packages/shared_py/          # 双后端共享 Python 包（导入包名 shared_py）
 └── ops/                         # build / dev / ci / checks / contracts / scripts / shared / deploy / release
 ```
 
@@ -26,7 +26,7 @@ HomeOS-3D/
 
 | 规则 | 判据 |
 | --- | --- |
-| 目录深度 | `homeos/frontend/src`、`homeos-store/frontend/src`、`homeos/backend/api`、`homeos-store/backend/api` ≤ 4 层；`packages/shared/src`、`shared_python`、`ops` ≤ 3 层 |
+| 目录深度 | `homeos/frontend/src`、`homeos-store/frontend/src`、`homeos/backend/api`、`homeos-store/backend/api` ≤ 4 层；`packages/shared/src`、`shared_py`、`ops` ≤ 3 层 |
 | 禁止泛化名 | 禁止 `utils/common/helpers/misc` 目录与同名代码文件（`packages/shared/src/utils`、`homeos-store/frontend/src/core/utils` 为显式共享工具目录例外） |
 | 禁止同名冲突 | 任意层级同一目录内不得同时存在 `X.ext` 与 `X/`（`index` / `__init__` / 生成型 CSS 除外），父子目录也不得同名（如 `core/core`） |
 | 旧路径残留 | `store/`（旧根目录名）、`backend/src`、`backend/homeos_api`、`backend/homeos_store_api`、`homeos/frontend/src/styles/`、`features/`、`domain/`、`kernel/`、`ops/lib/`、`ops/checks/business/` 等旧目录不得复活 |
@@ -48,13 +48,13 @@ HomeOS-3D/
 - 显式映射在 `homeos/frontend/vite.runtime.config.ts` 的 `RUNTIME_PUBLIC_ENTRIES`（公开键 → 源文件）。
 - `vite.runtime.config.ts` 构建时生成 `dist/homeos/frontend/modules/runtime/manifest.json`；后端 `interaction3d` 资源路由读取同一清单决定可访问资源。
 - 公开 URL `/api/v1/modules/interaction3d/<key>.js` 与 `/api/v1/modules/interaction3d/stage.html` 保持不变。
-- 新增或改名公开入口必须同步修改 `RUNTIME_PUBLIC_ENTRIES`；`check:contract-guards`（runtime-manifest）与 `check:structure` 双重校验。
+- 新增或改名公开入口必须同步修改 `RUNTIME_PUBLIC_ENTRIES`；`check:frontend-guards`（runtime-manifest）与 `check:structure` 双重校验。
 
 ### 3.2 经典 IIFE / Worker 入口
 
 - `homeos/frontend/vite-studio.ts` 的 `classicEntries` 是固定产物名的唯一声明；源路径写错时 Vite 会静默不产出，因此由 `check:structure` 校验源文件存在。
 - `new Worker(new URL('./x.worker', import.meta.url))` 使用字面量路径，改名必须同步改调用点。
-- `studio/auth/scene/scene-depth.ts` 与 `public/static/auth/scene/scene-depth.js` 是同一动效档位判据的源码与兜底副本，由 `check:scene-depth-drift` 校验不漂移。
+- `studio/auth/scene/scene-depth.ts` 与 `public/static/auth/scene/scene-depth.js` 是同一动效档位判据的源码与兜底副本，由 `check:frontend-guards`（scene-depth-drift）校验不漂移。
 
 ### 3.3 静态资源与页面
 
@@ -66,9 +66,9 @@ HomeOS-3D/
 
 ## 四、模块边界与依赖方向
 
-- 后端：`modules` 之间只通过公开模块/契约导入；`modules` 不得导入 `bootstrap`、`realtime`、`main`；`platform` 不得导入 `modules`；跨模块纯契约集中在 `platform/contracts/` 或 `packages/shared_python`。
+- 后端：`modules` 之间只通过公开模块/契约导入；`modules` 不得导入 `bootstrap`、`realtime`、`main`；`platform` 不得导入 `modules`；跨模块纯契约集中在 `platform/contracts/` 或 `packages/shared_py`。
 - 前端：`core` 不得反向依赖 `modules`、`studio`、`app`；商店 `core` 不得反向依赖 `modules`、`app`；根应用只能从 `@/studio` 公共入口依赖 studio。
-- 跨端纯契约放在 `ops/contracts/`、`packages/shared/src/infra/contracts` 或 `packages/shared_python/contracts`，由同步脚本生成双端副本。
+- 跨端纯契约放在 `ops/contracts/`、`packages/shared/src/infra/contracts` 或 `packages/shared_py/contracts`，由同步脚本生成双端副本。
 
 `bun run check:import-cycles` 是唯一环/分层门禁：Python 模块级与模块内子包 SCC=0、分层违规=0；前端运行时与类型全图 SCC=0、分层违规=0；不允许维护新增环白名单。
 

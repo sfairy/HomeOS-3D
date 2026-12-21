@@ -11,7 +11,7 @@ import {
   repoRoot,
   specsDir,
 } from '../lib/glb-io.mjs'
-import { legacyMaterialAuditFile, materialAuditFile, repoRelative } from '../lib/model-audit-paths.mjs'
+import { materialAuditFile, repoRelative } from '../lib/model-audit-paths.mjs'
 
 const frontendSrc = path.join(repoRoot, 'homeos/frontend/src/studio/authoring')
 const { resolveModelFamily, resolveModelMaterialRole, materialRoleRecipeFor } = await import(
@@ -25,16 +25,14 @@ const stamp = process.argv.includes('--stamp')
 /** `--check`：不写盘，只比对「已提交的快照」是否等于「重新生成的结果」。 */
 const checkOnly = process.argv.includes('--check')
 
-/** 输出时间戳：默认沿用已有快照（或旧位置快照）的 `generatedAt`。 */
+/** 输出时间戳：默认沿用已有快照的 `generatedAt`。 */
 function resolveGeneratedAt() {
   if (stamp) return new Date().toISOString()
-  for (const candidate of [materialAuditFile, legacyMaterialAuditFile]) {
-    try {
-      const previous = JSON.parse(fs.readFileSync(candidate, 'utf8'))
-      if (typeof previous?.generatedAt === 'string' && previous.generatedAt) return previous.generatedAt
-    } catch {
-      /* 没有旧快照 / 解析失败：落到下面 */
-    }
+  try {
+    const previous = JSON.parse(fs.readFileSync(materialAuditFile, 'utf8'))
+    if (typeof previous?.generatedAt === 'string' && previous.generatedAt) return previous.generatedAt
+  } catch {
+    /* 没有旧快照 / 解析失败：落到下面 */
   }
   return new Date().toISOString()
 }
@@ -238,7 +236,7 @@ function main() {
     generatedAt: resolveGeneratedAt(),
     unit: 'm',
     note:
-      '由 scripts/models/build-material-audit.mjs 从磁盘 GLB + 运行时角色解析器合成；' +
+      '由 scripts/models/tools/build-material-audit.mjs 从磁盘 GLB + 运行时角色解析器合成；' +
       'target 沿用上一版契约（美术意图不可推导）。',
     totals: {
       models: models.length,
@@ -266,10 +264,6 @@ function main() {
   fs.mkdirSync(path.dirname(materialAuditFile), { recursive: true })
   fs.writeFileSync(materialAuditFile, `${JSON.stringify(payload, null, 2)}\n`, 'utf8')
   console.log(`已写入 ${repoRelative(materialAuditFile)}`)
-  // 旧位置的快照不再更新：两份内容不同时会让人误以为契约取自旧快照。
-  if (fs.existsSync(legacyMaterialAuditFile)) {
-    console.log(`（旧位置 ${repoRelative(legacyMaterialAuditFile)} 已存在但不再更新，可删除）`)
-  }
 }
 
 main()

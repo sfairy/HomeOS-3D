@@ -15,7 +15,7 @@ from typing import Any
 
 from sqlalchemy import select
 
-from shared_python.runtime.clock import naive_utc_now
+from shared_py.runtime.clock import naive_utc_now
 
 from .host import HomeToolsHost, _error_message, _s, logger
 from ...energy.history import select_energy_candidates

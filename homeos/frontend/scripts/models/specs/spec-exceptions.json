@@ -1,6 +1,6 @@
 {
   "generatedAt": "2026-10-23",
-  "note": "几何例外声明：dimension = 规格与原生比例冲突、保留原生比例；topology = 机械修复后仍有开口或非流形边。由 build-spec-exceptions.mjs 生成，build-model-specs.mjs 合并进 model-specs.json。",
+  "note": "几何例外台账：dimension = 规格与原生比例冲突、保留原生比例；topology = 机械修复后仍有开口或非流形边（人工审定，build-model-specs.mjs 合并进 model-specs.json）。",
   "thresholds": {
     "maxDeviation": 0.05
   },

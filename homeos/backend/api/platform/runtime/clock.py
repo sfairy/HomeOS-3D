@@ -15,7 +15,7 @@ from __future__ import annotations
 import time
 from datetime import UTC, datetime
 
-from shared_python.runtime.clock import utc_now
+from shared_py.runtime.clock import utc_now
 
 from .time_parse import parse_iso_ms as parse_iso_ms_float
 

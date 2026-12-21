@@ -75,8 +75,8 @@ COPY ops/build/docker ./ops/build/docker
 COPY package.json /tmp/package.json
 # 源码落到同名语义化包目录，Cython 模块名取自路径
 COPY ${PROJECT}/backend/${BACKEND_PKG} ./${BACKEND_PKG}
-# 共享包 packages/shared_python → ./shared_python（PYTHONPATH=/app 下可直接解析）
-COPY packages/shared_python ./shared_python
+# 共享包 packages/shared_py → ./shared_py（PYTHONPATH=/app 下可直接解析）
+COPY packages/shared_py ./shared_py
 
 RUN case "$PROJECT" in \
         homeos) start=app ;; \
@@ -106,9 +106,9 @@ RUN case "$PROJECT" in \
     && test ! -f "/app/${BACKEND_PKG}/main.py" \
     && test ! -f "/app/${BACKEND_PKG}/run.py" \
     && test ! -f /app/ops/container_entrypoint.py \
-    && test -f /app/shared_python/__init__.*.so \
+    && test -f /app/shared_py/__init__.*.so \
     # 产物里只允许 .so；多一个 .py/.pyc/.pyi/.md 都算加密没做完整
-    && stray="$(find "/app/${BACKEND_PKG}" /app/ops /app/shared_python -type f ! -name '*.so' -print)" \
+    && stray="$(find "/app/${BACKEND_PKG}" /app/ops /app/shared_py -type f ! -name '*.so' -print)" \
     && if [ -n "$stray" ]; then echo "产物里混入了非 .so 文件：$stray" >&2; exit 1; fi
 
 # 瘦身：删临时文件、strip 符号表（保留 .dynsym 供 Cython import）

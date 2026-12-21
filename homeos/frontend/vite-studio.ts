@@ -11,7 +11,7 @@ export const frontendRoot = __dirname
 /** studio 源码根目录（homeos/frontend/src/studio）。 */
 export const studioRoot = path.join(__dirname, 'src/studio')
 
-// three 的 npm 版本与随包分发副本由 scripts/build-three-vendor.mjs 同步改写；THREE_VENDOR 常量、tsconfig paths、CI 断言三处同时被它一起改
+// three 的 npm 版本与随包分发副本由 scripts/sync-vendor.mjs 同步改写；THREE_VENDOR 常量、tsconfig paths、CI 断言三处同时被它一起改
 export const THREE_VENDOR = '/static/vendor/three/0.188.0/three.module.min.js'
 
 /** 运行期外置判定：构建与 Worker 子构建都必须使用同一份，行为才一致。 */

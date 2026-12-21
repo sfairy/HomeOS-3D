@@ -4,9 +4,9 @@
  * @brief HTTP 错误「英文文案/状态码 → 中文用户提示」的共享映射表。
  *
  * 生成物 —— 不要手改。真源：ops/contracts/http-messages.json
- * 生成：node ops/scripts/sync/sync-http-messages.mjs（--check 用于门禁）
+ * 生成：node ops/scripts/sync/sync-contracts.mjs（--check 用于门禁）
  *
- * 后端等价模块见 packages/shared_python/http/http_messages.py。
+ * 后端等价模块见 packages/shared_py/http/http_messages.py。
  * 正则均不带 g 标志，可安全跨模块复用（无 lastIndex 状态）。
  */
 

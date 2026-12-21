@@ -277,7 +277,7 @@ def main() -> None:
     roots = [
         (repo / "homeos/backend/api", "main"),
         (repo / "homeos-store/backend/api", "store"),
-        (repo / "packages/shared_python", "shared-py"),
+        (repo / "packages/shared_py", "shared-py"),
     ]
     payload = {"roots": [analyze(str(path), kind=kind) for path, kind in roots]}
     json.dump(payload, sys.stdout, ensure_ascii=False)

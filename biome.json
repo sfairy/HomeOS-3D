@@ -10,7 +10,6 @@
       "homeos-store/frontend/scripts/**",
       "homeos-store/frontend/*.ts",
       "homeos-store/frontend/*.js",
-      "homeos/scripts/**",
       "packages/shared/src/**",
       "packages/shared/scripts/**",
       "packages/shared/assets/scene/**",

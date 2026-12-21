@@ -1,7 +1,7 @@
 """授权服务器侧的加密传输与租约签名。
 
 传输通道的协议参数（``PROTOCOL`` / HKDF 的 info / AAD / base64url / 规范化 JSON）**不在本文件**，
-而是共享真源 ``shared_python.security.license_transport`` —— 客户端与服务端读的是同一份。
+而是共享真源 ``shared_py.security.license_transport`` —— 客户端与服务端读的是同一份。
 HTTP 语义（状态码、错误码、中文文案）留在本模块，不进共享包。
 """
 
@@ -21,9 +21,9 @@ from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PublicKey
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-from shared_python.runtime.clock import naive_utc
-from shared_python.security import license_transport
-from shared_python.security.license_transport import (
+from shared_py.runtime.clock import naive_utc
+from shared_py.security import license_transport
+from shared_py.security.license_transport import (
     AES_GCM_IV_LENGTH,
     REQUEST_DIRECTION,
     RESPONSE_DIRECTION,

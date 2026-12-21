@@ -48,73 +48,28 @@ const GATE_GROUPS = {
     { name: 'lint:py', ...bun('run', 'lint:py') },
     // contract 入户场景静态资源：真源在 packages/shared/assets/scene/static，两个前端只是 sync 产物
     { name: 'check:scene', ...bun('run', 'check:scene') },
-    // 手抄兜底件 scene-depth.js 与真源漂移会造成开发态/线上动效档位不一致
-    { name: 'check:scene-depth-drift', ...bun('run', 'check:scene-depth-drift') },
-    // runtime 文件名 = 公开 URL、shared exports、biome 分层守卫 —— 三者改名漂移不被 typecheck/lint 发现
-    { name: 'check:contract-guards', ...bun('run', 'check:contract-guards'), skipExitCodes: [3] },
-    // studio 依赖边界（根代码只能 import "@/studio"）+ 工程台账断言
-    { name: 'check:studio-deps', ...bun('run', 'check:studio-deps') },
-    { name: 'check:ledgers', ...bun('run', 'check:ledgers') },
+    // 前端静态守卫：runtime 公开 URL / shared exports / biome 分层守卫 / studio 边界 / 模板组件标签 / 长生命周期监听 / scene-depth 漂移
+    { name: 'check:frontend-guards', ...bun('run', 'check:frontend-guards') },
     // 后端领域环检测：环会让导入顺序敏感，类型检查看不见；已知环登记理由，新增直接失败
     { name: 'check:import-cycles', ...bun('run', 'check:import-cycles') },
-    // 目录结构守卫：深度上限 / 命名 / 同名冲突 / 旧路径残留 / 运行时公开 URL 清单
+    // 目录结构守卫：深度上限 / 命名 / 同名冲突 / 旧路径残留 / 运行时公开 URL 清单 / 空目录与包 __init__.py
     { name: 'check:structure', ...bun('run', 'check:structure') },
     // 事件循环同步 IO 门禁：async def 内不得直接查库/读文件/同步 HTTP（含同文件同步助手传递调用）
     { name: 'check:backend-async-io', ...bun('run', 'check:backend-async-io') },
-    // 已迁 EditorResources 的模块不得退回 document/window 注册 —— 跨路由存活泄漏 typecheck 看不见
-    { name: 'check:lifecycle-listeners', ...bun('run', 'check:lifecycle-listeners') },
-    // Vue PascalCase 未解析标签只打运行期 warning —— 组件改名漏改模板时 typecheck/lint 全绿
-    { name: 'check:component-tags', ...bun('run', 'check:component-tags') },
-    // 装饰素材库 bound 复位 + document 监听 dispose 解除
-    { name: 'check:decoration-library', ...bun('run', 'check:decoration-library') },
-    // artifact-versions.json 生成物必须一致 —— 改一处写进用户数据的数字不会有人发现
-    { name: 'check:artifact-versions', ...bun('run', 'check:artifact-versions') },
-    // embed 规则跨端真源 + TS/Python fixture 行为一致（静态资源扩展名/兜底重定向）
-    { name: 'check:embed-rules', ...bun('run', 'check:embed-rules') },
-    // HTTP 错误文案/正则双端真源生成物校验
-    { name: 'check:http-messages', ...bun('run', 'check:http-messages') },
-    // feature_codes.json 生成物必须一致 —— Python 内嵌目录 / 前端展示表漂移会让授权展示与后端判定对不上
-    { name: 'check:feature-codes', ...bun('run', 'check:feature-codes') },
-    // go2rtc 地址前后端共享样例：预校验与后端白名单接受/拒绝集合不能分叉
-    { name: 'check:go2rtc-validation', ...bun('run', 'check:go2rtc-validation') },
-    // EditorResources 释放契约（监听/定时器/帧回调/观察器/挂载节点）
-    { name: 'check:editor-resources', ...bun('run', 'check:editor-resources') },
-    // legacy-scope 泄漏基线 + 窗口语义断言（拆 bootEditor 闭包前必须钉住）
-    { name: 'check:legacy-scope', ...bun('run', 'check:legacy-scope') },
-    // boot/teardown.ts 显式回收的顺序与幂等
-    { name: 'check:editor-teardown', ...bun('run', 'check:editor-teardown') },
-    // Studio/Editor/Display 共享引导控制器：epoch / 并发挂载 / 失败回收 / 串行 teardown 链
-    { name: 'check:boot-controller', ...bun('run', 'check:boot-controller') },
-    // 派生 Worker 增量协议：投影裁剪 / 新增删除修改 / 失步 / deferSecondary
-    { name: 'check:entity-derived', ...bun('run', 'check:entity-derived') },
-    // WS delta 属性合并：纯状态复用引用 / 属性单遍拷贝 / 时间戳语义
-    { name: 'check:entity-state-merge', ...bun('run', 'check:entity-state-merge') },
-    // keep-alive 停用与标签页隐藏双暂停源互不覆盖
-    { name: 'check:pausable-listener', ...bun('run', 'check:pausable-listener') },
-    // JSON 叶子 diff：容器结构化等价比 JSON.stringify 快路，对拍旧实现
-    { name: 'check:count-json-leaf-diff', ...bun('run', 'check:count-json-leaf-diff') },
-    // 面板图片缓存：淘汰/移除/停止释放 src，effect loadedSources 有界
-    { name: 'check:panel-image-cache', ...bun('run', 'check:panel-image-cache') },
-    // 性能生命周期：可见性定时器 / 共享时钟 / client-log 防抖落盘 / 舞台 dispose 握手 / WebGL 释放
-    { name: 'check:perf-lifecycle', ...bun('run', 'check:perf-lifecycle') },
+    // 跨端契约真源（artifact-versions / embed-rules / feature-codes / http-messages）生成物必须一致
+    { name: 'check:contracts', ...bun('run', 'check:contracts') },
     // 性能回归门禁：关键帧重滤镜/大阴影、常驻 will-change 等结构问题
     { name: 'check:perf-audit', ...bun('run', 'check:perf-audit') },
     // 材质链：审计快照/槽位契约/模型规格三份生成物必须与磁盘 GLB 一致
     { name: 'check:model-artifacts', ...bun('run', 'check:model-artifacts') },
-    // 材质覆盖：主题槽覆盖率、角色表→主题映射同步（改角色忘同步时画面"选了没反应"）
-    { name: 'check:material-coverage', ...bun('run', 'check:material-coverage') },
     // requirements.txt 指纹漂移时镜像里装的包与代码假设不一致
     { name: 'check:python-lock', ...bun('run', 'check:python-lock') },
     // 源码绝对 src. 导入在镜像里不存在
     { name: 'check:image-imports', ...bun('run', 'check:image-imports') },
     // 后端 emit 事件必须有订阅方（安防进入延时就是"事件发了没人接"的实例）
     { name: 'check:event-contract', ...bun('run', 'check:event-contract') },
-    // 相机 frameSize/zoom 往返 + validate_camera 区间漂移（自动导图丢缩放就靠这条）
-    { name: 'check:camera-frame', ...bun('run', 'check:camera-frame') },
-    // 扫地机轨迹：viewBox/形状/uv/flipY + stale 中断回报（画歪不报错）
-    { name: 'check:vacuum-trace', ...bun('run', 'check:vacuum-trace') },
-    // 3D 授权状态机：抖动/临时失败/重试递进（行为契约，typecheck 看不见）
-    { name: 'check:display-recovery', ...bun('run', 'check:display-recovery') },
+    // 前端行为自检：编辑器资源/引导控制器/实体派生/缓存与性能生命周期 + 相机/扫地机/授权/embed/材质覆盖行为契约
+    { name: 'check:frontend-selftests', ...bun('run', 'check:frontend-selftests') },
     // business 语义正确性自检（该告警的告警、该静默的静默）
     { name: 'check:selftests', ...bun('run', 'check:selftests') },
     // 实机验收（服务不可达时 exit 3，显式跳过）
@@ -163,7 +118,7 @@ const GATE_GROUPS = {
     // public/static CSS 压缩 + .br/.gz sidecar（Vite 只压 assets/）
     { name: 'check:dist-assets', ...bun('run', 'check:dist-assets') },
     // 产物字节预算（chunkSizeWarningLimit 已把 1.2MB chunk 提示挡住，直接对产物下阈值）
-    { name: 'dist-budget', cmd: 'node', args: ['ops/checks/frontend/dist-budget.mjs', '--check'] },
+    { name: 'dist-budget', ...bun('run', 'check:dist-budget') },
   ],
   infra: [
     {
@@ -310,40 +265,17 @@ const TAG_GROUPS = {
   lint: ['lint:biome', 'build:static-css', 'check:css-syntax', 'lint:py'],
   contract: [
     'check:scene',
-    'check:scene-depth-drift',
-    'check:contract-guards',
-    'check:studio-deps',
-    'check:ledgers',
+    'check:frontend-guards',
     'check:import-cycles',
     'check:structure',
     'check:backend-async-io',
-    'check:lifecycle-listeners',
-    'check:component-tags',
-    'check:decoration-library',
-    'check:artifact-versions',
-    'check:embed-rules',
-    'check:http-messages',
-    'check:feature-codes',
-    'check:go2rtc-validation',
-    'check:editor-resources',
-    'check:legacy-scope',
-    'check:editor-teardown',
-    'check:boot-controller',
-    'check:entity-derived',
-    'check:entity-state-merge',
-    'check:pausable-listener',
-    'check:count-json-leaf-diff',
-    'check:panel-image-cache',
-    'check:perf-lifecycle',
+    'check:contracts',
     'check:perf-audit',
     'check:model-artifacts',
-    'check:material-coverage',
     'check:python-lock',
     'check:image-imports',
     'check:event-contract',
-    'check:camera-frame',
-    'check:vacuum-trace',
-    'check:display-recovery',
+    'check:frontend-selftests',
   ],
   business: ['check:selftests', 'check:acceptance'],
 }

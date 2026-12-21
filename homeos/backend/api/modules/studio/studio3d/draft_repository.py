@@ -22,7 +22,7 @@ from fastapi import HTTPException
 from sqlalchemy import CursorResult, text
 from sqlalchemy.orm import Session
 
-from shared_python.contracts.artifact_versions import DASHBOARD_SCHEMA_VERSION
+from shared_py.contracts.artifact_versions import DASHBOARD_SCHEMA_VERSION
 
 from .projects.schema import StudioInteractionSync
 from .studio_draft import validate_studio_scene

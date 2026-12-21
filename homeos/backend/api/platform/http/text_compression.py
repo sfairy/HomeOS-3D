@@ -33,7 +33,7 @@ from typing import Any
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from shared_python.http.http_headers import parse_content_length
+from shared_py.http.http_headers import parse_content_length
 
 #: 可压缩的 ``Content-Type``（去参数后比对）。
 _TEXT_TYPES = frozenset(

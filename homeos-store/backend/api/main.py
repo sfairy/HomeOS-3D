@@ -14,10 +14,10 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy.exc import IntegrityError
 
-from shared_python.http.precompressed_static import PrecompressedStaticFiles
-from shared_python.persistence.schema_core import mark_clean_shutdown
-from shared_python.persistence.single_process import assert_single_process
-from shared_python.runtime.clock import naive_utc
+from shared_py.http.precompressed_static import PrecompressedStaticFiles
+from shared_py.persistence.schema_core import mark_clean_shutdown
+from shared_py.persistence.single_process import assert_single_process
+from shared_py.runtime.clock import naive_utc
 
 from . import __version__
 from .bootstrap import pages as pages_api

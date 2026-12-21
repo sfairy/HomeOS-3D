@@ -7,15 +7,15 @@ from urllib.parse import urlsplit
 
 from fastapi import Request
 
-from shared_python.contracts.client_ip import (
+from shared_py.contracts.client_ip import (
     ClientAddress,
     parse_trusted_proxies,
     resolve_client_address,
 )
-from shared_python.contracts.client_ip import (
+from shared_py.contracts.client_ip import (
     normalize_ip as _normalize_ip,
 )
-from shared_python.http.request_scheme import resolve_request_scheme
+from shared_py.http.request_scheme import resolve_request_scheme
 
 FORWARDED_HEADERS = ("x-forwarded-for", "x-forwarded-proto", "x-real-ip", "forwarded")
 
@@ -57,7 +57,7 @@ def _settings(request: Request):
 def resolve_client_ip(request: Request) -> ClientAddress:
     """解析本次请求的真实来源地址。
 
-    判定逻辑的真源在 ``shared_python.contracts.client_ip.resolve_client_address``，与主应用共用同一份实现。
+    判定逻辑的真源在 ``shared_py.contracts.client_ip.resolve_client_address``，与主应用共用同一份实现。
     本函数只做 ``Request`` → 纯函数入参的映射。
     """
     settings = _settings(request)
@@ -127,7 +127,7 @@ def request_origin(request: Request) -> str:
 def actual_request_scheme(request: Request) -> str:
     """**客户端实际用的** scheme：可信代理报的 ``X-Forwarded-Proto`` 优先，否则看请求自身。
 
-    判据真源在 ``shared_python.http.request_scheme``，本函数只做 ``Request`` → 纯函数入参的映射。
+    判据真源在 ``shared_py.http.request_scheme``，本函数只做 ``Request`` → 纯函数入参的映射。
     """
     return resolve_request_scheme(request, via_proxy=resolve_client_ip(request).via_proxy)
 

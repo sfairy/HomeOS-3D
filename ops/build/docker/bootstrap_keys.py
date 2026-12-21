@@ -2,7 +2,7 @@
 
 容器启动时向授权服务器 ``GET /v2/keys`` 取公钥落盘到数据卷，首次之后离线也能启动。
 公钥不是秘密（租约真伪由 Ed25519 验签保证），但必须校验 PEM 完整性与 sha256 指纹。
-指纹 / keyId / PEM 完整性 / 原子写的真源在 ``shared_python.security.license_keys``。
+指纹 / keyId / PEM 完整性 / 原子写的真源在 ``shared_py.security.license_keys``。
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ _SHARED_PY = Path(__file__).resolve().parents[3] / "packages"
 if _SHARED_PY.is_dir() and str(_SHARED_PY) not in sys.path:
     sys.path.insert(0, str(_SHARED_PY))
 
-from shared_python.security.license_keys import (
+from shared_py.security.license_keys import (
     PUBLIC_KEY_MARKER,
     SIGNING_PUBLIC_KEY_FILENAME,
     TRANSPORT_PUBLIC_KEY_FILENAME,

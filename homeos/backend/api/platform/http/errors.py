@@ -15,10 +15,10 @@ from typing import Any, NoReturn
 
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from shared_python.http.http_messages import (
+from shared_py.http.http_messages import (
     HTTP_MESSAGE_PATTERNS as _HTTP_MESSAGE_PATTERNS,
 )
-from shared_python.http.http_messages import (
+from shared_py.http.http_messages import (
     HTTP_MESSAGE_TEXTS as _SHARED_HTTP_MESSAGE_TEXTS,
 )
 

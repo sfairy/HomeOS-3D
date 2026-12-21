@@ -30,7 +30,7 @@ MAX_EXPANDED = 4 * 1024 * 1024 * 1024
 #: 条目数上限（小文件海洋会让 zip 目录与逐条 sha256 变成主要成本）。
 MAX_FILES = 50_000
 
-#: 数据目录中不进入备份的顶层目录（运行时产物，与业务数据无关）。``backups`` 必须在这里：``data_dir/backups`` 是**内部恢复点**目录 ——默认的迁移前快照就落在 ``backups/schema/*.db``（见 ``shared_python.persistence.schema_migrate``的默认 ``backup_dir``），而 ``HOMEOS_BACKUPS_DIR=/data/backups`` 时备份包也在这里。
+#: 数据目录中不进入备份的顶层目录（运行时产物，与业务数据无关）。``backups`` 必须在这里：``data_dir/backups`` 是**内部恢复点**目录 ——默认的迁移前快照就落在 ``backups/schema/*.db``（见 ``shared_py.persistence.schema_migrate``的默认 ``backup_dir``），而 ``HOMEOS_BACKUPS_DIR=/data/backups`` 时备份包也在这里。
 EXCLUDED_TOP_DIRS = frozenset({"cache", "logs", "backup-work", "backup-recovery", "backups", "client-keys"})
 #: 需要整体排除的相对路径前缀。
 EXCLUDED_REL_PREFIXES = (

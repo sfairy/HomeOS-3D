@@ -31,7 +31,7 @@ from typing import Any
 from fastapi import FastAPI, Request, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from shared_python.http.http_cache import etag_matches
+from shared_py.http.http_cache import etag_matches
 
 from ..platform.http.cache_policy import IMMUTABLE_PRIVATE_CACHE
 from ..platform.http.frontend_resources import (

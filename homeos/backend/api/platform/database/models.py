@@ -26,7 +26,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from shared_python.runtime.clock import utc_now
+from shared_py.runtime.clock import utc_now
 
 from .database import Base, new_uuid
 

@@ -18,7 +18,7 @@ _APP_IMPORT_STARTED = time.perf_counter()
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
-from shared_python.persistence.single_process import assert_single_process
+from shared_py.persistence.single_process import assert_single_process
 
 from . import load_app_version, schema_assembly
 from .bootstrap.exception_handlers import iso_timestamp, register_exception_handlers

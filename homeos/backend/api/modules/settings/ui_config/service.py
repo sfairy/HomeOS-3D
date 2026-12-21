@@ -21,7 +21,7 @@ from typing import Any
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
-from shared_python.runtime.clock import naive_utc
+from shared_py.runtime.clock import naive_utc
 
 from .layout_secrets import (
     mask_layout,

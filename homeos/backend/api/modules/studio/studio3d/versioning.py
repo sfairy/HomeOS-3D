@@ -10,18 +10,18 @@
 - 非整数（``None`` / 字符串 / ``bool``）一律回落到快照或默认值，与旧行为一致。
 
 当前没有低于 8 的存量版本需要迁移，所以迁移表为空；新增版本时在这里登记一对一迁移函数，
-形态对齐 ``shared_python.persistence.schema_migrate``：逐版本增量、失败即拒绝，不做 down migration。
+形态对齐 ``shared_py.persistence.schema_migrate``：逐版本增量、失败即拒绝，不做 down migration。
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
-from shared_python.contracts.artifact_versions import DASHBOARD_SCHEMA_VERSION
+from shared_py.contracts.artifact_versions import DASHBOARD_SCHEMA_VERSION
 
 from ....platform.http.errors import bad_request
 
-#: 当前写入的版本（由 ``shared_python.contracts.artifact_versions`` 生成物提供，与前端同一真源）。
+#: 当前写入的版本（由 ``shared_py.contracts.artifact_versions`` 生成物提供，与前端同一真源）。
 CURRENT_VERSION = DASHBOARD_SCHEMA_VERSION
 
 #: 兼容读取的最低版本。低于它的文档必须迁移或拒绝。

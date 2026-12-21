@@ -16,7 +16,7 @@ import hashlib
 
 from fastapi import Request, Response
 
-from shared_python.http.http_cache import etag_value_matches
+from shared_py.http.http_cache import etag_value_matches
 
 __all__ = [
     "etag_matches",
@@ -34,7 +34,7 @@ def make_etag(*parts: object) -> str:
 
 
 def etag_matches(if_none_match: str | None, etag: str) -> bool:
-    """RFC 9110 `If-None-Match` 匹配（唯一实现见 ``shared_python.http.http_cache``）。"""
+    """RFC 9110 `If-None-Match` 匹配（唯一实现见 ``shared_py.http.http_cache``）。"""
     return etag_value_matches(if_none_match, etag)
 
 

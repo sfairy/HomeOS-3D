@@ -16,7 +16,7 @@ from typing import Any
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
-from shared_python.http.http_cache import etag_value_matches
+from shared_py.http.http_cache import etag_value_matches
 
 from .queries import bundled_map, image_map, product_stats
 from ...platform.contracts.serializers import product_payload
@@ -104,7 +104,7 @@ def mark_products_changed(session: Session) -> None:
     session.info[_DIRTY_KEY] = True
 
 
-#: RFC 9110 条件匹配的唯一真源在 ``shared_python.http.http_cache``（主应用与商店共用一份）。这里保留同名导入，调用点仍是 ``etag_matches(if_none_match, etag)``，但实现不再重复。
+#: RFC 9110 条件匹配的唯一真源在 ``shared_py.http.http_cache``（主应用与商店共用一份）。这里保留同名导入，调用点仍是 ``etag_matches(if_none_match, etag)``，但实现不再重复。
 etag_matches = etag_value_matches
 
 

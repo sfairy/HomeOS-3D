@@ -2,22 +2,23 @@
 /** 产物三份：文件名与显示名不是一回事：显示名可以有空格、可以在不同分区重名，而磁盘文件名必须去空格、全库唯一。 */
 import fs from 'node:fs'
 import path from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { formatGenerated } from '../../../../../ops/shared/biome-format.mjs'
 
 const hereDir = path.dirname(fileURLToPath(import.meta.url))
 /** `homeos/frontend`：脚本位于 `<frontend>/scripts/models/`。 */
-const frontendDir = path.resolve(hereDir, '../..')
+const frontendDir = path.resolve(hereDir, '../../..')
 const modelsDir = path.join(frontendDir, 'public/static/models/library')
 const outputFile = path.join(modelsDir, 'MODEL-NAMES.md')
-const overridesFile = path.join(hereDir, 'specs/model-name-overrides.json')
-const fileNameOverridesFile = path.join(hereDir, 'specs/model-file-name-overrides.json')
+const overridesFile = path.join(hereDir, '../specs/model-name-overrides.json')
+const fileNameOverridesFile = path.join(hereDir, '../specs/model-file-name-overrides.json')
 const generatedTsFile = path.join(
   frontendDir,
   'src/studio/authoring/loaders/external-models/model-file-names.generated.ts',
 )
 /** 同一张表的机读版（无时间戳，`--check` 才可比对）。 */
-const generatedJsonFile = path.join(hereDir, 'specs/model-file-names.json')
+const generatedJsonFile = path.join(hereDir, '../specs/model-file-names.json')
 
 const args = process.argv.slice(2)
 const checkMode = args.includes('--check')
@@ -284,13 +285,30 @@ function renderMarkdown() {
   return lines.join('\n') + '\n'
 }
 
-/** 生成结果必须先过仓库的 Biome 配置，否则 `--check` 会拿「生成器口味」去比「格式化后的磁盘文件」，每次 `biome format` 都把这条门禁变红。口径说明见 `ops/shared/biome-format.mjs`。 */
+/** 生成结果必须先过仓库的 Biome 配置，否则 `--check` 会拿「生成器口味」去比「格式化后的磁盘文件」，每次 `biome format` 都把这条门禁变红。 */
+function formatGenerated(text, filePath) {
+  const require = createRequire(import.meta.url)
+  const biome = path.join(path.dirname(require.resolve('@biomejs/biome/package.json')), 'bin', 'biome')
+  const result = spawnSync(biome, ['format', `--stdin-file-path=${path.resolve(filePath)}`], {
+    input: text,
+    encoding: 'utf8',
+  })
+  if (result.status !== 0) {
+    throw new Error(
+      `Biome 格式化生成物失败（${path.basename(filePath)}）：` +
+        `${(result.stderr || '').trim() || result.error || '未知错误'}`,
+    )
+  }
+  return result.stdout
+}
+
+/** 生成结果必须先过仓库的 Biome 配置，否则 `--check` 会拿「生成器口味」去比「格式化后的磁盘文件」，每次 `biome format` 都把这条门禁变红。 */
 const markdown = renderMarkdown()
 const typeScript = formatGenerated(renderTypeScript(), generatedTsFile)
 const jsonText =
   JSON.stringify(
     {
-      note: '模型 id → 磁盘文件名主干（中文）。生成文件，请勿手工编辑；由 scripts/models/build-model-name-index.mjs 产出，供 Python / 非 TS 工具使用。',
+      note: '模型 id → 磁盘文件名主干（中文）。生成文件，请勿手工编辑；由 scripts/models/tools/build-model-name-index.mjs 产出，供 Python / 非 TS 工具使用。',
       stems: Object.fromEntries(rows.filter((row) => row.stem).map((row) => [row.id, row.stem])),
     },
     null,
