@@ -448,7 +448,7 @@ body.settings-active .homeos-theme-atmosphere {
 .sidebar-dirty-tray__title {
   flex: 1;
   min-width: 0;
-  font-size: var(--wk-fs-sm);
+  font-size: var(--wk-fs-md);
   font-weight: 680;
   letter-spacing: 0.04em;
   color: var(--wk-warning-text);
@@ -485,7 +485,7 @@ body.settings-active .homeos-theme-atmosphere {
   border: var(--hos-hairline) solid transparent;
   background: rgba(0, 0, 0, 0.22);
   color: var(--set-text-body);
-  font-size: var(--wk-fs-sm);
+  font-size: var(--wk-fs-md);
   font-weight: 650;
   text-align: left;
   cursor: pointer;
@@ -506,7 +506,7 @@ body.settings-active .homeos-theme-atmosphere {
 .sidebar-dirty-tray__item-go {
   flex-shrink: 0;
   color: rgba(var(--set-warn-rgb), 0.7);
-  font-size: var(--wk-fs-sm);
+  font-size: var(--wk-fs-md);
   font-weight: 700;
   opacity: 0.75;
 }
@@ -585,7 +585,7 @@ body.settings-active .homeos-theme-atmosphere {
 
 .sidebar-search-empty {
   padding: var(--wk-space-3) var(--wk-space-2-5);
-  font-size: var(--set-fs-caption);
+  font-size: var(--wk-fs-md);
   color: var(--set-text-label);
   text-align: center;
 }
@@ -607,7 +607,7 @@ body.settings-active .homeos-theme-atmosphere {
 }
 
 .sidebar-search-result__group {
-  font-size: var(--set-fs-micro, 12px);
+  font-size: var(--wk-fs-sm);
   color: var(--set-text-label);
   font-weight: 600;
 }
@@ -958,7 +958,7 @@ body.settings-active .homeos-theme-atmosphere {
   height: var(--wk-control-h);
   padding: 0 var(--wk-space-3);
   border-radius: var(--wk-radius-control);
-  font-size: var(--set-fs-btn);
+  font-size: var(--wk-fs-title-sm);
   font-weight: 600;
   color: var(--set-text-secondary);
   background: var(--set-glass-bg);
@@ -997,7 +997,7 @@ body.settings-active .homeos-theme-atmosphere {
   height: var(--wk-control-h);
   padding: 0 var(--wk-space-3);
   border-radius: var(--wk-radius-control);
-  font-size: var(--set-fs-btn);
+  font-size: var(--wk-fs-title-sm);
   font-weight: 650;
   cursor: pointer;
   border: none;
@@ -1063,7 +1063,7 @@ body.settings-active .homeos-theme-atmosphere {
   border: 0;
   background: transparent;
   color: var(--set-text-secondary);
-  font-size: var(--set-fs-caption, 12px);
+  font-size: var(--wk-fs-md);
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -1121,7 +1121,7 @@ body.settings-active .homeos-theme-atmosphere {
 
 .sidebar-footer__copy p {
   margin: 0;
-  font-size: var(--set-fs-micro, 12px);
+  font-size: var(--wk-fs-sm);
   font-weight: 600;
   letter-spacing: 0.06em;
   line-height: 1.5;

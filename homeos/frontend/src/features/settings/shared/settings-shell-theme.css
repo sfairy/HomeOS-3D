@@ -151,18 +151,19 @@
 
 .settings-shell .sidebar-search__icon {
   left: var(--wk-space-2-5);
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 
 .settings-shell .sidebar-search__input {
-  height: var(--wk-control-h);
-  padding: 0 var(--wk-space-8);
+  height: auto;
+  min-height: 38px;
+  padding: var(--wk-space-1-5) var(--wk-space-8);
   border-radius: var(--wk-radius-button);
   border: 1px solid var(--wk-hairline);
   background: var(--wk-field);
   color: var(--wk-ink);
-  font-size: var(--wk-fs-base);
+  font-size: var(--wk-fs-title-sm);
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
@@ -186,7 +187,7 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--wk-space-1-5) var(--wk-space-2-5) var(--wk-space-3);
+  padding: var(--wk-space-2-5) var(--wk-space-3) var(--wk-space-4);
 }
 
 .settings-shell .sidebar-nav::-webkit-scrollbar {
@@ -220,8 +221,8 @@
 }
 
 .settings-shell .sidebar-tab__icon {
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
   flex-shrink: 0;
 }
 
@@ -232,24 +233,28 @@
 }
 
 .settings-shell .sidebar-group {
-  margin-bottom: var(--wk-space-2-5);
+  margin-bottom: var(--wk-space-1-5);
 }
 
 .settings-shell .sidebar-group:last-child {
-  margin-bottom: var(--wk-space-1);
+  margin-bottom: 0;
 }
 
-/* 分组标题：一级字号半粗 + 弱化图标/计数，展开态只用强调色点亮图标，保持整栏安静 */
+/* 侧栏字号阶梯：品牌标题 18 / 一级分组 15 / 二级项与搜索框 14 / 计数与说明 12 / 版权 12。
+   行高统一用 min-height 撑开，4K 档字号 token 放大时不会被写死的高度裁切。 */
+/* 分组标题：一级字号半粗 + 弱化图标/计数，展开态不改变颜色，保持整栏安静 */
 .settings-shell .sidebar-group-header {
-  height: var(--wk-control-h);
-  padding: 0 var(--wk-space-2-5);
-  gap: var(--wk-space-2);
+  height: auto;
+  min-height: 40px;
+  padding: var(--wk-space-1-5) var(--wk-space-2);
+  gap: var(--wk-space-2-5);
   border-radius: var(--wk-radius-button);
   border-color: transparent;
   background: transparent;
   color: var(--wk-muted);
-  font-size: var(--wk-fs-md);
-  font-weight: 600;
+  font-size: var(--wk-fs-lg);
+  font-weight: 650;
+  line-height: var(--wk-lh-snug);
   letter-spacing: 0.01em;
   transition:
     background-color 0.15s ease,
@@ -257,8 +262,8 @@
 }
 
 .settings-shell .sidebar-group-header > svg:first-child {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   opacity: 0.55;
   transition:
     color 0.15s ease,
@@ -272,30 +277,36 @@
 }
 
 .settings-shell .sidebar-group-header:hover > svg:first-child {
-  opacity: 0.9;
+  opacity: 0.85;
 }
 
 .settings-shell .sidebar-group-header--open,
 .settings-shell .sidebar-group-header--active {
-  color: var(--wk-ink);
+  color: var(--wk-muted);
   background: transparent;
   border-color: transparent;
 }
 
 .settings-shell .sidebar-group-header--open > svg:first-child,
 .settings-shell .sidebar-group-header--active > svg:first-child {
-  color: var(--wk-accent);
-  opacity: 1;
+  color: inherit;
+  opacity: 0.55;
 }
 
 .settings-shell .sidebar-group-header--open:hover,
 .settings-shell .sidebar-group-header--active:hover {
+  color: var(--wk-ink);
   background: rgba(255, 255, 255, 0.035);
 }
 
+.settings-shell .sidebar-group-header--open:hover > svg:first-child,
+.settings-shell .sidebar-group-header--active:hover > svg:first-child {
+  opacity: 0.85;
+}
+
 .settings-shell .sidebar-chevron {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   color: var(--wk-muted-dim);
   opacity: 0.6;
   transition:
@@ -309,7 +320,7 @@
 }
 
 .settings-shell .sidebar-chevron--open {
-  color: var(--wk-muted);
+  color: var(--wk-muted-dim);
   opacity: 0.85;
 }
 
@@ -317,13 +328,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  min-width: 16px;
-  height: 16px;
+  min-width: 18px;
+  height: 18px;
   padding: 0;
   border-radius: 0;
   background: transparent;
   color: var(--wk-muted-dim);
-  font-size: var(--wk-fs-micro);
+  font-size: var(--wk-fs-sm);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -337,22 +348,22 @@
 .settings-shell .sidebar-group-header--open .sidebar-group-count,
 .settings-shell .sidebar-group-header--active .sidebar-group-count {
   background: transparent;
-  color: var(--wk-muted);
+  color: var(--wk-muted-dim);
 }
 
-/* 子菜单：左侧导轨对齐分组图标中心；字号比一级小一档，项间距 8px 拉开呼吸感 */
+/* 子菜单：左侧导轨对齐分组图标中心；项间距收紧，靠行高与缩进区分层级 */
 .settings-shell .sidebar-submenu-inner {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--wk-space-2);
-  margin-left: var(--wk-space-4);
-  padding: 0 0 var(--wk-space-2) var(--wk-space-2-5);
+  gap: var(--wk-space-1);
+  margin-left: 17px;
+  padding: 0 0 var(--wk-space-1-5) var(--wk-space-2);
   border-left: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .settings-shell .sidebar-submenu-inner > .sidebar-tab:first-child {
-  margin-top: var(--wk-space-2);
+  margin-top: var(--wk-space-1-5);
 }
 
 .settings-shell .sidebar-submenu-inner > .sidebar-tab:last-child {
@@ -365,12 +376,14 @@
 
 .settings-shell .sidebar-tab {
   position: relative;
-  height: var(--wk-control-h);
-  padding: 0 var(--wk-space-2-5);
-  gap: var(--wk-space-2);
+  height: auto;
+  min-height: 40px;
+  padding: var(--wk-space-1-5) var(--wk-space-2-5);
+  gap: var(--wk-space-2-5);
   border-radius: var(--wk-radius-button);
-  font-size: var(--wk-fs-md);
+  font-size: var(--wk-fs-title-sm);
   font-weight: 500;
+  line-height: var(--wk-lh-snug);
   color: var(--wk-muted);
   transition:
     background-color 0.15s ease,
@@ -378,8 +391,8 @@
 }
 
 .settings-shell .sidebar-tab > svg {
-  width: 15px;
-  height: 15px;
+  width: 17px;
+  height: 17px;
   opacity: 0.62;
   transition:
     color 0.15s ease,
@@ -388,17 +401,17 @@
 
 .settings-shell .sidebar-tab--child {
   position: relative;
-  height: var(--wk-control-h-sm);
-  padding: 0 var(--wk-space-2-5);
-  /* 二级导航跟随 --set-fs-nav-l2（= --wk-fs-base），比一级仅小一档 */
-  font-size: var(--wk-fs-base);
+  height: auto;
+  min-height: 36px;
+  padding: var(--wk-space-1-5) var(--wk-space-2-5);
+  font-size: var(--wk-fs-title-sm);
   letter-spacing: var(--wk-tracking-body);
-  gap: var(--wk-space-2);
+  gap: var(--wk-space-2-5);
 }
 
 .settings-shell .sidebar-tab--child > svg {
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
 }
 
 .settings-shell .sidebar-tab:hover {

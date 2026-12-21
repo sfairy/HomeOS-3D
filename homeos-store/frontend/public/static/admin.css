@@ -219,14 +219,14 @@ body {
   background-clip: content-box;
 }
 
-/* 分组之间留出呼吸。默认全开时 5 个分组 + 15 个链接要在一屏内看完，
+/* 分组之间留出呼吸。5 个分组 + 15 个链接要在一屏内看完，
    所以这里的间距压到最小可用值：靠标题的字距和竖向导轨区分层级，不再靠留白。 */
 .nav-group + .nav-group {
   margin-top: 6px;
 }
 
 /* 一级菜单：整行可点。用 button 而非 div，键盘 Tab / Enter 天然可用。
-   折叠态箭头指右、展开态指下。高度压到 26px：默认全开时 5 个分组标题 + 15 个链接要在 900px 高的屏幕里一屏装下，标题多占 12px 就是链接少看两行。 */
+   折叠态箭头指右、展开态指下。高度压到 26px：展开时 5 个分组标题 + 15 个链接要在 900px 高的屏幕里一屏装下，标题多占 12px 就是链接少看两行。 */
 .nav-group__toggle {
   display: flex;
   position: relative;
@@ -239,7 +239,7 @@ body {
   color: var(--hb-muted);
   background: transparent;
   font: inherit;
-  font-size: var(--wk-fs-sm);
+  font-size: var(--wk-fs-title-sm);
   font-weight: 650;
   /* 标题都是中文，uppercase 不生效，能拉开「标签感」的只有字距。
      字距反而要收回一点，靠字重和颜色区分层级。 */
@@ -266,10 +266,6 @@ body {
   transition: var(--a-transition);
 }
 
-.nav-group.open .nav-group__toggle::before {
-  opacity: 1;
-}
-
 .nav-group__toggle:hover {
   color: var(--hb-ink-soft);
   background: rgba(255, 255, 255, 0.04);
@@ -287,16 +283,12 @@ body {
 
 .nav-group__chevron {
   order: -1;
-  width: 14px;
-  height: 14px;
-  flex: 0 0 14px;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
   opacity: 0.5;
   transform: rotate(-90deg);
   transition: transform 0.22s ease, opacity 0.22s ease;
-}
-
-.nav-group.open .nav-group__toggle {
-  color: var(--hb-ink-soft);
 }
 
 /* 一级菜单上的待办合计：只在分组收起时显示，
@@ -366,7 +358,7 @@ body {
   border: 1px solid transparent;
   border-radius: var(--a-radius-sm);
   color: var(--hb-muted);
-  font-size: var(--wk-fs-base);
+  font-size: var(--wk-fs-title-sm);
   font-weight: 600;
   transition: var(--a-transition);
 }
@@ -2872,21 +2864,21 @@ body.hb-admin-body {
 }
 
 .admin-nav {
-  padding: var(--wk-space-2) var(--wk-space-2) var(--wk-space-3);
+  padding: var(--wk-space-3) var(--wk-space-2-5) var(--wk-space-3-5);
 }
 
 .nav-group + .nav-group {
-  margin-top: 2px;
+  margin-top: var(--wk-space-1);
 }
 
 .nav-group__toggle {
-  min-height: var(--wk-control-h);
-  padding: 0 var(--wk-space-1-5);
-  gap: var(--wk-space-2);
+  min-height: 40px;
+  padding: 0 var(--wk-space-2);
+  gap: var(--wk-space-2-5);
   border-radius: var(--wk-radius-control);
   color: var(--wk-muted);
-  font-size: var(--wk-fs-sm);
-  font-weight: 600;
+  font-size: var(--wk-fs-lg);
+  font-weight: 650;
   letter-spacing: 0;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
@@ -2896,15 +2888,10 @@ body.hb-admin-body {
    覆盖层删掉统一 --wk-accent，让原始定义生效。 */
 .nav-group__toggle::before {
   width: 2px;
-  height: 12px;
+  height: 14px;
   flex-basis: 2px;
   background: var(--a-tint);
-  opacity: 0.4;
-}
-
-.nav-group.open .nav-group__toggle {
-  color: var(--wk-ink);
-  background: var(--wk-accent-soft);
+  opacity: 0.45;
 }
 
 .nav-group__toggle:hover {
@@ -2912,24 +2899,21 @@ body.hb-admin-body {
   background: rgba(255, 255, 255, 0.04);
 }
 
-.nav-group.open .nav-group__toggle:hover {
-  background: var(--wk-accent-soft-strong);
-}
-
 .nav-group__items-inner::before {
-  top: 4px;
-  bottom: 6px;
+  top: var(--wk-space-2);
+  bottom: var(--wk-space-2);
   left: 13px;
   background: var(--wk-line);
 }
 
 .admin-side a.nav-link {
-  min-height: var(--wk-control-h-sm);
+  min-height: 34px;
+  margin: 0 0 var(--wk-space-0-5);
   border-radius: var(--wk-radius-control);
-  padding: 0 var(--wk-space-2) 0 20px;
-  gap: var(--wk-space-2);
+  padding: 0 var(--wk-space-2-5) 0 var(--wk-space-5);
+  gap: var(--wk-space-2-5);
   color: var(--wk-muted);
-  font-size: var(--wk-fs-sm);
+  font-size: var(--wk-fs-title-sm);
   font-weight: 500;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }

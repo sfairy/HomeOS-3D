@@ -186,7 +186,7 @@ const PANELS: Record<string, Component> = {
 
 const loginEmail = ref("");
 const loginPassword = ref("");
-const openGroups = reactive<Record<string, boolean>>(Object.fromEntries(GROUPS.map((group) => [group.key, true])));
+const openGroups = reactive<Record<string, boolean>>(Object.fromEntries(GROUPS.map((group) => [group.key, false])));
 
 const pwForm = reactive({ oldPassword: "", newPassword: "", confirmPassword: "" });
 const pwError = ref("");
@@ -224,7 +224,9 @@ const activePageLabel = computed(() => {
 const unknownPage = computed(() => Boolean(route.params.page) && !activePanel.value);
 
 function toggleGroup(key: string) {
-  openGroups[key] = !openGroups[key];
+  const next = !openGroups[key];
+  for (const group of GROUPS) openGroups[group.key] = false;
+  openGroups[key] = next;
 }
 
 async function submitLogin() {
@@ -295,16 +297,6 @@ async function submitPassword() {
     pwSubmitting.value = false;
   }
 }
-
-watch(
-  () => admin.phase,
-  (phase) => {
-    if (phase === "ready" && activePage.value) {
-      const group = GROUPS.find((item) => item.items.some((entry) => entry.page === activePage.value));
-      if (group) openGroups[group.key] = true;
-    }
-  },
-);
 
 onMounted(async () => {
   await admin.bootstrap();
