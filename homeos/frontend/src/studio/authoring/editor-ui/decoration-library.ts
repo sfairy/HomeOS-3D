@@ -332,6 +332,7 @@ function openHelpDialog(): void {
   }
   if (typeof dialog.showModal === 'function') dialog.showModal()
   else dialog.open = true
+  dialog.querySelector<HTMLElement>('[data-initial-focus]')?.focus()
 }
 
 /** 额度行的正文（无上限时返回空串 → 整行隐藏）。 */

@@ -83,7 +83,7 @@
             <p>同时开启较多灯光可能导致卡顿，建议配置完成后关闭，需要时再开启。</p>
             <div class="export-notice-summary"><span>当前已开启</span><strong id="drawing-light-notice-count"></strong>
             </div>
-            <div class="dialog-actions"><button class="primary-action" type="submit" autofocus>知道了</button></div>
+            <div class="dialog-actions"><button class="primary-action" type="submit" data-initial-focus>知道了</button></div>
         </form>
     </dialog>
 
@@ -95,7 +95,7 @@
             <h2 id="decoration-upload-title">上传说明</h2>
             <p>请上传静态 GLB 2.0 模型。贴图须内嵌为 PNG 或 JPEG。</p>
             <p id="decoration-limits" class="decoration-limits" hidden></p>
-            <div class="dialog-actions"><button class="primary-action" type="submit" autofocus>知道了</button></div>
+            <div class="dialog-actions"><button class="primary-action" type="submit" data-initial-focus>知道了</button></div>
         </form>
     </dialog>
 
@@ -119,7 +119,7 @@
             <p id="studio-exit-message" role="status"></p>
             <div class="dialog-actions hos-modal-footer">
                 <button id="studio-exit-discard" type="button">不保存并退出</button>
-                <button id="studio-exit-continue" type="button" autofocus>继续编辑</button>
+                <button id="studio-exit-continue" type="button" data-initial-focus>继续编辑</button>
                 <button id="studio-exit-save" class="primary-action" type="button">保存并退出</button>
             </div>
         </form>

@@ -840,7 +840,7 @@ function createStudio(
       image.alt = ''
       image.width = 96
       image.height = 96
-      image.loading = 'lazy'
+      // 已用 IntersectionObserver 控制 src 写入时机，不再叠加原生 lazy，避免浏览器占位告警。
       image.decoding = 'async'
       if (materialObserver) {
         image.dataset.thumbUrl = item.thumbUrl || ''

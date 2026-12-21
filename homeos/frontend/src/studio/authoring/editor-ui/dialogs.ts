@@ -50,6 +50,9 @@ export function openDialogPromise(binding: DialogPromiseBinding): Promise<boolea
     binding.confirm?.addEventListener('click', onConfirm)
     for (const button of binding.cancels) button.addEventListener('click', onCancel)
     binding.dialog.showModal()
+    // 不用原生 autofocus：Vue 挂载闭状 <dialog> 时浏览器处理 autofocus 会因页面已有焦点元素而告警。
+    // 开门后再显式聚焦指定按钮，效果相同且无控制台告警。
+    binding.dialog.querySelector<HTMLElement>('[data-initial-focus]')?.focus()
   })
 }
 

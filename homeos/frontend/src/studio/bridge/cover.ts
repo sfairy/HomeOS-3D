@@ -30,7 +30,7 @@ export function createInteraction3dCover({
   imageElement.sizes = '(max-width: 540px) 38vw, (max-width: 720px) 26vw, 200px'
   imageElement.width = 1532
   imageElement.height = 1100
-  imageElement.loading = 'lazy'
+  // 单张封面图随卡片立即出现，不设原生 loading=lazy：懒加载会触发 Chromium 占位告警且延迟首屏展示。
   imageElement.decoding = 'async'
   imageElement.alt = ''
   const titleElement = domElement(document, 'span', 'interaction3d-cover-title')

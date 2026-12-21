@@ -2492,7 +2492,10 @@ export function bootStudio(): void {
             ? '户型正在保存。可以等待保存完成后退出，或继续编辑。'
             : '户型还有未保存的修改。保存成功后再退出，或不保存本次待提交的修改。已保存的内容会保留。';
         refreshExitDialogButtons();
-        studioExitDialogElement.open || studioExitDialogElement.showModal();
+        if (!studioExitDialogElement.open) {
+          studioExitDialogElement.showModal();
+          (studioExitDialogElement.querySelector('[data-initial-focus]') as HTMLElement | null)?.focus();
+        }
       })
       studioExitContinueButton.addEventListener('click', closeExitDialog)
       studioExitDialogElement.addEventListener('keydown', (studioExitKeyEvent: any) =>
