@@ -1,0 +1,123 @@
+.studio-shell[data-editor-workspace] {
+  grid-template-columns: clamp(168px, 16vw, 204px) minmax(260px, 1fr) minmax(280px, var(--details-panel-width, 29vw));
+}
+.studio-shell[data-editor-workspace] .plan-toolbar {
+  padding: var(--wk-space-1-5, 6px);
+  gap: var(--wk-space-1, 5px);
+  flex-flow: row wrap;
+  align-items: center;
+}
+.studio-shell[data-editor-workspace] .tool-group {
+  display: flex;
+  max-width: 100%;
+  padding: 0;
+  gap: var(--wk-space-1, 4px);
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.studio-shell[data-editor-workspace] .toolbar-actions {
+  justify-content: flex-end;
+  flex: 0 0 auto;
+}
+.studio-shell[data-editor-workspace] .tool-button {
+  min-width: 35px;
+  min-height: 35px;
+  padding: var(--wk-space-0-5, 3px) var(--wk-space-1, 4px);
+  gap: var(--wk-space-0-5, 2px);
+  font-size: var(--wk-fs-micro, 11px);
+  border-radius: var(--wk-radius-control, 7px);
+}
+.studio-shell[data-editor-workspace] .tool-button i {
+  width: 16px;
+  height: 16px;
+  font-size: var(--wk-fs-title, 16px);
+}
+.studio-shell[data-editor-workspace] .canvas-hud.top-left {
+  max-width: calc(100% - 20px);
+  left: 10px;
+  top: 10px;
+  padding: var(--wk-space-1, 5px) var(--wk-space-2, 8px);
+  border-radius: var(--wk-radius-control, 7px);
+}
+.studio-shell[data-editor-workspace] .canvas-hud.top-left span {
+  font-size: var(--wk-fs-micro, 11px);
+}
+.studio-shell[data-editor-workspace] .preview-card {
+  container-type: inline-size;
+}
+/* 编辑工作台里标题条会随窗口变窄：只放宽换行间距，不再清「两行网格」。 */
+.studio-shell[data-editor-workspace] .preview-heading-actions {
+  gap: var(--wk-space-1-5, 7px) var(--wk-space-3, 12px);
+}
+.studio-shell[data-editor-workspace] .preview-view-controls,
+.studio-shell[data-editor-workspace] .preview-tools {
+  row-gap: var(--wk-space-1, 5px);
+}
+.studio-shell[data-editor-workspace] ~ .toast {
+  top: calc(var(--studio-header-height) + 12px);
+  bottom: auto;
+  width: max-content;
+  max-width: min(560px, calc(var(--hos-screen-w, 100vw) - 32px));
+  padding: var(--wk-space-2-5, 10px) var(--wk-space-4, 16px);
+  font-size: var(--wk-fs-title-sm, 14px);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+body:has(.studio-shell[data-editor-workspace]) {
+  min-width: 0;
+  overflow-x: hidden;
+}
+body:has(.studio-shell[data-editor-workspace]) .studio-header {
+  gap: var(--wk-space-2, 8px);
+  padding-inline: var(--wk-space-3, 12px);
+}
+@media (max-width: 1100px) {
+  body:has(.studio-shell[data-editor-workspace]) .header-leading p {
+    display: none;
+  }
+  body:has(.studio-shell[data-editor-workspace]) .back-link span {
+    display: none;
+  }
+  body:has(.studio-shell[data-editor-workspace]) .header-title-row {
+    gap: var(--wk-space-1, 5px);
+  }
+}
+@media (max-width: 900px) {
+  body:has(.studio-shell[data-editor-workspace]) .workflow-center {
+    display: none;
+  }
+  body:has(.studio-shell[data-editor-workspace]) .studio-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+@media (max-width: 760px) {
+  .studio-shell[data-editor-workspace] {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .studio-shell[data-editor-workspace] > .library-panel {
+    flex: 0 0 210px;
+    max-height: 210px;
+  }
+  .studio-shell[data-editor-workspace] > .editor-main-view {
+    flex: 0 0 560px;
+    min-height: 560px;
+  }
+  .studio-shell[data-editor-workspace] > .details-panel {
+    flex: 0 0 590px;
+    min-height: 590px;
+  }
+}
+
+/* ===== 预览风格选择器（#editor-scene-style）：位置由 `preview-tools` 决定 ===== */
+.interaction3d-stage #editor-scene-style {
+  display: none;
+}
+.studio-select-floating-menu .studio-select-option {
+  font-size: var(--wk-fs-base, 12px);
+  white-space: nowrap;
+  padding: var(--wk-space-2, 8px) var(--wk-space-2-5, 10px);
+}
+

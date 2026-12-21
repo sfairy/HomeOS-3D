@@ -1,0 +1,243 @@
+.interaction3d-stage .i3d-marker.is-hidden-clickable,
+.interaction3d-stage .i3d-marker.is-hidden-clickable.is-offline {
+  opacity: 0;
+}
+.interaction3d-stage .i3d-marker.is-idle-hidden,
+.interaction3d-stage .i3d-marker.is-idle-hidden.is-offline {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.24s ease,
+    visibility 0s 0.24s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .interaction3d-stage .i3d-marker,
+  .interaction3d-stage .i3d-marker.is-idle-hidden {
+    transition: none;
+  }
+}
+.interaction3d-stage .i3d-focus-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse closest-side at 38% 50%,
+    transparent 18%,
+    rgba(5, 8, 12, calc(var(--i3d-vignette-opacity, 0.14) * 0.55)) 60%,
+    rgba(5, 8, 12, var(--i3d-vignette-opacity, 0.14)) 100%
+  );
+  transition: opacity 1.1s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.interaction3d-stage .i3d-focus-vignette.is-active {
+  opacity: 1;
+}
+.interaction3d-stage .i3d-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+  /* 标记层尺寸由 inset 固定，隔离其内部布局/样式变化对外部的影响。 */
+  contain: layout style;
+}
+/* 仅在相机/楼层运动期间临时提升合成层，静止后移除，避免常驻 will-change。 */
+.interaction3d-stage .i3d-markers.has-marker-motion > .i3d-marker {
+  will-change: transform;
+}
+.interaction3d-stage .i3d-markers.is-concealed {
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+}
+.interaction3d-stage .i3d-markers.is-concealed .i3d-marker,
+.interaction3d-stage .i3d-markers.is-view-editing .i3d-marker {
+  pointer-events: none;
+}
+/* 视图编辑时显示的鼠标操作提示条。演示层被整体缩小多少倍（--i3d-help-scale），提示条就反算放大多少倍，屏幕上保持设计字号；因此自身缩放、与底边的距离（乘）以及宽度上限（除）三处都要跟着走，否则放大后会越界。 */
+.interaction3d-stage .i3d-view-help {
+  position: absolute;
+  z-index: 10;
+  bottom: calc(14px * var(--i3d-help-scale, 1));
+  left: 50%;
+  max-width: calc(100% / var(--i3d-help-scale, 1) - 28px);
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 6px;
+  background: var(--wk-scrim, rgba(4, 6, 9, 0.82));
+  color: var(--wk-ink-body, #d9e0e5);
+  font:
+    11px / 1.6 system-ui,
+    sans-serif;
+  text-align: center;
+  transform: translate(-50%) scale(var(--i3d-help-scale, 1));
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+.interaction3d-stage .i3d-marker {
+  opacity: 1;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--wk-muted, #8794a1);
+  box-shadow: none;
+  overflow: visible;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: none;
+}
+.interaction3d-stage .i3d-marker:before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--i3d-marker-size, 60px);
+  height: var(--i3d-marker-size, 60px);
+  box-sizing: border-box;
+  border: min(1px, calc(var(--i3d-marker-size, 60px) / 2)) solid var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  border-radius: 50%;
+  background: var(--wk-glass-panel);
+  box-shadow: 0 4px 14px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.interaction3d-stage .i3d-marker:hover:not(:disabled) {
+  background: transparent;
+}
+.interaction3d-stage .i3d-marker:active {
+  transform: translate(-50%, -50%);
+}
+.interaction3d-stage .i3d-marker svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  width: var(--i3d-marker-icon-size, 36px);
+  height: var(--i3d-marker-icon-size, 36px);
+  overflow: visible;
+}
+.interaction3d-stage .i3d-marker-icon {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  width: var(--i3d-marker-icon-size, 36px);
+  height: var(--i3d-marker-icon-size, 36px);
+  background: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+}
+.interaction3d-stage .i3d-marker.is-on {
+  color: var(--wk-accent-text, #ffc071);
+}
+.interaction3d-stage .i3d-marker.is-offline {
+  opacity: 0.55;
+}
+.interaction3d-stage .i3d-marker.is-selected {
+  cursor: move;
+}
+/* 编辑选中态的「当前」徽标：同一时刻只有一个标记带这个角标。 */
+.interaction3d-stage .i3d-marker.is-selected .i3d-marker-editing-badge {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  z-index: 3;
+  padding: 2px 7px;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: 5px;
+  background: var(--wk-accent, #ff9d2e);
+  color: var(--wk-on-accent, #201308);
+  font:
+    700 12px / 1.35 system-ui,
+    sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+/* 编辑选中态的运行时可见性摘要：说明该标记运行时会怎么出现。 */
+.interaction3d-stage .i3d-marker .i3d-marker-visibility-hint {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  z-index: 3;
+  width: max-content;
+  max-width: 150px;
+  box-sizing: border-box;
+  padding: 4px 7px;
+  border: 1px solid var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  border-radius: 5px;
+  background: var(--wk-glass-panel);
+  color: var(--wk-accent-text, #ffc071);
+  font:
+    500 12px / 1.4 system-ui,
+    sans-serif;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+.interaction3d-stage .i3d-marker.is-selected:after,
+.interaction3d-stage .i3d-marker:focus-visible:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 2px solid var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  border-radius: 50%;
+  pointer-events: none;
+}
+.interaction3d-stage .i3d-marker:focus-visible {
+  outline: var(--hos-focus-outline);
+  outline-offset: var(--hos-focus-offset);
+}
+.interaction3d-stage .i3d-module-tabs {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  display: flex;
+  gap: 8px;
+  z-index: 9;
+  white-space: nowrap;
+}
+.interaction3d-stage .i3d-module-tabs button {
+  padding: 8px 12px;
+  color: var(--wk-accent-text, #ffc071);
+  border: 1px solid var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  border-radius: 9px;
+  background: var(--wk-glass-panel);
+  font: 12px sans-serif;
+  cursor: pointer;
+}
+.interaction3d-stage .i3d-module-tabs {
+  pointer-events: auto;
+}
+.interaction3d-stage .i3d-module-tabs button[aria-pressed="true"] {
+  background: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  color: var(--wk-accent-text, #ffc071);
+}
+.interaction3d-stage .i3d-module-tabs {
+  transform: translate(-50%) scale(2);
+  transform-origin: 50% 0;
+}

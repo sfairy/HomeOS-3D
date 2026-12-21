@@ -478,7 +478,7 @@ import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
 import { useBackgroundInert } from '@/kernel/ui/use-background-inert'
 import { useBodyScrollLock } from '@/kernel/ui/use-body-scroll-lock'
 import { useEscLayer } from '@/kernel/ui/use-esc-stack'
-import './security.css'
+import '@/styles/bundled/features/security/security.css'
 
 const {
   router,

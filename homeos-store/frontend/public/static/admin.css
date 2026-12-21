@@ -1,3 +1,5 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
 
 /* 后台专属令牌 */
 /* 定义在 :root 而不是 .admin-shell：确认弹窗、轻提示、登录页都是 <body> 的
@@ -120,8 +122,8 @@ body {
 
 .admin-shell {
   display: flex;
-  height: 100vh;
-  height: 100dvh; /* dvh 在后：后台是跨屏布局，移动端地址栏收起时不能留白也不能溢出 */
+  height: var(--hos-screen-h, 100vh);
+  height: var(--hos-screen-h, 100dvh); /* dvh 在后：后台是跨屏布局，移动端地址栏收起时不能留白也不能溢出 */
   min-height: 0;
   overflow: hidden;
   background: var(--hb-bg);
@@ -963,7 +965,7 @@ body {
   position: absolute;
   z-index: 40;
   display: grid;
-  width: min(420px, calc(100vw - 32px));
+  width: min(420px, calc(var(--hos-screen-w, 100vw) - 32px));
   max-height: 340px;
   margin: 0;
   overflow: visible;
@@ -2330,7 +2332,7 @@ body {
 
 /* 确认弹窗（替代原生 confirm） */
 .confirm-dialog {
-  width: min(430px, calc(100vw - 32px));
+  width: min(430px, calc(var(--hos-screen-w, 100vw) - 32px));
   padding: 0;
   border: 1px solid var(--a-line);
   border-radius: 16px;
@@ -3712,4 +3714,4 @@ body.hb-admin-body {
     font-size: var(--wk-fs-title);
   }
 }
-
+}

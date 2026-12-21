@@ -412,4 +412,4 @@ const {
   onDragLeave,
 } = useHomeModeActionsSection(activeDraft, props)
 </script>
-<style src="./home-mode.css"></style>
+<style src="@/styles/bundled/features/home-mode/editor/home-mode.css"></style>

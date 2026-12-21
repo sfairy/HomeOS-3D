@@ -1,0 +1,719 @@
+.hb-custom-popup-module--climate {
+  --hb-module-accent: var(--hb-climate-accent, var(--wk-accent, #ff9d2e));
+}
+.hb-custom-popup-module--light {
+  --hb-module-accent: var(--wk-accent, #ff9d2e);
+}
+.hb-custom-popup-module--switch {
+  --hb-module-accent: var(--wk-success-text, #8cebc0);
+}
+.hb-custom-popup-module--cover {
+  --hb-module-accent: var(--wk-info-text, #8ce8eb);
+}
+.hb-custom-popup-module--camera {
+  --hb-module-accent: var(--wk-ink-body, #d9e0e5);
+}
+.hb-custom-popup-module-heading {
+  display: flex;
+  min-width: 0;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.hb-custom-popup-module-heading > strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--wk-ink, #f5f7f9);
+  font-size: var(--wk-fs-hero, 24px);
+  font-weight: 670;
+  line-height: 1.2;
+  letter-spacing: 0.025em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-custom-popup-module-status {
+  display: flex;
+  min-width: 108px;
+  min-height: 34px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-card, 15px);
+  color: var(--wk-ink-body, #d9e0e5);
+  background: linear-gradient(145deg, #2d363dad, #192026a8);
+  box-shadow: inset 0 1px var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  font-size: var(--wk-fs-lg, 15px);
+  font-weight: 540;
+  line-height: 1.2;
+}
+.hb-custom-popup-module-status.is-live {
+  border-color: color-mix(
+    in srgb,
+    var(--hb-module-accent, var(--wk-accent, #ff9d2e)) 42%,
+    var(--wk-line, rgba(255, 255, 255, 0.09))
+  );
+  color: var(--wk-ink, #f5f7f9);
+}
+.hb-custom-popup-module-status.is-running {
+  animation: hb-climate-power-breathe 2.4s ease-in-out infinite;
+}
+.hb-custom-popup-module--light .hb-custom-popup-module-heading {
+  position: relative;
+  display: block;
+  min-height: 88px;
+}
+.hb-custom-popup-module--light .hb-custom-popup-module-heading > strong {
+  display: block;
+  max-width: 230px;
+  padding-top: 2px;
+  font-size: var(--wk-fs-hero, 24px);
+}
+.hb-custom-popup-module--light .hb-custom-popup-module-status {
+  position: absolute;
+  top: 43px;
+  left: 0;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--wk-muted, #8794a1);
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--wk-fs-lg, 15px);
+  font-weight: 540;
+  line-height: 1.2;
+}
+.hb-custom-popup-module--light .hb-custom-popup-module-status.is-live {
+  color: var(--wk-accent, #ff9d2e);
+}
+.hb-custom-light-visual {
+  top: -4px;
+  right: 20px;
+  width: 236px;
+  height: 174px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: inherit;
+  background: transparent;
+  transform: scale(0.54);
+  transform-origin: right top;
+  animation: hb-custom-light-drop 0.66s cubic-bezier(0.2, 0.78, 0.28, 1) 1 both;
+  appearance: none;
+  -webkit-appearance: none;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.hb-custom-light-visual:active {
+  filter: brightness(1.14);
+}
+.hb-custom-light-visual .hb-light-visual-aura {
+  top: 66px;
+  left: 55%;
+}
+.hb-custom-light-visual .hb-light-visual-lamp {
+  transform: none;
+}
+.hb-custom-light-visual .hb-light-visual-cord {
+  top: -24px;
+  height: 77px;
+}
+.hb-custom-popup-module--light > .hb-light-details-controls {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: repeat(2, minmax(0, 1fr)) auto;
+  gap: 16px;
+  padding: 0;
+}
+.hb-custom-popup-module--light > .hb-light-details-controls.has-color-picker {
+  grid-template-rows: minmax(150px, 1fr);
+  gap: 0;
+}
+.hb-custom-popup-module--light .hb-light-color-picker {
+  min-height: 150px;
+  border-radius: var(--wk-radius-card, 15px);
+}
+.hb-custom-popup-module--light .hb-light-color-picker-handle {
+  width: 42px;
+  height: 42px;
+  border-width: 5px;
+}
+.hb-custom-popup-module--light .hb-light-color-picker-glow {
+  width: 60px;
+  height: 60px;
+}
+.hb-custom-popup-module--light .hb-light-details-slider {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  grid-template-columns: 58px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: 7px 8px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.hb-custom-popup-module--light .hb-light-details-slider-heading {
+  display: grid;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.hb-custom-popup-module--light .hb-light-details-slider-icon {
+  display: none;
+}
+.hb-custom-popup-module--light .hb-light-details-slider strong {
+  width: 100%;
+  color: var(--wk-ink-body, #d9e0e5);
+  font-size: var(--wk-fs-metric, 22px);
+  font-weight: 540;
+  text-align: center;
+}
+.hb-custom-popup-module--light .hb-light-details-slider output {
+  width: 100%;
+  color: var(--wk-accent, #ff9d2e);
+  font-size: var(--wk-fs-sm, 12px);
+  font-weight: 620;
+  text-align: center;
+}
+.hb-custom-popup-module--light .hb-light-details-slider input {
+  grid-column: 2;grid-row: 1;width: 100%;min-width: 0;align-self: end
+}
+.hb-custom-popup-module--light .hb-light-details-slider-legend {
+  grid-column: 2;
+  grid-row: 2;
+}
+.hb-custom-popup-module--light .hb-light-details-slider-legend small {
+  color: var(--wk-muted-dim, #6f7d88);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.hb-custom-popup-module--light .hb-light-details-temperature strong {
+  font-size: var(--wk-fs-hero, 24px);
+}
+.hb-custom-popup-module--light .hb-light-details-temperature output {
+  font-size: var(--wk-fs-title-sm, 14px);
+}
+.hb-custom-popup-module--light .hb-light-details-temperature .hb-light-details-slider-legend small {
+  font-size: var(--wk-fs-sm, 12px);
+}
+.hb-custom-popup-module--light .hb-light-details-brightness {
+  transform: translateY(-16px);
+}
+.hb-custom-popup-module--light .hb-light-details-presets {
+  gap: 8px;
+  margin: 0 -6px;
+  padding-top: 0;
+}
+.hb-custom-popup-module--light .hb-light-details-presets button {
+  min-height: 88px;
+  padding: 14px 10px;
+  border-radius: var(--wk-radius-card, 15px);
+}
+.hb-custom-popup-module--light .hb-light-details-presets button strong {
+  font-size: var(--wk-fs-metric, 22px);
+}
+.hb-custom-popup-module--light .hb-light-details-presets button small {
+  font-size: var(--wk-fs-title-sm, 14px);
+}
+@keyframes hb-custom-light-drop {
+  0% {
+    opacity: 0;
+    translate: 0 -150px;
+  }
+  70% {
+    opacity: 1;
+    translate: 0 7px;
+  }
+  86% {
+    translate: 0 -3px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-custom-light-visual {
+    animation: none;
+  }
+}
+.hb-custom-popup-module--climate {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.hb-custom-popup-module--climate .hb-custom-popup-module-heading {
+  position: relative;
+  display: block;
+  min-height: 62px;
+}
+.hb-custom-popup-module--climate .hb-custom-popup-module-heading > strong {
+  display: block;
+  max-width: 350px;
+  padding-top: 2px;
+}
+.hb-custom-popup-module--climate .hb-custom-popup-module-status {
+  position: absolute;
+  top: 38px;
+  left: 0;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--wk-muted, #8794a1);
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--wk-fs-lg, 15px);
+  font-weight: 540;
+  line-height: 1.2;
+}
+.hb-custom-popup-module--climate .hb-custom-popup-module-status.is-live {
+  color: var(--hb-climate-accent, var(--wk-accent, #ff9d2e));
+}
+.hb-custom-popup-module--climate .hb-custom-popup-module-status.is-running {
+  animation: none;
+}
+.hb-custom-climate-visual {
+  z-index: 6;
+  top: -68px;
+  right: auto;
+  left: 50%;
+  transform: translate(-50%) scale(0.98);
+  transform-origin: center top;
+  animation: hb-climate-unit-drop 0.66s cubic-bezier(0.2, 0.78, 0.28, 1) 0.08s 1 both;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.hb-custom-climate-visual > * {
+  pointer-events: none;
+}
+.hb-custom-climate-visual:active {
+  filter: brightness(1.12);
+}
+.hb-climate-visual.is-bath-heater .hb-climate-visual-unit {
+  top: 8px;
+  width: 330px;
+  height: 70px;
+  border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: var(--wk-radius-control, 7px);
+  background: linear-gradient(165deg, var(--wk-ink, #f5f7f9), var(--wk-ink-body, #d9e0e5) 51%, var(--wk-surface-3, #1b2631));
+  box-shadow:
+    inset 0 5px 9px var(--wk-line-soft, rgba(255, 255, 255, 0.07)),
+    inset 0 -7px 11px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    0 11px 23px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+}
+.hb-climate-visual.is-bath-heater .hb-climate-visual-unit:before {
+  inset: 9px auto 9px 11px;
+  width: 128px;
+  height: auto;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: linear-gradient(145deg, #fffbe1eb, #e5dec2ad);
+  box-shadow:
+    inset 0 0 12px var(--wk-line-soft, rgba(255, 255, 255, 0.07)),
+    0 0 9px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+}
+.hb-climate-visual.is-bath-heater.is-light-on {
+  opacity: 1;
+}
+.hb-climate-visual.is-bath-heater.is-light-on .hb-climate-visual-unit:before {
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  background: radial-gradient(ellipse at 48% 42%, var(--wk-ink, #f5f7f9) 0 28%, var(--wk-accent, #ff9d2e) 58%, var(--wk-accent, #ff9d2e));
+  box-shadow:
+    inset 0 0 18px var(--wk-line-faint, rgba(255, 255, 255, 0.04)),
+    0 0 10px var(--wk-shadow-color, rgba(0, 0, 0, 0.6)),
+    0 0 26px var(--wk-shadow-color, rgba(0, 0, 0, 0.6)),
+    0 0 54px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+  filter: brightness(1.18);
+}
+.hb-climate-visual.is-bath-heater.is-light-on .hb-climate-visual-unit {
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  box-shadow:
+    inset 0 5px 10px var(--wk-line-soft, rgba(255, 255, 255, 0.07)),
+    inset 0 -7px 11px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    0 11px 23px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    -14px 4px 32px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+}
+.hb-climate-visual.is-bath-heater.is-light-on .hb-climate-visual-vent {
+  filter: brightness(0.82);
+}
+.hb-climate-visual.is-bath-heater .hb-climate-visual-unit:after {
+  right: 18px;
+  bottom: 7px;
+  left: 157px;
+  height: 1px;
+  opacity: 0.32;
+}
+.hb-climate-visual.is-bath-heater .hb-climate-visual-brand {
+  top: 15px;
+  left: 158px;
+  font-size: var(--wk-fs-micro, 11px);
+  letter-spacing: 0.16em;
+}
+.hb-climate-visual.is-bath-heater .hb-climate-visual-display {
+  top: 45px;
+  right: 18px;
+  min-width: 42px;
+  font-size: var(--wk-fs-micro, 11px);
+}
+.hb-climate-visual.is-bath-heater .hb-climate-visual-vent {
+  inset: 11px 17px auto 157px;
+  height: 27px;
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: linear-gradient(180deg, #465158, #182126);
+  box-shadow:
+    inset 0 4px 8px var(--wk-shadow-color, rgba(0, 0, 0, 0.6)),
+    0 2px 3px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+  transform: none;
+}
+.hb-climate-visual.is-bath-heater .hb-climate-visual-vent i {
+  width: 2px;
+  height: 19px;
+  background: color-mix(in srgb, var(--wk-ink-body) 24%, transparent);
+  transform: none;
+}
+.hb-climate-visual.is-bath-heater.is-running .hb-climate-visual-vent {
+  transform: none;
+}
+.hb-climate-visual.is-bath-heater .hb-climate-visual-airflow {
+  top: 76px;
+  right: 38px;
+  left: 170px;
+  height: 38px;
+}
+.hb-climate-visual.is-bath-heater .hb-climate-visual-airflow i {
+  width: 48px;
+  height: 30px;
+  border-top-width: 3px;
+  filter: drop-shadow(0 0 4px var(--hb-climate-visual-accent))
+    drop-shadow(0 0 8px var(--hb-climate-visual-accent));
+}
+.hb-climate-visual.is-bath-heater.is-running:not(.is-airflow-mode) .hb-climate-visual-airflow {
+  opacity: 0;
+}
+.hb-climate-visual.is-bath-heater.is-running:not(.is-airflow-mode) .hb-climate-visual-airflow i {
+  animation: none;
+}
+.hb-climate-visual.is-bath-heater.is-airflow-mode .hb-climate-visual-airflow {
+  opacity: 0.92;
+}
+.hb-climate-visual.is-bath-heater.is-airflow-mode .hb-climate-visual-airflow i {
+  animation: hb-bath-heater-airflow 1.8s ease-in-out infinite;
+}
+.hb-custom-popup-module--climate > .hb-climate-details-controls {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: 360px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
+  gap: 18px;
+  padding: 0;
+  overflow: visible;
+}
+.hb-custom-popup-module--climate > .hb-climate-details-controls.without-primary-controls {
+  grid-template-columns: minmax(0, 1fr);
+}
+.hb-custom-climate-left {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hb-custom-climate-left > .hb-climate-thermostat {
+  flex: 0 0 auto;
+  align-self: center;
+}
+.hb-custom-climate-left > .hb-climate-fan-slider {
+  width: 100%;
+  min-height: 78px;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+}
+.hb-custom-climate-right {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 58px;
+  box-sizing: border-box;
+}
+.hb-custom-climate-right > .hb-climate-details-group {
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+}
+.hb-custom-popup-module--climate .hb-climate-details-group {
+  padding: 9px 11px;
+}
+.hb-custom-popup-module--climate .hb-climate-details-options {
+  height: 100%;
+  min-height: 0;
+  align-items: stretch;
+  gap: 8px;
+}
+.hb-custom-popup-module--climate .hb-climate-details-options button {
+  height: 100%;
+  min-height: 0;
+  font-size: var(--wk-fs-title, 16px);
+}
+.hb-custom-popup-module--climate
+  .hb-climate-details-group.fan-options
+  .hb-climate-details-options
+  button,
+.hb-custom-popup-module--climate
+  .hb-climate-details-group.compact-options
+  .hb-climate-details-options
+  button {
+  min-height: 0;
+}
+.hb-custom-popup-module--climate
+  .hb-climate-details-group.compact-options
+  .hb-climate-details-options
+  button {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 20px auto;
+  align-content: center;
+  justify-content: stretch;
+  justify-items: center;
+  gap: 5px;
+}
+.hb-custom-popup-module--climate
+  .hb-climate-details-group.compact-options
+  .hb-climate-details-options
+  button
+  i {
+  width: 22px;
+  height: 20px;
+  font-size: var(--wk-fs-title-sm, 14px);
+}
+.hb-custom-popup-module--climate
+  .hb-climate-details-group.fan-options
+  .hb-climate-details-options
+  button
+  span,
+.hb-custom-popup-module--climate
+  .hb-climate-details-group.compact-options
+  .hb-climate-details-options
+  button
+  span {
+  width: 100%;
+  height: auto;
+  min-height: 20px;
+  align-items: center;
+  line-height: 1.25;
+  text-align: center;
+}
+.hb-custom-popup-module--climate .hb-climate-details-group.select-options {
+  height: 100%;
+  min-height: 0;
+  align-content: center;
+  padding: 8px 10px;
+  box-sizing: border-box;
+}
+.hb-custom-popup-module--climate .hb-climate-details-group.select-options > strong {
+  font-size: var(--wk-fs-md, 13px);
+}
+.hb-custom-popup-module--climate .hb-climate-select-trigger {
+  min-height: 40px;
+  padding: 7px 10px 7px 13px;
+  font-size: var(--wk-fs-title-sm, 14px);
+}
+.hb-custom-popup-module--climate .hb-climate-fan-slider {
+  gap: 10px;
+  padding: 10px 12px;
+}
+.hb-custom-popup-module--climate .hb-climate-temperature-content > small,
+.hb-custom-popup-module--climate .hb-climate-temperature-content > span {
+  font-size: var(--wk-fs-title, 16px);
+}
+.hb-custom-popup-module--climate .hb-climate-temperature-content > strong {
+  font-size: var(--wk-fs-hero, 24px);
+}
+.hb-custom-popup-module--climate .hb-climate-temperature-content > strong small {
+  font-size: var(--wk-fs-metric, 22px);
+}
+.hb-custom-popup-module--climate .hb-climate-fan-slider-heading strong {
+  font-size: var(--wk-fs-metric, 22px);
+}
+.hb-custom-popup-module--climate .hb-climate-fan-slider-heading output {
+  font-size: var(--wk-fs-page, 18px);
+}
+.hb-custom-popup-module--climate .hb-climate-fan-auto,
+.hb-custom-popup-module--climate .hb-climate-fan-slider-legend small {
+  font-size: var(--wk-fs-lg, 15px);
+}
+.hb-custom-popup-module--switch .hb-custom-popup-module-heading {
+  position: relative;
+  display: block;
+  min-height: 74px;
+}
+.hb-custom-popup-module--switch .hb-custom-popup-module-heading > strong {
+  display: block;
+  max-width: 260px;
+  padding-top: 2px;
+}
+.hb-custom-popup-module--switch .hb-custom-popup-module-status {
+  position: absolute;
+  top: 40px;
+  left: 0;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--wk-muted, #8794a1);
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--wk-fs-lg, 15px);
+  font-weight: 540;
+  line-height: 1.2;
+}
+.hb-custom-popup-module--switch .hb-custom-popup-module-status.is-live {
+  color: var(--wk-success-text, #8cebc0);
+}
+.hb-custom-switch-visual {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  justify-self: center;
+}
+.hb-custom-switch-visual .hb-switch-visual-plate {
+  width: 154px;
+  height: 198px;
+  border-radius: var(--wk-radius-card, 15px);
+}
+.hb-custom-switch-visual .hb-switch-visual-rocker {
+  inset: 43px 22px 25px;
+  border-radius: var(--wk-radius-card, 15px);
+}
+.hb-custom-switch-visual .hb-switch-visual-aura {
+  width: 190px;
+  height: 190px;
+}
+.hb-custom-popup-module--switch,
+.hb-custom-popup-module--cover {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.hb-custom-popup-module--cover .hb-custom-popup-module-heading {
+  position: relative;
+  display: block;
+  min-height: 74px;
+}
+.hb-custom-popup-module--cover .hb-custom-popup-module-heading > strong {
+  display: block;
+  max-width: 520px;
+  padding-top: 2px;
+  font-size: var(--wk-fs-hero, 24px);
+  font-weight: 670;
+  line-height: 1.2;
+}
+.hb-custom-popup-module--cover .hb-custom-popup-module-status {
+  position: absolute;
+  top: 40px;
+  left: 0;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--wk-muted, #8794a1);
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--wk-fs-lg, 15px);
+  font-weight: 540;
+  line-height: 1.2;
+}
+.hb-custom-popup-module--cover .hb-custom-popup-module-status.is-live {
+  color: var(--wk-info-text, #8ce8eb);
+}
+.hb-custom-cover-layout {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+.hb-custom-cover-visual {
+  position: relative;
+  top: auto;
+  right: auto;
+  grid-column: 1;
+  grid-row: 1;
+  width: 280px;
+  height: 172px;
+  align-self: center;
+  justify-self: center;
+  transform-origin: center;
+}
+.hb-custom-popup-module--cover .hb-custom-cover-visual.is-airer {
+  top: -14px;
+  width: 244px;
+  height: 96px;
+  transform: scale(1.08);
+  transform-origin: center top;
+  animation: hb-climate-unit-drop 0.66s cubic-bezier(0.2, 0.78, 0.28, 1) 0.08s 1 both;
+}
+.hb-custom-popup-module--cover .hb-cover-details-controls {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  grid-column: 1;
+  grid-row: 2;
+  align-content: end;
+  gap: 14px;
+  padding: 0;
+}
+.hb-custom-popup-module--cover .hb-cover-details-position {
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 7px 12px;
+}
+.hb-custom-popup-module--cover .hb-cover-details-position strong {
+  font-size: var(--wk-fs-metric, 22px);
+}
+.hb-custom-popup-module--cover .hb-cover-details-actions {
+  gap: 10px;
+}
+.hb-custom-popup-module--cover .hb-cover-details-actions button {
+  min-height: 58px;
+  gap: 7px;
+  padding: 7px;
+}
+.hb-custom-popup-module--cover .hb-cover-details-actions i {
+  font-size: var(--wk-fs-hero, 24px);
+}
+.hb-custom-popup-module--cover .hb-cover-details-actions strong {
+  font-size: var(--wk-fs-md, 13px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-custom-cover-visual {
+    animation: none;
+  }
+}

@@ -71,52 +71,55 @@ for (const entry of files) {
 const VERIFIED_CSS_MULTI_IMPORTERS = new Map([
   // 非后台业务组件的既有共享样式：组件可单独挂载，本次只治理设置域 / 商店后台，不扩大范围。
   [
-    'homeos/frontend/src/features/earthquake/earthquake.css',
+    'homeos/frontend/src/styles/bundled/features/earthquake/earthquake.css',
     { count: 6, reason: '震情弹层、解锁、向导与历史分析可独立挂载（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/kernel/ui/primitives/primitives.css',
+    'homeos/frontend/src/styles/bundled/kernel/ui/primitives/primitives.css',
     { count: 5, reason: '内核基础原语，各原语组件可独立挂载（非后台范围）' },
   ],
-  ['homeos/frontend/src/features/device/panels.css', { count: 4, reason: '设备面板子组件可独立挂载（非后台范围）' }],
   [
-    'homeos/frontend/src/features/energy/climate/home-climate-chart/home-climate-chart.css',
+    'homeos/frontend/src/styles/bundled/features/device/panels.css',
+    { count: 4, reason: '设备面板子组件可独立挂载（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/styles/bundled/features/energy/climate/home-climate-chart/home-climate-chart.css',
     { count: 4, reason: '气候图表图表体/外壳/摘要可独立挂载（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/features/entity/popups/popup-entities.css',
+    'homeos/frontend/src/styles/bundled/features/entity/popups/popup-entities.css',
     { count: 4, reason: '实体弹层壳体与子弹层可独立挂载（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/kernel/ui/popup-base.css',
+    'homeos/frontend/src/styles/bundled/kernel/ui/popup-base.css',
     { count: 4, reason: '弹层基础样式，各实体弹层可独立挂载（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/features/weather/weather.css',
+    'homeos/frontend/src/styles/bundled/features/weather/weather.css',
     { count: 4, reason: '天气组件、预报、生活指数与日出信息可独立挂载（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/kernel/ui/hos-glass-shell.css',
+    'homeos/frontend/src/styles/bundled/kernel/ui/hos-glass-shell.css',
     { count: 3, reason: '玻璃壳配方被弹窗/锚定弹层/基础弹层分别引用（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/features/dashboard/shell/dashboard.css',
+    'homeos/frontend/src/styles/bundled/features/dashboard/shell/dashboard.css',
     { count: 3, reason: '仪表盘侧栏、页脚与电量卡可独立挂载（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/features/notifications/notifications.css',
+    'homeos/frontend/src/styles/bundled/features/notifications/notifications.css',
     { count: 3, reason: '通知抽屉、分析页与门铃弹窗可独立挂载（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/kernel/ui/utility-meter-popup.css',
+    'homeos/frontend/src/styles/bundled/kernel/ui/utility-meter-popup.css',
     { count: 3, reason: '水电气表弹层及其信息卡可独立挂载（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/features/home-mode/editor/home-mode.css',
+    'homeos/frontend/src/styles/bundled/features/home-mode/editor/home-mode.css',
     { count: 3, reason: '家庭模式编辑器的动作/日志/面板 section 可独立挂载；本次只按后台作用域覆盖配色' },
   ],
   [
-    'homeos/frontend/src/features/security/security.css',
+    'homeos/frontend/src/styles/bundled/features/security/security.css',
     { count: 3, reason: '安防主页面、区域监控与区域编辑器可独立挂载（非后台范围）' },
   ],
   [
@@ -128,57 +131,57 @@ const VERIFIED_CSS_MULTI_IMPORTERS = new Map([
     { count: 2, reason: '两套前端各自的无障碍基线入口（跨 App，不共享构建）' },
   ],
   [
-    'homeos/frontend/src/kernel/ui/popup-pointer.css',
+    'homeos/frontend/src/styles/bundled/kernel/ui/popup-pointer.css',
     { count: 2, reason: '锚定弹层与基础弹层各自可独立挂载（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/domain/widget/widget.css',
+    'homeos/frontend/src/styles/bundled/domain/widget/widget.css',
     { count: 2, reason: '快捷操作卡与天气面板可独立挂载（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/features/device/device-group/device-group.css',
+    'homeos/frontend/src/styles/bundled/features/device/device-group/device-group.css',
     { count: 2, reason: '设备分组弹窗与成员列表可独立挂载（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/features/entity/modals.css',
+    'homeos/frontend/src/styles/bundled/features/entity/modals.css',
     { count: 2, reason: '实体控制宿主与选择弹窗可独立挂载（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/features/entity/popups/popup-accents.css',
+    'homeos/frontend/src/styles/bundled/features/entity/popups/popup-accents.css',
     { count: 2, reason: '实体弹层主题类被多个弹层直接引用（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/kernel/ui/list-page/dual-pane.css',
+    'homeos/frontend/src/styles/bundled/kernel/ui/list-page/dual-pane.css',
     { count: 2, reason: '事件与通知两个列表路由各自独立挂载（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/kernel/ui/list-page/analytics.css',
+    'homeos/frontend/src/styles/bundled/kernel/ui/list-page/analytics.css',
     { count: 2, reason: '事件与通知分析页各自独立挂载（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/features/media/media.css',
+    'homeos/frontend/src/styles/bundled/features/media/media.css',
     { count: 2, reason: '媒体迷你部件与播放列表部件可独立挂载（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/studio/chrome/chrome.css',
+    'homeos/frontend/src/styles/bundled/studio/chrome/chrome.css',
     { count: 2, reason: '3D 视图与仪表盘编辑器入口各自独立加载（创作面，不在本次范围）' },
   ],
   [
-    'homeos/frontend/src/studio/chrome/native-dialogs.css',
+    'homeos/frontend/src/styles/bundled/studio/chrome/native-dialogs.css',
     { count: 2, reason: '3D 视图与仪表盘编辑器入口各自独立加载（创作面，不在本次范围）' },
   ],
   [
-    'homeos/frontend/src/studio/shared/theme.css',
+    'homeos/frontend/src/styles/bundled/studio/shared/theme.css',
     { count: 3, reason: '编辑器 / 绘制器 / 展示入口各自独立加载，且规则限定在对应 body 作用域内' },
   ],
   [
-    'homeos/frontend/src/kernel/ui/list-page/premium-head.css',
+    'homeos/frontend/src/styles/bundled/kernel/ui/list-page/premium-head.css',
     { count: 2, reason: '非后台列表页壳与设置页共享页头原语，构建入口不同（设置域组件已不再直接引用）' },
   ],
 ])
 
 const SETTINGS_OR_ADMIN_CSS =
-  /^(?:homeos\/frontend\/src\/features\/settings\/|homeos-store\/frontend\/src\/features\/admin\/)/
+  /^(?:homeos\/frontend\/src\/(?:styles\/bundled\/)?features\/settings\/|homeos-store\/frontend\/src\/features\/admin\/)/
 for (const [cssFile, importers] of [...cssImporters].sort((a, b) => b[1].size - a[1].size)) {
   if (importers.size < 2) continue
   const rel = relative(ROOT, cssFile)

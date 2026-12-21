@@ -5,8 +5,8 @@ import NotificationsViewHero from './ViewHero.vue'
 import NotificationsViewStream from './ViewStream.vue'
 import NotificationsViewToolbar from './ViewToolbar.vue'
 import { useNotificationsView } from './index'
-import '@/kernel/ui/list-page/dual-pane.css'
-import './premium.css'
+import '@/styles/bundled/kernel/ui/list-page/dual-pane.css'
+import '@/styles/bundled/features/notifications/premium.css'
 
 const {
   hours,

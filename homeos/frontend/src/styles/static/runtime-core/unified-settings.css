@@ -1,0 +1,183 @@
+.i3d-unified-settings .i3d-config-section > button {
+  width: 100%;
+  min-height: var(--i3d-control-height, 32px);
+}
+.i3d-unified-settings .i3d-config-section:first-child > h4 {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.i3d-unified-settings .i3d-config-list-row {
+  display: flex;
+  gap: 8px;
+  align-items: end;
+  margin-bottom: 10px;
+}
+.i3d-unified-settings .i3d-config-list-row > label {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  order: -1;
+}
+.i3d-unified-settings .i3d-config-list-row > button {
+  flex: none;
+  min-height: 32px;
+  padding: 4px 8px;
+}
+.i3d-unified-settings .i3d-size-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.i3d-unified-settings .i3d-size-grid > label:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.i3d-unified-settings .i3d-picker-button > span {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* 附加功能的折叠选择器：设备配置（`.i3d-config-section`）与安防/摄像头配置（`.i3d-security-settings`）共用同一套外框，避免摄像头侧退化成裸 `<details>`。 */
+.i3d-unified-settings .i3d-config-section details,
+.i3d-editor .i3d-extra-chooser {
+  margin: 8px 0 12px;
+  border: 1px solid var(--line, #303840);
+  border-radius: 6px;
+  padding: 0 8px;
+}
+.i3d-unified-settings .i3d-config-section details > summary,
+.i3d-editor .i3d-extra-chooser > summary {
+  cursor: pointer;
+  padding: 9px 0;
+  font-weight: 600;
+}
+.i3d-unified-settings .i3d-config-section,
+.i3d-unified-settings .i3d-config-section label,
+.i3d-unified-settings .i3d-config-section button {
+  min-width: 0;
+}
+.i3d-unified-settings .i3d-compact-list {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  column-gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #303840);
+}
+.i3d-unified-settings .i3d-compact-list > h4 {
+  border: 0;
+  padding: 0;
+  margin: 0 0 10px;
+}
+.i3d-unified-settings .i3d-compact-list > .i3d-note {
+  grid-column: 1 / -1;
+  min-width: 0;
+  /* 列表区是 `align-items: end` 的网格：沿用全局 note 的 8/12 会把它顶得离上一行太远。 */
+  margin: 0 0 6px;
+}
+/* 灯光列表顶部的「灯组 N · 已配置 X · 未配置 Y」：独占一行，否则它会撑宽首列（auto）把右侧「当前灯光 / 添加灯光」挤成一条窄缝。上下留白与「灯组/列表行」拉开一档。 */
+.i3d-unified-settings .i3d-compact-list > .i3d-configuration-counts {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 2px 0 8px;
+}
+.i3d-unified-settings .i3d-compact-list > .i3d-config-list-row {
+  min-width: 0;
+}
+.i3d-unified-settings .i3d-compact-list .i3d-config-list-row {
+  flex-wrap: wrap;
+}
+.i3d-unified-settings .i3d-compact-list .i3d-config-list-row > label {
+  flex-basis: 100%;
+}
+.i3d-unified-settings .i3d-compact-list .i3d-config-list-row > label > span:first-child {
+  display: none;
+}
+.i3d-unified-settings .i3d-compact-list .i3d-config-list-row > button {
+  width: 100%;
+}
+.i3d-unified-settings .i3d-compact-list > h4 {
+  align-self: start;
+  padding-top: 7px;
+}
+.i3d-unified-settings .i3d-config-section .i3d-picker-button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.i3d-unified-settings .i3d-config-row > label:only-child {
+  grid-column: 1 / -1;
+}
+.i3d-unified-settings .i3d-status-settings {
+  display: grid;
+  gap: 8px;
+}
+.i3d-unified-settings .i3d-status-settings > .i3d-note {
+  margin: 0 0 2px;
+}
+.i3d-unified-settings .i3d-status-label {
+  margin: 4px 0 0;
+  color: var(--text, #e8ecef);
+  font-size: 11px;
+  font-weight: 600;
+}
+.i3d-unified-settings .i3d-status-rule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 30px;
+  gap: 6px;
+  align-items: center;
+}
+.i3d-unified-settings .i3d-status-rule.is-empty {
+  grid-template-columns: minmax(0, 1fr);
+}
+.i3d-unified-settings .i3d-status-rule > .i3d-picker-button,
+.i3d-unified-settings .i3d-status-rule > select {
+  min-width: 0;
+}
+.i3d-unified-settings .i3d-status-rule > button:not(.i3d-picker-button) {
+  min-height: 32px;
+  padding: 0 6px;
+}
+/* 状态规则行末尾的「×」：正方形图标按钮，常态克制、hover 才显红，避免整行花掉。 */
+.i3d-unified-settings .i3d-status-remove {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--wk-ink-body, #d9e0e5);
+  background: transparent;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.i3d-unified-settings .i3d-status-remove:hover:not(:disabled) {
+  border-color: var(--i3d-danger-line, #e2725b4d);
+  color: var(--i3d-danger-text, #eca79c);
+  background: var(--i3d-danger-soft, #e2725b14);
+}
+.i3d-unified-settings .i3d-status-remove:focus-visible {
+  outline: 2px solid var(--i3d-danger, #e2725b);
+  outline-offset: 2px;
+}
+.i3d-unified-settings .i3d-status-add {
+  width: 100%;
+  min-height: var(--i3d-control-height, 32px);
+}
+/* 灯光同层组合配置（上游 light-combinations / light-chooser 移植） */
+.i3d-unified-settings .i3d-group-member-actions {
+  display: grid;
+  gap: 8px;
+}
+.i3d-unified-settings .i3d-group-member-actions > button {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

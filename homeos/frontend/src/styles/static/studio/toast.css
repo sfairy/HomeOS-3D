@@ -1,0 +1,61 @@
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  z-index: 100;
+  max-width: 440px;
+  padding: var(--wk-space-2-5, 10px) var(--wk-space-3-5, 14px);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--wk-radius-button, 9px);
+  opacity: 0;
+  transform: translate(-50%, 14px);
+  pointer-events: none;
+  color: var(--wk-ink, #dce2e7);
+  background: var(--wk-surface, #161f28f5);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.35);
+  font-size: var(--wk-fs-micro, 11px);
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease;
+}
+.toast.visible {
+  opacity: 1;
+  transform: translate(-50%);
+}
+.toast.error {
+  border-color: var(--wk-danger-line, #ff6b7259);
+  color: var(--wk-danger-text, #ff9aa0);
+}
+.toast.warning {
+  border-color: var(--wk-accent-line, #ff9d2e6b);
+  color: var(--wk-accent, #f5c46b);
+}
+.toast.success {
+  border-color: var(--wk-success-line, #76cfa161);
+  color: var(--wk-success-text, #91ddb5);
+}
+@media (max-width: 1380px) {
+  .studio-shell {
+    grid-template-columns: 196px minmax(360px, 1fr) minmax(400px, var(--details-panel-width, 31vw));
+  }
+  .workflow-steps li:not(:last-child):after {
+    width: 8px;
+    margin: 0 3px;
+  }
+  .workflow-steps li {
+    font-size: var(--wk-fs-micro, 11px);
+  }
+  .asset-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .asset-card {
+    min-height: 40px;
+    grid-template-columns: 18px minmax(0, 1fr);
+  }
+  .asset-card i {
+    grid-row: auto;
+  }
+  .asset-card span {
+    margin: 0;
+  }
+}

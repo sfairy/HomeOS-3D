@@ -209,8 +209,8 @@ import PopupHead from '@/features/entity/popups/PopupHead.vue'
 import DeviceCountdownChip from '@/features/entity/popups/DeviceCountdownChip.vue'
 import { defineEntityPopupProps } from '@/domain/entity/popup/use-entity-popup'
 import { useLightControlPopup } from '@/domain/entity/popup/use-light-control-popup'
-import '@/kernel/ui/popup-base.css'
-import './light-control-popup.css'
+import '@/styles/bundled/kernel/ui/popup-base.css'
+import '@/styles/bundled/features/entity/popups/light-control-popup.css'
 
 const props = defineProps(defineEntityPopupProps())
 
@@ -268,4 +268,4 @@ function onEffectChange(event) {
 }
 </script>
 
-<style src="./popup-accents.css"></style>
+<style src="@/styles/bundled/features/entity/popups/popup-accents.css"></style>

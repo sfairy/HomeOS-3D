@@ -387,11 +387,6 @@ onMounted(() => {
   background: rgba(var(--wk-muted-rgb), 0.16);
   color: var(--wk-muted);
 }
-.agent-sched-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: var(--wk-space-3);
-}
 .agent-sched-logs {
   margin-top: var(--wk-space-2);
 }

@@ -1,0 +1,170 @@
+/* 指示灯条件编辑（F3.3）：状态匹配 / 数值比较两套字段与数值摘要。数值摘要放在规则行末尾，`grid-column: 1/-1` 让它横跨实体选择、条件、删除三列。 */
+.i3d-status-rule-summary {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted, #89949d);
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.i3d-editor .i3d-vehicle-state summary {
+  font-size: 11px;
+}
+.i3d-vehicle-state-bound {
+  color: var(--muted, #89949d);
+  font-weight: 400;
+}
+.i3d-vehicle-state-body,
+.i3d-vehicle-state-fields {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.i3d-vehicle-state-body {
+  padding-bottom: 10px;
+}
+.i3d-vehicle-state-body > label,
+.i3d-vehicle-state-body > .i3d-note,
+.i3d-vehicle-state-body > .i3d-error {
+  margin: 0;
+}
+.i3d-vehicle-state-reading {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 7px 8px;
+  border-radius: 5px;
+  background: var(--field, #171d22);
+  font-size: 11px;
+}
+.i3d-vehicle-state-reading > div {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  gap: 6px;
+}
+.i3d-vehicle-state-reading > div[hidden] {
+  display: none;
+}
+.i3d-vehicle-state-reading dt {
+  color: var(--muted, #89949d);
+}
+.i3d-vehicle-state-reading dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.i3d-vehicle-state-reading > div:first-child dd {
+  font-weight: 600;
+}
+.i3d-vehicle-state-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 8px;
+}
+.i3d-vehicle-state-field > label {
+  display: block;
+  margin: 0;
+}
+.i3d-vehicle-state-field > input,
+.i3d-vehicle-state-field > textarea {
+  grid-area: 2 / 1 / 3 / 3;
+}
+.i3d-editor .i3d-vehicle-state-field > textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 8px;
+  resize: vertical;
+  color: var(--text, #e8ecef);
+  background: var(--field, #171d22);
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 5px;
+  font: inherit;
+  font-size: 11px;
+}
+.i3d-vehicle-state-field > textarea:focus-visible {
+  outline: 2px solid var(--accent, #ff9d2e);
+  outline-offset: 2px;
+}
+.i3d-editor .i3d-vehicle-state-use-current {
+  grid-area: 1 / 2;
+  min-height: 26px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+.i3d-indicator-dialog {
+  width: min(500px, calc(var(--hos-screen-w, 100vw) - 24px));
+}
+.i3d-indicator-dialog .i3d-add-dialog-body {
+  gap: 12px;
+  padding: 18px 20px;
+}
+.i3d-indicator-dialog .i3d-indicator-current {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--i3d-surface-raised, #ffffff08);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.i3d-indicator-fields {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.i3d-indicator-fields > label {
+  gap: 6px;
+  margin: 0;
+}
+.i3d-indicator-fields[hidden] {
+  display: none;
+}
+.i3d-indicator-fields .i3d-note {
+  margin: 0;
+  line-height: 1.6;
+}
+.i3d-indicator-fields textarea {
+  width: 100%;
+  height: 54px;
+  min-height: 54px;
+  max-height: 180px;
+  padding: 8px 10px;
+  resize: vertical;
+  overflow: auto;
+  box-sizing: border-box;
+  border: 1px solid var(--line, #37414a);
+  border-radius: 6px;
+  background: var(--field, #171d22);
+  color: var(--text, #e8ecef);
+  font: inherit;
+  line-height: 18px;
+  transition: border-color 0.15s;
+}
+.i3d-indicator-fields textarea:hover {
+  border-color: var(--muted, #89949d);
+}
+.i3d-indicator-fields textarea:focus-visible {
+  outline: 2px solid var(--hos-color-accent);
+  outline-offset: 2px;
+  border-color: var(--hos-color-accent);
+}
+.i3d-indicator-comparison {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.i3d-indicator-comparison select {
+  flex: 1 1 145px;
+  min-width: 0;
+}
+.i3d-indicator-comparison input {
+  flex: 1 1 110px;
+  width: 110px;
+  min-width: 0;
+}
+.i3d-indicator-unit {
+  color: var(--muted, #9da8b1);
+}
+

@@ -419,7 +419,7 @@ function toggleLightSwitch(eid) {
 }
 </script>
 
-<style scoped src="./device-group.css"></style>
+<style scoped src="@/styles/bundled/features/device/device-group/device-group.css"></style>
 <style scoped>
 /* 虚拟滚动容器：限高以建立独立滚动区（外层面板已 overflow-y-auto，内层需自限高）。用画布单位而不是 `60vh`：弹窗挂在缩放壳层内，`vh` 读物理窗口，缩放比不为 1 时列表高度会跟着窗口跳。 */
 .dgm-virtual-wrap {

@@ -229,7 +229,7 @@ import EntityMultiSelect from '@/features/entity/entity-multi-select/EntityMulti
 import { HomeModeItemNav } from '@/features/home-mode'
 import { useSecurityZoneRooms } from '@/features/security/zone'
 import { useSecurityZoneEditorList } from '@/features/security/zone'
-import './security.css'
+import '@/styles/bundled/features/security/security.css'
 
 const props = defineProps({
   variant: { type: String, default: 'dash' },

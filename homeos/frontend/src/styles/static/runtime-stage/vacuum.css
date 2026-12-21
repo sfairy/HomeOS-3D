@@ -1,0 +1,141 @@
+.i3d-vacuum-room .i3d-room-label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translate(-50%);
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-glass-panel);
+  border-radius: 5px;
+  padding: 3px 6px;
+  pointer-events: none;
+}
+.i3d-tv-content [hidden],
+.i3d-tv-details [hidden],
+.interaction3d-stage .i3d-marker.is-vacuum-status:before {
+  display: none;
+}
+.interaction3d-stage .i3d-marker.is-vacuum-status,
+.interaction3d-stage .i3d-marker.is-vacuum-status:after {
+  border-radius: 10px;
+}
+.i3d-vacuum-status {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  gap: 5px;
+  width: 140px;
+  min-height: 50px;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: 10px;
+  background: var(--wk-glass-panel);
+  box-shadow: 0 4px 12px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+  color: var(--wk-ink, #f5f7f9);
+  line-height: 1.35;
+  font-family:
+    PingFang SC,
+    sans-serif;
+  text-align: left;
+  pointer-events: none;
+  transform-origin: center;
+}
+.i3d-vacuum-status:after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 4px);
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: var(--wk-glass-panel);
+  border-right: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-bottom: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+}
+.i3d-vacuum-status-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1em;
+  font-weight: 600;
+}
+.i3d-vacuum-status-detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.85em;
+  color: var(--wk-ink-body, #d9e0e5);
+}
+.i3d-vacuum-status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.i3d-vacuum-status-battery {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.is-on .i3d-vacuum-status-text {
+  color: var(--wk-success-text, #8cebc0);
+}
+.is-on .i3d-vacuum-status {
+  border-color: var(--wk-success-line, rgba(95, 214, 154, 0.32));
+}
+.i3d-vacuum-working-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+.i3d-vacuum-working-layer .i3d-marker {
+  pointer-events: auto;
+}
+.i3d-vacuum-working-layer .i3d-marker.is-overview-quip {
+  pointer-events: none;
+}
+.interaction3d-stage .i3d-marker.is-overview-quip:disabled:not(.is-idle-hidden) {
+  opacity: 1;
+  cursor: default;
+}
+.is-overview-quip .i3d-vacuum-status {
+  min-height: 28px;
+  gap: 0;
+  padding: 7px 10px;
+}
+.is-overview-quip .i3d-vacuum-quip {
+  padding-top: 0;
+  border-top: 0;
+  text-align: center;
+}
+.i3d-vacuum-quip {
+  display: block;
+  padding-top: 4px;
+  border-top: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  white-space: normal;
+  font-size: 0.8em;
+  line-height: 1.4;
+  color: var(--wk-accent-text, #ffc071);
+  overflow-wrap: anywhere;
+}
+.i3d-toolbar button[aria-pressed="true"] {
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  color: var(--wk-on-accent, #201308);
+  background: var(--wk-accent, #ff9d2e);
+}
+.interaction3d-stage .i3d-vacuum-room .i3d-room-label {
+  top: calc(50% + var(--i3d-marker-size, 60px) / 2 + 4px);
+  pointer-events: auto;
+}
+.interaction3d-stage .i3d-vacuum-room .i3d-room-label[hidden],
+.interaction3d-stage .i3d-vacuum-room.is-icon-hidden:before,
+.interaction3d-stage .i3d-vacuum-room.is-icon-hidden .i3d-marker-icon {
+  display: none;
+}
+.interaction3d-stage .i3d-vacuum-room.is-icon-hidden .i3d-room-label {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}

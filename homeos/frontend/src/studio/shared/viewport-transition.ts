@@ -1,4 +1,4 @@
-import './viewport-transition.css'
+import '@/styles/bundled/studio/shared/viewport-transition.css'
 
 /** 等一帧（带超时兜底，页签不可见时 rAF 不触发也不会永久挂起）。 */
 export function nextAnimationFrame(timeoutMs = 80): Promise<void> {

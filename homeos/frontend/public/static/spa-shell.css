@@ -1,3 +1,5 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
 /*
  * SPA 外壳样式。
  *
@@ -203,4 +205,5 @@ body.auto-diagram-embedded .app-chrome-toast-host {
 #homeos-boot-overlay[data-state='failed'] .homeos-boot-overlay__spinner,
 .homeos-boot-overlay__action[hidden] {
   display: none;
+}
 }

@@ -13,10 +13,10 @@ import { useStudioEditorStore } from '@/studio/state/editor.store'
 import { StudioTopBar, StudioZoomBar } from '@/studio/chrome/index'
 import { useMobileDrawers } from '@/studio/chrome/use-mobile-drawers'
 import EditorAlignBar from '@/studio/chrome/EditorAlignBar.vue'
-import '@/studio/chrome/chrome.css'
-import '@/studio/chrome/native-dialogs.css'
-import '@/studio/chrome/canvas-welcome.css'
-import '@/studio/shared/theme.css'
+import '@/styles/bundled/studio/chrome/chrome.css'
+import '@/styles/bundled/studio/chrome/native-dialogs.css'
+import '@/styles/bundled/studio/chrome/canvas-welcome.css'
+import '@/styles/bundled/studio/shared/theme.css'
 import { Undo2, Redo2, Shapes } from '@lucide/vue'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 import MediaInspectors from '@/studio/chrome/editor/MediaInspectors.vue'
@@ -394,11 +394,10 @@ watch(
     <Overlays />
     <div
       v-if="bootError"
-      class="editor-boot-error"
+      class="editor-boot-error editor-boot-error__overlay"
       role="alert"
-      style="position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: rgba(5, 9, 18, 0.86);"
     >
-      <div style="max-width: 420px; padding: 24px; border-radius: 16px; background: #0f172a; color: #e2e8f0; text-align: center;">
+      <div class="editor-boot-error__card">
         <p style="margin: 0 0 16px;">{{ bootError }}</p>
         <button type="button" class="sc-btn sc-btn--primary" @click="retryBoot">重试</button>
       </div>

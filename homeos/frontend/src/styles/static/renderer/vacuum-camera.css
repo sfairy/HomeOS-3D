@@ -1,0 +1,339 @@
+.hb-renderer-runtime-dialog-layer.i3d-vacuum-dialog-layer {
+  padding: 0;
+  background: transparent;
+  backdrop-filter: none;
+  animation: none;
+  pointer-events: none;
+}
+/* 3D 聚焦弹窗是浮在画布上的非模态卡片：不能沿用运行时弹窗的全屏模糊遮罩，否则 3D 背景会被压暗虚化。 */
+.hb-renderer-runtime-dialog-layer.i3d-vacuum-dialog-layer::before {
+  content: none;
+  display: none;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  opacity: 0;
+  animation: none;
+}
+.i3d-vacuum-dialog-layer dialog.i3d-vacuum-details {
+  position: absolute;
+  left: auto;
+  bottom: auto;
+  width: 360px;
+  min-width: 360px;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  padding: 18px 18px 20px;
+  /* 角标机身完整绘制，勿被 dialog 圆角裁切 */
+  overflow: visible;
+  pointer-events: auto;
+  transform-origin: 100% 0;
+  animation: i3d-vacuum-panel-in 0.36s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: var(--wk-radius-card, 15px);
+  background: linear-gradient(
+    145deg,
+    rgba(var(--wk-bg-deep-rgb, 10, 15, 20), calc(var(--i3d-panel-opacity, 0.74) * 0.95)),
+    rgba(var(--wk-bg-rgb, 12, 18, 24), calc(var(--i3d-panel-opacity, 0.74) * 1.027))
+  );
+  box-shadow:
+    -10px 14px 34px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    inset 0 1px var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  backdrop-filter: blur(18px);
+  box-sizing: border-box;
+  scrollbar-width: thin;
+}
+.i3d-vacuum-details .hb-vacuum-details-card {
+  min-height: 0;
+  max-height: none !important;
+  overflow: visible;
+}
+.hb-entity-details-dialog.i3d-vacuum-details .hb-entity-details-heading {
+  position: relative;
+  z-index: 1;
+  min-height: 76px;
+  padding: 2px 118px 14px 0;
+  overflow: visible;
+}
+/* 只限标题文案行，切勿命中 .hb-vacuum-visual（同为 heading 直系 div） */
+.hb-entity-details-dialog.i3d-vacuum-details .hb-entity-details-heading > div:not(.hb-vacuum-visual) {
+  position: relative;
+  z-index: 2;
+  max-width: calc(100% - 4px);
+  padding-top: 6px;
+}
+.hb-entity-details-dialog.i3d-vacuum-details .hb-entity-details-heading strong {
+  font-size: var(--wk-fs-metric, 22px);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.hb-entity-details-dialog.i3d-vacuum-details .hb-entity-details-heading > div:not(.hb-vacuum-visual) > span,
+.hb-entity-details-dialog.i3d-vacuum-details .hb-vacuum-details-subtitle {
+  font-size: var(--wk-fs-micro, 11px);
+  gap: 5px;
+}
+/*
+ * 右上角缩略机身：用 transform 缩放整套零件（雷达/传感按大图尺寸写的），
+ * overflow 保持 visible，避免再被裁成半圆。
+ */
+.hb-entity-details-dialog.i3d-vacuum-details .hb-vacuum-visual.i3d-vacuum-visual,
+.hb-entity-details-dialog.i3d-vacuum-details .i3d-vacuum-visual {
+  position: absolute !important;
+  z-index: 1;
+  top: 0;
+  right: 2px;
+  left: auto;
+  bottom: auto;
+  display: grid;
+  width: 108px;
+  height: 76px;
+  min-width: 108px;
+  min-height: 76px;
+  max-width: none;
+  max-height: none;
+  flex: none;
+  margin: 0;
+  place-items: center;
+  justify-items: center;
+  align-content: center;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+.hb-entity-details-dialog.i3d-vacuum-details .i3d-vacuum-visual > * {
+  pointer-events: none;
+}
+.hb-entity-details-dialog.i3d-vacuum-details .i3d-vacuum-visual:before {
+  display: none !important;
+  content: none !important;
+}
+.hb-entity-details-dialog.i3d-vacuum-details .i3d-vacuum-visual .hb-vacuum-battery-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 148px;
+  height: 148px;
+  margin: 0;
+  /* 绝对定位 + scale：布局仍落在 108×76 槽位内，零件比例完整 */
+  transform: translate(-50%, -50%) scale(0.46) !important;
+  transform-origin: center center;
+  animation: none !important;
+  background: transparent;
+  box-shadow: none;
+}
+.hb-entity-details-dialog.i3d-vacuum-details .i3d-vacuum-visual .hb-vacuum-robot {
+  width: 148px;
+  height: 148px;
+}
+.hb-entity-details-dialog.i3d-vacuum-details .i3d-vacuum-visual .hb-vacuum-robot:before {
+  box-shadow:
+    inset 9px 8px 17px var(--wk-line-soft, rgba(255, 255, 255, 0.07)),
+    inset -10px -12px 18px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    0 10px 16px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+}
+.hb-entity-details-dialog.i3d-vacuum-details .i3d-vacuum-visual .hb-vacuum-robot-mop,
+.hb-entity-details-dialog.i3d-vacuum-details .i3d-vacuum-visual .hb-vacuum-robot-brush,
+.hb-entity-details-dialog.i3d-vacuum-details .i3d-vacuum-visual .hb-vacuum-robot-bumper {
+  display: none !important;
+}
+.hb-entity-details-dialog.i3d-vacuum-details .i3d-vacuum-visual .hb-vacuum-battery {
+  position: absolute;
+  z-index: 5;
+  top: auto;
+  right: 10px;
+  bottom: 6px;
+  left: auto;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  gap: 0;
+  padding: 2px 6px;
+  border-radius: var(--wk-radius-pill, 9999px);
+  background: var(--wk-scrim, rgba(4, 6, 9, 0.82));
+  box-shadow: 0 2px 6px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+  transform: none;
+  justify-items: center;
+  align-content: center;
+}
+.hb-entity-details-dialog.i3d-vacuum-details .i3d-vacuum-visual .hb-vacuum-battery strong {
+  color: var(--wk-ink, #f5f7f9);
+  font-size: var(--wk-fs-micro, 11px) !important;
+  font-weight: 640;
+  line-height: 1;
+}
+.hb-entity-details-dialog.i3d-vacuum-details .i3d-vacuum-visual .hb-vacuum-battery small {
+  display: none;
+}
+.hb-entity-details-dialog.i3d-vacuum-details .hb-vacuum-visual-status {
+  display: none !important;
+}
+.hb-entity-details-dialog.i3d-vacuum-details .hb-vacuum-visual-status:before {
+  display: none !important;
+  content: none !important;
+}
+.i3d-vacuum-details .hb-vacuum-details-layout,
+.i3d-vacuum-details .hb-vacuum-details-controls {
+  position: relative;
+  z-index: 3;
+}
+.i3d-vacuum-details .hb-vacuum-details-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 4px 0 0;
+}
+.i3d-vacuum-details .i3d-vacuum-popup-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.i3d-vacuum-details .hb-vacuum-details-stats {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+}
+.i3d-vacuum-details .hb-vacuum-details-overview {
+  display: block;
+  min-height: 0;
+}
+.i3d-vacuum-details .hb-vacuum-details-stats > div {
+  min-height: 42px;
+  gap: 2px;
+  padding: 5px;
+}
+.i3d-vacuum-details .hb-vacuum-details-stats strong {
+  font-size: var(--wk-fs-md, 13px);
+}
+.i3d-vacuum-details .hb-vacuum-details-controls {
+  height: auto;
+  overflow: visible;
+  padding: 0;
+  gap: 10px;
+}
+.i3d-vacuum-details .hb-vacuum-details-actions button {
+  min-height: 40px;
+  padding: 8px 5px;
+  display: flex;
+  justify-content: center;
+  border-radius: var(--wk-radius-button, 9px);
+}
+.i3d-vacuum-details .hb-vacuum-details-actions button > i,
+.i3d-vacuum-details .hb-vacuum-details-actions button small {
+  display: none;
+}
+.i3d-vacuum-details .hb-vacuum-details-actions button strong {
+  font-size: var(--wk-fs-sm, 12px);
+  line-height: 1.4;
+}
+.i3d-vacuum-details .hb-vacuum-details-option-group {
+  padding: 8px;
+  gap: 6px;
+  border-radius: var(--wk-radius-button, 9px);
+  flex: none;
+}
+.i3d-vacuum-details .hb-vacuum-details-option-group > div:first-child strong {
+  font-size: var(--wk-fs-sm, 12px);
+}
+.i3d-vacuum-details .hb-vacuum-details-options {
+  grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
+  gap: 4px;
+}
+.i3d-vacuum-details .hb-vacuum-details-options button {
+  min-height: 32px;
+  padding: 5px;
+  font-size: var(--wk-fs-micro, 11px);
+}
+.hb-entity-details-dialog.i3d-vacuum-details
+  .hb-entity-details-card
+  > .hb-related-entity-extensions {
+  max-height: none;
+  overflow: visible;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.hb-entity-details-dialog.i3d-vacuum-details
+  .hb-related-entity-extensions
+  .hb-water-heater-extension-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@keyframes i3d-vacuum-panel-in {
+  0% {
+    opacity: 0;
+    translate: 40px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .i3d-vacuum-dialog-layer dialog.i3d-vacuum-details {
+    animation: none;
+  }
+}
+.i3d-vacuum-details [hidden] {
+  display: none !important;
+}
+.i3d-vacuum-dialog-layer dialog.i3d-camera-details {
+  min-width: 0;
+  padding: 12px;
+  overflow: hidden;
+}
+.hb-camera-preview-dialog.i3d-camera-details .hb-camera-preview-card {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  min-height: 0;
+  height: auto;
+  grid-template-rows: auto auto;
+}
+.i3d-camera-details .hb-camera-preview-heading {
+  padding: 0 0 12px;
+  min-height: 58px;
+  justify-content: space-between;
+}
+.i3d-camera-details .hb-camera-preview-heading strong {
+  font-size: var(--wk-fs-metric, 22px);
+}
+.i3d-camera-details .hb-camera-preview-heading > button {
+  position: relative;
+  z-index: 7;
+}
+.i3d-camera-details .hb-camera-preview-stage {
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 16/9;
+  border-radius: var(--wk-radius-card, 15px);
+}
+.i3d-camera-details .hb-camera-preview-stage img,
+.i3d-camera-details .hb-camera-preview-stage video {
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+}
+.i3d-camera-details .hb-camera-preview-card.has-3d-extras {
+  display: flex;
+  flex-direction: column;
+}
+.i3d-camera-details .has-3d-extras > * {
+  flex: none;
+  min-width: 0;
+}
+.i3d-camera-details .has-3d-extras > .i3d-attached-cards,
+.i3d-camera-details .has-3d-extras.scroll-whole-card {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.i3d-camera-details .scroll-whole-card > .i3d-attached-cards {
+  overflow: visible;
+}
+.i3d-camera-details:fullscreen .i3d-attached-cards {
+  display: none;
+}

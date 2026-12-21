@@ -1,3 +1,5 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer primitives {
 /*!
 
  对齐滑轨（`range-control.css`）—— 全站滑条端点的**唯一**几何来源。
@@ -44,8 +46,6 @@
   --hb-rail-thumb-size: 16px;
   --hb-rail-thumb-border: 2px;
   --hb-rail-border-width: 1px;
-  --hb-rail-margin: 0px;
-  --hb-rail-margin-start: 0px;
   --hb-rail-radius: var(--hos-radius-pill, var(--wk-radius-pill, 9999px));
 
   /* 配色：与设备弹窗同源的暖色系 ── 琥珀渐变填充 + 中性玻璃凹槽 + 象牙拇指 */
@@ -228,4 +228,5 @@ input[type='range'].global-color-picker-hue::-webkit-slider-thumb {
 
 .hb-rail-shell > .hb-aligned-range {
   margin-inline: 0;
+}
 }

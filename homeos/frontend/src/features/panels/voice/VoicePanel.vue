@@ -125,8 +125,8 @@
 </template>
 
 <script setup>
-import './form.css'
-import './overview.css'
+import '@/styles/bundled/features/panels/voice/form.css'
+import '@/styles/bundled/features/panels/voice/overview.css'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import PageShell from '@/features/settings/shell/PageShell.vue'

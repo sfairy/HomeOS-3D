@@ -1,0 +1,155 @@
+.hb-custom-popup-generic {
+  min-height: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  color: var(--wk-ink-body, #d9e0e5);
+  font-size: var(--wk-fs-md, 13px);
+}
+.hb-custom-popup-module--electric-bed {
+  --hb-bed-accent: var(--wk-accent, #ff9d2e);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.hb-custom-popup-module--electric-bed .hb-custom-popup-module-heading {
+  min-height: 48px;
+}
+.hb-custom-popup-module--electric-bed .hb-custom-popup-module-heading > strong {
+  font-size: var(--wk-fs-hero, 24px);
+}
+.hb-custom-popup-module--electric-bed .hb-custom-popup-module-status {
+  display: none;
+}
+.hb-custom-electric-bed-loading {
+  min-height: 0;
+  height: 100%;
+  border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-card, 15px);
+}
+.hb-custom-electric-bed-body {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-columns: 180px minmax(0, 1fr);
+  grid-template-rows: 132px minmax(0, 1fr);
+  gap: 10px;
+  overflow: visible;
+}
+.hb-custom-electric-bed-body > .hb-electric-bed-mode {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  align-content: start;
+}
+.hb-custom-electric-bed-body > .hb-electric-bed-visual {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 132px;
+  height: 132px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.hb-custom-electric-bed-body > .hb-electric-bed-memory {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
+  align-content: start;
+}
+.hb-custom-electric-bed-body > .hb-electric-bed-angle-controls {
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.hb-custom-electric-bed-body .hb-electric-bed-model {
+  width: min(280px, 100%);
+  height: 116px;
+  transform: translateY(15px) scale(0.86);
+  transform-origin: center top;
+}
+.hb-custom-electric-bed-body .hb-electric-bed-angle-readout {
+  scale: 0.68;
+}
+.hb-custom-electric-bed-body .hb-electric-bed-angle-readout.back {
+  top: 7px;
+  left: -5px;
+}
+.hb-custom-electric-bed-body .hb-electric-bed-angle-readout.waist {
+  top: 0;
+}
+.hb-custom-electric-bed-body .hb-electric-bed-angle-readout.legs {
+  top: 7px;
+  right: -5px;
+}
+.hb-custom-electric-bed-body .hb-electric-bed-control {
+  gap: 6px;
+  padding: 8px 9px;
+  border-radius: var(--wk-radius-button, 9px);
+}
+.hb-custom-electric-bed-body .hb-electric-bed-control > strong,
+.hb-custom-electric-bed-body .hb-electric-bed-memory > strong {
+  font-size: var(--wk-fs-micro, 11px);
+}
+.hb-custom-electric-bed-body .hb-electric-bed-capability .hb-capability-range-group {
+  gap: 4px;
+}
+.hb-custom-electric-bed-body .hb-electric-bed-capability .hb-capability-range-heading output {
+  font-size: var(--wk-fs-sm, 12px);
+}
+.hb-custom-electric-bed-body
+  .hb-electric-bed-capability
+  .hb-capability-range-group
+  input[type="range"] {
+  height: 8px;
+}
+.hb-custom-electric-bed-body .hb-electric-bed-select-trigger,
+.hb-custom-electric-bed-body .hb-electric-bed-capability .hb-capability-select {
+  min-height: 36px;
+  padding: 6px 8px;
+  font-size: var(--wk-fs-micro, 11px);
+}
+.hb-custom-electric-bed-body .hb-electric-bed-memory-list {
+  grid-template-columns: 1fr;
+  gap: 7px;
+}
+.hb-custom-electric-bed-body .hb-electric-bed-memory-button {
+  min-height: 48px;
+  padding: 7px 6px;
+  font-size: var(--wk-fs-micro, 11px);
+}
+.hb-custom-popup-module--electric-bed .hb-electric-bed-visual {
+  animation: hb-climate-unit-drop 0.66s cubic-bezier(0.2, 0.78, 0.28, 1) 0.08s 1 both;
+}
+.hb-custom-popup-module--electric-bed .hb-electric-bed-mode {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.12s 1 both;
+}
+.hb-custom-popup-module--electric-bed .hb-electric-bed-memory {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.24s 1 both;
+}
+.hb-custom-popup-module--electric-bed .hb-electric-bed-angle-controls > :nth-child(1) {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.18s 1 both;
+}
+.hb-custom-popup-module--electric-bed .hb-electric-bed-angle-controls > :nth-child(2) {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.3s 1 both;
+}
+.hb-custom-popup-module--electric-bed .hb-electric-bed-angle-controls > :nth-child(3) {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.36s 1 both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-custom-popup-module--electric-bed .hb-electric-bed-visual,
+  .hb-custom-popup-module--electric-bed .hb-electric-bed-mode,
+  .hb-custom-popup-module--electric-bed .hb-electric-bed-memory,
+  .hb-custom-popup-module--electric-bed .hb-electric-bed-angle-controls > * {
+    animation: none;
+  }
+}
+.hb-custom-popup-module--air-purifier .hb-capability-details-controls {
+  min-height: 0;
+}

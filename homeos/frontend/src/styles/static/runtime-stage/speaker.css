@@ -1,0 +1,226 @@
+.i3d-speaker-panel .i3d-tv-content {
+  padding-top: 6px;
+}
+.i3d-speaker-panel .i3d-tv-details {
+  gap: 3px;
+}
+.i3d-speaker-panel .i3d-tv-actions {
+  margin-top: 8px;
+}
+.i3d-speaker-panel .i3d-speaker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.i3d-speaker-panel .i3d-speaker-actions button {
+  flex: 1 1 80px;
+  min-width: 0;
+  min-height: 32px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.i3d-speaker-panel .i3d-speaker-actions:not(:has(button:not([hidden]))) {
+  display: none;
+}
+.i3d-speaker-panel .i3d-tv-details input[type="range"] {
+  width: 100%;
+  min-width: 0;
+}
+.i3d-speaker-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.i3d-speaker-field {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  font-size: 12px;
+}
+.i3d-speaker-field > span {
+  flex: 0 0 74px;
+  font-variant-numeric: tabular-nums;
+}
+.i3d-speaker-field select {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  max-width: 100%;
+}
+.i3d-speaker-field input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--wk-accent, #ff9d2e);
+}
+.i3d-speaker-volume {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.i3d-volume-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  line-height: 1.35;
+}
+.i3d-volume-label {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.78;
+}
+.i3d-volume-value {
+  color: var(--wk-accent-text, #ffc071);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.i3d-volume-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+.i3d-volume-controls > .i3d-speaker-field,
+.i3d-volume-controls > .i3d-speaker-actions {
+  flex: 1 1 130px;
+  width: auto;
+  min-width: 0;
+}
+.i3d-volume-controls > button {
+  flex: 0 0 auto;
+  min-width: 68px;
+  min-height: 32px;
+  padding: 6px 10px;
+  margin: 0;
+  white-space: nowrap;
+}
+.i3d-volume-controls > button:only-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.i3d-speaker-panel :is(.i3d-speaker-settings button, .i3d-speaker-settings select, .i3d-speaker-browse) {
+  padding: 6px 8px;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 9px;
+  /* 与同一张面板里的播放控制按钮（.i3d-tv-actions button）同一套半透明暖灰底，
+     不再用冷黑实底 --wk-surface-3（取消静音 / 来源等按钮会像嵌了一块冷色方块）。 */
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  color: var(--wk-ink-body, #d9e0e5);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.interaction3d-stage:not([data-scene-style="warm-wood"]):not([data-scene-style="natural-wood"])
+  .i3d-speaker-panel
+  :is(.i3d-speaker-settings button, .i3d-speaker-browse):hover:not(:disabled) {
+  background: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+}
+.interaction3d-stage:not([data-scene-style="warm-wood"]):not([data-scene-style="natural-wood"])
+  .i3d-speaker-panel
+  .i3d-speaker-settings
+  button[aria-pressed="true"]:not(:disabled) {
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  background: var(--wk-cell-soft-hover);
+}
+.i3d-speaker-panel button:disabled,
+.i3d-speaker-panel select:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.i3d-speaker-panel .i3d-speaker-browse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  margin: 0;
+  align-self: flex-start;
+}
+.i3d-speaker-browse svg {
+  display: block;
+  pointer-events: none;
+}
+.i3d-speaker-media-list {
+  width: 100%;
+  max-height: 160px;
+  overflow: auto;
+}
+.i3d-speaker-media-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+  font-size: 12px;
+}
+.i3d-speaker-media-row span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.interaction3d-stage[data-scene-style="warm-wood"]
+  .i3d-speaker-panel
+  :is(.i3d-speaker-settings button, .i3d-speaker-settings select, .i3d-speaker-browse) {
+  color: #554632;
+  border-color: #bca98c;
+  background: #f6f0e5;
+}
+.i3d-speaker-panel [hidden] {
+  display: none !important;
+}
+.interaction3d-stage .i3d-light-panel:has(> .i3d-speaker-panel:not([hidden])) {
+  min-height: 0;
+}
+.interaction3d-stage .i3d-speaker-panel {
+  height: auto;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.i3d-speaker-panel .i3d-nas-heading {
+  min-width: 0;
+}
+.i3d-speaker-panel .i3d-nas-heading h3 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.i3d-speaker-panel .i3d-tv-status {
+  flex: 0 1 auto;
+  max-width: 42%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.i3d-speaker-panel .i3d-tv-details :is(strong, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.i3d-speaker-settings > button {
+  flex: 1 1 80px;
+  min-width: 0;
+  min-height: 32px;
+}
+.interaction3d-stage .i3d-speaker-panel button:active:not(:disabled) {
+  transform: none;
+  filter: brightness(1.1);
+}

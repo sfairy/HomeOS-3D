@@ -110,4 +110,4 @@ const weatherFlowSteps = computed((): SettingsFlowStep[] => [
 ])
 </script>
 
-<style scoped src="./weather-section.css"></style>
+<style scoped src="@/styles/bundled/features/onboarding/bindings/weather-section.css"></style>

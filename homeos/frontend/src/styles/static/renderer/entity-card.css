@@ -1,0 +1,688 @@
+.hb-entity-details-dialog::backdrop {
+  background: var(--wk-scrim, rgba(4, 6, 9, 0.82));
+  backdrop-filter: blur(4px);
+}
+.hb-entity-details-card {
+  display: flex;
+  max-height: min(680px, calc(100% - 32px));
+  flex-direction: column;
+}
+.hb-entity-details-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px 18px;
+  border-bottom: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  background: var(--wk-surface, #111820);
+}
+.hb-entity-details-heading > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.hb-entity-details-heading > div > span {
+  display: block;
+  overflow: hidden;
+  color: var(--wk-muted, #8794a1);
+  font: var(--wk-fs-micro, 11px)/1.3 Helvetica Neue,
+    PingFang SC,
+    Microsoft YaHei,
+    sans-serif;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-entity-details-heading > div > strong {
+  display: block;
+  overflow: hidden;
+  color: var(--wk-ink, #f5f7f9);
+  font: 700 var(--wk-fs-title, 16px)/1.3 Helvetica Neue,
+    PingFang SC,
+    Microsoft YaHei,
+    sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-entity-details-heading button {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 50%;
+  color: var(--wk-ink-body, #d9e0e5);
+  background: var(--wk-surface-3, #1b2631);
+  font-size: var(--wk-fs-metric, 22px);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.12s ease;
+}
+.hb-entity-details-heading button:hover {
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  color: var(--wk-accent, #ff9d2e);
+  background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+}
+.hb-entity-details-heading button:active {
+  transform: scale(0.94);
+}
+.hb-entity-details-dialog.electric-bed-details {
+  --hb-bed-accent: var(--wk-accent, #ff9d2e);
+  width: min(760px, calc(100% - 24px));
+  max-height: min(580px, calc(100% - 20px));
+  border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-card, 15px);
+  background:
+    radial-gradient(circle at 18% 48%, var(--wk-accent-soft, rgba(255, 157, 46, 0.12)), transparent 35%),
+    linear-gradient(145deg, var(--wk-surface-2, #17212b), var(--wk-field, #10171e) 48%, var(--wk-bg, #0c1218));
+  box-shadow:
+    0 30px 90px var(--wk-shadow-color, rgba(0, 0, 0, 0.6)),
+    inset 0 1px var(--wk-line-soft, rgba(255, 255, 255, 0.07)),
+    inset 0 0 46px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+}
+.hb-entity-details-dialog.electric-bed-details .hb-entity-details-card {
+  max-height: min(580px, calc(var(--hos-screen-h, 100dvh) - 60px));
+}
+.hb-entity-details-dialog.electric-bed-details .hb-entity-details-heading > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-entity-details-heading strong {
+  color: var(--wk-ink, #f5f7f9);
+  font-size: var(--wk-fs-hero, 24px);
+  font-weight: 680;
+  letter-spacing: 0.025em;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-entity-details-heading span {
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-title, 16px);
+  font-weight: 540;
+  line-height: 1.2;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-entity-details-heading span:not(:empty):before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 8px 1px 0;
+  border-radius: 50%;
+  background: var(--wk-surface-3, #1b2631);
+  content: "";
+}
+.hb-entity-details-dialog.electric-bed-details .hb-entity-details-heading span:not(:empty) {
+  color: var(--wk-muted, #8794a1);
+}
+.hb-entity-details-dialog.electric-bed-details .hb-entity-details-heading button {
+  position: relative;
+  z-index: 7;
+}
+.hb-electric-bed-visual {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  align-content: center;
+  justify-items: center;
+}
+.hb-electric-bed-model {
+  --hb-bed-backrest-angle: 0deg;
+  --hb-bed-waist-angle: 0deg;
+  --hb-bed-leg-angle: 0deg;
+  position: relative;
+  z-index: 1;
+}
+.hb-electric-bed-mattress,
+.hb-electric-bed-back,
+.hb-electric-bed-waist,
+.hb-electric-bed-legs,
+.hb-electric-bed-base {
+  position: absolute;
+  display: block;
+  box-sizing: border-box;
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.55s cubic-bezier(0.2, 0.78, 0.25, 1),
+    filter 0.3s ease;
+}
+.hb-electric-bed-mattress {
+  z-index: 2;
+  box-shadow:
+    inset 0 5px 9px var(--wk-line-soft, rgba(255, 255, 255, 0.07)),
+    inset 0 -7px 12px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    0 12px 18px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+}
+.hb-electric-bed-back {
+  z-index: 1;
+  top: 34px;
+  box-shadow:
+    inset 0 4px 8px var(--wk-line-soft, rgba(255, 255, 255, 0.07)),
+    0 8px 13px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+}
+.hb-electric-bed-waist {
+  z-index: 3;
+  box-shadow:
+    inset 0 4px 8px var(--wk-line-soft, rgba(255, 255, 255, 0.07)),
+    0 8px 12px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+}
+.hb-electric-bed-legs {
+  z-index: 1;
+  box-shadow:
+    inset 0 4px 7px var(--wk-line-soft, rgba(255, 255, 255, 0.07)),
+    0 8px 12px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+}
+.hb-electric-bed-base {
+  z-index: 0;
+  border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+}
+.hb-electric-bed-angle-readout {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  min-width: 52px;
+  justify-items: center;
+  gap: 2px;
+  color: var(--wk-ink, #f5f7f9);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.hb-electric-bed-angle-readout strong {
+  font-weight: 520;
+  line-height: 1;
+}
+.hb-electric-bed-angle-readout small {
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 520;
+}
+.hb-electric-bed-angle-readout:before {
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  border: 1px dashed var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 50%;
+  content: "";
+}
+.hb-electric-bed-angle-readout.back {
+  top: 54px;
+  left: 22px;
+}
+.hb-electric-bed-angle-readout.back:before {
+  top: 11px;
+  left: 29px;
+  transform: rotate(-28deg);
+}
+.hb-electric-bed-angle-readout.waist {
+  top: 30px;
+  left: 50%;
+  transform: translate(-50%);
+}
+.hb-electric-bed-angle-readout.waist:before {
+  top: 26px;
+  left: 50%;
+  width: 0;
+  height: 34px;
+  border: 0;
+  border-left: 1px dashed var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 0;
+  transform: translate(-50%);
+}
+.hb-electric-bed-angle-readout.legs {
+  top: 54px;
+  right: 22px;
+}
+.hb-electric-bed-angle-readout.legs:before {
+  top: 11px;
+  right: 29px;
+  transform: scaleX(-1) rotate(-28deg);
+}
+.hb-electric-bed-control,
+.hb-electric-bed-memory {
+  display: grid;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-button, 9px);
+  background: linear-gradient(145deg, #ffffff0b, #ffffff04);
+  box-shadow: inset 0 1px var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+}
+.hb-electric-bed-control > strong,
+.hb-electric-bed-memory > strong {
+  color: var(--wk-ink-body, #d9e0e5);
+  font-size: var(--wk-fs-md, 13px);
+  font-weight: 650;
+}
+.hb-electric-bed-capability {
+  min-width: 0;
+}
+.hb-electric-bed-capability .hb-capability-range-heading output {
+  color: var(--hb-bed-accent);
+  font-size: var(--wk-fs-title-sm, 14px);
+  font-weight: 650;
+}
+/* 电动床角度滑条挂 `hos-range-ui`；几何与强调色都交给共用配方。 */
+.hb-electric-bed-capability .hb-capability-range-group input[type="range"] {
+  width: 100%;
+}
+.hb-electric-bed-capability .hb-capability-range-group,
+.hb-electric-bed-capability .hb-capability-option-group {
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.hb-electric-bed-capability .hb-capability-range-heading strong,
+.hb-electric-bed-capability .hb-capability-option-group > strong {
+  display: none;
+}
+.hb-electric-bed-capability .hb-capability-select {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 34px 7px 11px;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-button, 9px);
+  color: var(--wk-ink, #f5f7f9);
+  background: linear-gradient(145deg, var(--wk-line-soft, rgba(255, 255, 255, 0.07)), var(--wk-line-faint, rgba(255, 255, 255, 0.04)));
+  font-size: var(--wk-fs-md, 13px);
+  font-weight: 620;
+  cursor: pointer;
+}
+.hb-electric-bed-capability .hb-capability-select:focus-visible {
+  border-color: color-mix(in srgb, var(--hb-bed-accent) 72%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--hb-bed-accent) 35%, transparent);
+  outline-offset: 1px;
+}
+.hb-electric-bed-capability .hb-capability-select:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.hb-electric-bed-capability .hb-capability-select option {
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-surface-3, #1b2631);
+}
+.hb-electric-bed-select {
+  position: relative;
+  min-width: 0;
+}
+.hb-electric-bed-select-trigger {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  grid-template-columns: minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px 7px 13px;
+  overflow: hidden;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-button, 9px);
+  color: var(--wk-ink, #f5f7f9);
+  background: linear-gradient(145deg, var(--wk-line-soft, rgba(255, 255, 255, 0.07)), var(--wk-line-faint, rgba(255, 255, 255, 0.04)));
+  font-size: var(--wk-fs-md, 13px);
+  font-weight: 620;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.hb-electric-bed-select-trigger > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-electric-bed-select-trigger > i {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.hb-electric-bed-select-trigger > i:after {
+  position: absolute;
+  top: 4px;
+  left: 5px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-bottom: 1.5px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  transform: rotate(45deg);
+  content: "";
+  transition:
+    top 0.18s ease,
+    transform 0.18s ease;
+}
+.hb-electric-bed-select-trigger:hover:not(:disabled) {
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  background: linear-gradient(145deg, var(--wk-line, rgba(255, 255, 255, 0.09)), var(--wk-line-faint, rgba(255, 255, 255, 0.04)));
+}
+.hb-electric-bed-select-trigger[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--hb-bed-accent, #d3a56c) 72%, transparent);
+  color: var(--wk-ink, #f5f7f9);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--hb-bed-accent, #d3a56c) 18%, transparent),
+    0 8px 20px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+}
+.hb-electric-bed-select-trigger[aria-expanded="true"] > i:after {
+  top: 7px;
+  transform: rotate(225deg);
+}
+.hb-electric-bed-select-trigger:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--hb-bed-accent, #d3a56c) 34%, transparent);
+  outline-offset: 2px;
+}
+.hb-electric-bed-select-trigger:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.hb-electric-bed-select-menu {
+  position: fixed;
+  inset: auto;
+  z-index: 2147483647;
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 5px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-button, 9px);
+  color: var(--wk-ink-body, #d9e0e5);
+  background: linear-gradient(145deg, #252e34, #161d22);
+  box-shadow:
+    0 16px 42px var(--wk-shadow-color, rgba(0, 0, 0, 0.6)),
+    inset 0 1px var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  box-sizing: border-box;
+  scrollbar-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32)) transparent;
+}
+.hb-electric-bed-select-menu[hidden] {
+  display: none;
+}
+.hb-electric-bed-select-menu::backdrop {
+  background: transparent;
+}
+.hb-electric-bed-select-option {
+  width: 100%;
+  min-width: 0;
+  min-height: 29px;
+  padding: 4px 10px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-ink-body, #d9e0e5);
+  background: transparent;
+  font-size: var(--wk-fs-md, 13px);
+  font-weight: 560;
+  line-height: 1.2;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hb-electric-bed-select-option:hover,
+.hb-electric-bed-select-option:focus-visible {
+  border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+}
+.hb-electric-bed-select-option.active {
+  border-color: color-mix(in srgb, var(--hb-bed-accent, #d3a56c) 52%, transparent);
+  color: var(--wk-ink, #f5f7f9);
+  background: color-mix(in srgb, var(--hb-bed-accent, #d3a56c) 17%, transparent);
+  box-shadow: inset 0 0 12px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+}
+.hb-electric-bed-capability .hb-capability-options {
+  grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+  gap: 6px;
+}
+.hb-electric-bed-capability .hb-capability-options button {
+  min-height: 35px;
+  padding: 6px 8px;
+  border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-button, 9px);
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  font-size: var(--wk-fs-sm, 12px);
+}
+.hb-electric-bed-capability .hb-capability-options button.active {
+  border-color: color-mix(in srgb, var(--hb-bed-accent) 64%, transparent);
+  color: var(--wk-ink, #f5f7f9);
+  background: color-mix(in srgb, var(--hb-bed-accent) 15%, transparent);
+  box-shadow: 0 0 12px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+}
+.hb-electric-bed-memory-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.hb-electric-bed-memory-button {
+  min-height: 42px;
+  padding: 8px 10px;
+  overflow: hidden;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-button, 9px);
+  color: var(--wk-ink-body, #d9e0e5);
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  font-size: var(--wk-fs-sm, 12px);
+  font-weight: 620;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    transform 0.12s ease;
+}
+.hb-electric-bed-memory-button:hover:not(:disabled),
+.hb-electric-bed-memory-button.is-success {
+  border-color: color-mix(in srgb, var(--hb-bed-accent) 70%, transparent);
+  background: color-mix(in srgb, var(--hb-bed-accent) 15%, transparent);
+}
+.hb-electric-bed-memory-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.hb-electric-bed-memory-button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.hb-electric-bed-memory-button.is-pending {
+  cursor: wait;
+}
+.hb-electric-bed-empty {
+  margin: 0;
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-md, 13px);
+}
+.hb-electric-bed-model {
+  width: min(330px, 96%);
+  height: 126px;
+  perspective: none;
+}
+.hb-electric-bed-mattress,
+.hb-electric-bed-back,
+.hb-electric-bed-waist,
+.hb-electric-bed-legs,
+.hb-electric-bed-base {
+  top: auto;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  box-shadow: none;
+}
+.hb-electric-bed-mattress {
+  right: 10px;
+  bottom: 28px;
+  left: 10px;
+  height: 9px;
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: linear-gradient(180deg, #65717c, #3d4650);
+  transform: none;
+}
+.hb-electric-bed-mattress:before,
+.hb-electric-bed-mattress:after {
+  position: absolute;
+  top: -5px;
+  width: 2px;
+  height: 6px;
+  border-radius: var(--wk-radius-control-sm, 6px) var(--wk-radius-control-sm, 6px) 0 0;
+  background: var(--wk-surface-3, #1b2631);
+  content: "";
+}
+.hb-electric-bed-mattress:before {
+  left: 0;
+}
+.hb-electric-bed-mattress:after {
+  right: 0;
+}
+.hb-electric-bed-back {
+  bottom: 38px;
+  left: 14px;
+  width: 38%;
+  height: 10px;
+  border-radius: var(--wk-radius-control-sm, 6px) var(--wk-radius-control-sm, 6px) var(--wk-radius-control-sm, 6px) var(--wk-radius-control-sm, 6px);
+  background: linear-gradient(180deg, #a8b0b6, #707981);
+  transform: rotate(var(--hb-bed-backrest-angle));
+  transform-origin: 100% 50%;
+}
+.hb-electric-bed-waist {
+  right: auto;
+  bottom: 38px;
+  left: 37%;
+  width: 26%;
+  height: 10px;
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: linear-gradient(180deg, #a8b0b6, #707981);
+  transform: rotate(var(--hb-bed-waist-angle));
+  transform-origin: 50% 50%;
+}
+.hb-electric-bed-legs {
+  right: 14px;
+  bottom: 38px;
+  width: 38%;
+  height: 10px;
+  border-radius: var(--wk-radius-control-sm, 6px) var(--wk-radius-control-sm, 6px) var(--wk-radius-control-sm, 6px) var(--wk-radius-control-sm, 6px);
+  background: linear-gradient(180deg, #a8b0b6, #707981);
+  transform: rotate(var(--hb-bed-leg-angle));
+  transform-origin: 0 50%;
+}
+.hb-electric-bed-base {
+  right: 7px;
+  bottom: 17px;
+  left: 7px;
+  height: 8px;
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: var(--wk-surface-3, #1b2631);
+  box-shadow: inset 0 1px var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+  transform: none;
+}
+.hb-electric-bed-base:before,
+.hb-electric-bed-base:after {
+  position: absolute;
+  top: 7px;
+  width: 4px;
+  height: 13px;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-top: 0;
+  border-radius: 0 0 var(--wk-radius-control-sm, 6px) var(--wk-radius-control-sm, 6px);
+  box-sizing: border-box;
+  content: "";
+}
+.hb-electric-bed-base:before {
+  left: 20px;
+}
+.hb-electric-bed-base:after {
+  right: 20px;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-entity-details-heading span:empty,
+.hb-electric-bed-visual > strong,
+.hb-electric-bed-visual > small {
+  display: none;
+}
+.hb-electric-bed-angle-readout strong {
+  font-size: var(--wk-fs-metric, 22px);
+}
+.hb-electric-bed-angle-readout small {
+  color: var(--wk-ink-body, #d9e0e5);
+}
+.hb-electric-bed-angle-readout:before {
+  border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+}
+.hb-electric-bed-utilities .hb-electric-bed-memory-button.is-unavailable {
+  border-style: dashed;
+}
+.hb-electric-bed-utilities .custom-select,
+.hb-electric-bed-utilities .custom-select-button,
+.hb-electric-bed-utilities > .hb-electric-bed-control > .hb-capability-select {
+  width: 100%;
+}
+.hb-electric-bed-utilities .custom-select-button,
+.hb-electric-bed-utilities > .hb-electric-bed-control > .hb-capability-select {
+  min-height: 44px;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-button, 9px);
+  color: var(--wk-ink, #f5f7f9);
+  background: linear-gradient(145deg, var(--wk-line-soft, rgba(255, 255, 255, 0.07)), var(--wk-line-faint, rgba(255, 255, 255, 0.04)));
+  font-size: var(--wk-fs-md, 13px);
+  font-weight: 620;
+}
+.hb-electric-bed-angle-controls {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.hb-electric-bed-angle-controls > .hb-electric-bed-control {
+  position: relative;
+  min-height: 0;
+  align-content: center;
+  padding: 9px 12px;
+}
+.hb-electric-bed-angle-controls > .hb-electric-bed-control > strong {
+  padding-right: 58px;
+}
+.hb-electric-bed-angle-controls .hb-capability-range-group {
+  gap: 5px;
+  padding-top: 9px;
+}
+.hb-electric-bed-angle-controls .hb-capability-range-heading {
+  position: absolute;
+  top: 9px;
+  right: 12px;
+  display: block;
+  line-height: 1;
+}
+.hb-electric-bed-angle-controls .hb-capability-range-heading output {
+  display: block;
+  color: var(--hb-bed-accent);
+  font-size: var(--wk-fs-sm, 12px);
+  font-weight: 680;
+  text-align: right;
+}
+.hb-electric-bed-angle-controls .hb-capability-range-group input[type="range"] {
+  height: 7px;
+}
+.hb-electric-bed-angle-controls > .hb-electric-bed-control {
+  border-radius: var(--wk-radius-button, 9px);
+}
+.hb-electric-bed-angle-controls > .hb-electric-bed-control > strong {
+  font-size: var(--wk-fs-sm, 12px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-electric-bed-mattress,
+  .hb-electric-bed-back,
+  .hb-electric-bed-waist,
+  .hb-electric-bed-legs,
+  .hb-electric-bed-base,
+  .hb-electric-bed-memory-button {
+    transition: none;
+  }
+}

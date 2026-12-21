@@ -262,4 +262,4 @@ function focusDetailTab(tabId: string, frames = 8) {
 }
 </script>
 
-<style scoped src="./detail-page.css"></style>
+<style scoped src="@/styles/bundled/features/device/detail-page.css"></style>

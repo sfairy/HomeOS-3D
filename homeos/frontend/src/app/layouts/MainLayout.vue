@@ -698,7 +698,7 @@ watch(
 </template>
 
 <style scoped>
-@import './main-layout.css';
+@import '@/styles/bundled/app/layouts/main-layout.css';
 </style>
 <!-- 非 scoped：覆盖子组件 HomeModeSwitcher 芯片，仅限 .tab-bar -->
-<style src="./tab-bar-mode-switcher.css"></style>
+<style src="@/styles/bundled/app/layouts/tab-bar-mode-switcher.css"></style>

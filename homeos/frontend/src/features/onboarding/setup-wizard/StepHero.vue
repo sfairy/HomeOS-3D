@@ -70,4 +70,4 @@ const hero = computed(() => STEP_HERO[props.stepId as keyof typeof STEP_HERO] ||
   </div>
 </template>
 
-<style scoped src="./step-hero.css"></style>
+<style scoped src="@/styles/bundled/features/onboarding/setup-wizard/step-hero.css"></style>

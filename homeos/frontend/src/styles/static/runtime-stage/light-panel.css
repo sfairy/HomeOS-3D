@@ -1,0 +1,342 @@
+.interaction3d-stage .i3d-light-panel {
+  position: absolute;
+  top: var(--i3d-control-top, 24px);
+  right: 16px;
+  bottom: auto;
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  height: 160px;
+  max-width: none;
+  /* 弹窗高度封顶按画布最大高度（配置项 maxHeight，默认 75%），超出在面板内滚动。--i3d-control-max-height 已是 popupPlacement 除过缩放的本地高度，不能再除一次。
+     不能再按 --i3d-control-top 动态收缩高度：那会让 scrollHeight 随弹窗位置变化，反哺 popupPlacement 的高度/纵向坐标，纵向拖动时形成越拖越小、越拖越靠底的自锁循环。弹窗不越界由 popupPlacement 按稳定高度约束 top 范围保证。 */
+  --i3d-panel-max-height: var(--i3d-control-max-height, calc(75vh / var(--i3d-control-scale, 2)));
+  max-height: var(--i3d-panel-max-height);
+  padding: 20px;
+  z-index: 20;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid rgba(160, 170, 178, calc(var(--i3d-panel-opacity, 0.74) * 0.325));
+  border-radius: 24px;
+  background: linear-gradient(
+    145deg,
+    rgba(41, 43, 48, calc(var(--i3d-panel-opacity, 0.74) * 0.95)),
+    rgba(25, 31, 39, calc(var(--i3d-panel-opacity, 0.74) * 1.027))
+  );
+  box-shadow:
+    -10px 14px 34px rgba(0, 0, 0, calc(var(--i3d-panel-opacity, 0.74) * 0.45)),
+    inset 0 1px rgba(255, 255, 255, calc(var(--i3d-panel-opacity, 0.74) * 0.054));
+  /* 模糊半径固定：calc(var(--opacity) * 24px) 每帧 opacity 变化都会强制重算 O(r²) 模糊，
+     固定 16px + 透明度走 opacity 过渡，浏览器可缓存模糊结果。 */
+  backdrop-filter: blur(16px) saturate(160%);
+  color: var(--wk-ink-body, #d9e0e5);
+  transform-origin: 100% 0;
+  transform: translate(12px) scale(var(--i3d-control-scale, 2));
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.36s cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 0.24s ease,
+    height 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
+    visibility 0s 0.36s;
+  font:
+    14px / 1.5 PingFang SC,
+    sans-serif;
+  box-sizing: border-box;
+}
+/* 按内容撑高：写死 400px 时色温 + 亮度 + 预设会超出约 40px 被裁掉；上限仍由下方 max-height（--i3d-control-max-height）兜住，超出在面板内滚动。 */
+.interaction3d-stage .i3d-light-panel.has-light-controls {
+  height: auto;
+  overflow: auto;
+}
+/* 编辑预览态：弹窗标题 / 空白区域可直接起拖（不另外显示拖动把手）。 */
+.interaction3d-stage .i3d-light-panel.is-popup-draggable.is-popup-dragging,
+.interaction3d-stage
+  .i3d-light-panel.is-popup-draggable.is-popup-dragging
+  :is(header, .i3d-popup-heading, .i3d-light-heading-text, .i3d-device-status) {
+  cursor: grabbing;
+}
+.interaction3d-stage .i3d-light-panel.is-popup-draggable > header,
+.interaction3d-stage .i3d-light-panel.is-popup-draggable .i3d-popup-heading,
+.interaction3d-stage .i3d-light-panel.is-popup-draggable .i3d-light-heading-text,
+.interaction3d-stage .i3d-light-panel.is-popup-draggable .i3d-device-status {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.interaction3d-stage .i3d-light-panel.has-error:not(.has-light-controls) {
+  height: 210px;
+  overflow: hidden;
+}
+/* 灯光指令在途（is-command-pending）：控件降透明度提示同步中，避免误以为没有响应而重复提交。 */
+.interaction3d-stage .i3d-light-panel.is-command-pending .i3d-light-controls,
+.interaction3d-stage .i3d-combination-card.is-command-pending .i3d-light-controls {
+  opacity: 0.72;
+  transition: opacity 0.16s ease;
+}
+.interaction3d-stage .i3d-light-panel.is-command-pending > header .i3d-device-status::after,
+.interaction3d-stage .i3d-combination-card.is-command-pending .i3d-device-status::after {
+  content: " · 同步中";
+  opacity: 0.78;
+}
+.interaction3d-stage .i3d-light-panel.is-open {
+  transform: translate(0) scale(var(--i3d-control-scale, 2));
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    transform 0.36s cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 0.24s ease,
+    height 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
+    visibility 0s;
+}
+html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (pointer: coarse), (hover: none) {
+  .interaction3d-stage .i3d-light-panel {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+.interaction3d-stage .i3d-light-panel header {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 112px;
+  display: block;
+  min-width: 0;
+  padding: 10px 132px 12px 0;
+  box-sizing: border-box;
+  overflow: visible;
+}
+.interaction3d-stage .i3d-light-heading-text {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+}
+.interaction3d-stage .i3d-light-controls,
+.interaction3d-stage .i3d-control-error {
+  position: relative;
+  z-index: 3;
+}
+/* 灯光模式下拉菜单（彩光 / 色温 / 白光）挂在 header 里，而 header 的 z-index:1 和.i3d-light-heading-text 的 z-index:2 各自建立了层叠上下文，菜单自身再高的 z-index 也被锁在控制区 .i3d-light-controls(z-index:3) 之下——展开就被取色板连命中区域一起盖住。 */
+.interaction3d-stage
+  .i3d-light-panel:has(.i3d-light-mode-trigger[aria-expanded="true"])
+  :is(header, .i3d-light-heading-text) {
+  z-index: auto;
+}
+/* 只有色温/白光的灯没有取色板，面板是 160px 的收起高度，菜单会被 overflow:hidden 截断；展开期间放开裁剪，让菜单正常垂到面板外。 */
+.interaction3d-stage .i3d-light-panel.is-open:has(.i3d-light-mode-trigger[aria-expanded="true"]) {
+  overflow: visible;
+}
+/* 字号/截断由下方弹窗标题统一规则给出。 */
+.interaction3d-stage .i3d-light-panel header strong {
+  display: block;
+  color: var(--wk-ink, #f5f7f9);
+}
+.interaction3d-stage .i3d-device-status {
+  color: var(--wk-muted, #8794a1);
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 540;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.interaction3d-stage .i3d-device-status:empty {
+  display: none;
+}
+.interaction3d-stage .i3d-device-status.is-on {
+  color: var(--wk-accent, #ff9d2e);
+}
+.interaction3d-stage .i3d-power {
+  --i3d-lamp-color: var(--wk-accent, #ff9d2e);
+  --i3d-lamp-opacity: 0.8;
+  --i3d-lamp-scale: 1;
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: block;
+  width: 120px;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 12px;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.interaction3d-stage .i3d-power > * {
+  pointer-events: none;
+}
+.interaction3d-stage .i3d-power:hover:not(:disabled) {
+  background: transparent;
+  filter: brightness(1.08);
+}
+.interaction3d-stage .i3d-power:active:not(:disabled) {
+  filter: brightness(1.14);
+}
+.interaction3d-stage .i3d-lamp-drawing {
+  position: absolute;
+  display: block;
+  width: 236px;
+  height: 174px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.64);
+}
+.interaction3d-stage .i3d-lamp-drawing:after {
+  position: absolute;
+  z-index: 0;
+  top: 129px;
+  left: 55%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--i3d-lamp-color) 42%, transparent);
+  box-shadow:
+    0 0 28px 16px color-mix(in srgb, var(--i3d-lamp-color) 34%, transparent),
+    0 0 64px 34px color-mix(in srgb, var(--i3d-lamp-color) 14%, transparent);
+  opacity: calc(var(--i3d-lamp-opacity) * 0.58);
+  transform: translate(-50%, -50%) scale(var(--i3d-lamp-scale));
+  transition:
+    background 0.16s linear,
+    box-shadow 0.16s linear,
+    opacity 0.2s ease,
+    transform 0.16s linear;
+  content: "";
+}
+.interaction3d-stage .i3d-lamp-aura {
+  position: absolute;
+  z-index: 0;
+  top: 129px;
+  left: 55%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 56px 30px color-mix(in srgb, var(--i3d-lamp-color) 28%, transparent),
+    0 0 130px 64px color-mix(in srgb, var(--i3d-lamp-color) 18%, transparent),
+    0 0 240px 118px color-mix(in srgb, var(--i3d-lamp-color) 10%, transparent),
+    0 0 400px 190px color-mix(in srgb, var(--i3d-lamp-color) 4%, transparent);
+  opacity: var(--i3d-lamp-opacity);
+  transform: translate(-50%, -50%) scale(var(--i3d-lamp-scale));
+  transition:
+    box-shadow 0.16s linear,
+    opacity 0.2s ease,
+    transform 0.16s linear;
+}
+.interaction3d-stage .i3d-lamp-body {
+  position: relative;
+  display: block;
+  z-index: 1;
+  width: 236px;
+  height: 174px;
+}
+.interaction3d-stage .i3d-lamp-body i {
+  position: absolute;
+  display: block;
+  transition:
+    background 0.18s linear,
+    box-shadow 0.18s linear,
+    border-color 0.18s linear,
+    opacity 0.18s linear;
+}
+.interaction3d-stage .i3d-lamp-cord {
+  top: 0;
+  left: 132px;
+  width: 8px;
+  height: 53px;
+  border-right: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  background: linear-gradient(90deg, #312f2d, #b6b0a9 48%, #373432);
+}
+.interaction3d-stage .i3d-lamp-shade {
+  z-index: 2;
+  top: 39px;
+  left: 32px;
+  width: 204px;
+  height: 85px;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 52% 52% 4px 4px / 86% 86% 4px 4px;
+  background: linear-gradient(
+    175deg,
+    var(--wk-ink, #f5f7f9),
+    var(--wk-ink, #f5f7f9) 65%,
+    var(--wk-line-strong, rgba(255, 255, 255, 0.16))
+  );
+  box-shadow:
+    inset 0 9px 19px var(--wk-line-soft, rgba(255, 255, 255, 0.07)),
+    0 10px 17px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+  clip-path: inset(0 0 0 round 51% 51% 3px 3px / 84% 84% 3px 3px);
+}
+.interaction3d-stage .i3d-lamp-bulb {
+  z-index: 1;
+  top: 106px;
+  left: 111px;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 38% 30%,
+    var(--wk-ink, #f5f7f9) 0 10%,
+    var(--i3d-lamp-color) 27% 68%,
+    var(--wk-accent-line, rgba(255, 157, 46, 0.32)) 100%
+  );
+  box-shadow:
+    0 0 29px var(--i3d-lamp-color),
+    0 0 70px var(--i3d-lamp-color),
+    0 0 122px color-mix(in srgb, var(--i3d-lamp-color) 66%, transparent);
+  opacity: var(--i3d-lamp-opacity);
+}
+.interaction3d-stage .i3d-lamp-filament {
+  z-index: 3;
+  top: 124px;
+  left: 126px;
+  width: 16px;
+  height: 15px;
+  border-right: 2px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-bottom: 2px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-left: 2px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 0 0 7px 7px;
+  opacity: var(--i3d-lamp-opacity);
+}
+.interaction3d-stage .i3d-power:not(.is-on) .i3d-lamp-bulb {
+  border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+  /* 关灯后的玻璃灯泡：用半透明中性灰承接面板暖灰玻璃，不再用冷黑 --wk-surface-3。 */
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+  opacity: 0.68;
+}
+.interaction3d-stage .i3d-power:not(.is-on) .i3d-lamp-filament {
+  opacity: 0.18;
+}
+.interaction3d-stage .i3d-light-controls {
+  flex: 1;
+  display: grid;
+  grid-template-rows: repeat(2, minmax(56px, 1fr)) auto;
+  gap: 12px;
+  min-height: 198px;
+  margin-top: 4px;
+  padding: 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(7px);
+  pointer-events: none;
+  transition:
+    opacity 0.24s ease,
+    transform 0.32s ease,
+    visibility 0s 0.24s;
+}

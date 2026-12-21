@@ -77,4 +77,4 @@ const popupProps = computed(() => {
 })
 </script>
 
-<style scoped src="./modals.css"></style>
+<style scoped src="@/styles/bundled/features/entity/modals.css"></style>

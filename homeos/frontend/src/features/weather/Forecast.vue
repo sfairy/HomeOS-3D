@@ -181,4 +181,4 @@ function dayNum(dateValue) {
 }
 </script>
 
-<style src="./weather.css"></style>
+<style src="@/styles/bundled/features/weather/weather.css"></style>

@@ -1,0 +1,150 @@
+.hb-entity-details-dialog.electric-bed-details .hb-entity-details-heading {
+  position: relative;
+  z-index: 2;
+  min-height: 84px;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 20px 32px 8px;
+  border: 0;
+  background: transparent;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-electric-bed-details-body {
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  grid-template-columns: 230px minmax(0, 1fr);
+  grid-template-rows: 132px minmax(0, 1fr);
+  gap: 10px 16px;
+  padding: 0 28px 22px;
+  overflow: visible;
+  box-sizing: border-box;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-electric-bed-utilities,
+.hb-entity-details-dialog.electric-bed-details .hb-electric-bed-main {
+  display: contents;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-electric-bed-mode {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  align-content: start;
+  padding: 12px;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-electric-bed-visual {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 132px;
+  height: 132px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-electric-bed-memory {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
+  align-content: start;
+  padding: 12px;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-electric-bed-memory-list {
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-electric-bed-memory-button {
+  min-height: 58px;
+  font-size: var(--wk-fs-title-sm, 14px);
+}
+.hb-entity-details-dialog.electric-bed-details .hb-electric-bed-angle-controls {
+  grid-column: 2;
+  grid-row: 2;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-electric-bed-main .hb-electric-bed-model {
+  width: min(330px, 94%);
+  height: 116px;
+  transform: translateY(15px);
+  transform-origin: 50% 50%;
+}
+.hb-entity-details-dialog.electric-bed-details
+  .hb-electric-bed-main
+  .hb-electric-bed-angle-readout {
+  scale: 0.72;
+}
+.hb-entity-details-dialog.electric-bed-details
+  .hb-electric-bed-main
+  .hb-electric-bed-angle-readout
+  small {
+  color: var(--wk-ink-body, #d9e0e5);
+  font-size: var(--wk-fs-lg, 15px);
+  font-weight: 680;
+  line-height: 1;
+}
+.hb-entity-details-dialog.electric-bed-details
+  .hb-electric-bed-main
+  .hb-electric-bed-angle-readout.back {
+  top: 7px;
+  left: 2px;
+}
+.hb-entity-details-dialog.electric-bed-details
+  .hb-electric-bed-main
+  .hb-electric-bed-angle-readout.waist {
+  top: 0;
+}
+.hb-entity-details-dialog.electric-bed-details
+  .hb-electric-bed-main
+  .hb-electric-bed-angle-readout.legs {
+  top: 7px;
+  right: 2px;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-electric-bed-visual {
+  animation: hb-climate-unit-drop 0.66s cubic-bezier(0.2, 0.78, 0.28, 1) 0.08s 1 both;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-electric-bed-mode {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.12s 1 both;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-electric-bed-angle-controls > :nth-child(1) {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.18s 1 both;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-electric-bed-memory {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.24s 1 both;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-electric-bed-angle-controls > :nth-child(2) {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.3s 1 both;
+}
+.hb-entity-details-dialog.electric-bed-details .hb-electric-bed-angle-controls > :nth-child(3) {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.36s 1 both;
+}
+.hb-entity-details-dialog.electric-bed-loading-details {
+  --hb-climate-accent: var(--hb-bed-accent);
+}
+.hb-entity-details-dialog.electric-bed-loading-details .hb-entity-details-card {
+  min-height: 360px;
+}
+.hb-electric-bed-loading-body {
+  display: grid;
+  min-height: 300px;
+  flex: 1 1 auto;
+  align-items: center;
+  padding: 0 28px 28px;
+  box-sizing: border-box;
+}
+.hb-electric-bed-loading-details .hb-climate-details-loading {
+  width: 100%;
+  min-height: 230px;
+  border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-card, 15px);
+  background: linear-gradient(145deg, #ffffff0a, #ffffff04);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-entity-details-dialog.electric-bed-details .hb-electric-bed-visual,
+  .hb-entity-details-dialog.electric-bed-details .hb-electric-bed-mode,
+  .hb-entity-details-dialog.electric-bed-details .hb-electric-bed-memory,
+  .hb-entity-details-dialog.electric-bed-details .hb-electric-bed-angle-controls > *,
+  .hb-electric-bed-loading-details .hb-climate-details-loading.is-loading i {
+    animation: none;
+  }
+}

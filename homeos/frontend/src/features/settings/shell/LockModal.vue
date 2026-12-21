@@ -218,4 +218,4 @@ onUnmounted(() => {
 })
 </script>
 
-<style scoped src="./lock-modal.css"></style>
+<style scoped src="@/styles/bundled/features/settings/shell/lock-modal.css"></style>

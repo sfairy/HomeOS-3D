@@ -1,3 +1,5 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer components {
 .studio-loading[hidden] { display: none; }
 
 .studio-loading {
@@ -129,14 +131,14 @@
 
 /* 窄屏 / 长文案：遮罩自身可滚动、内容不溢出，按钮可换行堆叠。 */
 .studio-loading {
-  max-width: 100vw;
+  max-width: var(--hos-screen-w, 100vw);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 .studio-loading-content {
   min-width: 0;
-  max-width: calc(100vw - 32px);
+  max-width: calc(var(--hos-screen-w, 100vw) - 32px);
 }
 
 .studio-loading h1,
@@ -176,4 +178,5 @@
     width: 100%;
     justify-content: center;
   }
+}
 }

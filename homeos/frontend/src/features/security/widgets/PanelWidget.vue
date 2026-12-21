@@ -385,6 +385,6 @@ async function pushZonesToBackend() {
 }
 </script>
 
-<style src="./widgets.css"></style>
+<style src="@/styles/bundled/features/security/widgets/widgets.css"></style>
 
-<style src="./widgets.css"></style>
+<style src="@/styles/bundled/features/security/widgets/widgets.css"></style>

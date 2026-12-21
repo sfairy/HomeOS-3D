@@ -1,0 +1,242 @@
+.interaction3d-stage .i3d-light-panel.is-open.has-light-controls .i3d-light-controls {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+  transition:
+    opacity 0.28s ease 0.04s,
+    transform 0.32s ease,
+    visibility 0s;
+}
+.interaction3d-stage .i3d-light-controls:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.interaction3d-stage .i3d-slider {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  min-width: 0;
+  gap: 7px 14px;
+  padding: 7px 0;
+}
+.interaction3d-stage .i3d-slider-heading {
+  display: grid;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  color: var(--wk-ink-body, #d9e0e5);
+  font-size: 17px;
+  font-weight: 500;
+  text-align: center;
+}
+.interaction3d-stage .i3d-slider output {
+  color: var(--wk-accent-text, #ffc071);
+  font-size: 12px;
+  font-weight: 540;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.interaction3d-stage {
+  /* 舞台滑轨轨道令牌：主题只改这一组变量，轨道绘制规则保持唯一一份。 */
+  --hb-slider-fill-from: var(--hb-rail-fill-from, #ffab3d);
+  --hb-slider-fill-to: var(--hb-rail-fill-to, #ffd88c);
+  --hb-slider-track-rest: var(--hb-rail-track-color, rgba(20, 18, 16, 0.5));
+  --hb-temperature-track-mask: rgba(20, 18, 16, 0.55);
+  --hb-temperature-track-gradient: linear-gradient(
+    90deg,
+    #ffab54 0%,
+    #ffd9b0 38%,
+    #f5f1ea 50%,
+    #b9d7f2 78%,
+    #93c3ee 100%
+  );
+}
+.interaction3d-stage :is(.i3d-slider input, input.i3d-control-range) {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  width: 100%;
+  min-width: 0;
+  /* 几何全部取自 `range-control.css` 的 `--hb-rail-*`（对齐滑轨的唯一来源）。 */
+  height: var(--hb-rail-input-height);
+  margin: 4px 0;
+  padding: 0;
+  border: var(--hb-rail-border-width) solid var(--hb-rail-border-color);
+  border-radius: var(--hb-rail-radius);
+  appearance: none;
+  -webkit-appearance: none;
+  /* 轨道配色由主题令牌驱动，亮度与普通设备滑杆共用同一条绘制规则。 */
+  /*
+   * 进度变量必须在这里（input 自身）解析：`syncHtmlRangeProgress` 把
+   * `--hb-light-slider-progress` 写在 input 的内联样式上；若在 `.interaction3d-stage`
+   * 上声明 `--hb-slider-progress` 间接引用，会在舞台元素上就计算成 0% 再继承给
+   * input，导致轨道始终只有槽色、没有琥珀渐变填充。
+   */
+  background: linear-gradient(
+    90deg,
+    var(--hb-slider-fill-from) 0%,
+    var(--hb-slider-fill-to) var(--hb-light-slider-progress, var(--progress-pct, 0%)),
+    var(--hb-slider-track-rest) var(--hb-light-slider-progress, var(--progress-pct, 0%)),
+    var(--hb-slider-track-rest) 100%
+  );
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-sizing: border-box;
+}
+/* 色温轨道：暖 → 中性白 → 冷的光谱；未到达段用半透明蒙版压暗（保留光谱暗示）。 */
+.interaction3d-stage .i3d-temperature input {
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      transparent var(--hb-light-slider-progress, var(--progress-pct, 0%)),
+      var(--hb-temperature-track-mask) var(--hb-light-slider-progress, var(--progress-pct, 0%)),
+      var(--hb-temperature-track-mask) 100%
+    ),
+    var(--hb-temperature-track-gradient);
+}
+.interaction3d-stage :is(.i3d-slider input, input.i3d-control-range)::-webkit-slider-runnable-track {
+  background: transparent !important;
+}
+.interaction3d-stage :is(.i3d-slider input, input.i3d-control-range)::-webkit-slider-thumb {
+  width: var(--hb-rail-thumb-size);
+  height: var(--hb-rail-thumb-size);
+  border: var(--hb-rail-thumb-border) solid var(--hb-rail-thumb-border-color);
+  border-radius: 50%;
+  background: var(--hb-rail-thumb-background);
+  filter: var(--hb-rail-thumb-filter);
+  box-shadow: var(--hb-rail-thumb-shadow);
+  appearance: none;
+  -webkit-appearance: none;
+}
+.interaction3d-stage :is(.i3d-slider input, input.i3d-control-range)::-moz-range-thumb {
+  /* 与 WebKit 同尺寸（对齐目标之一：两端观感一致，端点才读得准）。 */
+  width: var(--hb-rail-thumb-size);
+  height: var(--hb-rail-thumb-size);
+  border: var(--hb-rail-thumb-border) solid var(--hb-rail-thumb-border-color);
+  border-radius: 50%;
+  background: var(--hb-rail-thumb-background);
+  filter: var(--hb-rail-thumb-filter);
+  box-shadow: var(--hb-rail-thumb-shadow);
+}
+.interaction3d-stage .i3d-slider-legend {
+  display: flex;
+  grid-column: 2;
+  grid-row: 2;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.interaction3d-stage .i3d-slider-legend small {
+  color: var(--wk-muted-dim, #6f7d88);
+  font-size: var(--hos-fs-1, 11px);
+}
+.interaction3d-stage .i3d-light-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-self: end;
+  padding-top: 4px;
+}
+.interaction3d-stage .i3d-light-preset {
+  display: grid;
+  min-width: 0;
+  min-height: 62px;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: 14px;
+  color: var(--wk-ink-body, #d9e0e5);
+  background: linear-gradient(
+    145deg,
+    var(--wk-line-soft, rgba(255, 255, 255, 0.07)),
+    var(--wk-line-faint, rgba(255, 255, 255, 0.04))
+  );
+  box-shadow:
+    0 8px 18px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    inset 0 1px var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.interaction3d-stage .i3d-light-preset strong {
+  color: inherit;
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 1.2;
+}
+.interaction3d-stage .i3d-light-preset small {
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--hos-fs-1, 11px);
+  font-weight: 500;
+  line-height: 1.2;
+}
+.interaction3d-stage .i3d-light-preset.is-active {
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  color: var(--wk-accent-text, #ffc071);
+  background: linear-gradient(145deg, #c9a26d2e, #c9a26d0e);
+  box-shadow:
+    0 0 18px var(--wk-shadow-color, rgba(0, 0, 0, 0.6)),
+    inset 0 1px var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+}
+.interaction3d-stage .i3d-light-preset:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(1.12);
+}
+.interaction3d-stage .i3d-light-panel:not(.has-light-controls) .i3d-control-error {
+  position: absolute;
+  top: 134px;
+  left: 22px;
+  right: 22px;
+}
+.interaction3d-stage .i3d-control-error {
+  flex-shrink: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--wk-danger-text, #ff9aa0);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+.interaction3d-stage .i3d-control-error:empty {
+  display: none;
+}
+.interaction3d-stage button:disabled:not(.i3d-marker),
+.interaction3d-stage input:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.interaction3d-stage .i3d-light-panel.is-preview .i3d-power:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.interaction3d-stage button:focus-visible,
+.interaction3d-stage input:focus-visible {
+  outline: 2px solid var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  outline-offset: 3px;
+}
+.interaction3d-stage [hidden] {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .interaction3d-stage .i3d-light-panel,
+  .interaction3d-stage .i3d-light-controls,
+  .interaction3d-stage .i3d-light-panel.has-light-controls .i3d-light-controls,
+  .interaction3d-stage .i3d-lamp-aura,
+  .interaction3d-stage .i3d-lamp-drawing:after,
+  .interaction3d-stage .i3d-lamp-body i,
+  .interaction3d-stage .i3d-focus-vignette,
+  .interaction3d-stage .i3d-markers,
+  .interaction3d-stage .i3d-markers.is-concealed {
+    transition: none;
+  }
+}

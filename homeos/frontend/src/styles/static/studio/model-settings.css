@@ -1,0 +1,124 @@
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wk-space-2-5, 10px);
+}
+.section-heading > button {
+  padding: var(--wk-space-1, 4px) var(--wk-space-1-5, 7px);
+  border: 0;
+  background: transparent;
+  color: var(--wk-accent, #ff9d2e);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.section-heading > small {
+  color: var(--wk-muted, #75828d);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.model-settings-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--wk-space-1-5, 6px) var(--wk-space-0-5, 3px);
+}
+.model-settings-row h2 {
+  grid-column: 1 / -1;
+  font-size: var(--wk-fs-base, 12px);
+  white-space: nowrap;
+}
+.model-settings-row label {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--wk-space-0-5, 2px);
+  color: var(--wk-muted, #8f9ba5);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.model-settings-row input {
+  min-width: 0;
+  width: 100%;
+  height: 30px;
+  padding: 0 var(--wk-space-1, 4px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-control, 7px);
+  outline: 0;
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--wk-ink, #e7edf2);
+  font-size: var(--wk-fs-micro, 11px);
+  text-align: center;
+}
+.model-settings-row .number-stepper,
+.model-settings-option-row .number-stepper {
+  grid-template-columns: minmax(0, 1fr) 16px;
+  gap: var(--wk-space-0-5, 2px);
+}
+.model-settings-row .number-stepper .number-stepper-button,
+.model-settings-option-row .number-stepper .number-stepper-button {
+  width: 16px;
+  min-width: 16px;
+}
+.model-settings-row .number-stepper > input[type="number"],
+.model-settings-option-row .number-stepper > input[type="number"] {
+  padding-right: var(--wk-space-0-5, 2px);
+  padding-left: var(--wk-space-0-5, 2px);
+}
+.model-settings-row input:focus {
+  border-color: var(--wk-accent-line, #ff9d2e7a);
+}
+.model-settings-option-row {
+  min-height: 32px;
+  margin-top: 6px;
+  padding-top: var(--wk-space-1-5, 6px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--wk-space-1, 4px);
+  border-top: 1px solid var(--wk-line, rgba(124, 140, 151, 0.12));
+  color: var(--wk-muted, #8f9ba5);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.model-settings-option-row label {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--wk-space-1, 4px);
+}
+.model-settings-row label > span,
+.model-settings-option-row label span,
+.model-settings-option-row .floor-edge-label {
+  white-space: nowrap;
+}
+.model-settings-option-row input {
+  min-width: 0;
+  width: 100%;
+  height: 26px;
+  padding: 0 var(--wk-space-1, 4px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-control, 7px);
+  outline: 0;
+  color: var(--wk-ink, #e7edf2);
+  background: rgba(0, 0, 0, 0.22);
+  font-size: var(--wk-fs-micro, 11px);
+  text-align: center;
+}
+.model-settings-option-row input:focus {
+  border-color: var(--wk-accent-line, #ff9d2e7a);
+}
+/* 只命中行尾的「显示/隐藏」按钮；数字输入步进按钮嵌在 label 里，不能吃到这组橙色按钮样式。 */
+.model-settings-option-row > button {
+  min-width: 42px;
+  height: 26px;
+  padding: 0 var(--wk-space-1-5, 6px);
+  border-color: var(--wk-accent-line, #ff9d2e4d);
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-accent, #ffc071);
+  background: var(--wk-accent-faint, #ff9d2e14);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.model-settings-option-row > button[aria-pressed="false"] {
+  border-color: var(--line);
+  color: var(--wk-muted, #7f8b95);
+  background: rgba(0, 0, 0, 0.16);
+}

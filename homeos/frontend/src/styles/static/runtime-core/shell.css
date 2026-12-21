@@ -1,0 +1,213 @@
+@import "/static/modules/interaction3d/controls.css";
+@import "/static/range-control.css";
+
+.hb-interaction3d-runtime {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--wk-ink, #f5f7f9);
+}
+.hb-interaction3d-runtime.is-background-hidden {
+  background: transparent;
+}
+/* 编辑器里的挂载节点是 <dialog open>：抹掉 UA 的边框 / 内边距 / 居中定位。 */
+dialog.hb-interaction3d-runtime:not(.is-borrowed-editor) {
+  display: block;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
+/* 借用编辑器宿主：画面留透明，面板骨架浮在编辑器画布之上。 */
+.hb-interaction3d-runtime.is-borrowed-editor:not([open]) {
+  display: none;
+}
+/* 借用时这个对话框要顶满视口：运行时画面（`.i3d-frame`）绝对定位铺在底层，header / 面板走正常流叠在上层，画面区域透明可点。`config-editor` 会在这个宿主上补 `.i3d-editor`（表头 flex、右栏网格、控件外观都靠它），所以这里要把那套「有框弹窗」的圆角与投影压掉，否则全屏时四角会被切出白边。 */
+dialog.hb-interaction3d-runtime.is-borrowed-editor {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--wk-bg, #0c1218);
+}
+dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
+  background: var(--wk-scrim-soft, rgba(4, 6, 9, 0.56));
+}
+.is-borrowed-editor > header {
+  position: relative;
+  z-index: 3;
+  flex: none;
+}
+.is-borrowed-editor > .i3d-editor-body {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--i3d-panel-width, 280px);
+}
+.is-borrowed-editor > .i3d-editor-body > aside {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--wk-scrim, rgba(4, 6, 9, 0.82));
+}
+.is-borrowed-editor > header,
+.is-borrowed-editor > .i3d-editor-body {
+  position: relative;
+  z-index: 2;
+}
+.is-borrowed-editor > .i3d-editor-body {
+  pointer-events: none;
+}
+.is-borrowed-editor > .i3d-editor-body > aside {
+  pointer-events: auto;
+}
+.is-borrowed-editor .i3d-editor-view,
+.is-borrowed-editor .i3d-editor-aspect,
+.is-borrowed-editor .i3d-editor-stage {
+  background: transparent;
+  pointer-events: none;
+}
+.is-borrowed-editor > .i3d-frame {
+  z-index: 1;
+}
+.hb-interaction3d-runtime .i3d-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  transform-origin: 0 0;
+  opacity: 0;
+}
+/* 就绪淡入必须写在运行时自己的样式里：配置弹窗（config-editor / security-editor / range-dialog）
+   只加载 runtime.css，不加载 studio/shared/viewport-transition.css；缺了这条 `.i3d-frame`
+   会永远停在 opacity: 0，画面渲染了也看不见。viewport-transition.css 里的同体规则可继续共存。 */
+.hb-interaction3d-runtime.is-ready .i3d-frame {
+  opacity: 1;
+  transition: opacity 0.48s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.hb-interaction3d-runtime.is-ready.is-handoff-reveal .i3d-frame {
+  transition: opacity 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.hb-interaction3d-runtime .hb-vp-snapshot {
+  z-index: 3;
+}
+.hb-interaction3d-runtime .hb-viewport-transition {
+  z-index: 4;
+}
+.hb-interaction3d-runtime .i3d-loading.is-load-error {
+  align-content: center;
+  gap: 10px;
+  justify-items: center;
+  color: var(--wk-ink, #f5f7f9);
+}
+/* 慢加载提示：文案 + 「重新载入户型」按钮分两行居中，和失败态共用按钮样式。 */
+.hb-interaction3d-runtime .i3d-loading.is-load-slow {
+  align-content: center;
+  gap: 10px;
+  justify-items: center;
+}
+.hb-interaction3d-runtime .i3d-loading .i3d-load-retry {
+  min-height: var(--wk-control-h-xs, 28px);
+  padding: 0 var(--wk-space-3, 12px);
+  border: 1px solid var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+  color: var(--wk-accent-text, #ffc071);
+  font-family: inherit;
+  font-size: calc(12px * var(--i3d-visual-scale, 1));
+  line-height: 1.4;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.hb-interaction3d-runtime .i3d-loading .i3d-load-retry:hover {
+  border-color: var(--wk-accent, #ff9d2e);
+  background: var(--wk-accent-soft-strong, rgba(255, 157, 46, 0.18));
+}
+.hb-interaction3d-runtime .i3d-loading .i3d-load-retry:focus-visible {
+  outline: 2px solid var(--wk-accent, #ff9d2e);
+  outline-offset: 2px;
+}
+.hb-interaction3d-runtime .i3d-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  margin: 0;
+  padding: 20px;
+  place-items: center;
+  background: transparent;
+  color: var(--wk-ink-body, #d9e0e5);
+  /* 与 bridge.css 的 .i3d-access-pending 同源：组件预览在画布里是整体缩放的，固定14px 会被一起缩到几像素，载入失败时这一行唯一的提示就读不出来。先按宿主尺寸取12–18px 屏幕字号，再乘 --i3d-visual-scale 反算回设计字号。 */
+  font-family: system-ui, sans-serif;
+  font-size: calc(clamp(12px, min(2.2cqw, 5.5cqh), 18px) * var(--i3d-visual-scale, 1));
+  line-height: 1.8;
+  letter-spacing: 0.02em;
+  text-align: center;
+  transition:
+    opacity 0.28s ease,
+    visibility 0.28s;
+}
+.hb-interaction3d-runtime.is-background-hidden .i3d-loading {
+  background: transparent;
+}
+.hb-interaction3d-runtime.is-ready .i3d-loading {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.hb-interaction3d-runtime.is-loading .i3d-loading:after {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  border-top-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  border-radius: 50%;
+  opacity: 0;
+  animation:
+    i3d-loading-appear 0.25s ease 0.6s forwards,
+    i3d-loading-turn 1.2s linear infinite;
+}
+@keyframes i3d-loading-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes i3d-loading-appear {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-interaction3d-runtime .i3d-frame,
+  .hb-interaction3d-runtime .i3d-loading,
+  .i3d-editor[open],
+  .i3d-editor[open]::backdrop,
+  .i3d-editor aside.is-sidebar-enter {
+    transition: none;
+    animation: none;
+  }
+  .hb-interaction3d-runtime.is-loading .i3d-loading:after {
+    animation: none;
+    opacity: 1;
+  }
+}
+.hb-interaction3d-runtime [hidden] {
+  display: none;
+}

@@ -1,10 +1,12 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
 
 /* 1. 外壳：顶栏 + 内容 + 页脚 */
 /* body 是纵向 flex：内容不足一屏时页脚也会贴在底部 */
 body.hb-store-body {
   display: flex;
-  min-height: 100vh;
-  min-height: 100dvh; /* dvh 在后：移动端地址栏收起/展开时按可视高度铺满，vh 兜底老浏览器 */
+  min-height: var(--hos-screen-h, 100vh);
+  min-height: var(--hos-screen-h, 100dvh); /* dvh 在后：移动端地址栏收起/展开时按可视高度铺满，vh 兜底老浏览器 */
   flex-direction: column;
 }
 
@@ -322,4 +324,5 @@ body.hb-store-loading .hb-topbar::after {
     flex-direction: column;
     gap: 6px;
   }
+}
 }

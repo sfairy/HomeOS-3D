@@ -80,7 +80,7 @@
 </template>
 
 <script setup lang="ts">
-import './client-power/client-power.css'
+import '@/styles/bundled/features/settings/household/client-power/client-power.css'
 import './household-style-loader'
 import PageShell from '@/features/settings/shell/PageShell.vue'
 import PendingSaveAction from '@/features/settings/shared/PendingSaveAction.vue'

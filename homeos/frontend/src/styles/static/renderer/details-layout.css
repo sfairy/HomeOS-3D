@@ -1,0 +1,149 @@
+.hb-entity-details-dialog.light-details .hb-light-details-controls > :nth-child(1),
+.hb-entity-details-dialog.cover-details .hb-cover-details-controls > :nth-child(1),
+.hb-entity-details-dialog.line-chart-details .hb-line-chart-details,
+.hb-entity-details-dialog.media-player-details .hb-media-player-now-playing,
+.hb-entity-details-dialog.presence-details .hb-presence-details-metrics,
+.hb-camera-preview-dialog .hb-camera-preview-stage {
+  animation: hb-climate-control-in 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) 0.12s 1 both;
+}
+.hb-entity-details-dialog.light-details .hb-light-details-controls > :nth-child(2),
+.hb-entity-details-dialog.cover-details .hb-cover-details-controls > :nth-child(2),
+.hb-entity-details-dialog.media-player-details .hb-media-player-actions,
+.hb-entity-details-dialog.air-purifier-details .hb-air-purifier-secondary-metrics,
+.hb-entity-details-dialog.presence-details .hb-presence-details-timeline,
+.hb-entity-details-dialog.capability-details:not(.air-purifier-details):not(.media-player-details)
+  .hb-capability-details-controls
+  > :nth-child(1) {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.18s 1 both;
+}
+.hb-entity-details-dialog.light-details .hb-light-details-controls > :nth-child(3),
+.hb-entity-details-dialog.media-player-details .hb-capability-range-group,
+.hb-entity-details-dialog.capability-details:not(.air-purifier-details):not(.media-player-details)
+  .hb-capability-details-controls
+  > :nth-child(2) {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.24s 1 both;
+}
+.hb-entity-details-dialog.air-purifier-details
+  .hb-air-purifier-controls-pane
+  > .hb-capability-details-controls
+  > :nth-child(1) {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.18s 1 both;
+}
+.hb-entity-details-dialog.air-purifier-details
+  .hb-air-purifier-controls-pane
+  > .hb-capability-details-controls
+  > :nth-child(2) {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.24s 1 both;
+}
+.hb-entity-details-dialog.air-purifier-details
+  .hb-air-purifier-controls-pane
+  > .hb-capability-details-controls
+  > :nth-child(3) {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.3s 1 both;
+}
+.hb-entity-details-dialog.air-purifier-details
+  .hb-air-purifier-controls-pane
+  > .hb-capability-details-controls
+  > :nth-child(n + 4) {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.36s 1 both;
+}
+.hb-entity-details-dialog.vacuum-details .hb-vacuum-battery-ring {
+  transform-origin: center;
+  animation: hb-vacuum-arrive 0.72s cubic-bezier(0.18, 0.78, 0.24, 1) 0.08s 1 both;
+}
+.hb-entity-details-dialog.vacuum-details .hb-vacuum-details-stats,
+.hb-entity-details-dialog.vacuum-details .hb-vacuum-details-controls > :nth-child(1) {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.18s 1 both;
+}
+.hb-entity-details-dialog.vacuum-details .hb-vacuum-details-controls > :nth-child(2) {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.24s 1 both;
+}
+.hb-entity-details-dialog.vacuum-details .hb-vacuum-details-controls > :nth-child(3) {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.3s 1 both;
+}
+.hb-entity-details-dialog.vacuum-details .hb-vacuum-details-controls > :nth-child(n + 4) {
+  animation: hb-climate-control-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) 0.36s 1 both;
+}
+.hb-entity-details-dialog.switch-details .hb-switch-visual,
+.hb-entity-details-dialog.presence-details .hb-presence-details-visual {
+  transform-origin: center;
+  animation: hb-switch-arrive 0.62s cubic-bezier(0.2, 0.78, 0.28, 1) 0.08s 1 both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-entity-details-dialog.light-details .hb-light-details-controls > *,
+  .hb-entity-details-dialog.cover-details .hb-cover-details-controls > *,
+  .hb-entity-details-dialog.line-chart-details .hb-line-chart-details,
+  .hb-entity-details-dialog.media-player-details .hb-media-player-now-playing,
+  .hb-entity-details-dialog.media-player-details .hb-media-player-actions,
+  .hb-entity-details-dialog.media-player-details .hb-capability-range-group,
+  .hb-entity-details-dialog.air-purifier-details .hb-air-purifier-secondary-metrics,
+  .hb-entity-details-dialog.air-purifier-details
+    .hb-air-purifier-controls-pane
+    > .hb-capability-details-controls
+    > *,
+  .hb-entity-details-dialog.vacuum-details .hb-vacuum-battery-ring,
+  .hb-entity-details-dialog.vacuum-details .hb-vacuum-details-stats,
+  .hb-entity-details-dialog.vacuum-details .hb-vacuum-details-controls > *,
+  .hb-entity-details-dialog.switch-details .hb-switch-visual,
+  .hb-entity-details-dialog.presence-details .hb-presence-details-visual,
+  .hb-entity-details-dialog.presence-details .hb-presence-details-metrics,
+  .hb-entity-details-dialog.presence-details .hb-presence-details-timeline,
+  .hb-camera-preview-dialog .hb-camera-preview-stage,
+  .hb-entity-details-dialog.capability-details:not(.air-purifier-details):not(.media-player-details)
+    .hb-capability-details-controls
+    > * {
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-icon-button-effect-layer img {
+    transition: none;
+  }
+}
+.hb-entity-details-attributes {
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  gap: 0;
+  margin: 0;
+  padding: 8px 18px 15px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.hb-entity-details-attributes div {
+  display: grid;
+  grid-template-columns: minmax(100px, 0.8fr) minmax(0, 1.2fr);
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+}
+.hb-entity-details-attributes dt {
+  overflow: hidden;
+  color: var(--wk-muted, #8794a1);
+  font: var(--wk-fs-micro, 11px)/1.45 Helvetica Neue,
+    PingFang SC,
+    Microsoft YaHei,
+    sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-entity-details-attributes dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--wk-ink-body, #d9e0e5);
+  font: var(--wk-fs-micro, 11px)/1.45 Helvetica Neue,
+    PingFang SC,
+    Microsoft YaHei,
+    sans-serif;
+  text-align: right;
+}
+.hb-entity-details-empty {
+  margin: 0;
+  padding: 24px 18px;
+  color: var(--wk-muted, #8794a1);
+  font: var(--wk-fs-micro, 11px)/1.5 Helvetica Neue,
+    PingFang SC,
+    Microsoft YaHei,
+    sans-serif;
+  text-align: center;
+}

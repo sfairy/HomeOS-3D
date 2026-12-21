@@ -213,4 +213,4 @@ const filteredItems = computed(() => {
 })
 </script>
 
-<style scoped src="./entity-references-panel.css"></style>
+<style scoped src="@/styles/bundled/features/device/entity-references-panel.css"></style>

@@ -1,3 +1,5 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
 /* color-debt: 3D 自然材质主题（166 个裸 hex，多为带 alpha 的 #rrggbbaa），与 renderer.css 的材质色一一对应，属渲染层配色而非 UI 令牌。 */
 /**
  * 自然木语的主题变量与面板规则。
@@ -31,7 +33,6 @@
   --nw-selected-ink: #67471e;
   --nw-track: #d7c7ad;
   --nw-shadow: #59492940;
-  --nw-highlight: #fffdf8;
   --nw-panel-top: 255, 253, 247;
   --nw-panel-bottom: 243, 237, 225;
 
@@ -90,7 +91,6 @@
   --nw-selected-ink: initial;
   --nw-track: initial;
   --nw-shadow: initial;
-  --nw-highlight: initial;
   --nw-panel-top: initial;
   --nw-panel-bottom: initial;
 }
@@ -715,7 +715,6 @@
   --i3d-device-status-normal:#386b43;
   --i3d-device-status-warning:#8b5518;
   --i3d-device-status-unknown:var(--nw-muted,#716657);
-  --i3d-device-status-off:var(--nw-muted,#716657);
 }
 
 .interaction3d-stage[data-scene-style="natural-wood"] :is(.i3d-light-panel header strong,.i3d-cover-heading h3,.i3d-climate-heading h3,.i3d-climate-target,.i3d-nas-heading h3,.i3d-tv-details strong) {
@@ -1087,4 +1086,5 @@
 
 .interaction3d-stage[data-scene-style="natural-wood"] .i3d-car-tires {
   color:var(--nw-ink,#4e4438);
+}
 }

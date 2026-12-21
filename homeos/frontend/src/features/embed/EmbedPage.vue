@@ -211,4 +211,4 @@ onDeactivated(leaveEmbedPage)
 onUnmounted(leaveEmbedPage)
 </script>
 
-<style scoped src="./page.css"></style>
+<style scoped src="@/styles/bundled/features/embed/page.css"></style>

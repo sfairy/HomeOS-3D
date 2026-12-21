@@ -60,7 +60,7 @@
 
 <script setup lang="ts">
 import './layout-panels-style-loader'
-import './floating/floating.css'
+import '@/styles/bundled/features/settings/appearance/floating/floating.css'
 import { computed } from 'vue'
 import { Grip } from '@lucide/vue'
 import SettingsEmptyState from '@/features/settings/shared/SettingsEmptyState.vue'

@@ -1,0 +1,139 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  .bind-doorbell-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-2-5);
+  }
+
+  .bind-doorbell-card {
+    padding: var(--wk-space-3-5);
+    border-radius: var(--hos-r-2);
+    background: linear-gradient(160deg, var(--hos-color-accent-soft) 0%, rgba(0, 0, 0, 0.2) 100%);
+    border: var(--hos-hairline) solid var(--hos-color-accent-line);
+    transition:
+      border-color 0.2s ease,
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .bind-doorbell-card:hover {
+    border-color: rgba(var(--hos-color-accent-rgb), 0.34);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px var(--hos-glow-accent-soft);
+  }
+
+  .bind-doorbell-card__head {
+    display: flex;
+    align-items: center;
+    gap: var(--wk-space-2-5);
+    margin-bottom: var(--wk-space-3);
+  }
+
+  .bind-doorbell-card__index {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: var(--hos-r-2);
+    font-size: var(--hos-fs-2);
+    font-weight: 680;
+    color: var(--hos-color-accent);
+    background: var(--hos-color-accent-soft-strong);
+    border: var(--hos-hairline) solid var(--hos-color-accent-line);
+  }
+
+  .bind-doorbell-card__label {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .bind-doorbell-card__delete {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: var(--hos-r-2);
+    color: var(--hos-color-danger-text);
+    background: var(--hos-color-danger-soft);
+    border: var(--hos-hairline) solid var(--hos-color-danger-line);
+    transition:
+      background 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .bind-doorbell-card__delete:hover {
+    background: rgba(var(--hos-color-danger-rgb), 0.18);
+    border-color: rgba(var(--hos-color-danger-rgb), 0.38);
+  }
+
+  .bind-doorbell-card__fields {
+    display: grid;
+    gap: var(--wk-space-3);
+  }
+
+  @container hos-canvas (min-width: 720px) {
+    .bind-doorbell-card__fields {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .bind-doorbell-card__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-1-5);
+    min-width: 0;
+  }
+
+  .bind-doorbell-card__field-label {
+    font-size: var(--hos-fs-2);
+    font-weight: 600;
+    color: var(--hos-fg-2);
+  }
+
+  .bind-doorbell-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--wk-space-2);
+    padding: var(--hos-space-3xl, var(--wk-space-8)) var(--hos-space-xl, var(--wk-space-5));
+    border-radius: var(--hos-r-2);
+    background: rgba(0, 0, 0, 0.15);
+    border: var(--hos-hairline) dashed var(--hos-color-accent-line);
+    text-align: center;
+  }
+
+  .bind-doorbell-empty__icon {
+    width: 32px;
+    height: 32px;
+    color: var(--hos-color-accent);
+    opacity: 0.55;
+  }
+
+  .bind-doorbell-empty__title {
+    margin: 0;
+    font-size: var(--hos-fs-4);
+    font-weight: 700;
+    color: var(--set-text-label);
+  }
+
+  .bind-doorbell-empty__desc {
+    margin: 0;
+    max-width: 280px;
+    font-size: var(--hos-fs-3);
+    line-height: 1.5;
+    color: var(--hos-fg-2);
+  }
+
+  .bind-events-tip--ok {
+    color: var(--hos-color-success-text);
+  }
+
+  .bind-events-tip--warn {
+    color: var(--hos-color-warning-text);
+  }
+}

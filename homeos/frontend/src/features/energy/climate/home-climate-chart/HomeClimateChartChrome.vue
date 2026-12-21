@@ -49,7 +49,7 @@
 import { Thermometer, Droplets } from '@lucide/vue'
 import type { PropType } from 'vue'
 import type { HomeClimateChartStateVariant, HomeClimateChartView } from '@/kernel/registry/home-climate-chart-options'
-import './home-climate-chart.css'
+import '@/styles/bundled/features/energy/climate/home-climate-chart/home-climate-chart.css'
 
 defineProps({
   viewOptions: {

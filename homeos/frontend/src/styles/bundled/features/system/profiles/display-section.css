@@ -1,0 +1,70 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  .pd-section-eyebrow {
+    color: var(--page-accent-text);
+  }
+  .pd-section-eyebrow-neutral {
+    color: var(--set-text-tertiary);
+  }
+
+  .pd-local-box {
+    background: var(--page-accent-bg);
+    border-color: var(--page-accent-border);
+  }
+
+  .pd-accent-mono {
+    color: var(--page-accent-text);
+  }
+
+  .pd-info-text {
+    color: var(--set-text-secondary);
+  }
+  .pd-desc {
+    color: var(--set-text-label);
+  }
+  .pd-mono-faint {
+    color: var(--set-text-faint);
+  }
+
+  .profile-card__bind-row {
+    margin-top: var(--wk-space-1-5);
+    max-width: 220px;
+  }
+
+  .profile-card__profile-select {
+    width: 100%;
+    font-size: var(--set-fs-micro, 12px);
+  }
+
+  .profile-section__divider {
+    margin: var(--wk-space-4) 0;
+    border-top: var(--hos-hairline) solid var(--set-border-subtle);
+  }
+
+  .pd-bind-row {
+    display: grid;
+    gap: var(--wk-space-3);
+  }
+
+  @container hos-canvas (min-width: 768px) {
+    .pd-bind-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pd-bind-row:has(> :only-child) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .pd-flow-band__shell {
+  }
+
+  /* 当前终端标签：与后台正文同字号同字重，沿用 --wk-ink 主文字色 */
+  .pd-local-title {
+    margin: 0;
+    font-size: var(--wk-fs-base);
+    font-weight: 650;
+    line-height: var(--wk-lh-tight);
+    color: var(--wk-ink);
+  }
+}

@@ -25,8 +25,29 @@ export const AUDIT_ROOTS = [
 /** `public/static` 下的固定路径样式（不进打包器，最容易被门禁漏掉）。 */
 export const STATIC_ROOTS = ['homeos/frontend/public/static', 'homeos-store/frontend/public/static']
 
+/**
+ * 会与固定路径产物重复的样式源码子目录：
+ * - `static/**` 由 `build-static-css.mjs` 拼回 `public/static/**` 与 `src/studio/runtime/core/{runtime,stage}.css`；
+ * - `fixed/**` 由同一脚本原样复制到 `public/static/**`。
+ * 审计统一扫产物，避免把同一批规则在源码与产物之间重复计数；
+ * `bundled/**`（Vite 打包）与 `runtime/*.css`（运行时内联）是独立源文件，仍参与审计。
+ */
+export const STYLE_SOURCE_ROOTS = ['homeos/frontend/src/styles/static', 'homeos/frontend/src/styles/fixed']
+
+/** 由 `manifest.copies` 原样复制到 runtime 目录的源码：产物本身就是审计对象，跳过源码避免文件与副本重复计数。 */
+export const STYLE_COPY_SOURCE_FILES = new Set(['homeos/frontend/src/styles/runtime/presence-editor.css'])
+
+export function isStaticStyleSource(rel) {
+  return STYLE_COPY_SOURCE_FILES.has(rel) || STYLE_SOURCE_ROOTS.some((sourceRoot) => rel.startsWith(`${sourceRoot}/`))
+}
+
 /** 3D 舞台/运行时是独立视觉系统：视觉类规则整体豁免，只在语法层检查。 */
-export const VISUAL_EXEMPT_PATTERNS = [/\/studio\/runtime\//, /\/studio\/chrome\//, /\/studio\/authoring\//]
+export const VISUAL_EXEMPT_PATTERNS = [
+  /\/studio\/runtime\//,
+  /\/styles\/runtime\//,
+  /\/studio\/chrome\//,
+  /\/studio\/authoring\//,
+]
 
 export function isVisualExempt(file) {
   return VISUAL_EXEMPT_PATTERNS.some((pattern) => pattern.test(file))
@@ -52,7 +73,9 @@ export function collectAuditFiles() {
   const files = []
   for (const root of AUDIT_ROOTS) {
     for (const file of walk(join(ROOT, root.dir), root.exts)) {
-      files.push({ file, rel: relative(ROOT, file), root: root.name, kind: 'src' })
+      const rel = relative(ROOT, file).replace(/\\/g, '/')
+      if (isStaticStyleSource(rel)) continue
+      files.push({ file, rel, root: root.name, kind: 'src' })
     }
   }
   for (const dir of STATIC_ROOTS) {

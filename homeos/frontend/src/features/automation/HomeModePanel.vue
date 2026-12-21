@@ -28,8 +28,8 @@
 </template>
 
 <script setup lang="ts">
-import './linkage/linkage.css'
-import '@/features/settings/shared/overrides/home-mode.css'
+import '@/styles/bundled/features/automation/linkage/linkage.css'
+import '@/styles/bundled/features/settings/shared/overrides/home-mode.css'
 import { computed, unref } from 'vue'
 import PageShell from '@/features/settings/shell/PageShell.vue'
 import PendingSaveAction from '@/features/settings/shared/PendingSaveAction.vue'
@@ -45,4 +45,4 @@ const panelBridge = useHomeModePanelBridge()
 const pendingCount = computed(() => unref(panelBridge.value?.pendingCount) ?? 0)
 const saving = computed(() => Boolean(unref(panelBridge.value?.saving)))
 </script>
-<style src="./home-mode-embed.css"></style>
+<style src="@/styles/bundled/features/automation/home-mode-embed.css"></style>

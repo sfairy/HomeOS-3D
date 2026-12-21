@@ -148,7 +148,7 @@ import BatteryPanel from '@/features/device/device-group/BatteryPanel.vue'
 import MemberList from '@/features/device/device-group/MemberList.vue'
 import OfflinePanel from '@/features/device/device-group/OfflinePanel.vue'
 // 设备组模态框专属样式，随组件按需加载
-import '@/features/device/device-group/modal.css'
+import '@/styles/bundled/features/device/device-group/modal.css'
 
 const props = defineProps({
   domain: { type: String, default: '' },
@@ -267,4 +267,4 @@ watch(
 )
 </script>
 
-<style scoped src="./device-group.css"></style>
+<style scoped src="@/styles/bundled/features/device/device-group/device-group.css"></style>

@@ -80,7 +80,7 @@
 </template>
 
 <script setup>
-import './connection/connection.css'
+import '@/styles/bundled/features/onboarding/connection/connection.css'
 import PageShell from '@/features/settings/shell/PageShell.vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import PendingSaveAction from '@/features/settings/shared/PendingSaveAction.vue'

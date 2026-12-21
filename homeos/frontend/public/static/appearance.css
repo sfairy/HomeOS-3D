@@ -1,3 +1,5 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer tokens {
 /* HomeOS 站点配色（「暖居琥珀」预设的展开结果）
  *
  * 这份文件就是站点配色的**唯一来源**：首页与各认证页的强调色只认这一份 `--hb-*`
@@ -21,29 +23,30 @@
   --hb-accent-rgb: 255, 196, 106;
   --hb-accent-bright: #ffd9a0;
   --hb-accent-deep: #e09523;
-  --hb-accent-soft: rgba(255, 196, 106, 0.13);
-  --hb-accent-line: rgba(255, 196, 106, 0.32);
-  --hb-accent-text: #ffd9a0;
+  --hb-accent-soft: rgba(var(--hb-accent-rgb), 0.13);
+  --hb-accent-line: rgba(var(--hb-accent-rgb), 0.32);
+  --hb-accent-text: var(--hb-accent-bright);
   --hb-lumen: #ff9d4d;
   --hb-lumen-rgb: 255, 157, 77;
   --hb-lumen-bright: #ffba83;
   --hb-lumen-deep: #c96a1d;
-  --hb-lumen-soft: rgba(255, 157, 77, 0.13);
-  --hb-lumen-line: rgba(255, 157, 77, 0.32);
-  --hb-lumen-text: #ffba83;
+  --hb-lumen-soft: rgba(var(--hb-lumen-rgb), 0.13);
+  --hb-lumen-line: rgba(var(--hb-lumen-rgb), 0.32);
+  --hb-lumen-text: var(--hb-lumen-bright);
   --hb-aura: #c9a0ff;
   --hb-aura-rgb: 201, 160, 255;
   --hb-aura-bright: #e7d6ff;
   --hb-aura-deep: #9253e6;
-  --hb-aura-soft: rgba(201, 160, 255, 0.13);
-  --hb-aura-line: rgba(201, 160, 255, 0.32);
-  --hb-aura-text: #e7d6ff;
+  --hb-aura-soft: rgba(var(--hb-aura-rgb), 0.13);
+  --hb-aura-line: rgba(var(--hb-aura-rgb), 0.32);
+  --hb-aura-text: var(--hb-aura-bright);
   --hb-eco: #5fd0a8;
   --hb-eco-rgb: 95, 208, 168;
   --hb-eco-bright: #88dcbf;
   --hb-eco-deep: #3b8e71;
-  --hb-eco-soft: rgba(95, 208, 168, 0.13);
-  --hb-eco-line: rgba(95, 208, 168, 0.32);
-  --hb-eco-text: #88dcbf;
-  --hb-accent-grad-hover: linear-gradient(180deg, #ffd9a0, #ffc46a);
+  --hb-eco-soft: rgba(var(--hb-eco-rgb), 0.13);
+  --hb-eco-line: rgba(var(--hb-eco-rgb), 0.32);
+  --hb-eco-text: var(--hb-eco-bright);
+  --hb-accent-grad-hover: linear-gradient(180deg, var(--hb-accent-bright), var(--hb-accent));
+}
 }

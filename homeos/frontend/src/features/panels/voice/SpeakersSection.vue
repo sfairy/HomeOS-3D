@@ -204,7 +204,7 @@ import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { logger } from '@/kernel/core/logger'
 import { createVisibilityInterval, type VisibilityTimerHandle } from '@/kernel/core/visibility-timer'
 import { copyTextToClipboard } from '@homeos/shared/utils/clipboard'
-import './speakers-section.css'
+import '@/styles/bundled/features/panels/voice/speakers-section.css'
 
 /** 「本机模拟配对」用的假终端 id：固定值便于在列表里一眼认出并吊销。 */
 const SIMULATE_GATEWAY_ID = 'gw-local-test'

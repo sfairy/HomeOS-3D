@@ -193,4 +193,4 @@ const {
 const inboxFlowSummary = computed(() => `${rules.value.length} 规则 · ${enabledVoiceAlertCount.value} 语音项`)
 </script>
 
-<style src="./inbox-section.css"></style>
+<style src="@/styles/bundled/features/panels/alerts/inbox-section.css"></style>

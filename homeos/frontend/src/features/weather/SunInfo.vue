@@ -222,4 +222,4 @@ function formatSunTime(value: Parameters<typeof formatLocaleTime>[0] | null | un
 }
 </script>
 
-<style src="./weather.css"></style>
+<style src="@/styles/bundled/features/weather/weather.css"></style>

@@ -228,4 +228,4 @@ const cmdFlowSteps = computed(() => [
 ])
 </script>
 
-<style scoped src="./commands-section.css"></style>
+<style scoped src="@/styles/bundled/features/panels/voice/commands-section.css"></style>

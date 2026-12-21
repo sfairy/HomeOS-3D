@@ -1,0 +1,52 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer tokens {
+/* HomeOS 站点配色（「暖居琥珀」预设的展开结果）
+ *
+ * 这份文件就是站点配色的**唯一来源**：首页与各认证页的强调色只认这一份 `--hb-*`
+ * 令牌（`--hos-*` 是主应用保留前缀，暖金区不再借用），要改配色改这一个文件即可。
+ *
+ * 历史：迁移前的版本由后端按站点配置把配色展开成一张样式表、塞进入口页的
+ * `<!--{{APPEARANCE}}-->` 插槽，生成器（`appearance.ts` 的 `appearanceTokens()`）没有随
+ * 迁移并入，插槽机制也不再使用 —— 所以这里留的是一份静态展开结果。下面是它当初的展开规则，
+ * 改配色时按同一套规则推，别只改一半导致亮/暗态失衡：
+ *     colors = { accent:#ffc46a, lumen:#ff9d4d, aura:#c9a0ff, eco:#5fd0a8 }
+ *     shades = { accent:[#ffd9a0,#e09523], lumen:[#ffba83,#c96a1d],
+ *                aura:[#e7d6ff,#9253e6],  eco:[#88dcbf,#3b8e71] }
+ * 四个基色各展开成 hb-<name> / -rgb / -bright / -deep 四枚，
+ * 再加 hb-<name>-soft(0.13) / -line(0.32) / -text(=bright)，最后补 --hb-accent-grad-hover。
+ *
+ * 本套令牌在应用侧只由本文件声明：scene 四片（page/scene/panel）只引用、不声明，
+ * 商店侧的同名令牌由 `theme.css` 提供。加载顺序仍由
+ * `frontend/src/studio/page-assets.ts` 的数组决定（数组顺序即加载顺序）。 */
+:root {
+  --hb-accent: #ffc46a;
+  --hb-accent-rgb: 255, 196, 106;
+  --hb-accent-bright: #ffd9a0;
+  --hb-accent-deep: #e09523;
+  --hb-accent-soft: rgba(var(--hb-accent-rgb), 0.13);
+  --hb-accent-line: rgba(var(--hb-accent-rgb), 0.32);
+  --hb-accent-text: var(--hb-accent-bright);
+  --hb-lumen: #ff9d4d;
+  --hb-lumen-rgb: 255, 157, 77;
+  --hb-lumen-bright: #ffba83;
+  --hb-lumen-deep: #c96a1d;
+  --hb-lumen-soft: rgba(var(--hb-lumen-rgb), 0.13);
+  --hb-lumen-line: rgba(var(--hb-lumen-rgb), 0.32);
+  --hb-lumen-text: var(--hb-lumen-bright);
+  --hb-aura: #c9a0ff;
+  --hb-aura-rgb: 201, 160, 255;
+  --hb-aura-bright: #e7d6ff;
+  --hb-aura-deep: #9253e6;
+  --hb-aura-soft: rgba(var(--hb-aura-rgb), 0.13);
+  --hb-aura-line: rgba(var(--hb-aura-rgb), 0.32);
+  --hb-aura-text: var(--hb-aura-bright);
+  --hb-eco: #5fd0a8;
+  --hb-eco-rgb: 95, 208, 168;
+  --hb-eco-bright: #88dcbf;
+  --hb-eco-deep: #3b8e71;
+  --hb-eco-soft: rgba(var(--hb-eco-rgb), 0.13);
+  --hb-eco-line: rgba(var(--hb-eco-rgb), 0.32);
+  --hb-eco-text: var(--hb-eco-bright);
+  --hb-accent-grad-hover: linear-gradient(180deg, var(--hb-accent-bright), var(--hb-accent));
+}
+}

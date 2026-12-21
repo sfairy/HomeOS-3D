@@ -133,7 +133,7 @@
 </template>
 
 <script setup>
-import './setup-wizard/setup-wizard.css'
+import '@/styles/bundled/features/onboarding/setup-wizard/setup-wizard.css'
 import { provide, computed } from 'vue'
 import { PlugZap, Shield, Zap, Thermometer, LayoutTemplate, CheckCircle } from '@lucide/vue'
 import PageShell from '@/features/settings/shell/PageShell.vue'
@@ -270,4 +270,4 @@ const wizardFlowSteps = computed(() => {
 })
 </script>
 
-<style scoped src="./setup-wizard-panel.css"></style>
+<style scoped src="@/styles/bundled/features/onboarding/setup-wizard-panel.css"></style>

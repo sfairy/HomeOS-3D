@@ -130,7 +130,7 @@ import { LayoutGrid, Shield } from '@lucide/vue'
 import { useSecurityZoneMonitor } from '@/features/security/zone'
 import { sensorStateLabel } from '@/features/security/zone-mode'
 import type { SecurityZoneDraft } from '@/features/security/zone-room'
-import './security.css'
+import '@/styles/bundled/features/security/security.css'
 
 type LiveZone = SecurityZoneDraft & { armed?: boolean; sensors?: string[] }
 

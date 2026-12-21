@@ -44,6 +44,13 @@ const cssImportersCache = new Map()
 const KEEP_DEAD_CLASSES = new Map([
   ['hos-visually-hidden', '无障碍工具类：外部嵌入页与后续组件会直接写这个类名，不在本仓模板里出现属预期'],
   ['hos-tap-target', '触控命中尺寸工具类：同上，供组件按需套用，不是某个模板的私有类'],
+  // 事件流墙的状态色由 panel-renderer/registry/event-log-wall.ts 以 `'hb-event-log-wall__state--' + colorToken` 动态拼接。
+  ['hb-event-log-wall__state--on', 'event-log-wall.ts 动态拼接状态类名（colorToken = on）'],
+  ['hb-event-log-wall__state--off', 'event-log-wall.ts 动态拼接状态类名（colorToken = off）'],
+  ['hb-event-log-wall__state--attr', 'event-log-wall.ts 动态拼接状态类名（colorToken = attr）'],
+  ['hb-event-log-wall__state--climate', 'event-log-wall.ts 动态拼接状态类名（colorToken = climate）'],
+  ['hb-event-log-wall__state--alert', 'event-log-wall.ts 动态拼接状态类名（colorToken = alert）'],
+  ['hb-event-log-wall__state--muted', 'event-log-wall.ts 动态拼接状态类名（colorToken = muted）'],
 ])
 
 /** 已由 JS 换算坐标系、因此保留 `position: fixed` 的选择器。每条都必须写清「谁在哪一层做了换算」—— 不能只写「已知」。 */
@@ -166,6 +173,25 @@ const FIXED_VERIFIED_SAFE = new Map([
   ['.popup-list-context-menu', 'EditorView 左侧面板内 fixed 菜单；编辑器面板无 transform/contain 祖先，按视口坐标定位'],
   ['.component-popup-entity-menu', '编辑器属性面板内下拉菜单；面板无 transform/contain 祖先'],
   ['.binding-repair-dialog', 'binding-repair.ts 挂到 document.body'],
+  [
+    '.embed-icon-picker__panel',
+    'SettingsEmbeds.vue 通过 Teleport 挂到壳层 teleport-target，并由 useDropdownPosition 按画布坐标定位',
+  ],
+  [
+    '.ef-color-picker__panel',
+    'FooterColorPicker.vue 通过 Teleport 挂到壳层 teleport-target，并由 useDropdownPosition 按画布坐标定位',
+  ],
+  [
+    '.ef-icon-picker__panel',
+    'FooterIconPicker.vue 通过 Teleport 挂到壳层 teleport-target，并由 useDropdownPosition 按画布坐标定位',
+  ],
+  [
+    '.media-pl-modal',
+    'MediaPlaylistSettingsModal.vue 通过 Teleport 挂到壳层 teleport-target，inset:0 铺满画布并内部 flex 居中',
+  ],
+  ['.settings-orch-drag-ghost', 'OrchTabs.vue 将拖拽影子 Teleport 到 body，按指针视口坐标定位'],
+  ['.material-theme-studio', '原生 dialog 经 showModal() 进入顶层；尺寸已改用 --hos-screen-w/h，fixed 以视口为包含块'],
+  ['.material-theme-studio[open]', '同上：原生 dialog 顶部层，尺寸跟随画布逻辑宽高'],
 ])
 
 const files = collectAuditFiles()
@@ -244,7 +270,7 @@ function auditCanvasUnits() {
     /\/public\/static\/spa-shell\.css$/,
     /\/public\/static\/dashboard-fonts\.css$/,
     // `.viewport-frame` 就是缩放壳的最外层视口框（`.app-shell` 的祖先），这里 `100vw/100dvh` 正是物理视口语义；壳内画布单位由 use-scaling 注入到 `.app-shell`。
-    /\/src\/app\/scaled-viewport\.css$/,
+    /\/styles\/bundled\/app\/scaled-viewport\.css$/,
   ]
 
   /** 每个文件只出一条汇总（逐条报会把 150 行清单压掉真正的信号）。 */

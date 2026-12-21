@@ -9,20 +9,7 @@
   <title>HomeOS 授权服务 · HomeOS 授权中心</title>
   <!-- 设计令牌必须最先加载：theme 里大量 --hb-* 派生值建立在 canonical 令牌之上。源文件在 packages/shared/src/styles/，本文件只是 1 行 @import 转发（见 src/styles/design-tokens.css）。 -->
   <link rel="stylesheet" href="/src/styles/design-tokens.css">
-  <!-- 首屏关键样式内联：首帧只需要 design-tokens 与 theme.css 两张阻塞样式表。 -->
-  <style>
-    html { color-scheme: dark; background: #050912; }
-    body { margin: 0; background: #050912; }
-    .hb-boot-shell { position: fixed; inset: 0; display: grid; place-items: center; background: #050912; }
-    .hb-boot-shell__ring {
-      width: 46px; height: 46px; border-radius: 50%;
-      border: 2px solid rgba(255, 196, 106, 0.18); border-top-color: var(--hb-accent, #ffc46a);
-      animation: hb-boot-spin 0.9s linear infinite;
-    }
-    @keyframes hb-boot-spin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .hb-boot-shell__ring { animation: none; } }
-  </style>
-  <!-- 首帧视觉基线：theme.css 是 --hb-* 令牌的唯一定义处，必须阻塞（后台 admin.css 由 App.vue 动态注入，也依赖它先到位）；其余业务样式改为 media=print 先下载、加载完成后切回 all。 -->
+  <!-- 首帧视觉基线：theme.css 是 --hb-* 令牌的唯一定义处，必须阻塞（后台 admin.css 由 App.vue 动态注入，也依赖它先到位）；其余业务样式改为 media=print 先下载、加载完成后切回 all。启动占位壳（#store-boot-shell）样式在 theme.css 顶部，入口 HTML 不再内联硬编码色值。 -->
   <link rel="stylesheet" href="/store-static/theme.css">
   <!-- 品牌字 Orbitron 提前拉：场景里的 HomeOS 标记用它，`swap` + preload 保证首帧即最终字形。正文/UI 字体在 scene/fonts.css 里是 `optional`（慢网用系统字，不闪字宽）。 -->
   <link rel="preload" href="/store-static/scene/fonts/orbitron-700-latin.woff2" as="font"

@@ -1,0 +1,203 @@
+.i3d-vacuum-map-editor {
+  width: min(1100px, calc(var(--hos-screen-w, 100vw) * 0.96));
+  height: min(790px, calc(var(--hos-screen-h, 100dvh) * 0.94));
+  max-width: calc(var(--hos-screen-w, 100vw) * 0.96);
+  max-height: calc(var(--hos-screen-h, 100dvh) * 0.94);
+  padding: 0;
+  border: 1px solid var(--wk-info-line, rgba(67, 210, 230, 0.32));
+  overflow: hidden;
+}
+.i3d-vacuum-map-editor::backdrop {
+  background: var(--wk-scrim, rgba(4, 6, 9, 0.82));
+}
+.i3d-vacuum-map-editor > header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--wk-info-line, rgba(67, 210, 230, 0.32));
+}
+.i3d-vacuum-map-editor > header strong {
+  flex: 1;
+}
+.i3d-vacuum-map-editor > header span {
+  font-size: 12px;
+  color: var(--wk-info-text, #8ce8eb);
+}
+.i3d-vacuum-map-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  height: calc(100% - 66px);
+}
+.i3d-vacuum-plan {
+  min-width: 0;
+  min-height: 0;
+  background: var(--wk-surface, #111820);
+}
+.i3d-vacuum-plan svg {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+}
+.i3d-vacuum-plan [data-drag] {
+  cursor: grab;
+}
+.i3d-vacuum-map-body aside {
+  padding: 14px;
+  overflow: auto;
+}
+.i3d-vacuum-map-body aside > label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0;
+  font-size: 13px;
+}
+.i3d-vacuum-map-body input[type="number"] {
+  width: 105px;
+}
+.i3d-vacuum-map-editor button,
+.i3d-vacuum-map-editor input,
+.i3d-vacuum-map-editor select {
+  min-height: 32px;
+  color: inherit;
+  border: 1px solid var(--wk-info-line, rgba(67, 210, 230, 0.32));
+  padding: 5px 9px;
+  font: inherit;
+  max-width: 100%;
+}
+.i3d-vacuum-map-editor .i3d-note {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--wk-info-text, #8ce8eb);
+}
+/* `.i3d-vacuum-room-list` 是地图编辑器侧栏的「房间列表」（逐房间改名 + 清扫）。 */
+@media (max-width: 640px) {
+  .i3d-vacuum-map-editor > header span {
+    display: none;
+  }
+  .i3d-vacuum-map-body aside > label {
+    gap: 3px;
+  }
+}
+.i3d-vacuum-map-body aside > label {
+  min-height: 36px;
+}
+.i3d-vacuum-map-editor input[type="number"] {
+  height: 34px;
+  min-height: 34px;
+  flex: none;
+  box-sizing: border-box;
+}
+.i3d-vacuum-map-editor input[type="checkbox"] {
+  flex: none;
+}
+.i3d-vacuum-plan {
+  position: relative;
+}
+.i3d-vacuum-view-tools {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  gap: 6px;
+}
+.i3d-vacuum-view-tools button {
+  font-size: 13px;
+  min-width: 32px;
+}
+@media (max-width: 640px) {
+  .i3d-vacuum-map-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(220px, 1fr) minmax(0, 1fr);
+  }
+  .i3d-vacuum-map-body aside {
+    padding: 10px 16px;
+  }
+  .i3d-vacuum-map-body input[type="number"] {
+    width: 110px;
+  }
+}
+.i3d-vacuum-map-editor {
+  color: var(--text, #e8ecef);
+  background: var(--surface, #1a2026);
+  border-color: var(--line, #303840);
+  border-radius: 10px;
+  font:
+    12px / 1.5 PingFang SC,
+    sans-serif;
+}
+.i3d-vacuum-map-editor > header {
+  background: var(--field, #171d22);
+  border-color: var(--line, #303840);
+}
+.i3d-vacuum-map-editor button,
+.i3d-vacuum-map-editor input,
+.i3d-vacuum-map-editor select {
+  background: var(--field, #171d22);
+  border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  /* 与配置面板 / 主界面按钮同一圆角（5px），三个编辑入口不再各带一套。 */
+  border-radius: 5px;
+  font-size: 12px;
+}
+.i3d-vacuum-map-editor .primary {
+  color: var(--hos-color-accent);
+  border-color: var(--hos-color-accent);
+  background: var(--accent-soft, #ff9d2e18);
+}
+.i3d-vacuum-map-editor .inspector-number-control {
+  flex: 0 0 110px;
+  width: 110px;
+  min-width: 0;
+}
+.i3d-vacuum-map-editor .inspector-number-control input[type="number"] {
+  width: 100%;
+  padding-right: 26px;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.i3d-vacuum-map-editor input[type="number"]::-webkit-inner-spin-button,
+.i3d-vacuum-map-editor input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+}
+.i3d-vacuum-map-editor .inspector-number-stepper {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--wk-surface-2, #17212b);
+  color: var(--wk-muted, #8794a1);
+}
+.i3d-vacuum-map-editor .inspector-number-stepper:first-child {
+  border-bottom: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+}
+.i3d-vacuum-map-editor .inspector-number-stepper:hover {
+  color: var(--hos-color-accent);
+  background: var(--wk-surface-3, #1b2631);
+}
+.i3d-vacuum-map-editor input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  min-height: 15px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--hos-color-accent);
+}
+.i3d-vacuum-map-editor .custom-select-button {
+  width: 100%;
+  min-height: 32px;
+  text-align: left;
+}
+.i3d-vacuum-view-tools {
+  flex-wrap: wrap;
+  right: 10px;
+  pointer-events: none;
+}
+.i3d-vacuum-view-tools button {
+  pointer-events: auto;
+}

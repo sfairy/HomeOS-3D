@@ -200,4 +200,4 @@ function onInstall(preset) {
 }
 </script>
 
-<style scoped src="./preset-cards.css"></style>
+<style scoped src="@/styles/bundled/features/home-mode/editor/preset-cards.css"></style>

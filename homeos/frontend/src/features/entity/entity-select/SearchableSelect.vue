@@ -320,4 +320,4 @@ function onClickOutside() {
 useClickOutside(() => [wrapRef.value, dropdownRef.value].filter(Boolean), onClickOutside)
 </script>
 
-<style src="../../../kernel/ui/primitives/primitives.css"></style>
+<style src="@/styles/bundled/kernel/ui/primitives/primitives.css"></style>

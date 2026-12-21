@@ -1,0 +1,111 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  /* 环境传感器映射 · 工作区卡片（Tab + 内容统一容器） */
+
+  .bind-env-workspace-card.settings-card--static {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .bind-env-workspace-card__tabs {
+    padding: var(--hos-panel-padding-compact-y, var(--wk-space-3-5))
+      var(--hos-panel-padding-compact-x, var(--wk-space-4)) 0;
+    border-bottom: var(--hos-hairline) solid var(--wk-hairline);
+    background: var(--wk-nested-bg);
+    box-shadow: none;
+  }
+
+  .bind-env-workspace-card__tabs .settings-orch-dock--plain {
+    padding: 0 0 var(--wk-space-2-5);
+  }
+
+  .bind-env-workspace-card__tabs .settings-orch-shell {
+    padding: var(--wk-space-2) var(--wk-space-2-5);
+    border-radius: var(--wk-radius-nested);
+    background: var(--wk-field);
+    border: var(--hos-hairline) solid var(--wk-hairline);
+    box-shadow: none;
+  }
+
+  .bind-env-workspace-card__tabs .settings-orch-tab--active {
+    background: var(--wk-accent-soft);
+    border-color: var(--wk-accent-line);
+    box-shadow: none;
+  }
+
+  .bind-env-workspace-card__body {
+    padding: var(--hos-panel-padding-default, var(--wk-space-5)) var(--settings-inset-x, var(--wk-space-8))
+      var(--hos-space-2xl, var(--wk-space-6));
+  }
+
+  .bind-env-head-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--wk-space-2);
+  }
+
+  .bind-env-head-icon {
+    color: var(--hos-color-accent);
+  }
+
+  .bind-env-head-orb {
+    background: rgba(var(--hos-color-accent-rgb), 0.1);
+    border: var(--hos-hairline) solid rgba(var(--hos-color-accent-rgb), 0.2);
+  }
+
+  .bind-env-note {
+    margin-top: var(--wk-space-2-5);
+  }
+
+  .bind-env-room-tabs {
+    margin-top: var(--wk-space-4);
+  }
+
+  .bind-env-room-tabs .settings-orch-shell {
+    padding: var(--wk-space-2) var(--wk-space-2-5);
+    border-radius: var(--hos-r-2);
+    background: rgba(0, 0, 0, 0.16);
+    border: var(--hos-hairline) solid rgba(var(--hos-color-accent-rgb), 0.08);
+  }
+
+  .bind-env-head-desc {
+    display: block;
+    margin-top: var(--wk-space-1);
+    font-size: var(--set-fs-micro, 12px);
+    line-height: 1.55;
+    color: var(--hos-fg-2);
+    font-weight: 400;
+  }
+
+  .bind-env-infer-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wk-space-1-5);
+  }
+
+  .bind-env-io-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-4);
+  }
+
+  .bind-env-io-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wk-space-2);
+  }
+
+  @container hos-canvas (max-width: 720px) {
+    .bind-env-workspace-card__body {
+      padding: var(--wk-space-4);
+    }
+
+    .bind-env-head-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+}

@@ -1,158 +1,161 @@
-/* ══ 1. 这里必须用「压不掉」的写法，原因：原实现是 `:where(...)`，特异性 0 —— 任何组件里一句 `.x:focus { outline: none }`（特异性 0,1,0）都能逐个击穿它。 */
-/* 弹窗容器（dialog / role=dialog）与程序化聚焦目标（tabindex=-1）不画焦点环：
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  /* ══ 1. 这里必须用「压不掉」的写法，原因：原实现是 `:where(...)`，特异性 0 —— 任何组件里一句 `.x:focus { outline: none }`（特异性 0,1,0）都能逐个击穿它。 */
+  /* 弹窗容器（dialog / role=dialog）与程序化聚焦目标（tabindex=-1）不画焦点环：
    否则 showRuntimeDialog 的 dialog.focus() 会在整张弹窗外描一圈琥珀色外框。 */
-:is(a, button, [role="button"], summary, [tabindex]:not([tabindex="-1"]), input, select, textarea):not(
-  dialog,
-  [role="dialog"]
-):focus-visible:focus-visible {
-  outline: var(--hos-focus-outline) !important;
-  outline-offset: var(--hos-focus-offset) !important;
-}
+  :is(a, button, [role="button"], summary, [tabindex]:not([tabindex="-1"]), input, select, textarea):not(
+    dialog,
+    [role="dialog"]
+  ):focus-visible:focus-visible {
+    outline: var(--hos-focus-outline) !important;
+    outline-offset: var(--hos-focus-offset) !important;
+  }
 
-.icon-btn:focus-visible,
-.focus-ring:focus-visible,
-.tap-active:focus-visible,
-.tab-bar__tab:focus-visible,
-.tab-bar__more-item:focus-visible,
-.v-empty__link:focus-visible {
-  outline: var(--hos-focus-outline) !important;
-  outline-offset: var(--hos-focus-offset) !important;
-  box-shadow: var(--hos-focus-ring);
-}
+  .icon-btn:focus-visible,
+  .focus-ring:focus-visible,
+  .tap-active:focus-visible,
+  .tab-bar__tab:focus-visible,
+  .tab-bar__more-item:focus-visible,
+  .v-empty__link:focus-visible {
+    outline: var(--hos-focus-outline) !important;
+    outline-offset: var(--hos-focus-offset) !important;
+    box-shadow: var(--hos-focus-ring);
+  }
 
-/* 键盘聚焦时不要让 outline 被 overflow:hidden 的父级裁掉 */
-:where(main, [role="main"], .main-content):focus:not(:focus-visible) {
-  outline: none;
-}
+  /* 键盘聚焦时不要让 outline 被 overflow:hidden 的父级裁掉 */
+  :where(main, [role="main"], .main-content):focus:not(:focus-visible) {
+    outline: none;
+  }
 
-/* ══ 2. */
-@media (pointer: coarse) {
-  /* 白名单从 5 个类扩到「所有独立可点控件」：审计实测 .list-page__tab（32px）、.device-filter__checkbox（15px）、.mode-logs-empty__btn（31px）都在 44px 以下。 */
-  .icon-btn,
-  .hos-btn,
-  .tab-bar__tab,
-  .tab-bar__more-item,
-  .v-empty__link,
-  button,
-  [role="button"],
-  [role="tab"],
-  [role="option"],
-  [role="menuitem"],
-  [role="switch"],
-  [role="checkbox"],
-  .list-page__tab,
-  .device-filter__checkbox,
-  .mode-logs-empty__btn {
+  /* ══ 2. */
+  @media (pointer: coarse) {
+    /* 白名单从 5 个类扩到「所有独立可点控件」：审计实测 .list-page__tab（32px）、.device-filter__checkbox（15px）、.mode-logs-empty__btn（31px）都在 44px 以下。 */
+    .icon-btn,
+    .hos-btn,
+    .tab-bar__tab,
+    .tab-bar__more-item,
+    .v-empty__link,
+    button,
+    [role="button"],
+    [role="tab"],
+    [role="option"],
+    [role="menuitem"],
+    [role="switch"],
+    [role="checkbox"],
+    .list-page__tab,
+    .device-filter__checkbox,
+    .mode-logs-empty__btn {
+      min-block-size: var(--hos-touch-min);
+      min-inline-size: var(--hos-touch-min);
+    }
+
+    /* 复选框/单选框本体常被写成 15px。替换元素不支持 ::after 伪元素，所以只能直接抬盒子尺寸（视觉略大但可点），并保持与文字的基线对齐。 */
+    input[type="checkbox"],
+    input[type="radio"] {
+      min-block-size: var(--hos-touch-min);
+      min-inline-size: var(--hos-touch-min);
+      margin-block: 0;
+      vertical-align: middle;
+    }
+
+    /* 控件高度令牌在粗指针下统一抬到 44px 地板：xs=28 / sm=32 / md=36 全都不够，lg 本来就是 44 无需改。这不只是"变大"，是为了让 --hos-control-h-* 的消费方（输入框、工具栏、分段控件）不用各自再写一遍触控补偿。 */
+    :root {
+      --hos-control-h-xs: var(--hos-touch-min);
+      --hos-control-h-sm: var(--hos-touch-min);
+      --hos-control-h-md: var(--hos-touch-min);
+    }
+
+    /* 图标按钮视觉尺寸不变，用伪元素把热区外扩到 44px（不参与布局） */
+    :where(.icon-btn) {
+      position: relative;
+    }
+    :where(.icon-btn)::after {
+      content: "";
+      position: absolute;
+      inset: 50%;
+      inline-size: var(--hos-touch-min);
+      block-size: var(--hos-touch-min);
+      translate: -50% -50%;
+    }
+
+    /* 相邻可点元素之间至少留 8px，避免误触 */
+    :where(.tab-bar__tabs, .tab-bar__actions, .tab-bar__more-menu) {
+      gap: max(var(--hos-touch-gap), 2px);
+    }
+  }
+
+  /* 触控目标工具类：显式声明需要 44px 的元素（旧组件逐步迁移用） */
+  .hos-tap-target {
     min-block-size: var(--hos-touch-min);
     min-inline-size: var(--hos-touch-min);
   }
 
-  /* 复选框/单选框本体常被写成 15px。替换元素不支持 ::after 伪元素，所以只能直接抬盒子尺寸（视觉略大但可点），并保持与文字的基线对齐。 */
-  input[type="checkbox"],
-  input[type="radio"] {
-    min-block-size: var(--hos-touch-min);
-    min-inline-size: var(--hos-touch-min);
-    margin-block: 0;
-    vertical-align: middle;
+  /* ══ 3. 这一层必须排在所有样式之后，否则会被 :root 的 canonical 声明盖掉。 */
+  @media (pointer: coarse), (hover: none), (max-width: 900px) {
+    :root {
+      --hos-hairline: 1px;
+      --hos-line-width: 1px;
+      --hos-surface-well-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      --hos-shadow-inset: none;
+      --hos-shadow-3: var(--hos-shadow-2);
+      --hos-glow-accent-soft: transparent;
+    }
   }
 
-  /* 控件高度令牌在粗指针下统一抬到 44px 地板：xs=28 / sm=32 / md=36 全都不够，lg 本来就是 44 无需改。这不只是"变大"，是为了让 --hos-control-h-* 的消费方（输入框、工具栏、分段控件）不用各自再写一遍触控补偿。 */
-  :root {
-    --hos-control-h-xs: var(--hos-touch-min);
-    --hos-control-h-sm: var(--hos-touch-min);
-    --hos-control-h-md: var(--hos-touch-min);
+  /* ══ 4. 系统偏好兜底 ═══════════════════════════════════════════ */
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      transition-delay: 0ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 
-  /* 图标按钮视觉尺寸不变，用伪元素把热区外扩到 44px（不参与布局） */
-  :where(.icon-btn) {
-    position: relative;
-  }
-  :where(.icon-btn)::after {
-    content: "";
-    position: absolute;
-    inset: 50%;
-    inline-size: var(--hos-touch-min);
-    block-size: var(--hos-touch-min);
-    translate: -50% -50%;
+  /* 高对比度：加强描边与次级文字（深色大屏 + 强光环境的关键可读性档） */
+  @media (prefers-contrast: more) {
+    :root {
+      --hos-line-1: rgba(255, 255, 255, 0.2);
+      --hos-line-2: rgba(255, 255, 255, 0.3);
+      --hos-line-3: rgba(255, 255, 255, 0.42);
+      --hos-fg-2: #c6d1de;
+      --hos-fg-3: #a3b1c0;
+    }
   }
 
-  /* 相邻可点元素之间至少留 8px，避免误触 */
-  :where(.tab-bar__tabs, .tab-bar__actions, .tab-bar__more-menu) {
-    gap: max(var(--hos-touch-gap), 2px);
+  /* Windows 高对比 / 强制颜色模式：去掉玻璃与渐变，交给系统色 */
+  @media (forced-colors: active) {
+    *,
+    *::before,
+    *::after {
+      background-image: none !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+    }
   }
-}
 
-/* 触控目标工具类：显式声明需要 44px 的元素（旧组件逐步迁移用） */
-.hos-tap-target {
-  min-block-size: var(--hos-touch-min);
-  min-inline-size: var(--hos-touch-min);
-}
-
-/* ══ 3. 这一层必须排在所有样式之后，否则会被 :root 的 canonical 声明盖掉。 */
-@media (pointer: coarse), (hover: none), (max-width: 900px) {
-  :root {
-    --hos-hairline: 1px;
-    --hos-line-width: 1px;
-    --hos-surface-well-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-    --hos-shadow-inset: none;
-    --hos-shadow-3: var(--hos-shadow-2);
-    --hos-glow-accent-soft: transparent;
+  /* ══ 5. 工具类 ═════════════════════════════════════════════════ */
+  .hos-visually-hidden {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
   }
-}
 
-/* ══ 4. 系统偏好兜底 ═══════════════════════════════════════════ */
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    transition-delay: 0ms !important;
-    scroll-behavior: auto !important;
+  /* 忙态：挡住重复点击，同时保留可见的等待光标 */
+  [aria-busy="true"] {
+    cursor: progress;
   }
-}
-
-/* 高对比度：加强描边与次级文字（深色大屏 + 强光环境的关键可读性档） */
-@media (prefers-contrast: more) {
-  :root {
-    --hos-line-1: rgba(255, 255, 255, 0.2);
-    --hos-line-2: rgba(255, 255, 255, 0.3);
-    --hos-line-3: rgba(255, 255, 255, 0.42);
-    --hos-fg-2: #c6d1de;
-    --hos-fg-3: #a3b1c0;
+  [aria-busy="true"] :where(button, a, [role="button"]) {
+    pointer-events: none;
   }
-}
-
-/* Windows 高对比 / 强制颜色模式：去掉玻璃与渐变，交给系统色 */
-@media (forced-colors: active) {
-  *,
-  *::before,
-  *::after {
-    background-image: none !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
-}
-
-/* ══ 5. 工具类 ═════════════════════════════════════════════════ */
-.hos-visually-hidden {
-  position: absolute !important;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* 忙态：挡住重复点击，同时保留可见的等待光标 */
-[aria-busy="true"] {
-  cursor: progress;
-}
-[aria-busy="true"] :where(button, a, [role="button"]) {
-  pointer-events: none;
 }

@@ -113,7 +113,7 @@ import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
 import { useEscLayer } from '@/kernel/ui/use-esc-stack'
 import { useBackgroundInert } from '@/kernel/ui/use-background-inert'
 import { useBodyScrollLock } from '@/kernel/ui/use-body-scroll-lock'
-import './player/modal.css'
+import '@/styles/bundled/features/media/player/modal.css'
 
 const { teleportTarget, shellTeleportPending } = useShellTeleportTarget()
 const teleportDisabled = shellTeleportPending

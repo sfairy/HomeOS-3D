@@ -175,4 +175,4 @@ function filterByMode(list) {
 const filteredTriggerLogs = computed(() => filterByMode(props.triggerLogs || []))
 const filteredExecHistory = computed(() => filterByMode(props.execHistory || []))
 </script>
-<style src="./home-mode.css"></style>
+<style src="@/styles/bundled/features/home-mode/editor/home-mode.css"></style>

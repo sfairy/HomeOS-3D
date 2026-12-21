@@ -24,7 +24,7 @@
 
 <script setup lang="ts">
 import { useCompanionA11yMenu } from './use-companion-a11y-menu'
-import './companion-a11y-menu.css'
+import '@/styles/bundled/features/agent/agent-companion/companion-a11y-menu.css'
 
 const props = defineProps<{
   canOpen: boolean

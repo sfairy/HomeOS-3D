@@ -45,4 +45,4 @@ withDefaults(
 )
 </script>
 
-<style src="../feature-master.css"></style>
+<style src="@/styles/bundled/features/settings/shared/feature-master.css"></style>

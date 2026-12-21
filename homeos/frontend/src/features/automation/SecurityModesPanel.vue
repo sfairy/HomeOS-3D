@@ -140,8 +140,8 @@
 </template>
 
 <script setup>
-import './security-modes.css'
-import '@/features/settings/shared/overrides/security.css'
+import '@/styles/bundled/features/automation/security-modes.css'
+import '@/styles/bundled/features/settings/shared/overrides/security.css'
 import { ref, computed } from 'vue'
 import PageShell from '@/features/settings/shell/PageShell.vue'
 import SecurityModesEmergencySection from '@/features/automation/SecurityModesEmergencySection.vue'

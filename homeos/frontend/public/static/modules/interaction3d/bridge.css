@@ -1,5 +1,7 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
 @import "/static/modules/interaction3d/controls.css";
 @import "/static/modules/interaction3d/scene-popup-editor.css";
+@layer features {
 .hb-interaction3d-host {
   display: flex;
   width: 100%;
@@ -1120,3 +1122,4 @@
 /* ---- 选择器级补丁 ---- */
 #interaction3d-inspector .i3d-default-fields { display:grid;gap:12px;min-width:0 }
 #interaction3d-inspector .i3d-default-fields>label { display:grid;gap:6px;min-width:0;margin:0 }
+}

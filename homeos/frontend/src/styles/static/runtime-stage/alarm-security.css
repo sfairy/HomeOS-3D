@@ -1,0 +1,317 @@
+.interaction3d-stage .i3d-alarm-card {
+  --meter-top: #303d4b;
+  --meter-bottom: #222d38;
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  /* 字号解封后卡片至少要放得下「图标 + 一行文字」（随 em 放大）。 */
+  min-width: calc(66px + 1em);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: 14px;
+  background: transparent;
+  color: var(--wk-ink, #f5f7f9);
+  text-align: left;
+  font-family:
+    Helvetica Neue,
+    sans-serif;
+  line-height: 1.4;
+}
+.interaction3d-stage .i3d-alarm-card:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(145deg, var(--meter-top), var(--meter-bottom));
+  box-shadow:
+    0 8px 22px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    inset 0 1px var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+  opacity: var(--label-background-opacity, 1);
+  pointer-events: none;
+}
+.interaction3d-stage .i3d-alarm-card:after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  background: var(--meter-bottom);
+  opacity: var(--label-background-opacity, 1);
+  z-index: -1;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+.interaction3d-stage .i3d-alarm-icon {
+  display: block;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  background: currentColor;
+  mask: center / contain no-repeat;
+  -webkit-mask: center / contain no-repeat;
+}
+.interaction3d-stage .i3d-alarm-card-text {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.interaction3d-stage .i3d-alarm-card-title {
+  font-size: 1em;
+  font-weight: 650;
+}
+.interaction3d-stage .i3d-alarm-card-detail,
+.interaction3d-stage .i3d-alarm-card-battery {
+  opacity: 0.8;
+}
+.interaction3d-stage .i3d-alarm-card.has-work-state .i3d-alarm-card-title {
+  padding-right: 4.5em;
+}
+.interaction3d-stage .i3d-alarm-card-work {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 1;
+  max-width: 46%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-style: normal;
+  font-size: 0.72em;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--wk-success-text, #8cebc0);
+}
+.interaction3d-stage
+  .i3d-alarm-card-work:is(
+    [data-status="alarm"],
+    [data-status="fault"],
+    [data-status="expired"],
+    [data-status="dirty"]
+  ) {
+  color: var(--wk-danger-text, #ff9aa0);
+}
+.interaction3d-stage .i3d-alarm-card-work:is([data-status="warming"], [data-status="testing"]) {
+  color: var(--wk-accent-text, #ffc071);
+}
+.interaction3d-stage
+  .i3d-alarm-card-work:is([data-status="unknown"], [data-status="unavailable"], [data-status="unbound"]) {
+  color: var(--wk-ink-body, #d9e0e5);
+}
+.interaction3d-stage .i3d-alarm-card-work[data-status="normal"] {
+  color: var(--wk-success-text, #8cebc0);
+}
+/* 水浸双状态分行 */
+.interaction3d-stage .i3d-alarm-source,
+.interaction3d-stage .i3d-alarm-detail-line {
+  display: block;
+}
+.interaction3d-stage .i3d-alarm-detail-line.is-event-time {
+  opacity: 0.85;
+}
+.interaction3d-stage
+  .i3d-alarm-card:is([data-status="alarm"], [data-status="fault"], [data-status="expired"], [data-status="dirty"]) {
+  border-color: currentColor;
+  color: var(--wk-danger-text, #ff9aa0);
+}
+.interaction3d-stage
+  .i3d-alarm-card:is(
+    [data-status="unknown"],
+    [data-status="unavailable"],
+    [data-status="unbound"],
+    [data-status="warming"],
+    [data-status="testing"],
+    [data-status="event-idle"]
+  ) {
+  color: var(--wk-ink-body, #d9e0e5);
+}
+.interaction3d-stage .i3d-alarm-card [hidden] {
+  display: none !important;
+}
+.interaction3d-stage[data-scene-style="warm-wood"] .i3d-alarm-card,
+.interaction3d-stage[data-scene-style="natural-wood"] .i3d-alarm-card {
+  --meter-top: #fcf8f0;
+  --meter-bottom: #eee7db;
+  /* 与基础变体同步：主题切换后也不能回退掉随字号放大的最小宽度。 */
+  min-width: calc(66px + 1em);
+  color: #4e4438;
+  border-color: #b7a489;
+}
+.interaction3d-stage[data-scene-style="warm-wood"] .i3d-alarm-card:before,
+.interaction3d-stage[data-scene-style="natural-wood"] .i3d-alarm-card:before {
+  box-shadow:
+    0 8px 20px #59492940,
+    inset 0 1px #fff;
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-alarm-card-work[data-status="normal"] {
+  color: #3f7a52;
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-alarm-card-work:is(
+    [data-status="alarm"],
+    [data-status="fault"],
+    [data-status="expired"],
+    [data-status="dirty"]
+  ) {
+  color: #a13f2c;
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-alarm-card-work:is([data-status="warming"], [data-status="testing"]) {
+  color: #9a6b2a;
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-alarm-card-work:is([data-status="unknown"], [data-status="unavailable"], [data-status="unbound"]) {
+  color: #8a7d6c;
+}
+.interaction3d-stage[data-scene-style="warm-wood"]
+  .i3d-alarm-card:is([data-status="alarm"], [data-status="fault"], [data-status="expired"], [data-status="dirty"]) {
+  border-color: currentColor;
+  color: #a13f2c;
+}
+.interaction3d-stage[data-scene-style="warm-wood"]
+  .i3d-alarm-card:is(
+    [data-status="unknown"],
+    [data-status="unavailable"],
+    [data-status="unbound"],
+    [data-status="warming"],
+    [data-status="testing"],
+    [data-status="event-idle"]
+  ) {
+  color: #716657;
+}
+.interaction3d-stage .i3d-security-label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%)
+    scale(var(--i3d-security-scale, 1), var(--i3d-security-scale-y, var(--i3d-security-scale, 1)));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 110px;
+  /* 字号解封后标签要随内容撑开，不能再被固定宽度截断。 */
+  width: max-content;
+  box-sizing: border-box;
+  padding: 10px 14px 10px 44px;
+  background: var(--wk-glass-panel);
+  border: 1px solid var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  border-radius: 10px;
+  color: var(--wk-ink, #f5f7f9);
+  white-space: nowrap;
+  overflow: visible;
+  pointer-events: none;
+}
+.interaction3d-stage .i3d-security-label > span {
+  color: var(--wk-ink-body, #d9e0e5);
+  font-size: 0.9em;
+}
+.interaction3d-stage .i3d-security-label.is-camera-status > span:before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--wk-success, #5fd69a);
+  vertical-align: middle;
+}
+.interaction3d-stage .i3d-security-label.is-camera-offline > span:before {
+  background: rgba(160, 170, 178, 0.45);
+}
+.interaction3d-stage .i3d-security-label.is-lock-status {
+  min-width: 118px;
+  gap: 3px;
+}
+.interaction3d-stage .i3d-security-label.is-lock-status > strong {
+  font-size: 1em;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.interaction3d-stage .i3d-security-label.is-lock-status > span {
+  font-size: 0.9em;
+}
+.interaction3d-stage .i3d-security-label.is-lock-status {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 10px;
+  padding: 10px 14px;
+}
+.interaction3d-stage .i3d-security-label.is-lock-status > strong {
+  grid-column: 2;
+  grid-row: 1;
+}
+.interaction3d-stage .i3d-security-label.is-lock-status > span:not(.i3d-marker-icon) {
+  grid-column: 2;
+  grid-row: 2;
+  /* 门锁状态是多行（门磁 / 锂电池 / 干电池），给一点行距免得挤成一坨。 */
+  line-height: 1.45;
+}
+.interaction3d-stage .i3d-security-label.is-lock-status > .i3d-marker-icon {
+  position: static;
+  grid-column: 1;
+  grid-row: 1 / 3;
+  align-self: center;
+  transform: none;
+  width: max(28px, 1.5em);
+  height: max(28px, 1.5em);
+  color: inherit;
+}
+.interaction3d-stage .i3d-security-label.is-camera-status {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 10px;
+  min-width: 0;
+  width: max-content;
+  padding: 10px 12px;
+}
+.interaction3d-stage .i3d-security-label.is-camera-status > strong {
+  grid-column: 2;
+  grid-row: 1;
+}
+.interaction3d-stage .i3d-security-label.is-camera-status > span:not(.i3d-marker-icon) {
+  grid-column: 2;
+  grid-row: 2;
+}
+.interaction3d-stage .i3d-security-label.is-camera-status > .i3d-marker-icon {
+  position: static;
+  grid-column: 1;
+  grid-row: 1 / 3;
+  align-self: center;
+  transform: none;
+}
+.interaction3d-stage .i3d-security-label.is-lock-status > span:before,
+.interaction3d-stage .i3d-security-label.is-lock-status > .i3d-marker-icon:before,
+.interaction3d-stage .i3d-security-label.is-camera-status > .i3d-marker-icon:before {
+  content: none;
+}
+.interaction3d-stage .i3d-model-outlines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.24s linear;
+}
+.interaction3d-stage .is-security-label > .i3d-marker-icon {
+  z-index: 1;
+  left: calc(50% - 54px * var(--i3d-security-scale, 1));
+}
+.interaction3d-stage .is-presence-wave,
+.interaction3d-stage .is-presence-wave * {
+  pointer-events: none !important;
+}
+.interaction3d-stage .is-presence-wave:before,
+.interaction3d-stage .is-presence-wave:after {
+  display: none;
+}

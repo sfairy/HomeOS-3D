@@ -288,5 +288,5 @@ function onActiveEntityIdUpdate(id) {
 </script>
 
 <style scoped>
-@import '@/kernel/ui/utility-meter-popup.css';
+@import '@/styles/bundled/kernel/ui/utility-meter-popup.css';
 </style>

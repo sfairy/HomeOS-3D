@@ -678,4 +678,4 @@ function goParamsTab(section) {
 }
 </script>
 
-<style src="./general-panel.css"></style>
+<style src="@/styles/bundled/features/settings/appearance/general-panel.css"></style>

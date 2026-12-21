@@ -1,3 +1,41 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+
+/* 0. 首帧启动占位壳（#store-boot-shell）：原内联在 index.html，现由本阻塞样式表承载，
+   全部走 design-tokens / theme 令牌，入口 HTML 不再出现硬编码色值。 */
+html {
+  color-scheme: dark;
+  background: var(--hb-sky-deep);
+}
+
+.hb-boot-shell {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--hb-sky-deep);
+}
+
+.hb-boot-shell__ring {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 2px solid var(--hb-accent-soft-strong);
+  border-top-color: var(--hb-accent);
+  animation: hb-boot-spin 0.9s linear infinite;
+}
+
+@keyframes hb-boot-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-boot-shell__ring {
+    animation: none;
+  }
+}
 
 /* 1. 令牌 */
 :root {
@@ -10,15 +48,11 @@
   --hb-sky-low: #081020;
   --hb-sky-mid: #0d1728;
   --hb-sky-high: #16263c;
-  --hb-sky-haze: #24395a;
-  --hb-sky-deep-rgb: 5, 9, 18;
   --hb-sky-low-rgb: 8, 16, 32;
   --hb-sky-high-rgb: 22, 38, 60;
 
   /* 星空与浮尘的「一点光」。与 packages/shared/scene/static/page.css 的 --hos-star-* 逐字相等。
      于是「从入口页点进商城天亮了一次」的老毛病原样复现在星空上。 */
-  --hb-star-rgb: 220, 240, 255;
-  --hb-star-cool-rgb: 168, 226, 255;
 
   /* 画布与表面：五级分层。 */
   --hb-bg: var(--hb-sky-deep);
@@ -205,41 +239,23 @@
   --hb-space-6: 24px;
   --hb-space-7: 36px;
   --hb-space-8: 48px;
-  --hb-space-9: 64px;
-  --hb-space-10: 88px;
 
   --hb-text-xs: 11px;
   --hb-text-sm: 12px;
   --hb-text-base: 13px;
   --hb-text-md: 14px;
-  --hb-text-lg: 16px;
   --hb-text-xl: 20px;
-  --hb-text-2xl: 26px;
-  --hb-text-3xl: 34px;
-  --hb-text-display: 46px;
-
-  --hb-leading-tight: 1.18;
   --hb-leading-snug: 1.42;
-  --hb-leading-normal: 1.62;
   --hb-leading-relaxed: 1.78;
 
   --hb-tracking-tight: -0.02em;
   --hb-tracking-normal: 0;
-  --hb-tracking-wide: 0.08em;
   --hb-tracking-wider: 0.16em;
-
-  --hb-section-y: 72px;
   --hb-section-y-sm: 44px;
-
-  --hb-container-wide: 1240px;
   --hb-container-narrow: 880px;
   --hb-gutter: 24px;
-
-  --hb-dur-fast: 120ms;
-  --hb-dur: 180ms;
   --hb-dur-slow: 320ms;
   --hb-ease-standard: cubic-bezier(0.2, 0.7, 0.3, 1);
-  --hb-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* 组件色调开关，默认主控暖金。它是布局钩子：任何挂了 data-tone 的元素都能读
@@ -1056,9 +1072,9 @@ b {
 
 /* 11. 对话框 */
 .hb-dialog {
-  width: min(440px, calc(100vw - 32px));
-  max-height: calc(100vh - 48px);
-  max-height: calc(100dvh - 48px);
+  width: min(440px, calc(var(--hos-screen-w, 100vw) - 32px));
+  max-height: calc(var(--hos-screen-h, 100vh) - 48px);
+  max-height: calc(var(--hos-screen-h, 100dvh) - 48px);
   padding: 0;
   overflow: auto;
   border: 1px solid var(--hb-line-strong);
@@ -1150,7 +1166,7 @@ b {
   z-index: 1200;
   top: 24px;
   left: 50%;
-  max-width: min(420px, calc(100vw - 32px));
+  max-width: min(420px, calc(var(--hos-screen-w, 100vw) - 32px));
   padding: 12px 16px;
   border: 1px solid var(--hb-line-strong);
   border-radius: var(--hb-radius-md);
@@ -1439,7 +1455,6 @@ html.hb-auth-hint .hb-guest-only {
 
 @media (max-width: 680px) {
   :root {
-    --hb-section-y: 48px;
     --hb-section-y-sm: 32px;
   }
 
@@ -1491,4 +1506,5 @@ html.hb-auth-hint .hb-guest-only {
 .hb-toast__close:focus-visible {
   opacity: 1;
   background: color-mix(in srgb, currentColor 14%, transparent);
+}
 }

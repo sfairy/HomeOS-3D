@@ -1,0 +1,105 @@
+.courtyard-tool-options {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-2, 8px);
+  flex-wrap: wrap;
+  padding: var(--wk-space-2, 8px) 0 0;
+  border-top: 1px solid var(--border, #34404c);
+}
+.courtyard-tool-options[hidden],
+.courtyard-fields[hidden] {
+  display: none;
+}
+.courtyard-tool-options label {
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-1-5, 6px);
+  font-size: var(--wk-fs-base, 12px);
+}
+.courtyard-tool-options span {
+  font-size: var(--wk-fs-micro, 11px);
+  opacity: 0.7;
+}
+.courtyard-tool-options select {
+  max-width: 150px;
+}
+.courtyard-fields > label {
+  display: grid;
+  gap: var(--wk-space-1-5, 6px);
+  margin-bottom: 12px;
+}
+.courtyard-fields .field-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 12px;
+}
+.courtyard-fields .field-grid label {
+  min-width: 0;
+}
+.courtyard-fields > .courtyard-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-2, 8px);
+  min-height: 32px;
+  cursor: pointer;
+}
+.courtyard-fields .courtyard-toggle input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  min-width: 15px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--wk-accent, #ff9d2e);
+}
+.courtyard-subsection {
+  padding: var(--wk-space-3, 12px) 0 0;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.courtyard-section-title {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.courtyard-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--wk-space-1-5, 6px);
+}
+.courtyard-actions button {
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--wk-space-2, 8px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--text);
+  background: var(--surface-soft);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.courtyard-actions button:hover:not(:disabled) {
+  border-color: var(--wk-accent, #ff9d2e);
+  background: var(--accent-soft);
+}
+.courtyard-actions button:disabled {
+  opacity: 0.4;
+}
+.courtyard-fields .muted {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.6;
+}
+.plan-toolbar {
+  flex-wrap: wrap;
+}
+.courtyard-tool-options .studio-select {
+  min-width: 105px;
+  width: auto;
+}
+.courtyard-tool-options .studio-select-trigger {
+  min-width: 105px;
+}
+
+#door-opening-field{margin-top:10px}
+#door-opening-field p{margin:8px 0 0;color:var(--muted);font-size: var(--wk-fs-micro, 11px);line-height:1.6}
+

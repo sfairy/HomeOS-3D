@@ -323,5 +323,5 @@ watch(activeDomain, (id) => {
 </script>
 
 <style>
-@import './view/devices-view.css';
+@import '@/styles/bundled/features/device/view/devices-view.css';
 </style>

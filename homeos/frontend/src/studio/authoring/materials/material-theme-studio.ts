@@ -39,7 +39,7 @@ import {
   nextAnimationFrame,
   type ViewportTransitionHandle,
 } from '@/studio/shared/viewport-transition'
-import './material-theme-studio.css'
+import '@/styles/bundled/studio/authoring/materials/material-theme-studio.css'
 
 /** 材质来源页签：纯色 / 官方材质 / 我的材质。 */
 type SourceTab = 'color' | 'builtin' | 'uploaded'

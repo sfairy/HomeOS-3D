@@ -1,0 +1,338 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+/*
+ 仪表盘全局字体：渲染容器上的 data-hb-fonts / --hb-dashboard-font 由
+ src/studio/shared/dashboard-fonts.ts 写入；其余是编辑器「全局字体」区块与字体管理弹窗。
+ */
+[data-hb-fonts],
+[data-hb-fonts] :where(*) {
+  font-family: var(--hb-dashboard-font) !important;
+}
+
+.dashboard-font-settings {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin-bottom: 14px;
+  padding: 10px;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-control, 7px);
+  background: var(--wk-field, #10171e);
+}
+
+.dashboard-font-settings[hidden] {
+  display: none;
+}
+
+.dashboard-font-settings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dashboard-font-settings-heading strong {
+  color: var(--wk-ink, #f5f7f9);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dashboard-font-settings-heading > button {
+  flex: none;
+  min-height: var(--wk-control-h-xs, 28px);
+  height: var(--wk-control-h-xs, 28px);
+  padding: 2px 5px;
+  font-size: var(--wk-fs-micro, 11px);
+  white-space: nowrap;
+}
+
+.dashboard-font-settings-fields {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dashboard-font-settings label {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-micro, 11px);
+  white-space: nowrap;
+}
+
+.dashboard-font-settings .custom-select {
+  width: 100%;
+  min-width: 0;
+}
+
+.dashboard-font-settings .custom-select-button {
+  min-height: var(--wk-control-h-xs, 28px);
+  height: var(--wk-control-h-xs, 28px);
+  padding: 3px 25px 3px 8px;
+  font-size: var(--wk-fs-micro, 11px);
+}
+
+.dashboard-font-choice-name {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.dashboard-font-choice-name.hover-scrolling,
+.dashboard-font-row > span.hover-scrolling,
+[data-preview-name].hover-scrolling {
+  text-overflow: clip;
+}
+
+dialog.dashboard-font-dialog {
+  width: min(640px, calc(var(--editor-dialog-viewport-width, var(--hos-screen-w, 100vw)) - 40px));
+  max-height: min(820px, calc(var(--hos-screen-h, 100dvh) - 48px));
+}
+
+.dashboard-font-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-font-dialog > .dialog-heading {
+  flex: none;
+  gap: 16px;
+}
+
+.dashboard-font-dialog .dialog-heading > button {
+  flex: none;
+}
+
+.dashboard-font-body {
+  display: grid;
+  gap: 16px;
+  min-height: 0;
+  padding: 20px;
+  overflow: auto;
+}
+
+.dashboard-font-body p {
+  margin: 0;
+}
+
+.dashboard-font-upload {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dashboard-font-body section,
+.dashboard-font-upload > div {
+  min-width: 0;
+}
+
+.dashboard-font-upload strong {
+  color: var(--wk-ink, #f5f7f9);
+  font-size: var(--wk-fs-base, 12px);
+}
+
+.dashboard-font-upload p {
+  margin-top: 6px;
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: var(--wk-lh-base, 1.5);
+}
+
+.dashboard-font-upload > button {
+  min-width: 92px;
+  min-height: var(--wk-control-h, 36px);
+  flex: none;
+  font-size: var(--wk-fs-base, 12px);
+}
+
+.dashboard-font-upload input[hidden] {
+  display: none;
+}
+
+.dashboard-font-note {
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: var(--wk-lh-relaxed, 1.6);
+}
+
+.dashboard-font-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  min-width: 0;
+  font-size: var(--wk-fs-base, 12px);
+}
+
+.dashboard-font-section-heading strong {
+  color: var(--wk-ink, #f5f7f9);
+  font-size: var(--wk-fs-base, 12px);
+  white-space: nowrap;
+}
+
+.dashboard-font-section-heading span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--wk-muted, #8794a1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--wk-fs-micro, 11px);
+}
+
+.dashboard-font-list {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dashboard-font-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px 54px 42px;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-control, 7px);
+  background: var(--wk-field, #10171e);
+}
+
+.dashboard-font-row.is-previewing {
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  background: var(--wk-accent-faint, rgba(255, 157, 46, 0.06));
+}
+
+.dashboard-font-row > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--wk-ink, #f5f7f9);
+  font-size: var(--wk-fs-base, 12px);
+}
+
+.dashboard-font-row small {
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-micro, 11px);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.dashboard-font-row button {
+  min-height: var(--wk-control-h-xs, 28px);
+  height: var(--wk-control-h-xs, 28px);
+  padding: 3px 6px;
+  font-size: var(--wk-fs-micro, 11px);
+}
+
+.dashboard-font-license {
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-micro, 11px);
+  text-align: center;
+  text-decoration: none;
+}
+
+.dashboard-font-license:hover {
+  color: var(--wk-accent, #ff9d2e);
+}
+
+.dashboard-font-sample {
+  min-height: 92px;
+  padding: 14px 16px;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-field, #10171e);
+  font-size: var(--wk-fs-metric, 22px);
+  line-height: var(--wk-lh-relaxed, 1.6);
+  overflow-wrap: anywhere;
+}
+
+.dashboard-font-empty {
+  padding: 14px 10px;
+  border: 1px dashed var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-micro, 11px);
+}
+
+.dashboard-font-message[hidden] {
+  display: none;
+}
+
+.dashboard-font-builtin-headings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 8px;
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-micro, 11px);
+}
+
+.dashboard-font-list[data-font-source="builtin"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
+  gap: 8px 12px;
+}
+
+[data-font-source="builtin"] .dashboard-font-row {
+  grid-template-columns: minmax(0, 1fr) 44px 28px;
+  gap: 6px;
+  padding: 8px;
+}
+
+[data-font-source="builtin"] .dashboard-font-row > span {
+  font-size: var(--wk-fs-micro, 11px);
+}
+
+@media (max-width: 600px) {
+  dialog.dashboard-font-dialog {
+    width: calc(var(--hos-screen-w, 100vw) - 24px);
+    max-height: calc(var(--hos-screen-h, 100dvh) - 24px);
+  }
+
+  .dashboard-font-body {
+    padding: 16px;
+  }
+
+  .dashboard-font-row {
+    grid-template-columns: minmax(0, 1fr) 48px 48px 38px;
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .dashboard-font-upload {
+    align-items: flex-start;
+  }
+
+  .dashboard-font-builtin-headings {
+    display: none;
+  }
+
+  .dashboard-font-list[data-font-source="builtin"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+}
+
+/* 焦点可见：字体管理弹窗与全局字体区块 */
+.dashboard-font-dialog :where(button, a, input, select, textarea):focus-visible,
+.dashboard-font-settings :where(button, a, input, select, textarea):focus-visible {
+  outline: var(--wk-focus-outline, 2px solid var(--wk-accent-bright, #ffb358));
+  outline-offset: 2px;
+}
+}

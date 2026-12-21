@@ -1,0 +1,317 @@
+.i3d-popup-preview-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  pointer-events: none;
+}
+.i3d-popup-preview {
+  position: absolute;
+  box-sizing: border-box;
+  transform-origin: top left;
+  border: 1px solid var(--wk-info-line, rgba(67, 210, 230, 0.32));
+  color: var(--wk-ink, #f5f7f9);
+  overflow: hidden;
+}
+/* 「在画布上拖拽调整」开启时：预览弹窗本体就是拖拽把手。 */
+.i3d-popup-preview.is-editing {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  border-color: var(--hos-color-accent, #43d2e6);
+  box-shadow:
+    0 0 0 2px rgba(67, 210, 230, 0.35),
+    -10px 14px 34px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+}
+.i3d-popup-preview.is-editing.is-dragging {
+  cursor: grabbing;
+}
+.i3d-popup-preview-heading {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+}
+.i3d-popup-preview-heading strong {
+  flex: 1;
+}
+.i3d-popup-preview-heading button {
+  pointer-events: auto;
+  flex: none;
+  cursor: pointer;
+  border: 0;
+  border-radius: 7px;
+  background: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+  color: inherit;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font: 20px / 1 system-ui;
+}
+.i3d-popup-preview-body {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.i3d-popup-preview-track {
+  position: relative;
+}
+.i3d-popup-preview-track:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  border-radius: 50%;
+}
+.i3d-popup-preview-actions {
+  border-radius: 8px;
+  text-align: center;
+  color: var(--wk-info-text, #8ce8eb);
+}
+.i3d-popup-preview-video {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--wk-info-text, #8ce8eb);
+  border-radius: 7px;
+  background: radial-gradient(ellipse at 30% 20%, #344760, #172332 75%);
+}
+.i3d-focus-popup-preview,
+.i3d-focus-popup-host {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.i3d-focus-popup-preview {
+  z-index: 40;
+}
+.i3d-focus-popup-preview:not(.is-card-editor) * {
+  pointer-events: none !important;
+}
+.i3d-focus-popup-preview.is-card-editor :is(.i3d-vacuum-popup-body, .hb-camera-preview-card, .i3d-popup-extras) {
+  pointer-events: auto;
+}
+.i3d-focus-popup-preview.is-card-editor .hb-camera-preview-card.is-popup-draggable,
+.i3d-focus-popup-preview.is-card-editor dialog.i3d-vacuum-details.is-popup-draggable .i3d-vacuum-popup-body {
+  cursor: grab;
+}
+.i3d-focus-popup-preview.is-card-editor .hb-camera-preview-card.is-popup-draggable.is-popup-dragging,
+.i3d-focus-popup-preview.is-card-editor dialog.i3d-vacuum-details.is-popup-draggable.is-popup-dragging,
+.i3d-focus-popup-preview.is-card-editor
+  dialog.i3d-vacuum-details.is-popup-draggable.is-popup-dragging
+  .i3d-vacuum-popup-body {
+  cursor: grabbing;
+}
+.i3d-focus-popup-preview.is-card-editor
+  :is(
+    .hb-camera-preview-heading,
+    .hb-camera-preview-stage,
+    .hb-vacuum-details-layout,
+    .hb-related-entity-extensions,
+    .hb-entity-details-heading
+  ) {
+  pointer-events: none;
+}
+.i3d-focus-popup-preview :disabled {
+  opacity: 1;
+  cursor: default;
+}
+.hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  :is(.i3d-popup-preview, dialog.i3d-vacuum-details) {
+  color: #493f34;
+  border-color: #bca98c;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 253, 247, var(--i3d-panel-opacity, 0.74)),
+    rgba(243, 237, 225, var(--i3d-panel-opacity, 0.74))
+  );
+  box-shadow:
+    0 12px 32px #4334212b,
+    inset 0 1px #fff9;
+}
+.hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  :is(
+    .hb-entity-details-heading strong,
+    .hb-camera-preview-heading strong,
+    .hb-vacuum-details-stats strong,
+    .hb-vacuum-details-actions button strong,
+    .hb-vacuum-details-option-group strong,
+    .i3d-popup-preview-name
+  ) {
+  color: #493f34;
+}
+.hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  :is(
+    .hb-entity-details-heading span,
+    .hb-camera-preview-status,
+    .hb-vacuum-details-stats small,
+    .hb-vacuum-details-option-group small,
+    .hb-vacuum-battery small,
+    .i3d-popup-preview-actions
+  ) {
+  color: #716657;
+}
+.hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  :is(.hb-vacuum-details-stats > div, .hb-vacuum-details-option-group, .i3d-popup-preview-actions) {
+  border-color: #bca98c66;
+  background: #ede4d550;
+}
+.hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  :is(
+    .hb-vacuum-details-actions button,
+    .hb-vacuum-details-options button,
+    .hb-camera-preview-heading button,
+    .i3d-popup-preview-heading button
+  ) {
+  color: #554632;
+  border-color: #bca98c;
+  background: #f6f0e5;
+  box-shadow: none;
+}
+.hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  :is(.hb-vacuum-details-actions button.active, .hb-vacuum-details-options button.active) {
+  color: #67471e;
+  border-color: #a48351;
+  background: #e6d5b8;
+}
+.hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-popup-preview-heading {
+  border-color: #bca98c66;
+}
+.i3d-popup-preview {
+  padding: 20px;
+  border-radius: 24px;
+  border-color: rgba(160, 170, 178, calc(var(--i3d-panel-opacity, 0.74) * 0.325));
+  background: linear-gradient(
+    145deg,
+    rgba(41, 43, 48, calc(var(--i3d-panel-opacity, 0.74) * 0.95)),
+    rgba(25, 31, 39, calc(var(--i3d-panel-opacity, 0.74) * 1.027))
+  );
+  box-shadow:
+    -10px 14px 34px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    inset 0 1px var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  backdrop-filter: blur(18px);
+  font:
+    14px / 1.5 PingFang SC,
+    sans-serif;
+}
+.i3d-popup-preview-heading {
+  height: 42px;
+  padding: 0;
+  gap: 8px;
+  border: 0;
+}
+.i3d-popup-preview-heading strong {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.i3d-popup-preview-body {
+  height: calc(100% - 42px);
+  padding: 0;
+  gap: 16px;
+}
+.i3d-popup-preview-name {
+  margin: 0;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--wk-muted, #8794a1);
+}
+.i3d-popup-preview-track {
+  height: 14px;
+  box-sizing: border-box;
+  border: 4px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 99px;
+  background: linear-gradient(90deg, #8cb7ca 50%, #3a444b 50%);
+  box-shadow:
+    0 0 0 2px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    inset 0 2px 7px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+}
+.i3d-popup-preview-track:after {
+  top: 50%;
+  width: 32px;
+  height: 32px;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(145deg, #8ea8b4, #4a5a62);
+  box-shadow: 0 5px 7px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+}
+.i3d-popup-preview-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.i3d-popup-preview-actions span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: 14px;
+  color: var(--wk-ink-body, #d9e0e5);
+  background: linear-gradient(145deg, #36424ac2, #192026b8);
+  font-size: 12px;
+  font-weight: 600;
+}
+.i3d-popup-preview[data-kind="camera"] {
+  padding: 12px;
+}
+.i3d-popup-preview[data-kind="camera"] .i3d-popup-preview-heading {
+  height: 58px;
+}
+.i3d-popup-preview[data-kind="camera"] .i3d-popup-preview-body {
+  height: calc(100% - 58px);
+}
+.hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-popup-preview-track {
+  border-color: #ece2d2;
+  background: linear-gradient(90deg, #ae8c59 50%, #ded4c3 50%);
+  box-shadow:
+    0 0 0 1px #b6a78f,
+    inset 0 1px 3px #6a513322;
+}
+.hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-popup-preview-track:after {
+  background: linear-gradient(145deg, #fdf8ed, #d5be98);
+  box-shadow: 0 2px 3px #6e542444;
+}
+.hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-popup-preview-actions {
+  background: none;
+}
+.hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-popup-preview-actions
+  span {
+  color: #554632;
+  border-color: #bca98c;
+  background: #f6f0e5;
+}
+.i3d-device-change-dialog > .dialog-heading {
+  padding: 24px 24px 0;
+  border-bottom: 0;
+  background: transparent;
+}
+.i3d-device-change-dialog > .dialog-heading h2 {
+  margin: 0;
+}
+.i3d-device-change-dialog > .i3d-add-dialog-body {
+  padding: 12px 24px 24px;
+  line-height: 1.6;
+}
+.i3d-device-change-dialog > .dialog-actions {
+  padding: 0 24px 24px;
+  gap: 12px;
+}
+

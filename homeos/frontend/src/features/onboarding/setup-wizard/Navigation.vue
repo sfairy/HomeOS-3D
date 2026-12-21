@@ -44,4 +44,4 @@ const nextLabel = computed(() => {
   </div>
 </template>
 
-<style scoped src="./navigation.css"></style>
+<style scoped src="@/styles/bundled/features/onboarding/setup-wizard/navigation.css"></style>

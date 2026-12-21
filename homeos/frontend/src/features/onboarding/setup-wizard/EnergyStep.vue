@@ -269,4 +269,4 @@ watch(
   </div>
 </template>
 
-<style scoped src="./energy-step.css"></style>
+<style scoped src="@/styles/bundled/features/onboarding/setup-wizard/energy-step.css"></style>

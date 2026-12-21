@@ -1,0 +1,191 @@
+.i3d-editor {
+  /* 固定金色强调色，避免继承 HA 主题 --accent（蓝）导致滑条/勾选变色 */
+  --accent-bright: var(--wk-accent, #ff9d2e);
+  --accent-soft: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+  /* 右侧配置面板的公共尺寸（灯光 / 环境 / 设备 / 扫地机 / 安防五个大类共用） */
+  --i3d-panel-width: clamp(272px, calc(20 * var(--hos-screen-w, 100vw) / 100), 332px);
+  --i3d-control-height: 32px;
+  /* 破坏性操作（删除 / 移除）的配色：常态 / 悬停 / 按下三档 + 图标。
+     实心危险按钮使用 --wk-danger-solid 家族（深底浅字保证对比度），与只用于文字/描边/指示点的浅色语义色 --wk-danger 分开。 */
+  --i3d-danger: var(--wk-danger-solid, #9d403d);
+  --i3d-danger-bright: var(--wk-danger-solid-hover, #b74b48);
+  --i3d-danger-deep: color-mix(in srgb, var(--wk-danger-solid, #9d403d) 82%, #000);
+  --i3d-danger-edge: var(--wk-danger-solid-border, #c76a67);
+  --i3d-danger-line: var(--wk-danger-line, rgba(255, 107, 114, 0.32));
+  --i3d-danger-soft: var(--wk-danger-soft, rgba(255, 107, 114, 0.12));
+  --i3d-danger-text-on: var(--wk-on-danger, #fff0ef);
+  --i3d-danger-icon: url("/api/v1/icons/asset/delete-outline.svg");
+  width: min(1600px, calc(var(--hos-screen-w, 100vw) - 32px));
+  height: calc(var(--hos-screen-h, 100dvh) - 32px);
+  max-width: calc(var(--hos-screen-w, 100vw) - 32px);
+  max-height: calc(var(--hos-screen-h, 100dvh) - 32px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line, #303840);
+  border-radius: 10px;
+  color: var(--text, #e8ecef);
+  background: var(--surface, #1a2026);
+  font-size: 12px;
+  line-height: 1.5;
+  font-family: inherit;
+  box-shadow: 0 20px 60px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+  --hos-color-accent: var(--wk-accent, #ff9d2e);
+}
+.i3d-editor[open] {
+  display: flex;
+  flex-direction: column;
+  animation: i3d-editor-enter 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.i3d-editor::backdrop {
+  background: var(--wk-scrim-soft, rgba(4, 6, 9, 0.56));
+}
+.i3d-editor[open]::backdrop {
+  animation: i3d-backdrop-enter 0.18s ease-out;
+}
+.i3d-editor aside.is-sidebar-enter {
+  animation: i3d-sidebar-enter 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+@keyframes i3d-editor-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.986);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes i3d-backdrop-enter {
+  0% {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes i3d-sidebar-enter {
+  0% {
+    opacity: 0.48;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.i3d-editor * {
+  box-sizing: border-box;
+}
+/* 发布包不带 Tailwind preflight，弹窗里的标题走 UA bold（计算值 700）。 */
+.i3d-editor :where(h1, h2, h3, h4, h5, h6) {
+  font-weight: 700;
+}
+.i3d-editor header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line, #303840);
+  background: var(--field, #171d22);
+}
+.i3d-editor header strong {
+  flex: 1;
+  /* 窄屏时标题让位给保存 / 退出：没有 `min-width: 0` 的 flex 项会被内容撑住，把按钮挤出表头。 */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 650;
+}
+/* 表头「显示本类全部标签」：放在标题与保存按钮之间，编辑时即时生效。 */
+.i3d-editor header .i3d-preview-label-toggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.i3d-editor .i3d-save-status {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted, #9ba8b3);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.i3d-editor button {
+  font-family: inherit;
+  font-size: 11px;
+}
+.i3d-editor button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.i3d-editor .i3d-extra-chooser summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.i3d-editor .i3d-extra-entity-list {
+  max-height: 320px;
+  overflow: auto;
+  margin-top: 8px;
+}
+.i3d-editor .i3d-extra-chooser .i3d-extra-entity-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 9px 6px;
+  margin: 0;
+  border-bottom: 1px solid var(--line, #303840);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.i3d-editor .i3d-extra-entity-row:hover {
+  background: var(--field, #171d22);
+}
+.i3d-editor .i3d-extra-entity-row:has(input:checked) {
+  background: color-mix(in srgb, var(--hos-color-accent) 9%, transparent);
+}
+.i3d-editor .i3d-extra-entity-row:has(input:disabled) {
+  opacity: 0.55;
+}
+.i3d-editor .i3d-extra-entity-row input[type="checkbox"] {
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  min-height: 16px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--hos-color-accent);
+}
+/* 关联设备清单：每行一台附加 HA 设备，移除需要二次确认。 */
+.i3d-editor .i3d-extra-entity-row span {
+  min-width: 0;
+  overflow: hidden;
+}
+.i3d-editor .i3d-extra-entity-row strong,
+.i3d-editor .i3d-extra-entity-row small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.6;
+}
+.i3d-editor .i3d-extra-entity-row strong {
+  color: var(--text, #e8ecef);
+  font-weight: 500;
+}
+.i3d-editor .i3d-extra-entity-row small {
+  color: var(--muted, #9ba8b3);
+}
+.i3d-editor button:focus-visible,
+.i3d-editor input:focus-visible,
+.i3d-editor select:focus-visible {
+  outline: 2px solid var(--hos-color-accent);
+  outline-offset: 2px;
+}

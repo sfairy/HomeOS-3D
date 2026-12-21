@@ -14,7 +14,7 @@
 /** 家居气候图表主体：仅绘制曲线区。 */
 /** ChartBody - 家居气候图表主体组件仅渲染曲线绘制区与双轴标签，图表实例由父级通过 setChartRef 注入。 */
 import type { ComponentPublicInstance, PropType } from 'vue'
-import './home-climate-chart.css'
+import '@/styles/bundled/features/energy/climate/home-climate-chart/home-climate-chart.css'
 
 defineProps({
   activeView: { type: String, required: true },

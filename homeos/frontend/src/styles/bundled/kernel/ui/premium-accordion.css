@@ -1,0 +1,13 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer primitives {
+  @keyframes premium-acc-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

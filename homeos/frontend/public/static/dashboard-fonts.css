@@ -1,3 +1,5 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
 /*
  仪表盘全局字体：渲染容器上的 data-hb-fonts / --hb-dashboard-font 由
  src/studio/shared/dashboard-fonts.ts 写入；其余是编辑器「全局字体」区块与字体管理弹窗。
@@ -92,7 +94,7 @@
 }
 
 dialog.dashboard-font-dialog {
-  width: min(640px, calc(var(--editor-dialog-viewport-width, 100vw) - 40px));
+  width: min(640px, calc(var(--editor-dialog-viewport-width, var(--hos-screen-w, 100vw)) - 40px));
   max-height: min(820px, calc(var(--hos-screen-h, 100dvh) - 48px));
 }
 
@@ -298,7 +300,7 @@ dialog.dashboard-font-dialog {
 
 @media (max-width: 600px) {
   dialog.dashboard-font-dialog {
-    width: calc(100vw - 24px);
+    width: calc(var(--hos-screen-w, 100vw) - 24px);
     max-height: calc(var(--hos-screen-h, 100dvh) - 24px);
   }
 
@@ -332,4 +334,5 @@ dialog.dashboard-font-dialog {
 .dashboard-font-settings :where(button, a, input, select, textarea):focus-visible {
   outline: var(--wk-focus-outline, 2px solid var(--wk-accent-bright, #ffb358));
   outline-offset: 2px;
+}
 }

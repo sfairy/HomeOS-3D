@@ -1,0 +1,221 @@
+.i3d-editor .i3d-coordinate-grid {
+  align-items: end;
+}
+.i3d-editor .i3d-coordinate-grid > label {
+  min-width: 0;
+}
+.i3d-add-dialog label > button {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 34px;
+  margin: 0;
+  font-size: 11px;
+}
+.i3d-vacuum-map-editor :is(button, input, select):focus-visible,
+.i3d-add-dialog input:focus-visible,
+.i3d-add-dialog select:focus-visible,
+.i3d-add-dialog textarea:focus-visible {
+  outline: 2px solid var(--hos-color-accent);
+  outline-offset: 2px;
+}
+.i3d-add-dialog .dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.i3d-add-dialog .dialog-actions > button {
+  min-height: 32px;
+  margin: 0;
+  font: inherit;
+  font-size: 12px;
+}
+.i3d-editor .i3d-shortcut-visibility,
+.i3d-editor .i3d-shortcut-size-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.i3d-editor[data-i3d-preview-scope="security"] .i3d-security-disclosure {
+  margin: 8px 0 12px;
+  border: 1px solid var(--line, #303840);
+  border-radius: 6px;
+}
+.i3d-security-disclosure > summary {
+  cursor: pointer;
+  padding: 9px 10px;
+  color: var(--text, #e8ecef);
+  font-weight: 600;
+}
+.i3d-security-disclosure-body {
+  padding: 0 10px 10px;
+}
+.i3d-security-disclosure-body > button,
+.i3d-security-settings > button {
+  width: 100%;
+  min-height: var(--i3d-control-height, 32px);
+}
+/* 烟雾 / 水浸 / 天然气「添加*卡片」：橙色实心主按钮 */
+.i3d-security-settings > button.primary.i3d-alarm-add-card {
+  width: 100%;
+  min-height: 40px;
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--hos-color-accent);
+  border-radius: 8px;
+  background: var(--hos-color-accent);
+  color: var(--wk-muted-dim, #6f7d88);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.i3d-security-settings > button.primary.i3d-alarm-add-card:hover:not(:disabled) {
+  background: var(--accent-bright, #f5bd53);
+  border-color: var(--accent-bright, #f5bd53);
+}
+.i3d-security-settings > button.primary.i3d-alarm-add-card:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.i3d-editor .i3d-security-size-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.i3d-editor[data-i3d-preview-scope="security"] aside > section:first-child h4 {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.i3d-editor .i3d-security-size-grid > label:last-child {
+  grid-column: 1 / -1;
+}
+.i3d-security-scope-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.i3d-security-scope-grid > label {
+  min-width: 0;
+}
+.i3d-editor .i3d-security-model-list {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #303840);
+}
+.i3d-editor .i3d-security-model-list > h4 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.i3d-editor .i3d-security-model-list > label {
+  margin: 0;
+  min-width: 0;
+}
+.i3d-security-model-list > label > span:first-child {
+  display: none;
+}
+.i3d-security-model-list > .i3d-security-disclosure {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+/* 安防「模型列表」与全局列表进度行同一套口径：网格里必须独占一行。它的上一行是选择器 label（`margin:0`，网格也没有 row-gap），所以这里要自己留出上间距，否则计数会贴在 picker 边框上。 */
+.i3d-editor .i3d-security-model-list > .i3d-configuration-counts {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 8px 0 10px;
+}
+.i3d-security-disclosure,
+.i3d-security-disclosure-body {
+  min-width: 0;
+  max-width: 100%;
+}
+.i3d-editor .i3d-security-entity-label {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.i3d-unified-settings .i3d-config-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+.i3d-unified-settings .i3d-config-row > label {
+  min-width: 0;
+}
+/*
+ * 附加功能区的三个操作按钮（实时预览 / 添加关联设备 / 添加实体）：
+ * 按设计稿排成「前两颗并排一行、第三颗独占一行铺满」，设备配置与安防配置共用同一套。
+ */
+.i3d-unified-settings .i3d-config-row.i3d-extra-actions,
+.i3d-editor .i3d-config-row.i3d-extra-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: stretch;
+}
+.i3d-unified-settings .i3d-config-row.i3d-extra-actions > button,
+.i3d-editor .i3d-config-row.i3d-extra-actions > button {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--i3d-control-height, 32px);
+  margin: 0;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+/* 第三颗「添加实体」独占整行（DOM 顺序：实时预览 → 添加关联设备 → 添加实体）。 */
+.i3d-editor .i3d-config-row.i3d-extra-actions > button.i3d-extra-add-device + button {
+  grid-column: 1 / -1;
+}
+/* 单设备「弹窗位置」分区：与仪表盘检查器「导航位置」同一套调整步骤（拖动开关 + 说明 + 横纵百分比 + 恢复默认），设备配置、安防配置共用。 */
+.i3d-editor .i3d-popup-device-section .i3d-popup-device-drag-row {
+  display: grid;
+  margin: 0 0 8px;
+}
+.i3d-editor .i3d-popup-device-section .i3d-popup-device-drag-row > button {
+  width: 100%;
+  min-height: var(--i3d-control-height, 34px);
+  margin: 0;
+  white-space: normal;
+}
+.i3d-editor .i3d-popup-device-section .i3d-popup-device-drag-row > button.primary {
+  border-color: var(--hos-color-accent, #43d2e6);
+  background: var(--hos-color-accent, #43d2e6);
+  color: #06141a;
+}
+.i3d-editor .i3d-popup-device-section .i3d-popup-device-note {
+  margin: 0 0 10px;
+  color: var(--muted, #89949d);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.i3d-editor .i3d-popup-device-section .i3d-popup-device-note[hidden] {
+  display: none;
+}
+.i3d-editor .i3d-popup-device-section .i3d-popup-device-position-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.i3d-editor .i3d-popup-device-section .i3d-popup-device-position-row > label {
+  margin: 0;
+  min-width: 0;
+}
+.i3d-editor .i3d-popup-device-section .i3d-popup-device-position-row input {
+  min-width: 0;
+  width: 100%;
+}
+.i3d-editor .i3d-popup-device-section .i3d-popup-device-reset {
+  width: 100%;
+  min-height: var(--i3d-control-height, 34px);
+  margin: 0;
+}

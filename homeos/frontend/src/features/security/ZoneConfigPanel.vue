@@ -211,4 +211,4 @@ function focusZone(zoneId) {
 defineExpose({ layoutZones: localZones, focusZone })
 </script>
 
-<style scoped src="./zone-config-panel.css"></style>
+<style scoped src="@/styles/bundled/features/security/zone-config-panel.css"></style>

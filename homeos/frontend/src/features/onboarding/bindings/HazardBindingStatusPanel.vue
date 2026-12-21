@@ -61,4 +61,4 @@ const { rows, alertCount, offlineCount, watchedIds } = useHazardBindingStatus(co
 useEnsureVisibleEntities(watchedIds)
 </script>
 
-<style scoped src="./hazard-binding-status-panel.css"></style>
+<style scoped src="@/styles/bundled/features/onboarding/bindings/hazard-binding-status-panel.css"></style>

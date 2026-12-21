@@ -35,4 +35,4 @@ defineProps({
 const emit = defineEmits(['install'])
 </script>
 
-<style scoped src="./preset-sidebar.css"></style>
+<style scoped src="@/styles/bundled/features/home-mode/editor/preset-sidebar.css"></style>

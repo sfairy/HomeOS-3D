@@ -1,0 +1,912 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  /*
+ * important-rationale: 本文件的 !important 集中在两处必然冲突的地方 ——
+ *  1) 外壳栅格（`.studio-shell` 的 grid-template-columns）：静态 `3d-studio/studio.css`
+ *     由 page-assets 预装、打包 CSS 后到，同特异性下「后加载的赢」方向与预期相反，
+ *     只有 !important 能让折叠/聚焦三种形态在任何加载顺序下都成立；
+ *  2) 见 382 行：显式压过 /static/app.css 的宿主页布局。
+ * 新增 !important 前请确认属于这两类，否则改提升特异性（`:not(#id)` / 叠写伪类）。
+ */
+  /**
+   * Studio 创作面壳层样式 —— 仅消费 --wk-* 令牌（深钢蓝 + 琥珀橙）。
+   * 挂在 .studio-chrome-root / .editor-chrome-root 上，覆盖旧 public/static chrome 外观。
+   */
+
+  .studio-chrome-root,
+  .editor-chrome-root {
+    --sc-header-height: var(--wk-topbar-h, 56px);
+    color: var(--wk-ink);
+    background: var(--wk-bg-deep);
+    min-height: var(--hos-screen-h, 100dvh);
+  }
+
+  /* 小屏提示：默认不占位，窄屏在顶栏下显示一条说明。
+   不阻断操作，也不做「只读降级」——3D 画布仍可查看与微调。 */
+  .studio-mobile-hint {
+    display: none;
+  }
+
+  @media (max-width: 600px) {
+    .studio-mobile-hint {
+      display: block;
+      margin: 0;
+      padding: 8px 14px;
+      border-bottom: var(--wk-hairline-width, 1px) solid var(--wk-line);
+      background: var(--wk-bg);
+      color: var(--wk-muted);
+      font-size: var(--wk-fs-base);
+      line-height: var(--wk-lh-base);
+    }
+  }
+
+  /* 废除整页 transform scale：壳层自适应，画布独立 letterbox */
+  html.editor-viewport-fit body {
+    transform: none !important;
+    width: auto !important;
+    height: auto !important;
+  }
+
+  .sc-topbar {
+    position: relative;
+    z-index: 50;
+    display: flex;
+    height: var(--sc-header-height);
+    align-items: center;
+    gap: var(--wk-space-3);
+    padding: 0 var(--wk-space-4);
+    overflow: hidden;
+    border-bottom: var(--wk-hairline-width, 1px) solid var(--wk-line);
+    background: var(--wk-topbar-bg);
+    -webkit-backdrop-filter: blur(var(--wk-glass-blur)) saturate(var(--wk-glass-sat));
+    backdrop-filter: blur(var(--wk-glass-blur)) saturate(var(--wk-glass-sat));
+    box-shadow: none;
+  }
+
+  .sc-topbar__brand {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--wk-space-3);
+  }
+
+  .sc-topbar__brand img {
+    width: 36px;
+    height: 28px;
+    object-fit: contain;
+  }
+
+  .sc-topbar__brand-text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .sc-topbar__eyebrow {
+    margin: 0;
+    color: var(--wk-muted);
+    font-size: var(--wk-fs-micro);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .sc-topbar__title {
+    margin: 0;
+    overflow: hidden;
+    color: var(--wk-ink);
+    font-size: var(--wk-fs-title-sm);
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sc-topbar__nav {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--wk-space-2);
+  }
+
+  .sc-topbar__center {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    gap: var(--wk-space-2);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  .sc-topbar__center::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sc-topbar__actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--wk-space-2);
+    margin-left: auto;
+  }
+
+  .sc-btn {
+    display: inline-flex;
+    height: var(--wk-control-h-sm, 30px);
+    min-height: var(--wk-control-h-sm, 30px);
+    align-items: center;
+    justify-content: center;
+    gap: var(--wk-space-1-5);
+    padding: 0 var(--wk-space-2-5);
+    border: var(--wk-hairline-width, 1px) solid var(--wk-line);
+    border-radius: var(--wk-radius-button, 9px);
+    color: var(--wk-ink-body);
+    background: var(--wk-surface-2);
+    font-size: var(--wk-fs-base);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      color var(--wk-dur-slow) var(--wk-ease-out),
+      border-color var(--wk-dur-slow) var(--wk-ease-out),
+      background var(--wk-dur-slow) var(--wk-ease-out);
+  }
+
+  .sc-btn:hover:not(:disabled) {
+    color: var(--wk-ink);
+    border-color: var(--wk-line-strong);
+    background: var(--wk-surface-3);
+  }
+
+  .sc-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .sc-btn:focus-visible {
+    outline: var(--wk-focus-outline);
+    outline-offset: 2px;
+  }
+
+  .sc-btn--primary {
+    border-color: var(--wk-accent-line-strong);
+    color: var(--wk-on-accent);
+    background: var(--wk-accent-grad);
+    font-weight: 700;
+    box-shadow: var(--wk-shadow-accent);
+  }
+
+  .sc-btn--primary:hover:not(:disabled) {
+    color: var(--wk-on-accent);
+    border-color: var(--wk-accent-line-strong);
+    background: var(--wk-accent-grad-hover);
+    box-shadow: var(--wk-shadow-accent-hover);
+  }
+
+  .sc-btn--ghost {
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .sc-btn--icon {
+    width: var(--wk-control-h-sm, 30px);
+    min-width: var(--wk-control-h-sm, 30px);
+    height: var(--wk-control-h-sm, 30px);
+    padding: 0;
+  }
+
+  .sc-btn--icon svg,
+  .sc-btn svg,
+  .sc-icon {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+
+  .sc-btn--active {
+    border-color: var(--wk-line-strong);
+    color: var(--wk-ink);
+    background: rgba(var(--wk-accent-rgb), 0.18);
+  }
+
+  .sc-save-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--wk-muted);
+    font-size: var(--wk-fs-micro);
+  }
+
+  .sc-save-badge__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--wk-muted);
+  }
+
+  .sc-save-badge--dirty {
+    color: var(--wk-accent);
+  }
+
+  .sc-save-badge--dirty .sc-save-badge__dot {
+    background: var(--wk-accent);
+    box-shadow: 0 0 8px rgba(var(--wk-accent-rgb), 0.55);
+  }
+
+  .sc-save-badge--saving {
+    color: var(--wk-muted);
+  }
+
+  /* 可折叠三栏 */
+
+  /* 编辑器侧栏折叠：宽度归零（勿用 rail 窄轨，否则旧 navigator 正文会挤爆） */
+
+  .sc-shell--right-collapsed,
+  .sc-shell--plan-focus {
+    --sc-right: 0px;
+  }
+
+  /* 户型库面板折叠：宽度归零（与编辑器侧栏同理，勿用 52px 窄轨挤内容） */
+  .sc-shell--left-collapsed,
+  .sc-shell--library-rail {
+    --sc-left: 0px;
+  }
+
+  .sc-zoom-bar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--wk-space-1);
+  }
+
+  .sc-zoom-bar__label {
+    min-width: 44px;
+    color: var(--wk-muted);
+    font-size: var(--wk-fs-micro);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sc-workflow {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scroll-padding-inline: 16px;
+    scrollbar-width: none;
+  }
+
+  .sc-workflow::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sc-workflow__step {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 0 10px;
+    border: var(--wk-hairline-width, 1px) solid transparent;
+    border-radius: var(--wk-radius-pill);
+    color: var(--wk-muted);
+    background: transparent;
+    font-size: var(--wk-fs-micro);
+    cursor: pointer;
+  }
+
+  .sc-workflow__step i {
+    display: grid;
+    width: 16px;
+    height: 16px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--wk-surface-3);
+    font-style: normal;
+    font-size: var(--wk-fs-micro);
+  }
+
+  .sc-workflow__step.is-active {
+    color: var(--wk-ink);
+    border-color: var(--wk-line-strong);
+    background: rgba(var(--wk-accent-rgb), 0.14);
+  }
+
+  .sc-workflow__step.is-complete {
+    color: var(--wk-muted);
+  }
+
+  .sc-workflow__step.is-complete i {
+    background: var(--wk-success-soft);
+    color: var(--wk-success-text);
+  }
+
+  /* 覆盖旧 editor-shell / studio-shell，在 chrome root 内统一语言 */
+  /* 平面工具栏保持 studio.css 原布局，不另挂第二套工具条 */
+  .editor-chrome-root .editor-header.sc-legacy-hidden,
+  .studio-chrome-root .studio-header.sc-legacy-hidden {
+    display: none !important;
+  }
+
+  .editor-chrome-root .editor-shell {
+    display: grid;
+    /*
+   （与相同）的固定三栏：250 | minmax(520, 1fr) | 250。
+   本项目的侧栏可拖动是增强，但**默认宽度必须等于上游**，否则右侧配置检查器
+   每行文字宽度、换行与分区高度整体偏移（实测 280 vs 250 = 每行差 30px）。
+   */
+    grid-template-columns: var(--sc-left, 250px) minmax(0, 1fr) var(--sc-right, 250px);
+    grid-template-areas: "nav workspace inspector";
+    height: calc(var(--hos-screen-h, 100dvh) - var(--sc-header-height));
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--wk-bg-deep);
+  }
+
+  /* 900–1279 窄桌面收窄侧栏，画布始终保留可读宽度；≤900 在文件末尾改为抽屉叠层。 */
+  @media (min-width: 901px) and (max-width: 1279px) {
+    .editor-chrome-root .editor-shell {
+      grid-template-columns: min(var(--sc-left, 250px), 220px) minmax(0, 1fr) min(var(--sc-right, 250px), 220px);
+    }
+  }
+
+  /* 固定三区占位，避免某一列 display:none 后轨道重排 */
+  .editor-chrome-root .editor-shell > .panel.navigator {
+    grid-area: nav;
+  }
+  .editor-chrome-root .editor-shell > .workspace-panel {
+    grid-area: workspace;
+    min-width: 0;
+  }
+  .editor-chrome-root .editor-shell > .panel.inspector {
+    grid-area: inspector;
+  }
+
+  /*
+ * 折叠：列宽强制 0，并隐藏 aside。
+ * 使用 !important 压过后加载的 /static/app.css（page-assets 会在 Vite CSS 之后挂上）。
+ */
+  .editor-chrome-root.sc-shell--left-collapsed .editor-shell {
+    grid-template-columns: 0 minmax(0, 1fr) var(--sc-right, 250px) !important;
+  }
+
+  .editor-chrome-root.sc-shell--right-collapsed .editor-shell {
+    grid-template-columns: var(--sc-left, 250px) minmax(0, 1fr) 0 !important;
+  }
+
+  .editor-chrome-root.sc-shell--left-collapsed.sc-shell--right-collapsed .editor-shell {
+    grid-template-columns: 0 minmax(0, 1fr) 0 !important;
+  }
+
+  .editor-chrome-root .panel.navigator,
+  .editor-chrome-root .panel.inspector {
+    background: var(--wk-panel-bg);
+    border-color: var(--wk-line);
+    min-width: 0;
+    overflow: auto;
+  }
+
+  /*
+ * 折叠侧栏：绝不能 display:none / [hidden]。
+ * Grid 会把该项移出轨道，workspace 掉进第 1 列(0宽)、inspector 占满 1fr ——
+ * 正是「属性铺满中间、右侧黑条」的故障形态。
+ * 保留占位，仅压扁内容。
+ */
+  .editor-chrome-root .panel.navigator.is-collapsed,
+  .editor-chrome-root .panel.inspector.is-collapsed,
+  .editor-chrome-root.sc-shell--left-collapsed .panel.navigator,
+  .editor-chrome-root.sc-shell--right-collapsed .panel.inspector {
+    display: block !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    opacity: 0 !important;
+  }
+
+  .editor-chrome-root .workspace-panel {
+    background: var(--wk-bg-deep);
+  }
+
+  .studio-chrome-root .studio-shell {
+    /* 列宽跟随原 studio.css（204 | 1fr | ~29vw），只校正顶栏高度占用 */
+    grid-template-areas: "library plan details";
+    height: calc(var(--hos-screen-h, 100dvh) - var(--sc-header-height));
+    min-height: 480px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .studio-chrome-root .studio-shell > .library-panel {
+    grid-area: library;
+    min-width: 0;
+  }
+
+  .studio-chrome-root .studio-shell > .plan-panel {
+    grid-area: plan;
+    min-width: 0;
+  }
+
+  .studio-chrome-root .studio-shell > .details-panel {
+    grid-area: details;
+    min-width: 0;
+  }
+
+  /*
+ * 3D 交互舞台 / 自动导图嵌入：StudioView 与创作页共用，但舞台必须回到
+ * 「只剩 #preview-3d」的旧观感。新壳层的三栏 grid / 顶栏高度 / 面板底色
+ * 不能压过 stage.css 的全屏裁剪。
+ * `.sc-embed-stage` 由 StudioView 按路由同步挂上，不依赖 body class 时序。
+ */
+  body.interaction3d-stage .studio-chrome-root,
+  body.auto-diagram-embedded .studio-chrome-root,
+  .studio-chrome-root.sc-embed-stage {
+    --sc-header-height: 0px;
+    min-height: 0;
+    height: 100%;
+    color: inherit;
+    background: transparent;
+  }
+
+  body.interaction3d-stage .studio-chrome-root .studio-shell,
+  body.auto-diagram-embedded .studio-chrome-root .studio-shell,
+  .studio-chrome-root.sc-embed-stage .studio-shell {
+    display: block !important;
+    position: absolute !important;
+    inset: 0 !important;
+    grid-template-columns: none !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    background: transparent !important;
+  }
+
+  .studio-chrome-root.sc-embed-stage > :not(.studio-shell):not(.i3d-climate-picker-menu):not(.i3d-extra-select-menu) {
+    display: none !important;
+  }
+
+  /* 嵌入舞台：预览卡去掉 panel 底色/圆角，画布真正铺满；透明底透出总览背景图 */
+  body.interaction3d-stage .details-panel,
+  body.interaction3d-stage .preview-card,
+  body.interaction3d-stage .preview-card.panel-surface,
+  body.interaction3d-stage #preview-3d,
+  .studio-chrome-root.sc-embed-stage .details-panel,
+  .studio-chrome-root.sc-embed-stage .preview-card,
+  .studio-chrome-root.sc-embed-stage .preview-card.panel-surface,
+  .studio-chrome-root.sc-embed-stage #preview-3d {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html.is-background-hidden,
+  body.interaction3d-stage.is-background-hidden,
+  body.interaction3d-stage.is-background-hidden .app-container,
+  body.interaction3d-stage.is-background-hidden .route-transition-root,
+  body.interaction3d-stage.is-background-hidden .studio-chrome-root,
+  body.interaction3d-stage.is-background-hidden .studio-shell,
+  body.interaction3d-stage.is-background-hidden .details-panel,
+  body.interaction3d-stage.is-background-hidden .preview-card,
+  body.interaction3d-stage.is-background-hidden .preview-card.panel-surface,
+  body.interaction3d-stage.is-background-hidden #preview-3d {
+    background: transparent !important;
+  }
+
+  .studio-chrome-root.sc-shell--library-rail .studio-shell {
+    grid-template-columns: 0 minmax(400px, 1fr) minmax(
+        420px,
+        var(--details-panel-width, calc(var(--hos-screen-w, 100vw) * 0.29))
+      ) !important;
+  }
+
+  .studio-chrome-root.sc-shell--plan-focus .studio-shell {
+    grid-template-columns: 204px minmax(400px, 1fr) 0 !important;
+  }
+
+  .studio-chrome-root.sc-shell--library-rail.sc-shell--plan-focus .studio-shell {
+    grid-template-columns: 0 minmax(400px, 1fr) 0 !important;
+  }
+
+  /*
+ * 折叠库/详情：保留 grid 占位，禁止 display:none（否则列重排：平面画布掉进窄列）。
+ */
+  .studio-chrome-root .library-panel.is-collapsed,
+  .studio-chrome-root.sc-shell--library-rail .library-panel,
+  .studio-chrome-root .details-panel.is-collapsed,
+  .studio-chrome-root.sc-shell--plan-focus .details-panel {
+    display: block !important;
+    overflow: hidden !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    opacity: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    min-width: 0 !important;
+  }
+
+  /* 画布缩放层 */
+
+  #editor-canvas.sc-canvas-zoom,
+  #dashboard-preview.sc-canvas-zoom {
+    transform: scale(var(--sc-canvas-zoom, 1));
+    transform-origin: center center;
+  }
+
+  .sc-marquee {
+    position: absolute;
+    z-index: 20;
+    pointer-events: none;
+    border: 1px solid rgba(var(--wk-accent-rgb), 0.85);
+    background: rgba(var(--wk-accent-rgb), 0.12);
+    border-radius: 2px;
+  }
+
+  .sc-align-bar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    margin-left: var(--wk-space-2);
+    padding: 2px;
+    border: var(--wk-hairline-width, 1px) solid var(--wk-line);
+    border-radius: var(--wk-radius-button);
+    background: var(--wk-surface);
+  }
+
+  .sc-align-bar[hidden] {
+    display: none !important;
+  }
+
+  /*
+ 户型：压缩预览顶栏。
+
+ 只压**纵向**留白（padding / 行距），**不能**把列间距也压成 6px：
+ 标题条是「左段（标题 + 光影组）/ 右段（视角 + 工具）」两段式，
+ 列间距就是两段之间唯一的分隔。压平之后「进阶设置」会紧贴「实时/手动」组，
+ 两组读起来像同一簇（实测间距只有 6px）。
+ */
+  .studio-chrome-root .preview-heading {
+    min-height: 0;
+    max-height: none;
+    gap: 6px 12px;
+    padding: 8px 10px;
+  }
+
+  /*
+ * 这块「tips 行」的窄屏收起由 studio.css 里**匿名** `@container (max-width: …)` 控制
+ * （挂在已设 `container-type: inline-size` 的 `.preview-card` 上；无需具名 container-name），
+ * 但 **`#open-base-lighting`（进阶设置）始终可见** —— 它是编辑器里唯一的光照入口。
+ *
+ * 早先壳层把整个 `.preview-heading-tip` 连同 `.eyebrow` 一起 display:none 压掉，
+ * 结果「LIVE MODEL」和「进阶设置」在编辑器里彻底消失。
+ * 现在只管压缩留白，可见性交回给上游那条容器查询。
+ */
+  .studio-chrome-root .preview-heading .eyebrow {
+    line-height: 1.2;
+  }
+
+  .studio-chrome-root .preview-heading-actions {
+    flex-wrap: wrap;
+    /* 行距沿用压实值，列距留给「实时/手动 → 当前层/全楼 → 自由/顶视」之间的分组界线。 */
+    gap: 6px 8px;
+  }
+
+  /* 户型导入错误：人话主文案优先，诊断折叠 */
+  .studio-chrome-root #background-import-error {
+    border: var(--wk-hairline-width, 1px) solid var(--wk-danger-line);
+    border-radius: var(--wk-radius-card);
+    background: var(--wk-danger-soft);
+    padding: var(--wk-space-2-5) var(--wk-space-3);
+  }
+
+  .studio-chrome-root #background-import-error details {
+    margin-top: 8px;
+  }
+
+  .studio-chrome-root #background-import-error summary {
+    cursor: pointer;
+    color: var(--wk-muted);
+    font-size: var(--wk-fs-base);
+  }
+
+  /* 总览 Display 辅助条 */
+
+  /* AFH 与场景导航叠层约定。z-index 必须走令牌（唯一真源在 app/main.css 的 --z-floating-hub）：
+   写死数值会与 floating-hub/index.css 的同一类名各持一份，只能靠加载顺序决胜。 */
+  .afh-root {
+    z-index: var(--z-floating-hub);
+    pointer-events: none;
+  }
+
+  .afh-root .afh-widget,
+  .afh-root [data-afh-widget] {
+    pointer-events: auto;
+  }
+
+  /* 楼层条 / marker 安全区：默认避开底边中央 */
+  .i3d-floor-tabs {
+    z-index: var(--z-shell-sidebar-raised);
+  }
+
+  @media (max-width: 1200px) {
+    /*
+   * 窄屏兜底：只作用在 studio/editor chrome 根上，不再劫持 html/body overflow（LAY-10）。
+   * U17：根上禁止整页横滚；≤900 侧栏改抽屉叠层。
+   */
+    .editor-chrome-root,
+    .studio-chrome-root {
+      min-width: 0 !important;
+      overflow-x: hidden;
+      overflow-y: hidden;
+    }
+
+    .editor-chrome-root .editor-shell,
+    .studio-chrome-root .studio-shell {
+      min-width: 0;
+    }
+
+    /* 901–1180 收窄三栏最小宽，画布用 minmax(0, 1fr) 吸收余量，任何列都不撑出视口。 */
+    .studio-chrome-root:not(.sc-embed-stage) .studio-shell {
+      grid-template-columns: minmax(140px, 176px) minmax(0, 1fr) minmax(260px, 36vw);
+    }
+
+    .studio-chrome-root:not(.sc-embed-stage).sc-shell--library-rail .studio-shell {
+      grid-template-columns: 0 minmax(0, 1fr) minmax(260px, 36vw) !important;
+    }
+
+    .studio-chrome-root:not(.sc-embed-stage).sc-shell--plan-focus .studio-shell {
+      grid-template-columns: minmax(140px, 176px) minmax(0, 1fr) 0 !important;
+    }
+
+    .studio-chrome-root:not(.sc-embed-stage).sc-shell--library-rail.sc-shell--plan-focus .studio-shell {
+      grid-template-columns: 0 minmax(0, 1fr) 0 !important;
+    }
+  }
+
+  /* U17：≤900 侧栏抽屉默认收起，画布独占整列；顶栏删除/详情开关控制抽屉显隐，一次只开一侧。 */
+  @media (max-width: 900px) {
+    .studio-chrome-root:not(.sc-embed-stage) .studio-shell {
+      grid-template-columns: minmax(0, 1fr) !important;
+      grid-template-areas: "plan";
+      overflow: hidden;
+    }
+
+    .studio-chrome-root:not(.sc-embed-stage) .studio-shell > .library-panel,
+    .studio-chrome-root:not(.sc-embed-stage) .studio-shell > .details-panel {
+      position: fixed;
+      top: var(--sc-header-height, 56px);
+      bottom: 0;
+      z-index: 40;
+      width: min(320px, calc(var(--hos-screen-w, 100vw) * 0.86));
+      max-width: calc(var(--hos-screen-w, 100vw) * 0.86);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .studio-chrome-root:not(.sc-embed-stage) .studio-shell > .library-panel {
+      left: 0;
+      transform: translateX(-105%);
+      transition:
+        transform var(--wk-dur-base) var(--wk-ease-out),
+        visibility 0s linear var(--wk-dur-base);
+    }
+
+    .studio-chrome-root:not(.sc-embed-stage) .studio-shell > .details-panel {
+      right: 0;
+      transform: translateX(105%);
+      transition:
+        transform var(--wk-dur-base) var(--wk-ease-out),
+        visibility 0s linear var(--wk-dur-base);
+    }
+
+    .studio-chrome-root:not(.sc-embed-stage).sc-shell--mobile-left-open .studio-shell > .library-panel,
+    .studio-chrome-root:not(.sc-embed-stage).sc-shell--mobile-right-open .studio-shell > .details-panel {
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateX(0);
+      transition:
+        transform var(--wk-dur-base) var(--wk-ease-out),
+        visibility 0s linear 0s;
+    }
+
+    .studio-chrome-root:not(.sc-embed-stage) .studio-shell > .plan-panel {
+      grid-area: plan;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* 抽屉打开时给画布盖一层轻遮罩，点击空白处由顶栏关闭（纯装饰，不拦截焦点）。 */
+    .studio-chrome-root:not(.sc-embed-stage):is(.sc-shell--mobile-left-open, .sc-shell--mobile-right-open)
+      .studio-shell
+      > .plan-panel::after {
+      content: "";
+      position: fixed;
+      inset: var(--sc-header-height, 56px) 0 0 0;
+      z-index: 35;
+      background: var(--wk-scrim-soft, rgba(4, 6, 9, 0.42));
+      pointer-events: none;
+    }
+  }
+
+  /*
+ 情景弹窗编辑器：宿主是 `<main class="editor-shell">` 本身，编辑器绝对定位铺满整个
+ 编辑器区域（连左右侧栏一起覆盖）。宿主定位来自
+ `/static/modules/interaction3d/scene-popup-editor.css` 里的 `.hb-scene-popup-editor-host`，
+ 这里不再重复定义，也不再单独开一个工作区宿主节点。
+ */
+
+  /* ── 顶栏窄屏：品牌副标收起，中间工具区可横滑，主操作区不挤压 ── */
+  @media (max-width: 760px) {
+    .sc-topbar {
+      gap: var(--wk-space-2);
+      padding: 0 var(--wk-space-3);
+    }
+
+    /* 窄屏顶栏中区可横向滚动：两端渐隐提示还有隐藏步骤，滚动时焦点按钮自动滚入可视区。 */
+    .sc-topbar__center {
+      justify-content: flex-start;
+      padding-block: 4px;
+      margin-block: -4px;
+      mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+    }
+
+    .sc-workflow {
+      justify-content: flex-start;
+    }
+
+    .sc-topbar__eyebrow {
+      display: none;
+    }
+
+    .sc-topbar__brand img {
+      width: 30px;
+      height: 24px;
+    }
+
+    .sc-topbar__title {
+      max-width: calc(var(--hos-screen-w, 100vw) * 0.3);
+      font-size: var(--wk-fs-md);
+    }
+
+    .sc-topbar__actions {
+      gap: var(--wk-space-1);
+    }
+
+    .sc-save-badge {
+      display: none;
+    }
+
+    .sc-btn--ghost {
+      padding: 0 var(--wk-space-2);
+    }
+  }
+
+  @media (max-width: 520px) {
+    .sc-topbar__nav .sc-btn--ghost {
+      font-size: 0;
+      width: var(--wk-control-h-sm, 30px);
+      padding: 0;
+    }
+
+    .sc-topbar__nav .sc-btn--ghost svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .sc-zoom-bar__label {
+      min-width: 36px;
+    }
+
+    .sc-workflow__step {
+      padding: 0 var(--wk-space-1-5);
+    }
+  }
+
+  /* ── 编辑器 ≤900：左右栏改抽屉叠层，画布独占整列，无页面级横向滚动 ── */
+  @media (max-width: 900px) {
+    .editor-chrome-root .editor-shell {
+      grid-template-columns: minmax(0, 1fr) !important;
+      grid-template-areas: "workspace";
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .editor-chrome-root .editor-shell > .panel.navigator,
+    .editor-chrome-root .editor-shell > .panel.inspector {
+      position: fixed;
+      top: var(--sc-header-height, var(--wk-topbar-h, 56px));
+      bottom: 0;
+      z-index: 40;
+      width: min(320px, calc(var(--hos-screen-w, 100vw) * 0.86));
+      max-width: calc(var(--hos-screen-w, 100vw) * 0.86);
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--wk-panel-bg-solid);
+      box-shadow: var(--wk-shadow-dialog);
+      visibility: hidden;
+      pointer-events: none;
+      transition:
+        transform var(--wk-dur-base) var(--wk-ease-out),
+        visibility 0s linear var(--wk-dur-base);
+    }
+
+    .editor-chrome-root .editor-shell > .panel.navigator {
+      left: 0;
+      transform: translateX(-105%);
+    }
+
+    .editor-chrome-root .editor-shell > .panel.inspector {
+      right: 0;
+      transform: translateX(105%);
+    }
+
+    .editor-chrome-root.sc-shell--mobile-left-open .editor-shell > .panel.navigator,
+    .editor-chrome-root.sc-shell--mobile-right-open .editor-shell > .panel.inspector {
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateX(0);
+      transition:
+        transform var(--wk-dur-base) var(--wk-ease-out),
+        visibility 0s linear 0s;
+    }
+
+    .editor-chrome-root .editor-shell > .workspace-panel {
+      grid-area: workspace;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* 移动抽屉打开时的轻遮罩（不拦截指针，供视觉聚焦）。 */
+    .editor-chrome-root:is(.sc-shell--mobile-left-open, .sc-shell--mobile-right-open) .workspace-panel::after {
+      content: "";
+      position: fixed;
+      inset: var(--sc-header-height, var(--wk-topbar-h, 56px)) 0 0 0;
+      z-index: 35;
+      background: var(--wk-scrim-soft, rgba(4, 6, 9, 0.42));
+      pointer-events: none;
+    }
+  }
+
+  /* 编辑器引导失败遮罩：静态类替代模板内联样式，颜色走 canonical 令牌。 */
+  .editor-boot-error__overlay {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-max, 9999);
+    display: grid;
+    place-items: center;
+    background: var(--hos-bg-scrim);
+  }
+
+  .editor-boot-error__card {
+    max-width: 420px;
+    padding: var(--hos-space-6);
+    border: var(--hos-hairline) solid var(--hos-line-2);
+    border-radius: var(--hos-r-3);
+    background: var(--hos-bg-elev-2);
+    color: var(--hos-fg-body);
+    text-align: center;
+  }
+}

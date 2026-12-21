@@ -1,0 +1,195 @@
+.i3d-editor.i3d-appearance-editor {
+  width: min(360px, calc(var(--hos-screen-w, 100vw) - 16px));
+  height: max-content;
+  max-height: calc(var(--hos-screen-h, 100dvh) - 16px);
+  margin: auto 22px auto auto;
+  font-size: 11px;
+}
+.i3d-appearance-editor::backdrop {
+  background: transparent;
+}
+.i3d-appearance-editor header {
+  padding: 7px 10px;
+  gap: 7px;
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+.i3d-appearance-editor header strong {
+  font-size: 12px;
+}
+.i3d-appearance-editor .i3d-drag-hint {
+  color: var(--muted, #89949d);
+  font-size: 11px;
+}
+.i3d-appearance-editor button {
+  min-height: 24px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+.i3d-appearance-body {
+  min-height: 0;
+  overflow: auto;
+  padding: 0 12px 10px;
+}
+.i3d-appearance-body section {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line, #303840);
+}
+.i3d-appearance-body h4 {
+  margin: 0 0 6px;
+  color: var(--muted, #89949d);
+  font-size: 11px;
+  font-weight: 600;
+}
+.i3d-appearance-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+}
+.i3d-appearance-grid label {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  font-size: 11px;
+}
+.i3d-appearance-grid input {
+  height: 26px;
+  min-width: 0;
+  padding: 2px 5px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+.i3d-appearance-editor .inspector-number-control .inspector-number-stepper {
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+}
+.i3d-appearance-body section > p {
+  margin: 6px 0 0;
+  color: var(--muted, #89949d);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.i3d-appearance-body > button {
+  margin-top: 9px;
+}
+.i3d-appearance-editor .i3d-note {
+  margin: 7px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.i3d-appearance-editor .i3d-error {
+  margin: 7px 0 0;
+  min-height: 0;
+  font-size: 11px;
+}
+.i3d-appearance-editor .i3d-error:empty {
+  display: none;
+}
+@media (max-width: 720px) {
+  /* 窄屏优先保住 3D 画面：右栏收到 220px，内边距同步收一档（底部仍留白，末个按钮不贴边）。 */
+  .i3d-editor {
+    --i3d-panel-width: 220px;
+  }
+  .i3d-editor aside {
+    padding: 12px 12px 20px;
+  }
+}
+@media (max-width: 360px) {
+  .i3d-editor aside .i3d-lock-motion-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.i3d-editor .i3d-hidden-clickable-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  cursor: pointer;
+}
+.i3d-editor .i3d-hidden-clickable-setting input {
+  position: relative;
+  flex: 0 0 26px;
+  width: 26px;
+  min-width: 26px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 99px;
+  background: var(--wk-surface-3, #1b2631);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.i3d-editor .i3d-hidden-clickable-setting input:before {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--wk-muted, #8794a1);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+  content: "";
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background 0.18s ease;
+}
+.i3d-editor .i3d-hidden-clickable-setting input:checked {
+  border-color: var(--wk-accent, #ff9d2e);
+  background: var(--wk-accent, #ff9d2e);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+.i3d-editor .i3d-hidden-clickable-setting input:checked:before {
+  background: var(--wk-ink, #f5f7f9);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  transform: translate(12px);
+}
+.i3d-editor .i3d-hidden-clickable-setting input:focus-visible {
+  outline: 2px solid var(--hos-color-accent);
+  outline-offset: 3px;
+}
+.i3d-editor .i3d-hidden-clickable-setting:has(input:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+.i3d-editor .i3d-hidden-clickable-setting input:disabled {
+  cursor: default;
+}
+.i3d-editor .i3d-button-visibility-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.i3d-editor .i3d-button-visibility-row > label {
+  gap: 4px;
+  margin: 0;
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .i3d-editor .i3d-button-visibility-row > label {
+    gap: 0;
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .i3d-editor .i3d-hidden-clickable-setting input,
+  .i3d-editor .i3d-hidden-clickable-setting input:before {
+    transition: none;
+  }
+}

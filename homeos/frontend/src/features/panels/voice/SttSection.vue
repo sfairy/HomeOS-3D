@@ -375,4 +375,4 @@ const sttFlowSteps = computed(() => [
 ])
 </script>
 
-<style scoped src="./stt-section.css"></style>
+<style scoped src="@/styles/bundled/features/panels/voice/stt-section.css"></style>

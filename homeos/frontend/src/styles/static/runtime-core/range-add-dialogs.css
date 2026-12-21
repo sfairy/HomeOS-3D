@@ -1,0 +1,196 @@
+.i3d-range-dialog .i3d-range-dialog-body {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+}
+.i3d-range-dialog .i3d-range-status {
+  flex: none;
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--muted, #a7b6c3);
+  background: var(--surface, #1a2026);
+  font-size: 12px;
+}
+.i3d-range-dialog .i3d-range-status.is-error {
+  color: var(--wk-danger-text, #ff9aa0);
+}
+.i3d-range-dialog > header button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 6px;
+  background: var(--field, #24313b);
+  color: var(--text, #e8ecef);
+  cursor: pointer;
+}
+.i3d-range-dialog > header button.primary {
+  background: var(--wk-accent, #ff9d2e);
+  color: var(--wk-on-accent, #201308);
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+}
+@media (max-width: 600px) {
+  .i3d-range-dialog {
+    /* 手机档整屏：用画布单位（缩放态下 100vw 是物理窗口，会和画布对不齐）。未注入 --hos-screen-* 时回退到原语义。 */
+    width: var(--hos-screen-w, 100vw);
+    max-width: var(--hos-screen-w, 100vw);
+    height: var(--hos-screen-h, 100dvh);
+    max-height: var(--hos-screen-h, 100dvh);
+    border-radius: 0;
+    border: 0;
+  }
+  .i3d-range-dialog > header {
+    padding: 8px;
+    gap: 6px;
+  }
+  .i3d-range-dialog .i3d-range-status {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+}
+.i3d-range-dialog > header button.i3d-range-close {
+  width: 36px;
+  padding: 0;
+  font-size: 24px;
+  line-height: 1;
+}
+.i3d-light-batch h4 {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.i3d-light-batch h4 > span:last-child {
+  color: var(--muted, #89949d);
+  font-weight: 400;
+}
+.i3d-batch-dialog {
+  max-height: calc(var(--hos-screen-h, 100dvh) - 24px);
+}
+.i3d-batch-dialog .navigation-style-apply-body {
+  max-height: calc(var(--hos-screen-h, 100dvh) - 110px);
+}
+.i3d-batch-dialog [hidden] {
+  display: none !important;
+}
+.i3d-add-dialog {
+  width: min(440px, calc(var(--hos-screen-w, 100vw) - 32px));
+  max-height: calc(var(--hos-screen-h, 100dvh) - 32px);
+}
+.i3d-add-dialog::backdrop {
+  background: var(--wk-scrim, rgba(4, 6, 9, 0.82));
+  backdrop-filter: blur(3px);
+}
+.i3d-add-dialog .i3d-add-dialog-body {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  overflow: auto;
+}
+.i3d-add-dialog label {
+  display: grid;
+  gap: 8px;
+  color: var(--muted, #89949d);
+  font-size: 11px;
+}
+.i3d-add-dialog select,
+.i3d-add-dialog input:not([type="checkbox"]):not([type="radio"]),
+.i3d-add-dialog textarea {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 5px;
+  padding: 0 8px;
+  color: var(--text, #e8ecef);
+  background: var(--field, #171d22);
+}
+.i3d-add-dialog select,
+.i3d-add-dialog input:not([type="checkbox"]):not([type="radio"]) {
+  /* 与主配置面板的字段框同高（32px），从弹窗跳回面板不会有 2px 的错位感。 */
+  height: 32px;
+}
+/* 多行输入（指示灯条件等）：与单行输入同一套字段外观，只把高度交给内容。注意必须显式写出来：宿主页的全局重置会把 textarea 的 UA 边框 / 底色清掉，看上去就像「没有输入框」。 */
+.i3d-add-dialog textarea {
+  height: auto;
+  min-height: 78px;
+  padding: 8px;
+  line-height: 1.55;
+  resize: vertical;
+}
+.i3d-add-dialog textarea::placeholder {
+  color: var(--muted, #89949d);
+}
+.i3d-add-dialog .i3d-note {
+  margin: 0;
+  color: var(--muted, #89949d);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.i3d-add-dialog .i3d-error {
+  margin: 0;
+  color: var(--wk-danger-text, #ff9aa0);
+  font-size: 11px;
+}
+.i3d-add-dialog .i3d-error:empty {
+  display: none;
+}
+.i3d-add-dialog button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.i3d-nas-fields {
+  max-height: min(calc(var(--hos-screen-h, 100dvh) * 0.5), 440px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.i3d-nas-fields section + section {
+  margin-top: 14px;
+}
+.i3d-nas-fields h4 {
+  margin: 0 0 8px;
+  color: var(--text, #e8ecef);
+  font-size: 12px;
+}
+.i3d-nas-fields-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.i3d-nas-fields-heading h4 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.i3d-nas-fields-heading button,
+.i3d-nas-fields-row button {
+  flex: none;
+  width: 32px;
+  min-height: 32px;
+  padding: 4px;
+}
+.i3d-nas-fields-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.i3d-nas-fields-row label {
+  flex: 1;
+  min-width: 0;
+}
+.i3d-nas-fields-dialog .i3d-nas-fields label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.i3d-nas-fields input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--wk-accent, #ff9d2e);
+  flex: none;
+}

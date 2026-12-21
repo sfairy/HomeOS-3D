@@ -339,4 +339,4 @@ async function onStreamClick() {
   color: rgba(255, 255, 255, 0.4);
 }
 </style>
-<style scoped src="../notifications/notifications.css"></style>
+<style scoped src="@/styles/bundled/features/notifications/notifications.css"></style>

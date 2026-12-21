@@ -129,4 +129,4 @@ const stats = computed(() =>
 defineExpose({ stats })
 </script>
 
-<style scoped src="../../domain/widget/widget.css"></style>
+<style scoped src="@/styles/bundled/domain/widget/widget.css"></style>

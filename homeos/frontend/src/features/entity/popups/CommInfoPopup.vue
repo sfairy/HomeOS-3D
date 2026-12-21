@@ -12,7 +12,7 @@ import FlowBreakdown from '@/features/entity/popups/comm-info/FlowBreakdown.vue'
 
 import { useCommInfoPopup } from '@/features/energy/use-comm-info-popup'
 
-import '@/features/entity/popups/comm-info/popup.css'
+import '@/styles/bundled/features/entity/popups/comm-info/popup.css'
 
 const props = defineProps({
   entityId: { type: String, default: '' },

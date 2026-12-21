@@ -150,4 +150,4 @@ onUnmounted(() => {
 })
 </script>
 
-<style scoped src="./lan-discovery.css"></style>
+<style scoped src="@/styles/bundled/features/onboarding/connection/lan-discovery.css"></style>

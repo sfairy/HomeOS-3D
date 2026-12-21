@@ -309,4 +309,4 @@ function goPage(p: number) {
 onMounted(load)
 </script>
 
-<style scoped src="./mode-trigger-logs.css"></style>
+<style scoped src="@/styles/bundled/features/home-mode/mode-trigger-logs.css"></style>

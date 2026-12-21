@@ -355,4 +355,4 @@ onMounted(() => {
 })
 </script>
 
-<style scoped src="./health-score.css"></style>
+<style scoped src="@/styles/bundled/features/device/health-score.css"></style>

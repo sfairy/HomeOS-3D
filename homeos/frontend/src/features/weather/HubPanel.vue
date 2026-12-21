@@ -107,4 +107,4 @@ const { hubTabs, activeTab } = useHubTabs({
 const hubBodyScroll = computed(() => activeTab.value !== 'current' && activeTab.value !== 'sun')
 </script>
 
-<style scoped src="../../domain/widget/widget.css"></style>
+<style scoped src="@/styles/bundled/domain/widget/widget.css"></style>

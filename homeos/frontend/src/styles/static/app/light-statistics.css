@@ -1,0 +1,126 @@
+.light-statistics-entity-pending {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--wk-space-2, 8px);
+  padding: var(--wk-space-2, 8px);
+  border: 1px solid var(--wk-accent-line, rgba(255, 157, 46, 0.28));
+  border-radius: var(--wk-radius-control, 7px);
+  background: var(--wk-accent-faint, #ff9d2e0e);
+}
+.light-statistics-entity-pending[hidden] {
+  display: none;
+}
+.light-statistics-entity-pending > div {
+  display: grid;
+  min-width: 0;
+  gap: var(--wk-space-0-5, 2px);
+}
+.light-statistics-entity-pending strong,
+.light-statistics-entity-pending small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.light-statistics-entity-pending strong {
+  color: var(--wk-ink, #dce2e6);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.light-statistics-entity-pending small {
+  color: var(--wk-muted, #7b878f);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.light-statistics-entity-pending > button {
+  min-height: var(--wk-control-h-xs, 28px);
+  padding: 0 var(--wk-space-2-5, 10px);
+  border-color: var(--wk-accent-line, #ff9d2e75);
+  color: var(--wk-accent-text, #f7d99d);
+  background: var(--wk-accent-soft, #ff9d2e17);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.light-statistics-entity-message {
+  margin: 0;
+  padding: var(--wk-space-1-5, 7px) var(--wk-space-2, 8px);
+  border: 1px solid var(--wk-accent-line, rgba(233, 156, 59, 0.24));
+  border-radius: var(--wk-radius-control-sm, 6px);
+  color: var(--wk-accent, #d7a75e);
+  background: var(--wk-accent-faint, #e99c3b0e);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.light-statistics-entity-message.error {
+  border-color: var(--wk-danger-line, #e0665e4d);
+  color: var(--wk-danger-text, #e2a09a);
+  background: var(--wk-danger-soft, #cd463e12);
+}
+.light-statistics-entity-list {
+  display: grid;
+  min-width: 0;
+  gap: var(--wk-space-1, 5px);
+}
+.light-statistics-entity-list:empty:before {
+  display: block;
+  padding: var(--wk-space-2-5, 10px) var(--wk-space-2, 8px);
+  border: 1px dashed var(--wk-line-strong, rgba(126, 141, 153, 0.2));
+  border-radius: var(--wk-radius-control-sm, 6px);
+  color: var(--wk-muted, #66737b);
+  content: "\8fd8\6ca1\6709\6dfb\52a0\7edf\8ba1\5b9e\4f53";
+  font-size: var(--wk-fs-micro, 11px);
+  text-align: center;
+}
+.light-statistics-entity-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--wk-space-1-5, 7px);
+  min-width: 0;
+  padding: var(--wk-space-1-5, 7px) var(--wk-space-2, 8px);
+  border: 1px solid var(--wk-line-strong, rgba(126, 141, 153, 0.18));
+  border-radius: var(--wk-radius-control, 7px);
+  background: var(--wk-accent-faint, #ffffff05);
+}
+.light-statistics-entity-row.missing {
+  border-color: var(--wk-danger-line, #e0665e57);
+  background: var(--wk-danger-soft, #cd463e0b);
+}
+.light-statistics-entity-row > div {
+  display: grid;
+  min-width: 0;
+  gap: var(--wk-space-0-5, 2px);
+}
+.light-statistics-entity-row strong,
+.light-statistics-entity-row small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.light-statistics-entity-row strong {
+  color: var(--wk-ink-body, #cbd2d6);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 620;
+}
+.light-statistics-entity-row small {
+  color: var(--wk-muted, #6f7c84);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.light-statistics-entity-row.missing strong {
+  color: var(--wk-danger-text, #e2aaa5);
+}
+.light-statistics-entity-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-1, 4px);
+}
+.light-statistics-entity-row button {
+  min-width: 36px;
+  min-height: var(--wk-control-h-xs, 28px);
+  padding: 0 var(--wk-space-1-5, 6px);
+  border-color: var(--wk-line-strong, #97a3ab3d);
+  color: var(--wk-muted, #89959c);
+  background: transparent;
+  font-size: var(--wk-fs-micro, 11px);
+}
+.light-statistics-entity-row button:hover {
+  border-color: var(--wk-danger-line, #e0665e75);
+  color: var(--wk-danger-text, #ff9aa0);
+  background: var(--wk-danger-soft, #cd463e12);
+}

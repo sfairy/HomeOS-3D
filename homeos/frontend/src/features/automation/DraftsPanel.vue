@@ -612,4 +612,4 @@ onBeforeUnmount(() => {
 })
 </script>
 
-<style scoped src="./drafts.css"></style>
+<style scoped src="@/styles/bundled/features/automation/drafts.css"></style>

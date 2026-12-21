@@ -1,0 +1,140 @@
+.hb-line-chart-details {
+  position: relative;
+  min-height: 0;
+  margin: 0 16px 16px;
+  padding: 14px 15px 15px;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-button, 9px);
+  background: linear-gradient(145deg, #ffffff09, #ffffff03);
+  box-shadow:
+    inset 0 1px var(--wk-line-faint, rgba(255, 255, 255, 0.04)),
+    0 8px 20px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+}
+.hb-line-chart-details > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: auto;
+  cursor: crosshair;
+}
+.hb-line-chart-details > p {
+  margin: 0;
+  padding: 46px 18px;
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-micro, 11px);
+  text-align: center;
+}
+.hb-line-chart-details-grid {
+  stroke: var(--wk-line, rgba(255, 255, 255, 0.09));
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.hb-line-chart-details-grid.vertical {
+  stroke: var(--wk-line, rgba(255, 255, 255, 0.09));
+}
+.hb-line-chart-details-axis {
+  stroke: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.hb-line-chart-details-axis-label {
+  fill: var(--wk-surface-3, #1b2631);
+  font: var(--wk-fs-metric, 22px) Helvetica Neue,
+    PingFang SC,
+    Microsoft YaHei,
+    sans-serif;
+}
+.hb-line-chart-details-axis-title {
+  fill: var(--wk-ink-body, #d9e0e5);
+  font: 600 var(--wk-fs-metric, 22px) Helvetica Neue,
+    PingFang SC,
+    Microsoft YaHei,
+    sans-serif;
+}
+.hb-line-chart-details-line {
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+  filter: drop-shadow(0 0 3px var(--wk-success-soft, rgba(95, 214, 154, 0.12)));
+}
+.hb-line-chart-details-fill {
+  opacity: 0;
+  animation: hb-line-chart-fill-in 0.72s ease-out 0.58s 1 forwards;
+}
+.hb-line-chart-details-lead-dot {
+  fill: var(--hb-chart-current-color);
+  opacity: 0;
+  filter: drop-shadow(0 0 3px var(--hb-chart-current-color))
+    drop-shadow(0 0 8px var(--hb-chart-current-color));
+  pointer-events: none;
+  animation: hb-line-chart-lead-dot 1.1s ease-out 0.28s 1 forwards;
+}
+@keyframes hb-line-chart-fill-in {
+  0% {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.12;
+  }
+}
+@keyframes hb-line-chart-lead-dot {
+  0% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.95;
+  }
+  82% {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes hb-line-chart-current-pulse {
+  0% {
+    filter: brightness(1);
+    transform: scale(0.985);
+  }
+  48% {
+    filter: brightness(1.42);
+    transform: scale(1.025);
+  }
+  to {
+    filter: brightness(1);
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-renderer-runtime-dialog-layer,
+  .hb-renderer-runtime-dialog-layer dialog {
+    animation: none;
+  }
+  .hb-line-chart-details-line {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+  .hb-line-chart-details-fill {
+    opacity: 0.12;
+    animation: none;
+  }
+  .hb-line-chart-details-lead-dot {
+    display: none;
+    animation: none;
+  }
+  .hb-line-chart-current-visual,
+  .hb-custom-line-chart-current {
+    animation: none;
+  }
+}
+.hb-line-chart-details .hb-line-chart-hover-guide {
+  top: 7%;
+  bottom: 17%;
+}
+.hb-line-chart-details-tooltip {
+  padding: 12px 17px;
+  border-radius: var(--wk-radius-button, 9px);
+  font-size: var(--wk-fs-hero, 24px);
+}

@@ -344,4 +344,4 @@ const profileFlowSummary = computed(() => {
 })
 </script>
 
-<style src="./display-section.css"></style>
+<style src="@/styles/bundled/features/system/profiles/display-section.css"></style>

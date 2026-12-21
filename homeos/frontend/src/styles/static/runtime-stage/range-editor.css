@@ -1,0 +1,528 @@
+.interaction3d-stage .i3d-module-empty {
+  position: absolute;
+  left: 50%;
+  width: max-content;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  border-radius: 9px;
+  color: var(--wk-accent-text, #ffc071);
+  background: var(--wk-glass-panel);
+  font: 12px / 1.6 sans-serif;
+  text-align: center;
+  transform-origin: 50% 0;
+  pointer-events: none;
+}
+.plan2-range-editor {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  color: var(--wk-ink, #f5f7f9);
+  font:
+    12px / 1.45 -apple-system,
+    BlinkMacSystemFont,
+    Segoe UI,
+    sans-serif;
+  pointer-events: none;
+  container-type: inline-size;
+}
+.plan2-range-editor[hidden] {
+  display: none !important;
+}
+.plan2-range-editor * {
+  box-sizing: border-box;
+}
+.plan2-range-editor button,
+.plan2-range-editor select,
+.plan2-range-editor input {
+  font: inherit;
+  color: inherit;
+}
+.plan2-range-editor button,
+.plan2-range-editor select,
+.plan2-range-editor input[type="number"] {
+  border: 1px solid var(--wk-info-line, rgba(67, 210, 230, 0.32));
+  border-radius: 7px;
+  background: var(--wk-surface-3, #1b2631);
+  min-height: 32px;
+  min-width: 0;
+  padding: 5px 8px;
+}
+.plan2-range-editor button {
+  cursor: pointer;
+}
+.plan2-range-editor button:hover {
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  background: var(--wk-surface-3, #1b2631);
+}
+.plan2-range-editor :focus-visible {
+  outline: 2px solid var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  outline-offset: 2px;
+}
+.plan2-range-editor :disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.plan2-range-editor .p2r-top {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 270px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: auto;
+}
+.plan2-range-editor .p2r-title {
+  min-width: 0;
+  padding: 6px 10px;
+  background: var(--wk-scrim, rgba(4, 6, 9, 0.82));
+  border: 1px solid var(--wk-info-line, rgba(67, 210, 230, 0.32));
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.plan2-range-editor [data-action="fit"] {
+  flex: none;
+}
+.plan2-range-editor .p2r-title small {
+  display: block;
+  font-size: var(--hos-fs-1, 11px);
+  color: var(--wk-info-text, #8ce8eb);
+  font-weight: 400;
+}
+.plan2-range-editor .p2r-panel {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  right: 10px;
+  width: 244px;
+  padding: 13px;
+  overflow: auto;
+  background: var(--wk-scrim, rgba(4, 6, 9, 0.82));
+  border: 1px solid var(--wk-info-line, rgba(67, 210, 230, 0.32));
+  border-radius: 12px;
+  pointer-events: auto;
+  box-shadow: 0 8px 32px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+  overscroll-behavior: contain;
+}
+.plan2-range-editor .p2r-panel h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.plan2-range-editor .p2r-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin: 0 0 9px;
+  color: var(--wk-info-text, #8ce8eb);
+}
+.plan2-range-editor .p2r-field select,
+.plan2-range-editor .p2r-field input {
+  width: 100%;
+  color: var(--wk-ink, #f5f7f9);
+}
+.plan2-range-editor .p2r-selectors {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.plan2-range-editor .p2r-scope {
+  margin: 0 0 9px;
+  color: var(--wk-info-text, #8ce8eb);
+  font-size: var(--hos-fs-1, 11px);
+  overflow-wrap: anywhere;
+}
+.plan2-range-editor .p2r-scope:empty,
+.plan2-range-editor .p2r-status:empty {
+  display: none;
+}
+.plan2-range-editor .p2r-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin-bottom: 5px;
+}
+.plan2-range-editor .p2r-details {
+  border-top: 1px solid var(--wk-info-line, rgba(67, 210, 230, 0.32));
+  padding: 5px 0;
+}
+.plan2-range-editor .p2r-details summary {
+  padding: 3px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.plan2-range-editor .p2r-details[open] summary {
+  margin-bottom: 6px;
+}
+.plan2-range-editor .p2r-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 9px;
+}
+.plan2-range-editor .p2r-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 31px;
+  margin: 0;
+  color: var(--wk-ink, #f5f7f9);
+}
+.plan2-range-editor input[type="checkbox"] {
+  accent-color: var(--wk-accent, #ff9d2e);
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  flex: none;
+}
+.plan2-range-editor input[type="range"] {
+  padding: 0;
+  accent-color: var(--wk-accent, #ff9d2e);
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+}
+.plan2-range-editor .p2r-softness {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.plan2-range-editor output {
+  font-size: var(--hos-fs-1, 11px);
+  font-variant-numeric: tabular-nums;
+  color: var(--wk-accent-text, #ffc071);
+  min-width: 30px;
+  text-align: right;
+}
+.plan2-range-editor .p2r-actions {
+  display: flex;
+  gap: 7px;
+  margin-top: 10px;
+}
+.plan2-range-editor .p2r-actions button {
+  flex: 1;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+.plan2-range-editor [data-action="share-legacy"] {
+  width: 100%;
+  margin-top: 7px;
+}
+.plan2-range-editor .p2r-done {
+  background: var(--wk-accent, #ff9d2e);
+  color: var(--wk-on-accent, #201308);
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  font-weight: 600;
+}
+.plan2-range-editor .p2r-status {
+  font-size: var(--hos-fs-1, 11px);
+  color: var(--wk-info-text, #8ce8eb);
+  min-height: 30px;
+  margin: 9px 0 0;
+  overflow-wrap: anywhere;
+}
+.plan2-range-editor .p2r-help {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  right: 270px;
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-scrim, rgba(4, 6, 9, 0.82));
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: var(--hos-fs-1, 11px);
+  width: max-content;
+  max-width: calc(100% - 282px);
+}
+.plan2-range-editor > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  pointer-events: auto;
+  cursor: grab;
+}
+.plan2-range-editor svg [data-region-key],
+.plan2-range-editor svg [data-range-handle] {
+  pointer-events: all;
+  cursor: pointer;
+  outline: none;
+}
+.plan2-range-editor svg [data-range-handle] {
+  cursor: nwse-resize;
+}
+.plan2-range-editor svg [data-range-handle="rotate"] {
+  cursor: grab;
+}
+.plan2-range-editor svg [data-region-key]:focus .p2r-marker,
+.plan2-range-editor svg [data-range-handle]:focus .p2r-handle {
+  stroke: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  stroke-width: 3;
+}
+@container (max-width: 620px) {
+  .plan2-range-editor .p2r-top {
+    right: 12px;
+    top: 8px;
+  }
+  .plan2-range-editor .p2r-title {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  .plan2-range-editor .p2r-panel {
+    inset: auto 7px 7px;
+    width: auto;
+    max-height: 54%;
+    padding: 9px 10px;
+    border-radius: 10px;
+  }
+  .plan2-range-editor .p2r-title small,
+  .plan2-range-editor .p2r-panel h3 {
+    display: none;
+  }
+  .plan2-range-editor .p2r-field {
+    gap: 2px;
+    margin-bottom: 5px;
+    font-size: var(--hos-fs-1, 11px);
+  }
+  .plan2-range-editor .p2r-grid {
+    gap: 0 7px;
+  }
+  .plan2-range-editor .p2r-check {
+    font-size: var(--hos-fs-1, 11px);
+    min-height: 27px;
+  }
+  .plan2-range-editor .p2r-actions {
+    margin-top: 5px;
+  }
+  .plan2-range-editor .p2r-status {
+    margin-top: 4px;
+    min-height: 16px;
+    font-size: var(--hos-fs-1, 11px);
+  }
+  .plan2-range-editor .p2r-help {
+    display: none;
+  }
+}
+.plan2-range-editor [hidden] {
+  display: none !important;
+}
+.plan2-range-editor .custom-select {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.plan2-range-editor .native-select-control {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.plan2-range-editor .custom-select-button {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 30px 6px 9px;
+  overflow: hidden;
+  border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--field);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+  box-shadow: inset 0 1px 2px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+}
+.plan2-range-editor .custom-select-button:after {
+  position: absolute;
+  top: 50%;
+  right: 11px;
+  width: 6px;
+  height: 6px;
+  margin-top: -5px;
+  border-right: 1.5px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-bottom: 1.5px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  transform: rotate(45deg);
+  content: "";
+}
+.plan2-range-editor .custom-select-button:hover:not(:disabled) {
+  border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  background: var(--wk-surface-2, #17212b);
+}
+.plan2-range-editor .custom-select-button[aria-expanded="true"] {
+  border-color: var(--hos-color-accent);
+  box-shadow: 0 0 0 2px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+}
+.plan2-range-editor .custom-select-button[aria-expanded="true"]:after {
+  margin-top: -1px;
+  transform: rotate(225deg);
+}
+.plan2-range-editor .custom-select-button:disabled {
+  color: var(--wk-muted-dim, #6f7d88);
+  background: var(--field);
+  cursor: default;
+}
+.plan2-range-editor .custom-select-button:disabled:after {
+  border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+}
+.plan2-range-editor .custom-select-menu {
+  position: fixed;
+  z-index: var(--z-studio-dropdown, 500);
+  display: grid;
+  gap: 2px;
+  /* 画布单位：菜单挂在 `container-type: inline-size` 的编辑器里，坐标已由 JS 换算，尺寸也必须按同一坐标系算，否则缩放态下高度会跟物理窗口跑。 */
+  max-height: min(320px, calc(var(--hos-screen-h, 100dvh) - 16px));
+  padding: 6px;
+  overflow: auto;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 6px;
+  background: var(--wk-surface-3, #1b2631);
+  box-shadow: 0 18px 42px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+}
+.plan2-range-editor .custom-select-menu[hidden] {
+  display: none !important;
+}
+.plan2-range-editor .custom-select-option {
+  width: 100%;
+  min-width: 0;
+  min-height: 31px;
+  padding: 6px 9px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: var(--wk-ink, #f5f7f9);
+  background: transparent;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plan2-range-editor .custom-select-option.active {
+  color: var(--wk-ink, #f5f7f9);
+  border-color: var(--hos-color-accent);
+  background: var(--wk-surface-3, #1b2631);
+  box-shadow: inset 0 0 0 1px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+  font-weight: 680;
+}
+.plan2-range-editor .custom-select-option:hover:not(:disabled):not(.active) {
+  color: var(--wk-ink, #f5f7f9);
+  border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  background: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+  box-shadow: none;
+  font-weight: 620;
+}
+.plan2-range-editor .custom-select-option:disabled {
+  color: var(--wk-muted-dim, #6f7d88);
+  cursor: default;
+}
+.plan2-range-editor .inspector-number-control {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.plan2-range-editor .inspector-number-steppers {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  display: grid;
+  width: 22px;
+  grid-template-rows: 1fr 1fr;
+  overflow: hidden;
+  border-left: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 0 3px 3px 0;
+}
+.plan2-range-editor .inspector-number-stepper {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  place-items: center;
+  color: var(--wk-muted, #8794a1);
+  background: var(--wk-surface-2, #17212b);
+  touch-action: none;
+}
+.plan2-range-editor .inspector-number-stepper:first-child {
+  border-bottom: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+}
+.plan2-range-editor .inspector-number-stepper:hover {
+  border-color: transparent;
+  color: var(--wk-accent, #ff9d2e);
+  background: var(--wk-surface-3, #1b2631);
+}
+.plan2-range-editor .inspector-number-stepper:active {
+  color: var(--wk-on-accent, #201308);
+  background: var(--wk-accent, #ff9d2e);
+}
+.plan2-range-editor .inspector-number-stepper svg {
+  display: block;
+  width: 8px;
+  height: 5px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.plan2-range-editor {
+  --field: var(--wk-surface, #111820);
+  --hos-color-accent: var(--wk-accent, #ff9d2e);
+}
+.plan2-range-editor .custom-select-menu {
+  pointer-events: auto;
+}
+.plan2-range-editor .custom-select-button {
+  /* 与配置面板的字段框 / 按钮同一圆角（5px）。 */
+  border-radius: 5px;
+  font-size: var(--hos-fs-1, 11px);
+}
+.plan2-range-editor .custom-select-option {
+  font-size: var(--hos-fs-1, 11px);
+}
+.plan2-range-editor .inspector-number-control input[type="number"] {
+  min-height: 32px;
+  padding-right: 26px;
+  border-radius: 5px;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.plan2-range-editor input[type="number"]::-webkit-inner-spin-button,
+.plan2-range-editor input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+}
+.plan2-range-editor .inspector-number-stepper {
+  height: auto;
+}
+.plan2-range-editor .inspector-number-control:has(input:disabled) .inspector-number-steppers {
+  opacity: 0.34;
+  pointer-events: none;
+}
+.plan2-range-editor svg [data-range-handle="w"],
+.plan2-range-editor svg [data-range-handle="e"] {
+  cursor: ew-resize;
+}
+.plan2-range-editor svg [data-range-handle="n"],
+.plan2-range-editor svg [data-range-handle="s"] {
+  cursor: ns-resize;
+}
+.plan2-range-editor svg [data-range-handle="move"] {
+  cursor: move;
+}

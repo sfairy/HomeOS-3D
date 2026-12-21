@@ -6,7 +6,7 @@ import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
 import SearchableSelect from '@/features/entity/entity-select/SearchableSelect.vue'
 import { getDomainLabel } from '@/domain/device/labels'
 import QueryToolbar from '@/kernel/ui/list-page/QueryToolbar.vue'
-import './toolbar.css'
+import '@/styles/bundled/features/events/toolbar.css'
 
 const props = defineProps({
   hours: { type: Number, required: true },

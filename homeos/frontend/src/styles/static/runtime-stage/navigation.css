@@ -1,0 +1,384 @@
+.interaction3d-stage .i3d-navigation {
+  position: absolute;
+  z-index: 15;
+  display: flex;
+  width: max-content;
+  transform: translate(-50%, -50%) scale(var(--i3d-navigation-scale, 2));
+  transform-origin: center;
+  pointer-events: none;
+}
+.interaction3d-stage .i3d-navigation[hidden],
+.interaction3d-stage .i3d-floor-tabs[hidden] {
+  display: none;
+}
+/* 整个舞台是按 `--i3d-navigation-scale`（默认 2×）缩放渲染的：一枚 CSS 里 28px 的 Tab，屏幕上实际是 56px 的触控区。 */
+.interaction3d-stage .i3d-module-tabs button,
+.interaction3d-stage .i3d-navigation .i3d-toolbar button,
+.interaction3d-stage .i3d-floor-tabs button {
+  min-width: 0;
+  min-height: 0;
+}
+.interaction3d-stage .i3d-navigation .i3d-module-tabs {
+  transform: none;
+  flex-wrap: nowrap;
+  /* gap 由下方槽位几何规则统一给出（--i3d-tab-gap），这里不要再写死，否则两处数值会打架。 */
+}
+.interaction3d-stage .i3d-floor-tabs {
+  --i3d-floor-button-height: max(28px, calc(var(--i3d-floor-font-size, 12px) + 16px));
+  position: absolute;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: max-content;
+  max-height: none;
+  overflow: visible;
+  transform: translate(-50%, -50%) scale(var(--i3d-floor-scale, 2));
+  transform-origin: center;
+  pointer-events: auto;
+}
+.interaction3d-stage .i3d-floor-tabs button[data-floor="all"] {
+  margin-top: 6px;
+}
+.interaction3d-stage .i3d-floor-tabs button {
+  flex-shrink: 0;
+  position: relative;
+  isolation: isolate;
+  min-width: 32px;
+  height: var(--i3d-floor-button-height, 28px);
+  padding: 0 7px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--wk-ink-body, #d9e0e5);
+  background: transparent;
+  font: 500 var(--i3d-floor-font-size, 12px) / var(--i3d-floor-button-height, 28px) sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: color 0.22s ease;
+}
+.interaction3d-stage .i3d-floor-tabs button:active:not(:disabled) {
+  transform: none;
+}
+.interaction3d-stage .i3d-floor-tabs button:focus-visible {
+  outline-offset: -3px;
+}
+.interaction3d-stage .i3d-floor-tabs button:before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  border-radius: 6px;
+  background: var(--wk-line, rgba(255, 255, 255, 0.09));
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+.interaction3d-stage .i3d-floor-tabs button:hover {
+  color: var(--wk-ink, #f5f7f9);
+}
+.interaction3d-stage .i3d-floor-tabs button[aria-pressed="true"] {
+  color: var(--wk-ink, #f5f7f9);
+  background: transparent;
+}
+.interaction3d-stage .i3d-floor-tabs button[aria-pressed="true"]:before {
+  opacity: 1;
+  transform: scale(1);
+}
+.interaction3d-stage .i3d-module-empty {
+  top: var(--i3d-navigation-bottom, 24px);
+  max-width: calc(100% / var(--i3d-navigation-scale, 2) - 24px);
+  transform: translate(-50%) scale(var(--i3d-navigation-scale, 2));
+}
+.interaction3d-stage .i3d-navigation,
+.interaction3d-stage .i3d-floor-tabs {
+  transition:
+    translate 0.28s ease,
+    opacity 0.2s ease,
+    visibility 0s;
+}
+.interaction3d-stage .i3d-navigation.is-focus-hidden {
+  translate: 0 var(--i3d-presentation-height, var(--hos-screen-h, 100vh));
+}
+.interaction3d-stage .i3d-floor-tabs.is-focus-hidden {
+  translate: var(--i3d-presentation-width, var(--hos-screen-w, 100vw)) 0;
+}
+.interaction3d-stage .i3d-navigation.is-focus-hidden,
+.interaction3d-stage .i3d-floor-tabs.is-focus-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    translate 0.28s ease,
+    opacity 0.2s ease,
+    visibility 0s 0.28s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .interaction3d-stage .i3d-navigation,
+  .interaction3d-stage .i3d-floor-tabs,
+  .interaction3d-stage .i3d-navigation.is-focus-hidden,
+  .interaction3d-stage .i3d-floor-tabs.is-focus-hidden,
+  .interaction3d-stage .i3d-floor-tabs button:before,
+  .interaction3d-stage .i3d-light-panel,
+  .interaction3d-stage .i3d-light-panel.is-open {
+    transition: none;
+  }
+}
+/* 槽位用 flex 排布，选中态是按钮自己的背景 —— 不要「胶囊」这个独立盒子。任何小数缩放（设备仿真 DPR2×1.94、编辑器画布里的 iframe 缩放）都会让两个独立盒子的取整方向不一致； */
+.interaction3d-stage .i3d-navigation .i3d-module-tabs {
+  --i3d-tab-w: 48px;
+  --i3d-tab-h: 28px;
+  --i3d-tab-gap: 2px;
+  --i3d-tab-inset: 3px;
+  --i3d-tab-stride: calc(var(--i3d-tab-w) + var(--i3d-tab-gap));
+  position: relative;
+  left: auto;
+  top: auto;
+  /* flex 居中：即使槽位实际数量与 --i3d-tab-count 不符，也是两侧对称裁切，不会偏移。 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--i3d-tab-gap);
+  box-sizing: border-box;
+  width: calc(var(--i3d-tab-count, 6) * var(--i3d-tab-stride) - var(--i3d-tab-gap) + (var(--i3d-tab-inset) + 1px) * 2);
+  height: calc(var(--i3d-tab-h) + (var(--i3d-tab-inset) + 1px) * 2);
+  padding: 0 var(--i3d-tab-inset);
+  border: 1px solid var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+  /* 半径必须大于「槽位半径 8 + 内缩 4」：等于 12 时两层圆角恰好相切，抗锯齿后槽位四角会贴着条边，视觉上像从条里漏出来。留 2px 余量。 */
+  border-radius: 14px;
+  background: var(--wk-scrim-soft, rgba(4, 6, 9, 0.56));
+  overflow: hidden;
+  isolation: isolate;
+  transition: width 0.32s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.interaction3d-stage .i3d-navigation .i3d-module-tabs button {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--i3d-tab-w);
+  height: var(--i3d-tab-h);
+  /* 显式清掉全局的触控最小尺寸。 */
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: var(--wk-ink-body, #d9e0e5);
+  background: transparent;
+  /* line-height: 1 —— 别让行盒参与居中：行盒高度受字体度量和继承值影响，一旦大于槽位高，文字就会整体偏下（这正是之前「不对齐」的直接原因）。 */
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  transition:
+    color 0.2s ease,
+    background-color 0.22s ease;
+  transform: none;
+}
+.interaction3d-stage .i3d-navigation .i3d-module-tabs button[aria-pressed="true"] {
+  color: var(--wk-ink, #f5f7f9);
+  /* 选中态画在按钮自己身上：与槽位是同一个 border-box，不存在错位可能。 */
+  background: var(--wk-line, rgba(255, 255, 255, 0.09));
+}
+.interaction3d-stage .i3d-navigation .i3d-module-tabs button:hover {
+  color: var(--wk-ink, #f5f7f9);
+}
+.interaction3d-stage .i3d-navigation .i3d-module-tabs button:focus-visible {
+  outline: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .interaction3d-stage .i3d-navigation .i3d-module-tabs,
+  .interaction3d-stage .i3d-navigation .i3d-module-tabs button {
+    transition: none;
+    animation: none !important;
+  }
+}
+/* 导航位置调整态（只在编辑器画布开） */
+/* 编辑器画布里的舞台 iframe 平时 pointer-events: none —— 点击要留给画布去选控件。进入调整态后由 runtime 打开 iframe 指针事件，这里再给整条轨道拖动手势提示。 */
+.interaction3d-stage .i3d-navigation .i3d-module-tabs.is-navigation-draggable,
+.interaction3d-stage .i3d-floor-tabs.is-navigation-draggable {
+  cursor: grab;
+  /* 触屏拖动时不滚动页面；指针事件被 pointer capture 接管后才收得到 pointermove。 */
+  touch-action: none;
+  outline: 1px dashed var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  outline-offset: 6px;
+}
+.interaction3d-stage .i3d-navigation .i3d-module-tabs.is-navigation-dragging,
+.interaction3d-stage .i3d-floor-tabs.is-navigation-dragging {
+  cursor: grabbing;
+  outline-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+}
+.interaction3d-stage .i3d-markers,
+.interaction3d-stage .i3d-markers.is-concealed {
+  transform: none;
+  transition: none;
+}
+.interaction3d-stage .i3d-marker {
+  translate: 0 0;
+  transition:
+    opacity 0.24s linear,
+    translate 0.28s cubic-bezier(0.22, 0.61, 0.36, 1),
+    visibility 0s;
+}
+.interaction3d-stage .i3d-marker.is-idle-hidden {
+  translate: 0 14px;
+  transition:
+    opacity 0.24s linear,
+    translate 0.24s ease-in,
+    visibility 0s 0.24s;
+}
+.interaction3d-stage .i3d-markers.is-concealed .i3d-marker.is-idle-hidden {
+  translate: 0 0;
+}
+.interaction3d-stage .i3d-markers.is-concealed > .i3d-marker {
+  opacity: 0 !important;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.24s linear,
+    visibility 0s 0.24s;
+}
+.interaction3d-stage .i3d-markers.is-floor-concealed > .i3d-marker {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .interaction3d-stage .i3d-markers,
+  .interaction3d-stage .i3d-markers.is-concealed,
+  .interaction3d-stage .i3d-marker,
+  .interaction3d-stage .i3d-marker.is-idle-hidden,
+  .interaction3d-stage .i3d-markers.is-concealed > .i3d-marker {
+    transition: none;
+    translate: none;
+  }
+}
+.interaction3d-stage .i3d-navigation .i3d-toolbar {
+  left: 50%;
+  top: auto;
+  right: auto;
+  bottom: calc(100% + 8px);
+  transform: translate(-50%);
+  margin: 0;
+  white-space: nowrap;
+}
+.interaction3d-stage .i3d-navigation .i3d-toolbar button {
+  padding: 4px 10px;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: 10px;
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-scrim, rgba(4, 6, 9, 0.82));
+  font: 500 12px / 20px sans-serif;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.interaction3d-stage .i3d-navigation .i3d-toolbar button[aria-pressed="true"] {
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-surface-3, #1b2631);
+}
+.interaction3d-stage .i3d-navigation .i3d-toolbar:not([hidden]) {
+  animation: i3d-follow-enter 0.24s ease both;
+}
+.interaction3d-stage .i3d-navigation .i3d-toolbar button:focus-visible {
+  outline: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  outline-offset: 2px;
+}
+@keyframes i3d-follow-enter {
+  0% {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .interaction3d-stage .i3d-navigation .i3d-toolbar {
+    animation: none !important;
+  }
+}
+.i3d-presence-hit-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: hidden;
+}
+.i3d-presence-hit-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed var(--wk-info-line, rgba(67, 210, 230, 0.32));
+  background: var(--wk-info-soft, rgba(67, 210, 230, 0.12));
+  pointer-events: none;
+}
+.interaction3d-stage .i3d-navigation .i3d-module-tabs button[hidden],
+.interaction3d-stage .i3d-navigation .i3d-module-tabs[hidden],
+.interaction3d-stage .i3d-marker.is-security-label:before {
+  display: none;
+}
+.interaction3d-stage .i3d-marker.is-curtain-group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(max(0px, var(--i3d-marker-size, 60px) - var(--i3d-marker-icon-size, 36px)) + 4px);
+  border-radius: 999px;
+}
+.interaction3d-stage .i3d-marker.is-curtain-group:before {
+  width: calc(var(--i3d-marker-size, 60px) * 2 + 4px);
+  border-radius: 999px;
+}
+.interaction3d-stage .i3d-marker.is-curtain-group.is-selected:after {
+  width: calc(var(--i3d-marker-size, 60px) * 2 + 12px);
+  border-radius: 999px;
+}
+.interaction3d-stage .is-curtain-group > .i3d-curtain-group-icon {
+  position: relative;
+  inset: auto;
+  transform: none;
+  flex-shrink: 0;
+  color: var(--wk-muted, #8794a1);
+  background-color: currentColor;
+  pointer-events: none;
+}
+.interaction3d-stage .is-curtain-group > .i3d-curtain-group-icon.is-on {
+  color: var(--wk-accent-text, #ffc071);
+}
+.interaction3d-stage .is-curtain-group > .i3d-curtain-group-icon.is-offline {
+  color: var(--wk-muted-dim, #6f7d88);
+  opacity: 0.4;
+}
+.interaction3d-stage[data-scene-style="warm-wood"] .is-curtain-group > .i3d-curtain-group-icon {
+  color: #91877a;
+}
+.interaction3d-stage[data-scene-style="warm-wood"] .is-curtain-group > .i3d-curtain-group-icon.is-on {
+  color: #9d681f;
+}
+.interaction3d-stage .i3d-marker.is-security-label {
+  border-radius: 10px;
+}
+.interaction3d-stage .i3d-markers:not(.is-editing) .i3d-marker.is-lock-label {
+  pointer-events: none;
+  cursor: default;
+}
+.interaction3d-stage .i3d-marker.is-alarm-card {
+  min-width: 0;
+  border-radius: 14px;
+  pointer-events: none;
+  cursor: default;
+  transform: translate(-50%, -100%);
+  transform-origin: 50% 100%;
+}
+.interaction3d-stage .i3d-marker.is-alarm-card:before {
+  display: none;
+}
+.interaction3d-stage .i3d-marker.is-alarm-card.is-offline {
+  opacity: 1;
+}
+.interaction3d-stage .i3d-marker.is-editable-alarm-card {
+  pointer-events: auto;
+  cursor: grab;
+}

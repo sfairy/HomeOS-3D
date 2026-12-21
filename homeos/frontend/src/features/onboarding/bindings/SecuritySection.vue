@@ -308,4 +308,4 @@ function forwardHazardDrill(kind: string) {
 }
 </script>
 
-<style scoped src="./security-section.css"></style>
+<style scoped src="@/styles/bundled/features/onboarding/bindings/security-section.css"></style>

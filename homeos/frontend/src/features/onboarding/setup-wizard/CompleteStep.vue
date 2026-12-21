@@ -223,4 +223,4 @@ onMounted(loadChecklist)
   </div>
 </template>
 
-<style scoped src="./complete-step.css"></style>
+<style scoped src="@/styles/bundled/features/onboarding/setup-wizard/complete-step.css"></style>

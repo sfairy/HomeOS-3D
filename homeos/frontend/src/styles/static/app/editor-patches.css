@@ -1,0 +1,83 @@
+/* ---- 选择器级补丁 ---- */
+.binding-repair-list { padding: var(--wk-space-3, 12px) var(--wk-space-3, 12px) var(--wk-space-3, 12px) var(--wk-space-8, 28px);background:var(--wk-line, #00000026);border-radius: var(--wk-radius-button, 9px) }
+.binding-repair-list li { padding: var(--wk-space-1, 5px) 0;overflow-wrap:anywhere }
+
+.binding-repair-results { max-height:46dvh;overflow:auto;overscroll-behavior:contain }
+.binding-repair-results h3 { margin:8px 0;font-size: var(--wk-fs-md, 13px) }
+.binding-repair-list li p { margin:4px 0 }
+.binding-repair-list li small { display:block;opacity:.8 }
+.binding-repair-list li button { margin-top:6px }
+.binding-repair-status { margin:6px 0 0;color:var(--wk-muted, #8b959d);font-size: var(--wk-fs-micro, 11px);line-height:1.5 }
+/* 对话框：自建节点（`shellConfirm` 只吃字符串，无法给每条挂「定位控件」）。 */
+.binding-repair-dialog {
+  position:fixed;inset:0;z-index:60;box-sizing:border-box;display:flex;flex-direction:column;gap: var(--wk-space-2-5, 10px);
+  width:min(520px,calc(var(--hos-screen-w, 100vw) - 32px));height:max-content;max-height:calc(var(--hos-screen-h, 100dvh) - 48px);margin:auto;padding: var(--wk-space-4, 18px);
+  overflow:auto;border:1px solid var(--wk-line, #3a434b);border-radius: var(--wk-radius-card, 15px);background:var(--wk-surface, #1b2228);color:var(--wk-ink, #e6ecef);
+  box-shadow:0 18px 48px rgba(0, 0, 0, 0.659);
+}
+.binding-repair-dialog h2 { margin:0;font-size: var(--wk-fs-lg, 15px);font-weight:640 }
+.binding-repair-dialog > p { margin:0;color:var(--wk-ink-body, #a7b1b8);font-size: var(--wk-fs-micro, 11px);line-height:1.6 }
+.binding-repair-actions { display:flex;justify-content:flex-end;gap: var(--wk-space-2, 8px);margin-top:4px }
+.binding-repair-actions button { min-height: var(--wk-control-h, 36px);padding: var(--wk-space-1-5, 6px) var(--wk-space-3, 12px);border:1px solid var(--wk-line, #46515a);border-radius: var(--wk-radius-control, 7px);background:var(--wk-surface-2, #222a31);color:var(--wk-ink, #dfe6ea);font:inherit;font-size: var(--wk-fs-micro, 11px);cursor:pointer }
+.binding-repair-actions .primary-action { border-color:var(--wk-accent, #7e6a4a);background:var(--wk-accent-soft, #3a3125);color:var(--wk-accent-text, #f0e2c8) }
+
+/* ---- 选择器级补丁 ---- */
+/* 页面背景检查器：图片选择器与「布局与位置」四格只在对应来源 / 布局下显示。
+   两个字段在标记里都是常驻节点（引擎按固定 id 绑定），所以必须有 [hidden] 规则把
+   `display:grid` 压掉 —— 否则「选了内置背景却仍看到图片选择器」。 */
+#page-background-image-field[hidden],
+#page-background-position[hidden] { display: none }
+
+/* 自定义上传说明里的额度行（`decoration-library.ts` 按服务端上限填）。 */
+.decoration-limits { margin: 6px 0 0; color: var(--wk-muted, #7f8a92); font-size: var(--wk-fs-micro, 11px); line-height: 1.6 }
+
+/*
+ 取色器色相轨道：一条彩虹滑轨 + 透明拇指（拇指只留 1px 描边，
+ 否则会在色带中间盖掉一块颜色）。几何全部来自 `range-control.css` 的 `--hb-rail-*`。
+ */
+.global-color-picker-hue-rail {
+  --hb-rail-border-width: 0px;
+  /* data-visual: 取色器色相轨道必须是完整彩虹色带，属视觉数据，不参与主题令牌化。 */
+  --hb-rail-background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  --hb-rail-shadow: none;
+  --hb-rail-thumb-size: 15px;
+  --hb-rail-thumb-border: 2px;
+  --hb-rail-thumb-border-color: var(--wk-ink, #fff);
+  --hb-rail-thumb-background: transparent;
+  --hb-rail-thumb-filter: none;
+  --hb-rail-thumb-shadow: 0 0 0 1px var(--wk-shadow-color);
+}
+
+
+/* 可见焦点（覆盖历史 outline:none 的输入/选择控件） */
+body.has-editor-chrome
+  :where(button, a, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible,
+body.has-editor-chrome .editor-paged-picker-dialog :where(input, button):focus-visible {
+  outline: var(--wk-focus-outline, 2px solid var(--wk-accent-bright, #ffb358));
+  outline-offset: 2px;
+}
+body.has-editor-chrome :where(input, select, textarea) {
+  accent-color: var(--wk-accent, #ff9d2e);
+  caret-color: var(--wk-accent, #ff9d2e);
+}
+body.has-editor-chrome :where(input, select, textarea)::placeholder {
+  color: var(--wk-muted-dim, #6f7d88);
+}
+body.has-editor-chrome select option {
+  background: var(--wk-surface, #111820);
+  color: var(--wk-ink, #f5f7f9);
+}
+body.has-editor-chrome .component-label-options button:focus-within {
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.has-editor-chrome *,
+  body.has-editor-chrome *::before,
+  body.has-editor-chrome *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

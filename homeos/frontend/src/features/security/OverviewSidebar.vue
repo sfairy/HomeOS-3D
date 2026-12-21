@@ -366,4 +366,4 @@ function sensorStateLabel(sensor) {
 }
 </script>
 
-<style scoped src="./overview-sidebar.css"></style>
+<style scoped src="@/styles/bundled/features/security/overview-sidebar.css"></style>

@@ -1,0 +1,294 @@
+/* 背景不透明度滑条（label-appearance.ts）：琥珀渐变填充 + 玻璃凹槽 + 象牙拇指，进度由 --progress-pct 裁切；已从 main.css 全局 range 选择器排除。 */
+.i3d-editor input[type="range"].i3d-opacity-range {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 8px;
+  margin: 7px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: linear-gradient(
+    90deg,
+    #ffab3d 0%,
+    #ffd88c var(--progress-pct, 0%),
+    var(--hos-range-ui-track, rgba(255, 255, 255, 0.1)) var(--progress-pct, 0%),
+    var(--hos-range-ui-track, rgba(255, 255, 255, 0.1)) 100%
+  );
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+.i3d-editor input[type="range"].i3d-opacity-range::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 99px;
+  background: transparent;
+}
+.i3d-editor input[type="range"].i3d-opacity-range::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin-top: -4px;
+  border: 2px solid var(--hos-range-ui-accent, #ff9d2e);
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(255, 157, 46, 0.16);
+}
+.i3d-editor input[type="range"].i3d-opacity-range::-moz-range-track {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--hos-range-ui-track, rgba(255, 255, 255, 0.1));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.i3d-editor input[type="range"].i3d-opacity-range::-moz-range-progress {
+  height: 6px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #ffab3d 0%, #ffd88c 100%);
+}
+.i3d-editor input[type="range"].i3d-opacity-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--hos-range-ui-accent, #ff9d2e);
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(255, 157, 46, 0.16);
+}
+.i3d-editor input[type="range"].i3d-opacity-range:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.i3d-editor .i3d-note {
+  margin: 8px 0 12px;
+  color: var(--muted, #89949d);
+  font-size: 11px;
+  line-height: 1.6;
+}
+/* 分区里最后一项不再额外留白：收起 / 展开切换时，相邻分区标题之间的间距只由标题自己的`margin` 决定，不会出现「说明文字 + 分区底边」叠出的双份空隙。 */
+.i3d-editor .i3d-config-section > :last-child,
+.i3d-editor .i3d-security-settings > :last-child {
+  margin-bottom: 0;
+}
+.i3d-editor .i3d-car-charging-settings summary {
+  cursor: pointer;
+  font-size: 11px;
+}
+.i3d-editor .i3d-car-raw-state {
+  overflow-wrap: anywhere;
+}
+.i3d-editor .i3d-error {
+  margin: 10px 0 0;
+  color: var(--wk-danger-text, #ff9aa0);
+  white-space: pre-wrap;
+  font-size: 11px;
+}
+.i3d-editor .i3d-error:empty {
+  display: none;
+}
+.i3d-editor aside h4 {
+  margin: 14px 0 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #303840);
+  color: var(--text, #e8ecef);
+  /* 分区标题比字段标签（11px）大一档：菜单式面板里它是唯一的结构性锚点。 */
+  font-size: 12px;
+  /* 弹窗内的分区标题走 UA bold（计算值 700）。本项目的 Tailwind preflight `h1..h6{font-weight:inherit}` 把它压成 400，所有分区标题会比上游细一档。 */
+  font-weight: 700;
+}
+/* 无标题分区（如「绑定管理」）：它只有一个删除按钮，标题纯属噪声。分隔线与上间距原本由 `aside h4` 撑，改由容器自己承担，视觉节奏和带标题的分区一致。 */
+.i3d-editor .i3d-untitled-section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #303840);
+}
+/* 右侧配置面板「按功能分类」折叠分区（设备配置的 5 个大类共用同一套）。 */
+.i3d-editor .i3d-collapsible-section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  cursor: pointer;
+  user-select: none;
+}
+.i3d-editor .i3d-collapsible-section-toggle::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  opacity: 0.6;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+.i3d-editor .i3d-collapsible-section-toggle[aria-expanded="true"] {
+  color: var(--wk-ink, #f5f7f9);
+}
+.i3d-editor .i3d-collapsible-section-toggle[aria-expanded="true"]::after {
+  /* 展开态用强调色，和「收起的一排菜单项」区分开，扫一眼就知道哪一段是当前正在编辑的。 */
+  border-color: var(--accent-bright, #f5bd53);
+  opacity: 1;
+  transform: rotate(45deg);
+}
+.i3d-editor .i3d-collapsible-section-toggle:hover {
+  color: var(--wk-ink, #f5f7f9);
+}
+.i3d-editor .i3d-collapsible-section-toggle:hover::after {
+  opacity: 1;
+}
+.i3d-editor .i3d-collapsible-section-toggle:focus-visible {
+  outline: 2px solid var(--hos-color-accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .i3d-editor .i3d-collapsible-section-toggle::after {
+    transition: none;
+  }
+}
+/* 收起态：只留标题，其余直接子元素不参与渲染。 */
+.i3d-editor .i3d-collapsible-section.is-collapsed > :not(.i3d-collapsible-section-toggle) {
+  display: none !important;
+}
+.i3d-editor aside .i3d-security-grid {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.i3d-editor aside .i3d-lock-motion-grid,
+.i3d-editor aside .i3d-lock-appearance-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* 预览开 / 关按钮各占半行列宽，文字不允许折成「预览开 / 门」两行；说明段落横跨整行。 */
+.i3d-editor aside .i3d-lock-motion-grid > button {
+  min-width: 0;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+.i3d-editor aside .i3d-lock-motion-grid > .i3d-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.i3d-editor aside .i3d-lock-appearance-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  grid-column: 1 / -1;
+  align-items: end;
+}
+.i3d-editor aside .i3d-lock-appearance-row > label {
+  min-width: 0;
+  margin: 0;
+}
+.i3d-editor aside .i3d-lock-entity-picker {
+  width: 100%;
+  min-height: 38px;
+  margin-top: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: 8px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.i3d-unified-settings .i3d-compact-list.i3d-light-list {
+  align-items: center;
+  row-gap: 10px;
+}
+.i3d-unified-settings .i3d-light-list > h4 {
+  margin: 0;
+  padding: 0;
+  align-self: center;
+}
+.i3d-unified-settings .i3d-light-list > .i3d-config-list-row {
+  margin: 0;
+}
+.i3d-light-list > .i3d-light-list-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.i3d-light-list-actions > button {
+  min-height: 32px;
+  padding: 4px;
+  white-space: nowrap;
+}
+.i3d-editor .i3d-light-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #303840);
+}
+.i3d-editor .i3d-light-heading h4 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.i3d-editor .i3d-light-heading button {
+  padding: 4px 8px;
+  min-height: var(--i3d-control-height, 32px);
+}
+.i3d-editor .i3d-light-add {
+  margin-bottom: 12px;
+  padding: 10px;
+  border: 1px solid var(--line, #303840);
+  border-radius: 6px;
+  background: var(--field, #171d22);
+}
+.i3d-editor .i3d-light-add > button {
+  width: 100%;
+}
+.i3d-editor .i3d-picker-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  min-height: var(--i3d-control-height, 32px);
+  padding: 6px 8px;
+  overflow: hidden;
+  text-align: left;
+  color: var(--text, #e8ecef);
+  background: var(--field, #171d22);
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 5px;
+}
+.i3d-editor .i3d-picker-button > span {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.i3d-editor .i3d-picker-button:after {
+  content: "\2304";
+  margin-left: auto;
+  flex: none;
+  color: var(--muted, #89949d);
+}
+.i3d-editor .i3d-icon-picker-button i {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask-size: contain;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+}

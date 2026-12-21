@@ -101,4 +101,4 @@ const {
 } = useCoverControlPopup(props)
 </script>
 
-<style scoped src="./cover-control-popup.css"></style>
+<style scoped src="@/styles/bundled/features/entity/popups/cover-control-popup.css"></style>

@@ -333,4 +333,4 @@ async function copyIds() {
 }
 </script>
 
-<style scoped src="./batch-actions.css"></style>
+<style scoped src="@/styles/bundled/features/device/batch-actions.css"></style>

@@ -96,4 +96,4 @@ watch(
 const toggleLabel = computed(() => props.toggleLabel || '流程概览')
 </script>
 
-<style src="../flow-band.css"></style>
+<style src="@/styles/bundled/features/settings/shared/flow-band.css"></style>

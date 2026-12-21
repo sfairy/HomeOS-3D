@@ -569,4 +569,4 @@ function onPreview() {
 }
 </script>
 
-<style scoped src="./tts-section.css"></style>
+<style scoped src="@/styles/bundled/features/panels/voice/tts-section.css"></style>

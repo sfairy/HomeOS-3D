@@ -5,8 +5,8 @@ import EventsViewHero from './ViewHero.vue'
 import EventsViewStream from './ViewStream.vue'
 import EventsViewToolbar from './ViewToolbar.vue'
 import { useEventsView } from './use-events-view'
-import '@/kernel/ui/list-page/dual-pane.css'
-import './premium.css'
+import '@/styles/bundled/kernel/ui/list-page/dual-pane.css'
+import '@/styles/bundled/features/events/premium.css'
 
 const {
   hours,

@@ -58,6 +58,8 @@ const dynamicPrefixes = new Set()
 const dynamicSuffixes = new Set()
 for (const chunk of corpusChunks) {
   for (const match of chunk.matchAll(/[`'"]([a-zA-Z][\w-]*?)-\$\{/g)) dynamicPrefixes.add(match[1])
+  // 字符串拼接形式（如 `'hb-event-log-wall__state--' + colorToken`，同一字符串里可能还带基础类）：捕获末尾连字符前的类名前缀。
+  for (const match of chunk.matchAll(/([a-zA-Z][\w-]*?)-+['"]\s*\+/g)) dynamicPrefixes.add(match[1])
   for (const template of chunk.matchAll(/`[^`]*`/g)) {
     for (const part of template[0].matchAll(/\$\{[^}]+\}([\w-]*)/g)) {
       if (part[1]) dynamicSuffixes.add(part[1])
@@ -65,10 +67,17 @@ for (const chunk of corpusChunks) {
   }
 }
 
+/** 只跳过会与固定路径产物重复的源码；`styles/bundled` 与 `styles/runtime` 仍作为独立样式源参与。 */
+const STYLE_SOURCE_ROOTS = ['homeos/frontend/src/styles/static', 'homeos/frontend/src/styles/fixed']
+const STYLE_COPY_SOURCE_FILES = new Set(['homeos/frontend/src/styles/runtime/presence-editor.css'])
+
 const cssFiles = [
   ...CSS_ROOTS.flatMap((root) => walk(`${ROOT}/${root}`, ['.css'])),
   ...STATIC_ROOTS.flatMap((root) => walk(`${ROOT}/${root}`, ['.css'])),
-]
+].filter((file) => {
+  const rel = relative(ROOT, file).replace(/\\/g, '/')
+  return !STYLE_COPY_SOURCE_FILES.has(rel) && !STYLE_SOURCE_ROOTS.some((sourceRoot) => rel.startsWith(`${sourceRoot}/`))
+})
 
 const report = []
 let totalRules = 0

@@ -4,7 +4,7 @@ import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMoun
 import { useRoute } from 'vue-router'
 import { isDynamicImportFailure, reloadOnceForStaleChunk, STALE_CHUNK_HINT } from '@/kernel/core/lazy-component'
 import { createBootController } from '@/studio/platform/boot-controller'
-import '@/studio/shared/theme.css'
+import '@/styles/bundled/studio/shared/theme.css'
 
 const route = useRoute()
 

@@ -1,0 +1,92 @@
+.hb-entity-details-dialog.line-chart-details .hb-entity-details-card {
+  position: relative;
+  max-height: min(540px, calc(var(--hos-screen-h, 100dvh) - 60px));
+}
+.hb-entity-details-dialog.line-chart-details .hb-entity-details-heading {
+  position: relative;
+  min-height: 120px;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 28px 310px 18px 50px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.hb-entity-details-dialog.line-chart-details .hb-entity-details-heading > div {
+  display: grid;
+  gap: 4px;
+}
+.hb-entity-details-dialog.line-chart-details .hb-entity-details-heading strong {
+  color: var(--wk-ink, #f5f7f9);
+  font-size: var(--wk-fs-hero, 24px);
+  font-weight: 680;
+  letter-spacing: 0.025em;
+}
+.hb-entity-details-dialog.line-chart-details .hb-entity-details-heading span {
+  display: block;
+  margin-top: 4px;
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-title, 16px);
+  font-weight: 540;
+  line-height: 1.2;
+}
+.hb-entity-details-dialog.line-chart-details .hb-entity-details-heading button {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 5;
+}
+.hb-line-chart-current-visual {
+  position: absolute;
+  z-index: 2;
+  top: 40px;
+  right: 54px;
+  display: flex;
+  width: 150px;
+  height: 56px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  color: var(--hb-chart-current-color, #68cc3e);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  transform-origin: center;
+  pointer-events: none;
+  animation: hb-line-chart-current-pulse 0.58s ease-out 1.18s 1;
+}
+.hb-line-chart-current-visual:before {
+  position: absolute;
+  z-index: -1;
+  width: 122px;
+  height: 90px;
+  border-radius: 50%;
+  background: currentColor;
+  filter: blur(46px);
+  opacity: 0.22;
+  content: "";
+}
+.hb-line-chart-current-visual strong,
+.hb-line-chart-current-visual small {
+  color: var(--wk-ink, #f5f7f9);
+  font-size: var(--wk-fs-hero, 24px);
+  font-weight: 360;
+  line-height: 0.9;
+  text-shadow: 0 0 26px color-mix(in srgb, currentColor 48%, transparent);
+}
+.hb-line-chart-current-visual small {
+  letter-spacing: 0;
+}
+.hb-entity-details-dialog.line-chart-details .hb-line-chart-details {
+  margin: 0 32px 24px;
+  padding: 4px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.hb-entity-details-dialog.line-chart-details .hb-line-chart-details-axis-label {
+  font-size: var(--wk-fs-metric, 22px);
+}
+.hb-entity-details-dialog.line-chart-details .hb-line-chart-details-axis-title {
+  font-size: var(--wk-fs-metric, 22px);
+}

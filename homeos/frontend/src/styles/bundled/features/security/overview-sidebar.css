@@ -1,0 +1,113 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  .sov-pill em {
+    font-style: normal;
+    opacity: 0.6;
+    margin-left: 3px;
+  }
+
+  .sov-sensor-group-mode {
+    display: flex;
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+
+  .sov-sensor-scroll--paged {
+    position: relative;
+    overflow: hidden !important;
+  }
+
+  .sov-sensor-row-measure {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 4px;
+    visibility: hidden;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  .sov-sensor-list--paged {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .sov-sensor-card__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .sov-sensor-card__group {
+    font-size: var(--hos-fs-2);
+    font-weight: 700;
+    color: var(--hos-fg-2);
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.05);
+    border: var(--hos-hairline) solid var(--hos-glass-border);
+    white-space: nowrap;
+  }
+
+  .sov-pager {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-top: var(--hos-hairline) solid rgba(255, 255, 255, 0.06);
+  }
+
+  .sov-pager__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    flex: 0 0 auto;
+    padding: 0;
+    border-radius: var(--hos-radius-pill);
+    border: var(--hos-hairline) solid var(--premium-border-strong);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--hos-text-secondary);
+    cursor: pointer;
+    transition:
+      background var(--hos-dur-fast) var(--hos-ease-standard, ease),
+      border-color var(--hos-dur-fast) var(--hos-ease-standard, ease),
+      color var(--hos-dur-fast) var(--hos-ease-standard, ease);
+  }
+
+  .sov-pager__btn:hover:not(:disabled) {
+    color: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+
+  .sov-pager__btn:disabled {
+    opacity: 0.32;
+    cursor: default;
+  }
+
+  .sov-pager__label {
+    font-size: var(--premium-fs-micro);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: rgba(255, 255, 255, 0.82);
+    white-space: nowrap;
+  }
+
+  .sov-pager__count {
+    font-size: var(--premium-fs-micro);
+    color: var(--hos-text-secondary);
+    white-space: nowrap;
+  }
+
+  /* 容器偏窄时收紧间距，保证「‹ 12/22 共 44 条 ›」仍是一行 */
+  @container hos-canvas (max-width: 1100px) {
+    .sov-pager {
+      gap: 6px;
+    }
+  }
+}

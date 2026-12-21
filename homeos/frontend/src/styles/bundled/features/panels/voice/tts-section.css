@@ -1,0 +1,570 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  /* 语音输出区段（播报输出）样式。 */
+
+  .vox-hub {
+    --vox-accent-rgb: var(--module-accent-voice-rgb, var(--wk-accent-rgb));
+  }
+
+  .vox-shell {
+    overflow: hidden;
+  }
+
+  .vox-dock {
+    margin-top: var(--wk-space-2-5);
+  }
+
+  .vox-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-3);
+    margin-top: var(--wk-space-3);
+  }
+
+  /* ══ 状态头：开关 + 运行状态 ══ */
+  .vox-status {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--wk-space-3);
+    padding: var(--wk-space-3-5) var(--wk-space-4);
+    border-radius: var(--wk-radius-nested);
+    border: var(--hos-hairline) solid var(--wk-hairline);
+    background: var(--wk-nested-bg);
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  .vox-status--off {
+    border-color: var(--hos-hairline);
+    background: var(--wk-nested-bg);
+    box-shadow: none;
+  }
+
+  .vox-status__orb {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--wk-radius-nested);
+    color: var(--wk-accent-text);
+    background: var(--wk-accent-soft);
+    box-shadow: none;
+  }
+
+  .vox-status__orb svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .vox-status__ring {
+    position: absolute;
+    inset: -4px;
+    border-radius: var(--wk-radius-card);
+    border: var(--hos-hairline) solid rgba(var(--vox-accent-rgb), 0.45);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .vox-status:not(.vox-status--off) .vox-status__ring {
+    opacity: 1;
+    animation: voxBreath var(--hos-dur-slower) ease-in-out infinite alternate;
+  }
+
+  .vox-status--off .vox-status__orb {
+    color: var(--wk-muted);
+    background: var(--wk-field);
+    box-shadow: none;
+  }
+
+  .vox-status__text {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-0-5);
+    min-width: 0;
+  }
+
+  .vox-status__eyebrow {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: var(--wk-fs-micro);
+    font-weight: 700;
+    letter-spacing: var(--wk-tracking-caps);
+    color: rgba(var(--vox-accent-rgb), 0.8);
+  }
+
+  .vox-status__title {
+    font-size: var(--set-fs-title-sm, 15px);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--set-text-primary);
+  }
+
+  .vox-status__desc {
+    font-size: var(--set-fs-micro, 12px);
+    line-height: 1.45;
+    color: var(--hos-text-secondary);
+  }
+
+  .vox-status__side {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--wk-space-3);
+  }
+
+  /* 状态胶囊 */
+  .vox-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wk-space-1-5);
+    padding: var(--wk-space-1) var(--wk-space-2-5);
+    border-radius: 999px;
+    font-size: var(--wk-fs-micro);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    border: var(--hos-hairline) solid transparent;
+  }
+
+  .vox-pill__dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .vox-pill--on {
+    color: var(--wk-success-text);
+    background: var(--wk-success-soft);
+    border-color: var(--wk-success-line);
+  }
+
+  .vox-pill--on .vox-pill__dot {
+    box-shadow: none;
+  }
+
+  .vox-pill--off {
+    color: var(--wk-muted);
+    background: var(--wk-field);
+    border-color: var(--wk-hairline);
+  }
+
+  /* 开关 */
+  .vox-switch {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    width: 44px;
+    height: 26px;
+    cursor: pointer;
+  }
+
+  .vox-switch__input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .vox-switch__track {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    padding: var(--wk-space-1);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.09);
+    border: var(--hos-hairline) solid rgba(255, 255, 255, 0.14);
+    transition:
+      background var(--hos-dur-base) ease,
+      border-color var(--hos-dur-base) ease,
+      box-shadow var(--hos-dur-base) ease;
+  }
+
+  .vox-switch__thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.88);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    transform: translateX(0);
+    transition:
+      transform var(--hos-dur-base) cubic-bezier(0.16, 1, 0.3, 1),
+      background var(--hos-dur-base) ease;
+  }
+
+  .vox-switch__input:checked + .vox-switch__track {
+    background: var(--wk-accent-grad);
+    border-color: var(--wk-accent-line);
+    box-shadow: var(--wk-shadow-accent);
+  }
+
+  .vox-switch__input:checked + .vox-switch__track .vox-switch__thumb {
+    transform: translateX(18px);
+    background: rgba(255, 255, 255, 0.98);
+  }
+
+  .vox-switch__input:focus-visible + .vox-switch__track {
+    outline: 2px solid rgba(var(--vox-accent-rgb), 0.6);
+    outline-offset: 3px;
+  }
+
+  /* ══ 栅格：左侧路由，右侧节流 + 试听 ══ */
+  .vox-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+    gap: var(--wk-space-3);
+    align-items: stretch;
+  }
+
+  .vox-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-3);
+    min-width: 0;
+  }
+
+  .vox-stack > .vox-panel {
+    flex: 1 1 auto;
+    /* 列方向：不写 min-height:0 时面板的内容高度会顶破 `.vox-stack`，表现为底部的面板被顶出滚动区（永远滚不到）。 */
+    min-height: 0;
+  }
+
+  @container hos-canvas (max-width: 900px) {
+    .vox-columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @container settings-scroll (max-width: 900px) {
+    .vox-columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* ══ 01 输出路由：三张可选卡片 ══ */
+  .vox-route {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--wk-space-2);
+  }
+
+  .vox-route__opt {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--wk-space-1-5);
+    min-width: 0;
+    padding: var(--wk-space-3) var(--wk-space-2-5);
+    border-radius: var(--wk-radius-nested);
+    border: var(--hos-hairline) solid var(--wk-hairline);
+    background: var(--wk-field);
+    color: var(--wk-muted);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color var(--hos-dur-base) ease,
+      background var(--hos-dur-base) ease;
+  }
+
+  .vox-route__opt:hover {
+    border-color: var(--wk-line-strong);
+    background: var(--wk-field-hover);
+  }
+
+  .vox-route__opt.is-active {
+    color: var(--wk-accent-text);
+    border-color: var(--wk-accent-line);
+    background: var(--wk-accent-soft);
+    box-shadow: none;
+  }
+
+  .vox-route__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--wk-radius-nested);
+    color: rgba(var(--vox-accent-rgb), 0.95);
+    background: rgba(var(--vox-accent-rgb), 0.12);
+    border: var(--hos-hairline) solid rgba(var(--vox-accent-rgb), 0.22);
+  }
+
+  .vox-route__icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .vox-route__opt.is-active .vox-route__icon {
+    color: var(--wk-accent-text);
+    background: var(--wk-accent-soft);
+    box-shadow: none;
+  }
+
+  .vox-route__name {
+    font-size: var(--set-fs-body-sm, 13px);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  .vox-route__desc {
+    font-size: var(--wk-fs-micro);
+    line-height: 1.35;
+    padding-right: var(--wk-space-3-5);
+    opacity: 0.78;
+  }
+
+  .vox-route__tag {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: var(--wk-fs-micro);
+    letter-spacing: 0.06em;
+    /* 未激活态：10px 小字，0.4 在 var(--wk-bg-deep) 上仅 3.5:1（AA 要 4.5），提到第三档灰阶。激活态由 `.vox-route__opt.is-active` 的 accent 色覆盖，不受影响。 */
+    color: var(--set-text-tertiary);
+  }
+
+  .vox-route__opt.is-active .vox-route__tag {
+    color: rgba(var(--vox-accent-rgb), 0.9);
+  }
+
+  .vox-route__check {
+    position: absolute;
+    right: 9px;
+    bottom: 9px;
+    width: 12px;
+    height: 12px;
+    color: rgba(var(--vox-accent-rgb), 0.95);
+  }
+
+  /* ══ 02 播报节流 ══ */
+  .vox-throttle {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-1-5);
+    cursor: text;
+  }
+
+  .vox-throttle__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--wk-space-2-5);
+  }
+
+  .vox-throttle__label {
+    font-size: var(--set-fs-body-sm, 13px);
+    font-weight: 600;
+    color: var(--set-text-soft);
+  }
+
+  .vox-throttle__value {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--wk-space-1);
+  }
+
+  .vox-throttle__input {
+    width: 58px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    text-align: right;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: var(--wk-fs-base);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: rgba(var(--vox-accent-rgb), 0.95);
+    outline: none;
+    border-radius: var(--wk-radius-control-sm);
+  }
+
+  .vox-throttle__input:focus-visible {
+    box-shadow: 0 1px 0 rgba(var(--vox-accent-rgb), 0.7);
+  }
+
+  /* 去掉数字输入框的上下箭头 —— 值用比例条读，不靠 spinner */
+  .vox-throttle__input::-webkit-outer-spin-button,
+  .vox-throttle__input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .vox-throttle__input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  .vox-throttle__value em {
+    font-size: var(--wk-fs-micro);
+    font-style: normal;
+    letter-spacing: 0.06em;
+    color: var(--hos-text-secondary);
+  }
+
+  .vox-throttle__meter {
+    position: relative;
+    display: block;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    overflow: hidden;
+  }
+
+  .vox-throttle__meter > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, rgba(var(--vox-accent-rgb), 0.95), rgba(var(--wk-accent-rgb), 0.85));
+    box-shadow: 0 0 8px rgba(var(--vox-accent-rgb), 0.55);
+    transition: width var(--hos-dur-slow) cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .vox-throttle__hint {
+    font-size: var(--set-fs-micro, 12px);
+    line-height: 1.4;
+    color: var(--hos-text-secondary);
+  }
+
+  /* ══ 03 链路试听 ══ */
+  .vox-wave {
+    display: flex;
+    align-items: center;
+    gap: var(--wk-space-1);
+    height: 34px;
+    padding: 0 var(--wk-space-0-5);
+  }
+
+  .vox-wave > span {
+    flex: 1 1 0;
+    min-width: 2px;
+    border-radius: var(--wk-radius-control-sm);
+    background: linear-gradient(180deg, rgba(var(--vox-accent-rgb), 0.75), rgba(var(--wk-accent-rgb), 0.35));
+    opacity: 0.4;
+    transform-origin: center;
+    transition: opacity var(--hos-dur-base) ease;
+  }
+
+  .vox-wave.is-live > span {
+    opacity: 0.95;
+    animation: voxWave var(--hos-dur-fast) ease-in-out infinite alternate;
+  }
+
+  .vox-test {
+    display: flex;
+    align-items: center;
+    gap: var(--wk-space-2);
+  }
+
+  .vox-test__input {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  .vox-test__btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--wk-space-1-5);
+    height: var(--wk-control-h);
+    padding: 0 var(--wk-space-4);
+    border-radius: var(--wk-radius-button);
+    border: var(--hos-hairline) solid var(--wk-accent-line);
+    background: var(--wk-accent-grad);
+    font-size: var(--wk-fs-sm);
+    font-weight: 700;
+    color: var(--wk-on-accent);
+    cursor: pointer;
+    box-shadow: var(--wk-shadow-accent);
+    transition:
+      background var(--hos-dur-fast) ease,
+      box-shadow var(--hos-dur-fast) ease;
+  }
+
+  .vox-test__btn:hover:not(:disabled) {
+    background: var(--wk-accent-grad-hover);
+  }
+
+  .vox-test__btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .vox-test__btn:focus-visible {
+    outline: none;
+    box-shadow: var(--wk-focus-ring);
+  }
+
+  .vox-test__icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .voice-daily-test {
+    align-self: flex-start;
+  }
+
+  /* 流程带 */
+  .voice-tts-flow-band__shell {
+  }
+
+  @keyframes voxBreath {
+    from {
+      opacity: 0.25;
+      transform: scale(0.98);
+    }
+    to {
+      opacity: 0.7;
+      transform: scale(1.04);
+    }
+  }
+
+  @keyframes voxWave {
+    from {
+      transform: scaleY(0.45);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+
+  @container hos-canvas (max-width: 640px) {
+    .vox-status__side {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .vox-route {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vox-route__tag {
+      position: static;
+      align-self: flex-start;
+      /* 0.36 在 var(--wk-bg-deep) 上对比度约 3.0:1，11px 标签达不到 AA；提到第三档灰阶。 */
+      color: var(--set-text-tertiary);
+    }
+
+    .vox-status,
+    .vox-test {
+      flex-wrap: wrap;
+    }
+
+    .vox-test__btn {
+      width: 100%;
+    }
+  }
+}

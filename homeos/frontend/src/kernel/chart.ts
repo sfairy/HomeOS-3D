@@ -19,7 +19,7 @@ import {
 import { CanvasRenderer } from 'echarts/renderers'
 // `chart-tip__*` 类名由 formatter 产出；样式表必须随之加载，否则 tooltip 内部排版失效
 // （CSP `style-src 'self'` 不允许 formatter 里写行内样式，见该文件头注释）。
-import './chart-tooltip.css'
+import '@/styles/bundled/kernel/chart-tooltip.css'
 
 export * from './chart-primitives'
 

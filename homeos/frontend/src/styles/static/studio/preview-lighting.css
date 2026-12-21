@@ -1,0 +1,120 @@
+/*
+ ── 光影切换行 ───────────────────────────────────────────────────
+
+ 放在 `preview-heading-main` 里（标题右侧），而不是另起一段工具条：
+ 它影响的是「整个预览怎么打光」，与「看哪一层 / 哪个视角」不是同一类操作。
+ 分段开关与按钮都按文字内容自适应宽度，不再写死 148px / 88px 或等分拉伸。
+ */
+.preview-lighting-row {
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wk-space-1, 5px) var(--wk-space-1-5, 7px);
+}
+
+.preview-lighting-row[hidden] {
+  display: none;
+}
+
+.preview-lighting-switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: auto;
+  padding: var(--wk-space-0-5, 2px);
+  gap: var(--wk-space-0-5, 2px);
+  border: 1px solid var(--wk-line-strong, #495767);
+  border-radius: var(--wk-radius-button, 9px);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.preview-lighting-switch button[data-drawing-lighting] {
+  flex: 0 0 auto;
+  min-width: 0;
+  width: auto;
+  padding: var(--wk-space-1, 4px) var(--wk-space-1, 5px);
+  border: 0;
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: transparent;
+  color: var(--wk-ink, #c4d0dc);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  /* 关掉全局 `button { transition: ... color .14s }` 的继承。
+   *
+   * 这个开关的两态是「深字 + 浅底」↔「浅字 + 透明底」——互补反转。任何插值都会经过
+   * 低对比度的中间色；而切换光影紧接着就要 dispose 控制器 + 重编整套 shader
+   * （实测 350~600ms 主线程占用），过渡会被**冻在中间那一帧**，看起来就是字体颜色闪一下。
+   *
+   * 状态必须原子上屏：同一帧里既翻 `aria-pressed` 又落到终态颜色。按下即有反馈的
+   * 手感由 `lighting-row-install.ts` 的「先绘制、后重活」保证，不靠这段过渡。 */
+  transition: none;
+}
+
+.preview-lighting-switch button[data-drawing-lighting]:focus-visible {
+  outline: 2px solid var(--wk-accent-text, #ffca82);
+  outline-offset: -2px;
+}
+
+/* 「进阶设置 / 调整柔光范围」是橙色描边按钮：它在标题条里唯一一个「会开面板」的入口。
+   宽度随文字自适应（此前写死 88px，4 字与 5 字同样宽显得空）。 */
+.preview-heading .preview-lighting-options button {
+  width: auto;
+  flex: 0 0 auto;
+  padding: 0 var(--wk-space-2-5, 10px);
+  border-color: var(--wk-accent-line, #ffa73a57);
+  color: var(--wk-accent, #ffc071);
+  background: var(--wk-accent-faint, #ff9d2e12);
+}
+
+.preview-heading .preview-lighting-options button:hover {
+  border-color: var(--wk-accent-line, #ffa73a8f);
+  background: var(--wk-accent-soft, #ff9d2e1f);
+}
+
+/*
+ ── 视图操作提示 ─────────────────────────────────────────────────
+
+ 鼠标提示与触控提示互斥显示：在平板上提示「空格＋左键」等于没提示。
+ 用 `pointer` 媒体特性判定，而不是宽度 —— 窄窗口的桌面浏览器仍需键鼠提示。
+ */
+.plan-bottom-hud {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-2-5, 10px);
+  pointer-events: none;
+}
+
+.viewport-help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wk-space-1, 4px) var(--wk-space-2-5, 10px);
+  color: var(--muted);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.4;
+}
+
+.viewport-help .touch-view-hint {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .viewport-help .mouse-view-hint {
+    display: none;
+  }
+
+  .viewport-help .touch-view-hint {
+    display: inline;
+  }
+}
+
+.plan-coordinates {
+  color: var(--muted);
+  font-size: var(--wk-fs-micro, 11px);
+  font-variant-numeric: tabular-nums;
+}
+

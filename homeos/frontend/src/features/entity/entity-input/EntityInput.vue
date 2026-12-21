@@ -66,7 +66,7 @@ import { ref } from 'vue'
 import { X } from '@lucide/vue'
 import { useEntityInput } from '@/features/entity/entity-input'
 import InputDropdown from '@/features/entity/entity-input/InputDropdown.vue'
-import './index.css'
+import '@/styles/bundled/features/entity/entity-input/index.css'
 
 const props = defineProps({
   /** 绑定的 entity_id 字符串（v-model） */

@@ -292,5 +292,5 @@ const {
 </script>
 
 <style>
-@import './panels.css';
+@import '@/styles/bundled/features/device/panels.css';
 </style>

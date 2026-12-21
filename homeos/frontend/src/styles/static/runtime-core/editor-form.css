@@ -1,0 +1,290 @@
+.i3d-editor .i3d-editor-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  /* 右栏宽度跟着窗口走：固定 280px 在 1600px 弹窗里会把「两列一行」压成 122px 一格。 */
+  grid-template-columns: minmax(0, 1fr) var(--i3d-panel-width, 280px);
+}
+.i3d-editor .i3d-editor-view {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.i3d-editor .i3d-editor-aspect {
+  position: relative;
+  flex: none;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.i3d-editor-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.i3d-editor .i3d-editor-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  margin: 0;
+  padding: 28px;
+  color: var(--muted, #89949d);
+  font-size: 12px;
+  line-height: 1.7;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.i3d-editor aside {
+  /* 右栏只纵向滚动：用细窄的暗色滚动条替换系统默认样式（Windows / Linux 上默认条会吃掉 15px 并压住内容）。 */
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16)) transparent;
+  /* 左右 16px 与 header 的内边距对齐；底部留一档，最后一个按钮不会贴在弹窗边上。 */
+  padding: 16px 16px 28px;
+  border-left: 1px solid var(--line, #303840);
+}
+.i3d-editor aside::-webkit-scrollbar,
+.i3d-editor .i3d-extra-entity-list::-webkit-scrollbar,
+.i3d-add-dialog .i3d-nas-fields::-webkit-scrollbar,
+.i3d-add-dialog .i3d-add-dialog-body::-webkit-scrollbar {
+  width: 10px;
+}
+.i3d-editor aside::-webkit-scrollbar-track,
+.i3d-editor .i3d-extra-entity-list::-webkit-scrollbar-track,
+.i3d-add-dialog .i3d-nas-fields::-webkit-scrollbar-track,
+.i3d-add-dialog .i3d-add-dialog-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.i3d-editor aside::-webkit-scrollbar-thumb,
+.i3d-editor .i3d-extra-entity-list::-webkit-scrollbar-thumb,
+.i3d-add-dialog .i3d-nas-fields::-webkit-scrollbar-thumb,
+.i3d-add-dialog .i3d-add-dialog-body::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 99px;
+  background: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  background-clip: content-box;
+}
+.i3d-editor aside::-webkit-scrollbar-thumb:hover,
+.i3d-editor .i3d-extra-entity-list::-webkit-scrollbar-thumb:hover,
+.i3d-add-dialog .i3d-nas-fields::-webkit-scrollbar-thumb:hover,
+.i3d-add-dialog .i3d-add-dialog-body::-webkit-scrollbar-thumb:hover {
+  background: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  background-clip: content-box;
+}
+/* 面板里的次要滚动区（实体清单 / NAS 字段 / 新增弹窗）用同一套细滚动条。 */
+.i3d-editor .i3d-extra-entity-list,
+.i3d-add-dialog .i3d-nas-fields,
+.i3d-add-dialog .i3d-add-dialog-body {
+  scrollbar-width: thin;
+  scrollbar-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16)) transparent;
+}
+.i3d-editor aside > button {
+  width: 100%;
+}
+.i3d-editor label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 6px;
+  margin-bottom: 10px;
+  color: var(--muted, #89949d);
+  font-size: 11px;
+}
+/* range/checkbox 不走字段框样式，避免滑条被包进深色输入底。圆角 5px 与 app.css 的 `button`（5px）对齐：字段框和按钮同宽同高同圆角，面板里就不会出现「输入框比按钮更方」的观感。 */
+.i3d-editor input:not([type="checkbox"]):not([type="range"]):not([type="radio"]),
+.i3d-editor select {
+  width: 100%;
+  min-width: 0;
+  height: var(--i3d-control-height, 32px);
+  padding: 0 8px;
+  color: var(--text, #e8ecef);
+  background: var(--field, #171d22);
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 5px;
+  font: inherit;
+  font-size: 11px;
+}
+.i3d-editor .inspector-number-control input[type="number"] {
+  padding-right: 26px;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.i3d-editor input[type="number"]::-webkit-inner-spin-button,
+.i3d-editor input[type="number"]::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.i3d-editor .inspector-number-stepper {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.i3d-editor .inspector-number-stepper:first-child {
+  border-bottom: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+}
+/* 自绘下拉（`config-ui/select-controls.ts`）：原生 <select> 仍是值真源，这里只管外观。 */
+.i3d-editor .custom-select,
+.i3d-select {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+/* 被外壳接管的原生控件：仍是值真源与无障碍回退，但不参与点击 / 焦点 / 布局。 */
+.i3d-editor .native-select-control,
+.i3d-select .native-select-control {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.i3d-editor .custom-select-button,
+.i3d-select .custom-select-button {
+  position: relative;
+  width: 100%;
+  min-height: var(--i3d-control-height, 32px);
+  padding: 0 26px 0 8px;
+  overflow: hidden;
+  color: var(--text, #e8ecef);
+  background: var(--field, #171d22);
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 5px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.i3d-editor .custom-select-button::after,
+.i3d-select .custom-select-button::after {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 6px;
+  height: 6px;
+  margin-top: -5px;
+  border-right: 1.5px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-bottom: 1.5px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  transform: rotate(45deg);
+  content: "";
+}
+.i3d-editor .custom-select-button:hover:not(:disabled),
+.i3d-select .custom-select-button:hover:not(:disabled) {
+  border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  background: var(--wk-surface-2, #17212b);
+}
+.i3d-editor .custom-select-button[aria-expanded="true"],
+.i3d-select .custom-select-button[aria-expanded="true"] {
+  border-color: var(--hos-color-accent);
+  box-shadow: 0 0 0 2px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+}
+.i3d-editor .custom-select-button[aria-expanded="true"]::after,
+.i3d-select .custom-select-button[aria-expanded="true"]::after {
+  margin-top: -1px;
+  transform: rotate(225deg);
+}
+.i3d-editor .custom-select-button:disabled,
+.i3d-select .custom-select-button:disabled {
+  color: var(--wk-muted-dim, #6f7d88);
+  cursor: default;
+}
+.i3d-editor .custom-select-button:disabled::after,
+.i3d-select .custom-select-button:disabled::after {
+  border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+}
+.i3d-editor .custom-select-value,
+.i3d-select .custom-select-value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 浮层：位置由 select-controls 按触发按钮的 rect 算（fixed → 不受 aside 滚动裁剪）。 */
+.i3d-editor .custom-select-menu,
+.i3d-select .custom-select-menu {
+  position: fixed;
+  z-index: 30;
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  overflow: auto;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 6px;
+  background: var(--wk-surface-3, #1b2631);
+  box-shadow: 0 18px 42px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+}
+.i3d-editor .custom-select-search,
+.i3d-select .custom-select-search {
+  width: 100%;
+  height: 28px;
+  margin: 0 0 4px;
+  padding: 0 8px;
+  border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  font-size: 11px;
+}
+.i3d-editor .custom-select-option,
+.i3d-select .custom-select-option {
+  min-height: 29px;
+  padding: 5px 8px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: var(--wk-ink, #f5f7f9);
+  background: transparent;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 400;
+}
+/* 筛选后隐藏的行：grid 布局下 `hidden` 属性不够硬，用 !important 兜住。 */
+.i3d-editor .custom-select-menu[hidden],
+.i3d-select .custom-select-menu[hidden],
+.i3d-editor .custom-select-option[hidden],
+.i3d-select .custom-select-option[hidden] {
+  display: none !important;
+}
+.i3d-editor .custom-select-option.active,
+.i3d-select .custom-select-option.active {
+  color: var(--wk-ink, #f5f7f9);
+  border-color: var(--hos-color-accent);
+  background: var(--wk-surface-3, #1b2631);
+  box-shadow: inset 0 0 0 1px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+  font-weight: 620;
+}
+.i3d-editor .custom-select-option:hover:not(:disabled):not(.active),
+.i3d-select .custom-select-option:hover:not(:disabled):not(.active) {
+  color: var(--wk-ink, #f5f7f9);
+  border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  background: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+  box-shadow: none;
+}
+.i3d-editor .custom-select-option:disabled,
+.i3d-select .custom-select-option:disabled {
+  color: var(--wk-muted-dim, #6f7d88);
+  cursor: default;
+}
+.i3d-editor input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--hos-color-accent);
+}

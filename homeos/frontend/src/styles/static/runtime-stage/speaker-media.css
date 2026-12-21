@@ -1,0 +1,313 @@
+.interaction3d-stage .i3d-speaker-media-dialog {
+  outline: none;
+  --i3d-media-visible-width: calc(
+    var(--i3d-media-canvas-width, var(--hos-screen-w, 100vw)) *
+    var(--i3d-media-scale-x, 1)
+  );
+  --i3d-media-visible-height: calc(
+    var(--i3d-media-canvas-height, var(--hos-screen-h, 100vh)) *
+    var(--i3d-media-scale-y, 1)
+  );
+  --i3d-media-dialog-width: min(
+    calc(var(--i3d-media-visible-width) * 0.75),
+    calc(var(--i3d-media-visible-height) * 0.84 * 9 / 7)
+  );
+  position: fixed;
+  inset: 50% auto auto 50%;
+  margin: 0;
+  width: var(--i3d-media-dialog-width);
+  height: calc(var(--i3d-media-dialog-width) * 7 / 9);
+  max-width: none;
+  max-height: none;
+  transform: translate(-50%, -50%);
+  transform-origin: center;
+  padding: 0.714em;
+  box-sizing: border-box;
+  border: 1px solid rgba(160, 170, 178, 0.3);
+  border-radius: 0.643em;
+  color: var(--wk-ink-body, #d9e0e5);
+  /* 媒体库弹窗同样沿用面板的暖灰玻璃材质，不再用冷黑实底。 */
+  background: linear-gradient(145deg, rgba(41, 43, 48, 0.96), rgba(25, 31, 39, 0.98));
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  font:
+    calc(var(--i3d-media-dialog-width) * 28 / 1080) / 1.5 "PingFang SC",
+    sans-serif;
+  box-shadow: 0 20px 60px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+  overflow: hidden;
+}
+.interaction3d-stage .i3d-speaker-media-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.429em;
+}
+.i3d-speaker-media-dialog::backdrop {
+  background: var(--wk-scrim-soft, rgba(4, 6, 9, 0.56));
+}
+.i3d-speaker-media-heading {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.429em;
+  min-width: 0;
+}
+.i3d-speaker-media-heading h3 {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  font-size: 1.143em;
+  overflow-wrap: anywhere;
+}
+.i3d-speaker-media-toolbar {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.286em;
+}
+.i3d-speaker-media-dialog .i3d-speaker-media-list {
+  flex: 1 1 0;
+  max-height: none;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.i3d-speaker-media-dialog button {
+  padding: 0.321em 0.714em;
+  min-height: 2.143em;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 9px;
+  color: inherit;
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  font: inherit;
+  flex-shrink: 0;
+}
+.i3d-speaker-media-dialog .i3d-speaker-media-row {
+  font-size: inherit;
+  padding: 0.286em 0;
+  margin: 0;
+  border-bottom: 1px solid var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+}
+.i3d-speaker-media-dialog .i3d-tv-error {
+  flex-shrink: 0;
+  margin: 0;
+}
+.interaction3d-stage[data-scene-style="warm-wood"] .i3d-speaker-media-dialog,
+.interaction3d-stage[data-scene-style="natural-wood"] .i3d-speaker-media-dialog {
+  color: #554632;
+  border-color: #bca98c;
+  background: #f6f0e5;
+}
+.interaction3d-stage[data-scene-style="warm-wood"] .i3d-speaker-media-dialog button,
+.interaction3d-stage[data-scene-style="natural-wood"] .i3d-speaker-media-dialog button {
+  color: #554632;
+  border-color: #bca98c;
+  background: #e6d5b8;
+}
+.i3d-speaker-panel button[aria-busy="true"] {
+  cursor: progress;
+}
+.interaction3d-stage input.i3d-control-range {
+  grid-column: auto;
+  grid-row: auto;
+  flex: none;
+  margin: 14px 0;
+  touch-action: pan-y;
+}
+.interaction3d-stage :is(.i3d-climate-panel, .i3d-speaker-panel) input.i3d-control-range:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.interaction3d-stage .i3d-volume-controls > .i3d-volume-slider {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 0;
+  min-height: 32px;
+}
+.interaction3d-stage .i3d-volume-controls input.i3d-control-range {
+  margin: 0;
+}
+.interaction3d-stage .i3d-marker.is-car-status {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 14px;
+}
+.interaction3d-stage .i3d-marker.is-car-status:before {
+  display: none;
+}
+.interaction3d-stage .i3d-marker.is-car-status.is-offline:not(.is-idle-hidden):not(.is-hidden-clickable) {
+  opacity: 1;
+}
+.interaction3d-stage .i3d-car-card {
+  /* 宽度与字号由脚本写进 CSS 变量，卡片内部统一读同一个值。 */
+  width: var(--card-width, 180px);
+  font-size: var(--card-font-size, 1em);
+  /* 字号解封后卡片至少要有「图标 + 读数」那么宽（随 em 放大）。 */
+  min-width: calc(24px + 2.333em);
+  gap: 7px;
+  border: 0;
+}
+.interaction3d-stage .i3d-car-card:before {
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+}
+.interaction3d-stage[data-scene-style="warm-wood"] .i3d-car-card:before,
+.interaction3d-stage[data-scene-style="natural-wood"] .i3d-car-card:before {
+  border-color: #b7a489;
+}
+.interaction3d-stage .i3d-car-name {
+  /* 长名称换行显示，不再用省略号截断。 */
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: 1em;
+}
+.interaction3d-stage .i3d-car-reading {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 2.333em;
+  font-weight: 650;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.interaction3d-stage .i3d-car-status {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: 0.917em;
+  opacity: 0.8;
+}
+.interaction3d-stage .i3d-car-track {
+  display: block;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--wk-cell-soft);
+  overflow: hidden;
+}
+.interaction3d-stage .i3d-car-track i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  border-radius: inherit;
+  transition: width 0.5s ease;
+}
+.interaction3d-stage .i3d-car-card.is-charging .i3d-car-track i {
+  animation: i3d-car-charge 1.8s ease-in-out infinite;
+}
+@keyframes i3d-car-charge {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .interaction3d-stage .i3d-car-card.is-charging .i3d-car-track i {
+    animation: none;
+  }
+}
+.interaction3d-stage .i3d-marker.is-car-status:after {
+  border-radius: 14px;
+}
+.interaction3d-stage .i3d-marker.is-car-status {
+  cursor: default;
+}
+.interaction3d-stage .i3d-marker.is-car-status.is-selected {
+  cursor: move;
+}
+.interaction3d-stage .i3d-vacuum-status {
+  --label-surface: #1b222aee;
+  --label-border: #78848d75;
+  --label-shadow: 0 4px 12px #0004;
+}
+.interaction3d-stage .i3d-security-label:is(.is-lock-status, .is-camera-status) {
+  --label-surface: #1b2029dc;
+  --label-border: #aa967455;
+  --label-shadow: none;
+}
+.interaction3d-stage .is-on .i3d-vacuum-status {
+  --label-border: #6da88b99;
+}
+.interaction3d-stage[data-scene-style="warm-wood"]
+  :is(.i3d-vacuum-status, .i3d-security-label.is-lock-status, .i3d-security-label.is-camera-status) {
+  --label-surface: #f8f4eaf0;
+  --label-border: #a9977770;
+  --label-shadow: 0 3px 10px #59493326;
+}
+.interaction3d-stage[data-scene-style="warm-wood"] .is-on .i3d-vacuum-status,
+.interaction3d-stage[data-scene-style="natural-wood"] .is-on .i3d-vacuum-status {
+  --label-border: #829c74aa;
+}
+.interaction3d-stage[data-scene-style="warm-wood"] .is-on .i3d-vacuum-status,
+.interaction3d-stage :is(.i3d-vacuum-status, .i3d-security-label.is-lock-status, .i3d-security-label.is-camera-status),
+.interaction3d-stage[data-scene-style="natural-wood"] .is-on .i3d-vacuum-status {
+  isolation: isolate;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.interaction3d-stage
+  :is(.i3d-vacuum-status, .i3d-security-label.is-lock-status, .i3d-security-label.is-camera-status):before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border: 1px solid var(--label-border);
+  border-radius: inherit;
+  background: var(--label-surface);
+  box-shadow: var(--label-shadow);
+  opacity: var(--label-background-opacity, 1);
+  pointer-events: none;
+}
+.interaction3d-stage .i3d-vacuum-status:after {
+  opacity: var(--label-background-opacity, 1);
+  z-index: -1;
+}
+.interaction3d-stage .is-overview-quip .i3d-vacuum-status:before,
+.interaction3d-stage .is-overview-quip .i3d-vacuum-status:after {
+  display: none;
+}
+.interaction3d-stage :is(.i3d-light-panel header strong, .i3d-light-panel .i3d-popup-heading h3) {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 26px;
+  letter-spacing: 0.025em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.interaction3d-stage
+  :is(.i3d-light-heading-text .i3d-device-status, .i3d-popup-heading-text > p, .i3d-popup-heading-text .i3d-tv-status) {
+  margin: 2px 0 0;
+  font-size: var(--hos-fs-1, 11px);
+  font-weight: 400;
+  line-height: 14px;
+}
+/* 标题行按 52px 垂直居中：没有状态行时文字块变矮、标题会下沉，按「标题 + 状态行」保留高度。 */
+.interaction3d-stage .i3d-popup-heading-text {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+}
+.interaction3d-stage .i3d-television-panel .i3d-nas-heading {
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+.interaction3d-stage .i3d-television-panel .i3d-popup-heading-text .i3d-tv-status {
+  display: block;
+  max-width: 100%;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.interaction3d-stage .i3d-popup-power-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.interaction3d-stage .i3d-popup-power-actions:not(:has(button:not([hidden]))) {
+  display: none;
+}

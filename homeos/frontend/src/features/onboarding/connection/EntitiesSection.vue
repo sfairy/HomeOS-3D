@@ -162,4 +162,4 @@ function handleBanner(banner) {
 }
 </script>
 
-<style scoped src="./entities-section.css"></style>
+<style scoped src="@/styles/bundled/features/onboarding/connection/entities-section.css"></style>

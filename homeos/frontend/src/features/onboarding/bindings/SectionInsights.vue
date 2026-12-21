@@ -88,4 +88,4 @@ const gapsDescription = computed(() =>
 )
 </script>
 
-<style scoped src="./section-insights.css"></style>
+<style scoped src="@/styles/bundled/features/onboarding/bindings/section-insights.css"></style>

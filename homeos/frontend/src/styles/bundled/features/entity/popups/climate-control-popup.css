@@ -1,0 +1,245 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@import "@/styles/bundled/features/entity/popups/popup-entities.css";
+@layer features {
+  .preset-btn {
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: var(--premium-fs-micro);
+    font-weight: 600;
+    background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+    border: var(--hos-hairline) solid var(--premium-border);
+    color: var(--hos-text-secondary);
+    transition:
+      transform 0.2s,
+      opacity 0.2s,
+      background-color 0.2s,
+      border-color 0.2s,
+      box-shadow 0.2s,
+      color 0.2s,
+      filter 0.2s;
+  }
+
+  .preset-btn:hover {
+    background: var(--premium-glass-bg-hover);
+    color: var(--wk-ink, #f5f7f9);
+  }
+  .preset-btn--active {
+    background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+    border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+    color: var(--wk-accent-text, #ffc071);
+  }
+
+  .climate-current-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: var(--hos-radius-pill);
+    background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+    border: var(--hos-hairline) solid var(--premium-border);
+  }
+
+  .climate-current-bar-label {
+    font-size: var(--premium-fs-micro);
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--hos-text-secondary);
+  }
+
+  .climate-current-bar-val {
+    font-size: var(--premium-fs-body-sm);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tone-muted {
+    color: var(--hos-text-secondary);
+  }
+  .tone-hot {
+    color: var(--wk-danger-text, #ff9aa0);
+  }
+  .tone-warm {
+    color: var(--wk-accent, #ff9d2e);
+  }
+  .tone-comfy {
+    color: var(--wk-accent, #ff9d2e);
+  }
+  .tone-cool {
+    color: var(--wk-success, #5fd69a);
+  }
+  .tone-cold {
+    color: var(--wk-info-text, #8ce8eb);
+  }
+
+  /* Tailwind 颜色类替换：scoped 引用 CSS 变量 */
+
+  /* 标签文字（slate-500） */
+  .ccp-lbl {
+    color: var(--set-text-tertiary);
+  }
+
+  /* 状态点 */
+  .ccp-state-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: var(--hos-radius-pill);
+  }
+  .ccp-state-dot--cool {
+    background: var(--wk-vis-climate-cool, #73c8ff);
+    box-shadow: 0 0 6px color-mix(in srgb, var(--wk-vis-climate-cool, #73c8ff) 60%, transparent);
+  }
+  .ccp-state-dot--heat {
+    background: var(--wk-vis-climate-heat, #ff8a65);
+    box-shadow: 0 0 6px color-mix(in srgb, var(--wk-vis-climate-heat, #ff8a65) 60%, transparent);
+  }
+
+  /* 状态文字颜色 */
+  .ccp-state-cool {
+    color: var(--wk-vis-climate-cool, #73c8ff);
+  }
+  .ccp-state-heat {
+    color: var(--wk-vis-climate-heat, #ff8a65);
+  }
+  .ccp-state-off {
+    color: var(--set-text-tertiary);
+  }
+  .ccp-state-default {
+    color: var(--set-success, var(--wk-success-text, #8cebc0));
+  }
+
+  /* 关闭按钮 */
+  .ccp-off-btn--active {
+    background: var(--wk-info-soft-strong, rgba(67, 210, 230, 0.2));
+    color: var(--set-text-secondary, rgba(255, 255, 255, 0.6));
+    border-color: var(--wk-info-line, rgba(67, 210, 230, 0.32));
+  }
+  .ccp-off-btn--idle {
+    background: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+    color: var(--set-text-tertiary);
+    border-color: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+  }
+  .ccp-off-btn--idle:hover {
+    background: var(--wk-line, rgba(255, 255, 255, 0.09));
+    color: var(--set-text-secondary, rgba(255, 255, 255, 0.6));
+  }
+
+  /* 风扇按钮 */
+  .ccp-fan-btn--on {
+    background: var(--wk-vis-air-soft, rgba(118, 207, 161, 0.13));
+    color: var(--wk-info, #43d2e6);
+    /* 原本这里还有一条 `box-shadow: 0 0 20px rgba(6,182,212,.2)`，紧跟其后被下面这条1px 描边整条覆盖（同属性后声明生效），光晕从未渲染。要保持现有外观就只能删掉它，不能把两段合并 —— 合并会真的加上一圈光晕，属视觉改动。 */
+    box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.4);
+  }
+  .ccp-fan-btn--off {
+    background: var(--wk-vis-air-soft, rgba(118, 207, 161, 0.13));
+    color: var(--set-text-tertiary);
+  }
+  .ccp-fan-btn--off:hover {
+    background: var(--wk-vis-air-soft, rgba(118, 207, 161, 0.13));
+    color: var(--set-text-secondary, rgba(255, 255, 255, 0.6));
+  }
+
+  /* 信息文字（cyan-400） */
+  .ccp-info-text {
+    color: var(--wk-info, #43d2e6);
+  }
+
+  /* 预设文字（purple-400） */
+  .ccp-preset-text {
+    color: var(--wk-accent, #ff9d2e);
+  }
+
+  /* HVAC 模式行：单行等比排布，避免 4 枚卡片换行 */
+  .ccp-hvac-modes {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .ccp-hvac-modes .mode-card {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    max-width: 68px;
+    height: auto;
+    aspect-ratio: 1;
+    padding: 8px 4px;
+  }
+
+  /* HVAC 模式图标默认色 */
+  .ccp-ic-default {
+    color: var(--set-text-tertiary);
+  }
+
+  /* 模式图标激活色 */
+  .ccp-ic-auto {
+    color: var(--wk-accent, #ff9d2e);
+  }
+  .ccp-ic-cool {
+    color: var(--wk-vis-climate-cool, #73c8ff);
+  }
+  .ccp-ic-dry {
+    color: var(--set-warn, var(--wk-warning-text, #ffd07a));
+  }
+  .ccp-ic-fan {
+    color: var(--wk-info, #43d2e6);
+  }
+  .ccp-ic-heat {
+    color: var(--wk-vis-climate-heat, #ff8a65);
+  }
+  .ccp-ic-off {
+    color: var(--set-text-secondary, var(--wk-muted, #8794a1));
+  }
+
+  /* 模式卡片激活态 */
+  .ccp-mode {
+    border-width: 1px;
+    border-style: solid;
+  }
+  .ccp-mode--auto {
+    background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+    color: var(--wk-accent, #ff9d2e);
+    border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+    box-shadow: 0 0 16px var(--wk-bg-glow, rgba(66, 93, 118, 0.16));
+  }
+  .ccp-mode--cool {
+    background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+    color: var(--wk-vis-climate-cool, #73c8ff);
+    border-color: var(--wk-info-line, rgba(67, 210, 230, 0.32));
+    box-shadow: 0 0 16px var(--wk-bg-glow, rgba(66, 93, 118, 0.16));
+  }
+  .ccp-mode--dry {
+    background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+    color: var(--set-warn, var(--wk-warning-text, #ffd07a));
+    border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+    box-shadow: 0 0 16px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+  }
+  .ccp-mode--fan {
+    background: var(--wk-info-soft, rgba(67, 210, 230, 0.12));
+    color: var(--wk-info, #43d2e6);
+    border-color: var(--wk-info-line, rgba(67, 210, 230, 0.32));
+    box-shadow: 0 0 16px var(--wk-info-soft, rgba(67, 210, 230, 0.12));
+  }
+  .ccp-mode--heat {
+    background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+    color: var(--wk-vis-climate-heat, #ff8a65);
+    border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+    box-shadow: 0 0 16px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+  }
+  .ccp-mode--off {
+    background: var(--wk-info-soft, rgba(67, 210, 230, 0.12));
+    color: var(--set-text-secondary, rgba(255, 255, 255, 0.6));
+    border-color: var(--wk-info-line, rgba(67, 210, 230, 0.32));
+  }
+  .ccp-mode--default {
+    background: var(--wk-info-soft, rgba(67, 210, 230, 0.12));
+    color: var(--set-text-secondary, rgba(255, 255, 255, 0.6));
+    border-color: var(--wk-info-line, rgba(67, 210, 230, 0.32));
+  }
+}

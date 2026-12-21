@@ -265,4 +265,4 @@ function getBatteryIcon(level: number) {
 useEscLayer(menuVisible, () => closeMenu())
 </script>
 
-<style scoped src="./row.css"></style>
+<style scoped src="@/styles/bundled/features/device/row.css"></style>

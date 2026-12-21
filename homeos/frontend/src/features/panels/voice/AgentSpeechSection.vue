@@ -282,4 +282,4 @@ function setEngine(next) {
 }
 </script>
 
-<style scoped src="./agent-speech-section.css"></style>
+<style scoped src="@/styles/bundled/features/panels/voice/agent-speech-section.css"></style>

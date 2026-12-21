@@ -1,0 +1,385 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  .afh-root {
+    /* 空白穿透到 3D 舞台；仅 .afh-widget 拦截命中。z-index 低于楼层条(45+)/壳模态 */
+    pointer-events: none;
+    z-index: var(--z-floating-hub);
+    position: absolute;
+    /* 必须铺满内容区：底边 inset 会缩短百分比坐标系，底边锚点面板（yPct≈100）会提前顶死，表现为「明明下面还有空位却拖不下去」。楼层条用更高 z-index 叠在上面即可。 */
+    inset: 0;
+    overflow: visible;
+    /* 面板高度相对内容区（本层）封顶，不跟窗口 100vh（LAY-11） */
+    --afh-panel-max-h: min(70%, 480px);
+  }
+
+  .afh-widget {
+    --afh-accent: var(--wk-info, #43d2e6);
+    pointer-events: auto;
+    transition:
+      transform 0.3s var(--ease-bounce),
+      box-shadow 0.3s ease;
+    position: absolute;
+  }
+
+  .afh-widget--panel {
+    z-index: 2;
+    overflow: hidden;
+    height: auto;
+    max-height: var(--afh-panel-max-h);
+  }
+
+  .afh-widget--panel.afh-theme-glass,
+  .afh-widget--panel.afh-theme-neon-blue,
+  .afh-widget--panel.afh-theme-neon-amber,
+  .afh-widget--panel.afh-theme-neon-cyan,
+  .afh-widget--panel.afh-theme-neon-purple,
+  .afh-widget--panel.afh-theme-emerald,
+  .afh-widget--panel.afh-theme-rose-glow,
+  .afh-widget--panel.afh-theme-cyber-red,
+  .afh-widget--panel.afh-theme-sunset {
+    overflow: hidden;
+    max-height: var(--afh-panel-max-h);
+  }
+
+  .afh-widget:hover {
+    z-index: var(--z-afh-hover);
+    filter: drop-shadow(0 8px 24px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)));
+  }
+
+  .afh-widget.is-edit-mode {
+    cursor: grab;
+    touch-action: none;
+    border: 1px dashed color-mix(in srgb, var(--premium-accent-blue, #0a84ff) 45%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--premium-accent-blue, #0a84ff) 12%, transparent);
+    transition: none;
+  }
+
+  .afh-widget.is-dragging {
+    cursor: grabbing;
+    z-index: var(--z-afh-drag);
+    border-color: var(--wk-info-line, rgba(67, 210, 230, 0.32));
+    box-shadow: 0 0 20px var(--wk-bg-glow, rgba(66, 93, 118, 0.16));
+  }
+
+  .afh-edit-overlay {
+    pointer-events: auto;
+    z-index: 10;
+    background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+    justify-content: center;
+    align-items: center;
+    display: flex;
+    position: absolute;
+    inset: 0;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .afh-widget.is-dragging .afh-edit-overlay {
+    cursor: grabbing;
+  }
+
+  .afh-drag-handle {
+    pointer-events: none;
+    color: var(--wk-ink, #f5f7f9);
+    background: var(--wk-info, #43d2e6);
+    border-radius: 50%;
+    justify-content: center;
+    align-items: center;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    box-shadow: 0 4px 12px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+  }
+
+  .afh-content {
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 12px 16px;
+    display: flex;
+  }
+
+  .afh-content--panel {
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    height: auto;
+    min-width: 0;
+    max-width: min(360px, calc(var(--hos-screen-w, 100vw) * 0.92));
+    max-height: var(--afh-panel-max-h);
+    min-height: 0;
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  .afh-content--hub-panel {
+    height: auto;
+    max-height: var(--afh-panel-max-h);
+    overflow: hidden;
+  }
+
+  .afh-content--hub-panel > .widget-hub-root:not(.sp-card),
+  .afh-content--hub-panel > .energy-card {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    max-height: var(--afh-panel-max-h);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .afh-content--hub-panel > .widget-hub-root:not(.sp-card) .widget-hub-panel,
+  .afh-content--hub-panel > .energy-card .energy-body,
+  .afh-content--hub-panel > .energy-card .widget-hub-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  /* 滚动/Grid 规则：security sp-card 自包含，其它 Hub 走通用 flex 滚动 */
+
+  .afh-content--hub-panel .widget-hub-head {
+    flex-shrink: 0;
+    position: relative;
+    z-index: 3;
+    /* 面板本体已是半透明玻璃，标题栏不再叠一层近黑 scrim（否则双层叠加发黑） */
+    background: linear-gradient(180deg, var(--wk-line-faint, rgba(255, 255, 255, 0.04)) 0%, transparent 100%);
+  }
+
+  /* 非 Hub 面板（若有）仍允许外层滚动。 */
+  .afh-content--panel:not(.afh-content--hub-panel):not(:has(> .widget-hub-root)) {
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .afh-content--clickable {
+    cursor: pointer;
+  }
+  .afh-content--clickable:hover {
+    background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  }
+
+  /* 可点击实体部件现在是真的 <button>（键盘可达），这里复位原生按钮外观，保持与改造前的 div 完全一致的视觉（继承字号/颜色、无边框/底色、左对齐）。.afh-content 已有 display/width/height/padding，按钮沿用同一套盒模型。 */
+  .afh-content--btn {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .afh-content--btn:focus-visible {
+    outline: 2px solid rgba(var(--accent-rgb, 56, 189, 248, 0.75));
+    outline-offset: -2px;
+  }
+
+  .afh-theme-glass {
+    overflow: hidden;
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(150%);
+    /* 与侧栏/弹窗同一套半透明玻璃底：scrim-soft + 中性高光渐变，不再用 0.82 近黑 scrim */
+    background:
+      linear-gradient(
+        180deg,
+        var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 0%,
+        var(--wk-line-faint, rgba(255, 255, 255, 0.04)) 100%
+      ),
+      var(--wk-scrim-soft, rgba(4, 6, 9, 0.56));
+    border: var(--hos-hairline) solid var(--premium-border);
+    border-radius: var(--hos-radius-panel);
+    box-shadow: var(--premium-shadow);
+  }
+
+  .afh-theme-neon-blue,
+  .afh-theme-neon-amber,
+  .afh-theme-neon-cyan,
+  .afh-theme-neon-purple,
+  .afh-theme-emerald,
+  .afh-theme-rose-glow,
+  .afh-theme-cyber-red,
+  .afh-theme-sunset,
+  .afh-widget--tinted,
+  .afh-widget--custom-color {
+    overflow: hidden;
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(150%);
+    background:
+      linear-gradient(
+        180deg,
+        var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 0%,
+        var(--wk-line-faint, rgba(255, 255, 255, 0.04)) 100%
+      ),
+      var(--wk-scrim-soft, rgba(4, 6, 9, 0.56));
+    border: var(--hos-hairline) solid var(--wk-line, rgba(255, 255, 255, 0.09));
+    border-radius: var(--hos-radius-panel);
+    box-shadow: var(--premium-shadow);
+  }
+
+  .afh-theme-neon-blue {
+    --afh-accent: var(--wk-info, #43d2e6);
+  }
+  .afh-theme-neon-amber {
+    --afh-accent: var(--wk-accent, #ff9d2e);
+  }
+  .afh-theme-neon-cyan {
+    --afh-accent: var(--wk-info, #43d2e6);
+  }
+  .afh-theme-neon-purple {
+    --afh-accent: var(--wk-accent, #ff9d2e);
+  }
+  .afh-theme-emerald {
+    --afh-accent: var(--wk-success, #5fd69a);
+  }
+  .afh-theme-rose-glow {
+    --afh-accent: var(--wk-danger, #ff6b72);
+  }
+  .afh-theme-cyber-red {
+    --afh-accent: var(--wk-danger, #ff6b72);
+  }
+  .afh-theme-sunset {
+    --afh-accent: var(--wk-accent, #ff9d2e);
+  }
+
+  .afh-widget--tinted::before,
+  .afh-widget--custom-color::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 16%;
+    bottom: 16%;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--afh-custom-accent, var(--afh-accent));
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .afh-widget--tinted .afh-icon-box,
+  .afh-widget--custom-color .afh-icon-box,
+  .afh-theme-neon-blue .afh-icon-box,
+  .afh-theme-neon-amber .afh-icon-box,
+  .afh-theme-neon-cyan .afh-icon-box,
+  .afh-theme-neon-purple .afh-icon-box,
+  .afh-theme-emerald .afh-icon-box,
+  .afh-theme-rose-glow .afh-icon-box,
+  .afh-theme-cyber-red .afh-icon-box,
+  .afh-theme-sunset .afh-icon-box {
+    background: color-mix(in srgb, var(--afh-custom-accent, var(--afh-accent)) 14%, transparent);
+    border-color: color-mix(in srgb, var(--afh-custom-accent, var(--afh-accent)) 30%, transparent);
+  }
+
+  .afh-widget--custom-color .afh-label {
+    color: var(--afh-custom-label);
+  }
+
+  .afh-widget--tinted .afh-value,
+  .afh-theme-neon-blue .afh-value,
+  .afh-theme-neon-amber .afh-value,
+  .afh-theme-neon-cyan .afh-value,
+  .afh-theme-neon-purple .afh-value,
+  .afh-theme-emerald .afh-value,
+  .afh-theme-rose-glow .afh-value,
+  .afh-theme-cyber-red .afh-value,
+  .afh-theme-sunset .afh-value {
+    color: color-mix(in srgb, var(--afh-accent) 72%, var(--wk-ink, #f5f7f9));
+  }
+
+  .afh-widget--custom-color .afh-value {
+    color: var(--afh-custom-value);
+  }
+
+  .afh-widget--tinted .afh-unit,
+  .afh-theme-neon-blue .afh-unit,
+  .afh-theme-neon-amber .afh-unit,
+  .afh-theme-neon-cyan .afh-unit,
+  .afh-theme-neon-purple .afh-unit,
+  .afh-theme-emerald .afh-unit,
+  .afh-theme-rose-glow .afh-unit,
+  .afh-theme-cyber-red .afh-unit,
+  .afh-theme-sunset .afh-unit {
+    color: color-mix(in srgb, var(--afh-accent) 48%, var(--wk-ink-body, #d9e0e5));
+  }
+
+  .afh-widget--custom-color .afh-unit {
+    color: color-mix(in srgb, var(--afh-custom-value) 55%, var(--wk-ink-body, #d9e0e5));
+  }
+
+  .afh-label {
+    color: var(--wk-ink-body, #d9e0e5);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+    font-size: var(--premium-fs-micro);
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .afh-value {
+    color: var(--wk-ink, #f5f7f9);
+    font-variant-numeric: tabular-nums;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .afh-value--good {
+    color: var(--wk-success, #5fd69a);
+  }
+  .afh-value--moderate {
+    color: var(--wk-accent, #ff9d2e);
+  }
+  .afh-value--bad {
+    color: var(--wk-danger, #ff6b72);
+  }
+
+  .afh-widget--tinted .afh-value--good,
+  .afh-widget--custom-color .afh-value--good {
+    color: var(--wk-success, #5fd69a);
+  }
+  .afh-widget--tinted .afh-value--moderate,
+  .afh-widget--custom-color .afh-value--moderate {
+    color: var(--wk-accent, #ff9d2e);
+  }
+  .afh-widget--tinted .afh-value--bad,
+  .afh-widget--custom-color .afh-value--bad {
+    color: var(--wk-danger, #ff6b72);
+  }
+
+  .afh-unit {
+    color: var(--wk-ink-body, #d9e0e5);
+    font-size: var(--premium-fs-micro);
+  }
+
+  .afh-icon-box {
+    background: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+    border: 1px solid var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+    border-radius: var(--hos-radius-card);
+    justify-content: center;
+    align-items: center;
+    width: 36px;
+    height: 36px;
+    display: flex;
+  }
+  .afh-emoji {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  @keyframes afh-in {
+    0% {
+      opacity: 0;
+      filter: brightness(0.9);
+    }
+    to {
+      opacity: 1;
+      filter: brightness(1);
+    }
+  }
+
+  .animate-afh-in {
+    animation: 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards afh-in;
+  }
+}

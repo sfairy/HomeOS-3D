@@ -265,5 +265,5 @@ watch([() => props.stats, () => props.hours, () => props.entityFilter, () => pro
 })
 </script>
 
-<style src="@/kernel/ui/list-page/analytics.css"></style>
-<style scoped src="./view-analytics.css"></style>
+<style src="@/styles/bundled/kernel/ui/list-page/analytics.css"></style>
+<style scoped src="@/styles/bundled/features/events/view-analytics.css"></style>

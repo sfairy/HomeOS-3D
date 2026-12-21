@@ -5,7 +5,7 @@ import { useHomeModeSwitcher } from '@/features/home-mode/use-mode-switcher'
 import PresenceBadge from '@/features/home-mode/PresenceBadge.vue'
 import SwitcherTrigger from '@/features/home-mode/SwitcherTrigger.vue'
 import SwitcherMenu from '@/features/home-mode/SwitcherMenu.vue'
-import './switcher.css'
+import '@/styles/bundled/features/home-mode/switcher.css'
 
 // 模式切换核心状态与方法，由组合式函数统一管理
 const {

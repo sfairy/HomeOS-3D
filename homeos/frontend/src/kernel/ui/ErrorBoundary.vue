@@ -124,4 +124,4 @@ function reset() {
 defineExpose({ reset, hasError })
 </script>
 
-<style scoped src="./ui.css"></style>
+<style scoped src="@/styles/bundled/kernel/ui/ui.css"></style>

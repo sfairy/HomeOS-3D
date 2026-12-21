@@ -104,5 +104,5 @@ const { bindSourceChart, bindLevelChart, bindRankChart, bindTimeChart, bindReadC
   })
 </script>
 
-<style src="@/kernel/ui/list-page/analytics.css"></style>
-<style scoped src="./notifications.css"></style>
+<style src="@/styles/bundled/kernel/ui/list-page/analytics.css"></style>
+<style scoped src="@/styles/bundled/features/notifications/notifications.css"></style>

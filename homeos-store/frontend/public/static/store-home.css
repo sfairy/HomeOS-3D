@@ -1,3 +1,5 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
 /* 商店首页
    ─────────────────────────────────────────────────────────────
    加载顺序：theme.css → scene/*.css → store-shell.css → store.css → store-home.css。
@@ -1743,4 +1745,5 @@ a.hm-wall__tile:hover {
     animation: none !important;
     transition: none !important;
   }
+}
 }

@@ -145,4 +145,4 @@ function getSolarTerm(date) {
 }
 </script>
 
-<style scoped src="./clock-widget.css"></style>
+<style scoped src="@/styles/bundled/features/notifications/widgets/clock-widget.css"></style>

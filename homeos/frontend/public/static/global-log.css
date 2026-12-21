@@ -1,13 +1,15 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer components {
 .global-log-open i{background:var(--wk-accent, #ff9d2e);box-shadow:0 0 8px var(--wk-accent-soft, rgba(255, 157, 46, 0.12))}
-.settings-dialog.global-log-dialog{width:min(1080px,calc(100vw - 48px));max-width:none;overflow:hidden}
-.settings-dialog.global-log-dialog[open]{display:flex;flex-direction:column;height:min(800px,calc(100dvh - 54px));max-height:calc(100vh - 24px);font-size:var(--wk-fs-md, 13px);line-height:1.5}
+.settings-dialog.global-log-dialog{width:min(1080px,calc(var(--hos-screen-w, 100vw) - 48px));max-width:none;overflow:hidden}
+.settings-dialog.global-log-dialog[open]{display:flex;flex-direction:column;height:min(800px,calc(var(--hos-screen-h, 100dvh) - 54px));max-height:calc(var(--hos-screen-h, 100vh) - 24px);font-size:var(--wk-fs-md, 13px);line-height:1.5}
 .global-log-dialog [hidden]{display:none}
 html:has(.global-log-dialog:modal),html:has(.global-log-dialog:modal) body{overflow:clip}
 .global-log-dialog .dialog-heading{padding:14px 22px}
 .global-log-dialog .dialog-heading h2{font-size:var(--wk-fs-page, 18px);margin:2px 0 0}
 .global-log-dialog .dialog-heading span{font-size:var(--wk-fs-micro, 11px)}
 .global-log-dialog button:focus-visible,.global-log-dialog summary:focus-visible,.global-log-dialog :is(select,input,textarea):focus-visible{outline:var(--wk-focus-outline, 2px solid var(--wk-accent-bright, #ffb358));outline-offset:2px}
-html.editor-viewport-fit dialog.settings-dialog.global-log-dialog:modal{--editor-dialog-viewport-width: 100vw;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);transform:translate(-50%,-50%)}
+html.editor-viewport-fit dialog.settings-dialog.global-log-dialog:modal{--editor-dialog-viewport-width: var(--hos-screen-w, 100vw);max-width:calc(var(--hos-screen-w, 100vw) - 16px);max-height:calc(var(--hos-screen-h, 100dvh) - 16px);transform:translate(-50%,-50%)}
 .global-log-body{--gutter: 22px;display:flex;flex:1;min-height:0;flex-direction:column;overflow:auto;overscroll-behavior:contain}
 .global-log-body>*{flex-shrink:0;min-width:0}
 .global-log-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;padding:16px var(--gutter) 0}
@@ -72,7 +74,7 @@ html.editor-viewport-fit dialog.settings-dialog.global-log-dialog:modal{--editor
 .global-log-body select{padding-right:25px}
 #global-log-clear{color:var(--wk-danger-text, #ff9aa0);border-color:var(--wk-danger-line, rgba(255, 107, 114, 0.32));margin-left:auto}
 @media (max-width: 740px){html:has(.global-log-dialog:modal) body{width:100%;min-width:0}
-.settings-dialog.global-log-dialog[open]{width:calc(100vw - 16px);height:calc(100dvh - 16px)}
+.settings-dialog.global-log-dialog[open]{width:calc(var(--hos-screen-w, 100vw) - 16px);height:calc(var(--hos-screen-h, 100dvh) - 16px)}
 .global-log-dialog .dialog-heading{padding:10px 14px}
 .global-log-dialog .dialog-heading h2{font-size:var(--wk-fs-title, 16px)}
 .global-log-body{--gutter: 12px}
@@ -117,4 +119,4 @@ html.editor-viewport-fit dialog.settings-dialog.global-log-dialog:modal{--editor
 .global-log-filters select{font-size:var(--wk-fs-base, 12px);padding-left:6px}
 .global-log-actions>div{flex:0 1 auto}
 }
-
+}

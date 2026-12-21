@@ -766,4 +766,4 @@ async function send(raw?: string) {
 </template>
 
 <!-- scoped 外置样式：令牌块与规则都在 styles/chat-panel.css -->
-<style scoped src="./chat-panel.css"></style>
+<style scoped src="@/styles/bundled/features/agent/widgets/chat-panel.css"></style>

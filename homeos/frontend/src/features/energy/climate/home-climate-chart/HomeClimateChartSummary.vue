@@ -46,7 +46,7 @@
 /** HomeClimateChartSummary - 图表下方逐房间读数摘要。纯展示组件：行数据由 useHomeClimateChart 聚合，这里只负责格式化、分级配色与排版。 */
 import { Droplets, Thermometer } from '@lucide/vue'
 import { formatSummaryValue } from './echarts'
-import './home-climate-chart.css'
+import '@/styles/bundled/features/energy/climate/home-climate-chart/home-climate-chart.css'
 
 defineProps({
   /** ClimateSummaryRow[]：{ key, name, temperature, humidity, temperatureLevel, humidityLevel } */

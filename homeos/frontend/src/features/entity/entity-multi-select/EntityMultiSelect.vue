@@ -55,7 +55,7 @@ import {
   useEntityMultiSelect,
 } from '@/features/entity/entity-multi-select/use-entity-multi-select'
 import type { PropType } from 'vue'
-import './dropdown.css'
+import '@/styles/bundled/features/entity/entity-multi-select/dropdown.css'
 
 const props = defineProps({
   /** 绑定的 entity_id 数组（v-model） */
@@ -123,5 +123,5 @@ const {
 </script>
 
 <style>
-@import './entity-multi-select.css';
+@import '@/styles/bundled/features/entity/entity-multi-select/entity-multi-select.css';
 </style>

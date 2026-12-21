@@ -1,3 +1,5 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
 /*
  ===========================================================================
  平面面板的布局修正（主视图 + 副视图）——
@@ -283,4 +285,5 @@
 .preview-heading .preview-lighting-options button[aria-pressed='true']:focus-visible {
   outline: 2px solid var(--wk-accent-line, #ffca828c);
   outline-offset: 2px;
+}
 }

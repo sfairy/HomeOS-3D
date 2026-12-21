@@ -1,0 +1,99 @@
+.preview-3d .preview-light-cache {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+.preview-3d .preview-render-shield {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+}
+.preview-3d .preview-light-cache[hidden],
+.preview-3d .preview-render-shield[hidden] {
+  display: none;
+}
+.webgl-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  /* 文案带上了排查动作（开启图形加速 / 换浏览器），会折成多行：给足行高和内边距，
+     否则 10px 挤在画布正中根本读不完。 */
+  padding: var(--wk-space-4, 16px);
+  color: var(--muted);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.7;
+  text-align: center;
+  text-wrap: pretty;
+}
+/* 上游只有**一个**容器断点（`@container (max-width: 520px)`），且窄下来只把间距收到 4px、
+   按钮内边距收到 4–5px —— 标题条内边距仍是 8px。本仓此前自造了 480 / 420 两档、还把
+   内边距压到 7px、间距压到 2px，于是 340px 宽的面板在并排比对里整条都比上游窄 1px、
+   行间距少 2px（R11 的 g3 差异主要来自这里）。这里与上游合并为同一档、同取值。 */
+@container (max-width: 520px) {
+  .preview-heading {
+    padding-inline: var(--wk-space-2, 8px);
+  }
+  .preview-heading-actions,
+  .preview-view-controls,
+  .preview-tools {
+    gap: var(--wk-space-1, 4px);
+  }
+  .preview-heading .preview-view-controls button {
+    min-width: 28px;
+    padding-inline: var(--wk-space-1, 4px);
+  }
+  .preview-heading .preview-tools > button {
+    padding-inline: var(--wk-space-1, 5px);
+  }
+  .preview-heading .preview-camera-toggle {
+    gap: var(--wk-space-1, 5px);
+  }
+  .preview-tools .studio-select {
+    flex-basis: auto;
+    width: auto;
+  }
+  .preview-view-controls .floor-gap-control {
+    gap: var(--wk-space-0-5, 2px);
+    padding-inline: var(--wk-space-1, 4px);
+  }
+}
+/* 超窄详情栏（≤360 容器）：标题收起省略号，操作区换到下一行并允许横向滚动，避免长标题/多按钮溢出。 */
+@container (max-width: 360px) {
+  .preview-heading {
+    align-items: stretch;
+    gap: var(--wk-space-1, 4px);
+  }
+  .preview-heading-main {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+  .preview-heading-main h2 {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .preview-heading-actions {
+    flex: 1 1 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .preview-heading-tail {
+    margin-left: 0;
+    justify-content: space-between;
+  }
+  .preview-view-controls,
+  .preview-tools {
+    flex-wrap: wrap;
+  }
+  .preview-heading-actions,
+  .preview-view-controls,
+  .preview-tools {
+    max-width: 100%;
+    min-width: 0;
+  }
+}

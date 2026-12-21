@@ -1,3 +1,5 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
 /*
  * 「内嵌页无法连接」错误页样式（backend/src/services/system/embed_proxy.py 的
  * `_respond_upstream_unreachable` 使用）。
@@ -42,4 +44,5 @@ p {
   color: #444;
   /* 上游地址可能是一长串无空格的 URL，给它一个断行机会，避免撑破卡片。 */
   overflow-wrap: anywhere;
+}
 }

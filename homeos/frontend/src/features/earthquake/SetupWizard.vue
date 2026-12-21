@@ -227,4 +227,4 @@ const {
 } = useEarthquakeSetupWizard(props, emit)
 </script>
 
-<style src="./earthquake.css"></style>
+<style src="@/styles/bundled/features/earthquake/earthquake.css"></style>

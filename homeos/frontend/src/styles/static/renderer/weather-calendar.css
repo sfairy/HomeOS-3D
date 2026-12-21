@@ -1,0 +1,297 @@
+/* 天气预报 / 万年历弹窗（与上游 renderer.css 对齐） */
+.hb-entity-details-dialog.weather-details {
+  --wf-ink: var(--wk-ink);
+  --wf-copy: var(--wk-ink-body);
+  --wf-muted: var(--wk-muted);
+  --wf-low: var(--wk-muted);
+  --wf-edge: var(--wk-line-strong);
+  --wf-rule: var(--wk-line);
+  --wf-track: rgba(141, 159, 171, 0.12);
+  --wf-range-low: #9fbb9c;
+  --wf-range-high: #d5bd82;
+  --wf-tab-track: var(--wk-scrim-soft);
+  --wf-selected: var(--wk-surface-3);
+  --wf-chart: #bdc69d;
+  --wf-panel: var(--wk-panel-grad, linear-gradient(145deg, #1b2228 0%, #12181d 48%, #0d1216 100%));
+  width: min(760px, calc(var(--hos-screen-w, 100vw) - 24px));
+  border-color: var(--wf-edge);
+  border-radius: var(--wk-radius-card);
+  color: var(--wf-ink);
+  background: var(--wf-panel);
+  box-shadow: 0 30px 90px var(--wk-shadow-color), inset 0 1px var(--wk-line-soft);
+  font-family: Helvetica Neue, PingFang SC, Microsoft YaHei, sans-serif;
+  font-weight: 400;
+  color-scheme: dark;
+}
+.hb-entity-details-dialog.weather-details[data-weather-theme="warm-wood"],
+.hb-entity-details-dialog.weather-details[data-weather-theme="natural-wood"] {
+  --wf-ink: var(--wk-wood-ink);
+  --wf-copy: var(--wk-wood-copy);
+  --wf-muted: var(--wk-wood-muted);
+  --wf-low: var(--wk-wood-low);
+  --wf-edge: var(--wk-wood-edge);
+  --wf-rule: var(--wk-wood-rule);
+  --wf-track: var(--wk-wood-track);
+  --wf-range-low: var(--wk-wood-range-low);
+  --wf-range-high: var(--wk-wood-range-high);
+  --wf-tab-track: var(--wk-wood-field);
+  --wf-selected: var(--wk-wood-selected);
+  --wf-chart: var(--wk-wood-chart);
+  --wf-panel: var(--wk-wood-panel);
+  box-shadow: 0 30px 90px var(--wk-wood-shadow), inset 0 1px rgba(255, 255, 255, 0.85);
+  color-scheme: light;
+}
+.hb-renderer-runtime-dialog-layer[data-runtime-dialog-theme="warm-wood"]::before,
+.hb-renderer-runtime-dialog-layer[data-runtime-dialog-theme="natural-wood"]::before {
+  background: var(--wk-wood-backdrop);
+}
+/*
+ * 木语浅色弹窗令牌。渲染层页面只加载 renderer.css，不加载 stage.css/natural-theme.css，
+ * 因此这里必须自带一份 --wk-wood-* 与滑块令牌，否则天气/日历/情景/设备弹窗会因变量
+ * 未定义而回落到深色字或透明背景。取值与 natural-theme.css 的同名令牌保持一致。
+ */
+:is([data-runtime-dialog-theme="warm-wood"],
+  [data-runtime-dialog-theme="natural-wood"],
+  [data-weather-theme="warm-wood"],
+  [data-weather-theme="natural-wood"],
+  [data-calendar-theme="warm-wood"],
+  [data-calendar-theme="natural-wood"],
+  [data-scene-theme="warm-wood"],
+  [data-scene-theme="natural-wood"]) {
+  --wk-wood-ink: #3f382e;
+  --wk-wood-copy: #554632;
+  --wk-wood-muted: #716657;
+  --wk-wood-low: #8a7d6b;
+  --wk-wood-edge: #bca98c;
+  --wk-wood-rule: #bca98c66;
+  --wk-wood-track: rgba(106, 81, 51, 0.16);
+  --wk-wood-range-low: #8faf8e;
+  --wk-wood-range-high: #c9a35e;
+  --wk-wood-field: #ede4d580;
+  --wk-wood-selected: #e6d5b8;
+  --wk-wood-chart: #8f9f79;
+  --wk-wood-panel: linear-gradient(145deg, #fffdf8 0%, #f8f2e8 52%, #f1e9dc 100%);
+  --wk-wood-shadow: #4334212b;
+  --wk-wood-backdrop: rgba(63, 56, 46, 0.38);
+  --wk-wood-adjacent: #a99e8e;
+  --wk-wood-mark: #b58f52;
+  --wk-wood-weekend: #a9746b;
+  --wk-wood-today: #648566;
+  --hb-rail-border-color: #ece2d2;
+  --hb-rail-track-color: rgba(106, 81, 51, 0.22);
+  --hb-rail-fill-from: #ffab3d;
+  --hb-rail-fill-to: #ffd88c;
+  --hb-rail-thumb-background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%) padding-box;
+  --hb-rail-thumb-filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.22));
+  --hb-rail-thumb-shadow: inset 0 1px rgba(255, 255, 255, 0.9);
+  --hb-rail-focus-ring: #8a5c23;
+  --hb-temperature-track-mask: rgba(106, 81, 51, 0.24);
+  --hb-temperature-track-gradient: linear-gradient(90deg, #e4ad6b 0%, #f3ead9 50%, #a8c7dd 100%);
+}
+.hb-weather-forecast-card{height:538px;min-height:538px;display:flex;flex-direction:column;padding:28px 50px 22px;box-sizing:border-box;overflow:hidden}
+.hb-weather-forecast-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;min-height:82px;flex:none}
+.hb-weather-forecast-heading>div:first-child{display:grid;flex:1 1 auto;min-width:0;gap:8px}
+.hb-weather-forecast-heading>div:first-child>strong{font-size: var(--wk-fs-hero, 24px);font-weight:680;letter-spacing:.025em}
+.hb-weather-forecast-heading>div:first-child>span{font-size: var(--wk-fs-page, 18px);color:var(--wf-muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.hb-weather-forecast-current{display:flex;flex:none;align-items:center;gap:16px;margin-left:auto;padding-top:12px}
+.hb-weather-forecast-current strong{font-size: var(--wk-fs-hero, 24px);font-weight:300;letter-spacing:-.035em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hb-weather-forecast-icon{display:block;width:34px;height:34px;flex:none;object-fit:contain}
+.hb-weather-forecast-current .hb-weather-forecast-icon{width:64px;height:64px}
+.hb-weather-forecast-close{display:inline-grid;place-items:center;flex:0 0 auto;width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border:1px solid var(--wf-edge);border-radius:50%;color:var(--wf-copy);background:var(--wf-selected);font-size:var(--wk-fs-metric,22px);line-height:1;cursor:pointer;transition:background-color .16s ease,border-color .16s ease,color .16s ease,transform .12s ease}
+.hb-weather-forecast-close:hover{border-color:var(--wf-edge);color:var(--wf-ink);background:var(--wf-selected)}
+.hb-weather-forecast-close:active{transform:scale(.94)}
+@media (prefers-reduced-motion:reduce){.hb-weather-forecast-close{transition:none}}
+.hb-weather-forecast-hint{flex:none;margin:4px 0 22px;color:var(--wf-copy);font-size: var(--wk-fs-title, 16px);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb-weather-forecast-toolbar{display:flex;align-items:center;justify-content:space-between;flex:none;gap:12px;margin-bottom:12px}
+.hb-weather-forecast-toolbar>span{font-size: var(--wk-fs-title-sm, 14px);color:var(--wf-muted)}
+.hb-weather-forecast-tabs{display:flex;gap:3px;padding:3px;border:1px solid var(--wf-rule);border-radius:var(--wk-radius-button, 9px);background:var(--wf-tab-track)}
+.hb-weather-forecast-tabs button{padding:8px 18px;border:0;border-radius:var(--wk-radius-control, 7px);font-family:inherit;font-size: var(--wk-fs-title, 16px);font-weight:400;line-height:1.2;color:var(--wf-muted);background:transparent;cursor:pointer}
+.hb-weather-forecast-tabs button[aria-selected=true]{color:var(--wf-ink);background:var(--wf-selected)}
+.hb-weather-forecast-body{flex:1;min-height:0}
+.hb-weather-forecast-days{height:100%;display:grid;grid-template-rows:repeat(5,minmax(0,1fr))}
+.hb-weather-forecast-day{display:grid;grid-template-columns:1fr 1.55fr 3fr .7fr;gap:14px;align-items:center;min-height:0;border-bottom:1px solid var(--wf-rule)}
+.hb-weather-forecast-day:last-child{border-bottom:0}
+.hb-weather-forecast-date{display:grid;gap:2px;white-space:nowrap}
+.hb-weather-forecast-date strong{font-size: var(--wk-fs-page, 18px);font-weight:500}
+.hb-weather-forecast-date small{color:var(--wf-muted);font-size: var(--wk-fs-sm, 12px)}
+.hb-weather-forecast-condition{display:flex;align-items:center;gap:10px;color:var(--wf-copy);font-size: var(--wk-fs-page, 18px);white-space:nowrap}
+.hb-weather-forecast-temperatures{display:grid;grid-template-columns:58px 1fr 58px;align-items:center;gap:12px;text-align:right;font-size: var(--wk-fs-metric, 22px);font-variant-numeric:tabular-nums}
+.hb-weather-forecast-low{color:var(--wf-low)}
+.hb-weather-forecast-range{height:5px;border-radius:var(--wk-radius-button, 9px);background:var(--wf-track);position:relative}
+.hb-weather-forecast-range i{position:absolute;top:0;bottom:0;border-radius:inherit;background:linear-gradient(90deg,var(--wf-range-low),var(--wf-range-high))}
+.hb-weather-forecast-rain{color:var(--wf-muted);text-align:right;white-space:nowrap;font-size: var(--wk-fs-title-sm, 14px)}
+.hb-weather-forecast-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:26px;margin-top:12px;flex:none;color:var(--wf-muted);font-size: var(--wk-fs-sm, 12px)}
+.hb-weather-forecast-footer>div{display:flex;align-items:center;gap:12px;font-variant-numeric:tabular-nums}
+.hb-weather-forecast-footer button{width:30px;height:28px;padding:0;border:1px solid var(--wf-rule);border-radius:var(--wk-radius-control, 7px);color:var(--wf-copy);background:var(--wf-tab-track);font: var(--wk-fs-metric, 22px)/1 sans-serif;cursor:pointer}
+.hb-weather-forecast-footer button:disabled{opacity:.3;cursor:default}
+.hb-weather-forecast-feedback{flex:1;display:grid;place-content:center;justify-items:center;gap:18px;font-size: var(--wk-fs-page, 18px);color:var(--wf-copy);text-align:center}
+.hb-weather-forecast-feedback p{margin:0;max-width:580px;overflow-wrap:anywhere}
+.hb-weather-forecast-feedback button{border:1px solid var(--wf-edge);border-radius:var(--wk-radius-button, 9px);padding:9px 24px;font: var(--wk-fs-title, 16px) sans-serif;color:var(--wf-ink);background:var(--wf-tab-track);cursor:pointer}
+.hb-weather-forecast-hours{display:flex;height:100%;flex-direction:column}
+.hb-weather-forecast-hour-heading{flex:none;margin:0;color:var(--wf-muted);font-size: var(--wk-fs-title-sm, 14px)}
+.hb-weather-forecast-plot{flex:1;min-height:0}
+.hb-weather-forecast-plot svg{width:100%;height:100%;display:block;overflow:visible}
+.hb-weather-forecast-plot text{fill:var(--wf-copy);font: var(--wk-fs-page, 18px) sans-serif}
+.hb-weather-forecast-hour-labels{flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.hb-weather-forecast-hour-labels button{display:grid;justify-items:center;gap:6px;padding:7px 0;border:0;border-radius:var(--wk-radius-control, 7px);color:var(--wf-muted);background:transparent;font: var(--wk-fs-title-sm, 14px) sans-serif;cursor:pointer}
+.hb-weather-forecast-hour-labels button[aria-pressed=true]{color:var(--wf-ink);background:var(--wf-track)}
+.hb-weather-forecast-hour-labels .hb-weather-forecast-icon{width:26px;height:26px}
+.hb-weather-forecast-hour-detail{min-height:20px;flex:none;margin:8px 0 0;color:var(--wf-copy);font-size: var(--wk-fs-title-sm, 14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(#weather-forecast-section,#time-calendar-section,#date-calendar-section) .inspector-hint{color:var(--muted,#87949d);font-size: var(--wk-fs-sm, 12px);line-height:1.6;margin:10px 0 0}
+.hb-entity-details-dialog.calendar-details {
+  --cal-ink: var(--wk-ink);
+  --cal-copy: var(--wk-ink-body);
+  --cal-muted: var(--wk-muted);
+  --cal-adjacent: var(--wk-muted);
+  --cal-edge: var(--wk-line-strong);
+  --cal-rule: var(--wk-line);
+  --cal-field: rgba(2, 7, 11, 0.32);
+  --cal-selected: var(--wk-surface-3);
+  --cal-mark: #d5bd82;
+  --cal-weekend: #d4aaa3;
+  --cal-today: #b8d2b4;
+  --cal-panel: linear-gradient(145deg, #1b2228 0%, #12181d 48%, #0d1216 100%);
+  --cal-shadow: var(--wk-shadow-color);
+  width: min(760px, calc(var(--hos-screen-w, 100vw) - 24px));
+  padding: 1px 0;
+  border: 0;
+  border-radius: var(--wk-radius-card);
+  color: var(--cal-ink);
+  background: var(--cal-panel);
+  box-shadow: 0 30px 90px var(--cal-shadow), inset 0 0 0 1px var(--cal-edge);
+  font-family: Helvetica Neue, PingFang SC, Microsoft YaHei, sans-serif;
+  color-scheme: dark;
+}
+.hb-entity-details-dialog.calendar-details:is([data-calendar-theme="warm-wood"], [data-calendar-theme="natural-wood"]) {
+  --cal-ink: var(--wk-wood-ink);
+  --cal-copy: var(--wk-wood-copy);
+  --cal-muted: var(--wk-wood-muted);
+  --cal-adjacent: var(--wk-wood-adjacent);
+  --cal-edge: var(--wk-wood-edge);
+  --cal-rule: var(--wk-wood-rule);
+  --cal-field: var(--wk-wood-field);
+  --cal-selected: var(--wk-wood-selected);
+  --cal-mark: var(--wk-wood-mark);
+  --cal-weekend: var(--wk-wood-weekend);
+  --cal-today: var(--wk-wood-today);
+  --cal-panel: var(--wk-wood-panel);
+  --cal-shadow: var(--wk-wood-shadow);
+  color-scheme: light;
+}
+.hb-calendar-card{width:min(760px,calc(var(--hos-screen-w,100vw) - 24px));height:538px;min-height:538px;padding:24px 32px 18px;box-sizing:border-box;overflow:hidden;display:grid;grid-template-rows:60px 30px minmax(0,1fr) 62px}
+.hb-calendar-header{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;padding-inline-end:46px}
+.hb-calendar-close{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);width:36px;height:36px;min-width:36px;min-height:36px;border:1px solid var(--cal-edge);border-radius:50%;background:var(--cal-field);color:var(--cal-copy);font: var(--wk-fs-hero, 24px)/1 sans-serif;cursor:pointer}
+.hb-calendar-trigger:focus:not(:focus-visible){outline:none;box-shadow:none}
+.hb-calendar-trigger:focus-visible{outline:2px solid color-mix(in srgb,currentColor 65%,transparent);outline-offset:3px}
+.hb-calendar-heading{display:grid;align-content:center;gap:3px;min-width:0}
+.hb-calendar-month{font-size: var(--wk-fs-hero, 24px);font-weight:680;line-height:1.1;white-space:nowrap}
+.hb-calendar-year{color:var(--cal-muted);font-size: var(--wk-fs-title, 16px);line-height:1.1;white-space:nowrap}
+.hb-calendar-navigation{display:flex;gap:3px;flex:none;padding:3px;border:1px solid var(--cal-rule);border-radius:var(--wk-radius-button, 9px);background:var(--cal-field)}
+.hb-calendar-nav-button{border:0;border-radius:var(--wk-radius-control, 7px);background:transparent;color:var(--cal-copy);padding:8px 13px;font:inherit;font-size: var(--wk-fs-title, 16px);line-height:1.1;white-space:nowrap;cursor:pointer}
+.hb-calendar-nav-button[data-calendar-move="0"]{color:var(--cal-ink);background:var(--cal-selected)}
+.hb-calendar-nav-button:disabled{opacity:.55;cursor:default}
+.hb-calendar-weekdays,.hb-calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.hb-calendar-weekdays{align-items:center;text-align:center;color:var(--cal-muted);font-size: var(--wk-fs-lg, 15px);line-height:1}
+.hb-calendar-days{grid-template-rows:repeat(6,minmax(0,1fr))}
+.hb-calendar-day{display:grid;place-content:center;justify-items:center;min-width:0;min-height:0;gap:3px;border:1px solid transparent;border-radius:var(--wk-radius-button, 9px);padding:0;color:var(--cal-ink);background:var(--cal-field);font:inherit;cursor:pointer}
+.hb-calendar-day-number{font-size: var(--wk-fs-hero, 24px);font-variant-numeric:tabular-nums;font-weight:620;line-height:1}
+.hb-calendar-day-caption{min-height:1em;color:var(--cal-muted);font-size: var(--wk-fs-lg, 15px);line-height:1;white-space:nowrap}
+.hb-calendar-weekend{color:var(--cal-weekend)}
+.hb-calendar-day.is-adjacent{background:transparent;color:var(--cal-adjacent)}
+.hb-calendar-day.is-adjacent:not(.is-marked) .hb-calendar-day-caption{color:var(--cal-adjacent)}
+.hb-calendar-day.is-marked .hb-calendar-day-caption,.hb-calendar-badge{color:var(--cal-mark)}
+.hb-calendar-day.is-today{border-color:var(--cal-today)}
+.hb-calendar-day[aria-pressed=true]{background:var(--cal-selected);color:var(--cal-ink)}
+.hb-calendar-card button:focus-visible{outline:2px solid var(--cal-today);outline-offset:-3px}
+@media (hover:hover){.hb-calendar-nav-button:hover:enabled,.hb-calendar-day:hover{background:var(--cal-selected)}
+}
+.hb-calendar-details{display:grid;grid-template-columns:1fr auto;grid-auto-rows:minmax(0,1fr);align-items:center;column-gap:7px;padding-top:6px;margin-top:6px;border-top:1px solid var(--cal-rule);color:var(--cal-copy);font-size: var(--wk-fs-page, 18px);line-height:1.05;white-space:nowrap}
+.hb-calendar-date-detail{color:var(--cal-ink);font-size: var(--wk-fs-metric, 22px);font-weight:620}
+.hb-calendar-relative{color:var(--cal-today);text-align:right}
+.hb-calendar-badges{display:flex;justify-content:flex-end;gap:4px}
+.hb-calendar-badge{padding:2px 5px;border-radius:var(--wk-radius-control-sm, 6px);background:var(--cal-field)}
+:is(.weather-details,.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]){border-radius:var(--wk-radius-card, 15px)}
+:is(.weather-details,.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape])>:is(.hb-weather-forecast-card,.hb-calendar-card){width:100%;height:calc(var(--hb-runtime-dialog-design-height) - 2px);min-height:0}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-card{display:grid;grid-template-areas:"heading" "hint" "tabs" "forecast" "footer";grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:8px;padding:16px 14px 12px}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-heading{grid-area:heading;min-height:50px;align-items:center;gap:8px}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-heading>div:first-child{gap:3px}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-heading>div:first-child>strong{font-size: var(--wk-fs-metric, 22px);line-height:1.2}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-heading>div:first-child>span{font-size: var(--wk-fs-lg, 15px)}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-current{gap:5px;padding:0}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-current strong{font-size: var(--wk-fs-hero, 24px);line-height:1.1;order:-1}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-current .hb-weather-forecast-icon{width:40px;height:40px}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-hint{grid-area:hint;margin:0;font-size: var(--wk-fs-title-sm, 14px);line-height:1.32;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-toolbar{grid-area:tabs;display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;align-content:start;gap:5px;margin:0}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-toolbar>span{font-size: var(--wk-fs-sm, 12px)}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-tabs{padding:2px}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-tabs button{flex:1 1 0;min-height:40px;padding:2px 4px;font-size: var(--wk-fs-title-sm, 14px)}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-body,:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-feedback{grid-area:forecast;min-width:0}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-feedback{gap:12px;font-size: var(--wk-fs-lg, 15px)}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-feedback button{min-height:40px;font-size: var(--wk-fs-title-sm, 14px)}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-day{grid-template-columns:48px 61px minmax(0,1fr) 47px;gap:6px}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-date{gap:1px;white-space:normal}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-date strong{font-size: var(--wk-fs-lg, 15px);line-height:1.15}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-date small,:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-rain{font-size: var(--wk-fs-sm, 12px)}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-rain{overflow:hidden;text-overflow:ellipsis}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-condition{gap:4px;min-width:0;font-size: var(--wk-fs-sm, 12px)}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-condition .hb-weather-forecast-icon{width:24px;height:24px}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-condition span{overflow:hidden;text-overflow:ellipsis}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-temperatures{grid-template-columns:48px minmax(0,1fr) 48px;gap:5px;font-size: var(--wk-fs-title, 16px)}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-footer{grid-area:footer;margin:0;min-height:40px}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-footer>span{word-break:keep-all}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-footer>div{flex:none;gap:7px;white-space:nowrap}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-footer button{width:40px;height:40px}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-hour-heading{font-size: var(--wk-fs-title-sm, 14px)}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-plot text{font-size: var(--wk-fs-hero, 24px);font-variant-numeric:tabular-nums}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-hour-labels{gap:3px}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-hour-labels button{font-size: var(--wk-fs-sm, 12px);gap:2px;min-height:44px;padding:4px 0}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-hour-labels .hb-weather-forecast-icon{width:22px;height:22px}
+:where(.weather-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-weather-forecast-hour-detail{margin:6px 0 0;min-height:18px;font-size: var(--wk-fs-sm, 12px)}
+.weather-details[data-dialog-layout=compact-landscape] .hb-weather-forecast-card{grid-template-areas:"heading forecast" "hint forecast" "tabs forecast" "tabs footer";grid-template-columns:218px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:20px;row-gap:6px;padding:14px 16px 10px}
+.weather-details[data-dialog-layout=compact-landscape] .hb-weather-forecast-heading{display:grid;gap:8px}
+.weather-details[data-dialog-layout=compact-landscape] .hb-weather-forecast-current strong{font-size: var(--wk-fs-hero, 24px)}
+.weather-details[data-dialog-layout=compact-landscape] .hb-weather-forecast-current .hb-weather-forecast-icon{width:46px;height:46px}
+.weather-details[data-dialog-layout=compact-landscape] .hb-weather-forecast-toolbar{margin-top:6px}
+.weather-details[data-dialog-layout=compact-landscape] .hb-weather-forecast-day{grid-template-columns:51px 76px minmax(0,1fr) 48px;gap:7px}
+.weather-details[data-dialog-layout=compact-landscape] .hb-weather-forecast-condition .hb-weather-forecast-icon{width:28px;height:28px}
+.weather-details[data-dialog-layout=compact-landscape] .hb-weather-forecast-plot text{font-size: var(--wk-fs-hero, 24px)}
+:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-card{gap:6px 14px}
+:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-header{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:7px;align-content:center;padding-inline-end:0}
+:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-close{top:0;transform:none}
+:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-heading{padding-inline-end:40px}
+:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-heading{gap:3px}
+:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-month{font-size: var(--wk-fs-hero, 24px)}
+:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-year{font-size: var(--wk-fs-md, 13px)}
+:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-navigation{gap:2px;padding:2px}
+:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-nav-button{flex:1 1 0;min-width:0;min-height:36px;padding:3px;font-size: var(--wk-fs-md, 13px)}
+:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-weekdays,:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-days{gap:3px}
+:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-weekdays{font-size: var(--wk-fs-md, 13px)}
+:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-day{gap:2px;border-radius:var(--wk-radius-control, 7px)}
+:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-day-number{font-size: var(--wk-fs-page, 18px)}
+:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-day-caption{font-size: var(--wk-fs-sm, 12px)}
+:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-details{grid-template-columns:minmax(0,1fr) auto;grid-auto-rows:auto;gap:4px 6px;align-content:center;margin:0;padding:7px 0 0;line-height:1.24;font-size: var(--wk-fs-md, 13px);white-space:normal}
+:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-date-detail{font-size: var(--wk-fs-title, 16px)}
+:where(.calendar-details):is([data-dialog-layout=portrait],[data-dialog-layout=compact-landscape]) .hb-calendar-badges{flex-wrap:wrap}
+.calendar-details[data-dialog-layout=portrait] .hb-calendar-card{padding:17px 13px 15px;grid-template-rows:minmax(86px,.29fr) 23px minmax(0,1fr) minmax(54px,.22fr)}
+.calendar-details[data-dialog-layout=portrait] .hb-calendar-heading{display:flex;align-items:baseline;justify-content:space-between}
+.calendar-details[data-dialog-layout=compact-landscape] .hb-calendar-card{padding:13px 14px;grid-template-columns:210px minmax(0,1fr);grid-template-rows:22px minmax(0,1fr) minmax(0,1fr);grid-template-areas:"header weekdays" "header days" "details days"}
+.calendar-details[data-dialog-layout=compact-landscape] .hb-calendar-header{grid-area:header;align-content:start}
+.calendar-details[data-dialog-layout=compact-landscape] .hb-calendar-nav-button{padding-inline:1px;font-size: var(--wk-fs-sm, 12px)}
+.calendar-details[data-dialog-layout=compact-landscape] .hb-calendar-weekdays{grid-area:weekdays}
+.calendar-details[data-dialog-layout=compact-landscape] .hb-calendar-days{grid-area:days}
+.calendar-details[data-dialog-layout=compact-landscape] .hb-calendar-details{grid-area:details;grid-template-columns:1fr;align-content:start;gap:6px}
+.calendar-details[data-dialog-layout=compact-landscape] .hb-calendar-relative{text-align:left}
+.calendar-details[data-dialog-layout=compact-landscape] .hb-calendar-badges{justify-content:flex-start}
+.calendar-details[data-dialog-layout=compact-landscape] .hb-calendar-badges:empty{display:none}
+
+/* 万年历交互与层级微调：补足今日强调、关闭按钮居中与过渡手感。 */
+.hb-calendar-close{display:grid;place-items:center;padding:0}
+.hb-calendar-nav-button,.hb-calendar-day,.hb-calendar-close{transition:background-color .16s ease,color .16s ease,border-color .16s ease,transform .12s ease}
+.hb-calendar-close:active{transform:translateY(-50%) scale(.94)}
+@media (prefers-reduced-motion:reduce){.hb-calendar-nav-button,.hb-calendar-day,.hb-calendar-close{transition:none}}
+.hb-calendar-day.is-today .hb-calendar-day-number{color:var(--cal-today);font-weight:700}
+.hb-calendar-day[aria-pressed=true] .hb-calendar-day-number{color:var(--cal-ink)}
+.hb-calendar-day.is-adjacent.is-today .hb-calendar-day-number{color:var(--cal-today)}
+.hb-calendar-day.is-marked .hb-calendar-day-caption{font-weight:600}
+@media (hover:hover){.hb-calendar-close:hover{background:var(--cal-selected);color:var(--cal-ink)}}
+

@@ -1,3 +1,5 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer primitives {
 /* 统一操作图标：MDI SVG 作遮罩，颜色跟随 currentColor。见 src/studio/shared/ui-icons.ts */
 .hb-ui-icon {
   display: inline-block;
@@ -13,4 +15,5 @@
 
 .hb-ui-icon[hidden] {
   display: none;
+}
 }

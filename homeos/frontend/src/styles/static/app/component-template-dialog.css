@@ -1,0 +1,106 @@
+/*
+ * 模板库卡片较多时，滚动的是 dialog 自身（UA `dialog:modal { overflow: auto }`），
+ * 标题栏吸顶，滚动列表时标题与右上角关闭按钮保持固定不动。
+ */
+.component-template-dialog .dialog-heading {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.component-template-body {
+  display: grid;
+  max-height: min(720px, calc(var(--hos-screen-h, 100vh) - 116px));
+  gap: var(--wk-space-2-5, 11px);
+  padding: var(--wk-space-3-5, 14px) var(--wk-space-4, 16px) var(--wk-space-4, 16px);
+  overflow: auto;
+}
+.component-template-body > p {
+  margin: 0;
+  color: var(--wk-muted, #89949d);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.55;
+}
+.component-template-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--wk-space-2, 8px);
+}
+.component-template-card {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--wk-space-1-5, 7px);
+  padding: var(--wk-space-1-5, 7px);
+  border-color: var(--wk-line, #3a454e);
+  background: var(--wk-surface, #171d22);
+  text-align: left;
+}
+.component-template-card:hover {
+  border-color: var(--accent-bright);
+  background: var(--wk-accent-faint, #ff9d2e14);
+  box-shadow: 0 0 0 2px var(--wk-accent-faint, #ff9d2e14);
+}
+.component-template-preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 520 / 260;
+  overflow: hidden;
+  border: 1px solid var(--wk-line, #2b363e);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: var(--wk-bg, #0a0f13);
+}
+.component-template-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/*
+ 页面背景的模板缩略图是 **6 张预设图拼的 3×2 网格**，
+ 不是单图；用 grid 让六张都保持等比（单图 `object-fit: cover` 会把它们裁成一条）。
+ */
+.component-template-preview.page-background-template-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--wk-space-0-5, 2px);
+}
+.page-background-template-preview img {
+  min-width: 0;
+  min-height: 0;
+}
+.component-template-card[data-template-id="device-button"] .component-template-preview img {
+  object-fit: fill;
+}
+.component-template-copy {
+  display: grid;
+  min-width: 0;
+  gap: var(--wk-space-1, 4px);
+  padding: 0 var(--wk-space-0-5, 2px) var(--wk-space-0-5, 2px);
+}
+.component-template-card strong {
+  color: var(--wk-ink, #f0f3f5);
+  font-size: var(--wk-fs-base, 12px);
+}
+.component-template-copy > span {
+  color: var(--wk-muted, #7f8a92);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.55;
+}
+.component-template-empty {
+  grid-column: 1 / -1;
+  padding: var(--wk-space-6, 24px) var(--wk-space-2-5, 10px);
+  color: var(--wk-muted, #78848c);
+  text-align: center;
+  font-size: var(--wk-fs-micro, 11px);
+}
+@media (max-width: 720px) {
+  .component-template-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 540px) {
+  .component-template-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

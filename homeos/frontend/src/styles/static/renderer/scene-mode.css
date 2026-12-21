@@ -1,0 +1,101 @@
+.hb-light-mode {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-control, 7px);
+  padding: 5px 9px;
+  color: inherit;
+  background: var(--wk-cell-soft);
+  font: inherit;
+  font-size: var(--wk-fs-md, 13px);
+}
+.hb-light-details-controls > [hidden] {
+  display: none !important;
+}
+.hb-light-details-controls.has-mode-switch {
+  grid-template-rows: auto minmax(70px, 1fr) auto !important;
+  gap: 8px !important;
+}
+.hb-light-details-controls.has-mode-switch.has-color-picker {
+  grid-template-rows: auto minmax(100px, 1fr) auto !important;
+}
+.hb-light-details-controls.has-mode-switch .hb-light-color-picker {
+  min-height: 100px;
+}
+.hb-scene-mode,
+.hb-scene-mode:hover,
+.hb-scene-mode:active {
+  appearance: none;
+  min-height: 0;
+  min-width: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transition: none;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hb-scene-mode:focus {
+  outline: none;
+}
+.hb-scene-mode.has-animation .hb-navigation-text,
+.hb-scene-mode.has-animation .hb-navigation-icon {
+  transition: opacity 0.18s ease;
+}
+.hb-scene-mode.is-unavailable {
+  opacity: 0.45;
+  cursor: default;
+}
+.hb-scene-mode[aria-busy="true"] {
+  cursor: progress;
+}
+.hb-component.editable .hb-scene-mode {
+  cursor: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-scene-mode.has-animation .hb-navigation-text,
+  .hb-scene-mode.has-animation .hb-navigation-icon {
+    transition: none;
+  }
+}
+.hb-flow-line {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.hb-flow-line > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hb-flow-line-stream {
+  animation: hb-flow-line-stream 1s linear infinite;
+  animation-play-state: var(--flow-play-state, running);
+  stroke-dashoffset: var(--flow-from, 0);
+}
+@keyframes hb-flow-line-stream {
+  0% {
+    stroke-dashoffset: var(--flow-from, 0);
+  }
+  to {
+    stroke-dashoffset: var(--flow-to, -130);
+  }
+}
+.hb-vacuum-details-option-group[hidden],
+/* 挂起态（后台暂停）的摄像机舞台：扫描线一律不显示 */
+.hb-camera-preview-stage.is-suspended .hb-camera-preview-scan-line,
+.hb-custom-popup-camera-stage.is-suspended .hb-camera-preview-scan-line {
+  display: none;
+}

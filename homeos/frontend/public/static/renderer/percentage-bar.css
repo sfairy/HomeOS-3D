@@ -1,3 +1,5 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
 .hb-percentage-chart {
   --bar-color: var(--wk-accent, #ff9d2e);
   --chart-text: var(--wk-ink-body, #d9e0e5);
@@ -333,4 +335,5 @@
   overflow: visible;
   min-height: var(--label-height);
   line-height: 1.35;
+}
 }

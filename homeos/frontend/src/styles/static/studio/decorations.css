@@ -1,0 +1,148 @@
+/*
+ ── 自定义（GLB 模型库）────────────────────────────────────────────
+
+ 卡片沿用 `.asset-card`（与模型库一致），这里只补「上传区 / 状态行 / 右键菜单」。
+ 规则逐条对齐上游 `studio.css`，**不再给按钮写通用描边** —— 之前那条
+ `.decoration-actions > button { border: 1px solid var(--line) }` 特异性高于
+ `.primary-action`（0,1,1 > 0,1,0），把「上传 GLB」的橙色填充压成了描边，
+ 与上游「主操作实心、次要操作纯文字」的层级正好相反。
+ */
+/* 「上传 GLB」主操作占满余量，「上传说明」按内容宽度贴右；下边框把它与列表分开。 */
+.decoration-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--wk-space-1-5, 7px);
+  padding-bottom: var(--wk-space-2, 8px);
+  border-bottom: 1px solid var(--line);
+}
+
+.decoration-actions button {
+  min-width: 0;
+  min-height: 32px;
+  padding-inline: var(--wk-space-1-5, 6px);
+  border-radius: var(--wk-radius-control, 7px);
+  font-size: var(--wk-fs-micro, 11px);
+  white-space: nowrap;
+}
+
+.decoration-actions .primary-action {
+  box-shadow: none;
+}
+
+/* 「上传说明」是纯文字入口：没有描边和底色，悬停才加下划线。 */
+.decoration-actions [data-decoration-help] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.decoration-upload-dialog p {
+  color: var(--wk-ink-body, #aab5bf);
+  font-size: var(--wk-fs-md, 13px);
+}
+
+.decoration-upload-dialog .decoration-limits {
+  margin-top: 10px;
+  white-space: pre-line;
+}
+
+.decoration-upload-dialog .dialog-actions {
+  margin-top: 18px;
+}
+
+/* 状态行：空串时不留高度（否则「一条空行」会把上传区推离顶部）。 */
+.decoration-status {
+  margin: 6px 0;
+  color: var(--wk-ink-body, #aab5bf);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.decoration-status:empty {
+  margin: 0;
+}
+
+.decoration-status.error {
+  color: var(--wk-accent-text, #ffb9a3);
+}
+
+/* 面板与上方的分类页签之间留 8px；同时把 `section` 的默认 padding/border 清掉
+   （否则会多出一圈边线与内缩，与页签的宽度对不齐）。 */
+#decoration-library {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+}
+
+/* 卡片本体只是 grid 容器，**桌面尺寸就是普通资产卡**（40px 高、没有「管理」按钮）。
+   菜单在鼠标设备上只通过右键打开 —— 常驻一个「管理」按钮会把卡片从 40px 撑到 68px，
+   而面板只有两列、宽度由侧栏决定，68px 的卡片会明显少放两行。 */
+.decoration-card {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.decoration-card-options {
+  display: none;
+}
+
+/* 触屏设备：没有右键，所以把「管理」做成常驻按钮，并给卡片底部留出它的位置（34px）。
+   上游用的是 `any-pointer: coarse`（按**指针类型**判断，不是窗口宽度）——
+   窄窗口的桌面浏览器仍然有鼠标，不应被切成触屏布局。 */
+@media (any-pointer: coarse) {
+  .decoration-card > .asset-card {
+    min-height: 68px;
+    padding-bottom: var(--wk-space-8, 34px);
+  }
+
+  .decoration-card-options {
+    display: block;
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    min-width: 44px;
+    min-height: 30px;
+    padding: 0 var(--wk-space-1, 5px);
+    border: 0;
+    border-radius: var(--wk-radius-control-sm, 6px);
+    background: transparent;
+    color: var(--wk-ink-body, #aab5bf);
+    font-size: var(--wk-fs-micro, 11px);
+  }
+}
+
+.decoration-card-options:is(:hover, :focus-visible) {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* 名称滚动窗口：外层限宽裁切，内层单行按内容宽度居中。
+   悬停/聚焦时由 `installAssetNameScroll` 播放横向往复动画（见该模块注释）。 */
+.asset-card .asset-name-window {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.asset-card .asset-name-text {
+  display: block;
+  margin-inline: auto;
+  width: max-content;
+  max-width: none;
+  font: inherit;
+  font-weight: inherit;
+  white-space: nowrap;
+}
+
+.asset-card:is(:hover, :focus) .asset-name-window {
+  text-overflow: clip;
+}
+
+/* 删除是破坏性操作：菜单项用警示色（上游同款）。 */
+[data-decoration-menu] button[data-delete-decoration] {
+  color: var(--wk-danger, #d77b80);
+}
+

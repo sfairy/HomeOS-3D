@@ -89,4 +89,4 @@ function insertVar(key) {
 }
 </script>
 
-<style scoped src="./speech-composer.css"></style>
+<style scoped src="@/styles/bundled/features/panels/voice/speech-composer.css"></style>

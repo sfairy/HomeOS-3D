@@ -1,0 +1,210 @@
+.copy-component-page-dialog {
+  width: min(560px, calc(var(--hos-screen-w, 100vw) - 40px));
+}
+#copy-component-page-project-field[hidden] {
+  display: none;
+}
+.copy-component-scale-options {
+  display: grid;
+  gap: var(--wk-space-2, 9px);
+  padding: var(--wk-space-3, 12px);
+  border: 1px solid var(--wk-accent-line, rgba(255, 157, 46, 0.3));
+  border-radius: var(--wk-radius-control, 7px);
+  background: var(--wk-accent-faint, #ff9d2e0b);
+}
+.copy-component-scale-options[hidden] {
+  display: none;
+}
+.copy-component-scale-options > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wk-space-3, 12px);
+  color: var(--wk-accent-text, #edc36b);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.copy-component-scale-options > div span {
+  color: var(--wk-muted, #87939b);
+  font-family: SFMono-Regular, Consolas, monospace;
+  font-size: var(--wk-fs-micro, 11px);
+}
+.copy-component-scale-options > label {
+  display: grid;
+  min-height: 52px;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--wk-space-2, 9px);
+  padding: var(--wk-space-2, 8px) var(--wk-space-2-5, 10px);
+  border: 1px solid var(--wk-line, #37424b);
+  border-radius: var(--wk-radius-control, 7px);
+  background: var(--wk-field, #12181d);
+  cursor: pointer;
+}
+.copy-component-scale-options > label:has(input:checked) {
+  border-color: var(--wk-accent-line, #ff9d2e9e);
+  background: var(--wk-accent-faint, #ff9d2e14);
+}
+.check-row input,
+.copy-component-scale-options input {
+  accent-color: var(--wk-accent);
+}
+.copy-component-scale-options label > span {
+  display: grid;
+  gap: var(--wk-space-0-5, 3px);
+}
+.copy-component-scale-options label strong {
+  color: var(--wk-ink, #e4e9eb);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.copy-component-scale-options label small {
+  color: var(--wk-muted, #75818a);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.popup-module-dialog {
+  width: min(560px, calc(var(--hos-screen-w, 100vw) - 40px));
+  overflow: visible;
+}
+.popup-module-dialog .settings-form {
+  gap: var(--wk-space-4, 17px);
+}
+.popup-module-dialog .popup-module-entity-picker {
+  gap: var(--wk-space-1-5, 7px);
+}
+.popup-module-dialog .popup-module-entity-picker > .inspector-picker-title {
+  color: var(--wk-ink-body, #b7c0c6);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.popup-module-dialog .inspector-picker-button {
+  min-height: var(--wk-control-h, 36px);
+  padding: var(--wk-space-2, 8px) var(--wk-space-8, 34px) var(--wk-space-2, 8px) var(--wk-space-2-5, 10px);
+  border-color: var(--wk-line, #39434c);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: var(--wk-field, #11171c);
+  font-size: var(--wk-fs-base, 12px);
+}
+.popup-module-dialog .inspector-picker-menu {
+  z-index: 5;
+  top: calc(100% + 6px);
+  max-height: 310px;
+}
+.popup-module-dialog .inspector-entity-options {
+  max-height: 246px;
+}
+.popup-module-dialog .dialog-actions {
+  margin: 2px -20px -20px;
+  padding: var(--wk-space-3-5, 15px) var(--wk-space-5, 20px);
+  border-top: 1px solid var(--line);
+  background: var(--wk-surface, #171d22);
+}
+.popup-module-dialog .dialog-actions button {
+  min-width: 76px;
+}
+.delete-warning {
+  padding: var(--wk-space-3, 12px);
+  border: 1px solid var(--wk-danger-line, rgba(205, 87, 82, 0.34));
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-danger-text, #dca3a0);
+  background: var(--wk-danger-soft, #cd575212);
+}
+.delete-warning strong {
+  color: var(--wk-danger-text, #ff9aa0);
+  font-size: var(--wk-fs-base, 12px);
+}
+.delete-warning p {
+  margin: 6px 0 0;
+  color: var(--wk-danger, #a87876);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.6;
+}
+.delete-dialog .dialog-heading span {
+  color: var(--wk-danger, #df7772);
+}
+.delete-dialog label b {
+  color: var(--wk-danger-text, #e5a09d);
+  font-weight: 700;
+}
+.popup-control {
+  position: relative;
+  margin-bottom: 13px;
+}
+.popup-list {
+  display: grid;
+  gap: var(--wk-space-0-5, 3px);
+  padding-top: var(--wk-space-0-5, 2px);
+}
+.popup-list-item {
+  position: relative;
+  width: 100%;
+  min-height: 42px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--wk-space-2-5, 10px);
+  padding: var(--wk-space-1-5, 7px) var(--wk-space-2, 9px) var(--wk-space-1-5, 7px) var(--wk-space-3, 12px);
+  overflow: hidden;
+  border-color: transparent;
+  border-radius: var(--wk-radius-control-sm, 6px);
+  color: var(--wk-ink-body, #cbd2d7);
+  background: transparent;
+  text-align: left;
+}
+.popup-list-item:before {
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: 3px;
+  width: 2px;
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: transparent;
+  content: "";
+}
+.popup-list-item > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--wk-fs-base, 12px);
+}
+.popup-list-item > small {
+  color: var(--wk-muted, #69757d);
+  font-size: var(--wk-fs-micro, 11px);
+  white-space: nowrap;
+}
+.popup-list-item:hover {
+  border-color: var(--wk-line, #354049);
+  color: var(--wk-ink, #eef1f3);
+  background: var(--wk-accent-faint, #ffffff09);
+}
+.popup-list-item.selected {
+  border-color: var(--wk-accent-line, #ff9d2e47);
+  color: var(--wk-accent-text, #fff2d6);
+  background: var(--wk-accent-faint, #ff9d2e13);
+}
+.popup-list-item.selected:before {
+  background: var(--wk-accent);
+}
+.popup-list-item.selected > small {
+  color: var(--wk-accent, #b9924d);
+}
+.popup-list-empty {
+  padding: var(--wk-space-6, 24px) var(--wk-space-2, 8px);
+  color: var(--wk-muted, #647078);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.6;
+  text-align: center;
+}
+.popup-list-context-menu {
+  position: fixed;
+  z-index: 620;
+  top: auto;
+  right: auto;
+  width: 132px;
+}
+.popup-list-context-menu button {
+  text-align: center;
+}
+#navigator-content.popup-mode .element-list-tabs,
+#navigator-content.popup-mode .add-element-button,
+#navigator-content.popup-mode .element-list {
+  display: none !important;
+}

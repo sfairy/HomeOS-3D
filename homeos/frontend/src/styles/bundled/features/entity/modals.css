@@ -1,0 +1,64 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  /* 实体弹层/宿主共用样式 */
+
+  .entity-control-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal-root);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(4px);
+  }
+
+  /* 7.10e 关掉 blur 后补实底（同 modal-theme.css 的理由） */
+  @media (pointer: coarse), (hover: none) {
+    .entity-control-backdrop {
+      background: rgba(0, 0, 0, 0.72);
+    }
+  }
+  @container hos-canvas (max-width: 900px) {
+    .entity-control-backdrop {
+      background: rgba(0, 0, 0, 0.72);
+    }
+  }
+  html[data-glass-effect="static"] .entity-control-backdrop {
+    background: rgba(0, 0, 0, 0.72);
+  }
+
+  .epm-state-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: var(--hos-r-pill);
+    background: var(--hos-line-3);
+  }
+  .epm-state-dot--on {
+    background: var(--hos-color-warning);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--hos-color-warning) 60%, rgba(0, 0, 0, 0));
+  }
+  .epm-entity-name {
+    font-size: var(--hos-fs-4);
+    font-weight: 700;
+  }
+  .epm-entity-name--selected {
+    color: var(--hos-color-accent);
+  }
+  .epm-entity-name--default {
+    color: rgba(255, 255, 255, 0.85);
+  }
+  .epm-entity-id {
+    font-size: var(--hos-fs-2);
+    color: var(--hos-fg-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .epm-check-icon {
+    color: var(--hos-color-accent);
+  }
+  .epm-circle-icon {
+    color: var(--hos-line-3);
+  }
+}

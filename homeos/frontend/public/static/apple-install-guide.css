@@ -1,3 +1,5 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer components {
 .apple-install-trigger {
   position: fixed;
   right: 16px;
@@ -106,4 +108,5 @@
   font: 600 15px system-ui;
   cursor: pointer;
   margin-top: 22px;
+}
 }

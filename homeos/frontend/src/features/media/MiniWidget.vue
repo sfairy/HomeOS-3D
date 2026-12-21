@@ -356,4 +356,4 @@ function openPlayer(eid) {
 }
 </script>
 
-<style scoped src="./media.css"></style>
+<style scoped src="@/styles/bundled/features/media/media.css"></style>

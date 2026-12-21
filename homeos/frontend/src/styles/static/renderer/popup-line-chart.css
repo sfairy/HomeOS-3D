@@ -1,0 +1,159 @@
+.hb-custom-popup-module--line-chart .hb-custom-popup-module-heading {
+  position: relative;
+  display: block;
+  min-height: 74px;
+}
+.hb-custom-popup-module--line-chart .hb-custom-popup-module-heading > strong {
+  display: block;
+  max-width: calc(100% - 250px);
+  padding-top: 2px;
+  font-size: var(--wk-fs-hero, 24px);
+  font-weight: 670;
+  line-height: 1.2;
+}
+.hb-custom-popup-module--line-chart .hb-custom-popup-module-status {
+  position: absolute;
+  top: 40px;
+  left: 0;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--wk-muted, #8794a1);
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--wk-fs-lg, 15px);
+  font-weight: 540;
+  line-height: 1.2;
+}
+.hb-custom-line-chart-current {
+  position: absolute;
+  top: -2px;
+  right: 34px;
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 7px;
+  color: var(--wk-ink, #f5f7f9);
+  text-align: right;
+  text-shadow: 0 0 22px color-mix(in srgb, var(--hb-custom-chart-accent, #68cc3e) 38%, transparent);
+  transform-origin: center;
+  animation: hb-line-chart-current-pulse 0.58s ease-out 1.18s 1;
+}
+.hb-custom-line-chart-current strong {
+  font-size: var(--wk-fs-hero, 24px);
+  font-weight: 420;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+.hb-custom-line-chart-current small {
+  color: var(--wk-ink, #f5f7f9);
+  font-size: var(--wk-fs-hero, 24px);
+  font-weight: 520;
+  line-height: 1;
+}
+.hb-custom-popup-module--line-chart > .hb-line-chart-details {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 0 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: translateY(8px);
+}
+.hb-custom-popup-module--line-chart > .hb-line-chart-details > svg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: auto;
+}
+.hb-custom-popup-module--line-chart .hb-line-chart-details-axis-label {
+  font-size: var(--wk-fs-title, 16px);
+}
+.hb-custom-popup-module--line-chart .hb-line-chart-details-axis-title {
+  font-size: var(--wk-fs-page, 18px);
+}
+.hb-custom-popup-module--camera .hb-custom-popup-module-heading {
+  position: relative;
+  display: block;
+  min-height: 72px;
+}
+.hb-custom-popup-module--camera .hb-custom-popup-module-heading > strong {
+  display: block;
+  max-width: calc(100% - 132px);
+  padding-top: 2px;
+}
+.hb-custom-popup-module--camera .hb-custom-popup-module-status {
+  position: absolute;
+  top: 39px;
+  left: 0;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--wk-muted, #8794a1);
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--wk-fs-lg, 15px);
+  font-weight: 540;
+  line-height: 1.2;
+}
+.hb-custom-popup-module--camera .hb-custom-popup-module-status.is-live {
+  color: var(--wk-ink-body, #d9e0e5);
+}
+.hb-custom-camera-device-visual {
+  top: -4px;
+  right: -12px;
+  transform: scale(0.62);
+  transform-origin: right top;
+}
+.hb-custom-popup-camera-stage {
+  position: relative;
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  min-height: 0;
+  justify-self: center;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-card, 15px);
+  background: var(--wk-bg-deep, #0a0f14);
+  box-shadow:
+    0 16px 34px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    inset 0 1px var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  transform: scale(1.08);
+  transform-origin: center;
+}
+.hb-custom-popup-camera-stage video,
+.hb-custom-popup-camera-stage img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.hb-custom-popup-camera-stage > span {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--wk-muted, #8794a1);
+  background: var(--wk-bg-deep, #0a0f14);
+  font-size: var(--wk-fs-lg, 15px);
+}
+.hb-custom-popup-camera-stage > span[hidden] {
+  display: none;
+}

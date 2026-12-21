@@ -1,0 +1,395 @@
+@import "./range-control.css";
+@import "./dashboard-fonts.css";
+@import "./ui-icons.css";
+
+/* important-rationale: app.css 经 page-assets 在 Vite CSS 之后挂载；[hidden] 复写、sr-only、reduced-motion 占位需 !important 压过本文件与壳层中更高特异性的 display/animation 规则。 */
+
+:root {
+  color-scheme: dark;
+  font-family: var(--wk-font-sans, Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+  --bg: var(--wk-bg-deep, #0a0f14);
+  --surface: var(--wk-surface, #111820);
+  --surface-soft: var(--wk-surface-2, #17212b);
+  --field: var(--wk-field, #10171e);
+  --line: var(--wk-line, rgba(255, 255, 255, 0.09));
+  --text: var(--wk-ink, #f5f7f9);
+  --muted: var(--wk-muted, #8794a1);
+  --accent-bright: var(--wk-accent-bright, #ffb358);
+  --accent-soft: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+  --success: var(--wk-success, #5fd69a);
+  background: var(--bg);
+  color: var(--text);
+}
+* {
+  box-sizing: border-box;
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  min-width: 0;
+  margin: 0;
+  background: var(--bg);
+}
+
+/* showModal 的 UA 居中（margin:auto + inset:0）一旦被其它 reset 冲掉就会贴左上角 */
+dialog:modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-width: calc(var(--hos-screen-w, 100vw) - 32px);
+  max-height: calc(var(--hos-screen-h, 100dvh) - 32px);
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+html.editor-viewport-fit {
+  overflow: hidden;
+}
+.editor-header {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--wk-space-4, 18px);
+  border-bottom: 1px solid var(--line);
+  background: var(--wk-surface, #171d22);
+  box-shadow: 0 3px 18px rgba(0, 0, 0, 0.239);
+}
+.brand-lockup {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--wk-space-3, 12px);
+}
+.brand-icon {
+  display: block;
+  width: 38px;
+  height: 30px;
+  object-fit: contain;
+}
+.brand-lockup strong {
+  color: var(--wk-accent);
+  font-size: var(--wk-fs-title, 16px);
+  font-weight: 680;
+  letter-spacing: 0.015em;
+}
+.version {
+  color: var(--wk-muted, #77828a);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-2, 8px);
+}
+.save-state {
+  color: var(--wk-muted, #718089);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.save-state.dirty {
+  color: var(--accent-bright);
+}
+.save-state.saving {
+  color: var(--wk-ink-body, #c8d0d5);
+}
+.editor-save {
+  min-width: 58px;
+}
+.editor-save:disabled {
+  border-color: var(--wk-line, #3a4249);
+  color: var(--wk-muted, #646f77);
+  background: var(--wk-surface, #20262b);
+  cursor: default;
+}
+button {
+  min-height: var(--wk-control-h-sm, 30px);
+  padding: var(--wk-space-1-5, 6px) var(--wk-space-2-5, 11px);
+  border: 1px solid var(--wk-line, #39424a);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  color: var(--wk-ink, #dce1e5);
+  background: var(--wk-surface-2, #20272e);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+button:hover {
+  border-color: var(--wk-line-strong, #515d67);
+  background: var(--wk-surface-2, #293139);
+  color: var(--wk-ink, #fff);
+}
+button.primary {
+  border-color: var(--wk-accent-bright);
+  color: var(--wk-on-accent);
+  background: var(--wk-accent-grad);
+  font-weight: 700;
+}
+button.primary:hover {
+  border-color: var(--wk-accent-bright);
+  background: var(--wk-accent-grad-hover);
+}
+button.danger {
+  border-color: var(--wk-danger-solid-border);
+  color: var(--wk-on-danger);
+  background: var(--wk-danger-solid);
+  font-weight: 700;
+}
+button.danger:hover {
+  border-color: var(--wk-danger-solid-border);
+  background: var(--wk-danger-solid-hover);
+}
+.editor-shell {
+  display: grid;
+  grid-template-columns: 250px minmax(520px, 1fr) 250px;
+  height: calc(var(--hos-screen-h, 100vh) - 52px);
+  height: calc(var(--hos-screen-h, 100dvh) - 52px);
+  min-height: 560px;
+  overflow: hidden;
+}
+/*
+ * Vue 壳层（`.editor-chrome-root`）的三区网格 / 折叠 / 侧栏压扁规则**不再在这里定义**。
+ *
+ * 这份文件里不能有第二份副本：`page-assets` 会把 `/static/app.css` 挂在 Vite CSS 之后，
+ * 于是 `studio/chrome/chrome.css` 必须用 `!important` 才压得过它，两侧还会出现
+ * 「值相同却各带 !important」的对峙。单一真源留在 `chrome.css`（壳层的所有者），
+ * 本文件只保留 `app.css` 独占的旧面板内部样式
+ * （`.panel` / `.panel-heading` / `.inspector-*` 等）。
+ *
+ * 注意：`/static/app.css` 仍随 editor 档位加载 —— `.inspector-section` 等旧面板内部
+ * 样式只有这里有（EditorView 有 136 处 `inspector-section`），撤掉整份文件会让面板裸奔。
+ */
+.panel {
+  min-width: 0;
+  overflow: auto;
+  padding: 0 var(--wk-space-4, 16px) var(--wk-space-4, 16px);
+  background: var(--surface);
+}
+.navigator {
+  border-right: 1px solid var(--line);
+}
+.inspector {
+  border-left: 1px solid var(--line);
+}
+@media (max-width: 1180px) {
+  html,
+  body {
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  body:not(.has-editor-chrome),
+  .editor-shell {
+    min-width: 0;
+  }
+  .editor-shell {
+    overflow: hidden;
+  }
+  .panel {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+.panel-heading {
+  display: flex;
+  height: 42px;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -16px 16px;
+  padding: 0 var(--wk-space-3-5, 14px);
+  border-bottom: 1px solid var(--line);
+}
+h2 {
+  margin: 0;
+  color: var(--wk-ink, #f0f2f4);
+  font-size: var(--wk-fs-title-sm, 14px);
+  font-weight: 680;
+  letter-spacing: 0.03em;
+}
+.dashboard-control {
+  margin-bottom: 15px;
+}
+.dashboard-control-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  color: var(--wk-ink-body, #a8b0b6);
+  font-size: var(--wk-fs-micro, 11px);
+  letter-spacing: 0.02em;
+}
+.dashboard-control-heading #project-new,
+.dashboard-control-heading #page-new,
+.dashboard-control-heading #popup-new {
+  min-height: var(--wk-control-h-xs, 28px);
+  padding: var(--wk-space-0-5, 3px) var(--wk-space-2, 8px);
+  border-color: var(--wk-accent-line, #ff9d2e7a);
+  color: var(--accent-bright);
+  background: var(--wk-accent-faint, #ff9d2e0f);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.dashboard-control-heading #project-new:hover,
+.dashboard-control-heading #page-new:hover,
+.dashboard-control-heading #popup-new:hover {
+  border-color: var(--accent-bright);
+  background: var(--wk-accent-soft, #ff9d2e24);
+  box-shadow: 0 0 0 2px var(--wk-accent-soft, #ff9d2e1a);
+}
+.dashboard-control-heading button:disabled {
+  color: var(--wk-muted, #67727a);
+  border-color: var(--wk-line, #343d44);
+  background: transparent;
+  box-shadow: none;
+}
+.page-control {
+  margin-bottom: 13px;
+}
+.editor-content-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--wk-space-1-5, 6px);
+  margin: 1px 0 12px;
+  padding: var(--wk-space-0-5, 3px);
+  border: 1px solid var(--wk-line, #303941);
+  border-radius: var(--wk-radius-control, 7px);
+  background: var(--wk-accent-faint, #0a0f1447);
+}
+.editor-content-tabs button {
+  min-width: 0;
+  min-height: var(--wk-control-h-sm, 30px);
+  padding: var(--wk-space-1, 5px) var(--wk-space-1, 4px);
+  border: 0;
+  border-radius: var(--wk-radius-control-sm, 6px);
+  color: var(--wk-muted, #89949b);
+  background: transparent;
+  font-size: var(--wk-fs-micro, 11px);
+  white-space: nowrap;
+}
+.editor-content-tabs button:hover {
+  color: var(--wk-ink, #e2e7ea);
+  background: var(--wk-accent-faint, #ffffff09);
+}
+.editor-content-tabs button.active {
+  color: var(--wk-accent-text, #fff3d8);
+  background: var(--wk-accent-soft, #ff9d2e1f);
+  box-shadow: inset 0 0 0 1px var(--wk-accent-line, #ff9d2e42);
+}
+.page-select-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  gap: var(--wk-space-1-5, 6px);
+}
+.page-select-row > .custom-select {
+  min-width: 0;
+  margin: 0;
+}
+.page-select-row select {
+  display: block;
+  width: 100%;
+  height: var(--wk-control-h, 36px);
+  min-width: 0;
+  margin: 0;
+  padding: var(--wk-space-1-5, 6px) var(--wk-space-8, 28px) var(--wk-space-1-5, 6px) var(--wk-space-2, 9px);
+  border: 1px solid var(--wk-line, #343d45);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  outline: 0;
+  color: var(--wk-ink, #e5e9ec);
+  background: var(--field);
+  font-size: var(--wk-fs-base, 12px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+.page-select-row select:focus {
+  border-color: var(--wk-accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.page-select-row select:disabled {
+  color: var(--wk-muted, #727e86);
+}
+#page-actions-button,
+#project-actions-button {
+  align-self: end;
+  min-width: 34px;
+  height: var(--wk-control-h, 36px);
+  min-height: var(--wk-control-h, 36px);
+  padding: var(--wk-space-1, 4px);
+  color: var(--wk-ink-body, #aeb7bd);
+  font-size: var(--wk-fs-title, 16px);
+  letter-spacing: 1px;
+}
+#page-actions-button:disabled,
+#project-actions-button:disabled {
+  color: var(--wk-muted-dim, #59636b);
+  background: var(--wk-surface, #1b2228);
+  cursor: default;
+}
+.navigator-heading .project-floorplan-open {
+  width: auto;
+  height: var(--wk-control-h-xs, 28px);
+  min-height: var(--wk-control-h-xs, 28px);
+  flex: 0 0 auto;
+  margin: 0;
+  padding: var(--wk-space-0-5, 3px) var(--wk-space-2, 9px);
+  border-color: var(--wk-line, #39424a);
+  color: var(--wk-ink-body, #c3cbd1);
+  background: var(--wk-surface-2, #20272e);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.project-floorplan-open:hover:not(:disabled) {
+  border-color: var(--wk-accent);
+  color: var(--wk-accent-text, #fff3d8);
+  background: var(--wk-accent-soft, #ff9d2e1f);
+}
+.project-floorplan-open:disabled {
+  color: var(--wk-muted, #667079);
+  border-color: var(--wk-line, #323b42);
+  background: transparent;
+  cursor: default;
+}
+.page-actions-menu {
+  position: absolute;
+  z-index: 230;
+  top: calc(100% + 5px);
+  right: 0;
+  display: grid;
+  width: 132px;
+  gap: var(--wk-space-0-5, 3px);
+  padding: var(--wk-space-1-5, 6px);
+  border: 1px solid var(--wk-line, #46515a);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: var(--wk-surface-2, #20272d);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.549);
+}
+.page-actions-menu[hidden] {
+  display: none;
+}
+.page-actions-menu button {
+  width: 100%;
+  min-height: var(--wk-control-h-xs, 28px);
+  padding: var(--wk-space-1, 5px) var(--wk-space-1-5, 7px);
+  text-align: left;
+  background: transparent;
+  font-size: var(--wk-fs-micro, 11px);
+}
+#project-actions-menu button,
+#page-actions-menu button {
+  text-align: center;
+}
+.page-actions-menu button:hover {
+  background: var(--wk-accent-faint, #ffffff0e);
+}
+.page-actions-menu button.danger {
+  border-color: transparent;
+  color: var(--wk-danger-text, #ff9aa0);
+}

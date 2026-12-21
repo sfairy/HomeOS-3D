@@ -324,4 +324,4 @@ const {
 } = useClimateControlPopup(props)
 </script>
 
-<style scoped src="./climate-control-popup.css"></style>
+<style scoped src="@/styles/bundled/features/entity/popups/climate-control-popup.css"></style>

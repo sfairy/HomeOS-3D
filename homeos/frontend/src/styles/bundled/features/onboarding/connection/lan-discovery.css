@@ -1,0 +1,119 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  /* 局域网 HA 发现：与 ConnCredentials 的卡片风格一致（同一页里的第三个 block）。 */
+
+  .conn-scan {
+    display: grid;
+    gap: var(--hos-space-2, var(--wk-space-2));
+    padding: var(--wk-space-3) var(--wk-space-3-5);
+    border: 1px solid var(--hos-line-3, rgba(var(--wk-muted-rgb), 22%));
+    border-radius: var(--wk-radius-card);
+    background: var(--wk-overlay);
+  }
+
+  .conn-scan__head {
+    display: flex;
+    align-items: center;
+    gap: var(--wk-space-2-5);
+  }
+
+  .conn-scan__icon {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--wk-radius-button);
+    color: var(--hos-color-accent, var(--wk-accent-text));
+    background: color-mix(in srgb, var(--hos-color-accent, var(--wk-accent-text)) 18%, transparent);
+  }
+
+  .conn-scan__title {
+    font-size: var(--wk-fs-md);
+    font-weight: 600;
+  }
+
+  .conn-scan__desc,
+  .conn-scan__meta,
+  .conn-scan__empty {
+    color: var(--hos-text-muted, var(--set-neutral));
+    font-size: var(--wk-fs-sm);
+  }
+
+  .conn-scan__btn,
+  .conn-scan__use {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wk-space-1-5);
+    padding: var(--wk-space-1) var(--wk-space-2-5);
+    border: 1px solid var(--hos-line-3, rgba(var(--wk-muted-rgb), 28%));
+    border-radius: var(--wk-radius-nested);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: var(--wk-fs-sm);
+    cursor: pointer;
+  }
+
+  .conn-scan__btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .conn-scan__use {
+    border-color: color-mix(in srgb, var(--hos-color-accent, var(--wk-accent-text)) 45%, transparent);
+    color: var(--hos-color-accent, var(--wk-accent-text));
+  }
+
+  .conn-scan__row {
+    display: flex;
+    align-items: center;
+    gap: var(--wk-space-2);
+  }
+
+  .conn-scan__label {
+    font-size: var(--wk-fs-sm);
+    white-space: nowrap;
+  }
+
+  .conn-scan__row .settings-field {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .conn-scan__warn {
+    margin: 0;
+    color: var(--hos-color-warn, var(--wk-accent));
+    font-size: var(--wk-fs-sm);
+  }
+
+  .conn-scan__warn--err {
+    color: var(--hos-color-danger, var(--wk-danger-text));
+  }
+
+  .conn-scan__list {
+    display: grid;
+    gap: var(--wk-space-1-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .conn-scan__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wk-space-2-5);
+    padding: var(--wk-space-1-5) var(--wk-space-2);
+    border: 1px solid var(--hos-line-3, rgba(var(--wk-muted-rgb), 18%));
+    border-radius: var(--wk-radius-nested);
+  }
+
+  .conn-scan__host {
+    font-family: var(--hos-font-mono, ui-monospace, monospace);
+    font-size: var(--wk-fs-base);
+  }
+
+  .conn-scan__meta {
+    margin-top: var(--wk-space-0-5);
+  }
+}

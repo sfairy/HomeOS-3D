@@ -1,0 +1,114 @@
+#scene-mode-settings .scene-mode-hint {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.5;
+  font-weight: 400;
+}
+.scene-mode-template-preview {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse at 70% 15%, var(--wk-accent-faint, rgba(58, 69, 78, 0.18)), transparent 65%),
+    linear-gradient(145deg, var(--wk-field, #10171c), var(--wk-bg-deep, #080b0e));
+}
+.scene-mode-template-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5cqw;
+}
+.scene-mode-template-icon {
+  display: block;
+  flex: none;
+  width: 12cqw;
+  height: 12cqw;
+  background: var(--wk-surface-3, #89949d);
+  mask: url(/api/v1/icons/asset/home-import-outline.svg) center / contain no-repeat;
+}
+.scene-mode-template-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2cqw;
+}
+.scene-mode-template-preview .scene-mode-template-text strong {
+  color: var(--wk-ink-body, #aeb8bd);
+  font-size: 8cqw;
+  line-height: 1.2;
+  font-weight: 400;
+  letter-spacing: 1cqw;
+  white-space: nowrap;
+}
+.scene-mode-template-text small {
+  color: var(--wk-muted, #7f8a92);
+  font-size: 3cqw;
+  line-height: 1.2;
+  letter-spacing: 1.2cqw;
+}
+.percentage-series-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wk-space-1-5, 6px);
+  margin: 0;
+}
+.percentage-series-tabs button,
+.percentage-series-actions button {
+  padding: var(--wk-space-1-5, 6px) var(--wk-space-2, 9px);
+  border: 1px solid var(--line, var(--wk-line, #ffffff20));
+  border-radius: var(--wk-radius-control, 7px);
+  background: transparent;
+  color: inherit;
+  font-size: var(--wk-fs-micro, 11px);
+}
+.percentage-series-tabs button[aria-pressed="true"] {
+  border-color: var(--wk-accent-line-strong, #ffa73a80);
+  color: var(--wk-accent-text, #ffc071);
+  background: var(--wk-accent-soft, #ff9d2e1f);
+}
+.percentage-series-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--wk-space-2, 8px);
+  margin: 0;
+}
+.percentage-series-actions button:disabled,
+.percentage-series-tabs button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#percentage-bar-inspector .inspector-help {
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.45;
+  font-weight: 400;
+  color: var(--wk-muted, #87949e);
+  overflow-wrap: anywhere;
+  margin: 6px 0 0;
+}
+#percentage-bar-inspector .percentage-series-tabs button {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.percentage-template-chart {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#percentage-bar-inspector h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wk-space-2, 8px);
+}
+#percentage-bar-inspector .percentage-series-count {
+  color: var(--wk-muted, #77838b);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 500;
+}
+#percentage-bar-inspector input[type="color"]:disabled {
+  opacity: 0.35;
+}
+

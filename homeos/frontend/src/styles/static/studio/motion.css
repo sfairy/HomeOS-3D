@@ -1,0 +1,99 @@
+/* 工作区 / 素材页签切换与导出弹窗进入动效（上游 0.9.7 `studio.css`）。 */
+#placed-items-panel.is-studio-switching,
+.asset-library-card.is-studio-switching {
+  animation: studio-panel-enter 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.editor-primary-view.is-workspace-switching,
+.editor-secondary-view.is-workspace-switching {
+  animation: studio-workspace-switch 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+body:not(.auto-diagram-embedded) .export-dialog[open] {
+  animation: studio-dialog-enter 0.19s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+body:not(.auto-diagram-embedded) .export-dialog[open]::backdrop {
+  animation: studio-backdrop-enter 0.19s ease-out;
+}
+@keyframes studio-panel-enter {
+  0% {
+    opacity: 0.52;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes studio-workspace-switch {
+  0% {
+    opacity: 0.48;
+    transform: scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes studio-dialog-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.986);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes studio-backdrop-enter {
+  0% {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #placed-items-panel.is-studio-switching,
+  .asset-library-card.is-studio-switching,
+  .editor-primary-view.is-workspace-switching,
+  .editor-secondary-view.is-workspace-switching,
+  body:not(.auto-diagram-embedded) .export-dialog[open],
+  body:not(.auto-diagram-embedded) .export-dialog[open]::backdrop {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* 可见焦点与减少动效兜底（studio 静态表独立可用；共享 theme.css 在目标 body 作用域内还会统一覆盖）。 */
+.studio-shell :where(button, a, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: var(--wk-focus-outline, 2px solid var(--wk-accent-bright, #ffb358));
+  outline-offset: 2px;
+}
+.studio-shell :where(input, select, textarea) {
+  accent-color: var(--wk-accent, #ff9d2e);
+  caret-color: var(--wk-accent, #ff9d2e);
+}
+.studio-shell :where(input, select, textarea)::placeholder {
+  color: var(--wk-muted-dim, #6f7d88);
+}
+.studio-shell select option {
+  background: var(--wk-surface, #111820);
+  color: var(--wk-ink, #f5f7f9);
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-shell *,
+  .studio-shell *::before,
+  .studio-shell *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 右键菜单与浮层：窄视口限宽可滚，避免溢出菜单操作项被裁掉。 */
+.light-group-context-menu {
+  max-width: calc(var(--hos-screen-w, 100vw) - 24px);
+  max-height: calc(var(--hos-screen-h, 100dvh) - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}

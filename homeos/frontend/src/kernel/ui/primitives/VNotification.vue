@@ -108,4 +108,4 @@ function getIcon(type: string) {
 }
 </script>
 
-<style src="./primitives.css"></style>
+<style src="@/styles/bundled/kernel/ui/primitives/primitives.css"></style>

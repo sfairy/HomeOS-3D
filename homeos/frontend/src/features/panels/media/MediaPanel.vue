@@ -209,7 +209,7 @@
 
 <script setup>
 import { computed, onDeactivated, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import '@/features/settings/shared/overrides/media.css'
+import '@/styles/bundled/features/settings/shared/overrides/media.css'
 import { RefreshCw } from '@lucide/vue'
 import PageShell from '@/features/settings/shell/PageShell.vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'

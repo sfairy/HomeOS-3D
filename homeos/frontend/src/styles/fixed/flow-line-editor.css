@@ -1,0 +1,154 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+.flow-line-template-preview svg {
+  width: 85%;
+  height: 85%;
+  filter: drop-shadow(0 0 5px rgba(var(--wk-accent-rgb, 255, 157, 46), 0.4));
+}
+.flow-line-canvas-editor {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+}
+.workspace.flow-line-path-editing {
+  padding-top: var(--flow-line-toolbar-space, 18px);
+}
+.flow-line-draw-stage {
+  position: absolute;
+  transform-origin: 0 0;
+  outline: 1px solid var(--wk-accent, #ff9d2e);
+  overflow: visible;
+}
+.flow-line-draw-stage > svg,
+.flow-line-draw-stage > [data-preview] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.flow-line-draw-stage > [data-preview] {
+  pointer-events: none;
+  overflow: visible;
+}
+.flow-line-draw-stage > svg {
+  touch-action: none;
+  outline: none;
+  overflow: visible;
+}
+.flow-line-draw-stage > svg.drawing {
+  cursor: crosshair;
+}
+.flow-line-draw-tools {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-1-5, 6px);
+  flex-wrap: wrap;
+  padding: var(--wk-space-2-5, 10px);
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: var(--wk-radius-control, 7px);
+  background: var(--wk-panel-bg-solid, #111820);
+  box-shadow: var(--wk-shadow-popover, 0 14px 36px rgba(0, 0, 0, 0.48));
+}
+.flow-line-draw-tools strong {
+  font-size: var(--wk-fs-micro, 11px);
+  margin-right: var(--wk-space-1, 4px);
+  color: var(--wk-ink, #f5f7f9);
+}
+.flow-line-draw-tools button,
+.flow-line-draw-tools select {
+  min-height: var(--wk-control-h-xs, 28px);
+  padding: 4px 8px;
+  font-size: var(--wk-fs-micro, 11px);
+}
+.flow-line-draw-tools label {
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-1-5, 6px);
+  font-size: var(--wk-fs-micro, 11px);
+  color: var(--wk-ink-body, #d9e0e5);
+  white-space: nowrap;
+}
+.flow-line-draw-tools label > .custom-select {
+  width: 76px;
+  flex: none;
+}
+.flow-line-draw-tools .custom-select-button {
+  padding: 4px 27px 4px 8px;
+}
+.flow-line-draw-tools [data-hint] {
+  flex-basis: 100%;
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: var(--wk-lh-relaxed, 1.6);
+  color: var(--wk-muted, #8794a1);
+  margin: 0;
+}
+.flow-line-draw-tools [data-count] {
+  font-size: var(--wk-fs-micro, 11px);
+  color: var(--wk-muted, #8794a1);
+}
+.flow-line-draw-tools [data-error] {
+  flex-basis: 100%;
+  color: var(--wk-danger-text, #ff9aa0);
+  font-size: var(--wk-fs-micro, 11px);
+  margin: 0;
+}
+.flow-line-draw-tools [data-save] {
+  border-color: var(--wk-accent, #ff9d2e);
+  color: var(--wk-accent-text, #ffc071);
+  background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+}
+.flow-line-axis-guide {
+  stroke: var(--wk-accent, #ff9d2e);
+  stroke-width: 1;
+  stroke-dasharray: 5 7;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.flow-line-draw-ghost {
+  stroke: var(--wk-accent, #ff9d2e);
+  stroke-width: 2;
+  stroke-dasharray: 5 7;
+  opacity: 0.7;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.flow-line-draw-node {
+  cursor: grab;
+  outline: none;
+}
+.flow-line-node-handle {
+  fill: var(--wk-panel-bg-solid, #111820);
+  stroke: var(--wk-accent, #ff9d2e);
+  stroke-width: 2;
+}
+.flow-line-draw-node.selected .flow-line-node-handle,
+.flow-line-draw-node:focus .flow-line-node-handle {
+  fill: var(--wk-accent, #ff9d2e);
+  stroke: var(--wk-ink, #f5f7f9);
+}
+#flow-line-inspector .field-note {
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: var(--wk-lh-relaxed, 1.6);
+  color: var(--wk-muted, #8794a1);
+}
+.flow-line-path-editing .hb-component-selection-overlay,
+.flow-line-path-editing .hb-multi-selection-bounds {
+  display: none;
+}
+
+/* ── 焦点环：SVG 画布节点与工具条按钮在键盘操作时清晰可见 ── */
+.flow-line-draw-tools :where(button, select, input, label):focus-visible,
+.flow-line-draw-node:focus-visible {
+  outline: var(--wk-focus-outline, 2px solid var(--wk-accent-bright, #ffb358));
+  outline-offset: 2px;
+}
+.flow-line-draw-stage > svg:focus-visible {
+  outline: var(--wk-focus-outline, 2px solid var(--wk-accent-bright, #ffb358));
+  outline-offset: 2px;
+}
+}

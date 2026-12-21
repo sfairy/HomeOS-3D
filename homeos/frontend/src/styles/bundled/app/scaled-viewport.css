@@ -1,0 +1,194 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  /* 整页等比缩放视口壳层与 useScaling / ScaledViewport 配合，供主布局与独立路由页共用。 */
+
+  .viewport-frame {
+    width: var(--hos-screen-w, 100vw);
+    height: var(--hos-screen-h, 100vh);
+    height: var(--hos-screen-h, 100dvh);
+    /* 视口安全区：整个壳层是「等比缩放画布」，被系统区域（刘海 / 圆角 / 底部手势条）裁掉的边角会连带画布一起丢内容。（`viewport-fit=cover` 由各页面资产声明，否则 env() 恒为 0。） */
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+      env(safe-area-inset-left, 0px);
+    /* 安全区：本层是唯一承担者。padding 已经用 env() 把画布让开，因此把令牌覆盖成 0，壳内子树（顶栏、侧栏、保存条、内嵌页…）消费 --hos-safe-* 时就只有这一层留白。 */
+    --hos-safe-top: 0px;
+    --hos-safe-right: 0px;
+    --hos-safe-bottom: 0px;
+    --hos-safe-left: 0px;
+    box-sizing: border-box;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(160deg, #050910 0%, #0a121c 30%, #0d1624 60%, #070b12 100%);
+    transition: background 1.5s ease;
+  }
+
+  /* .viewport-stage：画布的语义包裹层，始终 display:contents（不产生盒子）。 */
+  .viewport-stage {
+    display: contents;
+  }
+
+  .viewport-frame::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 15% -10%, var(--nav-glow, rgba(95, 212, 255, 0.05)) 0%, transparent 55%),
+      radial-gradient(ellipse 60% 55% at 88% 65%, rgba(56, 189, 248, 0.03) 0%, transparent 55%),
+      radial-gradient(ellipse 55% 45% at 50% 95%, var(--nav-brand, rgba(48, 209, 88, 0.015)) 0%, transparent 55%),
+      radial-gradient(ellipse 50% 40% at 45% 50%, rgba(255, 159, 10, 0.008) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+    animation: viewportGlow 14s ease-in-out infinite;
+  }
+
+  @keyframes viewportGlow {
+    0%,
+    100% {
+      opacity: 0.8;
+    }
+    25% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.7;
+    }
+    75% {
+      opacity: 0.9;
+    }
+  }
+
+  .viewport-frame--static-glow::before {
+    animation: none;
+    opacity: 0.85;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .viewport-frame::before {
+      animation: none;
+      opacity: 0.85;
+    }
+  }
+
+  @media (pointer: coarse), (hover: none) {
+    .viewport-frame::before {
+      animation: none;
+      opacity: 0.85;
+    }
+  }
+
+  .app-shell {
+    width: 100%;
+    height: 100%;
+    color: var(--text-primary);
+    z-index: var(--z-shell-canvas);
+    background: transparent;
+    flex-direction: column;
+    font-family:
+      -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "Inter", "Noto Sans SC",
+      sans-serif;
+    transition: transform 0.15s ease-out;
+    display: flex;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .app-shell--scaling {
+    container-type: inline-size;
+    container-name: hos-canvas;
+  }
+
+  /* 互斥下拉打开时冻结 scale 过渡，避免 visualViewport 变化期间定位失步 */
+  .app-shell--dropdown-open {
+    transition: none !important;
+  }
+
+  .app-shell--scaling {
+    align-items: center;
+    justify-content: center;
+  }
+
+  .app-shell--scaling.app-shell--resizing {
+    will-change: transform;
+    /* 拖拽窗口期间必须即时跟随：常驻的 transform 过渡会让画布比窗口慢半拍，松手后再缓动 150ms，视觉上像「追帧」。resize 结束后 RESIZE_SETTLE_MS 才解冻。 */
+    transition: none;
+  }
+
+  .app-shell__content {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .app-shell__content--fluid {
+    width: 100%;
+    height: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-shrink: 1;
+  }
+
+  /* 缩放画布内 Teleport 挂载点（toast / 实体弹窗等）。 */
+  .teleport-target {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: var(--z-shell-overlay);
+  }
+
+  #teleport-target {
+    z-index: var(--z-shell-modal);
+  }
+
+  /* 【指针事件父子策略 — 经验 1131862 强制约束】父容器 .teleport-target 为了让透明区域不拦截文档点击而设 pointer-events:none；子元素（弹窗/浮层）必须恢复 pointer-events:auto 才能接收点击；采用 "直接子元素 + 深层 Modal 及其后代" 双重规则 */
+  .teleport-target > *,
+  .teleport-target .hos-modal-root,
+  .teleport-target .hos-modal-root * {
+    pointer-events: auto;
+  }
+
+  /* 构建器抽屉(12000)内打开的二级弹层须压在抽屉之上 */
+  /* 同上，放宽至后代匹配（防止异步组件/抽象节点中间插入 wrapper 导致 > 直子匹配失效） */
+  .teleport-target > .saw-overlay,
+  .teleport-target > .hos-modal-root,
+  .teleport-target > .entity-control-backdrop,
+  .teleport-target > .eew-wizard-backdrop,
+  .teleport-target > .media-pl-modal,
+  .teleport-target > .device-batch__modal-overlay,
+  .teleport-target .hos-modal-root {
+    z-index: var(--z-overlay);
+  }
+
+  #teleport-target > .hos-modal-root,
+  .teleport-target > .hos-modal-root,
+  #teleport-target > .saw-overlay,
+  .teleport-target > .saw-overlay,
+  #teleport-target > .entity-control-backdrop,
+  .teleport-target > .entity-control-backdrop,
+  #teleport-target > .eew-wizard-backdrop,
+  .teleport-target > .eew-wizard-backdrop,
+  #teleport-target > .media-pl-modal,
+  .teleport-target > .media-pl-modal,
+  #teleport-target > .device-batch__modal-overlay,
+  .teleport-target > .device-batch__modal-overlay {
+    position: absolute;
+  }
+
+  /* 离开动画中的遮罩不得拦截下层点击（生活/联动 Tab 常见误伤） */
+  .teleport-target > .hos-modal-leave-active,
+  .teleport-target > .hos-modal-leave-to,
+  .teleport-target > .fade-leave-active,
+  .teleport-target > .fade-leave-to {
+    pointer-events: none !important;
+  }
+
+  /* 平板等比缩放：旋转/分屏时减少 transform 动画抖动 */
+  @media (min-width: 640px) and (max-width: 1366px) {
+    .app-shell--scaling {
+      transition: transform 0.12s ease-out;
+    }
+  }
+}

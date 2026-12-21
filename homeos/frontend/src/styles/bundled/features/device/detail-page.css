@@ -1,0 +1,50 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  /* 布局与主题见 list-page-views.css / devices-theme.css 此处仅注入页面主色派生变量 + 语义色 + 焦点/hover 反馈。 */
+
+  /* ── 键盘焦点可见性：使用页面主色 outline ── 覆盖详情页内所有可交互元素（tab、返回按钮、链接、属性搜索框）。 */
+  .device-detail-view :focus-visible {
+    outline: 2px solid var(--hos-color-accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  /* Tab 切换的 hover/active 反馈跟随主题色 */
+  .device-detail-view .list-page__tab {
+    transition:
+      background var(--hos-dur-base) var(--hos-ease-standard),
+      box-shadow var(--hos-dur-base) var(--hos-ease-standard),
+      color var(--hos-dur-fast) var(--hos-ease-standard);
+  }
+
+  .device-detail-view .list-page__tab:not(.list-page__tab--on):hover {
+    background: var(--hos-color-accent-soft);
+    border-color: var(--hos-color-accent-line);
+    color: var(--hos-color-accent);
+  }
+
+  /* 返回按钮 hover/active 反馈 */
+  .device-detail-view .device-detail-view__back-btn {
+    transition:
+      background var(--hos-dur-fast) var(--hos-ease-standard),
+      border-color var(--hos-dur-fast) var(--hos-ease-standard),
+      color var(--hos-dur-fast) var(--hos-ease-standard),
+      transform var(--hos-dur-fast) var(--hos-ease-standard);
+  }
+
+  .device-detail-view .device-detail-view__back-btn:active {
+    transform: scale(0.97);
+  }
+
+  /* ── 列表行 hover 已在 list-page-views.css 跟随 --hos-color-accent ── 这里补充 active 态的轻微下压反馈。 */
+  .device-detail-view .list-page__row {
+    transition:
+      background var(--hos-dur-fast) var(--hos-ease-standard),
+      border-color var(--hos-dur-fast) var(--hos-ease-standard),
+      transform var(--hos-dur-fast) var(--hos-ease-standard);
+  }
+
+  .device-detail-view .list-page__row:active {
+    transform: translateY(1px);
+  }
+}

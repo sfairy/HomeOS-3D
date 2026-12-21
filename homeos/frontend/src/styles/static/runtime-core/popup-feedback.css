@@ -1,0 +1,176 @@
+/* ── 附加面板控件区统一用 --i3d-control-max-height 收口，反馈条用 --i3d-feedback-top 贴顶。 */
+.i3d-climate-panel {
+  --i3d-control-max-height: calc(var(--hos-screen-h, 100dvh) * 0.62);
+  --i3d-feedback-top: 0px;
+}
+.i3d-climate-panel .i3d-popup-body {
+  max-height: var(--i3d-control-max-height);
+  overflow-y: auto;
+}
+.i3d-device-power {
+  flex: none;
+  min-width: 64px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--i3d-border-strong, rgba(255, 255, 255, 0.24));
+  border-radius: 999px;
+  background: var(--i3d-surface-raised, rgba(24, 27, 31, 0.72));
+  color: var(--i3d-text-strong, #eef2f6);
+  font: inherit;
+  cursor: pointer;
+}
+.i3d-device-power:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+.i3d-device-power:focus-visible {
+  outline: 2px solid var(--i3d-accent, var(--wk-accent, #ff9d2e));
+  outline-offset: 2px;
+}
+.i3d-extra-error {
+  margin: var(--i3d-feedback-top) 0 0;
+  color: var(--i3d-warning, #efa33d);
+  font-size: 12px;
+}
+.i3d-extra-error:empty {
+  display: none;
+}
+
+/* ── 弹窗反馈聚合区（`popup-feedback`）四个原生面板（空调 / 窗帘 / 音箱 / 通用设备）把各自的 error / status 节点交给这里托管：同源重复只留一条、成功 2 秒收起、HA 原始报错译成人话。反馈条绝对定位在标题下方（--i3d-feedback-top 由脚本按标题高度写入）。 */
+.i3d-feedback-owner {
+  position: relative;
+}
+.i3d-feedback-owner > :is(.i3d-climate-heading, .i3d-nas-heading, .i3d-cover-heading, .i3d-speaker-media-heading) {
+  order: -2;
+}
+.i3d-feedback-owner > .i3d-popup-feedback {
+  position: absolute;
+  top: var(--i3d-feedback-top, 50px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  /* 与暖灰玻璃面板同材质；暖木系在下方单独覆盖为浅木底。 */
+  background: linear-gradient(145deg, rgba(41, 43, 48, 0.95), rgba(25, 31, 39, 0.97));
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  color: var(--wk-ink, #f5f7f9);
+  box-shadow: 0 3px 12px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+}
+.i3d-popup-feedback {
+  position: relative;
+  flex: none;
+  min-width: 0;
+  max-height: 100px;
+  overflow: auto;
+  margin: 0 0 6px;
+  padding: 7px 30px 7px 9px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  color: inherit;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.i3d-popup-feedback > strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+  opacity: 0.75;
+  overflow-wrap: anywhere;
+}
+.i3d-popup-feedback p {
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.i3d-popup-feedback .i3d-popup-feedback-close {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 23px;
+  min-width: 0;
+  min-height: 23px;
+  height: 23px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+}
+.i3d-popup-feedback .i3d-extra-confirm {
+  margin: 0;
+}
+.i3d-popup-feedback-source,
+.i3d-popup-feedback[hidden] {
+  display: none !important;
+}
+.i3d-popup-feedback[data-kind="layout"] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  margin: 0;
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  background: linear-gradient(145deg, rgba(41, 43, 48, 0.95), rgba(25, 31, 39, 0.97));
+  color: var(--wk-ink, #f5f7f9);
+  box-shadow: 0 3px 12px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-feedback-owner
+  > .i3d-popup-feedback,
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-popup-feedback[data-kind="layout"] {
+  background: #f6f0e5;
+  color: #554632;
+}
+
+/* ── 暖木主题下的附加开关（stage.css 新增 20 条中的 4 条） */
+.interaction3d-stage[data-scene-style="warm-wood"]
+  :is(.i3d-climate-panel .i3d-extra-card, .i3d-extra-light)
+  button[role="switch"] {
+  color: #766b5e;
+  border-color: #bca98c;
+  background: #e1d8ca;
+}
+.interaction3d-stage[data-scene-style="warm-wood"]
+  :is(.i3d-climate-panel .i3d-extra-card, .i3d-extra-light)
+  button[role="switch"]:disabled {
+  opacity: 0.7;
+}
+.interaction3d-stage[data-scene-style="warm-wood"]
+  :is(.i3d-climate-panel .i3d-extra-card, .i3d-extra-light)
+  button[role="switch"][aria-checked="true"] {
+  color: #fffaf0;
+  border-color: #8a5c23;
+  background: #a4773f;
+}
+.interaction3d-stage[data-scene-style="warm-wood"] .i3d-extra-light button[role="switch"][aria-checked="true"] {
+  color: #67471e;
+  border-color: #a48351;
+  background: #e6d5b8;
+}
+/* 布局编辑时控件已被脚本置灰，这里保持外观可读（不要半透明）。 */
+.interaction3d-stage[data-scene-style]
+  .i3d-extra-card.is-layout-editing
+  :is(button[role="switch"], input[type="range"]):disabled {
+  opacity: 1;
+}
+.i3d-extra-native-root {
+  min-width: 0;
+}
+.i3d-extra-native-root > .i3d-extra-native-panel {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+/* 原生面板自带标题；附加卡已有标题时只保留控件本体，避免双标题。 */
+.i3d-extra-native .i3d-extra-native-panel > .i3d-climate-heading,
+.i3d-extra-native .i3d-extra-native-panel > .i3d-nas-heading,
+.i3d-extra-native .i3d-extra-native-panel > .i3d-cover-heading {
+  display: none;
+}
+

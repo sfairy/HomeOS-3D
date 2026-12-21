@@ -327,4 +327,4 @@ function toggleTriggerEnabled(idx, triggerIndex) {
 }
 </script>
 
-<style scoped src="./triggers-section.css"></style>
+<style scoped src="@/styles/bundled/features/home-mode/editor/triggers-section.css"></style>

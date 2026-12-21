@@ -1,0 +1,60 @@
+/* 展示渲染层统一可见焦点、原生控件深色适配与 reduced-motion 兜底。
+   兜底选择器刻意用 :where 保持低优先级、且不使用 !important，
+   让各组件自身更具体的主题焦点环（日历/空调/电动床/音频开关等）生效。 */
+:where(.hb-renderer-viewport, .hb-renderer-runtime-dialog-layer, .hb-camera-preview-dialog)
+  :where(button, a, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role="button"]):focus-visible {
+  outline: var(--wk-focus-outline, 2px solid var(--wk-accent-bright, #ffb358));
+  outline-offset: 2px;
+}
+.hb-renderer-viewport :where(input, select, textarea),
+.hb-renderer-runtime-dialog-layer :where(input, select, textarea) {
+  accent-color: var(--wk-accent, #ff9d2e);
+  caret-color: var(--wk-accent, #ff9d2e);
+}
+.hb-renderer-viewport :where(input, select, textarea)::placeholder,
+.hb-renderer-runtime-dialog-layer :where(input, select, textarea)::placeholder {
+  color: var(--wk-muted-dim, #6f7d88);
+}
+.hb-renderer-viewport select option,
+.hb-renderer-runtime-dialog-layer select option {
+  background: var(--wk-surface, #111820);
+  color: var(--wk-ink, #f5f7f9);
+}
+.hb-renderer-viewport ::selection,
+.hb-renderer-runtime-dialog-layer ::selection {
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+}
+.hb-renderer-viewport :where(input, textarea):-webkit-autofill,
+.hb-renderer-runtime-dialog-layer :where(input, textarea):-webkit-autofill {
+  -webkit-text-fill-color: var(--wk-ink, #f5f7f9);
+  box-shadow: 0 0 0 1000px var(--wk-field, #10171e) inset;
+  caret-color: var(--wk-accent, #ff9d2e);
+}
+.hb-renderer-runtime-dialog-layer :where(button, input, select, textarea) {
+  min-height: var(--wk-control-h, 36px);
+  border-radius: var(--wk-radius-control, 7px);
+}
+.hb-renderer-runtime-dialog-layer :where(button[aria-label], .dialog-close, .hb-icon-button) {
+  min-width: var(--wk-control-h, 36px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-renderer-viewport *,
+  .hb-renderer-viewport *::before,
+  .hb-renderer-viewport *::after,
+  .hb-renderer-runtime-dialog-layer *,
+  .hb-renderer-runtime-dialog-layer *::before,
+  .hb-renderer-runtime-dialog-layer *::after,
+  .hb-camera-preview-dialog *,
+  .hb-camera-preview-dialog *::before,
+  .hb-camera-preview-dialog *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.hb-renderer-runtime-dialog-layer [hidden] {
+  display: none !important;
+}

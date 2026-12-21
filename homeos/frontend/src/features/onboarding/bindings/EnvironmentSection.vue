@@ -392,4 +392,4 @@ defineEmits([
 ])
 </script>
 
-<style scoped src="./environment-section.css"></style>
+<style scoped src="@/styles/bundled/features/onboarding/bindings/environment-section.css"></style>

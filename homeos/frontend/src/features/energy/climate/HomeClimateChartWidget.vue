@@ -27,7 +27,7 @@ import ChartBody from './home-climate-chart/ChartBody.vue'
 import HomeClimateChartSummary from './home-climate-chart/HomeClimateChartSummary.vue'
 import { useHomeClimateChart } from './home-climate-chart/use-home-climate-chart'
 import type { HomeClimateChartStateVariant } from '@/kernel/registry/home-climate-chart-options'
-import './home-climate-chart/home-climate-chart.css'
+import '@/styles/bundled/features/energy/climate/home-climate-chart/home-climate-chart.css'
 
 const props = defineProps({
   config: { type: Object, default: () => ({}) },

@@ -344,7 +344,7 @@ import {
   eewAlertKindLabel,
   eewSourceLabel,
 } from '@/kernel/earthquake'
-import './history.css'
+import '@/styles/bundled/features/earthquake/history.css'
 
 const PAGE_SIZE = 8
 

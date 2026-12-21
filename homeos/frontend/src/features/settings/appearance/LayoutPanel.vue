@@ -17,7 +17,7 @@
 
 <script setup lang="ts">
 import './layout-panels-style-loader'
-import './layout/layout.css'
+import '@/styles/bundled/features/settings/appearance/layout/layout.css'
 import { ref, watch } from 'vue'
 import { useLayoutConfigRef } from '@/domain/layout/use-layout-config-ref'
 import PageShell from '@/features/settings/shell/PageShell.vue'

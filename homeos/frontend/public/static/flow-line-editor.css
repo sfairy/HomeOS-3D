@@ -1,3 +1,5 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
 .flow-line-template-preview svg {
   width: 85%;
   height: 85%;
@@ -148,4 +150,5 @@
 .flow-line-draw-stage > svg:focus-visible {
   outline: var(--wk-focus-outline, 2px solid var(--wk-accent-bright, #ffb358));
   outline-offset: 2px;
+}
 }

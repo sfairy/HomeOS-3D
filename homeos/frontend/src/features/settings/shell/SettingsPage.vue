@@ -170,7 +170,7 @@ import { settingsPageShareUrl } from '@/kernel/registry/settings-route'
 import { recordSettingsTabVisit } from '@/kernel/registry/settings-recent-tabs'
 import { copyTextWithNotify } from '@/kernel/ui/toast'
 import pkg from '../../../../../package.json'
-import '../shared/theme.css'
+import '@/styles/bundled/features/settings/shared/theme.css'
 
 const appVersion = pkg.version
 

@@ -30,7 +30,7 @@
 </template>
 
 <script setup lang="ts">
-import './profiles/theme.css'
+import '@/styles/bundled/features/system/profiles/theme.css'
 import './system-style-loader'
 import { provide, toRef } from 'vue'
 import { Plus } from '@lucide/vue'

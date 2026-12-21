@@ -51,7 +51,7 @@
 </template>
 
 <script setup lang="ts">
-import './diagnostics/theme.css'
+import '@/styles/bundled/features/system/diagnostics/theme.css'
 import { provide } from 'vue'
 import { RefreshCw, Copy, AlertCircle } from '@lucide/vue'
 import PageShell from '@/features/settings/shell/PageShell.vue'

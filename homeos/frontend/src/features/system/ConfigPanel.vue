@@ -249,4 +249,4 @@ function onOpenSectionFromSearch(sectionKey) {
   paramsDockRef.value?.selectSection?.(sectionKey)
 }
 </script>
-<style src="./system-config/panel.css"></style>
+<style src="@/styles/bundled/features/system/system-config/panel.css"></style>

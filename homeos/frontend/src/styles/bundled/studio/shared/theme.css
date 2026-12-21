@@ -1,0 +1,1041 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  /*
+ * 创作面 / 展示 / 3D 舞台共享收口层。
+ *
+ * 唯一视觉真源是 packages/shared/src/styles/design-tokens.css 的 --wk-*（深钢蓝画布 + 琥珀橙强调）。
+ * 本文件只做两件事：
+ *   1) 在目标路由的 body 作用域内把旧 --hos-* / --premium-* / --hos-dd-* / 局部变量桥接到 --wk-*；
+ *   2) 补齐 selection / autofill / 原生控件 / 焦点 / reduced-motion 等全局交互状态。
+ * 不修改非目标路由的 :root 默认值，也不复制 app.css / studio.css / renderer.css 的规则体。
+ */
+
+  html.has-editor-chrome,
+  html.studio-active,
+  html.display-active,
+  html.interaction3d-stage {
+    background: var(--wk-bg-deep, #0a0f14);
+  }
+
+  body.has-editor-chrome,
+  body.studio-active,
+  /* 总览路由的展示页嵌在 MainLayout 壳层里，不能把整页令牌桥接挂到 body：
+   否则顶栏（.tab-bar）会跟着展示面一起变成 7/15 圆角、12px 字号与琥珀主色，
+   切到其它页面又恢复站内令牌，导航条尺寸/配色来回跳。无 .app-shell 的整屏展示页
+   仍走 body 桥接；嵌壳展示只把桥接作用到内容区与壳层浮层。 */
+  body.display-active:not(:has(.app-shell)),
+  body.display-active .app-shell .dashboard-shell,
+  body.display-active .app-shell .teleport-target,
+  body.interaction3d-stage {
+    /* ── 强制锁定琥珀主色：不让用户 UI 偏好色污染创作面 / 展示 / 舞台 ── */
+    --wk-accent: #ff9d2e;
+    --wk-accent-rgb: 255, 157, 46;
+    --wk-accent-bright: #ffb358;
+    --wk-accent-bright-rgb: 255, 179, 88;
+    --wk-accent-deep: #f38a22;
+    --wk-accent-deep-rgb: 243, 138, 34;
+    --wk-accent-text: #ffc071;
+    --wk-accent-soft: rgba(255, 157, 46, 0.12);
+    --wk-accent-soft-strong: rgba(255, 157, 46, 0.18);
+    --wk-accent-line: rgba(255, 157, 46, 0.32);
+    --wk-accent-line-strong: rgba(255, 167, 58, 0.5);
+    --wk-accent-faint: rgba(255, 157, 46, 0.06);
+    --wk-accent-grad: linear-gradient(180deg, #ffac3c, #f38a22);
+    --wk-accent-grad-hover: linear-gradient(180deg, #ffba53, #f7942d);
+    --wk-on-accent: #201308;
+    --wk-focus-ring: 0 0 0 2px var(--wk-bg-deep), 0 0 0 4px var(--wk-accent);
+    --wk-focus-outline: 2px solid var(--wk-accent-bright);
+
+    color-scheme: dark;
+    background: var(--wk-bg-deep);
+    color: var(--wk-ink);
+    font-family: var(--wk-font-sans);
+    accent-color: var(--wk-accent);
+
+    /* ── 字体阶梯桥接 ── */
+    --hos-font-sans: var(--wk-font-sans);
+    --hos-font-mono: var(--wk-font-mono);
+    --hos-fs-1: var(--wk-fs-micro);
+    --hos-fs-2: var(--wk-fs-sm);
+    --hos-fs-3: var(--wk-fs-base);
+    --hos-fs-4: var(--wk-fs-base);
+    --hos-fs-5: var(--wk-fs-md);
+    --hos-fs-6: var(--wk-fs-title-sm);
+    --hos-fs-7: var(--wk-fs-title);
+    --hos-fs-8: var(--wk-fs-page);
+    --premium-fs-title: var(--wk-fs-title);
+    --premium-fs-body: var(--wk-fs-md);
+    --premium-fs-body-sm: var(--wk-fs-base);
+    --premium-fs-caption: var(--wk-fs-sm);
+    --premium-fs-micro: var(--wk-fs-micro);
+    --premium-fs-stat: var(--wk-fs-metric);
+
+    /* ── 背景 / 表面 ── */
+    --hos-bg-canvas: var(--wk-bg-deep);
+    --hos-bg-elev-1: var(--wk-bg);
+    --hos-bg-well: var(--wk-field);
+    --hos-bg-tint-1: rgba(255, 255, 255, 0.045);
+    --hos-bg-tint-2: rgba(255, 255, 255, 0.07);
+    --hos-bg-tint-3: rgba(255, 255, 255, 0.11);
+    --hos-surface-1: var(--wk-surface);
+    --hos-surface-2: var(--wk-surface-2);
+    --hos-surface-3: var(--wk-surface-3);
+    --hos-surface-well: var(--wk-field);
+    --hos-surface-well-border: var(--wk-hairline);
+    --hos-surface-panel: var(--wk-panel-bg);
+    --hos-surface-panel-hover: var(--wk-panel-bg-hover);
+    --hos-panel-surface: var(--wk-panel-bg);
+    --hos-panel-surface-hover: var(--wk-panel-bg-hover);
+    --hos-panel-elevated: var(--wk-panel-bg-hover);
+    --hos-sidebar-surface: var(--wk-bg);
+    --hos-surface-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    --hos-surface-well-inset: inset 0 1px 0 rgba(0, 0, 0, 0.18);
+    --dashboard-sidebar-bg: var(--wk-bg);
+    --dashboard-sidebar-border: var(--wk-line);
+
+    /* ── 边框 / 描边 ── */
+    --hos-border-subtle: var(--wk-line);
+    --hos-border-strong: var(--wk-line-strong);
+    --hos-border-hairline: var(--wk-hairline);
+    --hos-border-hairline-strong: var(--wk-line-strong);
+    --hos-line-1: var(--wk-hairline);
+    --hos-line-2: var(--wk-line);
+    --hos-line-3: var(--wk-line-strong);
+    --hos-hairline: 1px;
+
+    /* ── 阴影 ── */
+    --hos-shadow-panel: var(--wk-shadow-panel);
+    --hos-shadow-card: var(--wk-shadow-card);
+    --hos-shadow-card-hover: var(--wk-shadow-card);
+    --hos-shadow-2: var(--wk-shadow-card);
+    --hos-shadow-3: var(--wk-shadow-panel);
+    --hos-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+
+    /* ── 文字 ── */
+    --hos-text-strong: var(--wk-ink);
+    --hos-text-primary: var(--wk-ink);
+    --hos-text-body: var(--wk-ink-body);
+    --hos-text-secondary: var(--wk-muted);
+    --hos-text-tertiary: var(--wk-muted);
+    --hos-text-label: var(--wk-muted);
+    --hos-text-faint: var(--wk-muted-dim);
+    --hos-fg-1: var(--wk-ink);
+    --hos-fg-body: var(--wk-ink-body);
+    --hos-fg-2: var(--wk-muted);
+    --hos-fg-3: var(--wk-muted);
+    --hos-fg-on-accent: var(--wk-on-accent);
+    --text-primary: var(--wk-ink);
+    --text-secondary: var(--wk-muted);
+    --text-tertiary: var(--wk-muted);
+    --text-muted: var(--wk-muted-dim);
+
+    /* ── 主色与派生（必须在此作用域重算，否则继承 :root 的旧金 #ffc46a） ── */
+    --hos-color-accent: var(--wk-accent);
+    --hos-color-accent-rgb: var(--wk-accent-rgb);
+    --hos-color-accent-strong: var(--wk-accent-bright);
+    --hos-color-accent-strong-rgb: var(--wk-accent-bright-rgb);
+    --hos-color-accent-deep: var(--wk-accent-deep);
+    --hos-color-accent-deep-rgb: var(--wk-accent-deep-rgb);
+    --hos-color-accent-soft: var(--wk-accent-soft);
+    --hos-color-accent-soft-strong: var(--wk-accent-soft-strong);
+    --hos-color-accent-line: var(--wk-accent-line);
+    --hos-color-accent-faint: var(--wk-accent-faint);
+    --hos-color-accent-grad: var(--wk-accent-grad);
+    --hos-color-accent-glow: var(--wk-shadow-accent);
+    --hos-glow-accent-faint: rgba(var(--wk-accent-rgb), 0.1);
+    --hos-glow-accent-soft: rgba(var(--wk-accent-rgb), 0.16);
+    --accent: var(--wk-accent);
+    --accent-rgb: var(--wk-accent-rgb);
+    --accent-bright: var(--wk-accent-bright);
+    --accent-soft: var(--wk-accent-soft);
+    --accent-glow: rgba(var(--wk-accent-rgb), 0.28);
+    --accent-glow-warm: rgba(var(--wk-accent-rgb), 0.24);
+    --hos-accent: var(--wk-accent-rgb);
+    --hos-accent-end: var(--wk-accent-rgb);
+
+    /* ── 语义色 ── */
+    --hos-color-info-rgb: var(--wk-info-rgb);
+    --hos-color-info-soft: var(--wk-info-soft);
+    --hos-color-info-line: var(--wk-info-line);
+    --hos-color-info-text: var(--wk-info-text);
+    --hos-color-success: var(--wk-success);
+    --hos-color-success-rgb: var(--wk-success-rgb);
+    --hos-color-success-soft: var(--wk-success-soft);
+    --hos-color-success-line: var(--wk-success-line);
+    --hos-color-success-text: var(--wk-success-text);
+    --hos-color-danger: var(--wk-danger);
+    --hos-color-danger-rgb: var(--wk-danger-rgb);
+    --hos-color-danger-soft: var(--wk-danger-soft);
+    --hos-color-danger-line: var(--wk-danger-line);
+    --hos-color-danger-text: var(--wk-danger-text);
+    --hos-color-warning: var(--wk-warning);
+    --hos-color-warning-rgb: var(--wk-warning-rgb);
+    --hos-color-warning-soft: var(--wk-warning-soft);
+    --hos-color-warning-line: var(--wk-warning-line);
+    --hos-color-warning-text: var(--wk-warning-text);
+
+    /* ── 玻璃 / 过渡 ── */
+    --hos-glass-border: var(--wk-glass-border);
+    --hos-blur-1: none;
+    --hos-blur-2: none;
+    --hos-blur-3: none;
+    --hos-transition-panel: var(--wk-dur-slow) var(--wk-ease-out);
+
+    /* ── 圆角 / 控件几何 / 间距 ── */
+    --hos-radius-control: var(--wk-radius-control);
+    --hos-radius-card: var(--wk-radius-card);
+    --hos-radius-panel: var(--wk-radius-dialog);
+    --hos-radius-shell: var(--wk-radius-dialog);
+    --hos-radius-pill: var(--wk-radius-pill);
+    --hos-r-1: var(--wk-radius-control);
+    --hos-r-2: var(--wk-radius-card);
+    --hos-r-3: var(--wk-radius-dialog);
+    --hos-r-4: var(--wk-radius-dialog);
+    --hos-r-pill: var(--wk-radius-pill);
+    --acc-radius: var(--wk-radius-card);
+    --radius-ipad-md: var(--wk-radius-dialog);
+    --radius-ipad-lg: var(--wk-radius-dialog);
+    --radius-ipad-xl: var(--wk-radius-dialog);
+    --radius-ipad-2xl: var(--wk-radius-dialog);
+    --hos-control-h-xs: var(--wk-control-h-xs);
+    --hos-control-h-sm: var(--wk-control-h-sm);
+    --hos-control-h-md: var(--wk-control-h);
+    --hos-control-h-lg: var(--wk-control-h);
+    --control-height-xs: var(--wk-control-h-xs);
+    --control-height-sm: var(--wk-control-h-sm);
+    --control-height-md: var(--wk-control-h);
+    --control-height-lg: var(--wk-control-h);
+    --control-padding-y: 8px;
+    --control-padding-inline-compact: 10px;
+    --touch-target-min: 44px;
+    /* 开关几何与 28/30/36 控件高度对齐，避免同排开关比输入框高出一截。 */
+    --hos-switch-inset: 3px;
+    --hos-switch-w-xs: 34px;
+    --hos-switch-h-xs: 20px;
+    --hos-switch-knob-xs: 14px;
+    --hos-switch-w-sm: 40px;
+    --hos-switch-h-sm: 22px;
+    --hos-switch-knob-sm: 16px;
+    --hos-switch-w-md: 44px;
+    --hos-switch-h-md: 24px;
+    --hos-switch-knob-md: 18px;
+    --hos-switch-w-lg: 52px;
+    --hos-switch-h-lg: 28px;
+    --hos-switch-knob-lg: 20px;
+    --hos-switch-w-xl: 58px;
+    --hos-switch-h-xl: 30px;
+    --hos-switch-knob-xl: 22px;
+    --hos-space-xs: var(--wk-space-1);
+    --hos-space-sm: var(--wk-space-2);
+    --hos-space-md: var(--wk-space-3);
+    --hos-space-lg: var(--wk-space-4);
+    --hos-space-xl: var(--wk-space-5);
+    --hos-space-2xl: var(--wk-space-6);
+    --hos-space-3xl: var(--wk-space-8);
+    --hos-panel-padding-default: var(--wk-pad-card);
+    --hos-panel-padding-compact-y: var(--wk-space-2-5);
+    --hos-panel-padding-compact-x: var(--wk-space-3);
+    --hos-panel-padding-nested-y: var(--wk-space-2-5);
+    --hos-panel-padding-nested-x: var(--wk-space-3);
+    --hos-panel-gap-default: var(--wk-gap-field);
+    --hos-chip-pad-x: var(--wk-space-2-5);
+    --hos-chip-pad-y: var(--wk-space-1);
+    --hos-card-pad: var(--wk-pad-card);
+    --hos-focus-outline: var(--wk-focus-outline);
+    --hos-dur-fast: var(--wk-dur-fast);
+    --hos-dur-base: var(--wk-dur-base);
+    --hos-dur-slow: var(--wk-dur-slow);
+    --hos-dur-slower: 0.28s;
+    --hos-ease-out: var(--wk-ease-out);
+    --hos-ease-standard: var(--wk-ease-out);
+    --ease-bounce: var(--wk-ease-bounce);
+
+    /* ── 全局下拉 / 浮层令牌（原 main.css 的蓝色 #0a84ff 体系） ── */
+    --hos-dd-panel-bg: var(--wk-popover-bg);
+    --hos-dd-panel-border: var(--wk-line-strong);
+    --hos-dd-panel-radius: var(--wk-radius-nested);
+    --hos-dd-panel-shadow: var(--wk-shadow-popover);
+    --hos-range-ui-accent: var(--wk-accent);
+    --hos-dd-accent: var(--wk-accent);
+    --hos-dd-accent-rgb: var(--wk-accent-rgb);
+    --hos-dd-accent-soft: var(--wk-accent-soft);
+    --hos-dd-accent-mid: var(--wk-accent-line);
+    --hos-dd-accent-bg: rgba(var(--wk-accent-rgb), 0.14);
+    --hos-dd-accent-text: var(--wk-accent-text);
+    --hos-dd-accent-text-bright: var(--wk-accent-bright);
+    --hos-dd-group-color: var(--wk-muted);
+    --hos-dd-divider: var(--wk-hairline);
+    --hos-dd-empty-color: var(--wk-muted-dim);
+    --hos-dd-domain-menu-bg: var(--wk-popover-bg);
+    --hos-dd-fs-item: var(--wk-fs-sm);
+    --hos-dd-fs-item-from-body-sm: var(--wk-fs-md);
+    --hos-dd-fs-item-from-body: var(--wk-fs-md);
+
+    /* ── Premium / 页面强调 ── */
+    --page-accent: var(--wk-accent);
+    --page-accent-rgb: var(--wk-accent-rgb);
+    --page-accent-secondary: var(--wk-accent-bright);
+    --page-accent-secondary-rgb: var(--wk-accent-rgb);
+    --page-accent-bg: rgba(var(--wk-accent-rgb), 0.12);
+    --page-accent-bg-strong: rgba(var(--wk-accent-rgb), 0.18);
+    --page-accent-border: rgba(var(--wk-accent-rgb), 0.24);
+    --page-accent-glow: rgba(var(--wk-accent-rgb), 0.1);
+    --page-accent-text: var(--wk-accent-text);
+    --page-card-tint-soft: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0));
+    --page-card-tint: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0));
+    --premium-accent-blue: var(--wk-accent);
+    --premium-accent-cyan: var(--wk-accent-bright);
+    --premium-accent-cyan-rgb: var(--wk-accent-rgb);
+    --premium-accent-violet: var(--wk-accent);
+    --premium-accent-violet-bg: var(--wk-accent-soft);
+    --premium-accent-violet-border: var(--wk-accent-line);
+    --premium-accent-violet-text: var(--wk-accent-text);
+    --premium-accent-amber: var(--wk-warning);
+    --premium-accent-green: var(--wk-success);
+    --premium-accent-red: var(--wk-danger);
+    --premium-glass-bg: var(--wk-panel-bg);
+    --premium-glass-bg-hover: var(--wk-panel-bg-hover);
+    --premium-glass-bg-open: var(--wk-panel-bg-hover);
+    --premium-border: var(--wk-line);
+    --premium-border-strong: var(--wk-line-strong);
+    --premium-border-open: var(--wk-accent-line);
+    --premium-blur: none;
+    --premium-shadow: var(--wk-shadow-card);
+    --premium-shadow-open: var(--wk-shadow-panel);
+    --glass-bg-xs: var(--wk-surface);
+    --glass-bg-md: var(--wk-panel-bg);
+    --glass-off-bg-heavy: var(--wk-panel-bg-solid);
+    --surface-border: var(--wk-line);
+
+    /* ── 浮动组件（FloatingHub） ── */
+    --afh-radius-md: var(--wk-radius-card);
+    --afh-radius-sm: var(--wk-radius-control);
+    --afh-border: var(--wk-hairline);
+    --afh-border-strong: var(--wk-line-strong);
+    --afh-text: var(--wk-ink);
+    --afh-text-soft: var(--wk-muted);
+    --afh-text-muted: var(--wk-muted);
+    --afh-accent: var(--wk-accent);
+    --afh-accent-strong: var(--wk-accent-text);
+    --afh-accent-border: var(--wk-accent-line);
+    --afh-shadow: var(--wk-shadow-card);
+
+    /* ── 编辑器 / 户型图局部变量（静态表原 :root 值） ── */
+    --bg: var(--wk-bg-deep);
+    --surface: var(--wk-surface);
+    --surface-2: var(--wk-surface-2);
+    --surface-soft: var(--wk-surface-2);
+    --surface-subtle: var(--wk-nested-bg);
+    --panel: var(--wk-surface);
+    --panel-bg: var(--wk-panel-bg);
+    --field: var(--wk-field);
+    --line: var(--wk-line);
+    --line-strong: var(--wk-line-strong);
+    --border: var(--wk-line);
+    --text: var(--wk-ink);
+    --muted: var(--wk-muted);
+    --fg-muted: var(--wk-muted);
+    --success: var(--wk-success);
+    --danger: var(--wk-danger);
+    --cyan: var(--wk-info);
+
+    /* ── 窗口设计器 / 材质工作室 / 展示首帧 ── */
+    --wd-accent: var(--wk-accent);
+    --wd-line: var(--wk-line);
+    --wd-muted: var(--wk-muted);
+    --wd-ink: var(--wk-ink);
+    --display-boot-bg: var(--wk-bg-deep);
+    --display-boot-fg: var(--wk-ink);
+    --display-boot-muted: var(--wk-muted);
+    --display-surface-background: var(--wk-bg-deep);
+
+    /* ── 原生弹窗 / 弹层 ── */
+    --native-dialog-primary-end: var(--wk-accent-rgb);
+    --native-dialog-danger-end: var(--wk-danger-rgb);
+    --shell-bg: var(--wk-surface);
+    --shell-border: 1px solid var(--wk-line);
+    --shell-radius: var(--wk-radius-dialog);
+    --shell-shadow: var(--wk-shadow-dialog);
+    --shell-blur: 0px;
+    --shell-sat: 100%;
+
+    /* ── 3D 舞台 / 运行时面板 UI 变量 ── */
+    --i3d-surface-raised: var(--wk-surface-2);
+    --i3d-text-strong: var(--wk-ink);
+    --i3d-popup-ink: var(--wk-ink);
+    --i3d-popup-muted: var(--wk-muted);
+    --i3d-popup-heading: var(--wk-ink);
+    --i3d-popup-border: var(--wk-line);
+    --i3d-warning: var(--wk-warning);
+    --i3d-danger: var(--wk-danger-solid);
+    --i3d-danger-bright: var(--wk-danger-solid-hover);
+    --i3d-danger-deep: color-mix(in srgb, var(--wk-danger-solid) 82%, #000);
+    --i3d-danger-edge: var(--wk-danger-solid-border);
+    --i3d-danger-icon: var(--wk-danger);
+    --i3d-danger-text: var(--wk-danger-text);
+    --i3d-danger-text-on: var(--wk-on-danger);
+    --i3d-wood-ink: var(--wk-ink);
+    --i3d-wood-heading: var(--wk-ink);
+    --i3d-wood-muted: var(--wk-muted);
+    --i3d-wood-border: var(--wk-line);
+    --i3d-wood-field: var(--wk-field);
+    --i3d-wood-field-hover: var(--wk-field-hover);
+    --i3d-device-status-normal: var(--wk-success);
+    --i3d-device-status-warning: var(--wk-warning);
+    --i3d-presentation-width: calc(var(--hos-screen-w, 100vw) - 32px);
+    --i3d-presentation-height: calc(var(--hos-screen-h, 100dvh) - 32px);
+
+    /* ── 兼容别名 ── */
+    --wk-card-bg: var(--wk-panel-bg);
+    --wk-card-bg-hover: var(--wk-panel-bg-hover);
+    --wk-card-border: var(--wk-hairline);
+    --wk-card-border-hover: var(--wk-line-strong);
+    --wk-card-shadow: var(--wk-shadow-card);
+    --set-card-accent-glow: none;
+    --set-card-surface-bg: var(--wk-panel-bg);
+    --set-card-surface-bg-hover: var(--wk-panel-bg-hover);
+    --set-card-surface-border: var(--wk-hairline);
+    --set-card-surface-border-hover: var(--wk-line-strong);
+    --set-card-surface-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    --set-card-surface-shadow: var(--wk-shadow-card);
+    --set-mini-surface-bg: var(--wk-nested-bg);
+    --set-mini-surface-bg-hover: var(--wk-nested-bg-hover);
+    --set-mini-surface-border: var(--wk-hairline);
+    --set-mini-surface-border-hover: var(--wk-line);
+    --set-glass-bg: var(--wk-surface);
+    --set-glass-bg-hover: var(--wk-surface-2);
+    --set-glass-bg-subtle: var(--wk-field);
+    --set-bg-dark: var(--wk-field);
+    --set-bg-dark-hover: var(--wk-field-hover);
+    --set-border: var(--wk-line-strong);
+    --set-border-subtle: var(--wk-line);
+    --set-border-strong: var(--wk-line-strong);
+    --set-info: var(--wk-info-text);
+    --set-info-rgb: var(--wk-info-rgb);
+    --set-info-bg: var(--wk-info-soft);
+    --set-info-border: var(--wk-info-line);
+    --set-warn: var(--wk-warning-text);
+    --set-warn-rgb: var(--wk-warning-rgb);
+    --set-warn-bg: var(--wk-warning-soft);
+    --set-warn-border: var(--wk-warning-line);
+    --set-warn-deep: rgba(var(--wk-warning-rgb), 0.08);
+    --set-danger: var(--wk-danger-text);
+    --set-danger-rgb: var(--wk-danger-rgb);
+    --set-danger-bg: var(--wk-danger-soft);
+    --set-danger-border: var(--wk-danger-line);
+    --set-success: var(--wk-success-text);
+    --set-success-rgb: var(--wk-success-rgb);
+    --set-success-bg: var(--wk-success-soft);
+    --set-success-border: var(--wk-success-line);
+    --set-text-strong: var(--wk-ink);
+    --set-text-primary: var(--wk-ink);
+    --set-text-heading: var(--wk-ink);
+    --set-text-body: var(--wk-ink-body);
+    --set-text-secondary: var(--wk-muted);
+    --set-text-tertiary: var(--wk-muted);
+    --set-text-label: var(--wk-muted);
+    --set-text-faint: var(--wk-muted-dim);
+    --set-text-quiet: var(--wk-ink-body);
+    --set-text-soft: var(--wk-ink-body);
+    --shell-scrim-card-rgb: 17, 24, 32;
+    --shell-scrim-dock-rgb: 10, 15, 20;
+    --shell-scrim-frame-rgb: 10, 15, 20;
+  }
+
+  /* 上面这组令牌同时挂在内容容器与整屏挂载层上：这两个容器只借变量，不能再吃下 body 级的
+   画布底色。`.teleport-target` 是铺满整屏的挂载层，不透明背景会直接盖住页面；
+   `.dashboard-shell` 需保持透明，总览背景图才能透出。 */
+  body.display-active .app-shell .dashboard-shell,
+  body.display-active .app-shell .teleport-target {
+    background: transparent;
+  }
+
+  body.display-active .app-shell .teleport-target {
+    color: inherit;
+    font-family: inherit;
+    accent-color: auto;
+    color-scheme: inherit;
+  }
+
+  body.has-editor-chrome .homeos-theme-atmosphere,
+  body.studio-active .homeos-theme-atmosphere,
+  body.display-active .homeos-theme-atmosphere,
+  body.interaction3d-stage .homeos-theme-atmosphere {
+    display: none;
+  }
+
+  /* ── 焦点环兜底：任何目标页可交互元素键盘可达 ── */
+  body.has-editor-chrome
+    :where(button, a, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible,
+  body.studio-active :where(button, a, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible,
+  body.display-active
+    :where(button, a, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible,
+  body.interaction3d-stage
+    :where(button, a, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: var(--wk-focus-outline);
+    outline-offset: 2px;
+  }
+
+  body.has-editor-chrome :where(input, select, textarea),
+  body.studio-active :where(input, select, textarea),
+  body.display-active :where(input, select, textarea),
+  body.interaction3d-stage :where(input, select, textarea) {
+    accent-color: var(--wk-accent);
+  }
+
+  /* ── 文本选中 / 自动填充 / 原生控件深色适配 ── */
+  body.has-editor-chrome ::selection,
+  body.studio-active ::selection,
+  body.display-active ::selection,
+  body.interaction3d-stage ::selection {
+    background: rgba(var(--wk-accent-rgb), 0.28);
+    color: var(--wk-ink);
+  }
+
+  body.has-editor-chrome input:-webkit-autofill,
+  body.studio-active input:-webkit-autofill,
+  body.display-active input:-webkit-autofill,
+  body.interaction3d-stage input:-webkit-autofill {
+    -webkit-text-fill-color: var(--wk-ink);
+    caret-color: var(--wk-ink);
+    box-shadow: 0 0 0 1000px var(--wk-field) inset;
+    transition: background-color 9999s ease-out;
+  }
+
+  body.has-editor-chrome select option,
+  body.studio-active select option,
+  body.display-active select option,
+  body.interaction3d-stage select option {
+    background: var(--wk-popover-bg);
+    color: var(--wk-ink);
+  }
+
+  body.has-editor-chrome :where(input[type="date"], input[type="time"], input[type="color"]),
+  body.studio-active :where(input[type="date"], input[type="time"], input[type="color"]),
+  body.display-active :where(input[type="date"], input[type="time"], input[type="color"]),
+  body.interaction3d-stage :where(input[type="date"], input[type="time"], input[type="color"]) {
+    color-scheme: dark;
+  }
+
+  body.has-editor-chrome ::placeholder,
+  body.studio-active ::placeholder,
+  body.display-active ::placeholder,
+  body.interaction3d-stage ::placeholder {
+    color: var(--wk-muted-dim);
+    opacity: 1;
+  }
+
+  /* ── 滚动条（细轨 + 钢蓝滑块，暗底不突兀） ── */
+  body.has-editor-chrome *,
+  body.studio-active *,
+  body.display-active *,
+  body.interaction3d-stage * {
+    scrollbar-color: var(--wk-scrollbar-thumb) var(--wk-scrollbar-track);
+    scrollbar-width: thin;
+  }
+
+  body.has-editor-chrome ::-webkit-scrollbar-thumb,
+  body.studio-active ::-webkit-scrollbar-thumb,
+  body.display-active ::-webkit-scrollbar-thumb,
+  body.interaction3d-stage ::-webkit-scrollbar-thumb {
+    background: var(--wk-scrollbar-thumb);
+    border-radius: var(--wk-radius-pill);
+  }
+
+  body.has-editor-chrome ::-webkit-scrollbar-thumb:hover,
+  body.studio-active ::-webkit-scrollbar-thumb:hover,
+  body.display-active ::-webkit-scrollbar-thumb:hover,
+  body.interaction3d-stage ::-webkit-scrollbar-thumb:hover {
+    background: var(--wk-scrollbar-thumb-hover);
+  }
+
+  /* ── 数字大表等宽对齐 ── */
+  body.has-editor-chrome :where(.history-toolbar-button, .page-select-row select, .sc-zoom-bar__label, .sc-save-badge),
+  body.studio-active :where(.sc-zoom-bar__label, .number-stepper input, input[type="number"]),
+  body.interaction3d-stage :where(input[type="number"]) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── 全局原语：确认 / 输入 / Toast / 竖屏提示 / 错误边界在目标路由的收口 ── */
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-backdrop {
+    background: var(--wk-overlay);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-panel {
+    --hos-accent: var(--wk-accent-rgb);
+    --hos-accent-end: var(--wk-accent-rgb);
+    --shell-bg: var(--wk-surface);
+    --shell-border: 1px solid var(--wk-line);
+    --shell-radius: var(--wk-radius-dialog);
+    --shell-shadow: var(--wk-shadow-dialog);
+    --shell-blur: 0px;
+    --shell-sat: 100%;
+    color: var(--wk-ink);
+    animation: hos-modal-in 0.18s ease-out backwards;
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-panel::before {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--wk-accent-line), transparent);
+    animation: none;
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-panel::after {
+    display: none;
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-panel--danger {
+    --hos-accent: var(--wk-danger-rgb);
+    --hos-accent-end: var(--wk-danger-rgb);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-panel--purple,
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-panel--amber {
+    --hos-accent: var(--wk-accent-rgb);
+    --hos-accent-end: var(--wk-accent-rgb);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    :is(.hos-modal-panel--xl, .hos-modal-panel--pin, .hos-modal-panel--doorbell) {
+    border-radius: var(--wk-radius-dialog);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-head {
+    border-bottom-color: var(--wk-hairline);
+    background: var(--wk-panel-head-bg);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-btn {
+    height: var(--wk-control-h);
+    min-height: var(--wk-control-h);
+    padding: 0 var(--wk-space-3-5);
+    border-radius: var(--wk-radius-control);
+    font-size: var(--wk-fs-base);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-btn--primary {
+    color: var(--wk-on-accent);
+    background: var(--wk-accent-grad);
+    box-shadow: var(--wk-shadow-accent);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-btn--primary:hover {
+    filter: none;
+    transform: none;
+    background: var(--wk-accent-grad-hover);
+    box-shadow: var(--wk-shadow-accent-hover);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-btn--ghost {
+    color: var(--wk-ink);
+    background: var(--wk-surface-2);
+    border-color: var(--wk-hairline);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-btn--ghost:hover {
+    transform: none;
+    background: var(--wk-surface-3);
+    box-shadow: none;
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-btn--danger {
+    background: var(--wk-danger-soft);
+    border-color: var(--wk-danger-line);
+    color: var(--wk-danger-text);
+    box-shadow: none;
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-btn--danger:hover {
+    filter: none;
+    transform: none;
+    box-shadow: none;
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    :is(.hos-modal-input, .hos-modal-search) {
+    min-height: var(--wk-control-h);
+    padding: var(--wk-space-1-5) var(--wk-space-2-5);
+    border: 1px solid var(--wk-hairline);
+    border-radius: var(--wk-radius-control);
+    background: var(--wk-field);
+    color: var(--wk-ink);
+    font-size: var(--wk-fs-base);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-search {
+    padding-left: calc(var(--wk-space-8) + var(--wk-space-1));
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    :is(.hos-modal-input, .hos-modal-search):focus {
+    border-color: var(--wk-accent-line);
+    box-shadow: var(--wk-focus-ring);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-list-row {
+    border-radius: var(--wk-radius-card);
+    border-color: var(--wk-hairline);
+    background: var(--wk-field);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-list-row:hover {
+    background: var(--wk-surface-2);
+    border-color: var(--wk-line);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-list-row--selected {
+    background: var(--wk-accent-soft);
+    border-color: var(--wk-accent-line);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-link {
+    color: var(--wk-accent-text);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-close {
+    border-radius: var(--wk-radius-control);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-close:focus-visible,
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-btn:focus-visible {
+    outline: var(--wk-focus-outline);
+    outline-offset: 2px;
+  }
+
+  /* Toast / 通知：默认蓝色信息态改为琥珀 / 语义色 */
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .notification-container {
+    pointer-events: none;
+    max-width: calc(100% - 24px);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .notification-item {
+    min-width: min(300px, calc(var(--hos-screen-w, 100vw) - 32px));
+    max-width: min(500px, calc(var(--hos-screen-w, 100vw) - 32px));
+    padding: var(--wk-space-2-5) var(--wk-space-4);
+    border-radius: var(--wk-radius-card);
+    color: var(--wk-ink);
+    background: var(--wk-panel-bg-solid);
+    border: 1px solid var(--wk-line);
+    box-shadow: var(--wk-shadow-popover);
+    font-size: var(--wk-fs-md);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .notification-item.success {
+    background: var(--wk-success-soft);
+    border-color: var(--wk-success-line);
+    box-shadow: var(--wk-shadow-popover);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .notification-item.error {
+    background: var(--wk-danger-soft);
+    border-color: var(--wk-danger-line);
+    box-shadow: var(--wk-shadow-popover);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .notification-item.warning {
+    background: var(--wk-warning-soft);
+    border-color: var(--wk-warning-line);
+    box-shadow: var(--wk-shadow-popover);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .notification-item.info {
+    background: var(--wk-accent-soft);
+    border-color: var(--wk-accent-line);
+    box-shadow: var(--wk-shadow-popover);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .notification-item__close {
+    color: var(--wk-ink);
+    border-radius: var(--wk-radius-control);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .notification-item__close:hover {
+    background: var(--wk-surface-3);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .error-boundary__card {
+    border-radius: var(--wk-radius-card);
+    background: var(--wk-panel-bg-solid);
+    border: 1px solid var(--wk-line);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .error-boundary__title {
+    color: var(--wk-ink);
+    font-size: var(--wk-fs-page);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .error-boundary__message {
+    color: var(--wk-muted);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .error-boundary__retry {
+    min-height: var(--wk-control-h);
+    padding: 0 var(--wk-space-5);
+    border-radius: var(--wk-radius-control);
+    background: var(--wk-accent-grad);
+    color: var(--wk-on-accent);
+    font-size: var(--wk-fs-md);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    .error-boundary__retry:focus-visible {
+    outline: var(--wk-focus-outline);
+    outline-offset: 2px;
+  }
+
+  /* 全局原语按钮 / 图标按钮 / 下拉在目标路由统一到紧凑控件几何 */
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: var(--wk-radius-control);
+    color: var(--wk-muted);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    .hos-icon-btn:hover:not(:disabled) {
+    color: var(--wk-ink);
+    border-color: var(--wk-hairline);
+    background: var(--wk-surface-2);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-icon-btn:focus-visible {
+    outline: var(--wk-focus-outline);
+    outline-offset: 2px;
+  }
+
+  /* ── 窄屏与触控兜底 ── */
+  @media (max-width: 520px) {
+    body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-root {
+      padding: 12px;
+    }
+
+    body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-panel--sm {
+      max-width: 100%;
+    }
+
+    body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-footer {
+      flex-wrap: wrap;
+    }
+  }
+
+  /* ── 长文本：项目 / 页面 / 弹窗 / 楼层 / 灯组 / 模型名 / 实体 ID / URL ── */
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    :where(
+      .sc-topbar__title,
+      .project-name-field,
+      .page-name,
+      .floor-name,
+      .light-group-name,
+      .inspector-entity-id,
+      .editor-paged-picker-current-entity-id,
+      .inspector-picker-button,
+      .custom-select-button,
+      .studio-select-trigger,
+      .scene-popup-list-item,
+      .component-popup-config-row,
+      .popup-module-dialog
+    ) {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  body:is(.has-editor-chrome, .studio-active)
+    :where(
+      .sc-topbar__title,
+      .inspector-entity-id,
+      .editor-paged-picker-current-entity-id,
+      .inspector-picker-button,
+      .custom-select-button,
+      .studio-select-trigger
+    ) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body:is(.has-editor-chrome, .studio-active)
+    :where(
+      .project-dialog,
+      .popup-name-dialog,
+      .floor-rename-dialog,
+      .light-group-rename-dialog,
+      .delete-dialog,
+      .save-conflict-dialog
+    )
+    :where(h2, h3, label, p, strong, span) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  @media (pointer: coarse) {
+    body.has-editor-chrome :where(button, [role="button"], select, summary),
+    body.studio-active :where(button, [role="button"], select, summary),
+    body.display-active :where(button, [role="button"], select, summary),
+    body.interaction3d-stage :where(button, [role="button"], select, summary) {
+      min-height: var(--hos-touch-min, 44px);
+    }
+
+    body.has-editor-chrome :where(.sc-btn--icon, .icon-button, .icon-btn, .hos-icon-btn),
+    body.studio-active :where(.sc-btn--icon, .icon-button, .icon-btn, .hos-icon-btn),
+    body.display-active :where(.icon-button, .icon-btn, .hos-icon-btn),
+    body.interaction3d-stage :where(.icon-button, .icon-btn, .hos-icon-btn) {
+      min-width: var(--hos-touch-min, 44px);
+    }
+  }
+
+  /* ── 减少动效：装饰动画与过渡一律关闭，保留必要的画布渲染 ── */
+  @media (prefers-reduced-motion: reduce) {
+    body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) *,
+    body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) *::before,
+    body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-panel,
+    body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .hos-modal-backdrop {
+      animation: none !important;
+    }
+
+    body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .display-splash-halo,
+    body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .stmk-hub {
+      animation: none !important;
+    }
+  }
+
+  /* ── 全局交互状态：可见焦点、选中/自动填充、原生控件深色适配与可读对比 ── */
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) {
+    color-scheme: dark;
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    :is(
+      a,
+      button,
+      [role="button"],
+      [role="tab"],
+      [role="option"],
+      [role="menuitem"],
+      [role="menuitemcheckbox"],
+      [role="menuitemradio"],
+      [role="switch"],
+      [role="checkbox"],
+      [role="radio"],
+      summary,
+      [tabindex]:not([tabindex="-1"])
+    ):focus-visible {
+    outline: var(--wk-focus-outline);
+    outline-offset: 2px;
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    :is(input, select, textarea, [contenteditable="true"]):focus-visible {
+    outline: var(--wk-focus-outline);
+    outline-offset: 2px;
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    :is(.editor-light-gizmo [data-light-handle]):focus-visible {
+    outline: none !important;
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) ::selection {
+    background: var(--wk-accent-soft-strong, rgba(255, 157, 46, 0.24));
+    color: var(--wk-ink);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    :where(input, textarea, select):-webkit-autofill,
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    :where(input, textarea, select):-webkit-autofill:hover,
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    :where(input, textarea, select):-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--wk-ink);
+    caret-color: var(--wk-ink);
+    box-shadow: 0 0 0 1000px var(--wk-field) inset;
+    transition: background-color 99999s ease-out 0s;
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) :where(select option) {
+    background: var(--wk-surface-2);
+    color: var(--wk-ink);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    :where(input, select, textarea, button, progress) {
+    accent-color: var(--wk-accent);
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    :where(
+      input[type="date"],
+      input[type="time"],
+      input[type="datetime-local"],
+      input[type="month"],
+      input[type="week"],
+      input[type="color"]
+    ) {
+    color-scheme: dark;
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    :where(input, textarea)::placeholder {
+    color: var(--wk-muted);
+    opacity: 1;
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    :where(input:disabled, select:disabled, textarea:disabled, button:disabled, [aria-disabled="true"]) {
+    color: var(--wk-muted);
+    cursor: not-allowed;
+  }
+
+  /* 实心琥珀主按钮禁用态：保持 --wk-on-accent 深字并略提不透明度，避免被上面的通用 disabled
+   规则刷成 --wk-muted 后落在橙底上几乎不可读；其余按钮仍由上面的通用规则统一压暗。 */
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    :where(button.primary, .sc-btn--primary, .primary-action, .hos-modal-btn--primary):is(
+      :disabled,
+      [aria-disabled="true"]
+    ) {
+    color: var(--wk-on-accent);
+    opacity: 0.65;
+  }
+
+  body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+    :where(time, output, input[type="number"], input[type="time"], .tabular-nums) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 减少动效：额外关闭欢迎笔迹、加载脉冲、主题光环等装饰动画（保留必要画布渲染） */
+  @media (prefers-reduced-motion: reduce) {
+    body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .editor-canvas-welcome-art,
+    body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage)
+      .editor-canvas-welcome-art
+      canvas,
+    body:is(.has-editor-chrome, .studio-active, .display-active, .interaction3d-stage) .homeos-boot-overlay__spinner {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
+  /* 通用 primitive 弹出层（图标选择器等）在目标路由内与设计系统对齐 */
+  :is(body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+    .ef-icon-picker__trigger {
+    border-color: var(--wk-line);
+    background: var(--wk-field);
+    color: var(--wk-ink);
+  }
+  :is(body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+    .ef-icon-picker__trigger:hover {
+    border-color: var(--wk-accent-line);
+    background: var(--wk-accent-soft);
+    color: var(--wk-accent-text);
+  }
+}

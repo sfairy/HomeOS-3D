@@ -1,3 +1,5 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer reset {
 /**
  * 展示页首帧（splash）配色
  * ---------------------------------------------------------------
@@ -253,4 +255,5 @@
     transform: none;
     transition: none;
   }
+}
 }

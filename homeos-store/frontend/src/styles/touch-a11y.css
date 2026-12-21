@@ -1,2 +1,5 @@
-/* 薄转发：真源在 packages/shared/src/styles/touch-a11y.css（仓库内唯一真源）；本文件只供 index.html 用 <link> 直接引用 */
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
 @import "../../../../packages/shared/src/styles/touch-a11y.css";
+@layer features {
+  /* 薄转发：真源在 packages/shared/src/styles/touch-a11y.css（仓库内唯一真源）；本文件只供 index.html 用 <link> 直接引用 */
+}

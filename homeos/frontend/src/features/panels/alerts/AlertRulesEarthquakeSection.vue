@@ -554,4 +554,4 @@ async function runTest() {
 }
 </script>
 
-<style src="./earthquake-section.css"></style>
+<style src="@/styles/bundled/features/panels/alerts/earthquake-section.css"></style>

@@ -25,12 +25,17 @@
       "!**/.vite/**",
       "!homeos/frontend/public/**",
       "!homeos-store/frontend/public/**",
+      "!homeos/frontend/src/styles/static/**",
+      "!homeos/frontend/src/styles/fixed/**",
+      "!homeos/frontend/src/styles/runtime/**",
+      "!homeos/frontend/src/studio/runtime/core/stage.css",
+      "!homeos/frontend/src/studio/runtime/core/runtime.css",
       "!homeos/data/**",
       "!homeos-store/data/**",
       "!ops/cleanup-reports/**",
       "!**/*.md",
       "!**/*.json",
-      "!homeos/frontend/src/features/settings/shared/config-fields/config-fields.css"
+      "!homeos/frontend/src/styles/bundled/features/settings/shared/config-fields/config-fields.css"
     ]
   },
 

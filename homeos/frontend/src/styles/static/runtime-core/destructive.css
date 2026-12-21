@@ -1,0 +1,161 @@
+/* 破坏性操作（删除灯光 / 删除环境标签 / 删除快捷按钮 / 移除绑定 / 删除报警卡片…）。配色仍是红：琥珀是「添加」的语气，删除必须能被一眼区分开，所以保留红色的语义，只借用琥珀按钮的体积、圆角、字重与居中排版。 */
+.i3d-editor .i3d-remove-light,
+.i3d-editor .i3d-destructive {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  /* 高度与实心主按钮一致；分区级按钮规则会把 min-height 压回 32px，真正的取值在下方 `.i3d-config-section > .i3d-remove-light` 那条提权规则里。 */
+  min-height: 40px;
+  padding: 10px 12px;
+  border: 1px solid var(--i3d-danger, #bf4326);
+  border-radius: 8px;
+  background: var(--i3d-danger, #bf4326);
+  color: var(--i3d-danger-text-on, #fff6f3);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.i3d-editor .i3d-remove-light::before,
+.i3d-editor .i3d-destructive::before {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: center / contain no-repeat var(--i3d-danger-icon);
+  -webkit-mask: center / contain no-repeat var(--i3d-danger-icon);
+  content: "";
+}
+/* 面板里的删除按钮独占一行（整栏宽）；行内「移除设备」这类保持内容宽。 */
+.i3d-editor .i3d-remove-light {
+  width: 100%;
+  margin: 0;
+}
+/* 高度提权：`.i3d-unified-settings .i3d-config-section > button` 与`.i3d-security-settings > button` 都把分区级按钮压到 32px（特异性 0,3,0），会盖掉上面的 40px。这里用同等的 (0,3,0) 并排在后面，保证删除按钮与实心主按钮同高。 */
+.i3d-unified-settings .i3d-config-section > .i3d-remove-light,
+.i3d-unified-settings .i3d-config-section > .i3d-destructive,
+.i3d-security-settings > .i3d-remove-light,
+.i3d-security-settings > .i3d-destructive {
+  min-height: 40px;
+}
+.i3d-editor .i3d-remove-light:hover:not(:disabled),
+.i3d-editor .i3d-destructive:hover:not(:disabled) {
+  border-color: var(--i3d-danger-edge, #e0654a);
+  background: var(--i3d-danger-bright, #c54528);
+}
+.i3d-editor .i3d-remove-light:active:not(:disabled),
+.i3d-editor .i3d-destructive:active:not(:disabled) {
+  border-color: var(--i3d-danger-deep, #a8391f);
+  background: var(--i3d-danger-deep, #a8391f);
+}
+.i3d-editor .i3d-remove-light:focus-visible,
+.i3d-editor .i3d-destructive:focus-visible {
+  outline: 2px solid var(--i3d-danger-edge, #e0654a);
+  outline-offset: 2px;
+}
+.i3d-editor .i3d-remove-light:disabled,
+.i3d-editor .i3d-destructive:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* 确认档（行内二次确认的「确认移除」）：与上面的实心删除按钮同一套配色，尺寸仍按同排「取消」的 32px —— 它俩并排，高度必须一致。 */
+.i3d-editor .i3d-destructive-solid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--i3d-control-height, 32px);
+  padding: 0 14px;
+  border: 1px solid var(--i3d-danger, #bf4326);
+  border-radius: 8px;
+  background: var(--i3d-danger, #bf4326);
+  color: var(--i3d-danger-text-on, #fff6f3);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.i3d-editor .i3d-destructive-solid:hover:not(:disabled) {
+  border-color: var(--i3d-danger-edge, #e0654a);
+  background: var(--i3d-danger-bright, #c54528);
+}
+.i3d-editor .i3d-destructive-solid:active:not(:disabled) {
+  border-color: var(--i3d-danger-deep, #a8391f);
+  background: var(--i3d-danger-deep, #a8391f);
+}
+.i3d-editor .i3d-destructive-solid:focus-visible {
+  outline: 2px solid var(--i3d-danger-edge, #e0654a);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .i3d-editor .i3d-remove-light,
+  .i3d-editor .i3d-destructive,
+  .i3d-editor .i3d-destructive-solid {
+    transition: none;
+  }
+}
+.i3d-coordinate-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.i3d-editor .i3d-size-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.i3d-focus-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+/* 仅一个控件时（如电视「上传图片」）拉满整行，与下方 select 同宽 */
+.i3d-focus-actions > :only-child {
+  grid-column: 1 / -1;
+}
+.i3d-focus-actions button {
+  min-width: 0;
+  min-height: var(--i3d-control-height, 32px);
+  padding: 4px;
+}
+.i3d-focus-actions .i3d-picker-button {
+  width: 100%;
+}
+.i3d-focus-actions button[aria-pressed="true"] {
+  border-color: var(--hos-color-accent);
+  color: var(--accent-bright, #f5bd53);
+  background: var(--accent-soft, #ff9d2e18);
+}
+.i3d-focus-settings .i3d-focus-reset {
+  width: 100%;
+  min-height: 26px;
+  padding: 3px 6px;
+  color: var(--muted, #89949d);
+  background: transparent;
+}
+.i3d-editor [hidden] {
+  display: none;
+}
+.i3d-effect-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+.i3d-effect-option {
+  min-width: 0;
+}
+.i3d-effect-option > button {
+  width: 100%;
+  margin-top: 4px;
+  min-height: 25px;
+  font-size: 11px;
+}

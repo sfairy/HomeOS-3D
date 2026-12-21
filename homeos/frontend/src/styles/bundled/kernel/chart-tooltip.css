@@ -1,0 +1,28 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  /* 设备页图表 tooltip 内容样式。 */
+
+  .chart-tip__caption {
+    margin-bottom: 6px;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: var(--hos-fs-2);
+  }
+
+  .chart-tip__caption--tight {
+    margin-bottom: 4px;
+  }
+
+  .chart-tip__footnote {
+    margin-top: 4px;
+    color: var(--hos-fg-2);
+    font-size: var(--hos-fs-2);
+  }
+
+  .chart-tip__dot {
+    display: inline-block;
+    vertical-align: -1px;
+    width: 8px;
+    height: 8px;
+    margin-right: 4px;
+  }
+}

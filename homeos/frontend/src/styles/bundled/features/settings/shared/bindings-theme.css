@@ -1,0 +1,902 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  /* 【加载契约 · 多组件共用】本表被多个组件引入，必须**一律以全局方式**加载（`\3c style src="...">`，不带 `scoped`）。 */
+  /* 绑定面板主题：sky 主色（--page-accent）+ amber 子色 + 语义状态色。主色由 SettingsPageShell 注入 --page-accent=var(--module-accent-bindings)，此处同步覆盖 --page-accent-rgb 以匹配 sky，使派生变量自动跟随。 */
+
+  .bindings-hub {
+    --page-accent-rgb: var(--module-accent-bindings-rgb);
+    /* 子色（琥珀）：hub 工作区 / flow band 等共享样式会消费--page-accent-secondary(-rgb)，没有声明时 rgba(var(--x)) 会整条失效。 */
+    --page-accent-secondary: var(--module-accent-bindings-sub);
+    --page-accent-secondary-rgb: var(--module-accent-bindings-sub-rgb);
+  }
+
+  .bind-section__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--wk-space-3);
+    margin: var(--wk-space-2-5) 0 var(--wk-space-3-5);
+  }
+
+  .bind-section__eyebrow {
+    margin: 0 0 var(--wk-space-1);
+    font-size: var(--hos-fs-2);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--page-accent-text);
+    opacity: 0.8;
+  }
+
+  .bind-section__title {
+    margin: 0;
+    font-size: var(--hos-fs-5);
+    font-weight: 680;
+    color: var(--set-text-primary);
+  }
+
+  .bind-section__desc {
+    margin: var(--wk-space-1-5) 0 0;
+    color: var(--hos-text-secondary);
+    font-size: var(--hos-fs-3);
+    line-height: 1.5;
+  }
+
+  .bind-section__badge {
+    flex-shrink: 0;
+    padding: var(--hos-chip-pad-y, var(--wk-space-1-5)) var(--hos-chip-pad-x, var(--wk-space-3));
+    border-radius: var(--hos-radius-pill);
+    font-size: var(--hos-fs-2);
+    font-weight: 600;
+    color: var(--page-accent-text);
+    background: var(--page-accent-bg);
+    border: var(--hos-hairline) solid var(--page-accent-border);
+  }
+
+  /* 完整性检查卡片：amber 子色点缀 */
+  .bind-gaps-card {
+    border-color: rgba(var(--module-accent-bindings-sub-rgb), 0.25) !important;
+    background: rgba(var(--module-accent-bindings-sub-rgb), 0.05) !important;
+  }
+
+  .bind-gaps-card__icon {
+    color: var(--module-accent-bindings-sub);
+  }
+
+  .bind-gaps-card__orb {
+    background: rgba(var(--module-accent-bindings-sub-rgb), 0.1);
+    border: var(--hos-hairline) solid rgba(var(--module-accent-bindings-sub-rgb), 0.2);
+  }
+
+  /* 智能推断传感器卡片：sky 主色点缀 */
+
+  /* 安防主控方案卡片：amber 子色点缀 + 双入口布局 */
+  .bind-sec-overview-card {
+    border-color: var(--wk-hairline) !important;
+    background: var(--wk-panel-bg) !important;
+    box-shadow: var(--wk-card-shadow) !important;
+  }
+
+  .bind-sec-overview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-4);
+  }
+
+  .bind-sec-overview__head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--wk-space-3-5);
+  }
+
+  .bind-sec-overview__head-orb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: var(--hos-radius-card);
+    background: linear-gradient(
+      155deg,
+      rgba(var(--module-accent-bindings-sub-rgb), 0.22) 0%,
+      rgba(var(--module-accent-bindings-sub-rgb), 0.06) 100%
+    );
+    border: var(--hos-hairline) solid rgba(var(--module-accent-bindings-sub-rgb), 0.28);
+    box-shadow: 0 8px 24px rgba(var(--module-accent-bindings-sub-rgb), 0.12);
+  }
+
+  .bind-sec-overview__head-icon {
+    width: 22px;
+    height: 22px;
+    color: var(--module-accent-bindings-sub);
+  }
+
+  .bind-sec-overview__eyebrow {
+    margin: 0 0 var(--wk-space-1);
+    font-size: var(--premium-fs-micro);
+    font-weight: 680;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(var(--module-accent-bindings-sub-rgb), 0.88);
+  }
+
+  .bind-sec-overview__title {
+    margin: 0;
+    font-size: var(--premium-fs-title-sm, 16px);
+    font-weight: 680;
+    color: var(--set-text-primary);
+    letter-spacing: -0.02em;
+  }
+
+  .bind-sec-overview__desc {
+    margin: var(--wk-space-1-5) 0 0;
+    font-size: var(--premium-fs-caption);
+    line-height: 1.5;
+    color: var(--hos-text-secondary);
+  }
+
+  .bind-sec-overview__paths {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--wk-space-2-5);
+  }
+
+  @container hos-canvas (max-width: 720px) {
+    .bind-sec-overview__paths {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (pointer: coarse), (hover: none) {
+    .bind-sec-path,
+    .bind-sec-path:hover,
+    .bind-sec-path--homeos:hover,
+    .bind-sec-path--ha:hover {
+      transform: none;
+      box-shadow: none;
+    }
+    .bind-sec-path--homeos {
+      border-color: rgba(var(--module-accent-bindings-sub-rgb), 0.4);
+    }
+    .bind-sec-path--ha {
+      border-color: rgba(var(--module-accent-bindings-rgb), 0.32);
+    }
+    .bind-sec-action--primary {
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+  }
+  @container hos-canvas (max-width: 900px) {
+    .bind-sec-path,
+    .bind-sec-path:hover,
+    .bind-sec-path--homeos:hover,
+    .bind-sec-path--ha:hover {
+      transform: none;
+      box-shadow: none;
+    }
+    .bind-sec-path--homeos {
+      border-color: rgba(var(--module-accent-bindings-sub-rgb), 0.4);
+    }
+    .bind-sec-path--ha {
+      border-color: rgba(var(--module-accent-bindings-rgb), 0.32);
+    }
+    .bind-sec-action--primary {
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+  }
+
+  .bind-sec-path {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-2);
+    min-height: 132px;
+    padding: var(--hos-panel-padding-compact-y, var(--wk-space-3-5))
+      var(--hos-panel-padding-compact-x, var(--wk-space-4));
+    border-radius: var(--hos-radius-card, var(--wk-radius-card));
+    border: var(--hos-hairline) solid var(--hos-glass-border);
+    background: linear-gradient(165deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0.22) 100%);
+    transition:
+      border-color 0.22s ease,
+      transform 0.22s ease,
+      box-shadow 0.22s ease;
+  }
+
+  .bind-sec-path:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  }
+
+  .bind-sec-path--homeos {
+    border-color: rgba(var(--module-accent-bindings-sub-rgb), 0.28);
+    background: linear-gradient(155deg, rgba(var(--module-accent-bindings-sub-rgb), 0.14) 0%, rgba(0, 0, 0, 0.24) 100%);
+  }
+
+  .bind-sec-path--homeos:hover {
+    border-color: rgba(var(--module-accent-bindings-sub-rgb), 0.42);
+    box-shadow: 0 10px 32px rgba(var(--module-accent-bindings-sub-rgb), 0.12);
+  }
+
+  .bind-sec-path--ha {
+    border-color: rgba(var(--module-accent-bindings-rgb), 0.2);
+    background: linear-gradient(155deg, rgba(var(--module-accent-bindings-rgb), 0.1) 0%, rgba(0, 0, 0, 0.24) 100%);
+  }
+
+  .bind-sec-path--ha:hover {
+    border-color: rgba(var(--module-accent-bindings-rgb), 0.34);
+    box-shadow: 0 10px 32px rgba(var(--module-accent-bindings-rgb), 0.1);
+  }
+
+  .bind-sec-path__badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: var(--wk-space-0-5) var(--wk-space-2);
+    border-radius: var(--hos-radius-pill);
+    font-size: var(--set-fs-micro, 12px);
+    font-weight: 680;
+    letter-spacing: 0.04em;
+    color: rgba(var(--module-accent-bindings-sub-rgb), 1);
+    background: rgba(var(--module-accent-bindings-sub-rgb), 0.16);
+    border: var(--hos-hairline) solid rgba(var(--module-accent-bindings-sub-rgb), 0.28);
+  }
+
+  .bind-sec-path__icon-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--hos-radius-card);
+    background: rgba(255, 255, 255, 0.06);
+    border: var(--hos-hairline) solid var(--hos-glass-border);
+  }
+
+  .bind-sec-path--homeos .bind-sec-path__icon-wrap {
+    color: var(--module-accent-bindings-sub);
+    background: rgba(var(--module-accent-bindings-sub-rgb), 0.14);
+    border-color: rgba(var(--module-accent-bindings-sub-rgb), 0.22);
+  }
+
+  .bind-sec-path--ha .bind-sec-path__icon-wrap {
+    color: var(--module-accent-bindings, var(--wk-accent-text));
+    background: rgba(var(--module-accent-bindings-rgb), 0.12);
+    border-color: rgba(var(--module-accent-bindings-rgb), 0.2);
+  }
+
+  .bind-sec-path__icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .bind-sec-path__name {
+    margin: 0;
+    font-size: var(--premium-fs-body-sm, 13px);
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--set-text-primary);
+  }
+
+  .bind-sec-path__code {
+    padding: var(--wk-space-0-5) var(--wk-space-1-5);
+    border-radius: var(--wk-radius-control-sm);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: var(--wk-fs-micro);
+    font-weight: 600;
+    color: var(--set-text-quiet);
+    background: rgba(255, 255, 255, 0.06);
+    border: var(--hos-hairline) solid var(--hos-glass-border);
+  }
+
+  .bind-sec-path__hint {
+    margin: 0;
+    font-size: var(--premium-fs-micro);
+    line-height: 1.5;
+    color: var(--hos-text-secondary);
+  }
+
+  .bind-sec-overview__note {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--wk-space-2-5);
+    padding: var(--hos-panel-padding-compact-y, var(--wk-space-3-5))
+      var(--hos-panel-padding-compact-x, var(--wk-space-4));
+    border-radius: var(--hos-radius-card);
+    border: var(--hos-hairline) solid rgba(var(--module-accent-bindings-sub-rgb), 0.14);
+    background: rgba(0, 0, 0, 0.18);
+  }
+
+  .bind-sec-overview__note-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin-top: var(--wk-space-0-5);
+    color: rgba(var(--module-accent-bindings-sub-rgb), 0.85);
+  }
+
+  .bind-sec-overview__note-text {
+    margin: 0;
+    font-size: var(--premium-fs-caption);
+    line-height: 1.55;
+    color: var(--hos-text-secondary);
+  }
+
+  .bind-sec-overview__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--wk-space-2-5);
+  }
+
+  @container hos-canvas (max-width: 640px) {
+    .bind-sec-overview__actions {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .bind-sec-action {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wk-space-2);
+    min-height: var(--control-height-lg);
+    padding: var(--wk-space-2-5) var(--wk-space-3-5);
+    border-radius: var(--hos-radius-card);
+    font-size: var(--premium-fs-caption);
+    font-weight: 700;
+    text-decoration: none;
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease,
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .bind-sec-action__icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    opacity: 0.9;
+  }
+
+  .bind-sec-action__arrow {
+    width: 14px;
+    height: 14px;
+    margin-left: auto;
+    flex-shrink: 0;
+    opacity: 0.55;
+    transition:
+      transform 0.2s ease,
+      opacity 0.2s ease;
+  }
+
+  .bind-sec-action:hover .bind-sec-action__arrow {
+    transform: translateX(2px);
+    opacity: 0.95;
+  }
+
+  .bind-sec-action--primary {
+    color: var(--wk-ink);
+    background: linear-gradient(
+      155deg,
+      rgba(var(--module-accent-bindings-sub-rgb), 0.55) 0%,
+      rgba(var(--module-accent-bindings-sub-rgb), 0.28) 100%
+    );
+    border: var(--hos-hairline) solid rgba(var(--module-accent-bindings-sub-rgb), 0.42);
+    box-shadow: 0 6px 20px rgba(var(--module-accent-bindings-sub-rgb), 0.18);
+  }
+
+  .bind-sec-action--primary:hover {
+    background: linear-gradient(
+      155deg,
+      rgba(var(--module-accent-bindings-sub-rgb), 0.65) 0%,
+      rgba(var(--module-accent-bindings-sub-rgb), 0.34) 100%
+    );
+    transform: translateY(-1px);
+  }
+
+  @media (pointer: coarse), (hover: none) {
+    .bind-sec-path:hover,
+    .bind-sec-path--homeos:hover,
+    .bind-sec-path--ha:hover,
+    .bind-sec-action--primary,
+    .bind-sec-action--primary:hover {
+      transform: none;
+      box-shadow: none;
+    }
+  }
+  @container hos-canvas (max-width: 900px) {
+    .bind-sec-path:hover,
+    .bind-sec-path--homeos:hover,
+    .bind-sec-path--ha:hover,
+    .bind-sec-action--primary,
+    .bind-sec-action--primary:hover {
+      transform: none;
+      box-shadow: none;
+    }
+  }
+
+  .bind-sec-action--ghost {
+    color: var(--set-text-soft);
+    background: rgba(255, 255, 255, 0.04);
+    border: var(--hos-hairline) solid rgba(255, 255, 255, 0.1);
+  }
+
+  .bind-sec-action--ghost:hover {
+    color: var(--wk-ink);
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.16);
+    transform: translateY(-1px);
+  }
+
+  /* `.config-actions__pending` 唯一归属：config-fields.css 等仅使用、不再重复声明。 */
+  .config-actions__pending {
+    display: inline-flex;
+    align-items: center;
+    font-size: var(--premium-fs-micro);
+    font-weight: 700;
+    color: var(--set-warn, var(--wk-accent));
+    padding: var(--wk-space-1) var(--wk-space-2-5);
+    border-radius: var(--hos-radius-pill);
+    background: rgba(var(--set-warn-rgb), 0.12);
+    border: var(--hos-hairline) solid rgba(var(--set-warn-rgb), 0.28);
+  }
+
+  /* `.bind-energy-dock` 唯一归属：其它设置样式与 scoped 组件只使用、不再重复定义。 */
+  .bind-energy-dock {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-top: var(--wk-space-2-5);
+    overflow: hidden;
+    contain: layout;
+  }
+
+  .bind-energy-dock .settings-orch-dock {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .bind-energy-dock .settings-orch-tab--active .settings-orch-orb {
+    transform: none;
+  }
+
+  .bind-energy-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-1-5);
+    margin-top: var(--wk-space-2-5);
+    padding: var(--hos-panel-padding-default, var(--wk-space-5));
+    min-height: 118px;
+    border-radius: var(--wk-radius-nested);
+    border: var(--hos-hairline) solid var(--wk-hairline);
+    background: var(--wk-nested-bg);
+  }
+
+  .bind-energy-hint {
+    font-size: var(--premium-fs-body);
+    line-height: 1.55;
+    color: var(--set-text-label);
+    padding-left: var(--wk-space-0-5);
+    margin-top: var(--wk-space-1);
+    min-height: 2.8em;
+  }
+
+  .bind-env-sensor-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--wk-space-3) var(--wk-space-3-5);
+  }
+
+  @container settings-scroll (min-width: 900px) {
+    .bind-env-sensor-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @container settings-scroll (min-width: 1200px) {
+    .bind-env-sensor-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .bind-env-sensor-cell {
+    min-width: 0;
+  }
+
+  @container settings-scroll (max-width: 640px) {
+    .bind-env-sensor-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @container settings-scroll (min-width: 720px) {
+    .hazard-bind__grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--wk-space-3-5);
+    }
+
+    .hazard-bind__footer-meta {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      align-items: start;
+    }
+  }
+
+  /* 房间配置 · Hero 引导卡（天蓝主色 + 琥珀辅色） */
+  .rooms-hub {
+    --page-accent-rgb: var(--module-accent-bindings-rgb);
+    --page-accent-secondary: var(--module-accent-bindings-sub);
+    --page-accent-secondary-rgb: var(--module-accent-bindings-sub-rgb);
+  }
+
+  .rooms-hub__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-2-5);
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  /* 整页占满可用视口高度：顶栏固定，下方工作区撑满 */
+  .rooms-hub .settings-page-inset--scroll {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: var(--wk-space-5);
+  }
+
+  .rooms-hub .settings-page-stack {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-2-5);
+  }
+
+  .rooms-hub .settings-page-stack > .registry-degraded-guide {
+    flex-shrink: 0;
+    margin-top: 0 !important;
+  }
+
+  .rooms-hub .settings-hub-section {
+    flex: 1 1 0;
+    min-height: 0;
+    gap: var(--wk-space-2-5);
+  }
+
+  .rooms-hub .settings-hub-section--fit {
+    flex: 0 0 auto;
+    min-height: auto;
+  }
+
+  /* 房间目录精简视图：一屏只有一个「显示名」输入框，卡片不该撑满视口。传感器视图才需要撑满（那侧用的是 .bind-env-workspace-card，不受这里影响）。 */
+  .rooms-hub .rooms-catalog-card.settings-card {
+    flex: 0 0 auto;
+    min-height: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .rooms-hub .rooms-scope-card.settings-card {
+    flex: 0 0 auto;
+    min-height: auto;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .rooms-hub .rooms-catalog-body {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .rooms-hub .rooms-catalog-body .env-room-panel {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-3);
+  }
+
+  .rooms-hub .rooms-catalog-card .env-room-editor {
+    /* 内容高度：编辑器内部不再留空白，随字段多少自然伸缩 */
+    flex: 0 0 auto;
+    min-height: auto;
+  }
+
+  .rooms-hub .settings-page-inset--top {
+    padding-top: var(--wk-space-3);
+    padding-bottom: var(--wk-space-1);
+    gap: var(--wk-space-2);
+  }
+
+  .rooms-hub .settings-page-inset--subnav {
+    padding-bottom: var(--wk-space-1-5);
+  }
+
+  /* Hero · 紧凑版 */
+
+  .rooms-hero-compact__hints {
+    margin: 0;
+    font-size: var(--premium-fs-micro);
+    line-height: 1.4;
+    color: var(--hos-text-secondary);
+  }
+
+  .rooms-hero-compact__link {
+    font-weight: 700;
+    color: rgba(var(--page-accent-rgb), 0.92);
+    text-decoration: none;
+  }
+
+  .rooms-hero-compact__link:hover {
+    color: var(--wk-ink);
+  }
+
+  .rooms-hero-compact__sep {
+    margin: 0 var(--wk-space-1);
+    opacity: 0.35;
+  }
+
+  .rooms-hub-subnav {
+    background: linear-gradient(
+      165deg,
+      rgba(var(--page-accent-rgb), 0.06) 0%,
+      rgba(var(--page-accent-secondary-rgb), 0.04) 100%
+    ) !important;
+    border-color: rgba(var(--page-accent-rgb), 0.14) !important;
+  }
+
+  /* 房间目录 · 主工作区卡片 */
+  .rooms-catalog-card {
+    background: var(--wk-panel-bg) !important;
+    border-color: var(--wk-hairline) !important;
+    box-shadow: var(--wk-card-shadow) !important;
+  }
+
+  .rooms-catalog-card .env-room-editor {
+    background: var(--wk-nested-bg);
+    border-color: var(--wk-hairline);
+  }
+
+  .rooms-catalog-card .env-room-editor__tag {
+    color: var(--wk-accent-text);
+    background: var(--wk-accent-soft);
+    border-color: var(--wk-accent-line);
+  }
+
+  .rooms-catalog-card .env-room-field__label--accent {
+    color: var(--wk-accent-text);
+  }
+
+  .rooms-catalog-body {
+    min-width: 0;
+  }
+
+  .rooms-catalog-tabs {
+    padding: var(--wk-space-2-5) var(--wk-space-3);
+    border-radius: var(--hos-radius-card);
+    background: rgba(0, 0, 0, 0.18);
+    border: var(--hos-hairline) solid rgba(var(--page-accent-rgb), 0.12);
+  }
+
+  .rooms-catalog-editor {
+    margin-top: var(--wk-space-0-5);
+  }
+
+  .rooms-editor-preview {
+    display: flex;
+    align-items: center;
+    gap: var(--wk-space-3);
+    min-width: 0;
+    flex: 1;
+  }
+
+  .rooms-editor-preview__emoji {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--hos-radius-card);
+    font-size: var(--wk-fs-metric);
+    line-height: 1;
+    flex-shrink: 0;
+    background: rgba(var(--page-accent-rgb), 0.12);
+    border: var(--hos-hairline) solid rgba(var(--page-accent-rgb), 0.22);
+  }
+
+  .rooms-editor-preview__title {
+    margin: 0 0 var(--wk-space-1);
+    font-size: var(--set-fs-body);
+    font-weight: 700;
+    color: var(--wk-ink-body);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rooms-editor-preview__sub {
+    margin: 0;
+    font-size: var(--premium-fs-micro);
+    line-height: 1.45;
+    color: var(--hos-text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rooms-editor-preview__sub code {
+    padding: var(--wk-space-0-5) var(--wk-space-1);
+    border-radius: var(--wk-radius-control-sm);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: var(--wk-fs-micro);
+    color: var(--hos-text-secondary);
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .rooms-catalog-input {
+    font-size: var(--set-fs-body);
+    font-weight: 600;
+  }
+
+  .rooms-default-hint,
+  .rooms-override-hint {
+    margin: 0;
+    font-size: var(--premium-fs-micro);
+    line-height: 1.5;
+    color: rgba(var(--page-accent-rgb), 0.78);
+    font-weight: 600;
+  }
+
+  .rooms-default-hint code,
+  .rooms-override-hint code {
+    margin-left: var(--wk-space-1);
+    padding: var(--wk-space-0-5) var(--wk-space-1-5);
+    border-radius: var(--wk-radius-control-sm);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: var(--wk-fs-micro);
+    color: rgba(var(--page-accent-rgb), 0.85);
+    background: rgba(var(--page-accent-rgb), 0.1);
+    border: var(--hos-hairline) solid rgba(var(--page-accent-rgb), 0.18);
+  }
+
+  /* 应用范围 · 模块网格 */
+  .rooms-scope-card {
+    background: var(--wk-panel-bg) !important;
+    border-color: var(--wk-hairline) !important;
+    box-shadow: var(--wk-card-shadow) !important;
+  }
+
+  .rooms-hub-scope-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--wk-space-2-5);
+    margin: var(--wk-space-4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @container settings-scroll (min-width: 720px) {
+    .rooms-hub-scope-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--wk-space-3);
+    }
+  }
+
+  .rooms-hub-scope-item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--wk-space-3);
+    padding: var(--hos-panel-padding-compact-y, var(--wk-space-3-5))
+      var(--hos-panel-padding-compact-x, var(--wk-space-4));
+    border-radius: var(--hos-radius-card, var(--wk-radius-card));
+    border: var(--hos-hairline) solid var(--premium-border-strong);
+    background: linear-gradient(165deg, rgba(255, 255, 255, 0.04) 0%, rgba(0, 0, 0, 0.2) 100%);
+    transition:
+      border-color 0.22s ease,
+      background 0.22s ease,
+      transform 0.22s ease,
+      box-shadow 0.22s ease;
+  }
+
+  .rooms-hub-scope-item:hover {
+    border-color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.28);
+    background: linear-gradient(
+      165deg,
+      rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.08) 0%,
+      rgba(0, 0, 0, 0.24) 100%
+    );
+    transform: translateY(-1px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
+  }
+
+  .rooms-hub-scope-item__emoji {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--hos-radius-card);
+    font-size: var(--wk-fs-title);
+    line-height: 1;
+    flex-shrink: 0;
+    background: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.1);
+    border: var(--hos-hairline) solid rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.18);
+  }
+
+  .rooms-hub-scope-item:nth-child(6n + 1) .rooms-hub-scope-item__emoji {
+    background: rgba(var(--set-success-rgb), 0.1);
+    border-color: rgba(var(--set-success-rgb), 0.2);
+  }
+
+  .rooms-hub-scope-item:nth-child(6n + 2) .rooms-hub-scope-item__emoji {
+    background: rgba(var(--set-info-rgb), 0.1);
+    border-color: rgba(var(--set-info-rgb), 0.2);
+  }
+
+  .rooms-hub-scope-item:nth-child(6n + 3) .rooms-hub-scope-item__emoji {
+    background: rgba(var(--set-warn-rgb), 0.1);
+    border-color: rgba(var(--set-warn-rgb), 0.2);
+  }
+
+  .rooms-hub-scope-item:nth-child(6n + 4) .rooms-hub-scope-item__emoji {
+    background: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.1);
+    border-color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.2);
+  }
+
+  .rooms-hub-scope-item:nth-child(6n + 5) .rooms-hub-scope-item__emoji {
+    background: rgba(var(--wk-accent-rgb), 0.1);
+    border-color: rgba(var(--wk-accent-rgb), 0.2);
+  }
+
+  .rooms-hub-scope-item:nth-child(6n + 6) .rooms-hub-scope-item__emoji {
+    background: rgba(var(--wk-accent-rgb), 0.1);
+    border-color: rgba(var(--wk-accent-rgb), 0.2);
+  }
+
+  .rooms-hub-scope-item__title {
+    margin: 0 0 var(--wk-space-1);
+    font-size: var(--set-fs-caption);
+    font-weight: 700;
+    color: var(--wk-ink-body);
+  }
+
+  .rooms-hub-scope-item__desc {
+    margin: 0;
+    font-size: var(--set-fs-micro);
+    line-height: 1.55;
+    color: var(--hos-text-secondary);
+  }
+
+  .rooms-hub-scope-item__link {
+    flex-shrink: 0;
+    align-self: center;
+    padding: var(--wk-space-1-5) var(--wk-space-2-5);
+    border-radius: var(--wk-radius-nested);
+    font-size: var(--premium-fs-micro);
+    font-weight: 700;
+    color: var(--wk-accent-text);
+    background: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.12);
+    border: var(--hos-hairline) solid rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.22);
+    text-decoration: none;
+    transition:
+      background 0.15s ease,
+      color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .rooms-hub-scope-item__link:hover {
+    color: var(--wk-accent-text);
+    background: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.22);
+    border-color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.36);
+  }
+
+  /* SettingsEnvHealthPanel */
+
+  /* RoomsPanel */
+  .rooms-flow-band {
+    padding-top: var(--wk-space-1);
+  }
+  /* rooms 绑定区沿用页面主强调色 + sky 次光晕；透明度统一走共享令牌，色相在此显式固定 */
+  .rooms-flow-band__shell {
+  }
+}

@@ -340,19 +340,31 @@ function formatListTime(iso: string) {
   return `${monthText}-${day} ${h}:${minuteText}`
 }
 
+function cssColorToken(name: string, fallback: string): string {
+  if (typeof window === 'undefined') return fallback
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return value || fallback
+}
+
+/** 状态颜色统一取 canonical 语义令牌（ECharts 画布不支持 var()，在运行时解析一次）。 */
 function stateColor(state: string): string {
+  const green = cssColorToken('--hos-color-success', DEVICE_CHART_COLORS.green)
+  const red = cssColorToken('--hos-color-danger', DEVICE_CHART_COLORS.red)
+  const amber = cssColorToken('--hos-color-warning', DEVICE_CHART_COLORS.amber)
+  const purple = cssColorToken('--hos-color-accent-deep', DEVICE_CHART_COLORS.purple)
+  const neutral = cssColorToken('--hos-fg-3', 'rgba(255,255,255,0.5)')
   const map: Record<string, string> = {
-    on: '#34d399',
-    off: '#6b7280',
-    open: '#34d399',
-    closed: '#6b7280',
-    locked: '#34d399',
-    unlocked: '#6b7280',
-    playing: '#c084fc',
-    idle: '#6b7280',
-    unavailable: '#f87171',
-    unknown: '#94a3b8',
-    属性变更: '#a78bfa',
+    on: green,
+    off: neutral,
+    open: green,
+    closed: neutral,
+    locked: green,
+    unlocked: neutral,
+    playing: purple,
+    idle: neutral,
+    unavailable: red,
+    unknown: cssColorToken('--hos-fg-2', 'rgba(255,255,255,0.62)'),
+    属性变更: amber,
   }
   return map[state] || DEVICE_CHART_COLORS.accent
 }
@@ -424,16 +436,17 @@ async function renderChart() {
           })
         if (!matchedEvent) return ''
         const time = formatDetailedDateTimeOrDash(matchedEvent.createdAt)
+        const timeHtml = `<div class="chart-tip__time" style="font-size:var(--premium-fs-micro);color:var(--hos-fg-3);margin-bottom:4px">${time}</div>`
         if (matchedEvent.attrText) {
-          return `<div style="font-size:var(--premium-fs-micro);color:rgba(255,255,255,0.55);margin-bottom:4px">${time}</div><div>${displayEventState(matchedEvent)}</div>`
+          return `${timeHtml}<div>${displayEventState(matchedEvent)}</div>`
         }
         const from = matchedEvent.oldState
-          ? `<span style="color:#fca5a5">${formatEventState(matchedEvent.oldState)}</span>`
+          ? `<span style="color:var(--hos-color-danger-text)">${formatEventState(matchedEvent.oldState)}</span>`
           : '—'
         const stateHtml = matchedEvent.state
-          ? `<span style="color:#6ee7b7">${formatEventState(matchedEvent.state)}</span>`
+          ? `<span style="color:var(--hos-color-success-text)">${formatEventState(matchedEvent.state)}</span>`
           : '—'
-        return `<div style="font-size:var(--premium-fs-micro);color:rgba(255,255,255,0.55);margin-bottom:4px">${time}</div><div>${from} → ${stateHtml}</div>`
+        return `${timeHtml}<div>${from} → ${stateHtml}</div>`
       },
     },
     grid: { left: 48, right: 16, top: 20, bottom: 28 },
@@ -527,4 +540,4 @@ onUnmounted(() => {
 })
 </script>
 
-<style src="./panels.css"></style>
+<style src="@/styles/bundled/features/device/panels.css"></style>

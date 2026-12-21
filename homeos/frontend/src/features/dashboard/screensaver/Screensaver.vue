@@ -73,8 +73,8 @@ import ScreensaverBrand from '@/features/dashboard/screensaver/Brand.vue'
 import ScreensaverClockPanel from '@/features/dashboard/screensaver/ClockPanel.vue'
 import ScreensaverWeatherPanel from '@/features/dashboard/screensaver/WeatherPanel.vue'
 // 屏保后台 idle 样式（html[data-screensaver-idle] 暂停被遮挡层动画），随组件按需加载
-import './screensaver.css'
-import '@/kernel/ui/screensaver-idle.css'
+import '@/styles/bundled/features/dashboard/screensaver/screensaver.css'
+import '@/styles/bundled/kernel/ui/screensaver-idle.css'
 
 const {
   visible,

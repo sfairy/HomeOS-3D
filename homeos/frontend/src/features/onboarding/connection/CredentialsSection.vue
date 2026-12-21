@@ -203,4 +203,4 @@ function applyDiscoveredUrl(baseUrl) {
 defineEmits(['update:showTokenInput'])
 </script>
 
-<style scoped src="./credentials.css"></style>
+<style scoped src="@/styles/bundled/features/onboarding/connection/credentials.css"></style>

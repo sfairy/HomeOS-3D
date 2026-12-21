@@ -43,11 +43,36 @@ const FLOATING_COLOR_VARIABLES = [
   '--hb-climate-accent',
   '--hb-climate-accent-soft',
   '--i3d-climate-accent',
+  '--i3d-panel-opacity',
 ] as const
 
 const FLOATING_COLOR_FALLBACKS: Record<string, string> = {
-  '--hb-climate-accent': '#73c8ff',
-  '--i3d-climate-accent': '#73c8ff',
+  '--hb-climate-accent': 'var(--hos-color-info, #73c8ff)',
+  '--i3d-climate-accent': 'var(--hos-color-info, #73c8ff)',
+}
+
+/** 浮层挂在 body 下会失去宿主容器的主题作用域，需同步数据集与面板透明度。 */
+function syncFloatingThemeContext(
+  panel: HTMLElement,
+  anchor: HTMLElement | null | undefined,
+  ownerDocument: Document = globalThis.document,
+) {
+  const view = ownerDocument.defaultView
+  const host = anchor?.closest?.('[data-scene-style], [data-runtime-dialog-theme], [data-theme]') as HTMLElement | null
+  if (!host) return
+  const sceneTheme = host.dataset.sceneStyle
+  const runtimeTheme = host.dataset.runtimeDialogTheme
+  const pageTheme = host.dataset.theme
+  if (sceneTheme) panel.dataset.sceneStyle = sceneTheme
+  else delete panel.dataset.sceneStyle
+  if (runtimeTheme) panel.dataset.runtimeDialogTheme = runtimeTheme
+  else delete panel.dataset.runtimeDialogTheme
+  if (pageTheme) panel.dataset.theme = pageTheme
+  else delete panel.dataset.theme
+  if (!view?.getComputedStyle) return
+  const opacity = view.getComputedStyle(host).getPropertyValue('--i3d-panel-opacity').trim()
+  if (opacity) panel.style.setProperty('--i3d-panel-opacity', opacity)
+  else panel.style.removeProperty('--i3d-panel-opacity')
 }
 
 function intersect(left: FloatingViewport, right: FloatingViewport | null | undefined): FloatingViewport {
@@ -132,11 +157,16 @@ function applyFloatingColorVariables(
   anchor: HTMLElement | null | undefined,
   ownerDocument: Document = globalThis.document,
 ) {
+  syncFloatingThemeContext(panel, anchor, ownerDocument)
   const view = ownerDocument.defaultView,
-    source = anchor?.closest?.('[data-scene-style]') || anchor || ownerDocument.documentElement
+    source =
+      anchor?.closest?.('[data-scene-style], [data-runtime-dialog-theme], [data-theme]') ||
+      anchor ||
+      ownerDocument.documentElement
   if (!view?.getComputedStyle || !source) return
   const styles = view.getComputedStyle(source)
   for (const variableName of FLOATING_COLOR_VARIABLES) {
+    if (variableName === '--i3d-panel-opacity') continue
     const value = styles.getPropertyValue(variableName).trim() || FLOATING_COLOR_FALLBACKS[variableName]
     if (value) panel.style.setProperty(variableName, value)
   }

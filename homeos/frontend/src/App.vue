@@ -328,7 +328,7 @@ watch(
 )
 </script>
 
-<style src="./app/route-transitions.css"></style>
+<style src="@/styles/bundled/app/route-transitions.css"></style>
 
 <style scoped>
 .app-chrome-toast-host {

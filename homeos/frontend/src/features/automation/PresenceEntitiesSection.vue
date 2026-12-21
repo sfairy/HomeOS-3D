@@ -124,4 +124,4 @@ function refresh() {
   </div>
 </template>
 
-<style scoped src="./presence-entities-section.css"></style>
+<style scoped src="@/styles/bundled/features/automation/presence-entities-section.css"></style>

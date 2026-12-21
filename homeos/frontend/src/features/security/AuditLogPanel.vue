@@ -199,4 +199,4 @@ const pagedListStyle = computed(() => ({
 watch(secEventFilter, () => auditResetPage())
 </script>
 
-<style scoped src="./audit-log-panel.css"></style>
+<style scoped src="@/styles/bundled/features/security/audit-log-panel.css"></style>

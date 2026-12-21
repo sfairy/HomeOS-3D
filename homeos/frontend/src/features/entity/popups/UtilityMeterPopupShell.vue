@@ -106,7 +106,7 @@
 import HosSelect from '@/features/entity/entity-select/HosSelect.vue'
 import { computed } from 'vue'
 import { ChevronDown } from '@lucide/vue'
-import '@/kernel/ui/utility-meter-popup.css'
+import '@/styles/bundled/kernel/ui/utility-meter-popup.css'
 
 const props = defineProps({
   theme: {
@@ -159,4 +159,4 @@ const themeStyle = computed(() => ({
 }))
 </script>
 
-<style src="./popup-accents.css"></style>
+<style src="@/styles/bundled/features/entity/popups/popup-accents.css"></style>

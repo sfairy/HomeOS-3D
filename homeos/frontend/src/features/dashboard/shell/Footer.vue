@@ -102,4 +102,4 @@ function formatUnit(unit) {
 }
 </script>
 
-<style scoped src="./dashboard.css"></style>
+<style scoped src="@/styles/bundled/features/dashboard/shell/dashboard.css"></style>

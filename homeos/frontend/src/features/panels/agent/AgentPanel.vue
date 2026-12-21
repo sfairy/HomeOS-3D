@@ -1288,4 +1288,11 @@ function goConfigureApiKey() {
   })
 }
 </script>
-<style src="./panel.css"></style>
+<style src="@/styles/bundled/features/panels/agent/panel.css">
+/* 家规 / 计划任务区段共用的操作区对齐（子组件 scoped 样式无法穿透，由宿主统一归属）。 */
+:deep(.agent-sched-actions) {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--wk-space-3);
+}
+</style>

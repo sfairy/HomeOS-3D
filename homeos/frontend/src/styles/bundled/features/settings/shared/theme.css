@@ -1,0 +1,20 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@import "@/styles/bundled/features/settings/shared/hero-card-shell.css";
+@import "@/styles/bundled/features/settings/shared/bindings-theme.css";
+@import "@/styles/bundled/features/settings/shared/cards.css";
+@import "@/styles/bundled/features/settings/setup/banners.css";
+@import "@/styles/bundled/features/settings/shared/settings-tokens.css";
+@import "@/styles/bundled/features/settings/shared/settings-layout.css";
+@import "@/styles/bundled/features/settings/shared/settings-hub.css";
+@import "@/styles/bundled/features/settings/shared/settings-card-layers.css";
+@import "@/styles/bundled/features/settings/shared/settings-forms.css";
+@import "@/styles/bundled/features/settings/shared/settings-orch-tabs.css";
+@import "@/styles/bundled/features/settings/shared/settings-utilities.css";
+@import "@/styles/bundled/features/settings/shared/settings-shell-theme.css";
+@import "@/styles/bundled/features/settings/shared/settings-controls.css";
+@import "@/styles/bundled/features/settings/shared/overrides/entity-controls.css";
+@import "@/styles/bundled/features/settings/shared/settings-contracts.css";
+@layer features {
+  /* 设置页样式聚合入口（已按域拆分；本文件只保留 @import 顺序与公开入口）。
+   注意：CSS 规定 @import 必须位于所有规则之前。 */
+}

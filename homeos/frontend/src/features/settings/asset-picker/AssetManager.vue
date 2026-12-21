@@ -63,8 +63,8 @@ import { Loader2, UploadCloud } from '@lucide/vue'
 import AssetManagerHeader from './AssetManagerHeader.vue'
 import AssetManagerBody from './AssetManagerBody.vue'
 import { MAX_UPLOAD_FILES, useAssetManager } from './use-asset-manager'
-import './asset-manager-header.css'
-import './asset-manager-body.css'
+import '@/styles/bundled/features/settings/asset-picker/asset-manager-header.css'
+import '@/styles/bundled/features/settings/asset-picker/asset-manager-body.css'
 
 const props = defineProps({
   /** 是否为拾取器模式 */

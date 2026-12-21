@@ -1,0 +1,481 @@
+.inspector-card {
+  container-type: inline-size;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wk-muted-dim, #35414c) transparent;
+}
+.inspector-card > .section-heading {
+  min-height: 52px;
+  padding: var(--wk-space-2-5, 11px) var(--wk-space-3-5, 14px);
+  border-bottom: 1px solid var(--line);
+  /* 属性列表很长时「PROPERTIES / 属性」跟着滚出视野，回头不知道自己在看哪一栏。
+     吸附住标题即可，背景要实心否则下方的行会透上来。 */
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  flex: none;
+  /* 面板底色（`.panel-surface` 是 --wk-panel-bg 半透玻璃）的实心版：吸顶后不能透出下面的行。 */
+  background: var(--wk-panel-bg-solid, #111820);
+}
+.scene-counts {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--wk-muted, #84919c);
+  font-size: var(--wk-fs-micro, 11px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inspector-empty {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: var(--wk-space-6, 24px);
+  text-align: center;
+}
+.inspector-empty > span {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--wk-muted, #5d6974);
+  font-size: var(--wk-fs-metric, 22px);
+}
+.inspector-empty strong {
+  font-size: var(--wk-fs-md, 13px);
+}
+.inspector-empty p {
+  max-width: 280px;
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.5;
+}
+.selection-inspector {
+  padding: 0 var(--wk-space-3-5, 14px) var(--wk-space-3-5, 14px);
+}
+.selection-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--wk-space-3, 13px) 0;
+  border-bottom: 1px solid var(--line);
+}
+.selection-heading.light-selected {
+  justify-content: flex-start;
+  gap: var(--wk-space-2, 8px);
+}
+.selection-heading strong {
+  font-size: var(--wk-fs-title-sm, 14px);
+}
+.selection-heading > span {
+  max-width: 140px;
+  overflow: hidden;
+  color: var(--wk-muted, #6f7d88);
+  font: var(--wk-fs-micro, 11px) ui-monospace,
+    monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/*
+ 属性检查器：是平铺的 `.field-section` 堆栈，没有分组标题、没有折叠。
+ 外层 `.inspector-group` 保留，只用于「整组字段都隐藏时整组收起」，
+ 视觉上完全透明 —— 间距全部由内部 `.field-section` 自己的 padding 承担。
+ */
+.inspector-group {
+  border-top: 0;
+  padding: 0;
+}
+.inspector-group[hidden] {
+  display: none;
+}
+.inspector-group-body {
+  padding-bottom: 0;
+}
+.inspector-group-body > .field-section,
+.inspector-group-body > .field-grid,
+.inspector-group-body > .light-fields,
+.inspector-group-body > .label-text-fields {
+  margin-top: 0;
+}
+.field-section {
+  padding: var(--wk-space-3, 12px) 0 var(--wk-space-1, 4px);
+}
+.field-section > label,
+.field-grid label,
+.label-text-fields label,
+.light-fields label {
+  display: grid;
+  gap: var(--wk-space-1-5, 6px);
+  color: var(--wk-muted, #919da7);
+  font-size: var(--wk-fs-micro, 11px);
+}
+/* 模型备注：只对「物件 / 门」显示，按备注在 3D 交互里认出同名模型。 */
+.model-remark-field {
+  min-width: 0;
+  padding-bottom: var(--wk-space-3, 12px);
+  border-bottom: 1px solid var(--line);
+}
+.model-remark-field label,
+.model-remark-field input {
+  min-width: 0;
+}
+.model-remark-field label small {
+  margin-left: 4px;
+  color: var(--wk-muted, #6f7d88);
+  font-size: inherit;
+}
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: var(--wk-space-2-5, 10px);
+  margin-bottom: 10px;
+}
+.label-text-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--wk-space-2-5, 10px);
+  margin-bottom: 10px;
+  padding-bottom: var(--wk-space-2-5, 10px);
+  border-bottom: 1px solid var(--line);
+}
+.label-text-fields[hidden] {
+  display: none;
+}
+/* 铭牌颜色：文字在左、色块在右，比单列「标签压在上方」更省纵向空间。 */
+.label-text-fields label.label-color-field {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.label-text-fields label.label-color-field input[type="color"] {
+  width: 46px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--wk-radius-control, 7px);
+  background: none;
+  cursor: pointer;
+}
+.light-fields {
+  display: grid;
+  gap: var(--wk-space-2-5, 10px);
+  margin-bottom: 10px;
+  padding-bottom: var(--wk-space-2-5, 10px);
+  border-bottom: 1px solid var(--line);
+}
+.selection-heading > .light-preview-note {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 360px;
+  margin-left: 0;
+  overflow: hidden;
+  color: var(--wk-accent, #c7a56f);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.35;
+  text-align: left;
+}
+.light-fields[hidden],
+.selection-heading > .light-preview-note[hidden] {
+  display: none;
+}
+.light-fields .field-grid {
+  margin-bottom: 0;
+}
+.light-batch-control {
+  display: grid;
+  gap: var(--wk-space-1, 5px);
+}
+.light-batch-control > div {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wk-space-1-5, 6px);
+  color: var(--wk-muted, #919da7);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.light-batch-control label {
+  display: block;
+}
+.light-apply-button {
+  height: 24px;
+  padding: 0 var(--wk-space-1-5, 7px);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  color: var(--wk-accent-text, #e1ad66);
+  background: var(--wk-accent-faint, #ff9d2e12);
+  font-size: var(--wk-fs-micro, 11px);
+  white-space: nowrap;
+}
+.light-apply-button[hidden] {
+  display: none;
+}
+.item-transform-fields {
+  margin-top: 0;
+}
+.strip-orientation-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--wk-space-3, 12px);
+  margin-top: 2px;
+  padding-top: var(--wk-space-2, 9px);
+  border-top: 1px solid var(--wk-line, rgba(148, 163, 184, 0.13));
+}
+.strip-orientation-heading strong {
+  color: var(--wk-ink-body, #c7d0d8);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 600;
+}
+.strip-orientation-heading small {
+  color: var(--wk-muted, #74818c);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.selection-heading > .light-source-visibility-control {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--wk-space-1-5, 6px);
+  margin-left: 12px;
+  color: var(--wk-ink-body, #aeb9c2);
+  font-size: var(--wk-fs-micro, 11px);
+  cursor: pointer;
+}
+.light-source-visibility-control input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--wk-accent, #f0ae5d);
+}
+.light-source-visibility-control span {
+  line-height: 1.35;
+}
+.field-section input,
+.field-section select {
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--wk-space-2, 9px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-ink, #d9e0e5);
+  background: rgba(0, 0, 0, 0.2);
+  font-size: var(--wk-fs-micro, 11px);
+}
+select {
+  color-scheme: dark;
+}
+select option {
+  color: var(--wk-ink, #d9e0e5);
+  background: var(--wk-field, #10171e);
+}
+select option:checked {
+  color: var(--wk-on-info);
+  background: var(--wk-info-solid);
+}
+select option:disabled {
+  color: var(--wk-muted, #65717c);
+}
+.field-section select {
+  appearance: none;
+  background-color: var(--wk-field, #10171e);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--wk-surface-3, #73808b) 50%),
+    linear-gradient(135deg, var(--wk-surface-3, #73808b) 50%, transparent 50%);
+  background-position:
+    calc(100% - 12px) 15px,
+    calc(100% - 8px) 15px;
+  background-repeat: no-repeat;
+  background-size:
+    4px 4px,
+    4px 4px;
+}
+.field-section select:focus-visible {
+  border-color: var(--wk-info-line-strong);
+  outline: 1px solid var(--wk-info-line, rgba(125, 177, 232, 0.26));
+  outline-offset: 1px;
+}
+.studio-select {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+.studio-native-select {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.studio-select-trigger {
+  position: relative;
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--wk-space-8, 32px) 0 var(--wk-space-2-5, 10px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-ink, #d9e0e5);
+  background: var(--wk-field, #10171e);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 34px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio-select-trigger:before,
+.studio-select-trigger:after {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 1px;
+  content: "";
+  background: var(--wk-surface-3, #788590);
+  transition:
+    transform 0.16s ease,
+    background-color 0.16s ease;
+}
+.studio-select-trigger:before {
+  right: 15px;
+  transform: rotate(45deg);
+}
+.studio-select-trigger:after {
+  right: 11px;
+  transform: rotate(-45deg);
+}
+.studio-select.open .studio-select-trigger {
+  border-color: var(--wk-accent-line, #ffa73a8f);
+  box-shadow: 0 0 0 2px var(--wk-accent-faint, #ff9d2e14);
+}
+.studio-select.open .studio-select-trigger:before {
+  background: var(--wk-accent, #ffc071);
+  transform: rotate(-45deg);
+}
+.studio-select.open .studio-select-trigger:after {
+  background: var(--wk-accent, #ffc071);
+  transform: rotate(45deg);
+}
+.studio-select-trigger:focus-visible {
+  border-color: var(--wk-accent-line-strong);
+  outline: 2px solid var(--wk-accent-soft, rgba(255, 157, 46, 0.16));
+  outline-offset: 1px;
+}
+.studio-select-trigger:disabled {
+  color: var(--wk-muted, #65717c);
+  background: var(--wk-field, #0d1319);
+}
+.studio-select-menu {
+  position: absolute;
+  z-index: 80;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 240px;
+  padding: var(--wk-space-1, 4px);
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--wk-radius-button, 9px);
+  background: var(--wk-field, #10171e);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+  scrollbar-color: var(--wk-muted-dim, #48535d) transparent;
+  scrollbar-width: thin;
+}
+.studio-select-menu[hidden] {
+  display: none;
+}
+.studio-select-option {
+  /* 按钮默认是 inline-block：装进浮动菜单后，max-content 会把多个选项并排累加宽度，
+     导致菜单被撑成整行（4 个选项 ≈ 300px）。改成块级后宽度只取最长的一项。 */
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: var(--wk-space-1-5, 6px) var(--wk-space-2, 9px);
+  border: 0;
+  border-radius: var(--wk-radius-control-sm, 6px);
+  color: var(--wk-ink-body, #c8d0d6);
+  background: transparent;
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.35;
+  text-align: left;
+}
+.studio-select-option:hover,
+.studio-select-option:focus-visible {
+  color: var(--wk-ink, #eef3f6);
+  background: rgba(255, 255, 255, 0.06);
+  outline: 0;
+}
+.studio-select-option.selected {
+  color: var(--wk-accent, #ffc071);
+  background: var(--wk-accent-soft, #ff9d2e1f);
+}
+.studio-select-option:disabled {
+  color: var(--wk-muted, #65717c);
+  background: transparent;
+}
+.export-floor-select-control .studio-select-trigger {
+  height: 34px;
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 32px;
+}
+.export-composition-heading .export-floor-select-control .studio-select-trigger {
+  height: 30px;
+  line-height: 28px;
+}
+.light-group-rename-field .studio-select-trigger {
+  height: 38px;
+  border-color: var(--wk-accent-line, #ff9d2e61);
+  line-height: 36px;
+}
+.field-section input[readonly] {
+  color: var(--wk-muted, #7d8993);
+}
+.field-section input[type="number"] {
+  padding-right: var(--wk-space-2, 9px);
+}
+.wall-opacity-fields input:disabled {
+  color: var(--wk-muted, #687580);
+  background: rgba(0, 0, 0, 0.1);
+  cursor: not-allowed;
+}
+.door-type-field {
+  margin-bottom: 10px;
+}
+.rotation-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--wk-space-1, 5px);
+  margin-top: 9px;
+}
+.door-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--wk-space-1, 5px);
+  margin-top: 9px;
+}
+.rotation-actions button,
+.door-actions button {
+  height: 32px;
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-ink-body, #a0abb4);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.shoe-cabinet-actions {
+  display: flex;
+  align-self: end;
+  min-width: 0;
+}
+.shoe-cabinet-actions button {
+  width: 100%;
+  height: 36px;
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-ink-body, #a0abb4);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.shoe-cabinet-actions[hidden] {
+  display: none;
+}

@@ -164,4 +164,4 @@ onUnmounted(() => {
 })
 </script>
 
-<style src="./popout-menu.css"></style>
+<style src="@/styles/bundled/features/settings/shared/layout/popout-menu.css"></style>

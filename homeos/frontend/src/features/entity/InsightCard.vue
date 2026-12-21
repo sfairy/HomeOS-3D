@@ -217,5 +217,5 @@ function resolveChipName(chip) {
 </template>
 
 <style scoped>
-@import '../../domain/recommend/insight-card.css';
+@import '@/styles/bundled/domain/recommend/insight-card.css';
 </style>

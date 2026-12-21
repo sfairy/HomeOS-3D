@@ -1,0 +1,136 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  .voice-section__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--wk-space-3);
+    margin: var(--wk-space-2-5) 0 var(--wk-space-3-5);
+    flex-wrap: wrap;
+  }
+
+  .voice-section__eyebrow {
+    margin: 0 0 var(--wk-space-1);
+    font-size: var(--hos-fs-2);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(var(--hos-color-accent-strong-rgb), 0.75);
+  }
+
+  .voice-section__title {
+    margin: 0;
+    font-size: var(--hos-fs-5);
+    font-weight: 680;
+    color: var(--set-text-primary);
+  }
+
+  .voice-section__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wk-space-2);
+  }
+
+  .voice-section__badge {
+    padding: var(--hos-chip-pad-y, var(--wk-space-1-5)) var(--hos-chip-pad-x, var(--wk-space-3));
+    border-radius: var(--hos-r-pill);
+    font-size: var(--hos-fs-2);
+    font-weight: 600;
+    color: rgba(var(--hos-color-accent-strong-rgb), 0.9);
+    background: rgba(var(--hos-color-accent-strong-rgb), 0.1);
+    border: var(--hos-hairline) solid rgba(var(--hos-color-accent-strong-rgb), 0.22);
+  }
+
+  .voice-cmd-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-2-5);
+  }
+
+  .voice-cmd-card {
+    padding: var(--wk-space-3-5);
+    border-radius: var(--hos-r-2);
+    background: linear-gradient(160deg, rgba(var(--hos-color-accent-strong-rgb), 0.06) 0%, rgba(0, 0, 0, 0.2) 100%);
+    border: var(--hos-hairline) solid rgba(var(--hos-color-accent-strong-rgb), 0.16);
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+  .voice-cmd-card:hover {
+    border-color: rgba(var(--hos-color-accent-strong-rgb), 0.3);
+    box-shadow: 0 2px 12px rgba(var(--hos-color-accent-strong-rgb), 0.06);
+  }
+
+  .voice-cmd-card__head {
+    display: flex;
+    align-items: center;
+    gap: var(--wk-space-2-5);
+    margin-bottom: var(--wk-space-3);
+    flex-wrap: wrap;
+  }
+
+  .voice-cmd-card__index {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: var(--hos-r-2);
+    font-size: var(--hos-fs-2);
+    font-weight: 680;
+    color: var(--hos-color-accent-strong);
+    background: rgba(var(--hos-color-accent-strong-rgb), 0.12);
+    border: var(--hos-hairline) solid rgba(var(--hos-color-accent-strong-rgb), 0.25);
+  }
+
+  .voice-cmd-card__phrase {
+    flex: 1;
+    min-width: 140px;
+  }
+
+  .voice-cmd-card__service-badge {
+    flex-shrink: 0;
+    padding: var(--wk-space-1) var(--wk-space-2);
+    border-radius: var(--wk-radius-nested);
+    font-family: ui-monospace, monospace;
+    font-size: var(--hos-fs-2);
+    font-weight: 600;
+    color: rgba(var(--hos-color-accent-strong-rgb), 0.85);
+    background: rgba(var(--hos-color-accent-strong-rgb), 0.08);
+    border: var(--hos-hairline) solid rgba(var(--hos-color-accent-strong-rgb), 0.18);
+  }
+
+  .voice-cmd-card__delete {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: var(--hos-r-2);
+    color: rgba(var(--hos-color-danger-rgb), 0.88);
+    background: rgba(var(--hos-color-danger-rgb), 0.08);
+    border: var(--hos-hairline) solid rgba(var(--hos-color-danger-rgb), 0.2);
+    transition:
+      background 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .voice-cmd-card__delete:hover {
+    background: rgba(var(--hos-color-danger-rgb), 0.14);
+    border-color: rgba(var(--hos-color-danger-rgb), 0.32);
+  }
+
+  .voice-cmd-card__delete:focus-visible {
+    outline: var(--hos-focus-outline);
+    outline-offset: var(--hos-focus-offset);
+    border-color: rgba(var(--hos-color-danger-rgb), 0.5);
+    box-shadow: 0 0 0 3px rgba(var(--hos-color-danger-rgb), 0.18);
+  }
+
+  .voice-cmd-card__grid {
+    margin-top: 0;
+  }
+}

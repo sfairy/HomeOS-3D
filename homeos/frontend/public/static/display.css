@@ -1,9 +1,10 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
 :root {
   /*
    安全区尺寸暴露成自定义属性，供 `display.ts` 判断「缺的那一截」是否就是底部安全区。
    `env` 写在自定义属性里会在计算值阶段换成 px，`getPropertyValue` 读到的就是 "34px"。
    */
-  --display-safe-area-top: env(safe-area-inset-top, 0px);
   --display-safe-area-bottom: env(safe-area-inset-bottom, 0px);
   color-scheme: dark;
   background: var(--display-surface-background, var(--wk-bg-deep, #0a0f14));
@@ -38,7 +39,7 @@ body {
   top: 0;
   left: 0;
   width: var(--hos-screen-w, 100vw);
-  height: var(--hos-screen-h, 100vh);
+  height: var(--hos-screen-h, 100dvh);
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -153,4 +154,5 @@ html.ipad-pwa-display #display-shell {
   position: relative;
   width: 100%;
   height: 100%;
+}
 }

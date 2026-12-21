@@ -78,6 +78,6 @@ defineExpose({ useAnchor, anchorStyle, popupClass })
 </script>
 
 <style>
-@import '@/kernel/ui/popup-base.css';
-@import '@/features/entity/popups/popup-entities.css';
+@import '@/styles/bundled/kernel/ui/popup-base.css';
+@import '@/styles/bundled/features/entity/popups/popup-entities.css';
 </style>

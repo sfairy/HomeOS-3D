@@ -236,4 +236,4 @@ onScopeDispose(() => setHomeModePanelBridge(null))
   </div>
 </template>
 
-<style src="./home-mode.css"></style>
+<style src="@/styles/bundled/features/home-mode/editor/home-mode.css"></style>

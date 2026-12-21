@@ -1,0 +1,148 @@
+.component-popup-config {
+  margin-top: 5px;
+  padding: var(--wk-space-1-5, 7px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--wk-space-1-5, 6px);
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.075));
+  border-radius: var(--wk-radius-control, 7px);
+  background: var(--wk-line, #0000001f);
+}
+.component-popup-config[hidden] {
+  display: none !important;
+}
+.component-popup-config-row {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--wk-space-1, 4px);
+}
+.component-popup-config-row[hidden] {
+  display: none !important;
+}
+.component-popup-config > .component-popup-config-row:first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+.component-popup-config > [data-popup-entity-row],
+.component-popup-config > [data-popup-custom-row] {
+  grid-column: 1 / -1;
+}
+.component-popup-config-row > span {
+  color: var(--wk-muted, #7f8a91);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.component-popup-config select {
+  min-width: 0;
+  width: 100%;
+}
+.component-popup-config .custom-select-button {
+  min-height: var(--wk-control-h-xs, 28px);
+  height: var(--wk-control-h-xs, 28px);
+  padding: var(--wk-space-1, 4px) var(--wk-space-6, 27px) var(--wk-space-1, 4px) var(--wk-space-2, 8px);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.component-popup-entity-picker {
+  position: relative;
+  min-width: 0;
+}
+.component-popup-entity-picker > .inspector-picker-button {
+  min-height: var(--wk-control-h-xs, 28px);
+  height: var(--wk-control-h-xs, 28px);
+  padding: var(--wk-space-1, 4px) var(--wk-space-6, 27px) var(--wk-space-1, 4px) var(--wk-space-2, 8px);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.component-popup-entity-menu {
+  position: fixed;
+  z-index: 580;
+  right: auto;
+  overflow: hidden;
+}
+.component-popup-entity-menu .inspector-entity-options {
+  max-height: 282px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wk-muted-dim, #505b63) transparent;
+}
+.component-popup-entity-menu .inspector-entity-options::-webkit-scrollbar {
+  display: block;
+  width: 4px;
+}
+.component-popup-entity-menu .inspector-entity-options::-webkit-scrollbar-thumb {
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: var(--wk-surface-3, #505b63);
+}
+.component-popup-preview {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  align-self: end;
+  min-height: 28px;
+  padding: var(--wk-space-1, 4px) var(--wk-space-2, 8px);
+  border: 1px solid var(--wk-accent-line, rgba(255, 157, 46, 0.34));
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: var(--wk-accent-faint, #ff9d2e0e);
+  color: var(--wk-accent, #cbb990);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1;
+}
+.component-popup-preview:hover:not(:disabled) {
+  border-color: var(--wk-accent-line, #ff9d2e9e);
+  background: var(--wk-accent-soft, #ff9d2e1f);
+  color: var(--wk-accent-text, #ffe4ae);
+}
+.hb-custom-popup-module > strong {
+  min-width: 0;
+  overflow: hidden;
+  padding: var(--wk-space-0-5, 1px) var(--wk-space-2, 8px) var(--wk-space-0-5, 3px);
+  color: var(--wk-ink, #f0f3f5);
+  font-size: clamp(var(--wk-fs-metric, 22px), 9vw, 26px);
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: 0.025em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-custom-popup-module--light > .hb-light-details-power {
+  width: 100%;
+  min-height: 50px;
+  margin: 0;
+  border-color: var(--wk-line-strong, #7e8d9929);
+  border-radius: var(--wk-radius-card, 15px);
+  background: linear-gradient(145deg, #ffffff0b, #ffffff05);
+  box-shadow:
+    0 10px 22px rgba(0, 0, 0, 0.18),
+    inset 0 1px rgba(255, 255, 255, 0.024);
+}
+.hb-custom-popup-module--light > .hb-light-details-power span {
+  width: 36px;
+  height: 36px;
+  font-size: var(--wk-fs-metric, 22px);
+}
+.hb-custom-popup-module--light > .hb-light-details-power strong {
+  font-size: var(--wk-fs-metric, 22px);
+}
+.hb-custom-popup-module--climate > .hb-climate-details-controls > .hb-climate-thermostat {
+  grid-row: 1 / -1;
+}
+.hb-custom-popup-module--climate .hb-climate-temperature-content > small,
+.hb-custom-popup-module--climate .hb-climate-temperature-content > span {
+  font-size: var(--wk-fs-title, 16px);
+}
+.hb-custom-popup-module--climate .hb-climate-fan-auto,
+.hb-custom-popup-module--climate .hb-climate-fan-slider-legend small {
+  font-size: var(--wk-fs-lg, 15px);
+}
+.hb-custom-popup-camera-stage video,
+.hb-custom-popup-camera-stage img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}

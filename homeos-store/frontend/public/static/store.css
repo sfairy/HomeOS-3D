@@ -1,3 +1,5 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
 /* 顶栏 / 页脚外壳见 store-shell.css */
 
 .hb-page-head,
@@ -702,7 +704,7 @@
 /* 站内统一的确认框（#confirm-dialog）。全站的「要不要做这一步」都走它，不再用
    按钮名字、语气、换行都改不了，也不吃设计系统的配色与圆角。 */
 .hb-confirm-dialog {
-  width: min(400px, calc(100vw - 28px));
+  width: min(400px, calc(var(--hos-screen-w, 100vw) - 28px));
 }
 
 .hb-confirm-dialog .hb-dialog__head {
@@ -734,7 +736,7 @@
    ::backdrop，自己把它摆成居中浮层，用超大投影压暗身后的页面。 */
 
 :is(.hb-payment-dialog, .hb-pending-dialog) {
-  width: min(404px, calc(100vw - 28px));
+  width: min(404px, calc(var(--hos-screen-w, 100vw) - 28px));
 }
 
 :is(.hb-payment-dialog, .hb-pending-dialog)[open] {
@@ -2022,8 +2024,8 @@ body.hb-store-body:has(.hb-auth-stage [data-store-page]:not([hidden])) .hb-site-
 .hb-maintenance-page {
   position: relative;
   display: grid;
-  min-height: calc(100vh - var(--hb-topbar-h) - 120px);
-  min-height: calc(100dvh - var(--hb-topbar-h) - 120px);
+  min-height: calc(var(--hos-screen-h, 100vh) - var(--hb-topbar-h) - 120px);
+  min-height: calc(var(--hos-screen-h, 100dvh) - var(--hb-topbar-h) - 120px);
   padding: 60px 24px;
   place-items: center;
   overflow: hidden;
@@ -2320,4 +2322,5 @@ body.hb-maintenance-active .hb-site-footer {
   .hb-account-actions .hb-button {
     flex: 1 1 auto;
   }
+}
 }

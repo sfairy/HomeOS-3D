@@ -87,5 +87,5 @@ const unreadCount = computed(() => nc?.unreadCount?.value ?? 0)
 </script>
 
 <style scoped>
-@import './notifications.css';
+@import '@/styles/bundled/features/notifications/notifications.css';
 </style>
