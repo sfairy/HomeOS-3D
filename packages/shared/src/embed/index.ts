@@ -9,9 +9,9 @@
 /** `embed` 域的公开面：由根 barrel（`src/index.ts`）转发，调用方仍可只 import `@homeos/shared`。 */
 
 /** 识别 HomeOS 前端自有静态资源路径（绝不应被内嵌反代兜底重定向劫持）。 */
-import { HOMEOS_FRONTEND_RESOURCE_PREFIXES, HOMEOS_FRONTEND_ROOT_FILES, STATIC_RESOURCE_EXTENSIONS } from './rules'
+import { HOMEOS_FRONTEND_RESOURCE_PREFIXES, HOMEOS_FRONTEND_ROOT_FILES, STATIC_RESOURCE_EXTENSIONS } from './rules.ts'
 
-export * from './rules'
+export * from './rules.ts'
 
 /**
  * 与 HTTP 框架无关的兜底请求最小形状。

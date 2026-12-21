@@ -138,6 +138,40 @@
   outline-color: #9b8666;
 }
 
+/* 3D 舞台默认深色风格：弹出菜单与暖灰玻璃面板同材质（半透明暖灰 + 模糊）。
+   透明度必须跟 `.i3d-light-panel` 一样乘 `--i3d-panel-opacity`（默认 0.74），
+   否则 0.95+ 的近实底叠在明亮场景上仍是一块深色板，与面板的透光感对不上。
+   暖阳原木 / 自然木语继续走上方的 [data-theme] 规则与 climate-panel.css 的浅木色。 */
+.interaction3d-stage:not([data-scene-style="warm-wood"]):not([data-scene-style="natural-wood"])
+  .i3d-extra-select-menu:not([data-theme="warm-wood"]):not([data-theme="natural-wood"]) {
+  color-scheme: dark;
+  border-color: rgba(160, 170, 178, calc(var(--i3d-panel-opacity, 0.74) * 0.325));
+  background: linear-gradient(
+    145deg,
+    rgba(41, 43, 48, calc(var(--i3d-panel-opacity, 0.74) * 0.95)),
+    rgba(25, 31, 39, calc(var(--i3d-panel-opacity, 0.74) * 1.027))
+  );
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, calc(var(--i3d-panel-opacity, 0.74) * 0.5)),
+    inset 0 1px rgba(255, 255, 255, 0.055);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+}
+.interaction3d-stage:not([data-scene-style="warm-wood"]):not([data-scene-style="natural-wood"])
+  .i3d-extra-select-menu:not([data-theme="warm-wood"]):not([data-theme="natural-wood"])
+  > button[aria-selected="true"] {
+  background: rgba(255, 255, 255, 0.09);
+}
+.interaction3d-stage:not([data-scene-style="warm-wood"]):not([data-scene-style="natural-wood"])
+  .i3d-extra-select-menu:not([data-theme="warm-wood"]):not([data-theme="natural-wood"])
+  > button:hover,
+.interaction3d-stage:not([data-scene-style="warm-wood"]):not([data-scene-style="natural-wood"])
+  .i3d-extra-select-menu:not([data-theme="warm-wood"]):not([data-theme="natural-wood"])
+  > button:focus-visible {
+  outline-color: rgba(160, 170, 178, 0.34);
+  background: rgba(255, 255, 255, 0.07);
+}
+
 .i3d-climate-picker-menu {
   overscroll-behavior: contain;
   touch-action: pan-y;

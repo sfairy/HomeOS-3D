@@ -108,6 +108,13 @@ export function createPopupPickers(hostElement: any, createElement: any) {
     picker.menu.hidden = false
     const pickerThemeHost = hostElement.closest?.('[data-scene-style], [data-runtime-dialog-theme]')
     picker.menu.dataset.theme = pickerThemeHost?.dataset.sceneStyle || pickerThemeHost?.dataset.runtimeDialogTheme || ''
+    // 菜单挂到 body 后不再继承面板元素上的 `--i3d-panel-opacity`：手动从宿主面板抄过来，自定义面板透明度时菜单仍与面板同透。
+    const opacityHost = picker.picker.closest?.('.i3d-light-panel')
+    const panelOpacity =
+      opacityHost && ownerDocument.defaultView?.getComputedStyle(opacityHost).getPropertyValue('--i3d-panel-opacity')
+    panelOpacity?.trim()
+      ? picker.menu.style.setProperty('--i3d-panel-opacity', panelOpacity.trim())
+      : picker.menu.style.removeProperty('--i3d-panel-opacity')
     picker.element.setAttribute('aria-expanded', 'true')
     try {
       picker.menu.showPopover?.()

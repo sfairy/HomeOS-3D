@@ -142,7 +142,7 @@
   color: var(--wk-muted-dim, #6f7d88);
 }
 .interaction3d-stage .i3d-lock-detail.is-unknown .i3d-lock-detail-gauge {
-  background: var(--wk-surface-3, #1b2631);
+  background: rgba(160, 170, 178, 0.3);
 }
 .interaction3d-stage .i3d-lock-panel input {
   width: 100%;
@@ -721,7 +721,8 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
 }
 .interaction3d-stage .i3d-power:not(.is-on) .i3d-lamp-bulb {
   border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
-  background: var(--wk-surface-3, #1b2631);
+  /* 关灯后的玻璃灯泡：用半透明中性灰承接面板暖灰玻璃，不再用冷黑 --wk-surface-3。 */
+  background: rgba(255, 255, 255, 0.12);
   box-shadow: none;
   opacity: 0.68;
 }
@@ -1833,7 +1834,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   object-fit: contain;
   flex: 0 0 auto;
   border-radius: 5px;
-  background: var(--wk-bg-deep, #0a0f14);
+  background: rgba(255, 255, 255, 0.06);
 }
 .i3d-tv-details {
   display: flex;
@@ -2664,7 +2665,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   vertical-align: middle;
 }
 .interaction3d-stage .i3d-security-label.is-camera-offline > span:before {
-  background: var(--wk-surface-3, #1b2631);
+  background: rgba(160, 170, 178, 0.45);
 }
 .interaction3d-stage .i3d-security-label.is-lock-status {
   min-width: 118px;
@@ -3282,7 +3283,8 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   color: #554c40;
 }
 .interaction3d-stage[data-scene-style="warm-wood"]
-  :is(.i3d-slider output, .hb-cover-details-position output, .i3d-device-status.is-on) {
+  :is(.i3d-slider output, .hb-cover-details-position output, .i3d-device-status.is-on, .i3d-volume-value),
+.interaction3d-stage[data-scene-style="natural-wood"] .i3d-volume-value {
   color: #815827;
 }
 .interaction3d-stage[data-scene-style="warm-wood"]
@@ -3863,13 +3865,22 @@ html[data-hos-page-hidden] .interaction3d-stage *::after {
   width: 100%;
   min-height: 30px;
   padding: 4px 10px;
-  border: 1px solid var(--i3d-wood-border, rgba(160, 170, 178, 0.32));
+  /* 默认深色风格跟面板同一套玻璃材质：半透明中性灰 + 面板同款描边，不再用近黑的 --wk-field 实底（在暖灰玻璃面板上像一块挖空的黑块）。 */
+  border: 1px solid rgba(160, 170, 178, 0.24);
   border-radius: 9px;
-  background: var(--i3d-wood-field, #292b30);
+  background: rgba(255, 255, 255, 0.055);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+.interaction3d-stage .i3d-light-mode-trigger:hover:not(:disabled),
+.interaction3d-stage .i3d-light-mode-trigger[aria-expanded="true"] {
+  border-color: rgba(160, 170, 178, 0.36);
+  background: rgba(255, 255, 255, 0.09);
 }
 .interaction3d-stage .i3d-light-mode-trigger:after {
   content: "";
@@ -3894,10 +3905,19 @@ html[data-hos-page-hidden] .interaction3d-stage *::after {
   width: 100%;
   padding: 4px;
   box-sizing: border-box;
-  border: 1px solid var(--i3d-wood-border, rgba(160, 170, 178, 0.32));
+  border: 1px solid rgba(160, 170, 178, calc(var(--i3d-panel-opacity, 0.74) * 0.325));
   border-radius: 10px;
-  background: var(--i3d-wood-field, #292b30);
-  box-shadow: 0 8px 20px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+  /* 与 .i3d-light-panel 同源的玻璃底，透明度同样跟随 `--i3d-panel-opacity`，保持与面板一致的透光感。 */
+  background: linear-gradient(
+    145deg,
+    rgba(41, 43, 48, calc(var(--i3d-panel-opacity, 0.74) * 0.95)),
+    rgba(25, 31, 39, calc(var(--i3d-panel-opacity, 0.74) * 1.027))
+  );
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, calc(var(--i3d-panel-opacity, 0.74) * 0.45)),
+    inset 0 1px rgba(255, 255, 255, 0.055);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
 }
 .interaction3d-stage .i3d-light-mode-option {
   display: flex;
@@ -3915,7 +3935,7 @@ html[data-hos-page-hidden] .interaction3d-stage *::after {
   cursor: pointer;
 }
 .interaction3d-stage .i3d-light-mode-option[aria-checked="true"] {
-  background: var(--i3d-wood-field-hover, #3c4149);
+  background: rgba(255, 255, 255, 0.09);
   font-weight: 600;
 }
 .interaction3d-stage .i3d-light-mode-option[aria-checked="true"]:after {
@@ -3924,9 +3944,36 @@ html[data-hos-page-hidden] .interaction3d-stage *::after {
 }
 .interaction3d-stage .i3d-light-mode-option:hover,
 .interaction3d-stage .i3d-light-mode-option:focus-visible {
-  background: var(--i3d-wood-field-hover, #3c4149);
-  outline: 1px solid var(--i3d-wood-border, rgba(160, 170, 178, 0.32));
+  background: rgba(255, 255, 255, 0.07);
+  outline: 1px solid rgba(160, 170, 178, 0.32);
   outline-offset: -1px;
+}
+/* 暖木系（暖阳原木 / 自然木语）仍是浅色木纹面板，保留浅底 + 木色描边，不回落到上面的深色玻璃口径。 */
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"]) .i3d-light-mode-trigger {
+  border-color: var(--i3d-wood-border);
+  background: var(--i3d-wood-field);
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-light-mode-trigger:hover:not(:disabled),
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-light-mode-trigger[aria-expanded="true"] {
+  border-color: #a48351;
+  background: var(--i3d-wood-field-hover);
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"]) .i3d-light-mode-menu {
+  border-color: var(--i3d-wood-border);
+  background: var(--i3d-wood-field);
+  box-shadow: 0 8px 20px #614c2833;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-light-mode-option[aria-checked="true"],
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"]) .i3d-light-mode-option:hover,
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-light-mode-option:focus-visible {
+  background: var(--i3d-wood-field-hover);
+  outline-color: var(--i3d-wood-border);
 }
 .interaction3d-stage .i3d-light-mode-trigger:focus-visible {
   outline: 2px solid var(--i3d-wood-border, #e4dcd1);
@@ -3994,31 +4041,79 @@ html[data-hos-page-hidden] .interaction3d-stage *::after {
 }
 .i3d-speaker-volume {
   display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.i3d-volume-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  line-height: 1.35;
+}
+.i3d-volume-label {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.78;
+}
+.i3d-volume-value {
+  color: var(--wk-accent-text, #ffc071);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.i3d-volume-controls {
+  display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
   min-width: 0;
 }
-.i3d-speaker-volume > .i3d-speaker-field,
-.i3d-speaker-volume > .i3d-speaker-actions {
-  flex: 1;
-  width: 0;
+.i3d-volume-controls > .i3d-speaker-field,
+.i3d-volume-controls > .i3d-speaker-actions {
+  flex: 1 1 130px;
+  width: auto;
   min-width: 0;
 }
-.i3d-speaker-volume > button {
-  flex: 0 0 72px;
+.i3d-volume-controls > button {
+  flex: 0 0 auto;
+  min-width: 68px;
   min-height: 32px;
+  padding: 6px 10px;
   margin: 0;
+  white-space: nowrap;
+}
+.i3d-volume-controls > button:only-child {
+  flex: 1 1 auto;
 }
 .i3d-speaker-panel :is(.i3d-speaker-settings button, .i3d-speaker-settings select, .i3d-speaker-browse) {
   padding: 6px 8px;
   border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
   border-radius: 9px;
-  background: var(--wk-surface-3, #1b2631);
+  /* 与同一张面板里的播放控制按钮（.i3d-tv-actions button）同一套半透明暖灰底，
+     不再用冷黑实底 --wk-surface-3（取消静音 / 来源等按钮会像嵌了一块冷色方块）。 */
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
   color: var(--wk-ink-body, #d9e0e5);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
+}
+.interaction3d-stage:not([data-scene-style="warm-wood"]):not([data-scene-style="natural-wood"])
+  .i3d-speaker-panel
+  :is(.i3d-speaker-settings button, .i3d-speaker-browse):hover:not(:disabled) {
+  background: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+}
+.interaction3d-stage:not([data-scene-style="warm-wood"]):not([data-scene-style="natural-wood"])
+  .i3d-speaker-panel
+  .i3d-speaker-settings
+  button[aria-pressed="true"]:not(:disabled) {
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  background: var(--wk-cell-soft-hover);
 }
 .i3d-speaker-panel button:disabled,
 .i3d-speaker-panel select:disabled {
@@ -4128,10 +4223,13 @@ html[data-hos-page-hidden] .interaction3d-stage *::after {
   transform-origin: center;
   padding: 0.714em;
   box-sizing: border-box;
-  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border: 1px solid rgba(160, 170, 178, 0.3);
   border-radius: 0.643em;
   color: var(--wk-ink-body, #d9e0e5);
-  background: var(--wk-surface-3, #1b2631);
+  /* 媒体库弹窗同样沿用面板的暖灰玻璃材质，不再用冷黑实底。 */
+  background: linear-gradient(145deg, rgba(41, 43, 48, 0.96), rgba(25, 31, 39, 0.98));
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
   font:
     calc(var(--i3d-media-dialog-width) * 28 / 1080) / 1.5 "PingFang SC",
     sans-serif;
@@ -4220,18 +4318,16 @@ html[data-hos-page-hidden] .interaction3d-stage *::after {
   opacity: 0.45;
   cursor: default;
 }
-.interaction3d-stage .i3d-speaker-volume {
-  flex-wrap: wrap;
-}
-.interaction3d-stage .i3d-speaker-volume > .i3d-volume-slider {
+.interaction3d-stage .i3d-volume-controls > .i3d-volume-slider {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   align-items: stretch;
   gap: 0;
-  flex: 1 1 130px;
+  min-height: 32px;
 }
-.interaction3d-stage .i3d-volume-slider > span {
-  flex: none;
+.interaction3d-stage .i3d-volume-controls input.i3d-control-range {
+  margin: 0;
 }
 .interaction3d-stage .i3d-marker.is-car-status {
   min-width: 0;
@@ -4484,7 +4580,7 @@ html[data-hos-page-hidden] .interaction3d-stage *::after {
 }
 .interaction3d-stage :is(.i3d-popup-body, .i3d-nas-metrics, .i3d-speaker-media-list) {
   scrollbar-width: thin;
-  scrollbar-color: var(--wk-surface, #111820) transparent;
+  scrollbar-color: rgba(160, 170, 178, 0.32) transparent;
 }
 .interaction3d-stage :is(.i3d-popup-body, .i3d-nas-metrics, .i3d-speaker-media-list)::-webkit-scrollbar {
   display: block;
@@ -4494,7 +4590,7 @@ html[data-hos-page-hidden] .interaction3d-stage *::after {
 .interaction3d-stage :is(.i3d-popup-body, .i3d-nas-metrics, .i3d-speaker-media-list)::-webkit-scrollbar-thumb {
   border: 0;
   border-radius: 4px;
-  background: var(--wk-surface-3, #1b2631);
+  background: rgba(160, 170, 178, 0.32);
 }
 .interaction3d-stage :is(.i3d-popup-body, .i3d-nas-metrics, .i3d-speaker-media-list)::-webkit-scrollbar-track {
   background: transparent;
@@ -4743,7 +4839,8 @@ html[data-hos-page-hidden] .interaction3d-stage *::after {
   min-height: 0;
   flex: 1;
   border-radius: 16px;
-  background: var(--wk-surface-3, #1b2631);
+  /* 同灯控面板里的其它卡片：半透明中性灰叠在面板玻璃上，不再用冷黑 --wk-surface-3。 */
+  background: rgba(255, 255, 255, 0.045);
 }
 .i3d-combination-card {
   position: absolute;
@@ -4858,12 +4955,17 @@ body.interaction3d-stage :where(input, select, textarea):-webkit-autofill,
 body.interaction3d-stage :where(input, select, textarea):-webkit-autofill:hover,
 body.interaction3d-stage :where(input, select, textarea):-webkit-autofill:focus {
   -webkit-text-fill-color: var(--wk-ink, #f5f7f9);
-  box-shadow: 0 0 0 1000px var(--wk-surface-2, #16202a) inset;
+  box-shadow: 0 0 0 1000px #2b2e33 inset;
   caret-color: var(--wk-accent, #ff9d2e);
 }
 body.interaction3d-stage select option {
-  background: var(--wk-surface-2, #16202a);
+  /* 原生下拉列表跟随暖灰面板的中性深灰，不用冷黑 --wk-surface-2。 */
+  background: #2b2e33;
   color: var(--wk-ink, #f5f7f9);
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"]) select option {
+  background: #f6f0e5;
+  color: #554632;
 }
 body.interaction3d-stage :where(input, select, textarea, button, progress) {
   accent-color: var(--wk-accent, #ff9d2e);

@@ -238,26 +238,30 @@ export function createSpeakerPanel({
   )
   createControlButton('下一首', 'media_next_track')
   createControlButton('停止', 'media_stop')
-  const volumeContainer = createElement('div', 'i3d-speaker-volume')
+  const volumeContainer = createElement('div', 'i3d-speaker-volume'),
+    volumeHead = createElement('div', 'i3d-volume-head'),
+    volumeLabel = createElement('span', 'i3d-volume-label', '音量'),
+    volumeValue = createElement('span', 'i3d-volume-value', ''),
+    volumeControls = createElement('div', 'i3d-volume-controls')
+  volumeHead.append(volumeLabel, volumeValue)
+  volumeContainer.append(volumeHead, volumeControls)
   settingsElement.append(volumeContainer)
   const volumeField = createElement('label', 'i3d-speaker-field i3d-volume-slider'),
-    volumeLabel = createElement('span', '', '音量'),
     volumeInput = createElement('input', 'i3d-control-range')
   volumeInput.type = 'range'
   volumeInput.min = '0'
   volumeInput.max = '100'
   volumeInput.step = '1'
   volumeInput.setAttribute('aria-label', '音量')
-  volumeField.append(volumeLabel, volumeInput)
-  volumeContainer.append(volumeField)
+  volumeField.append(volumeInput)
+  volumeControls.append(volumeField)
   controlBindings.push({
     element: volumeField,
     input: volumeInput,
     service: 'volume_set',
   })
   volumeInput.addEventListener('input', () => {
-    syncHtmlRangeProgress(volumeInput),
-      (volumeLabel.textContent = '音量 ' + Math.round(Number(volumeInput.value)) + '%')
+    syncHtmlRangeProgress(volumeInput), (volumeValue.textContent = Math.round(Number(volumeInput.value)) + '%')
   })
   volumeInput.addEventListener(
     'change',
@@ -274,7 +278,7 @@ export function createSpeakerPanel({
       }),
   )
   const volumeActions = createElement('div', 'i3d-speaker-actions')
-  volumeContainer.append(volumeActions)
+  volumeControls.append(volumeActions)
   const volumeDownButton = createControlButton('音量−', 'volume_down', null, volumeActions),
     volumeUpButton = createControlButton('音量＋', 'volume_up', null, volumeActions),
     muteButton = createControlButton(
@@ -283,7 +287,7 @@ export function createSpeakerPanel({
       (muteState: any) => ({
         is_volume_muted: muteState.attributes.is_volume_muted !== true,
       }),
-      volumeContainer,
+      volumeControls,
     ),
     shuffleButton = createControlButton(
       '随机播放',
@@ -537,6 +541,7 @@ export function createSpeakerPanel({
     volumeDownButton.hidden ||= entityState.supports('volume_set')
     volumeUpButton.hidden ||= entityState.supports('volume_set')
     volumeActions.hidden = volumeDownButton.hidden && volumeUpButton.hidden
+    volumeHead.hidden = volumeField.hidden && volumeActions.hidden
     volumeContainer.hidden = volumeField.hidden && volumeActions.hidden && muteButton.hidden
     settingsElement.hidden = ![
       'volume_set',
@@ -554,7 +559,7 @@ export function createSpeakerPanel({
     document.activeElement !== volumeInput &&
       ((volumeInput.value = Number.isFinite(volumeLevel) ? volumeLevel * 100 : 0),
       syncHtmlRangeProgress(volumeInput),
-      (volumeLabel.textContent = Number.isFinite(volumeLevel) ? '音量 ' + Math.round(volumeLevel * 100) + '%' : '音量'))
+      (volumeValue.textContent = Number.isFinite(volumeLevel) ? Math.round(volumeLevel * 100) + '%' : '—'))
     muteButton.textContent = entityState.attributes.is_volume_muted === true ? '取消静音' : '静音'
     muteButton.setAttribute('aria-pressed', String(entityState.attributes.is_volume_muted === true))
     shuffleButton.setAttribute('aria-pressed', String(entityState.attributes.shuffle === true))
