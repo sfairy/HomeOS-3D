@@ -7,7 +7,7 @@ import {
   isEmbedFallbackNavigationDest,
   isHomeosFrontendResourcePath,
   resolveEmbedProxyFallbackRedirect,
-} from '../../../packages/shared/src/embed/index'
+} from '../../../packages/shared/src/domain/embed/index'
 import {
   EMBED_PROXY_SKIP_REQUEST_HEADERS,
   EMBED_PROXY_STRIP_RESPONSE_HEADERS,
@@ -16,9 +16,9 @@ import {
   HOMEOS_FRONTEND_ROOT_FILES,
   STATIC_MIME,
   STATIC_RESOURCE_EXTENSIONS,
-} from '../../../packages/shared/src/embed/rules'
-import { resolvePython } from '../../lib/python.mjs'
-import { REPO_ROOT } from '../../lib/repo.mjs'
+} from '../../../packages/shared/src/domain/embed/rules'
+import { resolvePython } from '../../shared/python.mjs'
+import { REPO_ROOT } from '../../shared/repo.mjs'
 
 const cases = [
   {
@@ -70,8 +70,8 @@ assert.ok(python, '找不到 Python 解释器（先跑 bun run dev:prepare）')
 
 const pyScript = `
 import json, sys
-from homeos_shared import embed as rules
-from homeos.backend.src.domains.system import embed_proxy_util as util
+from shared_python.contracts import embed as rules
+from api.modules.system import embed_proxy_util as util
 
 payload = json.loads(sys.stdin.read())
 out = {
@@ -100,7 +100,10 @@ const result = spawnSync(python, ['-c', pyScript], {
   cwd: REPO_ROOT,
   input: JSON.stringify(cases),
   encoding: 'utf8',
-  env: { ...process.env, PYTHONPATH: `${REPO_ROOT}${path.delimiter}${path.join(REPO_ROOT, 'packages/shared-py')}` },
+  env: {
+    ...process.env,
+    PYTHONPATH: `${REPO_ROOT}${path.delimiter}${path.join(REPO_ROOT, 'packages')}${path.delimiter}${path.join(REPO_ROOT, 'homeos/backend')}`,
+  },
 })
 if (result.error || result.status !== 0) {
   throw new Error(`Python embed fixture 执行失败：${result.error?.message ?? result.stderr}`)

@@ -1,4 +1,4 @@
-import { GENERIC_DEVICE_KINDS, genericDeviceProfile } from '../../device/device'
+import { GENERIC_DEVICE_KINDS, genericDeviceProfile } from '../../devices/device/device'
 import { MEDIA_DEVICE_PROFILES } from '@/studio/bridge/presets'
 
 export function buildFloorCameraConfig(

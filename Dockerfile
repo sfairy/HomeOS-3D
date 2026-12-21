@@ -1,6 +1,6 @@
 # 刻意不写 `# syntax=docker/dockerfile:1`：会额外出网拉前端镜像，且本文件未用到超出内置的语法。
 
-# ═══════════════════════════════════════════════════════════════════════镜像与工具链版本：**全部按 digest / 精确版本钉死**，禁止浮动引用。换版本必须同步改 tag + digest（真源 ops/docker-pins.json）。
+# ═══════════════════════════════════════════════════════════════════════镜像与工具链版本：**全部按 digest / 精确版本钉死**，禁止浮动引用。换版本必须同步改 tag + digest（真源 ops/build/pins.json）。
 
 ARG PYTHON_IMAGE=python:3.15-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
 ARG CADDY_IMAGE=caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
@@ -50,6 +50,7 @@ RUN if [ -n "$APT_MIRROR" ]; then \
 # Cython 编译后端（主应用与商店共用）PROJECT 必传（homeos / homeos-store），决定复制哪个后端源码。编译产物是纯 .so，.py 源码会被删除（加密）。
 FROM base AS backend-build
 ARG PROJECT
+ARG BACKEND_PKG
 ARG CYTHON_VERSION
 ARG SETUPTOOLS_VERSION
 ARG HOMEOS_VERSION=""
@@ -65,15 +66,17 @@ RUN if [ -n "$APT_MIRROR" ]; then \
     && pip install --no-cache-dir ${PIP_INDEX_URL:+--index-url $PIP_INDEX_URL} "cython==${CYTHON_VERSION}" "setuptools==${SETUPTOOLS_VERSION}" \
     && rm -rf /root/.cache/pip
 
-COPY ops/docker/compile_python.py /tmp/compile_python.py
-COPY ops/container_entrypoint.py ./ops/
-COPY ops/license_keys.py ./ops/
-COPY ops/docker ./ops/docker
+COPY ops/build/docker/compile_python.py /tmp/compile_python.py
+COPY ops/__init__.py ./ops/
+COPY ops/build/__init__.py ./ops/build/
+COPY ops/build/container_entrypoint.py ./ops/
+COPY ops/build/license_keys.py ./ops/build/
+COPY ops/build/docker ./ops/build/docker
 COPY package.json /tmp/package.json
-# 源码一律落到 ./app，Cython 模块名取自路径
-COPY ${PROJECT}/backend/src ./app
-# 共享包 packages/shared-py/homeos_shared → ./homeos_shared（PYTHONPATH=/app 下可直接解析）
-COPY packages/shared-py/homeos_shared ./homeos_shared
+# 源码落到同名语义化包目录，Cython 模块名取自路径
+COPY ${PROJECT}/backend/${BACKEND_PKG} ./${BACKEND_PKG}
+# 共享包 packages/shared_python → ./shared_python（PYTHONPATH=/app 下可直接解析）
+COPY packages/shared_python ./shared_python
 
 RUN case "$PROJECT" in \
         homeos) start=app ;; \
@@ -81,31 +84,31 @@ RUN case "$PROJECT" in \
         *) echo "未知 PROJECT='$PROJECT'：只认 homeos / homeos-store" >&2; exit 1 ;; \
     esac \
     && mkdir -p /app/image \
-    && rm -f /app/ops/docker/compile_python.py \
+    && rm -f /app/ops/build/docker/compile_python.py \
     && version="${HOMEOS_VERSION}" \
     && if [ -z "$version" ]; then \
          version="$(sed -n 's/^  "version":[[:space:]]*"\([^"]*\)".*/\1/p' /tmp/package.json | head -n 1)"; \
        fi \
     && if [ -z "$version" ]; then echo "无法确定版本号：package.json 缺 version 且未传 --build-arg HOMEOS_VERSION" >&2; exit 1; fi \
-    && printf '__version__ = "%s"\n' "$version" > /app/app/_version.py \
-    && echo "后端构建版本：$version（$PROJECT → /app/app）" \
+    && printf '__version__ = "%s"\n' "$version" > "/app/${BACKEND_PKG}/_version.py" \
+    && echo "后端构建版本：$version（$PROJECT → /app/${BACKEND_PKG}）" \
     && python /tmp/compile_python.py /app \
     && rm -f /tmp/compile_python.py \
     # 关键 .so 存在性断言
-    && test -f /app/app/app.*.so \
-    && test -f /app/app/run.*.so \
-    && test -f /app/app/__init__.*.so \
-    && test -f /app/app/_version.*.so \
+    && test -f "/app/${BACKEND_PKG}/main.*.so" \
+    && test -f "/app/${BACKEND_PKG}/run.*.so" \
+    && test -f "/app/${BACKEND_PKG}/__init__.*.so" \
+    && test -f "/app/${BACKEND_PKG}/_version.*.so" \
     && test -f /app/ops/container_entrypoint.*.so \
-    && test -f /app/ops/license_keys.*.so \
-    && test -f /app/ops/docker/start_${start}.*.so \
+    && test -f /app/ops/build/license_keys.*.so \
+    && test -f /app/ops/build/docker/start_${start}.*.so \
     # 关键 .py 已删除断言（加密完整性）
-    && test ! -f /app/app/app.py \
-    && test ! -f /app/app/run.py \
+    && test ! -f "/app/${BACKEND_PKG}/main.py" \
+    && test ! -f "/app/${BACKEND_PKG}/run.py" \
     && test ! -f /app/ops/container_entrypoint.py \
-    && test -f /app/homeos_shared/__init__.*.so \
+    && test -f /app/shared_python/__init__.*.so \
     # 产物里只允许 .so；多一个 .py/.pyc/.pyi/.md 都算加密没做完整
-    && stray="$(find /app/app /app/ops /app/homeos_shared -type f ! -name '*.so' -print)" \
+    && stray="$(find "/app/${BACKEND_PKG}" /app/ops /app/shared_python -type f ! -name '*.so' -print)" \
     && if [ -n "$stray" ]; then echo "产物里混入了非 .so 文件：$stray" >&2; exit 1; fi
 
 # 瘦身：删临时文件、strip 符号表（保留 .dynsym 供 Cython import）
@@ -145,23 +148,23 @@ RUN mkdir -p /data /data/backups /data/client-keys /run/secrets \
 COPY --chown=homeos:homeos dist/homeos/backend/${BACKEND_PLATFORM} /app
 COPY --chown=homeos:homeos dist/homeos/frontend /app/dist
 
-# 内置素材：/app/assets-default 是镜像种子（只读），首次启动由 entrypoint 复制到/app/assets（运行期实例目录，compose bind mount 宿主机 ./assets 到这里可覆盖）
-COPY --chown=homeos:homeos homeos/assets-default /app/assets-default
+# 内置素材：/app/assets-seed 是镜像种子（只读），首次启动由 entrypoint 复制到/app/assets（运行期实例目录，compose bind mount 宿主机 ./assets 到这里可覆盖）
+COPY --chown=homeos:homeos homeos/assets /app/assets-seed
 RUN mkdir -p /app/assets && chown homeos:homeos /app/assets \
-    && test -f /app/assets-default/logo/logo.svg \
-    && test -d /app/assets-default/backgrounds \
-    && test -d /app/assets-default/sounds \
-    && test -f /app/assets-default/fonts/catalog.json
+    && test -f /app/assets-seed/logo/logo.svg \
+    && test -d /app/assets-seed/backgrounds \
+    && test -d /app/assets-seed/sounds \
+    && test -f /app/assets-seed/fonts/catalog.json
 
 RUN mkdir -p /app/image && chown homeos:homeos /app/image
 COPY --from=caddy-bin /usr/bin/caddy /usr/bin/caddy
-COPY ops/caddy/app.Caddyfile /etc/caddy/Caddyfile
+COPY ops/deploy/caddy/app.Caddyfile /etc/caddy/Caddyfile
 
 EXPOSE 8801 8803
 VOLUME ["/data", "/run/secrets"]
 
 ENTRYPOINT ["/usr/bin/tini", "--", "python", "-c", "import ops.container_entrypoint as m; m.main()"]
-CMD ["python", "-c", "import ops.docker.start_app as m; m.main()"]
+CMD ["python", "-c", "import ops.build.docker.start_app as m; m.main()"]
 
 # 同时探活应用 (8801) 与内置反代 (8803)
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=5 CMD curl -fsS "http://127.0.0.1:${APP_PORT:-8801}/health/ready" >/dev/null && curl -fsSk "https://localhost:8803/health/ready" >/dev/null
@@ -190,6 +193,6 @@ EXPOSE 8802
 VOLUME ["/data"]
 
 ENTRYPOINT ["/usr/bin/tini", "--", "python", "-c", "import ops.container_entrypoint as m; m.main()"]
-CMD ["python", "-c", "import ops.docker.start_store as m; m.main()"]
+CMD ["python", "-c", "import ops.build.docker.start_store as m; m.main()"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=5 CMD curl -fsS "http://127.0.0.1:${STORE_PORT:-8802}/healthz" >/dev/null

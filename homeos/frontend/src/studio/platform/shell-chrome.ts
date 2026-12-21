@@ -6,7 +6,7 @@
  * 和设备页等 shell 路由同一套原语。
  */
 
-import { useChromeStore } from '../../kernel/ui/chrome-store'
+import { useChromeStore } from '../../core/ui/chrome-store'
 
 type NotifyType = 'info' | 'success' | 'warning' | 'error'
 

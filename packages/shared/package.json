@@ -11,18 +11,18 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     },
-    "./components/PasswordField.vue": "./src/components/PasswordField.vue",
-    "./components/SceneStage.vue": "./src/components/SceneStage.vue",
-    "./components/EntryShell.vue": "./src/components/EntryShell.vue",
-    "./components/entry-step": "./src/components/entry-step.ts",
-    "./notification/voice-alert": "./src/notification/voice-alert.ts",
-    "./format/duration": "./src/format/duration.ts",
-    "./math/clamp": "./src/math/clamp.ts",
-    "./entity/device-kind": "./src/entity/device-kind.ts",
-    "./scene/scene-values": "./src/scene/scene-values.ts",
-    "./scene/touch-profile": "./src/scene/touch-profile.ts",
-    "./security/password-policy": "./src/security/password-policy.ts",
-    "./router/stale-chunk": "./src/router/stale-chunk.ts",
+    "./components/PasswordField.vue": "./src/ui/PasswordField.vue",
+    "./components/SceneStage.vue": "./src/ui/SceneStage.vue",
+    "./components/EntryShell.vue": "./src/ui/EntryShell.vue",
+    "./components/entry-step": "./src/ui/entry-step.ts",
+    "./notification/voice-alert": "./src/domain/notification/voice-alert.ts",
+    "./format/duration": "./src/utils/format/duration.ts",
+    "./math/clamp": "./src/utils/math/clamp.ts",
+    "./entity/device-kind": "./src/domain/entity/device-kind.ts",
+    "./scene/scene-values": "./src/domain/scene/scene-values.ts",
+    "./scene/touch-profile": "./src/domain/scene/touch-profile.ts",
+    "./security/password-policy": "./src/domain/security/password-policy.ts",
+    "./router/stale-chunk": "./src/infra/router/stale-chunk.ts",
     "./utils/clipboard": "./src/utils/clipboard.ts",
     "./utils/color": "./src/utils/color.ts",
     "./utils/mdi-icon": "./src/utils/mdi-icon.ts",
@@ -32,74 +32,74 @@
     "./utils/uuid": "./src/utils/uuid.ts",
     "./utils/asset-version": "./src/utils/asset-version.ts",
     "./utils/visibility-timer": "./src/utils/visibility-timer.ts",
-    "./contracts/artifact-versions": "./src/contracts/artifact-versions.ts",
+    "./contracts/artifact-versions": "./src/infra/contracts/artifact-versions.ts",
     "./config": {
-      "types": "./src/config/index.ts",
-      "import": "./src/config/index.ts",
-      "default": "./src/config/index.ts"
+      "types": "./src/infra/config/index.ts",
+      "import": "./src/infra/config/index.ts",
+      "default": "./src/infra/config/index.ts"
     },
     "./earthquake": {
-      "types": "./src/earthquake/index.ts",
-      "import": "./src/earthquake/index.ts",
-      "default": "./src/earthquake/index.ts"
+      "types": "./src/domain/earthquake/index.ts",
+      "import": "./src/domain/earthquake/index.ts",
+      "default": "./src/domain/earthquake/index.ts"
     },
     "./embed": {
-      "types": "./src/embed/index.ts",
-      "import": "./src/embed/index.ts",
-      "default": "./src/embed/index.ts"
+      "types": "./src/domain/embed/index.ts",
+      "import": "./src/domain/embed/index.ts",
+      "default": "./src/domain/embed/index.ts"
     },
     "./entity": {
-      "types": "./src/entity/index.ts",
-      "import": "./src/entity/index.ts",
-      "default": "./src/entity/index.ts"
+      "types": "./src/domain/entity/index.ts",
+      "import": "./src/domain/entity/index.ts",
+      "default": "./src/domain/entity/index.ts"
     },
     "./errors": {
-      "types": "./src/errors/index.ts",
-      "import": "./src/errors/index.ts",
-      "default": "./src/errors/index.ts"
+      "types": "./src/infra/errors/index.ts",
+      "import": "./src/infra/errors/index.ts",
+      "default": "./src/infra/errors/index.ts"
     },
     "./ha": {
-      "types": "./src/ha/index.ts",
-      "import": "./src/ha/index.ts",
-      "default": "./src/ha/index.ts"
+      "types": "./src/domain/ha/index.ts",
+      "import": "./src/domain/ha/index.ts",
+      "default": "./src/domain/ha/index.ts"
     },
     "./home": {
-      "types": "./src/home/index.ts",
-      "import": "./src/home/index.ts",
-      "default": "./src/home/index.ts"
+      "types": "./src/domain/home/index.ts",
+      "import": "./src/domain/home/index.ts",
+      "default": "./src/domain/home/index.ts"
     },
     "./notification": {
-      "types": "./src/notification/index.ts",
-      "import": "./src/notification/index.ts",
-      "default": "./src/notification/index.ts"
+      "types": "./src/domain/notification/index.ts",
+      "import": "./src/domain/notification/index.ts",
+      "default": "./src/domain/notification/index.ts"
     },
     "./observability": {
-      "types": "./src/observability/index.ts",
-      "import": "./src/observability/index.ts",
-      "default": "./src/observability/index.ts"
+      "types": "./src/infra/observability/index.ts",
+      "import": "./src/infra/observability/index.ts",
+      "default": "./src/infra/observability/index.ts"
     },
     "./room": {
-      "types": "./src/room/index.ts",
-      "import": "./src/room/index.ts",
-      "default": "./src/room/index.ts"
+      "types": "./src/domain/room/index.ts",
+      "import": "./src/domain/room/index.ts",
+      "default": "./src/domain/room/index.ts"
     },
     "./setup": {
-      "types": "./src/setup/index.ts",
-      "import": "./src/setup/index.ts",
-      "default": "./src/setup/index.ts"
+      "types": "./src/domain/setup/index.ts",
+      "import": "./src/domain/setup/index.ts",
+      "default": "./src/domain/setup/index.ts"
     },
     "./ws": {
-      "types": "./src/ws/index.ts",
-      "import": "./src/ws/index.ts",
-      "default": "./src/ws/index.ts"
+      "types": "./src/infra/ws/index.ts",
+      "import": "./src/infra/ws/index.ts",
+      "default": "./src/infra/ws/index.ts"
     }
   },
   "scripts": {
     "sync:scene": "bun scripts/sync-scene-static.mjs",
     "check:scene": "bun scripts/sync-scene-static.mjs --check",
     "build": "bun run sync:scene && tsc -p tsconfig.esm.json && bun scripts/build-dist.mjs",
-    "lint": "bun run --cwd ../.. lint && node ../../ops/lib/check-css-syntax.mjs scene/static",
-    "check:css": "node ../../ops/lib/check-css-syntax.mjs scene/static",
+    "lint": "bun run --cwd ../.. lint && node ../../ops/shared/check-css-syntax.mjs assets/scene/static",
+    "check:css": "node ../../ops/shared/check-css-syntax.mjs assets/scene/static",
     "typecheck": "tsc -p tsconfig.esm.json --noEmit"
   },
   "peerDependencies": {

@@ -2,19 +2,21 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 
-import { walkFiles } from '../../lib/fs.mjs'
-import { REPO_ROOT } from '../../lib/repo.mjs'
+import { walkFiles } from '../../shared/fs.mjs'
+import { REPO_ROOT } from '../../shared/repo.mjs'
 
 const FRONTEND_SRC = 'homeos/frontend/src'
-const BACKEND_SRC = 'homeos/backend/src'
-const STORE_BACKEND_SRC = 'homeos-store/backend/src'
+const BACKEND_SRC = 'homeos/backend/api'
+const STORE_BACKEND_SRC = 'homeos-store/backend/api'
 const STORE_FRONTEND_SRC = 'homeos-store/frontend/src'
 const SHARED_SRC = 'packages/shared/src'
 
 /** 允许存在的 `X.ts|X.py` + `X/` 并存（URL 契约双入口，见 STRUCTURE-DECISIONS §2.4）。 */
 const ALLOWED_FILE_DIR_PAIRS = new Set([
-  'homeos/frontend/src/studio/runtime/core/stage.ts',
-  'homeos/frontend/src/studio/runtime/config-ui/config-editor.ts',
+  'homeos/frontend/src/modules/dashboard/model/layout.ts',
+  'homeos/frontend/src/modules/energy/model/client-power.ts',
+  'homeos/frontend/src/modules/home-assistant/model/ha.ts',
+  'homeos/frontend/src/modules/onboarding/model/setup-wizard.ts',
 ])
 
 /** 已知未豁免桶名（`support` / `parts` / `wiring` / `services` / `shared` / `helpers` / `tools`）。目标是 0；每新增一个都必须改这里 —— 让「新增」在检查里暴露，而不是在评审里靠肉眼。 */
@@ -56,15 +58,15 @@ function walk(relDir) {
   record(suspects.length === 0, '无 stale `app/editor/**` 引用', suspects.join(', '))
 }
 
-// 每个 domains/* 顶层目录都必须有 __init__.py（避免唯一一个命名空间包）。
+// 每个 modules/* 顶层目录都必须有 __init__.py（避免唯一一个命名空间包）。
 {
-  const domainsDir = path.join(REPO_ROOT, BACKEND_SRC, 'domains')
+  const domainsDir = path.join(REPO_ROOT, BACKEND_SRC, 'modules')
   const missing = []
   for (const entry of await readdir(domainsDir, { withFileTypes: true })) {
     if (!entry.isDirectory() || entry.name === '__pycache__') continue
-    if (!(await exists(`${BACKEND_SRC}/domains/${entry.name}/__init__.py`))) missing.push(entry.name)
+    if (!(await exists(`${BACKEND_SRC}/modules/${entry.name}/__init__.py`))) missing.push(entry.name)
   }
-  record(missing.length === 0, 'domains/* 均有 __init__.py', missing.join(', '))
+  record(missing.length === 0, 'modules/* 均有 __init__.py', missing.join(', '))
 }
 
 // 2b) 商店后端的每个「含 .py 的包目录」都必须有 `__init__.py`（避免命名空间包与导入歧义）。

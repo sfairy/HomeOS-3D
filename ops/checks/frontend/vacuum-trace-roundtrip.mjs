@@ -3,11 +3,11 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { importSourceModule } from '../../lib/import-source.mjs'
-import { REPO_ROOT } from '../../lib/repo.mjs'
+import { importSourceModule } from '../../shared/import-source.mjs'
+import { REPO_ROOT } from '../../shared/repo.mjs'
 
 const SRC = path.join(REPO_ROOT, 'homeos/frontend/src/studio')
-const VACUUM_SRC = path.join(SRC, 'runtime/vacuum')
+const VACUUM_SRC = path.join(SRC, 'runtime/devices/vacuum')
 
 const { parseVacuumMapSvg, dreameTracePaths, ecovacsTraceSvg } = await importSourceModule(
   path.join(VACUUM_SRC, 'vacuum-map-frame.ts'),

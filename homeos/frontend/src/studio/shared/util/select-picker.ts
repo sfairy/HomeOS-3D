@@ -1,6 +1,6 @@
 /** 弹窗里 `<select>` 的富下拉（支持主题化、键盘导航、视口内翻转）。 */
 import { createFloatingLayout, type FloatingLayout } from './editor-floating-layout'
-import '@/styles/bundled/studio/shared/util/select-picker.css'
+import '@/studio/shared/styles/util-select-picker.css'
 
 /** 同一个页面里多个 picker 的 id 计数器（`aria-controls` 需要唯一 id）。 */
 let pickerSeed = 0

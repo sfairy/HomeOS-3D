@@ -1,4 +1,4 @@
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 import { lightEffectColorHex } from '@/studio/bridge/light-motion'
 import { clamp, localSpotShadowSettings } from '../plan/geometry'
 
@@ -14,7 +14,7 @@ import {
 } from './app-light-data'
 import { createStripRectAreaLight } from './strip-light'
 
-import type { StudioAppContext } from '../app-context'
+import type { StudioAppContext } from '../app/app-context'
 export interface AddLightModelDeps {
   appCtx: StudioAppContext
   areLightsEnabled: any

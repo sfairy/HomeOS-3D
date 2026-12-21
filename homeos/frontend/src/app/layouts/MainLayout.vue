@@ -2,52 +2,54 @@
 <script setup>
 import { computed, defineAsyncComponent, watch, onMounted, onUnmounted, ref, provide, nextTick } from 'vue'
 import { Bell, Ellipsis, ChevronDown, MessageCircle } from '@lucide/vue'
-import { useAuthStore } from '../../domain/auth/store'
+import { useAuthStore } from '../../modules/auth/model/store'
 import { getWidgetComponent, getWidgetProps } from '@/app/widget-registry'
-import { useNotificationCenter } from '@/domain/widget/use-notification-center'
-import { NOTIFICATION_CENTER_KEY } from '@/domain/widget/notification-center.context'
-import { useTeleportTargetGuard } from '@/kernel/ui/shell/use-teleport-target-guard'
-import ControlHost from '@/features/entity/ControlHost.vue'
-const EarthquakeAlertOverlay = defineAsyncComponent(() => import('@/features/earthquake/AlertOverlay.vue'))
-const CencBulletinCard = defineAsyncComponent(() => import('@/features/earthquake/CencBulletinCard.vue'))
-const ChatPalette = defineAsyncComponent(() => import('@/features/agent/widgets/ChatPalette.vue'))
-const Companion = defineAsyncComponent(() => import('@/features/agent/Companion.vue'))
-const HomeModeSwitcher = defineAsyncComponent(() => import('@/features/home-mode/switcher'))
-const HaStatusDegradeBanner = defineAsyncComponent(() => import('@/features/entity/HaStatusDegradeBanner.vue'))
+import { useNotificationCenter } from '@/modules/dashboard/model/widget/use-notification-center'
+import { NOTIFICATION_CENTER_KEY } from '@/modules/notifications/model/notification-center.context.ts'
+import { useTeleportTargetGuard } from '@/core/ui/shell/use-teleport-target-guard'
+import ControlHost from '@/modules/entities/components/ControlHost.vue'
+const EarthquakeAlertOverlay = defineAsyncComponent(() => import('@/modules/earthquake/components/AlertOverlay.vue'))
+const CencBulletinCard = defineAsyncComponent(() => import('@/modules/earthquake/components/CencBulletinCard.vue'))
+const ChatPalette = defineAsyncComponent(() => import('@/modules/agent/components/widgets/ChatPalette.vue'))
+const Companion = defineAsyncComponent(() => import('@/modules/agent/components/Companion.vue'))
+const HomeModeSwitcher = defineAsyncComponent(() => import('@/modules/home-mode/model/switcher'))
+const HaStatusDegradeBanner = defineAsyncComponent(
+  () => import('@/modules/entities/components/HaStatusDegradeBanner.vue'),
+)
 import ScaledViewport from '@/app/layouts/ScaledViewport.vue'
 /** 壳层浮层合并为同一动态 chunk，避免多次独立小请求（媒体全屏已挂 App 根） */
 const loadShellOverlays = () => import('@/app/layouts/shell-overlays')
-const DoorbellAlertModal = defineAsyncComponent(() => import('@/features/device/DoorbellAlertModal.vue'))
+const DoorbellAlertModal = defineAsyncComponent(() => import('@/modules/devices/components/DoorbellAlertModal.vue'))
 const EarthquakeSetupWizard = defineAsyncComponent(() => loadShellOverlays().then((m) => m.EarthquakeSetupWizard))
 const SetupChecklistBanner = defineAsyncComponent(() => loadShellOverlays().then((m) => m.SetupChecklistBanner))
 const ColdEntityPerfBanner = defineAsyncComponent(() => loadShellOverlays().then((m) => m.ColdEntityPerfBanner))
 const SettingsLockModal = defineAsyncComponent(() => loadShellOverlays().then((m) => m.SettingsLockModal))
 const NotificationDrawer = defineAsyncComponent(() => loadShellOverlays().then((m) => m.NotificationDrawer))
 import { useMainLayoutChrome } from '@/app/shell/use-main-layout-chrome'
-import { useDailyAdvisorGreeting } from '@/features/voice/index'
-import { useEntityWsSubscriptionSync } from '@/domain/entity/entity'
-import { useEarthquakeBootstrap } from '@/features/earthquake/bootstrap'
-import { useDisplayLightBackdropState } from '@/features/dashboard/shell/display-light-backdrop'
-import { setDerivedRoutePath } from '@/domain/entity/derived'
-import { resolvePerfShellClass } from '@/kernel/perf/adaptive-perf'
-import { autoPerformanceModeRef, resolveEffectivePerformanceMode } from '@/kernel/perf/runtime-perf-mode'
-import { applyGlassEffectDocument } from '@/kernel/ui/glass-effect'
-import { isNavTabRouteActive } from '@/kernel/layout'
+import { useDailyAdvisorGreeting } from '@/modules/voice/index'
+import { useEntityWsSubscriptionSync } from '@/modules/entities/composables/entity'
+import { useEarthquakeBootstrap } from '@/modules/earthquake/model/bootstrap'
+import { useDisplayLightBackdropState } from '@/modules/dashboard/model/shell/display-light-backdrop'
+import { setDerivedRoutePath } from '@/modules/entities/model/derived'
+import { resolvePerfShellClass } from '@/core/perf/adaptive-perf'
+import { autoPerformanceModeRef, resolveEffectivePerformanceMode } from '@/core/perf/runtime-perf-mode'
+import { applyGlassEffectDocument } from '@/core/ui/glass-effect'
+import { isNavTabRouteActive } from '@/modules/dashboard/model/layout'
 import {
   buildDropdownFixedStyle,
   rectToDropdownPosition,
   viewportPointToPopupAnchor,
   measureDropdownFitWidth,
-} from '@/kernel/ui/popup/position-dropdown'
-import { useShellTeleportTarget } from '@/kernel/ui/shell/use-shell-teleport-target'
-import { useEscLayer } from '@/kernel/ui/use-esc-stack'
-import { isLicenseFeatureGranted } from '@/domain/license/license'
-import { getTeleportContainerSize } from '@/kernel/ui/popup/bounds'
-const Screensaver = defineAsyncComponent(() => import('@/features/dashboard/screensaver/Screensaver.vue'))
+} from '@/core/ui/popup/position-dropdown'
+import { useShellTeleportTarget } from '@/core/ui/shell/use-shell-teleport-target'
+import { useEscLayer } from '@/core/ui/use-esc-stack'
+import { isLicenseFeatureGranted } from '@/modules/license/model/license'
+import { getTeleportContainerSize } from '@/core/ui/popup/bounds'
+const Screensaver = defineAsyncComponent(() => import('@/modules/dashboard/components/screensaver/Screensaver.vue'))
 // 仪表盘外壳：浮动组件 / 右侧栏 / 页脚。
 const FloatingHub = defineAsyncComponent(() => import('@/app/shell/FloatingHub.vue'))
-const RightSidebar = defineAsyncComponent(() => import('@/features/dashboard/shell/RightSidebar.vue'))
-const DashboardFooter = defineAsyncComponent(() => import('@/features/dashboard/shell/Footer.vue'))
+const RightSidebar = defineAsyncComponent(() => import('@/modules/dashboard/components/shell/RightSidebar.vue'))
+const DashboardFooter = defineAsyncComponent(() => import('@/modules/dashboard/components/shell/Footer.vue'))
 // 设备分组批量弹窗：右栏 quickActions 点击设备组时打开，状态源在 chrome store（isGroupModalOpen / groupModalDomain / groupModalSensors）。与其它壳层浮层合并进 shell-overlays chunk，避免额外小请求。
 const DeviceGroupModal = defineAsyncComponent(() => loadShellOverlays().then((m) => m.DeviceGroupModal))
 
@@ -698,7 +700,7 @@ watch(
 </template>
 
 <style scoped>
-@import '@/styles/bundled/app/layouts/main-layout.css';
+@import '@/app/styles/layouts-main-layout.css';
 </style>
 <!-- 非 scoped：覆盖子组件 HomeModeSwitcher 芯片，仅限 .tab-bar -->
-<style src="@/styles/bundled/app/layouts/tab-bar-mode-switcher.css"></style>
+<style src="@/app/styles/layouts-tab-bar-mode-switcher.css"></style>

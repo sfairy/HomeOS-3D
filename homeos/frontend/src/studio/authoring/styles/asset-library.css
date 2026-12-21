@@ -1,0 +1,149 @@
+/*
+ * 素材库表头：左边「eyebrow + 名称」压成一个紧凑的标题块，右边是搜索框。
+ * 只作用于素材库卡片 —— `.section-heading` 是共用类，属性面板那边是另一套节奏。
+ */
+.asset-library-card > .section-heading {
+  align-items: flex-end;
+  gap: var(--wk-space-2, 8px);
+  min-height: 30px;
+}
+.asset-library-card > .section-heading > div {
+  display: grid;
+  gap: var(--wk-space-0-5, 1px);
+  min-width: 0;
+}
+.asset-library-card > .section-heading .eyebrow {
+  margin: 0;
+  color: var(--wk-muted, #7d8a95);
+  font-size: var(--wk-fs-micro, 11px);
+  letter-spacing: 0.18em;
+}
+.asset-library-card > .section-heading h2 {
+  font-size: var(--wk-fs-md, 13px);
+  line-height: 1.2;
+}
+/*
+ * 搜索框：宽度锁在 ~100px 而不是吃满剩余空间 —— 侧栏只有 190px，
+ * 让它按剩余宽度伸缩会把「模型库」标题挤到省略号。
+ */
+.asset-search {
+  flex: 0 1 98px;
+  width: 98px;
+  min-width: 76px;
+  max-width: 98px;
+  height: 28px;
+  padding: 0 var(--wk-space-2, 8px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-ink, #e7edf2);
+  background: var(--wk-field, #10171e);
+  font: inherit;
+  font-size: var(--wk-fs-micro, 11px);
+  outline: 0;
+}
+.asset-search::placeholder {
+  color: var(--wk-muted, #71808c);
+}
+.asset-search:focus {
+  border-color: var(--wk-accent-line-strong);
+  outline: 0;
+  box-shadow: 0 0 0 2px var(--wk-accent-soft, #ff9d2e1a);
+}
+.asset-search-empty {
+  margin: 10px 0;
+  color: var(--wk-muted, #8f9ba5);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.6;
+}
+/*
+ * 分类页签：五个分类**一行排开**（家居 / 电器 / 庭院 / 灯光 / 自定义）。
+ *
+ * 侧栏内容宽只有 ~166px，五个中文字必须一起挤进去：单元格 ≈31px，
+ * 「自定义」三个字在 10px 字号下正好 30px，所以字号定 10px、左右内边距压到 2px，
+ * 再用负外边距把整条页签行向两侧各借 3px（卡片内边距里本来就有余量）。
+ * 别把字号调回 11px —— 三个字的标签会溢出并被裁成「自定…」。
+ */
+.asset-category-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--wk-space-0-5, 2px);
+  margin: 7px -3px 0;
+  padding: var(--wk-space-0-5, 2px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-button, 9px);
+  background: rgba(0, 0, 0, 0.16);
+}
+.asset-category-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 28px;
+  padding: 0 var(--wk-space-0-5, 2px);
+  border: 0;
+  border-radius: var(--wk-radius-control, 7px);
+  background: transparent;
+  color: var(--wk-ink-body, #95a1ab);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+.asset-category-tabs button:hover {
+  color: var(--wk-ink, #d7dee4);
+  background: rgba(255, 255, 255, 0.05);
+}
+/* 选中态与上方的「素材库 / 已放置」页签同一套暖色，不再用第三套蓝灰。 */
+.asset-category-tabs button.active {
+  color: var(--wk-accent-text, #ffd097);
+  background: var(--wk-accent-soft, #ff9d2e1f);
+  box-shadow: inset 0 0 0 1px var(--wk-accent-line, #ff9d2e66);
+}
+.asset-category-tabs button:focus-visible {
+  outline: 2px solid var(--wk-accent-line, rgba(255, 157, 46, 0.6));
+  outline-offset: 2px;
+}
+.light-asset-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--wk-space-1, 5px);
+  margin-top: 7px;
+}
+.light-asset-row[hidden] {
+  display: none;
+}
+.light-asset-row .light-asset-card {
+  min-height: 40px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  place-items: center;
+  color: var(--wk-ink-body, #aab5bf);
+  text-align: center;
+}
+.light-asset-card:hover {
+  color: var(--wk-accent, #ff9d2e);
+}
+.light-asset-icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  mask: var(--light-asset-icon) center / contain no-repeat;
+  -webkit-mask: var(--light-asset-icon) center / contain no-repeat;
+  pointer-events: none;
+}
+.light-asset-icon-downlight {
+  --light-asset-icon: url(/api/v1/icons/asset/light-recessed.svg);
+}
+.light-asset-icon-ceiling {
+  --light-asset-icon: url(/api/v1/icons/asset/ceiling-light-outline.svg);
+}
+.light-asset-icon-strip {
+  --light-asset-icon: url(/api/v1/icons/asset/led-strip-variant.svg);
+}

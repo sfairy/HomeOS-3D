@@ -2,8 +2,8 @@
 /** 展示页「原页恢复」与 3D 授权监视器的状态机检查（上游）。3D 授权：授权仍在有效期内时，一次校验失败不能把状态打成 `unavailable`（会遮挡已加载的户型），而且重试间隔要按 3s / 5s / 10s / 15s 递进。 */
 import path from 'node:path'
 
-import { importSourceModule } from '../../lib/import-source.mjs'
-import { REPO_ROOT } from '../../lib/repo.mjs'
+import { importSourceModule } from '../../shared/import-source.mjs'
+import { REPO_ROOT } from '../../shared/repo.mjs'
 
 const SRC = path.join(REPO_ROOT, 'homeos/frontend/src/studio')
 

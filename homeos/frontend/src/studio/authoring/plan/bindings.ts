@@ -1,4 +1,4 @@
-import { type StudioAppRuntime } from '../app-runtime/contract'
+import { type StudioAppRuntime } from '../app/runtime/contract'
 import { sceneContentBounds } from './courtyard-geometry'
 import {
   clamp,
@@ -10,8 +10,8 @@ import {
   nearestWall,
 } from './geometry'
 import { itemPlanFootprint, itemPlanFootprintOffset } from '../items/item-posture'
-import { type PlanEditPreviewFlags } from '../app-types'
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
+import { type PlanEditPreviewFlags } from '../app/app-types'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 import { finite } from '../loaders/normalization'
 
 /** 绑定 `StudioAppRuntime` 的**平面图运行时门面**。 */

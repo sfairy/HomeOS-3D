@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """后台事件循环同步 IO 门禁（批次 B1 第 5 条）。
 
-扫描 `homeos/backend/src/domains`（以及 `api`）的 `async def` 函数体，
+扫描 `homeos/backend/api/modules` 的 `async def` 函数体，
 禁止在事件循环线程直接出现以下同步 IO 调用：
 
 - `session_factory` / `_session_factory()`（同步 SQLite 会话）
@@ -23,10 +23,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-SCAN_ROOTS = (
-    REPO_ROOT / "homeos" / "backend" / "src" / "domains",
-    REPO_ROOT / "homeos" / "backend" / "src" / "api",
-)
+SCAN_ROOTS = (REPO_ROOT / "homeos" / "backend" / "api" / "modules",)
 
 SYNC_ATTR_CALLS = frozenset(
     {

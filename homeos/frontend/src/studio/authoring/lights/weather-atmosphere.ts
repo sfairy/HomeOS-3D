@@ -8,7 +8,7 @@ import {
 import { clamp } from '@homeos/shared/math/clamp'
 import { weatherFlashEnvelope } from '@/studio/platform/weather-flash'
 import { finite } from '../loaders/normalization'
-import { type StudioAppContext } from '../app-context'
+import { type StudioAppContext } from '../app/app-context'
 
 /**
  * 舞台侧的「天气大气」控制器：把天气键换成一组光照系数，乘到基础灯光上。

@@ -1,7 +1,7 @@
 /** 材质主题的读写、材质库接口与变更广播（对齐上游 `material-theme-source.js` 与 `theme-studio.js` 的请求口径）。 */
 
 import { MATERIAL_THEME_SLOTS } from './material-theme-slots'
-import { readLocalStorage, removeLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
+import { readLocalStorage, removeLocalStorage, writeLocalStorage } from '@/core/base/local-storage'
 import { withRequestTimeout } from '@/studio/shared/util/request-timeout'
 
 /** 主题 id：`mtheme:<32 位小写 hex>`。 */

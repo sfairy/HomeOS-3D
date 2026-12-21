@@ -1,0 +1,511 @@
+/* 已放置行的按钮与页签共用同一套外观。 */
+.placed-heading button,
+.placed-item-row > button {
+  min-height: 27px;
+  padding: var(--wk-space-1, 4px) var(--wk-space-2, 8px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-control, 7px);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--wk-ink-body, #aab7c1);
+  line-height: 1.3;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.placed-heading button:hover,
+.placed-item-row > button:hover {
+  border-color: var(--wk-line-strong, #617181);
+  color: var(--wk-ink, #edf2f6);
+  background: rgba(255, 255, 255, 0.07);
+}
+/*
+ * 表头的「全部展开 / 全部收起」：搜索中 / 没有分组时禁用 —— 那会儿点它看不到任何变化。
+ * 禁用态必须一起压掉 hover，否则鼠标一过又亮起来，看起来像还能点。
+ */
+.placed-heading button[aria-pressed="true"] {
+  border-color: var(--wk-accent-line, #ff9d2e66);
+  background: var(--wk-accent-soft, #ff9d2e1a);
+  color: var(--wk-accent-text, #ffd097);
+}
+.placed-heading button:disabled,
+.placed-heading button:disabled:hover {
+  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--wk-muted, #6c7883);
+  cursor: default;
+}
+
+/* ===== 「已放置」清单 =====
+ *
+ * 结构：面板（固定搜索区）→ 可滚动清单 → 若干「素材大类」分组 → 若干物品行。
+ * 分组默认收起，所以整块的第一目标是「一屏看见全部分类」，其次是展开后仍能一眼扫行。
+ * 所有尺寸都用整数 px：侧栏宽度只有 190 左右，半像素边框会被渲染成灰糊一片。
+ */
+.placed-heading {
+  display: grid;
+  gap: var(--wk-space-1-5, 6px);
+  margin-bottom: 6px;
+}
+.placed-heading h2 {
+  font-size: var(--wk-fs-md, 13px);
+}
+.placed-heading button {
+  width: 100%;
+  min-width: 0;
+}
+.placed-session-note,
+.placed-empty,
+.item-height-explanation {
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.55;
+  color: var(--wk-muted, #8d9aa5);
+}
+.placed-session-note {
+  margin: 6px 0 0;
+}
+.placed-empty {
+  margin: 2px 0;
+}
+.placed-items-list {
+  display: grid;
+  gap: var(--wk-space-1, 5px);
+  margin-top: 8px;
+  align-content: start;
+}
+
+/* ── 分组 ──
+ * 标题行在展开后要贴住滚动容器顶部：93 项的家居滚到第 40 行时，
+ * 没有 sticky 就完全看不出这些行属于哪个分类了。贴顶靠的是半透明底，
+ * 不能只靠边框 —— 否则行会从标题文字底下穿过去。
+ */
+.placed-group {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+.placed-group-toggle {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 8px;
+  align-items: center;
+  gap: var(--wk-space-1-5, 7px);
+  width: 100%;
+  min-height: 30px;
+  padding: var(--wk-space-1, 4px) var(--wk-space-2, 9px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-control, 7px);
+  background: var(--wk-surface, #161e27);
+  color: var(--wk-ink-body, #c6d1da);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.placed-group-toggle:hover {
+  border-color: var(--wk-line-strong, #4d5c6a);
+  background: var(--wk-surface-2, #1c262f);
+  color: var(--wk-ink, #edf2f6);
+}
+/* 展开态用暖色（与选中 / 激活同一套橙色），一眼能分出「开着的是哪几个」。 */
+.placed-group-toggle[aria-expanded="true"] {
+  border-color: var(--wk-accent-line, #c9853f66);
+  background: var(--wk-surface, #221d17f2);
+  color: var(--wk-accent-text, #ffcb8e);
+}
+.placed-group-toggle:focus-visible {
+  outline: 2px solid var(--wk-accent-line, rgba(255, 157, 46, 0.6));
+  outline-offset: 2px;
+}
+.placed-group-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0.2px;
+}
+.placed-group-count {
+  flex: 0 0 auto;
+  padding: var(--wk-space-0-5, 1px) var(--wk-space-1-5, 6px);
+  border-radius: var(--wk-radius-pill, 9999px);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--wk-ink-body, #93a1ac);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.placed-group-toggle[aria-expanded="true"] .placed-group-count {
+  background: var(--wk-accent-soft, #ff9d2e24);
+  color: var(--wk-accent-text, #ffbe7d);
+}
+.placed-group-chevron {
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  opacity: 0.75;
+  /* 收起指向右，展开指向下。 */
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+.placed-group-toggle[aria-expanded="true"] .placed-group-chevron {
+  transform: rotate(45deg);
+}
+/*
+ * 行容器：展开后缩进 8px 并加一条左轨，让「行属于上面那个分类」在视觉上成立。
+ * 收起只切 `hidden`、不做高度动画 —— 清单是行节点复用结构，动画期间量行框会错位。
+ */
+.placed-group-rows {
+  display: grid;
+  gap: var(--wk-space-1, 4px);
+  min-width: 0;
+  margin: 4px 0 1px 7px;
+  padding-left: var(--wk-space-1-5, 7px);
+  border-left: 2px solid var(--wk-line, #ffffff0d);
+}
+.placed-group.collapsed .placed-group-rows,
+.placed-group-rows[hidden] {
+  display: none;
+}
+
+/* ── 物品行 ── */
+.placed-item-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--wk-space-0-5, 3px);
+  min-width: 0;
+  padding: var(--wk-space-1, 5px) var(--wk-space-1-5, 6px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-button, 9px);
+  background: rgba(255, 255, 255, 0.02);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+.placed-item-row:hover {
+  border-color: var(--wk-line, #3f4d5a);
+  background: rgba(255, 255, 255, 0.04);
+}
+.placed-item-row.selected {
+  border-color: var(--wk-accent, #dfaa67);
+  background: var(--wk-accent-faint, #dfaa6712);
+}
+.placed-item-row.muted .placed-item-pick {
+  opacity: 0.55;
+}
+.placed-item-row .placed-item-pick {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--wk-space-0-5, 1px);
+  /* 具体度要压过共用的 `.placed-item-row > button`（那里给了 27px 最小高 + 4/8 内边距），
+   * 否则「整块可点区域」会被撑成一行按钮那么高，每条行白多占 8px。 */
+  min-height: 0;
+  padding: var(--wk-space-0-5, 1px) var(--wk-space-0-5, 2px) var(--wk-space-0-5, 2px);
+  text-align: left;
+  border: 0 !important;
+  background: transparent !important;
+  cursor: pointer;
+}
+.placed-item-pick strong {
+  font-size: var(--wk-fs-base, 12px);
+  font-weight: 600;
+  color: var(--wk-ink, #e4ebf0);
+}
+.placed-item-row .placed-item-pick:hover strong {
+  color: var(--wk-ink, #ffffff);
+}
+.placed-item-row .placed-item-pick:focus-visible {
+  border-radius: var(--wk-radius-control-sm, 6px);
+  outline: 2px solid var(--wk-accent-line, rgba(255, 157, 46, 0.6));
+  outline-offset: 2px;
+}
+.placed-item-pick span {
+  font-size: var(--wk-fs-micro, 11px);
+  color: var(--wk-ink-body, #b0bac5);
+}
+.placed-item-pick small {
+  font-size: var(--wk-fs-micro, 11px);
+  color: var(--wk-muted, #82909b);
+}
+.placed-item-pick small[hidden] {
+  display: none;
+}
+.placed-item-pick strong,
+.placed-item-pick span,
+.placed-item-pick small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.placed-item-row button {
+  min-width: 0;
+  font-size: var(--wk-fs-micro, 11px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .placed-group-toggle,
+  .placed-group-chevron,
+  .placed-item-row {
+    transition: none;
+  }
+}
+.placed-item-row > button[aria-pressed="true"] {
+  color: var(--wk-accent-text, #ffd097);
+  border-color: var(--wk-accent-line, #ff9d2e66);
+  background: var(--wk-accent-soft, #ff9d2e1a);
+}
+.editor-primary-view > .plan-panel,
+.editor-primary-view > .preview-card,
+.editor-secondary-view > .plan-panel,
+.editor-secondary-view > .preview-card {
+  flex: 1;
+  min-height: 0;
+}
+/*
+ * 毫米标尺标签：字号与对比度比上调一档（10px / 9px）。
+ * 上游 9px/8px 在平板尺寸的户型图上几乎读不出四角读数；这一处是有意偏离，
+ * 与参考实现的 fontSize 逐项对照时会看到该差异（属已知偏离）。
+ */
+.distance-rulers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+.distance-rulers[hidden],
+.distance-ruler-label[hidden] {
+  display: none;
+}
+.distance-ruler-label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-0-5, 3px);
+  transform: translate(-50%, -50%);
+  padding: var(--wk-space-0-5, 2px) var(--wk-space-1, 5px);
+  border: 1px solid var(--wk-line-strong, #5d8298);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: var(--wk-surface, #12202bf2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.33);
+  pointer-events: auto;
+  color: var(--wk-ink, #e6f1f7);
+  font:
+    var(--wk-fs-micro, 11px) ui-monospace,
+    monospace;
+}
+.distance-ruler-label > span {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  max-width: 110px;
+  transform: translate(-50%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--wk-fs-micro, 11px) system-ui;
+  color: var(--wk-ink-body, #b9cfdb);
+  background: var(--wk-surface, #0e1922e6);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  padding: var(--wk-space-0-5, 1px) var(--wk-space-1, 4px);
+  pointer-events: none;
+}
+.distance-ruler-label input {
+  width: 54px;
+  min-width: 0;
+  height: 19px;
+  padding: var(--wk-space-0-5, 1px) var(--wk-space-0-5, 3px);
+  border: 0;
+  border-radius: var(--wk-radius-control-sm, 6px);
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  text-align: right;
+  font: inherit;
+  cursor: text;
+}
+.distance-ruler-label:focus-within {
+  z-index: 2;
+  padding: var(--wk-space-1, 5px) var(--wk-space-1-5, 7px);
+  border-color: var(--wk-line-strong, #80bddc);
+  border-radius: var(--wk-radius-control, 7px);
+  font-size: var(--wk-fs-md, 13px);
+  background: var(--wk-surface, #142c3af7);
+}
+.distance-ruler-label:focus-within input {
+  width: 88px;
+  height: 27px;
+  padding: var(--wk-space-0-5, 2px) var(--wk-space-1, 4px);
+}
+.distance-ruler-label:focus-within > span {
+  max-width: 160px;
+  font-size: var(--wk-fs-micro, 11px);
+}
+.distance-ruler-label input:focus {
+  background: var(--wk-surface-3, #243b4c);
+  box-shadow: 0 0 0 1px var(--wk-line-strong, #80bddc);
+}
+.distance-ruler-label input[readonly] {
+  color: var(--wk-ink-body, #8fa5b2);
+}
+.distance-ruler-label small {
+  color: var(--wk-ink-body, #9fb6c4);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.distance-ruler-label:focus-within small {
+  font-size: var(--wk-fs-micro, 11px);
+}
+
+/* ===== 绘图工具条：三组折叠下拉（本项目形态，按用户要求恢复） ===== */
+.drawing-tool-section {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+.drawing-tool-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wk-space-1-5, 6px);
+  height: 38px;
+  padding: 0 var(--wk-space-2-5, 11px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-button, 9px);
+  color: var(--muted);
+  background: var(--surface);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.drawing-tool-toggle:hover {
+  color: var(--wk-ink, #d8dee3);
+  border-color: var(--line-strong);
+}
+.drawing-tool-section--indoor .drawing-tool-toggle-label {
+  color: var(--wk-accent, #ff9d2e);
+}
+.drawing-tool-section--courtyard .drawing-tool-toggle-label {
+  color: var(--cyan);
+}
+.drawing-tool-active {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wk-space-1, 4px);
+  max-width: 96px;
+  padding-left: var(--wk-space-1-5, 7px);
+  margin-left: 1px;
+  border-left: 1px solid var(--line-strong);
+  color: var(--wk-ink, #e6ebef);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.drawing-tool-active[hidden] {
+  display: none;
+}
+.drawing-tool-active i {
+  color: var(--wk-accent, #ff9d2e);
+  font-style: normal;
+}
+.drawing-tool-caret {
+  color: var(--muted);
+  font-size: var(--wk-fs-micro, 11px);
+  transition: transform 0.16s ease;
+}
+.drawing-tool-section.has-active .drawing-tool-toggle {
+  color: var(--wk-ink, #fff);
+  border-color: var(--wk-accent-line, #ff9d2e4d);
+  background: var(--accent-soft);
+}
+.drawing-tool-section.has-active .drawing-tool-toggle-label {
+  color: var(--wk-ink, #fff);
+}
+.drawing-tool-section.has-active .drawing-tool-caret {
+  color: var(--wk-accent, #ff9d2e);
+}
+.drawing-tool-section.open .drawing-tool-toggle {
+  color: var(--wk-ink, #f0f3f6);
+  border-color: var(--line-strong);
+}
+.drawing-tool-section.open .drawing-tool-caret {
+  transform: rotate(180deg);
+}
+.drawing-tool-buttons {
+  position: absolute;
+  z-index: 35;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 196px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--wk-space-0-5, 2px);
+  padding: var(--wk-space-1, 5px);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--wk-radius-card, 15px);
+  background: var(--wk-surface, #131b23fa);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+}
+.drawing-tool-buttons[hidden] {
+  display: none;
+}
+.drawing-tool-buttons .tool-button {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--wk-space-2, 8px);
+  padding: 0 var(--wk-space-2, 9px);
+  border-radius: var(--wk-radius-button, 9px);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.1;
+  text-align: left;
+}
+.drawing-tool-buttons .tool-button i {
+  width: 18px;
+  flex: 0 0 18px;
+  font-size: var(--wk-fs-lg, 15px);
+  text-align: center;
+}
+.drawing-tool-buttons .tool-button span {
+  flex: 0 0 auto;
+}
+.drawing-tool-buttons .tool-button small {
+  min-width: 0;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--wk-fs-micro, 11px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drawing-tool-buttons .tool-button:not(.active):hover {
+  color: var(--wk-ink, #eef2f5);
+  background: rgba(255, 255, 255, 0.06);
+}
+.drawing-tool-buttons .tool-button.active small {
+  color: var(--wk-accent-text, #ffc687);
+}
+/* 副视图里的平面面板退化成一条紧凑工具条：只留画布与两个必要动作。 */
+.studio-shell[data-editor-workspace] .canvas-hud.top-left small,
+.editor-secondary-view .drawing-tool-toggle {
+  display: none;
+}
+.studio-shell[data-editor-workspace] .drawing-tool-section {
+  padding: var(--wk-space-0-5, 3px) var(--wk-space-1, 4px);
+  gap: var(--wk-space-0-5, 3px);
+  border-radius: var(--wk-radius-control, 7px);
+}
+.studio-shell[data-editor-workspace] .drawing-tool-buttons {
+  gap: var(--wk-space-0-5, 2px);
+}
+.studio-shell[data-editor-workspace] .canvas-hud.top-left small {
+  display: none;
+}

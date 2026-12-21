@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#050912">
   <meta name="description" content="注册账号、购买授权与管理激活设备">
-  <link rel="icon" type="image/png" href="/store-static/favicon-rounded.png">
+  <link rel="icon" type="image/png" href="/store-static/images/favicon-rounded.png">
   <title>HomeOS 授权服务 · HomeOS 授权中心</title>
   <!-- 设计令牌必须最先加载：theme 里大量 --hb-* 派生值建立在 canonical 令牌之上。源文件在 packages/shared/src/styles/，本文件只是 1 行 @import 转发（见 src/styles/design-tokens.css）。 -->
-  <link rel="stylesheet" href="/src/styles/design-tokens.css">
+  <link rel="stylesheet" href="/store-static/design-tokens.css">
   <!-- 首帧视觉基线：theme.css 是 --hb-* 令牌的唯一定义处，必须阻塞（后台 admin.css 由 App.vue 动态注入，也依赖它先到位）；其余业务样式改为 media=print 先下载、加载完成后切回 all。启动占位壳（#store-boot-shell）样式在 theme.css 顶部，入口 HTML 不再内联硬编码色值。 -->
   <link rel="stylesheet" href="/store-static/theme.css">
   <!-- 品牌字 Orbitron 提前拉：场景里的 HomeOS 标记用它，`swap` + preload 保证首帧即最终字形。正文/UI 字体在 scene/fonts.css 里是 `optional`（慢网用系统字，不闪字宽）。 -->
@@ -31,7 +31,7 @@
       // "preloaded using link preload but not used"。
       //
       // `font.min.css` 在 `/store-static/font.min.css`，其中写的是 `../fonts/font-subset.woff2`，
-      // 解析后是 `/fonts/font-subset.woff2`（后端 `app.py` 专门 mount 了 `/fonts`，
+      // 解析后是 `/fonts/font-subset.woff2`（后端 `main.py` 专门 mount 了 `/fonts`，
       // 不是 `/store-static/fonts/`）。这里以前写成 `/store-static/fonts/...`，
       // 两个路径都能 200，所以问题一直不显眼，只是预载一直没用上。
       link.href = "/fonts/font-subset.woff2";
@@ -49,7 +49,7 @@
   <!-- 首页专属样式（store-home.css）由服务端按请求路径注入：只有 / 会输出这张表。其余路由（商品 / 详情 / 账号 / 后台 / 初始化）零引用，不必为它多付 28 KB。 -->
   <!--{{ROUTE_STYLES}}-->
   <!-- 焦点环 / 44px 触控目标 / reduced-motion / 高对比度基线：必须排在业务样式之后，否则会被主题里的 outline:none 与固定高度盖掉。 -->
-  <link rel="stylesheet" href="/src/styles/touch-a11y.css">
+  <link rel="stylesheet" href="/store-static/touch-a11y.css">
   <!-- 没有 JS（或 nonce 被 CSP 拦掉）时退回同步加载：这些样式一次到位，只是不再省首帧。 -->
   <noscript>
     <link rel="stylesheet" href="/store-static/font.min.css">
@@ -109,6 +109,6 @@
     <span class="hb-boot-shell__ring"></span>
   </div>
   <div id="app"></div>
-  <script type="module" src="/src/main.ts"></script>
+  <script type="module" src="/src/app/main.ts"></script>
 </body>
 </html>

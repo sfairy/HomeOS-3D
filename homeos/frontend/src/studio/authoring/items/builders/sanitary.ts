@@ -1,6 +1,6 @@
 import { box, cyl } from '../mesh-shorthand'
 import { buildPressProfile } from '../models'
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 import { itemTypeCatalog } from '../item-catalog'
 import { createNativeDeviceMaterial } from '../../materials/natural-wood/native-materials'
 

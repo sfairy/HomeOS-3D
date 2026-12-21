@@ -3,8 +3,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { importSourceModule } from '../../lib/import-source.mjs'
-import { REPO_ROOT } from '../../lib/repo.mjs'
+import { importSourceModule } from '../../shared/import-source.mjs'
+import { REPO_ROOT } from '../../shared/repo.mjs'
 
 const SRC = path.join(REPO_ROOT, 'homeos/frontend/src/studio')
 
@@ -26,14 +26,14 @@ const { normalizeCameraSettings, normalizeFixedCameraView } = await importSource
 )
 const { normalizeExportPreset } = await importSourceModule(path.join(SRC, 'authoring/export/presets.ts'))
 const { normalizeAutoDiagramCamera } = await importSourceModule(
-  path.join(SRC, 'dashboard-editor/lifecycle/auto-diagram-camera.ts'),
+  path.join(SRC, 'layout-editor/lifecycle/auto-diagram-camera.ts'),
 )
 const { buildFloorCameraConfig } = await importSourceModule(path.join(SRC, 'runtime/core/stage/floor-camera-config.ts'))
 const { isHostPopupPreviewCommand, shouldSkipFocusDevicePopup } = await importSourceModule(
   path.join(SRC, 'runtime/core/focus-popup-policy.ts'),
 )
 const { GENERIC_DEVICE_KINDS, genericDeviceProfile } = await importSourceModule(
-  path.join(SRC, 'runtime/device/device.ts'),
+  path.join(SRC, 'runtime/devices/device/device.ts'),
 )
 const { MEDIA_DEVICE_PROFILES } = await importSourceModule(path.join(SRC, 'bridge/presets.ts'))
 
@@ -188,7 +188,7 @@ check(
 
 /* 跨语言：后端 validate_camera 的区间必须与前端常量一致 */
 
-const backendConfigPath = path.join(REPO_ROOT, 'homeos/backend/src/domains/interaction3d/config_ctx.py')
+const backendConfigPath = path.join(REPO_ROOT, 'homeos/backend/api/modules/studio/interaction3d/config_ctx.py')
 if (!existsSync(backendConfigPath)) {
   throw new Error(`找不到后端相机配置真源：${backendConfigPath}`)
 }
@@ -341,10 +341,7 @@ check('非预览命令不触发宿主短接', isHostPopupPreviewCommand('edit-li
 /* 聚焦视角区块复用与错误路径契约 */
 
 {
-  const panelAssemblySource = readFileSync(
-    path.join(SRC, 'runtime/config-ui/config-editor/rendering/panel-assembly.ts'),
-    'utf8',
-  )
+  const panelAssemblySource = readFileSync(path.join(SRC, 'runtime/config/rendering/panel-assembly.ts'), 'utf8')
   check('聚焦视角区块由共享 helper 复用', (panelAssemblySource.match(/createFocusSection\(\{/g) || []).length, 2)
   const boilerStart = panelAssemblySource.indexOf('function renderHeatingBoilerPanel')
   const boilerEnd = panelAssemblySource.indexOf('/** 读绑定实体', boilerStart)
@@ -356,10 +353,7 @@ check('非预览命令不触发宿主短接', isHostPopupPreviewCommand('edit-li
     true,
   )
   check('壁挂炉面板相机编辑态锁定非聚焦控件', boilerSource.includes(".closest('.i3d-focus-settings')"), true)
-  const boilerSectionSource = readFileSync(
-    path.join(SRC, 'runtime/config-ui/config-editor/rendering/boiler-section.ts'),
-    'utf8',
-  )
+  const boilerSectionSource = readFileSync(path.join(SRC, 'runtime/config/rendering/boiler-section.ts'), 'utf8')
   check(
     '壁挂炉重新关联采暖模型清理聚焦视角',
     boilerSectionSource.includes('delete liveBoiler.focusCamera') &&
@@ -374,10 +368,7 @@ check('非预览命令不触发宿主短接', isHostPopupPreviewCommand('edit-li
     true,
   )
 
-  const panelSectionsSource = readFileSync(
-    path.join(SRC, 'runtime/config-ui/config-editor/rendering/panel-sections.ts'),
-    'utf8',
-  )
+  const panelSectionsSource = readFileSync(path.join(SRC, 'runtime/config/rendering/panel-sections.ts'), 'utf8')
   check(
     '组合恢复自动聚焦以取消成功为前提',
     /const cameraCancelled = await queueComboCameraCommand\('cancel-light-camera'\)\s*\n\s*if \(!cameraCancelled\) return/.test(

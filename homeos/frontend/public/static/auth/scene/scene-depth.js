@@ -2,7 +2,7 @@
  * 入口场景的「动效档位」开关：给 <html> 挂 `.hos-touch` / 写 `data-hos-motion`。
  *
  * 必须在首帧前跑完（index.html 阻塞脚本）。判据真源是
- * src/studio/platform/scene-depth.ts → packages/shared/src/scene/touch-profile.ts；
+ * src/studio/platform/scene-depth.ts → packages/shared/src/domain/scene/touch-profile.ts；
  * 本文件是它**手抄的兜底件**：public/ 下的资源不经打包、不能 import，只能各存一份。
  * 改判据必须同步这里 —— 与 `@homeos/shared/scene/touch-profile` 保持一致
  * 两边的信号面（matchMedia 查询串 + 触点数 / Mac 平台判定 + 平板宽度阈值 + 单调降级），

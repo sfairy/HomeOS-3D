@@ -7,7 +7,7 @@ const hereDir = path.dirname(fileURLToPath(import.meta.url))
 /** `homeos/frontend`：本文件位于 `<frontend>/scripts/models/lib/`。 */
 export const frontendDir = path.resolve(hereDir, '..', '..', '..')
 export const repoRoot = path.resolve(frontendDir, '..', '..')
-export const modelsDir = path.join(frontendDir, 'public/static/3d-studio/models')
+export const modelsDir = path.join(frontendDir, 'public/static/models/library')
 /** `homeos/frontend/scripts/models`。 */
 const scriptsDir = path.resolve(hereDir, '..')
 export const specsDir = path.join(scriptsDir, 'specs')
@@ -51,7 +51,7 @@ export function parseModelPath(relativePath) {
 }
 
 /** 模型静态资源的公共前缀。 */
-const MODELS_URL_PREFIX = '/static/3d-studio/models/'
+const MODELS_URL_PREFIX = '/static/models/library/'
 
 /** 模型 URL → 英文 id。 */
 export function modelIdFromUrl(url) {

@@ -23,10 +23,10 @@ function materialTextureURL(
   const version = builtinVersions?.get(textureId)
   const suffix = version ? `?v=${version}` : ''
   const file = builtinFiles?.get(textureId)
-  if (file) return `/static/3d-studio/materials/library/${file}${suffix}`
+  if (file) return `/static/models/materials/library/${file}${suffix}`
   // 兜底：`builtin-mat:pale-oak` → `textures/pale-oak.webp`（与 catalog 的命名规则一致）。
   const slug = textureId.startsWith('builtin-mat:') ? textureId.slice('builtin-mat:'.length) : textureId
-  return `/static/3d-studio/materials/library/textures/${slug}.webp${suffix}`
+  return `/static/models/materials/library/textures/${slug}.webp${suffix}`
 }
 
 /** 内置纹理的 `sha256` 版本号（懒加载一次）。 */
@@ -38,7 +38,7 @@ function requestBuiltinVersions(): void {
   builtinVersionRequested = true
   const fetcher = (globalThis as { fetch?: typeof fetch }).fetch
   if (!fetcher) return
-  void fetcher('/static/3d-studio/materials/library/catalog.json', { cache: 'no-store' })
+  void fetcher('/static/models/materials/library/catalog.json', { cache: 'no-store' })
     .then((response) => (response.ok ? response.json() : null))
     .then((payload: any) => {
       const materials = Array.isArray(payload?.materials) ? payload.materials : []

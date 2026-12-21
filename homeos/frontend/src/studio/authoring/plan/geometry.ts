@@ -1,5 +1,5 @@
 import { clampOr } from '@homeos/shared/math/clamp'
-import { snapEditDelta } from '../edit-metrics'
+import { snapEditDelta } from '../app/edit-metrics'
 
 export function clamp(rawValue: unknown, minValue: number, maxValue: number): number {
   return clampOr(rawValue, minValue, maxValue, minValue)

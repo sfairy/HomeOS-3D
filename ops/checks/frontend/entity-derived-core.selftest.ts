@@ -1,13 +1,16 @@
 /** 派生 Worker 增量协议自检（bun 直接执行 TS）：覆盖实体新增 / 删除 / 状态修改、投影裁剪与增量回写。 */
-import type { DerivedSnapshotTargets, HaEntityState } from '../../../homeos/frontend/src/kernel/entity'
-import { createEntityDerivedRebuilder, projectDerivedEntity } from '../../../homeos/frontend/src/domain/entity/derived'
-import { createDerivedIndexEngine } from '../../../homeos/frontend/src/workers/entity-derived-core'
+import type { DerivedSnapshotTargets, HaEntityState } from '../../../homeos/frontend/src/modules/entities/model/entity'
+import {
+  createEntityDerivedRebuilder,
+  projectDerivedEntity,
+} from '../../../homeos/frontend/src/modules/entities/model/derived'
+import { createDerivedIndexEngine } from '../../../homeos/frontend/src/modules/entities/workers/entity-derived-core'
 import {
   applyDerivedSnapshot,
   applyDerivedSnapshotPatch,
   projectDerivedEntities,
   projectDerivedPatches,
-} from '../../../homeos/frontend/src/workers/entity-derived-bridge'
+} from '../../../homeos/frontend/src/modules/entities/workers/entity-derived-bridge'
 
 const failures: string[] = []
 function check(name: string, condition: boolean, detail = '') {

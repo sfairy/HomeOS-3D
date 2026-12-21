@@ -1,7 +1,7 @@
 import { createRenderLightIndex } from '@/studio/bridge/scene/render-light-index'
 import { layerLightFailed, layerLightRecovered } from '../../shared/degradation'
 import { createStripWallVisibility, stripLightLtcTextures } from '../lights/strip-light'
-import { captureRendererTargetState, restoreRendererTargetState } from '../render-kit/renderer-state'
+import { captureRendererTargetState, restoreRendererTargetState } from '../render/renderer-state'
 
 interface ShadowCopyBox {
   min: { x: number; y: number; z?: number }

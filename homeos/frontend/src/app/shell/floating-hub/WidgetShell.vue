@@ -45,14 +45,14 @@
  */
 import { computed, inject, unref } from 'vue'
 import { Grip } from '@lucide/vue'
-import { FloatingHubContextKey } from '@/kernel/floating-hub'
+import { FloatingHubContextKey } from '@/modules/dashboard/model/floating-hub'
 import EntityWidget from '@/app/shell/floating-hub/EntityWidget.vue'
 import ClockWidget from '@/app/shell/floating-hub/ClockWidget.vue'
 import MetricWidget from '@/app/shell/floating-hub/MetricWidget.vue'
 import PanelWidget from '@/app/shell/floating-hub/PanelWidget.vue'
-import type { FloatingWidget } from '@/kernel/layout-config'
-import { hasEntityCustomColors, shouldTintAfhWidget } from '@/domain/entity/floating-entity-colors'
-import { canonicalizeWidgetType } from '@/kernel/registry/widget-catalog'
+import type { FloatingWidget } from '@/modules/dashboard/model/layout-config'
+import { hasEntityCustomColors, shouldTintAfhWidget } from '@/modules/entities/model/floating-entity-colors'
+import { canonicalizeWidgetType } from '@/core/registry/widget-catalog'
 
 // 部件实例
 const props = defineProps<{

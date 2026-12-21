@@ -1,8 +1,8 @@
 /** 「显不显示 / 能不能编辑 / 进不进 gizmo」的统一判定（`En` / `Or` / `Di` / `lw`）。 */
-import type { StudioAppContext } from '../../app-context'
+import type { StudioAppContext } from '../../app/app-context'
 import { isPlacedItemHidden, isPlacedItemLocked } from './placed-item-state'
 import { lampItemTypeSet } from '../item-catalog'
-import { libraryModeOf } from '../../editor-ui/asset-library'
+import { libraryModeOf } from '../../editor/asset-library'
 import { isCourtyardDrawing, isCourtyardGate } from '../../plan/courtyard-geometry'
 import { isCourtyardPlanItem } from '../../plan/courtyard-palette'
 

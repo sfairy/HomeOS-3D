@@ -1,12 +1,12 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
-import { useAuthStore } from '../../domain/auth/store'
-import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { useChromeStore } from '../../kernel/ui/chrome-store'
-import { logger } from '@/kernel/core/logger'
-import { isNavigationLockedAfterRestore } from '@/kernel/core/post-restore-lock'
-import { getBackendUnreachableHint, isBackendUnreachableError } from '@/kernel/core/error-message'
-import { withBackendBootRetry } from '@/kernel/core/api-boot-retry'
-import { isDynamicImportFailure, lazyView, reloadOnceForStaleChunk } from '@/kernel/core/lazy-component'
+import { useAuthStore } from '../../modules/auth/model/store'
+import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useChromeStore } from '../../core/ui/chrome-store'
+import { logger } from '@/core/base/logger'
+import { isNavigationLockedAfterRestore } from '@/core/base/post-restore-lock'
+import { getBackendUnreachableHint, isBackendUnreachableError } from '@/core/base/error-message'
+import { withBackendBootRetry } from '@/core/base/api-boot-retry'
+import { isDynamicImportFailure, lazyView, reloadOnceForStaleChunk } from '@/core/base/lazy-component'
 import { resolveNavigationTarget, resolveZeroUserTarget } from './auth'
 import { loadDisplayView, loadEditorView, loadStudioView, registerShellNavigation } from '@/studio/index'
 import {
@@ -17,14 +17,14 @@ import {
   setLicenseFeatureAccess,
   shouldRefreshLicenseFeatures,
   shouldRefreshLicenseStatus,
-} from '../../domain/license/license'
-import { getLicenseAvailability, getLicenseStatus } from '@/domain/api/license'
+} from '../../modules/license/model/license'
+import { getLicenseAvailability, getLicenseStatus } from '@/modules/license/api/license'
 import { ensurePageAssets, PAGE_ASSETS as STUDIO_ASSETS, type PageAssets } from '@/studio/index'
-const loadAuthEntry = () => import('@/features/auth/views/index')
-import { prefetchStoreLinks } from '@/kernel/store-links'
-import { readSettingsLockStatus } from '@/kernel/settings-lock'
-import { rememberLicenseAvailability } from '@/domain/license/license'
-import { getSystemInitialized, setSystemInitialized } from '../../domain/system/init-state'
+const loadAuthEntry = () => import('@/modules/auth/model/views/index')
+import { prefetchStoreLinks } from '@/modules/auth/model/store-links'
+import { readSettingsLockStatus } from '@/modules/settings/model/settings-lock'
+import { rememberLicenseAvailability } from '@/modules/license/model/license'
+import { getSystemInitialized, setSystemInitialized } from '../../modules/system/model/init-state'
 
 /** 离线通知去重标记，避免每次导航都弹 toast */
 let offlineNotified = false
@@ -90,7 +90,7 @@ const routes: RouteRecordRaw[] = [
     // 授权恢复页（独立路由；授权门禁也会在任意地址就地渲染同一视图）
     path: '/license-recovery',
     name: 'license-recovery',
-    component: lazyView(() => import('@/features/auth/views/LicenseRecoveryView.vue')),
+    component: lazyView(() => import('@/modules/license/views/LicenseRecoveryView.vue')),
     meta: { assets: STUDIO_ASSETS.licenseRecovery },
   },
   // 3D Studio 视图
@@ -153,65 +153,65 @@ const routes: RouteRecordRaw[] = [
         // 设备列表页
         path: 'devices',
         name: 'devices',
-        component: lazyView(() => import('@/features/device/DevicesPage.vue')),
+        component: lazyView(() => import('@/modules/devices/views/DevicesPage.vue')),
       },
       {
         // 设备详情页
         path: 'device',
         name: 'device-detail',
-        component: lazyView(() => import('@/features/device/DetailPage.vue')),
+        component: lazyView(() => import('@/modules/devices/views/DetailPage.vue')),
       },
       {
         // 通知中心（功能码 module.notifications 门禁）
         path: 'notifications',
         name: 'notifications',
-        component: lazyView(() => import('@/features/notifications/NotificationsPage.vue')),
+        component: lazyView(() => import('@/modules/notifications/views/NotificationsPage.vue')),
         meta: { requiresFeature: 'module.notifications' },
       },
       {
         // 地震历史记录页（功能码 module.earthquake 门禁）
         path: 'earthquake-history',
         name: 'earthquake-history',
-        component: lazyView(() => import('@/features/earthquake/HistoryPage.vue')),
+        component: lazyView(() => import('@/modules/earthquake/views/HistoryPage.vue')),
         meta: { requiresFeature: 'module.earthquake' },
       },
       {
         // 事件日志页
         path: 'events',
         name: 'events',
-        component: lazyView(() => import('@/features/events/EventsPage.vue')),
+        component: lazyView(() => import('@/modules/events/views/EventsPage.vue')),
       },
       {
         // 模式触发日志页
         path: 'mode-logs',
         name: 'mode-logs',
-        component: lazyView(() => import('@/features/home-mode/TriggerLogsPage.vue')),
+        component: lazyView(() => import('@/modules/home-mode/views/TriggerLogsPage.vue')),
       },
       {
         // 安防中心（监控/告警等；功能码 module.security 门禁）
         path: 'security',
         name: 'security',
-        component: lazyView(() => import('@/features/security/SecurityPage.vue')),
+        component: lazyView(() => import('@/modules/security/views/SecurityPage.vue')),
         meta: { requiresFeature: 'module.security' },
       },
       {
         path: 'settings',
         name: 'settings',
-        component: lazyView(() => import('@/features/settings/shell/SettingsPage.vue')),
+        component: lazyView(() => import('@/modules/settings/views/shell/SettingsPage.vue')),
         meta: { assets: STUDIO_ASSETS.settings },
       },
       {
         // MoviePilot 影视库：需 module.media；须写在通用 embed/:id 之前以免被吞掉
         path: 'embed/movie-pilot',
         name: 'embed-movie-pilot',
-        component: lazyView(() => import('@/features/embed/EmbedPage.vue')),
+        component: lazyView(() => import('@/modules/embed/views/EmbedPage.vue')),
         meta: { requiresFeature: 'module.media' },
       },
       {
         // 嵌入式视图（供 iframe 或外部页面嵌入单个部件）
         path: 'embed/:id',
         name: 'embed',
-        component: lazyView(() => import('@/features/embed/EmbedPage.vue')),
+        component: lazyView(() => import('@/modules/embed/views/EmbedPage.vue')),
       },
       // 未匹配路径兜底重定向到仪表盘。
       // 用函数形式，避免把 catch-all 的 pathMatch 参数带到无该 param 的目标路由上
@@ -593,7 +593,7 @@ router.beforeEach(async (to, from) => {
       }
     })()
     // 实时通道订阅不依赖 profile 解析结果，提前并行握手（ensure 幂等）
-    void import('@/domain/entity/store/entities.store')
+    void import('@/modules/entities/model/store/entities.store.ts')
       .then(({ useEntitiesStore }) => {
         if (useAuthStore().isAuthenticated) useEntitiesStore().ensureWsConnected()
       })

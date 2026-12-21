@@ -7,9 +7,9 @@ import {
   type WindowRecord,
   type WindowSplit,
 } from '@/studio/shared/scene/window/layout'
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
-import { OrbitControls } from '/static/vendor/three/0.187.0/OrbitControls.js'
-import { installWebglContextLossGuard } from '@/kernel/perf/webgl-context-loss-guard'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
+import { OrbitControls } from '/static/vendor/three/0.188.0/OrbitControls.js'
+import { installWebglContextLossGuard } from '@/core/perf/webgl-context-loss-guard'
 import { addCustomWindow } from './model'
 import { domElement } from '@/studio/shared/util/dom'
 

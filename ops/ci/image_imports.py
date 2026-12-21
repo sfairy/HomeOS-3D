@@ -3,14 +3,14 @@
 
 为什么需要它
 ------------
-Dockerfile 把两个后端分别 ``COPY <项目>/backend/src ./app`` —— **源码态包名是 ``src``，
-镜像态是 ``app``**。于是 ``from src.core.console_log import …`` 这种绝对导入在镜像里
-根本没有这个包：构建期由 ``ops/docker/compile_python.py`` 的 import 门禁拦下
+Dockerfile 把两个后端源码包分别 ``COPY <项目>/backend/api ./api``（两个项目下包名都为 ``api``）
+—— 镜像内通过 ``PYTHONPATH=/app`` 直接解析 ``api``。历史遗留的 ``from src.core.console_log import …`` 这类
+绝对导入在镜像里根本没有这个包：构建期由 ``ops/build/docker/compile_python.py`` 的 import 门禁拦下
 （``镜像包禁止绝对 import src``），真漏过去的话运行期是 ``ModuleNotFoundError``。
 
 为什么不能只靠构建期那道门禁
 --------------------------
-它只在 ``ops/build.py backend``（也就是 ``.github/workflows/docker.yml``，**手动
+它只在 ``ops/build/build.py backend``（也就是 ``.github/workflows/docker.yml``，**手动
 dispatch**的发版工作流）里跑。绝对导入写进去之后，push 阶段的检查可以全绿，要等下一次
 有人手动发版才炸。2026-10-17 的商店镜像就是这么红的：``security/access_log.py`` 里那句
 ``from src.core.console_log import …`` 让 store 的 amd64 / arm64 双双失败，而当时
@@ -18,16 +18,16 @@ dispatch**的发版工作流）里跑。绝对导入写进去之后，push 阶�
 
 判定不在这里重写
 ----------------
-直接调 ``ops.docker.compile_python.precheck_tree`` —— 与构建期同一个 ``_precheck``
+直接调 ``ops.build.docker.compile_python.precheck_tree`` —— 与构建期同一个 ``_precheck``
 （含语法解析与绝对 ``src.`` 两条），避免两份实现漂移。
 
 扫描范围与 Dockerfile 的 COPY 一一对应
 ------------------------------------
-    COPY ${PROJECT}/backend/src ./app          → ops/build.py 的 PROJECTS（项目名真源）
-    COPY ops/container_entrypoint.py ./ops/
-    COPY ops/license_keys.py ./ops/
-    COPY ops/docker ./ops/docker
-    COPY packages/shared-py/homeos_shared ./homeos_shared
+    COPY ${PROJECT}/backend/${backend_pkg} ./${backend_pkg}（当前为 ./api）→ ops/build/build.py 的 PROJECTS（项目名/包名真源）
+    COPY ops/build/container_entrypoint.py ./ops/
+    COPY ops/build/license_keys.py ./ops/
+    COPY ops/build/docker ./ops/build/docker
+    COPY packages/shared_python ./shared_python
 
 **改 Dockerfile 的 COPY 就要同步改下面的清单**（多一条少一条都会让门禁与构建错位）。
 
@@ -44,17 +44,17 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 # `python3 ops/ci/image_imports.py` 时 sys.path[0] 是 ops/ci，下面按仓库根导入 ops.*（不是延迟导入：纯粹要等上一行把仓库根挂进 sys.path；E402 在本仓 ruff 里本就关着）。
 sys.path.insert(0, str(REPO_ROOT))
 
-from ops.build import PROJECTS
-from ops.docker.compile_python import precheck_tree
+from ops.build.build import PROJECTS
+from ops.build.docker.compile_python import precheck_tree
 
 #: 镜像源路径（仓库根相对）：逐条对应上面 Dockerfile 的 ``COPY``。
 IMAGE_SOURCE_ROOTS = (
-    # 项目名与源码目录名同值，真源是 ops/build.py 的 PROJECTS（新增项目不会漏到这里）。
-    *(f'{project.source}/backend/src' for project in PROJECTS.values()),
-    'ops/container_entrypoint.py',
-    'ops/license_keys.py',
-    'ops/docker',
-    'packages/shared-py/homeos_shared',
+    # 项目名与源码目录名同值，真源是 ops/build/build.py 的 PROJECTS（新增项目不会漏到这里）。
+    *(f'{project.source}/backend/{project.backend_pkg}' for project in PROJECTS.values()),
+    'ops/build/container_entrypoint.py',
+    'ops/build/license_keys.py',
+    'ops/build/docker',
+    'packages/shared_python',
 )
 
 

@@ -1,0 +1,414 @@
+.fridge-style-fields {
+  margin: 0 0 12px;
+  padding: var(--wk-space-2-5, 10px) var(--wk-space-3, 12px);
+  border: 1px solid var(--line, #d6dce2);
+  border-radius: var(--wk-radius-button, 9px);
+}
+.fridge-style-fields legend {
+  padding: 0 var(--wk-space-1, 4px);
+  font-size: var(--wk-fs-base, 12px);
+}
+.fridge-style-fields label {
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-2, 8px);
+  min-height: 32px;
+  cursor: pointer;
+}
+.fridge-style-fields input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin: 0;
+}
+.material-fields {
+  margin: 0;
+  padding: var(--wk-space-2-5, 10px) var(--wk-space-3, 12px) var(--wk-space-3, 12px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-button, 9px);
+}
+.fridge-style-fields[hidden],
+.material-fields[hidden] {
+  display: none;
+}
+.material-fields legend {
+  padding: 0 var(--wk-space-1, 4px);
+  font-size: var(--wk-fs-base, 12px);
+}
+/* 「材质风格」色卡条：整件一次换料，放在逐槽微调之上。 */
+.material-style-field {
+  display: grid;
+  gap: var(--wk-space-1-5, 6px);
+  margin: 0 0 10px;
+}
+.material-style-field[hidden] {
+  display: none;
+}
+.material-style-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wk-space-2, 8px);
+  color: var(--muted);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.material-style-delete {
+  padding: 0;
+  border: 0;
+  color: var(--danger);
+  background: none;
+  font-size: var(--wk-fs-micro, 11px);
+  cursor: pointer;
+}
+.material-style-delete[hidden] {
+  display: none;
+}
+.material-style-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wk-space-1, 5px);
+}
+/* 一档 = 一枚色卡：上方是该档的调色板缩略，下方是档位名。 */
+.material-style-chip {
+  display: grid;
+  gap: var(--wk-space-0-5, 3px);
+  min-width: 0;
+  padding: var(--wk-space-1, 5px) var(--wk-space-1-5, 6px) var(--wk-space-1-5, 6px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-button, 9px);
+  color: var(--text);
+  background: var(--surface-soft);
+  font-size: var(--wk-fs-micro, 11px);
+  text-align: left;
+  cursor: pointer;
+}
+.material-style-chip:hover {
+  border-color: var(--line-strong);
+}
+.material-style-chip.is-active {
+  border-color: var(--wk-accent, #ff9d2e);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.material-style-chip.is-custom .material-style-chip-label::before {
+  content: "★";
+  margin-right: 3px;
+  color: var(--wk-accent, #ff9d2e);
+}
+.material-style-chip-swatches {
+  display: flex;
+  height: 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  overflow: hidden;
+}
+.material-style-chip-swatches i {
+  flex: 1 1 0;
+  min-width: 6px;
+}
+.material-style-chip-label {
+  max-width: 88px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.material-summary {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: var(--wk-fs-micro, 11px);
+}
+/* 槽位按角色族分组的筛选条（全部 / 主料 / 细节 / 五金…）。 */
+.material-slot-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wk-space-1, 4px);
+  margin-bottom: 6px;
+}
+.material-slot-groups[hidden] {
+  display: none;
+}
+.material-slot-group-chip {
+  padding: var(--wk-space-0-5, 3px) var(--wk-space-2, 8px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-pill, 9999px);
+  color: var(--muted);
+  background: none;
+  font-size: var(--wk-fs-micro, 11px);
+  cursor: pointer;
+}
+.material-slot-group-chip:hover {
+  color: var(--text);
+}
+.material-slot-group-chip.is-active {
+  border-color: var(--wk-accent, #ff9d2e);
+  color: var(--text);
+  background: var(--accent-soft);
+}
+.material-slot-groups.is-filtering .material-slot-group-chip:not(.is-active) {
+  opacity: 0.7;
+}
+.material-slot-list {
+  display: grid;
+  gap: var(--wk-space-1, 4px);
+  max-height: 320px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wk-muted-dim, #35414c) transparent;
+}
+/* 一条槽位一行：左边角色 / 槽位号 / GLB 名，右边色块 + 十六进制 + 参数 + 复位。 */
+.material-slot {
+  display: grid;
+  gap: var(--wk-space-1, 5px);
+  padding: var(--wk-space-1, 4px) var(--wk-space-1-5, 6px);
+  border: 1px solid transparent;
+  border-radius: var(--wk-radius-control, 7px);
+  background: var(--surface-soft);
+}
+.material-slot:hover {
+  border-color: var(--line);
+}
+.material-slot.is-overridden,
+.material-slot.has-surface-override {
+  border-color: var(--wk-accent, #ff9d2e);
+}
+.material-slot[hidden] {
+  display: none;
+}
+.material-slot-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--wk-space-2, 8px);
+}
+.material-slot-text {
+  display: flex;
+  align-items: baseline;
+  gap: var(--wk-space-1-5, 6px);
+  min-width: 0;
+}
+.material-slot-role {
+  flex: none;
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 600;
+}
+.material-slot-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--wk-fs-micro, 11px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 「石材板」标记：贴了自带纹路的整图（大理石 / 黑金大理石），颜色可调而纹路不动。 */
+.material-slot-slab {
+  flex: 0 0 auto;
+  padding: var(--wk-space-0-5, 1px) var(--wk-space-1, 5px);
+  border: 1px solid var(--wk-line-strong, rgba(148, 163, 184, 0.32));
+  border-radius: var(--wk-radius-pill, 9999px);
+  color: var(--text, #dbe3ec);
+  background: var(--wk-line, rgba(148, 163, 184, 0.14));
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.material-slot-slab[hidden] {
+  display: none;
+}
+.material-slot-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-1, 4px);
+}
+.material-slot-color {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--wk-radius-control, 7px);
+  background: none;
+  cursor: pointer;
+}
+.material-slot-hex {
+  width: 62px;
+  height: 22px;
+  padding: 0 var(--wk-space-1, 5px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--text);
+  background: var(--surface);
+  font:
+    var(--wk-fs-micro, 11px) ui-monospace,
+    monospace;
+  text-transform: lowercase;
+}
+.material-slot-hex:focus-visible {
+  border-color: var(--wk-accent, #ff9d2e);
+  outline: none;
+}
+.material-slot-hex.is-invalid {
+  border-color: var(--danger);
+}
+.material-slot-surface-toggle,
+.material-slot-reset {
+  height: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0 var(--wk-space-1-5, 6px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--muted);
+  background: none;
+  font-size: var(--wk-fs-micro, 11px);
+  cursor: pointer;
+}
+.material-slot-surface-toggle:hover:not(:disabled),
+.material-slot-reset:hover:not(:disabled),
+.material-slot-surface-toggle[aria-expanded="true"] {
+  border-color: var(--wk-accent, #ff9d2e);
+  color: var(--text);
+}
+.material-slot-reset {
+  width: 22px;
+  padding: 0;
+  font-size: var(--wk-fs-base, 12px);
+}
+.material-slot-reset:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+/*
+ * 归并槽位里的「同色分格」：一行 = 一个语义部件（车身 / 车窗玻璃 / 灯罩与灯组…），
+ * 行内颜色不同的材质各占一格，改哪格只写哪格里的材质。
+ */
+.material-slot-variants {
+  display: grid;
+  gap: var(--wk-space-1, 4px);
+  padding: var(--wk-space-1, 4px) 0 0 var(--wk-space-1-5, 6px);
+  border-left: 2px solid var(--line);
+}
+.material-slot-variant {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--wk-space-1, 4px);
+}
+.material-slot-variant-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--wk-fs-micro, 11px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.material-slot-variant.is-overridden .material-slot-variant-name {
+  color: var(--wk-accent, #ff9d2e);
+}
+.material-slot-surface {
+  display: grid;
+  gap: var(--wk-space-1, 5px);
+  padding: var(--wk-space-1, 5px) var(--wk-space-1-5, 6px) var(--wk-space-1, 4px);
+  border-top: 1px dashed var(--line);
+}
+.material-slot-surface[hidden] {
+  display: none;
+}
+.material-slot-surface-field {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: var(--wk-space-1-5, 6px);
+  color: var(--muted);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.material-slot-surface-field output {
+  color: var(--text);
+  font:
+    var(--wk-fs-micro, 11px) ui-monospace,
+    monospace;
+  text-align: right;
+}
+/*
+ * 表面参数滑块（粗糙度 / 金属度）走 `main.css` 的统一自绘配方 `hos-range-ui`
+ * （8px 胶囊轨道 + 16px 圆点 + 金色填充，进度由 `--progress-pct` 裁切）—— 与检查器里的
+ * 强度条同一套观感，几何不再在本文件重复一份。这里只补行距：`.material-slot-surface`
+ * 的两行之间只有 5px gap，而 16px 圆点会溢出 8px 轨道上下各 4px，不留边距会贴到下一行。
+ */
+.material-slot-surface-field input[type="range"] {
+  margin: 4px 0;
+}
+.material-slot-surface-reset {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  background: none;
+  font-size: var(--wk-fs-micro, 11px);
+  cursor: pointer;
+}
+.material-slot-surface-reset:hover {
+  color: var(--danger);
+}
+.material-slot-empty {
+  padding: var(--wk-space-1-5, 6px);
+  color: var(--muted);
+  font-size: var(--wk-fs-micro, 11px);
+}
+/* 槽位多到需要分组时才出现的小节标题。 */
+.material-slot-group-label {
+  padding: var(--wk-space-1-5, 6px) 0 var(--wk-space-0-5, 2px);
+  color: var(--muted);
+  font-size: var(--wk-fs-micro, 11px);
+  letter-spacing: 0.4px;
+}
+.material-slot-group-label:first-child {
+  padding-top: 0;
+}
+.material-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--wk-space-1-5, 6px);
+  margin-top: 8px;
+}
+.material-actions button {
+  height: 28px;
+  padding: 0 var(--wk-space-3, 12px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--text);
+  background: var(--surface-soft);
+  font-size: var(--wk-fs-micro, 11px);
+  cursor: pointer;
+}
+.material-actions button:hover:not(:disabled) {
+  border-color: var(--wk-accent, #ff9d2e);
+}
+.material-actions button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* 说明收进 <details>：默认不占高度，需要时再展开。 */
+.material-help {
+  margin-top: 8px;
+}
+.material-help summary {
+  color: var(--muted);
+  font-size: var(--wk-fs-micro, 11px);
+  cursor: pointer;
+}
+.material-help summary:hover {
+  color: var(--text);
+}
+.material-help .inspector-note {
+  margin: 6px 0 0;
+}
+.material-apply-option {
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-1-5, 7px);
+  margin-top: 10px;
+  color: var(--wk-ink-body, #9aa8b4);
+  font-size: var(--wk-fs-base, 12px);
+  cursor: pointer;
+}

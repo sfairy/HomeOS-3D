@@ -45,7 +45,7 @@ globalAny.window = globalThis
 globalAny.location = { href: 'http://localhost/', origin: 'http://localhost' }
 
 const { disposeDecorationLibrary, refreshDecorationLibrary } = await import(
-  '../../../homeos/frontend/src/studio/authoring/editor-ui/decoration-library'
+  '../../../homeos/frontend/src/studio/authoring/editor/decoration-library'
 )
 
 // `refreshDecorationLibrary` 会先取 `#decoration-library` 面板；桩里返回 null 会直接退出，所以给它一个可用的假面板（含状态行等子节点），让 `bindPanelOnce` 真正跑到注册那一步。

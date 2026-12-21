@@ -17,6 +17,7 @@
     "noUnusedParameters": true,
 
     "noEmit": true,
+    "allowImportingTsExtensions": true,
 
     "allowJs": false,
 
@@ -28,10 +29,6 @@
 
     "resolveJsonModule": true,
 
-    "esModuleInterop": true,
-
-    "allowSyntheticDefaultImports": true,
-
     "forceConsistentCasingInFileNames": true,
 
     "jsx": "preserve",
@@ -39,25 +36,25 @@
     "paths": {
       "@/*": ["./src/*"],
 
-      "/static/vendor/three/0.187.0/three.module.min.js": [
+      "/static/vendor/three/0.188.0/three.module.min.js": [
         "./src/studio/shims/vendor-three-core.ts"
       ],
-      "/static/vendor/three/0.187.0/OrbitControls.js": [
+      "/static/vendor/three/0.188.0/OrbitControls.js": [
         "./src/studio/shims/vendor-three-addons.ts"
       ],
-      "/static/vendor/three/0.187.0/RoundedBoxGeometry.js": [
+      "/static/vendor/three/0.188.0/RoundedBoxGeometry.js": [
         "./src/studio/shims/vendor-three-addons.ts"
       ],
-      "/static/vendor/three/0.187.0/BufferGeometryUtils.js": [
+      "/static/vendor/three/0.188.0/BufferGeometryUtils.js": [
         "./src/studio/shims/vendor-three-addons.ts"
       ],
-      "/static/vendor/three/0.187.0/GLTFLoader.js": [
+      "/static/vendor/three/0.188.0/GLTFLoader.js": [
         "./src/studio/shims/vendor-three-addons.ts"
       ],
-      "/static/vendor/three/0.187.0/DRACOLoader.js": [
+      "/static/vendor/three/0.188.0/DRACOLoader.js": [
         "./src/studio/shims/vendor-three-addons.ts"
       ],
-      "/static/vendor/three/0.187.0/RectAreaLightUniformsLib.js": [
+      "/static/vendor/three/0.188.0/RectAreaLightUniformsLib.js": [
         "./src/studio/shims/vendor-three-addons.ts"
       ],
       "/static/vendor/meshoptimizer/1.3.0/meshopt_simplifier.js": [
@@ -74,7 +71,7 @@
     {
       "package": "@vue/content-mapper",
       "extensions": [".vue"],
-      "include": ["src/**/*", "../../packages/shared/src/components/**/*"],
+      "include": ["src/**/*", "../../packages/shared/src/ui/**/*"],
       "options": { "dataAttributes": ["data-*", "popover"] }
     }
   ],

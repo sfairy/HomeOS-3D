@@ -3,12 +3,12 @@ import { closedWallRoomPolygons, pointInRotatedRectangle, projectPointToSegment 
 import { isCourtyardDrawing } from '../loaders/normalization'
 import { itemWithPlanFootprint } from '../items/item-posture'
 import { isPlacedItemHidden } from '../items/placement/placed-item-state'
-import { type StudioAppContext } from '../app-context'
-import { type StudioAppRuntime } from '../app-runtime/contract'
+import { type StudioAppContext } from '../app/app-context'
+import { type StudioAppRuntime } from '../app/runtime/contract'
 import { isCourtyardPlanItem } from '../plan/courtyard-palette'
 import { floorRegionVoids } from '../plan/floor-finish'
 import { lampItemTypeSet } from '../items/item-catalog'
-import { classifyLightingScope } from '../editor-ui/lighting'
+import { classifyLightingScope } from '../editor/lighting'
 import { itemPreviewScope, selectionPreviewScope, type PreviewScopeOptions } from '../scene/preview-scope'
 
 /** 3D 视口内的拾取（`pickEditorItems` 的对应实现）。 */

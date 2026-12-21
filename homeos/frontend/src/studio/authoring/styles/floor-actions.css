@@ -1,0 +1,72 @@
+/* ===== 楼层删除确认（与通用 scale-dialog 同族，只是更窄 + 危险动作配色） ===== */
+.floor-delete-dialog {
+  width: min(440px, calc(var(--hos-screen-w, 100vw) - 40px));
+}
+.floor-delete-dialog p {
+  margin-bottom: 24px;
+}
+.floor-delete-dialog p strong {
+  color: var(--wk-danger-text, #ff9ca0);
+  font-weight: 750;
+}
+.floor-delete-dialog .floor-delete-confirm {
+  border-color: var(--wk-danger-solid-border);
+  color: var(--wk-on-danger);
+  background: var(--wk-danger-solid);
+}
+.floor-delete-dialog .floor-delete-confirm:hover,
+.floor-delete-dialog .floor-delete-confirm:focus-visible {
+  border-color: var(--wk-danger-solid-border);
+  background: var(--wk-danger-solid-hover);
+  outline: 0;
+}
+
+/* 浮动菜单（`data-floating-menu`）：菜单挂在 body / 模态 dialog 上，位置由 JS 按触发器算。 */
+.studio-select-menu.studio-select-floating-menu {
+  position: fixed;
+  top: auto;
+  right: auto;
+  left: auto;
+  z-index: 10030;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 124px;
+}
+
+/* 原生 select 的兜底尺寸：JS 把它升级成 `.studio-select` 之前，首帧不能是一条通栏。
+   宽度随当前选项文字自适应，与升级后的 `.studio-select` 同口径。 */
+#editor-scene-style {
+  flex: 0 0 auto;
+  width: auto;
+  height: 28px;
+  font-size: var(--wk-fs-micro, 11px);
+  padding: var(--wk-space-0-5, 2px) var(--wk-space-1-5, 6px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-ink-body, #a2adb6);
+  background: rgba(0, 0, 0, 0.16);
+}
+
+/* 风格选择器在 `preview-tools` 里（紧挨「导图」前），高度对齐该组按钮。
+   宽度不再写死 100px / 78px，随当前选项文字自适应。 */
+.preview-tools .studio-select {
+  flex: 0 0 auto;
+  width: auto;
+}
+.preview-tools .studio-select-trigger {
+  width: auto;
+  height: 28px;
+  line-height: 26px;
+  padding: 0 var(--wk-space-6, 24px) 0 var(--wk-space-2, 8px);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.preview-tools .open-export {
+  color: var(--wk-ink-body, #c0cbd5);
+}
+
+/* ===== 预览风格选择器（#editor-scene-style）：位置由 `preview-tools` 决定 ===== */
+
+/* ===== 工作区主视图（逐条对齐上游 studio.css，media 上下文必须一致） ===== */
+/* 注意：`data-editor-workspace` 在初始化时就会写上，所以这里**不能**出现
+ * 「纵向堆叠」这类只在窄屏成立的声明 —— 上游把它们放在 @media (max-width:760px) 里，
+ * 无条件生效会把三栏 grid 变成竖排，整个编辑器高度塌掉。 */

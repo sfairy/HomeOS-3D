@@ -1,4 +1,4 @@
-import { applyTextureQuality } from '../render-kit/texture-quality'
+import { applyTextureQuality } from '../render/texture-quality'
 import { createCachedCanvasTexture } from './texture-cache'
 
 /** 按**表面族**共享的程序化**细节（bump / 高度）图**（审计 M3 的 S1 策略）。 */

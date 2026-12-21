@@ -1,0 +1,331 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@import "@/core/styles/ui-hos-glass-shell.css";
+@import "@/core/styles/ui-popup-pointer.css";
+@layer features {
+  @keyframes anchored-popup-bounce {
+    0% {
+      opacity: 0;
+      transform: scale(0.92) translateY(8px);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.02) translateY(-2px);
+    }
+    100% {
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  /* 账单类弹窗外壳（气 / 电 / 通讯共用布局） */
+  .gas-popup,
+  .ele-popup,
+  .comm-popup {
+    --popup-pointer-bg: rgba(12, 12, 18, 0.96);
+    --popup-pointer-border: var(--wk-line, rgba(255, 255, 255, 0.09));
+    /* 玻璃壳配方参数（配方本体见 hos-glass-shell.css） */
+    --shell-blur: 80px;
+    --shell-sat: 180%;
+    /* 近不透明深色底：低透明底在触控端禁用 backdrop-filter 时会透出场景色，卡片发灰发脏 */
+    --shell-bg: rgba(12, 12, 18, 0.96);
+    --shell-border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+    --shell-radius: var(--hos-radius-panel);
+    --shell-shadow:
+      0 32px 80px var(--wk-shadow-color, rgba(0, 0, 0, 0.6)), 0 0 0 1px var(--wk-line-faint, rgba(255, 255, 255, 0.04)),
+      inset 0 1px 0 var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+    z-index: var(--z-modal-root);
+    cursor: default;
+    overflow: visible;
+    width: min(400px, calc(var(--hos-screen-w, 100vw) - 24px));
+    max-width: min(400px, calc(var(--hos-screen-w, 100vw) - 24px));
+    max-height: calc(var(--hos-screen-h, 100dvh) * 0.92);
+  }
+
+  .gas-popup {
+    --gas-accent: var(--wk-accent, #ff9d2e);
+    --gas-accent-soft: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+  }
+
+  .ele-popup {
+    --ele-accent: var(--wk-accent, #ff9d2e);
+    --ele-accent-soft: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+  }
+
+  .comm-popup {
+    --comm-accent: var(--wk-info, #43d2e6);
+    --comm-accent-soft: var(--wk-info-soft, rgba(67, 210, 230, 0.12));
+  }
+
+  .comm-popup--cu {
+    --comm-accent: var(--wk-info, #43d2e6);
+    --comm-accent-soft: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+  }
+
+  .gas-popup::before,
+  .ele-popup::before,
+  .comm-popup::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 80px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .gas-popup::before {
+    background: radial-gradient(ellipse 80% 100% at 50% -20%, var(--gas-accent-soft), transparent 70%);
+  }
+
+  .ele-popup::before {
+    background: radial-gradient(ellipse 80% 100% at 50% -20%, var(--ele-accent-soft), transparent 70%);
+  }
+
+  .comm-popup::before {
+    background: radial-gradient(ellipse 80% 100% at 50% -20%, var(--comm-accent-soft), transparent 70%);
+  }
+
+  .gas-popup__inner,
+  .ele-popup__inner,
+  .comm-popup__inner {
+    position: relative;
+    z-index: 1;
+    padding: var(--hos-panel-padding-compact-y, 14px) var(--hos-panel-padding-compact-x, 16px) 12px;
+    max-height: calc(var(--hos-screen-h, 100dvh) * 0.92);
+    overflow-y: auto;
+    overflow-x: hidden;
+    border-radius: var(--hos-radius-panel);
+    animation: anchored-popup-bounce 0.45s var(--ease-bounce);
+  }
+
+  .gas-popup__inner::-webkit-scrollbar,
+  .ele-popup__inner::-webkit-scrollbar,
+  .comm-popup__inner::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .gas-popup__inner::-webkit-scrollbar-thumb,
+  .ele-popup__inner::-webkit-scrollbar-thumb,
+  .comm-popup__inner::-webkit-scrollbar-thumb {
+    background: var(--wk-line, rgba(255, 255, 255, 0.09));
+    border-radius: 4px;
+  }
+
+  .comm-popup__inner::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .gas-popup__close,
+  .ele-popup__close,
+  .comm-popup__close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    /* 26px 的命中区在平板上太难点中：视觉放大到 32px，并按下文 ::after 补到 44px。 */
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--hos-radius-card);
+    color: var(--hos-text-secondary);
+    cursor: pointer;
+    z-index: 3;
+    background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+    border: 1px solid var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+    transition:
+      color 0.2s ease,
+      background 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  /* 触控热区补偿：透明伪元素把命中区扩到 44×44，视觉尺寸不变。 */
+  .gas-popup__close::after,
+  .ele-popup__close::after,
+  .comm-popup__close::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: inherit;
+  }
+
+  .gas-popup__close:hover,
+  .ele-popup__close:hover,
+  .comm-popup__close:hover {
+    color: var(--wk-ink, #f5f7f9);
+    background: var(--wk-line, rgba(255, 255, 255, 0.09));
+    transform: scale(1.04);
+  }
+
+  /* 水费弹窗（略窄、青色调） */
+  .w-popup {
+    z-index: var(--z-modal-root);
+    cursor: default;
+    overflow: visible;
+    --popup-pointer-bg: rgba(20, 20, 28, 0.88);
+    --popup-pointer-border: var(--wk-line, rgba(255, 255, 255, 0.09));
+    /* 玻璃壳配方参数（配方本体见 hos-glass-shell.css） */
+    --shell-blur: 72px;
+    --shell-sat: 220%;
+    --shell-bg: rgba(20, 20, 28, 0.88);
+    --shell-border: var(--hos-hairline) solid var(--wk-line, rgba(255, 255, 255, 0.09));
+    --shell-radius: 20px;
+    --shell-shadow:
+      0 32px 100px var(--wk-shadow-color, rgba(0, 0, 0, 0.6)),
+      0 0 0 1px var(--wk-line-faint, rgba(255, 255, 255, 0.04)), inset 0 1px 0 var(--premium-border-strong);
+    width: 340px;
+    max-width: min(340px, calc(var(--hos-screen-w, 100vw) - 24px));
+    max-height: calc(var(--hos-screen-h, 100dvh) * 0.95);
+  }
+
+  .w-popup::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 20px;
+    right: 20px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(6, 182, 212, 0.6), rgba(34, 211, 238, 0.4), transparent);
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .w-popup__inner {
+    position: relative;
+    z-index: 1;
+    padding: 12px;
+    max-height: calc(var(--hos-screen-h, 100dvh) * 0.95);
+    overflow-y: auto;
+    overflow-x: hidden;
+    animation: anchored-popup-bounce 0.5s var(--ease-bounce);
+  }
+
+  .w-popup__inner::-webkit-scrollbar {
+    width: 3px;
+  }
+  .w-popup__inner::-webkit-scrollbar-thumb {
+    background: var(--wk-line, rgba(255, 255, 255, 0.09));
+    border-radius: 3px;
+  }
+
+  .w-popup__close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    /* 22px → 30px 视觉尺寸 + ::after 补到 44×44 命中区（触屏可达）。 */
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: var(--hos-text-secondary);
+    cursor: pointer;
+    z-index: 3;
+    background: none;
+    border: none;
+  }
+
+  .w-popup__close::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: inherit;
+  }
+
+  .w-popup__close:hover {
+    color: var(--wk-ink, #f5f7f9);
+    background: var(--premium-glass-bg-hover);
+  }
+
+  /* 媒体播放器弹窗 */
+  .media-popup-wrapper {
+    z-index: var(--z-modal-root);
+    cursor: default;
+    overflow: visible;
+  }
+
+  .media-popup {
+    position: relative;
+    overflow: visible;
+    /* 与 .popup-shell 一致的背景透明度 */
+    --popup-pointer-bg: rgba(18, 18, 26, 0.9);
+    --popup-pointer-border: var(--premium-border-strong);
+    /* 玻璃壳配方参数（配方本体见 hos-glass-shell.css；与 .popup-shell 同配方） */
+    --shell-blur: 80px;
+    --shell-sat: 260%;
+    --shell-bg: radial-gradient(ellipse at 0% 0%, rgba(255, 255, 255, 0.03) 0%, transparent 50%), rgba(18, 18, 26, 0.9);
+    --shell-border: var(--hos-hairline) solid var(--premium-border-strong);
+    --shell-radius: var(--hos-radius-panel);
+    --shell-shadow:
+      0 40px 100px var(--wk-shadow-color, rgba(0, 0, 0, 0.6)),
+      0 0 0 1px var(--wk-line-faint, rgba(255, 255, 255, 0.04)),
+      var(--hos-surface-inset, inset 0 1px 0 rgba(255, 255, 255, 0.07));
+    width: 290px;
+    max-width: min(290px, calc(var(--hos-screen-w, 100vw) - 24px));
+    padding: 20px;
+    animation: media-popup-in 0.5s var(--ease-bounce);
+  }
+
+  .media-popup::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 20px;
+    right: 20px;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--wk-vis-media-soft, rgba(128, 200, 231, 0.28)),
+      var(--wk-danger-soft-strong, rgba(255, 107, 114, 0.2)),
+      transparent
+    );
+  }
+
+  @keyframes media-popup-in {
+    0% {
+      opacity: 0;
+      transform: scale(0.88) translateY(12px);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.02) translateY(-3px);
+    }
+    100% {
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  /* 触控 / 低性能：弹窗外壳禁用 backdrop-filter（与全局 coarse 退化一致，避免移动端 GPU 性能损耗与圆角抗锯齿白晕） */
+  @media (pointer: coarse), (hover: none) {
+    .gas-popup,
+    .ele-popup,
+    .comm-popup,
+    .w-popup,
+    .media-popup {
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+    }
+
+    /* 与 .popup-shell 触控回退一致 */
+    .media-popup {
+      background: rgba(18, 18, 26, 0.96);
+      --popup-pointer-bg: rgba(18, 18, 26, 0.96);
+    }
+  }
+  @container hos-canvas (max-width: 900px) {
+    .gas-popup,
+    .ele-popup,
+    .comm-popup,
+    .w-popup,
+    .media-popup {
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+    }
+
+    /* 与 .popup-shell 触控回退一致 */
+    .media-popup {
+      background: rgba(18, 18, 26, 0.96);
+      --popup-pointer-bg: rgba(18, 18, 26, 0.96);
+    }
+  }
+}

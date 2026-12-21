@@ -2,7 +2,7 @@
 #
 # 提交前唯一要拦的东西：入户场景静态资源的**生成物**被 git add 进来。
 #
-# 真源是 packages/shared/scene/static/，两个前端 public/ 下的 4 个 CSS + fonts/ 只是
+# 真源是 packages/shared/assets/scene/static/，两个前端 public/ 下的 4 个 CSS + fonts/ 只是
 # `sync:scene` 的产物（.gitignore 已忽略）。它们一旦入库：
 #   - 每次 `sync:scene` 都会把它们改成「未提交的修改」，提交历史里反复出现纯生成物 diff；
 #   - 真源删掉某个文件后，旧副本会以旧内容永久留在历史里，线上继续按 URL 出货。

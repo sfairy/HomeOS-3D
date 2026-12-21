@@ -1,8 +1,8 @@
-import { type StudioAppRuntime } from '../app-runtime/contract'
+import { type StudioAppRuntime } from '../app/runtime/contract'
 import { selectShadowCastingLightIds, spotShadowTextureUnitLimit } from '../plan/geometry'
 import { finite } from '../loaders/normalization'
 import { maxTextureUnitLimit, shadowTextureUnits, reservedTextureUnits } from '../scene/payload/scene-payload'
-import { trimSharedGeometryCache, trimSharedMaterialCache } from '../shared-geometry-cache'
+import { trimSharedGeometryCache, trimSharedMaterialCache } from '../render/shared-geometry-cache'
 import { activeNaturalWoodLibrary } from '../materials/natural-wood/model-theme'
 import { hasPendingVisibleShaderWarmup, whenVisibleShaderWarmupSettled } from '../scene/shader-precompile'
 

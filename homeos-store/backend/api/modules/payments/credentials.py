@@ -1,0 +1,225 @@
+"""支付宝/微信支付凭据解析：站点配置（后台可改）优先，环境变量兜底。"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+from .providers.alipay.provider import (
+    PaymentError,
+    private_key_error,
+    public_key_error,
+    validate_callback_url,
+    validate_gateway_url,
+)
+from .providers.wechat.provider import WeChatPayProvider
+from .providers.wechat.signing import api_v3_key_error
+from ...config import StoreSettings
+from ...platform.database.models import StoreSetting
+from ...platform.runtime.secrets import (
+    MASK_PREFIX,
+    is_masked_secret,
+    mask_secret,
+    resolve_secret_input,
+)
+
+__all__ = [
+    "MASK_PREFIX",
+    "alipay_credentials_summary",
+    "is_masked_secret",
+    "mask_secret",
+    "merge_alipay_settings",
+    "merge_wechat_settings",
+    "resolve_secret_input",
+    "validate_callback_url",
+    "validate_gateway_url",
+    "validate_private_key_text",
+    "validate_public_key_text",
+    "wechat_credentials_summary",
+]
+
+PRODUCTION_GATEWAY_URL = "https://openapi.alipay.com/gateway.do"
+
+
+def merge_alipay_settings(
+    settings: StoreSettings, setting: StoreSetting | None
+) -> StoreSettings:
+    """把站点配置里的支付宝字段合并进 settings，返回新的不可变对象。"""
+    if setting is None:
+        return settings
+
+    database_app_id = (setting.alipay_app_id or "").strip()
+    database_seller_id = (setting.alipay_seller_id or "").strip()
+    database_private_key = (setting.alipay_app_private_key or "").strip()
+    database_public_key = (setting.alipay_public_key or "").strip()
+    database_gateway = (setting.alipay_gateway_url or "").strip()
+    database_notify_url = (setting.alipay_notify_url or "").strip()
+    database_return_url = (setting.alipay_return_url or "").strip()
+
+    gateway = database_gateway or settings.alipay_gateway_url or PRODUCTION_GATEWAY_URL
+
+    return replace(
+        settings,
+        alipay_app_id=database_app_id or settings.alipay_app_id,
+        alipay_seller_id=database_seller_id or settings.alipay_seller_id,
+        alipay_app_private_key=database_private_key or settings.alipay_app_private_key,
+        alipay_public_key=database_public_key or settings.alipay_public_key,
+        alipay_gateway_url=gateway,
+        alipay_notify_url=database_notify_url or settings.alipay_notify_url,
+        alipay_return_url=database_return_url or settings.alipay_return_url,
+        alipay_app_private_key_path=(
+            "" if database_private_key else settings.alipay_app_private_key_path
+        ),
+        alipay_public_key_path=(
+            "" if database_public_key else settings.alipay_public_key_path
+        ),
+    )
+
+
+def alipay_credentials_summary(
+    settings: StoreSettings, setting: StoreSetting | None
+) -> dict:
+    """给后台用的凭据概览。**绝不包含密钥明文**，只报是否已配置。"""
+    merged = merge_alipay_settings(settings, setting)
+    app_id = merged.alipay_app_id
+    private_key = merged.alipay_private_key_text
+    public_key = merged.alipay_public_key_text
+    return {
+        "appId": app_id,
+        "sellerId": merged.alipay_seller_id,
+        "gatewayUrl": merged.alipay_gateway_url,
+        "notifyUrl": merged.alipay_notify_url,
+        "returnUrl": merged.alipay_return_url,
+        "signType": merged.alipay_sign_type,
+        "verifyResponseSign": bool(merged.alipay_verify_response_sign),
+        "applicationPrivateKeyConfigured": bool(private_key),
+        "alipayPublicKeyConfigured": bool(public_key),
+        "applicationPrivateKeyMasked": mask_secret(
+            (getattr(setting, "alipay_app_private_key", "") or "").strip()
+        ),
+        "alipayPublicKeyMasked": mask_secret(
+            (getattr(setting, "alipay_public_key", "") or "").strip()
+        ),
+        "appIdFromDatabase": bool((getattr(setting, "alipay_app_id", "") or "").strip()),
+        "sellerIdFromDatabase": bool((getattr(setting, "alipay_seller_id", "") or "").strip()),
+        "gatewayUrlFromDatabase": bool(
+            (getattr(setting, "alipay_gateway_url", "") or "").strip()
+        ),
+        "notifyUrlFromDatabase": bool(
+            (getattr(setting, "alipay_notify_url", "") or "").strip()
+        ),
+        "returnUrlFromDatabase": bool(
+            (getattr(setting, "alipay_return_url", "") or "").strip()
+        ),
+        "applicationPrivateKeyFromDatabase": bool(
+            (getattr(setting, "alipay_app_private_key", "") or "").strip()
+        ),
+        "alipayPublicKeyFromDatabase": bool(
+            (getattr(setting, "alipay_public_key", "") or "").strip()
+        ),
+        "configured": bool(app_id and private_key and public_key),
+    }
+
+
+_WECHAT_TEXT_FIELDS: tuple[tuple[str, str], ...] = (
+    ("wechat_mch_id", "wechat_mch_id"),
+    ("wechat_app_id", "wechat_app_id"),
+    ("wechat_api_v3_key", "wechat_api_v3_key"),
+    ("wechat_merchant_private_key", "wechat_merchant_private_key"),
+    ("wechat_merchant_serial_no", "wechat_merchant_serial_no"),
+    ("wechat_platform_public_key", "wechat_platform_public_key"),
+    ("wechat_platform_public_key_id", "wechat_platform_public_key_id"),
+    ("wechat_notify_url", "wechat_notify_url"),
+    ("wechat_transaction_description", "wechat_transaction_description"),
+)
+
+
+def merge_wechat_settings(
+    settings: StoreSettings, setting: StoreSetting | None
+) -> StoreSettings:
+    """把站点配置里的微信支付字段合并进 settings（站点配置优先，环境变量兜底）。"""
+    if setting is None:
+        return settings
+
+    updates: dict[str, str] = {}
+    for column, attribute in _WECHAT_TEXT_FIELDS:
+        value = (getattr(setting, column, "") or "").strip()
+        if value:
+            updates[attribute] = value
+
+    # 后台填了内联密钥时，清空文件路径让 `_text` 属性优先读内联值。
+    if updates.get("wechat_merchant_private_key"):
+        updates["wechat_merchant_private_key_path"] = ""
+    if updates.get("wechat_platform_public_key"):
+        updates["wechat_platform_public_key_path"] = ""
+
+    if not updates:
+        return settings
+    return replace(settings, **updates)
+
+
+def wechat_credentials_summary(
+    settings: StoreSettings, setting: StoreSetting | None
+) -> dict:
+    """给后台用的微信支付凭据概览。**绝不包含密钥明文**，只报是否已配置。"""
+    merged = merge_wechat_settings(settings, setting)
+    private_key = merged.wechat_merchant_private_key_text
+    public_key = merged.wechat_platform_public_key_text
+    return {
+        "mchId": merged.wechat_mch_id,
+        "appId": merged.wechat_app_id,
+        "merchantSerialNo": merged.wechat_merchant_serial_no,
+        "gatewayUrl": merged.wechat_gateway_url,
+        "notifyUrl": merged.wechat_notify_url,
+        "platformPublicKeyId": merged.wechat_platform_public_key_id,
+        "transactionDescription": merged.wechat_transaction_description,
+        "apiV3KeyConfigured": not api_v3_key_error(merged.wechat_api_v3_key),
+        "merchantPrivateKeyConfigured": bool(private_key),
+        "platformPublicKeyConfigured": bool(public_key),
+        "apiV3KeyMasked": mask_secret(
+            (getattr(setting, "wechat_api_v3_key", "") or "").strip()
+        ),
+        "merchantPrivateKeyMasked": mask_secret(
+            (getattr(setting, "wechat_merchant_private_key", "") or "").strip()
+        ),
+        "platformPublicKeyMasked": mask_secret(
+            (getattr(setting, "wechat_platform_public_key", "") or "").strip()
+        ),
+        "mchIdFromDatabase": bool((getattr(setting, "wechat_mch_id", "") or "").strip()),
+        "appIdFromDatabase": bool((getattr(setting, "wechat_app_id", "") or "").strip()),
+        "merchantSerialNoFromDatabase": bool(
+            (getattr(setting, "wechat_merchant_serial_no", "") or "").strip()
+        ),
+        "gatewayUrlFromDatabase": bool(
+            (getattr(setting, "wechat_gateway_url", "") or "").strip()
+        ),
+        "notifyUrlFromDatabase": bool(
+            (getattr(setting, "wechat_notify_url", "") or "").strip()
+        ),
+        "platformPublicKeyIdFromDatabase": bool(
+            (getattr(setting, "wechat_platform_public_key_id", "") or "").strip()
+        ),
+        "apiV3KeyFromDatabase": bool(
+            (getattr(setting, "wechat_api_v3_key", "") or "").strip()
+        ),
+        "merchantPrivateKeyFromDatabase": bool(
+            (getattr(setting, "wechat_merchant_private_key", "") or "").strip()
+        ),
+        "platformPublicKeyFromDatabase": bool(
+            (getattr(setting, "wechat_platform_public_key", "") or "").strip()
+        ),
+        "configured": not WeChatPayProvider.missing_credentials(merged),
+    }
+
+
+def validate_private_key_text(text: str) -> None:
+    """校验应用私钥能被解析；不能则抛 ``PaymentError``。"""
+    message = private_key_error(text)
+    if message:
+        raise PaymentError(message)
+
+
+def validate_public_key_text(text: str) -> None:
+    """校验支付宝公钥能被解析；不能则抛 ``PaymentError``。"""
+    message = public_key_error(text)
+    if message:
+        raise PaymentError(message)

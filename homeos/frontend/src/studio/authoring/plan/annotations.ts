@@ -7,9 +7,9 @@ import {
   type PlanRectLike,
   type Point,
 } from './placement-math'
-import { overlapArea } from '@/kernel/format/numeric'
+import { overlapArea } from '@/core/format/numeric'
 import { clampNumber } from '@/studio/shared/util/number'
-import type { LightRangeArchiveStore, LightRegionDescriptor, LightRegionOverrides } from '@/domain/api/studio'
+import type { LightRangeArchiveStore, LightRegionDescriptor, LightRegionOverrides } from '@/studio/shared/api/studio'
 
 /**
  * 接触阴影的位姿解析器：给一根节点返回「阴影烘焙时用的世界矩阵」。
@@ -551,7 +551,7 @@ export type {
   LightRegionDescriptor,
   LightRegionOverrides,
   LightRegionOverrideStore,
-} from '@/domain/api/studio'
+} from '@/studio/shared/api/studio'
 
 const MAX_REGION_KEY_LENGTH = 2048
 const MAX_REGION_ENTRIES = 1024

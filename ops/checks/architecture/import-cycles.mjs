@@ -4,9 +4,9 @@
  *
  * 覆盖：
  * 1. Python（AST 精确解析，经 python_import_cycles.py）
- *    - homeos/backend/src：模块级运行期 SCC=0、domains 包级 SCC=0、分层违规=0；
- *    - homeos-store/backend/src：模块级运行期 SCC=0、api 子包双向依赖=0；
- *    - packages/shared-py：模块级运行期 SCC=0；
+ *    - homeos/backend/api（包名 api）：模块级运行期 SCC=0、模块子包级 SCC=0、分层违规=0；
+ *    - homeos-store/backend/api（包名 api）：模块级运行期 SCC=0、模块子包级 SCC=0、分层违规=0；
+ *    - packages/shared_python：模块级运行期 SCC=0；
  *    - 含函数内延迟导入与 __init__.py，忽略 TYPE_CHECKING 分支。
  * 2. 前端 TS/TSX/Vue/JS（TypeScript AST，忽略注释；.vue 只解析 <script> 块）
  *    - 运行时依赖图（剥离 import type / export type / 纯 type specifier）SCC=0；
@@ -22,8 +22,8 @@ import process from 'node:process'
 
 import { parse as parseJs } from '@babel/parser'
 
-import { resolvePython } from '../../lib/python.mjs'
-import { REPO_ROOT } from '../../lib/repo.mjs'
+import { resolvePython } from '../../shared/python.mjs'
+import { REPO_ROOT } from '../../shared/repo.mjs'
 
 function findPython() {
   const python = resolvePython()
@@ -69,21 +69,21 @@ function checkPython() {
   }
   if (main) {
     for (const cycle of main.packageCycles) {
-      failures.push(`[python/main] 领域包级环：${cycle.join(' ↔ ')}`)
+      failures.push(`[python/main] 模块内子包环：${cycle.join(' ↔ ')}`)
     }
     for (const violation of main.layerViolations) {
       failures.push(`[python/main] 分层违规（${violation.rule}）：${violation.file} -> ${violation.target}`)
     }
     summary.push(
-      `Python 主后端：${main.fileCount} 文件，模块环 ${main.moduleCycles.length}，领域包环 ${main.packageCycles.length}，分层违规 ${main.layerViolations.length}`,
+      `Python 主后端：${main.fileCount} 文件，模块环 ${main.moduleCycles.length}，模块内子包环 ${main.packageCycles.length}，分层违规 ${main.layerViolations.length}`,
     )
   }
   if (store) {
     for (const cycle of store.packageCycles) {
-      failures.push(`[python/store] api 子包环：${cycle.join(' ↔ ')}`)
+      failures.push(`[python/store] 模块内子包环：${cycle.join(' ↔ ')}`)
     }
     summary.push(
-      `Python 商店后端：${store.fileCount} 文件，模块环 ${store.moduleCycles.length}，api 子包环 ${store.packageCycles.length}`,
+      `Python 商店后端：${store.fileCount} 文件，模块环 ${store.moduleCycles.length}，模块内子包环 ${store.packageCycles.length}`,
     )
   }
   if (shared) summary.push(`Python shared-py：${shared.fileCount} 文件，模块环 ${shared.moduleCycles.length}`)
@@ -167,8 +167,6 @@ function makeResolver(files) {
       if (typeof mapped === 'string') target = mapped
       else if (mapped && typeof mapped === 'object') target = mapped.import ?? mapped.types ?? mapped.default ?? null
       base = target ? path.join(sharedRoot, target) : path.join(sharedRoot, 'src', subpath)
-    } else if (raw.startsWith('@store/shared/')) {
-      base = path.join(REPO_ROOT, 'homeos-store/frontend/src/shared', raw.slice('@store/shared/'.length))
     } else {
       return null // 第三方包 / 未映射裸导入交给其它守卫
     }
@@ -359,25 +357,32 @@ function checkFrontend() {
       if (!typeOnly) runtimeEdges.get(file).add(target)
     }
   }
-  // 前端分层边界：domain 不得依赖 workers（Worker 由 app 组合层注入端口）；workers 不得依赖 domain 的 store 状态。
+  // 前端分层边界：core 是跨模块基础设施，不得反向依赖 modules / studio / app；
+  // 商店 core 不得反向依赖 modules / app。
   const frontendBoundaryViolations = []
+  const FORBIDDEN_FROM_CORE = [
+    {
+      from: 'homeos/frontend/src/core/',
+      to: ['homeos/frontend/src/modules/', 'homeos/frontend/src/studio/', 'homeos/frontend/src/app/'],
+    },
+    {
+      from: 'homeos-store/frontend/src/core/',
+      to: ['homeos-store/frontend/src/modules/', 'homeos-store/frontend/src/app/'],
+    },
+  ]
   for (const [from, targets] of allEdges.entries()) {
     const fromRel = path.relative(REPO_ROOT, from).replace(/\\/g, '/')
     for (const target of targets) {
       const toRel = path.relative(REPO_ROOT, target).replace(/\\/g, '/')
-      if (fromRel.startsWith('homeos/frontend/src/domain/') && toRel.startsWith('homeos/frontend/src/workers/')) {
-        frontendBoundaryViolations.push(`${fromRel} -> ${toRel}`)
-      }
-      if (
-        fromRel.startsWith('homeos/frontend/src/workers/') &&
-        /^homeos\/frontend\/src\/domain\/(?:.*\/)?store(?:[/.]|$)/.test(toRel)
-      ) {
-        frontendBoundaryViolations.push(`${fromRel} -> ${toRel}`)
+      for (const rule of FORBIDDEN_FROM_CORE) {
+        if (fromRel.startsWith(rule.from) && rule.to.some((prefix) => toRel.startsWith(prefix))) {
+          frontendBoundaryViolations.push(`${fromRel} -> ${toRel}`)
+        }
       }
     }
   }
   for (const violation of frontendBoundaryViolations) {
-    failures.push(`[frontend] 分层边界违规（domain 不得依赖 workers，workers 不得依赖 domain store）：${violation}`)
+    failures.push(`[frontend] 分层边界违规（core 不得反向依赖业务模块/studio/app）：${violation}`)
   }
   const runtimeCycles = stronglyConnected(files, runtimeEdges)
   const typeCycles = stronglyConnected(files, allEdges)

@@ -1,13 +1,16 @@
-import { PanelRenderer } from '../panel-renderer/renderer'
-import { componentFamiliesForDocument, ensureRegistryComponents } from '../panel-renderer/registry/index'
+import { PanelRenderer } from '../renderer/renderer'
+import { componentFamiliesForDocument, ensureRegistryComponents } from '../renderer/registry/index'
 import type { DomControl } from '@/studio/shared/util/dom'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { assertStudioApiResponse, requestStudioApi, type StudioApiResult } from '@/studio/shared/api/request'
-import { haSourceChangedMessage } from '@/kernel/ha-source-messages'
+import { haSourceChangedMessage } from '@/modules/home-assistant/model/ha-source-messages'
 import { readHAEntityCatalog } from '@/studio/shared/ha-entity-catalog'
-import { appNotify } from '@/kernel/bridge/store-bridge'
-import { userMessage } from '@/kernel/core/user-message'
-import { clearSharedSidebarBackground, publishSharedSidebarBackground } from '../../kernel/sidebar-background'
+import { appNotify } from '@/core/bridge/store-bridge'
+import { userMessage } from '@/core/base/user-message'
+import {
+  clearSharedSidebarBackground,
+  publishSharedSidebarBackground,
+} from '../../modules/dashboard/model/sidebar-background'
 import { createDisplayRecovery } from './recovery'
 
 /** iPhone 主屏 PWA 的画布高度校正。仅在 iPhone standalone、visualViewport 无偏移、横竖屏与 screen 一致、焦点非输入框、screen.height - 视口高度 === 底部安全区 或 clientHeight === screen.height 时生效。 */

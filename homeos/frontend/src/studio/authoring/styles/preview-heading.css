@@ -1,0 +1,380 @@
+/* 1. 光影分段开关：内外间距/圆角与上游逐值一致（2px / 2px / 8px） */
+.preview-lighting-switch {
+  padding: var(--wk-space-0-5, 2px);
+  gap: var(--wk-space-0-5, 2px);
+  border-radius: var(--wk-radius-button, 9px);
+}
+
+.preview-lighting-switch button[data-drawing-lighting] {
+  padding: var(--wk-space-1, 4px) var(--wk-space-1, 5px);
+  border-radius: var(--wk-radius-control-sm, 6px);
+}
+
+/* 2. 第一行吃满宽度靠 `preview-heading-actions` 的 flex 撑开；
+   `preview-heading-main` 本身不设 flex（上游同样没有），否则两块会平分剩余空间。 */
+.preview-lighting-row {
+  max-width: 100%;
+}
+
+/* 第一行右侧尾组：进阶设置 / 材质工作台等选项。
+ * 贴右靠 `margin-left: auto`（与光影开关分居两端）；窄宽度下整块折行。 */
+.preview-lighting-tail {
+  display: flex;
+  /* 不在这里换行：整组作为一个块交给 `.preview-lighting-row` 去折行。 */
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--wk-space-1-5, 7px);
+  margin-left: auto;
+  min-width: 0;
+}
+#drawing-natural-phase-control {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+}
+#drawing-natural-phase-control[hidden] {
+  display: none;
+}
+#drawing-natural-phase-control .studio-select-trigger {
+  height: 30px;
+  line-height: 28px;
+  border-radius: var(--wk-radius-button, 9px);
+}
+/* `#drawing-natural-phase` 现在是 `<hb-choice>`，由共享富下拉（`.i3d-climate-picker`）接管；
+   对齐 `.studio-select-trigger` 的视觉与高度，右侧留出箭头的空间。 */
+#drawing-natural-phase-control .i3d-climate-picker-value {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 22px 0 var(--wk-space-2, 8px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-button, 9px);
+  color: var(--wk-ink, #d9e0e5);
+  background: var(--wk-field, #10171e);
+  font-size: var(--wk-fs-micro, 11px);
+  /* 用 flex 居中，行高不设 28px：富下拉展开时会把触发按钮的 `font` 抄给菜单，
+     过大的行高会让选项变成两行高。 */
+  line-height: 1.2;
+}
+#drawing-natural-phase-control .i3d-climate-picker.i3d-popup-select:after {
+  right: 10px;
+  border-color: var(--wk-surface-3, #788590);
+}
+
+/* 3. 「已更新 / 待更新 · 更新」：上游只改颜色，尺寸沿用 `.preview-heading button` */
+.preview-heading .refresh-preview {
+  color: var(--wk-muted, #71808d);
+}
+
+.preview-heading .refresh-preview:disabled {
+  opacity: 0.72;
+}
+
+.preview-heading .refresh-preview.is-dirty {
+  border-color: var(--wk-accent-line, #ffa73a57);
+  background: var(--wk-accent-faint, #ff9d2e12);
+  color: var(--wk-accent, #ffc071);
+}
+
+/*
+ 对齐：标题条内边距与行间跟上游一致（`padding:9px 12px`、`gap:7px 16px`）。
+ 此前这里额外压到 7px/6px 想把 6px 还给画布，但实测这让整条比上游矮 2px、
+ 且行间距与上游不同，在并排像素比对里贡献了可观的差异。
+ */
+
+/*
+ ---- 增量选择器（选择器级移植，值取自上游同一条规则） ----
+ 只补「本项目已有对应标记/行为、但缺这条规则」的项；上游删掉/本项目未移植的
+ （`.workflow-apply` / `.studio-apply-compact`）不在此列。
+ */
+
+/* 应用户型对话框的自身取值只保留 `--native-dialog-w`（在上一节的主块里）。
+   这里不再声明 `form { padding }` / `h2 { margin }` —— 它们会被晚加载的
+   `src/studio/chrome/native-dialogs.css` 同优先级覆盖（`.scale-dialog form` 的
+   `padding: 22px 26px 20px` 实测一直生效），写了只会让人以为改了有效果。
+   该弹窗需要的标题间距见 native-dialogs.css 里的 `.apply-floorplan-dialog h2`。 */
+
+/* 资产分类页签现在是五个一行（含「自定义」）；布局与字号见 `.asset-category-tabs`。 */
+
+/* 装饰库操作区：主操作实心、说明按钮透明（悬停/聚焦才有下划线）。 */
+.decoration-actions [data-decoration-help]:is(:hover, :focus-visible) {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 灯具光影切换行：一行说明 + 右侧按钮，隐藏时整行不占位。 */
+.drawing-fixture-lighting {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--wk-space-1-5, 6px);
+  padding: var(--wk-space-1-5, 7px) var(--wk-space-2, 8px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-ink-body, #aeb9c3);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.drawing-fixture-lighting button {
+  min-height: 28px;
+  color: var(--wk-accent, #ffc071);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.drawing-fixture-lighting[hidden] {
+  display: none;
+}
+
+/* 副视图里不重复渲染「拖动旋转」提示（顶视图已有专门提示）。 */
+.editor-secondary-view .plan-rotate-hint {
+  display: none;
+}
+
+/* 地面分区检查器的按钮/滑条口径已在上方 `.floor-region-*` 主块里声明（与上游逐字对齐），
+   这里不再重复，避免两处真相互相覆盖。 */
+
+/* 平面图底部 HUD 复用 `.canvas-hud`，但底部条自身已绝对定位，内层不能再来一次。 */
+.plan-bottom-hud > .canvas-hud {
+  position: static;
+}
+
+/* 预览相机设置面板：每行控件等宽伸缩；切换按钮展开时高亮 + 箭头翻转。 */
+.preview-camera-row > :is(button, .preview-camera-switch, .fixed-camera-actions),
+.preview-camera-row :is(.preview-camera-switch, .fixed-camera-actions) button {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.preview-camera-toggle[aria-expanded="true"] {
+  border-color: var(--line-strong);
+  color: var(--wk-ink, #e2eaf2);
+  background: var(--wk-line, #869ece26);
+}
+.preview-camera-toggle[aria-expanded="true"]:after {
+  margin-top: 2px;
+  transform: rotate(225deg);
+}
+.preview-heading .preview-camera-toggle {
+  gap: var(--wk-space-1, 5px);
+}
+
+/* 顶视时「自由视角」提示没有意义，反之亦然：两条互斥显示。 */
+.preview-card:has(> .preview-heading [data-camera-view="top"][aria-pressed="true"]) .free-view-hint {
+  display: none;
+}
+.preview-card:has(> .preview-heading [data-camera-view="top"][aria-pressed="true"]) .top-view-hint {
+  display: inline;
+}
+.viewport-help .top-view-hint {
+  display: none;
+}
+
+/*
+ 光影切换选中态：浅底深字，与深色工具条拉开对比。
+ 改由文件末尾的暖橙选中态接管（此处保留为上游口径的记录）。
+ */
+.preview-lighting-switch button[data-drawing-lighting][aria-pressed="true"] {
+  color: var(--wk-bg-deep, #151d29);
+  background: var(--wk-ink, #bdcfe6);
+}
+
+/* 层间距控件在视图控制区里收紧内边距（外层已有 gap）。 */
+.preview-view-controls .floor-gap-control {
+  gap: var(--wk-space-0-5, 2px);
+  padding-inline: var(--wk-space-1, 4px);
+}
+
+/* 分区预览时「按角度批量」没有意义（色档按层聚合，不按角度）。 */
+.studio-region-preview .light-batch-control:has(#light-angle) {
+  display: none;
+}
+
+/* 地面分区工具的图标（上游用 border-vertical，本项目 vendor 路径不同）。 */
+.tool-button[data-tool="floor-region"] > .hb-ui-icon {
+  --hb-ui-icon-source: url("/api/v1/icons/asset/border-vertical.svg");
+}
+
+/* 吸附提示用青色：与选中态的琥珀色区分，避免误读成「已选中」。 */
+#snap-indicator {
+  color: var(--cyan);
+}
+
+/* ── 1. 统一基线 ───────────────────────────────────────────────────── */
+.preview-heading button {
+  min-height: 30px;
+  padding: 0 var(--wk-space-2, 9px);
+  border-radius: var(--wk-radius-button, 9px);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* 分段开关（同步 / 楼层 / 视角 / 投影 / 存视角）：同一套外框与内衬。 */
+.preview-card
+  :is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch, .preview-camera-switch, .fixed-camera-actions),
+.preview-lighting-switch {
+  padding: var(--wk-space-0-5, 2px);
+  gap: var(--wk-space-0-5, 2px);
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-button, 9px);
+  background: rgba(0, 0, 0, 0.24);
+}
+
+.preview-card
+  :is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch, .preview-camera-switch, .fixed-camera-actions)
+  button,
+.preview-lighting-switch button[data-drawing-lighting] {
+  min-width: 0;
+  height: 24px;
+  min-height: 24px;
+  padding: 0 var(--wk-space-1-5, 7px);
+  border: 0;
+  border-radius: var(--wk-radius-control, 7px);
+  background: transparent;
+  color: var(--wk-ink-body, #a9b5bf);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* 悬停只提亮文字：分段开关里再叠一层底色会和外框抢注意力。 */
+.preview-card
+  :is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch, .preview-camera-switch, .fixed-camera-actions)
+  button:hover:not(:disabled),
+.preview-lighting-switch button[data-drawing-lighting]:hover:not(:disabled) {
+  border: 0;
+  color: var(--wk-ink, #e6edf3);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* 选中态：暖橙半透明底 + 暖字 + 内描边。三种开关共用，视觉上只有「亮 / 暗」两档。 */
+.preview-card
+  :is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch, .preview-camera-switch)
+  button:is(.active, [aria-pressed="true"]),
+.preview-lighting-switch button[data-drawing-lighting][aria-pressed="true"] {
+  color: var(--wk-accent-text, #ffd8a6);
+  background: var(--wk-accent-soft, #ff9d2e24);
+  box-shadow: inset 0 0 0 1px var(--wk-accent-line, #ff9d2e52);
+}
+
+/* 单独按钮（导图 / 相机设置 / 进阶设置）与分段框同高对齐。 */
+.preview-heading .preview-tools > button,
+.preview-heading .preview-lighting-options button {
+  min-height: 30px;
+  border-radius: var(--wk-radius-button, 9px);
+}
+
+/*
+ * 次级动作（材质工作台 / 进阶设置 / 调整柔光范围）统一为中性描边按钮。
+ * 三者原先用橙色描边 + 淡橙底，与分段开关的选中态同色同级，同一行里出现两个橙色按钮时
+ * 「当前模式」和「打开面板」读起来像一类状态。橙色只留给分段开关的选中态与面板展开态
+ * （`[aria-pressed="true"]` 的强调由 studio-plan-secondary.css 负责）。
+ * `.preview-lighting-options` 显式用 flex，避免 inline-block 之间靠空白符产生不确定间隙。
+ */
+.preview-heading .preview-lighting-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--wk-space-1-5, 6px);
+}
+.preview-heading .preview-lighting-options button {
+  padding: 0 var(--wk-space-2, 9px);
+  border-color: var(--line, rgba(255, 255, 255, 0.1));
+  color: var(--wk-ink-body, #a9b5bf);
+  background: rgba(255, 255, 255, 0.04);
+  transition:
+    color 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+.preview-heading .preview-lighting-options button:hover:not(:disabled):not([aria-pressed="true"]) {
+  border-color: var(--line-strong, rgba(255, 255, 255, 0.2));
+  color: var(--wk-ink, #eef4ff);
+  background: rgba(255, 255, 255, 0.07);
+}
+/* 「导图」是本卡的主出口：中性底色但字更亮，不抢「进阶设置」的橙色。 */
+.preview-heading .preview-tools .open-export {
+  border-color: var(--wk-line, #ffffff22);
+  color: var(--wk-ink, #dbe4ea);
+}
+.preview-heading .preview-tools .open-export:hover:not(:disabled) {
+  border-color: var(--wk-accent-line, #ffa73a4d);
+  color: var(--wk-accent-text, #ffd097);
+}
+.preview-tools .studio-select-trigger,
+#editor-scene-style {
+  height: 30px;
+  border-radius: var(--wk-radius-button, 9px);
+}
+.preview-tools .studio-select-trigger {
+  line-height: 28px;
+}
+
+/* ── 2. 窄面板：三行重排 ──────────────────────────────────────────── */
+@container (max-width: 560px) {
+  section.preview-card > .preview-heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wk-space-1-5, 7px) var(--wk-space-2, 8px);
+    padding: var(--wk-space-2, 8px) var(--wk-space-2, 8px) var(--wk-space-2, 9px);
+  }
+  /* 拆盒：h2 / 光影行 / 视图行 / 工具组直接参与这一层 flex 排布。 */
+  .preview-heading .preview-heading-main,
+  .preview-heading .preview-heading-actions {
+    display: contents;
+  }
+  .preview-heading .preview-heading-main > h2 {
+    order: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .preview-heading .preview-heading-tail {
+    order: 1;
+    flex: 0 0 auto;
+    margin-left: 0;
+  }
+  .preview-heading .preview-lighting-row {
+    order: 2;
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wk-space-1-5, 6px) var(--wk-space-1-5, 7px);
+  }
+  /* 视图行：三组分段开关随文字自适应，再把剩余宽度均分，左右两端与上两行对齐。 */
+  .preview-heading .preview-view-controls {
+    order: 3;
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wk-space-1-5, 6px);
+  }
+  /* 每组胶囊不收缩（空间不够时整组折行），但会吃满本行余量：
+     `flex-grow: 1` + `flex-basis: auto` 让宽度按内容比例放大，三组读起来像一条等宽工具条。 */
+  .preview-heading .preview-view-controls > :is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch) {
+    flex: 1 0 auto;
+    justify-content: center;
+    min-width: 0;
+  }
+  .preview-heading
+    .preview-view-controls
+    > :is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch)
+    button {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 var(--wk-space-1-5, 7px);
+    text-align: center;
+  }
+  /* 条件控件（层间距 / 等比例叠加 / 已更新）保持自然宽度，不参与拉伸；放不下时整组折到下一行。 */
+  .preview-heading
+    .preview-view-controls
+    > :not(:is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch)) {
+    flex: 0 1 auto;
+    max-width: 100%;
+  }
+}

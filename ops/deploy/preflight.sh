@@ -145,7 +145,7 @@ check_lan_publish homeos "$APP_PORT" "/health/ready" \
   "$APP_CT"
 
 head_ "2b. 内置 HTTPS 反代（:8803）"
-# :8803 是**只讲 TLS** 的端口（ops/caddy/app.Caddyfile 只写了 :8803 + tls internal）。用 http:// 打开一定失败 —— 那不是故障，而是协议用错了；真正会坏的是下面两件事：反代没起来，或者证书签给的名字与浏览器输入的地址不一致。
+# :8803 是**只讲 TLS** 的端口（ops/deploy/caddy/app.Caddyfile 只写了 :8803 + tls internal）。用 http:// 打开一定失败 —— 那不是故障，而是协议用错了；真正会坏的是下面两件事：反代没起来，或者证书签给的名字与浏览器输入的地址不一致。
 if curl -fsSk -m 5 "https://127.0.0.1:8803/health/ready" >/dev/null 2>&1; then
   ok "https://127.0.0.1:8803/health/ready（自签证书，已跳过校验）"
 elif [ -z "$APP_CT" ]; then
@@ -180,11 +180,11 @@ else
   if docker exec "$APP_CT" sh -c 'test -w /data/backups' 2>/dev/null; then
     ok "容器内 /data/backups 可写（属主已由 entrypoint 校正为 uid 1000）"
   else
-    bad "容器内 /data/backups 不可写：备份会全部失败（bind mount 的宿主目录属主不对，见 ops/container_entrypoint.py）"
+    bad "容器内 /data/backups 不可写：备份会全部失败（bind mount 的宿主目录属主不对，见 ops/build/container_entrypoint.py）"
   fi
 
   head_ "2d. UI 素材目录（宿主机可替换性）"
-  # 随包素材（图标 / 背景图 / 音效 / Logo）在镜像里是种子 /app/assets-default，compose 把./assets 挂到 /app/assets 作为实例目录：换图 / 换音效直接改宿主机文件即可。
+  # 随包素材（图标 / 背景图 / 音效 / Logo）在镜像里是种子 /app/assets-seed，compose 把./assets 挂到 /app/assets 作为实例目录：换图 / 换音效直接改宿主机文件即可。
   ASSETS_MOUNT="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/app/assets"}}{{.Type}} {{.Source}}{{end}}{{end}}' "$APP_CT" 2>/dev/null || true)"
   if [ -z "$ASSETS_MOUNT" ]; then
     warn "/app/assets 没有独立挂载：素材只在镜像里，替换要重建镜像"
@@ -196,7 +196,7 @@ else
   if docker exec -u homeos "$APP_CT" sh -c 'test -r /app/assets/logo/logo.svg' 2>/dev/null; then
     ok "容器内 /app/assets/logo/logo.svg 可读（uid 1000）"
   else
-    bad "容器内缺 /app/assets/logo/logo.svg：默认素材没铺进去，/logo /icons /backgrounds 会 404，sw.js 预缓存也会失败（见 ops/container_entrypoint.py）"
+    bad "容器内缺 /app/assets/logo/logo.svg：默认素材没铺进去，/logo /icons /backgrounds 会 404，sw.js 预缓存也会失败（见 ops/build/container_entrypoint.py）"
   fi
 
   head_ "2e. 授权公钥目录（主应用读哪一份）"
@@ -321,7 +321,7 @@ else
 fi
 
 head_ "6. 浏览器视角：商店入口（注册 / 激活 / 商店链接）"
-# 取值口径（见 homeos/backend/src/domains/store/discovery.py）
+# 取值口径（见 homeos/backend/api/modules/license/client/discovery.py）
 
 probe_store_url() {
   # $1 = 说明, $2 = Host 头, $3 = 期望值

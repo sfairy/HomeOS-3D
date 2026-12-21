@@ -1,5 +1,5 @@
 import { enhancePopupSelects } from '../util/select-picker'
-import '@/styles/bundled/studio/shared/picker/choice-control.css'
+import '@/studio/shared/styles/picker-choice-control.css'
 
 /** 自定义元素标签名（与上游一致，便于将来对齐 DOM 契约）。 */
 const CHOICE_TAG = 'hb-choice'

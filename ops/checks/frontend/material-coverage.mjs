@@ -3,8 +3,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { importSourceModule } from '../../lib/import-source.mjs'
-import { REPO_ROOT as repoRoot } from '../../lib/repo.mjs'
+import { importSourceModule } from '../../shared/import-source.mjs'
+import { REPO_ROOT as repoRoot } from '../../shared/repo.mjs'
 
 const frontendSrc = path.join(repoRoot, 'homeos/frontend/src/studio/authoring')
 const contractsPath = path.join(repoRoot, 'homeos/frontend/scripts/models/specs/model-slot-contracts.json')

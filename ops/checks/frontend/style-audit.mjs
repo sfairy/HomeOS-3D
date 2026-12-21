@@ -97,7 +97,7 @@ const INTENTIONAL_DUPLICATES = new Map([
   ['.hidden-scrollbar', '安防监控面板与安防主视图各自可独立挂载；这是两行工具类，合并需要一个双方都必然加载的公共表'],
   [
     '.ef-picker-pop-enter-active, .ef-picker-pop-leave-active',
-    '过渡类在 kernel/ui/ui.css 与外观布局 layout.css 各写一份：后者不保证前者已加载',
+    '过渡类在公共 UI 样式与外观布局 layout.css 各写一份：后者不保证前者已加载',
   ],
   ['.ef-picker-pop-enter-from, .ef-picker-pop-leave-to', '同上，与 enter/leave-active 成对出现'],
   [

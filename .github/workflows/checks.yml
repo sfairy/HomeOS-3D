@@ -44,7 +44,7 @@ jobs:
       - name: Install JS deps
         run: bun install --frozen-lockfile
 
-      # 版本与开发机 `.venv-store` 对齐；`lint:py` 走 `python -m ruff`，所以装进解释器而不是只放二进制（node ops/lib/py.mjs -m ruff check .）。
+      # 版本与开发机 `.venv-store` 对齐；`lint:py` 走 `python -m ruff`，所以装进解释器而不是只放二进制（node ops/shared/py.mjs -m ruff check .）。
       - name: Install ruff
         run: pip install "ruff==0.17.8"
 

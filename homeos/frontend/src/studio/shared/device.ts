@@ -6,8 +6,8 @@ import {
   HORIZONTAL_SWING_LABELS,
   VERTICAL_SWING_LABELS,
   WATER_HEATER_MODE_LABELS,
-} from '@/kernel/index'
-import { deviceProfileKind } from '@/domain/device/profile-kind-cache'
+} from '@/core/index'
+import { deviceProfileKind } from '@/modules/devices/model/profile-kind-cache'
 import {
   bathHeaterModeUsesAirflow,
   climateAirflowMode,
@@ -15,7 +15,7 @@ import {
   climateIsRunning,
   climatePresentationMode,
   normalizeClimateModeKey,
-} from '@/domain/entity/climate-power'
+} from '@/modules/entities/model/climate-power'
 import type { HaEntityAttributes, HaEntityState, HaEntityEntry } from '@/studio/shared/util/ha-entity'
 
 // 开关态 / 运行态判据与 Vue 侧、舞台侧共用同一份实现（`shared/device/climate-power`）：这三条是最容易分叉、又最难测的逻辑（浴霸 off 态仍可能换气、热水器 0.4 度容差、unknown 不算开机）。此处 re-export 保持既有 `@/studio/shared/device/climate` 导入不变。

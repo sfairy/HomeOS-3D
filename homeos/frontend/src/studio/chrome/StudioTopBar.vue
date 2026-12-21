@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { ArrowLeft, PanelLeft, PanelRight } from '@lucide/vue'
 import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
 
-const logoSrc = versionedAssetUrl('/static/assets/icons/homeos-mark-white-orange.svg')
+const logoSrc = versionedAssetUrl('/static/images/icons/homeos-mark-white-orange.svg')
 
 const props = defineProps<{
   title: string

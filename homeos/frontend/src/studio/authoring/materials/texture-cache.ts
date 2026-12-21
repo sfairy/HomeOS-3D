@@ -1,4 +1,4 @@
-import { applyTextureQuality } from '../render-kit/texture-quality'
+import { applyTextureQuality } from '../render/texture-quality'
 
 /** 画布纹理的「按样式懒生成 + 进程内缓存」。行为等价：调用顺序、失败分支（拿不到 2d 上下文时返回 null 且**不写缓存**）、各向异性取 `min(maxAnisotropy || 1, 8)` 与写缓存时机都与两份原实现逐句一致。 */
 export function createCachedCanvasTexture(

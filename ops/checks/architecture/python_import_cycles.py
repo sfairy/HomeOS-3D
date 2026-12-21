@@ -4,7 +4,7 @@
 - 只统计运行期导入：``if TYPE_CHECKING:`` 分支下的导入不计入；
 - 包含函数内延迟导入（运行期仍会发生的真实依赖）；
 - 自动补全包初始化器隐式边（导入 ``a.b.c`` 会先执行 ``a/__init__.py``、``a/b/__init__.py``）；
-- 解析相对导入（含跨多级 ``...``）与 ``src.`` / ``homeos.backend.src.`` 绝对形式；
+- 解析相对导入（含跨多级 ``...``）与 ``api.`` / ``homeos.backend.api.`` 绝对形式；
 - 输出 JSON 供 ``import-cycles.mjs`` 汇总，本脚本自身不决定门禁阈值，只如实报告图结构。
 """
 from __future__ import annotations
@@ -20,9 +20,9 @@ from typing import Any
 def _norm_abs(module: str) -> str:
     """去掉项目根前缀，统一成 ``a/b/c`` 形态。"""
     parts = [p for p in module.split(".") if p]
-    if parts and parts[0] == "src":
+    if parts and parts[0] in ("src", "api"):
         parts = parts[1:]
-    elif len(parts) >= 3 and parts[0] == "homeos" and parts[1] == "backend" and parts[2] == "src":
+    elif len(parts) >= 3 and parts[0] == "homeos" and parts[1] == "backend" and parts[2] in ("src", "api"):
         parts = parts[3:]
     return "/".join(parts)
 
@@ -196,29 +196,47 @@ def _group_edges(graph: dict[str, Any], scope_fn) -> tuple[list[str], dict[str, 
     return scopes, grouped
 
 
+def _intra_module_subpackage_edges(graph: dict[str, Any]) -> tuple[list[str], dict[str, set[str]]]:
+    def scope(key: str) -> str | None:
+        parts = key.split("/")
+        if parts[0] == "modules" and len(parts) > 3:
+            return f"modules/{parts[1]}/{parts[2]}"
+        return None
+
+    scopes = sorted({s for s in (scope(f) for f in graph["files"]) if s})
+    grouped: dict[str, set[str]] = defaultdict(set)
+    for file_key, targets in graph["edges"].items():
+        source_scope = scope(file_key)
+        if not source_scope:
+            continue
+        module_name = source_scope.split("/")[1]
+        for target_key in targets:
+            target_scope = scope(target_key)
+            if not target_scope or target_scope == source_scope:
+                continue
+            if target_scope.split("/")[1] != module_name:
+                continue
+            grouped[source_scope].add(target_scope)
+    return scopes, grouped
+
+
 def _main_layers(graph: dict[str, Any]) -> list[dict[str, str]]:
     violations: list[dict[str, str]] = []
-    forbidden_for_domains = ("api", "api_payloads", "dependencies", "realtime")
-
-    def hit(target: str, prefixes: tuple[str, ...]) -> bool:
-        first = target.split("/", 1)[0]
-        return first in prefixes
+    forbidden_for_modules = ("bootstrap", "realtime", "main")
 
     for file_key, targets in graph["rawTargets"].items():
         for target in targets:
             first = target.split("/", 1)[0]
-            if file_key.startswith("domains/") and hit(target, forbidden_for_domains):
+            if file_key.startswith("modules/") and first in forbidden_for_modules:
                 violations.append(
-                    {"file": file_key, "target": target, "rule": "domains 不得依赖 api/api_payloads/dependencies/realtime"}
+                    {"file": file_key, "target": target, "rule": "modules 不得依赖 bootstrap/realtime/main"}
                 )
-            if file_key.startswith(("platform/", "realtime/", "panel/")) and first == "domains":
-                violations.append({"file": file_key, "target": target, "rule": "platform/realtime/panel 不得依赖 domains"})
-            if file_key.startswith("domains/contracts/") and first == "domains":
-                parts = target.split("/")
-                if len(parts) > 1 and parts[1] != "contracts":
-                    violations.append(
-                        {"file": file_key, "target": target, "rule": "domains/contracts 不得依赖业务域"}
-                    )
+            if file_key.startswith(("platform/", "realtime/")) and first == "modules":
+                violations.append({"file": file_key, "target": target, "rule": "platform/realtime 不得依赖 modules"})
+            if file_key.startswith("platform/contracts/") and first == "modules":
+                violations.append(
+                    {"file": file_key, "target": target, "rule": "platform/contracts 不得依赖业务模块"}
+                )
     return sorted(violations, key=lambda item: (item["file"], item["target"], item["rule"]))
 
 
@@ -236,45 +254,30 @@ def analyze(root: str, *, kind: str) -> dict[str, Any]:
         "scopes": [],
     }
     if kind == "main":
-        def domain_scope(key: str) -> str | None:
-            parts = key.split("/")
-            if parts[0] == "domains" and len(parts) > 2:
-                return f"domains/{parts[1]}"
-            return None
-
-        scopes, grouped = _group_edges(graph, domain_scope)
-        result["scopes"] = scopes
-        result["packageCycles"] = _scc(scopes, grouped)
         result["layerViolations"] = _main_layers(graph)
+    # 模块合并后，顶层业务模块之间允许通过公开入口互相依赖（router/service 编排天然跨模块）；
+    # 包级环检查聚焦每个模块内部的子包（modules/<module>/<subpackage>）不互指成环。
+    sub_scopes, sub_grouped = _intra_module_subpackage_edges(graph)
+    result["scopes"] = sub_scopes
+    result["packageCycles"] = _scc(sub_scopes, sub_grouped)
 
-        def layer_scope(key: str) -> str | None:
-            parts = key.split("/")
-            if parts[0] in ("domains", "platform") and len(parts) > 2:
-                return f"{parts[0]}/{parts[1]}"
-            return None
+    def layer_scope(key: str) -> str | None:
+        parts = key.split("/")
+        if parts[0] in ("modules", "platform", "realtime") and len(parts) > 2:
+            return f"{parts[0]}/{parts[1]}/{parts[2]}"
+        return None
 
-        layer_scopes, layer_grouped = _group_edges(graph, layer_scope)
-        result["subPackageCycles"] = _scc(layer_scopes, layer_grouped)
-    elif kind == "store":
-        # api 子包之间的包级双向依赖（如旧 api.setup ↔ api.store.auth）即使模块级无环也应拦截。
-        def api_scope(key: str) -> str | None:
-            parts = key.split("/")
-            if parts[0] == "api" and len(parts) > 2:
-                return f"api/{parts[1]}"
-            return None
-
-        scopes, grouped = _group_edges(graph, api_scope)
-        result["scopes"] = scopes
-        result["packageCycles"] = _scc(scopes, grouped)
+    layer_scopes, layer_grouped = _group_edges(graph, layer_scope)
+    result["subPackageCycles"] = _scc(layer_scopes, layer_grouped)
     return result
 
 
 def main() -> None:
     repo = Path(__file__).resolve().parents[3]
     roots = [
-        (repo / "homeos/backend/src", "main"),
-        (repo / "homeos-store/backend/src", "store"),
-        (repo / "packages/shared-py", "shared-py"),
+        (repo / "homeos/backend/api", "main"),
+        (repo / "homeos-store/backend/api", "store"),
+        (repo / "packages/shared_python", "shared-py"),
     ]
     payload = {"roots": [analyze(str(path), kind=kind) for path, kind in roots]}
     json.dump(payload, sys.stdout, ensure_ascii=False)

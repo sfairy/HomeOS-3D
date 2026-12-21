@@ -1,6 +1,6 @@
 /** 性能生命周期回归自检：可见性定时器、共享时钟、client-log 防抖落盘、舞台 dispose 握手与 WebGL 上下文释放。 */
 import { readFileSync } from 'node:fs'
-import { createVisibilityInterval } from '../../../homeos/frontend/src/kernel/core/visibility-timer'
+import { createVisibilityInterval } from '../../../homeos/frontend/src/core/base/visibility-timer'
 import { createToggleableVisibilityInterval } from '../../../packages/shared/src/utils/visibility-timer'
 import {
   disposeStageFrameElement,
@@ -8,7 +8,10 @@ import {
 } from '../../../homeos/frontend/src/studio/runtime/core/stage/stage-dispose'
 import { forceWebGLContextLoss } from '../../../homeos/frontend/src/studio/shared/util/webgl-dispose'
 import { GPU_INCIDENTS_KEY } from '../../../homeos/frontend/src/studio/bridge/scene/gpu-compat-state'
-import { isStudioCompatMode, recordStudioGpuIncident } from '../../../homeos/frontend/src/studio/authoring/gpu-compat'
+import {
+  isStudioCompatMode,
+  recordStudioGpuIncident,
+} from '../../../homeos/frontend/src/studio/authoring/render/gpu-compat'
 
 const globals = globalThis as unknown as Record<string, unknown>
 const failures: string[] = []
@@ -232,7 +235,7 @@ function createFakeTimers() {
   globals.document = fakeDocument
   try {
     const { subscribeSharedClock, mountVisibleClock } = await import(
-      '../../../homeos/frontend/src/studio/panel-renderer/controls/date-time-runtime'
+      '../../../homeos/frontend/src/studio/renderer/controls/date-time-runtime'
     )
     let secondTicks = 0
     let fastTicks = 0

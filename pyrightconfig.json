@@ -1,5 +1,5 @@
 {
-  // 开发用的是仓库根的 .venv-store（见 ops/dev.mjs 的 VENV_DIR）。它的名字不是
+  // 开发用的是仓库根的 .venv-store（见 ops/dev/dev.mjs 的 VENV_DIR）。它的名字不是
   // .venv / venv / env，Pylance 的自动发现认不出来，不在这里点名就会退回系统
   // Python —— 那里没有 httpx / sqlalchemy / fastapi / cryptography，于是
   // backend 里每个第三方 import 都报无法解析，并连带一片属性错误。
@@ -48,14 +48,14 @@
   "ignore": ["dist"],
 
   // 仓库根与 ops 下的脚本在运行时会自行把 import 根注入 sys.path，静态分析看不到
-  // 这一步，于是 src.* 一律报 reportMissingImports。
+  // 这一步，于是 api.* / homeos.backend.api.* 一律报 reportMissingImports。
   //
-  // 两个应用都有同名的 src 包，全局放开的话，后端代码里写错的 src.* 导入会被另一边的
-  // 同名模块“接住”而不再报错，所以只给真正需要的环境点名。
+  // 两个后端源码包目录都叫 api（分别在 homeos/backend 与 homeos-store/backend 下）：
+  // 商店自检以裸包名 api.* 导入，主后端自检以 homeos.backend.api.* 经仓库根解析。
   //
-  // `packages/shared-py` 同理：两个后端导入的 homeos_shared 由 src/__init__.py 在运行期挂上
-  // sys.path（镜像态则靠 PYTHONPATH=/app 里那份内联产物），静态分析同样看不到，故逐个执行
-  // 环境点名。它不属于任何一方，所以每个环境都要挂，不存在「两边同名撞车」的问题。
+  // `packages/shared_python`（导入根为 `packages`）同理：两个后端导入的 shared_python 由包入口
+  // __init__.py 在运行期挂上 sys.path（镜像态则靠 PYTHONPATH=/app 里那份内联产物），静态分析同样
+  // 看不到，故逐个执行环境点名。它不属于任何一方，所以每个环境都要挂，不存在「两边同名撞车」的问题。
   // 环境是**从头到尾按顺序**比的：每个文件只归属一条 —— `root` 包含该文件的**第一条**
   // （官方口径 "the first one whose root directory contains that file"，不是最长 / 最具体那条）。
   // 所以兜底环境 `root: "."` 必须排在最后：它一旦在前面，下面每条专用环境都轮不到生效，
@@ -63,28 +63,27 @@
   "executionEnvironments": [
     {
       "root": "ops",
-      // 顺序即解析顺序：`src` 包在两个后端同名，ops 下的测试只有主应用那份才含
-      // `domains.*`（商店侧 src 只有 api/commerce/core/licensing），所以主应用放前面，
-      // 商店侧留作兜底。两边都没有静态 `src.*` 导入，不会互相“接住”写错的导入。
+      // 顺序即解析顺序：ops 下的商店自检按裸包名 api 导入 homeos-store/backend；
+      // 主后端自检按 homeos.backend.api 经仓库根 `.` 解析，因此这里不再挂 homeos/backend，
+      // 避免两个同名 api 包在静态分析中互相遮蔽。
       //
-      // 末尾两条对应 `ops/lib/py.mjs` 在运行期注入的 PYTHONPATH：自检脚本按
+      // 末尾两条对应 `ops/shared/py.mjs` 在运行期注入的 PYTHONPATH：自检脚本按
       // `from _selftest_harness import ...` / `import _bootstrap` 这种裸模块名导入，
       // 静态分析看不到那一步 sys.path 注入。放在最后，不影响上面 `src` 包的先后关系；
       // 这两个目录只有自检脚本与 `_` 前缀的辅助模块，不会遮蔽任何真实依赖。
       "extraPaths": [
         ".",
-        "homeos/backend",
         "homeos-store/backend",
-        "packages/shared-py",
+        "packages",
         "ops/checks",
-        "ops/checks/business"
+        "ops/checks/selftests"
       ]
     },
     {
       // 兜底环境：两个后端源码与 packages/** 都落在这里（上面那条只覆盖 ops）。
       // **必须留在最后** —— 匹配规则见上，它排在前会让上面那条失效。
       "root": ".",
-      "extraPaths": ["packages/shared-py"]
+      "extraPaths": ["packages"]
     }
   ]
 }

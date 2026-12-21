@@ -12,7 +12,7 @@ import {
 import { normalizeMaterialOverrides, normalizeMaterialSurfaceOverrides } from '../scene/payload/scene-payload'
 import { materialThemeSlotBaseColor, hexToColor } from './material-theme-slots'
 import { materialThemeController } from './material-theme'
-import { type DoorPartMaterial } from '../app-types'
+import { type DoorPartMaterial } from '../app/app-types'
 
 export function resolveDoorPartMaterials(doorRecord: any, themePalette: any): Record<string, DoorPartMaterial> {
   const doorType = doorRecord?.doorType || 'solid',

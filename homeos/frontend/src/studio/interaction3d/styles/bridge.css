@@ -1,0 +1,1125 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@import "/static/modules/interaction3d/controls.css";
+@import "/static/modules/interaction3d/scene-popup-editor.css";
+@layer features {
+  .hb-interaction3d-host {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 0;
+    border-radius: 14px;
+    color: var(--wk-ink, #f5f7f9);
+    background: transparent;
+    text-align: center;
+    container-type: size;
+  }
+  .hb-interaction3d-host > div {
+    width: 100%;
+    height: 100%;
+  }
+  .hb-interaction3d-host[data-access="locked"] {
+    border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+    background: var(--wk-surface, #111820);
+  }
+  .hb-interaction3d-host .hb-interaction3d-runtime {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+  }
+  .hb-interaction3d-host .i3d-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    opacity: 0;
+  }
+  .hb-interaction3d-host .is-ready .i3d-frame {
+    opacity: 1;
+    animation: i3d-scene-enter 0.48s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+  @keyframes i3d-scene-enter {
+    0% {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hb-interaction3d-host .is-ready .i3d-frame {
+      animation: none;
+    }
+  }
+  .hb-interaction3d-host[data-access="allowed"].is-background-hidden {
+    background: transparent;
+    border-color: transparent;
+  }
+  .hb-interaction3d-host[data-access="pending"] {
+    border-color: transparent;
+  }
+  /* 等待 / 失败文案继承宿主背景，确保与后续出现的封面底色一致，切换时不闪色。
+   字号分两步定：先按宿主尺寸给出 12–18px（小挂件取下限，整屏 3D 背景取上限），
+   再乘 --i3d-visual-scale —— 组件预览在画布里是整体缩放的，不反算回来 15px 的设计
+   字号会跟着缩到 6–9px；组件载入失败时整块区域只有这一行字，必须读得出来。
+   系数由组件宿主上的实际「布局尺寸 ÷ 渲染尺寸」算出，所以屏幕字号稳定落在 12–18px。 */
+  .hb-interaction3d-host .i3d-access-pending {
+    display: grid;
+    place-content: center;
+    padding: 16px;
+    background: inherit;
+    color: var(--wk-muted, #8794a1);
+    font-family: system-ui, sans-serif;
+    font-size: calc(clamp(12px, min(2.2cqw, 5.5cqh), 18px) * var(--i3d-visual-scale, 1));
+    line-height: 1.6;
+    letter-spacing: 0.02em;
+  }
+  /* 失败块里的「重试此户型」：块本身是 grid 居中，按钮单独一行且保持可点区域。 */
+  .hb-interaction3d-host .i3d-access-pending.is-load-error {
+    gap: 10px;
+    justify-items: center;
+    text-align: center;
+  }
+  .hb-interaction3d-host .i3d-load-retry {
+    padding: 6px 14px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .hb-interaction3d-host .i3d-load-retry:hover {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+  .hb-interaction3d-host .i3d-load-retry:focus-visible {
+    outline: 2px solid var(--hos-color-accent, currentColor);
+    outline-offset: 2px;
+  }
+  #interaction3d-inspector .i3d-view-options {
+    display: grid;
+    gap: 12px;
+  }
+  #interaction3d-inspector .i3d-vignette-setting {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  #interaction3d-inspector .i3d-vignette-setting input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    /*
+   声明 `height:20px`（原生 range 的盒高）；flex 居中下实际占位仍是 16px，
+   与上游实测的 `getBoundingClientRect.height === 16` 一致。
+   */
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--hos-color-accent);
+  }
+  #interaction3d-inspector .i3d-vignette-setting output {
+    flex: none;
+    min-width: 32px;
+    text-align: right;
+    color: var(--text);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  /*
+ * 检查器里的滑条（强度类：反射强度 / 弹窗缩放与位置 / 透明度，以及墙体透明度）：胶囊轨道 +
+ * 圆点拇指，观感与浏览器原生 `accent-color` 滑块一致（8px 轨道含 1px 描边、6px 槽、16px
+ * 圆点、金色渐变填充）。
+ *
+ * 为什么整段用 ID 选择器重画：main.css 的全局 range 默认样式（24px 白圆点 + 光晕 + 6px
+ * 半透明槽）在 `:not()` 链上叠了十几个类，权重极高，本文件只声明 height/accent-color
+ * 时会被它盖成「白点、无左侧填充」——正是这次要修的样子。
+ *
+ * 填充画在 input 自身的背景上、runnable-track 保持透明，与 runtime.css 的
+ * `.i3d-opacity-range` 同一套做法（Chromium 下 `::-webkit-slider-runnable-track` 的
+ * var() 进度裁切不可靠，会出现整段留灰）。`--progress-pct` 由 editor.ts 调
+ * syncHtmlRangeProgress 写入。
+ *
+ * 配色全部走既有令牌：槽色用 `--line`、描边用 `--muted`（与面板里其它分隔线/次要文字同源，
+ * 两个宿主主题下都成立），只有强调色像 runtime.css 的 `.i3d-editor` 那样钉一次金色 ——
+ * 检查器挂在宿主页面里，不钉就会把宿主的 `--accent`（蓝色）继承进来把滑条染蓝。
+ */
+  #interaction3d-inspector :is(.i3d-vignette-setting, .i3d-wall-opacity-row) {
+    /*
+   用原生 `accent-color`：填充是**实色**（不是渐变）。这里保持同一语义 ——
+   两个停靠色取同一个值，视觉上就是一条实心金条；想改强调色只需要换 `--hos-color-accent`。
+   */
+    --track-fill-from: #ffab3d;
+    --track-fill-to: #ffd88c;
+    --hos-color-accent: var(--wk-accent, #ff9d2e);
+  }
+  #interaction3d-inspector :is(.i3d-vignette-setting, .i3d-wall-opacity-row) input[type="range"] {
+    appearance: none;
+    -webkit-appearance: none;
+    box-sizing: border-box;
+    height: 8px;
+    margin: 4px 0;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 99px;
+    /* 焦点环由 :focus-visible 规则单独绘制，禁止裸 outline:none 移除键盘焦点提示 */
+    outline: none;
+    /* 渐变被 --progress-pct 截断：与设备弹窗 / 设置页同一套琥珀渐变 + 中性玻璃凹槽。 */
+    background: linear-gradient(
+      to right,
+      var(--track-fill-from) 0,
+      var(--track-fill-to) var(--progress-pct, 0%),
+      var(--hos-range-ui-track, rgba(255, 255, 255, 0.1)) var(--progress-pct, 0%),
+      var(--hos-range-ui-track, rgba(255, 255, 255, 0.1)) 100%
+    );
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+  }
+  #interaction3d-inspector
+    :is(.i3d-vignette-setting, .i3d-wall-opacity-row)
+    input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border: 0;
+    border-radius: 99px;
+    background: transparent;
+  }
+  #interaction3d-inspector :is(.i3d-vignette-setting, .i3d-wall-opacity-row) input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    /* 轨道内容盒 6px，圆点 16px：上移 (16 - 6) / 2 才正好居中 8px 轨道 */
+    margin-top: -5px;
+    border: 2px solid var(--hos-range-ui-accent, #ff9d2e);
+    border-radius: 50%;
+    background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.35),
+      0 0 0 3px rgba(255, 157, 46, 0.16);
+  }
+  #interaction3d-inspector :is(.i3d-vignette-setting, .i3d-wall-opacity-row) input[type="range"]::-moz-range-track {
+    box-sizing: border-box;
+    height: 6px;
+    border: 0;
+    border-radius: 99px;
+    background: var(--hos-range-ui-track, rgba(255, 255, 255, 0.1));
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+  #interaction3d-inspector :is(.i3d-vignette-setting, .i3d-wall-opacity-row) input[type="range"]::-moz-range-progress {
+    height: 6px;
+    border-radius: 99px;
+    background: linear-gradient(to right, var(--track-fill-from), var(--track-fill-to));
+  }
+  #interaction3d-inspector :is(.i3d-vignette-setting, .i3d-wall-opacity-row) input[type="range"]::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--hos-range-ui-accent, #ff9d2e);
+    border-radius: 50%;
+    background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.35),
+      0 0 0 3px rgba(255, 157, 46, 0.16);
+  }
+  /* 原生滑块禁用时会整体压暗；自绘轨道没有这层默认表现，必须自己补，否则「范围=关闭」
+   时反射强度条看起来仍可拖动。 */
+  #interaction3d-inspector :is(.i3d-vignette-setting, .i3d-wall-opacity-row) input[type="range"]:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  #interaction3d-inspector :is(.i3d-vignette-setting, .i3d-wall-opacity-row) input[type="range"]:focus-visible {
+    outline: var(--wk-focus-outline, 2px solid #ffb358);
+    outline-offset: 3px;
+  }
+  #interaction3d-inspector .i3d-house-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  #interaction3d-inspector .i3d-house-actions button {
+    min-width: 0;
+    padding: 6px 4px;
+    font-size: var(--wk-fs-micro, 11px);
+    white-space: nowrap;
+  }
+  #interaction3d-inspector .inspector-section > button {
+    font-size: 11px;
+  }
+  #interaction3d-inspector .i3d-view-toggle {
+    display: flex;
+    min-height: 28px;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  /* ── 交互行为：一行一个设置 ────────────────────────────────────────────────
+   「文案 | 数值 | 开关」三列共用一套栅格：开关固定在 26px 的最右列，数值紧邻其左。
+   五个开关（开启自动旋转 / 旋转前回到默认视角 / 闲置时退出聚焦 / 闲置后隐藏图标 /
+   旋转时隐藏图标）因此落在同一条竖线上，而不是各按各的 flex 规则漂。 */
+  #interaction3d-inspector .i3d-idle-inline,
+  #interaction3d-inspector .i3d-auto-rotate-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 26px;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 8px;
+  }
+  /*
+ `display: contents` 只拆掉 label 自己的盒子：点文案仍能切换开关，而「文案 / 开关」两个子元素
+ 分别落进第 1 / 第 3 列，不依赖 DOM 里再包一层行容器。中列留给等待时间或方向段控。
+ */
+  #interaction3d-inspector .i3d-idle-inline > .i3d-setting-toggle,
+  #interaction3d-inspector .i3d-auto-rotate-row > .i3d-setting-toggle {
+    display: contents;
+  }
+  #interaction3d-inspector .i3d-idle-inline > .i3d-setting-toggle > span,
+  #interaction3d-inspector .i3d-auto-rotate-row > .i3d-setting-toggle > span {
+    grid-area: 1 / 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #interaction3d-inspector .i3d-idle-inline > .i3d-setting-toggle > input,
+  #interaction3d-inspector .i3d-auto-rotate-row > .i3d-setting-toggle > input {
+    grid-area: 1 / 3;
+    justify-self: center;
+  }
+  /* 「图标显示」段里第二个开关（旋转时隐藏图标）另起一行的第 1 / 第 3 列。 */
+  #interaction3d-inspector .i3d-idle-inline > .i3d-setting-toggle:nth-of-type(2) > span,
+  #interaction3d-inspector .i3d-idle-inline > .i3d-setting-toggle:nth-of-type(2) > input {
+    grid-row: 2;
+  }
+  /* `display: contents` 下 label 没有盒子，controls.css 的 `label:has(input:disabled){opacity:.5}`
+   失效（无盒元素不参与合成），所以文案与开关上各补一次禁用态。 */
+  #interaction3d-inspector .i3d-idle-inline > .i3d-setting-toggle:has(input:disabled) > span,
+  #interaction3d-inspector .i3d-auto-rotate-row > .i3d-setting-toggle:has(input:disabled) > span,
+  #interaction3d-inspector .i3d-idle-inline > .i3d-setting-toggle:has(input:disabled) > input,
+  #interaction3d-inspector .i3d-auto-rotate-row > .i3d-setting-toggle:has(input:disabled) > input {
+    cursor: default;
+    opacity: 0.5;
+  }
+  #interaction3d-inspector .i3d-auto-rotate-row > .navigation-segmented-options {
+    grid-area: 1 / 2;
+    justify-self: end;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #interaction3d-inspector .i3d-auto-rotate-row button {
+    padding-inline: 7px;
+    white-space: nowrap;
+  }
+  .hb-renderer-canvas:has(.hb-interaction3d-runtime.is-view-editing) > .hb-component-selection-overlay,
+  .hb-renderer-canvas:has(.hb-interaction3d-runtime.is-view-editing) > .hb-component-selection-overlay *,
+  .hb-renderer-canvas:has(.hb-interaction3d-runtime.is-range-editing) > .hb-component-selection-overlay,
+  .hb-renderer-canvas:has(.hb-interaction3d-runtime.is-range-editing) > .hb-component-selection-overlay *,
+  .hb-renderer-canvas:has(.hb-interaction3d-runtime.is-navigation-editing) > .hb-component-selection-overlay,
+  .hb-renderer-canvas:has(.hb-interaction3d-runtime.is-navigation-editing) > .hb-component-selection-overlay * {
+    pointer-events: none !important;
+  }
+  .interaction3d-cover {
+    position: relative;
+    display: grid;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    place-items: center;
+    isolation: isolate;
+    background: var(--wk-surface, #111820);
+  }
+  .interaction3d-cover > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+  }
+  .interaction3d-cover-title {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px;
+    color: var(--wk-ink, #f5f7f9);
+    background: var(--wk-scrim, rgba(4, 6, 9, 0.82));
+    text-align: center;
+    text-shadow: 0 1px 4px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+  }
+  .interaction3d-cover-lock {
+    position: relative;
+    flex: none;
+    display: block;
+    width: 19px;
+    height: 15px;
+    margin-top: 8px;
+    border: 1.5px solid var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+    border-radius: 3px;
+    box-sizing: border-box;
+  }
+  .interaction3d-cover-lock:before {
+    content: "";
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    left: 3px;
+    top: -9px;
+    border: 1.5px solid var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+    border-bottom: 0;
+    border-radius: 7px 7px 0 0;
+    box-sizing: border-box;
+  }
+  .interaction3d-cover-lock:after {
+    content: "";
+    position: absolute;
+    width: 2px;
+    height: 5px;
+    left: 7px;
+    top: 4px;
+    border-radius: 2px;
+    background: var(--wk-accent, #ff9d2e);
+  }
+  .interaction3d-cover-message {
+    max-width: 290px;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.7;
+    text-align: center;
+  }
+  .interaction3d-cover-message > span {
+    display: block;
+    white-space: nowrap;
+  }
+  .interaction3d-thumbnail .interaction3d-cover-title {
+    gap: 3px;
+    padding: 2px;
+  }
+  .interaction3d-thumbnail .interaction3d-cover-lock {
+    width: 15px;
+    height: 11px;
+    margin-top: 6px;
+  }
+  .interaction3d-thumbnail .interaction3d-cover-lock:before {
+    width: 8px;
+    height: 8px;
+    left: 2px;
+    top: -7px;
+  }
+  .interaction3d-thumbnail .interaction3d-cover-lock:after {
+    height: 3px;
+    left: 5px;
+    top: 3px;
+  }
+  .interaction3d-thumbnail .interaction3d-cover-message {
+    max-width: min(100%, 190px);
+    font-size: clamp(9px, calc(0.68 * var(--hos-screen-w, 100vw) / 100), 11px);
+    line-height: 1.3;
+  }
+  .interaction3d-cover-title[hidden] {
+    display: none;
+  }
+  .component-template-preview.interaction3d-thumbnail {
+    background: var(--wk-surface, #111820);
+  }
+  .component-template-card:disabled .interaction3d-thumbnail {
+    opacity: 1;
+  }
+  #interaction3d-inspector .i3d-return-default {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 26px;
+    align-items: center;
+    column-gap: 8px;
+    margin: 0;
+  }
+  #interaction3d-inspector .i3d-return-default > span {
+    grid-area: 1 / 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #interaction3d-inspector .i3d-return-default > input {
+    grid-area: 1 / 2;
+    justify-self: center;
+  }
+  #interaction3d-inspector .i3d-return-default:has(input:disabled) > span,
+  #interaction3d-inspector .i3d-return-default:has(input:disabled) > input {
+    cursor: default;
+    opacity: 0.5;
+  }
+  #interaction3d-inspector,
+  #interaction3d-inspector .inspector-section {
+    min-width: 0;
+  }
+  #interaction3d-inspector .inspector-section > button {
+    display: block;
+    width: 100%;
+    min-height: var(--wk-control-h, 36px);
+    margin: 0;
+    white-space: normal;
+  }
+  #interaction3d-inspector .inspector-section > label {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+  }
+  #interaction3d-inspector .inspector-section-note {
+    max-width: 100%;
+    margin: 0;
+    line-height: 1.6;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /*
+ * 交互行为面板的三个子段（自动旋转 / 闲置退出聚焦 / 图标显示）不再画分隔线。
+ * 这三条线的来源有两个，都在这一片：① 本规则原本的上边框（每段头顶一条）；② 闲置段
+ * 被搬进 `.i3d-behavior-row` 后丢了 `i3d-inspector-subsection` 类，于是继承到
+ * app.css 的 `.inspector-section:after`（段尾又一条）。面板里「段标题 + 开关」已经
+ * 自带层级，再加线只是噪声，所以这里去掉上边框，段间节奏交给 padding 承担。
+ */
+  #interaction3d-inspector .i3d-inspector-subsection {
+    margin: 0;
+    padding: 10px 0 0;
+  }
+  #interaction3d-inspector .i3d-popup-settings {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  #interaction3d-inspector .i3d-popup-settings .inspector-section-note {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.65;
+  }
+  #interaction3d-inspector .i3d-popup-setting-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-top: 1px solid var(--line, #303840);
+    padding-top: 10px;
+  }
+  #interaction3d-inspector .i3d-popup-setting-group > h4,
+  #interaction3d-inspector .i3d-popup-setting-heading > h4 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  #interaction3d-inspector .i3d-popup-setting-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  #interaction3d-inspector .i3d-popup-setting-heading > h4 {
+    min-width: 0;
+  }
+  #interaction3d-inspector .i3d-popup-setting-heading > button {
+    flex: none;
+    min-height: 26px;
+    padding: 4px 10px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  #interaction3d-inspector .i3d-popup-setting-group > .i3d-setting-toggle {
+    min-height: 28px;
+    margin: 0;
+    font-size: 11px;
+    color: var(--muted, #9ba8b3);
+  }
+  #interaction3d-inspector .i3d-popup-layout-hint {
+    margin: 0;
+    color: var(--muted, #9ba8b3);
+    font-size: 11px;
+    line-height: 1.55;
+  }
+  #interaction3d-inspector .i3d-popup-custom-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #interaction3d-inspector .i3d-popup-custom-controls > label {
+    gap: 4px;
+    margin: 0;
+  }
+  #interaction3d-inspector .i3d-popup-position {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #interaction3d-inspector .i3d-popup-custom-controls .i3d-vignette-setting {
+    gap: 8px;
+  }
+  #interaction3d-inspector .i3d-popup-settings > .i3d-popup-preview-close {
+    width: 100%;
+    min-height: 32px;
+    white-space: normal;
+  }
+  #interaction3d-inspector .i3d-popup-settings label {
+    margin: 0;
+  }
+  #interaction3d-inspector .i3d-inspector-subsection h3 {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted, #9ba8b3);
+  }
+  #interaction3d-inspector [hidden] {
+    display: none !important;
+  }
+  #interaction3d-inspector .i3d-inspector-subsection:after {
+    display: none;
+  }
+  #interaction3d-inspector .i3d-inline-section {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  #interaction3d-inspector .i3d-inline-section > h3 {
+    flex: none;
+    margin: 0;
+    white-space: nowrap;
+  }
+  #interaction3d-inspector .i3d-inline-section > button,
+  #interaction3d-inspector .i3d-inline-section > select,
+  #interaction3d-inspector .i3d-inline-section > label,
+  #interaction3d-inspector .i3d-inline-section > .custom-select,
+  #interaction3d-inspector .i3d-inline-section > .navigation-property-control,
+  #interaction3d-inspector .i3d-inline-section > .image-layout-options,
+  #interaction3d-inspector .i3d-inline-section > .i3d-house-actions {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    margin: 0;
+  }
+  #interaction3d-inspector .i3d-inline-section > button {
+    padding: 6px;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  #interaction3d-inspector .i3d-house-section > .inspector-section-note,
+  #interaction3d-inspector .i3d-house-section > .i3d-view-options,
+  #interaction3d-inspector .i3d-placement-section > .inspector-grid {
+    flex-basis: 100%;
+  }
+  #interaction3d-inspector .i3d-inline-section .navigation-property-control {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  #interaction3d-inspector .i3d-light-effects-row > button {
+    flex: 0 0 auto;
+  }
+  /*
+ * 渲染分辨率行：标题留在首行，下拉吃满剩余宽度，「一键恢复清晰」整行换行。
+ * 这个下拉的选项是最长的一类文案（「高清 150%（桌面）」），先前与按钮平分宽度
+ * （各 flex: 1）时，原生 select 会把正在使用的值截成「高清 1…」；按钮换行后
+ * 下拉可稳定拿到 ≥150px，窄面板下还会自动再折一行拿到整宽。
+ */
+  /* 渲染分辨率下方的「当前实际像素比」：被降级时用强调色，正常时跟随次要文字色。 */
+  #interaction3d-inspector [data-i3d-render-ratio-state="soft"] {
+    color: var(--hos-color-accent, #ff9d2e);
+  }
+  #interaction3d-inspector .i3d-render-scale-section > select {
+    flex: 1 1 150px;
+    min-width: 0;
+  }
+  #interaction3d-inspector .i3d-render-scale-section > button {
+    flex: 0 0 100%;
+    padding: 6px 10px;
+  }
+  /* 段标题由上面的三列行自述（文案里已含「闲置 / 图标显示」语义），不再单独占一行。 */
+  #interaction3d-inspector .i3d-idle-inline > h3 {
+    display: none;
+  }
+  /* 「等待时间」数字控件：宽度压到 66px 好与「秒」并排；高度、步进器宽度都不再覆盖，
+   沿用面板统一的数字控件（34px 高、22px 步进器），否则同一屏里两个「30」一高一矮。 */
+  #interaction3d-inspector .i3d-idle-wait {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+    margin: 0;
+  }
+  #interaction3d-inspector .i3d-idle-wait > label {
+    display: flex;
+    flex-direction: row-reverse; /* 数值在左、单位「秒」在右 */
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    font-size: var(--wk-fs-micro, 11px);
+  }
+  #interaction3d-inspector .i3d-idle-wait input {
+    width: 100%;
+    min-width: 0;
+  }
+  #interaction3d-inspector .i3d-idle-wait .inspector-number-control {
+    flex: none;
+    width: 66px;
+    min-width: 0;
+  }
+  /*
+ * 「图标显示」段并入上面那套三列栅格，不再自带一套两列网格：
+ *   行 1 =「闲置后隐藏图标 | 等待秒数 | 开关」，行 2 =「旋转时隐藏图标 | 开关」。
+ * 这样秒数紧挨着它所属开关、开关仍与其他四行同一条竖线；两列并排时
+ * 文案只剩 ~76px（7 个字刚好被 1px 截成省略号）、秒数又单独掉到第二行右下角。
+ */
+  #interaction3d-inspector .i3d-icon-visibility-row > .i3d-idle-wait {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+  #interaction3d-inspector .i3d-finishing-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  #interaction3d-inspector .i3d-navigation-drag-row {
+    display: grid;
+    margin: 0 0 2px;
+  }
+  #interaction3d-inspector .i3d-navigation-drag-row > button {
+    width: 100%;
+    min-height: 34px;
+    white-space: normal;
+  }
+  #interaction3d-inspector .i3d-finishing-row .i3d-vignette-setting {
+    gap: 4px;
+  }
+  #interaction3d-inspector .i3d-reflection-options {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+  #interaction3d-inspector .i3d-reflection-options > label {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 4px;
+    margin: 0;
+  }
+  #interaction3d-inspector .i3d-reflection-options > label > span:not(.custom-select) {
+    flex: none;
+    white-space: nowrap;
+  }
+  #interaction3d-inspector .i3d-reflection-options .custom-select {
+    flex: 1;
+    min-width: 0;
+    width: 0;
+  }
+  #interaction3d-inspector .i3d-reflection-options select {
+    width: 100%;
+    min-width: 0;
+  }
+  #interaction3d-inspector .i3d-reflection-options .custom-select-button {
+    padding-left: 7px;
+    padding-right: 22px;
+    font-size: 11px;
+  }
+  #interaction3d-inspector .i3d-reflection-options .custom-select-button:after {
+    right: 9px;
+  }
+  .settings-dialog.i3d-performance-dialog {
+    width: min(420px, calc(var(--hos-screen-w, 100vw) - 32px));
+    padding: 22px;
+    box-sizing: border-box;
+  }
+  .i3d-performance-dialog h2 {
+    margin: 0 0 14px;
+    font-size: 18px;
+  }
+  .i3d-performance-dialog p {
+    margin: 0 0 10px;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .i3d-performance-dialog .dialog-actions {
+    margin-top: 18px;
+  }
+  #interaction3d-inspector .i3d-behavior-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+  }
+  /* 这一行在 JS 里被摘掉了 `i3d-inspector-subsection`（见 editor.ts 的 classList.remove），
+   于是落回 app.css 的 `.inspector-section { padding: 0 14px 15px }`：左右各缩进 14px、
+   行尾多出 15px 死白 —— 开关因此比其他四行左移 14px。这里显式清零，让它回到共用栅格。 */
+  #interaction3d-inspector .i3d-behavior-row > .i3d-idle-inline {
+    padding: 0;
+    margin: 0;
+  }
+  #interaction3d-inspector .i3d-floor-number-fields {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(54px, 1fr);
+    gap: 8px;
+    overflow-x: auto;
+  }
+  #interaction3d-inspector .i3d-floor-number-fields label {
+    min-width: 0;
+  }
+  #interaction3d-inspector .i3d-floor-number-fields label > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #interaction3d-inspector .i3d-view-floor-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  #interaction3d-inspector .i3d-view-floor-row > label:has(input:disabled) {
+    opacity: 0.5;
+  }
+  #interaction3d-inspector .i3d-floor-number-group {
+    display: grid;
+    min-width: 0;
+    gap: 8px;
+  }
+  #interaction3d-inspector .i3d-floor-number-group[hidden] {
+    display: none;
+  }
+  #interaction3d-inspector .i3d-floor-number-title {
+    color: var(--wk-muted, #8794a1);
+    font-size: var(--wk-fs-micro, 11px);
+  }
+  #interaction3d-inspector {
+    overflow-anchor: none;
+    /*
+   左右各 1px：`.inspector-form` 是 `margin: 0 -16px` 配 `.selection-inspector` 的 14px 内边距，
+   净效果比栏宽多 2px。分组卡片现在有圆角与底色，越界 1px 会被栏边框切掉一角；
+   这里收回 1px，卡片左右正好贴齐栏内沿。
+   */
+    padding: 0 1px;
+  }
+  /*
+ 顶部搜索跳转条：吸附在检查器顶端。
+ 8 个分组默认全折叠，找某一项要挨个点开；这一条是「按名字直达」的入口。
+ `position: sticky` 的参照系是 `.inspector-card`（真正的滚动容器）。
+ */
+  #interaction3d-inspector .i3d-inspector-jump {
+    position: sticky;
+    /* 让开上方吸顶的「属性」标题；高度由 JS 量出实际值写入变量（两行标题比 52px 高）。 */
+    top: var(--i3d-inspector-heading-height, 52px);
+    z-index: 3;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 0 0 10px;
+    padding: 8px 0;
+    /* 与面板底色同源（`.panel-surface` #111820），底部渐隐让滚动内容滑出时不被硬切。 */
+    background: linear-gradient(#111820 78%, #11182000);
+  }
+  #interaction3d-inspector .i3d-inspector-jump-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+    border-radius: 5px;
+    color: var(--text, #e8ecef);
+    background: var(--wk-surface, #111820);
+    font-size: 11px;
+  }
+  #interaction3d-inspector .i3d-inspector-jump-input::placeholder {
+    color: var(--wk-muted, #8794a1);
+  }
+  #interaction3d-inspector .i3d-inspector-jump-input:focus-visible {
+    border-color: var(--wk-accent, #ff9d2e);
+    outline: var(--wk-focus-outline, 2px solid #ffb358);
+    outline-offset: 2px;
+  }
+  /* 清空按钮（type=search 的 UA 叉号在深色面板里几乎看不见，且点击区域太小）。 */
+  #interaction3d-inspector .i3d-inspector-jump-input::-webkit-search-cancel-button {
+    display: none;
+  }
+  #interaction3d-inspector .i3d-inspector-jump-clear {
+    flex: none;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+    border-radius: 5px;
+    color: var(--wk-muted, #8794a1);
+    background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+    font-size: 11px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  #interaction3d-inspector .i3d-inspector-jump-clear:hover {
+    border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+    color: var(--text, #e8ecef);
+    background: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+  }
+  #interaction3d-inspector .i3d-inspector-jump-empty {
+    margin: 2px 0 10px;
+    color: var(--muted, #89949d);
+    font-size: 11px;
+  }
+  #interaction3d-inspector .i3d-behavior-scope-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  #interaction3d-inspector .i3d-behavior-scope-row > * {
+    min-width: 0;
+  }
+  #interaction3d-inspector .i3d-behavior-scope-row select {
+    width: 100%;
+  }
+  /*
+ ── 属性页分组卡片 ────────────────────────────────────────────────────────────
+ 8 个分组是这一栏唯一的结构锚点，所以做成「卡片 + 自绘箭头」：
+ · 卡片之间留 8px 间距（`.inspector-form` 是 grid 且原无 gap，首尾相接看不出分块）；
+ · 箭头与右侧配置弹窗的折叠分区同一套几何（6px 双边框、展开转 45°），展开态转金色；
+ · 行高 44px 对齐墙面平板的触控建议值（原来 12+12 padding 只有 41px）。
+ -------------------------------------------------------------------------- */
+  #interaction3d-inspector .i3d-inspector-group {
+    min-width: 0;
+    margin: 0 0 8px;
+    border: 1px solid var(--line, #303840);
+    border-radius: 8px;
+    background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+    overflow: hidden;
+    transition:
+      background 0.15s ease,
+      border-color 0.15s ease;
+  }
+  #interaction3d-inspector .i3d-inspector-group[hidden] {
+    display: none !important;
+  }
+  #interaction3d-inspector .i3d-inspector-group:hover {
+    border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  }
+  #interaction3d-inspector .i3d-inspector-group[open] {
+    background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+    border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  }
+  #interaction3d-inspector .i3d-inspector-group > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    cursor: pointer;
+    list-style: none;
+    color: var(--text, #e7edf2);
+    font-size: 12px;
+    font-weight: 600;
+    user-select: none;
+  }
+  /* 干掉 UA 的三角标记：macOS 上它还是个蓝色小三角，与整套金色强调完全冲突。 */
+  #interaction3d-inspector .i3d-inspector-group > summary::-webkit-details-marker {
+    display: none;
+  }
+  #interaction3d-inspector .i3d-inspector-group > summary::marker {
+    content: "";
+  }
+  /* 分组图标：URL 由 JS 按组注入到 `--i3d-inspector-group-icon`，这里只负责上色与尺寸。 */
+  #interaction3d-inspector .i3d-inspector-group > summary::before {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    background: var(--wk-muted, #8794a1);
+    mask: center / contain no-repeat var(--i3d-inspector-group-icon, none);
+    -webkit-mask: center / contain no-repeat var(--i3d-inspector-group-icon, none);
+    content: "";
+    transition: background 0.15s ease;
+  }
+  #interaction3d-inspector .i3d-inspector-group[open] > summary::before {
+    background: var(--accent-bright, #f5bd53);
+  }
+  #interaction3d-inspector .i3d-inspector-group > summary:focus-visible {
+    outline: 2px solid var(--hos-color-accent, #ff9d2e);
+    outline-offset: -2px;
+  }
+  #interaction3d-inspector .i3d-inspector-group-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* 右侧徽标：只展示可靠数据（条目数 / 渲染档位 / 绑定状态 / 透明度），没有就不渲染。 */
+  #interaction3d-inspector .i3d-inspector-group-badge {
+    flex: none;
+    margin-left: auto;
+    padding: 1px 6px;
+    border-radius: 99px;
+    color: var(--wk-muted, #8794a1);
+    background: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+    font-size: var(--wk-fs-micro, 11px);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  #interaction3d-inspector .i3d-inspector-group[open] > summary .i3d-inspector-group-badge {
+    color: var(--accent-bright, #f5bd53);
+    background: var(--accent-soft, #ff9d2e18);
+  }
+  /* 折叠箭头：与配置弹窗的 `.i3d-collapsible-section-toggle::after` 同一几何。 */
+  #interaction3d-inspector .i3d-inspector-group > summary::after {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin-left: 2px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    opacity: 0.6;
+    transform: rotate(-45deg);
+    transition:
+      transform 0.15s ease,
+      opacity 0.15s ease;
+    content: "";
+  }
+  #interaction3d-inspector .i3d-inspector-group[open] > summary::after {
+    border-color: var(--accent-bright, #f5bd53);
+    opacity: 1;
+    transform: rotate(45deg);
+  }
+  #interaction3d-inspector .i3d-inspector-group > summary:hover::after {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #interaction3d-inspector .i3d-inspector-group,
+    #interaction3d-inspector .i3d-inspector-group > summary::before,
+    #interaction3d-inspector .i3d-inspector-group > summary::after {
+      transition: none;
+    }
+  }
+  /*
+ 分区里的每一行（`inspector-section`）上下内边距必须对称：原来写成 `4px 12px 14px`，
+ 实测按钮距上边线 5px、距下边线 14px，五行叠起来就成了「越看越歪」的节奏。
+ 分隔线保留在每行顶部 —— 第一行那条正好把内容与 summary 分开。
+ */
+  #interaction3d-inspector .i3d-inspector-group > .inspector-section {
+    margin: 0;
+    padding: 10px 12px;
+    border-top: 1px solid var(--line, #303840);
+  }
+  /* 入口行（灯光 / 环境 / 设备…）：整行可点，点击由 JS 转发给它自己的按钮。 */
+  #interaction3d-inspector .i3d-category-entry {
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  #interaction3d-inspector .i3d-category-entry:hover {
+    background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  }
+  /* 配置入口的等待提示（点下去立刻出现，最多要等 25 秒的视图就绪）。 */
+  #interaction3d-inspector .i3d-config-entry-status {
+    margin: 0;
+    padding: 8px 12px 0;
+    color: var(--accent-bright, #f5bd53);
+    font-size: 11px;
+  }
+  #interaction3d-inspector .inspector-section,
+  #interaction3d-inspector .inspector-section label {
+    font-size: 11px;
+  }
+  #interaction3d-inspector .inspector-section h3 {
+    font-size: 11px;
+    font-weight: 700;
+  }
+  #interaction3d-inspector .inspector-section input:not([type="checkbox"]):not([type="range"]):not([type="radio"]),
+  #interaction3d-inspector .inspector-section select {
+    height: 32px;
+    border-radius: 5px;
+  }
+  /* 段内嵌套的子段同样不画段尾分隔线（否则 `闲置退出聚焦` 这类子段会在段尾多一条线，
+   与上面去掉的子段上边框凑成「一行一条线」的观感）。 */
+  #interaction3d-inspector .i3d-inspector-group > .inspector-section:after,
+  #interaction3d-inspector .inspector-section .inspector-section:after {
+    display: none;
+  }
+  #interaction3d-inspector .i3d-behavior-row .i3d-setting-toggle,
+  #interaction3d-inspector .i3d-return-default {
+    font-size: 11px;
+    white-space: normal;
+  }
+  #interaction3d-inspector .i3d-category-entry {
+    flex-wrap: nowrap;
+  }
+  #interaction3d-inspector .i3d-category-entry > h3 {
+    flex: 0 0 3em;
+  }
+  #interaction3d-inspector .i3d-category-entry > button {
+    min-height: var(--wk-control-h, 36px);
+  }
+  #interaction3d-inspector .i3d-picture-settings {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  #interaction3d-inspector .i3d-picture-settings > h3 {
+    margin: 0 0 2px;
+  }
+  #interaction3d-inspector .i3d-picture-settings > label,
+  #interaction3d-inspector .i3d-picture-settings .navigation-property-control {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+  }
+  #interaction3d-inspector .i3d-picture-settings > label > span,
+  #interaction3d-inspector .i3d-picture-settings .navigation-property-control > span {
+    color: var(--wk-ink-body, #d9e0e5);
+    font-size: var(--wk-fs-micro, 11px);
+    white-space: nowrap;
+  }
+  #interaction3d-inspector .i3d-picture-settings .navigation-segmented-options {
+    min-width: 0;
+  }
+  #interaction3d-inspector .i3d-picture-settings > .i3d-view-toggle {
+    display: flex;
+    justify-content: space-between;
+    min-height: 30px;
+  }
+  #interaction3d-inspector .i3d-wall-opacity-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 70px 10px;
+    gap: 7px;
+    align-items: center;
+  }
+  #interaction3d-inspector .i3d-wall-opacity-row[hidden] {
+    display: none;
+  }
+  #interaction3d-inspector .i3d-wall-opacity-row input {
+    min-width: 0;
+    width: 100%;
+  }
+  #interaction3d-inspector .i3d-wall-opacity-unit {
+    color: var(--wk-muted, #8794a1);
+    font-size: var(--wk-fs-micro, 11px);
+  }
+  #interaction3d-inspector .i3d-picture-settings .inspector-section-note {
+    margin: 0;
+    line-height: 1.5;
+    color: var(--wk-muted-dim, #6f7d88);
+  }
+
+  /* ---- 选择器级补丁 ---- */
+  #interaction3d-inspector .i3d-default-fields {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+  }
+  #interaction3d-inspector .i3d-default-fields > label {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+  }
+}

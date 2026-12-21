@@ -1,5 +1,5 @@
 /** 展示页启动层：splash 相位机、文档主题、首屏稳定性轮询。对外契约（供 `display.ts` 调用，id 与形状不可改）：`window.HomeOSDisplayBoot = { setDocument, ready, fail, reveal, pending, failed }` */
-import { readLocalStorage, removeLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
+import { readLocalStorage, removeLocalStorage, writeLocalStorage } from '@/core/base/local-storage'
 
 const SPLASH_PHASE_LOADING = 'loading' as const
 

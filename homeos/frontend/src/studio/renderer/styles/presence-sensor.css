@@ -1,0 +1,607 @@
+.hb-presence-sensor {
+  --hb-presence-accent: var(--hb-presence-clear, #758189);
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  color: var(--wk-ink, #f5f7f9);
+  background: transparent;
+  box-shadow: none;
+  isolation: isolate;
+  transition:
+    filter 0.35s ease,
+    opacity 0.35s ease;
+  container-type: size;
+}
+.hb-presence-sensor.is-occupied {
+  --hb-presence-accent: var(--hb-presence-occupied, #77d6be);
+}
+.hb-presence-sensor.is-clear {
+  opacity: 0;
+}
+.hb-presence-sensor.is-unavailable {
+  filter: grayscale(1);
+  opacity: 0.48;
+}
+.hb-presence-sensor.is-unknown {
+  opacity: 0.68;
+}
+.hb-presence-sensor:not(.is-occupied) {
+  filter: none;
+  opacity: 0;
+}
+.hb-presence-sensor-visual,
+.hb-presence-details-visual {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+}
+.hb-presence-sensor-visual {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hb-presence-sensor-halo,
+.hb-presence-sensor-orbit {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+.hb-presence-sensor-halo {
+  opacity: var(--hb-presence-halo-opacity, 1);
+  transform: rotate(var(--hb-presence-halo-rotation, 0deg))
+    scale(var(--hb-presence-halo-scale-x, 1), var(--hb-presence-halo-scale-y, 1));
+}
+.hb-presence-sensor.is-halo-hidden .hb-presence-sensor-halo {
+  display: none;
+}
+.hb-presence-sensor-orbit {
+  transform: rotate(var(--hb-presence-halo-rotation, 0deg));
+}
+.hb-presence-sensor-traveler {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  width: 0;
+  height: 0;
+  transform: translateY(var(--hb-presence-orbit-y-negative, -13px));
+}
+.hb-presence-sensor.is-occupied .hb-presence-sensor-traveler {
+  will-change: transform;
+  animation: hb-presence-orbit-fallback var(--hb-presence-orbit-duration, 8s) linear infinite;
+  animation-delay: var(--hb-presence-orbit-delay, 0s);
+}
+.hb-presence-sensor-space {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 72%;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--hb-presence-accent) 20%, transparent);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotateX(66deg);
+  transform-style: preserve-3d;
+}
+.hb-presence-sensor-space i {
+  position: absolute;
+  inset: 17%;
+  display: block;
+  border: 1.4px solid var(--hb-presence-accent);
+  border-radius: 50%;
+  opacity: 0.16;
+  transform: scale(0.68);
+}
+.hb-presence-sensor-space i:nth-child(2) {
+  inset: 4%;
+}
+.hb-presence-sensor-space i:nth-child(3) {
+  inset: -12%;
+}
+.is-occupied > .hb-presence-sensor-visual .hb-presence-sensor-space i,
+.hb-presence-details-visual.is-occupied .hb-presence-sensor-space i {
+  animation: hb-presence-wave var(--hb-presence-wave-duration, 2.62s) ease-out infinite;
+  animation-delay: var(--hb-presence-wave-delay, 0s);
+}
+.is-occupied > .hb-presence-sensor-visual .hb-presence-sensor-space i:nth-child(2),
+.hb-presence-details-visual.is-occupied .hb-presence-sensor-space i:nth-child(2) {
+  animation-delay: calc(var(--hb-presence-wave-delay, 0s) - 0.9s);
+}
+.is-occupied > .hb-presence-sensor-visual .hb-presence-sensor-space i:nth-child(3),
+.hb-presence-details-visual.is-occupied .hb-presence-sensor-space i:nth-child(3) {
+  animation-delay: calc(var(--hb-presence-wave-delay, 0s) - 1.8s);
+}
+.hb-presence-sensor-floor {
+  position: absolute;
+  top: 63%;
+  left: 50%;
+  width: 62%;
+  height: 15%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--hb-presence-accent) 44%, transparent), transparent 69%);
+  opacity: 0.34;
+  filter: blur(5px);
+  transform: translate(-50%, -50%);
+  transition:
+    opacity 0.35s ease,
+    filter 0.35s ease;
+}
+.is-occupied > .hb-presence-sensor-visual .hb-presence-sensor-floor,
+.hb-presence-details-visual.is-occupied .hb-presence-sensor-floor {
+  opacity: 0.78;
+  filter: blur(7px);
+  animation: hb-presence-floor-breathe 2.8s ease-in-out infinite;
+  animation-delay: var(--hb-presence-floor-delay, 0s);
+}
+.hb-presence-sensor-person {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  display: block;
+  width: 22%;
+  height: 62%;
+  color: var(--hb-presence-accent);
+  opacity: var(--hb-presence-person-opacity, 1);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--hb-presence-accent) 28%, transparent));
+  transform: translate(-50%, -50%) rotate(var(--hb-presence-person-rotation, 0deg))
+    scale(var(--hb-presence-person-scale, 1));
+  transition:
+    opacity 0.38s ease,
+    filter 0.38s ease,
+    transform 0.45s cubic-bezier(0.2, 0.8, 0.24, 1);
+}
+.hb-presence-sensor-traveler .hb-presence-sensor-person {
+  top: 0;
+  left: 0;
+  width: var(--hb-presence-person-width, 22px);
+  height: var(--hb-presence-person-height, 62px);
+}
+.hb-presence-sensor.is-person-hidden .hb-presence-sensor-traveler {
+  display: none;
+}
+.hb-presence-sensor-person i {
+  position: absolute;
+  z-index: 4;
+  top: 1.5%;
+  left: 50%;
+  width: 26%;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, currentColor 86%, white);
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 31%, color-mix(in srgb, currentColor 68%, white), currentColor 64%);
+  box-shadow: 0 0 7px color-mix(in srgb, currentColor 28%, transparent);
+  transform: translate(-50%);
+}
+.hb-presence-sensor-person b {
+  position: absolute;
+  z-index: 3;
+  top: 24%;
+  left: 50%;
+  width: 34%;
+  height: 39%;
+  border: 1px solid color-mix(in srgb, currentColor 84%, white);
+  border-radius: 46% 46% 30% 30%;
+  background: linear-gradient(180deg, color-mix(in srgb, currentColor 76%, white), currentColor 76%);
+  box-shadow: inset 0 0 5px color-mix(in srgb, white 18%, transparent);
+  font-weight: 400;
+  transform: translate(-50%);
+}
+.hb-presence-sensor-person b:before {
+  position: absolute;
+  top: -10%;
+  left: 50%;
+  width: 24%;
+  height: 15%;
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: currentColor;
+  content: "";
+  transform: translate(-50%);
+}
+.hb-presence-sensor-person b:after {
+  position: absolute;
+  bottom: -6%;
+  left: 50%;
+  width: 68%;
+  height: 13%;
+  border-radius: 0 0 var(--wk-radius-control, 7px) var(--wk-radius-control, 7px);
+  background: currentColor;
+  content: "";
+  transform: translate(-50%);
+}
+.hb-presence-sensor-person > span {
+  position: absolute;
+  z-index: 2;
+  display: block;
+  width: 8.5%;
+  border-radius: var(--wk-radius-pill, 9999px);
+  background: linear-gradient(180deg, color-mix(in srgb, currentColor 86%, white), currentColor);
+  box-shadow: 0 0 3px color-mix(in srgb, currentColor 24%, transparent);
+  transform-origin: 50% 8%;
+}
+.hb-presence-sensor-person .arm {
+  top: 31%;
+  height: 36%;
+  transform-origin: 50% 8%;
+}
+.hb-presence-sensor-person .arm.left {
+  left: 34%;
+  transform: rotate(12deg);
+}
+.hb-presence-sensor-person .arm.right {
+  right: 34%;
+  transform: rotate(-12deg);
+}
+.hb-presence-sensor-person .leg {
+  top: 61%;
+  height: 39%;
+  transform-origin: 50% 4%;
+}
+.hb-presence-sensor-person .leg.left {
+  left: 39%;
+  transform: rotate(5deg);
+}
+.hb-presence-sensor-person .leg.right {
+  right: 39%;
+  transform: rotate(-5deg);
+}
+.hb-presence-sensor.is-clear .hb-presence-sensor-person {
+  opacity: 0.26;
+  transform: translate(-50%, -48%) rotate(var(--hb-presence-person-rotation, 0deg))
+    scale(var(--hb-presence-person-scale, 1));
+}
+.hb-presence-sensor.is-unknown .hb-presence-sensor-person,
+.hb-presence-sensor.is-unavailable .hb-presence-sensor-person {
+  opacity: 0.16;
+}
+.hb-presence-sensor.is-occupied .hb-presence-sensor-person,
+.hb-presence-details-visual.is-occupied .hb-presence-sensor-person {
+  animation: hb-presence-walk-bob 0.72s ease-in-out infinite;
+  animation-delay: var(--hb-presence-step-delay, 0s);
+}
+.hb-presence-sensor.is-occupied .hb-presence-sensor-person .arm.left,
+.hb-presence-sensor.is-occupied .hb-presence-sensor-person .leg.right,
+.hb-presence-details-visual.is-occupied .hb-presence-sensor-person .arm.left,
+.hb-presence-details-visual.is-occupied .hb-presence-sensor-person .leg.right {
+  animation: hb-presence-limb-forward 0.72s ease-in-out infinite;
+  animation-delay: var(--hb-presence-step-delay, 0s);
+}
+.hb-presence-sensor.is-occupied .hb-presence-sensor-person .arm.right,
+.hb-presence-sensor.is-occupied .hb-presence-sensor-person .leg.left,
+.hb-presence-details-visual.is-occupied .hb-presence-sensor-person .arm.right,
+.hb-presence-details-visual.is-occupied .hb-presence-sensor-person .leg.left {
+  animation: hb-presence-limb-back 0.72s ease-in-out infinite;
+  animation-delay: var(--hb-presence-step-delay, 0s);
+}
+.hb-entity-details-dialog.presence-details {
+  --hb-presence-accent: var(--hb-presence-clear, #758189);
+  width: min(760px, calc(100% - 24px));
+  max-height: min(560px, calc(100% - 20px));
+  border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-card, 15px);
+  background:
+    radial-gradient(circle at 18% 40%, color-mix(in srgb, var(--hb-presence-accent) 10%, transparent), transparent 36%),
+    linear-gradient(145deg, var(--wk-surface-2, #17212b), var(--wk-field, #10171e) 52%, var(--wk-bg-deep, #0a0f14));
+  box-shadow:
+    0 32px 96px var(--wk-shadow-color, rgba(0, 0, 0, 0.6)),
+    inset 0 1px var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+}
+.hb-entity-details-dialog.presence-details[data-presence-state="occupied"] {
+  --hb-presence-accent: var(--hb-presence-occupied, #77d6be);
+}
+.hb-entity-details-dialog.presence-details .hb-entity-details-card {
+  max-height: min(560px, calc(var(--hos-screen-h, 100dvh) - 60px));
+}
+.hb-entity-details-dialog.presence-details .hb-entity-details-heading {
+  min-height: 124px;
+  align-items: flex-start;
+  padding: 28px 34px 14px;
+  border: 0;
+  background: transparent;
+}
+.hb-entity-details-dialog.presence-details .hb-entity-details-heading > div {
+  display: grid;
+  gap: 5px;
+}
+.hb-entity-details-dialog.presence-details .hb-entity-details-heading strong {
+  color: var(--wk-ink, #f5f7f9);
+  font-size: var(--wk-fs-hero, 24px);
+  font-weight: 680;
+  letter-spacing: 0.025em;
+}
+.hb-entity-details-dialog.presence-details .hb-entity-details-heading span {
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-lg, 15px);
+  font-weight: 550;
+}
+.hb-entity-details-dialog.presence-details .hb-entity-details-heading span.is-on {
+  color: var(--hb-presence-occupied, #77d6be);
+}
+.hb-entity-details-dialog.presence-details .hb-entity-details-heading button {
+  position: relative;
+}
+.hb-presence-details-body {
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-rows: 235px auto;
+  gap: 18px 24px;
+  padding: 0 34px 30px;
+}
+.hb-presence-details-visual {
+  --hb-presence-motion: 0.72;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--hb-presence-accent) 28%, var(--wk-line, rgba(255, 255, 255, 0.09)));
+  border-radius: var(--wk-radius-card, 15px);
+  background:
+    radial-gradient(circle at 50% 47%, color-mix(in srgb, var(--hb-presence-accent) 18%, transparent), transparent 48%),
+    var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+}
+.hb-presence-details-visual > .hb-presence-details-sensor {
+  position: absolute;
+  inset: 0;
+  opacity: 1;
+  filter: none;
+}
+.hb-presence-details-visual > .hb-presence-details-sensor:not(.is-open):not(.is-wet):not(.is-alert) {
+  opacity: 0.62;
+}
+.hb-presence-details-visual .hb-presence-sensor-space {
+  width: 54%;
+}
+.hb-presence-details-visual .hb-presence-sensor-person {
+  width: 17%;
+  height: 39%;
+}
+.hb-presence-details-visual .hb-presence-sensor-floor {
+  top: 59%;
+  width: 48%;
+}
+.hb-presence-details-visual > strong {
+  position: absolute;
+  bottom: 25px;
+  color: var(--hb-presence-accent);
+  font-size: var(--wk-fs-hero, 24px);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+}
+.hb-presence-details-visual > small {
+  position: absolute;
+  bottom: 9px;
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.hb-presence-details-visual.is-clear .hb-presence-sensor-person {
+  opacity: 0.25;
+  transform: translate(-50%, -48%) rotate(var(--hb-presence-person-rotation, 0deg))
+    scale(var(--hb-presence-person-scale, 1));
+}
+.hb-presence-details-visual.is-unknown .hb-presence-sensor-person,
+.hb-presence-details-visual.is-unavailable .hb-presence-sensor-person {
+  opacity: 0.14;
+}
+.hb-presence-details-metrics {
+  display: grid;
+  align-content: stretch;
+  gap: 9px;
+}
+.hb-presence-details-metrics > div {
+  display: grid;
+  min-width: 0;
+  align-content: center;
+  gap: 5px;
+  padding: 13px 16px;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-card, 15px);
+  background: linear-gradient(145deg, #ffffff0a, #ffffff03);
+}
+.hb-presence-details-metrics small {
+  color: var(--wk-muted-dim, #6f7d88);
+  font-size: var(--wk-fs-micro, 11px);
+  letter-spacing: 0.04em;
+}
+.hb-presence-details-metrics strong {
+  overflow: hidden;
+  color: var(--wk-ink, #f5f7f9);
+  font-size: var(--wk-fs-page, 18px);
+  font-weight: 620;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-presence-details-timeline {
+  display: grid;
+  grid-column: 1 / -1;
+  align-content: end;
+  gap: 9px;
+}
+.hb-presence-details-timeline > div:first-child,
+.hb-presence-details-timeline > div:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.hb-presence-details-timeline > div:first-child strong {
+  color: var(--wk-ink, #f5f7f9);
+  font-size: var(--wk-fs-md, 13px);
+  font-weight: 620;
+}
+.hb-presence-details-timeline > div:first-child span,
+.hb-presence-details-timeline > div:last-child span {
+  color: var(--wk-muted-dim, #6f7d88);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.hb-presence-details-timeline > div:nth-child(2) {
+  display: grid;
+  height: 24px;
+  grid-template-columns: repeat(48, minmax(0, 1fr));
+  gap: 2px;
+  overflow: hidden;
+  border-radius: var(--wk-radius-control, 7px);
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+}
+.hb-presence-details-timeline > div:nth-child(2) i {
+  display: block;
+  min-width: 0;
+  background: var(--wk-surface-3, #1b2631);
+  opacity: 0.34;
+}
+.hb-presence-details-timeline > div:nth-child(2) i.is-occupied {
+  background: var(--hb-presence-occupied, #77d6be);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--hb-presence-occupied, #77d6be) 38%, transparent);
+  opacity: 0.92;
+}
+.hb-presence-details-timeline > div:nth-child(2) i.is-clear {
+  background: var(--hb-presence-clear, #758189);
+  opacity: 0.36;
+}
+.hb-presence-details-timeline > div:nth-child(2) i.is-unavailable {
+  background: var(--wk-surface-3, #1b2631);
+  opacity: 0.3;
+}
+@keyframes hb-presence-wave {
+  0% {
+    opacity: 0;
+    transform: scale(0.58);
+  }
+  22% {
+    opacity: calc(0.32 + var(--hb-presence-motion, 0.72) * 0.34);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+@keyframes hb-presence-floor-breathe {
+  0%,
+  to {
+    opacity: 0.42;
+    transform: translate(-50%, -50%) scale(0.88);
+  }
+  50% {
+    opacity: 0.82;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+@keyframes hb-presence-orbit-fallback {
+  0%,
+  to {
+    transform: translateY(var(--hb-presence-orbit-y-negative, -13px));
+  }
+  6.25% {
+    transform: translate(
+      var(--hb-presence-orbit-x-shallow, 12.25px),
+      var(--hb-presence-orbit-y-steep-negative, -12.01px)
+    );
+  }
+  12.5% {
+    transform: translate(
+      var(--hb-presence-orbit-x-diagonal, 22.62px),
+      var(--hb-presence-orbit-y-diagonal-negative, -9.19px)
+    );
+  }
+  18.75% {
+    transform: translate(
+      var(--hb-presence-orbit-x-steep, 29.56px),
+      var(--hb-presence-orbit-y-shallow-negative, -4.98px)
+    );
+  }
+  25% {
+    transform: translate(var(--hb-presence-orbit-x, 32px));
+  }
+  31.25% {
+    transform: translate(var(--hb-presence-orbit-x-steep, 29.56px), var(--hb-presence-orbit-y-shallow, 4.98px));
+  }
+  37.5% {
+    transform: translate(var(--hb-presence-orbit-x-diagonal, 22.62px), var(--hb-presence-orbit-y-diagonal, 9.19px));
+  }
+  43.75% {
+    transform: translate(var(--hb-presence-orbit-x-shallow, 12.25px), var(--hb-presence-orbit-y-steep, 12.01px));
+  }
+  50% {
+    transform: translateY(var(--hb-presence-orbit-y, 13px));
+  }
+  56.25% {
+    transform: translate(
+      var(--hb-presence-orbit-x-shallow-negative, -12.25px),
+      var(--hb-presence-orbit-y-steep, 12.01px)
+    );
+  }
+  62.5% {
+    transform: translate(
+      var(--hb-presence-orbit-x-diagonal-negative, -22.62px),
+      var(--hb-presence-orbit-y-diagonal, 9.19px)
+    );
+  }
+  68.75% {
+    transform: translate(
+      var(--hb-presence-orbit-x-steep-negative, -29.56px),
+      var(--hb-presence-orbit-y-shallow, 4.98px)
+    );
+  }
+  75% {
+    transform: translate(var(--hb-presence-orbit-x-negative, -32px));
+  }
+  81.25% {
+    transform: translate(
+      var(--hb-presence-orbit-x-steep-negative, -29.56px),
+      var(--hb-presence-orbit-y-shallow-negative, -4.98px)
+    );
+  }
+  87.5% {
+    transform: translate(
+      var(--hb-presence-orbit-x-diagonal-negative, -22.62px),
+      var(--hb-presence-orbit-y-diagonal-negative, -9.19px)
+    );
+  }
+  93.75% {
+    transform: translate(
+      var(--hb-presence-orbit-x-shallow-negative, -12.25px),
+      var(--hb-presence-orbit-y-steep-negative, -12.01px)
+    );
+  }
+}
+@keyframes hb-presence-walk-bob {
+  0%,
+  to {
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--hb-presence-accent) 32%, transparent));
+    transform: translate(-50%, -50%) rotate(var(--hb-presence-person-rotation, 0deg))
+      scale(var(--hb-presence-person-scale, 1));
+  }
+  50% {
+    filter: drop-shadow(0 0 11px color-mix(in srgb, var(--hb-presence-accent) 58%, transparent));
+    transform: translate(-50%, -52.4%) rotate(var(--hb-presence-person-rotation, 0deg))
+      scale(var(--hb-presence-person-scale, 1));
+  }
+}
+@keyframes hb-presence-limb-forward {
+  0%,
+  to {
+    transform: rotate(-23deg);
+  }
+  50% {
+    transform: rotate(25deg);
+  }
+}
+@keyframes hb-presence-limb-back {
+  0%,
+  to {
+    transform: rotate(25deg);
+  }
+  50% {
+    transform: rotate(-23deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-presence-sensor *,
+  .hb-presence-details-visual * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

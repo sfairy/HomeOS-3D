@@ -19,10 +19,10 @@ import { createMuralModel } from '../materials/mural'
 import { buildSolarPanel } from './solar-panel'
 import { createSpeakerModel } from './models'
 import { isCourtyardDrawing } from '../loaders/normalization'
-import { mergeGeometries } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
-import type { ItemModelScope, StudioItemModelDeps } from './builders'
-import { ITEM_MODEL_FAMILIES } from './builders'
+import { mergeGeometries } from '/static/vendor/three/0.188.0/BufferGeometryUtils.js'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
+import type { ItemModelScope, StudioItemModelDeps } from './builders/index'
+import { ITEM_MODEL_FAMILIES } from './builders/index'
 
 /** 物品模型总装需要的外部句柄（**全部只读**：体量最大的那 25 个残留依赖，实测在切片区间内无一处重新赋值）。函数成员是宿主里的兄弟构件（网格 / 灯具 / 铭牌 / 材质 / 释放 / 合批），值成员是宿主持有的可变状态（项目文档、当前楼层、诊断统计表、主题视图设置）。 */
 

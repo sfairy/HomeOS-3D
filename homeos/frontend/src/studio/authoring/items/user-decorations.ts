@@ -1,7 +1,7 @@
 /** 自定义静态 GLB 装饰的**客户端库**（「自定义」）。三条必须保持的行为。 */
 
 /** 装饰模型库的合约类型与路径真源在 `@/domain/api/studio`（domain 不得反向依赖 studio）。这里再导出，既有 `from './user-decorations'` 的引用无需改动。 */
-import type { DecorationLibraryState, DecorationModel, DecorationUploadLimits } from '@/domain/api/studio'
+import type { DecorationLibraryState, DecorationModel, DecorationUploadLimits } from '@/studio/shared/api/studio'
 import { finiteNumber } from '@/studio/shared/util/number'
 
 export type { DecorationLibraryState, DecorationModel }

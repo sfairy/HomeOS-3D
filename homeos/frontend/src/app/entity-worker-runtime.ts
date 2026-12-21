@@ -3,14 +3,14 @@
  *
  * 领域层（store / auth）不直接 import `@/workers/*`；只有这里知道具体 Worker 实现。
  */
-import { registerEntityWorkerPorts } from '@/domain/entity/worker-ports'
+import { registerEntityWorkerPorts } from '@/modules/entities/model/worker-ports'
 import {
   disposeDerivedWorker,
   invalidateDerivedWorkerBaseline,
   patchDerivedSnapshotViaWorker,
   rebuildDerivedSnapshotViaWorker,
-} from '@/workers/entity-derived-bridge'
-import { disposeIngestWorker, normalizeWsBatchChanges } from '@/workers/entity-ws-ingest-bridge'
+} from '@/modules/entities/workers/entity-derived-bridge'
+import { disposeIngestWorker, normalizeWsBatchChanges } from '@/modules/entities/workers/entity-ws-ingest-bridge'
 
 let registered = false
 

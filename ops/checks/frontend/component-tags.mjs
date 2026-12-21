@@ -3,8 +3,8 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { parse } from '@vue/compiler-sfc'
 
-import { walkFiles } from '../../lib/fs.mjs'
-import { REPO_ROOT } from '../../lib/repo.mjs'
+import { walkFiles } from '../../shared/fs.mjs'
+import { REPO_ROOT } from '../../shared/repo.mjs'
 
 const ROOTS = ['homeos/frontend/src', 'homeos-store/frontend/src']
 

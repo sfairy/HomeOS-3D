@@ -1,4 +1,4 @@
-import { ShapeUtils, Vector2 } from '/static/vendor/three/0.187.0/three.module.min.js'
+import { ShapeUtils, Vector2 } from '/static/vendor/three/0.188.0/three.module.min.js'
 import {
   modelBounds,
   polygonArea,

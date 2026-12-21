@@ -1,6 +1,5 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
-
   "files": {
     "includes": [
       "homeos/frontend/src/**",
@@ -14,20 +13,16 @@
       "homeos/scripts/**",
       "packages/shared/src/**",
       "packages/shared/scripts/**",
-      "packages/shared/scene/**",
+      "packages/shared/assets/scene/**",
       "ops/**",
       "*.ts",
       "*.js",
       "*.mjs",
-
       "!**/node_modules/**",
       "!**/dist/**",
       "!**/.vite/**",
       "!homeos/frontend/public/**",
       "!homeos-store/frontend/public/**",
-      "!homeos/frontend/src/styles/static/**",
-      "!homeos/frontend/src/styles/fixed/**",
-      "!homeos/frontend/src/styles/runtime/**",
       "!homeos/frontend/src/studio/runtime/core/stage.css",
       "!homeos/frontend/src/studio/runtime/core/runtime.css",
       "!homeos/data/**",
@@ -35,10 +30,9 @@
       "!ops/cleanup-reports/**",
       "!**/*.md",
       "!**/*.json",
-      "!homeos/frontend/src/styles/bundled/features/settings/shared/config-fields/config-fields.css"
+      "!homeos/frontend/src/modules/settings/styles/config-fields.css"
     ]
   },
-
   "formatter": {
     "enabled": true,
     "indentStyle": "space",
@@ -46,7 +40,6 @@
     "lineWidth": 120,
     "lineEnding": "lf"
   },
-
   "assist": {
     "enabled": true,
     "actions": {
@@ -55,7 +48,6 @@
       }
     }
   },
-
   "javascript": {
     "formatter": {
       "quoteStyle": "single",
@@ -65,7 +57,6 @@
       "bracketSpacing": true
     }
   },
-
   "css": {
     "parser": {
       "tailwindDirectives": true
@@ -76,7 +67,6 @@
       "indentWidth": 2
     }
   },
-
   "linter": {
     "enabled": true,
     "includes": ["**", "!**/*.json", "!**/vite.config.ts", "!**/vite-studio.ts", "!**/vite.runtime.config.ts"],
@@ -117,12 +107,11 @@
       }
     }
   },
-
   "overrides": [
     {
       "includes": [
-        "homeos/frontend/src/studio/authoring/app-boot.ts",
-        "homeos/frontend/src/studio/dashboard-editor/boot/lifecycle.ts",
+        "homeos/frontend/src/studio/authoring/app/app-boot.ts",
+        "homeos/frontend/src/studio/layout-editor/boot/lifecycle.ts",
         "homeos/frontend/src/studio/authoring/items/item-model.ts"
       ],
       "formatter": {
@@ -130,7 +119,7 @@
       }
     },
     {
-      "includes": ["homeos-store/**"],
+      "includes": ["homeos-store/frontend/**"],
       "javascript": {
         "formatter": {
           "quoteStyle": "double",
@@ -166,7 +155,7 @@
       }
     },
     {
-      "includes": ["homeos/frontend/src/kernel/core/logger.ts"],
+      "includes": ["homeos/frontend/src/core/base/logger.ts"],
       "linter": {
         "rules": {
           "suspicious": {
@@ -181,100 +170,6 @@
         "rules": {
           "suspicious": {
             "noConsole": "off"
-          }
-        }
-      }
-    },
-
-    {
-      "includes": ["homeos/frontend/src/kernel/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "useImportType": "warn",
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": [
-                      "@/domain/**",
-                      "@/features/**",
-                      "@/studio/**",
-                      "@/app/**",
-                      "@/views/**",
-                      "@/components/**",
-                      "@/stores/**",
-                      "@/composables/**",
-                      "@/layouts/**",
-                      "@/services/**",
-                      "@/shared/**"
-                    ],
-                    "message": "kernel 是 L0 设施层：只能依赖 kernel 自身，不得 import 任何上层模块"
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["homeos/frontend/src/domain/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "useImportType": "warn",
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": [
-                      "@/features/**",
-                      "@/studio/**",
-                      "@/app/**",
-                      "@/views/**",
-                      "@/layouts/**",
-                      "@/components/**",
-                      "@/composables/**",
-                      "@/stores/**",
-                      "@/services/**"
-                    ],
-                    "message": "domain 是 L1 共享领域层：只能依赖 kernel 与 domain 自身，不得 import features/studio 应用层"
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["homeos/frontend/src/features/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "useImportType": "warn",
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": [
-                      "@/app/**",
-                      "@/studio/**",
-                      "@/views/**",
-                      "@/layouts/**",
-                      "@/components/**",
-                      "@/composables/**",
-                      "@/stores/**"
-                    ],
-                    "message": "features 是 L2 业务模块：不得 import app/ 装配层、studio 3D 子系统或已废弃的旧分层目录"
-                  }
-                ]
-              }
-            }
           }
         }
       }
@@ -355,6 +250,48 @@
           },
           "style": {
             "useImportType": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["homeos/frontend/src/core/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useImportType": "warn",
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/modules/**", "@/studio/**", "@/app/**", "@store/**"],
+                    "message": "core 是共享基础设施层：只能依赖 core/shared，不得 import 业务模块、studio 或 app"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["homeos/frontend/src/modules/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useImportType": "warn",
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/app/**", "@/studio/**"],
+                    "message": "modules 是业务模块层：不得 import app/ 装配层或 studio 3D 子系统"
+                  }
+                ]
+              }
+            }
           }
         }
       }

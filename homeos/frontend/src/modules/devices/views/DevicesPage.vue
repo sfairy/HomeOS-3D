@@ -1,0 +1,327 @@
+<!-- 全部实体列表总览页。注意事项：DeviceRow 行高固定 72px 供 VirtualList 使用；搜索/筛选/分页/批量选择均由useDevicesView 统一管理，避免视图层堆积状态；--page-accent 为 devices sky 主题。 -->
+<template>
+  <div class="list-page devices-view" :style="pageAccentStyle">
+    <PageHero :title="'全部实体'" :hint="'搜索、筛选与批量控制 Home Assistant 实体'" tone="sky">
+      <template #icon>
+        <Layers class="w-5 h-5" />
+      </template>
+      <template #aside>
+        <router-link :to="{ path: '/events' }" class="list-page__link-btn">
+          {{ '事件历史' }}
+        </router-link>
+      </template>
+      <template #stats>
+        <ListPageMetrics :cells="deviceStatCells" />
+      </template>
+      <template #toolbar>
+        <div
+          class="list-page__search-row list-page__search-row--filters devices-view__hero-toolbar"
+        >
+          <div class="list-page__search-wrap">
+            <SearchableSelect
+              v-model="query"
+              variant="list-page"
+              :options="searchOptions"
+              :placeholder="'搜索设备名称或 entity_id…'"
+              :empty-text="'无匹配项'"
+              :clear-aria="'清除'"
+              :toggle-aria="'展开选项'"
+              @open="onSearchOpen"
+              @select="onSearchSelect"
+            />
+          </div>
+          <div
+            class="list-page__filter-chips devices-view__mode-chips"
+            role="group"
+            :aria-label="'视图模式'"
+          >
+            <button
+              type="button"
+              :class="[
+                'list-page__chip list-page__chip--btn',
+                pageTab === 'list' && 'list-page__chip--accent',
+              ]"
+              :aria-pressed="pageTab === 'list'"
+              @click="pageTab = 'list'"
+            >
+              <Layers class="w-3.5 h-3.5" />
+              {{ '设备列表' }}
+            </button>
+            <button
+              type="button"
+              :class="[
+                'list-page__chip list-page__chip--btn',
+                pageTab === 'analytics' && 'list-page__chip--accent',
+              ]"
+              :aria-pressed="pageTab === 'analytics'"
+              @click="pageTab = 'analytics'"
+            >
+              <BarChart3 class="w-3.5 h-3.5" />
+              {{ '数据分析' }}
+            </button>
+          </div>
+        </div>
+      </template>
+    </PageHero>
+
+    <section v-show="pageTab === 'analytics'" class="list-page__panel device-analytics-panel">
+      <AnalyticsDashboard
+        :visible="pageTab === 'analytics'"
+        @filter-domain="applyDomainFromAnalytics"
+        @filter-entity="applyEntityFromAnalytics"
+      />
+    </section>
+
+    <div v-show="pageTab === 'list'" class="devices-view__list-mode">
+      <div class="devices-view__layout">
+        <aside class="devices-view__sidebar">
+          <StatsDashboard :visible="pageTab === 'list'" />
+          <FilterPanel v-model="currentFilter" />
+        </aside>
+
+        <main class="devices-view__main">
+          <section class="list-page__panel">
+            <div class="list-page__panel-toolbar devices-view__panel-toolbar">
+              <div class="devices-view__panel-toolbar-row">
+                <button
+                  type="button"
+                  :class="[
+                    'devices-view__select-all',
+                    allFilteredSelected && 'devices-view__select-all--active',
+                  ]"
+                  :aria-pressed="allFilteredSelected"
+                  @click="toggleSelectAll"
+                >
+                  <component
+                    :is="allFilteredSelected ? CheckSquare : Square"
+                    class="w-4 h-4"
+                  />
+                  <span>{{ '全选' }}</span>
+                </button>
+                <div class="devices-view__domain-tabs-shell">
+                  <button
+                    v-show="domainTabsOverflow"
+                    type="button"
+                    class="list-page__tab-arrow"
+                    :disabled="!canScrollDomainLeft"
+                    :aria-label="'向左滚动域筛选'"
+                    @click="scrollDomainTabs(-1)"
+                  >
+                    <ChevronLeft class="w-4 h-4" />
+                  </button>
+                  <div
+                    ref="domainTabsTrackRef"
+                    class="list-page__tabs devices-view__domain-tabs"
+                    role="group"
+                    :aria-label="'设备域筛选'"
+                    @scroll="updateDomainTabsScroll"
+                  >
+                    <button
+                      v-for="d in domainTabs"
+                      :key="d.id"
+                      :ref="(el) => setDomainTabRef(d.id, el)"
+                      type="button"
+                      :aria-pressed="activeDomain === d.id"
+                      :class="['list-page__tab', activeDomain === d.id && 'list-page__tab--on']"
+                      @click="activeDomain = d.id"
+                    >
+                      {{ d.label }}
+                      <span v-if="d.count != null" class="list-page__tab-count">{{ d.count }}</span>
+                    </button>
+                  </div>
+                  <button
+                    v-show="domainTabsOverflow"
+                    type="button"
+                    class="list-page__tab-arrow"
+                    :disabled="!canScrollDomainRight"
+                    :aria-label="'向右滚动域筛选'"
+                    @click="scrollDomainTabs(1)"
+                  >
+                    <ChevronRight class="w-4 h-4" />
+                  </button>
+                </div>
+                <span class="devices-view__list-count">{{ filtered.length }} {{ '项' }}</span>
+              </div>
+              <BatchActions :selected-ids="selectedIds" @clear="clearSelection" />
+            </div>
+
+            <div
+              ref="listViewportRef"
+              class="list-page__panel-body devices-view__list-viewport"
+              v-scroll-region="'设备列表'"
+            >
+              <ApiQueryState
+                :loading="useRestList && restLoading && !filtered.length"
+                :error="useRestList && restError ? restErrorDetail : ''"
+                tone="sky"
+                error-title="设备列表加载失败"
+                @retry="restRefresh"
+              >
+                <VirtualList
+                  :items="filtered"
+                  :item-height="DEVICE_ROW_HEIGHT"
+                  :item-gap="6"
+                  container-class="devices-view__list list-page__list devices-view__list--paged"
+                >
+                  <template #default="{ item }">
+                    <DeviceRow
+                      :key="item.entity_id"
+                      :item="item"
+                      :selected="selectedIdSet.has(item.entity_id)"
+                      @toggle="toggleEntity"
+                      @open="openControl"
+                      @detail="openDetail"
+                      @select="toggleSelectItem"
+                    />
+                  </template>
+                  <template #empty>
+                    <VEmptyState
+                      v-if="!(useRestList && restLoading)"
+                      tone="sky"
+                      :title="'暂无匹配设备'"
+                      :description="query ? '尝试更换关键词或域筛选' : '等待 Home Assistant 同步实体'"
+                    />
+                  </template>
+                </VirtualList>
+              </ApiQueryState>
+            </div>
+
+            <footer
+              v-if="useRestList && restTotalPages > 1"
+              class="list-page__pager devices-view__rest-pager"
+            >
+              <button
+                type="button"
+                class="list-page__btn"
+                :disabled="restPage <= 1 || restLoading"
+                @click="restPrevPage"
+              >
+                {{ '上一批' }}
+              </button>
+              <span class="list-page__muted">{{ '库分页' }} {{ restPage }} / {{ restTotalPages }}</span>
+              <button
+                type="button"
+                class="list-page__btn"
+                :disabled="restPage >= restTotalPages || restLoading"
+                @click="restNextPage"
+              >
+                {{ '下一批' }}
+              </button>
+            </footer>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+// 设备域共享主题样式：与详情页共用同一模块，构建后只保留一份 CSS 副本。
+import '../model/devices-theme-loader'
+import { computed, nextTick, ref, watch, type ComponentPublicInstance } from 'vue'
+import { Layers, CheckSquare, Square, BarChart3, ChevronLeft, ChevronRight } from '@lucide/vue'
+// 域内子件用相对导入：域根 barrel 只服务跨域消费者，域内文件引用自己的 barrel 会被 check-frontend-deps 的 feature-self-barrel 规则判违规。
+import AnalyticsDashboard from '../components/AnalyticsDashboard.vue'
+import BatchActions from '../components/BatchActions.vue'
+import FilterPanel from '../components/FilterPanel.vue'
+import DeviceRow from '../components/DeviceRow.vue'
+import StatsDashboard from '../components/StatsDashboard.vue'
+import SearchableSelect from '@/modules/entities/components/entity-select/SearchableSelect.vue'
+import VirtualList from '@/core/ui/primitives/VirtualList.vue'
+import PageHero from '@/core/ui/list-page/PageHero.vue'
+import ListPageMetrics from '@/core/ui/list-page/ListPageMetrics.vue'
+import ApiQueryState from '@/core/ui/ApiQueryState.vue'
+import VEmptyState from '@/core/ui/primitives/VEmptyState.vue'
+import { useDevicesView } from '../model/view/devices-view'
+import { useHorizontalScrollNav } from '@/core/ui/use-horizontal-scroll-nav'
+
+/** DeviceRow 单行渲染高度（px）：与 list-page__row 内 44px 触控元素 + 上下 padding 14px×2 对齐，VirtualList 虚拟模式按此步长计算视口内渲染行，失配会导致大列表行内容被裁切/重叠 */
+const DEVICE_ROW_HEIGHT = 72
+
+const {
+  pageAccentStyle,
+  query,
+  activeDomain,
+  selectedIds,
+  pageTab,
+  currentFilter,
+  searchOptions,
+  onSearchOpen,
+  onSearchSelect,
+  filtered,
+  restLoading,
+  restError,
+  restErrorDetail,
+  useRestList,
+  restRefresh,
+  restPage,
+  restTotalPages,
+  domainTabs,
+  deviceStatCells,
+  applyDomainFromAnalytics,
+  applyEntityFromAnalytics,
+  toggleSelectItem,
+  toggleSelectAll,
+  clearSelection,
+  openControl,
+  openDetail,
+  toggleEntity,
+} = useDevicesView()
+
+/** 选中态的 O(1) 成员判定：`includes` 在选中 N 行时是 O(N) × 行数。 */
+const selectedIdSet = computed(() => new Set(selectedIds.value))
+const allFilteredSelected = computed(
+  () => filtered.value.length > 0 && filtered.value.every((item) => selectedIdSet.value.has(item.entity_id)),
+)
+// 列表滚动容器：库分页切换后回到列表顶部，避免停留在空位。
+const listViewportRef = ref<HTMLElement | null>(null)
+function scrollListToTop() {
+  listViewportRef.value?.scrollIntoView({ block: 'start' })
+}
+
+// 库分页翻页：直接驱动后端分页，切换后回到列表顶部。
+function restPrevPage() {
+  if (restPage.value <= 1 || restLoading.value) return
+  restPage.value -= 1
+  nextTick(() => scrollListToTop())
+}
+function restNextPage() {
+  if (restPage.value >= restTotalPages.value || restLoading.value) return
+  restPage.value += 1
+  nextTick(() => scrollListToTop())
+}
+
+const domainTabsTrackRef = ref<HTMLElement | null>(null)
+const domainTabEls = ref<Record<string, HTMLElement>>({})
+const domainTabsKey = computed(() => domainTabs.value.map((d) => `${d.id}:${d.count ?? ''}`).join('|'))
+
+const {
+  hasOverflow: domainTabsOverflow,
+  canScrollLeft: canScrollDomainLeft,
+  canScrollRight: canScrollDomainRight,
+  updateScrollState: updateDomainTabsScroll,
+  scrollNav: scrollDomainTabs,
+  scrollChildIntoView: scrollDomainTabIntoView,
+} = useHorizontalScrollNav(domainTabsTrackRef, domainTabsKey)
+
+function resolveEl(el: Element | ComponentPublicInstance | null): HTMLElement | null {
+  if (!el) return null
+  if (el instanceof HTMLElement) return el
+  const node = (el as ComponentPublicInstance).$el
+  return node instanceof HTMLElement ? node : null
+}
+
+function setDomainTabRef(id: string, el: Element | ComponentPublicInstance | null) {
+  const node = resolveEl(el)
+  if (node) domainTabEls.value[id] = node
+  else delete domainTabEls.value[id]
+}
+
+watch(activeDomain, (id) => {
+  nextTick(() => scrollDomainTabIntoView(domainTabEls.value[id]))
+})
+</script>
+
+<style>
+@import '@/modules/devices/styles/view-devices-view.css';
+</style>

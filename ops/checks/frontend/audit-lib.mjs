@@ -6,8 +6,8 @@ import { createRequire } from 'node:module'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { walkFiles } from '../../lib/fs.mjs'
-import { REPO_ROOT } from '../../lib/repo.mjs'
+import { walkFiles } from '../../shared/fs.mjs'
+import { REPO_ROOT } from '../../shared/repo.mjs'
 
 const require = createRequire(import.meta.url)
 const compilerSfc = require('@vue/compiler-sfc')
@@ -23,19 +23,25 @@ export const AUDIT_ROOTS = [
 ]
 
 /** `public/static` 下的固定路径样式（不进打包器，最容易被门禁漏掉）。 */
-export const STATIC_ROOTS = ['homeos/frontend/public/static', 'homeos-store/frontend/public/static']
+export const STATIC_ROOTS = ['homeos/frontend/public/static/scripts', 'homeos-store/frontend/public/static']
 
 /**
- * 会与固定路径产物重复的样式源码子目录：
- * - `static/**` 由 `build-static-css.mjs` 拼回 `public/static/**` 与 `src/studio/runtime/core/{runtime,stage}.css`；
- * - `fixed/**` 由同一脚本原样复制到 `public/static/**`。
- * 审计统一扫产物，避免把同一批规则在源码与产物之间重复计数；
- * `bundled/**`（Vite 打包）与 `runtime/*.css`（运行时内联）是独立源文件，仍参与审计。
+ * 会与固定路径产物重复的样式源码子目录：这些目录由 `build-static-css.mjs`
+ * 拼接回 `public/static/**` 与 `src/studio/runtime/core/{runtime,stage}.css`，
+ * 审计统一扫产物，避免把同一批规则在源码与产物之间重复计数。
  */
-export const STYLE_SOURCE_ROOTS = ['homeos/frontend/src/styles/static', 'homeos/frontend/src/styles/fixed']
+export const STYLE_SOURCE_ROOTS = [
+  'homeos/frontend/src/studio/layout-editor/styles',
+  'homeos/frontend/src/studio/renderer/styles',
+  'homeos/frontend/src/studio/authoring/styles',
+  'homeos/frontend/src/studio/runtime/core/styles',
+  'homeos/frontend/src/studio/interaction3d/styles',
+]
 
-/** 由 `manifest.copies` 原样复制到 runtime 目录的源码：产物本身就是审计对象，跳过源码避免文件与副本重复计数。 */
-export const STYLE_COPY_SOURCE_FILES = new Set(['homeos/frontend/src/styles/runtime/presence-editor.css'])
+/** 由 `static-css.manifest.json` 的 `copies` 原样复制到 runtime 目录的源码：产物本身就是审计对象，跳过源码避免文件与副本重复计数。 */
+export const STYLE_COPY_SOURCE_FILES = new Set([
+  'homeos/frontend/src/studio/runtime/presence/styles/presence-editor.css',
+])
 
 export function isStaticStyleSource(rel) {
   return STYLE_COPY_SOURCE_FILES.has(rel) || STYLE_SOURCE_ROOTS.some((sourceRoot) => rel.startsWith(`${sourceRoot}/`))
@@ -54,7 +60,7 @@ export function isVisualExempt(file) {
 }
 
 /**
- * 递归遍历目录，收集指定扩展名的文件（委托 `ops/lib/fs.mjs` 的共用遍历）。
+ * 递归遍历目录，收集指定扩展名的文件（委托 `ops/shared/fs.mjs` 的共用遍历）。
  * @param {string} dir 绝对目录
  * @param {string[]} exts 扩展名（含点）
  * @param {string[]} [out] 追加目标（保留旧签名，现有调用方都不传）

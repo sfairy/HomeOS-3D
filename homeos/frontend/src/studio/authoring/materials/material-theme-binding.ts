@@ -1,7 +1,7 @@
 /** 材质主题与编辑器 / 项目文档的接线（工作台预览会话、写回、入口与全局刷新）。 */
 
-import type { StudioAppRuntime } from '../app-runtime/contract'
-import * as threeNamespace from '/static/vendor/three/0.187.0/three.module.min.js'
+import type { StudioAppRuntime } from '../app/runtime/contract'
+import * as threeNamespace from '/static/vendor/three/0.188.0/three.module.min.js'
 import { beginViewportTransition } from '@/studio/shared/viewport-transition'
 import { normalizeNaturalPhase, normalizeSceneStyle, sceneStyleLabel } from '@/studio/shared/scene-styles'
 import { materialThemeController } from './material-theme'
@@ -31,7 +31,7 @@ import {
   persistSceneStylePreference,
   syncExportSceneStyleLabel,
   syncPreviewStyleSelect,
-} from '../editor-ui/preview-style-state'
+} from '../editor/preview-style-state'
 import { pickMaterialThemeSurface } from './material-theme-slots'
 import {
   openMaterialThemeStudio,

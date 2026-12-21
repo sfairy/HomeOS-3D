@@ -1,4 +1,4 @@
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 
 /** 判断射线命中的对象是否真的可见（材质不可见或全透明时跳过，防止“点到看不见的墙”）。 */
 export function isViewGestureRaycastHit({ object, face }: { object: any; face?: any }): boolean {

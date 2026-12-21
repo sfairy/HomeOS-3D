@@ -1,8 +1,8 @@
-import { bathHeaterState } from '../bath-heater/bath-heater'
+import { bathHeaterState } from '../devices/bath-heater/bath-heater'
 import { createEnvironmentHalos } from './environment-halos'
-import { GENERIC_DEVICE_KINDS, genericDeviceProfile } from '../device/device'
+import { GENERIC_DEVICE_KINDS, genericDeviceProfile } from '../devices/device/device'
 import { MEDIA_DEVICE_KINDS, isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
-import { SPEAKER_MODEL_TYPES } from '../speaker/speaker'
+import { SPEAKER_MODEL_TYPES } from '../devices/speaker/speaker'
 import { courtyardGateModelId, isCourtyardGate } from '@/studio/shared/courtyard-gates'
 export function pageDimming(config: any, activeModule: any, isFocusMode = false) {
   const moduleKey =

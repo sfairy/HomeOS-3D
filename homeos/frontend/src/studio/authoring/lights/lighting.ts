@@ -1,8 +1,8 @@
-import { type StudioAppRuntime } from '../app-runtime/contract'
+import { type StudioAppRuntime } from '../app/runtime/contract'
 import { applySunShadowTuning } from '../scene/sun-shadow-tuning'
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 import { clamp, selectShadowCastingLightIds } from '../plan/geometry'
-import { syncControlValue } from '../editor-ui/controls'
+import { syncControlValue } from '../editor/controls'
 import {
   DEFAULT_BASE_LIGHTING,
   finite,
@@ -18,10 +18,10 @@ import {
   planLabelThemeColors,
 } from '../scene/payload/scene-payload'
 import { buildLightDeltaPixels } from '../export/encoding'
-import { type StudioAppContext } from '../app-context'
+import { type StudioAppContext } from '../app/app-context'
 import { precompileShaderPrograms } from '../scene/shader-precompile'
-import { lightSignatureOf } from '../editor-ui/lighting'
-import { applyTextureQuality } from '../render-kit/texture-quality'
+import { lightSignatureOf } from '../editor/lighting'
+import { applyTextureQuality } from '../render/texture-quality'
 import { paintPlanLabel, planLabelTextureSize } from '../plan/plan-label-painter'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { isPlacedItemHidden } from '../items/placement/placed-item-state'

@@ -34,10 +34,10 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useLandscapePrompt } from '@/kernel/ui/use-landscape-prompt'
-import { useBackgroundInert } from '@/kernel/ui/use-background-inert'
-import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
-import { useBodyScrollLock } from '@/kernel/ui/use-body-scroll-lock'
+import { useLandscapePrompt } from '@/core/ui/use-landscape-prompt'
+import { useBackgroundInert } from '@/core/ui/use-background-inert'
+import { useFocusTrap } from '@/core/ui/use-focus-trap'
+import { useBodyScrollLock } from '@/core/ui/use-body-scroll-lock'
 
 const { visible, locking, hint, requestLandscape, dismiss } = useLandscapePrompt()
 

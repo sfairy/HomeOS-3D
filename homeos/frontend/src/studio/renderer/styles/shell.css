@@ -1,0 +1,343 @@
+/*
+ * important-rationale: 渲染层属性（尺寸、层级、pointer-events、动画开关）
+ * 必须压过运行时**内联写进 style 属性**的值 —— 面板尺寸由 JS 按配置计算后写在元素上，
+ * 而 `prefers-reduced-motion` / 低功耗档需要在同一条元素上强制关掉动画与过渡，
+ * 这两类要求只能靠 !important 表达。新增前请确认目标确实是内联样式或运行时写入。
+ * color-debt: 剩余裸色为设备视觉材质（摄像头/扫地机/电动床/灯光/开关渐变）、图表状态色与白色透明度玻璃刻度，属数据/视觉材质色而非 UI 令牌；UI 外壳、卡片、弹窗与控件已统一到 --wk-*。
+ */
+@import "./percentage-bar.css";
+@import "./scene-popup.css";
+@import "../range-control.css";
+@import "../dashboard-fonts.css";
+@import "../ui-icons.css";
+.hb-renderer-viewport {
+  position: relative;
+  flex: none;
+  overflow: visible;
+}
+.hb-runtime-no-select,
+.hb-runtime-no-select * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.hb-renderer-runtime-dialog-layer {
+  position: absolute;
+  z-index: 2147483647;
+  inset: 0;
+  display: grid;
+  overflow: hidden;
+  padding: 16px;
+  background: transparent;
+  place-items: center;
+}
+/* 固定模糊遮罩层：仅动画透明度，避免逐帧重算全屏 backdrop-filter。 */
+.hb-renderer-runtime-dialog-layer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--wk-scrim, rgba(4, 6, 9, 0.82));
+  backdrop-filter: blur(5px);
+  opacity: 0;
+  pointer-events: none;
+  animation: hb-runtime-dialog-layer-scrim-in 0.22s ease-out 1 both;
+}
+.hb-runtime-scaled-dialog > .hb-entity-details-card,
+.hb-runtime-scaled-dialog > .hb-custom-popup-card {
+  height: auto;
+  max-height: none !important;
+}
+.hb-renderer-runtime-dialog-layer dialog,
+.hb-renderer-runtime-dialog-layer dialog:focus,
+.hb-renderer-runtime-dialog-layer dialog:focus-visible,
+.hb-camera-preview-dialog:focus,
+.hb-camera-preview-dialog:focus-visible {
+  outline: none;
+}
+.hb-renderer-runtime-dialog-layer dialog {
+  transform-origin: center;
+  animation: hb-runtime-dialog-in 0.28s cubic-bezier(0.22, 0.61, 0.36, 1) 1 both;
+}
+.hb-runtime-scaled-dialog > .hb-vacuum-details-card {
+  min-height: var(--hb-runtime-dialog-design-height, 0px);
+  box-sizing: border-box;
+}
+@keyframes hb-runtime-dialog-layer-scrim-in {
+  0% {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes hb-runtime-dialog-in {
+  0% {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+.hb-renderer-runtime-dialog-layer.hb-runtime-stable-motion {
+  opacity: 1;
+  animation: none;
+}
+.hb-renderer-runtime-dialog-layer.hb-runtime-stable-motion::before {
+  background: var(--wk-scrim, rgba(4, 6, 9, 0.82));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  opacity: 1;
+  animation: none;
+}
+.hb-renderer-runtime-dialog-layer.hb-runtime-stable-motion dialog {
+  opacity: 1;
+  filter: none;
+  scale: 1;
+  translate: 0 0;
+  will-change: auto;
+  animation: none;
+}
+.hb-renderer-runtime-dialog-layer.hb-runtime-stable-motion dialog > :first-child {
+  opacity: 0;
+  transform-origin: center;
+}
+.hb-renderer-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  transform-origin: top left;
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-field, #10171e);
+  font-family:
+    Helvetica Neue,
+    PingFang SC,
+    Microsoft YaHei,
+    sans-serif;
+}
+.hb-component {
+  position: absolute;
+}
+/* 页面背景（`renderer.css`）：外层铺满组件宿主，子节点只做装饰、不吃指针。 */
+.hb-page-background {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+}
+.hb-page-background > img,
+.hb-page-background > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.hb-page-background > canvas[hidden] {
+  display: none;
+}
+.hb-component-group:not(.editable) {
+  pointer-events: none;
+}
+.hb-component-group:not(.editable) .hb-component {
+  pointer-events: auto;
+}
+.hb-group-container {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hb-renderer-canvas.hb-editing-group > .hb-component:not(.hb-active-edit-group) {
+  pointer-events: none;
+}
+.hb-renderer-canvas.hb-editing-group > .hb-component.hb-active-edit-group {
+  z-index: 2147483644 !important;
+  pointer-events: auto;
+}
+.hb-component-selection-overlay {
+  position: absolute;
+  z-index: 2147483645;
+  cursor: move;
+  touch-action: none;
+  transform-origin: center;
+}
+.hb-component-selection-overlay.hb-floorplan-auto-diagram-view-overlay,
+.hb-component-selection-overlay.hb-floorplan-auto-diagram-view-overlay * {
+  pointer-events: none !important;
+}
+.hb-component-selection-overlay > .hb-selection-bounds {
+  z-index: 1;
+}
+.hb-component-selection-overlay.hb-light-statistics-selection-overlay {
+  pointer-events: none;
+}
+.hb-component-selection-overlay.hb-light-statistics-selection-overlay > .hb-selection-bounds {
+  cursor: move;
+  pointer-events: auto;
+  touch-action: none;
+}
+.hb-component > * {
+  width: 100%;
+  height: 100%;
+}
+.hb-component.interactive {
+  cursor: pointer;
+  transition: filter 0.12s ease;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.hb-component.interactive * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.hb-component.interactive:active {
+  filter: brightness(1.14);
+}
+.hb-component.hb-runtime-fitted-hit-area {
+  pointer-events: none;
+}
+.hb-component > .hb-runtime-action-hitbox {
+  position: absolute;
+  z-index: 2;
+  display: block;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.hb-component > .hb-runtime-action-hitbox[hidden] {
+  display: none;
+}
+.hb-component-icon-button-effect.interactive:before {
+  position: absolute;
+  inset: -40%;
+  border-radius: 50%;
+  content: "";
+}
+.hb-component.editable {
+  cursor: default;
+  touch-action: none;
+}
+.hb-component.editable.selected:not(.layout-fill) {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24'%3E%3Cpath d='M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4' fill='none' stroke='%23101519' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    14 14,
+    move;
+}
+.hb-component.editable.layout-fill {
+  cursor: default;
+}
+.hb-component.editable.selected.hb-light-statistics-selection-host,
+.hb-component-presence-sensor:not(.editable),
+.hb-component-group:not(.editable) > .hb-component-presence-sensor:not(.editable) {
+  pointer-events: none;
+}
+.hb-component.selected {
+  z-index: var(--hb-component-z, 1);
+}
+.hb-component.moving {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24'%3E%3Cpath d='M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4' fill='none' stroke='%23101519' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    14 14,
+    move;
+}
+.hb-selection-bounds {
+  position: absolute;
+  z-index: 2147483646;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.hb-corner-marker {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  border-style: solid;
+  border-width: 0;
+  pointer-events: none;
+}
+.hb-selection-bounds > .hb-transform-handle {
+  position: absolute;
+  z-index: 1;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: auto;
+  touch-action: none;
+}
+.hb-selection-bounds > .hb-transform-handle:before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  border-radius: 50%;
+  background: var(--wk-scrim, rgba(4, 6, 9, 0.82));
+  box-shadow: 0 1px 4px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+  transform: translate(-50%, -50%);
+  content: "";
+}
+.hb-selection-bounds > .hb-transform-handle:hover:before {
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  background: var(--wk-surface-3, #1b2631);
+}
+.hb-selection-bounds > .hb-resize-handle {
+  right: -3px;
+  bottom: -3px;
+  transform: scale(var(--hb-ui-scale, 1));
+  transform-origin: right bottom;
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24'%3E%3Cpath d='M5 9V5h4M15 19h4v-4M6 6l12 12' fill='none' stroke='%23101519' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M5 9V5h4M15 19h4v-4M6 6l12 12' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    14 14,
+    nwse-resize;
+}
+.hb-selection-bounds > .hb-resize-handle:after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  background:
+    center / contain no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 9V5h4M15 19h4v-4M6 6l12 12' fill='none' stroke='%23dce2e6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  transform: translate(-50%, -50%);
+  content: "";
+}
+.hb-selection-bounds > .hb-rotate-handle {
+  top: -3px;
+  right: -3px;
+  transform: scale(var(--hb-ui-scale, 1));
+  transform-origin: right top;
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24'%3E%3Cpath d='M18.5 8V4.5H15M18.2 4.8l-2.8 2.8A7 7 0 1 0 19 13' fill='none' stroke='%23101519' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M18.5 8V4.5H15M18.2 4.8l-2.8 2.8A7 7 0 1 0 19 13' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    14 14,
+    crosshair;
+}
+.hb-selection-bounds > .hb-rotate-handle:after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  background:
+    center / contain no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M18.5 8V4.5H15M18.2 4.8l-2.8 2.8A7 7 0 1 0 19 13' fill='none' stroke='%23dce2e6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  transform: translate(-50%, -50%);
+  content: "";
+}

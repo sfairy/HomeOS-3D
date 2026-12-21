@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** 平面图栏（`main.studio-shell` 中栏，静态壳）。改动约束：元素 id 属于对外契约，重命名/删除必须同步 `@/studio/dashboard-editor/**` 里的取值方。 */
-import { useStudioFloorplanStore } from '@/studio/state/floorplan.store'
+import { useStudioFloorplanStore } from '@/studio/state/floorplan.store.ts'
 
 const floorplanStore = useStudioFloorplanStore()
 </script>

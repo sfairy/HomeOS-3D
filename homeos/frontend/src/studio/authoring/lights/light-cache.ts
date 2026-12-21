@@ -1,11 +1,11 @@
-import type { StudioAppRuntime } from '../app-runtime/contract'
+import type { StudioAppRuntime } from '../app/runtime/contract'
 import { sceneModelOrigin } from '../plan/courtyard-geometry'
 import { cacheObjectTransforms } from '@/studio/bridge/scene/matrix-cache'
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 import { clamp } from '../plan/geometry'
 import { finite } from '../loaders/normalization'
-import { composeItemKey } from '../editor-ui/naming'
-import { applyItemOrientation } from '../scene-geometry'
+import { composeItemKey } from '../editor/naming'
+import { applyItemOrientation } from '../scene/scene-geometry'
 import { applyLightOnState } from './strip-light'
 
 export function restoreLightVisibility(runtime: StudioAppRuntime) {

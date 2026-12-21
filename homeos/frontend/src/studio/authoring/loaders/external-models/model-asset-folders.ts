@@ -1,8 +1,8 @@
-/** 模型 GLB 的**磁盘分区**：模型库类目 → `public/static/3d-studio/models/` 下的子目录。新增模型先登记在这里，否则文件名与登记表对不上（无自动门禁，靠 `organize-models.mjs` 校验）。 */
-import { MODEL_FILE_STEMS } from './model-file-names.generated'
+/** 模型 GLB 的**磁盘分区**：模型库类目 → `public/static/models/library/` 下的子目录。新增模型先登记在这里，否则文件名与登记表对不上（无自动门禁，靠 `organize-models.mjs` 校验）。 */
+import { MODEL_FILE_STEMS } from './model-file-names.generated.ts'
 
 /** 模型静态资源根路径（后端 `StaticFiles` 挂在 `/static`）。 */
-const MODELS_ROOT = '/static/3d-studio/models'
+const MODELS_ROOT = '/static/models/library'
 
 /** 分区目录 → 该目录下的模型 id 列表。id 是注册表与存档里的英文键，与 GLB 文件名主干不必相同（文件名主干是中文，由 `model-file-names.generated.ts` 决定）；registry key 与 id 的历史错位（`smallcar` 用 `car`、`airoutlet` 用 `air-outlet`）继续保留，目录归属按**id** 算，不按注册表 key 猜。 */
 export const MODEL_ASSETS_BY_FOLDER = Object.freeze({

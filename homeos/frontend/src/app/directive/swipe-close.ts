@@ -6,7 +6,7 @@
  * 用法：<div class="popup-shell" v-swipe-close="() => $emit('close')">
  */
 import type { ObjectDirective } from 'vue'
-import { activeCanvasWidth } from '@/kernel/ui/use-scaling'
+import { activeCanvasWidth } from '@/core/ui/use-scaling'
 
 /** 水平滑动触发关闭的最小绝对像素阈值 */
 const DEFAULT_THRESHOLD_PX = 80

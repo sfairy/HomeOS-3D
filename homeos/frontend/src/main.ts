@@ -18,20 +18,20 @@ import App from './App.vue'
 import router from './app/router/index'
 // 设计令牌唯一真源：必须在所有既有样式表之前加载（canonical 定义在 packages/shared）
 import '../../../packages/shared/src/styles/design-tokens.css'
-import '@/styles/bundled/app/main.css'
-import '@/styles/bundled/kernel/ui/app-premium-tokens.css'
-import '@/styles/bundled/kernel/ui/hos-icon-btn.css'
-import '@/styles/bundled/app/hos-design-system.css'
-import '@/styles/bundled/kernel/ui/hos-panel.css'
-import '@/styles/bundled/app/typography.css'
-import '@/styles/bundled/app/scaled-viewport.css'
-import '@/styles/bundled/app/modal-theme.css'
-import '@/styles/bundled/app/widget-glass.css'
-import '@/styles/bundled/app/widget-hub-theme.css'
-import '@/styles/bundled/app/motion.css'
-import '@/styles/bundled/kernel/ui/list-page/eager.css'
-import '@/styles/bundled/app/degrade-banner.css'
-import '@/styles/bundled/app/multi-color.css'
+import '@/app/styles/main.css'
+import '@/core/styles/ui-app-premium-tokens.css'
+import '@/core/styles/ui-hos-icon-btn.css'
+import '@/app/styles/hos-design-system.css'
+import '@/core/styles/ui-hos-panel.css'
+import '@/app/styles/typography.css'
+import '@/app/styles/scaled-viewport.css'
+import '@/app/styles/modal-theme.css'
+import '@/app/styles/widget-glass.css'
+import '@/app/styles/widget-hub-theme.css'
+import '@/app/styles/motion.css'
+import '@/core/styles/ui-list-page-eager.css'
+import '@/app/styles/degrade-banner.css'
+import '@/app/styles/multi-color.css'
 // 主题覆盖层：必须排在所有既有样式之后 —— 它与 design-tokens 同为 :root 特异度，靠加载顺序生效
 import '../../../packages/shared/src/styles/theme-overrides.css'
 // 触控 / 可访问性基线：最后加载，覆盖旧样式里的 outline:none 与触控几何
@@ -40,34 +40,34 @@ import {
   loadFrontendConfig,
   primeFrontendConfigFromCache,
   setupFrontendConfigVisibilitySync,
-} from '@/kernel/config/frontend-config.store'
-import { primeGlassEffectDocument, setupGlassEffectSync } from '@/kernel/ui/glass-effect'
-import { applyHomeOsTheme } from '@/kernel/ui/theme'
-import { setupSmartPerformanceMode } from '@/kernel/perf/smart-performance'
+} from '@/core/config/frontend-config.store.ts'
+import { primeGlassEffectDocument, setupGlassEffectSync } from '@/core/ui/glass-effect'
+import { applyHomeOsTheme } from '@/core/ui/theme'
+import { setupSmartPerformanceMode } from '@/core/perf/smart-performance'
 import {
   registerAuthChangeHandler,
   registerUnauthorizedHandler,
   registerNavigateToLoginHandler,
   registerSessionRefreshHandler,
   registerUiNotifyHandler,
-} from '@/kernel/bridge/store-bridge'
-import { useAuthStore } from './domain/auth/store'
-import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { useEntitiesStore } from './domain/entity/store/entities.store'
-import { useEarthquakeStore } from './domain/earthquake/earthquake.store'
-import { useHaConnectionStore } from './domain/ha/connection.store'
-import { startFpsAdaptiveMonitor } from '@/kernel/perf/adaptive-perf'
-import { resolveEffectivePerformanceMode } from '@/kernel/perf/runtime-perf-mode'
-import { useChromeStore } from './kernel/ui/chrome-store'
-import VSkeleton from './kernel/ui/primitives/VSkeleton.vue'
-import VEmptyState from './kernel/ui/primitives/VEmptyState.vue'
-import VPanelSkeleton from './kernel/ui/primitives/VPanelSkeleton.vue'
+} from '@/core/bridge/store-bridge'
+import { useAuthStore } from './modules/auth/model/store'
+import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useEntitiesStore } from './modules/entities/model/store/entities.store.ts'
+import { useEarthquakeStore } from './modules/earthquake/model/earthquake.store.ts'
+import { useHaConnectionStore } from './modules/home-assistant/model/ha/connection.store.ts'
+import { startFpsAdaptiveMonitor } from '@/core/perf/adaptive-perf'
+import { resolveEffectivePerformanceMode } from '@/core/perf/runtime-perf-mode'
+import { useChromeStore } from './core/ui/chrome-store'
+import VSkeleton from './core/ui/primitives/VSkeleton.vue'
+import VEmptyState from './core/ui/primitives/VEmptyState.vue'
+import VPanelSkeleton from './core/ui/primitives/VPanelSkeleton.vue'
 import { swipeClose } from './app/directive/swipe-close'
 import { scrollRegion } from './app/directive/scroll-region'
-import { studioStartupReady } from '@/kernel/ui/studio-startup'
-import { ensureStudioLoadingStyle } from '@/kernel/ui/studio-loading-style'
-import { forgetLicenseAvailability } from '@/domain/license/license'
-import { adoptPreloadedStylesheets, pruneAuthFontPreloadForPath } from '@/kernel/ui/page-preload'
+import { studioStartupReady } from '@/core/ui/studio-startup'
+import { ensureStudioLoadingStyle } from '@/core/ui/studio-loading-style'
+import { forgetLicenseAvailability } from '@/modules/license/model/license'
+import { adoptPreloadedStylesheets, pruneAuthFontPreloadForPath } from '@/core/ui/page-preload'
 import { registerEntityWorkerRuntime } from './app/entity-worker-runtime'
 
 // CSRF 兜底注入已收敛到单 HTTP 栈：`services/api/client` 在模块求值时调用`services/api/csrf.ts#installFetchCsrf()`，覆盖 studio 遗留的裸 fetch 写请求。
@@ -120,7 +120,7 @@ const DISPLAY_FAMILY_ROUTES = new Set(['dashboard', 'display', 'homeos'])
 /** 渲染 3D 编辑器 / 绘制台的路由名：这些页面按 1020px 基准缩放并加 editor-viewport-fit。 */
 const EDITOR_FAMILY_ROUTES = new Set(['studio', 'studio-editor', 'stage'])
 
-// 首个路由成功渲染后置就绪标记：外壳的启动覆盖层（/static/boot-guard.js）据此收起，从而把「后端冷启动窗口里 router.beforeEach 阻塞约 2 分钟」的纯空白页变成可见的等待态。只在导航成功（无 failure）时置位 —— 被守卫中止的导航不算「已渲染」。
+// 首个路由成功渲染后置就绪标记：外壳的启动覆盖层（/static/scripts/boot-guard.js）据此收起，从而把「后端冷启动窗口里 router.beforeEach 阻塞约 2 分钟」的纯空白页变成可见的等待态。只在导航成功（无 failure）时置位 —— 被守卫中止的导航不算「已渲染」。
 router.afterEach((to, _from, failure) => {
   if (failure) return
   document.documentElement.setAttribute('data-homeos-ready', '1')
@@ -164,7 +164,7 @@ router.afterEach((to, _from, failure) => {
     document.documentElement.style.removeProperty('--editor-viewport-scale')
     document.documentElement.style.removeProperty('--editor-layout-height')
   }
-  // 3D 编辑器首屏遮罩（/static/3d-studio/studio-loading.js）只服务创作页：导航到别的路由（含「未登录被守卫送回 /login」）必须立刻收起，否则它会整屏盖住目标页，直到 60s 超时才露出一句「准备时间较长」。`#studio-loading` 的标记仍留在 index.html 的 body 里（必须在挂载前就存在）。
+  // 3D 编辑器首屏遮罩（/static/scripts/studio-loading.js）只服务创作页：导航到别的路由（含「未登录被守卫送回 /login」）必须立刻收起，否则它会整屏盖住目标页，直到 60s 超时才露出一句「准备时间较长」。`#studio-loading` 的标记仍留在 index.html 的 body 里（必须在挂载前就存在）。
   if (to.name === 'studio') ensureStudioLoadingStyle()
   else studioStartupReady()
 })
@@ -197,10 +197,12 @@ registerNavigateToLoginHandler(() => {
 registerAuthChangeHandler(() => {
   useEntitiesStore().reconnectForAuthChange()
   // 3D 面板的设备类型来自后端画像（人工确认优先）：登录后重新投影，登出时清空。投影失败静默退回空调兜底，不阻断任何主流程。
-  void import('@/features/device/profile-kinds').then(({ hydrateDeviceProfileKinds, forgetDeviceProfileKinds }) => {
-    if (useAuthStore().isAuthenticated) void hydrateDeviceProfileKinds(true)
-    else forgetDeviceProfileKinds()
-  })
+  void import('@/modules/devices/model/profile-kinds').then(
+    ({ hydrateDeviceProfileKinds, forgetDeviceProfileKinds }) => {
+      if (useAuthStore().isAuthenticated) void hydrateDeviceProfileKinds(true)
+      else forgetDeviceProfileKinds()
+    },
+  )
   // 登出 / 401 时（isAuthenticated=false）额外清理用户态 store，避免下一个会话残留上一个用户的数据。这些 store 已在入口/共享 chunk 静态求值，再包一层动态 import 只会多产出一个 re-export 壳。
   if (useAuthStore().isAuthenticated) return
   useLayoutStore().resetForAuthChange()
@@ -289,7 +291,9 @@ function scheduleDeviceProfileHydrationOnce(): void {
   if (profileKindsHydrationScheduled) return
   profileKindsHydrationScheduled = true
   scheduleIdleTask(() => {
-    void import('@/features/device/profile-kinds').then(({ hydrateDeviceProfileKinds }) => hydrateDeviceProfileKinds())
+    void import('@/modules/devices/model/profile-kinds').then(({ hydrateDeviceProfileKinds }) =>
+      hydrateDeviceProfileKinds(),
+    )
   }, 4000)
 }
 
@@ -300,14 +304,14 @@ function schedulePostBootPrefetch(): void {
   scheduleIdleTask(() => {
     if (budget.controls) {
       // 首点设备控制是墙屏核心交互，预取 popups 组 chunk，避免首点 150–600ms 现场加载
-      void import('@/features/entity/popups/LightControlPopup.vue')
-      void import('@/features/entity/popups/ClimateControlPopup.vue')
-      void import('@/features/entity/popups/CoverControlPopup.vue')
+      void import('@/modules/entities/components/popups/LightControlPopup.vue')
+      void import('@/modules/entities/components/popups/ClimateControlPopup.vue')
+      void import('@/modules/entities/components/popups/CoverControlPopup.vue')
     }
     if (budget.secondary) {
       scheduleIdleTask(() => {
-        void import('@/features/media/PlayerModal.vue')
-        void import('@/features/device/DoorbellAlertModal.vue')
+        void import('@/modules/media/components/PlayerModal.vue')
+        void import('@/modules/devices/components/DoorbellAlertModal.vue')
         // 路由 chunk 不做空闲无条件预下载：页面 chunk 会连带加载各自 CSS 并常驻内存，
         // 且设置 / 通知等页受管理员与功能码门禁限制、整屏展示路由也用不到，按需加载更省内存。
       }, 5000)
@@ -330,7 +334,7 @@ function mountApp(): void {
   app.mount('#app')
   // B22 + RUM：全局 WebGL 上下文丢失兜底与轻量性能采集，idle 时懒加载启动。入口只多一次动态 import，不为采集付首屏字节；?webgl-guard=0 / ?client-metrics=0 可回退。
   const startPerf = (): void => {
-    void import('@/kernel/perf/instrumentation').then(({ startPerfInstrumentation }) => startPerfInstrumentation())
+    void import('@/core/perf/instrumentation').then(({ startPerfInstrumentation }) => startPerfInstrumentation())
   }
   typeof requestIdleCallback === 'function' ? requestIdleCallback(startPerf) : setTimeout(startPerf, 1500)
   // 挂载完成标记：与 data-homeos-ready（首个路由解析完成）区分开。boot-guard.js 用它判断「#app 为空」是仍在正常启动（等配置加载）还是真的没渲染出来。
@@ -341,7 +345,7 @@ function mountApp(): void {
   }
   // 生产环境注册 PWA 更新提示（用户确认式：确认后激活新 SW 并刷新）
   if (import.meta.env.PROD) {
-    import('@/kernel/core/pwa-update').then(({ setupPwaUpdatePrompt }) => {
+    import('@/core/base/pwa-update').then(({ setupPwaUpdatePrompt }) => {
       setupPwaUpdatePrompt(async (applyUpdate) => {
         const chrome = useChromeStore()
         // chrome.confirm 会以 false 顶掉正在显示的旧确认框：等用户处理完当前弹窗再提示，避免抢占其它确认框，也避免把「被顶掉」误记为「稍后」冷却

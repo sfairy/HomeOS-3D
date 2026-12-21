@@ -5,14 +5,14 @@
   "description": "HomeOS Store 商店前端（Vue）— 展示、结账与管理后台",
   "type": "module",
   "scripts": {
-    "dev": "bun run --cwd ../../packages/shared sync:scene && bun ../../ops/scripts/vite.mjs",
-    "build:assets": "bun run --cwd ../../packages/shared sync:scene && bun ../../ops/scripts/vite.mjs build",
-    "build": "bun run build:assets && node ../../ops/scripts/build-finalize.mjs --target store",
+    "dev": "bun run --cwd ../../packages/shared sync:scene && bun ../../ops/scripts/build/vite.mjs",
+    "build:assets": "bun run --cwd ../../packages/shared sync:scene && bun ../../ops/scripts/build/vite.mjs build",
+    "build": "bun run build:assets && node ../../ops/scripts/build/build-finalize.mjs --target store",
     "typecheck": "tsc --runExternalCode -p ../tsconfig.json --pretty false --noEmit",
     "stage-plan": "node scripts/stage-plan.mjs",
     "lint": "bun run --cwd ../.. lint",
-    "lint:ci": "bun run --cwd ../.. lint && node ../../ops/lib/check-css-syntax.mjs src",
-    "check:css": "node ../../ops/lib/check-css-syntax.mjs src public/static"
+    "lint:ci": "bun run --cwd ../.. lint && node ../../ops/shared/check-css-syntax.mjs src",
+    "check:css": "node ../../ops/shared/check-css-syntax.mjs src public/static"
   },
   "dependencies": {
     "@homeos/shared": "workspace:*",
@@ -26,6 +26,6 @@
     "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-vue": "^6.1.2",
     "typescript": "7.1.2",
-    "vite": "8.4.4"
+    "vite": "8.4.5"
   }
 }

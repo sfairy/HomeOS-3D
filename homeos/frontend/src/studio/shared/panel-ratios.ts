@@ -1,6 +1,6 @@
 /** 绘制台面板比例的首帧缓存。纯 localStorage，不依赖任何运行期对象：`authoring/editor-ui/workspace.ts`（写）与`entries/StudioView.vue`（首帧读）都要用，放 `app/shared` 这个叶子层避免成环。 */
 
-import { readLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
+import { readLocalStorage, writeLocalStorage } from '@/core/base/local-storage'
 
 const STORAGE_KEY = 'homeos.studio-floorplan.panel-ratios'
 

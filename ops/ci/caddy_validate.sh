@@ -76,7 +76,7 @@ fi
 "$caddy_bin" version
 
 # 格式门禁：`caddy fmt --diff` 在「需要重排」时退出 1（实测；已格式化时退出 0）。
-for caddyfile in ops/caddy/app.Caddyfile ops/deploy/Caddyfile.public.example; do
+for caddyfile in ops/deploy/caddy/app.Caddyfile ops/deploy/Caddyfile.public.example; do
   if ! fmt_diff="$("$caddy_bin" fmt --diff "$caddyfile" 2>&1)"; then
     echo "::error::${caddyfile} 不符合 caddy fmt —— 运行：caddy fmt --overwrite ${caddyfile}" >&2
     echo "$fmt_diff" >&2
@@ -87,7 +87,7 @@ echo "Caddyfile 格式校验通过（两份）。"
 
 # 两份配置各自要求不同的插值：主应用按域名/端口自取；公网示例必须显式给邮箱与商店域名（ACME_EMAIL 是 `${ACME_EMAIL:?…}` 必填占位符，不给会先于语法检查失败）。
 ACME_EMAIL=ops@example.com STORE_DOMAIN=store.example.com \
-  "$caddy_bin" validate --config ops/caddy/app.Caddyfile --adapter caddyfile
+  "$caddy_bin" validate --config ops/deploy/caddy/app.Caddyfile --adapter caddyfile
 ACME_EMAIL=ops@example.com STORE_DOMAIN=store.example.com \
   "$caddy_bin" validate --config ops/deploy/Caddyfile.public.example --adapter caddyfile
 

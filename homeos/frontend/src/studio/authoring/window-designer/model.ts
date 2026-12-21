@@ -1,6 +1,6 @@
 /** 自定义窗型的 3D 构建：把一棵分格树变成窗框 + 玻璃 + 可动窗扇。每个可动件都在 `userData.windowMotion` 里留下行程信息，运行期的`window-motion` 只读这份数据，不再关心窗格是怎么画的。 */
 
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 
 import {
   defaultWindowOpening,

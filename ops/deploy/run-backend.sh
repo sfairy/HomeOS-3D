@@ -25,4 +25,4 @@ export PORT="${PORT:-8801}"
 
 log "启动 FastAPI/Python 后端（PORT=${PORT}）"
 cd "$ROOT/homeos/backend"
-exec python -m src.run
+exec python -m api.run

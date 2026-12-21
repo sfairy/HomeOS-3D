@@ -29,34 +29,35 @@
 | 3D 舞台 | `/api/v1/modules/interaction3d/stage.html` |
 | 认证外 | `/login`、`/register`、`/reset-password`、`/activate`、`/license-recovery` |
 
-后端领域（`homeos/backend/src/domains/`，共 33 个）：
+后端业务模块（`homeos/backend/api/modules/`，共 25 个）：
 
-| 领域 | 内容 |
+| 模块 | 内容 |
 | --- | --- |
-| `auth` | 账号资料纯函数（头像校验等） |
-| `contracts` | 跨领域纯契约层（能力码、事件日志、能耗规则、场景组件等） |
-| `ha` | HA WebSocket 订阅 + REST 回退、实体目录、状态中枢、实时事件合批 |
-| `entity_state` | 实体区域索引与引用、告警观察索引、热更新（共享状态本体在 `realtime/state_store.py`） |
-| `security` / `alerts` | 布防、区域、告警规则与条件运算、安防事件 |
+| `agent` | LLM 提供商、工具调用、IntentGate、快路径、记忆、学习、MCP 网关、语音与 Provider 适配 |
+| `auth` | 账号资料、认证与访问控制 |
+| `automation` | 自动化草案、家庭模式（`home_mode/`）、发现与落地执行 |
+| `backup` | 自动备份、恢复归档加密与数据库留存清理（`retention/`） |
+| `dashboard` | 仪表盘项目、面板文档与 Schema |
+| `devices` | 设备画像、设备倒计时、终端电量与充放电、命令代理与 API 密钥 |
 | `earthquake` | 地震预警（中国地震台网 / 四川局 / Wolfx EEW）、跨源去重 |
-| `awareness` | STT / TTS / 语音指令 |
-| `agent` | LLM 提供商、工具调用、IntentGate、快路径、执行实证、记忆；`learning/`（别名 / 房间默认 / 习惯候选）、`mcp/`（网关） |
-| `device_profile` | 媒体 / 空调 / 热水器的类型确认、别名、房间默认设备、人工确认审计、Apple TV 控制 |
-| `media` | Music Assistant 搜索 / 点歌 + MoviePilot 入库轮询；`lifestyle/`（影音场景） |
-| `automation` | 自动化草案（只预览不写 HA）、发现与落地 |
-| `notification` / `channels` | 通知持久化、去重与投递（Email / WebPush / 企微） |
+| `energy` | 用能聚合、账户与报表 |
+| `entities` | 实体状态、区域索引、引用与热更新 |
+| `environment` | 室内环境子域：`circadian/`、`iaq/`、`weather/` |
+| `events` | 实时与历史事件查询 |
+| `gateway` | 命令代理出口、WS / 嵌入 / go2rtc / MoviePilot 外部转发 |
+| `home_assistant` | HA WebSocket 订阅 + REST 回退、实体目录、状态中枢与连接配置 |
+| `license` | 授权校验、授权生命周期与商店侧客户端（`client/`） |
 | `logs` | 操作日志、事件分层、能耗采集与自愈（SGCC、异常跳变护栏） |
-| `energy` / `water` | 用能聚合与报表、用水 / 水阀监测 |
-| `home_mode` | 家庭模式、场景执行与回放 |
-| `interaction3d` | 3D 交互增量包：配置校验、控件投影、控制指令与渲染缓存 |
-| `proxy` | 命令代理唯一出口（白名单、幂等、三态后置校验） |
-| `backup` / `retention` | 自动备份、数据库留存清理 |
-| `environment` | 室内环境子域容器：`circadian/`（昼夜节律）、`iaq/`（空气质量）、`weather/`（天气联动） |
-| `ui_config` / `app_config` | 界面配置、系统参数校验与导入归一 |
-| `license` | 授权校验与授权生命周期（商店侧客户端在 `license/store/`） |
-| `studio3d` | 场景存档与户型文档 |
-| `projects` | 仪表盘项目保存与校验用例（由 `api/projects.py` 下沉） |
-| `system` / `setup` / `device_timer` / `client_power` / `voice_device` | 运维与网络信息、首装向导、设备倒计时、终端电量与充放电、语音设备会话与唤醒 |
+| `media` | Music Assistant 搜索 / 点歌、MoviePilot 入库轮询与影音场景（`lifestyle/`） |
+| `notifications` | 通知持久化、去重、规则与投递（Email / WebPush / 企微） |
+| `security` | 布防、区域、告警规则与条件运算、安防事件 |
+| `settings` | 界面配置、系统参数校验、设置锁与公开配置 |
+| `setup` | 首装向导与初始化 |
+| `studio` | 3D 交互增量包、场景存档、户型文档、材质、主题与素材路由 |
+| `system` | 系统信息、运维诊断、设备健康与管理 |
+| `voice` | 语音设备、唤醒词、语音指令与语音中心 |
+| `water` | 用水 / 水阀监测 |
+
 
 ## 2. 结构
 
@@ -65,43 +66,36 @@
 ### 2.1 目录
 
 ```text
-HomeOS/
-├── homeos/                        # 主应用
-│   ├── backend/src/               # FastAPI（包名 src）
-│   │   ├── api/                   # 路由层
-│   │   ├── domains/               # 领域服务（见 §1）
-│   │   ├── platform/              # core（db / ha / entity / http / runtime / fonts）/ security
-│   │   ├── realtime/              # Socket.IO 网关、状态中枢、订阅与广播
-│   │   ├── panel/                 # 面板文档与 schema
-│   │   └── bootstrap/             # 装配、中间件、静态挂载、lifespan
+HomeOS-3D/
+├── homeos/                        # 主应用（独立部署）
+│   ├── backend/api/               # FastAPI：bootstrap / modules / platform / realtime
 │   ├── frontend/
-│   │   ├── src/                   # app / kernel / domain / features / studio / workers
+│   │   ├── src/                   # app / core / modules / studio
 │   │   ├── scripts/models/        # 模型库工具：重建、目录归位、契约与名字索引
 │   │   ├── vite.config.ts         # 主应用构建（资源版本戳、发布到 dist）
-│   │   ├── vite.runtime.config.ts # 第二条构建：runtime/** 每个 .ts 一个入口
-│   │   └── public/static/         # 3D 模型与静态资源
-│   ├── assets-default/            # 镜像内置默认 UI 素材（容器内 /app/assets-default）
+│   │   ├── vite.runtime.config.ts # 3D 运行时构建与公开入口清单
+│   │   └── public/static/         # images / models / vendor / fonts / scripts / manifests 等
+│   ├── assets/                    # 默认 UI 素材种子（镜像内置 /app/assets-seed）
 │   ├── data/                      # 源码态运行时数据（不入库；容器内 /data）
 │   └── scripts/run.mjs            # TS 侧 prep / typecheck / build 编排
-├── homeos-store/                  # 授权商店
-│   ├── backend/src/               # api / commerce / licensing / payments / security / core / infra / services
-│   ├── frontend/scripts/stage-plan.mjs   # 首屏 3D 舞台示意图生成
+├── homeos-store/                  # 授权商店（部署服务/镜像同名 homeos-store）
+│   ├── backend/api/               # FastAPI：bootstrap / modules / platform
+│   ├── frontend/src/              # app / core / modules（storefront/admin/setup）/ styles
 │   └── data/ keys/local/          # 源码态运行时数据 + 开发态授权密钥
 ├── packages/
-│   ├── shared/                    # @homeos/shared 前端共享契约包（scene/static/ 为场景 CSS / 字体真源）
-│   └── shared-py/                 # homeos_shared Python 共享包（构建期内联进 .so）
+│   ├── shared/                    # @homeos/shared：src / assets/scene / scripts
+│   └── shared_python/             # 双后端共享 Python 包（构建期内联进 .so）
 ├── ops/
 │   ├── gates.mjs                  # 门禁清单（唯一来源）
-│   ├── dev.mjs / build.py / ports.mjs   # 本地联调 / 镜像与后端构建 / 端口真源
-│   ├── docker-pins.json           # 基础镜像 tag + digest 真源
-│   ├── contracts/                 # 跨端契约真源（能力码、产物版本号、嵌入规则、HTTP 文案、go2rtc 样例）
-│   ├── checks/                    # architecture / business / contract / frontend / live
-│   ├── scripts/ lib/ release/ dev/ deploy/  # 脚本 / 共享库 / 发布 / 本地清理 / 部署辅助
-│   └── ci/ docker/ caddy/ vite/   # CI 脚本 / 容器入口 / Caddyfile / Vite 辅助
+│   ├── build/ dev/ ci/            # 构建与镜像 / 本地联调 / CI 校验
+│   ├── checks/                    # architecture / selftests / contract / frontend / live
+│   ├── contracts/                 # 跨端契约真源
+│   ├── scripts/ shared/           # 构建·CSS·同步·维护脚本 / 共享工具库
+│   └── deploy/ release/           # 部署辅助 / 发布版本脚本
 ├── assets/                        # 运行期可替换 UI 素材（挂载到 /app/assets）
 ├── backups/                       # 备份包落点（挂载到 /data/backups）
 ├── keys/                          # 授权公钥（私钥只在商店侧）
-├── dist/                          # 构建产物（不入库；镜像只消费它）
+├── dist/                          # 构建产物（不入库；镜像只消费 dist/homeos 与 dist/homeos-store）
 ├── docker-compose.yml             # 管理员这台：商店 + 主应用
 ├── docker-compose.app.yml         # 客户机：只有主应用
 ├── Dockerfile                     # 双目标运行镜像：--target app / --target store
@@ -124,7 +118,7 @@ HomeOS/
 
 ### 2.3 设置页结构
 
-`/settings?tab=<id>` 是唯一入口，侧栏分 6 组。标签与文案真源在 `kernel/registry/settings-nav.ts`，图标组装在 `features/settings/shell/nav.ts`，独立保存的面板见 `INDEPENDENT_SAVE_TABS`。
+`/settings?tab=<id>` 是唯一入口，侧栏分 6 组。标签与文案真源在 `core/registry/settings-nav.ts`，图标组装在 `modules/settings/shell/nav.ts`，独立保存的面板见 `INDEPENDENT_SAVE_TABS`。
 
 | 组 | 标签 |
 | --- | --- |
@@ -139,7 +133,7 @@ HomeOS/
 
 ## 3. 本地开发
 
-依赖：Bun 1.5.0（根 `packageManager`）、Python 3.15（镜像 `PYTHON_IMAGE`）。端口真源：`ops/ports.mjs`。
+依赖：Bun 1.5.0（根 `packageManager`）、Python 3.15（镜像 `PYTHON_IMAGE`）。端口真源：`ops/dev/ports.mjs`。
 
 ```bash
 bun install
@@ -190,9 +184,9 @@ bun run dev -- --lan     # 局域网
 
 ### 批量入口与单项调试
 
-`ops/checks/` 按域分 5 个目录：`architecture` / `business` / `contract` / `frontend` / `live`。业务自检是 `business/*_selftest.py`，唯一入口 `run_selftests.py`，单项调试用 `--module`（精确匹配模块名）。回归断言统一放在业务自检与 `check:*` 守卫里，不另设 `pytest` / `vitest` 用例目录。
+`ops/checks/` 按域分 5 个目录：`architecture` / `selftests` / `contract` / `frontend` / `live`。业务自检是 `selftests/*_selftest.py`，唯一入口 `run_selftests.py`，单项调试用 `--module`（精确匹配模块名）。回归断言统一放在业务自检与 `check:*` 守卫里，不另设 `pytest` / `vitest` 用例目录。
 
-Python 脚本的 `PYTHONPATH`（仓库根 + 业务自检目录）由 `ops/lib/py.mjs` 统一注入。
+Python 脚本的 `PYTHONPATH`（仓库根 + 业务自检目录）由 `ops/shared/py.mjs` 统一注入。
 
 ```bash
 bun run gate                 # static（默认）
@@ -228,7 +222,7 @@ bun run audit:frontend:diff     # 与基线逐项对比
 
 ### 调试
 
-`bun run dev -- --debug` → attach 主应用 `8811`、商店 `8812`（首次会装 debugpy）。端口占用时 `pkill -f ops/dev.mjs`。
+`bun run dev -- --debug` → attach 主应用 `8811`、商店 `8812`（首次会装 debugpy）。端口占用时 `pkill -f ops/dev/dev.mjs`。
 
 首次联调：`/login` 建本机账号（验证码由商店代发）→ `/activate` → 商店 `/setup` 建管理员、`/admin` 配 SMTP 与支付 → 下单拿码后回来填下单邮箱 + 激活码 → 配 HA → `/3d-studio` 保存户型。激活码按商店下单邮箱归属。
 
@@ -240,7 +234,7 @@ bun run audit:frontend:diff     # 与基线逐项对比
 | 舞台流（原生 WS） | `/api/v1/ws/runtime` | 按订阅集合下快照 + 增量，一槽多分片、`update_subscription` |
 | MCP | `/api/v1/mcp`（+ `/sse`） | IP 白名单 + `x-homeos-mcp-key`，不走 JWT / CSRF |
 
-bfcache 交接在 `kernel/page-cache-lifecycle.ts`：`pagehide(persisted)` / `freeze` 断开并保留订阅，`pageshow(persisted)` / `resume` 重连。
+bfcache 交接在 `core/page-cache-lifecycle.ts`：`pagehide(persisted)` / `freeze` 断开并保留订阅，`pageshow(persisted)` / `resume` 重连。
 
 静态交付三层：
 
@@ -248,7 +242,7 @@ bfcache 交接在 `kernel/page-cache-lifecycle.ts`：`pagehide(persisted)` / `fr
 | --- | --- |
 | 内容哈希文件名 `/static/assets/<name>-<hash>.js`、`/store-static/assets/**` | Vite |
 | 稳定 URL 补 `?v=<内容哈希>`（主应用 `/static/**` + 商店 `/store-static/**`、`/fonts/**`） | `writeResourceVersion()` → `resource-version.json` + `<meta name="homeos-asset-hashes">` → `frontend_resources.py` + 共享 `@homeos/shared/utils/asset-version` |
-| 预压缩 sidecar `.br` / `.gz`（同目录同名同 mtime） | `ops/scripts/precompress-static.mjs` |
+| 预压缩 sidecar `.br` / `.gz`（同目录同名同 mtime） | `ops/scripts/build/precompress-static.mjs` |
 
 `/static/vendor/<lib>/<版本>/` 与带正确 `?v=` 的稳定 URL 发 `immutable`（一年）；缺版本或版本过期的稳定 URL 回 `no-cache` + ETag 校验。`sw.js` 缓存名 = revision。
 
@@ -271,11 +265,11 @@ bfcache 交接在 `kernel/page-cache-lifecycle.ts`：`pagehide(persisted)` / `fr
 
 | 语义 | 落点 |
 | --- | --- |
-| 三把凭据（配对码 / 设备凭证 / 访问令牌）只存 sha256 | `domains/voice_device/service.py` |
+| 三把凭据（配对码 / 设备凭证 / 访问令牌）只存 sha256 | `modules/voice/voice_device/service.py` |
 | 配对码一次性、过期整行删除、同设备重配对即吊销旧凭证 | 同上 |
-| 唤醒词真源在语音网关，本地只镜像；写入带 `expectedVersion` CAS，加词是追加 | `domains/voice_device/wake_words.py`、`wake_word_flow.py` |
-| 「退下 / 结束对话 / 晚安」→ `terminalActions: [end_conversation]` | `domains/agent/runtime/service.py` |
-| 「发到手机」按终端默认接收人 / 点名，只推该账号的 WebPush 设备 | `agent/tools/notify.py` + `domains/channels/providers.py` |
+| 唤醒词真源在语音网关，本地只镜像；写入带 `expectedVersion` CAS，加词是追加 | `modules/voice/voice_device/wake_words.py`、`wake_word_flow.py` |
+| 「退下 / 结束对话 / 晚安」→ `terminalActions: [end_conversation]` | `modules/agent/runtime/service.py` |
+| 「发到手机」按终端默认接收人 / 点名，只推该账号的 WebPush 设备 | `modules/agent/tools/notify.py` + `modules/notifications/channels/providers.py` |
 
 网关未配置时唤醒词只在「语音交互 → 唤醒词」本地保存，配对与对话不受影响。变量见 `.env.example` 的 G 段。
 
@@ -287,7 +281,7 @@ bfcache 交接在 `kernel/page-cache-lifecycle.ts`：`pagehide(persisted)` / `fr
 
 ### 模型库
 
-`homeos/frontend/public/static/3d-studio/models/`：3 个一级分区（家居 / 庭院 / 电器）、32 个二级目录、347 个 id、694 个 GLB（约 25 MB）。
+`homeos/frontend/public/static/models/library/`：3 个一级分区（家居 / 庭院 / 电器）、32 个二级目录、347 个 id、694 个 GLB（约 25 MB）。
 
 - 每 id 两文件：`<中文名>-lite.glb`（首选）、`<中文名>.glb`（兜底）；磁盘中文名、代码英文 id，映射在 `loaders/external-models/model-asset-folders.ts` + `model-file-names.generated.ts`。
 - `MODEL-NAMES.md` 由 `bun run index:model-names` 生成。
@@ -300,9 +294,9 @@ bfcache 交接在 `kernel/page-cache-lifecycle.ts`：`pagehide(persisted)` / `fr
 
 | 文件 | 生成方式 |
 | --- | --- |
-| `homeos/frontend/scripts/models/specs/model-material-audit.json`（**入库**） | `build:material-audit`（从磁盘 GLB + 运行时角色解析器合成；内容未变时逐字节不变） |
-| `homeos/frontend/scripts/models/specs/model-slot-contracts.json` | `build:slot-contracts`（**输入**上一行的审计快照） |
-| `homeos/frontend/scripts/models/specs/model-specs.json` | `build-model-specs.mjs --write` |
+| `homeos/frontend/scripts/models/tools/model-material-audit.json`（**入库**） | `build:material-audit`（从磁盘 GLB + 运行时角色解析器合成；内容未变时逐字节不变） |
+| `homeos/frontend/scripts/models/tools/model-slot-contracts.json` | `build:slot-contracts`（**输入**上一行的审计快照） |
+| `homeos/frontend/scripts/models/tools/model-specs.json` | `build-model-specs.mjs --write` |
 | `homeos/frontend/src/studio/authoring/materials/model-slot-roles.generated.ts` | 已提交版本保持不动 |
 
 `check:model-artifacts` 校验生成物与磁盘 GLB 一致；`check:material-coverage` 校验材质角色 / 主题槽 / 面板分组的一致性。已退役的模型资产登记在 `model-asset-folders.ts` 的 `RETIRED_MODEL_ASSET_IDS`（当前只有 `floor-lamp`）。
@@ -323,7 +317,7 @@ bfcache 交接在 `kernel/page-cache-lifecycle.ts`：`pagehide(persisted)` / `fr
 
 ## 6. 备份
 
-`domains/backup/business_backup.py` 的口径是「配置 + 实体目录」，不是整机快照：
+`modules/backup/business_backup.py` 的口径是「配置 + 实体目录」，不是整机快照：
 
 | 进包 | 不进包 |
 | --- | --- |
@@ -332,7 +326,7 @@ bfcache 交接在 `kernel/page-cache-lifecycle.ts`：`pagehide(persisted)` / `fr
 | `assets/`、`studio3d/`、`exports/`、场景与窗帘记忆 | `cache/`、`logs/`、`backup-work/`、`backup-recovery/` |
 |  | `event_logs`、`notifications`、能耗与时序、`agent_context_timeline`、`agent_task_execution_logs`、`sessions`、HA 目录缓存、`license_state` |
 
-判据：「换机后是否仍然有意义」；表清单在 `domains/backup/scope.py`（`EXCLUDED_DB_TABLES`）。
+判据：「换机后是否仍然有意义」；表清单在 `modules/backup/scope.py`（`EXCLUDED_DB_TABLES`）。
 
 授权不进备份包（按本机硬件指纹绑定）；恢复时保留恢复前的 `license_state` 与授权文件。备份归档上限为展开后 4 GB / 50000 文件。
 
@@ -347,7 +341,7 @@ bfcache 交接在 `kernel/page-cache-lifecycle.ts`：`pagehide(persisted)` / `fr
 
 环境变量、内网 HTTPS 与 SNI、穿透、备份与升级、排错：见 `.env.example`（按 A–H 分段，默认全部注释，复制即可启动）与两个 compose 的注释。
 
-镜像：`bun run build` → `bun run image:app` / `image:store`。基础镜像按多架构 digest 钉死，真源 `ops/docker-pins.json`。
+镜像：`bun run build` → `bun run image:app` / `image:store`。基础镜像按多架构 digest 钉死，真源 `ops/build/pins.json`。
 
 ## 8. 版本真源
 
@@ -356,11 +350,11 @@ bfcache 交接在 `kernel/page-cache-lifecycle.ts`：`pagehide(persisted)` / `fr
 | 产品版本 | 根 `package.json` | `ops/release/set-version.mjs` 同步各槽位；`_version.py` 构建期生成 |
 | JS 依赖 | `package.json` + `bun.lock` | 全仓（hoisted） |
 | Bun | 根 `packageManager`（`homeos-store` 另有 `engines`） | workflow 的 `bun-version` |
-| Python 解释器 | `ops/docker-pins.json` 的 `python` 标签 | `Dockerfile` 的 `PYTHON_IMAGE`、workflow 的 `python-version`、`ruff.toml` / `pyproject.toml` 的声明（允许落后一个 minor） |
+| Python 解释器 | `ops/build/pins.json` 的 `python` 标签 | `Dockerfile` 的 `PYTHON_IMAGE`、workflow 的 `python-version`、`ruff.toml` / `pyproject.toml` 的声明（允许落后一个 minor） |
 | Python 依赖 | 两个 `requirements.txt` | `python_lock.py` → 根 `requirements.lock`（含 sha256），构建按 `--require-hashes --only-binary=:all:` 安装 |
-| 基础镜像 digest | `ops/docker-pins.json` | Dockerfile ARG / compose / `ops/build.py` |
-| 端口 | `ops/ports.mjs` | dev 脚本 / compose |
-| 设置页标签与文案 | `kernel/registry/settings-nav.ts` | 侧栏 / 页头 / 深链 |
+| 基础镜像 digest | `ops/build/pins.json` | Dockerfile ARG / compose / `ops/build/build.py` |
+| 端口 | `ops/dev/ports.mjs` | dev 脚本 / compose |
+| 设置页标签与文案 | `core/registry/settings-nav.ts` | 侧栏 / 页头 / 深链 |
 | 能力码 | `ops/contracts/feature_codes.json` | 授权校验 |
 | 产物版本号 | `ops/contracts/artifact-versions.json` | 生成 `artifact-versions.ts` / `artifact_versions.py`；`check:artifact-versions` 比对生成物 |
 
@@ -373,13 +367,13 @@ bfcache 交接在 `kernel/page-cache-lifecycle.ts`：`pagehide(persisted)` / `fr
 | 文件 | 内容 |
 | --- | --- |
 | `ops/gates.mjs` | 门禁清单 |
-| `ops/docker-pins.json` | 基础镜像 tag / digest |
-| `ops/ports.mjs` | 端口表（含归属 dev / proxy / debug） |
+| `ops/build/pins.json` | 基础镜像 tag / digest |
+| `ops/dev/ports.mjs` | 端口表（含归属 dev / proxy / debug） |
 | `ops/contracts/` | 跨端契约真源 |
 | `MODEL-NAMES.md` | 模型中文名索引（生成，`index:model-names`） |
 | `STRUCTURE-DECISIONS.md` | 结构治理的「不改清单」与判据 |
 | `.env.example` | 全部环境变量 |
-| [`meshoptimizer LICENSE`](homeos/frontend/public/static/vendor/meshoptimizer/1.3.0/LICENSE.md) | 第三方许可（勿改） |
+| [`meshoptimizer LICENSE`](homeos/frontend/public/static/scripts/vendor/meshoptimizer/1.3.0/LICENSE.md) | 第三方许可（勿改） |
 
 **入库**的 `.md` 只有四个：本文件、`STRUCTURE-DECISIONS.md`、`MODEL-NAMES.md`（生成）、`meshoptimizer LICENSE.md`（第三方）。`docs/` 被 gitignore 忽略，只放可重跑产物与本地分析笔记。
 

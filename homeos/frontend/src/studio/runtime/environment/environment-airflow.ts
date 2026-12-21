@@ -1,6 +1,6 @@
-import { bathHeaterState } from '../bath-heater/bath-heater'
-import { purifierState } from '../purifier/purifier-state'
-import { climateAirflowMode } from '../../../domain/entity/climate-power'
+import { bathHeaterState } from '../devices/bath-heater/bath-heater'
+import { purifierState } from '../devices/purifier/purifier-state'
+import { climateAirflowMode } from '../../../modules/entities/model/climate-power'
 
 /** 各档气流的「性格」。颜色之外还要动起来，否则除湿和送风只是换了个色。 */
 const airflowProfiles = {

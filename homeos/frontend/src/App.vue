@@ -44,18 +44,18 @@
 /** HomeOS 应用根组件 */
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAuthStore } from './domain/auth/store'
-import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { useAppTheme } from '@/kernel/ui/use-app-theme'
-import { logger } from '@/kernel/core/logger'
-import { getLicenseActivated } from '@/domain/license/license'
-import { useDisplayLightBackdropState } from '@/features/dashboard/shell/display-light-backdrop'
-import ErrorBoundary from '@/kernel/ui/ErrorBoundary.vue'
-import VConfirmModal from '@/kernel/ui/primitives/VConfirmModal.vue'
-import VPromptModal from '@/kernel/ui/primitives/VPromptModal.vue'
-import VNotification from '@/kernel/ui/primitives/VNotification.vue'
+import { useAuthStore } from './modules/auth/model/store'
+import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useAppTheme } from '@/core/ui/use-app-theme'
+import { logger } from '@/core/base/logger'
+import { getLicenseActivated } from '@/modules/license/model/license'
+import { useDisplayLightBackdropState } from '@/modules/dashboard/model/shell/display-light-backdrop'
+import ErrorBoundary from '@/core/ui/ErrorBoundary.vue'
+import VConfirmModal from '@/core/ui/primitives/VConfirmModal.vue'
+import VPromptModal from '@/core/ui/primitives/VPromptModal.vue'
+import VNotification from '@/core/ui/primitives/VNotification.vue'
 import LandscapePrompt from '@/app/shell/LandscapePrompt.vue'
-import { useChromeStore } from './kernel/ui/chrome-store'
+import { useChromeStore } from './core/ui/chrome-store'
 import {
   applyPageAssets,
   arePageStylesheetsReady,
@@ -66,9 +66,9 @@ import {
 } from '@/studio/index'
 import type { PageAssets } from '@/studio/index'
 
-const LicenseRecoveryView = defineAsyncComponent(() => import('@/features/auth/views/LicenseRecoveryView.vue'))
-const MediaPlayerModal = defineAsyncComponent(() => import('@/features/media/PlayerModal.vue'))
-const ClientPowerReporter = defineAsyncComponent(() => import('@/features/energy/client-power-reporter'))
+const LicenseRecoveryView = defineAsyncComponent(() => import('@/modules/license/views/LicenseRecoveryView.vue'))
+const MediaPlayerModal = defineAsyncComponent(() => import('@/modules/media/components/PlayerModal.vue'))
+const ClientPowerReporter = defineAsyncComponent(() => import('@/modules/energy/model/client-power-reporter'))
 
 // 初始化应用主题（监听并应用用户偏好的亮/暗主题）
 useAppTheme()
@@ -283,7 +283,7 @@ watch(
 )
 
 async function disconnectEntities() {
-  const { useEntitiesStore } = await import('@/domain/entity/store/entities.store')
+  const { useEntitiesStore } = await import('@/modules/entities/model/store/entities.store.ts')
   useEntitiesStore().disconnect()
 }
 
@@ -310,7 +310,7 @@ watch(
       try {
         const queryProfile = typeof route.query.profile === 'string' ? route.query.profile : undefined
         await layoutStore.ensureActiveProfileResolved(queryProfile)
-        const { useEntitiesStore } = await import('@/domain/entity/store/entities.store')
+        const { useEntitiesStore } = await import('@/modules/entities/model/store/entities.store.ts')
         const entitiesStore = useEntitiesStore()
         // ensure：已在握手/升级中则不拆掉现有 socket（避免二次 connect 打断 websocket）
         entitiesStore.ensureWsConnected()
@@ -328,7 +328,7 @@ watch(
 )
 </script>
 
-<style src="@/styles/bundled/app/route-transitions.css"></style>
+<style src="@/app/styles/route-transitions.css"></style>
 
 <style scoped>
 .app-chrome-toast-host {

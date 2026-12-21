@@ -1,0 +1,435 @@
+.studio-shell {
+  height: calc(100% - var(--studio-header-height));
+  display: grid;
+  grid-template-columns: 204px minmax(400px, 1fr) minmax(420px, var(--details-panel-width, 29vw));
+  grid-template-areas: "library plan details";
+  gap: var(--wk-space-2-5, 10px);
+  padding: var(--wk-space-2-5, 10px);
+}
+.studio-chrome-root .studio-shell > .library-panel {
+  grid-area: library;
+}
+.studio-chrome-root .studio-shell > .plan-panel {
+  grid-area: plan;
+}
+.studio-chrome-root .studio-shell > .details-panel {
+  grid-area: details;
+}
+/* 库折叠 / 平面聚焦：只压列宽，勿 display:none（会触发表格重排） */
+.studio-chrome-root.sc-shell--library-rail .studio-shell {
+  grid-template-columns: 0 minmax(400px, 1fr) minmax(
+      420px,
+      var(--details-panel-width, calc(var(--hos-screen-w, 100vw) * 0.29))
+    ) !important;
+}
+.studio-chrome-root.sc-shell--plan-focus .studio-shell {
+  grid-template-columns: 204px minmax(400px, 1fr) 0 !important;
+}
+.studio-chrome-root.sc-shell--library-rail.sc-shell--plan-focus .studio-shell {
+  grid-template-columns: 0 minmax(400px, 1fr) 0 !important;
+}
+.studio-chrome-root .library-panel.is-collapsed,
+.studio-chrome-root.sc-shell--library-rail .library-panel,
+.studio-chrome-root .details-panel.is-collapsed,
+.studio-chrome-root.sc-shell--plan-focus .details-panel {
+  display: block !important;
+  overflow: hidden !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  min-width: 0 !important;
+}
+/*
+ * 窄屏（平板横屏 1024、平板竖屏 768、桌面分屏窗口）：三栏最小宽合计会超出视口。
+ * 各列最低宽压到可收缩档位、中间画布用 minmax(0, 1fr) 吸收余量，禁止再给 body 制造
+ * 横向滚动条；≤900 由 chrome.css 切换为单列 + 左右抽屉叠层。
+ */
+@media (max-width: 1180px) {
+  .studio-shell {
+    grid-template-columns: minmax(140px, 176px) minmax(0, 1fr) minmax(260px, 36vw);
+  }
+  .studio-chrome-root.sc-shell--library-rail .studio-shell {
+    grid-template-columns: 0 minmax(0, 1fr) minmax(260px, 36vw) !important;
+  }
+  .studio-chrome-root.sc-shell--plan-focus .studio-shell {
+    grid-template-columns: minmax(140px, 176px) minmax(0, 1fr) 0 !important;
+  }
+  .studio-chrome-root.sc-shell--library-rail.sc-shell--plan-focus .studio-shell {
+    grid-template-columns: 0 minmax(0, 1fr) 0 !important;
+  }
+  .details-panel,
+  .library-panel,
+  .plan-panel {
+    min-width: 0;
+  }
+}
+.panel-surface {
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-card, 15px);
+  background: var(--wk-panel-bg, #111820ed);
+  box-shadow: var(--wk-shadow-panel, 0 18px 60px #0000002e);
+}
+/*
+ * 侧栏分两段：头部的「户型底图 / 楼层 / 墙体 / 页签」固定不动，
+ * 只有下面的模型列表（素材库 / 已放置）自己滚动。
+ */
+.library-panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  /* 整栏不再滚动：滚动条由下面两段各自持有（列表 / 楼层），头部永远不跟着走。 */
+  overflow: hidden;
+}
+/* 固定段：永不参与滚动，也不会被列表挤扁。 */
+.library-panel > :is(.start-card, .model-settings-card, .library-mode-tabs) {
+  flex: 0 0 auto;
+}
+/*
+ * 楼层卡是「半固定」段：楼少时按内容高，楼多时先封顶再让位。
+ * 只封顶不让位的话，矮窗口 + 十几层楼会把下面的模型库挤到只剩几十像素。
+ */
+.library-panel > .floor-manager-card {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(232px, 34%);
+  overflow: hidden;
+}
+.floor-manager-card > .start-card-row {
+  flex: 0 0 auto;
+}
+/* 弹性段：占满剩余高度，内部再分「静态表头 + 可滚动列表」。 */
+.library-panel > :is(#placed-items-panel, .asset-library-card):not([hidden]) {
+  /* 基数为 0：这块永远拿「固定段之外的全部高度」，与自身内容多少无关。 */
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+/*
+ * 弹性段内部的静态表头（标题 / 分类页签 / 灯具行 / 占位文案）：
+ * 一律不许被列表挤压，否则窗口一矮这几个 30px 的行就会先被压扁、页签文字被裁。
+ */
+.asset-library-card > :is(.section-heading, .asset-category-tabs, .light-asset-row, .asset-search-empty),
+#placed-items-panel > :is(.placed-heading, #placed-search, .placed-session-note) {
+  flex: 0 0 auto;
+}
+/*
+ * 可滚动列表：素材库网格 / 已放置清单。
+ * 底部留白是必须的 —— 卡片各自有边框，不留白时最后一行会正好被面板圆角切一半，
+ * 看起来像布局塌了，而不是「下面还有内容」。
+ */
+.asset-library-card:not([hidden]) > #asset-grid,
+#placed-items-panel:not([hidden]) > .placed-items-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  align-content: start;
+  overscroll-behavior: contain;
+  scroll-padding-block: var(--wk-space-1-5, 6px);
+  padding-bottom: var(--wk-space-2, 8px);
+  /* 卡片边缘与滚动条之间留 3px，滑块不会贴着卡片描边，看起来像被卡片"切"了。 */
+  padding-right: var(--wk-space-0-5, 3px);
+  /*
+   * 切分类时「有 / 无滚动条」不改变卡片宽度，列表不会左右跳。
+   *
+   * 这里**绝对不能**再写 `scrollbar-width` / `scrollbar-color`：Chromium 一旦看到这两个
+   * 标准属性，就会整套忽略下面的 `::-webkit-scrollbar`，退回 macOS 的**浮层**滚动条 ——
+   * 那条细条不占宽度、直接画在内容上，右侧那一列卡片会被盖住一截（见截图）。
+   * 只留 webkit 伪元素，滚动条才真正占位：滑块平时透明，滚动时才点亮（见下）。
+   */
+  scrollbar-gutter: stable;
+}
+/*
+ * 侧栏内滚区（模型网格 / 已放置清单 / 灯组 / 楼层）共用一套细滚动条。
+ *
+ * 滑块默认**完全透明**：面板只有 204px，常显一条灰条太抢眼，也容易看成"压着卡片"；
+ * 只有真正滚动时才点亮，停下 0.8s 由 `installScrollbarReveal()` 摘掉 `.is-scrolling`
+ * 自动隐回去（纯 CSS 不知道内容正在被滚，必须由 scroll 事件驱动）。
+ *
+ * 槽位仍常驻 6px（列表上的 `scrollbar-gutter: stable`）：滚动条出现 / 消失不会改变
+ * 卡片宽度，也不会像系统浮层条那样画在卡片边框上。
+ */
+.library-panel :is(#asset-grid, .placed-items-list, #light-layer-panel, .floor-list)::-webkit-scrollbar {
+  width: 6px;
+}
+.library-panel :is(#asset-grid, .placed-items-list, #light-layer-panel, .floor-list)::-webkit-scrollbar-track {
+  background: transparent;
+}
+.library-panel :is(#asset-grid, .placed-items-list, #light-layer-panel, .floor-list)::-webkit-scrollbar-thumb {
+  border: 1px solid transparent;
+  border-radius: var(--wk-radius-control, 7px);
+  background: transparent;
+  background-clip: padding-box;
+}
+.library-panel
+  :is(#asset-grid, .placed-items-list, #light-layer-panel, .floor-list).is-scrolling::-webkit-scrollbar-thumb {
+  background: var(--wk-surface-3, #5a6874);
+  background-clip: padding-box;
+}
+/*
+ * Firefox 不走 `::-webkit-scrollbar`，只能退回标准属性。
+ * 用 `@supports not selector(...)` 包起来：Chromium 命中上面那段时不会覆盖，
+ * 否则又会出现「标准属性把 webkit 定制整套顶掉」的浮层条问题。
+ * 标准属性同样能跟着 `.is-scrolling` 切换 —— 那边是即时生效的。
+ */
+@supports not selector(::-webkit-scrollbar) {
+  .library-panel :is(#asset-grid, .placed-items-list, #light-layer-panel, .floor-list) {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  .library-panel :is(#asset-grid, .placed-items-list, #light-layer-panel, .floor-list).is-scrolling {
+    scrollbar-color: var(--wk-muted, #5a6874) transparent;
+  }
+}
+/*
+ * 灯组面板可能很长：限高并自己滚，不要顶掉下面的模型网格。
+ * 但「灯光」分类下模型网格本身是 `hidden`（asset-library.ts 直接切换 hidden），
+ * 这时它就是唯一的内容区，应该吃掉整块剩余高度，而不是卡在 42%。
+ */
+#light-layer-panel:not([hidden]) {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(240px, 42%);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* 滚动条外观统一在 `.library-panel :is(...)` 里，这里不再重复。 */
+}
+.asset-library-card:not([hidden]):has(> #asset-grid[hidden]) > #light-layer-panel:not([hidden]) {
+  flex: 1 1 auto;
+  max-height: none;
+}
+.floor-manager-card .floor-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: var(--wk-space-1, 4px);
+  padding-bottom: var(--wk-space-0-5, 2px);
+}
+.library-panel section {
+  padding: var(--wk-space-3, 12px);
+  border-bottom: 1px solid var(--line);
+}
+.library-panel section:last-child {
+  border-bottom: 0;
+}
+.library-panel h2,
+.preview-heading h2,
+.inspector-card h2 {
+  margin: 0;
+  font-size: var(--wk-fs-title-sm, 14px);
+  font-weight: 680;
+}
+.library-panel :is(.start-card, .floor-manager-card, .model-settings-card, .asset-library-card) {
+  padding: var(--wk-space-2, 9px) var(--wk-space-2-5, 10px);
+}
+.library-panel :is(.start-card, .floor-manager-card, .model-settings-card, .asset-library-card) .eyebrow {
+  margin-bottom: 2px;
+}
+.start-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wk-space-1-5, 6px);
+}
+.start-card-row h2 {
+  font-size: var(--wk-fs-base, 12px);
+  white-space: nowrap;
+}
+/* 窄侧栏的卡片标题行：标题独占一行，动作按钮组等宽铺满整行。 */
+.start-card .start-card-row,
+.floor-manager-card .start-card-row {
+  flex-direction: column;
+  align-items: stretch;
+}
+.start-card .background-actions,
+.floor-manager-card .floor-heading-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  flex-shrink: 0;
+  gap: var(--wk-space-1, 4px);
+}
+.start-card .background-actions button,
+.floor-manager-card .floor-heading-actions button {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.background-import-error {
+  margin-top: 8px;
+  padding: var(--wk-space-2, 8px);
+  border: 1px solid var(--wk-danger, #8e5541);
+  border-radius: var(--wk-radius-control, 7px);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.6;
+}
+.background-import-error p {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+  color: var(--wk-accent-text, #ffc3a8);
+}
+.background-import-error button {
+  min-height: 30px;
+  padding: 0 var(--wk-space-2, 8px);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.background-import-error details {
+  margin-top: 8px;
+}
+.background-import-error summary {
+  cursor: pointer;
+  color: var(--wk-ink-body, #a9b4be);
+}
+.background-import-error textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: var(--wk-space-1-5, 6px);
+  resize: vertical;
+  border: 1px solid var(--wk-line, #35414c);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: var(--wk-field, #111821);
+  color: var(--wk-ink, #cdd7df);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.6;
+}
+.primary-action {
+  min-height: 38px;
+  padding: 0 var(--wk-space-4, 16px);
+  border-color: var(--wk-accent-bright);
+  border-radius: var(--wk-radius-button, 9px);
+  background: var(--wk-accent-grad);
+  color: var(--wk-on-accent);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 750;
+  box-shadow: var(--wk-shadow-accent);
+}
+.primary-action:hover:not(:disabled) {
+  border-color: var(--wk-accent-bright);
+  background: var(--wk-accent-grad-hover);
+  box-shadow: var(--wk-shadow-accent-hover);
+}
+.start-card .primary-action {
+  min-height: 30px;
+  padding: 0 var(--wk-space-2-5, 10px);
+  border-radius: var(--wk-radius-control, 7px);
+  box-shadow: none;
+  font-size: var(--wk-fs-micro, 11px);
+}
+.background-actions > button:not(.primary-action) {
+  min-height: 30px;
+  padding: 0 var(--wk-space-2, 8px);
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-muted, #8f9ba6);
+  font-size: var(--wk-fs-micro, 11px);
+}
+/* 未导入底图时「隐藏 / 移除」处于禁用态：通用 button:disabled 的 0.5 透明度会把 --wk-muted
+   压到 2.3:1 左右；提高到 0.78 仍能看出不可用，但文字/描边达到可读对比度。 */
+.background-actions > button:not(.primary-action):disabled {
+  opacity: 0.78;
+}
+.floor-manager-card .start-card-row h2 {
+  font-size: var(--wk-fs-base, 12px);
+}
+.floor-manager-card .start-card-row button {
+  min-height: 30px;
+  padding: 0 var(--wk-space-2, 8px);
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-accent, #ff9d2e);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.floor-heading-actions #align-floor {
+  color: var(--wk-ink-body, #b7c2ca);
+}
+.floor-list {
+  display: grid;
+  gap: var(--wk-space-1, 4px);
+  margin-top: 7px;
+}
+.floor-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  gap: var(--wk-space-1, 4px);
+  align-items: center;
+  padding: var(--wk-space-0-5, 3px);
+  border: 1px solid transparent;
+  border-radius: var(--wk-radius-control, 7px);
+  background: rgba(255, 255, 255, 0.02);
+  cursor: default;
+  user-select: none;
+}
+.floor-row.drag-ready {
+  cursor: grab;
+  box-shadow: inset 0 0 0 1px var(--wk-accent-soft, #ffa73a33);
+}
+.floor-row.drop-before:before,
+.floor-row.drop-after:after {
+  position: absolute;
+  right: 4px;
+  left: 4px;
+  height: 2px;
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: var(--wk-accent, #ff9d2e);
+  content: "";
+  pointer-events: none;
+}
+.floor-row.drop-before:before {
+  top: -3px;
+}
+.floor-row.drop-after:after {
+  bottom: -3px;
+}
+.floor-row.active {
+  border-color: var(--wk-accent-line, #ff9d2e57);
+  background: var(--wk-accent-faint, #ff9d2e14);
+}
+.floor-row.unaligned > span {
+  color: var(--wk-accent, #ff9d2e);
+}
+.floor-row > button {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wk-radius-control-sm, 6px);
+  color: var(--wk-muted, #8f9ba6);
+  background: transparent;
+  font-size: var(--wk-fs-micro, 11px);
+}
+.floor-row.active > button:first-child {
+  color: var(--wk-accent, #ffc071);
+  background: var(--wk-accent-soft, #ff9d2e1f);
+}
+.floor-row > span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--wk-ink, #dce3e9);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.floor-row > small {
+  padding-right: var(--wk-space-1, 4px);
+  color: var(--wk-muted, #71808b);
+  font:
+    var(--wk-fs-micro, 11px) ui-monospace,
+    monospace;
+  white-space: nowrap;
+}
+.floor-row.unaligned > small {
+  color: var(--wk-accent, #ff9d2e);
+}

@@ -1,4 +1,4 @@
-import { isNavigationLockedAfterRestore } from '@/kernel/core/post-restore-lock'
+import { isNavigationLockedAfterRestore } from '@/core/base/post-restore-lock'
 
 type ShellNavigate = (path: string) => void | Promise<unknown>
 

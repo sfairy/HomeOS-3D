@@ -17,28 +17,27 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const OUT_DIR = resolve(ROOT, 'docs/analysis/frontend-ui-css-audit-2026-12-21')
 
 const FIXED_HOTSPOTS = {
-  'homeos/frontend/src/styles/bundled/app/main.css': '令牌别名收敛到 design-tokens/theme-overrides，移除重复 root 声明',
-  'homeos/frontend/src/styles/bundled/app/hos-design-system.css':
-    '移除被 theme-overrides 覆盖的重复令牌与未用流光彩变量',
-  'homeos/frontend/src/styles/bundled/kernel/ui/app-premium-tokens.css':
+  'homeos/frontend/src/app/styles/main.css': '令牌别名收敛到 design-tokens/theme-overrides，移除重复 root 声明',
+  'homeos/frontend/src/app/styles/hos-design-system.css': '移除被 theme-overrides 覆盖的重复令牌与未用流光彩变量',
+  'homeos/frontend/src/core/styles/ui-app-premium-tokens.css':
     '移除与 theme-overrides 重复的 65 条别名，派生族统一到主题覆盖层',
   'homeos/frontend/public/static/appearance.css': '--hb-* 浅色/强调派生改为 rgba(var(--hb-*-rgb)) + bright 引用',
   'homeos/frontend/public/static/app.css':
     '组件模板弹窗宽度改用 --hos-screen-w；移除与 renderer.css 重复的 26 条 hb-custom-popup 规则',
   'homeos/frontend/public/static/3d-studio/studio.css': '移除窄屏 body min-width:1080px；导出楼层网格改 minmax',
   'homeos/frontend/public/static/renderer/renderer.css': '日历/天气弹窗 760px 改画布宽度钳制；空调温控网格改 minmax',
-  'homeos/frontend/src/styles/bundled/features/notifications/premium.css': '查询网格改 minmax(0,140px) 防挤压',
-  'homeos/frontend/src/features/device/StateHistoryPanel.vue': '图表状态色/tooltip 改为运行时解析 canonical 令牌',
+  'homeos/frontend/src/modules/notifications/styles/premium.css': '查询网格改 minmax(0,140px) 防挤压',
+  'homeos/frontend/src/modules/devices/components/StateHistoryPanel.vue':
+    '图表状态色/tooltip 改为运行时解析 canonical 令牌',
   'homeos/frontend/src/studio/entries/EditorView.vue': '引导失败遮罩内联样式迁移为编辑器静态类',
-  'homeos/frontend/src/styles/bundled/studio/chrome/chrome.css': '新增 editor-boot-error 静态样式类',
+  'homeos/frontend/src/studio/chrome/styles/chrome.css': '新增 editor-boot-error 静态样式类',
   'homeos/frontend/src/studio/shared/util/editor-floating-layout.ts':
     '浮层透传 data-theme/data-scene-style/--i3d-panel-opacity',
-  'homeos/frontend/src/styles/runtime/climate-panel.css': '删除重复 .i3d-extra-select-menu，select-picker.css 唯一归属',
-  'homeos/frontend/src/styles/bundled/studio/shared/util/select-picker.css': '统一下拉菜单暖色/浅木主题与 z-index',
-  'homeos/frontend/src/styles/bundled/features/security/monitor-panel.css':
-    '移除重复 .hidden-scrollbar，归属 security.css',
-  'homeos/frontend/src/styles/bundled/features/settings/appearance/layout/layout.css':
-    '移除重复 .ef-picker-pop-* 过渡，归属 ui.css',
+  'homeos/frontend/src/studio/runtime/devices/climate/climate-panel.css':
+    '删除重复 .i3d-extra-select-menu，select-picker.css 唯一归属',
+  'homeos/frontend/src/studio/shared/styles/select-picker.css': '统一下拉菜单暖色/浅木主题与 z-index',
+  'homeos/frontend/src/modules/security/styles/monitor-panel.css': '移除重复 .hidden-scrollbar，归属 security.css',
+  'homeos/frontend/src/modules/settings/styles/layout.css': '移除重复 .ef-picker-pop-* 过渡，归属 ui.css',
 }
 
 function scanRoutes(file, sourceLabel) {
@@ -75,13 +74,13 @@ if (audit?.files) {
 
 const routes = [
   ...scanRoutes(resolve(ROOT, 'homeos/frontend/src/app/router/index.ts'), 'homeos'),
-  ...scanRoutes(resolve(ROOT, 'homeos-store/frontend/src/router/index.ts'), 'store'),
+  ...scanRoutes(resolve(ROOT, 'homeos-store/frontend/src/app/router/index.ts'), 'store'),
 ]
 
 const entries = routes.map((route) => {
   const relatedFiles = Object.keys(FIXED_HOTSPOTS).filter((f) => {
-    if (route.source === 'store') return f.startsWith('homeos-store/')
-    return f.startsWith('homeos/frontend/') && !f.startsWith('homeos-store/')
+    if (route.source === 'store') return f.startsWith('homeos-store/frontend/')
+    return f.startsWith('homeos/frontend/')
   })
   return {
     ...route,

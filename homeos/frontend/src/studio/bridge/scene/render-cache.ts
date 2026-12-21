@@ -1,5 +1,5 @@
-import { withCsrf } from '@/kernel/http/csrf'
-import { createVisibilityInterval, type VisibilityTimerHandle } from '@/kernel/core/visibility-timer'
+import { withCsrf } from '@/core/http/csrf'
+import { createVisibilityInterval, type VisibilityTimerHandle } from '@/core/base/visibility-timer'
 
 /* 内容哈希并入本文件的原因：`sha256` 在本仓库的唯一消费者就是这里（渲染缓存按内容指纹复用），单独成文件时调用方要为一个纯函数多记一个模块名。 */
 

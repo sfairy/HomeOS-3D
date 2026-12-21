@@ -42,14 +42,14 @@
 
 <script setup>
 import { computed, toRef, watch, onUnmounted } from 'vue'
-import VNotification from '@/kernel/ui/primitives/VNotification.vue'
-import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { getDefaultLayout } from '@/domain/layout/store/defaults'
-import { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import { useScaling, holdScaledCanvasFlag } from '@/kernel/ui/use-scaling'
-import { getConfigSection, configEpoch, getWorkerDerivedThreshold } from '@/kernel/config/frontend-config.store'
-import { resolveDesignMetrics } from '@/kernel/layout'
-import { adaptiveTier } from '@/kernel/perf/adaptive-perf'
+import VNotification from '@/core/ui/primitives/VNotification.vue'
+import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { getDefaultLayout } from '@/modules/dashboard/model/layout/defaults'
+import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
+import { useScaling, holdScaledCanvasFlag } from '@/core/ui/use-scaling'
+import { getConfigSection, configEpoch, getWorkerDerivedThreshold } from '@/core/config/frontend-config.store.ts'
+import { resolveDesignMetrics } from '@/modules/dashboard/model/layout'
+import { adaptiveTier } from '@/core/perf/adaptive-perf'
 
 const props = defineProps({
   // 外层 frame 的附加 class（用于不同布局场景区分样式）

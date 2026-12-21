@@ -1,7 +1,7 @@
 /** 3D 户型绘制壳层状态。 */
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
-import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'
+import { readLocalStorageJson, writeLocalStorageJson } from '@/core/base/local-storage'
 import { dispatchStudioCommand, getStudioFacadeBus, getStudioFacadeState } from '@/studio/engine/facades'
 import type { StudioCommand, StudioFacadeState } from '@/studio/engine/types'
 

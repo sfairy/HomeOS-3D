@@ -1,0 +1,139 @@
+/* 选择器级补丁 */
+.i3d-game-main {
+  flex: none;
+  min-width: 0;
+  padding: 8px 0 12px;
+}
+.i3d-game-main[hidden],
+.i3d-game-main [hidden] {
+  display: none !important;
+}
+.i3d-game-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.i3d-game-cover {
+  width: 24%;
+  max-width: 110px;
+  min-width: 56px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 9px;
+  flex: none;
+}
+.i3d-game-detail {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.i3d-game-title {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.i3d-game-account {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: var(--hos-fs-1, 11px);
+  opacity: 0.85;
+}
+.i3d-game-avatar {
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 50%;
+  flex: none;
+}
+.i3d-game-hours,
+.i3d-game-art-message {
+  font-size: var(--hos-fs-1, 11px);
+  opacity: 0.8;
+  line-height: 1.4;
+}
+.i3d-game-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.i3d-game-main button {
+  min-height: 34px;
+  border: 1px solid var(--wk-info-line, rgba(67, 210, 230, 0.32));
+  border-radius: 7px;
+  padding: 5px 13px;
+  background: var(--wk-info-soft, rgba(67, 210, 230, 0.12));
+  color: inherit;
+  cursor: pointer;
+}
+.i3d-game-main button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.i3d-game-source {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
+  font-size: 12px;
+}
+.i3d-game-source > select,
+.i3d-game-source > .i3d-popup-select {
+  flex: 1;
+  min-width: 150px;
+  max-width: 100%;
+}
+.interaction3d-stage[data-scene-style="warm-wood"] .i3d-game-main button,
+.interaction3d-stage[data-scene-style="natural-wood"] .i3d-game-main button {
+  border-color: #bca98c;
+  background: #f6f0e5;
+  color: #554632;
+}
+
+/* 选择器级补丁（媒体查询） */
+
+/* 3D 楼层 / 分类按钮点击后文字变模糊 */
+/* 根因不是字体渲染设置，而是**缩放的栅格化时机**：`.i3d-floor-tabs` 与分类条都套着 `transform: scale(var(--i3d-…-scale, 2))`，按钮的 `:before` 又做 `scale → scale(1)` 过渡。 */
+.interaction3d-stage .i3d-floor-tabs,
+.interaction3d-stage .i3d-module-tabs {
+  backface-visibility: hidden;
+}
+.interaction3d-stage .i3d-floor-tabs button,
+.interaction3d-stage .i3d-module-tabs button {
+  /* 文字自身不要再叠加变换：`:before` 的缩放只作用于背景块。 */
+  backface-visibility: hidden;
+  text-rendering: optimizeLegibility;
+}
+.interaction3d-stage .i3d-floor-tabs.is-navigation-dragging button:before {
+  will-change: transform;
+}
+
+/* 主题化滑条暖阳原木 / 自然木语下，滑轨与拇指换成浅木色。`range-control.css` 里的默认值是深色档案（3D 舞台），不覆盖的话浅色场景里会出现一条突兀的深色轨道。 */
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  :is(.i3d-slider, .hb-cover-details-position) {
+  --hb-rail-border-color: #ece2d2;
+  --hb-rail-shadow: 0 0 0 1px #b6a78f, inset 0 1px 3px #6a513322;
+  --hb-rail-thumb-background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%) padding-box;
+  --hb-rail-thumb-filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28));
+  --hb-rail-thumb-shadow: inset 0 1px rgba(255, 255, 255, 0.9);
+  --hb-rail-track-color: rgba(106, 81, 51, 0.22);
+  --hb-rail-fill-from: #ffab3d;
+  --hb-rail-fill-to: #ffd88c;
+  --hb-rail-focus-ring: #8a5c23;
+}
+
+/* 胎压标签：容器只是投影锚点，不能让 `display:flex` 参与布局。 */
+.interaction3d-stage .i3d-car-tires:not([hidden]) {
+  display: contents;
+}
+
+/* 户型轮廓层要压在标签之下、场景之上。 */
+.interaction3d-stage #preview-3d > .i3d-model-outlines {
+  z-index: 8;
+}

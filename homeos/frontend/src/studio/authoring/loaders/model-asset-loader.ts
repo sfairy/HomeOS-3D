@@ -1,4 +1,4 @@
-import { applyTreeTextureAnisotropy, isLegacyTextureQuality, textureAnisotropyFor } from '../render-kit/texture-quality'
+import { applyTreeTextureAnisotropy, isLegacyTextureQuality, textureAnisotropyFor } from '../render/texture-quality'
 
 type DisposableResource = { dispose?: () => void }
 

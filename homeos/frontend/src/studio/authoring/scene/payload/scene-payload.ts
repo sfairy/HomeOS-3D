@@ -20,7 +20,7 @@ import {
   normalizeLabelText,
   normalizePoint,
 } from '../../loaders/normalization'
-import { generateId } from '../../editor-ui/naming'
+import { generateId } from '../../editor/naming'
 import { supportsItemThreeRotation } from '../../items/item-pose'
 import {
   itemTypeCatalog,

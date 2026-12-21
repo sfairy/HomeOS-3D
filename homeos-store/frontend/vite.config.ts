@@ -4,16 +4,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig, type Plugin } from "vite";
-// 与主应用共用的构建助手（经典 IIFE 打包、静音日志、SPA 外壳断言）见 ops/vite/build.ts。
+// 与主应用共用的构建助手（经典 IIFE 打包、静音日志、SPA 外壳断言）见 ops/build/vite/build.ts。
 import {
   SPA_ENTRY,
   assertSpaShellPresent,
   bundleClassicIife,
   quietLogger,
   createChunkNameAllocator,
-} from "../../ops/vite/build.ts";
-import { stampStoreShellResourceUrls } from "../../ops/vite/resource-version.ts";
-import { isBenignProxyError, logBenignProxyOnce } from "../../ops/lib/vite-proxy.mjs";
+} from "../../ops/build/vite/build.ts";
+import { stampStoreShellResourceUrls } from "../../ops/build/vite/resource-version.ts";
+import { isBenignProxyError, logBenignProxyOnce } from "../../ops/shared/vite-proxy.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const storeRoot = __dirname;
@@ -38,7 +38,7 @@ function htmlInputs(): Record<string, string> {
 
 const storeSrc = path.join(storeRoot, "src");
 
-// : 单个构建内已占用的 chunk 名，buildStart 清空。: 唯一化逻辑与主应用共用（`ops/vite/build.ts`）；基名规则仍是商店自己的。
+// : 单个构建内已占用的 chunk 名，buildStart 清空。: 唯一化逻辑与主应用共用（`ops/build/vite/build.ts`）；基名规则仍是商店自己的。
 const chunkNames = createChunkNameAllocator();
 
 /** 共享 chunk 输出名：优先取源文件相对 src 的路径。商店有同名不同源（features/admin/catalog/ProductsView.vue vs features/storefront/views/ProductsView.vue），以及 Vite 自加后缀去重的 useApi，只取 basename 会退化成同名或双哈希。 */
@@ -73,7 +73,7 @@ function classicIifePlugin(): Plugin {
       // : 构建产物根就是挂载根，auth-bootstrap.js 直接落在这里（/store-static/auth-bootstrap.js）。
       const outfile = path.join(buildOutDir, "auth-bootstrap.js");
       await bundleClassicIife({
-        entry: path.join(storeRoot, "src/auth-bootstrap.ts"),
+        entry: path.join(storeRoot, "src/app/bootstrap/auth-bootstrap.ts"),
         outfile,
       });
       if (!fs.existsSync(outfile)) {
@@ -109,10 +109,59 @@ function placeShellPlugin(): Plugin {
   };
 }
 
+/** 兼容静态 URL 的样式产物：源文件收口在 src/styles/**，构建期写到 /store-static/*.css。 */
+const COMPAT_STYLES: Array<{ source: string; output: string }> = [
+  { source: "src/styles/design-tokens.css", output: "design-tokens.css" },
+  { source: "src/styles/touch-a11y.css", output: "touch-a11y.css" },
+  { source: "src/styles/theme/site.css", output: "theme.css" },
+  { source: "src/styles/pages/admin.css", output: "admin.css" },
+  { source: "src/styles/pages/store-shell.css", output: "store-shell.css" },
+  { source: "src/styles/pages/store.css", output: "store.css" },
+  { source: "src/styles/pages/store-home.css", output: "store-home.css" },
+];
+
+function inlineCssImports(filePath: string, seen = new Set<string>()): string {
+  const resolved = path.resolve(filePath);
+  if (seen.has(resolved)) return "";
+  seen.add(resolved);
+  const css = fs.readFileSync(resolved, "utf8");
+  return css.replace(/^[ \t]*@import\s+["']([^"']+)["'];?[ \t]*$/gm, (line, spec: string) => {
+    if (!spec.startsWith(".")) return line;
+    const target = path.resolve(path.dirname(resolved), spec);
+    if (!fs.existsSync(target))
+      throw new Error(`样式 @import 目标不存在：${spec}（来自 ${path.relative(storeRoot, resolved)}）`);
+    return inlineCssImports(target, seen);
+  });
+}
+
+function compatStylesPlugin(): Plugin {
+  return {
+    name: "homeos-store-compat-styles",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = String(req.url || "/").split("?")[0];
+        if (!pathname.startsWith("/store-static/")) return next();
+        const name = pathname.slice("/store-static/".length);
+        const entry = COMPAT_STYLES.find((item) => item.output === name);
+        if (!entry) return next();
+        res.setHeader("Content-Type", "text/css; charset=utf-8");
+        res.end(inlineCssImports(path.join(storeRoot, entry.source)));
+      });
+    },
+    closeBundle() {
+      if (!fs.existsSync(buildOutDir)) return;
+      for (const entry of COMPAT_STYLES) {
+        const output = path.join(buildOutDir, entry.output);
+        fs.writeFileSync(output, inlineCssImports(path.join(storeRoot, entry.source)), "utf8");
+      }
+    },
+  };
+}
+
 /** 场景 CSS 的四个入口（`index.html` 逐张引用，缺一张就是整页样式走样）。 */
 const SCENE_STYLES = ["fonts.css", "page.css", "scene.css", "panel.css"];
 
-// : 与 `homeos-store/backend/src/api/page_shell.py` 的 `ROUTE_STYLES_PLACEHOLDER` 逐字一致。
+// : 与 `homeos-store/backend/api/bootstrap/page_shell.py` 的 `ROUTE_STYLES_PLACEHOLDER` 逐字一致。
 const ROUTE_STYLES_PLACEHOLDER = "<!--{{ROUTE_STYLES}}-->";
 // : 与 `page_shell.HOME_ROUTE_STYLES` 逐字一致（两段：延迟加载 + 无 JS 兜底）。
 const HOME_ROUTE_STYLES =
@@ -190,7 +239,7 @@ function devSetupRedirectPlugin(): Plugin {
   };
 }
 
-/** 入户场景 CSS/字体是 packages/shared/scene/static 生成物（public/scene 不入库，由 sync:scene 铺）。必须断言：sync 没跑过 Vite 不会报错——构建照样成功，线上 4 个样式表全 404。 */
+/** 入户场景 CSS/字体是 packages/shared/assets/scene/static 生成物（public/scene 不入库，由 sync:scene 铺）。必须断言：sync 没跑过 Vite 不会报错——构建照样成功，线上 4 个样式表全 404。 */
 function assertSceneStaticPlugin(): Plugin {
   return {
     name: "homeos-store-assert-scene-static",
@@ -199,7 +248,7 @@ function assertSceneStaticPlugin(): Plugin {
       if (missing.length === 0) return;
       throw new Error(
         `场景静态资源缺失：产物里没有 ${missing.map((f) => `scene/${f}`).join("、")}。\n` +
-          "它们是 packages/shared/scene/static/ 的生成物（public/scene 不入库）：" +
+          "它们是 packages/shared/assets/scene/static/ 的生成物（public/scene 不入库）：" +
           "先跑 bun run --cwd ../packages/shared sync:scene（build / dev 脚本已代为执行）。",
       );
     },
@@ -296,7 +345,7 @@ export default defineConfig(({ command }) => {
       fs: {
         allow: [path.join(repoRoot, "packages", "shared"), projectRoot],
       },
-      // : 不写 host 时 Vite 默认 `localhost`，macOS 上会解析成 ::1 只绑 IPv6：: 于是 dev.mjs 打印的 http://127.0.0.1:8806 连不上、ops/ports.mjs 的 IPv4 就绪探测: 也永远超时（误报「20 秒内未进入监听态」）。显式绑回环 IPv4；`bun run dev --lan` : 由 dev.mjs 传 `--host 0.0.0.0` 覆盖，不受影响。
+      // : 不写 host 时 Vite 默认 `localhost`，macOS 上会解析成 ::1 只绑 IPv6：: 于是 dev.mjs 打印的 http://127.0.0.1:8806 连不上、ops/dev/ports.mjs 的 IPv4 就绪探测: 也永远超时（误报「20 秒内未进入监听态」）。显式绑回环 IPv4；`bun run dev --lan` : 由 dev.mjs 传 `--host 0.0.0.0` 覆盖，不受影响。
       host: "127.0.0.1",
       port: 8806,
       strictPort: true,
@@ -331,6 +380,7 @@ export default defineConfig(({ command }) => {
       devRouteStylesPlugin(),
       classicIifePlugin(),
       assertSceneStaticPlugin(),
+      compatStylesPlugin(),
     ],
   };
 });

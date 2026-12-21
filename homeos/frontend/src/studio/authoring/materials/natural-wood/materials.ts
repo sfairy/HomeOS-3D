@@ -59,7 +59,7 @@ const SHADED_KINDS = new Set<NaturalWoodKind>([
 ])
 
 /** 贴图目录（相对站点根）。 */
-const TEXTURE_BASE = '/static/3d-studio/materials/natural-wood'
+const TEXTURE_BASE = '/static/models/materials/natural-wood'
 
 type ThreeLike = {
   MeshPhysicalMaterial: new (params: Record<string, unknown>) => any

@@ -1,0 +1,74 @@
+"""HomeOS 授权商店与授权服务器（独立服务，默认端口 8802）。
+
+与主应用共用的叶子模块（``logging_noise`` / ``file_lock`` / ``schema_core`` / ``client_ip`` /
+``rate_limit`` / ``license_transport``）**不在本包内**：它们在 ``packages/shared_python``，
+由本包导入时挂好 ``sys.path``（见下）。
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+__all__ = ["__version__"]
+
+
+def _register_shared_python_root() -> Path | None:
+    """源码态把 ``packages`` 挂上 ``sys.path``，让 ``import shared_python`` 可用。
+
+    镜像态**不做也不该做**：构建阶段已把 ``shared_python`` 内联进 ``/app``（见 Dockerfile 的
+    ``COPY packages/shared_python ./shared_python``），``PYTHONPATH=/app`` 已经让它
+    可解析。判据是「上溯祖先目录里有没有 ``packages/shared_python/__init__.py``」——
+    镜像里 ``__file__`` 是 ``/app/api/__init__*.so``，一路查到 ``/`` 都落空，自然无害跳过。
+
+    为什么放在包入口而不是各启动脚本里：仓库里有多处工具脚本各自往
+    ``sys.path`` 插后端目录（``ops/build/license_keys.py`` 等），
+    逐个补一行必然漏；而它们**都**要 ``import api.*``，所以包入口这一次注册就全覆盖了。
+
+    与主应用 ``homeos/backend/api/__init__.py`` 里的同名函数是刻意重复的引导代码：它必须在
+    ``shared_python`` 可导入**之前**就存在，所以没法反过来从共享包里取。
+    """
+    for parent in Path(__file__).resolve().parents:
+        packages = parent / "packages"
+        if (packages / "shared_python" / "__init__.py").is_file():
+            if str(packages) not in sys.path:
+                sys.path.append(str(packages))
+            return packages
+    return None
+
+
+_register_shared_python_root()
+
+
+def _read_baked_version() -> str:
+    """构建期烘进镜像的版本号（Dockerfile 生成 ``api/_version.py`` 后编译成扩展）。
+
+    源码运行时这个模块不存在，返回空串让调用方回落到 ``package.json``。
+    """
+    try:
+        from ._version import __version__ as baked  # pyright: ignore[reportMissingModuleSource]
+    except ImportError:
+        return ""
+    return str(baked).strip()
+
+
+def _read_package_version() -> str:
+    """仓库根 ``package.json`` 的 ``version`` —— 版本号的唯一权威源。
+
+    源码布局是 ``homeos-store/backend/api/__init__.py``，所以按候选路径逐个探测；
+    镜像里 ``__file__`` 是 ``/app/api/__init__*.so``，这两条都落空，此时用烘入值。
+    """
+    here = Path(__file__).resolve()
+    for candidate in (here.parents[3] / "package.json", here.parents[2] / "package.json"):
+        try:
+            payload = json.loads(candidate.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        version = payload.get("version") if isinstance(payload, dict) else None
+        if isinstance(version, str) and version.strip():
+            return version.strip()
+    return ""
+
+
+__version__ = _read_baked_version() or _read_package_version() or "0.0.0"

@@ -1,5 +1,5 @@
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
-import { mergeGeometries } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
+import { mergeGeometries } from '/static/vendor/three/0.188.0/BufferGeometryUtils.js'
 import { tagMaterialThemeSlot } from '../materials/material-theme-batches'
 import type { MaterialThemeSlotId } from '../materials/material-theme-slots'
 

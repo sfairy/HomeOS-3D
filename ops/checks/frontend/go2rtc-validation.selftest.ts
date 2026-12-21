@@ -3,7 +3,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { REPO_ROOT } from '../../lib/repo.mjs'
+import { REPO_ROOT } from '../../shared/repo.mjs'
 import { validateGo2rtcUrl } from '../../../homeos/frontend/src/studio/platform/go2rtc-url.ts'
 
 const samplesPath = path.join(REPO_ROOT, 'ops/contracts/go2rtc_samples.json')

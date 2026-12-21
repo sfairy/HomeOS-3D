@@ -1,4 +1,4 @@
-import { type StudioAppRuntime } from '../app-runtime/contract'
+import { type StudioAppRuntime } from '../app/runtime/contract'
 import { describeDoorMaterials } from './door-materials'
 import {
   buildCustomMaterialStyleRecord,
@@ -19,10 +19,10 @@ import { normalizeMaterialSurfaceOverrides } from '../scene/payload/scene-payloa
 import { doorMaterialPartRolesForType, materialRoleLabel } from './model-material-roles'
 import { materialThemeController } from './material-theme'
 import { materialSlotGroupOf } from './material'
-import { materialSlabLabel } from '../editor-ui/naming'
-import { materialSlotGroupView } from '../editor-ui/asset-library'
+import { materialSlabLabel } from '../editor/naming'
+import { materialSlotGroupView } from '../editor/asset-library'
 import { domElement } from '@/studio/shared/util/dom'
-import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'
+import { readLocalStorageJson, writeLocalStorageJson } from '@/core/base/local-storage'
 import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 
 /** 把当前物件的出图结果存成一档个人预设（同名同组覆盖）。 */

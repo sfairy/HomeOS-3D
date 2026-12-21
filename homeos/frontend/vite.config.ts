@@ -7,12 +7,17 @@ import { relative, resolve, sep } from 'path'
 import { fileURLToPath } from 'url'
 import devServerPlugin from './vite-plugin-dev-server.ts'
 import { ensureLockParent, pidAlive, withFileLock } from './vite-file-lock.ts'
-import { SPA_ENTRY, assertSpaShellPresent, publishFrontendEntries, stripCssComments } from '../../ops/vite/build.ts'
-import { walkFiles } from '../../ops/lib/fs.mjs'
-import { updatePublicStaticManifest } from '../../ops/vite/public-static-manifest.ts'
-import { isBenignProxyError, logBenignProxyOnce } from '../../ops/lib/vite-proxy.mjs'
-import { writeResourceVersion } from '../../ops/vite/resource-version.ts'
-import { writeMdiBundle } from '../../ops/vite/mdi-bundle.ts'
+import {
+  SPA_ENTRY,
+  assertSpaShellPresent,
+  publishFrontendEntries,
+  stripCssComments,
+} from '../../ops/build/vite/build.ts'
+import { walkFiles } from '../../ops/shared/fs.mjs'
+import { updatePublicStaticManifest } from '../../ops/build/vite/public-static-manifest.ts'
+import { isBenignProxyError, logBenignProxyOnce } from '../../ops/shared/vite-proxy.mjs'
+import { writeResourceVersion } from '../../ops/build/vite/resource-version.ts'
+import { writeMdiBundle } from '../../ops/build/vite/mdi-bundle.ts'
 import {
   CLASSIC_IIFE_OUTPUTS,
   THREE_VENDOR,
@@ -71,7 +76,7 @@ async function publishStagingToLive(): Promise<void> {
       ...entries.filter((name) => name !== 'index.html'),
       ...entries.filter((name) => name === 'index.html'),
     ]
-    // sidecar（`.br` / `.gz`）是构建收尾才生成的，旁路里永远没有；拷贝 + 修剪时复用线上「内容未变」的那份，细节见 ops/vite/build.ts 的 publish 段。
+    // sidecar（`.br` / `.gz`）是构建收尾才生成的，旁路里永远没有；拷贝 + 修剪时复用线上「内容未变」的那份，细节见 ops/build/vite/build.ts 的 publish 段。
     publishFrontendEntries({ staging: outDir, live: finalOutDir, ordered })
     const publishedTop = new Set(ordered)
     for (const dirent of fs.readdirSync(finalOutDir, { withFileTypes: true })) {
@@ -105,7 +110,7 @@ function mirrorPublicDirIntoStaging(): void {
 
 /**
  * 剥掉 CSS 注释（保留字符串里的内容与 `/*!` 许可声明），实现见
- * `ops/vite/build.ts`：纯文本变换、无配置耦合，而本文件已经很大。
+ * `ops/build/vite/build.ts`：纯文本变换、无配置耦合，而本文件已经很大。
  */
 function stripStagingCssComments(): void {
   for (const file of walkFiles(resolve(outDir, 'static'))) {
@@ -435,7 +440,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
       alias: [
         { find: 'vue', replacement: 'vue/dist/vue.esm-bundler.js' },
         { find: '@', replacement: resolve(__dirname, 'src') },
-        // 必须「精确匹配」：字符串 find 在 Vite 里是**前缀匹配**（`find` 或 `find + '/'` 都算命中），写成 `'@homeos/shared': <abs>/src/index.ts` 会把 `@homeos/shared/components/*.vue`、`.../scene/*`、`.../utils/*` 这些子路径也吞掉，改写成 `<abs>/src/index.ts/components/...` 后静默解析失败（症状是 store/主应用的 HTML 产物整份不落盘、只在 closeBundle 报「SPA 入口缺失」）。
+        // 必须「精确匹配」：字符串 find 在 Vite 里是**前缀匹配**（`find` 或 `find + '/'` 都算命中），写成 `'@homeos/shared': <abs>/src/index.ts` 会把 `@homeos/shared/components/*.vue`、`.../scene/*`、`.../utils/*` 这些子路径也吞掉，改写成 `<abs>/src/index.ts/components/...` 后静默解析失败（症状是 homeos-store/主应用的 HTML 产物整份不落盘、只在 closeBundle 报「SPA 入口缺失」）。
         { find: /^@homeos\/shared$/, replacement: resolve(sharedRoot, 'src/index.ts') },
         // 3D Studio 源码别名。
         { find: '@runtime', replacement: resolve(__dirname, 'src/studio/runtime') },
@@ -453,19 +458,19 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
         allow: [sharedRoot, resolve(__dirname, '..')],
       },
       host: true,
-      // 必须与 ops/dev.mjs 的 VITE_3D_PORT / README 的 HMR 地址一致：dev.mjs 不传 --port，完全以这里为准，而它的端口预检与启动横幅印的是 8805（授权商店为 8806）。
+      // 必须与 ops/dev/dev.mjs 的 VITE_3D_PORT / README 的 HMR 地址一致：dev.mjs 不传 --port，完全以这里为准，而它的端口预检与启动横幅印的是 8805（授权商店为 8806）。
       port: 8805,
       strictPort: true,
       warmup: {
         // 只预热「启动期会被动态挂载」的懒加载微件，别写成 `./src/**/*.vue`（会把整套设置页 / 3D Studio 都拉进首屏转换，dev 冷启动反而更慢）。
         clientFiles: [
           './src/app/widget-registry.ts',
-          './src/features/notifications/widgets/ClockWidget.vue',
-          './src/features/weather/HubPanel.vue',
-          './src/features/entity/QuickActionsCard.vue',
-          './src/features/media/MiniWidget.vue',
-          './src/features/energy/climate/HomeClimateChartWidget.vue',
-          './src/features/security/widgets/PanelWidget.vue',
+          './src/modules/notifications/components/widgets/ClockWidget.vue',
+          './src/modules/weather/components/HubPanel.vue',
+          './src/modules/entities/components/QuickActionsCard.vue',
+          './src/modules/media/components/MiniWidget.vue',
+          './src/modules/energy/components/climate/HomeClimateChartWidget.vue',
+          './src/modules/security/components/widgets/PanelWidget.vue',
         ],
       },
       headers: {
@@ -496,7 +501,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
           ws: true,
           ...proxyErrorHandling,
         },
-        // 故意不开 changeOrigin：同源写入守卫（backend/src/platform/security/request_origin.py）在未配置APP_BASE_URL 时以 Origin↔Host 比较判定同源。
+        // 故意不开 changeOrigin：同源写入守卫（homeos/backend/api/platform/security/request_origin.py）在未配置APP_BASE_URL 时以 Origin↔Host 比较判定同源。
         '/api': { target: backendDevTarget, ...proxyErrorHandling },
         '/backgrounds': { target: backendDevTarget, changeOrigin: true, ...proxyErrorHandling },
         '/icons': { target: backendDevTarget, changeOrigin: true, ...proxyErrorHandling },
@@ -507,7 +512,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
           ...proxyErrorHandling,
         },
         '/socket.io': {
-          // 同样不能开 changeOrigin：socket.io 的握手来源判定（backend/src/realtime/gateway.py 的 ``_is_origin_allowed``）在 CORS 白名单之后按 Origin↔Host 兜底判同源。
+          // 同样不能开 changeOrigin：socket.io 的握手来源判定（homeos/backend/api/realtime/gateway.py 的 ``_is_origin_allowed``）在 CORS 白名单之后按 Origin↔Host 兜底判同源。
           target: backendDevTarget,
           ws: true,
           ...proxyErrorHandling,

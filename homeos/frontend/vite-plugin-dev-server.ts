@@ -3,18 +3,14 @@ import type { ServerResponse } from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin, ViteDevServer } from 'vite'
-import { resolveEmbedProxyFallbackRedirect } from '../../packages/shared/src/embed/index.ts'
+import { resolveEmbedProxyFallbackRedirect } from '../../packages/shared/src/domain/embed/index.ts'
 
 const HERE = fileURLToPath(new URL('.', import.meta.url))
 
 /* 一、静态文件直读（原 vite-plugin-root-assets.ts） */
 
 /** 可替换素材的候选根目录，按优先级排列（与后端 ``asset_paths`` 同序） */
-const ROOT_ASSET_DIRS = [
-  path.resolve(HERE, '../../assets'),
-  path.resolve(HERE, '../assets'),
-  path.resolve(HERE, '../assets-default'),
-]
+const ROOT_ASSET_DIRS = [path.resolve(HERE, '../../assets'), path.resolve(HERE, '../assets')]
 
 /** Vite publicDir：dev 下 `/static/**` 的首选来源（与生产 dist 无关）。 */
 const PUBLIC_DIR = path.resolve(HERE, 'public')

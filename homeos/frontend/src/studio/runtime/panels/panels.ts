@@ -5,19 +5,19 @@ import {
   haNumber,
   stringOptions,
   brightnessModes,
-} from '../device/device-primitives'
+} from '../devices/device/device-primitives'
 import { createCameraAudio, mountCameraAudioButton, type CameraAudioHandle } from '@/studio/shared/camera'
 import { createRangeFeedback } from '@/studio/shared/util/control-timeout'
 import { enhancePopupSelects } from '@/studio/shared/util/select-picker'
 import { formatEntityNumber } from '@/studio/shared/util/ha-number'
 import { domElement } from '@/studio/shared/util/dom'
-import { createClimatePanel } from '../climate/climate'
-import { createCoverPanel } from '../cover/cover'
-import { createSpeakerPanel } from '../speaker/speaker'
+import { createClimatePanel } from '../devices/climate/climate'
+import { createCoverPanel } from '../devices/cover/cover'
+import { createSpeakerPanel } from '../devices/speaker/speaker'
 import * as lightRuntime from '@/studio/shared/device'
-import { createLightColorPicker } from '../light/light'
+import { createLightColorPicker } from '../devices/light/light'
 import { createLockPanel } from '../security/security'
-import { mountCameraMedia, mountCameraSnapshot } from '@/studio/panel-renderer/registry/camera-media'
+import { mountCameraMedia, mountCameraSnapshot } from '@/studio/renderer/registry/camera-media'
 import { INPUT_DOMAINS, nativeExtraKind, nativeExtraMinimumWidth } from '../contracts/native-extra'
 import { registerNativeExtraPanel } from '../contracts/panel-registry'
 

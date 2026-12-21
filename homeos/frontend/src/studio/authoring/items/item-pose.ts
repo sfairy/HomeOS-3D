@@ -1,6 +1,6 @@
 /** 物件的三轴朝向（上游 `studio-item-pose.js` 的本仓库实现）。把「三轴旋转」开给普通家具 / 上传模型 / 独立庭院模型，于是「谁支持三轴」「三轴怎么合成」「倾斜后绕哪里转」必须收口到一处，否则渲染（`applyItemOrientation`）与 gizmo（`lightRingAxes`）会各算一套，出现「拖了圆环但模型绕着地面转」这种问题。 */
 
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 
 /** 只允许 yaw 的类型：灯、安防、结构件与「本身就有专用自由度」的模型。 */
 const YAW_ONLY_TYPES = new Set([

@@ -2,23 +2,23 @@
 <script setup lang="ts">
 /** Vue 壳层（顶栏 / 分栏折叠 / 缩放）+ 既有 DOM 契约供 bootEditor 操作。 */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { isDynamicImportFailure, reloadOnceForStaleChunk, STALE_CHUNK_HINT } from '@/kernel/core/lazy-component'
+import { isDynamicImportFailure, reloadOnceForStaleChunk, STALE_CHUNK_HINT } from '@/core/base/lazy-component'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { createBootController } from '@/studio/platform/boot-controller'
-import { useChromeStore } from '../../kernel/ui/chrome-store'
+import { useChromeStore } from '../../core/ui/chrome-store'
 import pkg from '../../../package.json'
 import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
-const logoSrc = versionedAssetUrl('/static/assets/icons/homeos-mark-white-orange.svg')
-import { useStudioEditorStore } from '@/studio/state/editor.store'
+const logoSrc = versionedAssetUrl('/static/images/icons/homeos-mark-white-orange.svg')
+import { useStudioEditorStore } from '@/studio/state/editor.store.ts'
 import { StudioTopBar, StudioZoomBar } from '@/studio/chrome/index'
 import { useMobileDrawers } from '@/studio/chrome/use-mobile-drawers'
 import EditorAlignBar from '@/studio/chrome/EditorAlignBar.vue'
-import '@/styles/bundled/studio/chrome/chrome.css'
-import '@/styles/bundled/studio/chrome/native-dialogs.css'
-import '@/styles/bundled/studio/chrome/canvas-welcome.css'
-import '@/styles/bundled/studio/shared/theme.css'
+import '@/studio/chrome/styles/chrome.css'
+import '@/studio/chrome/styles/native-dialogs.css'
+import '@/studio/chrome/styles/canvas-welcome.css'
+import '@/studio/shared/styles/theme.css'
 import { Undo2, Redo2, Shapes } from '@lucide/vue'
-import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
+import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
 import MediaInspectors from '@/studio/chrome/editor/MediaInspectors.vue'
 import ChartInspectors from '@/studio/chrome/editor/ChartInspectors.vue'
 import DeviceInspectors from '@/studio/chrome/editor/DeviceInspectors.vue'
@@ -26,7 +26,7 @@ import ButtonInspectors from '@/studio/chrome/editor/ButtonInspectors.vue'
 import LayoutInspectors from '@/studio/chrome/editor/LayoutInspectors.vue'
 import EditorDialogs from '@/studio/chrome/editor/EditorDialogs.vue'
 import Overlays from '@/studio/chrome/editor/Overlays.vue'
-import { disposeEditorCanvasWelcome } from '../dashboard-editor/canvas/welcome'
+import { disposeEditorCanvasWelcome } from '../layout-editor/canvas/welcome'
 
 const router = useRouter()
 const editorStore = useStudioEditorStore()
@@ -117,7 +117,7 @@ const bootController = createBootController({
     await import('@/studio/logging/global-log')
     if (!ctx.isCurrent()) return
     // 编辑器的坞脚没有商店入口（那里只有一个购买提示文案），因此不再在引导路径上打一次 /public/config：登录/注册/激活三页各自用 useStoreLinks 拿地址。
-    const editor = await import('@/studio/dashboard-editor/boot')
+    const editor = await import('@/studio/layout-editor/boot/index')
     if (!ctx.isCurrent()) return
     editor.bootEditor()
     ctx.registerTeardown(editor.teardownEditor)

@@ -1,0 +1,151 @@
+/** 每日顾问问候（「设置 → 语音 → 播报输出 → 每日问候」的实际触发端）。链路：服务端合成（复用当前音色）→ `<audio>` 播放；被自动播放策略拦截或合成失败时回落本机 / HA 播报；仍然失败则挂一次性的用户手势重试，成功后才写当天标记 —— 失败不该把一天的机会用掉。 */
+import { onScopeDispose, ref } from 'vue'
+import { parseSignedNumber } from '../model/speech-number'
+import { getConfigSection } from '@/core/config/frontend-config.store.ts'
+import { previewAgentTts } from '@/modules/agent/api/agent'
+import { useServerTts } from '@/modules/voice/composables/use-server-tts'
+import { useTtsSpeak } from '@/modules/voice/model/use-tts-speak'
+import { previewDailyAdvisor } from '@/modules/voice/model/speech-templates'
+import { logger } from '@/core/base/logger'
+import { readLocalStorage, writeLocalStorage } from '@/core/base/local-storage'
+
+/** 当天是否已问候（localStorage 里存的日期串） */
+const GREETING_DAY_KEY = 'homeos_daily_advisor_spoken_day'
+/** 白天 / 晚间的分界点（与设置页「白天问候（20 点前）」文案一致） */
+const EVENING_FROM_HOUR = 20
+
+function localDayKey(now = new Date()): string {
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+function readStoredDay(): string {
+  return readLocalStorage(GREETING_DAY_KEY) ?? ''
+}
+
+function writeStoredDay(day: string): void {
+  writeLocalStorage(GREETING_DAY_KEY, day)
+}
+
+/** 今天是否已经问候过（设置页状态文案也用这个）。 */
+export function greetedToday(): boolean {
+  return readStoredDay() === localDayKey()
+}
+
+/** 与滑杆一致的 `+10%` / `+2Hz` 解析。 */
+/** 按当前时刻与配置算出今天该说的那句话；不满足条件返回 `null`。 */
+function buildDailyGreeting(now = new Date()): string | null {
+  const voice = getConfigSection('voice')
+  if (!voice?.dailyAdvisorSpeak) return null
+  if (voice.ttsEnabled === false) return null
+  const startHour = Number(voice.dailyAdvisorSpeakHour ?? 20)
+  if (!Number.isFinite(startHour)) return null
+  if (now.getHours() < startHour) return null
+  // 起始时刻可能被设成 0（全天可问候）：白天 / 晚间仍按 20 点区分
+  const evening = now.getHours() >= EVENING_FROM_HOUR
+  const template = evening ? voice.dailyAdvisorTtsEvening : voice.dailyAdvisorTtsDaytime
+  const text = previewDailyAdvisor(evening ? 'evening' : 'day', template).trim()
+  return text || null
+}
+
+/** 「等用户先点一下再播」的一次性重试。独立成函数是因为它有自己的清理生命周期，塞进 composable 会让那个函数既管播报又管事件监听。 */
+function createGestureRetry() {
+  let pendingText: string | null = null
+  let onFire: ((text: string) => void) | null = null
+
+  function clear(): void {
+    pendingText = null
+    onFire = null
+    if (typeof window === 'undefined') return
+    window.removeEventListener('pointerdown', fire)
+    window.removeEventListener('keydown', fire)
+  }
+
+  function fire(): void {
+    const text = pendingText
+    const callback = onFire
+    clear()
+    if (text && callback) callback(text)
+  }
+
+  function bind(text: string, callback: (text: string) => void): void {
+    if (typeof window === 'undefined' || pendingText) return
+    pendingText = text
+    onFire = callback
+    window.addEventListener('pointerdown', fire, { once: true })
+    window.addEventListener('keydown', fire, { once: true })
+  }
+
+  return { bind, clear }
+}
+
+export function useDailyAdvisorGreeting() {
+  const { play } = useServerTts()
+  const { speak } = useTtsSpeak()
+  const greetingPending = ref(false)
+  const gesture = createGestureRetry()
+  let disposed = false
+
+  /** 用当前音色配置请后端合成一段音频并播放；成功返回 true。 */
+  async function playViaServer(text: string): Promise<boolean> {
+    const voice = getConfigSection('voice')
+    if (!voice) return false
+    const raw = String(voice.ttsEngine || '')
+    const engine = raw === 'openai' || raw === 'aliyun' ? raw : 'edge'
+    try {
+      const result = await previewAgentTts({
+        text,
+        engine,
+        voice: String(voice.ttsVoice || ''),
+        rate: parseSignedNumber(voice.ttsRate),
+        pitch: parseSignedNumber(voice.ttsPitch),
+        // 百炼的密钥与业务空间不进公开配置：这两项只在设置页草稿里传，每日问候只带引擎/音色，密钥由后端从已保存配置补。
+        workspaceId: String(voice.ttsWorkspaceId || ''),
+      })
+      return await play(result.ttsUrl)
+    } catch (error) {
+      // 熔断 / 未配置密钥 / 上游不可达：回落既有链路，不打扰用户
+      logger.debug('每日问候服务端合成不可用，回落本机播报', error)
+      return false
+    }
+  }
+
+  async function deliver(text: string): Promise<void> {
+    greetingPending.value = true
+    try {
+      if (await playViaServer(text)) {
+        writeStoredDay(localDayKey())
+        return
+      }
+      const result = await speak(text)
+      if (result.ok) {
+        writeStoredDay(localDayKey())
+        return
+      }
+      // 自动播放策略会同时掐掉两条链路：等人来点一下再试，不消耗当天机会
+      logger.debug('每日问候被拦截或失败，等待用户手势重试', result.message)
+      gesture.bind(text, (next) => {
+        void deliver(next)
+      })
+    } finally {
+      greetingPending.value = false
+    }
+  }
+
+  /** 主界面配置就绪后调用：满足条件且今天还没说过，就播报当天问候。 */
+  function maybeGreet(now = new Date()): void {
+    if (disposed || greetedToday()) return
+    const text = buildDailyGreeting(now)
+    if (!text) return
+    void deliver(text)
+  }
+
+  onScopeDispose(() => {
+    disposed = true
+    gesture.clear()
+  })
+
+  return { greetingPending, maybeGreet }
+}

@@ -1,6 +1,6 @@
 /** 舞台控制面板：滑杆控件装配、模块页签与会话绑定收集、编辑器选中态同步。从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageControlsDeps`。 */
 
-import { GENERIC_DEVICE_KINDS, genericDeviceProfile, isGenericDeviceKind } from '../../device/device'
+import { GENERIC_DEVICE_KINDS, genericDeviceProfile, isGenericDeviceKind } from '../../devices/device/device'
 import { isMediaDeviceKind } from '@/studio/bridge/presets'
 import { createStageElement, expandGroupMembers } from './stage-shared'
 import { entryMatchesId, withStagePrefix } from './entry-id'

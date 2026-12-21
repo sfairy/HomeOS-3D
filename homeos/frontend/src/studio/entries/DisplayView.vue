@@ -2,9 +2,9 @@
 /** 展示页视图（`/`、`/display/:projectId`、`/homeos/:name`）。 */
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { isDynamicImportFailure, reloadOnceForStaleChunk, STALE_CHUNK_HINT } from '@/kernel/core/lazy-component'
+import { isDynamicImportFailure, reloadOnceForStaleChunk, STALE_CHUNK_HINT } from '@/core/base/lazy-component'
 import { createBootController } from '@/studio/platform/boot-controller'
-import '@/styles/bundled/studio/shared/theme.css'
+import '@/studio/shared/styles/theme.css'
 
 const route = useRoute()
 

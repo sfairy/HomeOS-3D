@@ -23,11 +23,11 @@ import {
   repairSideboardGlassDoor,
 } from '../materials/cabinet-back'
 import { finite } from './normalization'
-import { createModelPersistentCache } from '../cache'
-import { modelTemplateKey, captureModelTemplateBounds } from '../cache'
+import { createModelPersistentCache } from '../app/cache'
+import { modelTemplateKey, captureModelTemplateBounds } from '../app/cache'
 import { modelPlacementBounds } from './model-placement-bounds'
 import { messageOfPreviewError, reportPreviewIssue, statusOfPreviewError } from './preview-diagnostics'
-import { prepareModelTextures } from '../cache'
+import { prepareModelTextures } from '../app/cache'
 import { releaseModelAsset } from './model-asset-loader'
 import { DECOR_MODELS, DECOR_THEMES } from '../items/decor-models'
 import {

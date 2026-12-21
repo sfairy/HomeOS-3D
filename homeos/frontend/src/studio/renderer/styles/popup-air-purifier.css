@@ -1,0 +1,180 @@
+.hb-custom-popup-module--air-purifier {
+  --hb-air-purifier-accent: var(--wk-success, #5fd69a);
+  --hb-air-purifier-accent-soft: var(--wk-success-soft, rgba(95, 214, 154, 0.12));
+  --hb-air-purifier-ui-accent: var(--wk-vis-air, #76cfa1);
+  --hb-air-purifier-ui-accent-soft: var(--wk-vis-air-soft, rgba(118, 207, 161, 0.13));
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 14px;
+  border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-card, 15px);
+  background: linear-gradient(
+    145deg,
+    var(--wk-surface-2, #17212b),
+    var(--wk-field, #10171e) 48%,
+    var(--wk-bg, #0c1218)
+  );
+}
+.hb-custom-popup-module--air-purifier .hb-custom-popup-module-heading {
+  position: relative;
+  display: block;
+  min-height: 142px;
+}
+.hb-custom-popup-module--air-purifier .hb-custom-popup-module-heading > strong {
+  display: block;
+  max-width: 300px;
+  padding-top: 2px;
+}
+.hb-custom-popup-module--air-purifier .hb-custom-popup-module-status {
+  position: absolute;
+  top: 42px;
+  left: 0;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--wk-muted, #8794a1);
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--wk-fs-lg, 15px);
+  font-weight: 540;
+  line-height: 1.2;
+}
+.hb-custom-popup-module--air-purifier .hb-custom-popup-module-status.is-live {
+  color: var(--hb-air-purifier-ui-accent);
+}
+.hb-custom-air-purifier-visual {
+  position: absolute;
+  z-index: 6;
+  top: -2px;
+  right: 66px;
+  width: 400px;
+  min-width: 400px;
+  height: 194px;
+  min-height: 194px;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  cursor: default;
+  appearance: none;
+  -webkit-appearance: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  animation: hb-climate-unit-drop 0.66s cubic-bezier(0.2, 0.78, 0.28, 1) 0.08s 1 both;
+  pointer-events: none;
+}
+.hb-custom-air-purifier-visual:hover,
+.hb-custom-air-purifier-visual:focus,
+.hb-custom-air-purifier-visual:focus-visible {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.hb-custom-air-purifier-visual > * {
+  pointer-events: none;
+}
+.hb-custom-popup-module--air-purifier > .hb-air-purifier-layout {
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: 300px minmax(0, 1fr);
+  align-content: stretch;
+  gap: 22px;
+  padding: 0 0 2px;
+}
+.hb-custom-popup-module--air-purifier .hb-air-purifier-summary {
+  grid-template-rows: 190px auto;
+  gap: 10px;
+}
+.hb-custom-popup-module--air-purifier .hb-air-purifier-gauge-wrap {
+  top: -18px;
+}
+.hb-custom-popup-module--air-purifier .hb-air-purifier-gauge-wrap,
+.hb-custom-popup-module--air-purifier .hb-air-purifier-gauge {
+  width: 218px;
+  height: 218px;
+}
+.hb-custom-popup-module--air-purifier .hb-air-purifier-arc-cap {
+  transform: translate(-50%, -50%) rotate(var(--hb-air-purifier-cap-angle)) translateY(-104px);
+}
+.hb-custom-popup-module--air-purifier .hb-air-purifier-gauge-content > strong {
+  font-size: var(--wk-fs-hero, 24px);
+}
+.hb-custom-popup-module--air-purifier .hb-air-purifier-secondary-metrics {
+  gap: 6px;
+}
+.hb-custom-popup-module--air-purifier .hb-air-purifier-secondary-metric {
+  min-height: 48px;
+  padding: 7px;
+  border-radius: var(--wk-radius-button, 9px);
+}
+.hb-custom-popup-module--air-purifier .hb-air-purifier-secondary-metric small {
+  font-size: var(--wk-fs-micro, 11px);
+}
+.hb-custom-popup-module--air-purifier .hb-air-purifier-secondary-metric strong {
+  font-size: var(--wk-fs-md, 13px);
+}
+.hb-custom-popup-module--air-purifier .hb-air-purifier-controls-pane {
+  padding-top: 34px;
+}
+.hb-custom-popup-module--air-purifier .hb-air-purifier-controls-pane > .hb-capability-details-controls {
+  height: 100%;
+  min-height: 0;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 8px;
+}
+.hb-custom-popup-module--air-purifier .hb-capability-power {
+  display: none;
+  min-height: 48px;
+}
+.hb-custom-popup-module--air-purifier .hb-capability-option-group,
+.hb-custom-popup-module--air-purifier .hb-capability-range-group {
+  height: 100%;
+  min-height: 0;
+  align-content: center;
+  padding: 10px 12px;
+  border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-card, 15px);
+  background:
+    radial-gradient(circle at 0 0, var(--hb-air-purifier-ui-accent-soft), transparent 56%),
+    linear-gradient(
+      145deg,
+      var(--wk-line-faint, rgba(255, 255, 255, 0.04)),
+      var(--wk-line-faint, rgba(255, 255, 255, 0.04))
+    );
+  box-shadow:
+    0 10px 24px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    inset 0 1px var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+}
+.hb-custom-popup-module--air-purifier .hb-capability-option-group > strong,
+.hb-custom-popup-module--air-purifier .hb-capability-range-heading strong {
+  color: var(--wk-ink, #f5f7f9);
+  font-size: var(--wk-fs-md, 13px);
+  font-weight: 620;
+}
+.hb-custom-popup-module--air-purifier .hb-capability-options {
+  height: 100%;
+  align-items: stretch;
+  gap: 6px;
+}
+.hb-custom-popup-module--air-purifier .hb-capability-options button {
+  height: 100%;
+  min-height: 0;
+  padding: 6px;
+  border-radius: var(--wk-radius-button, 9px);
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  font-size: var(--wk-fs-sm, 12px);
+}
+.hb-custom-popup-module--air-purifier .hb-capability-options button.active {
+  border-color: var(--hb-air-purifier-ui-accent);
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--hb-air-purifier-ui-accent-soft);
+  box-shadow:
+    inset 0 1px var(--wk-line-faint, rgba(255, 255, 255, 0.04)),
+    0 0 12px var(--wk-vis-air-soft, rgba(118, 207, 161, 0.13));
+}

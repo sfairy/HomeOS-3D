@@ -10,14 +10,14 @@ import {
   verticalRayParameter,
   worldToPlan,
 } from './gesture'
-import { type StudioAppRuntime } from '../app-runtime/contract'
-import { type ListDragRowSession } from '../app-types'
-import { resolveListDragDrop } from '../editor-ui/list-drag-drop'
+import { type StudioAppRuntime } from '../app/runtime/contract'
+import { type ListDragRowSession } from '../app/app-types'
+import { resolveListDragDrop } from '../editor/list-drag-drop'
 import {
   decorationPlacementFields,
   registerUserDecorationModel,
 } from '../loaders/external-models/user-decoration-models'
-import { type StudioAppContext } from '../app-context'
+import { type StudioAppContext } from '../app/app-context'
 import { isPlacedItemHidden, isPlacedItemLocked } from '../items/placement/placed-item-state'
 import { placementTolerance, type Point, type PlanRectLike } from '../plan/placement-math'
 import { snapPlacement, type PlacementGuide } from '../plan/placement-math'

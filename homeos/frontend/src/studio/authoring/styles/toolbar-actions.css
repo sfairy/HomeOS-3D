@@ -1,0 +1,101 @@
+/* ===== 操作区分组（本项目形态，按用户要求恢复）：撤销/重做 · 复制/粘贴 · 删除/旋转 ===== */
+/* 撤销 / 重做：禁用态必须能看出「历史栈为空」，所以不用 opacity 而是压暗图标色。 */
+/* 复制 / 粘贴：与撤销重做同款按钮，单独一段分组并在其后留同一条分隔线。 */
+.plan-history-actions,
+.plan-clipboard-actions,
+.plan-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-0-5, 2px);
+  padding-right: var(--wk-space-1-5, 7px);
+  margin-right: 2px;
+  border-right: 1px solid var(--line);
+}
+.toolbar-actions .plan-edit-actions .plan-history-button:last-child[aria-label]::after {
+  left: auto;
+  right: 0;
+}
+
+/*
+ ── 地面分区检查器 ─────────────────────────────────────────────────
+
+ 与 `studio-floor-region-editor` 对齐：三个分段按钮选铺面，下面一行
+ 「深浅」滑块（只在支持调深浅的铺面出现，`theme` 时整组隐藏）。
+
+ 只写布局与交互态：颜色全部取既有 token（`--line` / `--surface` / 强调色），
+ 不引入新的字面色 —— 复用 token 才能在换肤时一起变。
+ */
+.floor-region-inspector .selection-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wk-space-2, 8px);
+}
+
+/* 引导语：占一行、允许换行，避免长句把按钮挤到下一行。 */
+.floor-region-inspector [data-floor-region-instruction] {
+  margin: 2px 0 10px;
+  color: var(--muted);
+  font-size: var(--wk-fs-base, 12px);
+  line-height: 1.5;
+}
+
+/* 铺面与操作两组按钮：上游是 flex + 换行（`display:flex;flex-wrap:wrap;gap:6px`），
+   不是等宽三列 grid —— 写成 grid 会让窄面板下按钮被均分、字号被挤掉。 */
+.floor-region-finishes,
+.floor-region-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wk-space-1-5, 6px);
+}
+
+.floor-region-controls {
+  margin-top: 10px;
+}
+
+.floor-region-inspector button {
+  min-height: 30px;
+  padding: 0 var(--wk-space-2, 9px);
+  border-radius: var(--wk-radius-control, 7px);
+}
+
+.floor-region-finishes button[aria-pressed="true"] {
+  border-color: var(--wk-accent, #ffb14f);
+  color: var(--wk-accent, #ffbd70);
+  background: var(--wk-accent-soft, #35281c);
+}
+
+/* 深浅一行：标签 + 数值 + 滑块 + 复位，滑块占满剩余宽度。 */
+.floor-region-tone {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--wk-space-1-5, 6px) var(--wk-space-2-5, 10px);
+  margin-top: 13px;
+}
+
+.floor-region-tone label {
+  color: var(--wk-ink-body, #b4bec7);
+}
+
+.floor-region-tone output {
+  min-width: 30px;
+  color: var(--wk-accent, #ffbd70);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 复用统一滑条：只挂类，不重写伪元素（几何由 range-control.css 决定）。
+   选择器与上游一致（`.floor-region-tone input`）：这一行里唯一的 input 就是滑条，
+   再叠 `[type=range]` 只会让对齐账本认成「另一个选择器」。 */
+.floor-region-tone input {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--wk-accent, #ffb14f);
+}
+
+.floor-region-tone small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}

@@ -1,10 +1,10 @@
-import { BoxMeshOptions, CylinderMeshOptions } from '../app-types'
-import { RoundedBoxGeometry } from '/static/vendor/three/0.187.0/RoundedBoxGeometry.js'
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
+import { BoxMeshOptions, CylinderMeshOptions } from '../app/app-types'
+import { RoundedBoxGeometry } from '/static/vendor/three/0.188.0/RoundedBoxGeometry.js'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 import {
   mergeGeometries,
   mergeGeometries as mergeGeometriesImpl,
-} from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
+} from '/static/vendor/three/0.188.0/BufferGeometryUtils.js'
 import { buildStaticMaterialKey } from '../materials/static-material-key'
 import { nextBatchItemTypeSet } from './item-catalog'
 import { finite } from '../loaders/normalization'

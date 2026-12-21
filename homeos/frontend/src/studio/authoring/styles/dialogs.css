@@ -1,0 +1,376 @@
+/* 注意：`scale-dialog` 的**外观真源是 `src/studio/chrome/native-dialogs.css`**
+   （它对这条选择器重定义了 width / max-height / border / border-radius / color /
+   background / box-shadow，且作为打包 CSS 在文档里晚于本文件，同优先级下由它胜出）。
+   这里保留的是不与之冲突的项（定位、内边距、滚动），以及万一打包 CSS 未加载时的兜底。
+   实证清单见 `docs/analysis/cleanup-2026-12-06/css-overrides.md`（工具：
+   `docs/analysis/tools/css-override-audit.mjs`）。改这里的外观属性不会生效，别白改。 */
+.scale-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(510px, calc(var(--hos-screen-w, 100vw) - 40px));
+  height: fit-content;
+  max-height: calc(var(--hos-screen-h, 100dvh) - 40px);
+  padding: 0;
+  /* 字号与按钮抬高后，矮窗口（横屏平板、分屏）里内容可能超出上限：允许弹窗自身滚动。 */
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--wk-radius-card, 15px);
+  color: var(--text);
+  background: linear-gradient(180deg, #18222c, #141d25);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.56);
+}
+.scale-dialog::backdrop {
+  background: var(--wk-glass-soft);
+  backdrop-filter: blur(6px);
+}
+.scale-dialog form {
+  position: relative;
+  padding: var(--wk-space-8, 28px);
+}
+.scale-dialog h2 {
+  /* 标题必须让开关闭按钮的落位：按钮内缩 16px + 宽 44px = 占去右侧 60px，
+     再留 8px 呼吸。此前这里完全没留右边距，长标题会直接压到按钮底下
+     （`.apply-floorplan-dialog` 曾单独补 32px，也小于 60px，属同一个漏算）。 */
+  margin: 8px 68px 10px 0;
+  font-size: var(--wk-fs-metric, 22px);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+/* 眉标是行内 span，单独给右边留出关闭按钮的位置，长眉标换行时也不会被压住。
+   数值与上面的标题同一口径（16 + 44 + 8），避免两处各自漂移。 */
+.scale-dialog .dialog-index {
+  display: block;
+  margin: 0 0 2px;
+  padding-right: var(--wk-space-8, 68px);
+}
+/* 正文从 10px 提到 12px：这类弹窗只有一两句话，字号过小是主要可读性问题。 */
+.scale-dialog p {
+  margin: 0;
+  max-width: 54ch;
+  color: var(--wk-ink-body, #9aa8b4);
+  font-size: var(--wk-fs-base, 12px);
+  line-height: 1.7;
+}
+.scale-dialog p strong {
+  color: var(--wk-ink, #e8eef3);
+  font-weight: 650;
+}
+.dialog-close {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  z-index: 1;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--wk-radius-control, 7px);
+  background: transparent;
+  color: var(--wk-muted, #78848e);
+  font-size: var(--wk-fs-page, 18px);
+  line-height: 1;
+  transition:
+    color 0.14s ease,
+    background 0.14s ease;
+}
+.dialog-close:hover:not(:disabled) {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.07);
+}
+.measurement-preview {
+  margin: 22px 0 0;
+  padding: var(--wk-space-3-5, 15px);
+  display: grid;
+  grid-template-columns: 1fr auto 1.2fr;
+  align-items: center;
+  gap: var(--wk-space-3, 13px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-button, 9px);
+  background: rgba(0, 0, 0, 0.16);
+}
+.measurement-preview > span {
+  color: var(--wk-ink-body, #92a0aa);
+  text-align: right;
+  font:
+    var(--wk-fs-sm, 12px) ui-monospace,
+    monospace;
+}
+.measurement-preview > i {
+  color: var(--wk-accent, #ff9d2e);
+  font-style: normal;
+}
+.measurement-preview label {
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-1-5, 7px);
+  color: var(--wk-ink-body, #cbd3da);
+  font-size: var(--wk-fs-base, 12px);
+}
+.measurement-preview .number-stepper {
+  width: 123px;
+  flex: 0 0 123px;
+}
+.measurement-preview input {
+  width: 100%;
+  height: 38px;
+  padding: 0 var(--wk-space-2-5, 10px);
+  border: 1px solid var(--wk-accent-line, rgba(255, 157, 46, 0.38));
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-ink, #fff);
+  font-size: var(--wk-fs-base, 12px);
+  background: var(--wk-accent-faint, #ff9d2e14);
+}
+.dialog-actions {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--wk-space-2-5, 10px);
+}
+.dialog-actions button {
+  min-width: 112px;
+  height: 40px;
+  padding: 0 var(--wk-space-4, 16px);
+  border-radius: var(--wk-radius-button, 9px);
+  font-size: var(--wk-fs-base, 12px);
+  font-weight: 600;
+}
+.export-notice-dialog {
+  width: min(520px, calc(var(--hos-screen-w, 100vw) - 40px));
+}
+.export-notice-dialog p strong {
+  color: var(--wk-accent, #ffc071);
+  font-weight: 700;
+}
+.export-notice-summary {
+  margin: 20px 0 0;
+  padding: var(--wk-space-3, 13px) var(--wk-space-3-5, 15px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wk-space-3-5, 14px);
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-button, 9px);
+  background: rgba(0, 0, 0, 0.16);
+}
+.export-notice-summary span {
+  flex: none;
+  color: var(--wk-muted, #7f8c96);
+  font-size: var(--wk-fs-micro, 11px);
+  letter-spacing: 0.04em;
+}
+.export-notice-summary strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--wk-ink, #dce4e9);
+  font:
+    var(--wk-fs-sm, 12px) ui-monospace,
+    monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.export-complete-dialog .export-notice-summary strong {
+  color: var(--wk-success-text, #91ddb5);
+}
+.export-complete-dialog .dialog-actions button {
+  min-width: 120px;
+}
+.save-conflict-dialog {
+  width: min(560px, calc(var(--hos-screen-w, 100vw) - 40px));
+}
+.save-conflict-dialog .export-notice-summary strong {
+  color: var(--wk-accent, #f5c46b);
+}
+.studio-exit-dialog .dialog-actions {
+  flex-wrap: wrap;
+}
+/* 交互收尾确认已改走外壳 VConfirmModal（shellConfirm），不再维护独立 scale-dialog 样式。 */
+/* 窄屏（分屏 / 平板竖屏）：动作按钮整行堆叠，避免三个按钮挤成两行、右边还被裁掉。 */
+@media (max-width: 480px) {
+  .scale-dialog .dialog-actions {
+    justify-content: stretch;
+  }
+  .scale-dialog .dialog-actions button {
+    flex: 1 1 100%;
+  }
+}
+.light-group-rename-dialog {
+  width: min(420px, calc(var(--hos-screen-w, 100vw) - 40px));
+}
+.light-group-rename-field {
+  margin: 22px 0 0;
+  display: grid;
+  gap: var(--wk-space-2, 8px);
+  color: var(--wk-ink-body, #aeb9c2);
+  font-size: var(--wk-fs-base, 12px);
+}
+.light-group-rename-field input {
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--wk-space-3, 12px);
+  border: 1px solid var(--wk-accent-line, rgba(255, 157, 46, 0.38));
+  border-radius: var(--wk-radius-button, 9px);
+  outline: 0;
+  color: var(--wk-ink, #fff);
+  font-size: var(--wk-fs-base, 12px);
+  background: var(--wk-accent-faint, #ff9d2e14);
+}
+.light-group-rename-field input:focus {
+  border-color: var(--wk-accent-line-strong);
+  box-shadow: 0 0 0 3px var(--wk-accent-faint, #ff9d2e14);
+}
+.light-group-rename-field select {
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--wk-space-8, 34px) 0 var(--wk-space-3, 12px);
+  border: 1px solid var(--wk-accent-line, rgba(255, 157, 46, 0.38));
+  border-radius: var(--wk-radius-button, 9px);
+  outline: 0;
+  color: var(--wk-ink, #fff);
+  font-size: var(--wk-fs-base, 12px);
+  background-color: rgba(0, 0, 0, 0.2);
+}
+.light-group-rename-field select:focus {
+  border-color: var(--wk-accent-line-strong);
+  box-shadow: 0 0 0 3px var(--wk-accent-faint, #ff9d2e14);
+}
+.light-property-apply-dialog {
+  width: min(720px, calc(var(--hos-screen-w, 100vw) - 40px));
+}
+.light-property-apply-dialog form {
+  display: flex;
+  max-height: min(760px, calc(var(--hos-screen-h, 100vh) - 40px));
+  flex-direction: column;
+}
+.light-property-apply-dialog > form > p > strong {
+  color: var(--wk-accent, #ffc071);
+  font:
+    var(--wk-fs-sm, 12px) ui-monospace,
+    monospace;
+}
+.light-property-targets {
+  min-height: 0;
+  margin: 20px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--wk-radius-button, 9px);
+  background: rgba(5, 10, 14, 0.2);
+}
+.light-property-targets-heading,
+.light-property-target-group > header {
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-2-5, 10px);
+  border-bottom: 1px solid var(--line);
+}
+.light-property-targets-heading {
+  min-height: 42px;
+  padding: 0 var(--wk-space-3, 12px);
+}
+.light-property-targets-heading > strong {
+  margin-right: auto;
+  color: var(--wk-ink, #dce3e8);
+  font-size: var(--wk-fs-base, 12px);
+}
+.light-property-targets-heading > span,
+.light-property-target-group > header span {
+  color: var(--wk-muted, #82909b);
+  font:
+    var(--wk-fs-micro, 11px) ui-monospace,
+    monospace;
+}
+.light-property-targets-heading button,
+.light-property-target-group > header button {
+  height: 28px;
+  padding: 0 var(--wk-space-2-5, 10px);
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-accent, #e0a653);
+  background: var(--wk-accent-faint, #ff9d2e0f);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.light-property-target-list {
+  max-height: min(430px, calc(var(--hos-screen-h, 100vh) - 330px));
+  overflow: auto;
+  padding: var(--wk-space-2, 8px);
+  scrollbar-color: var(--wk-muted-dim, #48535d) transparent;
+  scrollbar-width: thin;
+}
+.light-property-target-group {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--wk-radius-button, 9px);
+}
+.light-property-target-group + .light-property-target-group {
+  margin-top: 8px;
+}
+.light-property-target-group > header {
+  min-height: 36px;
+  padding: 0 var(--wk-space-2, 9px);
+  background: rgba(255, 255, 255, 0.02);
+}
+.light-property-target-group > header strong {
+  margin-right: auto;
+  color: var(--wk-ink, #d0d8de);
+  font-size: var(--wk-fs-base, 12px);
+}
+.light-property-target-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--wk-space-1, 4px) var(--wk-space-2-5, 10px);
+  padding: var(--wk-space-2-5, 10px);
+}
+.light-property-target-item {
+  min-width: 0;
+  padding: var(--wk-space-1-5, 6px);
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--wk-space-1-5, 7px);
+  border-radius: var(--wk-radius-control, 7px);
+  color: var(--wk-ink-body, #aeb8c1);
+  cursor: pointer;
+}
+.light-property-target-item:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+.light-property-target-item input {
+  width: 14px;
+  height: 14px;
+  margin: 1px 0 0;
+  accent-color: var(--wk-accent, #ff9d2e);
+}
+.light-property-target-item span {
+  min-width: 0;
+}
+.light-property-target-item strong,
+.light-property-target-item small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.light-property-target-item strong {
+  color: var(--wk-ink-body, #cbd3d9);
+  font-size: var(--wk-fs-base, 12px);
+}
+.light-property-target-item small {
+  margin-top: 3px;
+  color: var(--wk-muted, #72808b);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.light-property-target-empty {
+  padding: var(--wk-space-6, 24px);
+  color: var(--wk-muted, #82909b);
+  text-align: center;
+  font-size: var(--wk-fs-base, 12px);
+}
+@media (max-width: 620px) {
+  .light-property-target-grid {
+    grid-template-columns: 1fr;
+  }
+}

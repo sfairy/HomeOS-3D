@@ -1,6 +1,6 @@
-import { withCsrf } from '@/kernel/http/csrf'
+import { withCsrf } from '@/core/http/csrf'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
-import { userMessage, validationErrorMessage } from '@/kernel/core/user-message'
+import { userMessage, validationErrorMessage } from '@/core/base/user-message'
 
 /**
  * studio 侧统一 HTTP 入口。

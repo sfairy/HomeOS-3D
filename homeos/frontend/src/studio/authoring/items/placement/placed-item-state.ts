@@ -1,5 +1,5 @@
 /** 「已放置」会话状态（隐藏 / 锁定）的跨模块读取口。`locked`：可以选中（否则没法解锁），但拒绝拖动 / 旋转 / 改尺寸。 */
-import type { StudioAppContext } from '../../app-context'
+import type { StudioAppContext } from '../../app/app-context'
 
 /** 只声明读取需要的那几个方法，避免把面板实现拖进引擎依赖图。 */
 type PlacedVisibilitySource = {

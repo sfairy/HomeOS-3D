@@ -5,7 +5,7 @@ import path from 'node:path'
 import process from 'node:process'
 
 import { ROOT as REPO_ROOT, walk } from './audit-lib.mjs'
-import { NO_SKIP_DIRS, walkFiles } from '../../lib/fs.mjs'
+import { NO_SKIP_DIRS, walkFiles } from '../../shared/fs.mjs'
 
 const EXIT_OK = 0
 const EXIT_FAIL = 1
@@ -35,16 +35,20 @@ function checkRuntimeManifest() {
   }
 
   const configText = fs.readFileSync(runtimeConfigPath, 'utf8')
-  const entryBlock = configText.match(/const RUNTIME_PUBLIC_ENTRY_KEYS\s*=\s*\[([\s\S]*?)\]/)?.[1] ?? ''
-  const publicEntryKeys = [...entryBlock.matchAll(/['"]([^'"]+)['"]/g)].map((match) => match[1])
+  const entryBlock = configText.match(/const RUNTIME_PUBLIC_ENTRIES\s*=\s*\{([\s\S]*?)\}/)?.[1] ?? ''
+  const publicEntries = [...entryBlock.matchAll(/['"]([^'"]+)['"]\s*:\s*['"]([^'"]+)['"]/g)].map((match) => ({
+    key: match[1],
+    source: match[2],
+  }))
+  const publicEntryKeys = publicEntries.map((entry) => entry.key)
   if (!publicEntryKeys.length) {
     fail('runtime-manifest 契约不一致：', [
-      `无法从 ${path.relative(REPO_ROOT, runtimeConfigPath)} 解析 RUNTIME_PUBLIC_ENTRY_KEYS`,
+      `无法从 ${path.relative(REPO_ROOT, runtimeConfigPath)} 解析 RUNTIME_PUBLIC_ENTRIES`,
     ])
   }
 
-  const missingSources = publicEntryKeys
-    .map((key) => `${key}.ts`)
+  const missingSources = publicEntries
+    .map((entry) => entry.source)
     .filter((file) => !fs.existsSync(path.join(runtimeRoot, file)))
   const sourceEntries = publicEntryKeys.map((key) => `${key}.js`)
 
@@ -256,6 +260,16 @@ function checkUnresolvedImports() {
       path.join(base, 'index.js'),
     ].some((candidate) => fs.existsSync(path.join(REPO_ROOT, candidate)))
 
+  const sharedPkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'packages/shared/package.json'), 'utf8'))
+  const resolveSharedExport = (specifier) => {
+    const rest = specifier === '@homeos/shared' ? '' : specifier.slice('@homeos/shared/'.length)
+    const exportKey = rest ? `./${rest}` : '.'
+    const target = sharedPkg.exports?.[exportKey]
+    if (!target) return null
+    const resolved = typeof target === 'string' ? target : (target.import ?? target.default ?? target.types)
+    return typeof resolved === 'string' ? resolved : null
+  }
+
   const files = SRC_ROOTS.flatMap((root) =>
     walk(path.join(REPO_ROOT, root), ['.ts', '.tsx', '.vue', '.mjs', '.js']).filter((file) => !file.endsWith('.d.ts')),
   )
@@ -280,6 +294,16 @@ function checkUnresolvedImports() {
       // 占位符（含 `...` / 尖括号）不是真路径
       if (specifier === '...' || /[<>]/.test(specifier)) continue
       let base = null
+      if (specifier === '@homeos/shared' || specifier.startsWith('@homeos/shared/')) {
+        const exportTarget = resolveSharedExport(specifier)
+        if (exportTarget) {
+          const candidate = path.join(REPO_ROOT, 'packages/shared', exportTarget)
+          if (!fs.existsSync(candidate)) {
+            broken.push(`${rel}  →  ${specifier}`)
+          }
+          continue
+        }
+      }
       for (const [prefix, target] of ALIASES) {
         if (specifier.startsWith(prefix)) {
           base = path.join(REPO_ROOT, target, specifier.slice(prefix.length))

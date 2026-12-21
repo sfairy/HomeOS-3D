@@ -4,7 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 
-import { REPO_ROOT as ROOT } from '../../lib/repo.mjs'
+import { REPO_ROOT as ROOT } from '../../shared/repo.mjs'
 
 /** 首屏原始字节上限（JS + CSS 之和，未压缩）。 */
 const MAX_FIRST_SCREEN_RAW_BYTES = 900 * 1024
@@ -57,7 +57,7 @@ function main() {
   const targets = [
     { name: 'homeos', distRoot: join(ROOT, 'dist/homeos/frontend'), urlPrefixMap: { 'static/': 'static/' } },
     {
-      name: 'homeos-store',
+      name: 'store',
       distRoot: join(ROOT, 'dist/homeos-store/frontend'),
       urlPrefixMap: { 'store-static/': 'static/' },
     },

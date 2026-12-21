@@ -1,6 +1,6 @@
 /** 灯光预编译：把「切灯/切楼层」后要用的 shader program 提前编译，避免首次切灯抖一下。从 `../studio-app.ts` 的巨型闭包抽出（P4 拆单体）：入参全显式，只读时间预算常量。 */
 
-import * as threeModuleMin from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as threeModuleMin from '/static/vendor/three/0.188.0/three.module.min.js'
 
 const lightPrecompileBudgetMs = 4500
 /** 可见优先阶段更短：尽快让出首帧，剩余由 idle fill 补。 */

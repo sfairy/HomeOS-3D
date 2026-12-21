@@ -6,8 +6,8 @@ import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
-import { isPortListening } from './lib/net.mjs'
-import { REPO_ROOT } from './lib/repo.mjs'
+import { isPortListening } from './shared/net.mjs'
+import { REPO_ROOT } from './shared/repo.mjs'
 
 const CONTEXT = process.env.HOMEOS_GATE_CONTEXT === 'ci' ? 'ci' : 'local'
 const IS_CI = CONTEXT === 'ci'
@@ -41,10 +41,12 @@ const GATE_GROUPS = {
     { name: 'typecheck:node', ...bun('run', 'typecheck:node') },
     // lint
     { name: 'lint:biome', ...bun('run', 'format:check') },
+    // 固定路径样式产物是生成物、不入库：先按源码重建，后续 CSS/审计类检查才有文件可读
+    { name: 'build:static-css', ...bun('run', 'build:static-css') },
     // CSS 语法用 esbuild（Biome 不认 Tailwind `@config` / Vue `:deep()`，会与真实产物脱节）
     { name: 'check:css-syntax', ...bun('run', 'check:css-syntax') },
     { name: 'lint:py', ...bun('run', 'lint:py') },
-    // contract 入户场景静态资源：真源在 packages/shared/scene/static，两个前端只是 sync 产物
+    // contract 入户场景静态资源：真源在 packages/shared/assets/scene/static，两个前端只是 sync 产物
     { name: 'check:scene', ...bun('run', 'check:scene') },
     // 手抄兜底件 scene-depth.js 与真源漂移会造成开发态/线上动效档位不一致
     { name: 'check:scene-depth-drift', ...bun('run', 'check:scene-depth-drift') },
@@ -55,6 +57,8 @@ const GATE_GROUPS = {
     { name: 'check:ledgers', ...bun('run', 'check:ledgers') },
     // 后端领域环检测：环会让导入顺序敏感，类型检查看不见；已知环登记理由，新增直接失败
     { name: 'check:import-cycles', ...bun('run', 'check:import-cycles') },
+    // 目录结构守卫：深度上限 / 命名 / 同名冲突 / 旧路径残留 / 运行时公开 URL 清单
+    { name: 'check:structure', ...bun('run', 'check:structure') },
     // 事件循环同步 IO 门禁：async def 内不得直接查库/读文件/同步 HTTP（含同文件同步助手传递调用）
     { name: 'check:backend-async-io', ...bun('run', 'check:backend-async-io') },
     // 已迁 EditorResources 的模块不得退回 document/window 注册 —— 跨路由存活泄漏 typecheck 看不见
@@ -205,7 +209,7 @@ const GATE_GROUPS = {
       // 注释态 Caddy 入口段 —— 只取消注释，正确性交给下一步 compose 解析
       name: 'compose public: uncomment',
       cmd: 'node',
-      args: ['ops/lib/py.mjs', 'ops/ci/compose_public.py', '--out', COMPOSE_PUBLIC_PATH],
+      args: ['ops/shared/py.mjs', 'ops/ci/compose_public.py', '--out', COMPOSE_PUBLIC_PATH],
     },
     {
       name: 'compose config (public snippet)',
@@ -303,7 +307,7 @@ function processAlive(pid) {
 /** static 组的标签分类（供 --tag 过滤/--list 展示），同时是完备性约束（每条步骤必须恰好一类）。 */
 const TAG_GROUPS = {
   types: ['typecheck', 'typecheck:node'],
-  lint: ['lint:biome', 'check:css-syntax', 'lint:py'],
+  lint: ['lint:biome', 'build:static-css', 'check:css-syntax', 'lint:py'],
   contract: [
     'check:scene',
     'check:scene-depth-drift',
@@ -311,6 +315,7 @@ const TAG_GROUPS = {
     'check:studio-deps',
     'check:ledgers',
     'check:import-cycles',
+    'check:structure',
     'check:backend-async-io',
     'check:lifecycle-listeners',
     'check:component-tags',

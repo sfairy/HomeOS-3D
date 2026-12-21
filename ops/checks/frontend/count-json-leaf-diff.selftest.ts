@@ -5,7 +5,7 @@
  * 随机生成含 NaN / ±Infinity / undefined / null / 空对象 / 长度差数组的 JSON 树，
  * 断言新实现（容器结构化等价）计数逐项一致，并做一次大对象耗时冒烟。
  */
-import { countJsonLeafDiff, countObjectFieldDiff } from '../../../homeos/frontend/src/kernel/core/count-json-leaf-diff'
+import { countJsonLeafDiff, countObjectFieldDiff } from '../../../homeos/frontend/src/core/base/count-json-leaf-diff'
 
 const failures: string[] = []
 function check(name: string, condition: boolean, detail = '') {

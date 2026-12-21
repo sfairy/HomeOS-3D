@@ -1,8 +1,8 @@
 import { box, cyl } from '../mesh-shorthand'
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 import { addFurnitureAssembly } from '../batching'
 import { roundTableTypeSet } from '../item-catalog'
-import { isTurntableRoundTable } from '../../editor-ui/naming'
+import { isTurntableRoundTable } from '../../editor/naming'
 
 import type { ItemModelScope } from './_types'
 

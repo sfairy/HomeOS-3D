@@ -1,0 +1,165 @@
+import { materialSlotGroupOf } from '../materials/material'
+import { type StudioAppContext } from '../app/app-context'
+import { type StudioAppRuntime } from '../app/runtime/contract'
+import { courtyardToolAllowed } from '../plan/courtyard-palette'
+import { isCourtyardGate } from '../plan/courtyard-geometry'
+import { lampItemTypeSet } from '../items/item-catalog'
+import { libraryCardVisible, normalizeLibraryCategory } from '../items/model-library'
+import { refreshDecorationLibrary } from './decoration-library'
+
+// 实现已下沉到叶子模块；这里保留同名转出，既有调用点（含 decoration-library）不必改。
+export { installAssetNameScroll } from './asset-name-scroll'
+import { type StudioControlElement } from '../app/app-types'
+
+/** 素材库页签模式的只读镜像（`vo`）。用 WeakMap 而不是往 `appCtx` 塞字段：引擎的状态形状不为一个只读判定而改动。 */
+type LibraryMode = 'assets' | 'placed'
+
+const modes = new WeakMap<object, LibraryMode>()
+
+/** 当前素材库页签；未安装面板（嵌入舞台等）时按默认「素材库」算。 */
+export function libraryModeOf(appCtx: object): LibraryMode {
+  return modes.get(appCtx) ?? 'assets'
+}
+
+/** 页签模式变了才写镜像：让叠层下一次重投影读到的就是新值。 */
+export function rememberLibraryMode(appCtx: object, mode: LibraryMode): void {
+  modes.set(appCtx, mode)
+}
+
+export function materialSlotGroupView(appCtx: StudioAppContext, materialSlotEntries: any) {
+  const groupsInOrder: any = []
+  for (const slotEntry of materialSlotEntries) {
+    const slotGroup = materialSlotGroupOf(slotEntry)
+    if (!groupsInOrder.some((groupEntry: any) => groupEntry.id === slotGroup.id))
+      groupsInOrder.push({ id: slotGroup.id, label: slotGroup.label })
+  }
+  const isFilterable = groupsInOrder.length > 1,
+    activeGroupId =
+      isFilterable && groupsInOrder.some((groupEntry: any) => groupEntry.id === appCtx.materialSlotGroupFilter)
+        ? appCtx.materialSlotGroupFilter
+        : ''
+  return {
+    groups: groupsInOrder,
+    isFilterable: isFilterable,
+    activeGroupId: activeGroupId,
+    visibleSlotEntries: activeGroupId
+      ? materialSlotEntries.filter((slotEntry: any) => materialSlotGroupOf(slotEntry).id === activeGroupId)
+      : materialSlotEntries,
+  }
+}
+
+/** 显示/隐藏「自定义」面板，并在进入时刷新列表。面板常驻标记（`#decoration-library`）只切 `hidden`：上传按钮与删除菜单都按固定选择器绑定过一次，重建节点会让绑定失效。 */
+function syncDecorationPanel(runtime: StudioAppRuntime, selectedCategory: string): void {
+  const panel = document.getElementById('decoration-library')
+  if (!panel) return
+  const isDecoration = selectedCategory === 'decoration'
+  panel.hidden = !isDecoration
+  if (isDecoration) runtime.assetGridElement.hidden = true
+  if (isDecoration) void refreshDecorationLibrary(runtime)
+}
+
+/** 一个分组标题辖下的模型卡：从标题往后数，直到下一个分组标题为止。 */
+function assetGroupCards(assetGroupHeading: StudioControlElement): StudioControlElement[] {
+  const groupCards: StudioControlElement[] = []
+  for (
+    let nextElementSibling = assetGroupHeading.nextElementSibling as StudioControlElement | null;
+    nextElementSibling && !nextElementSibling.hasAttribute('data-asset-heading-category');
+    nextElementSibling = nextElementSibling.nextElementSibling as StudioControlElement | null
+  )
+    nextElementSibling.hasAttribute('data-item-type') && groupCards.push(nextElementSibling)
+  return groupCards
+}
+
+/** 模型卡分组**没有折叠**：标题只是分类小标签，卡片始终全部展开（上游 HTML 里既没有 `data-asset-expanded`，也没有对应的点击处理）。这里保留一个空实现，是为了让 `setAssetCategory` 的调用点不必改动，同时明确「不要再引入手风琴」：默认全收起会让素材库看起来是空的。 */
+function resetAssetGroupExpansion(_runtime: StudioAppRuntime): void {
+  /* 上游无折叠态，无需重置 */
+}
+
+export function filterAssetList(runtime: StudioAppRuntime) {
+  const librarySearchText = (runtime.assetSearchInput?.value || '').trim().toLocaleLowerCase().replace(/\s+/g, ''),
+    activeLibraryCategory = normalizeLibraryCategory(runtime.appCtx.activeLibraryCategory),
+    isLibrarySearching = librarySearchText.length > 0
+  runtime.libraryNameScroll.cancelAll()
+  let assetMatchCount = 0
+  for (const assetToolbarEntryButton of runtime.itemTypeButtons) {
+    // 「灯光」大类单独一行（`#light-asset-row`），卡片上不带 `data-library-*`，只能按类型集合判；其余三个大类（home / appliance / courtyard）一律交给模型库的 DOM 判定，避免两处各写一套。
+    const itemType = assetToolbarEntryButton.dataset.itemType,
+      isAssetCardVisible =
+        activeLibraryCategory === 'light'
+          ? lampItemTypeSet.has(itemType!)
+          : libraryCardVisible(assetToolbarEntryButton, activeLibraryCategory, null, librarySearchText) &&
+            // 庭院门是画在平面上的构件，不进模型卡列表。
+            (activeLibraryCategory !== 'courtyard' || !isCourtyardGate({ type: itemType }))
+    // 命中态另记一份：`hidden` 还会被分组收叠改写，分组计数只能看分类 / 搜索命中。
+    assetToolbarEntryButton.dataset.assetMatch = isAssetCardVisible ? '1' : '0'
+    assetToolbarEntryButton.hidden = !isAssetCardVisible
+    isAssetCardVisible && (assetMatchCount += 1)
+  }
+  runtime.assetGridElement?.classList.toggle('asset-grid-searching', isLibrarySearching)
+  for (const assetGroupHeading of runtime.assetHeadingCategoryControls) {
+    const groupCards = assetGroupCards(assetGroupHeading),
+      groupMatchCount = groupCards.filter((groupCard) => groupCard.dataset.assetMatch === '1').length
+    // 标题只是分类小标签：不折叠、不显示数量徽标（上游没有这两者）。
+    assetGroupHeading.hidden =
+      assetGroupHeading.dataset.assetHeadingCategory !== activeLibraryCategory || groupMatchCount === 0
+    for (const groupCard of groupCards) groupCard.hidden = groupCard.dataset.assetMatch !== '1'
+  }
+  // 「自定义」是动态列表（卡片由 JS 建），不走上面的静态卡片循环，所以搜索必须在这里额外把装饰也算进「是否有匹配」——否则搜不到时不会提示。
+  const decorationMatchCount = filterDecorationCards(librarySearchText)
+  runtime.assetSearchEmptyElement &&
+    (runtime.assetSearchEmptyElement.hidden = !librarySearchText || assetMatchCount + decorationMatchCount > 0)
+}
+
+/** 按搜索词过滤装饰卡片，返回命中数。装饰列表每次刷新重建卡片，所以这里直接对现有 DOM 切片 —— 不重建、不打乱顺序，搜索框每敲一个字符都重建一次卡片的代价远高于切 `hidden`。 */
+function filterDecorationCards(searchText: string): number {
+  const cards = [...document.querySelectorAll<HTMLElement>('#decoration-library [data-place-decoration]')]
+  if (cards.length === 0) return 0
+  let matches = 0
+  for (const card of cards) {
+    const cardName = (card.dataset.decorationName || card.textContent || '').toLocaleLowerCase().replace(/\s+/g, '')
+    const matched = searchText.length === 0 || cardName.includes(searchText)
+    const wrapper = card.closest<HTMLElement>('.decoration-card')
+    if (wrapper) wrapper.hidden = !matched
+    matched && (matches += 1)
+  }
+  return matches
+}
+
+export function setAssetCategory(runtime: StudioAppRuntime, assetCategory: any) {
+  // 合法大类只在模型库里定义一次：非法值回落 `home`，卡片过滤与按钮态都用收窄后的值。
+  const selectedAssetCategory = normalizeLibraryCategory(assetCategory),
+    previewScopeSelection = runtime.getPreviewScopeSelection()
+  runtime.hideLightGroupActionMenu()
+  runtime.appCtx.activeLibraryCategory = selectedAssetCategory
+  for (const assetCategoryButton of runtime.assetCategoryButtons) {
+    const isActiveAssetCategory = assetCategoryButton.dataset.assetCategory === selectedAssetCategory
+    assetCategoryButton.classList.toggle('active', isActiveAssetCategory)
+    assetCategoryButton.setAttribute('aria-pressed', String(isActiveAssetCategory))
+  }
+  // 切大类回到「全部收起」的初始态：不同大类的同名分区（如宠物用品）不会带着上一个大类的展开态。
+  resetAssetGroupExpansion(runtime)
+  runtime.filterAssetList()
+  for (const setAssetCategoryToolButton of runtime.toolButtons)
+    setAssetCategoryToolButton.disabled =
+      selectedAssetCategory === 'courtyard' && !courtyardToolAllowed(setAssetCategoryToolButton.dataset.tool)
+  for (const toolControlEntry of [
+    'global-wall-height',
+    'global-wall-thickness',
+    'global-wall-opacity',
+    'toggle-floor-edge',
+  ]) {
+    const elementById = document.getElementById(toolControlEntry) as StudioControlElement | null
+    elementById && (elementById.disabled = selectedAssetCategory === 'courtyard')
+  }
+  runtime.assetGridElement.hidden = selectedAssetCategory === 'light'
+  runtime.lightAssetRowElement.hidden = selectedAssetCategory !== 'light'
+  // 「自定义」：动态大类。隐藏静态栅格、显示面板，并在进入时刷新列表（列表走服务端，切分类就是最自然的刷新时机，也让上传/删除后的改动可见）。
+  syncDecorationPanel(runtime, selectedAssetCategory)
+  runtime.appCtx.selectedItem && !runtime.isSelectionAllowed(runtime.appCtx.selectedItem) && runtime.refreshSelection()
+  runtime.appCtx.selectedItems.length && runtime.refreshSelection()
+  runtime.selectStudioTool('select')
+  runtime.syncLightGroupList()
+  runtime.refreshStudioUi()
+  runtime.refreshStudioView()
+  previewScopeSelection !== runtime.getPreviewScopeSelection() && runtime.setPreviewScope(previewScopeSelection)
+}

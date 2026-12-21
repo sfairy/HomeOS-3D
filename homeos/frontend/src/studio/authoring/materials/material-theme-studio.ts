@@ -28,18 +28,13 @@ import {
   type MaterialThemeSlotValue,
 } from './material-theme-source'
 import { SCENE_STYLES, normalizeSceneStyle } from '@/studio/shared/scene-styles'
-import {
-  disposeStudioSelects,
-  enhanceStudioSelect,
-  initializeStudioSelects,
-  syncStudioSelect,
-} from '../editor-ui/widgets'
+import { disposeStudioSelects, enhanceStudioSelect, initializeStudioSelects, syncStudioSelect } from '../editor/widgets'
 import {
   createViewportTransition,
   nextAnimationFrame,
   type ViewportTransitionHandle,
 } from '@/studio/shared/viewport-transition'
-import '@/styles/bundled/studio/authoring/materials/material-theme-studio.css'
+import './material-theme-studio.css'
 
 /** 材质来源页签：纯色 / 官方材质 / 我的材质。 */
 type SourceTab = 'color' | 'builtin' | 'uploaded'

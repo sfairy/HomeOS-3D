@@ -1,7 +1,7 @@
 /** homeos 项目任务入口：收敛 shared / typecheck / build。 */
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
-import { REPO_ROOT } from '../../ops/lib/repo.mjs'
+import { REPO_ROOT } from '../../ops/shared/repo.mjs'
 
 const task = String(process.argv[2] || '').trim()
 

@@ -1,5 +1,5 @@
-import { appNotify } from '@/kernel/bridge/store-bridge'
-import { userMessage } from '@/kernel/core/user-message'
+import { appNotify } from '@/core/bridge/store-bridge'
+import { userMessage } from '@/core/base/user-message'
 import { assertStudioApiResponse, requestStudioApi } from '@/studio/shared/api/request'
 import { canWriteClipboardItem, copyTextToClipboard } from '@homeos/shared/utils/clipboard'
 import { shellConfirm } from '@/studio/platform/shell-chrome'

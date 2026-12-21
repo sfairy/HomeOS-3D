@@ -1,0 +1,439 @@
+.settings-dialog {
+  /* showModal 在部分 WebView / 缩放壳下会掉 UA 居中，显式固定到视口中央 */
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(620px, calc(var(--hos-screen-w, 100vw) - 40px));
+  height: fit-content;
+  max-height: calc(var(--hos-screen-h, 100dvh) - 40px);
+  padding: 0;
+  border: 1px solid var(--wk-line, #3a444c);
+  border-radius: var(--wk-radius-button, 9px);
+  color: var(--text);
+  background: var(--wk-surface, #1a2026);
+  box-shadow: 0 30px 100px rgba(0, 0, 0, 0.58);
+}
+.settings-dialog::backdrop {
+  background: var(--wk-glass-soft);
+  backdrop-filter: blur(4px);
+}
+.settings-dialog.floorplan-auto-diagram-dialog {
+  width: min(720px, calc(var(--hos-screen-w, 100vw) - 40px));
+}
+/* 3D 配置入口的楼层选择弹窗挂在 2D 壳的 body 上，样式必须在 app.css 里。
+   宽度取值与 runtime.css 保持一致（走画布单位），避免加载顺序决定生效值。 */
+.i3d-floor-entry-dialog {
+  width: min(400px, calc(var(--hos-screen-w, 100vw) - 40px));
+}
+.floorplan-auto-diagram-guide {
+  display: grid;
+  min-height: 240px;
+  place-content: center;
+  gap: var(--wk-space-3-5, 14px);
+  padding: var(--wk-space-8, 34px);
+  text-align: center;
+}
+.floorplan-auto-diagram-guide > strong {
+  color: var(--wk-ink, #eef2f4);
+  font-size: var(--wk-fs-metric, 22px);
+}
+.floorplan-auto-diagram-guide > p {
+  max-width: 680px;
+  margin: 0;
+  color: var(--wk-ink-body, #9da9b0);
+  font-size: var(--wk-fs-md, 13px);
+  line-height: 1.8;
+}
+.floorplan-auto-diagram-guide .dialog-actions {
+  display: flex;
+  justify-content: center;
+  gap: var(--wk-space-2-5, 10px);
+  margin-top: 10px;
+}
+.floorplan-auto-diagram-complete-overlay {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: var(--wk-space-5, 20px);
+  overflow: auto;
+  pointer-events: auto;
+  background: var(--wk-glass-soft);
+  backdrop-filter: blur(4px);
+}
+.floorplan-auto-diagram-complete-overlay > .floorplan-auto-diagram-complete-dialog {
+  position: relative;
+  z-index: 1;
+  margin: auto;
+  pointer-events: auto;
+}
+.floorplan-auto-diagram-complete-dialog {
+  width: min(500px, calc(var(--hos-screen-w, 100vw) - 40px));
+}
+.floorplan-auto-diagram-complete-dialog .export-notice-summary {
+  margin: 8px 0 4px;
+  padding: var(--wk-space-3, 13px) var(--wk-space-3-5, 15px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wk-space-3-5, 14px);
+  border: 1px solid var(--wk-line, #303b43);
+  border-radius: var(--wk-radius-button, 9px);
+  background: var(--wk-accent-faint, #00000029);
+  text-align: left;
+}
+.floorplan-auto-diagram-complete-dialog .export-notice-summary span {
+  color: var(--wk-muted, #7f8c96);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.floorplan-auto-diagram-complete-dialog .export-notice-summary strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--wk-success-text, #91ddb5);
+  font:
+    var(--wk-fs-micro, 11px) ui-monospace,
+    monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.floorplan-auto-diagram-complete-dialog .dialog-actions button {
+  min-width: 120px;
+}
+/* 自动导图基础光面板：头部（拖动把手 + 关闭） / 可滚动内容 / 固定底部操作区三段式。
+   内容区用「一行三列整体参数 + 三路灯光矩阵」替代原来重复 9 次行列标签的两列网格，
+   让 320px 宽的面板无需滚动即可完整看到全部参数与保存按钮。 */
+.floorplan-auto-lighting-panel {
+  position: fixed;
+  z-index: 140;
+  top: 112px;
+  right: 292px;
+  display: flex;
+  flex-direction: column;
+  width: min(352px, calc(var(--hos-screen-w, 100vw) - 16px));
+  max-height: min(620px, calc(var(--hos-screen-h, 100vh) - 132px));
+  max-height: min(620px, calc(var(--hos-screen-h, 100dvh) - 132px));
+  overflow: hidden;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: var(--wk-radius-card, 15px);
+  color: var(--wk-ink-body, #d9e0e5);
+  background: var(--wk-panel-bg, rgba(17, 24, 32, 0.95));
+  box-shadow: var(--wk-shadow-popover, 0 14px 36px rgba(0, 0, 0, 0.48));
+  backdrop-filter: blur(var(--wk-glass-blur, 16px)) saturate(var(--wk-glass-sat, 160%));
+  -webkit-backdrop-filter: blur(var(--wk-glass-blur, 16px)) saturate(var(--wk-glass-sat, 160%));
+}
+.floorplan-auto-lighting-panel[hidden] {
+  display: none;
+}
+.floorplan-auto-lighting-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-2, 8px);
+  min-height: 38px;
+  padding: var(--wk-space-1-5, 6px) var(--wk-space-2, 8px) var(--wk-space-1-5, 6px) var(--wk-space-3, 12px);
+  border-bottom: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  background: var(--wk-panel-head-bg, linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent));
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+.floorplan-auto-lighting-grip {
+  flex: none;
+  width: 10px;
+  height: 13px;
+  color: var(--wk-muted-dim, #6f7d88);
+  background-image: radial-gradient(circle, currentColor 1.1px, transparent 1.4px);
+  background-size: 5px 5px;
+  background-position: 1px 1px;
+}
+.floorplan-auto-lighting-header strong {
+  margin: 0;
+  color: var(--wk-ink, #f5f7f9);
+  font-size: var(--wk-fs-md, 13px);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+}
+.floorplan-auto-lighting-hint {
+  margin-left: auto;
+  color: var(--wk-muted-dim, #6f7d88);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 500;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.floorplan-auto-lighting-header button {
+  flex: none;
+  min-height: 24px;
+  padding: var(--wk-space-0-5, 2px) var(--wk-space-2, 8px);
+  border: 1px solid transparent;
+  border-radius: var(--wk-radius-control-sm, 6px);
+  color: var(--wk-muted, #8794a1);
+  background: transparent;
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.4;
+  cursor: pointer;
+}
+.floorplan-auto-lighting-header button:hover {
+  border-color: transparent;
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-cell-soft-hover, rgba(255, 255, 255, 0.09));
+}
+.floorplan-auto-lighting-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 var(--wk-space-3, 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wk-scrollbar-thumb, #2a333c) transparent;
+}
+.floorplan-auto-lighting-body > section {
+  padding: var(--wk-space-2-5, 10px) 0 var(--wk-space-3, 12px);
+}
+.floorplan-auto-lighting-body > section + section {
+  border-top: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+}
+.floorplan-auto-lighting-body h3 {
+  margin: 0 0 var(--wk-space-2, 8px);
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 600;
+  letter-spacing: var(--wk-tracking-caps, 0.08em);
+  line-height: 1.25;
+}
+.floorplan-auto-lighting-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--wk-space-2, 8px);
+}
+.floorplan-auto-lighting-fields label {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--wk-space-1, 4px);
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.3;
+}
+.floorplan-auto-lighting-caption {
+  white-space: nowrap;
+}
+.floorplan-auto-lighting-matrix {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wk-space-1, 4px);
+}
+.floorplan-auto-lighting-matrix-row {
+  display: grid;
+  grid-template-columns: 58px repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--wk-space-1-5, 6px);
+  min-width: 0;
+  padding: var(--wk-space-0-5, 2px) var(--wk-space-1, 4px);
+  margin: 0 calc(var(--wk-space-1, 4px) * -1);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  transition: background 0.15s ease;
+}
+.floorplan-auto-lighting-matrix-row:not(.floorplan-auto-lighting-matrix-head):hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+.floorplan-auto-lighting-matrix-head {
+  color: var(--wk-muted-dim, #6f7d88);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.3;
+}
+.floorplan-auto-lighting-matrix-head span {
+  text-align: center;
+  white-space: nowrap;
+}
+.floorplan-auto-lighting-row-label {
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-1, 4px);
+  min-width: 0;
+  color: var(--wk-ink-body, #d9e0e5);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1;
+  white-space: nowrap;
+}
+.floorplan-auto-lighting-row-label::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--light-row-dot, var(--wk-accent-bright, #ffb358));
+}
+.floorplan-auto-lighting-matrix-row[data-light-row="main"] {
+  --light-row-dot: var(--wk-accent-bright, #ffb358);
+}
+.floorplan-auto-lighting-matrix-row[data-light-row="fill"] {
+  --light-row-dot: var(--wk-vis-climate, #8ec5e4);
+}
+.floorplan-auto-lighting-matrix-row[data-light-row="top"] {
+  --light-row-dot: #c3ccd6;
+}
+.floorplan-auto-lighting-cell {
+  display: block;
+  min-width: 0;
+}
+.floorplan-auto-lighting-cell input[type="number"] {
+  padding: 0 15px 0 var(--wk-space-0-5, 2px);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.floorplan-auto-lighting-cell .inspector-number-steppers {
+  width: 14px;
+}
+.floorplan-auto-lighting-cell-empty {
+  display: grid;
+  place-items: center;
+  height: var(--wk-control-h-xs, 28px);
+  color: var(--wk-muted-dim, #6f7d88);
+  font-size: var(--wk-fs-micro, 11px);
+  opacity: 0.55;
+  user-select: none;
+}
+.floorplan-auto-lighting-panel input[type="number"] {
+  min-width: 0;
+  width: 100%;
+  height: var(--wk-control-h-xs, 28px);
+  padding: 0 15px 0 3px;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: var(--wk-radius-control-sm, 6px);
+  outline: 0;
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-field, #10171e);
+  font-family: var(--wk-font-mono, "SF Mono", ui-monospace, monospace);
+  font-size: var(--wk-fs-sm, 12px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.floorplan-auto-lighting-panel input[type="number"]::-webkit-inner-spin-button,
+.floorplan-auto-lighting-panel input[type="number"]::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.floorplan-auto-lighting-panel input[type="number"]:hover {
+  border-color: var(--wk-muted-dim, #6f7d88);
+}
+.floorplan-auto-lighting-panel input[type="number"]:focus {
+  border-color: var(--wk-focus-border, rgba(255, 167, 58, 0.72));
+  background: var(--wk-bg-deep, #0a0f14);
+  box-shadow: 0 0 0 2px var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+}
+.floorplan-auto-lighting-panel .inspector-number-steppers {
+  width: 14px;
+  border-left-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+  background: transparent;
+}
+.floorplan-auto-lighting-panel .inspector-number-stepper {
+  color: var(--wk-muted, #8794a1);
+  background: transparent;
+}
+.floorplan-auto-lighting-panel .inspector-number-stepper:first-child {
+  border-bottom-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+}
+.floorplan-auto-lighting-panel .inspector-number-stepper:hover {
+  border-color: transparent;
+  color: var(--wk-accent-bright, #ffb358);
+  background: rgba(255, 255, 255, 0.08);
+}
+.floorplan-auto-lighting-panel .inspector-number-stepper:active {
+  color: var(--wk-on-accent, #201308);
+  background: var(--wk-accent-bright, #ffb358);
+}
+.floorplan-auto-lighting-panel .inspector-number-stepper svg {
+  width: 7px;
+  height: 4px;
+}
+.floorplan-auto-lighting-footer {
+  flex: none;
+  padding: var(--wk-space-2, 8px) var(--wk-space-3, 12px) var(--wk-space-3, 12px);
+  border-top: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+}
+.floorplan-auto-lighting-status {
+  min-height: 16px;
+  margin: 0 0 var(--wk-space-2, 8px);
+  color: var(--wk-muted-dim, #6f7d88);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.45;
+}
+.floorplan-auto-lighting-panel[aria-busy="true"] .floorplan-auto-lighting-status {
+  color: var(--wk-accent-text, #ffc071);
+}
+.floorplan-auto-lighting-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--wk-space-2, 8px);
+}
+.floorplan-auto-lighting-actions button {
+  min-height: var(--wk-control-h-sm, 30px);
+  border-radius: var(--wk-radius-control, 7px);
+  font-size: var(--wk-fs-sm, 12px);
+  font-weight: 600;
+}
+.floorplan-auto-lighting-actions button:not(.primary) {
+  border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  color: var(--wk-ink-body, #d9e0e5);
+  background: rgba(255, 255, 255, 0.04);
+}
+.floorplan-auto-lighting-actions button:not(.primary):hover {
+  border-color: rgba(255, 255, 255, 0.26);
+  color: var(--wk-ink, #f5f7f9);
+  background: rgba(255, 255, 255, 0.08);
+}
+.floorplan-auto-lighting-actions button:focus-visible,
+.floorplan-auto-lighting-header button:focus-visible {
+  outline: 2px solid var(--wk-accent-bright, #ffb358);
+  outline-offset: 1px;
+}
+@media (min-width: 1181px) {
+  .settings-dialog.component-template-dialog {
+    width: min(1536px, calc(var(--hos-screen-w, 100vw) - 48px));
+    max-width: none;
+    transform: scale(var(--component-template-dialog-scale, 1));
+    transform-origin: center;
+  }
+  .component-template-dialog .dialog-heading h2 {
+    font-size: var(--wk-fs-metric, 22px);
+  }
+  .component-template-dialog .dialog-heading span {
+    font-size: var(--wk-fs-micro, 11px);
+  }
+  .component-template-dialog .component-template-body {
+    max-height: none;
+    align-content: start;
+    gap: var(--wk-space-4, 16px);
+    padding: var(--wk-space-5, 22px) var(--wk-space-6, 24px) var(--wk-space-6, 24px);
+    overflow: hidden;
+  }
+  .component-template-dialog .component-template-body > p {
+    font-size: var(--wk-fs-base, 12px);
+  }
+  .component-template-dialog .component-template-list {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--wk-space-3-5, 14px);
+  }
+  .component-template-dialog .component-template-card {
+    gap: var(--wk-space-2-5, 10px);
+    padding: var(--wk-space-3, 12px);
+  }
+  .component-template-dialog .component-template-card strong {
+    font-size: var(--wk-fs-lg, 15px);
+  }
+  .component-template-dialog .component-template-copy > span {
+    font-size: var(--wk-fs-base, 12px);
+  }
+}

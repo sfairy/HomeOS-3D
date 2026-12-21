@@ -1,4 +1,4 @@
-import { GENERATED_MATERIAL_ROLE_OVERRIDES, GENERATED_MODEL_SLOT_ROLES } from './model-slot-roles.generated'
+import { GENERATED_MATERIAL_ROLE_OVERRIDES, GENERATED_MODEL_SLOT_ROLES } from './model-slot-roles.generated.ts'
 /** 模型 × 槽位 → 语义角色对照表。解析顺序（resolveSemanticSlotRole）：完整材质名覆盖 → 模型级 token 表 → 家族级 token 表 → 通用 token 兜底 → null。 */
 
 /* 槽位 token 提取 */

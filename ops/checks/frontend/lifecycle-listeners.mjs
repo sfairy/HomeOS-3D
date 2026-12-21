@@ -2,13 +2,13 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
-import { REPO_ROOT } from '../../lib/repo.mjs'
+import { REPO_ROOT } from '../../shared/repo.mjs'
 
 const STUDIO = 'homeos/frontend/src/studio'
 
 /** 已迁到 `EditorResources` 的文件（相对 studio 根）。 */
 const MIGRATED_SCOPES = new Map([
-  ['authoring/app-runtime/keyboard-shortcuts.ts', '经 deps.resources 登记（window 键盘/网络/页面生命周期事件共 9 处）'],
+  ['authoring/app/runtime/keyboard-shortcuts.ts', '经 deps.resources 登记（window 键盘/网络/页面生命周期事件共 9 处）'],
 ])
 
 /** 直接对 document / window / globalThis 注册的写法。 */

@@ -3,8 +3,8 @@
  *
  * 两份缓存仍按编辑器实例生命周期存活；ctx / mountOptions / stageModelIndex 通过 getter 惰性读取。
  */
-import { coverState } from '../../cover/cover'
-import { createWindowOpenerResolver, windowContacts } from '../../window/window'
+import { coverState } from '../../devices/cover/cover'
+import { createWindowOpenerResolver, windowContacts } from '../../devices/window/window'
 
 const EMPTY_STAGE_BINDINGS: any[] = []
 

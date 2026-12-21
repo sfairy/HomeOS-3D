@@ -1,4 +1,4 @@
-import { vacuumStatusPresentation } from '../../vacuum/vacuum'
+import { vacuumStatusPresentation } from '../../devices/vacuum/vacuum'
 import { type StageHandlersHost } from './host'
 
 export function createRunFrame(host: StageHandlersHost) {

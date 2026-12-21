@@ -1,8 +1,8 @@
-import { type StudioAppRuntime } from '../app-runtime/contract'
+import { type StudioAppRuntime } from '../app/runtime/contract'
 import { distance, pointInRotatedRectangle } from '../plan/geometry'
 import { isCourtyardDrawing } from '../loaders/normalization'
 import { itemPlanFootprint, itemPlanFootprintCenter, itemWithPlanFootprint } from '../items/item-posture'
-import { isPointInBounds, boundsIntersectSegment } from '../scene-geometry'
+import { isPointInBounds, boundsIntersectSegment } from '../scene/scene-geometry'
 
 /**
  * 3D 视口编辑的几何计算（`studio-editor-3d.js` 中 `verticalRayParameter` /

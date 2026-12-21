@@ -2,8 +2,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { relativePosix, walkDirs, walkDirsBottomUp } from '../lib/fs.mjs'
-import { REPO_ROOT } from '../lib/repo.mjs'
+import { relativePosix, walkDirs, walkDirsBottomUp } from '../shared/fs.mjs'
+import { REPO_ROOT } from '../shared/repo.mjs'
 
 const ROOT = REPO_ROOT
 const allMode = process.argv.includes('--all')
@@ -17,12 +17,14 @@ const DIRS = [
   '.graphflow',
   'homeos/.graphflow',
   'homeos/frontend/.graphflow',
+  'homeos/frontend/src/.graphflow',
   'homeos/backend/.graphflow',
   'homeos-store/backend/.graphflow',
+  'homeos-store/frontend/.graphflow',
   // Python 工具缓存（.venv-store 本身只在 --all 时删）。
   '.ruff_cache',
   'homeos/backend/.ruff_cache',
-  // `sync:scene` 的生成物：真源在 packages/shared/scene/static，下一次 dev / build 会重铺。只列生成出来的四张表与字体目录 —— 同目录的 scene-depth.js 是手抄兜底件，必须留在库里。
+  // `sync:scene` 的生成物：真源在 packages/shared/assets/scene/static，下一次 dev / build 会重铺。只列生成出来的四张表与字体目录 —— 同目录的 scene-depth.js 是手抄兜底件，必须留在库里。
   'homeos/frontend/public/static/auth/scene/fonts.css',
   'homeos/frontend/public/static/auth/scene/page.css',
   'homeos/frontend/public/static/auth/scene/panel.css',
@@ -152,7 +154,7 @@ for (const d of DIRS) {
 
 if (allMode) removed += removePycache()
 
-removed += pruneEmptyDirs(['homeos/backend/src', 'homeos/frontend/src', 'homeos/frontend', 'packages/shared/src'])
+removed += pruneEmptyDirs(['homeos/backend/api', 'homeos/frontend/src', 'homeos/frontend', 'packages/shared/src'])
 
 if (removed === 0 && locked === 0) {
   console.log('nothing to clean')

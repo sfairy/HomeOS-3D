@@ -1,0 +1,1520 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  /* 0. 首帧启动占位壳（#store-boot-shell）：原内联在 index.html，现由本阻塞样式表承载，
+   全部走 design-tokens / theme 令牌，入口 HTML 不再出现硬编码色值。 */
+  html {
+    color-scheme: dark;
+    background: var(--hb-sky-deep);
+  }
+
+  .hb-boot-shell {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: var(--hb-sky-deep);
+  }
+
+  .hb-boot-shell__ring {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 2px solid var(--hb-accent-soft-strong);
+    border-top-color: var(--hb-accent);
+    animation: hb-boot-spin 0.9s linear infinite;
+  }
+
+  @keyframes hb-boot-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hb-boot-shell__ring {
+      animation: none;
+    }
+  }
+
+  /* 1. 令牌 */
+  :root {
+    color-scheme: dark;
+    accent-color: var(--hos-color-accent, var(--hb-accent));
+
+    /* 夜空族：与场景（packages/shared/assets/scene/static/page.css 的 --hos-sky-*）同值。
+     首页夜空与入口页山景所以下面用 var() 别名而不是抄一遍十六进制：抄一遍就迟早只改一侧。 */
+    --hb-sky-deep: #050912;
+    --hb-sky-low: #081020;
+    --hb-sky-mid: #0d1728;
+    --hb-sky-high: #16263c;
+    --hb-sky-low-rgb: 8, 16, 32;
+    --hb-sky-high-rgb: 22, 38, 60;
+
+    /* 星空与浮尘的「一点光」。与 packages/shared/assets/scene/static/page.css 的 --hos-star-* 逐字相等。
+     于是「从入口页点进商城天亮了一次」的老毛病原样复现在星空上。 */
+
+    /* 画布与表面：五级分层。 */
+    --hb-bg: var(--hb-sky-deep);
+    --hb-surface: var(--hb-sky-low);
+    --hb-surface-soft: var(--hb-sky-mid);
+    --hb-surface-raised: var(--hb-sky-high);
+    /* 比画布再深一档，输入框才「陷进去」而不是浮起来 */
+    --hb-field: #04070e;
+    --hb-line: #1b2f4a;
+    --hb-line-soft: #142137;
+    --hb-line-strong: #2b4a6e;
+
+    /* 文字。与 packages/shared/assets/scene/static/page.css 逐 token 相等 —— 包括 --hb-muted 那个 α。
+     需要比 PWA 面板更暗一档的脚注），不是漂移，别把它也「对齐」掉。 */
+    --hb-ink: #f1f7fb;
+    --hb-ink-soft: #c8dbe8;
+    --hb-muted-rgb: 186, 214, 232;
+    /* 这一档与 packages/shared/assets/scene/static/page.css 的 --hos-muted **必须逐个相等**，
+     两侧一起改。但它是**两侧共同**的下限 —— 只改一侧就是把刚对齐的东西又拆开。 */
+    --hb-muted: rgba(var(--hb-muted-rgb), 0.64);
+    /* 商店自有最暗一档。**它有使用上限**：只允许压到 surface-soft 一级为止。
+     场景都在上限之内，照旧可用。 */
+    --hb-muted-dim: #77919f;
+
+    /* 强调色：与场景同一枚暖金（packages/shared/assets/scene/static/page.css 的 --hos-accent） */
+    --hb-accent-rgb: 255, 196, 106;
+    --hb-accent: #ffc46a;
+    --hb-accent-bright: #ffd9a0;
+    --hb-accent-deep: #e09523;
+    --hb-accent-soft: rgba(var(--hb-accent-rgb), 0.13);
+    --hb-accent-soft-strong: rgba(var(--hb-accent-rgb), 0.18);
+    --hb-accent-line: rgba(var(--hb-accent-rgb), 0.32);
+    --hb-accent-text: var(--hb-accent-bright);
+    /* 0.06 的极淡底：给「有琥珀光但几乎不成形」的那几处用 —— store.css 的
+     别拿它当 --hb-accent-line + opacity 的替代（反过来也一样）—— 前者是面、后者是线。 */
+    --hb-accent-faint: rgba(var(--hb-accent-rgb), 0.06);
+    --hb-accent-grad: linear-gradient(180deg, var(--hb-accent-bright), var(--hb-accent-deep));
+    /* 悬停时的提亮版：主按钮默认就用渐变底，再叠一层 filter 会让上面的深色文字发灰，
+     这边必须跟着换，否则按钮默认态变了、hover 态还是琥珀。 */
+    --hb-accent-grad-hover: linear-gradient(180deg, var(--hb-accent-bright), var(--hb-accent));
+    --hb-accent-glow: 0 10px 26px -14px rgba(var(--hb-accent-rgb), 0.8);
+
+    /* 表单聚焦环：三层一起用才成立——贴边描边（把 1px 边框「加粗」成 2px）
+     避免各页各写一份 box-shadow 后逐渐走样。 */
+    --hb-focus-ring:
+      0 0 0 1px var(--hb-accent), 0 0 0 4px var(--hb-accent-soft), 0 0 20px -10px rgba(var(--hb-accent-rgb), 0.85);
+
+    /* 亮底上用深色文字。主按钮 / 选中态 / 徽标的「亮渐变 + 深字」组合共用这一枚，
+     避免每处各写一个近黑的十六进制。 */
+    --hb-on-bright: #041018;
+
+    --hb-lumen-rgb: 255, 157, 77;
+    --hb-lumen: #ff9d4d;
+    --hb-lumen-bright: #ffba83;
+    --hb-lumen-deep: #c96a1d;
+    --hb-lumen-soft: rgba(var(--hb-lumen-rgb), 0.13);
+    --hb-lumen-line: rgba(var(--hb-lumen-rgb), 0.32);
+    /* `-text` = 「这个色当文字用时取哪一档」，四束光各一枚，取值一律 = `-bright`：
+     与 `--hb-*-bright` 同值，供各处按语义直接引用。 */
+    --hb-lumen-text: var(--hb-lumen-bright);
+    --hb-aura-rgb: 201, 160, 255;
+    --hb-aura: #c9a0ff;
+    --hb-aura-bright: #e7d6ff;
+    --hb-aura-deep: #9253e6;
+    --hb-aura-soft: rgba(var(--hb-aura-rgb), 0.13);
+    --hb-aura-line: rgba(var(--hb-aura-rgb), 0.32);
+    --hb-aura-text: var(--hb-aura-bright);
+    --hb-eco-rgb: 95, 208, 168;
+    --hb-eco: #5fd0a8;
+    --hb-eco-bright: #88dcbf;
+    --hb-eco-deep: #3b8e71;
+    --hb-eco-soft: rgba(var(--hb-eco-rgb), 0.13);
+    --hb-eco-line: rgba(var(--hb-eco-rgb), 0.32);
+    --hb-eco-text: var(--hb-eco-bright);
+
+    --hb-heat-rgb: 255, 138, 101;
+    --hb-heat: #ff8a65;
+    --hb-heat-bright: #ffb59c;
+    --hb-heat-deep: #e0663c;
+    --hb-heat-soft: rgba(var(--hb-heat-rgb), 0.13);
+    --hb-heat-line: rgba(var(--hb-heat-rgb), 0.32);
+    /* 设备三族（heat / cool / sensor）的 `-text` 就是 base 本身，不走 `-bright`：
+     而这三族只需要「读得清」，族与族之间的差异是刻意的，不是漏对齐。 */
+    --hb-heat-text: var(--hb-heat);
+    --hb-cool-rgb: 88, 196, 255;
+    --hb-cool: #58c4ff;
+    --hb-cool-bright: #b7e6ff;
+    --hb-cool-deep: #2f8fd0;
+    --hb-cool-soft: rgba(var(--hb-cool-rgb), 0.13);
+    --hb-cool-line: rgba(var(--hb-cool-rgb), 0.32);
+    --hb-cool-text: var(--hb-cool);
+    --hb-sensor-rgb: 158, 176, 196;
+    --hb-sensor: #9eb0c4;
+    --hb-sensor-bright: #cfdae6;
+    --hb-sensor-deep: #77879a;
+    /* 0.12 → 0.13、并补一枚 --hb-sensor-line：设备四族里只有 sensor 的 soft 比同族
+     不是靠把同族的 α 再调低一档 —— 那只会让灰色描边在深底上直接消失。 */
+    --hb-sensor-soft: rgba(var(--hb-sensor-rgb), 0.13);
+    --hb-sensor-line: rgba(var(--hb-sensor-rgb), 0.32);
+    --hb-sensor-text: var(--hb-sensor);
+
+    /* 语义色：成功 = 生态薄荷、危险 = 珊瑚、提醒 = 暖光。
+     另一套颜色 —— 状态语义与设备语义在这里是同一件事。 */
+    --hb-success-rgb: var(--hb-eco-rgb);
+    --hb-success: var(--hb-eco);
+    --hb-success-soft: var(--hb-eco-soft);
+    --hb-success-line: var(--hb-eco-line);
+    --hb-success-text: var(--hb-eco-text);
+    --hb-alert-rgb: 240, 122, 126;
+    --hb-alert: #f07a7e;
+    --hb-alert-bright: #f5a3a6;
+    /* 与 packages/shared/assets/scene/static/page.css 的 --hos-alert-deep 逐字相等。 */
+    --hb-alert-deep: #c85a5e;
+    --hb-alert-soft: rgba(var(--hb-alert-rgb), 0.13);
+    /* 0.34 → 0.32：这一枚是审计查出的一处真漂移。四束光的 soft/line 契约是
+     的样本：同屏的告警描边比暖光描边重 6%，没人会去量的那种不一致。 */
+    --hb-alert-line: rgba(var(--hb-alert-rgb), 0.32);
+    --hb-alert-text: var(--hb-alert-bright);
+    --hb-danger-rgb: var(--hb-alert-rgb);
+    --hb-danger: var(--hb-alert);
+    --hb-danger-soft: var(--hb-alert-soft);
+    --hb-danger-line: var(--hb-alert-line);
+    --hb-danger-text: var(--hb-alert-text);
+    --hb-warning-rgb: var(--hb-lumen-rgb);
+    --hb-warning: var(--hb-lumen);
+    --hb-warning-soft: var(--hb-lumen-soft);
+    --hb-warning-line: var(--hb-lumen-line);
+    --hb-warning-text: var(--hb-lumen-text);
+
+    /* 渐变（按钮 / 徽标 / 分色卡面）。多色那条只给标题与光带，压在一起的渐变最多三色。 */
+    --hb-grad-lumen: linear-gradient(180deg, var(--hb-lumen-bright), var(--hb-lumen-deep));
+    --hb-grad-aura: linear-gradient(180deg, var(--hb-aura-bright), var(--hb-aura-deep));
+    --hb-grad-eco: linear-gradient(180deg, var(--hb-eco-bright), var(--hb-eco-deep));
+    /* 设备读色的四支。--hb-grad-alert 与 page.css 的 --hos-grad-alert 同源同值；
+     所以它们的 base / bright / deep 三档更要与 --hos-* 对齐 —— 那三档是共用真值。 */
+    --hb-grad-heat: linear-gradient(180deg, var(--hb-heat-bright), var(--hb-heat-deep));
+    --hb-grad-cool: linear-gradient(180deg, var(--hb-cool-bright), var(--hb-cool-deep));
+    --hb-grad-alert: linear-gradient(180deg, var(--hb-alert-bright), var(--hb-alert-deep));
+    --hb-grad-sensor: linear-gradient(180deg, var(--hb-sensor-bright), var(--hb-sensor-deep));
+
+    /* 组件色调令牌（--hb-tone* / --hb-grad-tone）只在下面 [data-tone='accent'] 那一组里
+     定义一次：:root 拿到的是主控暖金，元素挂 data-tone 时用同一份声明覆写。
+     这里不再重复一份默认值 —— 两份字面量早晚会不同步。 */
+
+    /* 圆角：控制台风格的「小圆角」，比场景坞（20px）收一档 */
+    --hb-radius-xs: 6px;
+    --hb-radius-sm: 8px;
+    --hb-radius-md: 10px;
+    --hb-radius-lg: 14px;
+    --hb-radius-xl: 18px;
+    --hb-radius-pill: 999px;
+
+    /* 阴影：深色底靠「顶部高光 + 大范围低透明投影」营造厚度 */
+    --hb-elev-1: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 1px 2px rgba(0, 0, 0, 0.35);
+    --hb-elev-2: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 34px -16px rgba(0, 0, 0, 0.75);
+    /* 阴影三档里的最淡一档，目前**没有取用点**（-md 一处、-lg 五处）。留着的理由与
+     （审计量到的正是这类事 —— 中性灰裂成 57 簇）。要收就三档一起定档位，别只删这一枚。 */
+    --hb-shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.35);
+    --hb-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+    --hb-shadow-lg: 0 30px 100px rgba(0, 0, 0, 0.58);
+    --hb-card-bg: linear-gradient(180deg, var(--hb-surface-soft) 0%, var(--hb-surface) 100%);
+
+    --hb-font:
+      "Exo 2", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+      ui-sans-serif, system-ui, sans-serif;
+    --hb-font-brand: var(--hos-font-brand);
+    --hb-font-mono: "JetBrains Mono", SFMono-Regular, ui-monospace, Consolas, Menlo, monospace;
+
+    /* 动效 */
+    --hb-transition:
+      border-color 0.16s ease, background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+
+    /* 尺寸 */
+    --hb-topbar-h: 62px;
+    --hb-container: 1180px;
+
+    /* ── v2 尺度令牌 ────────────────────────────────────────────────
+     颜色令牌保持与设计系统默认值一致（不再接受管理员自定义覆盖）。这里只补与颜色
+     无关的刻度：间距、字阶、行高、字距、节奏、容器宽度与动效时长。 */
+    --hb-space-1: 4px;
+    --hb-space-2: 8px;
+    --hb-space-3: 12px;
+    --hb-space-4: 16px;
+    --hb-space-5: 20px;
+    --hb-space-6: 24px;
+    --hb-space-7: 36px;
+    --hb-space-8: 48px;
+
+    --hb-text-xs: 11px;
+    --hb-text-sm: 12px;
+    --hb-text-base: 13px;
+    --hb-text-md: 14px;
+    --hb-text-xl: 20px;
+    --hb-leading-snug: 1.42;
+    --hb-leading-relaxed: 1.78;
+
+    --hb-tracking-tight: -0.02em;
+    --hb-tracking-normal: 0;
+    --hb-tracking-wider: 0.16em;
+    --hb-section-y-sm: 44px;
+    --hb-container-narrow: 880px;
+    --hb-gutter: 24px;
+    --hb-dur-slow: 320ms;
+    --hb-ease-standard: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+
+  /* 组件色调开关，默认主控暖金。它是布局钩子：任何挂了 data-tone 的元素都能读
+   --hb-tone* / --hb-grad-tone，共享原语（chip / stat / panel）因此不必各自写分色。
+   默认值（:root）与 data-tone='accent' 是同一份声明，所以两者共用一个选择器。 */
+
+  :root,
+  [data-tone="accent"] {
+    --hb-tone: var(--hb-accent);
+    --hb-tone-rgb: var(--hb-accent-rgb);
+    --hb-tone-soft: var(--hb-accent-soft);
+    --hb-tone-line: var(--hb-accent-line);
+    --hb-tone-text: var(--hb-accent-text);
+    --hb-grad-tone: var(--hb-accent-grad);
+  }
+
+  [data-tone="lumen"] {
+    --hb-tone: var(--hb-lumen);
+    --hb-tone-rgb: var(--hb-lumen-rgb);
+    --hb-tone-soft: var(--hb-lumen-soft);
+    --hb-tone-line: var(--hb-lumen-line);
+    --hb-tone-text: var(--hb-lumen-text);
+    --hb-grad-tone: var(--hb-grad-lumen);
+  }
+
+  [data-tone="aura"] {
+    --hb-tone: var(--hb-aura);
+    --hb-tone-rgb: var(--hb-aura-rgb);
+    --hb-tone-soft: var(--hb-aura-soft);
+    --hb-tone-line: var(--hb-aura-line);
+    --hb-tone-text: var(--hb-aura-text);
+    --hb-grad-tone: var(--hb-grad-aura);
+  }
+
+  [data-tone="eco"] {
+    --hb-tone: var(--hb-eco);
+    --hb-tone-rgb: var(--hb-eco-rgb);
+    --hb-tone-soft: var(--hb-eco-soft);
+    --hb-tone-line: var(--hb-eco-line);
+    --hb-tone-text: var(--hb-eco-text);
+    --hb-grad-tone: var(--hb-grad-eco);
+  }
+
+  [data-tone="heat"] {
+    --hb-tone: var(--hb-heat);
+    --hb-tone-rgb: var(--hb-heat-rgb);
+    --hb-tone-soft: var(--hb-heat-soft);
+    --hb-tone-line: var(--hb-heat-line);
+    --hb-tone-text: var(--hb-heat-text);
+    --hb-grad-tone: var(--hb-grad-heat);
+  }
+
+  [data-tone="cool"] {
+    --hb-tone: var(--hb-cool);
+    --hb-tone-rgb: var(--hb-cool-rgb);
+    --hb-tone-soft: var(--hb-cool-soft);
+    --hb-tone-line: var(--hb-cool-line);
+    --hb-tone-text: var(--hb-cool-text);
+    --hb-grad-tone: var(--hb-grad-cool);
+  }
+
+  [data-tone="alert"] {
+    --hb-tone: var(--hb-alert);
+    --hb-tone-rgb: var(--hb-alert-rgb);
+    --hb-tone-soft: var(--hb-alert-soft);
+    --hb-tone-line: var(--hb-alert-line);
+    --hb-tone-text: var(--hb-alert-text);
+    --hb-grad-tone: var(--hb-grad-alert);
+  }
+
+  [data-tone="sensor"] {
+    --hb-tone: var(--hb-sensor);
+    --hb-tone-rgb: var(--hb-sensor-rgb);
+    --hb-tone-soft: var(--hb-sensor-soft);
+    --hb-tone-line: var(--hb-sensor-line);
+    --hb-tone-text: var(--hb-sensor-text);
+    --hb-grad-tone: var(--hb-grad-sensor);
+  }
+
+  /* 语义色：状态芯片（授权有效 / 临期 / 停用）与报警面板直接用这四档，
+   不用再为「成功、警告、危险」各写一套 --chip--xxx 变体。 */
+  [data-tone="success"] {
+    --hb-tone: var(--hb-success);
+    --hb-tone-rgb: var(--hb-success-rgb);
+    --hb-tone-soft: var(--hb-success-soft);
+    --hb-tone-line: var(--hb-success-line);
+    --hb-tone-text: var(--hb-success-text);
+    --hb-grad-tone: linear-gradient(120deg, var(--hb-success), var(--hb-success-text));
+  }
+
+  [data-tone="warning"] {
+    --hb-tone: var(--hb-warning);
+    --hb-tone-rgb: var(--hb-warning-rgb);
+    --hb-tone-soft: var(--hb-warning-soft);
+    --hb-tone-line: var(--hb-warning-line);
+    --hb-tone-text: var(--hb-warning-text);
+    --hb-grad-tone: linear-gradient(120deg, var(--hb-warning), var(--hb-warning-text));
+  }
+
+  [data-tone="danger"] {
+    --hb-tone: var(--hb-danger);
+    --hb-tone-rgb: var(--hb-danger-rgb);
+    --hb-tone-soft: var(--hb-danger-soft);
+    --hb-tone-line: var(--hb-danger-line);
+    --hb-tone-text: var(--hb-danger-text);
+    --hb-grad-tone: linear-gradient(120deg, var(--hb-danger), var(--hb-danger-text));
+  }
+
+  /* 2. 重置与基础 */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-size: 14px;
+    background: var(--hb-bg, #050912);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    color: var(--hb-ink);
+    background-color: var(--hb-bg);
+    /* 深空画布上的三团氛围光，与入口页场景插画同源：
+     前台分页没有场景层，页面「有厚度、有温度」就靠这三团 —— 只留暖金会是仪表盘。 */
+    background-image:
+      radial-gradient(circle at 88% -6%, rgba(var(--hb-accent-rgb), 0.1), transparent 34rem),
+      radial-gradient(circle at 6% 96%, rgba(var(--hb-lumen-rgb), 0.075), transparent 30rem),
+      radial-gradient(circle at 52% 34%, rgba(var(--hb-aura-rgb), 0.05), transparent 26rem);
+    background-attachment: fixed;
+    font-family: var(--hb-font);
+    font-size: 14px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  @media (hover: none), (pointer: coarse) {
+    body {
+      background-attachment: scroll;
+    }
+  }
+
+  /* 与主程序一致：隐藏滚动条，让面板看着像一块仪表盘 */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  img,
+  svg {
+    max-width: 100%;
+  }
+
+  img {
+    border-style: none;
+  }
+
+  /* 深色主题下原生自动填充会变白底黑字，必须压掉 */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: var(--hb-ink);
+    -webkit-box-shadow: 0 0 0 1000px var(--hb-field) inset;
+    caret-color: var(--hb-ink);
+    transition: background-color 9999s ease-out;
+  }
+
+  ::selection {
+    color: var(--hb-on-bright);
+    background: var(--hb-accent-bright);
+  }
+
+  :focus-visible {
+    outline: none;
+  }
+
+  /* 3. 排版 */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin: 0;
+    color: var(--hb-ink);
+    font-weight: 650;
+    letter-spacing: -0.012em;
+    line-height: 1.25;
+  }
+
+  h1 {
+    font-size: 30px;
+  }
+  h2 {
+    font-size: 20px;
+  }
+  h3 {
+    font-size: 16px;
+  }
+  h4,
+  h5,
+  h6 {
+    font-size: 14px;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  a {
+    color: var(--hb-accent-bright);
+    text-decoration: none;
+    transition: color 0.16s ease;
+  }
+
+  a:hover {
+    color: var(--hb-accent);
+  }
+
+  code,
+  kbd,
+  samp {
+    font-family: var(--hb-font-mono);
+    font-size: 0.94em;
+  }
+
+  code {
+    color: var(--hb-accent-bright);
+  }
+
+  hr {
+    height: 1px;
+    margin: 18px 0;
+    border: 0;
+    background: var(--hb-line);
+  }
+
+  strong,
+  b {
+    font-weight: 650;
+  }
+
+  /* 小号大写字母标签：控制台观感的关键 */
+  .hb-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--hb-accent);
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .hb-kicker::before {
+    width: 16px;
+    height: 1px;
+    flex: 0 0 16px;
+    background: currentColor;
+    content: "";
+  }
+
+  .hb-kicker--plain::before {
+    display: none;
+  }
+
+  .hb-lead {
+    color: var(--hb-muted);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .hb-muted {
+    color: var(--hb-muted);
+  }
+
+  /* 4. 布局骨架 */
+  .hb-container {
+    width: 100%;
+    max-width: var(--hb-container);
+    margin: 0 auto;
+    padding: 0 var(--hb-gutter);
+  }
+
+  /* 5. 按钮 */
+  .hb-button {
+    display: inline-flex;
+    min-height: 38px;
+    padding: 8px 16px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid var(--hb-line);
+    border-radius: var(--hb-radius-sm);
+    color: var(--hb-ink-soft);
+    background: var(--hb-surface-soft);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 620;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: var(--hb-transition);
+  }
+
+  .hb-button:hover {
+    border-color: var(--hb-line-strong);
+    color: var(--hb-ink);
+    background: var(--hb-surface-raised);
+  }
+
+  .hb-button:active {
+    transform: translateY(1px);
+  }
+
+  .hb-button--primary {
+    border-color: transparent;
+    color: var(--hb-on-bright);
+    background: var(--hb-accent-grad);
+    box-shadow: var(--hb-accent-glow);
+  }
+
+  .hb-button--primary:hover {
+    border-color: transparent;
+    color: var(--hb-on-bright);
+    background: var(--hb-accent-grad-hover);
+  }
+
+  .hb-button--secondary {
+    border-color: var(--hb-line-strong);
+    color: var(--hb-ink-soft);
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .hb-button--secondary:hover {
+    border-color: var(--hb-accent-line);
+    color: var(--hb-accent-bright);
+    background: var(--hb-accent-soft);
+  }
+
+  .hb-button--ghost {
+    border-color: transparent;
+    color: var(--hb-muted);
+    background: transparent;
+  }
+
+  .hb-button--ghost:hover {
+    border-color: transparent;
+    color: var(--hb-ink);
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .hb-button--danger {
+    border-color: var(--hb-danger-line);
+    color: var(--hb-danger-text);
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .hb-button--danger:hover {
+    border-color: var(--hb-danger);
+    color: var(--hb-on-bright);
+    background: var(--hb-danger);
+  }
+
+  .hb-button--success {
+    border-color: var(--hb-success-line);
+    color: var(--hb-success-text);
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .hb-button--success:hover {
+    border-color: var(--hb-success);
+    color: var(--hb-on-bright);
+    background: var(--hb-success);
+  }
+
+  /* 告警按钮的边框/底色一直取自 --hb-warning-*（= 居家暖光），只有文字和 hover
+   四态全部收回暖光家族，与 .admin-toast__item.is-warning 一致。 */
+  .hb-button--warning {
+    border-color: var(--hb-warning-line);
+    color: var(--hb-warning-text);
+    background: var(--hb-warning-soft);
+  }
+
+  .hb-button--warning:hover {
+    border-color: var(--hb-warning);
+    color: var(--hb-on-bright);
+    background: var(--hb-grad-lumen);
+  }
+
+  .hb-button--sm {
+    min-height: 30px;
+    padding: 5px 11px;
+    border-radius: var(--hb-radius-xs);
+    font-size: 12px;
+  }
+
+  .hb-button--lg {
+    min-height: 46px;
+    padding: 12px 22px;
+    border-radius: var(--hb-radius-md);
+    font-size: 14.5px;
+  }
+
+  .hb-button.is-disabled,
+  .hb-button:disabled {
+    border-color: var(--hb-line-soft);
+    color: var(--hb-muted-dim);
+    background: rgba(255, 255, 255, 0.02);
+    box-shadow: none;
+    transform: none;
+    cursor: not-allowed;
+    opacity: 0.75;
+  }
+
+  .hb-button .fa-regular,
+  .hb-button .fa-duotone {
+    font-size: 0.95em;
+  }
+
+  /* 图标按钮：表格行内、卡片角落 */
+  .hb-icon-button {
+    display: inline-grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    border: 1px solid var(--hb-line);
+    border-radius: var(--hb-radius-xs);
+    color: var(--hb-muted);
+    background: rgba(255, 255, 255, 0.03);
+    font-size: 12px;
+    cursor: pointer;
+    transition: var(--hb-transition);
+  }
+
+  .hb-icon-button:hover {
+    border-color: var(--hb-accent-line);
+    color: var(--hb-accent-bright);
+    background: var(--hb-accent-soft);
+  }
+
+  /* 6. 表单 */
+  .hb-field {
+    display: grid;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .hb-field > span {
+    color: var(--hb-ink-soft);
+    font-size: 12px;
+    font-weight: 620;
+    letter-spacing: 0.02em;
+  }
+
+  .hb-field > small {
+    color: var(--hb-muted-dim);
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+
+  .hb-input,
+  .hb-select,
+  .hb-textarea {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 13px;
+    border: 1px solid var(--hb-line-strong);
+    border-radius: var(--hb-radius-sm);
+    color: var(--hb-ink);
+    background: var(--hb-field);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.24);
+    font-family: inherit;
+    font-size: 13.5px;
+    transition: var(--hb-transition);
+  }
+
+  .hb-input::placeholder,
+  .hb-textarea::placeholder {
+    color: var(--hb-muted-dim);
+  }
+
+  .hb-input:focus,
+  .hb-select:focus,
+  .hb-textarea:focus {
+    border-color: var(--hb-accent);
+    outline: none;
+    box-shadow: var(--hb-focus-ring);
+  }
+
+  .hb-select {
+    appearance: none;
+    padding-right: 34px;
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--hb-muted) 50%),
+      linear-gradient(135deg, var(--hb-muted) 50%, transparent 50%);
+    background-position:
+      calc(100% - 18px) calc(50% + 1px),
+      calc(100% - 13px) calc(50% + 1px);
+    background-size:
+      5px 5px,
+      5px 5px;
+    background-repeat: no-repeat;
+    cursor: pointer;
+  }
+
+  .hb-select option {
+    color: var(--hb-ink);
+    background: var(--hb-surface-raised);
+  }
+
+  .hb-textarea {
+    min-height: 84px;
+    resize: vertical;
+  }
+
+  .hb-input.is-invalid,
+  .hb-input.is-valid {
+    box-shadow: 0 0 0 3px transparent;
+  }
+
+  .hb-input.is-invalid {
+    border-color: rgba(var(--hb-danger-rgb), 0.6);
+    box-shadow: 0 0 0 3px rgba(var(--hb-danger-rgb), 0.1);
+  }
+
+  .hb-input.is-valid {
+    border-color: rgba(var(--hb-success-rgb), 0.55);
+    box-shadow: 0 0 0 3px rgba(var(--hb-success-rgb), 0.1);
+  }
+
+  /* 密码框：输入 + 显隐按钮 */
+  .hb-password-field {
+    position: relative;
+    display: block;
+  }
+
+  .hb-password-field input {
+    padding-right: 62px;
+  }
+
+  .hb-password-field button {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    padding: 5px 10px;
+    border: 0;
+    border-radius: var(--hb-radius-xs);
+    color: var(--hb-muted);
+    background: transparent;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 620;
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition: var(--hb-transition);
+  }
+
+  .hb-password-field button:hover {
+    color: var(--hb-accent-bright);
+    background: var(--hb-accent-soft);
+  }
+
+  /* 勾选 */
+  .hb-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--hb-ink-soft);
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .hb-check input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border: 1px solid var(--hb-line-strong);
+    border-radius: 5px;
+    background: var(--hb-field);
+    cursor: pointer;
+  }
+
+  .hb-check input:checked {
+    border-color: var(--hb-accent);
+    background: var(--hb-accent);
+  }
+
+  .hb-form-error {
+    color: var(--hb-danger-text);
+    font-size: 12.5px;
+  }
+
+  .hb-form-hint {
+    color: var(--hb-muted);
+    font-size: 12.5px;
+  }
+
+  /* 表单分组：一个带标题的小节，用于结算页那种长表单 */
+  .hb-form-section {
+    display: grid;
+    gap: 12px;
+    padding: 18px;
+    border: 1px solid var(--hb-line-soft);
+    border-radius: var(--hb-radius-md);
+    background: rgba(255, 255, 255, 0.015);
+  }
+
+  .hb-form-section__head {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .hb-form-section__head > i,
+  .hb-form-section__head > span {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    place-items: center;
+    border: 1px solid var(--hb-accent-line);
+    border-radius: var(--hb-radius-xs);
+    color: var(--hb-accent-bright);
+    background: var(--hb-accent-soft);
+    font-size: 12px;
+  }
+
+  .hb-form-section__head strong {
+    display: block;
+    color: var(--hb-ink);
+    font-size: 13.5px;
+    font-weight: 650;
+  }
+
+  .hb-form-section__head small {
+    display: block;
+    margin-top: 1px;
+    color: var(--hb-muted);
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+
+  /* 7. 卡片与面板 */
+  .hb-card {
+    position: relative;
+    border: 1px solid var(--hb-line);
+    border-radius: var(--hb-radius-lg);
+    background: var(--hb-card-bg);
+    box-shadow: var(--hb-elev-1);
+  }
+
+  .hb-card__head {
+    display: flex;
+    padding: 18px 20px;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid var(--hb-line-soft);
+  }
+
+  .hb-card__head h2,
+  .hb-card__head h3 {
+    font-size: 15px;
+  }
+
+  .hb-card__head p {
+    margin-top: 4px;
+    color: var(--hb-muted);
+    font-size: 12px;
+  }
+
+  .hb-card__body {
+    padding: 20px;
+  }
+
+  /* 8. 徽标 / 胶囊 / 状态点（统一走 v2 的 .hb-chip + data-tone） */
+
+  /* 霓虹状态点 */
+  .hb-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    flex: 0 0 6px;
+    border-radius: 999px;
+    background: var(--hb-success);
+    box-shadow: 0 0 8px rgba(var(--hb-success-rgb), 0.55);
+  }
+
+  .hb-dot--idle {
+    background: var(--hb-muted-dim);
+    box-shadow: none;
+  }
+
+  /* 9. 空态 */
+  .hb-empty {
+    position: relative;
+    display: grid;
+    padding: 54px 20px;
+    gap: 10px;
+    place-items: center;
+    border: 1px dashed var(--hb-line);
+    border-radius: var(--hb-radius-lg);
+    color: var(--hb-muted);
+    text-align: center;
+    overflow: hidden;
+  }
+
+  /* 空态底色：一层极淡的斜向条纹，让「这里没东西」也有质感。
+   网格线在非整格尺寸下会被切得参差不齐。 */
+  .hb-empty::before {
+    position: absolute;
+    inset: 0;
+    background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 11px);
+    content: "";
+    pointer-events: none;
+  }
+
+  .hb-empty > * {
+    position: relative;
+  }
+
+  .hb-empty i,
+  .hb-empty > span {
+    display: grid;
+    width: 46px;
+    height: 46px;
+    place-items: center;
+    border: 1px solid var(--hb-accent-line);
+    border-radius: var(--hb-radius-md);
+    color: var(--hb-accent-bright);
+    background: var(--hb-accent-soft);
+    box-shadow: var(--hb-accent-glow);
+    font-size: 19px;
+  }
+
+  .hb-empty strong {
+    color: var(--hb-ink);
+    font-size: 14px;
+    font-weight: 640;
+  }
+
+  .hb-empty p {
+    max-width: 46ch;
+    font-size: 12.5px;
+    line-height: 1.65;
+  }
+
+  /* 10. 表格 */
+  .hb-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--hb-text-sm);
+  }
+
+  .hb-table thead th {
+    position: sticky;
+    z-index: 3;
+    top: 0;
+    padding: var(--hb-space-3) var(--hb-space-4);
+    border-bottom: 1px solid var(--hb-line);
+    color: var(--hb-muted-dim);
+    background: var(--hb-surface-soft);
+    font-size: var(--hb-text-xs);
+    font-weight: 650;
+    letter-spacing: 0.05em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .hb-table tbody td {
+    padding: var(--hb-space-3) var(--hb-space-4);
+    border-bottom: 1px solid var(--hb-line-soft);
+    color: var(--hb-ink-soft);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hb-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .hb-table tbody tr {
+    transition: background 0.12s ease;
+  }
+
+  .hb-table tbody tr:hover > * {
+    color: var(--hb-ink);
+  }
+
+  .hb-table tbody tr:hover > td {
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .hb-table td.is-mono,
+  .hb-table th.is-mono {
+    color: var(--hb-accent-bright);
+    font-family: var(--hb-font-mono);
+    font-size: 11.5px;
+  }
+
+  /* 11. 对话框 */
+  .hb-dialog {
+    width: min(440px, calc(var(--hos-screen-w, 100vw) - 32px));
+    max-height: calc(var(--hos-screen-h, 100vh) - 48px);
+    max-height: calc(var(--hos-screen-h, 100dvh) - 48px);
+    padding: 0;
+    overflow: auto;
+    border: 1px solid var(--hb-line-strong);
+    border-radius: var(--hb-radius-xl);
+    color: var(--hb-ink);
+    background: linear-gradient(180deg, var(--hb-surface-soft), var(--hb-surface));
+    box-shadow: var(--hb-shadow-lg);
+  }
+
+  .hb-dialog::backdrop {
+    background: color-mix(in srgb, var(--hb-bg) 72%, transparent);
+    backdrop-filter: blur(5px);
+  }
+
+  .hb-dialog__head {
+    position: relative;
+    padding: 26px 26px 4px;
+    text-align: center;
+  }
+
+  .hb-dialog__head h2 {
+    margin-top: 10px;
+    font-size: 18px;
+  }
+
+  .hb-dialog__head p {
+    margin-top: 8px;
+    color: var(--hb-muted);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  .hb-dialog__body {
+    display: grid;
+    padding: 20px 26px 4px;
+    gap: 14px;
+  }
+
+  .hb-dialog__foot {
+    display: flex;
+    padding: 22px 26px 24px;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .hb-dialog__foot--split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hb-dialog__close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    display: grid;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: var(--hb-muted);
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 15px;
+    cursor: pointer;
+    transition: var(--hb-transition);
+  }
+
+  .hb-dialog__close:hover {
+    border-color: var(--hb-line-strong);
+    color: var(--hb-ink);
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .hb-dialog__status {
+    display: block;
+    margin-top: 14px;
+    color: var(--hb-muted);
+    font-size: 13px;
+  }
+
+  .hb-dialog__status.is-done {
+    color: var(--hb-success-text);
+    font-weight: 650;
+  }
+
+  /* 12. 轻提示 */
+  .hb-toast {
+    position: fixed;
+    z-index: 1200;
+    top: 24px;
+    left: 50%;
+    max-width: min(420px, calc(var(--hos-screen-w, 100vw) - 32px));
+    padding: 12px 16px;
+    border: 1px solid var(--hb-line-strong);
+    border-radius: var(--hb-radius-md);
+    color: var(--hb-ink);
+    background: var(--hb-surface-raised);
+    box-shadow: var(--hb-elev-2);
+    font-size: 13px;
+    opacity: 0;
+    transform: translate(-50%, -12px);
+    pointer-events: none;
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .hb-toast.is-visible,
+  .hb-toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  /* 报错档：同一个节点，同一套几何，只换语义色。
+   对比：--hb-danger-text (#f5a3a6) 叠在 --hb-surface-raised (#16263c) 上约 7.7:1。 */
+  .hb-toast.is-err {
+    border-color: var(--hb-danger-line);
+    color: var(--hb-danger-text);
+    background-color: var(--hb-surface-raised);
+    background-image: linear-gradient(var(--hb-danger-soft), var(--hb-danger-soft));
+  }
+
+  /* 13. 商品卡（前台商品网格与账号中心共用） */
+  .hb-addons-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(258px, 1fr));
+    gap: 14px;
+  }
+
+  .hb-addons-grid--compact {
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  }
+
+  /* 纵向 flex + 页脚 margin-top:auto 是「等高网格不拉伸徽标行」的关键：
+   别改回 grid。 */
+  .hb-addon-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 20px;
+    border: 1px solid var(--hb-line);
+    border-radius: var(--hb-radius-lg);
+    background: var(--hb-card-bg);
+    box-shadow: var(--hb-elev-1);
+    overflow: hidden;
+    transition: var(--hb-transition);
+  }
+
+  /* 选中/悬停时上缘亮起一道琥珀线（与统计卡、页头横幅同一套语言）。
+   平时完全透明，所以静止状态下卡片仍是干净的深色块。 */
+  .hb-addon-card::before {
+    position: absolute;
+    top: 0;
+    right: 20px;
+    left: 20px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--hb-accent) 42%, transparent);
+    content: "";
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+  }
+
+  .hb-addon-card:hover,
+  .hb-addon-card:focus-within {
+    border-color: var(--hb-accent-line);
+    box-shadow: var(--hb-elev-2);
+    transform: translateY(-2px);
+  }
+
+  .hb-addon-card:hover::before,
+  .hb-addon-card:focus-within::before {
+    opacity: 0.7;
+  }
+
+  .hb-addon-card.is-purchased {
+    opacity: 0.72;
+  }
+
+  /* 商品卡是纵向 flex，芯片默认会被拉满整行；这里把它收回内容宽度。 */
+  .hb-addon-card > .hb-chip {
+    align-self: flex-start;
+  }
+
+  .hb-addon-card h3 {
+    font-size: 15.5px;
+  }
+
+  .hb-addon-card p {
+    color: var(--hb-muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  .hb-addon-card__footer {
+    display: flex;
+    margin-top: auto;
+    padding-top: 14px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px solid var(--hb-line-soft);
+  }
+
+  .hb-addon-card__footer strong {
+    color: var(--hb-accent-bright);
+    font-family: var(--hb-font-mono);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .hb-addons-empty {
+    padding: 40px 20px;
+    border: 1px dashed var(--hb-line);
+    border-radius: var(--hb-radius-lg);
+    color: var(--hb-muted);
+    font-size: 13px;
+    text-align: center;
+  }
+
+  /* 14. 品牌标识 */
+  .hb-brand-mark {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    place-items: center;
+    border: 1px solid var(--hb-accent-line);
+    border-radius: var(--hb-radius-md);
+    background: var(--hb-accent-soft);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .hb-brand-mark img {
+    width: 21px;
+    height: 21px;
+    object-fit: contain;
+  }
+
+  /* 15. v2 共享原语（跨页复用）
+   只做结构：面板、网格、间距、芯片、读数、分隔线。颜色一律从既有 --hb-* 派生，
+   需要分色时由 `data-tone` 驱动（与按钮 / 能力卡 / 后台面板同一套语言）。 */
+  .hb-panel {
+    position: relative;
+    padding: var(--hb-space-6);
+    border: 1px solid var(--hb-line);
+    border-radius: var(--hb-radius-lg);
+    background: var(--hb-card-bg);
+    box-shadow: var(--hb-elev-1);
+    min-width: 0;
+  }
+
+  /* 平面版：用在「只是分组」的地方（表单区、列表容器），不叠卡片的厚度 */
+
+  /* 安静版：只有描边，用于把一整段内容从画布上「圈出来」 */
+  .hb-panel--quiet {
+    border-color: var(--hb-line-soft);
+    background: transparent;
+    box-shadow: none;
+  }
+
+  /* 网格：列数固定档位 + 一个自动填充档。`minmax(0, 1fr)` 必不可少 —— 默认的
+   min-width:auto 会让长激活码 / 长域名把整列撑破，而不是在卡内换行。 */
+
+  .hb-chip {
+    display: inline-flex;
+    padding: 3px 10px;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--hb-line);
+    border-radius: var(--hb-radius-pill);
+    color: var(--hb-muted);
+    background: rgba(255, 255, 255, 0.04);
+    font-size: var(--hb-text-xs);
+    font-weight: 620;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .hb-chip[data-tone] {
+    border-color: var(--hb-tone-line);
+    color: var(--hb-tone-text);
+    background: var(--hb-tone-soft);
+  }
+
+  /* 徽标：比芯片更「读数感」的短标记（计数、序号、推荐角标），等宽 + 大写 */
+
+  /* 读数：一格「标签 + 数字 + 单位」。首页数据条与账号中心统计共用。 */
+  .hb-stat {
+    display: grid;
+    padding: var(--hb-space-3) var(--hb-space-4);
+    gap: 2px;
+    border: 1px solid var(--hb-line-soft);
+    border-radius: var(--hb-radius-md);
+    background: rgba(255, 255, 255, 0.02);
+    min-width: 0;
+  }
+
+  .hb-stat__label {
+    color: var(--hb-muted);
+    font-family: var(--hb-font-mono);
+    font-size: var(--hb-text-xs);
+    letter-spacing: var(--hb-tracking-wider);
+    text-transform: uppercase;
+  }
+
+  .hb-stat__value {
+    color: var(--hb-ink);
+    font-family: var(--hb-font-mono);
+    font-size: var(--hb-text-xl);
+    font-weight: 700;
+    letter-spacing: var(--hb-tracking-tight);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .hb-stat__value small {
+    margin-left: 3px;
+    color: var(--hb-muted);
+    font-family: var(--hb-font);
+    font-size: var(--hb-text-xs);
+    font-weight: 600;
+    letter-spacing: var(--hb-tracking-normal);
+  }
+
+  .hb-stat[data-tone] .hb-stat__value {
+    color: var(--hb-tone-text);
+  }
+
+  /* 排版辅助：等宽读数 / 次级小字，避免每页各写 font-family */
+  .hb-mono {
+    font-family: var(--hb-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 段落头的两个插槽：左侧序号（等宽小字）与右侧补充说明 / 操作，
+   让「一个区块讲一件事」的节奏在长页里保持一致。 */
+
+  @media (max-width: 720px) {
+    .hb-panel {
+      padding: var(--hb-space-5);
+    }
+  }
+
+  /* 16. 可见性开关 */
+  /* auth-bootstrap.js 会在 <html> 上打 hb-auth-hint（读 cookie 的预判），
+   store.js 还会在拿到 /auth/me 后再次校准。两处都只加类，不写行内样式。 */
+  .hb-auth-only {
+    display: none !important;
+  }
+
+  html.hb-auth-hint .hb-auth-only {
+    display: revert !important;
+  }
+
+  html.hb-auth-hint .hb-guest-only {
+    display: none !important;
+  }
+
+  @keyframes hb-head-drift {
+    from {
+      background-position:
+        0 0,
+        0 0,
+        0 0,
+        0 0;
+    }
+
+    to {
+      background-position:
+        46px 46px,
+        46px 46px,
+        0 0,
+        0 0;
+    }
+  }
+
+  /* 17. 窄屏 */
+  @media (max-width: 1020px) {
+    :root {
+      --hb-gutter: 18px;
+    }
+  }
+
+  @media (max-width: 680px) {
+    :root {
+      --hb-section-y-sm: 32px;
+    }
+
+    h1 {
+      font-size: 24px;
+    }
+
+    .hb-panel {
+      padding: var(--hb-space-5) var(--hb-space-4);
+    }
+
+    .hb-dialog__foot--split {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* 轻提示：可暂停/可关闭（SI-06）。 */
+  .hb-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .hb-toast.is-visible,
+  .hb-toast.show {
+    pointer-events: auto;
+  }
+  .hb-toast__message {
+    flex: 1 1 auto;
+  }
+  .hb-toast__close {
+    flex: 0 0 auto;
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin: -2px -6px -2px 0;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.72;
+  }
+  .hb-toast__close:hover,
+  .hb-toast__close:focus-visible {
+    opacity: 1;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+  }
+}

@@ -1,15 +1,15 @@
-import { stableModelTextureKey } from '../cache'
-import { addApplicationDisposeListener } from '../app-resources'
+import { stableModelTextureKey } from '../app/cache'
+import { addApplicationDisposeListener } from '../app/app-resources'
 import {
   GROUND_REFLECTION_FADE_HEIGHT,
   groundReflectionQuality,
   normalizeGroundReflection,
 } from '@/studio/bridge/scene/reflection-settings'
 import { createMatrixPoseTracker } from '@/studio/shared/util/matrix-pose'
-import { mergeGeometries } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
+import { mergeGeometries } from '/static/vendor/three/0.188.0/BufferGeometryUtils.js'
 import { PLAN2_GEOMETRY_SCOPE_DECLARATIONS as GEOMETRY_SCOPE_DECLARATIONS } from '../plan/region-lights'
-import { createIdleSnapshotCache } from '../cache'
-import { readTexturePixels, yieldToMain } from '../render-kit/fullscreen-blit'
+import { createIdleSnapshotCache } from '../app/cache'
+import { readTexturePixels, yieldToMain } from '../render/fullscreen-blit'
 import { createBatchedShaderCompiler } from '../scene/shader-precompile'
 
 /**

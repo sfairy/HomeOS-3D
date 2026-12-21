@@ -1,6 +1,6 @@
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
-import { type WallBandOptions, type WallTopSurfaceOptions, type WallSurfaceMaterialOptions } from '../app-types'
-import { mergeGeometries } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
+import { type WallBandOptions, type WallTopSurfaceOptions, type WallSurfaceMaterialOptions } from '../app/app-types'
+import { mergeGeometries } from '/static/vendor/three/0.188.0/BufferGeometryUtils.js'
 import {
   wallEmissiveIntensity,
   wallFilmOpacity,

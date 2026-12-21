@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const guardModuleUrl = pathToFileURL(path.join(here, "../src/features/storefront/catalog/async-guard.ts")).href;
+const guardModuleUrl = pathToFileURL(path.join(here, "../src/modules/storefront/catalog/model/async-guard.ts")).href;
 
 const { createEpochGuard, createLatestGuard } = await import(guardModuleUrl);
 

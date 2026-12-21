@@ -1,17 +1,21 @@
 /** 舞台相机运动与标记交互：聚焦 / 退出聚焦、拖动与标记激活、相机交互同步。从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageCameraMotionDeps`。 */
 
-import { automaticAirConditionerCamera, automaticLightCamera, automaticVehicleCamera } from '../../camera/camera'
-import { climateState } from '../../climate/climate'
-import { coverControl } from '../../cover/cover'
-import { curtainGroupEntryId } from '../../cover/cover'
-import { genericDeviceProfile, isGenericDeviceKind } from '../../device/device'
+import {
+  automaticAirConditionerCamera,
+  automaticLightCamera,
+  automaticVehicleCamera,
+} from '../../devices/camera/camera'
+import { climateState } from '../../devices/climate/climate'
+import { coverControl } from '../../devices/cover/cover'
+import { curtainGroupEntryId } from '../../devices/cover/cover'
+import { genericDeviceProfile, isGenericDeviceKind } from '../../devices/device/device'
 import { postHostMessage } from './stage-shared'
 import { documentIdOf } from './entry-id'
 import { devicePopupSettings, popupDeviceKeys } from '@/studio/shared/popup-placement'
 import { isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
 import { resolvePageBehavior } from '../idle-rotation'
-import { televisionPower } from '../../television/television'
-import { vacuumStatusPresentation } from '../../vacuum/vacuum'
+import { televisionPower } from '../../devices/television/television'
+import { vacuumStatusPresentation } from '../../devices/vacuum/vacuum'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名薄转发器，调用点零改写（函数声明保持提升语义）。 */
 interface StageCameraMotionDeps {

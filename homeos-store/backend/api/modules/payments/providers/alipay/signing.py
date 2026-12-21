@@ -1,0 +1,283 @@
+"""支付宝的凭据与签名层：密钥解析、参数签名、异步通知验签、凭据校验。
+"""
+from __future__ import annotations
+
+import base64
+import json
+from collections.abc import Mapping
+from datetime import datetime
+
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import padding
+
+from ...base import MIN_RSA_BITS, PaymentError, rsa_key_problem
+from ...money import format_centi as _format_centi
+from ...money import to_centi as _to_centi
+from ...pem import load_private_key, load_public_key
+from ...urls import callback_url_check, url_port
+from ...urls import validate_callback_url as _validate_callback_url
+from .....platform.runtime.timeutil import STORE_TIMEZONE
+
+CHINA_TZ = STORE_TIMEZONE  # 支付宝接口时间戳固定用北京时间，与商店时区同源
+
+
+def yuan_from_cents(cents: int) -> str:
+    """分转元，固定两位小数（支付宝要求 ``total_amount`` 形如 ``12.00``）。"""
+    return _format_centi(int(cents or 0))
+
+
+def cents_from_yuan(value: object) -> int | None:
+    """元转分；解析失败返回 None（调用方必须把 None 当校验失败，不能当 0）。"""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    try:
+        return _to_centi(value)
+    except ValueError:
+        return None
+
+
+def _load_private_key(raw: str):
+    try:
+        return load_private_key(raw)
+    except ValueError as error:
+        raise PaymentError(
+            "无法解析支付宝应用私钥：请确认是 RSA 私钥（PKCS1 或 PKCS8，2048 位），"
+            "且没有把「支付宝公钥」误填成私钥。"
+        ) from error
+
+
+def _load_public_key(raw: str):
+    try:
+        return load_public_key(raw)
+    except ValueError as error:
+        raise PaymentError(
+            "无法解析支付宝公钥：请填写支付宝开放平台里的「支付宝公钥」，"
+            "而不是你自己的应用公钥。"
+        ) from error
+
+
+class ResponseSignatureMissing(PaymentError):
+    """响应里没有 ``sign``：支付宝在「app_id / 私钥不对」这类错误上**不签名**
+    """
+
+
+class ResponseSignatureInvalid(PaymentError):
+    """响应带了签名但验不过：配置的那把「支付宝公钥」是错的。
+    """
+
+
+def private_key_error(text: str) -> str:
+    """应用私钥的校验结论；合法时返回空串。"""
+    return rsa_key_problem(
+        text,
+        empty_message="未配置应用私钥。",
+        loader=_load_private_key,
+        error_type=PaymentError,
+        too_small_message=lambda bits: (
+            f"应用私钥只有 {bits} 位，支付宝要求 RSA{MIN_RSA_BITS}。"
+            "请用支付宝密钥工具重新生成 2048 位密钥。"
+        ),
+    )
+
+
+def public_key_error(text: str) -> str:
+    """支付宝公钥的校验结论；合法时返回空串。"""
+    return rsa_key_problem(
+        text,
+        empty_message="未配置支付宝公钥。",
+        loader=_load_public_key,
+        error_type=PaymentError,
+    )
+
+def key_pair_same_modulus(private_key_text: str, public_key_text: str) -> bool:
+    """配置的「支付宝公钥」是否就是**应用私钥自己导出的公钥**（模数相同即等价）。
+    """
+    try:
+        private_key = _load_private_key(private_key_text)
+        public_key = _load_public_key(public_key_text)
+    except PaymentError:
+        return False
+    return private_key.public_key().public_numbers().n == public_key.public_numbers().n
+
+
+def validate_gateway_url(text: str) -> None:
+    """网关地址必须是 https（沙箱也是 https），且不能带查询串。"""
+    if not text:
+        return
+    lowered = text.lower()
+    if not lowered.startswith("https://"):
+        raise PaymentError("支付宝网关地址必须以 https:// 开头。")
+    if "?" in text or "#" in text:
+        raise PaymentError("支付宝网关地址不能带查询参数，只填到 gateway.do 为止。")
+
+
+def validate_callback_url(text: str, *, label: str) -> None:
+    """回调地址必须是带主机名的绝对 http(s) URL，且不能指向本机/内网。
+
+    规则本体在 ``payments/urls.py``（渠道无关）；这里只把渠道名固定成「支付宝」，
+    让错误文案说的是运营正在配的那个渠道。
+    """
+    _validate_callback_url(text, label=label, channel="支付宝")
+
+
+def _url_port(url: str, *, default: int) -> int:
+    """从 URL 里取端口（规则本体在 payments/urls.py）。"""
+    return url_port(url, default=default)
+
+
+def _callback_check(
+    check_id: str, label: str, url_value: str, *, reachable_hint: str
+) -> dict:
+    """回调地址的单项诊断（规则本体在 payments/urls.py，渠道名固定为支付宝）。"""
+    return callback_url_check(
+        check_id, label, url_value, channel="支付宝", reachable_hint=reachable_hint
+    )
+
+
+def build_sign_content(params: Mapping[str, object], *, excluded: frozenset[str]) -> str:
+    """拼接待签名字符串：按 key 字典序，跳过空值和 excluded。"""
+    items = [
+        (str(key), str(value))
+        for key, value in params.items()
+        if key not in excluded and value not in (None, "")
+    ]
+    items.sort(key=lambda item: item[0])
+    return "&".join(f"{key}={value}" for key, value in items)
+
+
+def sign_params(params: dict[str, object], private_key_text: str) -> str:
+    """请求签名：排除 sign，但 sign_type 参与签名。"""
+    content = build_sign_content(params, excluded=frozenset({"sign"}))
+    key = _load_private_key(private_key_text)
+    signature = key.sign(content.encode("utf-8"), padding.PKCS1v15(), hashes.SHA256())
+    return base64.b64encode(signature).decode("ascii")
+
+
+def verify_content(content: str, signature: str, public_key_text: str) -> bool:
+    try:
+        key = _load_public_key(public_key_text)
+        key.verify(
+            base64.b64decode(signature),
+            content.encode("utf-8"),
+            padding.PKCS1v15(),
+            hashes.SHA256(),
+        )
+        return True
+    except (InvalidSignature, ValueError, TypeError, PaymentError):
+        return False
+
+
+def _skip_ws(raw: str, index: int) -> int:
+    """跳过空白，返回第一个非空白字符的位置（越界返回 ``-1``）。"""
+    length = len(raw)
+    while index < length and raw[index].isspace():
+        index += 1
+    return index if index < length else -1
+
+
+def _skip_json_string(raw: str, index: int) -> int:
+    """``raw[index]`` 必须是引号：返回**闭合引号之后**的位置（未闭合返回 ``-1``）。
+    """
+    index += 1
+    length = len(raw)
+    while index < length:
+        char = raw[index]
+        if char == "\\":
+            index += 2
+            continue
+        if char == '"':
+            return index + 1
+        index += 1
+    return -1
+
+
+def _skip_json_value(raw: str, index: int) -> int:
+    """返回一个 JSON 值结束之后的位置（``-1`` 表示结构损坏）。
+    """
+    start = _skip_ws(raw, index)
+    if start < 0:
+        return -1
+    char = raw[start]
+    if char == '"':
+        return _skip_json_string(raw, start)
+    if char in "{[":
+        depth = 0
+        index = start
+        length = len(raw)
+        while index < length:
+            current = raw[index]
+            if current == '"':
+                index = _skip_json_string(raw, index)
+                if index < 0:
+                    return -1
+                continue
+            if current in "{[":
+                depth += 1
+            elif current in "}]":
+                depth -= 1
+                if depth == 0:
+                    return index + 1
+            index += 1
+        return -1
+    index = start
+    length = len(raw)
+    while index < length and raw[index] not in ",}]":
+        index += 1
+    if index == start:
+        return -1
+    while index > start and raw[index - 1].isspace():
+        index -= 1
+    return index
+
+
+def extract_raw_node(raw: str, key: str) -> str | None:
+    """从原始响应文本里抠出**顶层** ``key`` 节点的原始子串。
+    """
+    target = json.dumps(key, ensure_ascii=False)
+    index = _skip_ws(raw, 0)
+    if index < 0 or raw[index] != "{":
+        return None
+    index += 1
+    found: str | None = None
+    while True:
+        index = _skip_ws(raw, index)
+        if index < 0:
+            return None
+        char = raw[index]
+        if char == "}":
+            return found
+        if char != '"':
+            return None
+        name_end = _skip_json_string(raw, index)
+        if name_end < 0:
+            return None
+        name = raw[index:name_end]
+        index = _skip_ws(raw, name_end)
+        if index < 0 or raw[index] != ":":
+            return None
+        value_start = _skip_ws(raw, index + 1)
+        if value_start < 0:
+            return None
+        value_end = _skip_json_value(raw, value_start)
+        if value_end < 0:
+            return None
+        if name == target:
+            if found is not None:
+                return None
+            found = raw[value_start:value_end]
+        index = _skip_ws(raw, value_end)
+        if index < 0:
+            return None
+        if raw[index] == ",":
+            index += 1
+            continue
+        if raw[index] == "}":
+            return found
+        return None
+
+
+def alipay_timestamp(moment: datetime | None = None) -> str:
+    return (moment or datetime.now(CHINA_TZ)).astimezone(CHINA_TZ).strftime(
+        "%Y-%m-%d %H:%M:%S"
+    )

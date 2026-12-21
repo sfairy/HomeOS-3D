@@ -1,7 +1,7 @@
 /** 运行时按需挂载资源的 URL（带逐文件内容版本与重试序号）。 */
-import { versionedAssetUrl } from '@/kernel/core/asset-version'
+import { versionedAssetUrl } from '@/core/base/asset-version'
 
-export { assetVersionFor, resetAssetRevisionCache, versionedAssetUrl } from '@/kernel/core/asset-version'
+export { assetVersionFor, resetAssetRevisionCache, versionedAssetUrl } from '@/core/base/asset-version'
 
 const RUNTIME_STYLE_HREF = '/api/v1/modules/interaction3d/core/runtime.css'
 const RUNTIME_SCRIPT_URL = '/api/v1/modules/interaction3d/core/runtime.js'

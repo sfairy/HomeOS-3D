@@ -16,8 +16,8 @@ data/
 homeos/data/
 homeos-store/data/
 homeos-store/keys/local/
-homeos-store/backend/src/data/
-homeos-store/backend/src/keys/local/
+homeos-store/backend/api/data/
+homeos-store/backend/api/keys/local/
 
 # homeos 应用密钥/素材：真实口令只提交 .gitkeep 占位
 homeos/image/
@@ -28,8 +28,8 @@ homeos/secrets/*
 *-private.pem
 
 # 构建期生成的版本模块（真源是仓库根 package.json 的 version）
-homeos/backend/src/_version.py
-homeos-store/backend/src/_version.py
+homeos/backend/api/_version.py
+homeos-store/backend/api/_version.py
 
 # 本地配置与凭据
 .env
@@ -46,7 +46,7 @@ dist/
 .ruff_cache/
 .pnpm-store/
 .scratch/
-# 入户场景静态资源（CSS + 字体）是**生成物**：真源在 packages/shared/scene/static/，
+# 入户场景静态资源（CSS + 字体）是**生成物**：真源在 packages/shared/assets/scene/static/，
 # 由 `bun run --cwd packages/shared sync:scene` 按两个前端各自的部署路径生成。
 # 不入库的理由：同一批文件曾以四份副本存在（design/ + 两个 public/），漂移无人发现；
 # 现在副本只由脚本产出，`check:scene` 在 CI 里拦「有人 git add -f 塞回来」。
@@ -54,6 +54,16 @@ dist/
 homeos/frontend/public/static/auth/scene/*
 !homeos/frontend/public/static/auth/scene/scene-depth.js
 homeos-store/frontend/public/static/scene/
+
+# 固定路径样式产物同样是**生成物**：由 ops/scripts/css/build-static-css.mjs 合并/复制自各模块与工作室的 styles/ 真源，
+# dev / build 前自动重建；不再入库保存双份。保留磁盘路径以兼容既有 /static/** 公开 URL。
+homeos/frontend/public/static/*.css
+homeos/frontend/public/static/3d-studio/*.css
+homeos/frontend/public/static/modules/interaction3d/*.css
+homeos/frontend/public/static/renderer/*.css
+homeos/frontend/src/studio/runtime/core/stage.css
+homeos/frontend/src/studio/runtime/core/runtime.css
+homeos/frontend/src/studio/runtime/presence/presence-editor.css
 
 # 系统导出包（hub 备份，含真实用户与布局数据）
 homeos-bundle-*.json
@@ -66,7 +76,7 @@ backups/*
 homeos/backups/
 
 # 容器部署的 UI 素材实例目录（compose 把 ./assets bind mount 到 /app/assets）。
-# 镜像内置的默认素材是仓库里的 homeos/assets-default（构建进 /app/assets-default），
+# 镜像内置的默认素材是仓库里的 homeos/assets（构建进 /app/assets-seed），
 # 这里是**运行期副本**：管理员会在现场替换图标 / 背景图 / 音效 / Logo，
 # 属主与内容都随机器而变，所以只保留目录占位，不跟踪内容。
 assets/*
@@ -84,7 +94,7 @@ assets/*
 ops/cleanup-reports/
 
 # 本地审计产物（不入库）。docs/ 里只允许放**可重跑的派生物**，不许放唯一输入：
-# 需要快照的生成命令走 `homeos/frontend/scripts/models/lib/model-audit-paths.mjs`
+# 需要快照的生成命令走 `homeos/frontend/scripts/models/tools/lib/model-audit-paths.mjs`
 # 里的统一定义（默认 docs/model-audit/），目录名不要带日期。
 docs/
 

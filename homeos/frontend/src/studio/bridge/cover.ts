@@ -20,7 +20,7 @@ export function createInteraction3dCover({
 } = {}) {
   const coverElement = domElement(document, 'span', 'interaction3d-cover')
   const imageElement = document.createElement('img')
-  const thumbnailBase = '/static/component-thumbnails/interaction3d'
+  const thumbnailBase = '/static/images/thumbnails/interaction3d'
   // 原图 1532×1100 / 483KB，而卡片实际显示宽度约 180–240 CSS px：按 DPR 选 320/640/960 档 WebP。
   const thumbnailSources = [320, 640, 960].map(
     (width) => `${versionedAssetUrl(`${thumbnailBase}-${width}.webp`)} ${width}w`,

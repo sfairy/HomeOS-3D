@@ -118,7 +118,7 @@ jobs:
       # 后端 Cython 编译成 .so 并导出到根 dist/；运行镜像直接 COPY，不编译后端。与下面的 build-push-action 共用 gha 缓存 scope，避免后端被编译两遍。
       - name: Export protected backend to workspace dist
         run: |
-          node ops/lib/py.mjs ops/build.py backend \
+          node ops/shared/py.mjs ops/build/build.py backend \
             --project ${{ matrix.project }} \
             --arch ${{ matrix.arch }} \
             --cache-from type=gha,scope=${{ matrix.target }}-${{ matrix.arch }} \

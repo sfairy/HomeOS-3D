@@ -1,7 +1,7 @@
 /** 仪表盘编辑器壳层状态（不镜像整份 document JSON）。 */
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
-import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'
+import { readLocalStorageJson, writeLocalStorageJson } from '@/core/base/local-storage'
 import { dispatchEditorCommand, getEditorFacadeBus, getEditorFacadeState } from '@/studio/engine/facades'
 import type { EditorCommand, EditorFacadeState } from '@/studio/engine/types'
 

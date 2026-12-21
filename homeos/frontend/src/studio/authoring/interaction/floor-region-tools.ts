@@ -34,7 +34,7 @@ import {
 import { closedWallPolygons, pointInPolygon, polygonArea, subtractPolygonLoops } from '../plan/geometry'
 import { validateLevelsScene } from '../plan/levels-trial'
 import { patchStudioFacadeState } from '@/studio/engine/facades'
-import type { StudioAppRuntime } from '../app-runtime/contract'
+import type { StudioAppRuntime } from '../app/runtime/contract'
 
 /** 地面分区工具的附加绑定：楼层级「显示地暖盘管」开关。单独一个函数而不是塞进 `selectStudioTool`：那个函数已经很长，再加分支会读不出主线。 */
 export function installFloorRegionToolBindings(runtime: StudioAppRuntime): void {

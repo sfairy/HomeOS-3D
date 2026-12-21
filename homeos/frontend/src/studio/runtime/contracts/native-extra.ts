@@ -1,5 +1,5 @@
 /** native extra panel 的纯分类/宽度规则（叶子模块，避免 panels 与 climate 互引）。 */
-import { featureFlags } from '../device/device-primitives'
+import { featureFlags } from '../devices/device/device-primitives'
 
 /** 只读展示型域：没有可下发的服务，仅展示状态与属性。 */
 const DISPLAY_DOMAINS = ['air_quality', 'device_tracker', 'event', 'geo_location']

@@ -17,8 +17,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/3D打印机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/3D打印机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/办公数码/3D打印机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/办公数码/3D打印机.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -216,8 +216,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/空气炸锅-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/空气炸锅.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/空气炸锅-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/空气炸锅.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -382,8 +382,8 @@
       "family": "fitness",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/桌上冰球-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/桌上冰球.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/健身娱乐/桌上冰球-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/健身娱乐/桌上冰球.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -544,8 +544,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/空调出风口-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/空调出风口.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/空调出风口-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/空调出风口.glb"
       },
       "expectedSlotCount": 1,
       "materials": [
@@ -587,8 +587,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/空气净化器-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/空气净化器.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/空气净化器-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/空气净化器.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -786,8 +786,8 @@
       "family": "aquatic",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/鱼缸-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/鱼缸.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/鱼缸-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/鱼缸.glb"
       },
       "expectedSlotCount": 8,
       "materials": [
@@ -1096,8 +1096,8 @@
       "family": "media",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/健身娱乐/游戏街机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/健身娱乐/游戏街机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/健身娱乐/游戏街机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/健身娱乐/游戏街机.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -1295,8 +1295,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/拱形玻璃玄关台-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/拱形玻璃玄关台.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/玄关用品/拱形玻璃玄关台-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/玄关用品/拱形玻璃玄关台.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -1469,8 +1469,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/香氛机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/香氛机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/香氛机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/香氛机.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -1705,8 +1705,8 @@
       "family": "woodwork",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/婴儿床-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/婴儿床.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/儿童用品/婴儿床-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/儿童用品/婴儿床.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -1830,8 +1830,8 @@
       "family": "kids",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/小型球池-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/小型球池.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/儿童用品/小型球池-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/儿童用品/小型球池.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -1992,8 +1992,8 @@
       "family": "woodwork",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/吧台-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/吧台.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房家具/吧台-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房家具/吧台.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -2180,8 +2180,8 @@
       "family": "upholstery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/吧台椅-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/吧台椅.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房家具/吧台椅-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房家具/吧台椅.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -2305,8 +2305,8 @@
       "family": "fitness",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/杠铃架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/杠铃架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/健身娱乐/杠铃架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/健身娱乐/杠铃架.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -2430,8 +2430,8 @@
       "family": "ceramic",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/台盆-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/台盆.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卫浴用品/台盆-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卫浴用品/台盆.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -2666,8 +2666,8 @@
       "family": "ceramic",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/浴缸-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/浴缸.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卫浴用品/浴缸-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卫浴用品/浴缸.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -2791,8 +2791,8 @@
       "family": "upholstery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/双人床-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/双人床.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卧室家具/双人床-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卧室家具/双人床.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -2990,8 +2990,8 @@
       "family": "furniture",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/床尾凳-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/床尾凳.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卧室家具/床尾凳-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卧室家具/床尾凳.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -3078,8 +3078,8 @@
       "family": "furniture",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/床尾储物箱-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/床尾储物箱.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卧室家具/床尾储物箱-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卧室家具/床尾储物箱.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -3240,8 +3240,8 @@
       "family": "furniture",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/床上托盘-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/床上托盘.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卧室家具/床上托盘-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卧室家具/床上托盘.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -3328,8 +3328,8 @@
       "family": "fitness",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/自行车＋停放架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/自行车＋停放架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/客厅家具/自行车＋停放架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/客厅家具/自行车＋停放架.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -3490,8 +3490,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/书房家具/书架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/书房家具/书架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/书房家具/书架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/书房家具/书架.glb"
       },
       "expectedSlotCount": 17,
       "materials": [
@@ -3997,8 +3997,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/面包机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/面包机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/面包机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/面包机.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -4196,8 +4196,8 @@
       "family": "kids",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/积木桌-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/积木桌.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/儿童用品/积木桌-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/儿童用品/积木桌.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -4358,8 +4358,8 @@
       "family": "upholstery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/上下铺-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/上下铺.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卧室家具/上下铺-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卧室家具/上下铺.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -4557,8 +4557,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/储物柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/储物柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/柜架收纳/储物柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/柜架收纳/储物柜.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -4658,8 +4658,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/双段储物柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/双段储物柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/柜架收纳/双段储物柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/柜架收纳/双段储物柜.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -4754,8 +4754,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/摄像头-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/摄像头.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/摄像头-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/摄像头.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -4917,8 +4917,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/烛台-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/烛台.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/烛台-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/烛台.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -5079,8 +5079,8 @@
       "family": "tableware",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/咖啡胶囊架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/咖啡胶囊架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房用品/咖啡胶囊架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房用品/咖啡胶囊架.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -5278,8 +5278,8 @@
       "family": "vehicle",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/小汽车-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/小汽车.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/建筑与交通/小汽车-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/建筑与交通/小汽车.glb"
       },
       "expectedSlotCount": 1,
       "materials": [
@@ -5324,8 +5324,8 @@
       "family": "pet",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/猫抓板-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/猫抓板.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/宠物用品/猫抓板-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/宠物用品/猫抓板.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -5412,8 +5412,8 @@
       "family": "pet",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/猫爬架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/猫爬架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/宠物用品/猫爬架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/宠物用品/猫爬架.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -5574,8 +5574,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/吊扇-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/吊扇.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/吊扇-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/吊扇.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -5699,8 +5699,8 @@
       "family": "media",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/影音设备/大提琴＋支架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/影音设备/大提琴＋支架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/影音设备/大提琴＋支架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/影音设备/大提琴＋支架.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -5861,8 +5861,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电陶炉-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电陶炉.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/电陶炉-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/电陶炉.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -6023,8 +6023,8 @@
       "family": "upholstery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/椅子-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/椅子.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房家具/椅子-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房家具/椅子.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -6111,8 +6111,8 @@
       "family": "woodwork",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/儿童餐椅-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/儿童餐椅.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/儿童用品/儿童餐椅-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/儿童用品/儿童餐椅.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -6310,8 +6310,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/衣帽架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/衣帽架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/玄关用品/衣帽架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/玄关用品/衣帽架.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -6435,8 +6435,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/咖啡磨豆机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/咖啡磨豆机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/咖啡磨豆机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/咖啡磨豆机.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -6634,8 +6634,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/咖啡机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/咖啡机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/咖啡机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/咖啡机.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -6833,8 +6833,8 @@
       "family": "woodwork",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/组合茶几-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/组合茶几.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/客厅家具/组合茶几-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/客厅家具/组合茶几.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -6921,8 +6921,8 @@
       "family": "tableware",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/锅具组合-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/锅具组合.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房用品/锅具组合-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房用品/锅具组合.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -7083,8 +7083,8 @@
       "family": "ceramic",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/台面-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/台面.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卫浴用品/台面-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卫浴用品/台面.glb"
       },
       "expectedSlotCount": 1,
       "materials": [
@@ -7134,8 +7134,8 @@
       "family": "curtain",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/窗帘（左片）-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/窗帘（左片）.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/窗帘（左片）-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/窗帘（左片）.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -7322,8 +7322,8 @@
       "family": "curtain",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/窗帘（右片）-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/窗帘（右片）.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/窗帘（右片）-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/窗帘（右片）.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -7510,8 +7510,8 @@
       "family": "curtain",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/窗帘（对开）-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/窗帘（对开）.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/窗帘（对开）-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/窗帘（对开）.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -7698,8 +7698,8 @@
       "family": "tableware",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/砧板架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/砧板架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房用品/砧板架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房用品/砧板架.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -7786,8 +7786,8 @@
       "family": "fitness",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/飞镖靶-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/飞镖靶.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/健身娱乐/飞镖靶-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/健身娱乐/飞镖靶.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -7985,8 +7985,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/书本组合-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/书本组合.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/书本组合-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/书本组合.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -8110,8 +8110,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/小盆栽-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/小盆栽.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/室内植物/小盆栽-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/室内植物/小盆栽.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -8235,8 +8235,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/托盘杯子-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/托盘杯子.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/托盘杯子-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/托盘杯子.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -8360,8 +8360,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/纸巾盒-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/纸巾盒.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/纸巾盒-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/纸巾盒.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -8485,8 +8485,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/陶瓷花瓶-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/陶瓷花瓶.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/陶瓷花瓶-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/陶瓷花瓶.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -8610,8 +8610,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/装饰灯笼-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/装饰灯笼.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/装饰灯笼-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/装饰灯笼.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -8772,8 +8772,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/装饰盘-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/装饰盘.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/装饰盘-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/装饰盘.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -8934,8 +8934,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/除湿机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/除湿机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/除湿机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/除湿机.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -9096,8 +9096,8 @@
       "family": "woodwork",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/书房家具/桌子-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/书房家具/桌子.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/书房家具/桌子-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/书房家具/桌子.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -9197,8 +9197,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/台式电脑-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/台式电脑.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/办公数码/台式电脑-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/办公数码/台式电脑.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -9396,8 +9396,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/桌面相框-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/桌面相框.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/桌面相框-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/桌面相框.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -9595,8 +9595,8 @@
       "family": "tableware",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/碗碟沥水架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/碗碟沥水架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房用品/碗碟沥水架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房用品/碗碟沥水架.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -9757,8 +9757,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/洗碗机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/洗碗机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/洗碗机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/洗碗机.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -9919,8 +9919,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/消毒柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/消毒柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/消毒柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/消毒柜.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -10118,8 +10118,8 @@
       "family": "pet",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/狗笼-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/狗笼.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/宠物用品/狗笼-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/宠物用品/狗笼.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -10243,8 +10243,8 @@
       "family": "kids",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/玩偶收纳架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/玩偶收纳架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/儿童用品/玩偶收纳架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/儿童用品/玩偶收纳架.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -10442,8 +10442,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/双列开放衣柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/双列开放衣柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卧室家具/双列开放衣柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卧室家具/双列开放衣柜.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -10620,8 +10620,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/斗柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/斗柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/柜架收纳/斗柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/柜架收纳/斗柜.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -10782,8 +10782,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/绘图板-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/绘图板.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/办公数码/绘图板-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/办公数码/绘图板.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -10907,8 +10907,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/干花花束-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/干花花束.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/干花花束-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/干花花束.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -11032,8 +11032,8 @@
       "family": "media",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/影音设备/架子鼓-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/影音设备/架子鼓.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/影音设备/架子鼓-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/影音设备/架子鼓.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -11231,8 +11231,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/洗衣烘干/烘干机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/洗衣烘干/烘干机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/洗衣烘干/烘干机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/洗衣烘干/烘干机.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -11430,8 +11430,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/洗衣烘干/落地晾衣架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/洗衣烘干/落地晾衣架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/洗衣烘干/落地晾衣架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/洗衣烘干/落地晾衣架.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -11555,8 +11555,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/双屏显示器-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/双屏显示器.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/办公数码/双屏显示器-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/办公数码/双屏显示器.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -11680,8 +11680,8 @@
       "family": "fitness",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/哑铃架＋哑铃-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/哑铃架＋哑铃.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/健身娱乐/哑铃架＋哑铃-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/健身娱乐/哑铃架＋哑铃.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -11842,8 +11842,8 @@
       "family": "woodwork",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/书房家具/画架＋画板-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/书房家具/画架＋画板.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/书房家具/画架＋画板-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/书房家具/画架＋画板.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -12041,8 +12041,8 @@
       "family": "media",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/电壁炉-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/电壁炉.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/影音设备/电壁炉-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/影音设备/电壁炉.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -12240,8 +12240,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电热水壶-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电热水壶.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/电热水壶-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/电热水壶.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -12365,8 +12365,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/电表-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/电表.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/电表-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/电表.glb"
       },
       "expectedSlotCount": 8,
       "materials": [
@@ -12611,8 +12611,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/电动阀门-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/电动阀门.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/电动阀门-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/电动阀门.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -12741,8 +12741,8 @@
       "family": "structure",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/电梯-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/电梯.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/建筑与交通/电梯-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/建筑与交通/电梯.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -12929,8 +12929,8 @@
       "family": "fitness",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/健身娱乐/椭圆机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/健身娱乐/椭圆机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/健身娱乐/椭圆机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/健身娱乐/椭圆机.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -13128,8 +13128,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/玄关到顶柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/玄关到顶柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/玄关用品/玄关到顶柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/玄关用品/玄关到顶柜.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -13306,8 +13306,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/排气扇-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/排气扇.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/排气扇-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/排气扇.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -13505,8 +13505,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/手办组合-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/手办组合.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/手办组合-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/手办组合.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -13704,8 +13704,8 @@
       "family": "stair",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/悬空楼梯-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/悬空楼梯.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/建筑与交通/悬空楼梯-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/建筑与交通/悬空楼梯.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -13903,8 +13903,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/落地雕塑-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/落地雕塑.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/落地雕塑-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/落地雕塑.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -14028,8 +14028,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/清洁设备/洗地机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/清洁设备/洗地机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/清洁设备/洗地机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/清洁设备/洗地机.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -14227,8 +14227,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/柜机空调-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/柜机空调.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/柜机空调-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/柜机空调.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -14385,8 +14385,8 @@
       "family": "lamp",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/装饰灯具/落地灯-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/装饰灯具/落地灯.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/装饰灯具/落地灯-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/装饰灯具/落地灯.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -14544,8 +14544,8 @@
       "family": "plant",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/红掌-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/红掌.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/室内植物/红掌-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/室内植物/红掌.glb"
       },
       "expectedSlotCount": 7,
       "materials": [
@@ -14817,8 +14817,8 @@
       "family": "plant",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/绣球花-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/绣球花.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/室内植物/绣球花-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/室内植物/绣球花.glb"
       },
       "expectedSlotCount": 7,
       "materials": [
@@ -15090,8 +15090,8 @@
       "family": "plant",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/蝴蝶兰-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/蝴蝶兰.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/室内植物/蝴蝶兰-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/室内植物/蝴蝶兰.glb"
       },
       "expectedSlotCount": 7,
       "materials": [
@@ -15363,8 +15363,8 @@
       "family": "plant",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/白掌-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/白掌.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/室内植物/白掌-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/室内植物/白掌.glb"
       },
       "expectedSlotCount": 7,
       "materials": [
@@ -15636,8 +15636,8 @@
       "family": "furniture",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/屏风-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/屏风.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/玄关用品/屏风-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/玄关用品/屏风.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -15761,8 +15761,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电蒸锅-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电蒸锅.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/电蒸锅-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/电蒸锅.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -15960,8 +15960,8 @@
       "family": "fitness",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/桌上足球-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/桌上足球.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/健身娱乐/桌上足球-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/健身娱乐/桌上足球.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -16159,8 +16159,8 @@
       "family": "ceramic",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/足浴盆-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/足浴盆.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卫浴用品/足浴盆-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卫浴用品/足浴盆.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -16321,8 +16321,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/冰柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/冰柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/冰柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/冰柜.glb"
       },
       "expectedSlotCount": 9,
       "materials": [
@@ -16668,8 +16668,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/冰箱-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/冰箱.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/冰箱-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/冰箱.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -16769,8 +16769,8 @@
       "family": "tableware",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/水果篮-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/水果篮.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房用品/水果篮-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房用品/水果篮.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -16931,8 +16931,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/穿衣镜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/穿衣镜.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/玄关用品/穿衣镜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/玄关用品/穿衣镜.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -17093,8 +17093,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/花园拱门-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/花园拱门.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/构筑物/花园拱门-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/构筑物/花园拱门.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -17329,8 +17329,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/植物/竹丛-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/植物/竹丛.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/植物/竹丛-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/植物/竹丛.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -17565,8 +17565,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/植物/浓密竹丛-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/植物/浓密竹丛.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/植物/浓密竹丛-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/植物/浓密竹丛.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -17801,8 +17801,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/户外烧烤台-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/户外烧烤台.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/户外烧烤台-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/户外烧烤台.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -17926,8 +17926,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/球形烧烤炉-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/球形烧烤炉.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/球形烧烤炉-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/球形烧烤炉.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -18162,8 +18162,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外长椅-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外长椅.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/户外长椅-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/户外长椅.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -18250,8 +18250,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/无靠背长凳-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/无靠背长凳.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/无靠背长凳-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/无靠背长凳.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -18338,8 +18338,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/弧形景观长凳-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/弧形景观长凳.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/弧形景观长凳-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/弧形景观长凳.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -18426,8 +18426,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/草坪灯-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/草坪灯.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/草坪灯-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/草坪灯.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -18662,8 +18662,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/庭院车棚-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/庭院车棚.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/构筑物/庭院车棚-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/构筑物/庭院车棚.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -18898,8 +18898,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外扶手椅-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外扶手椅.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/户外扶手椅-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/户外扶手椅.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -19023,8 +19023,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/圆背庭院椅-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/圆背庭院椅.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/圆背庭院椅-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/圆背庭院椅.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -19111,8 +19111,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/植物/景观松树-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/植物/景观松树.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/植物/景观松树-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/植物/景观松树.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -19347,8 +19347,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/植物/层叠景松-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/植物/层叠景松.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/植物/层叠景松-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/植物/层叠景松.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -19583,8 +19583,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/木平台-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/木平台.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/木平台-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/木平台.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -19819,8 +19819,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/围栏-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/围栏.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/围栏-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/围栏.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -20055,8 +20055,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/横条围栏-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/横条围栏.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/横条围栏-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/横条围栏.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -20291,8 +20291,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/格栅围栏-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/格栅围栏.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/格栅围栏-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/格栅围栏.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -20527,8 +20527,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/金属围栏-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/金属围栏.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/金属围栏-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/金属围栏.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -20763,8 +20763,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/庭院火盆-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/庭院火盆.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/庭院火盆-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/庭院火盆.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -20851,8 +20851,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/花坛-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/花坛.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/花坛-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/花坛.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -21087,8 +21087,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/花朵组团-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/花朵组团.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/花朵组团-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/花朵组团.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -21323,8 +21323,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/野花组团-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/野花组团.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/野花组团-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/野花组团.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -21559,8 +21559,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/水景/庭院喷泉-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/水景/庭院喷泉.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/水景/庭院喷泉-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/水景/庭院喷泉.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -21647,8 +21647,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/水景/壁泉水景-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/水景/壁泉水景.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/水景/壁泉水景-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/水景/壁泉水景.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -21772,8 +21772,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/庭院门-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/庭院门.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/庭院门-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/庭院门.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -21897,8 +21897,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/拱形铁艺院门-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/拱形铁艺院门.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/拱形铁艺院门-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/拱形铁艺院门.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -21985,8 +21985,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/独立门柱-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/独立门柱.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/独立门柱-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/独立门柱.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -22221,8 +22221,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/双扇实木院门-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/双扇实木院门.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/双扇实木院门-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/双扇实木院门.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -22346,8 +22346,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/四角凉亭-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/四角凉亭.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/构筑物/四角凉亭-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/构筑物/四角凉亭.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -22471,8 +22471,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/六角凉亭-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/六角凉亭.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/构筑物/六角凉亭-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/构筑物/六角凉亭.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -22596,8 +22596,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/植物/丛生草-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/植物/丛生草.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/植物/丛生草-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/植物/丛生草.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -22832,8 +22832,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/植物/低矮草-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/植物/低矮草.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/植物/低矮草-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/植物/低矮草.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -23068,8 +23068,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/支架吊床-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/支架吊床.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/支架吊床-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/支架吊床.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -23304,8 +23304,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/鸟巢吊椅-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/鸟巢吊椅.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/鸟巢吊椅-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/鸟巢吊椅.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -23429,8 +23429,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/植物/绿篱-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/植物/绿篱.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/植物/绿篱-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/植物/绿篱.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -23665,8 +23665,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/植物/圆形绿篱-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/植物/圆形绿篱.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/植物/圆形绿篱-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/植物/圆形绿篱.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -23901,8 +23901,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/庭院灯柱-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/庭院灯柱.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/庭院灯柱-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/庭院灯柱.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -24137,8 +24137,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/高盆观叶植物-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/高盆观叶植物.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/高盆观叶植物-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/高盆观叶植物.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -24373,8 +24373,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/草坪-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/草坪.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/草坪-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/草坪.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -24609,8 +24609,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/日光躺椅-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/日光躺椅.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/日光躺椅-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/日光躺椅.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -24734,8 +24734,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/矮墙-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/矮墙.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/矮墙-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/矮墙.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -24970,8 +24970,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/砖砌矮墙-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/砖砌矮墙.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/砖砌矮墙-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/砖砌矮墙.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -25206,8 +25206,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/板条矮墙-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/板条矮墙.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/板条矮墙-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/板条矮墙.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -25442,8 +25442,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外茶几-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外茶几.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/户外茶几-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/户外茶几.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -25678,8 +25678,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/户外水槽台-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/户外水槽台.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/户外水槽台-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/户外水槽台.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -25803,8 +25803,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外双人沙发-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外双人沙发.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/户外双人沙发-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/户外双人沙发.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -25965,8 +25965,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/地面铺装-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/地面铺装.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/地面铺装-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/地面铺装.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -26201,8 +26201,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/庭院廊架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/庭院廊架.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/构筑物/庭院廊架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/构筑物/庭院廊架.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -26289,8 +26289,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/遮阳布廊架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/遮阳布廊架.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/构筑物/遮阳布廊架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/构筑物/遮阳布廊架.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -26377,8 +26377,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/长条花箱-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/长条花箱.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/长条花箱-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/长条花箱.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -26613,8 +26613,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/方形花盆-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/方形花盆.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/方形花盆-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/方形花盆.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -26849,8 +26849,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/石质长花槽-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/石质长花槽.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/石质长花槽-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/石质长花槽.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -27085,8 +27085,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/水景/景观水池-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/水景/景观水池.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/水景/景观水池-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/水景/景观水池.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -27247,8 +27247,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/水景/圆形景观池-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/水景/圆形景观池.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/水景/圆形景观池-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/水景/圆形景观池.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -27372,8 +27372,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/水景/庭院泳池-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/水景/庭院泳池.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/水景/庭院泳池-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/水景/庭院泳池.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -27497,8 +27497,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/高架花床-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/高架花床.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/高架花床-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/高架花床.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -27733,8 +27733,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/挡土墙-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/挡土墙.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/挡土墙-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/挡土墙.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -27969,8 +27969,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/水景/假山水景-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/水景/假山水景.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/水景/假山水景-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/水景/假山水景.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -28205,8 +28205,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/水景/景石组合-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/水景/景石组合.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/水景/景石组合-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/水景/景石组合.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -28441,8 +28441,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/圆形灌木花盆-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/圆形灌木花盆.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/圆形灌木花盆-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/圆形灌木花盆.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -28677,8 +28677,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/植物/灌木丛-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/植物/灌木丛.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/植物/灌木丛-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/植物/灌木丛.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -28913,8 +28913,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/植物/开花灌木-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/植物/开花灌木.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/植物/开花灌木-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/植物/开花灌木.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -29149,8 +29149,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/植物/低矮圆灌木-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/植物/低矮圆灌木.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/植物/低矮圆灌木-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/植物/低矮圆灌木.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -29385,8 +29385,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外滑梯-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外滑梯.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/户外滑梯-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/户外滑梯.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -29621,8 +29621,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/汀步-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/汀步.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/汀步-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/汀步.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -29857,8 +29857,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/台阶-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/台阶.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/台阶-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/台阶.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -30093,8 +30093,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/户外储物屋-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/户外储物屋.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/户外储物屋-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/户外储物屋.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -30181,8 +30181,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/庭院秋千-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/庭院秋千.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/庭院秋千-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/庭院秋千.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -30306,8 +30306,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外餐桌-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外餐桌.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/户外餐桌-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/户外餐桌.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -30394,8 +30394,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/连体野餐桌-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/连体野餐桌.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/连体野餐桌-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/连体野餐桌.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -30482,8 +30482,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/圆形庭院桌-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/圆形庭院桌.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/圆形庭院桌-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/圆形庭院桌.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -30570,8 +30570,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/植物/庭院乔木-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/植物/庭院乔木.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/植物/庭院乔木-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/植物/庭院乔木.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -30806,8 +30806,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/植物/柱形乔木-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/植物/柱形乔木.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/植物/柱形乔木-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/植物/柱形乔木.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -31042,8 +31042,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/植物/多干小乔木-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/植物/多干小乔木.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/植物/多干小乔木-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/植物/多干小乔木.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -31278,8 +31278,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/植物/圆冠乔木-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/植物/圆冠乔木.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/植物/圆冠乔木-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/植物/圆冠乔木.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -31514,8 +31514,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/格栅廊架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/格栅廊架.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/构筑物/格栅廊架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/构筑物/格栅廊架.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -31750,8 +31750,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/遮阳伞-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/遮阳伞.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/构筑物/遮阳伞-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/构筑物/遮阳伞.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -31875,8 +31875,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/方形遮阳伞-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/方形遮阳伞.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/构筑物/方形遮阳伞-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/构筑物/方形遮阳伞.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -32000,8 +32000,8 @@
       "family": "garden",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/菜圃模块-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/菜圃模块.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/菜圃模块-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/花箱与花坛/菜圃模块.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -32236,8 +32236,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/燃气表-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/燃气表.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/燃气表-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/燃气表.glb"
       },
       "expectedSlotCount": 9,
       "materials": [
@@ -32511,8 +32511,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/燃气热水器-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/燃气热水器.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/燃气热水器-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/燃气热水器.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -32710,8 +32710,8 @@
       "family": "stair",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/玻璃楼梯-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/玻璃楼梯.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/建筑与交通/玻璃楼梯-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/建筑与交通/玻璃楼梯.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -32869,8 +32869,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/玻璃柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/玻璃柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/柜架收纳/玻璃柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/柜架收纳/玻璃柜.glb"
       },
       "expectedSlotCount": 18,
       "materials": [
@@ -33405,8 +33405,8 @@
       "family": "ceramic",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/玻璃隔断-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/玻璃隔断.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卫浴用品/玻璃隔断-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卫浴用品/玻璃隔断.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -33506,8 +33506,8 @@
       "family": "media",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/影音设备/吉他＋支架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/影音设备/吉他＋支架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/影音设备/吉他＋支架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/影音设备/吉他＋支架.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -33668,8 +33668,8 @@
       "family": "ceramic",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/吹风机支架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/吹风机支架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卫浴用品/吹风机支架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卫浴用品/吹风机支架.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -33793,8 +33793,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/养生壶-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/养生壶.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/养生壶-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/养生壶.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -33992,8 +33992,8 @@
       "family": "ceramic",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/电热毛巾架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/电热毛巾架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卫浴用品/电热毛巾架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卫浴用品/电热毛巾架.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -34154,8 +34154,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/取暖器-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/取暖器.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/取暖器-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/取暖器.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -34316,8 +34316,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/家用网络机柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/家用网络机柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/办公数码/家用网络机柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/办公数码/家用网络机柜.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -34515,8 +34515,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/加湿器-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/加湿器.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/加湿器-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/加湿器.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -34677,8 +34677,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电磁炉-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电磁炉.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/电磁炉-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/电磁炉.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -34802,8 +34802,8 @@
       "family": "furniture",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/首饰收纳盒-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/首饰收纳盒.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卧室家具/首饰收纳盒-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卧室家具/首饰收纳盒.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -35001,8 +35001,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/榨汁机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/榨汁机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/榨汁机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/榨汁机.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -35237,8 +35237,8 @@
       "family": "media",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/影音设备/电子琴＋支架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/影音设备/电子琴＋支架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/影音设备/电子琴＋支架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/影音设备/电子琴＋支架.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -35436,8 +35436,8 @@
       "family": "kids",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/滑梯-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/滑梯.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/儿童用品/滑梯-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/儿童用品/滑梯.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -35561,8 +35561,8 @@
       "family": "kids",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/秋千-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/秋千.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/儿童用品/秋千-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/儿童用品/秋千.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -35686,8 +35686,8 @@
       "family": "kids",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/儿童帐篷-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/儿童帐篷.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/儿童用品/儿童帐篷-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/儿童用品/儿童帐篷.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -35885,8 +35885,8 @@
       "family": "woodwork",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/岛台-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/岛台.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房家具/岛台-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房家具/岛台.glb"
       },
       "expectedSlotCount": 7,
       "materials": [
@@ -36158,8 +36158,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/厨房地柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/厨房地柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房家具/厨房地柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房家具/厨房地柜.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -36317,8 +36317,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/地柜带燃气灶-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/地柜带燃气灶.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房家具/地柜带燃气灶-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房家具/地柜带燃气灶.glb"
       },
       "expectedSlotCount": 8,
       "materials": [
@@ -36563,8 +36563,8 @@
       "family": "woodwork",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/岛台（旧版）-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/岛台（旧版）.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房家具/岛台（旧版）-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房家具/岛台（旧版）.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -36799,8 +36799,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/地柜带水盆-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/地柜带水盆.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房家具/地柜带水盆-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房家具/地柜带水盆.glb"
       },
       "expectedSlotCount": 8,
       "materials": [
@@ -37045,8 +37045,8 @@
       "family": "tableware",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/刀具架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/刀具架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房用品/刀具架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房用品/刀具架.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -37170,8 +37170,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/笔记本电脑-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/笔记本电脑.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/办公数码/笔记本电脑-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/办公数码/笔记本电脑.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -37369,8 +37369,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/洗衣烘干/洗衣篮-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/洗衣烘干/洗衣篮.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/洗衣烘干/洗衣篮-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/洗衣烘干/洗衣篮.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -37457,8 +37457,8 @@
       "family": "pet",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/普通猫砂盆-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/普通猫砂盆.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/宠物用品/普通猫砂盆-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/宠物用品/普通猫砂盆.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -37582,8 +37582,8 @@
       "family": "upholstery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/圆孔高架床-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/圆孔高架床.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卧室家具/圆孔高架床-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卧室家具/圆孔高架床.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -37760,8 +37760,8 @@
       "family": "media",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/杂志架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/杂志架.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/影音设备/杂志架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/影音设备/杂志架.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -37959,8 +37959,8 @@
       "family": "woodwork",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/麻将桌-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/麻将桌.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/健身娱乐/麻将桌-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/健身娱乐/麻将桌.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -38158,8 +38158,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/微波炉-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/微波炉.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/微波炉-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/微波炉.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -38320,8 +38320,8 @@
       "family": "ceramic",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/拖把池-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/拖把池.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卫浴用品/拖把池-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卫浴用品/拖把池.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -38445,8 +38445,8 @@
       "family": "tableware",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/杯架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/杯架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房用品/杯架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房用品/杯架.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -38533,8 +38533,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/多功能料理锅-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/多功能料理锅.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/多功能料理锅-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/多功能料理锅.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -38695,8 +38695,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/网络存储-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/网络存储.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/办公数码/网络存储-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/办公数码/网络存储.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -38858,8 +38858,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/床头柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/床头柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卧室家具/床头柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卧室家具/床头柜.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -39017,8 +39017,8 @@
       "family": "upholstery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/书房家具/办公椅-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/书房家具/办公椅.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/书房家具/办公椅-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/书房家具/办公椅.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -39179,8 +39179,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/户外摄像头-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/户外摄像头.glb"
+        "lite": "homeos/frontend/public/static/models/library/庭院/设施/户外摄像头-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/庭院/设施/户外摄像头.glb"
       },
       "expectedSlotCount": 7,
       "materials": [
@@ -39396,8 +39396,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/碎纸机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/碎纸机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/办公数码/碎纸机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/办公数码/碎纸机.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -39558,8 +39558,8 @@
       "family": "pet",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/宠物窝＋食盆-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/宠物窝＋食盆.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/宠物用品/宠物窝＋食盆-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/宠物用品/宠物窝＋食盆.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -39794,8 +39794,8 @@
       "family": "pet",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/宠物用品/宠物烘干机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/宠物用品/宠物烘干机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/宠物用品/宠物烘干机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/宠物用品/宠物烘干机.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -39993,8 +39993,8 @@
       "family": "pet",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/自动喂食器-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/自动喂食器.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/宠物用品/自动喂食器-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/宠物用品/自动喂食器.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -40155,8 +40155,8 @@
       "family": "pet",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/宠物饮水机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/宠物饮水机.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/宠物用品/宠物饮水机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/宠物用品/宠物饮水机.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -40354,8 +40354,8 @@
       "family": "pet",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/宠物饮水机托垫-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/宠物饮水机托垫.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/宠物用品/宠物饮水机托垫-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/宠物用品/宠物饮水机托垫.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -40513,8 +40513,8 @@
       "family": "pet",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/宠物围栏-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/宠物围栏.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/宠物用品/宠物围栏-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/宠物用品/宠物围栏.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -40601,8 +40601,8 @@
       "family": "pet",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/宠物台阶-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/宠物台阶.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/宠物用品/宠物台阶-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/宠物用品/宠物台阶.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -40689,8 +40689,8 @@
       "family": "pet",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/宠物推车-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/宠物推车.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/宠物用品/宠物推车-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/宠物用品/宠物推车.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -40851,8 +40851,8 @@
       "family": "structure",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/影音设备/钢琴-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/影音设备/钢琴.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/影音设备/钢琴-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/影音设备/钢琴.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -40952,8 +40952,8 @@
       "family": "fitness",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/普拉提床-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/普拉提床.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/健身娱乐/普拉提床-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/健身娱乐/普拉提床.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -41151,8 +41151,8 @@
       "family": "pillar",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/柱子-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/柱子.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/建筑与交通/柱子-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/建筑与交通/柱子.glb"
       },
       "expectedSlotCount": 1,
       "materials": [
@@ -41194,8 +41194,8 @@
       "family": "pillar",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/四分之一圆柱-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/四分之一圆柱.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/建筑与交通/四分之一圆柱-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/建筑与交通/四分之一圆柱.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -41319,8 +41319,8 @@
       "family": "pillar",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/四分之一圆柱（内弧）-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/四分之一圆柱（内弧）.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/建筑与交通/四分之一圆柱（内弧）-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/建筑与交通/四分之一圆柱（内弧）.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -41444,8 +41444,8 @@
       "family": "pillar",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/圆柱-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/圆柱.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/建筑与交通/圆柱-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/建筑与交通/圆柱.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -41569,8 +41569,8 @@
       "family": "pillar",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/半圆柱-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/半圆柱.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/建筑与交通/半圆柱-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/建筑与交通/半圆柱.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -41694,8 +41694,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/独立抱枕组合-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/独立抱枕组合.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/独立抱枕组合-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/独立抱枕组合.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -41819,8 +41819,8 @@
       "family": "fitness",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/乒乓球桌-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/乒乓球桌.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/健身娱乐/乒乓球桌-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/健身娱乐/乒乓球桌.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -42018,8 +42018,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/管线机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/管线机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/管线机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/管线机.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -42085,8 +42085,8 @@
       "family": "plant",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/绿植-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/绿植.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/室内植物/绿植-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/室内植物/绿植.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -42284,8 +42284,8 @@
       "family": "plant",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/龟背竹-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/龟背竹.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/室内植物/龟背竹-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/室内植物/龟背竹.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -42483,8 +42483,8 @@
       "family": "plant",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/散尾葵-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/散尾葵.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/室内植物/散尾葵-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/室内植物/散尾葵.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -42682,8 +42682,8 @@
       "family": "plant",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/绿萝-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/绿萝.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/室内植物/绿萝-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/室内植物/绿萝.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -42881,8 +42881,8 @@
       "family": "plant",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/橡皮树-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/橡皮树.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/室内植物/橡皮树-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/室内植物/橡皮树.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -43080,8 +43080,8 @@
       "family": "plant",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/虎皮兰-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/虎皮兰.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/室内植物/虎皮兰-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/室内植物/虎皮兰.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -43242,8 +43242,8 @@
       "family": "kids",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/玩具厨房-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/玩具厨房.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/儿童用品/玩具厨房-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/儿童用品/玩具厨房.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -43478,8 +43478,8 @@
       "family": "woodwork",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/台球桌-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/台球桌.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/健身娱乐/台球桌-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/健身娱乐/台球桌.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -43677,8 +43677,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/破壁机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/破壁机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/破壁机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/破壁机.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -43876,8 +43876,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电压力锅-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电压力锅.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/电压力锅-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/电压力锅.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -44075,8 +44075,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/打印机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/打印机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/办公数码/打印机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/办公数码/打印机.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -44237,8 +44237,8 @@
       "family": "media",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/投影幕布-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/投影幕布.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/影音设备/投影幕布-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/影音设备/投影幕布.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -44362,8 +44362,8 @@
       "family": "media",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/投影仪-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/投影仪.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/影音设备/投影仪-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/影音设备/投影仪.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -44524,8 +44524,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/PS5游戏机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/PS5游戏机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/影音设备/PS5游戏机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/影音设备/PS5游戏机.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -44723,8 +44723,8 @@
       "family": "fitness",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/拳击沙袋-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/拳击沙袋.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/健身娱乐/拳击沙袋-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/健身娱乐/拳击沙袋.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -44885,8 +44885,8 @@
       "family": "fitness",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/赛车模拟座舱-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/赛车模拟座舱.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/健身娱乐/赛车模拟座舱-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/健身娱乐/赛车模拟座舱.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -45047,8 +45047,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/油烟机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/油烟机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/油烟机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/油烟机.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -45209,8 +45209,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/方形管线饮水机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/方形管线饮水机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/方形管线饮水机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/方形管线饮水机.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -45387,8 +45387,8 @@
       "family": "tableware",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/米桶-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/米桶.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房用品/米桶-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房用品/米桶.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -45549,8 +45549,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电饭煲-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电饭煲.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/电饭煲-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/电饭煲.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -45711,8 +45711,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/清洁设备/扫地机器人-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/清洁设备/扫地机器人.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/清洁设备/扫地机器人-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/清洁设备/扫地机器人.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -45914,8 +45914,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/清洁设备/超薄扫地机器人-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/清洁设备/超薄扫地机器人.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/清洁设备/超薄扫地机器人-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/清洁设备/超薄扫地机器人.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -46077,8 +46077,8 @@
       "family": "upholstery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/摇椅-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/摇椅.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/客厅家具/摇椅-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/客厅家具/摇椅.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -46202,8 +46202,8 @@
       "family": "woodwork",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/玩具木马-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/玩具木马.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/儿童用品/玩具木马-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/儿童用品/玩具木马.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -46364,8 +46364,8 @@
       "family": "furniture",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/圆形双人床-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/圆形双人床.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卧室家具/圆形双人床-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卧室家具/圆形双人床.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -46563,8 +46563,8 @@
       "family": "rug",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/圆形地毯-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/圆形地毯.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/圆形地毯-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/圆形地毯.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -46651,8 +46651,8 @@
       "family": "woodwork",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/圆形餐桌-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/圆形餐桌.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房家具/圆形餐桌-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房家具/圆形餐桌.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -46776,8 +46776,8 @@
       "family": "woodwork",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/圆形餐桌（转盘）-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/圆形餐桌（转盘）.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卧室家具/圆形餐桌（转盘）-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卧室家具/圆形餐桌（转盘）.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -46901,8 +46901,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/路由器-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/路由器.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/办公数码/路由器-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/办公数码/路由器.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -47063,8 +47063,8 @@
       "family": "fitness",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/划船机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/划船机.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/健身娱乐/划船机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/健身娱乐/划船机.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -47188,8 +47188,8 @@
       "family": "rug",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/地毯-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/地毯.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/地毯-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/地毯.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -47260,8 +47260,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/扫描仪-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/扫描仪.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/办公数码/扫描仪-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/办公数码/扫描仪.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -47459,8 +47459,8 @@
       "family": "vehicle",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/踏板车-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/踏板车.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/建筑与交通/踏板车-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/建筑与交通/踏板车.glb"
       },
       "expectedSlotCount": 9,
       "materials": [
@@ -47750,8 +47750,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/货架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/货架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/柜架收纳/货架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/柜架收纳/货架.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -47851,8 +47851,8 @@
       "family": "furniture",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/换鞋凳-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/换鞋凳.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/玄关用品/换鞋凳-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/玄关用品/换鞋凳.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -48013,8 +48013,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/鞋柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/鞋柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/玄关用品/鞋柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/玄关用品/鞋柜.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -48172,8 +48172,8 @@
       "family": "ceramic",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/花洒-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/花洒.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卫浴用品/花洒-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卫浴用品/花洒.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -48273,8 +48273,8 @@
       "family": "ceramic",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/淋浴凳-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/淋浴凳.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卫浴用品/淋浴凳-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卫浴用品/淋浴凳.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -48398,8 +48398,8 @@
       "family": "woodwork",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/边几-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/边几.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/客厅家具/边几-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/客厅家具/边几.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -48523,8 +48523,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/餐边柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/餐边柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/柜架收纳/餐边柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/柜架收纳/餐边柜.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -48653,8 +48653,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/单列玻璃展示柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/单列玻璃展示柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/柜架收纳/单列玻璃展示柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/柜架收纳/单列玻璃展示柜.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -48815,8 +48815,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/洗衣烘干/单杆晾衣架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/洗衣烘干/单杆晾衣架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/洗衣烘干/单杆晾衣架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/洗衣烘干/单杆晾衣架.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -48940,8 +48940,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/窄高置物柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/窄高置物柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/柜架收纳/窄高置物柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/柜架收纳/窄高置物柜.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -49077,8 +49077,8 @@
       "family": "vehicle",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/小汽车-开合件-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/小汽车-开合件.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/建筑与交通/小汽车-开合件-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/建筑与交通/小汽车-开合件.glb"
       },
       "expectedSlotCount": 17,
       "materials": [
@@ -49723,8 +49723,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/智慧屏-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/智慧屏.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/办公数码/智慧屏-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/办公数码/智慧屏.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -49922,8 +49922,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/智慧屏上墙-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/智慧屏上墙.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/影音设备/智慧屏上墙-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/影音设备/智慧屏上墙.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -50081,8 +50081,8 @@
       "family": "pet",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/智能猫砂盆-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/智能猫砂盆.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/宠物用品/智能猫砂盆-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/宠物用品/智能猫砂盆.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -50243,8 +50243,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/86型智能插座-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/86型智能插座.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/办公数码/86型智能插座-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/办公数码/86型智能插座.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -50405,8 +50405,8 @@
       "family": "upholstery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/沙发-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/沙发.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/客厅家具/沙发-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/客厅家具/沙发.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -50567,8 +50567,8 @@
       "family": "upholstery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/L型沙发-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/L型沙发.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/客厅家具/L型沙发-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/客厅家具/L型沙发.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -50729,8 +50729,8 @@
       "family": "upholstery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/L型沙发（左）-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/L型沙发（左）.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/客厅家具/L型沙发（左）-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/客厅家具/L型沙发（左）.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -50891,8 +50891,8 @@
       "family": "upholstery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/单人沙发-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/单人沙发.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/客厅家具/单人沙发-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/客厅家具/单人沙发.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -51053,8 +51053,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/沙发毯-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/沙发毯.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/沙发毯-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/沙发毯.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -51141,8 +51141,8 @@
       "family": "media",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/长条音响-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/长条音响.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/影音设备/长条音响-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/影音设备/长条音响.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -51303,8 +51303,8 @@
       "family": "tableware",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/调味瓶组合-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/调味瓶组合.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房用品/调味瓶组合-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房用品/调味瓶组合.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -51465,8 +51465,8 @@
       "family": "fitness",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/动感单车-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/动感单车.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/健身娱乐/动感单车-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/健身娱乐/动感单车.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -51590,8 +51590,8 @@
       "family": "stair",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/旋转楼梯-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/旋转楼梯.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/建筑与交通/旋转楼梯-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/建筑与交通/旋转楼梯.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -51691,8 +51691,8 @@
       "family": "woodwork",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/方茶几-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/方茶几.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/客厅家具/方茶几-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/客厅家具/方茶几.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -51816,8 +51816,8 @@
       "family": "ceramic",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/蹲便-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/蹲便.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卫浴用品/蹲便-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卫浴用品/蹲便.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -51941,8 +51941,8 @@
       "family": "stair",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/楼梯-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/楼梯.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/建筑与交通/楼梯-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/建筑与交通/楼梯.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -52042,8 +52042,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/厨师机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/厨师机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/厨师机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/厨师机.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -52167,8 +52167,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/蒸烤箱-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/蒸烤箱.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/蒸烤箱-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/蒸烤箱.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -52329,8 +52329,8 @@
       "family": "stair",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/钢楼梯-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/钢楼梯.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/建筑与交通/钢楼梯-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/建筑与交通/钢楼梯.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -52401,8 +52401,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/收纳箱-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/收纳箱.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/柜架收纳/收纳箱-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/柜架收纳/收纳箱.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -52526,8 +52526,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/三层收纳推车-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/三层收纳推车.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/柜架收纳/三层收纳推车-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/柜架收纳/三层收纳推车.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -52651,8 +52651,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/储水式热水器-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/储水式热水器.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/储水式热水器-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/储水式热水器.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -52850,8 +52850,8 @@
       "family": "furniture",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/行李箱-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/行李箱.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/玄关用品/行李箱-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/玄关用品/行李箱.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -53012,8 +53012,8 @@
       "family": "vehicle",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/越野车-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/越野车.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/建筑与交通/越野车-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/建筑与交通/越野车.glb"
       },
       "expectedSlotCount": 11,
       "materials": [
@@ -53361,8 +53361,8 @@
       "family": "vehicle",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/越野车-开合件-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/越野车-开合件.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/建筑与交通/越野车-开合件-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/建筑与交通/越野车-开合件.glb"
       },
       "expectedSlotCount": 22,
       "materials": [
@@ -54205,8 +54205,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/Switch游戏机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/Switch游戏机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/影音设备/Switch游戏机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/影音设备/Switch游戏机.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -54404,8 +54404,8 @@
       "family": "woodwork",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/餐桌组合-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/餐桌组合.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/厨房家具/餐桌组合-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/厨房家具/餐桌组合.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -54529,8 +54529,8 @@
       "family": "lamp",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/装饰灯具/台灯-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/装饰灯具/台灯.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/装饰灯具/台灯-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/装饰灯具/台灯.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -54654,8 +54654,8 @@
       "family": "upholstery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/榻榻米-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/榻榻米.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卧室家具/榻榻米-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卧室家具/榻榻米.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -54853,8 +54853,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/茶吧机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/茶吧机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/茶吧机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/茶吧机.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -54920,8 +54920,8 @@
       "family": "tea",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/组合茶桌-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/组合茶桌.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/客厅家具/组合茶桌-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/客厅家具/组合茶桌.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -55119,8 +55119,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/吐司机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/吐司机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/吐司机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/吐司机.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -55281,8 +55281,8 @@
       "family": "ceramic",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/马桶-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/马桶.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卫浴用品/马桶-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卫浴用品/马桶.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -55406,8 +55406,8 @@
       "family": "ceramic",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/洗漱用品组合-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/洗漱用品组合.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卫浴用品/洗漱用品组合-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卫浴用品/洗漱用品组合.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -55568,8 +55568,8 @@
       "family": "ceramic",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/壁挂牙刷架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/壁挂牙刷架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卫浴用品/壁挂牙刷架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卫浴用品/壁挂牙刷架.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -55730,8 +55730,8 @@
       "family": "media",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/立式音响-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/立式音响.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/影音设备/立式音响-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/影音设备/立式音响.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -55929,8 +55929,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/清洁设备/垃圾桶-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/清洁设备/垃圾桶.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/清洁设备/垃圾桶-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/清洁设备/垃圾桶.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -56091,8 +56091,8 @@
       "family": "fitness",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/健身娱乐/跑步机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/健身娱乐/跑步机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/健身娱乐/跑步机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/健身娱乐/跑步机.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -56290,8 +56290,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/奖杯-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/奖杯.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/奖杯-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/奖杯.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -56415,8 +56415,8 @@
       "family": "media",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/唱片机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/唱片机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/影音设备/唱片机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/影音设备/唱片机.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -56577,8 +56577,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/移动电视-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/移动电视.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/影音设备/移动电视-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/影音设备/移动电视.glb"
       },
       "expectedSlotCount": 6,
       "materials": [
@@ -56765,8 +56765,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/标准电视-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/标准电视.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/影音设备/标准电视-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/影音设备/标准电视.glb"
       },
       "expectedSlotCount": 1,
       "materials": [
@@ -56808,8 +56808,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/桌面电视-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/桌面电视.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/影音设备/桌面电视-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/影音设备/桌面电视.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -56938,8 +56938,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/电视柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/电视柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/客厅家具/电视柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/客厅家具/电视柜.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -57063,8 +57063,8 @@
       "family": "furniture",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/雨伞架-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/雨伞架.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/玄关用品/雨伞架-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/玄关用品/雨伞架.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -57225,8 +57225,8 @@
       "family": "lamp",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/装饰灯具/上下出光壁灯-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/装饰灯具/上下出光壁灯.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/装饰灯具/上下出光壁灯-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/装饰灯具/上下出光壁灯.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -57313,8 +57313,8 @@
       "family": "ceramic",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/小便斗-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/小便斗.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卫浴用品/小便斗-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卫浴用品/小便斗.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -57475,8 +57475,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/梳妆台-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/梳妆台.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/卧室家具/梳妆台-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/卧室家具/梳妆台.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -57674,8 +57674,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/挂画-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/挂画.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/挂画-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/挂画.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -57873,8 +57873,8 @@
       "family": "pet",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/壁挂猫跳台-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/壁挂猫跳台.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/宠物用品/壁挂猫跳台-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/宠物用品/壁挂猫跳台.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -57998,8 +57998,8 @@
       "family": "decor",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/挂钟-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/挂钟.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/挂钟-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/生活装饰/挂钟.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -58160,8 +58160,8 @@
       "family": "furniture",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/壁挂衣钩-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/壁挂衣钩.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/玄关用品/壁挂衣钩-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/玄关用品/壁挂衣钩.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -58248,8 +58248,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/挂机空调-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/挂机空调.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/挂机空调-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/挂机空调.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -58349,8 +58349,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/吊柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/吊柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/柜架收纳/吊柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/柜架收纳/吊柜.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -58479,8 +58479,8 @@
       "family": "lamp",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/装饰灯具/壁灯-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/装饰灯具/壁灯.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/装饰灯具/壁灯-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/装饰灯具/壁灯.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -58641,8 +58641,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/衣柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/衣柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/柜架收纳/衣柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/柜架收纳/衣柜.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -58803,8 +58803,8 @@
       "family": "joinery",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/双段衣柜-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/双段衣柜.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/柜架收纳/双段衣柜-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/柜架收纳/双段衣柜.glb"
       },
       "expectedSlotCount": 3,
       "materials": [
@@ -58940,8 +58940,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/洗衣烘干/洗衣机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/洗衣烘干/洗衣机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/洗衣烘干/洗衣机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/洗衣烘干/洗衣机.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -59139,8 +59139,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/水表-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/水表.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/环境设备/水表-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/环境设备/水表.glb"
       },
       "expectedSlotCount": 10,
       "materials": [
@@ -59443,8 +59443,8 @@
       "family": "appliance",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/净水器主机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/净水器主机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/厨房电器/净水器主机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/厨房电器/净水器主机.glb"
       },
       "expectedSlotCount": 4,
       "materials": [
@@ -59609,8 +59609,8 @@
       "family": "fitness",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/健身长凳-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/健身长凳.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/健身娱乐/健身长凳-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/健身娱乐/健身长凳.glb"
       },
       "expectedSlotCount": 2,
       "materials": [
@@ -59697,8 +59697,8 @@
       "family": "device",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/Xbox游戏机-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/Xbox游戏机.glb"
+        "lite": "homeos/frontend/public/static/models/library/电器/影音设备/Xbox游戏机-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/电器/影音设备/Xbox游戏机.glb"
       },
       "expectedSlotCount": 5,
       "materials": [
@@ -59896,8 +59896,8 @@
       "family": "fitness",
       "source": "lite",
       "variants": {
-        "lite": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/瑜伽垫＋健身球-lite.glb",
-        "full": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/瑜伽垫＋健身球.glb"
+        "lite": "homeos/frontend/public/static/models/library/家居/健身娱乐/瑜伽垫＋健身球-lite.glb",
+        "full": "homeos/frontend/public/static/models/library/家居/健身娱乐/瑜伽垫＋健身球.glb"
       },
       "expectedSlotCount": 4,
       "materials": [

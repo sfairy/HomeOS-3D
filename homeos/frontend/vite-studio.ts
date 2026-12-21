@@ -2,7 +2,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
-import { bundleClassicIife } from '../../ops/vite/build.ts'
+import { bundleClassicIife } from '../../ops/build/vite/build.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -12,7 +12,7 @@ export const frontendRoot = __dirname
 export const studioRoot = path.join(__dirname, 'src/studio')
 
 // three 的 npm 版本与随包分发副本由 scripts/build-three-vendor.mjs 同步改写；THREE_VENDOR 常量、tsconfig paths、CI 断言三处同时被它一起改
-export const THREE_VENDOR = '/static/vendor/three/0.187.0/three.module.min.js'
+export const THREE_VENDOR = '/static/vendor/three/0.188.0/three.module.min.js'
 
 /** 运行期外置判定：构建与 Worker 子构建都必须使用同一份，行为才一致。 */
 export function isRuntimeExternal(id: string): boolean {
@@ -90,7 +90,7 @@ export function runtimeVendorAssetPlugin(): Plugin {
 /** esbuild 打包零依赖 IIFE 到 <outDir>/static/<name>.js，供 finalize 插件在 closeBundle 里串行调用（Rolldown 可能并行跑多个 closeBundle）。 */
 export async function writeClassicIifeBundles(targetOutDir: string): Promise<void> {
   for (const [name, entry] of Object.entries(classicEntries)) {
-    // bundleClassicIife 由 ops/vite/build.ts 提供，与商店共用同一参数集；入口缺失时跳过
+    // bundleClassicIife 由 ops/build/vite/build.ts 提供，与商店共用同一参数集；入口缺失时跳过
     await bundleClassicIife({ entry, outfile: path.join(targetOutDir, 'static', `${name}.js`) })
   }
 }

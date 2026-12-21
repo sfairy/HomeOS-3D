@@ -1,5 +1,5 @@
 import { mountInteraction3d } from '/api/v1/modules/interaction3d/core/runtime.js'
-import { randomUUID } from '@/kernel/core/random-uuid'
+import { randomUUID } from '@/core/base/random-uuid'
 import { domElement } from '@/studio/shared/util/dom'
 import { createSvgElement as createSvgNode } from '@/studio/shared/util/dom'
 import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
@@ -1209,7 +1209,7 @@ export async function openPresenceEditor({
   dialogElement.showModal()
   renderSensorPanel()
   try {
-    const threeModule = await import('/static/vendor/three/0.187.0/three.module.min.js')
+    const threeModule = await import('/static/vendor/three/0.188.0/three.module.min.js')
     if (isClosed) return
     const webglRenderer = new threeModule.WebGLRenderer({
       alpha: true,

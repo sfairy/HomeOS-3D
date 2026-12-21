@@ -1,22 +1,22 @@
 /** mountStage handler clusters — wired via explicit host from stage.ts */
 import { createMarkerStateIndex } from '../state-update-plan'
-import { countMarkerWrite } from '@/kernel/perf/render-counters'
+import { countMarkerWrite } from '@/core/perf/render-counters'
 import { markerVisibilityHint } from './marker-visibility'
 import { placeMarker } from './marker-placement'
-import { bathHeaterState } from '../../bath-heater/bath-heater'
-import { purifierState } from '../../purifier/purifier-state'
-import { carState } from '../../vehicle/vehicle'
-import { speakerState } from '../../speaker/speaker'
+import { bathHeaterState } from '../../devices/bath-heater/bath-heater'
+import { purifierState } from '../../devices/purifier/purifier-state'
+import { carState } from '../../devices/vehicle/vehicle'
+import { speakerState } from '../../devices/speaker/speaker'
 import { lockState as lockStateImpl } from '../../security/security'
-import { vacuumQuip } from '../../vacuum/vacuum'
-import { vacuumStatusPresentation } from '../../vacuum/vacuum'
-import { televisionState } from '../../television/television'
+import { vacuumQuip } from '../../devices/vacuum/vacuum'
+import { vacuumStatusPresentation } from '../../devices/vacuum/vacuum'
+import { televisionState } from '../../devices/television/television'
 import { isMediaDeviceKind } from '@/studio/bridge/presets'
-import { isGenericDeviceKind } from '../../device/device'
-import { nasDeviceState } from '../../nas/nas'
-import { coverState as coverStateImpl, coverIconIsOn } from '../../cover/cover'
-import { climateState as climateStateImpl } from '../../climate/climate'
-import { floorHeatingState } from '../../climate/underfloor-heating-state'
+import { isGenericDeviceKind } from '../../devices/device/device'
+import { nasDeviceState } from '../../devices/nas/nas'
+import { coverState as coverStateImpl, coverIconIsOn } from '../../devices/cover/cover'
+import { climateState as climateStateImpl } from '../../devices/climate/climate'
+import { floorHeatingState } from '../../devices/climate/underfloor-heating-state'
 import { resolveMarkerIconSize, createStageElement, lampIconSvgMarkup } from './stage-shared'
 import {
   temperatureHumidityReading as readTemperatureHumidity,
@@ -38,8 +38,8 @@ import {
   securityAlarmReading,
   renderSecurityAlarmCard,
 } from '../../security/security'
-import { updateCarCard } from '../../vehicle/vehicle'
-import { cameraOnline, cameraSourceConfigured } from '../../camera/camera'
+import { updateCarCard } from '../../devices/vehicle/vehicle'
+import { cameraOnline, cameraSourceConfigured } from '../../devices/camera/camera'
 import { backgroundOpacity as labelBackgroundOpacity } from '../label-appearance'
 import {
   ENVIRONMENT_METRICS as environmentMetricNames,

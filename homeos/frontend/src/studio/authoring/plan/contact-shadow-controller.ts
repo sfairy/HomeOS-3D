@@ -1,4 +1,4 @@
-import { captureRendererTargetState, restoreRendererTargetState } from '../render-kit/renderer-state'
+import { captureRendererTargetState, restoreRendererTargetState } from '../render/renderer-state'
 import {
   captureContactShadowSnapshot,
   createContactShadowPersistentCache,
@@ -6,7 +6,7 @@ import {
 } from './contact-shadow-cache'
 import { createContactShadowPoseResolver } from './annotations'
 import { SURFACE_MAX_LEVELS, selectSurfacePlanes } from './contact-shadow-surfaces'
-import { stableModelTextureKey } from '../cache'
+import { stableModelTextureKey } from '../app/cache'
 
 import { findAncestorField as findUserFieldInAncestors, isVisibleWithin as isVisibleWithAncestors } from './scene-graph'
 

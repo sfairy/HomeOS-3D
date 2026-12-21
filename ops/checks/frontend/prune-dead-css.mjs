@@ -12,7 +12,7 @@ const JSON_OUT = process.argv.includes('--json')
 const KEEP = new Set(['hos-visually-hidden', 'hos-tap-target'])
 
 const CSS_ROOTS = ['homeos/frontend/src', 'homeos-store/frontend/src', 'packages/shared/src']
-const STATIC_ROOTS = ['homeos/frontend/public/static', 'homeos-store/frontend/public/static']
+const STATIC_ROOTS = ['homeos/frontend/public/static/scripts', 'homeos-store/frontend/public/static']
 const CORPUS_ROOTS = [
   'homeos/frontend/src',
   'homeos-store/frontend/src',
@@ -67,9 +67,15 @@ for (const chunk of corpusChunks) {
   }
 }
 
-/** 只跳过会与固定路径产物重复的源码；`styles/bundled` 与 `styles/runtime` 仍作为独立样式源参与。 */
-const STYLE_SOURCE_ROOTS = ['homeos/frontend/src/styles/static', 'homeos/frontend/src/styles/fixed']
-const STYLE_COPY_SOURCE_FILES = new Set(['homeos/frontend/src/styles/runtime/presence-editor.css'])
+/** 只跳过会与固定路径产物重复的源码；其余模块内样式仍作为独立样式源参与。 */
+const STYLE_SOURCE_ROOTS = [
+  'homeos/frontend/src/studio/layout-editor/styles',
+  'homeos/frontend/src/studio/renderer/styles',
+  'homeos/frontend/src/studio/authoring/styles',
+  'homeos/frontend/src/studio/runtime/core/styles',
+  'homeos/frontend/src/studio/interaction3d/styles',
+]
+const STYLE_COPY_SOURCE_FILES = new Set(['homeos/frontend/src/studio/runtime/presence/styles/presence-editor.css'])
 
 const cssFiles = [
   ...CSS_ROOTS.flatMap((root) => walk(`${ROOT}/${root}`, ['.css'])),

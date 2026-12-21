@@ -1,10 +1,10 @@
 /** 舞台图层与布局同步：环境光层、NAS 浮层、布局度量、可见性门控。从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageLayersSyncDeps`。 */
 
-import { GENERIC_DEVICE_KINDS, isGenericDeviceKind } from '../../device/device'
+import { GENERIC_DEVICE_KINDS, isGenericDeviceKind } from '../../devices/device/device'
 import { isMediaDeviceKind } from '@/studio/bridge/presets'
 import { postHostMessage } from './stage-shared'
-import { vacuumStatusPresentation } from '../../vacuum/vacuum'
-import { syncUnderfloorHeatingVisibility } from '../../climate/underfloor-heating-state'
+import { vacuumStatusPresentation } from '../../devices/vacuum/vacuum'
+import { syncUnderfloorHeatingVisibility } from '../../devices/climate/underfloor-heating-state'
 import { setMarkerAttr } from './marker-dom-cache'
 import { carPortraitPanelOpen } from './camera-motion'
 import { documentIdOf } from './entry-id'

@@ -4,8 +4,8 @@
 import { readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
-import { walkFiles } from '../../lib/fs.mjs'
-import { REPO_ROOT as ROOT } from '../../lib/repo.mjs'
+import { walkFiles } from '../../shared/fs.mjs'
+import { REPO_ROOT as ROOT } from '../../shared/repo.mjs'
 
 const VERBOSE = process.argv.includes('--verbose')
 
@@ -33,7 +33,7 @@ function collect(files, pattern) {
   return { names, hits }
 }
 
-const backendFiles = walkFiles(join(ROOT, 'homeos/backend/src'), { exts: ['.py'] })
+const backendFiles = walkFiles(join(ROOT, 'homeos/backend/api'), { exts: ['.py'] })
 const frontendFiles = [
   ...walkFiles(join(ROOT, 'homeos/frontend/src'), { exts: ['.ts', '.vue'] }),
   ...walkFiles(join(ROOT, 'packages/shared/src'), { exts: ['.ts'] }),

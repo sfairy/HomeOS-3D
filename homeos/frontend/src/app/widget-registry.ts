@@ -1,14 +1,16 @@
 /** 微件注册表：Vue 组件挂载入口 */
-import { lazyComponent } from '@/kernel/core/lazy-component'
+import { lazyComponent } from '@/core/base/lazy-component'
 import type { Component } from 'vue'
-import { canonicalizeWidgetType, WIDGET_REGISTRY_META } from '@/kernel/registry/widget-registry-meta'
+import { canonicalizeWidgetType, WIDGET_REGISTRY_META } from '@/core/registry/widget-registry-meta'
 
-const ClockWidget = lazyComponent(() => import('@/features/notifications/widgets/ClockWidget.vue'))
-const WeatherHubPanel = lazyComponent(() => import('@/features/weather/HubPanel.vue'))
-const QuickActionsCard = lazyComponent(() => import('@/features/entity/QuickActionsCard.vue'))
-const MediaMiniWidget = lazyComponent(() => import('@/features/media/MiniWidget.vue'))
-const HomeClimateChartWidget = lazyComponent(() => import('@/features/energy/climate/HomeClimateChartWidget.vue'))
-const SecurityPanelWidget = lazyComponent(() => import('@/features/security/widgets/PanelWidget.vue'))
+const ClockWidget = lazyComponent(() => import('@/modules/notifications/components/widgets/ClockWidget.vue'))
+const WeatherHubPanel = lazyComponent(() => import('@/modules/weather/components/HubPanel.vue'))
+const QuickActionsCard = lazyComponent(() => import('@/modules/entities/components/QuickActionsCard.vue'))
+const MediaMiniWidget = lazyComponent(() => import('@/modules/media/components/MiniWidget.vue'))
+const HomeClimateChartWidget = lazyComponent(
+  () => import('@/modules/energy/components/climate/HomeClimateChartWidget.vue'),
+)
+const SecurityPanelWidget = lazyComponent(() => import('@/modules/security/components/widgets/PanelWidget.vue'))
 
 const WIDGET_COMPONENTS: Record<string, Component> = {
   clock: ClockWidget,

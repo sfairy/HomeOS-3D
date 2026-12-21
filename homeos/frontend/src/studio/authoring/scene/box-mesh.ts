@@ -1,8 +1,8 @@
 /** 盒子网格（box mesh）构件：把一组 box 规格合并成**缓存几何** + **缓存材质**，挂到父节点上；`addWindowFrames`（平面图门窗框）也走同一套。 */
 
-import type { ArchitectureMeshOptions, MeshMaterialOptions } from '../app-types'
-import { mergeGeometries } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
+import type { ArchitectureMeshOptions, MeshMaterialOptions } from '../app/app-types'
+import { mergeGeometries } from '/static/vendor/three/0.188.0/BufferGeometryUtils.js'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 
 /** 盒子网格构件需要的外部状态：两个缓存 + 主题视图设置读取器。 */
 interface StudioBoxMeshDeps {

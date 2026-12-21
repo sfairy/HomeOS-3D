@@ -8,7 +8,7 @@ import {
   securityAlarmEntityMode,
 } from '@/studio/platform/security-alarm-profile'
 import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
-import { openConfigurationPicker, type ConfigurationChoice } from '../config-ui/configuration-picker'
+import { openConfigurationPicker, type ConfigurationChoice } from '../config/configuration-picker'
 import { lockState } from '@/studio/bridge/lock-state-runtime'
 import { doorOpenerReading, resolveDoorMotion, type DoorOpenerMotionBinding } from './door-motion-source'
 import { windowModelIdSet } from '@/studio/shared/scene/window/models'

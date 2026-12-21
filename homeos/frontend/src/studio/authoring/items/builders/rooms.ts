@@ -1,5 +1,5 @@
 import { box, cyl } from '../mesh-shorthand'
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 import { clamp } from '../../plan/geometry'
 import { TV_FLOOR_STAND, computeTelevisionProportions, tvFloorStandLegs, tvScreenLayout } from '../models'
 

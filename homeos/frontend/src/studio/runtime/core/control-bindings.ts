@@ -1,7 +1,7 @@
 /** 控制命令绑定校验（上游 `modules/interaction3d/control-bindings.js`）。覆盖独立附加卡片（必须带齐 `bindingId` / `bindingFloorId` / `bindingModelId`）、通用设备附加集合、媒体设备附加、门锁与环境设备。 */
 
 import { mediaDeviceProfile } from '@/studio/bridge/presets'
-import { GENERIC_DEVICE_KINDS, genericDeviceProfile } from '../device/device'
+import { GENERIC_DEVICE_KINDS, genericDeviceProfile } from '../devices/device/device'
 
 const GENERIC_DEVICE_COLLECTIONS = GENERIC_DEVICE_KINDS.map(
   (deviceKind) => genericDeviceProfile(deviceKind)?.collection,

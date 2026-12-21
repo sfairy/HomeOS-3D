@@ -3,7 +3,7 @@ import { createInteraction3dCover } from './cover'
 import { createInteraction3dFocusLayout } from './presets'
 import { hostLoadTiming } from '@/studio/bridge/scene/load-timing'
 import { runtimeScriptUrl, runtimeStyleHref } from '@/studio/shared/util/asset-revision'
-import { apiResponseErrorCode } from '@/kernel/core/user-message'
+import { apiResponseErrorCode } from '@/core/base/user-message'
 import { loadDiagnosticText, refreshStageResource } from '@/studio/shared/util/load-diagnostics'
 /** 在 Error 上挂 HTTP 状态码与结构化错误码：授权校验失败时调用方按它分支。 */
 type AccessError = Error & { status?: number; code?: string }

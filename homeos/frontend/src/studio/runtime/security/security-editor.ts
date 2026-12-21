@@ -1,5 +1,5 @@
 import { appendBackgroundOpacityControl } from '../core/label-appearance'
-import { openBatchApply, copyBatchFields } from '../config-ui/batch-apply'
+import { openBatchApply, copyBatchFields } from '../config/batch-apply'
 import { PRESENCE_TRIGGER_MODES, presenceTriggerIsTimed } from '../presence/presence'
 import { doorModels, identifyLockEntities, isDoorModelId, lockEntityRole } from '@/studio/bridge/lock-state-runtime'
 import { courtyardGateModelId, isCourtyardGate } from '@/studio/shared/courtyard-gates'
@@ -8,7 +8,7 @@ import { modelChoiceLabel } from '@/studio/shared/model-remarks'
 import { windowBindingHint, windowModels } from '@/studio/shared/scene/window/models'
 import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@/studio/bridge/presets'
 import { temperatureHumidityFloorCenter } from '@/studio/bridge/temperature-humidity'
-import { validateGo2rtcUrl } from '../camera/camera'
+import { validateGo2rtcUrl } from '../devices/camera/camera'
 import { cameraViewFields } from './camera-view-settings'
 import {
   SECURITY_ALARM_TYPES,
@@ -47,23 +47,23 @@ interface SecurityChoiceRecord {
   [key: string]: unknown
 }
 import { mountInteraction3d } from '/api/v1/modules/interaction3d/core/runtime.js'
-import { createExtraSourcesSection } from '../config-ui/config-editor/rendering/extra-sources-section'
+import { createExtraSourcesSection } from '../config/rendering/extra-sources-section'
 import {
   applyPopupPositionEdit,
   createPopupPositionSection,
   syncPopupPositionEditing,
   syncPopupPositionSections,
-} from '../config-ui/config-editor/rendering/popup-position-section'
+} from '../config/rendering/popup-position-section'
 import { changePopupPrimary, primaryDeviceId } from '@/studio/shared/extra-sources'
 import { openPresenceEditor } from '../presence/presence'
 import { openWindowConfigMergeDialog, type WindowModelEntry, type WindowSecurityConfig } from './security'
-import { randomUUID } from '@/kernel/core/random-uuid'
+import { randomUUID } from '@/core/base/random-uuid'
 import { requestInteraction3dAccess, subscribeInteraction3dAccess } from '@/studio/bridge/bridge'
 import { interaction3dPreviewSize, observeInteraction3dPreview } from '@/studio/bridge/presets'
-import { createConfigurationFeedback } from '../config-ui/configuration-feedback'
-import { openConfigurationPicker } from '../config-ui/configuration-picker'
-import { configurationProgress } from '../config-ui/configuration-progress'
-import { appendConfigurationCounts } from '../config-ui/config-list-summary'
+import { createConfigurationFeedback } from '../config/configuration-feedback'
+import { openConfigurationPicker } from '../config/configuration-picker'
+import { configurationProgress } from '../config/configuration-progress'
+import { appendConfigurationCounts } from '../config/config-list-summary'
 import { domElement } from '@/studio/shared/util/dom'
 import { runtimeStyleHref } from '@/studio/shared/util/asset-revision'
 import { normalizeSecurityDraftProperties } from '@/studio/shared/util/security-draft'

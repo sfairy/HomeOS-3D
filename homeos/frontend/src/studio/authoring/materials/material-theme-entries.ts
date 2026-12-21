@@ -1,6 +1,6 @@
 /** 自定义材质主题的共享内存列表与入口选项同步（编辑器风格选择器 / 导出面板共享）。 */
 
-import { syncStudioSelect } from '../editor-ui/widgets'
+import { syncStudioSelect } from '../editor/widgets'
 import {
   listMaterialThemes,
   normalizeMaterialThemeDocument,

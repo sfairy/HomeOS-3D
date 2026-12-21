@@ -3,9 +3,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { REPO_ROOT } from '../../lib/repo.mjs'
+import { REPO_ROOT } from '../../shared/repo.mjs'
 
-const SOURCE = 'packages/shared/src/scene/touch-profile.ts'
+const SOURCE = 'packages/shared/src/domain/scene/touch-profile.ts'
 const FALLBACK = 'homeos/frontend/public/static/auth/scene/scene-depth.js'
 
 /** 判据信号面：从文本里抽出的可比对事实。 */

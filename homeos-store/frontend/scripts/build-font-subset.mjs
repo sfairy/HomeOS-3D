@@ -6,14 +6,14 @@ import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from "
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { resolvePython } from "../../../ops/lib/python.mjs";
+import { resolvePython } from "../../../ops/shared/python.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FRONTEND = resolve(HERE, "..");
-const SOURCE_CSS = join(FRONTEND, "font", "font-awesome.css");
+const SOURCE_CSS = join(FRONTEND, "assets", "fonts", "font-awesome.css");
 const OUT_CSS = join(FRONTEND, "public", "static", "font.min.css");
 const FONT_DIR = join(FRONTEND, "public", "static", "fonts");
-const FULL_WOFF2 = join(FRONTEND, "font", "font.woff2");
+const FULL_WOFF2 = join(FRONTEND, "assets", "fonts", "font.woff2");
 const SUBSET_WOFF2 = join(FONT_DIR, "font-subset.woff2");
 const SCAN_ROOTS = [join(FRONTEND, "src"), join(FRONTEND, "index.html")];
 /** 外壳模板：里面有一条按路由决定是否发出的字体预载。 */
@@ -241,7 +241,7 @@ function main() {
   const built = buildSubsetCss({ sourceCss, usedIcons: used });
   const header =
     "/* 由 homeos-store/frontend/scripts/build-font-subset.mjs 生成 —— 不要手改。\n" +
-    `   真源：homeos-store/frontend/font/font-awesome.css\n` +
+    `   真源：homeos-store/frontend/assets/fonts/font-awesome.css\n` +
     `   保留图标：${used.size} 个，规则 ${built.kept}/${built.kept + built.dropped}，codepoint ${built.codepoints.length} 个。\n` +
     "   改动图标用法后重跑 --write；门禁跑 --check。 */\n";
   const output = header + built.css;

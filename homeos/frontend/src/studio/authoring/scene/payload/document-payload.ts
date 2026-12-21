@@ -12,7 +12,7 @@ import {
   normalizeFixedCameraView,
   normalizeLabelText,
 } from '../../loaders/normalization'
-import { floorDisplayName, generateId } from '../../editor-ui/naming'
+import { floorDisplayName, generateId } from '../../editor/naming'
 import { normalizeFloorRegions, normalizeFloorTones } from '../../plan/floor-finish'
 import { normalizeLightRangeArchive, normalizeLightRegionOverrides } from '../../plan/annotations'
 import { normalizeActiveExportPresetSlot, normalizeExportPresetSlots } from '../../export/presets'

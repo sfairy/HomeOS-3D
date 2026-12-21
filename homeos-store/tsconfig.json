@@ -24,7 +24,7 @@
     {
       "package": "@vue/content-mapper",
       "extensions": [".vue"],
-      "include": ["frontend/src/**/*", "../packages/shared/src/components/**/*"],
+      "include": ["frontend/src/**/*", "../packages/shared/src/ui/**/*"],
       "options": { "dataAttributes": ["data-*", "popover"] }
     }
   ],

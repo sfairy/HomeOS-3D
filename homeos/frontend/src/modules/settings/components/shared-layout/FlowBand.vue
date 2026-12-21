@@ -1,0 +1,99 @@
+<!-- 设置页流程概览条。 -->
+<template>
+  <div
+    class="settings-flow-band"
+    :class="[bandClass, collapsible && 'settings-flow-band--collapsible', collapsed && 'settings-flow-band--collapsed']"
+  >
+    <button
+      v-if="collapsible"
+      type="button"
+      class="settings-flow-band__toggle"
+      :aria-expanded="!collapsed"
+      @click="collapsed = !collapsed"
+    >
+      <span class="settings-flow-band__toggle-main">
+        <span class="settings-flow-band__toggle-label">{{ toggleLabel }}</span>
+        <span
+          v-if="collapsed && collapsedSummary"
+          class="settings-flow-band__toggle-summary"
+          :class="collapsedSummaryTone && `settings-flow-band__toggle-summary--${collapsedSummaryTone}`"
+          :title="collapsedSummary"
+        >{{ collapsedSummary }}</span>
+      </span>
+      <ChevronDown
+        class="settings-flow-band__chevron"
+        :class="{ 'settings-flow-band__chevron--open': !collapsed }"
+      />
+    </button>
+
+    <div v-show="!collapsed" class="settings-flow-overview">
+      <div class="settings-flow">
+        <template v-for="(step, index) in steps" :key="step.id ?? `${step.label}-${index}`">
+          <div v-if="index > 0" class="settings-flow__arrow" aria-hidden="true">→</div>
+          <div
+            class="settings-flow__node"
+            :class="step.tone ? `settings-flow__node--${step.tone}` : undefined"
+          >
+            <component :is="step.icon" class="settings-flow__icon" />
+            <span class="settings-flow__label">{{ step.label }}</span>
+            <span v-if="step.meta" class="settings-flow__meta" :title="step.meta">{{ step.meta }}</span>
+          </div>
+        </template>
+      </div>
+
+      <div v-if="hasStatsSlot" class="hub-stat-row settings-flow-overview__stats settings-flow-hub">
+        <slot name="stats" />
+      </div>
+
+      <p v-if="hint" class="settings-flow-band__hint">{{ hint }}</p>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, useSlots, watch } from 'vue'
+import type { Component } from 'vue'
+import { ChevronDown } from '@lucide/vue'
+
+export type SettingsFlowStep = {
+  id?: string
+  label: string
+  meta?: string
+  icon: Component
+  tone?: 'in' | 'mid' | 'exec' | 'out' | 'sky' | 'accent' | 'secondary' | 'amber' | 'emerald'
+}
+
+const props = withDefaults(
+  defineProps<{
+    steps: SettingsFlowStep[]
+    hint?: string
+    bandClass?: string
+    collapsible?: boolean
+    defaultCollapsed?: boolean
+    toggleLabel?: string
+    collapsedSummary?: string
+    collapsedSummaryTone?: 'emerald' | 'amber' | 'rose' | 'sky' | 'violet'
+  }>(),
+  {
+    collapsible: false,
+    defaultCollapsed: false,
+    toggleLabel: '流程概览',
+  },
+)
+
+const slots = useSlots()
+const hasStatsSlot = computed(() => Boolean(slots.stats))
+
+const collapsed = ref(Boolean(props.defaultCollapsed && props.collapsible))
+
+watch(
+  () => props.defaultCollapsed,
+  (v) => {
+    if (props.collapsible) collapsed.value = Boolean(v)
+  },
+)
+
+const toggleLabel = computed(() => props.toggleLabel || '流程概览')
+</script>
+
+<style src="@/modules/settings/styles/shared-flow-band.css"></style>

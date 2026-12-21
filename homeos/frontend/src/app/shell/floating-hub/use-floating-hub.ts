@@ -1,16 +1,22 @@
-import { getEntityDisplayName } from '@/domain/entity/derived'
-import { formatLocaleTime } from '@/kernel/format/text'
+import { getEntityDisplayName } from '@/modules/entities/model/derived'
+import { formatLocaleTime } from '@/core/format/text'
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
-import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import { viewportPointToPopupAnchor } from '@/kernel/ui/popup/use-popup-position'
-import { activeCanvasWidth, activeCanvasHeight } from '@/kernel/ui/use-scaling'
-import { usePerfClock } from '@/domain/layout/use-perf-clock'
-import { useEntityDisplayEpoch } from '@/domain/entity/entity'
-import { isElectricityEntity, isGasEntity, isWaterEntity, isCommEntity, isUtilityEntity } from '@/domain/entity/state'
-import { isFloatingPanelType, FLOATING_HUB_WIDTH_MAP } from '@/kernel/registry/widget-registry-meta'
-import type { FloatingWidget } from '@/kernel/layout-config'
-import type { FloatingHubContext } from '@/kernel/floating-hub'
+import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
+import { viewportPointToPopupAnchor } from '@/core/ui/popup/use-popup-position'
+import { activeCanvasWidth, activeCanvasHeight } from '@/core/ui/use-scaling'
+import { usePerfClock } from '@/modules/dashboard/model/layout/use-perf-clock'
+import { useEntityDisplayEpoch } from '@/modules/entities/composables/entity'
+import {
+  isElectricityEntity,
+  isGasEntity,
+  isWaterEntity,
+  isCommEntity,
+  isUtilityEntity,
+} from '@/modules/entities/model/state'
+import { isFloatingPanelType, FLOATING_HUB_WIDTH_MAP } from '@/core/registry/widget-registry-meta'
+import type { FloatingWidget } from '@/modules/dashboard/model/layout-config'
+import type { FloatingHubContext } from '@/modules/dashboard/model/floating-hub'
 import {
   getPanelEdgeAnchorFromRect,
   getWidgetAnchorTransform,
@@ -19,14 +25,14 @@ import {
   rectCenterPct,
   sanitizeWidgetPct,
   isValidRootRect,
-} from '@/kernel/floating-hub-layout'
-import { buildAfhAccentStyle, resolveAfhWidgetTheme } from '@/domain/entity/floating-entity-colors'
-import { resolveAqiSensorId, collectSensorEntityIds } from '@/domain/weather/metrics'
+} from '@/modules/dashboard/model/floating-hub-layout'
+import { buildAfhAccentStyle, resolveAfhWidgetTheme } from '@/modules/entities/model/floating-entity-colors'
+import { resolveAqiSensorId, collectSensorEntityIds } from '@/modules/weather/model/metrics'
 
 const AsyncUtilityMeterInfoPopup = defineAsyncComponent(
-  () => import('@/features/entity/popups/UtilityMeterInfoPopup.vue'),
+  () => import('@/modules/entities/components/popups/UtilityMeterInfoPopup.vue'),
 )
-const AsyncCommInfoPopup = defineAsyncComponent(() => import('@/features/entity/popups/CommInfoPopup.vue'))
+const AsyncCommInfoPopup = defineAsyncComponent(() => import('@/modules/entities/components/popups/CommInfoPopup.vue'))
 
 const HUB_CLOCK_TIME_OPTS = {
   hour: '2-digit',

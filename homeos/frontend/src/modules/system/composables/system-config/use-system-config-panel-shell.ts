@@ -1,0 +1,74 @@
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import type { Ref } from 'vue'
+import { buildGroupedFieldEntries } from '@/modules/settings/model/shared-config-fields/field-groups'
+
+type ConfigField = { value: unknown; isMasked?: boolean }
+type InputFieldEntry = { key: string; value?: unknown; isMasked?: boolean }
+
+export function useSystemConfigPanelShell({
+  activeTab,
+  ensureLoaded,
+  activeSection,
+  currentSection,
+  inputFields,
+  goPrevSection,
+  goNextSection,
+  isSearchMode,
+}: {
+  activeTab: Ref<string>
+  ensureLoaded: (tab: string) => void
+  activeSection: Ref<string>
+  currentSection: Ref<{ key?: string; fields?: unknown[] } | null>
+  inputFields: Ref<InputFieldEntry[]>
+  goPrevSection: () => void
+  goNextSection: () => void
+  isSearchMode?: Ref<boolean>
+}) {
+  const mainScrollRef = ref<HTMLElement | null>(null)
+
+  const displayFields = computed(() => currentSection.value?.fields || [])
+  const inputFieldEntries = computed(() =>
+    buildGroupedFieldEntries(String(currentSection.value?.key || activeSection.value || ''), inputFields.value),
+  )
+
+  function onFieldValueUpdate(field: ConfigField, value: unknown) {
+    field.value = value
+  }
+
+  function onFieldMaskedUpdate(field: ConfigField, isMasked: boolean) {
+    field.isMasked = isMasked
+  }
+
+  watch(
+    () => activeTab.value,
+    (tab) => ensureLoaded(tab),
+    { immediate: true },
+  )
+  watch(activeSection, () => {
+    // 搜索态点侧栏会改 activeSection 做高亮，但主区仍是搜索结果，勿滚回顶部
+    if (isSearchMode?.value) return
+    nextTick(() => mainScrollRef.value?.scrollTo({ top: 0 }))
+  })
+
+  function onPanelKeydown(e: KeyboardEvent) {
+    if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+    if (isSearchMode?.value) return
+    const t = e.target as HTMLElement | null
+    if (t?.closest?.('input, textarea, select, [contenteditable="true"]')) return
+    if (!document.querySelector('.params-shell')) return
+    e.preventDefault()
+    if (e.key === 'ArrowLeft') goPrevSection()
+    else goNextSection()
+  }
+
+  onMounted(() => window.addEventListener('keydown', onPanelKeydown))
+  onUnmounted(() => window.removeEventListener('keydown', onPanelKeydown))
+
+  return {
+    mainScrollRef,
+    displayFields,
+    inputFieldEntries,
+    onFieldValueUpdate,
+    onFieldMaskedUpdate,
+  }
+}

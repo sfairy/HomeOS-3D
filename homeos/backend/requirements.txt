@@ -9,7 +9,7 @@
 # 无需额外驱动。本地开发 `pip install -r requirements.txt`。
 # 版本下限已于 2026-12 对齐 PyPI 最新稳定版（与 homeos-store 的区间取齐）。
 
-fastapi>=0.168.3
+fastapi>=0.168.4
 uvicorn[standard]>=0.58.0
 python-socketio>=5.20.0
 msgpack>=1.2.4
@@ -29,7 +29,7 @@ argon2-cffi>=25.1.0
 pyotp>=2.12.5
 cryptography>=51.0.1
 prometheus-client>=0.27.0
-APScheduler>=3.11.3
+APScheduler>=3.11.4
 qrcode>=8.3.1
 python-dotenv>=1.2.4
 # HA 走 SOCKS 代理时 websockets 必需（websockets 17 不再提供 extras，只能单独装）。

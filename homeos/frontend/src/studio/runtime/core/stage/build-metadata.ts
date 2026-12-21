@@ -1,12 +1,12 @@
 import { floorNavigationChoices } from '../floor-choices'
 import { doorModels } from '../../security/security'
-import { genericDeviceMetadata } from '../../device/device'
+import { genericDeviceMetadata } from '../../devices/device/device'
 import { MEDIA_DEVICE_PROFILES } from '@/studio/bridge/presets'
-import { SPEAKER_MODEL_TYPES, speakerModelProfile } from '../../speaker/speaker'
+import { SPEAKER_MODEL_TYPES, speakerModelProfile } from '../../devices/speaker/speaker'
 import { normalizeModelRemark } from '@/studio/shared/model-remarks'
 import { CAMERA_MODEL_TYPES, cameraLabelHeight } from '@/studio/shared/camera-models'
 import { windowModels } from '@/studio/shared/scene/window/models'
-import { heatingPanelStyleOf } from '../../climate/climate'
+import { heatingPanelStyleOf } from '../../devices/climate/climate'
 
 /** 本项目的壁挂炉绑定记录长这样（只取归一需要的字段）。 */
 type BoilerBindingLike = {

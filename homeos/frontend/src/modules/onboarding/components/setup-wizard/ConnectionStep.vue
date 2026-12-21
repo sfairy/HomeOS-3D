@@ -1,0 +1,50 @@
+<!-- 初始化向导的第一步「连接」状态展示页（非输入表单，只读型）。 -->
+<script setup lang="ts">
+import { AlertTriangle, ExternalLink } from '@lucide/vue'
+import { RouterLink } from 'vue-router'
+import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
+
+defineProps({
+  status: { type: Object, default: null },
+})
+</script>
+
+<template>
+  <div class="sw-step">
+    <div class="sw-stat-grid">
+      <div
+        :class="['sw-stat-card', status?.ha?.connected ? 'sw-stat-card--ok' : 'sw-stat-card--warn']"
+      >
+        <span class="sw-stat-card__emoji">{{ status?.ha?.connected ? '✅' : '🔌' }}</span>
+        <span class="sw-stat-card__label">{{ 'HA 状态' }}</span>
+        <p
+          :class="[
+            'sw-stat-card__value',
+            status?.ha?.connected ? 'sw-stat-card__value--ok' : 'sw-stat-card__value--warn',
+          ]"
+        >
+          {{ status?.ha?.connected ? '已连接，很棒！' : '尚未连接' }}
+        </p>
+      </div>
+      <div class="sw-stat-card sw-stat-card--neutral">
+        <span class="sw-stat-card__emoji">📦</span>
+        <span class="sw-stat-card__label">{{ '实体数量' }}</span>
+        <p class="sw-stat-card__value">{{ status?.ha?.entityCount ?? '—' }}</p>
+      </div>
+    </div>
+
+    <div v-if="!status?.steps?.connection?.done" class="sw-alert sw-alert--warn">
+      <AlertTriangle class="wk-w-16 wk-h-16 wk-shrink-0 wk-mt-0.5" />
+      <span>{{
+        status?.steps?.connection?.hint || '请先在「HA 连接」中配置地址与 Token，回来这里会自动刷新'
+      }}</span>
+    </div>
+
+    <div v-if="!status?.ha?.connected" class="sw-actions">
+      <RouterLink :to="SETTINGS_ROUTES.connection()" class="sw-btn sw-btn--sky">
+        <ExternalLink class="wk-w-14 wk-h-14" />
+        {{ '前往 HA 连接设置' }}
+      </RouterLink>
+    </div>
+  </div>
+</template>

@@ -47,7 +47,7 @@ test ! -e dist/homeos/frontend/static/assets/js
 test ! -e dist/homeos/frontend/static/assets/css
 test -f dist/homeos/frontend/static/assets/index-*.js
 test -f dist/homeos/frontend/static/assets/index-*.css
-# 构建期预压缩（性能报告 B5）：入口 chunk 与外壳必须带 .br / .gz sidecar，且与原文件同目录、同 basename —— 后端 PrecompressedStaticFiles 只按这个约定直出（见 ops/scripts/precompress-static.mjs）。
+# 构建期预压缩（性能报告 B5）：入口 chunk 与外壳必须带 .br / .gz sidecar，且与原文件同目录、同 basename —— 后端 PrecompressedStaticFiles 只按这个约定直出（见 ops/scripts/build/precompress-static.mjs）。
 test -f dist/homeos/frontend/static/assets/index-*.js.br
 test -f dist/homeos/frontend/static/assets/index-*.js.gz
 test -f dist/homeos/frontend/static/assets/index-*.css.br
@@ -63,7 +63,7 @@ fi
 test -f dist/homeos/frontend/static/vendor/mdi/7.4.47/mdi-bundle.pack
 test -f dist/homeos-store/frontend/static/store.css
 test -f dist/homeos-store/frontend/static/store-home.css
-# 首页样式（store-home.css）不再无条件挂在模板里：只有服务端按请求路径注入（见`homeos-store/backend/src/api/page_shell.py` 的 `inject_route_styles`）。
+# 首页样式（store-home.css）不再无条件挂在模板里：只有服务端按请求路径注入（见`homeos-store/backend/api/bootstrap/page_shell.py` 的 `inject_route_styles`）。
 store_line=$(grep -n '<link[^>]*href="/store-static/store.css' dist/homeos-store/frontend/index.html | head -1 | cut -d: -f1)
 route_styles_line=$(grep -n 'ROUTE_STYLES' dist/homeos-store/frontend/index.html | head -1 | cut -d: -f1)
 test -n "$store_line"

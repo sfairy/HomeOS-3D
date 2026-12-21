@@ -1,10 +1,10 @@
 /** WS delta 属性合并自检（bun 直接执行 TS）：纯状态更新复用 attributes 引用、属性变更单遍拷贝、时间戳语义。 */
-import type { HaEntityState } from '../../../homeos/frontend/src/kernel/entity'
-import { mergeWsStateChange } from '../../../homeos/frontend/src/domain/entity/state'
+import type { HaEntityState } from '../../../homeos/frontend/src/modules/entities/model/entity'
+import { mergeWsStateChange } from '../../../homeos/frontend/src/modules/entities/model/state'
 import {
   clearEntitySocketSyncTimers,
   createEntitySocketSyncState,
-} from '../../../homeos/frontend/src/domain/entity/ws-subscription'
+} from '../../../homeos/frontend/src/modules/entities/model/ws-subscription'
 
 const failures: string[] = []
 function check(name: string, condition: boolean, detail = '') {

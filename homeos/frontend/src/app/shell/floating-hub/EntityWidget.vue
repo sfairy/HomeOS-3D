@@ -38,8 +38,8 @@
 <script setup lang="ts">
 /** 浮动控制中心 - 实体部件 */
 import { computed, inject } from 'vue'
-import { FloatingHubContextKey } from '@/kernel/floating-hub'
-import type { FloatingWidget } from '@/kernel/layout-config'
+import { FloatingHubContextKey } from '@/modules/dashboard/model/floating-hub'
+import type { FloatingWidget } from '@/modules/dashboard/model/layout-config'
 
 // 部件实例（含 config.entityId 实体 ID）
 const props = defineProps<{

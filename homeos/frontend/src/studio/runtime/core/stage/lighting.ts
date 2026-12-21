@@ -1,6 +1,6 @@
 /** 舞台灯光控件：灯按钮状态（亮度 / 色温 / 色彩）+ 灯具指令下发。从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageLightingDeps`。 */
 
-import { hsToRgbColor, lightCommand } from '../../light/light'
+import { hsToRgbColor, lightCommand } from '../../devices/light/light'
 import { lightPresetEntries } from './stage-shared'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名薄转发器，调用点零改写（函数声明保持提升语义）。 */

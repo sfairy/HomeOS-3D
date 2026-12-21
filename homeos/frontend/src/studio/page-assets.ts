@@ -18,9 +18,9 @@ import {
   hrefKey,
   placeManagedStylesheet,
   pruneUnusedAuthFontPreloads,
-} from '@/kernel/ui/page-preload'
+} from '@/core/ui/page-preload'
 
-export { adoptPreloadedStylesheets, pruneAuthFontPreloadForPath } from '@/kernel/ui/page-preload'
+export { adoptPreloadedStylesheets, pruneAuthFontPreloadForPath } from '@/core/ui/page-preload'
 
 export interface PageAssets {
   /** document.title。 */
@@ -53,7 +53,7 @@ function authPage(title: string, viewport = 'width=device-width,initial-scale=1,
     title,
     viewport,
     themeColor: '#050912',
-    manifest: '/static/assets/manifest/manifest-h5.webmanifest',
+    manifest: '/static/manifests/manifest-h5.webmanifest',
     stylesheets: AUTH_STYLESHEETS,
   }
 }
@@ -70,7 +70,7 @@ export const PAGE_ASSETS = {
     title: 'HomeOS',
     viewport: 'width=device-width,initial-scale=1,viewport-fit=cover',
     themeColor: '#050912',
-    manifest: '/static/assets/manifest/manifest-h5.webmanifest',
+    manifest: '/static/manifests/manifest-h5.webmanifest',
     stylesheets: [] as any[],
   } satisfies PageAssets,
 
@@ -79,7 +79,7 @@ export const PAGE_ASSETS = {
     title: '设置 · HomeOS',
     viewport: 'width=device-width,initial-scale=1,viewport-fit=cover',
     themeColor: '#0a0f14',
-    manifest: '/static/assets/manifest/manifest-h5.webmanifest',
+    manifest: '/static/manifests/manifest-h5.webmanifest',
     stylesheets: [] as any[],
   } satisfies PageAssets,
 
@@ -93,7 +93,7 @@ export const PAGE_ASSETS = {
     title: '仪表盘编辑器 · HomeOS',
     viewport: 'width=device-width,initial-scale=1,viewport-fit=cover',
     themeColor: '#0a0f14',
-    manifest: '/static/assets/manifest/manifest-h5.webmanifest',
+    manifest: '/static/manifests/manifest-h5.webmanifest',
     stylesheets: [
       '/static/global-log.css',
       '/static/app.css',
@@ -107,7 +107,7 @@ export const PAGE_ASSETS = {
     title: '户型图绘制',
     viewport: 'width=device-width,initial-scale=1',
     themeColor: '#0a0f14',
-    manifest: '/static/assets/manifest/manifest-h5.webmanifest',
+    manifest: '/static/manifests/manifest-h5.webmanifest',
     /* `studio-plan-secondary.css` 必须排在 `studio.css` 之后：副视图那几条要靠后置顺序
        压过 studio.css 里带 `:not(#id)` 的隐藏规则（详见该文件头部注释）。 */
     stylesheets: [
@@ -121,7 +121,7 @@ export const PAGE_ASSETS = {
     title: 'HomeOS Display',
     viewport: 'width=device-width,initial-scale=1,viewport-fit=cover',
     themeColor: '#0a0f14',
-    manifest: '/static/assets/manifest/dashboard.webmanifest',
+    manifest: '/static/manifests/dashboard.webmanifest',
     stylesheets: [
       '/static/renderer/renderer.css',
       '/static/display.css',

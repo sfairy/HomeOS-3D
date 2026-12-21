@@ -1,6 +1,6 @@
 /** 窗帘运动重建（舞台侧）：按当前配置/设备态重算窗帘轨道与同步快照。从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageCurtainMotionDeps`。 */
 
-import { coverState } from '../../cover/cover'
+import { coverState } from '../../devices/cover/cover'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名薄转发器，调用点零改写（函数声明保持提升语义）。 */
 interface StageCurtainMotionDeps {

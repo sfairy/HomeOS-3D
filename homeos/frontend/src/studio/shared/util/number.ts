@@ -1,6 +1,6 @@
 import { clamp } from '@homeos/shared/math/clamp'
 
-/** 数值收敛工具：studio 侧的「夹取区间」与「非有限数兜底」口径。`clampNumber` 转发 `@homeos/shared/math/clamp` 的 `clamp`：没有 fallback，±Infinity 夹到端点、NaN 原样透出；带 fallback 的场景用 `kernel/format/numeric.ts` 的 `clampNumberWithFallback`。 */
+/** 数值收敛工具：studio 侧的「夹取区间」与「非有限数兜底」口径。`clampNumber` 转发 `@homeos/shared/math/clamp` 的 `clamp`：没有 fallback，±Infinity 夹到端点、NaN 原样透出；带 fallback 的场景用 `core/format/numeric.ts` 的 `clampNumberWithFallback`。 */
 
 /** 把数值夹到 `[lowerBound, upperBound]`； */
 export function clampNumber(sourceNumber: number, lowerBound: number, upperBound: number): number {

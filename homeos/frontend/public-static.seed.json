@@ -47,35 +47,35 @@
       "why": "公开页外观样式（主题/配色）"
     },
     {
-      "path": "/static/assets/manifest/manifest-h5.webmanifest",
+      "path": "/static/manifests/manifest-h5.webmanifest",
       "why": "PWA 清单"
     },
     {
-      "path": "/static/assets/manifest/dashboard.webmanifest",
+      "path": "/static/manifests/dashboard.webmanifest",
       "why": "PWA 清单"
     },
     {
-      "path": "/static/assets/icons/homeos-favicon-h5.ico",
+      "path": "/static/images/icons/homeos-favicon-h5.ico",
       "why": "站点图标（浏览器标签页 / 桌面快捷方式）"
     },
     {
-      "path": "/static/assets/icons/homeos-favicon-h5.svg",
+      "path": "/static/images/icons/homeos-favicon-h5.svg",
       "why": "站点图标（浏览器标签页 / 桌面快捷方式）"
     },
     {
-      "path": "/static/assets/icons/homeos-icon-180-h5.png",
+      "path": "/static/images/icons/homeos-apple-touch-icon-180.png",
       "why": "PWA 图标"
     },
     {
-      "path": "/static/assets/icons/homeos-icon-192-h5.png",
+      "path": "/static/images/icons/homeos-pwa-icon-192.png",
       "why": "PWA 图标"
     },
     {
-      "path": "/static/assets/icons/homeos-icon-512-h5.png",
+      "path": "/static/images/icons/homeos-pwa-icon-512.png",
       "why": "PWA 图标"
     },
     {
-      "path": "/static/assets/icons/homeos-mark-white-orange.svg",
+      "path": "/static/images/icons/homeos-mark-white-orange.svg",
       "why": "品牌标记"
     },
     {

@@ -4,17 +4,17 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { createBootController } from '@/studio/platform/boot-controller'
-import { useStudioFloorplanStore } from '@/studio/state/floorplan.store'
-import { useChromeStore } from '../../kernel/ui/chrome-store'
+import { useStudioFloorplanStore } from '@/studio/state/floorplan.store.ts'
+import { useChromeStore } from '../../core/ui/chrome-store'
 import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
-const logoSrc = versionedAssetUrl('/static/assets/icons/homeos-mark-white-orange.svg')
+const logoSrc = versionedAssetUrl('/static/images/icons/homeos-mark-white-orange.svg')
 import { StudioTopBar } from '@/studio/chrome/index'
 import { useMobileDrawers } from '@/studio/chrome/use-mobile-drawers'
-import '@/styles/bundled/studio/chrome/chrome.css'
-import '@/styles/bundled/studio/chrome/native-dialogs.css'
-import '@/styles/bundled/studio/shared/theme.css'
+import '@/studio/chrome/styles/chrome.css'
+import '@/studio/chrome/styles/native-dialogs.css'
+import '@/studio/shared/styles/theme.css'
 import { Undo2, Redo2, Focus, PanelsTopLeft } from '@lucide/vue'
-import { studioStartupFail, studioStartupPhase } from '@/kernel/ui/studio-startup'
+import { studioStartupFail, studioStartupPhase } from '@/core/ui/studio-startup'
 import { applyStudioPanelRatios } from '@/studio/shared/panel-ratios'
 // bootStudio 在 onMounted 同步读 #plan-canvas / 对话框等节点：这些壳必须同步挂载，不能 defineAsyncComponent。
 import PlanPanel from '@/studio/chrome/creator/PlanPanel.vue'
@@ -89,8 +89,8 @@ const bootController = createBootController({
     floorplanStore.bindFacade()
     facadeBound = true
     const [stageStartupModule, studio] = await Promise.all([
-      import('@/studio/authoring/stage-startup'),
-      import('@/studio/authoring/lifecycle'),
+      import('@/studio/authoring/app/stage-startup'),
+      import('@/studio/authoring/app/lifecycle'),
     ])
     if (!ctx.isCurrent()) return
     // 只在进入舞台/户型页后触发场景预读与舞台模块 import，普通路由不再在模块求值期发请求。

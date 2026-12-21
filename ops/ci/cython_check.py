@@ -3,7 +3,7 @@
 
 为什么需要它
 ------------
-``ops/docker/compile_python.py`` 把后端**全部源码**交给 Cython 编译成 ``.so``。Cython
+``ops/build/docker/compile_python.py`` 把后端**全部源码**交给 Cython 编译成 ``.so``。Cython
 自己也会崩：3.3.0 在 ``AnalyseExpressionsTransform`` 里对「带 ``dict[...] | None`` 注解的
 参数 + ``or {}`` 兜底 + 直接 ``.items()``」这种组合会抛
 ``TypeError: 'NoneType' object is not iterable``（``SimpleCallNode.args`` 为 None），构建
@@ -12,7 +12,7 @@
 
 为什么不能只靠构建期
 ------------------
-与 ``image_imports.py`` 同一条理由：``ops/build.py backend`` 只在 ``.github/workflows/
+与 ``image_imports.py`` 同一条理由：``ops/build/build.py backend`` 只在 ``.github/workflows/
 docker.yml``（**手动 dispatch** 的发版工作流）里跑。2026-10-17 的失败正是这样：push 阶段
 全绿，手动发版时 app 的 amd64 / arm64 双双红在编译阶段。
 
@@ -41,8 +41,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 # `python3 ops/ci/cython_check.py` 时 sys.path[0] 是 ops/ci，下面按仓库根导入 ops.*（与 image_imports.py 一致；不是延迟导入，只是要等上一行把仓库根挂进 sys.path）。
 sys.path.insert(0, str(REPO_ROOT))
 
-from ops.ci.image_imports import IMAGE_SOURCE_ROOTS
-from ops.docker.compile_python import COMPILER_DIRECTIVES
+from ci.image_imports import IMAGE_SOURCE_ROOTS
+
+from ops.build.docker.compile_python import COMPILER_DIRECTIVES
 
 
 def pinned_cython_version() -> str:
@@ -73,7 +74,7 @@ def _cythonize_one(path: str) -> str | None:
     而不是记一条诊断，整批调用只会在第一个失败处中断，后面的问题被掩盖。
     生成的 .c 落到临时目录，不污染工作树。
     """
-    # 构建期依赖：只在「装了 Dockerfile 里钉的那两个版本」的环境里可导入（CI 的 ruff job 与镜像构建阶段），本地 .venv-store 刻意不带它们 —— 这是本文件存在的意义，不是缺失。与 ops/docker/compile_python.py 的开头两行同一处理方式。
+    # 构建期依赖：只在「装了 Dockerfile 里钉的那两个版本」的环境里可导入（CI 的 ruff job 与镜像构建阶段），本地 .venv-store 刻意不带它们 —— 这是本文件存在的意义，不是缺失。与 ops/build/docker/compile_python.py 的开头两行同一处理方式。
     from Cython.Build import cythonize  # pyright: ignore[reportMissingImports]
     from setuptools import Extension  # pyright: ignore[reportMissingImports, reportMissingModuleSource]
 

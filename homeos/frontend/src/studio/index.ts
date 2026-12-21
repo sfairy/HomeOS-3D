@@ -1,4 +1,4 @@
-/** studio 子系统的唯一公开面：根（非 studio）代码只允许 `import ... from '@/studio'`，由 `scripts/check-studio-deps.mjs` 强制（白名单只减不增）。 */
+/** studio 子系统的唯一公开面：根（非 studio）代码只允许 `import ... from '@/studio/index'`，由 `scripts/check-studio-deps.mjs` 强制（白名单只减不增）。 */
 
 // 页面资源（构建期注入 index.html 的样式/脚本清单）
 export * from './page-assets'

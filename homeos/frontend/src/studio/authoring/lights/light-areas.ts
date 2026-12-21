@@ -1,13 +1,13 @@
-import { type StudioAppRuntime } from '../app-runtime/contract'
-import { syncStudioSelect } from '../editor-ui/widgets'
+import { type StudioAppRuntime } from '../app/runtime/contract'
+import { syncStudioSelect } from '../editor/widgets'
 import { finite } from '../loaders/normalization'
-import { type ListDragRowSession } from '../app-types'
-import { showDrawingLightNotice } from '../editor-ui/dialogs'
+import { type ListDragRowSession } from '../app/app-types'
+import { showDrawingLightNotice } from '../editor/dialogs'
 import { clamp } from '../plan/geometry'
 import { lightAngleLimitForType, lightPresetFor } from './app-light-data'
 import { lampItemTypeSet } from '../items/item-catalog'
-import { type StudioAppContext } from '../app-context'
-import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'
+import { type StudioAppContext } from '../app/app-context'
+import { readLocalStorageJson, writeLocalStorageJson } from '@/core/base/local-storage'
 
 /** 按区域头的拖放结果重排区域顺序。 */
 export function moveAreaRow(runtime: StudioAppRuntime, draggedAreaId: any, targetAreaId: any, insertAfterFlag: any) {

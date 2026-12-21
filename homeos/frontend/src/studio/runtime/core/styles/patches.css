@@ -1,0 +1,88 @@
+/* 选择器级补丁 */
+.i3d-editor aside .i3d-lock-motion-grid > label {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.i3d-climate-type-field {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+  margin-bottom: 10px;
+  color: var(--muted, #89949d);
+  font-size: 11px;
+}
+.i3d-config-list-row > .i3d-climate-type-field {
+  margin-bottom: 0;
+}
+.i3d-climate-type-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 5px;
+  background: var(--field, #171d22);
+}
+.i3d-climate-type-options > button {
+  min-width: 0;
+  min-height: 27px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 3px;
+  color: var(--muted, #89949d);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.i3d-climate-type-options > button:hover {
+  color: var(--text, #e8ecef);
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+}
+.i3d-climate-type-options > button[aria-pressed="true"] {
+  color: var(--wk-accent-text, #ffc071);
+  background: var(--wk-accent-soft-strong, rgba(255, 157, 46, 0.18));
+  box-shadow: inset 0 0 0 1px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+}
+.i3d-climate-type-options > button:focus-visible {
+  outline: 2px solid var(--accent, #ff9d2e);
+  outline-offset: -2px;
+}
+.i3d-editor .i3d-extra-source {
+  border-top: 1px solid var(--line, #303840);
+  margin-top: 8px;
+}
+.i3d-editor .i3d-extra-source > summary {
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+/* 分页条、设备操作行与移除确认共用同一套横向 flex：上游把这三条合在一条规则里，拆开时漏掉了分页条和确认区的 flex，会导致「上一页 / 下一页」和「确认移除」竖排。 */
+.i3d-editor .i3d-extra-pages,
+.i3d-editor .i3d-extra-source-actions,
+.i3d-editor .i3d-extra-remove-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.i3d-editor .i3d-extra-pages {
+  position: sticky;
+  bottom: 0;
+  padding: 8px 0;
+  background: var(--panel, #171d22);
+}
+.i3d-editor .i3d-extra-remove-confirm {
+  padding: 8px;
+  border: 1px solid var(--line, #303840);
+  border-radius: 6px;
+}
+.i3d-editor .i3d-extra-pages button,
+.i3d-editor .i3d-extra-source-actions button {
+  width: auto;
+}
+.editor-paged-picker-items.entity-list.i3d-extra-device-picker {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.editor-paged-picker-items.i3d-extra-device-picker .inspector-entity-name-line {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

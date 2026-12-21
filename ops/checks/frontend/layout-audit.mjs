@@ -34,11 +34,11 @@ const MUTABLE_LIST_HINT = /(items|rows|entries|messages|clauses|list|records|res
 /** 已人工核对过的 `v-html`：来源固定、不含任何请求数据 / 用户输入。每条必须写清「那份 HTML 到底从哪来」。 */
 const VERIFIED_V_HTML = new Map([
   [
-    'homeos/frontend/src/kernel/ui/primitives/VNotification.vue',
+    'homeos/frontend/src/core/ui/primitives/VNotification.vue',
     'getIcon(type) 是一个 switch，返回写死的 SVG 字符串常量；type 只来自内部枚举',
   ],
   [
-    'homeos-store/frontend/src/features/admin/PurgeDialog.vue',
+    'homeos-store/frontend/src/modules/admin/shared/components/PurgeDialog.vue',
     'dialogs.purge.impact 由 DiagnosticsView 以源码里的静态字面量传入（含 <b>/<code> 强调），不经过接口',
   ],
 ])

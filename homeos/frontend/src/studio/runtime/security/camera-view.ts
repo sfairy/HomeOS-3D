@@ -1,6 +1,6 @@
 /** 摄像头动态视野渲染器（`camera-view.js`）。镜头前方铺一张扇形着色器网格：半透明底色 + 沿距离推进的双波光带，用楼板墙体做二维射线裁剪，避免视野穿墙；渲染对象挂在 `overlayScene`，不参与拾取、不写深度，只作为环境示意。 */
 import { createAnimationCadence } from '../core/animation-work'
-import { cameraSourceConfigured } from '../camera/camera'
+import { cameraSourceConfigured } from '../devices/camera/camera'
 import { cameraViewSettings, type CameraViewSettings } from './camera-view-settings'
 
 type Vec3 = readonly [number, number, number]

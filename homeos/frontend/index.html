@@ -6,9 +6,9 @@
     <!-- 全局错误上报：经典脚本 + defer，早于 main.ts 执行（CSRF 自补顺序依赖）。vite-ignore：由 vite-studio.ts classicEntries 产出 IIFE，不在 public/ 里，build-html 报"can't be bundled"是误报，构建后该属性被 Vite 自动摘掉。 -->
     <script src="/static/logging/client-log.js" defer vite-ignore></script>
     <!-- 启动错误监听（同步最小片段）：必须早于入口 module，保证资源/模块加载失败也能被捕获。 -->
-    <script src="/static/boot-guard.js"></script>
+    <script src="/static/scripts/boot-guard.js"></script>
     <!-- 启动守卫运行时（defer）：错误监听已由上一段同步脚本装好，这里只承载覆盖层/自愈/轮询逻辑，不阻塞 HTML 解析；defer 仍早于入口 module 执行。 -->
-    <script src="/static/boot-guard-runtime.js" defer></script>
+    <script src="/static/scripts/boot-guard-runtime.js" defer></script>
     <!-- 逐路由页面资产（标题 / viewport / theme-color / manifest / 样式表）由src/studio/page-assets.ts 在运行时同步；id 不可改名。 -->
     <meta id="spa-viewport" name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta id="spa-theme-color" name="theme-color" content="#050912">
@@ -17,12 +17,12 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="HomeOS">
     <title>HomeOS</title>
-    <link rel="icon" href="/static/assets/icons/homeos-favicon-h5.ico" sizes="16x16 32x32 48x48">
-    <link rel="icon" href="/static/assets/icons/homeos-favicon-h5.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/static/assets/icons/homeos-icon-180-h5.png" sizes="180x180">
-    <link rel="apple-touch-icon-precomposed" href="/static/assets/icons/homeos-icon-180-h5.png"
+    <link rel="icon" href="/static/images/icons/homeos-favicon-h5.ico" sizes="16x16 32x32 48x48">
+    <link rel="icon" href="/static/images/icons/homeos-favicon-h5.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/static/images/icons/homeos-apple-touch-icon-180.png" sizes="180x180">
+    <link rel="apple-touch-icon-precomposed" href="/static/images/icons/homeos-apple-touch-icon-180.png"
         sizes="180x180">
-    <link id="spa-manifest" rel="manifest" href="/static/assets/manifest/manifest-h5.webmanifest">
+    <link id="spa-manifest" rel="manifest" href="/static/manifests/manifest-h5.webmanifest">
     <!-- SPA 外壳样式：让 <div id="app"> 不生成盒子，视图根等价于 body 直接子元素。 -->
     <link rel="stylesheet" href="/static/spa-shell.css">
     <!-- 认证场景样式预装：冷开登录/注册时避免 runtime <link> 造成 FOUC。带 data-spa-managed，离开认证路由时由 page-assets 幂等卸载；清单与顺序必须与src/studio/page-assets.ts 的 AUTH_STYLESHEETS 逐条一致，否则运行时会摘掉重挂（闪）。 -->
@@ -67,7 +67,7 @@
         </div>
     </section>
     <!-- 必须是 body 里的经典脚本（不是 module），且位于入口 module 之前：defer 保持「先铺遮罩、再执行入口」的文档顺序，同时不再阻塞入口 module 的发现与下载。 -->
-    <script src="/static/3d-studio/studio-loading.js" defer></script>
+    <script src="/static/scripts/studio-loading.js" defer></script>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
 </body>

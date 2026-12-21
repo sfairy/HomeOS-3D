@@ -392,7 +392,7 @@ export function createFocusDevicePopup(
           })
       resizePreview()
     },
-    ready: import('@/studio/panel-renderer/renderer').then(({ PanelRenderer: PanelRenderer }) => {
+    ready: import('@/studio/renderer/renderer').then(({ PanelRenderer: PanelRenderer }) => {
       if (isDisposed) return
       renderer = new PanelRenderer(rendererHostElement, {
         editable: true,

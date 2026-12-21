@@ -25,11 +25,11 @@ const ROOT = resolve(HERE, '../../..')
 
 const CSS_ROOTS = [
   'homeos/frontend/src',
-  'homeos/frontend/public/static',
+  'homeos/frontend/public/static/scripts',
   'homeos-store/frontend/src',
   'homeos-store/frontend/public/static',
   'packages/shared/src',
-  'packages/shared/scene/static',
+  'packages/shared/assets/scene/static',
 ]
 const VUE_ROOTS = ['homeos/frontend/src', 'homeos-store/frontend/src']
 const CORPUS_ROOTS = [
@@ -39,7 +39,7 @@ const CORPUS_ROOTS = [
   'packages/shared/scripts',
   'homeos/frontend/index.html',
   'homeos-store/frontend/index.html',
-  'homeos/frontend/public/static',
+  'homeos/frontend/public/static/scripts',
   'homeos-store/frontend/public/static',
 ]
 const SKIP_FILE = /\/vendor\/|\/node_modules\/|\.min\.css$|font\.min\.css$/
@@ -553,8 +553,8 @@ for (const [selector, entries] of selectorDeclarations) {
   if (/^dialog:modal$/.test(selector)) continue
   const byContextProp = new Map()
   for (const entry of entries) {
-    // homeos 与 homeos-store 是两套独立构建/部署的应用，跨应用同名选择器不构成归属冲突。
-    const domain = entry.file.startsWith('homeos-store/') ? 'store' : 'homeos'
+    // homeos 与 store 是两套独立构建/部署的应用，跨应用同名选择器不构成归属冲突。
+    const domain = entry.file.startsWith('homeos-store/frontend/') ? 'store' : 'homeos'
     for (const [prop, value] of entry.props) {
       const key = `${domain}||${entry.context}||${prop}`
       if (!byContextProp.has(key)) byContextProp.set(key, [])
@@ -596,11 +596,12 @@ const cssTargets = new Set(cssFiles)
 function resolveCssRef(refText, fromRel) {
   let raw = refText.split(/[?#]/)[0].trim()
   if (!raw || !raw.endsWith('.css')) return
-  const fromApp = fromRel.startsWith('homeos-store/') ? 'homeos-store' : 'homeos'
+  const fromApp = fromRel.startsWith('homeos-store/frontend/') ? 'store' : 'homeos'
   const candidates = []
   if (raw.startsWith('/store-static/'))
     candidates.push(`homeos-store/frontend/public/static/${raw.slice('/store-static/'.length)}`)
-  else if (raw.startsWith('/static/')) candidates.push(`homeos/frontend/public/static/${raw.slice('/static/'.length)}`)
+  else if (raw.startsWith('/static/'))
+    candidates.push(`homeos/frontend/public/static/scripts/${raw.slice('/static/'.length)}`)
   else if (raw.startsWith('/src/')) {
     candidates.push(`${fromApp}/frontend/src/${raw.slice('/src/'.length)}`)
     candidates.push(`homeos/frontend/src/${raw.slice('/src/'.length)}`)
@@ -617,7 +618,7 @@ function resolveCssRef(refText, fromRel) {
     candidates.push(joined)
     candidates.push(`homeos/frontend/src/${raw}`)
     candidates.push(`homeos-store/frontend/src/${raw}`)
-    candidates.push(`homeos/frontend/public/static/${raw}`)
+    candidates.push(`homeos/frontend/public/static/scripts/${raw}`)
     candidates.push(`homeos-store/frontend/public/static/${raw}`)
   }
   for (const candidate of candidates) {
@@ -639,7 +640,7 @@ for (const known of [
   'homeos-store/frontend/public/static/theme.css',
   'homeos-store/frontend/src/styles/touch-a11y.css',
   // 运行时公开 CSS 入口（vite.runtime.config.ts 的 RUNTIME_PUBLIC_CSS，由后端 stage.html 按需加载）
-  'homeos/frontend/src/studio/runtime/core/stage.css',
+  'homeos/frontend/src/studio/runtime/core/stage/stage.css',
   'homeos/frontend/src/studio/runtime/presence/presence-editor.css',
   // 离线嵌入页兜底样式（public-static.seed.json 注入）
   'homeos/frontend/public/static/embed-offline.css',
@@ -649,19 +650,19 @@ for (const known of [
 const orphanCss = []
 for (const r of cssFiles) {
   if (SCENE_COPY.some((prefix) => r.startsWith(prefix))) continue
-  // 场景真源（packages/shared/scene/static）由 sync:scene 产出到两套应用，不是孤立文件
-  if (r.startsWith('packages/shared/scene/static/')) continue
+  // 场景真源（packages/shared/assets/scene/static）由 sync:scene 产出到两套应用，不是孤立文件
+  if (r.startsWith('packages/shared/assets/scene/static/')) continue
   if (referencedCss.has(r)) continue
   orphanCss.push(r)
 }
 
 // 场景生成物新鲜度
-const sceneSource = resolve(ROOT, 'packages/shared/scene/static')
+const sceneSource = resolve(ROOT, 'packages/shared/assets/scene/static')
 const staleScene = []
 if (existsSync(sceneSource)) {
   for (const file of walk(sceneSource, ['.css', '.js', '.woff2'])) {
     const r = rel(file)
-    const tail = r.replace('packages/shared/scene/static/', '')
+    const tail = r.replace('packages/shared/assets/scene/static/', '')
     for (const prefix of SCENE_COPY) {
       const target = resolve(ROOT, prefix, tail)
       if (!existsSync(target)) staleScene.push({ file: `${prefix}${tail}`, reason: 'missing' })

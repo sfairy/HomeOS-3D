@@ -5,7 +5,7 @@ import {
   EDITOR_DOCUMENT_ELEMENT_PROPERTIES,
   runEditorTeardown,
   type EditorTeardownHandles,
-} from '../../../homeos/frontend/src/studio/dashboard-editor/boot/teardown'
+} from '../../../homeos/frontend/src/studio/layout-editor/boot/teardown'
 
 const failures: string[] = []
 const check = (name: string, ok: boolean, detail = '') => {

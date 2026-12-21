@@ -1,5 +1,5 @@
 import { box, cyl } from '../mesh-shorthand'
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 import { buildPillarSolidGeometry, normalizePillarShape } from '../item-posture'
 import { setWallGradientHeight } from '../../materials/wall'
 import { tagMaterialThemeSlot } from '../../materials/material-theme-batches'

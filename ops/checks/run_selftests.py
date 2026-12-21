@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""业务规则自检的批量入口：一个解释器跑完 `ops/checks/business 下的 *_selftest.py`。
+"""业务规则自检的批量入口：一个解释器跑完 `ops/checks/selftests 下的 *_selftest.py`。
 
 ## 为什么合并
 
 此前每条业务自检在门禁里都是一个独立步骤（清单见 ``MODULES``，数量以 ``--list`` 输出为准），每条都走一次
-``node ops/lib/py.mjs <script>`` —— 也就是重新启动一个 Python、重新导入一遍
+``node ops/shared/py.mjs <script>`` —— 也就是重新启动一个 Python、重新导入一遍
 ``homeos.backend``。这些自检共用同一套 ``_selftest_harness`` 骨架、彼此不依赖运行时
 状态，为每条断言付一次解释器启动成本没有任何收益，只让门禁清单变长、日志变吵。
 
@@ -16,12 +16,12 @@
   ``<自检名>：N 项``（名称取自各脚本自己的 ``report()``，不在这里另抄一份）。
 
 单条调试用 `--module`，例如 ``bun run check:selftests -- --module environment_selftest`` ——
-模块名就是 ``ops/checks/business/`` 下的文件名（不含 ``.py``）。
+模块名就是 ``ops/checks/selftests/`` 下的文件名（不含 ``.py``）。
 
 用法：
-    node ops/lib/py.mjs ops/checks/run_selftests.py
-    node ops/lib/py.mjs ops/checks/run_selftests.py --list
-    node ops/lib/py.mjs ops/checks/run_selftests.py --module environment_selftest
+    node ops/shared/py.mjs ops/checks/run_selftests.py
+    node ops/shared/py.mjs ops/checks/run_selftests.py --list
+    node ops/shared/py.mjs ops/checks/run_selftests.py --module environment_selftest
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CHECKS_DIR = Path(__file__).resolve().parent
 #: 自检脚本统一放在 `business/`：它们只跑业务断言，与门禁工具链分开。
-BUSINESS_DIR = CHECKS_DIR / "business"
+BUSINESS_DIR = CHECKS_DIR / "selftests"
 for entry in (str(BUSINESS_DIR), str(CHECKS_DIR), str(ROOT)):
     if entry not in sys.path:
         sys.path.insert(0, entry)

@@ -5,18 +5,18 @@
   "description": "HomeOS 前端中控界面（Vue）— 墙面平板优先的智能家居 Dashboard",
   "type": "module",
   "scripts": {
-    "dev": "bun run --cwd ../../packages/shared sync:scene && bun ../../ops/scripts/vite.mjs",
-    "dev:clean": "bun run --cwd ../../packages/shared sync:scene && bun ../../ops/scripts/vite.mjs --force",
-    "build:assets": "bun run --cwd ../../packages/shared sync:scene && bun ../../ops/scripts/vite.mjs build && bun ../../ops/scripts/vite.mjs build --config vite.runtime.config.ts",
-    "build": "bun run build:assets && node ../../ops/scripts/build-finalize.mjs --target app",
-    "build:app": "bun run --cwd ../../packages/shared sync:scene && bun ../../ops/scripts/vite.mjs build",
-    "build:runtime": "bun ../../ops/scripts/vite.mjs build --config vite.runtime.config.ts",
-    "dev:runtime": "bun ../../ops/scripts/vite.mjs build --config vite.runtime.config.ts --watch",
-    "build:analyze": "bun run --cwd ../../packages/shared sync:scene && bun ../../ops/scripts/vite.mjs build --mode analyze",
-    "preview": "bun ../../ops/scripts/vite.mjs preview",
+    "dev": "bun run --cwd ../../packages/shared sync:scene && node ../../ops/scripts/css/build-static-css.mjs --write && bun ../../ops/scripts/build/vite.mjs",
+    "dev:clean": "bun run --cwd ../../packages/shared sync:scene && node ../../ops/scripts/css/build-static-css.mjs --write && bun ../../ops/scripts/build/vite.mjs --force",
+    "build:assets": "node ../../ops/scripts/css/build-static-css.mjs --write && bun run --cwd ../../packages/shared sync:scene && bun ../../ops/scripts/build/vite.mjs build && bun ../../ops/scripts/build/vite.mjs build --config vite.runtime.config.ts",
+    "build": "bun run build:assets && node ../../ops/scripts/build/build-finalize.mjs --target app",
+    "build:app": "node ../../ops/scripts/css/build-static-css.mjs --write && bun run --cwd ../../packages/shared sync:scene && bun ../../ops/scripts/build/vite.mjs build",
+    "build:runtime": "node ../../ops/scripts/css/build-static-css.mjs --write && bun ../../ops/scripts/build/vite.mjs build --config vite.runtime.config.ts",
+    "dev:runtime": "node ../../ops/scripts/css/build-static-css.mjs --write && bun ../../ops/scripts/build/vite.mjs build --config vite.runtime.config.ts --watch",
+    "build:analyze": "bun run --cwd ../../packages/shared sync:scene && bun ../../ops/scripts/build/vite.mjs build --mode analyze",
+    "preview": "bun ../../ops/scripts/build/vite.mjs preview",
     "lint": "bun run --cwd ../.. lint",
-    "lint:ci": "bun run --cwd ../.. lint && node ../../ops/lib/check-css-syntax.mjs",
-    "check:css": "node ../../ops/lib/check-css-syntax.mjs src public/static",
+    "lint:ci": "bun run --cwd ../.. lint && node ../../ops/shared/check-css-syntax.mjs",
+    "check:css": "node ../../ops/shared/check-css-syntax.mjs src public/static",
     "typecheck": "tsc --runExternalCode -p tsconfig.json --noEmit",
     "sync:three": "node scripts/build-three-vendor.mjs",
     "sync:three:check": "node scripts/build-three-vendor.mjs --check",
@@ -33,7 +33,7 @@
     "pinia": "^4.1.1",
     "socket.io-client": "^4.8.4",
     "socket.io-msgpack-parser": "^3.0.2",
-    "three": "0.187.0",
+    "three": "0.188.0",
     "vue": "^3.5.48",
     "vue-router": "^5.7.6",
     "web-vitals": "^6.2.3"
@@ -48,6 +48,6 @@
     "rollup-plugin-visualizer": "^7.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "7.1.2",
-    "vite": "8.4.4"
+    "vite": "8.4.5"
   }
 }

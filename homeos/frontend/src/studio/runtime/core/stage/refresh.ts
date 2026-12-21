@@ -2,12 +2,12 @@
 
 import { resolveRuntimeFloor } from './floor-resolution'
 import { enteringFloorCategory } from '@/studio/platform/navigation/defaults'
-import { GENERIC_DEVICE_KINDS } from '../../device/device'
+import { GENERIC_DEVICE_KINDS } from '../../devices/device/device'
 import { MEDIA_DEVICE_KINDS } from '@/studio/bridge/presets'
 import { buildMetadata } from './build-metadata'
 import { withStagePrefix } from './entry-id'
 import { applySharedStageLightRanges, expandGroupMembers, postHostMessage, withSharedLightRanges } from './stage-shared'
-import { mountRegionRangeEditor } from '../../config-ui/light-range-editor'
+import { mountRegionRangeEditor } from '../../config/light-range-editor'
 import { pageDimming, pageModelBindings } from '../../environment/environment-scene'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名薄转发器，调用点零改写（函数声明保持提升语义）。 */

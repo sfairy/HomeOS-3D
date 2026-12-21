@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-/** 入户场景静态资源真源在 ``packages/shared/scene/static/``（CSS + fonts）；主应用保留手抄 scene-depth.js 兜底件，商店不再保留同步副本。 */
+/** 入户场景静态资源真源在 ``packages/shared/assets/scene/static/``（CSS + fonts）；主应用保留手抄 scene-depth.js 兜底件，商店不再保留同步副本。 */
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const sharedRoot = path.resolve(here, '..')
 const monorepoRoot = path.resolve(sharedRoot, '../..')
-const sourceDir = path.join(sharedRoot, 'scene/static')
+const sourceDir = path.join(sharedRoot, 'assets/scene/static')
 
 const checkOnly = process.argv.includes('--check')
 /** 只跑「生成物不该被 git 跟踪」这一条断言。给 pre-commit 用（见 `.githooks/pre-commit`）：干净检出上副本**本来就不存在**，全量比对会把「还没跑过 sync」误判成错误，把与场景无关的提交也拦下；而「副本被 `git add` 进来」这件事在任何状态下都该拦。 */

@@ -1,5 +1,5 @@
-import { DEVICE_PROFILE_TABLE } from '../device/device'
-import { SPEAKER_MODEL_TYPES } from '../speaker/speaker'
+import { DEVICE_PROFILE_TABLE } from '../devices/device/device'
+import { SPEAKER_MODEL_TYPES } from '../devices/speaker/speaker'
 
 /** 参与描边的场景模型类型（`environment-halos.js`）。固定集合只列非通用设备（门、帘、空调…）；冰箱 / 洗碗机 / 绿植等通用设备的模型名一律从 `device-profiles` 派生，新增设备类型时无需再改这里。 */
 const OUTLINE_MODEL_TYPES: ReadonlySet<string> = new Set([

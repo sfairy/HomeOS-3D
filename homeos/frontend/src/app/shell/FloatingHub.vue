@@ -20,10 +20,10 @@
 <script setup lang="ts">
 /** 浮动控制中心（AFH - Always Floating Hub） */
 import { provide, ref } from 'vue'
-import { FloatingHubContextKey } from '@/kernel/floating-hub'
+import { FloatingHubContextKey } from '@/modules/dashboard/model/floating-hub'
 import { useFloatingHub } from '@/app/shell/floating-hub/use-floating-hub'
 import WidgetShell from '@/app/shell/floating-hub/WidgetShell.vue'
-import '@/styles/bundled/app/shell/floating-hub/index.css'
+import '@/app/styles/shell-floating-hub-index.css'
 
 // 根容器引用，传入组合式函数用于事件绑定与定位
 const rootRef = ref<HTMLElement | null>(null)

@@ -4,10 +4,10 @@
  */
 
 import { EXPORT_MANIFEST_SCHEMA_VERSION } from '@homeos/shared/contracts/artifact-versions'
-import { type StudioAppRuntime } from '../app-runtime/contract'
+import { type StudioAppRuntime } from '../app/runtime/contract'
 import { clampCameraFocalLength, clampCameraZoom } from '../scene/camera-constraints'
 import { courtyardSurfaceRise, sceneModelOrigin } from '../plan/courtyard-geometry'
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 import { clamp } from '../plan/geometry'
 import {
   buildLightDeltaPixels,
@@ -25,14 +25,14 @@ import {
   exportPresetIsEmpty,
   normalizeExportPreset,
 } from './presets'
-import { syncControlValue } from '../editor-ui/controls'
+import { syncControlValue } from '../editor/controls'
 import { materialThemeController } from '../materials/material-theme'
 import { fetchMaterialTheme, normalizeMaterialThemeId } from '../materials/material-theme-source'
 import { cacheMaterialTheme, removeCachedMaterialTheme } from '../materials/material-theme-entries'
 import { applyEditorMaterialTheme } from '../materials/material-theme-binding'
-import { applyPreviewStyle, persistSceneStylePreference, syncPreviewStyleSelect } from '../editor-ui/preview-style'
+import { applyPreviewStyle, persistSceneStylePreference, syncPreviewStyleSelect } from '../editor/preview-style'
 import { normalizeNaturalPhase, normalizeSceneStyle } from '@/studio/shared/scene-styles'
-import { syncStudioSelect } from '../editor-ui/widgets'
+import { syncStudioSelect } from '../editor/widgets'
 import { finite, normalizeLabelText } from '../loaders/normalization'
 import { stripExportFields } from '../lights/strip-light'
 import {
@@ -40,16 +40,16 @@ import {
   type ExportImageResult,
   type ExportDialogOptions,
   type ApplyExportOptions,
-} from '../app-types'
+} from '../app/app-types'
 import { shellConfirm } from '@/studio/platform/shell-chrome'
-import { renderExportLayers as renderExportLayersCore, sanitizeExportName } from '../editor-ui/export-layers'
+import { renderExportLayers as renderExportLayersCore, sanitizeExportName } from '../editor/export-layers'
 import { exportJsonSizeValid, validateExportFolderName } from './studio-export-package'
-import { elementsById, openDialogPromise } from '../editor-ui/dialogs'
+import { elementsById, openDialogPromise } from '../editor/dialogs'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { previewIssues } from '../loaders/preview-diagnostics'
-import { refreshStepChecklist } from '../editor-ui/onboarding'
-import { type StudioAppContext } from '../app-context'
-import { syncExportSceneStyleLabel } from '../editor-ui/preview-style'
+import { refreshStepChecklist } from '../editor/onboarding'
+import { type StudioAppContext } from '../app/app-context'
+import { syncExportSceneStyleLabel } from '../editor/preview-style'
 
 let autoDiagramPreviewProjectId = ''
 

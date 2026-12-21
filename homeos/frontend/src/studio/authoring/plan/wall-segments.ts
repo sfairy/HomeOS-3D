@@ -1,8 +1,8 @@
 import { finite } from '../loaders/normalization'
-import { generateId } from '../editor-ui/naming'
+import { generateId } from '../editor/naming'
 import { clamp, clampWindowT, splitWallSegments, validatedUnionPolygonLoops } from './geometry'
-import { type WallSpanPadding } from '../app-types'
-import { validGeometryLoops } from '../cache'
+import { type WallSpanPadding } from '../app/app-types'
+import { validGeometryLoops } from '../app/cache'
 
 /** 把窗 / 门 / 栏杆**重映射到拆段后的墙**：墙先按交点切段，再按 `t` 落到所属段的局部参数。从 `../studio/studio-app.ts` 的巨型闭包中抽出（P4 拆单体）：纯函数，依赖全走显式 import。 */
 

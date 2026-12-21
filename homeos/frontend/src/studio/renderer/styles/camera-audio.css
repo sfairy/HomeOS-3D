@@ -1,0 +1,363 @@
+/* ---- 选择器级补丁 ---- */
+
+/*
+ ===== 普通 / 3D / 组合摄像头弹窗的声音开关 =====
+
+ 图标是 `<span class="hb-ui-icon">` + MDI 遮罩（见 ui-icons.css），按钮只是玻璃底托：
+ 深色半透明 + 模糊，保证压在明亮画面上也能看清；`data-audio-state` 是唯一状态源。
+ */
+.has-camera-audio {
+  --hb-camera-audio-size: clamp(
+    calc(32px / var(--hb-camera-control-scale, var(--hb-runtime-dialog-scale, 1))),
+    44px,
+    calc(44px / var(--hb-camera-control-scale, var(--hb-runtime-dialog-scale, 1)))
+  );
+  --hb-camera-audio-icon-size: clamp(
+    calc(17px / var(--hb-camera-control-scale, var(--hb-runtime-dialog-scale, 1))),
+    21px,
+    calc(23px / var(--hb-camera-control-scale, var(--hb-runtime-dialog-scale, 1)))
+  );
+}
+/* 标题行给按钮让位：按钮是绝对定位，padding 只压缩文字可用宽度。 */
+.hb-camera-preview-heading.has-camera-audio {
+  padding-right: calc(var(--hb-camera-audio-size) + 12px);
+}
+
+.hb-camera-audio-control {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 6;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.hb-camera-preview-heading button.hb-camera-audio-toggle,
+.hb-custom-popup-module--camera button.hb-camera-audio-toggle,
+.i3d-extra-camera-toolbar button.hb-camera-audio-toggle {
+  display: grid;
+  width: var(--hb-camera-audio-size);
+  height: var(--hb-camera-audio-size);
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 50%;
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-scrim-soft, rgba(4, 6, 9, 0.56));
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  backdrop-filter: blur(12px) saturate(135%);
+  box-shadow:
+    0 8px 22px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    inset 0 1px 0 var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.12s ease;
+}
+
+/* 有声：绿色点缀与状态点的「实时」语义一致，一眼能分辨开/关。 */
+.hb-camera-preview-heading button.hb-camera-audio-toggle[data-audio-state="on"],
+.hb-custom-popup-module--camera button.hb-camera-audio-toggle[data-audio-state="on"],
+.i3d-extra-camera-toolbar button.hb-camera-audio-toggle[data-audio-state="on"] {
+  border-color: var(--wk-success-line, rgba(95, 214, 154, 0.32));
+  color: var(--wk-success-text, #8cebc0);
+  background: var(--wk-success-soft-strong, rgba(95, 214, 154, 0.2));
+  box-shadow:
+    0 8px 22px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    0 0 0 3px var(--wk-success-soft, rgba(95, 214, 154, 0.12)),
+    inset 0 1px 0 var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+}
+
+/* 画面还没就绪 / 流里没有音轨：保留形状但明确「暂时不可用」。 */
+.hb-camera-audio-toggle[data-audio-state="waiting"] {
+  opacity: 0.72;
+}
+.hb-camera-audio-toggle[data-audio-state="unavailable"] {
+  opacity: 0.42;
+}
+.hb-camera-audio-toggle[data-audio-state="pending"] .hb-ui-icon {
+  animation: hb-camera-audio-pulse 1.1s ease-in-out infinite;
+}
+.hb-camera-audio-toggle[data-audio-state="pending"] {
+  cursor: progress;
+}
+
+@media (hover: hover) {
+  .hb-camera-preview-heading button.hb-camera-audio-toggle:hover,
+  .hb-custom-popup-module--camera button.hb-camera-audio-toggle:hover,
+  .i3d-extra-camera-toolbar button.hb-camera-audio-toggle:hover {
+    border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+    background-color: color-mix(in srgb, var(--wk-surface-3) 66%, transparent);
+    box-shadow:
+      0 10px 26px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+      inset 0 1px 0 var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+  }
+  .hb-camera-preview-heading button.hb-camera-audio-toggle[data-audio-state="on"]:hover,
+  .hb-custom-popup-module--camera button.hb-camera-audio-toggle[data-audio-state="on"]:hover,
+  .i3d-extra-camera-toolbar button.hb-camera-audio-toggle[data-audio-state="on"]:hover {
+    border-color: var(--wk-success-line, rgba(95, 214, 154, 0.32));
+    background-color: var(--wk-success-soft-strong, rgba(95, 214, 154, 0.2));
+  }
+}
+
+.hb-camera-audio-toggle:active {
+  transform: scale(0.94);
+}
+
+.hb-camera-audio-toggle .hb-ui-icon {
+  width: var(--hb-camera-audio-icon-size);
+  height: var(--hb-camera-audio-icon-size);
+}
+.hb-camera-audio-toggle .hb-ui-icon[hidden] {
+  display: none;
+}
+
+/* 禁用时由 `data-audio-state` 决定淡出程度（waiting / unavailable 各有档位）。 */
+.hb-camera-audio-toggle:disabled {
+  cursor: default;
+  transform: none;
+}
+.hb-camera-preview-heading button.hb-camera-audio-toggle:focus-visible,
+.hb-custom-popup-module--camera button.hb-camera-audio-toggle:focus-visible,
+.i3d-extra-camera-toolbar button.hb-camera-audio-toggle:focus-visible {
+  outline: 2px solid var(--wk-info-line, rgba(67, 210, 230, 0.32));
+  outline-offset: 3px;
+}
+
+/* 失败提示：压在画面上，底色要够实；红边只提示「出错了」，不抢按钮的视觉重量。 */
+.hb-camera-audio-feedback {
+  position: absolute;
+  z-index: 8;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max-content;
+  max-width: min(260px, calc(var(--hos-screen-w, 100vw) * 0.75));
+  padding: 7px 10px;
+  border: 1px solid var(--wk-danger-line, rgba(255, 107, 114, 0.32));
+  border-radius: var(--wk-radius-button, 9px);
+  color: var(--wk-danger-text, #ff9aa0);
+  background: var(--wk-scrim, rgba(4, 6, 9, 0.82));
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 24px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+  font-size: max(
+    var(--wk-fs-sm, 12px),
+    calc(var(--wk-fs-micro, 11px) / var(--hb-camera-control-scale, var(--hb-runtime-dialog-scale, 1)))
+  );
+  line-height: 1.4;
+  text-align: left;
+}
+.hb-camera-audio-feedback[hidden] {
+  display: none;
+}
+
+@keyframes hb-camera-audio-pulse {
+  50% {
+    opacity: 0.42;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-camera-audio-toggle,
+  .hb-camera-audio-toggle .hb-ui-icon {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* 组合弹窗：右侧留给摄像头示意图，按钮往左让 132px。 */
+.hb-custom-popup-module--camera .has-camera-audio > .hb-camera-audio-control {
+  right: 132px;
+}
+.hb-custom-popup-module--camera .has-camera-audio > strong {
+  max-width: calc(100% - 144px - var(--hb-camera-audio-size));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 3D 附加面板：声音开关在画面下方工具条里，不参与绝对定位。 */
+.i3d-extra-camera-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.i3d-extra-camera-toolbar .hb-camera-audio-control {
+  position: relative;
+  top: auto;
+  right: auto;
+}
+
+/* 非 3D 详情弹窗里不显示设备缩略图（占位会顶掉标题行）。 */
+.hb-camera-preview-dialog:not(.i3d-camera-details) .hb-camera-device-visual {
+  display: none;
+}
+
+/*
+ ---- 滑条按组件几何 ----
+ 本项目沿用「类挂在 input 自身」的结构（理由见 `range-control.css` 头注释），
+ 所以这里只补组件级的 `--hb-rail-*` 值：把拇指从 16px 到 43px 分了 7 档，
+ 统一成 16px 会让窗帘/灯光在深色面板里显得又细又难按。
+ */
+:is(.hb-light-details-slider, .hb-climate-fan-slider) {
+}
+.hb-light-details-slider {
+  --hb-rail-grid: 2 / 1;
+  --hb-rail-border-width: 0px;
+  --hb-rail-shadow: none;
+  --hb-rail-thumb-size: 25px;
+  --hb-rail-thumb-border: 3px;
+  --hb-rail-thumb-border-color: var(--wk-accent, #ff9d2e);
+  --hb-rail-thumb-background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+  --hb-rail-thumb-filter: none;
+  --hb-rail-thumb-shadow: 0 3px 10px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+  --hb-rail-track-height: 9px;
+  --hb-rail-input-height: 9px;
+}
+:is(.hb-light-details-panel, .hb-custom-popup-module--light) .hb-light-details-slider {
+  --hb-rail-grid: 2 / 1;
+}
+.hb-custom-popup-module--light .hb-light-details-temperature {
+  --hb-rail-track-height: 16px;
+}
+.hb-light-details-slider > input[type="range"] {
+  width: 100%;
+  min-width: 0;
+}
+.hb-light-details-brightness {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.hb-light-details-temperature {
+  --hb-rail-track-height: 16px;
+}
+/* 组合弹窗里的灯光滑条比面板矮一档，但拇指要更大（触控优先）。 */
+.hb-custom-popup-module--light .hb-light-details-slider {
+  --hb-rail-track-height: var(--hb-light-combo-rail-height, 12px);
+  --hb-rail-input-height: var(--hb-rail-track-height);
+  --hb-rail-border-width: 3px;
+  --hb-rail-thumb-size: var(--hb-light-combo-thumb-size, 34px);
+}
+.hb-climate-fan-slider {
+  --hb-rail-border-width: 0px;
+  --hb-rail-shadow: none;
+  --hb-rail-thumb-size: 22px;
+  --hb-rail-track-height: 8px;
+  --hb-rail-input-height: 8px;
+}
+/* 窗帘位置：拇指最大（43px），轨道最厚 —— 这是唯一「凭手感拖到任意开合度」的控件。 */
+.hb-cover-details-position {
+  --hb-rail-border-width: 4px;
+  --hb-rail-border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+  --hb-rail-shadow:
+    0 0 0 2px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    inset 0 2px 7px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
+  --hb-rail-thumb-size: 43px;
+  --hb-rail-thumb-border: 5px;
+  --hb-rail-thumb-background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%) padding-box;
+  --hb-rail-thumb-filter: drop-shadow(0 5px 7px var(--wk-scrim-soft, rgba(4, 6, 9, 0.56)));
+  --hb-rail-thumb-shadow: inset 0 1px var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+  --hb-rail-track-height: 14px;
+  --hb-rail-input-height: 14px;
+}
+
+/* 0.9.6 native cover tilt controls */
+.hb-cover-details-controls.has-native-tilt {
+  grid-template-rows: auto auto auto;
+  gap: 12px;
+}
+.hb-native-cover-tilt {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+.hb-native-cover-tilt .hb-cover-details-actions {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+.hb-native-cover-tilt[hidden],
+.hb-native-cover-tilt button[hidden],
+:is(.hb-entity-details-dialog.cover-details, .hb-custom-popup-module--cover)
+  .hb-cover-details-controls
+  :is(.hb-cover-details-position, .hb-cover-details-actions)[hidden] {
+  display: none;
+}
+.hb-cover-details-actions button:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* 摄像头双画面分页：右侧圆点 + 上下滑动切换（0.9.8）。 */
+.hb-camera-preview-stage.has-camera-pages {
+  --lens-hit: clamp(22px, calc(36px / var(--hb-camera-control-scale, 1)), 60px);
+  touch-action: pan-x;
+  outline: none;
+}
+.i3d-camera-details .hb-camera-preview-stage.has-camera-pages > span:not([hidden]) {
+  box-sizing: border-box;
+  padding-inline: 8px calc(var(--lens-hit) + 4px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.has-camera-pages > .hb-camera-pages {
+  position: absolute;
+  z-index: 8;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+  display: grid;
+  height: min(100%, calc(2 * var(--lens-hit)));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  isolation: isolate;
+}
+.hb-camera-pages:before {
+  content: "";
+  position: absolute;
+  inset: 8% 25%;
+  z-index: -1;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: var(--wk-radius-pill, 9999px);
+  background: var(--wk-scrim-soft, rgba(4, 6, 9, 0.56));
+}
+.hb-camera-pages > button {
+  display: grid;
+  place-items: center;
+  width: var(--lens-hit);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.hb-camera-pages > button:before {
+  content: "";
+  width: calc(var(--lens-hit) * 0.18);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  transition:
+    transform 0.18s ease,
+    background-color 0.18s ease;
+}
+.hb-camera-pages > button[aria-pressed="true"]:before {
+  background: var(--wk-ink, #f5f7f9);
+  transform: scale(1.32);
+}
+.hb-camera-pages > button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-camera-pages > button:before {
+    transition: none;
+  }
+}

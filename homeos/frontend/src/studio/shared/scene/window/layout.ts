@@ -1,6 +1,6 @@
-/** 自定义窗型的版式引擎：一棵二叉分格树 + 一组几何约束。约束与后端 `domains/studio3d/windows.py` 一一对应，两边都校验，谁先拒绝都不算错。 */
+/** 自定义窗型的版式引擎：一棵二叉分格树 + 一组几何约束。约束与后端 `modules/studio/studio3d/geometry_rules.py` 一一对应，两边都校验，谁先拒绝都不算错。 */
 
-import { randomUUID } from '@/kernel/core/random-uuid'
+import { randomUUID } from '@/core/base/random-uuid'
 
 /** 支持的窗扇类型；`fixed` 是固定扇。 */
 const WINDOW_KINDS = Object.freeze(['fixed', 'casement', 'top-hung', 'bottom-hung', 'sliding'] as const)

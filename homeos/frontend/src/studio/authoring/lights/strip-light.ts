@@ -1,5 +1,5 @@
-import { RectAreaLightUniformsLib } from '/static/vendor/three/0.187.0/RectAreaLightUniformsLib.js'
-import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
+import { RectAreaLightUniformsLib } from '/static/vendor/three/0.188.0/RectAreaLightUniformsLib.js'
+import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 import { clamp } from '../plan/geometry'
 import { finite, normalizeFullRotation } from '../loaders/number'
 import {

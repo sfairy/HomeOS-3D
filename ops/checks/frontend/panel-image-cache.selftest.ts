@@ -1,8 +1,5 @@
 /** 面板图片缓存自检（bun 直接执行 TS）：静态图淘汰/移除释放 src，特效图 loadedSources 有界且停止时释放。 */
-import {
-  RuntimeEffectImageLoader,
-  RuntimeStaticImageCache,
-} from '../../../homeos/frontend/src/studio/panel-renderer/caches'
+import { RuntimeEffectImageLoader, RuntimeStaticImageCache } from '../../../homeos/frontend/src/studio/renderer/caches'
 
 const failures: string[] = []
 function check(name: string, condition: boolean, detail = '') {

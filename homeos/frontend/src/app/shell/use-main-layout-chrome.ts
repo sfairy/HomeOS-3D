@@ -1,32 +1,36 @@
-import { readLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
+import { readLocalStorage, writeLocalStorage } from '@/core/base/local-storage'
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { type RouteLocationNormalizedLoaded, useRoute, useRouter } from 'vue-router'
 import { Loader2, Maximize2, PowerOff, Settings } from '@lucide/vue'
-import { useAuthStore } from '../../domain/auth/store'
-import { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import { useChromeStore } from '../../kernel/ui/chrome-store'
-import { useHaConnectionStore } from '../../domain/ha/connection.store'
-import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { turnOffWholeHome, useSystemDiagnostics } from '../../domain/status/composables'
-import { buildWholeHomeOffConfirmText, canUseWholeHomeOff, getWholeHomeOffConfig } from '@/kernel/whole-home-off'
-import { useHaDegrade } from '@/domain/entity/ha'
-import { logger } from '@/kernel/core/logger'
-import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
+import { useAuthStore } from '../../modules/auth/model/store'
+import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
+import { useChromeStore } from '../../core/ui/chrome-store'
+import { useHaConnectionStore } from '../../modules/home-assistant/model/ha/connection.store.ts'
+import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { turnOffWholeHome, useSystemDiagnostics } from '@/modules/system/model/system-status'
+import {
+  buildWholeHomeOffConfirmText,
+  canUseWholeHomeOff,
+  getWholeHomeOffConfig,
+} from '@/modules/home-mode/model/whole-home-off'
+import { useHaDegrade } from '@/modules/entities/model/ha'
+import { logger } from '@/core/base/logger'
+import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
 import {
   DEFAULT_BRAND_LOGO_URL,
   isNavTabRouteActive,
   resolveDoorbellRoutes,
   resolveMoviePilotUrl,
-} from '@/kernel/layout'
-import { buildMainLayoutNavMenu, capBarItemsForViewport, mainLayoutIconMap } from '@/kernel/ui/main-layout-nav'
-import { hapticAlert } from '@/kernel/ui/haptics'
-import { readSettingsLockStatus } from '@/kernel/settings-lock'
+} from '@/modules/dashboard/model/layout'
+import { buildMainLayoutNavMenu, capBarItemsForViewport, mainLayoutIconMap } from './main-layout-nav'
+import { hapticAlert } from '@/core/ui/haptics'
+import { readSettingsLockStatus } from '@/modules/settings/model/settings-lock'
 import { getEntityDomain } from '@homeos/shared/entity'
-import { useLicenseFeatureAccess } from '@/domain/license/license'
-import { useExclusiveDropdown } from '@/kernel/ui/popup/use-exclusive-dropdown'
-import { useCanvasMetrics } from '@/kernel/ui/use-canvas-metrics'
-import { weatherVisualKey } from '@/domain/weather/labels'
-import { domainIndexToArray } from '@/domain/entity/derived'
+import { useLicenseFeatureAccess } from '@/modules/license/model/license'
+import { useExclusiveDropdown } from '@/core/ui/popup/use-exclusive-dropdown'
+import { useCanvasMetrics } from '@/core/ui/use-canvas-metrics'
+import { weatherVisualKey } from '@/modules/weather/model/labels'
+import { domainIndexToArray } from '@/modules/entities/model/derived'
 
 /** 主布局壳层：聚合导航、HA 状态、设置锁、全屋关闭等子 composable。 */
 export function useMainLayoutChrome() {

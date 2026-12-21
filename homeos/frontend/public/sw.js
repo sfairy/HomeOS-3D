@@ -1,4 +1,4 @@
-/* knip: used by PWA runtime; frontend/src/shared/utils/core/pwa-update.ts navigator.serviceWorker.register('/sw.js'), backend spa-fallback middleware serves /sw.js, shared embed fallback whitelist includes /sw.js — 静态 PWA SW 文件非 ESM import 所以 knip 漏识别 */
+/* knip: used by PWA runtime; homeos/frontend/src/core/base/pwa-update.ts navigator.serviceWorker.register('/sw.js'), backend spa-fallback middleware serves /sw.js, shared embed fallback whitelist includes /sw.js — 静态 PWA SW 文件非 ESM import 所以 knip 漏识别 */
 /* HomeOS Service Worker：离线壳缓存 + 非哈希静态资源 */
 // 版本号变更即代表「旧缓存整体作废」：activate 会删掉非当前名的所有缓存。
 const BUILD_REVISION = '__HOMEOS_RESOURCE_REVISION__'
@@ -7,7 +7,7 @@ const CACHE_STATIC = `homeos-static-${BUILD_REVISION}`
 /** 3D 模型（GLB）单独一层：单件大、总量按字节设上限，超了从头淘汰。 */
 const MODEL_CACHE_EPOCH = 'v1'
 const CACHE_MODELS = `homeos-models-${MODEL_CACHE_EPOCH}`
-const MODEL_PREFIXES = ['/static/3d-studio/models/', '/static/homeos/models/']
+const MODEL_PREFIXES = ['/static/models/library/', '/static/homeos/models/']
 const MODEL_CACHE_MAX_BYTES = 300 * 1024 * 1024
 /** 拿不到 content-length 时的保守估值，只用于 LRU 计量，不影响返回内容。 */
 const MODEL_FALLBACK_BYTES = 2 * 1024 * 1024

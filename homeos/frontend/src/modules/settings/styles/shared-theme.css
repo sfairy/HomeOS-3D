@@ -1,0 +1,20 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@import "@/modules/settings/styles/shared-hero-card-shell.css";
+@import "@/modules/settings/styles/shared-bindings-theme.css";
+@import "@/modules/settings/styles/shared-cards.css";
+@import "@/modules/settings/styles/setup-banners.css";
+@import "@/modules/settings/styles/shared-settings-tokens.css";
+@import "@/modules/settings/styles/shared-settings-layout.css";
+@import "@/modules/settings/styles/shared-settings-hub.css";
+@import "@/modules/settings/styles/shared-settings-card-layers.css";
+@import "@/modules/settings/styles/shared-settings-forms.css";
+@import "@/modules/settings/styles/shared-settings-orch-tabs.css";
+@import "@/modules/settings/styles/shared-settings-utilities.css";
+@import "@/modules/settings/styles/shared-settings-shell-theme.css";
+@import "@/modules/settings/styles/shared-settings-controls.css";
+@import "@/modules/settings/styles/shared-overrides-entity-controls.css";
+@import "@/modules/settings/styles/shared-settings-contracts.css";
+@layer features {
+  /* 设置页样式聚合入口（已按域拆分；本文件只保留 @import 顺序与公开入口）。
+   注意：CSS 规定 @import 必须位于所有规则之前。 */
+}
