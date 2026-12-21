@@ -95,18 +95,18 @@ RUN case "$PROJECT" in \
     && python /tmp/compile_python.py /app \
     && rm -f /tmp/compile_python.py \
     # 关键 .so 存在性断言
-    && test -f "/app/${BACKEND_PKG}/main.*.so" \
-    && test -f "/app/${BACKEND_PKG}/run.*.so" \
-    && test -f "/app/${BACKEND_PKG}/__init__.*.so" \
-    && test -f "/app/${BACKEND_PKG}/_version.*.so" \
-    && test -f /app/ops/container_entrypoint.*.so \
-    && test -f /app/ops/build/license_keys.*.so \
-    && test -f /app/ops/build/docker/start_${start}.*.so \
+    && ls "/app/${BACKEND_PKG}"/main.*.so >/dev/null \
+    && ls "/app/${BACKEND_PKG}"/run.*.so >/dev/null \
+    && ls "/app/${BACKEND_PKG}"/__init__.*.so >/dev/null \
+    && ls "/app/${BACKEND_PKG}"/_version.*.so >/dev/null \
+    && ls /app/ops/container_entrypoint.*.so >/dev/null \
+    && ls /app/ops/build/license_keys.*.so >/dev/null \
+    && ls "/app/ops/build/docker/start_${start}".*.so >/dev/null \
     # 关键 .py 已删除断言（加密完整性）
     && test ! -f "/app/${BACKEND_PKG}/main.py" \
     && test ! -f "/app/${BACKEND_PKG}/run.py" \
     && test ! -f /app/ops/container_entrypoint.py \
-    && test -f /app/shared_py/__init__.*.so \
+    && ls /app/shared_py/__init__.*.so >/dev/null \
     # 产物里只允许 .so；多一个 .py/.pyc/.pyi/.md 都算加密没做完整
     && stray="$(find "/app/${BACKEND_PKG}" /app/ops /app/shared_py -type f ! -name '*.so' -print)" \
     && if [ -n "$stray" ]; then echo "产物里混入了非 .so 文件：$stray" >&2; exit 1; fi
