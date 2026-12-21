@@ -8,7 +8,6 @@ import {
   finite,
   normalizeBaseLighting,
   normalizeBaseLightingByTheme,
-  normalizeLabelText,
 } from '../loaders/normalization'
 import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import {
@@ -23,13 +22,12 @@ import { type StudioAppContext } from '../app-context'
 import { precompileShaderPrograms } from '../scene/shader-precompile'
 import { lightSignatureOf } from '../editor-ui/lighting'
 import { applyTextureQuality } from '../render-kit/texture-quality'
-import { drawTrackedText } from '../plan/canvas-primitives'
+import { paintPlanLabel, planLabelTextureSize } from '../plan/plan-label-painter'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { isPlacedItemHidden } from '../items/placement/placed-item-state'
 import { lightPresetCatalog } from './app-light-data'
 import { addStripFixture } from './strip-light'
 import { lightEffectColorHex } from '@/studio/bridge/light-motion'
-import { dashboardCanvasFont } from '@/studio/shared/dashboard-fonts'
 
 export function refreshBaseLighting(runtime: StudioAppRuntime) {
   const backgroundSettingsSnapshot = runtime.backgroundSettings(),
@@ -1079,84 +1077,31 @@ export function planLabelAccentColor(_runtime: StudioAppRuntime, candidateColor:
 }
 
 export function createPlanLabel(runtime: StudioAppRuntime, labelSpec: any) {
-  const labelCanvas = document.createElement('canvas')
-  labelCanvas.width = 2048
-  labelCanvas.height = 640
-  const labelCanvasPainter = labelCanvas.getContext('2d'),
-    labelColors = planLabelThemeColors(labelSpec.labelColor, runtime.backgroundSettings()),
-    labelPaintColor = labelColors.text
+  const labelWidth = finite(labelSpec.width, 4.5),
+    labelDepth = finite(labelSpec.depth, 1.35),
+    labelTextureSize = planLabelTextureSize(labelWidth, labelDepth),
+    labelCanvas = document.createElement('canvas'),
+    labelCanvasPainter = labelCanvas.getContext('2d'),
+    labelColors = planLabelThemeColors(labelSpec.labelColor, runtime.backgroundSettings())
+  labelCanvas.width = labelTextureSize.width
+  labelCanvas.height = labelTextureSize.height
   labelCanvasPainter!.clearRect(0, 0, labelCanvas.width, labelCanvas.height)
-  labelCanvasPainter!.fillStyle = labelPaintColor
+  labelCanvasPainter!.save()
+  labelCanvasPainter!.translate(labelCanvas.width / 2, labelCanvas.height / 2)
   labelCanvasPainter!.textAlign = 'left'
   labelCanvasPainter!.textBaseline = 'middle'
-  const labelTitleText = normalizeLabelText(labelSpec.title, '家庭总览', 24),
-    labelSubtitleText = normalizeLabelText(labelSpec.subtitle, 'HOME PLAN', 36),
-    labelTitleX = 115,
-    labelTitleFontSize = 184
-  labelCanvasPainter!.font = dashboardCanvasFont('700 ' + labelTitleFontSize + 'px', 'sans-serif')
-  drawTrackedText(
-    labelCanvasPainter,
-    labelTitleText,
-    labelTitleX,
-    130,
-    labelTitleFontSize * clamp(finite(labelSpec.titleSpacing, 1.05), 0, 1.8),
-    1340,
-  )
-  const labelGlyphX = 1580,
-    labelGlyphY = 130,
-    labelGlyphSize = 170
-  labelCanvasPainter!.fillStyle = labelPaintColor
-  labelCanvasPainter!.beginPath()
-  labelCanvasPainter!.moveTo(labelGlyphX, labelGlyphY - labelGlyphSize * 0.58)
-  labelCanvasPainter!.lineTo(labelGlyphX + labelGlyphSize * 0.56, labelGlyphY - labelGlyphSize * 0.02)
-  labelCanvasPainter!.lineTo(labelGlyphX + labelGlyphSize * 0.38, labelGlyphY - labelGlyphSize * 0.02)
-  labelCanvasPainter!.lineTo(labelGlyphX + labelGlyphSize * 0.38, labelGlyphY + labelGlyphSize * 0.5)
-  labelCanvasPainter!.lineTo(labelGlyphX - labelGlyphSize * 0.38, labelGlyphY + labelGlyphSize * 0.5)
-  labelCanvasPainter!.lineTo(labelGlyphX - labelGlyphSize * 0.38, labelGlyphY - labelGlyphSize * 0.02)
-  labelCanvasPainter!.lineTo(labelGlyphX - labelGlyphSize * 0.56, labelGlyphY - labelGlyphSize * 0.02)
-  labelCanvasPainter!.closePath()
-  labelCanvasPainter!.fill()
-  labelCanvasPainter!.save()
-  labelCanvasPainter!.globalCompositeOperation = 'destination-out'
-  labelCanvasPainter!.fillRect(
-    labelGlyphX - labelGlyphSize * 0.09,
-    labelGlyphY + labelGlyphSize * 0.2,
-    labelGlyphSize * 0.18,
-    labelGlyphSize * 0.3,
+  labelCanvasPainter!.lineJoin = 'miter'
+  // 贴图按物件真实宽高比出图，并按「与平面画布同一比例尺（像素 / 米）」绘制：
+  // 字体只随高度变化、水平按宽度成比例摆放，避免固定 2048x640 被拉伸到 2.24x0.91 后文字变形。
+  paintPlanLabel(labelCanvasPainter!, labelCanvas.width, labelCanvas.height, labelSpec, labelColors, (textColor) =>
+    runtime.planLabelAccentColor(textColor),
   )
   labelCanvasPainter!.restore()
-  labelCanvasPainter!.fillStyle = labelPaintColor
-  labelCanvasPainter!.textAlign = 'left'
-  const labelSubtitleFontSize = 310
-  labelCanvasPainter!.font = dashboardCanvasFont(
-    '400 ' + labelSubtitleFontSize + 'px',
-    '"Arial Narrow", Arial, sans-serif',
-  )
-  drawTrackedText(
-    labelCanvasPainter,
-    labelSubtitleText,
-    72,
-    410,
-    labelSubtitleFontSize * clamp(finite(labelSpec.subtitleSpacing, 0.08), 0, 0.6),
-    1880,
-  )
-  const labelLineStartX = 74,
-    labelLineEndX = labelLineStartX + 1880 * clamp(finite(labelSpec.lineLength, 0.86), 0.3, 1)
-  labelCanvasPainter!.strokeStyle = labelColors.line || runtime.planLabelAccentColor(labelPaintColor)
-  labelCanvasPainter!.lineWidth = 16
-  labelCanvasPainter!.beginPath()
-  labelCanvasPainter!.moveTo(labelLineStartX, 590)
-  labelCanvasPainter!.lineTo(labelLineEndX, 590)
-  labelCanvasPainter!.moveTo(labelLineStartX, 566)
-  labelCanvasPainter!.lineTo(labelLineStartX, 614)
-  labelCanvasPainter!.moveTo(labelLineEndX, 566)
-  labelCanvasPainter!.lineTo(labelLineEndX, 614)
-  labelCanvasPainter!.stroke()
   const labelTexture = new THREE.CanvasTexture(labelCanvas)
   applyTextureQuality(labelTexture, runtime.appCtx.threeRenderer, THREE.SRGBColorSpace)
   labelTexture.needsUpdate = true
   const labelPlaneMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(labelSpec.width, labelSpec.depth),
+    new THREE.PlaneGeometry(labelWidth, labelDepth),
     new THREE.MeshBasicMaterial({
       map: labelTexture,
       transparent: true,

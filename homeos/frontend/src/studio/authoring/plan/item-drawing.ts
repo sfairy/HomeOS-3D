@@ -1,12 +1,12 @@
 /** 平面图「按物品绘制」（`drawDoor` 门符号 / `drawCourtyardArea` 庭院区与部件）：把 item 的平面表示画到 `planCanvasRenderer` 上，含门口预览、庭院面材质与部件配色。从 studio-app.ts 单体切出（P4，第二刀）：与门配色同族的私有助手随切片搬入使本域自持，其余句柄经`StudioPlanItemDrawingDeps` 显式传入。 */
 
 import type { PlanEditPreviewFlags } from '../app-types'
-import { clamp, distance, planLabelProjectionMetrics, slidingDoorPanelCenters } from './geometry'
+import { distance, slidingDoorPanelCenters } from './geometry'
 import { courtyardPlanColor, isCourtyardPlanItem } from './courtyard-palette'
 import { createCurtainTrack, curtainPanelRanges } from '@/studio/shared/scene/curtain-track'
 import { doorMaterialPartRolesForType, doorPlanMaterialRoleFor } from '../materials/model-material-roles'
-import { drawTrackedText } from './canvas-primitives'
-import { finite, isCourtyardDrawing, kelvinToRgbHex } from '../loaders/normalization'
+import { paintPlanLabel } from './plan-label-painter'
+import { isCourtyardDrawing, kelvinToRgbHex } from '../loaders/normalization'
 import { isTurntableRoundTable } from '../editor-ui/naming'
 import {
   itemPlanFootprint,
@@ -539,62 +539,10 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
       }
     } else {
       if (planItem.type === 'planlabel') {
-        const labelMetrics = planLabelProjectionMetrics(itemPixelWidth, itemPixelDepth, planItem.lineLength)
         const labelColors = planLabelThemeColors(planItem.labelColor, deps.backgroundSettings())
-        planCanvasRenderer.fillStyle = labelColors.text
-        const titleFontSize = labelMetrics.titleFontSize
-        planCanvasRenderer.font = dashboardCanvasFont('700 ' + titleFontSize + 'px', 'sans-serif')
-        drawTrackedText(
-          planCanvasRenderer,
-          planItem.title || '家庭总览',
-          labelMetrics.titleStartX,
-          labelMetrics.titleY,
-          titleFontSize * clamp(finite(planItem.titleSpacing, 1.05), 0, 1.8),
-          labelMetrics.titleMaxWidth,
+        paintPlanLabel(planCanvasRenderer, itemPixelWidth, itemPixelDepth, planItem, labelColors, (textColor) =>
+          planLabelAccentColor(textColor),
         )
-        const iconX = labelMetrics.iconX,
-          iconY = labelMetrics.iconY,
-          iconSize = labelMetrics.iconSize
-        planCanvasRenderer.fillStyle = labelColors.text
-        planCanvasRenderer.beginPath()
-        planCanvasRenderer.moveTo(iconX, iconY - iconSize * 0.58)
-        planCanvasRenderer.lineTo(iconX + iconSize * 0.56, iconY - iconSize * 0.02)
-        planCanvasRenderer.lineTo(iconX + iconSize * 0.38, iconY - iconSize * 0.02)
-        planCanvasRenderer.lineTo(iconX + iconSize * 0.38, iconY + iconSize * 0.5)
-        planCanvasRenderer.lineTo(iconX - iconSize * 0.38, iconY + iconSize * 0.5)
-        planCanvasRenderer.lineTo(iconX - iconSize * 0.38, iconY - iconSize * 0.02)
-        planCanvasRenderer.lineTo(iconX - iconSize * 0.56, iconY - iconSize * 0.02)
-        planCanvasRenderer.lineTo(iconX, iconY - iconSize * 0.52)
-        planCanvasRenderer.closePath()
-        planCanvasRenderer.fill()
-        planCanvasRenderer.fillStyle = labelColors.text
-        planCanvasRenderer.textAlign = 'left'
-        const subtitleFontSize = labelMetrics.subtitleFontSize
-        planCanvasRenderer.font = dashboardCanvasFont(
-          '400 ' + subtitleFontSize + 'px',
-          '"Arial Narrow", Arial, sans-serif',
-        )
-        drawTrackedText(
-          planCanvasRenderer,
-          planItem.subtitle || 'HOME PLAN',
-          labelMetrics.subtitleStartX,
-          labelMetrics.subtitleY,
-          subtitleFontSize * clamp(finite(planItem.subtitleSpacing, 0.08), 0, 0.6),
-          labelMetrics.subtitleMaxWidth,
-        )
-        planCanvasRenderer.strokeStyle = labelColors.line || planLabelAccentColor(labelColors.text)
-        planCanvasRenderer.lineWidth = labelMetrics.baselineLineWidth
-        const baselineY = labelMetrics.baselineY,
-          baselineStartX = labelMetrics.baselineStartX,
-          baselineEndX = baselineStartX + labelMetrics.baselineLength
-        planCanvasRenderer.beginPath()
-        planCanvasRenderer.moveTo(baselineStartX, baselineY)
-        planCanvasRenderer.lineTo(baselineEndX, baselineY)
-        planCanvasRenderer.moveTo(baselineStartX, baselineY - labelMetrics.baselineCapHalfHeight)
-        planCanvasRenderer.lineTo(baselineStartX, baselineY + labelMetrics.baselineCapHalfHeight)
-        planCanvasRenderer.moveTo(baselineEndX, baselineY - labelMetrics.baselineCapHalfHeight)
-        planCanvasRenderer.lineTo(baselineEndX, baselineY + labelMetrics.baselineCapHalfHeight)
-        planCanvasRenderer.stroke()
       } else {
         if (['smallcar', 'suv', 'scooter'].includes(planItem.type)) {
           const itemCornerRadius = Math.min(itemPixelWidth * 0.22, itemPixelDepth * 0.08)
