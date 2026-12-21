@@ -3,6 +3,7 @@ import { type StudioAppContext } from '../app-context'
 import { type defaultViewSettings } from '../scene/payload/view-settings'
 import { type doorTypeCatalog } from '../scene/payload/scene-payload'
 import { patchStudioFacadeState } from '@/studio/engine/facades'
+import { nextAnimationFrame } from '@/studio/shared/viewport-transition'
 
 export type BackgroundViewSettings = typeof defaultViewSettings & Record<string, any>
 
@@ -582,7 +583,7 @@ export async function waitForStageReady(runtime: StudioAppRuntime) {
     (!runtime.appCtx.isCacheReady || runtime.appCtx.isFrameDirty || runtime.previewLightCacheCanvasElement.hidden) &&
     performance.now() < stageReadyDeadline;
   )
-    await new Promise(requestAnimationFrame)
+    await nextAnimationFrame()
 }
 
 export function jumpWorkflowStep(runtime: StudioAppRuntime, step: string) {

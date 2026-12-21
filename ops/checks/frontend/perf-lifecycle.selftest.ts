@@ -528,6 +528,79 @@ function createFakeTimers() {
   }
 }
 
+// ── 7. 3D 慢加载提示：45s 只在可见时累计，隐藏暂停、取消解绑 ──
+{
+  const { scheduleSlowLoadHint } = await import(
+    '../../../homeos/frontend/src/studio/runtime/core/stage-frame-lazy-mount'
+  )
+  let clockMs = 0
+  let nextTimeoutId = 1
+  const timeouts = new Map<number, { at: number; fn: () => void }>()
+  const realSetTimeout = globalThis.setTimeout
+  const realClearTimeout = globalThis.clearTimeout
+  globals.setTimeout = ((fn: () => void, delay = 0) => {
+    const id = nextTimeoutId++
+    timeouts.set(id, { at: clockMs + delay, fn })
+    return id
+  }) as typeof setTimeout
+  globals.clearTimeout = ((id: number) => {
+    timeouts.delete(id)
+  }) as typeof clearTimeout
+  const advance = (ms: number) => {
+    const end = clockMs + ms
+    for (;;) {
+      let next: [number, { at: number; fn: () => void }] | null = null
+      for (const entry of timeouts) if (entry[1].at <= end && (!next || entry[1].at < next[1].at)) next = entry
+      if (!next) break
+      const [id, timer] = next
+      timeouts.delete(id)
+      clockMs = timer.at
+      timer.fn()
+    }
+    clockMs = end
+  }
+  const doc = createFakeDocument() as ReturnType<typeof createFakeDocument> & {
+    defaultView?: { performance: { now: () => number }; addEventListener: unknown; removeEventListener: unknown }
+  }
+  doc.defaultView = {
+    performance: { now: () => clockMs },
+    addEventListener: doc.addEventListener,
+    removeEventListener: doc.removeEventListener,
+  }
+  const loadingElement = { ownerDocument: doc, textContent: '' }
+  try {
+    let slowCount = 0
+    scheduleSlowLoadHint(
+      loadingElement as unknown as HTMLElement,
+      () => false,
+      () => (slowCount += 1),
+    )
+    advance(30_000)
+    doc.setVisibility(true)
+    advance(120_000)
+    check('隐藏期间不计入慢加载阈值且不弹提示', slowCount === 0)
+    doc.setVisibility(false)
+    advance(14_999)
+    check('恢复可见后未满剩余 15s 不弹提示', slowCount === 0)
+    advance(1)
+    check('可见累计满 45s 才触发慢加载提示', slowCount === 1)
+
+    let canceledCount = 0
+    const cancel = scheduleSlowLoadHint(
+      loadingElement as unknown as HTMLElement,
+      () => false,
+      () => (canceledCount += 1),
+    )
+    advance(30_000)
+    cancel()
+    advance(60_000)
+    check('取消后不再触发慢加载提示', canceledCount === 0)
+  } finally {
+    globals.setTimeout = realSetTimeout
+    globals.clearTimeout = realClearTimeout
+  }
+}
+
 if (failures.length) {
   console.error(`perf-lifecycle 自检失败 ${failures.length} 项：`)
   for (const failure of failures) console.error(`  - ${failure}`)

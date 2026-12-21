@@ -36,6 +36,7 @@ import { createFloorTransition } from './scene/floor/transition'
 import { createMotionPresentation } from './scene/motion-presentation'
 import { whenVisibleShaderWarmupSettled } from './scene/shader-precompile'
 import { transformSceneCamera } from '@/studio/bridge/scene/camera-frame'
+import { nextAnimationFrame } from '@/studio/shared/viewport-transition'
 import { normalizeGroundReflection as normalizeGroundReflectionImpl } from '@/studio/bridge/scene/reflection-settings'
 import { sceneSyncFailureMessage, sceneUpdatePlan as sceneUpdatePlanImpl } from '@/studio/bridge/scene/update-plan'
 import { createDemandFrameLoop } from '@/studio/bridge/scene/frame-loop'
@@ -3349,7 +3350,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
               }
             } else appCtx.isModelLoadPending && finishModelLoad()
             if (
-              (await new Promise(requestAnimationFrame),
+              (await nextAnimationFrame(),
               !isCurrentAppInstance() ||
                 (sceneStillLoading &&
                   (this.restoreCamera(ctx.savedCameraState?.value || null, ctx.savedCameraState?.projection || null),
@@ -3366,10 +3367,10 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
               isCurrentAppInstance() && appCtx.isModelLoadPending && requestSceneRender())
           }
           for (
-            renderStudioFrame(), await new Promise(requestAnimationFrame);
+            renderStudioFrame(), await nextAnimationFrame();
             !isEmbeddedStage && appCtx.contactShadowController?.isPending() && canBuildScene();
           )
-            await new Promise(requestAnimationFrame)
+            await nextAnimationFrame()
           isCurrentAppInstance() &&
             (stageLoadTiming('settled-frame'),
             prepareReflectionTargets(),
@@ -3381,7 +3382,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
               stageLoadTiming('final-render-start'),
               appCtx.threeRenderer.render(appCtx.threeScene, appCtx.threeCamera),
               stageLoadTiming('final-render-end'),
-              await new Promise(requestAnimationFrame),
+              await nextAnimationFrame(),
               isCurrentAppInstance() &&
                 (stageLoadTiming('presented'),
                 geometryCacheHandle?.presented?.(),

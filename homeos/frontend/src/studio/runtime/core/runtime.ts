@@ -426,7 +426,7 @@ export function mountInteraction3d(
       stageFrameRetryTimeoutId = null
       if (isDisposed || hasLoadFailed || isStageReady || !stageFrameUrl) return
       // 重试是一次全新的装载：加载超时从这一发重新起算
-      clearTimeout(loadingTimeoutId)
+      stopLoadTimeout()
       isPreviewSuspended || scheduleLoadTimeout()
       // 追加重试序号：既是这一发的区分键，也方便在 Network 面板里认出这几发重试。
       const retryUrl = new URL(stageFrameUrl, location.href)
@@ -495,12 +495,17 @@ export function mountInteraction3d(
   loadingElement.className = 'i3d-loading'
   loadingElement.setAttribute('role', 'status')
   hostElement.replaceChildren(stageFrameElement, loadingElement)
+  function stopLoadTimeout() {
+    if (typeof loadingTimeoutId === 'function') loadingTimeoutId()
+    loadingTimeoutId = null
+  }
   function resetLoadingElement(text: string) {
-    loadingElement.classList.remove('is-load-error')
+    loadingElement.classList.remove('is-load-error', 'is-load-slow')
     loadingElement.setAttribute('role', 'status')
     loadingElement.textContent = text
   }
   function renderLoadFailure(failureText: string) {
+    loadingElement.classList.remove('is-load-slow')
     const messageElement = document.createElement('span')
     messageElement.textContent = failureText
     const retryButton = document.createElement('button')
@@ -640,7 +645,7 @@ export function mountInteraction3d(
       isDisposed ||
       ((isPreviewSuspended = isOtherPreviewOpen),
       hostElement.setAttribute('data-preview-suspended', String(isOtherPreviewOpen)),
-      clearTimeout(loadingTimeoutId),
+      stopLoadTimeout(),
       isOtherPreviewOpen ||
         (!isScenePresented && componentProperties.sceneId && !hasLoadFailed && scheduleLoadTimeout(),
         isStageReady && publishStates(),
@@ -1858,7 +1863,7 @@ export function mountInteraction3d(
     activeRequestsSet.forEach((abortableController) => abortableController.abort('scene-failed'))
     rejectPendingEdits('户型加载失败，请重新载入后调整视角。')
     dismissFocus(true)
-    clearTimeout(loadingTimeoutId)
+    stopLoadTimeout()
     hostElement.classList.remove('is-loading')
     hostElement.classList.add('is-load-error')
     loadingElement.hidden = false
@@ -1896,7 +1901,7 @@ export function mountInteraction3d(
       (hasPresentedStage = false),
       (isReloadPending = false),
       refreshActivityState(true),
-      clearTimeout(loadingTimeoutId),
+      stopLoadTimeout(),
       hostElement.classList.remove('is-ready', 'is-load-error'),
       hostElement.classList.toggle('is-loading', !!componentProperties.sceneId),
       hostElement.setAttribute('aria-busy', String(!!componentProperties.sceneId)),
@@ -1943,13 +1948,39 @@ export function mountInteraction3d(
     stageFrameUrl = nextStageFrameUrl
     stageFrameMountGate?.begin(assignFrameSrc)
   }
+  function renderSlowLoadHint() {
+    loadingElement.hidden = false
+    loadingElement.classList.remove('is-load-error')
+    loadingElement.classList.add('is-load-slow')
+    loadingElement.setAttribute('role', 'status')
+    const messageElement = document.createElement('span')
+    messageElement.textContent = '3D 户型加载较慢，请稍候；若一直没有画面，请重新载入户型。'
+    const retryButton = document.createElement('button')
+    retryButton.type = 'button'
+    retryButton.className = 'i3d-load-retry'
+    retryButton.textContent = '重新载入户型'
+    retryButton.addEventListener('click', () => {
+      isDisposed || reloadStageFrame('load-slow-retry')
+    })
+    loadingElement.replaceChildren(messageElement, retryButton)
+  }
   function scheduleLoadTimeout() {
+    stopLoadTimeout()
     loadingTimeoutId = scheduleSlowLoadHint(
       loadingElement,
       () => isDisposed || hasLoadFailed || isScenePresented,
       () => {
+        if (isDisposed || hasLoadFailed || isScenePresented) return
         // 舞台没出图：报 3D-T02（有响应但画面未准备好）或 3D-T01（完全无响应）
-        currentLoadCode = hasPresentedStage ? '3D-T02' : '3D-T01'
+        currentLoadCode = isStageReady ? '3D-T02' : '3D-T01'
+        renderSlowLoadHint()
+        window.HomeOSLog?.warn?.(new Error('3D 户型加载超过 45 秒仍未出图'), {
+          phase: 'interaction3d-slow-load',
+          code: currentLoadCode,
+          loadSequence: reloadGeneration,
+          sceneId: componentProperties.sceneId || '',
+          stageReady: isStageReady,
+        })
       },
     )
   }
@@ -2208,31 +2239,50 @@ export function mountInteraction3d(
       isPreviewSuspended && refreshActivityState(true),
       void coverMemoryClient.load(true),
       onReady(stageMessage.metadata))
-    stageMessage.type === 'presented' &&
-      stageMessage.configId === configIdCounter &&
-      isReloadPending &&
-      ((isReloadPending = false),
-      isScenePresented ||
-        ((isScenePresented = true),
-        (defaultCamera = stageMessage.camera || defaultCamera),
-        (activeCamera =
-          componentProperties.floorCameras?.[componentProperties.floorSelection] ||
-          componentProperties.camera ||
-          defaultCamera),
-        clearTimeout(loadingTimeoutId),
-        resetLoadingElement(''),
-        hostElement.classList.remove('is-loading', 'is-load-error'),
-        hostElement.classList.add('is-ready', 'is-handoff-reveal'),
-        clearTimeout(handoffRevealTimeoutId),
-        (handoffRevealTimeoutId = setTimeout(() => {
-          handoffRevealTimeoutId = null
-          hostElement.classList.remove('is-handoff-reveal')
-        }, 260)),
-        hostElement.setAttribute('aria-busy', 'false'),
-        publishWeatherAtmosphere(true),
-        onPresented()),
-      (hasPresentedStage = true),
-      refreshActivityState())
+    if (stageMessage.type === 'presented') {
+      if (stageMessage.configId === configIdCounter && (isReloadPending || !isScenePresented)) {
+        isReloadPending = false
+        if (!isScenePresented) {
+          isScenePresented = true
+          defaultCamera = stageMessage.camera || defaultCamera
+          activeCamera =
+            componentProperties.floorCameras?.[componentProperties.floorSelection] ||
+            componentProperties.camera ||
+            defaultCamera
+          stopLoadTimeout()
+          resetLoadingElement('')
+          hostElement.classList.remove('is-loading', 'is-load-error')
+          hostElement.classList.add('is-ready', 'is-handoff-reveal')
+          clearTimeout(handoffRevealTimeoutId)
+          handoffRevealTimeoutId = setTimeout(() => {
+            handoffRevealTimeoutId = null
+            hostElement.classList.remove('is-handoff-reveal')
+          }, 260)
+          hostElement.setAttribute('aria-busy', 'false')
+          publishWeatherAtmosphere(true)
+          onPresented()
+        }
+        hasPresentedStage = true
+        refreshActivityState()
+      } else if (
+        stageMessage.configId !== configIdCounter &&
+        isStageReady &&
+        !isDisposed &&
+        !isPreviewSuspended &&
+        (isReloadPending || !isScenePresented)
+      ) {
+        // 迟到的 presented 带着旧 configId：宿主已经发过更新的配置，直接丢弃会让 isReloadPending 永远保持 true、遮罩永远不撤。清掉缓存强制重发当前配置，让舞台按最新 configId 重新回执。
+        window.HomeOSLog?.warn?.(new Error('3D 舞台呈现回执的配置序号与当前配置不一致，正在重新下发配置'), {
+          phase: 'interaction3d-presented-resync',
+          expectedConfigId: configIdCounter,
+          receivedConfigId: stageMessage.configId,
+          loadSequence: reloadGeneration,
+        })
+        lastConfigJson = ''
+        lastSentConfigPayload = null
+        sendConfigUpdate()
+      }
+    }
     stageMessage.type === 'error' &&
       failSceneLoad(
         stageMessage.message,
@@ -2676,7 +2726,7 @@ export function mountInteraction3d(
         isNavigationEditing = false
         hostElement.classList.remove('is-navigation-editing')
         isDisposed = true
-        clearTimeout(loadingTimeoutId)
+        stopLoadTimeout()
         stageFrameRetryTimeoutId != null && clearTimeout(stageFrameRetryTimeoutId)
         cancelAnimationFrame(initialLayoutFrameId)
         hostResizeObserver.disconnect()

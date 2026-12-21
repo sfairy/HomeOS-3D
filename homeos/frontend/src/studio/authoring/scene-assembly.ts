@@ -96,7 +96,7 @@ import { resolveHeatingPolylines } from './scene/underfloor-heating'
 import type { HeatingPolyline } from './scene/underfloor-heating'
 import { precompileShaderPrograms, scheduleIdleShaderPrecompileFill } from './scene/shader-precompile'
 import { scheduleNearbyModelUpgradesAfterReady } from './persistence'
-import { beginViewportTransition, createPlanCrossfade } from '@/studio/shared/viewport-transition'
+import { beginViewportTransition, createPlanCrossfade, nextAnimationFrame } from '@/studio/shared/viewport-transition'
 
 // 背景底图族已切到 `scene/background.ts`；这里保留再导出以维持公共面不变。
 export { loadBackgroundImage, importBackgroundFile, backgroundSettings, refreshBackground } from './scene/background'
@@ -3802,7 +3802,8 @@ export async function waitForSceneRevision(runtime: StudioAppRuntime) {
           shouldWaitForScene = true
           break
         }
-        await new Promise(requestAnimationFrame)
+        // 用带超时兜底的等帧：页签不可见时 rAF 不触发，否则首屏构建循环会停在这里，presented 永远发不出去（宿主 45s 后误报慢加载）。
+        await nextAnimationFrame()
       }
       if (shouldWaitForScene) {
         runtime.appCtx.isSceneStillLoading = false

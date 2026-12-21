@@ -11,6 +11,7 @@ import { getStageStartup } from '../stage-startup'
 import { describeStageFailure } from '@/studio/shared/util/stage-failure-message'
 import { writeStudioPanelRatios } from '@/studio/shared/panel-ratios'
 import { STUDIO_COMPAT_NOTICE, studioCompatModeSource } from '../gpu-compat'
+import { nextAnimationFrame } from '@/studio/shared/viewport-transition'
 import {
   studioStartupActive,
   studioStartupFail,
@@ -154,7 +155,8 @@ export async function startupStudio(deps: StudioBootDeps) {
     if (deps.isEmbeddedStage) {
       const module = await startupState!.module
       ensureActive()
-      await new Promise(requestAnimationFrame)
+      // 后台标签页里 rAF 不触发；用带超时兜底的等帧，避免连 ready 都发不出去。
+      await nextAnimationFrame()
       ensureActive()
       module.mountStage(deps.runStudioRenderLoop())
       deps.stageLoadTiming('stage-mounted')

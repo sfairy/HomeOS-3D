@@ -166,11 +166,109 @@ export function applyStageGpuHint(loadingElement: HTMLElement, eventCode: string
   }
 }
 
-/** 45s 还没出图只显示提示，不能走 failSceneLoad：那会清掉 isReloadPending，之后迟到的 presented 被丢弃，画面永远卡在提示上。 */
-export function scheduleSlowLoadHint(loadingElement: HTMLElement, isSettled: () => boolean, onSlow?: () => void) {
-  return setTimeout(() => {
-    if (isSettled()) return
-    loadingElement.textContent = '3D 户型加载较慢，请稍候；若一直没有画面，请重新载入户型。'
-    onSlow?.()
-  }, 45000)
+const SLOW_LOAD_HINT_DELAY_MS = 45000,
+  SLOW_LOAD_HINT_TEXT = '3D 户型加载较慢，请稍候；若一直没有画面，请重新载入户型。'
+
+export type SlowLoadHintCancel = () => void
+
+/**
+ * 45s 还没出图只显示提示，不能走 failSceneLoad：那会清掉 isReloadPending，之后迟到的 presented 被丢弃，画面永远卡在提示上。
+ * 倒计时只在页面可见且未被冻结时累计：后台标签页 / 冻结页面里舞台的 rAF 会停、渲染不可能推进，
+ * 把这段等待算进 45s 会误报「加载较慢」。返回取消函数（替代原 clearTimeout(timeoutId)）。
+ */
+export function scheduleSlowLoadHint(
+  loadingElement: HTMLElement,
+  isSettled: () => boolean,
+  onSlow?: () => void,
+): SlowLoadHintCancel {
+  const doc = loadingElement.ownerDocument ?? document,
+    win = doc.defaultView ?? window,
+    readNow = () => win.performance?.now?.() ?? Date.now()
+  let remainingMs = SLOW_LOAD_HINT_DELAY_MS,
+    startedAtMs: number | null = null,
+    timerId: ReturnType<typeof setTimeout> | null = null,
+    isPageFrozen = false,
+    isDone = false
+
+  const isBlocked = () => isPageFrozen || doc.hidden === true || doc.visibilityState === 'hidden'
+
+  function clearTimer() {
+    if (timerId === null) return
+    clearTimeout(timerId)
+    timerId = null
+  }
+
+  function pauseCountdown() {
+    clearTimer()
+    if (startedAtMs === null) return
+    remainingMs = Math.max(0, remainingMs - (readNow() - startedAtMs))
+    startedAtMs = null
+  }
+
+  function stop() {
+    if (isDone) return
+    isDone = true
+    pauseCountdown()
+    doc.removeEventListener('visibilitychange', handleVisibilityChange)
+    doc.removeEventListener('freeze', handlePageFreeze)
+    doc.removeEventListener('resume', handlePageResume)
+    win.removeEventListener('pagehide', handlePageFreeze)
+    win.removeEventListener('pageshow', handlePageResume)
+  }
+
+  function fireHint() {
+    timerId = null
+    if (isDone) return
+    if (isSettled()) {
+      stop()
+      return
+    }
+    if (isBlocked()) {
+      startedAtMs = null
+      return
+    }
+    stop()
+    onSlow ? onSlow() : (loadingElement.textContent = SLOW_LOAD_HINT_TEXT)
+  }
+
+  function resumeCountdown() {
+    if (isDone || timerId !== null) return
+    if (isSettled()) {
+      stop()
+      return
+    }
+    if (isBlocked()) return
+    if (remainingMs <= 0) {
+      fireHint()
+      return
+    }
+    startedAtMs = readNow()
+    timerId = setTimeout(fireHint, remainingMs)
+  }
+
+  function handleVisibilityChange() {
+    if (isDone) return
+    if (isBlocked()) pauseCountdown()
+    else resumeCountdown()
+  }
+
+  function handlePageFreeze() {
+    if (isDone) return
+    isPageFrozen = true
+    pauseCountdown()
+  }
+
+  function handlePageResume() {
+    if (isDone) return
+    isPageFrozen = false
+    resumeCountdown()
+  }
+
+  doc.addEventListener('visibilitychange', handleVisibilityChange)
+  doc.addEventListener('freeze', handlePageFreeze)
+  doc.addEventListener('resume', handlePageResume)
+  win.addEventListener('pagehide', handlePageFreeze)
+  win.addEventListener('pageshow', handlePageResume)
+  resumeCountdown()
+  return stop
 }

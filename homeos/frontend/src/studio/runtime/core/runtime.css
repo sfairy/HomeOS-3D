@@ -118,6 +118,12 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   justify-items: center;
   color: var(--wk-ink, #f5f7f9);
 }
+/* 慢加载提示：文案 + 「重新载入户型」按钮分两行居中，和失败态共用按钮样式。 */
+.hb-interaction3d-runtime .i3d-loading.is-load-slow {
+  align-content: center;
+  gap: 10px;
+  justify-items: center;
+}
 .hb-interaction3d-runtime .i3d-loading .i3d-load-retry {
   min-height: var(--wk-control-h-xs, 28px);
   padding: 0 var(--wk-space-3, 12px);
