@@ -18,8 +18,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
+# APT 镜像源必须在第一条 apt-get 之前替换；子阶段（backend-build）继承改写后的 sources。
+ARG APT_MIRROR=""
+RUN if [ -n "$APT_MIRROR" ]; then \
+        sed -i "s|deb.debian.org|$APT_MIRROR|g" /etc/apt/sources.list.d/debian.sources; \
+    fi \
+    && apt-get -o Acquire::http::Timeout=20 -o Acquire::Retries=5 update \
+    && apt-get -o Acquire::http::Timeout=20 -o Acquire::Retries=5 install -y --no-install-recommends \
         ca-certificates \
         curl \
         tini \
@@ -41,12 +46,6 @@ RUN pip install --upgrade --no-cache-dir "pip==${PIP_VERSION}" ${PIP_INDEX_URL:+
     && rm -f /tmp/requirements.lock \
     && rm -rf /root/.cache/pip
 
-ARG APT_MIRROR=""
-RUN if [ -n "$APT_MIRROR" ]; then \
-        sed -i "s|deb.debian.org|$APT_MIRROR|g" /etc/apt/sources.list.d/debian.sources; \
-    fi
-
-
 # Cython 编译后端（主应用与商店共用）PROJECT 必传（homeos / homeos-store），决定复制哪个后端源码。编译产物是纯 .so，.py 源码会被删除（加密）。
 FROM base AS backend-build
 ARG PROJECT
@@ -55,12 +54,8 @@ ARG CYTHON_VERSION
 ARG SETUPTOOLS_VERSION
 ARG HOMEOS_VERSION=""
 ARG PIP_INDEX_URL=""
-ARG APT_MIRROR=""
 
-RUN if [ -n "$APT_MIRROR" ]; then \
-        sed -i "s|deb.debian.org|$APT_MIRROR|g" /etc/apt/sources.list.d/debian.sources; \
-    fi \
-    && apt-get -o Acquire::http::Timeout=20 -o Acquire::Retries=5 update \
+RUN apt-get -o Acquire::http::Timeout=20 -o Acquire::Retries=5 update \
     && apt-get -o Acquire::http::Timeout=20 -o Acquire::Retries=5 install -y --no-install-recommends gcc libc6-dev \
     && rm -rf /var/lib/apt/lists/* \
     && pip install --no-cache-dir ${PIP_INDEX_URL:+--index-url $PIP_INDEX_URL} "cython==${CYTHON_VERSION}" "setuptools==${SETUPTOOLS_VERSION}" \

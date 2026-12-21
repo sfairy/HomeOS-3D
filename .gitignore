@@ -35,6 +35,8 @@ homeos-store/backend/api/_version.py
 .env
 .env.*
 !.env.example
+# `python_lock.py generate` 的原子落盘中转文件（异常退出时残留）
+requirements.lock.tmp-*
 
 # 依赖与构建产物
 node_modules/

@@ -281,7 +281,7 @@ bfcache 交接在 `core/page-cache-lifecycle.ts`：`pagehide(persisted)` / `free
 - 每 id 两文件：`<中文名>-lite.glb`（首选）、`<中文名>.glb`（兜底）；磁盘中文名、代码英文 id，映射在 `loaders/external-models/model-asset-folders.ts` + `model-file-names.generated.ts`。
 - `MODEL-NAMES.md` 由 `bun run index:model-names` 生成。
 - 物品模型 16 族 / 64 类型分支（`authoring/items/builders/index.ts` 的 `ITEM_MODEL_FAMILIES` + `authoring/items/builders/*.ts`），族序即命中优先级。
-- vendor：three 0.187.0、hls.js 1.7.5、meshoptimizer 1.3.0、mdi 7.4.47、meteocons；mdi 构建期打成 `static/vendor/mdi/7.4.47/mdi-bundle.pack`，由 `/api/v1/icons` 按需提供。
+- vendor：three 0.188.0、hls.js 1.7.5、meshoptimizer 1.3.0、mdi 7.4.47、meteocons；mdi 构建期打成 `static/vendor/mdi/7.4.47/mdi-bundle.pack`，由 `/api/v1/icons` 按需提供。
 
 新增模型：`model-asset-folders.ts` 登记 id → 放两个 GLB → `StudioView.vue` 加 `data-library-name` 卡片 → `index:model-names`。
 

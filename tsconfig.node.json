@@ -16,11 +16,5 @@
     "forceConsistentCasingInFileNames": true,
     "types": ["node"]
   },
-  "include": [
-    "homeos/frontend/vite.config.ts",
-    "homeos/frontend/vite.runtime.config.ts",
-    "homeos/frontend/vite-studio.ts",
-    "homeos/frontend/vite-plugin-dev-server.ts",
-    "homeos-store/frontend/vite.config.ts"
-  ]
+  "include": ["homeos/frontend/vite*.ts", "homeos-store/frontend/vite*.ts"]
 }

@@ -91,6 +91,7 @@ HomeOS-3D/
 | `new Worker(new URL('...'))` / `new URL(..., import.meta.url)` | 运行期静默 404 |
 | `ops/checks/**`、`ops/scripts/**` 中的前端源码动态导入路径 | 静态检查才发现 `undefined is not a function` |
 | 后端模块 `router.py` 注册顺序（`bootstrap/routes.py`） | 路由冲突或鉴权中间件匹配顺序变化 |
+| `.dockerignore` 排除规则（如 `ops/deploy`） | 误伤 Dockerfile `COPY` 源文件（`ops/deploy/caddy/app.Caddyfile`），镜像构建失败 |
 
 ## 七、本地验证
 

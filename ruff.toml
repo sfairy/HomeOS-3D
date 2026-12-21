@@ -2,6 +2,26 @@
 target-version = "py315"
 line-length = 120
 
+# 与 .gitignore 对齐的本地/生成目录：显式排除，避免脱离 git 环境或新检出时误扫。
+extend-exclude = [
+  ".venv",
+  ".venv-store",
+  "node_modules",
+  "dist",
+  "/build",
+  "/release",
+  "/docs",
+  "源代码",
+  "编译后的源码",
+  "/.graphflow",
+  "/.graphflow-cache",
+  "/graphflow-out",
+  "/.tmp-*",
+  "/.deob",
+  "/backups",
+  "/ops/cleanup-reports",
+]
+
 [lint]
 select = [
   "E", "F", "I", "UP", "B", "SIM", "PIE", "RET", "RUF", "C4", "FURB", "ISC", "PL",

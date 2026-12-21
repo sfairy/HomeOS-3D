@@ -1,11 +1,38 @@
 # 版本控制与开发环境
 .git
 .github
+.githooks
+.git-blame-ignore-revs
+.gitattributes
+.gitignore
 .venv
 .venv-store
+.ruff_cache
+.pytest_cache
+.pnpm-store
+.scratch
+.idea
+.trae
 __pycache__
 **/__pycache__
 **/*.py[cod]
+**/*.pyi
+**/*.bak
+**/*.bak-*
+**/*.log
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/*.sqlite3
+**/.tmp-*
+.slider-check.html
+.graphflow
+.graphflow-cache
+graphflow-out
+.deob
+源代码
+编译后的源码
+ops/cleanup-reports
 # macOS 元数据文件：必须用 `**/` 递归排除。dockerignore 与 gitignore 的匹配规则
 # 不同 —— 不带 `/` 的 `.DS_Store` 只匹配上下文根目录那一个，嵌套目录里的仍会进
 # 构建上下文，最后混进 `find ... ! -name '*.so'` 产物校验并让构建报错退出。
@@ -23,9 +50,14 @@ homeos-store/backend/api/keys/local
 homeos/image
 homeos/backend/image
 
-# 授权公钥不进构建上下文：主应用启动时从授权服务器 `GET /v2/keys` 取回并落到数据卷，
+# 授权公钥与本地密钥/备份不进构建上下文：主应用启动时从授权服务器 `GET /v2/keys` 取回并落到数据卷，
 # 同机部署则由商店写出的共享卷注入，不在镜像里烘焙。
 /keys
+homeos/keys
+homeos/secrets
+homeos/backups
+backups
+build
 
 # 宿主机上的 UI 素材实例目录（compose 把 ./assets bind mount 到 /app/assets）。
 # 内容是现场替换过的图标 / 背景图 / 音效 / Logo，不该进构建上下文：
@@ -42,12 +74,14 @@ homeos/backend/image
 # 文档与类型桩（不进运行镜像）：`*.md` 只匹配根目录，源码包里的 README 会跟着 COPY
 # 进镜像，所以这里用 `**/` 递归覆盖。
 **/*.md
-**/*.pyi
 docs
-ops/deploy
 
 # 依赖目录（镜像内不构建前端，两个子项目的 node_modules 都不进上下文）。
 **/node_modules
+# 镜像只消费根 dist/ 与两个后端源码包；前端源码、模型/第三方素材库（~100 MB）不进上下文。
+homeos/frontend
+homeos-store/frontend
+packages/shared
 # 注意：工作区根 dist/ 必须进入构建上下文 —— 运行阶段要 COPY 其中的加密后端与前端产物。
 # 因此这里不能用 `**/dist` 通配（它会连根 dist 一起排除）。
 *.tsbuildinfo
@@ -62,11 +96,28 @@ release-manifest.json
 **/release-manifest.json
 
 # 仓库工程脚本与设计源件（镜像内只跑 package.json 的 build，不读这里）。
-#
+# 注意：不要整目录排除 ops/deploy —— Dockerfile 要 COPY ops/deploy/caddy/app.Caddyfile。
+ops/checks
+ops/ci
+ops/contracts
+ops/dev
+ops/release
+ops/scripts
+ops/shared
+ops/gates.mjs
+
 # 入户场景的 CSS / 字体也不该进上下文：真源在 packages/shared/assets/scene/static，两个前端
 # public/ 下的那两棵只是 `sync:scene` 的生成物，而镜像只 COPY 根 dist/（不构建前端）。
 **/public/static/auth/scene
 **/public/static/scene
 
-# 本地编排文件：镜像构建不需要，compose 从宿主机直接读。
+# 本地编排文件与根端配置：镜像构建不需要，compose 从宿主机直接读。
 docker-compose*.yml
+bun.lock
+bunfig.toml
+biome.json
+pyrightconfig.json
+ruff.toml
+tsconfig.node.json
+.secrets.baseline
+.dev-server.json

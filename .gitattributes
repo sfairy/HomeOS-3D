@@ -9,7 +9,7 @@
 * text=auto eol=lf
 
 # 二进制：行尾转换会直接损坏文件，必须显式排除。
-# 3D 模型（672 个 .glb）与图标/贴图是仓库里体积最大的资产，误当文本处理会让
+# 3D 模型（694 个 .glb）与图标/贴图是仓库里体积最大的资产，误当文本处理会让
 # `git diff` 试图逐字节比对二进制内容。
 *.glb   binary
 *.gltf  text eol=lf
@@ -42,7 +42,9 @@
 *.pkl   binary
 *.onnx  binary
 *.pt    binary
+*.wasm  binary
 
 # 锁文件与生成物：不参与 diff 展示，减少 review 噪音。
 # bun.lock 是文本但每次依赖变动都是整段重排，标成 linguist-generated 让 GitHub 折叠。
 bun.lock linguist-generated=true
+requirements.lock linguist-generated=true

@@ -55,6 +55,11 @@ services:
     mem_limit: ${HOMEOS_APP_MEM_LIMIT:-768m}
     cpus: ${HOMEOS_APP_CPUS:-2.0}
     pids_limit: ${HOMEOS_APP_PIDS_LIMIT:-512}
+    # 与 docker-compose.yml 对齐：抬高 nofile，SSE/WebSocket/媒体并发避免默认 1024 限制。
+    ulimits:
+      nofile:
+        soft: ${HOMEOS_APP_NOFILE:-65536}
+        hard: ${HOMEOS_APP_NOFILE:-65536}
     logging:
       driver: json-file
       options:

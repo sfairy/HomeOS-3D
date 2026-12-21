@@ -337,6 +337,8 @@ def generate(upgrade: bool = False, upgrade_packages: list[str] | None = None) -
 
         # 指纹写进头部（uv 自己的头会记录本次命令，保留在上半部分，便于回溯用的哪一版 uv）。
         text = lock_tmp.read_text(encoding="utf-8")
+        # uv 会把临时文件名（含 pid）写进头部命令注释；归一化为最终文件名，避免每次 generate 都产生无意义的注释 diff。
+        text = text.replace(f"--output-file={lock_tmp.name}", f"--output-file={LOCK_PATH.name}")
         lock_tmp.write_text(f"{_HEADER}{FINGERPRINT_PREFIX}{fingerprint()}\n\n{text}", encoding="utf-8")
         os.replace(lock_tmp, LOCK_PATH)
     finally:
