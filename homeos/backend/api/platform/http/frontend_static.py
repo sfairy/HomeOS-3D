@@ -87,6 +87,10 @@ AUTH_SCENE_STYLESHEET_PATHS = (
     "/static/auth/scene/panel.css",
 )
 
+#: 认证场景配套的站点配色令牌（``--hb-*``）：只在入户页与场景样式同批到达。非入户页运行时由
+#: ``page-assets.ts`` 卸载，服务端首屏同步剥离可避免白付一次 CSS 请求与解析。
+AUTH_APPEARANCE_STYLESHEET_PATH = "/static/appearance.css"
+
 #: 必须保留认证场景样式的页面。`/setup` 是初始化向导，可能在任何阶段被直接打开。
 _AUTH_PAGE_PATHS = frozenset(
     {
@@ -99,10 +103,12 @@ _AUTH_PAGE_PATHS = frozenset(
     }
 )
 
+_AUTH_ROUTE_STYLESHEET_PATHS = (*AUTH_SCENE_STYLESHEET_PATHS, AUTH_APPEARANCE_STYLESHEET_PATH)
+
 _AUTH_STYLESHEET_LINK_RE = re.compile(
     r"\s*<link\b(?=[^>]*\brel=\"stylesheet\")(?=[^>]*\bhref=\"(?:"
-    + "|".join(re.escape(path) for path in AUTH_SCENE_STYLESHEET_PATHS)
-    # ``(?:\?[^"]*)?``：构建期会给稳定 URL 补 ``?v=<revision>``（见``platform/http/frontend_resources.py``）。不放宽的话，升级后外壳里的四片会从「可剥离」变成「永远剥不掉」，已登录页会白白加载整片认证场景样式。
+    + "|".join(re.escape(path) for path in _AUTH_ROUTE_STYLESHEET_PATHS)
+    # ``(?:\?[^"]*)?``：构建期会给稳定 URL 补 ``?v=<revision>``（见``platform/http/frontend_resources.py``）。不放宽的话，升级后外壳里的五片会从「可剥离」变成「永远剥不掉」，已登录页会白白加载整片认证场景样式。
     + r")(?:\?[^\"]*)?\")[^>]*>"
 )
 
@@ -122,16 +128,16 @@ def is_auth_page_path(path: str) -> bool:
 
 
 def strip_auth_scene_assets(html: str) -> str:
-    """从 SPA 外壳里移除认证场景的资产（四片样式表 + 品牌字 preload）。
+    """从 SPA 外壳里移除认证场景的资产（认证五片样式表 + 品牌字 preload）。
 
     只做两件事：
-    · 摘掉 `<link rel="stylesheet" href="{四片}">`；
+    · 摘掉认证路由受管的 `<link rel="stylesheet">`：场景四片 + 配套的 `appearance.css`；
     · 摘掉 `<link rel="preload" as="font" href="/static/auth/scene/fonts/…">` —— 它唯一的
       消费者就是被摘掉的 `scene.css`（见 `AUTH_SCENE_FONT_PRELOAD_PREFIX` 处的说明），
       留下会触发浏览器的「preloaded but not used」告警。
 
-    保留 spa-shell / appearance / 其它样式。调用方负责判断当前页面是否真的不需要它们
-    （已登录的非入户页面、3D 舞台）。运行时若导航到登录页，`applyStylesheets` 会按
+    保留 spa-shell / 其它样式。调用方负责判断当前页面是否真的不需要它们
+    （非入户页面、3D 舞台）。运行时若导航到登录页，`applyStylesheets` 会按
     `AUTH_STYLESHEETS` 重新创建这些样式表节点（字体此时由 CSS 自身拉取，只是少了预载）。
     """
     return _AUTH_FONT_PRELOAD_LINK_RE.sub("", _AUTH_STYLESHEET_LINK_RE.sub("", html))
@@ -172,6 +178,7 @@ def is_spa_document_path(path: str) -> bool:
 __all__ = [
     "APPLE_TOUCH_ICON_PATHS",
     "ASSETS_MOUNT_PREFIX",
+    "AUTH_APPEARANCE_STYLESHEET_PATH",
     "AUTH_SCENE_FONT_PRELOAD_PREFIX",
     "AUTH_SCENE_STYLESHEET_PATHS",
     "BACKGROUNDS_MOUNT_PREFIX",

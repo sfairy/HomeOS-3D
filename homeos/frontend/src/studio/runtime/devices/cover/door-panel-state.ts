@@ -2,63 +2,6 @@
 
 /** 面板按钮的可用性。 */
 
-/** 面板状态输入的三个维度。 */
-type DoorPanelInput = {
-  /** 门磁/开门器给出的开合（`null` = 未匹配）。 */
-  doorOpen: boolean | null
-  /** 是否有确定开度（门磁只给开关，没有百分比）。 */
-  positionKnown: boolean
-  /** 开门器实体是否可用。 */
-  openerAvailable: boolean
-  /** 门机开关实体本身是否可用（另起一档：标题后追加「· 开关不可用」）。 */
-  switchAvailable?: boolean
-  /** 门磁读数（三态）：与 `doorOpen` 不一致时提示「请核对门或设备回报」。 */
-  contactOpen?: boolean | null
-  /** 点动型开关是否仍在等复位。 */
-  waitingForReset: boolean
-  /** 是否有在途指令（已下发、还没收到回报）。 */
-  awaitingReport: boolean
-  /** 配置的是点动型还是保持型。 */
-  momentary: boolean
-  /** 目标开度（0–100），只在有在途指令且保持型时有意义。 */
-  targetPosition?: number | null
-}
-
-/** 面板主标题文案。 */
-function doorPanelLabel(input: DoorPanelInput): string {
-  // 在途指令优先：用户刚点了按钮，最想知道「到底发出去没有」。
-  if (input.awaitingReport) return input.doorOpen === null ? '已发送 · 门状态未知' : '已发送 · 等待门磁回报'
-  // 门机不可用：这时谈开合没有意义，先把「点不动」的原因说清楚。
-  if (!input.openerAvailable)
-    return input.doorOpen === null
-      ? '门状态未知'
-      : input.doorOpen
-        ? '门已打开 · 开门器不可用'
-        : '门已关闭 · 开门器不可用'
-  // 未匹配：门磁没给可识别状态。
-  if (input.doorOpen === null) return '门状态未确认'
-  // 已匹配但开度未知：只有门磁、没有位置回报的常见情形。
-  if (input.doorOpen && !input.positionKnown) return '门已打开 · 开度未知'
-  return input.doorOpen ? '门已打开' : '门已关闭'
-}
-
-/** 开关实体掉线时追加的后缀（与「开门器不可用」是两档）。 */
-const DOOR_SWITCH_UNAVAILABLE_SUFFIX = ' · 开关不可用'
-
-/** 面板最终标题：`doorPanelLabel` + 可选的「开关不可用」后缀。分成两级是为了让「门没配好」与「HA 实体掉了」在文案上可区分 —— 前者要重新配置，后者等设备恢复即可，合成一句会让用户去改本来没问题的配置。 */
-export function doorPanelTitle(input: DoorPanelInput): string {
-  const label = doorPanelLabel(input)
-  return input.switchAvailable === false ? label + DOOR_SWITCH_UNAVAILABLE_SUFFIX : label
-}
-
-/** 主按钮文案（保持型给「开门 / 关门」，点动型给「触发门机」）。 */
-
-/** 副按钮文案：停止只在有在途指令或门在动时出现。 */
-
-/** 目标开度的展示文案（只在保持型 + 有目标时给）。 */
-
-/** 按钮可用性。 */
-
 /** 门面板的「开门器 vs 门磁」一致性提示（`cover-panel.js`）。 */
 export function doorContactMismatchNotice(
   openerOpen: boolean | null,

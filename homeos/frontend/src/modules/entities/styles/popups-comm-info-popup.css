@@ -1,5 +1,4 @@
 @layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
-@import "@/core/styles/ui-utility-meter-popup.css";
 @layer features {
   /* 头部 */
   .comm-header {
@@ -220,6 +219,15 @@
     border-top: 1px solid var(--wk-line-soft, rgba(255, 255, 255, 0.07));
     font-size: var(--premium-fs-micro);
     color: var(--hos-text-secondary);
+  }
+
+  .comm-rel-tag {
+    display: inline-block;
+    font-size: var(--premium-fs-micro);
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    letter-spacing: 0.04em;
   }
 
   /* 套餐用量 */

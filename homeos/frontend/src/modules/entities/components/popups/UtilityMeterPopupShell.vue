@@ -158,5 +158,3 @@ const themeStyle = computed(() => ({
   '--um-cost': props.theme.cost,
 }))
 </script>
-
-<style src="@/modules/entities/styles/popups-popup-accents.css"></style>

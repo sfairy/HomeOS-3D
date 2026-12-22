@@ -351,7 +351,11 @@
     text-align: center;
   }
 
+  /* 必须由外层 span 限尺寸：MechaAvatar 根节点自带未分层的 width/height:100%，
+    直接挂类会被未分层规则压过 @layer 里的 64px，撑满整个欢迎区并把圆环拉成巨椭圆。 */
   .acp-welcome__avatar {
+    display: block;
+    flex: none;
     width: 64px;
     height: 64px;
     margin-bottom: 6px;

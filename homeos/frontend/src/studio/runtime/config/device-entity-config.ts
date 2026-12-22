@@ -1,5 +1,3 @@
-import { createLightStream } from '../devices/light/light'
-
 const defaultCapabilitiesByDomain: Record<string, any[]> = {
     switch: ['toggle'],
     input_boolean: ['toggle'],
@@ -17,14 +15,7 @@ const defaultCapabilitiesByDomain: Record<string, any[]> = {
     sensor: [],
     binary_sensor: [],
   },
-  capabilityAdapterByDomain = new Map<string, any>(),
-  entityRoleSet = new Set(['control', 'state', 'status'])
-
-export function registerDeviceCapabilityAdapter(domain: any, adapter: any): () => void {
-  if (!domain || !adapter || typeof adapter != 'object') return () => {}
-  capabilityAdapterByDomain.set(String(domain), adapter)
-  return () => capabilityAdapterByDomain.delete(String(domain))
-}
+  capabilityAdapterByDomain = new Map<string, any>()
 
 export function deviceCapabilityAdapter(lookupDomain: any) {
   return capabilityAdapterByDomain.get(String(lookupDomain || '')) || null
@@ -77,84 +68,4 @@ export function deviceEntityCatalog(entities: any[] = [], deviceId = '', statesB
             leftCapability.entityId.localeCompare(rightCapability.entityId),
         )
     : []
-}
-
-/** 规范化设备实体选择：控制/状态角色只保留目录里存在且不重复的条目，不可写控制降级为只读状态。 */
-export function normalizeDeviceEntitySelection(selection: any[] = [], catalog: any[] = []) {
-  const capabilityById = new Map(catalog.map((capability) => [capability.entityId, capability])),
-    seenRoleKeys = new Set<string>()
-  return selection
-    .filter((entry) => {
-      const roleKey = `${entry?.entityId}:${entry?.role}`
-      return !entityRoleSet.has(entry?.role) || seenRoleKeys.has(roleKey) || !capabilityById.has(entry.entityId)
-        ? false
-        : (seenRoleKeys.add(roleKey), true)
-    })
-    .map((entry) => {
-      const capability = capabilityById.get(entry.entityId),
-        role = entry.role === 'control' && !capability.writable ? 'state' : entry.role
-      return { entityId: capability.entityId, role, capabilities: [...capability.capabilities] }
-    })
-}
-
-/** 设备实体角色文案（与 0.9.8 一致）。 */
-export function deviceEntityRoleLabel(role: any) {
-  return ({ control: '弹窗控制', state: '只读状态', status: '状态判断' } as Record<string, string>)[role] || '不显示'
-}
-
-/** 读取设备候选实体：过滤禁用/失效实体，等实时状态确认可用性后回填属性（3s 超时/代次变化丢弃）。 */
-export async function readDeviceCandidates(
-  entities: any[],
-  deviceKind: string,
-  catalogSource: string,
-  signal: AbortSignal,
-  createStream: typeof createLightStream = createLightStream,
-): Promise<any[] | null> {
-  const candidates = (entities || []).filter(
-    (entity) =>
-      entity.enabled !== false &&
-      !entity.disabledBy &&
-      !entity.disabled_by &&
-      !['disabled', 'missing'].includes(entity.status || entity.syncStatus) &&
-      (entity.entityId?.startsWith('sensor.') ||
-        (deviceKind === 'smallcar' && entity.entityId?.startsWith('binary_sensor.'))),
-  )
-  if (!candidates.length || signal.aborted) return []
-  const entityIds: string[] = candidates.map((entity) => entity.entityId)
-  let stream: any
-  let timeoutId: any
-  let onAbort: any
-  try {
-    return await new Promise((resolve) => {
-      let latest: any[] = []
-      onAbort = () => resolve(null)
-      signal.addEventListener('abort', onAbort, { once: true })
-      timeoutId = setTimeout(() => resolve(latest), 3000)
-      stream = createStream({
-        onInvalidate: onAbort,
-        onStates(states: Record<string, any>, source?: string, connected?: boolean) {
-          if (!Object.keys(states).length) return
-          if ((catalogSource || '') !== (source || '')) return onAbort()
-          if (connected === false) return resolve([])
-          const unavailableDomains = new Set<string>()
-          for (const candidateEntityId of entityIds) {
-            const state = states[candidateEntityId]
-            if (state?.haSource && state.haSource !== catalogSource) return onAbort()
-            if (!state || state.available === false || ['unknown', 'unavailable'].includes(state.state))
-              unavailableDomains.add(resolveDomain(candidateEntityId))
-          }
-          latest = candidates
-            .filter((entity) => !unavailableDomains.has(resolveDomain(entity.entityId)))
-            .map((entity) => ({ ...entity, attributes: states[entity.entityId].attributes || {} }))
-          unavailableDomains.size || resolve(latest)
-        },
-      })
-      stream.configure(entityIds)
-      stream.setActive(true)
-    })
-  } finally {
-    clearTimeout(timeoutId)
-    signal.removeEventListener('abort', onAbort)
-    stream?.dispose()
-  }
 }

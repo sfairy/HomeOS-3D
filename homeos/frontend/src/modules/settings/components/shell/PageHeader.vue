@@ -39,6 +39,9 @@
 import { computed } from 'vue'
 import { SETTINGS_HEADER_ICONS, SETTINGS_TAB_HEADER_ICONS } from '@/core/registry/settings-header-icons'
 // 设置页页头样式（premium-head）：随设置壳懒加载，不计入首屏 CSS。
+// 不能依赖列表页的 `core/ui/list-page/shell.ts` —— 设置页不挂 PageHero / InsightCard 时该模块不会被加载，
+// 页头会退化成无布局的纯块级堆叠（图标、标题、描述、操作按钮各占一行）。
+import '@/core/styles/ui-list-page-premium-head.css'
 // `.settings-shell` 折叠面板样式：只有设置壳会用到。
 import '@/core/styles/ui-premium-accordion.css'
 

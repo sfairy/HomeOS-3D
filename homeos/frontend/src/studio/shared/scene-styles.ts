@@ -46,35 +46,3 @@ export function warmBackgroundChoices(value: unknown): Array<[string, string]> {
         ['warm-dusk', '暖阳暮色'],
       ]
 }
-
-/** 自然木语在弹窗/标签上的默认配色（暖木底 + 深褐字），与舞台 CSS 变量同值。 */
-export const NATURAL_SCENE_POPUP_COLORS = Object.freeze({
-  mainColor: 0x4d453b,
-  secondaryColor: 0x857660,
-  iconColor: 0x8c7659,
-})
-
-/** 暖阳原木的弹窗配色。 */
-export const WARM_SCENE_POPUP_COLORS = Object.freeze({
-  mainColor: 0x3d3b35,
-  secondaryColor: 0x777a70,
-  iconColor: 0x74796b,
-})
-
-/** 默认风格的弹窗配色（深色玻璃）。 */
-export const DEFAULT_SCENE_POPUP_COLORS = Object.freeze({
-  mainColor: 0xf4f5f6,
-  secondaryColor: 0x85929b,
-  iconColor: 0xc5cfd6,
-})
-
-/** 弹窗配色按风格取值。 */
-export function scenePopupDefaultColors(value: unknown) {
-  const style = normalizeSceneStyle(value)
-  if (style === 'natural-wood') return NATURAL_SCENE_POPUP_COLORS
-  if (style === 'warm-wood') return WARM_SCENE_POPUP_COLORS
-  return DEFAULT_SCENE_POPUP_COLORS
-}
-
-/** 自然木语的背景叶影版本号：改它即让缓存的背景图失效。 */
-export const NATURAL_BACKDROP_REVISION = 'natural-leaf-responsive-v6'

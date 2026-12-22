@@ -87,12 +87,8 @@ const VERIFIED_CSS_MULTI_IMPORTERS = new Map([
     { count: 4, reason: '气候图表图表体/外壳/摘要可独立挂载（非后台范围）' },
   ],
   [
-    'homeos/frontend/src/modules/entities/styles/popups-popup-entities.css',
-    { count: 4, reason: '实体弹层壳体与子弹层可独立挂载（非后台范围）' },
-  ],
-  [
     'homeos/frontend/src/core/styles/ui-popup-base.css',
-    { count: 4, reason: '弹层基础样式，各实体弹层可独立挂载（非后台范围）' },
+    { count: 2, reason: '锚定媒体弹层与实体弹窗壳体可独立挂载（非后台范围）' },
   ],
   [
     'homeos/frontend/src/modules/weather/styles/weather.css',
@@ -100,7 +96,7 @@ const VERIFIED_CSS_MULTI_IMPORTERS = new Map([
   ],
   [
     'homeos/frontend/src/core/styles/ui-hos-glass-shell.css',
-    { count: 3, reason: '玻璃壳配方被弹窗/锚定弹层/基础弹层分别引用（非后台范围）' },
+    { count: 2, reason: '玻璃壳配方被入口模态与锚定弹层分别引用（非后台范围）' },
   ],
   [
     'homeos/frontend/src/modules/dashboard/styles/shell-dashboard.css',
@@ -109,10 +105,6 @@ const VERIFIED_CSS_MULTI_IMPORTERS = new Map([
   [
     'homeos/frontend/src/modules/notifications/styles/notifications.css',
     { count: 3, reason: '通知抽屉、分析页与门铃弹窗可独立挂载（非后台范围）' },
-  ],
-  [
-    'homeos/frontend/src/core/styles/ui-utility-meter-popup.css',
-    { count: 3, reason: '水电气表弹层及其信息卡可独立挂载（非后台范围）' },
   ],
   [
     'homeos/frontend/src/modules/home-mode/styles/editor-home-mode.css',
@@ -131,10 +123,6 @@ const VERIFIED_CSS_MULTI_IMPORTERS = new Map([
     { count: 2, reason: '两套前端各自的无障碍基线入口（跨 App，不共享构建）' },
   ],
   [
-    'homeos/frontend/src/core/styles/ui-popup-pointer.css',
-    { count: 2, reason: '锚定弹层与基础弹层各自可独立挂载（非后台范围）' },
-  ],
-  [
     'homeos/frontend/src/modules/dashboard/styles/domain-widget-widget.css',
     { count: 2, reason: '快捷操作卡与天气面板可独立挂载（非后台范围）' },
   ],
@@ -145,10 +133,6 @@ const VERIFIED_CSS_MULTI_IMPORTERS = new Map([
   [
     'homeos/frontend/src/modules/entities/styles/modals.css',
     { count: 2, reason: '实体控制宿主与选择弹窗可独立挂载（非后台范围）' },
-  ],
-  [
-    'homeos/frontend/src/modules/entities/styles/popups-popup-accents.css',
-    { count: 2, reason: '实体弹层主题类被多个弹层直接引用（非后台范围）' },
   ],
   [
     'homeos/frontend/src/core/styles/ui-list-page-dual-pane.css',
@@ -180,7 +164,8 @@ const VERIFIED_CSS_MULTI_IMPORTERS = new Map([
   ],
 ])
 
-const SETTINGS_OR_ADMIN_CSS = /^(?:homeos\/frontend\/src\/modules\/settings\/|store\/frontend\/src\/modules\/admin\/)/
+const SETTINGS_OR_ADMIN_CSS =
+  /^(?:homeos\/frontend\/src\/modules\/settings\/|homeos-store\/frontend\/src\/modules\/admin\/)/
 for (const [cssFile, importers] of [...cssImporters].sort((a, b) => b[1].size - a[1].size)) {
   if (importers.size < 2) continue
   const rel = relative(ROOT, cssFile)
@@ -475,7 +460,7 @@ for (const segment of cssSegments) {
 
 // 清单：静态资源体积快照（进 meta，供前后对比）
 const assetSizes = {}
-for (const dir of ['homeos/frontend/public/static/scripts/vendor', 'homeos-store/frontend/public/static']) {
+for (const dir of ['homeos/frontend/public/static/vendor', 'homeos-store/frontend/public/static']) {
   assetSizes[dir] = directorySize(join(ROOT, dir))
 }
 
@@ -696,6 +681,7 @@ function resolvePublicHref(htmlPath, href) {
   if (href.startsWith('/store-static/')) {
     candidates.push(join(ROOT, 'homeos-store/frontend/public/static', href.slice('/store-static/'.length)))
   } else if (href.startsWith('/static/')) {
+    candidates.push(join(ROOT, 'homeos/frontend/public/static', href.slice('/static/'.length)))
     candidates.push(join(ROOT, 'homeos/frontend/public/static/scripts', href.slice('/static/'.length)))
     candidates.push(join(ROOT, 'homeos-store/frontend/public/static', href.slice('/static/'.length)))
   } else if (href.startsWith('/src/')) {

@@ -1568,6 +1568,7 @@ def _store_payment_integrity() -> None:
     from api.modules.orders import delivery
     from api.modules.orders.admin import refund as refund_module
     from api.modules.orders.admin.settlement import _manual_payment
+    from api.modules.payments.notification_dedup import claim_notification
     from api.modules.payments.routers.alipay import _settle_alipay_notification, alipay_notify
     from api.modules.referrals import service as referrals
     from api.platform.database.models import (
@@ -1683,6 +1684,51 @@ def _store_payment_integrity() -> None:
                 response = alipay_notify(fake_request, session, background, body=body)
             check("验签失败不被去重记录短路为 success", response.body == b"failure", str(response.body))
             check("验签失败不进入结算", not settle.called)
+        engine.dispose()
+
+    def test_notification_dedup_cleanup_failure() -> None:
+        """过期清理 SQL 失败时只回滚保存点，不污染支付回调事务，去重登记仍可继续。"""
+        engine = new_engine()
+        with engine.begin() as conn:
+            conn.exec_driver_sql(
+                "CREATE TRIGGER block_payment_notification_delete "
+                "BEFORE DELETE ON payment_notifications "
+                "BEGIN SELECT RAISE(ABORT, 'blocked'); END"
+            )
+        with Session(engine) as session:
+            expired_at = utcnow() - timedelta(hours=1)
+            session.add(
+                PaymentNotification(
+                    id=uuid4().hex,
+                    provider="alipay",
+                    identifier="N-CLEANUP",
+                    trade_no="T-OLD",
+                    expires_at=expired_at,
+                    created_at=expired_at - timedelta(hours=24),
+                )
+            )
+            session.commit()
+            with mock.patch(
+                "api.modules.payments.notification_dedup.logger.warning"
+            ) as warning:
+                claimed = claim_notification(
+                    session,
+                    provider="alipay",
+                    identifier="N-CLEANUP",
+                    trade_no="T-NEW",
+                )
+            session.commit()
+            check("清理失败不阻断新去重登记", claimed is True)
+            check("清理失败记录告警日志", warning.called)
+            check(
+                "清理失败后事务仍可继续写入",
+                session.scalar(
+                    select(func.count())
+                    .select_from(PaymentNotification)
+                    .where(PaymentNotification.trade_no == "T-NEW")
+                )
+                == 1,
+            )
         engine.dispose()
 
     def test_withdrawal_freeze_guard() -> None:
@@ -2000,6 +2046,7 @@ def _store_payment_integrity() -> None:
         engine.dispose()
 
     test_alipay_dedup_order()
+    test_notification_dedup_cleanup_failure()
     test_withdrawal_freeze_guard()
     test_manual_payment_cas_and_deferred_close()
     test_refund_no_precommit()

@@ -4,7 +4,9 @@ from ...config import StoreSettings
 from ...platform.database.models import DEFAULT_SUPPORT_EMAIL, StoreSetting
 from ...platform.runtime.clock import iso
 
-DEFAULT_LOGO_URL = "/store-static/homeos-mark.svg"
+DEFAULT_LOGO_URL = "/store-static/images/homeos-mark.svg"
+#: 旧默认值缺少 images/ 前缀，读取时归一到真实静态资源路径。
+LEGACY_LOGO_URL = "/store-static/homeos-mark.svg"
 
 
 def resolve_device_release_cooldown(setting: StoreSetting | None, settings: StoreSettings) -> int:
@@ -38,7 +40,7 @@ def store_configuration_payload(setting: StoreSetting) -> dict:
         "description": setting.description,
         "announcement": setting.announcement,
         "supportEmail": setting.support_email or DEFAULT_SUPPORT_EMAIL,
-        "logoUrl": setting.logo_url,
+        "logoUrl": DEFAULT_LOGO_URL if setting.logo_url in (None, "", LEGACY_LOGO_URL) else setting.logo_url,
         "deployBaseUrl": deploy_base,
         "deployScripts": [
             {"label": label, "command": template.format(base=deploy_base, path=path)}

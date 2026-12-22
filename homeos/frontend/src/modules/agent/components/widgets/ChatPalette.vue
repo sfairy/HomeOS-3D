@@ -544,11 +544,9 @@ async function send(raw?: string) {
 
       <div ref="logRef" class="acp-body" aria-live="polite" v-scroll-region="'对话消息'">
         <div v-if="!messages.length && !busy" class="acp-welcome">
-          <MechaAvatar
-            mode="active"
-            :is-active="listening"
-            class="acp-welcome__avatar"
-          />
+          <span class="acp-welcome__avatar">
+            <MechaAvatar mode="active" :is-active="listening" />
+          </span>
           <template v-if="pinging && !ping">
             <h4 class="acp-welcome__title">正在检查管家状态…</h4>
           </template>

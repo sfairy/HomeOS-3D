@@ -286,7 +286,3 @@ function onActiveEntityIdUpdate(id) {
   if (preset.value.syncActiveEntityId) activeEntityId.value = id
 }
 </script>
-
-<style scoped>
-@import '@/core/styles/ui-utility-meter-popup.css';
-</style>

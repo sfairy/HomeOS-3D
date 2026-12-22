@@ -97,39 +97,6 @@ export function matchesStudioWrite(previous: any, next: any): boolean {
       canonicalJSON(omitKeys(next.scene, ['lightRegionOverrides']))
   )
 }
-export function savedFloorToneChanges(previousScene: any, nextScene: any): Set<string> | null {
-  if (
-    !Array.isArray(previousScene?.floors) ||
-    !Array.isArray(nextScene?.floors) ||
-    previousScene.floors.length !== nextScene.floors.length
-  )
-    return null
-  const changedFloorIds = new Set<string>(),
-    toneSignature = (scene: any) => [
-      scene.floorFinishTones,
-      Array.isArray(scene.floorRegions) ? scene.floorRegions.map((region: any) => region?.tones || {}) : [],
-    ]
-  for (const [floorIndex, nextFloor] of nextScene.floors.entries()) {
-    const previousFloor = previousScene.floors[floorIndex]
-    if (
-      !nextFloor?.scene ||
-      !previousFloor?.scene ||
-      typeof nextFloor.id !== 'string' ||
-      previousFloor.id !== nextFloor.id
-    )
-      return null
-    if (canonicalJSON(toneSignature(previousFloor.scene)) !== canonicalJSON(toneSignature(nextFloor.scene)))
-      changedFloorIds.add(nextFloor.id)
-  }
-  if (!changedFloorIds.size) return null
-  const withoutTonesScene = (scene: any) => ({
-    ...scene,
-    floors: scene.floors.map((floor: any) => ({ ...floor, scene: withoutFloorTones(floor.scene) })),
-  })
-  return canonicalJSON(withoutTonesScene(previousScene)) === canonicalJSON(withoutTonesScene(nextScene))
-    ? changedFloorIds
-    : null
-}
 const floorComparisonShape = (floor: any) => ({
     ...withoutModelRemarks(floor.scene),
     settings: omitKeys(floor.scene?.settings, VIEW_SETTING_KEYS),

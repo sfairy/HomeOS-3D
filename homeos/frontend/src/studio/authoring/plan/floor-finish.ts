@@ -612,17 +612,6 @@ export function floorTopGeometry(three: any, shapes: any): any {
   return geometry
 }
 
-const FLOOR_FINISH_MATERIALS = new WeakMap<any, { offset: number; update: (tone: number) => void }>()
-
-/** 运行时更新铺面材质色档（不重建几何）。 */
-export function setFloorFinishTone(material: any, tone: number): boolean {
-  const entry = FLOOR_FINISH_MATERIALS.get(material)
-  if (!entry || entry.offset === tone) return false
-  entry.update(tone)
-  entry.offset = tone
-  return true
-}
-
 export function createFloorFinishMaterial(
   three: any,
   finish: FloorFinish,
@@ -710,14 +699,6 @@ export function createFloorFinishMaterial(
         )
   }
   material.customProgramCacheKey = () => cacheKey
-  FLOOR_FINISH_MATERIALS.set(material, {
-    offset: initialTone,
-    update(tone: number) {
-      const nextColor = shiftTone(tone)
-      tintUniform.value.set(nextColor.r / toneColor.r, nextColor.g / toneColor.g, nextColor.b / toneColor.b)
-      colorUniform.value.set(nextColor.r / neutralColor.r, nextColor.g / neutralColor.g, nextColor.b / neutralColor.b)
-    },
-  })
   return material
 }
 

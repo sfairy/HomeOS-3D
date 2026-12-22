@@ -43,13 +43,6 @@ const FLOOR_STANDING_TYPES = new Set(
 /** 圆形占地类型（按归一化圆面积计算）。 */
 const ROUND_TYPES = new Set(['round-rug', 'rounddiningtable', 'rounddiningtableturntable'])
 
-export type LevelRegion = {
-  id: string
-  outline: FloorPoint[]
-  holes: FloorPoint[][]
-  level: number
-}
-
 export type LevelCap = {
   regionId?: string
   loops: FloorPoint[][]
@@ -820,40 +813,6 @@ export function routeOnLevels<T>(
       for (const point of [run[pointIndex - 1]!, run[pointIndex]!])
         route.push(mapPoint((point.x - origin.x) * scale, (point.y - origin.z) * scale, point.offset + 0.025))
   return route
-}
-
-/** 分区墙体包络是否闭合/自交（区域记录校验）。 */
-export function regionPolygonValid(region: Pick<FloorRegion, 'outline' | 'holes'>): boolean {
-  if (!Array.isArray(region.outline) || region.outline.length < 3) return false
-  if (Math.abs(polygonArea(region.outline)) < 0.01) return false
-  const count = region.outline.length
-  for (let first = 0; first < count; first += 1) {
-    const a1 = region.outline[first]!,
-      a2 = region.outline[(first + 1) % count]!
-    for (let second = first + 2; second < count; second += 1) {
-      const b1 = region.outline[second]!,
-        b2 = region.outline[(second + 1) % count]!
-      if (first === (second + 1) % count) continue
-      if (segmentsProperlyCross(a1, a2, b1, b2)) return false
-    }
-  }
-  return true
-}
-
-function segmentsProperlyCross(a1: FloorPoint, a2: FloorPoint, b1: FloorPoint, b2: FloorPoint): boolean {
-  const cross = (p: FloorPoint, q: FloorPoint, r: FloorPoint) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)
-  const d1 = cross(b1, b2, a1),
-    d2 = cross(b1, b2, a2),
-    d3 = cross(a1, a2, b1),
-    d4 = cross(a1, a2, b2)
-  return d1 * d2 < -1e-9 && d3 * d4 < -1e-9
-}
-
-/** 高差几何版本指纹：进入渲染缓存，任何分区 levelCm 变化都会使缓存失效。 */
-export function levelsGeometryVersion(
-  floorRegions: ReadonlyArray<Pick<FloorRegion, 'id' | 'outline' | 'levelCm'>> | null | undefined,
-): string {
-  return (floorRegions || []).map((region) => `${region.id}:${region.levelCm || 0}`).join('|')
 }
 
 /** 场景高差冲突校验（对齐上游 `zf`）：以「候选分区 / 基线分区」的冲突键集合做差，只拦截本次编辑新引入的门洞净高、门扇扫掠、物件跨越高差与边界裁切错误。单参数 `validateLevelsScene(scene)`：按全量候选错误返回第一条（兼容旧调用）。 */

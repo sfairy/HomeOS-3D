@@ -21,7 +21,7 @@ export const AUDIT_ROOTS = [
 ]
 
 /** `public/static` 下的固定路径样式（不进打包器，最容易被门禁漏掉）。 */
-export const STATIC_ROOTS = ['homeos/frontend/public/static/scripts', 'homeos-store/frontend/public/static']
+export const STATIC_ROOTS = ['homeos/frontend/public/static', 'homeos-store/frontend/public/static']
 
 /**
  * 会与固定路径产物重复的样式源码子目录：这些目录由 `build-static-css.mjs`

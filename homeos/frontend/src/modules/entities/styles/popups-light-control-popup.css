@@ -1,5 +1,4 @@
 @layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
-@import "@/core/styles/ui-popup-base.css";
 @layer features {
   .slider-range {
     width: 100%;

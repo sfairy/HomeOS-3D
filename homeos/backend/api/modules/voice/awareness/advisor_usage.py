@@ -70,6 +70,7 @@ def _resolve_tz(timezone_name: str | None):
     try:
         return ZoneInfo(name)
     except Exception:
+        logger.warning("设备用量统计时区无效，回退系统本地时区 timezone=%r", name)
         return None
 
 

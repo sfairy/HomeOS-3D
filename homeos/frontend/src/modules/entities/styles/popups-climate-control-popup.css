@@ -1,5 +1,4 @@
 @layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
-@import "@/modules/entities/styles/popups-popup-entities.css";
 @layer features {
   .preset-btn {
     padding: 6px 12px;

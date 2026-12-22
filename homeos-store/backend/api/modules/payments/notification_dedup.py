@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timedelta
 from uuid import uuid4
 
@@ -12,37 +13,14 @@ from sqlalchemy.orm import Session
 from ...platform.database.models import PaymentNotification
 from ...platform.runtime.clock import utcnow
 
+logger = logging.getLogger(__name__)
+
 #: 去重记录保留时长：覆盖支付渠道的常规重试窗口。
 NOTIFICATION_DEDUP_TTL = timedelta(hours=24)
 
 
 def _normalize(value: str | None) -> str:
     return str(value or "").strip()[:255]
-
-
-def is_processed_notification(
-    session: Session,
-    *,
-    provider: str,
-    identifier: str,
-    now: datetime | None = None,
-) -> bool:
-    """按渠道与回调标识判断是否已有未过期记录（验签前快速短路重放）。"""
-    provider = _normalize(provider).lower()
-    identifier = _normalize(identifier)
-    if not provider or not identifier:
-        return False
-    moment = now or utcnow()
-    return (
-        session.scalar(
-            select(PaymentNotification.id).where(
-                PaymentNotification.provider == provider,
-                PaymentNotification.identifier == identifier,
-                PaymentNotification.expires_at > moment,
-            )
-        )
-        is not None
-    )
 
 
 def claim_notification(
@@ -60,16 +38,24 @@ def claim_notification(
     moment = now or utcnow()
     if not provider or not identifier:
         return True
+    # 过期记录清理放在保存点内：删除失败只回滚清理本身，避免污染外层支付回调事务，
+    # 后续查询与去重占位（唯一索引幂等）仍可继续执行。
     try:
-        session.execute(
-            delete(PaymentNotification).where(
-                PaymentNotification.expires_at <= moment,
-                PaymentNotification.provider == provider,
-                PaymentNotification.identifier == identifier,
+        with session.begin_nested():
+            session.execute(
+                delete(PaymentNotification).where(
+                    PaymentNotification.expires_at <= moment,
+                    PaymentNotification.provider == provider,
+                    PaymentNotification.identifier == identifier,
+                )
             )
-        )
     except Exception:
-        pass
+        logger.warning(
+            "清理过期支付回调去重记录失败，已回滚保存点 provider=%s identifier=%s",
+            provider,
+            identifier,
+            exc_info=True,
+        )
     existing = session.scalar(
         select(PaymentNotification).where(
             PaymentNotification.provider == provider,

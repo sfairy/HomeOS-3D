@@ -1375,21 +1375,6 @@ export function deviceStatus(
   }
 }
 
-export function deviceEntityIds(device: any) {
-  const statusRules = statusRulesOf(device),
-    healthRules = healthRulesOf(statusRules)
-  return [
-    ...new Set(
-      [
-        ...(device?.extraControls || []).map((control: any) => control.entityId),
-        device?.mainEntityId,
-        statusRules?.power?.entityId,
-        ...healthRules.map((rule: any) => rule?.entityId),
-      ].filter(Boolean),
-    ),
-  ]
-}
-
 /** 状态指示可选项：优先按实体自身能力，其次按域内置状态表（门锁/扫地机/空调模式等）。 */
 export function deviceIndicatorChoices(entityDescriptor: EntityDescriptor = {}, stateUpdate: any) {
   const binaryChoices = deviceStatusChoices(entityDescriptor, stateUpdate)

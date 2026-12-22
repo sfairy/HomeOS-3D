@@ -28,10 +28,6 @@ export function setAttributeIfChanged(element: Element | null | undefined, name:
   if (element && element.getAttribute(name) !== value) element.setAttribute(name, value)
 }
 
-export function setPropertyIfChanged(element: Element | null | undefined, name: string, value: string) {
-  if (element && (element as any)[name] !== value) (element as any)[name] = value
-}
-
 export function setInlineStyleIfChanged(element: HTMLElement | null | undefined, prop: string, value: string) {
   if (!element) return
   let styleCache = inlineStyleCache.get(element)

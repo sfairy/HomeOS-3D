@@ -1,6 +1,4 @@
 @layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
-@import "@/core/styles/ui-hos-glass-shell.css";
-@import "@/core/styles/ui-popup-pointer.css";
 @layer primitives {
   /* popup-base.css — 弹窗公共基础样式（CSS变量驱动） */
 

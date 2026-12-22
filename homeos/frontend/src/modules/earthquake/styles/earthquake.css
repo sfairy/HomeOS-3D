@@ -50,13 +50,13 @@
   .eew-portrait {
     position: relative;
     z-index: 1;
-    width: min(920px, 94vw);
+    width: min(920px, calc(var(--hos-screen-w, 100vw) * 0.94));
     padding: 2rem 1.25rem 1.5rem;
     text-align: center;
   }
 
   .eew-portrait {
-    width: min(420px, 92vw);
+    width: min(420px, calc(var(--hos-screen-w, 100vw) * 0.92));
     padding: 1.5rem 1rem;
   }
 
@@ -215,7 +215,7 @@
   }
 
   .cenc-card {
-    width: min(420px, 94vw);
+    width: min(420px, calc(var(--hos-screen-w, 100vw) * 0.94));
     padding: 1.25rem 1.35rem 1.15rem;
     border-radius: var(--hos-r-3);
     border: 1px solid rgb(56 189 248 / 0.28);

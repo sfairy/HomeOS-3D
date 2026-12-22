@@ -1,5 +1,4 @@
 /** 导出打包辅助（上游 `studio-export-package.js`）：分层导出与安全文件名校验。 */
-export const EXPORT_LAYERS = Object.freeze(['scene', 'lights', 'base', 'overlay'] as const)
 export const MAX_EXPORT_JSON_BYTES = 64 * 1024 * 1024
 // biome-ignore lint/suspicious/noControlCharactersInRegex: 导出文件夹名校验需要拒绝控制字符
 const INVALID_NAME = /[<>:"/\\|?*\u0000-\u001f]/u

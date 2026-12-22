@@ -40,7 +40,7 @@ class StoreSetting(Base):
     description: Mapped[str] = mapped_column(String(512), default="注册账号、购买授权与管理激活设备")
     announcement: Mapped[str] = mapped_column(Text, default="")
     support_email: Mapped[str] = mapped_column(String(255), default=DEFAULT_SUPPORT_EMAIL)
-    logo_url: Mapped[str] = mapped_column(String(512), default="/store-static/homeos-mark.svg")
+    logo_url: Mapped[str] = mapped_column(String(512), default="/store-static/images/homeos-mark.svg")
     maintenance_mode: Mapped[bool] = mapped_column(Boolean, default=False)
     maintenance_message: Mapped[str] = mapped_column(String(512), default="系统正在升级维护，请稍后再试。")
     deploy_base_url: Mapped[str] = mapped_column(String(512), default="")

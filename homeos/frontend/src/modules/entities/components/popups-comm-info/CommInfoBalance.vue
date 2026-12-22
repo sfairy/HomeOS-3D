@@ -44,7 +44,7 @@ defineProps({
     </div>
     <footer class="comm-balance__foot">
       <span>{{ '最近刷新' }} {{ refreshTime || '--' }}</span>
-      <span v-if="relLabel" :class="['um-rel-tag', relClass]">{{ relLabel }}</span>
+      <span v-if="relLabel" :class="['comm-rel-tag', relClass]">{{ relLabel }}</span>
     </footer>
   </section>
 </template>
