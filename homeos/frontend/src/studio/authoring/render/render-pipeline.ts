@@ -139,7 +139,9 @@ export function resizeStudioRenderer(
     projectionElementsSnapshot = runtime.isEmbeddedStage
       ? embedProjectionScratch.set(runtime.appCtx.threeCamera.projectionMatrix.elements)
       : null
-  isViewportSizeUnchanged || runtime.appCtx.threeRenderer.setSize(viewportWidth, viewportHeight, false)
+  isViewportSizeUnchanged ||
+    (runtime.appCtx.isRenderSuppressed && (runtime.appCtx.diagnosticCanvasResizesDuringInteraction += 1),
+    runtime.appCtx.threeRenderer.setSize(viewportWidth, viewportHeight, false))
   runtime.appCtx.threeCamera.userData.viewportAspect = viewportWidth / viewportHeight
   runtime.appCtx.threeCamera.isOrthographicCamera
     ? runtime.applyOrthoFrame(
@@ -500,9 +502,10 @@ export function prepareShadowAtlas(runtime: StudioAppRuntime) {
     runtime.appCtx.isExternalModelPending
   )
     return
-  const renderPixelRatio = runtime.computeRenderPixelRatio(true)
-  renderPixelRatio >= runtime.computeRenderPixelRatio(false) ||
-    runtime.appCtx.shadowAtlasCanvas.matches(renderPixelRatio) ||
+  const motionPixelRatio = runtime.computeRenderPixelRatio(true)
+  // 运动档与静置档同像素比时也按该比例准备一次（之后 matches 恒为真），避免交互起停反复 setSize；
+  // 不再为 1.5× 降档单独准备缓冲，从而消除 2.0 ↔ 1.5 的阴影图集重分配。
+  runtime.appCtx.shadowAtlasCanvas.matches(motionPixelRatio) ||
     (runtime.appCtx.shadowPrepareTimeoutId = window.setTimeout(() => {
       runtime.appCtx.shadowPrepareTimeoutId = null
       !runtime.appCtx.isRenderSuppressed &&

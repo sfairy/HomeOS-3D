@@ -330,17 +330,4 @@ watch(
 
 <style src="@/app/styles/route-transitions.css"></style>
 
-<style scoped>
-.app-chrome-toast-host {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-notification, 10000);
-  pointer-events: none;
-}
-.app-chrome-toast-host :deep(.notification-container) {
-  position: fixed;
-  top: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-}
-</style>
+<style scoped src="@/app/styles/app-root.css"></style>

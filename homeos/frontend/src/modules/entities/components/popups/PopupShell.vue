@@ -77,7 +77,5 @@ const shellStyle = computed(() => {
 defineExpose({ useAnchor, anchorStyle, popupClass })
 </script>
 
-<style>
-@import '@/core/styles/ui-popup-base.css';
-@import '@/modules/entities/styles/popups-popup-entities.css';
-</style>
+<style src="@/core/styles/ui-popup-base.css"></style>
+<style src="@/modules/entities/styles/popups-popup-entities.css"></style>

@@ -148,8 +148,6 @@ export interface UILayoutConfig {
   wholeHomeOff: WholeHomeOffConfig // 全屋关闭配置
   haConfig: HaConfig // HA 配置
   statsSensors: StatsSensorsConfig // 统计传感器配置
-  performanceMode: string // 性能模式
-  smartPerformanceMode: boolean // 是否智能性能模式
   glassEffect: string // 玻璃效果
   awaySimulationLightPool: string[] // 离家模拟灯光池
   customEmbeds: CustomEmbed[] // 自定义嵌入页面列表

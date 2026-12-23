@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any
+from typing import Any, cast
 
-from sqlalchemy import Table, and_, cast, delete, or_, select, text
+from sqlalchemy import Table, and_, delete, or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from .cleanup import COLLECTIONS, binding_key, collection

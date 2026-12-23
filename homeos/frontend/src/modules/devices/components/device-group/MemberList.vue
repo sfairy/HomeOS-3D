@@ -420,13 +420,4 @@ function toggleLightSwitch(eid) {
 </script>
 
 <style scoped src="@/modules/devices/styles/device-group-device-group.css"></style>
-<style scoped>
-/* 虚拟滚动容器：限高以建立独立滚动区（外层面板已 overflow-y-auto，内层需自限高）。用画布单位而不是 `60vh`：弹窗挂在缩放壳层内，`vh` 读物理窗口，缩放比不为 1 时列表高度会跟着窗口跳。 */
-.dgm-virtual-wrap {
-  max-height: min(calc(var(--hos-screen-h, 100vh) * 0.6), 480px);
-}
-/* 虚拟行固定 4 列：dgm-light-grid 默认 auto-fill 会随容器宽度变化列数，破坏固定行高 */
-.dgm-light-grid--virtual {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-</style>
+<style scoped src="@/modules/devices/styles/device-group-member-list.css"></style>

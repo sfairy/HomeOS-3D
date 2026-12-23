@@ -2397,8 +2397,9 @@ export const interactionResourcePolicy = Object.freeze({
     idleAnisotropy: 16,
   }),
   motion: Object.freeze({
-    // 桌面清晰优先；低端墙板仍可通过 appearance.motionRenderScale / performanceMode 下调。
-    maxPixelRatio: 1.5,
+    // 仅作为兜底上限：运动档默认与静置同像素比（100% 即原生），不再固定截断到 1.5×；
+    // 低端墙板可通过 appearance.motionRenderScale / performanceMode 或无衬底自适应降档。
+    maxPixelRatio: 2,
     maxSamples: 2,
   }),
   reuseLightMatrices: true,
@@ -2411,13 +2412,15 @@ export const interactionResourcePolicy = Object.freeze({
   }),
 })
 
-/** 反射分辨率预算：运动压到 maxResolution；闲时恢复外观档（含 512/768，不压低用户更高档）。兼容模式（GPU 崩溃熔断，见 `studio-gpu-compat.ts`）再压到 256：反射是每帧多一趟全屏捕获 + 一条额外的 resolve，是最容易把 GPU 看门狗拖超时的可选项。 */
-export function resolveReflectionResolution(isIdle: boolean, appearanceResolution: number): number {
+/** 反射分辨率预算：运动默认保留外观档（含 512/768/1024，避免起停反复 setSize 重分配并整批重捕）；仅低端设备/兼容模式在非闲时压到 256。
+ * 兼容模式（GPU 崩溃熔断，见 `studio-gpu-compat.ts`）始终压到 256：反射是每帧多一趟全屏捕获 + 一条额外的 resolve，是最容易把 GPU 看门狗拖超时的可选项。 */
+export function resolveReflectionResolution(_isIdle: boolean, appearanceResolution: number): number {
   const { maxResolution } = interactionResourcePolicy.reflections
   if (isStudioCompatMode()) {
     return Math.min(appearanceResolution || STUDIO_COMPAT_REFLECTION_RESOLUTION, STUDIO_COMPAT_REFLECTION_RESOLUTION)
   }
-  if (isLowEndDevice() || !isIdle) return Math.min(appearanceResolution, maxResolution)
+  // 低端/移动端仍钳到 256；桌面/墙板运动期保持外观档，避免起停 setSize 重分配。
+  if (isLowEndDevice()) return Math.min(appearanceResolution, maxResolution)
   return appearanceResolution
 }
 

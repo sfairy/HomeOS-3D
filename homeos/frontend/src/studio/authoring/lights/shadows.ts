@@ -5,6 +5,7 @@ import { maxTextureUnitLimit, shadowTextureUnits, reservedTextureUnits } from '.
 import { trimSharedGeometryCache, trimSharedMaterialCache } from '../render/shared-geometry-cache'
 import { activeNaturalWoodLibrary } from '../materials/natural-wood/model-theme'
 import { hasPendingVisibleShaderWarmup, whenVisibleShaderWarmupSettled } from '../scene/shader-precompile'
+import { setRenderPixelRatio } from '../render/stats'
 
 export function collectShadowCandidates(runtime: StudioAppRuntime, shadowSearchRoot = runtime.appCtx.sceneRootNode) {
   const shadowCandidates: any = []
@@ -170,9 +171,10 @@ export function setShadowFreeze(runtime: StudioAppRuntime, isFrozen = true) {
     }
     return
   }
+  const frozenPixelRatio = runtime.computeRenderPixelRatio(runtime.appCtx.isRenderSuppressed)
   runtime.appCtx.isShadowFrozen &&
     (!runtime.isEmbedStageMode ||
-      Math.abs(runtime.appCtx.threeRenderer.getPixelRatio() - runtime.computeRenderPixelRatio(false)) > 0.000001 ||
+      Math.abs(runtime.appCtx.threeRenderer.getPixelRatio() - frozenPixelRatio) > 0.000001 ||
       !runtime.appCtx.shadowAtlasCanvas?.matches(runtime.computeRenderPixelRatio(true))) &&
     runtime.updateShadowState(true, {
       preserveLightCache: true,
@@ -233,7 +235,10 @@ export function updateShadowState(
 ) {
   if (!runtime.appCtx.threeRenderer || (runtime.appCtx.pendingRuntimeSettings && !runtime.isAutoDiagramEmbed)) return
   const renderPixelRatio = runtime.computeRenderPixelRatio(false),
-    isPixelRatioStable = Math.abs(runtime.appCtx.threeRenderer.getPixelRatio() - renderPixelRatio) < 0.000001
+    isPixelRatioStable = Math.abs(runtime.appCtx.threeRenderer.getPixelRatio() - renderPixelRatio) < 0.000001,
+    motionPixelRatio = runtime.computeRenderPixelRatio(true)
+  // 运动档现在默认与静置档同像素比：冻结阴影缓存时不再顺带切主渲染器像素比，也不再要求「运动比更低」；
+  // 只要阴影图集已经按当前（运动）像素比预热过，就可以直接冻结复用，避免每帧重渲 VSM 阴影。
   if (
     (!runtime.appCtx.isShadowPreparing &&
       isShadowsEnabled &&
@@ -241,15 +246,15 @@ export function updateShadowState(
       runtime.isEmbeddedStage &&
       runtime.isEmbedStageMode &&
       isPixelRatioStable &&
-      runtime.computeRenderPixelRatio(true) < renderPixelRatio &&
-      runtime.appCtx.shadowAtlasCanvas?.matches(runtime.computeRenderPixelRatio(true)) &&
+      motionPixelRatio <= renderPixelRatio + 0.000001 &&
+      runtime.appCtx.shadowAtlasCanvas?.matches(motionPixelRatio) &&
       (runtime.appCtx.isShadowPreparing = true),
     runtime.appCtx.isShadowPreparing)
   ) {
     if (
       runtime.isEmbedStageMode &&
       isPixelRatioStable &&
-      (!isShadowsEnabled || runtime.appCtx.shadowAtlasCanvas?.matches(runtime.computeRenderPixelRatio(true)))
+      (!isShadowsEnabled || runtime.appCtx.shadowAtlasCanvas?.matches(motionPixelRatio))
     ) {
       runtime.appCtx.isShadowFrozen = isShadowsEnabled
       isShadowsEnabled || (runtime.appCtx.isShadowPreparing = false)
@@ -263,8 +268,8 @@ export function updateShadowState(
   const targetPixelRatio = runtime.appCtx.pendingRuntimeSettings
     ? runtime.resolvePixelRatio(isShadowsEnabled)
     : runtime.computeRenderPixelRatio(isShadowsEnabled)
-  Math.abs(runtime.appCtx.threeRenderer.getPixelRatio() - targetPixelRatio) > 0.000001 &&
-    runtime.appCtx.threeRenderer.setPixelRatio(targetPixelRatio)
+  setRenderPixelRatio(runtime, targetPixelRatio)
+  // 像素比未变化时也无需重设，只刷新场景渲染。
   runtime.refreshSceneRender({
     preserveLightCache: shouldPreserveLightCache,
   })

@@ -1,0 +1,7 @@
+/* 单行 Hero：标题与 hint 超出省略，避免两行占高 */
+.premium-head__title,
+.premium-head__desc--inline {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

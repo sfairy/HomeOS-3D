@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** 设备健康：离线设备与可用固件更新。视觉：必须用 `SettingsCard`，不要手写容器：本区段挂在「诊断」页里，同级卡片（`OverviewSection` 的四张卡）都是`<SettingsCard full static extra-class="...">` → `hos-panel--glass`（20px 圆角、accent 光晕、分层阴影、backdrop blur）。 */
 import { computed, onMounted, ref } from 'vue'
-import { Download, RefreshCw, WifiOff } from '@lucide/vue'
+import { AlertCircle, ArrowRight, CheckCircle2, Database, Download, HeartPulse, RefreshCw, WifiOff } from '@lucide/vue'
 import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
 import { getDeviceHealthSummary, installFirmwareUpdate } from '@/modules/devices/api/device'
 import type { DeviceHealthDomainCount, DeviceHealthSample } from '@/modules/devices/api/device'
@@ -88,14 +88,32 @@ const rows = computed<RowEntry[]>(() => {
   return picked
 })
 
-/** 未列出的台数：计数是全量、列表是采样，差额必须写出来。 */
-const hidden = computed(() => {
-  const shownOffline = rows.value.filter((row) => row.kind === 'offline').length
-  return {
-    offline: Math.max(0, offline.value.count - shownOffline),
-    firmware: Math.max(0, firmware.value.count - rows.value.filter((row) => row.kind === 'firmware').length),
-  }
+const offlineRows = computed(() => rows.value.filter((row) => row.kind === 'offline'))
+const firmwareRows = computed(() => rows.value.filter((row) => row.kind === 'firmware'))
+
+/** 是否已经拿到过一次统计结果（用于区分首次加载失败与刷新失败）。 */
+const loaded = computed(() => Boolean(generatedAt.value))
+
+/** 头部状态胶囊：优先提示需要处理的离线，其次区分待更新与全部正常。 */
+const headerTone = computed(() => {
+  if (error.value) return 'warn'
+  if (loading.value && !loaded.value) return 'neutral'
+  if (allHealthy.value) return 'ok'
+  return offline.value.count > 0 ? 'warn' : 'info'
 })
+
+const headerLabel = computed(() => {
+  if (error.value) return '读取失败'
+  if (loading.value && !loaded.value) return '检测中'
+  if (allHealthy.value) return '全部正常'
+  return offline.value.count > 0 ? '需要关注' : '有待更新'
+})
+
+/** 未列出的台数：计数是全量、列表是采样，差额必须写出来。 */
+const hidden = computed(() => ({
+  offline: Math.max(0, offline.value.count - offlineRows.value.length),
+  firmware: Math.max(0, firmware.value.count - firmwareRows.value.length),
+}))
 
 const hasHidden = computed(() => hidden.value.offline > 0 || hidden.value.firmware > 0)
 
@@ -155,360 +173,162 @@ onMounted(() => {
 <template>
   <SettingsCard full static extra-class="device-health">
     <header class="device-health__head">
+      <span class="device-health__badge" :data-tone="headerTone" aria-hidden="true">
+        <HeartPulse class="device-health__badge-icon" />
+      </span>
       <div class="device-health__heading">
-        <h3 class="device-health__title">设备健康</h3>
+        <div class="device-health__title-row">
+          <h3 class="device-health__title">设备健康</h3>
+          <span class="device-health__status" :data-tone="headerTone">{{ headerLabel }}</span>
+        </div>
         <p class="device-health__sub">
           <template v-if="refreshedAt">离线设备与固件更新 · 统计于 {{ refreshedAt }}</template>
           <template v-else>离线设备与固件更新</template>
         </p>
       </div>
-      <button type="button" class="hos-icon-btn" :disabled="loading" aria-label="刷新设备健康" @click="refresh">
+      <button
+        type="button"
+        class="device-health__refresh"
+        :disabled="loading"
+        title="刷新"
+        aria-label="刷新设备健康"
+        @click="refresh"
+      >
         <RefreshCw class="hos-icon-btn__icon" :class="{ 'is-spinning': loading }" />
+        <span class="device-health__refresh-label">{{ loading ? '刷新中…' : '刷新' }}</span>
       </button>
     </header>
 
-    <p v-if="allHealthy" class="device-health__ok">全部设备在线，没有待安装的更新。</p>
+    <div v-if="allHealthy" class="device-health__ok" role="status">
+      <CheckCircle2 class="device-health__ok-icon" aria-hidden="true" />
+      <span>全部设备在线，没有待安装的更新。</span>
+    </div>
 
-    <template v-else>
-      <div class="device-health__kpis">
+    <template v-else-if="!error || loaded">
+      <div class="device-health__kpis" :class="{ 'is-loading': loading && !loaded }">
         <div class="device-health__kpi" :data-tone="offline.count > 0 ? 'warn' : 'ok'">
-          <span class="device-health__kpi-label">离线</span>
-          <span class="device-health__kpi-value">
-            {{ offline.count }}<span class="device-health__kpi-unit">台</span>
+          <span class="device-health__kpi-icon-wrap" aria-hidden="true">
+            <WifiOff class="device-health__kpi-icon" />
           </span>
-          <span class="device-health__kpi-note">{{ offlineRatio ? `占全部 ${offlineRatio}` : '无离线设备' }}</span>
+          <div class="device-health__kpi-body">
+            <span class="device-health__kpi-label">离线设备</span>
+            <span class="device-health__kpi-value">
+              {{ offline.count }}<span class="device-health__kpi-unit">台</span>
+            </span>
+            <span class="device-health__kpi-note">{{ offlineRatio ? `占全部 ${offlineRatio}` : '无离线设备' }}</span>
+          </div>
         </div>
-        <div class="device-health__kpi" :data-tone="firmware.count > 0 ? 'warn' : 'ok'">
-          <span class="device-health__kpi-label">固件待更新</span>
-          <span class="device-health__kpi-value">
-            {{ firmware.count }}<span class="device-health__kpi-unit">个</span>
+        <div class="device-health__kpi" :data-tone="firmware.count > 0 ? 'info' : 'ok'">
+          <span class="device-health__kpi-icon-wrap" aria-hidden="true">
+            <Download class="device-health__kpi-icon" />
           </span>
-          <span class="device-health__kpi-note">{{ firmware.count > 0 ? '可逐个安装' : '均已是最新' }}</span>
+          <div class="device-health__kpi-body">
+            <span class="device-health__kpi-label">固件待更新</span>
+            <span class="device-health__kpi-value">
+              {{ firmware.count }}<span class="device-health__kpi-unit">个</span>
+            </span>
+            <span class="device-health__kpi-note">{{ firmware.count > 0 ? '可逐个安装' : '均已是最新' }}</span>
+          </div>
         </div>
         <div class="device-health__kpi" data-tone="neutral">
-          <span class="device-health__kpi-label">实体总数</span>
-          <span class="device-health__kpi-value">
-            {{ totalText }}<span v-if="totalEntities > 0" class="device-health__kpi-unit">项</span>
+          <span class="device-health__kpi-icon-wrap" aria-hidden="true">
+            <Database class="device-health__kpi-icon" />
           </span>
-          <span class="device-health__kpi-note">已同步</span>
+          <div class="device-health__kpi-body">
+            <span class="device-health__kpi-label">实体总数</span>
+            <span class="device-health__kpi-value">
+              {{ totalText }}<span v-if="totalEntities > 0" class="device-health__kpi-unit">项</span>
+            </span>
+            <span class="device-health__kpi-note">已同步</span>
+          </div>
         </div>
       </div>
 
       <div v-if="breakdown.chips.length || breakdown.rest > 0" class="device-health__breakdown">
         <span class="device-health__breakdown-label">离线分布</span>
-        <router-link
-          v-for="chip in breakdown.chips"
-          :key="chip.domain"
-          class="device-health__chip-link"
-          :to="chip.to"
-          :title="`查看全部离线的${chip.label}`"
-        >
-          {{ chip.label }}<span class="device-health__chip-count">{{ chip.count }}</span>
-        </router-link>
-        <span v-if="breakdown.rest > 0" class="device-health__chip-rest">其它 {{ breakdown.rest }}</span>
+        <div class="device-health__chips">
+          <router-link
+            v-for="chip in breakdown.chips"
+            :key="chip.domain"
+            class="device-health__chip-link"
+            :to="chip.to"
+            :title="`查看全部离线的${chip.label}`"
+          >
+            <span class="device-health__chip-name">{{ chip.label }}</span>
+            <span class="device-health__chip-count">{{ chip.count }}</span>
+          </router-link>
+          <span v-if="breakdown.rest > 0" class="device-health__chip-rest">其它 {{ breakdown.rest }}</span>
+        </div>
       </div>
 
-      <ul v-if="rows.length" class="device-health__list">
-        <li v-for="row in rows" :key="row.entityId" class="device-health__row">
-          <span v-if="row.kind === 'offline'" class="device-health__dot" aria-hidden="true">
-            <WifiOff class="device-health__dot-icon" />
-          </span>
-          <span class="device-health__row-name" :title="row.name">{{ row.name }}</span>
-          <span v-if="row.domainLabel" class="device-health__row-chip">{{ row.domainLabel }}</span>
-          <button
-            v-if="row.kind === 'firmware'"
-            type="button"
-            class="device-health__install"
-            :disabled="Boolean(busyId)"
-            @click="install(row.entityId)"
-          >
-            <Download class="device-health__install-icon" aria-hidden="true" />
-            {{ busyId === row.entityId ? '下发中…' : '安装' }}
-          </button>
-        </li>
-      </ul>
+      <div v-if="rows.length" class="device-health__list">
+        <section v-if="offlineRows.length" class="device-health__group">
+          <header class="device-health__group-head">
+            <span class="device-health__group-dot" data-tone="warn" aria-hidden="true" />
+            <span class="device-health__group-title">离线设备</span>
+            <span class="device-health__group-count">{{ offline.count }}</span>
+          </header>
+          <ul class="device-health__rows">
+            <li v-for="row in offlineRows" :key="row.entityId" class="device-health__row">
+              <span class="device-health__row-icon" data-tone="warn" aria-hidden="true">
+                <WifiOff class="device-health__row-icon-svg" />
+              </span>
+              <span class="device-health__row-name" :title="row.name">{{ row.name }}</span>
+              <span v-if="row.domainLabel" class="device-health__row-chip">{{ row.domainLabel }}</span>
+            </li>
+          </ul>
+        </section>
 
-      <p v-if="hasHidden" class="device-health__more">
-        <template v-if="hidden.offline > 0">
-          还有 {{ hidden.offline }} 台离线
-          <router-link class="device-health__more-link" :to="offlineAllLink">查看全部</router-link>
-        </template>
-        <template v-if="hidden.offline > 0 && hidden.firmware > 0"> · </template>
-        <template v-if="hidden.firmware > 0">
-          还有 {{ hidden.firmware }} 个更新
-          <router-link class="device-health__more-link" :to="firmwareAllLink">查看全部</router-link>
-        </template>
-      </p>
+        <section v-if="firmwareRows.length" class="device-health__group">
+          <header class="device-health__group-head">
+            <span class="device-health__group-dot" data-tone="info" aria-hidden="true" />
+            <span class="device-health__group-title">固件待更新</span>
+            <span class="device-health__group-count">{{ firmware.count }}</span>
+          </header>
+          <ul class="device-health__rows">
+            <li v-for="row in firmwareRows" :key="row.entityId" class="device-health__row">
+              <span class="device-health__row-icon" data-tone="info" aria-hidden="true">
+                <Download class="device-health__row-icon-svg" />
+              </span>
+              <span class="device-health__row-body">
+                <span class="device-health__row-name" :title="row.name">{{ row.name }}</span>
+                <span class="device-health__row-id" :title="row.entityId">{{ row.entityId }}</span>
+              </span>
+              <button
+                type="button"
+                class="device-health__install"
+                :disabled="Boolean(busyId)"
+                @click="install(row.entityId)"
+              >
+                <Download class="device-health__install-icon" aria-hidden="true" />
+                {{ busyId === row.entityId ? '下发中…' : '安装' }}
+              </button>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <div v-if="hasHidden" class="device-health__more">
+        <span v-if="hidden.offline > 0" class="device-health__more-item">
+          还有 <strong>{{ hidden.offline }}</strong> 台离线
+          <router-link class="device-health__more-link" :to="offlineAllLink">
+            查看全部<ArrowRight class="device-health__more-arrow" aria-hidden="true" />
+          </router-link>
+        </span>
+        <span v-if="hidden.firmware > 0" class="device-health__more-item">
+          还有 <strong>{{ hidden.firmware }}</strong> 个更新
+          <router-link class="device-health__more-link" :to="firmwareAllLink">
+            查看全部<ArrowRight class="device-health__more-arrow" aria-hidden="true" />
+          </router-link>
+        </span>
+      </div>
     </template>
 
-    <p v-if="error" class="device-health__error" role="alert">{{ error }}</p>
+    <p v-if="error" class="device-health__error" role="alert">
+      <AlertCircle class="device-health__error-icon" aria-hidden="true" />
+      <span>{{ error }}</span>
+    </p>
   </SettingsCard>
 </template>
 
-<style scoped>
-/* 只写内部布局。 */
-.device-health {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hos-space-3);
-}
-
-.device-health__head {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hos-space-3);
-  min-width: 0;
-}
-
-.device-health__heading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wk-space-0-5);
-  min-width: 0;
-}
-
-.device-health__head .hos-icon-btn {
-  margin-left: auto;
-  flex: 0 0 auto;
-}
-
-.device-health__title {
-  margin: 0;
-  font-size: var(--wk-fs-base);
-  font-weight: 600;
-  color: var(--hos-text-strong);
-}
-
-.device-health__sub {
-  margin: 0;
-  font-size: var(--wk-fs-micro);
-  line-height: 1.4;
-  color: var(--hos-text-tertiary);
-}
-
-.device-health__ok {
-  margin: 0;
-  font-size: var(--wk-fs-sm);
-  color: var(--hos-color-success);
-}
-
-/* KPI 行：数字是主角 */
-.device-health__kpis {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  /* 用列间距而不是竖分隔线：窄容器换行时，行尾那条分隔线会变成一段悬空的短线（CSS 无法判断「自己是不是这一行的最后一个」）。数字本身 22px 足够分组。 */
-  gap: var(--hos-space-3) var(--hos-space-6);
-}
-
-.device-health__kpi {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wk-space-0-5);
-  min-width: 108px;
-}
-
-.device-health__kpi-label {
-  font-size: var(--wk-fs-micro);
-  letter-spacing: 0.05em;
-  color: var(--hos-text-label);
-}
-
-.device-health__kpi-value {
-  display: flex;
-  align-items: baseline;
-  gap: var(--wk-space-1);
-  font-size: var(--wk-fs-metric);
-  font-weight: 650;
-  line-height: 1.15;
-  color: var(--hos-text-strong);
-  /* 等宽数字：刷新时数字变化不会让整行左右跳 */
-  font-variant-numeric: tabular-nums;
-}
-
-.device-health__kpi[data-tone='warn'] .device-health__kpi-value {
-  color: var(--hos-color-warning);
-}
-
-.device-health__kpi[data-tone='ok'] .device-health__kpi-value {
-  color: var(--hos-color-success);
-}
-
-.device-health__kpi-unit {
-  font-size: var(--wk-fs-micro);
-  font-weight: 500;
-  color: var(--hos-text-tertiary);
-}
-
-.device-health__kpi-note {
-  font-size: var(--wk-fs-micro);
-  color: var(--hos-text-tertiary);
-}
-
-/* 域分解 chip（可点） */
-.device-health__breakdown {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--wk-space-1);
-}
-
-.device-health__breakdown-label {
-  margin-right: var(--wk-space-0-5);
-  font-size: var(--wk-fs-micro);
-  letter-spacing: 0.05em;
-  color: var(--hos-text-label);
-}
-
-.device-health__chip-link {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--wk-space-1);
-  padding: var(--wk-space-0-5) var(--wk-space-2);
-  border-radius: var(--hos-radius-pill);
-  border: var(--hos-hairline) solid var(--hos-border-hairline);
-  background: var(--hos-surface-1);
-  font-size: var(--wk-fs-micro);
-  color: var(--hos-text-secondary);
-  text-decoration: none;
-  transition:
-    border-color var(--hos-dur-fast) var(--hos-ease-out),
-    background var(--hos-dur-fast) var(--hos-ease-out),
-    color var(--hos-dur-fast) var(--hos-ease-out);
-}
-
-.device-health__chip-link:hover {
-  border-color: var(--hos-border-subtle);
-  background: var(--hos-surface-3);
-  color: var(--hos-text-primary);
-}
-
-.device-health__chip-link:focus-visible {
-  outline: var(--hos-focus-outline);
-  outline-offset: var(--hos-focus-offset);
-}
-
-.device-health__chip-count {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--hos-text-body);
-}
-
-.device-health__chip-rest {
-  padding: var(--wk-space-0-5);
-  font-size: var(--wk-fs-micro);
-  color: var(--hos-text-faint);
-}
-
-/* 样本列表 */
-.device-health__list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.device-health__row {
-  display: flex;
-  align-items: center;
-  gap: var(--hos-space-2);
-  min-width: 0;
-  padding: var(--wk-space-1) 0;
-  font-size: var(--wk-fs-sm);
-  line-height: 1.5;
-  color: var(--hos-text-body);
-}
-
-.device-health__row + .device-health__row {
-  border-top: var(--hos-hairline) solid var(--hos-border-hairline);
-}
-
-/* 离线行用一个极小图标做区分，而不是再加一列文字 —— 列表里多数行都是离线 */
-.device-health__dot {
-  display: inline-flex;
-  align-items: center;
-  flex: 0 0 auto;
-  color: var(--hos-color-warning);
-  opacity: 0.75;
-}
-
-.device-health__dot-icon {
-  width: 11px;
-  height: 11px;
-}
-
-.device-health__row-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.device-health__row-chip {
-  flex: 0 0 auto;
-  padding: 0 var(--wk-space-1);
-  border-radius: var(--wk-radius-control-sm);
-  background: var(--hos-surface-3);
-  font-size: var(--wk-fs-micro);
-  line-height: 1.65;
-  color: var(--hos-text-tertiary);
-}
-
-.device-health__install {
-  margin-left: auto;
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--wk-space-1);
-  padding: var(--wk-space-0-5) var(--wk-space-2);
-  border-radius: var(--hos-radius-pill);
-  border: var(--hos-hairline) solid var(--hos-border-subtle);
-  background: var(--hos-surface-3);
-  color: var(--hos-text-primary);
-  font-size: var(--wk-fs-micro);
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background var(--hos-dur-base) var(--hos-ease-out),
-    border-color var(--hos-dur-base) var(--hos-ease-out);
-}
-
-.device-health__install:hover:not(:disabled) {
-  border-color: var(--hos-border-strong);
-  background: var(--hos-surface-panel-hover);
-}
-
-.device-health__install:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-
-.device-health__install-icon {
-  width: 10px;
-  height: 10px;
-}
-
-.device-health__more {
-  margin: 0;
-  font-size: var(--wk-fs-micro);
-  color: var(--hos-text-tertiary);
-}
-
-.device-health__more-link {
-  color: var(--hos-text-secondary);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.device-health__more-link:hover {
-  color: var(--hos-text-primary);
-}
-
-.device-health__error {
-  margin: 0;
-  font-size: var(--wk-fs-micro);
-  color: var(--hos-color-danger);
-}
-</style>
+<style scoped src="@/modules/system/styles/diagnostics-device-health-section.css"></style>

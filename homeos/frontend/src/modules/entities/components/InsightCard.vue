@@ -216,6 +216,4 @@ function resolveChipName(chip) {
   </article>
 </template>
 
-<style scoped>
-@import '@/modules/dashboard/styles/domain-recommend-insight-card.css';
-</style>
+<style scoped src="@/modules/dashboard/styles/domain-recommend-insight-card.css"></style>

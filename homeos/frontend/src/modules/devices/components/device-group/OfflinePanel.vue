@@ -98,11 +98,4 @@ function auditSubtitle(group: OfflineDeviceGroup): string {
 const showAudit = defineModel('showAudit', { type: Boolean, default: true })
 </script>
 
-<style scoped>
-.dgm-icon-danger {
-  color: var(--hos-color-danger-text);
-}
-.dgm-icon-audit {
-  color: var(--hos-fg-3);
-}
-</style>
+<style scoped src="@/modules/devices/styles/device-group-offline-panel.css"></style>

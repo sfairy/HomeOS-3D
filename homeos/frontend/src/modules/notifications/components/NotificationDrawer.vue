@@ -86,6 +86,4 @@ const nc = inject(NOTIFICATION_CENTER_KEY, null)
 const unreadCount = computed(() => nc?.unreadCount?.value ?? 0)
 </script>
 
-<style scoped>
-@import '@/modules/notifications/styles/notifications.css';
-</style>
+<style scoped src="@/modules/notifications/styles/notifications.css"></style>

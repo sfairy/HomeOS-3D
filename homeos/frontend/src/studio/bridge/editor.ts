@@ -2361,7 +2361,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   })
   renderScaleSection.append(renderScaleSelect)
   renderScaleSelect.title =
-    '高清 150% 适合桌面电脑（推荐）；墙板等低性能设备建议均衡 80%。画面卡顿时，可降低渲染分辨率。'
+    '标准 100% 在 2× 屏上即屏幕原生分辨率；高清 150% 适合 1× 屏或 1.5× 档位，在 2× 屏上受 2× 上限限制不会增加像素。墙板等低性能设备建议均衡 80%；画面卡顿时可降低渲染分辨率。'
   /**
    * 「当前实际像素比」——把 3D 画面真正拿到的渲染倍率写在选项下面。
    *
@@ -2457,8 +2457,9 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     const compatReason = describeCompatState(),
       isCompatCapped = isBelowConfigured && compatReason !== null,
       // 兼容模式开着，但像素比其实已经是配置要求的满档（例如舞台还没重新应用）：
-      // 此时没有可恢复的东西，只能说「等它生效」。
-      isCompatPendingApply = compatReason !== null && !isBelowConfigured,
+      // 此时没有可恢复的东西，只能说「等它生效」。仅当配置本身要求 >1× 时才谈得上被兼容模式影响：
+      // 50%/25% 在 2× 屏上本来就只有 1×/0.5×，不能误报成「兼容模式已退出」。
+      isCompatPendingApply = compatReason !== null && !isBelowConfigured && plannedRatio > 1.05,
       hasNoSuperSampling =
         !isSofterThanScreen && !isCompatCapped && screenRatio > 1.2 && liveRatio <= screenRatio + 0.05
     renderRatioNoteElement.dataset.i3dRenderRatioState = isSofterThanScreen || isCompatCapped ? 'soft' : 'ok'
@@ -2490,12 +2491,21 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
               ratioText +
               '），稍候自动刷新。'
             : isSofterThanScreen
-              ? '低于屏幕分辨率，细线会偏软：把渲染分辨率调到「高清 150%」可恢复。'
+              ? Math.min(screenRatio, 2) > plannedRatio + 0.05
+                ? '低于屏幕分辨率，细线会偏软：把渲染分辨率调到「标准 100%」可恢复' +
+                  (screenRatio <= 1.5
+                    ? '；想进一步超采样可选「高清 150%」。'
+                    : '（2× 及以上屏 100% 已是屏幕原生像素，150% 受 2× 上限限制不会增加像素）。')
+                : '低于屏幕分辨率，细线会偏软：已到 2× 像素比上限，继续调高渲染分辨率不会增加像素。'
               : hasNoSuperSampling
                 ? configuredScale > 1
                   ? // 已经是 150% 还停在同一档：再往上调也不会更清晰，别让用户白试。
                     '已到 2× 上限（继续调高渲染分辨率不会再增加像素）。'
-                  : '与屏幕像素相同、没有超采样；想更锐利可把渲染分辨率调到「高清 150%」。'
+                  : screenRatio > 1.2
+                    ? '100% 已是屏幕原生分辨率（屏幕 ' +
+                      screenRatio.toFixed(2).replace(/\.?0+$/, '') +
+                      '×，无超采样）；在这块屏上「高清 150%」受 2× 上限限制，不会增加像素。'
+                    : '与屏幕像素相同、没有超采样；想更锐利可把渲染分辨率调到「高清 150%」。'
                 : '')
     // 说明文字与按钮永远一起更新：状态只有一个真源，避免两者说法打架。
     syncClarityActionUi?.()
@@ -2779,6 +2789,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     [256, '低'],
     [512, '中'],
     [768, '高'],
+    [1024, '超高'],
   ]) {
     const reflectionResolutionOptionElement = createElement('option', '', reflectionResolutionLabel)
     reflectionResolutionOptionElement.value = String(reflectionResolutionValue)

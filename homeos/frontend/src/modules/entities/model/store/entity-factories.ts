@@ -8,7 +8,6 @@ import {
   reloadFrontendConfig,
 } from '@/core/config/frontend-config.store.ts'
 import { logger } from '@/core/base/logger'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
 import type {
   EntityInitDeps,
   EntityInitOptions,
@@ -36,7 +35,6 @@ import {
   setStateListenerVisibilityHandler,
 } from '@/modules/entities/model/state'
 import { applyAdaptiveFrontendPerf } from '@/core/perf/adaptive-perf'
-import { applyTabletDefaultPerformanceMode } from '@/core/perf/tablet-default-perf'
 import { sortEntitiesBySyncPriority } from '@homeos/shared/entity'
 import { handleEntityFallbackFailure } from '@/modules/entities/model/sync-guards'
 import { fetchEntitiesChanged } from '@/modules/entities/api/entities'
@@ -305,11 +303,6 @@ export function createEntityInitHelpers(deps: EntityInitDeps) {
     deps.scheduleRebuildDerived()
     applyAdaptiveFrontendPerf(deps.totalCount.value)
     setPollTickMs(deps.totalCount.value >= getWorkerDerivedThreshold() ? 2000 : 1000)
-    try {
-      applyTabletDefaultPerformanceMode(useLayoutStore().layoutConfig, deps.totalCount.value)
-    } catch {
-      /* pinia 未就绪 */
-    }
     if (!fromCacheFlag) {
       deps.cancelPersistCacheTimer()
       deps.persistEntityCacheNow().catch((e: unknown) => {

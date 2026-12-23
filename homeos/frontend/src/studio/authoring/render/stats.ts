@@ -1,7 +1,7 @@
 import type { StudioAppRuntime } from '../app/runtime/contract'
 import { assessAdaptiveRenderFrames, clamp } from '../plan/geometry'
 import { finite } from '../loaders/normalization'
-import { idleRenderPixelRatio, interactionResourcePolicy } from '../app/app-resources'
+import { idleRenderPixelRatio } from '../app/app-resources'
 import { inspectShadowReceiverTrial } from './shadow-receiver-trial'
 
 export function resetFrameSamples(runtime: StudioAppRuntime) {
@@ -19,7 +19,156 @@ export function resetFrameSamples(runtime: StudioAppRuntime) {
   runtime.appCtx.slowFrameStreak >= qualityStepLimit && runtime.applyAdaptiveQuality(renderFrameAssessment)
 }
 
+const INTERACTION_SAMPLE_WINDOW = 30,
+  INTERACTION_MIN_WINDOW_SAMPLES = 12,
+  INTERACTION_SLOW_P95_MS = 28,
+  INTERACTION_SLOW_AVERAGE_MS = 22,
+  INTERACTION_LONG_FRAME_MS = 34,
+  INTERACTION_SLOW_STREAK_LIMIT = 8,
+  INTERACTION_ESCALATION_COOLDOWN_MS = 350,
+  INTERACTION_RESTORE_STABLE_MS = 300,
+  INTERACTION_PIXEL_RATIO_STEP_FACTOR = 0.85,
+  INTERACTION_MAX_LEVEL = 3,
+  /** 自适应像素比的下限：即使渲染分辨率只有 25%，最后一级降档仍然有效且不会低到不可读。 */
+  INTERACTION_MIN_PIXEL_RATIO = 0.2,
+  /** 显式转动分辨率的最小像素比地板：低于该值时不再继续缩小，保证各渲染分辨率档位都能按比例生效。 */
+  MIN_MOTION_PIXEL_RATIO = 0.25
+
+function interactionPercentile95(samples: readonly number[]) {
+  if (!samples.length) return 0
+  const sorted = [...samples].sort((left, right) => left - right),
+    index = Math.min(sorted.length - 1, Math.max(0, Math.ceil(sorted.length * 0.95) - 1))
+  return sorted[index]
+}
+
+/** 新的交互手势开始：重置本手势的诊断计数、滑动窗口与连续超预算计数（已降档的级别沿用，直到松手恢复）。 */
+export function beginInteractionQualityGesture(runtime: StudioAppRuntime) {
+  const appCtx = runtime.appCtx
+  window.clearTimeout(appCtx.interactionRestoreTimerId)
+  appCtx.interactionRestoreTimerId = null
+  appCtx.interactionFrameSamples = []
+  appCtx.interactionLastFrameAtMs = 0
+  appCtx.interactionSlowStreak = 0
+  appCtx.interactionLongFrameCount = 0
+  appCtx.interactionP95Ms = 0
+  appCtx.interactionActiveSinceMs = 0
+  appCtx.interactionLastEscalationMs = 0
+  appCtx.diagnosticPixelRatioChangesDuringInteraction = 0
+  appCtx.diagnosticCanvasResizesDuringInteraction = 0
+  appCtx.diagnosticReflectionTargetResizesDuringInteraction = 0
+}
+
+function applyInteractionQualityLevel(runtime: StudioAppRuntime, level: number) {
+  const appCtx = runtime.appCtx
+  if (level <= appCtx.interactionQualityLevel || level > INTERACTION_MAX_LEVEL) return
+  appCtx.interactionQualityLevel = level
+  appCtx.groundReflectionsController?.setInteractionQualityLevel?.(level)
+  if (level >= 2 && !appCtx.interactionShadowDegraded) {
+    appCtx.interactionShadowDegraded = true
+    appCtx.contactShadowController?.setMotion?.(true)
+    appCtx.contactShadowController?.setInteractionDegraded?.(true)
+  }
+  if (level >= INTERACTION_MAX_LEVEL && appCtx.interactionPixelRatioFactor !== INTERACTION_PIXEL_RATIO_STEP_FACTOR) {
+    appCtx.interactionPixelRatioFactor = INTERACTION_PIXEL_RATIO_STEP_FACTOR
+    setRenderPixelRatio(runtime, computeRenderPixelRatio(runtime, true))
+  }
+  runtime.refreshSceneRender({
+    preserveLightCache: true,
+  })
+  runtime.scheduleStudioRender(0)
+}
+
+/** 每帧调用：只在交互进行中采样真实帧间隔，驱动连续超预算判定与分级降档。 */
+export function recordInteractionFrame(runtime: StudioAppRuntime, frameTimestampMs: number, isInteracting: boolean) {
+  const appCtx = runtime.appCtx
+  if (!appCtx.threeRenderer) return
+  if (!isInteracting) {
+    appCtx.interactionLastFrameAtMs = 0
+    appCtx.interactionSlowStreak = 0
+    return
+  }
+  if (appCtx.pendingRuntimeSettings) {
+    appCtx.interactionLastFrameAtMs = frameTimestampMs
+    return
+  }
+  if (appCtx.interactionActiveSinceMs === 0) appCtx.interactionActiveSinceMs = frameTimestampMs
+  const previousFrameAtMs = appCtx.interactionLastFrameAtMs
+  appCtx.interactionLastFrameAtMs = frameTimestampMs
+  if (previousFrameAtMs <= 0) return
+  const frameDeltaMs = frameTimestampMs - previousFrameAtMs
+  if (frameDeltaMs < 4 || frameDeltaMs > 250) return
+  frameDeltaMs > INTERACTION_LONG_FRAME_MS && (appCtx.interactionLongFrameCount += 1)
+  const samples = appCtx.interactionFrameSamples
+  samples.push(frameDeltaMs)
+  samples.length > INTERACTION_SAMPLE_WINDOW && samples.splice(0, samples.length - INTERACTION_SAMPLE_WINDOW)
+  if (samples.length < INTERACTION_MIN_WINDOW_SAMPLES) return
+  let sampleSum = 0
+  for (const sampleValue of samples) sampleSum += sampleValue
+  const p95Ms = interactionPercentile95(samples),
+    averageMs = sampleSum / samples.length
+  appCtx.interactionP95Ms = p95Ms
+  if (p95Ms <= INTERACTION_SLOW_P95_MS && averageMs <= INTERACTION_SLOW_AVERAGE_MS) {
+    appCtx.interactionSlowStreak = Math.max(0, appCtx.interactionSlowStreak - 1)
+    return
+  }
+  appCtx.interactionSlowStreak += 1
+  if (appCtx.interactionSlowStreak < INTERACTION_SLOW_STREAK_LIMIT) return
+  if (
+    appCtx.interactionLastEscalationMs > 0 &&
+    frameTimestampMs - appCtx.interactionLastEscalationMs < INTERACTION_ESCALATION_COOLDOWN_MS
+  )
+    return
+  if (appCtx.interactionQualityLevel >= INTERACTION_MAX_LEVEL) {
+    appCtx.interactionSlowStreak = 0
+    return
+  }
+  applyInteractionQualityLevel(runtime, appCtx.interactionQualityLevel + 1)
+  appCtx.interactionLastEscalationMs = frameTimestampMs
+  appCtx.interactionSlowStreak = 0
+  samples.length = 0
+}
+
+/** 交互结束：回闲稳定 300ms 后再恢复全质量，避免手势内反复升降档。 */
+export function scheduleInteractionQualityRestore(runtime: StudioAppRuntime) {
+  const appCtx = runtime.appCtx
+  window.clearTimeout(appCtx.interactionRestoreTimerId)
+  appCtx.interactionRestoreTimerId = window.setTimeout(() => {
+    appCtx.interactionRestoreTimerId = null
+    restoreInteractionQuality(runtime)
+  }, INTERACTION_RESTORE_STABLE_MS)
+}
+
+export function restoreInteractionQuality(runtime: StudioAppRuntime) {
+  const appCtx = runtime.appCtx
+  if (appCtx.isDisposed) return
+  if (appCtx.isRenderSuppressed) {
+    scheduleInteractionQualityRestore(runtime)
+    return
+  }
+  appCtx.interactionLastFrameAtMs = 0
+  appCtx.interactionFrameSamples = []
+  appCtx.interactionSlowStreak = 0
+  if (appCtx.interactionQualityLevel === 0 && appCtx.interactionPixelRatioFactor === 1) return
+  appCtx.interactionQualityLevel = 0
+  appCtx.groundReflectionsController?.setInteractionQualityLevel?.(0)
+  if (appCtx.interactionShadowDegraded) {
+    appCtx.interactionShadowDegraded = false
+    appCtx.contactShadowController?.setInteractionDegraded?.(false)
+    appCtx.contactShadowController?.setMotion?.(false)
+  }
+  if (appCtx.interactionPixelRatioFactor !== 1) {
+    appCtx.interactionPixelRatioFactor = 1
+    setRenderPixelRatio(runtime, computeRenderPixelRatio(runtime, false))
+  }
+  runtime.refreshSceneRender({
+    preserveLightCache: true,
+  })
+  runtime.scheduleStudioRender(0)
+}
+
 export function recordFrameTime(runtime: StudioAppRuntime, frameTimestamp = performance.now()) {
+  // 交互期（拖动中）`isRenderSuppressed` 会跳过下面的静置帧采样，这里单独采样真实帧间隔并驱动分级降档。
+  recordInteractionFrame(runtime, frameTimestamp, runtime.appCtx.isRenderSuppressed)
   if (
     (!runtime.appCtx.isRenderSuppressed && !(runtime.isEmbeddedStage && runtime.appCtx.isPrewarming)) ||
     runtime.appCtx.pendingRuntimeSettings ||
@@ -79,21 +228,28 @@ export function requestStudioRender(runtime: StudioAppRuntime) {
 
 export function computeRenderPixelRatio(runtime: StudioAppRuntime, isMotionQuality = false) {
   // 参数名历史遗留：true = 运动/交互中的质量档，false = 静置高清档。
-  const idleRatio = idleRenderPixelRatio(runtime.isEmbeddedStage ? runtime.appCtx.basePixelRatio : 1)
+  // 静置与运动默认同为 idle 像素比（100% 即原生分辨率），不再在 legacy 光影管线下把运动档固定截到 1.5×：
+  // 那会让 DPR 2 屏在拖动起步/收尾各重分配一次 canvas 绘制缓冲，并造成交互期明显变糊。
+  const idleRatio = idleRenderPixelRatio(runtime.isEmbeddedStage ? runtime.appCtx.basePixelRatio : 1),
+    isMotionWindow = isMotionQuality || (runtime.isEmbeddedStage && runtime.appCtx.isPrewarming)
+  if (!isMotionWindow) return idleRatio
+  let ratio = idleRatio
+  const explicitMotionScale = runtime.appCtx.adaptivePixelRatio
   if (
     runtime.isEmbeddedStage &&
-    isMotionQuality &&
-    runtime.appCtx.adaptivePixelRatio !== null &&
+    explicitMotionScale !== null &&
     (!runtime.appCtx.isPrewarming || runtime.appCtx.isRenderSuppressed)
   )
-    return Math.max(idleRatio * runtime.appCtx.adaptivePixelRatio, Math.min(idleRatio, 1))
-  if (runtime.isEmbedStageMode) {
-    return isMotionQuality ? Math.min(idleRatio, interactionResourcePolicy.motion.maxPixelRatio) : idleRatio
-  }
-  const isEmbeddedPrewarming = runtime.isEmbeddedStage && runtime.appCtx.isPrewarming
-  let ratio = idleRatio
-  // 运动期不再把 DPR 硬砍到 1；仅在超预算时温和下调，地板不低于 0.85×idle。
-  if (runtime.isEmbeddedStage && (isMotionQuality || isEmbeddedPrewarming)) {
+    // 下限用绝对值 0.25×，而不是旧的 `min(idleRatio, 1)`：否则 80%/75%/50%/25% 以及 DPR 1 的 100%
+    // 这些像素比 ≤1 的档位里，用户显式设置的转动分辨率会被完全吞掉（50% 与实际 100% 没区别）。
+    ratio = Math.max(idleRatio * explicitMotionScale, Math.min(idleRatio, MIN_MOTION_PIXEL_RATIO))
+  // 只有真实帧耗时持续超预算后，交互期分级自适应才会给出 <1 的单次量化像素比系数；默认 1（不降档）。
+  // 同样按绝对值设下限并量化到 0.05 档，保证 50%/25% 或 DPR 1 的 100% 也能真正触发最后一级降档。
+  const interactionFactor = runtime.appCtx.interactionPixelRatioFactor
+  if (interactionFactor > 0 && interactionFactor < 1)
+    ratio = Math.min(ratio, Math.max(Math.round(ratio * interactionFactor * 20) / 20, INTERACTION_MIN_PIXEL_RATIO))
+  // 嵌入舞台同样不再硬砍到 1×；仅在预算超支时温和下调，地板不低于 0.85×idle。
+  if (runtime.isEmbeddedStage && (isMotionQuality || runtime.appCtx.isPrewarming)) {
     const { cost: budgetCost, budget: budgetLimit } = runtime.assessRenderBudget()
     budgetCost > budgetLimit &&
       (ratio = Math.min(ratio, clamp(Math.sqrt(budgetLimit / budgetCost) * idleRatio, idleRatio * 0.85, idleRatio)))
@@ -101,10 +257,62 @@ export function computeRenderPixelRatio(runtime: StudioAppRuntime, isMotionQuali
   return ratio
 }
 
+/** 统一的像素比应用入口：值未变化时跳过 `setPixelRatio`，并统计交互期切换次数用于诊断。 */
+export function setRenderPixelRatio(runtime: Pick<StudioAppRuntime, 'appCtx'>, targetPixelRatio: number) {
+  const threeRenderer = runtime.appCtx.threeRenderer
+  if (!threeRenderer || Math.abs(threeRenderer.getPixelRatio() - targetPixelRatio) <= 0.000001) return false
+  runtime.appCtx.isRenderSuppressed && (runtime.appCtx.diagnosticPixelRatioChangesDuringInteraction += 1)
+  threeRenderer.setPixelRatio(targetPixelRatio)
+  return true
+}
+
 let renderStatsOutputElement: HTMLOutputElement | null = null
 
+/** 诊断 JSON：静置/运动像素比、画布与反射目标尺寸、捕获预算与交互期重分配计数（仅诊断开关下输出）。 */
+export function publishRenderPipelineDiagnostics(runtime: StudioAppRuntime) {
+  if ((!runtime.isPerformanceDiagnostics && !runtime.isRenderStatsTest) || !runtime.appCtx.threeRenderer) return
+  const domElement = runtime.appCtx.threeRenderer.domElement,
+    appCtx = runtime.appCtx
+  let reflectionStats: any = null
+  if (domElement.dataset.reflectionStats)
+    try {
+      reflectionStats = JSON.parse(domElement.dataset.reflectionStats)
+    } catch {
+      reflectionStats = null
+    }
+  const pipelineDiagnostics = JSON.stringify({
+    configuredRenderScale: roundToDigits(runtime, appCtx.basePixelRatio, 3),
+    configuredMotionRenderScale: roundToDigits(runtime, appCtx.adaptivePixelRatio, 3),
+    effectiveReflectionResolution: appCtx.groundReflectionsController?.settings?.resolution ?? null,
+    idlePixelRatio: roundToDigits(runtime, computeRenderPixelRatio(runtime, false), 3),
+    motionPixelRatio: roundToDigits(runtime, computeRenderPixelRatio(runtime, true), 3),
+    currentPixelRatio: roundToDigits(runtime, appCtx.threeRenderer.getPixelRatio(), 3),
+    canvasWidth: domElement.width,
+    canvasHeight: domElement.height,
+    reflectionTargetWidth: appCtx.diagnosticReflectionTargetWidth || reflectionStats?.targetWidth || 0,
+    reflectionTargetHeight: appCtx.diagnosticReflectionTargetHeight || reflectionStats?.targetHeight || 0,
+    reflectionCaptures: reflectionStats?.captures ?? 0,
+    reflectionFrameCaptures: reflectionStats?.frameCaptures ?? 0,
+    reflectionRenders: reflectionStats?.renders ?? 0,
+    reflectionCaptureMs: roundToDigits(runtime, Number(reflectionStats?.lastMs ?? 0), 2),
+    reflectionFrameMs: roundToDigits(runtime, Number(reflectionStats?.frameMs ?? 0), 2),
+    reflectionWindowPixels: reflectionStats?.windowPixels ?? 0,
+    reflectionFilterPasses: reflectionStats?.filterPasses ?? 0,
+    interactionQualityLevel: appCtx.interactionQualityLevel,
+    interactionP95Ms: roundToDigits(runtime, appCtx.interactionP95Ms, 2),
+    interactionLongFrames: appCtx.interactionLongFrameCount,
+    pixelRatioChangesDuringInteraction: appCtx.diagnosticPixelRatioChangesDuringInteraction,
+    canvasResizesDuringInteraction: appCtx.diagnosticCanvasResizesDuringInteraction,
+    reflectionTargetResizesDuringInteraction: appCtx.diagnosticReflectionTargetResizesDuringInteraction,
+  })
+  domElement.dataset.renderPipelineDiagnostics !== pipelineDiagnostics &&
+    (domElement.dataset.renderPipelineDiagnostics = pipelineDiagnostics)
+}
+
 export function updateRenderStatsHud(runtime: StudioAppRuntime) {
-  if (!runtime.isRenderStatsTest || !runtime.appCtx.threeRenderer) return
+  if (!runtime.appCtx.threeRenderer) return
+  publishRenderPipelineDiagnostics(runtime)
+  if (!runtime.isRenderStatsTest) return
   runtime.updateExternalModelDataset()
   const domElement = runtime.appCtx.threeRenderer.domElement,
     renderStatsPayload = {

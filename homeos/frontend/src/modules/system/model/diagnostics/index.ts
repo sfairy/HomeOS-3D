@@ -25,7 +25,6 @@ import {
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
 import { getPageTraceId } from '../../../../core/trace'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
 import { fps, memoryMb, startFrontendPerfMonitor, stopFrontendPerfMonitor } from '@/core/perf/monitor'
 import { adaptiveTier } from '@/core/perf/adaptive-perf'
 import { isFpsSchedulerRunning, isDiagnosticsFpsSamplingActive } from '@/core/perf/fps-scheduler'
@@ -763,7 +762,6 @@ function perfModeLabel(mode: string): string {
 }
 
 function useDiagnosticsPerf() {
-  const layoutStore = useLayoutStore()
   const chrome = useChromeStore()
   const entitiesStore = useEntitiesStore()
 
@@ -858,7 +856,7 @@ function useDiagnosticsPerf() {
       else if (fpsNum >= 45) fpsAccent = 'var(--wk-warning-text)'
       else fpsAccent = 'var(--wk-danger-text)'
     }
-    const userMode = layoutStore.layoutConfig.performanceMode || 'high'
+    const userMode = 'high'
     const adaptive = adaptiveTier.value !== 'high' ? `自适应 ${perfModeLabel(adaptiveTier.value)}` : null
     return [
       { label: 'FPS', value: frontendFps.value, accent: fpsAccent },

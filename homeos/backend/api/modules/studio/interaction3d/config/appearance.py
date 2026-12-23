@@ -247,8 +247,8 @@ def _validate_reflection(ctx: ValidationContext, properties: dict) -> None:
         if reflection.get('mode', 'off') not in ('off', 'inside', 'outside', 'all'):
             ctx.fail()
         if (
-            not ctx.number(reflection.get('resolution', 512), 256, 768)
-            or reflection.get('resolution', 512) not in (256, 512, 768)
+            not ctx.number(reflection.get('resolution', 512), 256, 1024)
+            or reflection.get('resolution', 512) not in (256, 512, 768, 1024)
         ):
             ctx.fail()
         if not ctx.number(reflection.get('strength', 0.18), 0, 0.45):

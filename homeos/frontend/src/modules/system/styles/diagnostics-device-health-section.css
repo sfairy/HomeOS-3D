@@ -1,0 +1,686 @@
+/* 只写内部布局；容器外观与诊断页同级卡片对齐（nested-bg + hairline）。 */
+.device-health {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px 16px;
+  border-radius: var(--hos-radius-card);
+  border: var(--hos-hairline) solid var(--wk-hairline, var(--hos-border-hairline));
+  background: var(--wk-nested-bg, var(--hos-surface-1));
+  box-shadow: none;
+}
+
+/* ── 头部 ── */
+.device-health__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.device-health__badge {
+  --tone: var(--hos-text-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  border: var(--hos-hairline) solid color-mix(in srgb, var(--tone) 30%, transparent);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  color: var(--tone);
+  transition:
+    color var(--hos-dur-base) var(--hos-ease-out),
+    background var(--hos-dur-base) var(--hos-ease-out),
+    border-color var(--hos-dur-base) var(--hos-ease-out);
+}
+
+.device-health__badge[data-tone="ok"] {
+  --tone: var(--hos-color-success);
+}
+
+.device-health__badge[data-tone="warn"] {
+  --tone: var(--hos-color-warning);
+}
+
+.device-health__badge[data-tone="info"] {
+  --tone: var(--hos-color-info-text);
+}
+
+.device-health__badge-icon {
+  width: 17px;
+  height: 17px;
+}
+
+.device-health__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.device-health__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.device-health__title {
+  margin: 0;
+  font-size: var(--wk-fs-base);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  color: var(--hos-text-strong);
+}
+
+.device-health__status {
+  --tone: var(--hos-text-tertiary);
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: var(--hos-radius-pill);
+  border: var(--hos-hairline) solid color-mix(in srgb, var(--tone) 40%, transparent);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--tone);
+  transition:
+    color var(--hos-dur-base) var(--hos-ease-out),
+    background var(--hos-dur-base) var(--hos-ease-out),
+    border-color var(--hos-dur-base) var(--hos-ease-out);
+}
+
+.device-health__status[data-tone="ok"] {
+  --tone: var(--hos-color-success);
+}
+
+.device-health__status[data-tone="warn"] {
+  --tone: var(--hos-color-warning);
+}
+
+.device-health__status[data-tone="info"] {
+  --tone: var(--hos-color-info-text);
+}
+
+.device-health__sub {
+  margin: 0;
+  font-size: var(--wk-fs-micro);
+  line-height: 1.4;
+  color: var(--hos-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.device-health__refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  margin-left: auto;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--hos-radius-control);
+  border: var(--hos-hairline) solid var(--hos-border-subtle);
+  background: var(--hos-surface-1);
+  color: var(--hos-text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--hos-dur-base) var(--hos-ease-out),
+    background var(--hos-dur-base) var(--hos-ease-out),
+    border-color var(--hos-dur-base) var(--hos-ease-out);
+}
+
+.device-health__refresh:hover:not(:disabled) {
+  border-color: var(--hos-border-strong);
+  background: var(--hos-surface-2);
+  color: var(--hos-text-strong);
+}
+
+.device-health__refresh:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.device-health__refresh:focus-visible {
+  outline: var(--hos-focus-outline);
+  outline-offset: var(--hos-focus-offset);
+}
+
+/* ── 全部健康 ── */
+.device-health__ok {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--hos-radius-control);
+  border: var(--hos-hairline) solid color-mix(in srgb, var(--hos-color-success) 30%, transparent);
+  background: color-mix(in srgb, var(--hos-color-success) 10%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--hos-color-success);
+}
+
+.device-health__ok-icon {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+}
+
+/* ── KPI 瓦片 ── */
+.device-health__kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: 10px;
+  transition: opacity var(--hos-dur-base) var(--hos-ease-out);
+}
+
+.device-health__kpis.is-loading {
+  opacity: 0.72;
+}
+
+.device-health__kpi {
+  --tone: var(--hos-text-tertiary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--hos-radius-card);
+  border: var(--hos-hairline) solid color-mix(in srgb, var(--tone) 18%, var(--hos-border-hairline));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--tone) 8%, transparent) 0%,
+    rgba(0, 0, 0, 0.22) 58%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+  box-shadow: var(--hos-surface-inset);
+  transition:
+    transform var(--hos-dur-fast) var(--hos-ease-out),
+    border-color var(--hos-dur-fast) var(--hos-ease-out),
+    box-shadow var(--hos-dur-fast) var(--hos-ease-out);
+}
+
+.device-health__kpi:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--tone) 34%, transparent);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--tone) 10%, transparent);
+}
+
+.device-health__kpi[data-tone="warn"] {
+  --tone: var(--hos-color-warning);
+}
+
+.device-health__kpi[data-tone="info"] {
+  --tone: var(--hos-color-info-text);
+}
+
+.device-health__kpi[data-tone="ok"] {
+  --tone: var(--hos-color-success);
+}
+
+.device-health__kpi-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  border: var(--hos-hairline) solid color-mix(in srgb, var(--tone) 28%, transparent);
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  color: var(--tone);
+}
+
+.device-health__kpi-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.device-health__kpi-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.device-health__kpi-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--hos-text-label);
+}
+
+.device-health__kpi-value {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: var(--wk-fs-metric);
+  font-weight: 650;
+  line-height: 1.15;
+  color: var(--hos-text-strong);
+  /* 等宽数字：刷新时数字变化不会让整行左右跳 */
+  font-variant-numeric: tabular-nums;
+}
+
+.device-health__kpi[data-tone="warn"] .device-health__kpi-value {
+  color: var(--hos-color-warning);
+}
+
+.device-health__kpi[data-tone="info"] .device-health__kpi-value {
+  color: var(--hos-color-info-text);
+}
+
+.device-health__kpi[data-tone="ok"] .device-health__kpi-value {
+  color: var(--hos-color-success);
+}
+
+.device-health__kpi-unit {
+  font-size: var(--wk-fs-micro);
+  font-weight: 500;
+  color: var(--hos-text-tertiary);
+}
+
+.device-health__kpi-note {
+  font-size: var(--wk-fs-micro);
+  color: var(--hos-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── 离线分布 ── */
+.device-health__breakdown {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--hos-radius-control);
+  border: var(--hos-hairline) solid var(--hos-border-hairline);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.device-health__breakdown-label {
+  font-size: var(--wk-fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--hos-text-label);
+  white-space: nowrap;
+}
+
+.device-health__chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.device-health__chip-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 2px 9px;
+  border-radius: var(--hos-radius-pill);
+  border: var(--hos-hairline) solid color-mix(in srgb, var(--hos-color-warning) 26%, transparent);
+  background: color-mix(in srgb, var(--hos-color-warning) 10%, transparent);
+  font-size: var(--wk-fs-micro);
+  font-weight: 600;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--hos-color-warning) 78%, #fff);
+  text-decoration: none;
+  transition:
+    border-color var(--hos-dur-fast) var(--hos-ease-out),
+    background var(--hos-dur-fast) var(--hos-ease-out),
+    color var(--hos-dur-fast) var(--hos-ease-out);
+}
+
+.device-health__chip-link:hover {
+  border-color: color-mix(in srgb, var(--hos-color-warning) 48%, transparent);
+  background: color-mix(in srgb, var(--hos-color-warning) 20%, transparent);
+  color: var(--hos-text-strong);
+}
+
+.device-health__chip-link:focus-visible {
+  outline: var(--hos-focus-outline);
+  outline-offset: var(--hos-focus-offset);
+}
+
+.device-health__chip-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--hos-radius-pill);
+  background: color-mix(in srgb, var(--hos-color-warning) 22%, transparent);
+  font-size: var(--wk-fs-micro);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--hos-text-strong);
+}
+
+.device-health__chip-rest {
+  padding: 0 4px;
+  font-size: var(--wk-fs-micro);
+  color: var(--hos-text-faint);
+}
+
+/* ── 分组列表 ── */
+.device-health__list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.device-health__group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.device-health__group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.device-health__group-dot {
+  --tone: var(--hos-text-tertiary);
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 18%, transparent);
+}
+
+.device-health__group-dot[data-tone="warn"] {
+  --tone: var(--hos-color-warning);
+}
+
+.device-health__group-dot[data-tone="info"] {
+  --tone: var(--hos-color-info-text);
+}
+
+.device-health__group-title {
+  font-size: var(--wk-fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--hos-text-secondary);
+}
+
+.device-health__group-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: var(--hos-radius-pill);
+  background: var(--hos-surface-3);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--hos-text-tertiary);
+}
+
+.device-health__rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--hos-radius-card);
+  border: var(--hos-hairline) solid var(--hos-border-hairline);
+  background: rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+
+.device-health__row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: var(--wk-fs-sm);
+  line-height: 1.4;
+  color: var(--hos-text-body);
+  transition: background var(--hos-dur-fast) var(--hos-ease-out);
+}
+
+.device-health__row + .device-health__row {
+  border-top: var(--hos-hairline) solid var(--hos-border-hairline);
+}
+
+.device-health__row:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.device-health__row-icon {
+  --tone: var(--hos-text-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border-radius: 7px;
+  border: var(--hos-hairline) solid color-mix(in srgb, var(--tone) 22%, transparent);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  color: var(--tone);
+}
+
+.device-health__row-icon[data-tone="warn"] {
+  --tone: var(--hos-color-warning);
+}
+
+.device-health__row-icon[data-tone="info"] {
+  --tone: var(--hos-color-info-text);
+}
+
+.device-health__row-icon-svg {
+  width: 12px;
+  height: 12px;
+}
+
+.device-health__row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.device-health__row-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+  color: var(--hos-text-primary);
+}
+
+.device-health__row-body .device-health__row-name {
+  flex: none;
+}
+
+.device-health__row-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--hos-text-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.device-health__row-chip {
+  flex: 0 0 auto;
+  max-width: 120px;
+  padding: 1px 7px;
+  border-radius: var(--hos-radius-pill);
+  border: var(--hos-hairline) solid var(--hos-border-hairline);
+  background: var(--hos-surface-1);
+  font-size: 10px;
+  line-height: 1.55;
+  color: var(--hos-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.device-health__install {
+  --tone: var(--hos-color-info-text);
+  margin-left: auto;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--hos-radius-pill);
+  border: var(--hos-hairline) solid color-mix(in srgb, var(--tone) 42%, transparent);
+  background: color-mix(in srgb, var(--tone) 15%, transparent);
+  color: color-mix(in srgb, var(--tone) 82%, #fff);
+  font-family: inherit;
+  font-size: var(--wk-fs-micro);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--hos-dur-base) var(--hos-ease-out),
+    border-color var(--hos-dur-base) var(--hos-ease-out),
+    color var(--hos-dur-base) var(--hos-ease-out),
+    transform var(--hos-dur-fast) var(--hos-ease-out);
+}
+
+.device-health__install:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--tone) 64%, transparent);
+  background: color-mix(in srgb, var(--tone) 26%, transparent);
+  color: var(--hos-text-strong);
+}
+
+.device-health__install:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.device-health__install:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.device-health__install:focus-visible {
+  outline: var(--hos-focus-outline);
+  outline-offset: var(--hos-focus-offset);
+}
+
+.device-health__install-icon {
+  width: 12px;
+  height: 12px;
+}
+
+/* ── 还有更多 ── */
+.device-health__more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: var(--wk-fs-micro);
+  color: var(--hos-text-tertiary);
+}
+
+.device-health__more-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.device-health__more-item strong {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--hos-text-secondary);
+}
+
+.device-health__more-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-bottom: var(--hos-hairline) solid color-mix(in srgb, currentColor 45%, transparent);
+  font-weight: 600;
+  color: var(--hos-text-secondary);
+  text-decoration: none;
+  transition: color var(--hos-dur-fast) var(--hos-ease-out);
+}
+
+.device-health__more-link:hover {
+  color: var(--hos-text-strong);
+}
+
+.device-health__more-arrow {
+  width: 11px;
+  height: 11px;
+}
+
+/* ── 错误 ── */
+.device-health__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: var(--hos-radius-control);
+  border: var(--hos-hairline) solid color-mix(in srgb, var(--hos-color-danger) 35%, transparent);
+  background: color-mix(in srgb, var(--hos-color-danger) 10%, transparent);
+  font-size: var(--wk-fs-micro);
+  line-height: 1.5;
+  color: var(--hos-color-danger);
+}
+
+.device-health__error-icon {
+  width: 13px;
+  height: 13px;
+  margin-top: 1px;
+  flex: 0 0 auto;
+}
+
+@container settings-scroll (max-width: 620px) {
+  .device-health__kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .device-health__refresh {
+    width: 30px;
+    padding: 0;
+  }
+
+  .device-health__refresh-label {
+    display: none;
+  }
+}

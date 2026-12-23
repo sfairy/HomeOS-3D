@@ -1,0 +1,132 @@
+.devices-mgmt-card {
+  margin-bottom: var(--hos-space-2xl);
+}
+
+.devices-mgmt-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wk-space-3);
+  padding: var(--wk-space-4) var(--wk-space-5) var(--wk-space-3-5);
+  border-bottom: var(--hos-hairline) solid var(--hos-line-2);
+}
+
+.devices-mgmt-card__title {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wk-space-3);
+}
+
+.devices-mgmt-card__icon {
+  font-size: var(--wk-fs-metric);
+  line-height: 1;
+}
+
+.devices-mgmt-card__name {
+  margin: 0;
+  font-size: var(--hos-fs-6);
+  font-weight: 600;
+  color: var(--hos-fg-1);
+}
+
+.devices-mgmt-card__hint {
+  margin: var(--wk-space-1) 0 0;
+  font-size: var(--set-fs-micro, 12px);
+  line-height: 1.5;
+  color: var(--hos-fg-2);
+}
+
+.devices-mgmt-card__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-2);
+}
+
+.devices-mgmt-count {
+  font-size: var(--set-fs-micro, 12px);
+  color: var(--hos-fg-2);
+  white-space: nowrap;
+}
+
+.devices-mgmt-warning {
+  margin: var(--wk-space-2) var(--wk-space-5) var(--wk-space-1);
+  padding: var(--wk-space-2) var(--wk-space-3);
+  border-radius: var(--hos-radius-control, var(--wk-radius-nested));
+  background: rgba(var(--wk-warning-rgb), 0.12);
+  border: var(--hos-hairline) solid rgba(var(--wk-warning-rgb), 0.35);
+  font-size: var(--set-fs-micro, 12px);
+  line-height: 1.5;
+  color: var(--hos-fg-2);
+}
+
+.devices-mgmt-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.devices-mgmt-row {
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-3);
+  padding: var(--wk-space-3) var(--wk-space-5);
+  border-bottom: var(--hos-hairline) solid var(--hos-line-1);
+}
+
+.devices-mgmt-row:last-child {
+  border-bottom: none;
+}
+
+.devices-mgmt-row--selectable {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.devices-mgmt-row--selectable:hover {
+  background: rgba(var(--hos-color-accent-rgb), 0.06);
+}
+
+.devices-mgmt-check {
+  accent-color: var(--hos-color-accent);
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.devices-mgmt-row__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.devices-mgmt-row__title {
+  margin: 0;
+  font-size: var(--hos-fs-4);
+  font-weight: 500;
+  color: var(--hos-fg-body);
+  word-break: break-all;
+}
+
+.devices-mgmt-row__meta {
+  margin: var(--wk-space-1) 0 0;
+  font-size: var(--set-fs-micro, 12px);
+  color: var(--hos-fg-2);
+  word-break: break-all;
+}
+
+.devices-mgmt-zombies {
+  padding: var(--wk-space-1) 0;
+}
+
+.devices-mgmt-group__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--wk-space-3) var(--wk-space-5) var(--wk-space-1-5);
+}
+
+.devices-mgmt-group__label {
+  font-size: var(--hos-fs-3);
+  font-weight: 600;
+  color: var(--hos-color-accent);
+}
+
+/* .settings-btn--sm 已收敛到 features/settings/shared/styles/settings-forms.css */

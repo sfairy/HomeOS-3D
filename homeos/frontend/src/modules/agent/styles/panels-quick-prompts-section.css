@@ -1,0 +1,78 @@
+.aqp-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wk-space-2);
+  margin-top: var(--wk-space-3);
+}
+
+/* 四列：文案短、指令长、说明最短、删除按钮定宽；窄栏折成三行 */
+.aqp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr) minmax(0, 1fr) auto;
+  gap: var(--wk-space-2);
+  align-items: center;
+}
+
+.aqp-row__del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--hos-radius-card);
+  color: var(--set-text-secondary);
+}
+
+.aqp-row__del:hover {
+  color: var(--set-danger);
+  background: var(--set-glass-bg);
+}
+
+.aqp-empty {
+  padding: var(--wk-space-3) 0;
+  font-size: var(--set-fs-micro);
+  color: var(--set-text-secondary);
+}
+
+.aqp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wk-space-2);
+  margin-top: var(--wk-space-3-5);
+}
+
+.aqp-actions__spacer {
+  flex: 1 1 auto;
+}
+
+.aqp-note {
+  font-size: var(--set-fs-micro);
+  color: var(--set-text-secondary);
+}
+
+@container settings-scroll (max-width: 640px) {
+  .aqp-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "label del"
+      "prompt prompt"
+      "hint hint";
+  }
+
+  .aqp-row__label {
+    grid-area: label;
+  }
+
+  .aqp-row__prompt {
+    grid-area: prompt;
+  }
+
+  .aqp-row__hint {
+    grid-area: hint;
+  }
+
+  .aqp-row__del {
+    grid-area: del;
+  }
+}

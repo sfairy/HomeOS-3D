@@ -490,18 +490,4 @@ onMounted(() => {
 })
 </script>
 
-<style scoped>
-.agent-sched-logs {
-  margin-top: var(--wk-space-2);
-}
-.agent-sched-locked {
-  grid-column: 1 / -1;
-}
-.agent-sched-locked__text {
-  margin: 0;
-  padding: var(--wk-space-2) var(--wk-space-3);
-  border-radius: var(--wk-radius-nested);
-  background: var(--hos-surface-2);
-  color: var(--hos-text-body, inherit);
-}
-</style>
+<style scoped src="@/modules/agent/styles/panels-schedules-section.css"></style>

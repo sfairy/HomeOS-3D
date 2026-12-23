@@ -22,31 +22,4 @@ defineProps<{
   </span>
 </template>
 
-<style scoped>
-.room-ref-badges {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--wk-space-1);
-  margin-left: var(--wk-space-1-5);
-  vertical-align: middle;
-}
-
-.room-ref-badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 18px;
-  padding: 0 var(--wk-space-1-5);
-  border-radius: var(--wk-radius-control-sm);
-  font-size: var(--set-fs-micro, 12px);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  border: 1px solid transparent;
-}
-
-.room-ref-badge--env {
-  color: var(--wk-success-text);
-  background: rgba(var(--wk-success-rgb), 0.12);
-  border-color: rgba(var(--wk-success-rgb), 0.28);
-}
-</style>
+<style scoped src="@/modules/settings/styles/household-room-reference-badges.css"></style>

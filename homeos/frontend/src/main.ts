@@ -43,7 +43,6 @@ import {
 } from '@/core/config/frontend-config.store.ts'
 import { primeGlassEffectDocument, setupGlassEffectSync } from '@/core/ui/glass-effect'
 import { applyHomeOsTheme } from '@/core/ui/theme'
-import { setupSmartPerformanceMode } from '@/core/perf/smart-performance'
 import {
   registerAuthChangeHandler,
   registerUnauthorizedHandler,
@@ -56,8 +55,7 @@ import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts
 import { useEntitiesStore } from './modules/entities/model/store/entities.store.ts'
 import { useEarthquakeStore } from './modules/earthquake/model/earthquake.store.ts'
 import { useHaConnectionStore } from './modules/home-assistant/model/ha/connection.store.ts'
-import { startFpsAdaptiveMonitor } from '@/core/perf/adaptive-perf'
-import { resolveEffectivePerformanceMode } from '@/core/perf/runtime-perf-mode'
+import { clearLegacyPerformanceModeStorage } from '@/core/perf/runtime-perf-mode'
 import { useChromeStore } from './core/ui/chrome-store'
 import VSkeleton from './core/ui/primitives/VSkeleton.vue'
 import VEmptyState from './core/ui/primitives/VEmptyState.vue'
@@ -222,6 +220,8 @@ if (typeof document !== 'undefined') {
 
 // 主题：调色板固定（真源在 app/hos-design-system.css 的 :root），这里只清理历史切换偏好，避免老设备上遗留的 homeos_ui_theme 被其它读取方当真。
 applyHomeOsTheme()
+// 清理旧版性能档位遗留的本地存储标记（档位已固定为华丽模式）
+clearLegacyPerformanceModeStorage()
 // 毛玻璃档位同样在首帧前定档：入户页配置在挂载后才到，若等它来写，触摸设备会先用native 渲染一次再翻成 static（表单整体变一次色/变一次模糊）。见 glass-effect.util。
 primeGlassEffectDocument()
 
@@ -275,9 +275,7 @@ function resolveIdlePrefetchBudget(): { controls: boolean; secondary: boolean } 
   const lowMemory = Number.isFinite(deviceMemory) && deviceMemory > 0 && deviceMemory < 4
   const cores = Number(nav.hardwareConcurrency)
   const lowCores = Number.isFinite(cores) && cores > 0 && cores < 4
-  const perfMode = resolveEffectivePerformanceMode(useLayoutStore().layoutConfig?.performanceMode)
-  const lowPerf = perfMode === 'low'
-  if (effectiveType === '3g' || lowMemory || lowCores || lowPerf) {
+  if (effectiveType === '3g' || lowMemory || lowCores) {
     return { controls: true, secondary: false }
   }
   return { controls: true, secondary: true }
@@ -339,10 +337,6 @@ function mountApp(): void {
   typeof requestIdleCallback === 'function' ? requestIdleCallback(startPerf) : setTimeout(startPerf, 1500)
   // 挂载完成标记：与 data-homeos-ready（首个路由解析完成）区分开。boot-guard.js 用它判断「#app 为空」是仍在正常启动（等配置加载）还是真的没渲染出来。
   document.documentElement.setAttribute('data-homeos-mounted', '1')
-  // 挂载后启动 FPS 自适应监控，低帧率时自动降级。3D 舞台 iframe 不起：舞台有自己的自适应DPR，这里的档位只影响 iframe 内用不到的外壳样式，却要在每次指针事件后多跑 5s rAF。
-  if (!document.body.classList.contains('interaction3d-stage')) {
-    startFpsAdaptiveMonitor()
-  }
   // 生产环境注册 PWA 更新提示（用户确认式：确认后激活新 SW 并刷新）
   if (import.meta.env.PROD) {
     import('@/core/base/pwa-update').then(({ setupPwaUpdatePrompt }) => {
@@ -376,14 +370,11 @@ function initializePostConfigHooksOnce(): void {
   configVisibilityTeardown = setupFrontendConfigVisibilitySync()
   // 玻璃拟态效果同步（根据布局配置开/关毛玻璃）
   setupGlassEffectSync(() => useLayoutStore().layoutConfig)
-  // 智能性能模式（根据设备能力动态调整渲染策略）
-  setupSmartPerformanceMode(() => useLayoutStore().layoutConfig)
 }
 
 /** 公开配置刷新/迟到后的增量同步：只刷新入口持有的视觉/性能策略，不重复挂全局监听与画像拉取。 */
 function syncPostConfigEffects(): void {
   setupGlassEffectSync(() => useLayoutStore().layoutConfig)
-  setupSmartPerformanceMode(() => useLayoutStore().layoutConfig)
 }
 
 /** 首次访问（无配置缓存）等待公开配置的上限：超时先用内置默认值挂载，配置到达后由 applyConfig 增量生效。 */

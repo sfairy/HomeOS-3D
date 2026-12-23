@@ -12,7 +12,6 @@ import { createLayoutPersistence } from '@/modules/dashboard/model/layout/layout
 import { createLayoutProfileActions } from '@/modules/dashboard/model/layout/layout-core'
 import { createLayoutDraftState } from '@/modules/dashboard/model/layout/layout-core'
 import { createEditModeActions } from '@/modules/dashboard/model/layout/layout-core'
-import { applyTabletDefaultPerformanceMode } from '@/core/perf/tablet-default-perf'
 import { clonePlain } from '@/core/format/values'
 import { lockSettingsNow, verifySettingsPin } from '@/core/http/system-api'
 import { invalidateSettingsLockStatus, rememberSettingsLockStatus } from '@/modules/settings/model/settings-lock'
@@ -199,7 +198,7 @@ export const useLayoutStore = defineStore('layout', () => {
 
   /**
    * 用 source 覆盖 layoutConfig（导入备份 / 撤销到历史快照场景）。
-   * 临时抑制 dirty 跟踪，避免覆盖过程被误标脏；applyTabletDefaultPerformanceMode 修正平板性能模式。
+   * 临时抑制 dirty 跟踪，避免覆盖过程被误标脏。
    * @param source 布局对象或 JSON 字符串
    */
   function revertLayoutConfig(source: Record<string, unknown> | string) {
@@ -208,7 +207,6 @@ export const useLayoutStore = defineStore('layout', () => {
       const baseline = typeof source === 'string' ? JSON.parse(source) : clonePlain(source)
       deleteKeysMissingFrom(layoutConfig as unknown as Record<string, unknown>, baseline)
       Object.assign(layoutConfig, baseline)
-      applyTabletDefaultPerformanceMode(layoutConfig)
       layoutDirty.value = false
       // 基线换了（导入备份 / 回到历史快照），旧草稿已不代表「未保存的改动」：
       // 留着它会让下次载入把导入前的旧布局当成「可恢复的未保存修改」提出来。

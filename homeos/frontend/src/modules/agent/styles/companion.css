@@ -1,0 +1,485 @@
+/* 动画中的自定义属性必须先注册成 <angle>，否则 conic-gradient 无法逐帧插值 */
+@property --chroma-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes chroma-flow {
+  0% {
+    --chroma-angle: 0deg;
+  }
+  100% {
+    --chroma-angle: 360deg;
+  }
+}
+
+/* 根节点就是机器人本体：气泡绝对定位在上下，拖动时尺寸不会因气泡出现而抖动 */
+.companion-root {
+  position: fixed;
+  z-index: var(--z-modal);
+  width: 66px;
+  height: 66px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.companion-trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  cursor: pointer;
+  pointer-events: auto;
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.45));
+  touch-action: none;
+  transition:
+    transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1),
+    scale 0.3s ease,
+    filter 0.3s ease;
+}
+
+.companion-root--dragging .companion-trigger {
+  cursor: grabbing;
+}
+
+.companion-trigger.is-lifted {
+  scale: 1.08;
+  filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.6));
+}
+
+.companion-trigger.is-recording,
+.companion-trigger.is-busy {
+  scale: 1.05;
+}
+
+.companion-trigger:focus-visible {
+  outline: 2px solid rgba(0, 240, 255, 0.75);
+  outline-offset: 4px;
+}
+
+/* 麦克风开启时的外发光；取消态换红色 */
+.companion-halo {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 240, 255, 0.35) 0%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.companion-root--listening .companion-halo {
+  opacity: 1;
+  animation: companion-halo-pulse 1.2s ease-in-out infinite;
+}
+
+.companion-trigger.is-cancel .companion-halo {
+  background: radial-gradient(circle, rgba(244, 63, 94, 0.45) 0%, transparent 70%);
+}
+
+@keyframes companion-halo-pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+/* 问候时左右挥手；用独立的 rotate 属性，避免和 scale 互相覆盖 */
+.companion-trigger.is-waving {
+  animation: companion-wave 2.2s ease-in-out infinite;
+}
+
+@keyframes companion-wave {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  25% {
+    rotate: -10deg;
+    scale: 1.06;
+  }
+  50% {
+    rotate: 10deg;
+    scale: 1.06;
+  }
+  75% {
+    rotate: -6deg;
+    scale: 1.02;
+  }
+}
+
+/* 气泡 */
+
+.companion-bubble {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(calc(-50% + var(--bubble-shift, 0px)));
+  padding: 12px 14px;
+  border-radius: 18px;
+  pointer-events: auto;
+  text-align: left;
+  user-select: none;
+}
+
+.companion-bubble--below {
+  bottom: auto;
+  top: calc(100% + 14px);
+}
+
+/* 外发光：模糊后的七彩描边，透出气泡边缘 */
+.companion-bubble::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: 1;
+  border-radius: 21px;
+  background: conic-gradient(
+    from var(--chroma-angle),
+    #4285f4 0deg,
+    #9b51e0 72deg,
+    #ea4335 144deg,
+    #fbbc05 216deg,
+    #34a853 288deg,
+    #4285f4 360deg
+  );
+  filter: blur(8px);
+  opacity: 0.75;
+  pointer-events: none;
+  animation: chroma-flow 4.8s linear infinite;
+}
+
+/* 面板本体：深色底 + 同一条渐变做 border-box 描边 */
+.companion-bubble::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 1.5px solid transparent;
+  border-radius: 18px;
+  background:
+    linear-gradient(rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.96)) padding-box,
+    conic-gradient(
+      from var(--chroma-angle),
+      #4285f4 0deg,
+      #9b51e0 72deg,
+      #ea4335 144deg,
+      #fbbc05 216deg,
+      #34a853 288deg,
+      #4285f4 360deg
+    )
+    border-box;
+  backdrop-filter: blur(24px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+  pointer-events: none;
+  animation: chroma-flow 4.8s linear infinite;
+}
+
+.companion-bubble > * {
+  position: relative;
+  z-index: 3;
+}
+
+/* 气泡指向机器人的小三角 */
+.companion-bubble__arrow {
+  position: absolute;
+  left: var(--bubble-arrow-left, 50%);
+  bottom: -6px;
+  z-index: 4;
+  width: 12px;
+  height: 12px;
+  transform: translateX(-50%) rotate(45deg);
+  background: rgba(15, 23, 42, 0.96);
+  border-right: 1.5px solid rgba(66, 133, 244, 0.45);
+  border-bottom: 1.5px solid rgba(52, 168, 83, 0.45);
+}
+
+.companion-bubble--below .companion-bubble__arrow {
+  bottom: auto;
+  top: -6px;
+  border-right: none;
+  border-bottom: none;
+  border-top: 1.5px solid rgba(66, 133, 244, 0.45);
+  border-left: 1.5px solid rgba(52, 168, 83, 0.45);
+}
+
+.companion-bubble__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.companion-bubble__title-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.companion-bubble__title {
+  color: #00f0ff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.companion-bubble__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.companion-bubble__close:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.companion-bubble__body {
+  color: #f1f5f9;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.companion-bubble__body--strong {
+  font-weight: 500;
+}
+
+.companion-bubble__footer {
+  margin-top: 8px;
+  color: #64748b;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.companion-tips-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #00f0ff;
+  box-shadow: 0 0 8px #00f0ff;
+}
+
+/* 语音 HUD */
+
+.companion-bubble--voice {
+  border-color: rgba(0, 240, 255, 0.45);
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.7),
+    0 0 24px rgba(0, 240, 255, 0.25);
+}
+
+.companion-hud__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.companion-hud__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #00f0ff;
+  box-shadow: 0 0 10px #00f0ff;
+  animation: companion-dot-pulse 1s infinite;
+}
+
+.companion-hud__dot--cancel {
+  background: #f43f5e;
+  box-shadow: 0 0 10px #f43f5e;
+}
+
+.companion-hud__title {
+  color: #00f0ff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.companion-hud__title.is-cancel {
+  color: #fb7185;
+}
+
+.companion-hud__transcript {
+  min-height: 20px;
+  margin-bottom: 10px;
+  color: #e2e8f0;
+  font-size: 13px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.companion-hud__wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 38px;
+  margin-bottom: 8px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.companion-hud__bar {
+  width: 3.5px;
+  border-radius: 3px;
+  background: #00f0ff;
+  box-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+  transition: height 80ms linear;
+}
+
+.companion-hud__bar--cancel {
+  background: #f43f5e;
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.6);
+}
+
+.companion-hud__footer {
+  color: #94a3b8;
+  font-size: 12px;
+  text-align: center;
+}
+
+.companion-hud__footer.is-cancel {
+  color: #fb7185;
+}
+
+@keyframes companion-dot-pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+/* 思考 / 回复 */
+
+.companion-bubble--thinking {
+  min-width: 180px;
+  padding: 10px 14px;
+}
+
+.companion-thinking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.companion-thinking__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(0, 240, 255, 0.2);
+  border-top-color: #00f0ff;
+  border-radius: 50%;
+  animation: companion-spin 0.8s linear infinite;
+}
+
+.companion-thinking__text {
+  color: #67e8f9;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+@keyframes companion-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.companion-bubble--reply {
+  border-color: rgba(52, 211, 153, 0.35);
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.65),
+    0 0 20px rgba(52, 211, 153, 0.15);
+}
+
+.companion-reply-badge {
+  padding: 2px 6px;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  border-radius: 6px;
+  background: rgba(52, 211, 153, 0.15);
+  color: #34d399;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.companion-reply-time {
+  color: #94a3b8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+
+.companion-reply-content {
+  color: #f1f5f9;
+  font-size: 12.5px;
+  line-height: 1.5;
+  max-height: 132px;
+  overflow-y: auto;
+  word-break: break-word;
+}
+
+/* 进出场 */
+
+.bubble-pop-enter-active,
+.bubble-pop-leave-active {
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bubble-pop-enter-from {
+  opacity: 0;
+  transform: translateX(calc(-50% + var(--bubble-shift, 0px))) scale(0.9) translateY(10px);
+}
+
+.bubble-pop-leave-to {
+  opacity: 0;
+  transform: translateX(calc(-50% + var(--bubble-shift, 0px))) scale(0.95) translateY(4px);
+}
+
+/* 低性能模式 / 用户偏好减少动效时，只保留静态形态 */
+@media (prefers-reduced-motion: reduce) {
+  .companion-trigger,
+  .companion-halo,
+  .companion-hud__dot,
+  .companion-thinking__spinner,
+  .companion-bubble::before,
+  .companion-bubble::after {
+    animation: none !important;
+  }
+
+  .bubble-pop-enter-active,
+  .bubble-pop-leave-active {
+    transition: none;
+  }
+}

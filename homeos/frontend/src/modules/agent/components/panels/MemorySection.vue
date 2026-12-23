@@ -217,20 +217,4 @@ async function clearAll() {
 onMounted(refresh)
 </script>
 
-<style scoped>
-.agent-memory-count {
-  margin-left: auto;
-  font-size: var(--wk-fs-sm);
-  color: var(--hos-text-secondary);
-}
-
-.agent-memory-kind {
-  display: inline-block;
-  margin-right: var(--wk-space-1-5);
-  padding: 0 var(--wk-space-1-5);
-  border-radius: var(--wk-radius-control-sm);
-  font-size: var(--wk-fs-sm);
-  color: var(--hos-text-secondary);
-  background: rgba(255, 255, 255, 0.08);
-}
-</style>
+<style scoped src="@/modules/agent/styles/panels-memory-section.css"></style>

@@ -138,10 +138,4 @@ watch(
 useBodyScrollLock(promptActive, '全局输入框')
 </script>
 
-<style scoped>
-.hos-modal-prompt-error {
-  margin-top: 8px;
-  font-size: var(--wk-fs-sm, 12px);
-  color: var(--wk-danger-text, #ff9aa0);
-}
-</style>
+<style scoped src="@/core/styles/ui-primitives-v-prompt-modal.css"></style>

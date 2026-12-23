@@ -1,0 +1,31 @@
+.virtual-list {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  contain: layout paint style;
+}
+
+.virtual-list--static {
+  display: flex;
+  flex-direction: column;
+}
+
+.virtual-list--virtual {
+  display: block;
+}
+
+.virtual-list__stride {
+  box-sizing: border-box;
+  overflow: hidden;
+  contain: layout paint style;
+}
+
+.virtual-list__item {
+  box-sizing: border-box;
+  overflow: hidden;
+  contain: layout paint style;
+}
+
+.virtual-list__item--static {
+  flex-shrink: 0;
+}

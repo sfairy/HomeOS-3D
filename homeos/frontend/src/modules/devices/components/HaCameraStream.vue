@@ -203,17 +203,4 @@ onUnmounted(() => {
 })
 </script>
 
-<style scoped>
-.ha-camera-stream {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  position: relative;
-}
-
-.ha-camera-stream > video,
-.ha-camera-stream > img {
-  position: absolute;
-  inset: 0;
-}
-</style>
+<style scoped src="@/modules/devices/styles/ha-camera-stream.css"></style>

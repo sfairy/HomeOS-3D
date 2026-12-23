@@ -32,7 +32,6 @@ import { useEarthquakeBootstrap } from '@/modules/earthquake/model/bootstrap'
 import { useDisplayLightBackdropState } from '@/modules/dashboard/model/shell/display-light-backdrop'
 import { setDerivedRoutePath } from '@/modules/entities/model/derived'
 import { resolvePerfShellClass } from '@/core/perf/adaptive-perf'
-import { autoPerformanceModeRef, resolveEffectivePerformanceMode } from '@/core/perf/runtime-perf-mode'
 import { applyGlassEffectDocument } from '@/core/ui/glass-effect'
 import { isNavTabRouteActive } from '@/modules/dashboard/model/layout'
 import {
@@ -320,8 +319,8 @@ watch(
 // 校验 teleport-target 容器是否被外部代码误清空，必要时重建（防御性 HA 集成处理）
 useTeleportTargetGuard()
 
-// 性能自适应：根据「保存的档位 + 本终端自动降档」解析需要附加到 app-shell 的 class（如降低 backdrop-filter、关闭装饰性动画与模糊层等）
-const perfShellClass = computed(() => resolvePerfShellClass(layoutStore.layoutConfig.performanceMode))
+// 性能档位固定为华丽模式，附加到 app-shell 的 class 始终为 perf-high
+const perfShellClass = computed(() => resolvePerfShellClass())
 
 /** 开关灯背景图（复刻原 homeos `DashboardView` 的 `absolute inset-0` 背景层）：只在总览首页（`dashboard`）启用。不能用 `position: fixed`：那会铺满整个浏览器页面，在缩放留白处溢出到布局区域之外。 */
 const showLightBackdrop = computed(() => route.name === 'dashboard')
@@ -350,14 +349,10 @@ watch(
   { immediate: true },
 )
 
-// 玻璃拟态开关随配置变化：性能模式降级时强制关闭毛玻璃，避免低端设备掉帧。自动降档（设备能力 / 帧率回落）只在运行时生效，这里同样要跟着它走。
+// 玻璃拟态开关随配置变化：性能档位固定为华丽模式，不再跟随性能模式降级
 watch(
-  () => [layoutStore.layoutConfig.glassEffect, layoutStore.layoutConfig.performanceMode, autoPerformanceModeRef.value],
-  () =>
-    applyGlassEffectDocument(
-      layoutStore.layoutConfig.glassEffect,
-      resolveEffectivePerformanceMode(layoutStore.layoutConfig.performanceMode),
-    ),
+  () => layoutStore.layoutConfig.glassEffect,
+  () => applyGlassEffectDocument(layoutStore.layoutConfig.glassEffect),
   { immediate: true },
 )
 </script>
@@ -699,8 +694,6 @@ watch(
   </div>
 </template>
 
-<style scoped>
-@import '@/app/styles/layouts-main-layout.css';
-</style>
+<style scoped src="@/app/styles/layouts-main-layout.css"></style>
 <!-- 非 scoped：覆盖子组件 HomeModeSwitcher 芯片，仅限 .tab-bar -->
 <style src="@/app/styles/layouts-tab-bar-mode-switcher.css"></style>

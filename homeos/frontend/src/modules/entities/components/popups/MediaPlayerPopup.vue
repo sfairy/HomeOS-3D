@@ -307,6 +307,4 @@ async function speakTts() {
 
 <style scoped src="@/modules/entities/styles/popups-media-player-popup.css"></style>
 <!-- 关闭按钮由 AnchoredPopupShell 渲染，需非 scoped 公共样式 -->
-<style>
-@import '@/core/styles/ui-popup-base.css';
-</style>
+<style src="@/core/styles/ui-popup-base.css"></style>

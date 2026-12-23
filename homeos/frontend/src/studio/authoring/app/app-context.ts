@@ -200,6 +200,26 @@ export interface StudioAppContext {
   frameDurationSamples: any
   samplingWindowStartMs: number
   slowFrameStreak: number
+  /** 交互期真实帧时间采样与分级自适应（`render/interaction-quality.ts`）。 */
+  interactionQualityLevel: number
+  interactionPixelRatioFactor: number
+  interactionFrameSamples: number[]
+  interactionLastFrameAtMs: number
+  interactionActiveSinceMs: number
+  interactionSlowStreak: number
+  interactionLastEscalationMs: number
+  interactionP95Ms: number
+  interactionLongFrameCount: number
+  interactionRestoreTimerId: any
+  interactionShadowDegraded: boolean
+  /** 交互期诊断计数（只在性能诊断 / render-stats-test 时展示）。 */
+  diagnosticPixelRatioChangesDuringInteraction: number
+  diagnosticCanvasResizesDuringInteraction: number
+  diagnosticReflectionTargetResizesDuringInteraction: number
+  diagnosticReflectionTargetWidth: number
+  diagnosticReflectionTargetHeight: number
+  /** 地面反射控制器引用（由 `render.ts` 装配后挂入）。 */
+  groundReflectionsController: any
   isRendererUnavailable: boolean
   isRecoveryRender: boolean
   externalPrecompilePassCount: number
@@ -410,6 +430,23 @@ export function createStudioAppContext(): StudioAppContext {
     frameDurationSamples: [],
     samplingWindowStartMs: 0,
     slowFrameStreak: 0,
+    interactionQualityLevel: 0,
+    interactionPixelRatioFactor: 1,
+    interactionFrameSamples: [],
+    interactionLastFrameAtMs: 0,
+    interactionActiveSinceMs: 0,
+    interactionSlowStreak: 0,
+    interactionLastEscalationMs: 0,
+    interactionP95Ms: 0,
+    interactionLongFrameCount: 0,
+    interactionRestoreTimerId: null,
+    interactionShadowDegraded: false,
+    diagnosticPixelRatioChangesDuringInteraction: 0,
+    diagnosticCanvasResizesDuringInteraction: 0,
+    diagnosticReflectionTargetResizesDuringInteraction: 0,
+    diagnosticReflectionTargetWidth: 0,
+    diagnosticReflectionTargetHeight: 0,
+    groundReflectionsController: null,
     isRendererUnavailable: false,
     isRecoveryRender: false,
     externalPrecompilePassCount: 0,

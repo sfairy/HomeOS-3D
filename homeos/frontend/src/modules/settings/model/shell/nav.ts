@@ -78,7 +78,6 @@ const TAB_ICONS: Record<string, Component> = {
   diagnostics: Activity,
   devices: Cpu,
   retention: Database,
-  network: Globe,
   'automation-drafts': ListChecks,
   media: Music,
   license: KeyRound,

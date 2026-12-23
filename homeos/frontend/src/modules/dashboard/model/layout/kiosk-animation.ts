@@ -1,19 +1,14 @@
-/** 独立于 echarts 的轻量模块：仅依据「生效性能档位」返回动画开关。 */
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+/** 独立于 echarts 的轻量模块：性能档位固定为华丽模式，始终返回带动画的图表配置。 */
 import { resolveEffectivePerformanceMode } from '@/core/perf/runtime-perf-mode'
 
 function isChartAnimationEnabled(): boolean {
-  try {
-    return resolveEffectivePerformanceMode(useLayoutStore().layoutConfig?.performanceMode) === 'high'
-  } catch {
-    return false
-  }
+  return resolveEffectivePerformanceMode() === 'high'
 }
 
 /**
- * 根据性能模式返回图表动画选项。
+ * 根据性能模式返回图表动画选项（固定为华丽模式）。
  *
- * @returns 华丽模式（high）返回带动画；均衡 / 低功耗返回关闭动画。
+ * @returns 华丽模式（high）返回带动画。
  */
 export function getKioskAnimationOptions() {
   if (isChartAnimationEnabled()) {

@@ -27,28 +27,4 @@ defineProps({
 })
 </script>
 
-<style scoped>
-.v-list-skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-}
-
-.v-list-skeleton__row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border-radius: var(--hos-r-2);
-  border: var(--hos-hairline, 1px) solid var(--hos-line-2);
-  background: var(--hos-bg-tint-1);
-}
-
-/* 触控/窄屏下减少行数带来的高度浪费 */
-@container hos-canvas (max-width: 640px) {
-  .v-list-skeleton__row:nth-child(n + 4) {
-    display: none;
-  }
-}
-</style>
+<style scoped src="@/core/styles/ui-primitives-v-list-skeleton.css"></style>

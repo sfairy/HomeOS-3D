@@ -194,6 +194,7 @@ export function createContactShadowController({
     isDisposed = false,
     isSuspended = false,
     isMotionSuspended = false,
+    isInteractionDegraded = false,
     value: any = null,
     frameProvider: any = null,
     isIncrementalUpdate = false,
@@ -365,11 +366,29 @@ export function createContactShadowController({
     }
   }
   function applyQualityBudget(isIdle: boolean) {
-    const next = isIdle ? idleQuality : motionQuality
+    const next = isIdle
+      ? idleQuality
+      : isInteractionDegraded
+        ? {
+            // 交互持续超预算的第 2 级降档：接触影分辨率再减半，并关闭开销更高的表面层烘焙。
+            resolution: Math.max(256, Math.floor(motionQuality.resolution / 2)),
+            surfaceResolution: motionQuality.surfaceResolution,
+          }
+        : motionQuality
     if (settings.resolution === next.resolution && settings.surfaceResolution === next.surfaceResolution) return false
     settings.resolution = next.resolution
     settings.surfaceResolution = next.surfaceResolution
     return true
+  }
+  function setInteractionDegraded(degraded: any) {
+    const nextDegraded = degraded === true
+    if (nextDegraded === isInteractionDegraded) return
+    isInteractionDegraded = nextDegraded
+    settings.surfaceEnabled = !nextDegraded
+    // applyQualityBudget 的参数是 isIdle：交互期 isMotionSuspended=true 表示「正在运动」，
+    // 必须传 false 才会走降档分支；此前传反了，会把降档误抬成 idleResolution。
+    applyQualityBudget(!isMotionSuspended)
+    invalidate(null, true)
   }
   function setMotion(motionEnabled: any) {
     if (isMotionSuspended !== (motionEnabled === true)) {
@@ -1663,6 +1682,7 @@ export function createContactShadowController({
     setEnabled: setEnabled,
     setSuspended: setSuspended,
     setMotion: setMotion,
+    setInteractionDegraded: setInteractionDegraded,
     allowPersistence() {
       isDisposed || persistentCache?.presented()
     },

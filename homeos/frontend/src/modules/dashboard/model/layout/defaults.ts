@@ -15,7 +15,7 @@ import type { UILayoutConfig } from '@/modules/dashboard/model/layout-config'
  * - 导航标签可见性（navTabVisibility）
  * - HA 实体绑定配置（haConfig；连接地址/令牌单源在 stores/ha-connection.store.ts）
  * - 统计传感器映射（statsSensors）
- * - 性能与渲染模式（performanceMode / glassEffect）
+ * - 渲染模式（glassEffect）
  * - 安防模式定义与联动（securityModes / securityModeLinks / securityEmergency）
  * - 地震预警配置（earthquakeConfig）
  * - AI 助手与通知渠道配置（agentConfig / channelConfig）
@@ -102,8 +102,6 @@ function createDefaultLayout(): UILayoutConfig {
       offline: '',
       energySources: createDefaultEnergySources(),
     },
-    performanceMode: 'high',
-    smartPerformanceMode: true,
     glassEffect: 'auto',
     // 媒体库连接：默认未配置，地址与令牌在「媒体与入库」设置页填写
     mediaConfig: { maUrl: '', maToken: '', mpUrl: '', mpToken: '', arrivalIntervalSeconds: 90 },

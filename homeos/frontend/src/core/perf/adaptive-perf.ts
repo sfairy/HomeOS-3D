@@ -1,5 +1,5 @@
 /**
- * 按实体规模与设备能力自动调节前端性能参数
+ * 按实体规模自动调节前端性能参数
  */
 import { ref } from 'vue'
 import type { FrontendSection } from '@/core/config/frontend-config.types.ts'
@@ -9,17 +9,9 @@ import {
   getWorkerDerivedThreshold,
   onConfigChange,
 } from '@/core/config/frontend-config.store.ts'
-import { registerAdaptiveFpsTick, startFpsScheduler, bindFpsSchedulerVisibilityPause } from '@/core/perf/fps-scheduler'
-import {
-  getAutoPerformanceMode,
-  normalizePerfMode,
-  resolveEffectivePerformanceMode,
-  setAutoPerformanceMode,
-} from '@/core/perf/runtime-perf-mode'
 
 type AdaptiveConfigKey = 'rebuildDebounceMs' | 'rebuildChunkSize'
 type AdaptiveConfigBaseline = Pick<FrontendSection, AdaptiveConfigKey>
-type SmartPerfTickHandler = (payload: { lowStreak: number; highStreak: number }) => void
 
 let lastAppliedCount = 0
 let adaptiveConfigBaseline: AdaptiveConfigBaseline | null = null
@@ -27,17 +19,6 @@ let adaptiveConfigBaseline: AdaptiveConfigBaseline | null = null
 const ADAPTIVE_KEYS: readonly AdaptiveConfigKey[] = ['rebuildDebounceMs', 'rebuildChunkSize']
 
 const adaptiveTier = ref('high')
-
-let fpsMonitorStarted = false
-let slowFrameStreak = 0
-let fastFrameStreak = 0
-let smartLowStreak = 0
-let smartHighStreak = 0
-let smartPerfTickHandler: SmartPerfTickHandler | null = null
-
-export function registerSmartPerfTick(handler: SmartPerfTickHandler): void {
-  smartPerfTickHandler = handler
-}
 
 /**
  * @returns {{ tier: 'high'|'medium'|'low', reason: string, deviceMemory: number|null, cores: number }}
@@ -62,12 +43,6 @@ export function probeDeviceProfile() {
   }
 
   return { tier, reason: reasons.join(', ') || 'capable', deviceMemory: mem, cores }
-}
-
-function updateAdaptiveTier(tier: string, _reason: string): void {
-  adaptiveTier.value = tier
-  // 自动降档只影响本终端渲染，绝不写进共享布局（否则会被当成未保存的更改并落库）
-  setAutoPerformanceMode(tier)
 }
 
 /**
@@ -123,13 +98,6 @@ export function applyAdaptiveFrontendPerf(entityCount: number) {
     }
   }
 
-  if (entityCount >= xlargeEntityThreshold) {
-    const profile = probeDeviceProfile()
-    if (profile.tier !== 'high') {
-      updateAdaptiveTier(profile.tier, profile.reason)
-    }
-  }
-
   return { applied, suggestions: buildPerfSuggestions(entityCount) }
 }
 
@@ -140,7 +108,6 @@ function buildPerfSuggestions(entityCount: number): string[] {
   const tips: string[] = []
   if (entityCount >= largeEntityThreshold) {
     tips.push('实体数较多：已自动抬高 rebuildDebounceMs（可在专家配置覆盖）')
-    tips.push('墙面板硬件受限时，建议在「基础设置」将性能模式设为 medium 或 low')
     tips.push(
       '实体数≥2000：确认「冷实体按需 WS」(wsPush.coldEntityOnDemand) 已开启，非可见实体不推、列表页 REST 按需补全',
     )
@@ -154,53 +121,8 @@ function buildPerfSuggestions(entityCount: number): string[] {
   return tips
 }
 
-export function resolvePerfShellClass(userMode: string | undefined): string {
-  const saved = normalizePerfMode(userMode)
-  const effective = resolveEffectivePerformanceMode(saved)
-  if (effective === 'high') return 'perf-high'
-  // 用户自己选的档位是「保存的意图」，直接给静态 class；
-  // 自动降档是临时状态，给 perf-adaptive 前缀，便于样式/排查区分来源。
-  const auto = getAutoPerformanceMode()
-  if (auto && effective === auto && effective !== saved) {
-    return `perf-adaptive perf-${effective}`
-  }
-  return `perf-${effective}`
-}
-
-export function startFpsAdaptiveMonitor() {
-  if (fpsMonitorStarted || typeof requestAnimationFrame !== 'function') return
-  fpsMonitorStarted = true
-
-  registerAdaptiveFpsTick((delta) => {
-    if (delta > 22.2) {
-      smartLowStreak++
-      smartHighStreak = 0
-    } else if (delta < 18.2) {
-      smartHighStreak++
-      smartLowStreak = 0
-    } else {
-      smartLowStreak = Math.max(0, smartLowStreak - 1)
-      smartHighStreak = Math.max(0, smartHighStreak - 1)
-    }
-    smartPerfTickHandler?.({ lowStreak: smartLowStreak, highStreak: smartHighStreak })
-
-    if (delta > 20) {
-      slowFrameStreak++
-      fastFrameStreak = 0
-    } else if (delta < 18) {
-      fastFrameStreak++
-      slowFrameStreak = 0
-    }
-    if (slowFrameStreak >= 90 && adaptiveTier.value === 'high') {
-      updateAdaptiveTier('medium', 'FPS<50 持续约 5s')
-    }
-    if (fastFrameStreak >= 180 && adaptiveTier.value !== 'high') {
-      updateAdaptiveTier('high', '')
-    }
-  })
-  // 页面隐藏时暂停 rAF 调度，避免后台空转
-  bindFpsSchedulerVisibilityPause()
-  startFpsScheduler()
+export function resolvePerfShellClass(): string {
+  return 'perf-high'
 }
 
 export { adaptiveTier }

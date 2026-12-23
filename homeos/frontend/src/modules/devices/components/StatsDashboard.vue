@@ -362,11 +362,4 @@ onUnmounted(() => {
 })
 </script>
 
-<style scoped>
-.dsd-icon-info {
-  color: var(--set-info, #7dd3fc);
-}
-.dsd-icon-violet {
-  color: var(--premium-accent-violet, #a78bfa);
-}
-</style>
+<style scoped src="@/modules/devices/styles/stats-dashboard.css"></style>

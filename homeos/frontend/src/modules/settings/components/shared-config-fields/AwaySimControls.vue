@@ -128,48 +128,4 @@ async function disable() {
 onMounted(refresh)
 </script>
 
-<style scoped>
-.away-sim-controls {
-  margin: 0 0 var(--wk-space-3);
-  padding: var(--wk-space-2-5) var(--wk-space-3);
-  border-radius: var(--wk-radius-nested);
-  background: var(--set-glass-bg-hover);
-  border: 1px solid var(--set-border-subtle);
-}
-.away-sim-controls__head {
-  display: flex;
-  align-items: center;
-  gap: var(--wk-space-2);
-  flex-wrap: wrap;
-}
-.away-sim-controls__title {
-  font-size: var(--wk-fs-md);
-  font-weight: 600;
-}
-.away-sim-controls__status {
-  font-size: var(--wk-fs-sm);
-  padding: var(--wk-space-0-5) var(--wk-space-2);
-  border-radius: 999px;
-  background: var(--set-warn-bg, rgba(var(--wk-warning-rgb), 0.15));
-  color: var(--set-warn, var(--wk-warning));
-}
-.away-sim-controls__status[data-on='1'] {
-  background: var(--set-success-bg, rgba(var(--wk-success-rgb), 0.15));
-  color: var(--set-success, var(--wk-success));
-}
-.away-sim-controls__meta,
-.away-sim-controls__error {
-  margin: var(--wk-space-1-5) 0 0;
-  font-size: var(--wk-fs-sm);
-  color: var(--hos-text-secondary);
-}
-.away-sim-controls__error {
-  color: var(--set-danger, var(--wk-danger));
-}
-.away-sim-controls__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wk-space-1-5);
-  margin-top: var(--wk-space-2);
-}
-</style>
+<style scoped src="@/modules/settings/styles/shared-config-fields-away-sim-controls.css"></style>

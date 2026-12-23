@@ -4,7 +4,6 @@ import type { FloatingWidget, HaConfig, PanelWidget } from '@/modules/dashboard/
 import { getDefaultLayout } from '@/modules/dashboard/model/layout/defaults'
 import { KNOWN_PANEL_WIDGET_TYPES, writeStoredProfileId } from '@/modules/dashboard/model/layout/create-layout-state'
 import { pruneMissingLayoutKeys } from '@/modules/dashboard/model/layout/prune-layout-keys'
-import { applyTabletDefaultPerformanceMode } from '@/core/perf/tablet-default-perf'
 import { clonePlain } from '@/core/format/values'
 import { useAuthStore } from '../../../auth/model/store'
 import { logger } from '@/core/base/logger'
@@ -372,6 +371,9 @@ export function createLayoutPersistence({
     }
     delete merged.widgets
     delete merged.rightPanelCards
+    // 退役性能档位字段：档位已固定为华丽模式，加载时剥离旧配置里残留的保存值
+    delete merged.performanceMode
+    delete merged.smartPerformanceMode
     // 退役 2D 楼层字段（数据已在 migrateLayoutFloors 提升到顶层 floatingWidgets）
     delete merged.floors
     delete merged.activeFloorId
@@ -418,7 +420,6 @@ export function createLayoutPersistence({
     if (profile) writeStoredProfileId(profile)
 
     isConfigLoaded.value = true
-    applyTabletDefaultPerformanceMode(layoutConfig)
     if (lastActivatedProfile !== profile) {
       lastActivatedProfile = profile
       void api.setActiveProject(profile).catch((e: unknown) => {
@@ -445,14 +446,12 @@ export function createLayoutPersistence({
     if (isUnauthorizedError(err)) {
       logger.debug('登录状态已失效，跳过 UI 配置加载（已交由认证流程处理）')
       isConfigLoaded.value = false
-      applyTabletDefaultPerformanceMode(layoutConfig)
       return
     }
     logger.error('加载UI配置失败', err)
     notify(`加载配置失败: ${getApiErrorMessage(err, err instanceof Error ? err.message : undefined)}`, 'error')
     // 加载失败时不标记已加载：避免 dirty watch 生效后用户基于空配置编辑并保存覆盖服务端真实配置。
     isConfigLoaded.value = false
-    applyTabletDefaultPerformanceMode(layoutConfig)
     throw err
   }
 

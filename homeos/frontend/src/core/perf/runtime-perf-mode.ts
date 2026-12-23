@@ -1,48 +1,26 @@
-/** 运行时性能档位（自动降档）。设备能力 / 帧率回落 / 实体规模带来的降档属于**当前终端的运行时状态**，不能写进 `layoutConfig.performanceMode`。 */
-import { ref } from 'vue'
+/** 性能档位固定为华丽模式（high）：不再提供档位切换，也不随设备能力或帧率自动降档。 */
+import { removeLocalStorage } from '@/core/base/local-storage'
 
 type PerfMode = 'high' | 'medium' | 'low'
 
-const RANK: Record<PerfMode, number> = { low: 1, medium: 2, high: 3 }
+/** 旧版「用户手动选过性能档位」标记的存储键（已退役，启动时清理） */
+const LEGACY_USER_SET_KEY = 'homeos:performanceMode:userSet'
 
-/** 归一化性能档位：未知值按 high（默认档）处理 */
-export function normalizePerfMode(value: unknown): PerfMode {
-  return value === 'low' || value === 'medium' ? value : 'high'
-}
-
-/** 自动降档结果；null 表示没有自动降档，按用户保存的档位运行 */
-const autoPerformanceMode = ref<PerfMode | null>(null)
-
-/** 供模板 / watch 订阅自动档位（只读语义，写入请走 set/clear） */
-export const autoPerformanceModeRef = autoPerformanceMode
-
-/** 当前自动降档档位（null = 未降档） */
-export function getAutoPerformanceMode(): PerfMode | null {
-  return autoPerformanceMode.value
-}
-
-/** 设置自动降档，只降不升：多个来源（设备能力 / FPS / 实体规模）同时报告时取最低档。传 `high` 或空值等价于清除自动降档。 */
-export function setAutoPerformanceMode(mode: unknown): void {
-  const next = normalizePerfMode(mode)
-  if (next === 'high') {
-    clearAutoPerformanceMode()
-    return
+/** 清理旧版性能档位遗留的本地存储标记 */
+export function clearLegacyPerformanceModeStorage(): void {
+  try {
+    removeLocalStorage(LEGACY_USER_SET_KEY)
+  } catch {
+    /* 隐私模式下 localStorage 可能抛错，忽略即可 */
   }
-  const current = autoPerformanceMode.value
-  if (current && RANK[current] <= RANK[next]) return
-  autoPerformanceMode.value = next
 }
 
-/** 清除自动降档（用户手动选档 / 帧率恢复后调用） */
-export function clearAutoPerformanceMode(): void {
-  if (autoPerformanceMode.value === null) return
-  autoPerformanceMode.value = null
+/** 归一化性能档位：统一按华丽模式（high）处理 */
+export function normalizePerfMode(_value: unknown): PerfMode {
+  return 'high'
 }
 
-/** 当前终端实际生效的档位 = 用户保存档位与自动降档里更低的那个。自动降档永远不高于用户选择，避免「自动」把用户显式选的低档抬高。 */
-export function resolveEffectivePerformanceMode(saved?: string | null): PerfMode {
-  const base = normalizePerfMode(saved)
-  const auto = autoPerformanceMode.value
-  if (!auto) return base
-  return RANK[auto] < RANK[base] ? auto : base
+/** 当前终端实际生效的档位：固定为华丽模式（high） */
+export function resolveEffectivePerformanceMode(_saved?: string | null): PerfMode {
+  return 'high'
 }

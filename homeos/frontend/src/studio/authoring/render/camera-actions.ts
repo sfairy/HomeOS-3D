@@ -13,6 +13,7 @@ import {
 import { OrbitControls } from '/static/vendor/three/0.188.0/OrbitControls.js'
 import { createStudioOrbitControls } from '../app/app-resources'
 import { normalizeActiveExportPresetSlot } from '../export/presets'
+import { beginInteractionQualityGesture, scheduleInteractionQualityRestore } from './stats'
 
 export async function saveCameraView(runtime: StudioAppRuntime) {
   if (!runtime.appCtx.threeCamera || !runtime.appCtx.orbitControls) return
@@ -327,6 +328,7 @@ export function handleOrbitStart(runtime: StudioAppRuntime) {
   runtime.appCtx.isAdaptiveRenderPaused = hasShadowPreparePending || runtime.appCtx.isShadowFrozen
   runtime.appCtx.frameDurationSamples = []
   runtime.appCtx.samplingWindowStartMs = 0
+  beginInteractionQualityGesture(runtime)
   runtime.requestStudioRender()
 }
 
@@ -341,6 +343,8 @@ export function handleOrbitChange(runtime: StudioAppRuntime) {
 
 export function handleOrbitEnd(runtime: StudioAppRuntime) {
   const adaptiveRenderPausedNow = runtime.appCtx.isAdaptiveRenderPaused
+  // 交互期分级降档：松开后回闲稳定 300ms 再恢复，避免手势内来回升降档；未降档时这是空操作。
+  scheduleInteractionQualityRestore(runtime)
   if (
     (runtime.resetFrameSamples(),
     (runtime.appCtx.isRenderSuppressed = false),

@@ -37,6 +37,7 @@ import { createSpotShadowAtlasController } from '../scene/shadow'
 import { createRegionLightController } from '../plan/region-lights'
 import { createContactShadowController } from '../plan/contact-shadow-controller'
 import { normalizeNaturalPhase, normalizeSceneStyle } from '@/studio/shared/scene-styles'
+import { setRenderPixelRatio } from './stats'
 
 export interface AcquireRenderSurfaceDeps {
   appCtx: StudioAppContext
@@ -679,7 +680,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
     registerPageHide(
       bindStudioCompatChange(() => {
         if (!appCtx.threeRenderer) return
-        appCtx.threeRenderer.setPixelRatio(computeRenderPixelRatio())
+        setRenderPixelRatio({ appCtx }, computeRenderPixelRatio())
         resizeStudioRenderer()
         renderStudioFrame()
       }),

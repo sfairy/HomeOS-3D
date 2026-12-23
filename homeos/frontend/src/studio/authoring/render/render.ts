@@ -60,6 +60,7 @@ import { materialThemeController } from '../materials/material-theme'
 import { fetchMaterialTheme } from '../materials/material-theme-source'
 import { STUDIO_RANGE_SCENE_ID } from '@/studio/shared/scene/studio-light-ranges'
 import { createViewGestureLimit, isViewGestureRaycastHit } from '../scene/view-gesture'
+import { setRenderPixelRatio } from './stats'
 
 export {
   cameraSettings,
@@ -1413,6 +1414,13 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           ? appCtx.regionLightController?.sync(lightingCamera, true)
           : appCtx.regionLightController?.syncCamera(lightingCamera),
       requestFrame: () => renderStudioFrame(),
+      onTargetResize: () => {
+        appCtx.isRenderSuppressed && (appCtx.diagnosticReflectionTargetResizesDuringInteraction += 1)
+      },
+      onTargetSize: (targetWidth: number, targetHeight: number) => {
+        appCtx.diagnosticReflectionTargetWidth = targetWidth
+        appCtx.diagnosticReflectionTargetHeight = targetHeight
+      },
       getStateKey: () =>
         [
           appCtx.sceneRevisionCount,
@@ -1424,6 +1432,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         ].join('|'),
     })),
     floorEffectsQuery = urlFlag('floorEffects')
+  appCtx.groundReflectionsController = groundReflections
   ctx.previousReflectionEnabled && groundReflections.setSuspended(true)
   const applyMotionIdleQuality = createMotionIdleQualityApplier({
     appCtx,
@@ -2156,7 +2165,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     refreshRenderQuality() {
       if (!appCtx.threeRenderer) return
       invalidateStudioCompatDecisionCache()
-      appCtx.threeRenderer.setPixelRatio(computeRenderPixelRatio())
+      setRenderPixelRatio({ appCtx }, computeRenderPixelRatio())
       resizeStudioRenderer()
       renderStudioFrame()
     },
@@ -2867,7 +2876,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       ;(clampedRenderScale !== appCtx.basePixelRatio || clampedMotionRenderScale !== appCtx.adaptivePixelRatio) &&
         ((appCtx.basePixelRatio = clampedRenderScale),
         (appCtx.adaptivePixelRatio = clampedMotionRenderScale),
-        appCtx.threeRenderer.setPixelRatio(computeRenderPixelRatio(appCtx.isRenderSuppressed)),
+        setRenderPixelRatio({ appCtx }, computeRenderPixelRatio(appCtx.isRenderSuppressed)),
         resizeStudioRenderer(),
         refreshSceneRender())
       const hasBackgroundVisibilityChanged =

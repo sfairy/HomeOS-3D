@@ -322,6 +322,4 @@ watch(activeDomain, (id) => {
 })
 </script>
 
-<style>
-@import '@/modules/devices/styles/view-devices-view.css';
-</style>
+<style src="@/modules/devices/styles/view-devices-view.css"></style>

@@ -152,36 +152,4 @@ function getKey(data: T, index: number): PropertyKey {
 }
 </script>
 
-<style scoped>
-.virtual-list {
-  overflow-y: auto;
-  flex: 1;
-  min-height: 0;
-  contain: layout paint style;
-}
-
-.virtual-list--static {
-  display: flex;
-  flex-direction: column;
-}
-
-.virtual-list--virtual {
-  display: block;
-}
-
-.virtual-list__stride {
-  box-sizing: border-box;
-  overflow: hidden;
-  contain: layout paint style;
-}
-
-.virtual-list__item {
-  box-sizing: border-box;
-  overflow: hidden;
-  contain: layout paint style;
-}
-
-.virtual-list__item--static {
-  flex-shrink: 0;
-}
-</style>
+<style scoped src="@/core/styles/ui-primitives-virtual-list.css"></style>

@@ -119,8 +119,12 @@ function parseLayoutDraft(raw: string | null, userId: string, profileId: string)
     if (parsed.profileId !== (profileId || 'default')) return null
     if (parsed.userId !== (userId || 'anonymous')) return null
     if (typeof parsed.layoutConfig !== 'object') return null
+    const draftLayout = parsed.layoutConfig as Record<string, unknown>
+    // 旧草稿里遗留的性能档位字段：已退役，读取时剥离，避免恢复草稿把旧键带回布局
+    delete draftLayout.performanceMode
+    delete draftLayout.smartPerformanceMode
     return {
-      layoutConfig: parsed.layoutConfig as Record<string, unknown>,
+      layoutConfig: draftLayout,
       profileId: parsed.profileId,
       userId: parsed.userId,
       timestamp: Number(parsed.timestamp) || 0,

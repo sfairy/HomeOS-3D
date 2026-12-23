@@ -251,6 +251,4 @@ onBeforeUnmount(() => {
 })
 </script>
 
-<style scoped>
-@import '@/app/styles/anchored-popup-shells.css';
-</style>
+<style scoped src="@/app/styles/anchored-popup-shells.css"></style>

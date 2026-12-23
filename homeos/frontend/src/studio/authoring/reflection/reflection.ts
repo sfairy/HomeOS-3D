@@ -293,46 +293,70 @@ function createReflectionSignature(three: any) {
 /**
  * 「本帧重捕哪几条地面反射记录」的判定。
  *
- * 两种帧的口径必须分开：
- * - 相机位姿变化（拖拽旋转 / 平移）：必须整批重捕。按记录轮转会让排在预算外的记录继续
- *   用上一帧纹理，相邻楼层的倒影就停在不同的相机位姿上 —— 旋转时整片地面互相错位，
- *   看起来就是倒影「甩尾」/ 拖影。ab5432b0a 之前本来是每帧全捕，所以那时没有这个现象。
- * - 相机没动、只是场景 / 灯光变脏：按每帧预算轮转，避免 presented 相位一次撞满所有记录
- *   造成长阻塞；被推迟的记录沿用上一帧纹理（相机没动，位姿一致，肉眼看不出）。
+ * 相机位姿变化（或记录位姿过期 / 首次出现）时必须整批重捕：旧贴图对应旧相机位姿，继续沿用会在
+ * 旋转时出现倒影「甩尾」/ 拖影；预算轮转只用于相机没动、仅场景 / 灯光变脏的帧。非位姿脏帧按
+ * 可见屏幕覆盖面积（受体投影到屏幕的近似面积）与上一帧捕获耗时排序，超预算时每帧只捕优先级最高
+ * 的记录，被推迟的记录保留同一相机位姿的旧贴图（肉眼看不出）。`deferredCount` 会抬高连续被推迟
+ * 记录的优先级，保证小面积记录不会长期饿死。
  */
+
+interface CaptureCandidate {
+  /** 可见受体在屏幕上的近似覆盖面积（NDC 半径平方，越大越显眼）。 */
+  coverage?: number
+  /** 连续被预算推迟的帧数：用来抬高低优先级记录的优先级，避免饿死。 */
+  deferredCount?: number
+  /** 上一条记录捕获耗时（毫秒）：耗时越高的记录略微降低优先级。 */
+  lastCaptureMs?: number
+  /** 是否还没有任何捕获（首次出现优先出画）。 */
+  hasCapture?: boolean
+}
 
 interface CaptureSelection<T> {
   /** 本帧要重捕的记录。 */
   records: T[]
-  /** 下一次轮转的起点，保证排在后面的记录不会长期饿死。 */
-  rotation: number
   /** 本帧被推迟的记录数：>0 时收尾必须继续 requestFrame。 */
   deferred: number
 }
 
+/** 运动期被预算推迟的记录沿用旧贴图的最长宽限（毫秒）；超过后隐藏直到重捕完成，避免位姿偏差过大。 */
+const REFLECTION_DEFERRED_CAPTURE_GRACE_MS = 200
+
+function captureRecordPriority(record: CaptureCandidate): number {
+  const coverage = Math.max(0, record.coverage || 0),
+    deferredCount = record.deferredCount || 0
+  // 极小占比的地面降低重捕频率，让大面积的室内/室外地板优先拿到预算。
+  const weightedCoverage = coverage < 0.01 ? coverage * 0.35 : coverage
+  // 连续被推迟 2 次后强制提升到最高优先级：保证在宽限时间内一定能轮到，不会因覆盖面积小而消失。
+  const deferredBoost = deferredCount >= 2 ? 1000 + deferredCount : 1 + deferredCount * 0.5
+  const costPenalty = 1 / (1 + Math.min(Math.max(0, record.lastCaptureMs || 0), 60) / 120)
+  const uncapturedBoost = record.hasCapture ? 1 : 1.35
+  return (weightedCoverage + 0.04) * deferredBoost * costPenalty * uncapturedBoost
+}
+
 /**
- * 从变脏的记录里挑出本帧要重捕的那一批。
+ * 从变脏的记录里挑出本帧要重捕的那一批（按优先级取前 `budget` 条）。
  *
  * @param records 本帧变脏的记录（已按 eligibility 过滤）。
- * @param budget 每帧最多重捕多少条（至少 1）。
- * @param rotation 轮转起点。
- * @param cameraChanged 相机位姿是否变化：为真时整批捕获，不能轮转。
+ * @param budget 每帧最多重捕多少条；传 0 表示本帧全部推迟（交互期自适应降频用）。
  */
-function selectFrameCaptures<T>(
+function selectFrameCaptures<T extends CaptureCandidate>(
   records: readonly T[],
-  { budget, rotation, cameraChanged }: { budget: number; rotation: number; cameraChanged: boolean },
+  { budget, forceAll = false }: { budget: number; forceAll?: boolean },
 ): CaptureSelection<T> {
-  if (cameraChanged || records.length <= Math.max(1, Math.floor(budget)))
-    return { records: [...records], rotation, deferred: 0 }
-  const end = Math.max(1, Math.floor(budget)),
-    start = ((Math.floor(rotation) % records.length) + records.length) % records.length,
-    picked: T[] = []
-  for (let pickedIndex = 0; pickedIndex < end; pickedIndex += 1)
-    picked.push(records[(start + pickedIndex) % records.length])
+  if (forceAll) return { records: [...records], deferred: 0 }
+  const captureLimit = Math.max(0, Math.floor(budget))
+  if (captureLimit === 0) return { records: [], deferred: records.length }
+  if (records.length <= captureLimit) return { records: [...records], deferred: 0 }
+  const ranked = records
+    .map((record, index) => ({
+      record,
+      index,
+      priority: captureRecordPriority(record),
+    }))
+    .sort((left, right) => right.priority - left.priority || left.index - right.index)
   return {
-    records: picked,
-    rotation: (start + end) % records.length,
-    deferred: records.length - picked.length,
+    records: ranked.slice(0, captureLimit).map((entry) => entry.record),
+    deferred: records.length - captureLimit,
   }
 }
 
@@ -829,19 +853,23 @@ export function createGroundReflections({
   maxResumeCapturesPerFrame: maxResumeCapturesPerFrame = Infinity,
   maxCapturesPerFrame: maxCapturesPerFrame = null,
   requestFrame: requestFrame = () => {},
+  onTargetResize: onTargetResize = () => {},
+  onTargetSize: onTargetSize = () => {},
   inactiveBudget: inactiveBudget = 32 * 1024 * 1024,
   maxInactiveRecords: maxInactiveRecords = 4,
   insideIdleMs: insideIdleMs = Infinity,
 }: any) {
+  let interactionQualityLevel = 0
   const settings = {
       ...normalizeGroundReflection(),
       fps: REFLECTION_IDLE_CAPTURE_FPS,
     },
-    /** 每帧重新捕获的地面反射记录上限（见 `maxCapturesPerFrame` 选项）。 */
+    /** 非位姿脏帧每帧重新捕获的地面反射记录上限（见 `maxCapturesPerFrame` 选项）。
+     *  高画质档默认每帧 1 条，256 档 2 条；相机位姿变化时始终整批重捕，不受该预算限制。 */
     resolveCaptureBudget = () =>
       Number.isFinite(maxCapturesPerFrame)
         ? Math.max(1, Math.floor(Number(maxCapturesPerFrame)))
-        : settings.resolution >= 768
+        : interactionQualityLevel >= 1 || settings.resolution > 256
           ? 1
           : 2,
     culling = createReflectionCulling(three, fadeHeight),
@@ -868,6 +896,11 @@ export function createGroundReflections({
       motionReuses: 0,
       trial: null as unknown,
       culling: null as unknown,
+      /** 本帧实际捕获条数与耗时（诊断用）。 */
+      frameCaptures: 0,
+      frameMs: 0,
+      targetWidth: 0,
+      targetHeight: 0,
 
       persistenceRetainedBytes: 0,
       persistencePeakBytes: 0,
@@ -908,10 +941,33 @@ export function createGroundReflections({
     blurScratchTarget: any = null,
     movedMotionBoundsByObject = new WeakMap<object, any>()
   /** 共享裁剪/滤镜用的无深度无 MSAA 目标（与上游 `Ve(res, true)` 对齐）。 */
+  function resizeTargetIfStale(target: SizedTarget, targetSize: ReflectionTargetSize) {
+    if (!isReflectionTargetStale(target, targetSize)) return false
+    target.setSize(targetSize.width, targetSize.height)
+    onTargetResize()
+    return true
+  }
   function ensureCaptureScratchTarget(existing: any, targetSize: ReflectionTargetSize): any {
     if (!existing) return createPlainRenderTarget(targetSize)
-    ensureReflectionTargetSize(existing, targetSize)
+    resizeTargetIfStale(existing, targetSize)
     return existing
+  }
+  /** 记录目标尺寸过期时 setSize；目标重建（MSAA/mipmap 配置随分辨率档位变化）单独处理。 */
+  function ensureRecordTargetSize(target: SizedTarget, targetSize: ReflectionTargetSize) {
+    if (!isReflectionTargetStale(target, targetSize)) return
+    target.setSize(targetSize.width, targetSize.height)
+    onTargetResize()
+  }
+  function recordTargetConfigMatches(target: any, targetSize: ReflectionTargetSize, sharedCapture: boolean) {
+    const highDefinition = isHighDefinitionTarget(targetSize),
+      maxSamples = renderer.capabilities?.maxSamples || 0,
+      expectedSamples = resolveRecordTargetSamples(sharedCapture, maxSamples)
+    return Boolean(
+      target &&
+        target.samples === expectedSamples &&
+        !!target.texture?.generateMipmaps === highDefinition &&
+        (!highDefinition || target.texture?.minFilter === three.LinearMipmapLinearFilter),
+    )
   }
   function disposeCaptureScratchTargets() {
     blurScratchTarget?.dispose?.()
@@ -1037,7 +1093,9 @@ export function createGroundReflections({
   const qualityPreset = () => groundReflectionQuality(settings.resolution),
     usesReflectionBlur = () => blur ?? qualityPreset().blur,
     isDetailEnabled = () =>
-      !!detail && settings.resolution <= (detailMaxResolution ?? qualityPreset().detailMaxResolution)
+      !!detail &&
+      (interactionQualityLevel >= 1 ||
+        settings.resolution <= (detailMaxResolution ?? qualityPreset().detailMaxResolution))
   const resumeFadeDurationMs = 160
   let presentationGain = 1,
     throttleTimer: any = null,
@@ -1045,9 +1103,9 @@ export function createGroundReflections({
     visibleFloorId: any = null,
     usageCounter = 0,
     insideEnabled = true,
-    resumeRecordSet: any = null,
-    /** 每帧预算取子集时的轮转起点：保证排在后面的记录不会长期饿死。 */
-    captureRotation = 0
+    resumeRecordSet: any = null
+  /** 运动期被预算推迟的记录：记录首次被推迟的时间，用于宽限后隐藏。 */
+  const deferredSinceByRecord = new Map<any, number>()
   const recordsBySource = new Map(),
     floorChangeCountByFloorId = new Map(),
     persistenceByteBudget = 64 * 1024 * 1024
@@ -1097,10 +1155,25 @@ export function createGroundReflections({
     collectNodeEntry(treeRoot)
     stats.candidateBuilds = (stats.candidateBuilds || 0) + 1
   }
-  function tryPrepareProgram(programRecord: any, compileCamera: any) {
+  function tryPrepareProgram(programRecord: any, compileCamera: any, poseStale = false) {
     if (!renderer.compile || !renderer.extensions?.has('KHR_parallel_shader_compile')) return true
     const glInstance = renderer.getContext()
     if (glInstance.isContextLost()) return false
+    // 首次出画（或目标重建后尚未拿到有效贴图）直接捕获，不再等待分帧着色器预热。
+    // 否则新开启地面反射时要等整批反射材质程序异步链接完才真正渲染第一条记录，
+    // 叠加恢复期的捕获预算，体感就是「开启后倒影加载很久」。
+    // 相机位姿帧同理：场景版本变化会让预热重新开始，若因此推迟捕获，
+    // 旋转期间倒影会停在旧相机位姿（甩尾），所以位姿帧一律立即捕获。
+    if (!programRecord.captureRevision || programRecord.capturedPose == null || poseStale) {
+      programRecord.programWork = {
+        context: glInstance,
+        revision: lastSceneRevision,
+        compiler: null,
+        deadline: 0,
+        done: true,
+      }
+      return true
+    }
     let programWork = programRecord.programWork
     if (!programWork || programWork.context !== glInstance || programWork.revision !== lastSceneRevision) {
       programRecord.programWork = programWork = {
@@ -1110,11 +1183,11 @@ export function createGroundReflections({
           visibleOnly: true,
           respectCameraLayers: false,
         }),
-        deadline: performance.now() + 4500,
+        // 旧贴图仍然可见，预热最多占用 0.7s：超时直接同步捕获，不能无限推迟倒影更新。
+        deadline: performance.now() + 700,
         done: false,
       }
       stats.programPreparations = (stats.programPreparations || 0) + 1
-      return false
     }
     if (programWork.done) return true
     try {
@@ -1345,13 +1418,30 @@ export function createGroundReflections({
         depthBuffer: false,
         samples: 0,
       }),
-    /** 与上游 `Ve(res, sharedCapture)` 对齐：共享高差捕获用无深度无 MSAA 目标，其余带深度 + 2×MSAA。 */
-    createRecordRenderTarget = (targetSize: ReflectionTargetSize, sharedCapture: boolean) =>
-      new three.WebGLRenderTarget(targetSize.width, targetSize.height, {
-        type: three.HalfFloatType,
-        depthBuffer: !sharedCapture,
-        samples: sharedCapture ? 0 : Math.min(2, renderer.capabilities.maxSamples || 0),
-      }),
+    /** 与上游 `Ve(res, sharedCapture)` 对齐：共享捕获用无深度无 MSAA 目标；记录目标保留 2×MSAA，
+     *  否则倒影里的栏杆 / 墙角 / 细线在关闭后置模糊时会呈现明显锯齿。高画质档（短边 > 256）额外
+     *  开启 mipmap + 各向异性，避免掠射角闪烁。 */
+    createRecordRenderTarget = (targetSize: ReflectionTargetSize, sharedCapture: boolean) => {
+      const highDefinition = isHighDefinitionTarget(targetSize),
+        maxSamples = renderer.capabilities?.maxSamples || 0,
+        samples = resolveRecordTargetSamples(sharedCapture, maxSamples),
+        target = new three.WebGLRenderTarget(targetSize.width, targetSize.height, {
+          type: three.HalfFloatType,
+          depthBuffer: !sharedCapture,
+          samples,
+          generateMipmaps: highDefinition,
+          minFilter: highDefinition ? three.LinearMipmapLinearFilter : three.LinearFilter,
+          magFilter: three.LinearFilter,
+        }),
+        maxAnisotropy = Math.max(1, Math.floor(renderer.capabilities?.getMaxAnisotropy?.() || 1))
+      if (highDefinition) {
+        target.texture.generateMipmaps = true
+        target.texture.minFilter = three.LinearMipmapLinearFilter
+        target.texture.magFilter = three.LinearFilter
+        target.texture.anisotropy = Math.min(4, maxAnisotropy)
+      }
+      return target
+    },
     reflectionResolve = createReflectionBlur(three, renderer),
     renderTargetWithScissor = (target: any, cropPixels: number[] | null) => {
       cropPixels && (target.scissor.set(...cropPixels), (target.scissorTest = true))
@@ -1958,15 +2048,38 @@ export function createGroundReflections({
       }
       activeRecord.eligible = recordEligible
       activeRecord.onScreen = receiverViewTest.includes(activeRecord)
+      activeRecord.coverage = activeRecord.onScreen ? receiverViewTest.coverage(activeRecord) : 0
       activeRecord.presentationBaseStrength = settings.strength * resumeProgress
       activeRecord.overlay.material.uniforms.strength.value = activeRecord.presentationBaseStrength * presentationGain
-      syncRecordOverlaySampling(activeRecord)
+      // 交互降档期关闭 5 点锐化采样（地面覆盖面积大、多 4 次各向异性采样开销明显），
+      // 松手恢复后按实际贴图尺寸还原，静置清晰度不受影响。
+      syncRecordOverlaySampling(activeRecord, interactionQualityLevel === 0)
     }
     if (!activeRecords.length) return
     const frameStartMs = performance.now(),
       cameraSignature = cameraPose.observe(camera.matrixWorld, camera.projectionMatrix),
       hasCameraChanged = cameraSignature !== lastCameraSignature,
       currentTargetSize = resolveTargetSize(settings.resolution)
+    onTargetSize(currentTargetSize.width, currentTargetSize.height)
+    stats.targetWidth = currentTargetSize.width
+    stats.targetHeight = currentTargetSize.height
+    // 检查清晰度档位变化（256 ↔ 512/768/1024）时的目标配置（MSAA/mipmap/各向异性）是否需要重建；
+    // 配置变更无法靠 setSize 生效，这里重建并让记录在下一轮按新目标重捕。
+    for (const configRecord of activeRecords) {
+      if (recordTargetConfigMatches(configRecord.map, currentTargetSize, !!configRecord.sharedCapture)) continue
+      const previousTarget = configRecord.map
+      configRecord.map = createRecordRenderTarget(currentTargetSize, !!configRecord.sharedCapture)
+      configRecord.pendingSnapshot?.release?.()
+      configRecord.pendingSnapshot = null
+      configRecord.restoredTexture?.dispose?.()
+      configRecord.restoredTexture = null
+      configRecord.overlay.material.uniforms.reflection.value = configRecord.map.texture
+      previousTarget?.dispose?.()
+      configRecord.hasCapture = false
+      configRecord.capturedPose = null
+      deferredSinceByRecord.delete(configRecord)
+      shouldRefresh = true
+    }
     // 只标脏、不在这里 setSize：setSize 会释放 GL 纹理，受每帧预算推迟的记录会空白一拍；
     // 真正的 setSize 推迟到该记录被捕获的那一刻。
     hasStaleOnScreenTarget(activeRecords, currentTargetSize) && (shouldRefresh = true)
@@ -2007,28 +2120,56 @@ export function createGroundReflections({
           eligibleRecord.motionDirty
       )
     })
-    if (
-      (resumeRecordSet &&
-        (dirtyRecords = dirtyRecords
-          .filter((deferredRecord: any) => !resumeRecordSet.has(deferredRecord))
-          .slice(0, Math.max(1, maxResumeCapturesPerFrame))),
-      !dirtyRecords.length)
-    ) {
-      hasFollowUp = false
-      return
+    if (resumeRecordSet) {
+      const pendingResumeRecords = dirtyRecords.filter((deferredRecord: any) => !resumeRecordSet.has(deferredRecord)),
+        // 相机位姿变化或记录位姿过期时不能按条限流：未轮到的记录会继续展示旧位姿贴图，
+        // 旋转时就是「甩尾」。此时直接结束恢复期的错峰状态，本帧整批重捕。
+        hasPoseStaleRecord =
+          hasCameraChanged ||
+          dirtyRecords.some(
+            (resumePoseRecord: any) =>
+              !resumePoseRecord.hasCapture || resumePoseRecord.capturedPose !== cameraSignature,
+          )
+      if (hasPoseStaleRecord) {
+        resumeRecordSet = null
+      } else if (!pendingResumeRecords.length) {
+        resumeRecordSet = null
+      } else {
+        // 恢复后首次出画的记录不再按每帧条数限流：多楼层 / 室内外记录本帧一起捕获，
+        // 避免倒影要等好几帧才逐条出现；已捕获过的记录仍按 maxResumeCapturesPerFrame 错峰重捕。
+        const firstCaptureRecords = pendingResumeRecords.filter((firstRecord: any) => !firstRecord.captureRevision)
+        dirtyRecords = firstCaptureRecords.length
+          ? firstCaptureRecords
+          : pendingResumeRecords.slice(0, Math.max(1, maxResumeCapturesPerFrame))
+        if (!dirtyRecords.length) {
+          hasFollowUp = false
+          return
+        }
+      }
     }
     /** 本轮因每帧预算被推迟的记录数：>0 时必须在收尾处继续 requestFrame。 */
     let budgetDeferredCount = 0
-    // 相机位姿变化时整批重捕：按预算轮转会让部分记录停在上一帧位姿，拖动时就是甩尾/拖影。
+    const candidateDirtyRecords = dirtyRecords
+    // 相机位姿变化 / 记录位姿过期 / 首次捕获必须整批重捕：沿用旧贴图会产生旋转「甩尾」。
+    // 只有相机位姿没变、仅状态或灯光变脏的帧才按覆盖面积 / 上帧耗时走预算轮转，
+    // 被推迟记录靠 deferredCount 逐渐升高优先级，且贴图位姿始终与当前相机一致。
+    const requiresPoseCapture = dirtyRecords.some(
+      (poseStaleRecord: any) => !poseStaleRecord.hasCapture || poseStaleRecord.capturedPose !== cameraSignature,
+    )
     const captureSelection = selectFrameCaptures(dirtyRecords, {
       budget: resolveCaptureBudget(),
-      rotation: captureRotation,
-      cameraChanged: hasCameraChanged,
+      forceAll: hasCameraChanged || requiresPoseCapture,
     })
     budgetDeferredCount = captureSelection.deferred
-    captureRotation = captureSelection.rotation
     dirtyRecords = captureSelection.records
-    if (!shouldRefresh && !hasFollowUp && !hasCameraChanged && frameStartMs - lastRenderTimeMs < 1000 / settings.fps) {
+    const selectedCaptureSet = new Set<any>(dirtyRecords)
+    for (const candidateRecord of candidateDirtyRecords)
+      selectedCaptureSet.has(candidateRecord)
+        ? (candidateRecord.deferredCount = 0)
+        : (candidateRecord.deferredCount = (candidateRecord.deferredCount || 0) + 1)
+    // 只有「仅动态物体变脏」（灯光/状态签名没变）的闲时更新才受 12fps 节流；显式状态、灯光或场景变化
+    // 必须立即重捕，不能被节流拖到最多 83ms 后才响应。
+    if (!stateChanged && !hasFollowUp && frameStartMs - lastRenderTimeMs < 1000 / settings.fps) {
       throttleTimer === null &&
         (throttleTimer = setTimeout(
           () => {
@@ -2039,6 +2180,8 @@ export function createGroundReflections({
         ))
       return
     }
+    // 交互降档也不能跳过位姿帧：反射倒影必须与当前相机帧同步更新，
+    // 隔帧重捕会让倒影晚一帧（旋转时表现为「甩尾」）。降档只降低非位姿脏帧的捕获预算/S采样开销。
     // Q06：差分记录本轮实际改动的 renderer/scene 字段，避免每帧全量 save/restore
     // viewport/scissor（捕获路径并不改它们）与未触碰的布尔位。
     const rendererDiff = captureReflectionRendererDiff(renderer, scene, _reflectionClearColor),
@@ -2072,7 +2215,8 @@ export function createGroundReflections({
         }
     }
     let isCaptureDeferred = false,
-      hasCaptured = false
+      hasCaptured = false,
+      frameCaptureCount = 0
     culling.reset()
     const captureStartMs = performance.now()
     stats.inCapture = true
@@ -2182,7 +2326,7 @@ export function createGroundReflections({
           cull && !culling.prepare(captureRecord, capturedCamera))
         ) {
           // 本轮没有内容可画（overlay 不显示），顺手对齐尺寸，否则尺寸过期会让每帧都判定需要刷新。
-          ensureReflectionTargetSize(captureRecord.map, currentTargetSize)
+          ensureRecordTargetSize(captureRecord.map, currentTargetSize)
           captureRecord.offscreenPose = cameraSignature
           captureRecord.state = stateKeyByRecord.get(captureRecord)
           captureRecord.preparedPose = cameraSignature
@@ -2213,15 +2357,17 @@ export function createGroundReflections({
                 captureRecord.state = stateKeyByRecord.get(captureRecord)
                 resumeRecordSet?.add(captureRecord)
                 captureRecord.persistenceCaptured = true
+                captureRecord.lastCaptureMs = 0
                 stats.persistentHits = (stats.persistentHits || 0) + 1
-                ensureReflectionTargetSize(captureRecord.map, currentTargetSize)
+                ensureRecordTargetSize(captureRecord.map, currentTargetSize)
+                frameCaptureCount++
                 continue
               }
             }
             cachedSnapshot && persistentCache.discard(persistenceQueueKey)
           }
         }
-        ensureReflectionTargetSize(captureRecord.map, currentTargetSize)
+        ensureRecordTargetSize(captureRecord.map, currentTargetSize)
         captureRecord.pendingSnapshot?.map === captureRecord.map &&
           ((captureRecord.map = createRecordRenderTarget(currentTargetSize, captureRecord.sharedCapture)),
           (captureRecord.overlay.material.uniforms.reflection.value =
@@ -2236,6 +2382,7 @@ export function createGroundReflections({
           (captureRecord.restoredTexture = null),
           (captureRecord.overlay.material.uniforms.reflection.value = captureRecord.map.texture))
         isScenePrepared || (prepareFloorNodes(scene), (isScenePrepared = true))
+        const captureRecordStartMs = performance.now()
         const temporarilyHidden: any[] = []
         try {
           const requiredFloorId = recordStateKey(captureRecord)
@@ -2259,7 +2406,7 @@ export function createGroundReflections({
               ? (sharedCaptureTarget = ensureCaptureScratchTarget(sharedCaptureTarget, currentTargetSize))
               : null
           if (
-            (ensureReflectionTargetSize(captureRecord.map, currentTargetSize),
+            (ensureRecordTargetSize(captureRecord.map, currentTargetSize),
             shouldBeginPasses && passes.begin(scene, capturedCamera, currentTargetSize.height, requiredFloorId),
             syncLighting(capturedCamera),
             renderTargetWithScissor(
@@ -2267,7 +2414,11 @@ export function createGroundReflections({
               cull ? culling.cropPixels : null,
             ),
             (rendererDiff.changedTarget = true),
-            !tryPrepareProgram(captureRecord, capturedCamera))
+            !tryPrepareProgram(
+              captureRecord,
+              capturedCamera,
+              !captureRecord.hasCapture || captureRecord.capturedPose !== cameraSignature,
+            ))
           ) {
             isCaptureDeferred = true
             captureRecord.state = null
@@ -2325,6 +2476,8 @@ export function createGroundReflections({
         captureRecord.capturedStateKey = captureRecord.preparedStateKey = lightingSignature
         resumeRecordSet?.add(captureRecord)
         captureRecord.state = stateKeyByRecord.get(captureRecord)
+        captureRecord.lastCaptureMs = performance.now() - captureRecordStartMs
+        frameCaptureCount++
       }
       isResumePending &&
         hasCaptured &&
@@ -2370,19 +2523,31 @@ export function createGroundReflections({
       for (const [geometryMesh, savedGeometry] of geometryRestores) geometryMesh.geometry = savedGeometry
       for (const [visibilityObject, previousVisible] of visibilityRestores) visibilityObject.visible = previousVisible
       for (const [materialMesh, savedMaterial] of materialRestores) materialMesh.material = savedMaterial
+      // 非位姿脏帧的有限预算轮转会把单条记录的重捕间隔拉长到最多数帧；
+      // 宽限按降档级别放大，避免低帧率设备在轮到时把倒影隐藏/闪烁。
+      // 位姿帧已强制整批捕获，不会落入旧位姿贴图的宽限分支。
+      const deferredGraceMs = REFLECTION_DEFERRED_CAPTURE_GRACE_MS * (interactionQualityLevel >= 1 ? 2.5 : 1)
       for (const restoredRecord of activeRecords) {
+        const isPoseCurrent = restoredRecord.capturedPose === cameraSignature
+        if (isPoseCurrent || !restoredRecord.eligible || !restoredRecord.onScreen || !restoredRecord.hasCapture)
+          deferredSinceByRecord.delete(restoredRecord)
+        else deferredSinceByRecord.has(restoredRecord) || deferredSinceByRecord.set(restoredRecord, frameStartMs)
+        const deferredSince = deferredSinceByRecord.get(restoredRecord),
+          isWithinDeferredGrace = deferredSince !== undefined && frameStartMs - deferredSince <= deferredGraceMs
         for (const restoredReceiver of restoredRecord.receivers || [
           { overlay: restoredRecord.overlay, eligible: restoredRecord.eligible },
         ])
           restoredReceiver.overlay.visible =
-            restoredReceiver.eligible && restoredRecord.hasCapture && restoredRecord.capturedPose === cameraSignature
-        syncRecordOverlaySampling(restoredRecord)
+            restoredReceiver.eligible && restoredRecord.hasCapture && (isPoseCurrent || isWithinDeferredGrace)
+        syncRecordOverlaySampling(restoredRecord, interactionQualityLevel === 0)
       }
       restoreReflectionRendererDiff(renderer, scene, rendererDiff)
       syncLighting(camera)
       stats.inCapture = false
       stats.lastMs = performance.now() - captureStartMs
       stats.totalMs += stats.lastMs
+      stats.frameCaptures = frameCaptureCount
+      stats.frameMs = stats.lastMs
     }
   }
   return {
@@ -2466,6 +2631,15 @@ export function createGroundReflections({
             (strengthRecord.presentationBaseStrength ?? settings.strength) * normalizedGain
         requestFrame()
       }
+    },
+    /** 交互期自适应分级：只影响非位姿脏帧的捕获预算与 overlay 锐化采样开销；
+     *  位姿帧始终整批同步重捕，避免旋转时出现倒影「甩尾」。级别变化不标脏记录。 */
+    setInteractionQualityLevel(level: any) {
+      const nextLevel = Math.max(0, Math.min(3, Math.floor(Number(level) || 0)))
+      if (nextLevel === interactionQualityLevel) return
+      interactionQualityLevel = nextLevel
+      // 只唤醒一帧刷新 overlay 采样参数，不标脏记录，避免降档/恢复瞬间触发额外全量重捕。
+      requestFrame()
     },
     isPrepared: () =>
       isDisposed ||
@@ -2602,6 +2776,7 @@ export function createGroundReflections({
       cachedTreeRoot = null
       movedMotionObjects.clear()
       curtainByModelKey.clear()
+      deferredSinceByRecord.clear()
       for (const fadedRecord of [...fadeRecordByMaterial.values()]) fadedRecord.release()
       culling.dispose()
       disposeCaptureScratchTargets()
@@ -2645,8 +2820,17 @@ type OverlayUniforms = {
   smoothTaps: { value: number }
 }
 
-/** 256 档贴图本身已足够软，只做单次采样；更高档在 overlay 里做 4 点旋转网格平滑。 */
-const SMOOTH_TAPS_MIN_SHORT_SIDE = 256
+/** 短边 > 256 的档位视为高画质反射目标：开启 mipmap / 各向异性，overlay 用轻度锐化采样。 */
+const HIGH_DEFINITION_REFLECTION_MIN_SHORT_SIDE = 256
+
+function isHighDefinitionTarget(size: ReflectionTargetSize): boolean {
+  return Math.min(size.width, size.height) > HIGH_DEFINITION_REFLECTION_MIN_SHORT_SIDE
+}
+
+/** 反射记录目标的 MSAA 采样数：共享捕获无深度目标不用 MSAA，其余保留 2×MSAA 抗锯齿。 */
+function resolveRecordTargetSamples(sharedCapture: boolean, maxSamples: number): number {
+  return sharedCapture ? 0 : Math.min(2, Math.max(0, maxSamples || 0))
+}
 
 /** 短边 = 清晰度档，长边跟随画布宽高比，且不超过绘制缓冲 / 最大纹理尺寸。 */
 function resolveReflectionTargetSize(
@@ -2680,11 +2864,6 @@ function hasStaleOnScreenTarget(
   return records.some((record) => record.onScreen && isReflectionTargetStale(record.map, size))
 }
 
-/** setSize 会释放 GL 纹理：只在这条记录马上要重画（或本来就不显示）时调用。 */
-function ensureReflectionTargetSize(target: SizedTarget, size: ReflectionTargetSize): void {
-  if (isReflectionTargetStale(target, size)) target.setSize(size.width, size.height)
-}
-
 function snapshotMatchesTarget(
   snapshot: { width?: number; height?: number } | null | undefined,
   size: ReflectionTargetSize,
@@ -2692,17 +2871,22 @@ function snapshotMatchesTarget(
   return snapshot?.width === size.width && snapshot.height === size.height
 }
 
+/** 256 档单次采样；高画质档开启 5 点轻度锐化（中心 + 四邻域），配合 mipmap 保持倒影边缘清晰。 */
 function resolveSmoothTaps(shortSidePx: number): number {
-  return shortSidePx > SMOOTH_TAPS_MIN_SHORT_SIDE ? 1 : 0
+  return shortSidePx > HIGH_DEFINITION_REFLECTION_MIN_SHORT_SIDE ? 1 : 0
 }
 
 /** 采样参数跟随当前实际绑定的贴图（可能是尚未重捕的旧尺寸，或持久缓存还原的快照）。 */
-function syncReflectionOverlaySampling(uniforms: OverlayUniforms, fallback: ReflectionTargetSize): void {
+function syncReflectionOverlaySampling(
+  uniforms: OverlayUniforms,
+  fallback: ReflectionTargetSize,
+  allowSmoothTaps = true,
+): void {
   const boundImage = uniforms.reflection.value?.image,
     boundWidth = boundImage?.width || fallback.width,
     boundHeight = boundImage?.height || fallback.height
   uniforms.texelSize.value.set(1 / boundWidth, 1 / boundHeight)
-  uniforms.smoothTaps.value = resolveSmoothTaps(Math.min(boundWidth, boundHeight))
+  uniforms.smoothTaps.value = allowSmoothTaps ? resolveSmoothTaps(Math.min(boundWidth, boundHeight)) : 0
 }
 
 const OVERLAY_VERTEX_SHADER = `uniform mat4 reflectionMatrix; varying vec4 reflected; varying float up;
@@ -2714,11 +2898,16 @@ const OVERLAY_FRAGMENT_SHADER = `uniform sampler2D reflection; uniform float str
 varying vec4 reflected; varying float up;
 void main(){if(up<.9||reflected.w<=0.)discard;vec2 uv=reflected.xy/reflected.w;
 if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)discard;
-vec4 value;
+vec4 value=texture2D(reflection,uv);
 if(smoothTaps>.5){
-  value=.25*(texture2D(reflection,uv+texelSize*vec2(.25,.75))+texture2D(reflection,uv+texelSize*vec2(-.75,.25))
-    +texture2D(reflection,uv+texelSize*vec2(-.25,-.75))+texture2D(reflection,uv+texelSize*vec2(.75,-.25)));
-}else value=texture2D(reflection,uv);
+  // 5 点轻度锐化（中心 + 四邻域），修正高画质档被 mipmap 略微柔化的掠射角倒影；
+  // alpha 保持中心采样，避免边缘出现锐化振铃。保持预乘色与后续 tonemapping/colorspace 链不变。
+  vec4 north=texture2D(reflection,uv+vec2(0.,texelSize.y));
+  vec4 south=texture2D(reflection,uv-vec2(0.,texelSize.y));
+  vec4 east=texture2D(reflection,uv+vec2(texelSize.x,0.));
+  vec4 west=texture2D(reflection,uv-vec2(texelSize.x,0.));
+  value.rgb=max(value.rgb+(value.rgb*4.-north.rgb-south.rgb-east.rgb-west.rgb)*.04,vec3(0.));
+}
 float alphaOut=clamp(value.a*strength,0.,.7);
 gl_FragColor=vec4(value.rgb/max(value.a,.02),alphaOut);
 #include <tonemapping_fragment>
@@ -2768,8 +2957,8 @@ type OverlayRecord = {
   pendingSnapshot?: unknown
 }
 
-function syncRecordOverlaySampling(record: OverlayRecord): void {
-  syncReflectionOverlaySampling(record.overlay.material.uniforms, record.map)
+function syncRecordOverlaySampling(record: OverlayRecord, allowSmoothTaps = true): void {
+  syncReflectionOverlaySampling(record.overlay.material.uniforms, record.map, allowSmoothTaps)
 }
 
 /** 记录刚完成一次真实捕获：丢掉持久缓存还原的旧快照，改显示实时贴图（否则倒影停在冷启动位姿）。 */
@@ -2780,15 +2969,29 @@ function adoptLiveCapture(record: OverlayRecord): void {
   record.overlay.material.uniforms.reflection.value = record.map.texture as OverlayUniforms['reflection']['value']
 }
 
-type SphereLike = { applyMatrix4: (matrix: unknown) => SphereLike; copy: (sphere: unknown) => SphereLike }
+type SphereLike = {
+  center: { x: number; y: number; z: number }
+  radius: number
+  applyMatrix4: (matrix: unknown) => SphereLike
+  copy: (sphere: unknown) => SphereLike
+}
+
+type ProjectedPointLike = {
+  x: number
+  y: number
+  w: number
+  set: (x: number, y: number, z: number, w: number) => ProjectedPointLike
+  applyMatrix4: (matrix: unknown) => ProjectedPointLike
+}
 
 type FrustumNamespace = {
   Frustum: new () => {
     setFromProjectionMatrix: (matrix: unknown, coordinateSystem?: unknown) => unknown
     intersectsSphere: (sphere: SphereLike) => boolean
   }
-  Matrix4: new () => { multiplyMatrices: (a: unknown, b: unknown) => unknown }
+  Matrix4: new () => { elements: number[]; multiplyMatrices: (a: unknown, b: unknown) => unknown }
   Sphere: new () => SphereLike
+  Vector4: new () => ProjectedPointLike
 }
 
 type ReceiverMesh = {
@@ -2800,7 +3003,8 @@ type ReceiverMesh = {
 function createReceiverViewTest(three: FrustumNamespace) {
   const frustum = new three.Frustum(),
     viewProjection = new three.Matrix4(),
-    sphere = new three.Sphere()
+    sphere = new three.Sphere(),
+    projectedCenter = new three.Vector4()
   return {
     update(camera: { projectionMatrix: unknown; matrixWorldInverse: unknown; coordinateSystem?: unknown }) {
       frustum.setFromProjectionMatrix(
@@ -2819,6 +3023,28 @@ function createReceiverViewTest(three: FrustumNamespace) {
         !receiverGeometry.boundingSphere ||
         frustum.intersectsSphere(sphere.copy(receiverGeometry.boundingSphere).applyMatrix4(receiver.matrixWorld))
       )
+    },
+    /** 受体包围球投影到 NDC 后的近似屏幕覆盖比例（0~1），用于捕获预算排序与极小占比降频。 */
+    coverage(record: { eligible?: boolean; source: ReceiverMesh }) {
+      if (!record.eligible) return 0
+      const receiverGeometry = record.source.geometry
+      receiverGeometry.boundingSphere || receiverGeometry.computeBoundingSphere()
+      if (!receiverGeometry.boundingSphere) return 1
+      sphere.copy(receiverGeometry.boundingSphere).applyMatrix4(record.source.matrixWorld)
+      projectedCenter.set(sphere.center.x, sphere.center.y, sphere.center.z, 1).applyMatrix4(viewProjection)
+      const w = projectedCenter.w
+      if (!(w > 1e-6)) return 0
+      const ndcX = projectedCenter.x / w,
+        ndcY = projectedCenter.y / w,
+        projectionScale = Math.abs(viewProjection.elements[0] || 1),
+        radiusNdc = Math.min(2, (sphere.radius * projectionScale) / w),
+        left = Math.max(-1, ndcX - radiusNdc),
+        right = Math.min(1, ndcX + radiusNdc),
+        bottom = Math.max(-1, ndcY - radiusNdc),
+        top = Math.min(1, ndcY + radiusNdc),
+        width = Math.max(0, right - left),
+        height = Math.max(0, top - bottom)
+      return (width * height) / 4
     },
   }
 }
@@ -3035,8 +3261,14 @@ export function createReflectionPasses({
               .replace('#include <lights_fragment_maps>', '')
               .replace('#include <lights_fragment_end>', '')))
       }
+      // 未改写片元着色器的普通材质沿用源材质的程序缓存键：克隆体只改 uniform / 贴图槽位，
+      // 参数一致时可直接复用主场景已编译好的 program，避免首次开启反射时为每个材质重新编译。
+      const rewritesReflectionShader =
+        sourceMaterialNode.userData.plan2DetailedSurface === true ||
+        sourceMaterialNode.onBeforeCompile !== three.Material.prototype.onBeforeCompile
       newReflectionMaterial.customProgramCacheKey = () =>
-        sourceMaterialNode.customProgramCacheKey() + '|reflection-light-v2-clearcoat-scope'
+        sourceMaterialNode.customProgramCacheKey() +
+        (rewritesReflectionShader ? '|reflection-light-v2-clearcoat-scope' : '')
       materialCacheEntry = {
         copy: newReflectionMaterial,
         version: sourceMaterialNode.version,
@@ -3582,8 +3814,11 @@ function createRefractionMaterialResolver({
       refractionFreeClone.transmission = 0
       refractionFreeClone.forceSinglePass = true
       refractionFreeClone.onBeforeCompile = sourceMaterial.onBeforeCompile
+      // 仅当源材质真的带透射（程序参数会随 transmission → 0 变化）时才加独立缓存后缀；
+      // 透明度墙带（alphaWallBand）等只是避免折射克隆的参数差异，复用主场景程序即可。
       refractionFreeClone.customProgramCacheKey = () =>
-        sourceMaterial.customProgramCacheKey!() + '|reflection-no-refraction'
+        sourceMaterial.customProgramCacheKey!() +
+        ((sourceMaterial.transmission ?? 0) > 0 ? '|reflection-no-refraction' : '')
       const handleCloneDispose = () => {
         sourceMaterial.removeEventListener('dispose', handleCloneDispose)
         refractionFreeMaterialBySource.delete(sourceMaterial)

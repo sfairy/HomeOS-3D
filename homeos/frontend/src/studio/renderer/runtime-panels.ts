@@ -56,7 +56,6 @@ import {
   historySeriesCacheKey,
 } from './caches'
 import { createSceneActionRequests } from './scene-mode'
-import { getAutoPerformanceMode } from '@/core/perf/runtime-perf-mode'
 
 /**
  * 实体「恢复可用」检测（修复：实体恢复后折线图仍停在旧数据）。
@@ -1808,7 +1807,6 @@ function interaction3dPrewarmAllowed(): boolean {
   if (Number.isFinite(deviceMemory) && deviceMemory > 0 && deviceMemory < 4) return false
   const hardwareConcurrency = Number(navigator.hardwareConcurrency)
   if (Number.isFinite(hardwareConcurrency) && hardwareConcurrency > 0 && hardwareConcurrency < 4) return false
-  if (getAutoPerformanceMode() === 'low') return false
   return true
 }
 

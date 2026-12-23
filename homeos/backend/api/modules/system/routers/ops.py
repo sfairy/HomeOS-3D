@@ -140,20 +140,3 @@ async def install_firmware_update(
     )
     logger.info("固件更新已下发: %s（用户 %s）", entity_id, user.get("username"))
     return {"success": True, "entityId": entity_id, "result": result}
-
-
-@router.post("/upgrade")
-async def perform_upgrade(request: Request, user: dict[str, Any] = Depends(require_user)):
-    """升级入口（桩）：容器内不做自升级，返回宿主机执行说明。
-
-    与参考实现一致：镜像内的进程没有宿主机控制权，真正的升级应由用户在自己的
-    终端执行 compose / 脚本；这里只提供文案，避免「点了没反应」。
-    """
-    return {
-        "success": True,
-        "message": (
-            "请在部署该设备的宿主机上执行升级：拉取新镜像后运行 "
-            "`docker compose pull && docker compose up -d`。"
-            "容器内不会自动替换自身镜像。"
-        ),
-    }

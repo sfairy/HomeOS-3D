@@ -87,82 +87,6 @@
       </SettingsCard>
     </div>
 
-    <div v-if="generalSection === 'runtime'" class="settings-hub-section">
-      <SettingsCard static>
-        <CardIntro
-          :icon="Zap"
-          icon-class="general-intro-icon--cyan"
-          orb-class="orb-cyan"
-          eyebrow="界面动效与渲染"
-          :description="'调整界面动效、毛玻璃与图表动画的渲染开销以平衡视觉效果与功耗；3D 户型的画质在组件属性面板「渲染分辨率 / 地面反射」中单独设置。'"
-        />
-        <div class="settings-choice-grid wk-mt-5">
-          <button type="button"
-            :class="perfBtnClass('high')"
-            style="--choice-accent: var(--hos-color-accent)"
-            @click="setPerformanceMode('high')"
-          >
-            <Zap class="wk-w-20 wk-h-20" />
-            <div class="wk-text-center">
-              <div class="wk-text-xs wk-font-bold wk-flex wk-items-center wk-gap-1.5 wk-justify-center">
-                <Sparkles class="wk-w-14 wk-h-14" />{{ '华丽模式' }}
-              </div>
-              <div class="sys-hint-micro">{{ '完整动效 · 开毛玻璃' }}</div>
-            </div>
-          </button>
-          <button type="button"
-            :class="perfBtnClass('medium')"
-            style="--choice-accent: var(--hos-color-info-text)"
-            @click="setPerformanceMode('medium')"
-          >
-            <MonitorPlay class="wk-w-20 wk-h-20" />
-            <div class="wk-text-center">
-              <div class="wk-text-xs wk-font-bold">{{ '均衡性能' }}</div>
-              <div class="sys-hint-micro">{{ '关毛玻璃与图表动画' }}</div>
-            </div>
-          </button>
-          <button type="button"
-            :class="perfBtnClass('low')"
-            style="--choice-accent: var(--hos-color-warning-text)"
-            @click="setPerformanceMode('low')"
-          >
-            <SettingsIcon class="wk-w-20 wk-h-20" />
-            <div class="wk-text-center">
-              <div class="wk-text-xs wk-font-bold">{{ '低功耗模式' }}</div>
-              <div class="sys-hint-micro">{{ '静态界面 · 关阴影与模糊' }}</div>
-            </div>
-          </button>
-        </div>
-        <p
-          v-if="autoDowngradeMode"
-          class="settings-note-box wk-mt-4 sys-hint-note wk-leading-relaxed"
-        >{{
-          '当前终端因设备能力或帧率回落自动降为' +
-          (autoDowngradeMode === 'low' ? '低功耗模式' : '均衡性能') +
-          '（只影响这台终端，不会写入共享布局）；点选任一档位可固定为本机设置。'
-        }}</p>
-        <p class="settings-note-box wk-mt-6 sys-hint-note wk-leading-relaxed">
-          {{ '通知、安防、能源等系统阈值在' }}
-          <button
-            type="button"
-            class="general-link--warn wk-underline wk-font-bold"
-            @click="goParamsTab()"
-          >
-            {{ '高级参数' }}
-          </button>
-          {{ '中配置；SQLite 历史保留见' }}
-          <button
-            type="button"
-            class="general-link--warn wk-underline wk-font-bold"
-            @click="goParamsTab('other')"
-          >
-            {{ '其它参数' }}
-          </button>
-          {{ '。' }}
-        </p>
-      </SettingsCard>
-    </div>
-
     <div v-if="generalSection === 'screensaver'" class="settings-hub-section">
       <ScreensaverSection />
     </div>
@@ -312,16 +236,11 @@ import CardIntro from '@/modules/settings/components/shell/CardIntro.vue'
 import FlowBand from '@/modules/settings/components/shared-layout/FlowBand.vue'
 import FlowStat from '@/modules/settings/components/shared-layout/FlowStat.vue'
 import HubSubnav from '@/modules/settings/components/shared-layout/HubSubnav.vue'
-import { useRouter } from 'vue-router'
 import {
   Database,
   Layout,
   Monitor,
-  MonitorPlay,
-  Settings as SettingsIcon,
-  Sparkles,
   Type,
-  Zap,
   Grip,
   SunMoon,
   Lightbulb,
@@ -334,6 +253,7 @@ import WholeHomeOffSection from '@/modules/settings/components/appearance/WholeH
 import ScreensaverSection from '@/modules/settings/components/appearance/ScreensaverSection.vue'
 import DisplaySection from '@/modules/settings/components/appearance-layout/DisplaySection.vue'
 import FooterSection from '@/modules/settings/components/appearance-layout/FooterSection.vue'
+import '../../model/appearance/layout-panels-style-loader'
 import { useDashboardFooterEditor } from '@/modules/settings/composables/appearance/use-layout'
 import { useScaling } from '@/core/ui/use-scaling'
 import { reloadFrontendConfig } from '@/core/config/frontend-config.store.ts'
@@ -341,20 +261,12 @@ import { handleSystemConfigPatchError, useSystemConfig } from '@/modules/dashboa
 import { useChromeStore } from '../../../../core/ui/chrome-store'
 import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
 import NavTabEditor from './NavTabEditor.vue'
-import { markPerformanceModeUserSet } from '@/core/perf/tablet-default-perf'
-import {
-  autoPerformanceModeRef,
-  clearAutoPerformanceMode,
-  resolveEffectivePerformanceMode,
-} from '@/core/perf/runtime-perf-mode'
-import { applyGlassEffectDocument } from '@/core/ui/glass-effect'
 import { useSettingsSidebarReentryReset } from '@/core/ui/hub-viewport'
 import { useSettingsHubRouteSection } from '@/modules/settings/model/shared/hub'
 import { useSettingsPendingChanges } from '@/modules/dashboard/model/layout/pending'
 
 const props = defineProps({ activeTab: { type: String, default: 'general' } })
 
-const router = useRouter()
 const chrome = useChromeStore()
 // 「修改密码」弹窗已提升到设置页外壳（SettingsPage）：它是账号动作，不与某个 Tab 绑定。
 const { layoutStore, layoutConfig } = useLayoutConfigRef()
@@ -469,7 +381,6 @@ const generalSubnavSections = computed(() => {
     { id: 'backdrop', label: '大屏背景', emoji: '🖼️' },
     { id: 'screensaver', label: '锁屏屏保', emoji: '🌙' },
     { id: 'scaling', label: '显示缩放', emoji: '🖥️' },
-    { id: 'runtime', label: '性能调试', emoji: '⚡' },
     { id: 'whole-home-off', label: '全屋关闭', emoji: '🔌' },
   ]
 })
@@ -564,37 +475,6 @@ useSettingsHubRouteSection(generalSection, generalSubnavSections, {
   activeTab: () => props.activeTab,
 })
 
-// 毛玻璃效果与生效性能档位变化时重新应用（自动降档也要跟着走）
-watch(
-  () => [layoutConfig.value.glassEffect, layoutConfig.value.performanceMode, autoPerformanceModeRef.value],
-  () =>
-    applyGlassEffectDocument(
-      layoutConfig.value.glassEffect,
-      resolveEffectivePerformanceMode(layoutConfig.value.performanceMode),
-    ),
-  { immediate: true },
-)
-
-/** 自动降档是否正在生效（设备能力 / 帧率回落），用于提示「显示的不是保存值」 */
-const autoDowngradeMode = computed(() => {
-  const auto = autoPerformanceModeRef.value
-  if (!auto) return null
-  return auto === resolveEffectivePerformanceMode(layoutConfig.value.performanceMode) ? auto : null
-})
-
-// 性能模式按钮样式：高亮「当前实际生效」的档位，自动降档时用户也能看出真实开销
-function perfBtnClass(mode) {
-  const active = resolveEffectivePerformanceMode(layoutConfig.value.performanceMode) === mode
-  return ['settings-choice-btn', active && 'settings-choice-btn--active']
-}
-
-function setPerformanceMode(mode) {
-  // 手动选档即声明「本机不再跟随自动降档」
-  clearAutoPerformanceMode()
-  layoutConfig.value.performanceMode = mode
-  markPerformanceModeUserSet()
-}
-
 // 底部信息栏编辑：开关/重置/预设与自定义实体/移除/重排/字段与来源选项
 const {
   footerCfg,
@@ -669,14 +549,6 @@ function onRemoveFooterItem(idx) {
     const items = footerCfg.value.items
     activeFooterItemId.value = items[Math.min(idx, items.length - 1)]?.id || ''
   }
-}
-
-// 跳转到高级参数 Tab（可选指定 section）
-function goParamsTab(section) {
-  router.push({
-    path: '/settings',
-    query: section ? { tab: 'params', section } : { tab: 'params' },
-  })
 }
 </script>
 

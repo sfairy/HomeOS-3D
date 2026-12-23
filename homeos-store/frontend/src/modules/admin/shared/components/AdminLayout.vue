@@ -538,17 +538,4 @@ onBeforeUnmount(() => {
   <RefundDialog />
 </template>
 
-<style scoped>
-/* 只在无障碍树里存在的 h1：视觉隐藏但保留给读屏与文档大纲 */
-.admin-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-</style>
+<style scoped src="@store/styles/admin-layout.css"></style>

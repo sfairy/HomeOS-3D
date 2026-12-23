@@ -1,6 +1,5 @@
 /** vue（ref/computed/watch/onMounted/onUnmounted） */
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
 
 /**
  * 距下一档墙钟边界的延迟（毫秒）。
@@ -35,13 +34,13 @@ export function usePerfClock({
   autoStart?: boolean
   forceIntervalMs?: number
 } = {}) {
-  const layoutStore = useLayoutStore()
   const now = ref(new Date())
   let timer: ReturnType<typeof setTimeout> | null = null
   let running = false
   let visHandler: (() => void) | null = null
 
-  const perfMode = computed(() => resolveEffectivePerformanceMode(layoutStore.layoutConfig.performanceMode))
+  // 性能档位固定为华丽模式（high）
+  const perfMode = computed(() => resolveEffectivePerformanceMode())
   const refreshInterval = computed(() => {
     if (typeof forceIntervalMs === 'number' && forceIntervalMs > 0) return forceIntervalMs
     if (perfMode.value === 'low') return 60000

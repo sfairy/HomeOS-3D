@@ -205,11 +205,4 @@ function resetFilter() {
 }
 </script>
 
-<style scoped>
-.dfp-icon-info {
-  color: var(--set-info, #7dd3fc);
-}
-.dfp-icon-info-soft {
-  color: color-mix(in srgb, var(--set-info, #7dd3fc) 80%, rgba(0, 0, 0, 0));
-}
-</style>
+<style scoped src="@/modules/devices/styles/filter-panel.css"></style>

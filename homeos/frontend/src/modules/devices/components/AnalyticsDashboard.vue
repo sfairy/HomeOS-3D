@@ -291,6 +291,4 @@ const {
 })
 </script>
 
-<style>
-@import '@/modules/devices/styles/panels.css';
-</style>
+<style src="@/modules/devices/styles/panels.css"></style>

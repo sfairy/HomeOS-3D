@@ -18,12 +18,4 @@ defineProps({
 })
 </script>
 
-<style scoped>
-.v-panel-skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  padding: 4px 0;
-}
-</style>
+<style scoped src="@/core/styles/ui-primitives-v-panel-skeleton.css"></style>

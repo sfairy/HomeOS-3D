@@ -16,7 +16,6 @@ const TAB_LABELS: Record<string, string> = {
   connection: 'HA 连接',
   'automation-drafts': '自动化草案',
   media: '媒体与入库',
-  network: '网络信息',
   'smart-charge': '智能充放电',
   'life-accounts': '生活账户',
   diagnostics: '运维诊断',
@@ -78,7 +77,6 @@ const PAGE_DESC_LABELS: Record<string, string> = {
   access: '大屏入口设置锁：启用开关与 4–6 位访问 PIN',
   'automation-drafts': 'Agent 生成的自动化预览草案：冲突、盲区与过期倒计时',
   media: 'Music Assistant 点歌、播放器与 MoviePilot 入库通知',
-  network: '本机内网 / 公网地址、端口与升级指引',
 }
 
 /** DEFAULT_TAB：常量，取值语义见定义处。 */
@@ -130,7 +128,7 @@ export const NAV_STRUCTURE = [
   { id: 'interact', tabs: ['voice', 'agent', 'alerts', 'media'] },
   {
     id: 'system',
-    tabs: ['family', 'access', 'profiles', 'license', 'retention', 'diagnostics', 'network', 'params'],
+    tabs: ['family', 'access', 'profiles', 'license', 'retention', 'diagnostics', 'params'],
   },
 ]
 

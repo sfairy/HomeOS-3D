@@ -28,8 +28,4 @@ withDefaults(
 )
 </script>
 
-<style scoped>
-.dch-icon-info {
-  color: var(--set-info, #7dd3fc);
-}
-</style>
+<style scoped src="@/modules/devices/styles/chart-header.css"></style>

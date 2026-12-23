@@ -64,12 +64,4 @@ const TONE_ACCENTS = {
 const accentColor = computed(() => TONE_ACCENTS[props.tone as keyof typeof TONE_ACCENTS] || TONE_ACCENTS.sky)
 </script>
 
-<style scoped>
-/* 单行 Hero：标题与 hint 超出省略，避免两行占高 */
-.premium-head__title,
-.premium-head__desc--inline {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-</style>
+<style scoped src="@/core/styles/ui-list-page-page-hero.css"></style>

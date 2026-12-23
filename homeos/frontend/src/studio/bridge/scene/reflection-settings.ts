@@ -1,7 +1,7 @@
 /** 地面反射参数的归一化，以及「清晰度档 → 反射通道开销策略」的唯一出处。 */
 
 const GROUND_REFLECTION_MODES = ['off', 'inside', 'outside', 'all'] as const
-const GROUND_REFLECTION_RESOLUTIONS = [256, 512, 768] as const
+const GROUND_REFLECTION_RESOLUTIONS = [256, 512, 768, 1024] as const
 
 type GroundReflectionMode = (typeof GROUND_REFLECTION_MODES)[number]
 type GroundReflectionResolution = (typeof GROUND_REFLECTION_RESOLUTIONS)[number]
@@ -30,10 +30,12 @@ type GroundReflectionQualityPreset = {
 
 /** 清晰度档 → 反射通道开销策略。 */
 const GROUND_REFLECTION_QUALITY: Record<GroundReflectionResolution, GroundReflectionQualityPreset> = {
-  // 256 是最省的档位（低性能设备 / 平板）：双高斯模糊每条记录要多两次全屏 pass，而 256 贴图本身的模糊效果肉眼几乎不可见 —— 这一档直接不做 blur。
+  // 所有档位都不再做捕获后高斯模糊：清晰度交给锐利采样 + mipmap/各向异性；
+  // 高分辨率档改用反射专用简化几何（覆盖到最高档），用更低的顶点/绘制开销换取更高的捕获分辨率。
   256: { blur: false, detailMaxResolution: 256 },
-  512: { blur: false, detailMaxResolution: 0 },
-  768: { blur: false, detailMaxResolution: 0 },
+  512: { blur: false, detailMaxResolution: 512 },
+  768: { blur: false, detailMaxResolution: 768 },
+  1024: { blur: false, detailMaxResolution: 1024 },
 }
 
 /** 把任意外部输入收敛成合法且完整的反射参数。 */
@@ -55,4 +57,9 @@ export function normalizeGroundReflection(settings: unknown = {}): GroundReflect
 /** 取某一清晰度档对应的反射通道开销策略。 */
 export function groundReflectionQuality(resolution: GroundReflectionResolution): GroundReflectionQualityPreset {
   return GROUND_REFLECTION_QUALITY[resolution]
+}
+
+/** 高清晰度档（短边 > 256）使用锐利采样与 mipmap/各向异性。 */
+export function isHighDefinitionReflectionResolution(resolution: GroundReflectionResolution): boolean {
+  return resolution > 256
 }

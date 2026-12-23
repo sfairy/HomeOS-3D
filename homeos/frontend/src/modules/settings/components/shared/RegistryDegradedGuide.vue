@@ -45,12 +45,4 @@ defineProps({
 defineEmits(['retry'])
 </script>
 
-<style scoped>
-.rd-text-tertiary {
-  color: var(--hos-fg-3);
-}
-
-.rd-text-warn {
-  color: var(--hos-color-warning-text);
-}
-</style>
+<style scoped src="@/modules/settings/styles/shared-registry-degraded-guide.css"></style>

@@ -162,14 +162,4 @@ async function onSubmit(): Promise<void> {
   </AuthShell>
 </template>
 
-<style scoped>
-/* 「账号创建之后才能用这里登录」：给零用户场景的登录按钮一句解释，字号压到与坞脚注释同级。 */
-.login-setup-hint {
-  display: block;
-  margin-top: 10px;
-  color: rgba(var(--hos-muted-rgb), 0.72);
-  font-size: 0.78rem;
-  line-height: 1.5;
-  text-align: center;
-}
-</style>
+<style scoped src="@/modules/auth/styles/login-view.css"></style>

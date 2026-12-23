@@ -122,6 +122,4 @@ const {
 } = useEntityMultiSelect(props, emit)
 </script>
 
-<style>
-@import '@/modules/entities/styles/entity-multi-select-entity-multi-select.css';
-</style>
+<style src="@/modules/entities/styles/entity-multi-select-entity-multi-select.css"></style>

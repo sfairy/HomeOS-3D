@@ -5,7 +5,6 @@ import { getDefaultLayout } from '@/modules/dashboard/model/layout/defaults'
 import { readStoredProfileId } from '@/modules/dashboard/model/layout/create-layout-state'
 import { createLayoutDirtyTracking } from '@/modules/dashboard/model/layout/create-layout-dirty-tracking'
 import { pruneMissingLayoutKeys } from '@/modules/dashboard/model/layout/prune-layout-keys'
-import { applyTabletDefaultPerformanceMode } from '@/core/perf/tablet-default-perf'
 import { clonePlain } from '@/core/format/values'
 
 /* ------------------------------------------------------------------
@@ -339,8 +338,6 @@ export function createLayoutCoreState() {
   const layoutDirty = ref(false)
   // 布局配置主状态（reactive 深响应，由 dirty watch 跟踪）
   const layoutConfig = reactive<UILayoutConfig>(clonePlain(getDefaultLayout()))
-  // 应用平板默认性能模式（如调低渲染模式、关闭玻璃效果等）
-  applyTabletDefaultPerformanceMode(layoutConfig)
 
   // 当前激活方案 ID（从 localStorage 读取，默认 'default'）
   const activeProfileId = ref(readStoredProfileId())
@@ -382,7 +379,6 @@ export function createLayoutCoreState() {
     const defaults = clonePlain(getDefaultLayout()) as unknown as Record<string, unknown>
     pruneMissingLayoutKeys(layoutConfig as unknown as Record<string, unknown>, defaults)
     Object.assign(layoutConfig, defaults)
-    applyTabletDefaultPerformanceMode(layoutConfig)
   }
 
   return {
