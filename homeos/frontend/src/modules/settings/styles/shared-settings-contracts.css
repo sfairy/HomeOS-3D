@@ -810,14 +810,6 @@
   }
 
   /* ── 控件高度补齐：消除实测偏离 36 / 30 / 28 档的旁路控件 ── */
-  .settings-shell .conn-scan__btn,
-  .settings-shell .conn-scan__use {
-    height: var(--wk-control-h-xs);
-    min-height: var(--wk-control-h-xs);
-    padding: 0 var(--wk-space-2-5);
-    box-sizing: border-box;
-  }
-
   .settings-shell .charge-id-copy,
   .settings-shell .charge-device-card__remove,
   .settings-shell .ei-clear,

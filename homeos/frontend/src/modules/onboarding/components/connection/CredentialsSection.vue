@@ -63,8 +63,6 @@
           </div>
         </div>
       </div>
-
-      <LanDiscovery @select="applyDiscoveredUrl" />
     </section>
 
     <section class="conn-cred-block conn-cred-block--token">
@@ -177,7 +175,6 @@
 
 <script setup>
 import { PlugZap, Loader2, CheckCircle2, AlertCircle, Copy, Globe, KeyRound, Pencil, ShieldCheck } from '@lucide/vue'
-import LanDiscovery from './LanDiscovery.vue'
 
 const props = defineProps({
   /** 表单草稿（url / fallbackUrl / token），由 useConnectionCredentials 持有 */
@@ -193,12 +190,6 @@ const props = defineProps({
   copyHaFallbackUrl: { type: Function, required: true },
   testConnection: { type: Function, required: true },
 })
-
-/** 扫描结果回填到「局域网地址」草稿（draft 是父级持有的响应式对象，就地改字段）。 */
-function applyDiscoveredUrl(baseUrl) {
-  if (!baseUrl) return
-  props.draft.url = baseUrl
-}
 
 defineEmits(['update:showTokenInput'])
 </script>
