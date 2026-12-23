@@ -1,71 +1,36 @@
-"""商店构建期资源版本清单：给后端拼出的稳定 URL 补 ``?v=...`` 并判定缓存钉子。
+"""商店构建期资源版本清单：转发 ``shared_py.http.resource_version`` 的薄封装。
 
 契约与主应用 ``frontend_resources.py`` / ``ops/build/vite/resource-version.ts`` 同一份：
 构建期写出 ``<frontend_dir>/resource-version.json``（全局 revision + 逐文件 16 位内容哈希），
 外壳 HTML 注入 ``<meta name="homeos-asset-hashes">``。稳定 URL 带的目标文件哈希与清单一致时，
 响应可以安全地下发一年期 ``immutable``；缺 ``?v=`` 或版本过期仍回源 ``no-cache`` + ETag。
+
+清单定位 / 解析 / 16 位 hex 校验 / mtime 记忆化已收敛到共享包（商店走「宽容」模式：
+缺失或损坏返回 ``None``，调用方降级回 no-cache）；本模块只保留商店侧命名与 URL 拼装策略
+（未登记 URL 原样返回、不回落全局 revision）。
 """
 from __future__ import annotations
 
-import json
-import re
-from collections.abc import Mapping
-from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-RESOURCE_VERSION_FILE = 'resource-version.json'
-_REVISION_PATTERN = re.compile(r'[0-9a-f]{16}')
-_CACHE_LIMIT = 8
+from shared_py.http.resource_version import (
+    RESOURCE_VERSION_FILE,
+    ResourceVersion,
+    ResourceVersionCache,
+    load_resource_manifest,
+)
 
+#: ``(绝对路径, mtime_ns, size) -> ResourceVersion``；重建产物自然换键。
+_cache = ResourceVersionCache(limit=8)
 
-@dataclass(frozen=True)
-class StoreResourceVersion:
-    """``resource-version.json`` 的只读视图。"""
-
-    revision: str
-    files: Mapping[str, str]
-
-
-#: ``(绝对路径, mtime_ns, size) -> StoreResourceVersion``；重建产物自然换键。
-_cache: dict[tuple[str, int, int], StoreResourceVersion] = {}
+#: 共享包视图类型的别名，保留原导入路径（``static_cache.py`` 等按此名引用）。
+StoreResourceVersion = ResourceVersion
 
 
 def read_store_resource_version(frontend_dir: Path) -> StoreResourceVersion | None:
     """读取并校验清单；缺失 / 损坏时返回 ``None``（调用方降级回 no-cache）。"""
-    manifest_path = Path(frontend_dir) / RESOURCE_VERSION_FILE
-    try:
-        stat = manifest_path.stat()
-    except OSError:
-        return None
-    key = (str(manifest_path), stat.st_mtime_ns, stat.st_size)
-    cached = _cache.get(key)
-    if cached is not None:
-        return cached
-    try:
-        payload = json.loads(manifest_path.read_text(encoding='utf-8'))
-    except (OSError, UnicodeError, ValueError):
-        return None
-    if not isinstance(payload, dict):
-        return None
-    revision = payload.get('revision')
-    if not isinstance(revision, str) or not _REVISION_PATTERN.fullmatch(revision):
-        return None
-    raw_files = payload.get('files', {})
-    if not isinstance(raw_files, dict):
-        return None
-    files: dict[str, str] = {}
-    for url_path, value in raw_files.items():
-        if not isinstance(url_path, str) or not url_path.startswith('/'):
-            continue
-        if not isinstance(value, str) or not _REVISION_PATTERN.fullmatch(value):
-            continue
-        files[url_path] = value
-    version = StoreResourceVersion(revision=revision, files=files)
-    if len(_cache) >= _CACHE_LIMIT:
-        _cache.clear()
-    _cache[key] = version
-    return version
+    return load_resource_manifest(frontend_dir, strict=False, cache=_cache)
 
 
 def versioned_store_asset_url(frontend_dir: Path, url: str) -> str:

@@ -14,7 +14,7 @@ from ..operations import incidents
 from ..orders import fulfill
 from ..settings import service as site_config
 from ...config import StoreSettings
-from ...platform.database.database import Database
+from ...platform.database.database import Database, checkpoint_wal
 from ...platform.database.models import Order, utcnow
 from ...platform.runtime.clock import iso_z
 
@@ -142,6 +142,9 @@ def sweep_round(
         if live:
             _record_failure(error, generation)
         raise
+    # 每轮巡检顺手做一次 PASSIVE checkpoint：写入（下单 / 支付回调 / 关单）产生的 WAL 页
+    # 及时写回主库并按 journal_size_limit 截断，避免 WAL 长期膨胀（失败只记日志）。
+    checkpoint_wal(database)
     if live:
         _record_success(result, generation)
     return result

@@ -25,6 +25,7 @@ from sqlalchemy import delete, select
 from shared_py.runtime.clock import naive_utc, naive_utc_now
 
 from .schema import MediaArrival
+from ...platform.http.shared_client import shared_http_client
 from ...platform.runtime.numbers import iso_seconds_or_none
 from ...platform.runtime.text import clean_text
 
@@ -65,6 +66,11 @@ def _base_url(value: Any) -> str:
 
 def _is_http_url(url: str) -> bool:
     return url.startswith(("http://", "https://"))
+
+
+def _fail(message: str, **extra: Any) -> dict[str, Any]:
+    """统一构造错误载荷；``items`` / ``added`` / ``status`` / ``reason`` 等可选字段经 ``**extra`` 透传。"""
+    return {"success": False, "message": message, **extra}
 
 
 class MediaService:
@@ -133,55 +139,56 @@ class MediaService:
     async def test_connection(self, kind: str) -> dict[str, Any]:
         target = clean_text(kind).lower()
         if target not in ("ma", "mp"):
-            return {"success": False, "message": "kind 须为 ma 或 mp"}
+            return _fail("kind 须为 ma 或 mp")
         url, token = await asyncio.to_thread(self._ma if target == "ma" else self._mp)
         if not url:
-            return {"success": False, "message": "未配置地址"}
+            return _fail("未配置地址")
         if not _is_http_url(url):
-            return {"success": False, "message": f"地址协议不支持：{url}（只支持 http / https）"}
+            return _fail(f"地址协议不支持：{url}（只支持 http / https）")
         headers = {"authorization": f"Bearer {token}"} if token else {}
         if target == "ma":
             path, params = "/api/players/all", None
         else:
             path, params = "/api/v1/media/search", {"page": 1, "count": 1}
         try:
-            async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
-                response = await client.get(f"{url}{path}", headers=headers, params=params)
+            # 复用进程级共享 client（连接池 + keep-alive）；超时/重定向按请求传入。
+            response = await shared_http_client().get(
+                f"{url}{path}", headers=headers, params=params, timeout=10.0, follow_redirects=True
+            )
         except Exception as exc:
-            return {"success": False, "message": f"连接失败：{exc}"}
+            return _fail(f"连接失败：{exc}")
         status = response.status_code
         if status in (401, 403):
-            return {"success": False, "status": status, "message": "令牌被拒绝（401/403），请检查长期令牌"}
+            return _fail("令牌被拒绝（401/403），请检查长期令牌", status=status)
         if status == 404:
             # 老版本可能没有这个接口：退回探首页，只证明「能连上」，如实说明
             return await self._probe_root(url, headers)
         if status >= 400:
-            return {"success": False, "status": status, "message": f"服务返回 {status}"}
+            return _fail(f"服务返回 {status}", status=status)
         return {"success": True, "status": status}
 
     async def _probe_root(self, url: str, headers: dict[str, str]) -> dict[str, Any]:
         """兜底探测：只验证站点可达（不校验令牌）。"""
         try:
-            async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
-                response = await client.get(url, headers=headers)
+            response = await shared_http_client().get(url, headers=headers, timeout=10.0, follow_redirects=True)
         except Exception as exc:
-            return {"success": False, "message": f"连接失败：{exc}"}
+            return _fail(f"连接失败：{exc}")
         if response.status_code < 400:
             return {
                 "success": True,
                 "status": response.status_code,
                 "message": "地址可达，但探测接口不存在（版本可能不同），未校验令牌",
             }
-        return {"success": False, "status": response.status_code, "message": f"服务返回 {response.status_code}"}
+        return _fail(f"服务返回 {response.status_code}", status=response.status_code)
 
     # Music Assistant
     async def players(self) -> dict[str, Any]:
         url, token = await asyncio.to_thread(self._ma)
         if not url:
-            return {"success": False, "items": [], "message": "未配置 Music Assistant 地址"}
+            return _fail("未配置 Music Assistant 地址", items=[])
         payload = await self._ma_json("GET", "/api/players/all", token=token)
         if payload is None:
-            return {"success": False, "items": [], "message": _MA_FAILED}
+            return _fail(_MA_FAILED, items=[])
         players = payload if isinstance(payload, list) else payload.get("players") or payload.get("items") or []
         return {
             "success": True,
@@ -200,11 +207,11 @@ class MediaService:
     async def search_music(self, query: str, *, media_type: str = "track", limit: int = 10) -> dict[str, Any]:
         text = clean_text(query)
         if not text or len(text) > 160:
-            return {"success": False, "message": "搜索词为空或过长"}
+            return _fail("搜索词为空或过长")
         capped = max(1, min(MAX_SEARCH_LIMIT, int(limit or 10)))
         url, token = await asyncio.to_thread(self._ma)
         if not url:
-            return {"success": False, "message": "未配置 Music Assistant 地址"}
+            return _fail("未配置 Music Assistant 地址")
         payload = await self._ma_json(
             "GET",
             "/api/music/search",
@@ -212,7 +219,7 @@ class MediaService:
             params={"query": text, "media_type": media_type, "limit": capped},
         )
         if payload is None:
-            return {"success": False, "items": [], "message": _MA_FAILED}
+            return _fail(_MA_FAILED, items=[])
         items = payload if isinstance(payload, list) else payload.get("results") or payload.get("items") or []
         normalized = []
         for item in items:
@@ -244,7 +251,7 @@ class MediaService:
         """点歌：搜索 → 唯一命中 → 提交队列。多结果时返回候选，不替用户选。"""
         artist_text, track_text = clean_text(artist), clean_text(track)
         if not track_text:
-            return {"success": False, "message": "缺少歌曲名"}
+            return _fail("缺少歌曲名")
         query = f"{artist_text} {track_text}".strip()
         searched = await self.search_music(query, media_type="track", limit=MAX_SEARCH_LIMIT)
         if not searched.get("success"):
@@ -258,24 +265,22 @@ class MediaService:
             if len(exact) != 1:
                 if not exact:
                     # 没有同名命中时，任何搜索结果都不是「同名候选」：把它们塞进候选会让「播放第二个」真的去播一首不相干的歌。这里如实返回「没找到」。
-                    return {
-                        "success": False,
-                        "reason": "not_found",
-                        "message": f"曲库里没找到「{track_text}」，换个说法或先说歌手名再试。",
-                        "candidates": [],
-                    }
-                return {
-                    "success": False,
-                    "reason": "ambiguous",
-                    "message": "匹配到多首同名歌曲，请说得更具体一些。",
-                    "candidates": [{"name": item["name"], "uri": item["uri"]} for item in exact[:4]],
-                }
+                    return _fail(
+                        f"曲库里没找到「{track_text}」，换个说法或先说歌手名再试。",
+                        reason="not_found",
+                        candidates=[],
+                    )
+                return _fail(
+                    "匹配到多首同名歌曲，请说得更具体一些。",
+                    reason="ambiguous",
+                    candidates=[{"name": item["name"], "uri": item["uri"]} for item in exact[:4]],
+                )
         chosen = exact[0]
         player = await self._resolve_player_async(area_id)
         if isinstance(player, dict):
             return player
         if not player:
-            return {"success": False, "message": "没有可用的默认音箱。"}
+            return _fail("没有可用的默认音箱。")
         _url, token = await asyncio.to_thread(self._ma)
         result = await self._ma_json(
             "POST",
@@ -285,7 +290,7 @@ class MediaService:
             timeout=25.0,
         )
         if result is None:
-            return {"success": False, "message": f"提交播放队列失败：{_MA_FAILED}"}
+            return _fail(f"提交播放队列失败：{_MA_FAILED}")
         return {
             "success": True,
             "accepted": True,
@@ -304,12 +309,12 @@ class MediaService:
         """
         target = str(uri or "").strip()
         if not target:
-            return {"success": False, "message": "曲目信息缺失，请重新点歌。"}
+            return _fail("曲目信息缺失，请重新点歌。")
         player = await self._resolve_player_async(area_id)
         if isinstance(player, dict):
             return player
         if not player:
-            return {"success": False, "message": "没有可用的默认音箱。"}
+            return _fail("没有可用的默认音箱。")
         _url, token = await asyncio.to_thread(self._ma)
         result = await self._ma_json(
             "POST",
@@ -319,7 +324,7 @@ class MediaService:
             timeout=25.0,
         )
         if result is None:
-            return {"success": False, "message": f"提交播放队列失败：{_MA_FAILED}"}
+            return _fail(f"提交播放队列失败：{_MA_FAILED}")
         return {
             "success": True,
             "accepted": True,
@@ -351,19 +356,14 @@ class MediaService:
                 rows = session.scalars(stmt).all()
         except Exception as exc:
             logger.debug("读取默认播放器失败: %s", exc)
-            return {"success": False, "message": "读取默认播放器失败"}
+            return _fail("读取默认播放器失败")
         candidates = [str(player_id) for player_id in rows if player_id]
         if len(candidates) == 1:
             return candidates[0]
         if not candidates:
             scope = "该房间" if area_id else "全屋"
-            return {"success": False, "message": f"{scope}没有配置默认音箱（设备画像 → 房间默认设备）。"}
-        return {
-            "success": False,
-            "reason": "ambiguous",
-            "message": "多个房间都配置了默认音箱，请说明在哪个房间播放。",
-            "candidates": candidates,
-        }
+            return _fail(f"{scope}没有配置默认音箱（设备画像 → 房间默认设备）。")
+        return _fail("多个房间都配置了默认音箱，请说明在哪个房间播放。", reason="ambiguous", candidates=candidates)
 
     async def _ma_json(
         self,
@@ -378,8 +378,10 @@ class MediaService:
         url, _ = await asyncio.to_thread(self._ma)
         headers = {"authorization": f"Bearer {token}"} if token else {}
         try:
-            async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
-                response = await client.request(method, f"{url}{path}", headers=headers, params=params, json=json_body)
+            # 共享 client 默认不跟随重定向（与原每请求新建的 follow_redirects=False 一致）。
+            response = await shared_http_client().request(
+                method, f"{url}{path}", headers=headers, params=params, json=json_body, timeout=timeout
+            )
         except Exception as exc:
             # 地址不可达 / DNS 失败也在 httpx 里抛异常：不接住就是 500，前端只能看到「服务异常」。
             logger.debug("Music Assistant %s %s 请求失败: %s", method, path, exc)
@@ -424,17 +426,19 @@ class MediaService:
     async def _poll_once(self) -> dict[str, Any]:
         url, token = await asyncio.to_thread(self._mp)
         if not url:
-            return {"success": False, "message": "未配置 MoviePilot 地址", "added": 0}
+            return _fail("未配置 MoviePilot 地址", added=0)
         # 游标读写是同步 SQLite：轮询线程与事件循环共用同一个进程，读一次库、写一次库都可能在 WAL 检查点/写锁上阻塞，必须离开事件循环。
         cursor = await asyncio.to_thread(self._read_cursor)
         headers = {"authorization": f"Bearer {token}"} if token else {}
         try:
-            async with httpx.AsyncClient(timeout=15.0, follow_redirects=False) as client:
-                added, newest, found_cursor, error = await self._collect_arrivals(client, url, headers, cursor)
+            # 复用进程级共享 client；每页请求的超时在 _collect_arrivals 内逐次传入（原 client 级 15s）。
+            added, newest, found_cursor, error = await self._collect_arrivals(
+                shared_http_client(), url, headers, cursor
+            )
         except Exception as exc:
-            return {"success": False, "message": f"轮询失败：{exc}", "added": 0}
+            return _fail(f"轮询失败：{exc}", added=0)
         if error:
-            return {"success": False, "message": error, "added": added}
+            return _fail(error, added=added)
         if cursor is None:
             # 首轮只建游标：不通知历史，也不导历史。
             if newest:
@@ -478,6 +482,7 @@ class MediaService:
                 f"{url}/api/v1/media/search",
                 headers=headers,
                 params={"page": page, "count": PAGE_SIZE},
+                timeout=15.0,
             )
             if response.status_code >= 400:
                 hint = "，该版本可能不支持 /api/v1/media/search" if response.status_code == 404 else ""

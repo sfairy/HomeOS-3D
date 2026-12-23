@@ -103,6 +103,9 @@ MAX_UPLOAD_PIXELS = 10000000
 MAX_UPLOAD_DIMENSION = 8192
 #: 内置素材目录的重扫间隔（秒）：部署方在运行期增删 ``built_in_assets_dir`` 里的文件后，无需重启即可在 ``catalogVersion`` 变化后生效。
 BUILTIN_REFRESH_TTL_SECONDS = 60.0
+#: 展示端素材复核版本的单槽缓存 TTL（秒）：API 内的素材变更经 ``_touch_user_revision`` 立即失效；
+#: 绕过 API 的磁盘变更最多滞后这个 TTL 被感知（原 1s 会让展示端高频轮询几乎每次都全量扫盘）。
+DISPLAY_REVIEW_TTL_SECONDS = 5.0
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_UPLOAD_SVG_BYTES = 5000000
 #: 用户素材库总量上限（2 GiB，家用设备 eMMC 通常只有 32 GB）。
@@ -556,23 +559,33 @@ class AssetCatalog:
         self._user_revision = uuid4().hex
         # 展示端素材复核缓存：单槽即可（摘要覆盖全部用户素材，不按请求参数无限增长）。
         self._display_review: tuple[float, str | None] | None = None
+        #: 文件指纹快照（相对路径 → (mtime_ns, size, ino)）+ 对应摘要：快照未变则跳过整轮 sha256。
+        self._display_stamp_cache: tuple[dict[str, tuple[int, int, int]], str | None] | None = None
 
     def _touch_user_revision(self) -> None:
         self._user_revision = uuid4().hex
         self._display_review = None
+        self._display_stamp_cache = None
 
     def _display_stamp(self) -> str | None:
-        """对用户素材目录做一次防符号链接的文件身份摘要；异常返回 None。"""
+        """对用户素材目录做一次防符号链接的文件身份摘要；异常返回 None。
+
+        增量：维护 ``相对路径 → (mtime_ns, size, ino)`` 快照并与上一轮比对，
+        快照完全一致时直接复用缓存摘要、跳过整轮 sha256；只有文件集合或
+        指纹变化才重算。逐文件 lstat 仍保留 —— 内容被原地修改时目录 mtime
+        不变，只有文件自身指纹能发现。
+        """
         if self.user_root.is_symlink():
             return None
-        stamps: list[str] = []
         try:
             root_info = self.user_root.lstat()
         except FileNotFoundError:
             return hashlib.sha256(b'empty').hexdigest()
         except OSError:
             return None
-        stamps.append(f'{root_info.st_mtime_ns}:{root_info.st_size}')
+        stamps: dict[str, tuple[int, int, int]] = {
+            '': (root_info.st_mtime_ns, root_info.st_size, root_info.st_ino)
+        }
         try:
             directories = sorted(self.user_root.iterdir(), key=lambda item: item.name)
         except OSError:
@@ -598,17 +611,25 @@ class AssetCatalog:
                 if stat.S_ISLNK(child_info.st_mode):
                     return None
                 if stat.S_ISREG(child_info.st_mode):
-                    stamps.append(
-                        f'{directory.name}/{child.name}:{child_info.st_mtime_ns}:{child_info.st_size}:{child_info.st_ino}'
+                    stamps[f'{directory.name}/{child.name}'] = (
+                        child_info.st_mtime_ns,
+                        child_info.st_size,
+                        child_info.st_ino,
                     )
-        return hashlib.sha256('\n'.join(stamps).encode('utf-8')).hexdigest()
+        cached = self._display_stamp_cache
+        if cached is not None and cached[0] == stamps:
+            return cached[1]
+        lines = [f'{path}:{mtime_ns}:{size}:{ino}' for path, (mtime_ns, size, ino) in sorted(stamps.items())]
+        digest = hashlib.sha256('\n'.join(lines).encode('utf-8')).hexdigest()
+        self._display_stamp_cache = (stamps, digest)
+        return digest
 
-    def display_user_version(self, asset_ids=None) -> str | None:
+    def display_user_version(self) -> str | None:
         """展示端使用的用户素材复核版本；API 变更时失效，外部变更由单槽短缓存兜底。"""
         now = time.monotonic()
         with self.mutation_lock:
             cached = self._display_review
-        if cached is not None and now - cached[0] < 1.0:
+        if cached is not None and now - cached[0] < DISPLAY_REVIEW_TTL_SECONDS:
             return cached[1]
         stamp = self._display_stamp()
         with self.mutation_lock:

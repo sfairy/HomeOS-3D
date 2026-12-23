@@ -24,6 +24,8 @@ from typing import Literal
 
 import httpx
 
+from ....platform.http.shared_client import shared_http_client
+
 #: 商店侧认的两个主应用验证码用途。
 VerificationPurpose = Literal["homeos_register", "homeos_reset"]
 
@@ -79,10 +81,17 @@ class StoreVerificationClient:
         if not self.configured:
             raise StoreVerificationError("尚未配置商店服务器地址，无法发送验证码。")
         try:
-            async with httpx.AsyncClient(
-                transport=self._transport, timeout=self._timeout
-            ) as client:
-                response = await client.post(self._url(path), json=payload)
+            if self._transport is None:
+                # 默认通道复用进程级共享 client（连接池 + keep-alive）。
+                response = await shared_http_client().post(
+                    self._url(path), json=payload, timeout=self._timeout
+                )
+            else:
+                # 测试注入 transport 时保留局部 client：共享 client 不能带自定义 transport。
+                async with httpx.AsyncClient(
+                    transport=self._transport, timeout=self._timeout
+                ) as client:
+                    response = await client.post(self._url(path), json=payload)
         except httpx.HTTPError as error:
             raise StoreVerificationError("无法连接商店服务器，请稍后重试。") from error
         if response.status_code >= 400:

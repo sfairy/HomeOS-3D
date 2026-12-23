@@ -1,4 +1,5 @@
-"""时区感知时间工具（口径同 @homeos/shared 的 home/mode-time.util）。
+"""时区感知时间工具（``normalize_home_mode_time_at`` 口径同 ``@homeos/shared/home`` 的
+mode-time-util 段，见 ``packages/shared/src/domain/home/index.ts``）。
 
 - ``normalize_home_mode_time_at``：时间字符串规范化为 HH:mm；
 - ``home_mode_minute_key``：从 datetime 生成分钟键（可指定 IANA 时区）；
@@ -67,7 +68,7 @@ def date_from_zoned_wall_clock(
 ) -> datetime:
     """按指定 IANA 时区的「墙上时钟」构造带时区信息的 datetime。
 
-    等价 ``@homeos/shared`` 的 ``dateFromZonedWallClock``：非法时区回退本机时区。
+    非法时区回退本机时区（共享包无对应 TS 实现，主后端专用）。
     """
     tz = _tzinfo(time_zone) or datetime.now().astimezone().tzinfo
     return datetime(year, month, day, hour, minute, tzinfo=tz)

@@ -1,4 +1,4 @@
-"""通知来源归一化 / 标签 / 生命安全识别（对齐 ``@homeos/shared`` notification/source.ts）。
+"""通知来源归一化 / 标签 / 生命安全识别（对齐 ``@homeos/shared/notification`` 的 source 段；原 ``notification/source.ts`` 已并入 ``packages/shared/src/domain/notification/index.ts``）。
 
 仅移植后端所需子集：``normalizeNotificationSource`` / ``normalizeNotificationFilterKey`` /
 ``isLifeSafetyNotification`` / ``notificationSourceLabel`` / ``buildNotificationSourceDbFilter``。

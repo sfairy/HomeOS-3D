@@ -377,7 +377,7 @@ def get_project_revision(
         display_version = getattr(catalog, "display_user_version", None)
         if callable(display_version):
             # 展示端用文件指纹复核用户素材（含符号链接拒绝），不依赖进程内随机 revision。
-            reviewed = display_version(None)
+            reviewed = display_version()
             if reviewed is not None:
                 user_version = reviewed
         payload["assetVersions"] = {"builtin": versions["builtin"], "user": user_version}

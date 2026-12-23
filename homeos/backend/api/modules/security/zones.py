@@ -1,4 +1,4 @@
-"""安防区域工具（对齐 ``@homeos/shared`` security-map.ts）。"""
+"""安防区域工具（对齐 ``@homeos/shared/home`` 的 security-map 段；原 ``home/security-map.ts`` 已并入 ``packages/shared/src/domain/home/index.ts``）。"""
 
 from __future__ import annotations
 

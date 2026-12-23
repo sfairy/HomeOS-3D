@@ -10,7 +10,7 @@ from __future__ import annotations
 
 # account_binding.py
 
-"""生活账户绑定类别标签 / 底栏账户引用聚合（对齐 ``@homeos/shared/setup/account-binding-categories.util``）。"""
+"""生活账户绑定类别标签 / 底栏账户引用聚合（对齐 ``@homeos/shared/setup`` 的 account-binding-categories-util 段；原 ``setup/account-binding-categories.util.ts`` 已并入 ``packages/shared/src/domain/setup/index.ts``）。"""
 
 
 from typing import Any
@@ -88,7 +88,7 @@ __all__ = [
 
 # energy_config.py
 
-"""跨端最小能源配置契约（对齐 ``@homeos/shared/setup/energy-config.util``）。
+"""跨端最小能源配置契约（对齐 ``@homeos/shared/setup`` 的 energy-config-util 段；原 ``setup/energy-config.util.ts`` 已并入 ``packages/shared/src/domain/setup/index.ts``）。
 
 convention / entity / multi 三模式；用于判断能源账户类别是否已配置。
 """
@@ -181,7 +181,7 @@ __all__ = [
 
 """危险传感器（烟感 / 燃气 / 水浸）绑定解析与安防告警消息构造。
 
-对齐 ``@homeos/shared/setup/hazard-config.util``：
+对齐 ``@homeos/shared/setup`` 的 hazard-config-util 段（原 ``setup/hazard-config.util.ts`` 已并入 ``packages/shared/src/domain/setup/index.ts``）：
 - 仅识别复数数组字段（hazardSmokeEntityIds / hazardGasEntityIds / hazardLeakEntityIds）；
 - 关阀 / 排风字段为单值或逗号分隔字符串，由本模块归一化为数组。
 """
@@ -311,7 +311,7 @@ __all__ = [
 
 # bindings_gaps.py
 
-"""首装绑定缺口检测与子域归类（对齐 ``@homeos/shared/setup/bindings-gaps.util``）。
+"""首装绑定缺口检测与子域归类（对齐 ``@homeos/shared/setup`` 的 bindings-gaps-util 段；原 ``setup/bindings-gaps.util.ts`` 已并入 ``packages/shared/src/domain/setup/index.ts``）。
 
 汇总各类绑定缺口项（天气 / 摄像头 / 门铃 / 危险传感器 / 燃气与漏水关阀 / 环境房间 /
 紧急场景 / 能源账户等），并提供缺口 id → 子域归类与子域过滤。

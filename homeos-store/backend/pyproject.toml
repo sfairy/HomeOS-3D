@@ -11,6 +11,7 @@ version = { attr = "api.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["src*"]
+# 真实包目录是 backend/api（包名 api，见 STRUCTURE-DECISIONS.md 第二节）；src/ 不存在。
+include = ["api*"]
 
 # Ruff / Pyright：唯一配置源分别是仓库根 ruff.toml 与 pyrightconfig.json，不要在此重复 [tool.ruff] / [tool.pyright]。

@@ -9,6 +9,10 @@
 
 from __future__ import annotations
 
+import threading
+from typing import Any
+
+from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from .site_settings import (
@@ -44,25 +48,80 @@ __all__ = [
 ]
 
 
+#: 在 Session.info 里标记「本次事务改过站点配置」，提交后统一失效（与 catalog/products_cache.py 同一模式）。
+_DIRTY_KEY = "store_site_setting_dirty"
+
+_lock = threading.Lock()
+#: 进程级缓存：只存**纯值快照**（列名 → 值），不缓存 ORM 实例 —— 端点是同步 def + 线程池，
+#: detached 实例跨线程使用有风险；命中时用快照组装一个独立的临时实例返回（调用方各自持有，互不共享）。
+_snapshot: dict[str, Any] | None = None
+
+
+def invalidate_setting_cache() -> None:
+    """立即让缓存失效；下一次读会重新查库。"""
+    global _snapshot
+    with _lock:
+        _snapshot = None
+
+
+def _snapshot_from(setting: StoreSetting) -> dict[str, Any]:
+    return {column.key: getattr(setting, column.key) for column in StoreSetting.__table__.columns}
+
+
 def get_setting(session: Session) -> StoreSetting:
-    """读取单例配置，不存在时创建默认值。"""
+    """读取单例配置，不存在时创建默认值。
+
+    热点读（全后端约 36 处调用）走进程级纯值缓存：命中时不产生 SQL 查询，
+    返回按快照组装的临时 ``StoreSetting`` 实例（只读语义，与库内值一致）；
+    未命中时查库并回填缓存。写入方（``update_setting`` 等）在提交后触发失效。
+    """
+    global _snapshot
+    with _lock:
+        snapshot = _snapshot
+    if snapshot is not None:
+        return StoreSetting(**snapshot)
     setting = session.get(StoreSetting, 1)
     if setting is None:
         setting = StoreSetting(id=1)
         session.add(setting)
         session.flush()
+        session.info[_DIRTY_KEY] = True
+    snapshot = _snapshot_from(setting)
+    with _lock:
+        # 只在缓存仍为空时回填：期间若发生写入失效，本次结果不写回（同 products_cache 的世代语义）。
+        if _snapshot is None:
+            _snapshot = snapshot
     return setting
 
 
 def update_setting(session: Session, **fields) -> StoreSetting:
-    setting = get_setting(session)
+    """写入单例配置：直接走会话内 ORM 实例（**绕开缓存读**，保证拿到已提交值），提交后失效缓存。"""
+    setting = session.get(StoreSetting, 1)
+    if setting is None:
+        setting = StoreSetting(id=1)
+        session.add(setting)
+        session.flush()
     for key, value in fields.items():
         if value is None or not hasattr(setting, key):
             continue
         setattr(setting, key, value)
     setting.updated_at = utcnow()
     session.flush()
+    session.info[_DIRTY_KEY] = True
     return setting
+
+
+@event.listens_for(Session, "after_commit")
+def _invalidate_after_commit(session: Session) -> None:  # pyright: ignore[reportUnusedFunction]
+    if session.info.pop(_DIRTY_KEY, False):
+        invalidate_setting_cache()
+
+
+@event.listens_for(Session, "after_rollback")
+def _invalidate_after_rollback(session: Session) -> None:  # pyright: ignore[reportUnusedFunction]
+    # 回滚时缓存可能已被未提交数据填充（如首次建行的极端路径），一并失效最稳妥。
+    if session.info.pop(_DIRTY_KEY, False):
+        invalidate_setting_cache()
 
 
 def effective_device_release_cooldown(session: Session, settings: StoreSettings) -> int:

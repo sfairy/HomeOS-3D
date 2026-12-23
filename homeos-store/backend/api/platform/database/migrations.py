@@ -58,9 +58,20 @@ def _order_license_email_claim(connection: sqlite3.Connection, _context: Migrati
         connection.execute("ALTER TABLE orders ADD COLUMN license_email_claim_token VARCHAR(64)")
 
 
+#: 3 号：orders.paid_at partial index（后台营收聚合按 paid_at 过滤 / 分窗，消除全表扫描）。
+#: 与 models.py 的 ``ix_orders_paid_at`` 定义一一对应；IF NOT EXISTS 保证幂等（全新库由 ORM 先建好）。
+def _order_paid_at_index(connection: sqlite3.Connection, _context: MigrationContext) -> None:
+    if not _table_exists(connection, "orders"):
+        return
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS ix_orders_paid_at ON orders (paid_at) WHERE paid_at IS NOT NULL"
+    )
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(BASELINE_VERSION, BASELINE_NAME, BASELINE_CHECKSUM, noop_migration),
     Migration(2, "order-license-email-claim", "s0002-email-claim", _order_license_email_claim),
+    Migration(3, "order-paid-at-partial-index", "s0003-order-paid-at-index", _order_paid_at_index),
 )
 
 

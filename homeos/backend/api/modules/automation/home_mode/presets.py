@@ -13,7 +13,7 @@ from typing import Any
 from ....platform.entity.domain import get_entity_domain
 from ....platform.http.errors import api_error, not_found
 
-# 安防布防模式枚举（对齐 @homeos/shared security-map）。
+# 安防布防模式枚举（对齐 @homeos/shared/home 的 security-map 段，见 packages/shared/src/domain/home/index.ts）。
 SECURITY_ARMING_MODES = ("armed_home", "armed_away", "armed_night", "disarmed")
 
 #: 布防强度：触发链不允许把更强的布防**自动**降级（离家 → 睡眠 = 无人在家却只留夜间警戒）。``armed_night`` 高于 ``armed_home``：夜间模式对周边区的判定更严格。

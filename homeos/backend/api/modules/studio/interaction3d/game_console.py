@@ -21,6 +21,7 @@ import httpx
 from fastapi import HTTPException, status
 
 from .speaker import validate_speaker_command
+from ....platform.http.shared_client import shared_http_client
 
 #: 主面板允许的指令。
 GAME_CONSOLE_SERVICES = frozenset({'turn_on', 'turn_off', 'select_source'})
@@ -116,35 +117,33 @@ async def fetch_switch_artwork(url: str) -> tuple[bytes, str]:
     chunked 响应没有 ``Content-Length``，只查头会被绕过。
     """
     try:
-        async with (
-            httpx.AsyncClient(timeout=8.0, follow_redirects=False) as client,
-            client.stream('GET', url) as response,
-        ):
-                if response.status_code != 200:
-                    raise HTTPException(
-                        status_code=status.HTTP_502_BAD_GATEWAY, detail='游戏图片暂时无法读取。'
-                    )
-                raw_type = response.headers.get('content-type', '')
-                media_type = raw_type.split(';')[0].strip().lower()
-                if media_type not in ARTWORK_CONTENT_TYPES:
-                    raise HTTPException(
-                        status_code=status.HTTP_502_BAD_GATEWAY, detail='游戏图片格式不可用。'
-                    )
-                declared = response.headers.get('content-length')
-                if declared and declared.isdigit() and int(declared) > MAX_ARTWORK_BYTES:
+        # 复用进程级共享 client（连接池 + keep-alive）；共享 client 默认不跟随重定向，与「不跟随」的安全要求一致。
+        async with shared_http_client().stream('GET', url, timeout=8.0) as response:
+            if response.status_code != 200:
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY, detail='游戏图片暂时无法读取。'
+                )
+            raw_type = response.headers.get('content-type', '')
+            media_type = raw_type.split(';')[0].strip().lower()
+            if media_type not in ARTWORK_CONTENT_TYPES:
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY, detail='游戏图片格式不可用。'
+                )
+            declared = response.headers.get('content-length')
+            if declared and declared.isdigit() and int(declared) > MAX_ARTWORK_BYTES:
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY, detail='游戏图片超过大小限制。'
+                )
+            chunks: list[bytes] = []
+            total = 0
+            async for chunk in response.aiter_bytes():
+                total += len(chunk)
+                if total > MAX_ARTWORK_BYTES:
                     raise HTTPException(
                         status_code=status.HTTP_502_BAD_GATEWAY, detail='游戏图片超过大小限制。'
                     )
-                chunks: list[bytes] = []
-                total = 0
-                async for chunk in response.aiter_bytes():
-                    total += len(chunk)
-                    if total > MAX_ARTWORK_BYTES:
-                        raise HTTPException(
-                            status_code=status.HTTP_502_BAD_GATEWAY, detail='游戏图片超过大小限制。'
-                        )
-                    chunks.append(chunk)
-                return b''.join(chunks), media_type
+                chunks.append(chunk)
+            return b''.join(chunks), media_type
     except HTTPException:
         raise
     except httpx.HTTPError as error:

@@ -28,7 +28,7 @@ from __future__ import annotations
 import threading
 from collections import OrderedDict
 from collections.abc import Callable, Hashable
-from typing import Any, Generic, TypeVar
+from typing import Generic, TypeVar
 
 #: 类型参数。这里刻意不用 PEP 695 的 ``class RevisionCache[Key, Value]:`` 方括号语法：镜像构建链把后端源码交给 Cython 3.3 编译成 ``.so``，而 Cython 解析不了方括号形式的泛型声明（``CompileError: Expected ':', found '['``），加密后端会直接构建失败。与 ``platform/database/pagination.py`` 是同一约束。
 _KeyT = TypeVar("_KeyT", bound=Hashable)
@@ -81,8 +81,4 @@ class RevisionCache(Generic[_KeyT, _ValueT]):
             return len(self._entries)
 
 
-#: 前端资源版本：``(绝对路径, st_mtime_ns, st_size) -> FrontendResourceVersion``。这是本仓库当前唯一的使用者（``platform.core.http.frontend_resources``）。
-frontend_revision_cache: RevisionCache[Any, Any] = RevisionCache()
-
-
-__all__ = ["DEFAULT_LIMIT", "RevisionCache", "frontend_revision_cache"]
+__all__ = ["DEFAULT_LIMIT", "RevisionCache"]

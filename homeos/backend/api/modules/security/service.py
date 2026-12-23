@@ -15,6 +15,7 @@ from .config import load_security_config, parse_optional_int
 from ..home_assistant.ha.config.ha_config import load_active_ha_endpoints
 from ...platform.database.json_field import object_field
 from ...platform.database.models import ProjectConfig
+from ...platform.http.shared_client import shared_http_client
 from ...platform.runtime.app_config import load_raw_config
 
 logger = logging.getLogger("homeos.security.service")
@@ -124,8 +125,8 @@ class SecurityService:
 
     async def _get_events_file(self, url: str, token: str) -> httpx.Response:
         headers = {"Authorization": f"Bearer {token}"} if token else {}
-        async with httpx.AsyncClient(timeout=10) as client:
-            return await client.get(url, headers=headers)
+        # 复用进程级共享 client（连接池 + keep-alive）：事件轮询按周期调用，不再每次新建握手。
+        return await shared_http_client().get(url, headers=headers, timeout=10)
 
     async def fetch_events(self, limit: int = MAX_EVENTS) -> list[dict[str, Any]]:
         """拉取门禁事件，按时间倒序返回**最多** ``limit`` 条。

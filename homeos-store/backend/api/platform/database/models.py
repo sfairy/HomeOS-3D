@@ -138,6 +138,9 @@ class Order(Base):
         ),
         Index("ix_orders_status_expires", "status", "expires_at"),
         Index("ix_orders_status_product", "status", "product_id"),
+        # 后台营收聚合（modules/admin/router.py）按 paid_at 过滤 / 分窗聚合；partial index 只收录已支付行，
+        # 体量远小于全表且随 orders 单调增长时收益最明显。老库经 migrations.py 的 3 号迁移补建。
+        Index("ix_orders_paid_at", "paid_at", sqlite_where=text("paid_at IS NOT NULL")),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_id)

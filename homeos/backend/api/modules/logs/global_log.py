@@ -25,15 +25,10 @@ from .log_events import (
     _collect_event,
     _encode_event,
     _event_signature,
-    _mask_event,  # noqa: F401
-    _request_view,  # noqa: F401
+    _mask_event,  # noqa: F401  # logs_selftest 经本模块导入
     _storage_diagnostic,
     _utc_now,
     event_context,
-    format_log_context,  # noqa: F401
-    request_sample_matches,  # noqa: F401
-    safe_context,  # noqa: F401
-    signature_context,  # noqa: F401
 )
 from .log_index import GlobalLogIndexMixin
 from .log_query import GlobalLogQueryMixin

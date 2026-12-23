@@ -1,4 +1,5 @@
-"""实体 domain 工具（对齐 @homeos/shared 的 domain 解析工具）。"""
+"""实体 domain 工具（对齐 ``@homeos/shared/entity`` 的 ``getEntityDomain``，
+见 ``packages/shared/src/domain/entity/index.ts`` 的 domain 段）。"""
 
 from __future__ import annotations
 

@@ -429,7 +429,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
     root: __dirname,
     // 预打包缓存落在工作区根，避免默认 node_modules/.vite 在 frontend 下再长出 node_modules。
     cacheDir: resolve(__dirname, '../../node_modules/.vite/homeos-dashboard'),
-    /** 预打包清单：`echarts/*` 的子入口**只出现在运行期动态 import 里**（`app/widget-registry.ts` → `features/energy/climate/HomeClimateChartWidget.vue` → `features/energy/climate/home-climate-chart/use-home-climate-chart.ts` → `import('@/kernel/chart')`），启动期的依赖扫描发现不了它们。 */
+    /** 预打包清单：`echarts/*` 的子入口**只出现在运行期动态 import 里**（`app/widget-registry.ts` → `modules/energy/components/climate/HomeClimateChartWidget.vue` → `modules/energy/composables/climate-home-climate-chart/use-home-climate-chart.ts` → `import('@/core/chart')`），启动期的依赖扫描发现不了它们。 */
     optimizeDeps: {
       include: ['echarts/core', 'echarts/charts', 'echarts/components', 'echarts/renderers'],
     },
@@ -587,10 +587,10 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
                 priority: 5,
               },
               {
-                /** RUM 采集入口必须自成**叶子** chunk。 */
+                /** RUM 采集入口必须自成**叶子** chunk。原正则指向已不存在的 `src/shared/utils/perf/`（结构治理后真实路径在 `src/core/perf/`，`perf-instrumentation.ts` 现名 `instrumentation.ts`、`.util` 后缀已去），按真实模块 ID 改写。 */
                 name: 'perf-instrumentation',
-                test: /src[\\/]shared[\\/]utils[\\/]perf[\\/](?:perf-instrumentation\.ts|client-metrics\.util\.ts|webgl-context-loss-guard\.util\.ts)/,
-                // 三个模块合计不到 10KB：不显式置 0 会被 codeSplitting.minSize(20_000) 判成「不值得单独成 chunk」并退回兜底组，本组等于静默失效。
+                test: /src[\\/]core[\\/]perf[\\/](?:instrumentation\.ts|client-metrics\.ts|webgl-context-loss-guard\.ts)/,
+                // 三个模块合计约 11KB：不显式置 0 会被 codeSplitting.minSize(20_000) 判成「不值得单独成 chunk」并退回兜底组，本组等于静默失效。
                 minSize: 0,
                 priority: 32,
               },
@@ -598,15 +598,17 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
                 /** 纯 CSS 模块单独成组（vite 8.4.1 起必须）。 */
                 name: 'styles',
                 // 入口自己的 CSS 必须留在 `index-*.css`：`ops/ci/build_frontend_verify.sh` 直接断言这个文件名存在（入口样式表是该契约的一部分）。本组只收非入口** 的样式表，目的仅是把它们与业务模块解耦，避免被`entriesAware` 连带提升进首屏静态闭包。
-                test: /^(?!.*(?:src[\\/]app[\\/]|src[\\/]kernel[\\/]ui[\\/])).*\.css($|\?)/,
+                // 原有 `src/kernel/ui/` 排除分支已删：`src/kernel/` 目录在结构治理后不存在，分支匹配不到任何模块 ID，删除不改变命中范围。
+                test: /^(?!.*(?:src[\\/]app[\\/])).*\.css($|\?)/,
                 minSize: 0,
                 // 不要把所有 CSS 合成一坨：`maxSize` 让它按体积切成多个 styles-*，懒路由的样式仍留在各自的 chunk 里按需取。
                 maxSize: 40_000,
                 priority: 60,
               },
               {
+                /** 注册表/元数据模块自成 shared chunk（优先级高于 entriesAware 兜底组）。原正则指向已不存在的 `src/shared/`（真实路径在 `src/core/registry/`）；原先还想收的 `embed-icons` / `embed-nav-theme` / `model-label` 三个 util 已无独立模块（embed 图标并入 dashboard 的 layout 模块，model-label 已删除），对应分支一并移除。 */
                 name: 'shared-registry',
-                test: /src[\\/]shared[\\/](?:utils[\\/](?:registry[\\/]|layout[\\/]embed-(?:icons|nav-theme)\.util\.ts)|agent[\\/]utils[\\/]model-label\.util\.ts)/,
+                test: /src[\\/]core[\\/]registry[\\/]/,
                 priority: 2,
               },
               {

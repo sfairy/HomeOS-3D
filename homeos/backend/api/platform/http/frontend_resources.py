@@ -12,6 +12,10 @@ URL 变了内容才变，缓存天然安全。但还有一批**稳定 URL** —�
 与上游 ``app/frontend_resources.py`` 的差异只有一处：按 ``(路径, mtime_ns, size)`` 记忆化，
 避免每个请求都读一次盘。本项目的 ``get_stage`` 是同步 ``def``（跑在线程池）且每个 3D iframe
 都会请求一次，不缓存就是每个 iframe 一次磁盘读。
+
+清单定位 / 解析 / 16 位 hex 校验 / mtime 记忆化已收敛到 ``shared_py.http.resource_version``
+（本模块走「严格」模式：清单缺失抛 ``FileNotFoundError``、内容损坏让异常抛出）；
+完整性（SRI）校验是主后端特有职责，仍保留在本地。
 """
 
 from __future__ import annotations
@@ -24,30 +28,24 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from .revision_cache import RevisionCache, frontend_revision_cache
-from ..filesystem.file_versions import file_identity
+from shared_py.http.resource_version import (
+    ResourceVersion,
+    ResourceVersionCache,
+    load_resource_manifest,
+)
+
+from .revision_cache import RevisionCache
 
 logger = logging.getLogger(__name__)
 
-#: 构建期写出的资源版本清单（与 :mod:`vite.config.ts` 的 ``writeResourceVersion`` 互为契约）。
-RESOURCE_VERSION_FILE = "resource-version.json"
-
-#: 16 位小写十六进制。上游同一格式，不要放宽 —— 它是「构建期一定写得出来」的断言。
-_REVISION_PATTERN = re.compile(r"[0-9a-f]{16}")
-
-@dataclass(frozen=True)
-class FrontendResourceVersion:
-    """``resource-version.json`` 的只读视图：全局 revision + 逐文件内容哈希。"""
-
-    revision: str
-    files: Mapping[str, str]
-
+#: 共享包视图类型的别名，保留主后端原有公开名。
+FrontendResourceVersion = ResourceVersion
 
 #: ``(绝对路径, mtime_ns, size) -> FrontendResourceVersion``。重建产物会换 mtime 与 size，键自然失效；不需要额外的失效信号。
-_revision_cache: RevisionCache[Any, FrontendResourceVersion] = frontend_revision_cache
+_revision_cache: ResourceVersionCache = ResourceVersionCache(limit=512)
 
 
 def read_resource_version(frontend_dir: Path) -> FrontendResourceVersion:
@@ -58,32 +56,14 @@ def read_resource_version(frontend_dir: Path) -> FrontendResourceVersion:
     - 清单不存在 → ``FileNotFoundError``，由调用方决定降级（见 :func:`frontend_resource_url`）；
     - 清单存在但内容坏了 → 让 ``JSONDecodeError`` / ``KeyError`` / ``ValueError`` 抛出去。
       静默降级成「没有 revision」会让缓存混用重新出现，而且没人会发现。
+
+    清单定位 / 解析 / 16 位 hex 校验 / mtime 记忆化统一由 ``shared_py.http.resource_version``
+    提供（严格模式）。
     """
-    manifest_path = Path(frontend_dir) / RESOURCE_VERSION_FILE
-    stat = manifest_path.stat()
-    cache_key = file_identity(stat)
-    cache_key = (str(manifest_path), cache_key[2], cache_key[3])
-    cached = _revision_cache.get(cache_key)
-    if cached is not None:
-        return cached
-    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
-    revision = payload["revision"]
-    if not isinstance(revision, str) or not _REVISION_PATTERN.fullmatch(revision):
-        raise ValueError("Invalid frontend resource revision")
-    raw_files = payload.get("files", {})
-    if raw_files is None:
-        raw_files = {}
-    if not isinstance(raw_files, dict):
-        raise ValueError("Invalid frontend resource version files")
-    files: dict[str, str] = {}
-    for key, value in raw_files.items():
-        if not isinstance(key, str) or not key.startswith("/") or not isinstance(value, str):
-            raise ValueError("Invalid frontend resource version entry")
-        if not _REVISION_PATTERN.fullmatch(value):
-            raise ValueError("Invalid frontend resource version entry")
-        files[key] = value
-    version = FrontendResourceVersion(revision=revision, files=files)
-    return _revision_cache.put(cache_key, version)
+    return cast(
+        "FrontendResourceVersion",
+        load_resource_manifest(frontend_dir, strict=True, cache=_revision_cache),
+    )
 
 
 def read_resource_revision(frontend_dir: Path) -> str:

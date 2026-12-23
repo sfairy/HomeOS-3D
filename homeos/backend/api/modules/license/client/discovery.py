@@ -32,6 +32,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from ....platform.http.hostnames import authority, browser_reachable, direct_port_host
+from ....platform.http.shared_client import shared_http_client
 
 logger = logging.getLogger("homeos.store_discovery")
 
@@ -160,12 +161,17 @@ async def discover_store_base_url(
     timeout = min(max(1.0, configured), MAX_TIMEOUT_SECONDS)
     url = f'{base}{STORE_BASE_URL_PATH}'
     try:
-        async with httpx.AsyncClient(transport=transport, timeout=timeout) as client:
-            response = await client.get(url)
-            if response.status_code >= 400:
-                logger.info('商店未提供对外地址（HTTP %s）：%s', response.status_code, url)
-                return StoreAnswer()
-            payload = response.json()
+        if transport is None:
+            # 默认通道复用进程级共享 client（连接池 + keep-alive）。
+            response = await shared_http_client().get(url, timeout=timeout)
+        else:
+            # 测试注入 transport 时保留局部 client：共享 client 不能带自定义 transport。
+            async with httpx.AsyncClient(transport=transport, timeout=timeout) as client:
+                response = await client.get(url)
+        if response.status_code >= 400:
+            logger.info('商店未提供对外地址（HTTP %s）：%s', response.status_code, url)
+            return StoreAnswer()
+        payload = response.json()
     except (httpx.HTTPError, ValueError) as error:
         logger.info('未能向商店问取对外地址（%s）：%s', url, error)
         return StoreAnswer()

@@ -47,7 +47,6 @@ from ....platform.database.models import SystemConfig
 from ....platform.database.runtime_kv import load_runtime_kv, persist_runtime_kv
 from ....platform.http.errors import BusinessException, ErrorCode, api_error, bad_request
 from ....platform.runtime.config_events import CONFIG_UPDATED
-from ....platform.runtime.zoned_time import zoned_date_parts  # noqa: F401 - 供调用方复用  # pyright: ignore[reportUnusedImport]
 
 logger = logging.getLogger("homeos.app_config")
 

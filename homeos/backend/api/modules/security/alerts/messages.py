@@ -1,5 +1,5 @@
-"""安防告警文案构造（对齐 ``@homeos/shared`` setup/hazard-config.util.ts 的
-``formatSecurityAlarmMessage`` / ``summarizeHazardActionFailures``）。
+"""安防告警文案构造（对齐 ``@homeos/shared/setup`` hazard-config-util 段的
+``formatSecurityAlarmMessage`` / ``summarizeHazardActionFailures``，见 ``packages/shared/src/domain/setup/index.ts``）。
 """
 
 from __future__ import annotations

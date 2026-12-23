@@ -84,4 +84,4 @@ def validate_entity_id_list(
             break
 
 
-# 分时电价窗口校验（@homeos/shared energy/tou-windows.util.ts）
+# 分时电价窗口校验：实现在同包 ``sections.py`` 的 ``validate_tou_windows``（原 ``packages/shared/src/energy/tou-windows.util.ts`` 因无消费者已随 energy 域删除）；峰/谷窗口字段形状见 ``@homeos/shared/config`` 的 ``SharedPricingConfig``。

@@ -18,6 +18,7 @@ import re
 import socket
 import threading
 import time
+from functools import lru_cache
 from typing import Any
 from urllib.parse import quote, unquote, urlsplit
 
@@ -51,8 +52,12 @@ _STATIC_RESOURCE_EXTENSIONS = STATIC_RESOURCE_EXTENSIONS
 _DEFAULT_PORTS = {"http": 80, "https": 443, "ws": 80, "wss": 443}
 
 
+@lru_cache(maxsize=512)
 def escape_reg_exp(text: str) -> str:
-    """对齐 ``escapeRegExp``（正则元字符转义）。"""
+    """对齐 ``escapeRegExp``（正则元字符转义）。
+
+    纯函数且被多处改写热路径反复调用（每次转义本身又是一遍 ``re.sub``），按入参记忆化。
+    """
     return re.sub(r"[.*+?^${}()|\[\]\\]", lambda m: "\\" + m.group(0), text)
 
 
@@ -361,19 +366,36 @@ def build_embed_forward_body(
 
 
 # 内容改写
-def rewrite_embed_same_origin_urls(content: str, embed_base: str, proxy_root: str) -> str:
-    """把内嵌站的同源绝对 URL（含转义/百分号/协议相对形式）改写为反代根路径。"""
+@lru_cache(maxsize=64)
+def _same_origin_rewrite_patterns(embed_base: str, proxy_root: str) -> tuple[re.Pattern[str], ...] | None:
+    """按 ``(embed_base, proxy_root)`` 缓存同源 URL 改写的 4 条编译 pattern；URL 非法返回 ``None``。
+
+    必要性：反代每个响应体都要跑一遍这 4 条改写，旧实现每次调用都动态构造转义正则
+    （转义本身又是 ``re.sub``）再逐条重新编译 —— 纯浪费。改写语义与原实现逐字一致。
+    """
     try:
         origin = url_origin(embed_base + "/")
         host = url_host(embed_base + "/")
     except Exception:
-        return content
-    out = re.sub(escape_reg_exp(origin), proxy_root, content, flags=re.IGNORECASE)
+        return None
     escaped_slash_origin = origin.replace("/", "\\/")
-    out = re.sub(escape_reg_exp(escaped_slash_origin), proxy_root, out, flags=re.IGNORECASE)
     encoded_origin = quote(origin, safe="")
-    out = re.sub(escape_reg_exp(encoded_origin), proxy_root, out, flags=re.IGNORECASE)
-    out = re.sub(rf"(?<!:)//{escape_reg_exp(host)}", proxy_root, out, flags=re.IGNORECASE)
+    return (
+        re.compile(escape_reg_exp(origin), re.IGNORECASE),
+        re.compile(escape_reg_exp(escaped_slash_origin), re.IGNORECASE),
+        re.compile(escape_reg_exp(encoded_origin), re.IGNORECASE),
+        re.compile(rf"(?<!:)//{escape_reg_exp(host)}", re.IGNORECASE),
+    )
+
+
+def rewrite_embed_same_origin_urls(content: str, embed_base: str, proxy_root: str) -> str:
+    """把内嵌站的同源绝对 URL（含转义/百分号/协议相对形式）改写为反代根路径。"""
+    patterns = _same_origin_rewrite_patterns(embed_base, proxy_root)
+    if patterns is None:
+        return content
+    out = content
+    for pattern in patterns:
+        out = pattern.sub(proxy_root, out)
     return out
 
 

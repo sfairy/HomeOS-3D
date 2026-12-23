@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** 构建期预压缩：为前端产物生成 `.br` / `.gz` sidecar（同目录、同 basename）。sidecar 的 mtime 保持**等于源文件 mtime**：幂等判断只看「sidecar 是否与源同 mtime」，源文件没变就一个字节都不重写（`--check` 用同一口径校验缺失 / 过期）。 */
+/** 构建期预压缩：为前端产物生成 `.br` / `.gz` sidecar（同目录、同 basename；`.glb` 模型类只生成 `.br`，见 `BR_ONLY_EXTENSIONS`）。sidecar 的 mtime 保持**等于源文件 mtime**：幂等判断只看「sidecar 是否与源同 mtime」，源文件没变就一个字节都不重写（`--check` 用同一口径校验缺失 / 过期）。 */
 
 import { existsSync, readFileSync, statSync, unlinkSync } from 'node:fs'
 import { basename, extname, relative, resolve } from 'node:path'
@@ -8,7 +8,7 @@ import { promisify } from 'node:util'
 import { brotliCompress, constants as zlibConstants, gzip } from 'node:zlib'
 
 import { NO_SKIP_DIRS, walkFiles, writeFileAtomic } from '../../shared/fs.mjs'
-import { MTIME_TOLERANCE_MS, SIDECAR_PATTERN } from '../../shared/dist-sidecar.mjs'
+import { MTIME_TOLERANCE_MS, SIDECAR_PATTERN, SIDECAR_SUFFIXES } from '../../shared/dist-sidecar.mjs'
 import { REPO_ROOT } from '../../shared/repo.mjs'
 
 /** 可压缩类型（小写扩展名）。与 Caddy encode / 服务端 sidecar 口径保持一致。 */
@@ -52,6 +52,14 @@ const SKIP_EXTENSIONS = new Set([
   '.map',
 ])
 
+/** 只生成 `.br` 一种 sidecar（不再产出 `.gz`）的扩展名。GLB 容器内常已是 Draco 压缩的几何，gzip 再压收益有限（约 20%），而全库 694 个模型的 `.gz` 副本要在 dist 与 Docker 构建上下文里各占约 11.5MB。服务端 `PrecompressedStaticFiles` / `fresh_sidecar` 在客户端不接受 br 时回退**原文件**（而非 404），所以弃 `.gz` 不影响任何客户端取到模型；遗留的 `.glb.gz` 由孤儿 sidecar 清理逻辑删除。 */
+const BR_ONLY_EXTENSIONS = new Set(['.glb'])
+
+/** 某源文件应保留的 sidecar 后缀全集（模型类只保留 `.br`，其余维持 `.br` + `.gz`）。 */
+function expectedSidecarSuffixes(filePath) {
+  return BR_ONLY_EXTENSIONS.has(extname(filePath).toLowerCase()) ? ['.br'] : SIDECAR_SUFFIXES
+}
+
 /** 按**文件名**跳过的产物。`frontend-integrity.json` / `frontend.sha256` 是构建收尾才生成的指纹清单，它们本身不在清单的 ``files`` 里，也不能带 sidecar：生成顺序是「先预压缩、后算清单」，清单永远拿不到 sidecar，`--check` 就会把它们当成「缺 sidecar」报红（而给它们加 sidecar 又会让「校验清单」读到一份被压缩过的清单）。 */
 const SKIP_FILE_NAMES = new Set(['frontend-integrity.json', 'frontend.sha256'])
 
@@ -71,7 +79,7 @@ const args = process.argv.slice(2)
 function usage(exitCode) {
   const text = `用法：node ops/scripts/build/precompress-static.mjs [选项]
 
-为前端构建产物生成 .br / .gz sidecar（同目录、同 basename），供后端按 Accept-Encoding 直出。
+为前端构建产物生成 .br / .gz sidecar（同目录、同 basename），供后端按 Accept-Encoding 直出。.glb 模型只生成 .br（见脚本内 BR_ONLY_EXTENSIONS）。
 
 选项：
   --dir <路径>        要处理的目录，可重复；默认 ${DEFAULT_DIRS.join('、')}
@@ -166,7 +174,7 @@ function isCompressibleFile(filePath) {
   return statSync(filePath).size >= MIN_COMPRESS_BYTES
 }
 
-/** 收集孤儿 sidecar：源文件已删除，或已缩小到压缩阈值以下。阈值同时用于「生成」和「检查」时，文件一旦变小就再也不会进 ``files``：旧 ``.br`` / ``.gz`` 既不会被重写也不会被删除，而静态服务对非空 sidecar 不看 mtime，直接发给 ``Accept-Encoding: br/gzip`` 的客户端 —— CSS/JS 改完「不生效」，检查却打印「均有最新」。 */
+/** 收集孤儿 sidecar：源文件已删除、已缩小到压缩阈值以下，或该源文件类型已不再产出这种 sidecar（如 `.glb` 遗留的 `.gz`）。阈值同时用于「生成」和「检查」时，文件一旦变小就再也不会进 ``files``：旧 ``.br`` / ``.gz`` 既不会被重写也不会被删除，而静态服务对非空 sidecar 不看 mtime，直接发给 ``Accept-Encoding: br/gzip`` 的客户端 —— CSS/JS 改完「不生效」，检查却打印「均有最新」。 */
 function resolveOrphanSidecar(sidecarPath) {
   const match = SIDECAR_PATTERN.exec(basename(sidecarPath))
   if (!match) return null
@@ -175,14 +183,24 @@ function resolveOrphanSidecar(sidecarPath) {
   if (statSync(sourcePath).size < MIN_COMPRESS_BYTES) {
     return { sidecar: sidecarPath, source: sourcePath, reason: `源文件已小于 ${MIN_COMPRESS_BYTES} B 阈值` }
   }
+  // 源文件类型已不再产出这种 sidecar（如 .glb 遗留的 .gz）：同样按孤儿删除，否则静态服务会继续把陈旧内容发给 Accept-Encoding: gzip 的客户端。
+  const expected = expectedSidecarSuffixes(sourcePath)
+  const suffix = `.${match[1].toLowerCase()}`
+  if (!expected.includes(suffix)) {
+    return {
+      sidecar: sidecarPath,
+      source: sourcePath,
+      reason: `${extname(sourcePath).toLowerCase()} 只保留 ${expected.join(' / ')} sidecar`,
+    }
+  }
   return null
 }
 
-/** sidecar 状态：两个后缀都存在、非空，且 mtime 与源文件一致。返回 `{ problem, brSize, gzSize }`（problem = null 表示最新）；顺带带回体积，调用方统计「已最新」的体积与 verbose 日志都不必再 stat 一遍。 */
+/** sidecar 状态：该源文件应保留的后缀（见 `expectedSidecarSuffixes`）都存在、非空，且 mtime 与源文件一致。返回 `{ problem, brSize, gzSize }`（problem = null 表示最新）；顺带带回体积，调用方统计「已最新」的体积与 verbose 日志都不必再 stat 一遍。 */
 function sidecarState(sourcePath, sourceStat) {
   let brSize = 0
   let gzSize = 0
-  for (const suffix of ['.br', '.gz']) {
+  for (const suffix of expectedSidecarSuffixes(sourcePath)) {
     const sidecarPath = sourcePath + suffix
     if (!existsSync(sidecarPath)) return { problem: `缺 ${suffix}`, brSize, gzSize }
     const sidecarStat = statSync(sidecarPath)
@@ -309,14 +327,17 @@ async function processFile(file) {
   stats.originalBytes += sourceStat.size
 
   const { problem, brSize, gzSize } = sidecarState(file, sourceStat)
+  const isBrOnly = BR_ONLY_EXTENSIONS.has(extname(file).toLowerCase())
   if (!problem) {
-    // 源文件没变：只做统计（sidecarState 已带回两个体积），不重新压缩。
+    // 源文件没变：只做统计（sidecarState 已带回体积），不重新压缩。
     stats.current += 1
     stats.brBytes += brSize
     stats.gzBytes += gzSize
     if (options.verbose) {
+      // br-only 资产没有 gz 副本，日志里不出现 gz 一栏，避免「gz 0 B」的误导。
+      const gzNote = isBrOnly ? '' : ` / gz ${formatBytes(gzSize)}（${formatRatio(gzSize, sourceStat.size)}）`
       console.log(
-        `  = ${displayPath(file)}  ${formatBytes(sourceStat.size)} → br ${formatBytes(brSize)}（${formatRatio(brSize, sourceStat.size)}）/ gz ${formatBytes(gzSize)}（${formatRatio(gzSize, sourceStat.size)}）`,
+        `  = ${displayPath(file)}  ${formatBytes(sourceStat.size)} → br ${formatBytes(brSize)}（${formatRatio(brSize, sourceStat.size)}）${gzNote}`,
       )
     }
     return
@@ -324,26 +345,28 @@ async function processFile(file) {
 
   const source = readFileSync(file)
   // GLB 用**较低的压缩强度**：brotli q11 对 27MB 的 f32 几何要跑几十秒（构建期一次性，但会明显拖慢发版且几乎全在 q9 以上收益递减）。模型的文件量占大头，单独降档。
-  const isModelAsset = extname(file).toLowerCase() === '.glb'
   const [brotli, gzipped] = await Promise.all([
     brotliCompressAsync(source, {
       params: {
-        [zlibConstants.BROTLI_PARAM_QUALITY]: isModelAsset ? Math.min(options.brQuality, 6) : options.brQuality,
+        [zlibConstants.BROTLI_PARAM_QUALITY]: isBrOnly ? Math.min(options.brQuality, 6) : options.brQuality,
         [zlibConstants.BROTLI_PARAM_SIZE_HINT]: source.length,
       },
     }),
-    gzipAsync(source, { level: isModelAsset ? Math.min(options.gzLevel, 6) : options.gzLevel }),
+    // br-only 资产不产 gz：省构建时间与产物体积（见 BR_ONLY_EXTENSIONS）；能走到 gzip 的都是要维持双份的类型，无需再按类型降档。
+    isBrOnly ? Promise.resolve(null) : gzipAsync(source, { level: options.gzLevel }),
   ])
   // 先对齐 mtime 再 rename：sidecar 一出现就带源文件时间戳，幂等判断无需额外元数据。
   writeFileAtomic(`${file}.br`, brotli, { mtime: sourceStat })
-  writeFileAtomic(`${file}.gz`, gzipped, { mtime: sourceStat })
+  if (gzipped !== null) writeFileAtomic(`${file}.gz`, gzipped, { mtime: sourceStat })
 
   stats.written += 1
   stats.brBytes += brotli.length
-  stats.gzBytes += gzipped.length
+  stats.gzBytes += gzipped?.length ?? 0
   if (options.verbose) {
+    const gzNote =
+      gzipped === null ? '' : ` / gz ${formatBytes(gzipped.length)}（${formatRatio(gzipped.length, source.length)}）`
     console.log(
-      `  + ${displayPath(file)}  ${formatBytes(source.length)} → br ${formatBytes(brotli.length)}（${formatRatio(brotli.length, source.length)}）/ gz ${formatBytes(gzipped.length)}（${formatRatio(gzipped.length, source.length)}）`,
+      `  + ${displayPath(file)}  ${formatBytes(source.length)} → br ${formatBytes(brotli.length)}（${formatRatio(brotli.length, source.length)}）${gzNote}`,
     )
   }
 }

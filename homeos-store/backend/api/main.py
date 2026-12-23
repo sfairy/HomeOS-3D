@@ -49,7 +49,7 @@ from .modules.payments.sweeper import (
 )
 from .modules.settings.service import get_setting
 from .modules.setup import router as setup_api
-from .platform.database.database import Database
+from .platform.database.database import Database, checkpoint_wal
 from .platform.database.schema import prepare_schema
 from .platform.http.access_log import install_access_log_filters
 from .platform.http.body_guard import RequestBodyGuard
@@ -299,6 +299,9 @@ def _make_lifespan(runtime: _StoreRuntime):
             sweep_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await sweep_task
+            # 关闭前做一次 WAL checkpoint：即使支付巡检被配置为关闭（从未运行），
+            # 停机路径也把 WAL 写回主库并截断，下次启动不背着大 WAL。
+            await asyncio.to_thread(checkpoint_wal, database)
             database.dispose()
             mark_clean_shutdown(settings.database_path)
 

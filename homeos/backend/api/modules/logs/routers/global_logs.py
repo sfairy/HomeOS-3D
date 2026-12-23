@@ -15,14 +15,14 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from ..global_log import (
+from ..log_diagnosis import diagnosis_text
+from ..log_dictionary import DICTIONARY, LEVEL_LABELS, SOURCE_NAMES, is_abnormal
+from ..log_events import (
     event_context,
     format_log_context,
     request_sample_matches,
     safe_context,
 )
-from ..log_diagnosis import diagnosis_text
-from ..log_dictionary import DICTIONARY, LEVEL_LABELS, SOURCE_NAMES, is_abnormal
 from ....dependencies import (
     CurrentViewer,
     DatabaseSession,

@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
@@ -41,6 +42,25 @@ def _is_reserved_path(path: str) -> bool:
     return any(path == prefix or path.startswith(prefix + "/") for prefix in RESERVED_PREFIXES)
 
 
+#: 外壳模板原文的记忆化缓存：``路径 -> (mtime_ns, size, 文本)``。
+#: 每请求 read_text + 两次注入渲染改为「文件身份命中即复用原文」，重建产物（mtime/size 变化）自然失效。
+#: 与 platform/http/resource_version.py 的清单缓存同一模式（那边的本体收敛归 shared_py，此处只借鉴模式）。
+#: 并发下最坏是重复读一次文件，dict 操作本身原子，无需加锁。
+_shell_text_cache: dict[str, tuple[int, int, str]] = {}
+
+
+def _read_shell_template(template_path: Path) -> str:
+    """读取外壳模板原文，按 (mtime_ns, size) 记忆化。"""
+    stat = template_path.stat()
+    key = str(template_path)
+    entry = _shell_text_cache.get(key)
+    if entry is not None and entry[0] == stat.st_mtime_ns and entry[1] == stat.st_size:
+        return entry[2]
+    text = template_path.read_text(encoding="utf-8")
+    _shell_text_cache[key] = (stat.st_mtime_ns, stat.st_size, text)
+    return text
+
+
 def _shell_text(request: Request, account: Account | None = None) -> str:
     shell_dir: Path = request.app.state.settings.shell_dir
     template_path = shell_dir / SHELL_TEMPLATE_NAME
@@ -49,7 +69,7 @@ def _shell_text(request: Request, account: Account | None = None) -> str:
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="SPA 模板缺失。",
         )
-    text = render_template(template_path.read_text(encoding="utf-8"), request)
+    text = render_template(_read_shell_template(template_path), request)
     text = page_shell.inject_auth_state(text, account)
     return page_shell.inject_route_styles(text, request)
 
@@ -60,11 +80,29 @@ def _render_shell(request: Request, account: Account | None = None) -> HTMLRespo
     )
 
 
+#: 管理员计数的短 TTL 缓存：``(monotonic 到期时刻, 计数)``。每次页面渲染都全表聚合一次不值得。
+_admin_count_cache: tuple[float, int] | None = None
+_ADMIN_COUNT_TTL_SECONDS = 10.0
+
+
 def _admin_count(session: DbSession) -> int:
-    return int(
+    """管理员数量（页面路由只区分 0 / 非 0）。
+
+    只缓存**正数**结果：「管理员刚创建」的 0 → 1 跳变必须立即生效（否则初始化成功后
+    仍会被 302 回 /setup）；1 → 0 需要删光 / 降级所有管理员，极罕见，短 TTL 兜底自愈。
+    """
+    global _admin_count_cache
+    moment = time.monotonic()
+    cached = _admin_count_cache
+    if cached is not None and cached[0] > moment:
+        return cached[1]
+    count = int(
         session.scalar(select(func.count()).select_from(Account).where(Account.is_admin == True))
         or 0
     )
+    if count > 0:
+        _admin_count_cache = (moment + _ADMIN_COUNT_TTL_SECONDS, count)
+    return count
 
 
 @router.get("/", include_in_schema=False)

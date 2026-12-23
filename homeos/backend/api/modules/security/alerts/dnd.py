@@ -1,4 +1,4 @@
-"""免打扰（DND）时段判断与默认窗口（对齐 ``@homeos/shared`` notification/dnd.util.ts）。
+"""免打扰（DND）时段判断与默认窗口（对齐 ``@homeos/shared/notification`` 的 dnd-util 段；原 ``notification/dnd.util.ts`` 已并入 ``packages/shared/src/domain/notification/index.ts``）。
 
 - ``start > end``：跨午夜（如 22→8）；
 - ``start == end``：视为全天免打扰；

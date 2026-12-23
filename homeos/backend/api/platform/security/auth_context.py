@@ -24,7 +24,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import Depends, Request, Response
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from .media_ticket import resolve_ticket, ticket_path_allowed
@@ -109,6 +109,93 @@ def remember_signed_in(token: str) -> None:
         _signed_in_cache[key] = time.monotonic() + _SESSION_CACHE_TTL_SECONDS
 
 
+#: 会话续期（``last_seen_at`` / ``expires_at``）的延迟写回：请求路径只在内存脏表里合并，
+#: 后台守护线程按周期批量 UPDATE 回库。收敛目标：高频请求下不再出现每请求一次的 SQLite
+#: commit 写放大。语义保证：
+#:
+#: - 过期判定 / 吊销行为不变：脏表写回滞后是秒级（远小于刷新阈值
+#:   ``LAST_SEEN_REFRESH_SECONDS`` 与会话生存期），过期清理与登出清缓存仍走原同步路径；
+#: - 写回失败的批次合并回脏表等下一轮重试；行已被吊销 / 删除时 UPDATE 命中 0 行，自然无害。
+_SESSION_RENEWAL_FLUSH_SECONDS = 2.0
+_SESSION_RENEWAL_MAX_DIRTY = 4096
+_renewal_dirty: dict[str, tuple[datetime, datetime]] = {}
+_renewal_lock = threading.Lock()
+_renewal_thread: threading.Thread | None = None
+_renewal_stop = threading.Event()
+_renewal_session_factory: Any = None
+
+
+def _take_renewal_batch() -> dict[str, tuple[datetime, datetime]]:
+    global _renewal_dirty
+    with _renewal_lock:
+        batch = _renewal_dirty
+        _renewal_dirty = {}
+        return batch
+
+
+def _write_renewal_batch(batch: dict[str, tuple[datetime, datetime]]) -> None:
+    """把一批续期写回库；失败则合并回脏表等下一轮（setdefault：保留更新的时间）。"""
+    if not batch:
+        return
+    factory = _renewal_session_factory
+    if factory is None:
+        return
+    try:
+        with factory() as session:
+            for id_hash, (last_seen, expires_at) in batch.items():
+                session.execute(
+                    update(LoginSession)
+                    .where(LoginSession.id_hash == id_hash)
+                    .values(last_seen_at=last_seen, expires_at=expires_at)
+                )
+            session.commit()
+    except Exception as exc:
+        logger.debug("会话续期写回失败，合并回脏表重试: %s", exc)
+        with _renewal_lock:
+            for key, value in batch.items():
+                _renewal_dirty.setdefault(key, value)
+
+
+def _flush_session_renewals() -> None:
+    """把当前脏表整批写回（后台线程与停机收敛共用）。"""
+    _write_renewal_batch(_take_renewal_batch())
+
+
+def _ensure_renewal_flusher() -> None:
+    """懒启动后台写回线程（守护线程；进程退出即终止）。"""
+    global _renewal_thread
+    with _renewal_lock:
+        if _renewal_thread is not None and _renewal_thread.is_alive():
+            return
+        _renewal_stop.clear()
+        _renewal_thread = threading.Thread(
+            target=_renewal_flush_loop, name="session-renewal-flush", daemon=True
+        )
+        _renewal_thread.start()
+
+
+def _renewal_flush_loop() -> None:
+    while not _renewal_stop.wait(_SESSION_RENEWAL_FLUSH_SECONDS):
+        _flush_session_renewals()
+
+
+def _mark_session_renewed(session_factory: Any, id_hash: str, last_seen: datetime, expires_at: datetime) -> None:
+    """登记一次会话续期（内存合并）；超过容量上限时同步刷一轮兜底。"""
+    global _renewal_session_factory
+    _renewal_session_factory = session_factory
+    with _renewal_lock:
+        _renewal_dirty[id_hash] = (last_seen, expires_at)
+        overflow = len(_renewal_dirty) >= _SESSION_RENEWAL_MAX_DIRTY
+    if overflow:
+        _flush_session_renewals()
+    _ensure_renewal_flusher()
+
+
+def flush_session_renewals() -> None:
+    """停机收敛：把剩余续期写回（幂等）。挂接到 bootstrap 停机链，须在数据库释放前调用。"""
+    _flush_session_renewals()
+
+
 def _cached_user(token: str) -> dict[str, Any] | None:
     if _SESSION_CACHE_TTL_SECONDS <= 0:
         return None
@@ -186,8 +273,9 @@ def authenticate_session(
 
     - **Cookie 与服务端记录同寿**：会话记录续期后立即把新的到期时间写回 Cookie，
       否则服务端已续、浏览器却按旧期限丢弃 Cookie，表现为「用着用着就掉线」。
-    - 只有超过 ``LAST_SEEN_REFRESH_SECONDS`` 才写库与 ``Set-Cookie``，避免只读请求
-      写放大（与 ``session_store.resolve_login_session`` 的阈值一致）。
+    - 只有超过 ``LAST_SEEN_REFRESH_SECONDS`` 才续期与 ``Set-Cookie``，避免只读请求
+      写放大（与 ``session_store.resolve_login_session`` 的阈值一致）；续期的库写入
+      不再同步 commit，而是并入内存脏表由后台线程批量写回（见 ``_mark_session_renewed``）。
     - 过期、账号删除 / 停用的会话立即清理并返回 ``None``（吊销即时生效）。
 
     不用 ``session_store.resolve_login_session`` 是因为那个函数不返回「是否续期」
@@ -227,9 +315,11 @@ def authenticate_session(
     if refresh and not read_only and not ticket_authenticated and now - as_aware_utc(record.last_seen_at) >= timedelta(
         seconds=LAST_SEEN_REFRESH_SECONDS
     ):
-        record.last_seen_at = now
-        record.expires_at = now + timedelta(seconds=max_age)
-        session.commit()
+        # 续期延迟写回：只改内存脏表、由后台线程批量 UPDATE（不碰 ORM 对象，避免请求
+        # 会话后续 commit 顺带刷库）。写回滞后为秒级，过期判定 / 吊销语义不变。
+        _mark_session_renewed(
+            request.app.state.database.session_factory, record.id_hash, now, now + timedelta(seconds=max_age)
+        )
         set_session_cookie(response, settings, token, max_age_seconds=max_age, request=request)
     if user is None or not getattr(user, "is_active", True):
         if not read_only:
@@ -280,6 +370,7 @@ async def require_owner(request: Request, user: dict[str, Any] = Depends(get_cur
 
 __all__ = [
     "authenticate_session",
+    "flush_session_renewals",
     "get_current_user",
     "invalidate_session_cache",
     "require_owner",

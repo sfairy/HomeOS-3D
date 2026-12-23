@@ -1,4 +1,4 @@
-"""地震地理计算工具（对齐 ``@homeos/shared/earthquake/geo.util`` + ``eew-countdown-lead``）。
+"""地震地理计算工具（对齐 ``@homeos/shared/earthquake`` 的 geo-util 与 eew-countdown-lead-util 段；原 ``earthquake/geo.util.ts`` 已并入 ``packages/shared/src/domain/earthquake/index.ts``）。
 
 - Haversine 大圆距离与震源距；
 - S 波到达倒计时；

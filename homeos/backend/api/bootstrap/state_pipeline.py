@@ -777,11 +777,17 @@ async def shutdown_all(app: FastAPI, startup: Any) -> None:
         await shutdown(label, service.stop)
     await shutdown("HA 连接器", startup.ha_connector.stop)
     await shutdown("状态汇聚", startup.state_ingress_coalesce.close)
-    from ..modules.agent.shared_http import close_shared_http_client
+    from ..modules.agent.shared_http import close_shared_http_client as close_agent_shared_http
     from ..modules.home_assistant.routers.proxy import close_shared_media_clients
+    from ..platform.http.shared_client import close_shared_http_client
+    from ..platform.security.auth_context import flush_session_renewals
 
     await shutdown("媒体代理连接池", close_shared_media_clients)
-    await shutdown("Agent 共享 HTTP 连接池", close_shared_http_client)
+    await shutdown("Agent 共享 HTTP 连接池", close_agent_shared_http)
+    await shutdown("共享 HTTP 连接池", close_shared_http_client)
+    # 会话续期脏表要在数据库释放前写回，否则停机窗口内的最后几次续期会丢。
+    # flush 是同步 DB 写，必须经 to_thread 包成 awaitable（shutdown 契约会 await 其返回值）。
+    await shutdown("会话续期写回", lambda: asyncio.to_thread(flush_session_renewals))
     # aclose 会先取消待触发的定时刷盘、等在途批次结束，再刷缓冲区剩余日志；直接调 flush 会与在途任务并发抢同一份 buffer。
     await shutdown("事件日志刷盘", startup.event_log_service.aclose)
     # 设备时序的写入队列要先落盘再释放数据库（否则关停窗口里的状态变更会丢）。

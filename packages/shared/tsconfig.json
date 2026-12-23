@@ -4,8 +4,6 @@
     "module": "commonjs",
     "rewriteRelativeImportExtensions": true,
     "declaration": true,
-    "outDir": "../../dist/packages/shared",
-    "rootDir": "./src",
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

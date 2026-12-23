@@ -1,4 +1,4 @@
-"""房间目录与环境传感器映射（对齐 ``@homeos/shared`` room/catalog.ts + room/ha-area-env-map.ts）。
+"""房间目录与环境传感器映射（对齐 ``@homeos/shared/room``：``packages/shared/src/domain/room/catalog.ts`` + ``domain/room/ha-area-env-map.ts``）。
 
 仅移植后端文案/统计所需子集：默认房间目录、``resolveRoomLabel``、
 ``resolveRoomLabelFromHaAreas``（含 HA area 反查与 slug 推断）。

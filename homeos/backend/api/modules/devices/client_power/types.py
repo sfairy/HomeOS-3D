@@ -1,4 +1,4 @@
-"""客户端系统信息与电量联动类型定义（对齐 ``client-power/types.ts``）。"""
+"""客户端系统信息与电量联动类型定义（核心契约 ``ClientPowerClient`` / ``ClientPowerSelfCharge`` / ``ClientPowerSettings`` 真源在 ``@homeos/shared/config``；前端补充类型见 ``homeos/frontend/src/modules/energy/model/client-power/index.ts``）。"""
 
 from __future__ import annotations
 

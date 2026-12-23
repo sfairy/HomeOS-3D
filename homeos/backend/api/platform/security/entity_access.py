@@ -1,4 +1,5 @@
-"""实体访问控制（对齐 @homeos/shared/entity/access.ts 与 sync-priority.ts）。"""
+"""实体访问控制（对齐 ``packages/shared/src/domain/entity/index.ts`` 的 access / sync-priority
+段，即 ``@homeos/shared/entity`` 导出；原 ``entity/access.ts`` / ``sync-priority.ts`` 已并入该文件）。"""
 
 from __future__ import annotations
 

@@ -1,6 +1,7 @@
 """统一错误码、业务异常、HTTP 文案本地化与 ``apiErrorCode`` 解析。
 
-响应体结构、中文文案与共享包 ``@homeos/shared/errors/http-messages`` 保持一致，
+响应体结构、中文文案与共享包 ``@homeos/shared/errors``
+（``packages/shared/src/infra/errors/http-messages.ts``）保持一致，
 ``apiErrorCode`` 是前端 i18n 依赖的稳定契约。
 
 码表只收录在真实失败点抛出的错误码；新增前请确认有引用，避免堆积死码。

@@ -14,9 +14,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-import httpx
-
 from ....platform.http.errors import BusinessException, ErrorCode, api_error, bad_request
+from ....platform.http.shared_client import shared_http_client
 
 logger = logging.getLogger("homeos.awareness.stt")
 
@@ -125,20 +124,21 @@ async def process_ha_conversation(text: str, deps: VoiceSttDeps) -> dict[str, An
         return {"text": trimmed, "response": None}
 
     try:
-        async with httpx.AsyncClient(timeout=12.0) as client:
-            res = await client.post(
-                f"{str(ha_url).rstrip('/')}/api/conversation/process",
-                headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
-                json={
-                    "text": trimmed,
-                    "language": deps.get_voice_config().language or "zh-CN",
-                },
-            )
-            if res.status_code >= 400:
-                snippet = (res.text or "")[:120]
-                detail = api_error("VOICE_HA_CONVERSATION_FAILED", res.status_code, snippet)
-                raise BusinessException(ErrorCode.EXTERNAL_ERROR, detail)
-            data = res.json()
+        # 复用进程级共享 client（连接池 + keep-alive）；超时按请求传入。
+        res = await shared_http_client().post(
+            f"{str(ha_url).rstrip('/')}/api/conversation/process",
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            json={
+                "text": trimmed,
+                "language": deps.get_voice_config().language or "zh-CN",
+            },
+            timeout=12.0,
+        )
+        if res.status_code >= 400:
+            snippet = (res.text or "")[:120]
+            detail = api_error("VOICE_HA_CONVERSATION_FAILED", res.status_code, snippet)
+            raise BusinessException(ErrorCode.EXTERNAL_ERROR, detail)
+        data = res.json()
         return {"text": trimmed, "response": data if isinstance(data, dict) else {}}
     except Exception as exc:
         deps.logger.debug("HA 对话跳过: %s", exc)

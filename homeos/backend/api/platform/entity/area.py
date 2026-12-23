@@ -1,4 +1,5 @@
-"""实体房间（Area）解析与筛选（对齐 ``@homeos/shared`` ``entity/area.ts``）。
+"""实体房间（Area）解析与筛选（对齐 ``packages/shared/src/domain/entity/index.ts`` 的 area 段，
+即 ``@homeos/shared/entity`` 导出；原 ``entity/area.ts`` 已并入该文件）。
 
 后端在实体同步阶段把 HA registry 的 ``area_id`` / ``area_name`` 合并进实体 ``attributes``，
 前端与 REST 过滤直接消费，无需再次查表。``area_id`` 与 ``area_name`` 至少存在其一即视为

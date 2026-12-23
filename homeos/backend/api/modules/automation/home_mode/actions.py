@@ -27,14 +27,14 @@ from .action_execution import (
 from .actions_context import (
     HomeModeActivateResult,
     HomeModeActivateState,
-    HomeModeDeactivateResult,  # noqa: F401
+    HomeModeDeactivateResult,  # noqa: F401  # re-export：``engine.py`` 等从 ``.actions`` 门面消费
     _ActionRunState,
     _ActivationContext,
     _already_active_home_mode_result,
     _ModeTriggerContext,
     _trigger_log_payload,
 )
-from .deactivation import deactivate_home_mode  # noqa: F401
+from .deactivation import deactivate_home_mode  # noqa: F401  # re-export：同上，公开边界
 from .presence_rules import away_conflict_result, find_blocking_away_mode
 from .presets import collect_home_mode_target_actions, resolve_action_kind
 from .records import (
@@ -49,7 +49,7 @@ from .records import (
 )
 from .restore import (
     SNAPSHOT_MISSING_KEY,
-    HomeModeSnapshotOutcome,  # noqa: F401
+    HomeModeSnapshotOutcome,  # noqa: F401  # re-export：同上，公开边界
     read_snapshot,
     restore_mode_snapshot,
 )

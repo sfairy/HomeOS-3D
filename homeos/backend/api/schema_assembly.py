@@ -16,21 +16,22 @@ from .platform.database import models as _platform_models  # 注册到 Base.meta
 from .platform.database.database import Base
 from .platform.database.log_base import LogBase
 
+#: 显式消费各域模块的 import 副作用（把表注册进 ``Base.metadata``）：引用一次，
+#: 防止死代码清理工具把这些「本模块内无人使用」的导入删掉。
+_SCHEMA_IMPORTS = (
+    _agent_learning_schema,
+    _automation_schema,
+    _device_profile_schema,
+    _media_schema,
+    _projects_schema,
+    _ui_config_models,
+    _platform_models,
+)
+
 
 def main_metadata() -> MetaData:
     """业务库的 metadata。表数由装配结果决定，不在文档里写死（写死的数字必然漂移）。"""
-    # 引用一次，明确「本函数依赖上面的 import 副作用」，避免被判定为无用导入而删除。
-    assert _platform_models is not None
-    assert _media_schema is not None
-    assert _automation_schema is not None
-    assert _device_profile_schema is not None
-    assert _agent_learning_schema is not None
-    assert _projects_schema is not None
-    assert _automation_schema is not None
-    assert _device_profile_schema is not None
-    assert _agent_learning_schema is not None
-    assert _projects_schema is not None
-    assert _ui_config_models is not None
+    assert _SCHEMA_IMPORTS  # 依赖上面的 import 副作用（各域表定义已注册进 metadata）。
     return Base.metadata
 
 
