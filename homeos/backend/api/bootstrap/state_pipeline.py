@@ -779,10 +779,12 @@ async def shutdown_all(app: FastAPI, startup: Any) -> None:
     await shutdown("状态汇聚", startup.state_ingress_coalesce.close)
     from ..modules.agent.shared_http import close_shared_http_client as close_agent_shared_http
     from ..modules.home_assistant.routers.proxy import close_shared_media_clients
+    from ..modules.system.embed_proxy import close_shared_upstream_clients
     from ..platform.http.shared_client import close_shared_http_client
     from ..platform.security.auth_context import flush_session_renewals
 
     await shutdown("媒体代理连接池", close_shared_media_clients)
+    await shutdown("内嵌代理连接池", close_shared_upstream_clients)
     await shutdown("Agent 共享 HTTP 连接池", close_agent_shared_http)
     await shutdown("共享 HTTP 连接池", close_shared_http_client)
     # 会话续期脏表要在数据库释放前写回，否则停机窗口内的最后几次续期会丢。

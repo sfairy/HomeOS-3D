@@ -19,6 +19,8 @@ from typing import Any
 
 import httpx
 
+from ....platform.http.shared_client import shared_http_client
+
 logger = logging.getLogger("homeos.system.upstream")
 
 #: 默认上游超时（秒）
@@ -93,19 +95,30 @@ async def fetch_raw(
         content = json.dumps(json_body, ensure_ascii=False).encode("utf-8")
         headers = {**(headers or {})}
         headers.setdefault("Content-Type", "application/json")
-    async with httpx.AsyncClient(
-        timeout=timeout, follow_redirects=follow_redirects, verify=verify
-    ) as client:
-        response = await client.request(
-            method.upper(), url, params=params, headers=headers, content=content
-        )
-        return UpstreamResponse(
-            status=response.status_code,
-            headers=_collect_headers(response),
-            body=response.content,
-            set_cookies=_collect_set_cookies(response),
-            url=str(response.url),
-        )
+    request_kwargs: dict[str, Any] = {
+        "params": params,
+        "headers": headers,
+        "content": content,
+        "timeout": timeout,
+        "follow_redirects": follow_redirects,
+    }
+    if verify:
+        # 默认通道复用进程级共享 client（连接池 + keep-alive，范式同
+        # license/client/verification.py）：不要 async-with 返回值，
+        # 超时 / 重定向逐请求传入（共享 client 的 client 级默认值管不住并发请求）。
+        response = await shared_http_client().request(method.upper(), url, **request_kwargs)
+    else:
+        # 非默认 verify（如局域网自签证书）不能进共享池 —— 否则会把所有默认
+        # 调用方的证书校验一并关掉；保留局部 client（仿 verification.py 分支模式）。
+        async with httpx.AsyncClient(verify=verify) as client:
+            response = await client.request(method.upper(), url, **request_kwargs)
+    return UpstreamResponse(
+        status=response.status_code,
+        headers=_collect_headers(response),
+        body=response.content,
+        set_cookies=_collect_set_cookies(response),
+        url=str(response.url),
+    )
 
 
 @asynccontextmanager

@@ -396,10 +396,8 @@ class EmbedProxyService:
         verify = not is_insecure_tls_target(upstream_url)
         headers = self.filter_request_headers(dict(request.headers), embed_base, proxy_prefix)
 
-        client: httpx.AsyncClient | None = None
-        upstream: httpx.Response | None = None
         try:
-            client, upstream = await _open_upstream(
+            upstream = await _open_upstream(
                 upstream_url,
                 method=request.method,
                 headers=headers,
@@ -407,8 +405,7 @@ class EmbedProxyService:
                 verify=verify,
             )
         except Exception as err:
-            if client is not None:
-                await client.aclose()
+            # 失败路径没有 response 可关；client 属共享池更不能关（其他请求还在复用）。
             return self._respond_upstream_unreachable(upstream_url, err)
 
         relay = _RelayTarget(
@@ -418,16 +415,15 @@ class EmbedProxyService:
             sub_path=sub_path,
             proxy_prefix=proxy_prefix,
         )
-        return await self._relay_upstream_response(upstream, client, request, relay)
+        return await self._relay_upstream_response(upstream, request, relay)
 
     async def _relay_upstream_response(
         self,
         upstream: httpx.Response,
-        client: httpx.AsyncClient,
         request: Request,
         relay: _RelayTarget,
     ) -> Response:
-        """按上游响应内容类型改写或透传；``upstream`` / ``client`` 由 ``_open_upstream`` 保证非空。"""
+        """按上游响应内容类型改写或透传；``upstream`` 由 ``_open_upstream`` 保证非空。"""
         embed_id = relay.embed_id
         embed_base = relay.embed_base
         base_path = relay.base_path
@@ -447,7 +443,7 @@ class EmbedProxyService:
             response = Response(status_code=status)
             forward_set_cookies(response)
             response.headers["Location"] = rewrite_embed_location(location, embed_base, proxy_prefix)
-            await _close_upstream(client, upstream)
+            await _close_upstream(upstream)
             return response
 
         response_headers = _filter_response_headers(upstream)
@@ -473,7 +469,7 @@ class EmbedProxyService:
                     async for chunk in stream:
                         yield chunk
                 finally:
-                    await _close_upstream(client, upstream)
+                    await _close_upstream(upstream)
 
             streamed = StreamingResponse(body_iterator(), status_code=status, media_type=content_type)
             apply_headers(streamed)
@@ -481,7 +477,7 @@ class EmbedProxyService:
 
         if is_html_content_type(content_type):
             if is_frontend_dist_asset_path(sub_path):
-                await _close_upstream(client, upstream)
+                await _close_upstream(upstream)
                 local_response = await self._try_serve_local_frontend_asset(
                     embed_id, embed_base, base_path, sub_path, request
                 )
@@ -501,7 +497,7 @@ class EmbedProxyService:
             if html_bytes is None:
                 logger.warning("内嵌代理 HTML 响应超过改写上限 %s 字节，改为流式透传: %s", rewrite_limit, sub_path)
                 return stream_response(buffered, iterator)
-            await _close_upstream(client, upstream)
+            await _close_upstream(upstream)
             html = html_bytes.decode("utf-8", errors="replace")
             rewritten = rewrite_embed_html(html, embed_base, proxy_prefix, embed_id, sub_path, base_path)
             response = Response(content=rewritten, status_code=status)
@@ -513,7 +509,7 @@ class EmbedProxyService:
             return response
 
         if status == 404 and is_frontend_dist_asset_path(sub_path):
-            await _close_upstream(client, upstream)
+            await _close_upstream(upstream)
             local_response = await self._try_serve_local_frontend_asset(
                 embed_id, embed_base, base_path, sub_path, request
             )
@@ -537,7 +533,7 @@ class EmbedProxyService:
                     "内嵌代理脚本/样式响应超过改写上限 %s 字节，改为流式透传: %s", rewrite_limit, sub_path
                 )
                 return stream_response(buffered, iterator)
-            await _close_upstream(client, upstream)
+            await _close_upstream(upstream)
             text = text_bytes.decode("utf-8", errors="replace")
             response = Response(
                 content=rewrite_embed_asset_content(text, embed_base, embed_id, base_path),
@@ -603,6 +599,49 @@ def _filter_response_headers(upstream: httpx.Response) -> dict[str, str]:
     return out
 
 
+#: 回源共享池并发上限：与 media_stream 代理池同档（短请求 + 少量流式透传）。
+_UPSTREAM_CLIENT_LIMITS = httpx.Limits(
+    max_connections=16,
+    max_keepalive_connections=8,
+    keepalive_expiry=30.0,
+)
+#: 按 ``verify``（布尔）键控的惰性池：verify 是唯一的 client 级差异，只有两种取值。
+_upstream_clients: dict[bool, httpx.AsyncClient] = {}
+
+
+def _upstream_http_client(verify: bool) -> httpx.AsyncClient:
+    """取（或惰性创建）按 ``verify`` 键控的共享回源 client。
+
+    为什么要池化：一次内嵌 SPA 加载会经 catch-all 路由触发几十到几百次回源请求，
+    每请求新建 client 都要重复付出 TCP+TLS 握手成本。
+
+    为什么按 ``verify`` 键控：回源的 client 级 ``verify`` 随目标变化
+    （``is_insecure_tls_target`` 判定局域网自签证书），不能直接接 ``verify=True``
+    的默认共享池，只能按键分成两池。
+
+    单事件循环模型：创建点在协程里，没有跨线程竞争。
+    client 级不设 timeout / follow_redirects：连接会被后续请求复用，
+    两者必须逐请求传入，否则某一请求的策略会泄漏给共用连接的其他请求。
+    """
+    client = _upstream_clients.get(verify)
+    if client is None or client.is_closed:
+        client = httpx.AsyncClient(verify=verify, limits=_UPSTREAM_CLIENT_LIMITS)
+        _upstream_clients[verify] = client
+    return client
+
+
+async def close_shared_upstream_clients() -> None:
+    """停机时关闭共享回源 client（挂接 bootstrap 停机链；连接池不关会留下未关闭传输层警告）。"""
+    clients = list(_upstream_clients.values())
+    _upstream_clients.clear()
+    for client in clients:
+        try:
+            await client.aclose()
+        except Exception:
+            # 停机阶段没有补救动作：继续关下一个。
+            pass
+
+
 async def _open_upstream(
     url: str,
     *,
@@ -610,29 +649,33 @@ async def _open_upstream(
     headers: dict[str, str],
     content: Any,
     verify: bool,
-) -> tuple[httpx.AsyncClient, httpx.Response]:
-    """建立流式上游连接（超时仅作用于连接 + 响应头阶段）。"""
-    client = httpx.AsyncClient(
+) -> httpx.Response:
+    """建立流式上游连接（超时仅作用于连接 + 响应头阶段）。
+
+    client 来自按 ``verify`` 键控的共享小池；超时与重定向策略逐请求传入 ——
+    异常类型与改造前一致（httpx 在 ``send`` 阶段原样抛出）。
+    """
+    client = _upstream_http_client(verify)
+    request = client.build_request(
+        method.upper(),
+        url,
+        headers=headers,
+        content=content,
         timeout=httpx.Timeout(EMBED_TIMEOUT, read=None),
-        follow_redirects=False,
-        verify=verify,
     )
-    request = client.build_request(method.upper(), url, headers=headers, content=content)
-    response = await client.send(request, stream=True)
-    return client, response
+    return await client.send(request, stream=True, follow_redirects=False)
 
 
-async def _close_upstream(client: httpx.AsyncClient | None, response: httpx.Response | None) -> None:
-    """关闭上游响应与客户端（短路与本地伺服时避免连接泄漏）。"""
+async def _close_upstream(response: httpx.Response | None) -> None:
+    """只关闭上游响应（短路与本地伺服时避免连接泄漏）。
+
+    client 属共享池、由停机链统一关闭，这里**不能**关 —— 关掉会把其他
+    在途/后续请求的连接池一并摧毁。
+    """
     if response is not None:
         try:
             await response.aclose()
         except Exception:  # 短路/本地伺服路径的收尾：关闭响应失败不得掩盖原始异常
-            logger.debug("_close_upstream 忽略异常", exc_info=True)
-    if client is not None:
-        try:
-            await client.aclose()
-        except Exception:  # 短路/本地伺服路径的收尾：关闭客户端失败不得掩盖原始异常
             logger.debug("_close_upstream 忽略异常", exc_info=True)
 
 
