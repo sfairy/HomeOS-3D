@@ -90,7 +90,7 @@
     "find-my-way": "9.10.2",
     "fast-uri": "4.2.4",
     "follow-redirects": "1.16.3",
-    "minimatch": "11.0.20",
+    "minimatch": "11.0.22",
     "file-type": "22.4.0",
     "socket.io-parser": "4.2.8",
     "multer": "2.5.0",
@@ -103,7 +103,7 @@
     "vite": "8.4.5"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
+    "@biomejs/biome": "^2.6.12",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",

@@ -23,8 +23,8 @@
   },
   "dependencies": {
     "@homeos/shared": "workspace:*",
-    "@lucide/vue": "^1.94.0",
-    "axios": "^1.22.0",
+    "@lucide/vue": "^1.96.0",
+    "axios": "^1.23.0",
     "comlink": "^4.4.2",
     "echarts": "^6.1.0",
     "hls.js": "^1.7.5",
@@ -38,7 +38,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
-    "@types/three": "0.187.0",
+    "@types/three": "0.188.0",
     "@vitejs/plugin-vue": "^6.1.2",
     "autoprefixer": "^10.7.1",
     "esbuild": "^0.28.2",
