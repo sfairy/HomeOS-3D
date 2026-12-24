@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _backup() -> None:
@@ -41,7 +41,7 @@ def _backup() -> None:
     import tempfile
     from pathlib import Path
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -317,7 +317,7 @@ def _backup_restore_state() -> None:
     from pathlib import Path
     from types import SimpleNamespace
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -430,7 +430,7 @@ def _backup_stats() -> None:
     import tempfile
     from pathlib import Path
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -469,8 +469,9 @@ def _backup_preflight_099() -> None:
     from pathlib import Path
     from types import SimpleNamespace
 
-    from _selftest_harness import ROOT, check, ensure_repo_on_path, report
     from sqlalchemy import create_engine
+
+    from ops.checks.selftests._selftest_harness import ROOT, check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 

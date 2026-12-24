@@ -13,7 +13,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _text_compression() -> None:
@@ -29,9 +29,10 @@ def _text_compression() -> None:
     import zlib
     from typing import Any
 
-    from _selftest_harness import check, ensure_repo_on_path, report
     from starlette.datastructures import Headers, MutableHeaders
     from starlette.types import Message
+
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -239,7 +240,7 @@ def _disk_quota() -> None:
     import time
     from pathlib import Path
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -452,7 +453,7 @@ def _automation_draft_ownership() -> None:
     """
 
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -608,7 +609,7 @@ def _profile_avatar() -> None:
 
     import base64
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -683,7 +684,7 @@ def _state_divergence() -> None:
 
 
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -888,7 +889,7 @@ def _font_glyph_coverage() -> None:
     from pathlib import Path
     from typing import Any
 
-    from _selftest_harness import ROOT, check, report
+    from ops.checks.selftests._selftest_harness import ROOT, check, report
 
     #: cmap 校验的工具链：fontTools 读表、brotli 解 woff2 容器。两者都**不是**运行期依赖（镜像不装），只由 ``homeos/backend/requirements-dev.txt`` 与 CI 的 static job 装上。
     _FONT_TOOLS_HINT = "pip install -r homeos/backend/requirements-dev.txt"
@@ -1038,7 +1039,7 @@ def _retention_log_maintenance() -> None:
     import os
     import tempfile
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 

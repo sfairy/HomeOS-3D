@@ -12,6 +12,7 @@ import { genericDeviceProfile, isGenericDeviceKind } from '../../devices/device/
 import { postHostMessage } from './stage-shared'
 import { documentIdOf } from './entry-id'
 import { devicePopupSettings, popupDeviceKeys } from '@/studio/shared/popup-placement'
+import { getDisplayViewLocked } from '@/studio/shared/window-contract'
 import { isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
 import { resolvePageBehavior } from '../idle-rotation'
 import { televisionPower } from '../../devices/television/television'
@@ -122,7 +123,7 @@ export function syncCameraInteractionCore(deps: StageCameraMotionDeps) {
   const documentPanEnabled = cameraInteractionConfig.panEnabled !== false
   const documentZoomEnabled = cameraInteractionConfig.zoomEnabled !== false
   // Vue 总览条经 window 旗标切换「视角锁定」，避免 runtime 包与 SPA facade 交叉依赖
-  const facadeViewLocked = !!(globalThis as any).__homeosDisplayViewLocked
+  const facadeViewLocked = !!getDisplayViewLocked()
   const viewLocked = cameraInteractionConfig.viewLocked === true || facadeViewLocked
   deps.mountOptions.setCameraInteraction({
     enabled:

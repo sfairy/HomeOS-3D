@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _interaction3d_binding_fields() -> None:
@@ -31,7 +31,7 @@ def _interaction3d_binding_fields() -> None:
     """
 
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -181,7 +181,7 @@ def _interaction3d_media_binding() -> None:
 
     from typing import Any
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -286,7 +286,7 @@ def _interaction3d_focus_config() -> None:
     漏掉任一集合的白名单或校验，用户保存时要么整份 422，要么静默丢弃聚焦视角。
     """
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -411,7 +411,7 @@ def _interaction3d_focus_config() -> None:
 def _interaction3d_099_alignment() -> None:
     """0.9.9 对齐：字段级配置诊断、多问题收集、设备名修复与风扇/排风扇规则。"""
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 

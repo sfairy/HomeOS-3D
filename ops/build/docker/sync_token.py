@@ -16,10 +16,10 @@ from collections.abc import MutableMapping
 from pathlib import Path
 
 #: 共享卷里的令牌文件名（普通文件，权限 0600，仅同机两个容器可读）。
-TOKEN_FILENAME = "store-homeos-sync-token"
+TOKEN_FILENAME = "store-homeos-sync-token"  # noqa: S105 — 令牌文件名，非凭据
 
-STORE_TOKEN_ENV = "STORE_HOMEOS_SYNC_TOKEN"
-APP_TOKEN_ENV = "HOMEOS_STORE_SYNC_TOKEN"
+STORE_TOKEN_ENV = "STORE_HOMEOS_SYNC_TOKEN"  # noqa: S105 — 环境变量名，非凭据
+APP_TOKEN_ENV = "HOMEOS_STORE_SYNC_TOKEN"  # noqa: S105 — 环境变量名，非凭据
 
 
 def token_path(client_keys_dir: Path) -> Path:

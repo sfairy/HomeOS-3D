@@ -1,0 +1,50 @@
+/* security-layout.css */
+/* 安防中心 — 内容区布局（头标签对齐 list-page / 生活中心） */
+
+.sec-config-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--hos-radius-card);
+  font-size: var(--premium-fs-caption);
+  font-weight: 700;
+  font-family: inherit;
+  line-height: 1.25;
+  color: var(--page-accent-text);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(var(--page-accent-rgb), 0.14) 0%, transparent 70%), var(--page-accent-bg);
+  border: var(--hos-hairline) solid var(--page-accent-border);
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+    color 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sec-config-btn:hover:not(:disabled) {
+  color: var(--page-accent-text);
+  border-color: rgba(var(--page-accent-rgb), 0.42);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(var(--page-accent-rgb), 0.22) 0%, transparent 70%),
+    var(--page-accent-bg-strong);
+  box-shadow: 0 4px 20px var(--page-accent-glow);
+}
+
+.sec-config-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.sec-config-btn:focus-visible {
+  outline: 2px solid rgba(var(--page-accent-rgb), 0.5);
+  outline-offset: 2px;
+}
+
+.sec-config-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

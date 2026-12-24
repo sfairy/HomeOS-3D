@@ -19,6 +19,7 @@
     "./format/duration": "./src/utils/format/duration.ts",
     "./math/clamp": "./src/utils/math/clamp.ts",
     "./entity/device-kind": "./src/domain/entity/device-kind.ts",
+    "./ha/frame-timestamp": "./src/domain/ha/frame-timestamp.ts",
     "./scene/scene-values": "./src/domain/scene/scene-values.ts",
     "./scene/touch-profile": "./src/domain/scene/touch-profile.ts",
     "./security/password-policy": "./src/domain/security/password-policy.ts",

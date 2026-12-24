@@ -10,6 +10,11 @@ from uuid import uuid4
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
 from sqlalchemy import select
 
+from shared_py.http.http_cache import (
+    etag_value_matches as _etag_matches,
+)
+from shared_py.http.http_cache import make_etag, not_modified, set_private_revalidate
+
 from .panel.documents import create_blank_project
 from .panel.schema import validate_panel_document
 from .projects.project_use_cases import (
@@ -86,10 +91,6 @@ from ...platform.database.database import begin_read_snapshot
 from ...platform.database.exec import run_db
 from ...platform.http.diagnostics import log_operation
 from ...platform.http.ha_source import require_ha_source
-from ...platform.http.http_cache import (
-    etag_matches as _etag_matches,
-)
-from ...platform.http.http_cache import make_etag, not_modified, set_private_revalidate
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 

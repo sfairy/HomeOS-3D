@@ -46,6 +46,12 @@ const GATE_GROUPS = {
     // CSS 语法用 esbuild（Biome 不认 Tailwind `@config` / Vue `:deep()`，会与真实产物脱节）
     { name: 'check:css-syntax', ...bun('run', 'check:css-syntax') },
     { name: 'lint:py', ...bun('run', 'lint:py') },
+    // Python 静态类型检查：存量告警（未收敛前）以 advisory 步骤挂账，只亮黄不阻断；收敛后可摘 advisory 转阻断
+    {
+      name: 'check:pyright',
+      ...bun('run', 'check:pyright'),
+      advisory: true,
+    },
     // contract 入户场景静态资源：真源在 packages/shared/assets/scene/static，两个前端只是 sync 产物
     { name: 'check:scene', ...bun('run', 'check:scene') },
     // 前端静态守卫：runtime 公开 URL / shared exports / biome 分层守卫 / studio 边界 / 模板组件标签 / 长生命周期监听 / scene-depth 漂移
@@ -262,7 +268,7 @@ function processAlive(pid) {
 /** static 组的标签分类（供 --tag 过滤/--list 展示），同时是完备性约束（每条步骤必须恰好一类）。 */
 const TAG_GROUPS = {
   types: ['typecheck', 'typecheck:node'],
-  lint: ['lint:biome', 'build:static-css', 'check:css-syntax', 'lint:py'],
+  lint: ['lint:biome', 'build:static-css', 'check:css-syntax', 'lint:py', 'check:pyright'],
   contract: [
     'check:scene',
     'check:frontend-guards',
@@ -622,24 +628,35 @@ async function runGroup(group) {
   }
 
   const tally = { pass: 0, fail: 0, skip: 0 }
-  for (const item of results) tally[item.status] += 1
+  const advisoryFails = []
+  for (const item of results) {
+    tally[item.status] += 1
+    if (item.status === 'fail' && GATE_GROUPS[group].find((step) => step.name === item.name)?.advisory) {
+      advisoryFails.push(item.name)
+    }
+  }
   const total = ((Date.now() - startedAt) / 1000).toFixed(1)
   console.log(`--- gate:${group}：${tally.pass} PASS / ${tally.fail} FAIL / ${tally.skip} SKIP（${total}s）`)
   const failures = results.filter((item) => item.status === 'fail')
   if (results.length < steps.length) {
     console.log(`    提前停止：--fail-fast 生效，剩余 ${steps.length - results.length} 项未执行`)
   }
-  if (failures.length) {
-    console.log(`    失败：${failures.map((item) => item.name).join('、')}`)
+  if (advisoryFails.length) {
+    // 非阻断步骤（如存量告警未收敛的 pyright）：失败亮黄不挂红，收敛后摘 advisory 标记转阻断
+    console.log(`    非阻断失败（不计入退出码）：${advisoryFails.join('、')}`)
+  }
+  const blockingFailures = failures.filter((item) => !advisoryFails.includes(item.name))
+  if (blockingFailures.length) {
+    console.log(`    失败：${blockingFailures.map((item) => item.name).join('、')}`)
     console.log(
-      `    复跑失败项：node ops/gates.mjs --group ${group} ${failures.map((item) => `--step ${item.name}`).join(' ')}`,
+      `    复跑失败项：node ops/gates.mjs --group ${group} ${blockingFailures.map((item) => `--step ${item.name}`).join(' ')}`,
     )
   }
   const slowest = [...results].sort((a, b) => b.seconds - a.seconds).slice(0, 5)
   if (slowest.length > 1) {
     console.log(`    最慢：${slowest.map((item) => `${item.name} ${item.seconds.toFixed(1)}s`).join('、')}`)
   }
-  return tally.fail === 0
+  return blockingFailures.length === 0
 }
 
 /* 入口 */
@@ -660,7 +677,11 @@ for (const group of groups) {
 }
 
 function stepMarks(step) {
-  return [step.ciOnly ? 'CI-only' : '', step.tools?.length ? `需要 ${step.tools.join('/')}` : '']
+  return [
+    step.ciOnly ? 'CI-only' : '',
+    step.advisory ? '非阻断' : '',
+    step.tools?.length ? `需要 ${step.tools.join('/')}` : '',
+  ]
     .filter(Boolean)
     .join('，')
 }
@@ -677,6 +698,7 @@ if (options.list) {
           covers: step.covers ?? [],
           tools: step.tools ?? [],
           ciOnly: step.ciOnly === true,
+          advisory: step.advisory === true,
         })),
       ]),
     )

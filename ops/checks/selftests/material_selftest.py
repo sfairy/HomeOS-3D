@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _material_library() -> None:
@@ -31,7 +31,7 @@ def _material_library() -> None:
     import tempfile
     from pathlib import Path
 
-    from _selftest_harness import ROOT, check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import ROOT, check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -191,7 +191,7 @@ def _material_theme_store() -> None:
     import tempfile
     from pathlib import Path
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 

@@ -20,11 +20,12 @@ import orjson
 from fastapi import HTTPException, Request, Response
 from fastapi.responses import FileResponse
 
+from shared_py.http.http_cache import make_etag, not_modified, request_etag_matches, set_private_revalidate
+
 from . import scene_cache as _scene_cache
 from ....config import Settings
 from ....platform.http.cache_policy import IMMUTABLE_PRIVATE_CACHE
 from ....platform.http.frontend_resources import frontend_resource_url
-from ....platform.http.http_cache import make_etag, not_modified, request_etag_matches, set_private_revalidate
 from ....platform.http.precompressed_static import fresh_sidecar
 from ....platform.http.revision_cache import RevisionCache
 

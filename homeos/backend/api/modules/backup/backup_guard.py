@@ -25,7 +25,7 @@ from ...platform.security.passwords import verify_password
 from ...platform.security.session_store import session_token_hash
 
 #: 备份类操作的限流作用域前缀。两类恢复共用一份失败计数：它们能造成的后果等价，分开计数只会给爆破者多一倍尝试次数。
-BACKUP_PASSWORD_SCOPE = "backup-restore"
+BACKUP_PASSWORD_SCOPE = "backup-restore"  # noqa: S105 — 限流作用域前缀，非凭据
 
 
 def owner_session_key(request: Request, user: dict[str, Any]) -> str:

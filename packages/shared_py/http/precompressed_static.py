@@ -55,7 +55,7 @@ def accepts_encoding(header: str, encoding: str) -> bool:
                     quality = 0.0
         if token == encoding:
             return quality > 0
-        if token == "*":
+        if token == "*":  # noqa: S105 — Content-Encoding 通配符比较，非凭据
             wildcard = quality > 0
     return bool(wildcard)
 

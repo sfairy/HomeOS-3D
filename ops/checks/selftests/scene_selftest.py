@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _baked_surface_program() -> None:
@@ -32,7 +32,7 @@ def _baked_surface_program() -> None:
     import re
     from pathlib import Path
 
-    from _selftest_harness import ROOT, check, report
+    from ops.checks.selftests._selftest_harness import ROOT, check, report
 
     STUDIO_AUTHORING = ROOT / "homeos" / "frontend" / "src" / "studio" / "authoring"
     PROFILE = STUDIO_AUTHORING / "plan" / "region-lighting-profile.ts"
@@ -130,7 +130,7 @@ def _floor_tone_by_style() -> None:
     """
 
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -272,7 +272,7 @@ def _region_highlight_shoulder() -> None:
     import re
     from pathlib import Path
 
-    from _selftest_harness import ROOT, check, report
+    from ops.checks.selftests._selftest_harness import ROOT, check, report
 
     PROFILE = ROOT / "homeos" / "frontend" / "src" / "studio" / "authoring" / "plan" / "region-lighting-profile.ts"
     REGION = ROOT / "homeos" / "frontend" / "src" / "studio" / "authoring" / "plan" / "region-lights.ts"
@@ -433,7 +433,7 @@ def _scene_version_gate() -> None:
     """
 
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -500,7 +500,7 @@ def _spiral_stairs_registry() -> None:
     import struct
     from pathlib import Path
 
-    from _selftest_harness import ROOT, check, report
+    from ops.checks.selftests._selftest_harness import ROOT, check, report
 
     FRONTEND = ROOT / "homeos" / "frontend"
     MODEL_DIR = FRONTEND / "public" / "static" / "models" / "library" / "家居" / "建筑与交通"
@@ -635,7 +635,7 @@ def _route_signature() -> None:
     import pkgutil
     from typing import Any
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -723,10 +723,11 @@ def _studio3d_light_ranges_and_glb_099() -> None:
     from pathlib import Path
     from types import SimpleNamespace
 
-    from _selftest_harness import check, ensure_repo_on_path, report
     from fastapi import HTTPException
     from sqlalchemy import create_engine
     from sqlalchemy.orm import Session
+
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -1006,7 +1007,7 @@ def _frontend_contract_099() -> None:
 
     from pathlib import Path
 
-    from _selftest_harness import ROOT, check, report
+    from ops.checks.selftests._selftest_harness import ROOT, check, report
 
     def source(relative: str) -> str:
         path = ROOT / relative
@@ -1157,7 +1158,6 @@ def _scene_cleanup_contract() -> None:
     from pathlib import Path as _Path
     from tempfile import TemporaryDirectory
 
-    from _selftest_harness import check
     from sqlalchemy import create_engine, text
     from sqlalchemy.exc import SQLAlchemyError
     from sqlalchemy.orm import Session
@@ -1167,6 +1167,7 @@ def _scene_cleanup_contract() -> None:
         prune_after_edit,
         prune_scene_snapshots,
     )
+    from ops.checks.selftests._selftest_harness import check
 
     class FakeSettings:
         def __init__(self, data_dir: str) -> None:
@@ -1299,9 +1300,8 @@ def _go2rtc_validation_samples() -> None:
     """go2rtc 地址校验前后端共享样例：后端归一器接受/拒绝与前端预校验同口径。"""
     import json
 
-    from _selftest_harness import ROOT, check
-
     from homeos.backend.api.platform.http.go2rtc_target import normalize_go2rtc_target
+    from ops.checks.selftests._selftest_harness import ROOT, check
 
     samples = json.loads((ROOT / "ops" / "contracts" / "go2rtc_samples.json").read_text(encoding="utf-8"))
     for value in samples["valid"]:

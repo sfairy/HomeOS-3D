@@ -11,6 +11,7 @@ import { releaseMaterialThemeTextures } from '../materials/material-theme'
 import { releaseSurfaceDetailTextures, releaseSurfaceStyleTextures } from '../materials/surface'
 import { disposeOverlapAndPreview } from '../editor/overlap-and-preview'
 import { cacheObjectTransforms } from '@/studio/bridge/scene/matrix-cache'
+import { clearBootWindowContract } from '@/studio/shared/window-contract'
 
 export function assessRenderBudget(runtime: StudioAppRuntime) {
   const activeLightEntries = runtime.collectActiveLightEntries(),
@@ -431,12 +432,7 @@ export function clearStudioDocumentResidue(): void {
     delete documentDataset[datasetKey]
   }
   // 挂在 window 上的内部契约（`__homeosStudioModuleVersion` 是模块求值期写入的版本标记，不随本次引导产生，因此这里不动它）。
-  const windowContract = window as unknown as Record<string, unknown>
-  delete windowContract.__homeosWallRuntimeProfile
-  delete windowContract.__homeosDeferExternalModel
-  delete windowContract.__homeosReleasingDeferredModels
-  delete windowContract.__homeosExportFurnitureJson
-  delete windowContract.externalModelLoadsDeferred
+  clearBootWindowContract()
 }
 
 export function refreshSceneRender(runtime: StudioAppRuntime, refreshOptions: SceneRefreshOptions = {}) {

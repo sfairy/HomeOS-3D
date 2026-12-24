@@ -1,10 +1,10 @@
 @layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
 @layer features {
-  /* 【加载契约 · 多组件共用】本表被多个组件引入，必须**一律以全局方式**加载（`\3c style src="...">`，不带 `scoped`）。 */
+  /* 【加载契约 · 多组件共用】本表被多个组件引入，必须**一律以全局方式**加载（`<style src="...">`，不带 `scoped`）。 */
   /* color-debt: 大量 rgba(var(--module-accent-* / --page-accent-rgb / --chip-rgb), α) 是基于域令牌动态混色的透明度刻度，
    其余裸 rgba 为毛玻璃白黑层级；混色需要保留字面 α 阶梯，已避免写成裸 hex。 */
-  /* 合并自：home-mode-panel.css, home-mode-actions-section.css, home-mode-logs-section.css, settings-home-mode.css */
-
+  /* 合并自：home-mode-panel.css, home-mode-actions-section.css, home-mode-logs-section.css, settings-home-mode.css。
+   分节内容在入口展开装配（@layer 块内 @import 不被 Tailwind 解析器接受）；加载顺序与拆分前逐字一致。 */
   /* home-mode-panel.css */
   /* 家庭模式面板共享样式（子 section 组件共用，不可 scoped） */
   .home-mode-logs-promo {
@@ -1884,7 +1884,6 @@
       flex-wrap: wrap;
     }
   }
-
   /* home-mode-actions-section.css */
   .ha-text-warn {
     color: var(--set-warn, var(--wk-warning-text));
@@ -2127,7 +2126,6 @@
       grid-column: 1 / -1;
     }
   }
-
   /* home-mode-logs-section.css */
   .hm-logs-filter {
     display: flex;
@@ -2542,7 +2540,6 @@
   .hp-text-tertiary {
     color: var(--set-text-tertiary);
   }
-
   /* `.wk-*` 排版 / 间距 / 语义色原子类统一由宿主设置页的 `features/settings/shared/theme.css` 提供，
-   本表不再复制一份；HomeModePanel 只由 SettingsPage 内嵌挂载。 */
+     本表不再复制一份；HomeModePanel 只由 SettingsPage 内嵌挂载。 */
 }

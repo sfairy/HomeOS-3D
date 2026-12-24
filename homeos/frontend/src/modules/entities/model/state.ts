@@ -12,6 +12,9 @@ import type {
 import { describeAttrChange } from './control-attr-change'
 import { logger } from '@/core/base/logger'
 import { getEntityDomain } from '@homeos/shared/entity'
+import { isOlderFrameTimestamp } from '@homeos/shared/ha/frame-timestamp'
+
+export { isOlderFrameTimestamp }
 
 /**
  * 合并 WS delta 状态变更到本地实体对象
@@ -153,28 +156,6 @@ export function normalizeWsBatchChange(
 export type NormalizedWsBatchItem = WsDeltaChange | NormalizedWsBatchChange
 
 /**
- * 解析 HA 时间戳（``2026-11-01T00:00:00.123456+00:00``）为 epoch ms。
- *
- * 为什么不直接 ``Date.parse``：HA 的时间戳带**微秒**（6 位小数），而 ECMAScript 只规定
- * 到毫秒，Safari 等引擎会直接返回 ``Invalid Date``。先截到 3 位再交给 ``Date.parse``，
- * 各引擎行为才一致。
- */
-function parseHaTimestamp(value: unknown): number | null {
-  if (typeof value !== 'string') return null
-  const text = value.trim()
-  if (!text) return null
-  const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:?\d{2})?$/.exec(text)
-  if (!match) {
-    const fallback = Date.parse(text)
-    return Number.isFinite(fallback) ? fallback : null
-  }
-  const [, base, fraction = '', zone = 'Z'] = match
-  const millis = Number(`${fraction}000`.slice(0, 3))
-  const parsed = Date.parse(`${base}.${String(millis).padStart(3, '0')}${zone}`)
-  return Number.isFinite(parsed) ? parsed : null
-}
-
-/**
  * 判断一条推送是否**陈旧**（比本地已有的状态更旧）。
  *
  * WS 增量、断线补发的整包、启动分片三路可能乱序到达：一条先发出、后到达的 delta 会把
@@ -190,22 +171,6 @@ export function isStaleState(
 ): boolean {
   if (!existing) return false
   return isOlderFrameTimestamp(changedAt, existing.last_updated ?? existing.last_changed)
-}
-
-/**
- * 两份「带时间戳的帧」谁更新：``incoming`` 是否严格早于 ``existing``。
- *
- * socket.io 侧比的是实体的 ``last_updated``，``/ws/runtime`` 侧比的是 hub 归一后的
- * ``updatedAt`` / ``lastChanged`` —— 字段名不同、判据必须是同一份实现，否则两条通道
- * 对「旧帧」的处理会出现分歧（一条丢弃、另一条把界面推回过去）。
- *
- * 任一侧缺时间戳时返回 ``false``：拿不到凭据就不判陈旧，宁可多合并一次也不丢真实更新。
- */
-export function isOlderFrameTimestamp(incoming: unknown, existing: unknown): boolean {
-  const incomingMs = parseHaTimestamp(incoming)
-  if (incomingMs === null) return false
-  const existingMs = parseHaTimestamp(existing)
-  return existingMs !== null && incomingMs < existingMs
 }
 
 /**

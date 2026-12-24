@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _device_health() -> None:
@@ -20,7 +20,7 @@ def _device_health() -> None:
     from pathlib import Path
     from typing import Any
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -430,11 +430,11 @@ def _device_profile() -> None:
     from types import SimpleNamespace
     from typing import Any, cast
 
-    from _selftest_harness import check, ensure_repo_on_path, report
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
 
     import homeos.backend.api.modules.devices.device_profile.schema as profile_models  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -777,7 +777,7 @@ def _device_timer() -> None:
     from datetime import UTC, datetime, timedelta
     from pathlib import Path
 
-    from _selftest_harness import CHECKS, check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import CHECKS, check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 

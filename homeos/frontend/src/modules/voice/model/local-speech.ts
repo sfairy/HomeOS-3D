@@ -8,6 +8,8 @@ const PREFERRED_VOICE_KEYS = ['xiaoxiao', 'yaoyao', 'hanhan', 'yating', 'tingtin
 const SILENT_FAIL_MS = 800
 /** 等待 voices 加载的默认超时（毫秒） */
 const DEFAULT_VOICE_LOAD_TIMEOUT_MS = 1500
+/** 播报期间定时调用 resumeSpeechSynthesis 的防挂起间隔（毫秒） */
+const SPEECH_RESUME_INTERVAL_MS = 3000
 
 /** 缓存选中的中文女声 */
 let selectedVoice: SpeechSynthesisVoice | null = null
@@ -186,7 +188,7 @@ export async function speakLocal(text: string, opts: SpeakLocalOptions = {}): Pr
 
     activeUtterance = utter
     synth.speak(utter)
-    setTimeout(() => resumeSpeechSynthesis(), 3000)
+    setTimeout(() => resumeSpeechSynthesis(), SPEECH_RESUME_INTERVAL_MS)
 
     if (silentFailMs > 0) {
       detectTimer = setTimeout(() => {
@@ -223,7 +225,7 @@ export function speakViaLocalRaw(
     started = true
   }
   synth.speak(utter)
-  setTimeout(() => resumeSpeechSynthesis(), 3000)
+  setTimeout(() => resumeSpeechSynthesis(), SPEECH_RESUME_INTERVAL_MS)
 
   activeUtterance = utter
   return { utter, hasStarted: () => started }

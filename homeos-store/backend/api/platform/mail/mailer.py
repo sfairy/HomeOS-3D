@@ -15,13 +15,13 @@ from dataclasses import dataclass
 from email.message import EmailMessage
 from email.utils import parseaddr
 
+from .mail_settings import merge_mail_settings
 from ..database.models import StoreSetting
+from ..runtime import net_probe
 from ..runtime.ids import new_verification_code
+from ..runtime.net_probe import check_result
 from ..runtime.text import is_valid_email
 from ...config import StoreSettings
-from ...modules.operations import net_probe
-from ...modules.operations.net_probe import check_result
-from ...modules.settings import mail_settings
 
 logger = logging.getLogger("api.ops.mailer")
 
@@ -307,7 +307,7 @@ def send_verification_email(
     purpose: str,
 ) -> MailResult:
     copy = _copy_for(purpose)
-    settings = mail_settings.merge_mail_settings(settings, setting)
+    settings = merge_mail_settings(settings, setting)
     mode = (settings.mail_mode or "log").lower()
     site = setting.site_name or "HomeOS 授权中心"
     ttl_minutes = max(1, int((settings.verification_ttl_seconds or 600) // 60))
@@ -477,7 +477,7 @@ def send_license_email(
     与验证码邮件共用同一条 SMTP 路径与站点配置；区别是它没有「回显」概念 ——
     激活码本来就写在个人中心里，邮件只是让买家不必回站点也能拿到。
     """
-    settings = mail_settings.merge_mail_settings(settings, setting)
+    settings = merge_mail_settings(settings, setting)
     site = setting.site_name or "HomeOS 授权中心"
     subject = f"{site} - 您的激活码" if action == "issue" else f"{site} - 授权已更新"
     plain = _render_license_plain(

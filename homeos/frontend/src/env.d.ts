@@ -31,8 +31,6 @@ interface Scheduler {
 /* 主应用：Window 注入 */
 
 interface Window {
-  /** HomeOS 暴露的最小 Vue 运行时 API 集合，供 CustomHtmlWidget 动态编译使用 */
-  __homeos_vue__?: Record<string, unknown>
   /** Web Speech API 语音识别构造器（标准属性） */
   SpeechRecognition?: new () => SpeechRecognition
   /** Web Speech API 语音识别构造器（WebKit 前缀，Safari/旧 Chrome 兼容） */
@@ -155,14 +153,14 @@ interface Window {
   HomeOSLog?: HomeOSLog
   HomeOSDisplayBoot?: HomeOSDisplayBoot
   HomeOSDisplayStartup?: HomeOSDisplayStartup
-  /** 外模型是否走延后加载（studio-app 置位，外模型管理器读取）。 */
+  /** studio 挂 window 的内部契约字段（外模型延后加载 / 家具导出 / 灯光探针等），声明收口在 `studio/shared/window-contract-types`，读写走 `window-contract` 门面。 */
   externalModelLoadsDeferred?: boolean
-  /** 正在释放延后加载的模型：避免同一帧又被排回队列。 */
   __homeosReleasingDeferredModels?: boolean
-  /** 把某个外模型类型排进延后加载队列。 */
   __homeosDeferExternalModel?: (modelTypeName: string) => void
-  /** 导出家具 JSON 的桥接钩子（由 bridge 侧注入）。 */
   __homeosExportFurnitureJson?: (exportType: string, presets: any) => any
+  __homeosWallRuntimeProfile?: string
+  __homeosLightShapeProbe?: () => unknown
+  __homeosDisplayViewLocked?: boolean
   [key: string]: unknown
 }
 

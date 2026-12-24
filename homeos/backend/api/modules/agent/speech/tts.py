@@ -809,10 +809,10 @@ class OpenAiTtsProvider:
 SECRET_BYTES = 32
 
 #: 环境变量名
-SECRET_ENV = "AGENT_TTS_SECRET"
+SECRET_ENV = "AGENT_TTS_SECRET"  # noqa: S105 — 环境变量名，非凭据
 
 #: 落盘文件名（在 ``<data_dir>/secrets/`` 下）
-SECRET_FILENAME = "agent_tts.key"
+SECRET_FILENAME = "agent_tts.key"  # noqa: S105 — 密钥落盘文件名，非凭据
 
 
 class TtsSecretError(RuntimeError):

@@ -15,15 +15,16 @@ from typing import Any
 
 from fastapi import Depends, File, Query, Request, Response, UploadFile
 
-from ....platform.contracts.http.base import StrictModel
-from ....platform.http.asset_paths import ALLOWED_IMAGE_EXTS
-from ....platform.http.errors import api_error, bad_request
-from ....platform.http.http_cache import (
+from shared_py.http.http_cache import (
     make_etag,
     not_modified,
     request_etag_matches,
     set_private_revalidate,
 )
+
+from ....platform.contracts.http.base import StrictModel
+from ....platform.http.asset_paths import ALLOWED_IMAGE_EXTS
+from ....platform.http.errors import api_error, bad_request
 from ....platform.http.nest_router import NestRouter
 from ....platform.security.auth_context import require_user
 

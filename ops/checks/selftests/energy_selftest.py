@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _energy_cost() -> None:
@@ -22,7 +22,7 @@ def _energy_cost() -> None:
     """
 
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -127,7 +127,7 @@ def _energy_guard() -> None:
     from datetime import UTC, datetime, timedelta
     from pathlib import Path
 
-    from _selftest_harness import (
+    from ops.checks.selftests._selftest_harness import (
         FakeBus,
         FakeCooldown,
         FakeSectionConfig,
@@ -302,7 +302,7 @@ def _energy_hourly() -> None:
 
     from datetime import UTC, datetime
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -421,7 +421,7 @@ def _energy_reading() -> None:
 
     from datetime import UTC, datetime
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -489,7 +489,7 @@ def _energy_report_scope() -> None:
     from types import SimpleNamespace
     from typing import Any
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -644,7 +644,7 @@ def _energy_report_scope() -> None:
 def _energy_utility_month() -> None:
 
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 

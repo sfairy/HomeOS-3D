@@ -60,7 +60,7 @@ def admin_exists(session) -> bool:
 
 
 SETUP_TOKEN_HINT = (
-    "启动日志里的 SETUP-TOKEN= 行就是引导密钥；"
+    "启动日志里的 SETUP-TOKEN= 行就是引导密钥；"  # noqa: S105 — 引导令牌的查找提示文案，不是令牌本身
     "也可以用 STORE_SETUP_TOKEN 指定一份后重启服务。"
 )
 SETUP_SERVICE_UNAVAILABLE = "初始化服务未就绪，请重启商店服务后再试。"

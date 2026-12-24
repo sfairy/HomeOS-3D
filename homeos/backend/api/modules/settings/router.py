@@ -7,7 +7,7 @@ from ...platform.security.request_origin import browser_origin
 
 router = APIRouter(tags=['public'])
 
-STORE_PASSWORD_RESET_PATH = '/user/authentication/forget'
+STORE_PASSWORD_RESET_PATH = '/user/authentication/forget'  # noqa: S105 — 商店密码重置页 URL 路径，非凭据
 
 
 @router.get('/public/config')

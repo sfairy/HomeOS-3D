@@ -62,6 +62,7 @@ export function isEventLogWallDomain(entityRef: unknown): boolean {
   return EVENT_LOG_WALL_DOMAIN_SET.has(eventLogWallDomainOf(entityRef))
 }
 
+/** 复用 modules 侧的属性白名单真源（ATTR_CHANGE_TRIGGERS 同时被后端 event-log-tier-util 对齐）：域名单只允许这一份，消息墙不另抄一张。 */
 import {
   ATTR_CHANGE_TRIGGERS,
   describeAttrChange as describeAttrChangeCore,

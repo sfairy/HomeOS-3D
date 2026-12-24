@@ -85,7 +85,7 @@ def apply_import_replace_preserving_secrets(imported: dict[str, Any], current: d
 
 
 #: 「显式清空」哨兵：前端要删掉已保存的密钥时传这个值。空串做不到这一点 —— 空串与 ``None`` 都被当成「沿用旧值」（``strip_masked_placeholders``会把它们删掉），于是用户永远无法清除已配置的 API Key。
-CLEAR_SECRET_SENTINEL = "__HOMEOS_CLEAR__"
+CLEAR_SECRET_SENTINEL = "__HOMEOS_CLEAR__"  # noqa: S105 — 显式清空哨兵值，非凭据
 
 
 def _should_strip_secret_value(key: str, val: Any) -> bool:

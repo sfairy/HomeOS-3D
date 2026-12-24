@@ -1,4 +1,5 @@
 import { StudioAppRuntime } from '../app/runtime/contract'
+import { markReleasingDeferredModels, setExternalModelLoadsDeferred } from '@/studio/shared/window-contract'
 import { decorateWarmFloor } from './studio-scene-style'
 import { DEFAULT_BASE_LIGHTING, finite, isCourtyardDrawing, normalizeBaseLighting } from '../loaders/normalization'
 import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
@@ -1172,15 +1173,15 @@ export function loadModelsForTypes(runtime: StudioAppRuntime, requestedModelType
   window.clearTimeout(runtime.appCtx.modelLoadDebounceId)
   runtime.appCtx.modelLoadDebounceId = null
   runtime.appCtx.isExternalModelLoadDeferred = false
-  window.externalModelLoadsDeferred = false
+  setExternalModelLoadsDeferred(false)
   const filter = [...new Set(requestedModelTypes)].filter(
     (modelTypeFilterKey) =>
       (ALL_ITEM_MODELS as any)[modelTypeFilterKey] || userDecorationModelDefinition(modelTypeFilterKey),
   )
   if (!filter.length) return []
-  window.__homeosReleasingDeferredModels = true
+  markReleasingDeferredModels(true)
   const map = filter.map((modelTypeEntry) => runtime.ensureExternalModelLoaded(modelTypeEntry))
-  return ((window.__homeosReleasingDeferredModels = false), map)
+  return (markReleasingDeferredModels(false), map)
 }
 
 export function preloadDefaultModels(runtime: StudioAppRuntime) {

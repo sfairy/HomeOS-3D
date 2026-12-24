@@ -82,8 +82,11 @@ function checkPython() {
     for (const cycle of store.packageCycles) {
       failures.push(`[python/store] 模块内子包环：${cycle.join(' ↔ ')}`)
     }
+    for (const violation of store.layerViolations) {
+      failures.push(`[python/store] 分层违规（${violation.rule}）：${violation.file} -> ${violation.target}`)
+    }
     summary.push(
-      `Python 商店后端：${store.fileCount} 文件，模块环 ${store.moduleCycles.length}，模块内子包环 ${store.packageCycles.length}`,
+      `Python 商店后端：${store.fileCount} 文件，模块环 ${store.moduleCycles.length}，模块内子包环 ${store.packageCycles.length}，分层违规 ${store.layerViolations.length}`,
     )
   }
   if (shared) summary.push(`Python shared-py：${shared.fileCount} 文件，模块环 ${shared.moduleCycles.length}`)

@@ -1,20 +1,5 @@
 /** HomeOS 前端入口文件启动流程：挂载到 #app 根节点将受限 Vue API 暴露到 window，供 CustomHtmlWidget 动态编译使用（避免整包挂全局）。 */
 
-import {
-  createApp,
-  ref,
-  computed,
-  watch,
-  reactive,
-  shallowRef,
-  shallowReactive,
-  onMounted,
-  onUnmounted,
-  onBeforeUnmount,
-  defineComponent,
-} from 'vue'
-import { createPinia } from 'pinia'
-import App from './App.vue'
 import router from './app/router/index'
 // 设计令牌唯一真源：必须在所有既有样式表之前加载（canonical 定义在 packages/shared）
 import '../../../packages/shared/src/styles/design-tokens.css'
@@ -57,32 +42,17 @@ import { useEarthquakeStore } from './modules/earthquake/model/earthquake.store.
 import { useHaConnectionStore } from './modules/home-assistant/model/ha/connection.store.ts'
 import { clearLegacyPerformanceModeStorage } from '@/core/perf/runtime-perf-mode'
 import { useChromeStore } from './core/ui/chrome-store'
-import VSkeleton from './core/ui/primitives/VSkeleton.vue'
-import VEmptyState from './core/ui/primitives/VEmptyState.vue'
-import VPanelSkeleton from './core/ui/primitives/VPanelSkeleton.vue'
-import { swipeClose } from './app/directive/swipe-close'
-import { scrollRegion } from './app/directive/scroll-region'
-import { studioStartupReady } from '@/core/ui/studio-startup'
+import { createAppInstance } from '@/app/create-app'
+import { schedulePostBootIdleTasks } from '@/app/scheduling/post-boot'
+import { applyRouteClassRecycle, DISPLAY_FAMILY_ROUTES } from '@/app/route-classes'
 import { ensureStudioLoadingStyle } from '@/core/ui/studio-loading-style'
+import { studioStartupReady } from '@/core/ui/studio-startup'
 import { forgetLicenseAvailability } from '@/modules/license/model/license'
 import { adoptPreloadedStylesheets, pruneAuthFontPreloadForPath } from '@/core/ui/page-preload'
 import { registerEntityWorkerRuntime } from './app/entity-worker-runtime'
 
 // CSRF 兜底注入已收敛到单 HTTP 栈：`services/api/client` 在模块求值时调用`services/api/csrf.ts#installFetchCsrf()`，覆盖 studio 遗留的裸 fetch 写请求。
 
-// CustomHtmlWidget 可用的最小 Vue 运行时 API 导出
-window.__homeos_vue__ = {
-  ref,
-  computed,
-  watch,
-  reactive,
-  shallowRef,
-  shallowReactive,
-  onMounted,
-  onUnmounted,
-  onBeforeUnmount,
-  defineComponent,
-}
 // 服务端注入的首屏样式表预载（`link[rel=preload][data-spa-preload]`）在这里**立刻认领**：升级成样式表并挪到外壳样式之后。
 adoptPreloadedStylesheets()
 // 非认证页（含 Vite 开发地址与匿名访问）立刻摘掉 index.html 里的 Orbitron preload：场景四片随后会被
@@ -91,19 +61,8 @@ pruneAuthFontPreloadForPath(location.pathname)
 
 // 组合层注入实体 Worker 端口：领域层不直接依赖 `@/workers/*`，无 Worker 环境自动回退主线程。
 registerEntityWorkerRuntime()
-// 共用下拉控件 `<hb-choice>` 由 `@/studio` 的视图懒加载器在进入 studio / display 路由前按需注册，
-// 入口不再静态拉入富下拉实现 chunk。
-// 优先加载系统配置（阻塞直到完成，确保 stores 使用正确参数）
-const app = createApp(App)
-// 注册全局基础组件，避免在每个使用处重复 import
-app.component('VSkeleton', VSkeleton)
-app.component('VEmptyState', VEmptyState)
-app.component('VPanelSkeleton', VPanelSkeleton)
-app.directive('swipe-close', swipeClose)
-// 可滚动容器的键盘可达性（审计 H-I02）：溢出时才挂 tabindex/role/aria-label。
-app.directive('scroll-region', scrollRegion)
-app.use(createPinia())
-app.use(router)
+// 优先加载系统配置（阻塞直到完成，确保 stores 使用正确参数）；app 创建段（组件/指令/Pinia/router 注册）已收敛到 app/create-app.ts。
+const app = createAppInstance()
 
 /** 页面隐藏标记：CSS 据此暂停舞台/场景内的无限动画，避免后台继续逐帧合成。 */
 function syncPageVisibilityAttribute() {
@@ -112,11 +71,6 @@ function syncPageVisibilityAttribute() {
 }
 syncPageVisibilityAttribute()
 document.addEventListener('visibilitychange', syncPageVisibilityAttribute)
-
-/** 渲染 DisplayView 的路由名：这些页面按整屏大屏语义给 <html> 加 display-embedded。 */
-const DISPLAY_FAMILY_ROUTES = new Set(['dashboard', 'display', 'homeos'])
-/** 渲染 3D 编辑器 / 绘制台的路由名：这些页面按 1020px 基准缩放并加 editor-viewport-fit。 */
-const EDITOR_FAMILY_ROUTES = new Set(['studio', 'studio-editor', 'stage'])
 
 // 首个路由成功渲染后置就绪标记：外壳的启动覆盖层（/static/scripts/boot-guard.js）据此收起，从而把「后端冷启动窗口里 router.beforeEach 阻塞约 2 分钟」的纯空白页变成可见的等待态。只在导航成功（无 failure）时置位 —— 被守卫中止的导航不算「已渲染」。
 router.afterEach((to, _from, failure) => {
@@ -149,19 +103,8 @@ router.afterEach((to, _from, failure) => {
   // 与 body class 同步「本页是 3D 舞台」标记：boot-guard.js 据此把舞台的 interaction3d-stage 视为页面档位（永不当作残留 class 移除），避免总览舞台退回带绘制工具的全量编辑器界面。
   if (isStageRoute) document.documentElement.setAttribute('data-homeos-stage', '1')
   else document.documentElement.removeAttribute('data-homeos-stage')
-  // 导出嵌入态由 studio 模块在加载时按 `auto-diagram-embed=1` 自行加上，这里只负责回收。
-  if (to.query?.['auto-diagram-embed'] !== '1') {
-    document.body.classList.remove('auto-diagram-embedded')
-  }
-  // 回收只在整屏大屏 / 编辑器里成立的 html 档位与内联尺寸变量：SPA 导航离开后残留会污染普通页面（display-embedded 让 #display-shell 走嵌入布局；editor-viewport-fit 会把内容按 1020px 缩放）。display.ts / editor 的 canvas/boot 只加不删，这里按路由名反向回收。
-  if (!DISPLAY_FAMILY_ROUTES.has(String(to.name || ''))) {
-    document.documentElement.classList.remove('display-embedded')
-  }
-  if (!EDITOR_FAMILY_ROUTES.has(String(to.name || ''))) {
-    document.documentElement.classList.remove('editor-viewport-fit')
-    document.documentElement.style.removeProperty('--editor-viewport-scale')
-    document.documentElement.style.removeProperty('--editor-layout-height')
-  }
+  // 非 meta 化的 class 回收与档位段（auto-diagram-embedded / display-embedded / editor-viewport-fit / 内联尺寸变量）已收敛到 app/route-classes.ts，逐 class 等价。
+  applyRouteClassRecycle(to)
   // 3D 编辑器首屏遮罩（/static/scripts/studio-loading.js）只服务创作页：导航到别的路由（含「未登录被守卫送回 /login」）必须立刻收起，否则它会整屏盖住目标页，直到 60s 超时才露出一句「准备时间较长」。`#studio-loading` 的标记仍留在 index.html 的 body 里（必须在挂载前就存在）。
   if (to.name === 'studio') ensureStudioLoadingStyle()
   else studioStartupReady()
@@ -230,103 +173,7 @@ const isEntryAuthRoute = /^\/(login|register|setup|activate|license|reset-passwo
   typeof location !== 'undefined' ? location.pathname : '',
 )
 
-/** 入户认证路由：已认证前不调度画像补全与设备控制弹窗预取。 */
-const AUTH_ENTRY_ROUTE_NAMES = new Set(['login', 'register', 'reset-password', 'activation', 'license-recovery'])
-
-interface NetworkInformationLike {
-  saveData?: boolean
-  effectiveType?: string
-}
-
-function scheduleIdleTask(task: () => void, timeout: number): void {
-  if (typeof requestIdleCallback === 'function') {
-    requestIdleCallback(
-      () => {
-        if (typeof document === 'undefined' || document.hidden) return
-        task()
-      },
-      { timeout },
-    )
-  } else {
-    setTimeout(
-      () => {
-        if (typeof document === 'undefined' || document.hidden) return
-        task()
-      },
-      Math.min(timeout, 1500),
-    )
-  }
-}
-
-/** 按网络/设备/生效性能档位决定空闲预取范围；墙屏（整屏展示）仍保留首点控制弹窗的预热收益。 */
-function resolveIdlePrefetchBudget(): { controls: boolean; secondary: boolean } {
-  if (typeof navigator === 'undefined') return { controls: false, secondary: false }
-  const nav = navigator as Navigator & {
-    connection?: NetworkInformationLike
-    deviceMemory?: number
-  }
-  const connection = nav.connection
-  if (connection?.saveData === true) return { controls: false, secondary: false }
-  const effectiveType = String(connection?.effectiveType || '')
-  if (effectiveType === 'slow-2g' || effectiveType === '2g') {
-    return { controls: false, secondary: false }
-  }
-  const deviceMemory = Number(nav.deviceMemory)
-  const lowMemory = Number.isFinite(deviceMemory) && deviceMemory > 0 && deviceMemory < 4
-  const cores = Number(nav.hardwareConcurrency)
-  const lowCores = Number.isFinite(cores) && cores > 0 && cores < 4
-  if (effectiveType === '3g' || lowMemory || lowCores) {
-    return { controls: true, secondary: false }
-  }
-  return { controls: true, secondary: true }
-}
-
-let profileKindsHydrationScheduled = false
-let postBootPrefetchScheduled = false
-
-/** 画像补全移到首帧后的空闲任务执行一次，避免与首屏资源争抢请求和主线程。 */
-function scheduleDeviceProfileHydrationOnce(): void {
-  if (profileKindsHydrationScheduled) return
-  profileKindsHydrationScheduled = true
-  scheduleIdleTask(() => {
-    void import('@/modules/devices/model/profile-kinds').then(({ hydrateDeviceProfileKinds }) =>
-      hydrateDeviceProfileKinds(),
-    )
-  }, 4000)
-}
-
-/** 首个已认证非入户页面渲染完成后的空闲预取：控制弹窗优先，媒体/门铃弹窗按资源预算延后。 */
-function schedulePostBootPrefetch(): void {
-  const budget = resolveIdlePrefetchBudget()
-  if (!budget.controls && !budget.secondary) return
-  scheduleIdleTask(() => {
-    if (budget.controls) {
-      // 首点设备控制是墙屏核心交互，预取 popups 组 chunk，避免首点 150–600ms 现场加载
-      void import('@/modules/entities/components/popups/LightControlPopup.vue')
-      void import('@/modules/entities/components/popups/ClimateControlPopup.vue')
-      void import('@/modules/entities/components/popups/CoverControlPopup.vue')
-    }
-    if (budget.secondary) {
-      scheduleIdleTask(() => {
-        void import('@/modules/media/components/PlayerModal.vue')
-        void import('@/modules/devices/components/DoorbellAlertModal.vue')
-        // 路由 chunk 不做空闲无条件预下载：页面 chunk 会连带加载各自 CSS 并常驻内存，
-        // 且设置 / 通知等页受管理员与功能码门禁限制、整屏展示路由也用不到，按需加载更省内存。
-      }, 5000)
-    }
-  }, 3000)
-}
-
-function schedulePostBootIdleTasks(toName: string | undefined): void {
-  if (postBootPrefetchScheduled) return
-  if (typeof document === 'undefined' || document.hidden) return
-  if (!useAuthStore().isAuthenticated) return
-  const routeName = String(toName ?? '')
-  if (AUTH_ENTRY_ROUTE_NAMES.has(routeName)) return
-  postBootPrefetchScheduled = true
-  scheduleDeviceProfileHydrationOnce()
-  schedulePostBootPrefetch()
-}
+// 空闲调度（画像补全 / 控制弹窗预取）已收敛到 app/scheduling/post-boot.ts，逐函数等价。
 
 function mountApp(): void {
   app.mount('#app')

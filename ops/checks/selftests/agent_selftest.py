@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _agent_media_wake_tools() -> None:
@@ -28,7 +28,7 @@ def _agent_media_wake_tools() -> None:
     from types import SimpleNamespace
     from typing import Any
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -191,7 +191,7 @@ def _agent_tool_gate() -> None:
     from types import SimpleNamespace
     from typing import Any
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -313,7 +313,7 @@ def _aliyun_tts() -> None:
     import base64
     import os
 
-    from _selftest_harness import CHECKS, check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import CHECKS, check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -430,7 +430,7 @@ def _model_connection() -> None:
     from types import SimpleNamespace
     from typing import Any
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -542,7 +542,7 @@ def _wake_words_board() -> None:
     import json
     from typing import Any
 
-    from _selftest_harness import CHECKS, check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import CHECKS, check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -673,7 +673,7 @@ def _voice_device() -> None:
     from datetime import UTC, datetime, timedelta
     from typing import Any, cast
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -1130,7 +1130,7 @@ def _scheduler_action() -> None:
     import asyncio
     from typing import Any
 
-    from _selftest_harness import check, ensure_repo_on_path
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path
 
     ensure_repo_on_path()
 
@@ -1220,7 +1220,7 @@ def _tool_schemas() -> None:
     - 英文本地化会替换映射内的描述，但不修改入参、不动缓存；中文直接复用原表。
     """
 
-    from _selftest_harness import check, ensure_repo_on_path
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path
 
     ensure_repo_on_path()
 

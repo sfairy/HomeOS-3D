@@ -240,6 +240,17 @@ def _main_layers(graph: dict[str, Any]) -> list[dict[str, str]]:
     return sorted(violations, key=lambda item: (item["file"], item["target"], item["rule"]))
 
 
+def _store_layers(graph: dict[str, Any]) -> list[dict[str, str]]:
+    """商店后端分层：platform 是底座，不得反向依赖业务 modules。"""
+    violations: list[dict[str, str]] = []
+    for file_key, targets in graph["rawTargets"].items():
+        for target in targets:
+            first = target.split("/", 1)[0]
+            if file_key.startswith("platform/") and first == "modules":
+                violations.append({"file": file_key, "target": target, "rule": "platform 不得依赖 modules"})
+    return sorted(violations, key=lambda item: (item["file"], item["target"], item["rule"]))
+
+
 def analyze(root: str, *, kind: str) -> dict[str, Any]:
     graph = _collect(Path(root))
     nodes = list(graph["files"].keys())
@@ -255,6 +266,8 @@ def analyze(root: str, *, kind: str) -> dict[str, Any]:
     }
     if kind == "main":
         result["layerViolations"] = _main_layers(graph)
+    elif kind == "store":
+        result["layerViolations"] = _store_layers(graph)
     # 模块合并后，顶层业务模块之间允许通过公开入口互相依赖（router/service 编排天然跨模块）；
     # 包级环检查聚焦每个模块内部的子包（modules/<module>/<subpackage>）不互指成环。
     sub_scopes, sub_grouped = _intra_module_subpackage_edges(graph)

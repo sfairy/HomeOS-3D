@@ -29,7 +29,7 @@ logger = logging.getLogger("homeos.client_power")
 router = NestRouter(prefix="/system", tags=["system"])
 
 #: Cookie 名：客户端上报密钥（HttpOnly，与 body.reportToken 二选一）
-CLIENT_REPORT_TOKEN_COOKIE = "homeos_cprt"
+CLIENT_REPORT_TOKEN_COOKIE = "homeos_cprt"  # noqa: S105 — Cookie 名，非凭据
 
 #: Cookie 有效期：10 年（毫秒）
 _TOKEN_COOKIE_MAX_AGE_SECONDS = 10 * 365 * 24 * 60 * 60

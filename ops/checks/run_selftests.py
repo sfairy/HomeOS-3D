@@ -44,7 +44,7 @@ for entry in (str(BUSINESS_DIR), str(CHECKS_DIR), str(ROOT)):
     if entry not in sys.path:
         sys.path.insert(0, entry)
 
-from _selftest_harness import CHECKS, ensure_repo_on_path
+from ops.checks.selftests._selftest_harness import CHECKS, ensure_repo_on_path
 
 ensure_repo_on_path()
 

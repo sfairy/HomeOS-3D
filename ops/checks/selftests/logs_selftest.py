@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _event_log() -> None:
@@ -21,9 +21,10 @@ def _event_log() -> None:
     from pathlib import Path
     from typing import Any
 
-    from _selftest_harness import check, ensure_repo_on_path, report
     from sqlalchemy import create_engine, func, select
     from sqlalchemy.orm import sessionmaker
+
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -349,7 +350,7 @@ def _global_log() -> None:
     from pathlib import Path
     from typing import Any
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -629,8 +630,9 @@ def _log_database() -> None:
     from pathlib import Path
     from types import SimpleNamespace
 
-    from _selftest_harness import check, ensure_repo_on_path, report
     from sqlalchemy import create_engine
+
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 

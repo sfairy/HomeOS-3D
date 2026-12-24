@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import os
 import secrets
 import time
 from collections.abc import Sequence
@@ -12,8 +13,8 @@ WIN_EPOCH = 11644473600
 #: 令牌窗口（秒）
 TOKEN_WINDOW_SECONDS = 300
 
-#: 客户端固定 token（浏览器扩展内置，并非用户凭据）
-TRUSTED_CLIENT_TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4"
+#: 客户端固定 token（浏览器扩展内置，并非用户凭据）。默认值是协议常量，环境变量仅作覆盖。
+TRUSTED_CLIENT_TOKEN = os.environ.get("HOMEOS_TTS_DRM_TOKEN", "6A5AA1D4EAFF4E9FB37E23D68491D6F4")
 
 #: Chromium 版本号：同时用作 ``Sec-MS-GEC-Version`` 的版本段与 UA
 CHROMIUM_FULL_VERSION = "143.0.3650.75"

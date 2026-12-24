@@ -24,7 +24,7 @@ TRIGGER_DESCRIPTION_MAX = 120
 MAX_CANDIDATES = 5
 
 #: 禁止出现在动作服务 / 目标里的模板语法
-_TEMPLATE_TOKEN = "{{"
+_TEMPLATE_TOKEN = "{{"  # noqa: S105 — 模板语法标记，非凭据
 #: 高危域 / 服务（与 Agent 高危名单同源，但这里按「草案落地」再拦一次）
 _HIGH_RISK_SERVICES = frozenset({"lock", "unlock", "alarm_disarm", "alarm_trigger"})
 #: 高危目标域：无论动作是什么，门锁 / 安防面板都不进草案

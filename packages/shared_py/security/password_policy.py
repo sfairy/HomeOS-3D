@@ -21,7 +21,7 @@ PASSWORD_MIN_LENGTH = 8
 PASSWORD_MAX_LENGTH = 128
 
 #: 策略提示文案：主应用、商店后端与两侧前端**逐字一致**。
-PASSWORD_POLICY_MESSAGE = "密码至少 8 位，且须同时包含字母和数字"
+PASSWORD_POLICY_MESSAGE = "密码至少 8 位，且须同时包含字母和数字"  # noqa: S105 — 策略提示文案，非凭据
 
 
 def is_password_policy_compliant(password: str) -> bool:

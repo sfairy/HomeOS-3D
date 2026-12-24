@@ -1,0 +1,241 @@
+/* home-mode-actions-section.css */
+.ha-text-warn {
+  color: var(--set-warn, var(--wk-warning-text));
+}
+
+.hm-action-card {
+  border-radius: var(--hos-radius-card);
+  background: rgba(0, 0, 0, 0.18);
+  border: var(--hos-hairline) solid var(--set-border-subtle);
+  overflow: hidden;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    opacity 0.15s,
+    transform 0.15s;
+}
+
+.hm-action-card:hover {
+  border-color: var(--page-accent-border);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.hm-action-card--dragging {
+  opacity: 0.5;
+  transform: scale(0.98);
+}
+
+.hm-action-card--drag-over {
+  border-color: var(--page-accent-text);
+  box-shadow: 0 0 0 2px var(--page-accent-glow);
+}
+
+.hm-action-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-2-5);
+  padding: var(--wk-space-2-5) var(--wk-space-3);
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: var(--hos-hairline) solid rgba(255, 255, 255, 0.04);
+  cursor: default;
+}
+
+.hm-action-card__drag-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--wk-radius-control-sm);
+  color: var(--hos-text-secondary);
+  cursor: grab;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    color 0.15s,
+    filter 0.15s;
+  flex-shrink: 0;
+}
+
+.hm-action-card__drag-handle:hover {
+  color: var(--page-accent-text);
+  background: var(--page-accent-bg);
+}
+
+.hm-action-card__drag-handle:active {
+  cursor: grabbing;
+}
+
+.hm-action-card__index {
+  flex: 0 0 22px;
+  font-size: var(--premium-fs-micro);
+  font-weight: 680;
+  color: var(--page-accent-text);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.hm-action-card__head .hos-select {
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.hm-action-card__kind {
+  width: max-content;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hm-action-card__entity-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--premium-fs-caption);
+  font-weight: 600;
+  color: var(--wk-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hm-action-card__head-spacer {
+  flex: 1;
+}
+
+.hm-action-card__head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-1);
+  flex-shrink: 0;
+}
+
+.hm-action-card__move-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--hos-radius-control);
+  color: var(--hos-text-secondary);
+  background: transparent;
+  border: var(--hos-hairline) solid transparent;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    color 0.15s,
+    filter 0.15s;
+}
+
+.hm-action-card__move-btn:hover:not(:disabled) {
+  color: var(--wk-muted);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--wk-muted-dim);
+}
+
+.hm-action-card__move-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.hm-action-del {
+  opacity: 0.6;
+  padding: var(--wk-space-1-5);
+  color: rgba(var(--set-danger-rgb), 0.55);
+  border-radius: var(--wk-radius-nested);
+  flex-shrink: 0;
+  border: var(--hos-hairline) solid transparent;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    color 0.15s,
+    filter 0.15s;
+}
+
+.hm-action-del:hover {
+  opacity: 1;
+  color: var(--set-danger);
+  background: var(--set-danger-bg);
+  border-color: var(--set-danger-border);
+}
+
+.hm-action-card__body {
+  padding: var(--hos-panel-padding-compact-y, var(--wk-space-3-5)) var(--hos-panel-padding-compact-x, var(--wk-space-4));
+}
+
+.hm-action-card__fields-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2fr minmax(0, 1fr) 100px;
+  gap: var(--wk-space-3);
+}
+
+.hm-action-card__field,
+.hm-action-card__field--entity {
+  min-width: 0;
+}
+
+.hm-action-card__field--delay {
+  min-width: 80px;
+}
+
+.hm-action-card__advanced {
+  margin-top: var(--wk-space-3);
+  padding-top: var(--wk-space-2-5);
+  border-top: var(--hos-hairline) dashed var(--premium-border);
+}
+
+.hm-action-card__advanced-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wk-space-1-5);
+  padding: var(--wk-space-1) var(--wk-space-2);
+  border-radius: var(--wk-radius-nested);
+  font-size: var(--premium-fs-micro);
+  font-weight: 600;
+  color: var(--hos-text-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    color 0.15s,
+    filter 0.15s;
+}
+
+.hm-action-card__advanced-toggle:hover {
+  color: var(--wk-muted-dim);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.hm-action-card__advanced-body {
+  margin-top: var(--wk-space-2);
+}
+
+.rotate-180 {
+  transition: transform 0.2s;
+}
+
+@container hos-canvas (max-width: 900px) and (min-width: 640px) {
+  .hm-action-card__fields-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .hm-action-card__field--entity,
+  .hm-action-card__field--delay {
+    grid-column: 1 / -1;
+  }
+}

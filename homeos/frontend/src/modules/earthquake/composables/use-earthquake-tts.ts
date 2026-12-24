@@ -28,6 +28,8 @@ const SILENT_FAIL_MS = 800
 const VOICE_LOAD_TIMEOUT_MS = 500
 /** 后端 TTS 失败后重试的间隔（毫秒） */
 const BACKEND_TTS_RETRY_MS = 1500
+/** 长相位循环播报的间隔（毫秒）：>15 秒阶段播报完成后隔多久再次播报 */
+const LONG_PHASE_LOOP_INTERVAL_MS = 2000
 
 /** 长相位循环播报的定时器（>15 秒阶段每 2 秒重复播报） */
 let loopTimer: ReturnType<typeof setTimeout> | null = null
@@ -309,7 +311,7 @@ export function useEarthquakeTts(
     const sec = Math.max(0, Math.round(currentCountdown.value))
     speak(buildFullAlertText(p, sec), 0.9, () => {
       if (isAlerting.value && currentCountdown.value > 15) {
-        loopTimer = setTimeout(startLongPhaseLoop, 2000)
+        loopTimer = setTimeout(startLongPhaseLoop, LONG_PHASE_LOOP_INTERVAL_MS)
       }
     })
   }

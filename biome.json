@@ -14,9 +14,6 @@
       "packages/shared/scripts/**",
       "packages/shared/assets/scene/**",
       "ops/**",
-      "*.ts",
-      "*.js",
-      "*.mjs",
       "!**/node_modules/**",
       "!**/dist/**",
       "!**/.vite/**",
@@ -244,8 +241,7 @@
             "noUnusedVariables": "off"
           },
           "suspicious": {
-            "noExplicitAny": "off",
-            "noConsole": "off"
+            "noExplicitAny": "off"
           },
           "style": {
             "useImportType": "off"

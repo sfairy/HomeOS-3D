@@ -46,6 +46,8 @@ import { useSettingsSave } from '@/modules/dashboard/model/layout/settings-save'
 
 const EXPERT_MODE_STORAGE_KEY = 'homeos_params_expert_mode'
 const DEV_KEYS_STORAGE_KEY = 'homeos_params_show_dev_keys'
+/** 校验错误定位后单元格高亮的持续时间（毫秒） */
+const FOCUS_HIGHLIGHT_DURATION_MS = 2200
 
 function readExpertModePref() {
   try {
@@ -138,7 +140,7 @@ function createSystemConfigPanelNav(opts: {
     el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
     if (el instanceof HTMLElement) {
       el.classList.add('params-cell--focus')
-      setTimeout(() => el.classList.remove('params-cell--focus'), 2200)
+      setTimeout(() => el.classList.remove('params-cell--focus'), FOCUS_HIGHLIGHT_DURATION_MS)
     }
     const input = el?.querySelector('input, textarea, select, button.toggle-btn') as HTMLElement | null
     input?.focus({ preventScroll: true })

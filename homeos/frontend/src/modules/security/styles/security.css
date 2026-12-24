@@ -1,8 +1,7 @@
 @layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
 @layer features {
   /* color-debt: 本表 316 处色值几乎全部是「白色 / 黑色 + 透明度」的玻璃层刻度（rgba(255,255,255,0.02–0.5) 一类），与设计系统里 --hos-line-* / --hos-surface-* 的刻度并不重合（实测精确匹配率约 8%）。机械替换会整体改变玻璃层次，属需要视觉稿确认的令牌化任务；计数保留在审计 meta 里作为趋势指标。 */
-  /* 合并自：安防域样式 */
-
+  /* 合并自：安防域样式。分节内容在入口展开装配（@layer 块内 @import 不被 Tailwind 解析器接受）；加载顺序与拆分前逐字一致。 */
   /* security-layout.css */
   /* 安防中心 — 内容区布局（头标签对齐 list-page / 生活中心） */
 
@@ -53,22 +52,15 @@
     opacity: 0.45;
     cursor: not-allowed;
   }
-
   /* security-banners.css */
   /* 告警横幅 */
-
   /* security-sov-panel.css */
-
   /* security-hub.css */
   /* 指挥中枢 */
-
   /* security-audit-list.css */
-
   /* security-sensors.css */
-
   /* security-zones.css */
   /* 安防区域 */
-
   /* security-zones-editor.css */
   /* 安防区域编辑器 — 总览 / 浮动组件共用 */
   .sz-editor__hint {
@@ -493,7 +485,6 @@
     background: rgba(var(--page-accent-rgb), 0.1);
     border-color: rgba(var(--page-accent-rgb), 0.42);
   }
-
   /* security-overview-layout.css */
   /* 安防总览 — 主区 + 侧栏 Tab 布局 */
   .sov-workspace {
@@ -1021,9 +1012,7 @@
     flex: 1;
     min-height: 0;
   }
-
   /* security-audit-cards.css */
-
   /* security-monitor.css */
   /* 监控工具栏 */
   .sec-monitor-toolbar {
@@ -1129,7 +1118,6 @@
     background: rgba(var(--set-danger-rgb), 0.1);
     border: var(--hos-hairline) solid rgba(var(--set-danger-rgb), 0.22);
   }
-
   /* security-dash.css */
   /* 总览仪表盘 sec-dash */
   /* 外层 .security-hub__panel-body 已经有 12px 内边距，这里只补 4px 就够（合计 16px），与面板工具栏 14px、卡片 12px 内边距落在同一节奏上。别把这里改回 20px（+ 12px = 32px）：总览内容会比上方 Tab 往右缩进近 20px，同一面板里两套边线对不齐，还白白吃掉左右各 16px 的卡片宽度。 */
@@ -2125,7 +2113,6 @@
     right: 0;
     pointer-events: none;
   }
-
   /* security-zone-compact.css */
   /* 区域编辑器紧凑模式 — 与家庭模式全屋动作主从布局一致 */
   .sz-zone-shell {
@@ -2372,7 +2359,6 @@
   .sz-master-detail .hm-item-nav__row--placeholder .hm-item-nav__meta {
     font-style: italic;
   }
-
   /* security-zone-monitor.css */
   /* 安防区域运行监控 */
   .szm {
@@ -2898,7 +2884,6 @@
       grid-template-rows: auto minmax(0, 1fr);
     }
   }
-
   /* security-view.css */
   /* 安防中心 — premium 壳层（对齐生活中心：Hero + 面板内胶囊 Tab） */
 

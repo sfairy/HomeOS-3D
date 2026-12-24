@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _vacuum_map_data() -> None:
@@ -24,8 +24,9 @@ def _vacuum_map_data() -> None:
     import gzip
     import zlib
 
-    from _selftest_harness import check, ensure_repo_on_path, report
     from fastapi import HTTPException
+
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -88,7 +89,7 @@ def _vacuum_position() -> None:
 
     import asyncio
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 

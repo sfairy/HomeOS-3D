@@ -3,7 +3,6 @@ import { cameraLabelHeight } from '@/studio/shared/camera-models'
 import { createAirerMotion } from '../../devices/airer/airer'
 import { createAnimationVisibility } from '../animation-work'
 import { createCategoryTransitionDiagnostics } from '../../navigation/navigation'
-import { syncUnderfloorHeatingVisibility } from '../../devices/climate/underfloor-heating-state'
 import { createFanMotion } from '../../devices/fan/fan'
 import { createCarCharging } from '../../devices/vehicle/vehicle'
 import { createCarPresence } from '../../devices/vehicle/car-presence'
@@ -17,10 +16,6 @@ import { withPageAppearancePreset as applyPageAppearancePreset } from '@/studio/
 import { withRegionLightingPreset as applyRegionLightingPreset } from '@/studio/bridge/presets'
 import { withInteractionLightEffects as applyInteractionLightEffects } from '@/studio/bridge/presets'
 import { popupPlacement as computePopupPlacement } from '@/studio/bridge/presets'
-import {
-  buttonIconSize as resolveButtonIconSize,
-  DEFAULT_BUTTON_SIZE as defaultButtonSize,
-} from '@/studio/bridge/presets'
 import { createPresenceScene, createPresenceWaves } from '../../presence/presence'
 import { createLockPanel } from '../../security/security'
 import { createLockMotion as createLockMotionImpl } from '../../security/security'
@@ -30,26 +25,13 @@ import { createWindowMotion } from '../../devices/window/window'
 import { createWindowOpenerResolver } from '../../devices/window/window'
 import { createSceneBackground } from '../scene-background'
 import { floorNavigationChoices } from '../floor-choices'
-import {
-  createVacuumMotion,
-  createVacuumFollowCamera,
-  vacuumBirdCamera,
-  vacuumFollowPose,
-} from '../../devices/vacuum/vacuum'
-import {
-  createVacuumMaps,
-  vacuumStatusPresentation,
-  vacuumBindingsForMap,
-  vacuumMapCapability,
-} from '../../devices/vacuum/vacuum'
-import type { VacuumFrame } from '../../devices/vacuum/vacuum-map-frame'
-import { createRoborockPositionPoller, roborockPositionTargets } from '../../devices/vacuum/vacuum-position'
+import { createVacuumFollowCamera as createVacuumFollowCameraImpl } from '../../devices/vacuum/vacuum'
 import { createTelevisionPanel } from '../../devices/television/television'
 import { createTelevisionScreens } from '../../devices/television/television'
 import { mediaDeviceIndicator } from '../../devices/television/television'
 import { speakerIndicator } from '../../devices/speaker/speaker'
-import { SPEAKER_MODEL_TYPES, speakerModelProfile } from '../../devices/speaker/speaker'
-import { MEDIA_DEVICE_KINDS, isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
+import { SPEAKER_MODEL_TYPES } from '../../devices/speaker/speaker'
+import { MEDIA_DEVICE_KINDS, isMediaDeviceKind } from '@/studio/bridge/presets'
 import { createDevicePanel } from '../../devices/device/device'
 import { createDeviceStatusReader, gameConsoleIndicator, isGameConsoleKind } from '../../devices/device/device'
 import { GENERIC_DEVICE_KINDS, genericDeviceProfile, isGenericDeviceKind } from '../../devices/device/device'
@@ -67,8 +49,6 @@ import {
 import { createCoverFeedback } from '../../devices/cover/cover'
 import { createCoverPanel } from '../../devices/cover/cover'
 import { createCoverGroupPanel } from '../../devices/cover/cover'
-import type { CurtainGroupLike } from '../../devices/cover/cover'
-import { validCurtainGroups, curtainGroupEntryId } from '../../devices/cover/cover'
 import { createCurtainMotion } from '../../devices/cover/cover'
 import { createEnvironmentAirflow } from '../../environment/environment-airflow'
 import { createDeviceMist } from '../../environment/device-mist'
@@ -90,7 +70,6 @@ import {
   lightState as computeLightState,
 } from '../../devices/light/light'
 import { createDampedCameraMotion } from '../../devices/camera/camera'
-import { carClickAction } from '../../devices/vehicle/vehicle'
 import {
   resolvePageBehavior,
   createIdleRotation,
@@ -104,21 +83,44 @@ import {
   createStageModelIndex,
   postHostMessage,
   createStageElement,
-  coverGeometryOverrides,
   expandGroupMembers,
   isSameCameraPose,
   syncPanelFit,
 } from './stage-shared'
 import { isSharedLightRangePayload, studioLightRangeChannel } from '@/studio/shared/scene/studio-light-ranges'
 import {
-  clampScreenPercent,
   handleMarkerActivate as handleMarkerActivateImpl,
-  isFixedPositionAlarm,
-  modelBindingPosition,
   previewReferenceKey,
   previewSelectionOf,
   screenPointToFixedPercent as screenPointToFixedPercentImpl,
 } from './preview-markers'
+import { screenPointToFloorCore, moveMarkerDragCore, cancelMarkerDragCore } from './marker-drag'
+import {
+  collectCoverBindingsCore,
+  collectDoorOpenerBindingsCore,
+  buildCurtainGroupsCore,
+  collectGroupedCoversCore,
+  computeGroupBoundsCore,
+  collectGenericDeviceBindingsCore,
+  collectNasBindingsCore,
+  collectSpeakerBindingsCore,
+  collectTelevisionBindingsCore,
+  collectPreviewCoversCore,
+} from './device-bindings'
+import { syncStartupDeviceLayersCore } from './startup-device-sync'
+import {
+  createVacuumFollowToggleButton,
+  stopVacuumFollow as stopVacuumFollowCore,
+  revealFollowCamera as revealFollowCameraCore,
+  createVacuumMapsController,
+  createVacuumMotionController,
+  createRoborockPollerController,
+  syncVacuumMotionCore,
+  syncRoborockPollingCore,
+  syncVacuumMapCore,
+  collectVacuumBindingsView,
+  collectVacuumShortcutsView,
+} from './vacuum-follow-camera'
 export { createStageModelIndex } from './stage-shared'
 import { buildMetadata } from './build-metadata'
 import { documentIdOf, entryMatchesId, withStagePrefix } from './entry-id'
@@ -160,7 +162,8 @@ import { rebuildCurtainMotionCore } from './curtain-motion'
 import { bindNavigationDragCore } from './navigation-drag'
 import { createPopupDragController, createPopupDragState } from './popup-drag'
 import { createStageContext } from './stage-context'
-import { createWeatherGroundEmitter, type WeatherGroundBounds } from './weather-ground'
+import { createWeatherGroundEmitter } from './weather-ground'
+import { createWeatherGroundBoundsResolver } from './weather-ground-projection'
 import { onPermanentPageHide } from '../page-disposal'
 import { installNativeSelectionGuard } from '../native-selection'
 import { createMarkerHold } from '../marker-input'
@@ -1798,115 +1801,27 @@ export function mountStage(mountOptions: any) {
   })
   const deviceStateMemo = createDeviceStateMemo()
   function syncStartupDeviceLayers() {
-    if (ctx.startupProgress > 0) return
-    syncNasOverlay()
-    const startupSyncRoot = mountOptions.modelRoot,
-      startupSyncRevision = mountOptions.sceneRevision,
-      environmentRevision = mountOptions.environmentRevision ?? startupSyncRevision,
-      startupSyncDocument = mountOptions.document
-    ;(ctx.startupDeviceSyncSnapshot?.root === startupSyncRoot &&
-      ctx.startupDeviceSyncSnapshot.revision === startupSyncRevision &&
-      ctx.startupDeviceSyncSnapshot.environmentRevision === environmentRevision &&
-      ctx.startupDeviceSyncSnapshot.source === startupSyncDocument &&
-      ctx.startupDeviceSyncSnapshot.config === ctx.options &&
-      ctx.startupDeviceSyncSnapshot.states === ctx.deviceStates) ||
-      // 启动阶段同样按壁挂炉制热状态同步地暖盘管显隐（`syncEnvironmentLayers` 在`startupProgress === 0` 时会提前返回）；编辑态保留楼层开关预览。
-      (!ctx.isEditing &&
-        syncUnderfloorHeatingVisibility({
-          root: startupSyncRoot,
-          environment: ctx.options.environment,
-          states: ctx.deviceStates,
-        }),
-      // 逐 sync 器缓存「绑定 + 实体状态」：状态批次里只有别的实体变了不必重跑外观。context 带上根节点 / revision / 配置对象，重建后不会误用旧绑定。
-      deviceStateMemo.run(
-        carCharging,
-        [startupSyncRoot, environmentRevision, ctx.options],
-        ctx.deviceStates,
-        () => ctx.options.devices?.cars || [],
-        (carBindings: Parameters<typeof carCharging.sync>[0]['bindings']) =>
-          carCharging.sync({
-            root: startupSyncRoot,
-            revision: environmentRevision,
-            retainedRoots: mountOptions.retainedModelRoots || [],
-            bindings: carBindings,
-            states: ctx.deviceStates,
-          }),
-      ),
-      deviceStateMemo.run(
-        airerMotion,
-        [startupSyncRoot, environmentRevision, ctx.options],
-        ctx.deviceStates,
-        () => collectCoverBindings().filter((airerSyncBinding) => airerSyncBinding.airer),
-        (airerBindings: Parameters<typeof airerMotion.sync>[0]['bindings']) =>
-          airerMotion.sync({
-            root: startupSyncRoot,
-            revision: environmentRevision,
-            bindings: airerBindings,
-            states: ctx.deviceStates,
-            preparing: true,
-          }),
-      ),
-      deviceStateMemo.run(
-        fanMotion,
-        [startupSyncRoot, environmentRevision, ctx.options],
-        ctx.deviceStates,
-        () => ctx.options.environment?.fans || [],
-        (fanBindings: Parameters<typeof fanMotion.sync>[0]['bindings']) =>
-          fanMotion.sync({
-            root: startupSyncRoot,
-            revision: environmentRevision,
-            bindings: fanBindings,
-            states: ctx.deviceStates,
-          }),
-      ),
-      deviceStateMemo.run(
-        carPresence,
-        [startupSyncRoot, environmentRevision, ctx.options],
-        ctx.deviceStates,
-        () => ctx.options.devices?.cars || [],
-        (presenceBindings: any[]) =>
-          carPresence.sync({
-            root: startupSyncRoot,
-            retainedRoots: mountOptions.retainedModelRoots || [],
-            revision: environmentRevision,
-            sceneId: startupSyncDocument?.sceneId,
-            bindings: presenceBindings,
-            states: ctx.deviceStates,
-            editing: !!ctx.isEditing,
-            canAnimate: (presenceBinding: any) =>
-              animationVisibility.visible(stageModelIndex.item(presenceBinding.floorId, presenceBinding.modelId), {
-                reflected: true,
-              }),
-          }),
-      ),
-      deviceStateMemo.run(
-        carOpenings,
-        [startupSyncRoot, environmentRevision, ctx.options],
-        ctx.deviceStates,
-        () => ctx.options.devices?.cars || [],
-        (openingBindings: any[]) =>
-          carOpenings.sync({
-            root: startupSyncRoot,
-            retainedRoots: mountOptions.retainedModelRoots || [],
-            revision: environmentRevision,
-            sceneId: startupSyncDocument?.sceneId,
-            bindings: openingBindings,
-            states: ctx.deviceStates,
-            editing: !!ctx.isEditing,
-            canAnimate: (openingBinding: any) =>
-              animationVisibility.visible(stageModelIndex.item(openingBinding.floorId, openingBinding.modelId), {
-                reflected: true,
-              }),
-          }),
-      ),
-      (ctx.startupDeviceSyncSnapshot = {
-        root: startupSyncRoot,
-        revision: startupSyncRevision,
-        environmentRevision: environmentRevision,
-        source: startupSyncDocument,
-        config: ctx.options,
-        states: ctx.deviceStates,
-      }))
+    syncStartupDeviceLayersCore({
+      mountOptions,
+      deviceStateMemo,
+      stageModelIndex,
+      getStartupProgress: () => ctx.startupProgress,
+      getOptions: () => ctx.options,
+      getDeviceStates: () => ctx.deviceStates,
+      getIsEditing: () => ctx.isEditing,
+      getStartupDeviceSyncSnapshot: () => ctx.startupDeviceSyncSnapshot,
+      setStartupDeviceSyncSnapshot: (nextSnapshot: any) => {
+        ctx.startupDeviceSyncSnapshot = nextSnapshot
+      },
+      syncNasOverlay,
+      collectCoverBindings,
+      getCarCharging: () => carCharging,
+      getAirerMotion: () => airerMotion,
+      getFanMotion: () => fanMotion,
+      getCarPresence: () => carPresence,
+      getCarOpenings: () => carOpenings,
+      isReflectionVisible: (modelItem: any) => animationVisibility.visible(modelItem, { reflected: true }),
+    })
   }
   const environmentScene = createEnvironmentScene({
     THREE: three,
@@ -1992,62 +1907,8 @@ export function mountStage(mountOptions: any) {
       })
     },
   })
-  /** 天气地面投影：把地板矩形投影成归一化屏幕四边形发回宿主，让雨滴溅在真实地板上。地板包围盒按 `sceneRevision` 缓存（切户型才重算），相机姿态作为指纹交给`createWeatherGroundEmitter` 自己节流，这条路径在相机滑动时每帧都会被调到。 */
-  let weatherGroundBoundsCache: {
-    revision: unknown
-    root: unknown
-    bounds: WeatherGroundBounds | null
-  } | null = null
-  /** 包围盒计算只需要节点上的这几个字段（`three` 本身在这里是 any，没必要为它引入类型依赖）。 */
-  type WeatherGroundSceneNode = {
-    isMesh?: boolean
-    geometry?: unknown
-    userData?: {
-      regionReceiverKind?: string
-      exportRole?: string
-      environmentEffect?: unknown
-    }
-    expandByObject?: (node: WeatherGroundSceneNode) => void
-    updateWorldMatrix?: (updateParents: boolean, updateChildren: boolean) => void
-    traverse?: (visit: (node: WeatherGroundSceneNode) => void) => void
-  }
-  function collectWeatherGroundBox(sceneRoot: WeatherGroundSceneNode) {
-    const box = new three.Box3()
-    const floorBox = new three.Box3()
-    sceneRoot.updateWorldMatrix?.(true, true)
-    sceneRoot.traverse?.((traversedNode) => {
-      if (traversedNode.userData?.regionReceiverKind === 'floor') floorBox.expandByObject(traversedNode)
-    })
-    if (!floorBox.isEmpty()) return floorBox
-    // 没有楼层地板网格（庭院 / 无地板户型）时退到「整棵场景减去装饰层」。
-    sceneRoot.traverse?.((sceneNode) => {
-      if (!sceneNode.isMesh || !sceneNode.geometry) return
-      const exportRole = sceneNode.userData?.exportRole
-      if (exportRole === 'background' || exportRole === 'grid' || exportRole === 'outline') return
-      if (sceneNode.userData?.environmentEffect) return
-      box.expandByObject(sceneNode)
-    })
-    return box
-  }
-  function weatherGroundBounds(): WeatherGroundBounds | null {
-    const sceneRoot = mountOptions.modelRoot
-    const cache = weatherGroundBoundsCache
-    if (cache && cache.revision === mountOptions.sceneRevision && cache.root === sceneRoot) return cache.bounds
-    let bounds: WeatherGroundBounds | null = null
-    if (sceneRoot) {
-      const box = collectWeatherGroundBox(sceneRoot)
-      if (!box.isEmpty())
-        bounds = {
-          minX: box.min.x,
-          maxX: box.max.x,
-          minZ: box.min.z,
-          maxZ: box.max.z,
-          y: box.min.y,
-        }
-    }
-    weatherGroundBoundsCache = { revision: mountOptions.sceneRevision, root: sceneRoot, bounds }
-    return bounds
-  }
+  // 天气地面投影的包围盒收集 / 缓存工厂外移到 `weather-ground-projection.ts`；姿态追踪与发送器装配留在宿主。
+  const weatherGroundBounds = createWeatherGroundBoundsResolver({ three, mountOptions })
   const weatherCameraPose = createMatrixPoseTracker()
   const weatherGround = createWeatherGroundEmitter({
     getBounds: weatherGroundBounds,
@@ -2090,333 +1951,197 @@ export function mountStage(mountOptions: any) {
   editorSelectionElement.setAttribute('role', 'status')
   editorSelectionElement.hidden = true
   presentationLayerElement.append(editorSelectionElement)
-  function collectCoverBindings() {
-    return [...(ctx.options.environment?.curtains || []), ...(ctx.options.environment?.airers || [])].map(
-      (coverSourceEntry) => {
-        const isAirer = (ctx.options.environment?.airers || []).includes(coverSourceEntry),
-          coverModel = stageModelIndex.item(
-            coverSourceEntry.floorId,
-            coverSourceEntry.modelId,
-            isAirer ? 'airer' : 'curtain',
-          )
-        return {
-          ...coverSourceEntry,
-          airer: isAirer,
-          deviceKind: 'cover',
-          x: Number.isFinite(coverSourceEntry.x) ? coverSourceEntry.x : (coverModel?.x ?? 0),
-          y: Number.isFinite(coverSourceEntry.y) ? coverSourceEntry.y : (coverModel?.y ?? 0),
-          height: Number.isFinite(coverSourceEntry.height)
-            ? coverSourceEntry.height
-            : coverModel
-              ? (Number(coverModel.elevation) || 0) + (Number(coverModel.height) || 2.4) / 2
-              : 0,
-          ...coverGeometryOverrides(coverModel, coverSourceEntry),
-          ...(isAirer
-            ? {
-                coverKind: 'airer',
-                unboundPosition: coverModel?.airerPreview ?? 55,
-                height:
-                  coverSourceEntry.height ??
-                  (Number(coverModel?.elevation) || 2.7) - (Number(coverModel?.airerExtension) || 1.2) / 2,
-              }
-            : {}),
-          modelAvailable: !!coverModel,
-          icon: coverSourceEntry.icon || (isAirer ? 'mdi:hanger' : 'mdi:curtains'),
-        }
+  // 依赖袋全部由 getter/常量组成，单例复用即可；逐帧新建会反复创建几十个 getter 闭包。
+  let stageDeviceBindingsDepsCache: any = null
+  function stageDeviceBindingsDeps() {
+    return (stageDeviceBindingsDepsCache ||= {
+      three,
+      mountOptions,
+      stageModelIndex,
+      get options() {
+        return ctx.options
       },
-    )
-  }
-  /** 环境「开门器」的绑定视图。 */
-  function collectDoorOpenerBindings() {
-    return (ctx.options.environment?.doorOpeners || []).map((doorOpenerSourceEntry: any) => {
-      const doorModel = stageModelIndex.item(doorOpenerSourceEntry.floorId, doorOpenerSourceEntry.modelId, 'door')
-      /** 同一扇门上的门磁（安防 `security.locks`）。面板需要门磁读数才能说出「已发送 · 等待门磁回报」，也才能发现「开门器说自己关了、门磁说还开着」这种不一致（`开门器与门磁状态不一致，请核对门或设备回报。`）。 */
-      const doorContact = (ctx.options.security?.locks || []).find(
-        (lockCandidate: any) =>
-          lockCandidate.floorId === doorOpenerSourceEntry.floorId &&
-          lockCandidate.modelId === doorOpenerSourceEntry.modelId,
-      )
-      return {
-        ...doorOpenerSourceEntry,
-        doorOpener: true,
-        coverKind: 'door-opener',
-        deviceKind: 'cover',
-        modelAvailable: !!doorModel,
-        icon: doorOpenerSourceEntry.icon || 'mdi:door-open',
-        // 三选一：门磁的开关实体、门磁整体实体、事件实体。面板按顺序取第一个有读数的。
-        contactEntityIds: doorContact
-          ? [doorContact.doorOpenEntityId, doorContact.doorEntityId, doorContact.doorEventEntityId].filter(
-              (contactEntityId: unknown) => typeof contactEntityId === 'string' && contactEntityId,
-            )
-          : [],
-        x: Number.isFinite(doorOpenerSourceEntry.x) ? doorOpenerSourceEntry.x : (doorModel?.x ?? 0),
-        y: Number.isFinite(doorOpenerSourceEntry.y) ? doorOpenerSourceEntry.y : (doorModel?.y ?? 0),
-        height: Number.isFinite(doorOpenerSourceEntry.height)
-          ? doorOpenerSourceEntry.height
-          : (doorModel?.height ?? 2.1),
-      }
+      getOptions: () => ctx.options,
+      getCurtainGroupsCache: () => curtainGroupsCache,
+      setCurtainGroupsCache: (nextCache: any) => {
+        curtainGroupsCache = nextCache
+      },
     })
   }
   // 分组结果只随配置 / 场景模型变化；缓存后 syncCoverIconStates 与 collectGroupedCovers 不再反复建数组/对象。
   let curtainGroupsCache: { options: any; modelRoot: any; sceneRevision: any; groups: any[] } | null = null
+  function collectCoverBindings() {
+    return collectCoverBindingsCore(stageDeviceBindingsDeps())
+  }
+  function collectDoorOpenerBindings() {
+    return collectDoorOpenerBindingsCore(stageDeviceBindingsDeps())
+  }
   function buildCurtainGroups() {
-    const modelRoot = mountOptions.modelRoot,
-      sceneRevision = mountOptions.sceneRevision
-    if (
-      curtainGroupsCache &&
-      curtainGroupsCache.options === ctx.options &&
-      curtainGroupsCache.modelRoot === modelRoot &&
-      curtainGroupsCache.sceneRevision === sceneRevision
-    )
-      return curtainGroupsCache.groups
-    const sourceCoverBindings = collectCoverBindings()
-    const groups = validCurtainGroups(ctx.options.environment)
-      .map(
-        (
-          curtainGroupSource: CurtainGroupLike & {
-            x?: number
-            y?: number
-            height?: number
-            clickAction?: string
-          },
-        ) => {
-          const filter = (curtainGroupSource.memberIds || [])
-              .map((curtainGroupMemberId) =>
-                sourceCoverBindings.find((curtainGroupMember) => curtainGroupMember.id === curtainGroupMemberId),
-              )
-              .filter(Boolean),
-            representativeMember = filter.find((groupMember) => groupMember.modelAvailable) || filter[0]
-          return representativeMember
-            ? {
-                ...curtainGroupSource,
-                id: curtainGroupEntryId(curtainGroupSource),
-                deviceKind: 'cover',
-                entityId: '',
-                modelId: representativeMember.modelId,
-                memberItems: filter,
-                groupId: curtainGroupSource.id,
-                x: Number.isFinite(curtainGroupSource.x) ? curtainGroupSource.x : representativeMember.x,
-                y: Number.isFinite(curtainGroupSource.y) ? curtainGroupSource.y : representativeMember.y,
-                height: Number.isFinite(curtainGroupSource.height)
-                  ? curtainGroupSource.height
-                  : representativeMember.height,
-                modelAvailable: true,
-                isCurtainGroup: true,
-                icon: '',
-                clickAction: curtainGroupSource.clickAction || 'focus',
-              }
-            : null
-        },
-      )
-      .filter(Boolean)
-    curtainGroupsCache = { options: ctx.options, modelRoot, sceneRevision, groups }
-    return groups
+    return buildCurtainGroupsCore(stageDeviceBindingsDeps())
   }
   function collectGroupedCovers() {
-    const groupMemberIdSet = new Set(
-      validCurtainGroups(ctx.options.environment).flatMap((groupMemberIdList) => groupMemberIdList.memberIds),
-    )
-    return [
-      ...buildCurtainGroups(),
-      ...collectCoverBindings().filter((groupedCoverEntry) => !groupMemberIdSet.has(groupedCoverEntry.id)),
-    ]
+    return collectGroupedCoversCore(stageDeviceBindingsDeps())
   }
   function computeGroupBounds(boundsGroup: any) {
-    const memberPoseList = boundsGroup.memberItems
-      .filter((poseMember: any) => poseMember.modelAvailable)
-      .map((poseMemberModel: any) =>
-        mountOptions.environmentModelPose?.(poseMemberModel.floorId, poseMemberModel.modelId),
-      )
-      .filter(Boolean)
-    if (!memberPoseList.length) return null
-    const boundingBox = new three.Box3()
-    for (const memberPose of memberPoseList) {
-      const array = new three.Vector3().fromArray(memberPose.center),
-        memberSizeVector = new three.Vector3().fromArray(memberPose.size || [1, 1, 1])
-      boundingBox.union(new three.Box3().setFromCenterAndSize(array, memberSizeVector))
-    }
-    return {
-      center: boundingBox.getCenter(new three.Vector3()).toArray(),
-      size: boundingBox.getSize(new three.Vector3()).toArray(),
-      forward: memberPoseList[0].forward,
-    }
+    return computeGroupBoundsCore(stageDeviceBindingsDeps(), boundsGroup)
   }
   function collectGenericDeviceBindings(collectDeviceKind: any) {
-    const deviceProfile = genericDeviceProfile(collectDeviceKind)
-    return deviceProfile
-      ? (ctx.options.devices?.[deviceProfile.collection] || []).map((profileDeviceEntry: any) => {
-          const deviceModel = stageModelIndex.item(
-            profileDeviceEntry.floorId,
-            profileDeviceEntry.modelId,
-            deviceProfile.modelTypes || [deviceProfile.modelType],
-          )
-          return {
-            ...profileDeviceEntry,
-            // 车辆：标签与车模共用 `interactionEnabled` + `clickAction`，默认不响应点击。
-            clickAction:
-              collectDeviceKind === 'smallcar'
-                ? carClickAction(profileDeviceEntry)
-                : profileDeviceEntry.clickAction || 'focus-panel',
-            deviceKind: collectDeviceKind,
-            deviceLabel: deviceProfile.label,
-            x:
-              collectDeviceKind === 'smallcar'
-                ? (deviceModel?.x ?? 0) + (profileDeviceEntry.x ?? 0)
-                : Number.isFinite(profileDeviceEntry.x)
-                  ? profileDeviceEntry.x
-                  : (deviceModel?.x ?? 0),
-            y:
-              collectDeviceKind === 'smallcar'
-                ? (deviceModel?.y ?? 0) + (profileDeviceEntry.y ?? 0)
-                : Number.isFinite(profileDeviceEntry.y)
-                  ? profileDeviceEntry.y
-                  : (deviceModel?.y ?? 0),
-            height: Number.isFinite(profileDeviceEntry.height)
-              ? profileDeviceEntry.height
-              : (Number(deviceModel?.elevation) || 0) +
-                (Number(deviceModel?.height) || deviceProfile.height) * (collectDeviceKind === 'smallcar' ? 1 : 0.5) +
-                (collectDeviceKind === 'smallcar' ? 0.25 : 0),
-            modelAvailable: !!deviceModel,
-            // 胎压叠加层按车型判断支持（smallcar/suv），绑定必须带车型
-            modelType: deviceModel?.type,
-            icon: profileDeviceEntry.icon || deviceProfile.icon,
-          }
-        })
-      : []
+    return collectGenericDeviceBindingsCore(stageDeviceBindingsDeps(), collectDeviceKind)
   }
   function collectNasBindings() {
-    return (ctx.options.devices?.nas || []).map((nasSourceEntry: any) => {
-      const nasModel = stageModelIndex.item(nasSourceEntry.floorId, nasSourceEntry.modelId, 'nas')
-      return {
-        ...nasSourceEntry,
-        clickAction: nasSourceEntry.clickAction || 'focus',
-        deviceKind: 'nas',
-        x: Number.isFinite(nasSourceEntry.x) ? nasSourceEntry.x : (nasModel?.x ?? 0),
-        y: Number.isFinite(nasSourceEntry.y) ? nasSourceEntry.y : (nasModel?.y ?? 0),
-        height: Number.isFinite(nasSourceEntry.height)
-          ? nasSourceEntry.height
-          : (Number(nasModel?.elevation) || 0) + (Number(nasModel?.height) || 0.34) / 2,
-        modelAvailable: !!nasModel,
-        icon: nasSourceEntry.icon || 'mdi:nas',
-      }
+    return collectNasBindingsCore(stageDeviceBindingsDeps())
+  }
+  function collectSpeakerBindings() {
+    return collectSpeakerBindingsCore(stageDeviceBindingsDeps())
+  }
+  function collectTelevisionBindings() {
+    return collectTelevisionBindingsCore(stageDeviceBindingsDeps())
+  }
+  function collectPreviewCovers() {
+    return collectPreviewCoversCore(stageDeviceBindingsDeps())
+  }
+  // vacuum 家族依赖袋：跟随 / 同步 / 轮询 / 绑定的可变状态全部经访问器走 ctx / 袋，单例复用。
+  let stageVacuumDepsCache: any = null
+  function stageVacuumDeps(): any {
+    return (stageVacuumDepsCache ||= {
+      three,
+      mountOptions,
+      stageModelIndex,
+      get options() {
+        return ctx.options
+      },
+      getOptions: () => ctx.options,
+      get deviceStates() {
+        return ctx.deviceStates
+      },
+      getDeviceStates: () => ctx.deviceStates,
+      get isEditing() {
+        return ctx.isEditing
+      },
+      getIsEditing: () => ctx.isEditing,
+      get isControlReady() {
+        return ctx.isControlReady
+      },
+      getIsControlReady: () => ctx.isControlReady,
+      get isStagePresented() {
+        return ctx.isStagePresented
+      },
+      getIsStagePresented: () => ctx.isStagePresented,
+      get isPresentedVisible() {
+        return ctx.isPresentedVisible
+      },
+      getIsPresentedVisible: () => ctx.isPresentedVisible,
+      get isAwaitingFloorViewAdjust() {
+        return ctx.isAwaitingFloorViewAdjust
+      },
+      getIsAwaitingFloorViewAdjust: () => ctx.isAwaitingFloorViewAdjust,
+      get isRangeEditorOpen() {
+        return ctx.isRangeEditorOpen
+      },
+      getIsRangeEditorOpen: () => ctx.isRangeEditorOpen,
+      get activeModule() {
+        return ctx.activeModule
+      },
+      getActiveModule: () => ctx.activeModule,
+      get selectedFloorId() {
+        return ctx.selectedFloorId
+      },
+      getSelectedFloorId: () => ctx.selectedFloorId,
+      get focusedItemId() {
+        return ctx.focusedItemId
+      },
+      getFocusedItemId: () => ctx.focusedItemId,
+      get startupProgress() {
+        return ctx.startupProgress
+      },
+      getStartupProgress: () => ctx.startupProgress,
+      get cameraMotionSnapshot() {
+        return ctx.cameraMotionSnapshot
+      },
+      getCameraMotionSnapshot: () => ctx.cameraMotionSnapshot,
+      setCameraMotionSnapshot: (nextSnapshot: any) => {
+        ctx.cameraMotionSnapshot = nextSnapshot
+      },
+      get followVacuumId() {
+        return ctx.followVacuumId
+      },
+      getFollowVacuumId: () => ctx.followVacuumId,
+      setFollowVacuumId: (nextVacuumId: string) => {
+        ctx.followVacuumId = nextVacuumId
+      },
+      get followReturnCamera() {
+        return ctx.followReturnCamera
+      },
+      getFollowReturnCamera: () => ctx.followReturnCamera,
+      setFollowReturnCamera: (nextSnapshot: any) => {
+        ctx.followReturnCamera = nextSnapshot
+      },
+      get followCameraPose() {
+        return ctx.followCameraPose
+      },
+      getFollowCameraPose: () => ctx.followCameraPose,
+      setFollowCameraPose: (nextPose: any) => {
+        ctx.followCameraPose = nextPose
+      },
+      getVacuumHaSession: () => vacuumHaSession,
+      setVacuumHaSession: (nextSession: string) => {
+        vacuumHaSession = nextSession
+      },
+      getRoborockPositionScope: () => roborockPositionScope,
+      setRoborockPositionScope: (nextScope: any) => {
+        roborockPositionScope = nextScope
+      },
+      nextRoborockPositionScopeId: () => ++roborockPositionScopeCounter,
+      getPolledRoborockPositions: () => polledRoborockPositions,
+      getVacuumTraceStatusByEntity: () => vacuumTraceStatusByEntity,
+      getVacuumSyncSignature: () => ctx.vacuumSyncSignature,
+      setVacuumSyncSignature: (nextSignature: any) => {
+        ctx.vacuumSyncSignature = nextSignature
+      },
+      getVacuumMapSignature: () => ctx.vacuumMapSignature,
+      setVacuumMapSignature: (nextSignature: any) => {
+        ctx.vacuumMapSignature = nextSignature
+      },
+      getVacuumOverlayByKey: () => vacuumOverlayByKey,
+      getTrackedHaSource: () => trackedHaSource,
+      getTrackedHaEpoch: () => trackedHaEpoch,
+      matchesSelectedFloor,
+      isBindingOnSelectedFloor,
+      wakeSceneBackground,
+      wakeBackgroundAnimation,
+      startCameraMotion,
+      exitFocusMode,
+      syncFocusHidden,
+      syncCameraInteraction,
+      syncAvailability,
+      getStageHandlersHost: () => stageHandlersHost,
+      getVacuumFollowCamera: () => vacuumFollowCamera,
+      getVacuumMotion: () => vacuumMotion,
+      getVacuumMaps: () => vacuumMaps,
+      getRoborockPoller: () => roborockPoller,
+      getFollowToggleButton: () => followToggleButton,
+      postHostMessage,
     })
   }
-  const followToggleButton = createStageElement('button', '', '跟随漫游')
-  followToggleButton.type = 'button'
-  followToggleButton.hidden = true
-  followToggleButton.title = '以鸟瞰视角跟随扫地机'
+  const followToggleButton = createVacuumFollowToggleButton(stageVacuumDeps(), createStageElement)
   toolbarElement.append(followToggleButton)
   function stopVacuumFollow(shouldRestoreCamera = true) {
-    if (!ctx.followVacuumId) return
-    const returnCameraSnapshot = ctx.followReturnCamera
-    ctx.followVacuumId = ''
-    ctx.followReturnCamera = null
-    ctx.followCameraPose = null
-    vacuumFollowCamera.reset()
-    postHostMessage({
-      type: 'vacuum-follow-state',
-      active: false,
-    })
-    followToggleButton.textContent = '跟随漫游'
-    followToggleButton.setAttribute('aria-pressed', 'false')
-    mountOptions.endCameraMotion()
-    shouldRestoreCamera &&
-      returnCameraSnapshot &&
-      startCameraMotion(
-        returnCameraSnapshot,
-        false,
-        false,
-        () => mountOptions.restoreCamera(returnCameraSnapshot),
-        'follow-return',
-      )
-    syncFocusHidden()
-    syncCameraInteraction()
-    syncAvailability()
+    stopVacuumFollowCore(stageVacuumDeps(), followToggleButton, shouldRestoreCamera)
   }
-  followToggleButton.addEventListener('click', () => {
-    if (ctx.followVacuumId) {
-      stopVacuumFollow()
-      return
-    }
-    if (mountOptions.floorTransitionActive || ctx.cameraMotionSnapshot?.owner === 'floor') return
-    const followableVacuums = (ctx.options.devices?.vacuums || []).filter(
-        (followableVacuum: any) =>
-          matchesSelectedFloor(followableVacuum) && vacuumMotion.hasTracking(followableVacuum.id),
-      ),
-      followVacuum =
-        followableVacuums.find(
-          (followCandidateVacuum: any) => 'vacuum:' + followCandidateVacuum.id === ctx.focusedItemId,
-        ) ||
-        followableVacuums.find(
-          (activeFollowVacuum: any) => vacuumStatusPresentation(activeFollowVacuum, ctx.deviceStates).active,
-        ) ||
-        followableVacuums[0]
-    if (!followVacuum) return
-    const cameraStateSnapshot = structuredClone(mountOptions.cameraState(true))
-    postHostMessage({
-      type: 'vacuum-follow-state',
-      active: true,
-    })
-    postHostMessage({
-      type: 'vacuum-popup-close',
-    })
-    exitFocusMode({
-      immediate: true,
-    })
-    ctx.cameraMotionSnapshot = null
-    mountOptions.endCameraMotion()
-    ctx.followReturnCamera = cameraStateSnapshot
-    ctx.followVacuumId = followVacuum.id
-    ctx.followCameraPose = structuredClone(
-      followVacuum.followCamera ||
-        vacuumBirdCamera(
-          ctx.options.camera || cameraStateSnapshot,
-          mountOptions.environmentModelPose(followVacuum.floorId, followVacuum.modelId)?.center ||
-            cameraStateSnapshot.target,
-        ),
-    )
-    mountOptions.setFocusViewport(0)
-    mountOptions.beginCameraMotion(ctx.followCameraPose.mode)
-    followToggleButton.textContent = '退出跟随'
-    followToggleButton.setAttribute('aria-pressed', 'true')
-    syncFocusHidden()
-    syncCameraInteraction()
-    syncAvailability()
-    wakeSceneBackground()
-  })
-  const vacuumFollowCamera = createVacuumFollowCamera(three)
+  const vacuumFollowCamera = createVacuumFollowCameraImpl(three)
   // 跟拍 scratch 向量，每帧复用避免 GC 压力
   const followScratchCenter = new three.Vector3(),
     followScratchLift = new three.Vector3(0, 0.05, 0),
     followScratchTarget = new three.Vector3(),
-    followScratchPosition: number[] = [0, 0, 0]
-  function revealFollowCamera() {
-    if (!ctx.followVacuumId) return
-    const worldPosition = vacuumMotion.worldPosition(ctx.followVacuumId),
-      followVacuumBinding = (ctx.options.devices?.vacuums || []).find(
-        (followVacuumMatch: any) => followVacuumMatch.id === ctx.followVacuumId,
-      )
-    if (!worldPosition || !followVacuumBinding) {
-      stopVacuumFollow()
-      return
+    followScratchPosition: number[] = [0, 0, 0],
+    followScratch = {
+      center: followScratchCenter,
+      lift: followScratchLift,
+      target: followScratchTarget,
+      position: followScratchPosition,
     }
-    const vacuumCenter = mountOptions.environmentModelPose(
-      followVacuumBinding.floorId,
-      followVacuumBinding.modelId,
-    )?.center
-    // 有环境位姿时用它，否则退回实时世界坐标；都写进 scratch 向量
-    if (vacuumCenter) followScratchCenter.set(vacuumCenter[0], vacuumCenter[1], vacuumCenter[2])
-    else followScratchCenter.copy(worldPosition)
-    const add = followScratchCenter.add(followScratchLift),
-      followPose = vacuumFollowPose(ctx.followCameraPose, add.toArray(followScratchPosition)),
-      followTargetVector = followScratchTarget.set(
-        followPose.position[0],
-        followPose.position[1],
-        followPose.position[2],
-      )
-    vacuumFollowCamera.reveal(mountOptions, followVacuumBinding, add, followTargetVector)
-    mountOptions.setFocusViewport(0)
-    mountOptions.applyCameraPose(followPose)
+  function revealFollowCamera() {
+    revealFollowCameraCore(stageVacuumDeps(), followScratch)
   }
   const isPanelDeviceKind = (panelDeviceEntry: any) =>
       ['lock', 'nas', 'speaker', 'vacuum', 'presence', 'camera'].includes(panelDeviceEntry?.deviceKind) ||
@@ -2527,58 +2252,11 @@ export function mountStage(mountOptions: any) {
       void refreshHistoryScopeForSource(nextSource)
     return changed
   }
-  const vacuumMaps = createVacuumMaps(
-      mountOptions,
-      () => {
-        mountOptions.requestRender?.()
-        wakeBackgroundAnimation()
-      },
-      (entityId: string, frame: VacuumFrame | null) => {
-        syncVacuumMotion(true)
-        if (
-          ctx.isEditing &&
-          ctx.options.devices?.vacuums?.some(
-            (vacuumBindingItem: any) =>
-              vacuumBindingItem.map?.entityId === entityId && vacuumBindingItem.map.traceOnly === true,
-          )
-        ) {
-          const available = !!frame?.trace,
-            configId = stageHandlersHost?.lastAppliedConfigId || '',
-            traceStatusKey = JSON.stringify([configId, vacuumHaSession, available])
-          if (vacuumTraceStatusByEntity.get(entityId) !== traceStatusKey) {
-            vacuumTraceStatusByEntity.set(entityId, traceStatusKey)
-            postHostMessage({
-              type: 'vacuum-trace-status',
-              entityId,
-              available,
-              configId,
-            })
-          }
-        }
-      },
-    ),
-    vacuumMotion = createVacuumMotion(mountOptions, wakeSceneBackground, (binding: any) =>
-      vacuumMaps.frameFor(binding),
-    ),
+  const vacuumMaps = createVacuumMapsController(stageVacuumDeps(), syncVacuumMotion),
+    vacuumMotion = createVacuumMotionController(stageVacuumDeps(), vacuumMaps),
     // 石头位置轮询：结果放在独立映射里，不改状态事实源。只有当前 scope / 来源会话仍有效、
     // 扫地机仍在移动时才落盘，迟到或失效响应直接丢弃。
-    roborockPoller = createRoborockPositionPoller((item: any, scope: any, result: any) => {
-      if (
-        !result ||
-        roborockPositionScope !== scope ||
-        !ctx.isControlReady ||
-        !isVacuumTrackingActive() ||
-        !Number.isFinite(result.x) ||
-        !Number.isFinite(result.y) ||
-        scope.haSource !== trackedHaSource ||
-        scope.haEpoch !== trackedHaEpoch
-      )
-        return
-      const currentBinding = collectVacuumBindings().find((binding: any) => binding.id === item.id)
-      if (!currentBinding || !vacuumStatusPresentation(currentBinding, ctx.deviceStates).moving) return
-      polledRoborockPositions.set(item.id, { x: result.x, y: result.y })
-      syncVacuumMotion(true)
-    }),
+    roborockPoller = createRoborockPollerController(stageVacuumDeps(), syncVacuumMotion),
     presenceScene = createPresenceScene(mountOptions, wakeSceneBackground, undefined),
     presenceWaves = createPresenceWaves(mountOptions, wakeBackgroundAnimation)
   const presenceHitLayerElement = createStageElement('div', 'i3d-presence-hit-layer')
@@ -2671,303 +2349,27 @@ export function mountStage(mountOptions: any) {
       ctx.activeModule,
     )
   }
-  function isVacuumTrackingActive() {
-    return (
-      ctx.startupProgress > 0 &&
-      ctx.isStagePresented &&
-      !ctx.isEditing &&
-      !ctx.isAwaitingFloorViewAdjust &&
-      !ctx.isRangeEditorOpen &&
-      ctx.isPresentedVisible &&
-      !document.hidden &&
-      !mountOptions.floorTransitionActive &&
-      ctx.cameraMotionSnapshot?.owner !== 'floor'
-    )
-  }
   /** 绑定是否属于当前选中楼层（或「全部楼层」总览），对应上游 stage 的 `Le(binding)`。 */
   function isBindingOnSelectedFloor(binding: any) {
     return ctx.selectedFloorId === 'all' || binding?.floorId === ctx.selectedFloorId
   }
   function syncVacuumMotion(force = false) {
-    if (ctx.startupProgress === 0) return
-    const isVacuumSyncEnabled = isVacuumTrackingActive(),
-      isRoborockPollingEnabled = isVacuumSyncEnabled && ctx.isControlReady,
-      vacuumSyncSignature = ctx.vacuumSyncSignature
-    // 每帧调用：命中标量快照时零分配返回，避免每次构造签名数组。
-    if (
-      !force &&
-      vacuumSyncSignature &&
-      vacuumSyncSignature.options === ctx.options &&
-      vacuumSyncSignature.states === ctx.deviceStates &&
-      vacuumSyncSignature.revision === mountOptions.sceneRevision &&
-      vacuumSyncSignature.environmentRevision === mountOptions.environmentRevision &&
-      vacuumSyncSignature.modelRoot === mountOptions.modelRoot &&
-      vacuumSyncSignature.document === mountOptions.document &&
-      vacuumSyncSignature.selectedFloorId === ctx.selectedFloorId &&
-      vacuumSyncSignature.enabled === isVacuumSyncEnabled &&
-      vacuumSyncSignature.controlReady === ctx.isControlReady &&
-      vacuumSyncSignature.session === vacuumHaSession
-    )
-      return
-    ctx.vacuumSyncSignature = {
-      options: ctx.options,
-      states: ctx.deviceStates,
-      revision: mountOptions.sceneRevision,
-      environmentRevision: mountOptions.environmentRevision,
-      modelRoot: mountOptions.modelRoot,
-      document: mountOptions.document,
-      selectedFloorId: ctx.selectedFloorId,
-      enabled: isVacuumSyncEnabled,
-      controlReady: ctx.isControlReady,
-      session: vacuumHaSession,
-    }
-    syncRoborockPolling(isRoborockPollingEnabled)
-    const bindings = vacuumBindingsForMap(ctx.options.devices?.vacuums || [], ctx.deviceStates).filter(
-      isBindingOnSelectedFloor,
-    )
-    for (const binding of bindings)
-      vacuumStatusPresentation(binding, ctx.deviceStates).docked && polledRoborockPositions.delete(binding.id)
-    vacuumMotion.sync(
-      bindings,
-      ctx.deviceStates,
-      isVacuumSyncEnabled,
-      Object.fromEntries(polledRoborockPositions),
-      vacuumHaSession,
-    )
+    syncVacuumMotionCore(stageVacuumDeps(), syncRoborockPolling, force)
   }
-
   /** 石头位置轮询：只对「开了轮询、没有三点标定、正在清扫/回充」的绑定取数。 */
   function syncRoborockPolling(isEnabled: boolean) {
-    const haSource = typeof trackedHaSource === 'string' ? trackedHaSource : ''
-    const haEpoch = typeof trackedHaEpoch === 'number' && Number.isFinite(trackedHaEpoch) ? trackedHaEpoch : undefined
-    const projectId = typeof stageHandlersHost?.projectId === 'string' ? stageHandlersHost.projectId : ''
-    const componentId = typeof stageHandlersHost?.componentId === 'string' ? stageHandlersHost.componentId : ''
-    if (!isEnabled || !ctx.isControlReady || !haSource || haEpoch === undefined || !projectId || !componentId) {
-      // 与上游一致：轮询停摆（scope 清空）时丢掉上一轮落点，避免恢复后短暂显示过期位置。
-      if (roborockPositionScope) {
-        roborockPositionScope = null
-        polledRoborockPositions.clear()
-      }
-      roborockPoller.sync(null, [])
-      return
-    }
-    // scope 候选 ID：当前楼层且模型可用（对应上游 stage `Qc` 的 `modelAvailable && Le(m)`）；
-    // 绑定全集仍传入 `roborockPositionTargets`，以便 `roborockFloorAmbiguous` 能识别跨楼层的同实体绑定。
-    const sourceBindings: any[] = collectVacuumBindings(),
-      scopeBindingIds = new Set<string>(
-        sourceBindings
-          .filter((binding: any) => binding.modelAvailable !== false && isBindingOnSelectedFloor(binding))
-          .map((binding: any) => String(binding.id)),
-      ),
-      bindings = vacuumBindingsForMap(sourceBindings, ctx.deviceStates)
-    const targets = roborockPositionTargets(
-      bindings as any,
-      ctx.deviceStates as any,
-      scopeBindingIds,
-      (item, mapState) => {
-        const capability = vacuumMapCapability(item, mapState)
-        return {
-          standard: capability.standard,
-          ecovacs: capability.ecovacs,
-          moving: vacuumStatusPresentation(item, ctx.deviceStates).moving,
-        }
-      },
-    )
-    const configId = String(stageHandlersHost?.lastAppliedConfigId ?? ''),
-      selectedFloorId = String(ctx.selectedFloorId ?? ''),
-      scopeKey = JSON.stringify([
-        configId,
-        selectedFloorId,
-        haSource,
-        haEpoch,
-        projectId,
-        componentId,
-        targets.map((target: any) => target.id),
-      ])
-    if (!roborockPositionScope || roborockPositionScope.key !== scopeKey) {
-      // scope 变化（换配置/楼层/来源或目标集合变化）时清空旧落点，对应上游 `dr = Object.create(null)`。
-      polledRoborockPositions.clear()
-      roborockPositionScope = {
-        key: scopeKey,
-        configId,
-        scopeId: ++roborockPositionScopeCounter,
-        haSource,
-        haEpoch,
-        projectId,
-        componentId,
-      }
-    }
-    roborockPoller.sync(roborockPositionScope, targets as any)
+    syncRoborockPollingCore(stageVacuumDeps(), isEnabled)
   }
-
   const vacuumOverlayByKey = new Map()
   function syncVacuumMap() {
-    const isVacuumMapVisible =
-        ctx.activeModule === 'vacuum' &&
-        !ctx.isAwaitingFloorViewAdjust &&
-        !ctx.isRangeEditorOpen &&
-        !mountOptions.floorTransitionActive &&
-        ctx.cameraMotionSnapshot?.owner !== 'floor' &&
-        ctx.isPresentedVisible &&
-        !document.hidden,
-      isVacuumTrackingEnabled = isVacuumTrackingActive(),
-      vacuumMapSignature = ctx.vacuumMapSignature
-    // 每帧调用：命中标量快照时零分配返回，避免每次构造签名数组。
-    if (
-      vacuumMapSignature &&
-      vacuumMapSignature.options === ctx.options &&
-      vacuumMapSignature.states === ctx.deviceStates &&
-      vacuumMapSignature.revision === mountOptions.sceneRevision &&
-      vacuumMapSignature.environmentRevision === mountOptions.environmentRevision &&
-      vacuumMapSignature.modelRoot === mountOptions.modelRoot &&
-      vacuumMapSignature.document === mountOptions.document &&
-      vacuumMapSignature.selectedFloorId === ctx.selectedFloorId &&
-      vacuumMapSignature.visible === isVacuumMapVisible &&
-      vacuumMapSignature.tracking === isVacuumTrackingEnabled &&
-      vacuumMapSignature.session === vacuumHaSession
-    )
-      return
-    ctx.vacuumMapSignature = {
-      options: ctx.options,
-      states: ctx.deviceStates,
-      revision: mountOptions.sceneRevision,
-      environmentRevision: mountOptions.environmentRevision,
-      modelRoot: mountOptions.modelRoot,
-      document: mountOptions.document,
-      selectedFloorId: ctx.selectedFloorId,
-      visible: isVacuumMapVisible,
-      tracking: isVacuumTrackingEnabled,
-      session: vacuumHaSession,
-    }
-    vacuumMaps.sync(
-      vacuumBindingsForMap(collectVacuumBindings(), ctx.deviceStates),
-      isVacuumMapVisible,
-      ctx.selectedFloorId,
-      ctx.deviceStates,
-      { tracking: isVacuumTrackingEnabled, session: vacuumHaSession },
-    )
-    syncVacuumMotion()
+    syncVacuumMapCore(stageVacuumDeps(), syncVacuumMotion)
   }
   document.addEventListener('visibilitychange', syncVacuumMap)
   function collectVacuumBindings() {
-    return (ctx.options.devices?.vacuums || []).map((vacuumSourceEntry: any) => {
-      const vacuumModel = stageModelIndex.item(vacuumSourceEntry.floorId, vacuumSourceEntry.modelId, 'robotvacuum'),
-        vacuumMapOffset = (!ctx.isEditing && vacuumMotion.offset(vacuumSourceEntry.id)) || {
-          x: 0,
-          y: 0,
-        }
-      return {
-        ...vacuumSourceEntry,
-        deviceKind: 'vacuum',
-        clickAction: vacuumSourceEntry.clickAction || 'focus-panel',
-        x: (Number.isFinite(vacuumSourceEntry.x) ? vacuumSourceEntry.x : (vacuumModel?.x ?? 0)) + vacuumMapOffset.x,
-        y: (Number.isFinite(vacuumSourceEntry.y) ? vacuumSourceEntry.y : (vacuumModel?.y ?? 0)) + vacuumMapOffset.y,
-        height: Number.isFinite(vacuumSourceEntry.height)
-          ? vacuumSourceEntry.height
-          : (Number(vacuumModel?.elevation) || 0) + (Number(vacuumModel?.height) || 0.85) + 0.25,
-        modelAvailable: !!vacuumModel,
-        icon: vacuumSourceEntry.icon || 'mdi:robot-vacuum',
-      }
-    })
+    return collectVacuumBindingsView(stageVacuumDeps())
   }
   function collectVacuumShortcuts() {
-    return collectVacuumBindings()
-      .filter(
-        (vacuumShortcutEntry: any) =>
-          vacuumShortcutEntry.visible !== false &&
-          (ctx.isEditing || vacuumShortcutEntry.entityId) &&
-          (ctx.isEditing ||
-            (!vacuumStatusPresentation(vacuumShortcutEntry, ctx.deviceStates).active &&
-              !vacuumStatusPresentation(vacuumShortcutEntry, ctx.deviceStates).paused)),
-      )
-      .flatMap((vacuumShortcutSource: any) =>
-        (vacuumShortcutSource.shortcuts || [])
-          .filter((vacuumShortcut: any) => ctx.isEditing || vacuumShortcut.entityId)
-          .map((vacuumShortcutRoom: any) => ({
-            ...vacuumShortcutRoom,
-            id: 'vacuum-room:' + vacuumShortcutSource.id + ':' + vacuumShortcutRoom.id,
-            vacuumId: vacuumShortcutSource.id,
-            shortcutId: vacuumShortcutRoom.id,
-            floorId: vacuumShortcutSource.floorId,
-            height: vacuumShortcutRoom.height ?? 0.08,
-            deviceKind: 'vacuum-room',
-            modelAvailable: vacuumShortcutSource.modelAvailable,
-            icon: vacuumShortcutRoom.icon || 'mdi:broom',
-            size: vacuumShortcutRoom.size ?? defaultButtonSize,
-            iconSize: vacuumShortcutRoom.iconSize ?? resolveButtonIconSize(defaultButtonSize),
-            hitSize: vacuumShortcutRoom.hitSize ?? defaultButtonSize,
-          })),
-      )
-  }
-  function collectSpeakerBindings() {
-    return (ctx.options.devices?.speakers || []).map((speakerSourceEntry: any) => {
-      const speakerModel = stageModelIndex.item(
-        speakerSourceEntry.floorId,
-        speakerSourceEntry.modelId,
-        SPEAKER_MODEL_TYPES,
-      )
-      return {
-        ...speakerSourceEntry,
-        clickAction: speakerSourceEntry.clickAction || 'focus-panel',
-        deviceKind: 'speaker',
-        ...modelBindingPosition(speakerSourceEntry, speakerModel),
-        height: Number.isFinite(speakerSourceEntry.height)
-          ? speakerSourceEntry.height
-          : (Number(speakerModel?.elevation) || 0) +
-            (Number(speakerModel?.height) || speakerModelProfile(speakerModel?.type)?.height || 0.2336) / 2,
-        modelAvailable: !!speakerModel,
-        icon: speakerSourceEntry.icon || 'mdi:speaker',
-      }
-    })
-  }
-  function collectTelevisionBindings() {
-    return MEDIA_DEVICE_KINDS.flatMap((mediaKind) => {
-      const mediaProfile = mediaDeviceProfile(mediaKind)!
-      return (ctx.options.devices?.[mediaProfile.collection] || []).map((mediaSourceEntry: any) => {
-        const mediaModel = stageModelIndex.item(
-          mediaSourceEntry.floorId,
-          mediaSourceEntry.modelId,
-          mediaProfile.modelType,
-        )
-        return {
-          ...mediaSourceEntry,
-          clickAction: mediaSourceEntry.clickAction || 'focus-panel',
-          deviceKind: mediaKind,
-          ...modelBindingPosition(mediaSourceEntry, mediaModel),
-          height: Number.isFinite(mediaSourceEntry.height)
-            ? mediaSourceEntry.height
-            : (Number(mediaModel?.elevation) || 0) +
-              (Number(mediaModel?.height) || mediaProfile.height) * mediaProfile.markerHeight,
-          modelAvailable: !!mediaModel,
-          icon: mediaSourceEntry.icon || mediaProfile.icon,
-        }
-      })
-    })
-  }
-  function collectPreviewCovers() {
-    const boundCoverKeySet = new Set(
-      collectCoverBindings().map((boundCoverBinding) =>
-        JSON.stringify([boundCoverBinding.floorId, boundCoverBinding.modelId]),
-      ),
-    )
-    return mountOptions.document.floors.flatMap((previewFloor: any) =>
-      (previewFloor.scene?.items || [])
-        .filter(
-          (previewSceneItem: any) =>
-            previewSceneItem.type === 'curtain' &&
-            !boundCoverKeySet.has(JSON.stringify([previewFloor.id, previewSceneItem.id])),
-        )
-        .map((previewCurtainItem: any) => ({
-          id: 'preview-cover:' + JSON.stringify([previewFloor.id, previewCurtainItem.id]),
-          floorId: previewFloor.id,
-          modelId: previewCurtainItem.id,
-          entityId: '',
-          deviceKind: 'cover',
-          ...coverGeometryOverrides(previewCurtainItem),
-          modelAvailable: true,
-          previewOnly: true,
-        })),
-    )
+    return collectVacuumShortcutsView(stageVacuumDeps())
   }
   const currentLightEntries = () =>
     ctx.options.lightCombinations?.length
@@ -4447,71 +3849,39 @@ export function mountStage(mountOptions: any) {
     ctx.isControlBusy || lightCombinationPanel.resume()
     syncMarkers()
   }
-  function screenPointToFloor(floorPointerEvent: any, floorMarkerItem: any) {
-    const worldPoint = mountOptions.worldPoint(floorMarkerItem.floorId, 0, 0, floorMarkerItem.height)
-    if (!worldPoint) return null
-    const floorCanvasRect = element.getBoundingClientRect(),
-      pointerNdc = scratchPointerNdc.set(
-        ((floorPointerEvent.clientX - floorCanvasRect.left) / floorCanvasRect.width) * 2 - 1,
-        1 - ((floorPointerEvent.clientY - floorCanvasRect.top) / floorCanvasRect.height) * 2,
-      )
-    mountOptions.presentationRay
-      ? mountOptions.presentationRay(floorMarkerItem.floorId, pointerNdc, scratchRaycaster)
-      : scratchRaycaster.setFromCamera(pointerNdc, mountOptions.camera)
-    const intersectPlane = scratchRaycaster.ray.intersectPlane(
-      new three.Plane(new three.Vector3(0, 1, 0), -worldPoint.y),
-      new three.Vector3(),
-    )
-    if (!intersectPlane) return null
-    const sub = mountOptions.worldPoint(floorMarkerItem.floorId, 1, 0, floorMarkerItem.height).sub(worldPoint),
-      markerOffset = mountOptions.worldPoint(floorMarkerItem.floorId, 0, 1, floorMarkerItem.height).sub(worldPoint),
-      planeOffset = intersectPlane.sub(worldPoint)
+  // 标记拖拽 / 屏幕点投影外移到 `marker-drag.ts`；拖拽可变状态仍走 `ctx.activePointerDrag`，这里只保留同名薄转发器（函数声明保持提升语义，调用点零改写）。
+  function stageMarkerDragDeps() {
     return {
-      x: Math.round((planeOffset.dot(sub) / sub.lengthSq()) * 100) / 100,
-      y: Math.round((planeOffset.dot(markerOffset) / markerOffset.lengthSq()) * 100) / 100,
+      mountOptions,
+      element,
+      three,
+      scratchPointerNdc,
+      scratchRaycaster,
+      screenPointToFixedPercent,
+      get findBindingById() {
+        return findBindingById
+      },
+      getDrag: () => ctx.activePointerDrag,
+      setDrag: (drag: any) => {
+        ctx.activePointerDrag = drag
+      },
+      getActiveModule: () => ctx.activeModule,
+      get renderMarkerPositions() {
+        return renderMarkerPositions
+      },
+      get syncCameraInteraction() {
+        return syncCameraInteraction
+      },
     }
+  }
+  function screenPointToFloor(floorPointerEvent: any, floorMarkerItem: any) {
+    return screenPointToFloorCore(stageMarkerDragDeps(), floorPointerEvent, floorMarkerItem)
   }
   function moveMarkerDrag(dragMovePointerEvent: any) {
-    if (
-      !ctx.activePointerDrag ||
-      ctx.activePointerDrag.pointerId !== dragMovePointerEvent.pointerId ||
-      (Math.hypot(
-        dragMovePointerEvent.clientX - ctx.activePointerDrag.clientX,
-        dragMovePointerEvent.clientY - ctx.activePointerDrag.clientY,
-      ) < 4 &&
-        !ctx.activePointerDrag.moved)
-    )
-      return
-    const dragMarkerBinding = findBindingById(ctx.activePointerDrag.id)
-    if (isFixedPositionAlarm(dragMarkerBinding)) {
-      const fixedPercentPoint = screenPointToFixedPercent(dragMovePointerEvent)
-      fixedPercentPoint &&
-        ((ctx.activePointerDrag.moved = true),
-        (ctx.activePointerDrag.point = {
-          x: Math.round(clampScreenPercent(fixedPercentPoint.x + ctx.activePointerDrag.offset.x) * 100) / 100,
-          y: Math.round(clampScreenPercent(fixedPercentPoint.y + ctx.activePointerDrag.offset.y) * 100) / 100,
-        }),
-        renderMarkerPositions(true))
-      return
-    }
-    const dragCurrentFloorPoint = screenPointToFloor(dragMovePointerEvent, findBindingById(ctx.activePointerDrag.id))
-    dragCurrentFloorPoint &&
-      ((ctx.activePointerDrag.moved = true),
-      (ctx.activePointerDrag.point = {
-        x: Math.round((dragCurrentFloorPoint.x + ctx.activePointerDrag.offset.x) * 100) / 100,
-        y: Math.round((dragCurrentFloorPoint.y + ctx.activePointerDrag.offset.y) * 100) / 100,
-      }),
-      ctx.activeModule === 'light' &&
-        Object.assign(findBindingById(ctx.activePointerDrag.id), ctx.activePointerDrag.point),
-      renderMarkerPositions(true))
+    return moveMarkerDragCore(stageMarkerDragDeps(), dragMovePointerEvent)
   }
   function cancelMarkerDrag() {
-    ctx.activePointerDrag &&
-      ctx.activeModule === 'light' &&
-      Object.assign(findBindingById(ctx.activePointerDrag.id), ctx.activePointerDrag.original)
-    ctx.activePointerDrag = null
-    syncCameraInteraction()
-    renderMarkerPositions(true)
+    return cancelMarkerDragCore(stageMarkerDragDeps())
   }
   const getPointerSlop = (slopPointerEvent: any) => (slopPointerEvent.pointerType === 'touch' ? 8 : 5)
   canvasElement.addEventListener(

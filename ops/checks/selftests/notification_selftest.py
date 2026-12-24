@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _notification_mute() -> None:
@@ -26,7 +26,7 @@ def _notification_mute() -> None:
     import asyncio
     from datetime import UTC, datetime
 
-    from _selftest_harness import FakeBus, check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import FakeBus, check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -291,7 +291,7 @@ def _notification_recipient() -> None:
 
     import sqlite3
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -371,7 +371,7 @@ def _notification_stats_bucket() -> None:
 
     from datetime import UTC, datetime
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -482,7 +482,7 @@ def _notification_webpush() -> None:
     import asyncio
     from types import SimpleNamespace
 
-    from _selftest_harness import check, ensure_repo_on_path
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path
 
     ensure_repo_on_path()
 

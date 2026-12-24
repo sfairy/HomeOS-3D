@@ -3,7 +3,7 @@ import { componentFamiliesForDocument, ensureRegistryComponents } from '../rende
 import type { DomControl } from '@/studio/shared/util/dom'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { assertStudioApiResponse, requestStudioApi, type StudioApiResult } from '@/studio/shared/api/request'
-import { haSourceChangedMessage } from '@/modules/home-assistant/model/ha-source-messages'
+import { haSourceChangedMessage } from '@/studio/shared/ha-source-messages'
 import { readHAEntityCatalog } from '@/studio/shared/ha-entity-catalog'
 import { appNotify } from '@/core/bridge/store-bridge'
 import { userMessage } from '@/core/base/user-message'

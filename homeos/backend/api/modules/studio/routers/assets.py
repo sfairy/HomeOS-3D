@@ -39,6 +39,8 @@ def _load_pillow():
         logger.info('pillow-heif 不可用，HEIC/HEIF 图片将无法解码', exc_info=True)
     return Image, UnidentifiedImageError
 
+from shared_py.http.http_cache import make_etag, not_modified, request_etag_matches, set_private_revalidate
+
 from ..interaction3d.studio_draft_scene import read_current_studio_draft
 from ..studio3d.projects.schema import Project
 from ...dashboard.panel.asset_refs import saved_project_documents, studio_asset_ids
@@ -64,7 +66,6 @@ from ....platform.http.asset_paths import (
 )
 from ....platform.http.diagnostics import ResourceHTTPError
 from ....platform.http.display_images import parse_display_request, supports_display_derivative
-from ....platform.http.http_cache import make_etag, not_modified, request_etag_matches, set_private_revalidate
 from ....platform.http.upload_stream import spool_upload
 from ....platform.runtime.async_work import durable_work
 from ....platform.runtime.atomic_write import (

@@ -4,6 +4,7 @@ import { validateLevelsScene } from '../plan/levels-trial'
 import { resolveStageLightingPipeline } from '../scene/stage-lighting-mode'
 import { courtyardPlanColor } from '../plan/courtyard-palette'
 import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
+import { setDeferExternalModel, setExternalModelLoadsDeferred, setWallRuntimeProfile } from '@/studio/shared/window-contract'
 
 import {
   buildingFootprints,
@@ -12,88 +13,17 @@ import {
 } from '../plan/courtyard-geometry'
 import { createCourtyardDrawingEditor } from '../plan/courtyard-editor'
 
-import
-{
-  generateExportBundle as generateExportBundleImpl,
-  GenerateExportBundleDeps,
-  openExportPanel as openExportPanelImpl,
-  OpenExportPanelDeps,
-} from '@/studio/authoring/export/export'
 import { addCylinderMesh } from '../scene/scene-geometry'
-import
-{
-  handlePointerUp as handlePointerUpImpl,
-  HandlePointerUpDeps,
-  handlePointerDown as handlePointerDownImpl,
-  HandlePointerDownDeps,
-} from '@/studio/authoring/interaction/pointer-input'
-import
-{
-  applyToolSetting as applyToolSettingImpl,
-  ApplyToolSettingDeps,
-} from '@/studio/authoring/interaction/tool-selection'
 import { bindFloorRegionInspector } from '@/studio/authoring/interaction/floor-region-tools'
-import {
-  createSceneItem as createSceneItemImpl,
-  type CreateSceneItemDeps,
-} from '@/studio/authoring/interaction/create-scene-item'
-import
-{
-  hitTestPlanItem as hitTestPlanItemImpl,
-  HitTestPlanItemDeps,
-} from '@/studio/authoring/interaction/picking'
 import
 {
   bindModelDragDrop,
 } from '@/studio/authoring/interaction/drag-and-drop'
-import
-{
-  beginLightingPreview as beginLightingPreviewImpl,
-  BeginLightingPreviewDeps,
-} from '@/studio/authoring/lights/lighting'
-import { addLightModel as addLightModelImpl, type AddLightModelDeps } from '@/studio/authoring/lights/add-light-model'
 import { resolveDoorPartMaterials, doorPartThemeColor } from '@/studio/authoring/materials/door-materials'
-import
-{
-  applyLoadedDraft as applyLoadedDraftImpl,
-  ApplyLoadedDraftDeps,
-} from './persistence'
-import
-{
-  runStudioRenderLoop as runStudioRenderLoopImpl,
-  StudioRenderDeps,
-  publishRenderStats as publishRenderStatsImpl,
-  PublishRenderStatsDeps,
-} from '../render/render'
-import
-{
-  createStudioRenderer as createStudioRendererImpl,
-  CreateStudioRendererDeps,
-  acquireRenderSurface as acquireRenderSurfaceImpl,
-  AcquireRenderSurfaceDeps,
-  clearStudioDocumentResidue,
-  releaseStudioRenderer,
-  releaseStudioOwnedResources,
-} from '../render/render'
 import { bindAutoDiagramMessages } from './runtime/iframe-messages'
 import { applyEditorMaterialTheme } from '../materials/material-theme-binding'
-import {
-  setMaterialThemeScenePaletteProvider,
-  setMaterialThemeTextureErrorReporter,
-} from '../materials/material-theme'
 import { bindGlobalShortcuts } from './runtime/keyboard-shortcuts'
 import { disposeDecorationLibrary } from '../editor/decoration-library'
-import
-{
-  buildStudioScene as buildStudioSceneImpl,
-  BuildStudioSceneDeps,
-} from '../scene/scene-assembly'
-import {
-  refreshStudioUiInner as refreshStudioUiInnerImpl,
-  type RefreshStudioUiInnerDeps,
-  refreshStudioView as refreshStudioViewImpl,
-  type RefreshStudioViewDeps,
-} from '@/studio/authoring/editor/refresh-view'
 import
 {
   bindExportDialogWiring,
@@ -109,14 +39,12 @@ import { bindToolOptionWiring, bindWindowDesignerWiring } from '@/studio/authori
 import { refreshStepChecklist, toolHelpMessages } from '@/studio/authoring/editor/onboarding'
 import { installPlacedItemsPanel } from '../editor/placed-items-panel'
 import { installScrollbarReveal } from '../editor/workspace'
-import { refreshDistanceRulers } from '../editor/distance-rulers'
 import { bindStudioChrome, syncCameraFocalAvailability } from '../editor/chrome-bindings'
 import { refreshWorkspaceViewFor } from '../editor/workspace'
 import { naturalWoodRuntimeFor } from '../editor/preview-style'
 import { placeSelectedItemOnSurface } from '../editor/placement'
-import { installOverlapAndPreview, overlapDragTarget } from '../editor/overlap-and-preview'
+import { installOverlapAndPreview } from '../editor/overlap-and-preview'
 import { exactHeightBoundsOf } from '../editor/editor-3d'
-import { refreshEditor3D } from '../editor/editor-3d'
 import type { StudioAppRuntime } from './runtime/contract'
 let planPainter: any = null,
   gardenGateItemType = 'garden-gate',
@@ -170,11 +98,12 @@ import {
 import { itemTypeCatalog, lampItemTypeSet, stairItemTypeSet } from '../items/item-catalog'
 import { installLibraryNameScroll } from '../items/model-library'
 import { defaultViewSettings } from '../scene/payload/view-settings'
+// 模块求值期写入的版本标记（不随引导产生、不参与 render-pipeline 清理配对），仅此一处直写 window。
 window.__homeosStudioModuleVersion = STUDIO_MODULE_VERSION
 import { createEditorResources } from '@/studio/platform/editor-resources'
 import { createLegacyScope } from '@/studio/platform/legacy-scope'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
-import { patchStudioFacadeState, registerStudioCommandHandler, resetStudioFacade } from '@/studio/engine/facades'
+import { registerStudioCommandHandler, resetStudioFacade } from '@/studio/engine/facades'
 import type { StudioControlElement } from './app-types'
 import { generateId } from '../editor/naming'
 import {
@@ -186,7 +115,23 @@ import { createStudioDocument } from '../scene/payload/scene-payload'
 import { normalizeStudioDocument } from '../scene/payload/document-payload'
 
 import { startupStudio } from './boot/studio-boot'
+import { bindPersistenceViewImpls } from './boot/impl-persistence-view'
+import { bindSceneRenderImpls } from './boot/impl-scene-render'
+import { bindExportImpls } from './boot/impl-export'
+import { bindPointerToolImpls } from './boot/impl-pointer-tool'
+import type { BootHosts } from './boot/impl-hosts'
 import { studioRuntimeImpls } from './studio-runtime-impls'
+import { wireMaterialThemeDiagnostics } from './boot/material-theme-bindings'
+import { runBootSelfTests } from './boot/boot-selftest'
+import { registerBootCommandHandlers } from './boot/boot-command-handlers'
+import { bindStudioRuntimeImpls } from './boot/runtime-forwarders'
+import {
+  runStudioRenderLoop as runStudioRenderLoopImpl,
+  StudioRenderDeps,
+  clearStudioDocumentResidue,
+  releaseStudioRenderer,
+  releaseStudioOwnedResources,
+} from '../render/render'
 import { StudioDocumentStore, applyDocumentPatch } from './store'
 import { StudioHistoryStore } from './store'
 import { StudioSceneSyncController } from './store'
@@ -205,22 +150,6 @@ import {
   teardownStudioSession,
 } from './boot/session'
 
-/** 引导户型图绘制。同一时刻只允许一个活动实例：上一实例的回收是异步的（需先落盘），无法在此同步等待，所以重复调用会被拒绝并打日志，调用方必须先 `await teardownStudio()`。 */
-type StudioRuntimeMethod = (...args: any[]) => any
-type StudioRuntimeImpl = (runtime: StudioAppRuntime, ...args: any[]) => any
-
-/** 把以 `studioRuntime` 为第一参数的实现函数统一绑定为运行时方法（替代数百个手写的 `(...args: any[]) => impl(runtime, ...args)` 转发器）。 */
-function bindStudioRuntimeImpls(
-  runtime: StudioAppRuntime,
-  impls: Record<string, StudioRuntimeImpl>,
-): Record<string, StudioRuntimeMethod> {
-  const bound: Record<string, StudioRuntimeMethod> = {}
-  for (const [name, impl] of Object.entries(impls)) {
-    bound[name] = (...args: any[]) => impl(runtime, ...args)
-  }
-  return bound
-}
-
 export function bootStudio(): void {
   if (hasActiveStudio()) {
     console.error('[studio] bootStudio 重复调用被拒绝：上一实例尚未 teardownStudio()。')
@@ -236,6 +165,859 @@ export function bootStudio(): void {
   try {
     innerCleanup = scope.executeInLegacyScope(() => {
       // 原先有 339 个转发方法写在这里的 getter 中；现在延后到 `bindStudioRuntimeImpls` 统一补齐（见下方 `Object.assign`），构造期只保留状态与直接依赖。
+      /** Impl 宿主袋：把原引导闭包/模块级变量以惰性访问器暴露给已迁移的 Impl 模块（`bind*Impls`），
+       *  求值时机与原「闭包内直接引用」一致（每次读取现取、写回原处），不改变任何求值时机。 */
+      const implHosts: BootHosts = {
+        get studioRuntime() {
+          return studioRuntime
+        },
+        get acquireRenderSurface() {
+          return acquireRenderSurface
+        },
+        get createSceneItem() {
+          return createSceneItem
+        },
+        get hitTestPlanItem() {
+          return hitTestPlanItem
+        },
+        get publishRenderStats() {
+          return publishRenderStats
+        },
+        get refreshStudioView() {
+          return refreshStudioView
+        },
+      get activeDoorType() {
+      return activeDoorType
+      },
+      get appCtx() {
+      return appCtx
+      },
+      get applyBaseLighting() {
+      return applyBaseLighting
+      },
+      get applyCameraSnapshot() {
+      return applyCameraSnapshot
+      },
+      get applyCameraState() {
+      return applyCameraState
+      },
+      get applyExportPreset() {
+      return applyExportPreset
+      },
+      get applyExportVisibility() {
+      return applyExportVisibility
+      },
+      get applyLightPropertyControls() {
+      return applyLightPropertyControls
+      },
+      get applyPlacementChange() {
+      return applyPlacementChange
+      },
+      get areLightsEnabled() {
+      return areLightsEnabled
+      },
+      get autoDiagramComponentId() {
+      return autoDiagramComponentId
+      },
+      get awaitNextFramePair() {
+      return awaitNextFramePair
+      },
+      get axisLockedDistance() {
+      return axisLockedDistance
+      },
+      get backgroundSettings() {
+      return backgroundSettings
+      },
+      get batchSharedMeshes() {
+      return batchSharedMeshes
+      },
+      get beginExportFlow() {
+      return beginExportFlow
+      },
+      get beginMotionMeasurement() {
+      return beginMotionMeasurement
+      },
+      get bindFrameDriver() {
+      return bindFrameDriver
+      },
+      get blobToBytes() {
+      return blobToBytes
+      },
+      get buildCourtyardFoundation() {
+      return buildCourtyardFoundation
+      },
+      get buildExportCamera() {
+      return buildExportCamera
+      },
+      get buildGroundShadow() {
+      return buildGroundShadow
+      },
+      get buildInteriorScene() {
+      return buildInteriorScene
+      },
+      get buildItemModel() {
+      return buildItemModel
+      },
+      get buildLightCacheMap() {
+      return buildLightCacheMap
+      },
+      get buildLightExportEntry() {
+      return buildLightExportEntry
+      },
+      get buildShapesWithHoles() {
+      return buildShapesWithHoles
+      },
+      get cachedWallPolygons() {
+      return cachedWallPolygons
+      },
+      get canBuildScene() {
+      return canBuildScene
+      },
+      get captureCameraView() {
+      return captureCameraView
+      },
+      get captureFramePixels() {
+      return captureFramePixels
+      },
+      get captureOverviewCamera() {
+      return captureOverviewCamera
+      },
+      get captureStudioSnapshot() {
+      return captureStudioSnapshot
+      },
+      get captureUndoSnapshot() {
+      return captureUndoSnapshot
+      },
+      get clampShadowMapSize() {
+      return clampShadowMapSize
+      },
+      get collectLampEntries() {
+      return collectLampEntries
+      },
+      get collectLightSourceSpecs() {
+      return collectLightSourceSpecs
+      },
+      get collectScenePayload() {
+      return collectScenePayload
+      },
+      get collectSelectedExportFiles() {
+      return collectSelectedExportFiles
+      },
+      get collectSelectedFloors() {
+      return collectSelectedFloors
+      },
+      get computeAverage() {
+      return computeAverage
+      },
+      get computePercentile() {
+      return computePercentile
+      },
+      get computeRenderPixelRatio() {
+      return computeRenderPixelRatio
+      },
+      get computeWallPolygons() {
+      return computeWallPolygons
+      },
+      get createFloorMaterial() {
+      return createFloorMaterial
+      },
+      get createOrbitControls() {
+      return createOrbitControls
+      },
+      get createSelectionRef() {
+      return createSelectionRef
+      },
+      get curtainPositionFieldElement() {
+      return curtainPositionFieldElement
+      },
+      get defaultWallRuntimeProfile() {
+      return defaultWallRuntimeProfile
+      },
+      get deleteSelectionButton() {
+      return deleteSelectionButton
+      },
+      get deselectAll() {
+      return deselectAll
+      },
+      get diagnosticsState() {
+      return diagnosticsState
+      },
+      get disposeFloorScene() {
+      return disposeFloorScene
+      },
+      get disposeShadowAtlas() {
+      return disposeShadowAtlas
+      },
+      get doorFieldsElement() {
+      return doorFieldsElement
+      },
+      get drawCourtyardArea() {
+      return drawCourtyardArea
+      },
+      get drawDoor() {
+      return drawDoor
+      },
+      get drawGuideSegment() {
+      return drawGuideSegment
+      },
+      get drawLabelText() {
+      return drawLabelText
+      },
+      get drawMarqueeOverlay() {
+      return drawMarqueeOverlay
+      },
+      get drawPointMarker() {
+      return drawPointMarker
+      },
+      get drawPolygonPath() {
+      return drawPolygonPath
+      },
+      get drawRailing() {
+      return drawRailing
+      },
+      get drawSelectionRect() {
+      return drawSelectionRect
+      },
+      get drawToActiveSurface() {
+      return drawToActiveSurface
+      },
+      get effectCache() {
+      return effectCache
+      },
+      set effectCache(value: any) {
+      effectCache = value
+      },
+      get endMotionMeasurement() {
+      return endMotionMeasurement
+      },
+      get endStudioGesture() {
+      return endStudioGesture
+      },
+      get ensureCalibrationReady() {
+      return ensureCalibrationReady
+      },
+      get ensureDiagnosticsHud() {
+      return ensureDiagnosticsHud
+      },
+      get ensureExternalModelLoaded() {
+      return ensureExternalModelLoaded
+      },
+      get ensureLightCache() {
+      return ensureLightCache
+      },
+      get ensureRenderReady() {
+      return ensureRenderReady
+      },
+      get ensureSceneRendered() {
+      return ensureSceneRendered
+      },
+      get eventToLocalPoint() {
+      return eventToLocalPoint
+      },
+      get exportDialogElement() {
+      return exportDialogElement
+      },
+      get exportFolderNameInput() {
+      return exportFolderNameInput
+      },
+      get exportFolderQueryValue() {
+      return exportFolderQueryValue
+      },
+      get exportHeightInput() {
+      return exportHeightInput
+      },
+      get exportLockRatioInput() {
+      return exportLockRatioInput
+      },
+      get exportPackageButton() {
+      return exportPackageButton
+      },
+      get exportPreviewStageElement() {
+      return exportPreviewStageElement
+      },
+      get exportStatusElement() {
+      return exportStatusElement
+      },
+      get exportWidthInput() {
+      return exportWidthInput
+      },
+      get externalModelRegistry() {
+      return externalModelRegistry
+      },
+      get fetchStudioApi() {
+      return fetchStudioApi
+      },
+      get finalizeAddedItem() {
+      return finalizeAddedItem
+      },
+      get finishModelLoad() {
+      return finishModelLoad
+      },
+      get finishWallButton() {
+      return finishWallButton
+      },
+      get floorElevationFor() {
+      return floorElevationFor
+      },
+      get floorSelectionId() {
+      return floorSelectionId
+      },
+      get formatMeasurement() {
+      return formatMeasurement
+      },
+      get gardenGateItemType() {
+      return gardenGateItemType
+      },
+      get gardenGateSnapCandidate() {
+      return gardenGateSnapCandidate
+      },
+      get geometryCacheHandle() {
+      return geometryCacheHandle
+      },
+      get getActiveFloor() {
+      return getActiveFloor
+      },
+      get getActiveWalls() {
+      return getActiveWalls
+      },
+      get getCameraFocalLength() {
+      return getCameraFocalLength
+      },
+      get getCameraMode() {
+      return getCameraMode
+      },
+      get getCameraTopRotation() {
+      return getCameraTopRotation
+      },
+      get getCameraView() {
+      return getCameraView
+      },
+      get getChargingLightGroups() {
+      return getChargingLightGroups
+      },
+      get getCurrentPreviewScope() {
+      return getCurrentPreviewScope
+      },
+      get getLightGroups() {
+      return getLightGroups
+      },
+      get getOrderedFloorList() {
+      return getOrderedFloorList
+      },
+      get getPixelsPerMeter() {
+      return getPixelsPerMeter
+      },
+      get getPreviewFloorMode() {
+      return getPreviewFloorMode
+      },
+      get getPreviewScopeSelection() {
+      return getPreviewScopeSelection
+      },
+      get getSceneContentBounds() {
+      return getSceneContentBounds
+      },
+      get getScreenLightGroups() {
+      return getScreenLightGroups
+      },
+      get getSelectedObject() {
+      return getSelectedObject
+      },
+      get getStudioSaveStore() {
+      return getStudioSaveStore
+      },
+      get hasPendingSceneWork() {
+      return hasPendingSceneWork
+      },
+      get hideStudioReadonlyBanner() {
+      return hideStudioReadonlyBanner
+      },
+      get hitTestHandle() {
+      return hitTestHandle
+      },
+      get inspectorEmptyElement() {
+      return inspectorEmptyElement
+      },
+      get isAutoDiagramEmbed() {
+      return isAutoDiagramEmbed
+      },
+      get isEmbedStageMode() {
+      return isEmbedStageMode
+      },
+      get isEmbeddedStage() {
+      return isEmbeddedStage
+      },
+      get isLampEnabled() {
+      return isLampEnabled
+      },
+      get isPerformanceDiagnostics() {
+      return isPerformanceDiagnostics
+      },
+      get isPlanItemVisible() {
+      return isPlanItemVisible
+      },
+      get isRenderStatsTest() {
+      return isRenderStatsTest
+      },
+      get isSameAlignmentFloor() {
+      return isSameAlignmentFloor
+      },
+      get isSelectionAllowed() {
+      return isSelectionAllowed
+      },
+      get isSnapEnabled() {
+      return isSnapEnabled
+      },
+      get itemDepthLabelElement() {
+      return itemDepthLabelElement
+      },
+      get itemElevationFieldElement() {
+      return itemElevationFieldElement
+      },
+      get itemFieldsElement() {
+      return itemFieldsElement
+      },
+      get itemHeightFieldElement() {
+      return itemHeightFieldElement
+      },
+      get itemHeightLabelElement() {
+      return itemHeightLabelElement
+      },
+      get itemLightSourceVisibilityFieldElement() {
+      return itemLightSourceVisibilityFieldElement
+      },
+      get itemLightSourceVisibleInput() {
+      return itemLightSourceVisibleInput
+      },
+      get itemRotationActionsElement() {
+      return itemRotationActionsElement
+      },
+      get itemRotationFieldElement() {
+      return itemRotationFieldElement
+      },
+      get itemStripOrientationHeadingElement() {
+      return itemStripOrientationHeadingElement
+      },
+      get itemStripRollFieldElement() {
+      return itemStripRollFieldElement
+      },
+      get itemStripRollInput() {
+      return itemStripRollInput
+      },
+      get itemVerticalRotationFieldElement() {
+      return itemVerticalRotationFieldElement
+      },
+      get itemVerticalRotationLabelElement() {
+      return itemVerticalRotationLabelElement
+      },
+      get itemWidthLabelElement() {
+      return itemWidthLabelElement
+      },
+      get labelTextFieldsElement() {
+      return labelTextFieldsElement
+      },
+      get lampsLayerIndex() {
+      return lampsLayerIndex
+      },
+      get lightFieldsElement() {
+      return lightFieldsElement
+      },
+      get lightPreviewNoteElement() {
+      return lightPreviewNoteElement
+      },
+      get listChargingRows() {
+      return listChargingRows
+      },
+      get listLightGroupRows() {
+      return listLightGroupRows
+      },
+      get listScreenRows() {
+      return listScreenRows
+      },
+      get loadBackgroundImage() {
+      return loadBackgroundImage
+      },
+      get loadModelsForTypes() {
+      return loadModelsForTypes
+      },
+      get makeUniqueFileName() {
+      return makeUniqueFileName
+      },
+      get markDocumentDirty() {
+      return markDocumentDirty
+      },
+      get markWallsChanged() {
+      return markWallsChanged
+      },
+      get mergeStaticItemMeshes() {
+      return mergeStaticItemMeshes
+      },
+      get meshStatsByType() {
+      return meshStatsByType
+      },
+      get needsMotionPresentation() {
+      return needsMotionPresentation
+      },
+      get openExportDialog() {
+      return openExportDialog
+      },
+      get pendingHistoryScene() {
+      return pendingHistoryScene
+      },
+      set pendingHistoryScene(value: any) {
+      pendingHistoryScene = value
+      },
+      get pillarAxisFieldElement() {
+      return pillarAxisFieldElement
+      },
+      get pillarShapeFieldElement() {
+      return pillarShapeFieldElement
+      },
+      get planCanvasElement() {
+      return planCanvasElement
+      },
+      get planCanvasRenderer() {
+      return planCanvasRenderer
+      },
+      get planPainter() {
+      return planPainter
+      },
+      get planToScreen() {
+      return planToScreen
+      },
+      get planToWorldPoint() {
+      return planToWorldPoint
+      },
+      get preloadPersistentModels() {
+      return preloadPersistentModels
+      },
+      get prepareFreeCameraCapture() {
+      return prepareFreeCameraCapture
+      },
+      get previewLightCacheCanvasElement() {
+      return previewLightCacheCanvasElement
+      },
+      get previewResources() {
+      return previewResources
+      },
+      set previewResources(value: any) {
+      previewResources = value
+      },
+      get projectItemAnchor() {
+      return projectItemAnchor
+      },
+      get projectLightGroupAnchor() {
+      return projectLightGroupAnchor
+      },
+      get publishIntervalMs() {
+      return publishIntervalMs
+      },
+      get publishModelLoadState() {
+      return publishModelLoadState
+      },
+      get pushUndoEntry() {
+      return pushUndoEntry
+      },
+      get railingFieldsElement() {
+      return railingFieldsElement
+      },
+      get rebuildFloorLayers() {
+      return rebuildFloorLayers
+      },
+      get recordFrameTime() {
+      return recordFrameTime
+      },
+      get recordRenderTiming() {
+      return recordRenderTiming
+      },
+      get referenceMetersInput() {
+      return referenceMetersInput
+      },
+      get referencePixelsElement() {
+      return referencePixelsElement
+      },
+      get refreshBaseLighting() {
+      return refreshBaseLighting
+      },
+      get refreshCanvasSizeUi() {
+      return refreshCanvasSizeUi
+      },
+      get refreshFloorControls() {
+      return refreshFloorControls
+      },
+      get refreshLightAreasFromHa() {
+      return refreshLightAreasFromHa
+      },
+      get refreshPreviewScene() {
+      return refreshPreviewScene
+      },
+      get refreshSceneRender() {
+      return refreshSceneRender
+      },
+      get refreshScopeItems() {
+      return refreshScopeItems
+      },
+      get refreshSelection() {
+      return refreshSelection
+      },
+      get refreshStudioUi() {
+      return refreshStudioUi
+      },
+      get renderBackgroundLayer() {
+      return renderBackgroundLayer
+      },
+      get renderCacheWriter() {
+      return renderCacheWriter
+      },
+      get renderDoorMaterialPanel() {
+      return renderDoorMaterialPanel
+      },
+      get renderExportImage() {
+      return renderExportImage
+      },
+      get renderExportLayers() {
+      return renderExportLayers
+      },
+      get renderExportPresetSlots() {
+      return renderExportPresetSlots
+      },
+      get renderFloorList() {
+      return renderFloorList
+      },
+      get renderLightDeltaLayer() {
+      return renderLightDeltaLayer
+      },
+      get renderLightShadowLayer() {
+      return renderLightShadowLayer
+      },
+      get renderMaterialSlotPanel() {
+      return renderMaterialSlotPanel
+      },
+      get renderPlanScene() {
+      return renderPlanScene
+      },
+      get renderStudioFrame() {
+      return renderStudioFrame
+      },
+      get reportExportFailure() {
+      return reportExportFailure
+      },
+      get requestSceneRebuild() {
+      return requestSceneRebuild
+      },
+      get requestStudioRender() {
+      return requestStudioRender
+      },
+      get rerenderScene() {
+      return rerenderScene
+      },
+      get resetPlanInteraction() {
+      return resetPlanInteraction
+      },
+      get resetView() {
+      return resetView
+      },
+      get resizePlanStage() {
+      return resizePlanStage
+      },
+      get resizeStudioRenderer() {
+      return resizeStudioRenderer
+      },
+      get resolveLightGroup() {
+      return resolveLightGroup
+      },
+      get resolvePreviewScope() {
+      return resolvePreviewScope
+      },
+      get restoreLightVisibility() {
+      return restoreLightVisibility
+      },
+      get restorePreviewAfterFade() {
+      return restorePreviewAfterFade
+      },
+      get roundTableTurntableFieldElement() {
+      return roundTableTurntableFieldElement
+      },
+      get roundToDigits() {
+      return roundToDigits
+      },
+      get saveExportPreset() {
+      return saveExportPreset
+      },
+      get scaleDialogElement() {
+      return scaleDialogElement
+      },
+      get sceneCacheDescriptor() {
+      return sceneCacheDescriptor
+      },
+      get scheduleLightPrecompile() {
+      return scheduleLightPrecompile
+      },
+      get scheduleModelLoadFlush() {
+      return scheduleModelLoadFlush
+      },
+      get scheduleStudioRender() {
+      return scheduleStudioRender
+      },
+      get screenToPlan() {
+      return screenToPlan
+      },
+      get screenToPlanPoint() {
+      return screenToPlanPoint
+      },
+      get selectElement() {
+      return selectElement
+      },
+      get selectPreviewFloor() {
+      return selectPreviewFloor
+      },
+      get selectSceneObject() {
+      return selectSceneObject
+      },
+      get selectStudioTool() {
+      return selectStudioTool
+      },
+      get selectionHeadingElement() {
+      return selectionHeadingElement
+      },
+      get selectionIdElement() {
+      return selectionIdElement
+      },
+      get selectionInspectorElement() {
+      return selectionInspectorElement
+      },
+      get setCameraMode() {
+      return setCameraMode
+      },
+      get setExportBusy() {
+      return setExportBusy
+      },
+      get setExportRoleVisibility() {
+      return setExportRoleVisibility
+      },
+      get setFadeOverlay() {
+      return setFadeOverlay
+      },
+      get setPreviewScope() {
+      return setPreviewScope
+      },
+      get setShadowFreeze() {
+      return setShadowFreeze
+      },
+      get setShadowQualityHigh() {
+      return setShadowQualityHigh
+      },
+      get setupSceneShadows() {
+      return setupSceneShadows
+      },
+      get shoeCabinetActionsElement() {
+      return shoeCabinetActionsElement
+      },
+      get shoeCabinetMirrorButton() {
+      return shoeCabinetMirrorButton
+      },
+      get showCachedLights() {
+      return showCachedLights
+      },
+      get showExportResult() {
+      return showExportResult
+      },
+      get showLightCacheFor() {
+      return showLightCacheFor
+      },
+      get showToast() {
+      return showToast
+      },
+      get snapshotRenderStats() {
+      return snapshotRenderStats
+      },
+      get stageLoadTiming() {
+      return stageLoadTiming
+      },
+      get stairDirectionFieldElement() {
+      return stairDirectionFieldElement
+      },
+      get stateViewportAspectGetCanvasSize() {
+      return stateViewportAspectGetCanvasSize
+      },
+      get stripAxisFieldElement() {
+      return stripAxisFieldElement
+      },
+      get studioDocumentDeps() {
+      return studioDocumentDeps
+      },
+      get studioDocumentStore() {
+      return studioDocumentStore
+      },
+      get studioDraftReadonly() {
+      return studioDraftReadonly
+      },
+      set studioDraftReadonly(value: any) {
+      studioDraftReadonly = value
+      },
+      get studioHistoryStore() {
+      return studioHistoryStore
+      },
+      get syncCameraModeControls() {
+      return syncCameraModeControls
+      },
+      get syncCameraViewControls() {
+      return syncCameraViewControls
+      },
+      get syncCanvasSizeInputs() {
+      return syncCanvasSizeInputs
+      },
+      get syncLightGroupList() {
+      return syncLightGroupList
+      },
+      get syncLightGroupSelect() {
+      return syncLightGroupSelect
+      },
+      get syncStudioHistoryFacade() {
+      return syncStudioHistoryFacade
+      },
+      get toggleSnapSetting() {
+      return toggleSnapSetting
+      },
+      get tvMountStyleFieldElement() {
+      return tvMountStyleFieldElement
+      },
+      get updateCameraView() {
+      return updateCameraView
+      },
+      get updateFloorPreviewButtons() {
+      return updateFloorPreviewButtons
+      },
+      get updateMarqueeOverlay() {
+      return updateMarqueeOverlay
+      },
+      get updateMotionStats() {
+      return updateMotionStats
+      },
+      get updateRenderStatsHud() {
+      return updateRenderStatsHud
+      },
+      get validateSelectionChange() {
+      return validateSelectionChange
+      },
+      get waitForIdleFrame() {
+      return waitForIdleFrame
+      },
+      get wallFieldsElement() {
+      return wallFieldsElement
+      },
+      get wallWindowSpan() {
+      return wallWindowSpan
+      },
+      get windowFieldsElement() {
+      return windowFieldsElement
+      },
+      get worldPointForFloor() {
+      return worldPointForFloor
+      },
+      get zoomValueElement() {
+      return zoomValueElement
+      },
+      }
       const studioRuntime = {
         get appCtx() {
           return appCtx
@@ -273,7 +1055,9 @@ export function bootStudio(): void {
         get activeToolLabel() {
           return activeToolLabel
         },
-        addLightModel,
+        get addLightModel() {
+          return addLightModel
+        },
         get alignFloorButton() {
           return alignFloorButton
         },
@@ -907,6 +1691,34 @@ export function bootStudio(): void {
           return wallJoinCacheByWall
         },
       } as StudioAppRuntime
+
+      const persistenceViewImpls = bindPersistenceViewImpls(implHosts)
+      const sceneRenderImpls = bindSceneRenderImpls(implHosts)
+      const exportImpls = bindExportImpls(implHosts)
+      const pointerToolImpls = bindPointerToolImpls(implHosts)
+      const {
+        applyLoadedDraft,
+        refreshStudioView,
+        hitTestPlanItem,
+        refreshStudioUiInner,
+        createSceneItem,
+        publishRenderStats,
+        acquireRenderSurface,
+        beginLightingPreview,
+        createStudioRenderer,
+        openExportPanel,
+        generateExportBundle,
+        addLightModel,
+        buildStudioScene,
+        handlePointerDown,
+        handlePointerUp,
+        applyToolSetting,
+      } = {
+        ...persistenceViewImpls,
+        ...sceneRenderImpls,
+        ...exportImpls,
+        ...pointerToolImpls,
+      }
 
       const forwarders = bindStudioRuntimeImpls(studioRuntime, studioRuntimeImpls)
       const {
@@ -1734,21 +2546,9 @@ export function bootStudio(): void {
         syncLightTargetGroups,
         syncStudioClipboardFacade,
       })
-      // 材质贴图失败 → 诊断（宿主机收敛成短码 `3D-M01`「部分材质未能载入，已使用基础外观」）。
-      setMaterialThemeTextureErrorReporter((textureId: string) => {
-        try {
-          emitRuntimeDiagnostic('material-warning', { materialTextureId: textureId })
-        } catch {
-          /* 诊断上报 best-effort：失败不能反过来影响渲染 */
-        }
-      })
-      // 主题取色用的场景调色板：工作台「继承基底」、2D 导图墙色、程序化门都只有 slotId，不注册会退回槽位兜底常量（`floor` 深蓝 / `wall` 橄榄）。
-      setMaterialThemeScenePaletteProvider(() => {
-        try {
-          return studioRuntime.backgroundSettings()
-        } catch {
-          return null
-        }
+      wireMaterialThemeDiagnostics({
+        emitRuntimeDiagnostic,
+        readBackgroundSettings: () => studioRuntime.backgroundSettings(),
       })
       const appCtx = createStudioAppContext()
 
@@ -1760,7 +2560,7 @@ export function bootStudio(): void {
         stageSearchParams = new URLSearchParams(window.location.search),
         isEmbedStageMode = isEmbeddedStage && resolveStageLightingPipeline(stageSearchParams),
         defaultWallRuntimeProfile = 'baseline'
-      window.__homeosWallRuntimeProfile = defaultWallRuntimeProfile || 'baseline'
+      setWallRuntimeProfile(defaultWallRuntimeProfile || 'baseline')
       // 把舞台上下文交给用户装饰的模型登记表（见 `applyUserDecorationStageContext`）。
       applyUserDecorationStageContext(isEmbeddedStage)
       // 渲染缓存只在嵌入式 stage 使用且体积较大：按需动态加载，代理在真实缓存就绪前保持惰性，
@@ -2097,12 +2897,12 @@ export function bootStudio(): void {
           once: true,
         },
       )
-      ;window.externalModelLoadsDeferred = false;
-      window.__homeosDeferExternalModel = (modelTypeName) => {
+      ;setExternalModelLoadsDeferred(false);
+      setDeferExternalModel((modelTypeName) => {
           modelTypeName &&
             (appCtx.deferredModelTypes.includes(modelTypeName) || appCtx.deferredModelTypes.push(modelTypeName),
             scheduleModelLoadFlush())
-        };
+        })
       const externalModelRegistry = createExternalModelManager({
           THREE,
           geometryCache: isEmbeddedStage ? getStageStartup()?.furnitureCache : null,
@@ -2353,62 +3153,6 @@ export function bootStudio(): void {
           this.payload = errorPayload;
         }
       }
-      function applyLoadedDraft(...args: any[]): any {
-        return (applyLoadedDraftImpl as any)(applyLoadedDraftDeps(), ...args)
-      }
-      function applyLoadedDraftDeps(): ApplyLoadedDraftDeps {
-        return {
-          appCtx,
-          applyBaseLighting,
-          applyCameraSnapshot,
-          captureCameraView,
-          collectScenePayload,
-          collectSelectedFloors,
-          ensureExternalModelLoaded,
-          finishModelLoad,
-          floorSelectionId,
-          getActiveFloor,
-          getCameraMode,
-          getStudioSaveStore,
-          hideStudioReadonlyBanner,
-          isAutoDiagramEmbed,
-          isEmbeddedStage,
-          loadBackgroundImage,
-          loadModelsForTypes,
-          get pendingHistoryScene() {
-            return pendingHistoryScene
-          },
-          set pendingHistoryScene(value: any) {
-            pendingHistoryScene = value
-          },
-          preloadPersistentModels,
-          publishModelLoadState,
-          refreshLightAreasFromHa,
-          refreshPreviewScene,
-          refreshScopeItems,
-          refreshSelection,
-          renderFloorList,
-          requestSceneRebuild,
-          resetView,
-          resizePlanStage,
-          scheduleLightPrecompile,
-          scheduleModelLoadFlush,
-          setCameraMode,
-          stageLoadTiming,
-          studioDocumentDeps,
-          studioDocumentStore,
-          get studioDraftReadonly() {
-            return studioDraftReadonly
-          },
-          set studioDraftReadonly(value: any) {
-            studioDraftReadonly = value
-          },
-          studioHistoryStore,
-          syncStudioHistoryFacade,
-          updateCameraView,
-          updateFloorPreviewButtons,
-        }
-      }
       /** 退出保护：非重试性保存失败后锁定的版本；自动保存重试状态与退出请求状态。 */
       /** 自动保存节奏：最后一次修改后 3s 合并保存，首次修改后最多 15s 兜底。 */
       /** 等待进行中保存完成的解析器；等待交互结束再落盘的解析器（退出「保存并退出」用）。 */
@@ -2550,107 +3294,6 @@ export function bootStudio(): void {
             ((appCtx.isExitSaveInFlight = false), refreshExitDialogButtons())
         }
       })
-      function refreshStudioView(...args: any[]): any {
-        return (refreshStudioViewImpl as any)(refreshStudioViewDeps(), ...args)
-      }
-      function refreshStudioViewDeps(): RefreshStudioViewDeps {
-        return {
-          activeDoorType,
-          appCtx,
-          refreshDistanceRulers: () => refreshDistanceRulers(studioRuntime),
-          computeWallPolygons,
-          createSelectionRef,
-          drawCourtyardArea,
-          drawDoor,
-          drawGuideSegment,
-          drawLabelText,
-          drawPointMarker,
-          drawPolygonPath,
-          drawRailing,
-          drawSelectionRect,
-          formatMeasurement,
-          gardenGateSnapCandidate,
-          getActiveFloor,
-          getActiveWalls,
-          getPixelsPerMeter,
-          planCanvasRenderer,
-          planPainter,
-          planToScreen,
-          renderPlanScene,
-          wallWindowSpan,
-          worldPointForFloor,
-          zoomValueElement,
-          buildHandleGeometry: studioRuntime.buildHandleGeometry,
-        }
-      }
-      function hitTestPlanItem(...args: any[]): any {
-        return (hitTestPlanItemImpl as any)(hitTestPlanItemDeps(), ...args)
-      }
-      function hitTestPlanItemDeps(): HitTestPlanItemDeps {
-        return {
-          appCtx,
-          cachedWallPolygons,
-          getPixelsPerMeter,
-          isPlanItemVisible,
-          wallWindowSpan,
-        }
-      }
-      function refreshStudioUiInner(...args: any[]): any {
-        return (refreshStudioUiInnerImpl as any)(refreshStudioUiInnerDeps(), ...args)
-      }
-      function refreshStudioUiInnerDeps(): RefreshStudioUiInnerDeps {
-        return {
-          appCtx,
-          applyLightPropertyControls,
-          curtainPositionFieldElement,
-          deleteSelectionButton,
-          doorFieldsElement,
-          getLightGroups,
-          getPixelsPerMeter,
-          getSelectedObject,
-          heightBoundsOf: (id: string) => exactHeightBoundsOf(studioRuntime, id),
-          inspectorEmptyElement,
-          itemDepthLabelElement,
-          itemElevationFieldElement,
-          itemFieldsElement,
-          itemHeightFieldElement,
-          itemHeightLabelElement,
-          itemLightSourceVisibilityFieldElement,
-          itemLightSourceVisibleInput,
-          itemRotationActionsElement,
-          itemRotationFieldElement,
-          itemStripOrientationHeadingElement,
-          itemStripRollFieldElement,
-          itemStripRollInput,
-          itemVerticalRotationFieldElement,
-          itemVerticalRotationLabelElement,
-          itemWidthLabelElement,
-          labelTextFieldsElement,
-          lightFieldsElement,
-          lightPreviewNoteElement,
-          pillarAxisFieldElement,
-          pillarShapeFieldElement,
-          planPainter,
-          railingFieldsElement,
-          renderDoorMaterialPanel,
-          renderMaterialSlotPanel,
-          resolveLightGroup,
-          roundTableTurntableFieldElement,
-          selectElement,
-          selectionHeadingElement,
-          selectionIdElement,
-          selectionInspectorElement,
-          shoeCabinetActionsElement,
-          shoeCabinetMirrorButton,
-          stairDirectionFieldElement,
-          stripAxisFieldElement,
-          syncLightGroupList,
-          syncLightGroupSelect,
-          tvMountStyleFieldElement,
-          wallFieldsElement,
-          windowFieldsElement,
-        }
-      }
       /** 分组折叠状态：`{ [分组名]: true }` = 该组被折叠，跨会话保留。 */
       const INSPECTOR_GROUP_STORAGE_KEY = 'homeos3d.studio.inspector-groups'
       /** 架构选中项 → 「尺寸与开口」组的标题（同一组在不同选中类型下换个说法）。 */
@@ -2664,9 +3307,6 @@ export function bootStudio(): void {
 
       /** 个人预设落在 localStorage：跨项目、跨会话复用，但**不进**户型文档（换台机器就没了）。 */
       const MATERIAL_STYLE_CUSTOM_STORAGE_KEY = 'homeos3d.studio.material-styles'
-      function createSceneItem(...args: any[]): any {
-        return (createSceneItemImpl as any)(createSceneItemDeps(), ...args)
-      }
       /** 运行期 facade 转发的「放置装饰」入口（流程在 `ui/user-decoration-placement.ts`）。 */
       function placeUserDecoration(model: { assetId: string; name?: string }): void {
         placeUserDecorationAtViewCenter(model, {
@@ -2677,27 +3317,6 @@ export function bootStudio(): void {
         })
       }
 
-      function createSceneItemDeps(): CreateSceneItemDeps {
-        return {
-          appCtx,
-          applyPlacementChange,
-          captureUndoSnapshot,
-          ensureCalibrationReady,
-          finalizeAddedItem,
-          getChargingLightGroups,
-          getLightGroups,
-          getPixelsPerMeter,
-          getScreenLightGroups,
-          markDocumentDirty,
-          pushUndoEntry,
-          refreshScopeItems,
-          resolvePreviewScope,
-          selectSceneObject,
-          selectStudioTool,
-          showToast,
-          validateSelectionChange,
-        }
-      }
       /** 当前主题下的视图 / 光照设置：默认值再叠 WARM_WOOD_STYLE（含 warmWood 标记）。 */
       const isRenderStatsTest = new URLSearchParams(window.location.search).has('render-stats-test'),
         isPerformanceDiagnostics = new URLSearchParams(window.location.search).get('performance-diagnostics') === '1',
@@ -2720,225 +3339,11 @@ export function bootStudio(): void {
           gpuQueriesPending: [] as any[],
           gpuStatus: '未初始化',
         }
-      function publishRenderStats(...args: any[]): any {
-        return (publishRenderStatsImpl as any)(publishRenderStatsDeps(), ...args)
-      }
-      function publishRenderStatsDeps(): PublishRenderStatsDeps {
-        return {
-          appCtx,
-          computeAverage,
-          computePercentile,
-          diagnosticsState,
-          externalModelRegistry,
-          isPerformanceDiagnostics,
-          meshStatsByType,
-          publishIntervalMs,
-          roundToDigits,
-          snapshotRenderStats,
-        }
-      }
       const lightTransitionMs = 150
-      function acquireRenderSurface(...args: any[]): any {
-        return (acquireRenderSurfaceImpl as any)(acquireRenderSurfaceDeps(), ...args)
-      }
-      function acquireRenderSurfaceDeps(): AcquireRenderSurfaceDeps {
-        return {
-          appCtx,
-          collectLampEntries,
-          drawToActiveSurface,
-          ensureLightCache,
-          hasPendingSceneWork,
-          previewLightCacheCanvasElement,
-          renderCacheWriter,
-          requestStudioRender,
-          sceneCacheDescriptor,
-          scheduleStudioRender,
-          setFadeOverlay,
-          showCachedLights,
-        }
-      }
-      function beginLightingPreview(...args: any[]): any {
-        return (beginLightingPreviewImpl as any)(beginLightingPreviewDeps(), ...args)
-      }
-      function beginLightingPreviewDeps(): BeginLightingPreviewDeps {
-        return {
-          acquireRenderSurface,
-          appCtx,
-          areLightsEnabled,
-          awaitNextFramePair,
-          buildLightCacheMap,
-          captureFramePixels,
-          collectLampEntries,
-          ensureLightCache,
-          ensureRenderReady,
-          isEmbeddedStage,
-          previewLightCacheCanvasElement,
-          requestStudioRender,
-          rerenderScene,
-          restoreLightVisibility,
-          restorePreviewAfterFade,
-          scheduleStudioRender,
-          setFadeOverlay,
-          showCachedLights,
-          showLightCacheFor,
-          waitForIdleFrame,
-        }
-      }
       const minCameraNear = 0.02,
         maxCameraNear = 0.6,
         cameraNearFactor = 0.01
-      let disposeStudioRendererEvents: (() => void) | null = null
-      function createStudioRenderer(...args: any[]): any {
-        const studioRendererCleanup = (createStudioRendererImpl as any)(createStudioRendererDeps(), ...args)
-        disposeStudioRendererEvents =
-          typeof studioRendererCleanup === 'function' ? (studioRendererCleanup as () => void) : null
-        return studioRendererCleanup
-      }
-      function createStudioRendererDeps(): CreateStudioRendererDeps {
-        return {
-          appCtx,
-          beginMotionMeasurement,
-          bindFrameDriver,
-          canBuildScene,
-          computeRenderPixelRatio,
-          createOrbitControls,
-          disposeShadowAtlas,
-          get effectCache() {
-            return effectCache
-          },
-          set effectCache(value: any) {
-            effectCache = value
-          },
-          endMotionMeasurement,
-          ensureDiagnosticsHud,
-          getPreviewFloorMode,
-          hasPendingSceneWork,
-          isEmbedStageMode,
-          isEmbeddedStage,
-          isPerformanceDiagnostics,
-          isRenderStatsTest,
-          lampsLayerIndex,
-          needsMotionPresentation,
-          planToWorldPoint,
-          get previewResources() {
-            return previewResources
-          },
-          set previewResources(value: any) {
-            previewResources = value
-          },
-          publishModelLoadState,
-          publishRenderStats,
-          recordFrameTime,
-          recordRenderTiming,
-          refreshBaseLighting,
-          // 每帧绘制完重算叠层：灯位圆点跟随户型旋转 / 缩放（渲染函数末尾的 overlay.update）。
-          refreshEditorOverlay: () => refreshEditor3D(appCtx),
-          renderStudioFrame,
-          resizeStudioRenderer,
-          scheduleLightPrecompile,
-          scheduleStudioRender,
-          selectElement,
-          setShadowFreeze,
-          setupSceneShadows,
-          syncCameraModeControls,
-          syncCameraViewControls,
-          updateCameraView,
-          updateMotionStats,
-          updateRenderStatsHud,
-        }
-      }
-      function openExportPanel(...args: any[]): any {
-        return (openExportPanelImpl as any)(openExportPanelDeps(), ...args)
-      }
-      function openExportPanelDeps(): OpenExportPanelDeps {
-        return {
-          appCtx,
-          applyExportPreset,
-          captureCameraView,
-          captureOverviewCamera,
-          ensureSceneRendered,
-          exportDialogElement,
-          exportFolderNameInput,
-          exportFolderQueryValue,
-          exportHeightInput,
-          exportLockRatioInput,
-          exportPackageButton,
-          exportPreviewStageElement,
-          exportStatusElement,
-          exportWidthInput,
-          floorSelectionId,
-          getActiveFloor,
-          getCameraFocalLength,
-          getCameraMode,
-          getCameraTopRotation,
-          getCameraView,
-          getPreviewFloorMode,
-          isAutoDiagramEmbed,
-          listChargingRows,
-          listLightGroupRows,
-          listScreenRows,
-          openExportDialog,
-          prepareFreeCameraCapture,
-          rebuildFloorLayers,
-          refreshCanvasSizeUi,
-          refreshFloorControls,
-          refreshSelection,
-          renderExportLayers,
-          renderExportPresetSlots,
-          selectPreviewFloor,
-          setCameraMode,
-          stateViewportAspectGetCanvasSize,
-          syncCanvasSizeInputs,
-          updateCameraView,
-        }
-      }
       const exportVisibilityByObject = new WeakMap()
-      function generateExportBundle(...args: any[]): any {
-        return (generateExportBundleImpl as any)(generateExportBundleDeps(), ...args)
-      }
-      function generateExportBundleDeps(): GenerateExportBundleDeps {
-        return {
-          appCtx,
-          applyCameraState,
-          applyExportVisibility,
-          autoDiagramComponentId,
-          beginExportFlow,
-          blobToBytes,
-          buildExportCamera,
-          buildLightExportEntry,
-          captureOverviewCamera,
-          captureStudioSnapshot,
-          captureUndoSnapshot,
-          collectSelectedExportFiles,
-          exportFolderNameInput,
-          exportStatusElement,
-          fetchStudioApi,
-          floorElevationFor,
-          getOrderedFloorList,
-          getPreviewFloorMode,
-          isAutoDiagramEmbed,
-          listChargingRows,
-          listLightGroupRows,
-          listScreenRows,
-          makeUniqueFileName,
-          projectItemAnchor,
-          projectLightGroupAnchor,
-          rebuildFloorLayers,
-          renderBackgroundLayer,
-          renderExportImage,
-          renderLightDeltaLayer,
-          renderLightShadowLayer,
-          reportExportFailure,
-          saveExportPreset,
-          setExportBusy,
-          setExportRoleVisibility,
-          setShadowQualityHigh,
-          showExportResult,
-          showToast,
-          stateViewportAspectGetCanvasSize,
-          syncCanvasSizeInputs,
-        }
-      }
       /** 盒子网格构件的外部状态（见 `scene/studio-box-mesh`）：两个缓存 + 主题视图设置。 */
       const studioBoxMeshDeps = () => ({ geometryCacheByKey, textureCacheByKey, backgroundSettings })
       /** 电视模型构件的外部状态（见 `items/model/television-model`）：嵌入舞台标记 + 渲染器（只读）+ 主题视图设置。 */
@@ -3049,21 +3454,6 @@ export function bootStudio(): void {
         openExportPanel,
         normalizeDocument: (rawDocument: any) => normalizeStudioDocument(rawDocument, studioDocumentDeps()),
       })
-      function addLightModel(...args: any[]): any {
-        return (addLightModelImpl as any)(addLightModelDeps(), ...args)
-      }
-      function addLightModelDeps(): AddLightModelDeps {
-        return {
-          appCtx,
-          areLightsEnabled,
-          clampShadowMapSize,
-          isEmbedStageMode,
-          isEmbeddedStage,
-          isLampEnabled,
-          lampsLayerIndex,
-          resolveLightGroup,
-        }
-      }
       /** 静态合批句柄（同族转发见 `items/batch/static-item-meshes`）：`appCtx` 按引用传（本族只读它的`threeRenderer`），其余三项是宿主闭包里的常量与判定句柄。工厂每次调用现取，快照不外溢。 */
       const studioStaticItemMeshesDeps = (): StudioStaticItemMeshesDeps => ({
         appCtx,
@@ -3083,37 +3473,6 @@ export function bootStudio(): void {
             once: true,
           },
         );
-      function buildStudioScene(...args: any[]): any {
-        return (buildStudioSceneImpl as any)(buildStudioSceneDeps(), ...args)
-      }
-      function buildStudioSceneDeps(): BuildStudioSceneDeps {
-        return {
-          appCtx,
-          backgroundSettings,
-          batchSharedMeshes,
-          buildCourtyardFoundation,
-          buildGroundShadow,
-          buildInteriorScene,
-          buildItemModel,
-          buildShapesWithHoles,
-          cachedWallPolygons,
-          collectLightSourceSpecs,
-          createFloorMaterial,
-          createSelectionRef,
-          defaultWallRuntimeProfile,
-          disposeFloorScene,
-          geometryCacheHandle,
-          getActiveFloor,
-          getPixelsPerMeter,
-          getSceneContentBounds,
-          isEmbedStageMode,
-          isEmbeddedStage,
-          mergeStaticItemMeshes,
-          refreshBaseLighting,
-          refreshSceneRender,
-          setupSceneShadows,
-        }
-      }
       // 预览变换缓存仅在交互式平面预览热路径使用：先异步拉取模块，就绪前不缓存基线（消费方自动回退全量重建，语义安全）。
       let previewTransformCacheImpl: any = null
       const previewTransformCache = {
@@ -3133,93 +3492,6 @@ export function bootStudio(): void {
       void import('../render/preview-transforms').then(({ createPreviewTransformCache }) => {
         previewTransformCacheImpl ||= createPreviewTransformCache()
       })
-      function handlePointerDown(...args: any[]): any {
-        return (handlePointerDownImpl as any)(handlePointerDownDeps(), ...args)
-      }
-      function handlePointerDownDeps(): HandlePointerDownDeps {
-        return {
-          activeDoorType,
-          appCtx,
-          applyPlacementChange,
-          axisLockedDistance,
-          captureUndoSnapshot,
-          createSceneItem,
-          createSelectionRef,
-          deselectAll,
-          endStudioGesture,
-          ensureCalibrationReady,
-          eventToLocalPoint,
-          finishWallButton,
-          gardenGateItemType,
-          getCurrentPreviewScope,
-          getPixelsPerMeter,
-          getPreviewScopeSelection,
-          hitTestHandle,
-          hitTestPlanItem,
-          overlapDragTarget: (planPoint: unknown) => overlapDragTarget(studioRuntime, planPoint),
-          isSameAlignmentFloor,
-          markDocumentDirty,
-          markWallsChanged,
-          planCanvasElement,
-          pushUndoEntry,
-          referenceMetersInput,
-          referencePixelsElement,
-          refreshPreviewScene,
-          refreshScopeItems,
-          refreshSelection,
-          refreshStudioUi,
-          refreshStudioView,
-          resetPlanInteraction,
-          scaleDialogElement,
-          screenToPlan,
-          screenToPlanPoint,
-          selectSceneObject,
-          setPreviewScope,
-          showToast,
-          updateMarqueeOverlay,
-          validateSelectionChange,
-        }
-      }
-      function handlePointerUp(...args: any[]): any {
-        return (handlePointerUpImpl as any)(handlePointerUpDeps(), ...args)
-      }
-      function handlePointerUpDeps(): HandlePointerUpDeps {
-        return {
-          appCtx,
-          drawMarqueeOverlay,
-          eventToLocalPoint,
-          getPixelsPerMeter,
-          getSelectedObject,
-          isSnapEnabled,
-          refreshStudioView,
-          renderPlanScene,
-          screenToPlan,
-          screenToPlanPoint,
-          toggleSnapSetting,
-        }
-      }
-      function applyToolSetting(...args: any[]): any {
-        return (applyToolSettingImpl as any)(applyToolSettingDeps(), ...args)
-      }
-      function applyToolSettingDeps(): ApplyToolSettingDeps {
-        return {
-          appCtx,
-          applyPlacementChange,
-          captureUndoSnapshot,
-          getLightGroups,
-          getPixelsPerMeter,
-          getSelectedObject,
-          isSelectionAllowed,
-          itemLightSourceVisibleInput,
-          itemStripRollInput,
-          markDocumentDirty,
-          refreshScopeItems,
-          refreshStudioUi,
-          resolvePreviewScope,
-          selectElement,
-          validateSelectionChange,
-        }
-      }
       toolButtons.forEach((toolClickButton) =>
         toolClickButton.addEventListener('click', () => selectStudioTool(toolClickButton.dataset.tool)),
       );
@@ -4275,139 +4547,19 @@ export function bootStudio(): void {
         updateSnapIndicator,
         validateSelectionChange,
       })
-      const materialTestType = new URLSearchParams(window.location.search).get('material-test')
-      materialTestType &&
-        (async () => {
-          const materialTestGroup = new THREE.Group()
-          try {
-            document.documentElement.dataset.materialTestStage = 'loading'
-            const materialTestDefinition = (itemTypeCatalog as any)[materialTestType]
-            if (!materialTestDefinition || !(ALL_ITEM_MODELS as any)[materialTestType])
-              throw new Error('Unsupported material test type: ' + materialTestType)
-            if (!(await ensureExternalModelLoaded(materialTestType)))
-              throw new Error('Material test model failed to load: ' + materialTestType)
-            document.documentElement.dataset.materialTestStage = 'renderer'
-            for (
-              let materialLoadFrameIndex = 0;
-              !appCtx.threeRenderer && materialLoadFrameIndex < 120;
-              materialLoadFrameIndex += 1
-            )
-              await ensureRenderReady()
-            if (!appCtx.threeRenderer || !appCtx.threeCamera || !appCtx.threeScene)
-              throw new Error('Material test renderer was not initialized')
-            const materialTestResults: any = []
-            for (let materialTestIndex = 0; materialTestIndex < 3; materialTestIndex += 1) {
-              const materialTestItem = {
-                  id: 'material-test-' + materialTestType + '-' + (materialTestIndex + 1),
-                  type: materialTestType,
-                  width: materialTestDefinition.width,
-                  height: materialTestDefinition.height,
-                  depth: materialTestDefinition.depth,
-                  elevation: 0,
-                  rotation: 0,
-                },
-                materialTestNode = new THREE.Group()
-              if (!applyItemOptimization(materialTestNode, materialTestItem))
-                throw new Error('Material test model was not mounted: ' + materialTestType)
-              materialTestNode.traverse((materialTestMesh: any) => {
-                if (!materialTestMesh.isMesh) return
-                const meshMaterialList = Array.isArray(materialTestMesh.material)
-                  ? materialTestMesh.material
-                  : [materialTestMesh.material]
-                materialTestResults.push(...meshMaterialList.filter(Boolean))
-              });
-              materialTestGroup.add(materialTestNode);
-            }
-            ;document.documentElement.dataset.materialTestStage = 'compiling';
-            appCtx.threeRenderer.compile(materialTestGroup, appCtx.threeCamera, appCtx.threeScene);
-            const uniqueMaterialCount = new Set(materialTestResults).size
-            for (let materialWaitFrameIndex = 0; materialWaitFrameIndex < 600; materialWaitFrameIndex += 1) {
-              const pendingModelLoadState = externalModelRegistry.modelLoadState()
-              if (pendingModelLoadState.active === 0 && pendingModelLoadState.queued === 0) break
-              await ensureRenderReady()
-            }
-            const finalModelLoadState = externalModelRegistry.modelLoadState(),
-              materialTestStats = {
-                models: 3,
-                slots: materialTestResults.length,
-                unique: uniqueMaterialCount,
-                shared: materialTestResults.length - uniqueMaterialCount,
-                cacheMaterials: finalModelLoadState.materials,
-                cacheReuses: finalModelLoadState.materialReuses,
-              }
-            document.documentElement.dataset.materialTestStats = JSON.stringify(materialTestStats)
-            const materialTestStatusElement = document.createElement('output')
-            ;materialTestStatusElement.id = 'homeos-material-test-output';
-            materialTestStatusElement.setAttribute('aria-live', 'polite');
-            materialTestStatusElement.textContent =
-                '材质测试 ' +
-                materialTestType +
-                '：' +
-                materialTestStats.models +
-                ' 个模型，' +
-                materialTestStats.slots +
-                ' 个材质槽，' +
-                materialTestStats.unique +
-                ' 种唯一材质，' +
-                materialTestStats.shared +
-                ' 个槽复用；当前缓存 ' +
-                materialTestStats.cacheMaterials +
-                ' 种，累计复用 ' +
-                materialTestStats.cacheReuses +
-                ' 次。';
-            document.body.append(materialTestStatusElement);
-            document.documentElement.dataset.materialTestReady = materialTestType;
-            document.documentElement.dataset.materialTestStage = 'ready';
-          } catch (materialTestError: any) {
-            ;document.documentElement.dataset.materialTestError =
-              materialTestError?.message || String(materialTestError);
-            document.documentElement.dataset.materialTestStage = 'error';
-          } finally {
-            disposeObjectTree(materialTestGroup)
-          }
-        })()
-      const instanceTestType = new URLSearchParams(window.location.search).get('instance-test')
-      if (instanceTestType) {
-        const instanceTestGroup = new THREE.Group(),
-          instanceTestGeometry = new THREE.BoxGeometry(0.5, 0.86, 0.5)
-        try {
-          if (instanceTestTypeSet.has(instanceTestType))
-            throw new Error('Unsupported instance test type: ' + instanceTestType)
-          const instanceTestEntries: any[] = []
-          for (let instanceTestIndex = 0; instanceTestIndex < 3; instanceTestIndex += 1) {
-            const instanceTestItem = {
-                id: 'instance-test-' + instanceTestType + '-' + (instanceTestIndex + 1),
-                type: instanceTestType,
-              },
-              instanceTestItemGroup = new THREE.Group(),
-              instanceTestMesh = new THREE.Mesh(
-                instanceTestGeometry,
-                new THREE.MeshStandardMaterial({
-                  color: defaultViewSettings.furniture,
-                  roughness: 0.72,
-                }),
-              )
-            ;instanceTestMesh.position.y = 0.43;
-            instanceTestMesh.userData.externalModelSharedGeometry = true;
-            instanceTestItemGroup.position.x = instanceTestIndex * 0.9;
-            instanceTestItemGroup.rotation.y = THREE.MathUtils.degToRad(instanceTestIndex * 30);
-            instanceTestItemGroup.add(instanceTestMesh);
-            instanceTestGroup.add(instanceTestItemGroup);
-            instanceTestEntries.push({
-                item: instanceTestItem,
-                group: instanceTestItemGroup,
-              });
-          }
-          const instanceTestStats = batchSharedMeshes(instanceTestGroup, instanceTestEntries)
-          ;document.documentElement.dataset.instanceTestStats = JSON.stringify(instanceTestStats);
-          document.documentElement.dataset.instanceTestReady = instanceTestType;
-        } catch (instanceTestError: any) {
-          document.documentElement.dataset.instanceTestError = instanceTestError?.message || String(instanceTestError)
-        } finally {
-          disposeObjectTree(instanceTestGroup);
-          instanceTestGeometry.dispose();
-        }
-      }
+      runBootSelfTests({
+        appCtx,
+        ensureExternalModelLoaded,
+        ensureRenderReady,
+        applyItemOptimization,
+        externalModelRegistry,
+        disposeObjectTree,
+        batchSharedMeshes,
+        itemTypeCatalog,
+        ALL_ITEM_MODELS,
+        instanceTestTypeSet,
+        defaultViewSettings,
+      })
       const planStageResizeObserver = new ResizeObserver(resizePlanStage)
       planStageResizeObserver.observe(planStageElement)
       studioResources.observe(planStageResizeObserver)
@@ -4529,44 +4681,14 @@ export function bootStudio(): void {
 
       void startupStudio(studioBootDeps())
 
-      registerStudioCommandHandler((command) => {
-        switch (command.type) {
-          case 'undo':
-            void undoStudioHistory()
-            break
-          case 'redo':
-            void redoStudioHistory()
-            break
-          case 'delete':
-            clearSelection()
-            break
-          case 'copy':
-            mirrorSelection()
-            break
-          case 'paste':
-            rotateSelection()
-            break
-          case 'setTool':
-            selectStudioTool(command.tool)
-            break
-          case 'setWorkflowStep':
-            jumpWorkflowStep(command.step)
-            break
-          case 'setPlanFocus':
-            document.querySelector('.studio-chrome-root')?.classList.toggle('sc-shell--plan-focus', !!command.focus)
-            patchStudioFacadeState({ planFocus: !!command.focus })
-            window.dispatchEvent(new Event('resize'))
-            break
-          case 'setLibraryCollapsed':
-            document
-              .querySelector('.studio-chrome-root')
-              ?.classList.toggle('sc-shell--library-rail', !!command.collapsed)
-            patchStudioFacadeState({ libraryCollapsed: !!command.collapsed })
-            window.dispatchEvent(new Event('resize'))
-            break
-          default:
-            break
-        }
+      registerBootCommandHandlers({
+        undoStudioHistory,
+        redoStudioHistory,
+        clearSelection,
+        mirrorSelection,
+        rotateSelection,
+        selectStudioTool,
+        jumpWorkflowStep,
       })
       refreshStepChecklist(appCtx)
       syncStudioHistoryFacade()
@@ -4687,12 +4809,13 @@ export function bootStudio(): void {
           /* 清理期失败无需处理：资源可能已释放 / 上下文已丢失，继续走后续清理 */
         }
         try {
-          disposeStudioRendererEvents?.();
+          const disposePending = sceneRenderImpls.takeDisposeStudioRendererEvents();
+          disposePending?.();
           releaseStudioOwnedResources(studioRuntime, externalModelRegistry, studioRuntime);
         } catch {
           /* 清理期失败无需处理：资源可能已释放 / 上下文已丢失，继续走后续清理 */
         }
-        disposeStudioRendererEvents = null
+        sceneRenderImpls.clearDisposeStudioRendererEvents()
         disposeEnhancedSelects()
         disposeNumberInputs() // 数字步进器的禁用状态观察器同理，必须随实例断开 // 下拉框登记表是模块级的：不释放就会跨实例留住整套编辑器 DOM
         disposeScrollbarReveal()

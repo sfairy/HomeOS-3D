@@ -31,7 +31,7 @@ from typing import Any
 from fastapi import FastAPI, Request, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from shared_py.http.http_cache import etag_matches
+from shared_py.http.http_cache import response_etag_matches
 
 from ..platform.http.cache_policy import IMMUTABLE_PRIVATE_CACHE
 from ..platform.http.frontend_resources import (
@@ -460,7 +460,7 @@ class ProtectAssetsMiddleware:
                     revision = self._load_resource_revision()
                     asset_versions = self._load_resource_asset_versions()
                 _apply_cache_headers(request, response, revision, asset_versions)
-                if etag_matches(request, response) and response.headers.get(
+                if response_etag_matches(request, response) and response.headers.get(
                     "cache-control", ""
                 ).startswith("private, no-cache"):
                     headers = {

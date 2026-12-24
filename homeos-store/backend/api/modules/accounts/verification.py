@@ -229,7 +229,7 @@ def _note_login_failure(session, scopes: list[str]) -> None:
             password_gate.WINDOW_MINUTES,
             failures,
         )
-_PASSWORD_CONFIRM_SCOPE_PREFIX = "confirm:"
+_PASSWORD_CONFIRM_SCOPE_PREFIX = "confirm:"  # noqa: S105 — 密码确认作用域前缀，非凭据
 def _password_confirmation_scope(account) -> str:
     """口令确认按**账号**限流，不按来源 IP。
     """

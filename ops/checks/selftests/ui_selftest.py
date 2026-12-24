@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _ui_assets() -> None:
@@ -35,7 +35,7 @@ def _ui_assets() -> None:
     import tempfile
     from pathlib import Path
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -329,13 +329,13 @@ def _ui_config_export() -> None:
     from datetime import UTC, datetime
     from types import SimpleNamespace
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
     from homeos.backend.api.modules.settings.ui_config.service import UiConfigService
 
-    SECRET = 'sk-live-should-never-leak-0123456789'
+    SECRET = 'sk-live-should-never-leak-0123456789'  # noqa: S105 — 自检假数据，验证 UI 不泄漏密钥
 
 
     class _FakeResult:

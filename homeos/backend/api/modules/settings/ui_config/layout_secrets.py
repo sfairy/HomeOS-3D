@@ -33,7 +33,7 @@ _SECRET_PATHS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
 
 
 #: 与 ``app_config.mask.CLEAR_SECRET_SENTINEL`` 同值：显式清空已保存的密钥。空串在这里等于「沿用旧值」（见 :func:`_is_sensitive_value_skippable`），所以用户无法用空值删除 agent ``apiKey`` / SMTP 密码 / VAPID 私钥 ——只有媒体令牌有 ``clearTokens`` 这一条专用通道。
-CLEAR_SECRET_SENTINEL = "__HOMEOS_CLEAR__"
+CLEAR_SECRET_SENTINEL = "__HOMEOS_CLEAR__"  # noqa: S105 — 显式清空哨兵值，非凭据
 
 
 def _is_sensitive_value_skippable(value: Any) -> bool:

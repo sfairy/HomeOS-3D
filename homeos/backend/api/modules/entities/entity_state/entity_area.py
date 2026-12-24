@@ -349,7 +349,7 @@ class EntityAreaEnrichmentService:
             with factory() as session:
                 rows = session.execute(select(HAArea.area_id, HAArea.name).where(HAArea.sync_status != "missing")).all()
         except Exception as exc:
-            logger.debug("读取 ha_areas 汇总失败: %s", exc)
+            logger.warning("读取 ha_areas 区域清单失败，将回退 HTTP 注册表: %s", exc)
             return []
         return [
             {"id": str(area_id or ""), "name": str(name or area_id or "")}

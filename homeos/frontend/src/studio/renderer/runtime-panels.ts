@@ -48,7 +48,7 @@ import {
 } from '@/studio/shared/device'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { presenceMotionEventConfig } from '@/studio/renderer/controls/presence-runtime'
-import { isOlderFrameTimestamp } from '@/modules/entities/model/state'
+import { isOlderFrameTimestamp } from '@homeos/shared/ha/frame-timestamp'
 import {
   HISTORY_FETCH_TIMEOUT_MS,
   cacheHistorySeries,

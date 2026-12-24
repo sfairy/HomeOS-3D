@@ -16,7 +16,7 @@
   //
   // 保留（本仓确有真问题或零误报）：
   "reportDeprecated": "warning",  // 命中 3 处：@contextmanager 用 Iterator 标注已弃用 → 已改为 Generator
-  "reportImportCycles": "warning",  // 命中 7 处 payments/* 之间的环：真实架构信号，保留可见
+  "reportImportCycles": "warning",  // 实测文件级环已为 0；scope 级环由 ops 的 python_import_cycles.py 单独跟踪
   "reportUninitializedInstanceVariable": "error",  // 属性从未初始化 → 运行期 AttributeError
   "reportPossiblyUnboundVariable": "error",  // 条件分支里可能未赋值 → UnboundLocalError
   "reportUnusedImport": "warning",  // 死导入

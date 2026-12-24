@@ -7,6 +7,7 @@ import {
   VERTICAL_SWING_LABELS,
   WATER_HEATER_MODE_LABELS,
 } from '@/core/index'
+/** 模块级单例缓存（entityId → kind 投影）：写入方在 modules 侧 profile-kinds，这里只读，不能另建实例否则投影永远为空。 */
 import { deviceProfileKind } from '@/modules/devices/model/profile-kind-cache'
 import {
   bathHeaterModeUsesAirflow,
@@ -20,7 +21,7 @@ import type { HaEntityAttributes, HaEntityState, HaEntityEntry } from '@/studio/
 
 // 开关态 / 运行态判据与 Vue 侧、舞台侧共用同一份实现（`shared/device/climate-power`）：这三条是最容易分叉、又最难测的逻辑（浴霸 off 态仍可能换气、热水器 0.4 度容差、unknown 不算开机）。此处 re-export 保持既有 `@/studio/shared/device/climate` 导入不变。
 
-export { bathHeaterModeUsesAirflow, climateIsPoweredOn, climateIsRunning, climatePresentationMode }
+export { bathHeaterModeUsesAirflow, climateAirflowMode, climateIsPoweredOn, climateIsRunning, climatePresentationMode }
 
 const climateDeviceTypesSet = new Set(['auto', 'air-conditioner', 'bath-heater', 'water-heater'])
 function normalizeStringList(values: any) {

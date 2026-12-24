@@ -1,4 +1,9 @@
 import { COURTYARD_MODELS, courtyardPalette } from '../plan/courtyard-palette'
+import {
+  getDeferExternalModel,
+  getExternalModelLoadsDeferred,
+  getReleasingDeferredModels,
+} from '../../shared/window-contract'
 import { COURTYARD_GATES, isCourtyardGate } from '../../shared/courtyard-gates'
 import {
   prepareVehicleChargeGeometry,
@@ -687,8 +692,8 @@ export function createExternalModelManager({
   })
   function loadExternalItemModel(modelItemType: any) {
     if (isDisposed) return Promise.resolve(null)
-    if (typeof window < 'u' && window.externalModelLoadsDeferred && !window.__homeosReleasingDeferredModels)
-      return (window.__homeosDeferExternalModel?.(modelItemType), Promise.resolve(null))
+    if (typeof window < 'u' && getExternalModelLoadsDeferred() && !getReleasingDeferredModels())
+      return (getDeferExternalModel()?.(modelItemType), Promise.resolve(null))
     if (preparedTemplatesByItemType.has(modelItemType))
       return Promise.resolve(preparedTemplatesByItemType.get(modelItemType))
     if (inflightLoadsByItemType.has(modelItemType)) return inflightLoadsByItemType.get(modelItemType)

@@ -17,7 +17,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from shared_py.http.http_cache import etag_matches
+from shared_py.http.http_cache import response_etag_matches
 
 from .resource_version import (
     StoreResourceVersion,
@@ -100,7 +100,7 @@ class StaticAssetCacheMiddleware:
                     response.headers.setdefault('Cache-Control', 'no-cache')
                 if (
                     not is_immutable_asset
-                    and etag_matches(request, response)
+                    and response_etag_matches(request, response)
                     and response.headers.get('cache-control', '').startswith('no-cache')
                 ):
                     headers = {

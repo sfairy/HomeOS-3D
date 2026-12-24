@@ -42,7 +42,7 @@ __all__ = [
 password_hasher = PasswordHasher()
 
 #: 「无本地凭据」哨兵口令：备份导入的账号用它占位（凭据留在导出的那台机器上）。
-EXTERNAL_PASSWORD_SENTINEL = "!no-local-credential-v1!"
+EXTERNAL_PASSWORD_SENTINEL = "!no-local-credential-v1!"  # noqa: S105 — 无本地凭据哨兵值，非凭据
 
 #: 兼容旧商店 PBKDF2 哈希时的迭代次数上限（防止损坏/恶意超大参数变成 CPU DoS）。
 _PBKDF2_MAX_ITERATIONS = 4_000_000

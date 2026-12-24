@@ -15,6 +15,7 @@ export {
   pageBackgroundCss,
   pageBackgroundPreset,
   pageBackgroundPresetSource,
+  readPosition,
   samePageBackground,
 } from '../../modules/dashboard/model/page-background'
 

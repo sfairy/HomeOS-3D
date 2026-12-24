@@ -1,6 +1,6 @@
 import { USER_IMAGE_HINT } from '../shared/user-image-upload'
 import { domElement } from '@/studio/shared/util/dom'
-import { haSourceChangedMessage } from '@/modules/home-assistant/model/ha-source-messages'
+import { haSourceChangedMessage } from '@/studio/shared/ha-source-messages'
 
 export function createEditorAssetMatcher({
   getImageSource: getImageSource,

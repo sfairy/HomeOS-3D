@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _ha_discovery() -> None:
@@ -29,7 +29,7 @@ def _ha_discovery() -> None:
     import socket
     import struct
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -113,7 +113,7 @@ def _ha_discovery() -> None:
 def _ha_live_merge() -> None:
 
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -177,7 +177,7 @@ def _ha_runtime_hydration() -> None:
     import asyncio
     from typing import Any, cast
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -286,7 +286,7 @@ def _ha_area_registry_single_flight() -> None:
 
     import asyncio
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 

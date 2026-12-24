@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _store_licensing() -> None:
@@ -30,7 +30,7 @@ def _store_licensing() -> None:
     import sys
     from datetime import timedelta
 
-    from _selftest_harness import ROOT, check, report
+    from ops.checks.selftests._selftest_harness import ROOT, check, report
 
     _STORE_BACKEND = ROOT / "homeos-store" / "backend"
     if str(_STORE_BACKEND) not in sys.path:
@@ -296,7 +296,7 @@ def _store_links() -> None:
     import asyncio
     from types import SimpleNamespace
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -427,7 +427,7 @@ def _store_money_flow() -> None:
     import sys
     from datetime import timedelta
 
-    from _selftest_harness import ROOT, check, report
+    from ops.checks.selftests._selftest_harness import ROOT, check, report
 
     _STORE_BACKEND = ROOT / "homeos-store" / "backend"
     if str(_STORE_BACKEND) not in sys.path:
@@ -938,7 +938,7 @@ def _store_route_styles() -> None:
     from dataclasses import dataclass
     from typing import Any
 
-    from _selftest_harness import ROOT, check, report
+    from ops.checks.selftests._selftest_harness import ROOT, check, report
 
     # 商店后端的包根是 `homeos-store/backend`（内部一律 `from ..api.xxx`），与主应用的 `homeos.backend.api` 是两套独立包 —— 与 `store_setup_guard_selftest` 同一套加路径方式。
     _STORE_BACKEND = ROOT / 'homeos-store' / 'backend'
@@ -1078,7 +1078,7 @@ def _store_setup_guard() -> None:
     import tempfile
     from pathlib import Path
 
-    from _selftest_harness import ROOT, check, report
+    from ops.checks.selftests._selftest_harness import ROOT, check, report
 
     # 商店后端的包根是 `homeos-store/backend`（其内部一律 `from ..security.xxx`），与主应用的 `homeos.backend.api` 是两套独立包，因此单独加路径、单独导入。
     _STORE_BACKEND = ROOT / "homeos-store" / "backend"
@@ -1259,7 +1259,7 @@ def _store_payments() -> None:
 
     import sys
 
-    from _selftest_harness import ROOT, check, report
+    from ops.checks.selftests._selftest_harness import ROOT, check, report
 
     _STORE_BACKEND = ROOT / "homeos-store" / "backend"
     if str(_STORE_BACKEND) not in sys.path:
@@ -1400,7 +1400,7 @@ def _store_request_scheme() -> None:
     from types import SimpleNamespace
     from typing import Any
 
-    from _selftest_harness import ROOT, check, report
+    from ops.checks.selftests._selftest_harness import ROOT, check, report
 
     _STORE_BACKEND = ROOT / "homeos-store" / "backend"
     if str(_STORE_BACKEND) not in sys.path:
@@ -1481,7 +1481,7 @@ def _store_contract_boundaries() -> None:
     """商店协议与跨系统口令契约：预留前缀边界、路由无重复、共享 argon2id 哈希。"""
     import sys
 
-    from _selftest_harness import ROOT, check
+    from ops.checks.selftests._selftest_harness import ROOT, check
 
     _STORE_BACKEND = ROOT / "homeos-store" / "backend"
     if str(_STORE_BACKEND) not in sys.path:
@@ -1557,7 +1557,7 @@ def _store_payment_integrity() -> None:
     from unittest import mock
     from uuid import uuid4
 
-    from _selftest_harness import ROOT, check, report
+    from ops.checks.selftests._selftest_harness import ROOT, check, report
 
     _STORE_BACKEND = ROOT / "homeos-store" / "backend"
     if str(_STORE_BACKEND) not in sys.path:
@@ -2039,7 +2039,7 @@ def _store_payment_integrity() -> None:
                 row = session.get(Order, order_id3)
                 assert row is not None
                 row.license_email_claimed_at = utcnow() - timedelta(seconds=600)
-                row.license_email_claim_token = "stale-token"
+                row.license_email_claim_token = "stale-token"  # noqa: S105 — 自检假数据，模拟过期令牌
             holder["order_id"] = order_id3
             reclaimed = delivery.notify_license_issued(database, order_id=order_id3)
             check("过期 claim 可被回收重试", reclaimed.get("sent") is True, str(reclaimed))
@@ -2060,7 +2060,7 @@ def _store_inventory_and_media() -> None:
     from pathlib import Path
     from tempfile import TemporaryDirectory
 
-    from _selftest_harness import ROOT, check, report
+    from ops.checks.selftests._selftest_harness import ROOT, check, report
 
     _STORE_BACKEND = ROOT / "homeos-store" / "backend"
     if str(_STORE_BACKEND) not in sys.path:

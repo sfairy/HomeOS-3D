@@ -1,5 +1,6 @@
 /** registry 相机媒体子模块：负责摄像头快照/HLS 实时预览挂载。 */
 import { EntityRequestPolicy } from '../caches'
+/** 复用 devices 模块的 go2rtc / HLS 唯一实现：源文件依赖 vue（响应式句柄），不能下沉到无 vue 的 shared，studio 侧统一从这里取。 */
 import {
   createGo2RtcMseTransport,
   normalizeGo2rtcTarget,

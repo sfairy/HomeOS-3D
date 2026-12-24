@@ -4,6 +4,7 @@ import type {
   PageBackgroundPosition,
   PAGE_BACKGROUND_TYPE as PageBackgroundTypeName,
 } from '@/studio/shared/page-background'
+/** 复用 dashboard 侧现成的背景图层实现（DOM 版），避免 3D 侧再写一份像素盒口径。 */
 import { mountPageBackgroundLayer } from '@/modules/dashboard/components/shell/page-background-layer'
 import { staticAssetImageSource } from '@/core/assets/asset-state'
 import { prewarmCameraMedia, cameraRecordNeedsHlsPrewarm } from './camera-media'

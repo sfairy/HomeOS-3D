@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _timeline() -> None:
@@ -22,9 +22,10 @@ def _timeline() -> None:
     from pathlib import Path
     from typing import Any
 
-    from _selftest_harness import check, ensure_repo_on_path, report
     from sqlalchemy import create_engine, select
     from sqlalchemy.orm import sessionmaker
+
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -268,7 +269,7 @@ def _timezone_consistency() -> None:
     """
 
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 

@@ -19,6 +19,8 @@ from pydantic import Field
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
+from shared_py.http.http_cache import request_etag_matches
+
 from .interaction3d_studio import router as studio_additions_router
 from ..interaction3d import stage_delivery as delivery
 from ..interaction3d import studio_draft_scene as drafts
@@ -69,7 +71,6 @@ from ....platform.http.frontend_resources import (
 )
 from ....platform.http.frontend_static import strip_auth_scene_assets
 from ....platform.http.ha_source import require_ha_source
-from ....platform.http.http_cache import request_etag_matches
 from ....platform.runtime.atomic_write import restrict_private_file
 from ....platform.security.request_origin import require_same_origin_write
 

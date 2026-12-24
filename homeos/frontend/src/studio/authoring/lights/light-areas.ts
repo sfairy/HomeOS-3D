@@ -8,6 +8,7 @@ import { lightAngleLimitForType, lightPresetFor } from './app-light-data'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { type StudioAppContext } from '../app/app-context'
 import { readLocalStorageJson, writeLocalStorageJson } from '@/core/base/local-storage'
+import { getLightShapeProbe, setLightShapeProbe } from '@/studio/shared/window-contract'
 
 /** 按区域头的拖放结果重排区域顺序。 */
 export function moveAreaRow(runtime: StudioAppRuntime, draggedAreaId: any, targetAreaId: any, insertAfterFlag: any) {
@@ -326,7 +327,7 @@ type SceneLightLike = {
 
 declare global {
   interface Window {
-    /** 现场排查入口（见 `installLightShapeProbe`）。 */
+    /** 现场排查入口（见 `installLightShapeProbe`，类型与读写经 `studio/shared/window-contract`）。 */
     __homeosLightShapeProbe?: () => unknown
   }
 }
@@ -460,8 +461,8 @@ let probeAppCtx: StudioAppContext | null = null
  */
 function installLightShapeProbe(appCtx: StudioAppContext) {
   probeAppCtx = appCtx
-  if (typeof window === 'undefined' || window.__homeosLightShapeProbe) return
-  window.__homeosLightShapeProbe = () => {
+  if (typeof window === 'undefined' || getLightShapeProbe()) return
+  setLightShapeProbe(() => {
     const probeItemList = ((probeAppCtx?.studioState?.items || []) as LightItemLike[]).filter((probeItem) =>
         lampItemTypeSet.has(probeItem?.type ?? ''),
       ),
@@ -494,5 +495,5 @@ function installLightShapeProbe(appCtx: StudioAppContext) {
         }
       }),
     }
-  }
+  })
 }

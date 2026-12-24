@@ -325,83 +325,12 @@
       </SettingsCard>
     </section>
 
-    <section v-show="section === 'scene-voice'" class="settings-hub-section">
-      <SettingsCard static extra-class="agent-scene-voice-workspace">
-        <CardIntro
-          :icon="ShieldAlert"
-          icon-class="agent-icon--model"
-          orb-class="agent-orb--model"
-          eyebrow="安全"
-          title="场景语音控制"
-          :description="'Home Assistant 的场景 / 脚本内部动作无法静态审计，默认一律拒绝语音触发；仅在此显式放行。'"
-        />
-
-        <div class="agent-model-body">
-          <div class="agent-workbench">
-            <div class="agent-workbench__main">
-              <SectionHead
-                title="语音可执行清单"
-                eyebrow="放行范围"
-                description="未勾选的场景 / 脚本仍会被拦截，语音触发时直接拒绝并提示"
-                bordered
-              />
-
-              <label
-                class="agent-scene-toggle"
-                :class="{ 'agent-scene-toggle--on': sceneVoiceEnabled }"
-              >
-                <input v-model="sceneVoiceEnabled" type="checkbox" class="settings-checkbox" />
-                <div>
-                  <span class="agent-scene-toggle__title">{{ '启用场景语音控制' }}</span>
-                  <span class="agent-scene-toggle__desc">{{
-                    '关闭时所有场景 / 脚本均不可通过语音或管家触发'
-                  }}</span>
-                </div>
-              </label>
-
-              <div class="agent-field-block agent-form-block">
-                <label class="settings-form-label">允许语音触发的场景 / 脚本</label>
-                <EntityMultiSelect
-                  v-model="sceneVoiceAllow"
-                  :allowed-domains="['scene', 'script']"
-                  :placeholder="sceneVoiceEnabled ? '搜索并勾选场景或脚本…' : '请先启用左侧开关'"
-                  :max-selection="50"
-                />
-                <p class="agent-band-hint">清单内走快路径直接执行（约 300ms），二次指令走缓存更快。</p>
-              </div>
-            </div>
-
-            <aside class="agent-workbench__rail">
-              <div class="agent-rail-card">
-                <header class="agent-rail-card__head">
-                  <span class="agent-rail-card__icon agent-rail-card__icon--warn">
-                    <ShieldAlert />
-                  </span>
-                  <span class="agent-rail-card__eyebrow">为什么默认全禁</span>
-                </header>
-                <p class="agent-rail-text">
-                  scene.* / script.* 内部可能包含撤防、开阀、开门等危险联动，无法静态审计，因此只有清单内的才会放行。
-                </p>
-              </div>
-
-              <div class="agent-rail-card">
-                <p class="agent-rail-card__eyebrow">当前清单</p>
-                <p class="agent-rail-metric">
-                  {{ sceneVoiceAllowCount }}<span>个场景 / 脚本</span>
-                </p>
-                <p class="agent-rail-text">
-                  {{
-                    sceneVoiceEnabled
-                      ? '已启用；清单外的触发会被直接拒绝并提示。'
-                      : '总开关关闭中；即使清单里有条目也不会执行。'
-                  }}
-                </p>
-              </div>
-            </aside>
-          </div>
-        </div>
-      </SettingsCard>
-    </section>
+    <AgentSceneSection
+      v-show="section === 'scene-voice'"
+      v-model:scene-voice-enabled="sceneVoiceEnabled"
+      v-model:scene-voice-allow="sceneVoiceAllow"
+      :scene-voice-allow-count="sceneVoiceAllowCount"
+    />
 
     <section v-show="section === 'device-scope'" class="settings-hub-section">
       <SettingsCard static extra-class="agent-scene-voice-workspace">
@@ -476,390 +405,28 @@
       </SettingsCard>
     </section>
 
-    <section v-show="section === 'companion'" class="settings-hub-section">
-      <SettingsCard static extra-class="agent-scene-voice-workspace">
-        <CardIntro
-          :icon="Bot"
-          icon-class="agent-icon--model"
-          orb-class="agent-orb--model"
-          eyebrow="仪表盘入口"
-          title="悬浮伴侣"
-          :description="'机甲小管家入口：单击换灵感指令、长按直接说话、双击开对话视窗，按住可拖到画面任意位置。关闭只是收起入口，不影响巡检与家规。'"
-        />
+    <AgentCompanionSection
+      v-show="section === 'companion'"
+      v-model:agent-draft="agentDraft"
+      v-model:companion-enabled="companionEnabled"
+      v-model:companion-x-percent="companionXPercent"
+      v-model:companion-y-percent="companionYPercent"
+      :companion-position-customized="companionPositionCustomized"
+      @reset-position="resetCompanionPosition"
+    />
 
-        <div class="agent-model-body">
-          <div class="agent-workbench">
-            <div class="agent-workbench__main">
-              <SectionHead
-                title="显示与位置"
-                eyebrow="停靠"
-                description="改动需保存配置；在仪表盘上拖动会自动保存"
-                bordered
-              />
-
-              <label
-                class="agent-scene-toggle"
-                :class="{ 'agent-scene-toggle--on': agentDraft.companion?.enabled !== false }"
-              >
-                <input v-model="companionEnabled" type="checkbox" class="settings-checkbox" />
-                <div>
-                  <span class="agent-scene-toggle__title">{{ '启用悬浮伴侣' }}</span>
-                  <span class="agent-scene-toggle__desc">{{
-                    '只在仪表盘显示；对话面板打开时自动收起'
-                  }}</span>
-                </div>
-              </label>
-
-              <div class="settings-form-grid settings-form-grid--2 agent-form-block">
-                <div>
-                  <label class="settings-form-label">
-                    水平位置（{{ companionXPercent }}%）
-                  </label>
-                  <input aria-label="水平位置（百分比）"
-                    v-model.number="companionXPercent"
-                    class="agent-range"
-                    type="range"
-                    min="0"
-                    max="100"
-                    step="1"
-                    :disabled="agentDraft.companion?.enabled === false"
-                  />
-                  <p class="agent-band-hint">0% 贴左、100% 贴右</p>
-                </div>
-                <div>
-                  <label class="settings-form-label">
-                    垂直位置（{{ companionYPercent }}%）
-                  </label>
-                  <input aria-label="垂直位置（百分比）"
-                    v-model.number="companionYPercent"
-                    class="agent-range"
-                    type="range"
-                    min="0"
-                    max="100"
-                    step="1"
-                    :disabled="agentDraft.companion?.enabled === false"
-                  />
-                  <p class="agent-band-hint">0% 贴顶、100% 贴底</p>
-                </div>
-              </div>
-
-              <div class="agent-companion-position-actions">
-                <p class="agent-band-hint">
-                  {{
-                    companionPositionCustomized
-                      ? '当前为自定义摆放位置；在仪表盘上按住图标拖动可继续调整。'
-                      : '也可以直接在仪表盘上按住图标拖到任意位置，松手自动保存。'
-                  }}
-                </p>
-                <button
-                  type="button"
-                  class="settings-btn-ghost wk-shrink-0"
-                  :disabled="
-                    agentDraft.companion?.enabled === false || !companionPositionCustomized
-                  "
-                  @click="resetCompanionPosition"
-                >
-                  恢复默认停靠
-                </button>
-              </div>
-            </div>
-
-            <aside class="agent-workbench__rail">
-              <div
-                class="agent-rail-card agent-dock-preview"
-                :class="{ 'agent-dock-preview--off': agentDraft.companion?.enabled === false }"
-                aria-hidden="true"
-              >
-                <header class="agent-dock-preview__head">
-                  <span class="agent-rail-card__eyebrow">位置预览</span>
-                  <span class="agent-dock-preview__meta">
-                    {{ companionXPercent }}% · {{ companionYPercent }}%
-                  </span>
-                </header>
-                <div class="agent-dock-preview__screen">
-                  <span class="agent-dock-preview__stage">仪表盘</span>
-                  <span
-                    class="agent-dock-preview__avatar"
-                    :style="{
-                      '--dock-x': companionXPercent,
-                      '--dock-y': companionYPercent,
-                    }"
-                  >
-                    <AgentMechaAvatar mode="sleep" :is-active="false" />
-                  </span>
-                </div>
-                <p class="agent-dock-preview__hint">
-                  {{
-                    agentDraft.companion?.enabled === false
-                      ? '已收起：仪表盘不会出现入口'
-                      : companionPositionCustomized
-                        ? '松手即保存；窗口缩放后按百分比保持相对位置'
-                        : '默认停靠；也可以拖到画面任意位置'
-                  }}
-                </p>
-              </div>
-
-              <div class="agent-rail-card">
-                <p class="agent-rail-card__eyebrow">手势</p>
-                <ul class="agent-rail-list">
-                  <li>短按：打开管家对话面板</li>
-                  <li>按住拖动：摆放位置，松手即保存</li>
-                  <li>按住不动约 0.35 秒：进入语音输入</li>
-                  <li>语音走「设置 → 语音」的识别引擎</li>
-                </ul>
-              </div>
-            </aside>
-          </div>
-        </div>
-      </SettingsCard>
-    </section>
-
-    <section v-show="section === 'proactive'" class="settings-hub-section">
-      <SettingsCard static extra-class="agent-scene-voice-workspace">
-      <CardIntro
-        :icon="BellRing"
-        icon-class="agent-icon--model"
-        orb-class="agent-orb--model"
-        eyebrow="主动管家"
-        :description="'按周期巡检设备离线、能耗异常、离家未关门窗 / 未上锁与即将降雨，通过通知中心（含 WebPush / 企微）发送简报。默认关闭；只读取状态，不执行任何控制动作。'"
-      >
-        <template #actions>
-          <button
-            type="button"
-            class="settings-btn-ghost wk-shrink-0"
-            :disabled="proactiveRunning || pending > 0"
-            :title="
-              pending > 0
-                ? '有未保存修改，请先保存配置再巡检'
-                : '立刻跑一次巡检；免打扰 / 冷却中会跳过，不会强行推送'
-            "
-            @click="runProactive"
-          >
-            {{ proactiveRunning ? '巡检中…' : '立即巡检' }}
-          </button>
-        </template>
-      </CardIntro>
-
-      <p v-if="proactiveTip" class="agent-band-hint">{{ proactiveTip }}</p>
-
-        <div class="agent-model-body">
-          <div class="agent-split">
-            <div class="agent-split__main">
-          <SectionHead
-            title="巡检与频控"
-            eyebrow="通知"
-            description="免打扰时段内不发送；同一设备 / 同一异常不会反复提醒"
-            bordered
-          />
-
-          <label
-            class="agent-scene-toggle"
-            :class="{ 'agent-scene-toggle--on': proactive.enabled }"
-          >
-            <input v-model="proactive.enabled" type="checkbox" class="settings-checkbox" />
-            <div>
-              <span class="agent-scene-toggle__title">{{ '启用主动管家提醒' }}</span>
-              <span class="agent-scene-toggle__desc">{{
-                '关闭时后台仍登记任务，但不会读取数据或推送通知'
-              }}</span>
-            </div>
-          </label>
-
-          <div class="settings-form-grid settings-form-grid--2 agent-form-block">
-            <div>
-              <label class="settings-form-label wk-mb-1.5">巡检周期（分钟）</label>
-              <input aria-label="巡检周期（分钟）"
-                :value="Math.round(proactive.intervalSeconds / 60)"
-                class="settings-field"
-                type="number"
-                min="1"
-                max="1440"
-                :disabled="!proactive.enabled"
-                @input="setProactiveMinutes('intervalSeconds', $event)"
-              />
-            </div>
-            <div>
-              <label class="settings-form-label wk-mb-1.5">最小提醒间隔（分钟）</label>
-              <input aria-label="最小提醒间隔（分钟）"
-                :value="Math.round(proactive.cooldownSeconds / 60)"
-                class="settings-field"
-                type="number"
-                min="1"
-                max="1440"
-                :disabled="!proactive.enabled"
-                @input="setProactiveMinutes('cooldownSeconds', $event)"
-              />
-            </div>
-            <div>
-              <label class="settings-form-label wk-mb-1.5">免打扰开始</label>
-              <input aria-label="免打扰开始"
-                :value="quietTimeLabel('start')"
-                class="settings-field"
-                type="time"
-                :disabled="!proactive.enabled"
-                @input="setQuietTime('start', $event)"
-              />
-              <p class="agent-band-hint wk-mt-2">按家庭时区（系统设置 → 时区）判定</p>
-            </div>
-            <div>
-              <label class="settings-form-label wk-mb-1.5">免打扰结束</label>
-              <input aria-label="免打扰结束"
-                :value="quietTimeLabel('end')"
-                class="settings-field"
-                type="time"
-                :disabled="!proactive.enabled"
-                @input="setQuietTime('end', $event)"
-              />
-              <p class="agent-band-hint wk-mt-2">早于开始时间表示跨夜，如 23:30 → 07:00</p>
-            </div>
-            <div>
-              <label class="settings-form-label wk-mb-1.5">用电异常倍数</label>
-              <input aria-label="用电异常倍数"
-                v-model.number="proactive.energyMultiplier"
-                class="settings-field"
-                type="number"
-                min="1"
-                step="0.1"
-                :disabled="!proactive.enabled"
-              />
-              <p class="agent-band-hint wk-mt-2">今日用电超过前几日均值的该倍数时提醒</p>
-            </div>
-            <div>
-              <label class="settings-form-label wk-mb-1.5">提醒的最低用电量（kWh）</label>
-              <input aria-label="提醒的最低用电量（kWh）"
-                v-model.number="proactive.minEnergyKwh"
-                class="settings-field"
-                type="number"
-                min="0"
-                step="0.1"
-                :disabled="!proactive.enabled"
-              />
-              <p class="agent-band-hint wk-mt-2">低于该值时即使翻倍也不提醒，避免小基数误报</p>
-            </div>
-            <div>
-              <label class="settings-form-label wk-mb-1.5">降雨提醒阈值（%）</label>
-              <input aria-label="降雨提醒阈值（%）"
-                :value="Math.round(proactive.forecastPopThreshold * 100)"
-                class="settings-field"
-                type="number"
-                min="0"
-                max="100"
-                :disabled="!proactive.enabled"
-                @input="setProactivePercent($event)"
-              />
-              <p class="agent-band-hint wk-mt-2">预报时段降水概率超过该值时提醒带伞</p>
-            </div>
-            <div>
-              <label class="settings-form-label wk-mb-1.5">预报检查时段数</label>
-              <input aria-label="预报检查时段数"
-                v-model.number="proactive.forecastSlots"
-                class="settings-field"
-                type="number"
-                min="1"
-                max="12"
-                :disabled="!proactive.enabled"
-              />
-              <p class="agent-band-hint wk-mt-2">每个时段约 3 小时；4 个时段即未来 12 小时</p>
-            </div>
-          </div>
-
-          </div>
-
-            <div class="agent-split__side">
-          <SectionHead
-            title="无人空转看门狗"
-            eyebrow="节能"
-            description="房间持续无人、设备却一直开着时提醒；默认只提醒不动设备"
-            bordered
-            class="agent-section-gap"
-          />
-
-          <label
-            class="agent-scene-toggle"
-            :class="{ 'agent-scene-toggle--on': proactive.watchdogEnabled }"
-          >
-            <input v-model="proactive.watchdogEnabled" type="checkbox" class="settings-checkbox" />
-            <div>
-              <span class="agent-scene-toggle__title">{{ '启用无人空转巡检' }}</span>
-              <span class="agent-scene-toggle__desc">{{
-                '优先用毫米波人体存在判断房间是否有人；没有人体存在传感器时回退到运动传感器'
-              }}</span>
-            </div>
-          </label>
-
-          <div class="settings-form-grid settings-form-grid--2 agent-form-block">
-            <div>
-              <label class="settings-form-label wk-mb-1.5">无人多少分钟后算离开</label>
-              <input aria-label="无人多少分钟后算离开"
-                v-model.number="proactive.motionIdleMinutes"
-                class="settings-field"
-                type="number"
-                min="1"
-                max="1440"
-                :disabled="!proactive.watchdogEnabled"
-              />
-              <p class="agent-band-hint wk-mt-2">太短会误判（人坐着不动也会没触发）</p>
-            </div>
-            <div>
-              <label class="settings-form-label wk-mb-1.5">设备空转阈值（分钟）</label>
-              <input aria-label="设备空转阈值（分钟）"
-                v-model.number="proactive.idleDeviceMinutes"
-                class="settings-field"
-                type="number"
-                min="1"
-                max="1440"
-                :disabled="!proactive.watchdogEnabled"
-              />
-              <p class="agent-band-hint wk-mt-2">灯 / 风扇 / 空调开启超过该时长视为浪费</p>
-            </div>
-            <div>
-              <label class="settings-form-label wk-mb-1.5">开关类常开阈值（分钟）</label>
-              <input aria-label="开关类常开阈值（分钟）"
-                v-model.number="proactive.idleSwitchMinutes"
-                class="settings-field"
-                type="number"
-                min="1"
-                max="1440"
-                :disabled="!proactive.watchdogEnabled"
-              />
-              <p class="agent-band-hint wk-mt-2">开关类不像灯那样显眼，阈值建议更长</p>
-            </div>
-            <div>
-              <label class="settings-form-label wk-mb-1.5">单次最多自动关停</label>
-              <input aria-label="单次最多自动关停"
-                v-model.number="proactive.maxAutoCloseDevices"
-                class="settings-field"
-                type="number"
-                min="1"
-                max="20"
-                :disabled="!proactive.watchdogEnabled || !proactive.autoCloseEnabled"
-              />
-              <p class="agent-band-hint wk-mt-2">只关低危设备域，门锁 / 安防 / 燃气 / 窗帘永不自动操作</p>
-            </div>
-          </div>
-
-          <label
-            class="agent-scene-toggle"
-            :class="{ 'agent-scene-toggle--on': proactive.autoCloseEnabled }"
-          >
-            <input
-              v-model="proactive.autoCloseEnabled"
-              type="checkbox"
-              class="settings-checkbox"
-              :disabled="!proactive.watchdogEnabled"
-            />
-            <div>
-              <span class="agent-scene-toggle__title">{{ '命中家规时自动关停' }}</span>
-              <span class="agent-scene-toggle__desc">{{
-                '还需在「家规」里勾选该规则自动关停；默认关闭，只发送提醒'
-              }}</span>
-            </div>
-          </label>
-            </div>
-          </div>
-        </div>
-      </SettingsCard>
-    </section>
+    <AgentProactiveSection
+      v-show="section === 'proactive'"
+      :proactive="proactive"
+      :proactive-running="proactiveRunning"
+      :pending="pending"
+      :proactive-tip="proactiveTip"
+      :quiet-time-label="quietTimeLabel"
+      @set-minutes="setProactiveMinutes"
+      @set-percent="setProactivePercent"
+      @set-quiet-time="setQuietTime"
+      @run="runProactive"
+    />
 
     <PoliciesSection
       v-if="activatedSections.has('policies')"
@@ -1077,8 +644,6 @@ import { RouterLink } from 'vue-router'
 import {
   AlertTriangle,
   ArrowUpRight,
-  BellRing,
-  Bot,
   Eye,
   EyeOff,
   FileText,
@@ -1090,7 +655,6 @@ import {
   Pencil,
   RefreshCw,
   Send,
-  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Square,
@@ -1116,7 +680,9 @@ import ChatBubble from './ChatBubble.vue'
 import MemorySection from './MemorySection.vue'
 import LearningSection from './LearningSection.vue'
 import QuickPromptsSection from './QuickPromptsSection.vue'
-import { AgentMechaAvatar } from '@/modules/agent/index'
+import AgentCompanionSection from './AgentCompanionSection.vue'
+import AgentProactiveSection from './AgentProactiveSection.vue'
+import AgentSceneSection from './AgentSceneSection.vue'
 
 const props = defineProps({ activeTab: { type: String, default: 'agent' } })
 

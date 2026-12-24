@@ -1,55 +1,14 @@
-"""首装向导域导出（对齐 ``modules/system/setup`` 与 ``@homeos/shared/setup``）。"""
+"""首装向导域导出（对齐 ``modules/system/setup`` 与 ``@homeos/shared/setup``）。
+
+对外只暴露向导服务（bootstrap 注入用）；绑定缺口 / 能源配置等纯函数按职责
+分布在本包 ``account_binding`` / ``energy_config`` / ``hazard_config`` /
+``binding_gaps`` / ``wizard_service`` 模块中，按需直接从子模块导入。
+"""
 
 from __future__ import annotations
 
-from .model import (
-    ACCOUNT_BINDING_SOURCE_LABELS,
-    COMM_ACCOUNT_BINDING_CATEGORIES,
-    ENERGY_ACCOUNT_BINDING_CATEGORIES,
-    SetupWizardService,
-    build_hazard_binding_map,
-    collect_binding_gaps,
-    collect_footer_account_sources,
-    collect_hazard_binding_summary,
-    collect_hazard_watched_entity_ids,
-    collect_required_account_binding_categories,
-    detect_hazard_binding_conflicts,
-    filter_binding_gaps_by_section,
-    format_account_binding_label,
-    format_hazard_binding_summary_text,
-    format_security_alarm_message,
-    has_any_hazard_sensor_binding,
-    has_energy_config,
-    is_comm_account_binding_category,
-    normalize_energy_source,
-    parse_hazard_entity_id_list,
-    resolve_account_binding_settings_route,
-    resolve_binding_gap_section,
-    summarize_hazard_action_failures,
-)
+from .wizard_service import SetupWizardService
 
 __all__ = [
-    "ACCOUNT_BINDING_SOURCE_LABELS",
-    "COMM_ACCOUNT_BINDING_CATEGORIES",
-    "ENERGY_ACCOUNT_BINDING_CATEGORIES",
     "SetupWizardService",
-    "build_hazard_binding_map",
-    "collect_binding_gaps",
-    "collect_footer_account_sources",
-    "collect_hazard_binding_summary",
-    "collect_hazard_watched_entity_ids",
-    "collect_required_account_binding_categories",
-    "detect_hazard_binding_conflicts",
-    "filter_binding_gaps_by_section",
-    "format_account_binding_label",
-    "format_hazard_binding_summary_text",
-    "format_security_alarm_message",
-    "has_any_hazard_sensor_binding",
-    "has_energy_config",
-    "is_comm_account_binding_category",
-    "normalize_energy_source",
-    "parse_hazard_entity_id_list",
-    "resolve_account_binding_settings_route",
-    "resolve_binding_gap_section",
-    "summarize_hazard_action_failures",
 ]

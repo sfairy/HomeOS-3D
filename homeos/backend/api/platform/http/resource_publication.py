@@ -13,7 +13,7 @@ from ..runtime.atomic_write import PRIVATE_FILE_MODE
 LOGGER = logging.getLogger(__name__)
 
 #: 日志文件与暂存目录共用的随机串格式（32 位小写十六进制）。
-_TOKEN = r"[0-9a-f]{32}"
+_TOKEN = r"[0-9a-f]{32}"  # noqa: S105 — 随机串格式正则，非凭据
 
 #: 目录名里不允许出现的字符：路径分隔符与 NUL。
 _FORBIDDEN_NAME_CHARS = ("/", "\\", "\x00")

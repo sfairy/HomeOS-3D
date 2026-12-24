@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _circadian() -> None:
@@ -23,7 +23,7 @@ def _circadian() -> None:
 
     import asyncio
 
-    from _selftest_harness import FakeSectionConfig, FakeStore, check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import FakeSectionConfig, FakeStore, check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -211,7 +211,7 @@ def _iaq_monitor() -> None:
 
     import asyncio
 
-    from _selftest_harness import (
+    from ops.checks.selftests._selftest_harness import (
         FakeBus,
         FakeCooldown,
         FakeSectionConfig,
@@ -370,7 +370,7 @@ def _sun_trigger() -> None:
 
     from datetime import UTC, datetime
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -491,7 +491,7 @@ def _water_monitor() -> None:
 
     import asyncio
 
-    from _selftest_harness import (
+    from ops.checks.selftests._selftest_harness import (
         FakeBus,
         FakeCooldown,
         FakeSectionConfig,
@@ -736,7 +736,7 @@ def _hazard_auto_action() -> None:
     import asyncio
     from typing import Any
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 

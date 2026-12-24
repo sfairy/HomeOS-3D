@@ -1,5 +1,6 @@
 import type { EditorResources } from '@/studio/platform/editor-resources'
 
+import { getExportFurnitureJson, setExportFurnitureJson } from '@/studio/shared/window-contract'
 import { type StudioControlElement } from '../app-types'
 import { trimSharedGeometryCache } from '../../render/shared-geometry-cache'
 
@@ -251,7 +252,7 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
     }),
     new URLSearchParams(window.location.search).has('model-export'))
   ) {
-    window.__homeosExportFurnitureJson = (furnitureExportType, exportOverrides: Record<string, any> = {}) => {
+    setExportFurnitureJson((furnitureExportType, exportOverrides: Record<string, any> = {}) => {
       const furnitureDefinition = (itemTypeCatalog as any)[furnitureExportType]
       if (!furnitureDefinition) throw new Error('Unknown furniture type: ' + furnitureExportType)
       const furnitureExportItem = {
@@ -283,7 +284,7 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
           members: (rugRecord: any) => [rugRecord?.base, rugRecord?.inset],
         })
       return jSON
-    }
+    })
     const modelExportType = new URLSearchParams(window.location.search).get('model-export')
     if (modelExportType && modelExportType !== '1') {
       const modelExportPresets =
@@ -323,9 +324,7 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
           const exportPayloadField = document.createElement('textarea')
           exportPayloadField.id = 'homeos-model-export'
           exportPayloadField.hidden = true
-          const exportPayloadJson = JSON.stringify(
-            window.__homeosExportFurnitureJson!(resolvedExportType, modelExportPresets),
-          )
+          const exportPayloadJson = JSON.stringify(getExportFurnitureJson()!(resolvedExportType, modelExportPresets))
           exportPayloadField.value = exportPayloadJson
           exportPayloadField.textContent = exportPayloadJson
           document.body.append(exportPayloadField)

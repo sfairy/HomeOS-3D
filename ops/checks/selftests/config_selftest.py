@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _app_config_write() -> None:
@@ -25,7 +25,7 @@ def _app_config_write() -> None:
     """
 
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -82,7 +82,7 @@ def _config_env() -> None:
     from collections.abc import Generator
     from contextlib import contextmanager
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -207,7 +207,7 @@ def _public_config() -> None:
     import json
     import re
 
-    from _selftest_harness import CHECKS, check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import CHECKS, check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -216,9 +216,9 @@ def _public_config() -> None:
 
     SENSITIVE_FIELD_RE = re.compile(r"password|token|secret|apikey|webhook|key$", re.IGNORECASE)
 
-    SECRET_KEY = "sk-live-should-never-leak-9f2a"
-    SECRET_BASE = "http://10.9.8.7:8080/v1"
-    SECRET_WEBHOOK = "https://hooks.example.invalid/T000/B000/abcdef"
+    SECRET_KEY = "sk-live-should-never-leak-9f2a"  # noqa: S105 — 自检假数据，验证脱敏不外泄
+    SECRET_BASE = "http://10.9.8.7:8080/v1"  # noqa: S105 — 自检假数据，验证脱敏不外泄
+    SECRET_WEBHOOK = "https://hooks.example.invalid/T000/B000/abcdef"  # noqa: S105 — 自检假数据，验证脱敏不外泄
 
 
     def _service_with(voice_patch: dict, voice_commands: list | None = None) -> AppConfigService:
@@ -338,8 +338,9 @@ def _http_validation() -> None:
 
     import re
 
-    from _selftest_harness import check, ensure_repo_on_path, report
     from pydantic import BaseModel, Field, field_validator, model_validator
+
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -423,7 +424,7 @@ def _http_validation() -> None:
 
     def test_length_and_type_reasons() -> None:
         long_username = "a" * 300
-        short_password = "x"
+        short_password = "x"  # noqa: S105 — 自检假数据，仅测长度校验
         long_message = message_of(lambda: LoginRequest(username=long_username, password=short_password))
         check("超长给出上限", "255 个字符" in long_message, long_message)
         check("超长是中文", bool(CJK.search(long_message)), long_message)

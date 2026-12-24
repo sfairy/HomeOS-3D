@@ -123,9 +123,5 @@ graphflow-out/
 # 仅供本地对照，不入库：仓库是公开的，第三方反编译代码一旦推上去就会永久留在历史里。
 .deob/
 
-# 移植核对工具的一次性调试产物（反混淆片段、临时 CSS、dbg 脚本）。
-# `ops/port/*.mjs` 与 `ops/port/lib/` 入库，`tmp/` 只留本地。
-ops/port/tmp/
-
 # 7 组并排像素验收的截图同理（报告 report-css.json 可入库）。
 docs/analysis/studio-parity-089/*.png

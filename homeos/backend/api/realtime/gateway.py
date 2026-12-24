@@ -50,7 +50,7 @@ if TYPE_CHECKING:
     import socketio
 
 
-_SERVER_TOKEN = "server"
+_SERVER_TOKEN = "server"  # noqa: S105 — 服务端身份标识常量，非凭据
 
 logger = logging.getLogger("homeos.realtime.gateway")
 

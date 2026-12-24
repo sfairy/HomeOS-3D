@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from _selftest_harness import report
+from ops.checks.selftests._selftest_harness import report
 
 
 def _security() -> None:
@@ -19,7 +19,7 @@ def _security() -> None:
     from types import SimpleNamespace
     from typing import Any
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -263,7 +263,7 @@ def _security_entry_delay() -> None:
     import asyncio
     from typing import Any, cast
 
-    from _selftest_harness import FakeBus, check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import FakeBus, check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -595,7 +595,7 @@ def _security_linkage_allowlist() -> None:
     """
 
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -681,7 +681,7 @@ def _settings_lock() -> None:
     import time
     from pathlib import Path
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -1131,7 +1131,7 @@ def _viewer_acl() -> None:
     from types import SimpleNamespace
     from typing import Any, cast
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -1235,7 +1235,7 @@ def _middleware_shield() -> None:
     import json
     from types import SimpleNamespace
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -1419,7 +1419,7 @@ def _embed_proxy_cookie() -> None:
 
     from typing import Any
 
-    from _selftest_harness import check, ensure_repo_on_path, report
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
 
     ensure_repo_on_path()
 
@@ -1603,7 +1603,7 @@ def _license_key_ids() -> None:
     import tempfile
     from pathlib import Path
 
-    from _selftest_harness import check, ensure_repo_on_path
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path
 
     ensure_repo_on_path()
 

@@ -2,11 +2,11 @@
 import {
   PAGE_BACKGROUND_PRESETS,
   normalizePageBackground,
+  readPosition,
   type PageBackground,
   type PageBackgroundPosition,
 } from '@/studio/shared/page-background'
 
-import { readPosition } from '@/modules/dashboard/model/page-background'
 import { clamp } from '@homeos/shared/math/clamp'
 import {
   applyPageBackgroundEdit,
