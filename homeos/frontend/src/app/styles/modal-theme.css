@@ -918,3 +918,29 @@
     }
   }
 }
+
+/* 原生确认框必须盖过 studio 里未分层的 `dialog:modal`（max-width / margin:auto），
+   否则全屏遮罩会被收成小窗，或继续落在其它 modal dialog 下面。 */
+dialog.hos-modal-root {
+  border: 0;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+}
+
+dialog.hos-modal-root[open],
+dialog.hos-modal-root:modal {
+  display: flex;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+}
+
+dialog.hos-modal-root::backdrop {
+  background: transparent;
+}

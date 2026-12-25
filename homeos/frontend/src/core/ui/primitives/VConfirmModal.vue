@@ -1,19 +1,21 @@
 <template>
   <Teleport :to="teleportTarget" :disabled="teleportDisabled">
     <Transition name="hos-modal">
-      <div
+      <!-- 用原生 <dialog>.showModal()：工作室里大量业务弹窗也是 modal dialog，
+           普通 fixed 浮层进不了 top layer，会被挡在后面，看起来像按钮没反应。 -->
+      <dialog
         v-if="chrome.activeConfirm"
+        ref="rootRef"
         class="hos-modal-root"
+        aria-labelledby="hos-confirm-title"
+        aria-describedby="hos-confirm-message"
         @click.self="chrome.resolveConfirm(false)"
+        @cancel.prevent="chrome.resolveConfirm(false)"
       >
         <div class="hos-modal-backdrop" />
         <div
           ref="panelRef"
           class="hos-modal-panel hos-modal-panel--sm"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="hos-confirm-title"
-          aria-describedby="hos-confirm-message"
           :class="chrome.activeConfirm.type === 'danger' ? 'hos-modal-panel--danger' : ''"
         >
           <div class="hos-modal-head">
@@ -52,14 +54,14 @@
             </button>
           </div>
         </div>
-      </div>
+      </dialog>
     </Transition>
   </Teleport>
 </template>
 
 <script setup lang="ts">
 /** 与 VNotification 配合使用：Enter 确认、Escape 取消，打开时锁定 body 滚动。 */
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useChromeStore } from '../../state/chrome-store'
 import { useFocusTrap } from '@/core/ui/use-focus-trap'
 import { useBackgroundInert } from '@/core/ui/use-background-inert'
@@ -69,11 +71,24 @@ import { useShellTeleportTarget } from '@/core/ui/shell/use-shell-teleport-targe
 const chrome = useChromeStore()
 const { teleportTarget, shellTeleportPending } = useShellTeleportTarget()
 const teleportDisabled = shellTeleportPending
+const rootRef = ref<HTMLDialogElement | null>(null)
 const panelRef = ref(null)
 // 焦点陷阱激活条件：存在激活的确认弹窗
 const trapActive = computed(() => !!chrome.activeConfirm)
 useFocusTrap(panelRef, trapActive)
 useBackgroundInert(panelRef, trapActive)
+
+/** 把确认框推进 top layer，才能盖住其它 `showModal()` 打开的原生对话框。 */
+async function openConfirmDialog() {
+  await nextTick()
+  const dialog = rootRef.value
+  if (!(dialog instanceof HTMLDialogElement) || dialog.open) return
+  try {
+    dialog.showModal()
+  } catch {
+    dialog.show()
+  }
+}
 
 /**
  * 防误确认窗口（毫秒）。
@@ -85,9 +100,14 @@ const CONFIRM_GUARD_MS = 350
 /** 弹窗打开的时间戳；0 表示当前没有弹窗。 */
 let openedAt = 0
 
-watch(trapActive, (isActive) => {
-  openedAt = isActive ? Date.now() : 0
-})
+watch(
+  trapActive,
+  (isActive) => {
+    openedAt = isActive ? Date.now() : 0
+    if (isActive) void openConfirmDialog()
+  },
+  { immediate: true },
+)
 
 /**
  * 全局键盘事件处理：Enter 确认（Escape 走全局 Esc 层级栈，见下方 useEscLayer）。
