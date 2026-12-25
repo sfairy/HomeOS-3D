@@ -53,17 +53,24 @@ if [ "$saw_update" -eq 0 ]; then
 fi
 [ -n "$target_sha" ] || target_sha="$(git rev-parse HEAD)"
 
+print_gate_failure() {
+  echo "" >&2
+  echo "[pre-push] $1" >&2
+  grep -E "FAIL |失败：|Traceback|AssertionError|Error:|产物过期|未通过|error:" /tmp/homeos-prepush-static.log | tail -n 40 >&2 || true
+  echo "" >&2
+  echo "--- 日志末尾 ---" >&2
+  tail -n 40 /tmp/homeos-prepush-static.log >&2
+  echo "" >&2
+  echo "完整日志：/tmp/homeos-prepush-static.log" >&2
+  echo "确认要推：git push --no-verify" >&2
+}
+
 # 「干净」要连未跟踪文件一起算：any / styles 这类检查是遍历目录，未跟踪的新文件同样会把棘轮撞红，
 # 只看 `git diff-index`（只覆盖已跟踪文件）会让工作区脏时仍走就地路径、继续误拦。
 if [ "$(git rev-parse HEAD)" = "$target_sha" ] && [ -z "$(git status --porcelain)" ]; then
   echo "[pre-push] 工作区干净，就地跑 gate:static（约 25s，失败会中止推送）…" >&2
   if ! "$runner" run gate:static >/tmp/homeos-prepush-static.log 2>&1; then
-    echo "" >&2
-    echo "[pre-push] gate:static 未通过，已中止推送。失败明细：" >&2
-    grep -E "^(---|.*FAIL|.*失败：|失败：)" /tmp/homeos-prepush-static.log | tail -n 20 >&2
-    echo "" >&2
-    echo "完整日志：/tmp/homeos-prepush-static.log" >&2
-    echo "确认要推：git push --no-verify" >&2
+    print_gate_failure "gate:static 未通过，已中止推送。失败明细："
     exit 1
   fi
   echo "[pre-push] gate:static 通过。" >&2
@@ -81,28 +88,24 @@ echo "[pre-push] 工作区有未提交改动，改为验证提交 ${target_sha%?
 if ! git worktree add --quiet --detach "$snapshot" "$target_sha" 2>/dev/null; then
   echo "[pre-push] 临时 worktree 创建失败；退回工作区验证（可能误报未提交的改动）。" >&2
   if ! "$runner" run gate:static >/tmp/homeos-prepush-static.log 2>&1; then
-    grep -E "^(---|.*FAIL|.*失败：|失败：)" /tmp/homeos-prepush-static.log | tail -n 20 >&2
-    echo "完整日志：/tmp/homeos-prepush-static.log" >&2
-    echo "确认要推：git push --no-verify" >&2
+    print_gate_failure "gate:static 未通过，已中止推送。失败明细："
     exit 1
   fi
   exit 0
 fi
 
 # 依赖不在 worktree 里：软链接回主工作区，避免为此重装一遍。
-for link in node_modules .venv-store homeos/frontend/node_modules homeos-store/frontend/node_modules; do
+for link in node_modules .venv-store packages/shared/node_modules homeos/frontend/node_modules homeos-store/frontend/node_modules; do
   if [ -e "$link" ] && [ ! -e "$snapshot/$link" ]; then
     ln -s "$(pwd)/$link" "$snapshot/$link" 2>/dev/null || true
   fi
 done
 
+# 生成物不入库：worktree 刚检出时没有固定路径 CSS，先重建再跑门禁。
+(cd "$snapshot" && "$runner" run build:static-css) >/dev/null 2>&1 || true
+
 if ! (cd "$snapshot" && "$runner" run gate:static) >/tmp/homeos-prepush-static.log 2>&1; then
-  echo "" >&2
-  echo "[pre-push] 提交 ${target_sha%????????????????????????????????} 的 gate:static 未通过，已中止推送。失败明细：" >&2
-  grep -E "^(---|.*FAIL|.*失败：|失败：)" /tmp/homeos-prepush-static.log | tail -n 20 >&2
-  echo "" >&2
-  echo "完整日志：/tmp/homeos-prepush-static.log" >&2
-  echo "确认要推：git push --no-verify" >&2
+  print_gate_failure "提交 ${target_sha%????????????????????????????????} 的 gate:static 未通过，已中止推送。失败明细："
   exit 1
 fi
 

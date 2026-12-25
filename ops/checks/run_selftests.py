@@ -103,10 +103,9 @@ def run_one(module_name: str) -> tuple[bool, str, float]:
         captured = buffer.getvalue().strip()
         if captured:
             print(captured)
-        # traceback 走 sys.__stderr__：gate 并行跑步骤时 stdout/stderr 会进同一管道，
-        # 此前 traceback 被吞（logging.disable(WARNING) 也盖不住 print_exc 之外的路径），
-        # 只剩一行 FAIL 无从定位。
-        traceback.print_exc(file=sys.__stderr__)
+        # traceback 打到 stdout，紧挨捕获输出和后面的 FAIL 行。
+        # 若走 stderr，门禁并行采集时 stdout/stderr 块顺序不稳定，失败原因会被挤到省略段里。
+        traceback.print_exc()
         return False, module_name, elapsed
     elapsed = time.monotonic() - started
     # 名称与项数都取模块自己 ``report()`` 写的那一行：部分自检自带 CHECKS 列表，在这里再数一遍只会数出 0。

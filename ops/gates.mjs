@@ -41,8 +41,9 @@ const GATE_GROUPS = {
     { name: 'typecheck:node', ...bun('run', 'typecheck:node') },
     // lint
     { name: 'lint:biome', ...bun('run', 'format:check') },
-    // 固定路径样式产物是生成物、不入库：先按源码重建，后续 CSS/审计类检查才有文件可读
-    { name: 'build:static-css', ...bun('run', 'build:static-css') },
+    // 固定路径样式产物是生成物、不入库：必须先单独重建，后续 CSS/审计类检查才有文件可读。
+    // 标 serial：并行时 check:css-syntax 会抢在生成完成前读盘，干净 worktree 上必现缺文件。
+    { name: 'build:static-css', ...bun('run', 'build:static-css'), serial: true },
     // CSS 语法用 esbuild（Biome 不认 Tailwind `@config` / Vue `:deep()`，会与真实产物脱节）
     { name: 'check:css-syntax', ...bun('run', 'check:css-syntax') },
     { name: 'lint:py', ...bun('run', 'lint:py') },
@@ -530,10 +531,14 @@ function exitStatus(result, step, command) {
 }
 
 /** 按整段打印并行步骤的输出：只在失败 / 跳过时可见，避免绿色日志淹没失败原因。 */
-function printBuffered(outcome) {
+function printBuffered(outcome, { truncate = false } = {}) {
   const lines = (outcome.output ?? '').replace(/\s+$/, '').split('\n')
+  // 阻断失败必须打出全文：自检 traceback 常落在日志中段，掐头去尾后只剩一行 FAIL。
+  // 非阻断的 pyright 仍截断，避免存量告警把每次门禁刷成几百行。
   const shown =
-    lines.length > 60 ? [...lines.slice(0, 30), `  ⋯ 省略 ${lines.length - 60} 行 ⋯`, ...lines.slice(-30)] : lines
+    truncate && lines.length > 60
+      ? [...lines.slice(0, 30), `  ⋯ 省略 ${lines.length - 60} 行 ⋯`, ...lines.slice(-30)]
+      : lines
   for (const line of shown) if (line !== '') console.log(`  │ ${line}`)
 }
 
@@ -547,7 +552,7 @@ async function runSegment(segment, jobs, progress, results) {
       cursor += 1
       const outcome = await runStep(item.step, true)
       progress.done += 1
-      reportOutcome(outcome, item.step.name, progress)
+      reportOutcome(outcome, item.step.name, progress, item.step)
       results.push({ name: item.step.name, ...outcome })
     }
   })
@@ -555,11 +560,13 @@ async function runSegment(segment, jobs, progress, results) {
 }
 
 /** 一行结果 + 失败/跳过的输出。串行与并行共用同一套措辞。 */
-function reportOutcome(outcome, name, progress) {
+function reportOutcome(outcome, name, progress, step) {
   const label = `${String(progress.done).padStart(2, ' ')}/${progress.total}`
   console.log(`[${label}] ${outcome.status.toUpperCase()} ${outcome.seconds.toFixed(1)}s  ${name}`)
   printNote(outcome)
-  if (outcome.status !== 'pass' && outcome.output) printBuffered(outcome)
+  if (outcome.status !== 'pass' && outcome.output) {
+    printBuffered(outcome, { truncate: step?.advisory === true })
+  }
 }
 
 /** 跳过原因说明（串行模式也必须打印，否则 SKIP 成了无解释的成功）。 */
