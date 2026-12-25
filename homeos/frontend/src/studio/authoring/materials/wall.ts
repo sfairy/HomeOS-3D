@@ -58,8 +58,7 @@ export function enableArcSurfaceMaterial(material: any) {
   material.onBeforeCompile = function (this: any, shaderObject: any, renderer: any) {
     previousCompile?.call(this, shaderObject, renderer)
     if (!shaderObject.vertexShader.includes('hbArcUV')) {
-      shaderObject.vertexShader =
-        'attribute vec2 hbArcUV;\nvarying vec2 vHbArcUV;\n' + shaderObject.vertexShader
+      shaderObject.vertexShader = 'attribute vec2 hbArcUV;\nvarying vec2 vHbArcUV;\n' + shaderObject.vertexShader
       shaderObject.vertexShader = shaderObject.vertexShader.replace(
         '#include <begin_vertex>',
         '#include <begin_vertex>\nvHbArcUV = hbArcUV;',

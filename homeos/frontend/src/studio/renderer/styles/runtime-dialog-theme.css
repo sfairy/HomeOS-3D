@@ -60,12 +60,12 @@
   --hb-feedback-error: #9b352d;
 }
 :is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]):is(
-    .custom-select-menu,
-    .hb-choice-options,
-    .hb-electric-bed-select-menu,
-    .hb-climate-select-menu,
-    .hb-related-select-menu
-  ) {
+  .custom-select-menu,
+  .hb-choice-options,
+  .hb-electric-bed-select-menu,
+  .hb-climate-select-menu,
+  .hb-related-select-menu
+) {
   color: var(--hb-popup-ink);
   background: var(--hb-popup-surface);
   border-color: var(--hb-popup-edge);
@@ -108,8 +108,15 @@
   background: var(--hb-popup-selected);
   border-color: var(--hb-popup-edge);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
-  > :is(.hb-entity-details-dialog:not(.weather-details, .calendar-details), .hb-camera-preview-dialog, .hb-custom-popup-dialog) {
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
+  > :is(
+    .hb-entity-details-dialog:not(.weather-details, .calendar-details),
+    .hb-camera-preview-dialog,
+    .hb-custom-popup-dialog
+  ) {
   color: var(--hb-popup-ink);
   color-scheme: light;
   --hb-bed-accent: var(--hb-popup-accent);
@@ -118,36 +125,68 @@
   --hb-air-purifier-ui-accent: var(--hb-popup-accent);
   --hb-air-purifier-ui-accent-soft: var(--hb-popup-hover);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
-  > :is(.hb-entity-details-dialog:not(.weather-details, .calendar-details), .hb-camera-preview-dialog, .hb-custom-popup-dialog):not(
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
+  > :is(
+    .hb-entity-details-dialog:not(.weather-details, .calendar-details),
+    .hb-camera-preview-dialog,
     .hb-custom-popup-dialog
-  ),
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+  ):not(.hb-custom-popup-dialog),
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   > .hb-custom-popup-dialog
   > .hb-custom-popup-card {
   background: var(--hb-popup-panel);
   border-color: var(--hb-popup-line);
   box-shadow: var(--hb-popup-panel-shadow);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
-  > :is(.hb-entity-details-dialog:not(.weather-details, .calendar-details), .hb-camera-preview-dialog, .hb-custom-popup-dialog)
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
+  > :is(
+    .hb-entity-details-dialog:not(.weather-details, .calendar-details),
+    .hb-camera-preview-dialog,
+    .hb-custom-popup-dialog
+  )
   :is(.hb-entity-details-heading, .hb-camera-preview-heading, .hb-custom-popup-heading) {
   background: transparent;
   border-color: var(--hb-popup-line);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
-  > :is(.hb-entity-details-dialog:not(.weather-details, .calendar-details), .hb-camera-preview-dialog, .hb-custom-popup-dialog)
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
+  > :is(
+    .hb-entity-details-dialog:not(.weather-details, .calendar-details),
+    .hb-camera-preview-dialog,
+    .hb-custom-popup-dialog
+  )
   :is(strong, dt, dd, output, .hb-climate-temperature-content, .hb-media-player-copy, .hb-switch-visual-copy-label) {
   color: var(--hb-popup-ink);
   text-shadow: none;
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   > .presence-details {
   --hb-presence-occupied: var(--hb-popup-accent) !important;
   --hb-presence-clear: var(--hb-popup-copy) !important;
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
-  > :is(.hb-entity-details-dialog:not(.weather-details, .calendar-details), .hb-camera-preview-dialog, .hb-custom-popup-dialog)
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
+  > :is(
+    .hb-entity-details-dialog:not(.weather-details, .calendar-details),
+    .hb-camera-preview-dialog,
+    .hb-custom-popup-dialog
+  )
   :is(
     small,
     .hb-entity-details-state > span,
@@ -174,16 +213,30 @@
   color: var(--hb-popup-muted);
   text-shadow: none;
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
-  > :is(.hb-entity-details-dialog:not(.weather-details, .calendar-details), .hb-camera-preview-dialog, .hb-custom-popup-dialog)
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
+  > :is(
+    .hb-entity-details-dialog:not(.weather-details, .calendar-details),
+    .hb-camera-preview-dialog,
+    .hb-custom-popup-dialog
+  )
   :is(.hb-custom-popup-module, .hb-media-browser-panel) {
   color: var(--hb-popup-copy);
   background: var(--hb-popup-raised);
   border-color: var(--hb-popup-line);
   box-shadow: var(--hb-popup-lift);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
-  > :is(.hb-entity-details-dialog:not(.weather-details, .calendar-details), .hb-camera-preview-dialog, .hb-custom-popup-dialog)
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
+  > :is(
+    .hb-entity-details-dialog:not(.weather-details, .calendar-details),
+    .hb-camera-preview-dialog,
+    .hb-custom-popup-dialog
+  )
   :is(
     .hb-capability-option-group,
     .hb-capability-range-group,
@@ -207,8 +260,15 @@
   border-color: var(--hb-popup-line);
   box-shadow: inset 0 1px var(--hb-popup-highlight);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
-  > :is(.hb-entity-details-dialog:not(.weather-details, .calendar-details), .hb-camera-preview-dialog, .hb-custom-popup-dialog)
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
+  > :is(
+    .hb-entity-details-dialog:not(.weather-details, .calendar-details),
+    .hb-camera-preview-dialog,
+    .hb-custom-popup-dialog
+  )
   :is(
     .hb-entity-details-heading > button:not(:where(.hb-air-purifier-visual)),
     .hb-custom-popup-heading button,
@@ -241,8 +301,15 @@
   box-shadow: 0 1px 4px var(--hb-popup-line);
   border-color: var(--hb-popup-line);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
-  > :is(.hb-entity-details-dialog:not(.weather-details, .calendar-details), .hb-camera-preview-dialog, .hb-custom-popup-dialog)
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
+  > :is(
+    .hb-entity-details-dialog:not(.weather-details, .calendar-details),
+    .hb-camera-preview-dialog,
+    .hb-custom-popup-dialog
+  )
   :is(
     .hb-entity-details-heading > button:not(:where(.hb-air-purifier-visual)),
     .hb-custom-popup-heading button,
@@ -273,8 +340,15 @@
   :is(strong, i) {
   color: inherit;
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
-  > :is(.hb-entity-details-dialog:not(.weather-details, .calendar-details), .hb-camera-preview-dialog, .hb-custom-popup-dialog)
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
+  > :is(
+    .hb-entity-details-dialog:not(.weather-details, .calendar-details),
+    .hb-camera-preview-dialog,
+    .hb-custom-popup-dialog
+  )
   :is(
     .hb-entity-details-heading > button:not(:where(.hb-air-purifier-visual)),
     .hb-custom-popup-heading button,
@@ -305,8 +379,15 @@
   background: var(--hb-popup-hover);
   border-color: var(--hb-popup-edge);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
-  > :is(.hb-entity-details-dialog:not(.weather-details, .calendar-details), .hb-camera-preview-dialog, .hb-custom-popup-dialog)
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
+  > :is(
+    .hb-entity-details-dialog:not(.weather-details, .calendar-details),
+    .hb-camera-preview-dialog,
+    .hb-custom-popup-dialog
+  )
   :is(
     .hb-entity-details-heading > button:not(:where(.hb-air-purifier-visual)),
     .hb-custom-popup-heading button,
@@ -339,51 +420,78 @@
   border-color: var(--hb-popup-edge);
   box-shadow: inset 0 1px var(--hb-popup-highlight);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-bath-heater-light-control {
   background: var(--hb-popup-field);
   border-color: var(--hb-popup-line);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-bath-heater-light-control
   output {
   color: var(--hb-popup-copy);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-bath-heater-light-control
   :is(i, button) {
   color: var(--hb-popup-ink);
   background: var(--hb-popup-surface);
   border-color: var(--hb-popup-edge);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-bath-heater-light-control
   i {
   color: var(--hb-popup-accent);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-bath-heater-light-control.is-on {
   background: var(--hb-popup-surface);
   border-color: var(--hb-popup-edge);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-bath-heater-light-control.is-on
   output {
   color: var(--hb-popup-accent);
   background: transparent;
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-bath-heater-light-control.is-on
   :is(i, button) {
   color: var(--hb-popup-selected-ink);
   background: var(--hb-popup-selected);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-bath-heater-light-control
   button:hover:not(:disabled) {
   border-color: var(--hb-popup-accent);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   :is(.hb-climate-details-power, .hb-light-details-power)
   span {
   color: var(--hb-popup-accent);
@@ -391,7 +499,10 @@
   background: var(--hb-popup-highlight);
   box-shadow: none;
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   :is(
     .hb-entity-details-heading span.is-on,
     .hb-custom-popup-module-status.is-live,
@@ -404,101 +515,164 @@
   color: var(--hb-popup-accent);
   text-shadow: none;
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   :is(.hb-entity-details-state, .hb-custom-popup-module-status, .hb-vacuum-battery, .hb-entity-details-attributes) {
   background: transparent;
   border-color: var(--hb-popup-line);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   :is(button, hb-choice, input):focus-visible {
   outline-color: var(--hb-popup-accent);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   input[type="range"] {
   accent-color: var(--hb-popup-accent);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-aligned-range {
   --hb-rail-border-color: var(--hb-popup-edge);
   --hb-rail-shadow: inset 0 1px 3px var(--hb-popup-shadow);
   --hb-rail-thumb-background: var(--hb-popup-thumb);
   --hb-rail-thumb-filter: drop-shadow(0 3px 4px var(--hb-popup-shadow));
   --hb-rail-thumb-border-color: var(--hb-popup-surface);
-  --hb-popup-progress: var(--hb-light-slider-progress, var(--hb-cover-position-progress, var(--hb-climate-fan-progress, 0%)));
+  --hb-popup-progress: var(
+    --hb-light-slider-progress,
+    var(--hb-cover-position-progress, var(--hb-climate-fan-progress, 0%))
+  );
   --hb-rail-background: linear-gradient(
     90deg,
     var(--hb-popup-accent) var(--hb-popup-progress),
     var(--hb-popup-track) var(--hb-popup-progress)
   );
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-aligned-range.hb-light-details-temperature {
   --hb-rail-background: linear-gradient(90deg, #ae6e34, #deb775, #fff2d1, #72b9ed);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   :is(.hb-water-heater-extension-select, .hb-water-heater-extension-number, .hb-water-heater-extension-readonly)
   > span:first-child,
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-water-heater-extension-number
   button,
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-vacuum-details-stats
   i {
   color: var(--hb-popup-copy);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-climate-visual.is-water-heater
   .hb-climate-visual-display,
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-air-purifier-visual-display
   :is(strong, small) {
   color: #f3efe6;
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-climate-visual:not(.is-water-heater, .is-bath-heater)
   .hb-climate-visual-display {
   color: #414c51;
   text-shadow: none;
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-media-player-progress
   progress::-webkit-progress-bar {
   background: var(--hb-popup-track);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-media-player-progress
   progress::-webkit-progress-value {
   background: var(--hb-popup-accent);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-line-chart-details {
   background: transparent;
   border-color: var(--hb-popup-line);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-line-chart-details-grid {
   stroke: var(--hb-popup-line);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-line-chart-details-axis {
   stroke: var(--hb-popup-edge);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   :is(.hb-line-chart-details-axis-label, .hb-line-chart-details-axis-title) {
   fill: var(--hb-popup-copy);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-line-chart-tooltip {
   background: var(--hb-popup-surface);
   color: var(--hb-popup-ink);
   border-color: var(--hb-popup-edge);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   [data-climate-visual-mode] {
   --hb-popup-mode: color-mix(in srgb, var(--hb-climate-accent) 56%, #393326);
   --hb-climate-accent-soft: color-mix(in srgb, var(--hb-climate-accent) 26%, var(--hb-popup-surface)) !important;
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   [data-climate-visual-mode]
   .hb-climate-details-options
   button.active {
@@ -506,7 +680,10 @@
   border-color: var(--hb-popup-mode);
   background: var(--hb-climate-accent-soft);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-climate-temperature-dial {
   background: conic-gradient(
     from 225deg,
@@ -515,42 +692,67 @@
     transparent 75%
   );
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-climate-arc-cap.start {
   background: var(--hb-popup-mode);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   :is(.hb-climate-arc-cap, .hb-air-purifier-arc-cap).end {
   background: var(--hb-popup-track);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   :is(.hb-climate-temperature-dial, .hb-air-purifier-gauge)::before {
   background: var(--hb-popup-raised);
   box-shadow: inset 0 2px 10px var(--hb-popup-shadow);
   border-color: var(--hb-popup-line);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer:is(
-    [data-air-quality]
-  ),
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+  [data-runtime-dialog-theme="warm-wood"],
+  [data-runtime-dialog-theme="natural-wood"]
+).hb-renderer-runtime-dialog-layer:is([data-air-quality]),
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   [data-air-quality] {
   --hb-popup-quality: #32734f;
   --hb-air-purifier-accent: var(--hb-popup-quality) !important;
   --hb-air-purifier-accent-soft: color-mix(in srgb, var(--hb-popup-quality) 15%, transparent) !important;
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   [data-air-quality="unknown"] {
   --hb-popup-quality: var(--hb-popup-muted);
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   [data-air-quality="warning"] {
   --hb-popup-quality: #985a13;
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   [data-air-quality="poor"] {
   --hb-popup-quality: #a6362b;
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-air-purifier-gauge {
   background: conic-gradient(
     from 225deg,
@@ -559,7 +761,10 @@
     transparent 75%
   );
 }
-:is([data-runtime-dialog-theme="warm-wood"], [data-runtime-dialog-theme="natural-wood"]).hb-renderer-runtime-dialog-layer
+:is(
+    [data-runtime-dialog-theme="warm-wood"],
+    [data-runtime-dialog-theme="natural-wood"]
+  ).hb-renderer-runtime-dialog-layer
   .hb-air-purifier-gauge-content
   strong {
   color: var(--hb-air-purifier-accent);

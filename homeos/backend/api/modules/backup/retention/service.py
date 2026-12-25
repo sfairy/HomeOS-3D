@@ -575,7 +575,7 @@ class DatabaseRetentionService:
         try:
             water_cfg = (self._app_config.get("water") or {}) if self._app_config is not None else {}
             learning = int(water_cfg.get("usageLearningDays") or 7)
-            water_days = max(int(water_days), max(3, learning))
+            water_days = max(int(water_days), 3, learning)
         except (TypeError, ValueError):
             water_days = max(int(water_days), 7)
         water_cutoff_day = self.cutoff_for_days(water_days).strftime("%Y-%m-%d")

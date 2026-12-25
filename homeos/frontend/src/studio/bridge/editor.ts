@@ -1035,7 +1035,8 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     waitInteraction3dEditorView(targetComponent.id)
       .then((readyView) => {
         syncFloorControls(readyView)
-        viewStatusElement.textContent === '暂时无法读取楼层，请检查户型是否已载入。' && (viewStatusElement.hidden = true)
+        viewStatusElement.textContent === '暂时无法读取楼层，请检查户型是否已载入。' &&
+          (viewStatusElement.hidden = true)
       })
       .catch(() => {
         viewStatusElement.hidden = false
@@ -2729,8 +2730,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       presetControls.button.classList.toggle('primary', editingActive)
       presetControls.button.setAttribute('aria-pressed', String(editingActive))
       presetControls.note.hidden = !editingActive
-      presetControls.note.textContent =
-        '直接点击画面中的设备，即可查看真实弹窗效果。'
+      presetControls.note.textContent = '直接点击画面中的设备，即可查看真实弹窗效果。'
       return
     }
     if (editEvent?.action !== 'popup-preset-position') return
@@ -2785,8 +2785,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     dragPopupButton.setAttribute('aria-pressed', String(isPopupPresetEditing()))
     const dragPopupNoteElement = createElement('p', 'inspector-section-note')
     dragPopupNoteElement.hidden = !isPopupPresetEditing()
-    dragPopupNoteElement.textContent =
-      '直接点击画面中的设备，即可查看真实弹窗效果。'
+    dragPopupNoteElement.textContent = '直接点击画面中的设备，即可查看真实弹窗效果。'
     const dragPopupRowElement = createElement('div', 'i3d-navigation-drag-row')
     dragPopupRowElement.append(dragPopupButton)
     popupGroupSection.append(dragPopupRowElement, dragPopupNoteElement)

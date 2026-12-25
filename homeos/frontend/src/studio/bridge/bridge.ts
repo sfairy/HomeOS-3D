@@ -183,7 +183,8 @@ const bridgeState = sharedBridgeState(),
 const floorMetadataById = new Map<string, any>()
 const floorMetadataListenersById = new Map<string, Set<(metadata: any, failed?: boolean) => void>>()
 function emitFloorMetadata(editorId: string, failed = false) {
-  for (const listener of floorMetadataListenersById.get(editorId) || []) listener(getInteraction3dFloorMetadata(editorId), failed)
+  for (const listener of floorMetadataListenersById.get(editorId) || [])
+    listener(getInteraction3dFloorMetadata(editorId), failed)
 }
 export function getInteraction3dFloorMetadata(editorId: string) {
   const metadata = floorMetadataById.get(editorId)?.metadata
@@ -542,7 +543,8 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
         context: options,
         onPresented: () => {
           ;(isPresented = true), focusLayout.refresh(), options.editable && emitEditorViewEvent(component.id)
-          options.editorWorkspace && (floorMetadataById.set(component.id, interaction3dInstance), emitFloorMetadata(component.id))
+          options.editorWorkspace &&
+            (floorMetadataById.set(component.id, interaction3dInstance), emitFloorMetadata(component.id))
         },
         onLoadError: (loadError: any) => {
           options.editable && emitEditorViewEvent(component.id, loadError)

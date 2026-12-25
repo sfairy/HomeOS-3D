@@ -243,7 +243,8 @@ export function buildMetadata(
               curtainTrack: curtainMetadataItem.curtainTrack || 'straight',
               curtainForm: curtainMetadataItem.curtainForm === 'roller' ? 'roller' : 'standard',
               curtainFabric: curtainMetadataItem.curtainFabric,
-              ...(curtainMetadataItem.curtainTrack === 'arc' && Number.isFinite(Number(curtainMetadataItem.curtainArcBulge))
+              ...(curtainMetadataItem.curtainTrack === 'arc' &&
+              Number.isFinite(Number(curtainMetadataItem.curtainArcBulge))
                 ? { curtainArcBulge: Number(curtainMetadataItem.curtainArcBulge) }
                 : {}),
             })),

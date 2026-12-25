@@ -6,8 +6,7 @@ import { entries, isCustomWindow, type WindowLeaf, type WindowRecord } from './l
 import { isArcWall, wallArcFrame, wallArcMetrics } from '@/studio/shared/scene/arc'
 import { paneBounds, panelSpan, trackLane } from './arc'
 
-export const windowFrameId = (windowId: unknown): string =>
-  'window:' + encodeURIComponent(String(windowId)) + ':@frame'
+export const windowFrameId = (windowId: unknown): string => 'window:' + encodeURIComponent(String(windowId)) + ':@frame'
 
 /** 窗扇的模型身份：两段都做 URL 转义，和后端 `window_model_id` 完全一致。 */
 export const windowModelId = (windowId: unknown, sashId: unknown): string =>
@@ -135,65 +134,68 @@ export function windowModels(floor: any, options: { includeLegacy?: boolean; inc
     if (!wallLength) return []
     const arcMetrics = isArcWall(wall) ? wallArcMetrics(wall) : null
     const wallDirection = window.windowDesign?.wallDirection ?? 1
-    return flattenModels(entries(window)
-      .filter((entry) => !entry.node.children)
-      .flatMap((entry, entryIndex) => {
-        const node = entry.node
-        if ((node as WindowLeaf).kind === 'fixed') return []
-        const buildModel = (sashId: string, positionRatio: number, suffix: string, remark: unknown) => {
-          // 窗格中心到整窗中心的偏移（厘米），再沿墙方向投影出平面坐标。
-          const offset = (entry.x + entry.width * positionRatio - window.width / 2) * pixelsPerMeter * wallDirection
-          const baseName = normalizeModelRemark(window.remark) || '窗户 ' + (windowIndex + 1)
-          let arcPoint: { x: number; y: number } | undefined
-          let arcHeight: number | undefined
-          if (arcMetrics) {
-            const { w, cx, cy } = paneBounds(entry, window.width, window.height),
-              panelIndex = (node as WindowLeaf).kind === 'sliding' ? (node as WindowLeaf).panelIds?.indexOf(sashId) ?? -1 : -1,
-              span = panelSpan(w, (node as any).count),
-              along = panelIndex < 0 ? cx : cx - w / 2 + span / 2 + panelIndex * (span - 0.025),
-              lane = panelIndex < 0 ? 0 : trackLane(panelIndex, (node as any).count)
-            arcHeight = (window.sill || 0) + cy
-            const halfT = Math.min(0.5, (window.width * pixelsPerMeter) / 2 / arcMetrics.length),
-              t = Math.max(halfT, Math.min(1 - halfT, window.t ?? 0.5)),
-              frame = wallArcFrame(arcMetrics, t + (along * wallDirection * pixelsPerMeter) / arcMetrics.length),
-              radial = lane * wallDirection * pixelsPerMeter
-            arcPoint = {
-              x: frame.point.x + radial * frame.normal.x,
-              y: frame.point.y + radial * frame.normal.y,
+    return flattenModels(
+      entries(window)
+        .filter((entry) => !entry.node.children)
+        .flatMap((entry, entryIndex) => {
+          const node = entry.node
+          if ((node as WindowLeaf).kind === 'fixed') return []
+          const buildModel = (sashId: string, positionRatio: number, suffix: string, remark: unknown) => {
+            // 窗格中心到整窗中心的偏移（厘米），再沿墙方向投影出平面坐标。
+            const offset = (entry.x + entry.width * positionRatio - window.width / 2) * pixelsPerMeter * wallDirection
+            const baseName = normalizeModelRemark(window.remark) || '窗户 ' + (windowIndex + 1)
+            let arcPoint: { x: number; y: number } | undefined
+            let arcHeight: number | undefined
+            if (arcMetrics) {
+              const { w, cx, cy } = paneBounds(entry, window.width, window.height),
+                panelIndex =
+                  (node as WindowLeaf).kind === 'sliding' ? ((node as WindowLeaf).panelIds?.indexOf(sashId) ?? -1) : -1,
+                span = panelSpan(w, (node as any).count),
+                along = panelIndex < 0 ? cx : cx - w / 2 + span / 2 + panelIndex * (span - 0.025),
+                lane = panelIndex < 0 ? 0 : trackLane(panelIndex, (node as any).count)
+              arcHeight = (window.sill || 0) + cy
+              const halfT = Math.min(0.5, (window.width * pixelsPerMeter) / 2 / arcMetrics.length),
+                t = Math.max(halfT, Math.min(1 - halfT, window.t ?? 0.5)),
+                frame = wallArcFrame(arcMetrics, t + (along * wallDirection * pixelsPerMeter) / arcMetrics.length),
+                radial = lane * wallDirection * pixelsPerMeter
+              arcPoint = {
+                x: frame.point.x + radial * frame.normal.x,
+                y: frame.point.y + radial * frame.normal.y,
+              }
+            }
+            return {
+              id: windowModelId(window.id, sashId),
+              modelId: windowModelId(window.id, sashId),
+              windowId: window.id,
+              sashId,
+              name: baseName + ' · 窗格 ' + (entryIndex + 1) + suffix,
+              remark: normalizeModelRemark(remark),
+              kind: (node as WindowLeaf).kind,
+              x: arcPoint?.x ?? wall.start.x + deltaX * (window.t ?? 0) + (offset * deltaX) / wallLength,
+              y: arcPoint?.y ?? wall.start.y + deltaY * (window.t ?? 0) + (offset * deltaY) / wallLength,
+              height: arcHeight ?? (window.sill || 0) + window.height - entry.y - entry.height / 2,
             }
           }
-          return {
-            id: windowModelId(window.id, sashId),
-            modelId: windowModelId(window.id, sashId),
-            windowId: window.id,
-            sashId,
-            name: baseName + ' · 窗格 ' + (entryIndex + 1) + suffix,
-            remark: normalizeModelRemark(remark),
-            kind: (node as WindowLeaf).kind,
-            x: arcPoint?.x ?? wall.start.x + deltaX * (window.t ?? 0) + (offset * deltaX) / wallLength,
-            y: arcPoint?.y ?? wall.start.y + deltaY * (window.t ?? 0) + (offset * deltaY) / wallLength,
-            height: arcHeight ?? (window.sill || 0) + window.height - entry.y - entry.height / 2,
-          }
-        }
-        const leaf = node as WindowLeaf,
-          groupModel: {
-            legacyModels?: Array<ReturnType<typeof buildModel>>
-          } & ReturnType<typeof buildModel> = buildModel(
-            leaf.id,
-            0.5,
-            leaf.kind === 'sliding' ? ' 推拉窗组' : '',
-            (window.windowDesign?.sashRemarks || {})[leaf.id],
-          )
-        if (leaf.kind === 'sliding' && Array.isArray(leaf.panelIds) && leaf.panelIds.length > 1)
-          groupModel.legacyModels = leaf.panelIds.map((panelId: string, panelIndex: number) =>
-            buildModel(
-              panelId,
-              (panelIndex + 0.5) / leaf.panelIds.length,
-              ' 第 ' + (panelIndex + 1) + ' 扇',
-              (window.windowDesign?.sashRemarks || {})[panelId],
-            ),
-          )
-        return [groupModel]
-      }))
+          const leaf = node as WindowLeaf,
+            groupModel: {
+              legacyModels?: Array<ReturnType<typeof buildModel>>
+            } & ReturnType<typeof buildModel> = buildModel(
+              leaf.id,
+              0.5,
+              leaf.kind === 'sliding' ? ' 推拉窗组' : '',
+              (window.windowDesign?.sashRemarks || {})[leaf.id],
+            )
+          if (leaf.kind === 'sliding' && Array.isArray(leaf.panelIds) && leaf.panelIds.length > 1)
+            groupModel.legacyModels = leaf.panelIds.map((panelId: string, panelIndex: number) =>
+              buildModel(
+                panelId,
+                (panelIndex + 0.5) / leaf.panelIds.length,
+                ' 第 ' + (panelIndex + 1) + ' 扇',
+                (window.windowDesign?.sashRemarks || {})[panelId],
+              ),
+            )
+          return [groupModel]
+        }),
+    )
   })
 }

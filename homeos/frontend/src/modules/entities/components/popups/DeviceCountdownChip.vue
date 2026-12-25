@@ -72,11 +72,10 @@ async function start(minutes: number) {
   const needsConfirm = domain === 'valve'
   if (needsConfirm) {
     const chrome = useChromeStore()
-    const ok = await chrome.confirm(
-      `确定在 ${minutes} 分钟后执行阀门操作？`,
-      '阀门倒计时确认',
-      { type: 'danger', confirmText: '确认设置' },
-    )
+    const ok = await chrome.confirm(`确定在 ${minutes} 分钟后执行阀门操作？`, '阀门倒计时确认', {
+      type: 'danger',
+      confirmText: '确认设置',
+    })
     if (!ok) return
   }
   busy.value = true

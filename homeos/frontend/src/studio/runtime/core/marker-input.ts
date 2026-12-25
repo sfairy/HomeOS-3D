@@ -6,7 +6,14 @@ export function mountMarkerHeightControls(
     container: any
     grid: any
     createElement: (tag: string, className?: string, text?: string) => any
-    createNumber: (grid: any, title: string, value: number, min: number, max: number, onChange: (value: number) => void) => void
+    createNumber: (
+      grid: any,
+      title: string,
+      value: number,
+      min: number,
+      max: number,
+      onChange: (value: number) => void,
+    ) => void
     refresh: () => void
     min?: number
     max?: number

@@ -57,9 +57,11 @@ def _states_equal(lhs: str, rhs: str, *, entity_id: str | None) -> bool:
     right = str(rhs).strip().lower()
     if left == right:
         return True
-    if str(entity_id or "").startswith("binary_sensor.") and left in _BINARY_TRIGGER_STATES and right in _BINARY_TRIGGER_STATES:
-        return True
-    return False
+    return bool(
+        str(entity_id or "").startswith("binary_sensor.")
+        and left in _BINARY_TRIGGER_STATES
+        and right in _BINARY_TRIGGER_STATES
+    )
 
 
 def evaluate_condition(

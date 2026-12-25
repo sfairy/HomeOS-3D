@@ -91,7 +91,8 @@ const forecastData = computed(() => (entitiesStore.forecasts[weatherEid.value] |
 /** 预报温度单位跟随天气实体，缺省按 HA 的 °C。 */
 const tempUnit = computed(() => {
   const entity = weatherEid.value ? entitiesStore.getEntity(weatherEid.value) : null
-  const raw = String(entity?.attributes?.temperature_unit || entity?.attributes?.unit_of_measurement || '°C').trim() || '°C'
+  const raw =
+    String(entity?.attributes?.temperature_unit || entity?.attributes?.unit_of_measurement || '°C').trim() || '°C'
   return /(?:°\s*)?f/i.test(raw) ? '°F' : raw
 })
 function toCelsius(value) {

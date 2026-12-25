@@ -858,7 +858,7 @@ def _weather() -> None:
     )
 
     class Cfg(dict):
-        def get(self, key, default=None):  # noqa: A003 - 对齐 app_config.get
+        def get(self, key, default=None):
             return dict.get(self, key, default)
 
     def test_channels_follow_security_default() -> None:

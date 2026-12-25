@@ -36,9 +36,9 @@ from .state import (
 from .types import (
     eew_catalog_cooldown_key,
 )
+from ..environment.weather.watch import resolve_weather_alert_channels
 from ...platform.http.errors import BusinessException, ErrorCode
 from ...platform.runtime.clock import now_ms_float
-from ..environment.weather.watch import resolve_weather_alert_channels
 
 logger = logging.getLogger("homeos.earthquake.service")
 

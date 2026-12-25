@@ -130,7 +130,7 @@ def _security() -> None:
             browser_origin_allowed(
                 fake_request({"origin": "https://evil.example.com", "sec-fetch-site": "cross-site"})
             )
-        extra = warning.call_args.kwargs.get("extra") if warning.call_args else {}
+        extra = (warning.call_args.kwargs.get("extra") if warning.call_args else {}) or {}
         check(
             "拒绝日志含原因码",
             warning.called and "ORIGIN_SITE_REJECTED" in warning.call_args.args,

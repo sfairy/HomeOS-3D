@@ -10,7 +10,11 @@ import { computed, onMounted, ref } from 'vue'
 import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { useChromeStore } from '../../../core/state/chrome-store'
 import { apiGet, apiPut } from '@/core/http/client'
-import { invalidateSettingsLockStatus, readSettingsLockStatus, rememberSettingsLockStatus } from '@/core/state/settings-lock'
+import {
+  invalidateSettingsLockStatus,
+  readSettingsLockStatus,
+  rememberSettingsLockStatus,
+} from '@/core/state/settings-lock'
 
 /** PIN 允许的最小长度（与设置锁弹窗 / 后端口径一致） */
 const PIN_MIN_LENGTH = 4

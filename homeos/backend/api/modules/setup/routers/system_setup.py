@@ -14,11 +14,11 @@ from typing import Any
 
 from fastapi import Body, Depends, Request
 
+from ...settings.routers.settings_lock import require_settings_unlocked
 from ....dependencies import DatabaseSession
 from ....platform.http.errors import BusinessException, ErrorCode, api_error
 from ....platform.http.nest_router import NestRouter
 from ....platform.security.auth_context import require_owner, require_user
-from ...settings.routers.settings_lock import require_settings_unlocked
 
 router = NestRouter(prefix="/system", tags=["system"])
 

@@ -1443,9 +1443,7 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
           this.removedRuntimeEntityIds.delete(incomingState.entityId),
           this.states.set(incomingState.entityId, incomingState),
           this.applyRuntimeStateHandlers(incomingState.entityId, incomingState.newState || incomingState))
-      this.dayNightRuntime?.updateSun?.(
-        subscriptionEntityIds.includes('sun.sun') ? this.states.get('sun.sun') : null,
-      )
+      this.dayNightRuntime?.updateSun?.(subscriptionEntityIds.includes('sun.sun') ? this.states.get('sun.sun') : null)
       this.options.onRuntimeStateChange?.(snapshotStates), this.tryOpenPendingEntityDetails()
       for (const mapState of snapshotStates) this.refreshVacuumMapEntity(mapState.entityId)
       if (this.detailsStateSync?.handlers)

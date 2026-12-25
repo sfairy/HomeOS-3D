@@ -78,10 +78,13 @@ export function normalizeCurtainTrack(inputOptions: CurtainTrackOptions = {}) {
 export function curtainFootprintDepth(trackConfig: any) {
   const trackModel = normalizeCurtainTrack(trackConfig)
   return trackModel.curtainTrack === 'arc'
-    ? 0.18 + (Math.abs(trackModel.curtainArcBulge || 0) * clampOptionalNumber(trackConfig.width ?? trackConfig.curtainWidth, 1.8, 0.2, 8)) / 2
+    ? 0.18 +
+        (Math.abs(trackModel.curtainArcBulge || 0) *
+          clampOptionalNumber(trackConfig.width ?? trackConfig.curtainWidth, 1.8, 0.2, 8)) /
+          2
     : trackModel.curtainTrack === 'straight'
-    ? clampOptionalNumber(trackConfig.depth, 0.18, 0.05, 8)
-    : 0.18 +
+      ? clampOptionalNumber(trackConfig.depth, 0.18, 0.05, 8)
+      : 0.18 +
         (trackModel.curtainTrack === 'u'
           ? Math.max(trackModel.curtainLeftLength, trackModel.curtainRightLength)
           : trackModel.curtainCorner === 'left'

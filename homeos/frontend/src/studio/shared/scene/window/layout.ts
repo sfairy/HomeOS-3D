@@ -555,7 +555,10 @@ interface WindowWallLimits {
 /** 墙段能容纳的窗洞上限（米）。没有墙时返回 null。 */
 export function windowWallLimits(
   window: { sill?: number },
-  wall: { start: { x: number; y: number }; end: { x: number; y: number }; height: number; arcBulge?: number } | null | undefined,
+  wall:
+    | { start: { x: number; y: number }; end: { x: number; y: number }; height: number; arcBulge?: number }
+    | null
+    | undefined,
   pixelsPerMeter: number,
 ): WindowWallLimits | null {
   if (!wall) return null
@@ -563,8 +566,9 @@ export function windowWallLimits(
   return {
     width: Math.min(
       20,
-      (isArcWall(wall) ? wallArcMetrics(wall).length : Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y)) /
-        scale,
+      (isArcWall(wall)
+        ? wallArcMetrics(wall).length
+        : Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y)) / scale,
     ),
     height: Math.min(20, wall.height - (window.sill ?? 0)),
   }

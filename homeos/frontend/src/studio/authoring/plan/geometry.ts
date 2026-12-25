@@ -617,9 +617,7 @@ function buildSegmentGrid(sourceSegments: any, cellSize: any) {
     nodeSegments[segmentEndNode].push(segment)
     const segmentKey =
       orderedPairKey(segmentStartNode, segmentEndNode) +
-      (isArcWall(segment)
-        ? '/' + (segmentStartNode < segmentEndNode ? segment.arcBulge : -segment.arcBulge)
-        : '')
+      (isArcWall(segment) ? '/' + (segmentStartNode < segmentEndNode ? segment.arcBulge : -segment.arcBulge) : '')
     if (seenPairKeySet.has(segmentKey)) continue
     seenPairKeySet.add(segmentKey)
     const startNodePoint = nodePoints[segmentStartNode],
@@ -666,11 +664,7 @@ function buildSegmentGrid(sourceSegments: any, cellSize: any) {
     if (cutNodeIndex === boxedSegment.start || cutNodeIndex === boxedSegment.end) return
     const projectedHit = boxedSegment.arc
       ? projectWallArc(nodePoints[cutNodeIndex], boxedSegment.arc)
-      : projectPointToSegment(
-          nodePoints[cutNodeIndex],
-          nodePoints[boxedSegment.start],
-          nodePoints[boxedSegment.end],
-        )
+      : projectPointToSegment(nodePoints[cutNodeIndex], nodePoints[boxedSegment.start], nodePoints[boxedSegment.end])
     projectedHit.t > 0 &&
       projectedHit.t < 1 &&
       projectedHit.distance <= cellSize &&
@@ -799,10 +793,11 @@ function buildSegmentGrid(sourceSegments: any, cellSize: any) {
   }
 }
 function wallPolygonFaces(polygonWalls: any, faceTolerance: any) {
-  const { nodes: polygonNodes, edges: polygonEdges, tangents: edgeTangents } = buildSegmentGrid(
-      polygonWalls,
-      faceTolerance,
-    ),
+  const {
+      nodes: polygonNodes,
+      edges: polygonEdges,
+      tangents: edgeTangents,
+    } = buildSegmentGrid(polygonWalls, faceTolerance),
     nodeEdgeIndices = Array.from(
       {
         length: polygonNodes.length,

@@ -117,7 +117,7 @@ def reading_to_kwh(value: float, attrs: dict[str, Any] | None) -> float:
         return value * 1_000_000
     if unit in ("l", "liter", "litre", "升"):
         return value / 1000
-    if unit in ("ml",):
+    if unit == "ml":
         return value / 1_000_000
     if unit in ("gal", "gallon", "gallons"):
         return value * 0.003785411784

@@ -297,8 +297,8 @@ export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
       hitCandidateItem.type === 'curtain' && hitCurtainArc(planHitPoint, hitCandidateItem, itemPixelsPerMeter)
         ? true
         : isCourtyardDrawing(hitCandidateItem)
-        ? hitDrawing(hitCandidateItem, planHitPoint, itemPixelsPerMeter, 9 / appCtx.planView.zoom)
-        : pointInRotatedRectangle(planHitPoint, hitTestRect, itemPixelsPerMeter)
+          ? hitDrawing(hitCandidateItem, planHitPoint, itemPixelsPerMeter, 9 / appCtx.planView.zoom)
+          : pointInRotatedRectangle(planHitPoint, hitTestRect, itemPixelsPerMeter)
     )
       return {
         kind: 'item',
@@ -331,10 +331,7 @@ export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
   if (isLightCategoryHit) return null
   for (const windowSurfaceRecord of [...appCtx.studioState.windows].reverse()) {
     const windowSpan = wallWindowSpan(windowSurfaceRecord)
-    if (
-      windowSpan &&
-      openingHitsArcOrChord(planHitPoint, windowSpan, 10 / appCtx.planView.zoom)
-    )
+    if (windowSpan && openingHitsArcOrChord(planHitPoint, windowSpan, 10 / appCtx.planView.zoom))
       return {
         kind: 'window',
         id: windowSurfaceRecord.id,
@@ -342,10 +339,7 @@ export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
   }
   for (const doorSurfaceRecord of [...appCtx.studioState.doors].reverse()) {
     const doorSpan = wallWindowSpan(doorSurfaceRecord)
-    if (
-      doorSpan &&
-      openingHitsArcOrChord(planHitPoint, doorSpan, 12 / appCtx.planView.zoom)
-    )
+    if (doorSpan && openingHitsArcOrChord(planHitPoint, doorSpan, 12 / appCtx.planView.zoom))
       return {
         kind: 'door',
         id: doorSurfaceRecord.id,

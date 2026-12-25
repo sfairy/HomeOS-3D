@@ -122,10 +122,7 @@ export function wallArcFrame(metrics: ReturnType<typeof wallArcMetrics>, t: numb
             ? addScaled(
                 addScaled(metrics.mid, metrics.u, metrics.signedRadius * Math.sin(angle)),
                 metrics.v,
-                -2 *
-                  metrics.signedRadius *
-                  Math.sin((metrics.theta * t) / 2) *
-                  Math.sin((metrics.theta * (1 - t)) / 2),
+                -2 * metrics.signedRadius * Math.sin((metrics.theta * t) / 2) * Math.sin((metrics.theta * (1 - t)) / 2),
               )
             : addScaled(metrics.start, metrics.u, t * metrics.chord)
   return { t, point, tangent, normal: perp(tangent), s: t * metrics.length }
@@ -242,8 +239,7 @@ export function intersectWallArc(firstWall: any, secondWall: any, tolerance = 1e
     const between = sub(other.center!, metrics.center!)
     if (!hypot2(between)) return []
     const axis = unit(between),
-      radical =
-        dot(origin, origin) + 2 * dot(sub(other.center!, other.start), origin)
+      radical = dot(origin, origin) + 2 * dot(sub(other.center!, other.start), origin)
     origin = addScaled({ x: 0, y: 0 }, axis, radical / (2 * hypot2(between)))
     direction = perp(axis)
   } else {
@@ -255,8 +251,7 @@ export function intersectWallArc(firstWall: any, secondWall: any, tolerance = 1e
   const linear = dot(sub(centerFromStart, origin), direction),
     constant = dot(origin, origin) - 2 * dot(origin, centerFromStart),
     discriminant = linear * linear - constant,
-    epsilon =
-      32 * Number.EPSILON * (linear * linear + Math.abs(constant) + metrics.radius * hypot2(origin))
+    epsilon = 32 * Number.EPSILON * (linear * linear + Math.abs(constant) + metrics.radius * hypot2(origin))
   if (discriminant < -epsilon) return []
   const root = linear + (linear < 0 ? -1 : 1) * Math.sqrt(Math.max(0, discriminant)),
     roots = discriminant <= epsilon ? [linear] : [root, constant / root],
@@ -266,10 +261,7 @@ export function intersectWallArc(firstWall: any, secondWall: any, tolerance = 1e
     if (!(projectWallArc(hit, metrics).distance > tolerance)) {
       if (other) {
         if (projectWallArc(hit, other).distance > tolerance) continue
-      } else if (
-        dot(sub(hit, right.start), direction) < -tolerance ||
-        dot(sub(hit, right.end), direction) > tolerance
-      )
+      } else if (dot(sub(hit, right.start), direction) < -tolerance || dot(sub(hit, right.end), direction) > tolerance)
         continue
       hits.some((existing) => hypot2(sub(hit, existing)) <= tolerance) || hits.push(hit)
     }
@@ -298,17 +290,16 @@ export function bendWall(scene: any, wall: any, bulge: number, pixelsPerMeter: n
         })
       if (error) throw Error(error)
     }
-  if ([...(scene.railings || []), ...(scene.doors || [])].some((opening) => opening.wallId === wall.id && opening.width > lengthMeters + 1e-6))
+  if (
+    [...(scene.railings || []), ...(scene.doors || [])].some(
+      (opening) => opening.wallId === wall.id && opening.width > lengthMeters + 1e-6,
+    )
+  )
     throw Error('调整后的墙长不足，请先调整洞口宽度。')
   if (nextBulge) {
     for (const door of scene.doors || [])
       if (door.wallId === wall.id) {
-        const error = arcDoorError(
-          door,
-          metrics.signedRadius / pixelsPerMeter,
-          wall.thickness ?? 0.12,
-          lengthMeters,
-        )
+        const error = arcDoorError(door, metrics.signedRadius / pixelsPerMeter, wall.thickness ?? 0.12, lengthMeters)
         if (error) throw Error(error)
       }
   }

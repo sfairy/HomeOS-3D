@@ -432,9 +432,7 @@ export function useNotificationCenter() {
     try {
       await acknowledgeAlert({ ruleId: alert.ruleId, entityId: alert.entityId })
       activeAlerts.value = activeAlerts.value.map((item) =>
-        item.ruleId === alert.ruleId && item.entityId === alert.entityId
-          ? { ...item, acknowledged: true }
-          : item,
+        item.ruleId === alert.ruleId && item.entityId === alert.entityId ? { ...item, acknowledged: true } : item,
       )
     } catch (error) {
       notifyError(getApiErrorMessage(error, '确认告警失败'))

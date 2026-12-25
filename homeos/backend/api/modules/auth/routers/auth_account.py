@@ -29,6 +29,7 @@ from ...license.client import (
     VerificationPurpose,
     verification_client_from_settings,
 )
+from ...settings.routers.settings_lock import require_settings_unlocked
 from ....dependencies import CurrentUser, DatabaseSession, authenticated_user, owner_only_user
 from ....platform.contracts.http.auth import (
     AvatarUpdateRequest,
@@ -68,7 +69,6 @@ from ....platform.security.passwords import (
     verify_password_or_dummy,
 )
 from ....platform.security.request_origin import require_same_origin_write
-from ...settings.routers.settings_lock import require_settings_unlocked
 from ....platform.security.session_store import (
     clear_login_sessions,
     clear_session_cookie,
@@ -489,8 +489,8 @@ def _change_password_in_db(
     current_password: str,
     new_password: str,
     max_age_seconds: int,
-) -> tuple[str, str, str, str]:
-    """同步事务体：校验并轮换密码，返回 (id, username, email, 新会话 token)。
+) -> tuple[str, str, str, UserResponse]:
+    """同步事务体：校验并轮换密码，返回 (id, username, 新会话 token, 用户资料)。
 
     改密即轮换会话：清掉该账号全部 DB 会话后立刻签发一条给当前浏览器 —— 否则被盗的
     旧 Cookie 在改密后仍然有效，改密就失去了「止血」的意义。
@@ -507,9 +507,10 @@ def _change_password_in_db(
         account.password = hash_password(new_password)
         clear_login_sessions(session, account.id)
         token = create_login_session(session, request, account.id, max_age_seconds=max_age_seconds)
-        account_id, username, email = account.id, account.username, account.email
+        account_id, username = account.id, account.username
+        payload = public_user(account)
         session.commit()
-    return account_id, username, email or "", token
+    return account_id, username, token, payload
 
 
 def _logout_in_db(session_factory, token: str) -> tuple[str, str | None]:
@@ -750,7 +751,7 @@ async def change_password(
     settings = request.app.state.settings
     session_factory = request.app.state.database.session_factory
     max_age_seconds = _session_max_age(request)
-    account_id, username, email, token = await run_db(
+    account_id, username, token, user_payload = await run_db(
         _change_password_in_db,
         session_factory,
         request,
@@ -769,11 +770,7 @@ async def change_password(
     )
     request.app.state.global_log.append("success", "系统后台", "账号", f"账号 {username} 已修改密码")
     await _disconnect_realtime(request, account_id)
-    with session_factory() as session:
-        row = session.get(User, account_id)
-        if row is None:
-            return UserResponse(id=account_id, username=username, email=email)
-        return public_user(row)
+    return user_payload
 
 
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)

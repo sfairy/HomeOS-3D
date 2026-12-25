@@ -410,11 +410,7 @@ async function refreshLicenseFeatureAccess(
 
 /** 需要设置锁保护的导航目标：设置分区与 3D 编辑器（同一把锁）。 */
 function isSettingsLockScope(to: { path?: string; name?: unknown }): boolean {
-  return (
-    Boolean(to.path?.startsWith('/settings')) ||
-    to.name === 'studio' ||
-    to.name === 'studio-editor'
-  )
+  return Boolean(to.path?.startsWith('/settings')) || to.name === 'studio' || to.name === 'studio-editor'
 }
 
 /**

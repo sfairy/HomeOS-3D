@@ -110,10 +110,7 @@ export function fetchActiveAlerts(config?: ApiRequestConfig) {
 }
 
 /** 确认一条仍在生效的告警，停止升级与重复推送。 */
-export function acknowledgeAlert(
-  payload: { ruleId: string; entityId: string },
-  config?: ApiRequestConfig,
-) {
+export function acknowledgeAlert(payload: { ruleId: string; entityId: string }, config?: ApiRequestConfig) {
   return apiPost<{ success: boolean }>('/notifications/alerts/acknowledge', payload, config)
 }
 

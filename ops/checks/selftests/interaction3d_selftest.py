@@ -680,7 +680,7 @@ def _interaction3d_100_port() -> None:
 
     from homeos.backend.api.modules.studio.interaction3d.config import validate_lights_section
     from homeos.backend.api.modules.studio.interaction3d.config_ctx import ValidationContext
-    from homeos.backend.api.modules.studio.interaction3d.marker_height import validate_marker_height, valid_model_offset
+    from homeos.backend.api.modules.studio.interaction3d.marker_height import valid_model_offset, validate_marker_height
 
     check("缺省偏移放行", valid_model_offset({}, -6, 20) is True)
     check("合法偏移放行", valid_model_offset({"heightOffset": 0.25}, -6, 20) is True)

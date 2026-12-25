@@ -38,8 +38,6 @@ def _store_licensing() -> None:
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
 
-    from fastapi import HTTPException
-
     from api.modules.admin.router import _shift_entitlement_expiry
     from api.modules.catalog.catalog_view import _assert_upgrade_sku_permanent, _has_used_trial
     from api.modules.orders.admin.refund import _later_paid_upgrade_orders
@@ -48,6 +46,7 @@ def _store_licensing() -> None:
     from api.modules.payments.sweeper import MAX_FULFILLMENT_RETRIES
     from api.platform.database.models import Account, Base, Customer, Entitlement, License, Order, Product, StoreSetting
     from api.platform.runtime.clock import utcnow
+    from fastapi import HTTPException
     from sqlalchemy import create_engine
     from sqlalchemy.orm import Session
 
@@ -324,8 +323,8 @@ def _store_licensing() -> None:
     def test_undelivered_partial_refund_blocks_short_fulfillment() -> None:
         session = make_session()
         license_row = make_license(session)
-        customer = session.get(Customer, license_row.customer_id)
         product = session.get(Product, license_row.product_id)
+        assert product is not None
         setting = StoreSetting()
         session.add(setting)
         session.flush()

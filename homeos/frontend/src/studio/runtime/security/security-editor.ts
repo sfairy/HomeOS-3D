@@ -1193,7 +1193,8 @@ export async function openSecurityEditor({
         format: (alarmLabelMode: any) =>
           alarmLabelMode === 'hidden' ? '隐藏标签' : alarmLabelMode === 'alarm' ? '报警时显示' : '常驻显示',
       })
-    securityKind !== 'presence' && batchFields.push(markerHeightBatchField(securityKind !== 'lock' && securityKind !== 'window'))
+    securityKind !== 'presence' &&
+      batchFields.push(markerHeightBatchField(securityKind !== 'lock' && securityKind !== 'window'))
     batchDialogHandle = openBatchApply({
       title: '应用' + getKindLabel() + '设置',
       source: batchSource,

@@ -8,7 +8,10 @@ import { loginPathWithNext } from '../../../../homeos/frontend/src/app/router/au
 const root = path.resolve(import.meta.dirname, '../../../..')
 const read = (relative: string) => readFileSync(path.join(root, relative), 'utf8')
 
-assert.equal(loginPathWithNext({ path: '/settings', fullPath: '/settings?tab=access' }), '/login?next=%2Fsettings%3Ftab%3Daccess')
+assert.equal(
+  loginPathWithNext({ path: '/settings', fullPath: '/settings?tab=access' }),
+  '/login?next=%2Fsettings%3Ftab%3Daccess',
+)
 assert.equal(loginPathWithNext({ path: '/login', fullPath: '/login' }), '/login')
 assert.equal(loginPathWithNext({ path: '/', fullPath: '/' }), '/login?next=%2F')
 

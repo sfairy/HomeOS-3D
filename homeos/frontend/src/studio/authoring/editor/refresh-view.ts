@@ -47,12 +47,7 @@ import { type StudioControlElement } from '../app/app-types'
 import { isTurntableRoundTable } from './naming'
 import { lightPresetCatalog, lightAngleLimitForType } from '../lights/app-light-data'
 import { isCustomWindow } from '@/studio/shared/scene/window/layout'
-import {
-  canFollowFloor,
-  followsFloor,
-  layoutFromRegionsInMeters,
-  trialPlacements,
-} from '../plan/levels-trial'
+import { canFollowFloor, followsFloor, layoutFromRegionsInMeters, trialPlacements } from '../plan/levels-trial'
 
 /** 对齐引导配色。画布 2D 拿不到 CSS 自定义属性（`getComputedStyle` 每帧一次不值），只能写字面量；集中成两个常量，既避免散落，也不推高硬编码样式计数。 */
 const GUIDE_WARM_COLOR = '#ffb14f'
@@ -270,7 +265,7 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
     if (!windowSpan) continue
     const windowSelection = createSelectionRef('window', windowHitRecord.id)
     if (
-      (      drawGuideSegment(windowSpan.start, windowSpan.end, {
+      (drawGuideSegment(windowSpan.start, windowSpan.end, {
         color: 'rgba(7, 16, 21, .9)',
         width: Math.max(10, windowSpan.wall.thickness * wallPixelsPerMeter * appCtx.planView.zoom + 5),
         cap: 'butt',
@@ -409,30 +404,34 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
       })
       drawPointMarker(appCtx.snapHit.point, '#43d2e6')
       const previewMetrics = wallArcMetrics({ ...previewWall, arcBulge: bulge || 0 })
-      drawLabelText(wallArcFrame(previewMetrics, 0.5).point, (previewMetrics.length / wallPixelsPerMeter).toFixed(2) + ' m', '#ffb04a')
+      drawLabelText(
+        wallArcFrame(previewMetrics, 0.5).point,
+        (previewMetrics.length / wallPixelsPerMeter).toFixed(2) + ' m',
+        '#ffb04a',
+      )
     } else {
-    const snapMeasurement = formatMeasurement(appCtx.snapHit)
-    drawGuideSegment(appCtx.segmentStartPoint, appCtx.snapHit.point, {
-      color: '#ff9d2e',
-      width: 2,
-      dash: [7, 5],
-    })
-    drawPointMarker(appCtx.segmentStartPoint, '#ff9d2e')
-    drawPointMarker(
-      appCtx.snapHit.point,
-      snapMeasurement ? '#76cfa1' : appCtx.snapHit.kind ? '#43d2e6' : '#ff9d2e',
-      snapMeasurement ? 5 : 3.5,
-    )
-    const segmentLengthMeters = distance(appCtx.segmentStartPoint, appCtx.snapHit.point) / wallPixelsPerMeter
-    drawLabelText(
-      {
-        x: (appCtx.segmentStartPoint.x + appCtx.snapHit.point.x) / 2,
-        y: (appCtx.segmentStartPoint.y + appCtx.snapHit.point.y) / 2,
-      },
-      segmentLengthMeters.toFixed(2) + ' m',
-      '#ffb04a',
-    )
-    snapMeasurement && drawLabelText(appCtx.snapHit.point, '点击闭合空间', '#76cfa1')
+      const snapMeasurement = formatMeasurement(appCtx.snapHit)
+      drawGuideSegment(appCtx.segmentStartPoint, appCtx.snapHit.point, {
+        color: '#ff9d2e',
+        width: 2,
+        dash: [7, 5],
+      })
+      drawPointMarker(appCtx.segmentStartPoint, '#ff9d2e')
+      drawPointMarker(
+        appCtx.snapHit.point,
+        snapMeasurement ? '#76cfa1' : appCtx.snapHit.kind ? '#43d2e6' : '#ff9d2e',
+        snapMeasurement ? 5 : 3.5,
+      )
+      const segmentLengthMeters = distance(appCtx.segmentStartPoint, appCtx.snapHit.point) / wallPixelsPerMeter
+      drawLabelText(
+        {
+          x: (appCtx.segmentStartPoint.x + appCtx.snapHit.point.x) / 2,
+          y: (appCtx.segmentStartPoint.y + appCtx.snapHit.point.y) / 2,
+        },
+        segmentLengthMeters.toFixed(2) + ' m',
+        '#ffb04a',
+      )
+      snapMeasurement && drawLabelText(appCtx.snapHit.point, '点击闭合空间', '#76cfa1')
     }
   } else
     appCtx.snapHit?.kind &&
@@ -1127,9 +1126,14 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
                 selectElement('#curtain-arc-distance').max = String((selectedObject.width || 1.8) * 47.5)
                 syncControlValue(
                   selectElement('#curtain-arc-distance'),
-                  Number((Math.abs(curtainTrackSettings.curtainArcBulge || 0) * (selectedObject.width || 1.8) * 50).toFixed(3)),
+                  Number(
+                    (Math.abs(curtainTrackSettings.curtainArcBulge || 0) * (selectedObject.width || 1.8) * 50).toFixed(
+                      3,
+                    ),
+                  ),
                 )
-                selectElement('#curtain-arc-direction').value = (curtainTrackSettings.curtainArcBulge || 0) < 0 ? '-1' : '1'
+                selectElement('#curtain-arc-direction').value =
+                  (curtainTrackSettings.curtainArcBulge || 0) < 0 ? '-1' : '1'
                 syncStudioSelect(selectElement('#curtain-arc-direction'))
               }
               selectElement('#curtain-corner-field').hidden = curtainTrackSettings.curtainTrack !== 'l'

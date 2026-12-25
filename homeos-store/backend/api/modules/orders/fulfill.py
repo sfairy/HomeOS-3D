@@ -15,6 +15,7 @@ from .order_status import RESERVING_STATUSES as RESERVING_STATUS_FROM_ORDER
 from ..coupons import service as coupons
 from ..operations import incidents
 from ..referrals import service as referrals
+from ...platform.contracts.order_status import LIVE_GRANT_STATUSES
 from ...platform.contracts.serializers import json_list, list_json
 from ...platform.database.models import (
     Account,
@@ -25,7 +26,6 @@ from ...platform.database.models import (
     Product,
     StoreSetting,
 )
-from ...platform.contracts.order_status import LIVE_GRANT_STATUSES
 from ...platform.runtime.clock import utcnow
 from ...platform.runtime.ids import activation_code_hint, new_activation_code
 

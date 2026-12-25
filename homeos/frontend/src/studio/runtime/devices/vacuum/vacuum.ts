@@ -79,10 +79,7 @@ export function openVacuumMapEditor({
       createSvgElementFromFactory(svgTagName, svgAttributes, undefined, documentRef),
     walls = floor?.plan?.walls || [],
     furnitureItems = planFurniture(floor?.plan),
-    planPoints = [
-      ...walls.flatMap((wall: any) => wallPlanPoints(wall)),
-      ...furnitureItems.flatMap(mapCorners),
-    ],
+    planPoints = [...walls.flatMap((wall: any) => wallPlanPoints(wall)), ...furnitureItems.flatMap(mapCorners)],
     boundsMinX = planPoints.length ? Math.min(...planPoints.map((pointForX) => pointForX.x)) : 0,
     boundsMinY = planPoints.length ? Math.min(...planPoints.map((pointForY) => pointForY.y)) : 0,
     boundsWidth = Math.max(
@@ -1467,11 +1464,12 @@ function vacuumGroundDelta(sceneHost: any, item: any, x: number, y: number) {
   const point = { x: x * ppm, y: y * ppm }
   for (const region of regions) {
     if (!region?.outline) continue
-    const inside = region.outline.length >= 3 &&
+    const inside =
+      region.outline.length >= 3 &&
       region.outline.reduce((hit: boolean, vertex: any, index: number) => {
         const next = region.outline[(index + 1) % region.outline.length]
-        return ((vertex.y > point.y) !== (next.y > point.y) &&
-          point.x < ((next.x - vertex.x) * (point.y - vertex.y)) / (next.y - vertex.y || 1e-9) + vertex.x)
+        return vertex.y > point.y !== next.y > point.y &&
+          point.x < ((next.x - vertex.x) * (point.y - vertex.y)) / (next.y - vertex.y || 1e-9) + vertex.x
           ? !hit
           : hit
       }, false)

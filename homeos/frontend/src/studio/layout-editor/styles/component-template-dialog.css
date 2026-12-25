@@ -86,7 +86,7 @@
   color: var(--wk-ink, #f5f7f9);
   background: var(--wk-surface-2, #20272e);
 }
-.component-template-filter button[aria-pressed='true'] {
+.component-template-filter button[aria-pressed="true"] {
   border-color: transparent;
   color: var(--wk-accent-text, #ffc071);
   background: var(--wk-accent-soft, #ff9d2e1f);

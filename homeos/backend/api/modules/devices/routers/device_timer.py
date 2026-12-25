@@ -11,8 +11,11 @@ from typing import Any
 from fastapi import Depends, Query, Request
 from pydantic import BaseModel, Field
 
-from ..commands.command_proxy_auth import RegistryTargetResolver, assert_command_proxy_authorized
-from ..commands.command_proxy_auth import is_dangerous_ha_control
+from ..commands.command_proxy_auth import (
+    RegistryTargetResolver,
+    assert_command_proxy_authorized,
+    is_dangerous_ha_control,
+)
 from ....platform.http.errors import bad_request
 from ....platform.http.nest_router import NestRouter
 from ....platform.security.auth_context import require_user

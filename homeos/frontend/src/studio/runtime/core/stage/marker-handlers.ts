@@ -21,8 +21,7 @@ import { resolveMarkerIconSize, createStageElement, lampIconSvgMarkup } from './
 
 function resolvedMarkerHeight(marker: any, host: any) {
   if (Number.isFinite(marker.heightOffset)) {
-    const model = host.sceneMetadata?.floors
-      ?.find((floor: any) => floor.id === marker.floorId)
+    const model = host.sceneMetadata?.floors?.find((floor: any) => floor.id === marker.floorId)
     const collection = Object.values(model || {}).find(
       (entry) => Array.isArray(entry) && entry.some((item: any) => item.id === marker.modelId),
     ) as any[] | undefined

@@ -15,13 +15,12 @@ export function createArcStripGeometry(
 ) {
   const positions: number[] = []
   const uvs: number[] = []
-  const corner = (loop: Array<{ x: number; y: number }>, index: number, y: number) => [loop[index]!.x, y, loop[index]!.y]
-  const quad = (
-    a: number[],
-    b: number[],
-    c: number[],
-    d: number[],
-  ) => {
+  const corner = (loop: Array<{ x: number; y: number }>, index: number, y: number) => [
+    loop[index]!.x,
+    y,
+    loop[index]!.y,
+  ]
+  const quad = (a: number[], b: number[], c: number[], d: number[]) => {
     positions.push(...a, ...b, ...c, ...a, ...c, ...d)
     uvs.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1)
   }
@@ -112,7 +111,12 @@ export function mapOrdinaryWindowOnArc(
 ) {
   const metrics = wallArcMetrics(wall)
   const lengthMeters = metrics.length / pixelsPerMeter
-  const band = wallArcBand(metrics, (wall.thickness * pixelsPerMeter) / 2, 0.008 * pixelsPerMeter, wall.grid?.forced || [])
+  const band = wallArcBand(
+    metrics,
+    (wall.thickness * pixelsPerMeter) / 2,
+    0.008 * pixelsPerMeter,
+    wall.grid?.forced || [],
+  )
   const pieces = parts.map(([width, height, depth, along, y]) => {
     const center = centerT + along / lengthMeters
     const half = width / 2 / lengthMeters

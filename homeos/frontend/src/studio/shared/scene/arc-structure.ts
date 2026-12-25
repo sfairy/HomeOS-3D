@@ -91,7 +91,7 @@ export function assignArcWallBandUVs(THREE: any, geometry: any, walls: any[] = [
     .filter((wall) => isArcWall(wall))
     .map((wall) => ({
       metrics: wallArcMetrics(wall),
-      half: (((wall.thickness ?? 0.12) * pixelsPerMeter) / 2) + 2,
+      half: ((wall.thickness ?? 0.12) * pixelsPerMeter) / 2 + 2,
     }))
   if (!arcs.length) return false
   const values = new Float32Array(position.count * 2)

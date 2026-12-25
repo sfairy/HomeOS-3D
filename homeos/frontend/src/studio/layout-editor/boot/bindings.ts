@@ -15,10 +15,7 @@ import { syncAutoDiagramAppearance } from '@/studio/authoring/plan/auto-diagram-
 import { openScenePopupEntityPicker } from '../canvas/entity'
 import { openScenePopupIconPicker } from '../canvas/entity'
 import { scenePopupEnabled } from '../../renderer/scene-popup-model'
-import {
-  componentFamiliesForTypes,
-  ensureRegistryComponents,
-} from '../../renderer/registry/index'
+import { componentFamiliesForTypes, ensureRegistryComponents } from '../../renderer/registry/index'
 
 /**
  * 生成一个「deps 域绑定器」。

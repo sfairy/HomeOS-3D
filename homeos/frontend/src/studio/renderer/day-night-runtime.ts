@@ -403,7 +403,8 @@ function preloadBackground(renderer: any, { next, host, before }: any, signal: A
     signal.removeEventListener('abort', dispose)
     renderer.cleanupRenderedComponent(next.id)
     renderer.registerComponentCleanup(next.id, dispose)
-    for (const key of ['width', 'height', 'transform', 'transformOrigin'] as const) layer.style[key] = content.style[key]
+    for (const key of ['width', 'height', 'transform', 'transformOrigin'] as const)
+      layer.style[key] = content.style[key]
     layer.classList.remove('hb-dashboard-preload')
     content.replaceWith(layer)
     return true

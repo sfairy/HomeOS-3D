@@ -320,12 +320,7 @@ function normalizeScaleRotation(value: unknown): number {
 }
 
 /** 把主题的平铺参数写进**这份材质自己的**贴图副本。不能直接改贴图池里的共享 `Texture`：同一张木纹可能被多个槽以不同 `scaleMeters` / 旋转角度引用，后写的槽会覆盖前面的槽（现场表现为「改一个槽的平铺，另一个槽跟着变」）。 */
-function applyTextureTransform(
-  three: any,
-  texture: any,
-  resolved: ResolvedMaterialThemeSlot,
-  material?: any,
-): void {
+function applyTextureTransform(three: any, texture: any, resolved: ResolvedMaterialThemeSlot, material?: any): void {
   if (!texture) return
   const repeat = 1 / Math.max(0.15, resolved.scaleMeters)
   texture.repeat?.set?.(repeat, repeat)

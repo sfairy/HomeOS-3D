@@ -730,7 +730,10 @@ export function createLayoutPersistence({
     }
     setSuppressDirtyTracking(false)
     if (ok) {
-      committedLayout = clonePlain({ ...(committedLayout || {}), ...Object.fromEntries(keys.map((key) => [key, live[key]])) }) as Record<string, unknown>
+      committedLayout = clonePlain({
+        ...(committedLayout || {}),
+        ...Object.fromEntries(keys.map((key) => [key, live[key]])),
+      }) as Record<string, unknown>
     }
     return ok
   }

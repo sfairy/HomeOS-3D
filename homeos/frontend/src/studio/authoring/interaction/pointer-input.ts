@@ -546,33 +546,33 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
             moved: false,
           }
         : handleHit.type === 'resize-item'
-        ? {
-            type: 'resize-item',
-            pointerId: handlePointerDownPointerDownEvent.pointerId,
-            originalItem: newItemRecord,
-            // 角手柄与边手柄共用一个字段：`handle` 是 ±1 方向向量，`press` 才是按下时命中的是哪一种。
-            ...resizeHandleOf(handleHit),
-            // 拖拽起点的真实平面坐标：`handle` 只是 ±1 的方向向量，不能当点用。
-            startPointer: {
-              ...pointerPoint,
-            },
-            before: captureUndoSnapshot(),
-            moved: false,
-          }
-        : {
-            type: 'rotate-item',
-            pointerId: handlePointerDownPointerDownEvent.pointerId,
-            originalItem: newItemRecord,
-            center: {
-              x: newItemRecord.x,
-              y: newItemRecord.y,
-            },
-            startPointer: {
-              ...pointerPoint,
-            },
-            before: captureUndoSnapshot(),
-            moved: false,
-          }
+          ? {
+              type: 'resize-item',
+              pointerId: handlePointerDownPointerDownEvent.pointerId,
+              originalItem: newItemRecord,
+              // 角手柄与边手柄共用一个字段：`handle` 是 ±1 方向向量，`press` 才是按下时命中的是哪一种。
+              ...resizeHandleOf(handleHit),
+              // 拖拽起点的真实平面坐标：`handle` 只是 ±1 的方向向量，不能当点用。
+              startPointer: {
+                ...pointerPoint,
+              },
+              before: captureUndoSnapshot(),
+              moved: false,
+            }
+          : {
+              type: 'rotate-item',
+              pointerId: handlePointerDownPointerDownEvent.pointerId,
+              originalItem: newItemRecord,
+              center: {
+                x: newItemRecord.x,
+                y: newItemRecord.y,
+              },
+              startPointer: {
+                ...pointerPoint,
+              },
+              before: captureUndoSnapshot(),
+              moved: false,
+            }
     planCanvasElement.setPointerCapture(handlePointerDownPointerDownEvent.pointerId)
     return
   }
@@ -1065,12 +1065,7 @@ function applyBendWallGesture(
   if (!wall?.start || !wall?.end) return
   try {
     const bulge = bendAt(wall, pointerPoint, appCtx.studioState.walls ? 0 : 0)
-    bendWall(
-      appCtx.studioState,
-      wall,
-      Math.abs(bulge) < ARC_STRAIGHTEN_THRESHOLD ? 0 : bulge,
-      deps.getPixelsPerMeter(),
-    )
+    bendWall(appCtx.studioState, wall, Math.abs(bulge) < ARC_STRAIGHTEN_THRESHOLD ? 0 : bulge, deps.getPixelsPerMeter())
     appCtx.marqueeBox.moved = true
     deps.markWallsChanged?.()
     deps.refreshStudioView()
@@ -1089,11 +1084,7 @@ function applyMoveOpeningGesture(
   const item = deps.getSelectedObject()
   const wall = appCtx.studioState.walls.find((candidate) => candidate.id === item?.wallId)
   if (!item || !wall) return
-  item.t = clampWindowT(
-    wall,
-    { ...item, t: projectWall(pointerPoint, wall).t },
-    deps.getPixelsPerMeter(),
-  )
+  item.t = clampWindowT(wall, { ...item, t: projectWall(pointerPoint, wall).t }, deps.getPixelsPerMeter())
   const before = appCtx.marqueeBox.before?.[String(appCtx.selectedItem?.kind) + 's']?.find?.(
     (entry: { id?: string; t?: number }) => entry.id === item.id,
   )

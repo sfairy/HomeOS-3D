@@ -28,8 +28,7 @@ export function arcLeaves(door: any, signedRadius: number) {
 }
 
 export function arcDoorError(door: any, signedRadius: number, thickness: number, wallLength: number) {
-  if (!Number.isFinite(door.width) || door.width < 0.55 || door.width > 20)
-    return '弧门宽度须在 0.55 至 20 米之间。'
+  if (!Number.isFinite(door.width) || door.width < 0.55 || door.width > 20) return '弧门宽度须在 0.55 至 20 米之间。'
   if (door.width > wallLength + 1e-6) return '弧墙长度不足，请先调整门宽。'
   const radius = Math.abs(signedRadius),
     halfThickness = thickness / 2

@@ -24,6 +24,7 @@ from .command_proxy_auth import is_dangerous_ha_control
 from .outcome import outcome_from_envelope
 from .verification import describe_service_verification
 from ...license import features as feature_codes
+from ....platform.database.exec import run_db
 from ....platform.database.json_field import object_field
 from ....platform.home_assistant.service_payload_rules import (
     ServicePayloadRejected,
@@ -206,18 +207,21 @@ class CommandProxyService:
         """
         if status.get("connected"):
             return None
-        if is_dangerous_ha_control(domain, service, entity_id) or self._is_configured_main_valve(entity_id):
+        if is_dangerous_ha_control(domain, service, entity_id) or await self._is_configured_main_valve(entity_id):
             raise BusinessException(
                 ErrorCode.SERVICE_UNAVAILABLE,
                 f"Home Assistant 未连接，已拦截高风险操作（{entity_id}）。请恢复 HA 连接后再试。",
             )
         return self._queue_when_disconnected(dto, domain, service, entity_id, scope)
 
-    def _is_configured_main_valve(self, entity_id: str) -> bool:
+    async def _is_configured_main_valve(self, entity_id: str) -> bool:
         """配置的主水阀即使落在 switch 域，离线时也按危险控制拦截，不能排队。"""
         wanted = str(entity_id or "").strip()
         if not wanted:
             return False
+        return await run_db(self._configured_main_valve_matches, wanted)
+
+    def _configured_main_valve_matches(self, wanted: str) -> bool:
         try:
             with self._session_factory() as session:
                 water = _load_section(session, "water", {})

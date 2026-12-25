@@ -38,7 +38,10 @@ export const toolHelpMessages: Record<string, [string, string]> = {
   'courtyard-fence': ['庭院围挡', '逐点画路线，选择矮墙、木栅或绿篱；Enter 完成'],
   flooropening: ['楼板洞口', '拖出矩形洞口；仅切除当前层楼板，楼梯通往上层时请在上层开洞。Esc 取消'],
   // 地面分区：点选一块室内地面 → 换铺面（跟随主题 / 原色 / 浅色）或画分割线切成两块。没有这条文案时 `selectStudioTool` 会**静默拒绝**（它按「有没有帮助文案」判定工具是否有效），表现为「点了按钮没反应」，所以新增工具必须同时补这里。
-  'floor-region': ['地面分区', '点选室内地面后可换铺面、调深浅，或连续选点用直线/弧线分割或圈出区域。Backspace 撤回，Enter 闭合，A 切换直线/弧线，Esc 退出'],
+  'floor-region': [
+    '地面分区',
+    '点选室内地面后可换铺面、调深浅，或连续选点用直线/弧线分割或圈出区域。Backspace 撤回，Enter 闭合，A 切换直线/弧线，Esc 退出',
+  ],
   select: [
     '选择工具',
     '移动时 Shift 锁轴；缩放时 Shift 等比例、拖多少就是多少（任意尺寸）；Option/Alt 拖动复制；⌘/Ctrl+C、V 复制粘贴',

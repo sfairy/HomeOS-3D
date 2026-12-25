@@ -16,8 +16,8 @@ from .feeds import (
 )
 from .geo import (
     compute_s_wave_countdown,
-    hypocentral_distance_km,
     haversine_distance_km,
+    hypocentral_distance_km,
     is_eew_simulation_event_id,
     normalize_eew_countdown_lead,
 )

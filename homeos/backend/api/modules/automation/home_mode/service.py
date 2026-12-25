@@ -146,7 +146,7 @@ class HomeModeService:
         self._active_mode_id = active["id"] if active is not None else None
         if active is not None:
             logger.info("已恢复激活家庭模式: %s", active["name"])
-            self._schedule_settle(active)
+            await self._schedule_settle(active)
         await self.reload_trigger_bindings()
         await self._runtime_logs.load()
         await self._restore_time_occurrences()
@@ -181,7 +181,7 @@ class HomeModeService:
             if task is not None and not task.done():
                 task.cancel()
 
-    def _schedule_settle(self, mode: dict[str, Any] | None) -> None:
+    async def _schedule_settle(self, mode: dict[str, Any] | None) -> None:
         """为 ``settleMinutes > 0`` 的模式安排一次自动回落（0 = 不回落）。"""
         if not isinstance(mode, dict):
             return
@@ -190,7 +190,7 @@ class HomeModeService:
         self._cancel_settle(mode_id)
         if not mode_id or minutes <= 0:
             return
-        remaining = self._settle_remaining_minutes(mode_id, minutes)
+        remaining = await run_db(self._settle_remaining_minutes, mode_id, minutes)
         if remaining <= 0:
             self._settle_tasks[mode_id] = background_tasks.spawn(
                 self._settle_after(mode_id, 0.0), label=f"home-mode.settle.{mode_id}"
@@ -218,7 +218,7 @@ class HomeModeService:
             logger.debug("读取模式回落截止时间失败: %s", mode_id, exc_info=True)
         if isinstance(deadline_raw, str) and deadline_raw:
             try:
-                deadline = datetime.fromisoformat(deadline_raw.replace("Z", "+00:00"))
+                deadline = datetime.fromisoformat(deadline_raw)
                 if deadline.tzinfo is None:
                     deadline = deadline.replace(tzinfo=UTC)
                 return max(0.0, (deadline - now).total_seconds() / 60.0)
@@ -656,7 +656,7 @@ class HomeModeService:
         if view.get("active"):
             if not view.get("alreadyActive"):
                 self._clear_settle_deadline(mode_id)
-            self._schedule_settle(await self.find_one_async(mode_id))
+            await self._schedule_settle(await self.find_one_async(mode_id))
         return result
 
     def _bump_activation_epoch(self, slot: list[int]) -> None:

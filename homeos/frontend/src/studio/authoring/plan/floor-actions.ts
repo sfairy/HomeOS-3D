@@ -14,7 +14,12 @@ type CopyableFloor = {
     railings?: CopyableOpening[]
     lightGroups?: CopyableRecord[]
     items?: CopyableItem[]
-    floorRegions?: Array<CopyableRecord & { outline?: Array<{ wallEdge?: { wallId: string } }>; holes?: Array<Array<{ wallEdge?: { wallId: string } }>> }>
+    floorRegions?: Array<
+      CopyableRecord & {
+        outline?: Array<{ wallEdge?: { wallId: string } }>
+        holes?: Array<Array<{ wallEdge?: { wallId: string } }>>
+      }
+    >
   }
 }
 

@@ -28,7 +28,9 @@ export function normalizeDayNight(raw: unknown): DayNightConfig | null {
   const source = raw as Record<string, unknown>
   const mode: DayNightMode = source.mode === 'schedule' ? 'schedule' : 'sun'
   const basePhase: DayNightPhase = source.basePhase === 'day' ? 'day' : 'night'
-  const times = validTimes(source) ? { dayStart: String(source.dayStart), nightStart: String(source.nightStart) } : { ...DEFAULT_TIMES }
+  const times = validTimes(source)
+    ? { dayStart: String(source.dayStart), nightStart: String(source.nightStart) }
+    : { ...DEFAULT_TIMES }
   return {
     schemaVersion: 1,
     enabled: source.enabled === true,

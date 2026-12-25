@@ -817,13 +817,17 @@ function applyComponentTemplateFilter(deps: ComponentEditingDeps) {
   const filterRoot = document.getElementById('component-template-filter')
   const list = deps.componentTemplateListElement
   const body = document.querySelector('.component-template-body')
-  const selected = filterRoot?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.dataset.templateFilter || 'all'
+  const selected =
+    filterRoot?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.dataset.templateFilter || 'all'
   const cards = [...list.querySelectorAll('.component-template-card')] as HTMLElement[]
   const matched = TEMPLATE_FILTERS[selected] || []
   const ordered =
     selected === 'all'
       ? cards
-      : [...cards.filter((card) => matched.includes(card.dataset.templateId || '')), ...cards.filter((card) => !matched.includes(card.dataset.templateId || ''))]
+      : [
+          ...cards.filter((card) => matched.includes(card.dataset.templateId || '')),
+          ...cards.filter((card) => !matched.includes(card.dataset.templateId || '')),
+        ]
   for (const card of ordered) {
     const hit = selected === 'all' || matched.includes(card.dataset.templateId || '')
     card.classList.toggle('hidden', !hit)

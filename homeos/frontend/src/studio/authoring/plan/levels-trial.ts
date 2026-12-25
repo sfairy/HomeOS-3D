@@ -172,7 +172,11 @@ function itemCenterMeters(item: LevelItem, pixelsPerMeter = 100) {
   return { x: (Number(item.x) || 0) / scale, z: (Number(item.y) || 0) / scale }
 }
 
-export function fitsOnSupport(support: LevelItem, item: LevelItem, centerOf: ItemCenterOf = (entry) => itemCenterMeters(entry)) {
+export function fitsOnSupport(
+  support: LevelItem,
+  item: LevelItem,
+  centerOf: ItemCenterOf = (entry) => itemCenterMeters(entry),
+) {
   const itemCenter = centerOf(item),
     supportCenter = centerOf(support),
     supportRotation = ((Number(support.rotation) || 0) * Math.PI) / 180,
@@ -220,13 +224,15 @@ export function legacySurface(
   items: ReadonlyArray<LevelItem>,
   centerOf: ItemCenterOf = (entry) => itemCenterMeters(entry),
 ) {
-  if (item.heightBase || (!item.trialSupport && !item.elevation) || !canSitOnSurface(item) || hasItemThreeTilt(item)) return null
+  if (item.heightBase || (!item.trialSupport && !item.elevation) || !canSitOnSurface(item) || hasItemThreeTilt(item))
+    return null
   const matches = items.filter(
     (support) =>
       canSupportItems(support) &&
       !hasItemThreeTilt(support) &&
       (!item.trialSupport || item.trialSupport === support.id) &&
-      Math.abs((Number(item.elevation) || 0) - (Number(support.elevation) || 0) - (Number(support.height) || 0)) < 0.005 &&
+      Math.abs((Number(item.elevation) || 0) - (Number(support.elevation) || 0) - (Number(support.height) || 0)) <
+        0.005 &&
       fitsOnSupport(support, item, centerOf),
   )
   return matches.length === 1 ? matches[0] : null
@@ -234,7 +240,9 @@ export function legacySurface(
 
 function sceneItemList(scene: { items?: LevelItem[] } | ReadonlyArray<LevelItem>): LevelItem[] {
   if (Array.isArray(scene)) return [...scene]
-  return Array.isArray((scene as { items?: LevelItem[] }).items) ? [...((scene as { items?: LevelItem[] }).items || [])] : []
+  return Array.isArray((scene as { items?: LevelItem[] }).items)
+    ? [...((scene as { items?: LevelItem[] }).items || [])]
+    : []
 }
 
 export function syncSurfaceHeights(
@@ -267,7 +275,9 @@ export function syncSurfaceHeights(
     }
     const support = item.trialSupport ? supports.get(item.trialSupport) : undefined
     const previousSupport = support ? previousById.get(support.id) : undefined
-    const sameLink = linked || (previousSupport && previous?.trialSupport === support?.id && previous?.surfaceRatio === item.surfaceRatio)
+    const sameLink =
+      linked ||
+      (previousSupport && previous?.trialSupport === support?.id && previous?.surfaceRatio === item.surfaceRatio)
     if (!support || !canSitOnSurface(item) || hasItemThreeTilt(item) || hasItemThreeTilt(support)) {
       unlinkSurface(item)
       continue
@@ -279,7 +289,9 @@ export function syncSurfaceHeights(
       item.y === previous.y &&
       item.rotation === previous.rotation &&
       previousSupport &&
-      (support.x !== previousSupport.x || support.y !== previousSupport.y || support.rotation !== previousSupport.rotation)
+      (support.x !== previousSupport.x ||
+        support.y !== previousSupport.y ||
+        support.rotation !== previousSupport.rotation)
     ) {
       if (isLocked(item)) return '台面上的物件已锁定，请先解锁。'
       const delta = (Number(support.rotation) || 0) - (Number(previousSupport.rotation) || 0)
@@ -302,8 +314,7 @@ export function syncSurfaceHeights(
     if (!rise) continue
     if (isLocked(item)) return '台面上的物件已锁定，请先解锁。'
     const nextElevation = (Number(item.elevation) || 0) + rise
-    if (nextElevation < -6 - EPSILON || nextElevation > 6 + EPSILON)
-      return '调整后台面物件超出可用高度，请先移开物件。'
+    if (nextElevation < -6 - EPSILON || nextElevation > 6 + EPSILON) return '调整后台面物件超出可用高度，请先移开物件。'
     item.elevation = Math.max(-6, Math.min(6, nextElevation))
   }
   return ''
@@ -644,7 +655,11 @@ function itemDescriptor(item: LevelItem) {
 
 export type ItemCenterOf = (item: LevelItem) => { x: number; z: number }
 
-export function stepPlacement(layout: TrialLayout, item: LevelItem, center: { x: number; z: number }): TrialSupportPlacement {
+export function stepPlacement(
+  layout: TrialLayout,
+  item: LevelItem,
+  center: { x: number; z: number },
+): TrialSupportPlacement {
   const angle = ((Number(item.rotation) || 0) * Math.PI) / 180
   const strip = Math.min(0.01, (Number(item.depth) || 0) / 8)
   const sample = (along: number) =>
@@ -660,7 +675,8 @@ export function stepPlacement(layout: TrialLayout, item: LevelItem, center: { x:
   const minBody = layout.support(itemDescriptor(item), center, true)
   const cross =
     front.cross ||
-    (body.cross && (back.cross || back.offset !== body.offset || minBody.offset !== front.offset || body.offset <= front.offset))
+    (body.cross &&
+      (back.cross || back.offset !== body.offset || minBody.offset !== front.offset || body.offset <= front.offset))
   const riseReady =
     !cross &&
     !front.missing &&
@@ -693,7 +709,10 @@ export function trialPlacements(
       placements.set(item.id, { offset: layout.at(center.x, center.z) || 0, cross: false, missing: false })
       continue
     }
-    placements.set(item.id, item.type === 'module-steps' ? stepPlacement(layout, item, center) : layout.support(itemDescriptor(item), center))
+    placements.set(
+      item.id,
+      item.type === 'module-steps' ? stepPlacement(layout, item, center) : layout.support(itemDescriptor(item), center),
+    )
   }
   for (const item of items || []) {
     if (!item?.id || !canSitOnSurface(item) || hasItemThreeTilt(item)) continue

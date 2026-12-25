@@ -121,12 +121,7 @@ export function renderRegisteredComponent(componentProps: any, renderEnvironment
     'div',
     pendingFamily ? 'hb-unknown-component hb-unknown-component--loading' : 'hb-unknown-component',
   )
-  const unknownComponentTitle = domElement(
-    document,
-    'strong',
-    null,
-    pendingFamily ? '控件加载中' : '控件尚未实现',
-  )
+  const unknownComponentTitle = domElement(document, 'strong', null, pendingFamily ? '控件加载中' : '控件尚未实现')
   const unknownComponentTypeElement = document.createElement('span')
   return (
     (unknownComponentTypeElement.textContent = componentProps.type),

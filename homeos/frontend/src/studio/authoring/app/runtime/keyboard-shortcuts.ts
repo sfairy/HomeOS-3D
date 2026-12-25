@@ -125,21 +125,25 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
         return
       }
       if (appCtx.activeToolName === 'floor-region') {
-            const handled = handleFloorRegionKey(windowKeyDownEvent.key, {
-          point: { x: 0, y: 0 },
-          source: {
-            walls: appCtx.studioState.walls,
-            pixelsPerMeter: getPixelsPerMeter(),
-            mergeTolerance: Math.max(1, (getPixelsPerMeter() || 100) * 0.01),
-            excludeLoops: [],
+        const handled = handleFloorRegionKey(
+          windowKeyDownEvent.key,
+          {
+            point: { x: 0, y: 0 },
+            source: {
+              walls: appCtx.studioState.walls,
+              pixelsPerMeter: getPixelsPerMeter(),
+              mergeTolerance: Math.max(1, (getPixelsPerMeter() || 100) * 0.01),
+              excludeLoops: [],
+            },
+            activeFloorId: appCtx.activeFloorId,
+            floors: appCtx.studioProject?.floors || [],
+            createId: generateId,
+            pushUndoEntry: captureUndoSnapshot,
+            markDocumentDirty,
+            notify: showToast,
           },
-          activeFloorId: appCtx.activeFloorId,
-          floors: appCtx.studioProject?.floors || [],
-          createId: generateId,
-          pushUndoEntry: captureUndoSnapshot,
-          markDocumentDirty,
-          notify: showToast,
-        }, patchStudioFacadeState)
+          patchStudioFacadeState,
+        )
         if (handled) {
           windowKeyDownEvent.preventDefault()
           refreshStudioView()

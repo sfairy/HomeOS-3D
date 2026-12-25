@@ -275,10 +275,9 @@ async function setActive(license: License, next: boolean) {
 
 async function resendLicenseEmail(license: License) {
   try {
-    const result = await adminApi<{ sent?: boolean; reason?: string }>(
-      `/licenses/${license.activationCodeId}/email`,
-      { method: "POST" },
-    );
+    const result = await adminApi<{ sent?: boolean; reason?: string }>(`/licenses/${license.activationCodeId}/email`, {
+      method: "POST",
+    });
     toast.push(result.sent ? "激活码邮件已重发" : `未能发出：${result.reason || "请稍后重试"}`);
   } catch (error) {
     toast.push(errorMessage(error, "重发失败"), "danger");

@@ -60,8 +60,7 @@ export const panelSpan = (width: number, count: number) => (width + 0.025 * (cou
 export function arcWindowError(windowRecord: any, wall: { radius: number; thickness: number }) {
   const radius = Math.abs(wall.radius),
     halfThickness = wall.thickness / 2
-  if (radius <= Math.max(halfThickness + 0.001, 0.0425))
-    return '弧墙内侧不足以安装窗框，请减小弯曲。'
+  if (radius <= Math.max(halfThickness + 0.001, 0.0425)) return '弧墙内侧不足以安装窗框，请减小弯曲。'
   if (windowRecord.windowDesign?.mode !== 'custom') return ''
   for (const pane of windowLayoutEntries(windowRecord)) {
     const { node } = pane

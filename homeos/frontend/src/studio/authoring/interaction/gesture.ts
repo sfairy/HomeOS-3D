@@ -198,10 +198,12 @@ export function hitTestHandle(runtime: StudioAppRuntime, pointerPoint: any) {
   if (runtime.appCtx.activeToolName === 'select' && runtime.appCtx.selectedItem?.kind === 'wall') {
     const wall = runtime.getSelectedObject()
     if (wall?.start && wall?.end) {
-      const mid = isArcWall(wall) ? wallArcFrame(wallArcMetrics(wall), 0.5).point : {
-        x: (wall.start.x + wall.end.x) / 2,
-        y: (wall.start.y + wall.end.y) / 2,
-      }
+      const mid = isArcWall(wall)
+        ? wallArcFrame(wallArcMetrics(wall), 0.5).point
+        : {
+            x: (wall.start.x + wall.end.x) / 2,
+            y: (wall.start.y + wall.end.y) / 2,
+          }
       if (distance(pointerPoint, mid) <= 10 / Math.max(runtime.appCtx.planView.zoom, 0.01))
         return { type: 'bend-wall', item: wall }
     }

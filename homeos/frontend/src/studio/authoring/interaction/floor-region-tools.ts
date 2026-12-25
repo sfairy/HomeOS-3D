@@ -148,16 +148,25 @@ function flattenDrawPoints(points: FloorDrawPoint[], pixelsPerMeter: number, ext
   return expandFloorPath([...points, ...extra], pixelsPerMeter)
 }
 
-function snapDrawPoint(point: PlanPoint, source: FloorPolygonSource, shiftKey = false): { point: PlanPoint; finish: boolean } {
+function snapDrawPoint(
+  point: PlanPoint,
+  source: FloorPolygonSource,
+  shiftKey = false,
+): { point: PlanPoint; finish: boolean } {
   const outline = state.selection?.area.outline || []
   const tolerance = Math.max(1, currentPixelsPerMeter(source) * 0.01)
   const last = state.interaction.points.at(-1)
-  if (state.interaction.closedLoop && state.interaction.points[0] && Math.hypot(point.x - state.interaction.points[0].x, point.y - state.interaction.points[0].y) <= tolerance) {
+  if (
+    state.interaction.closedLoop &&
+    state.interaction.points[0] &&
+    Math.hypot(point.x - state.interaction.points[0].x, point.y - state.interaction.points[0].y) <= tolerance
+  ) {
     return { point: state.interaction.points[0], finish: true }
   }
   let probe = point
   if (shiftKey && last && state.interaction.segmentMode === 'line') {
-    probe = Math.abs(point.x - last.x) > Math.abs(point.y - last.y) ? { x: point.x, y: last.y } : { x: last.x, y: point.y }
+    probe =
+      Math.abs(point.x - last.x) > Math.abs(point.y - last.y) ? { x: point.x, y: last.y } : { x: last.x, y: point.y }
   }
   const edge = !state.interaction.closedLoop ? snapFloorRegionEdge(probe, outline, tolerance) : null
   return { point: edge || probe, finish: Boolean(edge) }
@@ -239,7 +248,11 @@ type FloorAreaOutline = { outline: FloorPoint[]; holes: FloorPoint[][] }
 
 /** 复制一条环，断开与原数组/对象的引用（差集结果会被写进文档）。 */
 function copyRing(ring: ReadonlyArray<FloorPoint>): FloorPoint[] {
-  return ring.map((vertex) => ({ x: vertex.x, y: vertex.y, ...(vertex.wallEdge ? { wallEdge: { ...vertex.wallEdge } } : {}) }))
+  return ring.map((vertex) => ({
+    x: vertex.x,
+    y: vertex.y,
+    ...(vertex.wallEdge ? { wallEdge: { ...vertex.wallEdge } } : {}),
+  }))
 }
 
 /** 把 `subtractPolygonLoops` 的输出还原成「外环 + 洞口」列表。该函数的输出沿用 three `Shape` 的约定：**正面积是外环、负面积是洞**，洞本身不保证紧跟在自己的外环后面，必须按「首点落在哪个外环内」重新归属。 */
@@ -288,7 +301,11 @@ function roomRemainderAreas(
 }
 
 /** 切分第二点：用选中区域的真实几何（含洞口）切分，而不是墙线下标。 */
-function continueFloorRegionDraw(point: PlanPoint, source: FloorPolygonSource, shiftKey = false): FloorRegionClickResult {
+function continueFloorRegionDraw(
+  point: PlanPoint,
+  source: FloorPolygonSource,
+  shiftKey = false,
+): FloorRegionClickResult {
   const selection = state.selection
   if (!selection) {
     resetFloorRegionTool()
@@ -301,7 +318,14 @@ function continueFloorRegionDraw(point: PlanPoint, source: FloorPolygonSource, s
     const start = state.interaction.points.at(-1)!
     const end = state.interaction.pendingArcEnd
     const bulge = bendAt({ start, end }, point)
-    const arcPoints = bulge ? floorArcPoints(start, end, bulge, pixelsPerMeter).map((sample) => ({ x: sample.x, y: sample.y, mode: 'arc' as const, bulge })) : [{ ...end, mode: 'line' as const }]
+    const arcPoints = bulge
+      ? floorArcPoints(start, end, bulge, pixelsPerMeter).map((sample) => ({
+          x: sample.x,
+          y: sample.y,
+          mode: 'arc' as const,
+          bulge,
+        }))
+      : [{ ...end, mode: 'line' as const }]
     const nextPath = flattenDrawPoints(state.interaction.points, pixelsPerMeter, arcPoints)
     const finishHit = nearestOnRing(end, selection.area.outline, Math.max(1, pixelsPerMeter * 0.01))
     if (finishHit && !state.interaction.closedLoop) return commitFloorRegionPartition(nextPath, false, source)
@@ -326,7 +350,13 @@ function continueFloorRegionDraw(point: PlanPoint, source: FloorPolygonSource, s
   const last = state.interaction.points.at(-1)!
   if (Math.hypot(hit.point.x - last.x, hit.point.y - last.y) < 1e-5) return { kind: 'error', message: '请拉开相邻点。' }
   if (state.interaction.segmentMode === 'arc') {
-    const pathError = floorPathError(selection.area, [...flattenDrawPoints(state.interaction.points, pixelsPerMeter), hit.point], voids, state.interaction.closedLoop, false)
+    const pathError = floorPathError(
+      selection.area,
+      [...flattenDrawPoints(state.interaction.points, pixelsPerMeter), hit.point],
+      voids,
+      state.interaction.closedLoop,
+      false,
+    )
     if (pathError) return { kind: 'error', message: pathError }
     state.interaction = { ...state.interaction, pendingArcEnd: hit.point, hoverPoint: null }
     return { kind: 'drawing', label: FLOOR_REGION_PROMPT.splitBulge }
@@ -334,22 +364,53 @@ function continueFloorRegionDraw(point: PlanPoint, source: FloorPolygonSource, s
   const nextPoints: FloorDrawPoint[] = [...state.interaction.points, { x: hit.point.x, y: hit.point.y, mode: 'line' }]
   const nextPath = flattenDrawPoints(nextPoints, pixelsPerMeter)
   if (hit.finish && !state.interaction.closedLoop) return commitFloorRegionPartition(nextPath, false, source)
-  if (state.interaction.closedLoop && state.interaction.points[0] && Math.hypot(hit.point.x - state.interaction.points[0].x, hit.point.y - state.interaction.points[0].y) <= Math.max(1, pixelsPerMeter * 0.01) && nextPoints.length >= 3) {
-    return commitFloorRegionPartition(flattenDrawPoints(nextPoints.slice(0, -1), pixelsPerMeter).concat([state.interaction.points[0]]), true, source)
+  if (
+    state.interaction.closedLoop &&
+    state.interaction.points[0] &&
+    Math.hypot(hit.point.x - state.interaction.points[0].x, hit.point.y - state.interaction.points[0].y) <=
+      Math.max(1, pixelsPerMeter * 0.01) &&
+    nextPoints.length >= 3
+  ) {
+    return commitFloorRegionPartition(
+      flattenDrawPoints(nextPoints.slice(0, -1), pixelsPerMeter).concat([state.interaction.points[0]]),
+      true,
+      source,
+    )
   }
   const pathError = floorPathError(selection.area, nextPath, voids, state.interaction.closedLoop, false)
   if (pathError) return { kind: 'error', message: pathError }
-  state.interaction = { ...state.interaction, points: nextPoints, hoverPoint: null, splitStart: nextPoints[0] || hit.point }
+  state.interaction = {
+    ...state.interaction,
+    points: nextPoints,
+    hoverPoint: null,
+    splitStart: nextPoints[0] || hit.point,
+  }
   return { kind: 'drawing', label: floorRegionDrawHint(state.interaction) }
 }
 
-function commitFloorRegionPartition(path: FloorPoint[], closed: boolean, source: FloorPolygonSource): FloorRegionClickResult {
+function commitFloorRegionPartition(
+  path: FloorPoint[],
+  closed: boolean,
+  source: FloorPolygonSource,
+): FloorRegionClickResult {
   const selection = state.selection
   if (!selection) return { kind: 'error', message: FLOOR_REGION_ERROR.noFloor }
   const pixelsPerMeter = currentPixelsPerMeter(source)
   const walls = Array.isArray(source.walls) ? (source.walls as any[]) : []
   const voids = (source.excludeLoops || []).map((loop) => [...loop])
-  const result = partitionFloor(selection.area, path.map((point) => ({ x: point.x, y: point.y, mode: (point as FloorDrawPoint).mode, bulge: (point as FloorDrawPoint).bulge })), closed, voids, pixelsPerMeter, walls)
+  const result = partitionFloor(
+    selection.area,
+    path.map((point) => ({
+      x: point.x,
+      y: point.y,
+      mode: (point as FloorDrawPoint).mode,
+      bulge: (point as FloorDrawPoint).bulge,
+    })),
+    closed,
+    voids,
+    pixelsPerMeter,
+    walls,
+  )
   if (result.error) return { kind: 'error', message: result.error }
   state.interaction = cancelSplit(state.interaction)
   return {
@@ -490,7 +551,13 @@ export function handleFloorRegionPointer(
   // 换过楼层：旧选中的几何 / 记录 / 切分起点都属于上一层，必须先清空再判断这次点击。这样落到新楼层的点击是「选中这块地面」，而不是继续切上一层的区域。
   if (state.selection?.floorId && state.selection.floorId !== host.activeFloorId) resetFloorRegionTool()
   // 命中测试必须同时看已存分区与墙线房间：只看墙线时，切分出来的子块永远选不中。
-  const result = clickFloorRegionTool(host.point, host.source, activeFloor?.floorRegions || [], host.activeFloorId, host.shiftKey)
+  const result = clickFloorRegionTool(
+    host.point,
+    host.source,
+    activeFloor?.floorRegions || [],
+    host.activeFloorId,
+    host.shiftKey,
+  )
   if (result.kind === 'error') {
     host.notify(result.message, 'error')
   } else if (result.kind === 'awaiting-end' || result.kind === 'drawing') {
@@ -605,7 +672,11 @@ export function handleFloorRegionKey(
       host.notify('请先点击定弧度。', 'warning')
     } else if (state.interaction.closedLoop && state.interaction.points.length >= 3) {
       const pixelsPerMeter = currentPixelsPerMeter(host.source)
-      const result = commitFloorRegionPartition(flattenDrawPoints(state.interaction.points, pixelsPerMeter), true, host.source)
+      const result = commitFloorRegionPartition(
+        flattenDrawPoints(state.interaction.points, pixelsPerMeter),
+        true,
+        host.source,
+      )
       if (result.kind === 'error') host.notify(result.message, 'error')
       else if (result.kind === 'partition') applyPartition(host, result.parts)
     } else {

@@ -228,14 +228,16 @@ export function addCustomWindow(options: CustomWindowOptions): {
       const handleY = sideHinged ? 0 : (leaf.kind === 'top-hung' ? -1 : 1) * (glassHeight - 0.045)
       addPart(
         pivot,
-        [[
-          sideHinged ? 0.012 : 0.11,
-          sideHinged ? 0.11 : 0.012,
-          0.018,
-          handleX,
-          handleY,
-          arc ? (leaf.swing === 'in' ? 1 : -1) * design.interiorSide * 0.026 : 0.027,
-        ]],
+        [
+          [
+            sideHinged ? 0.012 : 0.11,
+            sideHinged ? 0.11 : 0.012,
+            0.018,
+            handleX,
+            handleY,
+            arc ? (leaf.swing === 'in' ? 1 : -1) * design.interiorSide * 0.026 : 0.027,
+          ],
+        ],
         style.applianceDark ?? frameColor,
         frameOptions,
       )
@@ -317,7 +319,9 @@ export function addCustomWindow(options: CustomWindowOptions): {
       const percent = Math.max(0, Math.min(1, Number(percentages[motionIndex] ?? motion.defaultOpening) / 100 || 0))
       motion.position = percent * 100
       if (motion.axis) motion.object.rotation[motion.axis] = (motion.angle as number) * percent
-      else (motion.object.arcTrack ?? motion.object.position).x = (motion.start as number) + (motion.travel as number) * percent
+      else
+        (motion.object.arcTrack ?? motion.object.position).x =
+          (motion.start as number) + (motion.travel as number) * percent
     })
   }
 

@@ -14,7 +14,10 @@ assert.equal(normalizeWindSpeedMs(36, 'km/h'), 10)
 assert.equal(weatherWindSpeed({ attributes: { wind_speed: 36 } }), 10)
 
 assert.match(read('homeos/frontend/src/modules/weather/components/Widget.vue'), /wind_speed_unit \|\| 'km\/h'/)
-assert.match(read('homeos/frontend/src/modules/dashboard/model/screensaver/model.ts'), /wind_speed_unit as string\) \|\| 'km\/h'/)
+assert.match(
+  read('homeos/frontend/src/modules/dashboard/model/screensaver/model.ts'),
+  /wind_speed_unit as string\) \|\| 'km\/h'/,
+)
 assert.match(
   read('homeos/backend/api/modules/home_assistant/ha/integration/weather_forecast.py'),
   /wind_speed_unit'\), 16\) or 'km\/h'/,

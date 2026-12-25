@@ -30,7 +30,9 @@ function lightCanvas(color: unknown) {
 function inferredPhase(component: any): DayNightPhase | null {
   const props = component?.properties || {}
   if (component?.type === 'interaction3d')
-    return normalizeSceneStyle(props.sceneStyle) === 'default' || props.warmBackgroundTheme === 'warm-dusk' ? 'night' : 'day'
+    return normalizeSceneStyle(props.sceneStyle) === 'default' || props.warmBackgroundTheme === 'warm-dusk'
+      ? 'night'
+      : 'day'
   if (props.backgroundSource === 'image')
     return props.backgroundTone === 'light' ? 'day' : props.backgroundTone === 'dark' ? 'night' : null
   return props.preset?.endsWith('/warm-sunlight') ? 'day' : 'night'
@@ -75,7 +77,10 @@ export function primaryAppearance(
   return (
     pick(local) ||
     (includeHiddenPages
-      ? pick([...(document?.sharedComponents || []), ...(document?.pages || []).flatMap((item: any) => item.components || [])])
+      ? pick([
+          ...(document?.sharedComponents || []),
+          ...(document?.pages || []).flatMap((item: any) => item.components || []),
+        ])
       : null)
   )
 }
@@ -150,7 +155,8 @@ export function appearanceKey(component: any) {
   if (component.type === 'page-background')
     return props.backgroundSource === 'image' ? props.assetId : props.preset || 'default/grid'
   const sceneStyle = normalizeSceneStyle(props.sceneStyle)
-  const background = sceneStyle === 'default' ? props.backgroundTheme || 'grid' : normalizeNaturalPhase(props.warmBackgroundTheme)
+  const background =
+    sceneStyle === 'default' ? props.backgroundTheme || 'grid' : normalizeNaturalPhase(props.warmBackgroundTheme)
   return [sceneStyle, props.materialThemeId || '', props.backgroundVisible === false ? '' : background].join('|')
 }
 
@@ -167,7 +173,11 @@ export function backgroundAppearance(component: any) {
   const props = component?.properties || {}
   if (component?.type === 'page-background' && props.backgroundSource === 'image') {
     const light = props.backgroundTone === 'light'
-    return { polarity: light ? 'light' : 'dark', color: light ? '#e5e0d7' : '#283038', theme: light ? 'natural-wood' : 'default' }
+    return {
+      polarity: light ? 'light' : 'dark',
+      color: light ? '#e5e0d7' : '#283038',
+      theme: light ? 'natural-wood' : 'default',
+    }
   }
   const sceneStyle = normalizeSceneStyle(props.sceneStyle)
   const preset =
@@ -207,7 +217,8 @@ export function dashboardColor(document: any, page: any, phase: string | null, p
   const color = document.canvas?.background?.type === 'color' ? document.canvas.background.color || '#0b1116' : ''
   if (!phase || (phase === document.dayNight?.basePhase && !painted?.size)) return color
   const appearance =
-    primaryAppearance(document, page, 'page-background', false) || primaryAppearance(document, page, 'interaction3d', false)
+    primaryAppearance(document, page, 'page-background', false) ||
+    primaryAppearance(document, page, 'interaction3d', false)
   if (!appearance) return color
   const paintedItem = paintedAppearance(appearance, document.dayNight, phase, painted)
   return appearance === paintedItem ||
