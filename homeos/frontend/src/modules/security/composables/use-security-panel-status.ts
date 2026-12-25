@@ -317,7 +317,8 @@ function syncPollingForSubscribers() {
     stopEntryTicker()
     return
   }
-  if (entryPending.value) ensureEntryTicker()
+  // hidden 时停表（visibilitychange 经 onVisibilityChange 汇入这里）；恢复可见且有 pending 时再启动。
+  if (entryPending.value && (typeof document === 'undefined' || !document.hidden)) ensureEntryTicker()
   else stopEntryTicker()
   if (shouldPoll()) startPolling()
   else stopPolling()

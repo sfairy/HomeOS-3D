@@ -4,8 +4,10 @@
  *
  * 真源分散在各业务模块与工作室的 `styles/` 目录（清单见 `ops/scripts/css/static-css.manifest.json`）：
  * - `targets[]`：巨型静态表（app.css / renderer.css / studio.css / stage.css / runtime.css）
- *   按业务域拆分的语义模块，本脚本按 `files` 顺序拼接回固定路径产物；
- * - `copies[]`：固定路径手写样式（进入 public/static 或 runtime 公开入口），原样复制到目标位置；
+ *   按业务域拆分的语义模块，本脚本按 `files` 顺序拼接回固定路径产物，并用 lightningcss 压缩
+ *   （与 `ops/scripts/build/minify-dist-assets.mjs` 同依赖同配置，保留 `@layer` 语句语义、不做合并）；
+ * - `copies[]`：固定路径手写样式（进入 public/static 或 runtime 公开入口），原样复制到目标位置、不压缩
+ *   （hand-written，可能被外部按固定内容引用）；
  * - 其余模块样式由 Vite 主/运行时构建按需内联，不经本脚本。
  *
  * 目标产物都是生成物、不入库（见 .gitignore）：dev / build 前自动重建，`--check` 校验磁盘产物与源码一致。
@@ -18,6 +20,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
+
+import { transform as lightMinify } from 'lightningcss'
 
 import { REPO_ROOT as ROOT } from '../../shared/repo.mjs'
 
@@ -32,6 +36,35 @@ if (!mode) {
 
 /** @typedef {{ source: string, target: string, layer?: string, files?: string[] }} StaticCssTarget */
 
+/**
+ * lightningcss 压缩拼接结果。与 `ops/scripts/build/minify-dist-assets.mjs` 同依赖同配置：
+ * 只做 minify、不 bundle/合并（保留 `@layer` 语句与 `@import` 语义），是确定性纯函数。
+ * @param {StaticCssTarget} entry
+ * @param {string} code
+ */
+function minifyTarget(entry, code) {
+  const { code: minified } = lightMinify({
+    filename: path.basename(entry.target),
+    code: Buffer.from(code, 'utf8'),
+    minify: true,
+  })
+  return Buffer.from(minified).toString('utf8')
+}
+
+/**
+ * manifest `files[]` 条目：默认是 source 目录内的文件名；带 `/` 的条目是相对 source
+ * 目录的路径（可上跳 `../`），用于把 source 目录之外的片段按固定顺序内联进拼接产物
+ * （产物经固定 URL 下发，相对 @import 在浏览器里解析不到，必须构建期展开）。
+ * @param {StaticCssTarget} entry
+ * @param {string} name
+ */
+function resolveManifestFile(entry, name) {
+  if (!name.includes('/')) return path.join(ROOT, entry.source, name)
+  const resolved = path.normalize(path.join(ROOT, entry.source, name))
+  if (!resolved.startsWith(ROOT + path.sep)) throw new Error(`manifest files[] 路径越界：${entry.source}/${name}`)
+  return resolved
+}
+
 /** @param {StaticCssTarget} entry */
 export function buildTarget(entry, standalone = new Set()) {
   const sourceDir = path.join(ROOT, entry.source)
@@ -40,12 +73,14 @@ export function buildTarget(entry, standalone = new Set()) {
     .filter((name) => name.endsWith('.css'))
     .filter((name) => !standalone.has(`${entry.source}/${name}`))
     .sort()
+  const localNames = new Set(actual)
   const files = entry.files?.length ? entry.files : actual
   if (!files.length) throw new Error(`源码目录为空：${entry.source}`)
   for (const name of files) {
-    if (!actual.includes(name)) throw new Error(`${entry.source} 缺少清单中的模块：${name}`)
+    if (!name.includes('/') && !localNames.has(name)) throw new Error(`${entry.source} 缺少清单中的模块：${name}`)
+    if (!existsSync(resolveManifestFile(entry, name))) throw new Error(`${entry.source} 缺少清单中的文件：${name}`)
   }
-  const body = files.map((name) => readFileSync(path.join(sourceDir, name), 'utf8')).join('\n')
+  const body = files.map((name) => readFileSync(resolveManifestFile(entry, name), 'utf8')).join('\n')
   const layer = entry.layer?.trim()
   if (!layer) return body
   // 顶层 @import 必须留在最前（CSS 语法要求），其余规则整体进入指定层。
@@ -77,20 +112,21 @@ const copies = Array.isArray(manifest.copies) ? manifest.copies : []
 const standaloneSources = new Set(copies.map((entry) => entry.source))
 const claimedSources = new Set([...standaloneSources])
 for (const entry of targets)
-  for (const name of entry.files?.length ? entry.files : []) claimedSources.add(`${entry.source}/${name}`)
+  for (const name of entry.files?.length ? entry.files : [])
+    if (!name.includes('/')) claimedSources.add(`${entry.source}/${name}`)
 
 for (const entry of targets) {
   const sourceDir = path.join(ROOT, entry.source)
   const unclaimed = readdirSync(sourceDir).filter(
-    (name) =>
-      name.endsWith('.css') && name !== 'stage-device-visual.css' && !claimedSources.has(`${entry.source}/${name}`),
+    (name) => name.endsWith('.css') && !claimedSources.has(`${entry.source}/${name}`),
   )
   if (unclaimed.length) throw new Error(`${entry.source} 存在未登记到 manifest 的模块：${unclaimed.join('、')}`)
 }
 
 let stale = 0
 for (const entry of targets) {
-  const generated = buildTarget(entry, standaloneSources)
+  // 压缩是确定性纯函数：check 与 write 走同一条生成路径，语义仍是「磁盘产物 == 源码生成的产物」。
+  const generated = minifyTarget(entry, buildTarget(entry, standaloneSources))
   const targetPath = path.join(ROOT, entry.target)
   const current = existsSync(targetPath) ? readFileSync(targetPath, 'utf8') : ''
   if (mode === 'check') {

@@ -90,6 +90,10 @@ def build_current_scene_entry(
         reference_scene = command["scene"]
     else:
         reference_scene = reference["scene"]
+        # 草稿来自共享指纹缓存（只读契约）：底图注入会就地改 scene 里的嵌套 dict，
+        # 必须先深拷贝再动手，别把带 scene_id 的 URL 写回缓存。纯 C 的 deepcopy
+        # 比重读 + json.loads 快一个数量级。
+        command = copy.deepcopy(command)
     # 规范哈希必须继续用标准库 ``sort_keys``：它是 ``syncKey`` 的稳定口径，orjson 没有这个选项（改口径 = 所有客户端的缓存同时失效）。
     key = hashlib.sha256(json.dumps(command["scene"], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     command["syncKey"] = key

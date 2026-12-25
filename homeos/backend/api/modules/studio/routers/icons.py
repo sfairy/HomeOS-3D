@@ -28,13 +28,15 @@ def _load_bundle(path: Path) -> dict[str, Any]:
     return payload if isinstance(payload, dict) else {'version': MDI_VERSION, 'icons': []}
 
 
-def _source_dir() -> Path:
-    # homeos/backend/api/modules/studio/routers/icons.py -> homeos/frontend/public/static/vendor/mdi/<version>
-    return Path(__file__).resolve().parents[3] / 'frontend' / 'public' / 'static' / 'vendor' / 'mdi' / MDI_VERSION
+def _source_dir_str() -> str:
+    # homeos/backend/api/modules/studio/routers/icons.py 上溯 6 级到仓库根，再进 homeos/frontend 源资产目录
+    root = Path(__file__).resolve().parents[6]
+    return str(root / 'homeos' / 'frontend' / 'public' / 'static' / 'vendor' / 'mdi' / MDI_VERSION)
 
 
-def _load_from_source(source: Path) -> dict[str, Any]:
+def _load_from_source(source_str: str) -> dict[str, Any]:
     """开发期兜底：构建产物尚未生成时直接从源资产目录读，不要求先跑一次前端构建。"""
+    source = Path(source_str)
     meta_path = source / 'meta.json'
     if not meta_path.is_file():
         return {'version': MDI_VERSION, 'icons': []}
@@ -60,16 +62,38 @@ def _load_from_source(source: Path) -> dict[str, Any]:
     return {'version': MDI_VERSION, 'icons': icons}
 
 
-@lru_cache(maxsize=4)
-def _mdi_bundle(path: str) -> dict[str, Any]:
-    bundle_path = Path(path)
+def _bundle_for(path_str: str, source_str: str) -> dict[str, Any]:
+    """pack 存在时读 pack；否则（dev）走源目录兜底。缓存判定交给调用方 _bundle_cached。"""
+    bundle_path = Path(path_str)
     if bundle_path.is_file():
         return _load_bundle(bundle_path)
-    return _load_from_source(_source_dir())
+    return _load_from_source(source_str)
 
 
+@lru_cache(maxsize=4)
+def _bundle_cached(path: str, source_str: str) -> dict[str, Any]:
+    return _bundle_for(path, source_str)
+
+
+def _bundle(path: str) -> dict[str, Any]:
+    # 缓存键固定携带源目录路径：pack 存在与否不影响 key 唯一性，且 dev 兜底也按源目录只读一次。
+    return _bundle_cached(path, _source_dir_str())
+
+
+@lru_cache(maxsize=8)
+def _bundle_index(path: str) -> dict[str, dict[str, Any]]:
+    """slug→item 索引：图标直出走 O(1) 查找。返回纯读映射，调用方不得就地修改。"""
+    index: dict[str, dict[str, Any]] = {}
+    for item in _bundle(path).get('icons') or []:
+        name = item.get('name')
+        if isinstance(name, str) and name not in index:
+            index[name] = item
+    return index
+
+
+@lru_cache(maxsize=4)
 def _metadata(path: str) -> tuple[dict[str, Any], ...]:
-    icons = _mdi_bundle(path).get('icons') or []
+    icons = _bundle(path).get('icons') or []
     return tuple(
         {
             'name': str(item.get('name') or ''),
@@ -132,11 +156,11 @@ def icon_asset(request: Request, slug: str, _user: LicensedUser) -> Response:
     """按需直出单个 MDI SVG（前端 mask-image / 图标渲染统一走这里）。"""
     if not _SLUG_PATTERN.match(slug):
         raise HTTPException(status_code=404, detail='图标不存在。')
-    for item in _mdi_bundle(_bundle_path(request)).get('icons') or []:
-        if item.get('name') == slug:
-            return Response(
-                content=str(item.get('svg') or ''),
-                media_type='image/svg+xml',
-                headers={'Cache-Control': 'private, max-age=86400'},
-            )
+    item = _bundle_index(_bundle_path(request)).get(slug)
+    if item is not None:
+        return Response(
+            content=str(item.get('svg') or ''),
+            media_type='image/svg+xml',
+            headers={'Cache-Control': 'private, max-age=86400'},
+        )
     raise HTTPException(status_code=404, detail='图标不存在。')

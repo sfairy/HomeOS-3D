@@ -13,6 +13,10 @@ export function createEntityTransport(deps: EntityTransportDeps) {
   let preloadPromise: Promise<boolean> | null = null
   let currentSync: EntitySocketSyncState | null = null
   let hydratedOnce = false
+
+  function debugCatch(where: string, error: unknown): void {
+    deps.logger.debug(`${where}: ${error instanceof Error ? error.message : String(error)}`)
+  }
   /** 在途连接 Promise：同一时刻只建一次连（单飞）。 */
   let connectPromise: Promise<void> | null = null
   /** 连接世代：disconnect() 递增；在途 connect() 在 await 之后据此放弃建连。 */
@@ -30,7 +34,7 @@ export function createEntityTransport(deps: EntityTransportDeps) {
       .finally(() => {
         if (connectPromise === run) connectPromise = null
       })
-      .catch(() => {})
+      .catch((error: unknown) => debugCatch('实体建连失败', error))
     return run
   }
 
@@ -39,7 +43,9 @@ export function createEntityTransport(deps: EntityTransportDeps) {
     try {
       socket.io.removeAllListeners('reconnect_attempt')
       socket.io.removeAllListeners('reconnect')
-    } catch {}
+    } catch (error: unknown) {
+      debugCatch('清理旧 socket 监听失败', error)
+    }
     socket.removeAllListeners()
     socket.disconnect()
     socket = null
@@ -84,7 +90,9 @@ export function createEntityTransport(deps: EntityTransportDeps) {
     targetSocket.on('reconnect_attempt', (attempt: number) => {
       try {
         window.dispatchEvent(new CustomEvent('homeos:ws-reconnect', { detail: { attempt } }))
-      } catch {}
+      } catch (error: unknown) {
+        debugCatch('派发 ws-reconnect 事件失败', error)
+      }
     })
   }
 

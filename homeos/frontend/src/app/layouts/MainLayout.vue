@@ -611,7 +611,7 @@ watch(
               <component
                 :is="Component"
                 v-if="Component"
-                :key="childRoute.fullPath + '|' + (childRoute.params.projectId ?? '')"
+                :key="(childRoute.name || '') + '|' + childRoute.path"
               />
             </keep-alive>
           </router-view>

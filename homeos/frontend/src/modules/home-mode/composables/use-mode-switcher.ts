@@ -384,6 +384,8 @@ export function useHomeModeSwitcher() {
     loadModeContext()
   })
   // 在场轮询绑定「路由活跃态」：`<KeepAlive>` 切走后停，回来重新注册。
+  // 注意：poll key 不能与 usePresenceHome 共用 —— 调度器同 key 是覆盖语义，会顶掉对方的周期刷新；
+  // 网络去重由 loadPresenceHome 内的 sharedFetch 负责。
   usePoll(
     () => {
       void loadPresenceHome()

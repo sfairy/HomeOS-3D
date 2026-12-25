@@ -569,9 +569,12 @@ export function bootDisplay(): void {
   function handleLifecycleResume() {
     if (document.visibilityState === 'hidden') {
       panelRenderer?.suspendCameraMedia?.()
+      // 页面隐藏时暂停恢复重试定时器：墙屏切后台不再每 2-6s 空发一次请求。
+      recovery.pause()
       return
     }
     panelRenderer?.resumeCameraMedia?.()
+    recovery.resume()
     document.visibilityState === 'visible' && ((lastAssetsCheckAt = 0), refreshIfVisible())
   }
   function handleDisplayError(displayError: any) {
@@ -721,6 +724,7 @@ export function bootDisplay(): void {
   disposeActiveDisplay = () => {
     // 定时器与观察者
     window.clearInterval(refreshIntervalId)
+    recovery.pause()
     embeddedResizeObserver?.disconnect()
     embeddedResizeObserver = null
     viewportObserver?.disconnect()

@@ -125,13 +125,17 @@
         "stage-alarm-security.css",
         "stage-sensors.css",
         "stage-climate-panel.css",
+        "stage-device-visual.css",
         "stage-editor-selection.css",
         "stage-speaker.css",
         "stage-speaker-media.css",
         "stage-popup-layout.css",
         "stage-game-panel.css",
         "stage-light-combinations.css",
-        "stage-accessibility.css"
+        "stage-accessibility.css",
+        "../../devices/nas/nas-panel.css",
+        "../../devices/climate/climate-panel.css",
+        "../../devices/cover/cover-panel.css"
       ]
     },
     {

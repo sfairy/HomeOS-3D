@@ -37,7 +37,7 @@
     </SettingsCard>
 
     <div v-else-if="drafts.length" class="draft-list-stack">
-      <SettingsCard v-for="draft in drafts" :key="draft.draftId" full static>
+      <SettingsCard v-for="draft in draftRows" :key="draft.draftId" full static>
         <header class="draft-head">
           <div class="draft-head__main">
             <div class="draft-meta">
@@ -118,16 +118,16 @@
               <span v-if="modeOf(draft)" class="draft-chip">{{ modeOf(draft) }}</span>
               <span v-if="conditionText(draft)" class="draft-chip">{{ conditionText(draft) }}</span>
             </div>
-            <details v-if="actionData(draft)" class="draft-details draft-details--tight">
+            <details v-if="draft.actionDataText" class="draft-details draft-details--tight">
               <summary>{{ '动作参数' }}</summary>
-              <pre class="draft-json">{{ actionData(draft) }}</pre>
+              <pre class="draft-json">{{ draft.actionDataText }}</pre>
             </details>
           </section>
 
           <section class="draft-block">
-            <p class="draft-block__label">{{ `目标设备 · ${targetsOf(draft).length}` }}</p>
-            <ul v-if="targetsOf(draft).length" class="draft-targets">
-              <li v-for="(target, index) in targetsOf(draft)" :key="`${target.entityId || target.name}-${index}`">
+            <p class="draft-block__label">{{ `目标设备 · ${draft.targetList.length}` }}</p>
+            <ul v-if="draft.targetList.length" class="draft-targets">
+              <li v-for="(target, index) in draft.targetList" :key="`${target.entityId || target.name}-${index}`">
                 <div class="draft-target__line">
                   <span class="draft-target__name">{{ target.name || '未解析目标' }}</span>
                   <span v-if="target.area" class="draft-tag">{{ target.area }}</span>
@@ -136,7 +136,7 @@
                     {{ '未匹配' }}
                   </span>
                   <button
-                    v-if="canEditTargets(draft) && targetsOf(draft).length > 1"
+                    v-if="canEditTargets(draft) && draft.targetList.length > 1"
                     type="button"
                     class="draft-target__remove"
                     :disabled="savingTargets"
@@ -254,7 +254,7 @@
 </template>
 
 <script setup>
-import { defineAsyncComponent, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
 import { Info, ListChecks, Play, Plus, RefreshCw, ShieldAlert, Timer, TriangleAlert, Upload, X } from '@lucide/vue'
 import PageShell from '@/core/ui/shell/PageShell.vue'
 import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
@@ -382,6 +382,15 @@ function actionData(draft) {
 function hasDetails(draft) {
   return conflictsOf(draft, 'unknown').length > 0 || runtimeImpact(draft).length > 0
 }
+
+/** 渲染用的预计算行：actionDataText 内部做 JSON.stringify、targetList 每行模板要用多次，随 drafts 变化算一次即可。 */
+const draftRows = computed(() =>
+  drafts.value.map((draft) => ({
+    ...draft,
+    actionDataText: actionData(draft),
+    targetList: targetsOf(draft),
+  })),
+)
 
 /** 这份草案能否一键生成计划任务。 */
 function openPicker(draft) {

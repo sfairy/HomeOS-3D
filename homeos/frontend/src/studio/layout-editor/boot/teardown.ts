@@ -13,6 +13,8 @@ export interface EditorTeardownHandles {
   clearRenderer: () => void
   /** 画布尺寸观察器（引导体未挂进 `resources`，故单独传入）。 */
   workspaceResizeObserver: { disconnect(): void } | null
+  /** 挂在 `document` 上的具名监听器（事件名 + handler 对）；回收时逐一 `removeEventListener`。无 DOM 环境时可省略。 */
+  documentListeners?: ReadonlyArray<{ type: string; handler: EventListenerOrEventListenerObject }>
   /** 挂在 `documentElement` 上的定尺类名与 CSS 变量（无 DOM 环境时可省略）。 */
   documentElement?: {
     classList?: { remove(name: string): void }
@@ -43,6 +45,15 @@ export function runEditorTeardown(handles: EditorTeardownHandles): void {
     handles.workspaceResizeObserver?.disconnect()
   } catch {
     // 同上。
+  }
+
+  // 具名的 document 级监听器：逐个摘除，闭包与句柄随之可回收。
+  for (const { type, handler } of handles.documentListeners ?? []) {
+    try {
+      document.removeEventListener(type, handler)
+    } catch {
+      // 同上。
+    }
   }
 
   const documentElement = handles.documentElement

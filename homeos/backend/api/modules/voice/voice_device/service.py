@@ -314,24 +314,60 @@ class VoiceDeviceService:
             }
 
     def renew(self, token: Any) -> dict[str, Any]:
-        """设备凭证换 15 分钟访问令牌。"""
-        grant = self.authorize("credentialHash", token)
+        """设备凭证换 15 分钟访问令牌。
+
+        凭据校验 + 续约合并为单条条件 UPDATE：WHERE 同时核对凭证与有效性，
+        受影响行数即成败，免掉 authorize 的 SELECT + 这里 UPDATE 两次往返。
+        rowcount 为 0 时按原因分别抛原有异常，对外语义不变。
+        """
+        if not isinstance(token, str) or len(token) != SECRET_LENGTH:
+            raise VoiceDeviceError("设备授权无效", 401)
+        credential = _hash(token)
         access_token = _secret()
-        expires = utc_now() + ACCESS_TTL
+        now = utc_now()
+        expires = now + ACCESS_TTL
         with self._session_factory() as session:
-            updated = session.execute(
+            renewed = session.execute(
                 update(VoiceDeviceGrant)
-                .where(VoiceDeviceGrant.id == grant["id"], VoiceDeviceGrant.revoked_at.is_(None))
+                .where(
+                    VoiceDeviceGrant.credential_hash == credential,
+                    VoiceDeviceGrant.revoked_at.is_(None),
+                    VoiceDeviceGrant.voice_gateway_id.is_not(None),
+                    VoiceDeviceGrant.voice_device_id.is_not(None),
+                )
                 .values(
                     access_hash=_hash(access_token),
                     access_expires=expires,
-                    last_used_at=utc_now(),
+                    last_used_at=now,
                 )
             )
-            session.commit()
-            if updated.rowcount != 1:
-                raise VoiceDeviceError("设备授权已撤销", 401)
-        return {"accessToken": access_token, "expiresIn": int(ACCESS_TTL.total_seconds())}
+            if renewed.rowcount == 1:
+                # 原 authorize 会拦「成员已停用」：条件 UPDATE 覆盖不到 users 表，
+                # 命中后补一次成员校验，异常语义与原来一致。
+                grant = session.scalars(
+                    select(VoiceDeviceGrant).where(VoiceDeviceGrant.credential_hash == credential)
+                ).first()
+                member = session.get(User, grant.member_id) if grant is not None else None
+                if member is None or not bool(getattr(member, "is_active", True)):
+                    session.rollback()
+                    raise VoiceDeviceError("成员已停用", 401)
+                session.commit()
+                return {"accessToken": access_token, "expiresIn": int(ACCESS_TTL.total_seconds())}
+            session.rollback()
+            # 未命中：区分「凭证无效/设备未激活」与「成员已停用」，保持原 authorize 语义。
+            grant = session.scalars(
+                select(VoiceDeviceGrant).where(
+                    VoiceDeviceGrant.credential_hash == credential,
+                    VoiceDeviceGrant.voice_gateway_id.is_not(None),
+                    VoiceDeviceGrant.voice_device_id.is_not(None),
+                )
+            ).first()
+            if grant is None or grant.revoked_at is not None:
+                raise VoiceDeviceError("设备授权无效", 401)
+            member = session.get(User, grant.member_id)
+            if member is None or not bool(getattr(member, "is_active", True)):
+                raise VoiceDeviceError("成员已停用", 401)
+            raise VoiceDeviceError("设备授权无效", 401)
 
     def authorize(self, kind: str, token: Any) -> dict[str, Any]:
         """按凭证类型解析授权行；``kind`` ∈ ``credentialHash`` / ``accessHash``。"""

@@ -1250,10 +1250,16 @@ export function bootEditor(): void {
         zone: '区域',
       }
     const MAX_LIGHT_STATISTICS_ENTITIES = 500
+    // 滚动预览动画的活动容器登记表：WeakMap 无法遍历，teardown 时靠它批量停掉仍活动的动画任务。
+    const overflowScrollPreviewContainers = new Set<HTMLElement>()
+    const stopAllOverflowScrollPreviews = () => {
+      for (const hoverScrollContainer of overflowScrollPreviewContainers) stopOverflowScrollAnimation(hoverScrollContainer)
+      overflowScrollPreviewContainers.clear()
+    }
     const effectIconLabelElementById = new WeakMap(),
       scrollPreviewLabelsByRow = new WeakMap(),
       effectIconLabelSelector = '[data-overflow-scroll-preview], .inspector-picker-value, .inspector-entity-name-line'
-    document.addEventListener('pointerover', (iconButtonIconName) => {
+    const onEditorPointerOverScrollPreview = (iconButtonIconName: PointerEvent) => {
       const hoverScrollContainer = resolveOverflowScrollPreviewContainer(iconButtonIconName.target),
         hoverScrollRow = findEnclosingScrollPreviewRow(hoverScrollContainer),
         iconButtonIconValueState =
@@ -1266,6 +1272,7 @@ export function bootEditor(): void {
         frame: null as any,
       }
       effectIconLabelElementById.set(hoverScrollContainer, iconButtonIconValueValue);
+      overflowScrollPreviewContainers.add(hoverScrollContainer);
       iconButtonIconValueValue.timer = window.setTimeout(() => {
           if (!hoverScrollContainer.isConnected) {
             stopOverflowScrollAnimation(hoverScrollContainer)
@@ -1281,15 +1288,17 @@ export function bootEditor(): void {
             }
           iconButtonIconValueValue.frame = window.requestAnimationFrame(iconButtonIconValueHandler)
         }, 350);
-    })
-    document.addEventListener('pointerout', (iconButtonIconValueEntry) => {
+    }
+    const onEditorPointerOutScrollPreview = (iconButtonIconValueEntry: PointerEvent) => {
       const leaveScrollContainer = resolveOverflowScrollPreviewContainer(iconButtonIconValueEntry.target),
         leaveScrollRow = findEnclosingScrollPreviewRow(leaveScrollContainer),
         iconButtonFollowsEntityState =
           iconButtonIconValueEntry.relatedTarget instanceof Node &&
           leaveScrollRow?.contains(iconButtonIconValueEntry.relatedTarget)
       !leaveScrollContainer || iconButtonFollowsEntityState || stopOverflowScrollAnimation(leaveScrollContainer)
-    })
+    }
+    document.addEventListener('pointerover', onEditorPointerOverScrollPreview)
+    document.addEventListener('pointerout', onEditorPointerOutScrollPreview)
     enhanceEntityCopyButtons()
     const ICON_PAGE_SIZE = 160,
       iconListStateByElement = new WeakMap()
@@ -3806,7 +3815,7 @@ export function bootEditor(): void {
           })
         });
     })
-    document.addEventListener('pointerdown', (panelId) => {
+    const onEditorDocumentPointerDownDismissMenus = (panelId: PointerEvent) => {
       componentMenuElement.contains(panelId.target) || closeComponentMenu();
       editorCtx.openCustomSelect &&
           !editorCtx.openCustomSelect.button.contains(panelId.target) &&
@@ -3869,7 +3878,8 @@ export function bootEditor(): void {
       !(panelId.target as Element).closest('#navigation-icon-picker') &&
           !navigationIconMenuElement.contains(panelId.target) &&
           closePickerMenu(navigationIconMenuElement, navigationIconButtonElement);
-    })
+    }
+    document.addEventListener('pointerdown', onEditorDocumentPointerDownDismissMenus)
     const scaleInputElementsSet = new Set([
       imageScaleInputElement,
       ibeScaleElement,
@@ -3945,7 +3955,7 @@ export function bootEditor(): void {
       },
       true,
     )
-    document.addEventListener('keydown', (documentKeydownEventState) => {
+    const onEditorDocumentKeydown = (documentKeydownEventState: KeyboardEvent) => {
       const keyboardInteractionTargetElement = (documentKeydownEventState.target as Element).closest(
         'input, textarea, select, button, [contenteditable="true"], dialog',
       )
@@ -4037,10 +4047,12 @@ export function bootEditor(): void {
         'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"])',
       )
       enterTargetElementElement && (documentKeydownEventState.preventDefault(), enterTargetElementElement.blur())
-    })
-    document.addEventListener('keyup', (keyupEvent) => {
+    }
+    const onEditorDocumentKeyup = (keyupEvent: KeyboardEvent) => {
       if (keyupEvent.code === 'Space') editorCtx.editorSpacePanning = false
-    })
+    }
+    document.addEventListener('keydown', onEditorDocumentKeydown)
+    document.addEventListener('keyup', onEditorDocumentKeyup)
     navigatorElement.addEventListener('scroll', () => {
       hideAssetLargePreview();
       refreshImageAssetPickerPreview();
@@ -4353,6 +4365,7 @@ export function bootEditor(): void {
 
     // ── 显式回收：引导体自己持有的句柄（全局注册由 legacy-scope 负责）
     return () => {
+      stopAllOverflowScrollPreviews()
       runEditorTeardown({
         registerEditorCommandHandler: (handler) => registerEditorCommandHandler(handler),
         resources: editorResources,
@@ -4362,6 +4375,13 @@ export function bootEditor(): void {
         },
         workspaceResizeObserver,
         documentElement: document.documentElement,
+        documentListeners: [
+          { type: 'pointerover', handler: onEditorPointerOverScrollPreview as EventListener },
+          { type: 'pointerout', handler: onEditorPointerOutScrollPreview as EventListener },
+          { type: 'pointerdown', handler: onEditorDocumentPointerDownDismissMenus as EventListener },
+          { type: 'keydown', handler: onEditorDocumentKeydown as EventListener },
+          { type: 'keyup', handler: onEditorDocumentKeyup as EventListener },
+        ],
       })
     }
   })

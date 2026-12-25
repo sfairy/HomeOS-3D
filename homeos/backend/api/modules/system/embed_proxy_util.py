@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import logging
 import re
 import socket
 import threading
@@ -34,6 +35,8 @@ from shared_py.contracts.embed import (
 
 from ...platform.http.errors import api_error, bad_request
 from ...platform.security.cookies import is_lan_origin
+
+logger = logging.getLogger(__name__)
 
 #: HomeOS 自身的鉴权/CSRF cookie，不可泄露给被反代的内嵌站。真正剥离时以 ``settings.cookie_name`` / ``csrf_cookie_name`` 为准，这里保留一份兜底，避免调用方漏传 settings 时把会话 cookie 转给上游。
 HOMEOS_PRIVATE_COOKIES = frozenset({"auth_token", "csrf_token"})
@@ -172,6 +175,7 @@ def is_embed_same_origin_as_request(embed_base: str, req_host: str | None, req_s
         req_origin = url_origin(host) if "://" in host else url_origin(f"{protocol}://{host}")
         return embed_origin == req_origin
     except Exception:
+        logger.debug('embed same-origin check failed for embed_base=%s req_host=%r', embed_base, req_host, exc_info=True)
         return False
 
 
@@ -243,6 +247,7 @@ def get_embed_upstream_origin(embed_base: str) -> str:
     try:
         return url_origin(embed_base)
     except Exception:
+        logger.debug('embed upstream origin parse failed for embed_base=%s, falling back to raw value', embed_base, exc_info=True)
         return embed_base
 
 
@@ -277,6 +282,7 @@ def rewrite_embed_location(location: str, embed_base: str, proxy_prefix: str) ->
         # 跨域跳转：地址本身不动，但其查询串里仍可能含上游同源地址
         return rewrite_embed_same_origin_urls(location, embed_base, proxy_root)
     except Exception:
+        logger.debug('embed location rewrite failed for location=%r embed_base=%s, passing through', location, embed_base, exc_info=True)
         return location
 
 
@@ -377,6 +383,7 @@ def _same_origin_rewrite_patterns(embed_base: str, proxy_root: str) -> tuple[re.
         origin = url_origin(embed_base + "/")
         host = url_host(embed_base + "/")
     except Exception:
+        logger.debug('embed rewrite pattern build failed for embed_base=%s, same-origin rewrite disabled', embed_base, exc_info=True)
         return None
     escaped_slash_origin = origin.replace("/", "\\/")
     encoded_origin = quote(origin, safe="")
@@ -406,6 +413,7 @@ def rewrite_embed_ws_urls(content: str, embed_base: str, ws_proxy_prefix: str) -
         scheme = "wss" if parts.scheme == "https" else "ws"
         ws_origin = f"{scheme}://{url_host(embed_base + '/')}"
     except Exception:
+        logger.debug('embed ws url rewrite failed for embed_base=%s, content unchanged', embed_base, exc_info=True)
         return content
     return re.sub(
         rf"{escape_reg_exp(ws_origin)}([^\"'\s]*)",
@@ -638,6 +646,7 @@ def _parse_embed_id(pattern: str, text: object) -> str | None:
     try:
         return unquote(raw)
     except Exception:
+        logger.debug('embed id unquote failed for raw=%r, using raw value', raw, exc_info=True)
         return raw
 
 

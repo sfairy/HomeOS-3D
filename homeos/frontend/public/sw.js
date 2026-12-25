@@ -7,7 +7,7 @@ const CACHE_STATIC = `homeos-static-${BUILD_REVISION}`
 /** 3D 模型（GLB）单独一层：单件大、总量按字节设上限，超了从头淘汰。 */
 const MODEL_CACHE_EPOCH = 'v1'
 const CACHE_MODELS = `homeos-models-${MODEL_CACHE_EPOCH}`
-const MODEL_PREFIXES = ['/static/models/library/', '/static/homeos/models/']
+const MODEL_PREFIXES = ['/static/models/library/', '/static/homeos/models/', '/static/models/materials/']
 const MODEL_CACHE_MAX_BYTES = 300 * 1024 * 1024
 /** 拿不到 content-length 时的保守估值，只用于 LRU 计量，不影响返回内容。 */
 const MODEL_FALLBACK_BYTES = 2 * 1024 * 1024
@@ -17,6 +17,7 @@ const STATIC_PREFIXES = [
   '/backgrounds/',
   '/sounds/',
   '/logo/',
+  '/static/images/',
   // 内置字体 URL 带 `?v=<sha256>`，换字体文件即换 URL，缓存不会陈旧。
   '/fonts-static/',
 ]

@@ -2,6 +2,7 @@
  * 一次性拉取在家状态（非轮询场景用；轮询请用 usePresenceHome）
  */
 import { fetchPresenceHome } from '@/modules/security/api/security'
+import { sharedFetch } from '@/core/base/poll-scheduler'
 import type { PresenceHomeMember } from '@/modules/presence/model/types'
 
 type PresenceHomeData = {
@@ -23,7 +24,16 @@ type PresenceHomeData = {
  */
 export async function loadPresenceHome(): Promise<PresenceHomeData | null> {
   try {
-    const { data } = await fetchPresenceHome()
+    // 同 key 30s 窗口内合并重复请求：usePresenceHome 与 home-mode 切换器各自轮询同一接口，
+    // 网络层只发一份（轮询 key 不能共用 —— 调度器同 key 是覆盖语义，会顶掉对方的周期刷新）。
+    const data = await sharedFetch(
+      'presence:home',
+      async () => {
+        const response = await fetchPresenceHome()
+        return response.data as PresenceHomeData | null | undefined
+      },
+      30_000,
+    )
     if (data && typeof data === 'object') return data as PresenceHomeData
     return {}
   } catch {

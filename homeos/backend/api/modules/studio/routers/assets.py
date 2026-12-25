@@ -8,6 +8,7 @@ import logging
 import math
 import re
 import stat
+import threading
 import time
 import warnings
 from pathlib import Path
@@ -558,6 +559,8 @@ class AssetCatalog:
         self._effect_variant_paths = { }
         self._builtin_revision = uuid4().hex
         self._user_revision = uuid4().hex
+        #: 内置目录 stale-while-revalidate 重建标志：锁内查改，防并发重复重建。
+        self._builtin_rebuilding = False
         # 展示端素材复核缓存：单槽即可（摘要覆盖全部用户素材，不按请求参数无限增长）。
         self._display_review: tuple[float, str | None] | None = None
         #: 文件指纹快照（相对路径 → (mtime_ns, size, ino)）+ 对应摘要：快照未变则跳过整轮 sha256。
@@ -657,66 +660,143 @@ class AssetCatalog:
         self._effect_variant_paths[str(body['assetId'])] = variant_path
         return
 
-    def _load_builtin(self) -> None:
-        with self.mutation_lock:
+    def _scan_builtin(self) -> None:
+        """全量重扫内置目录（rglob + stat + Pillow 派生变体）在锁外进行，
+        完成后锁内一次性原子替换整份索引；期间到达的请求继续读旧索引。
+        """
+        items: dict[str, dict] = { }
+        paths: dict[str, Path] = { }
+        builtin_variants: dict[str, Path] = { }
+
+        def attach(body: dict, resolved: Path) -> None:
+            """``_attach_effect_variant`` 的免登记版本：派生结果只进局部字典。"""
+            global _last_effect_variant_prune
             now = time.monotonic()
-            if self._builtin_loaded and (now - self._builtin_loaded_at) < BUILTIN_REFRESH_TTL_SECONDS:
+            if now - _last_effect_variant_prune >= _EFFECT_VARIANT_PRUNE_INTERVAL:
+                _last_effect_variant_prune = now
+                try:
+                    prune_effect_variants(self.effect_variants_root)
+                except OSError:
+                    pass
+            try:
+                generated = effect_variant_payload(resolved, str(body['assetId']), str(body['version']), self.effect_variants_root)
+            except OSError:
                 return
-            # 重扫前清空：内置目录可能被部署方增删文件。只加载一次会让新增图永远不出现、删掉的文件仍解析得到（FileResponse 命中不存在路径会抛 500 而不是 404）。
-            self._builtin_items.clear()
-            self._builtin_paths.clear()
-            for stale in [key for key in self._effect_variant_paths if key.startswith('builtin:')]:
-                self._effect_variant_paths.pop(stale, None)
-            for path in self.built_in_root.rglob('*'):
-                if path.is_symlink() or not path.is_file() or path.name.startswith('.') or path.suffix.lower() not in SUPPORTED_IMAGE_SUFFIXES:
+            if generated is None:
+                return
+            (metadata, variant_path) = generated
+            body['effectVariant'] = metadata
+            builtin_variants[str(body['assetId'])] = variant_path
+
+        for path in self.built_in_root.rglob('*'):
+            if path.is_symlink() or not path.is_file() or path.name.startswith('.') or path.suffix.lower() not in SUPPORTED_IMAGE_SUFFIXES:
+                continue
+            resolved = path.resolve()
+            if not resolved.is_relative_to(self.built_in_root):
+                continue
+            try:
+                if not resolved.is_file() or resolved.is_symlink():
                     continue
-                resolved = path.resolve()
-                if not resolved.is_relative_to(self.built_in_root):
-                    continue
-                try:
-                    if not resolved.is_file() or resolved.is_symlink():
-                        continue
-                except OSError:
-                    continue
-                relative_path = resolved.relative_to(self.built_in_root).as_posix()
-                try:
-                    stat = resolved.stat()
-                except OSError:
-                    continue
-                mtime_ns = stat.st_mtime_ns
-                version = f'{mtime_ns:x}-{stat.st_size:x}'
-                asset_id = f'builtin:{relative_path}'
-                body = {
-                    'assetId': asset_id,
-                    'name': path.name,
-                    'relativePath': relative_path,
-                    'folder': resolved.parent.relative_to(self.built_in_root).as_posix() or '.',
-                    'source': 'builtin',
-                    'version': version,
-                    'url': '/assets/builtin/' + '/'.join(relative_path.split('/')) }
-                self._attach_effect_variant(body, resolved)
-                self._builtin_items[asset_id] = body
-                self._builtin_paths[relative_path] = resolved
+            except OSError:
+                continue
+            relative_path = resolved.relative_to(self.built_in_root).as_posix()
+            try:
+                stat = resolved.stat()
+            except OSError:
+                continue
+            mtime_ns = stat.st_mtime_ns
+            version = f'{mtime_ns:x}-{stat.st_size:x}'
+            asset_id = f'builtin:{relative_path}'
+            body = {
+                'assetId': asset_id,
+                'name': path.name,
+                'relativePath': relative_path,
+                'folder': resolved.parent.relative_to(self.built_in_root).as_posix() or '.',
+                'source': 'builtin',
+                'version': version,
+                'url': '/assets/builtin/' + '/'.join(relative_path.split('/')) }
+            attach(body, resolved)
+            items[asset_id] = body
+            paths[relative_path] = resolved
+        now = time.monotonic()
+        with self.mutation_lock:
+            # 非 builtin 的派生路径取「锁内最新值」：重建期间并发的用户素材写入不会被旧快照冲掉。
+            merged = {
+                key: path
+                for key, path in self._effect_variant_paths.items()
+                if not key.startswith('builtin:')
+            }
+            merged.update(builtin_variants)
+            self._builtin_items = items
+            self._builtin_paths = paths
+            self._effect_variant_paths = merged
             self._builtin_loaded = True
             self._builtin_loaded_at = now
             # 只在内容真的变了才换 revision：否则客户端每 TTL 周期都会白白重拉目录。
             fingerprint = tuple(
                 sorted(
                     (str(body['relativePath']), str(body['version']))
-                    for body in self._builtin_items.values()
+                    for body in items.values()
                 )
             )
             if fingerprint != self._builtin_fingerprint:
                 self._builtin_fingerprint = fingerprint
                 self._builtin_revision = uuid4().hex
+
+    def _rebuild_builtin(self) -> None:
+        """同步重建（首次加载路径用）：标志位已由 ``_load_builtin`` 在锁内置位，这里只负责清位。"""
+        try:
+            self._scan_builtin()
+        except Exception:
+            # 重扫失败保留旧索引（首次加载失败则保持未加载态，下个请求会再试），不拖垮路由。
+            logger.warning('内置素材目录重扫失败', exc_info=True)
+        finally:
+            with self.mutation_lock:
+                self._builtin_rebuilding = False
+
+    def _load_builtin(self) -> None:
+        with self.mutation_lock:
+            fresh = self._builtin_loaded and (time.monotonic() - self._builtin_loaded_at) < BUILTIN_REFRESH_TTL_SECONDS
+            first_load = not self._builtin_loaded
+            if fresh or self._builtin_rebuilding:
+                return
+            self._builtin_rebuilding = True
+        if first_load:
+            # 首次加载没有旧索引可用：同步扫一次，保持「返回前目录必已加载」的既有语义。
+            # 并发首访已由 ``_builtin_rebuilding`` 挡住，输的一方直接复用赢家的结果。
+            self._rebuild_builtin()
             return
+        # 已有旧索引：stale-while-revalidate —— 用旧数据立即服务，重建丢后台线程。
+        threading.Thread(target=self._rebuild_safely, name='builtin-assets-rebuild', daemon=True).start()
+
+    def _rebuild_safely(self) -> None:
+        """后台重建包装：吞掉异常（旧索引继续服务），并复位重建标志。"""
+        try:
+            self._scan_builtin()
+        except Exception:
+            # 重扫失败保留旧索引（下个 TTL 周期会再试），不拖垮路由。
+            logger.warning('内置素材目录重扫失败', exc_info=True)
+        finally:
+            with self.mutation_lock:
+                self._builtin_rebuilding = False
 
     def reload_builtin(self) -> None:
         """强制重扫内置素材目录（业务恢复后 / 部署方增删文件后）。"""
         with self.mutation_lock:
             self._builtin_loaded = False
             self._builtin_loaded_at = 0.0
-        self._load_builtin()
+            # 标志位已置位说明有重建在途：它的扫描起点在置位之后，结果即本次强制重扫。
+            # 若直接排队二次扫描，先到的调用会在赢家清位的瞬间返回未加载的旧状态。
+            if self._builtin_rebuilding:
+                return
+            self._builtin_rebuilding = True
+        try:
+            self._scan_builtin()
+        except Exception:
+            logger.warning('内置素材目录重扫失败', exc_info=True)
+        finally:
+            with self.mutation_lock:
+                self._builtin_rebuilding = False
 
     def _load_user(self) -> None:
         with self.mutation_lock:
@@ -764,11 +844,18 @@ class AssetCatalog:
 
     def user_items(self) -> list[dict]:
         self._load_user()
+        # 逐条目 stat 换成复用展示端已有的「文件指纹快照」（``_display_stamp`` 维护的
+        # ``相对路径 → (mtime_ns, size, ino)``，覆盖全部用户素材）：快照里存在即
+        # 磁盘上还活着，免掉每条目一次 stat；快照不可用时回退逐条细查（行为不变）。
         with self.mutation_lock:
+            self._display_stamp()
+            snapshots = self._display_stamp_cache[0] if self._display_stamp_cache is not None else None
             stale_ids = []
             for asset_id, item in self._user_items.items():
                 if item.get('source') == 'user':
                     raw_id = asset_id.removeprefix('user:')
+                    if snapshots is not None and raw_id in snapshots:
+                        continue
                     if user_asset_file(self.user_root, raw_id) is not None:
                         continue
                     stale_ids.append(asset_id)
@@ -876,8 +963,13 @@ class AssetCatalog:
                 self._touch_user_revision()
 
     def effect_variant_path(self, asset_id: str) -> Path | None:
-        self._load_builtin()
-        self._load_user()
+        # 缓存有效期内直接查已缓存索引；只在该索引未加载时补一次加载，
+        # 避免每请求都空转 _load_builtin 的锁 + TTL 判定。
+        with self.mutation_lock:
+            ready = self._builtin_loaded and self._user_loaded
+        if not ready:
+            self._load_builtin()
+            self._load_user()
         with self.mutation_lock:
             path = self._effect_variant_paths.get(asset_id)
         return path if path is not None and path.is_file() else None
@@ -1051,7 +1143,9 @@ def read_effect_variant(request: Request, asset_id: str = Query(alias = 'assetId
         raise
     except OSError as error:
         raise ResourceHTTPError(500, 'image-read', '效果图片读取失败，请检查存储状态后重试。', error) from error
-    response.headers['Cache-Control'] = 'private, no-cache'
+    # 缓存键已含源素材指纹（assetId + version），覆盖上传即换键：与 _served_image
+    # 的指纹派生图同一策略，可 immutable。
+    response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
     for key, value in authorization_response.raw_headers:
         if key.lower() != b'set-cookie':
             continue

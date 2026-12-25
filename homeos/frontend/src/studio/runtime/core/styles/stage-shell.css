@@ -2,10 +2,10 @@
 /* @import 必须位于所有普通规则之前，否则浏览器整条丢弃（设备面板样式会全部失效）。 */
 @import "/static/modules/interaction3d/controls.css";
 @import "/static/range-control.css";
-@import "../devices/nas/nas-panel.css";
-@import "../devices/climate/climate-panel.css";
-@import "../devices/cover/cover-panel.css";
-@import "./styles/stage-device-visual.css";
+/* 本目录之外/之内的设备面板与设备视觉 CSS 一律**不得**在这里写相对 @import：
+   拼接产物经固定 URL 下发（/api/v1/modules/interaction3d/core/stage.css），相对路径会被浏览器
+   解析到不存在的 core/styles/ 下（application/json 404）。nas/climate/cover 面板片段与
+   stage-device-visual.css 由 build-static-css 按 manifest 顺序直接内联展开。 */
 @import "/static/modules/interaction3d/natural-theme.css";
 
 .interaction3d-stage.is-render-suspended *,

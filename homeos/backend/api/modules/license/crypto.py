@@ -200,6 +200,41 @@ class LeaseVerifier:
         self.trusted_keys = dict(trusted_keys)
         if not self.trusted_keys:
             raise ValueError('可信授权公钥集合不能为空。')
+        # ``公钥路径`` → ``(mtime_ns, size, key, sha256)``：每次验签都 read_bytes + load_pem
+        # 是热路径浪费；文件变更（mtime/size）时自动失效。
+        self._key_cache: dict[Path, tuple[int, int, Any, str]] = {}
+
+    def _load_key(self, public_key_path: Path, expected_fingerprint: str | None) -> Any:
+        """读公钥文件（按 ``path + (mtime_ns, size)`` 缓存）；返回解析后的公钥对象。
+
+        异常: LicenseCryptoError —— 读不到、指纹不符或 PEM 格式无效。
+        """
+        try:
+            info = public_key_path.stat()
+        except OSError as error:
+            raise LicenseCryptoError(f'无法读取授权公钥：{public_key_path}') from error
+        cached = self._key_cache.get(public_key_path)
+        if cached is not None and (info.st_mtime_ns, info.st_size) == cached[:2]:
+            if expected_fingerprint and not hmac.compare_digest(cached[3], expected_fingerprint):
+                raise LicenseCryptoError('授权公钥指纹与正式发布版本不匹配。')
+            return cached[2]
+        key_data = public_key_path.read_bytes()
+        actual_sha256 = hashlib.sha256(key_data).hexdigest()
+        if expected_fingerprint and not hmac.compare_digest(actual_sha256, expected_fingerprint):
+            raise LicenseCryptoError('授权公钥指纹与正式发布版本不匹配。')
+        try:
+            key = serialization.load_pem_public_key(key_data)
+        except (TypeError, ValueError) as error:
+            raise LicenseCryptoError('授权公钥格式无效。') from error
+        # 只有「读完后的 stat 与读前一致」才缓存，避免把中途被改写的文件当成当前版本。
+        # 单槽 dict 赋值在 CPython 内原子，并发重复解析无害。
+        try:
+            fresh = public_key_path.stat()
+        except OSError:
+            fresh = None
+        if fresh is not None and (fresh.st_mtime_ns, fresh.st_size) == (info.st_mtime_ns, info.st_size):
+            self._key_cache[public_key_path] = (info.st_mtime_ns, info.st_size, key, actual_sha256)
+        return key
 
     def verify(self, signed_lease: str, instance_id: str) -> dict[str, Any]:
         """校验签名租约并返回其载荷。
@@ -227,18 +262,7 @@ class LeaseVerifier:
         if trusted_key is None:
             raise LicenseCryptoError(f'租约使用了不受信任的授权公钥：{key_id}')
         public_key_path, expected_fingerprint = trusted_key
-        try:
-            key_data = public_key_path.read_bytes()
-        except OSError as error:
-            raise LicenseCryptoError(f'无法读取授权公钥：{public_key_path}') from error
-        if expected_fingerprint:
-            actual_sha256 = hashlib.sha256(key_data).hexdigest()
-            if not hmac.compare_digest(actual_sha256, expected_fingerprint):
-                raise LicenseCryptoError('授权公钥指纹与正式发布版本不匹配。')
-        try:
-            key = serialization.load_pem_public_key(key_data)
-        except (TypeError, ValueError) as error:
-            raise LicenseCryptoError('授权公钥格式无效。') from error
+        key = self._load_key(public_key_path, expected_fingerprint)
         if not isinstance(key, Ed25519PublicKey):
             raise LicenseCryptoError('授权公钥必须是 Ed25519。')
         try:
@@ -269,17 +293,35 @@ class SecretCipher:
 
     def __init__(self, key_path: Path) -> None:
         self.key_path = key_path
+        # ``key_path`` → ``(mtime_ns, size, key)``：Fernet 密钥每次 encrypt/decrypt 都重读
+        # 一遍文件是纯浪费；文件被改写（mtime/size 变化）时自动失效。
+        self._key_cache: tuple[int, int, bytes] | None = None
 
     def _key(self) -> bytes:
         """取本机 Fernet 密钥：目录 0700、文件 O_EXCL + 0600 原子创建。
 
+        热路径缓存：先 ``stat()`` 比对 ``(mtime_ns, size)``，命中就免掉
+        ``mkdir + exists + read_bytes`` 三连；文件被改写（或 stat 失败）时
+        走原路径重读，行为与无缓存一致。
+
         异常: LicenseCryptoError —— 密钥文件已存在但内容为空。
         """
+        cached = self._key_cache
+        if cached is not None:
+            try:
+                info = self.key_path.stat()
+            except OSError:
+                info = None
+            if info is not None and (info.st_mtime_ns, info.st_size) == cached[:2]:
+                return cached[2]
         self.key_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         if self.key_path.exists():
             value = self.key_path.read_bytes().strip()
             if not value:
                 raise LicenseCryptoError('授权凭证密钥为空。')
+            stamped = self._stat_key(value)
+            if stamped is not None:
+                self._key_cache = stamped
             return value
         import os
 
@@ -287,7 +329,18 @@ class SecretCipher:
         descriptor = os.open(self.key_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(descriptor, 'wb') as output:
             output.write(key + b'\n')
+        stamped = self._stat_key(key)
+        if stamped is not None:
+            self._key_cache = stamped
         return key
+
+    def _stat_key(self, value: bytes) -> tuple[int, int, bytes] | None:
+        """读完立刻取 ``(mtime_ns, size)`` 用于下次比对；stat 失败则不缓存。"""
+        try:
+            info = self.key_path.stat()
+        except OSError:
+            return None
+        return (info.st_mtime_ns, info.st_size, value)
 
     def encrypt(self, value: str) -> str:
         return Fernet(self._key()).encrypt(value.encode('utf-8')).decode('ascii')

@@ -100,7 +100,8 @@ def snapshot_scene(request: Request, database: DatabaseSession, _user: LicensedU
         raise HTTPException(409, detail='请先在 3D 户型图绘制中绘制并保存户型。')
     if not isinstance(command.get('scene'), dict):
         raise HTTPException(409, detail='户型数据为空，请先在 3D 户型图绘制中保存户型。')
-    command[SCENE_SOURCE_KEY] = 'studio'
+    # 草稿读的是共享缓存，顶层字段必须写在副本上，别污染其他调用方拿到的同一对象。
+    command = {**command, SCENE_SOURCE_KEY: 'studio'}
     scene_id = uuid4().hex
     folder = request.app.state.settings.data_dir / 'modules' / 'interaction3d' / 'scenes'
     folder.mkdir(parents=True, exist_ok=True)

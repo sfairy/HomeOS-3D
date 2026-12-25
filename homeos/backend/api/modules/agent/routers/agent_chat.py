@@ -612,7 +612,7 @@ async def tts_audio(
     cache_key = filename[:64].lower()
     if not service.verify(cache_key, exp, sign):
         raise BusinessException(ErrorCode.FORBIDDEN, "音频签名无效或已过期")
-    audio = service.cached_audio(cache_key)
+    audio = await asyncio.to_thread(service.cached_audio, cache_key)
     if not audio:
         try:
             audio = await service.get_audio(cache_key)

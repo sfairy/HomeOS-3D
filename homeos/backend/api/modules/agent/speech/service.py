@@ -264,17 +264,19 @@ class TtsService:
         return cached
 
     async def get_audio(self, cache_key: str) -> bytes:
-        """取音频：命中缓存直接回读，否则按 sidecar 参数合成并落盘。"""
-        cached = self._cache.read(cache_key)
+        """取音频：命中缓存直接回读，否则按 sidecar 参数合成并落盘。
+
+        读盘（可达数 MB mp3 的 ``read_bytes`` + ``os.utime``）放线程池，
+        与 ``run_prune_loop`` 的重 IO 同一风格，不占事件循环。
+        """
+        cached = await asyncio.to_thread(self.cached_audio, cache_key)
         if cached:
-            self._cache.touch(cache_key)
             return cached
-        pending = self._cache.read_pending(cache_key)
+        pending = await asyncio.to_thread(self._cache.read_pending, cache_key)
         if not pending:
             # 并发的另一路请求可能刚合成完并删掉了 sidecar：先回读一次再判失败。
-            cached = self._cache.read(cache_key)
+            cached = await asyncio.to_thread(self.cached_audio, cache_key)
             if cached:
-                self._cache.touch(cache_key)
                 return cached
             raise TtsSynthesisError("音频已过期或不存在")
         if self.circuit_open():
@@ -286,9 +288,9 @@ class TtsService:
             self.record_failure(str(exc))
             raise TtsSynthesisError(str(exc)) from exc
         self.record_success()
-        self._cache.save(cache_key, audio)
+        await asyncio.to_thread(self._cache.save, cache_key, audio)
         # 音频已落盘，sidecar（含回复原文）没有继续留存的理由。
-        self._cache.discard_pending(cache_key)
+        await asyncio.to_thread(self._cache.discard_pending, cache_key)
         return audio
 
     def _options_from_pending(self, pending: dict[str, Any]) -> tuple[TtsOptions, str]:
