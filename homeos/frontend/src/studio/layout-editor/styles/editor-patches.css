@@ -1,32 +1,8 @@
 /* ---- 选择器级补丁 ---- */
-.binding-repair-list {
-  padding: var(--wk-space-3, 12px) var(--wk-space-3, 12px) var(--wk-space-3, 12px) var(--wk-space-8, 28px);
-  background: var(--wk-line, #00000026);
-  border-radius: var(--wk-radius-button, 9px);
-}
-.binding-repair-list li {
-  padding: var(--wk-space-1, 5px) 0;
-  overflow-wrap: anywhere;
-}
-
 .binding-repair-results {
   max-height: 46dvh;
   overflow: auto;
   overscroll-behavior: contain;
-}
-.binding-repair-results h3 {
-  margin: 8px 0;
-  font-size: var(--wk-fs-md, 13px);
-}
-.binding-repair-list li p {
-  margin: 4px 0;
-}
-.binding-repair-list li small {
-  display: block;
-  opacity: 0.8;
-}
-.binding-repair-list li button {
-  margin-top: 6px;
 }
 .binding-repair-status {
   margin: 6px 0 0;
@@ -34,59 +10,213 @@
   font-size: var(--wk-fs-micro, 11px);
   line-height: 1.5;
 }
+
 /* 对话框：自建节点（`shellConfirm` 只吃字符串，无法给每条挂「定位控件」）。 */
-.binding-repair-dialog {
+.binding-repair-overlay {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: 10050;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: var(--wk-overlay, rgba(4, 6, 9, 0.62));
+  backdrop-filter: blur(6px);
+}
+.binding-repair-dialog {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--wk-space-2-5, 10px);
-  width: min(520px, calc(var(--hos-screen-w, 100vw) - 32px));
-  height: max-content;
+  width: min(560px, calc(var(--hos-screen-w, 100vw) - 32px));
   max-height: calc(var(--hos-screen-h, 100dvh) - 48px);
-  margin: auto;
-  padding: var(--wk-space-4, 18px);
-  overflow: auto;
+  overflow: hidden;
   border: 1px solid var(--wk-line, #3a434b);
-  border-radius: var(--wk-radius-card, 15px);
-  background: var(--wk-surface, #1b2228);
+  border-radius: var(--wk-radius-dialog, 15px);
+  background: var(--wk-panel-bg-solid, var(--wk-surface, #1b2228));
   color: var(--wk-ink, #e6ecef);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.659);
+  box-shadow: var(--wk-shadow-dialog, 0 30px 80px rgba(0, 0, 0, 0.55));
+}
+.binding-repair-header {
+  display: grid;
+  gap: 8px;
+  padding: 20px 20px 16px;
 }
 .binding-repair-dialog h2 {
   margin: 0;
-  font-size: var(--wk-fs-lg, 15px);
-  font-weight: 640;
+  color: var(--wk-ink, #e6ecef);
+  font-size: var(--wk-fs-page, 18px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
 }
-.binding-repair-dialog > p {
+.binding-repair-lead {
   margin: 0;
   color: var(--wk-ink-body, #a7b1b8);
-  font-size: var(--wk-fs-micro, 11px);
+  font-size: var(--wk-fs-md, 13px);
   line-height: 1.6;
+}
+.binding-repair-dialog .binding-repair-results {
+  display: grid;
+  flex: 1;
+  gap: 16px;
+  min-height: 0;
+  max-height: none;
+  padding: 0 20px 12px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16)) transparent;
+}
+.binding-repair-dialog .binding-repair-results::-webkit-scrollbar {
+  display: block;
+  width: 8px;
+}
+.binding-repair-dialog .binding-repair-results::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+}
+.binding-repair-section {
+  display: grid;
+  gap: 10px;
+}
+.binding-repair-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.binding-repair-section-head h3 {
+  margin: 0;
+  color: var(--wk-muted, #8b959d);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.binding-repair-count {
+  min-width: 18px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--wk-surface-2, #222a31);
+  color: var(--wk-ink-body, #a7b1b8);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+.binding-repair-section.is-manual .binding-repair-count {
+  background: var(--wk-warning-soft, rgba(255, 176, 32, 0.14));
+  color: var(--wk-warning-text, #ffd07a);
+}
+.binding-repair-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.binding-repair-item {
+  display: grid;
+  gap: 8px;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--wk-line, #3a434b);
+  border-radius: var(--wk-radius-button, 9px);
+  background: var(--wk-surface-2, #222a31);
+  overflow-wrap: break-word;
+}
+.binding-repair-item.is-manual {
+  border-color: var(--wk-warning-line, rgba(255, 176, 32, 0.28));
+  box-shadow: inset 3px 0 0 var(--wk-warning, #ffb020);
+}
+.binding-repair-item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.binding-repair-item-head strong {
+  min-width: 0;
+  color: var(--wk-ink, #e6ecef);
+  font-size: var(--wk-fs-md, 13px);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.binding-repair-reason {
+  margin: 0;
+  color: var(--wk-ink, #e6ecef);
+  font-size: var(--wk-fs-md, 13px);
+  line-height: 1.55;
+}
+.binding-repair-hint {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--wk-radius-control, 7px);
+  background: var(--wk-field, #10171e);
+}
+.binding-repair-hint > span:first-child {
+  color: var(--wk-warning-text, #ffd07a);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.binding-repair-item.is-auto .binding-repair-hint > span:first-child {
+  color: var(--wk-accent-text, #f0e2c8);
+}
+.binding-repair-hint > span:last-child {
+  color: var(--wk-ink-body, #a7b1b8);
+  font-size: var(--wk-fs-sm, 12px);
+  line-height: 1.6;
+}
+.binding-repair-path {
+  display: block;
+  color: var(--wk-muted, #8b959d);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.5;
+}
+.binding-repair-locate,
+.binding-repair-actions button {
+  min-height: var(--wk-control-h, 36px);
+  padding: 0 var(--wk-space-3-5, 14px);
+  border: 1px solid var(--wk-hairline, var(--wk-line, #46515a));
+  border-radius: var(--wk-radius-button, 9px);
+  background: var(--wk-surface-2, #222a31);
+  color: var(--wk-ink-body, #dfe6ea);
+  font: inherit;
+  font-size: var(--wk-fs-md, 13px);
+  font-weight: 600;
+  cursor: pointer;
+}
+.binding-repair-locate {
+  flex: none;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: var(--wk-fs-micro, 11px);
+}
+.binding-repair-locate:hover,
+.binding-repair-actions button:hover:not(:disabled) {
+  background: var(--wk-surface-3, #2b343c);
+  color: var(--wk-ink, #e6ecef);
 }
 .binding-repair-actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--wk-space-2, 8px);
+  flex-wrap: wrap;
+  gap: var(--wk-space-2-5, 10px);
   margin-top: 4px;
+  padding: 16px 20px 18px;
+  border-top: 1px solid var(--wk-hairline, var(--wk-line, #3a434b));
 }
 .binding-repair-actions button {
-  min-height: var(--wk-control-h, 36px);
-  padding: var(--wk-space-1-5, 6px) var(--wk-space-3, 12px);
-  border: 1px solid var(--wk-line, #46515a);
-  border-radius: var(--wk-radius-control, 7px);
-  background: var(--wk-surface-2, #222a31);
-  color: var(--wk-ink, #dfe6ea);
-  font: inherit;
-  font-size: var(--wk-fs-micro, 11px);
-  cursor: pointer;
+  min-width: 96px;
 }
 .binding-repair-actions .primary-action {
-  border-color: var(--wk-accent, #7e6a4a);
-  background: var(--wk-accent-soft, #3a3125);
-  color: var(--wk-accent-text, #f0e2c8);
+  border-color: transparent;
+  background: var(--wk-accent-grad, linear-gradient(180deg, #ffb358, #f08a22));
+  color: var(--wk-on-accent, #1a1208);
+  box-shadow: var(--wk-shadow-accent, 0 7px 18px rgba(240, 126, 23, 0.18));
+}
+.binding-repair-actions .primary-action:hover:not(:disabled) {
+  background: var(--wk-accent-grad-hover, linear-gradient(180deg, #ffba53, #f7942d));
+  color: var(--wk-on-accent, #1a1208);
+  filter: brightness(1.04);
 }
 
 /* ---- 选择器级补丁 ---- */

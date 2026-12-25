@@ -419,6 +419,7 @@
     padding: var(--wk-space-5, 22px) var(--wk-space-6, 24px) var(--wk-space-6, 24px);
     overflow: hidden;
   }
+  .component-template-dialog .component-template-scope,
   .component-template-dialog .component-template-body > p {
     font-size: var(--wk-fs-base, 12px);
   }

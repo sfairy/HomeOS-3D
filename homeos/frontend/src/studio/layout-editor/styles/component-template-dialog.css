@@ -2,6 +2,10 @@
  * 模板库卡片较多时，滚动的是 dialog 自身（UA `dialog:modal { overflow: auto }`），
  * 标题栏吸顶，滚动列表时标题与右上角关闭按钮保持固定不动。
  */
+.settings-dialog.component-template-dialog {
+  width: min(980px, calc(var(--hos-screen-w, 100vw) - 40px));
+  max-width: none;
+}
 .component-template-dialog .dialog-heading {
   position: sticky;
   top: 0;
@@ -9,29 +13,105 @@
 }
 .component-template-body {
   display: grid;
-  max-height: min(720px, calc(var(--hos-screen-h, 100vh) - 116px));
-  gap: var(--wk-space-2-5, 11px);
-  padding: var(--wk-space-3-5, 14px) var(--wk-space-4, 16px) var(--wk-space-4, 16px);
+  max-height: min(760px, calc(var(--hos-screen-h, 100vh) - 108px));
+  gap: 12px;
+  padding: 14px 16px 16px;
   overflow: auto;
 }
+.component-template-bar {
+  display: grid;
+  gap: 10px;
+}
+.component-template-scope,
 .component-template-body > p {
   margin: 0;
   color: var(--wk-muted, #89949d);
-  font-size: var(--wk-fs-micro, 11px);
+  font-size: 12px;
   line-height: 1.55;
+}
+#day-night-popup-hint {
+  color: var(--wk-muted, #8794a1);
+  font-size: 12px;
+  line-height: 1.5;
+}
+#day-night-popup-row:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--wk-line, #ffffff17);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--wk-field, #10171e) 88%, transparent);
+}
+#day-night-popup-label {
+  flex: none;
+  color: var(--wk-ink, #dce1e5);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#component-template-dialog #day-night-popup {
+  width: max-content;
+  max-width: 100%;
+  margin-left: auto;
+}
+#component-template-dialog .day-night-segments button {
+  flex: 0 0 auto;
+  min-height: 26px;
+  padding: 4px 11px;
+  font-size: 12px;
+}
+.component-template-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--wk-line, #ffffff17);
+  border-radius: 10px;
+  background: var(--wk-field, #10171e);
+}
+.component-template-filter button {
+  min-height: 28px;
+  padding: 4px 11px;
+  border-color: transparent;
+  border-radius: 7px;
+  color: var(--wk-muted, #8794a1);
+  background: transparent;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.component-template-filter button:hover:not(:disabled) {
+  border-color: transparent;
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-surface-2, #20272e);
+}
+.component-template-filter button[aria-pressed='true'] {
+  border-color: transparent;
+  color: var(--wk-accent-text, #ffc071);
+  background: var(--wk-accent-soft, #ff9d2e1f);
+  font-weight: 600;
+}
+.component-template-filter button:focus-visible {
+  outline: 2px solid var(--wk-accent, #ff9d2e);
+  outline-offset: 1px;
+}
+.component-template-card.hidden {
+  display: none;
 }
 .component-template-list {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--wk-space-2, 8px);
+  gap: 10px;
 }
 .component-template-card {
   display: grid;
   min-width: 0;
   align-content: start;
-  gap: var(--wk-space-1-5, 7px);
-  padding: var(--wk-space-1-5, 7px);
+  gap: 8px;
+  padding: 8px;
   border-color: var(--wk-line, #3a454e);
+  border-radius: 10px;
   background: var(--wk-surface, #171d22);
   text-align: left;
 }
@@ -46,7 +126,7 @@
   aspect-ratio: 520 / 260;
   overflow: hidden;
   border: 1px solid var(--wk-line, #2b363e);
-  border-radius: var(--wk-radius-control-sm, 6px);
+  border-radius: 7px;
   background: var(--wk-bg, #0a0f13);
 }
 .component-template-preview img {
@@ -75,17 +155,22 @@
 .component-template-copy {
   display: grid;
   min-width: 0;
-  gap: var(--wk-space-1, 4px);
-  padding: 0 var(--wk-space-0-5, 2px) var(--wk-space-0-5, 2px);
+  gap: 3px;
+  padding: 0 2px 2px;
 }
 .component-template-card strong {
   color: var(--wk-ink, #f0f3f5);
-  font-size: var(--wk-fs-base, 12px);
+  font-size: 13px;
+  line-height: 1.35;
 }
 .component-template-copy > span {
+  display: -webkit-box;
+  overflow: hidden;
   color: var(--wk-muted, #7f8a92);
-  font-size: var(--wk-fs-micro, 11px);
-  line-height: 1.55;
+  font-size: 11px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .component-template-empty {
   grid-column: 1 / -1;
@@ -94,12 +179,22 @@
   text-align: center;
   font-size: var(--wk-fs-micro, 11px);
 }
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .component-template-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  #component-template-dialog #day-night-popup {
+    margin-left: 0;
+    width: 100%;
+  }
+  #component-template-dialog .day-night-segments button {
+    flex: 1 1 auto;
+  }
 }
-@media (max-width: 540px) {
+@media (max-width: 640px) {
+  .settings-dialog.component-template-dialog {
+    width: min(100vw - 24px, 980px);
+  }
   .component-template-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

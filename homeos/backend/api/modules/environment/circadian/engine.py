@@ -117,6 +117,9 @@ class CircadianEngine(PeriodicMonitor):
         cfg = describe_circadian_config(self._config.get("circadian") or {})
         if not cfg["enabled"] or not cfg["lightEntityIds"]:
             return
+        probe = getattr(self._store, "is_ha_connected", None)
+        if callable(probe) and not probe():
+            return
         sun = self._store.get("sun.sun")
         elevation = None
         if isinstance(sun, dict):

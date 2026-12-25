@@ -16,7 +16,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from ..operations import incidents
 from ..settings import service as site_config
 from ...platform.database.database import Database
-from ...platform.database.models import License, Order, utcnow
+from ...platform.database.models import Account, License, Order, utcnow
 from ...platform.mail import mailer
 from ...platform.runtime.timeutil import format_local
 
@@ -74,7 +74,13 @@ def notify_license_issued(database: Database, *, order_id: str, force: bool = Fa
             license_row = session.get(License, order.license_id)
             if license_row is None:
                 return {"sent": False, "reason": "license_not_found"}
-            recipient = (order.email or "").strip()
+            recipient = ""
+            if order.account_id:
+                account = session.get(Account, order.account_id)
+                if account is not None:
+                    recipient = (account.email or "").strip()
+            if not recipient:
+                recipient = (order.email or "").strip()
             if not recipient:
                 return {"sent": False, "reason": "no_recipient"}
 

@@ -67,9 +67,20 @@ class WaterValveService:
             },
             policy="http",
         )
-        self._audit(close, entity_id, actor)
-        await self._notify(close, entity_id)
-        return {"success": True, "entityId": entity_id, "service": f"{domain}.{service}", "result": result}
+        queued = bool(isinstance(result, dict) and (result.get("queued") or result.get("pending")))
+        verified = result.get("verified") if isinstance(result, dict) else None
+        ok = isinstance(result, dict) and result.get("ok") is not False and not queued and verified is not False
+        if ok:
+            self._audit(close, entity_id, actor)
+            await self._notify(close, entity_id)
+        return {
+            "success": bool(ok),
+            "queued": queued,
+            "verified": verified,
+            "entityId": entity_id,
+            "service": f"{domain}.{service}",
+            "result": result,
+        }
 
     def _audit(self, close: bool, entity_id: str, actor: str | None) -> None:
         """写安防事件：破坏性动作必须可追溯。"""

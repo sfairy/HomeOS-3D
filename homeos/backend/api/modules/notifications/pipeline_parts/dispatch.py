@@ -76,6 +76,7 @@ class NotificationDispatchHelper:
         # 配置与时区都以「整份 app_config」为代价读取（DB + 全量 json.loads）。这里加一个 2s 的短缓存：突发只读 1–2 次，用户改完通知设置最迟 2s 生效（原有的 DB 路径本身也不是即时的）。
         self._cfg_cache: tuple[float, dict[str, Any]] | None = None
         self._timezone_cache: tuple[float, str | None] | None = None
+        self._dnd_deferred: list[dict[str, Any]] = []
 
     async def _cfg_snapshot(self) -> dict[str, Any]:
         now = time.monotonic()
@@ -168,8 +169,22 @@ class NotificationDispatchHelper:
             self._schedule_prune()
 
         if deferred:
-            # 免打扰：站内已经入库（用户打开通知中心能看到），但外部渠道（WebPush / 邮件 /企微）不在静音时段打扰。语音也属于「打扰」**：这里必须在 ``_announce`` 之前返回。
+            # 免打扰：站内已经入库，外部渠道与语音延后到窗口结束再补投。
             logger.debug("免打扰期间延后外部投递: source=%s level=%s", source, level)
+            self._dnd_deferred.append(
+                {
+                    "channels": channels,
+                    "message": message,
+                    "title": opts.get("title"),
+                    "notification_id": notification.get("id"),
+                    "target_user_ids": opts.get("targetUserIds"),
+                    "level": level,
+                    "source": source,
+                    "opts": opts,
+                }
+            )
+            if len(self._dnd_deferred) > 200:
+                self._dnd_deferred = self._dnd_deferred[-200:]
             return notification
 
         self._send_external_notifications(
@@ -182,6 +197,34 @@ class NotificationDispatchHelper:
         await self._announce(cfg, level, message, source, opts)
 
         return notification
+
+    async def flush_dnd_deferred(self) -> int:
+        """免打扰结束后补投此前延后的外部通道与语音。"""
+        if not self._dnd_deferred:
+            return 0
+        cfg = await self._cfg_snapshot()
+        if is_dnd_active_now(cfg, timezone_name=await self._timezone_snapshot()):
+            return 0
+        pending = self._dnd_deferred
+        self._dnd_deferred = []
+        flushed = 0
+        for item in pending:
+            self._send_external_notifications(
+                item.get("channels") or [],
+                item.get("message") or "",
+                item.get("title"),
+                item.get("notification_id"),
+                item.get("target_user_ids"),
+            )
+            await self._announce(
+                cfg,
+                str(item.get("level") or "info"),
+                str(item.get("message") or ""),
+                str(item.get("source") or "system"),
+                item.get("opts") if isinstance(item.get("opts"), dict) else {},
+            )
+            flushed += 1
+        return flushed
 
     async def _announce(
         self,

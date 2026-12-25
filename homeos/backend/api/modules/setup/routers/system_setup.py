@@ -14,9 +14,11 @@ from typing import Any
 
 from fastapi import Body, Depends, Request
 
+from ....dependencies import DatabaseSession
 from ....platform.http.errors import BusinessException, ErrorCode, api_error
 from ....platform.http.nest_router import NestRouter
-from ....platform.security.auth_context import require_user
+from ....platform.security.auth_context import require_owner, require_user
+from ...settings.routers.settings_lock import require_settings_unlocked
 
 router = NestRouter(prefix="/system", tags=["system"])
 
@@ -44,17 +46,21 @@ async def validate_setup_entities(
 @router.post("/setup-wizard/complete")
 async def complete_setup_wizard(
     request: Request,
+    database: DatabaseSession,
     body: dict[str, Any] = Body(default_factory=dict),
-    user: dict[str, Any] = Depends(require_user),
+    user: dict[str, Any] = Depends(require_owner),
 ):
+    require_settings_unlocked(request, database)
     return await _wizard(request).complete_wizard(body or None)
 
 @router.post("/setup-wizard/reduce-sensitivity")
 async def reduce_setup_security_sensitivity(
     request: Request,
+    database: DatabaseSession,
     body: dict[str, Any] = Body(default_factory=dict),
-    user: dict[str, Any] = Depends(require_user),
+    user: dict[str, Any] = Depends(require_owner),
 ):
+    require_settings_unlocked(request, database)
     return await _wizard(request).reduce_security_sensitivity(body or None)
 
 @router.get("/setup-wizard/checklist")
@@ -65,16 +71,21 @@ async def get_setup_checklist(
 
 @router.post("/setup-wizard/checklist/dismiss")
 async def dismiss_setup_checklist(
-    request: Request, user: dict[str, Any] = Depends(require_user)
+    request: Request,
+    database: DatabaseSession,
+    user: dict[str, Any] = Depends(require_owner),
 ):
+    require_settings_unlocked(request, database)
     return await _wizard(request).dismiss_post_setup_checklist()
 
 # 实体同步
 @router.post("/entities/resync")
 async def resync_entities(
-    request: Request, user: dict[str, Any] = Depends(require_user)
+    request: Request,
+    database: DatabaseSession,
+    user: dict[str, Any] = Depends(require_owner),
 ):
-    """向 HA 重新拉取全量实体并刷新 state-store；失败返回 503。"""
+    require_settings_unlocked(request, database)
     try:
         return await request.app.state.ha_connector.resync_from_ha()
     except BusinessException:

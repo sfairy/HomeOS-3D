@@ -378,10 +378,12 @@ async def _run_voice_turn(payload: dict[str, Any], request: Request, grant: dict
 
     dto = ChatDto.model_validate(payload)
     voice = _validate_voice_context(dto.voiceContext)
+    restrictions = grant.get("restrictions")
     actor = AgentActor(
         user_id=str(grant["memberId"]),
         username=str(grant.get("memberName") or ""),
         role=str(grant.get("role") or "") or None,
+        restrictions=restrictions if isinstance(restrictions, list) else None,
     )
     session_id = voice_session_key(str(grant["id"]), str(grant["memberId"]), str(voice["conversationId"]))
     result = await request.app.state.agent_service.chat(

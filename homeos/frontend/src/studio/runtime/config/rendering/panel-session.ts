@@ -159,6 +159,7 @@ export async function switchEditorKind(
   editorHost.pendingCameraDraft = null
   editorHost.vacuumCameraMode = 'focus'
   editorHost.applyKindFlags(nextDeviceKind)
+  editorHost.normalizeBathHeaterBindings?.()
   ensureItemCollections()
   const savedKindSession = kindSessionsByKind.get(nextDeviceKind)
   editorHost.text =

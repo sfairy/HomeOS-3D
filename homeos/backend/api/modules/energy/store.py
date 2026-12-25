@@ -49,6 +49,21 @@ from ...platform.database.models import (
 logger = logging.getLogger("homeos.event_log")
 
 
+def _attach_batch_attributes(batch: list[dict[str, Any]], *totals: dict[tuple[str, str], dict[str, Any]]) -> None:
+    """把本批最新 attributes 挂到聚合桶上，写入日/月/小时行时才能按单位分类。"""
+    attrs_by_entity: dict[str, dict[str, Any]] = {}
+    for row in batch:
+        entity_id = str(row.get("entity_id") or "")
+        new_state = row.get("new_state")
+        attrs = new_state.get("attributes") if isinstance(new_state, dict) else None
+        if entity_id and isinstance(attrs, dict):
+            attrs_by_entity[entity_id] = attrs
+    for bucket in totals:
+        for (entity_id, _key), value in bucket.items():
+            if isinstance(value, dict) and entity_id in attrs_by_entity:
+                value.setdefault("attributes", attrs_by_entity[entity_id])
+
+
 class EnergyStoreMixin:
     """能耗副作用与历史回填（宿主注入 ``_database`` / ``_ops`` 与三个绑定回调）。"""
 
@@ -141,6 +156,7 @@ class EnergyStoreMixin:
             self._resolve_energy_circuit_entities(),
         )
         _log_meter_resets(reset_count)
+        _attach_batch_attributes(batch, day_totals, month_totals, hour_totals)
         if not energy_ids and not day_totals and not month_totals and not hour_totals:
             return
         with self._database.session_factory() as session:
@@ -197,6 +213,8 @@ class EnergyStoreMixin:
         monthly: dict[str, dict[str, float]] | None = None,
         authoritative_days: dict[str, dict[str, float]] | None = None,
         authoritative_months: dict[str, dict[str, float]] | None = None,
+        retain_days: dict[str, dict[str, float]] | None = None,
+        retain_months: dict[str, dict[str, float]] | None = None,
     ) -> dict[str, int]:
         """把历史回填的日/月用电量合并进聚合表。
 
@@ -217,9 +235,24 @@ class EnergyStoreMixin:
         month_values = _normalize_backfill_months(monthly)
         forced_days = set(_normalize_backfill_totals(authoritative_days))
         forced_months = set(_normalize_backfill_months(authoritative_months))
+        keep_days = set(_normalize_backfill_totals(retain_days))
+        keep_months = set(_normalize_backfill_months(retain_months))
         # 权威值并进同一张表：同一 (实体, 日) 两边都有时以账单为准。
         day_values.update(_normalize_backfill_totals(authoritative_days))
         month_values.update(_normalize_backfill_months(authoritative_months))
+        # 非主户今日/当月账单仍要落库：只保留行，不按账单覆盖实时增量。
+        for entity_id, days in (retain_days or {}).items():
+            bucket = day_values
+            for day, value in (days or {}).items():
+                key = (str(entity_id), str(day))
+                if key not in bucket:
+                    bucket[key] = float(value)
+        for entity_id, months in (retain_months or {}).items():
+            bucket = month_values
+            for month, value in (months or {}).items():
+                key = (str(entity_id), str(month))
+                if key not in bucket:
+                    bucket[key] = float(value)
         if not day_values and not month_values:
             return {"daily": 0, "monthly": 0, "entities": 0}
         # 回填同样只认主电表，否则「日/月/年累计 + 各回路表」会被各写一份日行，与实时链路口径不一致、也让报表总量重复。国网账户在调用方已归到目标实体（主表或账户实体），因此这里不再需要「跳过主表过滤」的特殊开关。
@@ -230,12 +263,12 @@ class EnergyStoreMixin:
             day_values = {
                 key: value
                 for key, value in day_values.items()
-                if key[0] in primary_entities or key[0] in circuits or key in forced_days
+                if key[0] in primary_entities or key[0] in circuits or key in forced_days or key in keep_days
             }
             month_values = {
                 key: value
                 for key, value in month_values.items()
-                if key[0] in primary_entities or key[0] in circuits or key in forced_months
+                if key[0] in primary_entities or key[0] in circuits or key in forced_months or key in keep_months
             }
             forced_days = {key for key in forced_days if key in day_values}
             forced_months = {key for key in forced_months if key in month_values}
@@ -346,7 +379,7 @@ def _write_hourly_rows(
                     entity_id=entity_id,
                     hour=hour,
                     kwh=kwh,
-                    unit=unit_for_entity(entity_id),
+                    unit=unit_for_entity(entity_id, value.get("attributes")),
                     sample_count=int(value.get("count") or 0),
                 )
             )
@@ -528,7 +561,7 @@ def _write_daily_rows(
                 entity_id=entity_id,
                 day=day,
                 kwh=value["kwh"],
-                unit=unit_for_entity(entity_id),
+                unit=unit_for_entity(entity_id, value.get("attributes")),
                 sample_count=int(value["count"]),
             )
             daily_rows[(entity_id, day)] = row
@@ -558,7 +591,7 @@ def _write_monthly_rows(
                 entity_id=entity_id,
                 month=month,
                 kwh=accepted["kwh"],
-                unit=unit_for_entity(entity_id),
+                unit=unit_for_entity(entity_id, accepted.get("attributes")),
                 sample_count=int(accepted["count"]),
             )
             monthly_rows[(entity_id, month)] = row

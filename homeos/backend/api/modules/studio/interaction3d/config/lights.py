@@ -37,6 +37,8 @@ LIGHT_FIELDS = frozenset(
         'size',
         'label',
         'height',
+        'heightOffset',
+        'followFloor',
         'floorId',
         'groupId',
         'hitSize',
@@ -143,6 +145,9 @@ class LightsSectionValidator:
             if not ctx.pattern(light.get('entityId', ''), ENTITY_ID_PATTERN):
                 ctx.fail()
         validate_layout_widget(ctx, light, LIGHT_RULES)
+        from ..marker_height import validate_marker_height
+
+        validate_marker_height(light, low=-6, high=20, path='灯光标签')
         with ctx.scope('size'):
             if not ctx.positive_number(light.get('size')):
                 ctx.fail()
@@ -211,6 +216,8 @@ LIGHT_COMBINATION_FIELDS = frozenset(
         'size',
         'label',
         'height',
+        'heightOffset',
+        'followFloor',
         'floorId',
         'hitSize',
         'iconSize',
@@ -245,6 +252,9 @@ def validate_light_combinations(ctx: ValidationContext, properties: dict) -> Non
         with ctx.scope('lightCombinations', index, item=group):
             if not isinstance(group, dict) or set(group) - LIGHT_COMBINATION_FIELDS:
                 ctx.fail()
+            from ..marker_height import validate_marker_height
+
+            validate_marker_height(group, low=-1000, high=1000, path='灯光组合标签')
             combo_id = group.get('id')
             floor = group.get('floorId')
             members = group.get('memberIds')

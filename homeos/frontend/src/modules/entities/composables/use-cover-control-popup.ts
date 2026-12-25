@@ -21,9 +21,10 @@ export function useCoverControlPopup(props: EntityPopupBaseProps) {
 
   const isMoving = computed(() => coverIsMoving(liveEntity.value?.state))
 
-  const positionSource = computed(() =>
+  const knownPosition = computed(() =>
     coverPositionFromAttributes(liveEntity.value?.attributes as Record<string, unknown>),
   )
+  const positionSource = computed(() => knownPosition.value ?? 0)
 
   const {
     localValue: positionLocal,
@@ -34,7 +35,10 @@ export function useCoverControlPopup(props: EntityPopupBaseProps) {
     commit: commitPosition,
   } = useSliderCommit(positionSource, {
     parse: (v: unknown) => parseInt(String(v), 10),
-    onCommit: (pos: number) => setPosition(pos),
+    onCommit: (pos: number) => {
+      if (knownPosition.value == null) return
+      void setPosition(pos)
+    },
     track: () => ({
       min: 0,
       max: 100,
@@ -50,6 +54,7 @@ export function useCoverControlPopup(props: EntityPopupBaseProps) {
   async function setPosition(pos: number) {
     const entityId = liveEntity.value?.entity_id
     if (!entityId) return
+    if (knownPosition.value == null) return
     await callService('cover', 'set_cover_position', entityId, { position: pos }, '设置窗帘位置失败')
   }
 
@@ -58,6 +63,9 @@ export function useCoverControlPopup(props: EntityPopupBaseProps) {
     if (!entityId) return
     await callService('cover', action, entityId, undefined, coverActionErrorMessage(action))
   }
+
+  const positionKnown = computed(() => knownPosition.value != null)
+  const positionLabel = computed(() => (positionKnown.value ? String(positionLocal.value) : '未知'))
 
   return {
     liveEntity,
@@ -72,5 +80,7 @@ export function useCoverControlPopup(props: EntityPopupBaseProps) {
     commitPosition,
     hasPositionControl,
     handleAction,
+    positionKnown,
+    positionLabel,
   }
 }

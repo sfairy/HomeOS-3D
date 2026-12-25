@@ -1,6 +1,13 @@
 import { moveStepMeters, planDirectionForScreenArrow } from './edit-metrics'
 import { copyTextToClipboard } from '@homeos/shared/utils/clipboard'
-import { validateLevelsScene } from '../plan/levels-trial'
+import {
+  canFollowFloor,
+  layoutFromRegionsInMeters,
+  stepPlacement,
+  unlinkSurface,
+  validateLevelsScene,
+} from '../plan/levels-trial'
+import { itemMinimumHeight } from '../loaders/normalization'
 import { resolveStageLightingPipeline } from '../scene/stage-lighting-mode'
 import { courtyardPlanColor } from '../plan/courtyard-palette'
 import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
@@ -43,6 +50,7 @@ import { bindStudioChrome, syncCameraFocalAvailability } from '../editor/chrome-
 import { refreshWorkspaceViewFor } from '../editor/workspace'
 import { naturalWoodRuntimeFor } from '../editor/preview-style'
 import { placeSelectedItemOnSurface } from '../editor/placement'
+import { curtainFootprintDepth, fitCurtainToNearbyArcWall, normalizeCurtainTrack } from '@/studio/shared/scene/curtain-track'
 import { installOverlapAndPreview } from '../editor/overlap-and-preview'
 import { exactHeightBoundsOf } from '../editor/editor-3d'
 import type { StudioAppRuntime } from './runtime/contract'
@@ -3340,8 +3348,24 @@ export function bootStudio(): void {
         'curtain-meet',
         'curtain-fabric',
         'curtain-preview',
+        'curtain-arc-distance',
+        'curtain-arc-direction',
       ])
         selectElement('#' + lightingOptionInput).addEventListener('change', () => applyToolSetting('item'))
+      selectElement('#curtain-arc-fit').addEventListener('click', () => {
+        const selected = getSelectedObject()
+        if (!selected || selected.type !== 'curtain') return
+        const fitted = fitCurtainToNearbyArcWall(selected, appCtx.studioState.walls, getPixelsPerMeter())
+        if (!fitted) {
+          showToast('附近没有可贴合的弧墙。', 'warning')
+          return
+        }
+        captureUndoSnapshot()
+        Object.assign(selected, fitted, normalizeCurtainTrack(fitted))
+        selected.depth = curtainFootprintDepth(selected)
+        markDocumentDirty()
+        refreshStudioView()
+      })
       selectElement('#round-table-turntable').addEventListener('change', () => applyToolSetting('item'));
       selectElement('#sofa-chaise-side').addEventListener('change', () => applyToolSetting('item'));
       for (const lightingOptionInputFridgeStyleInput of document.querySelectorAll('input[name="fridge-style"]'))
@@ -3403,6 +3427,35 @@ export function bootStudio(): void {
         showToast,
       })
       // 「贴合台面」：把选中物件的离地高度落到它当前所在的支撑面上（实现在 ui/place-surface-action.ts）。
+      selectElement('#item-follow-floor')?.addEventListener('change', () => {
+        const selected = getSelectedObject()
+        if (!selected || appCtx.selectedItem?.kind !== 'item' || !canFollowFloor(selected)) return
+        captureUndoSnapshot()
+        unlinkSurface(selected)
+        selected.heightBase = selectElement('#item-follow-floor').checked ? 'floor' : 'fixed'
+        markDocumentDirty()
+        refreshStudioView()
+      })
+      selectElement('#item-match-rise')?.addEventListener('click', () => {
+        const selected = getSelectedObject()
+        if (!selected || appCtx.selectedItem?.kind !== 'item' || selected.type !== 'module-steps') return
+        const pixelsPerMeter = getPixelsPerMeter() || 100
+        const layout = layoutFromRegionsInMeters(getActiveFloor()?.floorRegions || [], pixelsPerMeter)
+        const rise = stepPlacement(layout, selected, {
+          x: (Number(selected.x) || 0) / pixelsPerMeter,
+          z: (Number(selected.y) || 0) / pixelsPerMeter,
+        }).rise
+        if (!(Number(rise) >= itemMinimumHeight(selected.type))) {
+          showToast('请让箭头端接到较高地面，起步端放在低处，高差至少 5 厘米。', 'error')
+          return
+        }
+        captureUndoSnapshot()
+        selected.heightBase = 'floor'
+        selected.height = rise
+        selected.elevation = 0
+        markDocumentDirty()
+        refreshStudioView()
+      })
       itemPlaceSurfaceButton.addEventListener('click', () =>
         placeSelectedItemOnSurface({
           appCtx,
@@ -3478,6 +3531,7 @@ export function bootStudio(): void {
         selectStudioTool,
         setPreviewScope,
         setSnapSettingsOpen,
+        showToast,
         snapSettingsPanel,
         get studioSaveStore() {
           return studioSaveStore

@@ -4,6 +4,7 @@ type CurtainTrackOptions = {
   curtainForm?: string
   /** 帘轨形状：straight / l / u（卷帘恒为 straight）。 */
   curtainTrack?: string
+  curtainArcBulge?: number | string
   /** L 形轨的拐角方向：left / right。 */
   curtainCorner?: string
   /** 帘布展开方向：left / right / split。 */
@@ -35,6 +36,8 @@ type CurtainColorOverrides = {
   dark?: number
 }
 
+import { isArcWall, projectWallArc, wallArcMetrics } from './arc'
+
 const clampOptionalNumber = (rawValue: any, fallback: any, minimum: any, maximum: any) => {
   const parsedValue = rawValue == null || rawValue === '' ? NaN : Number(rawValue)
   return Number.isFinite(parsedValue) ? Math.max(minimum, Math.min(maximum, parsedValue)) : fallback
@@ -46,10 +49,18 @@ export function normalizeCurtainTrack(inputOptions: CurtainTrackOptions = {}) {
           curtainForm: 'roller',
         }
       : {}),
+    ...(inputOptions.curtainTrack === 'arc' && inputOptions.curtainForm !== 'roller'
+      ? {
+          curtainArcBulge: (() => {
+            const bulge = clampOptionalNumber(inputOptions.curtainArcBulge, 0.2, -0.95, 0.95)
+            return Math.abs(bulge) < 1e-6 ? 0 : bulge
+          })(),
+        }
+      : {}),
     curtainTrack:
       inputOptions.curtainForm === 'roller'
         ? 'straight'
-        : ['straight', 'l', 'u'].includes(inputOptions.curtainTrack ?? '')
+        : ['straight', 'l', 'u', 'arc'].includes(inputOptions.curtainTrack ?? '')
           ? inputOptions.curtainTrack
           : 'straight',
     curtainCorner: inputOptions.curtainCorner === 'left' ? 'left' : 'right',
@@ -66,7 +77,9 @@ export function normalizeCurtainTrack(inputOptions: CurtainTrackOptions = {}) {
 }
 export function curtainFootprintDepth(trackConfig: any) {
   const trackModel = normalizeCurtainTrack(trackConfig)
-  return trackModel.curtainTrack === 'straight'
+  return trackModel.curtainTrack === 'arc'
+    ? 0.18 + (Math.abs(trackModel.curtainArcBulge || 0) * clampOptionalNumber(trackConfig.width ?? trackConfig.curtainWidth, 1.8, 0.2, 8)) / 2
+    : trackModel.curtainTrack === 'straight'
     ? clampOptionalNumber(trackConfig.depth, 0.18, 0.05, 8)
     : 0.18 +
         (trackModel.curtainTrack === 'u'
@@ -78,7 +91,30 @@ export function curtainFootprintDepth(trackConfig: any) {
 export function createCurtainTrack(options: CurtainTrackOptions = {}) {
   const normalizedTrack = normalizeCurtainTrack(options),
     width = clampOptionalNumber(options.width ?? options.curtainWidth, 1.8, 0.2, 8),
-    leftReturnLength =
+    arcBulge = normalizedTrack.curtainArcBulge
+  if (arcBulge) {
+    const signedRadius = (width * (1 + arcBulge * arcBulge)) / (4 * arcBulge),
+      arcLength = 4 * signedRadius * Math.atan(arcBulge),
+      sagitta = (width * arcBulge) / 4
+    return {
+      ...normalizedTrack,
+      width,
+      length: arcLength,
+      vertices: [
+        { x: -width / 2, z: sagitta },
+        { x: width / 2, z: sagitta },
+      ],
+      sample(distanceAlong: number, sampleOut: any = {}) {
+        const angle = (clampOptionalNumber(distanceAlong, 0, 0, arcLength) - arcLength / 2) / signedRadius
+        sampleOut.tx = Math.cos(angle)
+        sampleOut.tz = Math.sin(angle)
+        sampleOut.x = signedRadius * sampleOut.tz
+        sampleOut.z = 2 * signedRadius * Math.sin(angle / 2) ** 2 - sagitta
+        return sampleOut
+      },
+    }
+  }
+  const leftReturnLength =
       normalizedTrack.curtainTrack === 'u' ||
       (normalizedTrack.curtainTrack === 'l' && normalizedTrack.curtainCorner === 'left')
         ? normalizedTrack.curtainLeftLength
@@ -534,4 +570,43 @@ export function poseDreamBlades(bladeStripGeometry: any, dreamTrack: any, dreamP
   bladeStripGeometry.computeVertexNormals()
   bladeStripGeometry.computeBoundingBox()
   bladeStripGeometry.computeBoundingSphere()
+}
+
+export function fitCurtainToNearbyArcWall(item: any, walls: any[], pixelsPerMeter: number) {
+  const ppm = Number(pixelsPerMeter) || 100
+  const center = { x: Number(item.x) || 0, y: Number(item.y) || 0 }
+  let best: { wall: any; distance: number } | null = null
+  for (const wall of walls || []) {
+    if (!isArcWall(wall)) continue
+    const hit = projectWallArc(center, wallArcMetrics(wall))
+    const limit = Math.max(((Number(wall.thickness) || 0.16) * ppm) / 2 + 24, 24)
+    if (hit.distance > limit) continue
+    if (!best || hit.distance < best.distance) best = { wall, distance: hit.distance }
+  }
+  if (!best) return null
+  return {
+    ...item,
+    curtainTrack: 'arc',
+    curtainArcBulge: best.wall.arcBulge,
+  }
+}
+
+export function hitCurtainArc(point: { x: number; y: number }, item: any, pixelsPerMeter: number) {
+  const track = normalizeCurtainTrack(item)
+  if (track.curtainTrack !== 'arc' || !track.curtainArcBulge) return false
+  const ppm = Number(pixelsPerMeter) || 100
+  const width = (Number(item.width) || 1.8) * ppm
+  const half = width / 2
+  const bulge = Number(track.curtainArcBulge)
+  const signedRadius = (width * (1 + bulge * bulge)) / (4 * bulge)
+  const sagitta = (width * bulge) / 4
+  const rotation = ((Number(item.rotation) || 0) * Math.PI) / 180
+  const cos = Math.cos(rotation)
+  const sin = Math.sin(rotation)
+  const localX = (point.x - (Number(item.x) || 0)) * cos + (point.y - (Number(item.y) || 0)) * sin
+  const localY = -(point.x - (Number(item.x) || 0)) * sin + (point.y - (Number(item.y) || 0)) * cos
+  if (localX < -half - 8 || localX > half + 8) return false
+  const angle = localX / signedRadius
+  const arcY = 2 * signedRadius * Math.sin(angle / 2) ** 2 - sagitta
+  return Math.abs(localY - arcY) <= Math.max(12, ppm * 0.12)
 }

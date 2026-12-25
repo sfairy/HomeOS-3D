@@ -148,6 +148,9 @@ export const INDEPENDENT_SAVE_TABS = new Set([
   'life-accounts',
   'home-mode',
   'retention',
+  'access',
+  'media',
+  'family',
 ])
 
 /** 查询分组中文标签；未命中回退原始 id */

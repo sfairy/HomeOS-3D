@@ -34,8 +34,10 @@ export async function loadPresenceHome(): Promise<PresenceHomeData | null> {
       },
       30_000,
     )
-    if (data && typeof data === 'object') return data as PresenceHomeData
-    return {}
+    if (data && typeof data === 'object' && Array.isArray((data as PresenceHomeData).members)) {
+      return data as PresenceHomeData
+    }
+    return null
   } catch {
     return null
   }

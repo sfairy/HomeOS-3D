@@ -88,6 +88,14 @@ def document_entity_references(value: Any) -> tuple[set[str], set[str]]:
                 walk(child)
 
     walk(value)
+    day_night = value.get("dayNight") if isinstance(value, dict) else None
+    if (
+        isinstance(day_night, dict)
+        and day_night.get("schemaVersion") == 1
+        and day_night.get("enabled") is True
+        and (day_night.get("mode") or "sun") == "sun"
+    ):
+        general.add("sun.sun")
     return general, read_only
 
 

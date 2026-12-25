@@ -100,7 +100,7 @@ def classify_hazard_sensor(entity_id: str, attributes: dict[str, Any] | None, st
 
 def is_security_alarm_trigger(entity_id: str, new_state: str, lock_unlock_in_grace: bool = False) -> bool:
     return (
-        (entity_id.startswith("binary_sensor.") and new_state == "on")
+        (entity_id.startswith("binary_sensor.") and new_state in ("on", "open", "detected"))
         or (entity_id.startswith("sensor.") and new_state in ("on", "open"))
         or (entity_id.startswith("lock.") and new_state == "unlocked" and not lock_unlock_in_grace)
         or (entity_id.startswith("alarm_control_panel.") and new_state == "triggered")

@@ -1,5 +1,6 @@
 import { hitDrawing, buildingFootprints, surfaceExclusions, isCourtyardGate } from '../plan/courtyard-geometry'
-import { closedWallRoomPolygons, pointInRotatedRectangle, projectPointToSegment } from '../plan/geometry'
+import { closedWallRoomPolygons, pointInRotatedRectangle, projectPointToSegment, projectWall } from '../plan/geometry'
+import { hitCurtainArc } from '@/studio/shared/scene/curtain-track'
 import { isCourtyardDrawing } from '../loaders/normalization'
 import { itemWithPlanFootprint } from '../items/item-posture'
 import { isPlacedItemHidden } from '../items/placement/placed-item-state'
@@ -253,6 +254,19 @@ function boxPickPoint(
   return { x: hitPoint.x, y: hitPoint.y, z: hitPoint.z }
 }
 
+function openingHitsArcOrChord(planHitPoint: any, span: any, padding: number) {
+  if (!span?.wall) return false
+  if (span.wall.arcBulge) {
+    const hit = projectWall(planHitPoint, span.wall)
+    const startT = projectWall(span.start, span.wall).t
+    const endT = projectWall(span.end, span.wall).t
+    const minT = Math.min(startT, endT) - 0.002
+    const maxT = Math.max(startT, endT) + 0.002
+    return hit.distance <= padding && hit.t >= minT && hit.t <= maxT
+  }
+  return projectPointToSegment(planHitPoint, span.start, span.end).distance <= padding
+}
+
 export interface HitTestPlanItemDeps {
   appCtx: StudioAppContext
   cachedWallPolygons: any
@@ -280,7 +294,9 @@ export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
           }
         : itemWithPlanFootprint(hitCandidateItem, itemPixelsPerMeter)
     if (
-      isCourtyardDrawing(hitCandidateItem)
+      hitCandidateItem.type === 'curtain' && hitCurtainArc(planHitPoint, hitCandidateItem, itemPixelsPerMeter)
+        ? true
+        : isCourtyardDrawing(hitCandidateItem)
         ? hitDrawing(hitCandidateItem, planHitPoint, itemPixelsPerMeter, 9 / appCtx.planView.zoom)
         : pointInRotatedRectangle(planHitPoint, hitTestRect, itemPixelsPerMeter)
     )
@@ -317,7 +333,7 @@ export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
     const windowSpan = wallWindowSpan(windowSurfaceRecord)
     if (
       windowSpan &&
-      projectPointToSegment(planHitPoint, windowSpan.start, windowSpan.end).distance <= 10 / appCtx.planView.zoom
+      openingHitsArcOrChord(planHitPoint, windowSpan, 10 / appCtx.planView.zoom)
     )
       return {
         kind: 'window',
@@ -328,7 +344,7 @@ export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
     const doorSpan = wallWindowSpan(doorSurfaceRecord)
     if (
       doorSpan &&
-      projectPointToSegment(planHitPoint, doorSpan.start, doorSpan.end).distance <= 12 / appCtx.planView.zoom
+      openingHitsArcOrChord(planHitPoint, doorSpan, 12 / appCtx.planView.zoom)
     )
       return {
         kind: 'door',
@@ -348,7 +364,7 @@ export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
   }
   for (const wallSurfaceRecord of [...appCtx.studioState.walls].reverse()) {
     const wallHitPadding = Math.max((wallSurfaceRecord.thickness * itemPixelsPerMeter) / 2, 8 / appCtx.planView.zoom)
-    if (projectPointToSegment(planHitPoint, wallSurfaceRecord.start, wallSurfaceRecord.end).distance <= wallHitPadding)
+    if (projectWall(planHitPoint, wallSurfaceRecord).distance <= wallHitPadding)
       return {
         kind: 'wall',
         id: wallSurfaceRecord.id,

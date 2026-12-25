@@ -262,6 +262,8 @@ export function createLayoutPersistence({
    * 后写的一方会被 409 拒绝，而不是静默把先写方的整份快照覆盖掉。
    */
   let loadedUpdatedAt: string | null = null
+  /** 最近一次成功加载/保存后的布局快照，供切片保存只写指定字段。 */
+  let committedLayout: Record<string, unknown> | null = null
   // 已同步到服务端的激活方案 / 原生端远程访问地址：未变化时跳过重复 POST 与原生桥调用
   let lastActivatedProfile: string | null = null
   let lastSyncedExternalUrl: string | null = null
@@ -416,6 +418,7 @@ export function createLayoutPersistence({
     }
     // 记录本次读取的版本：保存时回传，用于检测期间是否有别的终端写过
     loadedUpdatedAt = String(payload?.updatedAt ?? '').trim() || null
+    committedLayout = clonePlain(layoutConfig) as Record<string, unknown>
     // URL 指定的方案已通过实际拉取校验，此时才写回本地存储（无效方案不会污染本地偏好）
     if (profile) writeStoredProfileId(profile)
 
@@ -622,12 +625,19 @@ export function createLayoutPersistence({
             const sentSignature = JSON.stringify(layout)
             // 乐观锁：带上读取时的版本；服务端发现已被别人改过会返回 409
             const expectedUpdatedAt = loadedUpdatedAt
+            if (!expectedUpdatedAt) {
+              notify('布局版本号缺失，已拒绝覆盖保存，请刷新后重试', 'error')
+              lastOk = false
+              saveConfigNeedsResave = false
+              break
+            }
             const response = await api.saveProject(targetProfileId, {
               layout,
-              ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+              expectedUpdatedAt,
             })
             // 服务端返回新版本号，后续保存以此为基线
             loadedUpdatedAt = String(response?.data?.data?.updatedAt ?? '').trim() || loadedUpdatedAt
+            committedLayout = clonePlain(layout) as Record<string, unknown>
             if (activeProfileId.value !== targetProfileId) {
               // 保存期间切换了方案：这次写入落在旧方案上，已不属于「当前」状态。
               logger.warn(
@@ -701,11 +711,36 @@ export function createLayoutPersistence({
     return saveConfig(silent)
   }
 
+  /**
+   * 只把指定顶层切片写回服务端，避免媒体页保存时把其它未提交的布局草稿一并落库。
+   */
+  async function saveLayoutSlice(keys: string[], silent = true): Promise<boolean> {
+    const live = clonePlain(layoutConfig) as Record<string, unknown>
+    const base = clonePlain(committedLayout || layoutConfig) as Record<string, unknown>
+    for (const key of keys) {
+      if (key in live) base[key] = live[key]
+    }
+    setSuppressDirtyTracking(true)
+    Object.assign(layoutConfig, base)
+    setSuppressDirtyTracking(false)
+    const ok = await saveConfig(silent)
+    setSuppressDirtyTracking(true)
+    for (const key of Object.keys(live)) {
+      if (!keys.includes(key)) layoutConfig[key] = live[key]
+    }
+    setSuppressDirtyTracking(false)
+    if (ok) {
+      committedLayout = clonePlain({ ...(committedLayout || {}), ...Object.fromEntries(keys.map((key) => [key, live[key]])) }) as Record<string, unknown>
+    }
+    return ok
+  }
+
   return {
     mergeLayoutWithDefaults,
     applyLayoutFromRaw,
     loadConfig,
     saveConfig,
     saveLayout,
+    saveLayoutSlice,
   }
 }

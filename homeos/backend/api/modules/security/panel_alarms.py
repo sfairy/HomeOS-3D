@@ -272,7 +272,7 @@ class SecurityAlarmHelper:
         old_state = (event.get("old_state") or {}).get("state")
         if not new_state or new_state == old_state:
             return
-        is_binary_on = new_state in ("on", "wet")
+        is_binary_on = new_state in ("on", "wet", "open", "detected")
         numeric_value = None if is_binary_on else parse_positive_float(new_state)
         if not is_binary_on and numeric_value is None:
             return

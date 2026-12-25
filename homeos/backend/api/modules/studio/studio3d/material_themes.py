@@ -94,7 +94,7 @@ _FLOOR = _TEXTURED | {"tone"}
 SLOT_FIELDS: dict[str, frozenset[str]] = {
     "floorWood": _FLOOR,
     "floorTile": _FLOOR,
-    "wall": _LIGHT_TEXTURE,
+    "wall": _LIGHT_TEXTURE | {"arcRotation", "arcMirror"},
     "wallTop": _BASIC,
     "cabinetWood": _TEXTURED,
     "furnitureWood": _TEXTURED,
@@ -169,9 +169,9 @@ def _valid_value(key: str, value: object) -> bool:
             and len(value) <= 80
             and bool(MATERIAL_ID.fullmatch(value) or BUILTIN_MATERIAL_ID.fullmatch(value))
         )
-    if key == "mirror":
+    if key in {"mirror", "arcMirror"}:
         return type(value) is bool
-    if key == "rotation":
+    if key in {"rotation", "arcRotation"}:
         return type(value) is int and value in _ROTATIONS
     low: float
     high: float

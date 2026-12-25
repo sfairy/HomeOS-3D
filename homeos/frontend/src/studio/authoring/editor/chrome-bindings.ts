@@ -8,6 +8,8 @@ import { installLightingRow } from './lighting'
 import { type StudioControlElement } from '../app/app-types'
 import { clampWindowT, closedWallFloorPolygons, doorInteriorSide } from '../plan/geometry'
 import { isCustomWindow, windowWallLimits } from '@/studio/shared/scene/window/layout'
+import { isArcWall } from '@/studio/shared/scene/arc'
+import { createArcWindowFactory } from '@/studio/shared/scene/window/arc-window'
 import { windowSceneError } from '../window-designer/window-scene-guard'
 
 /** 编辑器壳层绑定：3D 视口叠层、预览风格、工作区视图、相机面板、工具选项与窗口设计器。 */
@@ -372,6 +374,15 @@ export function bindWindowDesignerWiring(deps: Record<string, any>): void {
           style: deps.backgroundSettings?.(),
           interiorSide,
           wallLimits: windowWallLimits(latestWindow, anchorWall, pixelsPerMeter()),
+          arc:
+            anchorWall && isArcWall(anchorWall)
+              ? createArcWindowFactory(
+                  anchorWall,
+                  pixelsPerMeter(),
+                  clampWindowT(anchorWall, latestWindow, pixelsPerMeter()),
+                  latestWindow.windowDesign?.wallDirection ?? 1,
+                )
+              : null,
           onApply: (appliedDraft: any) => applyWindowDesign(appliedDraft, openedWindow),
           onClose: () => {
             designerHandle = null

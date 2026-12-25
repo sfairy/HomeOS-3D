@@ -687,16 +687,21 @@ function createStudio(
     const section = el('section', 'mts-adjustments')
     if (slot.texture) section.append(buildRange('scaleMeters'))
     const optionsRow = el('div', 'mts-adjustment-options')
-    if (slot.rotate) {
+    const wallSlot = slot.id === 'wall'
+    const rotateKey = wallSlot ? 'arcRotation' : 'rotation'
+    const mirrorKey = wallSlot ? 'arcMirror' : 'mirror'
+    if (slot.rotate || wallSlot) {
       const rotateSelect = selectControl(
-        '旋转',
+        wallSlot ? '弧墙旋转' : '旋转',
         [0, 90, 180, 270].map((degree) => [degree, degree + '°'] as const),
-        (value) => updateSlotField('rotation', Number(value)),
+        (value) => updateSlotField(rotateKey, Number(value)),
       )
-      painters.push((slotValue) => syncSelectValue(rotateSelect, slotValue.rotation ?? 0))
-      optionsRow.append(field('旋转', rotateSelect))
+      painters.push((slotValue) =>
+        syncSelectValue(rotateSelect, Number((slotValue as Record<string, unknown>)[rotateKey] ?? 0)),
+      )
+      optionsRow.append(field(wallSlot ? '弧墙旋转' : '旋转', rotateSelect))
     }
-    if (slot.mirror) {
+    if (slot.mirror || wallSlot) {
       const mirrorInput = el('input')
       mirrorInput.type = 'checkbox'
       mirrorInput.setAttribute('role', 'switch')
@@ -704,10 +709,10 @@ function createStudio(
       const switchTrack = el('span', 'mts-switch-track')
       switchTrack.setAttribute('aria-hidden', 'true')
       switchElement.append(mirrorInput, switchTrack)
-      mirrorInput.addEventListener('change', () => updateSlotField('mirror', mirrorInput.checked))
-      optionsRow.append(field('镜像平铺', switchElement))
+      mirrorInput.addEventListener('change', () => updateSlotField(mirrorKey, mirrorInput.checked))
+      optionsRow.append(field(wallSlot ? '弧墙镜像平铺' : '镜像平铺', switchElement))
       painters.push((slotValue) => {
-        mirrorInput.checked = slotValue.mirror === true
+        mirrorInput.checked = (slotValue as Record<string, unknown>)[mirrorKey] === true
       })
     }
     if (optionsRow.childElementCount) section.append(optionsRow)

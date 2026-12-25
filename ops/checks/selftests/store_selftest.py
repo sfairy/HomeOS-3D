@@ -38,10 +38,15 @@ def _store_licensing() -> None:
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
 
+    from fastapi import HTTPException
+
     from api.modules.admin.router import _shift_entitlement_expiry
+    from api.modules.catalog.catalog_view import _assert_upgrade_sku_permanent, _has_used_trial
     from api.modules.orders.admin.refund import _later_paid_upgrade_orders
+    from api.modules.orders.fulfill import fulfill_order, upgrade_license_in_place
     from api.modules.orders.order_status import FAILURE_MARKABLE_STATUSES
-    from api.platform.database.models import Account, Base, Customer, Entitlement, License, Order, Product
+    from api.modules.payments.sweeper import MAX_FULFILLMENT_RETRIES
+    from api.platform.database.models import Account, Base, Customer, Entitlement, License, Order, Product, StoreSetting
     from api.platform.runtime.clock import utcnow
     from sqlalchemy import create_engine
     from sqlalchemy.orm import Session
@@ -237,6 +242,119 @@ def _store_licensing() -> None:
         )
 
 
+    def test_upgrade_requires_permanent_sku_and_persists_trial() -> None:
+        session = make_session()
+        account = make_account(session, "trial@example.com")
+        customer = Customer(account_id=account.id, email=account.email, name="试用客户")
+        session.add(customer)
+        session.flush()
+        trial = Product(
+            name="试用",
+            product_type="trial",
+            price_cents=100,
+            feature_codes_json='["ha.control"]',
+            validity_days=7,
+        )
+        permanent = Product(
+            name="永久",
+            product_type="base",
+            price_cents=9900,
+            feature_codes_json='["ha.control"]',
+            validity_days=None,
+        )
+        timed = Product(
+            name="年付",
+            product_type="base",
+            price_cents=1900,
+            feature_codes_json='["ha.control"]',
+            validity_days=365,
+        )
+        session.add_all([trial, permanent, timed])
+        session.flush()
+        license_row = License(
+            customer_id=customer.id,
+            account_id=account.id,
+            product_id=trial.id,
+            product_name=trial.name,
+            product_type="trial",
+            feature_codes_json='["ha.control"]',
+            activation_code="T" * 16,
+            validity_days=7,
+            access_started_at=utcnow(),
+            access_expires_at=utcnow() + timedelta(days=7),
+            active=True,
+        )
+        session.add(license_row)
+        session.flush()
+
+        raised = None
+        try:
+            _assert_upgrade_sku_permanent(timed)
+        except HTTPException as error:
+            raised = error
+        check("限期 SKU 不能作为升级目标", raised is not None and raised.status_code == 409)
+        _assert_upgrade_sku_permanent(permanent)
+
+        order = Order(
+            order_no="ORD-UPGRADE-PERM",
+            customer_id=customer.id,
+            account_id=account.id,
+            email=account.email,
+            product_id=permanent.id,
+            product_name=permanent.name,
+            product_type=permanent.product_type,
+            amount_cents=9900,
+            original_amount_cents=9900,
+            license_action="upgrade",
+            target_license_id=license_row.id,
+            status="paid",
+            paid_at=utcnow(),
+        )
+        session.add(order)
+        session.flush()
+        upgrade_license_in_place(session, order=order, product=permanent, license=license_row, customer=customer)
+        session.flush()
+        session.refresh(account)
+        session.refresh(license_row)
+        check("升级后授权改为永久", license_row.validity_days is None and license_row.access_expires_at is None)
+        check("升级后仍记为已用过试用", _has_used_trial(session, account) is True)
+        check("试用占用写到账号上", account.trial_used_at is not None)
+
+
+    def test_undelivered_partial_refund_blocks_short_fulfillment() -> None:
+        session = make_session()
+        license_row = make_license(session)
+        customer = session.get(Customer, license_row.customer_id)
+        product = session.get(Product, license_row.product_id)
+        setting = StoreSetting()
+        session.add(setting)
+        session.flush()
+        order = Order(
+            order_no="ORD-SHORT-PAY",
+            customer_id=license_row.customer_id,
+            account_id=license_row.account_id,
+            email="buyer@example.com",
+            product_id=product.id,
+            product_name=product.name,
+            amount_cents=1000,
+            original_amount_cents=1000,
+            discount_cents=0,
+            refund_amount_cents=200,
+            license_action="issue",
+            status="paid",
+            paid_at=utcnow(),
+        )
+        session.add(order)
+        session.flush()
+        raised = None
+        try:
+            fulfill_order(session, order=order, setting=setting)
+        except RuntimeError as error:
+            raised = error
+        check("剩余实付不足时拒绝履约", raised is not None and "剩余实付不足" in str(raised), str(raised))
+        check("履约重试不再受 24 小时窗口限制", MAX_FULFILLMENT_RETRIES == 5)
+
+
     def test_license_key_files_stay_consistent_on_reload() -> None:
         """密钥对落盘口径：keyId 取公钥文件字节，权限 0600 / 0644，二次加载不重生成。"""
         import hashlib
@@ -268,6 +386,8 @@ def _store_licensing() -> None:
         test_refund_blocks_when_later_upgrade_paid()
         test_refund_check_ignores_unpaid_upgrade()
         test_refund_blocks_paid_but_unfulfilled_upgrade()
+        test_upgrade_requires_permanent_sku_and_persists_trial()
+        test_undelivered_partial_refund_blocks_short_fulfillment()
         test_license_key_files_stay_consistent_on_reload()
         report("商店资金与授权口径")
         return 0

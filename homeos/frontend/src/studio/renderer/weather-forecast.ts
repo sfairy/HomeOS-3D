@@ -2,6 +2,7 @@
 import { meteoconUrl, weatherVisual } from './controls/weather-chart-runtime'
 import { withRequestTimeout } from '@/studio/shared/util/request-timeout'
 import { normalizeSceneStyle, type SceneStyleId } from '@/studio/shared/scene-styles'
+import { effectivePopupTheme } from '@/studio/shared/day-night/appearance'
 
 let forecastPanelSequence = 0
 
@@ -38,33 +39,14 @@ export function weatherActionComponent(weatherComponent: any) {
       }
 }
 
-/** 弹窗主题跟随页面里最大的 interaction3d 控件；找不到就回到默认主题。 */
-export function weatherSceneStyle(sceneDocument: any, page: any): SceneStyleId {
-  const sharedById = new Map((sceneDocument?.sharedComponents || []).map((shared: any) => [shared.id, shared])),
-    flattenVisible = (componentList: any[] | undefined): any[] =>
-      (componentList || []).flatMap((componentEntry: any) =>
-        componentEntry.style?.visible === false ? [] : [componentEntry, ...flattenVisible(componentEntry.children)],
-      ),
-    biggestScene = (componentList: any[] | undefined) =>
-      flattenVisible(componentList)
-        .filter((componentEntry: any) => componentEntry.type === 'interaction3d')
-        .sort(
-          (leftEntry: any, rightEntry: any) =>
-            +(rightEntry.properties?.layoutMode === 'fill') - +(leftEntry.properties?.layoutMode === 'fill') ||
-            Number(rightEntry.position?.width || 0) * Number(rightEntry.position?.height || 0) -
-              Number(leftEntry.position?.width || 0) * Number(leftEntry.position?.height || 0),
-        )[0],
-    pageComponents = [
-      ...(page?.components || []),
-      ...(page?.sharedComponentIds || []).map((sharedId: any) => sharedById.get(sharedId)).filter(Boolean),
-    ]
-  const sceneComponent =
-    biggestScene(pageComponents) ||
-    biggestScene([
-      ...(sceneDocument?.sharedComponents || []),
-      ...(sceneDocument?.pages || []).flatMap((scenePage: any) => scenePage.components || []),
-    ])
-  return normalizeSceneStyle(sceneComponent?.properties?.sceneStyle)
+/** 弹窗主题与 1.0.0 相同：直接取 `effectivePopupTheme`，跟随日夜相位与已绘制背景。 */
+export function weatherSceneStyle(
+  sceneDocument: any,
+  page: any,
+  phase: string | null = null,
+  painted?: Map<string, any>,
+): SceneStyleId {
+  return normalizeSceneStyle(effectivePopupTheme(sceneDocument, page, phase, painted))
 }
 
 interface WeatherForecastResponse {
@@ -408,7 +390,7 @@ export function createWeatherForecast({
       isFiniteNumber(detailEntry.precipitation_probability) &&
         detailParts.push('降水概率 ' + detailEntry.precipitation_probability + '%'),
       isFiniteNumber(detailEntry.wind_speed) &&
-        detailParts.push('风速 ' + detailEntry.wind_speed + forecastData!.windSpeedUnit),
+        detailParts.push('风速 ' + detailEntry.wind_speed + (forecastData!.windSpeedUnit || 'km/h')),
       detailParts.join(' · ')
     )
   }

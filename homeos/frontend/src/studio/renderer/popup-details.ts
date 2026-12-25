@@ -8,7 +8,6 @@ import { createUiIconSlot } from '../shared/ui'
 import { shellOpenMediaPlayer } from '@/studio/platform/shell-chrome'
 import { componentCalendarEnabled } from '../shared/action-rules'
 import { electricBedAngleCssValue, formatElectricBedAngle } from '../shared/electric-bed-angle'
-import { weatherSceneStyle } from './weather-forecast'
 import { bindRuntimeDialogEscape, showRuntimeDialog } from './runtime-dialog-focus'
 
 export function popupComponentForEntity(self: PanelRenderer, popupEntityId: any, popupLabel = '') {
@@ -261,7 +260,7 @@ export function showCapabilityDetails(
   capabilityDialogOverlay.className =
     'hb-renderer-runtime-dialog-layer' + (self.options.editable ? '' : ' hb-runtime-no-select')
   capabilityDialogOverlay.tabIndex = -1
-  capabilityDialogOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(self.document, self.page)
+  capabilityDialogOverlay.dataset.runtimeDialogTheme = self.runtimeDialogTheme()
   capabilityDialogOverlay.append(capabilityDialog)
   self.container.append(capabilityDialogOverlay)
   self.detailsDialog = capabilityDialog
@@ -423,7 +422,7 @@ export function showElectricBedLoadingDetails(
   electricBedLoadingOverlay.className =
     'hb-renderer-runtime-dialog-layer' + (self.options.editable ? '' : ' hb-runtime-no-select')
   electricBedLoadingOverlay.tabIndex = -1
-  electricBedLoadingOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(self.document, self.page)
+  electricBedLoadingOverlay.dataset.runtimeDialogTheme = self.runtimeDialogTheme()
   electricBedLoadingOverlay.append(electricBedLoadingDialog)
   self.container.append(electricBedLoadingOverlay)
   self.detailsDialog = electricBedLoadingDialog
@@ -718,7 +717,7 @@ export function showElectricBedDetails(
   electricBedOverlay.className =
     'hb-renderer-runtime-dialog-layer' + (self.options.editable ? '' : ' hb-runtime-no-select')
   electricBedOverlay.tabIndex = -1
-  electricBedOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(self.document, self.page)
+  electricBedOverlay.dataset.runtimeDialogTheme = self.runtimeDialogTheme()
   electricBedOverlay.append(electricBedDialog)
   self.container.append(electricBedOverlay)
   self.detailsDialog = electricBedDialog

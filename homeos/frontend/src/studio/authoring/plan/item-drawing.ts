@@ -2,6 +2,8 @@
 
 import type { PlanEditPreviewFlags } from '../app/app-types'
 import { distance, slidingDoorPanelCenters } from './geometry'
+import { isArcWall } from '@/studio/shared/scene/arc'
+import { doorPlanSegments } from '@/studio/shared/scene/door-arc'
 import { courtyardPlanColor, isCourtyardPlanItem } from './courtyard-palette'
 import { createCurtainTrack, curtainPanelRanges } from '@/studio/shared/scene/curtain-track'
 import { doorMaterialPartRolesForType, doorPlanMaterialRoleFor } from '../materials/model-material-roles'
@@ -146,11 +148,24 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
     doorTypeName = doorRecord.doorType || 'solid',
     doorColor = doorPlanColor(deps, doorRecord, doorTypeName, doorSelection, doorView.preview!),
     doorLineWidth = Math.max(10, doorSpan.wall.thickness * (getPixelsPerMeter() || 100) * planView.zoom + 5)
+  if (isArcWall(doorSpan.wall)) {
+    const pixelsPerMeter = getPixelsPerMeter() || 100
+    const openPercent = Number(doorRecord.defaultOpening ?? 0)
+    for (const segment of doorPlanSegments(doorRecord, doorSpan, pixelsPerMeter, openPercent)) {
+      drawGuideSegment(segment.start, segment.end, {
+        color: doorColor,
+        width: doorSelection ? 4 : 3,
+        cap: 'butt',
+        arcBulge: segment.arcBulge,
+      })
+    }
+  }
   if (
     (drawGuideSegment(doorSpan.start, doorSpan.end, {
       color: 'rgba(7, 16, 21, .94)',
       width: doorLineWidth,
       cap: 'butt',
+      ...(isArcWall(doorSpan.wall) ? { arcBulge: doorSpan.wall.arcBulge } : {}),
     }),
     doorTypeName === 'frame-only')
   ) {

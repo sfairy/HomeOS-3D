@@ -681,6 +681,8 @@ def validate_full_backup(value: dict[str, Any]) -> None:
         raise BackupError("备份格式版本无效。") from error
     if format_version > FORMAT_VERSION:
         raise BackupError(f"备份格式版本 {format_version} 高于当前程序支持的 {FORMAT_VERSION}，请先升级程序。")
+    if format_version < FORMAT_VERSION:
+        raise BackupError(f"备份格式版本 {format_version} 低于当前程序支持的 {FORMAT_VERSION}，请用当前版本重新导出。")
     database = value.get("database")
     if not isinstance(database, dict) or not database.get("name"):
         raise BackupError("备份缺少数据库快照。")

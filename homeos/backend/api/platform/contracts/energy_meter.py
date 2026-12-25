@@ -107,11 +107,22 @@ def describe_meter_scope(scope: Any) -> dict[str, Any]:
 
 
 def reading_to_kwh(value: float, attrs: dict[str, Any] | None) -> float:
+    """把表底读数折成记账单位：电 → kWh，水/气 → m³。"""
     unit = normalize_unit((attrs or {}).get("unit_of_measurement"))
     if unit == "wh":
         return value / 1000
     if unit == "mwh":
         return value * 1000
+    if unit == "gwh":
+        return value * 1_000_000
+    if unit in ("l", "liter", "litre", "升"):
+        return value / 1000
+    if unit in ("ml",):
+        return value / 1_000_000
+    if unit in ("gal", "gallon", "gallons"):
+        return value * 0.003785411784
+    if unit in ("ft3", "ft³", "cubicfeet"):
+        return value * 0.028316846592
     return value
 
 

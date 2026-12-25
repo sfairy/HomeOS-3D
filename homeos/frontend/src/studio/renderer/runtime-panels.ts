@@ -30,6 +30,8 @@ import type { PanelRenderer } from './renderer-types'
 import { ComponentPayload } from './renderer-types'
 import { randomUUID } from '@/core/base/random-uuid'
 import { componentSupportsAction, isDocumentHidden, maxRuntimeEntitySubscriptions } from './renderer-primitives'
+import { includeSun } from '@/studio/shared/day-night/phase'
+import { effectiveAppearance } from '@/studio/shared/day-night/appearance'
 import { componentCalendarEnabled } from '../shared/action-rules'
 import { isVirtualEntityId } from '../shared/virtual-entities'
 import { interaction3dControlTimeout } from '../shared/util/control-timeout'
@@ -1282,6 +1284,8 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
         profileRoleEntityId && runtimeEntityIdSet.add(profileRoleEntityId)
       }
   }
+  const sunAvailable = includeSun(runtimeEntityIdSet, this.document?.dayNight, maxRuntimeEntitySubscriptions)
+  sunAvailable || this.dayNightRuntime?.updateSun?.(null)
   const collectedEntityIds = [...runtimeEntityIdSet]
   if (!collectedEntityIds.length) {
     this.disconnectRuntime()
@@ -1439,6 +1443,9 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
           this.removedRuntimeEntityIds.delete(incomingState.entityId),
           this.states.set(incomingState.entityId, incomingState),
           this.applyRuntimeStateHandlers(incomingState.entityId, incomingState.newState || incomingState))
+      this.dayNightRuntime?.updateSun?.(
+        subscriptionEntityIds.includes('sun.sun') ? this.states.get('sun.sun') : null,
+      )
       this.options.onRuntimeStateChange?.(snapshotStates), this.tryOpenPendingEntityDetails()
       for (const mapState of snapshotStates) this.refreshVacuumMapEntity(mapState.entityId)
       if (this.detailsStateSync?.handlers)
@@ -1541,6 +1548,7 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
   })
   webSocket.addEventListener('close', (socketCloseEvent) => {
     if (socketGeneration !== this.socketGeneration || this.destroyed) return
+    this.dayNightRuntime?.updateSun?.(null)
     clearRuntimeWatchdog(this)
     if (
       (this.pauseRuntimeFlowLines(),
@@ -1958,6 +1966,7 @@ export function applyRuntimeStateHandlers(self: PanelRenderer, handledEntityId: 
   const handledEntityKey = String(handledEntityId || '')
   // 「实体恢复可用」必须在这里判定：只有这条路径同时看得见上一帧与这一帧。
   // 恢复时清历史缓存并合并成一次刷新，否则折线图会停在停机前的旧数据上。
+  handledEntityKey === 'sun.sun' && self.dayNightRuntime?.updateSun?.(entityStateSnapshot)
   if (noteEntityAvailability(self, handledEntityKey, entityStateSnapshot)) {
     handleEntityRecovered(self, handledEntityKey, self as unknown as HistoryRecoveryTarget, () =>
       refreshHistorySeries(self),
@@ -2080,7 +2089,7 @@ export function refreshRuntimeComponent(self: PanelRenderer, refreshComponentId:
     refreshHostElement
       .querySelector('.hb-interaction3d-host')
       ?.updateInteraction3d?.(
-        refreshComponentRecord,
+        effectiveAppearance(refreshComponentRecord, self.document?.dayNight, self.dayNightRuntime?.phase ?? null),
         self.document,
         self.entityMetadata,
         self.entityTranslations,
@@ -2377,6 +2386,7 @@ export function applyEditorComponentUpdates(
       previousEntityIdSet.add(componentEntityId)
   }
   self.document = updatedDocument
+  if (self.dayNightRuntime) self.dayNightRuntime.config = updatedDocument?.dayNight
   self.page =
     self.document.pages?.find((resolvedTargetPage: any) => resolvedTargetPage.path === updatedPagePath) ||
     self.document.pages?.find((fallbackPageRecord: any) => fallbackPageRecord.path === self.document.defaultPagePath) ||

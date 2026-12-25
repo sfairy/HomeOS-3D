@@ -1,6 +1,9 @@
 import { drawingPlanPoints, isCourtyardGate, syncCourtyardGates } from '../../plan/courtyard-geometry'
+import { syncSurfaceHeights } from '../../plan/levels-trial'
 import { windowTopologyError } from '../../window-designer/window-scene-guard'
 import { exhaustFanInstallation } from '../models'
+import { clampWindowT } from '../../plan/geometry'
+import { arcSlice, isArcWall, wallArcFrame, wallArcMetrics, wallChords } from '@/studio/shared/scene/arc'
 const overlapEpsilon = 0.001,
   overlapLength = (startA: any, endA: any, startB: any, endB: any) => Math.min(endA, endB) - Math.max(startA, startB)
 function createOrientedBox(
@@ -61,6 +64,41 @@ type PlacementWall = {
   start: { x: number; y: number }
   end: { x: number; y: number }
   thickness?: number
+  height?: number
+  arcBulge?: number
+}
+
+function openingSpan(wall: PlacementWall, opening: any, ppm: number) {
+  if (!wall) return null
+  if (isArcWall(wall)) {
+    const metrics = wallArcMetrics(wall),
+      t = clampWindowT(wall, opening, ppm),
+      frame = wallArcFrame(metrics, t),
+      length = metrics.length / ppm
+    return {
+      x: frame.point.x / ppm,
+      y: frame.point.y / ppm,
+      length,
+      center: t * length,
+      width: Math.min(opening.width, length),
+      angle: Math.atan2(frame.tangent.y, frame.tangent.x),
+      t,
+    }
+  }
+  const wallDeltaX = wall.end.x - wall.start.x,
+    wallDeltaY = wall.end.y - wall.start.y,
+    wallLength = Math.hypot(wallDeltaX, wallDeltaY) / ppm
+  if (!wallLength) return null
+  const t = clampWindowT(wall, opening, ppm)
+  return {
+    x: (wall.start.x + wallDeltaX * t) / ppm,
+    y: (wall.start.y + wallDeltaY * t) / ppm,
+    length: wallLength,
+    center: t * wallLength,
+    width: Math.min(opening.width, wallLength),
+    angle: Math.atan2(wallDeltaY, wallDeltaX),
+    t,
+  }
 }
 
 function buildPlacementGroups(scene: any, ppm: any) {
@@ -72,27 +110,48 @@ function buildPlacementGroups(scene: any, ppm: any) {
     for (const opening of scene[openingKind] || []) {
       const openingWall = wallsById.get(opening.wallId)
       if (!openingWall) continue
-      const wallDeltaX = openingWall.end.x - openingWall.start.x,
-        wallDeltaY = openingWall.end.y - openingWall.start.y,
-        wallLength = Math.hypot(wallDeltaX, wallDeltaY) / ppm
-      if (!wallLength) continue
-      const halfOpeningWidth = Math.min(opening.width / 2, wallLength / 2),
-        openingRatio = Math.max(
-          halfOpeningWidth / wallLength,
-          Math.min(1 - halfOpeningWidth / wallLength, opening.t || 0),
-        ),
-        /** 栏杆可能没有显式高度，回退到场景墙高（否则盒顶变成 NaN）。 */
-        openingHeight = opening.height ?? (openingKind === 'railings' ? scene.settings?.wallHeight : opening.height)
+      const span = openingSpan(openingWall, opening, ppm)
+      if (!span) continue
+      /** 栏杆可能没有显式高度，回退到场景墙高（否则盒顶变成 NaN）。 */
+      const openingHeight = opening.height ?? (openingKind === 'railings' ? scene.settings?.wallHeight : opening.height)
+      if (isArcWall(openingWall)) {
+        const metrics = wallArcMetrics(openingWall),
+          centerT = span.center / span.length,
+          halfT = span.width / 2 / span.length,
+          chords = wallChords(
+            {
+              ...arcSlice(metrics, Math.max(0, centerT - halfT), Math.min(1, centerT + halfT)),
+              thickness: openingWall.thickness,
+            },
+            ppm,
+          )
+        placementGroups.push({
+          key: openingKind + ':' + opening.id,
+          group: 'opening',
+          parts: chords.map((chord: any) =>
+            createOrientedBox(
+              (chord.start.x + chord.end.x) / 2 / ppm,
+              (chord.start.y + chord.end.y) / 2 / ppm,
+              Math.hypot(chord.end.x - chord.start.x, chord.end.y - chord.start.y) / ppm,
+              openingWall.thickness || 0.2,
+              Math.atan2(chord.end.y - chord.start.y, chord.end.x - chord.start.x),
+              opening.sill || 0,
+              openingHeight,
+            ),
+          ),
+        })
+        continue
+      }
       placementGroups.push({
         key: openingKind + ':' + opening.id,
         group: 'opening',
         parts: [
           createOrientedBox(
-            (openingWall.start.x + wallDeltaX * openingRatio) / ppm,
-            (openingWall.start.y + wallDeltaY * openingRatio) / ppm,
+            span.x,
+            span.y,
             opening.width,
             openingWall.thickness || 0.2,
-            Math.atan2(wallDeltaY, wallDeltaX),
+            span.angle,
             opening.sill || 0,
             openingHeight,
           ),
@@ -105,7 +164,8 @@ function buildPlacementGroups(scene: any, ppm: any) {
     if (exhaustInstallation) {
       const { wall: exhaustWall, opening: exhaustOpening } = exhaustInstallation,
         exhaustWallDeltaX = exhaustWall.end.x - exhaustWall.start.x,
-        exhaustWallDeltaY = exhaustWall.end.y - exhaustWall.start.y
+        exhaustWallDeltaY = exhaustWall.end.y - exhaustWall.start.y,
+        exhaustSpan = openingSpan(exhaustWall, exhaustOpening, ppm)
       placementGroups.push({
         key: 'items:' + item.id,
         group: 'opening',
@@ -115,7 +175,7 @@ function buildPlacementGroups(scene: any, ppm: any) {
             item.y / ppm,
             exhaustOpening.width,
             exhaustWall.thickness || 0.16,
-            Math.atan2(exhaustWallDeltaY, exhaustWallDeltaX),
+            exhaustWall.arcBulge && exhaustSpan ? exhaustSpan.angle : Math.atan2(exhaustWallDeltaY, exhaustWallDeltaX),
             exhaustOpening.sill,
             exhaustOpening.height,
           ),
@@ -227,6 +287,11 @@ export function validatePlacementChange(savedScene: any, draftScene: any, change
   if (windowLayoutError) {
     restorePlacementScene(draftScene, savedScene)
     return windowLayoutError
+  }
+  const surfaceError = syncSurfaceHeights(savedScene, draftScene, changePpm)
+  if (surfaceError) {
+    restorePlacementScene(draftScene, savedScene)
+    return surfaceError
   }
   const conflictMessage = placementConflict(savedScene, draftScene, changePpm)
   return (conflictMessage && restorePlacementScene(draftScene, savedScene), conflictMessage)

@@ -27,6 +27,7 @@ from sqlalchemy import delete, select, update
 from shared_py.runtime.clock import naive_utc_now
 
 from ....platform.database.models import User, VoiceDeviceGrant
+from ....platform.security.auth_context import resolve_restrictions
 
 logger = logging.getLogger("homeos.voice_device")
 
@@ -402,6 +403,7 @@ class VoiceDeviceService:
                 "voiceDeviceId": grant.voice_device_id,
                 "allowVoiceWakeWordAdd": bool(grant.allow_voice_wake_word_add),
                 "role": str(getattr(member, "role", "") or "ADMIN"),
+                "restrictions": resolve_restrictions(getattr(member, "preferences", None)),
             }
 
     def require_wake_word_permission(self, grant_id: str) -> None:

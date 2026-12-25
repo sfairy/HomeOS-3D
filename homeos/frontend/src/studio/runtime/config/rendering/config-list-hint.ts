@@ -47,6 +47,7 @@ const LABEL_KINDS: Readonly<Record<string, HintTemplates>> = Object.freeze({
   airer: LABEL_HINTS,
   fan: LABEL_HINTS,
   purifier: LABEL_HINTS,
+  'bath-heater': LABEL_HINTS,
 })
 
 /** 走通用设备目录的种类（NAS 之外）：先挑模型，再绑定 HA 设备。 */
@@ -56,7 +57,7 @@ const GENERIC_HINTS: HintTemplates = Object.freeze({
 })
 
 const CLIMATE_HINTS: HintTemplates = Object.freeze({
-  add: '点击“添加空调/浴霸”，选择设备类型和关联模型。',
+  add: '点击“添加空调/出风口”，选择设备类型和关联模型。',
   empty: '当前楼层暂无可关联模型，请先在 3D 户型图绘制中添加壁挂空调、柜机或空调出风口后更新户型。',
 })
 

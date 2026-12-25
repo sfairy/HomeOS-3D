@@ -12,6 +12,7 @@ import {
   tracePartitionedPolygonLoops,
 } from './geometry'
 import { floorFinishLayers, floorRegionVoids, type FloorPoint, type FloorRegion } from './floor-finish'
+import { resolveFloorEdges } from './floor-partition'
 import { itemTypeCatalog } from '../items/item-catalog'
 import { canSitOnSurface, canSupportItems } from '../items/placement/surface-snap'
 import { hasItemThreeTilt } from '../items/item-pose'
@@ -19,6 +20,14 @@ import { TV_FLOOR_STAND } from '../items/models'
 
 export const FLOOR_LEVEL_LIMIT_CM = 300
 const EPSILON = 1e-6
+
+function resolveFloorEdgesSafe(regions: ReadonlyArray<any>, walls: ReadonlyArray<any>, pixelsPerMeter: number) {
+  try {
+    return resolveFloorEdges(regions as FloorRegion[], [...walls], pixelsPerMeter)
+  } catch {
+    return [...regions]
+  }
+}
 
 /** 会按落地面积判定高差/跨界的落地类物件（`studio-levels-trial.js` 的 V 表）。 */
 const FLOOR_STANDING_TYPES = new Set(
@@ -63,6 +72,7 @@ export type TrialSupportPlacement = {
   cross: boolean
   missing: boolean
   via?: string
+  rise?: number | null
 }
 
 export type TrialLayout = {
@@ -92,8 +102,211 @@ export type LevelItem = {
   type?: string
   tvMountStyle?: string
   trialSupport?: string | null
+  heightBase?: 'floor' | 'fixed'
+  surfaceRatio?: number
   verticalRotation?: number
   rollRotation?: number
+}
+
+const HEIGHT_FIXED_TYPES = new Set([
+  'slim-recessed-cabinet',
+  'entryway-niche-cabinet',
+  'electric-fireplace',
+  'water-purifier',
+  'disinfection-cabinet',
+  'module-steps',
+  'user-decoration',
+  'planlabel',
+])
+const HEIGHT_NO_FOLLOW_TYPES = new Set([
+  'beam',
+  'pillar',
+  'flooropening',
+  'exhaust-fan',
+  'airer',
+  'downlight',
+  'ceilinglight',
+  'striplight',
+  'elevator',
+  'ceiling-fan',
+  'bath-heater',
+])
+
+export function canFollowFloor(item: { type?: string }) {
+  return !HEIGHT_NO_FOLLOW_TYPES.has(String(item.type || '')) && !/^(garden|courtyard)-/.test(String(item.type || ''))
+}
+
+function floorStanding(item: LevelItem) {
+  return (
+    FLOOR_STANDING_TYPES.has(String(item.type || '')) ||
+    (item.type === 'tv' && [TV_FLOOR_STAND, 'mobile'].includes(String(item.tvMountStyle)))
+  )
+}
+
+export function defaultHeightBase(item: LevelItem) {
+  return floorStanding(item) ||
+    HEIGHT_FIXED_TYPES.has(String(item.type || '')) ||
+    canSitOnSurface(item) ||
+    (item.type === 'tv' && item.tvMountStyle === 'tabletop')
+    ? 'floor'
+    : 'fixed'
+}
+
+export function followsFloor(item: LevelItem) {
+  return item.heightBase
+    ? item.heightBase === 'floor' && canFollowFloor(item)
+    : floorStanding(item) || (canSitOnSurface(item) && !item.elevation && !item.trialSupport)
+}
+
+export function surfaceLink(support: LevelItem | null | undefined, items: ReadonlyArray<LevelItem>) {
+  const host = items.find((item) => item.id === support?.trialSupport)
+  if (!host || !canSupportItems(host) || !(Number(host.height) > 0)) return {}
+  const ratio = ((Number(support?.elevation) || 0) - (Number(host.elevation) || 0)) / Number(host.height)
+  return !Number.isFinite(ratio) || ratio < 0 || ratio > 1.01
+    ? {}
+    : { heightBase: 'floor' as const, trialSupport: host.id, surfaceRatio: ratio }
+}
+
+function itemCenterMeters(item: LevelItem, pixelsPerMeter = 100) {
+  const scale = Number(pixelsPerMeter) || 100
+  return { x: (Number(item.x) || 0) / scale, z: (Number(item.y) || 0) / scale }
+}
+
+export function fitsOnSupport(support: LevelItem, item: LevelItem, centerOf: ItemCenterOf = (entry) => itemCenterMeters(entry)) {
+  const itemCenter = centerOf(item),
+    supportCenter = centerOf(support),
+    supportRotation = ((Number(support.rotation) || 0) * Math.PI) / 180,
+    cos = Math.cos(supportRotation),
+    sin = Math.sin(supportRotation),
+    relativeRotation = ((Number(item.rotation) || 0) * Math.PI) / 180 - supportRotation
+  if (support.type && ROUND_TYPES.has(support.type)) {
+    const localX = (itemCenter.x - supportCenter.x) * cos + (itemCenter.z - supportCenter.z) * sin,
+      localZ = -(itemCenter.x - supportCenter.x) * sin + (itemCenter.z - supportCenter.z) * cos
+    for (const offsetX of [-(Number(item.width) || 0) / 2, (Number(item.width) || 0) / 2])
+      for (const offsetZ of [-(Number(item.depth) || 0) / 2, (Number(item.depth) || 0) / 2])
+        if (
+          Math.hypot(
+            (2 * (localX + offsetX * Math.cos(relativeRotation) - offsetZ * Math.sin(relativeRotation))) /
+              (Number(support.width) || 1),
+            (2 * (localZ + offsetX * Math.sin(relativeRotation) + offsetZ * Math.cos(relativeRotation))) /
+              (Number(support.depth) || 1),
+          ) >
+          1 + EPSILON
+        )
+          return false
+    return true
+  }
+  const rotatedWidth =
+      Math.abs(Math.cos(relativeRotation)) * (Number(item.width) || 0) +
+      Math.abs(Math.sin(relativeRotation)) * (Number(item.depth) || 0),
+    rotatedDepth =
+      Math.abs(Math.sin(relativeRotation)) * (Number(item.width) || 0) +
+      Math.abs(Math.cos(relativeRotation)) * (Number(item.depth) || 0)
+  return (
+    Math.abs((itemCenter.x - supportCenter.x) * cos + (itemCenter.z - supportCenter.z) * sin) * 2 + rotatedWidth <=
+      (Number(support.width) || 0) + EPSILON &&
+    Math.abs(-(itemCenter.x - supportCenter.x) * sin + (itemCenter.z - supportCenter.z) * cos) * 2 + rotatedDepth <=
+      (Number(support.depth) || 0) + EPSILON
+  )
+}
+
+export function unlinkSurface(item: LevelItem) {
+  delete item.trialSupport
+  delete item.surfaceRatio
+}
+
+export function legacySurface(
+  item: LevelItem,
+  items: ReadonlyArray<LevelItem>,
+  centerOf: ItemCenterOf = (entry) => itemCenterMeters(entry),
+) {
+  if (item.heightBase || (!item.trialSupport && !item.elevation) || !canSitOnSurface(item) || hasItemThreeTilt(item)) return null
+  const matches = items.filter(
+    (support) =>
+      canSupportItems(support) &&
+      !hasItemThreeTilt(support) &&
+      (!item.trialSupport || item.trialSupport === support.id) &&
+      Math.abs((Number(item.elevation) || 0) - (Number(support.elevation) || 0) - (Number(support.height) || 0)) < 0.005 &&
+      fitsOnSupport(support, item, centerOf),
+  )
+  return matches.length === 1 ? matches[0] : null
+}
+
+function sceneItemList(scene: { items?: LevelItem[] } | ReadonlyArray<LevelItem>): LevelItem[] {
+  if (Array.isArray(scene)) return [...scene]
+  return Array.isArray((scene as { items?: LevelItem[] }).items) ? [...((scene as { items?: LevelItem[] }).items || [])] : []
+}
+
+export function syncSurfaceHeights(
+  previousScene: { items?: LevelItem[] } | ReadonlyArray<LevelItem>,
+  nextScene: { items?: LevelItem[] } | LevelItem[],
+  pixelsPerMeter = 100,
+  isLocked: (item: LevelItem) => boolean = () => false,
+) {
+  const previousItems = sceneItemList(previousScene)
+  const nextItems = sceneItemList(nextScene)
+  if (!nextItems.some((item) => canSitOnSurface(item))) return ''
+  const previousById = new Map(previousItems.map((item) => [item.id, item]))
+  const supports = new Map(nextItems.filter((item) => canSupportItems(item)).map((item) => [item.id, item]))
+  const centerOf: ItemCenterOf = (item) => itemCenterMeters(item, pixelsPerMeter)
+  const keys = ['x', 'y', 'rotation', 'height', 'elevation'] as const
+  const movedSupports = [...supports.values()].filter((item) => {
+    const previous = previousById.get(item.id)
+    return previous && !hasItemThreeTilt(item) && keys.some((key) => item[key] !== previous[key])
+  })
+  const previousSupports = movedSupports.length ? previousItems.filter((item) => canSupportItems(item)) : []
+  for (const item of nextItems) {
+    const previous = previousById.get(item.id)
+    let linked = false
+    if (!Number.isFinite(item.surfaceRatio)) {
+      if (!previousSupports.length || !previous || item.heightBase || !canSitOnSurface(item)) continue
+      const support = legacySurface(previous, previousSupports, centerOf)
+      if (!support || !movedSupports.some((entry) => entry.id === support.id)) continue
+      Object.assign(item, { heightBase: 'floor', trialSupport: support.id, surfaceRatio: 1 })
+      linked = true
+    }
+    const support = item.trialSupport ? supports.get(item.trialSupport) : undefined
+    const previousSupport = support ? previousById.get(support.id) : undefined
+    const sameLink = linked || (previousSupport && previous?.trialSupport === support?.id && previous?.surfaceRatio === item.surfaceRatio)
+    if (!support || !canSitOnSurface(item) || hasItemThreeTilt(item) || hasItemThreeTilt(support)) {
+      unlinkSurface(item)
+      continue
+    }
+    if (
+      sameLink &&
+      previous &&
+      item.x === previous.x &&
+      item.y === previous.y &&
+      item.rotation === previous.rotation &&
+      previousSupport &&
+      (support.x !== previousSupport.x || support.y !== previousSupport.y || support.rotation !== previousSupport.rotation)
+    ) {
+      if (isLocked(item)) return '台面上的物件已锁定，请先解锁。'
+      const delta = (Number(support.rotation) || 0) - (Number(previousSupport.rotation) || 0)
+      const angle = (delta * Math.PI) / 180
+      const offsetX = (Number(item.x) || 0) - (Number(previousSupport.x) || 0)
+      const offsetY = (Number(item.y) || 0) - (Number(previousSupport.y) || 0)
+      item.x = (Number(support.x) || 0) + offsetX * Math.cos(angle) - offsetY * Math.sin(angle)
+      item.y = (Number(support.y) || 0) + offsetX * Math.sin(angle) + offsetY * Math.cos(angle)
+      delta && (item.rotation = ((Number(item.rotation) || 0) + delta + 360) % 360)
+    }
+    if (!fitsOnSupport(support, item, centerOf)) {
+      unlinkSurface(item)
+      continue
+    }
+    if (!sameLink) continue
+    const rise =
+      (Number(support.elevation) || 0) -
+      (Number(previousSupport?.elevation) || 0) +
+      ((Number(support.height) || 0) - (Number(previousSupport?.height) || 0)) * Number(item.surfaceRatio)
+    if (!rise) continue
+    if (isLocked(item)) return '台面上的物件已锁定，请先解锁。'
+    const nextElevation = (Number(item.elevation) || 0) + rise
+    if (nextElevation < -6 - EPSILON || nextElevation > 6 + EPSILON)
+      return '调整后台面物件超出可用高度，请先移开物件。'
+    item.elevation = Math.max(-6, Math.min(6, nextElevation))
+  }
+  return ''
 }
 
 /** 分区高差（米）。非整数/越界按 0 处理，避免坏草稿把几何抬到天上。 */
@@ -116,7 +329,7 @@ export function remapSupports(sourceItems: readonly LevelItem[], targetItems: Le
     if (!item?.trialSupport) continue
     const mappedId = idMap.get(item.trialSupport)
     if (mappedId && mappedId !== item.id) item.trialSupport = mappedId
-    else delete item.trialSupport
+    else unlinkSurface(item)
   }
 }
 
@@ -399,7 +612,7 @@ export function sceneFloorFinishLayers(options: {
               openings: voids.openings,
               courtyards: voids.courtyards,
             },
-            options.floorRegions,
+            resolveFloorEdgesSafe(options.floorRegions, options.walls, ppm),
           )
         : []
   return {
@@ -431,6 +644,39 @@ function itemDescriptor(item: LevelItem) {
 
 export type ItemCenterOf = (item: LevelItem) => { x: number; z: number }
 
+export function stepPlacement(layout: TrialLayout, item: LevelItem, center: { x: number; z: number }): TrialSupportPlacement {
+  const angle = ((Number(item.rotation) || 0) * Math.PI) / 180
+  const strip = Math.min(0.01, (Number(item.depth) || 0) / 8)
+  const sample = (along: number) =>
+    layout.support(
+      { width: Number(item.width) || 0, depth: strip, rotation: Number(item.rotation) || 0 },
+      { x: center.x - along * Math.sin(angle), z: center.z + along * Math.cos(angle) },
+    )
+  const front = sample(((Number(item.depth) || 0) - strip) / 2)
+  const back = sample(-((Number(item.depth) || 0) - strip) / 2)
+  const beyond = sample(-((Number(item.depth) || 0) + strip) / 2)
+  const high = back.offset > front.offset ? back : beyond
+  const body = layout.support(itemDescriptor(item), center)
+  const minBody = layout.support(itemDescriptor(item), center, true)
+  const cross =
+    front.cross ||
+    (body.cross && (back.cross || back.offset !== body.offset || minBody.offset !== front.offset || body.offset <= front.offset))
+  const riseReady =
+    !cross &&
+    !front.missing &&
+    !body.missing &&
+    !high.cross &&
+    !high.missing &&
+    high.offset > front.offset &&
+    !hasItemThreeTilt(item)
+  return {
+    offset: front.offset,
+    cross,
+    missing: body.missing || front.missing,
+    rise: riseReady ? Math.round((high.offset - front.offset) * 100) / 100 : null,
+  }
+}
+
 /** 物件高差归属：返回 id → `{offset,cross,missing,via?}`（对齐 `trialPlacements`）。 */
 export function trialPlacements(
   layout: TrialLayout,
@@ -438,75 +684,35 @@ export function trialPlacements(
   centerOf: ItemCenterOf = (item) => ({ x: Number(item.x) || 0, z: Number(item.y) || 0 }),
 ): Map<string, TrialSupportPlacement> {
   const placements = new Map<string, TrialSupportPlacement>()
-  for (const item of items || [])
-    if (
-      item?.id &&
-      (FLOOR_STANDING_TYPES.has(String(item.type || '')) ||
-        canSitOnSurface(item) ||
-        (item.type === 'tv' && [TV_FLOOR_STAND, 'mobile'].includes(String(item.tvMountStyle))))
-    )
-      placements.set(item.id, layout.support(itemDescriptor(item), centerOf(item)))
   const supportItems = (items || []).filter((item) => canSupportItems(item) && !hasItemThreeTilt(item))
+  const supportsById = new Map(supportItems.map((item) => [item.id, item]))
   for (const item of items || []) {
-    if (!item?.id || !canSitOnSurface(item)) continue
-    const itemCenter = centerOf(item)
-    if (!item.trialSupport && !item.elevation) {
-      placements.set(item.id, layout.support(itemDescriptor(item), itemCenter))
+    if (!item?.id || !followsFloor(item)) continue
+    const center = centerOf(item)
+    if (item.type === 'planlabel') {
+      placements.set(item.id, { offset: layout.at(center.x, center.z) || 0, cross: false, missing: false })
       continue
     }
-    if (hasItemThreeTilt(item)) continue
-    const candidates = supportItems.filter((supportItem) => {
-      if (
-        (item.trialSupport && item.trialSupport !== supportItem.id) ||
-        !(
-          Math.abs(
-            (Number(item.elevation) || 0) - (Number(supportItem.elevation) || 0) - (Number(supportItem.height) || 0),
-          ) < 0.005
-        )
-      )
-        return false
-      const supportCenter = centerOf(supportItem),
-        supportRotation = ((Number(supportItem.rotation) || 0) * Math.PI) / 180,
-        cos = Math.cos(supportRotation),
-        sin = Math.sin(supportRotation),
-        relativeRotation = ((Number(item.rotation) || 0) * Math.PI) / 180 - supportRotation
-      if (supportItem.type && ROUND_TYPES.has(supportItem.type)) {
-        const localX = (itemCenter.x - supportCenter.x) * cos + (itemCenter.z - supportCenter.z) * sin,
-          localZ = -(itemCenter.x - supportCenter.x) * sin + (itemCenter.z - supportCenter.z) * cos
-        for (const offsetX of [-(Number(item.width) || 0) / 2, (Number(item.width) || 0) / 2])
-          for (const offsetZ of [-(Number(item.depth) || 0) / 2, (Number(item.depth) || 0) / 2])
-            if (
-              Math.hypot(
-                (2 * (localX + offsetX * Math.cos(relativeRotation) - offsetZ * Math.sin(relativeRotation))) /
-                  (Number(supportItem.width) || 1),
-                (2 * (localZ + offsetX * Math.sin(relativeRotation) + offsetZ * Math.cos(relativeRotation))) /
-                  (Number(supportItem.depth) || 1),
-              ) >
-              1 + EPSILON
-            )
-              return false
-        return true
-      }
-      const rotatedWidth =
-          Math.abs(Math.cos(relativeRotation)) * (Number(item.width) || 0) +
-          Math.abs(Math.sin(relativeRotation)) * (Number(item.depth) || 0),
-        rotatedDepth =
-          Math.abs(Math.sin(relativeRotation)) * (Number(item.width) || 0) +
-          Math.abs(Math.cos(relativeRotation)) * (Number(item.depth) || 0)
-      return (
-        Math.abs((itemCenter.x - supportCenter.x) * cos + (itemCenter.z - supportCenter.z) * sin) * 2 + rotatedWidth <=
-          (Number(supportItem.width) || 0) + EPSILON &&
-        Math.abs(-(itemCenter.x - supportCenter.x) * sin + (itemCenter.z - supportCenter.z) * cos) * 2 + rotatedDepth <=
-          (Number(supportItem.depth) || 0) + EPSILON
-      )
-    })
-    if (candidates.length === 1 && candidates[0]!.id) {
-      const supportPlacement = placements.get(candidates[0]!.id)
-      placements.set(item.id, {
-        ...(supportPlacement || { offset: 0, cross: false, missing: false }),
-        via: candidates[0]!.id,
-      })
+    placements.set(item.id, item.type === 'module-steps' ? stepPlacement(layout, item, center) : layout.support(itemDescriptor(item), center))
+  }
+  for (const item of items || []) {
+    if (!item?.id || !canSitOnSurface(item) || hasItemThreeTilt(item)) continue
+    if (item.heightBase) {
+      if (item.heightBase !== 'floor') continue
+      const support = item.trialSupport ? supportsById.get(item.trialSupport) : undefined
+      if (support && Number.isFinite(item.surfaceRatio) && fitsOnSupport(support, item, centerOf))
+        placements.set(item.id, {
+          ...(placements.get(support.id!) || { offset: 0, cross: false, missing: false }),
+          via: support.id,
+        })
+      continue
     }
+    const support = legacySurface(item, supportItems, centerOf)
+    support?.id &&
+      placements.set(item.id, {
+        ...(placements.get(support.id) || { offset: 0, cross: false, missing: false }),
+        via: support.id,
+      })
   }
   return placements
 }

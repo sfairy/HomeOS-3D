@@ -139,6 +139,7 @@ def update_studio3d_draft(
         _user,
         payload,
         catalog=request.app.state.asset_catalog,
+        request=request,
     )
     log_operation(
         request,

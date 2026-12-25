@@ -9,6 +9,7 @@ from typing import Any
 EEW_EVENTS: dict[str, str] = {
     "ALERT": "earthquake.alert",
     "CONFIRMATION": "earthquake.confirmation",
+    "CANCEL": "earthquake.cancel",
 }
 
 #: CENC 目录事件通知的冷却键前缀。

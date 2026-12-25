@@ -354,7 +354,7 @@ class AdminLicensePatch(_AdminBase):
     """
 
     user_label: str | None = Field(default=None, alias="userLabel", max_length=64)
-    validity_days: int | None = Field(default=None, alias="validityDays", ge=1)
+    validity_days: int | None = Field(default=None, alias="validityDays", ge=0)
     access_started_at: datetime | None = Field(default=None, alias="accessStartedAt")
     access_expires_at: datetime | None = Field(default=None, alias="accessExpiresAt")
     extend_days: int | None = Field(default=None, alias="extendDays", ge=1)

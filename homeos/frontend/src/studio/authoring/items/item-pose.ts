@@ -10,7 +10,6 @@ const YAW_ONLY_TYPES = new Set([
   'exhaust-fan',
   'bath-heater',
   'planlabel',
-  'curtain',
   'airer',
   'robotvacuum',
 ])
@@ -76,6 +75,8 @@ function itemThreeRotationFrame(item: ItemPoseLike): ItemThreeRotationFrame {
 
 /** 按包围盒中心取「倾斜枢轴」：返回物件组局部坐标下的中心点。忽略环境特效/屏幕等附加网格（它们不参与轮廓，算进去会把枢轴拉偏）。 */
 function captureItemThreePivot(group: any): InstanceType<typeof THREE.Vector3> {
+  const curtainBasis = group?.userData?.curtainRigBasis
+  if (group?.userData?.curtainRigRoot && curtainBasis?.[1] > 0) return new THREE.Vector3(0, curtainBasis[1] / 2, 0)
   const bounds = new THREE.Box3()
   const scratch = new THREE.Box3()
   const matrix = new THREE.Matrix4()

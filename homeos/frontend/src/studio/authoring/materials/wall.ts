@@ -45,6 +45,64 @@ function applyWallAttributeDefaults(
   }
 }
 
+/** 弧墙贴图：直墙沿用几何 UV，弧段改采 hbArcUV，并单独套用弧墙旋转 / 镜像。 */
+export function enableArcSurfaceMaterial(material: any) {
+  if (!material || material.userData?.hbArcSurfaceHooked) return material
+  material.defines = { ...(material.defines || {}), HB_ARC_SURFACE: '' }
+  material.defaultAttributeValues = {
+    ...(material.defaultAttributeValues || {}),
+    hbArcUV: [-1, 0],
+  }
+  const previousCompile = material.onBeforeCompile
+  const previousKey = material.customProgramCacheKey
+  material.onBeforeCompile = function (this: any, shaderObject: any, renderer: any) {
+    previousCompile?.call(this, shaderObject, renderer)
+    if (!shaderObject.vertexShader.includes('hbArcUV')) {
+      shaderObject.vertexShader =
+        'attribute vec2 hbArcUV;\nvarying vec2 vHbArcUV;\n' + shaderObject.vertexShader
+      shaderObject.vertexShader = shaderObject.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvHbArcUV = hbArcUV;',
+      )
+    }
+    if (!shaderObject.fragmentShader.includes('vHbArcUV')) {
+      shaderObject.fragmentShader =
+        'varying vec2 vHbArcUV;\nuniform vec2 hbArcRotation;\nuniform float hbArcMirror;\nuniform float hbArcScale;\n' +
+        shaderObject.fragmentShader
+      shaderObject.fragmentShader = shaderObject.fragmentShader.replace(
+        '#include <map_fragment>',
+        `#ifdef USE_MAP
+          if (vHbArcUV.x >= 0.0) {
+            vec2 hbArcSample = vHbArcUV / max(hbArcScale, 0.15);
+            hbArcSample = mat2(hbArcRotation.x, hbArcRotation.y, -hbArcRotation.y, hbArcRotation.x) * hbArcSample;
+            if (hbArcMirror > 0.5) {
+              vec2 cell = mod(floor(hbArcSample), 2.0);
+              hbArcSample = mix(fract(hbArcSample), 1.0 - fract(hbArcSample), cell);
+            } else {
+              hbArcSample = fract(hbArcSample);
+            }
+            vec4 sampledDiffuseColor = texture2D(map, hbArcSample);
+            diffuseColor *= sampledDiffuseColor;
+          } else {
+            #include <map_fragment>
+          }
+        #else
+          #include <map_fragment>
+        #endif`,
+      )
+    }
+    shaderObject.uniforms.hbArcRotation = { value: material.userData.hbArcRotation || { x: 1, y: 0 } }
+    shaderObject.uniforms.hbArcMirror = { value: material.userData.hbArcMirror ? 1 : 0 }
+    shaderObject.uniforms.hbArcScale = { value: material.userData.hbArcScale || 1 }
+    material.userData.hbArcProgram = shaderObject
+  }
+  material.customProgramCacheKey = () =>
+    `${typeof previousKey === 'function' ? previousKey.call(material) : ''}|hb-arc-surface-v1`
+  material.userData.hbArcSurfaceHooked = true
+  material.needsUpdate = true
+  return material
+}
+
 export function createWallSideMaterial(
   THREE: any,
   materialParams: any,
@@ -209,6 +267,8 @@ export function mergeWallBands(threeApi: any, wallBandNode: any, mergeGeometries
         bandMaterial.side,
         bandMaterial.forceSinglePass,
         bandMaterial.transparent,
+        Boolean(bandMaterial.defines?.HB_ARC_SURFACE),
+        Boolean(bandMesh.geometry?.attributes?.hbArcUV),
         bandMesh.layers.mask,
         bandMesh.castShadow,
         bandMesh.receiveShadow,

@@ -124,8 +124,9 @@ def _energy_guard() -> None:
 
     import asyncio
     import tempfile
-    from datetime import UTC, datetime, timedelta
+    from datetime import datetime, timedelta
     from pathlib import Path
+    from zoneinfo import ZoneInfo
 
     from ops.checks.selftests._selftest_harness import (
         FakeBus,
@@ -188,7 +189,7 @@ def _energy_guard() -> None:
 
 
     def day_key(offset_days: int) -> str:
-        return (datetime.now(UTC).date() - timedelta(days=offset_days)).isoformat()
+        return (datetime.now(ZoneInfo("Asia/Shanghai")).date() - timedelta(days=offset_days)).isoformat()
 
 
     def test_anomaly_requires_baseline() -> None:
@@ -229,7 +230,7 @@ def _energy_guard() -> None:
     def test_budget_fires() -> None:
         with tempfile.TemporaryDirectory() as raw:
             db = build_db(Path(raw))
-            today = datetime.now(UTC).date()
+            today = datetime.now(ZoneInfo("Asia/Shanghai")).date()
             # 本月已有 150 kWh，预算 100 → 超预算比例触发
             seed_days(db, {today.replace(day=1).isoformat(): 150.0})
             monitor, bus = build(db, {"monthlyBudgetKwh": 100, "budgetWarnRatio": 1.0})
@@ -426,7 +427,7 @@ def _energy_reading() -> None:
     ensure_repo_on_path()
 
     from homeos.backend.api.modules.energy.aggregate import accumulate_energy_totals
-    from homeos.backend.api.platform.contracts.energy_meter import reading_kwh_or_none
+    from homeos.backend.api.platform.contracts.energy_meter import reading_kwh_or_none, reading_to_kwh
 
     PRIMARY = "sensor.house_power_total"
     DAY_SOURCE = "sensor.house_energy_today"
@@ -448,6 +449,14 @@ def _energy_reading() -> None:
         check("空状态返回 None", reading_kwh_or_none({}) is None)
         check("真实 0 保留为 0", reading_kwh_or_none(reading("0")) == 0.0)
         check("正常读数解析", reading_kwh_or_none(reading("12.5")) == 12.5)
+
+
+    def test_volume_and_gwh_units_convert() -> None:
+        check("升折成立方米", reading_to_kwh(1000, {"unit_of_measurement": "L"}) == 1.0)
+        check("加仑折成立方米", abs(reading_to_kwh(1, {"unit_of_measurement": "gal"}) - 0.003785411784) < 1e-12)
+        check("立方英尺折成立方米", abs(reading_to_kwh(1, {"unit_of_measurement": "ft³"}) - 0.028316846592) < 1e-12)
+        check("GWh 折成 kWh", reading_to_kwh(1, {"unit_of_measurement": "GWh"}) == 1_000_000)
+        check("Wh 折成 kWh", reading_to_kwh(2500, {"unit_of_measurement": "Wh"}) == 2.5)
 
 
     def test_unavailable_does_not_zero_day_reading() -> None:
@@ -476,6 +485,7 @@ def _energy_reading() -> None:
 
     def main() -> int:
         test_reading_helper_distinguishes_unreadable()
+        test_volume_and_gwh_units_convert()
         test_unavailable_does_not_zero_day_reading()
         report("能耗读数")
         return 0
@@ -648,7 +658,13 @@ def _energy_utility_month() -> None:
 
     ensure_repo_on_path()
 
-    from homeos.backend.api.modules.energy.sgcc import UtilityAccount, collect_utility_series
+    from homeos.backend.api.modules.energy.sgcc import (
+        UtilityAccount,
+        collect_utility_series,
+        parse_daily_graph,
+        parse_list_attribute,
+        parse_monthly_graph,
+    )
 
     TODAY = "2026-11-28"
     PRIMARY = "sensor.house_ele_total"
@@ -701,11 +717,40 @@ def _energy_utility_month() -> None:
         check("今天不在权威日里", "2026-11-28" not in series.authoritative_days.get(PRIMARY, {}), str(series.authoritative_days))
 
 
+    def test_zero_usage_days_are_kept() -> None:
+        daily = parse_daily_graph({"graph": [{"day": "20261101", "ele": 0}, {"day": "20261102", "ele": 3}]})
+        monthly = parse_monthly_graph({"graph": [{"day": "202610", "ele": 0}, {"day": "202611", "ele": 4}]})
+        listed = parse_list_attribute([{"day": "2026-11-01", "usage": 0}, {"day": "2026-11-02", "usage": 3}], "daylist")
+        check("graph 日列表保留 0 用量", daily.get("2026-11-01") == 0.0, str(daily))
+        check("graph 月列表保留 0 用量", monthly.get("2026-10") == 0.0, str(monthly))
+        check("daylist 保留 0 用量", listed.get("2026-11-01") == 0.0, str(listed))
+
+        account = UtilityAccount(
+            key="8107",
+            family_key="8107",
+            source_entity_id=PRIMARY,
+            daily={"2026-10-30": 0.0, "2026-10-31": 0.0},
+            monthly={"2026-10": 0.0},
+        )
+        series = collect_utility_series({"8107": account}, {PRIMARY}, today=TODAY)
+        check(
+            "0 用量日仍写入权威日",
+            series.authoritative_days.get(PRIMARY, {}).get("2026-10-31") == 0.0,
+            str(series.authoritative_days),
+        )
+        check(
+            "0 用量历史月仍写入权威月",
+            series.authoritative_months.get(PRIMARY, {}).get("2026-10") == 0.0,
+            str(series.authoritative_months),
+        )
+
+
     def main() -> int:
         test_current_month_is_soft()
         test_history_month_stays_authoritative()
         test_current_month_uses_explicit_value_not_partial_sum()
         test_yesterday_still_authoritative_day()
+        test_zero_usage_days_are_kept()
         report("电费账户当月口径")
         return 0
     main()

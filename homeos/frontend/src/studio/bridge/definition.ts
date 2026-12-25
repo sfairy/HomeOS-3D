@@ -16,7 +16,7 @@ export const INTERACTION3D_LIGHTING_MODES = [
     id: INTERACTION3D_TYPE,
     type: INTERACTION3D_TYPE,
     name: '3D 交互',
-    description: '在 3D 户型中查看和控制灯光、设备。',
+    description: '在实时 3D 户型中旋转、切楼层，点击模型控制设备。',
     scopes: ['page'],
     create({ id: componentId, instanceName: instanceName = '3D 交互', canvas: canvas }: any) {
       const canvasWidth = Number(canvas?.width || 2778),

@@ -6,6 +6,7 @@ import { createWarmTelevisionGlass } from '@/studio/shared/scene/television'
 import { drawTelevisionPoster } from '@/studio/shared/scene/television'
 import { box } from './mesh-shorthand'
 import { createNativeDeviceMaterial } from '../materials/natural-wood/native-materials'
+import { isArcWall, projectWallArc, wallArcFrame, wallArcMetrics } from '@/studio/shared/scene/arc'
 
 /**
  * 单杆晾衣架开孔挂板的几何常量。
@@ -462,6 +463,7 @@ type ExhaustFanWall = {
   end: { x: number; y: number }
   thickness?: number
   height?: number
+  arcBulge?: number
 }
 
 type ExhaustFanOpening = {
@@ -504,6 +506,18 @@ function wallMetrics(wall: ExhaustFanWall) {
   return { deltaX, deltaY, length }
 }
 
+/** 弧墙排气扇按投影点切线拉成局部直线，再复用直墙开洞 / 吸附。 */
+function linearizedExhaustWall(wall: ExhaustFanWall, item: { x: number; y: number }): ExhaustFanWall {
+  if (!isArcWall(wall)) return wall
+  const metrics = wallArcMetrics(wall),
+    frame = wallArcFrame(metrics, projectWallArc(item, metrics).t),
+    along = (distance: number) => ({
+      x: frame.point.x + frame.tangent.x * distance,
+      y: frame.point.y + frame.tangent.y * distance,
+    })
+  return { ...wall, start: along(-frame.s), end: along(metrics.length - frame.s) }
+}
+
 /**
  * 计算排气扇在墙上的洞口。找不到合适的墙返回 `null`。
  *
@@ -520,13 +534,18 @@ export function exhaustFanInstallation(
   const rotationRad = ((Number(item.rotation) || 0) * Math.PI) / 180
   let bestInstallation: ExhaustFanInstallation | null = null
   for (const wall of walls) {
-    const { deltaX, deltaY, length } = wallMetrics(wall)
+    const linearizedWall = linearizedExhaustWall(wall, item),
+      { deltaX, deltaY, length } = wallMetrics(linearizedWall)
     if (!length) continue
     /** 设备朝向必须与墙走向平行（正反都行）。 */
     if (Math.abs((Math.cos(rotationRad) * deltaX) / length + (Math.sin(rotationRad) * deltaY) / length) < ALIGN_COS)
       continue
-    const wallT = ((item.x - wall.start.x) * deltaX + (item.y - wall.start.y) * deltaY) / (length * length),
-      distance = Math.abs((item.x - wall.start.x) * deltaY - (item.y - wall.start.y) * deltaX) / length / tolerance,
+    const wallT =
+        ((item.x - linearizedWall.start.x) * deltaX + (item.y - linearizedWall.start.y) * deltaY) / (length * length),
+      distance =
+        Math.abs((item.x - linearizedWall.start.x) * deltaY - (item.y - linearizedWall.start.y) * deltaX) /
+        length /
+        tolerance,
       openingWidth = (Number(item.width) || 0) * OPENING_RATIO,
       openingHeight = (Number(item.height) || 0) * OPENING_RATIO,
       sill = (Number(item.elevation) || 0) + (Number(item.height) || 0) * 0.08
@@ -535,7 +554,7 @@ export function exhaustFanInstallation(
       (wallT * length) / tolerance < openingWidth / 2 ||
       ((1 - wallT) * length) / tolerance < openingWidth / 2 ||
       sill < 0 ||
-      sill + openingHeight > (wall.height || wallHeight)
+      sill + openingHeight > (linearizedWall.height || wallHeight)
     )
       continue
     if (!bestInstallation || distance < bestInstallation.distance)
@@ -569,11 +588,13 @@ export function snapExhaustFan(
   if (item?.type !== EXHAUST_FAN_TYPE || !(tolerance > 0)) return null
   let bestSnap: ExhaustFanSnap | null = null
   for (const wall of walls) {
-    const { deltaX, deltaY, length } = wallMetrics(wall)
+    const linearizedWall = linearizedExhaustWall(wall, item),
+      { deltaX, deltaY, length } = wallMetrics(linearizedWall)
     if (!length) continue
-    const wallT = ((item.x - wall.start.x) * deltaX + (item.y - wall.start.y) * deltaY) / (length * length),
-      projectedX = wall.start.x + deltaX * wallT,
-      projectedY = wall.start.y + deltaY * wallT,
+    const wallT =
+        ((item.x - linearizedWall.start.x) * deltaX + (item.y - linearizedWall.start.y) * deltaY) / (length * length),
+      projectedX = linearizedWall.start.x + deltaX * wallT,
+      projectedY = linearizedWall.start.y + deltaY * wallT,
       distance = Math.hypot(item.x - projectedX, item.y - projectedY) / tolerance,
       angle = (Math.atan2(deltaY, deltaX) * 180) / Math.PI
     if (
@@ -583,7 +604,8 @@ export function snapExhaustFan(
       (!orient && Math.abs(Math.cos((((item.rotation || 0) - angle) * Math.PI) / 180)) < ALIGN_COS)
     )
       continue
-    if (!bestSnap || distance < bestSnap.distance) bestSnap = { wall, x: projectedX, y: projectedY, distance, angle }
+    if (!bestSnap || distance < bestSnap.distance)
+      bestSnap = { wall: linearizedWall, x: projectedX, y: projectedY, distance, angle }
   }
   if (!bestSnap) return null
   item.x = bestSnap.x

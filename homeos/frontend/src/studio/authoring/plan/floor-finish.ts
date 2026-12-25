@@ -130,7 +130,14 @@ export const FLOOR_TONE_LIMIT = 20
 /** 只有木地板与瓷砖允许调深浅；`theme` 的深浅由场景风格决定。 */
 export type FloorToneKind = Exclude<FloorFinish, 'theme'>
 
-export type FloorPoint = { x: number; y: number }
+export type FloorWallEdge = {
+  wallId: string
+  startT: number
+  endT: number
+  side: -1 | 0 | 1
+}
+
+export type FloorPoint = { x: number; y: number; wallEdge?: FloorWallEdge }
 
 export type FloorRegion = {
   /** 稳定 id（`floor-region-…`），用于选中/撤销/切分后引用。 */
@@ -186,7 +193,17 @@ function ringPoint(rawPoint: unknown): FloorPoint | null {
   const x = clamp(finiteNumber(source.x, Number.NaN), -MAX_COORD, MAX_COORD)
   const y = clamp(finiteNumber(source.y, Number.NaN), -MAX_COORD, MAX_COORD)
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null
-  return { x, y }
+  const edge = (source as FloorPoint).wallEdge
+  const wallEdge =
+    edge &&
+    typeof edge.wallId === 'string' &&
+    edge.wallId &&
+    [-1, 0, 1].includes(edge.side) &&
+    [edge.startT, edge.endT].every((value) => Number.isFinite(value) && value >= 0 && value <= 1) &&
+    edge.startT !== edge.endT
+      ? { wallId: edge.wallId, startT: edge.startT, endT: edge.endT, side: edge.side }
+      : undefined
+  return wallEdge ? { x, y, wallEdge } : { x, y }
 }
 
 function samePoint(left: FloorPoint, right: FloorPoint): boolean {

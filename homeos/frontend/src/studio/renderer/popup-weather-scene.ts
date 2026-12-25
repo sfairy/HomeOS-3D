@@ -7,7 +7,7 @@ import { WEATHER_CALENDAR_LANDSCAPE } from '../shared/runtime-dialog-layout'
 import { createTimeCalendar } from './controls/time-calendar'
 import { createScenePopupView } from './scene-popup'
 import { SCENE_POPUP_LAYOUT, scenePopupEnabled, scenePopupItems, scenePopupTitle } from './scene-popup-model'
-import { createWeatherForecast, requestWeatherForecast, weatherSceneStyle } from './weather-forecast'
+import { createWeatherForecast, requestWeatherForecast } from './weather-forecast'
 import { bindRuntimeDialogEscape, showRuntimeDialog } from './runtime-dialog-focus'
 
 function scenePopupStateHandlerMap(
@@ -36,7 +36,7 @@ export function showScenePopup(
   scenePopupDialog.className = 'hb-scene-popup-dialog'
   scenePopupDialog.dataset.componentId = String(scenePopupComponent.id || '')
   scenePopupDialog.setAttribute('aria-label', scenePopupTitle(scenePopupComponent))
-  const sceneStyle = weatherSceneStyle(this.document, this.page)
+  const sceneStyle = this.runtimeDialogTheme()
   const scenePopupView = createScenePopupView({
       component: scenePopupComponent,
       sceneStyle,
@@ -105,7 +105,7 @@ export function showWeatherForecast(
   this.closeRuntimeDialog()
   const weatherEntityId = weatherDetailsComponent?.bindings?.entity?.entityId
   if (!/^weather\.[a-z0-9_]+$/.test(weatherEntityId || '')) throw new Error('请先为天气控件选择天气实体。')
-  const weatherSceneTheme = weatherSceneStyle(this.document, this.page),
+  const weatherSceneTheme = this.runtimeDialogTheme(),
     weatherForecast = createWeatherForecast({
       component: weatherDetailsComponent,
       state: this.states.get(weatherEntityId),
@@ -128,7 +128,7 @@ export function showTimeCalendar(
   calendarActivation: 'keyboard' | 'pointer' = 'keyboard',
 ) {
   this.closeRuntimeDialog()
-  const calendarSceneTheme = weatherSceneStyle(this.document, this.page),
+  const calendarSceneTheme = this.runtimeDialogTheme(),
     timeCalendar = createTimeCalendar({
       sceneStyle: calendarSceneTheme,
     })

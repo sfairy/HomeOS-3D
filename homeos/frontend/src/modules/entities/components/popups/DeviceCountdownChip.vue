@@ -3,6 +3,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Timer, X } from '@lucide/vue'
 import { cancelDeviceTimer, listDeviceTimers, setDeviceTimer } from '@/modules/devices/api/device'
+import { useChromeStore } from '@/core/state/chrome-store'
 
 const props = defineProps({
   /** 目标实体（如 light.ke_ting） */
@@ -67,6 +68,17 @@ async function refresh() {
 
 async function start(minutes: number) {
   if (busy.value) return
+  const domain = props.entityId.split('.', 1)[0]
+  const needsConfirm = domain === 'valve'
+  if (needsConfirm) {
+    const chrome = useChromeStore()
+    const ok = await chrome.confirm(
+      `确定在 ${minutes} 分钟后执行阀门操作？`,
+      '阀门倒计时确认',
+      { type: 'danger', confirmText: '确认设置' },
+    )
+    if (!ok) return
+  }
   busy.value = true
   error.value = ''
   try {
@@ -74,6 +86,7 @@ async function start(minutes: number) {
       entityId: props.entityId,
       seconds: minutes * 60,
       service: resolvedService.value,
+      confirm: needsConfirm,
     })
     remaining.value = Number(response.data?.seconds) || minutes * 60
     activeService.value = String(response.data?.service || '')

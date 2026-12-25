@@ -452,6 +452,8 @@ def _validate_security(
         _validate_away_sim_interval_minmax(section, payload, errors, context)
     if "alertChannels" in payload:
         _validate_alert_channels(section, payload, errors)
+    if "alertChannelsExplicit" in payload:
+        require_bool(section, "alertChannelsExplicit", payload["alertChannelsExplicit"], errors)
     if "alertBypassDnd" in payload:
         require_bool(section, "alertBypassDnd", payload["alertBypassDnd"], errors)
 

@@ -115,6 +115,32 @@ def _security() -> None:
             "匿名上报无任何证据拒绝",
             not browser_origin_allowed(fake_request({}), public_report=True),
         )
+        check(
+            "HTTPS Origin 经 HTTP 反代同主机放行",
+            browser_origin_allowed(
+                fake_request({"origin": "https://home.example.com"}, scheme="http"),
+            ),
+        )
+
+        from unittest import mock
+
+        from homeos.backend.api.platform.security import request_origin as origin_module
+
+        with mock.patch.object(origin_module.logger, "warning") as warning:
+            browser_origin_allowed(
+                fake_request({"origin": "https://evil.example.com", "sec-fetch-site": "cross-site"})
+            )
+        extra = warning.call_args.kwargs.get("extra") if warning.call_args else {}
+        check(
+            "拒绝日志含原因码",
+            warning.called and "ORIGIN_SITE_REJECTED" in warning.call_args.args,
+        )
+        check(
+            "拒绝日志含诊断字段",
+            extra.get("code") == "ORIGIN_SITE_REJECTED"
+            and extra.get("secFetchSitePresent") is True
+            and extra.get("backendScheme") == "https",
+        )
 
 
     def test_csrf_exemptions() -> None:
@@ -945,6 +971,54 @@ def _settings_lock() -> None:
             check("错误 PIN 不签发凭证", lock_module.unlock_grant_until(request, session) == 0.0)
 
 
+    def test_reopen_pin_requires_old_pin() -> None:
+        import asyncio
+
+        from fastapi import HTTPException
+
+        from homeos.backend.api.modules.settings.routers.settings_lock import PinPayload
+
+        factory, _ = _database()
+        request = _request(factory, cookie="tok-first-pin", lock_enabled=False)
+        with _session_for(request) as session:
+            first = asyncio.run(lock_module.set_pin(PinPayload(pin="246810"), request, session, _orm_user()))
+        check("首次设 PIN 不要求 oldPin", first.get("success") is True)
+
+        with _session_for(request) as session:
+            try:
+                asyncio.run(lock_module.set_pin(PinPayload(pin="135790"), request, session, _orm_user()))
+            except HTTPException as error:
+                check("已有 PIN 时缺 oldPin 返回 401", error.status_code == 401)
+            else:
+                raise AssertionError("已有 PIN 时重开/改 PIN 必须带当前 PIN")
+
+        with _session_for(request) as session:
+            try:
+                asyncio.run(
+                    lock_module.set_pin(
+                        PinPayload(pin="135790", oldPin="000000"),
+                        request,
+                        session,
+                        _orm_user(),
+                    )
+                )
+            except HTTPException as error:
+                check("错误 oldPin 返回 401", error.status_code == 401)
+            else:
+                raise AssertionError("错误的当前 PIN 必须拒绝改 PIN")
+
+        with _session_for(request) as session:
+            changed = asyncio.run(
+                lock_module.set_pin(
+                    PinPayload(pin="135790", oldPin="246810"),
+                    request,
+                    session,
+                    _orm_user(),
+                )
+            )
+        check("带正确 oldPin 才能改 PIN", changed.get("success") is True)
+
+
     def test_orm_user_never_accessed_as_dict() -> None:
         """全仓库不变量：ORM 用户对象不得按字典访问（``.get`` / 下标）。
 
@@ -1103,6 +1177,7 @@ def _settings_lock() -> None:
         test_write_unlock_prunes_automatically()
         test_delete_helper_is_idempotent()
         test_verify_endpoint_works_with_orm_user()
+        test_reopen_pin_requires_old_pin()
         test_orm_user_never_accessed_as_dict()
         test_every_config_write_endpoint_is_gated()
         test_config_writes_require_admin()
@@ -1170,6 +1245,14 @@ def _viewer_acl() -> None:
         check('空数组归一为 None', resolve_restrictions({'entityRestrictions': []}) is None)
         check('非数组归一为 None', resolve_restrictions({'entityRestrictions': 'light.'}) is None)
         check('空白项被丢弃', resolve_restrictions({'entityRestrictions': ['', '  ', 'light.']}) == ['light.'])
+        check(
+            'JSON 字符串偏好也能解析出白名单',
+            resolve_restrictions('{"entityRestrictions":["light.","switch.foo"]}') == ['light.', 'switch.foo'],
+        )
+        check(
+            'JSON 字符串嵌套 access 也能解析',
+            resolve_restrictions('{"access":{"restrictions":["cover."]}}') == ['cover.'],
+        )
 
 
     def test_require_viewer_entity() -> None:
@@ -1188,6 +1271,14 @@ def _viewer_acl() -> None:
         require_viewer_entity(None, exact, 'switch.den')
         check('精确命中放行', True)
         check('同域其它实体拒绝', _rejects(lambda: require_viewer_entity(None, exact, 'switch.ke_ting')))
+
+        json_viewer = _viewer('{"entityRestrictions":["light."]}')
+        require_viewer_entity(None, json_viewer, 'light.kitchen')
+        check('JSON 字符串白名单命中放行', True)
+        check(
+            'JSON 字符串白名单未命中拒绝',
+            _rejects(lambda: require_viewer_entity(None, json_viewer, 'camera.front')),
+        )
 
 
     def test_require_viewer_project() -> None:

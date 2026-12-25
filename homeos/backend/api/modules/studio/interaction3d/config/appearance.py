@@ -302,6 +302,25 @@ def _validate_light_regions(ctx: ValidationContext, properties: dict) -> None:
                     ctx.fail()
 
 
+def _validate_alternate_appearance(ctx: ValidationContext, other: Any) -> None:
+    """日夜切换的备用 3D 外观：字段与主外观同口径，缺省背景按主外观默认值。"""
+    allowed = {'sceneStyle', 'backgroundTheme', 'materialThemeId', 'warmBackgroundTheme'}
+    if not isinstance(other, dict) or set(other) - allowed:
+        ctx.fail(reason='备用 3D 外观无效。')
+    scene_style = other.get('sceneStyle')
+    if not isinstance(scene_style, str) or scene_style not in SCENE_STYLES:
+        ctx.fail(reason='备用 3D 外观无效。')
+    if other.get('backgroundTheme', 'grid') not in ('grid', 'dots'):
+        ctx.fail(reason='备用 3D 外观无效。')
+    if other.get('warmBackgroundTheme', 'warm-sunlight') not in ('warm-sunlight', 'warm-dusk'):
+        ctx.fail(reason='备用 3D 外观无效。')
+    material_theme_id = other.get('materialThemeId')
+    if material_theme_id not in (None, '') and (
+        not isinstance(material_theme_id, str) or not MATERIAL_THEME_ID.fullmatch(material_theme_id)
+    ):
+        ctx.fail(reason='备用 3D 外观无效。')
+
+
 def _validate_background(ctx: ValidationContext, properties: dict) -> None:
     with ctx.scope('layoutMode'):
         layout_mode = properties.get('layoutMode', 'free')
@@ -325,6 +344,9 @@ def _validate_background(ctx: ValidationContext, properties: dict) -> None:
             not isinstance(material_theme_id, str) or not MATERIAL_THEME_ID.fullmatch(material_theme_id)
         ):
             ctx.fail(reason='材质主题编号无效，请重新选择主题。')
+    with ctx.scope('alternateAppearance'):
+        if 'alternateAppearance' in properties:
+            _validate_alternate_appearance(ctx, properties['alternateAppearance'])
     with ctx.scope('wallOpacity'):
         if properties.get('wallOpacity') is not None and not ctx.number(properties['wallOpacity'], 0, 1):
             ctx.fail()

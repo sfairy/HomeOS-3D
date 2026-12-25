@@ -23,6 +23,8 @@ interface ResolvedMaterialThemeSlot {
   scaleMeters: number
   rotation: number
   mirror: boolean
+  arcRotation: number
+  arcMirror: boolean
   roughness: number | null
   metalness: number | null
   tone: number
@@ -98,6 +100,8 @@ function createMaterialThemeController({
       scaleMeters: clampNumber(override?.scaleMeters, 0.15, 6, DEFAULT_SCALE_METERS),
       rotation: normalizeScaleRotation(override?.rotation),
       mirror: slot?.mirror === true && override?.mirror === true,
+      arcRotation: normalizeScaleRotation(override?.arcRotation),
+      arcMirror: override?.arcMirror === true,
       roughness: typeof override?.roughness === 'number' ? clampNumber(override.roughness, 0.08, 1, 0.8) : null,
       metalness:
         slot?.metalness === true && typeof override?.metalness === 'number'
@@ -193,7 +197,7 @@ function createMaterialThemeController({
             const materialTexture = typeof loaded?.clone === 'function' ? loaded.clone() : loaded
             userData.__materialThemeMap = materialTexture
             material.map = materialTexture
-            applyTextureTransform(three, materialTexture, resolved)
+            applyTextureTransform(three, materialTexture, resolved, material)
             // 贴图承担颜色：没给颜色时基色必须是白；同时给了颜色则作为贴图染色（`map * tint`）。
             applyColor(resolved.tintColor ?? '#ffffff', resolved.tone)
             material.needsUpdate = true
@@ -245,6 +249,10 @@ function createMaterialThemeController({
     }
     if (resolved.metalness !== null && resolved.metalness >= 0) {
       material.metalness = resolved.metalness
+      changed = true
+    }
+    if (material.defines?.HB_ARC_SURFACE) {
+      applyArcSurfaceUniforms(material, resolved)
       changed = true
     }
     return changed
@@ -312,19 +320,39 @@ function normalizeScaleRotation(value: unknown): number {
 }
 
 /** 把主题的平铺参数写进**这份材质自己的**贴图副本。不能直接改贴图池里的共享 `Texture`：同一张木纹可能被多个槽以不同 `scaleMeters` / 旋转角度引用，后写的槽会覆盖前面的槽（现场表现为「改一个槽的平铺，另一个槽跟着变」）。 */
-function applyTextureTransform(three: any, texture: any, resolved: ResolvedMaterialThemeSlot): void {
+function applyTextureTransform(
+  three: any,
+  texture: any,
+  resolved: ResolvedMaterialThemeSlot,
+  material?: any,
+): void {
   if (!texture) return
   const repeat = 1 / Math.max(0.15, resolved.scaleMeters)
   texture.repeat?.set?.(repeat, repeat)
   texture.center?.set?.(0.5, 0.5)
+  const arcSurface = Boolean(material?.defines?.HB_ARC_SURFACE)
   // 归零也要写：上一轮的 90°/270° 不清掉的话，切回 0° 看起来「旋转没生效」。
-  texture.rotation = ((resolved.rotation || 0) * Math.PI) / 180
-  const wrapMode = resolved.mirror
+  texture.rotation = arcSurface ? 0 : ((resolved.rotation || 0) * Math.PI) / 180
+  const wrapMode = (arcSurface ? resolved.arcMirror : resolved.mirror)
     ? (three?.MirroredRepeatWrapping ?? texture.wrapS)
     : (three?.RepeatWrapping ?? texture.wrapS)
   texture.wrapS = wrapMode
   texture.wrapT = wrapMode
   texture.needsUpdate = true
+  if (material && arcSurface) applyArcSurfaceUniforms(material, resolved)
+}
+
+function applyArcSurfaceUniforms(material: any, resolved: ResolvedMaterialThemeSlot): void {
+  const radians = ((resolved.arcRotation || 0) * Math.PI) / 180
+  const rotation = { x: Math.cos(radians), y: Math.sin(radians) }
+  material.userData.hbArcRotation = rotation
+  material.userData.hbArcMirror = resolved.arcMirror === true
+  material.userData.hbArcScale = resolved.scaleMeters
+  const uniforms = material.userData.hbArcProgram?.uniforms
+  if (!uniforms) return
+  uniforms.hbArcRotation && (uniforms.hbArcRotation.value = rotation)
+  uniforms.hbArcMirror && (uniforms.hbArcMirror.value = resolved.arcMirror === true ? 1 : 0)
+  uniforms.hbArcScale && (uniforms.hbArcScale.value = resolved.scaleMeters)
 }
 
 /** 进程级单例：3D 场景与 2D 导图读同一份主题，避免两套口径。 */

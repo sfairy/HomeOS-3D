@@ -80,7 +80,19 @@ async def get_water_status(request: Request, user: dict[str, Any] = Depends(requ
                 str(entity.get("entity_id")) for entity in store.get_all() if meter_reading_m3(entity) is not None
             }
         if meters:
-            today_m3 = round(await asyncio.to_thread(usage.today_total, sorted(meters), business_day()), 3)
+            timezone_name = None
+            config = getattr(request.app.state, "app_config", None)
+            probe = getattr(config, "get_home_timezone", None)
+            if callable(probe):
+                try:
+                    value = probe()
+                    timezone_name = value.strip() if isinstance(value, str) and value.strip() else None
+                except Exception:
+                    timezone_name = None
+            today_m3 = round(
+                await asyncio.to_thread(usage.today_total, sorted(meters), business_day(timezone_name=timezone_name)),
+                3,
+            )
     return {
         "valveEntityId": configured,
         "valveState": (valve or {}).get("state") if isinstance(valve, dict) else None,

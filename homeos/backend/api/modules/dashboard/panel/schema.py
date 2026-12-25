@@ -256,6 +256,24 @@ class PanelPage(ExtensibleModel):
         return self
 
 
+class DayNight(ExtensibleModel):
+    schema_version: Literal[1] = Field(default=1, alias="schemaVersion")
+    enabled: bool = False
+    mode: Literal["sun", "schedule"] = "sun"
+    base_phase: Literal["day", "night"] = Field(default="night", alias="basePhase")
+    day_start: str = Field(default="07:00", alias="dayStart")
+    night_start: str = Field(default="19:00", alias="nightStart")
+
+    @model_validator(mode="after")
+    def validate_times(self) -> DayNight:
+        pattern = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
+        if not pattern.fullmatch(self.day_start) or not pattern.fullmatch(self.night_start):
+            raise ValueError("日夜切换时间必须是 HH:MM。")
+        if self.day_start == self.night_start:
+            raise ValueError("白天与夜间起始时间不能相同。")
+        return self
+
+
 class PanelDocument(ExtensibleModel):
     schema_version: Literal[1] = Field(default=1, alias="schemaVersion")
     project_id: str = Field(alias="projectId", min_length=1, max_length=128)
@@ -267,6 +285,10 @@ class PanelDocument(ExtensibleModel):
     shared_components: list[PanelComponent] = Field(default_factory=list, alias="sharedComponents")
     custom_popups: list[CustomPopup] = Field(default_factory=list, alias="customPopups")
     pages: list[PanelPage] = Field(default_factory=list)
+    day_night: DayNight | None = Field(default=None, alias="dayNight")
+    popup_theme: Literal["auto", "default", "warm-wood", "natural-wood"] | None = Field(
+        default=None, alias="popupTheme"
+    )
 
     @model_validator(mode="after")
     def validate_structure(self) -> PanelDocument:

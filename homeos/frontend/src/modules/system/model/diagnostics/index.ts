@@ -19,8 +19,7 @@ import { useDiagnosticsSummary } from './summary'
 import { useDiagnosticsPerf } from './perf'
 import { useDiagnosticsExport } from './export'
 
-export const DIAGNOSTICS_KEY = Symbol('diagnostics')
-export { useDiagnosticsSection } from './fetch'
+export { DIAGNOSTICS_KEY, useDiagnosticsSection } from './fetch'
 export { BACKEND_MEM_WARN_PCT } from './types'
 export type { DiagnosticsConfigHealth, DiagnosticsDiag, DiagnosticsHealth } from './types'
 

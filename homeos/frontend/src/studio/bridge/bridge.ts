@@ -10,6 +10,8 @@ type AccessError = Error & { status?: number; code?: string }
 
 /** 宿主元素上的 bridge 扩展方法：3D 预览块挂在画布 DOM 里，编辑器通过这两个方法控制页面可见性与内容刷新。 */
 type Interaction3dHostElement = HTMLElement & {
+  isDashboardAppearanceBusy?: () => boolean
+  updateDashboardAppearance?: (nextComponent: any, appearanceOptions?: { aborted?: boolean }) => void
   /** 页面可见性（编辑器切页时调用，避免后台空转）。 */
   setInteraction3dPageVisible?: (shouldShowPage: boolean) => void
   /**
@@ -178,6 +180,40 @@ function sharedBridgeState(): Interaction3dBridgeState {
 const bridgeState = sharedBridgeState(),
   editorViewsById = bridgeState.editorViewsById,
   viewListenersById = bridgeState.viewListenersById
+const floorMetadataById = new Map<string, any>()
+const floorMetadataListenersById = new Map<string, Set<(metadata: any, failed?: boolean) => void>>()
+function emitFloorMetadata(editorId: string, failed = false) {
+  for (const listener of floorMetadataListenersById.get(editorId) || []) listener(getInteraction3dFloorMetadata(editorId), failed)
+}
+export function getInteraction3dFloorMetadata(editorId: string) {
+  const metadata = floorMetadataById.get(editorId)?.metadata
+  if (!metadata) return
+  const { floorGap, uniformOverviewStack, floors = [] } = metadata
+  return {
+    floorGap,
+    uniformOverviewStack,
+    floors: floors.map(({ id, name, number }: any) => ({ id, name, number })),
+  }
+}
+export function observeInteraction3dFloors(
+  editorId: string,
+  listener: (metadata: any, failed?: boolean) => void,
+  signal: AbortSignal,
+) {
+  if (signal.aborted) return
+  floorMetadataListenersById.has(editorId) || floorMetadataListenersById.set(editorId, new Set())
+  const listeners = floorMetadataListenersById.get(editorId)!
+  listeners.add(listener)
+  listener(getInteraction3dFloorMetadata(editorId))
+  signal.addEventListener(
+    'abort',
+    () => {
+      listeners.delete(listener)
+      listeners.size || floorMetadataListenersById.delete(editorId)
+    },
+    { once: true },
+  )
+}
 function emitEditorViewEvent(editorViewId: string, listenerError: any = null) {
   for (const viewListener of viewListenersById.get(editorViewId) || []) viewListener(listenerError)
 }
@@ -262,6 +298,12 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
   // 否则授权被拒时欢迎层会一直盖着画布（上游同样只在真正等画面时返回 true）。
   hostElement.isInteraction3dPresentationPending = () => isMounted && !isPresented
   hostElement.getInteraction3dLoadIssue = describeLoadIssue
+  hostElement.isDashboardAppearanceBusy = () => !!interaction3dInstance?.isDashboardAppearanceBusy?.()
+  hostElement.updateDashboardAppearance = (nextComponent, appearanceOptions = {}) => {
+    if (isDisposed || appearanceOptions.aborted) return
+    component = nextComponent
+    interaction3dInstance?.updateDashboardAppearance?.(nextComponent, appearanceOptions)
+  }
   hostElement.setInteraction3dPageVisible = (shouldShowPage) => {
     isPageVisible = shouldShowPage !== false
     interaction3dInstance?.setPageVisible?.(isPageVisible)
@@ -500,9 +542,11 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
         context: options,
         onPresented: () => {
           ;(isPresented = true), focusLayout.refresh(), options.editable && emitEditorViewEvent(component.id)
+          options.editorWorkspace && (floorMetadataById.set(component.id, interaction3dInstance), emitFloorMetadata(component.id))
         },
         onLoadError: (loadError: any) => {
           options.editable && emitEditorViewEvent(component.id, loadError)
+          options.editorWorkspace && emitFloorMetadata(component.id, true)
         },
         onFocusChange: (isFocused: any) => focusLayout.setActive(isFocused),
       })
@@ -552,6 +596,8 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
         }),
       )
       isDisposed = true
+      floorMetadataById.delete(component.id)
+      emitFloorMetadata(component.id, true)
       unsubscribeAccess()
       document.removeEventListener('visibilitychange', retryWhenVisible)
       window.removeEventListener('pageshow', retryWhenVisible)

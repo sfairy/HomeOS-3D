@@ -30,7 +30,9 @@ type LicenseProduct = {
 type LicenseStatus = {
   required: boolean
   allowed: boolean
+  apiAllowed: boolean
   editorAllowed: boolean
+  displayAllowed: boolean
   status: LicenseState | string
   statusLabel: string
   instanceId: string
@@ -78,6 +80,7 @@ type LicenseAvailability = {
   required: boolean
   status: LicenseState | string
   allowed: boolean
+  apiAllowed: boolean
   editorAllowed: boolean
   displayAllowed: boolean
   canRetry: boolean

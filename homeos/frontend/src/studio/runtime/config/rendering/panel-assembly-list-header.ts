@@ -5,6 +5,7 @@ import { configurationProgress } from '../configuration-progress'
 import { curtainGroupEntryId } from '../../devices/cover/cover'
 import { appendConfigListSummary } from '../config-list-summary'
 import type { PickerChoiceRecord } from './panel-assembly-context'
+import { filterClimateModels } from '../climate-kind'
 
 export type { PickerChoiceRecord }
 export { appendConfigListSummary }
@@ -23,11 +24,12 @@ export function openCurrentItemPicker(options: {
     currentFloorRecord = (editorHost.sceneMetadata.floors as ReadonlyArray<Record<string, unknown>>).find(
       (floorProbe) => floorProbe.id === editorHost.floorSelection,
     ),
-    floorModelRecords = (
-      currentFloorRecord
+    floorModelRecords = filterClimateModels(
+      (currentFloorRecord
         ? (editorHost.usesModelBinding ? currentFloorRecord[editorHost.collectionKey] : currentFloorRecord.groups) || []
-        : []
-    ) as ReadonlyArray<PickerChoiceRecord>,
+        : []) as ReadonlyArray<PickerChoiceRecord>,
+      editorHost.deviceKind,
+    ),
     pickerGeneration = ++editorHost.pickerGeneration
   editorHost.pickerHandle?.close()
   const pickerHandle = openConfigurationPicker({

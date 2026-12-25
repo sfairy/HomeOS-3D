@@ -16,5 +16,5 @@ export interface NavigationContext {
 /** 导航决策：string=重定向路径；null=放行；false=取消；undefined=暂停 */
 export type NavigationDecision = string | null | false | undefined
 
-/** 可路由目标（仅取 name / path / meta 字段） */
-export type RoutableLocation = Pick<RouteLocationNormalized, 'name' | 'path' | 'meta'>
+/** 可路由目标（仅取 name / path / fullPath / meta 字段） */
+export type RoutableLocation = Pick<RouteLocationNormalized, 'name' | 'path' | 'fullPath' | 'meta'>

@@ -406,9 +406,125 @@ def _ui_config_export() -> None:
     main()
 
 
+def _ui_day_night_schema() -> None:
+    """仪表盘日夜 / 弹窗主题 / 备用背景素材引用。"""
+
+    from pydantic import ValidationError
+
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
+
+    ensure_repo_on_path()
+
+    from homeos.backend.api.modules.dashboard.panel.asset_refs import document_asset_ids
+    from homeos.backend.api.modules.dashboard.panel.entity_refs import document_entity_references
+    from homeos.backend.api.modules.dashboard.panel.schema import PanelDocument
+
+    document = PanelDocument.model_validate(
+        {
+            "schemaVersion": 1,
+            "projectId": "home",
+            "name": "演示",
+            "dayNight": {
+                "schemaVersion": 1,
+                "enabled": True,
+                "mode": "sun",
+                "basePhase": "night",
+                "dayStart": "07:00",
+                "nightStart": "19:00",
+            },
+            "popupTheme": "warm-wood",
+        }
+    )
+    check("日夜文档通过 schema", document.day_night is not None and document.day_night.enabled is True)
+    check("弹窗主题写入文档", document.popup_theme == "warm-wood")
+    try:
+        PanelDocument.model_validate(
+            {
+                "schemaVersion": 1,
+                "projectId": "home",
+                "name": "演示",
+                "dayNight": {"enabled": True, "dayStart": "07:00", "nightStart": "07:00"},
+            }
+        )
+        same_time_rejected = False
+    except ValidationError:
+        same_time_rejected = True
+    check("白天与夜间起始时间不能相同", same_time_rejected)
+
+    general, _read_only = document_entity_references(
+        {"dayNight": {"schemaVersion": 1, "enabled": True, "mode": "sun"}}
+    )
+    check("日出日落模式收集 sun.sun", "sun.sun" in general)
+    assets = document_asset_ids({"alternateBackground": {"assetId": "user:" + "b" * 32}})
+    check("备用背景图进入素材引用", ("user:" + "b" * 32) in assets)
+    background = PanelDocument.model_validate(
+        {
+            "schemaVersion": 1,
+            "projectId": "home",
+            "name": "演示",
+            "pages": [
+                {
+                    "id": "page-1",
+                    "name": "首页",
+                    "path": "home",
+                    "components": [
+                        {
+                            "id": "bg-1",
+                            "type": "page-background",
+                            "properties": {
+                                "backgroundSource": "preset",
+                                "preset": "default/grid",
+                                "alternateBackground": {
+                                    "backgroundSource": "preset",
+                                    "preset": "natural-wood/warm-sunlight",
+                                    "backgroundTone": "dark",
+                                },
+                            },
+                        }
+                    ],
+                }
+            ],
+        }
+    )
+    check("备用页面背景通过 schema", background.pages[0].components[0].type == "page-background")
+    try:
+        PanelDocument.model_validate(
+            {
+                "schemaVersion": 1,
+                "projectId": "home",
+                "name": "演示",
+                "pages": [
+                    {
+                        "id": "page-1",
+                        "name": "首页",
+                        "path": "home",
+                        "components": [
+                            {
+                                "id": "bg-1",
+                                "type": "page-background",
+                                "properties": {
+                                    "alternateBackground": {
+                                        "backgroundSource": "preset",
+                                        "preset": "missing/preset",
+                                    }
+                                },
+                            }
+                        ],
+                    }
+                ],
+            }
+        )
+        invalid_alternate_rejected = False
+    except ValidationError:
+        invalid_alternate_rejected = True
+    check("非法备用页面背景被拒绝", invalid_alternate_rejected)
+    report("仪表盘日夜与弹窗主题")
+
+
 def main() -> int:
     _ui_assets()
     _ui_config_export()
+    _ui_day_night_schema()
     report("UI 资源与配置")
     return 0
 

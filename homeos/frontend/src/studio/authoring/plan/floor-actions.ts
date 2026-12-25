@@ -14,7 +14,7 @@ type CopyableFloor = {
     railings?: CopyableOpening[]
     lightGroups?: CopyableRecord[]
     items?: CopyableItem[]
-    floorRegions?: CopyableRecord[]
+    floorRegions?: Array<CopyableRecord & { outline?: Array<{ wallEdge?: { wallId: string } }>; holes?: Array<Array<{ wallEdge?: { wallId: string } }>> }>
   }
 }
 
@@ -111,6 +111,15 @@ export function createFloorCopy<T extends CopyableFloor>(
   const idMap = remapFloorIds(copiedFloor, newId)
   remapOpeningWalls(copiedFloor, idMap.walls)
   remapItemLightGroups(copiedFloor, idMap.lightGroups)
+  for (const region of copiedFloor.scene.floorRegions || [])
+    for (const ring of [region.outline || [], ...(region.holes || [])])
+      for (const point of ring) {
+        const wallId = point.wallEdge?.wallId
+        if (!wallId) continue
+        const nextWallId = idMap.walls.get(wallId)
+        if (nextWallId) point.wallEdge!.wallId = nextWallId
+        else delete point.wallEdge
+      }
   remapCourtyardAttachments(sourceFloor.scene.items || [], copiedFloor.scene.items || [])
   return copiedFloor
 }

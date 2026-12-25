@@ -144,6 +144,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
   window.requestAnimationFrame(ctx.hasActiveProject)
   const createdInstanceConfig = ctx.removedComponent(),
     isCoverMotorActive = createdInstanceConfig?.type === 'flow-line'
+  ctx.dayNightEditor?.sync?.(createdInstanceConfig)
   renderFlowLineInspector(ctx.navigatorElement, createdInstanceConfig, {
     document: ctx.activeProject?.document,
     entities: ctx.entities,
@@ -243,7 +244,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
         },
       ),
   })
-  const isImageComponent = createdInstanceConfig?.type === 'ctx.image',
+  const isImageComponent = createdInstanceConfig?.type === 'image',
     isInteraction3dComponent = createdInstanceConfig?.type === 'interaction3d'
   renderInteraction3dInspector(ctx.navigatorElement, createdInstanceConfig, {
     document: ctx.activeProject?.document,
@@ -409,6 +410,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     ctx.inspectorEmptyElement.querySelector('p').textContent = createdInstanceConfig
       ? '“' + componentLabel(createdInstanceConfig) + '”的专属属性尚未实现。'
       : '选择一个控件开始编辑。'
+    ctx.dayNightEditor?.sync?.(createdInstanceConfig)
     return
   }
   if ((startsWith && syncCoverSettingsInspector(ctx, createdInstanceConfig), isFloorplanAutoDiagram)) {

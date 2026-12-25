@@ -3,7 +3,6 @@ import type { PanelRenderer } from '../renderer-types'
 import { componentDialogTitle } from '../renderer-primitives'
 import { domElement } from '@/studio/shared/util/dom'
 import { bindRuntimeDialogEscape, showRuntimeDialog } from '../popups'
-import { weatherSceneStyle } from '../weather-forecast'
 import { cameraPopupLayout as cameraPopupLayoutImpl, cameraPreviewRatio, popupPlacement } from '../../bridge/presets'
 import { attachPopupLayoutDrag, type PopupLayoutDragMetrics } from '../popup-drag'
 import { mountCameraMedia } from '@/studio/renderer/registry/camera-media'
@@ -619,7 +618,7 @@ export function showCameraPreview(
     ((cameraPreviewOverlay.className =
       'hb-renderer-runtime-dialog-layer' + (self.options.editable ? '' : ' hb-runtime-no-select')),
     (cameraPreviewOverlay.tabIndex = -1),
-    (cameraPreviewOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(self.document, self.page)),
+    (cameraPreviewOverlay.dataset.runtimeDialogTheme = self.runtimeDialogTheme()),
     cameraPreviewOverlay.append(cameraPreviewDialog),
     self.container.append(cameraPreviewOverlay),
     (self.detailsDialog = cameraPreviewDialog),

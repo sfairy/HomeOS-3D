@@ -2484,7 +2484,12 @@ export function mountStage(mountOptions: any) {
       ].includes(ctx.activeModule)
     )
       return [
-        ...collectClimateBindings().filter((climatePreviewBinding: any) => !climatePreviewBinding.waterHeater),
+        ...collectClimateBindings().filter((climatePreviewBinding: any) => {
+          if (climatePreviewBinding.waterHeater) return false
+          if (ctx.activeModule === 'bath-heater') return climatePreviewBinding.bathModel
+          if (ctx.activeModule === 'climate') return !climatePreviewBinding.bathModel
+          return true
+        }),
         ...collectGroupedCovers().filter((coverPreviewBinding: any) => !coverPreviewBinding.airer),
         ...(ctx.options.environment?.temperatureHumidity || []).map((temperatureHumidityPreviewEntry: any) => ({
           ...temperatureHumidityPreviewEntry,

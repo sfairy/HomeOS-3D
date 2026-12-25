@@ -1,4 +1,5 @@
 import { dashboardCanvasFont } from '@/studio/shared/dashboard-fonts'
+import { wallArcMetrics } from '@/studio/shared/scene/arc'
 
 /** 平面图坐标（米）：planToScreen / screenToPlan 在同一套坐标系里来回换算。 */
 type PlanPoint = { x: number; y: number }
@@ -9,6 +10,7 @@ type PlanLineOptions = {
   width?: number
   cap?: CanvasLineCap
   dash?: number[]
+  arcBulge?: number
 }
 
 export function drawTrackedText(painter: any, text: any, originX: any, originY: any, trackingPx: any, maxWidthPx: any) {
@@ -107,8 +109,22 @@ export function createPlanDrawingTools({
     canvasPainter.lineCap = lineOptions.cap || 'round'
     lineOptions.dash && canvasPainter.setLineDash(lineOptions.dash)
     canvasPainter.beginPath()
-    canvasPainter.moveTo(fromScreen.x, fromScreen.y)
-    canvasPainter.lineTo(toScreen.x, toScreen.y)
+    if (lineOptions.arcBulge) {
+      const metrics = wallArcMetrics({ start: fromPlan, end: toPlan, arcBulge: lineOptions.arcBulge }),
+        center = planToScreen(metrics.center),
+        startAngle = Math.atan2(fromScreen.y - center.y, fromScreen.x - center.x)
+      canvasPainter.arc(
+        center.x,
+        center.y,
+        Math.hypot(fromScreen.x - center.x, fromScreen.y - center.y),
+        startAngle,
+        startAngle + metrics.theta,
+        metrics.theta < 0,
+      )
+    } else {
+      canvasPainter.moveTo(fromScreen.x, fromScreen.y)
+      canvasPainter.lineTo(toScreen.x, toScreen.y)
+    }
     canvasPainter.stroke()
     canvasPainter.restore()
   }

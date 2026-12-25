@@ -72,12 +72,14 @@ def admin_list_entitlements(
     if status_value == "active":
         base = base.where(
             Entitlement.active.is_(True),
+            or_(Entitlement.starts_at.is_(None), Entitlement.starts_at <= moment),
             or_(Entitlement.expires_at.is_(None), Entitlement.expires_at > moment),
         )
     elif status_value == "inactive":
         base = base.where(
             or_(
                 Entitlement.active.is_(False),
+                and_(Entitlement.starts_at.is_not(None), Entitlement.starts_at > moment),
                 and_(Entitlement.expires_at.is_not(None), Entitlement.expires_at <= moment),
             )
         )
@@ -100,6 +102,11 @@ def admin_create_entitlement(
     license = session.get(License, payload.license_id)
     if license is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="授权不存在。")
+    if not license.active or license.revoked_at is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="停用或已退款的授权不能再挂新权益。",
+        )
     feature_code = payload.feature_code.strip()
     if feature_code not in features.FEATURE_CODES:
         raise HTTPException(

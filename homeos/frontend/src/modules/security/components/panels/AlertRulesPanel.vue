@@ -198,6 +198,39 @@
                   />
                 </label>
                 <label class="alert-edit-field">
+                  <span class="alert-edit-field__label">{{ '持续成立（秒）' }}</span>
+                  <input
+                    v-model.number="editing.forSeconds"
+                    type="number"
+                    min="0"
+                    step="1"
+                    :placeholder="'0 = 立即触发'"
+                    class="settings-field"
+                  />
+                </label>
+                <label class="alert-edit-field">
+                  <span class="alert-edit-field__label">{{ '回落延迟（秒）' }}</span>
+                  <input
+                    v-model.number="editing.clearDelaySeconds"
+                    type="number"
+                    min="0"
+                    step="1"
+                    :placeholder="'0 = 立即解除'"
+                    class="settings-field"
+                  />
+                </label>
+                <label class="alert-edit-field">
+                  <span class="alert-edit-field__label">{{ '未确认升级（分钟）' }}</span>
+                  <input
+                    v-model.number="editing.escalationMinutes"
+                    type="number"
+                    min="0"
+                    step="1"
+                    :placeholder="'0 = 不升级'"
+                    class="settings-field"
+                  />
+                </label>
+                <label class="alert-edit-field">
                   <span class="alert-edit-field__label">{{ '提示音（仅 danger）' }}</span>
                   <input
                     v-model="editing.sound"

@@ -196,6 +196,7 @@ export function coverGeometryOverrides(
     curtainWidth: Number(coverModelSource?.width) || 1.8,
     curtainPosition: coverModelSource?.curtainPosition || 'split',
     curtainTrack: coverModelSource?.curtainTrack || 'straight',
+    curtainArcBulge: coverModelSource?.curtainArcBulge,
     curtainCorner: coverModelSource?.curtainCorner,
     curtainLeftLength: coverModelSource?.curtainLeftLength,
     curtainRightLength: coverModelSource?.curtainRightLength,

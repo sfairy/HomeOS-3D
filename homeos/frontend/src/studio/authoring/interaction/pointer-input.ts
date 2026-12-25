@@ -8,17 +8,18 @@ import {
   uncoveredCollinearWallSegments,
   itemRotationFromPointers,
   planDragDelta,
-  projectPointToSegment,
+  projectWall,
   resizeRotatedItemFromCorner,
   resizeRotatedItemFromEdge,
 } from '../plan/geometry'
+import { ARC_STRAIGHTEN_THRESHOLD, bendAt, bendWall } from '@/studio/shared/scene/arc'
 import { itemTypeCatalog } from '../items/item-catalog'
 import { isPlacedItemLocked, isPlacedItemHidden } from '../items/placement/placed-item-state'
 import { floorOpeningPolygon } from '../plan/floor-finish'
 import { beamFromEndpoints, snapBeamPointToPillars } from '../plan/structure-geometry'
 import { generateId } from '../editor/naming'
 import { doorTypeCatalog } from '../scene/payload/scene-payload'
-import { handleFloorRegionPointer } from './floor-region-tools'
+import { handleFloorRegionHover, handleFloorRegionPointer } from './floor-region-tools'
 import { patchStudioFacadeState } from '../../engine/facades'
 import { type StudioAppContext } from '../app/app-context'
 import { fanDimensions } from '../items/models'
@@ -194,8 +195,10 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
       handleFloorRegionPointer(
         {
           point: pointerPoint,
+          shiftKey: handlePointerDownPointerDownEvent.shiftKey,
           source: {
             walls: appCtx.studioState.walls,
+            pixelsPerMeter: floorPixelsPerMeter,
             mergeTolerance: Math.max(1, floorPixelsPerMeter * 0.01),
             // 楼板洞口要一起从可铺地面里挖掉，否则点挑空处会生成一块盖住洞口的地面。
             excludeLoops: (appCtx.studioState.items || [])
@@ -282,6 +285,59 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
     })
     appCtx.segmentStartPoint = null
     appCtx.snapEndpointPoint = null
+    refreshStudioView()
+    return
+  }
+  if (appCtx.activeToolName === 'arc') {
+    if (!ensureCalibrationReady()) return
+    const lockedDistance = axisLockedDistance(
+      pointerPoint,
+      appCtx.arcEndPoint ? null : appCtx.segmentStartPoint,
+      handlePointerDownPointerDownEvent.shiftKey,
+    )
+    const arcPoint = appCtx.arcEndPoint ? { point: appCtx.arcEndPoint } : lockedDistance
+    if (!appCtx.segmentStartPoint) {
+      appCtx.segmentStartPoint = { ...arcPoint.point }
+      appCtx.snapEndpointPoint = { ...arcPoint.point }
+      appCtx.arcEndPoint = null
+      appCtx.wallSegmentCount = 0
+      finishWallButton.hidden = false
+      refreshStudioView()
+      return
+    }
+    if (distance(appCtx.segmentStartPoint, arcPoint.point) < getPixelsPerMeter() * 0.08) {
+      showToast('墙段太短，请选择更远的终点。', 'error')
+      return
+    }
+    const wallDraft = {
+      id: generateId('wall'),
+      start: { ...appCtx.segmentStartPoint },
+      end: { ...arcPoint.point },
+      height: appCtx.studioState.settings.wallHeight,
+      thickness: appCtx.studioState.settings.wallThickness,
+    }
+    if (!appCtx.arcEndPoint) {
+      appCtx.arcEndPoint = wallDraft.end
+      refreshStudioView()
+      return
+    }
+    try {
+      bendWall(appCtx.studioState, wallDraft, bendAt(wallDraft, lockedDistance.point), getPixelsPerMeter())
+    } catch (error: any) {
+      showToast(error?.message || '弧墙曲率无效。', 'error')
+      return
+    }
+    deselectAll()
+    appCtx.studioState.walls.push(wallDraft)
+    markWallsChanged()
+    appCtx.segmentStartPoint = null
+    appCtx.arcEndPoint = null
+    appCtx.snapEndpointPoint = null
+    finishWallButton.hidden = true
+    selectSceneObject('wall', wallDraft.id)
+    refreshScopeItems()
+    markDocumentDirty()
+    refreshPreviewScene()
     refreshStudioView()
     return
   }
@@ -480,7 +536,16 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
       ...handleHit.item,
     }
     appCtx.marqueeBox =
-      handleHit.type === 'resize-item'
+      handleHit.type === 'bend-wall'
+        ? {
+            type: 'bend-wall',
+            pointerId: handlePointerDownPointerDownEvent.pointerId,
+            originalItem: newItemRecord,
+            startPointer: { ...pointerPoint },
+            before: captureUndoSnapshot(),
+            moved: false,
+          }
+        : handleHit.type === 'resize-item'
         ? {
             type: 'resize-item',
             pointerId: handlePointerDownPointerDownEvent.pointerId,
@@ -629,6 +694,8 @@ export interface HandlePointerUpDeps {
   screenToPlan: any
   screenToPlanPoint: any
   toggleSnapSetting: any
+  markWallsChanged?: () => void
+  showToast?: (message: string, tone?: string) => void
 }
 
 /** 缩放时的尺寸 + 模式提示（单边尺寸 / 整体等比 / 高度保持）。 */
@@ -989,6 +1056,29 @@ function applyRotateGesture(
   deps.refreshStudioView()
 }
 
+function applyBendWallGesture(
+  deps: HandlePointerUpDeps,
+  appCtx: StudioAppContext,
+  pointerPoint: { x: number; y: number },
+): void {
+  const wall = deps.getSelectedObject()
+  if (!wall?.start || !wall?.end) return
+  try {
+    const bulge = bendAt(wall, pointerPoint, appCtx.studioState.walls ? 0 : 0)
+    bendWall(
+      appCtx.studioState,
+      wall,
+      Math.abs(bulge) < ARC_STRAIGHTEN_THRESHOLD ? 0 : bulge,
+      deps.getPixelsPerMeter(),
+    )
+    appCtx.marqueeBox.moved = true
+    deps.markWallsChanged?.()
+    deps.refreshStudioView()
+  } catch (error: any) {
+    deps.showToast?.(error?.message || '无法调整弧度。', 'error')
+  }
+}
+
 /** 门窗移动：把 `t` 投影到所属墙段并夹在合法区间内。 */
 function applyMoveOpeningGesture(
   deps: HandlePointerUpDeps,
@@ -1001,7 +1091,7 @@ function applyMoveOpeningGesture(
   if (!item || !wall) return
   item.t = clampWindowT(
     wall,
-    { ...item, t: projectPointToSegment(pointerPoint, wall.start, wall.end).t },
+    { ...item, t: projectWall(pointerPoint, wall).t },
     deps.getPixelsPerMeter(),
   )
   const before = appCtx.marqueeBox.before?.[String(appCtx.selectedItem?.kind) + 's']?.find?.(
@@ -1019,7 +1109,7 @@ export function handlePointerUp(deps: HandlePointerUpDeps, pointerUpEvent: Point
     if (handleBoxGesture(deps, appCtx, local, plan, pointerUpEvent)) return
   }
   toggleSnapSetting(pointerUpEvent)
-  if (appCtx.alignmentState || ['scale', 'wall', 'window', 'door', 'railing'].includes(appCtx.activeToolName)) {
+  if (appCtx.alignmentState || ['scale', 'wall', 'arc', 'window', 'door', 'railing'].includes(appCtx.activeToolName)) {
     deps.refreshStudioView()
   }
 }
@@ -1042,6 +1132,7 @@ function handleBoxGesture(
     'resize-item': () => applyResizeGesture(deps, appCtx, plan, event),
     'rotate-item': () => applyRotateGesture(deps, appCtx, plan, event),
     'move-opening': () => applyMoveOpeningGesture(deps, appCtx, plan),
+    'bend-wall': () => applyBendWallGesture(deps, appCtx, plan),
   }
   const handler = handlers[String(box.type)]
   if (!handler) return false
@@ -1114,7 +1205,7 @@ export function updateSnapIndicator(runtime: StudioAppRuntime, snapWallTarget = 
       ' m · Y ' +
       (runtime.appCtx.hoverPoint.y / snapPpm).toFixed(2) +
       ' m'),
-    runtime.appCtx.activeToolName === 'wall')
+    ['wall', 'arc'].includes(runtime.appCtx.activeToolName))
   ) {
     runtime.appCtx.snapHit = runtime.axisLockedDistance(
       runtime.appCtx.activeSnapTarget,
@@ -1230,6 +1321,10 @@ export function handlePointerMove(runtime: StudioAppRuntime, pointerMoveEvent: a
     clientY: pointerMoveEvent.clientY,
     pointerId: pointerMoveEvent.pointerId,
     shiftKey: pointerMoveEvent.shiftKey,
+  }
+  if (runtime.appCtx.activeToolName === 'floor-region') {
+    const hoverPoint = runtime.eventToLocalPoint(pointerMoveEvent)
+    if (handleFloorRegionHover(hoverPoint)) runtime.refreshStudioView?.()
   }
   runtime.appCtx.pointerFrameId || (runtime.appCtx.pointerFrameId = requestAnimationFrame(runtime.schedulePointerMove))
 }
@@ -1419,6 +1514,7 @@ export function handlePointerRelease(runtime: StudioAppRuntime, releasePointerId
 
 export function refreshPreviewScene(runtime: StudioAppRuntime) {
   runtime.appCtx.segmentStartPoint = null
+  runtime.appCtx.arcEndPoint = null
   runtime.appCtx.snapEndpointPoint = null
   runtime.appCtx.wallSegmentCount = 0
   runtime.finishWallButton.hidden = true

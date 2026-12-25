@@ -18,6 +18,7 @@ import { ensureInteraction3dSelectControls } from '../select-controls'
 import { renderBoilerSection as renderBoilerSectionCore } from '../rendering/boiler-section'
 import { floorHeatingSensorError } from '../rendering/floor-heating-section'
 import { renderPanelImpl as renderPanelCore } from '../rendering/panel-assembly'
+import { filterClimateModels } from '../climate-kind'
 import {
   openAddDialog as openAddDialogCore,
   openVacuumRoomPicker as openVacuumRoomPickerCore,
@@ -540,7 +541,7 @@ export function attachEditorPanelRendering(editorHost: any) {
     numberInputMode = 'number',
     isCheckboxMode = false,
   ) {
-    const endsWith = numberFieldLabel.endsWith('高度（米）'),
+    const endsWith = numberFieldLabel.endsWith('高度（米）') || numberFieldLabel === '高度偏移（米）',
       formatNumberValue = (value: any) => (endsWith ? Number(value).toFixed(1) : String(value)),
       numberInputElement = editorHost.createElement('input')
     return (
@@ -608,7 +609,10 @@ export function attachEditorPanelRendering(editorHost: any) {
     return (editorHost.sceneMetadata?.floors || [])
       .filter((candidateFloorEntry: any) => candidateFloorEntry.id === editorHost.floorSelection)
       .flatMap((floorWithModels: any) =>
-        (editorHost.usesModelBinding ? floorWithModels[editorHost.collectionKey] || [] : floorWithModels.groups || [])
+        filterClimateModels(
+          editorHost.usesModelBinding ? floorWithModels[editorHost.collectionKey] || [] : floorWithModels.groups || [],
+          editorHost.deviceKind,
+        )
           .filter(
             (modelInFloor: any) =>
               !boundItemList.some(

@@ -23,9 +23,9 @@ BALANCE_SUFFIX = "_balance"
 
 #: 列表属性 → (标签字段, 用量字段)，顺序即优先级。
 LIST_SPECS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
-    "daylist": (("day", "date"), ("dayEleNum", "ele")),
-    "monthlist": (("month", "date"), ("monthEleNum", "ele")),
-    "yearlist": (("year", "date"), ("yearEleNum", "ele")),
+    "daylist": (("day", "date", "readingTime"), ("dayEleNum", "ele", "usage", "cycleTotalVolume")),
+    "monthlist": (("month", "date", "readingTime"), ("monthEleNum", "ele", "usage", "cycleTotalVolume")),
+    "yearlist": (("year", "date", "readingTime"), ("yearEleNum", "ele", "usage", "cycleTotalVolume")),
 }
 
 

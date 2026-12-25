@@ -39,6 +39,7 @@ interface ControlNoticeRule extends ControlNotice {
 
 /** 控制结果 → 一条用户提示（优先级从高到低，命中第一条即返回）。用列表而不是 if/else 链：顺序即优先级，加一条提示不需要再动判定结构。 */
 const CONTROL_NOTICES: ReadonlyArray<ControlNoticeRule> = [
+  { match: (payload) => !!payload.queued, message: '已排队，HA 恢复后下发', level: 'info' },
   {
     // 首次请求仍在下发中：结果未知，不能报「已生效」。
     match: (payload) => !!payload.pending,
@@ -52,7 +53,6 @@ const CONTROL_NOTICES: ReadonlyArray<ControlNoticeRule> = [
     level: 'warning',
   },
   { match: (_payload, outcome) => outcome.skipped, message: '重复命令已跳过', level: 'info' },
-  { match: (payload) => !!payload.queued, message: '命令已通过重连队列送达', level: 'info' },
   { match: (payload) => payload.ok === false, message: '指令未生效，已恢复设备状态', level: 'warning' },
 ]
 

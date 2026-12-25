@@ -19,10 +19,15 @@ export function coverIsMoving(state: string | null | undefined): boolean {
   return state === 'opening' || state === 'closing'
 }
 
-export function coverPositionFromAttributes(attributes: Record<string, unknown> | undefined, fallback = 50): number {
+export function coverPositionFromAttributes(
+  attributes: Record<string, unknown> | undefined,
+  fallback: number | null = null,
+): number | null {
   const raw = attributes?.current_position
-  const n = raw == null ? fallback : Number(raw)
-  return clampInRange(Number.isFinite(n) ? n : fallback, 0, 100, fallback)
+  if (raw == null || raw === '') return fallback
+  const n = Number(raw)
+  if (!Number.isFinite(n)) return fallback
+  return clampInRange(n, 0, 100, fallback ?? 0)
 }
 
 export function coverActionErrorMessage(action: string): string {

@@ -101,24 +101,26 @@
               <div>
                 <label class="settings-form-label wk-mb-1.5">用电异常倍数</label>
                 <input aria-label="用电异常倍数"
-                  v-model.number="proactive.energyMultiplier"
+                  :value="proactive.energyMultiplier"
                   class="settings-field"
                   type="number"
                   min="1"
                   step="0.1"
                   :disabled="!proactive.enabled"
+                  @input="proactive.energyMultiplier = numberFromInput($event, proactive.energyMultiplier)"
                 />
                 <p class="agent-band-hint wk-mt-2">今日用电超过前几日均值的该倍数时提醒</p>
               </div>
               <div>
                 <label class="settings-form-label wk-mb-1.5">提醒的最低用电量（kWh）</label>
                 <input aria-label="提醒的最低用电量（kWh）"
-                  v-model.number="proactive.minEnergyKwh"
+                  :value="proactive.minEnergyKwh"
                   class="settings-field"
                   type="number"
                   min="0"
                   step="0.1"
                   :disabled="!proactive.enabled"
+                  @input="proactive.minEnergyKwh = numberFromInput($event, proactive.minEnergyKwh)"
                 />
                 <p class="agent-band-hint wk-mt-2">低于该值时即使翻倍也不提醒，避免小基数误报</p>
               </div>
@@ -138,12 +140,13 @@
               <div>
                 <label class="settings-form-label wk-mb-1.5">预报检查时段数</label>
                 <input aria-label="预报检查时段数"
-                  v-model.number="proactive.forecastSlots"
+                  :value="proactive.forecastSlots"
                   class="settings-field"
                   type="number"
                   min="1"
                   max="12"
                   :disabled="!proactive.enabled"
+                  @input="proactive.forecastSlots = numberFromInput($event, proactive.forecastSlots)"
                 />
                 <p class="agent-band-hint wk-mt-2">每个时段约 3 小时；4 个时段即未来 12 小时</p>
               </div>
@@ -177,48 +180,52 @@
               <div>
                 <label class="settings-form-label wk-mb-1.5">无人多少分钟后算离开</label>
                 <input aria-label="无人多少分钟后算离开"
-                  v-model.number="proactive.motionIdleMinutes"
+                  :value="proactive.motionIdleMinutes"
                   class="settings-field"
                   type="number"
                   min="1"
                   max="1440"
                   :disabled="!proactive.watchdogEnabled"
+                  @input="proactive.motionIdleMinutes = numberFromInput($event, proactive.motionIdleMinutes)"
                 />
                 <p class="agent-band-hint wk-mt-2">太短会误判（人坐着不动也会没触发）</p>
               </div>
               <div>
                 <label class="settings-form-label wk-mb-1.5">设备空转阈值（分钟）</label>
                 <input aria-label="设备空转阈值（分钟）"
-                  v-model.number="proactive.idleDeviceMinutes"
+                  :value="proactive.idleDeviceMinutes"
                   class="settings-field"
                   type="number"
                   min="1"
                   max="1440"
                   :disabled="!proactive.watchdogEnabled"
+                  @input="proactive.idleDeviceMinutes = numberFromInput($event, proactive.idleDeviceMinutes)"
                 />
                 <p class="agent-band-hint wk-mt-2">灯 / 风扇 / 空调开启超过该时长视为浪费</p>
               </div>
               <div>
                 <label class="settings-form-label wk-mb-1.5">开关类常开阈值（分钟）</label>
                 <input aria-label="开关类常开阈值（分钟）"
-                  v-model.number="proactive.idleSwitchMinutes"
+                  :value="proactive.idleSwitchMinutes"
                   class="settings-field"
                   type="number"
                   min="1"
                   max="1440"
                   :disabled="!proactive.watchdogEnabled"
+                  @input="proactive.idleSwitchMinutes = numberFromInput($event, proactive.idleSwitchMinutes)"
                 />
                 <p class="agent-band-hint wk-mt-2">开关类不像灯那样显眼，阈值建议更长</p>
               </div>
               <div>
                 <label class="settings-form-label wk-mb-1.5">单次最多自动关停</label>
                 <input aria-label="单次最多自动关停"
-                  v-model.number="proactive.maxAutoCloseDevices"
+                  :value="proactive.maxAutoCloseDevices"
                   class="settings-field"
                   type="number"
                   min="1"
                   max="20"
                   :disabled="!proactive.watchdogEnabled || !proactive.autoCloseEnabled"
+                  @input="proactive.maxAutoCloseDevices = numberFromInput($event, proactive.maxAutoCloseDevices)"
                 />
                 <p class="agent-band-hint wk-mt-2">只关低危设备域，门锁 / 安防 / 燃气 / 窗帘永不自动操作</p>
               </div>
@@ -273,4 +280,11 @@ const emit = defineEmits<{
   'set-quiet-time': [kind: 'start' | 'end', event: Event]
   run: []
 }>()
+
+function numberFromInput(event: Event, fallback: number): number {
+  const raw = (event.target as HTMLInputElement).value.trim()
+  if (!raw) return fallback
+  const next = Number(raw)
+  return Number.isFinite(next) ? next : fallback
+}
 </script>

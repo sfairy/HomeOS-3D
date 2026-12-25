@@ -571,14 +571,21 @@ class DatabaseRetentionService:
         """
         cutoff = self.cutoff_for_days(self.resolve_retention_days_for("eventLog"))
         cutoff_hour = cutoff.strftime("%Y-%m-%d %H")
-        cutoff_day = cutoff.strftime("%Y-%m-%d")
+        water_days = self.resolve_retention_days_for("eventLog")
+        try:
+            water_cfg = (self._app_config.get("water") or {}) if self._app_config is not None else {}
+            learning = int(water_cfg.get("usageLearningDays") or 7)
+            water_days = max(int(water_days), max(3, learning))
+        except (TypeError, ValueError):
+            water_days = max(int(water_days), 7)
+        water_cutoff_day = self.cutoff_for_days(water_days).strftime("%Y-%m-%d")
         try:
             with self._session_factory() as session:
                 result = session.execute(delete(EnergyUsageHourly).where(EnergyUsageHourly.hour < cutoff_hour))
                 removed = int(result.rowcount or 0)
                   # 日用水同属「原始过程数据」：与小时能耗同一轮、同一保留期，不新增配置键。
                 water_deleted = int(
-                    session.execute(delete(WaterUsageDaily).where(WaterUsageDaily.day < cutoff_day)).rowcount or 0
+                    session.execute(delete(WaterUsageDaily).where(WaterUsageDaily.day < water_cutoff_day)).rowcount or 0
                 )
                 if removed or water_deleted:
                     session.commit()

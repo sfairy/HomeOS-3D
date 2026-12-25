@@ -117,6 +117,9 @@ class IaqMonitor(MonitorEmitMixin, PeriodicMonitor):
 
     async def tick(self) -> None:
         cfg = describe_iaq_config(self._config.get("iaq") or {})
+        probe = getattr(self._store, "is_ha_connected", None)
+        if callable(probe) and not probe():
+            return
         entities = self._store.get_all()
         now = time.monotonic()
         self._check_mold(entities, cfg, now)

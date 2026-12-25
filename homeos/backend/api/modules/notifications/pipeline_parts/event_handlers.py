@@ -98,7 +98,8 @@ class NotificationEventHandlersHelper:
     SECURITY_ALERT_CHANNELS = ("in_app", "email", "webpush", "wecom")
 
     def _resolve_security_alert_channels(self) -> list[str] | None:
-        raw = self._get_security_cfg().get("alertChannels")
+        cfg = self._get_security_cfg() or {}
+        raw = cfg.get("alertChannels")
         if not isinstance(raw, list) or not raw:
             return None
         forced: list[str] = []
@@ -106,6 +107,9 @@ class NotificationEventHandlersHelper:
             if channel in self.SECURITY_ALERT_CHANNELS and channel not in forced:
                 forced.append(channel)
         if not forced:
+            return None
+        # 出厂默认是 ``["in_app"]``：用户没显式改过时，入侵/烟感仍应走已配置的外发通道。
+        if cfg.get("alertChannelsExplicit") is not True and forced == ["in_app"]:
             return None
         if "in_app" in forced:
             forced.append("socket")

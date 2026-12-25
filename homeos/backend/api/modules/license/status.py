@@ -13,6 +13,8 @@ from .crypto import (
     parse_timestamp,
 )
 from .features import (
+    FEATURE_API,
+    FEATURE_DISPLAY,
     FEATURE_EDITOR,
     FEATURE_INTERACTION_3D,
     MODULE_FEATURES,
@@ -94,7 +96,9 @@ class LicenseStatusMixin(_LicenseStatusHost):
         return {
             "required": self.settings.license_required,
             "allowed": allowed,
+            "apiAllowed": True if not self.settings.license_required else _granted(FEATURE_API),
             "editorAllowed": _granted(FEATURE_EDITOR),
+            "displayAllowed": True if not self.settings.license_required else _granted(FEATURE_DISPLAY),
             "status": effective_status,
             "statusLabel": STATUS_LABELS.get(effective_status, effective_status),
             "instanceId": state.instance_id,

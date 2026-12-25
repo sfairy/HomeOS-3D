@@ -100,17 +100,18 @@ class EnergyReportExtraMixin:
         days = 7 if resolved == "W" else (30 if resolved == "M" else 365)
         start = today - timedelta(days=days - 1)
         with self._database.session_factory() as session:
+            unit = resolve_unit(session, ids)
             rows = session.execute(
                 select(EnergyUsageDaily.entity_id, func.sum(EnergyUsageDaily.kwh))
                 .where(
                     EnergyUsageDaily.entity_id.in_(ids),
                     EnergyUsageDaily.day >= start.isoformat(),
                     EnergyUsageDaily.day <= today.isoformat(),
+                    EnergyUsageDaily.unit == unit,
                 )
                 .group_by(EnergyUsageDaily.entity_id)
                 .order_by(func.sum(EnergyUsageDaily.kwh).desc())
             ).all()
-            unit = resolve_unit(session, ids)
         total = round(sum(float(value or 0.0) for _eid, value in rows), 2)
         items = [
             {

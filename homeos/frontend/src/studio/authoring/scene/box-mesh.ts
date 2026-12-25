@@ -117,7 +117,13 @@ export function addArchitectureMesh(
   architectureColor: any,
   architectureOptions: ArchitectureMeshOptions = {},
 ) {
-  const mergedGeometry = mergeBoxGeometries(deps, architectureSpecs)
+  const mergedGeometry = architectureSpecs?.isBufferGeometry
+    ? architectureSpecs
+    : Array.isArray(architectureSpecs) && architectureSpecs[0]?.isBufferGeometry
+      ? architectureSpecs.length === 1
+        ? architectureSpecs[0]
+        : mergeGeometries(architectureSpecs)
+      : mergeBoxGeometries(deps, architectureSpecs)
   if (!mergedGeometry) return null
   const architectureMesh = new THREE.Mesh(
     mergedGeometry,
@@ -127,7 +133,7 @@ export function addArchitectureMesh(
     (architectureMesh.castShadow = architectureOptions.castShadow !== false),
     (architectureMesh.receiveShadow = architectureOptions.receiveShadow !== false),
     (architectureMesh.renderOrder = architectureOptions.renderOrder ?? 0),
-    (architectureMesh.userData.architectureSharedGeometry = true),
+    (architectureMesh.userData.architectureSharedGeometry = !architectureSpecs?.isBufferGeometry),
     (architectureMesh.userData.architectureSharedMaterial = true),
     architectureParent.add(architectureMesh),
     architectureMesh

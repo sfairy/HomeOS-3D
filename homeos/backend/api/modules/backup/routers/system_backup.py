@@ -37,6 +37,7 @@ class RestoreServerBackupRequest(BaseModel):
     name: str = Field(default="", max_length=255)
     confirm: bool = False
     adminPassword: str = Field(default="", max_length=128)
+    acknowledgeMissingSecrets: bool = False
 
 
 def _server(request: Request):
@@ -131,7 +132,10 @@ async def restore_server_backup_file(
         result = await runner(
             _server(request).restore_file,
             str(payload.name or ""),
-            {"confirm": payload.confirm is True},
+            {
+                "confirm": payload.confirm is True,
+                "acknowledgeMissingSecrets": payload.acknowledgeMissingSecrets is True,
+            },
             dispose=(lambda: dispose_databases(request.app)) if database is not None else None,
         )
         # 与 /backups/restore 对齐：refresh 必须在 maintenance 窗口内完成，否则新库已切换而进程内配置/HA 仍是旧的，并发请求会脏读脏写。

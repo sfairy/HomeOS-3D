@@ -283,10 +283,11 @@ def record_applied_freeze(
 
 
 def reward_points_for(order: Order, rate_percent: float) -> int:
-    """按实付金额计算奖励积分，返回**厘**。免费订单不参与奖励。"""
-    if not order.amount_cents or order.amount_cents <= 0:
+    """按净实付金额计算奖励积分，返回**厘**。免费订单不参与奖励。"""
+    net_cents = max(0, int(order.amount_cents or 0) - int(order.refund_amount_cents or 0))
+    if net_cents <= 0:
         return 0
-    return money.apply_rate_floor_cents(int(order.amount_cents), rate_percent)
+    return money.apply_rate_floor_cents(net_cents, rate_percent)
 
 
 def grant_order_reward(
@@ -297,6 +298,8 @@ def grant_order_reward(
     enabled: bool,
 ) -> int:
     """订单履约成功后给邀请人记奖励。返回**实际发放的积分（厘）**。"""
+    if order.referral_reward_points_centi:
+        return int(order.referral_reward_points_centi)
     if not enabled or not order.account_id:
         return 0
     buyer = session.get(Account, order.account_id)
@@ -335,6 +338,46 @@ def grant_order_reward(
     return points_centi
 
 
+def _shrink_pending_withdrawals(session: Session, wallet: ReferralWallet, *, need_centi: int) -> None:
+    """奖励扣回时优先收缩进行中的提现冻结，避免冻结额把可扣余额挡住。"""
+    remaining = max(0, int(need_centi))
+    if remaining <= 0:
+        return
+    pending = list(
+        session.scalars(
+            select(ReferralWithdrawal)
+            .where(ReferralWithdrawal.wallet_id == wallet.id)
+            .where(ReferralWithdrawal.status == "pending")
+            .order_by(ReferralWithdrawal.created_at.desc())
+        )
+    )
+    for withdrawal in pending:
+        if remaining <= 0:
+            break
+        frozen = int(withdrawal.points_centi or 0)
+        if frozen <= 0:
+            continue
+        take = min(frozen, remaining)
+        withdrawal.points_centi = frozen - take
+        fee = int(withdrawal.fee_points_centi or 0)
+        withdrawal.net_points_centi = max(0, int(withdrawal.points_centi) - fee)
+        if withdrawal.points_centi <= 0:
+            withdrawal.status = "rejected"
+            withdrawal.resolved_at = utcnow()
+            withdrawal.note = ((withdrawal.note or "") + "；退款扣回后提现已取消")[:255]
+        ledger_entry(
+            session,
+            wallet,
+            kind="release",
+            frozen_delta_centi=-take,
+            note="退款扣回，收缩进行中的提现冻结",
+            reference=withdrawal.request_key,
+            min_frozen_centi=0,
+        )
+        remaining -= take
+    session.flush()
+
+
 def reverse_order_reward(
     session: Session,
     *,
@@ -370,7 +413,12 @@ def reverse_order_reward(
         points_centi = int(remaining * ratio)
     if points_centi <= 0:
         return 0, 0
-    deductible = min(points_centi, available_points_centi(wallet))
+    available = available_points_centi(wallet)
+    if points_centi > available:
+        _shrink_pending_withdrawals(session, wallet, need_centi=points_centi - available)
+        session.refresh(wallet)
+    balance = int(wallet.balance_centi or 0)
+    deductible = min(points_centi, max(0, balance))
     shortfall = points_centi - deductible
     detail = note if not shortfall else (
         f"{note}；余额不足，另有 {money.format_centi(shortfall)} 积分无法扣回，请人工追偿"
@@ -384,7 +432,12 @@ def reverse_order_reward(
         note=detail,
         reference=order.order_no,
         order_id=order.id,
+        min_balance_centi=0,
     )
+    session.refresh(wallet)
+    if int(wallet.frozen_centi or 0) > int(wallet.balance_centi or 0):
+        overflow = int(wallet.frozen_centi or 0) - int(wallet.balance_centi or 0)
+        _shrink_pending_withdrawals(session, wallet, need_centi=overflow + deductible)
     # 只扣减尚未冲销的奖励；短差已通过返回值 + 台账明细 + 运营事件暴露。
     order.referral_reward_points_centi = remaining - points_centi
     session.flush()

@@ -50,6 +50,8 @@ DOOR_OPENER_BINDING_FIELDS = frozenset(
         "size",
         "label",
         "height",
+        "heightOffset",
+        "followFloor",
         "floorId",
         "modelId",
         "deviceId",

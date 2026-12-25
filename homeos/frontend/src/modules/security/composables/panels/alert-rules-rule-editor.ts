@@ -104,6 +104,9 @@ function useAlertRulesPanelRuleEditor(options: {
       condValue: 'on',
       condAttr: 'brightness',
       clauses: [defaultAlertClause()],
+      forSeconds: 0,
+      clearDelaySeconds: 0,
+      escalationMinutes: 0,
     }
     inferCooldownUnit(60)
     captureEditingBaseline()

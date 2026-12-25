@@ -246,6 +246,7 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
     ((deps.editorCtx.editorRenderer = new PanelRenderer(deps.editorCanvasElement, {
       editable: true,
       editorWorkspace: true,
+      previewPhase: () => deps.editorCtx.dayNightEditor?.phase?.() || null,
       getSavedComponent: (componentId: any) =>
         findComponent(deps.editorCtx.baselineDocument, componentId)?.component ?? null,
       historySeriesCache: deps.historySeriesCacheById,

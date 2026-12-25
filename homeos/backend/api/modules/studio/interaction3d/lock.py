@@ -35,6 +35,8 @@ LOCK_FIELDS = frozenset(
         'hinge',
         'label',
         'height',
+        'heightOffset',
+        'followFloor',
         'floorId',
         'modelId',
         'deviceId',
@@ -68,6 +70,8 @@ LOCK_NON_TEXT_FIELDS = frozenset(
         'y',
         'size',
         'height',
+        'heightOffset',
+        'followFloor',
         'duration',
         'fontSize',
         'labelMode',
@@ -207,6 +211,9 @@ def _validate_door_binding(ctx: ValidationContext, binding: Any) -> None:
         if not ctx.number(coordinate, -math.inf, math.inf):
             _fail_lock()
     ctx.validate_camera(binding.get('focusCamera'))
+    from .marker_height import validate_marker_height
+
+    validate_marker_height(binding, low=-1000, high=1000, path='门锁标签')
 
 
 def validate_lock_bindings(ctx: ValidationContext, bindings: Any) -> None:

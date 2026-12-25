@@ -1,4 +1,32 @@
 import { domElement } from '@/studio/shared/util/dom'
+export function markerHeightChanged(source: any, target: any = {}) {
+  return source.height !== target.height || source.heightOffset !== target.heightOffset || (source.followFloor === true) !== (target.followFloor === true)
+}
+
+export function markerHeightBatchField(model = false) {
+  return {
+    key: 'height',
+    label: '高度',
+    optional: true,
+    read: (source: any) =>
+      model
+        ? Number.isFinite(source.height)
+          ? { height: source.height }
+          : { heightOffset: source.heightOffset }
+        : { height: source.height, followFloor: source.followFloor },
+    format: (value: any) =>
+      'heightOffset' in value
+        ? '跟随各自模型，偏移 ' + (value.heightOffset ?? 0) + ' 米'
+        : (model ? '指定高度' : value.followFloor ? '跟随地面' : '楼层零点') +
+          (Number.isFinite(value.height) ? ' ' + value.height + ' 米' : '，默认高度'),
+    write: (target: any, value: any) => {
+      if (target.positionMode !== 'fixed')
+        for (const key of model ? ['height', 'heightOffset'] : ['height', 'followFloor'])
+          value[key] === undefined ? delete target[key] : (target[key] = value[key])
+    },
+  }
+}
+
 export function copyBatchFields(target: any, source: any, fields: any) {
   for (const field of fields) {
     if (field.compatible && !field.compatible(target)) continue

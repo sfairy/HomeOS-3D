@@ -67,7 +67,16 @@ async function toggleValve() {
   error.value = ''
   try {
     const action = valveClosed.value ? openWaterValve : closeWaterValve
-    await action()
+    const response = await action()
+    const payload = response.data
+    if (payload?.queued) {
+      error.value = '主水阀指令已排队，HA 恢复后下发'
+      return
+    }
+    if (payload && payload.success === false) {
+      error.value = payload.verified === false ? '主水阀指令已下发，但状态未核验通过' : '主水阀操作未成功'
+      return
+    }
     await refresh()
   } catch (err) {
     error.value = (err as { message?: string })?.message || '操作主水阀失败'

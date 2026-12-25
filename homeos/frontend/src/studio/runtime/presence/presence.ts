@@ -4,6 +4,7 @@ import { domElement } from '@/studio/shared/util/dom'
 import { createSvgElement as createSvgNode } from '@/studio/shared/util/dom'
 import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
 import { interaction3dPreviewSize, observeInteraction3dPreview } from '@/studio/bridge/presets'
+import { wallExtentPoints } from '@/studio/shared/scene/arc'
 
 const DESIGNS = {
   traveler: {
@@ -611,7 +612,7 @@ export async function openPresenceEditor({
   function fitPlanToContent() {
     const fittingFloor = currentFloor(),
       planPoints = [
-        ...(fittingFloor?.plan?.walls || []).flatMap((wallSegment: any) => [wallSegment.start, wallSegment.end]),
+        ...(fittingFloor?.plan?.walls || []).flatMap((wallSegment: any) => wallExtentPoints(wallSegment)),
         ...(selectedSensor?.route || []),
       ],
       pointXs = planPoints.map((pointForX) => pointForX.x),

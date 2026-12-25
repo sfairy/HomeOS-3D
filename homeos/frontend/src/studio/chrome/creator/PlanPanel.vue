@@ -37,6 +37,8 @@ const floorplanStore = useStudioFloorplanStore()
                         <div class="drawing-tool-buttons" id="drawing-tools-indoor" hidden>
                             <button class="tool-button" type="button" data-tool="wall" aria-pressed="false"
                                 title="连续画墙"><i class="hb-ui-icon" aria-hidden="true"></i><span>墙体</span><small>连续画墙</small></button>
+                            <button class="tool-button" type="button" data-tool="arc" aria-pressed="false"
+                                title="起点 → 终点 → 定弧度"><i class="hb-ui-icon" aria-hidden="true"></i><span>三点画弧</span><small>起点 → 终点 → 定弧度</small></button>
                             <button class="tool-button" type="button" data-tool="window" aria-pressed="false"
                                 title="将窗户吸附到墙上"><i class="hb-ui-icon" aria-hidden="true"></i><span>窗户</span><small>吸附到墙上</small></button>
                             <button class="tool-button" type="button" data-tool="door" aria-pressed="false"
@@ -49,7 +51,7 @@ const floorplanStore = useStudioFloorplanStore()
                                 title="拖出矩形，仅切除当前层楼板"><i class="hb-ui-icon" aria-hidden="true"></i><span>楼板洞口</span><small>仅切除当前层楼板</small></button>
                             <!-- 地面分区：点选地面后换铺面，或画一条线把它切成两块。 -->
                             <button class="tool-button" type="button" data-tool="floor-region" aria-pressed="false"
-                                title="点选地面，画线分割或换铺面"><i class="hb-ui-icon" aria-hidden="true"></i><span>地面分割</span><small>点选地面，画线分割或换铺面</small></button>
+                                title="点选地面，多点直线/弧线划分或换铺面"><i class="hb-ui-icon" aria-hidden="true"></i><span>地面分割</span><small>多点直线或弧线划分</small></button>
                         </div>
                     </div>
                     <div class="drawing-tool-section drawing-tool-section--courtyard">

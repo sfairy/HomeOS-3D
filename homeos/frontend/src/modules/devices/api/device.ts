@@ -197,7 +197,13 @@ export function listDeviceTimers(config?: ApiRequestConfig) {
 
 /** 设置（或覆盖）某实体的倒计时。重复调用是覆盖而不是叠加。 */
 export function setDeviceTimer(
-  payload: { entityId: string; seconds: number; service?: string; data?: Record<string, unknown> },
+  payload: {
+    entityId: string
+    seconds: number
+    service?: string
+    data?: Record<string, unknown>
+    confirm?: boolean
+  },
   config?: ApiRequestConfig,
 ) {
   return apiPost<DeviceTimerCreateResult>('/services/timer', payload, config)

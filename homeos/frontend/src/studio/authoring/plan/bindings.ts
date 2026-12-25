@@ -9,6 +9,7 @@ import {
   wallJoinExtensions,
   nearestWall,
 } from './geometry'
+import { isArcWall, pointOnWall, wallArcMetrics, wallTangentAt } from '@/studio/shared/scene/arc'
 import { itemPlanFootprint, itemPlanFootprintOffset } from '../items/item-posture'
 import { type PlanEditPreviewFlags } from '../app/app-types'
 import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
@@ -187,20 +188,15 @@ export function computeWallPolygons(runtime: StudioAppRuntime, polygonWallList: 
 export function wallWindowSpan(runtime: StudioAppRuntime, windowRecord: any) {
   const owningWall = runtime.appCtx.studioState.walls.find((wallMatch) => wallMatch.id === windowRecord.wallId)
   if (!owningWall) return null
-  const wallDeltaX = owningWall.end.x - owningWall.start.x,
-    wallDeltaY = owningWall.end.y - owningWall.start.y,
-    hypot = Math.hypot(wallDeltaX, wallDeltaY)
-  if (!hypot) return null
-  const windowClampT = clampWindowT(owningWall, windowRecord, runtime.getPixelsPerMeter() || 1),
-    windowCenterPoint = {
-      x: owningWall.start.x + wallDeltaX * windowClampT,
-      y: owningWall.start.y + wallDeltaY * windowClampT,
-    },
-    windowHalfWidth = Math.min((windowRecord.width * (runtime.getPixelsPerMeter() || 1)) / 2, hypot / 2),
-    wallUnitVector = {
-      x: wallDeltaX / hypot,
-      y: wallDeltaY / hypot,
-    }
+  const pixelsPerMeter = runtime.getPixelsPerMeter() || 1,
+    wallLength = isArcWall(owningWall)
+      ? wallArcMetrics(owningWall).length
+      : Math.hypot(owningWall.end.x - owningWall.start.x, owningWall.end.y - owningWall.start.y)
+  if (!wallLength) return null
+  const windowClampT = clampWindowT(owningWall, windowRecord, pixelsPerMeter),
+    windowCenterPoint = pointOnWall(owningWall, windowClampT),
+    windowHalfWidth = Math.min((windowRecord.width * pixelsPerMeter) / 2, wallLength / 2),
+    wallUnitVector = wallTangentAt(owningWall, windowClampT)
   return {
     wall: owningWall,
     center: windowCenterPoint,

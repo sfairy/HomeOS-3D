@@ -117,7 +117,8 @@ export function updateEditorSelectionCore(deps: StageControlsDeps) {
   deps.editorSelectionElement.hidden = !deps.isEditing
   const deviceKindLabels = {
       light: '灯光',
-      climate: '空调/浴霸',
+      climate: '空调/出风口',
+      'bath-heater': '浴霸',
       fan: '电风扇',
       purifier: '空气净化器',
       'water-heater': '热水器',
@@ -199,7 +200,7 @@ export function collectClimateBindingsCore(deps: StageControlsDeps) {
                 ? ['fan', 'ceiling-fan']
                 : deps.options.environment?.airPurifiers?.includes(climateSourceEntry)
                   ? ['airpurifier']
-                  : ['wallac', 'floorac', 'airoutlet'],
+                  : ['wallac', 'floorac', 'airoutlet', 'bath-heater'],
       ),
       isCeilingFan =
         isFanBinding && (climateModel?.type === 'ceiling-fan' || climateSourceEntry.visualMode === 'ceiling')
@@ -209,6 +210,7 @@ export function collectClimateBindingsCore(deps: StageControlsDeps) {
       pedestalFan: isFanBinding || isExhaustBinding,
       exhaustFan: isExhaustBinding,
       ceilingFan: isCeilingFan,
+      bathModel: climateModel?.type === 'bath-heater',
       waterHeater: isWaterHeaterBinding,
       airPurifier: (deps.options.environment?.airPurifiers || []).includes(climateSourceEntry),
       heatingBoiler: isHeatingBoilerBinding,
@@ -244,7 +246,9 @@ export function collectClimateBindingsCore(deps: StageControlsDeps) {
                 ? 'mdi:fan'
                 : deps.options.environment?.airPurifiers?.includes(climateSourceEntry)
                   ? 'mdi:air-purifier'
-                  : 'mdi:air-conditioner'),
+                  : climateModel?.type === 'bath-heater'
+                    ? 'mdi:heating-coil'
+                    : 'mdi:air-conditioner'),
     }
   })
 }
@@ -306,10 +310,12 @@ export function collectModuleBindingsCore(deps: StageControlsDeps) {
                       : deps.activeModule === 'cover'
                         ? deps.collectGroupedCovers().filter((coverFilteredBinding: any) => !coverFilteredBinding.airer)
                         : deps.activeModule === 'climate'
-                          ? collectClimateBindingsCore(deps).filter((climateFilteredBinding) =>
-                              (deps.options.environment?.airConditioners || []).some(
-                                (climateFilterSource: any) => climateFilterSource.id === climateFilteredBinding.id,
-                              ),
+                          ? collectClimateBindingsCore(deps).filter(
+                              (climateFilteredBinding) =>
+                                !climateFilteredBinding.bathModel &&
+                                (deps.options.environment?.airConditioners || []).some(
+                                  (climateFilterSource: any) => climateFilterSource.id === climateFilteredBinding.id,
+                                ),
                             )
                           : deps.activeModule === 'water-heater'
                             ? collectClimateBindingsCore(deps).filter((waterHeaterFilteredBinding) =>
@@ -329,8 +335,7 @@ export function collectModuleBindingsCore(deps: StageControlsDeps) {
                                   )
                                 : deps.activeModule === 'bath-heater'
                                   ? collectClimateBindingsCore(deps).filter(
-                                      (bathHeaterFilteredBinding) =>
-                                        bathHeaterFilteredBinding.climateType === 'bath-heater',
+                                      (bathHeaterFilteredBinding) => bathHeaterFilteredBinding.bathModel,
                                     )
                                   : deps.activeModule === 'heating-boiler'
                                     ? collectClimateBindingsCore(deps).filter(

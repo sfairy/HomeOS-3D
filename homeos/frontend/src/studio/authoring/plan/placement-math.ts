@@ -1,4 +1,6 @@
 /** 平面摆放的**数学**：OBB 四角、投影区间、吸附、标尺几何。 */
+import { isArcWall, projectWallArc, wallArcFrame, wallArcMetrics } from '@/studio/shared/scene/arc'
+
 export type Point = { x: number; y: number }
 
 /** 只读需要的字段：`points` 相关的纯函数不引入宽类型。 */
@@ -196,7 +198,7 @@ type SnapPlacementInput = {
   /** 可吸附的其它物件。 */
   targets?: PlanRectLike[]
   /** 墙面：`start / end` 为平面像素，`thickness` 为米。 */
-  walls?: Array<{ id?: string; start: Point; end: Point; thickness?: number }>
+  walls?: Array<{ id?: string; start: Point; end: Point; thickness?: number; arcBulge?: number }>
   pixelsPerMeter: number
   /** 容差（平面像素）。用 `placementTolerance()` 算，不要写死。 */
   tolerance: number
@@ -370,10 +372,24 @@ function referenceMovingAxis(context: SnapContext & { moving?: PlanRectLike[] })
 /** 墙面参照的候选：按 `thickness / 2` 向两侧偏移，支持斜墙。 */
 function pushWallCandidates(
   context: SnapContext,
-  wall: { id?: string; start: Point; end: Point; thickness?: number },
+  wall: { id?: string; start: Point; end: Point; thickness?: number; arcBulge?: number },
   point: Point | null,
   push: PushCandidate,
 ): void {
+  if (isArcWall(wall)) {
+    const metrics = wallArcMetrics(wall),
+      frame = wallArcFrame(metrics, projectWallArc(context.centroid, metrics).t),
+      span = context.maxRadius + context.tolerance,
+      along = (distance: number) => ({
+        x: frame.point.x + frame.tangent.x * distance,
+        y: frame.point.y + frame.tangent.y * distance,
+      })
+    wall = {
+      ...wall,
+      start: along(-Math.min(frame.s, span)),
+      end: along(Math.min(metrics.length - frame.s, span)),
+    }
+  }
   const delta = subtract(wall.end, wall.start)
   if (vectorLength(delta) < 1e-6) return
   const unit = normalizeVector(delta)

@@ -17,6 +17,7 @@ import { runtimeStyleHref } from '@/studio/shared/util/asset-revision'
 import { GENERIC_DEVICE_KINDS, genericDeviceProfile, isGenericDeviceKind } from '../devices/device/device'
 import { domElement } from '@/studio/shared/util/dom'
 import { ENVIRONMENT_CATEGORY_LABELS } from './rendering/picker-row'
+import { bindingBelongsToClimateKind, filterClimateBindings, isClimateCollectionKind } from './climate-kind'
 import { modelChoiceLabel } from '@/studio/shared/model-remarks'
 import { isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
 /** 走通用设备目录的 kind（含 nas / 电视 / 投影仪 / 音箱等没有 HA domain 的种类）。 */
@@ -49,7 +50,7 @@ function climateKindLabel(kind: string): string {
   if (kind === 'fan') return '风扇 / 吊扇'
   if (kind === 'exhaust-fan') return '排气扇'
   if (kind === 'purifier') return '空气净化器'
-  return '空调/浴霸'
+  return '空调/出风口'
 }
 
 function climateKindCollection(kind: string): string {
@@ -69,23 +70,21 @@ function climateKindIcon(kind: string): string {
   return 'mdi:air-conditioner'
 }
 
-/** `climate` / `bath-heater` 共用 `airConditioners`，按条目的 `climateType` 判断归属。 */
-function bindingBelongsToKind(binding: unknown, kind: string): boolean {
-  const isBathHeater = (binding as { climateType?: unknown } | null)?.climateType === 'bath-heater'
-  return isBathHeater === (kind === 'bath-heater')
-}
-
-/** 把本类别条目合并回共用 `airConditioners`（另一类别原样保留，新条目追加在后）。 */
+/** 把本类别条目合并回共用 `airConditioners`（另一类别原样保留，新条目追加在后）。归属按模型类型，不按 `climateType`。 */
 function mergeClimateBindings(
-  previousItemList: readonly { id?: unknown }[],
+  previousItemList: readonly { id?: unknown; floorId?: unknown; modelId?: unknown }[],
   nextItemList: readonly { id?: unknown }[],
   deviceKind: string,
+  floors:
+    | ReadonlyArray<{ id?: unknown; airConditioners?: ReadonlyArray<{ id?: unknown; type?: unknown }> }>
+    | null
+    | undefined,
 ): Array<{ id?: unknown }> {
   const replacements = new Map(nextItemList.map((replacementItem) => [replacementItem.id, replacementItem])),
     merged: Array<{ id?: unknown }> = []
   for (const previousItem of previousItemList) {
     const replacementItem = replacements.get(previousItem.id)
-    if (!bindingBelongsToKind(previousItem, deviceKind)) merged.push(previousItem)
+    if (!bindingBelongsToClimateKind(previousItem, deviceKind, floors)) merged.push(previousItem)
     else if (replacementItem) {
       merged.push(replacementItem)
       replacements.delete(previousItem.id)
@@ -343,8 +342,14 @@ export async function openInteraction3dEditor({
   const map = new Map(),
     findVacuumModel = () =>
       draftProperties.devices?.vacuums?.find((vacuumModelProbe: any) => vacuumModelProbe.id === vacuumId),
-    /** `climate` / `bath-heater` 共用 `airConditioners`（浴霸是空调模型上的 climateType），两个类别各看一半。 */
-    splitsClimateBindings = () => deviceKind === 'climate' || deviceKind === 'bath-heater',
+    /** `climate` / `bath-heater` 共用 `airConditioners`，两个类别按模型类型各看一半。 */
+    splitsClimateBindings = () => isClimateCollectionKind(deviceKind),
+    climateFloors = () => sceneMetadata?.floors,
+    normalizeBathHeaterBindings = () => {
+      if (deviceKind !== 'bath-heater') return
+      for (const binding of draftProperties.environment?.airConditioners || [])
+        bindingBelongsToClimateKind(binding, 'bath-heater', climateFloors()) && (binding.climateType = 'bath-heater')
+    },
     getItemList = () => {
       const itemList = isVacuumShortcutMode
         ? findVacuumModel()?.shortcuts || []
@@ -353,15 +358,18 @@ export async function openInteraction3dEditor({
           : usesModelBinding || isTemperatureHumidityMode
             ? draftProperties.environment[collectionKey]
             : draftProperties.lights
-      return splitsClimateBindings()
-        ? (itemList || []).filter((binding: { climateType?: unknown }) => bindingBelongsToKind(binding, deviceKind))
-        : itemList
+      return splitsClimateBindings() ? filterClimateBindings(itemList || [], deviceKind, climateFloors()) : itemList
     },
     setItemList = (nextItemList: any) => {
       if (splitsClimateBindings()) {
         draftProperties.environment ||= {}
         const previousItemList = draftProperties.environment[collectionKey] || []
-        draftProperties.environment[collectionKey] = mergeClimateBindings(previousItemList, nextItemList, deviceKind)
+        draftProperties.environment[collectionKey] = mergeClimateBindings(
+          previousItemList,
+          nextItemList,
+          deviceKind,
+          climateFloors(),
+        )
         return
       }
       isVacuumShortcutMode
@@ -398,11 +406,13 @@ export async function openInteraction3dEditor({
         : ((selectedCurtainGroupId = ''),
           isCoverMode && findCurtainGroupOf(text) ? curtainGroupEntryId(findCurtainGroupOf(text)) : text)
     }
+  normalizeBathHeaterBindings()
   const __editorHost: any = {}
   __editorHost.vacuumTraceStatusByEntity = new Map()
   const __linkEditorHost = () => {
     Object.assign(__editorHost, {
       applyKindFlags,
+      normalizeBathHeaterBindings,
       describeItem,
       normalizeClickAction,
       createElement,
@@ -943,6 +953,7 @@ export async function openInteraction3dEditor({
           sceneMetadata = sceneMetadataPayload
           sceneMetadata.floors.some((sceneFloorLookup: any) => sceneFloorLookup.id === floorSelection) ||
             (floorSelection = sceneMetadata.floors[0]?.id || '')
+          normalizeBathHeaterBindings()
           renderPanel()
           refreshEditorPreview()
           shouldStartAdding && ((shouldStartAdding = false), queueMicrotask(openAddDialog))

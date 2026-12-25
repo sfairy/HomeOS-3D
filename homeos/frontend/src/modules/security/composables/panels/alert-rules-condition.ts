@@ -122,5 +122,13 @@ export function serializeEditingForm(form: AlertRuleEditForm | null) {
     condValue: form.condValue ?? '',
     condAttr: form.condAttr ?? 'brightness',
     clauses: form.clauses ?? [],
+    targetState: String(form.targetState || '').trim(),
+    operator: String(form.operator || '').trim(),
+    sound: String(form.sound || '').trim(),
+    cameraEntityId: String(form.cameraEntityId || '').trim(),
+    channels: normalizeAlertRuleChannels(form.channels),
+    forSeconds: Math.max(0, Math.floor(Number(form.forSeconds) || 0)),
+    clearDelaySeconds: Math.max(0, Math.floor(Number(form.clearDelaySeconds) || 0)),
+    escalationMinutes: Math.max(0, Math.floor(Number(form.escalationMinutes) || 0)),
   })
 }

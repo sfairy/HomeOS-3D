@@ -160,6 +160,16 @@ class UserResponse(BaseModel):
     avatarPreset: str | None = None
     #: 自定义头像（JPEG data URI）；只有 ``avatarPreset == 'custom'`` 时下发。
     avatarImage: str | None = None
+    #: 实体访问白名单；空或缺失表示不额外限制。
+    restrictions: list[str] | None = None
+
+
+class EntityRestrictionsRequest(BaseModel):
+    """``PUT /auth/restrictions``：管理员配置当前账号的实体白名单。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    restrictions: list[str] = Field(default_factory=list)
 
 
 class ProfileUpdateRequest(BaseModel):

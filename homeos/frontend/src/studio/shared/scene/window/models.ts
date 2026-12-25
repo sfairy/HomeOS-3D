@@ -3,6 +3,11 @@
 import { normalizeModelRemark } from '@/studio/shared/model-remarks'
 
 import { entries, isCustomWindow, type WindowLeaf, type WindowRecord } from './layout'
+import { isArcWall, wallArcFrame, wallArcMetrics } from '@/studio/shared/scene/arc'
+import { paneBounds, panelSpan, trackLane } from './arc'
+
+export const windowFrameId = (windowId: unknown): string =>
+  'window:' + encodeURIComponent(String(windowId)) + ':@frame'
 
 /** 窗扇的模型身份：两段都做 URL 转义，和后端 `window_model_id` 完全一致。 */
 export const windowModelId = (windowId: unknown, sashId: unknown): string =>
@@ -90,21 +95,47 @@ export function windowBindingHint(
 }
 
 /** 列出一层楼里所有可绑定的窗扇。 */
-export function windowModels(floor: any): any[] {
+export function windowModels(floor: any, options: { includeLegacy?: boolean; includeFrames?: boolean } = {}): any[] {
+  const flattenModels = (models: any[]) =>
+    options.includeLegacy ? models.flatMap((model) => [model, ...(model.legacyModels || [])]) : models
   if (!floor?.scene)
-    return (floor?.windowSashes || []).map((sash: any) => ({ ...sash, modelId: sash.modelId || sash.id }))
+    return flattenModels(
+      (floor?.windowSashes || [])
+        .filter((sash: any) => options.includeFrames || sash.kind !== 'frame')
+        .map((sash: any) => ({ ...sash, modelId: sash.modelId || sash.id })),
+    )
 
   const scene = floor.scene
   const pixelsPerMeter = scene.calibration?.pixelsPerMeter || 100
   return (scene.windows || []).flatMap((window: WindowRecord, windowIndex: number) => {
     const wall = scene.walls?.find((candidate: any) => candidate.id === window.wallId)
-    if (!wall || !isCustomWindow(window)) return []
+    if (!wall) return []
+    if (!isCustomWindow(window)) {
+      if (!options.includeFrames || !isArcWall(wall)) return []
+      const metrics = wallArcMetrics(wall),
+        halfT = Math.min(0.5, (window.width * pixelsPerMeter) / 2 / metrics.length),
+        { point } = wallArcFrame(metrics, Math.max(halfT, Math.min(1 - halfT, window.t ?? 0.5))),
+        frameId = windowFrameId(window.id)
+      return [
+        {
+          id: frameId,
+          modelId: frameId,
+          windowId: window.id,
+          kind: 'frame',
+          name: normalizeModelRemark(window.remark) || '窗户 ' + (windowIndex + 1),
+          x: point.x,
+          y: point.y,
+          height: (window.sill || 0) + window.height / 2,
+        },
+      ]
+    }
     const deltaX = wall.end.x - wall.start.x
     const deltaY = wall.end.y - wall.start.y
     const wallLength = Math.hypot(deltaX, deltaY)
     if (!wallLength) return []
+    const arcMetrics = isArcWall(wall) ? wallArcMetrics(wall) : null
     const wallDirection = window.windowDesign?.wallDirection ?? 1
-    return entries(window)
+    return flattenModels(entries(window)
       .filter((entry) => !entry.node.children)
       .flatMap((entry, entryIndex) => {
         const node = entry.node
@@ -113,6 +144,24 @@ export function windowModels(floor: any): any[] {
           // 窗格中心到整窗中心的偏移（厘米），再沿墙方向投影出平面坐标。
           const offset = (entry.x + entry.width * positionRatio - window.width / 2) * pixelsPerMeter * wallDirection
           const baseName = normalizeModelRemark(window.remark) || '窗户 ' + (windowIndex + 1)
+          let arcPoint: { x: number; y: number } | undefined
+          let arcHeight: number | undefined
+          if (arcMetrics) {
+            const { w, cx, cy } = paneBounds(entry, window.width, window.height),
+              panelIndex = (node as WindowLeaf).kind === 'sliding' ? (node as WindowLeaf).panelIds?.indexOf(sashId) ?? -1 : -1,
+              span = panelSpan(w, (node as any).count),
+              along = panelIndex < 0 ? cx : cx - w / 2 + span / 2 + panelIndex * (span - 0.025),
+              lane = panelIndex < 0 ? 0 : trackLane(panelIndex, (node as any).count)
+            arcHeight = (window.sill || 0) + cy
+            const halfT = Math.min(0.5, (window.width * pixelsPerMeter) / 2 / arcMetrics.length),
+              t = Math.max(halfT, Math.min(1 - halfT, window.t ?? 0.5)),
+              frame = wallArcFrame(arcMetrics, t + (along * wallDirection * pixelsPerMeter) / arcMetrics.length),
+              radial = lane * wallDirection * pixelsPerMeter
+            arcPoint = {
+              x: frame.point.x + radial * frame.normal.x,
+              y: frame.point.y + radial * frame.normal.y,
+            }
+          }
           return {
             id: windowModelId(window.id, sashId),
             modelId: windowModelId(window.id, sashId),
@@ -121,9 +170,9 @@ export function windowModels(floor: any): any[] {
             name: baseName + ' · 窗格 ' + (entryIndex + 1) + suffix,
             remark: normalizeModelRemark(remark),
             kind: (node as WindowLeaf).kind,
-            x: wall.start.x + deltaX * (window.t ?? 0) + (offset * deltaX) / wallLength,
-            y: wall.start.y + deltaY * (window.t ?? 0) + (offset * deltaY) / wallLength,
-            height: (window.sill || 0) + window.height - entry.y - entry.height / 2,
+            x: arcPoint?.x ?? wall.start.x + deltaX * (window.t ?? 0) + (offset * deltaX) / wallLength,
+            y: arcPoint?.y ?? wall.start.y + deltaY * (window.t ?? 0) + (offset * deltaY) / wallLength,
+            height: arcHeight ?? (window.sill || 0) + window.height - entry.y - entry.height / 2,
           }
         }
         const leaf = node as WindowLeaf,
@@ -145,6 +194,6 @@ export function windowModels(floor: any): any[] {
             ),
           )
         return [groupModel]
-      })
+      }))
   })
 }

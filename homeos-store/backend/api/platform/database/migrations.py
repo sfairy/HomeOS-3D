@@ -68,10 +68,30 @@ def _order_paid_at_index(connection: sqlite3.Connection, _context: MigrationCont
     )
 
 
+#: 4 号：账号试用占用标记。就地升级会改写授权类型，必须单独持久化「已用过试用」。
+def _account_trial_used_at(connection: sqlite3.Connection, _context: MigrationContext) -> None:
+    if not _table_exists(connection, "accounts"):
+        return
+    existing = {row[1] for row in connection.execute("PRAGMA table_info(accounts)")}
+    if "trial_used_at" not in existing:
+        connection.execute("ALTER TABLE accounts ADD COLUMN trial_used_at DATETIME")
+
+
+#: 5 号：订单上下单时的邀请奖励比例快照。
+def _order_referral_rate_snapshot(connection: sqlite3.Connection, _context: MigrationContext) -> None:
+    if not _table_exists(connection, "orders"):
+        return
+    existing = {row[1] for row in connection.execute("PRAGMA table_info(orders)")}
+    if "referral_rate_percent" not in existing:
+        connection.execute("ALTER TABLE orders ADD COLUMN referral_rate_percent FLOAT")
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(BASELINE_VERSION, BASELINE_NAME, BASELINE_CHECKSUM, noop_migration),
     Migration(2, "order-license-email-claim", "s0002-email-claim", _order_license_email_claim),
     Migration(3, "order-paid-at-partial-index", "s0003-order-paid-at-index", _order_paid_at_index),
+    Migration(4, "account-trial-used-at", "s0004-account-trial-used", _account_trial_used_at),
+    Migration(5, "order-referral-rate-snapshot", "s0005-order-referral-rate", _order_referral_rate_snapshot),
 )
 
 

@@ -78,9 +78,10 @@
             <div>
               <label class="settings-form-label wk-mb-1.5">端口</label>
               <input aria-label="端口"
-                v-model.number="channelDraft.email.smtpPort"
+                :value="channelDraft.email.smtpPort"
                 class="settings-field"
                 type="number"
+                @input="channelDraft.email.smtpPort = numberFromInput($event, channelDraft.email.smtpPort)"
               />
             </div>
             <div>
@@ -586,6 +587,13 @@ interface PushSubRow {
 
 const channelDraft = defineModel<ChannelDraft>('channelDraft', { required: true })
 const agentDraft = defineModel<AgentConfig>('agentDraft', { required: true })
+
+function numberFromInput(event: Event, fallback: number): number {
+  const raw = (event.target as HTMLInputElement).value.trim()
+  if (!raw) return fallback
+  const next = Number(raw)
+  return Number.isFinite(next) ? next : fallback
+}
 
 const props = defineProps<{
   channelStatus: ChannelsStatusResult | null

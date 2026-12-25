@@ -3390,6 +3390,20 @@ export function mountInteraction3d(
       stageFrameElement.style.pointerEvents = editableEnabled && !isEditing ? 'none' : ''
       sendConfigUpdate()
     }),
+    (runtimeHandle.isDashboardAppearanceBusy = () =>
+      !isDisposed &&
+      (Boolean(selectedId) ||
+        isViewEditing ||
+        isRangeEditing ||
+        isNavigationEditing ||
+        Boolean(popupPresetEditingKind) ||
+        Boolean(popupLayoutPreview))),
+    (runtimeHandle.updateDashboardAppearance = (nextComponent: any) => {
+      if (isDisposed || !nextComponent) return
+      componentDescriptor = nextComponent
+      componentProperties = nextComponent.properties || componentProperties
+      runtimeHandle.update?.(nextComponent.properties || {}, undefined, null, nextComponent)
+    }),
     (runtimeHandle.viewCommand = (viewCommandName: any, viewCommandValue: any = undefined) =>
       new Promise((viewResolve, viewReject) => {
         if (!runtimeContext.editable || !isViewEditing || !isScenePresented || isDisposed) {

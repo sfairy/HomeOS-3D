@@ -155,7 +155,7 @@ class CouponRedemption(Base):
     __tablename__ = "coupon_redemptions"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_id)
-    coupon_id: Mapped[str] = mapped_column(String(36), ForeignKey("coupons.id", ondelete="CASCADE"), index=True)
+    coupon_id: Mapped[str] = mapped_column(String(36), ForeignKey("coupons.id", ondelete="RESTRICT"), index=True)
     account_id: Mapped[str] = mapped_column(String(36), ForeignKey("accounts.id", ondelete="CASCADE"), index=True)
     order_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("orders.id", ondelete="SET NULL"), index=True)
     discount_cents: Mapped[int] = mapped_column(Integer, default=0)

@@ -33,6 +33,7 @@ from .session_store import (
     session_token_hash,
     set_session_cookie,
 )
+from ..database.json_field import read_json_object
 from ..database.models import LoginSession, User
 from ..http.errors import forbidden, unauthorized
 from ..runtime.numbers import as_aware_utc
@@ -228,6 +229,9 @@ def _settings(request: Request):
 
 
 def resolve_restrictions(preferences: Any = None) -> list[str] | None:
+    # ORM ``User.preferences`` 落库是 JSON 文本；不先解析的话 HTTP ACL 会把已配置的白名单当成「未配置」而放行。
+    if isinstance(preferences, str):
+        preferences = read_json_object(preferences)
     if isinstance(preferences, Mapping):
         raw = preferences.get("entityRestrictions")
         if raw is None:
@@ -252,6 +256,7 @@ def _user_from_db(user: Any) -> dict[str, Any]:
         "username": user.username,
         "role": str(getattr(user, "role", "") or "ADMIN"),
         "displayName": getattr(user, "display_name", None),
+        "isActive": bool(getattr(user, "is_active", True)),
         "restrictions": resolve_restrictions(getattr(user, "preferences", None)),
         "mfa": True,
         "notificationPrefs": {},
@@ -365,6 +370,8 @@ async def require_owner(request: Request, user: dict[str, Any] = Depends(get_cur
     role = str(user.get("role") or "ADMIN").strip().upper()
     if role != "ADMIN":
         forbidden("仅管理员可访问")
+    if user.get("isActive") is False:
+        forbidden("账号已停用")
     return user
 
 

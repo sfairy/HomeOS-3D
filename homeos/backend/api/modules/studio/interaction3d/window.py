@@ -41,6 +41,8 @@ WINDOW_BINDING_FIELDS = frozenset(
         "size",
         "label",
         "height",
+        "heightOffset",
+        "followFloor",
         "floorId",
         "modelId",
         "deviceId",
@@ -75,6 +77,7 @@ WINDOW_BINDING_RANGES: dict[str, tuple[float, float]] = {
     "x": (-1e6, 1e6),
     "y": (-1e6, 1e6),
     "height": (-1000, 1000),
+    "heightOffset": (-1000, 1000),
     **APPEARANCE_RANGES,
 }
 
@@ -82,7 +85,7 @@ WINDOW_BINDING_RANGES: dict[str, tuple[float, float]] = {
 MOTION_SOURCES = ("auto", "opener", "contact")
 
 #: 布尔字段（其余非数值字段一律按字符串校验）。
-WINDOW_BOOLEAN_FIELDS = frozenset({"estimateMotion"}) | APPEARANCE_BOOLEAN_FIELDS
+WINDOW_BOOLEAN_FIELDS = frozenset({"estimateMotion", "followFloor"}) | APPEARANCE_BOOLEAN_FIELDS
 
 #: 不参与「字符串」校验的字段：数值、布尔、相机对象。先合成一份再减，避免 `SET - dict.keys() - SET - SET` 这种长运算符链（Cython 3.3 会崩）。
 WINDOW_NON_TEXT_FIELDS = frozenset(WINDOW_BINDING_RANGES) | WINDOW_BOOLEAN_FIELDS | APPEARANCE_NON_TEXT_FIELDS
@@ -131,6 +134,9 @@ def _check_window_fields(item: dict) -> None:
     """字段集与文本字段：不认识的键、超长文本都直接拒绝。"""
     if set(item) - WINDOW_BINDING_FIELDS:
         _fail_window_binding()
+    from .marker_height import validate_marker_height
+
+    validate_marker_height(item, low=-1000, high=1000, path="窗扇标签")
     for key in WINDOW_TEXT_FIELDS:
         value = item.get(key, "")
         limit = 1500 if key == "modelId" else 255

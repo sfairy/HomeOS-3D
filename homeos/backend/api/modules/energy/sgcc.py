@@ -123,7 +123,13 @@ def account_identity_key(entity_id: str | None) -> str:
     text = _text(entity_id)
     family = account_family_key(text)
     if family != text or is_sgcc_list(text):
-        return f"account:{account_leaf(family)}"
+        kind = "ele"
+        lowered = family.lower()
+        if "gas" in lowered:
+            kind = "gas"
+        elif "water" in lowered:
+            kind = "water"
+        return f"account:{kind}:{account_leaf(family)}"
     return text
 
 
@@ -241,7 +247,7 @@ def parse_daily_graph(attributes: Any) -> dict[str, float]:
     for item in _graph(attributes):
         day = _normalize_day(item.get("day") or item.get("date"))
         value = _number(item.get("ele"))
-        if day is None or value is None or value <= 0:
+        if day is None or value is None or value < 0:
             continue
         per_day[day] = max(per_day.get(day, 0.0), value)
     return per_day
@@ -253,7 +259,7 @@ def parse_monthly_graph(attributes: Any) -> dict[str, float]:
     for item in _graph(attributes):
         month = _normalize_month(item.get("day") or item.get("month") or item.get("date"))
         value = _number(item.get("ele"))
-        if month is None or value is None or value <= 0:
+        if month is None or value is None or value < 0:
             continue
         per_month[month] = max(per_month.get(month, 0.0), value)
     return per_month
@@ -281,7 +287,7 @@ def parse_list_attribute(items: list[dict[str, Any]] | None, list_key: str) -> d
             continue
         label = normalize(_first_value(item, labels))
         value = _number(_first_value(item, usages))
-        if label is None or value is None or value <= 0:
+        if label is None or value is None or value < 0:
             continue
         parsed[label] = max(parsed.get(label, 0.0), value)
     return parsed
@@ -428,7 +434,7 @@ def _days_in_month(month: str, today: date) -> list[str]:
 def _month_value(account: UtilityAccount, month: str, today: date) -> float | None:
     """该月应写入的账单级总量：优先月列表，其次「日列表覆盖整月」的求和。"""
     explicit = account.monthly.get(month)
-    if explicit is not None and explicit > 0:
+    if explicit is not None and explicit >= 0:
         return explicit
     expected = _days_in_month(month, today)
     if not expected or any(day not in account.daily for day in expected):
@@ -501,7 +507,7 @@ def collect_utility_series(
         )
         target = resolve_account_target(account, primary_entities)
         target_accounts.setdefault(target, []).append(account.family_key)
-        units.setdefault(target, unit_for_entity(target))
+        units.setdefault(target, account.unit or unit_for_entity(target))
         for day, kwh in account.daily.items():
             if day > today:
                 continue
@@ -512,7 +518,7 @@ def collect_utility_series(
         months.update(_months_fully_covered(account.daily, today))
         for month in months:
             value = _month_value(account, month, today_date)
-            if value is None or value <= 0:
+            if value is None or value < 0:
                 continue
             # 本月是「月内累计」：实时链路已经写了含今天的月行，直接覆盖会把今天的用电量抹掉。单列一档，落库时按 max 合并（见 UtilitySeries.current_months）。
             bucket = current_months if month == current_month else auth_months

@@ -10,8 +10,10 @@ export const FLOOR_REGION_PROMPT = Object.freeze({
   idle: '在平面图中点选房间或已有分区。',
   selected: '点选房间或已有分区，可以设置铺面，也可以画分割线。',
   selectedShort: '选择铺面，或在这块地面上画分割线。',
-  splitStart: '点击所选区域的边界，标记分割起点。',
-  splitEnd: '点击对侧边界完成分割，Esc 取消。',
+  splitStart: '点击边界或区内定起点。',
+  splitEnd: '点击下一点画直线。Backspace 撤回，Enter 闭合，A 切换直线/弧线，Shift 锁定。',
+  splitArc: '点击确定弧线终点。',
+  splitBulge: '移动鼠标，点击定弧度。',
 })
 
 /** 失败提示。 */
@@ -31,12 +33,19 @@ export type PlanPoint = { x: number; y: number }
 type FloorRegionPhase = 'select' | 'split'
 
 /** 一次交互的完整状态。 */
+export type FloorDrawPoint = PlanPoint & { mode?: 'line' | 'arc'; bulge?: number }
+
 export type FloorRegionInteraction = {
   phase: FloorRegionPhase
   /** `split` 阶段的第一个点；`select` 阶段为 `null`。 */
   splitStart: PlanPoint | null
   /** 已选中的区域下标；`null` 表示没选中。提交时按 `recordId` / 选择时保存的几何定位，避免「切分后下标错位改到邻居」。 */
   selectedIndex: number | null
+  points: FloorDrawPoint[]
+  pendingArcEnd: PlanPoint | null
+  hoverPoint: PlanPoint | null
+  segmentMode: 'line' | 'arc'
+  closedLoop: boolean
 }
 
 /** 「点在哪块地面里」的判定误差（米）：墙厚以内都算命中，避免点墙中心线落空。 */
@@ -46,7 +55,16 @@ const REGION_HIT_TOLERANCE = 0.05
 export const MIN_SPLIT_LENGTH = 0.3
 
 export function createFloorRegionInteraction(): FloorRegionInteraction {
-  return { phase: 'select', splitStart: null, selectedIndex: null }
+  return {
+    phase: 'select',
+    splitStart: null,
+    selectedIndex: null,
+    points: [],
+    pendingArcEnd: null,
+    hoverPoint: null,
+    segmentMode: 'line',
+    closedLoop: false,
+  }
 }
 
 /** 一个区域在平面上的包围盒（与 `FloorPoint` 同单位：场景米）。 */
@@ -85,17 +103,48 @@ export function regionHitsWithBounds(
 /** 进入切分模式（选中区域后才允许）。 */
 export function armSplit(interaction: FloorRegionInteraction): FloorRegionInteraction {
   if (interaction.selectedIndex === null) return interaction
-  return { phase: 'split', splitStart: null, selectedIndex: interaction.selectedIndex }
+  return {
+    ...interaction,
+    phase: 'split',
+    splitStart: null,
+    points: [],
+    pendingArcEnd: null,
+    hoverPoint: null,
+    closedLoop: false,
+  }
 }
 
 /** 放弃当前分割线：保留选中，回到 `select`。 */
 export function cancelSplit(interaction: FloorRegionInteraction): FloorRegionInteraction {
-  return { phase: 'select', splitStart: null, selectedIndex: interaction.selectedIndex }
+  return {
+    ...interaction,
+    phase: 'select',
+    splitStart: null,
+    points: [],
+    pendingArcEnd: null,
+    hoverPoint: null,
+    closedLoop: false,
+  }
 }
 
 /** 记录切分的第一点（面板点「画分割线」后的第一次点击）。 */
 export function setSplitStart(interaction: FloorRegionInteraction, point: PlanPoint): FloorRegionInteraction {
-  return { phase: 'split', splitStart: point, selectedIndex: interaction.selectedIndex }
+  return {
+    ...interaction,
+    phase: 'split',
+    splitStart: point,
+    points: [point],
+    pendingArcEnd: null,
+    hoverPoint: null,
+    closedLoop: false,
+  }
+}
+
+export function floorRegionDrawHint(interaction: FloorRegionInteraction): string {
+  if (interaction.phase !== 'split') return FLOOR_REGION_PROMPT.selectedShort
+  if (interaction.pendingArcEnd) return FLOOR_REGION_PROMPT.splitBulge
+  if (!interaction.points.length) return FLOOR_REGION_PROMPT.splitStart
+  return interaction.segmentMode === 'arc' ? FLOOR_REGION_PROMPT.splitArc : FLOOR_REGION_PROMPT.splitEnd
 }
 
 /** 面板标题：带序号，避免用户不知道改的是哪一块。 */

@@ -1,6 +1,7 @@
 /** 配置编辑器面板总装（`renderPanel`）：按当前设备种类拼装条件区 / 快捷区 / 绑定管理 / 批量应用等分区，并就地重建「一键应用」按钮刷新器。可变依赖 `refreshBatchButtons` 经 cell 注入以回写宿主 `let`。 */
 
 import { DEFAULT_BUTTON_SIZE } from '@/studio/bridge/presets'
+import { markerHeightControls } from '@/studio/runtime/core/marker-input'
 import { mediaDeviceProfile } from '@/studio/bridge/presets'
 import { catalogEntityLabel } from './catalog-entity-label'
 import { resolveDeviceCategoryProfile } from './device-category-choices'
@@ -17,6 +18,7 @@ import {
   renderDoorOpenerSection,
 } from './sections'
 import { ENVIRONMENT_CATEGORY_LABELS, bindPickerRow, openDeviceCategoryPicker } from './picker-row'
+import { filterClimateModels } from '../climate-kind'
 import { openConfigurationPicker, type ConfigurationChoice } from '../configuration-picker'
 import { configurationProgress } from '../configuration-progress'
 import { appendLightLongPressSettings } from './light-long-press-section'
@@ -422,8 +424,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         isFanMode = editorHost.deviceKind === 'fan',
         isExhaustFanMode = editorHost.deviceKind === 'exhaust-fan',
         bindingContainer = isBathHeaterMode || isPurifierMode || isWaterHeaterMode || isFanMode || isExhaustFanMode
-      // 空调与浴霸共用同一批模型，在「基础绑定」顶部给两段式切换。
-      if (editorHost.deviceKind === 'climate' || editorHost.deviceKind === 'bath-heater') {
+      // 空调分类仍可把空调模型标成浴霸面板；浴霸分类只绑浴霸模型，不再提供类型切换。
+      if (editorHost.deviceKind === 'climate') {
         const climateTypeFieldElement = editorHost.createElement('div', 'i3d-climate-type-field'),
           climateTypeOptionsElement = editorHost.createElement('div', 'i3d-climate-type-options')
         climateTypeOptionsElement.setAttribute('role', 'group')
@@ -461,13 +463,14 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         const floorModelCandidates = (editorHost.sceneMetadata.floors as ReadonlyArray<Record<string, unknown>>)
             .filter((candidateFloorProbe) => candidateFloorProbe.id === editorHost.floorSelection)
             .flatMap((candidateFloor) =>
-              ((candidateFloor[editorHost.collectionKey] || []) as ReadonlyArray<PickerChoiceRecord>).map(
-                (modelCandidateEntry) => ({
-                  floor: candidateFloor,
-                  model: modelCandidateEntry,
-                  key: String(candidateFloor.id) + '/' + String(modelCandidateEntry.id),
-                }),
-              ),
+              filterClimateModels(
+                (candidateFloor[editorHost.collectionKey] || []) as ReadonlyArray<PickerChoiceRecord>,
+                editorHost.deviceKind,
+              ).map((modelCandidateEntry) => ({
+                floor: candidateFloor,
+                model: modelCandidateEntry,
+                key: String(candidateFloor.id) + '/' + String(modelCandidateEntry.id),
+              })),
             ),
           currentModelKey = vector.floorId + '/' + vector.modelId,
           currentModelPresent = floorModelCandidates.some(
@@ -2395,18 +2398,47 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             ?.[editorHost.collectionKey]?.find(
               (modelBindingModelProbe: any) => modelBindingModelProbe.id === vector.modelId,
             ),
-          coverPositionGridElement = editorHost.createElement('div', 'i3d-coordinate-grid')
+          coverPositionGridElement = editorHost.createElement('div', 'i3d-coordinate-grid i3d-height-grid')
         currentContainer.append(coverPositionGridElement)
         const resetPositionButton = editorHost.createButton('恢复跟随模型', () => {
           delete vector.x
           delete vector.y
           delete vector.height
+          delete vector.heightOffset
           refreshEditorPreview()
           renderPanel()
         })
-        resetPositionButton.disabled = !['x', 'y', 'height'].some((positionKeyProbe) =>
+        resetPositionButton.disabled = !['x', 'y', 'height', 'heightOffset'].some((positionKeyProbe) =>
           Number.isFinite(vector[positionKeyProbe]),
         )
+        markerHeightControls(vector, {
+          model: Boolean(modelBindingEntry),
+          anchor: Number(modelBindingEntry?.height) || 0,
+          choose: (title, options, value, onChange) => {
+            const row = editorHost.createElement('label', 'i3d-select-row')
+            row.append(title)
+            const select = editorHost.createElement('select')
+            for (const [optionValue, optionLabel] of options) {
+              const option = editorHost.createElement('option', '', optionLabel)
+              option.value = optionValue
+              select.append(option)
+            }
+            select.value = value
+            select.addEventListener('change', () => onChange(select.value))
+            row.append(select)
+            coverPositionGridElement.append(row)
+          },
+          number: (title, value, min, max, onChange) =>
+            createNumberRow(coverPositionGridElement, title, value, min, max, 0.1, (next: any) => {
+              onChange(next)
+              refreshEditorPreview()
+              resetPositionButton.disabled = false
+            }),
+          refresh: () => {
+            refreshEditorPreview()
+            renderPanel()
+          },
+        })
         for (const [
           coverCoordinateLabel,
           coverCoordinateMin,
@@ -2416,7 +2448,6 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         ] of [
           ['x', '位置 X', -1000000, 1000000, 1],
           ['y', '位置 Y', -1000000, 1000000, 1],
-          ['height', '高度（米）', 0, 20, 0.1],
         ] as [string, string, number, number, number][]) {
           const coordinateNumericValue = Number.isFinite(vector[coverCoordinateLabel])
             ? vector[coverCoordinateLabel]
@@ -2489,8 +2520,33 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               refreshEditorPreview()
             },
           )
-        createNumberRow(lightPositionGridElement, '高度（米）', vector.height, 0, 20, 0.1, (pickedLightHeight: any) => {
-          ;(vector.height = pickedLightHeight), refreshEditorPreview()
+        lightPositionGridElement.classList.add('i3d-height-grid')
+        markerHeightControls(vector, {
+          model: false,
+          anchor: Number(vector.height) || 0,
+          choose: (title, options, value, onChange) => {
+            const row = editorHost.createElement('label', 'i3d-select-row')
+            row.append(title)
+            const select = editorHost.createElement('select')
+            for (const [optionValue, optionLabel] of options) {
+              const option = editorHost.createElement('option', '', optionLabel)
+              option.value = optionValue
+              select.append(option)
+            }
+            select.value = value
+            select.addEventListener('change', () => onChange(select.value))
+            row.append(select)
+            lightPositionGridElement.append(row)
+          },
+          number: (title, value, min, max, onChange) =>
+            createNumberRow(lightPositionGridElement, title, value, min, max, 0.1, (next: any) => {
+              onChange(next)
+              refreshEditorPreview()
+            }),
+          refresh: () => {
+            refreshEditorPreview()
+            renderPanel()
+          },
         })
         createNumberRow(
           currentContainer,

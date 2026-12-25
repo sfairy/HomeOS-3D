@@ -129,8 +129,6 @@ def request_withdrawal(
     payload: WithdrawalRequest, session: DbSession, account: AuthedAccount
 ) -> dict:
     setting = site_config.get_setting(session)
-    if not setting.referral_enabled:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="邀请活动暂时关闭。")
 
     wallet = session.scalars(
         select(ReferralWallet).where(ReferralWallet.account_id == account.id)

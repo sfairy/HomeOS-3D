@@ -31,8 +31,8 @@
         <div class="relative z-10 flex flex-col items-center">
           <ArrowUpFromLine class="w-8 h-8 text-white/20 mb-1" />
           <div class="flex items-baseline gap-1">
-            <span class="text-2xl font-bold text-white tabular-nums">{{ positionLocal }}</span>
-            <span class="text-xs font-bold cvr-percent-sign">%</span>
+            <span class="text-2xl font-bold text-white tabular-nums">{{ positionLabel }}</span>
+            <span v-if="positionKnown" class="text-xs font-bold cvr-percent-sign">%</span>
           </div>
           <span class="text-xs cvr-pos-label font-bold leading-normal">{{ '开合度' }}</span>
         </div>
@@ -47,6 +47,7 @@
           class="cover-slider"
           data-no-swipe-close
           :style="positionTrackStyle"
+          :disabled="!positionKnown"
           @input="onPositionInput"
           @change="onPositionChange"
           @mouseup="commitPosition"
@@ -98,6 +99,8 @@ const {
   commitPosition,
   hasPositionControl,
   handleAction,
+  positionKnown,
+  positionLabel,
 } = useCoverControlPopup(props)
 </script>
 

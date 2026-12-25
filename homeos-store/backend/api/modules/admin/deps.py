@@ -219,7 +219,9 @@ def _entitlement_payload(entry: Entitlement) -> dict:
         "productType": entry.product_type,
         "featureCode": entry.feature_code,
         "activeFlag": bool(entry.active),
-        "active": bool(entry.active) and (entry.expires_at is None or entry.expires_at > now),
+        "active": bool(entry.active)
+        and (entry.starts_at is None or entry.starts_at <= now)
+        and (entry.expires_at is None or entry.expires_at > now),
         "startsAt": iso_z(entry.starts_at),
         "expiresAt": iso_z(entry.expires_at),
         "createdAt": iso_z(entry.created_at),

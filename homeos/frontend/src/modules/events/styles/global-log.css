@@ -1,5 +1,7 @@
 @layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
-@layer components {
+/* 必须放在 overrides：app.css / native-dialogs 在 features 层，且加载更晚。
+   若继续用 components，弹窗宽高、按钮和滚动条会被外壳规则盖掉。 */
+@layer overrides {
   .global-log-open i {
     background: var(--wk-accent, #ff9d2e);
     box-shadow: 0 0 8px var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
@@ -7,13 +9,14 @@
   .settings-dialog.global-log-dialog {
     width: min(1080px, calc(var(--hos-screen-w, 100vw) - 48px));
     max-width: none;
+    height: auto;
     overflow: hidden;
   }
   .settings-dialog.global-log-dialog[open] {
     display: flex;
     flex-direction: column;
     height: min(800px, calc(var(--hos-screen-h, 100dvh) - 54px));
-    max-height: calc(var(--hos-screen-h, 100vh) - 24px);
+    max-height: calc(var(--hos-screen-h, 100dvh) - 24px);
     font-size: var(--wk-fs-md, 13px);
     line-height: 1.5;
   }
@@ -25,7 +28,8 @@
     overflow: clip;
   }
   .global-log-dialog .dialog-heading {
-    padding: 14px 22px;
+    flex: none;
+    padding: 16px 22px 14px;
   }
   .global-log-dialog .dialog-heading h2 {
     font-size: var(--wk-fs-page, 18px);
@@ -52,7 +56,7 @@
     flex: 1;
     min-height: 0;
     flex-direction: column;
-    overflow: auto;
+    overflow: hidden;
     overscroll-behavior: contain;
   }
   .global-log-body > * {
@@ -62,8 +66,9 @@
   .global-log-toolbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto auto;
+    align-items: center;
     gap: 10px;
-    padding: 16px var(--gutter) 0;
+    padding: 14px var(--gutter) 0;
   }
   .global-log-toolbar svg {
     width: 16px;
@@ -106,24 +111,35 @@
   }
   .global-log-switch {
     padding: 3px;
+    min-height: var(--wk-control-h, 36px);
   }
   .global-log-switch button {
-    min-height: var(--wk-control-h-sm, 30px);
-    padding: 4px 14px;
+    min-height: 28px;
+    padding: 4px 12px;
     border: none;
+    border-radius: 5px;
     background: transparent;
     color: var(--wk-muted, #8794a1);
+    box-shadow: none;
   }
-  .global-log-switch [aria-pressed="true"] {
+  .global-log-switch button:hover {
+    color: var(--wk-ink, #f5f7f9);
+    background: var(--wk-surface-2, #17212b);
+  }
+  .global-log-switch [aria-pressed="true"],
+  .global-log-switch [aria-pressed="true"]:hover {
     color: var(--wk-accent-bright, #ffb358);
     background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
     font-weight: 650;
   }
   .global-log-toolbar > button {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
+    min-height: var(--wk-control-h, 36px);
+    padding: 0 12px;
+    white-space: nowrap;
   }
   #global-log-toggle:after {
     content: "";
@@ -145,9 +161,14 @@
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 8px;
-    padding: 12px var(--gutter) 0;
+    padding: 10px var(--gutter) 0;
   }
-  .global-log-body select {
+  .global-log-dialog .custom-select {
+    width: 100%;
+    min-width: 0;
+  }
+  .global-log-body select,
+  .global-log-dialog .custom-select-button {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -156,9 +177,10 @@
     background: var(--wk-field, #10171e);
     min-width: 0;
     min-height: var(--wk-control-h, 36px);
-    padding: 5px 11px;
+    padding: 5px 28px 5px 11px;
     border-radius: var(--wk-radius-control-sm, 6px);
     font-size: var(--wk-fs-md, 13px);
+    box-shadow: none;
   }
   .global-log-dialog .custom-select-menu {
     z-index: 10;
@@ -171,7 +193,7 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 2px 12px;
-    padding: 11px var(--gutter);
+    padding: 10px var(--gutter) 8px;
     font-size: var(--wk-fs-base, 12px);
     color: var(--wk-muted, #8794a1);
     overflow-wrap: anywhere;
@@ -181,7 +203,7 @@
   }
   .global-log-banner,
   .global-log-manual {
-    margin: 12px var(--gutter) 0;
+    margin: 10px var(--gutter) 0;
     padding: 10px 14px;
     border: 1px solid var(--wk-warning-line, rgba(255, 176, 32, 0.32));
     border-left: 3px solid var(--wk-accent, #ff9d2e);
@@ -206,15 +228,17 @@
     font-weight: 650;
   }
   .global-log-scroll {
-    flex: 1 0 130px;
+    flex: 1 1 auto;
+    min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
-    padding: 2px var(--gutter) 14px;
+    padding: 2px var(--gutter) 12px;
     scrollbar-width: thin;
+    scrollbar-color: var(--wk-scrollbar-thumb, #2a333c) transparent;
   }
   .global-log-scroll::-webkit-scrollbar {
     display: block;
-    width: 6px;
+    width: 8px;
   }
   .global-log-scroll::-webkit-scrollbar-thumb {
     background: var(--wk-scrollbar-thumb, #2a333c);
@@ -222,7 +246,7 @@
   }
   .global-log-list {
     display: grid;
-    gap: 10px;
+    gap: 8px;
     grid-template-columns: minmax(0, 1fr);
   }
   .global-log-item {
@@ -231,7 +255,7 @@
     background: var(--wk-surface-2, #17212b);
     border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
     border-radius: var(--wk-radius-nested, 9px);
-    padding: 15px 17px;
+    padding: 12px 14px;
     overflow-wrap: anywhere;
   }
   .global-log-item.success {
@@ -248,35 +272,43 @@
   }
   .global-log-item[data-abnormal="true"] {
     border-left: 3px solid var(--tone);
-    padding-left: 15px;
+    padding-left: 12px;
   }
   .global-log-title {
     display: flex;
     align-items: flex-start;
-    gap: 9px;
+    gap: 8px;
   }
   .global-log-title strong {
     flex: 1;
-    font-size: var(--wk-fs-title, 16px);
+    min-width: 0;
+    font-size: var(--wk-fs-lg, 15px);
     font-weight: 650;
+    line-height: 1.35;
   }
   .global-log-title b {
     flex: none;
-    padding: 2px 8px;
+    margin-top: 1px;
+    padding: 1px 7px;
     border-radius: var(--wk-radius-control-sm, 6px);
     background: var(--tint);
     color: var(--tone);
     font-size: var(--wk-fs-base, 12px);
+    font-weight: 650;
   }
   .global-log-title span {
-    color: var(--tone);
+    flex: none;
+    margin-top: 1px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--wk-surface-3, #1b2631);
+    color: var(--wk-muted, #8794a1);
     font-size: var(--wk-fs-base, 12px);
-    padding-top: 2px;
   }
   .global-log-origin {
     font-size: var(--wk-fs-base, 12px);
     color: var(--wk-muted, #8794a1);
-    margin-top: 5px;
+    margin-top: 4px;
     font-variant-numeric: tabular-nums;
   }
   .global-log-target {
@@ -287,8 +319,8 @@
     display: flex;
     gap: 8px;
     margin: 8px 0 0;
-    line-height: 1.6;
-    font-size: var(--wk-fs-title-sm, 14px);
+    line-height: 1.55;
+    font-size: var(--wk-fs-md, 13px);
   }
   .global-log-explanation + .global-log-explanation {
     margin-top: 3px;
@@ -301,7 +333,7 @@
     color: var(--tone);
   }
   .global-log-item details {
-    margin-top: 10px;
+    margin-top: 8px;
   }
   .global-log-item summary {
     width: fit-content;
@@ -321,17 +353,22 @@
     line-height: 1.65;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    scrollbar-width: thin;
+  }
+  .global-log-item pre::-webkit-scrollbar {
+    display: block;
+    width: 8px;
   }
   .global-log-row-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin: 12px 0 0;
+    margin: 10px 0 0;
   }
   .global-log-row-actions button {
     font-size: var(--wk-fs-md, 13px);
     min-height: var(--wk-control-h-sm, 30px);
-    padding: 5px 10px;
+    padding: 4px 10px;
   }
   .global-log-row-actions .primary {
     min-width: 100px;
@@ -351,13 +388,13 @@
   .global-log-empty {
     display: grid;
     place-content: center;
-    min-height: 100px;
+    min-height: 160px;
     padding: 16px;
     color: var(--wk-muted, #8794a1);
   }
   #global-log-more {
     display: block;
-    margin: 14px auto 0;
+    margin: 12px auto 0;
   }
   #global-log-more[hidden] {
     display: none;
@@ -375,7 +412,7 @@
     font-size: var(--wk-fs-md, 13px);
   }
   .global-log-actions,
-  .global-log-actions > div {
+  .global-log-export {
     display: flex;
     gap: 8px;
     align-items: center;
@@ -383,23 +420,28 @@
   }
   .global-log-actions {
     justify-content: space-between;
-    padding: 14px var(--gutter);
+    padding: 12px var(--gutter);
     border-top: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
     background: var(--wk-surface, #111820);
   }
   .global-log-actions button {
     min-height: var(--wk-control-h, 36px);
   }
+  .global-log-export .custom-select,
   #global-log-format {
-    width: 132px;
-  }
-  .global-log-body select {
-    padding-right: 25px;
+    width: 148px;
+    flex: none;
   }
   #global-log-clear {
     color: var(--wk-danger-text, #ff9aa0);
     border-color: var(--wk-danger-line, rgba(255, 107, 114, 0.32));
+    background: transparent;
     margin-left: auto;
+  }
+  #global-log-clear:hover {
+    color: var(--wk-danger-text, #ff9aa0);
+    border-color: var(--wk-danger-text, #ff9aa0);
+    background: var(--wk-danger-soft, rgba(255, 107, 114, 0.12));
   }
   @media (max-width: 740px) {
     html:has(.global-log-dialog:modal) body {
@@ -411,7 +453,7 @@
       height: calc(var(--hos-screen-h, 100dvh) - 16px);
     }
     .global-log-dialog .dialog-heading {
-      padding: 10px 14px;
+      padding: 12px 14px 10px;
     }
     .global-log-dialog .dialog-heading h2 {
       font-size: var(--wk-fs-title, 16px);
@@ -430,18 +472,21 @@
     .global-log-query input[type="search"] {
       font-size: var(--wk-fs-title, 16px);
     }
-    .global-log-toolbar button {
-      padding: 4px 8px;
-      white-space: nowrap;
+    .global-log-toolbar > button {
+      padding: 0 8px;
+    }
+    .global-log-switch {
+      min-width: 0;
     }
     .global-log-switch button {
       flex: 1;
+      padding-inline: 8px;
     }
     .global-log-filters {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .global-log-item {
-      padding: 12px;
+      padding: 11px 12px;
     }
     .global-log-item[data-abnormal="true"] {
       padding-left: 10px;
@@ -465,14 +510,16 @@
     .global-log-actions {
       padding-block: 10px;
     }
-    .global-log-actions > div {
+    .global-log-export {
       flex: 1 0 100%;
     }
-    .global-log-actions > div > * {
+    .global-log-export > * {
       flex: auto;
     }
+    .global-log-export .custom-select,
     #global-log-format {
-      width: 100px;
+      width: auto;
+      min-width: 108px;
     }
     .global-log-actions button {
       padding-inline: 8px;
@@ -491,25 +538,27 @@
     .global-log-body {
       --gutter: 9px;
     }
-    .global-log-toolbar button,
+    .global-log-toolbar > button,
     .global-log-actions button {
       font-size: var(--wk-fs-base, 12px);
       padding-inline: 5px;
     }
-    .global-log-actions > div {
+    .global-log-export {
       gap: 5px;
     }
+    .global-log-export .custom-select,
     #global-log-format {
-      width: 82px;
+      min-width: 88px;
     }
-    .global-log-actions select {
+    .global-log-actions select,
+    .global-log-dialog .custom-select-button {
       font-size: var(--wk-fs-base, 12px);
-      padding-inline: 6px;
+      padding-inline: 6px 22px;
     }
   }
   @media (max-height: 540px) {
     .global-log-dialog .dialog-heading {
-      padding: 6px 12px;
+      padding: 8px 12px;
     }
     .global-log-dialog .dialog-heading span {
       display: none;
@@ -522,8 +571,11 @@
       padding-block: 6px;
     }
     .global-log-scroll {
-      flex-basis: 165px;
+      min-height: 120px;
       overscroll-behavior: auto;
+    }
+    .global-log-body {
+      overflow: auto;
     }
   }
   @media (min-width: 580px) and (max-height: 540px) {
@@ -540,11 +592,12 @@
       grid-template-columns: repeat(5, minmax(0, 1fr));
       padding-top: 6px;
     }
-    .global-log-filters select {
+    .global-log-filters select,
+    .global-log-filters .custom-select-button {
       font-size: var(--wk-fs-base, 12px);
       padding-left: 6px;
     }
-    .global-log-actions > div {
+    .global-log-export {
       flex: 0 1 auto;
     }
   }

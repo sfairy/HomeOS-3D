@@ -171,6 +171,34 @@ def _notification_mute() -> None:
         asyncio.run(scenario())
 
 
+    def test_dnd_defers_external_then_flushes() -> None:
+        from datetime import UTC, datetime
+
+        hour = datetime.now(UTC).hour
+        cfg = {
+            "globalNotifyEnabled": True,
+            "dndStart": hour,
+            "dndEnd": (hour + 1) % 24,
+        }
+
+        async def scenario():
+            helper, _bus = make_helper(cfg)
+            sent: list[tuple] = []
+            helper._send_external_notifications = lambda *args, **_kwargs: sent.append(args)  # type: ignore[method-assign]
+            result = await helper.notify("warn", "能耗异常", "energy-anomaly", None, {"channels": ["in_app", "email"]})
+            check("免打扰期间站内通知仍入库", result is not None, str(result))
+            check("免打扰期间不外发", sent == [], str(sent))
+            check("免打扰期间记下待补投", len(helper._dnd_deferred) == 1, str(helper._dnd_deferred))
+
+            cfg["dndStart"] = (hour + 2) % 24
+            cfg["dndEnd"] = (hour + 3) % 24
+            flushed = await helper.flush_dnd_deferred()
+            check("窗口结束后补投外部通道", flushed == 1 and len(sent) == 1, str(sent))
+            check("补投后清空 deferred", helper._dnd_deferred == [], str(helper._dnd_deferred))
+
+        asyncio.run(scenario())
+
+
     def test_hazard_voice_keys() -> None:
         """烟雾/燃气/漏水三个语音开关必须能被安防告警命中。
 
@@ -266,6 +294,7 @@ def _notification_mute() -> None:
         test_voice_matrix()
         test_announce_gated_by_matrix()
         test_dnd_suppresses_speech()
+        test_dnd_defers_external_then_flushes()
         test_hazard_voice_keys()
         test_dnd_weekdays()
         test_alert_rules_use_the_same_dnd_predicate()

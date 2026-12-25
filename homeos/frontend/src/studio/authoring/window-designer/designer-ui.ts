@@ -301,9 +301,12 @@ export class WindowPreview {
   contextLostOverlay: HTMLElement | null = null
   disposeContextGuard: () => void = () => {}
 
-  constructor(host: HTMLElement, style: any) {
+  arc: any = null
+
+  constructor(host: HTMLElement, style: any, arc: any = null) {
     this.host = host
     this.style = style
+    this.arc = arc
     this.renderer = new THREE.WebGLRenderer({ antialias: true })
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     this.renderer.setClearColor(style.background ?? PREVIEW_BACKGROUND)
@@ -371,7 +374,7 @@ export class WindowPreview {
     this.scene.add(this.root)
     this.dimensions = { w: record.width, h: record.height }
     this.interiorSide = record.windowDesign.interiorSide
-    const addBoxes = (parent: any, parts: any[], color: unknown, options: any = {}) => {
+    const addBoxes = (parent: any, parts: any, color: unknown, options: any = {}) => {
       const material: any = new THREE.MeshStandardMaterial({
         color: color as any,
         roughness: options.roughness ?? 0.52,
@@ -381,6 +384,12 @@ export class WindowPreview {
         depthWrite: options.depthWrite ?? true,
         side: THREE.DoubleSide,
       })
+      if (parts?.isBufferGeometry) {
+        const mesh = new THREE.Mesh(parts, material)
+        mesh.renderOrder = options.renderOrder ?? 0
+        parent.add(mesh)
+        return mesh
+      }
       for (const [partWidth, partHeight, partDepth, x, y, z] of parts) {
         const mesh = new THREE.Mesh(new THREE.BoxGeometry(partWidth, partHeight, partDepth), material)
         mesh.position.set(x, y, z)
@@ -395,6 +404,7 @@ export class WindowPreview {
       style: this.style,
       addBoxes,
       selected: selectedSashId,
+      arc: this.arc,
     })
     if (refit || !this.fitted) this.reset()
     this.setPosition(null)

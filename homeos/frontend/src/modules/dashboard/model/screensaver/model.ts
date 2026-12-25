@@ -159,7 +159,7 @@ function buildWeatherExtraItems(entitiesStore: EntitiesStore, attrs: Record<stri
     if (Number.isFinite(fl)) items.push({ icon: '🌡️', val: Math.round(fl) + '°' })
   }
   if (attrs.wind_speed != null) {
-    const unit = (attrs.wind_speed_unit as string) || 'm/s'
+    const unit = (attrs.wind_speed_unit as string) || 'km/h'
     items.push({ icon: '🌬', val: Math.round(Number(attrs.wind_speed)) + unit })
   }
   if (attrs.pressure != null) items.push({ icon: '📊', val: Math.round(Number(attrs.pressure)) + 'hPa' })

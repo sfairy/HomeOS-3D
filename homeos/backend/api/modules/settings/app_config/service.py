@@ -455,6 +455,9 @@ class AppConfigService:
             return
         validate_app_config_partial(stripped, self._config)
         self._validate_energy_roles(stripped)
+        security_patch = stripped.get("security")
+        if isinstance(security_patch, dict) and "alertChannels" in security_patch:
+            security_patch["alertChannelsExplicit"] = True
         to_merge = dict(stripped)
         cfg = self._config
         replaced: set[str] = set()

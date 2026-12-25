@@ -130,7 +130,7 @@ registerNavigateToLoginHandler(() => {
     const redirect = router.currentRoute.value.fullPath
     router.push({
       name: 'login',
-      query: redirect && redirect !== '/login' ? { redirect } : undefined,
+      query: redirect && redirect !== '/login' ? { next: redirect } : undefined,
     })
   }
 })

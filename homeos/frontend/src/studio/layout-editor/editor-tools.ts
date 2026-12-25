@@ -1326,13 +1326,13 @@ export function createScenePopupEditor(scenePopupEditorHost: ScenePopupEditorHos
     keyboardEvent.key === 'Escape' &&
       (keyboardEvent.preventDefault(), (document.activeElement as any)?.blur?.(), closeEditor())
     ;(keyboardEvent.metaKey || keyboardEvent.ctrlKey) &&
-      keyboardEvent.key.toLowerCase() === 's' &&
+      String(keyboardEvent.key || '').toLowerCase() === 's' &&
       (keyboardEvent.preventDefault(),
       (document.activeElement as any)?.blur?.(),
       Promise.resolve(scenePopupEditorHost.save()).catch(reportError))
     ;(keyboardEvent.metaKey || keyboardEvent.ctrlKey) &&
-      keyboardEvent.key.toLowerCase() === 'z' &&
-      !keyboardEvent.target.closest('input,textarea') &&
+      String(keyboardEvent.key || '').toLowerCase() === 'z' &&
+      !(keyboardEvent.target instanceof Element && keyboardEvent.target.closest('input,textarea')) &&
       (keyboardEvent.preventDefault(),
       Promise.resolve((scenePopupEditorHost as any)[keyboardEvent.shiftKey ? 'redo' : 'undo']()).catch(reportError))
   })
@@ -1493,7 +1493,9 @@ export function positionTitleButtonIconMenuCore(deps: TitleButtonMenuDeps, regis
     registerOverflowPreviewRow.dataset.nativeSelect === 'true' ||
     // 已被别的装饰器（如 runtime 的 select-controls / 户型的 studio-select）接管：再套一层会渲染出两个下拉框。
     registerOverflowPreviewRow.classList.contains('native-select-control') ||
-    registerOverflowPreviewRow.closest('.custom-select, .i3d-select, .studio-select, .studio-chrome-root')
+    registerOverflowPreviewRow.closest(
+      '.custom-select, .i3d-select, .studio-select, .studio-chrome-root, hb-choice, .i3d-climate-picker',
+    )
   )
     return
   const removeLightStatisticsEntityElement = document.createElement('span')

@@ -74,6 +74,12 @@ export interface AlertRule {
   title?: string
   /** 条件修订前的旧条件（更新规则时记录，用于边沿触发重置） */
   previousCondition?: string
+  /** 条件需连续成立的秒数；0 / 缺省表示立即触发 */
+  forSeconds?: number
+  /** 条件解除后仍保持告警锁存的秒数 */
+  clearDelaySeconds?: number
+  /** 未确认告警再次推送前等待的分钟数；0 表示不升级 */
+  escalationMinutes?: number
 }
 
 /* ==================================================================

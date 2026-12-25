@@ -57,6 +57,7 @@ from .runtime import (
 )
 from ....platform.database.exec import run_db
 from ....platform.database.models import HomeMode
+from ....platform.database.runtime_kv import delete_runtime_kv, load_runtime_kv, persist_runtime_kv
 from ....platform.http.errors import api_error, bad_request, not_found
 from ....platform.runtime.app_config import load_raw_config
 from ....platform.runtime.background_tasks import background_tasks
@@ -145,7 +146,6 @@ class HomeModeService:
         self._active_mode_id = active["id"] if active is not None else None
         if active is not None:
             logger.info("已恢复激活家庭模式: %s", active["name"])
-            # 过渡模式（如「回家」）在重启后重新计时：丢失的时间戳无法可靠还原，而让一次进门动作永久挂在 header 上才是真问题。
             self._schedule_settle(active)
         await self.reload_trigger_bindings()
         await self._runtime_logs.load()
@@ -190,10 +190,58 @@ class HomeModeService:
         self._cancel_settle(mode_id)
         if not mode_id or minutes <= 0:
             return
+        remaining = self._settle_remaining_minutes(mode_id, minutes)
+        if remaining <= 0:
+            self._settle_tasks[mode_id] = background_tasks.spawn(
+                self._settle_after(mode_id, 0.0), label=f"home-mode.settle.{mode_id}"
+            )
+            return
         # 走受管后台任务：异常统一落日志、停机时统一取消（裸 create_task 会丢异常）。
         self._settle_tasks[mode_id] = background_tasks.spawn(
-            self._settle_after(mode_id, float(minutes)), label=f"home-mode.settle.{mode_id}"
+            self._settle_after(mode_id, remaining), label=f"home-mode.settle.{mode_id}"
         )
+
+    def _settle_deadline_key(self, mode_id: str) -> str:
+        return f"home-mode-settle:{mode_id}"
+
+    def _settle_remaining_minutes(self, mode_id: str, minutes: int) -> float:
+        """按激活时刻计算剩余回落时间；没有记录时从现在开始计时并落盘。"""
+        now = datetime.now(UTC)
+        key = self._settle_deadline_key(mode_id)
+        deadline_raw = None
+        try:
+            with self._session_factory() as session:
+                payload = load_runtime_kv(session, key)
+            if isinstance(payload, dict):
+                deadline_raw = payload.get("deadline")
+        except Exception:
+            logger.debug("读取模式回落截止时间失败: %s", mode_id, exc_info=True)
+        if isinstance(deadline_raw, str) and deadline_raw:
+            try:
+                deadline = datetime.fromisoformat(deadline_raw.replace("Z", "+00:00"))
+                if deadline.tzinfo is None:
+                    deadline = deadline.replace(tzinfo=UTC)
+                return max(0.0, (deadline - now).total_seconds() / 60.0)
+            except ValueError:
+                pass
+        deadline = now.timestamp() + minutes * 60
+        try:
+            persist_runtime_kv(
+                self._session_factory,
+                key,
+                {"deadline": datetime.fromtimestamp(deadline, UTC).isoformat()},
+            )
+        except Exception:
+            logger.debug("写入模式回落截止时间失败: %s", mode_id, exc_info=True)
+        return float(minutes)
+
+    def _clear_settle_deadline(self, mode_id: str | None) -> None:
+        if not mode_id:
+            return
+        try:
+            delete_runtime_kv(self._session_factory, self._settle_deadline_key(str(mode_id)))
+        except Exception:
+            logger.debug("清理模式回落截止时间失败: %s", mode_id, exc_info=True)
 
     async def _settle_after(self, mode_id: str, minutes: float) -> None:
         """到期后回落；异常只影响这一次回落，不能拖垮进程。"""
@@ -202,6 +250,7 @@ class HomeModeService:
             async with self._transition_lock:
                 result = await settle_home_mode(self._activate_state, self._deps, mode_id)
             if isinstance(result, dict) and result.get("settled"):
+                self._clear_settle_deadline(mode_id)
                 await self._notify("info", str(result.get("message") or "模式已自动回落"), "home-mode")
         except asyncio.CancelledError:
             raise
@@ -605,6 +654,8 @@ class HomeModeService:
             )
         # 过渡模式（如「回家」，settleMinutes > 0）安排一次自动回落：到期只清激活标记、不还原设备 —— 进门开的灯不该因为模式结束而关掉。
         if view.get("active"):
+            if not view.get("alreadyActive"):
+                self._clear_settle_deadline(mode_id)
             self._schedule_settle(await self.find_one_async(mode_id))
         return result
 
@@ -620,6 +671,7 @@ class HomeModeService:
     async def deactivate(self, mode_id: str | None = None, *, force: bool = False) -> HomeModeDeactivateResult:
         # 先撤回落定时器：用户主动退出后不该再有一次「自动回落」通知。
         self._cancel_settle(mode_id)
+        self._clear_settle_deadline(mode_id)
         async with self._transition_lock:
             return await deactivate_home_mode(self._activate_state, self._deps, mode_id, force=force)
 

@@ -15,7 +15,7 @@ from ..orders.order_status import (
     RESERVING_STATUSES,
     order_status_label,
 )
-from ...platform.database.models import Order, StoreSetting
+from ...platform.database.models import Order, Product, StoreSetting
 from ...platform.runtime.clock import utcnow
 
 logger = logging.getLogger("api.payments.settlement")
@@ -119,20 +119,41 @@ def settle_paid_order(
     session.refresh(order)
     revived = order.stock_reservation_released_at is not None or (original_status not in RESERVING_STATUSES)
     if revived:
-        if order.coupon_code and not coupons.reoccupy_coupon(session, order):
-            logger.warning(
-                "复活单未能重新占用优惠码名额（名额已满）order=%s code=%s",
-                order.order_no,
-                order.coupon_code,
+        product = session.get(Product, order.product_id) if order.product_id else None
+        restock_ok = True
+        if order.stock_reservation_released_at is not None:
+            restock_ok = bool(product is not None and fulfill.reserve_stock(session, product, 1))
+            if restock_ok:
+                order.stock_reservation_released_at = None
+        coupon_ok = True
+        if order.coupon_code:
+            coupon_ok = coupons.reoccupy_coupon(session, order)
+            if not coupon_ok:
+                logger.warning(
+                    "复活单未能重新占用优惠码名额 order=%s code=%s",
+                    order.order_no,
+                    order.coupon_code,
+                )
+        if not restock_ok or not coupon_ok:
+            order.needs_review = True
+            order.review_note = (
+                f"订单{order_status_label(original_status)}后才收到支付（{source}），"
+                "库存或优惠码未能重新占用，未自动发货，请补货、改价或退款。"
             )
+            session.flush()
+            logger.warning(
+                "订单 %s 迟到支付后未能重新占用库存/优惠码，已标记待复核且不自动发货",
+                order.order_no,
+            )
+            return {"changed": True, "alreadyFulfilled": False, "licenseId": None, "needsReview": True}
         order.needs_review = True
         order.review_note = (
             f"订单{order_status_label(original_status)}后才收到支付（{source}），"
-            "库存预留此前已释放，请核对是否需要补货或退款。"
+            "已重新占用库存与优惠码，请核对后确认。"
         )
         session.flush()
         logger.warning(
-            "订单 %s 已关闭（原状态 %s）但确认收到支付，按已支付处理并补发授权，已标记待人工复核",
+            "订单 %s 已关闭（原状态 %s）但确认收到支付，已重新占库存并按已支付处理，已标记待人工复核",
             order.order_no,
             original_status,
         )

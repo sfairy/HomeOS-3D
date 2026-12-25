@@ -507,10 +507,9 @@ class MediaService:
         # 抓满上限仍未遇到游标：说明游标记录已被挤出分页窗口（或已在 MoviePilot 侧删除）。
         if newest:
             logger.warning(
-                "MoviePilot 入库游标未在分页窗口内出现（可能已被挤出），已推进到最新记录 %s；本窗口内的记录可能被跳过",
-                newest,
+                "MoviePilot 入库游标未在分页窗口内出现（可能已被挤出），本轮不推进游标，下次仍从原记录继续",
             )
-            return added, newest, True, "游标已推进（原游标记录已不在分页窗口内）"
+            return added, newest, False, None
         return added, newest, found_cursor, "入库增量超过本轮上限，游标未推进"
 
     def _is_success(self, item: dict[str, Any]) -> bool:

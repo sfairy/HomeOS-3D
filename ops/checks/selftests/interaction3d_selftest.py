@@ -669,11 +669,125 @@ def _interaction3d_099_alignment() -> None:
     report("3D 配置诊断 0.9.9 对齐")
 
 
+def _interaction3d_100_port() -> None:
+    """1.0.0 标签高度：heightOffset / followFloor 合法组合与互斥。"""
+
+    from fastapi import HTTPException
+
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
+
+    ensure_repo_on_path()
+
+    from homeos.backend.api.modules.studio.interaction3d.config import validate_lights_section
+    from homeos.backend.api.modules.studio.interaction3d.config_ctx import ValidationContext
+    from homeos.backend.api.modules.studio.interaction3d.marker_height import validate_marker_height, valid_model_offset
+
+    check("缺省偏移放行", valid_model_offset({}, -6, 20) is True)
+    check("合法偏移放行", valid_model_offset({"heightOffset": 0.25}, -6, 20) is True)
+    check("偏移与绝对高度互斥", valid_model_offset({"height": 1.2, "heightOffset": 0.1}, -6, 20) is False)
+
+    def _rejects(call) -> bool:
+        try:
+            call()
+        except HTTPException as error:
+            return error.status_code == 422
+        return False
+
+    check(
+        "followFloor 必须是布尔",
+        _rejects(lambda: validate_marker_height({"followFloor": "yes"}, low=-6, high=20)),
+    )
+    light = {
+        "id": "light-1",
+        "floorId": "floor-1",
+        "groupId": "group-1",
+        "entityId": "light.hall",
+        "label": "客厅灯",
+        "x": 10,
+        "y": 20,
+        "height": 1.8,
+        "size": 44,
+        "icon": "mdi:lightbulb",
+        "followFloor": True,
+    }
+    validate_lights_section(
+        ValidationContext(),
+        {"sceneId": "a" * 32, "baseLighting": {}, "lights": [light]},
+    )
+    from homeos.backend.api.modules.studio.interaction3d.climate import require_air_conditioner_model
+
+    bath_scene = {
+        "floors": [
+            {
+                "id": "floor-1",
+                "scene": {"items": [{"id": "bath-1", "type": "bath-heater"}]},
+            }
+        ]
+    }
+    require_air_conditioner_model(
+        [{"entityId": "climate.bath", "floorId": "floor-1", "modelId": "bath-1", "climateType": "bath-heater"}],
+        "climate.bath",
+        bath_scene,
+    )
+    check("浴霸绑定可关联浴霸模型", True)
+    try:
+        require_air_conditioner_model(
+            [{"entityId": "climate.ac", "floorId": "floor-1", "modelId": "bath-1", "climateType": "air-conditioner"}],
+            "climate.ac",
+            bath_scene,
+        )
+        check("空调绑定不能关联浴霸模型", False)
+    except HTTPException as error:
+        check("空调绑定不能关联浴霸模型", error.status_code == 409)
+
+    from homeos.backend.api.modules.studio.interaction3d.config_diagnostics import configured_validate_config
+
+    configured_validate_config(
+        {
+            "sceneId": "a" * 32,
+            "alternateAppearance": {
+                "sceneStyle": "natural-wood",
+                "materialThemeId": "",
+                "backgroundTheme": "grid",
+                "warmBackgroundTheme": "warm-sunlight",
+            },
+        }
+    )
+    check("日夜备用 3D 外观可保存", True)
+    try:
+        configured_validate_config(
+            {
+                "sceneId": "a" * 32,
+                "alternateAppearance": {"sceneStyle": "neon", "backgroundTheme": "grid"},
+            }
+        )
+        invalid_alternate_rejected = False
+    except Exception as error:
+        invalid_alternate_rejected = getattr(error, "status_code", None) == 422
+    check("非法备用 3D 外观被拒绝", invalid_alternate_rejected)
+    check("灯光标签跟随地面可保存", True)
+    check(
+        "灯光标签不能同时写高度与偏移",
+        _rejects(
+            lambda: validate_lights_section(
+                ValidationContext(),
+                {
+                    "sceneId": "a" * 32,
+                    "baseLighting": {},
+                    "lights": [{**light, "heightOffset": 0.2}],
+                },
+            )
+        ),
+    )
+    report("3D 交互 1.0.0 标签高度")
+
+
 def main() -> int:
     _interaction3d_binding_fields()
     _interaction3d_media_binding()
     _interaction3d_focus_config()
     _interaction3d_099_alignment()
+    _interaction3d_100_port()
     report("3D 交互")
     return 0
 

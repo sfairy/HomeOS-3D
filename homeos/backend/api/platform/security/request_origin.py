@@ -75,6 +75,36 @@ def _allowed_origins(settings) -> set[tuple[str, str, int]]:
     return {item for item in parsed if item is not None}
 
 
+def _origin_reject_context(connection: Request | WebSocket, code: str) -> dict:
+    return {
+        "code": code,
+        "secFetchSitePresent": bool((connection.headers.get("sec-fetch-site") or "").strip()),
+        "backendScheme": getattr(getattr(connection, "url", None), "scheme", "") or "",
+        "host": (connection.headers.get("host") or "").strip(),
+        "origin": connection.headers.get("origin") or "",
+        "referer": connection.headers.get("referer") or "",
+        "eventType": "安全拒绝",
+    }
+
+
+def _log_origin_reject(connection: Request | WebSocket, code: str) -> None:
+    logger.warning("浏览器来源校验拒绝：%s", code, extra=_origin_reject_context(connection, code))
+    store = getattr(getattr(connection, "app", None), "state", None)
+    log_store = getattr(store, "global_log", None) if store is not None else None
+    if log_store is None:
+        return
+    try:
+        log_store.append(
+            "warning",
+            "安全",
+            "来源",
+            f"浏览器来源校验拒绝（{code}）。",
+            context=_origin_reject_context(connection, code),
+        )
+    except Exception:
+        logger.debug("来源拒绝日志写入失败", exc_info=True)
+
+
 def browser_origin_allowed(
     connection: Request | WebSocket,
     *,
@@ -83,21 +113,46 @@ def browser_origin_allowed(
 ) -> bool:
     site = (connection.headers.get("sec-fetch-site") or "").strip().lower()
     if site and site != "same-origin":
+        _log_origin_reject(connection, "ORIGIN_SITE_REJECTED")
         return False
     origin = connection.headers.get("origin")
     source = origin if origin is not None else connection.headers.get("referer")
     if not source:
         # 脚本 / 测试客户端没有来源头：HTTP 写操作放行（CSRF 另有双提交 Cookie 兜底）。匿名上报要求「带来源或至少带同源标记」——只靠网络层证据时，sendBeacon 在部分浏览器会省掉 Origin，此时 `Sec-Fetch-Site: same-origin` 是浏览器自己算的，够用。
-        return not websocket and (not public_report or site == "same-origin")
+        allowed = not websocket and (not public_report or site == "same-origin")
+        if not allowed:
+            _log_origin_reject(connection, "ORIGIN_REQUIRED")
+        return allowed
     parsed = parse_origin(source, allow_path=origin is None)
     if parsed is None:
+        _log_origin_reject(connection, "ORIGIN_INVALID")
         return False
     scheme, host, port = parsed
     request_host = (connection.headers.get("host") or "").strip()
     if request_host and _same_host(host, port, request_host, scheme, connection.url.scheme):
         return True
     configured = _allowed_origins(connection.app.state.settings)
-    return parsed in configured
+    if parsed in configured:
+        return True
+    if not request_host:
+        _log_origin_reject(connection, "ORIGIN_BASE_MISMATCH")
+        return False
+    try:
+        target = urlsplit(f"//{request_host}")
+        target_host = (target.hostname or "").strip().lower()
+        target_port = target.port
+    except ValueError:
+        _log_origin_reject(connection, "ORIGIN_INVALID")
+        return False
+    if target_host != host:
+        _log_origin_reject(connection, "ORIGIN_HOST_MISMATCH")
+        return False
+    expected_port = target_port if target_port is not None else (443 if scheme == "https" else 80)
+    if port != expected_port:
+        _log_origin_reject(connection, "ORIGIN_PORT_MISMATCH")
+        return False
+    _log_origin_reject(connection, "ORIGIN_SCHEME_MISMATCH")
+    return False
 
 
 def _same_host(host: str, port: int, request_host: str, scheme: str, request_scheme: str) -> bool:

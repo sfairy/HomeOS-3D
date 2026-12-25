@@ -14,6 +14,9 @@ import {
   fetchNotifications,
   fetchNotificationsPage,
   fetchNotificationSettings,
+  fetchActiveAlerts,
+  acknowledgeAlert,
+  type ActiveNotificationAlert,
 } from '@/modules/notifications/api/notifications'
 
 import { notifyError } from '@/core/ui/toast'
@@ -71,6 +74,8 @@ export function useNotificationCenter() {
   const remoteLoading = ref(false)
   /** 远程通知加载错误信息 */
   const remoteError = ref('')
+  /** 规则引擎里仍在生效的告警（与历史通知分开，确认后停止升级） */
+  const activeAlerts = ref<ActiveNotificationAlert[]>([])
   /** 当前激活的来源筛选 key */
   const activeSource = ref('all')
   /** 当前激活的级别筛选 key */
@@ -406,6 +411,34 @@ export function useNotificationCenter() {
     } finally {
       remoteLoading.value = false
     }
+    await fetchActiveAlertList()
+  }
+
+  async function fetchActiveAlertList() {
+    if (!authStore.isAuthenticated) {
+      activeAlerts.value = []
+      return
+    }
+    try {
+      const res = await fetchActiveAlerts()
+      activeAlerts.value = Array.isArray(res.data?.alerts) ? res.data.alerts : []
+    } catch (error) {
+      logger.debug('加载生效告警失败', error)
+    }
+  }
+
+  async function acknowledgeActiveAlert(alert: ActiveNotificationAlert) {
+    if (!alert?.ruleId || !alert?.entityId) return
+    try {
+      await acknowledgeAlert({ ruleId: alert.ruleId, entityId: alert.entityId })
+      activeAlerts.value = activeAlerts.value.map((item) =>
+        item.ruleId === alert.ruleId && item.entityId === alert.entityId
+          ? { ...item, acknowledged: true }
+          : item,
+      )
+    } catch (error) {
+      notifyError(getApiErrorMessage(error, '确认告警失败'))
+    }
   }
 
   // 游标分页（「加载更多」）
@@ -515,7 +548,10 @@ export function useNotificationCenter() {
     () => authStore.isAuthenticated,
     (authenticated) => {
       resetPaging()
-      if (!authenticated) entitiesStore.clearRemoteNotifications()
+      if (!authenticated) {
+        entitiesStore.clearRemoteNotifications()
+        activeAlerts.value = []
+      }
     },
   )
 
@@ -534,6 +570,9 @@ export function useNotificationCenter() {
     notifyPrefs,
     remoteLoading,
     remoteError,
+    activeAlerts,
+    acknowledgeActiveAlert,
+    fetchActiveAlertList,
     activeSource,
     activeLevel,
     focusedIndex,

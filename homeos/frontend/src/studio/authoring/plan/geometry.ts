@@ -1,5 +1,16 @@
 import { clampOr } from '@homeos/shared/math/clamp'
 import { snapEditDelta } from '../app/edit-metrics'
+import {
+  arcSlice,
+  intersectWallArc,
+  isArcWall,
+  projectWallArc,
+  sampleWallArc,
+  sameCircle,
+  wallArcBounds,
+  wallArcFrame,
+  wallArcMetrics,
+} from '@/studio/shared/scene/arc'
 
 export function clamp(rawValue: unknown, minValue: number, maxValue: number): number {
   return clampOr(rawValue, minValue, maxValue, minValue)
@@ -604,11 +615,34 @@ function buildSegmentGrid(sourceSegments: any, cellSize: any) {
     if (segmentStartNode === segmentEndNode) continue
     nodeSegments[segmentStartNode].push(segment)
     nodeSegments[segmentEndNode].push(segment)
-    const segmentKey = orderedPairKey(segmentStartNode, segmentEndNode)
+    const segmentKey =
+      orderedPairKey(segmentStartNode, segmentEndNode) +
+      (isArcWall(segment)
+        ? '/' + (segmentStartNode < segmentEndNode ? segment.arcBulge : -segment.arcBulge)
+        : '')
     if (seenPairKeySet.has(segmentKey)) continue
     seenPairKeySet.add(segmentKey)
     const startNodePoint = nodePoints[segmentStartNode],
       endNodePoint = nodePoints[segmentEndNode]
+    if (isArcWall(segment)) {
+      const arcMetrics = wallArcMetrics({
+        start: startNodePoint,
+        end: endNodePoint,
+        arcBulge: segment.arcBulge,
+      })
+      segmentBoxes.push({
+        start: segmentStartNode,
+        end: segmentEndNode,
+        arc: arcMetrics,
+        grid: segment.grid,
+        ...wallArcBounds(arcMetrics),
+        cuts: [
+          { t: 0, node: segmentStartNode },
+          { t: 1, node: segmentEndNode },
+        ],
+      })
+      continue
+    }
     segmentBoxes.push({
       start: segmentStartNode,
       end: segmentEndNode,
@@ -630,11 +664,13 @@ function buildSegmentGrid(sourceSegments: any, cellSize: any) {
   }
   const addSegmentCut = (boxedSegment: any, cutNodeIndex: any) => {
     if (cutNodeIndex === boxedSegment.start || cutNodeIndex === boxedSegment.end) return
-    const projectedHit = projectPointToSegment(
-      nodePoints[cutNodeIndex],
-      nodePoints[boxedSegment.start],
-      nodePoints[boxedSegment.end],
-    )
+    const projectedHit = boxedSegment.arc
+      ? projectWallArc(nodePoints[cutNodeIndex], boxedSegment.arc)
+      : projectPointToSegment(
+          nodePoints[cutNodeIndex],
+          nodePoints[boxedSegment.start],
+          nodePoints[boxedSegment.end],
+        )
     projectedHit.t > 0 &&
       projectedHit.t < 1 &&
       projectedHit.distance <= cellSize &&
@@ -658,6 +694,19 @@ function buildSegmentGrid(sourceSegments: any, cellSize: any) {
       addSegmentCut(outerSegmentBox, innerSegmentBox.end)
       addSegmentCut(innerSegmentBox, outerSegmentBox.start)
       addSegmentCut(innerSegmentBox, outerSegmentBox.end)
+      if (outerSegmentBox.arc || innerSegmentBox.arc) {
+        const asWall = (box: any) => ({
+          start: nodePoints[box.start],
+          end: nodePoints[box.end],
+          arcBulge: box.arc?.b,
+        })
+        for (const hit of intersectWallArc(asWall(outerSegmentBox), asWall(innerSegmentBox))) {
+          const crossingNodeIndex = nodeIndexForPoint(hit)
+          addSegmentCut(outerSegmentBox, crossingNodeIndex)
+          addSegmentCut(innerSegmentBox, crossingNodeIndex)
+        }
+        continue
+      }
       const segmentCrossingPoint = segmentIntersection(
         nodePoints[outerSegmentBox.start],
         nodePoints[outerSegmentBox.end],
@@ -672,8 +721,61 @@ function buildSegmentGrid(sourceSegments: any, cellSize: any) {
     }
   }
   const nodeEdges: any[] = [],
-    seenEdgeKeySet = new Set()
+    seenEdgeKeySet = new Set(),
+    edgeTangents = new Map()
   for (const cutSegmentBox of segmentBoxes) {
+    if (cutSegmentBox.arc) {
+      const arcMetrics = cutSegmentBox.arc,
+        uniqueCuts = [...new Map(cutSegmentBox.cuts.map((cut: any) => [cut.node, cut])).values()].sort(
+          (left: any, right: any) => left.t - right.t,
+        ),
+        samples = sampleWallArc(
+          arcMetrics,
+          cutSegmentBox.grid?.error ?? cellSize * 0.8,
+          [...uniqueCuts.map((cut: any) => cut.t), ...(cutSegmentBox.grid?.forced || [])],
+          cutSegmentBox.grid?.half || 0,
+        )
+      let sampleIndex = 0
+      for (let cutIndex = 1; cutIndex < uniqueCuts.length; cutIndex += 1) {
+        const startCut = uniqueCuts[cutIndex - 1] as { t: number; node: any },
+          endCut = uniqueCuts[cutIndex] as { t: number; node: any }
+        if (startCut.t >= endCut.t) continue
+        const midPoint = wallArcFrame(arcMetrics, (startCut.t + endCut.t) / 2).point,
+          arcEdgeKey =
+            orderedPairKey(startCut.node, endCut.node) +
+            '/' +
+            Math.round(midPoint.x / 1e-7) +
+            '/' +
+            Math.round(midPoint.y / 1e-7)
+        if (seenEdgeKeySet.has(arcEdgeKey)) continue
+        seenEdgeKeySet.add(arcEdgeKey)
+        const firstEdgeIndex = nodeEdges.length
+        let walkNode = startCut.node
+        const pushArcNode = (point: any) => {
+          const nextIndex = nodePoints.push(point) - 1
+          nodeSegments.push([])
+          nodeEdges.push({ start: walkNode, end: nextIndex })
+          walkNode = nextIndex
+        }
+        for (; sampleIndex < samples.length && samples[sampleIndex].t < endCut.t; ) {
+          const sample = samples[sampleIndex++]
+          sample.t > startCut.t && pushArcNode(sample.point)
+        }
+        walkNode === startCut.node && pushArcNode(midPoint)
+        nodeEdges.push({ start: walkNode, end: endCut.node })
+        const startTangent = wallArcFrame(arcMetrics, startCut.t).tangent,
+          endTangent = wallArcFrame(arcMetrics, endCut.t).tangent
+        edgeTangents.set(firstEdgeIndex * 2, {
+          angle: Math.atan2(startTangent.y, startTangent.x),
+          curvature: 1 / arcMetrics.signedRadius,
+        })
+        edgeTangents.set(nodeEdges.length * 2 - 1, {
+          angle: Math.atan2(-endTangent.y, -endTangent.x),
+          curvature: -1 / arcMetrics.signedRadius,
+        })
+      }
+      continue
+    }
     cutSegmentBox.cuts.sort((firstCut: any, secondCut: any) => firstCut.t - secondCut.t)
     let previousNodeIndex = cutSegmentBox.cuts[0].node
     for (const nextCut of cutSegmentBox.cuts.slice(1)) {
@@ -693,10 +795,14 @@ function buildSegmentGrid(sourceSegments: any, cellSize: any) {
     nodes: nodePoints,
     edges: nodeEdges,
     endpointWalls: nodeSegments,
+    tangents: edgeTangents,
   }
 }
 function wallPolygonFaces(polygonWalls: any, faceTolerance: any) {
-  const { nodes: polygonNodes, edges: polygonEdges } = buildSegmentGrid(polygonWalls, faceTolerance),
+  const { nodes: polygonNodes, edges: polygonEdges, tangents: edgeTangents } = buildSegmentGrid(
+      polygonWalls,
+      faceTolerance,
+    ),
     nodeEdgeIndices = Array.from(
       {
         length: polygonNodes.length,
@@ -726,9 +832,20 @@ function wallPolygonFaces(polygonWalls: any, faceTolerance: any) {
         polygonNodes[edgeRecords[slotEdgeIndex].end].y - polygonNodes[edgeNodeIndex].y,
         polygonNodes[edgeRecords[slotEdgeIndex].end].x - polygonNodes[edgeNodeIndex].x,
       )
-    edgeIndicesAtNode.sort(
-      (leftEdgeSlot, rightEdgeSlot) => edgeAngleAtNode(leftEdgeSlot) - edgeAngleAtNode(rightEdgeSlot),
-    )
+    if (!edgeTangents?.size) {
+      edgeIndicesAtNode.sort(
+        (leftEdgeSlot, rightEdgeSlot) => edgeAngleAtNode(leftEdgeSlot) - edgeAngleAtNode(rightEdgeSlot),
+      )
+    } else {
+      const tangentOf = (slot: any) => edgeTangents.get(slot) || { angle: edgeAngleAtNode(slot), curvature: 0 },
+        wrapAngle = (angle: number) => (Math.abs(Math.abs(angle) - Math.PI) < 1e-12 ? Math.PI : angle)
+      edgeIndicesAtNode.sort((leftSlot, rightSlot) => {
+        const left = tangentOf(leftSlot),
+          right = tangentOf(rightSlot),
+          angleDelta = wrapAngle(left.angle) - wrapAngle(right.angle)
+        return Math.abs(angleDelta) < 1e-12 ? left.curvature - right.curvature : angleDelta
+      })
+    }
     edgeIndicesAtNode.forEach((edgeSlot, orderedPosition) => {
       pairedEdgeIndex[edgeSlot] = orderedPosition
     })
@@ -1094,6 +1211,12 @@ export function wallIntersections(walls: any) {
   const intersectionPoints: any = []
   for (let firstWallIndex = 0; firstWallIndex < walls.length; firstWallIndex += 1)
     for (let secondWallIndex = firstWallIndex + 1; secondWallIndex < walls.length; secondWallIndex += 1) {
+      if (isArcWall(walls[firstWallIndex]) || isArcWall(walls[secondWallIndex])) {
+        for (const hit of intersectWallArc(walls[firstWallIndex], walls[secondWallIndex]))
+          intersectionPoints.some((existingPoint: any) => distance(existingPoint, hit) <= 1e-7) ||
+            intersectionPoints.push(hit)
+        continue
+      }
       const wallIntersectionPoint = segmentIntersection(
         walls[firstWallIndex].start,
         walls[firstWallIndex].end,
@@ -1112,8 +1235,16 @@ export function splitWallSegments(wallSegments: any, minSplitGap = 0.000001) {
   for (let wallIndex = 0; wallIndex < wallSegments.length; wallIndex += 1)
     for (let otherWallIndex = wallIndex + 1; otherWallIndex < wallSegments.length; otherWallIndex += 1) {
       const currentWall = wallSegments[wallIndex],
-        otherWall = wallSegments[otherWallIndex],
-        wallCrossingPoint = segmentIntersection(currentWall.start, currentWall.end, otherWall.start, otherWall.end)
+        otherWall = wallSegments[otherWallIndex]
+      if (isArcWall(currentWall) || isArcWall(otherWall)) {
+        for (const hit of intersectWallArc(currentWall, otherWall))
+          for (const splitIndex of [wallIndex, otherWallIndex]) {
+            const { t } = projectWall(hit, wallSegments[splitIndex])
+            t > splitGap && t < 1 - splitGap && wallSplitParams[splitIndex].push(t)
+          }
+        continue
+      }
+      const wallCrossingPoint = segmentIntersection(currentWall.start, currentWall.end, otherWall.start, otherWall.end)
       if (!wallCrossingPoint) continue
       const currentProjection = projectPointToSegment(wallCrossingPoint, currentWall.start, currentWall.end),
         otherProjection = projectPointToSegment(wallCrossingPoint, otherWall.start, otherWall.end)
@@ -1139,22 +1270,32 @@ export function splitWallSegments(wallSegments: any, minSplitGap = 0.000001) {
         const startT = sortedSplitParams[splitIndex],
           endT = sortedSplitParams[splitIndex + 1]
         endT - startT <= splitGap ||
-          wallSegmentPieces.push({
-            sourceWall: wallItem,
-            sourceIndex: sourceWallIndex,
-            pieceIndex: splitIndex,
-            pieceCount: sortedSplitParams.length - 1,
-            startT: startT,
-            endT: endT,
-            start: {
-              x: wallItem.start.x + wallDeltaX * startT,
-              y: wallItem.start.y + wallDeltaY * startT,
-            },
-            end: {
-              x: wallItem.start.x + wallDeltaX * endT,
-              y: wallItem.start.y + wallDeltaY * endT,
-            },
-          })
+          (isArcWall(wallItem)
+            ? wallSegmentPieces.push({
+                sourceWall: wallItem,
+                sourceIndex: sourceWallIndex,
+                pieceIndex: splitIndex,
+                pieceCount: sortedSplitParams.length - 1,
+                startT: startT,
+                endT: endT,
+                ...arcSlice(wallArcMetrics(wallItem), startT, endT),
+              })
+            : wallSegmentPieces.push({
+                sourceWall: wallItem,
+                sourceIndex: sourceWallIndex,
+                pieceIndex: splitIndex,
+                pieceCount: sortedSplitParams.length - 1,
+                startT: startT,
+                endT: endT,
+                start: {
+                  x: wallItem.start.x + wallDeltaX * startT,
+                  y: wallItem.start.y + wallDeltaY * startT,
+                },
+                end: {
+                  x: wallItem.start.x + wallDeltaX * endT,
+                  y: wallItem.start.y + wallDeltaY * endT,
+                },
+              }))
       }
     }),
     wallSegmentPieces
@@ -1165,16 +1306,28 @@ export function uncoveredCollinearWallSegments(wallSegment: any, coveredSegments
   const toleranceValue = Math.max(Number(collinearTolerance) || 0, 1e-7),
     wallVectorX = wallSegment.end.x - wallSegment.start.x,
     wallVectorY = wallSegment.end.y - wallSegment.start.y,
-    wallLength = Math.hypot(wallVectorX, wallVectorY)
+    arcMetrics = isArcWall(wallSegment) ? wallArcMetrics(wallSegment) : null,
+    wallLength = arcMetrics ? arcMetrics.length : Math.hypot(wallVectorX, wallVectorY)
   if (wallLength <= toleranceValue) return []
   const wallUnitVector = {
-      x: wallVectorX / wallLength,
-      y: wallVectorY / wallLength,
+      x: wallVectorX / (Math.hypot(wallVectorX, wallVectorY) || 1),
+      y: wallVectorY / (Math.hypot(wallVectorX, wallVectorY) || 1),
     },
     normalizedTolerance = toleranceValue / wallLength,
     coveredRanges: any[] = []
   for (const coveredSegment of coveredSegments || []) {
     if (!coveredSegment?.start || !coveredSegment?.end || coveredSegment.id === wallSegment.id) continue
+    if (arcMetrics || isArcWall(coveredSegment)) {
+      if (!arcMetrics || !isArcWall(coveredSegment) || !sameCircle(arcMetrics, wallArcMetrics(coveredSegment), 1e-7))
+        continue
+      const overlap = intersectWallArc(wallSegment, coveredSegment)
+        .map((hit) => projectWallArc(hit, arcMetrics).t)
+        .sort((left, right) => left - right)
+      overlap.length >= 2 &&
+        overlap.at(-1)! - overlap[0] > normalizedTolerance &&
+        coveredRanges.push([overlap[0], overlap.at(-1)])
+      continue
+    }
     const coveredDeltaX = coveredSegment.end.x - coveredSegment.start.x,
       coveredDeltaY = coveredSegment.end.y - coveredSegment.start.y,
       coveredLength = Math.hypot(coveredDeltaX, coveredDeltaY)
@@ -1205,14 +1358,16 @@ export function uncoveredCollinearWallSegments(wallSegment: any, coveredSegments
   }
   if (!coveredRanges.length)
     return [
-      {
-        start: {
-          ...wallSegment.start,
-        },
-        end: {
-          ...wallSegment.end,
-        },
-      },
+      arcMetrics
+        ? arcSlice(arcMetrics, 0, 1)
+        : {
+            start: {
+              ...wallSegment.start,
+            },
+            end: {
+              ...wallSegment.end,
+            },
+          },
     ]
   coveredRanges.sort((leftRange, rightRange) => leftRange[0] - rightRange[0])
   const mergedRanges: any = []
@@ -1230,16 +1385,20 @@ export function uncoveredCollinearWallSegments(wallSegment: any, coveredSegments
   }
   return (
     1 - gapStart > normalizedTolerance && gapRanges.push([gapStart, 1]),
-    gapRanges.map(([gapStartT, gapEndT]) => ({
-      start: {
-        x: wallSegment.start.x + wallVectorX * gapStartT,
-        y: wallSegment.start.y + wallVectorY * gapStartT,
-      },
-      end: {
-        x: wallSegment.start.x + wallVectorX * gapEndT,
-        y: wallSegment.start.y + wallVectorY * gapEndT,
-      },
-    }))
+    gapRanges.map(([gapStartT, gapEndT]) =>
+      arcMetrics
+        ? arcSlice(arcMetrics, gapStartT, gapEndT)
+        : {
+            start: {
+              x: wallSegment.start.x + wallVectorX * gapStartT,
+              y: wallSegment.start.y + wallVectorY * gapStartT,
+            },
+            end: {
+              x: wallSegment.start.x + wallVectorX * gapEndT,
+              y: wallSegment.start.y + wallVectorY * gapEndT,
+            },
+          },
+    )
   )
 }
 export function canonicalPolygonKey(points: any, precision = 5) {
@@ -1361,6 +1520,7 @@ export function mergeCollinearWallSegments(wallEntries: any, mergeTolerance = 0.
       for (let secondIndex = firstIndex + 1; secondIndex < filteredWalls.length; secondIndex += 1) {
         const firstEntry = filteredWalls[firstIndex],
           secondEntry = filteredWalls[secondIndex]
+        if (isArcWall(firstEntry.wall) || isArcWall(secondEntry.wall)) continue
         if (!isSameWallAppearance(firstEntry.wall, secondEntry.wall, mergeGap)) continue
         const sharedCorner = findSharedCorner(firstEntry.wall, secondEntry.wall, mergeGap)
         if (
@@ -1408,11 +1568,13 @@ export function mergeCollinearWallSegments(wallEntries: any, mergeTolerance = 0.
 export function remapWallAttachment(attachment: any, sourceWall: any, targetWall: any) {
   if (!attachment || !sourceWall || !targetWall) return attachment
   const attachmentT = clamp(Number(attachment.t) || 0, 0, 1),
-    remappedPoint = lerpPoint(sourceWall.start, sourceWall.end, attachmentT)
+    remappedPoint = isArcWall(sourceWall)
+      ? wallArcFrame(wallArcMetrics(sourceWall), attachmentT).point
+      : lerpPoint(sourceWall.start, sourceWall.end, attachmentT)
   return {
     ...attachment,
     wallId: targetWall.id,
-    t: clamp(projectPointToSegment(remappedPoint, targetWall.start, targetWall.end).t, 0, 1),
+    t: clamp(projectWall(remappedPoint, targetWall).t, 0, 1),
   }
 }
 function findClosestAnchor(probePoint: any, anchorCandidates: any, maxAnchorDistance: any) {
@@ -1461,9 +1623,10 @@ function findNearestSegmentHit(
     const axisKey = lockAxis === 'vertical' ? 'x' : 'y',
       crossAxisKey = lockAxis === 'vertical' ? 'y' : 'x',
       segmentSpan = segmentCandidate.end[axisKey] - segmentCandidate.start[axisKey]
-    if (Math.abs(segmentSpan) <= 1e-7) {
-      if (Math.abs(segmentCandidate.start[axisKey] - axisAnchorPoint[axisKey]) > 1e-7) continue
-      const projectionHit = projectPointToSegment(originProbePoint, segmentCandidate.start, segmentCandidate.end)
+    if (isArcWall(segmentCandidate) || Math.abs(segmentSpan) <= 1e-7) {
+      if (!isArcWall(segmentCandidate) && Math.abs(segmentCandidate.start[axisKey] - axisAnchorPoint[axisKey]) > 1e-7)
+        continue
+      const projectionHit = projectWall(originProbePoint, segmentCandidate)
       if (projectionHit.distance > maxHitDistance || (bestHit && projectionHit.distance >= bestHit.distance)) continue
       bestHit = {
         point: {
@@ -1638,7 +1801,7 @@ export function snapPoint(rawPoint: any, targetWalls: any, pointSnapOptions: Poi
   if (snapOptions.snapSegments !== false) {
     const bestTargetWallHit = targetWalls
       .map((targetWallEntry: any) => {
-        const segmentProjection = projectPointToSegment(rawPoint, targetWallEntry.start, targetWallEntry.end)
+        const segmentProjection = projectWall(rawPoint, targetWallEntry)
         return {
           point: segmentProjection.point,
           kind: 'segment',
@@ -1699,10 +1862,15 @@ export function snapPoint(rawPoint: any, targetWalls: any, pointSnapOptions: Poi
     distance: 0,
   }
 }
+export function projectWall(wallQueryPoint: any, wall: any) {
+  return isArcWall(wall)
+    ? projectWallArc(wallQueryPoint, wallArcMetrics(wall))
+    : projectPointToSegment(wallQueryPoint, wall.start, wall.end)
+}
 export function nearestWall(wallQueryPoint: any, wallCandidates: any, distanceLimit = Infinity) {
   let nearestWallResult: any = null
   for (const candidateWall of wallCandidates) {
-    const wallProjection = projectPointToSegment(wallQueryPoint, candidateWall.start, candidateWall.end)
+    const wallProjection = projectWall(wallQueryPoint, candidateWall)
     wallProjection.distance > distanceLimit ||
       (nearestWallResult && wallProjection.distance >= nearestWallResult.distance) ||
       (nearestWallResult = {
@@ -1713,7 +1881,10 @@ export function nearestWall(wallQueryPoint: any, wallCandidates: any, distanceLi
   return nearestWallResult
 }
 export function wallLengthMeters(measuredWall: any, sceneUnitScale: any) {
-  return distance(measuredWall.start, measuredWall.end) / Math.max(Number(sceneUnitScale) || 1, 1e-7)
+  return (
+    (isArcWall(measuredWall) ? wallArcMetrics(measuredWall).length : distance(measuredWall.start, measuredWall.end)) /
+    Math.max(Number(sceneUnitScale) || 1, 1e-7)
+  )
 }
 export function clampWindowT(windowWall: any, windowOpening: any, openingUnitScale: any) {
   const measuredWallLength = wallLengthMeters(windowWall, openingUnitScale)

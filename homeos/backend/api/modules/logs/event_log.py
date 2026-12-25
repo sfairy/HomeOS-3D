@@ -404,8 +404,10 @@ class EventLogService(EventLogReportMixin):
         room = max(0, max_requeue - len(self._buffer))
         if room > 0:
             self._buffer = batch[:room] + self._buffer
-            # 能耗行同样要回灌：它们是记账的唯一来源，丢了就是永久缺口。
-            self._energy_buffer = energy_batch[:room] + self._energy_buffer
+        # 能耗缓冲与显示缓冲分开计容量：显示队列满时仍要把电表读数回灌回去。
+        energy_room = max(0, ENERGY_BUFFER_MAX - len(self._energy_buffer))
+        if energy_batch and energy_room > 0:
+            self._energy_buffer = energy_batch[:energy_room] + self._energy_buffer
         return room
 
     async def flush(self) -> None:

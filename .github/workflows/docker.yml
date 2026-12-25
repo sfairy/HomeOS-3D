@@ -31,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # 版本号唯一来源：仓库根 package.json 的 version。发布标签只有两个：该版本号（如 0.9.9）与 latest，且只在默认分支推送，避免分支构建覆盖发布指针；非默认分支退化为 sha-<short>。
+      # 版本号唯一来源：仓库根 package.json 的 version。发布标签只有两个：该版本号（如 1.0.0）与 latest，且只在默认分支推送，避免分支构建覆盖发布指针；非默认分支退化为 sha-<short>。
       - id: meta
         run: |
           version="$(sed -n 's/^  "version":[[:space:]]*"\([^"]*\)".*/\1/p' package.json | head -n 1)"

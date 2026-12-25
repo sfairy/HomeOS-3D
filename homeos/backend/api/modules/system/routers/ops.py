@@ -53,8 +53,8 @@ async def get_weather_alerts(
 ):
     service = _external_service(request)
     external = service.external_cfg
-    use_lat = _js_parse_float(lat) if lat else number_or_zero(external.get("weatherLat"))
-    use_lon = _js_parse_float(lon) if lon else number_or_zero(external.get("weatherLon"))
+    use_lat = _js_parse_float(lat) if lat is not None and str(lat).strip() != "" else number_or_zero(external.get("weatherLat"))
+    use_lon = _js_parse_float(lon) if lon is not None and str(lon).strip() != "" else number_or_zero(external.get("weatherLon"))
     use_key = x_openweather_key or external.get("openWeatherApiKey") or os.getenv("OPENWEATHER_API_KEY", "") or ""
     return await service.fetch_open_weather_alerts(float(use_lat), float(use_lon), str(use_key))
 

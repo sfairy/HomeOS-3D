@@ -1,4 +1,5 @@
 import { formatHANumber } from '@/studio/shared/util/ha-number'
+import { wallPlanPoints } from '@/studio/shared/scene/arc'
 
 /** 精度映射推导（舞台所需）。由 runtime 统一发布 `number-formats`，这里只做再导出。 */
 export { entityNumberFormats } from '@/studio/shared/util/ha-number'
@@ -156,6 +157,8 @@ export function normalizeTemperatureHumidity(rawConfig: any) {
     'x',
     'y',
     'height',
+    'heightOffset',
+    'followFloor',
     'size',
     'iconSize',
     'hitSize',
@@ -173,7 +176,7 @@ export function normalizeTemperatureHumidity(rawConfig: any) {
 export function temperatureHumidityFloorCenter(floor: any) {
   const options = floor?.plan || floor?.scene || {}
   let floorPlanPoints = (options.walls || [])
-    .flatMap((wall: any) => [wall.start, wall.end])
+    .flatMap((wall: any) => wallPlanPoints(wall))
     .filter((point: any) => Number.isFinite(point?.x) && Number.isFinite(point?.y))
   floorPlanPoints.length ||
     (floorPlanPoints = (options.items || []).filter(

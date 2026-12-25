@@ -33,6 +33,8 @@ WIDGET_COMMON_FIELDS: tuple[str, ...] = (
     "focusCamera",
     "buttonHidden",
     "hiddenClickable",
+    "heightOffset",
+    "followFloor",
 )
 
 __all__ = ["WIDGET_COMMON_FIELDS"]

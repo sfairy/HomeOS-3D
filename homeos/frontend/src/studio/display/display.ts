@@ -490,6 +490,7 @@ export function bootDisplay(): void {
           const draftResponse = await apiRequest('/projects/' + encodeURIComponent(project.id) + '/draft')
           if (!draftResponse) return
           const displayDocument = normalizeDisplayDocument(draftResponse.document)
+          if (draftResponse.dayNightHint) displayDocument.dayNightHint = draftResponse.dayNightHint
           // 共享组件 → Vue 侧边栏的桥接：把当前仪表盘的共享页面背景发布出去，侧边栏按订阅结果渲染（没有共享背景时回退到 layoutConfig.sidebarBackground）。
           publishSharedSidebarBackground(project.id, displayDocument, displayDocument?.canvas)
           window.HomeOSDisplayBoot?.setDocument!(displayDocument)
@@ -544,7 +545,9 @@ export function bootDisplay(): void {
           const currentPagePath = panelRenderer.page?.path || null
           // 只下载这份草稿真正用到的组件族：全量的 8 个族里有 7 个在多数项目上都是白下载。
           await ensureRegistryComponents(componentFamiliesForDocument(displayDocument))
-          panelRenderer.setDocument(displayDocument, currentPagePath)
+          panelRenderer.setDocument(displayDocument, currentPagePath, { dayNightHint: displayDocument.dayNightHint })
+          displayDocument.dayNightHint?.sunState &&
+            panelRenderer.dayNightRuntime?.updateSun?.({ state: displayDocument.dayNightHint.sunState })
           window.HomeOSDisplayBoot?.ready!(displayRootElement!)!
           lastRevision = draftResponse.revision
           lastGlobalPopupRevision = draftResponse.globalPopupRevision

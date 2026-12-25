@@ -322,9 +322,9 @@ const gates = computed(() => {
   const current = status.value
   if (!current) return []
   return [
-    { key: 'allowed', label: '基础能力', ok: Boolean(current.allowed) },
+    { key: 'allowed', label: '基础能力', ok: Boolean(current.apiAllowed ?? current.allowed) },
     { key: 'editor', label: '编辑器', ok: Boolean(current.editorAllowed) },
-    { key: 'display', label: '展示页', ok: Boolean(current.allowed) },
+    { key: 'display', label: '展示页', ok: Boolean(current.displayAllowed) },
   ]
 })
 

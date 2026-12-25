@@ -581,6 +581,11 @@ export function getStudioSaveStore(runtime: StudioAppRuntime): StudioSaveStore {
             {
               method: 'PUT',
               hbLogContext: { phase: 'studio-save' },
+              headers: {
+                'X-Studio-Wall-Arcs': '1',
+                'X-Studio-Curtain-Arcs': '1',
+                'X-Studio-Height-Bases': '1',
+              },
               body: JSON.stringify({
                 revision: sentRevision,
                 scene: saveRequest.scene,

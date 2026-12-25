@@ -55,9 +55,11 @@ async def sync_calendar_from_url(url: str | None, deps: CalendarSyncDeps) -> dic
         else:
             not_modified = True
         away_now = is_away_during_calendar(events)
-        # 外出状态变化时通知上层（避免每次同步都 emit）
-        if away_now != deps.get_last_away_state():
+        bootstrapped = bool(deps.extra.get("awayBootstrapped"))
+        # 首次同步无论是否变化都发出当前外出布尔值：进程在外出窗口结束后才启动时，内存里的上次状态仍是 False，不发就会把离家模式永远卡住。
+        if (not bootstrapped) or away_now != deps.get_last_away_state():
             deps.set_last_away_state(away_now)
+            deps.extra["awayBootstrapped"] = True
             result = deps.on_away_changed(
                 away_now, [event for event in events if event.get("isAway")]
             )

@@ -124,6 +124,7 @@ export function buildMetadata(
               start: planWallItem.start,
               end: planWallItem.end,
               thickness: planWallItem.thickness,
+              ...(planWallItem.arcBulge ? { arcBulge: planWallItem.arcBulge } : {}),
             })),
             items: metadataFloorItem.scene.items.map(
               ({
@@ -176,7 +177,7 @@ export function buildMetadata(
               name: vacuumMetadataItem.name || '扫地机 ' + (vacuumMetadataIndex + 1),
               x: vacuumMetadataItem.x,
               y: vacuumMetadataItem.y,
-              height: (Number(vacuumMetadataItem.elevation) || 0) + (Number(vacuumMetadataItem.height) || 0.85) / 2,
+              height: (Number(vacuumMetadataItem.elevation) || 0) + (Number(vacuumMetadataItem.height) || 0.85) + 0.25,
             })),
           speakers: metadataFloorItem.scene.items
             .filter((buildMetadataSpeakerSceneItem: any) =>
@@ -242,6 +243,9 @@ export function buildMetadata(
               curtainTrack: curtainMetadataItem.curtainTrack || 'straight',
               curtainForm: curtainMetadataItem.curtainForm === 'roller' ? 'roller' : 'standard',
               curtainFabric: curtainMetadataItem.curtainFabric,
+              ...(curtainMetadataItem.curtainTrack === 'arc' && Number.isFinite(Number(curtainMetadataItem.curtainArcBulge))
+                ? { curtainArcBulge: Number(curtainMetadataItem.curtainArcBulge) }
+                : {}),
             })),
           waterHeaters: metadataFloorItem.scene.items
             .filter((waterHeaterSceneItem: any) =>
@@ -316,6 +320,7 @@ export function buildMetadata(
                 (Number(airConditionerMetadataItem.height) || 0.28) / 2,
             })),
           /** 开窗器可绑定的窗扇：与舞台的窗扇索引同一份算法（推拉组按组、平开按扇）。 */
+          windowSashes: windowModels(metadataFloorItem, { includeFrames: true }),
           windowOpeners: windowModels(metadataFloorItem),
           /** 取暖壁挂炉：挂墙设备，锚点与壁挂空调同式。 */
           heatingBoilers: metadataFloorItem.scene.items

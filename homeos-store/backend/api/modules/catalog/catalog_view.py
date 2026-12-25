@@ -75,14 +75,29 @@ def _is_trial_product(product: Product) -> bool:
     kind = str(product.product_type or "").strip().lower()
     return kind in {"trial", "试用"}
 def _has_used_trial(session, account: Account) -> bool:
-    """该账号是否已买过 / 领过 ``product_type=trial`` 的试用授权。"""
+    """该账号是否已买过 / 领过试用。
+
+    就地升级会把授权改写成新商品类型，因此同时看账号上的 ``trial_used_at``、
+    仍是试用类型的授权，以及未取消的试用订单（含已收款但发货失败）。
+    """
+    if getattr(account, "trial_used_at", None) is not None:
+        return True
     found = session.execute(
         select(License.id)
         .where(License.account_id == account.id)
         .where(func.lower(License.product_type).in_(("trial", "试用")))
         .limit(1)
     ).first()
-    return found is not None
+    if found is not None:
+        return True
+    trial_order = session.execute(
+        select(Order.id)
+        .where(Order.account_id == account.id)
+        .where(func.lower(Order.product_type).in_(("trial", "试用")))
+        .where(Order.status.in_(("paid", "fulfillment_failed", "fulfilled", "partially_refunded", "refunded")))
+        .limit(1)
+    ).first()
+    return trial_order is not None
 def _resolve_upgrade_target(
     session, account: Account, upgrade_license_id: str | None
 ) -> License | None:
@@ -99,6 +114,15 @@ def _resolve_upgrade_target(
     if license.validity_days is None and license.access_expires_at is None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="该授权已是永久授权，无需升级。")
     return license
+
+
+def _assert_upgrade_sku_permanent(product: Product) -> None:
+    """升级目标必须是永久 SKU；限期商品只能另开授权，不能就地把试用改成另一段限期。"""
+    if product.validity_days:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="升级只能选择永久授权商品。",
+        )
 def _product_or_404(session, product_id: str) -> Product:
     product = session.get(Product, product_id)
     if product is None or not product.active:

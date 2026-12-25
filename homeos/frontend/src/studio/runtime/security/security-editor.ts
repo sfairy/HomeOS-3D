@@ -1,5 +1,6 @@
 import { appendBackgroundOpacityControl } from '../core/label-appearance'
-import { openBatchApply, copyBatchFields } from '../config/batch-apply'
+import { markerHeightControls } from '../core/marker-input'
+import { openBatchApply, copyBatchFields, markerHeightBatchField } from '../config/batch-apply'
 import { PRESENCE_TRIGGER_MODES, presenceTriggerIsTimed } from '../presence/presence'
 import { doorModels, identifyLockEntities, isDoorModelId, lockEntityRole } from '@/studio/bridge/lock-state-runtime'
 import { courtyardGateModelId, isCourtyardGate } from '@/studio/shared/courtyard-gates'
@@ -750,7 +751,7 @@ export async function openSecurityEditor({
     stepSize = 0.1,
     shouldCommitWhileTyping = false,
   ) {
-    const isHeightField = fieldLabel.endsWith('高度（米）'),
+    const isHeightField = fieldLabel.endsWith('高度（米）') || fieldLabel === '高度偏移（米）',
       formatFieldValue = (inputValue: any) => (isHeightField ? Number(inputValue).toFixed(1) : inputValue),
       inputElement = createElement('input')
     Object.assign(inputElement, {
@@ -791,6 +792,25 @@ export async function openSecurityEditor({
     const fieldLabelElement = createElement('label')
     fieldLabelElement.append(createElement('span', '', fieldLabel), inputElement)
     currentContainerElement.append(fieldLabelElement)
+  }
+  function appendMarkerHeightControls(binding: any, anchor: number, model: boolean, resetButton: any = null) {
+    currentContainerElement.classList?.add?.('i3d-height-grid')
+    markerHeightControls(binding, {
+      model,
+      anchor,
+      label: '离地高度（米）',
+      ...(model ? { min: -1000, max: 1000 } : {}),
+      choose: (title, options, value, onChange) => createSelectField(title, options, value, onChange),
+      number: (title, value, min, max, onChange) =>
+        createNumberField(title, value, min, max, (next: any) => {
+          onChange(next)
+          resetButton && (resetButton.disabled = false)
+        }),
+      refresh: () => {
+        markPropertiesDirty()
+        renderPanel()
+      },
+    })
   }
   async function saveConfiguration() {
     if (!(isSaving || !isAccessAllowed || isCameraEditing || isPresenceEditorOpen)) {
@@ -1173,14 +1193,7 @@ export async function openSecurityEditor({
         format: (alarmLabelMode: any) =>
           alarmLabelMode === 'hidden' ? '隐藏标签' : alarmLabelMode === 'alarm' ? '报警时显示' : '常驻显示',
       })
-    securityKind !== 'presence' &&
-      batchFields.push({
-        key: 'height',
-        label: '高度',
-        unit: ' 米',
-        optional: true,
-        format: (heightValue: any) => Number(heightValue).toFixed(1),
-      })
+    securityKind !== 'presence' && batchFields.push(markerHeightBatchField(securityKind !== 'lock' && securityKind !== 'window'))
     batchDialogHandle = openBatchApply({
       title: '应用' + getKindLabel() + '设置',
       source: batchSource,
@@ -1542,10 +1555,6 @@ export async function openSecurityEditor({
           : ([
               ['x', '位置 X', -1000000, 1000000, 1, 0],
               ['y', '位置 Y', -1000000, 1000000, 1, 0],
-              ['height', '离地高度（米）', 0, 20, 0.1, 1.8],
-              ['size', '卡片宽度（px）', 100, 600, 1, 340],
-              // 与后端 validate_config 一致：fontSize 上限 24
-              ['fontSize', '文字大小（px）', 9, 24, 1, 21],
             ] as const)
       for (const [fieldKey, fieldLabel, minValue, maxValue, stepSize, defaultValue] of positionFieldDefs) {
         createNumberField(
@@ -1557,6 +1566,31 @@ export async function openSecurityEditor({
             selectedItem[fieldKey] = nextValue
           },
           stepSize,
+          true,
+        )
+      }
+      if (selectedItem.positionMode !== 'fixed') {
+        appendMarkerHeightControls(selectedItem, 1.8, false)
+        createNumberField(
+          '卡片宽度（px）',
+          selectedItem.size ?? 340,
+          100,
+          600,
+          (nextValue: any) => {
+            selectedItem.size = nextValue
+          },
+          1,
+          true,
+        )
+        createNumberField(
+          '文字大小（px）',
+          selectedItem.fontSize ?? 21,
+          9,
+          24,
+          (nextValue: any) => {
+            selectedItem.fontSize = nextValue
+          },
+          1,
           true,
         )
       }
@@ -2172,19 +2206,12 @@ export async function openSecurityEditor({
           },
           0.01,
         )
-        createNumberField(
-          '离地高度（米）',
-          selectedItem.height ??
-            getFloorModelList().find(
-              (heightModelMatch: any) => getCandidateModelId(heightModelMatch) === selectedItem.modelId,
-            )?.height ??
-            1.1,
-          -1000,
-          1000,
-          (nextHeight: any) => {
-            selectedItem.height = nextHeight
-          },
-          0.1,
+        appendMarkerHeightControls(
+          selectedItem,
+          getFloorModelList().find(
+            (heightModelMatch: any) => getCandidateModelId(heightModelMatch) === selectedItem.modelId,
+          )?.height ?? 1.1,
+          true,
         )
         const doorBatchSectionElement = createSectionHeading('批量设置'),
           doorBatchApplyButtonElement = createButton(isWindowBinding ? '一键应用到其他窗户' : '一键应用到其他门', () =>
@@ -2742,29 +2769,22 @@ export async function openSecurityEditor({
               selectedItem[axisName] = nextAxisValue
             },
           )
-        createNumberField(
-          '离地高度（米）',
-          selectedItem.height ?? modelDefaults?.height ?? 0.15,
-          -1000,
-          1000,
-          (nextCameraHeight: any) => {
-            selectedItem.height = nextCameraHeight
-          },
-        )
-        currentContainerElement = cameraLabelPositionSectionElement
-        // 「弹窗位置」排在「聚焦视角」上方。
-        createSelectedPopupPositionSection()
-        currentContainerElement = cameraLabelPositionSectionElement
         const resetToModelButtonElement = createButton('恢复跟随模型', () => {
           delete selectedItem.x
           delete selectedItem.y
           delete selectedItem.height
+          delete selectedItem.heightOffset
           markPropertiesDirty()
           renderPanel()
         })
-        resetToModelButtonElement.disabled = !['x', 'y', 'height'].some((axisKey) =>
+        resetToModelButtonElement.disabled = !['x', 'y', 'height', 'heightOffset'].some((axisKey) =>
           Number.isFinite(selectedItem[axisKey]),
         )
+        appendMarkerHeightControls(selectedItem, modelDefaults?.height ?? 0.15, true, resetToModelButtonElement)
+        currentContainerElement = cameraLabelPositionSectionElement
+        // 「弹窗位置」排在「聚焦视角」上方。
+        createSelectedPopupPositionSection()
+        currentContainerElement = cameraLabelPositionSectionElement
         resetToModelButtonElement.className = 'i3d-focus-reset'
         currentContainerElement.append(resetToModelButtonElement)
         currentContainerElement.append(

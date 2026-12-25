@@ -6,6 +6,7 @@ import {
   waitInteraction3dEditorView,
   cancelOtherInteraction3dViews,
   requestInteraction3dAccess,
+  observeInteraction3dFloors,
 } from './bridge'
 import type { Interaction3dEditorView } from './bridge'
 import {
@@ -429,11 +430,11 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
             viewStatusElement.textContent =
               floorRefreshError instanceof Error && floorRefreshError.message
                 ? floorRefreshError.message
-                : '读取最新楼层失败，请稍后重试。'
+                : '暂时无法读取楼层，请检查户型是否已载入。'
             return null
           }
           viewStatusElement.hidden = false
-          viewStatusElement.textContent = '读取最新楼层失败，已使用当前户型楼层。'
+          viewStatusElement.textContent = '显示 3D 控件及其所在分组后即可设置'
         }
       }
       const editingFloorId = await chooseConfigurationFloor(configurationFloors, {
@@ -1016,12 +1017,30 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       floorSelectElement.disabled = isViewEditing || floors.length < 2
     }
   syncFloorControls(editorView)
+  observeInteraction3dFloors?.(
+    targetComponent.id,
+    (_floors: any, failed = false) => {
+      const liveView = getInteraction3dEditorView(targetComponent.id)
+      liveView && syncFloorControls(liveView)
+      if (failed && !liveView?.metadata?.floors?.length) {
+        viewStatusElement.hidden = false
+        viewStatusElement.textContent = '暂时无法读取楼层，请检查户型是否已载入。'
+      }
+    },
+    inspectorAbortController.signal,
+  )
   properties.sceneId &&
     !editorView?.metadata?.floors?.length &&
     typeof waitInteraction3dEditorView == 'function' &&
     waitInteraction3dEditorView(targetComponent.id)
-      .then(syncFloorControls)
-      .catch(() => {})
+      .then((readyView) => {
+        syncFloorControls(readyView)
+        viewStatusElement.textContent === '暂时无法读取楼层，请检查户型是否已载入。' && (viewStatusElement.hidden = true)
+      })
+      .catch(() => {
+        viewStatusElement.hidden = false
+        viewStatusElement.textContent = '显示 3D 控件及其所在分组后即可设置'
+      })
   floorSelectElement.addEventListener('change', async () => {
     if (isViewEditing) return
     const selectedFloorId = floorSelectElement.value,
@@ -2026,7 +2045,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     }
   })
   const weatherPreviewSeconds = Math.round(WEATHER_PREVIEW_TIMEOUT_MS / 1000),
-    weatherPreviewNoteDefault = `仅跟随天气状态；预览 ${weatherPreviewSeconds} 秒后恢复实际天气。`,
+    weatherPreviewNoteDefault = `仪表盘跟随实际天气，临时预览可在编辑模式使用。`,
     // 15 个可预览天气按三列排，5 行刚好不把检查器撑高。
     weatherPreviewGroupElement = createElement('div', 'navigation-segmented-options three-columns'),
     weatherPreviewNoteElement = createElement('p', 'inspector-section-note', weatherPreviewNoteDefault),
@@ -2711,7 +2730,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       presetControls.button.setAttribute('aria-pressed', String(editingActive))
       presetControls.note.hidden = !editingActive
       presetControls.note.textContent =
-        '在画布上拖动弹窗即可调整位置，松手后会写进下面的横向 / 纵向百分比；再点一次上方按钮结束调整。'
+        '直接点击画面中的设备，即可查看真实弹窗效果。'
       return
     }
     if (editEvent?.action !== 'popup-preset-position') return
@@ -2767,7 +2786,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     const dragPopupNoteElement = createElement('p', 'inspector-section-note')
     dragPopupNoteElement.hidden = !isPopupPresetEditing()
     dragPopupNoteElement.textContent =
-      '在画布上拖动弹窗即可调整位置，松手后会写进下面的横向 / 纵向百分比；再点一次上方按钮结束调整。'
+      '直接点击画面中的设备，即可查看真实弹窗效果。'
     const dragPopupRowElement = createElement('div', 'i3d-navigation-drag-row')
     dragPopupRowElement.append(dragPopupButton)
     popupGroupSection.append(dragPopupRowElement, dragPopupNoteElement)

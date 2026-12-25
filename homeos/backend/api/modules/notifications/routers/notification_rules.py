@@ -280,7 +280,12 @@ async def test_rule(
     _owner: User = Depends(owner_only_user),
 ):
     """模拟测试告警条件（不会真正发通知）。"""
-    return _service(request).test_condition(payload.condition or "", payload.state or "", payload.attributes)
+    return _service(request).test_condition(
+        payload.condition or "",
+        payload.state or "",
+        payload.attributes,
+        payload.entityId,
+    )
 
 
 @router.post("/rules")

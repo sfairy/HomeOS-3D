@@ -19,6 +19,7 @@ from ..catalog.catalog_view import (
     _account_orders_total,
     _evaluate_coupon_limited,
     _flush_order,
+    _assert_upgrade_sku_permanent,
     _has_used_trial,
     _is_trial_product,
     _product_or_404,
@@ -117,14 +118,14 @@ def list_orders(
     }
 
 
-def _assert_store_open(setting) -> None:
+def _assert_store_open(setting, *, require_payment: bool = True) -> None:
     """维护模式与支付开关的闸门：任一不满足就按「暂时不可用」拒绝下单。"""
     if setting.maintenance_mode:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=setting.maintenance_message or "商城正在升级维护，请稍后再试。",
         )
-    if not setting.payment_enabled:
+    if require_payment and not setting.payment_enabled:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="当前暂未开放支付，请稍后再试或联系客服。",
@@ -365,7 +366,7 @@ def create_order(
 ) -> Response:
     _require_verified(account)
     setting = site_config.get_setting(session)
-    _assert_store_open(setting)
+    _assert_store_open(setting, require_payment=False)
     # 过期订单由后台 sweeper 统一收尾，下单路径不再顺带扫描并写入过期订单。
     _assert_no_pending_order(session, account)
 
@@ -382,6 +383,8 @@ def create_order(
         target_license_id=body.target_license_id or "",
         upgrade_license_id=body.upgrade_license_id,
     )
+    if not is_addon and target_license is not None:
+        _assert_upgrade_sku_permanent(product)
 
     coupon = None
     discount = 0
@@ -391,6 +394,8 @@ def create_order(
 
     original_amount = int(product.price_cents or 0)
     amount = max(0, original_amount - discount)
+    if amount > 0:
+        _assert_store_open(setting, require_payment=True)
     order_type, license_action = _resolve_order_action(
         product, is_addon=is_addon, is_upgrade=not is_addon and target_license is not None
     )
@@ -419,6 +424,7 @@ def create_order(
         fulfillment_mode=product.fulfillment_mode,
         payment_provider=chosen,
         expires_at=moment + timedelta(seconds=request.app.state.settings.order_ttl_seconds),
+        referral_rate_percent=float(setting.referral_rate_percent or 0.0),
     )
     session.add(order)
     _flush_order_with_retry(session, order, account)

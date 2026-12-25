@@ -76,7 +76,7 @@ const CONFIG_PATH_TRAILS: Readonly<Record<string, string>> = Object.freeze({
 
 /** 分组内的分区标题（上游文案，用于拼「设备配置 → 配置灯光」）。 */
 const INSPECTOR_SECTION_LABELS: Readonly<Record<string, string>> = Object.freeze({
-  airConditioners: '空调/浴霸',
+  airConditioners: '空调/出风口',
   heatingBoilers: '取暖壁挂炉',
   airPurifiers: '空气净化器',
   temperatureHumidity: '环境标签',
@@ -179,6 +179,9 @@ const REPAIR_COPY = Object.freeze({
   repairAndSave: '修复并重新保存',
   resave: '重新保存',
   applyHint: '先确认要应用的修复，再按提示处理需要手动修改的设置。',
+  hintManual: '处理办法',
+  hintAuto: '将执行',
+  itemFallback: '3D 控件设置',
   removeRelation: '移除这条关联，可在编辑器重新关联模型。',
   recheckSourceChanged: '请核对户型来源后重新检查。',
   retrySave: '当前草稿中的 3D 配置已通过检查，可以重试保存。',
@@ -246,44 +249,56 @@ function issueLine(issue: BindingRepairIssue): string {
   return [String(issue.componentLabel || ''), String(issue.label || '')].filter(Boolean).join(' · ')
 }
 
-/** 一行失效项：文案 + 说明（自动修复动作 / 人工处理提示）+ 路径 + （可选的）定位按钮。 */
+/** 一行失效项：标题行 + 原因 + 处理办法 + 路径 + （可选的）定位按钮。 */
 function createIssueItem(
   issue: BindingRepairIssue,
   manual: boolean,
   locate?: (issue: BindingRepairIssue) => void,
 ): HTMLLIElement {
   const item = document.createElement('li')
+  item.className = manual ? 'binding-repair-item is-manual' : 'binding-repair-item is-auto'
+  const head = document.createElement('div')
+  head.className = 'binding-repair-item-head'
   const line = document.createElement('strong')
-  line.textContent = issueLine(issue)
-  item.append(line)
+  line.textContent = issueLine(issue) || REPAIR_COPY.itemFallback
+  head.append(line)
+  if (locate && issue.componentId) {
+    const locateButton = document.createElement('button')
+    locateButton.type = 'button'
+    locateButton.className = 'binding-repair-locate'
+    locateButton.textContent = REPAIR_COPY.locate
+    locateButton.addEventListener('click', () => locate(issue))
+    head.append(locateButton)
+  }
+  item.append(head)
   if (issue.reason) {
     const reason = document.createElement('p')
+    reason.className = 'binding-repair-reason'
     reason.textContent = String(issue.reason)
     item.append(reason)
   }
   const hint = document.createElement('p')
+  hint.className = 'binding-repair-hint'
+  const hintLabel = document.createElement('span')
+  hintLabel.textContent = manual ? REPAIR_COPY.hintManual : REPAIR_COPY.hintAuto
+  const hintText = document.createElement('span')
   if (manual) {
-    hint.textContent =
+    hintText.textContent =
       issue.path?.[0] === 'sceneId'
         ? REPAIR_COPY.recheckSourceChanged
         : configurationRepairHint(Array.isArray(issue.path) ? issue.path : [])
   } else {
-    hint.textContent = issue.action || REPAIR_COPY.removeRelation
+    hintText.textContent = issue.action || REPAIR_COPY.removeRelation
   }
+  hint.append(hintLabel, hintText)
   item.append(hint)
   if (manual && Array.isArray(issue.path) && issue.path.length) {
     const breadcrumb = document.createElement('small')
+    breadcrumb.className = 'binding-repair-path'
     breadcrumb.textContent = issue.path
       .map((part) => (Number.isInteger(part) ? `第 ${(part as number) + 1} 项` : String(part)))
       .join(' / ')
     item.append(breadcrumb)
-  }
-  if (locate && issue.componentId) {
-    const locateButton = document.createElement('button')
-    locateButton.type = 'button'
-    locateButton.textContent = REPAIR_COPY.locate
-    locateButton.addEventListener('click', () => locate(issue))
-    item.append(locateButton)
   }
   return item
 }
@@ -297,16 +312,24 @@ function createIssueSection(
 ): HTMLElement | null {
   if (!issues.length) return null
   const section = document.createElement('section')
+  section.className = manual ? 'binding-repair-section is-manual' : 'binding-repair-section is-auto'
+  const heading = document.createElement('div')
+  heading.className = 'binding-repair-section-head'
   const sectionTitle = document.createElement('h3')
   sectionTitle.textContent = headingText
+  const count = document.createElement('span')
+  count.className = 'binding-repair-count'
+  count.textContent = String(issues.length)
+  heading.append(sectionTitle, count)
   const list = document.createElement('ul')
   list.className = 'binding-repair-list'
   for (const issue of issues) list.append(createIssueItem(issue, manual, locate))
-  section.append(sectionTitle, list)
+  section.append(heading, list)
   return section
 }
 
 type RepairDialogParts = {
+  overlay: HTMLElement
   dialog: HTMLElement
   confirmButton: HTMLButtonElement | null
   saveButton: HTMLButtonElement | null
@@ -331,15 +354,22 @@ function createRepairDialog({
   canSave?: boolean
   locate?: (issue: BindingRepairIssue) => void
 }): RepairDialogParts {
+  const overlay = document.createElement('div')
+  overlay.className = 'binding-repair-overlay'
   const dialog = document.createElement('div')
   dialog.className = 'binding-repair-dialog'
   dialog.setAttribute('role', 'dialog')
   dialog.setAttribute('aria-modal', 'true')
-  dialog.setAttribute('aria-label', title)
+  dialog.setAttribute('aria-labelledby', 'binding-repair-dialog-title')
+  const header = document.createElement('header')
+  header.className = 'binding-repair-header'
   const heading = document.createElement('h2')
+  heading.id = 'binding-repair-dialog-title'
   heading.textContent = title
   const intro = document.createElement('p')
+  intro.className = 'binding-repair-lead'
   intro.textContent = lead
+  header.append(heading, intro)
   const results = document.createElement('div')
   results.className = 'binding-repair-results'
   for (const section of [
@@ -372,8 +402,9 @@ function createRepairDialog({
   actions.append(cancelButton)
   if (confirmButton) actions.append(confirmButton)
   if (saveButton) actions.append(saveButton)
-  dialog.append(heading, intro, results, actions)
-  return { dialog, confirmButton, saveButton, cancelButton }
+  dialog.append(header, results, actions)
+  overlay.append(dialog)
+  return { overlay, dialog, confirmButton, saveButton, cancelButton }
 }
 
 type ConfirmResult = boolean | 'save'
@@ -425,7 +456,7 @@ export async function confirmBindingRepair(
       tone: 'danger',
     })
   }
-  const { dialog, confirmButton, saveButton, cancelButton } = createRepairDialog({
+  const { overlay, confirmButton, saveButton, cancelButton } = createRepairDialog({
     title,
     lead,
     issues: autoIssues,
@@ -437,15 +468,24 @@ export async function confirmBindingRepair(
   return new Promise<ConfirmResult>((resolve) => {
     const finish = (confirmed: ConfirmResult) => {
       signal?.removeEventListener('abort', onAbort)
-      dialog.remove()
+      overlay.removeEventListener('keydown', onKeydown)
+      overlay.remove()
       resolve(signal?.aborted ? false : confirmed)
     }
     const onAbort = () => finish(false)
+    const onKeydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        finish(false)
+      }
+    }
     cancelButton.addEventListener('click', () => finish(false))
     confirmButton?.addEventListener('click', () => finish(true))
     saveButton?.addEventListener('click', () => finish('save'))
+    overlay.addEventListener('keydown', onKeydown)
     signal?.addEventListener('abort', onAbort, { once: true })
-    document.body.append(dialog)
+    document.body.append(overlay)
+    overlay.tabIndex = -1
     ;(confirmButton || saveButton || cancelButton).focus()
   })
 }

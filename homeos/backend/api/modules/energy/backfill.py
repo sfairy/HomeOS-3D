@@ -326,6 +326,8 @@ class EnergyBackfillService:
                 monthly=series.current_months,
                 authoritative_days=series.authoritative_days,
                 authoritative_months=series.authoritative_months,
+                retain_days=series.today_days,
+                retain_months=series.current_months,
             )
             logger.info(
                 "能耗回填完成：实体 %s/%s（%s 个账户），日行 %s，月行 %s",

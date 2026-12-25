@@ -135,6 +135,7 @@ def _default_safety_and_iaq_sections() -> dict[str, Any]:
             "awaySimIntervalMinMax": {"min": 8, "max": 25},
             "configCacheTtlMs": 60_000,
             "alertChannels": ["in_app"],
+            "alertChannelsExplicit": False,
             "alertBypassDnd": True,
             "armExitGraceSeconds": 30,
             # 进入延时：布防后开门进屋先给 N 秒撤防窗口，0 = 关闭。与「撤离宽限」是两个方向，互不重叠（那个管出门，这个管进门）。

@@ -31,6 +31,7 @@ import { randomUUID } from '@/core/base/random-uuid'
 import { bindPickerRow } from './picker-row'
 import { normalizeHeatingBoilerBindings } from './boiler-section'
 import { openConfigurationPicker } from '../configuration-picker'
+import { markerHeightControls } from '@/studio/runtime/core/marker-input'
 
 /** 面板分区渲染需要的外部句柄（**只读**：`e` 只被读属性 / 写它自己的字段，不重新绑定）。`e` 是 `attachEditorPanelRendering(e)` 的入参（配置编辑器上下文对象）；另 4 项是宿主里的兄弟函数，同时挂在宿主末尾 `Object.assign(e, {...})` 的公开面上，所以按 deps 注入与闭包捕获等价。 */
 interface PanelSectionsDeps {
@@ -723,7 +724,6 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
   for (const [positionFieldKey, positionFieldLabel, positionMin, positionMax, positionStep] of [
     ['x', '位置 X', -1000000, 1000000, 1],
     ['y', '位置 Y', -1000000, 1000000, 1],
-    ['height', '高度（米）', 0, 20, 0.1],
   ])
     createNumberRow(
       buttonPositionGridElement,
@@ -740,12 +740,42 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
         refreshEditorPreview()
       },
     )
+  buttonPositionGridElement.classList.add('i3d-height-grid')
+  markerHeightControls(curtainGroup, {
+    model: Boolean(anchorCurtainModel || anchorMemberItem),
+    anchor:
+      (Number(anchorMemberItem?.height) || Number(anchorCurtainModel?.height) || 0) +
+      (Number(anchorMemberItem?.heightOffset) || 0),
+    choose: (title, options, value, onChange) => {
+      const row = editorHost.createElement('label', 'i3d-select-row')
+      row.append(title)
+      const select = editorHost.createElement('select')
+      for (const [optionValue, optionLabel] of options) {
+        const option = editorHost.createElement('option', '', optionLabel)
+        option.value = optionValue
+        select.append(option)
+      }
+      select.value = value
+      select.addEventListener('change', () => onChange(select.value))
+      row.append(select)
+      buttonPositionGridElement.append(row)
+    },
+    number: (title, value, min, max, onChange) =>
+      createNumberRow(buttonPositionGridElement, title, value, min, max, 0.1, (next: any) => {
+        onChange(next)
+        refreshEditorPreview()
+      }),
+    refresh: () => {
+      refreshEditorPreview()
+      renderPanel()
+    },
+  })
   buttonPositionSectionElement.append(
     editorHost.createButton('一键应用到其他组合窗帘', () => openCurtainGroupBatchApplyDialog(curtainGroup, true)),
   )
   buttonPositionSectionElement.append(
     editorHost.createButton('恢复跟随第一层入口', () => {
-      for (const positionFieldName of ['x', 'y', 'height']) delete curtainGroup[positionFieldName]
+      for (const positionFieldName of ['x', 'y', 'height', 'heightOffset']) delete curtainGroup[positionFieldName]
       refreshEditorPreview(), renderPanel()
     }),
   )
@@ -1026,7 +1056,6 @@ export function renderLightCombinationSection(deps: PanelSectionsDeps, combinati
   for (const [fieldKey, fieldLabel, min, max, step] of [
     ['x', '位置 X', -1000000, 1000000, 1],
     ['y', '位置 Y', -1000000, 1000000, 1],
-    ['height', '高度（米）', 0, 20, 0.1],
   ] as const) {
     createNumberRow(
       positionGrid,
@@ -1041,6 +1070,34 @@ export function renderLightCombinationSection(deps: PanelSectionsDeps, combinati
       },
     )
   }
+  positionGrid.classList.add('i3d-height-grid')
+  markerHeightControls(combination, {
+    model: false,
+    anchor: (Number(combination.height) || Number(anchorLight.height) || 0) + (Number(combination.heightOffset) || 0),
+    choose: (title, options, value, onChange) => {
+      const row = editorHost.createElement('label', 'i3d-select-row')
+      row.append(title)
+      const select = editorHost.createElement('select')
+      for (const [optionValue, optionLabel] of options) {
+        const option = editorHost.createElement('option', '', optionLabel)
+        option.value = optionValue
+        select.append(option)
+      }
+      select.value = value
+      select.addEventListener('change', () => onChange(select.value))
+      row.append(select)
+      positionGrid.append(row)
+    },
+    number: (title, value, min, max, onChange) =>
+      createNumberRow(positionGrid, title, value, min, max, 0.1, (next: any) => {
+        onChange(next)
+        refreshEditorPreview()
+      }),
+    refresh: () => {
+      refreshEditorPreview()
+      renderPanel()
+    },
+  })
   const focusSection = createConfigSection('聚焦视角', { collapsible: false })
   focusSection.className += ' i3d-focus-settings'
   const focusActions = editorHost.createElement('div', 'i3d-focus-actions')
@@ -1340,7 +1397,6 @@ export function renderExtraControlsSection(deps: PanelSectionsDeps) {
   for (const [coordinateKey, coordinateLabel, coordinateMin, coordinateMax, coordinateStep] of [
     ['x', '位置 X', -1000000, 1000000, 1],
     ['y', '位置 Y', -1000000, 1000000, 1],
-    ['height', '高度（米）', 0, 20, 0.1],
   ])
     createNumberRow(
       groupPositionGridElement,
@@ -1354,6 +1410,34 @@ export function renderExtraControlsSection(deps: PanelSectionsDeps) {
         refreshEditorPreview()
       },
     )
+  groupPositionGridElement.classList.add('i3d-height-grid')
+  markerHeightControls(selectedFloorLabel, {
+    model: false,
+    anchor: 1.8,
+    choose: (title, options, value, onChange) => {
+      const row = editorHost.createElement('label', 'i3d-select-row')
+      row.append(title)
+      const select = editorHost.createElement('select')
+      for (const [optionValue, optionLabel] of options) {
+        const option = editorHost.createElement('option', '', optionLabel)
+        option.value = optionValue
+        select.append(option)
+      }
+      select.value = value
+      select.addEventListener('change', () => onChange(select.value))
+      row.append(select)
+      groupPositionGridElement.append(row)
+    },
+    number: (title, value, min, max, onChange) =>
+      createNumberRow(groupPositionGridElement, title, value, min, max, 0.1, (next: any) => {
+        onChange(next)
+        refreshEditorPreview()
+      }),
+    refresh: () => {
+      refreshEditorPreview()
+      renderPanel()
+    },
+  })
   renderAirPurifierBindingSection(deps, labelPositionSectionElement, selectedFloorLabel, {
     width: 'size',
     font: 'iconSize',
@@ -1688,17 +1772,34 @@ export function renderVacuumShortcutPanel(deps: PanelSectionsDeps) {
         refreshEditorPreview()
       },
     )
-  createNumberRow(
-    shortcutPositionGridElement,
-    '高度（米）',
-    selectedShortcut.height ?? 0.08,
-    0,
-    20,
-    0.1,
-    (updatedShortcutHeight: any) => {
-      ;(selectedShortcut.height = updatedShortcutHeight), refreshEditorPreview()
+  shortcutPositionGridElement.classList.add('i3d-height-grid')
+  markerHeightControls(selectedShortcut, {
+    model: false,
+    anchor: 0.08,
+    choose: (title, options, value, onChange) => {
+      const row = editorHost.createElement('label', 'i3d-select-row')
+      row.append(title)
+      const select = editorHost.createElement('select')
+      for (const [optionValue, optionLabel] of options) {
+        const option = editorHost.createElement('option', '', optionLabel)
+        option.value = optionValue
+        select.append(option)
+      }
+      select.value = value
+      select.addEventListener('change', () => onChange(select.value))
+      row.append(select)
+      shortcutPositionGridElement.append(row)
     },
-  )
+    number: (title, value, min, max, onChange) =>
+      createNumberRow(shortcutPositionGridElement, title, value, min, max, 0.1, (next: any) => {
+        onChange(next)
+        refreshEditorPreview()
+      }),
+    refresh: () => {
+      refreshEditorPreview()
+      renderPanel()
+    },
+  })
   shortcutPositionSectionElement.append(
     editorHost.createElement(
       'p',

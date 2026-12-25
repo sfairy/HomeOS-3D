@@ -58,7 +58,7 @@
           </div>
           <div>
             <label class="settings-form-label wk-mb-1.5">无人多少分钟后命中</label>
-            <input aria-label="无人多少分钟后命中" v-model.number="form.idleMinutes" class="settings-field" type="number" min="0" max="1440" />
+            <input aria-label="无人多少分钟后命中" :value="form.idleMinutes" class="settings-field" type="number" min="0" max="1440" @input="form.idleMinutes = numberFromInput($event, form.idleMinutes)" />
             <p class="agent-band-hint wk-mt-2">0 表示沿用「主动管家」里的全局阈值</p>
           </div>
           <div>
@@ -180,6 +180,13 @@ const domainOptions = [
 ]
 
 const { resolvedAreas: areas } = useAreaOptions()
+
+function numberFromInput(event: Event, fallback: number): number {
+  const raw = (event.target as HTMLInputElement).value.trim()
+  if (!raw) return fallback
+  const next = Number(raw)
+  return Number.isFinite(next) ? next : fallback
+}
 
 const creating = ref(false)
 const patrolling = ref(false)

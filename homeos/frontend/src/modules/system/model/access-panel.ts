@@ -6,11 +6,11 @@
  * 存 argon2 哈希，判定也在后端（`/settings-lock/verify`）。前端这里只持有一个
  * 本地输入缓冲，提交后立即清空。
  */
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { useChromeStore } from '../../../core/state/chrome-store'
-import { apiPut } from '@/core/http/client'
-import { invalidateSettingsLockStatus, rememberSettingsLockStatus } from '@/core/state/settings-lock'
+import { apiGet, apiPut } from '@/core/http/client'
+import { invalidateSettingsLockStatus, readSettingsLockStatus, rememberSettingsLockStatus } from '@/core/state/settings-lock'
 
 /** PIN 允许的最小长度（与设置锁弹窗 / 后端口径一致） */
 const PIN_MIN_LENGTH = 4
@@ -37,12 +37,19 @@ export function useAccessPanel() {
   /** PIN 隐藏输入框引用，用于点圆点区域时聚焦 */
   const pinInputRef = ref<HTMLInputElement | null>(null)
 
-  /** 设置锁是否启用 */
-  const lockEnabled = computed(() => !!layoutStore.layoutConfig.settingsLock?.enabled)
+  /** 设置锁是否启用（以服务端 status 为准，布局只作回退） */
+  const lockEnabled = ref(!!layoutStore.layoutConfig.settingsLock?.enabled)
+  /** 服务端是否已保存 PIN 哈希；已有 PIN 时改写/重开都要先填当前 PIN */
+  const hasPin = ref(false)
   /** 当前输入的 PIN（仅本地缓冲，绝不写进布局） */
   const pinValue = ref('')
+  /** 已有 PIN 时输入的当前 PIN */
+  const oldPinValue = ref('')
   /** 当前 PIN 长度 */
   const pinLength = computed(() => pinValue.value.length)
+  /** 实体白名单草稿，一行一个 entity_id；空表示不额外限制 */
+  const restrictionsText = ref('')
+  const restrictionsSaving = ref(false)
 
   /** 是否为弱 PIN：全相同数字 / 连续递增递减 / 常见弱口令 */
   const isWeakPin = computed(() => {
@@ -101,36 +108,81 @@ export function useAccessPanel() {
    * 后端失败时回滚本地开关并提示 —— 否则界面显示"已开启"但服务端没有 PIN，
    * 下次进设置会被锁在门外（或反之，看起来锁着实际没锁）。
    */
+  async function refreshLockStatus() {
+    const status = await readSettingsLockStatus({ force: true })
+    if (!status) return
+    lockEnabled.value = Boolean(status.enabled)
+    hasPin.value = Boolean(status.hasPin)
+    ensureLock().enabled = Boolean(status.enabled)
+  }
+
+  async function loadRestrictions() {
+    try {
+      const { data } = await apiGet<{ restrictions?: string[] }>('/auth/restrictions')
+      restrictionsText.value = (data.restrictions || []).join('\n')
+    } catch {
+      restrictionsText.value = ''
+    }
+  }
+
+  async function saveRestrictions() {
+    restrictionsSaving.value = true
+    try {
+      const restrictions = restrictionsText.value
+        .split(/[\n,]+/)
+        .map((item) => item.trim())
+        .filter(Boolean)
+      const { data } = await apiPut<{ restrictions?: string[] }>('/auth/restrictions', { restrictions })
+      restrictionsText.value = (data.restrictions || restrictions).join('\n')
+      chrome.notify(restrictions.length ? '实体白名单已保存' : '已清除实体白名单', 'success')
+    } catch (error: unknown) {
+      const detail = (error as { response?: { data?: { detail?: { message?: string } } } })?.response?.data?.detail
+      const message = detail?.message || (error instanceof Error ? error.message : '')
+      chrome.notify(message || '实体白名单保存失败', 'error')
+    } finally {
+      restrictionsSaving.value = false
+    }
+  }
+
   async function toggleSettingsLock() {
     const lock = ensureLock()
-    const next = !lock.enabled
-    if (next && !canEnableLock.value) {
+    const next = !lockEnabled.value
+    if (next && !hasPin.value && !canEnableLock.value) {
       chrome.notify('请先设置 4–6 位访问 PIN 再开启设置锁', 'warning')
       return
     }
+    if (next && hasPin.value && !oldPinValue.value && !canEnableLock.value) {
+      chrome.notify('开启设置锁前请输入当前 PIN', 'warning')
+      return
+    }
     const pin = pinValue.value
+    const currentPin = oldPinValue.value
     try {
-      if (next) {
-        await apiPut('/settings-lock/pin', { pin })
+      if (next && canEnableLock.value) {
+        await apiPut('/settings-lock/pin', hasPin.value ? { pin, oldPin: currentPin } : { pin })
       }
       await apiPut('/settings-lock/enabled', { enabled: next })
       lock.enabled = next
-      layoutStore.layoutDirty = true
+      lockEnabled.value = next
       pinValue.value = ''
+      oldPinValue.value = ''
       if (next) {
         // 开启后必须**当场**换一张解锁凭证：用户刚刚亲手输入了 PIN，证明他知道它。
         // 不签的话，他接下来在这个页面点任何「保存」都会被自己的锁 401 打回
         // （后端门禁只看凭证，不看「你刚设置过 PIN」）。
-        await layoutStore.unlockSettings(pin)
+        await layoutStore.unlockSettings(pin || currentPin)
+        rememberSettingsLockStatus({ enabled: true, hasPin: true, unlocked: true })
       } else {
         // 关闭：清缓存，让下次导航回源确认。
-        rememberSettingsLockStatus({ enabled: false, unlocked: true })
+        rememberSettingsLockStatus({ enabled: false, unlocked: true, hasPin: hasPin.value })
         invalidateSettingsLockStatus()
       }
+      chrome.notify(next ? '设置锁已开启，立即生效' : '设置锁已关闭，立即生效', 'success')
     } catch (error: unknown) {
       const detail = (error as { response?: { data?: { detail?: { message?: string } } } })?.response?.data?.detail
       const message = detail?.message || (error instanceof Error ? error.message : '')
       chrome.notify(message || '设置锁保存失败', 'error')
+      await refreshLockStatus()
     }
   }
 
@@ -155,11 +207,27 @@ export function useAccessPanel() {
     pinInputRef.value?.focus()
   }
 
+  function sanitizeOldPin(e: Event) {
+    const el = e.target as HTMLInputElement | null
+    const val = String(el?.value || '')
+      .replace(/\D/g, '')
+      .slice(0, PIN_MAX_LENGTH)
+    oldPinValue.value = val
+    if (el && el.value !== val) el.value = val
+  }
+
+  onMounted(() => {
+    void refreshLockStatus()
+    void loadRestrictions()
+  })
+
   return {
     layoutStore,
     pinInputRef,
     lockEnabled,
+    hasPin,
     pinValue,
+    oldPinValue,
     pinLength,
     isWeakPin,
     pinStrengthPercent,
@@ -167,8 +235,12 @@ export function useAccessPanel() {
     pinStrengthVariant,
     canEnableLock,
     pinRequirementHint,
+    restrictionsText,
+    restrictionsSaving,
     toggleSettingsLock,
+    saveRestrictions,
     sanitizePin,
+    sanitizeOldPin,
     focusPinInput,
   }
 }

@@ -80,6 +80,9 @@ function useAlertRulesCrud(initOptions: {
       operator: form.operator?.trim() || undefined,
       sound: form.sound?.trim() || undefined,
       cameraEntityId: form.cameraEntityId?.trim() || undefined,
+      forSeconds: Math.max(0, Math.floor(Number(form.forSeconds) || 0)),
+      clearDelaySeconds: Math.max(0, Math.floor(Number(form.clearDelaySeconds) || 0)),
+      escalationMinutes: Math.max(0, Math.floor(Number(form.escalationMinutes) || 0)),
     }
   }
 

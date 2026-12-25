@@ -28,6 +28,8 @@ import {
 } from '../../shared/related-entities'
 import { dashboardFontChoices } from '../../shared/dashboard-fonts'
 import { createDashboardFontSettings } from '../dashboard'
+import { createDayNightEditor, loadDayNightMaterialThemes, startColorSelection } from '../day-night-editor'
+import { appearanceItems, effectivePopupTheme } from '../../shared/day-night/appearance'
 import { createUserImageUploader } from '../../shared/user-image-upload'
 import type { UserImageUploadState } from '../../shared/user-image-upload'
 import { prefetchRegistryComponentsIdle } from '../../renderer/registry/index'
@@ -1418,6 +1420,71 @@ export function bootEditor(): void {
           userImageUploader.subscribe(uploadListener),
         retryUploadRefresh: () => userImageUploader.retryRefresh(),
       })
+    editorCtx.dayNightEditor = createDayNightEditor({
+      current: () => editorCtx.activeProject?.document,
+      selection: () => (editorCtx.editorMode === 'popup' ? [] : [...editorCtx.selectedComponentIdsSet]),
+      mutate: (mutator) => mutateDocument(mutator),
+      preview: (phase) => {
+        if (editorCtx.editorMode === 'popup') {
+          const stage = customPopupEditorElement.querySelector('.custom-popup-stage') as HTMLElement | null
+          if (stage)
+            stage.dataset.runtimeDialogTheme = effectivePopupTheme(
+              editorCtx.activeProject?.document,
+              currentPage(),
+              phase,
+            )
+          return
+        }
+        ;(editorCtx.editorRenderer || editorCtx.dashboardPreviewRenderer)?.previewDashboardPhase?.(phase)
+      },
+      images: () => editorCtx.userAssets || [],
+      loadThemes: () => loadDayNightMaterialThemes(),
+      upload: async (files) => {
+        const result = await userImageUploader.upload(files, 'day-night')
+        if (!result.uploadedAssetIds.length || userImageUploader.state.refreshFailed)
+          throw new Error(result.errors[0] || userImageUploader.state.error || '请等待当前上传完成。')
+        const assetId = result.uploadedAssetIds[0]
+        return (editorCtx.userAssets || []).find((item: any) => item.assetId === assetId) || { assetId }
+      },
+      apply: (original, draft) =>
+        mutateDocument(
+          (next: any) => {
+            if (original !== editorCtx.activeProject?.document) throw new Error('仪表盘已更新，请重新打开设置。')
+            if (!draft) {
+              if (next.dayNight) next.dayNight.enabled = false
+              return
+            }
+            next.dayNight = draft.dayNight
+            const copies = new Map(appearanceItems(draft).map(({ item }: any) => [item.id, item.properties]))
+            for (const { item } of appearanceItems(next)) {
+              const source = copies.get(item.id)
+              if (!source) continue
+              for (const key of ['alternateAppearance', 'alternateBackground', 'backgroundTone'])
+                Object.hasOwn(source, key) && (item.properties[key] = source[key])
+            }
+          },
+          pageSelectElement.value,
+          { throwOnError: true },
+        ),
+    })
+    editorCanvasElement.addEventListener('pointerdown', (event: PointerEvent) => {
+      if (editorCtx.editorMode !== 'edit' || !editorCtx.editorRenderer?.dayNightRuntime) return
+      const scope =
+        editorCtx.componentScope === 'shared' && !editorCtx.activeGroupId && !currentPage()?.sharedComponentIds?.length
+          ? 'page'
+          : editorCtx.componentScope
+      const components =
+        scope === 'shared' ? editorCtx.activeProject?.document?.sharedComponents || [] : currentPage()?.components || []
+      startColorSelection(event, editorCtx.editorRenderer, components, (ids) => {
+        editorCtx.selectedComponentIdsSet = new Set(ids)
+        editorCtx.selectedComponentId = ids[0] || null
+        editorCtx.selectionAnchorComponentId = editorCtx.selectedComponentId
+        setComponentScope(scope)
+        syncRendererSelection()
+        renderComponentLists()
+        coverMotorButtonElement()
+      })
+    })
     const structureVolatileTypesSet = new Set()
 
     const recoveryWriter = createRecoveryWriter(persistRecoverySnapshot, {
@@ -3571,48 +3638,102 @@ export function bootEditor(): void {
       editorCtx.selectedPopupId = popupSelectElement.value || null;
       setEditorMode('popup');
     })
+    const selectCustomPopupFromList = (popupId: string, focusSelected = false) => {
+      if (!popupId || !editorCtx.activeProject?.document) return
+      hidePopupActionsMenu()
+      editorCtx.selectedPopupId = popupId
+      popupSelectElement.value = popupId
+      renderCustomPopupSelector(editorCtx.activeProject.document, popupId)
+      setEditorMode('popup')
+      if (focusSelected)
+        popupListElement.querySelector(`[data-popup-id="${CSS.escape(popupId)}"]`)?.focus()
+    }
+    const positionPopupActionsMenu = (anchor?: { clientX: number; clientY: number } | null) => {
+      popupActionsMenuElement.hidden = false
+      popupActionsMenuElement.style.left = '0px'
+      popupActionsMenuElement.style.top = '0px'
+      const menuBounds = popupActionsMenuElement.getBoundingClientRect()
+      let left = 8
+      let top = 8
+      if (anchor) {
+        left = anchor.clientX
+        top = anchor.clientY
+      } else {
+        const buttonBounds = popupActionsButtonElement.getBoundingClientRect()
+        const navigatorBounds = popupActionsButtonElement.closest('.navigator')?.getBoundingClientRect()
+        const sideLeft = (navigatorBounds?.right || buttonBounds.right) + 6
+        if (sideLeft + menuBounds.width <= window.innerWidth - 8) {
+          left = sideLeft
+          top = buttonBounds.top
+        } else {
+          left = buttonBounds.right - menuBounds.width
+          top = buttonBounds.bottom + 5
+        }
+      }
+      popupActionsMenuElement.style.left =
+        clampNumber(left, 8, window.innerWidth - menuBounds.width - 8) + 'px'
+      popupActionsMenuElement.style.top =
+        clampNumber(top, 8, window.innerHeight - menuBounds.height - 8) + 'px'
+      popupActionsButtonElement.setAttribute('aria-expanded', 'true')
+    }
     popupListElement.addEventListener('click', (bindPopupModuleSectionState: any) => {
       const enterTargetElement = bindPopupModuleSectionState.target.closest('[data-popup-id]')
-      enterTargetElement &&
-        (hidePopupActionsMenu(),
-        (editorCtx.selectedPopupId = enterTargetElement.dataset.popupId),
-        (popupSelectElement.value = editorCtx.selectedPopupId),
-        renderCustomPopupSelector(editorCtx.activeProject.document, editorCtx.selectedPopupId),
-        setEditorMode('popup'))
+      enterTargetElement && selectCustomPopupFromList(enterTargetElement.dataset.popupId, true)
+    })
+    popupListElement.addEventListener('dblclick', (popupListDoubleClickEvent: any) => {
+      const popupItemElement = popupListDoubleClickEvent.target.closest('[data-popup-id]')
+      if (!popupItemElement) return
+      selectCustomPopupFromList(popupItemElement.dataset.popupId, true)
+      scaleDraftDocument('rename')
+    })
+    popupListElement.addEventListener('keydown', (popupListKeydownEvent: KeyboardEvent) => {
+      const popupItems = Array.from(popupListElement.querySelectorAll('[data-popup-id]')) as HTMLElement[]
+      if (!popupItems.length) return
+      const currentIndex = Math.max(
+        0,
+        popupItems.findIndex((popupItem) => popupItem.dataset.popupId === editorCtx.selectedPopupId),
+      )
+      let nextIndex = currentIndex
+      if (popupListKeydownEvent.key === 'ArrowDown') nextIndex = Math.min(popupItems.length - 1, currentIndex + 1)
+      else if (popupListKeydownEvent.key === 'ArrowUp') nextIndex = Math.max(0, currentIndex - 1)
+      else if (popupListKeydownEvent.key === 'Home') nextIndex = 0
+      else if (popupListKeydownEvent.key === 'End') nextIndex = popupItems.length - 1
+      else if (popupListKeydownEvent.key === 'F2') {
+        popupListKeydownEvent.preventDefault()
+        scaleDraftDocument('rename')
+        return
+      } else return
+      popupListKeydownEvent.preventDefault()
+      const nextPopupId = popupItems[nextIndex]?.dataset.popupId
+      nextPopupId && selectCustomPopupFromList(nextPopupId, true)
     })
     popupListElement.addEventListener('contextmenu', (invalidateEditorLayoutMetrics: any) => {
       const invalidateEditorLayoutMetricsElement = invalidateEditorLayoutMetrics.target.closest('[data-popup-id]')
       if (!invalidateEditorLayoutMetricsElement) return
-      invalidateEditorLayoutMetrics.preventDefault();
-      editorCtx.selectedPopupId = invalidateEditorLayoutMetricsElement.dataset.popupId;
-      popupSelectElement.value = editorCtx.selectedPopupId;
-      renderCustomPopupSelector(editorCtx.activeProject.document, editorCtx.selectedPopupId);
-      setEditorMode('popup');
-      editorCtx.moduleDialogPopupId = editorCtx.selectedPopupId;
-      popupActionsMenuElement.hidden = false;
-      popupActionsMenuElement.style.left = '0px';
-      popupActionsMenuElement.style.top = '0px';
-      const targetBoundsRecord = popupActionsMenuElement.getBoundingClientRect()
-      ;popupActionsMenuElement.style.left =
-        clampNumber(invalidateEditorLayoutMetrics.clientX, 8, window.innerWidth - targetBoundsRecord.width - 8) +
-        'px';
-      popupActionsMenuElement.style.top =
-          clampNumber(invalidateEditorLayoutMetrics.clientY, 8, window.innerHeight - targetBoundsRecord.height - 8) +
-          'px';
+      invalidateEditorLayoutMetrics.preventDefault()
+      selectCustomPopupFromList(invalidateEditorLayoutMetricsElement.dataset.popupId)
+      editorCtx.moduleDialogPopupId = editorCtx.selectedPopupId
+      positionPopupActionsMenu(invalidateEditorLayoutMetrics)
     })
     popupActionsButtonElement.addEventListener('click', () => {
       if (popupActionsButtonElement.disabled) return
       const popupActionsMenuWasHidden = popupActionsMenuElement.hidden
-      closeProjectMenu();
-      value();
-      popupActionsMenuElement.hidden = !popupActionsMenuWasHidden;
-      popupActionsButtonElement.setAttribute('aria-expanded', String(popupActionsMenuWasHidden));
+      closeProjectMenu()
+      value()
+      if (!popupActionsMenuWasHidden) {
+        hidePopupActionsMenu()
+        return
+      }
+      editorCtx.moduleDialogPopupId = editorCtx.selectedPopupId
+      positionPopupActionsMenu()
     })
     popupActionsMenuElement.addEventListener('click', async (readEditorLayoutPx: any) => {
       const requestedPopupAction = readEditorLayoutPx.target.closest('[data-popup-action]')?.dataset.popupAction,
         actionPopupId = editorCtx.moduleDialogPopupId || editorCtx.selectedPopupId
       if ((hidePopupActionsMenu(), !(!requestedPopupAction || !actionPopupId))) {
         if (requestedPopupAction === 'rename') {
+          editorCtx.selectedPopupId = actionPopupId
+          popupSelectElement.value = actionPopupId
           scaleDraftDocument('rename')
           return
         }
@@ -3825,6 +3946,7 @@ export function bootEditor(): void {
       (panelId.target as Element).closest('.page-control .page-select-row') || value();
       !(panelId.target as Element).closest('#popup-list') &&
           !(panelId.target as Element).closest('#popup-actions-menu') &&
+          !(panelId.target as Element).closest('#popup-actions-button') &&
           hidePopupActionsMenu();
       (panelId.target as Element).closest('#popup-module-entity-picker') || closePopupModuleEntityMenu();
       (panelId.target as Element).closest('.component-popup-entity-picker') || closePopupEntityMenus();
@@ -3956,11 +4078,24 @@ export function bootEditor(): void {
       true,
     )
     const onEditorDocumentKeydown = (documentKeydownEventState: KeyboardEvent) => {
-      const keyboardInteractionTargetElement = (documentKeydownEventState.target as Element).closest(
-        'input, textarea, select, button, [contenteditable="true"], dialog',
-      )
+      const keyboardTarget = documentKeydownEventState.target
+      const keyboardInteractionTargetElement =
+        keyboardTarget instanceof Element
+          ? keyboardTarget.closest('input, textarea, select, button, [contenteditable="true"], dialog')
+          : null
       const modKey = documentKeydownEventState.metaKey || documentKeydownEventState.ctrlKey
-      const keyLower = documentKeydownEventState.key.toLowerCase()
+      // 部分合成事件 / 输入法过程里 `key` 可能缺失，直接 toLowerCase 会把整段快捷键监听打断。
+      const keyLower = String(documentKeydownEventState.key || '').toLowerCase()
+
+      if (
+        documentKeydownEventState.key === 'Escape' &&
+        !popupActionsMenuElement.hidden &&
+        !document.querySelector('dialog[open]')
+      ) {
+        hidePopupActionsMenu()
+        popupActionsButtonElement.focus()
+        return
+      }
 
       if (!keyboardInteractionTargetElement && modKey && !documentKeydownEventState.altKey) {
         if (keyLower === 'z') {
@@ -4043,9 +4178,12 @@ export function bootEditor(): void {
         return
       }
       if (documentKeydownEventState.key !== 'Enter' || documentKeydownEventState.isComposing) return
-      const enterTargetElementElement = (documentKeydownEventState.target as Element).closest<HTMLElement>(
-        'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"])',
-      )
+      const enterTargetElementElement =
+        keyboardTarget instanceof Element
+          ? keyboardTarget.closest<HTMLElement>(
+              'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"])',
+            )
+          : null
       enterTargetElementElement && (documentKeydownEventState.preventDefault(), enterTargetElementElement.blur())
     }
     const onEditorDocumentKeyup = (keyupEvent: KeyboardEvent) => {

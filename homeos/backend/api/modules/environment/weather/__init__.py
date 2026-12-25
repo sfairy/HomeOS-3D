@@ -7,11 +7,12 @@
 from __future__ import annotations
 
 from .linkage import WeatherAutoLinkageService
-from .watch import WEATHER_ALERT_EVENT, WeatherWatchService, alert_dedup_key
+from .watch import WEATHER_ALERT_EVENT, WeatherWatchService, alert_dedup_key, resolve_weather_alert_channels
 
 __all__ = [
     "WEATHER_ALERT_EVENT",
     "WeatherAutoLinkageService",
     "WeatherWatchService",
     "alert_dedup_key",
+    "resolve_weather_alert_channels",
 ]

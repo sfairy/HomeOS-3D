@@ -1,5 +1,8 @@
 import { syncFixtureRangeLighting } from './lighting'
 import { distance, wallLengthMeters, clamp } from '../plan/geometry'
+import { bendAt, pointOnWall, wallArcFrame, wallArcMetrics } from '@/studio/shared/scene/arc'
+import { floorRegionDrawState } from '@/studio/authoring/interaction/floor-region-tools'
+import { expandFloorPath } from '@/studio/authoring/plan/floor-partition'
 import {
   itemTypeCatalog,
   lampItemTypeSet,
@@ -44,6 +47,12 @@ import { type StudioControlElement } from '../app/app-types'
 import { isTurntableRoundTable } from './naming'
 import { lightPresetCatalog, lightAngleLimitForType } from '../lights/app-light-data'
 import { isCustomWindow } from '@/studio/shared/scene/window/layout'
+import {
+  canFollowFloor,
+  followsFloor,
+  layoutFromRegionsInMeters,
+  trialPlacements,
+} from '../plan/levels-trial'
 
 /** 对齐引导配色。画布 2D 拿不到 CSS 自定义属性（`getComputedStyle` 每帧一次不值），只能写字面量；集中成两个常量，既避免散落，也不推高硬编码样式计数。 */
 const GUIDE_WARM_COLOR = '#ffb14f'
@@ -227,10 +236,12 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
       color: wallSelection ? '#f1d7b9' : planWallColor,
       width: wallLineWidth,
       cap: 'square',
+      arcBulge: hitWallRecord.arcBulge,
     })
     drawGuideSegment(hitWallRecord.start, hitWallRecord.end, {
       color: 'rgba(39, 51, 61, .82)',
       width: 1,
+      arcBulge: hitWallRecord.arcBulge,
     })
     ;(appCtx.activeToolName === 'wall' || wallSelection) &&
       (drawPointMarker(hitWallRecord.start, wallSelection ? '#ff9d2e' : '#6c7c88', 3.5),
@@ -239,11 +250,19 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
       appCtx.selectedItems.length <= 1 &&
       drawLabelText(
         {
-          x: (hitWallRecord.start.x + hitWallRecord.end.x) / 2,
-          y: (hitWallRecord.start.y + hitWallRecord.end.y) / 2,
+          ...pointOnWall(hitWallRecord, 0.5),
         },
         wallLengthMeters(hitWallRecord, wallPixelsPerMeter).toFixed(2) + ' m',
         GUIDE_WARM_COLOR,
+      )
+    wallSelection &&
+      hitWallRecord.arcBulge &&
+      drawPointMarker(
+        {
+          ...pointOnWall(hitWallRecord, 0.5),
+        },
+        '#43d2e6',
+        4,
       )
   }
   for (const windowHitRecord of appCtx.studioState.windows) {
@@ -251,20 +270,23 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
     if (!windowSpan) continue
     const windowSelection = createSelectionRef('window', windowHitRecord.id)
     if (
-      (drawGuideSegment(windowSpan.start, windowSpan.end, {
+      (      drawGuideSegment(windowSpan.start, windowSpan.end, {
         color: 'rgba(7, 16, 21, .9)',
         width: Math.max(10, windowSpan.wall.thickness * wallPixelsPerMeter * appCtx.planView.zoom + 5),
         cap: 'butt',
+        ...(windowSpan.wall.arcBulge ? { arcBulge: windowSpan.wall.arcBulge } : {}),
       }),
       drawGuideSegment(windowSpan.start, windowSpan.end, {
         color: windowSelection ? '#ffaf46' : '#43d2e6',
         width: windowSelection ? 5 : 3,
         cap: 'butt',
+        ...(windowSpan.wall.arcBulge ? { arcBulge: windowSpan.wall.arcBulge } : {}),
       }),
       drawGuideSegment(windowSpan.start, windowSpan.end, {
         color: 'rgba(224, 250, 255, .9)',
         width: 1,
         cap: 'butt',
+        ...(windowSpan.wall.arcBulge ? { arcBulge: windowSpan.wall.arcBulge } : {}),
       }),
       windowHitRecord.hasDivider !== false && windowHitRecord.width > 1.2)
     ) {
@@ -298,6 +320,28 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
   }
   for (const doorHitRecord of appCtx.studioState.doors) drawDoor(doorHitRecord)
   for (const railingHitRecord of appCtx.studioState.railings) drawRailing(railingHitRecord)
+  if (appCtx.activeToolName === 'floor-region') {
+    const draw = floorRegionDrawState()
+    if (draw.drawing && draw.points.length) {
+      const previewPoints = expandFloorPath(
+        [
+          ...draw.points,
+          ...(draw.pendingArcEnd ? [{ ...draw.pendingArcEnd, mode: 'line' as const }] : []),
+          ...(draw.hoverPoint ? [{ ...draw.hoverPoint, mode: 'line' as const }] : []),
+        ],
+        getPixelsPerMeter() || 100,
+      )
+      for (let index = 1; index < previewPoints.length; index += 1) {
+        drawGuideSegment(previewPoints[index - 1], previewPoints[index], {
+          color: '#43d2e6',
+          width: 2,
+          dash: [6, 4],
+        })
+      }
+      for (const point of draw.points) drawPointMarker(point, '#ffaf46', 4)
+      draw.pendingArcEnd && drawPointMarker(draw.pendingArcEnd, '#43d2e6', 4)
+    }
+  }
   if (appCtx.marqueeBox?.type === 'draw-flooropening') {
     const { start: marqueeMinPoint, current: marqueeMaxPoint } = appCtx.marqueeBox
     drawCourtyardArea({
@@ -355,6 +399,18 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
       drawPointMarker(appCtx.hoverPoint, '#ff9d2e')),
     appCtx.segmentStartPoint && appCtx.snapHit)
   ) {
+    if (appCtx.activeToolName === 'arc' && appCtx.arcEndPoint) {
+      const previewWall = { start: appCtx.segmentStartPoint, end: appCtx.arcEndPoint }
+      const bulge = bendAt(previewWall, appCtx.snapHit.point)
+      drawGuideSegment(previewWall.start, previewWall.end, {
+        color: '#ff9d2e',
+        width: 3,
+        arcBulge: bulge,
+      })
+      drawPointMarker(appCtx.snapHit.point, '#43d2e6')
+      const previewMetrics = wallArcMetrics({ ...previewWall, arcBulge: bulge || 0 })
+      drawLabelText(wallArcFrame(previewMetrics, 0.5).point, (previewMetrics.length / wallPixelsPerMeter).toFixed(2) + ' m', '#ffb04a')
+    } else {
     const snapMeasurement = formatMeasurement(appCtx.snapHit)
     drawGuideSegment(appCtx.segmentStartPoint, appCtx.snapHit.point, {
       color: '#ff9d2e',
@@ -377,6 +433,7 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
       '#ffb04a',
     )
     snapMeasurement && drawLabelText(appCtx.snapHit.point, '点击闭合空间', '#76cfa1')
+    }
   } else
     appCtx.snapHit?.kind &&
       ['wall', 'scale'].includes(appCtx.activeToolName) &&
@@ -457,6 +514,7 @@ export interface RefreshStudioUiInnerDeps {
   doorFieldsElement: any
   getLightGroups: any
   getPixelsPerMeter: any
+  getActiveFloor?: () => any
   getSelectedObject: any
   /** 真实高度包围盒（`Ii`）：说明行要写「实际高度 min–max m」。 */
   heightBoundsOf?: (id: string) => { min: number; max: number; exact: boolean } | null
@@ -855,6 +913,24 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
             selectElement('#item-strip-roll').min = threeAxisTilt ? '-90' : '0'
             selectElement('#item-strip-roll').max = threeAxisTilt ? '90' : '360'
             syncPlaceSurfaceVisibility(selectElement, isLightItem, isPlanLabel)
+            const pixelsPerMeter = deps.getPixelsPerMeter?.() || 100
+            const floorRegions = deps.getActiveFloor?.()?.floorRegions || []
+            const placements = trialPlacements(
+              layoutFromRegionsInMeters(floorRegions, pixelsPerMeter),
+              appCtx.studioState.items,
+              (item) => ({ x: (Number(item.x) || 0) / pixelsPerMeter, z: (Number(item.y) || 0) / pixelsPerMeter }),
+            )
+            const placement = placements.get(selectedObject.id)
+            const baseOptions = typeof document !== 'undefined' ? document.getElementById('item-base-options') : null
+            const followFloorInput = selectElement('#item-follow-floor') as HTMLInputElement
+            const followText = typeof document !== 'undefined' ? document.getElementById('item-follow-text') : null
+            const matchRiseButton = typeof document !== 'undefined' ? document.getElementById('item-match-rise') : null
+            if (baseOptions) baseOptions.hidden = !canFollowFloor(selectedObject)
+            followFloorInput && (followFloorInput.checked = Boolean(placement?.via || followsFloor(selectedObject)))
+            if (followText)
+              followText.textContent =
+                Number.isFinite(selectedObject.surfaceRatio) || placement?.via ? '跟随台面' : '跟随地面'
+            if (matchRiseButton) matchRiseButton.hidden = selectedObject.type !== 'module-steps'
             itemLightSourceVisibilityFieldElement.hidden = selectedObject.type !== 'striplight'
             pillarShapeFieldElement.hidden = selectedObject.type !== 'pillar'
             pillarAxisFieldElement.hidden = selectedObject.type !== 'pillar'
@@ -1046,12 +1122,24 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
                 ['curtain-preview', curtainTrackSettings.curtainPreview],
               ])
                 syncControlValue(selectElement('#' + curtainSyncId), curtainSyncValue)
+              selectElement('#curtain-arc-fields').hidden = curtainTrackSettings.curtainTrack !== 'arc'
+              if (curtainTrackSettings.curtainTrack === 'arc') {
+                selectElement('#curtain-arc-distance').max = String((selectedObject.width || 1.8) * 47.5)
+                syncControlValue(
+                  selectElement('#curtain-arc-distance'),
+                  Number((Math.abs(curtainTrackSettings.curtainArcBulge || 0) * (selectedObject.width || 1.8) * 50).toFixed(3)),
+                )
+                selectElement('#curtain-arc-direction').value = (curtainTrackSettings.curtainArcBulge || 0) < 0 ? '-1' : '1'
+                syncStudioSelect(selectElement('#curtain-arc-direction'))
+              }
               selectElement('#curtain-corner-field').hidden = curtainTrackSettings.curtainTrack !== 'l'
               selectElement('#curtain-left-length-field').hidden =
                 curtainTrackSettings.curtainTrack === 'straight' ||
+                curtainTrackSettings.curtainTrack === 'arc' ||
                 (curtainTrackSettings.curtainTrack === 'l' && curtainTrackSettings.curtainCorner !== 'left')
               selectElement('#curtain-right-length-field').hidden =
                 curtainTrackSettings.curtainTrack === 'straight' ||
+                curtainTrackSettings.curtainTrack === 'arc' ||
                 (curtainTrackSettings.curtainTrack === 'l' && curtainTrackSettings.curtainCorner !== 'right')
               selectElement('#curtain-meet-field').hidden =
                 isRollerCurtain || selectedObject.curtainPosition !== 'split'

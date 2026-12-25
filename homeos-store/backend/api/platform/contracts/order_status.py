@@ -8,6 +8,7 @@ from __future__ import annotations
 RESERVING_STATUSES: tuple[str, ...] = ("pending", "paid", "fulfillment_failed")
 
 FULFILLABLE_STATUSES: tuple[str, ...] = ("pending", "paid", "fulfillment_failed")
+LIVE_GRANT_STATUSES: tuple[str, ...] = ("fulfilled", "partially_refunded")
 
 REFUNDABLE_STATUSES: tuple[str, ...] = (
     "paid",

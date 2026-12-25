@@ -10,7 +10,12 @@ import type { useChromeStore } from '../../../core/state/chrome-store'
 import type { SecurityOverviewSensor } from './overview-sensors'
 import type { useReduceSecuritySensitivity } from '../composables/use-reduce-security-sensitivity'
 import { callService } from '@/modules/entities/api/entities'
-import { fetchNotifications, markNotificationRead } from '@/modules/notifications/api/notifications'
+import {
+  acknowledgeAlert,
+  fetchActiveAlerts,
+  fetchNotifications,
+  markNotificationRead,
+} from '@/modules/notifications/api/notifications'
 import {
   fetchPresenceSummary,
   runHazardDrill as runHazardDrillApi,
@@ -125,6 +130,12 @@ export function createSecurityOverviewActions(opts: {
   async function handleAcknowledgeAlerts() {
     acknowledgeAllAlerts()
     try {
+      const active = await fetchActiveAlerts()
+      const alerts = Array.isArray(active.data?.alerts) ? active.data.alerts : []
+      for (const alert of alerts) {
+        if (alert?.acknowledged || !alert?.ruleId || !alert?.entityId) continue
+        await acknowledgeAlert({ ruleId: alert.ruleId, entityId: alert.entityId })
+      }
       const res = await fetchNotifications({ limit: getMaxRemoteNotifications() })
       const list = Array.isArray(res.data) ? res.data : []
       for (const notification of list) {

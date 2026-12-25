@@ -73,6 +73,8 @@ def validate_core_sections(ctx: ValidationContext, properties: dict) -> None:
         'heatingPanelStyle',
         # 材质主题引用：主题本体另存，这里只允许一个 `mtheme:` id。
         'materialThemeId',
+        # 日夜切换的备用 3D 外观；开启日夜后前端总会写入。
+        'alternateAppearance',
         'navigationDefaults'}:
         with ctx.scope():
             ctx.fail(reason='包含此版本无法识别的 3D 设置。')

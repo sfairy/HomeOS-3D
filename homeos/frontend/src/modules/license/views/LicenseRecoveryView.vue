@@ -18,6 +18,7 @@ import {
   licenseMessage,
   retryLicense,
 } from '@/modules/license/api/license'
+import { isUnauthorizedError } from '@/core/base/error-message'
 import SceneStage from '@/modules/auth/components/SceneStage.vue'
 import AuthShell from '@/modules/auth/components/AuthShell.vue'
 
@@ -29,11 +30,38 @@ const errorMessage = ref('')
 const tone = ref<'eco' | 'lumen' | 'alert'>('lumen')
 const retryVisible = ref(true)
 const retryDisabled = ref(false)
+const loginVisible = ref(false)
 
 /** 已在跳转途中或已卸载：停止排期，避免旧文档里空转。 */
 let done = false
 let inFlight = false
 let recheckTimer: ReturnType<typeof setTimeout> | undefined
+
+/** 当前路径对应的能力位：展示页看 display，编辑器看 editor，其余看 api。 */
+function recoveryReady(state: {
+  displayAllowed?: boolean
+  editorAllowed?: boolean
+  apiAllowed?: boolean
+  allowed?: boolean
+}): boolean {
+  const path = window.location.pathname || '/'
+  if (path.startsWith('/3d-studio') || path.startsWith('/studio/editor')) {
+    return Boolean(state.editorAllowed)
+  }
+  if (path === '/' || path.startsWith('/display/') || path.startsWith('/homeos/')) {
+    return Boolean(state.displayAllowed)
+  }
+  return Boolean(state.apiAllowed ?? state.allowed ?? state.displayAllowed)
+}
+
+function loginHref(): string {
+  const next = `${window.location.pathname}${window.location.search}`
+  return `/login?next=${encodeURIComponent(next || '/')}`
+}
+
+function goLogin(): void {
+  window.location.assign(loginHref())
+}
 
 /**
  * 查一次授权可用性。
@@ -51,7 +79,8 @@ async function check(manual = false): Promise<void> {
     if (manual) await retryLicense()
     const latestState = (await getLicenseAvailability()).data
     errorMessage.value = ''
-    if (latestState.displayAllowed) {
+    loginVisible.value = false
+    if (recoveryReady(latestState)) {
       done = true
       statusText.value = '授权已恢复，正在进入…'
       tone.value = 'eco'
@@ -63,6 +92,14 @@ async function check(manual = false): Promise<void> {
     tone.value = latestState.status === 'INSTANCE_MISMATCH' ? 'alert' : 'lumen'
     retryVisible.value = Boolean(latestState.canRetry)
   } catch (checkError) {
+    if (isUnauthorizedError(checkError)) {
+      loginVisible.value = true
+      retryVisible.value = false
+      errorMessage.value = '此操作需要先登录本机管理员账号。'
+      tone.value = 'alert'
+      if (manual) goLogin()
+      return
+    }
     errorMessage.value = licenseErrorMessage(checkError, '暂时连接不到 HomeOS 服务，请检查网络；网络恢复后会自动检查。')
     tone.value = 'alert'
     // 后端明确说「重试无意义」时才收起按钮。
@@ -139,8 +176,9 @@ onBeforeUnmount(() => {
     <div class="hos-actions">
       <button id="recovery-retry" class="hos-btn-primary" type="button" v-show="retryVisible"
         :disabled="retryDisabled" @click="check(true)">重新连接授权后台</button>
+      <a v-if="loginVisible" id="recovery-login" class="hos-btn-primary" :href="loginHref()">登录本机账号</a>
       <!-- 重试按钮被后端判定为「无意义」时也必须留一条出路：本页永远不能只有倒计时。 -->
-      <button id="recovery-activate" class="hos-btn-primary" type="button" v-show="!retryVisible"
+      <button id="recovery-activate" class="hos-btn-primary" type="button" v-show="!retryVisible && !loginVisible"
         @click="goActivate">去激活这台机器</button>
     </div>
 
@@ -151,6 +189,7 @@ onBeforeUnmount(() => {
         <span>租约内照常可用</span>
       </div>
       <p>已有项目和连接信息不会被清除。</p>
+      <a class="hos-text-button" href="/login">登录本机账号</a>
       <a class="hos-text-button" href="/activate">本机重新激活</a>
     </template>
   </AuthShell>

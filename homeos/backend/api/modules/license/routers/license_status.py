@@ -65,7 +65,9 @@ def _gating_flags(request: Request) -> dict[str, bool]:
     return {
         "required": bool(service.settings.license_required),
         "allowed": service.allows(),
+        "apiAllowed": service.allows(feature_codes.FEATURE_API),
         "editorAllowed": service.allows(feature_codes.FEATURE_EDITOR),
+        "displayAllowed": service.allows(feature_codes.FEATURE_DISPLAY),
     }
 
 

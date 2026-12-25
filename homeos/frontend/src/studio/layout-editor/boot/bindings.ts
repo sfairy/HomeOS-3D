@@ -15,6 +15,10 @@ import { syncAutoDiagramAppearance } from '@/studio/authoring/plan/auto-diagram-
 import { openScenePopupEntityPicker } from '../canvas/entity'
 import { openScenePopupIconPicker } from '../canvas/entity'
 import { scenePopupEnabled } from '../../renderer/scene-popup-model'
+import {
+  componentFamiliesForTypes,
+  ensureRegistryComponents,
+} from '../../renderer/registry/index'
 
 /**
  * 生成一个「deps 域绑定器」。
@@ -513,14 +517,26 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
         syncSharedComponentReferenceOrder(onPopupActionsMenuClickState)
       }
     }, imageAssetFolderMenuElement)
-    deleteAssetFolderClosestElement.dataset.templateId === 'floorplan-auto-diagram' &&
-      scaleInputElementsState.then(() => {
-        editorCtx.componentScopeState === componentScopeBeforeInsert &&
-          findComponent(editorCtx.activeProject?.document, scaleInputElements) &&
+    void Promise.resolve(scaleInputElementsState)
+      .then(async () => {
+        const templateId = deleteAssetFolderClosestElement.dataset.templateId
+        try {
+          await ensureRegistryComponents(componentFamiliesForTypes([templateId]))
+          editorCtx.editorRenderer?.renderComponents?.(true)
+        } catch (error) {
+          handleOperationError(error)
+        }
+        if (
+          templateId === 'floorplan-auto-diagram' &&
+          editorCtx.componentScopeState === componentScopeBeforeInsert &&
+          findComponent(editorCtx.activeProject?.document, scaleInputElements)
+        ) {
           settleAutoDiagramDialog(scaleInputElements, {
             cancelRemovesComponent: true,
           })
+        }
       })
+      .catch(handleOperationError)
   })
   showEditorPreviewButtonElement.addEventListener('click', () => setEditorMode('edit'))
   showDashboardPreviewButtonElement.addEventListener('click', () => setEditorMode('dashboard'))
@@ -2139,7 +2155,18 @@ export function bindScenePopupEditorBoot(deps: any): void {
         getOwner: resolveScenePopupOwner,
         // 与一致：编辑态取编辑渲染器的实时状态（仪表盘预览渲染器此时通常还没创建）。
         states: () => editorCtx.editorRenderer?.states || editorCtx.dashboardPreviewRenderer?.states || new Map(),
-        sceneStyle: () => deps.weatherSceneStyle(editorCtx.activeProject?.document, deps.currentPage()),
+        sceneStyle: () => {
+          const renderer = editorCtx.editorRenderer || editorCtx.dashboardPreviewRenderer
+          return (
+            renderer?.runtimeDialogTheme?.() ||
+            deps.weatherSceneStyle(
+              editorCtx.activeProject?.document,
+              deps.currentPage(),
+              renderer?.dayNightRuntime?.phase ?? null,
+              renderer?.dayNightRuntime?.painted,
+            )
+          )
+        },
         entityName: (entityId: any) => {
           if (!entityId) return ''
           const matchedEntity = editorCtx.entities.find((candidateEntity: any) => candidateEntity.entityId === entityId)

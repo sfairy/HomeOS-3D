@@ -64,9 +64,84 @@
                 aria-label="关闭控件模板">&times;</button>
         </div>
         <div class="component-template-body">
-            <p id="component-template-scope">所有控件均可添加到侧边栏或当前主页面。</p>
+            <div class="component-template-bar">
+                <p id="component-template-scope" class="component-template-scope">所有控件均可添加到侧边栏或当前主页面。</p>
+                <small id="day-night-popup-hint" hidden>固定生效，不随日夜切换（不影响 3D 内部弹窗）</small>
+                <div id="day-night-popup-row" hidden>
+                    <span id="day-night-popup-label">2D 弹窗风格</span>
+                    <div class="day-night-segments" id="day-night-popup" role="group" aria-labelledby="day-night-popup-label">
+                        <button type="button" value="auto">跟随 3D / 背景</button>
+                        <button type="button" value="default">深蓝静境</button>
+                        <button type="button" value="warm-wood">暖阳原木</button>
+                        <button type="button" value="natural-wood">自然木语</button>
+                    </div>
+                </div>
+            </div>
+            <div id="component-template-filter" class="component-template-filter" role="tablist" aria-label="控件分类">
+                <button type="button" data-template-filter="all" aria-pressed="true">全部</button>
+                <button type="button" data-template-filter="space">户型与画面</button>
+                <button type="button" data-template-filter="device">设备与传感</button>
+                <button type="button" data-template-filter="info">导航与信息</button>
+                <button type="button" data-template-filter="decor">图表与装饰</button>
+            </div>
             <div id="component-template-list" class="component-template-list"></div>
         </div>
+    </dialog>
+
+    <dialog id="day-night-dialog" class="settings-dialog" aria-labelledby="day-night-title">
+        <form id="day-night-form">
+            <div class="dialog-heading">
+                <h2 id="day-night-title">日夜自动切换</h2>
+                <button type="button" data-dismiss aria-label="关闭">×</button>
+            </div>
+            <div class="day-night-body">
+                <button id="day-night-enabled" type="button" class="day-night-toggle" role="switch" aria-checked="false"
+                    aria-controls="day-night-options">
+                    <strong>自动切换仪表盘外观</strong><span aria-hidden="true"></span>
+                </button>
+                <p id="day-night-intro">按日出日落或指定时间，切换 3D 风格、页面背景和控件颜色。</p>
+                <div id="day-night-options" hidden>
+                    <section aria-labelledby="day-night-when">
+                        <h3 id="day-night-when">① 什么时候切换</h3>
+                        <div class="day-night-setting">
+                            <span id="day-night-mode-label">切换方式</span>
+                            <div class="day-night-segments" id="day-night-mode" role="group" aria-labelledby="day-night-mode-label">
+                                <button type="button" value="sun">跟随 HA 日出日落</button>
+                                <button type="button" value="schedule">自定义时间</button>
+                            </div>
+                        </div>
+                        <div id="day-night-times" hidden>
+                            <label>白天开始<input type="time" id="day-night-day" required></label>
+                            <label>晚上开始<input type="time" id="day-night-night" required></label>
+                        </div>
+                        <p id="day-night-fallback"></p>
+                    </section>
+                    <section aria-labelledby="day-night-looks">
+                        <h3 id="day-night-looks">② 白天和晚上分别长什么样</h3>
+                        <div class="day-night-setting">
+                            <span id="day-night-base-label">当前画布用作</span>
+                            <div class="day-night-segments" id="day-night-base" role="group" aria-labelledby="day-night-base-label">
+                                <button type="button" value="day">☀ 白天</button>
+                                <button type="button" value="night">🌙 晚上</button>
+                            </div>
+                        </div>
+                        <p id="day-night-alternate"></p>
+                        <div id="day-night-items">
+                            <div id="day-night-groups"></div>
+                            <details id="day-night-details" hidden>
+                                <summary></summary>
+                                <div id="day-night-pages"></div>
+                            </details>
+                        </div>
+                    </section>
+                </div>
+            </div>
+            <p role="alert" id="day-night-error"></p>
+            <div class="dialog-actions">
+                <button type="button" data-dismiss>取消</button>
+                <button type="submit" class="primary">应用</button>
+            </div>
+        </form>
     </dialog>
 
     <dialog id="floorplan-auto-diagram-dialog" class="settings-dialog floorplan-auto-diagram-dialog" aria-labelledby="floorplan-auto-diagram-title">
@@ -410,7 +485,7 @@
                 <textarea id="global-log-text" readonly rows="4"></textarea>
             </div>
             <div class="global-log-actions">
-                <div>
+                <div class="global-log-export">
                     <select id="global-log-format" aria-label="导出格式">
                         <option value="txt">文本 TXT</option>
                         <option value="jsonl">结构化 JSONL</option>

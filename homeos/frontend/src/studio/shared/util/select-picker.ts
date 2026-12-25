@@ -104,7 +104,10 @@ export function createPopupPickers(hostElement: any, createElement: any) {
     active = picker
     typeAheadText = ''
     typeAheadAt = 0
-    ;(ownerDocument.body || picker.picker).append(picker.menu)
+    // 模态 `<dialog>` 打开后 body 处于 inert：菜单若挂到 body，看起来在顶层，点击却会落到弹窗上。
+    // 与 1.0.0 `hb-choice` 相同，优先挂到最近的 dialog，没有弹窗时再挂 body。
+    const menuHost = hostElement.closest?.('dialog') || ownerDocument.body || picker.picker
+    menuHost.append(picker.menu)
     picker.menu.hidden = false
     const pickerThemeHost = hostElement.closest?.('[data-scene-style], [data-runtime-dialog-theme]')
     picker.menu.dataset.theme = pickerThemeHost?.dataset.sceneStyle || pickerThemeHost?.dataset.runtimeDialogTheme || ''
@@ -301,6 +304,7 @@ export function enhancePopupSelects(hostElement: any) {
         !enhancers.has(select) &&
         (select.closest?.('.studio-select') ||
           select.closest?.('.i3d-climate-picker') ||
+          select.closest?.('.custom-select') ||
           select.hasAttribute('data-floating-menu'))
       ) {
         continue

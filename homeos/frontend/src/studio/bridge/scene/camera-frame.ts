@@ -1,3 +1,5 @@
+import { wallPlanPoints } from '@/studio/shared/scene/arc'
+
 /** 像素/米是所有偏移换算的除数：0 / NaN 会把相机位置算成 Infinity，只能看到画面全空。 */
 function resolvePixelsPerMeter(raw: unknown): number {
   const value = Number(raw)
@@ -25,7 +27,7 @@ function isCourtyardOnlyScene(scene: PlanScene): boolean {
 /** 计算居中包围盒用的采样点：墙体端点 → 家具 → 背景矩形 → 缺省 1200×800。 */
 function resolvePlanPoints(scene: PlanScene): PlanPoint[] {
   if (scene.walls?.length) {
-    return scene.walls.flatMap((wall) => [wall.start ?? { x: 0, y: 0 }, wall.end ?? { x: 0, y: 0 }])
+    return scene.walls.flatMap((wall) => wallPlanPoints(wall))
   }
   if (scene.items?.length) return scene.items
   if (scene.background?.width && scene.background?.height) {

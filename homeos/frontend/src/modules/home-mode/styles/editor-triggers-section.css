@@ -14,6 +14,19 @@
     pointer-events: none;
   }
 
+  .hm-trigger-days__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .hm-trigger-days__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+  }
+
   .hm-trigger-card__enable {
     position: relative;
     display: inline-flex;

@@ -445,12 +445,13 @@ class AutomationDraftService:
         }
 
     def mark_exported(self, draft_id: str, automation_id: str) -> bool:
-        """记下「已导出到 HA」的执行 id（**不改状态**：草案仍可在 HomeOS 侧继续使用）。"""
+        """记下「已导出到 HA」，并把草案标成已落地，避免同一份草案再生成一条本机任务。"""
         with self._session_factory() as session:
             draft = session.get(AutomationDraft, draft_id)
             if draft is None:
                 return False
             draft.execution_id = text(automation_id)[:64] or None
+            draft.status = STATUS_APPLIED
             session.commit()
             return True
 

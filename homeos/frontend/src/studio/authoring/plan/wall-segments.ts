@@ -3,6 +3,8 @@ import { generateId } from '../editor/naming'
 import { clamp, clampWindowT, splitWallSegments, validatedUnionPolygonLoops } from './geometry'
 import { type WallSpanPadding } from '../app/app-types'
 import { validGeometryLoops } from '../app/cache'
+import { isArcWall } from '@/studio/shared/scene/arc'
+import { curvedWallFootprint } from '@/studio/shared/scene/arc-structure'
 
 /** 把窗 / 门 / 栏杆**重映射到拆段后的墙**：墙先按交点切段，再按 `t` 落到所属段的局部参数。从 `../studio/studio-app.ts` 的巨型闭包中抽出（P4 拆单体）：纯函数，依赖全走显式 import。 */
 
@@ -22,11 +24,13 @@ export function remapOpeningsToWalls(
         id: wallPiece.pieceIndex === 0 ? wallPiece.sourceWall.id : generateId('wall'),
         start: wallPiece.start,
         end: wallPiece.end,
+        ...(wallPiece.arcBulge ? { arcBulge: wallPiece.arcBulge } : {}),
       },
       wallPieceEntry = {
         ...wallPiece,
         wall: wallPieceRecord,
       }
+    if (!wallPiece.arcBulge) delete wallPieceRecord.arcBulge
     wallPiecesByWallId.has(wallPiece.sourceWall.id) || wallPiecesByWallId.set(wallPiece.sourceWall.id, [])
     wallPiecesByWallId.get(wallPiece.sourceWall.id).push(wallPieceEntry)
     remappedWalls.push(wallPieceRecord)
@@ -66,6 +70,10 @@ export function buildWallSpanFootprint(
   worldFromWallPoint: any,
   wallSpanPadding: WallSpanPadding = {},
 ) {
+  if (isArcWall(wallSegment)) {
+    const pixelsPerMeter = Math.max(Number(_unusedWallSpanArg) || 1, 1e-7)
+    return curvedWallFootprint(wallSegment, wallSpan, pixelsPerMeter, worldFromWallPoint)
+  }
   const wallSpanStartPoint = worldFromWallPoint(wallSegment.start),
     wallSpanEndPoint = worldFromWallPoint(wallSegment.end),
     wallSpanDeltaX = wallSpanEndPoint.x - wallSpanStartPoint.x,

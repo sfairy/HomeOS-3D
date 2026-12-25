@@ -12,7 +12,7 @@
  - ``energy.anomaly`` → ``energy_anomaly``；
  - ``frigate.detection`` → ``frigate_detection``；
  - ``tts.speak`` → 选路播报后广播 ``tts_speak``；
- - ``earthquake.alert`` / ``earthquake.confirmation`` → 地震全屏预警 / 公报弹层。
+ - ``earthquake.alert`` / ``earthquake.confirmation`` / ``earthquake.cancel`` → 地震全屏预警 / 公报弹层 / 取消。
 """
 
 from __future__ import annotations
@@ -55,6 +55,7 @@ class DomainEventBridge:
             "tts.speak": self._handle_tts_speak,
             "earthquake.alert": self._handle_earthquake_alert,
             "earthquake.confirmation": self._handle_earthquake_confirmation,
+            "earthquake.cancel": self._handle_earthquake_cancel,
         }
         for event_name, handler in handlers.items():
             self._event_bus.on(event_name, handler)
@@ -142,6 +143,9 @@ class DomainEventBridge:
 
     async def _handle_earthquake_confirmation(self, event: Any) -> None:
         await self._safe("地震速报", self._gateway.broadcast_earthquake_confirmation, event)
+
+    async def _handle_earthquake_cancel(self, event: Any) -> None:
+        await self._safe("地震取消", self._gateway.broadcast_earthquake_cancel, event)
 
 
 __all__ = ["DomainEventBridge"]

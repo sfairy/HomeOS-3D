@@ -16,6 +16,7 @@ from .feeds import (
 )
 from .geo import (
     compute_s_wave_countdown,
+    hypocentral_distance_km,
     haversine_distance_km,
     is_eew_simulation_event_id,
     normalize_eew_countdown_lead,
@@ -587,6 +588,11 @@ class EarthquakeService(EarthquakeStatusMixin):
             self._active_event_id = ""
             self._last_event_time = 0.0
             self._last_magnitude = 0.0
+        if self._bus is not None:
+            try:
+                await self._bus.emit(EEW_EVENTS["CANCEL"], {"eventId": normalized})
+            except Exception:
+                logger.debug("广播地震取消失败: %s", normalized, exc_info=True)
         return {"success": True}
 
     async def record_catalog_local_alert(self, item: dict[str, Any]) -> bool:
@@ -629,7 +635,14 @@ class EarthquakeService(EarthquakeStatusMixin):
             logger.warning("目录震情去重查询失败,继续写入: %s", exc)
 
         distance = round(gate["distanceKm"] * 10) / 10
-        countdown = round(compute_s_wave_countdown(distance, float(item.get("originTime") or 0), now_ms_float()) * 10) / 10
+        countdown = round(
+            compute_s_wave_countdown(
+                hypocentral_distance_km(distance, float(item.get("depth") or 0)),
+                float(item.get("originTime") or 0),
+                now_ms_float(),
+            )
+            * 10
+        ) / 10
         intensity = item.get("intensity")
         payload = EarthquakeAlertPayload(
             eventId=event_id,

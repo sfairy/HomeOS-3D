@@ -19,6 +19,7 @@ from shared_py.runtime.clock import naive_utc_now
 
 from .host import HomeToolsHost, _error_message, _s, logger
 from ...energy.history import select_energy_candidates
+from ...energy.units import KWH
 from ....platform.contracts.agent_actor import AgentActor
 from ....platform.contracts.energy_meter import business_day_key, business_month_key
 from ....platform.database.exec import run_db
@@ -145,8 +146,9 @@ class HomeToolsInsightsMixin(HomeToolsHost):
         if denied is not None:
             return denied
         days = _clamped_int(args.get("days"), 7, 1, MAX_ENERGY_DAYS)
-        today_key = business_day_key(datetime.now(UTC))
-        month_key = business_month_key(datetime.now(UTC))
+        timezone_name = self._home_timezone()
+        today_key = business_day_key(datetime.now(UTC), timezone_name)
+        month_key = business_month_key(datetime.now(UTC), timezone_name)
         since_key = (datetime.strptime(today_key, "%Y-%m-%d").date() - timedelta(days=days - 1)).isoformat()
         try:
             daily_rows, month_rows = await run_db(self._load_energy_rows, since_key, month_key)
@@ -168,6 +170,8 @@ class HomeToolsInsightsMixin(HomeToolsHost):
             entity_id = _s(row.entity_id)
             if entity_id not in scoped:
                 continue
+            if str(getattr(row, "unit", "") or KWH) != KWH:
+                continue
             if not self._may_read(entity_id, actor):
                 continue
             kwh = float(row.kwh or 0.0)
@@ -178,7 +182,9 @@ class HomeToolsInsightsMixin(HomeToolsHost):
         month_kwh = sum(
             float(row.kwh or 0.0)
             for row in month_rows
-            if _s(row.entity_id) in scoped and self._may_read(_s(row.entity_id), actor)
+            if _s(row.entity_id) in scoped
+            and str(getattr(row, "unit", "") or KWH) == KWH
+            and self._may_read(_s(row.entity_id), actor)
         )
         daily = [{"day": day, "kwh": round(per_day[day], 3)} for day in sorted(per_day)]
         top_entities = [
@@ -203,13 +209,43 @@ class HomeToolsInsightsMixin(HomeToolsHost):
         denied = self._read_denied(actor)
         if denied is not None:
             return None
-        today_key = business_day_key(datetime.now(UTC))
+        today_key = business_day_key(datetime.now(UTC), self._home_timezone())
         try:
             rows = await run_db(self._load_today_energy_rows, today_key)
         except Exception:
             return None
-        total = sum(float(row.kwh or 0.0) for row in rows if self._may_read(_s(row.entity_id), actor))
+        primary = self._energy_primary_entities()
+        scoped = (
+            set(primary)
+            if primary
+            else set(select_energy_candidates(sorted({_s(row.entity_id) for row in rows}), keep=None))
+        )
+        total = sum(
+            float(row.kwh or 0.0)
+            for row in rows
+            if _s(row.entity_id) in scoped
+            and str(getattr(row, "unit", "") or KWH) == KWH
+            and self._may_read(_s(row.entity_id), actor)
+        )
         return round(total, 3)
+
+    def _home_timezone(self) -> str | None:
+        config = getattr(self, "_app_config", None)
+        probe = getattr(config, "get_home_timezone", None)
+        if callable(probe):
+            try:
+                value = probe()
+                return value.strip() if isinstance(value, str) and value.strip() else None
+            except Exception:
+                return None
+        try:
+            ops = config.get("ops") if config is not None else None
+        except Exception:
+            return None
+        if isinstance(ops, dict):
+            value = ops.get("homeTimezone")
+            return value.strip() if isinstance(value, str) and value.strip() else None
+        return None
 
     # 历史事件
     async def _query_events(self, args: dict[str, Any], actor: AgentActor | None = None) -> dict[str, Any]:

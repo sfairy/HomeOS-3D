@@ -99,6 +99,7 @@ export function renderDashboardPreview(
     ((deps.editorCtx.dashboardPreviewRenderer = new PanelRenderer(deps.dashboardPreviewElement, {
       editable: false,
       editorWorkspace: true,
+      previewPhase: () => deps.editorCtx.dayNightEditor?.phase?.() || null,
       getSavedComponent: (componentId: any) =>
         findComponent(deps.editorCtx.baselineDocument, componentId)?.component ?? null,
       historySeriesCache: deps.historySeriesCacheById,
@@ -137,6 +138,7 @@ export function unbindDisplayDeviceError(deps: WorkspaceDocumentDeps) {
 
 export function renderWorkspaceResolution(deps: WorkspaceDocumentDeps) {
   deps.editorCtx.dashboardFontSettings?.sync()
+  deps.editorCtx.dayNightEditor?.sync()
   const documentCanvas = deps.editorCtx.activeProject?.document?.canvas,
     canvasWidthValue = Number(documentCanvas?.width),
     canvasHeightValue = Number(documentCanvas?.height),
@@ -161,6 +163,12 @@ export function setEditorMode(deps: WorkspaceDocumentDeps, editorModeValue: any)
   deps.pageNewButtonElement.hidden = !isPopupMode
   // 离开仪表盘预览必须销毁预览渲染器：它自带 30s 历史轮询、一条 `/ws/runtime` 连接和一份独立 DOM（还持有实体表）。不销毁的话，切回页面画布后这份实例会一直活着，同时再开第二个渲染器时就会出现两条重复订阅。
   isDashboardMode || destroyDashboardPreviewRenderer(deps)
+  if (!isPopupMode) {
+    const popupActionsMenuElement = document.getElementById('popup-actions-menu')
+    const popupActionsButtonElement = document.getElementById('popup-actions-button')
+    if (popupActionsMenuElement) popupActionsMenuElement.hidden = true
+    popupActionsButtonElement?.setAttribute('aria-expanded', 'false')
+  }
   deps.navigatorContentElement.classList.toggle('popup-mode', isPopupMode)
   deps.showPageEditorElement.classList.toggle('active', !isPopupMode)
   deps.showPageEditorElement.setAttribute('aria-selected', String(!isPopupMode))

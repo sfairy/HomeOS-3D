@@ -9,7 +9,7 @@
 # 无需额外驱动。本地开发 `pip install -r requirements.txt`。
 # 版本下限已于 2026-12 对齐 PyPI 最新稳定版（与 homeos-store 的区间取齐）。
 
-fastapi>=0.168.4
+fastapi>=0.168.5
 uvicorn[standard]>=0.58.0
 python-socketio>=5.20.0
 msgpack>=1.2.4

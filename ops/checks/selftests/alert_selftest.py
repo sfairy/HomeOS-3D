@@ -284,11 +284,79 @@ def _alert_rule_timing() -> None:
         asyncio.run(scenario())
 
 
+    def test_dnd_defers_then_flushes_after_window() -> None:
+        """免打扰拦下的边沿必须进 ``_deferred``，窗口结束后补投；条件解除则丢掉。"""
+
+        async def scenario():
+            recorder = Recorder()
+            dnd_on = {"value": True}
+            helper = NotificationRulesHelper(
+                session_factory=lambda: None,
+                alert_rule_watch_index=cast(Any, type("Idx", (), {"get": lambda self, _e: None})()),
+                is_dnd_active=lambda: dnd_on["value"],
+                is_alert_bypass_dnd=lambda: False,
+                is_in_cooldown=lambda _key: False,
+                set_cooldown=lambda _key, _minutes: None,
+                notify=recorder,
+            )
+            helper.rules_cache = [
+                {
+                    "id": "rule-window",
+                    "name": "开窗",
+                    "entityId": ENTITY,
+                    "condition": "== on",
+                    "level": "warn",
+                    "forSeconds": 0,
+                    "clearDelaySeconds": 0,
+                    "cooldownMinutes": 0,
+                }
+            ]
+            await helper.evaluate_rules(ENTITY, "on", {})
+            check("免打扰期间不立刻投递", recorder.alerts() == [], str(recorder.calls))
+            check("被拦下的边沿进入 deferred", f"rule-window:{ENTITY}" in helper._deferred, str(helper._deferred))
+
+            await helper.evaluate_rules(ENTITY, "off", {})
+            check("条件解除后丢掉 deferred", helper._deferred == {}, str(helper._deferred))
+
+            await helper.evaluate_rules(ENTITY, "on", {})
+            check("再次成立仍先进入 deferred", f"rule-window:{ENTITY}" in helper._deferred, str(helper._deferred))
+            helper._deferred[f"rule-window:{ENTITY}"]["due_at"] = 0
+            dnd_on["value"] = False
+            flushed = await helper.flush_deferred()
+            check("窗口结束后补投一次", flushed == 1 and len(recorder.alerts()) == 1, str(recorder.calls))
+            check("补投后清掉 deferred", helper._deferred == {}, str(helper._deferred))
+
+        asyncio.run(scenario())
+
+
+    def test_binary_sensor_open_matches_on_rule() -> None:
+        """门磁 HA 报 ``open``，预设规则写 ``on``，必须算触发。"""
+        from homeos.backend.api.modules.security.alerts.condition import evaluate_condition
+
+        door = "binary_sensor.front_door_contact"
+        check("门磁 open 命中预设 on", evaluate_condition("on", "open", {}, door) is True)
+        check("门磁 open 命中 == on", evaluate_condition("== on", "open", {}, door) is True)
+        check("门磁 open 不算 != on", evaluate_condition("!= on", "open", {}, door) is False)
+        check("灯实体不把 open 当成 on", evaluate_condition("on", "open", {}, "light.kitchen") is False)
+        check("无实体时保持精确匹配", evaluate_condition("on", "open") is False)
+
+        async def scenario():
+            helper, recorder = build()
+            helper.rules_cache[0]["entityId"] = door
+            helper.rules_cache[0]["condition"] = "on"
+            await helper.evaluate_rules(door, "open", {"friendly_name": "大门"})
+            check("门磁 open 触发规则告警", len(recorder.alerts()) == 1, str(recorder.calls))
+
+        asyncio.run(scenario())
+
+
     def main() -> int:
         test_for_seconds_fires_without_further_events()
         test_for_seconds_aborted_by_falling_edge()
         test_clear_delay_releases_without_second_event()
         test_clear_delay_survives_brief_blip()
+        test_dnd_defers_then_flushes_after_window()
+        test_binary_sensor_open_matches_on_rule()
         report("告警规则时序")
         return 0
     main()

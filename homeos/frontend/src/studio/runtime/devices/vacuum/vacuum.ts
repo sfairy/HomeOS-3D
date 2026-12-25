@@ -23,6 +23,7 @@ import {
   vacuumMapSource as resolveVacuumMapSource,
   createVacuumMapImageLoader,
 } from '@/studio/shared/device'
+import { isArcWall, wallArcMetrics, wallPlanPoints } from '@/studio/shared/scene/arc'
 
 function planFurniture(
   plan: {
@@ -78,7 +79,10 @@ export function openVacuumMapEditor({
       createSvgElementFromFactory(svgTagName, svgAttributes, undefined, documentRef),
     walls = floor?.plan?.walls || [],
     furnitureItems = planFurniture(floor?.plan),
-    planPoints = [...walls.flatMap((wall: any) => [wall.start, wall.end]), ...furnitureItems.flatMap(mapCorners)],
+    planPoints = [
+      ...walls.flatMap((wall: any) => wallPlanPoints(wall)),
+      ...furnitureItems.flatMap(mapCorners),
+    ],
     boundsMinX = planPoints.length ? Math.min(...planPoints.map((pointForX) => pointForX.x)) : 0,
     boundsMinY = planPoints.length ? Math.min(...planPoints.map((pointForY) => pointForY.y)) : 0,
     boundsWidth = Math.max(
@@ -334,18 +338,30 @@ export function openVacuumMapEditor({
     }
   }
   for (const wallSegment of walls)
-    wallsLayerElement.append(
-      createSvgElement('line', {
-        x1: wallSegment.start.x,
-        y1: wallSegment.start.y,
-        x2: wallSegment.end.x,
-        y2: wallSegment.end.y,
-        stroke: '#9fa9bc',
-        'stroke-width': Math.max(2, wallSegment.thickness || boundsWidth * 0.006),
-        'vector-effect': 'non-scaling-stroke',
-        'pointer-events': 'none',
-      }),
-    )
+    if (isArcWall(wallSegment)) {
+      const { start, end, radius, theta } = wallArcMetrics(wallSegment)
+      wallsLayerElement.append(
+        createSvgElement('path', {
+          d: `M ${start.x} ${start.y} A ${radius} ${radius} 0 0 ${theta > 0 ? 1 : 0} ${end.x} ${end.y}`,
+          fill: 'none',
+          stroke: '#9fa9bc',
+          'stroke-width': Math.max(2, wallSegment.thickness || boundsWidth * 0.006),
+          'vector-effect': 'non-scaling-stroke',
+        }),
+      )
+    } else
+      wallsLayerElement.append(
+        createSvgElement('line', {
+          x1: wallSegment.start.x,
+          y1: wallSegment.start.y,
+          x2: wallSegment.end.x,
+          y2: wallSegment.end.y,
+          stroke: '#9fa9bc',
+          'stroke-width': Math.max(2, wallSegment.thickness || boundsWidth * 0.006),
+          'vector-effect': 'non-scaling-stroke',
+          'pointer-events': 'none',
+        }),
+      )
   svgElement.append(mapImageElement, furnitureLayerElement, wallsLayerElement, handlesLayerElement)
   planElement.append(svgElement)
   const viewToolsElement = createHtmlElement('div')
@@ -1444,6 +1460,26 @@ export function vacuumQuip(quipComponent: any, quipStates: any, timestampMs: any
             : VACUUM_CHAT.working
   return quipMessages[Math.floor(timestampMs / 7000) % quipMessages.length]
 }
+function vacuumGroundDelta(sceneHost: any, item: any, x: number, y: number) {
+  const floor = sceneHost.mountOptions?.document?.floors?.find((entry: any) => entry.id === item.floorId)
+  const regions = floor?.scene?.floorRegions || floor?.floorRegions || []
+  const ppm = Number(floor?.scene?.calibration?.pixelsPerMeter) || 100
+  const point = { x: x * ppm, y: y * ppm }
+  for (const region of regions) {
+    if (!region?.outline) continue
+    const inside = region.outline.length >= 3 &&
+      region.outline.reduce((hit: boolean, vertex: any, index: number) => {
+        const next = region.outline[(index + 1) % region.outline.length]
+        return ((vertex.y > point.y) !== (next.y > point.y) &&
+          point.x < ((next.x - vertex.x) * (point.y - vertex.y)) / (next.y - vertex.y || 1e-9) + vertex.x)
+          ? !hit
+          : hit
+      }, false)
+    if (inside) return (Number(region.levelCm) || 0) / 100
+  }
+  return 0
+}
+
 export function createVacuumMotion(
   sceneHost: any,
   requestRender: any,
@@ -1748,6 +1784,9 @@ export function createVacuumMotion(
           }
         : null
     },
+    groundDelta(groundEntityId: any) {
+      return motionEntriesByItemId.get(String(groundEntityId).replace(/^vacuum:/, ''))?.groundDelta ?? 0
+    },
     trackedModel(trackedEntityId: any) {
       return motionEntriesByItemId.get(trackedEntityId)?.model
     },
@@ -1802,7 +1841,10 @@ export function createVacuumMotion(
         if (!floorOrigin || !floorTarget) continue
         animatedEntry.model.updateWorldMatrix(true, false)
         const restWorldPosition = animatedEntry.model.localToWorld(animatedEntry.rest.clone()),
-          targetWorldPosition = restWorldPosition.add(floorTarget.sub(floorOrigin))
+          targetWorldPosition = restWorldPosition.add(floorTarget.sub(floorOrigin)),
+          groundDelta = vacuumGroundDelta(sceneHost, animatedEntry.item, animatedEntry.x, animatedEntry.y)
+        animatedEntry.groundDelta = groundDelta
+        targetWorldPosition.y += groundDelta
         animatedEntry.mobile.position.copy(animatedEntry.model.worldToLocal(targetWorldPosition))
         animatedEntry.mobile.rotation.y = -animatedEntry.angle
         animatedEntry.mobile.updateWorldMatrix(true, true)

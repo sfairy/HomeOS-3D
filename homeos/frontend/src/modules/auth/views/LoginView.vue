@@ -46,10 +46,18 @@ const hasStoreLinks = computed(
   () => Boolean(storeLinks.value.passwordResetUrl) || Boolean(storeLinks.value.storeHomeUrl),
 )
 
-/** 登录成功后的落点：仅接受站内绝对路径，避免 `next` 变成开放重定向。 */
+/** 登录成功后的落点：仅接受同源站内路径。401 守卫写的是 `redirect`，授权页写的是 `next`。 */
 function loginDestination(): string {
-  const nextPath = new URLSearchParams(window.location.search).get('next') || '/'
-  return nextPath.startsWith('/') && !nextPath.startsWith('//') ? nextPath : '/'
+  const params = new URLSearchParams(window.location.search)
+  const raw = params.get('next') || params.get('redirect') || '/'
+  try {
+    const resolved = new URL(raw, window.location.origin)
+    if (resolved.origin !== window.location.origin) return '/'
+    const path = `${resolved.pathname}${resolved.search}${resolved.hash}`
+    return path.startsWith('/') && !path.startsWith('//') ? path : '/'
+  } catch {
+    return '/'
+  }
 }
 
 async function onSubmit(): Promise<void> {
@@ -143,6 +151,7 @@ async function onSubmit(): Promise<void> {
         <span>未激活先进激活页</span>
       </div>
       <p>授权失效时不会丢账号：先进入激活页完成绑定，再回到这里。</p>
+      <p v-if="!needsSetup">没有登记邮箱的账号无法走邮件重置，请用本机已有方式改密或恢复备份。</p>
       <p v-if="!needsSetup || hasStoreLinks" class="hos-panel__meta">
         <!-- 站内找回：改的是**本机**管理员密码（注册邮箱 + 商店代发验证码），不是商店账号。零用户时这一格是死链（没有任何账号可找回），直接不渲染。 -->
         <a v-if="!needsSetup" class="hos-text-button" href="/reset-password">忘记本机密码</a>

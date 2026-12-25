@@ -199,25 +199,45 @@ def reoccupy_coupon(session: Session, order: Order) -> bool:
     if record is not None and record.voided_at is None:
         return True
 
-    if not coupon.active:
-        return False
-    if coupon.max_redemptions is not None and int(
-        coupon.redeemed_count or 0
-    ) >= int(coupon.max_redemptions):
-        return False
-    if order.account_id and coupon.per_account_limit:
-        used = active_redemption_count(
-            session, coupon_id=coupon.id, account_id=order.account_id
+    statement = (
+        update(Coupon)
+        .where(Coupon.id == coupon.id)
+        .where(Coupon.active.is_(True))
+        .values(redeemed_count=func.coalesce(Coupon.redeemed_count, 0) + 1)
+        .execution_options(synchronize_session=False)
+    )
+    if coupon.max_redemptions is not None:
+        statement = statement.where(
+            func.coalesce(Coupon.redeemed_count, 0) < int(coupon.max_redemptions)
         )
-        if used >= int(coupon.per_account_limit):
-            return False
+    if order.account_id and coupon.per_account_limit:
+        used_subquery = (
+            select(func.count(CouponRedemption.id))
+            .select_from(CouponRedemption)
+            .outerjoin(Order, Order.id == CouponRedemption.order_id)
+            .where(CouponRedemption.coupon_id == Coupon.id)
+            .where(CouponRedemption.account_id == order.account_id)
+            .where(*holds_slot_conditions())
+            .scalar_subquery()
+        )
+        statement = statement.where(used_subquery < int(coupon.per_account_limit))
+    result = session.execute(statement)
+    if result.rowcount == 0:  # pyright: ignore[reportAttributeAccessIssue]
+        return False
+    session.expire(coupon, ["redeemed_count"])
 
     if record is None:
-        logger.warning(
-            "复活单找不到核销记录，名额未重新占用 order=%s code=%s",
-            order.order_no,
-            order.coupon_code,
+        if not order.account_id:
+            return False
+        session.add(
+            CouponRedemption(
+                coupon_id=coupon.id,
+                account_id=order.account_id,
+                order_id=order.id,
+                discount_cents=int(order.discount_cents or 0),
+            )
         )
+        session.flush()
         return True
 
     record.voided_at = None

@@ -114,6 +114,7 @@ class ExternalApiService:
         self._calendar_sync_task: asyncio.Task[None] | None = None
         self._calendar_sync_stopped = False
         self._last_away_state = False
+        self._calendar_sync_extra: dict[str, Any] = {}
         self._dynamic_price_schedule: dict[str, Any] = {
             "region": "",
             "currency": "CNY",
@@ -307,6 +308,7 @@ class ExternalApiService:
                 set_last_away_state=self._set_last_away_state,
                 get_last_events=lambda: self._calendar_events,
                 set_last_events=self._set_last_events,
+                extra=self._calendar_sync_extra,
             ),
         )
         if result.get("events"):

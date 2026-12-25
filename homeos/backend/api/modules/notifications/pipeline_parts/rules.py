@@ -294,6 +294,7 @@ class NotificationRulesHelper:
     async def _release_edge_async(self, rule: dict[str, Any], edge_key: str) -> None:
         """解除锁存，并在真正解除时补一条 ``resolved``（仅对已报出的告警）。"""
         was_latched = self._match_state.get(edge_key) is True
+        self._deferred.pop(edge_key, None)
         self._release_edge(rule, edge_key)
         if not was_latched or self._match_state.get(edge_key) is True:
             return
@@ -419,13 +420,14 @@ class NotificationRulesHelper:
             if rule_entity_id and rule_entity_id != entity_id:
                 continue
             try:
-                matched = evaluate_condition(rule.get("condition") or "", state, attributes)
+                matched = evaluate_condition(rule.get("condition") or "", state, attributes, entity_id)
             except Exception:
                 logger.debug("evaluate_rules 忽略异常", exc_info=True)
                 matched = False
             rule_key = rule.get("id") or rule.get("name")
             edge_key = f"{rule_key}:{entity_id}"
             if not matched:
+                self._deferred.pop(edge_key, None)
                 await self._release_edge_async(rule, edge_key)
                 continue
             # 条件重新成立：取消待解锁的定时器（抖动窗口内来回跳变不应解除锁存，但计时起点必须重新算）。
@@ -515,6 +517,22 @@ class NotificationRulesHelper:
             rule = entry["rule"]
             rule_key = entry["rule_key"]
             entity_id = entry["entity_id"]
+            state = entry["state"]
+            attributes = entry["attributes"] if isinstance(entry.get("attributes"), dict) else {}
+            getter = getattr(self, "_get_entity", None)
+            if callable(getter):
+                live = getter(entity_id)
+                if isinstance(live, dict):
+                    state = str(live.get("state") or "")
+                    live_attrs = live.get("attributes")
+                    attributes = live_attrs if isinstance(live_attrs, dict) else {}
+                    try:
+                        still_matched = evaluate_condition(rule.get("condition") or "", state, attributes, entity_id)
+                    except Exception:
+                        still_matched = False
+                    if not still_matched:
+                        self._deferred.pop(edge_key, None)
+                        continue
             bypass_dnd = rule.get("level") == "danger"
             cooldown_key = f"rule:{rule_key}:{entity_id}"
             if self._is_in_cooldown(cooldown_key) or (not bypass_dnd and self._is_dnd_active()):
@@ -524,8 +542,8 @@ class NotificationRulesHelper:
                 rule,
                 rule_key=str(rule_key),
                 entity_id=entity_id,
-                state=entry["state"],
-                attributes=entry["attributes"],
+                state=state,
+                attributes=attributes,
                 bypass_dnd=bypass_dnd,
             )
             if delivered:
@@ -580,7 +598,7 @@ class NotificationRulesHelper:
                     "title": rule.get("title"),
                     "bypassDnd": True if (bypass_dnd and rule.get("level") != "danger") else None,
                     # 提示音只对 critical 生效：普通告警用系统默认音，避免每条规则各配一个音。
-                    "sound": rule.get("sound") if rule.get("level") == "critical" else None,
+                    "sound": rule.get("sound") if rule.get("level") in ("danger", "critical") else None,
                     # 有摄像头时按门铃类型下发：前端据 type 打开实时画面。
                     "cameraEntityId": rule.get("cameraEntityId"),
                 },
@@ -733,7 +751,7 @@ class NotificationRulesHelper:
                     continue
                 state_value, attributes = row
                 try:
-                    matched = evaluate_condition(condition, state_value, attributes or {})
+                    matched = evaluate_condition(condition, state_value, attributes or {}, str(entity_id))
                 except Exception:  # 非法条件：按不匹配锁存，避免重启后反复尝试
                     logger.debug("prime_latches 忽略条件异常: rule=%s", rule_key, exc_info=True)
                     matched = False
@@ -744,9 +762,10 @@ class NotificationRulesHelper:
         condition: str,
         state: str,
         attributes: dict[str, Any] | None = None,
+        entity_id: str | None = None,
     ) -> dict[str, Any]:
         return {
-            "matched": evaluate_condition(condition, state, attributes),
+            "matched": evaluate_condition(condition, state, attributes, entity_id),
             "state": state,
             "condition": condition,
         }

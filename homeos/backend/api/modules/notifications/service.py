@@ -114,6 +114,9 @@ class NotificationService:
             set_cooldown=self.set_cooldown,
             notify=self.notify,
         )
+        self._rules_helper._get_entity = (
+            lambda entity_id: self._state_store.get(entity_id) if self._state_store is not None else None
+        )
         self._dispatch_helper = NotificationDispatchHelper(
             session_factory=session_factory,
             event_bus=event_bus,
@@ -194,7 +197,22 @@ class NotificationService:
         这里的求值走正常的边沿 + 冷却 + 免打扰闸门，不会绕过抑制。
         """
         store = self._state_store
-        if store is None or not entity_id:
+        if store is None:
+            return
+        if not entity_id:
+            getter = getattr(store, "get_all", None)
+            entities = getter() if callable(getter) else []
+            for entity in entities or []:
+                if not isinstance(entity, dict):
+                    continue
+                current_id = str(entity.get("entity_id") or "")
+                if not current_id:
+                    continue
+                await self._rules_helper.evaluate_rules(
+                    current_id,
+                    str(entity.get("state") or ""),
+                    entity.get("attributes") or {},
+                )
             return
         entity = store.get(entity_id)
         if not entity:
@@ -271,6 +289,9 @@ class NotificationService:
                 deferred = await self._rules_helper.flush_deferred()
                 if deferred:
                     logger.info("延迟告警补投 %s 条", deferred)
+                dnd_flushed = await self._dispatch_helper.flush_dnd_deferred()
+                if dnd_flushed:
+                    logger.info("免打扰结束后补投外部通知 %s 条", dnd_flushed)
             except asyncio.CancelledError:
                 raise
             except Exception:  # 单轮失败不能停掉升级循环
@@ -857,8 +878,14 @@ class NotificationService:
             await self._evaluate_entity_now(updated.get("entityId"))
         return updated
 
-    def test_condition(self, condition: str, state: str, attributes: dict[str, Any] | None = None) -> dict[str, Any]:
-        return self._rules_helper.test_condition(condition, state, attributes)
+    def test_condition(
+        self,
+        condition: str,
+        state: str,
+        attributes: dict[str, Any] | None = None,
+        entity_id: str | None = None,
+    ) -> dict[str, Any]:
+        return self._rules_helper.test_condition(condition, state, attributes, entity_id)
 
     async def delete_rule(self, rule_id: str) -> dict[str, Any]:
         return await self._rules_helper.delete_rule(rule_id)

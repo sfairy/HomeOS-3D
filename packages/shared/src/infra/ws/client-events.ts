@@ -32,6 +32,7 @@ export const WS_CLIENT_EVENTS = {
   ROOM_PRESENCE: 'room_presence', // [人员在场] 房间级在场
   EARTHQUAKE_ALERT: 'earthquake_alert', // [地震] 地震早期预警推送（全屏）
   EARTHQUAKE_CONFIRMATION: 'earthquake_confirmation', // [地震] 台网核定速报 / 迟到确认（公报弹层）
+  EARTHQUAKE_CANCEL: 'earthquake_cancel', // [地震] 取消报 / 用户关闭预警
 } as const
 
 /** 前端 WS 客户端事件名字面量联合：从 WS_CLIENT_EVENTS 常量提取所有 string value 的类型联合，供事件回调/emit 入参类型收窄。 */

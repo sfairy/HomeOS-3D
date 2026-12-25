@@ -24,6 +24,8 @@ _FLOW_UNIT_FACTORS: dict[str, float] = {
     "m³/h": 1000.0 / 60.0,
     "m3/h": 1000.0 / 60.0,
     "ml/s": 0.06,
+    "gal/min": 3.785411784,
+    "gpm": 3.785411784,
 }
 
 #: 冷却键里「按实体」的分类：同一根管子持续流水只提醒一次，不刷屏。
@@ -46,8 +48,13 @@ def flow_lpm(entity: dict[str, Any]) -> float | None:
     if device_class != "volume_flow_rate" and factor is None:
         return None
     if factor is None:
-        # 声明了 volume_flow_rate 但单位不认识：按 L/min 解释（HA 的默认单位）。
-        factor = 1.0
+        # HA 对 volume_flow_rate 的默认单位是 m³/h；缺单位则跳过，避免把未知读数当成立方米每小时。
+        if not unit:
+            return None
+        if device_class == "volume_flow_rate":
+            factor = 1000.0 / 60.0
+        else:
+            return None
     value = _num(entity.get("state"))
     if value is None or value < 0:
         return None
@@ -125,6 +132,18 @@ class WaterMonitor(MonitorEmitMixin, PeriodicMonitor):
     # 求值
     async def tick(self) -> None:
         cfg = describe_water_config(self._config.get("water") or {})
+        connected = True
+        probe = getattr(self._store, "is_ha_connected", None)
+        if callable(probe):
+            try:
+                connected = bool(probe())
+            except Exception:
+                logger.debug("读取 HA 连接状态失败，按已连接继续", exc_info=True)
+        if not connected:
+            # 断连后快照是陈旧的：跳过本轮，重连后丢掉基线重新计时。
+            self._last_reading.clear()
+            self._flowing_since.clear()
+            return
         entities = self._store.get_all()
         now = time.monotonic()
         meters = await self._collect_usage(entities, cfg)
@@ -198,19 +217,24 @@ class WaterMonitor(MonitorEmitMixin, PeriodicMonitor):
             return []
         day = business_day(timezone_name=self._home_timezone())
         deltas: dict[str, float] = {}
+        pending_baseline: dict[str, float] = {}
         for entity_id, value in readings.items():
             previous = self._last_reading.get(entity_id)
-            self._last_reading[entity_id] = value
             if previous is None or value <= previous:
                 # 首次观测 / 换表归零：只更新基线，不记增量（差值为负会把当天用量算成负数）。
+                pending_baseline[entity_id] = value
                 continue
             delta = value - previous
             if delta > MAX_SINGLE_DELTA_M3:
                 logger.debug("水表单次增量异常（%.2f m³），判为换表或单位错配，不计账: %s", delta, entity_id)
+                pending_baseline[entity_id] = value
                 continue
             deltas[entity_id] = delta
+            pending_baseline[entity_id] = value
         if deltas:
             await asyncio.to_thread(self._record_deltas, deltas, day)
+        # 增量被接受或判定换表之后才推进基线；写库失败会抛出，下一轮用旧基线重试。
+        self._last_reading.update(pending_baseline)
         return sorted(readings)
 
     def _record_deltas(self, deltas: dict[str, float], day: str) -> None:

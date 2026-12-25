@@ -5,6 +5,7 @@ import { isVehicleModelType } from '../../items/models'
 import { MATERIAL_STYLE_AUTO, normalizeMaterialStyle } from '../../materials/material'
 import { airerDimensions } from '../../items/models'
 import { clamp, distance } from '../../plan/geometry'
+import { storedArcBulge } from '@/studio/shared/scene/arc'
 import { curtainFootprintDepth, normalizeCurtainTrack } from '@/studio/shared/scene/curtain-track'
 import { defaultViewSettings } from './view-settings'
 import { fanDimensions } from '../../items/models'
@@ -279,6 +280,14 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
                     1,
                   ),
             allowOpenEnd: rawWall?.allowOpenEnd === true,
+            ...(() => {
+              try {
+                const bulge = storedArcBulge(rawWall?.arcBulge)
+                return bulge ? { arcBulge: bulge } : {}
+              } catch {
+                return {}
+              }
+            })(),
           }))
           .filter((wallCandidate: any) => distance(wallCandidate.start, wallCandidate.end) > 0.1)
       : [],
@@ -297,8 +306,20 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
             ...(rawWindow?.windowDesign ? { windowDesign: structuredClone(rawWindow.windowDesign) } : {}),
             // 窗户备注同样是 `WindowRecord` 的正式字段（3D 里窗扇模型的显示名用它）。
             ...(typeof rawWindow?.remark === 'string' && rawWindow.remark ? { remark: rawWindow.remark } : {}),
+            ...(() => {
+              try {
+                const bulge = storedArcBulge(rawWindow?.arcBulge)
+                return bulge ? { arcBulge: bulge } : {}
+              } catch {
+                return {}
+              }
+            })(),
           }))
           .filter((windowCandidate: any) => wallIdSet.has(windowCandidate.wallId))
+          .map((windowCandidate: any) => {
+            const hostWall = wallRecords.find((wall: any) => wall.id === windowCandidate.wallId)
+            return hostWall?.arcBulge ? { ...windowCandidate, arcBulge: hostWall.arcBulge } : windowCandidate
+          })
       : [],
     doorRecords = Array.isArray(rawScene.doors)
       ? rawScene.doors
@@ -317,8 +338,20 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
               ? { defaultOpening: clamp(rawDoor.defaultOpening, 0, 100) }
               : {}),
             ...doorMaterialFields(rawDoor),
+            ...(() => {
+              try {
+                const bulge = storedArcBulge(rawDoor?.arcBulge)
+                return bulge ? { arcBulge: bulge } : {}
+              } catch {
+                return {}
+              }
+            })(),
           }))
           .filter((doorCandidate: any) => wallIdSet.has(doorCandidate.wallId))
+          .map((doorCandidate: any) => {
+            const hostWall = wallRecords.find((wall: any) => wall.id === doorCandidate.wallId)
+            return hostWall?.arcBulge ? { ...doorCandidate, arcBulge: hostWall.arcBulge } : doorCandidate
+          })
       : [],
     railingRecords = Array.isArray(rawScene.railings)
       ? rawScene.railings
@@ -425,6 +458,12 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
               ...normalizeCourtyardDrawing(rawItemRecord),
               ...(typeof rawItemRecord?.trialSupport === 'string' && rawItemRecord.trialSupport
                 ? { trialSupport: rawItemRecord.trialSupport }
+                : {}),
+              ...(rawItemRecord?.heightBase === 'floor' || rawItemRecord?.heightBase === 'fixed'
+                ? { heightBase: rawItemRecord.heightBase }
+                : {}),
+              ...(Number.isFinite(Number(rawItemRecord?.surfaceRatio))
+                ? { surfaceRatio: Number(rawItemRecord.surfaceRatio) }
                 : {}),
               ...(rawItemRecord?.type === 'mural'
                 ? {

@@ -143,12 +143,14 @@ function estimateLocalIntensity(magnitude: number, distanceKm: number, opts?: In
  * @returns 距离 / 倒计时 / 本地烈度（均保留 1 位小数）
  */
 export function refineAlertCountdown(
-  payload: { latitude: number; longitude: number; originTime: number; magnitude: number },
+  payload: { latitude: number; longitude: number; originTime: number; magnitude: number; depth?: number },
   homeLat: number,
   homeLon: number,
 ): { distance: number; countdown: number; localIntensity: number } {
   const distance = haversineDistanceKm(homeLat, homeLon, payload.latitude, payload.longitude)
-  const countdown = computeSWaveCountdown(distance, payload.originTime)
+  const depth = Number(payload.depth)
+  const travel = Number.isFinite(depth) && depth > 0 ? Math.sqrt(distance * distance + depth * depth) : distance
+  const countdown = computeSWaveCountdown(travel, payload.originTime)
   const localIntensity = estimateLocalIntensity(payload.magnitude, distance, {
     homeLat,
     homeLon,

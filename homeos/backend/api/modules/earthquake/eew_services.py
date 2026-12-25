@@ -38,6 +38,7 @@ from .types import (
 )
 from ...platform.http.errors import BusinessException, ErrorCode
 from ...platform.runtime.clock import now_ms_float
+from ..environment.weather.watch import resolve_weather_alert_channels
 
 logger = logging.getLogger("homeos.earthquake.service")
 
@@ -62,6 +63,7 @@ class EarthquakeCatalogNotifyService:
         notification_service: Any,
         cooldown_service: Any,
         jobs: Any = None,
+        app_config: Any = None,
     ) -> None:
         self._earthquake = earthquake_service
         self._global = global_service
@@ -69,6 +71,7 @@ class EarthquakeCatalogNotifyService:
         self._notification = notification_service
         self._cooldown = cooldown_service
         self._jobs = jobs
+        self._app_config = app_config
         self._task: asyncio.Task[None] | None = None
         self._stopped = False
         #: 进程内已通知 eventId 集合
@@ -162,21 +165,24 @@ class EarthquakeCatalogNotifyService:
             item_id = str(item.get("id") or "")
             if not item_id or item_id in seen:
                 continue
-            new_ids.append(item_id)
             if not should_notify_catalog_event(item, notify_opts):
+                new_ids.append(item_id)
                 continue
 
             level = resolve_catalog_notify_level(item)
+            notify_opts: dict[str, Any] = {
+                # 目录事件为台网正式测定结果，与实时预警标题分流
+                "title": "地震速报(官方已确认)",
+            }
+            channels = resolve_weather_alert_channels(self._app_config)
+            if channels is not None:
+                notify_opts["channels"] = channels
             delivered = await self._notification.notify(
                 level,
                 format_catalog_notify_message(item),
                 "earthquake-catalog",
                 item_id,
-                {
-                    "channels": ["in_app", "socket", "webpush"],
-                    # 目录事件为台网正式测定结果，与实时预警标题分流
-                    "title": "地震速报(官方已确认)",
-                },
+                notify_opts,
             )
 
             # 目录轮询已直投：占位与确认通报共用的冷却键，避免随后 CONFIRMATION 双发
@@ -184,11 +190,16 @@ class EarthquakeCatalogNotifyService:
                 self._cooldown.set_cooldown("notify", eew_catalog_cooldown_key(item_id), CATALOG_NOTIFY_COOLDOWN_MIN)
 
             # 启用 EEW 时：达标目录事件同步写入本地预警，与设置阈值一致
+            local_ok = True
             if notify_opts["mode"] == "aligned":
                 try:
                     await self._earthquake.record_catalog_local_alert(item)
                 except Exception as exc:
+                    local_ok = False
                     logger.debug("目录震情写入本地预警失败: %s", exc)
+
+            if delivered and local_ok:
+                new_ids.append(item_id)
 
         if new_ids:
             await self._save_seen_ids([*seen, *new_ids])

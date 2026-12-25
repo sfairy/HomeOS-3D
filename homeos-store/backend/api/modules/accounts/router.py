@@ -31,6 +31,7 @@ from ..catalog.catalog_view import (
     _has_used_trial,
 )
 from ..referrals import service as referrals
+from ..settings import service as site_config
 from ...bootstrap.deps import AuthedAccount, CurrentAccount, DbSession
 from ...config import StoreSettings
 from ...platform.contracts.schemas import (
@@ -118,6 +119,12 @@ def register(payload: RegisterRequest, request: Request, session: DbSession) -> 
     raw_referral_code = (payload.referral_code or "").strip()
     referral_code = normalize_referral_code(raw_referral_code)
     referral_note = ""
+    setting = None
+    if raw_referral_code:
+        setting = site_config.get_setting(session)
+        if not setting.referral_enabled:
+            referral_note = "邀请活动暂时关闭，本次未绑定邀请关系。"
+            raw_referral_code = ""
     if raw_referral_code:
         if referral_code is None:
             referral_note = "邀请码格式不正确（应为 6 位数字或 8 位邀请码），本次未绑定邀请关系。"

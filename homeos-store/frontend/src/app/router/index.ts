@@ -64,7 +64,7 @@ const routes: RouteRecordRaw[] = [
     ],
   },
   {
-    path: "/user/authentication/:mode(login|register|forget)",
+    path: "/user/authentication/:mode(login|register|forget|verify)",
     name: "auth",
     component: AuthView,
     props: true,

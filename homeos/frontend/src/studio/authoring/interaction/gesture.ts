@@ -1,5 +1,6 @@
 import { type StudioAppRuntime } from '../app/runtime/contract'
 import { distance, pointInRotatedRectangle } from '../plan/geometry'
+import { isArcWall, wallArcFrame, wallArcMetrics } from '@/studio/shared/scene/arc'
 import { isCourtyardDrawing } from '../loaders/normalization'
 import { itemPlanFootprint, itemPlanFootprintCenter, itemWithPlanFootprint } from '../items/item-posture'
 import { isPointInBounds, boundsIntersectSegment } from '../scene/scene-geometry'
@@ -194,6 +195,17 @@ function hitsRotationControl(
 }
 
 export function hitTestHandle(runtime: StudioAppRuntime, pointerPoint: any) {
+  if (runtime.appCtx.activeToolName === 'select' && runtime.appCtx.selectedItem?.kind === 'wall') {
+    const wall = runtime.getSelectedObject()
+    if (wall?.start && wall?.end) {
+      const mid = isArcWall(wall) ? wallArcFrame(wallArcMetrics(wall), 0.5).point : {
+        x: (wall.start.x + wall.end.x) / 2,
+        y: (wall.start.y + wall.end.y) / 2,
+      }
+      if (distance(pointerPoint, mid) <= 10 / Math.max(runtime.appCtx.planView.zoom, 0.01))
+        return { type: 'bend-wall', item: wall }
+    }
+  }
   if (
     runtime.appCtx.activeToolName !== 'select' ||
     runtime.appCtx.selectedItem?.kind !== 'item' ||

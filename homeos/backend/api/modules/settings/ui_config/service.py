@@ -83,7 +83,7 @@ def _parse_iso_utc(value: Any) -> datetime | None:
 def _parse_expected_updated_at(value: Any) -> datetime | None:
     """解析布局乐观锁版本号。
 
-    - 空值 / 未提供 → ``None``：本次请求不参与并发校验（新建或整份覆盖）；
+    - 空值 / 未提供 → ``None``：仅允许新建方案；已有行缺少版本号时拒绝覆盖；
     - 给了但解析不出来 → 400，**不能**静默降级成「不校验」：一个拼错的版本号会让
       本应 409 的并发覆盖变成静默 LWW，正是乐观锁要防的事。
     """
@@ -437,12 +437,9 @@ class UiConfigService:
         now = datetime.now(UTC)
         with self._session_factory() as session:
             if expected_updated_at is None:
-                result = session.execute(
-                    update(ProjectConfig)
-                    .where(ProjectConfig.project_id == project_id)
-                    .values(layout=layout_json, updated_at=now)
-                    .execution_options(synchronize_session=False)
-                )
+                if self._find(session, project_id) is not None:
+                    raise BusinessException(ErrorCode.CONFLICT, api_error("UI_CONFIG_CONFLICT"))
+                return self._create_if_absent(project_id, layout_json, now, emit=emit)
             else:
                 lo, hi = self._version_window(expected_updated_at)
                 result = session.execute(

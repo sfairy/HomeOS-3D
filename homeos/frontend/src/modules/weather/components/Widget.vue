@@ -249,7 +249,7 @@ const weatherData = computed(() => {
       info: { icon: Cloud, label: '—', color: 'weather-lbl-faint' },
       humidity: '--',
       windSpeed: '--',
-      windUnit: 'm/s',
+      windUnit: 'km/h',
       visibility: '--',
       pressure: '--',
       precipitation: '0',
@@ -293,7 +293,7 @@ const weatherData = computed(() => {
   // 基础气象数据。单位必须跟着实体走：HA 的 weather 实体自带 temperature_unit / wind_speed_unit（默认 km/h），硬编码 °C / m/s 会让 12 km/h 的微风显示成 12 m/s，并在华氏温标下把 75°F 显示成「75°C」。
   const tempUnit = String(attrs.temperature_unit || attrs.unit_of_measurement || '°C').trim() || '°C'
   const temperatureUnit = /(?:°\s*)?f/i.test(tempUnit) ? '°F' : tempUnit
-  const windUnit = String(attrs.wind_speed_unit || 'm/s').trim() || 'm/s'
+  const windUnit = String(attrs.wind_speed_unit || 'km/h').trim() || 'km/h'
   const temp = attrs.temperature ?? '--'
   const humidity = attrs.humidity ?? '--'
   const precipitation = attrs.precipitation ?? '0'

@@ -1,5 +1,4 @@
 import { bindRuntimeDialogEscape, showRuntimeDialog } from './popups'
-import { weatherSceneStyle } from './weather-forecast'
 import type { PanelRenderer } from './renderer-types'
 import {
   COVER_CLOSED_POSITION_EPSILON,
@@ -407,7 +406,7 @@ export function showAirPurifierDetails(
   airPurifierDialogOverlay.className =
     'hb-renderer-runtime-dialog-layer' + (this.options.editable ? '' : ' hb-runtime-no-select')
   airPurifierDialogOverlay.tabIndex = -1
-  airPurifierDialogOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(this.document, this.page)
+  airPurifierDialogOverlay.dataset.runtimeDialogTheme = this.runtimeDialogTheme()
   airPurifierDialogOverlay.append(airPurifierDialog)
   this.container.append(airPurifierDialogOverlay)
   this.detailsDialog = airPurifierDialog
@@ -1681,7 +1680,7 @@ export function showEntityDetails(
   entityDetailsOverlay.className =
     'hb-renderer-runtime-dialog-layer' + (this.options.editable ? '' : ' hb-runtime-no-select')
   entityDetailsOverlay.tabIndex = -1
-  entityDetailsOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(this.document, this.page)
+  entityDetailsOverlay.dataset.runtimeDialogTheme = this.runtimeDialogTheme()
   entityDetailsOverlay.append(entityDetailsDialog)
   this.container.append(entityDetailsOverlay)
   this.detailsDialog = entityDetailsDialog
@@ -2229,7 +2228,7 @@ export function showPresenceDetails(
   presenceOverlay.className =
     'hb-renderer-runtime-dialog-layer' + (this.options.editable ? '' : ' hb-runtime-no-select')
   presenceOverlay.tabIndex = -1
-  presenceOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(this.document, this.page)
+  presenceOverlay.dataset.runtimeDialogTheme = this.runtimeDialogTheme()
   presenceOverlay.append(presenceDialog)
   this.container.append(presenceOverlay)
   this.detailsDialog = presenceDialog
@@ -2834,7 +2833,7 @@ export function showVacuumDetails(
   const vacuumOverlay = document.createElement('div')
   vacuumOverlay.className = 'hb-renderer-runtime-dialog-layer' + (this.options.editable ? '' : ' hb-runtime-no-select')
   vacuumOverlay.tabIndex = -1
-  vacuumOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(this.document, this.page)
+  vacuumOverlay.dataset.runtimeDialogTheme = this.runtimeDialogTheme()
   vacuumOverlay.append(vacuumDialog)
   this.container.append(vacuumOverlay)
   this.detailsDialog = vacuumDialog

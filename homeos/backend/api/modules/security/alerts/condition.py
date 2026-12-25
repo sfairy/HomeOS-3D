@@ -47,10 +47,26 @@ def _is_absent_state(value: str) -> bool:
     return str(value).strip().lower() in _ABSENT_STATES
 
 
+#: HA 门磁 / 窗磁 / 存在类 ``binary_sensor`` 常用 ``open`` / ``detected``，而规则预设写的是 ``on``。
+_BINARY_TRIGGER_STATES = frozenset({"on", "open", "detected", "wet"})
+
+
+def _states_equal(lhs: str, rhs: str, *, entity_id: str | None) -> bool:
+    """字符串相等；``binary_sensor`` 的触发态互相视为同一侧。"""
+    left = str(lhs).strip().lower()
+    right = str(rhs).strip().lower()
+    if left == right:
+        return True
+    if str(entity_id or "").startswith("binary_sensor.") and left in _BINARY_TRIGGER_STATES and right in _BINARY_TRIGGER_STATES:
+        return True
+    return False
+
+
 def evaluate_condition(
     condition: str | None,
     state: str,
     attributes: dict[str, Any] | None = None,
+    entity_id: str | None = None,
 ) -> bool:
     """告警规则条件求值入口。"""
     if not condition:
@@ -58,18 +74,28 @@ def evaluate_condition(
     expr = str(condition).strip()
     or_parts = [part.strip() for part in expr.split("||") if part.strip()]
     if len(or_parts) > 1:
-        return any(_evaluate_and_group(part, state, attributes) for part in or_parts)
-    return _evaluate_and_group(expr, state, attributes)
+        return any(_evaluate_and_group(part, state, attributes, entity_id) for part in or_parts)
+    return _evaluate_and_group(expr, state, attributes, entity_id)
 
 
-def _evaluate_and_group(expr: str, state: str, attributes: dict[str, Any] | None) -> bool:
+def _evaluate_and_group(
+    expr: str,
+    state: str,
+    attributes: dict[str, Any] | None,
+    entity_id: str | None = None,
+) -> bool:
     and_parts = [part.strip() for part in expr.split("&&") if part.strip()]
     if len(and_parts) > 1:
-        return all(_evaluate_single(part, state, attributes) for part in and_parts)
-    return _evaluate_single(expr, state, attributes)
+        return all(_evaluate_single(part, state, attributes, entity_id) for part in and_parts)
+    return _evaluate_single(expr, state, attributes, entity_id)
 
 
-def _evaluate_single(expr: str, state: str, attributes: dict[str, Any] | None) -> bool:
+def _evaluate_single(
+    expr: str,
+    state: str,
+    attributes: dict[str, Any] | None,
+    entity_id: str | None = None,
+) -> bool:
     if not expr:
         return False
     lhs_raw = state
@@ -87,7 +113,7 @@ def _evaluate_single(expr: str, state: str, attributes: dict[str, Any] | None) -
 
     match = _OP_RE.match(rest)
     if not match:
-        return lhs_raw.lower() == expr.lower()
+        return _states_equal(lhs_raw, expr, entity_id=entity_id)
     op = normalize_operator(match.group(1))
     rhs = match.group(2).strip()
     if len(rhs) >= 2 and rhs[0] in "'\"" and rhs[-1] == rhs[0]:
@@ -107,9 +133,9 @@ def _evaluate_single(expr: str, state: str, attributes: dict[str, Any] | None) -
         return _compare_numeric(lhs_num, op, rhs_num)  # pyright: ignore[reportArgumentType]
 
     if op in ("==", "="):
-        return lhs_raw.lower() == rhs.lower()
+        return _states_equal(lhs_raw, rhs, entity_id=entity_id)
     if op == "!=":
-        return lhs_raw.lower() != rhs.lower()
+        return not _states_equal(lhs_raw, rhs, entity_id=entity_id)
     return False
 
 

@@ -116,6 +116,7 @@ export interface StoreOrder {
 export interface StoreAccount {
   username?: string | null;
   email?: string;
+  emailVerified?: boolean;
   [key: string]: unknown;
 }
 

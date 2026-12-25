@@ -36,7 +36,7 @@ def require_air_conditioner_model(bindings: list, entity_id: str, scene: dict, *
         models = [item for item in floor.get('scene', { }).get('items', []) if item.get('id') == binding.get('modelId')]
         allowed = (
             ({ model_type } if isinstance(model_type, str) else set(model_type)) if model_type
-            else { 'wallac', 'floorac', 'airoutlet' } if binding.get('climateType') == 'bath-heater'
+            else { 'wallac', 'floorac', 'airoutlet', 'bath-heater' } if binding.get('climateType') == 'bath-heater'
             else { fan_model } if entity_id.startswith('fan.')
             else { 'storagewaterheater', 'gaswaterheater' } if entity_id.startswith('water_heater.')
             else { 'wallac', 'floorac', 'airoutlet' }

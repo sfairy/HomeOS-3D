@@ -1,3 +1,100 @@
+export function mountMarkerHeightControls(
+  binding: any,
+  options: {
+    model: boolean
+    anchor: number
+    container: any
+    grid: any
+    createElement: (tag: string, className?: string, text?: string) => any
+    createNumber: (grid: any, title: string, value: number, min: number, max: number, onChange: (value: number) => void) => void
+    refresh: () => void
+    min?: number
+    max?: number
+    label?: string
+  },
+) {
+  markerHeightControls(binding, {
+    model: options.model,
+    anchor: options.anchor,
+    min: options.min,
+    max: options.max,
+    label: options.label,
+    choose: (title, choices, value, onChange) => {
+      const row = options.createElement('label', 'i3d-select-row')
+      row.append(title)
+      const select = options.createElement('select')
+      for (const [optionValue, optionLabel] of choices) {
+        const option = options.createElement('option', '', optionLabel)
+        option.value = optionValue
+        select.append(option)
+      }
+      select.value = value
+      select.addEventListener('change', () => onChange(select.value))
+      row.append(select)
+      options.container.append(row)
+    },
+    number: (title, value, min, max, onChange) => options.createNumber(options.grid, title, value, min, max, onChange),
+    refresh: options.refresh,
+  })
+}
+
+export function markerHeightControls(
+  binding: any,
+  {
+    model,
+    anchor,
+    choose,
+    number,
+    refresh,
+    min = -6,
+    max = 20,
+    label = '高度（米）',
+  }: {
+    model: boolean
+    anchor: number
+    choose: (title: string, options: Array<[string, string]>, value: string, onChange: (value: string) => void) => void
+    number: (title: string, value: number, min: number, max: number, onChange: (value: number) => void) => void
+    refresh: () => void
+    min?: number
+    max?: number
+    label?: string
+  },
+) {
+  const followModel = model && !Number.isFinite(binding.height)
+  model
+    ? choose(
+        '高度基准',
+        [
+          ['model', '跟随模型'],
+          ['manual', '指定高度'],
+        ],
+        followModel ? 'model' : 'manual',
+        (value) => {
+          value === 'model'
+            ? delete binding.height
+            : (binding.height = Math.min(max, Math.max(min, Number((anchor + (binding.heightOffset ?? 0)).toFixed(2)))))
+          delete binding.heightOffset
+          refresh()
+        },
+      )
+    : choose(
+        '高度基准',
+        [
+          ['floor', '跟随地面'],
+          ['fixed', '楼层零点'],
+        ],
+        binding.followFloor ? 'floor' : 'fixed',
+        (value) => {
+          binding.followFloor = value === 'floor'
+          refresh()
+        },
+      )
+  const field = followModel ? 'heightOffset' : 'height'
+  number(followModel ? '高度偏移（米）' : label, binding[field] ?? (followModel ? 0 : anchor), min, max, (value) => {
+    binding[field] = value
+  })
+}
+
 export function nearestMarkerTarget(markers: any, pointerX: any, pointerY: any) {
   let nearestId: any = null,
     bestDistance = Infinity,

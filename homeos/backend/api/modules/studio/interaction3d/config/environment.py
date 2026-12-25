@@ -240,6 +240,8 @@ CLIMATE_SENSOR_FIELDS = frozenset(
         'label',
         'floorId',
         'height',
+        'heightOffset',
+        'followFloor',
         'columns',
         'size',
         'visible',
@@ -275,7 +277,7 @@ CLIMATE_SENSOR_BINDINGS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         'batteryEntityId',
     )
 )
-CLIMATE_SENSOR_FLAG_FIELDS = ('visible', 'showMetricNames')
+CLIMATE_SENSOR_FLAG_FIELDS = ('visible', 'showMetricNames', 'followFloor')
 #: 信息框列数上限（0 表示自适应）。
 CLIMATE_SENSOR_MAX_COLUMNS = 4
 
@@ -289,6 +291,8 @@ CURTAIN_GROUP_FIELDS = frozenset(
         'size',
         'label',
         'height',
+        'heightOffset',
+        'followFloor',
         'floorId',
         'hitSize',
         'iconSize',
@@ -391,6 +395,9 @@ class EnvironmentSectionValidator:
             if not self.ctx.pattern(bound_entity_id, entity_pattern):
                 self.ctx.fail()
         validate_layout_widget(self.ctx, air_conditioner, AIR_CONDITIONER_RULES)
+        from ..marker_height import validate_marker_height
+
+        validate_marker_height(air_conditioner, low=-6, high=20, path='空调标签')
         with self.ctx.scope('extraControls'):
             validate_appliance_extras(self.ctx, air_conditioner, bound_entity_id)
         with self.ctx.scope('bathEffects'):
@@ -662,6 +669,9 @@ class EnvironmentSectionValidator:
             if 'iconStateReversed' in curtain and not isinstance(curtain['iconStateReversed'], bool):
                 self.ctx.fail()
         validate_layout_widget(self.ctx, curtain, CURTAIN_RULES)
+        from ..marker_height import validate_marker_height
+
+        validate_marker_height(curtain, low=-6, high=20, path='窗帘标签')
 
     # ── 温湿度计
 
@@ -691,6 +701,11 @@ class EnvironmentSectionValidator:
             self.ctx.fail()
         if not self.ctx.numbers_within(climate_sensor, POSITION_BOUNDS):
             self.ctx.fail()
+        if not self.ctx.numbers_within(climate_sensor, (('heightOffset', -6, 20),)):
+            self.ctx.fail()
+        from ..marker_height import validate_marker_height
+
+        validate_marker_height(climate_sensor, low=-6, high=20, path='环境标签')
         if not self.ctx.flag_fields(climate_sensor, CLIMATE_SENSOR_FLAG_FIELDS):
             self.ctx.fail()
         # 信息框列数：0 表示自适应。
@@ -776,6 +791,9 @@ class EnvironmentSectionValidator:
         if not self.ctx.enum(group, PANEL_LAYOUT_ENUM):
             self.ctx.fail()
         validate_layout_widget(self.ctx, group, CURTAIN_GROUP_RULES)
+        from ..marker_height import validate_marker_height
+
+        validate_marker_height(group, low=-6, high=20, path='窗帘组合标签')
 
     # ── 共享小工具
 

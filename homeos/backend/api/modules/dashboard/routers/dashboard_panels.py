@@ -342,7 +342,35 @@ async def get_project_draft(
         "globalPopupRevision": payload["globalPopupRevision"],
         "document": payload["document"],
         "updatedAt": payload["updatedAt"],
+        "dayNightHint": await _day_night_hint(request, payload["document"]),
     }
+
+
+async def _day_night_hint(request: Request, document: Any) -> dict[str, Any] | None:
+    day_night = document.get("dayNight") if isinstance(document, dict) else None
+    if (
+        not isinstance(day_night, dict)
+        or day_night.get("schemaVersion") != 1
+        or day_night.get("enabled") is not True
+    ):
+        return None
+    follows_sun = (day_night.get("mode") or "sun") == "sun"
+    hint: dict[str, Any] = {"followsSun": follows_sun, "sunState": None}
+    if not follows_sun:
+        return hint
+    ha = getattr(request.app.state, "studio_ha", None)
+    if ha is None:
+        return hint
+    try:
+        hub = getattr(ha, "state_hub", None)
+        records = await hub.snapshot({"sun.sun"}) if hub is not None else []
+        record = next((item for item in records if isinstance(item, dict) and item.get("entity_id") == "sun.sun"), None)
+        state = record.get("state") if isinstance(record, dict) else None
+        if state in {"above_horizon", "below_horizon"}:
+            hint["sunState"] = state
+    except Exception:
+        return hint
+    return hint
 
 
 @router.get("/{project_id}/revision")

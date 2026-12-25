@@ -130,6 +130,8 @@ VACUUM_SHORTCUT_FIELDS = frozenset(
         'size',
         'label',
         'height',
+        'heightOffset',
+        'followFloor',
         'hitSize',
         'visible',
         'entityId',
@@ -392,11 +394,16 @@ def _validate_vacuum_shortcuts(ctx: ValidationContext, shortcuts: Any) -> None:
             ctx.fail()
         if 'height' in shortcut and not ctx.number(shortcut['height'], 0, 20):
             ctx.fail()
+        from ..marker_height import validate_marker_height
+
+        validate_marker_height(shortcut, low=-6, high=20, path='扫地机快捷标签')
         if not ctx.icon(shortcut, MDI_ICON_LOOSE_PATTERN):
             ctx.fail()
         if not ctx.flag_fields(shortcut, VACUUM_SHORTCUT_FLAG_FIELDS):
             ctx.fail()
         if 'visible' in shortcut and not isinstance(shortcut['visible'], bool):
+            ctx.fail()
+        if 'followFloor' in shortcut and not isinstance(shortcut['followFloor'], bool):
             ctx.fail()
 
 

@@ -11,9 +11,12 @@ from typing import Any
 from fastapi import Depends, Query, Request
 from pydantic import BaseModel, Field
 
+from ..commands.command_proxy_auth import RegistryTargetResolver, assert_command_proxy_authorized
+from ..commands.command_proxy_auth import is_dangerous_ha_control
 from ....platform.http.errors import bad_request
 from ....platform.http.nest_router import NestRouter
 from ....platform.security.auth_context import require_user
+from ....platform.security.entity_access import is_entity_allowed
 
 router = NestRouter(tags=["services"])
 
@@ -23,6 +26,7 @@ class TimerCreateBody(BaseModel):
     service: str = "turn_off"
     seconds: float = Field(gt=0)
     data: dict[str, Any] | None = None
+    confirm: bool = False
 
 
 def _service(request: Request):
@@ -35,7 +39,8 @@ def _service(request: Request):
 @router.get("/services/timer")
 async def list_timers(request: Request, user: dict[str, Any] = Depends(require_user)):
     """列出全部倒计时（含剩余秒数）。"""
-    return {"items": await _service(request).list_timers()}
+    items = await _service(request).list_timers()
+    return {"items": [item for item in items if is_entity_allowed(str(item.get("entityId") or ""), user)]}
 
 
 @router.post("/services/timer", status_code=200)
@@ -45,6 +50,14 @@ async def create_timer(
     user: dict[str, Any] = Depends(require_user),
 ):
     """设置（或覆盖）某实体的倒计时。"""
+    domain = body.entityId.split(".", 1)[0]
+    await assert_command_proxy_authorized(
+        {"domain": domain, "service": body.service, "entity_id": body.entityId},
+        user,
+        RegistryTargetResolver(request),
+    )
+    if is_dangerous_ha_control(domain, body.service, body.entityId) and not body.confirm:
+        raise bad_request("阀门类倒计时需要确认后才能设置")
     try:
         payload = await _service(request).set_timer(
             entity_id=body.entityId,
@@ -65,6 +78,11 @@ async def cancel_timer(
     user: dict[str, Any] = Depends(require_user),
 ):
     """取消某实体的倒计时（不存在时返回 ``cancelled: false``，不报错）。"""
+    await assert_command_proxy_authorized(
+        {"domain": entity_id.split(".", 1)[0], "service": "turn_off", "entity_id": entity_id},
+        user,
+        RegistryTargetResolver(request),
+    )
     cancelled = await _service(request).cancel(entity_id)
     return {"success": True, "cancelled": cancelled, "entityId": entity_id}
 

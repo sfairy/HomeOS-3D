@@ -13,6 +13,7 @@ import type { SceneItemSizeOverrides } from '../app/app-types'
 import { generateId } from '../editor/naming'
 import { lightPresetCatalog, autoLightKelvin } from '../lights/app-light-data'
 import { planLabelDefaultColor } from '../scene/payload/scene-payload'
+import { canFollowFloor, defaultHeightBase } from '../plan/levels-trial'
 
 import type { StudioAppContext } from '../app/app-context'
 export interface CreateSceneItemDeps {
@@ -201,6 +202,7 @@ export function createSceneItem(
           }
         : {}),
     }
+  canFollowFloor(createdItem) && ((createdItem as any).heightBase = defaultHeightBase(createdItem))
   sceneItemType === 'exhaust-fan' &&
     snapExhaustFan(createdItem, appCtx.studioState.walls, getPixelsPerMeter(), { orient: true })
   pushUndoEntry([createdItem])

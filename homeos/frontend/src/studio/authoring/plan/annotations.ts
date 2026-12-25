@@ -9,6 +9,7 @@ import {
 } from './placement-math'
 import { overlapArea } from '@/core/format/numeric'
 import { clampNumber } from '@/studio/shared/util/number'
+import { isArcWall, wallArcBand, wallArcMetrics } from '@/studio/shared/scene/arc'
 import type { LightRangeArchiveStore, LightRegionDescriptor, LightRegionOverrides } from '@/studio/shared/api/studio'
 
 /**
@@ -79,7 +80,7 @@ type MeasureInput = {
   item: PlanRectLike
   items: PlanRectLike[]
   /** 墙面：`start / end` 已是平面像素，`thickness` 是米。 */
-  walls: Array<{ id?: string; start: Point; end: Point; thickness?: number }>
+  walls: Array<{ id?: string; start: Point; end: Point; thickness?: number; arcBulge?: number }>
   pixelsPerMeter: number
   /** 超过这个距离（米）就不画：户型外的空旷区域标尺没有意义。 */
   maxMeters?: number
@@ -116,6 +117,13 @@ function wallPolygon(wall: MeasureInput['walls'][number], pixelsPerMeter: number
   const length = Math.hypot(deltaX, deltaY)
   if (length < 1e-7) return null
   const halfThickness = ((Number(wall.thickness) || DEFAULT_WALL_THICKNESS) * pixelsPerMeter) / 2
+  if (isArcWall(wall)) {
+    try {
+      return wallArcBand(wallArcMetrics(wall), halfThickness, 0.008 * pixelsPerMeter).contour
+    } catch {
+      /* 弧墙采样失败时退回弦矩形，测距仍可用 */
+    }
+  }
   const offsetX = (-deltaY / length) * halfThickness
   const offsetY = (deltaX / length) * halfThickness
   return [

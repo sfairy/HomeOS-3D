@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -31,6 +32,7 @@ from ...license.client import (
 from ....dependencies import CurrentUser, DatabaseSession, authenticated_user, owner_only_user
 from ....platform.contracts.http.auth import (
     AvatarUpdateRequest,
+    EntityRestrictionsRequest,
     LoginRequest,
     PasswordChangeRequest,
     PasswordResetRequest,
@@ -42,11 +44,12 @@ from ....platform.contracts.http.auth import (
     VerificationRequest,
 )
 from ....platform.database.exec import run_db
+from ....platform.database.json_field import read_json_object
 from ....platform.database.models import LoginSession, User
 from ....platform.http.diagnostics import log_operation
 from ....platform.http.errors import BusinessException, ErrorCode, api_error, unauthorized
 from ....platform.http.nest_router import NestRouter
-from ....platform.security.auth_context import invalidate_session_cache
+from ....platform.security.auth_context import invalidate_session_cache, resolve_restrictions
 from ....platform.security.client_address import (
     client_ip_from_request,
     resolve_client_address_from_request,
@@ -65,6 +68,7 @@ from ....platform.security.passwords import (
     verify_password_or_dummy,
 )
 from ....platform.security.request_origin import require_same_origin_write
+from ...settings.routers.settings_lock import require_settings_unlocked
 from ....platform.security.session_store import (
     clear_login_sessions,
     clear_session_cookie,
@@ -123,6 +127,7 @@ def public_user(user: User) -> UserResponse:
         avatarPreset=preset,
         # 自定义头像只在的确是 custom 时下发：预设头像不需要拖着一整张图。
         avatarImage=(getattr(user, "avatar_image", None) if preset == "custom" else None),
+        restrictions=resolve_restrictions(getattr(user, "preferences", None)) or [],
     )
 
 
@@ -151,21 +156,27 @@ def _session_max_age(request: Request) -> int:
     return request.app.state.settings.session_max_age_seconds
 
 
-def _has_any_user(session: Session) -> bool:
-    return session.scalar(select(User.id).limit(1)) is not None
+def _usable_login_users(session: Session) -> list[User]:
+    """能真正登录的账号：启用且口令不是哨兵。"""
+    return [
+        row
+        for row in session.scalars(select(User)).all()
+        if bool(row.is_active) and not is_credentialless(row.password)
+    ]
 
 
 def _claimable_credentialless_user(session: Session) -> User | None:
     """找出可被首装注册就地接管的无凭据行，没有则返回 ``None``。
 
-    备份导入的无凭据行（哨兵口令）登录永远 401，若被 `_has_any_user` 算「已有账号」，
-    注册会被永久挡在 409。只认全库唯一一行：多用户库不做接管。
+    备份导入的无凭据行（哨兵口令）登录永远 401。只要全库都没有可用登录，就允许接管：
+    一行时接管该行；多行时接管最早的一行，其余无凭据行停用，避免恢复后卡死在
+    「已初始化但谁也登不进来」。
     """
-    rows = session.scalars(select(User).limit(2)).all()
-    if len(rows) != 1:
+    if _usable_login_users(session):
         return None
-    (only,) = rows
-    return only if is_credentialless(only.password) else None
+    rows = session.scalars(select(User).order_by(User.created_at.asc())).all()
+    credentialless = [row for row in rows if is_credentialless(row.password)]
+    return credentialless[0] if credentialless else None
 
 
 def _verification_client(request: Request):
@@ -211,7 +222,7 @@ def setup_status(request: Request, response: Response) -> SetupStatusResponse:
     settings = request.app.state.settings
     ensure_csrf_cookie(response, request, settings.csrf_cookie_name, CSRF_MAX_AGE_MS)
     with request.app.state.database.session_factory() as session:
-        initialized = _has_any_user(session) and _claimable_credentialless_user(session) is None
+        initialized = bool(_usable_login_users(session))
         return SetupStatusResponse(initialized=initialized)
 
 
@@ -257,9 +268,10 @@ def _sync_store_admin_in_transaction(
             user.email = email
             user.password = password_hash
             user.is_active = True
+            user.role = "ADMIN"
             user.email_verified_at = datetime.now(UTC)
             created = False
-        elif _has_any_user(session):
+        elif _usable_login_users(session):
             session.rollback()
             return {"created": False, "reason": "app_initialized"}
         else:
@@ -368,7 +380,7 @@ async def send_verification(
 
 def _assert_registrable(session: Session) -> None:
     """注册判据：本机既没有可用账号，也没有可接管的无凭据行（否则 409）。"""
-    if _claimable_credentialless_user(session) is None and _has_any_user(session):
+    if _usable_login_users(session):
         raise BusinessException(ErrorCode.CONFLICT, api_error("AUTH_LOCAL_ACCOUNT_EXISTS"))
 
 
@@ -381,7 +393,7 @@ def _registration_precheck(session_factory) -> None:
 def _has_existing_account(session_factory) -> bool:
     """``/auth/verification`` 注册用途的判定（供 ``run_db``）。"""
     with session_factory() as session:
-        return _has_any_user(session) and _claimable_credentialless_user(session) is None
+        return bool(_usable_login_users(session))
 
 
 def _email_registered(session_factory, email: str) -> bool:
@@ -419,6 +431,10 @@ def _register_in_transaction(
             user.password = password_hash
             user.is_active = True
             user.email_verified_at = datetime.now(UTC)
+            user.role = "ADMIN"
+            for leftover in session.scalars(select(User).where(User.id != user.id)).all():
+                if is_credentialless(leftover.password):
+                    leftover.is_active = False
             registered_note = f"账号 {user.username} 接管了无凭据行并完成注册"
         else:
             user = User(
@@ -546,16 +562,24 @@ async def register(
     await run_db(_registration_precheck, session_factory)
     # 先验码（商店侧消费）：验证码通过说明邮箱真实可用，才允许继续谈建号。
     await _verify_email_code(request, payload.email, payload.code, purpose="homeos_register")
-    user, token, registered_note = await run_db(
-        _register_in_transaction,
-        session_factory,
-        payload.username,
-        payload.email,
-        payload.password,
-        ip_address,
-        user_agent,
-        max_age_seconds,
-    )
+    try:
+        user, token, registered_note = await run_db(
+            _register_in_transaction,
+            session_factory,
+            payload.username,
+            payload.email,
+            payload.password,
+            ip_address,
+            user_agent,
+            max_age_seconds,
+        )
+    except BusinessException as error:
+        if error.error_code == ErrorCode.CONFLICT:
+            raise BusinessException(
+                ErrorCode.CONFLICT,
+                "验证码已使用。本机账号未能写入，请重新获取验证码后再试。",
+            ) from error
+        raise
     set_session_cookie(
         response,
         settings,
@@ -611,7 +635,9 @@ def _login(session: Session, payload: LoginRequest, request: Request, response: 
             http_status=status.HTTP_429_TOO_MANY_REQUESTS,
             headers=retry_after_headers(retry_after),
         )
-    user = session.scalar(select(User).where(or_(User.username == account, func.lower(User.email) == account_lower)))
+    user = session.scalar(
+        select(User).where(or_(func.lower(User.username) == account_lower, func.lower(User.email) == account_lower))
+    )
     # ``verify_password_or_dummy``：账号不存在 / 已停用时也跑一次 argon2，避免用响应时间判断「本机唯一管理员账号是否存在」。
     password_ok = verify_password_or_dummy(payload.password, user.password if user is not None else None)
     if user is None or not user.is_active or not password_ok:
@@ -682,7 +708,10 @@ async def reset_password(
     session_factory = request.app.state.database.session_factory
     result = await run_db(_reset_password_in_db, session_factory, payload.email, payload.password)
     if result is None:
-        raise BusinessException(ErrorCode.VALIDATION_FAILED, api_error("AUTH_VERIFICATION_INVALID"))
+        raise BusinessException(
+            ErrorCode.VALIDATION_FAILED,
+            "验证码已使用，但该邮箱未绑定本机账号。请确认邮箱后重新获取验证码。",
+        )
     user_id, username = result
     invalidate_session_cache(None)
     clear_session_cookie(response, request.app.state.settings, request)
@@ -740,7 +769,11 @@ async def change_password(
     )
     request.app.state.global_log.append("success", "系统后台", "账号", f"账号 {username} 已修改密码")
     await _disconnect_realtime(request, account_id)
-    return UserResponse(id=account_id, username=username, email=email)
+    with session_factory() as session:
+        row = session.get(User, account_id)
+        if row is None:
+            return UserResponse(id=account_id, username=username, email=email)
+        return public_user(row)
 
 
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -872,6 +905,52 @@ def update_avatar(
         # 与参考实现一致：custom 时把图片回给调用方（前端无需再拉一次）
         **({"avatarImage": row.avatar_image} if row.avatar_preset == "custom" else {}),
     }
+
+
+@router.get("/auth/restrictions")
+def get_entity_restrictions(
+    request: Request,
+    response: Response,
+    database: DatabaseSession,
+    _owner: User = Depends(owner_only_user),
+) -> dict[str, Any]:
+    """读取当前管理员账号的实体白名单。空列表表示不额外限制。"""
+    user = authenticated_user(request, response, database)
+    row = database.get(User, user.id)
+    if row is None:
+        unauthorized("登录状态已失效，请重新登录。")
+    return {"restrictions": resolve_restrictions(row.preferences) or []}
+
+
+@router.put("/auth/restrictions")
+def put_entity_restrictions(
+    payload: EntityRestrictionsRequest,
+    request: Request,
+    response: Response,
+    database: DatabaseSession,
+    _owner: User = Depends(owner_only_user),
+) -> dict[str, Any]:
+    """写入当前管理员账号的实体白名单。空列表清除限制。"""
+    require_same_origin_write(request)
+    require_settings_unlocked(request, database)
+    user = authenticated_user(request, response, database)
+    row = database.get(User, user.id)
+    if row is None:
+        unauthorized("登录状态已失效，请重新登录。")
+    cleaned = [str(item).strip() for item in payload.restrictions if str(item or "").strip()]
+    prefs = read_json_object(row.preferences)
+    if cleaned:
+        prefs["entityRestrictions"] = cleaned
+    else:
+        prefs.pop("entityRestrictions", None)
+        access = prefs.get("access")
+        if isinstance(access, dict):
+            access.pop("restrictions", None)
+    row.preferences = json.dumps(prefs, ensure_ascii=False)
+    database.commit()
+    invalidate_session_cache(None)
+    request.app.state.global_log.append("info", "系统后台", "账号", "实体访问白名单已更新")
+    return {"restrictions": cleaned}
 
 
 @router.get("/auth/users")

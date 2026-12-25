@@ -185,6 +185,16 @@
     box-shadow: var(--wk-shadow-accent-hover);
   }
 
+  /* 禁用态仍会被 /static/app.css 的 `button:hover` 命中：那条会把金色渐变清成深色底，
+     而字色仍是 --wk-on-accent，悬停时就变成深底深字。这里把主按钮的底和字一起锁住。 */
+  .sc-btn--primary:disabled,
+  .sc-btn--primary:disabled:hover {
+    color: var(--wk-on-accent);
+    border-color: var(--wk-accent-line-strong);
+    background: var(--wk-accent-grad);
+    box-shadow: var(--wk-shadow-accent);
+  }
+
   .sc-btn--ghost {
     border-color: transparent;
     background: transparent;

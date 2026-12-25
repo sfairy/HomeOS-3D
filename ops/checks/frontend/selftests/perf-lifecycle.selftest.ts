@@ -290,8 +290,9 @@ function createFakeTimers() {
 {
   const timers = createFakeTimers()
   const fakeDocument = createFakeDocument()
-  let storedValue: string | null = null
+  const storedValues = new Map<string, string>()
   let storageWrites = 0
+  const queueStorageKey = 'homeos-client-log-v1:/'
   const fakeWindow = {
     ...timers.api,
     ...createEventTarget(),
@@ -302,19 +303,21 @@ function createFakeTimers() {
     console: { error() {}, log() {}, warn() {}, info() {}, debug() {} },
     document: fakeDocument,
     sessionStorage: {
-      getItem() {
-        return storedValue
+      getItem(key: string) {
+        return storedValues.has(key) ? storedValues.get(key)! : null
       },
-      setItem(_key: string, value: string) {
+      setItem(key: string, value: string) {
         storageWrites += 1
-        storedValue = value
+        storedValues.set(key, value)
       },
-      removeItem() {
+      removeItem(key: string) {
         storageWrites += 1
-        storedValue = null
+        storedValues.delete(key)
       },
     },
   }
+  Object.defineProperty(fakeWindow, 'top', { value: fakeWindow })
+  const storedValue = () => storedValues.get(queueStorageKey) ?? null
   const realWindow = globals.window
   globals.window = fakeWindow
   try {
@@ -333,7 +336,7 @@ function createFakeTimers() {
     )
     timers.runTimeouts(400)
     check('防抖到期批量落盘', storageWrites === baselineWrites + 1)
-    const storedAfterDebounce = JSON.parse(storedValue || '[]')
+    const storedAfterDebounce = JSON.parse(storedValue() || '[]')
     check('落盘内容包含两条事件', Array.isArray(storedAfterDebounce) && storedAfterDebounce.length === 2)
     const writesBeforeHide = storageWrites
     logApi.warn('hidden event')
@@ -341,19 +344,25 @@ function createFakeTimers() {
     fakeDocument.setVisibility(true)
     check(
       'visibilitychange hidden 立即落盘',
-      storageWrites === writesBeforeHide + 1 && JSON.parse(storedValue || '[]').length === 3,
+      storageWrites === writesBeforeHide + 1 && JSON.parse(storedValue() || '[]').length === 3,
     )
     logApi.warn('pagehide event')
-    const writesBeforePageHide = storageWrites
     fakeWindow.dispatch('pagehide', { type: 'pagehide' })
-    check(
-      'pagehide 立即落盘',
-      storageWrites === writesBeforePageHide + 1 && JSON.parse(storedValue || '[]').length === 4,
-    )
+    check('pagehide 立即落盘', JSON.parse(storedValue() || '[]').length === 4)
     const source = readFileSync('homeos/frontend/src/studio/logging/client-log.ts', 'utf8')
     check(
       'client-log 的 persistQueue 已改为防抖调度入口',
       source.includes('function schedulePersistQueue') && source.includes('400)'),
+    )
+    check(
+      'client-log 队列按页面路径分桶，避免同源 iframe 共用 sessionStorage',
+      source.includes(
+        "LOG_STORAGE_KEY = `${LEGACY_LOG_STORAGE_KEY}:${String(bridgeWindow.location?.pathname || '/')}`",
+      ),
+    )
+    check(
+      'client-log 在服务端 429 前按共享预算退避',
+      source.includes('function reserveClientLogSlot') && source.includes('function retryAfterDelayMs'),
     )
   } finally {
     if (realWindow === undefined) delete globals.window

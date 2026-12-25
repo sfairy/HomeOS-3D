@@ -313,6 +313,13 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
               normalizeCurtainTrack({
                 curtainForm: toolPlacedElement.curtainForm,
                 curtainTrack: selectElement('#curtain-track').value,
+                curtainArcBulge:
+                  selectElement('#curtain-track').value === 'arc'
+                    ? (Number(selectElement('#curtain-arc-direction').value) || 1) *
+                      (Number(selectElement('#curtain-arc-distance').value) || 0) /
+                      Math.max(Number(toolPlacedElement.width) || 1.8, 0.2) /
+                      50
+                    : undefined,
                 curtainCorner: selectElement('#curtain-corner').value,
                 curtainLeftLength: selectElement('#curtain-left-length').value,
                 curtainRightLength: selectElement('#curtain-right-length').value,

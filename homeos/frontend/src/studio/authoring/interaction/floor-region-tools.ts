@@ -2,17 +2,27 @@
 import {
   FLOOR_REGION_ERROR,
   FLOOR_REGION_PROMPT,
-  MIN_SPLIT_LENGTH,
   armSplit,
   cancelSplit,
   createFloorRegionInteraction,
+  floorRegionDrawHint,
   floorRegionTitle,
   regionHitsWithBounds,
   setSplitStart,
+  type FloorDrawPoint,
   type FloorRegionInteraction,
   type PlanPoint,
 } from '../plan/floor-region'
-import { splitFloorRegionByLine, type FloorRegionSplitSide } from '../plan/floor-region'
+import { type FloorRegionSplitSide } from '../plan/floor-region'
+import {
+  bendAt,
+  expandFloorPath,
+  floorArcPoints,
+  floorPathError,
+  nearestOnRing,
+  partitionFloor,
+  snapFloorRegionEdge,
+} from '../plan/floor-partition'
 import {
   type FloorFinish,
   type FloorPoint,
@@ -78,6 +88,7 @@ const state: {
 type FloorPolygonSource = {
   walls: unknown
   mergeTolerance: number
+  pixelsPerMeter?: number
   /** 可铺设地面要**排除**的区域（平面坐标）：楼板洞口（`flooropening` 的投影）。不排除的话，点洞口会得到一块「把洞口也铺上」的分区；表现是挑空处突然出现地板，与整板渲染（`subtractPolygonLoops` 挖掉洞口）不一致。 */
   excludeLoops?: ReadonlyArray<ReadonlyArray<FloorPoint>>
 }
@@ -86,7 +97,9 @@ type FloorPolygonSource = {
 type FloorRegionClickResult =
   | { kind: 'selected'; index: number; label: string }
   | { kind: 'awaiting-end'; label: string }
+  | { kind: 'drawing'; label: string }
   | { kind: 'split'; pieces: { left: FloorRegionSplitSide; right: FloorRegionSplitSide } }
+  | { kind: 'partition'; parts: FloorRegionSplitSide[] }
   | { kind: 'error'; message: string }
 
 /** 换工具 / 退出平面视图时清空。 */
@@ -115,6 +128,41 @@ function isAwaitingFloorRegionSplit(): boolean {
   return state.interaction.phase === 'split'
 }
 
+export function floorRegionDrawState() {
+  return {
+    drawing: state.interaction.phase === 'split',
+    points: state.interaction.points,
+    pendingArcEnd: state.interaction.pendingArcEnd,
+    hoverPoint: state.interaction.hoverPoint,
+    segmentMode: state.interaction.segmentMode,
+    closedLoop: state.interaction.closedLoop,
+    hint: floorRegionDrawHint(state.interaction),
+  }
+}
+
+function currentPixelsPerMeter(source: FloorPolygonSource) {
+  return Number(source.pixelsPerMeter) || 100
+}
+
+function flattenDrawPoints(points: FloorDrawPoint[], pixelsPerMeter: number, extra: FloorDrawPoint[] = []) {
+  return expandFloorPath([...points, ...extra], pixelsPerMeter)
+}
+
+function snapDrawPoint(point: PlanPoint, source: FloorPolygonSource, shiftKey = false): { point: PlanPoint; finish: boolean } {
+  const outline = state.selection?.area.outline || []
+  const tolerance = Math.max(1, currentPixelsPerMeter(source) * 0.01)
+  const last = state.interaction.points.at(-1)
+  if (state.interaction.closedLoop && state.interaction.points[0] && Math.hypot(point.x - state.interaction.points[0].x, point.y - state.interaction.points[0].y) <= tolerance) {
+    return { point: state.interaction.points[0], finish: true }
+  }
+  let probe = point
+  if (shiftKey && last && state.interaction.segmentMode === 'line') {
+    probe = Math.abs(point.x - last.x) > Math.abs(point.y - last.y) ? { x: point.x, y: last.y } : { x: last.x, y: point.y }
+  }
+  const edge = !state.interaction.closedLoop ? snapFloorRegionEdge(probe, outline, tolerance) : null
+  return { point: edge || probe, finish: Boolean(edge) }
+}
+
 /** 读出当前层的地面多边形（{x, y}，至少三点）。 */
 function currentFloorPolygons(source: FloorPolygonSource): FloorPoint[][] {
   const tolerance = Math.max(Number(source.mergeTolerance) || 0, 1e-7)
@@ -131,21 +179,18 @@ function clickFloorRegionTool(
   source: FloorPolygonSource,
   storedRegions: ReadonlyArray<FloorRegion> = [],
   floorId = '',
+  shiftKey = false,
 ): FloorRegionClickResult {
   const rooms = currentFloorPolygons(source)
   // 已进入切分但还没定起点：这一次点击就是起点。
-  if (state.interaction.phase === 'split' && state.interaction.splitStart === null) {
-    state.interaction = setSplitStart(state.interaction, point)
-    return { kind: 'awaiting-end', label: FLOOR_REGION_PROMPT.splitEnd }
-  }
-  if (state.interaction.phase === 'split') return finishFloorRegionSplit(point)
+  if (state.interaction.phase === 'split') return continueFloorRegionDraw(point, source, shiftKey)
 
   const pick = pickFloorRegion(point, rooms, storedRegions, source.excludeLoops || [])
   // `void`：点落在已存分区的洞口里。洞口是挖空的地面，不能退回去选中整块房间，否则下一次「换铺面 / 切分」会在洞口上压出一块重叠分区。
   if (!pick || pick === 'void') return { kind: 'error', message: FLOOR_REGION_ERROR.noFloor }
   state.selection = { recordId: pick.recordId, area: pick.area, floorId }
   state.display = pick.display
-  state.interaction = { phase: 'select', splitStart: null, selectedIndex: pick.display.index }
+  state.interaction = { ...createFloorRegionInteraction(), selectedIndex: pick.display.index }
   return {
     kind: 'selected',
     index: pick.display.index,
@@ -194,7 +239,7 @@ type FloorAreaOutline = { outline: FloorPoint[]; holes: FloorPoint[][] }
 
 /** 复制一条环，断开与原数组/对象的引用（差集结果会被写进文档）。 */
 function copyRing(ring: ReadonlyArray<FloorPoint>): FloorPoint[] {
-  return ring.map((vertex) => ({ x: vertex.x, y: vertex.y }))
+  return ring.map((vertex) => ({ x: vertex.x, y: vertex.y, ...(vertex.wallEdge ? { wallEdge: { ...vertex.wallEdge } } : {}) }))
 }
 
 /** 把 `subtractPolygonLoops` 的输出还原成「外环 + 洞口」列表。该函数的输出沿用 three `Shape` 的约定：**正面积是外环、负面积是洞**，洞本身不保证紧跟在自己的外环后面，必须按「首点落在哪个外环内」重新归属。 */
@@ -243,24 +288,74 @@ function roomRemainderAreas(
 }
 
 /** 切分第二点：用选中区域的真实几何（含洞口）切分，而不是墙线下标。 */
-function finishFloorRegionSplit(point: PlanPoint): FloorRegionClickResult {
+function continueFloorRegionDraw(point: PlanPoint, source: FloorPolygonSource, shiftKey = false): FloorRegionClickResult {
   const selection = state.selection
-  const start = state.interaction.splitStart
-  if (!selection || !start) {
+  if (!selection) {
     resetFloorRegionTool()
     return { kind: 'error', message: FLOOR_REGION_ERROR.noFloor }
   }
-  if (Math.hypot(point.x - start.x, point.y - start.y) < MIN_SPLIT_LENGTH) {
-    return {
-      kind: 'error',
-      message: `分割线太短（需 ≥ ${MIN_SPLIT_LENGTH}m），请重新选择终点。`,
+  const pixelsPerMeter = currentPixelsPerMeter(source)
+  const voids = (source.excludeLoops || []).map((loop) => [...loop])
+  const hit = snapDrawPoint(point, source, shiftKey)
+  if (state.interaction.pendingArcEnd) {
+    const start = state.interaction.points.at(-1)!
+    const end = state.interaction.pendingArcEnd
+    const bulge = bendAt({ start, end }, point)
+    const arcPoints = bulge ? floorArcPoints(start, end, bulge, pixelsPerMeter).map((sample) => ({ x: sample.x, y: sample.y, mode: 'arc' as const, bulge })) : [{ ...end, mode: 'line' as const }]
+    const nextPath = flattenDrawPoints(state.interaction.points, pixelsPerMeter, arcPoints)
+    const finishHit = nearestOnRing(end, selection.area.outline, Math.max(1, pixelsPerMeter * 0.01))
+    if (finishHit && !state.interaction.closedLoop) return commitFloorRegionPartition(nextPath, false, source)
+    const pathError = floorPathError(selection.area, nextPath, voids, state.interaction.closedLoop, false)
+    if (pathError) return { kind: 'error', message: pathError }
+    state.interaction = {
+      ...state.interaction,
+      points: [...state.interaction.points, { ...end, mode: 'arc', bulge }],
+      pendingArcEnd: null,
+      hoverPoint: null,
+      splitStart: state.interaction.points[0] || end,
     }
+    return { kind: 'drawing', label: floorRegionDrawHint(state.interaction) }
   }
-  const pieces = splitFloorRegionByLine(selection.area, start, point)
-  // 切分失败时保持切分阶段与起点：用户可以直接重画终点，不用重新点「画分割线」。
-  if (!pieces) return { kind: 'error', message: FLOOR_REGION_ERROR.splitInvalid }
-  state.interaction = { phase: 'select', splitStart: null, selectedIndex: state.display?.index ?? null }
-  return { kind: 'split', pieces }
+  if (!state.interaction.points.length) {
+    const pathError = floorPathError(selection.area, [hit.point], voids, !hit.finish, false)
+    if (pathError) return { kind: 'error', message: pathError }
+    state.interaction = setSplitStart(state.interaction, hit.point)
+    state.interaction.closedLoop = !hit.finish
+    return { kind: 'awaiting-end', label: floorRegionDrawHint(state.interaction) }
+  }
+  const last = state.interaction.points.at(-1)!
+  if (Math.hypot(hit.point.x - last.x, hit.point.y - last.y) < 1e-5) return { kind: 'error', message: '请拉开相邻点。' }
+  if (state.interaction.segmentMode === 'arc') {
+    const pathError = floorPathError(selection.area, [...flattenDrawPoints(state.interaction.points, pixelsPerMeter), hit.point], voids, state.interaction.closedLoop, false)
+    if (pathError) return { kind: 'error', message: pathError }
+    state.interaction = { ...state.interaction, pendingArcEnd: hit.point, hoverPoint: null }
+    return { kind: 'drawing', label: FLOOR_REGION_PROMPT.splitBulge }
+  }
+  const nextPoints: FloorDrawPoint[] = [...state.interaction.points, { x: hit.point.x, y: hit.point.y, mode: 'line' }]
+  const nextPath = flattenDrawPoints(nextPoints, pixelsPerMeter)
+  if (hit.finish && !state.interaction.closedLoop) return commitFloorRegionPartition(nextPath, false, source)
+  if (state.interaction.closedLoop && state.interaction.points[0] && Math.hypot(hit.point.x - state.interaction.points[0].x, hit.point.y - state.interaction.points[0].y) <= Math.max(1, pixelsPerMeter * 0.01) && nextPoints.length >= 3) {
+    return commitFloorRegionPartition(flattenDrawPoints(nextPoints.slice(0, -1), pixelsPerMeter).concat([state.interaction.points[0]]), true, source)
+  }
+  const pathError = floorPathError(selection.area, nextPath, voids, state.interaction.closedLoop, false)
+  if (pathError) return { kind: 'error', message: pathError }
+  state.interaction = { ...state.interaction, points: nextPoints, hoverPoint: null, splitStart: nextPoints[0] || hit.point }
+  return { kind: 'drawing', label: floorRegionDrawHint(state.interaction) }
+}
+
+function commitFloorRegionPartition(path: FloorPoint[], closed: boolean, source: FloorPolygonSource): FloorRegionClickResult {
+  const selection = state.selection
+  if (!selection) return { kind: 'error', message: FLOOR_REGION_ERROR.noFloor }
+  const pixelsPerMeter = currentPixelsPerMeter(source)
+  const walls = Array.isArray(source.walls) ? (source.walls as any[]) : []
+  const voids = (source.excludeLoops || []).map((loop) => [...loop])
+  const result = partitionFloor(selection.area, path.map((point) => ({ x: point.x, y: point.y, mode: (point as FloorDrawPoint).mode, bulge: (point as FloorDrawPoint).bulge })), closed, voids, pixelsPerMeter, walls)
+  if (result.error) return { kind: 'error', message: result.error }
+  state.interaction = cancelSplit(state.interaction)
+  return {
+    kind: 'partition',
+    parts: (result.parts || []).map((part) => ({ outline: part.outline, holes: part.holes })),
+  }
 }
 
 function isPlanPoint(value: FloorPoint | undefined): value is FloorPoint {
@@ -301,7 +396,7 @@ function applySplitToFloorRegions(
 
 /** 切分完成后清空选中：两块新区域各有新 id，继续保留旧记录会编辑到已经被替换的那一块。 */
 function clearFloorRegionSelection(): void {
-  state.interaction = { phase: 'select', splitStart: null, selectedIndex: null }
+  state.interaction = createFloorRegionInteraction()
   state.selection = null
   state.display = null
 }
@@ -375,6 +470,7 @@ function installUnderfloorHeatingToggle(host: {
 /** `handlePointerDown` 转发所需的宿主能力（显式传入，避免依赖弱类型的 deps 对象）。 */
 type FloorRegionPointerHost = {
   point: PlanPoint
+  shiftKey?: boolean
   source: FloorPolygonSource
   activeFloorId: string
   /** 所有楼层记录（只读用于查找当前层）。 */
@@ -394,13 +490,15 @@ export function handleFloorRegionPointer(
   // 换过楼层：旧选中的几何 / 记录 / 切分起点都属于上一层，必须先清空再判断这次点击。这样落到新楼层的点击是「选中这块地面」，而不是继续切上一层的区域。
   if (state.selection?.floorId && state.selection.floorId !== host.activeFloorId) resetFloorRegionTool()
   // 命中测试必须同时看已存分区与墙线房间：只看墙线时，切分出来的子块永远选不中。
-  const result = clickFloorRegionTool(host.point, host.source, activeFloor?.floorRegions || [], host.activeFloorId)
+  const result = clickFloorRegionTool(host.point, host.source, activeFloor?.floorRegions || [], host.activeFloorId, host.shiftKey)
   if (result.kind === 'error') {
     host.notify(result.message, 'error')
-  } else if (result.kind === 'awaiting-end') {
+  } else if (result.kind === 'awaiting-end' || result.kind === 'drawing') {
     host.notify(result.label, 'info')
   } else if (result.kind === 'selected') {
     host.notify(`已选中${result.label}`, 'info')
+  } else if (result.kind === 'partition') {
+    applyPartition(host, result.parts)
   } else {
     applySplit(host, result.pieces)
   }
@@ -434,6 +532,90 @@ function applySplit(
   clearFloorRegionSelection()
   host.markDocumentDirty()
   host.notify('已分割为两块地面。', 'success')
+}
+
+function applyPartition(host: FloorRegionPointerHost, parts: FloorRegionSplitSide[]): void {
+  const selection = state.selection
+  const activeFloor = host.floors.find((floorRecord) => floorRecord.id === host.activeFloorId)
+  if (!activeFloor || !selection || parts.length < 2) {
+    host.notify('没有找到当前楼层，无法切分地面。', 'error')
+    return
+  }
+  if (selection.floorId && selection.floorId !== host.activeFloorId) {
+    clearFloorRegionSelection()
+    host.notify('已切换楼层，请在新楼层重新点选一块地面。', 'warning')
+    return
+  }
+  host.pushUndoEntry()
+  const originalIndex = selection.recordId
+    ? (activeFloor.floorRegions || []).findIndex((region) => region.id === selection.recordId)
+    : -1
+  const source = originalIndex >= 0 ? activeFloor.floorRegions![originalIndex]! : selection.area
+  const created = parts.map((part, index) => ({
+    id: !index && source.id ? source.id : host.createId('floor-region'),
+    finish: source.finish || 'theme',
+    outline: part.outline,
+    holes: part.holes,
+    ...(source.levelCm ? { levelCm: source.levelCm } : {}),
+    ...(source.tones ? { tones: { ...source.tones } } : {}),
+  }))
+  const regions = activeFloor.floorRegions || []
+  activeFloor.floorRegions =
+    originalIndex >= 0
+      ? [...regions.slice(0, originalIndex), ...created, ...regions.slice(originalIndex + 1)]
+      : [...regions, ...created]
+  clearFloorRegionSelection()
+  host.markDocumentDirty()
+  host.notify(parts.length > 2 ? '已划出新的地面区域。' : '已分割为两块地面。', 'success')
+}
+
+export function setFloorRegionSegmentMode(mode: 'line' | 'arc'): boolean {
+  if (state.interaction.phase !== 'split') return false
+  if (state.interaction.pendingArcEnd) return false
+  state.interaction = { ...state.interaction, segmentMode: mode, hoverPoint: null }
+  return true
+}
+
+export function handleFloorRegionHover(point: PlanPoint): boolean {
+  if (state.interaction.phase !== 'split') return false
+  state.interaction = { ...state.interaction, hoverPoint: point }
+  return true
+}
+
+export function handleFloorRegionKey(
+  key: string,
+  host: FloorRegionPointerHost,
+  patchFacade: (partial: { floorRegion: FloorRegionFacadeValue }) => void,
+): boolean {
+  if (state.interaction.phase !== 'split') return false
+  if (key === 'Escape') {
+    cancelFloorRegionSplit()
+  } else if (key === 'Backspace') {
+    if (state.interaction.pendingArcEnd) state.interaction = { ...state.interaction, pendingArcEnd: null }
+    else {
+      const nextPoints = state.interaction.points.slice(0, -1)
+      state.interaction = nextPoints.length
+        ? { ...state.interaction, points: nextPoints, splitStart: nextPoints[0] || null, hoverPoint: null }
+        : { ...state.interaction, points: [], splitStart: null, closedLoop: false, hoverPoint: null }
+    }
+  } else if (key.toLowerCase() === 'a') {
+    if (!setFloorRegionSegmentMode(state.interaction.segmentMode === 'arc' ? 'line' : 'arc')) return true
+  } else if (key === 'Enter') {
+    if (state.interaction.pendingArcEnd) {
+      host.notify('请先点击定弧度。', 'warning')
+    } else if (state.interaction.closedLoop && state.interaction.points.length >= 3) {
+      const pixelsPerMeter = currentPixelsPerMeter(host.source)
+      const result = commitFloorRegionPartition(flattenDrawPoints(state.interaction.points, pixelsPerMeter), true, host.source)
+      if (result.kind === 'error') host.notify(result.message, 'error')
+      else if (result.kind === 'partition') applyPartition(host, result.parts)
+    } else {
+      host.notify('请点到外边界完成切分。', 'warning')
+    }
+  } else {
+    return false
+  }
+  syncFloorRegionFacade(patchFacade)
+  return true
 }
 
 /* 地面分区的「铺面 / 深浅」落盘与切分同一条提交链：`pushUndoEntry → 改楼层记录 → markDocumentDirty`。色档是**分区 × 主题**的（同口径）：同一块地面在「默认风格 / 暖阳原木 / 自然木语」下各存一档，切换风格不会互相覆盖。 */
@@ -500,7 +682,7 @@ function commitSelectedFloorRegionFinish(host: FloorRegionCommitHost, finish: Fl
   state.selection = { recordId: created.id, area: created, floorId: host.activeFloorId }
   // 记录数变了：标题里的 `1/N` 要跟着更新（否则还停在房间序号 / 房间总数）。
   state.display = { index: activeFloor.floorRegions.length - 1, count: activeFloor.floorRegions.length }
-  state.interaction = { phase: 'select', splitStart: null, selectedIndex: state.display.index }
+  state.interaction = { ...createFloorRegionInteraction(), selectedIndex: state.display.index }
   syncFloorRegionFacade(patchStudioFacadeState)
   host.markDocumentDirty()
   return true
@@ -564,7 +746,7 @@ function commitFloorRegionLevel(host: FloorRegionCommitHost, levelCm: number): b
     activeFloor.floorRegions = candidateRegions
     state.selection = { recordId: target.id, area: target, floorId: host.activeFloorId }
     state.display = { index: candidateRegions.length - 1, count: candidateRegions.length }
-    state.interaction = { phase: 'select', splitStart: null, selectedIndex: state.display.index }
+    state.interaction = { ...createFloorRegionInteraction(), selectedIndex: state.display.index }
     syncFloorRegionFacade(patchStudioFacadeState)
   } else {
     state.selection = { recordId: target.id, area: target, floorId: host.activeFloorId }

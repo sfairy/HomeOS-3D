@@ -357,6 +357,12 @@ class SetupWizardService:
         days = (opts or {}).get("learningPeriodDays")
         if days is None:
             days = energy.get("learningPeriodDays", 7)
+        try:
+            days = int(days)
+        except (TypeError, ValueError):
+            bad_request("learningPeriodDays 须为 0 到 90 的整数")
+        if days < 0 or days > 90:
+            bad_request("learningPeriodDays 须为 0 到 90 的整数")
         # 幂等：已完成则保留首次 learningStartedAt，避免重复调用重置能源学习期
         update: dict[str, Any] = {"learningPeriodDays": days}
         if not energy.get("learningStartedAt"):

@@ -529,13 +529,18 @@ def admin_patch_license(
     if explicit_expiry:
         license.access_expires_at = _naive_utc(data["access_expires_at"])
         changed.append("access_expires_at")
+        if license.access_expires_at is None:
+            license.validity_days = None
+            if "validity_days" not in changed:
+                changed.append("validity_days")
     elif extend_days:
         base = license.access_expires_at or utcnow()
         license.access_expires_at = base + timedelta(days=int(extend_days))
         changed.append("access_expires_at")
     elif "validity_days" in data:
-        if data["validity_days"] is None:
+        if data["validity_days"] in (None, 0):
             license.access_expires_at = None
+            data["validity_days"] = None
         else:
             start = license.access_started_at or license.issued_at or utcnow()
             license.access_expires_at = start + timedelta(days=int(data["validity_days"]))
@@ -601,6 +606,15 @@ def admin_adjust_wallet(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(
                 f"调账后余额或冻结金额不能为负（余额 "
+                f"{money.format_centi(next_balance_centi)} / 冻结 "
+                f"{money.format_centi(next_frozen_centi)}）。"
+            ),
+        )
+    if next_frozen_centi > next_balance_centi:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"冻结金额不能超过余额（余额 "
                 f"{money.format_centi(next_balance_centi)} / 冻结 "
                 f"{money.format_centi(next_frozen_centi)}）。"
             ),

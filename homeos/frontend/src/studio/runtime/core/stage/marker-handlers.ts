@@ -18,6 +18,23 @@ import { coverState as coverStateImpl, coverIconIsOn } from '../../devices/cover
 import { climateState as climateStateImpl } from '../../devices/climate/climate'
 import { floorHeatingState } from '../../devices/climate/underfloor-heating-state'
 import { resolveMarkerIconSize, createStageElement, lampIconSvgMarkup } from './stage-shared'
+
+function resolvedMarkerHeight(marker: any, host: any) {
+  if (Number.isFinite(marker.heightOffset)) {
+    const model = host.sceneMetadata?.floors
+      ?.find((floor: any) => floor.id === marker.floorId)
+    const collection = Object.values(model || {}).find(
+      (entry) => Array.isArray(entry) && entry.some((item: any) => item.id === marker.modelId),
+    ) as any[] | undefined
+    const item = collection?.find((entry) => entry.id === marker.modelId)
+    return (Number(item?.height) || Number(marker.height) || 0) + Number(marker.heightOffset)
+  }
+  if (marker.followFloor) {
+    const floor = host.sceneMetadata?.floors?.find((entry: any) => entry.id === marker.floorId)
+    return (Number(floor?.elevation) || 0) + (Number(marker.height) || 0)
+  }
+  return marker.height
+}
 import {
   temperatureHumidityReading as readTemperatureHumidity,
   temperatureHumidityEntities,
@@ -218,17 +235,21 @@ export function createRenderMarkerPositions(host: StageHandlersHost) {
             cachedWorldPoint.floorId !== layoutMarkerSnapshot.floorId ||
             cachedWorldPoint.x !== layoutMarkerSnapshot.x ||
             cachedWorldPoint.y !== layoutMarkerSnapshot.y ||
-            cachedWorldPoint.height !== layoutMarkerSnapshot.height) &&
+            cachedWorldPoint.height !== resolvedMarkerHeight(layoutMarkerSnapshot, host) ||
+            cachedWorldPoint.heightOffset !== layoutMarkerSnapshot.heightOffset ||
+            cachedWorldPoint.followFloor !== layoutMarkerSnapshot.followFloor) &&
           ((cachedWorldPoint = {
             floorId: layoutMarkerSnapshot.floorId,
             x: layoutMarkerSnapshot.x,
             y: layoutMarkerSnapshot.y,
-            height: layoutMarkerSnapshot.height,
+            height: resolvedMarkerHeight(layoutMarkerSnapshot, host),
+            heightOffset: layoutMarkerSnapshot.heightOffset,
+            followFloor: layoutMarkerSnapshot.followFloor,
             point: host.mountOptions.worldPoint(
               layoutMarkerSnapshot.floorId,
               layoutMarkerSnapshot.x,
               layoutMarkerSnapshot.y,
-              layoutMarkerSnapshot.height,
+              resolvedMarkerHeight(layoutMarkerSnapshot, host),
             ),
           }),
           host.sceneCacheByKey.set(layoutMarkerId, cachedWorldPoint))
@@ -239,7 +260,7 @@ export function createRenderMarkerPositions(host: StageHandlersHost) {
                 layoutMarkerSnapshot.floorId,
                 layoutMarkerSnapshot.x,
                 layoutMarkerSnapshot.y,
-                layoutMarkerSnapshot.height,
+                resolvedMarkerHeight(layoutMarkerSnapshot, host),
               )
             : cachedWorldPoint?.point)
         if (!markerPresentationPoint) {

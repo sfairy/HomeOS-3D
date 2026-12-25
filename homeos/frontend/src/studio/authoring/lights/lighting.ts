@@ -1186,6 +1186,11 @@ async function saveAutoDiagramLighting(
   const saved = await fetchStudioApi('/studio3d', {
     method: 'PUT',
     ...(options.signal ? { signal: options.signal } : {}),
+    headers: {
+      'X-Studio-Wall-Arcs': '1',
+      'X-Studio-Curtain-Arcs': '1',
+      'X-Studio-Height-Bases': '1',
+    },
     body: JSON.stringify({ revision: draft.revision, scene }),
   })
   if (isCancelled()) return null

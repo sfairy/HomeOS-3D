@@ -137,7 +137,7 @@ button {
     background 0.15s ease,
     color 0.15s ease;
 }
-button:hover {
+button:hover:not(:disabled) {
   border-color: var(--wk-line-strong, #515d67);
   background: var(--wk-surface-2, #293139);
   color: var(--wk-ink, #fff);
@@ -148,8 +148,9 @@ button.primary {
   background: var(--wk-accent-grad);
   font-weight: 700;
 }
-button.primary:hover {
+button.primary:hover:not(:disabled) {
   border-color: var(--wk-accent-bright);
+  color: var(--wk-on-accent);
   background: var(--wk-accent-grad-hover);
 }
 button.danger {

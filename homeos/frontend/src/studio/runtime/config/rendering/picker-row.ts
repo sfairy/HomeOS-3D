@@ -5,6 +5,7 @@ import { mediaDeviceProfile } from '@/studio/bridge/presets'
 import { configurationProgress, type ConfigurationProgress } from '../configuration-progress'
 import { openConfigurationPicker } from '../configuration-picker'
 import { deviceCategoryGroups, resolveDeviceCategoryProfile } from './device-category-choices'
+import { filterClimateBindings, filterClimateModels } from '../climate-kind'
 
 /** 归入环境页的通用家电型号（档案 `page: 'environment'`，与后端环境路由同口径）。 */
 const ENVIRONMENT_APPLIANCE_CATEGORY_LABELS: ReadonlyArray<readonly [string, string, string]> = Object.freeze(
@@ -17,7 +18,7 @@ const ENVIRONMENT_APPLIANCE_CATEGORY_LABELS: ReadonlyArray<readonly [string, str
 )
 
 export const ENVIRONMENT_CATEGORY_LABELS: ReadonlyArray<readonly [string, string, string]> = [
-  ['climate', '空调/浴霸', 'mdi:air-conditioner'],
+  ['climate', '空调/出风口', 'mdi:air-conditioner'],
   ['bath-heater', '浴霸', 'mdi:heating-coil'],
   ['heating-boiler', '取暖壁挂炉', 'mdi:water-boiler'],
   ['cover', '窗帘', 'mdi:curtains'],
@@ -39,6 +40,7 @@ interface PickerRecord {
   name?: string
   modelId?: string
   floorId?: string
+  type?: string
 }
 
 /** `editorHost` 在本模块用到的面（配置编辑器上下文对象）。 */
@@ -125,7 +127,7 @@ const DEVICE_KIND_COLLECTIONS: Readonly<Record<string, string>> = Object.freeze(
   fan: 'fans',
   'exhaust-fan': 'exhaustFans',
   purifier: 'airPurifiers',
-  // `climate` 与 `bath-heater` 共用空调模型库，靠条目的 `climateType` 分桶。
+  // `climate` 与 `bath-heater` 共用空调模型库，按模型 `type` 分桶。
   climate: 'airConditioners',
   'bath-heater': 'airConditioners',
 })
@@ -160,15 +162,20 @@ function deviceKindUsesEnvironment(deviceKind: string): boolean {
   ].includes(deviceKind)
 }
 
-/** `climate` / `bath-heater` 在数据上共用 `airConditioners`：本仓没有独立的浴霸 3D 卡片，浴霸是挂在空调模型上的 `climateType`（上游是独立模型类型 + 模型库过滤）。两个类别必须各看一半，否则同一台设备会在两个分类里各算一次。 */
-function isBathHeaterBinding(binding: unknown): boolean {
-  return (binding as { climateType?: unknown } | null)?.climateType === 'bath-heater'
-}
-
-function bindingsForKind(bindings: ReadonlyArray<PickerRecord>, deviceKind: string): ReadonlyArray<PickerRecord> {
-  if (deviceKind === 'climate') return bindings.filter((binding) => !isBathHeaterBinding(binding))
-  if (deviceKind === 'bath-heater') return bindings.filter((binding) => isBathHeaterBinding(binding))
-  return bindings
+/** `climate` / `bath-heater` 共用 `airConditioners`。绑定归属看关联模型的 `type`，模型缺失时归到空调。 */
+function bindingsForKind(
+  bindings: ReadonlyArray<PickerRecord>,
+  deviceKind: string,
+  floors: ReadonlyArray<Record<string, unknown>> | undefined,
+): ReadonlyArray<PickerRecord> {
+  return filterClimateBindings(
+    bindings,
+    deviceKind,
+    (floors || []) as ReadonlyArray<{
+      id?: unknown
+      airConditioners?: ReadonlyArray<{ id?: unknown; type?: unknown }>
+    }>,
+  )
 }
 
 function asRecordList(value: unknown): ReadonlyArray<PickerRecord> {
@@ -184,7 +191,7 @@ function selectedFloorRecord(editorHost: PickerEditorHost): Record<string, unkno
     : floorRecords[0]
 }
 
-/** 本层该类别可用的模型库（`climate` / `bath-heater` 共用空调模型库）。 */
+/** 本层该类别可用的模型库（`climate` / `bath-heater` 共用空调模型库，再按模型类型切开）。 */
 function progressModels(
   editorHost: PickerEditorHost,
   deviceKind: string,
@@ -197,7 +204,10 @@ function progressModels(
         ? editorHost.sceneMetadata?.environment
         : undefined,
     planSide = targetFloor.plan as Record<string, unknown> | undefined
-  return asRecordList(targetFloor[collectionKey] ?? environmentSide?.[collectionKey] ?? planSide?.[collectionKey])
+  return filterClimateModels(
+    asRecordList(targetFloor[collectionKey] ?? environmentSide?.[collectionKey] ?? planSide?.[collectionKey]),
+    deviceKind,
+  )
 }
 
 /** 本类别已配置条目：按草稿集合分桶，壁挂炉再按本层过滤。 */
@@ -214,7 +224,7 @@ function progressBindings(
       : editorHost.deviceKind === deviceKind
         ? editorHost.getItemList()
         : []
-  return bindingsForKind(rawBindings, deviceKind).filter(
+  return bindingsForKind(rawBindings, deviceKind, editorHost.sceneMetadata?.floors).filter(
     (binding) => deviceKind !== 'heating-boiler' || binding?.floorId === targetFloor?.id,
   )
 }

@@ -53,6 +53,12 @@
 .navigation-property-control[hidden] {
   display: none !important;
 }
+.inspector-section hb-choice,
+.inspector-section .i3d-climate-picker,
+.inspector-section .i3d-climate-picker-value {
+  width: 100%;
+}
+
 .inspector-section input,
 .inspector-section select,
 .inspector-section textarea {

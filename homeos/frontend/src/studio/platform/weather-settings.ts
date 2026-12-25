@@ -308,8 +308,8 @@ const WIND_UNIT_TO_MPS: Readonly<Record<string, number>> = Object.freeze({
   节: 0.514444,
 })
 
-/** 没有 `wind_speed_unit` 时的缺省换算：按 m/s 读。HA 的气象实体会把 `wind_speed` 与 `wind_speed_unit` 一起下发，所以有单位时走上表；没有单位时只能取最保守的 m/s —— 把 km/h 当 m/s 只会让风偏大，而把 m/s 当 km/h 会让大风天完全没反应。 */
-const DEFAULT_WIND_UNIT_SCALE = 1
+/** 没有 `wind_speed_unit` 时按 HA weather 缺省 km/h 换算成 m/s。 */
+const DEFAULT_WIND_UNIT_SCALE = 1 / 3.6
 
 /** 天气实体的风速（m/s）；缺失或非法时按 0 处理，上限 30 钳制异常值。 */
 export function weatherWindSpeed(input: unknown): number {

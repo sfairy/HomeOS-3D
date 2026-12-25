@@ -272,13 +272,14 @@ class McpGatewayService:
     def _load_mcp_actor(self, user_id: Any) -> AgentActor | None:
         with self._session_factory() as session:
             user = session.get(User, user_id)
-            if user is None:
+            if user is None or not bool(getattr(user, "is_active", True)):
                 return None
             prefs = read_json_object(user.preferences)
             return AgentActor(
                 user_id=user.id,
                 username=user.username,
                 restrictions=resolve_restrictions(prefs),
+                role=str(getattr(user, "role", "") or "") or None,
             )
 
     # JSON-RPC 入口

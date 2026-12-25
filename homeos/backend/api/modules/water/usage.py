@@ -44,7 +44,14 @@ _VOLUME_UNIT_FACTORS: dict[str, float] = {
     "立方米": 1.0,
     "l": 0.001,
     "升": 0.001,
+    "liter": 0.001,
+    "litre": 0.001,
     "ml": 1e-6,
+    "gal": 0.003785411784,
+    "gallon": 0.003785411784,
+    "gallons": 0.003785411784,
+    "ft³": 0.028316846592,
+    "ft3": 0.028316846592,
 }
 
 
@@ -121,6 +128,7 @@ class WaterUsageStore:
                 session.commit()
         except Exception:
             logger.warning("写入用水日用量失败: %s", entity_id, exc_info=True)
+            raise
 
     # 查询
     def today_total(self, entity_ids: list[str], day: str) -> float:

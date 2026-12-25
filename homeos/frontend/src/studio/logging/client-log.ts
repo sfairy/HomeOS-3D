@@ -3,10 +3,17 @@
 
   if (bridgeWindow.HomeOSLog || typeof bridgeWindow.fetch != 'function') return
   const originalFetch = bridgeWindow.fetch.bind(bridgeWindow),
-    LOG_STORAGE_KEY = 'homeos-client-log-v1',
+    LEGACY_LOG_STORAGE_KEY = 'homeos-client-log-v1',
+    LOG_STORAGE_KEY = `${LEGACY_LOG_STORAGE_KEY}:${String(bridgeWindow.location?.pathname || '/')}`,
+    RATE_STORAGE_KEY = 'homeos-client-log-rate-v1',
+    BACKOFF_STORAGE_KEY = 'homeos-client-log-backoff-v1',
     MAX_QUEUED_EVENT_COUNT = 50,
     MAX_QUEUE_BYTES = 120000,
     MAX_EVENT_AGE_MS = 900 * 1000,
+    CLIENT_LOG_WINDOW_MS = 60 * 1000,
+    // 服务端已登录 120 条/分钟、匿名 30 条/分钟；客户端预算留出余量，避免仪表盘 + 3D iframe 把同一 IP 桶打满后控制台刷 429。
+    LOGGED_IN_CLIENT_LOG_BUDGET = 100,
+    PUBLIC_CLIENT_LOG_BUDGET = 24,
     reportedErrorSet = new WeakSet(),
     linkedResponseSet = new WeakSet(),
     allowedPayloadKeySet = new Set([
@@ -305,6 +312,67 @@
     } catch {
       /* 存储写入是 best-effort：隐私模式 / 配额 / 序列化失败都不应影响本次渲染 */
     }
+    try {
+      if (isTopLevelWindow() && bridgeWindow.sessionStorage.getItem(LEGACY_LOG_STORAGE_KEY) != null)
+        bridgeWindow.sessionStorage.removeItem(LEGACY_LOG_STORAGE_KEY)
+    } catch {
+      /* 旧队列键清理失败不影响本次渲染 */
+    }
+  }
+  function isTopLevelWindow() {
+    try {
+      return bridgeWindow === bridgeWindow.top
+    } catch {
+      return true
+    }
+  }
+  function readSharedNumber(storageKey: string) {
+    try {
+      const value = Number(bridgeWindow.sessionStorage.getItem(storageKey) || 0)
+      return Number.isFinite(value) ? value : 0
+    } catch {
+      return 0
+    }
+  }
+  function writeSharedBackoff(untilMs: number) {
+    try {
+      const current = readSharedNumber(BACKOFF_STORAGE_KEY)
+      if (untilMs > current) bridgeWindow.sessionStorage.setItem(BACKOFF_STORAGE_KEY, String(untilMs))
+    } catch {
+      /* 共享退避是 best-effort：写失败时仍按本帧 nextRetryAt 等待 */
+    }
+  }
+  function retryAfterDelayMs(response: { headers?: { get?: (name: string) => string | null } }) {
+    const raw = String(response?.headers?.get?.('Retry-After') || '').trim()
+    const now = Date.now()
+    if (/^\d+$/.test(raw)) return Math.max(1000, Number(raw) * 1000)
+    const parsed = Date.parse(raw)
+    return Number.isFinite(parsed) && parsed > now ? parsed - now : 0
+  }
+  function reserveClientLogSlot() {
+    const budget = publicMode ? PUBLIC_CLIENT_LOG_BUDGET : LOGGED_IN_CLIENT_LOG_BUDGET
+    const now = Date.now()
+    let stamps: number[] = []
+    try {
+      const parsed = JSON.parse(bridgeWindow.sessionStorage.getItem(RATE_STORAGE_KEY) || '[]')
+      if (Array.isArray(parsed))
+        stamps = parsed.filter((stamp) => Number.isFinite(stamp) && now - Number(stamp) < CLIENT_LOG_WINDOW_MS)
+    } catch {
+      stamps = []
+    }
+    if (stamps.length >= budget) {
+      const waitUntil = Number(stamps[0]) + CLIENT_LOG_WINDOW_MS
+      nextRetryAt = waitUntil
+      writeSharedBackoff(waitUntil)
+      return false
+    }
+    stamps.push(now)
+    try {
+      bridgeWindow.sessionStorage.setItem(RATE_STORAGE_KEY, JSON.stringify(stamps))
+    } catch {
+      /* 计数失败时仍允许本次上报，由服务端限流兜底 */
+    }
+    return true
   }
   /** 300–500ms 防抖落盘：错误风暴时不再每条日志同步序列化 + 写 sessionStorage。 */
   function schedulePersistQueue() {
@@ -439,8 +507,9 @@
 
   async function flushQueue() {
     if (isFlushing || bridgeWindow.navigator?.onLine === false) return
-    if (Date.now() < nextRetryAt) {
-      scheduleFlush(nextRetryAt - Date.now())
+    const retryAt = Math.max(nextRetryAt, readSharedNumber(BACKOFF_STORAGE_KEY))
+    if (Date.now() < retryAt) {
+      scheduleFlush(retryAt - Date.now())
       return
     }
     pruneQueue()
@@ -464,6 +533,7 @@
           removeQueuedEntry(batchEntry)
           continue
         }
+        if (!reserveClientLogSlot()) break
         const abortController = typeof AbortController == 'function' ? new AbortController() : null,
           timeoutId = bridgeWindow.setTimeout(() => abortController?.abort(), 8000),
           // 匿名端点（public-events）不需要 CSRF（后端已豁免）；登录态上报必须带。
@@ -505,9 +575,10 @@
           break
         }
         if (sendResponse.status === 429 || sendResponse.status >= 500) {
-          const retryAfterMs = Number(sendResponse.headers?.get('Retry-After')) * 1000
-          nextRetryAt = Date.now() + Math.min(60000, Math.max(retryDelayMs, retryAfterMs || 0))
+          const retryAfterMs = retryAfterDelayMs(sendResponse)
+          nextRetryAt = Date.now() + Math.min(60000, Math.max(retryDelayMs, retryAfterMs || retryDelayMs))
           retryDelayMs = Math.min(60000, retryDelayMs * 2)
+          writeSharedBackoff(nextRetryAt)
           break
         }
         // 其余 4xx 属于永久拒绝：条目被丢弃，计入「上报被永久拒绝」。
@@ -518,10 +589,12 @@
     } catch {
       nextRetryAt = Date.now() + retryDelayMs
       retryDelayMs = Math.min(60000, retryDelayMs * 2)
+      writeSharedBackoff(nextRetryAt)
     } finally {
       isFlushing = false
       schedulePersistQueue()
-      scheduleFlush(Math.max(100, nextRetryAt - Date.now()))
+      const retryAt = Math.max(nextRetryAt, readSharedNumber(BACKOFF_STORAGE_KEY))
+      scheduleFlush(Math.max(100, retryAt - Date.now()))
     }
   }
   /** fetch 包装器认可的额外字段：调用方通过它附带日志上下文。 */
@@ -775,7 +848,11 @@
     if (bridgeWindow.document.visibilityState === 'hidden') persistQueue()
   })
   try {
-    const storedEntries = JSON.parse(bridgeWindow.sessionStorage.getItem(LOG_STORAGE_KEY) || '[]')
+    const storedEntries = JSON.parse(
+      bridgeWindow.sessionStorage.getItem(LOG_STORAGE_KEY) ||
+        (isTopLevelWindow() ? bridgeWindow.sessionStorage.getItem(LEGACY_LOG_STORAGE_KEY) : '') ||
+        '[]',
+    )
     if (Array.isArray(storedEntries))
       for (const storedEntry of storedEntries.slice(-MAX_QUEUED_EVENT_COUNT)) {
         if (

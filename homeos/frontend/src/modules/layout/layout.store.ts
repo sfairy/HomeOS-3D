@@ -117,7 +117,7 @@ export const useLayoutStore = defineStore('layout', () => {
   })
 
   // 布局加载/保存切片：loadConfig（防抖 + 竞态保护 + 默认值合并）、saveConfig（HA URL 校验 + 并发 coalesce）
-  const { loadConfig, saveConfig } = createLayoutPersistence({
+  const { loadConfig, saveConfig, saveLayoutSlice } = createLayoutPersistence({
     layoutConfig,
     layoutDirty,
     activeProfileId,
@@ -314,6 +314,7 @@ export const useLayoutStore = defineStore('layout', () => {
     loadConfig,
     saveConfig: saveConfigAndClearDraft,
     saveLayout: saveConfigAndClearDraft,
+    saveLayoutSlice,
     revertLayoutConfig,
     fetchProfiles,
     createProfile,

@@ -15,7 +15,7 @@ from ..orders import fulfill
 from ..settings import service as site_config
 from ...config import StoreSettings
 from ...platform.database.database import Database, checkpoint_wal
-from ...platform.database.models import Order, utcnow
+from ...platform.database.models import Account, Order, utcnow
 from ...platform.runtime.clock import iso_z
 
 logger = logging.getLogger("api.payments.sweeper")
@@ -199,8 +199,6 @@ def sweep_status() -> dict:
 
 MAX_FULFILLMENT_RETRIES = 5
 
-FULFILLMENT_RETRY_LOOKBACK_HOURS = 24
-
 
 def _retry_failed_fulfillments(database: Database, settings: StoreSettings, *, limit: int = 10) -> int:
     """自动重试「已收款但发码失败」的订单，返回本轮成功的笔数。
@@ -210,14 +208,11 @@ def _retry_failed_fulfillments(database: Database, settings: StoreSettings, *, l
     recovered = 0
     with database.session() as session:
         setting = site_config.get_setting(session)
-        moment = utcnow()
         orders = list(
             session.scalars(
                 select(Order)
                 .where(Order.status == "fulfillment_failed")
                 .where(Order.fulfillment_attempts < MAX_FULFILLMENT_RETRIES)
-                # 用 paid_at 而不是 created_at：下单早、支付晚的订单会被 created_at 窗口排除在外，钱收了没发码就永远补不上。
-                .where(Order.paid_at >= moment - timedelta(hours=FULFILLMENT_RETRY_LOOKBACK_HOURS))
                 .order_by(Order.paid_at.asc())
                 .limit(max(1, int(limit)))
             )
@@ -242,6 +237,45 @@ def _retry_failed_fulfillments(database: Database, settings: StoreSettings, *, l
     return recovered
 
 
+def _retry_failed_referral_rewards(database: Database, *, limit: int = 10) -> int:
+    """履约成功但邀请奖励发放失败的订单再试一次。"""
+    recovered = 0
+    with database.session() as session:
+        setting = site_config.get_setting(session)
+        if not setting.referral_enabled:
+            return 0
+        orders = list(
+            session.scalars(
+                select(Order)
+                .join(Account, Account.id == Order.account_id)
+                .where(Order.status.in_(("fulfilled", "partially_refunded")))
+                .where(Order.referral_reward_points_centi == 0)
+                .where(Order.amount_cents > Order.refund_amount_cents)
+                .where(Account.referred_by_account_id.is_not(None))
+                .order_by(Order.fulfilled_at.asc())
+                .limit(max(1, int(limit)))
+            )
+        )
+        for order in orders:
+            rate = order.referral_rate_percent
+            if rate is None:
+                rate = float(setting.referral_rate_percent or 0.0)
+            try:
+                with session.begin_nested():
+                    granted = fulfill.referrals.grant_order_reward(
+                        session,
+                        order=order,
+                        rate_percent=float(rate or 0.0),
+                        enabled=True,
+                    )
+            except Exception as error:
+                incidents.note("referral.reward.retry", order_no=order.order_no, error=error)
+                continue
+            if granted:
+                recovered += 1
+    return recovered
+
+
 def sweep_once(database: Database, settings: StoreSettings) -> SweepResult | None:
     with database.session() as session:
         setting = site_config.get_setting(session)
@@ -254,6 +288,9 @@ def sweep_once(database: Database, settings: StoreSettings) -> SweepResult | Non
     recovered = _retry_failed_fulfillments(database, settings, limit=max(1, int(settings.payment_sweep_batch or 25)))
     if recovered:
         logger.warning("支付巡检：履约失败订单已自动补发 %d 笔", recovered)
+    rewarded = _retry_failed_referral_rewards(database, limit=max(1, int(settings.payment_sweep_batch or 25)))
+    if rewarded:
+        logger.warning("支付巡检：补发邀请奖励 %d 笔", rewarded)
 
     from ..orders import delivery
 

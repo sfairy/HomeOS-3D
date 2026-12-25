@@ -4,6 +4,7 @@ import {
   courtyardGateModelId,
   isCourtyardGate,
 } from '../shared/courtyard-gates'
+import { pointOnWall } from '@/studio/shared/scene/arc'
 
 export const LOCK_ENTITY_FIELDS = [
   'entityId',
@@ -362,8 +363,8 @@ export function doorModels(config: any) {
           modelId: 'door:' + door.id,
           name: door.name || (DOOR_TYPE_LABELS as any)[resolvedDoorType] + ' ' + (index + 1),
           doorLabel: (DOOR_TYPE_LABELS as any)[resolvedDoorType],
-          x: wall.start.x + (wall.end.x - wall.start.x) * positionRatio,
-          y: wall.start.y + (wall.end.y - wall.start.y) * positionRatio,
+          x: pointOnWall(wall, positionRatio).x,
+          y: pointOnWall(wall, positionRatio).y,
         },
       ]
     },

@@ -19,6 +19,7 @@ from .reply import format_channel_reply
 from ....platform.contracts.agent_actor import AgentActor
 from ....platform.contracts.agent_chat import AgentChatOptions, AgentChatPort
 from ....platform.database.json_field import read_json_object
+from ....platform.security.auth_context import resolve_restrictions
 
 logger = logging.getLogger("homeos.channels.providers")
 
@@ -135,16 +136,15 @@ class ChannelsService:
         if not user_id:
             return None
         user = await self._find_user(user_id)
-        if user is None:
-            logger.warning("企微绑定用户不存在: %s", user_id)
+        if user is None or not bool(getattr(user, "is_active", True)):
+            logger.warning("企微绑定用户不存在或已停用: %s", user_id)
             return None
         prefs = read_json_object(user.preferences)
-        restrictions = prefs.get("restrictions") if isinstance(prefs.get("restrictions"), list) else None
-        # 实体级白名单（当前恒为空）：非空时收敛该渠道身份可控制的实体。
         return AgentActor(
             user_id=user.id,
             username=user.username,
-            restrictions=[str(item) for item in restrictions] if restrictions else None,
+            restrictions=resolve_restrictions(prefs),
+            role=str(getattr(user, "role", "") or "") or None,
         )
 
     async def _find_user(self, user_id: str) -> Any:

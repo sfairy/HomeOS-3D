@@ -803,6 +803,43 @@ export function renderComponentTemplates(deps: ComponentEditingDeps) {
       )
     }),
   )
+  applyComponentTemplateFilter(deps)
+}
+
+export const TEMPLATE_FILTERS: Record<string, string[]> = {
+  space: ['interaction3d', 'floorplan-auto-diagram', 'page-background', 'image', 'camera', 'vacuum-map'],
+  device: ['device-button', 'icon-button', 'icon-button-effect', 'air-conditioner', 'scene-mode', 'presence-sensor'],
+  info: ['navigation-button', 'title-button', 'light-statistics', 'time', 'date', 'weather'],
+  decor: ['line-chart', 'percentage-bar', 'panel-frame', 'flow-line'],
+}
+
+function applyComponentTemplateFilter(deps: ComponentEditingDeps) {
+  const filterRoot = document.getElementById('component-template-filter')
+  const list = deps.componentTemplateListElement
+  const body = document.querySelector('.component-template-body')
+  const selected = filterRoot?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.dataset.templateFilter || 'all'
+  const cards = [...list.querySelectorAll('.component-template-card')] as HTMLElement[]
+  const matched = TEMPLATE_FILTERS[selected] || []
+  const ordered =
+    selected === 'all'
+      ? cards
+      : [...cards.filter((card) => matched.includes(card.dataset.templateId || '')), ...cards.filter((card) => !matched.includes(card.dataset.templateId || ''))]
+  for (const card of ordered) {
+    const hit = selected === 'all' || matched.includes(card.dataset.templateId || '')
+    card.classList.toggle('hidden', !hit)
+    list.append(card)
+  }
+  body && (body.scrollTop = 0)
+  if (filterRoot && filterRoot.dataset.bound !== '1') {
+    filterRoot.dataset.bound = '1'
+    filterRoot.addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-template-filter]')
+      if (!button) return
+      for (const candidate of filterRoot.querySelectorAll<HTMLButtonElement>('[data-template-filter]'))
+        candidate.setAttribute('aria-pressed', String(candidate === button))
+      applyComponentTemplateFilter(deps)
+    })
+  }
 }
 
 export function renderNavigationIconPreview(_deps: ComponentEditingDeps, navigationIconName: any) {

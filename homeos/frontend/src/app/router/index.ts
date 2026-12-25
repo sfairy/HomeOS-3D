@@ -7,12 +7,13 @@ import { isNavigationLockedAfterRestore } from '@/core/base/post-restore-lock'
 import { getBackendUnreachableHint, isBackendUnreachableError } from '@/core/base/error-message'
 import { withBackendBootRetry } from '@/core/base/api-boot-retry'
 import { isDynamicImportFailure, lazyView, reloadOnceForStaleChunk } from '@/core/base/lazy-component'
-import { resolveNavigationTarget, resolveZeroUserTarget } from './auth'
+import { loginPathWithNext, resolveNavigationTarget, resolveZeroUserTarget } from './auth'
 import { loadDisplayView, loadEditorView, loadStudioView, registerShellNavigation } from '@/studio/index'
 import {
   getLicenseActivated,
   hasLicenseFeatureAccess,
   isLicenseFeatureGranted,
+  peekLicenseAvailability,
   setLicenseActivated,
   setLicenseFeatureAccess,
   shouldRefreshLicenseFeatures,
@@ -186,6 +187,7 @@ const routes: RouteRecordRaw[] = [
         path: 'mode-logs',
         name: 'mode-logs',
         component: lazyView(() => import('@/modules/home-mode/views/TriggerLogsPage.vue')),
+        meta: { requiresFeature: 'module.home_mode' },
       },
       {
         // 安防中心（监控/告警等；功能码 module.security 门禁）
@@ -370,7 +372,8 @@ async function refreshLicenseAvailability(
   if (!shouldRefreshLicenseStatus(forceRefresh)) return
   try {
     const status = await fetchLicenseAvailability(early)
-    setLicenseActivated(!status.data.required || status.data.allowed)
+    const apiOk = status.data.apiAllowed ?? status.data.allowed
+    setLicenseActivated(!status.data.required || Boolean(apiOk))
     // 同一份可用性快照留给激活页：它首帧就用这份数据画状态句 / 表单可见性。
     rememberLicenseAvailability(status.data)
   } catch (licenseError) {
@@ -407,7 +410,11 @@ async function refreshLicenseFeatureAccess(
 
 /** 需要设置锁保护的导航目标：设置分区与 3D 编辑器（同一把锁）。 */
 function isSettingsLockScope(to: { path?: string; name?: unknown }): boolean {
-  return Boolean(to.path?.startsWith('/settings')) || to.name === 'builder'
+  return (
+    Boolean(to.path?.startsWith('/settings')) ||
+    to.name === 'studio' ||
+    to.name === 'studio-editor'
+  )
 }
 
 /**
@@ -518,7 +525,13 @@ router.beforeEach(async (to, from) => {
 
   // 后端不可达：放行入户页，其余阻断（不假装已授权）
   if (getSystemInitialized() === 'offline') {
-    if (to.name === 'register' || to.name === 'login' || to.name === 'activation' || to.name === 'reset-password') {
+    if (
+      to.name === 'register' ||
+      to.name === 'login' ||
+      to.name === 'activation' ||
+      to.name === 'reset-password' ||
+      to.name === 'license-recovery'
+    ) {
       await settleEntryAssets()
       return
     }
@@ -526,10 +539,10 @@ router.beforeEach(async (to, from) => {
   }
 
   // 已初始化仍在注册页：注册入口已关闭，按登录态分流
-  if (to.name === 'register') return auth.isAuthenticated ? '/' : '/login'
+  if (to.name === 'register') return auth.isAuthenticated ? '/' : loginPathWithNext(to)
 
   // 需认证但未登录：先登录，登录后再谈授权
-  if (!auth.isAuthenticated && to.meta?.requiresAuth) return '/login'
+  if (!auth.isAuthenticated && to.meta?.requiresAuth) return loginPathWithNext(to)
 
   // 3. 商业授权检测（登录之后）
   //
@@ -547,7 +560,12 @@ router.beforeEach(async (to, from) => {
   if (getLicenseActivated() === false) {
     // `reset-password` 与登录页同属「未激活也要能进的修复入口」：授权过期时用户仍可能
     // 忘记本机密码，把找回页挡掉等于把唯一的门也锁了。
-    if (to.name === 'activation' || to.name === 'login' || to.name === 'reset-password') {
+    if (
+      to.name === 'activation' ||
+      to.name === 'login' ||
+      to.name === 'reset-password' ||
+      to.name === 'license-recovery'
+    ) {
       await settleEntryAssets()
       return
     }
@@ -563,7 +581,12 @@ router.beforeEach(async (to, from) => {
         chrome.notify(getBackendUnreachableHint(), 'error')
       }
     }
-    if (to.name === 'login' || to.name === 'activation' || to.name === 'reset-password') {
+    if (
+      to.name === 'login' ||
+      to.name === 'activation' ||
+      to.name === 'reset-password' ||
+      to.name === 'license-recovery'
+    ) {
       await settleEntryAssets()
       return
     }
@@ -605,7 +628,11 @@ router.beforeEach(async (to, from) => {
   // 后端已把系统配置的写入口收敛到 `require_owner`（导出明文密钥还要过设置锁）。
   // 若前端仍放非管理员进来，他们会看到一屏设置项、点保存吃 403 —— 比直接说明
   // 「需要管理员」更糟。`isOwner` 一直在 auth store 里躺着没人用，这里接上。
-  if (auth.isAuthenticated && !auth.isOwner && (to.path?.startsWith('/settings') || to.name === 'builder')) {
+  if (
+    auth.isAuthenticated &&
+    !auth.isOwner &&
+    (to.path?.startsWith('/settings') || to.name === 'studio' || to.name === 'studio-editor')
+  ) {
     chrome.notify('系统设置仅管理员可访问', 'warning')
     return '/'
   }
@@ -656,6 +683,20 @@ router.beforeEach(async (to, from) => {
     }
     chrome.notify('当前授权未包含该模块，请联系授权管理员。', 'warning')
     return { name: 'dashboard' }
+  }
+
+  const availability = peekLicenseAvailability()
+  if (availability?.required) {
+    const isDisplayRoute = to.name === 'dashboard' || to.name === 'display' || to.name === 'homeos'
+    const isEditorRoute = to.name === 'studio' || to.name === 'studio-editor'
+    if (isDisplayRoute && availability.displayAllowed === false) {
+      chrome.notify('当前授权未包含展示页能力。', 'warning')
+      return { name: 'license-recovery' }
+    }
+    if (isEditorRoute && availability.editorAllowed === false) {
+      chrome.notify('当前授权未包含编辑器能力。', 'warning')
+      return { name: 'license-recovery' }
+    }
   }
 
   // 已认证用户（非 login/activation 路由）解析 profile 参数

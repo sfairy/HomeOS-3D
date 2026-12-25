@@ -50,6 +50,7 @@ from .lighting import (
 )
 from .projects.schema import Project, ProjectDraft
 from .schemas import Studio3DDraftUpdate
+from .studio_draft import has_curtain_arcs, has_height_bases, has_wall_arcs, validate_studio_scene
 from .versioning import resolve_scene_version
 from ...dashboard.panel.asset_refs import validate_assets
 from ....platform.http.errors import BusinessException, ErrorCode, api_error
@@ -191,7 +192,18 @@ def validate_light_ranges(scene: Any) -> None:
         )
 
 
-def save_draft(database: Session, settings, user, payload: Studio3DDraftUpdate, catalog=None) -> dict:
+def _assert_save_capabilities(previous_scene: dict, headers) -> None:
+    if headers is None:
+        return
+    if headers.get("X-Studio-Height-Bases") != "1" and has_height_bases(previous_scene):
+        raise HTTPException(412, "当前户型已使用物件高度基准，请刷新绘制页后再保存。")
+    if headers.get("X-Studio-Wall-Arcs") != "1" and has_wall_arcs(previous_scene):
+        raise HTTPException(412, "当前户型包含弧墙，请刷新至支持弧墙的编辑器后再保存。")
+    if headers.get("X-Studio-Curtain-Arcs") != "1" and has_curtain_arcs(previous_scene):
+        raise HTTPException(412, "当前户型包含弧形窗帘轨道，请刷新至支持弧轨的编辑器后再保存。")
+
+
+def save_draft(database: Session, settings, user, payload: Studio3DDraftUpdate, catalog=None, request=None) -> dict:
     # 户型图里的图片引用（``user:`` / ``studio3d:``）必须先校验存在：草稿一旦写进去，后续删除 / 覆盖图片时它就会成为「删除不掉的引用」，而用户其实只是选了一张已删的图。校验与写入必须共用素材目录的 mutation lock：否则「校验通过」与「提交草稿」之间可以插进一次删除，草稿里就留下指向不存在图片的 assetId。
     lock = catalog.mutation_lock if catalog is not None else nullcontext()
     with lock:
@@ -200,11 +212,17 @@ def save_draft(database: Session, settings, user, payload: Studio3DDraftUpdate, 
         validate_window_designs(payload.scene)
         validate_door_openings(payload.scene)
         validate_floor_regions(payload.scene)
+        validate_studio_scene(payload.scene)
         if catalog is not None:
             validate_assets(catalog, payload.scene)
         # 读侧计划（快照 / 全表草稿扫描 / 影响面计算）先做完，再开写事务。注意：计划阶段会把「旧写入方省略的地面分区 / 色档」按上一版补回，因此**必须用 plan.scene 落盘**，不能用 payload.scene。
         try:
             plan = _plan_draft_save(database, settings, user, payload, catalog)
+            previous_scene = draft_repository.read_snapshot(database)
+            _assert_save_capabilities(
+                previous_scene.scene if previous_scene is not None else {},
+                getattr(request, "headers", None),
+            )
         except Exception:
             database.rollback()
             raise

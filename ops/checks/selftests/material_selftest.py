@@ -261,6 +261,13 @@ def _material_theme_store() -> None:
                 _rejects(materials, {**base, 'slots': {'wall': {'rotation': 90}}}),
             )
             check(
+                '墙槽接受弧墙旋转与镜像',
+                not _rejects(
+                    materials,
+                    {**base, 'slots': {'wall': {'textureId': 'builtin-mat:oak', 'arcRotation': 90, 'arcMirror': True}}},
+                ),
+            )
+            check(
                 'rug 支持镜像',
                 not _rejects(
                     materials,

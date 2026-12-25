@@ -257,6 +257,7 @@ watch(
             </div>
             <div id="navigator-content">
                 <div class="dashboard-control">
+                    <button type="button" id="day-night-open" hidden>日夜自动切换</button>
                     <section id="dashboard-font-settings" class="dashboard-font-settings"
                         aria-labelledby="dashboard-font-settings-title" hidden>
                         <div class="dashboard-font-settings-heading"><strong
@@ -305,12 +306,16 @@ watch(
                     </div>
                 </div>
                 <div class="popup-control" hidden>
-                    <div class="dashboard-control-heading"><span>全局组合弹窗</span><button id="popup-new" type="button"
-                            disabled>新建</button></div> <select id="popup-select"
-                        aria-label="选择组合弹窗" hidden disabled>
+                    <div class="dashboard-control-heading"><span>全局组合弹窗</span>
+                        <div class="popup-heading-actions">
+                            <button id="popup-new" type="button" disabled>新建</button>
+                            <button id="popup-actions-button" type="button" aria-label="组合弹窗操作"
+                                aria-expanded="false" disabled>···</button>
+                        </div>
+                    </div>
+                    <select id="popup-select" aria-label="选择组合弹窗" hidden disabled data-native-select="true">
                         <option value="">暂无组合弹窗</option>
-                    </select> <button id="popup-actions-button" type="button" hidden disabled
-                        aria-hidden="true"></button>
+                    </select>
                     <div id="popup-list" class="popup-list" role="listbox" aria-label="已创建的组合弹窗"></div>
                     <div id="popup-actions-menu" class="page-actions-menu popup-list-context-menu" hidden> <button
                             type="button" data-popup-action="rename">重命名</button> <button type="button"
@@ -335,6 +340,10 @@ watch(
                 </div>
                 <div class="workspace-toolbar">
                     <div class="workspace-primary-actions">
+                        <div id="day-night-preview" role="group" aria-label="预览时段" hidden>
+                            <button type="button" data-phase="day">☀ 白天</button>
+                            <button type="button" data-phase="night">🌙 晚上</button>
+                        </div>
                         <div class="history-toolbar-actions" aria-label="编辑历史"><button id="undo"
                                 class="history-toolbar-button" type="button" title="撤销（最多 10 步）" aria-label="撤销"
                                 disabled><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -379,6 +388,12 @@ watch(
         >
             <div class="panel-heading">
                 <h2>属性</h2>
+            </div>
+            <div id="day-night-summary" hidden><span></span><button type="button">修改</button></div>
+            <div id="day-night-lock-row" hidden>
+                <button id="day-night-lock" type="button" class="day-night-toggle" role="checkbox" aria-checked="false">
+                    不随日夜自动变色<small id="day-night-mixed" hidden>部分固定</small><span aria-hidden="true"></span>
+                </button>
             </div>
             <div id="inspector-empty" class="property-section inspector-empty">
                 <p>选择一个控件开始编辑。</p>

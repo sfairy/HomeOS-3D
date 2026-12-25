@@ -28,6 +28,7 @@ from .config_ctx import (
 from .extra_commands import validate_extra_sources
 from .extra_types import EXTRA_TYPES
 from .field_sets import WIDGET_COMMON_FIELDS
+from .marker_height import validate_marker_height
 
 #: 绿植类允许的模型（只有这些模型会被 ``plant`` 集合收纳）。
 INDOOR_PLANT_MODEL_TYPES = (
@@ -546,6 +547,7 @@ def validate_device_bindings(ctx: ValidationContext, items: Any, model_type: str
             if model_type in ANIMATION_MODEL_TYPES:
                 _validate_animation_bindings(item, model_type, fail)
             _validate_device_item(ctx, item, fail, model_type)
+            validate_marker_height(item, low=-6, high=20, path=f"{model_type} 标签")
             if not _register_device_item(seen_ids, seen_models, item):
                 fail()
 

@@ -3,6 +3,9 @@ import type { EditorResources } from '@/studio/platform/editor-resources'
 import { getExportFurnitureJson, setExportFurnitureJson } from '@/studio/shared/window-contract'
 import { type StudioControlElement } from '../app-types'
 import { trimSharedGeometryCache } from '../../render/shared-geometry-cache'
+import { handleFloorRegionKey } from '@/studio/authoring/interaction/floor-region-tools'
+import { generateId } from '@/studio/authoring/editor/naming'
+import { patchStudioFacadeState } from '@/studio/engine/facades'
 
 /* 全局键盘/窗口消息短路（撤销重做、相机、导出快捷键等）。 */
 
@@ -57,6 +60,7 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
     undoStudioHistory,
     updateSnapIndicator,
     validateSelectionChange,
+    showToast,
   } = deps
   if (
     (on(window, 'keydown', (windowKeyDownEvent) => {
@@ -119,6 +123,28 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
         windowKeyDownEvent.preventDefault()
         rotateSelection()
         return
+      }
+      if (appCtx.activeToolName === 'floor-region') {
+            const handled = handleFloorRegionKey(windowKeyDownEvent.key, {
+          point: { x: 0, y: 0 },
+          source: {
+            walls: appCtx.studioState.walls,
+            pixelsPerMeter: getPixelsPerMeter(),
+            mergeTolerance: Math.max(1, (getPixelsPerMeter() || 100) * 0.01),
+            excludeLoops: [],
+          },
+          activeFloorId: appCtx.activeFloorId,
+          floors: appCtx.studioProject?.floors || [],
+          createId: generateId,
+          pushUndoEntry: captureUndoSnapshot,
+          markDocumentDirty,
+          notify: showToast,
+        }, patchStudioFacadeState)
+        if (handled) {
+          windowKeyDownEvent.preventDefault()
+          refreshStudioView()
+          return
+        }
       }
       if (windowKeyDownEvent.key === 'Delete' || windowKeyDownEvent.key === 'Backspace') {
         windowKeyDownEvent.preventDefault()

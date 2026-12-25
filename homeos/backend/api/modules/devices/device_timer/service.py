@@ -11,7 +11,9 @@ from sqlalchemy import delete, select
 from shared_py.runtime.clock import naive_utc, naive_utc_now
 
 from ..commands.outcome import ControlOutcome, outcome_from_tool_result
-from ....platform.database.models import DeviceTimer
+from ....platform.database.models import DeviceTimer, User
+from ....platform.security.auth_context import resolve_restrictions
+from ....platform.security.entity_access import is_entity_allowed
 
 logger = logging.getLogger("homeos.device_timer")
 
@@ -291,6 +293,14 @@ class DeviceTimerService:
         self, timer_id: str, entity_id: str, service: str, service_data: str, *, overdue: bool = False
     ) -> ControlOutcome:
         domain = entity_id.split(".", 1)[0]
+        if not await asyncio.to_thread(self._creator_may_control, timer_id, entity_id):
+            return ControlOutcome(
+                applied=False,
+                verified=None,
+                queued=False,
+                rejected=True,
+                reason="创建者已无权控制该实体",
+            )
         try:
             data = json.loads(service_data) if service_data else {}
             if not isinstance(data, dict):
@@ -351,6 +361,7 @@ class DeviceTimerService:
                     "service": row.service,
                     "serviceData": row.service_data or "{}",
                     "fireAt": row.fire_at,
+                    "createdBy": row.created_by,
                 }
                 for row in rows
             ]
@@ -390,6 +401,21 @@ class DeviceTimerService:
             session.add(row)
             session.commit()
             return row.id
+
+    def _creator_may_control(self, timer_id: str, entity_id: str) -> bool:
+        """到点执行前再核一次创建者的实体 ACL；创建者缺失时按系统任务放行。"""
+        with self._database.session_factory() as session:
+            timer = session.get(DeviceTimer, timer_id)
+            created_by = str(getattr(timer, "created_by", "") or "").strip() if timer is not None else ""
+            if not created_by:
+                return True
+            user = session.scalars(select(User).where(User.username == created_by)).first()
+            if user is None:
+                user = session.get(User, created_by)
+            if user is None or not bool(getattr(user, "is_active", True)):
+                return False
+            restrictions = resolve_restrictions(getattr(user, "preferences", None))
+            return is_entity_allowed(entity_id, restrictions)
 
     def _delete(self, timer_id: str) -> None:
         with self._database.session_factory() as session:

@@ -66,10 +66,12 @@ POSITION_BOUNDS: tuple[tuple[str, float, float], ...] = (
     ('y', -1_000_000, 1_000_000),
     ('height', 0, 20),
 )
+#: 模型锚点标签的相对高度：缺省放行，出现时必须落在区间内。
+HEIGHT_OFFSET_BOUNDS: tuple[tuple[str, float, float], ...] = (('heightOffset', -6, 20),)
 #: 尺寸：出现即必须为正数（上限刻意不设，放大控件是用户明确意图）。
 SIZE_FIELDS = ('size', 'iconSize', 'hitSize')
 #: 控件通用开关字段。
-WIDGET_FLAG_FIELDS = ('visible', 'hiddenClickable', 'buttonHidden', 'motionEnabled', 'funMessages')
+WIDGET_FLAG_FIELDS = ('visible', 'hiddenClickable', 'buttonHidden', 'motionEnabled', 'funMessages', 'followFloor')
 
 # ── 点击动作枚举（各控件档位不同，分开列出而非强行合并）灯 / 空调 / 床帘组等：聚焦 + 开灯三档。
 CLICK_ACTIONS = ('focus', 'turn-on-focus', 'turn-on', 'turn-on-panel')
@@ -500,6 +502,8 @@ def validate_layout_widget(ctx: ValidationContext, widget: dict, rules: WidgetRu
         if not ctx.required_numbers(widget, rules.position_bounds):
             ctx.fail()
     elif not ctx.numbers_within(widget, rules.position_bounds):
+        ctx.fail()
+    if not ctx.numbers_within(widget, HEIGHT_OFFSET_BOUNDS):
         ctx.fail()
     if not ctx.positive_fields(widget, rules.size_fields):
         ctx.fail()

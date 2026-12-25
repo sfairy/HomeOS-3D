@@ -1874,7 +1874,16 @@ export function createStudioDraftRepository(options: StudioDraftRepositoryOption
         method,
         body,
         baseUrl: '',
-        headers: { Accept: 'application/json' },
+        headers: {
+          Accept: 'application/json',
+          ...(method === 'PUT'
+            ? {
+                'X-Studio-Wall-Arcs': '1',
+                'X-Studio-Curtain-Arcs': '1',
+                'X-Studio-Height-Bases': '1',
+              }
+            : {}),
+        },
         csrf: csrfHeaders,
         credentials: 'same-origin',
         timeoutMs,
@@ -1921,6 +1930,9 @@ export function createStudioDraftRepository(options: StudioDraftRepositoryOption
         if (body.length > 60_000) return false
         const headers: Record<string, string> = {
           'Content-Type': 'application/json',
+          'X-Studio-Wall-Arcs': '1',
+          'X-Studio-Curtain-Arcs': '1',
+          'X-Studio-Height-Bases': '1',
           ...csrfHeaders('PUT'),
         }
         if (!headers['X-CSRF-Token']) {

@@ -39,6 +39,27 @@
     </div>
 
     <div
+      v-if="authStore.isAuthenticated && pendingActiveAlerts.length"
+      class="nc-active-alerts"
+      role="region"
+      aria-label="仍在生效的告警"
+    >
+      <div class="nc-active-alerts__head">
+        <span>{{ '仍在生效' }}</span>
+        <span class="nc-active-alerts__count">{{ pendingActiveAlerts.length }}</span>
+      </div>
+      <div v-for="alert in pendingActiveAlerts" :key="`${alert.ruleId}:${alert.entityId}`" class="nc-active-alerts__row">
+        <div class="nc-active-alerts__copy">
+          <strong>{{ alert.message || alert.entityId || alert.ruleId }}</strong>
+          <span>{{ alert.entityId }}{{ alert.escalated ? ' · 已升级' : '' }}</span>
+        </div>
+        <button type="button" class="nc-action-btn" @click="acknowledgeActiveAlert(alert)">
+          {{ '确认' }}
+        </button>
+      </div>
+    </div>
+
+    <div
       v-if="authStore.isAuthenticated"
       class="nc-filters"
       role="tablist"
@@ -243,6 +264,8 @@ const {
   dndSettings,
   remoteLoading,
   remoteError,
+  activeAlerts: activeAlertsRaw,
+  acknowledgeActiveAlert,
   activeSource,
   focusedIndex,
   listRef,
@@ -275,6 +298,14 @@ const displayNotifications = computed(() => {
 const unreadCount = computed(() => {
   if (unreadCountRaw == null) return 0
   return typeof unreadCountRaw === 'number' ? unreadCountRaw : (unreadCountRaw.value ?? 0)
+})
+const pendingActiveAlerts = computed(() => {
+  const list = Array.isArray(activeAlertsRaw)
+    ? activeAlertsRaw
+    : Array.isArray(activeAlertsRaw?.value)
+      ? activeAlertsRaw.value
+      : []
+  return list.filter((alert) => alert && !alert.acknowledged)
 })
 
 /** 分页相关的值同样可能是 ref（inject / HMR / 直接组合式调用三种来源）。 */

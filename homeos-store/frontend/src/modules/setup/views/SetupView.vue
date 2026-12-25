@@ -169,11 +169,17 @@ async function submit() {
       return;
     }
     if (response.status === 409) {
-      state.value = "initialized";
-      showRedirect.value = true;
-      window.setTimeout(() => {
-        window.location.assign("/admin");
-      }, 1500);
+      const detail = typeof body.detail === "string" ? body.detail : "";
+      if (detail.includes("管理员账号已存在")) {
+        state.value = "initialized";
+        showRedirect.value = true;
+        window.setTimeout(() => {
+          window.location.assign("/admin");
+        }, 1500);
+        return;
+      }
+      showError(fromResponse(response, body, "初始化失败，请重试。").message);
+      submitting.value = false;
       return;
     }
     showError(fromResponse(response, body, "初始化失败，请重试。").message);

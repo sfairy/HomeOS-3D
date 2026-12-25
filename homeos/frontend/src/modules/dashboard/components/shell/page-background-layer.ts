@@ -22,6 +22,10 @@ type MountPageBackgroundOptions = {
   className?: string
   /** 编辑态：素材缺失 / 加载失败时把提示写进层里。 */
   editable?: boolean
+  /** 日夜切换预载：图片就绪为 true，失败为 false。 */
+  backgroundReady?: (loaded: boolean) => void
+  /** 预载取消时释放图片请求。 */
+  cleanup?: (dispose: () => void) => void
 }
 
 const DEFAULT_CANVAS_WIDTH = 2778
@@ -97,6 +101,13 @@ export function mountPageBackgroundLayer(options: MountPageBackgroundOptions): H
     const image = document.createElement('img')
     image.alt = ''
     image.draggable = false
+    if (options.backgroundReady) {
+      image.onload = () => options.backgroundReady?.(true)
+      image.onerror = () => options.backgroundReady?.(false)
+      options.cleanup?.(() => {
+        image.onload = image.onerror = null
+      })
+    }
     image.src = resolvePageBackgroundImage(background, options) || ''
     layer.append(image)
     return layer
@@ -104,6 +115,7 @@ export function mountPageBackgroundLayer(options: MountPageBackgroundOptions): H
 
   const assetUrl = resolvePageBackgroundImage(background, options)
   if (!assetUrl) {
+    options.backgroundReady?.(false)
     if (options.editable) layer.textContent = '尚未选择背景图片'
     return layer
   }
@@ -139,6 +151,7 @@ function drawPageBackgroundImage(
     const naturalHeight = image.naturalHeight
     if (!naturalWidth || !naturalHeight) {
       release()
+      options.backgroundReady?.(false)
       return
     }
     const devicePixelRatio = globalThis.devicePixelRatio || 1
@@ -151,16 +164,22 @@ function drawPageBackgroundImage(
     const scale = Math.min(1, ratio, 1000 / Math.max(naturalWidth, naturalHeight))
     canvas.width = Math.max(1, Math.round(naturalWidth * scale))
     canvas.height = Math.max(1, Math.round(naturalHeight * scale))
-    canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height)
+    const context = canvas.getContext('2d')
+    context?.drawImage(image, 0, 0, canvas.width, canvas.height)
+    options.backgroundReady?.(Boolean(context))
     release()
   }
   image.onerror = () => {
     release()
+    options.backgroundReady?.(false)
     if (options.editable) {
       layer.replaceChildren()
       layer.textContent = '背景图片无法加载'
     }
   }
+  options.cleanup?.(() => {
+    release()
+  })
   image.src = assetUrl
 }
 

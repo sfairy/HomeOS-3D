@@ -21,12 +21,20 @@ export function getWaterStatus(config?: AxiosRequestConfig) {
   return apiGet<WaterStatus>('/security/water/status', { dedupe: false, ...config })
 }
 
+export interface WaterValveCommandResult {
+  success: boolean
+  queued?: boolean
+  verified?: boolean | null
+  entityId: string
+  service: string
+}
+
 /** 关闭主水阀（用户确认后执行，服务端会写审计事件）。 */
 export function closeWaterValve(config?: AxiosRequestConfig) {
-  return apiPost<{ success: boolean; entityId: string; service: string }>('/security/water/close-valve', {}, config)
+  return apiPost<WaterValveCommandResult>('/security/water/close-valve', {}, config)
 }
 
 /** 重新打开主水阀。 */
 export function openWaterValve(config?: AxiosRequestConfig) {
-  return apiPost<{ success: boolean; entityId: string; service: string }>('/security/water/open-valve', {}, config)
+  return apiPost<WaterValveCommandResult>('/security/water/open-valve', {}, config)
 }

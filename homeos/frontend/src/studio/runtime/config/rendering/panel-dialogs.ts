@@ -12,9 +12,11 @@ import { windowBindingHint } from '@/studio/shared/scene/window/models'
 import { randomUUID } from '@/core/base/random-uuid'
 import { withFixedLightEffects } from '@/studio/bridge/presets'
 import { DEFAULT_LABEL_ICON_SIZE, DEFAULT_LABEL_SIZE } from '@/studio/bridge/temperature-humidity'
-import { copyBatchFields, openBatchApply } from '../batch-apply'
+import { copyBatchFields, markerHeightBatchField, openBatchApply } from '../batch-apply'
 import { nasGroups } from '../../devices/nas/nas'
 import { requestInteraction3dAccess } from '@/studio/bridge/bridge'
+import { filterClimateModels } from '../climate-kind'
+import { wallPlanPoints } from '@/studio/shared/scene/arc'
 
 /** 面板弹窗需要的外部句柄（**只读**，无 `let` 捕获、无重赋值）。`e` 是 `attachEditorPanelRendering(e)` 的入参；另 7 项是宿主里的兄弟函数，同时挂在宿主末尾`Object.assign(e, {...})` 的公开面上 —— 按 deps 注入与闭包捕获等价。 */
 interface PanelDialogsDeps {
@@ -64,6 +66,7 @@ interface AddDialogProgressHost {
   floorSelection?: string
   collectionKey: string
   modelIdKey: string
+  deviceKind?: string
   usesModelBinding?: boolean
   getItemList: () => ReadonlyArray<Record<string, unknown>>
 }
@@ -78,7 +81,10 @@ function currentConfigurationProgress(editorHost: AddDialogProgressHost) {
         : floorRecords,
     models = scopedFloors.flatMap((floorRecord) => {
       const modelList = editorHost.usesModelBinding ? floorRecord[editorHost.collectionKey] : floorRecord['groups']
-      return Array.isArray(modelList) ? (modelList as Array<{ id?: unknown }>) : []
+      return filterClimateModels(
+        Array.isArray(modelList) ? (modelList as Array<{ id?: unknown; type?: unknown }>) : [],
+        String(editorHost.deviceKind || ''),
+      )
     })
   return configurationProgress({
     models,
@@ -227,11 +233,12 @@ export function openAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent: any
     currentFloorRecord = (editorHost.sceneMetadata?.floors as ReadonlyArray<Record<string, unknown>> | undefined)?.find(
       (floorProbe) => floorProbe.id === editorHost.floorSelection,
     ),
-    floorModelList = (
-      currentFloorRecord
+    floorModelList = filterClimateModels(
+      (currentFloorRecord
         ? (editorHost.usesModelBinding ? currentFloorRecord[editorHost.collectionKey] : currentFloorRecord.groups) || []
-        : []
-    ) as ReadonlyArray<PickerChoiceRecord>,
+        : []) as ReadonlyArray<PickerChoiceRecord>,
+      editorHost.deviceKind,
+    ),
     pickerUnit = editorHost.usesModelBinding ? editorHost.kindLabel : '灯组',
     configuredModelKeySet = new Set(
       (editorHost.getItemList() as ReadonlyArray<PickerChoiceRecord>).map((configuredItemProbe) =>
@@ -352,7 +359,7 @@ export function openAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent: any
               : {}),
         }
         editorHost.usesModelBinding || Object.assign(newItem, withFixedLightEffects(newItem))
-        editorHost.getItemList().push(newItem)
+        editorHost.setItemList([...editorHost.getItemList(), newItem])
         editorHost.text = newItem.id
         refreshEditorPreview()
         renderPanel()
@@ -405,10 +412,7 @@ export async function openVacuumRoomPicker(deps: PanelDialogsDeps, roomPickerTri
           roomVacuumModel = roomModelFloor?.vacuums?.find(
             (roomVacuumModelProbe: any) => roomVacuumModelProbe.id === vacuumModelRecord.modelId,
           ),
-          flatMap = (roomModelFloor?.plan?.walls || []).flatMap((wallSegment: any) => [
-            wallSegment.start,
-            wallSegment.end,
-          ]),
+          flatMap = (roomModelFloor?.plan?.walls || []).flatMap((wallSegment: any) => wallPlanPoints(wallSegment)),
           averageWallCoordinate = (axisKey: any) =>
             flatMap.length
               ? flatMap.reduce((coordinateSum: any, wallPoint: any) => coordinateSum + wallPoint[axisKey], 0) /
@@ -1081,14 +1085,7 @@ export function openLabelBatchApplyDialog(deps: PanelDialogsDeps, sourceLabelIte
             labelTargetProbe.id !== sourceLabelItem.id && labelTargetProbe.floorId === sourceLabelItem.floorId,
         ),
       fields: [
-        {
-          key: 'height',
-          label: '高度',
-          unit: ' 米',
-          fallback: 1.8,
-          optional: true,
-          format: (formattedHeightValue: any) => Number(formattedHeightValue).toFixed(1),
-        },
+        markerHeightBatchField(false),
         {
           key: 'size',
           label: '信息框宽度',

@@ -24,7 +24,7 @@ import time
 from typing import Any
 
 from fastapi import HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from ....dependencies import CurrentUser, DatabaseSession, OwnerOnlyUser
 from ....platform.database.runtime_kv import (
@@ -56,8 +56,10 @@ _PIN_LIMITER = LoginAttemptLimiter(max_failures=5, window_seconds=300, block_sec
 
 
 class PinPayload(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
     pin: str = Field(min_length=PIN_MIN_LENGTH, max_length=PIN_MAX_LENGTH)
-    old_pin: str | None = Field(default=None, max_length=PIN_MAX_LENGTH)
+    old_pin: str | None = Field(default=None, max_length=PIN_MAX_LENGTH, alias="oldPin")
 
 
 class TogglePayload(BaseModel):

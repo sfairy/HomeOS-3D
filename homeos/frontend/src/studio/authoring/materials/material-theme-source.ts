@@ -32,6 +32,8 @@ export interface MaterialThemeSlotValue {
   metalness?: number
   tone?: number
   mirror?: boolean
+  arcRotation?: number
+  arcMirror?: boolean
 }
 
 export interface MaterialThemeDocument {

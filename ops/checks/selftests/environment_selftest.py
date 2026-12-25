@@ -590,6 +590,20 @@ def _water_monitor() -> None:
             "attributes": {"unit_of_measurement": "m³/h"},
         }
         check("燃气流量不计入用水（单位相同也不能误判）", flow_lpm(gas_flow) is None, str(flow_lpm(gas_flow)))
+        from homeos.backend.api.modules.water.usage import meter_reading_m3
+
+        gallon = {
+            "entity_id": "sensor.water_meter_gal",
+            "state": "1",
+            "attributes": {"device_class": "water", "unit_of_measurement": "gal"},
+        }
+        cubic_feet = {
+            "entity_id": "sensor.water_meter_ft3",
+            "state": "1",
+            "attributes": {"device_class": "water", "unit_of_measurement": "ft³"},
+        }
+        check("水表加仑折成立方米", abs((meter_reading_m3(gallon) or 0) - 0.003785411784) < 1e-12)
+        check("水表立方英尺折成立方米", abs((meter_reading_m3(cubic_feet) or 0) - 0.028316846592) < 1e-12)
 
 
     def test_leak_sensor_not_double_reported() -> None:
@@ -827,12 +841,188 @@ def _hazard_auto_action() -> None:
     main()
 
 
+def _weather() -> None:
+    """天气预警：坐标 0 有效、通道跟随配置、红色联动失败下一轮可重试。"""
+
+    import asyncio
+    from typing import Any
+
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
+
+    ensure_repo_on_path()
+
+    from homeos.backend.api.modules.environment.weather.linkage import WeatherAutoLinkageService
+    from homeos.backend.api.modules.environment.weather.watch import (
+        WeatherWatchService,
+        resolve_weather_alert_channels,
+    )
+
+    class Cfg(dict):
+        def get(self, key, default=None):  # noqa: A003 - 对齐 app_config.get
+            return dict.get(self, key, default)
+
+    def test_channels_follow_security_default() -> None:
+        cfg = Cfg(
+            {
+                "security": {"alertChannels": ["in_app"], "alertChannelsExplicit": False},
+                "external": {},
+            }
+        )
+        check("出厂站内默认不锁死外发", resolve_weather_alert_channels(cfg, {}) is None)
+        cfg["security"]["alertChannelsExplicit"] = True
+        check("用户显式只选站内", resolve_weather_alert_channels(cfg, {}) == ["in_app", "socket"])
+        cfg["security"] = {"alertChannels": ["in_app", "webpush"], "alertChannelsExplicit": True}
+        check("显式通道补上 socket", resolve_weather_alert_channels(cfg, {}) == ["in_app", "webpush", "socket"])
+
+    def test_watch_retries_failed_red_linkage() -> None:
+        async def scenario() -> None:
+            alerts = [
+                {
+                    "level": "red",
+                    "type": "暴雨",
+                    "title": "暴雨",
+                    "description": "",
+                    "effectiveFrom": "2026-12-26T00:00:00Z",
+                }
+            ]
+
+            class External:
+                async def fetch_open_weather_alerts(self, lat, lon, api_key):
+                    return {"alerts": alerts}
+
+            class Notify:
+                def __init__(self) -> None:
+                    self.calls: list[tuple] = []
+
+                async def notify(self, *args, **kwargs):
+                    self.calls.append((args, kwargs))
+                    return {"id": 1}
+
+            class Bus:
+                def __init__(self) -> None:
+                    self.events: list[Any] = []
+
+                async def emit(self, name, payload):
+                    self.events.append((name, payload))
+
+            cfg = Cfg(
+                {
+                    "external": {
+                        "weatherAlertEnabled": True,
+                        "weatherLat": 0,
+                        "weatherLon": 0,
+                        "openWeatherApiKey": "k",
+                        "weatherAlertNotifyLevel": "orange",
+                    },
+                    "security": {"alertChannels": ["in_app"], "alertChannelsExplicit": False},
+                }
+            )
+            notify = Notify()
+            bus = Bus()
+            watch = WeatherWatchService(
+                external_api=External(),
+                notification=notify,
+                jobs=None,
+                app_config=cfg,
+                event_bus=bus,
+            )
+            await watch.check_new_alerts()
+            check("坐标 0 仍拉取预警", len(notify.calls) == 1, str(notify.calls))
+            check("首次成功后广播联动", len(bus.events) == 1, str(bus.events))
+            await watch.check_new_alerts()
+            check("已通知预警不重复推送", len(notify.calls) == 1, str(notify.calls))
+            check("仍在生效的预警再次广播以便联动重试", len(bus.events) == 2, str(bus.events))
+
+        asyncio.run(scenario())
+
+    def test_red_linkage_retries_until_success() -> None:
+        async def scenario() -> None:
+            class Cooldown:
+                def __init__(self) -> None:
+                    self.keys: set[str] = set()
+
+                def is_in_cooldown(self, ns, key):
+                    return f"{ns}:{key}" in self.keys
+
+                def set_cooldown(self, ns, key, minutes):
+                    self.keys.add(f"{ns}:{key}")
+
+            class Ha:
+                def __init__(self) -> None:
+                    self.fail = True
+                    self.calls = 0
+
+                async def call_service(self, *args, **kwargs):
+                    self.calls += 1
+                    if self.fail:
+                        raise RuntimeError("ha down")
+
+            class Notify:
+                def __init__(self) -> None:
+                    self.calls: list[Any] = []
+
+                async def notify(self, *args, **kwargs):
+                    self.calls.append((args, kwargs))
+                    return {"id": 2}
+
+            cfg = Cfg(
+                {
+                    "external": {
+                        "weatherAlertEnabled": True,
+                        "weatherAlertNotifyLevel": "orange",
+                        "weatherAlertSceneId": "scene.storm",
+                        "weatherAlertCooldownMin": 120,
+                    },
+                    "security": {"alertChannels": ["in_app", "wecom"], "alertChannelsExplicit": True},
+                }
+            )
+            ha = Ha()
+            notify = Notify()
+            linkage = WeatherAutoLinkageService(
+                app_config=cfg,
+                session_factory=lambda: None,
+                cooldown_service=Cooldown(),
+                ha_connector=ha,
+                home_mode=None,
+                notification=notify,
+            )
+            payload = {
+                "alert": {
+                    "level": "red",
+                    "type": "暴雨",
+                    "title": "暴雨",
+                    "effectiveFrom": "2026-12-26T00:00:00Z",
+                },
+                "level": "red",
+            }
+            await linkage.on_weather_alert(payload)
+            check("联动失败不发成功通知", notify.calls == [], str(notify.calls))
+            ha.fail = False
+            await linkage.on_weather_alert(payload)
+            check("下一轮联动成功", ha.calls == 2, str(ha.calls))
+            check("成功后通知跟随配置通道", notify.calls[0][0][4]["channels"] == ["in_app", "wecom", "socket"], str(notify.calls))
+            await linkage.on_weather_alert(payload)
+            check("成功后进入冷却不再重跑", ha.calls == 2, str(ha.calls))
+
+        asyncio.run(scenario())
+
+    def main() -> int:
+        test_channels_follow_security_default()
+        test_watch_retries_failed_red_linkage()
+        test_red_linkage_retries_until_success()
+        report("天气预警")
+        return 0
+
+    main()
+
+
 def main() -> int:
     _circadian()
     _iaq_monitor()
     _sun_trigger()
     _water_monitor()
     _hazard_auto_action()
+    _weather()
     report("环境与传感")
     return 0
 

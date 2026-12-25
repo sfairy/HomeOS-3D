@@ -43,7 +43,6 @@ import { playFixedDeviceDropEntrance, playMediaSpeakerEntrance } from './dialog-
 import { popupLayoutMetrics as popupLayoutMetricsImpl } from '../shared/popup-layout'
 import { syncHtmlRangeProgress } from '../shared/util/range-progress'
 import { syncedLineChartProperties } from './document'
-import { weatherSceneStyle } from './weather-forecast'
 import {
   AIR_QUALITY_ACCENTS,
   AIR_QUALITY_GAUGE_PROGRESS,
@@ -1906,7 +1905,7 @@ export function showCustomPopup(
   customPopupOverlay.className =
     'hb-renderer-runtime-dialog-layer' + (this.options.editable ? '' : ' hb-runtime-no-select')
   customPopupOverlay.tabIndex = -1
-  customPopupOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(this.document, this.page)
+  customPopupOverlay.dataset.runtimeDialogTheme = this.runtimeDialogTheme()
   customPopupOverlay.append(customPopupDialog)
   this.container.append(customPopupOverlay)
   this.detailsDialog = customPopupDialog

@@ -168,6 +168,7 @@ def admin_patch_account(
                     status_code=status.HTTP_409_CONFLICT, detail="该邮箱已被其他账号使用。"
                 )
             account.email = email
+            account.email_verified_at = None
             customer = session.scalars(
                 select(Customer).where(Customer.account_id == account.id)
             ).first()

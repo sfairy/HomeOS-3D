@@ -351,6 +351,7 @@ import ApiQueryState from '@/core/ui/ApiQueryState.vue'
 import { fetchActiveHomeMode, fetchHomeModeContext, deactivateHomeMode } from '@/modules/home-mode/api/home-modes'
 import { fetchNotificationSettings } from '@/modules/notifications/api/notifications'
 import { getMe, updateAvatar, updateProfile } from '@/modules/auth/api/auth'
+import { useRegisterSettingsTabPending } from '@/modules/layout/pending'
 import { AVATAR_PRESETS, fileToAvatarDataUrl } from '@/core/ui/avatar-image'
 import { useAuthStore } from '../../auth/model/store'
 import { useChromeStore } from '../../../core/state/chrome-store'
@@ -373,6 +374,18 @@ const avatarUploading = ref(false)
 const profileTip = ref('')
 const profileTipOk = ref(true)
 const avatarFileInput = ref(null)
+const profileBaseline = ref({ name: '', avatarPreset: null, avatarImage: '' })
+const profileDirty = computed(
+  () =>
+    profileName.value !== profileBaseline.value.name ||
+    profileAvatarPreset.value !== profileBaseline.value.avatarPreset ||
+    profileAvatarImage.value !== profileBaseline.value.avatarImage,
+)
+useRegisterSettingsTabPending('family', profileDirty, () => {
+  profileName.value = profileBaseline.value.name
+  profileAvatarPreset.value = profileBaseline.value.avatarPreset
+  profileAvatarImage.value = profileBaseline.value.avatarImage
+})
 
 /** 预设头像 → lucide 图标（与后端 AVATAR_PRESETS 对齐）。 */
 const AVATAR_ICONS = {
@@ -399,6 +412,11 @@ async function loadProfile() {
     profileName.value = String(data.displayName || '')
     profileAvatarPreset.value = data.avatarPreset || null
     profileAvatarImage.value = String(data.avatarImage || '')
+    profileBaseline.value = {
+      name: profileName.value,
+      avatarPreset: profileAvatarPreset.value,
+      avatarImage: profileAvatarImage.value,
+    }
   } catch (err) {
     logger.warn('读取本机资料失败', err)
   }
@@ -449,6 +467,11 @@ async function saveProfile() {
     }
     profileTipOk.value = true
     profileTip.value = '已保存'
+    profileBaseline.value = {
+      name: profileName.value,
+      avatarPreset: profileAvatarPreset.value,
+      avatarImage: profileAvatarImage.value,
+    }
   } catch (err) {
     profileTipOk.value = false
     profileTip.value = getApiErrorMessage(err, '资料保存失败')

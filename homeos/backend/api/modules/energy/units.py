@@ -26,7 +26,26 @@ KWH = "kWh"
 CUBIC_METER = "m³"
 
 #: 立方米的常见写法（HA 里 ``m³`` / ``m3`` / ``m³/h`` 都出现过，统一成 ``m³``）。
-_CUBIC_ALIASES = frozenset({"m³", "m3", "m^3", "立方米", "立方"})
+_CUBIC_ALIASES = frozenset(
+    {
+        "m³",
+        "m3",
+        "m^3",
+        "立方米",
+        "立方",
+        "l",
+        "liter",
+        "litre",
+        "升",
+        "ml",
+        "gal",
+        "gallon",
+        "gallons",
+        "ft3",
+        "ft³",
+        "cubicfeet",
+    }
+)
 
 #: 命名约定里的水气前缀（``sensor.gas_`` / ``sensor.water_``）。
 _GAS_NAME_HINTS = ("_gas", "gas_", "gas.")

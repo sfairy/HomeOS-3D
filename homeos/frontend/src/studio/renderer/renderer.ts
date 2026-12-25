@@ -15,6 +15,9 @@ import { onPageCacheResume, onPageCacheSuspend } from '../../core/page-cache-lif
 import { createDashboardFonts, reportDashboardFontError } from '../shared/dashboard-fonts'
 import { randomUUID } from '@/core/base/random-uuid'
 import { readLocalStorageJson, writeLocalStorageJson } from '@/core/base/local-storage'
+import { attachDayNightRuntime } from './day-night-runtime'
+import { dashboardColor, effectivePopupTheme } from '@/studio/shared/day-night/appearance'
+import { includeSun } from '@/studio/shared/day-night/phase'
 
 import { applyXiaomiDeviceProfile, resolveXiaomiDeviceProfile } from '../platform/entity-role-profiles'
 import { relatedPopupContext } from '../shared/related-entities'
@@ -517,7 +520,7 @@ export class PanelRenderer {
     window.addEventListener('online', this.boundReconnect)
     document.addEventListener('visibilitychange', this.boundVisibilityChange)
   }
-  ['setDocument'](documentPayload: any, requestedPagePath: any = null) {
+  ['setDocument'](documentPayload: any, requestedPagePath: any = null, setDocumentOptions: any = {}) {
     this.destroyed = false
     const map = this.options.editable
         ? new Map(
@@ -554,6 +557,12 @@ export class PanelRenderer {
       this.removedRuntimeEntityIds.clear()
       // 渲染器把文档当只读输入（编辑变更由外部克隆后整份替换）；直接持有引用，省掉每次 setDocument 的整树 structuredClone。
       this.document = documentPayload
+      const dayNightHint = setDocumentOptions?.dayNightHint || documentPayload?.dayNightHint
+      const sunAvailable = includeSun(new Set(), documentPayload?.dayNight)
+      attachDayNightRuntime(
+        this,
+        this.states?.get?.('sun.sun')?.state || (sunAvailable ? dayNightHint?.sunState : null) || null,
+      )
       this.vacuumMapEntityIds = new Set(
         collectComponents(
           [
@@ -817,21 +826,46 @@ export class PanelRenderer {
     const profiledComponent = this.profiledComponent(runtimePowerSourceComponent, runtimePowerEntityId),
       powerEntityRuntimeId = this.runtimeEntityId(runtimePowerEntityId),
       powerEntityId = this.powerEntityId(profiledComponent, runtimePowerEntityId)
-    return !powerEntityId || (powerEntityId === powerEntityRuntimeId && powerEntityRuntimeId === runtimePowerEntityId)
-      ? profiledComponent
-      : {
-          ...profiledComponent,
-          bindings: {
-            ...(profiledComponent.bindings || {}),
-            entity: {
-              entityId: powerEntityId,
+    const runtimeComponent =
+      !powerEntityId || (powerEntityId === powerEntityRuntimeId && powerEntityRuntimeId === runtimePowerEntityId)
+        ? profiledComponent
+        : {
+            ...profiledComponent,
+            bindings: {
+              ...(profiledComponent.bindings || {}),
+              entity: {
+                entityId: powerEntityId,
+              },
             },
-          },
-          properties: {
-            ...(profiledComponent.properties || {}),
-            runtimePowerEntityId: powerEntityId,
-          },
-        }
+            properties: {
+              ...(profiledComponent.properties || {}),
+              runtimePowerEntityId: powerEntityId,
+            },
+          }
+    return this.dayNightRuntime?.component?.(runtimeComponent) || runtimeComponent
+  }
+  ['previewDashboardPhase'](phase: string) {
+    this.options.editorWorkspace && this.dayNightRuntime?.request(phase)
+  }
+  ['updateDashboardColor']() {
+    const phase = this.dayNightRuntime?.phase
+    const color = dashboardColor(this.document, this.page, phase, this.dayNightRuntime?.painted)
+    this.canvas.style.background = color
+    if (phase) {
+      this.viewport.dataset.dashboardPhase = phase
+      this.viewport.style.setProperty('--hb-dashboard-background', color || '#10151a')
+    } else if (this.viewport.dataset?.dashboardPhase) {
+      delete this.viewport.dataset.dashboardPhase
+      this.viewport.style.removeProperty('--hb-dashboard-background')
+    }
+  }
+  ['runtimeDialogTheme']() {
+    return effectivePopupTheme(
+      this.document,
+      this.page,
+      this.dayNightRuntime?.phase ?? null,
+      this.dayNightRuntime?.painted,
+    )
   }
   ['navigate'](targetPagePath: any) {
     const targetPageRecord = this.document?.pages.find((pageCandidate: any) => pageCandidate.path === targetPagePath)
@@ -1315,8 +1349,7 @@ export class PanelRenderer {
     this.viewport.className = 'hb-renderer-viewport' + (this.options.editable ? '' : ' hb-runtime-no-select')
     this.canvas.style.width = this.document.canvas.width + 'px'
     this.canvas.style.height = this.document.canvas.height + 'px'
-    this.canvas.style.background =
-      this.document.canvas.background?.type === 'color' ? this.document.canvas.background.color || '#0b1116' : ''
+    this.dayNightRuntime || this.updateDashboardColor()
     this.renderComponents(shouldFullRender, dirtyComponentIds)
     this.resize()
   }
@@ -1357,8 +1390,9 @@ export class PanelRenderer {
         collectComponents([...(this.page.components || []), ...sharedComponentList], () => true).map(
           (componentDefinitionRecord) => [componentDefinitionRecord.id, componentDefinitionRecord],
         ),
-      ),
-      interaction3dComponents = [...componentRecordById.values()].filter(
+      )
+    this.dayNightRuntime?.mountPage(componentRecordById.values())
+    const interaction3dComponents = [...componentRecordById.values()].filter(
         (interaction3dEntry) => interaction3dEntry.type === 'interaction3d',
       ),
       array = !this.options?.editable && !this.replacingDocument && Array.isArray(this.document.pages),
@@ -2118,6 +2152,8 @@ export class PanelRenderer {
     return refreshHistorySeriesPass(this)
   }
   ['destroy']() {
+    this.dayNightRuntime?.destroy?.()
+    this.dayNightRuntime = null
     this.destroyed = true
     this.clearTouchNavigationClick?.()
     this.clearTouchNavigationClick = null

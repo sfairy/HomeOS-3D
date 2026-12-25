@@ -92,6 +92,21 @@ def _validate_region_tones(tones: object, floor_label: str, index: int) -> None:
             raise _invalid(f"{floor_label}的铺面深浅超出 ±{FLOOR_TONE_LIMIT}，且必须是整数。")
 
 
+def _valid_wall_edge(edge: object) -> bool:
+    if not isinstance(edge, dict):
+        return False
+    wall_id = edge.get("wallId")
+    start_t, end_t = edge.get("startT"), edge.get("endT")
+    side = edge.get("side")
+    if not isinstance(wall_id, str) or not wall_id or len(wall_id) > 128:
+        return False
+    if not is_real_number(start_t) or not is_real_number(end_t):
+        return False
+    if not (0 <= float(start_t) <= 1 and 0 <= float(end_t) <= 1):
+        return False
+    return side in (-1, 0, 1)
+
+
 def _valid_ring(ring: object) -> bool:
     """环必须是 ≥3 个有限点，且不得有连续重复点。"""
     if not isinstance(ring, list) or not (3 <= len(ring) <= MAX_RING_POINTS):
@@ -104,6 +119,8 @@ def _valid_ring(ring: object) -> bool:
         if not is_real_number(x) or not is_real_number(y):
             return False
         if abs(x) > _MAX_COORD or abs(y) > _MAX_COORD:
+            return False
+        if "wallEdge" in point and not _valid_wall_edge(point.get("wallEdge")):
             return False
         current = (float(x), float(y))
         if previous is not None and abs(previous[0] - current[0]) < 1e-6 and abs(previous[1] - current[1]) < 1e-6:

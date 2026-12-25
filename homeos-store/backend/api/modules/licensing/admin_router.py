@@ -160,6 +160,8 @@ def admin_issue_license(
     fulfill.grant_bundled_entitlements(
         session, license=license, product=product, customer=customer, now=moment
     )
+    if str(product.product_type or "").strip().lower() in {"trial", "试用"} and account.trial_used_at is None:
+        account.trial_used_at = moment
     _audit(
         session,
         _admin_actor(admin),
@@ -208,11 +210,50 @@ def admin_activate_license(license_id: str, session: DbSession, admin: AdminAcco
     license = session.get(License, license_id)
     if license is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="授权不存在。")
+    refunded_order = None
+    if license.order_id:
+        origin = session.get(Order, license.order_id)
+        if origin is not None and origin.status == "refunded":
+            refunded_order = origin
+    if refunded_order is None:
+        refunded_order = session.scalars(
+            select(Order).where(Order.license_id == license.id, Order.status == "refunded").limit(1)
+        ).first()
+    if refunded_order is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="已退款的授权不能直接重新启用，请重新签发。",
+        )
     license.active = True
     license.revoked_at = None
     session.flush()
     _audit(session, _admin_actor(admin), "license.activate", license.id)
     return {"activationCodeId": license.id, "active": True}
+
+
+@router.post("/licenses/{license_id}/email")
+def admin_resend_license_email(
+    license_id: str,
+    request: Request,
+    session: DbSession,
+    admin: AdminAccount,
+) -> dict:
+    license = session.get(License, license_id)
+    if license is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="授权不存在。")
+    order = session.scalars(
+        select(Order).where(Order.license_id == license.id).order_by(Order.created_at.desc())
+    ).first()
+    if order is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="找不到这张授权对应的订单，无法发信。手工签发的授权请复制激活码发给买家。",
+        )
+    from ..orders import delivery
+
+    result = delivery.notify_license_issued(request.app.state.database, order_id=order.id, force=True)
+    _audit(session, _admin_actor(admin), "license.resend_email", license.id, str(result.get("reason") or "sent"))
+    return {"activationCodeId": license.id, **result}
 
 
 @router.delete("/licenses/{license_id}")

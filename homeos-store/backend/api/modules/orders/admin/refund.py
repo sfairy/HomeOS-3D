@@ -444,6 +444,8 @@ def _apply_refund_order_state(
     order: Order,
     plan: _RefundPlan,
     cumulative_cents: int,
+    *,
+    settled_cents: int | None = None,
 ) -> _RefundBooking:
     """按累计退款额落订单终态：全额则撤权益、退奖励，部分则只记部分退款。
 
@@ -483,7 +485,7 @@ def _apply_refund_order_state(
     elif not undelivered:
         # 已交付部分退款：按「本笔退款占**剩余可退金额**的比例」扣回邀请奖励。基数是剩余未冲销奖励，所以分母必须同样是剩余可退金额；用订单总额做分母时，多次部分退款会变成复利式少扣（10% 退三次只扣 27.1% 而不是 30%）。
         remaining_refundable = max(0, int(plan.total_cents or 0) - int(plan.refunded_cents or 0))
-        this_amount = max(0, int(plan.amount_cents or 0))
+        this_amount = max(0, int(settled_cents if settled_cents is not None else plan.amount_cents or 0))
         ratio = (
             min(1.0, max(0.0, float(this_amount) / float(remaining_refundable)))
             if remaining_refundable > 0
@@ -506,6 +508,13 @@ def _apply_refund_order_state(
                     ),
                 )
         order.status = "partially_refunded"
+    elif undelivered:
+        product = session.get(Product, order.product_id) if order.product_id else None
+        payable = max(0, int((product.price_cents if product is not None else order.original_amount_cents) or 0) - int(order.discount_cents or 0))
+        remaining_paid = max(0, int(order.amount_cents or 0) - int(cumulative_cents or 0))
+        if remaining_paid < payable:
+            order.needs_review = True
+            order.review_note = "未发货部分退款后剩余实付不足以覆盖商品价格，暂不自动发货。"
 
     session.flush()
     return _RefundBooking(
@@ -595,7 +604,10 @@ def _refund_order(
         )
     # 老单原路退回会吊销整张授权（升级是原地改写），必须先把「已付费升级」拦下。
     later_upgrades = _later_paid_upgrade_orders(session, order)
-    if later_upgrades:
+    requested = payload.amount_cents
+    remaining = refundable_cents(order.amount_cents, order.refund_amount_cents)
+    full_refund = requested is None or int(requested) >= remaining
+    if later_upgrades and full_refund:
         numbers = "、".join(item.order_no for item in later_upgrades)
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -612,7 +624,9 @@ def _refund_order(
         return _finalize_unchanged_refund(session, order, _admin_actor(admin), refund_plan, attempt, refund)
 
     cumulative_cents = _claim_refund_settlement(session, order, refund_plan, attempt, refund)
-    booking = _apply_refund_order_state(session, order, refund_plan, cumulative_cents)
+    booking = _apply_refund_order_state(
+        session, order, refund_plan, cumulative_cents, settled_cents=attempt.settled_cents
+    )
     _audit_refund(session, order, _admin_actor(admin), refund_plan, attempt, booking, payload.note)
     session.refresh(order)
     return order_payload(order)

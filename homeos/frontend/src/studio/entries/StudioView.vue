@@ -28,6 +28,8 @@ import { LEAVE_PLAN_FOCUS_EVENT } from '@/studio/shared/studio-events'
 import {
   beginFloorRegionSplit,
   cancelFloorRegionSplit as cancelFloorRegionSplitAction,
+  floorRegionDrawState,
+  setFloorRegionSegmentMode,
 } from '@/studio/authoring/interaction/floor-region-tools'
 
 const route = useRoute()
@@ -160,7 +162,10 @@ function syncFloorRegionInspector(selection: { label: string; regionCount: numbe
   if (title) title.textContent = selection.label
   const hint = section.querySelector<HTMLElement>('[data-floor-region-instruction]')
   if (hint) {
-    hint.textContent = '点「画分割线」后在平面上依次点起点与终点；分割线需留在本区域内。'
+    const drawing = floorRegionDrawState()
+    hint.textContent = drawing.drawing
+      ? drawing.hint
+      : '点「画分割线」后可连续选点，直线/弧线混合切分或圈出区域。Backspace 撤回，Enter 闭合，A 切换直线/弧线。'
   }
   const actions = section.querySelector<HTMLElement>('[data-floor-region-actions]')
   if (actions) actions.hidden = !selection.canSplit
@@ -168,9 +173,17 @@ function syncFloorRegionInspector(selection: { label: string; regionCount: numbe
 
 /** 「画分割线」：只把工具状态切到切分模式，真正的两个点由画布点击收集。 */
 function startFloorRegionSplit() {
+  const drawing = floorRegionDrawState()
+  if (drawing.drawing) {
+    cancelFloorRegionSplitAction()
+    return
+  }
   if (!beginFloorRegionSplit()) {
     shellNotify('请先在平面上点选一块地面（地面分区工具）。', 'warning')
   }
+}
+function setFloorSegment(mode: 'line' | 'arc') {
+  setFloorRegionSegmentMode(mode)
 }
 /** 「取消画线」：放弃当前分割线的第一个点，回到选铺面状态。与 Esc 等价，但必须有一个可点的按钮：触屏设备没有 Esc。 */
 function cancelFloorRegionSplit() {
@@ -1737,9 +1750,18 @@ onBeforeUnmount(() => {
                                 </select></label> <label class="door-type-field"
                                 id="curtain-track-field"><span>轨道形状</span><select id="curtain-track">
                                     <option value="straight">直线型</option>
+                                    <option value="arc">弧形轨</option>
                                     <option value="l">L 型</option>
                                     <option value="u">U 型</option>
-                                </select></label> <label id="curtain-corner-field" class="door-type-field"
+                                </select></label>
+                            <div id="curtain-arc-fields" hidden>
+                                <label>弯曲距离（cm）<input id="curtain-arc-distance" type="number" min="0" step="0.1"></label>
+                                <label class="door-type-field"><span>弯曲方向</span><select id="curtain-arc-direction">
+                                    <option value="1">向上（局部）</option>
+                                    <option value="-1">向下（局部）</option>
+                                </select></label>
+                                <button type="button" id="curtain-arc-fit">贴合附近弧墙</button>
+                            </div> <label id="curtain-corner-field" class="door-type-field"
                                 hidden><span>转角位置</span><select id="curtain-corner">
                                     <option value="left">主边左侧</option>
                                     <option value="right">主边右侧</option>
@@ -1939,6 +1961,10 @@ onBeforeUnmount(() => {
                                     id="item-strip-roll-label">出光方向（°）</span><input id="item-strip-roll" type="number"
                                     min="0" max="360" step="1" value="0"></label>
                         </div>
+                        <div id="item-base-options" hidden>
+                          <label id="item-follow-floor-field"><input id="item-follow-floor" type="checkbox"><span id="item-follow-text">跟随地面</span></label>
+                          <button id="item-match-rise" type="button" hidden>匹配地面高差</button>
+                        </div>
                         <p id="item-height-explanation" class="item-height-explanation"></p>
                         <button id="item-place-surface" type="button">贴合台面</button>
                         <p id="item-rotation-note" class="item-height-explanation" hidden>
@@ -2007,6 +2033,8 @@ onBeforeUnmount(() => {
                             </div>
                             <div class="floor-region-controls">
                                 <button type="button" data-floor-region-cut @click="startFloorRegionSplit">画分割线</button>
+                                <button type="button" data-floor-segment="line" @click="setFloorSegment('line')">直线</button>
+                                <button type="button" data-floor-segment="arc" @click="setFloorSegment('arc')">弧线</button>
                                 <button type="button" data-floor-region-cancel @click="cancelFloorRegionSplit">取消画线</button>
                                 <button type="button" data-floor-region-remove>移除分区</button>
                             </div>

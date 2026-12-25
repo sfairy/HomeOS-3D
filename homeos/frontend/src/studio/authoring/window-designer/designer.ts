@@ -65,6 +65,7 @@ interface WindowDesignerOptions {
   onClose?: () => void
   /** 所在墙段的可用宽高（米）。`null` 表示墙体缺失。 */
   wallLimits?: { width: number; height: number } | null
+  arc?: any
 }
 
 interface WindowDesignerHandle {
@@ -81,6 +82,7 @@ export function openWindowDesigner({
   onApply,
   onClose = () => {},
   wallLimits,
+  arc = null,
 }: WindowDesignerOptions): WindowDesignerHandle {
   const draft = createWindowDraft(record, interiorSide)
   const host = document.createElement('div')
@@ -683,7 +685,7 @@ export function openWindowDesigner({
   initializeNumberInputs(dialog)
 
   try {
-    preview = new WindowPreview(query('preview'), style)
+    preview = new WindowPreview(query('preview'), style, arc)
   } catch (error) {
     query('preview').textContent = '3D 预览不可用：' + (error as Error).message
   }

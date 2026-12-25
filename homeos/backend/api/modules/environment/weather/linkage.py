@@ -14,7 +14,7 @@ import logging
 from typing import Any
 
 from .external_config import external_config
-from .watch import LEVEL_PRIORITY, alert_dedup_key
+from .watch import LEVEL_PRIORITY, alert_dedup_key, resolve_weather_alert_channels
 from ...security.layout import schedule_security_event
 from ....platform.entity.domain import get_entity_domain
 
@@ -79,20 +79,30 @@ class WeatherAutoLinkageService:
             if mode_id:
                 acted = (await self.activate_mode(mode_id, reason)) or acted
 
-        if acted:
+        scene_id = str(cfg.get("weatherAlertSceneId") or "").strip()
+        mode_id = str(cfg.get("weatherAlertModeId") or "").strip()
+        wanted = bool(scene_id or mode_id) and priority >= LEVEL_PRIORITY["red"]
+        if acted or not wanted:
             try:
                 cooldown_min = float(cfg.get("weatherAlertCooldownMin") or 120)
             except (TypeError, ValueError):
                 cooldown_min = 120.0
             self._cooldown.set_cooldown("weather", key, cooldown_min)
+        if acted:
+            opts: dict[str, Any] = {"idempotencyKey": key}
+            channels = resolve_weather_alert_channels(self._app_config, cfg)
+            if channels is not None:
+                opts["channels"] = channels
             await self._notification.notify(
                 "warn",
                 f"{reason}：已自动执行安全联动",
                 "weather-linkage",
                 None,
                 # 同上：去重键属于 ``idempotencyKey``，不是 entityId。
-                {"channels": ["in_app", "socket"], "idempotencyKey": key},
+                opts,
             )
+        elif wanted:
+            logger.warning("天气红色联动未完成，下一轮可重试: %s", key)
 
     # 联动动作
     async def run_scene(self, scene_id: str, reason: str) -> bool:

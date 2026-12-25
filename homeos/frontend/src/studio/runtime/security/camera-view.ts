@@ -2,6 +2,7 @@
 import { createAnimationCadence } from '../core/animation-work'
 import { cameraSourceConfigured } from '../devices/camera/camera'
 import { cameraViewSettings, type CameraViewSettings } from './camera-view-settings'
+import { isArcWall, projectWallArc, wallArcMetrics, wallChords } from '@/studio/shared/scene/arc'
 
 type Vec3 = readonly [number, number, number]
 
@@ -15,6 +16,39 @@ const CAMERA_VIEW_THEMES: Readonly<Record<string, readonly [number, number]>> = 
 type CameraWallBox = {
   box: any
   inverse: any
+  arc?: any
+}
+
+/** 弧墙射线：与内外圆、端点径向、地面/天花求交，命中须落在弧段跨度内。 */
+export function arcRayDistance(arc: any, origin: any, direction: any, maxDistance: number) {
+  const fromCenterX = origin.x - arc.center.x,
+    fromCenterZ = origin.z - arc.center.y
+  const consider = (distance: number) => {
+    if (!(distance >= 0 && distance < maxDistance)) return
+    const height = origin.y + distance * direction.y
+    if (height < 0 || height > arc.height) return
+    const hit = { x: origin.x + distance * direction.x, y: origin.z + distance * direction.z },
+      radial = Math.hypot(hit.x - arc.center.x, hit.y - arc.center.y)
+    if (Math.abs(radial - arc.radius) > arc.halfWidth + 1e-7) return
+    projectWallArc(hit, arc).distance <= Math.abs(radial - arc.radius) + 1e-7 && (maxDistance = distance)
+  }
+  const planar = direction.x ** 2 + direction.z ** 2,
+    linear = fromCenterX * direction.x + fromCenterZ * direction.z
+  for (const sign of [-1, 1]) {
+    const discriminant =
+      linear * linear -
+      planar * (fromCenterX * fromCenterX + fromCenterZ * fromCenterZ - (arc.radius + sign * arc.halfWidth) ** 2)
+    planar &&
+      discriminant >= 0 &&
+      (consider((-linear - Math.sqrt(discriminant)) / planar), consider((-linear + Math.sqrt(discriminant)) / planar))
+  }
+  for (const endpoint of [arc.start, arc.end]) {
+    const endpointX = endpoint.x - arc.center.x,
+      endpointY = endpoint.y - arc.center.y
+    consider((fromCenterZ * endpointX - fromCenterX * endpointY) / (direction.x * endpointY - direction.z * endpointX))
+  }
+  direction.y && (consider(-origin.y / direction.y), consider((arc.height - origin.y) / direction.y))
+  return maxDistance
 }
 
 type CameraViewEntry = {
@@ -103,27 +137,48 @@ function createCameraViewMaterial(THREE: any) {
 function collectCameraViewWalls(host: CameraViewHost, floorId: string): CameraWallBox[] {
   const { THREE } = host
   const floorScene = host.document?.floors.find((floor: any) => floor.id === floorId)?.scene
-  const walls: CameraWallBox[] = []
-  for (const { start, end, thickness, height } of floorScene?.walls || []) {
-    const worldStart = host.worldPoint?.(floorId, start.x, start.y, 0)
-    const worldEnd = host.worldPoint?.(floorId, end.x, end.y, 0)
-    if (!worldStart || !worldEnd || worldStart.distanceToSquared(worldEnd) < 1e-10) continue
-    const halfThickness = (thickness ?? floorScene.settings?.wallThickness ?? 0.12) / 2,
-      wallBox = new THREE.Box3(
-        new THREE.Vector3(0, 0, -halfThickness),
-        new THREE.Vector3(
-          worldStart.distanceTo(worldEnd),
-          height ?? floorScene.settings?.wallHeight ?? 2.8,
-          halfThickness,
+  const walls: CameraWallBox[] = [],
+    pixelsPerMeter = floorScene?.calibration?.pixelsPerMeter || 100
+  for (const wall of floorScene?.walls || []) {
+    const toWorldPlan = (point: any) => {
+        const world = host.worldPoint?.(floorId, point.x, point.y, 0)
+        return world ? { x: world.x, y: world.z } : null
+      },
+      isArc = isArcWall(wall),
+      halfThickness = (wall.thickness ?? floorScene.settings?.wallThickness ?? 0.12) / 2,
+      worldStartPlan = toWorldPlan(wall.start),
+      worldEndPlan = toWorldPlan(wall.end),
+      arc =
+        isArc && worldStartPlan && worldEndPlan
+          ? {
+              ...wallArcMetrics({ start: worldStartPlan, end: worldEndPlan, arcBulge: wall.arcBulge }),
+              halfWidth: halfThickness,
+              height: wall.height ?? floorScene.settings?.wallHeight ?? 2.8,
+            }
+          : null
+    for (const { start, end, height, sag = 0 } of isArc ? wallChords(wall, pixelsPerMeter, 0.024) : [wall]) {
+      const worldStart = host.worldPoint?.(floorId, start.x, start.y, 0)
+      const worldEnd = host.worldPoint?.(floorId, end.x, end.y, 0)
+      if (!worldStart || !worldEnd || worldStart.distanceToSquared(worldEnd) < 1e-10) continue
+      const chordLength = worldStart.distanceTo(worldEnd),
+        paddedHalf = halfThickness + sag / pixelsPerMeter,
+        endPad = arc ? (halfThickness * chordLength) / (2 * arc.radius) : 0,
+        wallBox = new THREE.Box3(
+          new THREE.Vector3(-endPad, 0, -paddedHalf),
+          new THREE.Vector3(
+            chordLength + endPad,
+            height ?? wall.height ?? floorScene.settings?.wallHeight ?? 2.8,
+            paddedHalf,
+          ),
         ),
-      ),
-      wallDirection = worldEnd.sub(worldStart).normalize(),
-      upAxis = new THREE.Vector3(0, 1, 0),
-      wallInverse = new THREE.Matrix4()
-        .makeBasis(wallDirection, upAxis, wallDirection.clone().cross(upAxis))
-        .setPosition(worldStart)
-        .invert()
-    walls.push({ box: wallBox, inverse: wallInverse })
+        wallDirection = worldEnd.sub(worldStart).normalize(),
+        upAxis = new THREE.Vector3(0, 1, 0),
+        wallInverse = new THREE.Matrix4()
+          .makeBasis(wallDirection, upAxis, wallDirection.clone().cross(upAxis))
+          .setPosition(worldStart)
+          .invert()
+      walls.push({ box: wallBox, inverse: wallInverse, arc })
+    }
   }
   return walls
 }
@@ -149,9 +204,12 @@ function buildCameraViewGeometry(THREE: any, worldMatrix: any, settings: CameraV
     rayDirection.set(directionX, 0, directionZ).transformDirection(worldMatrix)
     let distance = viewDistance
     if (rayDirection.y < 0 && lensWorldPoint.y > 0) distance = Math.min(distance, -lensWorldPoint.y / rayDirection.y)
-    for (const { box, inverse } of nearWalls) {
+    for (const { box, inverse, arc } of nearWalls) {
       ray.set(lensWorldPoint, rayDirection).applyMatrix4(inverse)
-      if (ray.intersectBox(box, hitPoint)) distance = Math.min(distance, ray.origin.distanceTo(hitPoint))
+      if (ray.intersectBox(box, hitPoint))
+        distance = arc
+          ? arcRayDistance(arc, lensWorldPoint, rayDirection, distance)
+          : Math.min(distance, ray.origin.distanceTo(hitPoint))
     }
     positions.push(directionX * distance, 0, directionZ * distance)
     uvs.push((directionX * distance) / viewDistance, (directionZ * distance) / viewDistance)

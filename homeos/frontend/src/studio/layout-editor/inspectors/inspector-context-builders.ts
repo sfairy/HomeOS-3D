@@ -554,6 +554,7 @@ export function buildCoverMotorInspectorContext(deps: InspectorContextsDeps): Co
     editorMode: deps.editorCtx.editorMode,
     editorPickers: deps.editorPickers,
     editorRenderer: deps.editorCtx.editorRenderer,
+    dayNightEditor: deps.editorCtx.dayNightEditor,
     // 页面背景检查器：素材 id → 展示名（与图片检查器同一套查表）。
     assetDisplayName: deps.assetDisplayName,
     findAssetById: deps.findAssetById,
@@ -881,6 +882,9 @@ export function renderCustomPopupSelector(
     popupItemButtonElement.className =
       'popup-list-item' + (popupItemState.id === deps.editorCtx.selectedPopupId ? ' selected' : '')
     popupItemButtonElement.dataset.popupId = popupItemState.id
+    popupItemButtonElement.id = 'popup-option-' + popupItemState.id
+    popupItemButtonElement.title = popupItemState.name
+    popupItemButtonElement.tabIndex = popupItemState.id === deps.editorCtx.selectedPopupId ? 0 : -1
     popupItemButtonElement.setAttribute('role', 'option')
     popupItemButtonElement.setAttribute('aria-selected', String(popupItemState.id === deps.editorCtx.selectedPopupId))
     const popupItemNameElementElement = domElement(document, 'span', null, popupItemState.name)

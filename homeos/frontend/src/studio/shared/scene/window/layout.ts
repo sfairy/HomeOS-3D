@@ -1,6 +1,7 @@
 /** 自定义窗型的版式引擎：一棵二叉分格树 + 一组几何约束。约束与后端 `modules/studio/studio3d/geometry_rules.py` 一一对应，两边都校验，谁先拒绝都不算错。 */
 
 import { randomUUID } from '@/core/base/random-uuid'
+import { isArcWall, wallArcMetrics } from '@/studio/shared/scene/arc'
 
 /** 支持的窗扇类型；`fixed` 是固定扇。 */
 const WINDOW_KINDS = Object.freeze(['fixed', 'casement', 'top-hung', 'bottom-hung', 'sliding'] as const)
@@ -554,13 +555,17 @@ interface WindowWallLimits {
 /** 墙段能容纳的窗洞上限（米）。没有墙时返回 null。 */
 export function windowWallLimits(
   window: { sill?: number },
-  wall: { start: { x: number; y: number }; end: { x: number; y: number }; height: number } | null | undefined,
+  wall: { start: { x: number; y: number }; end: { x: number; y: number }; height: number; arcBulge?: number } | null | undefined,
   pixelsPerMeter: number,
 ): WindowWallLimits | null {
   if (!wall) return null
   const scale = Math.max(Number(pixelsPerMeter) || 1, 1e-7)
   return {
-    width: Math.min(20, Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y) / scale),
+    width: Math.min(
+      20,
+      (isArcWall(wall) ? wallArcMetrics(wall).length : Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y)) /
+        scale,
+    ),
     height: Math.min(20, wall.height - (window.sill ?? 0)),
   }
 }

@@ -196,6 +196,39 @@
                     </div>
                   </div>
                 </div>
+
+                <div
+                  v-if="tr.type === 'state' || tr.type === 'lock_unlock'"
+                  class="hm-trigger-card__body hm-trigger-card__body--row"
+                >
+                  <label class="hm-field__label hm-field__label--inline">{{ '持续' }}</label>
+                  <input
+                    aria-label="持续秒数"
+                    v-model.number="tr.forSeconds"
+                    type="number"
+                    min="0"
+                    step="1"
+                    class="hm-field__input hm-field__input--time"
+                  />
+                  <span class="hm-trigger-hint hm-trigger-hint--inline">{{ '秒后触发（0=立即）' }}</span>
+                </div>
+
+                <div
+                  v-if="tr.type && tr.type !== 'manual'"
+                  class="hm-trigger-card__body hm-trigger-days"
+                >
+                  <label class="hm-field__label">{{ '生效日（不选=每天）' }}</label>
+                  <div class="hm-trigger-days__row" role="group" aria-label="触发星期">
+                    <label v-for="day in WEEKDAYS" :key="day.value" class="hm-trigger-days__item">
+                      <input
+                        type="checkbox"
+                        :checked="isTriggerDay(tr, day.value)"
+                        @change="toggleTriggerDay(tr, day.value, $event)"
+                      />
+                      <span>{{ day.label }}</span>
+                    </label>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -324,6 +357,27 @@ function toggleTriggerEnabled(idx, triggerIndex) {
   if (activeDraft.value.triggers[idx]) {
     activeDraft.value.triggers[idx].enabled = target.checked
   }
+}
+
+const WEEKDAYS = [
+  { value: 0, label: '日' },
+  { value: 1, label: '一' },
+  { value: 2, label: '二' },
+  { value: 3, label: '三' },
+  { value: 4, label: '四' },
+  { value: 5, label: '五' },
+  { value: 6, label: '六' },
+]
+
+function isTriggerDay(tr, day) {
+  return Array.isArray(tr?.days) && tr.days.includes(day)
+}
+
+function toggleTriggerDay(tr, day, event) {
+  const checked = Boolean(event?.target?.checked)
+  const current = Array.isArray(tr.days) ? [...tr.days] : []
+  const next = checked ? [...new Set([...current, day])] : current.filter((item) => item !== day)
+  tr.days = next.length ? next.sort((a, b) => a - b) : undefined
 }
 </script>
 

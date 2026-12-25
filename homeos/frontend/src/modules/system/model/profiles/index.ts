@@ -186,7 +186,24 @@ function useProfilesServerBackups() {
     backupFileActionName.value = name
     backupFileActionKind.value = 'restore'
     try {
-      await restoreServerBackupFile({ name, confirm: true, adminPassword })
+      try {
+        await restoreServerBackupFile({ name, confirm: true, adminPassword })
+      } catch (restoreError) {
+        const message = getApiErrorMessage(restoreError, '')
+        if (!message.includes('不含连接密钥')) throw restoreError
+        const acknowledged = await chrome.confirm(
+          '该备份不含连接密钥。恢复后 HA 令牌将无法解密，需要重新填写连接信息。确定继续半恢复吗？',
+          '缺少连接密钥',
+          { confirmText: '仍要恢复', type: 'danger' },
+        )
+        if (!acknowledged) throw restoreError
+        await restoreServerBackupFile({
+          name,
+          confirm: true,
+          adminPassword,
+          acknowledgeMissingSecrets: true,
+        })
+      }
       // 整库（含会话）已被替换、授权按本机原样写回：原地刷新会撞上授权门禁的 JSON 401，
       // 由 post-restore 统一送去登录 / 激活引导页。
       const destination = await resolvePostRestoreDestination()

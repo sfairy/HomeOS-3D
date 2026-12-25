@@ -110,7 +110,7 @@ export function useNotificationsView() {
   }
 
   async function reload() {
-    await Promise.all([fetchRemote(), fetchStats()])
+    await Promise.all([fetchRemote(), fetchStats(), state.fetchActiveAlertList?.()])
   }
 
   watch([hours, activeSource], () => {

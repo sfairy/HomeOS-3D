@@ -74,6 +74,7 @@ export interface StudioAppContext {
   selectedItem: any
   selectedItems: any
   segmentStartPoint: any
+  arcEndPoint: any
   snapEndpointPoint: any
   wallSegmentCount: number
   previewEndPoint: any
@@ -319,6 +320,7 @@ export function createStudioAppContext(): StudioAppContext {
     selectedItem: null,
     selectedItems: [],
     segmentStartPoint: null,
+    arcEndPoint: null,
     snapEndpointPoint: null,
     wallSegmentCount: 0,
     previewEndPoint: null,

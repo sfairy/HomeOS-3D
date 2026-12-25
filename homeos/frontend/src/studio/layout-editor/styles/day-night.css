@@ -1,0 +1,406 @@
+/* 日夜自动切换：侧栏入口、预览分段、属性摘要与设置弹窗（对齐 1.0.0）。 */
+
+.day-night-selection {
+  position: fixed;
+  z-index: 2147483646;
+  pointer-events: none;
+  border: 1px solid var(--wk-accent-text, #ffc071);
+  background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+  box-sizing: border-box;
+}
+
+#day-night-lock-row {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+}
+
+#day-night-lock,
+#day-night-enabled {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  color: var(--wk-ink, #f5f7f9);
+}
+
+#day-night-lock {
+  font-size: 12px;
+}
+
+#day-night-mixed {
+  color: var(--wk-muted, #8794a1);
+  font-size: 11px;
+}
+
+.day-night-toggle > span {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-left: auto;
+  width: 36px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--wk-muted, #8794a1);
+}
+
+.day-night-toggle > span:before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--wk-bg-deep, #0a0f14);
+}
+
+.day-night-toggle[aria-checked="true"] > span {
+  background: var(--wk-accent, #ff9d2e);
+}
+
+.day-night-toggle[aria-checked="true"] > span:before {
+  transform: translate(16px);
+  background: var(--wk-on-accent, #1a1206);
+}
+
+.day-night-toggle[aria-checked="mixed"] > span:before {
+  transform: translate(8px);
+}
+
+.day-night-toggle:hover > span {
+  outline: 2px solid var(--wk-line-strong, #515d67);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .day-night-toggle > span:before {
+    transition: transform 0.15s ease;
+  }
+}
+
+.day-night-segments {
+  display: flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--wk-field, #10171e);
+  box-shadow: inset 0 0 0 1px var(--wk-line-strong, #515d67);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+:is(#day-night-dialog, #component-template-dialog) .day-night-segments button {
+  flex: 1 0 auto;
+  min-height: 0;
+  border: 0;
+  padding: 5px 14px;
+  border-radius: 6px;
+  white-space: nowrap;
+  color: var(--wk-ink, #dce1e5);
+  background: transparent;
+  transition: none;
+}
+
+:is(#day-night-dialog, #component-template-dialog) .day-night-segments button:hover {
+  background: var(--wk-surface-2, #20272e);
+}
+
+:is(#day-night-dialog, #component-template-dialog) .day-night-segments button[aria-pressed="true"] {
+  color: var(--wk-on-accent, #1a1206);
+  background: var(--wk-accent, #ff9d2e);
+  font-weight: 600;
+}
+
+#component-template-dialog .day-night-segments button {
+  flex: 0 0 auto;
+  min-height: 26px;
+  padding: 4px 11px;
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  #component-template-dialog .day-night-segments button {
+    flex: 1 1 auto;
+  }
+}
+
+.day-night-segments button:focus-visible,
+.day-night-toggle:focus-visible {
+  outline: 2px solid var(--wk-accent, #ff9d2e);
+  outline-offset: 1px;
+}
+
+#day-night-open {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+#day-night-open[hidden],
+#day-night-preview[hidden],
+#day-night-summary[hidden],
+#day-night-lock-row[hidden],
+#day-night-popup-row[hidden],
+#day-night-popup-hint[hidden] {
+  display: none;
+}
+
+#day-night-preview:not([hidden]),
+#day-night-summary:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#day-night-preview {
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--wk-bg-deep, #0a0f14);
+}
+
+#day-night-preview button {
+  font-size: 12px;
+  min-height: 27px;
+  padding: 4px 7px;
+  border: 0;
+  background: transparent;
+  white-space: nowrap;
+}
+
+#day-night-preview button[aria-pressed="true"] {
+  color: var(--wk-accent-text, #ffc071);
+  background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+}
+
+#day-night-summary {
+  justify-content: space-between;
+  padding: 8px 12px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+}
+
+#day-night-summary span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#day-night-summary button {
+  flex: none;
+  font-size: 12px;
+}
+
+#day-night-dialog {
+  width: min(680px, calc(var(--hos-screen-w, 100vw) - 40px));
+}
+
+#day-night-form {
+  display: flex;
+  flex-direction: column;
+  max-height: 85vh;
+}
+
+#day-night-form .dialog-heading {
+  padding-block: 12px;
+}
+
+#day-night-form .dialog-heading h2 {
+  margin-top: 0;
+}
+
+#day-night-dialog .dialog-heading [data-dismiss] {
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.day-night-body {
+  padding: 12px 20px;
+  overflow-y: auto;
+}
+
+#day-night-dialog p {
+  margin: 7px 0 0;
+  color: var(--wk-muted, #8794a1);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+#day-night-options > section {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+}
+
+#day-night-dialog h3 {
+  font-size: 14px;
+  margin: 0 0 9px;
+}
+
+.day-night-setting {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+}
+
+.day-night-setting > span {
+  width: 6em;
+}
+
+.day-night-setting .day-night-segments {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+#day-night-times:not([hidden]),
+#day-night-items section {
+  margin-top: 10px;
+  display: grid;
+  gap: 8px 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#day-night-options label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--wk-muted, #8794a1);
+}
+
+#day-night-options :is(hb-choice, input, select) {
+  width: 100%;
+  min-width: 0;
+  color: var(--wk-ink, #f5f7f9);
+}
+
+#day-night-options hb-choice {
+  display: block;
+}
+
+#day-night-options .i3d-climate-picker,
+#day-night-options .i3d-climate-picker-value {
+  width: 100%;
+}
+
+#day-night-times input[type="time"] {
+  appearance: none;
+  height: 34px;
+  padding: 6px 9px;
+  margin: 0;
+  border: 1px solid var(--wk-line-strong, #515d67);
+  border-radius: 5px;
+  color-scheme: dark;
+  background: var(--wk-field, #10171e);
+  font-variant-numeric: tabular-nums;
+}
+
+#day-night-times input[type="time"]:focus {
+  outline: 2px solid var(--wk-accent, #ff9d2e);
+  outline-offset: 1px;
+  border-color: var(--wk-accent, #ff9d2e);
+}
+
+#day-night-items section {
+  padding: 12px 14px;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: 9px;
+  background: var(--wk-surface-2, #17212b);
+}
+
+#day-night-items :is(strong, p, h4) {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+
+#day-night-items strong {
+  font-size: 13px;
+}
+
+#day-night-dialog #day-night-items section p {
+  margin: -2px 0 0;
+}
+
+#day-night-items h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#day-night-items h4 span {
+  color: var(--wk-accent-text, #ffc071);
+  font-weight: 500;
+}
+
+#day-night-items h4 small {
+  margin-left: 8px;
+  color: var(--wk-muted, #8794a1);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+#day-night-details {
+  margin-top: 10px;
+}
+
+#day-night-details summary {
+  padding: 9px 2px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--wk-accent-text, #ffc071);
+}
+
+#day-night-details summary:focus-visible {
+  outline: 2px solid var(--wk-accent, #ff9d2e);
+  border-radius: 4px;
+}
+
+#day-night-pages section:focus-within {
+  border-color: var(--wk-accent, #ff9d2e);
+}
+
+#day-night-items button {
+  align-self: end;
+}
+
+#day-night-items section > button {
+  height: 34px;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+
+#day-night-dialog #day-night-error {
+  margin: 0;
+  padding: 8px 20px;
+  color: var(--wk-danger-text, #ff9aa0);
+}
+
+#day-night-error:empty {
+  display: none;
+}
+
+#day-night-form .dialog-actions {
+  padding: 10px 20px;
+  border-top: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+}
+
+@media (max-width: 1250px) {
+  .workspace-panel:has(#day-night-preview:not([hidden])) {
+    grid-template-rows: 76px minmax(0, 1fr);
+  }
+
+  .workspace-heading:has(#day-night-preview:not([hidden])) {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 5px;
+  }
+
+  .workspace-toolbar:has(#day-night-preview:not([hidden])) {
+    flex-basis: 100%;
+  }
+}

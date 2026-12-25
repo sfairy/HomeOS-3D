@@ -512,7 +512,7 @@ export function numOr(rawValue: unknown, fallback: number): number {
 /** 风速归一化为 m/s（支持 km/h / mph / 节） */
 export function normalizeWindSpeedMs(speed?: number, unit?: string): number {
   if (speed == null || Number.isNaN(speed)) return 0
-  const normalizedUnit = String(unit || 'm/s').toLowerCase()
+  const normalizedUnit = String(unit || 'km/h').toLowerCase()
   if (normalizedUnit.includes('km')) return speed / 3.6
   if (normalizedUnit.includes('mph')) return speed * 0.447
   if (normalizedUnit.includes('kn')) return speed * 0.514

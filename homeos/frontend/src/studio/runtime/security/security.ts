@@ -12,6 +12,7 @@ import { openConfigurationPicker, type ConfigurationChoice } from '../config/con
 import { lockState } from '@/studio/bridge/lock-state-runtime'
 import { doorOpenerReading, resolveDoorMotion, type DoorOpenerMotionBinding } from './door-motion-source'
 import { windowModelIdSet } from '@/studio/shared/scene/window/models'
+import { setSlidePosition, slidePosition } from '@/studio/shared/scene/door-arc'
 
 /** 铰链枢轴的最小结构：本文件只碰 `rotation.y` / `position.x` / `scale.x`。 */
 interface HingePivotLike {
@@ -95,7 +96,7 @@ export function createLockMotion(options: any) {
   function reset() {
     for (const [mesh, motion] of motionByMesh) {
       motion.kind === 'slide'
-        ? (mesh.position.x = motion.rest)
+        ? setSlidePosition(mesh, motion.rest)
         : motion.kind === 'roller'
           ? applyRollerTranslation(mesh, motion.rest)
           : restoreHingePose(mesh, motion)
@@ -280,7 +281,7 @@ export function createLockMotion(options: any) {
       if ((stashedMotion && stashedMotionByMesh.delete(doorMesh), !doorParent || !matchedDoorModel)) {
         stashedMotion &&
           (stashedMotion.kind === 'slide'
-            ? (doorMesh.position.x = stashedMotion.rest)
+            ? setSlidePosition(doorMesh, stashedMotion.rest)
             : stashedMotion.kind === 'roller'
               ? applyRollerTranslation(doorMesh, stashedMotion.rest)
               : restoreHingePose(doorMesh, stashedMotion),
@@ -310,7 +311,7 @@ export function createLockMotion(options: any) {
           rest:
             stashedMotion?.rest ??
             (kind === 'slide'
-              ? Number(doorMesh.userData?.doorRestTranslation ?? doorMesh.position.x) || 0
+              ? Number(doorMesh.userData?.doorRestTranslation ?? slidePosition(doorMesh)) || 0
               : kind === 'roller'
                 ? rollerUsesPivot(doorMesh)
                   ? Number(doorMesh.userData?.doorRestRotation ?? doorMesh.rotation.x) || 0
@@ -319,7 +320,7 @@ export function createLockMotion(options: any) {
           target:
             target?.value ??
             (kind === 'slide'
-              ? doorMesh.position.x
+              ? slidePosition(doorMesh)
               : kind === 'roller'
                 ? readRollerValue(doorMesh)
                 : doorMesh.rotation.y),
@@ -327,7 +328,7 @@ export function createLockMotion(options: any) {
           motionByMesh.set(doorMesh, trackedMotion)
         target &&
           (kind === 'slide'
-            ? (doorMesh.position.x = target.value)
+            ? setSlidePosition(doorMesh, target.value)
             : kind === 'roller'
               ? applyRollerTranslation(doorMesh, target.value)
               : (doorMesh.rotation.y = target.value),
@@ -352,7 +353,11 @@ export function createLockMotion(options: any) {
       }
       target && (trackedMotion.target = target.value)
       const current =
-          kind === 'slide' ? doorMesh.position.x : kind === 'roller' ? readRollerValue(doorMesh) : doorMesh.rotation.y,
+          kind === 'slide'
+            ? slidePosition(doorMesh)
+            : kind === 'roller'
+              ? readRollerValue(doorMesh)
+              : doorMesh.rotation.y,
         difference = trackedMotion.target - current,
         duration = Math.max(0.2, Number(matchedDoorModel.duration) || 0.7),
         maxStep =
@@ -373,7 +378,7 @@ export function createLockMotion(options: any) {
       if (Math.abs(difference) > 0.0001) {
         const next = current + Math.sign(difference) * Math.min(Math.abs(difference), maxStep)
         kind === 'slide'
-          ? (doorMesh.position.x = next)
+          ? setSlidePosition(doorMesh, next)
           : kind === 'roller'
             ? applyRollerTranslation(doorMesh, next)
             : (doorMesh.rotation.y = next),
@@ -390,7 +395,7 @@ export function createLockMotion(options: any) {
       poseBefore.some((beforeValue, axisIndex) => beforeValue !== poseAfter[axisIndex]) &&
         bumpOutlineRevision(doorParent)
       const latestPosition =
-        kind === 'slide' ? doorMesh.position.x : kind === 'roller' ? readRollerValue(doorMesh) : doorMesh.rotation.y
+        kind === 'slide' ? slidePosition(doorMesh) : kind === 'roller' ? readRollerValue(doorMesh) : doorMesh.rotation.y
       parentHasMotionByMesh.set(
         doorParent,
         !!parentHasMotionByMesh.get(doorParent) || Math.abs(trackedMotion.target - latestPosition) > 0.0001,
@@ -406,7 +411,7 @@ export function createLockMotion(options: any) {
               hingeScaleX: departingMotion.hingeScaleX,
             })
           : departingMotion.kind === 'slide'
-            ? (departingMesh.position.x = departingMotion.rest)
+            ? setSlidePosition(departingMesh, departingMotion.rest)
             : departingMotion.kind === 'roller'
               ? applyRollerTranslation(departingMesh, departingMotion.rest)
               : restoreHingePose(departingMesh, departingMotion),

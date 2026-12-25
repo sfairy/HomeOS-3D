@@ -21,7 +21,17 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from .business_backup import create_plain_archive, restore_business, stage_payload
+from zipfile import ZipFile
+
+from .business_backup import (
+    PAYLOAD_NAME,
+    create_plain_archive,
+    read_manifest,
+    restore_business,
+    stage_payload,
+    validate_full_backup,
+)
+from .secrets_ack import require_secrets_acknowledgment
 from ...config import BACKUP_DIR_NAME
 from ...platform.http.errors import api_error, bad_request, not_found
 
@@ -121,6 +131,16 @@ class ServerBackupService:
         work = Path(tempfile.mkdtemp(prefix="homeos-restore-"))
         try:
             stage_payload(full, work, None)
+            payload = work / PAYLOAD_NAME
+            manifest = read_manifest(payload)
+            validate_full_backup(manifest)
+            with ZipFile(payload, "r") as archive:
+                names = set(archive.namelist())
+            has_secrets = "secrets/ha_credentials.key" in names or any(name.startswith("secrets/") for name in names)
+            require_secrets_acknowledgment(
+                has_secrets,
+                acknowledged=options.get("acknowledgeMissingSecrets") is True,
+            )
             return restore_business(self._settings, work, dispose=dispose)
         finally:
             shutil.rmtree(work, ignore_errors=True)

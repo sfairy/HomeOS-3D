@@ -15,6 +15,103 @@
   flex: none;
   overflow: visible;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .hb-renderer-viewport[data-dashboard-phase]:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2147483646;
+    background: var(--hb-dashboard-background);
+    opacity: 0;
+    transition: opacity 0.25s ease-out;
+  }
+  .hb-renderer-viewport[data-dashboard-phase].hb-dashboard-fading:after {
+    opacity: 1;
+    transition: opacity 0.2s ease-in;
+  }
+}
+.hb-renderer-viewport > .hb-dashboard-atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 2147483646;
+  pointer-events: none;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  overflow: hidden;
+  container-type: size;
+  text-align: center;
+  user-select: none;
+  font-family: Helvetica Neue, PingFang SC, Microsoft YaHei, sans-serif;
+  animation: hb-atmosphere-in 0.24s ease-out both;
+}
+.hb-renderer-viewport > .hb-dashboard-atmosphere[data-target='day'] {
+  color: #68401e;
+  background:
+    radial-gradient(ellipse at 50% 50%, #fff9eaf7, #ffe6b9b8 36%, transparent 78%),
+    linear-gradient(160deg, #fffaf267, #ffbd774a 65%, #fff3dc70);
+}
+.hb-renderer-viewport > .hb-dashboard-atmosphere[data-target='night'] {
+  color: #eef5ff;
+  background:
+    radial-gradient(ellipse at 50% 50%, #192e4df7, #132743bf 36%, transparent 78%),
+    linear-gradient(160deg, #07132e9c, #18396782 70%, #0a19399c);
+}
+.hb-renderer-viewport > .hb-dashboard-atmosphere > svg {
+  width: clamp(92px, 18vmin, 168px);
+  width: clamp(84px, 21cqmin, 168px);
+  margin-bottom: clamp(8px, 1.6cqmin, 16px);
+}
+.hb-renderer-viewport > .hb-dashboard-atmosphere > span {
+  font-size: clamp(14px, 2.4vmin, 22px);
+  font-size: clamp(13px, 2.8cqmin, 22px);
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  font-weight: 500;
+}
+.hb-renderer-viewport > .hb-dashboard-atmosphere.is-leaving {
+  animation: hb-atmosphere-out 0.28s ease-in-out both;
+}
+@keyframes hb-atmosphere-in {
+  0% { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes hb-atmosphere-out {
+  0% { opacity: 1; }
+  to { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hb-renderer-viewport > .hb-dashboard-atmosphere .hb-dawn-sun {
+    animation: hb-sunrise 1.25s ease-out both;
+  }
+  .hb-renderer-viewport > .hb-dashboard-atmosphere .hb-dawn-halo {
+    transform-origin: 72px 49px;
+    animation: hb-morning-glow 1.8s ease-in-out infinite alternate;
+  }
+  .hb-renderer-viewport > .hb-dashboard-atmosphere .hb-dusk-moon {
+    animation: hb-moonrise 1s ease-out both;
+  }
+  .hb-renderer-viewport > .hb-dashboard-atmosphere .hb-dusk-stars {
+    animation: hb-starlight 1.45s ease-in-out infinite alternate;
+  }
+}
+@keyframes hb-sunrise {
+  0% { transform: translateY(36px); }
+  to { transform: translateY(0); }
+}
+@keyframes hb-morning-glow {
+  0% { transform: scale(0.8); opacity: 0.6; }
+  to { transform: scale(1.1); opacity: 1; }
+}
+@keyframes hb-moonrise {
+  0% { transform: translateY(6px); opacity: 0.25; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes hb-starlight {
+  0% { opacity: 0.32; }
+  to { opacity: 1; }
+}
 .hb-runtime-no-select,
 .hb-runtime-no-select * {
   -webkit-touch-callout: none;
@@ -123,6 +220,12 @@
   position: absolute;
 }
 /* 页面背景（`renderer.css`）：外层铺满组件宿主，子节点只做装饰、不吃指针。 */
+.hb-page-background.hb-dashboard-preload {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
 .hb-page-background {
   width: 100%;
   height: 100%;

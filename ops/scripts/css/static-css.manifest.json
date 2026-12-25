@@ -10,6 +10,7 @@
         "component-template-dialog.css",
         "element-list.css",
         "workspace.css",
+        "day-night.css",
         "inspector.css",
         "inspector-pickers.css",
         "paged-picker.css",
@@ -67,6 +68,7 @@
         "scene-mode.css",
         "event-log.css",
         "weather-calendar.css",
+        "runtime-dialog-theme.css",
         "camera-audio.css",
         "accessibility.css"
       ]

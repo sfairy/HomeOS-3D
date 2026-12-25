@@ -68,6 +68,10 @@ def build_task_payload(spec: dict[str, Any]) -> tuple[dict[str, Any] | None, str
     risks = is_high_risk(spec)
     if risks:
         return None, f"草案命中高危设备，不能落地为计划任务（{', '.join(risks)}）"
+    if spec.get("conditions"):
+        return None, "本机计划任务无法表达前置条件，请导出到 HA 自动化或去掉条件后再落地"
+    if text(spec.get("forDuration")):
+        return None, "本机计划任务无法表达持续时长，请导出到 HA 自动化或去掉持续时长后再落地"
 
     raw_action = spec.get("action")
     action: dict[str, Any] = raw_action if isinstance(raw_action, dict) else {}
@@ -126,9 +130,17 @@ def build_ha_automation_payload(spec: dict[str, Any]) -> tuple[dict[str, Any] | 
     但产出的是 HA 的形状：``trigger`` / ``action``。写成自动化后由 HA 自己执行，
     不再依赖 HomeOS 调度器。
     """
-    task, error = build_task_payload(spec)
+    # HA 导出可以带条件和 for；本机任务仍走严格校验。先按无 extras 的规则生成基础载荷。
+    spec_for_task = {**spec, "conditions": [], "forDuration": ""}
+    task, error = build_task_payload(spec_for_task)
     if task is None:
         return None, error
+    mapped_conditions, condition_error = _map_ha_conditions(spec.get("conditions"))
+    if condition_error:
+        return None, condition_error
+    for_duration = _ha_for_duration(spec.get("forDuration"))
+    if spec.get("forDuration") and for_duration is None:
+        return None, f"持续时长「{spec.get('forDuration')}」无法映射到 HA 自动化"
     action_args = task["actionArgs"]
     domain = str(action_args.get("domain") or "")
     service_name = str(action_args.get("service") or "")
@@ -148,6 +160,8 @@ def build_ha_automation_payload(spec: dict[str, Any]) -> tuple[dict[str, Any] | 
     service_data = action_args.get("service_data")
     if isinstance(service_data, dict) and service_data:
         action["data"] = service_data
+    if for_duration:
+        trigger["for"] = for_duration
     payload: dict[str, Any] = {
         "alias": task["name"],
         "description": "由 HomeOS 自动化草案导出",
@@ -155,9 +169,13 @@ def build_ha_automation_payload(spec: dict[str, Any]) -> tuple[dict[str, Any] | 
         "trigger": [trigger],
         "action": [action],
     }
+    conditions: list[dict[str, Any]] = []
     if weekdays:
         # HA 的 time 触发没有「只在某些星期」字段：星期限制要放在 condition 上。
-        payload["condition"] = [{"condition": "time", "weekday": weekdays}]
+        conditions.append({"condition": "time", "weekday": weekdays})
+    conditions.extend(mapped_conditions)
+    if conditions:
+        payload["condition"] = conditions
     return payload, ""
 
 
@@ -308,4 +326,34 @@ def describe_landing(spec: dict[str, Any]) -> str:
     return f"{describe_trigger(trigger)} · {targets} · {text(action.get('service'))}"
 
 
-__all__ = ["build_task_payload", "describe_landing"]
+def _ha_for_duration(raw: Any) -> dict[str, int] | str | None:
+    text_value = text(raw)
+    if not text_value:
+        return None
+    if text_value.isdigit():
+        return {"seconds": int(text_value)}
+    parts = text_value.split(":")
+    if len(parts) == 3 and all(part.isdigit() for part in parts):
+        hours, minutes, seconds = (int(part) for part in parts)
+        return {"hours": hours, "minutes": minutes, "seconds": seconds}
+    return None
+
+
+def _map_ha_conditions(raw: Any) -> tuple[list[dict[str, Any]], str]:
+    items = raw if isinstance(raw, list) else []
+    mapped: list[dict[str, Any]] = []
+    for item in items:
+        if isinstance(item, str) and item.strip():
+            return [], f"前置条件「{item.strip()}」无法映射到 HA 自动化"
+        if not isinstance(item, dict):
+            return [], "前置条件格式无法识别，不能落地"
+        entity_id = text(item.get("entityId") or item.get("entity_id"))
+        state = text(item.get("state") or item.get("to"))
+        if entity_id and state:
+            mapped.append({"condition": "state", "entity_id": entity_id, "state": state})
+            continue
+        return [], "前置条件缺少 entityId/state，不能落地"
+    return mapped, ""
+
+
+__all__ = ["build_ha_automation_payload", "build_task_payload", "describe_landing"]

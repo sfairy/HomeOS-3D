@@ -273,6 +273,18 @@ async function setActive(license: License, next: boolean) {
   }
 }
 
+async function resendLicenseEmail(license: License) {
+  try {
+    const result = await adminApi<{ sent?: boolean; reason?: string }>(
+      `/licenses/${license.activationCodeId}/email`,
+      { method: "POST" },
+    );
+    toast.push(result.sent ? "激活码邮件已重发" : `未能发出：${result.reason || "请稍后重试"}`);
+  } catch (error) {
+    toast.push(errorMessage(error, "重发失败"), "danger");
+  }
+}
+
 async function removeLicense(license: License) {
   const code = license.activationCode || license.activationCodeId;
   const ok = await confirm.confirm({
@@ -390,6 +402,7 @@ async function removeLicense(license: License) {
                 </button>
                 <RowMenu>
                   <button class="menu__item" type="button" @click="openPatch(license)">修正有效期 / 备注</button>
+                  <button class="menu__item" type="button" @click="resendLicenseEmail(license)">重发激活码邮件</button>
                   <button
                     class="menu__item is-danger"
                     type="button"

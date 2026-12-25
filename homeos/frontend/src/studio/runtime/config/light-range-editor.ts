@@ -3,6 +3,7 @@ import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 import { createSvgElement as createSvgNode } from '@/studio/shared/util/dom'
 import { fixedContainingBlockOrigin } from '@/core/ui/popup/position-dropdown'
 import { installViewGestures } from '../core/view-gestures'
+import { wallExtentPoints } from '@/studio/shared/scene/arc'
 
 const coercedFiniteNumberOr = (inputValue: any, fallback = 0) =>
     Number.isFinite(Number(inputValue)) ? Number(inputValue) : fallback,
@@ -909,8 +910,8 @@ export function mountRegionRangeEditor(
       }
     for (const wallItem of floorScene?.walls || []) {
       const wallHalfThickness = Math.max(0, coercedFiniteNumberOr(wallItem.thickness, 0.12)) / 2
-      addSamplePoint(wallItem.start?.x, wallItem.start?.y, wallHalfThickness)
-      addSamplePoint(wallItem.end?.x, wallItem.end?.y, wallHalfThickness)
+      for (const extentPoint of wallExtentPoints(wallItem))
+        addSamplePoint(extentPoint?.x, extentPoint?.y, wallHalfThickness)
     }
     if (!groundSamplePoints.length)
       for (const floorItem of floorScene?.items || []) {

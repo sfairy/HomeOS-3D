@@ -16,7 +16,7 @@ from typing import Any
 from sqlalchemy import delete, select
 
 from .feeds import is_valid_home_coordinate
-from .geo import compute_s_wave_countdown, is_eew_simulation_event_id, normalize_eew_countdown_lead
+from .geo import compute_s_wave_countdown, hypocentral_distance_km, is_eew_simulation_event_id, normalize_eew_countdown_lead
 from .threshold import evaluate_local_quake_thresholds
 from .types import EarthquakeAlertPayload, EarthquakeRuntimeConfig
 from ...platform.database.models import EarthquakeAlertHistory
@@ -253,7 +253,8 @@ def should_notify_catalog_event(quake: dict[str, Any], opts: dict[str, Any]) -> 
 
 def s_wave_countdown_for(quake: dict[str, Any]) -> float:
     """基于目录事件计算横波倒计时（秒）。"""
-    return compute_s_wave_countdown(float(quake.get("distanceKm") or 0), float(quake.get("originTime") or 0), now_ms_float())
+    distance = hypocentral_distance_km(float(quake.get("distanceKm") or 0), float(quake.get("depth") or quake.get("depthKm") or 0))
+    return compute_s_wave_countdown(distance, float(quake.get("originTime") or 0), now_ms_float())
 
 
 # ── 内部工具

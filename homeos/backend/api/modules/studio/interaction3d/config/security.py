@@ -31,6 +31,8 @@ ALARM_FIELDS = frozenset(
         'x',
         'y',
         'height',
+        'heightOffset',
+        'followFloor',
         'size',
         'fontSize',
         'opacity',
@@ -104,6 +106,8 @@ CAMERA_FIELDS = frozenset(
         'size',
         'label',
         'height',
+        'heightOffset',
+        'followFloor',
         'floorId',
         'hitSize',
         'modelId',
@@ -142,6 +146,7 @@ CAMERA_NUMBER_BOUNDS: tuple[tuple[str, float, float], ...] = (
     ('x', -1_000_000, 1_000_000),
     ('y', -1_000_000, 1_000_000),
     ('height', -1000, 1000),
+    ('heightOffset', -1000, 1000),
     ('backgroundOpacity', 0, 1),
     ('viewAngle', 15, 180),
     ('viewDistance', 0.5, 20),
@@ -281,6 +286,9 @@ class SecuritySectionValidator:
             alarm, ALARM_POSITION_BOUNDS
         ):
             ctx.fail()
+        from ..marker_height import validate_marker_height
+
+        validate_marker_height(alarm, low=-6, high=20, path='告警标签')
         if not ctx.positive_fields(alarm, ALARM_SIZE_FIELDS) or not ctx.flag_fields(alarm, ALARM_FLAG_FIELDS):
             ctx.fail()
         if not ctx.icon(alarm, MDI_ICON_PATTERN):
@@ -306,6 +314,9 @@ class SecuritySectionValidator:
         if not ctx.has_only(camera, CAMERA_FIELDS):
             ctx.fail()
         validate_panel_extras(ctx, camera)
+        from ..marker_height import validate_marker_height
+
+        validate_marker_height(camera, low=-1000, high=1000, path='摄像头标签')
         if not ctx.require_value(camera, CAMERA_IDENTITY_FIELDS) or not ctx.require_text(
             camera, CAMERA_IDENTITY_FIELDS
         ):

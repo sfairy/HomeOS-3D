@@ -653,6 +653,7 @@ async def _build_weather_and_earthquake(app: FastAPI, startup: _StartupContext) 
         startup.notification,
         startup.cooldown,
         app.state.jobs,
+        app_config=app_config,
     )
     app.state.earthquake_catalog_notify = catalog_notify
     startup.catalog_notify = catalog_notify

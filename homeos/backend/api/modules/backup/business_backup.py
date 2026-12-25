@@ -395,8 +395,10 @@ def inspect_payload(
     validate_full_backup(manifest)
 
     stats_path = directory / f"inspect-{uuid4().hex}.db"
+    archive_names: set[str] = set()
     try:
         with ZipFile(payload, "r") as archive, archive.open(DB_NAME) as source, stats_path.open("wb") as target:
+            archive_names = set(archive.namelist())
             _copy_bounded(source, target, limit=MAX_EXPANDED, what="数据库快照")
         _validate_database_file(stats_path)
         counts = _database_counts(stats_path)
@@ -406,6 +408,9 @@ def inspect_payload(
 
     database = manifest.get("database") or {}
     files = manifest.get("files") or {}
+    has_secrets = "secrets/ha_credentials.key" in archive_names or any(
+        name.startswith("secrets/") for name in archive_names
+    )
     return {
         "kind": manifest.get("kind") or KIND,
         "product": manifest.get("product") or PRODUCT,
@@ -416,7 +421,7 @@ def inspect_payload(
         "users": counts["users"],
         "files": len(files),
         "databaseSize": int(database.get("size") or 0),
-        "hasSecrets": bool(manifest.get("hasSecrets")),
+        "hasSecrets": has_secrets,
         "includesHistory": bool(manifest.get("includesHistory", True)),
         "excludedTables": len(manifest.get("excludedTables") or []),
         # 可恢复范围：整包恢复，没有组件勾选；列出非空业务表让用户知道包内有什么。

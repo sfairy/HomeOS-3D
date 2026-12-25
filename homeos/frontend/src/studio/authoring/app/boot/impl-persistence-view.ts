@@ -137,6 +137,7 @@ export function bindPersistenceViewImpls(hosts: BootHosts) {
       doorFieldsElement: hosts.doorFieldsElement,
       getLightGroups: hosts.getLightGroups,
       getPixelsPerMeter: hosts.getPixelsPerMeter,
+      getActiveFloor: hosts.getActiveFloor,
       getSelectedObject: hosts.getSelectedObject,
       heightBoundsOf: (id: string) => exactHeightBoundsOf(studioRuntime, id),
       inspectorEmptyElement: hosts.inspectorEmptyElement,

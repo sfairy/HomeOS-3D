@@ -177,6 +177,10 @@ class BroadcastMixin:
         payload["timestamp"] = iso_now()
         await self.sio.emit("earthquake_confirmation", payload)
 
+    async def broadcast_earthquake_cancel(self, event: DomainBroadcastEvent | dict[str, Any]) -> None:
+        """取消报或用户关闭：前端据此关掉对应预警浮层。"""
+        await self.sio.emit("earthquake_cancel", ws_event("earthquake_cancel", event, timestamp=iso_now()))
+
     # 领域事件 fan-out
     async def _emit_domain(self, event: str, message: DomainBroadcastEvent | dict[str, Any]) -> None:
         await self.sio.emit(event, message)

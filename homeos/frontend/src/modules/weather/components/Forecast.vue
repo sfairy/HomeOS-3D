@@ -36,10 +36,10 @@
         <div class="wf-label">{{ conditionLabel(day.condition) || day.condition }}</div>
         <div class="wf-temps">
           <span class="wf-high" :class="tempHighColor(day.temperature ?? day.native_temperature)"
-            >{{ day.temperature ?? day.native_temperature }}°</span
+            >{{ day.temperature ?? day.native_temperature }}{{ tempUnit }}</span
           >
           <span class="wf-low" :class="tempLowColor(day.templow ?? day.native_templow)"
-            >{{ day.templow ?? day.native_templow }}°</span
+            >{{ day.templow ?? day.native_templow }}{{ tempUnit }}</span
           >
         </div>
       </div>
@@ -88,6 +88,17 @@ const forecastDays = computed(() => {
 })
 /** 预报数据 */
 const forecastData = computed(() => (entitiesStore.forecasts[weatherEid.value] || []).slice(0, forecastDays.value))
+/** 预报温度单位跟随天气实体，缺省按 HA 的 °C。 */
+const tempUnit = computed(() => {
+  const entity = weatherEid.value ? entitiesStore.getEntity(weatherEid.value) : null
+  const raw = String(entity?.attributes?.temperature_unit || entity?.attributes?.unit_of_measurement || '°C').trim() || '°C'
+  return /(?:°\s*)?f/i.test(raw) ? '°F' : raw
+})
+function toCelsius(value) {
+  const parsed = parseFloat(String(value ?? ''))
+  if (Number.isNaN(parsed)) return Number.NaN
+  return tempUnit.value === '°F' ? ((parsed - 32) * 5) / 9 : parsed
+}
 
 /** 刷新天气预报数据 */
 function refresh() {
@@ -150,7 +161,7 @@ function conditionLabel(condition) {
 }
 
 function tempHighColor(highTempValue) {
-  const parsedValue = parseFloat(highTempValue)
+  const parsedValue = toCelsius(highTempValue)
   if (isNaN(parsedValue)) return 'wf-c-white'
   if (parsedValue >= 35) return 'wf-c-danger'
   if (parsedValue >= 28) return 'wf-c-warn-deep'
@@ -161,7 +172,7 @@ function tempHighColor(highTempValue) {
 }
 
 function tempLowColor(lowTempValue) {
-  const parsedValue = parseFloat(lowTempValue)
+  const parsedValue = toCelsius(lowTempValue)
   if (isNaN(parsedValue)) return 'wf-c-muted'
   if (parsedValue >= 22) return 'wf-c-warn'
   if (parsedValue >= 10) return 'wf-c-info'

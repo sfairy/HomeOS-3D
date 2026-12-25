@@ -19,6 +19,7 @@ from typing import Any
 
 from sqlalchemy import func, select
 
+from ...platform.contracts.energy_meter import resolve_business_timezone
 from ...platform.database.models import EnergyUsageDaily
 from ...platform.runtime.monitor_emit import MonitorEmitMixin
 from ...platform.runtime.periodic_monitor import PeriodicMonitor
@@ -117,14 +118,7 @@ class EnergyMonitor(MonitorEmitMixin, PeriodicMonitor):
             logger.debug("读取家庭时区失败，按 UTC 计算日键", exc_info=True)
             timezone_name = None
         now = datetime.now(UTC)
-        if timezone_name:
-            try:
-                from zoneinfo import ZoneInfo
-
-                return now.astimezone(ZoneInfo(str(timezone_name)))
-            except Exception:
-                logger.debug("家庭时区无效，按 UTC 计算日键: %s", timezone_name)
-        return now
+        return now.astimezone(resolve_business_timezone(str(timezone_name) if timezone_name else None))
 
     async def _read_today_and_baseline(
         self, ids: list[str], learning_days: int

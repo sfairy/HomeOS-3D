@@ -17,6 +17,7 @@ from ..operations import incidents
 from ..referrals import service as referrals
 from ...platform.contracts.serializers import json_list, list_json
 from ...platform.database.models import (
+    Account,
     Customer,
     Entitlement,
     License,
@@ -24,6 +25,7 @@ from ...platform.database.models import (
     Product,
     StoreSetting,
 )
+from ...platform.contracts.order_status import LIVE_GRANT_STATUSES
 from ...platform.runtime.clock import utcnow
 from ...platform.runtime.ids import activation_code_hint, new_activation_code
 
@@ -103,7 +105,7 @@ def has_other_live_grant(session: Session, *, order: Order, license_id: str | No
             .where(Order.id != order.id)
             .where(Order.license_id == license_id)
             .where(Order.product_id == product_id)
-            .where(Order.status == "fulfilled")
+            .where(Order.status.in_(LIVE_GRANT_STATUSES))
             .limit(1)
         ).first()
         is not None
@@ -130,7 +132,7 @@ def is_latest_fulfilled_grant(
         .where(Order.id != order.id)
         .where(Order.license_id == license_id)
         .where(Order.product_id == product_id)
-        .where(Order.status == "fulfilled")
+        .where(Order.status.in_(LIVE_GRANT_STATUSES))
         .where(func.coalesce(Order.fulfilled_at, Order.created_at) > my_moment)
         .limit(1)
     ).first()
@@ -462,6 +464,8 @@ def upgrade_license_in_place(
     moment = now or utcnow()
     validity_days = product.validity_days
     _capture_license_state(session, order, license)
+    previous_type = str(license.product_type or "").strip().lower()
+    previous_codes = {str(code) for code in json_list(license.feature_codes_json)}
     license.product_id = product.id
     license.product_name = product.name
     license.product_type = product.product_type
@@ -483,6 +487,21 @@ def upgrade_license_in_place(
     license.feature_codes_json = list_json(json_list(product.feature_codes_json))
     order.license_id = license.id
     grant_bundled_entitlements(session, license=license, product=product, customer=customer, now=moment)
+    new_codes = {str(code) for code in json_list(product.feature_codes_json)}
+    new_codes.update(bundled_feature_codes(session, product))
+    stale = previous_codes - new_codes
+    if stale:
+        for entry in session.scalars(
+            select(Entitlement).where(
+                Entitlement.license_id == license.id,
+                Entitlement.feature_code.in_(stale),
+            )
+        ):
+            entry.active = False
+    if previous_type in {"trial", "试用"} and order.account_id:
+        account = session.get(Account, order.account_id)
+        if account is not None and account.trial_used_at is None:
+            account.trial_used_at = moment
     session.flush()
     return license
 
@@ -521,6 +540,11 @@ def create_license_for_order(
     license = insert_license_with_unique_code(session, build)
     order.license_id = license.id
     grant_bundled_entitlements(session, license=license, product=product, customer=customer, now=moment)
+    kind = str(product.product_type or "").strip().lower()
+    if kind in {"trial", "试用"} and order.account_id:
+        account = session.get(Account, order.account_id)
+        if account is not None and account.trial_used_at is None:
+            account.trial_used_at = moment
     return license
 
 
@@ -789,12 +813,15 @@ def _apply_license_action(
 
 
 def _grant_referral_reward(session: Session, order: Order, setting: StoreSetting) -> int:
+    rate = order.referral_rate_percent
+    if rate is None:
+        rate = float(setting.referral_rate_percent or 0.0)
     try:
         with session.begin_nested():
             return referrals.grant_order_reward(
                 session,
                 order=order,
-                rate_percent=float(setting.referral_rate_percent or 0.0),
+                rate_percent=float(rate or 0.0),
                 enabled=bool(setting.referral_enabled),
             )
     except Exception as error:
@@ -812,13 +839,20 @@ def fulfill_order(
 ) -> dict:
     """履约。幂等：已履约的订单直接返回。"""
     moment = now or utcnow()
-    early = _claim_order_for_fulfillment(session, order, moment)
-    if early is not None:
-        return early
-
     product = session.get(Product, order.product_id) if order.product_id else None
     if product is None:
         raise RuntimeError(f"订单 {order.order_no} 对应的商品不存在。")
+
+    remaining_paid = max(0, int(order.amount_cents or 0) - int(order.refund_amount_cents or 0))
+    payable = max(0, int(product.price_cents or 0) - int(order.discount_cents or 0))
+    if order.refund_amount_cents and remaining_paid < payable:
+        raise RuntimeError(
+            f"订单 {order.order_no} 剩余实付不足以覆盖商品价格，不能继续履约。"
+        )
+
+    early = _claim_order_for_fulfillment(session, order, moment)
+    if early is not None:
+        return early
 
     customer = session.get(Customer, order.customer_id) if order.customer_id else None
     if customer is None:

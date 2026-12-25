@@ -22,6 +22,10 @@ interface ModeTriggerDraft {
   event?: string
   /** 日出/日落的偏移分钟（负 = 提前），后端夹在 ±180。 */
   offsetMinutes?: number
+  enabled?: boolean
+  days?: number[]
+  forSeconds?: number
+  calendarAway?: boolean
 }
 
 export interface ModeDraft {
@@ -106,7 +110,7 @@ function parseModeActions(config: unknown): ModeActionDraft[] {
 
 function serializeModeActions(actions: ModeActionDraft[] | null | undefined) {
   return (actions || [])
-    .filter((action) => action.entity_id?.trim())
+    .filter((action) => action.entity_id?.trim() && action.kind !== 'script')
     .map((action) => {
       const kind = action.kind || 'entity'
       const item: Record<string, unknown> = {
@@ -157,6 +161,12 @@ function parseModeTriggers(triggers: unknown): ModeTriggerDraft[] {
             offsetMinutes: Number(triggerRecord.offsetMinutes) || 0,
           }
         : {}),
+      enabled: triggerRecord.enabled !== false,
+      days: Array.isArray(triggerRecord.days)
+        ? triggerRecord.days.map((day) => Number(day)).filter((day) => Number.isInteger(day) && day >= 0 && day <= 6)
+        : undefined,
+      forSeconds: Number(triggerRecord.forSeconds) > 0 ? Number(triggerRecord.forSeconds) : undefined,
+      calendarAway: triggerRecord.calendarAway === true ? true : undefined,
     }
   })
 }
@@ -201,6 +211,10 @@ const TRIGGER_WRITERS: Record<string, (item: Record<string, unknown>, trigger: M
 function serializeTrigger(trigger: ModeTriggerDraft): Record<string, unknown> {
   const item: Record<string, unknown> = { type: trigger.type }
   TRIGGER_WRITERS[trigger.type]?.(item, trigger)
+  if (trigger.enabled === false) item.enabled = false
+  if (Array.isArray(trigger.days) && trigger.days.length) item.days = [...trigger.days]
+  if (Number(trigger.forSeconds) > 0) item.forSeconds = Number(trigger.forSeconds)
+  if (trigger.calendarAway === true) item.calendarAway = true
   return item
 }
 

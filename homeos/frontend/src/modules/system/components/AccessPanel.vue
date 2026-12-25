@@ -44,18 +44,33 @@
             </div>
           </header>
 
-          <p
-            v-if="layoutStore.layoutDirty"
-            class="settings-inline-hint settings-inline-hint--amber wk-mt-4"
-          >
+          <p class="settings-inline-hint settings-inline-hint--info wk-mt-4">
             <Lock class="settings-inline-hint__icon" />
-            <span>{{ '设置锁或 PIN 变更需点击侧边栏「保存全部」后才会持久化。' }}</span>
+            <span>{{ '设置锁开关与 PIN 保存后立即生效，无需再点「保存全部」。' }}</span>
           </p>
 
           <div class="access-security-pane__body">
             <Transition name="access-expand" mode="out-in">
               <div v-if="showPinEditor" key="pin" class="access-pin-panel">
-                <label for="pinCode" class="access-pin-panel__label">{{ '访问 PIN' }}</label>
+                <div v-if="hasPin" class="access-pin-panel wk-mb-3">
+                  <label for="oldPinCode" class="access-pin-panel__label">{{ '当前 PIN' }}</label>
+                  <input
+                    id="oldPinCode"
+                    :value="oldPinValue"
+                    type="password"
+                    maxlength="6"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    autocomplete="off"
+                    class="settings-input"
+                    aria-label="当前 PIN"
+                    @input="sanitizeOldPin"
+                  />
+                  <p class="access-pin-hint access-pin-hint--info">
+                    {{ '已设置过 PIN：重开设置锁或改 PIN 前请先输入当前 PIN。' }}
+                  </p>
+                </div>
+                <label for="pinCode" class="access-pin-panel__label">{{ hasPin ? '新 PIN（可选）' : '访问 PIN' }}</label>
                 <div class="access-pin-row">
                   <div class="access-pin-boxes" aria-hidden="true" @click="focusPinInput">
                     <span
@@ -102,7 +117,7 @@
                 </p>
                 <p v-if="!lockEnabled" class="access-pin-hint access-pin-hint--info">
                   <Lock class="wk-w-14 wk-h-14 asl-icon-accent-soft wk-shrink-0" />
-                  {{ '设置 4–6 位 PIN 后，打开上方开关并「保存全部」即可启用。' }}
+                  {{ '设置 4–6 位 PIN 后，打开上方开关即可启用。' }}
                 </p>
               </div>
               <div v-else key="idle" class="access-pin-idle">
@@ -122,8 +137,40 @@
 
           <footer class="access-security-pane__foot">
             <ShieldCheck class="wk-w-14 wk-h-14 asl-icon-success wk-shrink-0" />
-            <span>{{ 'PIN 保存在本地布局配置，仅用于保护本机设置入口' }}</span>
+            <span>{{ 'PIN 以哈希保存在本机，仅用于保护设置与编辑器入口' }}</span>
           </footer>
+        </section>
+      </SettingsCard>
+
+      <SettingsCard static extra-class="access-card">
+        <section class="access-security-pane">
+          <header class="access-security-pane__head">
+            <div class="access-security-pane__head-main">
+              <div class="wk-min-w-0">
+                <h3 class="access-security-pane__title">{{ '实体访问白名单' }}</h3>
+                <p class="access-security-pane__desc">
+                  {{ '留空表示当前管理员可访问全部实体。填写后仅允许列出的 entity_id，一行一个。' }}
+                </p>
+              </div>
+            </div>
+          </header>
+          <div class="access-security-pane__body">
+            <textarea
+              v-model="restrictionsText"
+              class="access-restrictions-input"
+              rows="6"
+              spellcheck="false"
+              placeholder="light.living_room"
+            />
+            <button
+              type="button"
+              class="settings-btn-accent wk-text-xs wk-mt-3"
+              :disabled="restrictionsSaving"
+              @click="saveRestrictions"
+            >
+              {{ restrictionsSaving ? '保存中…' : '保存白名单' }}
+            </button>
+          </div>
         </section>
       </SettingsCard>
     </div>
@@ -143,10 +190,11 @@ import { useAccessPanel } from '@/modules/system/model/access-panel'
 defineProps({ activeTab: { type: String, default: 'access' } })
 
 const {
-  layoutStore,
   pinInputRef,
   lockEnabled,
+  hasPin,
   pinValue,
+  oldPinValue,
   pinLength,
   isWeakPin,
   pinStrengthPercent,
@@ -154,8 +202,12 @@ const {
   pinStrengthVariant,
   canEnableLock,
   pinRequirementHint,
+  restrictionsText,
+  restrictionsSaving,
   toggleSettingsLock,
+  saveRestrictions,
   sanitizePin,
+  sanitizeOldPin,
   focusPinInput,
 } = useAccessPanel()
 

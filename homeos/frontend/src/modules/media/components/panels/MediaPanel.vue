@@ -324,7 +324,7 @@ async function saveConfig() {
       ...(draft.mpToken.trim() ? { mpToken: draft.mpToken.trim() } : {}),
       ...(clears.length ? { clearTokens: clears } : { clearTokens: [] }),
     }
-    const ok = await layout.saveLayout(true)
+    const ok = await layout.saveLayoutSlice(['mediaConfig'], true)
     if (!ok) return
     applyInMemoryAfterSave()
     readConfig()

@@ -32,6 +32,8 @@ const register = reactive({
   confirmPassword: "",
 });
 const forget = reactive({ email: "", code: "", password: "", confirmPassword: "" });
+const verify = reactive({ email: "", code: "" });
+const verifyCooldown = useCooldown();
 
 const submitting = ref(false);
 /** 验证码「发送中」标记：防连点发两封邮件（与 `submitting` 分开，两者互不阻塞）。 */
@@ -50,6 +52,7 @@ const AUTH_FLOW_STEPS = [
   { key: "login", label: "登录" },
   { key: "register", label: "注册" },
   { key: "forget", label: "找回密码" },
+  { key: "verify", label: "验证邮箱" },
 ] as const;
 
 const stepList = computed<EntryStep[]>(() => {
@@ -88,18 +91,35 @@ const PANEL_COPY = {
     meta: ["验证码有时效", "新密码至少 8 位，含字母与数字", "不影响已授权设备"],
     note: "已登录客户端的授权不受密码重置影响。",
   },
+  verify: {
+    eyebrow: "验证邮箱",
+    secure: "验证码发到当前邮箱",
+    title: "确认这是你的邮箱",
+    desc: "未验证邮箱不能下单。验证码会发到当前账号绑定的邮箱。",
+    meta: ["需先登录", "验证码有时效", "验证后即可购买"],
+    note: "后台改过邮箱后需要重新验证。",
+  },
 } as const;
 
 const panelCopy = computed(() => {
   const current = mode.value;
   if (current === "forget") return PANEL_COPY.forget;
   if (current === "register") return PANEL_COPY.register;
+  if (current === "verify") return PANEL_COPY.verify;
   return PANEL_COPY.login;
 });
 
 onMounted(async () => {
   await site.load();
   register.referralCode = readInvite();
+  if (mode.value === "verify") {
+    try {
+      await session.load();
+      verify.email = String(session.account?.email || "");
+    } catch {
+      router.replace("/user/authentication/login");
+    }
+  }
 });
 
 watch(mode, () => {
@@ -143,12 +163,12 @@ async function applyVerification(
   toast.show(`验证码未能通过邮件发出（当前投递方式：${result.deliveryMode || "未知"}），请联系客服。`, "err");
 }
 
-async function sendCode(purpose: "register" | "reset") {
+async function sendCode(purpose: "register" | "reset" | "verify") {
   // 防连点：此前完全没有在途标记，双击会发两封验证码邮件，第二封还可能撞上服务端冷却而弹出「请稍后再试」—— 用户以为自己点错了。
   if (sendingCode.value) return;
   errorText.value = "";
-  const target = purpose === "register" ? register : forget;
-  const cooldown = purpose === "register" ? registerCooldown : forgetCooldown;
+  const target = purpose === "register" ? register : purpose === "verify" ? verify : forget;
+  const cooldown = purpose === "register" ? registerCooldown : purpose === "verify" ? verifyCooldown : forgetCooldown;
   const email = target.email.trim();
   if (!email) {
     errorText.value = "请先填写邮箱。";
@@ -186,6 +206,12 @@ async function submitLogin() {
   submitting.value = true;
   try {
     await session.login(login.account, login.password);
+    if (session.account && session.account.emailVerified === false) {
+      toast.show("请先验证邮箱后再购买。");
+      navigating = true;
+      window.setTimeout(() => router.push("/user/authentication/verify"), 350);
+      return;
+    }
     toast.show(session.hasPermanentLicense ? "登录成功，正在进入账号中心。" : "登录成功，正在进入购买页。");
     afterAuth();
   } catch (error) {
@@ -217,6 +243,24 @@ async function submitRegister() {
           ? "注册成功，正在进入账号中心。"
           : "注册成功，正在进入购买页。",
     );
+    afterAuth();
+  } catch (error) {
+    errorText.value = errorMessage(error);
+  } finally {
+    if (!navigating) submitting.value = false;
+  }
+}
+
+async function submitVerify() {
+  errorText.value = "";
+  submitting.value = true;
+  try {
+    await api("/account/email/verify", {
+      method: "POST",
+      body: JSON.stringify({ email: verify.email.trim(), code: verify.code.trim() }),
+    });
+    await session.load(true);
+    toast.show("邮箱已验证。");
     afterAuth();
   } catch (error) {
     errorText.value = errorMessage(error);
@@ -304,6 +348,38 @@ async function submitForget() {
         </div>
       </form>
       <p class="hos-switch">还没有账号？<RouterLink to="/user/authentication/register">立即注册</RouterLink></p>
+    </template>
+
+    <template v-else-if="mode === 'verify'">
+      <form class="hos-form" @submit.prevent="submitVerify">
+        <p v-if="errorText" id="store-verify-error" class="hos-msg is-err" role="alert">{{ errorText }}</p>
+        <div class="hos-field">
+          <div class="hos-label-row"><label for="store-verify-email">当前邮箱</label></div>
+          <div class="hos-control">
+            <input id="store-verify-email" v-model="verify.email" type="email" autocomplete="email" readonly />
+          </div>
+        </div>
+        <div class="hos-row-2">
+          <div class="hos-field">
+            <div class="hos-label-row"><label for="store-verify-code">邮箱验证码</label></div>
+            <div class="hos-control">
+              <input id="store-verify-code" v-model="verify.code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码" required />
+            </div>
+          </div>
+          <div class="hos-field hos-field--action">
+            <div class="hos-label-row" aria-hidden="true">&nbsp;</div>
+            <button type="button" class="hos-btn-ghost" :disabled="verifyCooldown.seconds.value > 0 || sendingCode" @click="sendCode('verify')">
+              {{ sendingCode ? "发送中…" : verifyCooldown.seconds.value > 0 ? `${verifyCooldown.seconds.value} 秒后重发` : "获取验证码" }}
+            </button>
+          </div>
+        </div>
+        <div class="hos-actions">
+          <button class="hos-btn-primary" type="submit" :disabled="submitting">
+            {{ submitting ? "验证中…" : "验证邮箱" }}
+          </button>
+        </div>
+      </form>
+      <p class="hos-switch"><RouterLink to="/user/dashboard/index">返回账号中心</RouterLink></p>
     </template>
 
     <template v-else-if="mode === 'forget'">

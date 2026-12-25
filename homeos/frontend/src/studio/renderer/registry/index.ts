@@ -40,6 +40,7 @@ export { renderAirConditionerAirflowLayer } from './sync-family'
 export { renderIconButtonEffectLayer } from './sync-family'
 
 import { installRegistryComponents, loadComponentFamilies, prefetchComponentFamiliesIdle } from './sync-family'
+import { componentFamilyByType as lazyComponentFamilyByType } from './component-families'
 
 import { domElement } from '@/studio/shared/util/dom'
 export {
@@ -74,6 +75,8 @@ registerComponent(PAGE_BACKGROUND_COMPONENT_TYPE, {
       canvas: renderEnvironment?.document?.canvas,
       resolveAssetUrl: staticAssetImageSource,
       editable: renderEnvironment?.editable === true,
+      backgroundReady: renderEnvironment?.backgroundReady,
+      cleanup: renderEnvironment?.cleanup,
     })
   },
 })
@@ -112,8 +115,18 @@ export function renderRegisteredComponent(componentProps: any, renderEnvironment
     }
     return renderedElement
   }
-  const unknownComponentBox = domElement(document, 'div', 'hb-unknown-component')
-  const unknownComponentTitle = domElement(document, 'strong', null, '控件尚未实现')
+  const pendingFamily = lazyComponentFamilyByType[componentProps.type]
+  const unknownComponentBox = domElement(
+    document,
+    'div',
+    pendingFamily ? 'hb-unknown-component hb-unknown-component--loading' : 'hb-unknown-component',
+  )
+  const unknownComponentTitle = domElement(
+    document,
+    'strong',
+    null,
+    pendingFamily ? '控件加载中' : '控件尚未实现',
+  )
   const unknownComponentTypeElement = document.createElement('span')
   return (
     (unknownComponentTypeElement.textContent = componentProps.type),

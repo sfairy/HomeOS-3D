@@ -254,9 +254,13 @@ class MediaSceneService:
         playlist = self._playlists.get(player)
         if playlist is None:
             return {"ok": False, "reason": "没有活动的播放列表"}
+        previous = playlist["index"]
         playlist["index"] = (playlist["index"] + 1) % len(playlist["items"])
-        await self._persist_playlists()
         play_result = await self._play_current(player)
+        if play_result.get("ok"):
+            await self._persist_playlists()
+        else:
+            playlist["index"] = previous
         result: dict[str, Any] = {
             "ok": play_result["ok"],
             "index": playlist["index"],

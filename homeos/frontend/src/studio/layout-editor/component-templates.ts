@@ -51,7 +51,7 @@ const layoutTemplates = [
     id: 'floorplan-auto-diagram',
     name: '户型图自动导图',
     type: 'floorplan-auto-diagram',
-    description: '把 3D 户型底图和灯组效果层合并为一个可交互的导图控件。',
+    description: '把画好的户型一键生成平面灯光图和对应开关。',
     scopes: ['page'],
     create({
       id: floorplanComponentId,
@@ -111,7 +111,7 @@ const layoutTemplates = [
     id: PAGE_BACKGROUND_TYPE,
     name: '页面背景',
     type: PAGE_BACKGROUND_TYPE,
-    description: '为主页面或侧边栏选择内置背景或图片。',
+    description: '为当前页面或侧边栏设置内置背景或自传壁纸。',
     scopes: ['page', 'shared'],
     create({
       id: pageBackgroundId,
@@ -160,7 +160,7 @@ const displayTemplates = [
     id: 'time',
     name: '时间',
     type: 'time',
-    description: '显示设备本地时间，不依赖 Home Assistant 实体。',
+    description: '显示当前时间，可开启点击查看公历与农历万年历。',
     scopes: ['shared'],
     create({ id: timeComponentId, instanceName: timeInstanceName = '时间', canvas: timeCanvas }: any) {
       const timeCanvasWidth = Number(timeCanvas?.width || 2778),
@@ -205,7 +205,7 @@ const displayTemplates = [
     id: 'date',
     name: '日期',
     type: 'date',
-    description: '显示设备本地年月日、星期与农历。',
+    description: '显示年月日、星期与农历，可开启点击查看万年历。',
     scopes: ['shared'],
     create({ id: dateComponentId, instanceName: dateInstanceName = '日期', canvas: dateCanvas }: any) {
       const dateCanvasWidth = Number(dateCanvas?.width || 2778),
@@ -254,7 +254,7 @@ const displayTemplates = [
     id: 'weather',
     name: '天气',
     type: 'weather',
-    description: '显示彩云天气当前状态、温度和湿度。',
+    description: '显示当前天气、温度与湿度，点开查看多日预报。',
     scopes: ['shared'],
     create({
       id: weatherComponentId,
@@ -324,7 +324,7 @@ const displayTemplates = [
     id: 'line-chart',
     name: '折线图',
     type: 'line-chart',
-    description: '显示温度或湿度实体的 24 小时趋势、当前值与极值。',
+    description: '展示温湿度、功率等数值实体的历史变化曲线。',
     scopes: ['shared', 'page'],
     create({
       id: lineChartComponentId,
@@ -385,7 +385,7 @@ const displayTemplates = [
     id: 'light-statistics',
     name: '数量统计',
     type: 'light-statistics',
-    description: '统计灯光、开关、空调等设备当前开启或运行的数量。',
+    description: '统计选中灯光、空调或开关当前开启的数量。',
     thumbnailId: 'light-statistics',
     scopes: ['page'],
     create({
@@ -517,7 +517,7 @@ const controlTemplates = [
     id: 'air-conditioner',
     name: '空调 / 浴霸',
     type: 'air-conditioner',
-    description: '显示空调或浴霸状态并按实体能力提供控制，内置可调整的动态出风效果。',
+    description: '查看温度、模式并直接控制，支持动态出风效果。',
     scopes: ['page'],
     create({
       id: airConditionerComponentId,
@@ -610,7 +610,7 @@ const controlTemplates = [
     id: 'presence-sensor',
     name: '传感器',
     type: 'presence-sensor',
-    description: '添加后在属性中选择传感器类型，当前支持人在、门窗和水浸状态的动态显示。',
+    description: '动态显示人在、门窗、水浸、烟雾和燃气检测状态。',
     scopes: ['page'],
     create({
       id: presenceSensorComponentId,
@@ -679,7 +679,7 @@ const controlTemplates = [
     id: 'scene-mode',
     name: '情景模式',
     type: 'scene-mode',
-    description: '开关切换 · 情景执行',
+    description: '一键执行回家、观影、睡眠等场景，或切换指定设备。',
     scopes: ['shared', 'page'],
     create({
       id: sceneModeComponentId,
@@ -716,7 +716,7 @@ const controlTemplates = [
     id: 'panel-frame',
     name: '底图框',
     type: 'panel-frame',
-    description: '双行标题、渐变外框和内向柔光容器。',
+    description: '用来把一组控件归类框起来的卡片容器，方便分区排版。',
     scopes: ['shared', 'page'],
     create({
       id: panelFrameComponentId,
@@ -785,7 +785,7 @@ const controlTemplates = [
     id: 'flow-line',
     name: '流水线条',
     type: 'flow-line',
-    description: '自由绘制水流与能量路径，支持颜色、光尾、流速与发光 DIY。',
+    description: '自由绘制水流或能量流动路径，支持按数值自动换向。',
     scopes: ['shared', 'page'],
     create({ id: flowLineComponentId, instanceName: flowLineInstanceName = '流水线条', canvas: flowLineCanvas }: any) {
       const flowLineCanvasWidth = Number(flowLineCanvas?.width) || 2778,
@@ -822,7 +822,7 @@ const controlTemplates = [
     id: 'percentage-bar',
     name: '百分比柱状图',
     type: 'percentage-bar',
-    description: '单个或多个百分比实体，支持渐变、内嵌游标与玻璃液柱，仅显示。',
+    description: '对比展示电量、液位、湿度等 1–8 个百分比数值。',
     scopes: ['shared', 'page'],
     create({
       id: percentageBarComponentId,
@@ -874,7 +874,7 @@ const buttonTemplates = [
     id: 'icon-button',
     name: '图标按钮',
     type: 'icon-button',
-    description: '跟随灯光实体状态变化的切角图标按钮。',
+    description: '简洁的切角图标按钮，适合灯光、开关和快捷操作。',
     scopes: ['page'],
     create({
       id: iconButtonComponentId,
@@ -972,7 +972,7 @@ const buttonTemplates = [
     id: 'icon-button-effect',
     name: '图标按钮（效果）',
     type: 'icon-button-effect',
-    description: '同时包含可交互的图标按钮和跟随实体状态显隐的效果图片。',
+    description: '自带状态叠加效果图，适合铺在平面户型图上点亮房间。',
     scopes: ['page'],
     create({
       id: iconButtonEffectComponentId,
@@ -1028,7 +1028,7 @@ const buttonTemplates = [
     id: 'title-button',
     name: '标题按钮',
     type: 'title-button',
-    description: '中英文双标题、左右括号和下方三角指示的房间标题按钮。',
+    description: '房间或区域标题栏，也可配置点击跳转或打开弹窗。',
     scopes: ['page'],
     create({
       id: titleButtonComponentId,
@@ -1103,7 +1103,7 @@ const buttonTemplates = [
     id: 'device-button',
     name: '设备按钮',
     type: 'device-button',
-    description: '显示图标、标题和实时状态，点击可切换实体。',
+    description: '最常用的设备开关卡片，显示名称、图标和实时状态。',
     scopes: ['page'],
     create({
       id: deviceButtonComponentId,
@@ -1169,7 +1169,7 @@ const buttonTemplates = [
     id: 'navigation-button',
     name: '导航按钮',
     type: 'navigation-button',
-    description: '默认用于页面跳转，也可绑定实体执行切换或打开弹窗。',
+    description: '点击跳转到其他页面，也可用来控制设备或打开弹窗。',
     scopes: ['shared'],
     create({
       id: navigationButtonComponentId,
@@ -1263,7 +1263,7 @@ const mediaTemplates = [
     id: 'image',
     name: '图片',
     type: 'image',
-    description: '显示图片素材，可关联实体并设置点按动作。',
+    description: '放置装饰图片、设备图或手动导出的平面户型底图。',
     scopes: ['page'],
     create({ id: imageComponentId, instanceName: imageInstanceName = '图片', canvas: imageCanvas }: any) {
       const imageCanvasWidth = Number(imageCanvas?.width || 2778),
@@ -1302,7 +1302,7 @@ const mediaTemplates = [
     id: 'camera',
     name: '摄像头实时预览',
     type: 'camera',
-    description: '实时预览摄像头，点击可放大查看。',
+    description: '直接在画布查看摄像头画面，点开可放大看详情。',
     scopes: ['page'],
     create({ id: cameraComponentId, instanceName: cameraInstanceName = '摄像头实时预览', canvas: cameraCanvas }: any) {
       const cameraCanvasWidth = Number(cameraCanvas?.width || 2778),
@@ -1358,7 +1358,7 @@ const mediaTemplates = [
     id: 'vacuum-map',
     name: '扫地机器人实时地图',
     type: 'vacuum-map',
-    description: '将扫地机器人实时地图作为透明图层叠加到底图上。',
+    description: '实时显示清扫地图、路径与状态，点开可控制。',
     scopes: ['page'],
     create({
       id: vacuumMapComponentId,

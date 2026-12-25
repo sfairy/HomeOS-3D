@@ -208,6 +208,21 @@ def admin_update_product(product_id: str, payload: AdminProductPatch, session: D
         "requires_license": "requires_license",
     }
     data = payload.model_dump(exclude_unset=True)
+    if product.package_contents_locked:
+        locked_fields = {"feature_codes", "included_product_ids", "product_type", "requires_license"}
+        attempted = locked_fields.intersection(data)
+        if attempted:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="套餐内容已锁定，不能修改功能码、包含商品或商品类型。",
+            )
+    if "stock_quantity" in data and data["stock_quantity"] is not None:
+        reserved = int(product.reserved_stock or 0)
+        if int(data["stock_quantity"]) < reserved:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"库存不能低于已预留数量（当前预留 {reserved}）。",
+            )
     for field, column in mapping.items():
         if field in data:
             setattr(product, column, data[field])
@@ -240,6 +255,16 @@ def admin_delete_product(product_id: str, session: DbSession, admin: AdminAccoun
     license_counts, order_counts = _product_delete_refs(session, [product.id])
     license_count = int(license_counts.get(product.id, 0))
     order_count = int(order_counts.get(product.id, 0))
+    bundled_by = [
+        row.name
+        for row in session.scalars(select(Product).where(Product.id != product.id))
+        if product.id in {str(item) for item in json_list(row.included_product_ids_json)}
+    ]
+    if bundled_by:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"该商品仍被套餐引用（{'、'.join(bundled_by[:5])}），请先从套餐中移除。",
+        )
 
     if license_count or order_count:
         product.active = False

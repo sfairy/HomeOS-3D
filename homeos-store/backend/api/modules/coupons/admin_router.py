@@ -21,6 +21,7 @@ from ...platform.database.models import (
     Coupon,
     CouponRedemption,
     Order,
+    Product,
 )
 from ...platform.runtime.clock import iso, utcnow
 
@@ -58,7 +59,11 @@ def admin_list_coupons(
     status_value = (status_filter or "").strip()
     moment = utcnow()
     if status_value == "active":
-        base = base.where(Coupon.active.is_(True))
+        base = base.where(
+            Coupon.active.is_(True),
+            or_(Coupon.starts_at.is_(None), Coupon.starts_at <= moment),
+            or_(Coupon.expires_at.is_(None), Coupon.expires_at > moment),
+        )
     elif status_value == "inactive":
         base = base.where(Coupon.active.is_(False))
     elif status_value == "expired":
@@ -69,9 +74,13 @@ def admin_list_coupons(
     size, skip = _page_bounds(limit, offset)
     total = _count_rows(session, base)
     rows = list(session.scalars(base.order_by(Coupon.created_at.desc()).limit(size).offset(skip)))
-    counts = _coupon_redemption_counts(session, [row.id for row in rows])
+    occupancy = _coupon_redemption_counts(session, [row.id for row in rows])
+    history = _coupon_history_counts(session, [row.id for row in rows])
     return {
-        "items": [_coupon_payload(coupon, counts.get(coupon.id, 0)) for coupon in rows],
+        "items": [
+            _coupon_payload(coupon, occupancy.get(coupon.id, 0), history.get(coupon.id, 0))
+            for coupon in rows
+        ],
         "total": total,
         "limit": size,
         "offset": skip,
@@ -118,7 +127,49 @@ def _coupon_redemption_count(session, coupon_id: str) -> int:
     )
 
 
-def _coupon_payload(coupon: Coupon, redemption_count: int) -> dict:
+def _coupon_history_counts(session, coupon_ids=None) -> dict[str, int]:
+    """按核销表统计历史核销行（含已作废），用于后台展示与删除守卫。"""
+    statement = (
+        select(CouponRedemption.coupon_id, func.count(CouponRedemption.id))
+        .group_by(CouponRedemption.coupon_id)
+    )
+    if coupon_ids is not None:
+        ids = [str(item) for item in coupon_ids]
+        if not ids:
+            return {}
+        statement = statement.where(CouponRedemption.coupon_id.in_(ids))
+    return {
+        coupon_id: int(count or 0)
+        for coupon_id, count in session.execute(statement).all()
+    }
+
+
+def _coupon_history_count(session, coupon_id: str) -> int:
+    return int(
+        session.execute(
+            select(func.count(CouponRedemption.id)).where(CouponRedemption.coupon_id == coupon_id)
+        ).scalar_one()
+        or 0
+    )
+
+
+def _assert_coupon_product_ids(session, product_ids) -> None:
+    wanted = [str(item).strip() for item in (product_ids or []) if str(item).strip()]
+    if not wanted:
+        return
+    found = {
+        row[0]
+        for row in session.execute(select(Product.id).where(Product.id.in_(wanted))).all()
+    }
+    missing = [item for item in wanted if item not in found]
+    if missing:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"适用商品不存在：{'、'.join(missing)}。",
+        )
+
+
+def _coupon_payload(coupon: Coupon, redemption_count: int, history_count: int | None = None) -> dict:
     """优惠码的后台视图。
     """
     return {
@@ -131,7 +182,8 @@ def _coupon_payload(coupon: Coupon, redemption_count: int) -> dict:
         "minAmountCents": int(coupon.min_amount_cents or 0),
         "maxRedemptions": coupon.max_redemptions,
         "redeemedCount": int(coupon.redeemed_count or 0),
-        "redemptionCount": int(redemption_count),
+        "redemptionCount": int(history_count if history_count is not None else redemption_count),
+        "occupancyCount": int(redemption_count),
         "perAccountLimit": int(coupon.per_account_limit or 0),
         "applicableProductIds": [
             str(item) for item in json_list(coupon.applicable_product_ids_json)
@@ -174,10 +226,11 @@ def admin_create_coupon(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="开始时间必须早于结束时间。"
         )
+    _assert_coupon_product_ids(session, payload.applicable_product_ids)
     session.add(coupon)
     session.flush()
     _audit(session, _admin_actor(admin), "coupon.create", coupon.id, code)
-    return _coupon_payload(coupon, 0)
+    return _coupon_payload(coupon, 0, 0)
 
 
 @router.delete("/coupons/{coupon_id}")
@@ -188,10 +241,10 @@ def admin_delete_coupon(coupon_id: str, session: DbSession, admin: AdminAccount)
     if coupon is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="优惠码不存在。")
 
-    redemption_count = _coupon_redemption_count(session, coupon.id)
+    redemption_count = _coupon_history_count(session, coupon.id)
     if redemption_count:
         coupon.active = False
-        reason = f"该优惠码已被使用 {redemption_count} 次，已停用而非删除"
+        reason = f"该优惠码已有 {redemption_count} 条核销记录，已停用而非删除"
         session.flush()
         _audit(session, _admin_actor(admin), "coupon.deactivate", coupon.id, reason)
         return {
@@ -262,11 +315,16 @@ def admin_patch_coupon(
             setattr(coupon, column, _naive_utc(data[field]))
             changed.append(field)
     if "applicable_product_ids" in data:
+        _assert_coupon_product_ids(session, data["applicable_product_ids"])
         coupon.applicable_product_ids_json = list_json(data["applicable_product_ids"])
         changed.append("applicable_product_ids")
 
     if not changed:
-        return _coupon_payload(coupon, _coupon_redemption_count(session, coupon.id))
+        return _coupon_payload(
+            coupon,
+            _coupon_redemption_count(session, coupon.id),
+            _coupon_history_count(session, coupon.id),
+        )
 
     if coupon.starts_at and coupon.expires_at and coupon.starts_at >= coupon.expires_at:
         raise HTTPException(
@@ -276,6 +334,10 @@ def admin_patch_coupon(
     coupons.recount_coupon_slots(session, coupon.id)
     session.flush()
     _audit(session, _admin_actor(admin), "coupon.update", coupon.id, ",".join(sorted(changed)))
-    return _coupon_payload(coupon, _coupon_redemption_count(session, coupon.id))
+    return _coupon_payload(
+        coupon,
+        _coupon_redemption_count(session, coupon.id),
+        _coupon_history_count(session, coupon.id),
+    )
 
 

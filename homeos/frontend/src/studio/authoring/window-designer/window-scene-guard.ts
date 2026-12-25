@@ -1,5 +1,6 @@
 /** 场景级不变量：窗洞必须完整落在墙体洞口里。从 `layout.ts` 拆出来（文件大小门禁），但更重要的是这条边界本身：`layout.ts` 负责**单扇**窗户的树结构与尺寸，这里负责**墙 → 窗**的跨对象约束，也就是「画面上会漏出窗框穿墙」的那一类错误。 */
 import { isCustomWindow, validateWindowRecord } from '@/studio/shared/scene/window/layout'
+import { wallLengthMeters } from '@/studio/authoring/plan/geometry'
 
 /** 场景里每一扇越界窗的「身份 → 带窗名的文案」。 */
 function windowSceneErrors(scene: any, pixelsPerMeter: number): { id: string; message: string }[] {
@@ -12,7 +13,7 @@ function windowSceneErrors(scene: any, pixelsPerMeter: number): { id: string; me
       if (!isCustomWindow(window)) continue
       const wall = scene.walls.find((candidate: any) => candidate.id === window.wallId)
       if (!wall) throw Error('缺少所在墙体。')
-      const length = Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y) / pixelsPerMeter
+      const length = wallLengthMeters(wall, pixelsPerMeter)
       // 报错要带数字：用户量不出「多了 3 mm」，只看到「超出墙体」只会反复点应用。毫米取整后再判，避免 7.000 与 6.9966 在文案里都显示成 7 m。
       const mm = (value: number) => Math.round(value * 1000)
       if (window.width > length + 0.000001)

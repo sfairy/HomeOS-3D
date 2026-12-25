@@ -161,8 +161,8 @@ async def read_weather_forecast(
         'condition': _text(state.get('state'), 64),
         'temperatureUnit': _text(attributes.get('temperature_unit'), 16) or '°C',
         'precipitationUnit': _text(attributes.get('precipitation_unit'), 16) or 'mm',
-        # 风速单位没有通用默认值（m/s 与 km/h 差 3.6 倍），未声明就留空让前端省略。
-        'windSpeedUnit': _text(attributes.get('wind_speed_unit'), 16),
+        # HA weather 实体缺省风速单位是 km/h；未声明时按这个口径，避免前端按 m/s 把微风读成狂风。
+        'windSpeedUnit': _text(attributes.get('wind_speed_unit'), 16) or 'km/h',
         # 三类"一句话文案"：国产集成（彩云/和风）只给 keypoint/minutely，官方集成给 hourly。
         'hint': _text(attributes.get('forecast_keypoint'), 256),
         'summary': _text(attributes.get('forecast_minutely'), 256)

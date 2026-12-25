@@ -7,6 +7,7 @@ from datetime import datetime
 from sqlalchemy import (
     Boolean,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -57,6 +58,8 @@ class Account(Base):
         String(36), ForeignKey("accounts.id", ondelete="SET NULL"), index=True
     )
     referral_bound_at: Mapped[datetime | None] = mapped_column(DateTime)
+    #: 账号是否已经用过试用。就地升级会改写授权的 product_type，不能只靠现有试用授权行判断。
+    trial_used_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
@@ -180,6 +183,8 @@ class Order(Base):
     review_note: Mapped[str] = mapped_column(String(255), default="")
     manual_settlement: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     referral_reward_points_centi: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    #: 下单时快照的邀请奖励比例；履约按此发放，避免事后改站点比例改写已下订单。
+    referral_rate_percent: Mapped[float | None] = mapped_column(Float)
     license_email_sent_at: Mapped[datetime | None] = mapped_column(DateTime)
     license_email_error: Mapped[str] = mapped_column(String(255), default="", server_default=text("''"))
     license_email_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

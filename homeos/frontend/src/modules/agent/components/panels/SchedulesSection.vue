@@ -53,7 +53,7 @@
           </div>
           <div v-else>
             <label class="settings-form-label wk-mb-1.5">多少分钟后执行</label>
-            <input aria-label="多少分钟后执行" v-model.number="form.delayMinutes" class="settings-field" type="number" min="0" max="10080" />
+            <input aria-label="多少分钟后执行" :value="form.delayMinutes" class="settings-field" type="number" min="0" max="10080" @input="form.delayMinutes = numberFromInput($event, form.delayMinutes)" />
           </div>
           <div v-if="form.scheduleType === 'RECURRING'">
             <label class="settings-form-label wk-mb-1.5">cron（可选，优先于上面的时间）</label>
@@ -207,6 +207,13 @@ import {
   type AgentScheduledTask,
   type AgentScheduleWriteResult,
 } from '@/modules/agent/api/agent'
+
+function numberFromInput(event: Event, fallback: number): number {
+  const raw = (event.target as HTMLInputElement).value.trim()
+  if (!raw) return fallback
+  const next = Number(raw)
+  return Number.isFinite(next) ? next : fallback
+}
 
 const loading = ref(false)
 const creating = ref(false)

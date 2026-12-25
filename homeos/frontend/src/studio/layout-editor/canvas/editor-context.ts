@@ -113,6 +113,8 @@ export interface EditorContext {
   popupBeingRenamedValue: any
   /** 左上「当前仪表盘全局字体」区块，随工作区刷新同步。 */
   dashboardFontSettings: DashboardFontSettings | null
+  /** 日夜自动切换：侧栏入口、设置弹窗与预览相位。 */
+  dayNightEditor: { sync: (component?: any) => void; phase: () => string | null | undefined } | null
 }
 
 export function createEditorContext(): EditorContext {
@@ -223,5 +225,6 @@ export function createEditorContext(): EditorContext {
     iconTooltipElement: null,
     popupBeingRenamedValue: null,
     dashboardFontSettings: null,
+    dayNightEditor: null,
   }
 }

@@ -83,7 +83,6 @@ export function useHomeModeEditor(modesRef: Ref<HomeModeRecord[] | null | undefi
   const actionKindOptions = computed(() => [
     { id: 'entity', label: '单实体', desc: '调用 HA 服务控制单个实体' },
     { id: 'scene', label: '场景', desc: '激活 scene.* 场景' },
-    { id: 'script', label: '脚本', desc: '运行 script.* 脚本' },
     { id: 'notify', label: '应用通知', desc: '写入 HomeOS 通知中心' },
     { id: 'security', label: '安防模式', desc: '撤防 / 在家布防 / 外出布防 / 夜间布防' },
   ])
@@ -318,7 +317,7 @@ export function useHomeModeEditor(modesRef: Ref<HomeModeRecord[] | null | undefi
     const draft = activeDraft.value
     if (!draft) return -1
     if (!draft.triggers) draft.triggers = []
-    draft.triggers.push({ type: 'manual', entityId: '', at: '', to: '', from: '' })
+    draft.triggers.push({ type: 'manual', entityId: '', at: '', to: '', from: '', enabled: true })
     const index = draft.triggers.length - 1
     focusTriggerAt(index)
     return index

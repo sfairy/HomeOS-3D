@@ -1319,6 +1319,99 @@ def _go2rtc_validation_samples() -> None:
     report("go2rtc 共享样例")
 
 
+def _studio3d_100_port() -> None:
+    """1.0.0 户型：弧墙校验、地面 wallEdge、旧客户端缺能力头时 412。"""
+
+    from fastapi import HTTPException
+
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
+
+    ensure_repo_on_path()
+
+    from homeos.backend.api.modules.studio.studio3d.geometry_rules import validate_floor_regions
+    from homeos.backend.api.modules.studio.studio3d.service import _assert_save_capabilities
+    from homeos.backend.api.modules.studio.studio3d.studio_draft import validate_studio_scene
+
+    wall = {
+        "id": "w1",
+        "start": {"x": 0, "y": 0},
+        "end": {"x": 200, "y": 0},
+        "thickness": 0.12,
+        "arcBulge": 0.3,
+    }
+    scene = {"walls": [wall], "calibration": {"pixelsPerMeter": 100}, "items": []}
+    normalized = validate_studio_scene(scene)
+    check("弧墙草稿通过校验", abs(normalized["walls"][0]["arcBulge"] - 0.3) < 1e-9)
+    tiny = validate_studio_scene({**scene, "walls": [{**wall, "arcBulge": 1e-7}]})
+    check("近零曲率删除 arcBulge", "arcBulge" not in tiny["walls"][0])
+
+    from homeos.backend.api.platform.http.errors import BusinessException
+
+    def _rejects(call, status=422) -> bool:
+        try:
+            call()
+        except HTTPException as error:
+            return error.status_code == status
+        except BusinessException as error:
+            return getattr(error, "status_code", 422) == status
+        return False
+
+    check(
+        "弧墙曲率超限拒绝",
+        _rejects(lambda: validate_studio_scene({**scene, "walls": [{**wall, "arcBulge": 1.2}]})),
+    )
+    check(
+        "旧客户端缺弧墙能力头返回 412",
+        _rejects(lambda: _assert_save_capabilities(scene, {}), 412),
+    )
+    _assert_save_capabilities(scene, {"X-Studio-Wall-Arcs": "1", "X-Studio-Curtain-Arcs": "1", "X-Studio-Height-Bases": "1"})
+    check("带齐能力头允许保存弧墙", True)
+
+    region = {
+        "id": "r1",
+        "finish": "wood",
+        "outline": [
+            {"x": 0, "y": 0, "wallEdge": {"wallId": "w1", "startT": 0, "endT": 1, "side": 1}},
+            {"x": 200, "y": 0},
+            {"x": 200, "y": 120},
+            {"x": 0, "y": 120},
+        ],
+        "holes": [],
+    }
+    validate_floor_regions({"floors": [{"id": "f1", "name": "1层", "floorRegions": [region]}]})
+    check("地面 wallEdge 合法值通过", True)
+    check(
+        "地面 wallEdge 非法 side 拒绝",
+        _rejects(
+            lambda: validate_floor_regions(
+                {
+                    "floors": [
+                        {
+                            "id": "f1",
+                            "name": "1层",
+                            "floorRegions": [
+                                {
+                                    **region,
+                                    "outline": [
+                                        {
+                                            "x": 0,
+                                            "y": 0,
+                                            "wallEdge": {"wallId": "w1", "startT": 0, "endT": 1, "side": 2},
+                                        },
+                                        {"x": 200, "y": 0},
+                                        {"x": 200, "y": 120},
+                                    ],
+                                }
+                            ],
+                        }
+                    ]
+                }
+            )
+        ),
+    )
+    report("户型 1.0.0 弧墙与分区")
+
+
 def main() -> int:
     _baked_surface_program()
     _floor_tone_by_style()
@@ -1330,6 +1423,7 @@ def main() -> int:
     _frontend_contract_099()
     _scene_cleanup_contract()
     _go2rtc_validation_samples()
+    _studio3d_100_port()
     report("场景与 3D 契约")
     return 0
 

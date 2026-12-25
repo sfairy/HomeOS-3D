@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from typing import Any
 
@@ -9,6 +10,19 @@ PAGE_BACKGROUND_TYPE = "page-background"
 #: 背景来源与布局的枚举（与前端 `PAGE_BACKGROUND_SOURCES` / `_LAYOUTS` 一致）。
 BACKGROUND_SOURCES = frozenset({"preset", "image"})
 BACKGROUND_LAYOUTS = frozenset({"free", "fill"})
+BACKGROUND_TONES = frozenset({"light", "dark"})
+ALTERNATE_BACKGROUND_FIELDS = frozenset({"preset", "assetId", "backgroundTone", "backgroundSource"})
+PAGE_BACKGROUND_PRESETS = frozenset(
+    {
+        "default/grid",
+        "default/dots",
+        "warm-wood/warm-sunlight",
+        "warm-wood/warm-dusk",
+        "natural-wood/warm-sunlight",
+        "natural-wood/warm-dusk",
+    }
+)
+USER_ASSET_ID = re.compile(r"^user:[0-9a-f]{32}$")
 
 #: 字段名：来源存在 `backgroundSource`（旧移植期的 `source` 不再被读）。
 BACKGROUND_SOURCE_KEY = "backgroundSource"
@@ -51,6 +65,32 @@ def validate_page_background_component(component: Any) -> None:
     _check_static(component)
     _check_source(properties)
     _check_layout(properties)
+    _check_tone(properties)
+    _check_alternate_background(properties)
+
+
+def _check_tone(properties: dict[str, Any]) -> None:
+    if properties.get("backgroundTone", "light") not in BACKGROUND_TONES:
+        raise ValueError("背景明暗无效。")
+
+
+def _check_alternate_background(properties: dict[str, Any]) -> None:
+    if "alternateBackground" not in properties:
+        return
+    other = properties["alternateBackground"]
+    if not isinstance(other, dict) or set(other) - ALTERNATE_BACKGROUND_FIELDS:
+        raise ValueError("备用页面背景无效。")
+    if other.get("backgroundTone", "light") not in BACKGROUND_TONES:
+        raise ValueError("备用页面背景无效。")
+    source = other.get("backgroundSource", "preset")
+    if source not in BACKGROUND_SOURCES:
+        raise ValueError("备用页面背景无效。")
+    if source == "image":
+        if not USER_ASSET_ID.fullmatch(str(other.get("assetId", ""))):
+            raise ValueError("请选择备用背景图片。")
+        return
+    if "assetId" in other or other.get("preset") not in PAGE_BACKGROUND_PRESETS:
+        raise ValueError("备用内置背景无效。")
 
 
 def validate_page_backgrounds(

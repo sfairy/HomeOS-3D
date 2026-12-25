@@ -20,6 +20,7 @@ import {
 import { timeCalendarActionComponent } from './controls/time-calendar'
 import { weatherActionComponent } from './weather-forecast'
 import { createSceneActionRequests } from './scene-mode'
+import { effectiveAppearance } from '@/studio/shared/day-night/appearance'
 
 export function renderComponent(
   this: PanelRenderer,
@@ -71,7 +72,7 @@ export function renderComponent(
         floorplanDiagramHostElement
           .querySelector('.hb-interaction3d-host')
           ?.updateInteraction3d?.(
-            renderComponentRecord,
+            effectiveAppearance(renderComponentRecord, this.document?.dayNight, this.dayNightRuntime?.phase ?? null),
             this.document,
             this.entityMetadata,
             this.entityTranslations,

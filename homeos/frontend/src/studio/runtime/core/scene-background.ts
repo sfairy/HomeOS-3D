@@ -1,5 +1,6 @@
 import { createBackgroundTheme } from './background-theme'
 import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
+import { wallPlanPoints } from '@/studio/shared/scene/arc'
 
 /** 背景外观配置：只列本模块读的键。 */
 type BackgroundAppearanceConfig = {
@@ -33,7 +34,7 @@ function backgroundFloorAnchor(
       maxX = -Infinity,
       maxY = -Infinity
     for (const wall of anchorFloor.scene.walls || [])
-      for (const wallEndpoint of [wall.start, wall.end]) {
+      for (const wallEndpoint of wallPlanPoints(wall, anchorFloor.scene.calibration?.pixelsPerMeter || 100)) {
         minX = Math.min(minX, wallEndpoint.x)
         minY = Math.min(minY, wallEndpoint.y)
         maxX = Math.max(maxX, wallEndpoint.x)

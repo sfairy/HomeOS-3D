@@ -1,7 +1,7 @@
 {
   "name": "homeos-dashboard",
   "private": true,
-  "version": "0.9.9",
+  "version": "1.0.0",
   "description": "HomeOS 前端中控界面（Vue）— 墙面平板优先的智能家居 Dashboard",
   "type": "module",
   "scripts": {
@@ -33,7 +33,7 @@
     "socket.io-msgpack-parser": "^3.0.2",
     "three": "0.188.0",
     "vue": "^3.5.48",
-    "vue-router": "^5.7.6",
+    "vue-router": "^5.7.7",
     "web-vitals": "^6.2.3"
   },
   "devDependencies": {
@@ -46,6 +46,6 @@
     "rollup-plugin-visualizer": "^7.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "7.1.2",
-    "vite": "8.4.5"
+    "vite": "8.4.6"
   }
 }

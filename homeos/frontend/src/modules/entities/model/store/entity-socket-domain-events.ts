@@ -276,4 +276,14 @@ export function bindEntitySocketDomainEvents(socket: Socket, ctx: EntitySocketHa
       })
     },
   )
+
+  socket.on(WS_CLIENT_EVENTS.EARTHQUAKE_CANCEL, (data: { eventId?: string }) => {
+    const eventId = String(data?.eventId || '').trim()
+    if (!eventId) return
+    const store = useEarthquakeStore()
+    if (store.activeEvent?.eventId === eventId || store.cencEvent?.eventId === eventId) {
+      store.dismissAlert(eventId)
+      store.dismissCencBulletin()
+    }
+  })
 }
