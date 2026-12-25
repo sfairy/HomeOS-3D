@@ -118,7 +118,7 @@ import {
   formatSunCountdown,
   resolveSunriseSunset,
 } from '@/modules/weather/model/metrics'
-import { filterPresenceMembers, usePresenceHome } from '@/modules/presence/model/use-presence-home'
+import { filterPresenceMembers, usePresenceHome } from '@/modules/presence/composables/use-presence-home'
 import { normalizeWeatherHubConfig } from '@/core/registry/weather-hub-options'
 
 /**

@@ -111,10 +111,10 @@
 import { computed, onMounted, ref } from 'vue'
 import { Brain } from '@lucide/vue'
 import HosSelect from '@/modules/entities/components/entity-select/HosSelect.vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import CardIntro from '@/modules/settings/components/shell/CardIntro.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import CardIntro from '@/core/ui/shell/CardIntro.vue'
 import { getApiErrorMessage } from '@/core/base/error-message'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 import {
   clearAgentMemories,
   forgetAgentMemory,

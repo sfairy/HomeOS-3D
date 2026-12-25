@@ -276,8 +276,8 @@ import { Fan, Power, Minus, Plus, Thermometer } from '@lucide/vue'
 import PopupShell from '@/modules/entities/components/popups/PopupShell.vue'
 import PopupHead from '@/modules/entities/components/popups/PopupHead.vue'
 import DeviceCountdownChip from '@/modules/entities/components/popups/DeviceCountdownChip.vue'
-import { defineEntityPopupProps } from '@/modules/entities/model/popup/use-entity-popup'
-import { useClimateControlPopup } from '@/modules/entities/model/popup/use-climate-control-popup'
+import { defineEntityPopupProps } from '@/modules/entities/composables/use-entity-popup'
+import { useClimateControlPopup } from '@/modules/entities/composables/use-climate-control-popup'
 
 const props = defineProps(defineEntityPopupProps())
 

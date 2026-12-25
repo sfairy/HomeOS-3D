@@ -1,9 +1,9 @@
 /** composables：useHomeModePanel / useHomeModeRecommend */
 import { useHomeModes } from '../composables/use-home-modes'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import { buildHomeModeRecommendations } from '@/modules/dashboard/model/recommend/home-mode-recommend'
-import { useSettingsSave } from '@/modules/dashboard/model/layout/settings-save'
-import { useRegisterSettingsTabPending } from '@/modules/dashboard/model/layout/pending'
+import { useSettingsSave } from '@/modules/layout/settings-save'
+import { useRegisterSettingsTabPending } from '@/modules/layout/pending'
 import { computed } from 'vue'
 import { useHomeModeEditor } from './editor/index'
 import { useHomeModePanelContext } from './panel-context'

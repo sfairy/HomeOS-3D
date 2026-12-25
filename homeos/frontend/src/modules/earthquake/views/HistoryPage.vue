@@ -331,7 +331,7 @@ import EarthquakeHistoryAnalytics from '../components/HistoryAnalytics.vue'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { createFetchSequence } from '@/core/base/browser'
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import {
   buildFixedPageSlots,
   computeAnalyticsSummary,

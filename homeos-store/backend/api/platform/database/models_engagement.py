@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from datetime import datetime
 
 from sqlalchemy import (
@@ -16,6 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
+from ..config.support_email import DEFAULT_SUPPORT_EMAIL
 from ..runtime.clock import utcnow
 from ..runtime.ids import new_uuid
 
@@ -23,9 +23,6 @@ from ..runtime.ids import new_uuid
 def _id() -> str:
     return new_uuid()
 
-
-#: 新建站点写入的默认客服邮箱。默认值只是占位，商用前务必替换。
-DEFAULT_SUPPORT_EMAIL = (os.getenv("STORE_SUPPORT_EMAIL") or "").strip() or "156120718@qq.com"
 
 
 class StoreSetting(Base):

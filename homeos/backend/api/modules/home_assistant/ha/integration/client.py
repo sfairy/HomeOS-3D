@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import base64
 import inspect
 import json
 import logging
@@ -12,25 +11,39 @@ import time
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from ipaddress import ip_address
 from typing import Any
-from urllib.parse import quote, urlparse, urlunparse
+from urllib.parse import quote
 
 import httpx
 
+from .client_control import (
+    GENERATED_IMAGE_MAX_BYTES,  # noqa: F401  # pyright: ignore[reportUnusedImport]  # re-export 保持旧导入面
+    GENERATED_IMAGE_PREFIXES,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    GENERATED_IMAGE_TYPES,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    RESPONSE_SERVICES,
+    WEBSOCKET_OPERATIONS,
+    _response_reports_unavailable,
+    extended_service_timeout,
+    inline_generated_image,
+)
+from .connection_diagnostics import endpoint_failure_reason
+from .connection_target import (  # noqa: F401  # pyright: ignore[reportUnusedImport]  # re-export 保持旧导入面
+    bypass_environment_proxy,
+    is_ipv6_literal,
+    normalize_base_url,
+    websocket_url,
+)
 from .control_pool import ControlCatalogChanged, HAControlConfiguration, HAControlPool
-from .errors import endpoint_failure_reason
 from .exceptions import HAAuthError, HAClientError, HAProtocolError
 from .http_pool import HAHttpClientPool, HAHttpConfiguration
 from .service_retry import (
-    SLOW_SERVICE_TIMEOUT,
+    SLOW_SERVICE_TIMEOUT,  # noqa: F401  # pyright: ignore[reportUnusedImport]  # re-export 保持旧导入面
     _service_call_retry_safe,
     fetch_all_states_single_flight,
     is_slow_service,
     remote_learning_timeout,
 )
 from .....platform.home_assistant import errors as ha_errors
-from .....platform.home_assistant.response_states import iter_response_states
 
 
 def _websockets():
@@ -48,90 +61,6 @@ def _websockets():
 LOGGER = logging.getLogger("homeos.ha_rest")
 
 
-def normalize_base_url(value: str) -> str:
-    """归一化 HA 基地址并阻断不可用写法。
-
-    去首尾空白与末尾斜杠；拒绝含空白字符、反斜杠或端口不在 1..65535 的写法；必须是
-    http/https 且带主机名；不接受账号密码、查询串与锚点 —— 这些一旦混进基地址，
-    后续拼接会静默指向别处。
-    """
-    candidate = value.strip().rstrip("/")
-    try:
-        parsed = urlparse(candidate)
-        port = parsed.port
-    except ValueError as error:
-        raw = "地址或端口格式不正确；IPv6 地址请放在方括号内。"
-        raise HAClientError(raw) from error
-    if any(c.isspace() for c in candidate) or "\\" in candidate or (port is not None and not 1 <= port <= 65535):
-        raise HAClientError(ha_errors.address_invalid_port())
-    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
-        raise HAClientError(ha_errors.address_not_url())
-    if parsed.username or parsed.password or parsed.query or parsed.fragment:
-        raise HAClientError(ha_errors.address_has_credentials())
-    path = parsed.path.rstrip("/")
-    return urlunparse((parsed.scheme, parsed.netloc, path, "", "", ""))
-
-
-def websocket_url(base_url: str) -> str:
-    """由 REST 基地址推出 WebSocket 端点：同主机端口，协议换 ws/wss，路径加 ``/api/websocket``。"""
-    parsed = urlparse(base_url)
-    scheme = "wss" if parsed.scheme == "https" else "ws"
-    path = f"{parsed.path.rstrip('/')}/api/websocket"
-    return urlunparse((scheme, parsed.netloc, path, "", "", ""))
-
-
-def is_ipv6_literal(base_url: str) -> bool:
-    """返回该 URL 是否直接指向 IPv6 地址。
-
-    IPv6 字面量无法通过本地部署常用的仅 IPv4 代理访问，
-    因此这些目标必须绕过环境代理。
-    """
-    hostname = urlparse(base_url).hostname
-    if not hostname:
-        return False
-    try:
-        return ip_address(hostname).version == 6
-    except ValueError:
-        return False
-
-
-def _response_reports_unavailable(body: Any, entity_id: str) -> bool:
-    """判断服务调用响应是否显示目标实体处于 ``unavailable``。
-
-    HA 的 ``/api/services`` 对不可用实体同样返回 200，只是把该实体跳过。
-    """
-    if not entity_id:
-        return False
-
-    for state in iter_response_states(body):
-        if not isinstance(state, dict) or state.get("entity_id") != entity_id:
-            continue
-        # 仅把 unavailable 视为失败：button/script 等实体的正常态就是 unknown，一律判失败会误伤合法调用。
-        if str(state.get("state") or "").lower() == "unavailable":
-            return True
-    return False
-
-
-def bypass_environment_proxy(base_url: str) -> bool:
-    """本机/局域网 HA 应绕过环境代理直连。
-
-    公网代理（常见 socks5）到不了内网，websockets 还会因 socks 探测抛 ImportError；
-    IPv6 字面量同样走不通仅 IPv4 的代理。
-    """
-    hostname = urlparse(base_url).hostname
-    if not hostname:
-        return False
-    if is_ipv6_literal(base_url):
-        return True
-    if hostname.lower() == "localhost" or hostname.lower().endswith((".local", ".lan")):
-        return True
-    try:
-        address = ip_address(hostname)
-    except ValueError:
-        return False
-    return address.is_private or address.is_loopback or address.is_link_local
-
-
 @dataclass(slots=True)
 class HASnapshot:
     """一次全量对账所需的全部 HA 侧数据。
@@ -146,40 +75,6 @@ class HASnapshot:
     devices: list[dict[str, Any]] | None
     areas: list[dict[str, Any]] | None
     services: list[dict[str, Any]] | None
-
-
-#: 走 HA **WebSocket 命令**（而不是 ``/api/services``）的操作。这些动作在 HA 里只有 WS 命令、没有同名服务；把它们统一收进:meth:`HAClient.call_service`，于是前端不需要知道"这个服务其实走 WS"。
-WEBSOCKET_OPERATIONS: dict[tuple[str, str], str] = {
-    ("calendar", "delete_event"): "calendar/event/delete",
-    ("calendar", "update_event"): "calendar/event/update",
-    ("todo", "move_item"): "todo/item/move",
-    ("update", "release_notes"): "update/release_notes",
-    ("media_player", "search_media"): "media_player/search_media",
-    ("wake_word", "info"): "wake_word/info",
-    ("stt", "info"): "stt/engine/list",
-    ("radio_frequency", "info"): "radio_frequency/list",
-}
-#: 需要 ``?return_response`` 的服务：HA 只对列表里的服务返回响应体。
-RESPONSE_SERVICES = frozenset(
-    {
-        # 语音转写：没有 ``?return_response`` 时 HA 不回 ``service_response``，调用方只能拿到空结果，表现恒为「识别失败：未返回文本」。
-        ("stt", "speech_to_text"),
-        ("todo", "get_items"),
-        ("ai_task", "generate_data"),
-        ("ai_task", "generate_image"),
-        ("weather", "get_forecasts"),
-        ("calendar", "get_events"),
-        ("conversation", "process"),
-        ("assist_satellite", "ask_question"),
-        ("roborock", "get_vacuum_current_position"),
-    }
-)
-#: 生成图片允许回传的最大字节数（再大就不是"预览"了）。
-GENERATED_IMAGE_MAX_BYTES = 4194304
-#: 生成图片允许的 MIME。
-GENERATED_IMAGE_TYPES = frozenset({"image/gif", "image/png", "image/jpeg", "image/webp"})
-#: 生成图片 URL 只允许 HA 自己的相对路径（防 SSRF / 路径穿越）。
-GENERATED_IMAGE_PREFIXES = ("/ai_task/", "/media/", "/api/ai_task/")
 
 
 #: 慢服务超时与远程学习超时统一在 ``service_timeouts`` 里（含上限封顶）。
@@ -210,18 +105,6 @@ class ControlDeadline:
     def begin_send(self) -> None:
         self.remaining()
         self.dispatched = True
-
-
-def extended_service_timeout(domain: str, service: str, data: dict[str, Any]) -> float | None:
-    """需要延长等待的服务返回其超时秒数；普通控制返回 ``None``。"""
-    if (domain, service) == ("remote", "learn_command"):
-        return remote_learning_timeout(data)
-    if domain == "ai_task" or (domain, service) in {
-        ("update", "install"),
-        ("assist_satellite", "ask_question"),
-    }:
-        return SLOW_SERVICE_TIMEOUT
-    return None
 
 
 class HAClient:
@@ -1021,33 +904,8 @@ class HAClient:
         )
 
     async def _inline_generated_image(self, client: httpx.AsyncClient, result: Any) -> Any:
-        """把 ``ai_task.generate_image`` 返回的相对 URL 取成 ``data:`` URL。
-
-        HA 只回一个 ``/ai_task/...`` 或 ``/media/...`` 路径：直接交给前端会要求浏览器
-        带着 HA 令牌去取，等于把令牌暴露给页面。这里在服务端取回（限 4 MiB、
-        只接受图片 MIME），转成 base64 塞回响应。
-        """
-        generated = result.get("service_response", {}) if isinstance(result, dict) else {}
-        image_url = generated.pop("url", None) if isinstance(generated, dict) else None
-        if (
-            not isinstance(image_url, str)
-            or not image_url.startswith(GENERATED_IMAGE_PREFIXES)
-            or ".." in image_url
-            or "\\" in image_url
-        ):
-            raise HAClientError("Home Assistant 未返回可读取的生成图片。")
-        async with client.stream("GET", f"{self.base_url}{image_url}") as picture:
-            picture.raise_for_status()
-            mime = picture.headers.get("content-type", "").split(";")[0].strip().lower()
-            if mime not in GENERATED_IMAGE_TYPES:
-                raise HAClientError("生成结果不是可显示的图片。")
-            content = bytearray()
-            async for chunk in picture.aiter_bytes():
-                content.extend(chunk)
-                if len(content) > GENERATED_IMAGE_MAX_BYTES:
-                    raise HAClientError("生成图片超过预览大小限制。")
-        generated["image"] = f"data:{mime};base64," + base64.b64encode(content).decode("ascii")
-        return result
+        """把 ``ai_task.generate_image`` 返回的相对 URL 取成 ``data:`` URL（实现见 ``client_control``）。"""
+        return await inline_generated_image(self.base_url, client, result)
 
     async def browse_media(
         self,

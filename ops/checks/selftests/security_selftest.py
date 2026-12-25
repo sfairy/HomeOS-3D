@@ -702,7 +702,7 @@ def _settings_lock() -> None:
     REPO = Path(__file__).resolve().parents[3]
     CONFIG_API = REPO / "homeos/backend/api/modules/settings/routers/system_config.py"
     ROUTER = REPO / "homeos/frontend/src/app/router/index.ts"
-    STATUS_CLIENT = REPO / "homeos/frontend/src/modules/settings/model/settings-lock.ts"
+    STATUS_CLIENT = REPO / "homeos/frontend/src/core/state/settings-lock.ts"
 
 
     # ── 数据库 / 请求替身
@@ -1557,7 +1557,7 @@ def _embed_proxy_cookie() -> None:
         import asyncio
         from types import SimpleNamespace
 
-        from homeos.backend.api.modules.settings import router as public_config_module
+        from homeos.backend.api.modules.settings.routers import public_config as public_config_module
 
         async def call(embed_origin: str) -> dict:
             settings = SimpleNamespace(embed_origin=embed_origin)

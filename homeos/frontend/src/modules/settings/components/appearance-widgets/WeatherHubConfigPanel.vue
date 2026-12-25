@@ -167,13 +167,13 @@
 import { computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { CloudSun } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import CardIntro from '@/modules/settings/components/shell/CardIntro.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import CardIntro from '@/core/ui/shell/CardIntro.vue'
 import EntityInput from '@/modules/entities/components/entity-input/EntityInput.vue'
 import WidgetConfigFooter from '@/modules/settings/components/appearance-widgets/WidgetConfigFooter.vue'
 import { WEATHER_HUB_TABS } from '@/core/registry/weather-hub-options'
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
-import { usePresenceHome } from '@/modules/presence/model/use-presence-home'
+import { usePresenceHome } from '@/modules/presence/composables/use-presence-home'
 
 const draft = defineModel<{
   defaultTab: string

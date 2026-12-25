@@ -1,6 +1,6 @@
 /** 解析当前打开的设备弹窗实体 ID，供 WS pinned 订阅使用。 */
 import { getActivePinia } from 'pinia'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 
 export function resolveActivePopupEntityId(): string | null {
   try {

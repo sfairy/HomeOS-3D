@@ -1,5 +1,3 @@
-import { snapToSliderStep } from '@/core/ui/progress-bar-gradient'
-import { stepDecimals } from '@/core/format/numeric'
 import { roomTabEmoji as sharedRoomTabEmoji } from '@homeos/shared/room'
 
 /** 设置页滑块步长语义（与 RangeField 配合） */
@@ -16,23 +14,8 @@ export const SETTINGS_RANGE_STEP = {
   hour: 1,
 } as const
 
-/** 根据 step 推断显示小数位 */
-
-/** 按步长格式化展示（去掉多余尾零，如 0.850000 → 0.85） */
-export function formatRangeDisplayValue(value: number, min: number, max: number, step: number): string {
-  const n = snapToRangeStep(value, min, max, step)
-  const d = stepDecimals(step)
-  if (d === 0) return String(Math.round(n))
-  return n
-    .toFixed(d)
-    .replace(/(\.\d*?)0+$/, '$1')
-    .replace(/\.$/, '')
-}
-
-/** 按步长吸附并消除浮点误差 */
-export function snapToRangeStep(value: number, min: number, max: number, step: number): number {
-  return snapToSliderStep(value, min, max, step)
-}
+/** 滑块步长的格式化 / 吸附实现已下沉 core/ui（RangeField 与 settings 共用同一份） */
+export { formatRangeDisplayValue, snapToSliderStep as snapToRangeStep } from '@/core/ui/progress-bar-gradient'
 
 /** 房间引用徽章工具 */
 type RoomRefBadgeKey = 'env'

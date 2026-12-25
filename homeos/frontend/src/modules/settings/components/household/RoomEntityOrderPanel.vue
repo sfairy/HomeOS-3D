@@ -62,9 +62,9 @@
 
 <script setup>
 import { onMounted, ref } from 'vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import HosSelect from '@/modules/entities/components/entity-select/HosSelect.vue'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 import { fetchEntities } from '@/modules/entities/api/entities'
 import { listHaAreas, sortHaAreaEntities } from '@/modules/home-assistant/api/ha'
 import { getApiErrorMessage } from '@/core/base/error-message'

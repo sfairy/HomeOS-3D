@@ -161,8 +161,8 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { X } from '@lucide/vue'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import { useAuthStore } from '../../auth/model/store'
 import { isLicenseFeatureGranted } from '@/modules/license/model/license'
 import { useSpeechToText } from '@/modules/voice/index'
@@ -180,7 +180,7 @@ import {
   normalizeAgentCompanion,
   resolveAgentCompanionPosition,
   resolveAgentCompanionStageSize,
-} from '@/modules/dashboard/model/layout'
+} from '@/modules/layout'
 import {
   centerToPercent,
   clampCompanionCenter,

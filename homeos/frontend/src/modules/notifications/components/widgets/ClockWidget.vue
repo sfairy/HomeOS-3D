@@ -56,7 +56,7 @@ const WEEKDAY_LABELS = {
 }
 
 import { computed, onMounted, onUnmounted } from 'vue'
-import { usePerfClock } from '@/modules/dashboard/model/layout/use-perf-clock'
+import { usePerfClock } from '@/modules/layout/composables/use-perf-clock'
 import { onScreensaverBackgroundIdle } from '@/core/ui/screensaver-background-idle'
 import { solarToLunar } from '@/core/format/text'
 import { formatLunarMonthDayLine, formatLunarYearLine } from '@/core/format/text'

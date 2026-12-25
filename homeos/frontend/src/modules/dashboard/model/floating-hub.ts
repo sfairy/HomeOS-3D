@@ -1,6 +1,6 @@
 /** 浮动控制中心（AFH - Always Floating Hub）上下文定义 */
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
-import type { FloatingWidget, UILayoutConfig } from '@/modules/dashboard/model/layout-config'
+import type { FloatingWidget, UILayoutConfig } from '@/modules/layout/layout-config'
 
 /**
  * 浮动控制中心上下文契约

@@ -60,7 +60,7 @@
 <script setup lang="ts">
 /** 与 VNotification 配合使用：Enter 确认、Escape 取消，打开时锁定 body 滚动。 */
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { useChromeStore } from '../chrome-store'
+import { useChromeStore } from '../../state/chrome-store'
 import { useFocusTrap } from '@/core/ui/use-focus-trap'
 import { useBackgroundInert } from '@/core/ui/use-background-inert'
 import { useBodyScrollLock } from '@/core/ui/use-body-scroll-lock'

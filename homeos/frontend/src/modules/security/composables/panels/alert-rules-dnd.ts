@@ -4,7 +4,7 @@ import type { DndPreset, NotificationSettingsParsed } from '@/modules/security/m
 import { fetchNotificationSettings, updateNotificationSettings } from '@/modules/notifications/api/notifications'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { formatLocaleTime } from '@/core/format/text'
-import { useChromeStore } from '@/core/ui/chrome-store'
+import { useChromeStore } from '@/core/state/chrome-store'
 import {
   DEFAULT_DND_END,
   DEFAULT_DND_START,

@@ -8,7 +8,7 @@ import { ref, toRaw, shallowReactive, reactive, watch } from 'vue'
 import apiClient from '@/core/http/index'
 import { resyncEntities } from '@/modules/entities/api/entities'
 import { useAuthStore } from '../../../auth/model/store'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { logger } from '@/core/base/logger'
 import {
   getFrontendConfig,

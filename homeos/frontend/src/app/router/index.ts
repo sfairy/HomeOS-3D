@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '../../modules/auth/model/store'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
-import { useChromeStore } from '../../core/ui/chrome-store'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
+import { useChromeStore } from '../../core/state/chrome-store'
 import { logger } from '@/core/base/logger'
 import { isNavigationLockedAfterRestore } from '@/core/base/post-restore-lock'
 import { getBackendUnreachableHint, isBackendUnreachableError } from '@/core/base/error-message'
@@ -22,7 +22,7 @@ import { getLicenseAvailability, getLicenseStatus } from '@/modules/license/api/
 import { ensurePageAssets, PAGE_ASSETS as STUDIO_ASSETS, type PageAssets } from '@/studio/index'
 const loadAuthEntry = () => import('@/modules/auth/model/views/index')
 import { prefetchStoreLinks } from '@/modules/auth/model/store-links'
-import { readSettingsLockStatus } from '@/modules/settings/model/settings-lock'
+import { readSettingsLockStatus } from '@/core/state/settings-lock'
 import { rememberLicenseAvailability } from '@/modules/license/model/license'
 import { getSystemInitialized, setSystemInitialized } from '../../modules/system/model/init-state'
 

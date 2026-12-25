@@ -55,7 +55,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import { discoverAutomations } from '@/modules/automation/api/automation'
 import { getApiErrorMessage } from '@/core/base/error-message'
 

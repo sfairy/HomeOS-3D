@@ -250,10 +250,10 @@
 
 <script setup lang="ts">
 import { BellRing } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import CardIntro from '@/modules/settings/components/shell/CardIntro.vue'
-import SectionHead from '@/modules/settings/components/shared-layout/SectionHead.vue'
-import type { AgentProactiveConfig } from '@/modules/dashboard/model/layout-config'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import CardIntro from '@/core/ui/shell/CardIntro.vue'
+import SectionHead from '@/core/ui/shared-layout/SectionHead.vue'
+import type { AgentProactiveConfig } from '@/modules/layout/layout-config'
 
 const proactive = defineModel<AgentProactiveConfig>('proactive', {
   required: true,

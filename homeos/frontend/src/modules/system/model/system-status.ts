@@ -1,6 +1,6 @@
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
 import { getEntityDomain } from '@homeos/shared/entity'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { getWholeHomeOffConfig } from '@/modules/home-mode/model/whole-home-off'
 import type { HaEntityState } from '@/modules/entities/model/entity'
 import type { WholeHomeOffConfig } from '@/modules/home-mode/model/whole-home-off'

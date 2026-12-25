@@ -8,7 +8,7 @@
  */
 import { fetchNotificationStats } from '@/modules/notifications/api/notifications'
 import { NOTIFICATION_CENTER_KEY } from '@/modules/notifications/model/notification-center.context.ts'
-import { useNotificationCenter } from '@/modules/dashboard/model/widget/use-notification-center'
+import { useNotificationCenter } from '@/modules/dashboard/composables/use-notification-center'
 import {
   NOTIFICATION_HOUR_OPTIONS,
   buildLevelBuckets,

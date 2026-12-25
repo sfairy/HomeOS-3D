@@ -67,7 +67,7 @@
 /** 锚定弹窗外壳（底层承载组件）。 */
 import { computed, inject, onBeforeUnmount, onMounted, ref, useAttrs } from 'vue'
 import { X } from '@lucide/vue'
-import { useEntityPopupAnchor } from '@/modules/entities/model/popup/use-entity-popup-anchor'
+import { useEntityPopupAnchor } from '@/modules/entities/composables/use-entity-popup-anchor'
 import { useKeepAliveGate } from '@/core/ui/use-keep-alive-gate'
 import { installPopupHistoryGuard } from '@/core/ui/use-popup-history-guard'
 import { useShellTeleportTarget } from '@/core/ui/shell/use-shell-teleport-target'

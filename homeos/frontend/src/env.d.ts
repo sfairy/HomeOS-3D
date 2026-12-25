@@ -153,15 +153,6 @@ interface Window {
   HomeOSLog?: HomeOSLog
   HomeOSDisplayBoot?: HomeOSDisplayBoot
   HomeOSDisplayStartup?: HomeOSDisplayStartup
-  /** studio 挂 window 的内部契约字段（外模型延后加载 / 家具导出 / 灯光探针等），声明收口在 `studio/shared/window-contract-types`，读写走 `window-contract` 门面。 */
-  externalModelLoadsDeferred?: boolean
-  __homeosReleasingDeferredModels?: boolean
-  __homeosDeferExternalModel?: (modelTypeName: string) => void
-  __homeosExportFurnitureJson?: (exportType: string, presets: any) => any
-  __homeosWallRuntimeProfile?: string
-  __homeosLightShapeProbe?: () => unknown
-  __homeosDisplayViewLocked?: boolean
-  [key: string]: unknown
 }
 
 /** User-Agent Client Hints（UA-CH）还没有进入 TS 的 lib.dom，renderer 用 navigator.userAgentData.platform 判平台，这里按实际用到的字段补齐。 */

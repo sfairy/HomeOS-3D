@@ -36,7 +36,7 @@ import
   planCanvasContext,
 } from '@/studio/authoring/editor/placement'
 import { bindToolOptionWiring, bindWindowDesignerWiring } from '@/studio/authoring/editor/chrome-bindings'
-import { refreshStepChecklist, toolHelpMessages } from '@/studio/authoring/editor/onboarding'
+import { refreshStepChecklist, toolHelpMessages as toolHelpMessagesRef } from '@/studio/authoring/editor/onboarding'
 import { installPlacedItemsPanel } from '../editor/placed-items-panel'
 import { installScrollbarReveal } from '../editor/workspace'
 import { bindStudioChrome, syncCameraFocalAvailability } from '../editor/chrome-bindings'
@@ -114,12 +114,14 @@ import {
 import { createStudioDocument } from '../scene/payload/scene-payload'
 import { normalizeStudioDocument } from '../scene/payload/document-payload'
 
+import { bindModuleVars, type BootModuleRefs } from './app-boot-vars'
+import { createImplHosts } from './app-boot-hosts'
+import { createStudioRuntimeLiteral } from './app-boot-runtime'
 import { startupStudio } from './boot/studio-boot'
 import { bindPersistenceViewImpls } from './boot/impl-persistence-view'
 import { bindSceneRenderImpls } from './boot/impl-scene-render'
 import { bindExportImpls } from './boot/impl-export'
 import { bindPointerToolImpls } from './boot/impl-pointer-tool'
-import type { BootHosts } from './boot/impl-hosts'
 import { studioRuntimeImpls } from './studio-runtime-impls'
 import { wireMaterialThemeDiagnostics } from './boot/material-theme-bindings'
 import { runBootSelfTests } from './boot/boot-selftest'
@@ -167,1530 +169,467 @@ export function bootStudio(): void {
       // 原先有 339 个转发方法写在这里的 getter 中；现在延后到 `bindStudioRuntimeImpls` 统一补齐（见下方 `Object.assign`），构造期只保留状态与直接依赖。
       /** Impl 宿主袋：把原引导闭包/模块级变量以惰性访问器暴露给已迁移的 Impl 模块（`bind*Impls`），
        *  求值时机与原「闭包内直接引用」一致（每次读取现取、写回原处），不改变任何求值时机。 */
-      const implHosts: BootHosts = {
-        get studioRuntime() {
-          return studioRuntime
-        },
-        get acquireRenderSurface() {
-          return acquireRenderSurface
-        },
-        get createSceneItem() {
-          return createSceneItem
-        },
-        get hitTestPlanItem() {
-          return hitTestPlanItem
-        },
-        get publishRenderStats() {
-          return publishRenderStats
-        },
-        get refreshStudioView() {
-          return refreshStudioView
-        },
-      get activeDoorType() {
-      return activeDoorType
-      },
-      get appCtx() {
-      return appCtx
-      },
-      get applyBaseLighting() {
-      return applyBaseLighting
-      },
-      get applyCameraSnapshot() {
-      return applyCameraSnapshot
-      },
-      get applyCameraState() {
-      return applyCameraState
-      },
-      get applyExportPreset() {
-      return applyExportPreset
-      },
-      get applyExportVisibility() {
-      return applyExportVisibility
-      },
-      get applyLightPropertyControls() {
-      return applyLightPropertyControls
-      },
-      get applyPlacementChange() {
-      return applyPlacementChange
-      },
-      get areLightsEnabled() {
-      return areLightsEnabled
-      },
-      get autoDiagramComponentId() {
-      return autoDiagramComponentId
-      },
-      get awaitNextFramePair() {
-      return awaitNextFramePair
-      },
-      get axisLockedDistance() {
-      return axisLockedDistance
-      },
-      get backgroundSettings() {
-      return backgroundSettings
-      },
-      get batchSharedMeshes() {
-      return batchSharedMeshes
-      },
-      get beginExportFlow() {
-      return beginExportFlow
-      },
-      get beginMotionMeasurement() {
-      return beginMotionMeasurement
-      },
-      get bindFrameDriver() {
-      return bindFrameDriver
-      },
-      get blobToBytes() {
-      return blobToBytes
-      },
-      get buildCourtyardFoundation() {
-      return buildCourtyardFoundation
-      },
-      get buildExportCamera() {
-      return buildExportCamera
-      },
-      get buildGroundShadow() {
-      return buildGroundShadow
-      },
-      get buildInteriorScene() {
-      return buildInteriorScene
-      },
-      get buildItemModel() {
-      return buildItemModel
-      },
-      get buildLightCacheMap() {
-      return buildLightCacheMap
-      },
-      get buildLightExportEntry() {
-      return buildLightExportEntry
-      },
-      get buildShapesWithHoles() {
-      return buildShapesWithHoles
-      },
-      get cachedWallPolygons() {
-      return cachedWallPolygons
-      },
-      get canBuildScene() {
-      return canBuildScene
-      },
-      get captureCameraView() {
-      return captureCameraView
-      },
-      get captureFramePixels() {
-      return captureFramePixels
-      },
-      get captureOverviewCamera() {
-      return captureOverviewCamera
-      },
-      get captureStudioSnapshot() {
-      return captureStudioSnapshot
-      },
-      get captureUndoSnapshot() {
-      return captureUndoSnapshot
-      },
-      get clampShadowMapSize() {
-      return clampShadowMapSize
-      },
-      get collectLampEntries() {
-      return collectLampEntries
-      },
-      get collectLightSourceSpecs() {
-      return collectLightSourceSpecs
-      },
-      get collectScenePayload() {
-      return collectScenePayload
-      },
-      get collectSelectedExportFiles() {
-      return collectSelectedExportFiles
-      },
-      get collectSelectedFloors() {
-      return collectSelectedFloors
-      },
-      get computeAverage() {
-      return computeAverage
-      },
-      get computePercentile() {
-      return computePercentile
-      },
-      get computeRenderPixelRatio() {
-      return computeRenderPixelRatio
-      },
-      get computeWallPolygons() {
-      return computeWallPolygons
-      },
-      get createFloorMaterial() {
-      return createFloorMaterial
-      },
-      get createOrbitControls() {
-      return createOrbitControls
-      },
-      get createSelectionRef() {
-      return createSelectionRef
-      },
-      get curtainPositionFieldElement() {
-      return curtainPositionFieldElement
-      },
-      get defaultWallRuntimeProfile() {
-      return defaultWallRuntimeProfile
-      },
-      get deleteSelectionButton() {
-      return deleteSelectionButton
-      },
-      get deselectAll() {
-      return deselectAll
-      },
-      get diagnosticsState() {
-      return diagnosticsState
-      },
-      get disposeFloorScene() {
-      return disposeFloorScene
-      },
-      get disposeShadowAtlas() {
-      return disposeShadowAtlas
-      },
-      get doorFieldsElement() {
-      return doorFieldsElement
-      },
-      get drawCourtyardArea() {
-      return drawCourtyardArea
-      },
-      get drawDoor() {
-      return drawDoor
-      },
-      get drawGuideSegment() {
-      return drawGuideSegment
-      },
-      get drawLabelText() {
-      return drawLabelText
-      },
-      get drawMarqueeOverlay() {
-      return drawMarqueeOverlay
-      },
-      get drawPointMarker() {
-      return drawPointMarker
-      },
-      get drawPolygonPath() {
-      return drawPolygonPath
-      },
-      get drawRailing() {
-      return drawRailing
-      },
-      get drawSelectionRect() {
-      return drawSelectionRect
-      },
-      get drawToActiveSurface() {
-      return drawToActiveSurface
-      },
-      get effectCache() {
-      return effectCache
-      },
-      set effectCache(value: any) {
-      effectCache = value
-      },
-      get endMotionMeasurement() {
-      return endMotionMeasurement
-      },
-      get endStudioGesture() {
-      return endStudioGesture
-      },
-      get ensureCalibrationReady() {
-      return ensureCalibrationReady
-      },
-      get ensureDiagnosticsHud() {
-      return ensureDiagnosticsHud
-      },
-      get ensureExternalModelLoaded() {
-      return ensureExternalModelLoaded
-      },
-      get ensureLightCache() {
-      return ensureLightCache
-      },
-      get ensureRenderReady() {
-      return ensureRenderReady
-      },
-      get ensureSceneRendered() {
-      return ensureSceneRendered
-      },
-      get eventToLocalPoint() {
-      return eventToLocalPoint
-      },
-      get exportDialogElement() {
-      return exportDialogElement
-      },
-      get exportFolderNameInput() {
-      return exportFolderNameInput
-      },
-      get exportFolderQueryValue() {
-      return exportFolderQueryValue
-      },
-      get exportHeightInput() {
-      return exportHeightInput
-      },
-      get exportLockRatioInput() {
-      return exportLockRatioInput
-      },
-      get exportPackageButton() {
-      return exportPackageButton
-      },
-      get exportPreviewStageElement() {
-      return exportPreviewStageElement
-      },
-      get exportStatusElement() {
-      return exportStatusElement
-      },
-      get exportWidthInput() {
-      return exportWidthInput
-      },
-      get externalModelRegistry() {
-      return externalModelRegistry
-      },
-      get fetchStudioApi() {
-      return fetchStudioApi
-      },
-      get finalizeAddedItem() {
-      return finalizeAddedItem
-      },
-      get finishModelLoad() {
-      return finishModelLoad
-      },
-      get finishWallButton() {
-      return finishWallButton
-      },
-      get floorElevationFor() {
-      return floorElevationFor
-      },
-      get floorSelectionId() {
-      return floorSelectionId
-      },
-      get formatMeasurement() {
-      return formatMeasurement
-      },
-      get gardenGateItemType() {
-      return gardenGateItemType
-      },
-      get gardenGateSnapCandidate() {
-      return gardenGateSnapCandidate
-      },
-      get geometryCacheHandle() {
-      return geometryCacheHandle
-      },
-      get getActiveFloor() {
-      return getActiveFloor
-      },
-      get getActiveWalls() {
-      return getActiveWalls
-      },
-      get getCameraFocalLength() {
-      return getCameraFocalLength
-      },
-      get getCameraMode() {
-      return getCameraMode
-      },
-      get getCameraTopRotation() {
-      return getCameraTopRotation
-      },
-      get getCameraView() {
-      return getCameraView
-      },
-      get getChargingLightGroups() {
-      return getChargingLightGroups
-      },
-      get getCurrentPreviewScope() {
-      return getCurrentPreviewScope
-      },
-      get getLightGroups() {
-      return getLightGroups
-      },
-      get getOrderedFloorList() {
-      return getOrderedFloorList
-      },
-      get getPixelsPerMeter() {
-      return getPixelsPerMeter
-      },
-      get getPreviewFloorMode() {
-      return getPreviewFloorMode
-      },
-      get getPreviewScopeSelection() {
-      return getPreviewScopeSelection
-      },
-      get getSceneContentBounds() {
-      return getSceneContentBounds
-      },
-      get getScreenLightGroups() {
-      return getScreenLightGroups
-      },
-      get getSelectedObject() {
-      return getSelectedObject
-      },
-      get getStudioSaveStore() {
-      return getStudioSaveStore
-      },
-      get hasPendingSceneWork() {
-      return hasPendingSceneWork
-      },
-      get hideStudioReadonlyBanner() {
-      return hideStudioReadonlyBanner
-      },
-      get hitTestHandle() {
-      return hitTestHandle
-      },
-      get inspectorEmptyElement() {
-      return inspectorEmptyElement
-      },
-      get isAutoDiagramEmbed() {
-      return isAutoDiagramEmbed
-      },
-      get isEmbedStageMode() {
-      return isEmbedStageMode
-      },
-      get isEmbeddedStage() {
-      return isEmbeddedStage
-      },
-      get isLampEnabled() {
-      return isLampEnabled
-      },
-      get isPerformanceDiagnostics() {
-      return isPerformanceDiagnostics
-      },
-      get isPlanItemVisible() {
-      return isPlanItemVisible
-      },
-      get isRenderStatsTest() {
-      return isRenderStatsTest
-      },
-      get isSameAlignmentFloor() {
-      return isSameAlignmentFloor
-      },
-      get isSelectionAllowed() {
-      return isSelectionAllowed
-      },
-      get isSnapEnabled() {
-      return isSnapEnabled
-      },
-      get itemDepthLabelElement() {
-      return itemDepthLabelElement
-      },
-      get itemElevationFieldElement() {
-      return itemElevationFieldElement
-      },
-      get itemFieldsElement() {
-      return itemFieldsElement
-      },
-      get itemHeightFieldElement() {
-      return itemHeightFieldElement
-      },
-      get itemHeightLabelElement() {
-      return itemHeightLabelElement
-      },
-      get itemLightSourceVisibilityFieldElement() {
-      return itemLightSourceVisibilityFieldElement
-      },
-      get itemLightSourceVisibleInput() {
-      return itemLightSourceVisibleInput
-      },
-      get itemRotationActionsElement() {
-      return itemRotationActionsElement
-      },
-      get itemRotationFieldElement() {
-      return itemRotationFieldElement
-      },
-      get itemStripOrientationHeadingElement() {
-      return itemStripOrientationHeadingElement
-      },
-      get itemStripRollFieldElement() {
-      return itemStripRollFieldElement
-      },
-      get itemStripRollInput() {
-      return itemStripRollInput
-      },
-      get itemVerticalRotationFieldElement() {
-      return itemVerticalRotationFieldElement
-      },
-      get itemVerticalRotationLabelElement() {
-      return itemVerticalRotationLabelElement
-      },
-      get itemWidthLabelElement() {
-      return itemWidthLabelElement
-      },
-      get labelTextFieldsElement() {
-      return labelTextFieldsElement
-      },
-      get lampsLayerIndex() {
-      return lampsLayerIndex
-      },
-      get lightFieldsElement() {
-      return lightFieldsElement
-      },
-      get lightPreviewNoteElement() {
-      return lightPreviewNoteElement
-      },
-      get listChargingRows() {
-      return listChargingRows
-      },
-      get listLightGroupRows() {
-      return listLightGroupRows
-      },
-      get listScreenRows() {
-      return listScreenRows
-      },
-      get loadBackgroundImage() {
-      return loadBackgroundImage
-      },
-      get loadModelsForTypes() {
-      return loadModelsForTypes
-      },
-      get makeUniqueFileName() {
-      return makeUniqueFileName
-      },
-      get markDocumentDirty() {
-      return markDocumentDirty
-      },
-      get markWallsChanged() {
-      return markWallsChanged
-      },
-      get mergeStaticItemMeshes() {
-      return mergeStaticItemMeshes
-      },
-      get meshStatsByType() {
-      return meshStatsByType
-      },
-      get needsMotionPresentation() {
-      return needsMotionPresentation
-      },
-      get openExportDialog() {
-      return openExportDialog
-      },
-      get pendingHistoryScene() {
-      return pendingHistoryScene
-      },
-      set pendingHistoryScene(value: any) {
-      pendingHistoryScene = value
-      },
-      get pillarAxisFieldElement() {
-      return pillarAxisFieldElement
-      },
-      get pillarShapeFieldElement() {
-      return pillarShapeFieldElement
-      },
-      get planCanvasElement() {
-      return planCanvasElement
-      },
-      get planCanvasRenderer() {
-      return planCanvasRenderer
-      },
-      get planPainter() {
-      return planPainter
-      },
-      get planToScreen() {
-      return planToScreen
-      },
-      get planToWorldPoint() {
-      return planToWorldPoint
-      },
-      get preloadPersistentModels() {
-      return preloadPersistentModels
-      },
-      get prepareFreeCameraCapture() {
-      return prepareFreeCameraCapture
-      },
-      get previewLightCacheCanvasElement() {
-      return previewLightCacheCanvasElement
-      },
-      get previewResources() {
-      return previewResources
-      },
-      set previewResources(value: any) {
-      previewResources = value
-      },
-      get projectItemAnchor() {
-      return projectItemAnchor
-      },
-      get projectLightGroupAnchor() {
-      return projectLightGroupAnchor
-      },
-      get publishIntervalMs() {
-      return publishIntervalMs
-      },
-      get publishModelLoadState() {
-      return publishModelLoadState
-      },
-      get pushUndoEntry() {
-      return pushUndoEntry
-      },
-      get railingFieldsElement() {
-      return railingFieldsElement
-      },
-      get rebuildFloorLayers() {
-      return rebuildFloorLayers
-      },
-      get recordFrameTime() {
-      return recordFrameTime
-      },
-      get recordRenderTiming() {
-      return recordRenderTiming
-      },
-      get referenceMetersInput() {
-      return referenceMetersInput
-      },
-      get referencePixelsElement() {
-      return referencePixelsElement
-      },
-      get refreshBaseLighting() {
-      return refreshBaseLighting
-      },
-      get refreshCanvasSizeUi() {
-      return refreshCanvasSizeUi
-      },
-      get refreshFloorControls() {
-      return refreshFloorControls
-      },
-      get refreshLightAreasFromHa() {
-      return refreshLightAreasFromHa
-      },
-      get refreshPreviewScene() {
-      return refreshPreviewScene
-      },
-      get refreshSceneRender() {
-      return refreshSceneRender
-      },
-      get refreshScopeItems() {
-      return refreshScopeItems
-      },
-      get refreshSelection() {
-      return refreshSelection
-      },
-      get refreshStudioUi() {
-      return refreshStudioUi
-      },
-      get renderBackgroundLayer() {
-      return renderBackgroundLayer
-      },
-      get renderCacheWriter() {
-      return renderCacheWriter
-      },
-      get renderDoorMaterialPanel() {
-      return renderDoorMaterialPanel
-      },
-      get renderExportImage() {
-      return renderExportImage
-      },
-      get renderExportLayers() {
-      return renderExportLayers
-      },
-      get renderExportPresetSlots() {
-      return renderExportPresetSlots
-      },
-      get renderFloorList() {
-      return renderFloorList
-      },
-      get renderLightDeltaLayer() {
-      return renderLightDeltaLayer
-      },
-      get renderLightShadowLayer() {
-      return renderLightShadowLayer
-      },
-      get renderMaterialSlotPanel() {
-      return renderMaterialSlotPanel
-      },
-      get renderPlanScene() {
-      return renderPlanScene
-      },
-      get renderStudioFrame() {
-      return renderStudioFrame
-      },
-      get reportExportFailure() {
-      return reportExportFailure
-      },
-      get requestSceneRebuild() {
-      return requestSceneRebuild
-      },
-      get requestStudioRender() {
-      return requestStudioRender
-      },
-      get rerenderScene() {
-      return rerenderScene
-      },
-      get resetPlanInteraction() {
-      return resetPlanInteraction
-      },
-      get resetView() {
-      return resetView
-      },
-      get resizePlanStage() {
-      return resizePlanStage
-      },
-      get resizeStudioRenderer() {
-      return resizeStudioRenderer
-      },
-      get resolveLightGroup() {
-      return resolveLightGroup
-      },
-      get resolvePreviewScope() {
-      return resolvePreviewScope
-      },
-      get restoreLightVisibility() {
-      return restoreLightVisibility
-      },
-      get restorePreviewAfterFade() {
-      return restorePreviewAfterFade
-      },
-      get roundTableTurntableFieldElement() {
-      return roundTableTurntableFieldElement
-      },
-      get roundToDigits() {
-      return roundToDigits
-      },
-      get saveExportPreset() {
-      return saveExportPreset
-      },
-      get scaleDialogElement() {
-      return scaleDialogElement
-      },
-      get sceneCacheDescriptor() {
-      return sceneCacheDescriptor
-      },
-      get scheduleLightPrecompile() {
-      return scheduleLightPrecompile
-      },
-      get scheduleModelLoadFlush() {
-      return scheduleModelLoadFlush
-      },
-      get scheduleStudioRender() {
-      return scheduleStudioRender
-      },
-      get screenToPlan() {
-      return screenToPlan
-      },
-      get screenToPlanPoint() {
-      return screenToPlanPoint
-      },
-      get selectElement() {
-      return selectElement
-      },
-      get selectPreviewFloor() {
-      return selectPreviewFloor
-      },
-      get selectSceneObject() {
-      return selectSceneObject
-      },
-      get selectStudioTool() {
-      return selectStudioTool
-      },
-      get selectionHeadingElement() {
-      return selectionHeadingElement
-      },
-      get selectionIdElement() {
-      return selectionIdElement
-      },
-      get selectionInspectorElement() {
-      return selectionInspectorElement
-      },
-      get setCameraMode() {
-      return setCameraMode
-      },
-      get setExportBusy() {
-      return setExportBusy
-      },
-      get setExportRoleVisibility() {
-      return setExportRoleVisibility
-      },
-      get setFadeOverlay() {
-      return setFadeOverlay
-      },
-      get setPreviewScope() {
-      return setPreviewScope
-      },
-      get setShadowFreeze() {
-      return setShadowFreeze
-      },
-      get setShadowQualityHigh() {
-      return setShadowQualityHigh
-      },
-      get setupSceneShadows() {
-      return setupSceneShadows
-      },
-      get shoeCabinetActionsElement() {
-      return shoeCabinetActionsElement
-      },
-      get shoeCabinetMirrorButton() {
-      return shoeCabinetMirrorButton
-      },
-      get showCachedLights() {
-      return showCachedLights
-      },
-      get showExportResult() {
-      return showExportResult
-      },
-      get showLightCacheFor() {
-      return showLightCacheFor
-      },
-      get showToast() {
-      return showToast
-      },
-      get snapshotRenderStats() {
-      return snapshotRenderStats
-      },
-      get stageLoadTiming() {
-      return stageLoadTiming
-      },
-      get stairDirectionFieldElement() {
-      return stairDirectionFieldElement
-      },
-      get stateViewportAspectGetCanvasSize() {
-      return stateViewportAspectGetCanvasSize
-      },
-      get stripAxisFieldElement() {
-      return stripAxisFieldElement
-      },
-      get studioDocumentDeps() {
-      return studioDocumentDeps
-      },
-      get studioDocumentStore() {
-      return studioDocumentStore
-      },
-      get studioDraftReadonly() {
-      return studioDraftReadonly
-      },
-      set studioDraftReadonly(value: any) {
-      studioDraftReadonly = value
-      },
-      get studioHistoryStore() {
-      return studioHistoryStore
-      },
-      get syncCameraModeControls() {
-      return syncCameraModeControls
-      },
-      get syncCameraViewControls() {
-      return syncCameraViewControls
-      },
-      get syncCanvasSizeInputs() {
-      return syncCanvasSizeInputs
-      },
-      get syncLightGroupList() {
-      return syncLightGroupList
-      },
-      get syncLightGroupSelect() {
-      return syncLightGroupSelect
-      },
-      get syncStudioHistoryFacade() {
-      return syncStudioHistoryFacade
-      },
-      get toggleSnapSetting() {
-      return toggleSnapSetting
-      },
-      get tvMountStyleFieldElement() {
-      return tvMountStyleFieldElement
-      },
-      get updateCameraView() {
-      return updateCameraView
-      },
-      get updateFloorPreviewButtons() {
-      return updateFloorPreviewButtons
-      },
-      get updateMarqueeOverlay() {
-      return updateMarqueeOverlay
-      },
-      get updateMotionStats() {
-      return updateMotionStats
-      },
-      get updateRenderStatsHud() {
-      return updateRenderStatsHud
-      },
-      get validateSelectionChange() {
-      return validateSelectionChange
-      },
-      get waitForIdleFrame() {
-      return waitForIdleFrame
-      },
-      get wallFieldsElement() {
-      return wallFieldsElement
-      },
-      get wallWindowSpan() {
-      return wallWindowSpan
-      },
-      get windowFieldsElement() {
-      return windowFieldsElement
-      },
-      get worldPointForFloor() {
-      return worldPointForFloor
-      },
-      get zoomValueElement() {
-      return zoomValueElement
-      },
-      }
-      const studioRuntime = {
-        get appCtx() {
-          return appCtx
-        },
-        get DRAWING_LIGHT_NOTICE_THRESHOLD() {
-          return DRAWING_LIGHT_NOTICE_THRESHOLD
-        },
-        get INSPECTOR_GROUP_STORAGE_KEY() {
-          return INSPECTOR_GROUP_STORAGE_KEY
-        },
-        get INSPECTOR_GROUP_TITLE_BY_ARCHITECTURE_KIND() {
-          return INSPECTOR_GROUP_TITLE_BY_ARCHITECTURE_KIND
-        },
-        get LIGHT_AREA_ORDER_STORAGE_KEY() {
-          return LIGHT_AREA_ORDER_STORAGE_KEY
-        },
-        get LIST_DRAG_START_DISTANCE() {
-          return LIST_DRAG_START_DISTANCE
-        },
-        get LIST_DRAG_TOUCH_GIVE_UP_DISTANCE() {
-          return LIST_DRAG_TOUCH_GIVE_UP_DISTANCE
-        },
-        get LIST_DRAG_TOUCH_HOLD_MS() {
-          return LIST_DRAG_TOUCH_HOLD_MS
-        },
-        get MATERIAL_STYLE_CUSTOM_STORAGE_KEY() {
-          return MATERIAL_STYLE_CUSTOM_STORAGE_KEY
-        },
-        get StudioApiError() {
-          return StudioApiError
-        },
-        get activeDoorType() {
-          return activeDoorType as keyof typeof import('../scene/payload/scene-payload').doorTypeCatalog
-        },
-        get activeToolLabel() {
-          return activeToolLabel
-        },
-        get addLightModel() {
-          return addLightModel
-        },
-        get alignFloorButton() {
-          return alignFloorButton
-        },
-        get applyLoadedDraft() {
-          return applyLoadedDraft
-        },
-        get assetCategoryButtons() {
-          return assetCategoryButtons
-        },
-        get assetGridElement() {
-          return assetGridElement
-        },
-        get assetHeadingCategoryControls() {
-          return assetHeadingCategoryControls
-        },
-        get assetLoaderState() {
-          return assetLoaderState
-        },
-        get assetSearchEmptyElement() {
-          return assetSearchEmptyElement
-        },
-        get assetSearchInput() {
-          return assetSearchInput
-        },
-        get autoDiagramComponentId() {
-          return autoDiagramComponentId
-        },
-        get baseLightControlInputs() {
-          return baseLightControlInputs
-        },
-        get baseLightControlsElement() {
-          return baseLightControlsElement
-        },
-        get beginLightingPreview() {
-          return beginLightingPreview
-        },
-        get buildStudioScene() {
-          return buildStudioScene
-        },
-        get cameraFocalLengthControls() {
-          return cameraFocalLengthControls
-        },
-        get cameraModeControls() {
-          return cameraModeControls
-        },
-        get cameraNearFactor() {
-          return cameraNearFactor
-        },
-        get cameraRotateTopControls() {
-          return cameraRotateTopControls
-        },
-        get cameraViewControls() {
-          return cameraViewControls
-        },
-        get canvasEmptyElement() {
-          return canvasEmptyElement
-        },
-        get createSceneItem() {
-          return createSceneItem
-        },
-        get placeUserDecoration() {
-          return placeUserDecoration
-        },
-        get cursorPositionElement() {
-          return cursorPositionElement
-        },
-        get defaultExportHeight() {
-          return defaultExportHeight
-        },
-        get defaultExportWidth() {
-          return defaultExportWidth
-        },
-        get detailsPanelElement() {
-          return detailsPanelElement
-        },
-        get detailsResizerElement() {
-          return detailsResizerElement
-        },
-        get diagnosticsState() {
-          return diagnosticsState
-        },
-        get dirtyFloorIdSet() {
-          return dirtyFloorIdSet
-        },
-        get disposedMaterialSet() {
-          return disposedMaterialSet
-        },
-        get drawGuideSegment() {
-          return drawGuideSegment
-        },
-        get drawLabelText() {
-          return drawLabelText
-        },
-        get drawPointMarker() {
-          return drawPointMarker
-        },
-        get drawingToolSections() {
-          return drawingToolSections
-        },
-        get effectCache() {
-          return effectCache
-        },
-        get naturalWoodSync() {
-          return naturalWoodRuntimeFor(appCtx).sync
-        },
-        get ensureExternalModelLoaded() {
-          return ensureExternalModelLoaded
-        },
-        get exitWaiterResolvers() {
-          return exitWaiterResolvers
-        },
-        get exportAspectLabelElement() {
-          return exportAspectLabelElement
-        },
-        get exportCompleteDialogElement() {
-          return exportCompleteDialogElement
-        },
-        get exportCompleteMessageElement() {
-          return exportCompleteMessageElement
-        },
-        get exportCompletePathElement() {
-          return exportCompletePathElement
-        },
-        get exportCompleteTitleElement() {
-          return exportCompleteTitleElement
-        },
-        get exportDialogElement() {
-          return exportDialogElement
-        },
-        get exportFloorGapControlElement() {
-          return exportFloorGapControlElement
-        },
-        get exportFloorGapInput() {
-          return exportFloorGapInput
-        },
-        get exportFloorSelectElement() {
-          return exportFloorSelectElement
-        },
-        get exportFolderNameInput() {
-          return exportFolderNameInput
-        },
-        get exportHeightInput() {
-          return exportHeightInput
-        },
-        get exportLockRatioInput() {
-          return exportLockRatioInput
-        },
-        get exportOverwriteDialogElement() {
-          return exportOverwriteDialogElement
-        },
-        get exportOverwriteNameElement() {
-          return exportOverwriteNameElement
-        },
-        get exportPackageButton() {
-          return exportPackageButton
-        },
-        get exportPresetAddButton() {
-          return exportPresetAddButton
-        },
-        get exportPresetDeleteButton() {
-          return exportPresetDeleteButton
-        },
-        get exportPresetEmptyStateElement() {
-          return exportPresetEmptyStateElement
-        },
-        get exportPresetEmptyTitleElement() {
-          return exportPresetEmptyTitleElement
-        },
-        get exportPresetRenameButton() {
-          return exportPresetRenameButton
-        },
-        get exportPresetRenameDialogElement() {
-          return exportPresetRenameDialogElement
-        },
-        get exportPresetRenameInputElement() {
-          return exportPresetRenameInputElement
-        },
-        get exportPresetSlotsElement() {
-          return exportPresetSlotsElement
-        },
-        get exportPreviewFrameElement() {
-          return exportPreviewFrameElement
-        },
-        get exportPreviewStageElement() {
-          return exportPreviewStageElement
-        },
-        get exportResolutionLabelElement() {
-          return exportResolutionLabelElement
-        },
-        get exportSaveViewButton() {
-          return exportSaveViewButton
-        },
-        get exportStatusElement() {
-          return exportStatusElement
-        },
-        get exportVisibilityByObject() {
-          return exportVisibilityByObject
-        },
-        get exportWidthInput() {
-          return exportWidthInput
-        },
-        get externalModelRegistry() {
-          return externalModelRegistry
-        },
-        get finishWallButton() {
-          return finishWallButton
-        },
-        get fixedCameraViewButton() {
-          return fixedCameraViewButton
-        },
-        get fixedOverviewViewButton() {
-          return fixedOverviewViewButton
-        },
-        get floorActionMenuElement() {
-          return floorActionMenuElement
-        },
-        get floorCameraActionsElement() {
-          return floorCameraActionsElement
-        },
-        get floorGroupCacheByKey() {
-          return floorGroupCacheByKey
-        },
-        get floorListElement() {
-          return floorListElement
-        },
-        get floorRenameDialogElement() {
-          return floorRenameDialogElement
-        },
-        get floorRenameInputElement() {
-          return floorRenameInputElement
-        },
-        get gardenGateItemType() {
-          return gardenGateItemType
-        },
-        get gardenGateSnapCandidate() {
-          return gardenGateSnapCandidate
-        },
-        set gardenGateSnapCandidate(value: any) {
-          gardenGateSnapCandidate = value
-        },
-        get geometryCacheByKey() {
-          return geometryCacheByKey
-        },
-        get textureCacheByKey() {
-          return textureCacheByKey
-        },
-        get globalWallHeightInput() {
-          return globalWallHeightInput
-        },
-        get globalWallOpacityInput() {
-          return globalWallOpacityInput
-        },
-        get globalWallThicknessInput() {
-          return globalWallThicknessInput
-        },
-        get handlePointerUp() {
-          return handlePointerUp
-        },
-        get hasShownDrawingLightNotice() {
-          return hasShownDrawingLightNotice
-        },
-        set hasShownDrawingLightNotice(value: any) {
-          hasShownDrawingLightNotice = value
-        },
-        get importPlanButton() {
-          return importPlanButton
-        },
-        get inspectorGroupsElement() {
-          return inspectorGroupsElement
-        },
-        get instanceTestTypeSet() {
-          return instanceTestTypeSet
-        },
-        get isAutoDiagramEmbed() {
-          return isAutoDiagramEmbed
-        },
-        get isEmbedStageMode() {
-          return isEmbedStageMode
-        },
-        get isEmbeddedStage() {
-          return isEmbeddedStage
-        },
-        get isPerformanceDiagnostics() {
-          return isPerformanceDiagnostics
-        },
-        get isRenderStatsTest() {
-          return isRenderStatsTest
-        },
-        get itemTypeButtons() {
-          return itemTypeButtons
-        },
-        get lampsLayerIndex() {
-          return lampsLayerIndex
-        },
-        get libraryNameScroll() {
-          return libraryNameScroll
-        },
-        get lightAssetRowElement() {
-          return lightAssetRowElement
-        },
-        get lightGroupActionMenuElement() {
-          return lightGroupActionMenuElement
-        },
-        get lightGroupAreaDialogElement() {
-          return lightGroupAreaDialogElement
-        },
-        get lightGroupAreaNameElement() {
-          return lightGroupAreaNameElement
-        },
-        get lightGroupAreaSelectElement() {
-          return lightGroupAreaSelectElement
-        },
-        get lightGroupListElement() {
-          return lightGroupListElement
-        },
-        get lightGroupRenameDialogElement() {
-          return lightGroupRenameDialogElement
-        },
-        get lightLayerPanelElement() {
-          return lightLayerPanelElement
-        },
-        get lightPropertyApplyDialogElement() {
-          return lightPropertyApplyDialogElement
-        },
-        get lightPropertySelectionCountElement() {
-          return lightPropertySelectionCountElement
-        },
-        get lightPropertyTargetListElement() {
-          return lightPropertyTargetListElement
-        },
-        get lightPropertyToggleAllButton() {
-          return lightPropertyToggleAllButton
-        },
-        get lightTransitionMs() {
-          return lightTransitionMs
-        },
-        get materialApplySameButton() {
-          return materialApplySameButton
-        },
-        get materialCacheByKey() {
-          return materialCacheByKey
-        },
-        get materialFieldsElement() {
-          return materialFieldsElement
-        },
-        get materialResetAllButton() {
-          return materialResetAllButton
-        },
-        get materialSavePresetButton() {
-          return materialSavePresetButton
-        },
-        get materialSlotGroupsElement() {
-          return materialSlotGroupsElement
-        },
-        get materialSlotListElement() {
-          return materialSlotListElement
-        },
-        get materialStyleDeleteButton() {
-          return materialStyleDeleteButton
-        },
-        get materialStyleFieldElement() {
-          return materialStyleFieldElement
-        },
-        get materialStyleStripElement() {
-          return materialStyleStripElement
-        },
-        get materialSummaryElement() {
-          return materialSummaryElement
-        },
-        get maxCameraNear() {
-          return maxCameraNear
-        },
-        get maxFrameSampleCount() {
-          return maxFrameSampleCount
-        },
-        get maxPendingGpuQueries() {
-          return maxPendingGpuQueries
-        },
-        get maxPrecompileBatchSize() {
-          return maxPrecompileBatchSize
-        },
-        get minCameraNear() {
-          return minCameraNear
-        },
-        get modelLoadingStatusElement() {
-          return modelLoadingStatusElement
-        },
-        get modelPresentationState() {
-          return modelPresentationState
-        },
-        get modelTypeForItem() {
-          return modelTypeForItem
-        },
-        get openExportPanel() {
-          return openExportPanel
-        },
-        get optimizedItemKeySet() {
-          return optimizedItemKeySet
-        },
-        get overlayCanvasElement() {
-          return overlayCanvasElement
-        },
-        get overlayCanvasRenderer() {
-          return overlayCanvasRenderer
-        },
-        get overviewCameraActionsElement() {
-          return overviewCameraActionsElement
-        },
-        get pendingHistoryScene() {
-          return pendingHistoryScene
-        },
-        set pendingHistoryScene(value: any) {
-          pendingHistoryScene = value
-        },
-        get planCanvasElement() {
-          return planCanvasElement
-        },
-        get planCanvasRenderer() {
-          return planCanvasRenderer
-        },
-        get planPainter() {
-          return planPainter
-        },
-        get planStageElement() {
-          return planStageElement
-        },
-        get precompiledMaterialKeySet() {
-          return precompiledMaterialKeySet
-        },
-        get previewFloorControls() {
-          return previewFloorControls
-        },
-        get previewFloorGapControlElement() {
-          return previewFloorGapControlElement
-        },
-        get previewFloorGapInput() {
-          return previewFloorGapInput
-        },
-        get previewFloorUniformControlElement() {
-          return previewFloorUniformControlElement
-        },
-        get previewFloorUniformInput() {
-          return previewFloorUniformInput
-        },
-        get previewLightCacheCanvasElement() {
-          return previewLightCacheCanvasElement
-        },
-        get previewQualityStatusElement() {
-          return previewQualityStatusElement
-        },
-        get previewRenderShieldElement() {
-          return previewRenderShieldElement
-        },
-        get previewResources() {
-          return previewResources
-        },
-        get previewSyncControls() {
-          return previewSyncControls
-        },
-        get previewTransformCache() {
-          return previewTransformCache
-        },
-        get projectNameElement() {
-          return projectNameElement
-        },
-        get publishRenderStats() {
-          return publishRenderStats
-        },
-        get refreshLightPreviewButton() {
-          return refreshLightPreviewButton
-        },
-        get refreshPreviewButton() {
-          return refreshPreviewButton
-        },
-        get refreshSceneSyncLightingDerived() {
-          return refreshSceneSyncLightingDerived
-        },
-        get refreshStudioUiInner() {
-          return refreshStudioUiInner
-        },
-        get refreshStudioView() {
-          return refreshStudioView
-        },
-        get refreshWorkspaceView() {
-          return () => refreshWorkspaceViewFor(appCtx)
-        },
-        get removePlanButton() {
-          return removePlanButton
-        },
-        get renderCacheWriter() {
-          return renderCacheWriter
-        },
-        get saveConflictDialogElement() {
-          return saveConflictDialogElement
-        },
-        get saveStateElement() {
-          return saveStateElement
-        },
-        get saveWaiterResolvers() {
-          return saveWaiterResolvers
-        },
-        get sceneCountsElement() {
-          return sceneCountsElement
-        },
-        get sceneSyncSinceKey() {
-          return sceneSyncSinceKey
-        },
-        set sceneSyncSinceKey(value: any) {
-          sceneSyncSinceKey = value
-        },
-        get selectElement() {
-          return selectElement
-        },
-        get shouldForceEffectFrame() {
-          return shouldForceEffectFrame
-        },
-        set shouldForceEffectFrame(value: any) {
-          shouldForceEffectFrame = value
-        },
-        get shouldTrimSharedGeometry() {
-          return shouldTrimSharedGeometry
-        },
-        set shouldTrimSharedGeometry(value: any) {
-          shouldTrimSharedGeometry = value
-        },
-        get snapIndicatorElement() {
-          return snapIndicatorElement
-        },
-        get snapSettingControls() {
-          return snapSettingControls
-        },
-        get snapSettingsPanel() {
-          return snapSettingsPanel
-        },
-        get snapSettingsToggleButton() {
-          return snapSettingsToggleButton
-        },
-        get snapToggleButton() {
-          return snapToggleButton
-        },
-        get snapToggleStateElement() {
-          return snapToggleStateElement
-        },
-        get snapToleranceInput() {
-          return snapToleranceInput
-        },
-        get snapToleranceValueElement() {
-          return snapToleranceValueElement
-        },
-        stageLoadTiming,
-        get studioBackLinkElement() {
-          return studioBackLinkElement
-        },
-        get studioBoxMeshDeps() {
-          return studioBoxMeshDeps
-        },
-        get studioDocumentDeps() {
-          return studioDocumentDeps
-        },
-        get studioDocumentStore() {
-          return studioDocumentStore
-        },
-        get studioDraftReadonly() {
-          return studioDraftReadonly
-        },
-        set studioDraftReadonly(value: any) {
-          studioDraftReadonly = value
-        },
-        get studioDraftRepository() {
-          return studioDraftRepository
-        },
-        get studioExitDialogElement() {
-          return studioExitDialogElement
-        },
-        get studioExitDiscardButton() {
-          return studioExitDiscardButton
-        },
-        get studioExitSaveButton() {
-          return studioExitSaveButton
-        },
-        get studioExportLayerDeps() {
-          return studioExportLayerDeps
-        },
-        get studioHistoryStore() {
-          return studioHistoryStore
-        },
-        get studioItemModelDeps() {
-          return studioItemModelDeps
-        },
-        get studioPlanItemDrawingDeps() {
-          return studioPlanItemDrawingDeps
-        },
-        get studioReadonlyBannerElement() {
-          return studioReadonlyBannerElement
-        },
-        set studioReadonlyBannerElement(value: any) {
-          studioReadonlyBannerElement = value
-        },
-        get studioReflectionDetailMode() {
-          return studioReflectionDetailMode
-        },
-        get studioSaveStore() {
-          return studioSaveStore
-        },
-        set studioSaveStore(value: any) {
-          studioSaveStore = value
-        },
-        get studioShellElement() {
-          return studioShellElement
-        },
-        get studioStaticItemMeshesDeps() {
-          return studioStaticItemMeshesDeps
-        },
-        get studioWallsDeps() {
-          return studioWallsDeps
-        },
-        get toggleBackgroundButton() {
-          return toggleBackgroundButton
-        },
-        get toggleFloorEdgeButton() {
-          return toggleFloorEdgeButton
-        },
-        get toolButtons() {
-          return toolButtons
-        },
-        get toolHelpElement() {
-          return toolHelpElement
-        },
-        toolHelpMessages,
-        get wallJoinCacheByWall() {
-          return wallJoinCacheByWall
-        },
-      } as StudioAppRuntime
+      // 引导闭包 / 模块级变量 → 槽袋：拆出的 implHosts / studioRuntime 工厂经 refs 现取现写，
+      // 求值时机与原「闭包内直接引用」一致（见 app-boot-vars.ts）。
+      const refs: BootModuleRefs = {}
+      bindModuleVars(refs, {
+    studioRuntime: { get: () => studioRuntime },
+    acquireRenderSurface: { get: () => acquireRenderSurface },
+    createSceneItem: { get: () => createSceneItem },
+    hitTestPlanItem: { get: () => hitTestPlanItem },
+    publishRenderStats: { get: () => publishRenderStats },
+    refreshStudioView: { get: () => refreshStudioView },
+    activeDoorType: { get: () => activeDoorType },
+    appCtx: { get: () => appCtx },
+    applyBaseLighting: { get: () => applyBaseLighting },
+    applyCameraSnapshot: { get: () => applyCameraSnapshot },
+    applyCameraState: { get: () => applyCameraState },
+    applyExportPreset: { get: () => applyExportPreset },
+    applyExportVisibility: { get: () => applyExportVisibility },
+    applyLightPropertyControls: { get: () => applyLightPropertyControls },
+    applyPlacementChange: { get: () => applyPlacementChange },
+    areLightsEnabled: { get: () => areLightsEnabled },
+    autoDiagramComponentId: { get: () => autoDiagramComponentId },
+    awaitNextFramePair: { get: () => awaitNextFramePair },
+    axisLockedDistance: { get: () => axisLockedDistance },
+    backgroundSettings: { get: () => backgroundSettings },
+    batchSharedMeshes: { get: () => batchSharedMeshes },
+    beginExportFlow: { get: () => beginExportFlow },
+    beginMotionMeasurement: { get: () => beginMotionMeasurement },
+    bindFrameDriver: { get: () => bindFrameDriver },
+    blobToBytes: { get: () => blobToBytes },
+    buildCourtyardFoundation: { get: () => buildCourtyardFoundation },
+    buildExportCamera: { get: () => buildExportCamera },
+    buildGroundShadow: { get: () => buildGroundShadow },
+    buildInteriorScene: { get: () => buildInteriorScene },
+    buildItemModel: { get: () => buildItemModel },
+    buildLightCacheMap: { get: () => buildLightCacheMap },
+    buildLightExportEntry: { get: () => buildLightExportEntry },
+    buildShapesWithHoles: { get: () => buildShapesWithHoles },
+    cachedWallPolygons: { get: () => cachedWallPolygons },
+    canBuildScene: { get: () => canBuildScene },
+    captureCameraView: { get: () => captureCameraView },
+    captureFramePixels: { get: () => captureFramePixels },
+    captureOverviewCamera: { get: () => captureOverviewCamera },
+    captureStudioSnapshot: { get: () => captureStudioSnapshot },
+    captureUndoSnapshot: { get: () => captureUndoSnapshot },
+    clampShadowMapSize: { get: () => clampShadowMapSize },
+    collectLampEntries: { get: () => collectLampEntries },
+    collectLightSourceSpecs: { get: () => collectLightSourceSpecs },
+    collectScenePayload: { get: () => collectScenePayload },
+    collectSelectedExportFiles: { get: () => collectSelectedExportFiles },
+    collectSelectedFloors: { get: () => collectSelectedFloors },
+    computeAverage: { get: () => computeAverage },
+    computePercentile: { get: () => computePercentile },
+    computeRenderPixelRatio: { get: () => computeRenderPixelRatio },
+    computeWallPolygons: { get: () => computeWallPolygons },
+    createFloorMaterial: { get: () => createFloorMaterial },
+    createOrbitControls: { get: () => createOrbitControls },
+    createSelectionRef: { get: () => createSelectionRef },
+    curtainPositionFieldElement: { get: () => curtainPositionFieldElement },
+    defaultWallRuntimeProfile: { get: () => defaultWallRuntimeProfile },
+    deleteSelectionButton: { get: () => deleteSelectionButton },
+    deselectAll: { get: () => deselectAll },
+    diagnosticsState: { get: () => diagnosticsState },
+    disposeFloorScene: { get: () => disposeFloorScene },
+    disposeShadowAtlas: { get: () => disposeShadowAtlas },
+    doorFieldsElement: { get: () => doorFieldsElement },
+    drawCourtyardArea: { get: () => drawCourtyardArea },
+    drawDoor: { get: () => drawDoor },
+    drawGuideSegment: { get: () => drawGuideSegment },
+    drawLabelText: { get: () => drawLabelText },
+    drawMarqueeOverlay: { get: () => drawMarqueeOverlay },
+    drawPointMarker: { get: () => drawPointMarker },
+    drawPolygonPath: { get: () => drawPolygonPath },
+    drawRailing: { get: () => drawRailing },
+    drawSelectionRect: { get: () => drawSelectionRect },
+    drawToActiveSurface: { get: () => drawToActiveSurface },
+    effectCache: { get: () => effectCache, set: (value: any) => { effectCache = value } },
+    endMotionMeasurement: { get: () => endMotionMeasurement },
+    endStudioGesture: { get: () => endStudioGesture },
+    ensureCalibrationReady: { get: () => ensureCalibrationReady },
+    ensureDiagnosticsHud: { get: () => ensureDiagnosticsHud },
+    ensureExternalModelLoaded: { get: () => ensureExternalModelLoaded },
+    ensureLightCache: { get: () => ensureLightCache },
+    ensureRenderReady: { get: () => ensureRenderReady },
+    ensureSceneRendered: { get: () => ensureSceneRendered },
+    eventToLocalPoint: { get: () => eventToLocalPoint },
+    exportDialogElement: { get: () => exportDialogElement },
+    exportFolderNameInput: { get: () => exportFolderNameInput },
+    exportFolderQueryValue: { get: () => exportFolderQueryValue },
+    exportHeightInput: { get: () => exportHeightInput },
+    exportLockRatioInput: { get: () => exportLockRatioInput },
+    exportPackageButton: { get: () => exportPackageButton },
+    exportPreviewStageElement: { get: () => exportPreviewStageElement },
+    exportStatusElement: { get: () => exportStatusElement },
+    exportWidthInput: { get: () => exportWidthInput },
+    externalModelRegistry: { get: () => externalModelRegistry },
+    fetchStudioApi: { get: () => fetchStudioApi },
+    finalizeAddedItem: { get: () => finalizeAddedItem },
+    finishModelLoad: { get: () => finishModelLoad },
+    finishWallButton: { get: () => finishWallButton },
+    floorElevationFor: { get: () => floorElevationFor },
+    floorSelectionId: { get: () => floorSelectionId },
+    formatMeasurement: { get: () => formatMeasurement },
+    gardenGateItemType: { get: () => gardenGateItemType },
+    gardenGateSnapCandidate: { get: () => gardenGateSnapCandidate, set: (value: any) => { gardenGateSnapCandidate = value } },
+    geometryCacheHandle: { get: () => geometryCacheHandle },
+    getActiveFloor: { get: () => getActiveFloor },
+    getActiveWalls: { get: () => getActiveWalls },
+    getCameraFocalLength: { get: () => getCameraFocalLength },
+    getCameraMode: { get: () => getCameraMode },
+    getCameraTopRotation: { get: () => getCameraTopRotation },
+    getCameraView: { get: () => getCameraView },
+    getChargingLightGroups: { get: () => getChargingLightGroups },
+    getCurrentPreviewScope: { get: () => getCurrentPreviewScope },
+    getLightGroups: { get: () => getLightGroups },
+    getOrderedFloorList: { get: () => getOrderedFloorList },
+    getPixelsPerMeter: { get: () => getPixelsPerMeter },
+    getPreviewFloorMode: { get: () => getPreviewFloorMode },
+    getPreviewScopeSelection: { get: () => getPreviewScopeSelection },
+    getSceneContentBounds: { get: () => getSceneContentBounds },
+    getScreenLightGroups: { get: () => getScreenLightGroups },
+    getSelectedObject: { get: () => getSelectedObject },
+    getStudioSaveStore: { get: () => getStudioSaveStore },
+    hasPendingSceneWork: { get: () => hasPendingSceneWork },
+    hideStudioReadonlyBanner: { get: () => hideStudioReadonlyBanner },
+    hitTestHandle: { get: () => hitTestHandle },
+    inspectorEmptyElement: { get: () => inspectorEmptyElement },
+    isAutoDiagramEmbed: { get: () => isAutoDiagramEmbed },
+    isEmbedStageMode: { get: () => isEmbedStageMode },
+    isEmbeddedStage: { get: () => isEmbeddedStage },
+    isLampEnabled: { get: () => isLampEnabled },
+    isPerformanceDiagnostics: { get: () => isPerformanceDiagnostics },
+    isPlanItemVisible: { get: () => isPlanItemVisible },
+    isRenderStatsTest: { get: () => isRenderStatsTest },
+    isSameAlignmentFloor: { get: () => isSameAlignmentFloor },
+    isSelectionAllowed: { get: () => isSelectionAllowed },
+    isSnapEnabled: { get: () => isSnapEnabled },
+    itemDepthLabelElement: { get: () => itemDepthLabelElement },
+    itemElevationFieldElement: { get: () => itemElevationFieldElement },
+    itemFieldsElement: { get: () => itemFieldsElement },
+    itemHeightFieldElement: { get: () => itemHeightFieldElement },
+    itemHeightLabelElement: { get: () => itemHeightLabelElement },
+    itemLightSourceVisibilityFieldElement: { get: () => itemLightSourceVisibilityFieldElement },
+    itemLightSourceVisibleInput: { get: () => itemLightSourceVisibleInput },
+    itemRotationActionsElement: { get: () => itemRotationActionsElement },
+    itemRotationFieldElement: { get: () => itemRotationFieldElement },
+    itemStripOrientationHeadingElement: { get: () => itemStripOrientationHeadingElement },
+    itemStripRollFieldElement: { get: () => itemStripRollFieldElement },
+    itemStripRollInput: { get: () => itemStripRollInput },
+    itemVerticalRotationFieldElement: { get: () => itemVerticalRotationFieldElement },
+    itemVerticalRotationLabelElement: { get: () => itemVerticalRotationLabelElement },
+    itemWidthLabelElement: { get: () => itemWidthLabelElement },
+    labelTextFieldsElement: { get: () => labelTextFieldsElement },
+    lampsLayerIndex: { get: () => lampsLayerIndex },
+    lightFieldsElement: { get: () => lightFieldsElement },
+    lightPreviewNoteElement: { get: () => lightPreviewNoteElement },
+    listChargingRows: { get: () => listChargingRows },
+    listLightGroupRows: { get: () => listLightGroupRows },
+    listScreenRows: { get: () => listScreenRows },
+    loadBackgroundImage: { get: () => loadBackgroundImage },
+    loadModelsForTypes: { get: () => loadModelsForTypes },
+    makeUniqueFileName: { get: () => makeUniqueFileName },
+    markDocumentDirty: { get: () => markDocumentDirty },
+    markWallsChanged: { get: () => markWallsChanged },
+    mergeStaticItemMeshes: { get: () => mergeStaticItemMeshes },
+    meshStatsByType: { get: () => meshStatsByType },
+    needsMotionPresentation: { get: () => needsMotionPresentation },
+    openExportDialog: { get: () => openExportDialog },
+    pendingHistoryScene: { get: () => pendingHistoryScene, set: (value: any) => { pendingHistoryScene = value } },
+    pillarAxisFieldElement: { get: () => pillarAxisFieldElement },
+    pillarShapeFieldElement: { get: () => pillarShapeFieldElement },
+    planCanvasElement: { get: () => planCanvasElement },
+    planCanvasRenderer: { get: () => planCanvasRenderer },
+    planPainter: { get: () => planPainter },
+    planToScreen: { get: () => planToScreen },
+    planToWorldPoint: { get: () => planToWorldPoint },
+    preloadPersistentModels: { get: () => preloadPersistentModels },
+    prepareFreeCameraCapture: { get: () => prepareFreeCameraCapture },
+    previewLightCacheCanvasElement: { get: () => previewLightCacheCanvasElement },
+    previewResources: { get: () => previewResources, set: (value: any) => { previewResources = value } },
+    projectItemAnchor: { get: () => projectItemAnchor },
+    projectLightGroupAnchor: { get: () => projectLightGroupAnchor },
+    publishIntervalMs: { get: () => publishIntervalMs },
+    publishModelLoadState: { get: () => publishModelLoadState },
+    pushUndoEntry: { get: () => pushUndoEntry },
+    railingFieldsElement: { get: () => railingFieldsElement },
+    rebuildFloorLayers: { get: () => rebuildFloorLayers },
+    recordFrameTime: { get: () => recordFrameTime },
+    recordRenderTiming: { get: () => recordRenderTiming },
+    referenceMetersInput: { get: () => referenceMetersInput },
+    referencePixelsElement: { get: () => referencePixelsElement },
+    refreshBaseLighting: { get: () => refreshBaseLighting },
+    refreshCanvasSizeUi: { get: () => refreshCanvasSizeUi },
+    refreshFloorControls: { get: () => refreshFloorControls },
+    refreshLightAreasFromHa: { get: () => refreshLightAreasFromHa },
+    refreshPreviewScene: { get: () => refreshPreviewScene },
+    refreshSceneRender: { get: () => refreshSceneRender },
+    refreshScopeItems: { get: () => refreshScopeItems },
+    refreshSelection: { get: () => refreshSelection },
+    refreshStudioUi: { get: () => refreshStudioUi },
+    renderBackgroundLayer: { get: () => renderBackgroundLayer },
+    renderCacheWriter: { get: () => renderCacheWriter },
+    renderDoorMaterialPanel: { get: () => renderDoorMaterialPanel },
+    renderExportImage: { get: () => renderExportImage },
+    renderExportLayers: { get: () => renderExportLayers },
+    renderExportPresetSlots: { get: () => renderExportPresetSlots },
+    renderFloorList: { get: () => renderFloorList },
+    renderLightDeltaLayer: { get: () => renderLightDeltaLayer },
+    renderLightShadowLayer: { get: () => renderLightShadowLayer },
+    renderMaterialSlotPanel: { get: () => renderMaterialSlotPanel },
+    renderPlanScene: { get: () => renderPlanScene },
+    renderStudioFrame: { get: () => renderStudioFrame },
+    reportExportFailure: { get: () => reportExportFailure },
+    requestSceneRebuild: { get: () => requestSceneRebuild },
+    requestStudioRender: { get: () => requestStudioRender },
+    rerenderScene: { get: () => rerenderScene },
+    resetPlanInteraction: { get: () => resetPlanInteraction },
+    resetView: { get: () => resetView },
+    resizePlanStage: { get: () => resizePlanStage },
+    resizeStudioRenderer: { get: () => resizeStudioRenderer },
+    resolveLightGroup: { get: () => resolveLightGroup },
+    resolvePreviewScope: { get: () => resolvePreviewScope },
+    restoreLightVisibility: { get: () => restoreLightVisibility },
+    restorePreviewAfterFade: { get: () => restorePreviewAfterFade },
+    roundTableTurntableFieldElement: { get: () => roundTableTurntableFieldElement },
+    roundToDigits: { get: () => roundToDigits },
+    saveExportPreset: { get: () => saveExportPreset },
+    scaleDialogElement: { get: () => scaleDialogElement },
+    sceneCacheDescriptor: { get: () => sceneCacheDescriptor },
+    scheduleLightPrecompile: { get: () => scheduleLightPrecompile },
+    scheduleModelLoadFlush: { get: () => scheduleModelLoadFlush },
+    scheduleStudioRender: { get: () => scheduleStudioRender },
+    screenToPlan: { get: () => screenToPlan },
+    screenToPlanPoint: { get: () => screenToPlanPoint },
+    selectElement: { get: () => selectElement },
+    selectPreviewFloor: { get: () => selectPreviewFloor },
+    selectSceneObject: { get: () => selectSceneObject },
+    selectStudioTool: { get: () => selectStudioTool },
+    selectionHeadingElement: { get: () => selectionHeadingElement },
+    selectionIdElement: { get: () => selectionIdElement },
+    selectionInspectorElement: { get: () => selectionInspectorElement },
+    setCameraMode: { get: () => setCameraMode },
+    setExportBusy: { get: () => setExportBusy },
+    setExportRoleVisibility: { get: () => setExportRoleVisibility },
+    setFadeOverlay: { get: () => setFadeOverlay },
+    setPreviewScope: { get: () => setPreviewScope },
+    setShadowFreeze: { get: () => setShadowFreeze },
+    setShadowQualityHigh: { get: () => setShadowQualityHigh },
+    setupSceneShadows: { get: () => setupSceneShadows },
+    shoeCabinetActionsElement: { get: () => shoeCabinetActionsElement },
+    shoeCabinetMirrorButton: { get: () => shoeCabinetMirrorButton },
+    showCachedLights: { get: () => showCachedLights },
+    showExportResult: { get: () => showExportResult },
+    showLightCacheFor: { get: () => showLightCacheFor },
+    showToast: { get: () => showToast },
+    snapshotRenderStats: { get: () => snapshotRenderStats },
+    stageLoadTiming: { get: () => stageLoadTiming },
+    toolHelpMessages: { get: () => toolHelpMessagesRef },
+    naturalWoodSync: { get: () => naturalWoodRuntimeFor(appCtx).sync },
+    refreshWorkspaceView: { get: () => () => refreshWorkspaceViewFor(appCtx) },
+    stairDirectionFieldElement: { get: () => stairDirectionFieldElement },
+    stateViewportAspectGetCanvasSize: { get: () => stateViewportAspectGetCanvasSize },
+    stripAxisFieldElement: { get: () => stripAxisFieldElement },
+    studioDocumentDeps: { get: () => studioDocumentDeps },
+    studioDocumentStore: { get: () => studioDocumentStore },
+    studioDraftReadonly: { get: () => studioDraftReadonly, set: (value: any) => { studioDraftReadonly = value } },
+    studioHistoryStore: { get: () => studioHistoryStore },
+    syncCameraModeControls: { get: () => syncCameraModeControls },
+    syncCameraViewControls: { get: () => syncCameraViewControls },
+    syncCanvasSizeInputs: { get: () => syncCanvasSizeInputs },
+    syncLightGroupList: { get: () => syncLightGroupList },
+    syncLightGroupSelect: { get: () => syncLightGroupSelect },
+    syncStudioHistoryFacade: { get: () => syncStudioHistoryFacade },
+    toggleSnapSetting: { get: () => toggleSnapSetting },
+    tvMountStyleFieldElement: { get: () => tvMountStyleFieldElement },
+    updateCameraView: { get: () => updateCameraView },
+    updateFloorPreviewButtons: { get: () => updateFloorPreviewButtons },
+    updateMarqueeOverlay: { get: () => updateMarqueeOverlay },
+    updateMotionStats: { get: () => updateMotionStats },
+    updateRenderStatsHud: { get: () => updateRenderStatsHud },
+    validateSelectionChange: { get: () => validateSelectionChange },
+    waitForIdleFrame: { get: () => waitForIdleFrame },
+    wallFieldsElement: { get: () => wallFieldsElement },
+    wallWindowSpan: { get: () => wallWindowSpan },
+    windowFieldsElement: { get: () => windowFieldsElement },
+    worldPointForFloor: { get: () => worldPointForFloor },
+    zoomValueElement: { get: () => zoomValueElement },
+    DRAWING_LIGHT_NOTICE_THRESHOLD: { get: () => DRAWING_LIGHT_NOTICE_THRESHOLD },
+    INSPECTOR_GROUP_STORAGE_KEY: { get: () => INSPECTOR_GROUP_STORAGE_KEY },
+    INSPECTOR_GROUP_TITLE_BY_ARCHITECTURE_KIND: { get: () => INSPECTOR_GROUP_TITLE_BY_ARCHITECTURE_KIND },
+    LIGHT_AREA_ORDER_STORAGE_KEY: { get: () => LIGHT_AREA_ORDER_STORAGE_KEY },
+    LIST_DRAG_START_DISTANCE: { get: () => LIST_DRAG_START_DISTANCE },
+    LIST_DRAG_TOUCH_GIVE_UP_DISTANCE: { get: () => LIST_DRAG_TOUCH_GIVE_UP_DISTANCE },
+    LIST_DRAG_TOUCH_HOLD_MS: { get: () => LIST_DRAG_TOUCH_HOLD_MS },
+    MATERIAL_STYLE_CUSTOM_STORAGE_KEY: { get: () => MATERIAL_STYLE_CUSTOM_STORAGE_KEY },
+    StudioApiError: { get: () => StudioApiError },
+    activeToolLabel: { get: () => activeToolLabel },
+    addLightModel: { get: () => addLightModel },
+    alignFloorButton: { get: () => alignFloorButton },
+    applyLoadedDraft: { get: () => applyLoadedDraft },
+    assetCategoryButtons: { get: () => assetCategoryButtons },
+    assetGridElement: { get: () => assetGridElement },
+    assetHeadingCategoryControls: { get: () => assetHeadingCategoryControls },
+    assetLoaderState: { get: () => assetLoaderState },
+    assetSearchEmptyElement: { get: () => assetSearchEmptyElement },
+    assetSearchInput: { get: () => assetSearchInput },
+    baseLightControlInputs: { get: () => baseLightControlInputs },
+    baseLightControlsElement: { get: () => baseLightControlsElement },
+    beginLightingPreview: { get: () => beginLightingPreview },
+    buildStudioScene: { get: () => buildStudioScene },
+    cameraFocalLengthControls: { get: () => cameraFocalLengthControls },
+    cameraModeControls: { get: () => cameraModeControls },
+    cameraNearFactor: { get: () => cameraNearFactor },
+    cameraRotateTopControls: { get: () => cameraRotateTopControls },
+    cameraViewControls: { get: () => cameraViewControls },
+    canvasEmptyElement: { get: () => canvasEmptyElement },
+    placeUserDecoration: { get: () => placeUserDecoration },
+    cursorPositionElement: { get: () => cursorPositionElement },
+    defaultExportHeight: { get: () => defaultExportHeight },
+    defaultExportWidth: { get: () => defaultExportWidth },
+    detailsPanelElement: { get: () => detailsPanelElement },
+    detailsResizerElement: { get: () => detailsResizerElement },
+    dirtyFloorIdSet: { get: () => dirtyFloorIdSet },
+    disposedMaterialSet: { get: () => disposedMaterialSet },
+    drawingToolSections: { get: () => drawingToolSections },
+    exitWaiterResolvers: { get: () => exitWaiterResolvers },
+    exportAspectLabelElement: { get: () => exportAspectLabelElement },
+    exportCompleteDialogElement: { get: () => exportCompleteDialogElement },
+    exportCompleteMessageElement: { get: () => exportCompleteMessageElement },
+    exportCompletePathElement: { get: () => exportCompletePathElement },
+    exportCompleteTitleElement: { get: () => exportCompleteTitleElement },
+    exportFloorGapControlElement: { get: () => exportFloorGapControlElement },
+    exportFloorGapInput: { get: () => exportFloorGapInput },
+    exportFloorSelectElement: { get: () => exportFloorSelectElement },
+    exportOverwriteDialogElement: { get: () => exportOverwriteDialogElement },
+    exportOverwriteNameElement: { get: () => exportOverwriteNameElement },
+    exportPresetAddButton: { get: () => exportPresetAddButton },
+    exportPresetDeleteButton: { get: () => exportPresetDeleteButton },
+    exportPresetEmptyStateElement: { get: () => exportPresetEmptyStateElement },
+    exportPresetEmptyTitleElement: { get: () => exportPresetEmptyTitleElement },
+    exportPresetRenameButton: { get: () => exportPresetRenameButton },
+    exportPresetRenameDialogElement: { get: () => exportPresetRenameDialogElement },
+    exportPresetRenameInputElement: { get: () => exportPresetRenameInputElement },
+    exportPresetSlotsElement: { get: () => exportPresetSlotsElement },
+    exportPreviewFrameElement: { get: () => exportPreviewFrameElement },
+    exportResolutionLabelElement: { get: () => exportResolutionLabelElement },
+    exportSaveViewButton: { get: () => exportSaveViewButton },
+    exportVisibilityByObject: { get: () => exportVisibilityByObject },
+    fixedCameraViewButton: { get: () => fixedCameraViewButton },
+    fixedOverviewViewButton: { get: () => fixedOverviewViewButton },
+    floorActionMenuElement: { get: () => floorActionMenuElement },
+    floorCameraActionsElement: { get: () => floorCameraActionsElement },
+    floorGroupCacheByKey: { get: () => floorGroupCacheByKey },
+    floorListElement: { get: () => floorListElement },
+    floorRenameDialogElement: { get: () => floorRenameDialogElement },
+    floorRenameInputElement: { get: () => floorRenameInputElement },
+    geometryCacheByKey: { get: () => geometryCacheByKey },
+    textureCacheByKey: { get: () => textureCacheByKey },
+    globalWallHeightInput: { get: () => globalWallHeightInput },
+    globalWallOpacityInput: { get: () => globalWallOpacityInput },
+    globalWallThicknessInput: { get: () => globalWallThicknessInput },
+    handlePointerUp: { get: () => handlePointerUp },
+    hasShownDrawingLightNotice: { get: () => hasShownDrawingLightNotice, set: (value: any) => { hasShownDrawingLightNotice = value } },
+    importPlanButton: { get: () => importPlanButton },
+    inspectorGroupsElement: { get: () => inspectorGroupsElement },
+    instanceTestTypeSet: { get: () => instanceTestTypeSet },
+    itemTypeButtons: { get: () => itemTypeButtons },
+    libraryNameScroll: { get: () => libraryNameScroll },
+    lightAssetRowElement: { get: () => lightAssetRowElement },
+    lightGroupActionMenuElement: { get: () => lightGroupActionMenuElement },
+    lightGroupAreaDialogElement: { get: () => lightGroupAreaDialogElement },
+    lightGroupAreaNameElement: { get: () => lightGroupAreaNameElement },
+    lightGroupAreaSelectElement: { get: () => lightGroupAreaSelectElement },
+    lightGroupListElement: { get: () => lightGroupListElement },
+    lightGroupRenameDialogElement: { get: () => lightGroupRenameDialogElement },
+    lightLayerPanelElement: { get: () => lightLayerPanelElement },
+    lightPropertyApplyDialogElement: { get: () => lightPropertyApplyDialogElement },
+    lightPropertySelectionCountElement: { get: () => lightPropertySelectionCountElement },
+    lightPropertyTargetListElement: { get: () => lightPropertyTargetListElement },
+    lightPropertyToggleAllButton: { get: () => lightPropertyToggleAllButton },
+    lightTransitionMs: { get: () => lightTransitionMs },
+    materialApplySameButton: { get: () => materialApplySameButton },
+    materialCacheByKey: { get: () => materialCacheByKey },
+    materialFieldsElement: { get: () => materialFieldsElement },
+    materialResetAllButton: { get: () => materialResetAllButton },
+    materialSavePresetButton: { get: () => materialSavePresetButton },
+    materialSlotGroupsElement: { get: () => materialSlotGroupsElement },
+    materialSlotListElement: { get: () => materialSlotListElement },
+    materialStyleDeleteButton: { get: () => materialStyleDeleteButton },
+    materialStyleFieldElement: { get: () => materialStyleFieldElement },
+    materialStyleStripElement: { get: () => materialStyleStripElement },
+    materialSummaryElement: { get: () => materialSummaryElement },
+    maxCameraNear: { get: () => maxCameraNear },
+    maxFrameSampleCount: { get: () => maxFrameSampleCount },
+    maxPendingGpuQueries: { get: () => maxPendingGpuQueries },
+    maxPrecompileBatchSize: { get: () => maxPrecompileBatchSize },
+    minCameraNear: { get: () => minCameraNear },
+    modelLoadingStatusElement: { get: () => modelLoadingStatusElement },
+    modelPresentationState: { get: () => modelPresentationState },
+    modelTypeForItem: { get: () => modelTypeForItem },
+    openExportPanel: { get: () => openExportPanel },
+    optimizedItemKeySet: { get: () => optimizedItemKeySet },
+    overlayCanvasElement: { get: () => overlayCanvasElement },
+    overlayCanvasRenderer: { get: () => overlayCanvasRenderer },
+    overviewCameraActionsElement: { get: () => overviewCameraActionsElement },
+    planStageElement: { get: () => planStageElement },
+    precompiledMaterialKeySet: { get: () => precompiledMaterialKeySet },
+    previewFloorControls: { get: () => previewFloorControls },
+    previewFloorGapControlElement: { get: () => previewFloorGapControlElement },
+    previewFloorGapInput: { get: () => previewFloorGapInput },
+    previewFloorUniformControlElement: { get: () => previewFloorUniformControlElement },
+    previewFloorUniformInput: { get: () => previewFloorUniformInput },
+    previewQualityStatusElement: { get: () => previewQualityStatusElement },
+    previewRenderShieldElement: { get: () => previewRenderShieldElement },
+    previewSyncControls: { get: () => previewSyncControls },
+    previewTransformCache: { get: () => previewTransformCache },
+    projectNameElement: { get: () => projectNameElement },
+    refreshLightPreviewButton: { get: () => refreshLightPreviewButton },
+    refreshPreviewButton: { get: () => refreshPreviewButton },
+    refreshSceneSyncLightingDerived: { get: () => refreshSceneSyncLightingDerived, set: (value: any) => { refreshSceneSyncLightingDerived = value } },
+    refreshStudioUiInner: { get: () => refreshStudioUiInner },
+    removePlanButton: { get: () => removePlanButton },
+    saveConflictDialogElement: { get: () => saveConflictDialogElement },
+    saveStateElement: { get: () => saveStateElement },
+    saveWaiterResolvers: { get: () => saveWaiterResolvers },
+    sceneCountsElement: { get: () => sceneCountsElement },
+    sceneSyncSinceKey: { get: () => sceneSyncSinceKey, set: (value: any) => { sceneSyncSinceKey = value } },
+    shouldForceEffectFrame: { get: () => shouldForceEffectFrame, set: (value: any) => { shouldForceEffectFrame = value } },
+    shouldTrimSharedGeometry: { get: () => shouldTrimSharedGeometry, set: (value: any) => { shouldTrimSharedGeometry = value } },
+    snapIndicatorElement: { get: () => snapIndicatorElement },
+    snapSettingControls: { get: () => snapSettingControls },
+    snapSettingsPanel: { get: () => snapSettingsPanel },
+    snapSettingsToggleButton: { get: () => snapSettingsToggleButton },
+    snapToggleButton: { get: () => snapToggleButton },
+    snapToggleStateElement: { get: () => snapToggleStateElement },
+    snapToleranceInput: { get: () => snapToleranceInput },
+    snapToleranceValueElement: { get: () => snapToleranceValueElement },
+    studioBackLinkElement: { get: () => studioBackLinkElement },
+    studioBoxMeshDeps: { get: () => studioBoxMeshDeps },
+    studioDraftRepository: { get: () => studioDraftRepository },
+    studioExitDialogElement: { get: () => studioExitDialogElement },
+    studioExitDiscardButton: { get: () => studioExitDiscardButton },
+    studioExitSaveButton: { get: () => studioExitSaveButton },
+    studioExportLayerDeps: { get: () => studioExportLayerDeps },
+    studioItemModelDeps: { get: () => studioItemModelDeps },
+    studioPlanItemDrawingDeps: { get: () => studioPlanItemDrawingDeps },
+    studioReadonlyBannerElement: { get: () => studioReadonlyBannerElement, set: (value: any) => { studioReadonlyBannerElement = value } },
+    studioReflectionDetailMode: { get: () => studioReflectionDetailMode, set: (value: any) => { studioReflectionDetailMode = value } },
+    studioSaveStore: { get: () => studioSaveStore, set: (value: any) => { studioSaveStore = value } },
+    studioShellElement: { get: () => studioShellElement },
+    studioStaticItemMeshesDeps: { get: () => studioStaticItemMeshesDeps },
+    studioWallsDeps: { get: () => studioWallsDeps },
+    toggleBackgroundButton: { get: () => toggleBackgroundButton },
+    toggleFloorEdgeButton: { get: () => toggleFloorEdgeButton },
+    toolButtons: { get: () => toolButtons },
+    toolHelpElement: { get: () => toolHelpElement },
+    wallJoinCacheByWall: { get: () => wallJoinCacheByWall },
+      })
+      const implHosts = createImplHosts(refs)
+      // 注意：不能用对象展开 `{ ...createStudioRuntimeLiteral(refs) }`——展开会立即求值所有 getter，
+      // 而 getter（appCtx 等）指向的闭包变量要到后续阶段才初始化，会触发 TDZ（Cannot access 'appCtx' before initialization）。
+      const studioRuntime = createStudioRuntimeLiteral(refs) as StudioAppRuntime
 
       const persistenceViewImpls = bindPersistenceViewImpls(implHosts)
       const sceneRenderImpls = bindSceneRenderImpls(implHosts)

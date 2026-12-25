@@ -127,10 +127,10 @@ import '../model/bindings/bindings-style-loader'
 import SettingsEmptyState from '@/modules/settings/components/shared/SettingsEmptyState.vue'
 import { ref, computed, onMounted } from 'vue'
 import { RefreshCw, AlertCircle, CheckSquare, Trash2 } from '@lucide/vue'
-import PageShell from '@/modules/settings/components/shell/PageShell.vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
+import PageShell from '@/core/ui/shell/PageShell.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import VEmptyState from '@/core/ui/primitives/VEmptyState.vue'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import { fetchDevicesOverview, unbindZombieBindings } from '@/core/http/index'
 
 defineProps({ activeTab: { type: String, default: 'devices' } })

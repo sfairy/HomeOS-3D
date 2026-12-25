@@ -11,7 +11,7 @@
 import { getCurrentScope, onScopeDispose } from 'vue'
 import { useServerTts } from '@/modules/voice/index'
 import { playEarcon } from '@/modules/voice/index'
-import { useTtsSpeak } from '@/modules/voice/model/use-tts-speak'
+import { useTtsSpeak } from '@/modules/voice/composables/use-tts-speak'
 import { getConfigSection } from '@/core/config/frontend-config.store.ts'
 import { logger } from '@/core/base/logger'
 import { askCompanion } from './use-companion-chat'

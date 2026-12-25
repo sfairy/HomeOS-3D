@@ -1,11 +1,7 @@
 import { ref } from 'vue'
-import {
-  useSettingsHubPending,
-  afterLayoutCancelSync,
-  syncGlobalLayoutPendingSnapshot,
-} from '@/modules/dashboard/model/layout/pending'
-import { useChromeStore } from '@/core/ui/chrome-store'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useSettingsHubPending, afterLayoutCancelSync, syncGlobalLayoutPendingSnapshot } from '@/modules/layout/pending'
+import { useChromeStore } from '@/core/state/chrome-store'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import {
   applyEarthquakeLayoutSlice,

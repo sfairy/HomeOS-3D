@@ -82,9 +82,9 @@
 <script setup lang="ts">
 import { ShieldAlert } from '@lucide/vue'
 import EntityMultiSelect from '@/modules/entities/components/entity-multi-select/EntityMultiSelect.vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import CardIntro from '@/modules/settings/components/shell/CardIntro.vue'
-import SectionHead from '@/modules/settings/components/shared-layout/SectionHead.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import CardIntro from '@/core/ui/shell/CardIntro.vue'
+import SectionHead from '@/core/ui/shared-layout/SectionHead.vue'
 
 const sceneVoiceEnabled = defineModel<boolean>('sceneVoiceEnabled', { required: true })
 const sceneVoiceAllow = defineModel<string[]>('sceneVoiceAllow', { required: true })

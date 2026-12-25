@@ -239,10 +239,10 @@ import {
   Lock,
   History,
 } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import OrchTabs from '@/modules/settings/components/shell/OrchTabs.vue'
-import FlowBand from '@/modules/settings/components/shared-layout/FlowBand.vue'
-import FlowStat from '@/modules/settings/components/shared-layout/FlowStat.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import OrchTabs from '@/core/ui/shell/OrchTabs.vue'
+import FlowBand from '@/core/ui/shared-layout/FlowBand.vue'
+import FlowStat from '@/core/ui/shared-layout/FlowStat.vue'
 import EntityInput from '@/modules/entities/components/entity-input/EntityInput.vue'
 import HazardBindingsSection from '@/modules/onboarding/components/bindings/HazardBindingsSection.vue'
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'

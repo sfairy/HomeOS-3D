@@ -37,12 +37,12 @@
 </template>
 
 <script setup lang="ts">
-import type { SettingsFlowStep } from '@/modules/settings/components/shared-layout/FlowBand.vue'
+import type { SettingsFlowStep } from '@/core/ui/shared-layout/FlowBand.vue'
 import { computed } from 'vue'
 import { LayoutDashboard, CloudSun, Video, Bell, ListChecks } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import FlowBand from '@/modules/settings/components/shared-layout/FlowBand.vue'
-import FlowStat from '@/modules/settings/components/shared-layout/FlowStat.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import FlowBand from '@/core/ui/shared-layout/FlowBand.vue'
+import FlowStat from '@/core/ui/shared-layout/FlowStat.vue'
 
 const props = defineProps({
   weatherBound: { type: Boolean, default: false },

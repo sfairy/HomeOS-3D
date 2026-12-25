@@ -39,7 +39,7 @@
 import { onMounted, ref } from 'vue'
 import { ackFrigateEvents, fetchFrigateEvents } from '@/modules/security/api/security'
 import { getApiErrorMessage } from '@/core/base/error-message'
-import { useChromeStore } from '@/core/ui/chrome-store'
+import { useChromeStore } from '@/core/state/chrome-store'
 
 type FrigateEvent = {
   id: string

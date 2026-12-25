@@ -4,13 +4,13 @@ import {
   getSecurityLinkageParamRows,
   getSecurityLinkagePresets,
 } from '@/modules/security/model/security'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import { Home, Lamp, Link2 } from '@lucide/vue'
 import {
   handleSystemConfigPatchError,
   patchSystemConfig,
   useSystemConfig,
-} from '@/modules/dashboard/model/layout/use-system-config'
+} from '@/modules/layout/composables/use-system-config'
 import { withBackendBootRetry } from '@/core/base/api-boot-retry'
 import { isBackendUnreachableError } from '@/core/base/error-message'
 import { logger } from '@/core/base/logger'

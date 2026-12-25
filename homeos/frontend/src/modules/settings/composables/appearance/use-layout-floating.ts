@@ -1,6 +1,6 @@
 import { confirmRemoveWidget, useWidgetEditorState } from '@/modules/settings/composables/appearance/use-layout'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useChromeStore } from '../../../../core/state/chrome-store'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
 import { Code } from '@lucide/vue'
 import {
@@ -19,7 +19,7 @@ import {
 } from '@/core/registry/hub-tabs-options'
 import { mirrorSecurityPanelZonesToLayout } from '@/modules/security/model/panel-layout'
 import { normalizeZonesForApi, postSecurityZonesSafe } from '@/modules/security/model/zones-api'
-import type { FloatingWidget, UILayoutConfig } from '@/modules/dashboard/model/layout-config'
+import type { FloatingWidget, UILayoutConfig } from '@/modules/layout/layout-config'
 import { type Ref, computed, ref, watch, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { clampPct } from '@/core/format/values'

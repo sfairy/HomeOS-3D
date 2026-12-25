@@ -14,7 +14,7 @@ import { ref } from 'vue'
 import { parseSignedNumber } from '../model/speech-number'
 import { previewAgentTts } from '@/modules/agent/api/agent'
 import { useServerTts } from '@/modules/voice/composables/use-server-tts'
-import { useTtsSpeak, type TtsSpeakResult } from '@/modules/voice/model/use-tts-speak'
+import { useTtsSpeak, type TtsSpeakResult } from '@/modules/voice/composables/use-tts-speak'
 import { logger } from '@/core/base/logger'
 
 /** 与滑杆一致的 `+10%` / `+2Hz` 解析 */

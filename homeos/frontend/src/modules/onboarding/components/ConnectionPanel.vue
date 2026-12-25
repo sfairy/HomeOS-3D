@@ -81,10 +81,10 @@
 
 <script setup>
 import '@/modules/onboarding/styles/connection-connection.css'
-import PageShell from '@/modules/settings/components/shell/PageShell.vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
+import PageShell from '@/core/ui/shell/PageShell.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import PendingSaveAction from '@/modules/settings/components/shared/PendingSaveAction.vue'
-import OrchTabs from '@/modules/settings/components/shell/OrchTabs.vue'
+import OrchTabs from '@/core/ui/shell/OrchTabs.vue'
 import ConnectionOverviewSection from './connection/OverviewSection.vue'
 import ConnectionCredentialsSection from './connection/CredentialsSection.vue'
 import ConnectionEntitiesSection from './connection/EntitiesSection.vue'

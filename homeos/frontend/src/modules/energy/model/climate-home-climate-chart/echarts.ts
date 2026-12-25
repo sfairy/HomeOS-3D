@@ -1,7 +1,7 @@
 /** home-climate-chart-echarts.util - 家庭气候图表 ECharts 工具函数 */
 import { getEntityLeaf } from '@homeos/shared/entity'
 import { pad2 } from '@/core/format/text'
-import { getKioskAnimationOptions } from '@/modules/dashboard/model/layout/kiosk-animation'
+import { getKioskAnimationOptions } from '@/modules/layout/kiosk-animation'
 import { chartLinearGradient } from '@/core/chart-primitives'
 import { formatAuditTimestamp } from '@/core/format/text'
 import { getEntityDisplayName } from '@/modules/entities/model/derived'
@@ -24,17 +24,16 @@ export interface ClimateSeries {
   entityId: string
   name: string
   data: ClimateSeriesPoint[]
-}
-
-/** 气候图图例项接口 */
-export interface ClimateLegendItem {
-  key: string
-  name: string
-  kind: 'temp' | 'hum'
-  kindLabel: string
-  formattedValue: string
-  color: string
-  seriesName: string
+  /**
+   * 是否把最后一条读数水平延伸到窗口右端（xMax）。
+   *
+   * HA recorder 只在状态变化时记录样本：读数长时间不变（如室外天气传感器）
+   * 时窗口内可能只有一条起点状态；状态变为 unavailable / unknown 后则不该再延伸。
+   * 缺省视作 true，兼容未显式赋值的调用方。
+   */
+  holdToEnd?: boolean
+  /** 实体单位（如 `°C` / `°F` / `%`），用于图例与 tooltip 文案，缺省按指标类型回退 */
+  unit?: string
 }
 
 function formatAxisTime(value: number) {
@@ -49,6 +48,16 @@ export function chartSeriesName(entityId: string, kind: string) {
 
 function hexRgb(hex: string) {
   return `${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)}`
+}
+
+/** tooltip 通过 innerHTML 渲染：实体名 / 自定义房间名来自用户配置，需要做 HTML 转义。 */
+function escapeTooltipHtml(value: unknown) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
 }
 
 /** 格式化图例数值显示（温度/湿度） */
@@ -66,7 +75,8 @@ export function formatSummaryValue(value: number | null, kind: 'temp' | 'hum') {
 function parseHistory(points: ClimateHistoryPoint[]) {
   return points
     .map((point) => ({ x: new Date(point.timestamp).getTime(), y: parseFloat(String(point.value)) }))
-    .filter((point) => !Number.isNaN(point.y))
+    .filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y))
+    .sort((a, b) => a.x - b.x)
 }
 
 /** 从实体显示名推导「房间名」：去掉温湿度计量词与 温度 / 湿度 字样。 */
@@ -94,16 +104,21 @@ export function mapHistorySeries(
   overrides?: Record<string, string> | null,
 ) {
   const rows = ids
-    .filter((id) => {
-      const points = pointsByEntity.get(id)
-      return !!points && points.length > 0
+    .map((id) => {
+      const rawPoints = pointsByEntity.get(id)
+      if (!rawPoints || rawPoints.length === 0) return null
+      const data = parseHistory(rawPoints)
+      if (data.length === 0) return null
+      // 仅当原始历史最后一条是数值（而非 unavailable / unknown）时才把最后读数延伸到窗口右端。
+      const lastRawValue = parseFloat(String(rawPoints[rawPoints.length - 1]?.value))
+      return {
+        entityId: id,
+        baseName: climateEntityBaseName(id, entities, overrides),
+        data,
+        holdToEnd: Number.isFinite(lastRawValue),
+      }
     })
-    .map((id) => ({
-      entityId: id,
-      baseName: climateEntityBaseName(id, entities, overrides),
-      data: parseHistory(pointsByEntity.get(id)!),
-    }))
-    .filter((seriesItem) => seriesItem.data.length > 0)
+    .filter((row): row is NonNullable<typeof row> => row !== null)
 
   const nameCounts: Record<string, number> = {}
   rows.forEach((row) => {
@@ -116,19 +131,39 @@ export function mapHistorySeries(
       const tail = getEntityLeaf(row.entityId)
       name = `${name} · ${String(tail).slice(-8)}`
     }
-    return { entityId: row.entityId, name, data: row.data }
+    return { entityId: row.entityId, name, data: row.data, holdToEnd: row.holdToEnd }
   })
 }
 
-function buildLineSeries(seriesItem: ClimateSeries, color: string, yAxisIndex: number, kind: string, withFill = true) {
+function buildLineSeries(
+  seriesItem: ClimateSeries,
+  color: string,
+  yAxisIndex: number,
+  kind: string,
+  withFill = true,
+  xMax?: number,
+) {
+  const data = seriesItem.data.map((point) => [point.x, point.y] as [number, number])
+  // HA recorder 只在状态变化时落样本：窗口内只有一条状态（室外天气传感器整天数值没变），
+  // 或最后一次变化发生在窗口中途时，折线若不延伸到 xMax 就会停在半截（单点更是无线段可画，
+  // 叠加 `symbol: 'none'` 会彻底不可见）。把最后读数水平延伸到窗口右端，
+  // 与「状态保持到最后一次查询」的语义一致；最后状态为非数值（unavailable）时 holdToEnd=false 不延伸。
+  const lastPoint = data[data.length - 1]
+  const extendHold = seriesItem.holdToEnd !== false && typeof xMax === 'number' && !!lastPoint && xMax > lastPoint[0]
+  if (extendHold) data.push([xMax!, lastPoint[1]])
+  const singlePointVisible = data.length === 1
   const item: Record<string, unknown> = {
     id: seriesItem.entityId,
     name: chartSeriesName(seriesItem.entityId, kind),
     type: 'line',
     yAxisIndex,
-    data: seriesItem.data.map((point) => [point.x, point.y]),
-    smooth: 0.28,
-    symbol: 'none',
+    data,
+    // 两点（延伸后的常量线）不做平滑，避免视觉上出现不存在的波动；多点曲线保持平滑。
+    smooth: data.length > 2 ? 0.28 : false,
+    showSymbol: singlePointVisible,
+    symbol: singlePointVisible ? 'circle' : 'none',
+    symbolSize: singlePointVisible ? 6 : 0,
+    itemStyle: singlePointVisible ? { color } : undefined,
     lineStyle: { width: withFill ? 2 : 1.75, color },
     emphasis: { focus: 'series', lineStyle: { width: 2.5 } },
   }
@@ -209,50 +244,101 @@ interface BuildClimateChartOptionParams {
   activeView: string
   temperatureSeries: ClimateSeries[]
   humiditySeries: ClimateSeries[]
-  legendItems: ClimateLegendItem[]
-  legendHidden: boolean[]
   xMin: number
   xMax: number
 }
 
+/** tooltip 展示所需的系列信息（颜色 / 名称 / 单位 / 原始采样） */
+interface TooltipEntry {
+  name: string
+  kind: 'temp' | 'hum'
+  unit: string
+  color: string
+  series: ClimateSeries
+}
+
+/**
+ * 取某系列在指定时刻的读数：HA 历史是阶梯状态（两点之间保持前值），
+ * 因此取「不晚于该时刻的最后一个采样点」。
+ * 若末条状态为 unavailable 且不延伸到窗口右端，超出曲线末端后返回 null（显示 `—`）。
+ */
+function valueAtTime(seriesItem: ClimateSeries, time: number): number | null {
+  const data = seriesItem.data
+  if (!data.length) return null
+  if (seriesItem.holdToEnd === false && time > data[data.length - 1].x) return null
+  let lo = 0
+  let hi = data.length - 1
+  let idx = -1
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1
+    if (data[mid].x <= time) {
+      idx = mid
+      lo = mid + 1
+    } else {
+      hi = mid - 1
+    }
+  }
+  if (idx < 0) return null
+  return data[idx].y
+}
+
 /** 构建完整的 ECharts 配置选项 */
 export function buildClimateChartOption(params: BuildClimateChartOptionParams) {
-  const { activeView, temperatureSeries, humiditySeries, legendItems, legendHidden, xMin, xMax } = params
+  const { activeView, temperatureSeries, humiditySeries, xMin, xMax } = params
 
   const isCombinedView = activeView === 'all'
   const showTemp = isCombinedView || activeView === 'temperature'
   const showHum = isCombinedView || activeView === 'humidity'
 
   const series: Record<string, unknown>[] = []
+  const tooltipEntries: TooltipEntry[] = []
   const lineFill = !isCombinedView
   if (showTemp) {
     temperatureSeries.forEach((seriesItem, i) => {
-      series.push(buildLineSeries(seriesItem, TEMP_COLORS[i % TEMP_COLORS.length], 0, 'temp', lineFill))
+      const color = TEMP_COLORS[i % TEMP_COLORS.length]
+      series.push(buildLineSeries(seriesItem, color, 0, 'temp', lineFill, xMax))
+      tooltipEntries.push({
+        name: seriesItem.name,
+        kind: 'temp',
+        unit: seriesItem.unit || '°C',
+        color,
+        series: seriesItem,
+      })
     })
   }
   if (showHum) {
     humiditySeries.forEach((seriesItem, i) => {
-      series.push(
-        buildLineSeries(seriesItem, HUM_COLORS[i % HUM_COLORS.length], isCombinedView ? 1 : 0, 'hum', lineFill),
-      )
+      const color = HUM_COLORS[i % HUM_COLORS.length]
+      series.push(buildLineSeries(seriesItem, color, isCombinedView ? 1 : 0, 'hum', lineFill, xMax))
+      tooltipEntries.push({
+        name: seriesItem.name,
+        kind: 'hum',
+        unit: seriesItem.unit || '%',
+        color,
+        series: seriesItem,
+      })
     })
   }
 
-  const legendSelected: Record<string, boolean> = Object.fromEntries(
-    series.map((seriesItem) => [seriesItem.name as string, true]),
-  )
-  legendItems.forEach((item, idx) => {
-    if (item.seriesName in legendSelected) {
-      legendSelected[item.seriesName] = !legendHidden[idx]
-    }
-  })
-
   const yAxis = isCombinedView ? [buildTempYAxis(), buildHumYAxis()] : buildSingleYAxis(activeView)
+
+  // 窗口左端固定为「当前时刻 - 24h」：当某个系列只有一条略早于窗口起点的陈旧采样
+  // （例如室外天气传感器长时间未更新）时，它会落在 xAxis 之外而不可见。这里把窗口左端
+  // 向左扩到最早采样点之前，并留一点边距，保证单点/陈旧曲线也能显示出来。
+  const visibleSeries = [...(showTemp ? temperatureSeries : []), ...(showHum ? humiditySeries : [])]
+  let earliestX = Infinity
+  for (const seriesItem of visibleSeries) {
+    for (const point of seriesItem.data) {
+      if (point.x < earliestX) earliestX = point.x
+    }
+  }
+  const axisMin =
+    Number.isFinite(earliestX) && earliestX < xMin ? earliestX - Math.max(60_000, (xMax - earliestX) * 0.01) : xMin
 
   return {
     ...getKioskAnimationOptions(),
     backgroundColor: 'transparent',
-    legend: { show: false, selected: legendSelected },
+    legend: { show: false },
     tooltip: {
       trigger: 'axis',
       confine: true,
@@ -281,32 +367,26 @@ export function buildClimateChartOption(params: BuildClimateChartOptionParams) {
             snap: true,
             lineStyle: { color: 'rgba(255,255,255,0.12)', type: 'dashed', width: 1 },
           },
-      formatter: (
-        params: Array<{
-          data?: [number, number]
-          color?: string
-          seriesId?: string
-          seriesName?: string
-        }>,
-      ) => {
+      formatter: (params: Array<{ data?: [number, number]; axisValue?: number | string }>) => {
         if (!params?.length) return ''
-        const timestamp = params[0].data?.[0] ? new Date(params[0].data[0]) : null
-        const formattedTimestamp = timestamp ? formatAuditTimestamp(timestamp) : ''
+        // 时间轴下各实体的采样时刻并不对齐（ECharts 的 axis 触发只会返回「离指针最近」的那一个系列点），
+        // 所以不能只遍历 params——这里以轴指针当前时刻为准，逐个实体查它在此时刻的阶梯状态值，确保
+        // 悬停时所有可见实体都出现在 tooltip 里。
+        const rawAxisValue = params[0].axisValue
+        const axisTime = typeof rawAxisValue === 'number' ? rawAxisValue : Number(params[0].data?.[0] ?? Number.NaN)
+        if (!Number.isFinite(axisTime)) return ''
+        const timestamp = new Date(axisTime)
+        const formattedTimestamp = escapeTooltipHtml(formatAuditTimestamp(timestamp))
         // 外壳页 CSP 是 ``style-src 'self'``，tooltip 里的行内 style **会被浏览器拦下**（表现为控制台一串「Applying inline style violates …」且 tooltip 样式静默失效）。因此这里只输出类名，样式集中在 styles/home-climate-chart.css；唯一带动态值的圆点改用 SVG 的 ``fill`` 呈现属性 —— 它不受 style-src 约束。
         let html = `<div class="hcc-tip__time">${formattedTimestamp}</div>`
-        for (const point of params) {
-          const isHum = humiditySeries.some((seriesItem) => seriesItem.entityId === point.seriesId)
-          const unit = isHum ? '%' : '°C'
-          const label =
-            temperatureSeries.find((seriesItem) => seriesItem.entityId === point.seriesId)?.name ??
-            humiditySeries.find((seriesItem) => seriesItem.entityId === point.seriesId)?.name ??
-            point.seriesName
-          const dotColor = typeof point.color === 'string' && point.color ? point.color : 'currentColor'
+        for (const entry of tooltipEntries) {
+          const rawValue = valueAtTime(entry.series, axisTime)
+          const valueText = rawValue == null ? '—' : formatLegendValue(rawValue, entry.kind === 'hum' ? 'hum' : 'temp')
           html +=
             '<div class="hcc-tip__row">' +
-            `<svg class="hcc-tip__dot" viewBox="0 0 8 8" aria-hidden="true"><rect width="8" height="8" rx="2" fill="${dotColor}"/></svg>` +
-            `<span class="hcc-tip__label">${label}</span>` +
-            `<b class="hcc-tip__value">${Number(point.data?.[1] ?? 0).toFixed(1)}${unit}</b>` +
+            `<svg class="hcc-tip__dot" viewBox="0 0 8 8" aria-hidden="true"><rect width="8" height="8" rx="2" fill="${escapeTooltipHtml(entry.color)}"/></svg>` +
+            `<span class="hcc-tip__label">${escapeTooltipHtml(entry.name)}</span>` +
+            `<b class="hcc-tip__value">${valueText}${entry.unit}</b>` +
             '</div>'
         }
         return html
@@ -321,7 +401,7 @@ export function buildClimateChartOption(params: BuildClimateChartOptionParams) {
     },
     xAxis: {
       type: 'time',
-      min: xMin,
+      min: axisMin,
       max: xMax,
       axisLine: { show: false },
       axisTick: { show: false },

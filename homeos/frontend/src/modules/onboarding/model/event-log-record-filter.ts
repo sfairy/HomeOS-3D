@@ -2,7 +2,7 @@ import type { SystemConfig } from '@/core/config/system-config.types.ts'
 import type { SharedOpsConfig } from '@homeos/shared/config'
 import { fetchEventStats } from '@/modules/entities/api/entities'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import { getEventLogConfig } from '@/core/config/frontend-config.store.ts'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { logger } from '@/core/base/logger'
@@ -12,7 +12,7 @@ import {
   fetchSystemConfigFresh,
   handleSystemConfigPatchError,
   patchSystemConfig,
-} from '@/modules/dashboard/model/layout/use-system-config'
+} from '@/modules/layout/composables/use-system-config'
 import {
   buildEventLogRecordRecommendations,
   mapEventLogRecordToInsight,

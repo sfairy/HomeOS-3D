@@ -125,9 +125,9 @@
 <script setup>
 import { computed } from 'vue'
 import { Bell, Monitor, Star, Trash2, Video } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import FlowBand from '@/modules/settings/components/shared-layout/FlowBand.vue'
-import FlowStat from '@/modules/settings/components/shared-layout/FlowStat.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import FlowBand from '@/core/ui/shared-layout/FlowBand.vue'
+import FlowStat from '@/core/ui/shared-layout/FlowStat.vue'
 import EntityInput from '@/modules/entities/components/entity-input/EntityInput.vue'
 import { createRowKey } from '@/core/base/row-keys'
 

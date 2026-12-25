@@ -82,10 +82,10 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { PenLine, Shapes, ToggleRight, PencilRuler, CloudUpload } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import FlowBand from '@/modules/settings/components/shared-layout/FlowBand.vue'
-import FlowStat from '@/modules/settings/components/shared-layout/FlowStat.vue'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import FlowBand from '@/core/ui/shared-layout/FlowBand.vue'
+import FlowStat from '@/core/ui/shared-layout/FlowStat.vue'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 import { logger } from '@/core/base/logger'
 
 const router = useRouter()

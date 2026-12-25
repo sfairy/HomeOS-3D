@@ -7,7 +7,7 @@ import PasswordField from '@homeos/shared/components/PasswordField.vue'
 import AuthShell from '@/modules/auth/components/AuthShell.vue'
 import { AUTH_FLOW_ACCESS, renderAuthSteps } from '@/modules/auth/model/auth'
 import { useAuthStore } from '../model/store'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { PASSWORD_POLICY_MESSAGE, isPasswordPolicyCompliant } from '@homeos/shared/security/password-policy'
 

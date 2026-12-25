@@ -34,7 +34,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { useEnsureVisibleEntities } from '@/modules/entities/model/use-ensure-visible-entities'
+import { useEnsureVisibleEntities } from '@/modules/entities/composables/use-ensure-visible-entities'
 import { useHazardBindingStatus } from '@/modules/security/model/composables'
 
 const props = defineProps({

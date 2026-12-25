@@ -342,17 +342,23 @@ check('非预览命令不触发宿主短接', isHostPopupPreviewCommand('edit-li
 
 {
   const panelAssemblySource = readFileSync(path.join(SRC, 'runtime/config/rendering/panel-assembly.ts'), 'utf8')
-  check('聚焦视角区块由共享 helper 复用', (panelAssemblySource.match(/createFocusSection\(\{/g) || []).length, 2)
-  const boilerStart = panelAssemblySource.indexOf('function renderHeatingBoilerPanel')
-  const boilerEnd = panelAssemblySource.indexOf('/** 读绑定实体', boilerStart)
-  const boilerSource =
-    boilerStart >= 0 && boilerEnd > boilerStart ? panelAssemblySource.slice(boilerStart, boilerEnd) : ''
+  const boilerPanelSource = readFileSync(
+    path.join(SRC, 'runtime/config/rendering/panel-assembly-boiler-panel.ts'),
+    'utf8',
+  )
+  check(
+    '聚焦视角区块由共享 helper 复用',
+    (panelAssemblySource.match(/createFocusSection\(\{/g) || []).length +
+      (boilerPanelSource.match(/createFocusSection\(\{/g) || []).length,
+    2,
+  )
   check(
     '壁挂炉面板接入聚焦视角区块',
-    boilerSource.includes('createFocusSection({') && boilerSource.includes("cameraPropertyKey: 'focusCamera'"),
+    boilerPanelSource.includes('createFocusSection({') &&
+      boilerPanelSource.includes("cameraPropertyKey: 'focusCamera'"),
     true,
   )
-  check('壁挂炉面板相机编辑态锁定非聚焦控件', boilerSource.includes(".closest('.i3d-focus-settings')"), true)
+  check('壁挂炉面板相机编辑态锁定非聚焦控件', boilerPanelSource.includes(".closest('.i3d-focus-settings')"), true)
   const boilerSectionSource = readFileSync(path.join(SRC, 'runtime/config/rendering/boiler-section.ts'), 'utf8')
   check(
     '壁挂炉重新关联采暖模型清理聚焦视角',

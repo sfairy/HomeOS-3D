@@ -3,7 +3,7 @@ import { Activity, Flame, Droplets, Wind, DoorOpen } from '@lucide/vue'
 import { getEntityDomain } from '@homeos/shared/entity'
 import { buildHazardBindingMap, type HazardSensorKind } from '@homeos/shared/setup'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { getEntityDisplayName } from '@/modules/entities/model/derived'
 import { isSecurityUtilityNoise } from '@/modules/security/model/sensor-filter'
 import {

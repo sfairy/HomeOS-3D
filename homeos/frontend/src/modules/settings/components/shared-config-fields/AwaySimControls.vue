@@ -37,7 +37,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { disableAwaySim, enableAwaySim, fetchAwaySimStatus } from '@/modules/security/api/security'
-import { useChromeStore } from '@/core/ui/chrome-store'
+import { useChromeStore } from '@/core/state/chrome-store'
 
 type AwaySimStatus = {
   enabled?: boolean

@@ -50,12 +50,12 @@ from .media_stream import (
     remember_media_artwork,
 )
 from ..ha.integration.client import HAClientError, bypass_environment_proxy
-from ..ha.integration.connection_query import load_active_connection_snapshot as load_active_connection
-from ..ha.integration.crypto import CredentialCipherError
-from ..ha.integration.errors import (
+from ..ha.integration.connection_diagnostics import (
     ha_http_detail,
     is_stream_unsupported_error,
 )
+from ..ha.integration.connection_query import load_active_connection_snapshot as load_active_connection
+from ..ha.integration.crypto import CredentialCipherError
 from ..ha.integration.media_access import (
     authorize_media,
     check_media_access,

@@ -158,7 +158,7 @@ import {
   Moon,
 } from '@lucide/vue'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useWeatherEntity } from '@/modules/entities/model/use-weather-entity'
+import { useWeatherEntity } from '@/modules/entities/composables/use-weather-entity'
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
 import { collectSensorEntityIds, normalizeWindSpeedMs, readAqiNumber } from '@/modules/weather/model/metrics'
 

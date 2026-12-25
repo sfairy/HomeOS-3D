@@ -1,4 +1,4 @@
-import type { PanelWidget } from '@/modules/dashboard/model/layout-config'
+import type { PanelWidget } from '@/modules/layout/layout-config'
 import { resolveChargerSwitchWakeEntityIdForDevice } from '@homeos/shared/config'
 import { getEntityDomain } from '@homeos/shared/entity'
 import { getClientDeviceId } from '@/modules/system/model/client/system'

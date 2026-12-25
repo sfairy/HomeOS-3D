@@ -1,5 +1,5 @@
 /** 判断前端是否应接受 EEW（Early Earthquake Warning）告警（须 layout 已启用）。 */
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { dismissEarthquakeAlert } from '@/modules/earthquake/api/earthquake'
 import { logger } from '@/core/base/logger'
 

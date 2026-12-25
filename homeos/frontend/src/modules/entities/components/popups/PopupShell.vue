@@ -23,7 +23,7 @@
 /** 实体弹窗通用外壳：基于 AnchoredPopupShell 封装锚点定位、强调色与滑动关闭。 */
 import { computed } from 'vue'
 import AnchoredPopupShell from '@/modules/entities/components/popups/AnchoredPopupShell.vue'
-import { useEntityPopupAnchor } from '@/modules/entities/model/popup/use-entity-popup-anchor'
+import { useEntityPopupAnchor } from '@/modules/entities/composables/use-entity-popup-anchor'
 import { getEntityDisplayName } from '@/modules/entities/model/derived'
 import { hexToRgbChannels } from '@/core/ui/color'
 

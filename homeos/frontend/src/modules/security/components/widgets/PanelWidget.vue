@@ -140,8 +140,8 @@
 /** 全屋安防布撤防面板（浮动图层版）接入后端 SecurityPanelService，提供 */
 import { ref, computed, watch } from 'vue'
 import { ShieldCheck, Shield, ShieldOff, Home, Moon, Loader2, ChevronDown } from '@lucide/vue'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useChromeStore } from '../../../../core/state/chrome-store'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { useSecurityPanelStatus } from '@/modules/security/composables/use-security-data'
 import { executeSecurityPanelArm } from '@/modules/security/model/panel-arm'
 import { interpretSecurityArmResult } from '@/modules/security/model/panel-arm-result'
@@ -152,7 +152,7 @@ import { hapticAlert } from '@/core/ui/haptics'
 import { notifyError } from '@/core/ui/toast'
 import ApiQueryState from '@/core/ui/ApiQueryState.vue'
 import HubHeader from '@/modules/entities/components/HubHeader.vue'
-import { useHubTabs } from '@/modules/dashboard/model/widget/use-hub-tabs'
+import { useHubTabs } from '@/modules/dashboard/composables/use-hub-tabs'
 
 const chrome = useChromeStore()
 const layoutStore = useLayoutStore()

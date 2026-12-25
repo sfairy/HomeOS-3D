@@ -132,7 +132,7 @@ import ApiQueryState from '@/core/ui/ApiQueryState.vue'
 import { useFixedPagePagination } from '@/core/ui/hub-viewport'
 import { ackSecurityPanelEvents } from '@/modules/security/api/security'
 import { getApiErrorMessage } from '@/core/base/error-message'
-import { useChromeStore } from '@/core/ui/chrome-store'
+import { useChromeStore } from '@/core/state/chrome-store'
 import FrigateEventsSection from '@/modules/security/components/FrigateEventsSection.vue'
 
 // 单页固定展示的事件条数；同时用于 CSS 网格行高均分

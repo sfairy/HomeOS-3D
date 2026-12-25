@@ -5,7 +5,8 @@
 
 from __future__ import annotations
 
-from ..database.models import DEFAULT_SUPPORT_EMAIL, StoreSetting
+from ..config.support_email import DEFAULT_SUPPORT_EMAIL
+from ..database.models import StoreSetting
 from ..runtime.clock import iso
 from ...config import StoreSettings
 

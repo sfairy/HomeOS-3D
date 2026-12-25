@@ -14,11 +14,11 @@ import {
 } from '@lucide/vue'
 import { RouterLink } from 'vue-router'
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
-import { fetchSystemConfigFresh } from '@/modules/dashboard/model/layout/use-system-config'
+import { fetchSystemConfigFresh } from '@/modules/layout/composables/use-system-config'
 import { dismissSetupChecklist, fetchSetupChecklist } from '@/core/http/index'
 import { logger } from '@/core/base/logger'
 import { getApiErrorMessage } from '@/core/base/error-message'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 
 const props = defineProps({
   wizardSteps: { type: Array, default: () => [] },

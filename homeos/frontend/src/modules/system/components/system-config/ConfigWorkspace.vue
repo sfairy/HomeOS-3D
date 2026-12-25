@@ -71,8 +71,8 @@
 
 <script setup>
 import { Search, SlidersHorizontal } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import { sectionMeta } from '@/modules/dashboard/model/layout/use-system-config'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import { sectionMeta } from '@/modules/layout/composables/use-system-config'
 import SystemConfigFieldCell from '@/modules/settings/components/shared-config-fields/SystemConfigFieldCell.vue'
 import SystemConfigSectionDock from '@/modules/settings/components/shared-config-fields/SystemConfigSectionDock.vue'
 import AwaySimControls from '@/modules/settings/components/shared-config-fields/AwaySimControls.vue'

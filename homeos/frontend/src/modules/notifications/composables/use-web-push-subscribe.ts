@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { fetchWebPushVapidPublicKey, subscribeWebPush, testWebPush } from '@/modules/notifications/api/notifications'
 import { notifyError } from '@/core/ui/toast'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../core/state/chrome-store'
 
 /**
  * 把 VAPID 公钥的 base64url 字符串转为 Uint8Array，供 PushManager.subscribe 使用。

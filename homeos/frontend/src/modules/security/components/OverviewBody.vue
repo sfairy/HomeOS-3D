@@ -38,7 +38,7 @@
 
 <script setup lang="ts">
 import { computed, type PropType } from 'vue'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { getSecurityPanelZonesFromLayout } from '@/modules/security/model/panel-layout'
 import SecurityOverviewSidebar from '@/modules/security/components/OverviewSidebar.vue'
 import SecurityZoneHub from '@/modules/security/components/ZoneHub.vue'

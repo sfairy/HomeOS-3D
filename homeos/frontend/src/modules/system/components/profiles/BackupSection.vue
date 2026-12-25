@@ -210,13 +210,13 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { Upload, Loader2, Settings, Package, HardDrive, Save, Clock, Archive } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import FlowBand from '@/modules/settings/components/shared-layout/FlowBand.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import FlowBand from '@/core/ui/shared-layout/FlowBand.vue'
 import HosSelect from '@/modules/entities/components/entity-select/HosSelect.vue'
 import BackupRestoreDialog from './BackupRestoreDialog.vue'
 import { useProfilesSection } from '../../model/profiles/index'
-import { fetchBackupStats } from '@/modules/backup/api/backups'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { fetchBackupStats } from '@/modules/system/backup/api/backups'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 
 const chrome = useChromeStore()
 

@@ -67,7 +67,7 @@
 <script setup lang="ts">
 import '../../model/household/household-style-loader'
 import { RouterLink } from 'vue-router'
-import PageShell from '@/modules/settings/components/shell/PageShell.vue'
+import PageShell from '@/core/ui/shell/PageShell.vue'
 import PendingSaveAction from '@/modules/settings/components/shared/PendingSaveAction.vue'
 import AccountSection from '@/modules/onboarding/components/bindings/AccountSection.vue'
 import { useSettingsLifeAccountsHub } from '@/modules/onboarding/model/bindings/index'

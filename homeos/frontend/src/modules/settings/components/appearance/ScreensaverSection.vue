@@ -61,19 +61,19 @@
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Moon } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import CardIntro from '@/modules/settings/components/shell/CardIntro.vue'
-import FeatureMaster from '@/modules/settings/components/shared-layout/FeatureMaster.vue'
-import RangeField from '@/modules/settings/components/shared-layout/RangeField.vue'
-import SwitchToggle from '@/modules/settings/components/shared-layout/SwitchToggle.vue'
-import { handleSystemConfigPatchError, patchSystemConfig } from '@/modules/dashboard/model/layout/use-system-config'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import CardIntro from '@/core/ui/shell/CardIntro.vue'
+import FeatureMaster from '@/core/ui/shared-layout/FeatureMaster.vue'
+import RangeField from '@/core/ui/shared-layout/RangeField.vue'
+import SwitchToggle from '@/core/ui/shared-layout/SwitchToggle.vue'
+import { handleSystemConfigPatchError, patchSystemConfig } from '@/modules/layout/composables/use-system-config'
 import {
   getConfigSection,
   loadFrontendConfig,
   onConfigChange,
   reloadFrontendConfig,
 } from '@/core/config/frontend-config.store.ts'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 
 const router = useRouter()
 const chrome = useChromeStore()

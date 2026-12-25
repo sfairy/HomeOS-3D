@@ -11,6 +11,7 @@ from .client import (
     HAClientError,
     bypass_environment_proxy,
 )
+from .connection_diagnostics import endpoint_failure_reason
 from .connection_setup import HA_ENDPOINT_PROBE_TIMEOUT_SECONDS
 from .control_pool import HAControlConfiguration
 from .crypto import CredentialCipherError
@@ -19,7 +20,6 @@ from .endpoints import (
     connection_endpoints,
     endpoint_signature,
 )
-from .errors import endpoint_failure_reason
 from .service_contract import HAConnectorHost
 from .service_retry import (
     ENDPOINT_PRIORITY_GRACE_SECONDS,

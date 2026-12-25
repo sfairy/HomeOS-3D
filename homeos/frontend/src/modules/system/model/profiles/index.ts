@@ -1,7 +1,7 @@
 import { ref, computed, watch, onMounted, type Ref, inject, isRef, toRef } from 'vue'
 import { useAuthStore } from '../../../auth/model/store'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useChromeStore } from '../../../../core/state/chrome-store'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { useProfileManagement, useSettingsHubRouteSection } from '@/modules/settings/model/shared/hub'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { downloadBlob } from '@/core/base/browser'
@@ -14,7 +14,7 @@ import {
   createServerBackup,
   fetchAutoBackupStatus,
 } from '@/core/http/index'
-import { handleSystemConfigPatchError, patchSystemConfig } from '@/modules/dashboard/model/layout/use-system-config'
+import { handleSystemConfigPatchError, patchSystemConfig } from '@/modules/layout/composables/use-system-config'
 import { formatAuditTime, formatFullDateTime } from '@/core/format/text'
 import {
   deleteTerminalBinding,
@@ -22,10 +22,10 @@ import {
   fetchTerminalBindings as fetchTerminalBindingsApi,
   updateProjectDefaults,
   upsertTerminalBinding,
-} from '@/modules/settings/api/config'
+} from '@/core/http/config-api'
 import { getClientDeviceId } from '@/modules/system/model/client/system'
 import { inferTerminalLabel } from '@/modules/system/model/client/infer-terminal-label'
-import { bindSelfTerminalProfile } from '@/modules/dashboard/model/layout/resolve-active-profile'
+import { bindSelfTerminalProfile } from '@/modules/layout/resolve-active-profile'
 
 function profileLabel(projectId: string) {
   return projectId === 'default' ? '默认系统方案' : projectId

@@ -11,7 +11,7 @@ import {
   saveEntityCacheShards,
 } from '@/modules/entities/model/idb-cache'
 import { partitionEntitiesForCacheHydrate } from '@/modules/entities/model/sync-guards'
-import type { UILayoutConfig } from '@/modules/dashboard/model/layout-config'
+import type { UILayoutConfig } from '@/modules/layout/layout-config'
 
 export interface EntityCachePersistBridge {
   cancelPersistCacheTimer: () => void

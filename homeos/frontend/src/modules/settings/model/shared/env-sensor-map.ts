@@ -9,15 +9,15 @@ import {
   buildRoomListFromHaAreas,
   filterEnvSensorMapToKnownAreas,
 } from '@homeos/shared/room'
-import { useSettingsSave } from '@/modules/dashboard/model/layout/settings-save'
+import { useSettingsSave } from '@/modules/layout/settings-save'
 import {
   fetchSystemConfigFresh,
   isSystemConfigConflictError,
   patchSystemConfig,
   useSystemConfig,
-} from '@/modules/dashboard/model/layout/use-system-config'
+} from '@/modules/layout/composables/use-system-config'
 import { fetchAreasList } from '@/modules/entities/api/entities'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 import { reloadFrontendConfig } from '@/core/config/frontend-config.store.ts'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { logger } from '@/core/base/logger'

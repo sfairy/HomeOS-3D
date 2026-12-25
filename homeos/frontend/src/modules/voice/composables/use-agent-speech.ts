@@ -6,7 +6,7 @@
  * 抽出来既避免两处各写一遍回落分支，也不给那两个大文件加行。
  */
 import { useServerTts } from '@/modules/voice/composables/use-server-tts'
-import { useTtsSpeak } from '@/modules/voice/model/use-tts-speak'
+import { useTtsSpeak } from '@/modules/voice/composables/use-tts-speak'
 import { getConfigSection } from '@/core/config/frontend-config.store.ts'
 import { logger } from '@/core/base/logger'
 

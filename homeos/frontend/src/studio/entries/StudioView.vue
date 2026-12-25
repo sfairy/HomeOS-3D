@@ -5,7 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { createBootController } from '@/studio/platform/boot-controller'
 import { useStudioFloorplanStore } from '@/studio/state/floorplan.store.ts'
-import { useChromeStore } from '../../core/ui/chrome-store'
+import { useChromeStore } from '../../core/state/chrome-store'
 import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
 const logoSrc = versionedAssetUrl('/static/images/icons/homeos-mark-white-orange.svg')
 import { StudioTopBar } from '@/studio/chrome/index'

@@ -2,7 +2,7 @@
 /** 设备健康：离线设备与可用固件更新。视觉：必须用 `SettingsCard`，不要手写容器：本区段挂在「诊断」页里，同级卡片（`OverviewSection` 的四张卡）都是`<SettingsCard full static extra-class="...">` → `hos-panel--glass`（20px 圆角、accent 光晕、分层阴影、backdrop blur）。 */
 import { computed, onMounted, ref } from 'vue'
 import { AlertCircle, ArrowRight, CheckCircle2, Database, Download, HeartPulse, RefreshCw, WifiOff } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import { getDeviceHealthSummary, installFirmwareUpdate } from '@/modules/devices/api/device'
 import type { DeviceHealthDomainCount, DeviceHealthSample } from '@/modules/devices/api/device'
 import { getDomainLabel } from '@/modules/devices/model/labels'

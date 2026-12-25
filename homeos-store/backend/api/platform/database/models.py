@@ -19,7 +19,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
 from .models_engagement import (
-    DEFAULT_SUPPORT_EMAIL,
     AccountSession,
     AuditLog,
     Coupon,
@@ -37,6 +36,7 @@ from .models_engagement import (
     StoreSetting,
     _id,
 )
+from ..config.support_email import DEFAULT_SUPPORT_EMAIL
 from ..runtime.clock import utcnow
 
 

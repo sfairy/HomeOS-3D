@@ -17,7 +17,7 @@ import {
   fetchSystemConfigFresh,
   handleSystemConfigPatchError,
   useSystemConfig,
-} from '@/modules/dashboard/model/layout/use-system-config'
+} from '@/modules/layout/composables/use-system-config'
 import { nextTick, type Ref, computed, ref, watch } from 'vue'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import {
@@ -29,14 +29,14 @@ import {
   getSystemConfigPendingFieldKeys,
   getSystemConfigSectionPendingMap,
   toEditableSections,
-} from '@/modules/dashboard/model/layout/system-config-edit'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+} from '@/modules/layout/system-config-edit'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import { resetSystemConfig, fetchConfigAudit } from '@/core/http/index'
 import { reloadFrontendConfig } from '@/core/config/frontend-config.store.ts'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { logger } from '@/core/base/logger'
 import { useSettingsHubRouteSection, useAppConfigBackup } from '@/modules/settings/model/shared/hub'
-import { useSettingsSave } from '@/modules/dashboard/model/layout/settings-save'
+import { useSettingsSave } from '@/modules/layout/settings-save'
 
 /**
  * @file system-config-panel-prefs.internals.ts

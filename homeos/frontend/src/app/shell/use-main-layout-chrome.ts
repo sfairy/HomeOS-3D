@@ -4,9 +4,9 @@ import { type RouteLocationNormalizedLoaded, useRoute, useRouter } from 'vue-rou
 import { Loader2, Maximize2, PowerOff, Settings } from '@lucide/vue'
 import { useAuthStore } from '../../modules/auth/model/store'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useChromeStore } from '../../core/ui/chrome-store'
+import { useChromeStore } from '../../core/state/chrome-store'
 import { useHaConnectionStore } from '../../modules/home-assistant/model/ha/connection.store.ts'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { turnOffWholeHome, useSystemDiagnostics } from '@/modules/system/model/system-status'
 import {
   buildWholeHomeOffConfirmText,
@@ -21,10 +21,10 @@ import {
   isNavTabRouteActive,
   resolveDoorbellRoutes,
   resolveMoviePilotUrl,
-} from '@/modules/dashboard/model/layout'
+} from '@/modules/layout'
 import { buildMainLayoutNavMenu, capBarItemsForViewport, mainLayoutIconMap } from './main-layout-nav'
 import { hapticAlert } from '@/core/ui/haptics'
-import { readSettingsLockStatus } from '@/modules/settings/model/settings-lock'
+import { readSettingsLockStatus } from '@/core/state/settings-lock'
 import { getEntityDomain } from '@homeos/shared/entity'
 import { useLicenseFeatureAccess } from '@/modules/license/model/license'
 import { useExclusiveDropdown } from '@/core/ui/popup/use-exclusive-dropdown'

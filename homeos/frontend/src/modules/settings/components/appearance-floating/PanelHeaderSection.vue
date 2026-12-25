@@ -1,12 +1,12 @@
 <!-- 浮动组件面板头部。展示组件数概览、流程概览、拖拽锁定开关、添加组件菜单，并提供跳转到生活账户/环境健康/安防场景等业务配置的链接。 -->
 <script setup lang="ts">
-import type { SettingsFlowStep } from '@/modules/settings/components/shared-layout/FlowBand.vue'
+import type { SettingsFlowStep } from '@/core/ui/shared-layout/FlowBand.vue'
 import { computed } from 'vue'
 import { Grip, Layers, Layout, Lock, Monitor, Unlock, Plus } from '@lucide/vue'
-import SectionHead from '@/modules/settings/components/shared-layout/SectionHead.vue'
-import FlowBand from '@/modules/settings/components/shared-layout/FlowBand.vue'
-import FlowStat from '@/modules/settings/components/shared-layout/FlowStat.vue'
-import PopoutMenu from '@/modules/settings/components/shared-layout/PopoutMenu.vue'
+import SectionHead from '@/core/ui/shared-layout/SectionHead.vue'
+import FlowBand from '@/core/ui/shared-layout/FlowBand.vue'
+import FlowStat from '@/core/ui/shared-layout/FlowStat.vue'
+import PopoutMenu from '@/core/ui/shared-layout/PopoutMenu.vue'
 import WidgetPickerMenu from './WidgetPickerMenu.vue'
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
 const showAddFloating = defineModel('showAddFloating', { type: Boolean, required: true })

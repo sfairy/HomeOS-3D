@@ -2207,7 +2207,7 @@ export function createPreviewResourceHandoff(disposeResource: (resource: any) =>
 /* render-context */
 
 /** StudioRenderContext —— `studio-app.ts` 的 `runStudioRenderLoop` 宿主闭包里可变状态的显式上下文。显式字段类型（禁止 `{[key:string]: any}` 开放袋子）。 */
-interface StudioRenderContext {
+export interface StudioRenderContext {
   unusedRenderHandle: any
   lastRenderSignature: string
   cacheEpoch: number

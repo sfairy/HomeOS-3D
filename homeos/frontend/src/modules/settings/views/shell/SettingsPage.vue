@@ -139,14 +139,10 @@ import { PanelLeft, ChevronRight, Link2, KeyRound, LogOut } from '@lucide/vue'
 import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
 import { useAuthStore } from '../../../auth/model/store'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
-import { useSettingsSave } from '@/modules/dashboard/model/layout/settings-save'
-import {
-  resetAllSettingsTabDrafts,
-  resetSettingsTabDraft,
-  useSettingsPendingChanges,
-} from '@/modules/dashboard/model/layout/pending'
+import { useChromeStore } from '../../../../core/state/chrome-store'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
+import { useSettingsSave } from '@/modules/layout/settings-save'
+import { resetAllSettingsTabDrafts, resetSettingsTabDraft, useSettingsPendingChanges } from '@/modules/layout/pending'
 import SettingsSidebar from '../../components/shared-layout/SettingsSidebar.vue'
 import OverviewStrip from '../../components/shared-layout/OverviewStrip.vue'
 import {
@@ -165,11 +161,8 @@ import {
   getIndependentPendingTabIds,
   isSettingsTabPending,
   globalLayoutPendingCount,
-} from '@/modules/dashboard/model/layout/pending'
-import {
-  registerGlobalLayoutPendingSnapshot,
-  registerGlobalPendingPause,
-} from '@/modules/dashboard/model/layout/pending'
+} from '@/modules/layout/pending'
+import { registerGlobalLayoutPendingSnapshot, registerGlobalPendingPause } from '@/modules/layout/pending'
 import { tabLabel } from '@/core/registry/settings-nav'
 import { countNavTabs, resolveNavTabContext } from '../../model/shell/nav-search'
 import { SETTINGS_KEEP_ALIVE_MAX, SETTINGS_KEEP_ALIVE_INCLUDE } from '../../model/shell/keep-alive'

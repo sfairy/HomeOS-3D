@@ -184,9 +184,9 @@ import SettingsEmptyState from '@/modules/settings/components/shared/SettingsEmp
 import { computed } from 'vue'
 import HosSelect from '@/modules/entities/components/entity-select/HosSelect.vue'
 import { Plus, Trash2, Mic, MessageSquare, Server, Target, Sparkles, Monitor } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import FlowBand from '@/modules/settings/components/shared-layout/FlowBand.vue'
-import FlowStat from '@/modules/settings/components/shared-layout/FlowStat.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import FlowBand from '@/core/ui/shared-layout/FlowBand.vue'
+import FlowStat from '@/core/ui/shared-layout/FlowStat.vue'
 import EntityInput from '@/modules/entities/components/entity-input/EntityInput.vue'
 import { createRowKey } from '@/core/base/row-keys'
 

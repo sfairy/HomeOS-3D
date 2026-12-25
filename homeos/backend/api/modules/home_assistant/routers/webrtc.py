@@ -19,9 +19,9 @@ from pydantic import BaseModel, Field
 
 from .proxy import camera_license_allows
 from ..ha.integration.client import HAClientError
+from ..ha.integration.connection_diagnostics import ha_http_detail
 from ..ha.integration.connection_query import load_active_connection_snapshot
 from ..ha.integration.crypto import CredentialCipherError
-from ..ha.integration.errors import ha_http_detail
 from ....dependencies import ShortLivedLicensedViewer
 
 logger = logging.getLogger('homeos.ha_webrtc')

@@ -10,9 +10,9 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
 from .client import HAClientError
+from .connection_diagnostics import ha_failure_fields, ha_http_detail
 from .connection_query import active_connection
 from .crypto import CredentialCipherError
-from .errors import ha_failure_fields, ha_http_detail
 from ....devices.commands.command_proxy import build_control_result, build_service_call_dto, dispatch_service_call
 from ....devices.commands.command_proxy_auth import RegistryTargetResolver, assert_command_proxy_authorized
 from ....license import features as feature_codes

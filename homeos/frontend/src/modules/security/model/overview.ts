@@ -6,7 +6,7 @@
  *   - overview-actions.ts
  *   - overview-hazard.ts
  */
-import type { useChromeStore } from '../../../core/ui/chrome-store'
+import type { useChromeStore } from '../../../core/state/chrome-store'
 import type { SecurityOverviewSensor } from './overview-sensors'
 import type { useReduceSecuritySensitivity } from '../composables/use-reduce-security-sensitivity'
 import { callService } from '@/modules/entities/api/entities'
@@ -17,8 +17,8 @@ import {
   triggerSecurityEmergency,
 } from '@/modules/security/api/security'
 import { sceneEntityIdFromRecord } from '@/modules/entities/model/scene-script'
-import { normalizeSecurityEmergency } from '@/modules/dashboard/model/layout/security-emergency'
-import type { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { normalizeSecurityEmergency } from '@/modules/layout/security-emergency'
+import type { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { loadPresenceHome } from '@/modules/presence/model/load-presence-home'
 import { executeSecurityPanelArm } from '@/modules/security/model/panel-arm'
 import { interpretSecurityArmResult } from '@/modules/security/model/panel-arm-result'
@@ -26,7 +26,7 @@ import type { useSecurityPanelStatus } from '@/modules/security/composables/use-
 import { configEpoch, getConfigSection, getMaxRemoteNotifications } from '@/core/config/frontend-config.store.ts'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { logger } from '@/core/base/logger'
-import type { SecurityMode } from '@/modules/dashboard/model/layout-config'
+import type { SecurityMode } from '@/modules/layout/layout-config'
 import { hapticAlert } from '@/core/ui/haptics'
 import { formatHazardBindingSummaryText, hasAnyHazardSensorBinding } from '@homeos/shared/setup'
 import { AlertTriangle, Shield, ShieldCheck } from '@lucide/vue'

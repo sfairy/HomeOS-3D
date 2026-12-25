@@ -230,12 +230,12 @@
 
 <script setup>
 import { ref, watch, computed, nextTick, defineAsyncComponent } from 'vue'
-import { useLayoutConfigRef } from '@/modules/dashboard/model/layout/use-layout-config-ref'
-import PageShell from '@/modules/settings/components/shell/PageShell.vue'
-import CardIntro from '@/modules/settings/components/shell/CardIntro.vue'
-import FlowBand from '@/modules/settings/components/shared-layout/FlowBand.vue'
-import FlowStat from '@/modules/settings/components/shared-layout/FlowStat.vue'
-import HubSubnav from '@/modules/settings/components/shared-layout/HubSubnav.vue'
+import { useLayoutConfigRef } from '@/modules/layout/composables/use-layout-config-ref'
+import PageShell from '@/core/ui/shell/PageShell.vue'
+import CardIntro from '@/core/ui/shell/CardIntro.vue'
+import FlowBand from '@/core/ui/shared-layout/FlowBand.vue'
+import FlowStat from '@/core/ui/shared-layout/FlowStat.vue'
+import HubSubnav from '@/core/ui/shared-layout/HubSubnav.vue'
 import {
   Database,
   Layout,
@@ -257,13 +257,13 @@ import '../../model/appearance/layout-panels-style-loader'
 import { useDashboardFooterEditor } from '@/modules/settings/composables/appearance/use-layout'
 import { useScaling } from '@/core/ui/use-scaling'
 import { reloadFrontendConfig } from '@/core/config/frontend-config.store.ts'
-import { handleSystemConfigPatchError, useSystemConfig } from '@/modules/dashboard/model/layout/use-system-config'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
+import { handleSystemConfigPatchError, useSystemConfig } from '@/modules/layout/composables/use-system-config'
+import { useChromeStore } from '../../../../core/state/chrome-store'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import NavTabEditor from './NavTabEditor.vue'
 import { useSettingsSidebarReentryReset } from '@/core/ui/hub-viewport'
 import { useSettingsHubRouteSection } from '@/modules/settings/model/shared/hub'
-import { useSettingsPendingChanges } from '@/modules/dashboard/model/layout/pending'
+import { useSettingsPendingChanges } from '@/modules/layout/pending'
 
 const props = defineProps({ activeTab: { type: String, default: 'general' } })
 

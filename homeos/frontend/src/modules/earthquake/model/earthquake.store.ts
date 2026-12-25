@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import type { EarthquakeAlertPayload } from '@/modules/earthquake/model/earthquake'
 import { haversineDistanceKm, refineAlertCountdown } from '@homeos/shared/earthquake'
 import { syncEarthquakeDismiss } from './layout'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { schedulePoll } from '@/core/base/poll-scheduler'
 
 /** 自动关闭延迟（毫秒）：预警弹出 60 秒后若用户未操作则自动关闭 */

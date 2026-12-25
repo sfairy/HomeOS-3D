@@ -92,7 +92,7 @@
 import HosSelect from '@/modules/entities/components/entity-select/HosSelect.vue'
 import { computed, watch } from 'vue'
 import { SlidersHorizontal, RotateCcw, Settings2 } from '@lucide/vue'
-import { useAreaOptions } from '@/modules/entities/model/use-area-options'
+import { useAreaOptions } from '@/modules/entities/composables/use-area-options'
 import type { DeviceFilterState } from '@/modules/devices/model/device'
 
 // 默认筛选状态：全状态、无房间、名称升序、默认开启「仅显示可控设备」。

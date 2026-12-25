@@ -64,7 +64,7 @@ import { RouterLink } from 'vue-router'
 import VEmptyState from '@/core/ui/primitives/VEmptyState.vue'
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import {
   countQuickActionBatteryLow,
   countQuickActionClimateActive,

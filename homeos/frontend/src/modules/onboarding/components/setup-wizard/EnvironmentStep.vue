@@ -2,7 +2,7 @@
 <script setup>
 import { inject } from 'vue'
 import { Sparkles, Loader2 } from '@lucide/vue'
-import OrchTabs from '@/modules/settings/components/shell/OrchTabs.vue'
+import OrchTabs from '@/core/ui/shell/OrchTabs.vue'
 import EntityInput from '@/modules/entities/components/entity-input/EntityInput.vue'
 import VProgressBar from '@/core/ui/primitives/VProgressBar.vue'
 import RegistryDegradedGuide from '@/modules/settings/components/shared/RegistryDegradedGuide.vue'

@@ -211,13 +211,13 @@
 import { computed, onDeactivated, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import '@/modules/settings/styles/shared-overrides-media.css'
 import { RefreshCw } from '@lucide/vue'
-import PageShell from '@/modules/settings/components/shell/PageShell.vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
+import PageShell from '@/core/ui/shell/PageShell.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import PendingSaveAction from '@/modules/settings/components/shared/PendingSaveAction.vue'
 import HosSelect from '@/modules/entities/components/entity-select/HosSelect.vue'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
-import { useRegisterSettingsTabPending } from '@/modules/dashboard/model/layout/pending'
+import { useChromeStore } from '../../../../core/state/chrome-store'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
+import { useRegisterSettingsTabPending } from '@/modules/layout/pending'
 import {
   listMediaArrivals,
   listMusicPlayers,

@@ -10,55 +10,30 @@ import {
   createExtraSourcesSection,
   modelListHint,
   openGameMainEntityPicker,
-  renderWindowOpenerSection,
-  renderDoorOpenerSection,
   renderCarOpeningSection,
   renderCarPresenceBlock,
   renderVehicleStateMapping,
+  renderWindowOpenerSection,
+  renderDoorOpenerSection,
 } from './sections'
 import { ENVIRONMENT_CATEGORY_LABELS, bindPickerRow, openDeviceCategoryPicker } from './picker-row'
 import { openConfigurationPicker, type ConfigurationChoice } from '../configuration-picker'
-import { appendConfigListSummary } from '../config-list-summary'
-import {
-  USER_IMAGE_ACCEPT,
-  fetchUserImageJson,
-  imageUploadError,
-  isUserImageFile,
-  uploadUserImage,
-} from '@/studio/shared/user-image-upload'
 import { configurationProgress } from '../configuration-progress'
 import { appendLightLongPressSettings } from './light-long-press-section'
 import { appendFloorHeatingSection, pruneFloorHeating } from './floor-heating-section'
 import { appendBackgroundOpacityControl } from '../../core/label-appearance'
 import { bathEffectEditor } from '../../devices/bath-heater/bath-heater-editor'
-import {
-  carChargingMappingError,
-  carClickAction,
-  carOpeningReading,
-  carPresenceEntityAllowed,
-  carPresenceReading,
-  carState,
-  standardCarBindings,
-} from '../../devices/vehicle/vehicle'
-import {
-  carTireWheels as carTireWheelsFor,
-  defaultCarTires,
-  retargetCarTires,
-  supportsCarTires,
-} from '../../devices/vehicle/vehicle'
+import { carClickAction, standardCarBindings } from '../../devices/vehicle/vehicle'
 import { curtainGroupCandidates, curtainGroupEntryId } from '../../devices/cover/cover'
 import { deviceEntityCatalog } from '../device-entity-config'
 import { purifierDeviceChanged } from '../../devices/climate/climate-extras'
-import { fanReverseStateOptions, fanSourceAllowed, resolveFanBindingState } from '../../devices/fan/fan'
+import { fanSourceAllowed } from '../../devices/fan/fan'
 import { normalizeInteraction3dLightingMode } from '@/studio/bridge/definition'
 import { createStandardLightEffectsEditor } from '../light-effects-editor'
-import { createPopupPositionSection } from './popup-position-section'
 import { createFocusSection } from './focus-section'
-import type { DevicePopupPreset } from '@/studio/shared/popup-placement'
 import { openInteraction3dRangeEditor } from '../range-dialog'
 import { openVacuumMapEditor } from '../../devices/vacuum/vacuum'
 import { purifierState } from '../../devices/purifier/purifier-state'
-import { nasGroups } from '../../devices/nas/nas'
 import { lightState } from '../../devices/light/light'
 import { deviceMistState, isDeviceMistSource } from '../../environment/device-mist'
 import { rangehoodState } from '../../environment/rangehood-state'
@@ -74,235 +49,23 @@ import { shellConfirm } from '@/studio/platform/shell-chrome'
 import { genericDeviceProfile } from '../../devices/device/device'
 import { bindSolarSource, solarOptions, suggestedSolarSource } from '../../devices/solar/solar-binding'
 import { solarOutput } from '../../devices/solar/solar-output'
-
-/** 面板总装外部依赖（宿主 `attachEditorPanelRendering` 体内提升的兄弟函数 + 入参 `e`）。可变依赖 `refreshBatchButtons` 经 `refreshBatchButtonsCell` 注入以回写宿主 `let`。 */
-/** NAS 配置里的单个指标条目（`statusSource.metrics[]`）。 */
-interface NasMetricEntry {
-  entityId: string
-  label: string
-  group: string
-  columns?: number
-  rows?: number
-}
-
-/** 选择器里读到的条目 / 模型字段（配置编辑器内部形状）。 */
-interface PickerChoiceRecord {
-  id?: string
-  label?: string
-  icon?: string
-  modelId?: string
-  floorId?: string
-  name?: string
-}
-
-interface PanelAssemblyDeps {
-  /** 配置编辑器上下文对象（`editorHost.panelElement` / `editorHost.createElement` / `editorHost.draftProperties` 等）。 */
-  editorHost: any
-  /** 批处理按钮重建器的可变单元（代理到宿主 `let refreshBatchButtons`）。 */
-  refreshBatchButtonsCell: { current: () => any }
-  /** 局部重绘编辑器预览。 */
-  refreshEditorPreview: (markChanged?: boolean) => any
-  /** 建一个分区容器（标题 + section）；`collapsible: false` 表示常驻展开（配置范围等）。 */
-  createConfigSection: (sectionTitle: any, sectionOptions?: { collapsible?: boolean; hideTitle?: boolean }) => any
-  /** 下拉行。参数较多（容器 / 标签 / 选项 / 回调），按不透明回调注入。 */
-  createSelectRow: (...args: any[]) => any
-  /** 行控件工厂（标签 + 控件 → 一行元素）。 */
-  createSettingRow: (rowContainer: any, rowLabel: any, rowControl: any) => any
-  /** 关闭「新增」确认弹窗。 */
-  closeAddDialog: () => any
-  /** 建一个配置行容器。 */
-  createConfigRow: (parentSectionElement: any) => any
-  /** 数字输入行。参数较多，按不透明回调注入。 */
-  createNumberRow: (...args: any[]) => any
-  /** 按设备种类切换编辑会话（决定字段集与基线快照）。参数较多，按不透明回调注入。 */
-  switchEditorKind: (...args: any[]) => any
-  /** 尺寸行（宽 / 高 / 点击范围 / 缓动时长）。 */
-  createSizeRow: (sizeRowContainer: any, sizeRowLabel: any, readSizeValue: any, onSizeValueChange: any) => any
-  /** 「一键应用到其他」批量对话框（灯光 / 幕布分组共用）。 */
-  openCurtainGroupBatchApplyDialog: (sourceGroup: any, linkedFieldProbe?: boolean) => any
-  /** 列出改动过的字段名（用于「N 项修改」计数）。 */
-  listChangedFields: (changedItem: any) => any
-  /** 吸尘器快捷面板。 */
-  renderVacuumShortcutPanel: () => any
-  /** 额外控制项分区（空调 / 晾衣架 / 风扇 / 净化器 / 热水器的附加控件）。 */
-  renderExtraControlsSection: () => any
-  /** 运行时属性（供状态规则与持久化共用的形状）。参数较多，按不透明回调注入。 */
-  buildRuntimeProperties: (...args: any[]) => any
-  /** 可新增的模型清单。 */
-  listAddableModels: () => any[]
-  /** 打开「新增」弹窗。 */
-  openAddDialog: (addDialogTriggerEvent?: any) => any
-  /** 幕布分组分区。 */
-  renderCurtainGroupSection: (curtainGroup: any) => any
-  /** 灯光组合分区。 */
-  renderLightCombinationSection: (combination: any) => any
-  renderBoilerSection: () => any
-  openMetricsDialog: (metricsTargetEntry: any) => any
-  /** 空气净化器绑定分区。 */
-  renderAirPurifierBindingSection: (sizeFieldContainer: any, sizeFieldTarget: any, sizeFieldOptions: any) => any
-  /** 打开幕布分组对话框。 */
-  openCurtainGroupDialog: (onCancel: any) => any
-  /** 打开灯光组合对话框。 */
-  openLightCombinationDialog: (target: any, addToExisting?: boolean) => any
-  /** 图标尺寸联动。 */
-  syncLinkedIconSize: (targetConfig: any, nextButtonSize: any) => any
-  /** 状态规则分区渲染（已先搬入 `./panel-sections`，此处按宿主薄绑定注入）。 */
-  renderStatusRuleSection: (statusSettingsSectionElement: any, statusItem: any, statusOptions?: any) => any
-  /** 保存按钮元素（宿主 `const`，第 615 行建）。 */
-  saveButtonElement: any
-}
-
-/** 取元素所属 document（面板可能在 iframe 里渲染）。 */
-function hostDocumentOf(element: HTMLElement): Document {
-  return element.ownerDocument || document
-}
-
-/** 为当前 3D 条目追加「弹窗位置」分区（所有设备配置共用）。 */
-function appendPopupPositionSection(
-  deps: PanelAssemblyDeps,
-  itemId: string | undefined,
-  preset: DevicePopupPreset = 'general',
-  previewItemId = itemId,
-): void {
-  if (!itemId) return
-  createPopupPositionSection({
-    host: {
-      createElement: deps.editorHost.createElement,
-      createButton: deps.editorHost.createButton,
-      errorMessageElement: deps.editorHost.errorMessageElement,
-      isDisposed: () => deps.editorHost.isDisposed,
-    },
-    draftProperties: deps.editorHost.draftProperties,
-    createSection: deps.createConfigSection,
-    itemId,
-    preset,
-    onChange: () => deps.refreshEditorPreview(),
-    onSetPopupEditing: (active: boolean) => {
-      const editorRuntime = deps.editorHost.editorRuntime
-      if (!editorRuntime?.setPopupEditing) throw new Error('3D 画面还未就绪，请稍候再调整弹窗位置。')
-      return editorRuntime.setPopupEditing(active, previewItemId)
-    },
-    getPopupEditing: () => deps.editorHost.editorRuntime?.popupEditing === true,
-  })
-}
-
-/** 把刚追加的「弹窗位置」分区挪到「聚焦 / 跟随视角」分区上方（组合类段落先建好了视角分区）。 */
-function placePopupPositionSectionAboveFocus(panelElement: HTMLElement): void {
-  const popupSectionElement = panelElement.querySelector<HTMLElement>('.i3d-popup-device-section')
-  const focusSectionElement = panelElement.querySelector<HTMLElement>('.i3d-focus-settings')
-  if (!popupSectionElement || !focusSectionElement) return
-  const sharedParent = focusSectionElement.parentElement
-  if (!sharedParent || sharedParent !== popupSectionElement.parentElement) return
-  // 视角分区已经排在弹窗位置前面时才需要挪动。
-  if (!(focusSectionElement.compareDocumentPosition(popupSectionElement) & Node.DOCUMENT_POSITION_FOLLOWING)) return
-  sharedParent.insertBefore(popupSectionElement, focusSectionElement)
-}
-
-type EntityStateSource = { get?: (entityId: string) => unknown } & Record<string, unknown>
-
-/** 取暖壁挂炉整面板：配置全在采暖段，不走通用模型列表。 */
-function renderHeatingBoilerPanel(
-  deps: PanelAssemblyDeps,
-  saveButtonElement: HTMLButtonElement,
-  renderPanel: () => unknown,
-): void {
-  const boiler = deps.renderBoilerSection()
-  if (boiler) {
-    const extraSourcesSectionElement = createExtraSourcesSection({
-      editorHost: deps.editorHost,
-      createConfigSection: deps.createConfigSection,
-      item: boiler,
-      primaryDeviceId: boiler.deviceId || '',
-      usesDeviceCatalog: true,
-      refreshEditorPreview: deps.refreshEditorPreview,
-      renderPanel,
-      onExtraControlChanged: (removedEntityId: string | null) => {
-        if (!removedEntityId) return
-        boiler.extraControls = (boiler.extraControls || []).filter(
-          (control: any) => control.entityId !== removedEntityId,
-        )
-        pruneFloorHeating(boiler)
-      },
-    })
-    deps.editorHost.panelElement.append(extraSourcesSectionElement)
-    appendPopupPositionSection(deps, boiler.id || deps.editorHost.text)
-    createFocusSection({
-      editorHost: deps.editorHost,
-      createConfigSection: deps.createConfigSection,
-      createNumberRow: deps.createNumberRow,
-      refreshEditorPreview: deps.refreshEditorPreview,
-      renderPanel,
-      item: boiler,
-      itemId: boiler.id || deps.editorHost.text,
-      cameraPropertyKey: 'focusCamera',
-    })
-  }
-  deps.editorHost.panelElement.append(deps.editorHost.errorMessageElement)
-  saveButtonElement.disabled =
-    deps.editorHost.isSaving ||
-    !deps.editorHost.isAccessAllowed ||
-    deps.editorHost.isCameraEditing ||
-    deps.editorHost.isCameraCommandPending
-  if (deps.editorHost.isCameraEditing || deps.editorHost.isCameraCommandPending) {
-    for (const lockedControl of deps.editorHost.panelElement.querySelectorAll('input, select, button'))
-      if (!lockedControl.closest('.i3d-focus-settings')) lockedControl.disabled = true
-  }
-}
-
-/** 读绑定实体的状态：优先状态中枢的 get，退化为普通对象下标。 */
-function readBoundEntityState(store: unknown, entityId: string) {
-  const stateStore = store as EntityStateSource | null | undefined
-  const read = stateStore?.get
-  return typeof read === 'function' ? read.call(stateStore, entityId) : stateStore?.[entityId]
-}
-
-/** 实体目录里的对应条目；目录还没加载时给一个只有 entityId 的占位。 */
-function effectsCatalogEntry(entities: readonly { entityId?: string }[], entityId: string) {
-  return entities.find((entry) => entry.entityId === entityId) || { entityId }
-}
-
-/** 媒体设备的点击行为：电视与投影仪共用一套，比普通设备多三项「开机时…」。 */
-function mediaClickActionOptions(deviceKind: string) {
-  const label = mediaDeviceLabel(deviceKind, '电视')
-  return [
-    ['focus-panel', '聚焦并显示控制'],
-    ['panel', '仅显示控制'],
-    ['focus', '仅聚焦'],
-    ['turn-on-focus', '开关' + label + '（开机时聚焦）'],
-    ['turn-on', '仅开关' + label],
-    ['turn-on-panel', '开关' + label + '（开机时显示控制）'],
-  ]
-}
-
-/** 媒体设备在面板文案里的名字：电视 / 投影仪。 */
-function mediaDeviceLabel(deviceKind: string, fallback = '媒体设备') {
-  return mediaDeviceProfile(deviceKind)?.label || fallback
-}
-
-/** 实体选择器的 `deviceKind`：电源类用专属文案，浴霸走 climate 域。 */
-function itemPickerDeviceKind(targetField: string, deviceKind: string, isMediaDevice: boolean, isBathHeater: boolean) {
-  if (targetField !== 'powerEntity') return isBathHeater ? 'bath-heater' : deviceKind
-  if (deviceKind === 'computer') return 'computer-power'
-  return isMediaDevice ? deviceKind + '-power' : 'television-power'
-}
-
-/** 实体选择器的「当前值」：不同目标字段各读条目上的一个字段。 */
-function itemPickerCurrentValue(
-  targetField: string,
-  context: {
-    vector: Record<string, any>
-    bindingContainer: boolean
-    temperatureHumidityKinds: () => string
-  },
-): any {
-  const { vector } = context
-  if (targetField === 'device') return context.bindingContainer ? context.temperatureHumidityKinds() : vector.deviceId
-  if (targetField === 'vacuum') return vector.deviceId
-  if (targetField === 'powerEntity') return vector.powerEntityId
-  if (targetField === 'nas') return vector.statusSource?.deviceId
-  if (targetField === 'icon') return vector.icon
-  return vector.entityId
-}
+import type { PanelAssemblyDeps, PickerChoiceRecord } from './panel-assembly-context'
+import {
+  appendPopupPositionSection,
+  effectsCatalogEntry,
+  hostDocumentOf,
+  itemPickerCurrentValue,
+  itemPickerDeviceKind,
+  mediaClickActionOptions,
+  placePopupPositionSectionAboveFocus,
+  readBoundEntityState,
+} from './panel-assembly-shared'
+import { createItemListHeading, openCurrentItemPicker } from './panel-assembly-list-header'
+import { renderHeatingBoilerPanel } from './panel-assembly-boiler-panel'
+import { appendNasMetricChooser } from './panel-assembly-nas-section'
+import { appendDeviceScreenImageSection } from './panel-assembly-screen-image'
+import { appendCarStatusSection } from './panel-assembly-car-section'
+import { appendFanControlSection } from './panel-assembly-fan-section'
 
 export function renderPanelImpl(deps: PanelAssemblyDeps) {
   // 切片内 24 处递归自调用 `renderPanel()`：复用同一 deps，调用方不必重复装配句柄。
@@ -472,23 +235,18 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         editorHost.createElement('p', 'i3d-note', '在独立弹窗中拖动范围；保存范围后，再点击“保存配置”保存到当前控件。'),
       )
     }
-    currentContainer = createConfigSection(editorHost.usesModelBinding ? '模型列表' : '灯光列表', {
-      collapsible: false,
+    const {
+      container: itemListContainerElement,
+      headingElement: lightHeadingElement,
+      actionsElement: lightListActionsElement,
+      addableModels: addItemButton,
+    } = createItemListHeading(editorHost, {
+      createConfigSection,
+      listAddableModels,
+      openAddDialog,
+      isLightEditor: editorHost.deviceKind === 'light',
     })
-    currentContainer.className += ' i3d-compact-list'
-    const lightHeadingElement = editorHost.createElement('div', 'i3d-light-heading'),
-      addItemButton = listAddableModels(),
-      addEntryButton = editorHost.createButton('添加' + editorHost.kindLabel, openAddDialog)
-    addEntryButton.disabled = !addItemButton.length
-    lightHeadingElement.className = 'i3d-config-list-row'
-    const lightListActionsElement =
-      editorHost.deviceKind === 'light' ? editorHost.createElement('div', 'i3d-light-list-actions') : null
-    currentContainer.append(lightHeadingElement)
-    lightListActionsElement &&
-      (currentContainer.classList.add('i3d-light-list'), currentContainer.append(lightListActionsElement))
-    ;(lightListActionsElement || lightHeadingElement).append(addEntryButton)
-    // 灯光列表顶部常驻「灯组 N · 已配置 X · 未配置 Y」进度，并在本层还没有灯组时给出建组指引；同一段口径也覆盖模型列表 / 环境标签 / 快捷指令（见 config-list-summary）。
-    appendConfigListSummary(editorHost, currentContainer)
+    currentContainer = itemListContainerElement
     const isLightEditor = editorHost.deviceKind === 'light',
       lightCombinationList: any[] = editorHost.draftProperties.lightCombinations || [],
       groupedCurtainModelIdSet = new Set(
@@ -533,90 +291,6 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       curtainGroupOptions = editorHost.selectedCurtainGroupId
         ? curtainGroupEntryId(editorHost.findCurtainGroupOf(editorHost.selectedCurtainGroupId))
         : editorHost.describeGroupFieldValue()
-    /** 当前设备 / 当前按钮选择器（上游 `v516`）：列出本层已配置条目并标出模型是否还在。 */
-    function openCurrentItemPicker() {
-      const optionsDocument: Document = editorHost.editorDialogElement.ownerDocument,
-        currentItemId = editorHost.describeGroupFieldValue(),
-        currentFloorRecord = (editorHost.sceneMetadata.floors as ReadonlyArray<Record<string, unknown>>).find(
-          (floorProbe) => floorProbe.id === editorHost.floorSelection,
-        ),
-        floorModelRecords = (
-          currentFloorRecord
-            ? (editorHost.usesModelBinding
-                ? currentFloorRecord[editorHost.collectionKey]
-                : currentFloorRecord.groups) || []
-            : []
-        ) as ReadonlyArray<PickerChoiceRecord>,
-        pickerGeneration = ++editorHost.pickerGeneration
-      editorHost.pickerHandle?.close()
-      const pickerHandle = openConfigurationPicker({
-        document: optionsDocument,
-        title: '选择' + (editorHost.isDeviceKind ? '当前设备' : '当前' + editorHost.kindLabel + '按钮'),
-        kicker: 'CONFIGURED ITEMS',
-        unit: editorHost.kindLabel,
-        // 上游三条 picker 共用同一句说明：楼层 + 该模式的操作提示 + 保存动作。
-        description:
-          '当前楼层：' +
-          (String(currentFloorRecord?.name ?? '').trim() || '未知楼层') +
-          '。选择已配置项继续编辑。最后点击“保存配置”应用修改。',
-        selectedId: currentItemId,
-        summary: configurationProgress({ requiresModel: false, bindings: floorItems }),
-        emptyMessage: '当前楼层还没有配置对象。',
-        sections: [
-          {
-            options: (floorItems as ReadonlyArray<PickerChoiceRecord>).map((itemOptionEntry) => {
-              const isCurtainGroupOption =
-                  editorHost.isCoverMode &&
-                  (editorHost.getCurtainGroupList() as ReadonlyArray<PickerChoiceRecord>).some(
-                    (groupProbe) => curtainGroupEntryId(groupProbe) === itemOptionEntry.id,
-                  ),
-                isLightCombinationOption =
-                  isLightEditor &&
-                  lightCombinationList.some((combinationProbe: any) => combinationProbe.id === itemOptionEntry.id),
-                hasModel = floorModelRecords.some((modelProbe) => modelProbe.id === itemOptionEntry.modelId)
-              return {
-                id: String(itemOptionEntry.id),
-                label: itemOptionEntry.label || editorHost.kindLabel,
-                icon: itemOptionEntry.icon || editorHost.defaultIcon,
-                wrapLabel: true,
-                state:
-                  isCurtainGroupOption || isLightCombinationOption || !editorHost.usesModelBinding || hasModel
-                    ? ('configured' as const)
-                    : ('missing' as const),
-                detail: isCurtainGroupOption
-                  ? '已配置 · 双层窗帘组合'
-                  : isLightCombinationOption
-                    ? '已配置 · 灯光组合'
-                    : editorHost.isTemperatureHumidityMode
-                      ? '已配置 · 环境标签'
-                      : !editorHost.usesModelBinding || hasModel
-                        ? '已配置 · ' +
-                          editorHost.describeItem(
-                            floorModelRecords.find((modelProbe) => modelProbe.id === itemOptionEntry.modelId) ||
-                              itemOptionEntry,
-                          )
-                        : editorHost.kindLabel +
-                          (editorHost.usesModelBinding ? '缺失 · 可重新关联或删除' : '缺失 · 可删除此配置'),
-              }
-            }),
-          },
-        ],
-        async onSelect(pickedItemId: string) {
-          if (editorHost.isDisposed || !editorHost.isAccessAllowed || pickerGeneration !== editorHost.pickerGeneration)
-            throw new Error('该配置已变更，请重新选择。')
-          editorHost.text = pickedItemId
-          editorHost.selectedCurtainGroupId = ''
-          refreshEditorPreview()
-          renderPanel()
-        },
-        onClose() {
-          editorHost.pickerHandle === pickerHandle && (editorHost.pickerHandle = null)
-        },
-      })
-      editorHost.isDisposed || !editorHost.isAccessAllowed || pickerGeneration !== editorHost.pickerGeneration
-        ? pickerHandle.close()
-        : (editorHost.pickerHandle = pickerHandle)
-    }
     // 「当前按钮」初值在兜底之后再取（上面的兜底会改写 text）。
     !floorItems.some((itemProbe: any) => itemProbe.id === curtainGroupOptions) &&
       !editorHost.selectedCurtainGroupId &&
@@ -627,7 +301,19 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         rowLabel: editorHost.isDeviceKind ? '当前设备' : '当前按钮',
         currentLabel:
           floorItems.find((itemProbe: any) => itemProbe.id === editorHost.describeGroupFieldValue())?.label || '',
-        onOpen: openCurrentItemPicker,
+        onOpen: () =>
+          openCurrentItemPicker({
+            editorHost,
+            floorItems,
+            isLightEditor,
+            lightCombinationList,
+            onPicked: (pickedItemId: string) => {
+              editorHost.text = pickedItemId
+              editorHost.selectedCurtainGroupId = ''
+              refreshEditorPreview()
+              renderPanel()
+            },
+          }),
       })
     const activeCurtainGroup =
       editorHost.isCoverMode &&
@@ -1339,274 +1025,25 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         uploadAriaLabel: string,
         emptyStatusText: string,
         noteText: string,
-      ) => {
-        const posterAssetSection = createConfigSection(sectionTitle),
-          posterAssetStatusElement = editorHost.createElement('p', 'i3d-note', emptyStatusText),
-          posterAssetUploadInput = editorHost.createElement('input')
-        posterAssetUploadInput.type = 'file'
-        posterAssetUploadInput.accept = USER_IMAGE_ACCEPT
-        posterAssetUploadInput.hidden = true
-        posterAssetUploadInput.setAttribute('aria-label', uploadAriaLabel)
-        let isPosterUploading = false
-        const currentScreenAssetId = () => {
-            const assetId = vector.screenImage?.assetId
-            return typeof assetId == 'string' && /^user:[0-9a-f]{32}$/i.test(assetId.trim())
-              ? assetId.trim().toLowerCase()
-              : ''
-          },
-          refreshPosterAssetUi = () => {
-            const hasPoster = !!currentScreenAssetId()
-            posterAssetStatusElement.textContent = isPosterUploading
-              ? '上传中…'
-              : hasPoster
-                ? emptyStatusText + '（已设置）'
-                : emptyStatusText
-          },
-          uploadPosterAsset = async (selectedFile: any) => {
-            if (!selectedFile || isPosterUploading) return
-            isPosterUploading = true
-            refreshPosterAssetUi()
-            try {
-              if (!isUserImageFile(selectedFile)) throw new Error('仅支持 PNG、JPG、WebP、SVG 等图片格式。')
-              vector.screenImage = {
-                assetId: await uploadUserImage(selectedFile, {
-                  request: fetchUserImageJson,
-                }),
-              }
-              refreshEditorPreview()
-            } catch (uploadError: any) {
-              posterAssetStatusElement.textContent = imageUploadError(uploadError)
-              isPosterUploading = false
-              return
-            }
-            isPosterUploading = false
-            refreshPosterAssetUi()
-            rebuildPosterActions()
-          }
-        const posterActionsRow = editorHost.createElement('div', 'i3d-focus-actions'),
-          posterPreviewElement = editorHost.createElement('img')
-        posterPreviewElement.alt = imageAlt
-        Object.assign(posterPreviewElement.style, {
-          width: '100%',
-          maxHeight: '150px',
-          objectFit: 'contain',
+      ) =>
+        appendDeviceScreenImageSection(
+          { editorHost, vector, createConfigSection, refreshEditorPreview, currentContainer },
+          sectionTitle,
+          imageAlt,
+          uploadAriaLabel,
+          emptyStatusText,
+          noteText,
+        )
+      if (editorHost.isNasMode)
+        appendNasMetricChooser(currentContainer, {
+          editorHost,
+          vector,
+          createConfigSection,
+          createSettingRow,
+          openItemPicker,
+          refreshEditorPreview,
+          renderPanel,
         })
-        const rebuildPosterActions = () => {
-          posterActionsRow.replaceChildren()
-          const screenAssetId = currentScreenAssetId()
-          const hasPoster = !!screenAssetId
-          const posterId = screenAssetId.slice(5)
-          posterPreviewElement.src = hasPoster ? '/api/v1/assets/user/' + posterId : ''
-          const uploadButton = editorHost.createButton(hasPoster ? '替换图片' : '上传图片', () => {
-            if (!isPosterUploading) posterAssetUploadInput.click()
-          })
-          uploadButton.className = 'i3d-picker-button'
-          uploadButton.disabled = isPosterUploading
-          posterActionsRow.append(uploadButton)
-          if (hasPoster) {
-            posterActionsRow.before(posterPreviewElement)
-            const deleteButton = editorHost.createButton('删除图片', async () => {
-              if (isPosterUploading) return
-              try {
-                await fetch('/api/v1/assets/user/' + posterId, {
-                  method: 'DELETE',
-                  credentials: 'same-origin',
-                })
-              } catch {
-                /* 网络副作用失败不影响本地状态：调用方会在下一轮刷新或用户重试时收敛 */
-              }
-              delete vector.screenImage
-              refreshPosterAssetUi()
-              rebuildPosterActions()
-              refreshEditorPreview()
-            })
-            // 与面板里其它删除按钮同一套破坏性样式（淡红底 + 垃圾桶图标）。
-            deleteButton.className = 'i3d-destructive'
-            posterActionsRow.append(deleteButton)
-          } else posterPreviewElement.remove()
-        }
-        refreshPosterAssetUi()
-        rebuildPosterActions()
-        posterAssetUploadInput.addEventListener('change', () => {
-          const selectedPosterFile = posterAssetUploadInput.files?.[0]
-          posterAssetUploadInput.value = ''
-          uploadPosterAsset(selectedPosterFile)
-        })
-        posterAssetSection.append(
-          posterAssetStatusElement,
-          posterActionsRow,
-          posterAssetUploadInput,
-          editorHost.createElement('p', 'i3d-note', noteText),
-        )
-        currentContainer.append(posterAssetSection)
-      }
-      if (editorHost.isNasMode) {
-        function appendNasMetricChooser(container: HTMLElement) {
-          const nasStatusSource = vector.statusSource as {
-              groupOrder?: string[]
-              visibleMetrics?: string[]
-              metrics: NasMetricEntry[]
-            },
-            nasPreviewButton = editorHost.createButton('实时预览弹窗', async () => {
-              try {
-                await editorHost.editorRuntime?.focusCommand('preview-device-panel', vector.id)
-              } catch (nasPreviewError) {
-                editorHost.isDisposed ||
-                  (editorHost.errorMessageElement.textContent = (nasPreviewError as Error)?.message)
-              }
-            })
-          container.append(
-            nasPreviewButton,
-            editorHost.createElement(
-              'p',
-              'i3d-note',
-              '勾选显示内容；在预览中拖动卡片调整组内顺序、拖动右下角调整大小。修改实时预览，保存配置后生效。',
-            ),
-          )
-          const nasChooserDetails = editorHost.createElement('details', 'i3d-extra-chooser'),
-            nasChooserSummary = editorHost.createElement('summary'),
-            nasSearchInput = editorHost.createElement('input'),
-            nasChooserActions = editorHost.createElement('div', 'dialog-actions'),
-            nasEntityList = editorHost.createElement('div', 'i3d-extra-entity-list')
-          nasSearchInput.placeholder = '搜索 NAS 指标名称或 ID'
-          nasSearchInput.setAttribute('aria-label', '搜索 NAS 指标')
-          const selectedMetricIds = () =>
-              new Set<string>(
-                nasStatusSource.visibleMetrics ||
-                  nasStatusSource.metrics.map((metricProbe: NasMetricEntry) => metricProbe.entityId),
-              ),
-            isChooserAlive = () =>
-              !editorHost.isDisposed && editorHost.isAccessAllowed && vector.statusSource === nasStatusSource,
-            syncChooserSummary = () =>
-              (nasChooserSummary.textContent = '选择显示内容（已选 ' + selectedMetricIds().size + ' 项）'),
-            toggleAllMetrics = (selectAll: boolean) => {
-              isChooserAlive() &&
-                ((nasStatusSource.visibleMetrics = selectAll
-                  ? nasStatusSource.metrics.map((metricProbe: NasMetricEntry) => metricProbe.entityId)
-                  : []),
-                renderNasMetricList(),
-                refreshEditorPreview())
-            }
-          nasChooserActions.append(
-            editorHost.createButton('全选', () => toggleAllMetrics(true)),
-            editorHost.createButton('全不选', () => toggleAllMetrics(false)),
-          )
-          function renderNasMetricList() {
-            nasEntityList.replaceChildren()
-            syncChooserSummary()
-            const selectedIds = selectedMetricIds(),
-              searchQuery = String(nasSearchInput.value).trim().toLowerCase(),
-              orderedGroups = nasGroups(nasStatusSource).filter(([nasGroupProbe]) =>
-                nasStatusSource.metrics.some(
-                  (groupMetricProbe: NasMetricEntry) => groupMetricProbe.group === nasGroupProbe,
-                ),
-              )
-            for (const [groupIndex, groupEntry] of orderedGroups.entries()) {
-              const [metricGroupKey, metricGroupLabel] = groupEntry as [string, string],
-                groupMetrics = nasStatusSource.metrics.filter(
-                  (groupMetricProbe: NasMetricEntry) =>
-                    groupMetricProbe.group === metricGroupKey &&
-                    (groupMetricProbe.label + ' ' + groupMetricProbe.entityId).toLowerCase().includes(searchQuery),
-                )
-              if (!groupMetrics.length) continue
-              const groupSectionElement = editorHost.createElement('section'),
-                groupHeadingElement = editorHost.createElement('div', 'i3d-nas-fields-heading'),
-                moveMetricGroup = (groupOffset: number) => {
-                  if (!isChooserAlive()) return
-                  const groupTargetIndex = groupIndex + groupOffset
-                  groupTargetIndex < 0 ||
-                    groupTargetIndex >= orderedGroups.length ||
-                    (([orderedGroups[groupIndex], orderedGroups[groupTargetIndex]] = [
-                      orderedGroups[groupTargetIndex],
-                      orderedGroups[groupIndex],
-                    ]),
-                    (nasStatusSource.groupOrder = orderedGroups.map((orderedGroupProbe) => orderedGroupProbe[0])),
-                    renderNasMetricList(),
-                    refreshEditorPreview())
-                },
-                groupUpButton = editorHost.createButton('↑', () => moveMetricGroup(-1)),
-                groupDownButton = editorHost.createButton('↓', () => moveMetricGroup(1))
-              groupUpButton.disabled = groupIndex === 0
-              groupDownButton.disabled = groupIndex === orderedGroups.length - 1
-              groupUpButton.setAttribute('aria-label', '上移' + metricGroupLabel + '分组')
-              groupDownButton.setAttribute('aria-label', '下移' + metricGroupLabel + '分组')
-              groupHeadingElement.append(
-                editorHost.createElement('h4', '', metricGroupLabel),
-                groupUpButton,
-                groupDownButton,
-              )
-              groupSectionElement.append(groupHeadingElement)
-              for (const nasMetricEntry of groupMetrics) {
-                const metricRowElement = editorHost.createElement('label', 'i3d-extra-entity-row'),
-                  metricCheckboxElement = editorHost.createElement('input')
-                metricCheckboxElement.type = 'checkbox'
-                metricCheckboxElement.checked = selectedIds.has(nasMetricEntry.entityId)
-                metricCheckboxElement.setAttribute('aria-label', nasMetricEntry.label)
-                metricRowElement.title = nasMetricEntry.entityId
-                metricCheckboxElement.addEventListener('change', () => {
-                  if (!isChooserAlive()) return
-                  const nextSelectedIds = selectedMetricIds()
-                  metricCheckboxElement.checked
-                    ? nextSelectedIds.add(nasMetricEntry.entityId)
-                    : nextSelectedIds.delete(nasMetricEntry.entityId),
-                    // 保持 metrics 原顺序，只过滤可见项。
-                    (nasStatusSource.visibleMetrics = nasStatusSource.metrics
-                      .filter((visibleMetricProbe: NasMetricEntry) => nextSelectedIds.has(visibleMetricProbe.entityId))
-                      .map((visibleMetricProbe: NasMetricEntry) => visibleMetricProbe.entityId)),
-                    syncChooserSummary(),
-                    refreshEditorPreview()
-                })
-                const metricDetailElement = editorHost.createElement('span')
-                metricDetailElement.append(
-                  editorHost.createElement('strong', '', nasMetricEntry.label),
-                  editorHost.createElement('small', '', nasMetricEntry.entityId),
-                )
-                metricRowElement.append(metricCheckboxElement, metricDetailElement)
-                groupSectionElement.append(metricRowElement)
-              }
-              nasEntityList.append(groupSectionElement)
-            }
-            nasEntityList.children.length ||
-              nasEntityList.append(editorHost.createElement('p', 'i3d-note', '没有匹配的指标。'))
-          }
-          nasSearchInput.addEventListener('input', renderNasMetricList)
-          nasChooserDetails.append(nasChooserSummary, nasSearchInput, nasChooserActions, nasEntityList)
-          container.append(nasChooserDetails)
-          renderNasMetricList()
-        }
-        const nasSourceButton = editorHost.createButton(
-          vector.statusSource?.name || '选择飞牛、群晖或绿联',
-          () => void openItemPicker('nas', nasSourceButton),
-        )
-        if (
-          ((nasSourceButton.className = 'i3d-picker-button'),
-          createSettingRow(currentContainer, 'NAS 数据来源', nasSourceButton),
-          vector.statusSource?.metrics?.length)
-        ) {
-          // 指标勾选独立成「功能设置」分区（上游同口径）：它和「数据来源」是两件事。
-          appendNasMetricChooser(createConfigSection('功能设置'))
-        }
-        currentContainer.append(
-          editorHost.createElement(
-            'p',
-            'i3d-note',
-            vector.statusSource
-              ? vector.statusSource.metrics.length
-                ? '已匹配 ' + vector.statusSource.metrics.length + ' 项状态。点击数据来源可重新匹配；弹窗只展示状态。'
-                : '已关联 NAS，暂未找到启用的状态指标。请在 Home Assistant 启用指标并同步目录，再点击数据来源重新匹配。'
-              : '选择整台 NAS，自动匹配 CPU、内存、温度、存储和网络。无需逐个选择传感器。',
-          ),
-        )
-        if (vector.entityId && !vector.statusSource) {
-          currentContainer.append(
-            editorHost.createElement(
-              'p',
-              'i3d-note',
-              '旧版绑定仅按 on/off 控制指示灯，不会开关 NAS 或关联整台设备。安全状态表示告警，不应作为开机依据；选择 NAS 数据来源后将替换旧绑定。',
-            ),
-          )
-        }
-      }
       const boundEntityPickerButton = editorHost.createButton(
         '',
         () => void openItemPicker('entity', boundEntityPickerButton),
@@ -1911,299 +1348,21 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             '开机时显示这张图片，关机时显示深色屏幕。支持 PNG、JPG/JPEG、WebP、SVG、GIF、BMP、TIFF、AVIF、HEIC/HEIF 和 ICO；图片保持原比例。',
           )
       }
-      if (editorHost.deviceKind === 'smallcar') {
-        const carStatusSectionElement = createConfigSection('车辆状态'),
-          carEntityCatalog = deviceEntityCatalog(
-            editorHost.entities,
-            vector.deviceId,
-            editorHost.latestStates || editorHost.states,
-          ),
-          readCarEntityState = (entityId: string) => {
-            const carStatesRef = editorHost.latestStates ? editorHost.latestStates : editorHost.states
-            return carStatesRef?.get?.(entityId) ?? carStatesRef?.[entityId] ?? null
-          },
-          carStateSource = { get: readCarEntityState },
-          vehicleStateRefreshers: Array<() => void> = [],
-          openVehicleEntityPicker = ({
-            trigger,
-            title,
-            entityId,
-            onSelect,
-          }: {
-            trigger: HTMLElement
-            title: string
-            entityId?: string
-            onSelect: (entityId: string, catalogEntity?: any) => void
-          }) => {
-            const pickerGeneration = ++editorHost.pickerGeneration
-            editorHost.pickerHandle?.close()
-            const handlePromise = editorHost.pickers?.entity?.({
-              trigger,
-              current: entityId || '',
-              deviceKind: 'device-status',
-              title,
-              entityFilter: (entityProbe: any) => carPresenceEntityAllowed(entityProbe.entityId),
-              onSelect(pickedEntityId: string, catalogEntity?: any) {
-                if (
-                  editorHost.isDisposed ||
-                  !editorHost.isAccessAllowed ||
-                  pickerGeneration !== editorHost.pickerGeneration ||
-                  !trigger.isConnected ||
-                  !editorHost.getItemList().includes(vector)
-                )
-                  return
-                if (pickedEntityId === entityId) return
-                if (pickedEntityId && !carPresenceEntityAllowed(pickedEntityId)) return
-                if (catalogEntity?.entityId === pickedEntityId)
-                  editorHost.entities = [
-                    ...editorHost.entities.filter((catalogProbe: any) => catalogProbe.entityId !== pickedEntityId),
-                    catalogEntity,
-                  ]
-                onSelect(pickedEntityId || '', catalogEntity)
-                refreshEditorPreview()
-                renderPanel()
-              },
-            })
-            Promise.resolve(handlePromise)
-              .then((pickerHandle: any) => {
-                editorHost.isDisposed ||
-                !editorHost.isAccessAllowed ||
-                pickerGeneration !== editorHost.pickerGeneration ||
-                !trigger.isConnected
-                  ? pickerHandle?.close()
-                  : (editorHost.pickerHandle = pickerHandle)
-              })
-              .catch((pickerError: any) => {
-                !editorHost.isDisposed &&
-                  pickerGeneration === editorHost.pickerGeneration &&
-                  (editorHost.errorMessageElement.textContent = pickerError?.message || String(pickerError))
-              })
-          },
-          // 「在家 / 离家」与「四门两舱」两段共用的依赖：同一个实体目录、同一份草稿对象。
-          carCarMotionDeps = () => ({
-            createElement: editorHost.createElement,
-            createConfigSection,
-            createConfigRow,
-            createSelectRow,
-            createSettingRow,
-            entityCatalog: carEntityCatalog,
-            item: vector,
-            openVehicleEntityPicker,
-            readPresence: () => {
-              const presenceReading = carPresenceReading(vector, carStateSource as any, '')
-              return { ...presenceReading, matched: presenceReading.home }
-            },
-            readOpening: (part: string) => {
-              const openingReading = carOpeningReading(vector.openings?.[part], carStateSource as any, '')
-              return { ...openingReading, matched: openingReading.open }
-            },
-            isEditable: () => !editorHost.isDisposed && editorHost.isAccessAllowed,
-            registerRefresh: (refresh: () => void) => {
-              vehicleStateRefreshers.push(refresh)
-            },
-            previewCarOpening: (part: string, opening: boolean) =>
-              (editorHost as any).previewCarOpening?.(String(vector.id || ''), part, opening),
-            refreshEditorPreview,
-            renderPanel,
-          })
-        // 「车辆状态」分区：电量实体是普通行；「车辆充电」是一条`details.i3d-vehicle-state[data-vehicle-state=charging]`，自带折叠标题与「· 已绑定」（`.i3d-vehicle-state-bound`）。
-        const chargingDetailsElement = editorHost.createElement('details', 'i3d-vehicle-state')
-        chargingDetailsElement.dataset.vehicleState = 'charging'
-        chargingDetailsElement.open = !!vector.chargingEntityId
-        chargingDetailsElement.append(editorHost.createElement('summary', '', '车辆充电（可选）') as HTMLElement)
-        vector.chargingEntityId &&
-          chargingDetailsElement
-            .querySelector('summary')!
-            .append(editorHost.createElement('span', 'i3d-vehicle-state-bound', ' · 已绑定'))
-        const chargingBodyElement = editorHost.createElement('div', 'i3d-vehicle-state-body'),
-          chargingSelectHostElement = editorHost.createElement('div', 'i3d-vehicle-state-fields')
-        chargingBodyElement.append(chargingSelectHostElement)
-        chargingDetailsElement.append(chargingBodyElement)
-        for (const [carBindingField, carBindingLabel, carBindingDomains] of [
-          ['batteryEntityId', '电量实体（%）', ['sensor']],
-          ['chargingEntityId', '充电状态实体', ['binary_sensor', 'sensor']],
-        ] as [string, string, string[]][]) {
-          const carBindingOptions = carEntityCatalog
-            .filter(
-              (carEntityProbe) =>
-                carBindingDomains.includes(carEntityProbe.entityId.split('.')[0]) &&
-                carEntityProbe.enabled !== false &&
-                !['missing', 'disabled'].includes(carEntityProbe.status),
-            )
-            .map((carEntityOptionEntry) => [
-              carEntityOptionEntry.entityId,
-              (carEntityOptionEntry.name || carEntityOptionEntry.entityId) + ' · ' + carEntityOptionEntry.entityId,
-            ])
-          vector[carBindingField] &&
-            !carBindingOptions.some(([carOptionEntityId]) => carOptionEntityId === vector[carBindingField]) &&
-            carBindingOptions.unshift([vector[carBindingField], vector[carBindingField] + '（失效或不属于当前设备）'])
-          createSelectRow(
-            // 充电状态实体落在 details 里，电量实体留在分区直属行（实测顺序）。
-            carBindingField === 'chargingEntityId' ? chargingSelectHostElement : carStatusSectionElement,
-            carBindingLabel,
-            [['', '未绑定'], ...carBindingOptions],
-            vector[carBindingField] || '',
-            (pickedCarEntityId: any) => {
-              ;(vector[carBindingField] = pickedCarEntityId),
-                carBindingField === 'chargingEntityId' && delete vector.chargingStates,
-                refreshEditorPreview(),
-                renderPanel()
-            },
-          )
-        }
-        carStatusSectionElement.append(chargingDetailsElement)
-        carStatusSectionElement.append(renderCarPresenceBlock(carCarMotionDeps()))
-        // 实测：未绑定充电实体时 body 里**只有**实体选择一行，值输入与读数框都不出现。
-        vector.chargingEntityId &&
-          renderVehicleStateMapping(chargingBodyElement, carCarMotionDeps(), {
-            mapping: vector.chargingStates,
-            singleValue: true,
-            groups: [
-              ['active', '充电中', '充电状态值'],
-              ['inactive', '不充电', '不充电状态值'],
-            ],
-            read: () => {
-              const carStatusSnapshot = carState(vector, carStateSource as any)
-              return {
-                raw: carStatusSnapshot.chargingRaw,
-                available: !!carStatusSnapshot.chargingRaw,
-                matched: carStatusSnapshot.charging,
-                automatic: !vector.chargingStates,
-              }
-            },
-            validate: () => (vector.chargingStates ? carChargingMappingError(vector.chargingStates) : ''),
-            changeMapping: (nextMapping) => {
-              nextMapping ? (vector.chargingStates = nextMapping) : delete vector.chargingStates
-            },
-          })
-        editorHost.refreshEffectSettings = () => {
-          for (const refresh of [...vehicleStateRefreshers]) refresh()
-        }
-        editorHost.refreshEffectSettings()
-        // 顺序：车辆状态（电量 / 充电 / 在家离家）→ 车辆开合 → 汽车状态卡片 → 四轮胎压。
-        renderCarOpeningSection(carCarMotionDeps())
-        editorHost.refreshEffectSettings()
-        // 汽车状态卡片（顺序：车辆状态 → 汽车状态卡片 → 四轮胎压）。
-        const carStatusCardSectionElement = createConfigSection('汽车状态卡片')
-        renderAirPurifierBindingSection(carStatusCardSectionElement, vector, {
-          width: 'cardWidth',
-          font: 'cardFontSize',
-          opacity: 'cardOpacity',
+      if (editorHost.deviceKind === 'smallcar')
+        appendCarStatusSection({
+          editorHost,
+          vector,
+          createConfigSection,
+          createConfigRow,
+          createSelectRow,
+          createSettingRow,
+          refreshEditorPreview,
+          renderPanel,
+          renderCarPresenceBlock,
+          renderVehicleStateMapping,
+          renderCarOpeningSection,
+          renderAirPurifierBindingSection,
         })
-        // 轮胎压：车型取景元数据里现成的 `type`，四轮车与电瓶车显示（轮位表不同）。
-        const carModelEntry = editorHost.sceneMetadata?.floors
-            ?.find((carFloorProbe: any) => carFloorProbe.id === vector.floorId)
-            ?.cars?.find((carModelProbe: any) => carModelProbe.id === vector.modelId),
-          carModelType = carModelEntry?.type,
-          carSupportsTires = supportsCarTires(carModelType)
-        if (!carSupportsTires) delete vector.tirePressure
-        else {
-          const tireSectionElement = createConfigSection(carModelType === 'scooter' ? '前后轮胎压' : '四轮胎压'),
-            tireWheelCatalog = deviceEntityCatalog(
-              editorHost.entities,
-              vector.deviceId,
-              editorHost.latestStates || editorHost.states,
-            ).filter(
-              (tireEntityProbe) =>
-                tireEntityProbe.entityId.startsWith('sensor.') &&
-                tireEntityProbe.enabled !== false &&
-                !['missing', 'disabled'].includes(tireEntityProbe.status),
-            ),
-            tireWheelOptions = tireWheelCatalog.map((tireEntityOptionEntry) => [
-              tireEntityOptionEntry.entityId,
-              tireEntityOptionEntry.name || '未命名实体',
-            ]),
-            tireShowInput = editorHost.createElement('input')
-          // 车型切换（四轮 ↔ 双轮）时先按新轮位表收口 —— 上游是整块替换`tirePressure`（开关随之关闭），所以这里的后续读写都要用收口后的对象。
-          const retargetedTires = retargetCarTires(vector.tirePressure || defaultCarTires(), carModelType)
-          vector.tirePressure = retargetedTires
-          const tireConfig = retargetedTires
-          tireShowInput.type = 'checkbox'
-          tireShowInput.checked = tireConfig.enabled === true
-          tireShowInput.addEventListener('change', () => {
-            vector.tirePressure
-              ? (vector.tirePressure.enabled = tireShowInput.checked)
-              : (vector.tirePressure = {
-                  ...defaultCarTires(),
-                  enabled: tireShowInput.checked,
-                }),
-              refreshEditorPreview(),
-              renderPanel()
-          })
-          createSettingRow(tireSectionElement, '显示胎压', tireShowInput)
-          // 行顺序：显示胎压 → 轮位胎压实体 → 胎压显示方式 → 胎压字号（px） → 背景不透明度。
-          for (const tireWheel of carTireWheelsFor(carModelType) ?? []) {
-            const tireWheelValue = tireConfig.wheels[tireWheel.key] || '',
-              tireWheelRowOptions = [...tireWheelOptions]
-            // 失效实体插在「未绑定」之后（用 splice(1, 0, …)），不顶到列表首位。
-            tireWheelValue &&
-              !tireWheelRowOptions.some(([tireOptionEntityId]) => tireOptionEntityId === tireWheelValue) &&
-              tireWheelRowOptions.splice(1, 0, [
-                tireWheelValue,
-                (catalogEntityLabel(editorHost, tireWheelValue) || '已绑定实体') + '（失效或不属于当前设备）',
-              ])
-            createSelectRow(
-              tireSectionElement,
-              tireWheel.label + '胎压实体',
-              [['', '未绑定'], ...tireWheelRowOptions],
-              tireWheelValue,
-              (pickedTireEntityId: string) => {
-                pickedTireEntityId
-                  ? (tireConfig.wheels[tireWheel.key] = pickedTireEntityId)
-                  : delete tireConfig.wheels[tireWheel.key]
-                vector.tirePressure = tireConfig
-                refreshEditorPreview()
-              },
-            )
-          }
-          createSelectRow(
-            tireSectionElement,
-            '胎压显示方式',
-            [
-              ['compact', '简洁数值'],
-              ['named', '数值和轮位'],
-            ],
-            tireConfig.mode === 'named' ? 'named' : 'compact',
-            (nextTireMode: string) => {
-              tireConfig.mode = nextTireMode === 'named' ? 'named' : 'compact'
-              refreshEditorPreview()
-            },
-          )
-          // 字号对齐 `_0x4e6a59(...,!0x0)`：step=any、只校验 > 0、无上下限、输入即预览。
-          const tireFontInput = editorHost.createElement('input'),
-            applyTireFontSize = (nextTireFontSize: number) => {
-              tireConfig.fontSize = nextTireFontSize
-              refreshEditorPreview()
-            }
-          tireFontInput.type = 'number'
-          tireFontInput.step = 'any'
-          tireFontInput.value = String(Number.isFinite(tireConfig.fontSize) ? tireConfig.fontSize : 14)
-          tireFontInput.addEventListener('input', () => {
-            const tireFontDraft = tireFontInput.value.trim() === '' ? NaN : Number(tireFontInput.value)
-            Number.isFinite(tireFontDraft) &&
-              tireFontDraft > 0 &&
-              tireFontDraft !== tireConfig.fontSize &&
-              applyTireFontSize(tireFontDraft)
-          })
-          tireFontInput.addEventListener('change', () => {
-            const tireFontDraft = tireFontInput.value.trim() === '' ? NaN : Number(tireFontInput.value)
-            Number.isFinite(tireFontDraft) && tireFontDraft > 0
-              ? ((tireFontInput.value = String(tireFontDraft)),
-                tireFontDraft !== tireConfig.fontSize && applyTireFontSize(tireFontDraft))
-              : (tireFontInput.value = String(tireConfig.fontSize))
-          })
-          createSettingRow(tireSectionElement, '胎压字号（px）', tireFontInput)
-          appendBackgroundOpacityControl(tireSectionElement, tireConfig, 'opacity', refreshEditorPreview)
-          tireSectionElement.append(
-            editorHost.createElement(
-              'p',
-              'i3d-note',
-              '轮位以车辆朝前时为准。单位沿用实体；未绑定轮位不显示，读数不可用时显示 —。字号和背景不透明度只影响胎压，电量卡片独立设置。',
-            ),
-          )
-        }
-        // 顺序已在上方落地（车辆状态 → 开合 → 胎压），这里不再追加。
-      }
       if (editorHost.isAirerMode) {
         const airerDirectionSectionElement = createConfigSection('实体升降方向')
         createSelectRow(
@@ -2527,139 +1686,17 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         }
         editorHost.redrawRangehoodSection()
       }
-      if (editorHost.deviceKind === 'fan') {
-        const fanControlSection = createConfigSection('风扇控制')
-        createSelectRow(
-          fanControlSection,
-          '外观模式',
-          [
-            ['tower', '电风扇 / 塔扇'],
-            ['ceiling', '吊扇'],
-          ],
-          vector.visualMode === 'ceiling' ? 'ceiling' : 'tower',
-          (nextValue: string) => {
-            vector.visualMode = nextValue === 'ceiling' ? 'ceiling' : 'tower'
-            refreshEditorPreview()
-          },
-        )
-        const fanDeviceId = vector.deviceId || itemEntityMetadata?.deviceId || itemEntityMetadata?.device_id || ''
-        const entityRecord = (entityId: string) =>
-          (editorHost.entities || []).find(
-            (entityProbe: any) => (entityProbe.entityId || entityProbe.entity_id) === entityId,
-          ) || {}
-        const entityLiveState = (entityId: string) => {
-          const states = editorHost.latestStates || editorHost.states
-          if (!entityId || !states) return null
-          const entry = states instanceof Map ? states.get(entityId) : states?.[entityId]
-          return entry?.newState || entry || null
-        }
-        const makeFanFollowButton = (
-          fieldKey: 'runEntityId' | 'speedEntityId' | 'directionEntityId',
-          followKind: 'run' | 'speed' | 'direction',
-          emptyLabel: string,
-        ) => {
-          const button = editorHost.createButton('', async () => {
-            const generation = ++editorHost.pickerGeneration
-            try {
-              const handle = await editorHost.pickers?.entity?.({
-                trigger: button,
-                deviceKind: 'fan',
-                current: vector[fieldKey] || '',
-                onSelect(_device: any, entity: any) {
-                  if (
-                    editorHost.isDisposed ||
-                    !editorHost.isAccessAllowed ||
-                    generation !== editorHost.pickerGeneration ||
-                    !editorHost.getItemList().includes(vector)
-                  )
-                    return
-                  const nextEntityId = entity?.entityId || ''
-                  if (
-                    nextEntityId &&
-                    !fanSourceAllowed(followKind, entity || entityRecord(nextEntityId), vector, fanDeviceId)
-                  ) {
-                    editorHost.errorMessageElement.textContent = '请选择当前设备已选附加功能中的有效实体。'
-                    return
-                  }
-                  if (nextEntityId) vector[fieldKey] = nextEntityId
-                  else delete vector[fieldKey]
-                  if (followKind === 'direction') delete vector.reverseState
-                  refreshEditorPreview()
-                  renderPanel()
-                },
-              })
-              generation !== editorHost.pickerGeneration ? handle?.close() : (editorHost.activePickerHandle = handle)
-            } catch (error: any) {
-              editorHost.errorMessageElement.textContent = error?.message || String(error)
-            }
-          })
-          button.className = 'i3d-picker-button'
-          // 按钮只印实体名；解析不到给占位文案，实体 ID 只进 `title` 供排障。
-          button.append(
-            editorHost.createElement(
-              'span',
-              '',
-              catalogEntityLabel(editorHost, vector[fieldKey]) || (vector[fieldKey] ? '已绑定实体' : emptyLabel),
-            ),
-          )
-          button.title = vector[fieldKey] || emptyLabel
-          return button
-        }
-        const bladeSection = editorHost.createElement('div', 'i3d-config-row')
-        bladeSection.append(editorHost.createElement('h4', '', '扇叶动画'))
-        bladeSection.append(
-          editorHost.createElement(
-            'p',
-            'i3d-note',
-            '默认跟随主实体；纯自定义时选择运行开关和风速。这里只指定动画来源，控制仍在附加功能中。风速 0 不代替关机。',
-          ),
-        )
-        createSettingRow(bladeSection, '运行跟随', makeFanFollowButton('runEntityId', 'run', '未选择（跟随主实体）'))
-        createSettingRow(
-          bladeSection,
-          '风速跟随',
-          makeFanFollowButton('speedEntityId', 'speed', '未选择（跟随主实体）'),
-        )
-        createSettingRow(
-          bladeSection,
-          '方向跟随',
-          makeFanFollowButton('directionEntityId', 'direction', '未选择（跟随主实体）'),
-        )
-        if (vector.directionEntityId) {
-          const reverseOptions = fanReverseStateOptions(
-            vector.directionEntityId,
-            entityLiveState(vector.directionEntityId),
-          )
-          const reverseChoices: [string, string][] = [['', '请选择设备的反转状态'], ...reverseOptions]
-          if (vector.reverseState && !reverseOptions.some(([value]) => value === vector.reverseState)) {
-            reverseChoices.unshift([vector.reverseState, vector.reverseState + '（当前未找到）'])
-          }
-          createSelectRow(
-            bladeSection,
-            '反转对应状态',
-            reverseChoices,
-            vector.reverseState || '',
-            (nextValue: string) => {
-              if (nextValue) vector.reverseState = nextValue
-              else delete vector.reverseState
-              refreshEditorPreview()
-              renderPanel()
-            },
-          )
-        }
-        const fanPreview = resolveFanBindingState(vector, editorHost.latestStates || editorHost.states || {})
-        bladeSection.append(
-          editorHost.createElement(
-            'p',
-            'i3d-note',
-            '扇叶状态：' +
-              (fanPreview.label || '状态未知') +
-              ' · ' +
-              (fanPreview.directionKnown ? (fanPreview.direction < 0 ? '反转' : '正转') : '方向未知'),
-          ),
-        )
-        fanControlSection.append(bladeSection)
-      }
+      if (editorHost.deviceKind === 'fan')
+        appendFanControlSection({
+          editorHost,
+          vector,
+          itemEntityMetadata,
+          createConfigSection,
+          createSelectRow,
+          createSettingRow,
+          refreshEditorPreview,
+          renderPanel,
+        })
       // 开门器：与开窗器同一套装配方式，宿主是门模型、实体是 switch。
       if (editorHost.isDoorOpenerMode)
         currentContainer = renderDoorOpenerSection(

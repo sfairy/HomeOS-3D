@@ -48,8 +48,8 @@ import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { AlertTriangle } from '@lucide/vue'
 import InsightCard from '@/modules/entities/components/InsightCard.vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import SectionHead from '@/modules/settings/components/shared-layout/SectionHead.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import SectionHead from '@/core/ui/shared-layout/SectionHead.vue'
 import { isDeepLinkCurrent } from '@/core/registry/settings-route'
 
 const route = useRoute()

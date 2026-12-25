@@ -66,7 +66,7 @@
 /** 单行文本输入确认框：必填校验与确认/取消，打开时自动聚焦并全选输入框。 */
 import { ref, computed, watch, nextTick } from 'vue'
 import { PencilLine } from '@lucide/vue'
-import { useChromeStore } from '../chrome-store'
+import { useChromeStore } from '../../state/chrome-store'
 import { useFocusTrap } from '@/core/ui/use-focus-trap'
 import { useBackgroundInert } from '@/core/ui/use-background-inert'
 import { useBodyScrollLock } from '@/core/ui/use-body-scroll-lock'

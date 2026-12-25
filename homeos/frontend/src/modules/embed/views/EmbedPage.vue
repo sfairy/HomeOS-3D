@@ -79,15 +79,15 @@
 import { ref, computed, watch, onUnmounted, onDeactivated, onActivated } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { AlertTriangle, MonitorPlay, Globe } from '@lucide/vue'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import {
   getEmbedBlockReason,
   isIframeChromeError,
   resolveEmbedIframeSrc,
   clearAllEmbedCtxCookies,
   setEmbedCtxCookie,
-} from '@/modules/dashboard/model/layout'
-import { resolveMoviePilotUrl } from '@/modules/dashboard/model/layout'
+} from '@/modules/layout'
+import { resolveMoviePilotUrl } from '@/modules/layout'
 import { getEmbedOrigin } from '@/modules/auth/model/store-links'
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
 

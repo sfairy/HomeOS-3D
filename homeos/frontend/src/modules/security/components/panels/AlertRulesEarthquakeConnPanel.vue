@@ -90,8 +90,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Loader2, Radio } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import SectionHead from '@/modules/settings/components/shared-layout/SectionHead.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import SectionHead from '@/core/ui/shared-layout/SectionHead.vue'
 import type { EarthquakeStatusPayload } from '@/modules/earthquake/api/earthquake'
 import { formatLocaleString, formatRelativeSecondsFromNow } from '@/core/format/text'
 

@@ -255,11 +255,11 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Zap, Plus, Layers, AlertTriangle } from '@lucide/vue'
 import SecurityActionRow from './SecurityActionRow.vue'
-import RangeField from '@/modules/settings/components/shared-layout/RangeField.vue'
+import RangeField from '@/core/ui/shared-layout/RangeField.vue'
 import { SETTINGS_RANGE_STEP } from '@/modules/settings/model/settings'
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
-import { ensureSecurityEmergency } from '@/modules/dashboard/model/layout/security-emergency'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
+import { ensureSecurityEmergency } from '@/modules/layout/security-emergency'
 
 const props = defineProps({
   embedded: { type: Boolean, default: false },

@@ -78,8 +78,8 @@
 import { ArrowUpFromLine, Square, ArrowDownToLine } from '@lucide/vue'
 import PopupShell from '@/modules/entities/components/popups/PopupShell.vue'
 import PopupHead from '@/modules/entities/components/popups/PopupHead.vue'
-import { defineEntityPopupProps } from '@/modules/entities/model/popup/use-entity-popup'
-import { useCoverControlPopup } from '@/modules/entities/model/popup/use-cover-control-popup'
+import { defineEntityPopupProps } from '@/modules/entities/composables/use-entity-popup'
+import { useCoverControlPopup } from '@/modules/entities/composables/use-cover-control-popup'
 
 const props = defineProps(defineEntityPopupProps())
 

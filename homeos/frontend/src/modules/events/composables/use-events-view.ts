@@ -1,8 +1,8 @@
 import { ref, onMounted, onUnmounted, watch, type Ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useChromeStore } from '../../../core/ui/chrome-store'
-import { useEnsureVisibleEntities } from '@/modules/entities/model/use-ensure-visible-entities'
+import { useChromeStore } from '../../../core/state/chrome-store'
+import { useEnsureVisibleEntities } from '@/modules/entities/composables/use-ensure-visible-entities'
 import { getEventLogConfig, loadFrontendConfig, onConfigChange } from '@/core/config/frontend-config.store.ts'
 import { formatCount, formatHourOption } from '../model/display'
 import {

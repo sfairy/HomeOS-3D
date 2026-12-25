@@ -1,6 +1,6 @@
 /** 智能管家对话的本地会话管理（历史归档 / 切换 / 新建 / 删除） */
 import type { Ref } from 'vue'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 import {
   AGENT_CHAT_HISTORY_LIMIT,
   buildAgentChatSession,

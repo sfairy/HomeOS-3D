@@ -11,6 +11,7 @@
     <ChartBody
       v-if="!stateVariant"
       :active-view="activeView"
+      :temperature-unit="temperatureUnit"
       :set-chart-ref="setChartRef"
     />
 
@@ -44,12 +45,21 @@ const setChartRef = (el: Element | ComponentPublicInstance | null) => {
   chartRef.value = el as HTMLElement | null
 }
 
-const { loading, viewOptions, activeView, hasEntities, hasSeries, hasViewSeries, viewEmptyTitle, summaryRows } =
-  useHomeClimateChart({
-    config: computed(() => props.config),
-    panelVisible: computed(() => props.panelVisible),
-    chartRef,
-  })
+const {
+  loading,
+  viewOptions,
+  activeView,
+  hasEntities,
+  hasSeries,
+  hasViewSeries,
+  viewEmptyTitle,
+  temperatureUnit,
+  summaryRows,
+} = useHomeClimateChart({
+  config: computed(() => props.config),
+  panelVisible: computed(() => props.panelVisible),
+  chartRef,
+})
 
 /**
  * 计算当前状态变体：

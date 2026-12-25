@@ -1,11 +1,11 @@
 import { getEntityDisplayName } from '@/modules/entities/model/derived'
 import { formatLocaleTime } from '@/core/format/text'
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
 import { viewportPointToPopupAnchor } from '@/core/ui/popup/use-popup-position'
 import { activeCanvasWidth, activeCanvasHeight } from '@/core/ui/use-scaling'
-import { usePerfClock } from '@/modules/dashboard/model/layout/use-perf-clock'
+import { usePerfClock } from '@/modules/layout/composables/use-perf-clock'
 import { useEntityDisplayEpoch } from '@/modules/entities/composables/entity'
 import {
   isElectricityEntity,
@@ -15,7 +15,7 @@ import {
   isUtilityEntity,
 } from '@/modules/entities/model/state'
 import { isFloatingPanelType, FLOATING_HUB_WIDTH_MAP } from '@/core/registry/widget-registry-meta'
-import type { FloatingWidget } from '@/modules/dashboard/model/layout-config'
+import type { FloatingWidget } from '@/modules/layout/layout-config'
 import type { FloatingHubContext } from '@/modules/dashboard/model/floating-hub'
 import {
   getPanelEdgeAnchorFromRect,

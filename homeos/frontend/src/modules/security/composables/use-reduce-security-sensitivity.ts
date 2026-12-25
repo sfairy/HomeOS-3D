@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { reduceSetupSecuritySensitivity } from '@/core/http/index'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import { logger } from '@/core/base/logger'
 
 /** 降低安防传感器告警灵敏度（延长冷却），向导与安防页共用 */

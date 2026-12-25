@@ -183,7 +183,7 @@ import AlertsTab from './analytics/AlertsTab.vue'
 import { useDeviceAnalyticsDashboardShell } from '@/modules/devices/model/analytics-dashboard'
 import { clearAdvisorUsageReport, fetchAdvisorUsageReport } from '@/core/http/index'
 import { getApiErrorMessage } from '@/core/base/error-message'
-import { useChromeStore } from '@/core/ui/chrome-store'
+import { useChromeStore } from '@/core/state/chrome-store'
 
 // 组件属性：visible 控制是否加载数据与初始化图表。
 const props = withDefaults(

@@ -96,11 +96,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Loader2, Radio, Filter, MapPin, Monitor, Volume2, TriangleAlert } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import FlowBand from '@/modules/settings/components/shared-layout/FlowBand.vue'
-import type { SettingsFlowStep } from '@/modules/settings/components/shared-layout/FlowBand.vue'
-import FlowStat from '@/modules/settings/components/shared-layout/FlowStat.vue'
-import FeatureMaster from '@/modules/settings/components/shared-layout/FeatureMaster.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import FlowBand from '@/core/ui/shared-layout/FlowBand.vue'
+import type { SettingsFlowStep } from '@/core/ui/shared-layout/FlowBand.vue'
+import FlowStat from '@/core/ui/shared-layout/FlowStat.vue'
+import FeatureMaster from '@/core/ui/shared-layout/FeatureMaster.vue'
 
 const props = defineProps<{
   enabled: boolean

@@ -26,19 +26,19 @@ import {
   Wrench,
   Zap,
 } from '@lucide/vue'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useChromeStore } from '../../../../core/state/chrome-store'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { clonePlain } from '@/core/format/values'
-import { useRegisterSettingsTabPending } from '@/modules/dashboard/model/layout/pending'
-import { getDefaultLayout } from '@/modules/dashboard/model/layout/defaults'
+import { useRegisterSettingsTabPending } from '@/modules/layout/pending'
+import { getDefaultLayout } from '@/modules/layout/defaults'
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
 import type {
   AgentCompanionConfig,
   AgentConfig,
   AgentProactiveConfig,
   SceneVoiceControl,
-} from '@/modules/dashboard/model/layout-config'
-import { normalizeAgentCompanion, resolveAgentCompanionPosition } from '@/modules/dashboard/model/layout'
+} from '@/modules/layout/layout-config'
+import { normalizeAgentCompanion, resolveAgentCompanionPosition } from '@/modules/layout'
 import { readAgentQuickPrompts as AGENT_CHAT_QUICK_PROMPTS } from '../../model/chat'
 
 import { useAgentPanelChat } from './use-agent-panel-chat'

@@ -274,9 +274,9 @@ import SettingsEmptyState from '@/modules/settings/components/shared/SettingsEmp
 import { computed } from 'vue'
 import HosSelect from '@/modules/entities/components/entity-select/HosSelect.vue'
 import { Copy, Monitor, RefreshCw, Smartphone, Trash2 } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import FlowBand from '@/modules/settings/components/shared-layout/FlowBand.vue'
-import FlowStat from '@/modules/settings/components/shared-layout/FlowStat.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import FlowBand from '@/core/ui/shared-layout/FlowBand.vue'
+import FlowStat from '@/core/ui/shared-layout/FlowStat.vue'
 import ApiQueryState from '@/core/ui/ApiQueryState.vue'
 import { useProfilesSection } from '../../model/profiles/index'
 

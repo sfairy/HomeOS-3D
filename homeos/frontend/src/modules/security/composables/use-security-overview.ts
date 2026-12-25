@@ -1,8 +1,8 @@
 /* 原 useSecurityOverview.ts 的实现 */
 import { computed, ref } from 'vue'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import { getApiErrorMessage } from '@/core/base/error-message'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { useSecurityPanelStatus } from '@/modules/security/composables/use-security-data'
 import { executeSecurityPanelArm } from '@/modules/security/model/panel-arm'
 import { useReduceSecuritySensitivity } from '@/modules/security/composables/use-reduce-security-sensitivity'

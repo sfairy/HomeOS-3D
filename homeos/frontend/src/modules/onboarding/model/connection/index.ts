@@ -1,12 +1,12 @@
 import { testHaConnection } from '@/modules/home-assistant/api/ha'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
 import { useHaConnectionStore } from '../../../home-assistant/model/ha/connection.store.ts'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { validateHaUrlForDeploy } from '@/modules/home-assistant/model/ha'
 import { copyTextWithNotify } from '@/core/ui/toast'
-import { useSettingsHubPending, useRegisterSettingsTabPending } from '@/modules/dashboard/model/layout/pending'
-import { useSettingsSave } from '@/modules/dashboard/model/layout/settings-save'
+import { useSettingsHubPending, useRegisterSettingsTabPending } from '@/modules/layout/pending'
+import { useSettingsSave } from '@/modules/layout/settings-save'
 import { onBeforeUnmount, ref, computed, onMounted } from 'vue'
 import { useSystemDiagnostics } from '@/modules/system/model/system-status'
 import { logger } from '@/core/base/logger'
@@ -16,7 +16,7 @@ import {
   handleSystemConfigPatchError,
   patchSystemConfig,
   useSystemConfig,
-} from '@/modules/dashboard/model/layout/use-system-config'
+} from '@/modules/layout/composables/use-system-config'
 import { useSettingsHubRouteSection } from '@/modules/settings/model/shared/hub'
 import { useSettingsSidebarReentryReset } from '@/core/ui/hub-viewport'
 

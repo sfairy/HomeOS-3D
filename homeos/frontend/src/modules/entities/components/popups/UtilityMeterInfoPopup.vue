@@ -106,7 +106,7 @@ import { useUtilityMeterPopup } from '@/modules/energy/model/utility-meter-popup
 import { useUtilityBalanceFields, parseJsonAttr } from '@/modules/energy/model/composables'
 import { readEnergyPopupAttr } from '@/modules/energy/model/popup-read'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { resolveUtilityMeterPreset } from '@/modules/energy/model/utility-meter-presets'
 import { isElectricityEntity, isGasEntity, isWaterEntity } from '@/modules/entities/model/state'
 

@@ -4,7 +4,7 @@
  * 背景：早期实现只用单一 `document.hidden` 判定暂停，keep-alive 停用中的页面仍持续订阅，
  * 或从隐藏恢复时误覆盖停用状态提前恢复订阅。这里锁定两个暂停源相互独立、任一为真即暂停。
  */
-import { resolvePausableListenerPaused } from '../../../../homeos/frontend/src/modules/entities/model/use-pausable-state-listener'
+import { resolvePausableListenerPaused } from '../../../../homeos/frontend/src/modules/entities/composables/use-pausable-state-listener'
 
 const failures: string[] = []
 function check(label: string, condition: boolean, detail = '') {

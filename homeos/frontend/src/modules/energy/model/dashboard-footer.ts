@@ -3,7 +3,7 @@ import type {
   DashboardFooterItem,
   FooterFieldOption,
   FooterSourceOption,
-} from '@/modules/dashboard/model/dashboard-footer'
+} from '@/modules/layout/dashboard-footer'
 import { normalizeEnergySource } from '@/modules/energy/model/source'
 import {
   FOOTER_ACCOUNT_INDEX_ALL,

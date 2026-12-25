@@ -1,6 +1,6 @@
 import { type Ref, ref } from 'vue'
 import type { Socket } from 'socket.io-client'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { useAuthStore } from '../../../auth/model/store'
 import { refreshPinnedEntitiesAfterStale } from './entity-factories'
 import { type EntityStateUpdateDeps, applyEntityStatesBatch } from './ws'

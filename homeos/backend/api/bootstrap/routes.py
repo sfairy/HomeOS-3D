@@ -9,19 +9,19 @@ from fastapi import FastAPI
 
 from ..modules.agent.routers.advisor_usage import router as advisor_usage_router
 from ..modules.agent.routers.mcp import router as mcp_router
-from ..modules.auth.router import router as auth_router
-from ..modules.automation.router import router as automation_router
+from ..modules.auth.routers.auth_account import router as auth_router
+from ..modules.automation.routers.automation_rules import router as automation_router
 from ..modules.automation.routers.home_mode import router as home_mode_router
 from ..modules.backup.routers.backups import router as backups_router
 from ..modules.backup.routers.system_backup import router as system_backup_router
-from ..modules.dashboard.router import router as projects_router
-from ..modules.devices.commands.router import router as command_proxy_router
+from ..modules.dashboard.routers.dashboard_panels import router as projects_router
+from ..modules.devices.commands.routers.service_call import router as command_proxy_router
 from ..modules.devices.routers.client_power import router as client_power_router
 from ..modules.devices.routers.device_profile import router as device_profile_router
 from ..modules.devices.routers.device_timer import router as device_timer_router
-from ..modules.earthquake.router import router as earthquake_router
-from ..modules.entities.router import router as entities_router
-from ..modules.events.router import router as events_router
+from ..modules.earthquake.routers.earthquake_alerts import router as earthquake_router
+from ..modules.entities.routers.entity_state import router as entities_router
+from ..modules.events.routers.event_log import router as events_router
 from ..modules.gateway.routers.embed_proxy import router as embed_proxy_router
 from ..modules.gateway.routers.go2rtc import router as go2rtc_router
 from ..modules.gateway.routers.moviepilot_proxy import router as moviepilot_proxy_router
@@ -30,16 +30,16 @@ from ..modules.home_assistant.routers.proxy import router as ha_proxy_router
 from ..modules.home_assistant.routers.routes import router as ha_router
 from ..modules.home_assistant.routers.routes import runtime_router
 from ..modules.home_assistant.routers.webrtc import router as ha_webrtc_router
-from ..modules.license.router import router as license_router
+from ..modules.license.routers.license_status import router as license_router
 from ..modules.logs.routers.global_logs import router as global_logs_router
-from ..modules.media.router import router as media_router
 from ..modules.media.routers.lifestyle import router as system_lifestyle_router
-from ..modules.notifications.router import router as notification_router
+from ..modules.media.routers.media_arrival import router as media_router
 from ..modules.notifications.routers.channels import router as channels_router
 from ..modules.notifications.routers.channels import wecom_router as channels_wecom_router
+from ..modules.notifications.routers.notification_rules import router as notification_router
 from ..modules.security.routers.security import router as security_router
 from ..modules.security.routers.security_panel import router as security_panel_router
-from ..modules.settings.router import router as public_config_router
+from ..modules.settings.routers.public_config import router as public_config_router
 from ..modules.settings.routers.settings_lock import router as settings_lock_router
 from ..modules.settings.routers.system_config import router as system_config_router
 from ..modules.settings.routers.ui_config import router as ui_config_router
@@ -54,9 +54,9 @@ from ..modules.studio.routers.materials import router as materials_router
 from ..modules.studio.routers.studio3d import router as studio3d_router
 from ..modules.system.routers.core import router as system_core_router
 from ..modules.system.routers.ops import router as system_ops_router
-from ..modules.voice.router import router as voice_router
+from ..modules.voice.routers.voice_control import router as voice_router
 from ..modules.voice.routers.voice_device import router as voice_device_router
-from ..modules.water.router import router as water_router
+from ..modules.water.routers.water_safety import router as water_router
 
 API_PREFIX = "/api/v1"
 
@@ -64,7 +64,7 @@ API_PREFIX = "/api/v1"
 def register_homeos_routers(app: FastAPI) -> None:
     """homeos ``/api/v1`` 业务路由（原 ``create_app`` 顺序）。"""
     # 智能管家路由最重（连带 modules.agent），在注册点导入以延迟 `import api.main`。
-    from ..modules.agent.router import router as agent_router
+    from ..modules.agent.routers.agent_chat import router as agent_router
     from ..modules.agent.routers.agent_learning import router as agent_learning_router
 
     app.include_router(auth_router, prefix=API_PREFIX)

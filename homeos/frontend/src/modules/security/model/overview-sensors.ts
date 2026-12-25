@@ -1,6 +1,6 @@
 import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
 import type { Component } from 'vue'
-import type { SecurityMode } from '@/modules/dashboard/model/layout-config'
+import type { SecurityMode } from '@/modules/layout/layout-config'
 import { Shield, ShieldOff, Home, Moon, ShieldCheck } from '@lucide/vue'
 
 export type SecurityOverviewSensor = {

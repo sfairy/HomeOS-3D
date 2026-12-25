@@ -22,10 +22,10 @@ import {
   resolveOrderedNavTabIds,
   NAV_TAB_PATHS,
   type NavTabPlacement,
-} from '@/modules/dashboard/model/layout'
-import { EMBED_TAB_ACCENTS, resolveEmbedNavAccent } from '@/modules/dashboard/model/layout'
-import { embedIconMap } from '@/modules/dashboard/model/layout'
-import { resolveMoviePilotUrl } from '@/modules/dashboard/model/layout'
+} from '@/modules/layout'
+import { EMBED_TAB_ACCENTS, resolveEmbedNavAccent } from '@/modules/layout'
+import { embedIconMap } from '@/modules/layout'
+import { resolveMoviePilotUrl } from '@/modules/layout'
 
 /** 主布局各导航 Tab ID → 中文展示名映射 */
 const MAIN_LAYOUT_NAV_LABELS: Record<string, string> = {

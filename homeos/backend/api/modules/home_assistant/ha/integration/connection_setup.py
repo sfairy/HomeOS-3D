@@ -11,8 +11,8 @@ from urllib.parse import urlparse, urlunparse
 import httpx
 
 from .client import HAClient, HAClientError, bypass_environment_proxy, normalize_base_url, websocket_url
+from .connection_diagnostics import connection_error_message, is_certificate_error
 from .endpoints import HAEndpoint
-from .errors import connection_error_message, is_certificate_error
 
 LOGGER = logging.getLogger("homeos.ha_setup")
 

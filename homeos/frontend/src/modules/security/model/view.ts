@@ -2,18 +2,18 @@ import { ref, computed, watch, type Component } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { Shield, Video, Clock } from '@lucide/vue'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import {
   useSecuritySensors,
   useSecurityPanelStatus,
   useSecurityEventsCalendar,
 } from '@/modules/security/composables/use-security-data'
-import { useRouteEntityProjection } from '@/modules/entities/model/use-route-entity-projection'
-import { useEnsureVisibleEntities } from '@/modules/entities/model/use-ensure-visible-entities'
+import { useRouteEntityProjection } from '@/modules/entities/composables/use-route-entity-projection'
+import { useEnsureVisibleEntities } from '@/modules/entities/composables/use-ensure-visible-entities'
 import { useHaDegrade } from '@/modules/entities/model/ha'
 import { collectHazardWatchedEntityIds } from '@homeos/shared/setup'
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
-import { securityCameraEntityIds } from '@/modules/dashboard/model/layout'
+import { securityCameraEntityIds } from '@/modules/layout'
 import { countOfflineDevices } from '@/modules/entities/model/device-group-model'
 export {
   buildSecurityCalendarDays,

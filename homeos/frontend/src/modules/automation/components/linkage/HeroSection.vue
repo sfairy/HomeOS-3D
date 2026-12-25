@@ -1,7 +1,7 @@
 <!-- 组件：HeroSection.vue -->
 <script setup lang="ts">
 /** 所属模块：frontend/features/settings/automate/linkage 职责：渲染全屋联动概览统计，整合子组件与业务数据。 */
-import FlowStat from '@/modules/settings/components/shared-layout/FlowStat.vue'
+import FlowStat from '@/core/ui/shared-layout/FlowStat.vue'
 
 // 入参：当前 Tab、人员模式/状态文案、联动启用数、预设数、人员统计、在家数、参数行数
 defineProps({

@@ -256,10 +256,10 @@
 <script setup>
 import { defineAsyncComponent, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
 import { Info, ListChecks, Play, Plus, RefreshCw, ShieldAlert, Timer, TriangleAlert, Upload, X } from '@lucide/vue'
-import PageShell from '@/modules/settings/components/shell/PageShell.vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
+import PageShell from '@/core/ui/shell/PageShell.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import ActiveAutomationsSection from '@/modules/automation/components/ActiveAutomationsSection.vue'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import {
   applyAutomationDraft,
   exportAutomationDraftToHa,

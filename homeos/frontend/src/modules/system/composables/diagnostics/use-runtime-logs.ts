@@ -8,7 +8,7 @@ import {
   type RuntimeLogsResponse,
 } from '@/core/http/index'
 import { extractErrorMessage } from '@/core/base/error-message'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 import { schedulePoll } from '@/core/base/poll-scheduler'
 
 const POLL_MS = 4000

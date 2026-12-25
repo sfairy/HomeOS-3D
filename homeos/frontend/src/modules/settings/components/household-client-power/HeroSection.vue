@@ -1,12 +1,12 @@
 <!-- 智能充放电总览区段。展示流程概览（终端电量→滞回阈值→Switch 控制）、总开关、本机 ID（可复制）、电量读取提示（HTTPS/Battery API）与心跳间隔设置。 -->
 <script setup lang="ts">
-import type { SettingsFlowStep } from '@/modules/settings/components/shared-layout/FlowBand.vue'
+import type { SettingsFlowStep } from '@/core/ui/shared-layout/FlowBand.vue'
 import { computed } from 'vue'
 import { Activity, BatteryCharging, Copy, PlugZap, RefreshCw } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import SectionHead from '@/modules/settings/components/shared-layout/SectionHead.vue'
-import FlowBand from '@/modules/settings/components/shared-layout/FlowBand.vue'
-import FlowStat from '@/modules/settings/components/shared-layout/FlowStat.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import SectionHead from '@/core/ui/shared-layout/SectionHead.vue'
+import FlowBand from '@/core/ui/shared-layout/FlowBand.vue'
+import FlowStat from '@/core/ui/shared-layout/FlowStat.vue'
 
 const props = defineProps({
   config: { type: Object, required: true },

@@ -1,10 +1,12 @@
 /** 家居气候图表业务逻辑 composable：通过 scheduleEchartsTask 队列化渲染任务，避免高频更新抢占主线程。 */
 import { ref, computed, watch, onMounted, onUnmounted, nextTick, type Ref, type ComputedRef } from 'vue'
+import { getEntityLeaf } from '@homeos/shared/entity'
 import { usePoll } from '@/core/base/use-poll'
 import type * as EchartsModuleNS from '@/core/chart'
 import { useAuthStore } from '../../../auth/model/store'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
 import { fetchHaHistory, type HaHistoryPoint } from '@/modules/entities/api/entities'
+import { resolveTemperatureUnit } from '@/modules/entities/model/temperature-unit'
 import { notifyError } from '@/core/ui/toast'
 import { observeChartResize, scheduleEchartsTask, cancelScheduledEchartsTask } from '@/core/ui/chart-resize'
 import { useFetchGeneration } from '@/core/ui/use-fetch-generation'
@@ -14,7 +16,7 @@ import {
   normalizeHomeClimateChartConfig,
   type HomeClimateChartView,
 } from '@/core/registry/home-climate-chart-options'
-import { TEMP_COLORS, HUM_COLORS, MAX_CHART_RETRIES } from '../../model/climate-home-climate-chart/constants'
+import { MAX_CHART_RETRIES } from '../../model/climate-home-climate-chart/constants'
 import {
   humidityLevel,
   temperatureLevel,
@@ -24,12 +26,9 @@ import {
 } from '../../model/climate-home-climate-chart/levels'
 import {
   buildClimateChartOption,
-  chartSeriesName,
   climateEntityBaseName,
-  formatLegendValue,
   isChartContainerReady,
   mapHistorySeries,
-  type ClimateLegendItem,
   type ClimateSeries,
 } from '../../model/climate-home-climate-chart/echarts'
 
@@ -79,7 +78,6 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
   const entitiesStore = useEntitiesStore()
   const loading = ref(true)
   const { bumpGeneration, isStale } = useFetchGeneration()
-  const legendHidden = ref<boolean[]>([])
   let chartInstance: ChartInst | null = null
   let chartAxisMode: 'dual' | 'single' | null = null
   let disposed = false
@@ -105,6 +103,13 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
 
   const hasSeries = computed(() => temperatureSeries.value.length > 0 || humiditySeries.value.length > 0)
 
+  /** 综合视图温度轴标签：单一时单位为实体单位，混用 °C/°F 时退化为中性的 ° */
+  const temperatureUnit = computed(() => {
+    const units = new Set(temperatureSeries.value.map((s) => s.unit || '°C'))
+    if (units.size === 1) return [...units][0]
+    return units.size === 0 ? '°C' : '°'
+  })
+
   const hasViewSeries = computed(() => {
     if (activeView.value === 'temperature') return temperatureSeries.value.length > 0
     if (activeView.value === 'humidity') return humiditySeries.value.length > 0
@@ -117,60 +122,32 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
     return '暂无历史数据'
   })
 
-  /** 解析图例实时值：优先使用实体当前状态，回退到历史最后一个采样点 */
-  function resolveLegendValue(entityId: string, seriesData: ClimateSeries['data']) {
-    const live = parseFloat(entitiesStore.entities[entityId]?.state ?? '')
-    if (!Number.isNaN(live)) return live
-    const last = seriesData?.[seriesData.length - 1]
-    if (last?.y != null && !Number.isNaN(last.y)) return last.y
-    return null
+  /** 为系列附上实体当前单位（°C / °F / %），供图例与 tooltip 显示，避免把 °F 传感器硬写成 °C */
+  function attachSeriesUnits(series: ClimateSeries[], kind: 'temp' | 'hum'): ClimateSeries[] {
+    return series.map((item) => {
+      const attrs = entitiesStore.entities[item.entityId]?.attributes
+      const unit =
+        kind === 'temp' ? resolveTemperatureUnit(attrs) : String(attrs?.unit_of_measurement ?? '').trim() || '%'
+      return { ...item, unit }
+    })
   }
-
-  const legendItems = computed<ClimateLegendItem[]>(() => {
-    const items: ClimateLegendItem[] = []
-    if (activeView.value === 'all' || activeView.value === 'temperature') {
-      temperatureSeries.value.forEach((s, i) => {
-        const value = resolveLegendValue(s.entityId, s.data)
-        items.push({
-          key: `t-${s.entityId}`,
-          name: s.name,
-          kind: 'temp',
-          kindLabel: '°C',
-          formattedValue: formatLegendValue(value, 'temp'),
-          color: TEMP_COLORS[i % TEMP_COLORS.length],
-          seriesName: chartSeriesName(s.entityId, 'temp'),
-        })
-      })
-    }
-    if (activeView.value === 'all' || activeView.value === 'humidity') {
-      humiditySeries.value.forEach((s, i) => {
-        const value = resolveLegendValue(s.entityId, s.data)
-        items.push({
-          key: `h-${s.entityId}`,
-          name: s.name,
-          kind: 'hum',
-          kindLabel: '%',
-          formattedValue: formatLegendValue(value, 'hum'),
-          color: HUM_COLORS[i % HUM_COLORS.length],
-          seriesName: chartSeriesName(s.entityId, 'hum'),
-        })
-      })
-    }
-    return items
-  })
 
   /** 底部文字摘要：按房间聚合当前读数，行数由已绑定的温湿度实体决定。房间名取自实体显示名去掉「温湿度(计)」「温度 / 湿度」等字样，因此同一房间的温度实体与湿度实体折叠成同一行（`客厅 25° 38%`）；湿度实体单独存在时另起一行。 */
   const summaryRows = computed<ClimateSummaryRow[]>(() => {
     const rows: ClimateSummaryRow[] = []
     const rowByKey = new Map<string, ClimateSummaryRow>()
-    const occupied = { temp: new Set<string>(), hum: new Set<string>() }
+    const rowLeafByKey = new Map<string, string>()
+    // 同名实体按「同类出现序号」配对：第 N 个「客厅」温度与第 N 个「客厅」湿度合并为同一行。
+    // 原先只用 `occupied[kind].has(name)` 判重，两个同名房间时第二个湿度会错误并入第一行。
+    const occurrences: Record<'temp' | 'hum', Map<string, number>> = { temp: new Map(), hum: new Map() }
 
     const attach = (entityId: string, kind: 'temp' | 'hum') => {
       if (!entityId) return
       const name = climateEntityBaseName(entityId, entitiesStore.entities, hubConfig.value.entityNames)
-      // 同名不同实体（例如两个房间都只叫「环境」）时用实体 id 兜底，避免读数互相覆盖。
-      const key = occupied[kind].has(name) ? `${name}#${entityId}` : name
-      occupied[kind].add(key)
+      const counter = occurrences[kind]
+      const occurrence = counter.get(name) ?? 0
+      counter.set(name, occurrence + 1)
+      const key = `${name}\u0000${occurrence}`
       let row = rowByKey.get(key)
       if (!row) {
         row = {
@@ -184,6 +161,7 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
         rowByKey.set(key, row)
         rows.push(row)
       }
+      if (!rowLeafByKey.has(key)) rowLeafByKey.set(key, String(getEntityLeaf(entityId) ?? entityId))
       const value = readEntityNumber(entityId, entitiesStore.entities)
       if (kind === 'temp') {
         row.temperature = value
@@ -198,17 +176,18 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
 
     hubConfig.value.temperatureEntities.forEach((entityId) => attach(entityId, 'temp'))
     hubConfig.value.humidityEntities.forEach((entityId) => attach(entityId, 'hum'))
+
+    // 同名但分成多行（例如两路同名的未配对传感器）时，用实体叶名消歧，避免两行文字完全相同。
+    const nameCounts = new Map<string, number>()
+    rows.forEach((row) => nameCounts.set(row.name, (nameCounts.get(row.name) || 0) + 1))
+    rows.forEach((row) => {
+      if ((nameCounts.get(row.name) || 0) > 1) {
+        const leaf = rowLeafByKey.get(row.key) ?? ''
+        row.name = `${row.name} · ${leaf.slice(-8)}`
+      }
+    })
     return rows
   })
-
-  /** 切换图例显示/隐藏：同步本地状态并派发 ECharts legend 事件 */
-  function toggleLegend(i: number) {
-    const hidden = !legendHidden.value[i]
-    legendHidden.value = legendHidden.value.map((v, j) => (j === i ? hidden : v))
-    const item = legendItems.value[i]
-    if (!chartInstance || !item) return
-    chartInstance.dispatchAction({ type: 'legendToggleSelect', name: item.seriesName })
-  }
 
   const windowEndMs = ref(Date.now())
   const xMin = computed(() => windowEndMs.value - HOME_CLIMATE_CHART_HOURS * 3600 * 1000)
@@ -219,8 +198,6 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
       activeView: activeView.value,
       temperatureSeries: temperatureSeries.value,
       humiditySeries: humiditySeries.value,
-      legendItems: legendItems.value,
-      legendHidden: legendHidden.value,
       xMin: xMin.value,
       xMax: xMax.value,
     })
@@ -304,7 +281,8 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
     }
     const tempIds = hubConfig.value.temperatureEntities
     const humIds = hubConfig.value.humidityEntities
-    const allIds = [...tempIds, ...humIds]
+    // 同一实体同时出现在温度与湿度列表时只请求一次
+    const allIds = [...new Set([...tempIds, ...humIds])]
     if (!allIds.length) {
       temperatureSeries.value = []
       humiditySeries.value = []
@@ -319,31 +297,51 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
       if (isStale(token)) return
       const byId = new Map<string, HaHistoryPoint[]>()
       let firstError: unknown
-      for (const item of settled) {
+      settled.forEach((item, index) => {
         if (item.status === 'fulfilled') {
-          const result = item.value.data
-          if (result?.entityId && result.points?.length) byId.set(result.entityId, result.points)
+          // 以请求时的实体 ID 落表，避免后端规范化返回的 entityId 与配置 ID 大小写不一致时丢失曲线
+          const points = item.value.data?.points
+          if (points?.length) byId.set(allIds[index], points)
         } else if (firstError === undefined) {
           firstError = item.reason
         }
-      }
+      })
       if (byId.size === 0 && firstError !== undefined) throw firstError
       // 窗口右端跟着「这次取数的时刻」走：否则新样本会落在冻结的窗口外。
       windowEndMs.value = Date.now()
-      temperatureSeries.value = mapHistorySeries(tempIds, byId, entitiesStore.entities, hubConfig.value.entityNames)
-      humiditySeries.value = mapHistorySeries(humIds, byId, entitiesStore.entities, hubConfig.value.entityNames)
-      legendHidden.value = legendItems.value.map(() => false)
+      temperatureSeries.value = attachSeriesUnits(
+        mapHistorySeries(tempIds, byId, entitiesStore.entities, hubConfig.value.entityNames),
+        'temp',
+      )
+      humiditySeries.value = attachSeriesUnits(
+        mapHistorySeries(humIds, byId, entitiesStore.entities, hubConfig.value.entityNames),
+        'hum',
+      )
     } catch (e) {
-      notifyError(e, '获取温湿度历史')
+      if (!isStale(token)) {
+        // 配置已换成另一批实体且新请求全部失败时，不能继续展示上一批实体的旧曲线
+        const tempSet = new Set(tempIds)
+        const humSet = new Set(humIds)
+        const hasOutdatedSeries =
+          temperatureSeries.value.some((s) => !tempSet.has(s.entityId)) ||
+          humiditySeries.value.some((s) => !humSet.has(s.entityId))
+        if (hasOutdatedSeries) {
+          temperatureSeries.value = []
+          humiditySeries.value = []
+        }
+        notifyError(e, '获取温湿度历史')
+      }
     } finally {
-      loading.value = false
-      if (hasViewSeries.value) nextTick(() => scheduleChartUpdate())
+      // 过期请求不碰 loading / 渲染调度，避免覆盖新请求的状态
+      if (!isStale(token)) {
+        loading.value = false
+        if (hasViewSeries.value) nextTick(() => scheduleChartUpdate())
+      }
     }
   }
 
-  // 视图切换：重置图例隐藏状态，轴模式变化时销毁旧实例以重建双轴/单轴
+  // 视图切换：轴模式变化时销毁旧实例以重建双轴/单轴
   watch(activeView, async () => {
-    legendHidden.value = legendItems.value.map(() => false)
     const nextAxisMode = resolveChartAxisMode()
     if (chartAxisMode != null && chartAxisMode !== nextAxisMode) {
       disposeChartInstance()
@@ -352,14 +350,6 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
     if (nextAxisMode === 'dual') await nextTick()
     scheduleChartUpdate()
   })
-
-  // 系列集合变化（增删传感器 / 视图切换）时重置图例隐藏状态。原实现是 `deep: true` 监听两条历史曲线 —— 每次轮询都会逐点遍历全部样本，只为了做同一件事；用「系列名 + 单位」的指纹既便宜又只在该重置时触发。
-  watch(
-    () => legendItems.value.map((item) => `${item.seriesName}|${item.kind}`).join('~'),
-    () => {
-      legendHidden.value = legendItems.value.map(() => false)
-    },
-  )
 
   watch(hasViewSeries, (ready) => {
     if (ready) nextTick(() => scheduleChartUpdate())
@@ -446,9 +436,7 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
     hasSeries,
     hasViewSeries,
     viewEmptyTitle,
-    legendItems,
-    legendHidden,
-    toggleLegend,
+    temperatureUnit,
     summaryRows,
   }
 }

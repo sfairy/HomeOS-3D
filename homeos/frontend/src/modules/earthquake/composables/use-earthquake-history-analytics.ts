@@ -1,6 +1,6 @@
 /* 原 useEarthquakeHistoryAnalytics.ts 的实现 */
 import { ref, computed, watch, type ToRefs, unref } from 'vue'
-import { useEchartsHost } from '@/modules/dashboard/model/layout/use-echarts-host'
+import { useEchartsHost } from '@/modules/layout/composables/use-echarts-host'
 import {
   barGradient,
   CHART_LABEL_MUTED,

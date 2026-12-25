@@ -1,0 +1,807 @@
+import { clamp } from '@homeos/shared/math/clamp'
+import type { AgentCompanionConfig, HaConfig, SecurityCameraBinding } from '@/modules/layout/layout-config'
+import type { DoorbellConfig } from '@/modules/onboarding/model/setup-wizard'
+import {
+  Monitor,
+  Video,
+  Globe,
+  Tv,
+  Film,
+  Music,
+  Headphones,
+  Radio,
+  Camera,
+  Image,
+  Clapperboard,
+  Gamepad,
+  LayoutDashboard,
+  BarChart3,
+  Server,
+  Database,
+  Cloud,
+  HardDrive,
+  Router,
+  Wifi,
+  Home,
+  Heart,
+  Bot,
+  BookOpen,
+  Newspaper,
+  Calendar,
+  MapPin,
+  ShoppingBag,
+  MessageCircle,
+  Shield,
+  Sun,
+  FileText,
+} from '@lucide/vue'
+
+/** 机器人直径（px），与 Companion.vue 的 .companion-root / .companion-trigger 一致 */
+export const AGENT_COMPANION_FACE_SIZE = 66
+
+/** 默认配置：贴左 3%、垂直 60%（与 stores/defaults.ts 同源） */
+const DEFAULT_AGENT_COMPANION: AgentCompanionConfig = {
+  enabled: true,
+  xPercent: 3,
+  yPercent: 60,
+}
+
+/** 百分比统一保留一位小数，避免拖动时写出一长串浮点数 */
+export function roundCompanionPercent(value: number): number {
+  return Math.round(value * 10) / 10
+}
+
+/** 视口百分比夹紧到 0-100（离屏保护由渲染侧按像素再做一次） */
+export function clampCompanionPercent(value: unknown, fallback: number): number {
+  const n = Number(value)
+  if (!Number.isFinite(n)) return roundCompanionPercent(fallback)
+  return roundCompanionPercent(clamp(n, 0, 100))
+}
+
+export function normalizeAgentCompanion(raw?: Partial<AgentCompanionConfig> | null): AgentCompanionConfig {
+  return {
+    enabled: raw?.enabled !== false,
+    xPercent: clampCompanionPercent(raw?.xPercent, DEFAULT_AGENT_COMPANION.xPercent),
+    yPercent: clampCompanionPercent(raw?.yPercent, DEFAULT_AGENT_COMPANION.yPercent),
+  }
+}
+
+/** 悬浮层定位坐标系尺寸：读壳层 offset 而非 window，避免整页缩放时落点漂移。 */
+export function resolveAgentCompanionStageSize(): { width: number; height: number } {
+  if (typeof document !== 'undefined') {
+    const teleportTarget = document.getElementById('teleport-target')
+    const shell = (teleportTarget?.parentElement ??
+      document.querySelector<HTMLElement>('.app-shell')) as HTMLElement | null
+    if (shell && shell.offsetWidth > 0 && shell.offsetHeight > 0) {
+      return { width: shell.offsetWidth, height: shell.offsetHeight }
+    }
+  }
+  return {
+    width: typeof window === 'undefined' ? 0 : window.innerWidth,
+    height: typeof window === 'undefined' ? 0 : window.innerHeight,
+  }
+}
+
+/** 最终落点：两轴都按 0-100 夹紧（离屏像素保护在渲染侧）。 */
+export function resolveAgentCompanionPosition(config: AgentCompanionConfig): {
+  xPercent: number
+  yPercent: number
+} {
+  return {
+    xPercent: clampCompanionPercent(config.xPercent, DEFAULT_AGENT_COMPANION.xPercent),
+    yPercent: clampCompanionPercent(config.yPercent, DEFAULT_AGENT_COMPANION.yPercent),
+  }
+}
+
+/** 整页等比缩放画布数学已收口到核心 UI，模块侧转出保持既有导入面。 */
+export {
+  MAX_UPSCALE,
+  MIN_SCALE,
+  buildCanvasVars,
+  computeViewportLayout,
+  isPhoneViewport,
+  resolveDesignMetrics,
+  type CanvasLayout,
+  type DesignMetricsSource,
+} from '@/core/ui/viewport-scaling'
+
+/**
+ * 新建一条空的门铃路由草稿（id 用时间戳，与既有实现保持一致）。
+ *
+ * 设置面板与首装向导各有一份 `addDoorbell`，两份都在 push 同一形状的对象字面量；
+ * 形状收在这里，改字段时不用记得改两处。
+ * @returns 可直接 push 进 doorbells 的新草稿
+ */
+export function createDoorbellDraft(): DoorbellConfig {
+  return {
+    id: `db_${Date.now()}`,
+    label: '新门铃',
+    triggerEntityId: '',
+    cameraEntityId: '',
+    lockEntityId: '',
+  }
+}
+
+/**
+ * 确保 HaConfig 上存在 doorbells 数组（无则初始化为空数组）。
+ * @param hc HA 配置对象
+ * @returns doorbells 数组引用
+ */
+export function ensureDoorbellList(hc: HaConfig): DoorbellConfig[] {
+  if (!hc.doorbells) hc.doorbells = []
+  return hc.doorbells
+}
+
+/**
+ * 解析有效门铃路由：仅保留配置了触发实体的门铃。
+ * @param hc HA 配置对象
+ * @returns 有效门铃配置列表
+ */
+export function resolveDoorbellRoutes(hc: HaConfig): DoorbellConfig[] {
+  return Array.isArray(hc.doorbells) ? hc.doorbells.filter((d) => d.triggerEntityId) : []
+}
+
+/**
+ * 收集所有门铃绑定的摄像头实体 id。
+ * @param hc HA 配置对象
+ * @returns 去空后的摄像头实体 id 列表
+ */
+export function collectDoorbellCameraIds(hc: HaConfig): string[] {
+  return ensureDoorbellList(hc)
+    .map((d) => String(d.cameraEntityId || '').trim())
+    .filter(Boolean)
+}
+
+/**
+ * 切换门铃摄像头绑定：若该摄像头已绑定则解绑，否则绑定到首个未占用门铃。
+ * @param hc HA 配置对象
+ * @param cam 摄像头实体 id
+ * @returns true 表示发生绑定或解绑
+ */
+export function toggleDoorbellCamera(hc: HaConfig, cam: string): boolean {
+  const list = ensureDoorbellList(hc)
+  const hit = list.find((d) => d.cameraEntityId === cam)
+  if (hit) {
+    hit.cameraEntityId = ''
+    return true
+  }
+  const target = list.find((d) => !String(d.cameraEntityId || '').trim()) || list[0]
+  if (!target) return false
+  target.cameraEntityId = cam
+  return true
+}
+
+/**
+ * 清除指定摄像头在所有门铃上的绑定。
+ * @param hc HA 配置对象
+ * @param cam 摄像头实体 id
+ */
+export function clearDoorbellCamera(hc: HaConfig, cam: string): void {
+  for (const d of ensureDoorbellList(hc)) {
+    if (d.cameraEntityId === cam) d.cameraEntityId = ''
+  }
+}
+
+/**
+ * 获取主门铃摄像头实体 id。
+ * @param hc HA 配置对象
+ * @returns 摄像头实体 id，无则空串
+ */
+export function primaryDoorbellCameraId(hc: HaConfig): string {
+  return (
+    resolveDoorbellRoutes(hc).find((d) => d.cameraEntityId)?.cameraEntityId ||
+    ensureDoorbellList(hc).find((d) => d.cameraEntityId)?.cameraEntityId ||
+    ''
+  )
+}
+
+/**
+ * 内嵌页可选图标注册表（key 持久化到 layoutConfig，勿随意改名）。
+ * 每项含：key（图标标识）、label（中文标签）、accent（主题色）、icon（Vue 组件）。
+ */
+const EMBED_ICON_REGISTRY = [
+  { key: 'MonitorPlay', label: '媒体', accent: '#60a5fa', icon: Monitor },
+  { key: 'Video', label: '视频', accent: '#f472b6', icon: Video },
+  { key: 'Globe', label: '网页', accent: '#22d3ee', icon: Globe },
+  { key: 'Tv', label: '电视', accent: '#a78bfa', icon: Tv },
+  { key: 'Film', label: '影视', accent: '#e879f9', icon: Film },
+  { key: 'Music', label: '音乐', accent: '#c084fc', icon: Music },
+  { key: 'Headphones', label: '播客', accent: '#a3e635', icon: Headphones },
+  { key: 'Radio', label: '广播', accent: '#facc15', icon: Radio },
+  { key: 'Camera', label: '监控', accent: '#4ade80', icon: Camera },
+  { key: 'Image', label: '相册', accent: '#2dd4bf', icon: Image },
+  { key: 'Clapperboard', label: '影院', accent: '#fb7185', icon: Clapperboard },
+  { key: 'Gamepad', label: '游戏', accent: '#fbbf24', icon: Gamepad },
+  { key: 'LayoutDashboard', label: '面板', accent: '#fb923c', icon: LayoutDashboard },
+  { key: 'BarChart3', label: '统计', accent: '#38bdf8', icon: BarChart3 },
+  { key: 'Server', label: '服务', accent: '#34d399', icon: Server },
+  { key: 'Database', label: '数据', accent: '#10b981', icon: Database },
+  { key: 'Cloud', label: '云盘', accent: '#7dd3fc', icon: Cloud },
+  { key: 'HardDrive', label: '存储', accent: '#94a3b8', icon: HardDrive },
+  { key: 'Router', label: '路由', accent: '#818cf8', icon: Router },
+  { key: 'Wifi', label: '网络', accent: '#67e8f9', icon: Wifi },
+  { key: 'Home', label: '家居', accent: '#fcd34d', icon: Home },
+  { key: 'Heart', label: '伴侣', accent: '#f472b6', icon: Heart },
+  { key: 'Bot', label: '智能', accent: '#c4b5fd', icon: Bot },
+  { key: 'BookOpen', label: '阅读', accent: '#fdba74', icon: BookOpen },
+  { key: 'Newspaper', label: '资讯', accent: '#86efac', icon: Newspaper },
+  { key: 'Calendar', label: '日历', accent: '#fca5a5', icon: Calendar },
+  { key: 'MapPin', label: '地图', accent: '#5eead4', icon: MapPin },
+  { key: 'ShoppingBag', label: '商城', accent: '#f9a8d4', icon: ShoppingBag },
+  { key: 'MessageCircle', label: '社交', accent: '#93c5fd', icon: MessageCircle },
+  { key: 'Shield', label: '安全', accent: '#f87171', icon: Shield },
+  { key: 'Sun', label: '天气', accent: '#fde047', icon: Sun },
+  { key: 'FileText', label: '文档', accent: '#d4d4d8', icon: FileText },
+]
+
+/** 所有内嵌页图标的 key 列表 */
+export const embedLucidIcons = EMBED_ICON_REGISTRY.map((item) => item.key)
+
+/** key → 图标组件 的映射表 */
+export const embedIconMap = Object.fromEntries(EMBED_ICON_REGISTRY.map((item) => [item.key, item.icon]))
+
+/** key → 主题色 的映射表 */
+const EMBED_ICON_ACCENTS = Object.fromEntries(EMBED_ICON_REGISTRY.map((item) => [item.key, item.accent]))
+
+/** key → 中文标签 的映射表 */
+export const EMBED_ICON_LABELS = Object.fromEntries(EMBED_ICON_REGISTRY.map((item) => [item.key, item.label]))
+
+/**
+ * 按序号循环解析图标 key（负数归零，超出长度取模）。
+ * @param idx 序号
+ * @returns 图标 key
+ */
+export function resolveEmbedIconByIndex(idx: number) {
+  return embedLucidIcons[Math.max(0, idx) % embedLucidIcons.length]
+}
+
+/**
+ * 按 key 解析图标组件，缺省或无匹配时回退 Monitor。
+ * @param iconKey 图标 key
+ * @returns Vue 图标组件
+ */
+export function resolveEmbedIconComponent(iconKey: string | null | undefined) {
+  return embedIconMap[iconKey || 'MonitorPlay'] || Monitor
+}
+
+/** 内嵌页列表序号 → Tab 主题色（按序循环） */
+export const EMBED_TAB_ACCENTS = [
+  '#22d3ee', // 0 青
+  '#c084fc', // 1 紫
+  '#4ade80', // 2 绿
+  '#fbbf24', // 3 琥珀
+  '#fb7185', // 4 玫红
+  '#60a5fa', // 5 蓝
+  '#fb923c', // 6 橙
+  '#2dd4bf', // 7 蓝绿
+]
+
+/**
+ * 按图标 key 解析主题色。
+ * @param icon 图标 key，缺省回退 MonitorPlay
+ * @returns 主题色，无匹配时回退首个 Tab 主题色
+ */
+export function resolveEmbedIconAccent(icon: string | null | undefined) {
+  return EMBED_ICON_ACCENTS[icon || 'MonitorPlay'] || EMBED_TAB_ACCENTS[0]
+}
+
+/**
+ * 按内嵌页序号解析 Tab 主题色。
+ * @param _embed 内嵌页配置（暂未使用，保留以备扩展）
+ * @param idx 内嵌页序号
+ * @returns 主题色（按序循环）
+ */
+export function resolveEmbedTabAccent(_embed: unknown, idx: number) {
+  return EMBED_TAB_ACCENTS[Math.max(0, idx) % EMBED_TAB_ACCENTS.length]
+}
+
+/**
+ * 解析内嵌导航项的主题色（等价于按序号取 Tab 主题色）。
+ * @param embed 内嵌页配置
+ * @param idx 序号
+ * @returns 主题色
+ */
+export function resolveEmbedNavAccent(embed: unknown, idx: number) {
+  return resolveEmbedTabAccent(embed, idx)
+}
+
+/** 归一化主机名，便于比较 localhost / 127.0.0.1 / ::1 */
+
+type LocationLike = Pick<Location, 'hostname' | 'protocol'>
+
+/**
+ * 归一化主机名：将 127.0.0.1 / ::1 统一为 localhost，其余转小写。
+ * @param hostname 原始主机名
+ * @returns 归一化后的主机名
+ */
+function normalizeEmbedHostname(hostname: string | null | undefined) {
+  const h = String(hostname || '').toLowerCase()
+
+  if (h === '127.0.0.1' || h === '[::1]' || h === '::1') return 'localhost'
+
+  return h
+}
+
+/** 是否为当前 HomeOS 实例地址（不可 iframe 嵌入自身） */
+function isSameAppEmbedUrl(urlString: string | null | undefined, currentLocation: LocationLike = window.location) {
+  if (!urlString?.trim()) return false
+
+  try {
+    const target = new URL(urlString.trim())
+
+    if (!/^https?:$/i.test(target.protocol)) return false
+
+    // 同主机任意端口均视为 HomeOS 自身（常见误配：HTTPS :8803 访问、内嵌 http://LAN:8801）
+    return normalizeEmbedHostname(target.hostname) === normalizeEmbedHostname(currentLocation.hostname)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 判断内嵌 URL 是否合法（http/https 协议且主机名非空）。
+ * @param urlString 待校验 URL
+ */
+function isValidEmbedUrl(urlString: string | null | undefined) {
+  if (!urlString?.trim()) return false
+
+  try {
+    const u = new URL(urlString.trim())
+
+    return /^https?:$/i.test(u.protocol) && u.hostname.length > 0
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 内嵌目标是否可经后端同源反代承载。
+ * 与后端 validateEmbedTargetUrl 放行范围一致：仅局域网地址，排除 localhost/127.0.0.1。
+ */
+function isProxyableEmbedHost(hostname: string | null | undefined): boolean {
+  const h = normalizeEmbedHostname(hostname)
+
+  if (h === 'localhost') return false
+
+  return (
+    /^10\./.test(h) ||
+    /^192\.168\./.test(h) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(h) ||
+    /^169\.254\./.test(h) ||
+    h.endsWith('.local')
+  )
+}
+
+/**
+ * 是否应将内嵌页改走 /api/v1/embed-proxy 同源反代。
+ * 局域网目标一律反代——直连 iframe 是跨站第三方上下文，SameSite=Lax 会话 Cookie 不发送，
+ * 登录态无法保持；同源反代后 Cookie 变为第一方。
+ * 公网目标 SSRF 不放行；HTTPS 父页嵌 HTTP 时仍须反代（混合内容无法直连），其余直连。
+ */
+function needsEmbedProxy(urlString: string, currentLocation: LocationLike = window.location): boolean {
+  const trimmed = urlString?.trim()
+
+  if (!trimmed) return false
+
+  try {
+    const target = new URL(trimmed)
+
+    if (!/^https?:$/i.test(target.protocol)) return false
+
+    if (isProxyableEmbedHost(target.hostname)) return true
+
+    return currentLocation?.protocol === 'https:' && target.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
+/** 构建 iframe src：HTTPS 下 HTTP 内嵌页走 /api/v1/embed-proxy/:id */
+export function resolveEmbedIframeSrc(
+  embedId: string,
+  urlString: string,
+  currentLocation: LocationLike = window.location,
+  embedOrigin: string = '',
+): string {
+  const trimmed = urlString?.trim()
+
+  if (!trimmed || !embedId) return trimmed || ''
+
+  if (needsEmbedProxy(trimmed, currentLocation)) {
+    // 反代以上游 origin 为基准（见后端 resolveEmbedBaseUrl）：须把配置 URL 的路径（如 /p）
+    // 带入反代路径，内嵌应用才在其 base 路径下加载；其根相对绝对资源（/p/assets/x.js）经反代
+    // 映射回上游同一路径，不会重复拼接为 /p/p/...。根路径保留末尾斜杠以便会话 Cookie 回传。
+
+    let suffix = '/'
+
+    try {
+      const p = new URL(trimmed).pathname
+
+      // 末尾保留斜杠：基路径型 SPA 的路由 basename 为 `/p/`，反代后被重定位为
+      // `/api/v1/embed-proxy/<id>/p/`，iframe 须以该带尾斜杠路径加载，location.pathname
+      // 方能命中 basename 前缀，否则 BrowserRouter 不匹配而白屏。
+      suffix = p && p !== '/' ? (p.endsWith('/') ? p : `${p}/`) : '/'
+    } catch {
+      /* 解析失败回退根路径 */
+    }
+
+    // 配置了独立源（HOMEOS_EMBED_ORIGIN）就指到它：iframe 与主应用**不同源**，
+    // 第三方页面拿不到 parent.document / 本域 Cookie，也就不必再牺牲它自己的登录态。
+    // 未配置时保持同源反代路径（由服务端 CSP `sandbox` 强制 opaque origin 兜底）。
+    const base = String(embedOrigin || '')
+      .trim()
+      .replace(/\/+$/, '')
+    if (base) return `${base}/api/v1/embed-proxy/${encodeURIComponent(embedId)}${suffix}`
+    return `/api/v1/embed-proxy/${encodeURIComponent(embedId)}${suffix}`
+  }
+
+  return trimmed
+}
+
+/**
+ * 返回阻止嵌入的原因文案；可嵌入时返回 null。
+ * @param urlString 待校验 URL
+ * @param currentLocation 当前页面 location
+ * @returns 阻止原因文案，或 null 表示可嵌入
+ */
+export function getEmbedBlockReason(
+  urlString: string | null | undefined,
+  currentLocation: LocationLike = window.location,
+) {
+  if (!urlString?.trim()) return null
+
+  if (!isValidEmbedUrl(urlString)) return '内嵌地址无效，请填写以 http:// 或 https:// 开头的完整 URL。'
+
+  if (isSameAppEmbedUrl(urlString, currentLocation))
+    return '不能将 HomeOS 自身地址（相同主机名，含其它端口）作为内嵌页。请填写外部系统的完整 URL，例如 NAS、MoviePilot 等服务的地址。'
+
+  return null
+}
+
+/**
+ * iframe load 后检测是否落在 Chrome 错误页（仅同源可读）。
+ * @param iframeEl iframe 元素
+ * @returns true 表示落在错误页或空白页
+ */
+export function isIframeChromeError(iframeEl: HTMLIFrameElement | null | undefined) {
+  if (!iframeEl?.contentWindow) return false
+
+  try {
+    const href = iframeEl.contentWindow.location.href
+
+    return !href || href === 'about:blank' || href.startsWith('chrome-error://')
+  } catch {
+    return false
+  }
+}
+
+/** 离开内嵌页时清除 embed_ctx 标记 Cookie，避免 SPA fallback 误劫持 HomeOS 资源请求 */
+const EMBED_CTX_COOKIE_PREFIX = 'embed_ctx__'
+
+/**
+ * 设置 embed_ctx 标记 Cookie（HTTPS 下追加 Secure）。
+ * @param embedId 内嵌页 id
+ */
+export function setEmbedCtxCookie(embedId: string) {
+  const id = String(embedId || '').trim()
+  if (!id) return
+  const name = `${EMBED_CTX_COOKIE_PREFIX}${encodeURIComponent(id)}`
+  const securePart = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `${name}=1; Path=/; SameSite=Lax${securePart}`
+}
+
+/**
+ * 清除所有 embed_ctx 标记 Cookie（遍历 document.cookie 并置 Max-Age=0）。
+ */
+export function clearAllEmbedCtxCookies() {
+  for (const part of document.cookie.split(';')) {
+    const name = part.split('=')[0]?.trim()
+    if (!name?.startsWith(EMBED_CTX_COOKIE_PREFIX)) continue
+    const base = `${name}=; Path=/; Max-Age=0; SameSite=Lax`
+    document.cookie = base
+    if (window.location.protocol === 'https:') {
+      document.cookie = `${base}; Secure`
+    }
+  }
+}
+
+/**
+ * MoviePilot 地址唯一解析入口。唯一真源是 layout.mediaConfig.mpUrl，只认这一处——
+ * 再引入第二个地址框只填其一将出现「能打开页面但轮询不到入库」或反过来。
+ */
+
+type MoviePilotUrlSource =
+  | {
+      mediaConfig?: { mpUrl?: string | null } | null
+    }
+  | null
+  | undefined
+
+/** 媒体库地址；未配置时返回空串（调用方据此判定「未配置」）。 */
+export function resolveMoviePilotUrl(layout: MoviePilotUrlSource): string {
+  return String(layout?.mediaConfig?.mpUrl || '').trim()
+}
+
+/** 内置品牌 Logo（仓库根 assets/logo/logo.svg，可替换；Nest 托管 /logo/*） */
+export const DEFAULT_BRAND_LOGO_URL = '/logo/logo.svg'
+
+/** 顶栏核心 Tab 默认顺序（不含总览/设置） */
+export const NAV_TAB_ORDER_DEFAULT = ['devices', 'security']
+
+/** 可选 Tab：默认隐藏，可在设置→基础设置中启用并排序 */
+export const NAV_OPTIONAL_TAB_IDS = ['events', 'notifications', 'earthquake-history'] as const
+
+/** 可见标签在顶栏的展示位置 */
+export type NavTabPlacement = 'bar' | 'dropdown'
+
+/** Tab 展示位置默认值：顶栏 */
+const NAV_TAB_PLACEMENT_DEFAULT: NavTabPlacement = 'bar'
+
+/** Tab id → 路由路径映射 */
+export const NAV_TAB_PATHS: Record<string, string> = {
+  devices: '/devices',
+  security: '/security',
+  events: '/events',
+  notifications: '/notifications',
+  'earthquake-history': '/earthquake-history',
+}
+
+/**
+ * 判断 Tab id 是否为内嵌页 Tab（embed- 前缀或 media）。
+ * @param id Tab id
+ */
+export function isEmbedNavTabId(id: string | null | undefined): boolean {
+  return String(id).startsWith('embed-') || id === 'media'
+}
+
+/**
+ * 由内嵌页 id 构造 Tab id（幂等：已带 `embed-` 前缀或为 `media` 时不再叠加，保证与路由/配置对齐）。
+ * @param embedId 内嵌页 id
+ * @returns 形如 `embed-<id>` 的 Tab id
+ */
+export function embedNavTabId(embedId: string): string {
+  const id = String(embedId || '').trim()
+  if (!id || id === 'media' || id.startsWith('embed-')) return id || 'embed-'
+  return `embed-${id}`
+}
+
+/** 布局中与内嵌导航相关的可变字段子集 */
+type EmbedNavTabLayoutFields = {
+  customEmbeds?: Array<{ id?: string | null }> | null
+  /** 媒体库里的 MoviePilot 地址（唯一真源，见 moviepilot-url.util） */
+  mediaConfig?: { mpUrl?: string | null } | null
+  navTabOrder?: string[] | null
+  navTabVisibility?: Record<string, boolean | undefined> | null
+  navTabPlacement?: Record<string, NavTabPlacement | undefined> | null
+}
+
+/**
+ * 删除指定 Tab id 在顺序 / 可见性 / 放置中的引用。
+ */
+function removeNavTabRefs(layout: EmbedNavTabLayoutFields, tabIds: Iterable<string>): void {
+  const drop = new Set([...tabIds].filter(Boolean))
+  if (!drop.size) return
+  if (Array.isArray(layout.navTabOrder)) {
+    layout.navTabOrder = layout.navTabOrder.filter((id) => !drop.has(id))
+  }
+  for (const field of ['navTabVisibility', 'navTabPlacement'] as const) {
+    const map = layout[field]
+    if (!map) continue
+    for (const id of drop) delete map[id]
+  }
+}
+
+/**
+ * 内嵌页删除后清理导航引用。
+ * @param layout 布局配置
+ * @param embedId 被删除的内嵌页 id
+ */
+export function pruneNavTabsForRemovedEmbed(layout: EmbedNavTabLayoutFields, embedId: string): void {
+  const id = String(embedId || '').trim()
+  if (!id) return
+  removeNavTabRefs(layout, [embedNavTabId(id)])
+}
+
+/**
+ * 规范化内嵌页与导航标签的联动字段：
+ * - 清除已不存在的内嵌 Tab 孤儿引用
+ * @param layout 布局配置（原地修改）
+ */
+export function normalizeEmbedNavTabLayoutFields(layout: EmbedNavTabLayoutFields): void {
+  const embeds = Array.isArray(layout.customEmbeds) ? layout.customEmbeds : []
+  const liveTabIds = new Set<string>()
+
+  for (const embed of embeds) {
+    const embedId = String(embed?.id || '').trim()
+    if (!embedId) continue
+    liveTabIds.add(embedNavTabId(embedId))
+  }
+
+  // 只在「媒体与入库」填了 mpUrl 也算已配置：两个字段描述同一台服务（见 moviepilot-url.util）
+  if (embeds.length === 0 && resolveMoviePilotUrl(layout)) {
+    liveTabIds.add('media')
+  }
+
+  const orphanIds: string[] = []
+  const scanIds = [
+    ...(Array.isArray(layout.navTabOrder) ? layout.navTabOrder : []),
+    ...Object.keys(layout.navTabVisibility || {}),
+    ...Object.keys(layout.navTabPlacement || {}),
+  ]
+  for (const id of scanIds) {
+    if (!isEmbedNavTabId(id)) continue
+    if (!liveTabIds.has(id)) orphanIds.push(id)
+  }
+  removeNavTabRefs(layout, orphanIds)
+}
+
+/**
+ * 判断 Tab 是否可见（未显式设为 false 即可见）。
+ * @param visibility 可见性映射
+ * @param tabId Tab id
+ */
+export function isNavTabVisible(
+  visibility: Record<string, boolean | undefined> | null | undefined,
+  tabId: string,
+): boolean {
+  if (!tabId) return true
+  return visibility?.[tabId] !== false
+}
+
+/**
+ * 切换 Tab 可见性。
+ * @param visibility 原可见性映射
+ * @param tabId Tab id
+ * @returns 切换后的可见性映射
+ */
+export function toggleNavTabVisibility(
+  visibility: Record<string, boolean | undefined> | null | undefined,
+  tabId: string,
+): Record<string, boolean | undefined> {
+  return {
+    ...(visibility || {}),
+    [tabId]: !isNavTabVisible(visibility, tabId),
+  }
+}
+
+/**
+ * 解析 Tab 展示位置（非 dropdown 一律回退 bar）。
+ * @param placement 展示位置映射
+ * @param tabId Tab id
+ */
+function resolveNavTabPlacement(
+  placement: Record<string, NavTabPlacement | undefined> | null | undefined,
+  tabId: string,
+): NavTabPlacement {
+  const value = placement?.[tabId]
+  return value === 'dropdown' ? 'dropdown' : NAV_TAB_PLACEMENT_DEFAULT
+}
+
+/**
+ * 判断 Tab 是否位于下拉菜单中。
+ * @param placement 展示位置映射
+ * @param tabId Tab id
+ */
+export function isNavTabInDropdown(
+  placement: Record<string, NavTabPlacement | undefined> | null | undefined,
+  tabId: string,
+): boolean {
+  return resolveNavTabPlacement(placement, tabId) === 'dropdown'
+}
+
+/**
+ * 设置 Tab 展示位置。
+ * @param placement 原映射
+ * @param tabId Tab id
+ * @param next 目标位置
+ */
+export function setNavTabPlacement(
+  placement: Record<string, NavTabPlacement | undefined> | null | undefined,
+  tabId: string,
+  next: NavTabPlacement,
+): Record<string, NavTabPlacement | undefined> {
+  return {
+    ...(placement || {}),
+    [tabId]: next,
+  }
+}
+
+/**
+ * 某个 Tab id 是否该出现在顶栏里（总览 / 设置固定，不走 Tab 列表）。
+ * 内嵌页（embed-* / media）只保留当前仍然有效的批次。
+ */
+function shouldKeepNavTabId(id: string, knownBuiltIns: Set<string>, knownExtra: Set<string>): boolean {
+  if (!id || id === 'dashboard' || id === 'settings') return false
+  if (isEmbedNavTabId(id)) return knownExtra.has(id)
+  return knownBuiltIns.has(id)
+}
+
+/**
+ * 解析顶栏 Tab 的有序 id 列表。合并默认顺序、可选 Tab，附加 extraIds，去重并过滤总览/设置；
+ * embed-* / media 孤儿 id 会被丢弃。
+ * @param navTabOrder 自定义顺序
+ * @param extraIds    额外 Tab id（当前有效的内嵌 Tab 等）
+ * @returns 去重后的有序 Tab id 列表
+ */
+export function resolveOrderedNavTabIds(navTabOrder: string[] | null | undefined, extraIds: string[] = []): string[] {
+  const base = Array.isArray(navTabOrder) && navTabOrder.length ? [...navTabOrder] : [...NAV_TAB_ORDER_DEFAULT]
+  const knownBuiltIns = new Set<string>([...NAV_TAB_ORDER_DEFAULT, ...NAV_OPTIONAL_TAB_IDS])
+  const knownExtra = new Set(extraIds.filter(Boolean))
+
+  // 去重与「是否已收录」都走集合：此前 `ordered.includes()` 套在循环里是 O(n²)
+  // （800 个内嵌 Tab 时实测 0.89ms，Tab 数继续长下去就是几十毫秒）。
+  const seen = new Set<string>()
+  const ordered: string[] = []
+  const push = (id: string) => {
+    if (seen.has(id)) return
+    seen.add(id)
+    ordered.push(id)
+  }
+
+  for (const id of base) if (shouldKeepNavTabId(id, knownBuiltIns, knownExtra)) push(id)
+  for (const id of knownBuiltIns) push(id)
+  for (const id of knownExtra) push(id)
+  return ordered
+}
+
+/** 顶栏 Tab 激活判定：总览仅精确匹配 `/`，其余支持子路由前缀 */
+export function isNavTabRouteActive(
+  tabPath: string | null | undefined,
+  currentPath: string | null | undefined,
+): boolean {
+  const path = String(tabPath || '').split('?')[0]
+  const active = String(currentPath || '')
+  if (path === '/') return active === '/'
+  return active === path || active.startsWith(`${path}/`)
+}
+
+/** 安防摄像头绑定工具：`[{entityId, go2rtcUrl?}]`。 */
+
+/**
+ * 把布局里的安防摄像头绑定归一成结构化列表。
+ *
+ * 每项可以只绑 HA 实体，也可以再带一个局域网 go2rtc 地址（走同源 MSE 中继）。
+ *
+ * @param rawSecurityCameras haConfig.securityCameras 原始值（任意形状）
+ * @returns 归一后的绑定列表（保持原顺序；空卡位保留，便于设置页继续编辑）
+ */
+export function normalizeSecurityCameras(rawSecurityCameras: unknown): SecurityCameraBinding[] {
+  if (!Array.isArray(rawSecurityCameras)) return []
+  const normalizedBindings: SecurityCameraBinding[] = []
+  for (const rawCameraEntry of rawSecurityCameras) {
+    if (rawCameraEntry == null || typeof rawCameraEntry !== 'object') continue
+    const rawBinding = rawCameraEntry as Partial<SecurityCameraBinding>,
+      entityId = String(rawBinding.entityId || '').trim(),
+      go2rtcUrl = String(rawBinding.go2rtcUrl || '').trim()
+    normalizedBindings.push(go2rtcUrl ? { entityId, go2rtcUrl } : { entityId })
+  }
+  return normalizedBindings
+}
+
+/**
+ * 取安防摄像头绑定的实体 ID 列表。
+ *
+ * @param hc HA 配置对象
+ * @returns 去空后的摄像头实体 ID 列表
+ */
+export function securityCameraEntityIds(hc: HaConfig | null | undefined): string[] {
+  return normalizeSecurityCameras(hc?.securityCameras)
+    .map((binding) => binding.entityId)
+    .filter(Boolean)
+}
+
+/**
+ * 按实体 ID 取该摄像头的 go2rtc 地址。
+ *
+ * @param hc HA 配置对象
+ * @param entityId 摄像头实体 ID
+ * @returns go2rtc 地址，未配置时空串
+ */
+export function securityCameraGo2rtcUrl(hc: HaConfig | null | undefined, entityId: string): string {
+  const normalizedEntityId = String(entityId || '').trim()
+  if (!normalizedEntityId) return ''
+  return (
+    normalizeSecurityCameras(hc?.securityCameras).find((binding) => binding.entityId === normalizedEntityId)
+      ?.go2rtcUrl || ''
+  )
+}

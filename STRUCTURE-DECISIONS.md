@@ -19,7 +19,10 @@ HomeOS-3D/
 
 - 两个可独立部署的应用（`homeos` 与商店）保持独立后端和前端；商店仓库目录统一为 `homeos-store`，CLI 构建目标沿用简写 `store`，Docker 服务/容器/镜像名同为 `homeos-store`。
 - 两个后端的源码包目录统一为 `backend/api`（包名 `api`，主后端亦可按 `homeos.backend.api.*` 解析），不再出现名为 `src` 的 Python 包。
-- 前端业务代码统一位于 `src/modules/<business>/`，模块内按 `views/components/composables/stores/api/model/styles/workers` 分层。
+- 前端业务代码统一位于 `src/modules/<business>/`，模块内按 `views/components/composables/stores/api/model/styles/workers` 分层；composable 统一收敛在各模块 `composables/`。
+- settings 共享展示件已下沉 `core/ui/{shell,shared-layout}`；chrome-store 与 settings-lock 缓存位于 `core/state/`。core 组件不得 import 业务模块（含 styles），跨层交互用 provide/inject 注入（如设置锁 PIN 校验由壳层注入 `LockModal`，键在 `core/ui/settings-lock-key.ts`）。
+- `modules/layout` 为独立布局状态域（自 dashboard 迁出）；`water` 并入 `security`、`backup` 并入 `system`。
+- 后端路由统一为 `modules/<name>/routers/<business>.py`，由 `bootstrap/routes.py` 集中注册；`platform/database/models.py` 按域拆分为 `models_<domain>.py` 并在 `models.py` 统一 re-export（既有 `from ...database.models import X` 导入不变）。
 - `core/`、`platform/`、`packages/shared` 等基础设施层不得反向依赖业务模块；主前端基础工具集中在 `core/base/`（logger / local-storage / error-message 等）。
 
 ## 二、目录与命名规则（由 `check:structure` 强制）
@@ -90,7 +93,7 @@ HomeOS-3D/
 | 前端 `tsconfig.json` / `homeos-store/tsconfig.json` `paths` | 别名导入失效 |
 | `new Worker(new URL('...'))` / `new URL(..., import.meta.url)` | 运行期静默 404 |
 | `ops/checks/**`、`ops/scripts/**` 中的前端源码动态导入路径 | 静态检查才发现 `undefined is not a function` |
-| 后端模块 `router.py` 注册顺序（`bootstrap/routes.py`） | 路由冲突或鉴权中间件匹配顺序变化 |
+| 后端 `modules/<name>/routers/*.py` 注册顺序（`bootstrap/routes.py`） | 路由冲突或鉴权中间件匹配顺序变化 |
 | `.dockerignore` 排除规则（如 `ops/deploy`） | 误伤 Dockerfile `COPY` 源文件（`ops/deploy/caddy/app.Caddyfile`），镜像构建失败 |
 
 ## 七、本地验证
@@ -108,4 +111,5 @@ bun run gate:infra      # shellcheck / actionlint / compose / Caddy / Cython 等
 - 2026-12-01 起的扁平化与合并轮次已清除多轮 `styles/bundled` 重复树、深层单链目录和文件/目录同名冲突；
 - 2026-12-05 至 2026-12-10 的死代码清理保留的结论仍有效：动态导入面（`scripts/`、`ops/`、自检源码路径读取）、模型 ID 真源、第三方 vendor、装饰器注册与运行时 URL 契约区不得按「静态零引用」删除；
 - 2026-12-22：商店根目录统一为 `homeos-store`；两个后端包目录统一为 `backend/api`（包名 `api`）；移除主前端 `src/styles/` 目录，样式清单迁移到 `ops/scripts/css/static-css.manifest.json`。
+- 2026-12-25（模块化收尾）：settings 共享展示件下沉 `core/ui/{shell,shared-layout}`、chrome-store/settings-lock 迁 `core/state/`、`modules/layout` 独立成布局状态域（water→security、backup→system）；后端路由统一 `modules/<name>/routers/<business>.py`、`platform/database/models.py` 按域拆分 re-export；core→modules 反向依赖清零（跨层用 provide/inject）。
 - 本次重构后若旧文档与本文件冲突，以本文件和 `check:structure` / `check:import-cycles` 的当前判据为准。

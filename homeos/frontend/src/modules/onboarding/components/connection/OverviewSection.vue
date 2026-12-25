@@ -91,9 +91,9 @@
 <script setup>
 import { computed } from 'vue'
 import { PlugZap, AlertCircle, Loader2, KeyRound, Radio, RefreshCw, CheckCircle } from '@lucide/vue'
-import CardIntro from '@/modules/settings/components/shell/CardIntro.vue'
-import FlowBand from '@/modules/settings/components/shared-layout/FlowBand.vue'
-import FlowStat from '@/modules/settings/components/shared-layout/FlowStat.vue'
+import CardIntro from '@/core/ui/shell/CardIntro.vue'
+import FlowBand from '@/core/ui/shared-layout/FlowBand.vue'
+import FlowStat from '@/core/ui/shared-layout/FlowStat.vue'
 
 const props = defineProps({
   connectionStatCells: { type: Array, required: true },

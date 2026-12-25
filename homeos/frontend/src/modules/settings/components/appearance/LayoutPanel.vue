@@ -19,9 +19,9 @@
 import '../../model/appearance/layout-panels-style-loader'
 import '@/modules/settings/styles/appearance-layout-layout.css'
 import { ref, watch } from 'vue'
-import { useLayoutConfigRef } from '@/modules/dashboard/model/layout/use-layout-config-ref'
-import PageShell from '@/modules/settings/components/shell/PageShell.vue'
-import { useSettingsPendingChanges } from '@/modules/dashboard/model/layout/pending'
+import { useLayoutConfigRef } from '@/modules/layout/composables/use-layout-config-ref'
+import PageShell from '@/core/ui/shell/PageShell.vue'
+import { useSettingsPendingChanges } from '@/modules/layout/pending'
 import EditSection from '@/modules/settings/components/appearance-layout/EditSection.vue'
 
 defineProps({ activeTab: { type: String, default: 'layout' } })

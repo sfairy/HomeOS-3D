@@ -1,5 +1,9 @@
 /** 「共享组件 → Vue 侧边栏」的桥接。 */
-import { normalizePageBackground, type PageBackground, type PageBackgroundLegacyPosition } from './page-background'
+import {
+  normalizePageBackground,
+  type PageBackground,
+  type PageBackgroundLegacyPosition,
+} from '@/modules/layout/page-background'
 
 /** 文档里的页面背景组件类型（与 `PAGE_BACKGROUND_TYPE` 同值，这里不反向依赖 studio）。 */
 const PAGE_BACKGROUND_COMPONENT_TYPE = 'page-background'

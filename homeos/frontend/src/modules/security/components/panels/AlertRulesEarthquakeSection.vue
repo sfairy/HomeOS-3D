@@ -339,14 +339,14 @@ import {
   Wand2,
   Zap,
 } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import SectionHead from '@/modules/settings/components/shared-layout/SectionHead.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import SectionHead from '@/core/ui/shared-layout/SectionHead.vue'
 import AlertRulesEarthquakeHero from './AlertRulesEarthquakeHero.vue'
 import AlertRulesEarthquakeConnPanel from './AlertRulesEarthquakeConnPanel.vue'
 import PendingSaveAction from '@/modules/settings/components/shared/PendingSaveAction.vue'
 import { useAlertRulesSection } from '../../model/panels/context'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 import { triggerEarthquakeTest } from '@/modules/earthquake/api/earthquake'
 import { useEarthquakeStatusQuery } from '@/modules/earthquake/model/bootstrap'
 import { reopenEarthquakeWizard } from '@/modules/earthquake/model/bootstrap'

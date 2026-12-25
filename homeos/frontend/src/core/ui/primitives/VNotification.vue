@@ -59,7 +59,7 @@
 /** 从 chrome 读取通知列表并以 toast 渲染；点击卡片或关闭按钮移除。 */
 import { computed } from 'vue'
 
-import { useChromeStore } from '../chrome-store'
+import { useChromeStore } from '../../state/chrome-store'
 
 defineProps({
   /**

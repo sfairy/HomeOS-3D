@@ -207,8 +207,8 @@ import { Sun, Power } from '@lucide/vue'
 import PopupShell from '@/modules/entities/components/popups/PopupShell.vue'
 import PopupHead from '@/modules/entities/components/popups/PopupHead.vue'
 import DeviceCountdownChip from '@/modules/entities/components/popups/DeviceCountdownChip.vue'
-import { defineEntityPopupProps } from '@/modules/entities/model/popup/use-entity-popup'
-import { useLightControlPopup } from '@/modules/entities/model/popup/use-light-control-popup'
+import { defineEntityPopupProps } from '@/modules/entities/composables/use-entity-popup'
+import { useLightControlPopup } from '@/modules/entities/composables/use-light-control-popup'
 import '@/modules/entities/styles/popups-light-control-popup.css'
 
 const props = defineProps(defineEntityPopupProps())

@@ -183,12 +183,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { GraduationCap } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import CardIntro from '@/modules/settings/components/shell/CardIntro.vue'
-import SectionHead from '@/modules/settings/components/shared-layout/SectionHead.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import CardIntro from '@/core/ui/shell/CardIntro.vue'
+import SectionHead from '@/core/ui/shared-layout/SectionHead.vue'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { formatFullDateTime } from '@/core/format/text'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 import {
   actOnAgentHabit,
   deleteAgentCommandCache,

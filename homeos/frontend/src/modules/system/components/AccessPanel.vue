@@ -135,8 +135,8 @@ import '../model/system-style-loader'
 /** 访问控制页签：设置锁启停 + 访问 PIN 配置。禁用态默认展示引导卡，点击「设置访问 PIN」展开输入区，避免「未设 PIN 无法启用」的死循环。 */
 import { computed, ref } from 'vue'
 import { Lock, ShieldCheck } from '@lucide/vue'
-import PageShell from '@/modules/settings/components/shell/PageShell.vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
+import PageShell from '@/core/ui/shell/PageShell.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import VProgressBar from '@/core/ui/primitives/VProgressBar.vue'
 import { useAccessPanel } from '@/modules/system/model/access-panel'
 

@@ -64,18 +64,25 @@ function normalizeEntityNames(value: unknown): Record<string, string> {
   return out
 }
 
-/** 把字符串或数组形式的实体 ID 列表清洗为字符串数组（支持换行 / 逗号 / 空白分隔） */
+/** 把字符串或数组形式的实体 ID 列表清洗为字符串数组（支持换行 / 逗号 / 空白分隔），并去重（保持首次出现的顺序）。 */
 function normalizeEntityList(value: unknown): string[] {
-  if (Array.isArray(value)) {
-    return value.map((s) => String(s || '').trim()).filter(Boolean)
+  const raw =
+    typeof value === 'string'
+      ? value
+          .split(/[\n,\s]+/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : Array.isArray(value)
+        ? value.map((s) => String(s || '').trim()).filter(Boolean)
+        : []
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const id of raw) {
+    if (seen.has(id)) continue
+    seen.add(id)
+    out.push(id)
   }
-  if (typeof value === 'string') {
-    return value
-      .split(/[\n,\s]+/)
-      .map((s) => s.trim())
-      .filter(Boolean)
-  }
-  return []
+  return out
 }
 
 export function cloneHomeClimateChartConfig(raw?: Record<string, unknown>) {

@@ -3,7 +3,7 @@ import type {
   DashboardFooterConfig,
   DashboardFooterItem,
   DashboardFooterItemPartial,
-} from '@/modules/dashboard/model/dashboard-footer'
+} from '@/modules/layout/dashboard-footer'
 
 /**
  * 单条底栏项

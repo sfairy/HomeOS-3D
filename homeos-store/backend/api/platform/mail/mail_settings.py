@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from ..database.models import DEFAULT_SUPPORT_EMAIL, StoreSetting
+from ..config.support_email import DEFAULT_SUPPORT_EMAIL
+from ..database.models import StoreSetting
 from ..runtime.secrets import mask_secret
 from ...config import StoreSettings
 

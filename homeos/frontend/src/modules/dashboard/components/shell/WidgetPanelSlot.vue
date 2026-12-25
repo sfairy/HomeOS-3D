@@ -20,7 +20,7 @@ import { computed, ref, watch } from 'vue'
 import {
   useWidgetPanelVisibility,
   PANEL_VISIBILITY_WIDGET_TYPES,
-} from '@/modules/dashboard/model/widget/use-widget-panel-visibility'
+} from '@/modules/dashboard/composables/use-widget-panel-visibility'
 
 /**
  * 组件 Props

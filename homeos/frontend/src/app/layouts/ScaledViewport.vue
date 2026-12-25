@@ -43,12 +43,12 @@
 <script setup>
 import { computed, toRef, watch, onUnmounted } from 'vue'
 import VNotification from '@/core/ui/primitives/VNotification.vue'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
-import { getDefaultLayout } from '@/modules/dashboard/model/layout/defaults'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
+import { getDefaultLayout } from '@/modules/layout/defaults'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
 import { useScaling, holdScaledCanvasFlag } from '@/core/ui/use-scaling'
 import { getConfigSection, configEpoch, getWorkerDerivedThreshold } from '@/core/config/frontend-config.store.ts'
-import { resolveDesignMetrics } from '@/modules/dashboard/model/layout'
+import { resolveDesignMetrics } from '@/modules/layout'
 import { adaptiveTier } from '@/core/perf/adaptive-perf'
 
 const props = defineProps({

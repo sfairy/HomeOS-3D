@@ -29,11 +29,11 @@ import {
 import { fetchVoiceMeta, fetchVoicePresets } from '@/core/http/index'
 import { logger } from '@/core/base/logger'
 import { servicesForDomainBuilder } from '@/core/registry/widget-catalog'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 import { reloadFrontendConfig } from '@/core/config/frontend-config.store.ts'
 import { getApiErrorMessage } from '@/core/base/error-message'
-import { useSettingsSave } from '@/modules/dashboard/model/layout/settings-save'
-import { isSystemConfigConflictError, useSystemConfig } from '@/modules/dashboard/model/layout/use-system-config'
+import { useSettingsSave } from '@/modules/layout/settings-save'
+import { isSystemConfigConflictError, useSystemConfig } from '@/modules/layout/composables/use-system-config'
 
 /** 语音告警编辑器 */
 

@@ -20,19 +20,19 @@ import {
   syncEntityAccounts,
 } from '@/modules/energy/model/account/index'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { getEntityDomain } from '@homeos/shared/entity'
 import { type BindingGapItem, collectBindingGaps, filterBindingGapsBySection } from '@homeos/shared/setup'
 import { type Ref, computed, ref, watch, toRaw } from 'vue'
-import type { UILayoutConfig, SecurityCameraBinding } from '@/modules/dashboard/model/layout-config'
-import { clearDoorbellCamera, toggleDoorbellCamera } from '@/modules/dashboard/model/layout'
-import { normalizeSecurityCameras } from '@/modules/dashboard/model/layout'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import type { UILayoutConfig, SecurityCameraBinding } from '@/modules/layout/layout-config'
+import { clearDoorbellCamera, toggleDoorbellCamera } from '@/modules/layout'
+import { normalizeSecurityCameras } from '@/modules/layout'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 import {
   systemConfigRef,
   handleSystemConfigPatchError,
   useSystemConfig,
-} from '@/modules/dashboard/model/layout/use-system-config'
+} from '@/modules/layout/composables/use-system-config'
 import {
   ACCOUNT_BINDING_SOURCE_LABELS,
   type AccountBindingFieldMeta,
@@ -51,7 +51,7 @@ import {
   syncGlobalLayoutPendingSnapshot,
   useRegisterSettingsTabPending,
   useSettingsHubPending,
-} from '@/modules/dashboard/model/layout/pending'
+} from '@/modules/layout/pending'
 import { useSettingsSidebarReentryReset } from '@/core/ui/hub-viewport'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { logger } from '@/core/base/logger'

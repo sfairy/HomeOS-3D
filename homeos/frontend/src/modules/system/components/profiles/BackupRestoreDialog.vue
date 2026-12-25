@@ -186,7 +186,7 @@ import {
   exportEncryptedBusinessBackup,
   inspectEncryptedBusinessBackup,
   restoreEncryptedBusinessBackup,
-} from '@/modules/backup/api/backups'
+} from '@/modules/system/backup/api/backups'
 import { downloadBlob } from '@/core/base/browser'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { navigateAfterRestore, resolvePostRestoreDestination } from '@/modules/license/model/license'

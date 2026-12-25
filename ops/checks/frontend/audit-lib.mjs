@@ -33,7 +33,6 @@ export const STYLE_SOURCE_ROOTS = [
   'homeos/frontend/src/studio/renderer/styles',
   'homeos/frontend/src/studio/authoring/styles',
   'homeos/frontend/src/studio/runtime/core/styles',
-  'homeos/frontend/src/studio/interaction3d/styles',
 ]
 
 /** 由 `static-css.manifest.json` 的 `copies` 原样复制到 runtime 目录的源码：产物本身就是审计对象，跳过源码避免文件与副本重复计数。 */

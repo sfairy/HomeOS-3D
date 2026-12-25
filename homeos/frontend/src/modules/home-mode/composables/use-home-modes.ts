@@ -10,7 +10,7 @@ import {
   deleteHomeMode,
 } from '@/modules/home-mode/api/home-modes'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { normalizeCrudListResponse } from '@/core/base/crud-list'
 

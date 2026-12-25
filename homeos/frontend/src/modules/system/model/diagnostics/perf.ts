@@ -1,6 +1,6 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { createVisibilityInterval, type VisibilityTimerHandle } from '@/core/base/visibility-timer'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
 import { fps, memoryMb, startFrontendPerfMonitor, stopFrontendPerfMonitor } from '@/core/perf/monitor'
 import { adaptiveTier } from '@/core/perf/adaptive-perf'

@@ -2,9 +2,9 @@ import { computed, ref } from 'vue'
 import {
   ensureSecurityEmergency as ensureSecurityEmergencyConfig,
   getEmergencyPresets,
-} from '@/modules/dashboard/model/layout/security-emergency'
-import { useChromeStore } from '../../../core/ui/chrome-store'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+} from '@/modules/layout/security-emergency'
+import { useChromeStore } from '../../../core/state/chrome-store'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
 import { domainIndexToArray, getEntityDisplayName } from '@/modules/entities/model/derived'
 import { sliderTrackStyle } from '@/core/ui/progress-bar'

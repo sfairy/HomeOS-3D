@@ -14,7 +14,7 @@ import {
 } from '@/modules/earthquake/api/earthquake'
 import { useEarthquakeStore } from '@/modules/earthquake/model/earthquake.store.ts'
 import { isEarthquakeAlertEnabled } from '@/modules/earthquake/model/layout'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { readLocalStorageFlag, removeLocalStorage } from '@/core/base/local-storage'
 import { logger } from '@/core/base/logger'
 import { useApiQuery } from '@/core/http/use-api-query'

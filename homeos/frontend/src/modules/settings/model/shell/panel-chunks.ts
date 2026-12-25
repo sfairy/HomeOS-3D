@@ -132,7 +132,7 @@ const systemPanels = {
   access: lazyPanel('access', () => import('@/modules/system/components/AccessPanel.vue')),
   diagnostics: lazyPanel('diagnostics', () => import('@/modules/system/components/DiagnosticsPanel.vue')),
   params: lazyPanel('params', () => import('@/modules/system/components/ConfigPanel.vue')),
-  retention: lazyPanel('retention', () => import('@/modules/backup/components/RetentionPanel.vue')),
+  retention: lazyPanel('retention', () => import('@/modules/system/backup/components/RetentionPanel.vue')),
   license: lazyPanel('license', () => import('@/modules/license/components/LicensePanel.vue')),
 }
 

@@ -2,7 +2,7 @@
 <script setup lang="ts">
 /** 所属模块：frontend/features/settings/automate/linkage 职责：渲染全屋联动人员判定面板，整合子组件与业务数据。 */
 import { Users } from '@lucide/vue'
-import SectionHead from '@/modules/settings/components/shared-layout/SectionHead.vue'
+import SectionHead from '@/core/ui/shared-layout/SectionHead.vue'
 import PresenceEntitiesSection from '@/modules/automation/components/PresenceEntitiesSection.vue'
 import PresenceStatusMeta from '@/modules/automation/components/linkage/PresenceStatusMeta.vue'
 import PresenceActions from '@/modules/automation/components/linkage/PresenceActions.vue'

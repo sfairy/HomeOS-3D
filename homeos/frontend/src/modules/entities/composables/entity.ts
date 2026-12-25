@@ -16,11 +16,11 @@ import { useDropdownPosition } from '@/core/ui/popup/use-dropdown-position'
 import { collectIndexedEntityIds } from '@/modules/entities/model/derived'
 import { getLargeEntityThreshold, configEpoch } from '@/core/config/frontend-config.store.ts'
 import { getProjection } from '@/modules/entities/model/store/projection'
-import { usePausableStateListener } from '@/modules/entities/model/use-pausable-state-listener'
+import { usePausableStateListener } from '@/modules/entities/composables/use-pausable-state-listener'
 import type { HaEntityState } from '@/modules/entities/model/entity'
 import { useRoute } from 'vue-router'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import {
   resolveSubscribeDomains,
   setActiveSubscribeDomains,

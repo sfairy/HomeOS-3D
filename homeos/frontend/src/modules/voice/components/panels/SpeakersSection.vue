@@ -182,8 +182,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import SectionHead from '@/modules/settings/components/shared-layout/SectionHead.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import SectionHead from '@/core/ui/shared-layout/SectionHead.vue'
 import {
   createVoicePairing,
   fetchHouseholdMembers,

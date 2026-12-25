@@ -2,7 +2,7 @@ import { computed, ref, type Ref } from 'vue'
 import type { AgentPingResult } from '@/modules/agent/api/agent'
 import { AGENT_PROVIDER_LABELS, agentProviderLabel } from '../chat'
 import { clamp } from '@homeos/shared/math/clamp'
-import type { AgentProactiveConfig, ChannelConfig } from '@/modules/dashboard/model/layout-config'
+import type { AgentProactiveConfig, ChannelConfig } from '@/modules/layout/layout-config'
 
 /** 智能管家设置面板：纯辅助 / 常量 */
 

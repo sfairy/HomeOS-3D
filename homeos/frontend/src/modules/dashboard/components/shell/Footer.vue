@@ -67,7 +67,7 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { CircleSlash, LayoutGrid, Unlink } from '@lucide/vue'
 import PowerCardBody from '@/modules/dashboard/components/shell/PowerCardBody.vue'
-import { useDashboardFooter } from '@/modules/dashboard/model/layout/use-dashboard-footer'
+import { useDashboardFooter } from '@/modules/layout/composables/use-dashboard-footer'
 import { formatMissingAccountBindingHint } from '@/modules/energy/model/account/binding-meta'
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
 

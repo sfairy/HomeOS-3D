@@ -14,7 +14,7 @@
  */
 import { computed, type ComputedRef } from 'vue'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 
 const DEFAULT_LIGHT_ON_URL = '/backgrounds/light_on.webp'
 const DEFAULT_LIGHT_OFF_URL = '/backgrounds/light_off.webp'

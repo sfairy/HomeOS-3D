@@ -128,10 +128,10 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Pencil, Speaker, Trash, Tv } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import CardIntro from '@/modules/settings/components/shell/CardIntro.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import CardIntro from '@/core/ui/shell/CardIntro.vue'
 import HosSelect from '@/modules/entities/components/entity-select/HosSelect.vue'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 import {
   deleteDeviceProfileDefault,
   listDeviceProfileDefaults,

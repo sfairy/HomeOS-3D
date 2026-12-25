@@ -207,19 +207,19 @@
       "target": "homeos/frontend/public/static/global-log.css"
     },
     {
-      "source": "homeos/frontend/src/studio/interaction3d/styles/bridge.css",
+      "source": "homeos/frontend/src/studio/renderer/styles/bridge.css",
       "target": "homeos/frontend/public/static/modules/interaction3d/bridge.css"
     },
     {
-      "source": "homeos/frontend/src/studio/interaction3d/styles/controls.css",
+      "source": "homeos/frontend/src/studio/renderer/styles/controls.css",
       "target": "homeos/frontend/public/static/modules/interaction3d/controls.css"
     },
     {
-      "source": "homeos/frontend/src/studio/interaction3d/styles/natural-theme.css",
+      "source": "homeos/frontend/src/studio/renderer/styles/natural-theme.css",
       "target": "homeos/frontend/public/static/modules/interaction3d/natural-theme.css"
     },
     {
-      "source": "homeos/frontend/src/studio/interaction3d/styles/scene-popup-editor.css",
+      "source": "homeos/frontend/src/studio/renderer/styles/scene-popup-editor.css",
       "target": "homeos/frontend/public/static/modules/interaction3d/scene-popup-editor.css"
     },
     {

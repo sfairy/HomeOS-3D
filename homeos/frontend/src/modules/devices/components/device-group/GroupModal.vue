@@ -136,7 +136,7 @@ import {
   Blinds,
 } from '@lucide/vue'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { getDomainMap, getEntityFromStore } from '@/modules/entities/model/device-group'
 import { useDeviceGroupBatch } from '@/modules/entities/model/device-group'
 import { useDeviceGroupEntityIds } from '@/modules/entities/model/device-group'

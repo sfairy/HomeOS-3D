@@ -10,11 +10,11 @@ import {
   resumeGlobalPendingChanges,
   syncGlobalLayoutPendingSnapshot,
   useSettingsPendingChanges,
-} from '@/modules/dashboard/model/layout/pending'
-import { getEmergencyPresets, normalizeSecurityEmergency } from '@/modules/dashboard/model/layout/security-emergency'
+} from '@/modules/layout/pending'
+import { getEmergencyPresets, normalizeSecurityEmergency } from '@/modules/layout/security-emergency'
 import { getSecurityModePresets } from '@/modules/security/model/security'
-import { useChromeStore } from '../../../core/ui/chrome-store'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useChromeStore } from '../../../core/state/chrome-store'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { downloadBlob } from '@/core/base/browser'
 import { securityModeTabEmoji } from '@/modules/settings/model/settings'
 import { servicesForDomain } from '@/core/registry/widget-catalog'

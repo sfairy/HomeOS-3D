@@ -84,7 +84,7 @@ import { useShellTeleportTarget } from '@/core/ui/shell/use-shell-teleport-targe
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { PASSWORD_POLICY_MESSAGE, isPasswordPolicyCompliant } from '@homeos/shared/security/password-policy'
 import { useAuthStore } from '../../../auth/model/store'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 
 const authStore = useAuthStore()
 const chrome = useChromeStore()

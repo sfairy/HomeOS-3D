@@ -352,15 +352,15 @@ import SettingsEmptyState from '@/modules/settings/components/shared/SettingsEmp
 import HosSelect from '@/modules/entities/components/entity-select/HosSelect.vue'
 import { computed } from 'vue'
 import { PanelBottom, Eye, EyeOff, Plus, Sparkles, RotateCcw, Trash2, Type, Database, Radio } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import CardIntro from '@/modules/settings/components/shell/CardIntro.vue'
-import OrchTabs from '@/modules/settings/components/shell/OrchTabs.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import CardIntro from '@/core/ui/shell/CardIntro.vue'
+import OrchTabs from '@/core/ui/shell/OrchTabs.vue'
 import EntityInput from '@/modules/entities/components/entity-input/EntityInput.vue'
 import FooterIconPicker from '@/modules/settings/components/appearance-layout/FooterIconPicker.vue'
 import FooterColorPicker from './FooterColorPicker.vue'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { resolveFooterItemValue } from '@/modules/dashboard/model/layout/use-dashboard-footer'
+import { resolveFooterItemValue } from '@/modules/layout/composables/use-dashboard-footer'
 import {
   normalizeDashboardFooter,
   resolveFooterItemLabel,

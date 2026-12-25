@@ -1,7 +1,7 @@
 /** 户型图浮动实体卡片配色工具 */
 import { getEntityDomain } from '@homeos/shared/entity'
 import { normalizeHexColor } from '@homeos/shared/utils/color'
-import type { FloatingWidget, FloatingWidgetConfig } from '@/modules/dashboard/model/layout-config'
+import type { FloatingWidget, FloatingWidgetConfig } from '@/modules/layout/layout-config'
 import { entityDomainColor } from '@/core/meta/entity-domain'
 import { isCommEntity, isElectricityEntity, isGasEntity, isWaterEntity } from '@/modules/entities/model/state'
 

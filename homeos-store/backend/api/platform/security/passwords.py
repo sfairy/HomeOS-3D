@@ -1,39 +1,14 @@
-"""口令哈希（商店侧薄绑定：实现统一在 ``shared_py.security.passwords``）。
+"""口令哈希薄转发（实现与公开名统一在 ``shared_py.security.passwords``）。
 
-历史版本使用 PBKDF2-HMAC-SHA256；现已统一为共享 argon2id 契约，存量 pbkdf2 哈希仍可
-登录校验并在下次成功登录时就地 rehash。口令策略符号继续转发自共享模块。
+调用点继续 ``from ...platform.security.passwords import ...``，不再在两侧后端
+重复维护 import 清单。``PBKDF2_ITERATIONS`` 由 shared_py 侧 ``__getattr__`` 兼容层
+延迟提供，无需在此重复导出。
 """
 
 from __future__ import annotations
 
-from shared_py.security.passwords import (
-    EXTERNAL_PASSWORD_SENTINEL,
-    PASSWORD_MAX_LENGTH,
-    PASSWORD_MIN_LENGTH,
-    PASSWORD_POLICY_MESSAGE,
-    hash_password,
-    is_credentialless,
-    is_password_hash,
-    is_password_policy_compliant,
-    needs_rehash,
-    verify_password,
-    verify_password_or_dummy,
-)
+from shared_py.security.passwords import *  # noqa: F403
+from shared_py.security.passwords import __all__ as _SHARED_ALL
 
-#: 历史 PBKDF2 迭代次数（仅文档 / 旧数据核对参考，不再用于生成新哈希）。
-PBKDF2_ITERATIONS = 600_000
-
-__all__ = [
-    "EXTERNAL_PASSWORD_SENTINEL",
-    "PASSWORD_MAX_LENGTH",
-    "PASSWORD_MIN_LENGTH",
-    "PASSWORD_POLICY_MESSAGE",
-    "PBKDF2_ITERATIONS",
-    "hash_password",
-    "is_credentialless",
-    "is_password_hash",
-    "is_password_policy_compliant",
-    "needs_rehash",
-    "verify_password",
-    "verify_password_or_dummy",
-]
+#: 与 homeos/backend 同名转发件保持同一惯例：把共享清单固化成本模块的 list。
+__all__ = list(_SHARED_ALL)

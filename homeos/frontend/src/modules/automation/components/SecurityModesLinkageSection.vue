@@ -3,8 +3,8 @@
 /** 所属模块：frontend/features/settings/automate 职责：渲染 SecurityModesLinkageSection 设置页视图，整合子组件与业务数据。 */
 import { computed, onMounted, ref } from 'vue'
 import { Users, Home, Link2 } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import OrchTabs from '@/modules/settings/components/shell/OrchTabs.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import OrchTabs from '@/core/ui/shell/OrchTabs.vue'
 import { usePresenceEntityConfig } from '@/modules/automation/model/presence-linkage'
 import { useSecurityLinkage, useSettingsSecurityModesLinkageDisplay } from '@/modules/automation/model/security-modes'
 import LinkageLoadErrorBanner from '@/modules/automation/components/linkage/LoadErrorBanner.vue'

@@ -124,8 +124,8 @@
 <script setup>
 import { RefreshCw, Copy, FileText, AlertTriangle, Download, Link2 } from '@lucide/vue'
 import { RouterLink } from 'vue-router'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import CardIntro from '@/modules/settings/components/shell/CardIntro.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import CardIntro from '@/core/ui/shell/CardIntro.vue'
 import { useDiagnosticsSection } from '../../model/diagnostics/index'
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
 

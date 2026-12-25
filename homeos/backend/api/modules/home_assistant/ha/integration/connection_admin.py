@@ -31,10 +31,10 @@ from typing import Any
 from fastapi import HTTPException, status
 
 from .client import HAClientError
+from .connection_diagnostics import connection_error_message
 from .connection_setup import addresses_label, failed_endpoint_summary, probe_endpoints
 from .crypto import CredentialCipherError
 from .endpoints import HAEndpoint
-from .errors import connection_error_message
 from .....platform.database.models import HAConnection
 from .....platform.http.errors import BusinessException, ErrorCode, api_error
 

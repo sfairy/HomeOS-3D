@@ -54,7 +54,7 @@
 <script setup lang="ts">
 /** 避免误触退出导致修改丢失。 */
 import { computed, ref } from 'vue'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { useShellTeleportTarget } from '@/core/ui/shell/use-shell-teleport-target'
 import { useFocusTrap } from '@/core/ui/use-focus-trap'
 import { useEscLayer } from '@/core/ui/use-esc-stack'

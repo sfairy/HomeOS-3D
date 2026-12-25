@@ -2,15 +2,12 @@ import { resolvePageBehavior } from './presets'
 import { performanceWarnings, confirmPerformanceWarning } from '@/studio/bridge/scene/performance-warning'
 import { normalizeGroundReflection } from '@/studio/bridge/scene/reflection-settings'
 import {
-  requestInteraction3dAccess,
   getInteraction3dEditorView,
   waitInteraction3dEditorView,
   cancelOtherInteraction3dViews,
+  requestInteraction3dAccess,
 } from './bridge'
 import type { Interaction3dEditorView } from './bridge'
-import { createInteraction3dCover, updateInteraction3dCoverMessage } from './cover'
-import { runtimeModuleUrl } from '../shared/util/asset-revision'
-import { withRequestTimeout } from '../shared/util/request-timeout'
 import {
   REPAIR_INSPECT_INTRO,
   repairResultMessage,
@@ -33,8 +30,7 @@ import {
 } from './definition'
 import type { DomControl } from '@/studio/shared/util/dom'
 import { domElement } from '@/studio/shared/util/dom'
-/** 分组图标的 SVG 根目录。故意写字面量而非 import runtime 常量，避免跨构建把 runtime 模块树拖进主应用产物。 */
-const INSPECTOR_GROUP_ICON_ROOT = '/api/v1/icons/asset/'
+import { runtimeModuleUrl } from '../shared/util/asset-revision'
 import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 import { listMaterialThemes } from '@/studio/authoring/materials/material-theme-source'
 import {
@@ -44,75 +40,24 @@ import {
   WEATHER_PREVIEW_TIMEOUT_MS,
   WEATHER_PREVIEWS,
 } from '@/studio/platform/weather-settings'
-function interaction3dEntries(componentTree: any, pathSegments: any[] = [], entriesByPath = new Map()) {
-  if (Array.isArray(componentTree))
-    componentTree.forEach((arrayItem, arrayIndex) =>
-      interaction3dEntries(
-        arrayItem,
-        [...pathSegments, String(arrayItem?.id ?? arrayItem?.path ?? arrayIndex)],
-        entriesByPath,
-      ),
-    )
-  else {
-    if (componentTree && typeof componentTree == 'object') {
-      if (componentTree.type === 'interaction3d')
-        return (entriesByPath.set(JSON.stringify(pathSegments), componentTree), entriesByPath)
-      for (const [propertyKey, propertyValue] of Object.entries(componentTree))
-        interaction3dEntries(propertyValue, [...pathSegments, propertyKey], entriesByPath)
-    }
-  }
-  return entriesByPath
-}
-function isDeepEqual(leftValue: any, rightValue: any): any {
-  if (leftValue === rightValue) return true
-  if (
-    !leftValue ||
-    !rightValue ||
-    typeof leftValue != 'object' ||
-    typeof rightValue != 'object' ||
-    Array.isArray(leftValue) !== Array.isArray(rightValue)
-  )
-    return false
-  const leftKeys = Object.keys(leftValue)
-  return leftKeys.length !== Object.keys(rightValue).length
-    ? false
-    : leftKeys.every(
-        (objectKey) => Object.hasOwn(rightValue, objectKey) && isDeepEqual(leftValue[objectKey], rightValue[objectKey]),
-      )
-}
-function stripPositionZIndex(component: any) {
-  if (!component) return null
-  const { zIndex: strippedZIndex, ...remainingPosition } = component.position || {}
-  return {
-    ...component,
-    position: remainingPosition,
-  }
-}
-function changesInteraction3d(previousProject: any, nextProject: any) {
-  const previousEntriesByPath = interaction3dEntries(previousProject),
-    nextEntriesByPath = interaction3dEntries(nextProject)
-  for (const [entryPath, nextEntry] of nextEntriesByPath)
-    if (!isDeepEqual(stripPositionZIndex(nextEntry), stripPositionZIndex(previousEntriesByPath.get(entryPath))))
-      return true
-  const nextSharedComponentIdSet = new Set(
-    (nextProject?.sharedComponents || [])
-      .filter((sharedComponentCandidate: any) => interaction3dEntries(sharedComponentCandidate).size)
-      .map((sharedComponentEntry: any) => sharedComponentEntry.id),
-  )
-  return (nextProject?.pages || []).some((nextPage: any) => {
-    const previousSharedComponentIdSet = new Set(
-      (previousProject?.pages || []).find((previousPage: any) => previousPage.id === nextPage.id)?.sharedComponentIds ||
-        [],
-    )
-    return (nextPage.sharedComponentIds || []).some(
-      (sharedComponentId: any) =>
-        nextSharedComponentIdSet.has(sharedComponentId) && !previousSharedComponentIdSet.has(sharedComponentId),
-    )
-  })
-}
-export async function guardInteraction3dChanges(currentProject: any, incomingProject: any) {
-  changesInteraction3d(currentProject, incomingProject) && (await requestInteraction3dAccess())
-}
+// 变更守卫、控件卡片、检查器状态表三族已拆到同目录兄弟文件；这里 re-export 保持既有 import 方零改动。
+export { guardInteraction3dChanges } from './editor-changes'
+export {
+  getInteraction3dEditorView,
+  waitInteraction3dEditorView,
+  renderInteraction3dThumbnail,
+  updateInteraction3dCard,
+} from './editor-card'
+import {
+  INSPECTOR_GROUP_ICON_ROOT,
+  INSPECTOR_GROUP_META,
+  lastOpenInspectorGroupByComponent,
+  inspectorJumpState,
+  bindNavigationEditEvents,
+  bindPopupEditEvents,
+  sceneStateByKey,
+  requestInteraction3dScene,
+} from './editor-inspector-state'
 /**
  * 是否显示「背景动态」开关。排除 natural-wood（静态插画，开关无意义）；抽成函数避免装配函数超复杂度门禁。
  */
@@ -160,127 +105,7 @@ function appendViewGesturesControl(
   )
 }
 
-export function renderInteraction3dThumbnail(thumbnailButton: any) {
-  thumbnailButton.classList.add('interaction3d-thumbnail')
-  thumbnailButton.append(createInteraction3dCover())
-}
-const cardStateByButton = new WeakMap()
-export async function updateInteraction3dCard(cardButton: any) {
-  const cardState = {
-    denied: cardStateByButton.get(cardButton)?.denied === true,
-  }
-  cardStateByButton.set(cardButton, cardState)
-  cardButton.disabled = true
-  cardButton.title = '3D 交互'
-  const titleElement = (cardButton as DomControl).querySelector<DomControl>('.interaction3d-cover-title')
-  titleElement!.hidden = false
-  cardState.denied || updateInteraction3dCoverMessage(titleElement, ['正在验证 3D 交互授权…'])
-  try {
-    if ((await requestInteraction3dAccess(), cardStateByButton.get(cardButton) !== cardState)) return
-    cardState.denied = false
-    cardButton.disabled = false
-    cardButton.title = '添加 3D 交互控件'
-    titleElement!.hidden = true
-  } catch (accessError: any) {
-    if (cardStateByButton.get(cardButton) !== cardState) return
-    cardState.denied ||= accessError?.status === 403
-    titleElement!.hidden = false
-    updateInteraction3dCoverMessage(
-      titleElement,
-      cardState.denied
-        ? undefined
-        : [accessError?.status === 401 ? '登录状态已失效，请重新登录' : '暂时无法验证授权，请稍后重试'],
-    )
-    cardButton.title = accessError?.status === 403 ? '3D 交互' : '3D 交互暂时无法连接，请稍后重试'
-  }
-}
-const sceneStateByKey = new Map(),
-  inspectorAbortByHost = new WeakMap()
-async function requestInteraction3dScene() {
-  return withRequestTimeout(20000, async (abortSignal) => {
-    const response = await fetch('/api/v1/modules/interaction3d/scenes', {
-        method: 'POST',
-        credentials: 'same-origin',
-        signal: abortSignal,
-      }),
-      responseBody = await response.json().catch(() => ({}))
-    if (!response.ok)
-      throw new Error(typeof responseBody.detail == 'string' ? responseBody.detail : '户型载入失败，请重试。')
-    if (!/^[0-9a-f]{32}$/.test(responseBody.sceneId || '')) throw new Error('户型载入失败，请重试。')
-    return {
-      sceneId: responseBody.sceneId,
-    }
-  })
-}
-
-const navigationEditBindingByComponentId = new Map()
-
-/** 「属性」页每个控件上次展开的分组。模块级存储，因检查器重渲染会 replaceChildren()，节点状态活不过一次保存。 */
-const lastOpenInspectorGroupByComponent = new Map<string, string>()
-
-/** 属性页顶部搜索框的查询串与焦点状态。模块级存储，同上，搜索框容器会被重建，重建后回灌 value 与焦点。 */
-let inspectorJumpQuery = ''
-let inspectorJumpFocused = false
-/** 上一次渲染的控件 id：换控件要清空搜索，否则「A 控件搜着扫地机」的查询串会带到 B 控件。 */
-let lastInspectorJumpComponentId = ''
-
-/** 属性页 7 个分组的中文名、图标与搜索关键词（图标均来自本地 MDI 7.4.47 目录）。 */
-const INSPECTOR_GROUP_META: Readonly<Record<string, { icon: string; keywords: readonly string[] }>> = Object.freeze({
-  // 「默认显示」已并入本组（打开时显示的楼层 / 分类），关键词一并收进来，
-  // 否则搜「默认」会一个组都命中不了。
-  layout: {
-    icon: 'floor-plan',
-    keywords: ['户型', '楼层', '布局', '显示', '房间', '默认', '默认显示', '默认楼层', '分类', '仪表'],
-  },
-  devices: {
-    icon: 'devices',
-    keywords: ['灯光', '环境', '设备', '扫地机', '安防', '摄像头', '门锁', '窗帘', '空调', '绑定'],
-  },
-  appearance: {
-    icon: 'palette-outline',
-    keywords: ['画面', '效果', '渲染', '分辨率', '清晰', '反射', '转动', '灯光效果'],
-  },
-  weather: { icon: 'weather-partly-cloudy', keywords: ['天气', '雨', '雪', '雾'] },
-  view: { icon: 'video-input-antenna', keywords: ['视角', '导航', '相机', '聚焦', '跟随'] },
-  popups: { icon: 'monitor-dashboard', keywords: ['弹窗', '大小', '位置', '透明度', '布局'] },
-  interaction: { icon: 'cursor-default-gesture-outline', keywords: ['交互', '行为', '手势', '旋转', '闲置'] },
-})
-function bindNavigationEditEvents(componentId: any, editorView: any, handleEditEvent: any) {
-  const existingBinding = navigationEditBindingByComponentId.get(componentId)
-  if (existingBinding?.view === editorView) {
-    existingBinding.handleEditEvent = handleEditEvent
-    return
-  }
-  existingBinding?.unsubscribe?.()
-  const navigationEditBinding = {
-    view: editorView,
-    handleEditEvent: handleEditEvent,
-    unsubscribe: null as any,
-  }
-  navigationEditBindingByComponentId.set(componentId, navigationEditBinding)
-  navigationEditBinding.unsubscribe = editorView?.subscribeEdit?.((editEvent: any) => {
-    navigationEditBindingByComponentId.get(componentId)?.handleEditEvent?.(editEvent)
-  })
-}
-const popupEditBindingByComponentId = new Map()
-/** 弹窗检查器专属的编辑事件订阅：与导航位置订阅各自独立，互不覆盖。 */
-function bindPopupEditEvents(componentId: any, editorView: any, handleEditEvent: any) {
-  const existingBinding = popupEditBindingByComponentId.get(componentId)
-  if (existingBinding?.view === editorView) {
-    existingBinding.handleEditEvent = handleEditEvent
-    return
-  }
-  existingBinding?.unsubscribe?.()
-  const popupEditBinding = {
-    view: editorView,
-    handleEditEvent: handleEditEvent,
-    unsubscribe: null as any,
-  }
-  popupEditBindingByComponentId.set(componentId, popupEditBinding)
-  popupEditBinding.unsubscribe = editorView?.subscribeEdit?.((editEvent: any) => {
-    popupEditBindingByComponentId.get(componentId)?.handleEditEvent?.(editEvent)
-  })
-}
+const inspectorAbortByHost = new WeakMap()
 export function renderInteraction3dInspector(hostElement: any, targetComponent: any, editorOptions: any) {
   inspectorAbortByHost.get(hostElement)?.abort()
   const inspectorAbortController = new AbortController()
@@ -328,8 +153,10 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   }
   interaction3dInspectorElement!.dataset.componentId = targetComponent.id
   // 换控件（含首次打开）：搜索串不跨控件沿用 —— 上一个控件搜的关键词与这个控件的分组无关。
-  lastInspectorJumpComponentId !== targetComponent.id &&
-    ((lastInspectorJumpComponentId = targetComponent.id), (inspectorJumpQuery = ''), (inspectorJumpFocused = false))
+  inspectorJumpState.lastComponentId !== targetComponent.id &&
+    ((inspectorJumpState.lastComponentId = targetComponent.id),
+    (inspectorJumpState.query = ''),
+    (inspectorJumpState.focused = false))
   /** 分组展开状态：同组件重渲染沿用 DOM 真实状态，否则回落到模块级记录的上次展开组。 */
   const openStateByGroup = new Map<string, boolean>()
   if (isSameComponentOpen)
@@ -533,7 +360,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       state: 'idle',
       error: '',
     })
-  const sceneState = sceneStateByKey.get(sceneStateKey),
+  const sceneState = sceneStateByKey.get(sceneStateKey)!,
     reloadSceneButton = createElement('button', '', '重新载入户型')
   reloadSceneButton.type = 'button'
   const lightingConfigButton = createElement('button', '', '配置灯光')
@@ -3468,7 +3295,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     searchInputElement.className = 'i3d-inspector-jump-input'
     searchInputElement.placeholder = '搜索设置项…'
     searchInputElement.setAttribute('aria-label', '搜索 3D 控件设置项')
-    searchInputElement.value = inspectorJumpQuery
+    searchInputElement.value = inspectorJumpState.query
     clearButtonElement.type = 'button'
     clearButtonElement.className = 'i3d-inspector-jump-clear'
     clearButtonElement.title = '收起全部设置分组，并清空搜索'
@@ -3496,22 +3323,22 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       matchedGroupElements.forEach((groupElement, index) => (groupElement.open = index === 0))
     }
     searchInputElement.addEventListener('input', () => {
-      inspectorJumpQuery = searchInputElement.value
-      inspectorJumpFocused = true
-      applyQuery(inspectorJumpQuery)
+      inspectorJumpState.query = searchInputElement.value
+      inspectorJumpState.focused = true
+      applyQuery(inspectorJumpState.query)
     })
     searchInputElement.addEventListener('focus', () => {
-      inspectorJumpFocused = true
+      inspectorJumpState.focused = true
     })
     searchInputElement.addEventListener('blur', () => {
-      inspectorJumpFocused = false
+      inspectorJumpState.focused = false
     })
     // 搜索框长在 `<form id="selection-inspector">` 里：回车会触发表单提交（整页刷新）。
     searchInputElement.addEventListener('keydown', (keyboardEvent) => {
       keyboardEvent.key === 'Enter' && keyboardEvent.preventDefault()
     })
     clearButtonElement.addEventListener('click', () => {
-      inspectorJumpQuery = ''
+      inspectorJumpState.query = ''
       searchInputElement.value = ''
       lastOpenInspectorGroupByComponent.delete(targetComponent.id)
       for (const groupElement of groupElements()) groupElement.open = false
@@ -3534,12 +3361,12 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         headingHeight && inspectorCardElement.style.setProperty('--i3d-inspector-heading-height', headingHeight + 'px')
       })
     // 重建后回灌查询串：先按查询过滤，再把焦点与光标还回去，否则输入一个字符就丢焦点。
-    inspectorJumpQuery && applyQuery(inspectorJumpQuery)
-    inspectorJumpFocused &&
+    inspectorJumpState.query && applyQuery(inspectorJumpState.query)
+    inspectorJumpState.focused &&
       queueMicrotask(() => {
         if (!searchInputElement.isConnected) return
         searchInputElement.focus({ preventScroll: true })
-        searchInputElement.setSelectionRange(inspectorJumpQuery.length, inspectorJumpQuery.length)
+        searchInputElement.setSelectionRange(inspectorJumpState.query.length, inspectorJumpState.query.length)
       })
   }
   // 3D 控件「检查失效配置」——异步核对楼层/模型引用，只在文档未被改动时写回。

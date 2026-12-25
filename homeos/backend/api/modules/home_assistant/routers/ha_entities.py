@@ -16,9 +16,9 @@ from sqlalchemy import func, or_, select
 
 from .service_call_http import dispatch_service_call_http
 from ..ha.integration.client import HAClientError
+from ..ha.integration.connection_diagnostics import connection_error_message, ha_http_detail
 from ..ha.integration.connection_query import active_connection, load_active_connection_snapshot
 from ..ha.integration.crypto import CredentialCipherError
-from ..ha.integration.errors import connection_error_message, ha_http_detail
 from ..ha.integration.numeric_sources import numeric_sources
 from ..ha.integration.percentage_sources import percentage_sources
 from ..ha.integration.schema import HAServiceCallRequest
@@ -443,8 +443,9 @@ async def entity_history(
             continue
         points.append({"timestamp": str(timestamp), "value": value})
     if len(points) > 480:
-        step = len(points) / 480
-        points = [points[min(len(points) - 1, int(index * step))] for index in range(480)]
+        # 降采样保留首尾点：末点是最新状态，丢掉会让图表停在旧读数上
+        step = (len(points) - 1) / 479
+        points = [points[round(index * step)] for index in range(480)]
     _history_cache_put(cache_key, points)
     return {"entityId": entity_id, "hours": hours, "points": points}
 

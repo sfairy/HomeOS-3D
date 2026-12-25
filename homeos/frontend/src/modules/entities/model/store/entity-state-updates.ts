@@ -1,6 +1,6 @@
 import type { Socket } from 'socket.io-client'
 import { getActivePinia } from 'pinia'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import {
   getActiveSubscribeDomains,
   collectWsPinnedEntityIds,

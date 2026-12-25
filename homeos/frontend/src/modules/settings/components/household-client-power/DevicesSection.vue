@@ -1,8 +1,8 @@
 <!-- 充放电策略区段。 -->
 <script setup>
 import { Loader2, Monitor, Plus, PlugZap, Save, Smartphone, Tablet, Trash2 } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import CardIntro from '@/modules/settings/components/shell/CardIntro.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import CardIntro from '@/core/ui/shell/CardIntro.vue'
 import EntityInput from '@/modules/entities/components/entity-input/EntityInput.vue'
 import BatteryBar from './BatteryBar.vue'
 

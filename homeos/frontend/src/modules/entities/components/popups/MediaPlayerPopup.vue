@@ -212,12 +212,12 @@ import { ref, computed } from 'vue'
 import { Music, SkipBack, SkipForward, Pause, Play, Volume2, VolumeX, Repeat, Shuffle, Maximize2 } from '@lucide/vue'
 import AnchoredPopupShell from '@/modules/entities/components/popups/AnchoredPopupShell.vue'
 import PopupHead from '@/modules/entities/components/popups/PopupHead.vue'
-import { defineEntityPopupProps, useEntityPopupBase } from '@/modules/entities/model/popup/use-entity-popup'
-import { useTtsSpeak } from '@/modules/voice/model/use-tts-speak'
-import { useMediaPlayerControls } from '@/modules/entities/model/popup/use-media-player-controls'
+import { defineEntityPopupProps, useEntityPopupBase } from '@/modules/entities/composables/use-entity-popup'
+import { useTtsSpeak } from '@/modules/voice/composables/use-tts-speak'
+import { useMediaPlayerControls } from '@/modules/entities/composables/use-media-player-controls'
 import VProgressBar from '@/core/ui/primitives/VProgressBar.vue'
 import { notifyError } from '@/core/ui/toast'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 
 const props = defineProps(defineEntityPopupProps())
 

@@ -7,7 +7,6 @@ import json
 import time
 import traceback
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import (
@@ -16,6 +15,7 @@ from sqlalchemy import (
     update,
 )
 
+from .catalog_fetch import CatalogFetchChanges
 from .client import (
     HAClientError,
     HASnapshot,
@@ -44,24 +44,6 @@ from .....platform.database.models import (
 from .....platform.entity.refs import document_entity_ids
 from .....platform.runtime.log_redaction import safe_text
 from .....platform.runtime.observability import record_ha_counter, record_ha_sync_latency
-
-
-@dataclass
-class CatalogFetchChanges:
-    """一次目录/状态抓取窗口内并发到达的实时变更。
-
-    全量快照可能持续数秒，期间的注册表事件、状态属性变更（名称/图标）和实体出现
-    都必须合并进这次抓取的结果，否则快照会把更新后的目录回退成旧值。
-    """
-
-    present_entities: set[str] | None = None
-    entities: set[str] = field(default_factory=set)
-    devices: set[str] = field(default_factory=set)
-    areas: set[str] = field(default_factory=set)
-    state_metadata: dict[str, dict[str, Any]] = field(default_factory=dict)
-    applying_full_snapshot: bool = False
-    snapshot_ids: set[str] = field(default_factory=set)
-
 
 #: 单次 ``IN (...)`` 参数上限：SQLite 旧版本变量上限 999，取 400 留出其余条件的位置。
 _SQL_IN_CHUNK = 400

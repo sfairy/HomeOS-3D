@@ -220,10 +220,10 @@ import VirtualList from '@/core/ui/primitives/VirtualList.vue'
 import VEmptyState from '@/core/ui/primitives/VEmptyState.vue'
 import NotificationRowContent from '@/modules/notifications/components/widgets/NotificationRowContent.vue'
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
-import { useNotificationCenter } from '@/modules/dashboard/model/widget/use-notification-center'
+import { useNotificationCenter } from '@/modules/dashboard/composables/use-notification-center'
 import { NOTIFICATION_CENTER_KEY } from '@/modules/notifications/model/notification-center.context.ts'
 import { useFixedPagePagination } from '@/core/ui/hub-viewport'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 import '@/modules/notifications/styles/widgets-notification-center.css'
 
 const PAGE_SIZE = 7

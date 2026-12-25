@@ -182,14 +182,14 @@
 
 <script setup>
 import { Maximize2, Info } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import CardIntro from '@/modules/settings/components/shell/CardIntro.vue'
-import SectionHead from '@/modules/settings/components/shared-layout/SectionHead.vue'
-import RangeField from '@/modules/settings/components/shared-layout/RangeField.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import CardIntro from '@/core/ui/shell/CardIntro.vue'
+import SectionHead from '@/core/ui/shared-layout/SectionHead.vue'
+import RangeField from '@/core/ui/shared-layout/RangeField.vue'
 import { MIN_SCALE } from '@/core/ui/use-scaling'
 import { computed } from 'vue'
 import { SETTINGS_RANGE_STEP } from '@/modules/settings/model/settings'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 
 const layoutStore = useLayoutStore()
 const layoutConfig = layoutStore.layoutConfig

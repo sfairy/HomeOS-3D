@@ -4,7 +4,7 @@ import { computed, onMounted } from 'vue'
 import { FileText, Loader2, CheckCircle2, AlertCircle, ShieldOff, Ban, ListFilter, Save } from '@lucide/vue'
 import EntityMultiSelect from '@/modules/entities/components/entity-multi-select/EntityMultiSelect.vue'
 import InsightCard from '@/modules/entities/components/InsightCard.vue'
-import { useRecommendInsight } from '@/modules/dashboard/model/recommend/use-recommend-insight'
+import { useRecommendInsight } from '@/modules/dashboard/composables/use-recommend-insight'
 import { formatCount, hoursLabel } from '../../../events/model/display'
 import { useEventLogRecordFilter } from '@/modules/onboarding/model/event-log-record-filter'
 

@@ -237,7 +237,7 @@ import {
   Activity,
 } from '@lucide/vue'
 import VEmptyState from '@/core/ui/primitives/VEmptyState.vue'
-import { useLifeIndices } from '../model/life-index/use-life-indices'
+import { useLifeIndices } from '../composables/use-life-indices'
 import { lifeIndexGroupLabel, type LifeIndexDef, type LifeIndexItem } from '@/modules/weather/model/metrics'
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
 

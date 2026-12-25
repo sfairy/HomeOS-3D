@@ -50,8 +50,8 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { RefreshCw, ScrollText } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
-import CardIntro from '@/modules/settings/components/shell/CardIntro.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
+import CardIntro from '@/core/ui/shell/CardIntro.vue'
 import { listDeviceProfileAudit } from '@/modules/devices/api/device'
 import { AUDIT_LABELS, kindTransition, relativeTime } from '../../model/household/device-profiles-display'
 

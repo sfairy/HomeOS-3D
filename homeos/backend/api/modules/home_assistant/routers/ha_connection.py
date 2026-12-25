@@ -20,6 +20,7 @@ from ..ha.integration.connection_admin import (
     resolved_connection_targets,
     update_connection_row,
 )
+from ..ha.integration.connection_diagnostics import connection_error_message
 from ..ha.integration.connection_query import active_connection, load_active_connection_snapshot
 from ..ha.integration.connection_setup import (
     failed_endpoint_summary,
@@ -27,7 +28,6 @@ from ..ha.integration.connection_setup import (
 )
 from ..ha.integration.crypto import CredentialCipherError
 from ..ha.integration.endpoints import endpoint_candidates
-from ..ha.integration.errors import connection_error_message
 from ..ha.integration.schema import HAConnectionInput, HATestRequest
 from ..ha.integration.service_call import load_ha_entity_context
 from ...license import features as feature_codes

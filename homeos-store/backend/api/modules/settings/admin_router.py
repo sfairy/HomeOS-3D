@@ -30,14 +30,12 @@ from ..payments.credentials import (
 from ..payments.providers.wechat import signing
 from ...bootstrap.deps import AdminAccount, DbSession, SettingsDep
 from ...config import ALIPAY_ORDER_TTL_FLOOR_SECONDS
+from ...platform.config.support_email import DEFAULT_SUPPORT_EMAIL
 from ...platform.contracts.schemas import (
     AdminMailTestRequest,
     AdminSettingsRequest,
 )
-from ...platform.database.models import (
-    DEFAULT_SUPPORT_EMAIL,
-    StoreSetting,
-)
+from ...platform.database.models import StoreSetting
 from ...platform.mail import mailer
 from ...platform.runtime.clock import utcnow
 from ...platform.runtime.text import is_valid_email, normalize_email

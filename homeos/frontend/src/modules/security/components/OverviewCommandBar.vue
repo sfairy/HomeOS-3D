@@ -141,7 +141,7 @@
 <script setup>
 import { computed, onUnmounted, ref } from 'vue'
 import { ShieldCheck, Shield, Loader2, Siren, AlertTriangle, WifiOff } from '@lucide/vue'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import { schedulePoll } from '@/core/base/poll-scheduler'
 
 const chrome = useChromeStore()

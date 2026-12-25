@@ -3,7 +3,7 @@
 /** 所属模块：frontend/features/settings/automate/linkage 职责：渲染全屋联动跨模块联动面板，整合子组件与业务数据。 */
 import { RouterLink } from 'vue-router'
 import { Link2, ChevronRight, Loader2 } from '@lucide/vue'
-import SectionHead from '@/modules/settings/components/shared-layout/SectionHead.vue'
+import SectionHead from '@/core/ui/shared-layout/SectionHead.vue'
 import { SETTINGS_ROUTES } from '@/core/registry/settings-route'
 
 // 入参：加载态、安防联动配置对象、预设/开关/参数行、图标与路由回调、是否隐藏标题

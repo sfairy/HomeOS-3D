@@ -45,9 +45,9 @@
 import '../../model/appearance/layout-panels-style-loader'
 import '@/modules/settings/styles/appearance-widgets-widgets.css'
 import { computed, provide } from 'vue'
-import PageShell from '@/modules/settings/components/shell/PageShell.vue'
+import PageShell from '@/core/ui/shell/PageShell.vue'
 import HubSection from '../appearance-widgets/HubSection.vue'
-import { useLayoutConfigRef } from '@/modules/dashboard/model/layout/use-layout-config-ref'
+import { useLayoutConfigRef } from '@/modules/layout/composables/use-layout-config-ref'
 import { usePanelWidgets } from '@/modules/settings/composables/appearance/use-layout'
 import {
   useQuickButtonConfig,

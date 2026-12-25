@@ -5,10 +5,10 @@
  * 新建文件夹 —— 素材量级是「个位数到几十张」，这些入口只会挤占工具栏。
  */
 import { ref, computed, onMounted, watch } from 'vue'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 import { copyTextWithNotify, notifyError } from '@/core/ui/toast'
 import { getApiErrorMessage } from '@/core/base/error-message'
-import { deleteConfigAsset, listConfigAssets, uploadConfigAsset } from '@/modules/settings/api/config'
+import { deleteConfigAsset, listConfigAssets, uploadConfigAsset } from '@/core/http/config-api'
 
 /**
  * 资源条目数据结构。

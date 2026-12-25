@@ -61,7 +61,7 @@
 import { computed, defineAsyncComponent } from 'vue'
 import WeatherWidget from '@/modules/weather/components/Widget.vue'
 import HubHeader from '@/modules/entities/components/HubHeader.vue'
-import { useHubTabs } from '@/modules/dashboard/model/widget/use-hub-tabs'
+import { useHubTabs } from '@/modules/dashboard/composables/use-hub-tabs'
 
 /** 气象预报部件（异步加载） */
 const WeatherForecast = defineAsyncComponent(() => import('@/modules/weather/components/Forecast.vue'))

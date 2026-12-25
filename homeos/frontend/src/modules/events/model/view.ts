@@ -7,7 +7,7 @@
  *   - view-filters.ts
  */
 import { formatCount, hoursLabel, normalizeByDomain } from './display'
-import type { useChromeStore } from '../../../core/ui/chrome-store'
+import type { useChromeStore } from '../../../core/state/chrome-store'
 import {
   clearEvents,
   fetchEntities,

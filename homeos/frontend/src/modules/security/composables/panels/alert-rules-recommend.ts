@@ -1,7 +1,7 @@
 import { computed, onMounted } from 'vue'
 import { getEntityDisplayName } from '@/modules/entities/model/derived'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useEventLogStats } from '@/modules/dashboard/model/recommend/use-event-log-stats'
+import { useEventLogStats } from '@/modules/dashboard/composables/use-event-log-stats'
 import { buildAlertRulesRecommendations } from '@/modules/dashboard/model/recommend/alert-rules-recommend'
 import type { RecommendChip } from '@/modules/dashboard/model/recommend/types'
 

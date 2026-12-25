@@ -434,7 +434,7 @@ def _model_connection() -> None:
 
     ensure_repo_on_path()
 
-    from homeos.backend.api.modules.agent import router as agent_api
+    from homeos.backend.api.modules.agent.routers import agent_chat as agent_api
 
     check("接受 http base", agent_api._parse_model_base("http://192.168.1.10:11434/v1") == (
         "http://192.168.1.10:11434/v1"

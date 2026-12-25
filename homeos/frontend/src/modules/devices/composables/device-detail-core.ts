@@ -4,9 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { fetchEntity, fetchEntityReferences, unlinkEntityReference } from '@/modules/entities/api/entities'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useChromeStore } from '@/core/ui/chrome-store'
+import { useChromeStore } from '@/core/state/chrome-store'
 import { hasEntityControlPopup } from '@/modules/entities/model/popup-registry'
-import { useRouteEntityProjection } from '@/modules/entities/model/use-route-entity-projection'
+import { useRouteEntityProjection } from '@/modules/entities/composables/use-route-entity-projection'
 import { useEntityProjection } from '@/modules/entities/composables/entity'
 import { getEntityDisplayName } from '@/modules/entities/model/derived'
 import { copyTextToClipboard } from '@homeos/shared/utils/clipboard'
@@ -21,8 +21,8 @@ import {
   type EntityReferenceItem,
   type EntityReferencesResponse,
 } from '@/modules/entities/model/entity'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
-import { useSystemConfig } from '@/modules/dashboard/model/layout/use-system-config'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
+import { useSystemConfig } from '@/modules/layout/composables/use-system-config'
 import { createFetchSequence } from '@/core/base/browser'
 
 /** 合法的详情 Tab（来自 query.tab，非法值回落 overview）。 */

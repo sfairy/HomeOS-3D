@@ -345,15 +345,15 @@ import {
   UserRound,
   X,
 } from '@lucide/vue'
-import PageShell from '@/modules/settings/components/shell/PageShell.vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
+import PageShell from '@/core/ui/shell/PageShell.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import ApiQueryState from '@/core/ui/ApiQueryState.vue'
 import { fetchActiveHomeMode, fetchHomeModeContext, deactivateHomeMode } from '@/modules/home-mode/api/home-modes'
 import { fetchNotificationSettings } from '@/modules/notifications/api/notifications'
 import { getMe, updateAvatar, updateProfile } from '@/modules/auth/api/auth'
 import { AVATAR_PRESETS, fileToAvatarDataUrl } from '@/core/ui/avatar-image'
 import { useAuthStore } from '../../auth/model/store'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import { logger } from '@/core/base/logger'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { formatShortDateTime } from '@/core/format/text'

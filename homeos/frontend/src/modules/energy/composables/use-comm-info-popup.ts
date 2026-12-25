@@ -1,7 +1,7 @@
 import { ref, computed, watch } from 'vue'
 import { Wifi, Phone, MessageSquare } from '@lucide/vue'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { getEntityDisplayName } from '@/modules/entities/model/derived'
 import { useRelativeDateLabel } from '@/modules/energy/model/composables'
 import { formatNum, resolveAccountEntityIds, normalizeEnergySource } from '@/modules/energy/model/source'

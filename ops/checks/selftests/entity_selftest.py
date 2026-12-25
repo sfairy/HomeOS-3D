@@ -122,7 +122,7 @@ def _entity_room_order() -> None:
 
     ensure_repo_on_path()
 
-    from homeos.backend.api.modules.entities.router import (
+    from homeos.backend.api.modules.entities.routers.entity_state import (
         entity_order_override_applies,
         sort_entities_by_local_order,
     )

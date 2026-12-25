@@ -82,7 +82,7 @@
 <script setup lang="ts">
 import '@/modules/settings/styles/household-client-power-client-power.css'
 import '../../model/household/household-style-loader'
-import PageShell from '@/modules/settings/components/shell/PageShell.vue'
+import PageShell from '@/core/ui/shell/PageShell.vue'
 import PendingSaveAction from '@/modules/settings/components/shared/PendingSaveAction.vue'
 import HeroSection from '../household-client-power/HeroSection.vue'
 import PendingSection from '../household-client-power/PendingSection.vue'

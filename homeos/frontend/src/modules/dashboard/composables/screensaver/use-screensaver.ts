@@ -1,9 +1,9 @@
 /* 原 useScreensaver.ts 的实现 */
 /** 管理屏保显隐、模式（clock/weather）与预览模式（管理端预览）。 */
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { useEarthquakeStore } from '@/modules/earthquake/model/earthquake.store.ts'
-import { usePerfClock } from '@/modules/dashboard/model/layout/use-perf-clock'
+import { usePerfClock } from '@/modules/layout/composables/use-perf-clock'
 import { createScreensaverLayoutState } from '../../model/screensaver/model'
 import { createScreensaverClockState, createScreensaverWeatherState } from '../../model/screensaver/model'
 import {

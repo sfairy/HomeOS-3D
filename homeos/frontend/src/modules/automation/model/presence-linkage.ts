@@ -20,8 +20,8 @@ import {
   handleSystemConfigPatchError,
   patchSystemConfig,
   useSystemConfig,
-} from '@/modules/dashboard/model/layout/use-system-config'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+} from '@/modules/layout/composables/use-system-config'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
 import { loadPresenceHome } from '@/modules/presence/model/load-presence-home'
 import { invalidateAndReloadPresenceEntityIds } from '@/modules/presence/model/entity-filter'

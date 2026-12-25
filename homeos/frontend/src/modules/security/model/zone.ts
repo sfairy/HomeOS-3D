@@ -21,7 +21,7 @@ import {
 import type { SecurityZoneType } from '@/modules/security/model/zone-room'
 import { getEntityDisplayName } from '@/modules/entities/model/derived'
 import { countOfflineDevices } from '@/modules/entities/model/device-group-model'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import { useEnvSensorMap } from '@/modules/settings/index'
 
 /* 原 useSecurityZoneEditorList.ts 的实现 */

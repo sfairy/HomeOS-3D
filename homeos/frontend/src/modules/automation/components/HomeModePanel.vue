@@ -31,7 +31,7 @@
 import '@/modules/automation/styles/linkage-linkage.css'
 import '@/modules/settings/styles/shared-overrides-home-mode.css'
 import { computed, unref } from 'vue'
-import PageShell from '@/modules/settings/components/shell/PageShell.vue'
+import PageShell from '@/core/ui/shell/PageShell.vue'
 import PendingSaveAction from '@/modules/settings/components/shared/PendingSaveAction.vue'
 import { useHomeModePanelBridge } from '@/modules/home-mode/index'
 import { HomeModePanel } from '@/modules/home-mode/index'

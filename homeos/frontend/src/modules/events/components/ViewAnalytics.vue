@@ -52,7 +52,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, type PropType } from 'vue'
-import { useEchartsHost } from '@/modules/dashboard/model/layout/use-echarts-host'
+import { useEchartsHost } from '@/modules/layout/composables/use-echarts-host'
 import {
   barGradient,
   chartLinearGradient,

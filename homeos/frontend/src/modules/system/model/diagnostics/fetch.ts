@@ -3,7 +3,7 @@ import { formatFullDateTime } from '@/core/format/text'
 import { fetchConfigHealth, fetchSystemDiagnostics, fetchSystemHealth } from '@/core/http/index'
 import { agentPing } from '@/modules/agent/api/agent'
 import { extractErrorMessage } from '@/core/base/error-message'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../../core/state/chrome-store'
 import { useApiQuery } from '@/core/http/use-api-query'
 import type { DiagnosticsConfigHealth, DiagnosticsDiag, DiagnosticsHealth } from './types'
 

@@ -34,7 +34,7 @@ export function runtimeExternalId(id: string): string | null {
 /** 零依赖经典 IIFE 入口。HTML 里不带 type="module" 的 <script> 或 Worker 字面量 URL 加载，因此必须固定路径、文件名可预测。 */
 const classicEntries: Record<string, string> = {
   'logging/client-log': path.join(studioRoot, 'logging/client-log.ts'),
-  'auth/scene/scene-depth': path.join(studioRoot, 'auth/scene/scene-depth.ts'),
+  'auth/scene/scene-depth': path.join(studioRoot, 'platform/scene-depth-entry.ts'),
   // 源文件从 authoring/export/ 迁来，路径写错时 Vite 静默不产出，Draco Worker 直接 404
   '3d-studio/export/draco-decoder-worker': path.join(studioRoot, 'authoring/export/draco-decoder-worker.ts'),
   // display/display-boot 与 startup 是普通 ESM 导入（DisplayView.vue 调 bootDisplayBoot），没有 <script src> 或 new Worker 按 URL 取它们，早先误登记后每次构建多产出两份

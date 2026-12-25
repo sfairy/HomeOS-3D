@@ -1,7 +1,7 @@
 <!-- 浮动组件编辑器 - 布局区段。配置组件在户型图上的锚点位置（X/Y 百分比）、尺寸（宽高，支持步进与方向键微调）与主题色。 -->
 <script setup>
 import { ChevronUp, ChevronDown } from '@lucide/vue'
-import RangeField from '@/modules/settings/components/shared-layout/RangeField.vue'
+import RangeField from '@/core/ui/shared-layout/RangeField.vue'
 import { AFH_THEMES, clampPct, formatPct } from '@/modules/settings/composables/appearance/use-layout-floating'
 import { useDraftObjectField } from '@/modules/settings/model/shared/hub'
 // 尺寸步进值（px）

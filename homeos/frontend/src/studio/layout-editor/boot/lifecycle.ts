@@ -72,20 +72,8 @@ import { floorplanAutoDiagramExportResolution } from '../floorplan-auto-diagram-
 import { createEditorResources } from '@/studio/platform/editor-resources'
 import { createLegacyScope } from '@/studio/platform/legacy-scope'
 import { runEditorTeardown } from './teardown'
-import
-{
-  IconPickersDeps,
-} from '../assets/icons'
-import
-{
-  AssetManagementDeps,
-} from '../assets/management'
-import
-{
-  AssetPickerDeps,
-} from '../assets/picker'
-import
-{
+import type { AssetManagementDeps } from '../assets/management'
+import {
   bindAssetDialogWiring,
   bindCanvasMarquee,
   bindFloorplanAutoDiagramMessages,
@@ -94,35 +82,9 @@ import
   bindWeatherInspectorToggles,
   createInspectorContexts,
 } from './bindings'
-import
-{
-  CopyBackupPickersDeps,
-} from '../shell/backup'
-import
-{
-  ShellControlsDeps,
-} from '../shell/controls'
-import
-{
-  LightingPanelDeps,
-} from '../shell/lighting-panel'
-import
-{
+import {
   resetStyleApplyBaselines,
-  StyleApplyDeps,
 } from '../shell/style-apply'
-import
-{
-  StyleDialogsDeps,
-} from '../shell/style-dialogs'
-import
-{
-  WorkspaceDocumentDeps,
-} from '../workspace/document'
-import
-{
-  WorkspaceHistoryDeps,
-} from '../workspace/history'
 
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { schedulePoll } from '@/core/base/poll-scheduler'
@@ -143,30 +105,29 @@ import { attachLineChartInspectorInput } from '../bindings'
 import { attachNavigationInspectorInput } from '../bindings'
 import { attachFloorplanDiagramInspectorInput } from '../bindings'
 import { attachPageshowDiagramPreviewRestore } from '../bindings'
+import {
+  bindBootDepsVars,
+  createShellControlsDeps,
+  createWorkspaceDocumentDeps,
+  createComponentEditingDeps,
+  createEntityLabelsDeps,
+  createIconPickersDeps,
+  createAssetPickerDeps,
+  createPopupInspectorsDeps,
+  createInspectorContextsDeps,
+  createWorkspaceHistoryDeps,
+  createLightingPanelDeps,
+  createNavigationPreviewDeps,
+  createStyleApplyDeps,
+  createStyleDialogsDeps,
+  createCopyBackupPickersDeps,
+  createAssetManagementDeps,
+  type BootDepsRefs,
+} from './lifecycle-deps-factories'
 import { createEditorContext } from '../canvas/editor-context'
 
 import { queryEditorElements } from '../canvas/elements'
-import
-{
-  ComponentEditingDeps,
-} from '@/studio/layout-editor/canvas/component-editing'
-import
-{
-  EntityLabelsDeps,
-} from '../canvas/entity'
-import
-{
-  PopupInspectorsDeps,
-} from '../inspectors/popup-inspectors'
-import
-{
-  InspectorContextsDeps,
-} from '../inspectors/inspector-context-builders'
 import { bindFloorplanAutoDiagramControls } from '../canvas/floorplan-auto-diagram-bindings'
-import
-{
-  NavigationPreviewDeps,
-} from '../canvas/navigation-preview'
 import { createBindingRepair } from '@/studio/platform/navigation/binding-repair'
 import { weatherSceneStyle as weatherSceneStyleImpl } from '../../renderer/weather-forecast'
 import { confirmAction } from '../../shared/ui'
@@ -196,22 +157,110 @@ export function bootEditor(): void {
       deletePageWithConfirmAction(activePage, { editorCtx, handleOperationError, projectSummary })
 
     // 依赖域绑定（原 355 条手写转发包装）：deps 容器构造一次，对外函数同形
+  // 引导闭包局部变量 → 槽袋：拆出的 15 个 deps 工厂（lifecycle-deps-factories.ts）经 refs 现取现写，
+  // 求值时机与原「闭包内直接引用」一致。bindingRepairInstance / assetManagementDepsCache 是惰性缓存 let，必须可写。
+  const refs: BootDepsRefs = {}
+  bindBootDepsVars(refs, {
+    fn: { get: () => fn },
+    homeElements: { get: () => homeElements },
+    scenePopupEditor: { get: () => scenePopupEditor, set: (value: any) => { scenePopupEditor = value } },
+    airConditionerInspectorContext: { get: () => airConditionerInspectorContext },
+    colorPickerBoundInputById: { get: () => colorPickerBoundInputById },
+    COMPONENT_DIALOG_DESIGN_HEIGHT: { get: () => COMPONENT_DIALOG_DESIGN_HEIGHT },
+    COMPONENT_DIALOG_DESIGN_WIDTH: { get: () => COMPONENT_DIALOG_DESIGN_WIDTH },
+    COMPONENT_DIALOG_SCALE_MULTIPLIER: { get: () => COMPONENT_DIALOG_SCALE_MULTIPLIER },
+    EDITOR_DESIGN_WIDTH: { get: () => EDITOR_DESIGN_WIDTH },
+    editorCtx: { get: () => editorCtx },
+    editorHeaderElement: { get: () => editorHeaderElement },
+    editorShellElement: { get: () => editorShellElement },
+    iconButtonInspectorContext: { get: () => iconButtonInspectorContext },
+    lineChartInspectorContext: { get: () => lineChartInspectorContext },
+    navigationInspectorContext: { get: () => navigationInspectorContext },
+    numberStepperDeps: { get: () => numberStepperDeps },
+    requestJsonDeps: { get: () => requestJsonDeps },
+    airConditionerPreviewStateByComponentId: { get: () => airConditionerPreviewStateByComponentId },
+    customPopupEditorElement: { get: () => customPopupEditorElement },
+    dashboardDisplayHintElement: { get: () => dashboardDisplayHintElement },
+    dashboardDisplayLinkElement: { get: () => dashboardDisplayLinkElement },
+    dashboardPreviewElement: { get: () => dashboardPreviewElement },
+    historySeriesCacheById: { get: () => historySeriesCacheById },
+    iconButtonEffectPreviewStateByComponentId: { get: () => iconButtonEffectPreviewStateByComponentId },
+    iconButtonPreviewStateByComponentId: { get: () => iconButtonPreviewStateByComponentId },
+    navigationPreviewStateByComponentId: { get: () => navigationPreviewStateByComponentId },
+    runtimeStateCacheById: { get: () => runtimeStateCacheById },
+    showDashboardPreviewButtonElement: { get: () => showDashboardPreviewButtonElement },
+    showEditorPreviewButtonElement: { get: () => showEditorPreviewButtonElement },
+    virtualEntityStateCacheById: { get: () => virtualEntityStateCacheById },
+    effectIconLabelElementById: { get: () => effectIconLabelElementById },
+    scrollPreviewLabelsByRow: { get: () => scrollPreviewLabelsByRow },
+    effectIconLabelSelector: { get: () => effectIconLabelSelector },
+    ENTITY_DOMAIN_LABELS: { get: () => ENTITY_DOMAIN_LABELS },
+    helperEntityDomainSet: { get: () => helperEntityDomainSet },
+    MAX_LIGHT_STATISTICS_ENTITIES: { get: () => MAX_LIGHT_STATISTICS_ENTITIES },
+    customSelectsBySelectElement: { get: () => customSelectsBySelectElement },
+    iconListStateByElement: { get: () => iconListStateByElement },
+    pendingAssetProbeKeysSet: { get: () => pendingAssetProbeKeysSet },
+    editorPickers: { get: () => editorPickers },
+    floorplanAutoDiagramStateByComponentId: { get: () => floorplanAutoDiagramStateByComponentId },
+    historyState: { get: () => historyState },
+    iconButtonEffectLayerByComponentId: { get: () => iconButtonEffectLayerByComponentId },
+    structureVolatileTypesSet: { get: () => structureVolatileTypesSet },
+    syncEventLogWallInspector: { get: () => syncEventLogWallInspector },
+    syncPanelFrameInspector: { get: () => syncPanelFrameInspector },
+    bindingRepairInstance: { get: () => bindingRepairInstance, set: (value: any) => { bindingRepairInstance = value } },
+    createBindingRepair: { get: () => createBindingRepair },
+    requestJson: { get: () => requestJson },
+    airConditionerBaselineByComponentId: { get: () => airConditionerBaselineByComponentId },
+    iconButtonBaselineByComponentId: { get: () => iconButtonBaselineByComponentId },
+    iconButtonEffectBaselineByComponentId: { get: () => iconButtonEffectBaselineByComponentId },
+    lineChartBaselineByComponentId: { get: () => lineChartBaselineByComponentId },
+    MAX_HISTORY_ENTRIES: { get: () => MAX_HISTORY_ENTRIES },
+    navigationButtonSavedSettingsByComponentId: { get: () => navigationButtonSavedSettingsByComponentId },
+    panelFrameBaselineByComponentId: { get: () => panelFrameBaselineByComponentId },
+    RECOVERY_STORAGE_PREFIX: { get: () => RECOVERY_STORAGE_PREFIX },
+    recoveryWriter: { get: () => recoveryWriter },
+    recoverySaveAttempts: { get: () => recoverySaveAttempts, set: (value: any) => { recoverySaveAttempts = value } },
+    setRecoverySaveAttempts: { get: () => setRecoverySaveAttempts },
+    airflowSectionEventById: { get: () => airflowSectionEventById },
+    iconEffectStateByInput: { get: () => iconEffectStateByInput },
+    navigationColorPropertiesByElement: { get: () => navigationColorPropertiesByElement },
+    navigationPropertyConfigsByElement: { get: () => navigationPropertyConfigsByElement },
+    navigationToggleStateByElement: { get: () => navigationToggleStateByElement },
+    navigationStyleApplyTargetDeps: { get: () => navigationStyleApplyTargetDeps },
+    airConditionerLayerByComponentId: { get: () => airConditionerLayerByComponentId },
+    createEditorEntityPickerOption: { get: () => createEditorEntityPickerOption },
+    createEditorPickerCurrentEntity: { get: () => createEditorPickerCurrentEntity },
+    createIconPickerClearOption: { get: () => createIconPickerClearOption },
+    createIconPickerClearOptionState: { get: () => createIconPickerClearOptionState },
+    createIconPickerOption: { get: () => createIconPickerOption },
+    editorEntityMatches: { get: () => editorEntityMatches },
+    editorPickerComponentTypeLabel: { get: () => editorPickerComponentTypeLabel },
+    effectVariantUrlState: { get: () => effectVariantUrlState },
+    ICON_PAGE_SIZE: { get: () => ICON_PAGE_SIZE },
+    popupBeingRenamed: { get: () => popupBeingRenamed },
+    entityPickerHintText: { get: () => entityPickerHintText },
+    assetManagementDepsCache: { get: () => assetManagementDepsCache, set: (value: any) => { assetManagementDepsCache = value } },
+    createEditorPickerCurrentAsset: { get: () => createEditorPickerCurrentAsset },
+    editorAssetMatcher: { get: () => editorAssetMatcher },
+    editorAssetToolbar: { get: () => editorAssetToolbar },
+    userImageUploader: { get: () => userImageUploader },
+  })
     const editorFeatureBindings = createEditorFeatureBindings({
-      shellControlsDeps,
-      workspaceDocumentDeps,
-      componentEditingDeps,
-      entityLabelsDeps,
-      iconPickersDeps,
-      assetPickerDeps,
-      popupInspectorsDeps,
-      inspectorContextsDeps,
-      workspaceHistoryDeps,
-      lightingPanelDeps,
-      navigationPreviewDeps,
-      styleApplyDeps,
-      styleDialogsDeps,
-      copyBackupPickersDeps,
-      assetManagementDeps,
+      shellControlsDeps: () => createShellControlsDeps(refs),
+      workspaceDocumentDeps: () => createWorkspaceDocumentDeps(refs),
+      componentEditingDeps: () => createComponentEditingDeps(refs),
+      entityLabelsDeps: () => createEntityLabelsDeps(refs),
+      iconPickersDeps: () => createIconPickersDeps(refs),
+      assetPickerDeps: () => createAssetPickerDeps(refs),
+      popupInspectorsDeps: () => createPopupInspectorsDeps(refs),
+      inspectorContextsDeps: () => createInspectorContextsDeps(refs),
+      workspaceHistoryDeps: () => createWorkspaceHistoryDeps(refs),
+      lightingPanelDeps: () => createLightingPanelDeps(refs),
+      navigationPreviewDeps: () => createNavigationPreviewDeps(refs),
+      styleApplyDeps: () => createStyleApplyDeps(refs),
+      styleDialogsDeps: () => createStyleDialogsDeps(refs),
+      copyBackupPickersDeps: () => createCopyBackupPickersDeps(refs),
+      assetManagementDeps: () => createAssetManagementDeps(refs),
     })
     const shellControls = editorFeatureBindings.shellControls
     const {
@@ -466,7 +515,7 @@ export function bootEditor(): void {
       openPopupEntityCopyBackupPicker,
       onPopupModuleCancelButtonClick,
     } = copyBackupPickers
-    // `copyBackupPickersDeps()` 是声明在 5xxx 的函数声明（会被提升），但它读的这两个值是 const，不会提升：引导期第一次调用转发器（下面的 `previewModeForIcon(...)` / `sharedReferenceId(...)`）就发生在 5xxx 之前，所以要在这里先初始化，否则依赖袋求值时撞进 TDZ。
+    // `createCopyBackupPickersDeps(refs)` 是声明在 5xxx 的函数声明（会被提升），但它读的这两个值是 const，不会提升：引导期第一次调用转发器（下面的 `previewModeForIcon(...)` / `sharedReferenceId(...)`）就发生在 5xxx 之前，所以要在这里先初始化，否则依赖袋求值时撞进 TDZ。
     const entityPickerHintText = '推荐去 HA 复制实体 ID，粘贴搜索。可精准选择。'
     const { deferUntilEntitiesLoaded: popupBeingRenamed }: any = createEditorPickerLifecycle({
       getEntitiesLoaded: () => editorCtx.isAreEntitiesLoaded,
@@ -519,53 +568,6 @@ export function bootEditor(): void {
       COMPONENT_DIALOG_SCALE_MULTIPLIER = 1,
       editorHeaderElement = findElement('.editor-header'),
       editorShellElement = findElement('.editor-shell')
-    function shellControlsDeps(): ShellControlsDeps {
-      return {
-        ...homeElements,
-        ...fn,
-        get scenePopupEditor() {
-          return scenePopupEditor
-        },
-        get airConditionerInspectorContext() {
-          return airConditionerInspectorContext
-        },
-        get colorPickerBoundInputById() {
-          return colorPickerBoundInputById
-        },
-        get COMPONENT_DIALOG_DESIGN_HEIGHT() {
-          return COMPONENT_DIALOG_DESIGN_HEIGHT
-        },
-        get COMPONENT_DIALOG_DESIGN_WIDTH() {
-          return COMPONENT_DIALOG_DESIGN_WIDTH
-        },
-        get COMPONENT_DIALOG_SCALE_MULTIPLIER() {
-          return COMPONENT_DIALOG_SCALE_MULTIPLIER
-        },
-        EDITOR_DESIGN_WIDTH,
-        editorCtx,
-        get editorHeaderElement() {
-          return editorHeaderElement
-        },
-        get editorShellElement() {
-          return editorShellElement
-        },
-        get iconButtonInspectorContext() {
-          return iconButtonInspectorContext
-        },
-        get lineChartInspectorContext() {
-          return lineChartInspectorContext
-        },
-        get navigationInspectorContext() {
-          return navigationInspectorContext
-        },
-        get numberStepperDeps() {
-          return numberStepperDeps
-        },
-        get requestJsonDeps() {
-          return requestJsonDeps
-        },
-      }
-    }
     refreshEditorViewportFit()
     refreshComponentDialogScale()
     Object.assign(homeElements, queryEditorElements(findElement))
@@ -1175,44 +1177,6 @@ export function bootEditor(): void {
     /** 数字步进器去重集合（P4 搬进 `controls/number-stepper`，按引用注入）。 */
     const numberStepperDeps = () => ({ enhancedNumberInputsSet })
     /** 检查器数字输入增强（P4 搬进 `controls/number-stepper`）：**保留原签名** —— 本函数在 6xxx 行被当作裸函数值交给外部 ctx（`formatLastSeen,`），多一个 `deps` 首参会把调用方的实参顶掉。 */
-    function workspaceDocumentDeps(): WorkspaceDocumentDeps {
-      return {
-        ...homeElements,
-        ...fn,
-        get airConditionerPreviewStateByComponentId() {
-          return airConditionerPreviewStateByComponentId
-        },
-        get customPopupEditorElement() {
-          return customPopupEditorElement
-        },
-        dashboardDisplayHintElement,
-        get dashboardDisplayLinkElement() {
-          return dashboardDisplayLinkElement
-        },
-        get dashboardPreviewElement() {
-          return dashboardPreviewElement
-        },
-        editorCtx,
-        historySeriesCacheById,
-        get iconButtonEffectPreviewStateByComponentId() {
-          return iconButtonEffectPreviewStateByComponentId
-        },
-        get iconButtonPreviewStateByComponentId() {
-          return iconButtonPreviewStateByComponentId
-        },
-        navigationPreviewStateByComponentId,
-        get runtimeStateCacheById() {
-          return runtimeStateCacheById
-        },
-        get showDashboardPreviewButtonElement() {
-          return showDashboardPreviewButtonElement
-        },
-        showEditorPreviewButtonElement,
-        get virtualEntityStateCacheById() {
-          return virtualEntityStateCacheById
-        },
-      }
-    }
     const { workspaceResizeObserver } = bindCanvasMarquee({
       clearComponentSelection,
       clientPointToCanvas,
@@ -1243,13 +1207,6 @@ export function bootEditor(): void {
       registerOverflowScrollPreviewRow,
       formatEntityLabel,
     })
-    function componentEditingDeps(): ComponentEditingDeps {
-      return {
-        ...homeElements,
-        ...fn,
-        editorCtx,
-      }
-    }
     const helperEntityDomainSet = new Set([
         'input_boolean',
         'input_button',
@@ -1292,29 +1249,6 @@ export function bootEditor(): void {
         weather: '天气',
         zone: '区域',
       }
-    function entityLabelsDeps(): EntityLabelsDeps {
-      return {
-        ...homeElements,
-        ...fn,
-        editorCtx,
-        get effectIconLabelElementById() {
-          return effectIconLabelElementById
-        },
-        get scrollPreviewLabelsByRow() {
-          return scrollPreviewLabelsByRow
-        },
-        get effectIconLabelSelector() {
-          return effectIconLabelSelector
-        },
-        get ENTITY_DOMAIN_LABELS() {
-          return ENTITY_DOMAIN_LABELS
-        },
-        helperEntityDomainSet,
-        get MAX_LIGHT_STATISTICS_ENTITIES() {
-          return MAX_LIGHT_STATISTICS_ENTITIES
-        },
-      }
-    }
     const MAX_LIGHT_STATISTICS_ENTITIES = 500
     const effectIconLabelElementById = new WeakMap(),
       scrollPreviewLabelsByRow = new WeakMap(),
@@ -1356,19 +1290,6 @@ export function bootEditor(): void {
           leaveScrollRow?.contains(iconButtonIconValueEntry.relatedTarget)
       !leaveScrollContainer || iconButtonFollowsEntityState || stopOverflowScrollAnimation(leaveScrollContainer)
     })
-    function iconPickersDeps(): IconPickersDeps {
-      return {
-        ...homeElements,
-        ...fn,
-        get customSelectsBySelectElement() {
-          return customSelectsBySelectElement
-        },
-        editorCtx,
-        get iconListStateByElement() {
-          return iconListStateByElement
-        },
-      }
-    }
     enhanceEntityCopyButtons()
     const ICON_PAGE_SIZE = 160,
       iconListStateByElement = new WeakMap()
@@ -1397,17 +1318,6 @@ export function bootEditor(): void {
         append: true,
       }),
     )
-    function assetPickerDeps(): AssetPickerDeps {
-      return {
-        ...homeElements,
-        ...fn,
-        get customSelectsBySelectElement() {
-          return customSelectsBySelectElement
-        },
-        editorCtx,
-        pendingAssetProbeKeysSet,
-      }
-    }
     const {
         createIconPickerClearOption: effectVariantUrlState,
         createIconPickerOption: createIconPickerClearOptionState,
@@ -1499,110 +1409,7 @@ export function bootEditor(): void {
           userImageUploader.subscribe(uploadListener),
         retryUploadRefresh: () => userImageUploader.retryRefresh(),
       })
-    function popupInspectorsDeps(): PopupInspectorsDeps {
-      return {
-        ...homeElements,
-        ...fn,
-        get customPopupEditorElement() {
-          return customPopupEditorElement
-        },
-        editorCtx,
-      }
-    }
-    function inspectorContextsDeps(): InspectorContextsDeps {
-      return {
-        ...homeElements,
-        ...fn,
-        get airConditionerPreviewStateByComponentId() {
-          return airConditionerPreviewStateByComponentId
-        },
-        get bindingRepair() {
-          return workspaceHistoryDeps().bindingRepair
-        },
-        editorCtx,
-        get editorPickers() {
-          return editorPickers
-        },
-        get floorplanAutoDiagramStateByComponentId() {
-          return floorplanAutoDiagramStateByComponentId
-        },
-        historyState,
-        get iconButtonEffectLayerByComponentId() {
-          return iconButtonEffectLayerByComponentId
-        },
-        get iconButtonEffectPreviewStateByComponentId() {
-          return iconButtonEffectPreviewStateByComponentId
-        },
-        get iconButtonPreviewStateByComponentId() {
-          return iconButtonPreviewStateByComponentId
-        },
-        navigationPreviewStateByComponentId,
-        get structureVolatileTypesSet() {
-          return structureVolatileTypesSet
-        },
-        syncEventLogWallInspector,
-        syncPanelFrameInspector,
-      }
-    }
     const structureVolatileTypesSet = new Set()
-    function workspaceHistoryDeps(): WorkspaceHistoryDeps {
-      return {
-        ...homeElements,
-        ...fn,
-        get bindingRepair() {
-          return (bindingRepairInstance ||= createBindingRepair({
-            api: (bindingRepairPath: string, bindingRepairOptions?: any) =>
-              requestJson(bindingRepairPath, bindingRepairOptions),
-          }))
-        },
-        get airConditionerBaselineByComponentId() {
-          return airConditionerBaselineByComponentId
-        },
-        get dashboardPreviewElement() {
-          return dashboardPreviewElement
-        },
-        editorCtx,
-        get scenePopupEditor() {
-          return scenePopupEditor
-        },
-        historySeriesCacheById,
-        historyState,
-        get iconButtonBaselineByComponentId() {
-          return iconButtonBaselineByComponentId
-        },
-        get iconButtonEffectBaselineByComponentId() {
-          return iconButtonEffectBaselineByComponentId
-        },
-        get lineChartBaselineByComponentId() {
-          return lineChartBaselineByComponentId
-        },
-        get MAX_HISTORY_ENTRIES() {
-          return MAX_HISTORY_ENTRIES
-        },
-        get navigationButtonSavedSettingsByComponentId() {
-          return navigationButtonSavedSettingsByComponentId
-        },
-        get panelFrameBaselineByComponentId() {
-          return panelFrameBaselineByComponentId
-        },
-        get RECOVERY_STORAGE_PREFIX() {
-          return RECOVERY_STORAGE_PREFIX
-        },
-        get recoveryWriter() {
-          return recoveryWriter
-        },
-        get recoverySaveAttempts() {
-          return recoverySaveAttempts
-        },
-        setRecoverySaveAttempts,
-        get runtimeStateCacheById() {
-          return runtimeStateCacheById
-        },
-        get virtualEntityStateCacheById() {
-          return virtualEntityStateCacheById
-        },
-      }
-    }
 
     const recoveryWriter = createRecoveryWriter(persistRecoverySnapshot, {
       onWriteFailed: () =>
@@ -1618,13 +1425,6 @@ export function bootEditor(): void {
       document.hidden && recoveryWriter.flush()
     })
     /** 3D 配置入口 / 弹窗是否正开着。自动重载（HA 目录变化、撤销重做）时不要重置 2D 画布：否则会把正在编辑的3D 入口、楼层弹窗或借用中的预览一起关掉。 */
-    function lightingPanelDeps(): LightingPanelDeps {
-      return {
-        ...homeElements,
-        ...fn,
-        editorCtx,
-      }
-    }
     // 保留空实现以维持上方授权门禁函数的调用契约（门禁逻辑本身不在此处）。
     projectNewElement.addEventListener('click', async () => {
       if (!documentSource())
@@ -2038,7 +1838,7 @@ export function bootEditor(): void {
       setSettingsMessage,
       copyComponentPageMessageElement,
       copyComponentScaleOptionsElement,
-      workspaceHistoryDeps,
+      workspaceHistoryDeps: () => createWorkspaceHistoryDeps(refs),
       requestJson,
       showCopySuccessDialog,
       pageSelectElement,
@@ -2231,41 +2031,6 @@ export function bootEditor(): void {
     }
     floorplanAutoLightingHandleElement.addEventListener('pointerup', endLightingPanelDrag)
     floorplanAutoLightingHandleElement.addEventListener('pointercancel', endLightingPanelDrag)
-    function navigationPreviewDeps(): NavigationPreviewDeps {
-      return {
-        ...homeElements,
-        ...fn,
-        get airConditionerPreviewStateByComponentId() {
-          return airConditionerPreviewStateByComponentId
-        },
-        get airflowSectionEventById() {
-          return airflowSectionEventById
-        },
-        editorCtx,
-        get iconEffectStateByInput() {
-          return iconEffectStateByInput
-        },
-        get iconButtonEffectPreviewStateByComponentId() {
-          return iconButtonEffectPreviewStateByComponentId
-        },
-        get iconButtonPreviewStateByComponentId() {
-          return iconButtonPreviewStateByComponentId
-        },
-        get lineChartBaselineByComponentId() {
-          return lineChartBaselineByComponentId
-        },
-        get navigationColorPropertiesByElement() {
-          return navigationColorPropertiesByElement
-        },
-        navigationPreviewStateByComponentId,
-        get navigationPropertyConfigsByElement() {
-          return navigationPropertyConfigsByElement
-        },
-        get navigationToggleStateByElement() {
-          return navigationToggleStateByElement
-        },
-      }
-    }
     bindFloorplanAutoDiagramControls({
       openStudioButton: floorplanAutoDiagramOpenStudioButtonElement,
       viewToggleButton: floorplanAutoDiagramViewToggleButtonElement,
@@ -3484,41 +3249,6 @@ export function bootEditor(): void {
         : 'auto'
       applyNavigationPreviewState(navigationVisibilityComponent, navigationPreview)
     })
-    function styleApplyDeps(): StyleApplyDeps {
-      return {
-        ...homeElements,
-        ...fn,
-        get airConditionerBaselineByComponentId() {
-          return airConditionerBaselineByComponentId
-        },
-        editorCtx,
-        get iconButtonBaselineByComponentId() {
-          return iconButtonBaselineByComponentId
-        },
-        get iconButtonEffectBaselineByComponentId() {
-          return iconButtonEffectBaselineByComponentId
-        },
-        get navigationButtonSavedSettingsByComponentId() {
-          return navigationButtonSavedSettingsByComponentId
-        },
-        get panelFrameBaselineByComponentId() {
-          return panelFrameBaselineByComponentId
-        },
-      }
-    }
-    function styleDialogsDeps(): StyleDialogsDeps {
-      return {
-        ...homeElements,
-        ...fn,
-        editorCtx,
-        get navigationButtonSavedSettingsByComponentId() {
-          return navigationButtonSavedSettingsByComponentId
-        },
-        get navigationStyleApplyTargetDeps() {
-          return navigationStyleApplyTargetDeps
-        },
-      }
-    }
     /** 导航「套用到其它控件」目标列表（P4 搬进 `navigation-style-apply/target-options`，此处只转发句柄）。 */
     const navigationStyleApplyTargetDeps = () => ({ navigationStyleApplyTargetsElement })
     bindNavigationStyleWiring({
@@ -3677,59 +3407,12 @@ export function bootEditor(): void {
       entityLoadError,
       ensureEditorRenderer,
       handleOperationError,
-      copyBackupPickers: copyBackupPickersDeps,
+      copyBackupPickers: () => createCopyBackupPickersDeps(refs),
     })
     // P4 切片转发器（声明级切片：宿主侧薄转发器 + 依赖袋，都是函数声明 → 提升，位置无关）
 
-    function copyBackupPickersDeps(): CopyBackupPickersDeps {
-      return {
-        ...homeElements,
-        ...fn,
-        get airConditionerLayerByComponentId() {
-          return airConditionerLayerByComponentId
-        },
-        createEditorEntityPickerOption,
-        createEditorPickerCurrentEntity,
-        createIconPickerClearOption,
-        createIconPickerClearOptionState,
-        createIconPickerOption,
-        get customSelectsBySelectElement() {
-          return customSelectsBySelectElement
-        },
-        editorCtx,
-        get editorEntityMatches() {
-          return editorEntityMatches
-        },
-        get editorPickerComponentTypeLabel() {
-          return editorPickerComponentTypeLabel
-        },
-        effectVariantUrlState,
-        ICON_PAGE_SIZE,
-        popupBeingRenamed,
-        entityPickerHintText,
-      }
-    }
 
     let assetManagementDepsCache: AssetManagementDeps | null = null
-    function assetManagementDeps(): AssetManagementDeps {
-      return (assetManagementDepsCache ??= {
-        ...homeElements,
-        ...fn,
-        createEditorEntityPickerOption,
-        createEditorPickerCurrentAsset,
-        createIconPickerOption,
-        get editorAssetMatcher() {
-          return editorAssetMatcher
-        },
-        get editorAssetToolbar() {
-          return editorAssetToolbar
-        },
-        editorCtx,
-        get userImageUploader() {
-          return userImageUploader
-        },
-      })
-    }
     imageAssetMenuElement.addEventListener('click', (popupModuleTitleState: any) => {
       const popupModuleTitle = popupModuleTitleState.target.closest('[data-image-asset-source]')
       popupModuleTitle && selectAssetFolder('image', popupModuleTitle.dataset.imageAssetSource)

@@ -1,6 +1,6 @@
 /** 小管家（Companion）的**纯几何**：把「把圆脸夹在视口内」「气泡宽度/位移/箭头/翻面」这些只依赖数字的计算从组件里拆出来。 */
 
-import { AGENT_COMPANION_FACE_SIZE, roundCompanionPercent } from '@/modules/dashboard/model/layout'
+import { AGENT_COMPANION_FACE_SIZE, roundCompanionPercent } from '@/modules/layout'
 
 /** 拖动/定位时圆脸离视口边缘的最小间距（px，设计坐标系）。 */
 const DRAG_EDGE_MARGIN = 8

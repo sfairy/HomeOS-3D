@@ -9,7 +9,7 @@ import { ref, computed, type Ref, type Component, watch, type ComputedRef } from
 import { fetchSecurityPanelEvents, fetchSecurityEvents, validateSecurityEvents } from '@/modules/security/api/security'
 import { logger } from '@/core/base/logger'
 import { getApiErrorMessage } from '@/core/base/error-message'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import { getMaxRemoteNotifications } from '@/core/config/frontend-config.store.ts'
 import {
   mapSecurityEventRow,

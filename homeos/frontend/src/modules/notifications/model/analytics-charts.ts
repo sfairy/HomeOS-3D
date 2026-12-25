@@ -1,7 +1,7 @@
 /** 通知分析页：echarts option 构建（纯函数，无 Vue 依赖以外的状态） */
 
 import type { EChartsCoreOption } from 'echarts'
-import { getKioskAnimationOptions } from '@/modules/dashboard/model/layout/kiosk-animation'
+import { getKioskAnimationOptions } from '@/modules/layout/kiosk-animation'
 import {
   barGradient,
   CHART_EMPTY_COLOR,

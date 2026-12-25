@@ -13,8 +13,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 from .client import HAClientError
+from .connection_diagnostics import connection_diagnostic_context
 from .control_pool import ControlCatalog
-from .errors import connection_diagnostic_context
 from .handshake_capture import LIVE_BOOTSTRAP_MAX_FRAMES, HandshakeCapture
 from .live_entities import CompressedStateDecoder, ShadowStateTracker
 from .live_events import (

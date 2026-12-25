@@ -1,7 +1,7 @@
 import { exportSystemConfig, importSystemConfig } from '@/core/http/index'
 import { useAuthStore } from '../../../auth/model/store'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useChromeStore } from '../../../../core/state/chrome-store'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { reloadFrontendConfig } from '@/core/config/frontend-config.store.ts'
 import { downloadBlob } from '@/core/base/browser'
 import { getApiErrorMessage } from '@/core/base/error-message'
@@ -11,7 +11,7 @@ import {
   globalLayoutPendingCount,
   useRegisterSettingsTabPending,
   useSettingsHubPending,
-} from '@/modules/dashboard/model/layout/pending'
+} from '@/modules/layout/pending'
 import { tabLabel } from '@/core/registry/settings-nav'
 import { ref, computed, nextTick, watch, type ComputedRef, type Ref, onMounted, unref } from 'vue'
 import { getEnvSensorFields, useEnvSensorMap } from '@/modules/settings/model/shared/env-sensor-map'

@@ -126,6 +126,7 @@ import { buildMetadata } from './build-metadata'
 import { documentIdOf, entryMatchesId, withStagePrefix } from './entry-id'
 import { devicePopupSettings, popupDeviceKeys } from '@/studio/shared/popup-placement'
 import { type StageHandlersHost } from './host'
+import { createStageHandlersHostLiteral, bindStageHostVars, type StageHostRefs } from './stage-handlers-host'
 import { createUpdateDevicePanel } from './device-panel-handler'
 import { createPickMarkerAtPoint, createRenderMarkerPositions, createSyncMarkers } from './marker-handlers'
 import { createHandleHostMessage } from './host-message-handler'
@@ -4084,503 +4085,516 @@ export function mountStage(mountOptions: any) {
     keydownEvent.key === 'Escape' && exitFocusMode()
   }
   window.addEventListener('keydown', handleStageEscapeKeydown)
-  const stageHandlersHost: StageHandlersHost = {
-    activateMarker,
-    markerHold,
-    openMarkerPanel,
-    categoryDiagnostics: categoryTransitionDiagnostics,
-    markerBindings,
-    selectPreviewReference,
-    get activeCameraPose() {
-      return ctx.activeCameraPose
+  const hostRefs: StageHostRefs = {}
+  bindStageHostVars(hostRefs, {
+    activeCameraPose: [
+      () => ctx.activeCameraPose,
+      (value: any) => {
+        ctx.activeCameraPose = value
+      },
+    ],
+    activeModule: [
+      () => ctx.activeModule,
+      (value: any) => {
+        ctx.activeModule = value
+      },
+    ],
+    baseStageConfig: [
+      () => ctx.baseStageConfig,
+      (value: any) => {
+        ctx.baseStageConfig = value
+      },
+    ],
+    cachedDocumentFloorId: [
+      () => ctx.cachedDocumentFloorId,
+      (value: any) => {
+        ctx.cachedDocumentFloorId = value
+      },
+    ],
+    cachedDocumentSource: [
+      () => ctx.cachedDocumentSource,
+      (value: any) => {
+        ctx.cachedDocumentSource = value
+      },
+    ],
+    cameraMotionSnapshot: [
+      () => ctx.cameraMotionSnapshot,
+      (value: any) => {
+        ctx.cameraMotionSnapshot = value
+      },
+    ],
+    cameraQuaternionKey: [
+      () => ctx.cameraQuaternionKey,
+      (value: any) => {
+        ctx.cameraQuaternionKey = value
+      },
+    ],
+    canEditLightRange: [
+      () => ctx.canEditLightRange,
+      (value: any) => {
+        ctx.canEditLightRange = value
+      },
+    ],
+    configuredModuleKinds: [
+      () => ctx.configuredModuleKinds,
+      (value: any) => {
+        ctx.configuredModuleKinds = value
+      },
+    ],
+    deviceStates: [
+      () => ctx.deviceStates,
+      (value: any) => {
+        ctx.deviceStates = value
+      },
+    ],
+    editingVacuumId: [
+      () => ctx.editingVacuumId,
+      (value: any) => {
+        ctx.editingVacuumId = value
+      },
+    ],
+    showAllLabels: [
+      () => ctx.showAllLabels,
+      (value: any) => {
+        ctx.showAllLabels = value
+      },
+    ],
+    focusedItemId: [
+      () => ctx.focusedItemId,
+      (value: any) => {
+        ctx.focusedItemId = value
+      },
+    ],
+    furthestFloorOrder: [
+      () => ctx.furthestFloorOrder,
+      (value: any) => {
+        ctx.furthestFloorOrder = value
+      },
+    ],
+    hasAutoSelectedFloors: [
+      () => ctx.hasAutoSelectedFloors,
+      (value: any) => {
+        ctx.hasAutoSelectedFloors = value
+      },
+    ],
+    hasIdleIconActivity: [
+      () => ctx.hasIdleIconActivity,
+      (value: any) => {
+        ctx.hasIdleIconActivity = value
+      },
+    ],
+    hasPresentedOnce: [
+      () => ctx.hasPresentedOnce,
+      (value: any) => {
+        ctx.hasPresentedOnce = value
+      },
+    ],
+    idleIconDelayUntilMs: [
+      () => ctx.idleIconDelayUntilMs,
+      (value: any) => {
+        ctx.idleIconDelayUntilMs = value
+      },
+    ],
+    isAwaitingFloorViewAdjust: [
+      () => ctx.isAwaitingFloorViewAdjust,
+      (value: any) => {
+        ctx.isAwaitingFloorViewAdjust = value
+      },
+    ],
+    isControlReady: [
+      () => ctx.isControlReady,
+      (value: any) => {
+        ctx.isControlReady = value
+      },
+    ],
+    isEditing: [
+      () => ctx.isEditing,
+      (value: any) => {
+        ctx.isEditing = value
+      },
+    ],
+    isIdleIconHidden: [
+      () => ctx.isIdleIconHidden,
+      (value: any) => {
+        ctx.isIdleIconHidden = value
+      },
+    ],
+    isNavigationVisible: [
+      () => ctx.isNavigationVisible,
+      (value: any) => {
+        ctx.isNavigationVisible = value
+      },
+    ],
+    isPointerHeld: [
+      () => ctx.isPointerHeld,
+      (value: any) => {
+        ctx.isPointerHeld = value
+      },
+    ],
+    isPresenceEditing: [
+      () => ctx.isPresenceEditing,
+      (value: any) => {
+        ctx.isPresenceEditing = value
+      },
+    ],
+    isPresencePressed: [
+      () => ctx.isPresencePressed,
+      (value: any) => {
+        ctx.isPresencePressed = value
+      },
+    ],
+    isPresentedVisible: [
+      () => ctx.isPresentedVisible,
+      (value: any) => {
+        ctx.isPresentedVisible = value
+      },
+    ],
+    isRangeEditorOnly: [
+      () => ctx.isRangeEditorOnly,
+      (value: any) => {
+        ctx.isRangeEditorOnly = value
+      },
+    ],
+    isRangeEditorSuppressingClose: [
+      () => ctx.isRangeEditorSuppressingClose,
+      (value: any) => {
+        ctx.isRangeEditorSuppressingClose = value
+      },
+    ],
+    isStagePresented: [
+      () => ctx.isStagePresented,
+      (value: any) => {
+        ctx.isStagePresented = value
+      },
+    ],
+    isStageVisible: [
+      () => ctx.isStageVisible,
+      (value: any) => {
+        ctx.isStageVisible = value
+      },
+    ],
+    lastIdleFloorId: [
+      () => ctx.lastIdleFloorId,
+      (value: any) => {
+        ctx.lastIdleFloorId = value
+      },
+    ],
+    lastIdleFrameMs: [
+      () => ctx.lastIdleFrameMs,
+      (value: any) => {
+        ctx.lastIdleFrameMs = value
+      },
+    ],
+    lastQuaternionMs: [
+      () => ctx.lastQuaternionMs,
+      (value: any) => {
+        ctx.lastQuaternionMs = value
+      },
+    ],
+    lastRenderSignature: [
+      () => ctx.lastRenderSignature,
+      (value: any) => {
+        ctx.lastRenderSignature = value
+      },
+    ],
+    lightEditPreview: [
+      () => ctx.lightEditPreview,
+      (value: any) => {
+        ctx.lightEditPreview = value
+      },
+    ],
+    mediaViewportSize: [
+      () => ctx.mediaViewportSize,
+      (value: any) => {
+        ctx.mediaViewportSize = value
+      },
+    ],
+    navigationEditing: [
+      () => ctx.navigationEditing,
+      (value: any) => {
+        ctx.navigationEditing = value
+      },
+    ],
+    popupEditing: [
+      () => ctx.popupEditing,
+      (value: any) => {
+        ctx.popupEditing = value
+      },
+    ],
+    options: [
+      () => ctx.options,
+      (value: any) => {
+        ctx.options = value
+      },
+    ],
+    panelDisplayMode: [
+      () => ctx.panelDisplayMode,
+      (value: any) => {
+        ctx.panelDisplayMode = value
+      },
+    ],
+    pendingEditorAction: [
+      () => ctx.pendingEditorAction,
+      (value: any) => {
+        ctx.pendingEditorAction = value
+      },
+    ],
+    pendingFloorId: [
+      () => ctx.pendingFloorId,
+      (value: any) => {
+        ctx.pendingFloorId = value
+      },
+    ],
+    pendingModule: [
+      () => ctx.pendingModule,
+      (value: any) => {
+        ctx.pendingModule = value
+      },
+    ],
+    sceneBackground: [
+      () => ctx.sceneBackground,
+      (value: any) => {
+        ctx.sceneBackground = value
+      },
+    ],
+    selectedFloorId: [
+      () => ctx.selectedFloorId,
+      (value: any) => {
+        ctx.selectedFloorId = value
+      },
+    ],
+    selectedLockEntry: [
+      () => ctx.selectedLockEntry,
+      (value: any) => {
+        ctx.selectedLockEntry = value
+      },
+    ],
+    selectedSecurityKind: [
+      () => ctx.selectedSecurityKind,
+      (value: any) => {
+        ctx.selectedSecurityKind = value
+      },
+    ],
+    startupProgress: [
+      () => ctx.startupProgress,
+      (value: any) => {
+        ctx.startupProgress = value
+      },
+    ],
+    text: [
+      () => ctx.text,
+      (value: any) => {
+        ctx.text = value
+      },
+    ],
+  })
+  const stageHandlersHost: StageHandlersHost = createStageHandlersHostLiteral(
+    hostRefs,
+    {
+      // haSource/haEpoch/statusHistoryStates 三对访问器带自定义写逻辑（守卫/合并语义），
+      // 留在引导作用域里以 defineProperty 补挂（见下方 stageHandlersHostHaSlots）。
+
+      activateMarker,
+      markerHold,
+      openMarkerPanel,
+      markerBindings,
+      selectPreviewReference,
+      advanceCameraMotion,
+      airerMotion,
+      carOpenings,
+      carPresence,
+      applyDefaultCamera,
+      applyLightStates,
+      beginMarkerDrag,
+      brightnessSlider,
+      buildFloorCameraConfig,
+      buildLockMotionInput,
+      buildWindowMotionInput,
+      cameraViews,
+      cancelGhostAnimation,
+      cancelMarkerDrag,
+      canvasElement,
+      carCharging,
+      carTires,
+      climatePanel,
+      configureIdleBehaviors,
+      controlErrorElement,
+      coverControlRequestsByRequestId,
+      coverFeedback,
+      coverGroupPanel,
+      coverPanel,
+      currentModuleBindings,
+      curtainMotion,
+      devicePanel,
+      applyHaSource,
+      seedStatusHistory,
+      invalidateStatusHistory,
+      switchStatusSource,
+      observeStatusHistory,
+      readDeviceStatus,
+      deviceStatusElement,
+      dreamTiltFeedback,
+      editorSelectionOutlines,
+      element,
+      endMarkerDrag,
+      entries,
+      environmentAirflow,
+      deviceMist,
+      rangehoodAirflow,
+      computerScreens,
+      environmentScene,
+      exitFocusMode,
+      failCoverRequest,
+      fanMotion,
+      findBindingById,
+      stageEntryId,
+      focusMarkerById,
+      followToggleButton,
+      getFocusedEntry,
+      hasStageRect,
+      idleFocusExitControl,
+      idleIconVisibilityControl,
+      idleRotationControl,
+      isLockLabelShown,
+      layoutPresenceHitBoxes,
+      lightColorPicker,
+      lightControlsElement,
+      lightGroupByKey,
+      lightModeMenu,
+      lightPanelHeader,
+      lightPanelSection,
+      lightPresetRecords,
+      lightPresetsElement,
+      lightTitleElement,
+      lockMotion,
+      lockPanel,
+      map,
+      markerLayerElement,
+      windowMotion,
+      windowOpeners,
+      windowOpenerPreviews,
+      matchesSelectedFloor,
+      mediaControlRequestsByRequestId,
+      moduleEmptyElement,
+      mountOptions,
+      moveMarkerDrag,
+      nasPanel,
+      nasStatus,
+      projectorStatus,
+      speakerStatusByModelType,
+      nextCoverFeedbackDelay,
+      noopStageCallback,
+      normalizeCameraPose,
+      openRangeEditor,
+      pendingControlRequestsByRequestId,
+      powerButton,
+      presenceScene,
+      presenceWaves,
+      pruneTiltPreviews,
+      readCoverFeedback,
+      readLightState,
+      rebuildCurtainMotion,
+      refreshStageUi,
+      releaseFocusExit,
+      resolveDeviceState,
+      resolveLightState,
+      restoreFocusWithin,
+      revealFollowCamera,
+      sceneBackgroundController,
+      sceneCacheByKey,
+      scratchQuaternion,
+      scratchVector,
+      screenOutlines,
+      securityAlarmOverlay,
+      set,
+      settleClimateRequest,
+      settleControlCommand,
+      settleMediaRequest,
+      speakerPanel,
+      speakerRings,
+      stageModelIndex,
+      startCameraMotion,
+      stateUpdatePlanner,
+      stopVacuumFollow,
+      syncAirConditionerHistory,
+      syncAvailability,
+      syncCameraInteraction,
+      syncCameraOverlay,
+      syncCoverIconStates,
+      syncEnvironmentLayers,
+      syncIdleHold,
+      syncLayoutMetrics,
+      syncNasOverlay,
+      syncPanelChrome,
+      syncPresenceScene,
+      syncStageVisibility,
+      syncVacuumMap,
+      syncVacuumMotion,
+      televisionPanel,
+      temperatureSlider,
+      toolbarElement,
+      transformFloorCamera,
+      updateLampButton,
+      updateVacuumHaSession,
+      vacuumMaps,
+      vacuumMotion,
+      vacuumOverlayByKey,
+      vacuumWorkingLayerElement,
+      vector,
+      wakeSceneBackground,
+      waterHeaterStatusByModelType,
+      categoryDiagnostics: categoryTransitionDiagnostics,
+      combinationPanel: lightCombinationPanel,
+      numberFormats: {} as Record<string, number>,
+      popupCatalogSource: undefined as string | undefined,
+      popupDeviceNames: {} as Record<string, string>,
+      linkedDeviceNames: {} as Record<string, string>,
     },
-    set activeCameraPose(value: any) {
-      ctx.activeCameraPose = value
+    {
+      activePointerDrag: ctx.activePointerDrag,
+      animationFrameRequestId: ctx.animationFrameRequestId,
+      containerViewportSize: ctx.containerViewportSize,
+      focusExitPointer: ctx.focusExitPointer,
+      followVacuumId: ctx.followVacuumId,
+      idleReturnCamera: ctx.idleReturnCamera,
+      isCameraMoving: ctx.isCameraMoving,
+      isControlBusy: ctx.isControlBusy,
+      isIdleRotationRunning: ctx.isIdleRotationRunning,
+      isRangeEditorOpen: ctx.isRangeEditorOpen,
+      lastInteractionMs: ctx.lastInteractionMs,
+      list: ctx.list,
+      outgoingGhostAnimation: ctx.outgoingGhostAnimation,
+      pageBehavior: ctx.pageBehavior,
+      rangeEditorHandle: ctx.rangeEditorHandle,
     },
-    get activeModule() {
-      return ctx.activeModule
-    },
-    set activeModule(value: any) {
-      ctx.activeModule = value
-    },
-    activePointerDrag: ctx.activePointerDrag,
-    advanceCameraMotion,
-    airerMotion,
-    carOpenings,
-    carPresence,
-    animationFrameRequestId: ctx.animationFrameRequestId,
-    applyDefaultCamera,
-    applyLightStates,
-    get baseStageConfig() {
-      return ctx.baseStageConfig
-    },
-    set baseStageConfig(value: any) {
-      ctx.baseStageConfig = value
-    },
-    beginMarkerDrag,
-    brightnessSlider,
-    buildFloorCameraConfig,
-    buildLockMotionInput,
-    buildWindowMotionInput,
-    get cachedDocumentFloorId() {
-      return ctx.cachedDocumentFloorId
-    },
-    set cachedDocumentFloorId(value: any) {
-      ctx.cachedDocumentFloorId = value
-    },
-    get cachedDocumentSource() {
-      return ctx.cachedDocumentSource
-    },
-    set cachedDocumentSource(value: any) {
-      ctx.cachedDocumentSource = value
-    },
-    cameraViews,
-    get cameraMotionSnapshot() {
-      return ctx.cameraMotionSnapshot
-    },
-    set cameraMotionSnapshot(value: any) {
-      ctx.cameraMotionSnapshot = value
-    },
-    get cameraQuaternionKey() {
-      return ctx.cameraQuaternionKey
-    },
-    set cameraQuaternionKey(value: any) {
-      ctx.cameraQuaternionKey = value
-    },
-    get canEditLightRange() {
-      return ctx.canEditLightRange
-    },
-    set canEditLightRange(value: any) {
-      ctx.canEditLightRange = value
-    },
-    cancelGhostAnimation,
-    cancelMarkerDrag,
-    canvasElement,
-    carCharging,
-    carTires,
-    climatePanel,
-    configureIdleBehaviors,
-    get configuredModuleKinds() {
-      return ctx.configuredModuleKinds
-    },
-    set configuredModuleKinds(value: any) {
-      ctx.configuredModuleKinds = value
-    },
-    containerViewportSize: ctx.containerViewportSize,
-    controlErrorElement,
-    coverControlRequestsByRequestId,
-    coverFeedback,
-    coverGroupPanel,
-    coverPanel,
-    currentModuleBindings,
-    curtainMotion,
-    devicePanel,
-    get deviceStates() {
-      return ctx.deviceStates
-    },
-    set deviceStates(value: any) {
-      ctx.deviceStates = value
-    },
-    // HA 显示精度（`number-formats` 通道）；面板/温湿度标签按此格式化数值。
-    numberFormats: {} as Record<string, number>,
-    // 弹窗目录上下文（`number-formats` 通道）：当前 HA 来源、目录来源与设备名映射。
-    get haSource() {
-      return trackedHaSource
-    },
-    set haSource(value: any) {
+  )
+  // 三对带自定义写语义的访问器：闭包内直接读写局部变量，保持原实现逐行等价。
+  Object.defineProperty(stageHandlersHost, 'haSource', {
+    get: () => trackedHaSource,
+    set: (value: any) => {
       typeof value === 'string' && (trackedHaSource = value)
     },
-    get haEpoch() {
-      return trackedHaEpoch
-    },
-    set haEpoch(value: any) {
+    enumerable: true,
+    configurable: true,
+  })
+  Object.defineProperty(stageHandlersHost, 'haEpoch', {
+    get: () => trackedHaEpoch,
+    set: (value: any) => {
       typeof value === 'number' && Number.isFinite(value) && (trackedHaEpoch = value)
     },
-    applyHaSource,
-    popupCatalogSource: undefined as string | undefined,
-    popupDeviceNames: {} as Record<string, string>,
-    linkedDeviceNames: {} as Record<string, string>,
-    get statusHistoryStates() {
-      return deviceStatusHistoryStates
-    },
-    set statusHistoryStates(value: any) {
+    enumerable: true,
+    configurable: true,
+  })
+  Object.defineProperty(stageHandlersHost, 'statusHistoryStates', {
+    get: () => deviceStatusHistoryStates,
+    set: (value: any) => {
       for (const historyEntityId of Object.keys(deviceStatusHistoryStates))
         delete deviceStatusHistoryStates[historyEntityId]
       Object.assign(deviceStatusHistoryStates, value || {})
     },
-    /** 用当前历史快照预热迟滞记忆（在收到历史消息后对每个指示灯设备调一次 reader）。 */
-    seedStatusHistory,
-    invalidateStatusHistory,
-    switchStatusSource,
-    observeStatusHistory,
-    /** 带迟滞记忆的指示灯判定（舞台侧 reader 实例）。 */
-    readDeviceStatus,
-    deviceStatusElement,
-    dreamTiltFeedback,
-    get editingVacuumId() {
-      return ctx.editingVacuumId
-    },
-    set editingVacuumId(value: any) {
-      ctx.editingVacuumId = value
-    },
-    get showAllLabels() {
-      return ctx.showAllLabels
-    },
-    set showAllLabels(value: any) {
-      ctx.showAllLabels = value === true
-    },
-    editorSelectionOutlines,
-    element,
-    endMarkerDrag,
-    entries,
-    environmentAirflow,
-    deviceMist,
-    rangehoodAirflow,
-    computerScreens,
-    environmentScene,
-    exitFocusMode,
-    failCoverRequest,
-    fanMotion,
-    findBindingById,
-    stageEntryId,
-    focusExitPointer: ctx.focusExitPointer,
-    focusMarkerById,
-    // 必须走 getter：舞台会在聚焦 / 打开弹窗时改写 `ctx.focusedItemId`，静态快照会让 `focusMarkerById` 之后的校验永远读到初始空值。
-    get focusedItemId() {
-      return ctx.focusedItemId
-    },
-    set focusedItemId(value: any) {
-      ctx.focusedItemId = value
-    },
-    followToggleButton,
-    followVacuumId: ctx.followVacuumId,
-    get furthestFloorOrder() {
-      return ctx.furthestFloorOrder
-    },
-    set furthestFloorOrder(value: any) {
-      ctx.furthestFloorOrder = value
-    },
-    getFocusedEntry,
-    get hasAutoSelectedFloors() {
-      return ctx.hasAutoSelectedFloors
-    },
-    set hasAutoSelectedFloors(value: any) {
-      ctx.hasAutoSelectedFloors = value
-    },
-    get hasIdleIconActivity() {
-      return ctx.hasIdleIconActivity
-    },
-    set hasIdleIconActivity(value: any) {
-      ctx.hasIdleIconActivity = value
-    },
-    get hasPresentedOnce() {
-      return ctx.hasPresentedOnce
-    },
-    set hasPresentedOnce(value: any) {
-      ctx.hasPresentedOnce = value
-    },
-    hasStageRect,
-    idleFocusExitControl,
-    get idleIconDelayUntilMs() {
-      return ctx.idleIconDelayUntilMs
-    },
-    set idleIconDelayUntilMs(value: any) {
-      ctx.idleIconDelayUntilMs = value
-    },
-    idleIconVisibilityControl,
-    idleReturnCamera: ctx.idleReturnCamera,
-    idleRotationControl,
-    get isAwaitingFloorViewAdjust() {
-      return ctx.isAwaitingFloorViewAdjust
-    },
-    set isAwaitingFloorViewAdjust(value: any) {
-      ctx.isAwaitingFloorViewAdjust = value
-    },
-    isCameraMoving: ctx.isCameraMoving,
-    isControlBusy: ctx.isControlBusy,
-    get isControlReady() {
-      return ctx.isControlReady
-    },
-    set isControlReady(value: any) {
-      ctx.isControlReady = value
-    },
-    get isEditing() {
-      return ctx.isEditing
-    },
-    set isEditing(value: any) {
-      ctx.isEditing = value
-    },
-    get isIdleIconHidden() {
-      return ctx.isIdleIconHidden
-    },
-    set isIdleIconHidden(value: any) {
-      ctx.isIdleIconHidden = value
-    },
-    isIdleRotationRunning: ctx.isIdleRotationRunning,
-    isLockLabelShown,
-    get isNavigationVisible() {
-      return ctx.isNavigationVisible
-    },
-    set isNavigationVisible(value: any) {
-      ctx.isNavigationVisible = value
-    },
-    get isPointerHeld() {
-      return ctx.isPointerHeld
-    },
-    set isPointerHeld(value: any) {
-      ctx.isPointerHeld = value
-    },
-    get isPresenceEditing() {
-      return ctx.isPresenceEditing
-    },
-    set isPresenceEditing(value: any) {
-      ctx.isPresenceEditing = value
-    },
-    get isPresencePressed() {
-      return ctx.isPresencePressed
-    },
-    set isPresencePressed(value: any) {
-      ctx.isPresencePressed = value
-    },
-    get isPresentedVisible() {
-      return ctx.isPresentedVisible
-    },
-    set isPresentedVisible(value: any) {
-      ctx.isPresentedVisible = value
-    },
-    get isRangeEditorOnly() {
-      return ctx.isRangeEditorOnly
-    },
-    set isRangeEditorOnly(value: any) {
-      ctx.isRangeEditorOnly = value
-    },
-    isRangeEditorOpen: ctx.isRangeEditorOpen,
-    get isRangeEditorSuppressingClose() {
-      return ctx.isRangeEditorSuppressingClose
-    },
-    set isRangeEditorSuppressingClose(value: any) {
-      ctx.isRangeEditorSuppressingClose = value
-    },
-    get isStagePresented() {
-      return ctx.isStagePresented
-    },
-    set isStagePresented(value: any) {
-      ctx.isStagePresented = value
-    },
-    get isStageVisible() {
-      return ctx.isStageVisible
-    },
-    set isStageVisible(value: any) {
-      ctx.isStageVisible = value
-    },
-    get lastIdleFloorId() {
-      return ctx.lastIdleFloorId
-    },
-    set lastIdleFloorId(value: any) {
-      ctx.lastIdleFloorId = value
-    },
-    get lastIdleFrameMs() {
-      return ctx.lastIdleFrameMs
-    },
-    set lastIdleFrameMs(value: any) {
-      ctx.lastIdleFrameMs = value
-    },
-    lastInteractionMs: ctx.lastInteractionMs,
-    get lastQuaternionMs() {
-      return ctx.lastQuaternionMs
-    },
-    set lastQuaternionMs(value: any) {
-      ctx.lastQuaternionMs = value
-    },
-    get lastRenderSignature() {
-      return ctx.lastRenderSignature
-    },
-    set lastRenderSignature(value: any) {
-      ctx.lastRenderSignature = value
-    },
-    layoutPresenceHitBoxes,
-    lightColorPicker,
-    combinationPanel: lightCombinationPanel,
-    lightControlsElement,
-    get lightEditPreview() {
-      return ctx.lightEditPreview
-    },
-    set lightEditPreview(value: any) {
-      ctx.lightEditPreview = value
-    },
-    lightGroupByKey,
-    lightModeMenu,
-    lightPanelHeader,
-    lightPanelSection,
-    lightPresetRecords,
-    lightPresetsElement,
-    lightTitleElement,
-    list: ctx.list,
-    lockMotion,
-    lockPanel,
-    map,
-    markerLayerElement,
-    windowMotion,
-    windowOpeners,
-    windowOpenerPreviews,
-    matchesSelectedFloor,
-    mediaControlRequestsByRequestId,
-    get mediaViewportSize() {
-      return ctx.mediaViewportSize
-    },
-    set mediaViewportSize(value: any) {
-      ctx.mediaViewportSize = value
-    },
-    moduleEmptyElement,
-    mountOptions,
-    moveMarkerDrag,
-    nasPanel,
-    nasStatus,
-    projectorStatus,
-    speakerStatusByModelType,
-    get navigationEditing() {
-      return ctx.navigationEditing
-    },
-    set navigationEditing(value: any) {
-      ctx.navigationEditing = value
-    },
-    get popupEditing() {
-      return ctx.popupEditing
-    },
-    set popupEditing(value: any) {
-      ctx.popupEditing = value
-    },
-    nextCoverFeedbackDelay,
-    noopStageCallback,
-    normalizeCameraPose,
-    openRangeEditor,
-    get options() {
-      return ctx.options
-    },
-    set options(value: any) {
-      ctx.options = value
-    },
-    outgoingGhostAnimation: ctx.outgoingGhostAnimation,
-    pageBehavior: ctx.pageBehavior,
-    get panelDisplayMode() {
-      return ctx.panelDisplayMode
-    },
-    set panelDisplayMode(value: any) {
-      ctx.panelDisplayMode = value
-    },
-    pendingControlRequestsByRequestId,
-    get pendingEditorAction() {
-      return ctx.pendingEditorAction
-    },
-    set pendingEditorAction(value: any) {
-      ctx.pendingEditorAction = value
-    },
-    get pendingFloorId() {
-      return ctx.pendingFloorId
-    },
-    set pendingFloorId(value: any) {
-      ctx.pendingFloorId = value
-    },
-    get pendingModule() {
-      return ctx.pendingModule
-    },
-    set pendingModule(value: any) {
-      ctx.pendingModule = value
-    },
-    powerButton,
-    presenceScene,
-    presenceWaves,
-    pruneTiltPreviews,
-    rangeEditorHandle: ctx.rangeEditorHandle,
-    readCoverFeedback,
-    readLightState,
-    rebuildCurtainMotion,
-    refreshStageUi,
-    releaseFocusExit,
-    resolveDeviceState,
-    resolveLightState,
-    restoreFocusWithin,
-    revealFollowCamera,
-    get sceneBackground() {
-      return ctx.sceneBackground
-    },
-    set sceneBackground(value: any) {
-      ctx.sceneBackground = value
-    },
-    sceneBackgroundController,
-    sceneCacheByKey,
-    scratchQuaternion,
-    scratchVector,
-    screenOutlines,
-    securityAlarmOverlay,
-    get selectedFloorId() {
-      return ctx.selectedFloorId
-    },
-    set selectedFloorId(value: any) {
-      ctx.selectedFloorId = value
-    },
-    get selectedLockEntry() {
-      return ctx.selectedLockEntry
-    },
-    set selectedLockEntry(value: any) {
-      ctx.selectedLockEntry = value
-    },
-    get selectedSecurityKind() {
-      return ctx.selectedSecurityKind
-    },
-    set selectedSecurityKind(value: any) {
-      ctx.selectedSecurityKind = value
-    },
-    set,
-    settleClimateRequest,
-    settleControlCommand,
-    settleMediaRequest,
-    speakerPanel,
-    speakerRings,
-    stageModelIndex,
-    startCameraMotion,
-    get startupProgress() {
-      return ctx.startupProgress
-    },
-    set startupProgress(value: any) {
-      ctx.startupProgress = value
-    },
-    stateUpdatePlanner,
-    stopVacuumFollow,
-    syncAirConditionerHistory,
-    syncAvailability,
-    syncCameraInteraction,
-    syncCameraOverlay,
-    syncCoverIconStates,
-    syncEnvironmentLayers,
-    syncIdleHold,
-    syncLayoutMetrics,
-    syncNasOverlay,
-    syncPanelChrome,
-    syncPresenceScene,
-    syncStageVisibility,
-    syncVacuumMap,
-    syncVacuumMotion,
-    televisionPanel,
-    temperatureSlider,
-    get text() {
-      return ctx.text
-    },
-    set text(value: any) {
-      ctx.text = value
-    },
-    toolbarElement,
-    transformFloorCamera,
-    updateLampButton,
-    updateVacuumHaSession,
-    vacuumMaps,
-    vacuumMotion,
-    vacuumOverlayByKey,
-    vacuumWorkingLayerElement,
-    vector,
-    wakeSceneBackground,
-    waterHeaterStatusByModelType,
-  }
+    enumerable: true,
+    configurable: true,
+  })
   const renderDevicePanel = createUpdateDevicePanel(stageHandlersHost)
   const updateDevicePanel = () => (renderDevicePanel(), syncPanelFit(stageHandlersHost))
   stageHandlersHost.updateDevicePanel = updateDevicePanel

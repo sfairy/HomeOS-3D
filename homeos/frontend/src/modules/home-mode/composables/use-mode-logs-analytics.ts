@@ -7,7 +7,7 @@ import {
   HUB_CHART_COLORS,
   hubAccentColor,
 } from '@/core/chart-primitives'
-import { getKioskAnimationOptions } from '@/modules/dashboard/model/layout/kiosk-animation'
+import { getKioskAnimationOptions } from '@/modules/layout/kiosk-animation'
 import { HOME_MODE_LOG_SOURCE_LABELS, type HomeModeTriggerLogAnalytics } from '@homeos/shared/home'
 
 /** 与后端 / shared aggregateHomeModeTriggerLogs 返回结构对齐 */

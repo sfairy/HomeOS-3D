@@ -211,7 +211,7 @@ import {
   Workflow,
   LayoutDashboard,
 } from '@lucide/vue'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import {
   embedNavTabId,
   isEmbedNavTabId,
@@ -222,11 +222,11 @@ import {
   resolveOrderedNavTabIds,
   setNavTabPlacement,
   toggleNavTabVisibility,
-} from '@/modules/dashboard/model/layout'
-import { EMBED_TAB_ACCENTS, resolveEmbedNavAccent } from '@/modules/dashboard/model/layout'
-import { resolveEmbedIconComponent } from '@/modules/dashboard/model/layout'
-import { DEFAULT_BRAND_LOGO_URL } from '@/modules/dashboard/model/layout'
-import { resolveMoviePilotUrl } from '@/modules/dashboard/model/layout'
+} from '@/modules/layout'
+import { EMBED_TAB_ACCENTS, resolveEmbedNavAccent } from '@/modules/layout'
+import { resolveEmbedIconComponent } from '@/modules/layout'
+import { DEFAULT_BRAND_LOGO_URL } from '@/modules/layout'
+import { resolveMoviePilotUrl } from '@/modules/layout'
 
 const layoutStore = useLayoutStore()
 

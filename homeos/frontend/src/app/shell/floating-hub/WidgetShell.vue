@@ -50,7 +50,7 @@ import EntityWidget from '@/app/shell/floating-hub/EntityWidget.vue'
 import ClockWidget from '@/app/shell/floating-hub/ClockWidget.vue'
 import MetricWidget from '@/app/shell/floating-hub/MetricWidget.vue'
 import PanelWidget from '@/app/shell/floating-hub/PanelWidget.vue'
-import type { FloatingWidget } from '@/modules/dashboard/model/layout-config'
+import type { FloatingWidget } from '@/modules/layout/layout-config'
 import { hasEntityCustomColors, shouldTintAfhWidget } from '@/modules/entities/model/floating-entity-colors'
 import { canonicalizeWidgetType } from '@/core/registry/widget-catalog'
 

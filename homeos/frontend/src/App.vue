@@ -45,7 +45,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './modules/auth/model/store'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { useAppTheme } from '@/core/ui/use-app-theme'
 import { logger } from '@/core/base/logger'
 import { getLicenseActivated } from '@/modules/license/model/license'
@@ -55,7 +55,7 @@ import VConfirmModal from '@/core/ui/primitives/VConfirmModal.vue'
 import VPromptModal from '@/core/ui/primitives/VPromptModal.vue'
 import VNotification from '@/core/ui/primitives/VNotification.vue'
 import LandscapePrompt from '@/app/shell/LandscapePrompt.vue'
-import { useChromeStore } from './core/ui/chrome-store'
+import { useChromeStore } from './core/state/chrome-store'
 import {
   applyPageAssets,
   arePageStylesheetsReady,

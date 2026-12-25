@@ -1,21 +1,16 @@
 import { useDropdownPosition } from '@/core/ui/popup/use-dropdown-position'
 import { useClickOutside } from '@/core/ui/use-click-outside'
-import { useChromeStore } from '../../../../core/ui/chrome-store'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
-import {
-  EMBED_ICON_LABELS,
-  embedIconMap,
-  embedLucidIcons,
-  resolveEmbedIconByIndex,
-} from '@/modules/dashboard/model/layout'
-import { EMBED_TAB_ACCENTS, resolveEmbedIconAccent, resolveEmbedTabAccent } from '@/modules/dashboard/model/layout'
-import { getEmbedBlockReason } from '@/modules/dashboard/model/layout'
-import { pruneNavTabsForRemovedEmbed } from '@/modules/dashboard/model/layout'
+import { useChromeStore } from '../../../../core/state/chrome-store'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
+import { EMBED_ICON_LABELS, embedIconMap, embedLucidIcons, resolveEmbedIconByIndex } from '@/modules/layout'
+import { EMBED_TAB_ACCENTS, resolveEmbedIconAccent, resolveEmbedTabAccent } from '@/modules/layout'
+import { getEmbedBlockReason } from '@/modules/layout'
+import { pruneNavTabsForRemovedEmbed } from '@/modules/layout'
 import { copyTextWithNotify } from '@/core/ui/toast'
 import { useSettingsHubRouteSection } from '@/modules/settings/model/shared/hub'
 import { computed, ref, watch, type Ref, reactive } from 'vue'
 import { clonePlain } from '@/core/format/values'
-import type { HaConfig, StatsSensorsConfig, UILayoutConfig, PanelWidget } from '@/modules/dashboard/model/layout-config'
+import type { HaConfig, StatsSensorsConfig, UILayoutConfig, PanelWidget } from '@/modules/layout/layout-config'
 import { createDefaultEarthquakeConfig } from '@/modules/earthquake/model/earthquake'
 import { ACCOUNT_BINDING_SOURCE_OPTIONS } from '@/modules/energy/model/account/binding-meta'
 import {
@@ -28,7 +23,7 @@ import {
   resolveFooterItemLabel,
 } from '@/modules/energy/model/dashboard-footer'
 import { ENERGY_FIELD_DEFS, type EnergyFieldDef } from '@/modules/energy/model/fields'
-import type { DashboardFooterItem, FooterFieldOption } from '@/modules/dashboard/model/dashboard-footer'
+import type { DashboardFooterItem, FooterFieldOption } from '@/modules/layout/dashboard-footer'
 import {
   MAX_QUICK_BUTTONS,
   QUICK_BUTTON_OPTIONS,

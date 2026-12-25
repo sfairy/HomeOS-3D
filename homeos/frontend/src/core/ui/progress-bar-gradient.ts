@@ -71,6 +71,17 @@ export function snapToSliderStep(value: number, min: number, max: number, step: 
   return Math.min(max, Math.max(min, n))
 }
 
+/** 按步长格式化展示（去掉多余尾零，如 0.850000 → 0.85） */
+export function formatRangeDisplayValue(value: number, min: number, max: number, step: number): string {
+  const n = snapToSliderStep(value, min, max, step)
+  const d = stepDecimals(step)
+  if (d === 0) return String(Math.round(n))
+  return n
+    .toFixed(d)
+    .replace(/(\.\d*?)0+$/, '$1')
+    .replace(/\.$/, '')
+}
+
 import { clampNum } from '@/core/format/values'
 
 /** 将数值钳制在 [min, max]；无效时返回 fallback */

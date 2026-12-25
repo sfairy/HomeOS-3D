@@ -1,15 +1,15 @@
-import { useSystemConfig, handleSystemConfigPatchError } from '@/modules/dashboard/model/layout/use-system-config'
+import { useSystemConfig, handleSystemConfigPatchError } from '@/modules/layout/composables/use-system-config'
 import { useEnvSensorMap, getEnvSensorFields } from '@/modules/settings/model/shared/env-sensor-map'
 import {
   pauseGlobalPendingChanges,
   resumeGlobalPendingChanges,
   syncGlobalLayoutPendingSnapshot,
-} from '@/modules/dashboard/model/layout/pending'
+} from '@/modules/layout/pending'
 import { useReduceSecuritySensitivity } from '@/modules/security/model/composables'
 import { completeSetupWizard, fetchSetupWizardStatus, validateSetupWizardEntities } from '@/core/http/index'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
-import { useChromeStore } from '../../../core/ui/chrome-store'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
+import { useChromeStore } from '../../../core/state/chrome-store'
 import type {
   EntityValidateResult,
   SetupWizardStatus,
@@ -21,7 +21,7 @@ import type {
 import type { EnergyMeterScope, SharedEnergyConfig } from '@homeos/shared/config'
 import { logger } from '@/core/base/logger'
 import { seedPanelEnergyMeter } from '@/modules/energy/model/binding-bridge'
-import { createDoorbellDraft, ensureDoorbellList } from '@/modules/dashboard/model/layout'
+import { createDoorbellDraft, ensureDoorbellList } from '@/modules/layout'
 import { computed, ref, watch, type Ref, onMounted } from 'vue'
 import { Droplets, Leaf, Thermometer, Wind } from '@lucide/vue'
 import { envRoomTabEmoji } from '@/modules/settings/model/settings'

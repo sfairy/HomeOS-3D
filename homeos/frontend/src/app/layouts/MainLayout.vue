@@ -4,7 +4,7 @@ import { computed, defineAsyncComponent, watch, onMounted, onUnmounted, ref, pro
 import { Bell, Ellipsis, ChevronDown, MessageCircle } from '@lucide/vue'
 import { useAuthStore } from '../../modules/auth/model/store'
 import { getWidgetComponent, getWidgetProps } from '@/app/widget-registry'
-import { useNotificationCenter } from '@/modules/dashboard/model/widget/use-notification-center'
+import { useNotificationCenter } from '@/modules/dashboard/composables/use-notification-center'
 import { NOTIFICATION_CENTER_KEY } from '@/modules/notifications/model/notification-center.context.ts'
 import { useTeleportTargetGuard } from '@/core/ui/shell/use-teleport-target-guard'
 import ControlHost from '@/modules/entities/components/ControlHost.vue'
@@ -33,7 +33,7 @@ import { useDisplayLightBackdropState } from '@/modules/dashboard/model/shell/di
 import { setDerivedRoutePath } from '@/modules/entities/model/derived'
 import { resolvePerfShellClass } from '@/core/perf/adaptive-perf'
 import { applyGlassEffectDocument } from '@/core/ui/glass-effect'
-import { isNavTabRouteActive } from '@/modules/dashboard/model/layout'
+import { isNavTabRouteActive } from '@/modules/layout'
 import {
   buildDropdownFixedStyle,
   rectToDropdownPosition,
@@ -51,6 +51,7 @@ const RightSidebar = defineAsyncComponent(() => import('@/modules/dashboard/comp
 const DashboardFooter = defineAsyncComponent(() => import('@/modules/dashboard/components/shell/Footer.vue'))
 // 设备分组批量弹窗：右栏 quickActions 点击设备组时打开，状态源在 chrome store（isGroupModalOpen / groupModalDomain / groupModalSensors）。与其它壳层浮层合并进 shell-overlays chunk，避免额外小请求。
 const DeviceGroupModal = defineAsyncComponent(() => loadShellOverlays().then((m) => m.DeviceGroupModal))
+import { SETTINGS_LOCK_VERIFY_KEY } from '@/core/ui/settings-lock-key'
 
 const {
   route,
@@ -86,6 +87,8 @@ const {
 } = useMainLayoutChrome()
 
 const authStore = useAuthStore()
+// 设置锁 PIN 校验注入 LockModal（core/ui 不得反向依赖 layout store，由壳层绑定）
+provide(SETTINGS_LOCK_VERIFY_KEY, (pin) => layoutStore.unlockSettings(pin))
 // 三类全屏/抽屉浮层互斥开关：同一时刻只能打开一个，打开新面板时主动关闭其余两个
 const showNotificationDrawer = ref(false)
 const notificationCenterState = useNotificationCenter()

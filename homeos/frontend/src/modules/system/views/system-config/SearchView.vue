@@ -48,7 +48,7 @@
 <script setup>
 import { computed } from 'vue'
 import { Search } from '@lucide/vue'
-import SettingsCard from '@/modules/settings/components/shell/SettingsCard.vue'
+import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import SystemConfigFieldCell from '@/modules/settings/components/shared-config-fields/SystemConfigFieldCell.vue'
 import { groupSearchResultsBySection } from '@/modules/settings/model/shared-config-fields/field-groups'
 

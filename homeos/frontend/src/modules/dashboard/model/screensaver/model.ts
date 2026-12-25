@@ -18,7 +18,7 @@ import {
 } from '@/modules/weather/model/metrics'
 import { SS_DEFAULTS, WEATHER_ICON_EMOJI } from './defaults'
 import type { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import type { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import type { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import {
   configEpoch,
   getConfigSection,
@@ -26,12 +26,12 @@ import {
   onConfigChange,
 } from '@/core/config/frontend-config.store.ts'
 import { computeScreensaverLayout, readViewportBox } from '@/core/ui/use-scaling'
-import { resolveDesignMetrics } from '@/modules/dashboard/model/layout'
+import { resolveDesignMetrics } from '@/modules/layout'
 import { screensaverBackgroundIdle, setScreensaverVisible } from '@/core/ui/screensaver-background-idle'
 import { useRouter } from 'vue-router'
 import { schedulePoll } from '@/core/base/poll-scheduler'
 import { useWakeWord } from '@/modules/voice/index'
-import { useTtsSpeak } from '@/modules/voice/model/use-tts-speak'
+import { useTtsSpeak } from '@/modules/voice/composables/use-tts-speak'
 import { executeVoiceCommand } from '@/core/http/index'
 import { getClientDeviceId } from '@/modules/system/model/client/system'
 import {

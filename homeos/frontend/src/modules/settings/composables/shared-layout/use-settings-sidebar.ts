@@ -6,7 +6,7 @@ import {
   highlightSearchParts,
 } from '@/modules/settings/model/shell/nav-search'
 import { tabLabel } from '@/core/registry/settings-nav'
-import { getIndependentPendingTabIds } from '@/modules/dashboard/model/layout/pending'
+import { getIndependentPendingTabIds } from '@/modules/layout/pending'
 
 interface SettingsNavGroup {
   id: string

@@ -5,7 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { isDynamicImportFailure, reloadOnceForStaleChunk, STALE_CHUNK_HINT } from '@/core/base/lazy-component'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { createBootController } from '@/studio/platform/boot-controller'
-import { useChromeStore } from '../../core/ui/chrome-store'
+import { useChromeStore } from '../../core/state/chrome-store'
 import pkg from '../../../package.json'
 import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
 const logoSrc = versionedAssetUrl('/static/images/icons/homeos-mark-white-orange.svg')

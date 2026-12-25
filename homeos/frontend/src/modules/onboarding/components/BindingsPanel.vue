@@ -128,32 +128,32 @@
 <script setup>
 import '../model/bindings/bindings-style-loader'
 import { ref, shallowRef, computed, watch, onMounted } from 'vue'
-import PageShell from '@/modules/settings/components/shell/PageShell.vue'
+import PageShell from '@/core/ui/shell/PageShell.vue'
 import { Video, Plus } from '@lucide/vue'
 import OverviewSection from '@/modules/onboarding/components/bindings/OverviewSection.vue'
 import WeatherSection from '@/modules/onboarding/components/bindings/WeatherSection.vue'
 import SecuritySection from '@/modules/onboarding/components/bindings/SecuritySection.vue'
 import CamerasSection from '@/modules/onboarding/components/bindings/CamerasSection.vue'
 import BindingsSectionInsights from '@/modules/onboarding/components/bindings/SectionInsights.vue'
-import { useChromeStore } from '../../../core/ui/chrome-store'
-import { useLayoutStore } from '@/modules/dashboard/model/layout/layout.store.ts'
+import { useChromeStore } from '../../../core/state/chrome-store'
+import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
 import { useHaBindings } from '@/modules/onboarding/model/bindings/index'
-import HubSubnav from '@/modules/settings/components/shared-layout/HubSubnav.vue'
-import { collectDoorbellCameraIds, createDoorbellDraft, ensureDoorbellList } from '@/modules/dashboard/model/layout'
+import HubSubnav from '@/core/ui/shared-layout/HubSubnav.vue'
+import { collectDoorbellCameraIds, createDoorbellDraft, ensureDoorbellList } from '@/modules/layout'
 import {
   applyBindingsLayoutSlice,
   liveBindingsLayoutSlice,
   pickBindingsLayoutSlice,
 } from '@/modules/settings/composables/appearance/use-layout'
-import { afterLayoutCancelSync } from '@/modules/dashboard/model/layout/pending'
-import { useSettingsPendingChanges } from '@/modules/dashboard/model/layout/pending'
-import { useRegisterSettingsTabPending } from '@/modules/dashboard/model/layout/pending'
+import { afterLayoutCancelSync } from '@/modules/layout/pending'
+import { useSettingsPendingChanges } from '@/modules/layout/pending'
+import { useRegisterSettingsTabPending } from '@/modules/layout/pending'
 import {
   syncGlobalLayoutPendingSnapshot,
   pauseGlobalPendingChanges,
   resumeGlobalPendingChanges,
-} from '@/modules/dashboard/model/layout/pending'
+} from '@/modules/layout/pending'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { fetchBindingsGaps } from '@/core/http/index'
 import { runHazardDrill as runHazardDrillApi } from '@/modules/security/api/security'
@@ -166,11 +166,8 @@ import {
   handleSystemConfigPatchError,
   patchSystemConfig,
   useSystemConfig,
-} from '@/modules/dashboard/model/layout/use-system-config'
-import {
-  applyWeatherEntityIdToLayout,
-  resolveWeatherEntityId,
-} from '@/modules/dashboard/model/layout/resolve-active-profile'
+} from '@/modules/layout/composables/use-system-config'
+import { applyWeatherEntityIdToLayout, resolveWeatherEntityId } from '@/modules/layout/resolve-active-profile'
 
 const { load: loadSystemConfig } = useSystemConfig()
 
