@@ -34,6 +34,9 @@ else
   exit 0
 fi
 
+# git push 常用本机代理；静态门禁是本地检查，继承 SOCKS ALL_PROXY 会让 httpx 自检失败。
+unset HTTP_PROXY HTTPS_PROXY ALL_PROXY SOCKS_PROXY http_proxy https_proxy all_proxy socks_proxy
+
 # pre-push 的 stdin：<local ref> <local sha> <remote ref> <remote sha>。
 # 取第一个非全零的 local sha 作为「本次推送要验证的树」；删除分支（全零）没有内容可验。
 target_sha=""

@@ -30,6 +30,7 @@ import argparse
 import importlib
 import io
 import logging
+import os
 import sys
 import time
 import traceback
@@ -47,6 +48,27 @@ for entry in (str(BUSINESS_DIR), str(CHECKS_DIR), str(ROOT)):
 from ops.checks.selftests._selftest_harness import CHECKS, ensure_repo_on_path
 
 ensure_repo_on_path()
+
+#: 业务自检不走外网。宿主若带着 SOCKS ``ALL_PROXY``（本机翻墙常见），httpx 会在
+#: 构造客户端时要求 socksio，通知 WebPush 自检就会在初始化阶段直接炸掉。
+_PROXY_ENV_KEYS = (
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "ALL_PROXY",
+    "SOCKS_PROXY",
+    "http_proxy",
+    "https_proxy",
+    "all_proxy",
+    "socks_proxy",
+)
+
+
+def _drop_proxy_env() -> None:
+    for key in _PROXY_ENV_KEYS:
+        os.environ.pop(key, None)
+
+
+_drop_proxy_env()
 
 #: 顺序与原门禁清单一致（快而纯逻辑的在前），便于与历史日志对照。
 MODULES: tuple[str, ...] = (

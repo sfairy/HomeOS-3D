@@ -471,6 +471,24 @@ function defaultJobs() {
   return Math.max(1, Math.min(4, os.cpus().length - 1))
 }
 
+/** 门禁子进程不继承宿主代理：静态检查走本地，SOCKS ALL_PROXY 会让 httpx 在缺 socksio 时直接 ImportError。 */
+const PROXY_ENV_KEYS = [
+  'HTTP_PROXY',
+  'HTTPS_PROXY',
+  'ALL_PROXY',
+  'SOCKS_PROXY',
+  'http_proxy',
+  'https_proxy',
+  'all_proxy',
+  'socks_proxy',
+]
+
+function gateEnv(step) {
+  const env = { ...process.env, ...(step.env ?? {}) }
+  for (const key of PROXY_ENV_KEYS) delete env[key]
+  return env
+}
+
 /** 执行步骤：并行模式 capture=true 收 stdout/stderr 进缓冲区（多进程同时 inherit 会揉成一团）。 */
 async function runStep(step, capture) {
   const startedAt = Date.now()
@@ -489,7 +507,7 @@ async function runStep(step, capture) {
     const result = spawnSync(step.cmd, step.args, {
       cwd: REPO_ROOT,
       stdio: 'inherit',
-      env: { ...process.env, ...(step.env ?? {}) },
+      env: gateEnv(step),
     })
     return { status: exitStatus(result, step, step.cmd), seconds: elapsed() }
   }
@@ -498,7 +516,7 @@ async function runStep(step, capture) {
     const child = spawn(step.cmd, step.args, {
       cwd: REPO_ROOT,
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, ...(step.env ?? {}) },
+      env: gateEnv(step),
     })
     const chunks = []
     child.stdout.on('data', (chunk) => chunks.push(chunk))
