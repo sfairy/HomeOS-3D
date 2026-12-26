@@ -203,7 +203,7 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
     })
   }
 
-  /** 当前视图对应的轴模式：综合视图双轴，温度/湿度单轴 */
+  /** 当前视图对应的轴模式：综合视图左温度右湿度双轴，温度/湿度单轴 */
   function resolveChartAxisMode() {
     return activeView.value === 'all' ? 'dual' : 'single'
   }
@@ -253,7 +253,11 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
     }
     if (disposed || !chartInstance) return
     // `notMerge: true` 会让 ECharts 丢弃并重建所有组件与系列，同时重放 600ms 入场动画；数据刷新只是换 series，轴/图例/网格都该保留。轴模式切换走的是另一条路径（`disposeChartInstance` 重建实例），所以这里可以安全地局部合并。
-    chartInstance.setOption(buildOption(), { notMerge: false, replaceMerge: ['series'], lazyUpdate: true })
+    chartInstance.setOption(buildOption(), {
+      notMerge: false,
+      replaceMerge: ['series', 'grid', 'xAxis', 'yAxis'],
+      lazyUpdate: true,
+    })
     chartAxisMode = nextAxisMode
     // 不再主动 `resize()`：容器尺寸由 `observeChartResize` 的 ResizeObserver 驱动，这里调用只会多做一次同步布局读取。
   }

@@ -38,6 +38,19 @@
     overflow: hidden;
   }
 
+  .sp-card--armed-away {
+    --sp-header-mode: var(--wk-danger-text, #ff9aa0);
+  }
+  .sp-card--armed-home {
+    --sp-header-mode: var(--wk-warning-text, #ffd07a);
+  }
+  .sp-card--armed-night {
+    --sp-header-mode: #c4b5fd;
+  }
+  .sp-card--disarmed {
+    --sp-header-mode: var(--wk-success-text, #8cebc0);
+  }
+
   .sp-last-event-text {
     flex: 1;
     min-width: 0;
@@ -45,7 +58,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: var(--premium-fs-micro);
-    color: var(--text-tertiary, rgba(255, 255, 255, 0.45));
+    color: var(--sp-header-mode, var(--text-tertiary, rgba(255, 255, 255, 0.45)));
   }
 
   .sp-mode-badge {
@@ -59,7 +72,7 @@
   .sp-zone-summary-meta {
     font-size: var(--premium-fs-micro);
     font-weight: 600;
-    color: var(--hos-text-secondary);
+    color: var(--sp-header-mode, var(--hos-text-secondary));
     flex-shrink: 0;
   }
 
@@ -82,9 +95,9 @@
   }
 
   .sp-badge--night {
-    background: color-mix(in srgb, var(--premium-accent-violet) 12%, rgba(0, 0, 0, 0));
-    color: var(--premium-accent-violet);
-    border: var(--hos-hairline) solid color-mix(in srgb, var(--premium-accent-violet) 24%, rgba(0, 0, 0, 0));
+    background: rgba(167, 139, 250, 0.14);
+    color: #c4b5fd;
+    border: var(--hos-hairline) solid rgba(167, 139, 250, 0.36);
   }
 
   .sp-badge--armed {
@@ -118,6 +131,10 @@
       border-color 0.18s ease,
       color 0.18s ease,
       box-shadow 0.18s ease;
+    --sp-mode: var(--wk-muted, #8794a1);
+    --sp-mode-text: var(--wk-muted, #8794a1);
+    --sp-mode-soft: transparent;
+    --sp-mode-line: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
     background: linear-gradient(
       180deg,
       var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 0%,
@@ -127,14 +144,54 @@
     min-width: 0;
   }
 
+  .sp-action-btn svg {
+    color: color-mix(in srgb, var(--sp-mode-text) 82%, var(--wk-muted, #8794a1));
+  }
+
+  /* 离家 — 红色警戒 */
+  .sp-action-btn--armed-away {
+    --sp-mode: var(--wk-danger, #ff6b72);
+    --sp-mode-text: var(--wk-danger-text, #ff9aa0);
+    --sp-mode-soft: var(--wk-danger-soft, rgba(255, 107, 114, 0.12));
+    --sp-mode-line: var(--wk-danger-line, rgba(255, 107, 114, 0.32));
+  }
+
+  /* 居家 — 琥珀色 */
+  .sp-action-btn--armed-home {
+    --sp-mode: var(--wk-warning, #ffb020);
+    --sp-mode-text: var(--wk-warning-text, #ffd07a);
+    --sp-mode-soft: var(--wk-warning-soft, rgba(255, 176, 32, 0.12));
+    --sp-mode-line: var(--wk-warning-line, rgba(255, 176, 32, 0.32));
+  }
+
+  /* 夜间 — 紫色，与居家琥珀、主题金区分开。3D 主题会把 --premium-accent-violet 映射成强调色，这里写死紫色。 */
+  .sp-action-btn--armed-night {
+    --sp-mode: #a78bfa;
+    --sp-mode-text: #c4b5fd;
+    --sp-mode-soft: rgba(167, 139, 250, 0.14);
+    --sp-mode-line: rgba(167, 139, 250, 0.36);
+  }
+
+  /* 撤防 — 绿色安全 */
+  .sp-action-btn--disarmed {
+    --sp-mode: var(--wk-success, #5fd69a);
+    --sp-mode-text: var(--wk-success-text, #8cebc0);
+    --sp-mode-soft: var(--wk-success-soft, rgba(95, 214, 154, 0.12));
+    --sp-mode-line: var(--wk-success-line, rgba(95, 214, 154, 0.32));
+  }
+
   .sp-action-btn:not(.sp-action-btn--active):hover {
     color: var(--wk-ink-body, #d9e0e5);
     background: linear-gradient(
       180deg,
-      var(--wk-line, rgba(255, 255, 255, 0.09)) 0%,
-      var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 100%
+      color-mix(in srgb, var(--sp-mode) 10%, var(--wk-line, rgba(255, 255, 255, 0.09))) 0%,
+      color-mix(in srgb, var(--sp-mode) 5%, var(--wk-line-soft, rgba(255, 255, 255, 0.07))) 100%
     );
-    border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+    border-color: color-mix(in srgb, var(--sp-mode) 36%, var(--wk-line-strong, rgba(255, 255, 255, 0.16)));
+  }
+
+  .sp-action-btn:not(.sp-action-btn--active):hover svg {
+    color: var(--sp-mode-text);
   }
 
   .sp-action-btn:disabled {
@@ -144,38 +201,18 @@
 
   .sp-action-btn--active {
     font-weight: 700;
+    background:
+      radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--sp-mode) 28%, transparent) 0%, transparent 72%),
+      color-mix(in srgb, var(--sp-mode) 20%, rgba(0, 0, 0, 0.18));
+    border-color: color-mix(in srgb, var(--sp-mode) 72%, transparent);
+    color: var(--sp-mode-text);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--sp-mode) 42%, transparent),
+      0 0 16px color-mix(in srgb, var(--sp-mode) 28%, transparent);
   }
 
-  /* 撤防 — 绿色安全 */
-  .sp-action-btn--disarmed.sp-action-btn--active {
-    background: var(--wk-success-soft, rgba(95, 214, 154, 0.12));
-    border-color: var(--wk-success-line, rgba(95, 214, 154, 0.32));
-    color: var(--wk-success-text, #8cebc0);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--wk-success, #5fd69a) 22%, transparent);
-  }
-
-  /* 在家 — 琥珀色 */
-  .sp-action-btn--armed-home.sp-action-btn--active {
-    background: var(--wk-warning-soft, rgba(255, 176, 32, 0.12));
-    border-color: var(--wk-warning-line, rgba(255, 176, 32, 0.32));
-    color: var(--wk-warning-text, #ffd07a);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--wk-warning, #ffb020) 22%, transparent);
-  }
-
-  /* 离家 — 红色警戒 */
-  .sp-action-btn--armed-away.sp-action-btn--active {
-    background: var(--wk-danger-soft, rgba(255, 107, 114, 0.12));
-    border-color: var(--wk-danger-line, rgba(255, 107, 114, 0.32));
-    color: var(--wk-danger-text, #ff9aa0);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--wk-danger, #ff6b72) 22%, transparent);
-  }
-
-  /* 夜间 — 主题强调色（琥珀） */
-  .sp-action-btn--armed-night.sp-action-btn--active {
-    background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
-    border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
-    color: var(--wk-accent-text, #ffc071);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--wk-accent, #ff9d2e) 22%, transparent);
+  .sp-action-btn--active svg {
+    color: var(--sp-mode-text);
   }
 
   .sp-action-label {
@@ -422,7 +459,7 @@
     color: var(--set-danger, #fda4af);
   }
   .sp-icon-night {
-    color: var(--premium-accent-violet, #a78bfa);
+    color: #c4b5fd;
   }
   .sp-icon-default {
     color: var(--set-text-secondary, rgba(255, 255, 255, 0.55));

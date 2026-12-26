@@ -255,19 +255,195 @@
   }
 
   .hos-modal-native-dialog .hos-modal-btn--danger,
-  .settings-dialog.delete-dialog .dialog-actions .danger {
-    border: 1px solid var(--wk-danger-line);
-    color: var(--wk-danger-text);
-    background: var(--wk-danger-soft);
-    box-shadow: none;
+  .settings-dialog.delete-dialog .dialog-actions .danger,
+  .settings-dialog.i3d-unsaved-dialog .dialog-actions .hos-modal-btn--danger {
+    border: none;
+    color: #fff;
+    background: linear-gradient(135deg, #ff5a52, #e23b33);
+    box-shadow: 0 6px 18px rgba(255, 69, 58, 0.28);
   }
 
   .hos-modal-native-dialog .hos-modal-btn--danger:hover:not(:disabled),
-  .settings-dialog.delete-dialog .dialog-actions .danger:hover:not(:disabled) {
-    filter: none;
+  .settings-dialog.delete-dialog .dialog-actions .danger:hover:not(:disabled),
+  .settings-dialog.i3d-unsaved-dialog .dialog-actions .hos-modal-btn--danger:hover:not(:disabled) {
+    filter: brightness(1.06);
     transform: none;
-    background: rgba(var(--wk-danger-rgb), 0.18);
-    box-shadow: none;
+    background: linear-gradient(135deg, #ff6b64, #ea463d);
+    box-shadow: 0 8px 20px rgba(255, 69, 58, 0.34);
+  }
+
+  .settings-dialog.recovery-dialog,
+  .settings-dialog.delete-dialog,
+  .settings-dialog.i3d-unsaved-dialog,
+  .scale-dialog.studio-exit-dialog,
+  .scale-dialog.save-conflict-dialog,
+  .scale-dialog.export-overwrite-dialog {
+    width: min(440px, calc(var(--hos-screen-w, 100vw) - 32px));
+    max-width: min(440px, calc(var(--hos-screen-w, 100vw) - 32px));
+  }
+
+  .settings-dialog.recovery-dialog {
+    --hos-accent: 245, 158, 11;
+    --hos-accent-end: 251, 146, 60;
+  }
+
+  .settings-dialog.recovery-dialog .native-confirm-main {
+    grid-template-columns: 32px minmax(0, 1fr);
+    padding: 16px 16px 0;
+  }
+
+  .settings-dialog.recovery-dialog .recovery-message {
+    margin-top: 8px;
+  }
+
+  .settings-dialog.recovery-dialog .recovery-message strong {
+    display: block;
+    color: var(--wk-ink);
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .settings-dialog.recovery-dialog .settings-form {
+    padding-top: 16px;
+  }
+
+  .settings-dialog.recovery-dialog .dialog-actions .primary {
+    color: #1a1206;
+    background: linear-gradient(135deg, #f5b942, #e39a1a);
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.28);
+  }
+
+  .settings-dialog.recovery-dialog .dialog-heading h2,
+  .settings-dialog.delete-dialog .dialog-heading h2,
+  .settings-dialog.i3d-unsaved-dialog > h3 {
+    margin-bottom: 8px;
+    font-size: 16px;
+    font-weight: 650;
+  }
+
+  .settings-dialog.recovery-dialog .dialog-actions,
+  .settings-dialog.delete-dialog .dialog-actions,
+  .settings-dialog.i3d-unsaved-dialog .dialog-actions,
+  .scale-dialog.floor-delete-dialog .dialog-actions,
+  .scale-dialog.studio-exit-dialog .dialog-actions,
+  .scale-dialog.save-conflict-dialog .dialog-actions,
+  .scale-dialog.export-overwrite-dialog .dialog-actions,
+  #drawing-light-notice-dialog .dialog-actions {
+    margin-top: 16px;
+    padding-top: 0;
+    border-top: none;
+  }
+
+  .native-confirm-main {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 32px;
+    gap: 12px;
+    align-items: start;
+  }
+
+  .settings-dialog.delete-dialog .native-confirm-main,
+  .settings-dialog.i3d-unsaved-dialog .native-confirm-main {
+    padding: 16px 16px 0;
+  }
+
+  .native-confirm-icon {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+  }
+
+  .native-confirm-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .native-confirm-icon.is-danger {
+    color: #ff6b72;
+    background: rgba(255, 90, 82, 0.16);
+    border: 1px solid rgba(255, 90, 82, 0.32);
+  }
+
+  .native-confirm-icon.is-warning {
+    color: rgb(245, 158, 11);
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.32);
+  }
+
+  .native-confirm-copy {
+    min-width: 0;
+    padding-top: 4px;
+  }
+
+  .native-confirm-copy .hos-modal-title,
+  .native-confirm-copy h2,
+  .native-confirm-copy h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.35;
+  }
+
+  .native-confirm-copy p {
+    margin: 8px 0 0;
+  }
+
+  .native-confirm-close {
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--wk-muted);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .native-confirm-close:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--wk-ink);
+  }
+
+  .scale-dialog.studio-exit-dialog .native-confirm-danger,
+  .scale-dialog.export-overwrite-dialog .native-confirm-danger,
+  .settings-dialog.i3d-unsaved-dialog .hos-modal-btn--danger {
+    border: none;
+    color: #fff;
+    background: linear-gradient(135deg, #ff5a52, #e23b33);
+    box-shadow: 0 6px 18px rgba(255, 69, 58, 0.28);
+  }
+
+  .scale-dialog.save-conflict-dialog .native-confirm-warning,
+  #drawing-light-notice-dialog .primary-action {
+    border: none;
+    color: #1a1206;
+    background: linear-gradient(135deg, #f5b942, #e39a1a);
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.28);
+  }
+
+  .scale-dialog.floor-delete-dialog,
+  #drawing-light-notice-dialog,
+  .scale-dialog.export-overwrite-dialog {
+    width: min(440px, calc(var(--hos-screen-w, 100vw) - 32px));
+    max-width: min(440px, calc(var(--hos-screen-w, 100vw) - 32px));
+  }
+
+  .scale-dialog.floor-delete-dialog,
+  .scale-dialog.export-overwrite-dialog {
+    --hos-accent: var(--wk-danger-rgb);
+    --hos-accent-end: var(--wk-danger-rgb);
+  }
+
+  #drawing-light-notice-dialog,
+  .scale-dialog.save-conflict-dialog {
+    --hos-accent: 245, 158, 11;
+    --hos-accent-end: 251, 146, 60;
   }
 
   .scale-dialog .export-notice-summary {

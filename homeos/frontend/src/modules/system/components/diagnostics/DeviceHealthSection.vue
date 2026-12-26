@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from 'vue'
 import { AlertCircle, ArrowRight, CheckCircle2, Database, Download, HeartPulse, RefreshCw, WifiOff } from '@lucide/vue'
 import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import { getDeviceHealthSummary, installFirmwareUpdate } from '@/modules/devices/api/device'
+import { useChromeStore } from '@/core/state/chrome-store'
 import type { DeviceHealthDomainCount, DeviceHealthSample } from '@/modules/devices/api/device'
 import { getDomainLabel } from '@/modules/devices/model/labels'
 import { formatLocaleNumber, formatLocaleTime } from '@/core/format/text'
@@ -19,6 +20,7 @@ const ROW_LIMIT = 6
 /** 域分解里最多几项可点；其余并成不可点的「其它」—— 多个域的合计点进去对不上数字。 */
 const BREAKDOWN_LIMIT = 5
 
+const chrome = useChromeStore()
 const loading = ref(false)
 const busyId = ref('')
 const error = ref('')
@@ -152,7 +154,12 @@ async function refresh() {
 
 async function install(entityId: string) {
   if (busyId.value) return
-  if (!window.confirm(`确认安装该设备的固件更新？\n${entityId}\n安装过程中设备可能短暂离线。`)) return
+  const ok = await chrome.confirm(
+    `确认安装该设备的固件更新？\n${entityId}\n安装过程中设备可能短暂离线。`,
+    '固件更新确认',
+    { type: 'warning', confirmText: '确认安装' },
+  )
+  if (!ok) return
   busyId.value = entityId
   error.value = ''
   try {

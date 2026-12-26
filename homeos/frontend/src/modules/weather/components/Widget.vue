@@ -12,107 +12,178 @@
       </template>
     </VEmptyState>
     <template v-else>
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-4">
+      <div class="weather-hero flex items-center justify-between">
+        <div class="flex items-center" :class="compact ? 'gap-3' : 'gap-4'">
           <div
-            class="w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center"
+            class="rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center"
+            :class="compact ? 'weather-hero-icon' : 'w-14 h-14'"
           >
-            <component :is="weatherData.info.icon" :class="['w-8 h-8', weatherData.info.color]" />
+            <component
+              :is="weatherData.info.icon"
+              :class="[compact ? 'weather-hero-glyph' : 'w-8 h-8', weatherData.info.color]"
+            />
           </div>
           <div>
             <div class="flex items-baseline gap-1">
-              <span class="text-4xl font-light text-white tracking-tight">{{
-                weatherData.temp
+              <span
+                class="font-light text-white tracking-tight"
+                :class="compact ? 'weather-temp' : 'text-4xl'"
+              >{{ weatherData.temp }}</span>
+              <span :class="compact ? 'weather-unit' : 'text-lg text-white/40'">{{
+                weatherData.tempUnit
               }}</span>
-              <span class="text-lg text-white/40">{{ weatherData.tempUnit }}</span>
             </div>
             <div
-              class="text-[12px] weather-lbl-faint font-medium tracking-[0.15em] uppercase mt-0.5"
+              class="weather-lbl-faint font-medium uppercase mt-0.5"
+              :class="compact ? 'weather-condition' : 'text-[12px] tracking-[0.15em]'"
             >
               {{ weatherData.info.label }}
             </div>
           </div>
         </div>
         <div class="flex flex-col items-end">
-          <div class="text-xs weather-lbl font-bold tracking-[0.15em] uppercase">
+          <div
+            class="weather-lbl font-bold uppercase"
+            :class="compact ? 'weather-city' : 'text-xs tracking-[0.15em]'"
+          >
             {{ weatherData.name }}
           </div>
           <div v-if="weatherData.aqi" class="mt-1 flex items-center gap-1.5">
-            <span :class="[weatherData.aqiColor, 'text-base font-bold tabular-nums']">{{
-              weatherData.aqi
-            }}</span>
+            <span
+              :class="[weatherData.aqiColor, 'font-bold tabular-nums', compact ? 'weather-aqi' : 'text-base']"
+            >{{ weatherData.aqi }}</span>
             <div
-              class="px-2.5 py-0.5 rounded-full text-[12px] font-bold uppercase tracking-wider"
-              :class="weatherData.aqiBadgeClass"
+              class="rounded-full font-bold uppercase"
+              :class="[
+                weatherData.aqiBadgeClass,
+                compact ? 'weather-aqi-badge' : 'px-2.5 py-0.5 text-[12px] tracking-wider',
+              ]"
             >
               {{ weatherData.aqiLabel }}
             </div>
           </div>
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-x-4 gap-y-2 mt-4 flex-1 content-start">
-        <div class="flex items-center gap-3">
-          <Droplets class="w-4 h-4 weather-ic-blue flex-shrink-0" />
+      <div
+        class="weather-metrics grid grid-cols-2 gap-x-4 flex-1"
+        :class="compact ? '' : 'mt-4 content-start gap-y-2'"
+      >
+        <div class="weather-metric flex items-center" :class="compact ? 'gap-2.5' : 'gap-3'">
+          <Droplets
+            class="weather-ic-blue flex-shrink-0"
+            :class="compact ? 'weather-metric-icon' : 'w-4 h-4'"
+          />
           <div class="flex-1 min-w-0">
-            <div class="text-[12px] weather-lbl-faint font-medium tracking-[0.1em] uppercase">
+            <div
+              class="weather-lbl-faint font-medium uppercase"
+              :class="compact ? 'weather-metric-label' : 'text-[12px] tracking-[0.1em]'"
+            >
               {{ '湿度' }}
             </div>
-            <div class="text-sm font-light tabular-nums" :class="weatherData.humidityColor">
+            <div
+              class="tabular-nums"
+              :class="[weatherData.humidityColor, compact ? 'weather-metric-value' : 'text-sm font-light']"
+            >
               {{ weatherData.humidity }}%
             </div>
           </div>
         </div>
-        <div class="flex items-center gap-3">
-          <Wind class="w-4 h-4 weather-ic-cyan flex-shrink-0" />
+        <div class="weather-metric flex items-center" :class="compact ? 'gap-2.5' : 'gap-3'">
+          <Wind
+            class="weather-ic-cyan flex-shrink-0"
+            :class="compact ? 'weather-metric-icon' : 'w-4 h-4'"
+          />
           <div class="flex-1 min-w-0">
-            <div class="text-[12px] weather-lbl-faint font-medium tracking-[0.1em] uppercase">
+            <div
+              class="weather-lbl-faint font-medium uppercase"
+              :class="compact ? 'weather-metric-label' : 'text-[12px] tracking-[0.1em]'"
+            >
               {{ '风速' }}
             </div>
-            <div class="text-sm font-light tabular-nums" :class="weatherData.windColor">
+            <div
+              class="tabular-nums"
+              :class="[weatherData.windColor, compact ? 'weather-metric-value' : 'text-sm font-light']"
+            >
               {{ weatherData.windSpeed }} {{ weatherData.windUnit }}
             </div>
           </div>
         </div>
-        <div class="flex items-center gap-3">
-          <Eye class="w-4 h-4 weather-ic-amber flex-shrink-0" />
+        <div class="weather-metric flex items-center" :class="compact ? 'gap-2.5' : 'gap-3'">
+          <Eye
+            class="weather-ic-amber flex-shrink-0"
+            :class="compact ? 'weather-metric-icon' : 'w-4 h-4'"
+          />
           <div class="flex-1 min-w-0">
-            <div class="text-[12px] weather-lbl-faint font-medium tracking-[0.1em] uppercase">
+            <div
+              class="weather-lbl-faint font-medium uppercase"
+              :class="compact ? 'weather-metric-label' : 'text-[12px] tracking-[0.1em]'"
+            >
               {{ '能见度' }}
             </div>
-            <div class="text-sm font-light tabular-nums" :class="weatherData.visColor">
+            <div
+              class="tabular-nums"
+              :class="[weatherData.visColor, compact ? 'weather-metric-value' : 'text-sm font-light']"
+            >
               {{ weatherData.visibility }} km
             </div>
           </div>
         </div>
-        <div class="flex items-center gap-3">
-          <Gauge class="w-4 h-4 weather-ic-violet flex-shrink-0" />
+        <div class="weather-metric flex items-center" :class="compact ? 'gap-2.5' : 'gap-3'">
+          <Gauge
+            class="weather-ic-violet flex-shrink-0"
+            :class="compact ? 'weather-metric-icon' : 'w-4 h-4'"
+          />
           <div class="flex-1 min-w-0">
-            <div class="text-[12px] weather-lbl-faint font-medium tracking-[0.1em] uppercase">
+            <div
+              class="weather-lbl-faint font-medium uppercase"
+              :class="compact ? 'weather-metric-label' : 'text-[12px] tracking-[0.1em]'"
+            >
               {{ '气压' }}
             </div>
-            <div class="text-sm font-light tabular-nums" :class="weatherData.pressureColor">
+            <div
+              class="tabular-nums"
+              :class="[weatherData.pressureColor, compact ? 'weather-metric-value' : 'text-sm font-light']"
+            >
               {{ weatherData.pressure }} hPa
             </div>
           </div>
         </div>
-        <div class="flex items-center gap-3">
-          <CloudRain class="w-4 h-4 weather-ic-success flex-shrink-0" />
+        <div class="weather-metric flex items-center" :class="compact ? 'gap-2.5' : 'gap-3'">
+          <CloudRain
+            class="weather-ic-success flex-shrink-0"
+            :class="compact ? 'weather-metric-icon' : 'w-4 h-4'"
+          />
           <div class="flex-1 min-w-0">
-            <div class="text-[12px] weather-lbl-faint font-medium tracking-[0.1em] uppercase">
+            <div
+              class="weather-lbl-faint font-medium uppercase"
+              :class="compact ? 'weather-metric-label' : 'text-[12px] tracking-[0.1em]'"
+            >
               {{ '降雨量' }}
             </div>
-            <div class="text-sm font-light tabular-nums weather-c-success">
+            <div
+              class="tabular-nums weather-c-success"
+              :class="compact ? 'weather-metric-value' : 'text-sm font-light'"
+            >
               {{ weatherData.precipitation }} mm
             </div>
           </div>
         </div>
-        <div class="flex items-center gap-3">
-          <Leaf class="w-4 h-4 weather-ic-success flex-shrink-0" />
+        <div class="weather-metric flex items-center" :class="compact ? 'gap-2.5' : 'gap-3'">
+          <Leaf
+            class="weather-ic-success flex-shrink-0"
+            :class="compact ? 'weather-metric-icon' : 'w-4 h-4'"
+          />
           <div class="flex-1 min-w-0">
-            <div class="text-[12px] weather-lbl-faint font-medium tracking-[0.1em] uppercase">
+            <div
+              class="weather-lbl-faint font-medium uppercase"
+              :class="compact ? 'weather-metric-label' : 'text-[12px] tracking-[0.1em]'"
+            >
               PM2.5
             </div>
-            <div class="text-sm font-light tabular-nums" :class="weatherData.pm25Color">
+            <div
+              class="tabular-nums"
+              :class="[weatherData.pm25Color, compact ? 'weather-metric-value' : 'text-sm font-light']"
+            >
               {{ weatherData.pm25 }} μg/m³
             </div>
           </div>

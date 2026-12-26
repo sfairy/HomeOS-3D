@@ -27,9 +27,13 @@ interface Center {
 /** 把中心点夹在视口内，保证圆脸完整可见。`scale` 是壳层等比缩放的系数：边距按设计尺寸算，再乘回屏幕像素，否则缩放后小屏上的「贴边」会变成「裁掉一半」。 */
 export function clampCompanionCenter(center: Center, viewport: Size, scale = 1): Center {
   const margin = (AGENT_COMPANION_FACE_SIZE / 2 + DRAG_EDGE_MARGIN) * scale
+  const minX = margin
+  const maxX = viewport.width - margin
+  const minY = margin
+  const maxY = viewport.height - margin
   return {
-    x: Math.min(Math.max(center.x, margin), Math.max(margin, viewport.width - margin)),
-    y: Math.min(Math.max(center.y, margin), Math.max(margin, viewport.height - margin)),
+    x: Math.min(Math.max(center.x, minX), Math.max(minX, maxX)),
+    y: Math.min(Math.max(center.y, minY), Math.max(minY, maxY)),
   }
 }
 

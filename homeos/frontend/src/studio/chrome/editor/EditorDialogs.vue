@@ -286,15 +286,21 @@
     </dialog>
 
     <dialog id="delete-project-dialog" class="settings-dialog delete-dialog" aria-labelledby="delete-project-title">
-        <div class="dialog-heading">
-            <div><span>DANGER ZONE</span>
-                <h2 id="delete-project-title">删除仪表盘项目</h2>
-            </div><button id="delete-project-close" class="icon-button" type="button" aria-label="关闭删除项目">×</button>
+        <div class="native-confirm-main">
+            <div class="native-confirm-icon is-danger" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                    <path d="M12 8v4" /><path d="M12 16h.01" />
+                </svg>
+            </div>
+            <div class="native-confirm-copy">
+                <h2 id="delete-project-title" class="hos-modal-title">删除仪表盘项目</h2>
+                <p>该操作会删除项目及当前草稿。Home Assistant 连接、实体目录、账号和其他项目不会受影响。当前阶段删除后无法在系统内恢复。</p>
+            </div>
+            <button id="delete-project-close" class="native-confirm-close" type="button" aria-label="关闭删除项目">×</button>
         </div>
         <form id="delete-project-form" class="settings-form">
-            <div class="delete-warning"><strong>该操作会删除项目及当前草稿</strong>
-                <p>Home Assistant 连接、实体目录、账号和其他项目不会受影响。当前阶段删除后无法在系统内恢复。</p>
-            </div> <label><span>请输入完整项目名称 <b id="delete-project-name"></b></span><input name="confirmation"
+            <label><span>请输入完整项目名称 <b id="delete-project-name"></b></span><input name="confirmation"
                     maxlength="128" autocomplete="off" required></label>
             <div id="delete-project-message" class="settings-message" hidden></div>
             <div class="dialog-actions"><button id="delete-project-cancel" type="button">取消</button><button
@@ -363,15 +369,21 @@
     </dialog>
 
     <dialog id="recovery-dialog" class="settings-dialog recovery-dialog" aria-labelledby="recovery-dialog-title">
-        <div class="dialog-heading">
-            <div><span>UNSAVED CHANGES</span>
+        <div class="native-confirm-main">
+            <div class="native-confirm-icon is-warning" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+                    <path d="M12 9v4M12 17h.01" />
+                </svg>
+            </div>
+            <div class="native-confirm-copy">
                 <h2 id="recovery-dialog-title" class="hos-modal-title">恢复未保存修改</h2>
+                <div class="recovery-message"><strong id="recovery-message-title">检测到刷新前的编辑内容</strong>
+                    <p id="recovery-message-detail">这些修改尚未保存到仪表盘。可以继续编辑，或丢弃并使用上次已保存的内容。</p>
+                </div>
             </div>
         </div>
         <div class="settings-form">
-            <div class="recovery-message"><strong id="recovery-message-title">检测到刷新前的编辑内容</strong>
-                <p id="recovery-message-detail">这些修改尚未保存到仪表盘。可以继续编辑，或丢弃并使用上次已保存的内容。</p>
-            </div>
             <div class="dialog-actions hos-modal-footer">
                 <button id="recovery-download" type="button" hidden>下载未保存副本</button>
                 <button id="recovery-discard" type="button">丢弃修改</button>

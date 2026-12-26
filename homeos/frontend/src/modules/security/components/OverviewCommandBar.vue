@@ -69,9 +69,7 @@
               'sec-dash-mode-btn',
               secCurrentMode === mode.key && 'sec-dash-mode-btn--active',
             ]"
-            :style="
-              secCurrentMode === mode.key ? { '--mode-accent': modeAccentFor(mode.key) } : undefined
-            "
+            :style="{ '--mode-accent': modeAccentFor(mode.key) }"
             :disabled="secArming === mode.key"
             @click="$emit('arm', mode.key)"
           >

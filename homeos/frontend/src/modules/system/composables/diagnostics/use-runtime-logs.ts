@@ -272,7 +272,10 @@ export function useRuntimeLogs(active: () => boolean) {
   }
 
   async function clearLogs() {
-    const ok = await chrome.confirm('确定清空当前进程内的运行日志缓冲？', '清空运行日志')
+    const ok = await chrome.confirm('确定清空当前进程内的运行日志缓冲？', '清空运行日志', {
+      type: 'danger',
+      confirmText: '清空',
+    })
     if (!ok) return
     try {
       await clearRuntimeLogs()

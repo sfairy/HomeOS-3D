@@ -1,6 +1,6 @@
 <template>
   <div class="hcc-card__body">
-    <div class="hcc-card__plot">
+    <div class="hcc-card__plot" :class="{ 'hcc-card__plot--combined': activeView === 'all' }">
       <div v-if="activeView === 'all'" class="hcc-card__axis-tags">
         <span class="hcc-card__axis-tag hcc-card__axis-tag--temp">{{ `温度 ${temperatureUnit}` }}</span>
         <span class="hcc-card__axis-tag hcc-card__axis-tag--hum">{{ '湿度 %' }}</span>

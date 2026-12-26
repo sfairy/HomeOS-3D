@@ -519,6 +519,17 @@
   .info-panel {
     width: 100%;
     position: relative;
+    /* 展示壳会把 dashboard-shell 字号压到 11/12/12；侧栏再提一档，整页缩放后仍可读。必须同时改写已计算成字面量的 --hos-fs-* / --premium-fs-*。 */
+    --wk-fs-micro: 12px;
+    --wk-fs-sm: 13px;
+    --wk-fs-base: 13px;
+    --hos-fs-1: 12px;
+    --hos-fs-2: 13px;
+    --hos-fs-3: 13px;
+    --hos-fs-4: 13px;
+    --premium-fs-micro: 12px;
+    --premium-fs-caption: 13px;
+    --premium-fs-body-sm: 13px;
     background: var(--dashboard-sidebar-bg);
     /* Q04：侧栏唯一毛玻璃层 + contain，内嵌卡片不再各自 blur */
     -webkit-backdrop-filter: var(--hos-blur-2);
@@ -656,7 +667,7 @@
     padding: 0;
   }
 
-  /* 卡片悬停：背景变亮 + 边框微亮 + 抬升 2px 投影收紧到 3px：偏移与模糊都小于 20px 圆角，四角不会再叠出暗斑。 */
+  /* 卡片悬停：背景变亮 + 边框微亮。侧栏卡片共用同一档，不再只有时钟抬升。 */
   .info-card:hover {
     background: linear-gradient(
       180deg,
@@ -664,8 +675,41 @@
       var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 100%
     );
     border-color: var(--hos-border-strong, var(--premium-border-strong));
-    transform: translateY(var(--hos-hover-lift, -1px));
-    box-shadow: 0 1px 3px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* 天气中心 / 温湿度 / 快捷组：与时钟同一套玻璃底，避免开灯背景下户型直接透进文字。 */
+  .info-panel .weather-hub-root,
+  .info-panel .hcc-card,
+  .info-panel .quick-actions-card {
+    background: linear-gradient(
+      180deg,
+      var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 0%,
+      var(--wk-line-faint, rgba(255, 255, 255, 0.04)) 100%
+    );
+    border: var(--hos-hairline) solid var(--hos-border-subtle, var(--wk-line, rgba(255, 255, 255, 0.09)));
+    border-radius: var(--hos-radius-panel, var(--radius-ipad-xl));
+    box-shadow: none;
+  }
+
+  .info-panel .weather-hub-root:hover,
+  .info-panel .hcc-card:hover,
+  .info-panel .quick-actions-card:hover {
+    background: linear-gradient(
+      180deg,
+      var(--wk-line, rgba(255, 255, 255, 0.09)) 0%,
+      var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 100%
+    );
+    border-color: var(--hos-border-strong, var(--wk-line-strong, rgba(255, 255, 255, 0.16)));
+  }
+
+  .info-panel .weather-hub-root {
+    overflow: hidden;
+  }
+
+  .info-panel .hcc-card {
+    box-shadow: none !important;
   }
 
   /* 卡片顶部细线光泽：页面色渐变 */

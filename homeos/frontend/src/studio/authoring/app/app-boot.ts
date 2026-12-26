@@ -1594,6 +1594,7 @@ export function bootStudio(): void {
         studioExitSaveButton = selectElement('#studio-exit-save'),
         studioExitDiscardButton = selectElement('#studio-exit-discard'),
         studioExitContinueButton = selectElement('#studio-exit-continue'),
+        studioExitCloseButton = selectElement('#studio-exit-close'),
         globalWallHeightInput = selectElement('#global-wall-height'),
         globalWallThicknessInput = selectElement('#global-wall-thickness'),
         globalWallOpacityInput = selectElement('#global-wall-opacity'),
@@ -2189,6 +2190,7 @@ export function bootStudio(): void {
         }
       })
       studioExitContinueButton.addEventListener('click', closeExitDialog)
+      studioExitCloseButton.addEventListener('click', closeExitDialog)
       studioExitDialogElement.addEventListener('keydown', (studioExitKeyEvent: any) =>
         studioExitKeyEvent.stopPropagation(),
       )

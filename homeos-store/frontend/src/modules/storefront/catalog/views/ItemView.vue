@@ -324,6 +324,7 @@ async function submit() {
         detail: "如果你只是想续期或升级，请到账号中心使用「升级为永久授权」，或联系客服处理。",
         confirmLabel: "仍然购买新授权",
         cancelLabel: "先不买了",
+        tone: "warning",
       });
       if (!proceed) {
         toast.show("已取消，未创建订单。");

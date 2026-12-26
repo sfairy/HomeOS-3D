@@ -884,6 +884,164 @@
     display: none;
   }
 
+  /* 全局确认框：图标、标题、正文同一列对齐，警告/危险确认保持可读对比 */
+  .hos-confirm.hos-modal-panel--sm {
+    max-width: min(440px, calc(var(--hos-screen-w, 100vw) - 24px));
+  }
+
+  .hos-confirm--warning,
+  .hos-confirm.hos-modal-panel--amber {
+    --hos-accent: 245, 158, 11;
+    --hos-accent-end: 251, 146, 60;
+  }
+
+  .hos-confirm-main {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 32px;
+    gap: 12px;
+    align-items: start;
+    padding: 16px 12px 0 16px;
+  }
+
+  .hos-confirm-copy {
+    min-width: 0;
+    padding-top: 4px;
+  }
+
+  .hos-confirm-icon {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    background: rgba(var(--hos-accent), 0.16);
+    border: var(--hos-hairline) solid rgba(var(--hos-accent), 0.32);
+    color: rgb(var(--hos-accent));
+  }
+
+  .hos-confirm-icon__svg,
+  .hos-confirm-close__svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .hos-confirm .hos-modal-title {
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+  }
+
+  .hos-confirm-message {
+    margin: 8px 0 0;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .hos-confirm .hos-modal-close {
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.52);
+  }
+
+  .hos-confirm .hos-modal-close:hover {
+    transform: none;
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+  }
+
+  .hos-confirm .hos-modal-footer {
+    gap: 8px;
+    padding: 16px 16px 16px;
+    border-top: none;
+    background: transparent;
+  }
+
+  .hos-confirm .hos-modal-btn {
+    height: 38px;
+    min-height: 38px;
+    min-width: 88px;
+    padding: 0 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+  .hos-modal-btn--warning {
+    color: #1a1206;
+    background: linear-gradient(135deg, #f5b942, #e39a1a);
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.28);
+  }
+
+  .hos-modal-btn--warning:hover {
+    filter: brightness(1.06);
+    background: linear-gradient(135deg, #ffc453, #eda51f);
+  }
+
+  @media (pointer: coarse), (hover: none) {
+    .hos-confirm-main {
+      grid-template-columns: 32px minmax(0, 1fr) 44px;
+    }
+
+    .hos-confirm .hos-modal-close {
+      width: 44px;
+      height: 44px;
+      min-height: 44px;
+    }
+  }
+
+  :is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+    .hos-confirm--warning,
+  :is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+    .hos-confirm.hos-modal-panel--amber {
+    --hos-accent: 245, 158, 11;
+    --hos-accent-end: 251, 146, 60;
+  }
+
+  :is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+    .hos-confirm
+    .hos-modal-btn--danger {
+    color: #fff;
+    background: linear-gradient(135deg, #ff5a52, #e23b33);
+    border-color: transparent;
+    box-shadow: 0 6px 18px rgba(255, 69, 58, 0.28);
+  }
+
+  :is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+    .hos-confirm
+    .hos-modal-btn--danger:hover {
+    filter: brightness(1.06);
+    background: linear-gradient(135deg, #ff6b64, #ea463d);
+  }
+
+  :is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+    .hos-confirm
+    .hos-modal-btn--warning {
+    color: #1a1206;
+    background: linear-gradient(135deg, #f5b942, #e39a1a);
+    border-color: transparent;
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.28);
+  }
+
+  /* 确认框若暂时落在壳外，body 仍是站内蓝强调色，不能套用展示面的深色 on-accent 字。 */
+  body.display-active .app-container .hos-confirm .hos-modal-btn--primary {
+    color: #fff;
+  }
+
+  body.display-active .teleport-target .hos-confirm .hos-modal-btn--primary {
+    color: var(--wk-on-accent);
+    background: var(--wk-accent-grad);
+  }
+
   /* ── 窄屏（≤520）：确认/输入/通知弹窗留足安全边距、标题为关闭按钮让位、底部按钮全宽堆叠 ── */
   @media (max-width: 520px) {
     .hos-modal-root {
@@ -901,6 +1059,11 @@
 
     .hos-modal-body {
       padding: 16px;
+    }
+
+    .hos-confirm-main {
+      grid-template-columns: 32px minmax(0, 1fr) 32px;
+      padding: 14px 8px 0 14px;
     }
 
     .hos-modal-body--flush {

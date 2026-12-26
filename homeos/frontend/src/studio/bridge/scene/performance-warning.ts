@@ -74,6 +74,7 @@ export async function confirmPerformanceWarning(
       '\n\n手机、iPad 或性能较低的设备可能出现掉帧、发热或耗电增加。如果不够流畅，可以降低画质或关闭反射。',
     confirmLabel: '继续应用',
     cancelLabel: '取消',
+    tone: 'warning',
   })
   return !abortSignal?.aborted && confirmed
 }

@@ -56,6 +56,7 @@ import {
   syncPopupPositionSections,
 } from '../config/rendering/popup-position-section'
 import { changePopupPrimary, primaryDeviceId } from '@/studio/shared/extra-sources'
+import { shellConfirm } from '@/studio/platform/shell-chrome'
 import { openPresenceEditor } from '../presence/presence'
 import { openWindowConfigMergeDialog, type WindowModelEntry, type WindowSecurityConfig } from './security'
 import { randomUUID } from '@/core/base/random-uuid'
@@ -246,27 +247,15 @@ export async function openSecurityEditor({
       { ...cameraItem, ...patch },
       catalog,
       (proceed: () => void, message: string) => {
-        const confirmDialogElement = createElement('dialog', 'settings-dialog i3d-add-dialog'),
-          closeConfirmDialog = () => {
-            confirmDialogElement.close()
-            confirmDialogElement.remove()
-          },
-          confirmButtonElement = createButton('确定更换', () => {
-            closeConfirmDialog()
-            !isDisposed && isAccessAllowed && findSelectedItem() === cameraItem && proceed()
-          }),
-          cancelButtonElement = createButton('取消', closeConfirmDialog)
-        confirmDialogElement.setAttribute('aria-label', '确认更换')
-        confirmDialogElement.append(
-          createElement('p', 'i3d-add-dialog-body', message),
-          cancelButtonElement,
-          confirmButtonElement,
-        )
-        confirmDialogElement.addEventListener('cancel', (cancelEvent: any) => {
-          cancelEvent.preventDefault(), closeConfirmDialog()
+        void shellConfirm({
+          title: '确认更换',
+          message,
+          confirmLabel: '确定更换',
+          cancelLabel: '取消',
+          tone: 'danger',
+        }).then((confirmed) => {
+          if (confirmed && !isDisposed && isAccessAllowed && findSelectedItem() === cameraItem) proceed()
         })
-        panelElement.append(confirmDialogElement)
-        confirmDialogElement.showModal()
       },
       () => {
         if (isDisposed || !isAccessAllowed || findSelectedItem() !== cameraItem) return

@@ -8,17 +8,32 @@
     overflow: hidden;
     /* 与信息栏内其他卡片同源的中性半透明玻璃底 + 极淡琥珀氛围光（只做微弱染色），
      不再叠高饱和青蓝/红色渐变，色值全部走全局令牌以适配侧栏 / 浮动 Hub / 展示页。 */
-    background:
-      linear-gradient(135deg, var(--wk-accent-faint, rgba(255, 157, 46, 0.06)) 0%, transparent 52%),
-      linear-gradient(
-        180deg,
-        var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 0%,
-        var(--wk-line-faint, rgba(255, 255, 255, 0.04)) 100%
-      );
-    box-shadow:
-      0 0 0 1px var(--wk-accent-line, rgba(255, 157, 46, 0.32)),
-      0 0 18px var(--wk-accent-faint, rgba(255, 157, 46, 0.06)),
-      inset 0 1px 0 var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+    background: linear-gradient(
+      180deg,
+      var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 0%,
+      var(--wk-line-faint, rgba(255, 255, 255, 0.04)) 100%
+    );
+    border: var(--hos-hairline) solid var(--hos-border-subtle, var(--wk-line, rgba(255, 255, 255, 0.09)));
+    box-shadow: none;
+  }
+
+  .info-panel .media-mini-widget {
+    background: linear-gradient(
+      180deg,
+      var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 0%,
+      var(--wk-line-faint, rgba(255, 255, 255, 0.04)) 100%
+    );
+    border: var(--hos-hairline) solid var(--hos-border-subtle, var(--wk-line, rgba(255, 255, 255, 0.09)));
+    box-shadow: none;
+  }
+
+  .info-panel .media-mini-widget:hover {
+    background: linear-gradient(
+      180deg,
+      var(--wk-line, rgba(255, 255, 255, 0.09)) 0%,
+      var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 100%
+    );
+    border-color: var(--hos-border-strong, var(--wk-line-strong, rgba(255, 255, 255, 0.16)));
   }
   .media-mini-widget::after {
     content: "";
@@ -167,11 +182,10 @@
   }
 
   .mm-device-name {
-    font-size: var(--premium-fs-micro);
+    font-size: 13px;
     font-weight: 700;
-    color: var(--hos-text-secondary);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    color: var(--hos-text-secondary, #9aa6b2);
+    letter-spacing: 0.04em;
   }
 
   .mm-controls {
@@ -259,7 +273,7 @@
   }
 
   .mm-title {
-    font-size: var(--premium-fs-caption);
+    font-size: 13px;
     font-weight: 600;
     color: var(--text-primary);
     white-space: nowrap;

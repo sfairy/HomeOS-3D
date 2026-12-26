@@ -491,7 +491,7 @@ export async function confirmRemoveWidget(
 ) {
   const chrome = useChromeStore()
   const body = message ?? (name ? `确定删除「${name}」？` : '确定删除该组件？')
-  return chrome.confirm(body, title, confirmOptions)
+  return chrome.confirm(body, title, { confirmText: '删除', type: 'danger', ...confirmOptions })
 }
 
 /** composables：面板小组件与 Widgets 面板展示 */

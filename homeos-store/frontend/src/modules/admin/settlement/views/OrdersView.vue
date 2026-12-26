@@ -236,6 +236,7 @@ async function removeOrder(order: AdminOrder) {
     title: "删除订单",
     message: `将彻底删除订单 ${order.orderNo}。仅限已取消/已过期且没有产生授权的订单。`,
     confirmLabel: "删除",
+    tone: "danger",
   });
   if (!ok) return;
   try {
@@ -254,6 +255,7 @@ async function cancelOrder(order: AdminOrder) {
     message: `确认取消订单 ${order.orderNo}？取消后会释放占用的库存。`,
     detail: "取消后该订单才会变成可<b>删除</b>的终态。",
     confirmLabel: "取消订单",
+    tone: "danger",
   });
   if (!ok) return;
   try {

@@ -219,7 +219,7 @@ export function getSidebarWidgetClass(type: string): string {
 /** 各侧栏微件类型的预设卡片高度（px）——侧栏高度预设的唯一数据源。经 resolveSidebarWidgetHeightPx 由 RightSidebar.vue 以内联 style 下发；RightSidebar.css 不再按类型重复声明 height/min-height（仅保留全局下限）。 */
 const SIDEBAR_WIDGET_DEFAULT_HEIGHT: Record<string, number> = {
   clock: 80,
-  weather: 280,
+  weather: 300,
   quickActions: 80,
   mediaMini: 115,
   homeClimateChart: 320,

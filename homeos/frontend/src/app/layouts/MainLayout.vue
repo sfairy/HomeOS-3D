@@ -671,7 +671,7 @@ watch(
           @close="chrome.closeEntityControl()"
         />
         <Screensaver />
-        <!-- AI 悬浮伴侣：贴边停靠的小管家入口（点开对话 / 长按说话）。放在 teleport-target 之前，让对话面板与抽屉天然盖过它。 -->
+        <!-- AI 悬浮伴侣：贴在画面任意位置的小管家入口（点开对话 / 长按说话）。放在对话面板与抽屉之前，让它们天然盖过它。 -->
         <Companion v-if="showAgentChrome" />
         <!-- 智能管家对话面板：仪表盘且整页缩放未触底时停靠进右侧信息栏（见上面 RightSidebar 的 agent 插槽）；其它情况（非仪表盘 / 窄窗缩放触底）仍以整屏浮层挂在 teleport-target。 -->
         <ChatPalette

@@ -329,11 +329,25 @@ function createIssueSection(
 }
 
 type RepairDialogParts = {
-  overlay: HTMLElement
+  overlay: HTMLDialogElement
   dialog: HTMLElement
   confirmButton: HTMLButtonElement | null
   saveButton: HTMLButtonElement | null
   cancelButton: HTMLButtonElement
+  closeButton: HTMLButtonElement
+}
+
+const REPAIR_ICON_DANGER =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>'
+const REPAIR_ICON_WARNING =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>'
+
+function createRepairConfirmIcon(tone: 'danger' | 'warning'): HTMLDivElement {
+  const icon = document.createElement('div')
+  icon.className = tone === 'danger' ? 'native-confirm-icon is-danger' : 'native-confirm-icon is-warning'
+  icon.setAttribute('aria-hidden', 'true')
+  icon.innerHTML = tone === 'danger' ? REPAIR_ICON_DANGER : REPAIR_ICON_WARNING
+  return icon
 }
 
 /** 组装对话框骨架（不含事件与返回值），把 DOM 细节从主流程里挪走。 */
@@ -345,6 +359,7 @@ function createRepairDialog({
   mode,
   canSave,
   locate,
+  tone,
 }: {
   title: string
   lead: string
@@ -353,23 +368,34 @@ function createRepairDialog({
   mode?: string
   canSave?: boolean
   locate?: (issue: BindingRepairIssue) => void
+  tone: 'danger' | 'warning'
 }): RepairDialogParts {
-  const overlay = document.createElement('div')
+  // 用原生 dialog.showModal()：复制控件等流程会先打开业务 modal，自建 overlay 进不了 top layer。
+  const overlay = document.createElement('dialog')
   overlay.className = 'binding-repair-overlay'
   const dialog = document.createElement('div')
   dialog.className = 'binding-repair-dialog'
-  dialog.setAttribute('role', 'dialog')
-  dialog.setAttribute('aria-modal', 'true')
+  dialog.setAttribute('role', 'document')
   dialog.setAttribute('aria-labelledby', 'binding-repair-dialog-title')
+  dialog.setAttribute('aria-describedby', 'binding-repair-dialog-lead')
   const header = document.createElement('header')
-  header.className = 'binding-repair-header'
+  header.className = 'binding-repair-header native-confirm-main'
+  const copy = document.createElement('div')
+  copy.className = 'native-confirm-copy'
   const heading = document.createElement('h2')
   heading.id = 'binding-repair-dialog-title'
   heading.textContent = title
   const intro = document.createElement('p')
+  intro.id = 'binding-repair-dialog-lead'
   intro.className = 'binding-repair-lead'
   intro.textContent = lead
-  header.append(heading, intro)
+  copy.append(heading, intro)
+  const closeButton = document.createElement('button')
+  closeButton.type = 'button'
+  closeButton.className = 'native-confirm-close'
+  closeButton.setAttribute('aria-label', '关闭')
+  closeButton.textContent = '×'
+  header.append(createRepairConfirmIcon(tone), copy, closeButton)
   const results = document.createElement('div')
   results.className = 'binding-repair-results'
   for (const section of [
@@ -387,7 +413,7 @@ function createRepairDialog({
   if (issues.length) {
     confirmButton = document.createElement('button')
     confirmButton.type = 'button'
-    confirmButton.className = 'primary-action'
+    confirmButton.className = 'native-confirm-danger'
     const hasDeviceName = issues.some((issue) => issue.kind === 'deviceName')
     confirmButton.textContent =
       mode === 'copy' ? REPAIR_COPY.confirmCopy : hasDeviceName ? REPAIR_COPY.applyListed : REPAIR_COPY.confirmRepair
@@ -404,7 +430,7 @@ function createRepairDialog({
   if (saveButton) actions.append(saveButton)
   dialog.append(header, results, actions)
   overlay.append(dialog)
-  return { overlay, dialog, confirmButton, saveButton, cancelButton }
+  return { overlay, dialog, confirmButton, saveButton, cancelButton, closeButton }
 }
 
 type ConfirmResult = boolean | 'save'
@@ -456,7 +482,8 @@ export async function confirmBindingRepair(
       tone: 'danger',
     })
   }
-  const { overlay, confirmButton, saveButton, cancelButton } = createRepairDialog({
+  const tone: 'danger' | 'warning' = autoIssues.length || mode === 'copy' ? 'danger' : 'warning'
+  const { overlay, confirmButton, saveButton, cancelButton, closeButton } = createRepairDialog({
     title,
     lead,
     issues: autoIssues,
@@ -464,15 +491,26 @@ export async function confirmBindingRepair(
     mode,
     canSave,
     locate,
+    tone,
   })
   return new Promise<ConfirmResult>((resolve) => {
     const finish = (confirmed: ConfirmResult) => {
       signal?.removeEventListener('abort', onAbort)
       overlay.removeEventListener('keydown', onKeydown)
+      overlay.removeEventListener('cancel', onCancel)
+      overlay.removeEventListener('click', onBackdrop)
+      if (overlay.open) overlay.close()
       overlay.remove()
       resolve(signal?.aborted ? false : confirmed)
     }
     const onAbort = () => finish(false)
+    const onCancel = (event: Event) => {
+      event.preventDefault()
+      finish(false)
+    }
+    const onBackdrop = (event: MouseEvent) => {
+      if (event.target === overlay) finish(false)
+    }
     const onKeydown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
@@ -480,13 +518,21 @@ export async function confirmBindingRepair(
       }
     }
     cancelButton.addEventListener('click', () => finish(false))
+    closeButton.addEventListener('click', () => finish(false))
     confirmButton?.addEventListener('click', () => finish(true))
     saveButton?.addEventListener('click', () => finish('save'))
     overlay.addEventListener('keydown', onKeydown)
+    overlay.addEventListener('cancel', onCancel)
+    overlay.addEventListener('click', onBackdrop)
     signal?.addEventListener('abort', onAbort, { once: true })
     document.body.append(overlay)
-    overlay.tabIndex = -1
-    ;(confirmButton || saveButton || cancelButton).focus()
+    try {
+      overlay.showModal()
+    } catch {
+      overlay.show()
+    }
+    // 危险 / 警告档先落在取消上：检查入口上残留的回车不会直接移除配置。
+    cancelButton.focus()
   })
 }
 

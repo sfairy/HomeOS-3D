@@ -70,6 +70,31 @@
     overflow-y: auto;
     overflow-x: hidden;
     padding-right: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  }
+
+  .weather-forecast.weather-hub-panel {
+    padding: 4px 2px 2px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    height: 100%;
+  }
+
+  .weather-forecast.weather-hub-panel .wf-row {
+    min-height: 30px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+
+  .weather-forecast.weather-hub-panel .wf-date {
+    width: 48px;
+  }
+
+  .weather-forecast.weather-hub-panel .wf-temps {
+    width: 82px;
+    gap: 8px;
   }
 
   /* 滚动条样式已迁至 main.css 的 .custom-scrollbar */
@@ -1098,15 +1123,16 @@
 
   /* Hub 嵌入（天气中心卡片内，随 280px 总高弹性撑满） */
   .sun-card--embedded {
-    padding: 4px 8px 6px;
-    gap: 6px;
+    padding: 8px 8px 8px;
+    gap: 10px;
     border-radius: 0;
     height: 100%;
     min-height: 100%;
+    justify-content: flex-start;
   }
 
   .sun-card--embedded .sun-bar-wrap {
-    gap: 3px;
+    gap: 6px;
   }
 
   .sun-card--embedded .sun-embedded-meta {
@@ -1137,33 +1163,35 @@
   }
 
   .sun-duration--embedded {
-    font-size: var(--premium-fs-micro);
+    font-size: var(--premium-fs-caption);
     font-weight: 600;
-    color: var(--hos-text-secondary, rgba(255, 255, 255, 0.58));
+    color: var(--hos-text-secondary, rgba(255, 255, 255, 0.72));
   }
 
   .sun-card--embedded .sun-bar {
-    height: 3px;
-    margin: 6px 6px 2px;
+    height: 4px;
+    margin: 10px 6px 4px;
   }
 
   .sun-card--embedded .sun-marker {
-    top: -8px;
-    font-size: 14px;
+    top: -9px;
+    font-size: 15px;
   }
 
   .sun-card--embedded .sun-times {
-    padding: 0 2px;
+    padding: 2px 2px 0;
   }
 
   .sun-card--embedded .sun-time {
-    font-size: var(--premium-fs-micro);
+    font-size: 13px;
     font-weight: 700;
+    color: rgba(255, 255, 255, 0.86);
   }
 
   .sun-card--embedded .sun-time-label {
     font-size: 12px;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.68);
   }
 
   .sun-card--embedded .sun-embedded-meta__right {
@@ -1179,8 +1207,8 @@
   }
 
   .sun-card--embedded .sun-presence {
-    gap: 4px;
-    padding-top: 2px;
+    gap: 8px;
+    padding-top: 4px;
     flex: 1;
     min-height: 0;
     border-top: none;
@@ -1206,7 +1234,7 @@
   }
 
   .sun-card--embedded .sun-persons {
-    gap: 3px;
+    gap: 6px;
     flex: 1;
     min-height: 0;
     max-height: none;
@@ -1215,27 +1243,113 @@
   }
 
   .sun-card--embedded .sun-person {
-    min-height: 26px;
-    padding: 2px 6px;
+    min-height: 34px;
+    padding: 6px 8px;
     border-radius: 8px;
   }
 
   .sun-card--embedded .sun-person-avatar {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     font-size: 12px;
   }
 
   .sun-card--embedded .sun-person-name {
-    font-size: var(--premium-fs-micro);
+    font-size: 13px;
   }
 
   .sun-card--embedded .sun-person-status {
+    font-size: 13px;
+  }
+
+  .sun-card--embedded .sun-presence-title,
+  .sun-card--embedded .sun-presence-summary,
+  .sun-card--embedded .sun-phase-pill {
     font-size: 12px;
   }
 
   .weather-inner--compact {
-    padding: 4px 12px 10px;
+    height: 100%;
+    min-height: 0;
+    padding: 6px 12px 10px;
+  }
+
+  /* 侧栏实时页：三行指标均分剩余高度，行距固定，避免底部留白或行间被拉得过开。 */
+  .weather-inner--compact .weather-metrics {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-top: 12px;
+    align-content: stretch;
+    grid-auto-rows: 1fr;
+    row-gap: 10px;
+  }
+
+  .weather-inner--compact .weather-metric {
+    min-height: 0;
+    align-items: center;
+  }
+
+  .weather-inner--compact .weather-hero-icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .weather-inner--compact .weather-hero-glyph {
+    width: 26px;
+    height: 26px;
+  }
+
+  .weather-inner--compact .weather-temp {
+    font-size: 36px;
+    line-height: 1;
+  }
+
+  .weather-inner--compact .weather-unit {
+    font-size: 16px;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.74);
+  }
+
+  .weather-inner--compact .weather-condition {
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    line-height: 1.25;
+  }
+
+  .weather-inner--compact .weather-city {
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    line-height: 1.25;
+  }
+
+  .weather-inner--compact .weather-aqi {
+    font-size: 18px;
+    line-height: 1.15;
+  }
+
+  .weather-inner--compact .weather-aqi-badge {
+    padding: 2px 8px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+  }
+
+  .weather-inner--compact .weather-metric-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .weather-inner--compact .weather-metric-label {
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+  }
+
+  .weather-inner--compact .weather-metric-value {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
   }
 
   /* 文本颜色（标签 / 中性） */
@@ -1243,7 +1357,7 @@
     color: var(--set-text-secondary, rgba(255, 255, 255, 0.55));
   }
   .weather-lbl-faint {
-    color: var(--set-text-tertiary);
+    color: var(--hos-text-secondary, var(--set-text-tertiary, #9aa6b2));
   }
 
   /* 图标颜色 */

@@ -511,7 +511,7 @@ async function splitDraft(draft) {
   const confirmed = await chrome.confirm(
     `会按目标拆成 ${lines.length} 条单目标草案（${lines.join('、')}），原草案作废；拆出的每条可单独确认生成计划任务。`,
     '拆分为多条草案',
-    { confirmText: '拆分', cancelText: '取消' },
+    { confirmText: '拆分', cancelText: '取消', type: 'warning' },
   )
   if (!confirmed) return
   splittingId.value = draft.draftId
@@ -533,6 +533,7 @@ async function applyDraft(draft) {
   const confirmed = await chrome.confirm(applyConfirmMessage(draft), '确认并生成计划任务', {
     confirmText: '确认生成',
     cancelText: '取消',
+    type: 'warning',
   })
   if (!confirmed) return
   applyingId.value = draft.draftId
@@ -556,7 +557,7 @@ async function exportToHa(draft) {
   const confirmed = await chrome.confirm(
     '这条规则会写进 Home Assistant 的自动化配置，之后由 HA 自己执行（不再是 HomeOS 计划任务）。重复导出会覆盖同一条自动化。继续？',
     '写入 HA 自动化',
-    { confirmText: '写入 HA', cancelText: '取消' },
+    { confirmText: '写入 HA', cancelText: '取消', type: 'warning' },
   )
   if (!confirmed) return
   exportingId.value = draft.draftId

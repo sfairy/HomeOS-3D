@@ -92,7 +92,7 @@
     border-radius: 8px;
     font-size: var(--hos-fs-3);
     font-weight: 600;
-    color: var(--text-tertiary, rgba(255, 255, 255, 0.35));
+    color: var(--hos-text-secondary, rgba(255, 255, 255, 0.62));
     background: transparent;
     border: none;
     cursor: pointer;
@@ -169,6 +169,7 @@
   .info-panel .widget-hub-root .widget-glass-card {
     background: transparent;
     border-color: transparent;
+    box-shadow: none;
   }
 
   /* 浮动 Hub：覆盖侧栏 height:100%，自适应内容高度 */

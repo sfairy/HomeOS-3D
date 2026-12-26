@@ -196,7 +196,7 @@ function mountApp(): void {
         const ok = await chrome.confirm(
           '检测到新版本已就绪。立即更新将刷新页面，未保存的编辑可能丢失。',
           '发现新版本',
-          { confirmText: '立即更新', cancelText: '稍后', type: 'primary' },
+          { confirmText: '立即更新', cancelText: '稍后', type: 'warning' },
         )
         if (ok) applyUpdate()
         // 返回结果让 setupPwaUpdatePrompt 区分「已更新」与「稍后」：稍后会在冷却期内抑制重复弹窗

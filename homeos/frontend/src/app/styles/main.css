@@ -1489,7 +1489,7 @@
   /* ── 侧栏部件的占位尺寸（content-visibility: auto 的兜底高度）──
  *
  * 这里手写过一组数字，与真源 `kernel/registry/widget-registry-meta.ts` 的
- * `SIDEBAR_WIDGET_DEFAULT_HEIGHT`（clock 80 / quickActions 80 / weather 280 /
+ * `SIDEBAR_WIDGET_DEFAULT_HEIGHT`（clock 80 / quickActions 80 / weather 300 /
  * mediaMini 115 / homeClimateChart 320 / 其余 fallback 120）并不一致：时钟与快捷操作写的
  * 92、未预设类型写的 180，相机瓷片写死 44/120 而它实际是 `aspect-video` 自适应高度。
  * 偏差直接表现为「右栏滚动位置在部件懒加载前后跳一下、滚动条长度乱跳」。
@@ -1522,7 +1522,7 @@
     contain-intrinsic-size: auto 80px; /* registry: clock / quickActions */
   }
   .widget-wrapper.widget-fixed--weather {
-    contain-intrinsic-size: auto 280px; /* registry: weather */
+    contain-intrinsic-size: auto 300px; /* registry: weather */
   }
   .widget-wrapper.widget-fixed--mediaMini {
     contain-intrinsic-size: auto 115px; /* registry: mediaMini */

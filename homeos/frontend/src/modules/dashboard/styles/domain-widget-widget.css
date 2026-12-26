@@ -7,8 +7,10 @@
 
   .quick-actions-card {
     /* 给角标探出按钮外沿留出空间 */
-    padding: 8px 8px 2px 2px;
+    padding: 8px 8px 6px 8px;
     overflow: visible;
+    height: 100%;
+    box-sizing: border-box;
   }
 
   .quick-actions-grid {
@@ -64,11 +66,10 @@
   }
 
   .stat-label {
-    font-size: var(--premium-fs-micro);
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    line-height: 1.1;
+    letter-spacing: 0.02em;
+    line-height: 1.15;
     transition: color 0.35s ease;
   }
 
@@ -120,11 +121,11 @@
   }
 
   .action-btn--idle .stat-icon {
-    color: rgba(255, 255, 255, 0.48);
+    color: rgba(255, 255, 255, 0.7);
   }
 
   .action-btn--idle .stat-label {
-    color: rgba(255, 255, 255, 0.64);
+    color: rgba(255, 255, 255, 0.82);
   }
 
   .action-btn--idle:hover {
@@ -176,7 +177,7 @@
     color: rgb(252, 211, 77);
   }
   .action-btn--lights.action-btn--active .stat-label {
-    color: rgba(252, 211, 77, 0.62);
+    color: rgba(252, 211, 77, 0.92);
   }
   .action-btn--lights.action-btn--active:hover {
     border-color: rgba(251, 191, 36, 0.45);
@@ -200,7 +201,7 @@
     color: rgb(96, 165, 250);
   }
   .action-btn--climates.action-btn--active .stat-label {
-    color: rgba(147, 197, 253, 0.75);
+    color: rgba(147, 197, 253, 0.92);
   }
   .action-btn--climates.action-btn--active:hover {
     border-color: rgba(59, 130, 246, 0.48);
@@ -224,7 +225,7 @@
     color: rgb(251, 113, 133);
   }
   .action-btn--battery.action-btn--active .stat-label {
-    color: rgba(253, 164, 175, 0.75);
+    color: rgba(253, 164, 175, 0.92);
   }
   .action-btn--battery.action-btn--active:hover {
     border-color: rgba(244, 63, 94, 0.48);
@@ -248,7 +249,7 @@
     color: rgb(167, 139, 250);
   }
   .action-btn--offline.action-btn--active .stat-label {
-    color: rgba(196, 181, 253, 0.75);
+    color: rgba(196, 181, 253, 0.92);
   }
   .action-btn--offline.action-btn--active:hover {
     border-color: rgba(139, 92, 246, 0.48);
@@ -272,7 +273,7 @@
     color: rgb(125, 211, 252);
   }
   .action-btn--cover.action-btn--active .stat-label {
-    color: rgba(125, 211, 252, 0.75);
+    color: rgba(125, 211, 252, 0.92);
   }
   .action-btn--cover.action-btn--active:hover {
     border-color: rgba(56, 189, 248, 0.48);
@@ -296,7 +297,7 @@
     color: rgb(165, 180, 252);
   }
   .action-btn--media_player.action-btn--active .stat-label {
-    color: rgba(165, 180, 252, 0.75);
+    color: rgba(165, 180, 252, 0.92);
   }
   .action-btn--media_player.action-btn--active:hover {
     border-color: rgba(129, 140, 248, 0.48);
@@ -320,7 +321,7 @@
     color: rgb(103, 232, 249);
   }
   .action-btn--fan.action-btn--active .stat-label {
-    color: rgba(103, 232, 249, 0.75);
+    color: rgba(103, 232, 249, 0.92);
   }
   .action-btn--fan.action-btn--active:hover {
     border-color: rgba(34, 211, 238, 0.48);
@@ -344,7 +345,7 @@
     color: rgb(253, 186, 116);
   }
   .action-btn--lock.action-btn--active .stat-label {
-    color: rgba(253, 186, 116, 0.75);
+    color: rgba(253, 186, 116, 0.92);
   }
   .action-btn--lock.action-btn--active:hover {
     border-color: rgba(251, 146, 60, 0.48);
@@ -455,7 +456,7 @@
 
   /* Widget Hub 嵌入/布局共用样式 */
 
-  /* WeatherHubPanel：侧栏默认总高 280px，内容区占满 Tab 栏以下剩余空间。 */
+  /* WeatherHubPanel：侧栏默认总高 300px，内容区占满 Tab 栏以下剩余空间。 */
   .weather-hub-root {
     display: flex;
     flex-direction: column;
@@ -481,8 +482,7 @@
   }
 
   .weather-hub-body--scroll .weather-hub-panel {
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow: hidden;
   }
 
   /* 日出 Tab：卡片撑满剩余高度，成员区内部滚动 */
@@ -498,31 +498,33 @@
     overflow: hidden;
   }
 
-  .weather-hub-panel .weather-forecast,
-  .weather-hub-panel .sun-card {
+  .weather-hub-panel.weather-forecast,
+  .weather-hub-panel.sun-card {
     border: none;
     border-radius: 0;
     background: transparent;
     height: 100%;
+    box-shadow: none;
   }
-  .weather-hub-panel .weather-forecast {
-    padding-top: 4px;
+  .weather-hub-panel.weather-forecast {
+    padding: 4px 2px 2px;
   }
-  .weather-hub-panel .sun-card {
+  .weather-hub-panel.sun-card {
     padding-top: 4px;
     min-height: 0;
   }
 
-  /* 预报/预警等：由 Hub 面板统一滚动，避免嵌套双滚动条 */
-  .weather-hub-body--scroll .weather-hub-panel .weather-forecast {
-    height: auto;
-    min-height: 0;
-    overflow: visible;
-  }
-
+  /* 预报列表自己滚动，并露出细滚动条，避免第 7 天被裁成“只有 6 天”。 */
   .weather-hub-body--scroll .weather-hub-panel .wf-list {
-    flex: none;
-    max-height: none;
-    overflow: visible;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .weather-hub-body--scroll .weather-hub-panel .wf-row {
+    min-height: 30px;
+    padding-top: 3px;
+    padding-bottom: 3px;
   }
 }

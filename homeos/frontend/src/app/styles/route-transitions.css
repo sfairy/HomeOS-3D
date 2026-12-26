@@ -140,36 +140,78 @@
   }
 
   /* 总览首页：让「户型图 + 侧边栏 + 底部信息栏」透出背景图。必须放在这个**非 scoped** 的全局表里：`.info-panel` / `.info-card` 是子组件内部元素，挂在 `<style scoped>` 的 main-layout.css 里会被 scope 变换丢弃。
-   顶栏（.tab-bar）刻意不参与：总览与其它页面共用同一套顶栏背景/模糊，避免切页时导航条忽明忽暗。 */
+   顶栏（.tab-bar）刻意不参与：总览与其它页面共用同一套顶栏背景/模糊，避免切页时导航条忽明忽暗。
+   侧栏/底栏用中性墨色玻璃，压低饱和，避免客厅暖墙把面板染成灰黄；不透明度取中间档，比原先冷黑实底更透、比过淡玻璃更实。 */
   .app-shell--light-backdrop .shell-right-sidebar .info-panel {
-    background: linear-gradient(180deg, rgba(14, 16, 26, 0.34) 0%, rgba(8, 10, 18, 0.42) 100%);
-    -webkit-backdrop-filter: blur(14px) saturate(150%);
-    backdrop-filter: blur(14px) saturate(150%);
+    background: linear-gradient(180deg, rgba(14, 17, 22, 0.68) 0%, rgba(8, 10, 14, 0.76) 100%);
+    -webkit-backdrop-filter: blur(20px) saturate(125%);
+    backdrop-filter: blur(20px) saturate(125%);
   }
 
-  /* 卡片不再叠第二层 backdrop-filter。 */
-  .app-shell--light-backdrop .shell-right-sidebar .info-card {
+  .app-shell--light-backdrop .shell-right-sidebar .panel-collapse-btn {
+    background: rgba(12, 14, 18, 0.68);
+  }
+
+  /* 卡片不再叠第二层 backdrop-filter；表面回到中性白高光，与顶栏/设计令牌同一色温。
+     选择器带上 .info-panel，压过组件 scoped 规则（同层后加载会盖掉三 class 选择器）。 */
+  .app-shell--light-backdrop .shell-right-sidebar .info-panel .info-card,
+  .app-shell--light-backdrop .shell-right-sidebar .info-panel .weather-hub-root,
+  .app-shell--light-backdrop .shell-right-sidebar .info-panel .hcc-card,
+  .app-shell--light-backdrop .shell-right-sidebar .info-panel .quick-actions-card,
+  .app-shell--light-backdrop .shell-right-sidebar .info-panel .widget-glass-card,
+  .app-shell--light-backdrop .shell-right-sidebar .info-panel .media-mini-widget {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.04) 100%);
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .app-shell--light-backdrop .shell-right-sidebar .info-panel .info-card:hover,
+  .app-shell--light-backdrop .shell-right-sidebar .info-panel .weather-hub-root:hover,
+  .app-shell--light-backdrop .shell-right-sidebar .info-panel .hcc-card:hover,
+  .app-shell--light-backdrop .shell-right-sidebar .info-panel .quick-actions-card:hover,
+  .app-shell--light-backdrop .shell-right-sidebar .info-panel .widget-glass-card:hover,
+  .app-shell--light-backdrop .shell-right-sidebar .info-panel .media-mini-widget:hover {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.06) 100%);
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+
+  /* Hub 内嵌子卡继续透明，避免天气中心再套一层玻璃。 */
+  .app-shell--light-backdrop .shell-right-sidebar .info-panel .widget-hub-root .widget-glass-card,
+  .app-shell--light-backdrop .shell-right-sidebar .info-panel .widget-hub-root .widget-glass-card:hover {
+    background: transparent;
+    border-color: transparent;
   }
 
   .app-shell--light-backdrop .shell-footer.power-panel {
-    background: var(--wk-scrim-soft, rgba(4, 6, 9, 0.56));
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    backdrop-filter: blur(18px) saturate(160%);
+    background: rgba(8, 10, 14, 0.58);
+    -webkit-backdrop-filter: blur(18px) saturate(130%);
+    backdrop-filter: blur(18px) saturate(130%);
   }
 
-  /* 触控 / 窄屏：沿用全局重毛玻璃退化策略，直接去掉模糊（背景图反而更清楚） */
+  /* 触控 / 窄屏：去掉模糊后略提高不透明度，保证关灯背景下文字仍可读。 */
   @media (pointer: coarse), (hover: none) {
-    .app-shell--light-backdrop .shell-right-sidebar .info-panel,
+    .app-shell--light-backdrop .shell-right-sidebar .info-panel {
+      background: linear-gradient(180deg, rgba(14, 17, 22, 0.8) 0%, rgba(8, 10, 14, 0.86) 100%);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
     .app-shell--light-backdrop .shell-footer.power-panel {
+      background: rgba(8, 10, 14, 0.7);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
   }
   @container hos-canvas (max-width: 900px) {
-    .app-shell--light-backdrop .shell-right-sidebar .info-panel,
+    .app-shell--light-backdrop .shell-right-sidebar .info-panel {
+      background: linear-gradient(180deg, rgba(14, 17, 22, 0.8) 0%, rgba(8, 10, 14, 0.86) 100%);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
     .app-shell--light-backdrop .shell-footer.power-panel {
+      background: rgba(8, 10, 14, 0.7);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }

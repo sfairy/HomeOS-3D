@@ -11,14 +11,34 @@
   line-height: 1.5;
 }
 
-/* 对话框：自建节点（`shellConfirm` 只吃字符串，无法给每条挂「定位控件」）。 */
-.binding-repair-overlay {
+/* 对话框：自建节点（`shellConfirm` 只吃字符串，无法给每条挂「定位控件」）。
+   外层用原生 dialog.showModal()，复制控件等已打开的业务弹窗才盖不住它。 */
+.binding-repair-overlay,
+.binding-repair-overlay:modal {
   position: fixed;
   inset: 0;
   z-index: 10050;
-  display: grid;
+  display: none;
   place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
   padding: 24px 16px;
+  border: none;
+  background: var(--wk-overlay, rgba(4, 6, 9, 0.62));
+  color: inherit;
+}
+.binding-repair-overlay[open],
+.binding-repair-overlay:modal {
+  display: grid;
+}
+.binding-repair-overlay:modal {
+  background: transparent;
+}
+.binding-repair-overlay::backdrop {
   background: var(--wk-overlay, rgba(4, 6, 9, 0.62));
   backdrop-filter: blur(6px);
 }
@@ -35,24 +55,70 @@
   color: var(--wk-ink, #e6ecef);
   box-shadow: var(--wk-shadow-dialog, 0 30px 80px rgba(0, 0, 0, 0.55));
 }
+.binding-repair-header.native-confirm-main,
 .binding-repair-header {
   display: grid;
-  gap: 8px;
-  padding: 20px 20px 16px;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
+  gap: 12px;
+  align-items: start;
+  padding: 16px 16px 12px;
+}
+.binding-repair-dialog .native-confirm-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+}
+.binding-repair-dialog .native-confirm-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.binding-repair-dialog .native-confirm-icon.is-danger {
+  color: #ff6b72;
+  background: rgba(255, 90, 82, 0.16);
+  border: 1px solid rgba(255, 90, 82, 0.32);
+}
+.binding-repair-dialog .native-confirm-icon.is-warning {
+  color: rgb(245, 158, 11);
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+}
+.binding-repair-dialog .native-confirm-copy {
+  min-width: 0;
+  padding-top: 4px;
 }
 .binding-repair-dialog h2 {
   margin: 0;
   color: var(--wk-ink, #e6ecef);
-  font-size: var(--wk-fs-page, 18px);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.3;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.35;
 }
 .binding-repair-lead {
-  margin: 0;
+  margin: 8px 0 0;
   color: var(--wk-ink-body, #a7b1b8);
   font-size: var(--wk-fs-md, 13px);
   line-height: 1.6;
+}
+.binding-repair-dialog .native-confirm-close {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wk-muted, #8b959d);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.binding-repair-dialog .native-confirm-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--wk-ink, #e6ecef);
 }
 .binding-repair-dialog .binding-repair-results {
   display: grid;
@@ -217,6 +283,16 @@
   background: var(--wk-accent-grad-hover, linear-gradient(180deg, #ffba53, #f7942d));
   color: var(--wk-on-accent, #1a1208);
   filter: brightness(1.04);
+}
+.binding-repair-actions .native-confirm-danger {
+  border: none;
+  color: #fff;
+  background: linear-gradient(135deg, #ff5a52, #e23b33);
+  box-shadow: 0 6px 18px rgba(255, 69, 58, 0.28);
+}
+.binding-repair-actions .native-confirm-danger:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ff6b63, #ea4740);
+  color: #fff;
 }
 
 /* ---- 选择器级补丁 ---- */

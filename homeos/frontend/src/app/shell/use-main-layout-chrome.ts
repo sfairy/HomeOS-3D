@@ -225,7 +225,7 @@ export function useMainLayoutChrome() {
       const go = await chrome.confirm(
         `检测到 HomeOS 已升级至 ${v}（上次 ${last}）。建议在继续操作前到「设置 → 方案与备份 → 备份」生成全量备份（含数据库）。`,
         '升级后请先备份',
-        { confirmText: '前往备份', cancelText: '稍后', type: 'warn' },
+        { confirmText: '前往备份', cancelText: '稍后', type: 'warning' },
       )
       writeLocalStorage(LAST_SEEN_VERSION_KEY, v)
       if (go) router.push(SETTINGS_ROUTES.profiles('backup'))

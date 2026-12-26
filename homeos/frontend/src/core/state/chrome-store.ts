@@ -36,11 +36,14 @@ interface ConfirmState {
   confirmText: string
   /** 取消按钮文案 */
   cancelText: string
-  /** 视觉类型（primary / danger 等），用于按钮样式 */
+  /** 视觉类型（primary / warning / danger 等），用于按钮样式 */
   type: string
   /** Promise 的 resolve 回调，传入用户是否确认 */
   resolve: (value: boolean) => void
 }
+
+/** 确认框关闭原因：取消按钮与关闭/Esc/遮罩要能区分，避免「关掉」被当成破坏性取消。 */
+type ConfirmCloseReason = 'confirm' | 'cancel' | 'dismiss' | 'replaced'
 
 /** 输入对话框状态；resolve 在关闭时回填用户输入或 null（取消） */
 interface PromptState {
@@ -117,6 +120,7 @@ function createUIChromeState() {
   const notifyCoalescer = createNotifyCoalescer()
   // 当前激活的确认对话框状态（同时仅允许一个）
   const activeConfirm = ref<ConfirmState | null>(null)
+  const lastConfirmReason = ref<ConfirmCloseReason | null>(null)
   // 当前激活的输入对话框状态（同时仅允许一个）
   const activePrompt = ref<PromptState | null>(null)
 
@@ -328,6 +332,8 @@ function createUIChromeState() {
   function confirm(message: string, title = '', opts: Record<string, string> = {}): Promise<boolean> {
     // 新确认弹窗弹出前，先把未关闭的旧弹窗按"取消" resolve，避免旧 Promise 永久悬挂
     if (activeConfirm.value) {
+      // 被新确认框顶掉不等于用户点了取消：布局草稿等调用方要能区分，避免误清本地草稿。
+      lastConfirmReason.value = 'replaced'
       activeConfirm.value.resolve(false)
       activeConfirm.value = null
     }
@@ -346,8 +352,9 @@ function createUIChromeState() {
    * 关闭确认对话框并以给定结果 resolve 调用方 Promise。
    * @param result 用户是否确认
    */
-  function resolveConfirm(result: boolean): void {
+  function resolveConfirm(result: boolean, reason: ConfirmCloseReason = result ? 'confirm' : 'cancel'): void {
     if (activeConfirm.value) {
+      lastConfirmReason.value = reason
       activeConfirm.value.resolve(result)
       activeConfirm.value = null
     }
@@ -446,6 +453,7 @@ function createUIChromeState() {
     pauseNotification,
     resumeNotification,
     activeConfirm,
+    lastConfirmReason,
     confirm,
     resolveConfirm,
     activePrompt,

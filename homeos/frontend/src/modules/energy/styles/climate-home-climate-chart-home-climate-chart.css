@@ -12,7 +12,7 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
+    box-shadow: none;
   }
 
   /* 头部：单行品牌 + 视图切换 */
@@ -73,11 +73,11 @@
   }
 
   .hcc-card__title {
-    font-size: var(--premium-fs-micro);
+    font-size: 13px;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.9);
+    color: rgba(255, 255, 255, 0.92);
     letter-spacing: -0.01em;
-    line-height: 1.15;
+    line-height: 1.2;
     white-space: nowrap;
     min-width: 0;
     overflow: hidden;
@@ -85,9 +85,9 @@
   }
 
   .hcc-card__subtitle {
-    font-size: var(--premium-fs-micro);
-    color: var(--wk-muted, #8794a1);
-    line-height: 1.15;
+    font-size: 12px;
+    color: var(--hos-text-secondary, var(--wk-muted, #9aa6b2));
+    line-height: 1.2;
     white-space: nowrap;
     min-width: 0;
     overflow: hidden;
@@ -96,24 +96,24 @@
 
   .hcc-card__tabs {
     display: flex;
-    gap: 2px;
-    padding: 2px;
-    border-radius: var(--hos-radius-pill);
-    background: rgba(255, 255, 255, 0.04);
-    border: var(--hos-hairline) solid var(--premium-border);
+    gap: 3px;
+    padding: 3px;
+    border-radius: var(--hos-r-2, 10px);
+    background: var(--hos-bg-tint-1, rgba(255, 255, 255, 0.045));
+    border: var(--hos-hairline) solid var(--hos-line-2, rgba(255, 255, 255, 0.1));
     flex-shrink: 0;
   }
 
   .hcc-card__tab {
     flex-shrink: 0;
-    padding: 4px 11px;
+    padding: 4px 8px;
     border: none;
-    border-radius: var(--hos-radius-pill);
+    border-radius: 8px;
     background: transparent;
-    font-size: var(--premium-fs-micro);
+    font-size: 12px;
     font-weight: 600;
     line-height: 1.25;
-    color: var(--wk-muted, #8794a1);
+    color: var(--hos-text-secondary, rgba(255, 255, 255, 0.72));
     cursor: pointer;
     transition:
       background 0.18s,
@@ -143,11 +143,13 @@
 
   .hcc-card__tab--active {
     color: #fff;
-    box-shadow: inset 0 0 0 var(--hos-hairline) rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 0 0 var(--hos-hairline)
+      color-mix(in srgb, var(--hub-accent, var(--wk-accent, #ff9d2e)) 30%, transparent);
   }
 
   .hcc-card__tab--all.hcc-card__tab--active {
-    background: rgba(255, 255, 255, 0.1);
+    color: color-mix(in srgb, var(--wk-accent, #ff9d2e) 70%, white);
+    background: color-mix(in srgb, var(--wk-accent, #ff9d2e) 14%, transparent);
   }
 
   .hcc-card__tab--temperature.hcc-card__tab--active {
@@ -176,6 +178,10 @@
     flex-direction: column;
   }
 
+  .hcc-card__plot--combined {
+    padding-top: 22px;
+  }
+
   .hcc-card__axis-tags {
     position: absolute;
     top: 0;
@@ -189,7 +195,7 @@
   }
 
   .hcc-card__axis-tag {
-    font-size: var(--premium-fs-micro);
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.02em;
     padding: 1px 5px;
@@ -244,7 +250,7 @@
     border-radius: 8px;
     background: rgba(255, 255, 255, 0.055);
     box-shadow: inset 0 0 0 var(--hos-hairline) rgba(255, 255, 255, 0.045);
-    font-size: var(--premium-fs-micro);
+    font-size: 12px;
     line-height: 1.4;
     font-variant-numeric: tabular-nums;
     transition: background 0.18s;

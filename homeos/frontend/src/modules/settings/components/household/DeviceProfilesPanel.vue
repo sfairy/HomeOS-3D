@@ -546,7 +546,7 @@ async function unconfirm(item) {
   const keep = await chrome.confirm(
     `撤销「${item.name}」的类型确认？类型会回到规则推断。已添加的别名默认保留。`,
     '撤销确认',
-    { confirmText: '撤销' },
+    { confirmText: '撤销', type: 'warning' },
   )
   if (!keep) return
   saving.value = item.entityId

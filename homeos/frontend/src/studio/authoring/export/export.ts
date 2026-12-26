@@ -44,7 +44,6 @@ import {
 import { shellConfirm } from '@/studio/platform/shell-chrome'
 import { renderExportLayers as renderExportLayersCore, sanitizeExportName } from '../editor/export-layers'
 import { exportJsonSizeValid, validateExportFolderName } from './studio-export-package'
-import { elementsById, openDialogPromise } from '../editor/dialogs'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { previewIssues } from '../loaders/preview-diagnostics'
 import { refreshStepChecklist } from '../editor/onboarding'
@@ -714,12 +713,16 @@ export async function showConflictDialog(_runtime: StudioAppRuntime, dialogWindo
   }
   const document2 = dialogWindowHost.document,
     conflictDialogElement = document2.createElement('dialog')
-  conflictDialogElement.className = 'hos-modal-native-dialog'
+  conflictDialogElement.className = 'hos-modal-native-dialog hos-modal-native-dialog--confirm'
   conflictDialogElement.setAttribute('aria-label', '同名导图已经存在')
   conflictDialogElement.innerHTML =
-    '<form method="dialog" class="hos-modal-panel hos-modal-panel--sm hos-modal-panel--danger">' +
-    '<div class="hos-modal-head"><h3 class="hos-modal-title">同名导图已经存在</h3></div>' +
-    '<div class="hos-modal-body"><p>文件夹“<strong data-export-folder></strong>”已经存在。覆盖会整体替换原文件夹，原来存在但本次未导出的文件也会删除，已有仪表盘引用的同名图片会更新。</p></div>' +
+    '<form method="dialog" class="hos-modal-panel hos-modal-panel--sm hos-confirm hos-confirm--danger hos-modal-panel--danger">' +
+    '<div class="hos-confirm-main">' +
+    '<div class="hos-confirm-icon" aria-hidden="true"><svg class="hos-confirm-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></div>' +
+    '<div class="hos-confirm-copy"><h3 class="hos-modal-title">同名导图已经存在</h3>' +
+    '<p class="hos-confirm-message">文件夹“<strong data-export-folder></strong>”已经存在。覆盖会整体替换原文件夹，原来存在但本次未导出的文件也会删除，已有仪表盘引用的同名图片会更新。</p></div>' +
+    '<button type="button" class="hos-modal-close" data-export-choice="cancel" aria-label="关闭"><svg class="hos-confirm-close__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>' +
+    '</div>' +
     '<div class="hos-modal-footer">' +
     '<button type="button" class="hos-modal-btn hos-modal-btn--ghost" data-export-choice="cancel">不覆盖</button>' +
     '<button type="button" class="hos-modal-btn hos-modal-btn--danger" data-export-choice="overwrite">覆盖更新</button>' +
@@ -841,34 +844,14 @@ export async function openPresetDeleteDialog(runtime: StudioAppRuntime) {
   if (confirmed) confirmDeletePreset(runtime)
 }
 
-/**
- * 删除存档确认：优先用页面内 `#export-preset-delete-dialog`。
- *
- * 用页面内 `<dialog>` 而不是外壳 `shellConfirm` 的原因与楼层删除相同：
- * 这两个提示是 studio 自己的窄版弹窗（DELETE PRESET 小标 + 红色确认按钮），
- * 换成通用确认框后宽度、位置与按钮层级都会和参考站不一致。
- */
+/** 删除存档确认：与楼层删除同一套外壳确认框。 */
 function confirmPresetDeletion(presetLabel: string): Promise<boolean> {
-  const documentNode = globalThis.document
-  const dialog = documentNode.getElementById('export-preset-delete-dialog') as HTMLDialogElement | null
-  const nameElement = documentNode.getElementById('export-preset-delete-name')
-  const confirmButton = documentNode.getElementById('export-preset-delete-confirm')
-  if (!dialog || !nameElement || !confirmButton) {
-    return shellConfirm({
-      title: '删除这个导出存档？',
-      message: '确定删除“' + presetLabel + '”吗？只会删除保存的导出视角和设置，不会删除楼层或户型。',
-      confirmLabel: '删除存档',
-      cancelLabel: '取消',
-      tone: 'danger',
-    })
-  }
-  return openDialogPromise({
-    dialog,
-    confirm: confirmButton,
-    cancels: elementsById(['export-preset-delete-cancel', 'export-preset-delete-close']),
-    prepare: () => {
-      nameElement.textContent = presetLabel
-    },
+  return shellConfirm({
+    title: '删除这个导出存档？',
+    message: '确定删除“' + presetLabel + '”吗？只会删除保存的导出视角和设置，不会删除楼层或户型。',
+    confirmLabel: '删除存档',
+    cancelLabel: '取消',
+    tone: 'danger',
   })
 }
 

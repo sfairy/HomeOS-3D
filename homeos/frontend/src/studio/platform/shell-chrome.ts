@@ -46,7 +46,8 @@ export async function shellConfirm(
 ): Promise<boolean> {
   const title = String(options.title || '确认操作')
   const message = [options.message, options.detail].filter(Boolean).join('\n')
-  const tone = options.tone === 'danger' || options.tone === 'warning' ? 'danger' : 'primary'
+  const tone =
+    options.tone === 'danger' ? 'danger' : options.tone === 'warning' || options.tone === 'warn' ? 'warning' : 'primary'
   return useChromeStore().confirm(message || title, title, {
     confirmText: options.confirmLabel || '确定',
     cancelText: options.cancelLabel || '取消',

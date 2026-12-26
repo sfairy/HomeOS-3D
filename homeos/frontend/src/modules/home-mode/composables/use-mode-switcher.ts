@@ -241,6 +241,7 @@ export function useHomeModeSwitcher() {
     const ok = await useChromeStore().confirm(
       `「${modeName}」有 ${mode.entities ?? 0} 个设备还停在旧状态（上次退出时没恢复完）。现在按快照恢复吗？`,
       '待恢复设备',
+      { type: 'warning', confirmText: '恢复设备' },
     )
     if (!ok) return
     const result = await restorePending(mode.id)

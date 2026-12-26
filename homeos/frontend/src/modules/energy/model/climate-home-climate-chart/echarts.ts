@@ -142,6 +142,7 @@ function buildLineSeries(
   kind: string,
   withFill = true,
   xMax?: number,
+  xAxisIndex = 0,
 ) {
   const data = seriesItem.data.map((point) => [point.x, point.y] as [number, number])
   // HA recorder 只在状态变化时落样本：窗口内只有一条状态（室外天气传感器整天数值没变），
@@ -156,6 +157,7 @@ function buildLineSeries(
     id: seriesItem.entityId,
     name: chartSeriesName(seriesItem.entityId, kind),
     type: 'line',
+    xAxisIndex,
     yAxisIndex,
     data,
     // 两点（延伸后的常量线）不做平滑，避免视觉上出现不存在的波动；多点曲线保持平滑。
@@ -178,6 +180,8 @@ function buildLineSeries(
   return item
 }
 
+const AXIS_LABEL_COLOR = 'rgba(255,255,255,0.72)'
+
 function buildTempYAxis() {
   return {
     type: 'value',
@@ -187,12 +191,12 @@ function buildTempYAxis() {
     max: adaptiveAxisBound('temp', 'max'),
     splitNumber: 3,
     axisLabel: {
-      color: 'rgba(255,107,107,0.5)',
-      fontSize: 8,
-      margin: 3,
+      color: 'rgba(255, 176, 176, 0.9)',
+      fontSize: 11,
+      margin: 4,
       formatter: (value: number) => `${Math.round(value)}°`,
     },
-    splitLine: { lineStyle: { color: 'rgba(255,255,255,0.035)', type: 'dashed' } },
+    splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)', type: 'dashed' } },
     axisLine: { show: false },
     axisTick: { show: false },
   }
@@ -207,9 +211,9 @@ function buildHumYAxis() {
     max: adaptiveAxisBound('hum', 'max'),
     splitNumber: 3,
     axisLabel: {
-      color: 'rgba(10,132,255,0.5)',
-      fontSize: 8,
-      margin: 3,
+      color: 'rgba(156, 204, 255, 0.9)',
+      fontSize: 11,
+      margin: 4,
       formatter: (value: number) => `${Math.round(value)}%`,
     },
     splitLine: { show: false },
@@ -228,8 +232,8 @@ function buildSingleYAxis(view: string) {
       min: adaptiveAxisBound(kind, 'min'),
       max: adaptiveAxisBound(kind, 'max'),
       axisLabel: {
-        color: 'rgba(255,255,255,0.58)',
-        fontSize: 9,
+        color: AXIS_LABEL_COLOR,
+        fontSize: 11,
         margin: 4,
         formatter: (value: number) => (isHum ? `${Math.round(value)}%` : `${Math.round(value)}°`),
       },
@@ -238,6 +242,25 @@ function buildSingleYAxis(view: string) {
       axisTick: { show: false },
     },
   ]
+}
+
+function buildTimeXAxis(axisMin: number, xMax: number) {
+  return {
+    type: 'time',
+    min: axisMin,
+    max: xMax,
+    axisLine: { show: false },
+    axisTick: { show: false },
+    axisLabel: {
+      show: true,
+      color: 'rgba(255,255,255,0.74)',
+      fontSize: 10,
+      margin: 4,
+      hideOverlap: true,
+      formatter: formatAxisTime,
+    },
+    splitLine: { show: false },
+  }
 }
 
 interface BuildClimateChartOptionParams {
@@ -296,7 +319,7 @@ export function buildClimateChartOption(params: BuildClimateChartOptionParams) {
   if (showTemp) {
     temperatureSeries.forEach((seriesItem, i) => {
       const color = TEMP_COLORS[i % TEMP_COLORS.length]
-      series.push(buildLineSeries(seriesItem, color, 0, 'temp', lineFill, xMax))
+      series.push(buildLineSeries(seriesItem, color, 0, 'temp', lineFill, xMax, 0))
       tooltipEntries.push({
         name: seriesItem.name,
         kind: 'temp',
@@ -309,7 +332,7 @@ export function buildClimateChartOption(params: BuildClimateChartOptionParams) {
   if (showHum) {
     humiditySeries.forEach((seriesItem, i) => {
       const color = HUM_COLORS[i % HUM_COLORS.length]
-      series.push(buildLineSeries(seriesItem, color, isCombinedView ? 1 : 0, 'hum', lineFill, xMax))
+      series.push(buildLineSeries(seriesItem, color, isCombinedView ? 1 : 0, 'hum', lineFill, xMax, 0))
       tooltipEntries.push({
         name: seriesItem.name,
         kind: 'hum',
@@ -393,28 +416,13 @@ export function buildClimateChartOption(params: BuildClimateChartOptionParams) {
       },
     },
     grid: {
-      left: isCombinedView ? 24 : 28,
-      right: isCombinedView ? 24 : 4,
-      top: isCombinedView ? 14 : 4,
-      bottom: 14,
+      left: isCombinedView ? 34 : 36,
+      right: isCombinedView ? 34 : 10,
+      top: 8,
+      bottom: 18,
       containLabel: false,
     },
-    xAxis: {
-      type: 'time',
-      min: axisMin,
-      max: xMax,
-      axisLine: { show: false },
-      axisTick: { show: false },
-      axisLabel: {
-        show: true,
-        color: 'rgba(255,255,255,0.58)',
-        fontSize: 8,
-        margin: 4,
-        hideOverlap: true,
-        formatter: formatAxisTime,
-      },
-      splitLine: { show: false },
-    },
+    xAxis: buildTimeXAxis(axisMin, xMax),
     yAxis,
     series,
   }

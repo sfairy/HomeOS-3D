@@ -388,7 +388,10 @@ function useSystemConfigPanelIo(opts: {
 
   async function onResetSection(key: string) {
     const label = sectionLabel(key)
-    const ok = await chrome.confirm(`确定将「${label}」恢复为默认值？`, '恢复默认')
+    const ok = await chrome.confirm(`确定将「${label}」恢复为默认值？`, '恢复默认', {
+      type: 'warning',
+      confirmText: '恢复默认',
+    })
     if (!ok) return
     try {
       await resetSystemConfig(key)
@@ -402,7 +405,10 @@ function useSystemConfigPanelIo(opts: {
   }
 
   async function onResetAll() {
-    const ok = await chrome.confirm('确定将全部运行参数恢复为默认值？此操作不可撤销。', '恢复默认')
+    const ok = await chrome.confirm('确定将全部运行参数恢复为默认值？此操作不可撤销。', '恢复默认', {
+      type: 'danger',
+      confirmText: '全部恢复',
+    })
     if (!ok) return
     try {
       await resetSystemConfig()
@@ -618,7 +624,7 @@ export function useSystemConfigPanel({ route, paramsDockRef }: SystemConfigPanel
       const ok = await chrome.confirm(
         `还有 ${hiddenPendingCount.value} 项专家参数未保存，切换后将无法在侧栏直接看到这些修改。是否继续？`,
         '切换为标准模式',
-        { confirmText: '继续', cancelText: '留在专家模式' },
+        { confirmText: '继续', cancelText: '留在专家模式', type: 'warning' },
       )
       if (!ok) return
     }

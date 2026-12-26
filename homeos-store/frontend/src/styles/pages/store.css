@@ -727,20 +727,85 @@
   /* 站内统一的确认框（#confirm-dialog）。全站的「要不要做这一步」都走它，不再用
    按钮名字、语气、换行都改不了，也不吃设计系统的配色与圆角。 */
   .hb-confirm-dialog {
-    width: min(400px, calc(var(--hos-screen-w, 100vw) - 28px));
+    width: min(440px, calc(var(--hos-screen-w, 100vw) - 28px));
   }
 
-  .hb-confirm-dialog .hb-dialog__head {
-    padding: 24px 24px 0;
+  .hb-confirm-dialog__main {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 32px;
+    gap: 12px;
+    align-items: start;
+    padding: 18px 18px 0;
   }
 
-  .hb-confirm-dialog .hb-dialog__body {
-    padding: 14px 24px 0;
-    gap: 0;
+  .hb-confirm-dialog__close {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--hb-muted);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .hb-confirm-dialog__close:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--hb-ink);
+  }
+
+  .hb-confirm-dialog__icon {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    color: var(--hb-accent-bright);
+    background: var(--hb-accent-soft);
+    border: 1px solid var(--hb-accent-line);
+  }
+
+  .hb-confirm-dialog__icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .hb-confirm-dialog__icon.is-danger,
+  .hb-confirm-dialog__icon.is-warning {
+    color: var(--hb-warning-text, #f5b942);
+    background: var(--hb-warning-soft, rgba(245, 158, 11, 0.16));
+    border-color: var(--hb-warning-line, rgba(245, 158, 11, 0.32));
+  }
+
+  .hb-confirm-dialog__icon.is-danger {
+    color: var(--hb-danger-text, #ff6b72);
+    background: var(--hb-danger-soft, rgba(255, 107, 114, 0.16));
+    border-color: var(--hb-danger-line, rgba(255, 107, 114, 0.32));
+  }
+
+  .hb-confirm-dialog__copy {
+    min-width: 0;
+    padding-top: 4px;
+  }
+
+  .hb-confirm-dialog__copy h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.35;
+  }
+
+  .hb-confirm-dialog__copy p {
+    margin: 8px 0 0;
+    line-height: 1.6;
   }
 
   .hb-confirm-dialog .hb-dialog__foot {
-    padding: 20px 24px 22px;
+    padding: 16px 18px 18px;
   }
 
   /* 补充说明（「想升级该去哪」这类）用一个左侧竖线的引用块，和正文分离开：

@@ -34,8 +34,12 @@
   }
 
   .info-panel .widget-glass-card {
-    background: transparent;
-    border-color: transparent;
+    background: linear-gradient(
+      180deg,
+      var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 0%,
+      var(--wk-line-faint, rgba(255, 255, 255, 0.04)) 100%
+    );
+    border-color: var(--hos-border-subtle, var(--wk-line, rgba(255, 255, 255, 0.09)));
     box-shadow: none;
     padding: var(--hos-space-md, 12px);
   }
@@ -43,6 +47,22 @@
   .info-panel .widget-glass-card:hover {
     transform: none;
     box-shadow: none;
+    background: linear-gradient(
+      180deg,
+      var(--wk-line, rgba(255, 255, 255, 0.09)) 0%,
+      var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 100%
+    );
+    border-color: var(--hos-border-strong, var(--wk-line-strong, rgba(255, 255, 255, 0.16)));
+  }
+
+  /* Hub 内嵌子卡继续透明，避免天气中心再套一层玻璃。 */
+  .info-panel .widget-hub-root .widget-glass-card {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .info-panel .widget-hub-root .widget-glass-card:hover {
     background: transparent;
     border-color: transparent;
   }

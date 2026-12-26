@@ -143,6 +143,14 @@
     z-index: var(--z-shell-modal);
   }
 
+  /* 展示页 splash 用了接近上限的 z-index。确认框若仍停在 --z-shell-modal，
+     首屏加载期间「恢复未保存的布局修改」会开在遮罩后面，看得见也点不到。
+     确认框打开时把挂载层抬到 splash 之上，关掉后再回到壳层档。 */
+  #teleport-target:has(.hos-modal-root),
+  #teleport-target:has(dialog[open]) {
+    z-index: 2147483100;
+  }
+
   /* 【指针事件父子策略 — 经验 1131862 强制约束】父容器 .teleport-target 为了让透明区域不拦截文档点击而设 pointer-events:none；子元素（弹窗/浮层）必须恢复 pointer-events:auto 才能接收点击；采用 "直接子元素 + 深层 Modal 及其后代" 双重规则 */
   .teleport-target > *,
   .teleport-target .hos-modal-root,

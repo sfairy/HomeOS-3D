@@ -160,7 +160,10 @@ function useProfilesServerBackups() {
   }
 
   async function deleteBackupFile(name: string) {
-    const ok = await chrome.confirm(`确定删除服务器上的备份包「${name}」？此操作不可撤销。`, '删除备份包')
+    const ok = await chrome.confirm(`确定删除服务器上的备份包「${name}」？此操作不可撤销。`, '删除备份包', {
+      type: 'danger',
+      confirmText: '删除',
+    })
     if (!ok) return
     backupFileActionName.value = name
     backupFileActionKind.value = 'delete'

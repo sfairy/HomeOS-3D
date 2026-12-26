@@ -181,7 +181,7 @@
   min-width: 120px;
 }
 .save-conflict-dialog {
-  width: min(560px, calc(var(--hos-screen-w, 100vw) - 40px));
+  width: min(440px, calc(var(--hos-screen-w, 100vw) - 32px));
 }
 .save-conflict-dialog .export-notice-summary strong {
   color: var(--wk-accent, #f5c46b);

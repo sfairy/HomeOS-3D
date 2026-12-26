@@ -9,46 +9,47 @@
         class="hos-modal-root"
         aria-labelledby="hos-confirm-title"
         aria-describedby="hos-confirm-message"
-        @click.self="chrome.resolveConfirm(false)"
-        @cancel.prevent="chrome.resolveConfirm(false)"
+        @click.self="chrome.resolveConfirm(false, 'dismiss')"
+        @cancel.prevent="chrome.resolveConfirm(false, 'dismiss')"
       >
         <div class="hos-modal-backdrop" />
         <div
           ref="panelRef"
-          class="hos-modal-panel hos-modal-panel--sm"
-          :class="chrome.activeConfirm.type === 'danger' ? 'hos-modal-panel--danger' : ''"
+          class="hos-modal-panel hos-modal-panel--sm hos-confirm"
+          :class="panelToneClass"
         >
-          <div class="hos-modal-head">
-            <h3 id="hos-confirm-title" class="hos-modal-title">{{ chrome.activeConfirm.title }}</h3>
+          <div class="hos-confirm-main">
+            <div class="hos-confirm-icon" aria-hidden="true">
+              <ShieldAlert v-if="confirmTone === 'danger'" class="hos-confirm-icon__svg" />
+              <AlertTriangle v-else-if="confirmTone === 'warning'" class="hos-confirm-icon__svg" />
+              <CircleHelp v-else class="hos-confirm-icon__svg" />
+            </div>
+            <div class="hos-confirm-copy">
+              <h3 id="hos-confirm-title" class="hos-modal-title">{{ chrome.activeConfirm.title }}</h3>
+              <p id="hos-confirm-message" class="hos-confirm-message">{{ chrome.activeConfirm.message }}</p>
+            </div>
             <button
               type="button"
               class="hos-modal-close"
               :aria-label="'关闭'"
-              @click="chrome.resolveConfirm(false)"
+              @click="chrome.resolveConfirm(false, 'dismiss')"
             >
-              &times;
+              <X class="hos-confirm-close__svg" />
             </button>
-          </div>
-          <div class="hos-modal-body">
-            <p id="hos-confirm-message">{{ chrome.activeConfirm.message }}</p>
           </div>
           <div class="hos-modal-footer">
             <button
               type="button"
               class="hos-modal-btn hos-modal-btn--ghost"
-              @click="chrome.resolveConfirm(false)"
+              @click="chrome.resolveConfirm(false, 'cancel')"
             >
               {{ chrome.activeConfirm.cancelText }}
             </button>
             <button
               type="button"
               class="hos-modal-btn"
-              :class="
-                chrome.activeConfirm.type === 'danger'
-                  ? 'hos-modal-btn--danger'
-                  : 'hos-modal-btn--primary'
-              "
-              @click="chrome.resolveConfirm(true)"
+              :class="confirmBtnClass"
+              @click="chrome.resolveConfirm(true, 'confirm')"
             >
               {{ chrome.activeConfirm.confirmText }}
             </button>
@@ -62,6 +63,7 @@
 <script setup lang="ts">
 /** 与 VNotification 配合使用：Enter 确认、Escape 取消，打开时锁定 body 滚动。 */
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { AlertTriangle, CircleHelp, ShieldAlert, X } from '@lucide/vue'
 import { useChromeStore } from '../../state/chrome-store'
 import { useFocusTrap } from '@/core/ui/use-focus-trap'
 import { useBackgroundInert } from '@/core/ui/use-background-inert'
@@ -69,7 +71,7 @@ import { useBodyScrollLock } from '@/core/ui/use-body-scroll-lock'
 import { useEscLayer } from '@/core/ui/use-esc-stack'
 import { useShellTeleportTarget } from '@/core/ui/shell/use-shell-teleport-target'
 const chrome = useChromeStore()
-const { teleportTarget, shellTeleportPending } = useShellTeleportTarget()
+const { teleportTarget, shellTeleportPending, refreshShellTeleport } = useShellTeleportTarget()
 const teleportDisabled = shellTeleportPending
 const rootRef = ref<HTMLDialogElement | null>(null)
 const panelRef = ref(null)
@@ -78,16 +80,60 @@ const trapActive = computed(() => !!chrome.activeConfirm)
 useFocusTrap(panelRef, trapActive)
 useBackgroundInert(panelRef, trapActive)
 
+/** 兼容历史调用点里的 warn / warning 两种写法。 */
+const confirmTone = computed(() => {
+  const type = chrome.activeConfirm?.type
+  if (type === 'danger') return 'danger'
+  if (type === 'warning' || type === 'warn') return 'warning'
+  return 'primary'
+})
+
+const panelToneClass = computed(() => {
+  if (confirmTone.value === 'danger') return 'hos-modal-panel--danger hos-confirm--danger'
+  if (confirmTone.value === 'warning') return 'hos-modal-panel--amber hos-confirm--warning'
+  return 'hos-confirm--primary'
+})
+
+const confirmBtnClass = computed(() => {
+  if (confirmTone.value === 'danger') return 'hos-modal-btn--danger'
+  if (confirmTone.value === 'warning') return 'hos-modal-btn--warning'
+  return 'hos-modal-btn--primary'
+})
+
 /** 把确认框推进 top layer，才能盖住其它 `showModal()` 打开的原生对话框。 */
-async function openConfirmDialog() {
-  await nextTick()
+function promoteConfirmDialog() {
   const dialog = rootRef.value
-  if (!(dialog instanceof HTMLDialogElement) || dialog.open) return
+  if (!(dialog instanceof HTMLDialogElement) || !chrome.activeConfirm) return false
+  if (dialog.open && dialog.matches(':modal')) return true
   try {
+    // 启动阶段偶发只能 `show()`：非模态对话框不进 top layer，首屏 splash 会挡住点击。
+    if (dialog.open) dialog.close()
     dialog.showModal()
+    return dialog.matches(':modal')
   } catch {
-    dialog.show()
+    if (!dialog.open) {
+      try {
+        dialog.show()
+      } catch {
+        /* 节点尚未挂上时下一轮再试 */
+      }
+    }
+    return false
   }
+}
+
+async function openConfirmDialog() {
+  refreshShellTeleport()
+  await nextTick()
+  if (promoteConfirmDialog()) return
+  await nextTick()
+  if (promoteConfirmDialog()) return
+  requestAnimationFrame(() => {
+    if (promoteConfirmDialog()) return
+    window.setTimeout(() => {
+      promoteConfirmDialog()
+    }, 50)
+  })
 }
 
 /**
@@ -109,6 +155,10 @@ watch(
   { immediate: true },
 )
 
+watch(teleportTarget, () => {
+  if (chrome.activeConfirm) void openConfirmDialog()
+})
+
 /**
  * 全局键盘事件处理：Enter 确认（Escape 走全局 Esc 层级栈，见下方 useEscLayer）。
  * @param e 键盘事件
@@ -116,11 +166,11 @@ watch(
 function onKeyDown(e: KeyboardEvent) {
   if (!chrome.activeConfirm) return
   if (e.key !== 'Enter') return
-  // 危险档（删除 / 撤销授权等）必须点击确认：Enter 与「刚才那次回车」无法区分，
+  // 危险 / 警告档必须点击确认：Enter 与「刚才那次回车」无法区分，
   // 误判代价不可逆，这里直接不响应键盘确认。
-  if (chrome.activeConfirm.type === 'danger') return
+  if (confirmTone.value === 'danger' || confirmTone.value === 'warning') return
   if (Date.now() - openedAt < CONFIRM_GUARD_MS) return
-  chrome.resolveConfirm(true)
+  chrome.resolveConfirm(true, 'confirm')
 }
 
 onMounted(() => {
@@ -131,9 +181,8 @@ onUnmounted(() => {
   window.removeEventListener('keydown', onKeyDown)
 })
 
-// Esc 取消：入全局 Esc 层级栈，只关栈顶那一层。
-// 确认框可以叠在查看器/抽屉/下拉之上，若各自都响应 window 上的 Esc，一次按键会关掉多层。
-useEscLayer(trapActive, () => chrome.resolveConfirm(false))
+// Esc 视为关闭而非点取消：布局草稿这类「取消=丢弃」的确认框，关闭时应保留草稿。
+useEscLayer(trapActive, () => chrome.resolveConfirm(false, 'dismiss'))
 
 // 弹窗打开时锁定 body 滚动（引用计数，与同一时刻的其它浮层共享锁）
 useBodyScrollLock(trapActive, '全局确认框')

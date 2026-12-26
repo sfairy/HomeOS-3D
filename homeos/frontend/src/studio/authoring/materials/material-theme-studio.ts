@@ -28,6 +28,8 @@ import {
   type MaterialThemeSlotValue,
 } from './material-theme-source'
 import { SCENE_STYLES, normalizeSceneStyle } from '@/studio/shared/scene-styles'
+import { shellConfirm } from '@/studio/platform/shell-chrome'
+import { useChromeStore } from '@/core/state/chrome-store'
 import { disposeStudioSelects, enhanceStudioSelect, initializeStudioSelects, syncStudioSelect } from '../editor/widgets'
 import {
   createViewportTransition,
@@ -476,39 +478,18 @@ function createStudio(
     trigger: HTMLElement | null = doc.activeElement instanceof HTMLElement ? doc.activeElement : null,
   ): Promise<boolean> {
     if (confirmationCancel || closed) return Promise.resolve(false)
-    const confirmation = el('dialog', 'mts-confirmation')
-    const heading = el('h2', '', titleText)
-    const message = el('p', '', messageText)
-    heading.id = 'material-theme-confirmation-title'
-    message.id = 'material-theme-confirmation-message'
-    confirmation.setAttribute('aria-labelledby', heading.id)
-    confirmation.setAttribute('aria-describedby', message.id)
-    const actions = el('div', 'mts-confirmation-actions')
-    return new Promise<boolean>((resolveConfirmation) => {
-      let finished = false
-      const cancel = () => finish(false)
-      const finish = (value: boolean) => {
-        if (finished || confirmationCancel !== cancel) return
-        finished = true
-        confirmationCancel = null
-        if (confirmation.open) confirmation.close()
-        confirmation.remove()
-        if (!closed && trigger?.isConnected) trigger.focus({ preventScroll: true })
-        resolveConfirmation(value)
-      }
-      confirmationCancel = cancel
-      const cancelButton = button('取消', cancel)
-      const confirmButton = button(actionLabel, () => finish(true), 'mts-confirmation-action')
-      actions.append(cancelButton, confirmButton)
-      confirmation.append(heading, message, actions)
-      confirmation.addEventListener('cancel', (event) => {
-        event.preventDefault()
-        cancel()
-      })
-      confirmation.addEventListener('close', cancel)
-      dialog.append(confirmation)
-      confirmation.showModal()
-      cancelButton.focus()
+    confirmationCancel = () => {
+      useChromeStore().resolveConfirm(false, 'dismiss')
+    }
+    return shellConfirm({
+      title: titleText,
+      message: messageText,
+      confirmLabel: actionLabel,
+      cancelLabel: '取消',
+      tone: 'danger',
+    }).finally(() => {
+      confirmationCancel = null
+      if (!closed && trigger?.isConnected) trigger.focus({ preventScroll: true })
     })
   }
 

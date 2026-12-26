@@ -1863,26 +1863,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             (vacuumEntityProbe: any) => vacuumEntityProbe.entityId === vector.map?.entityId,
           )?.platform,
           confirmVacuumPrimaryChange = (proceed: () => void, message: string) => {
-            const confirmDialogElement = editorHost.createElement('dialog', 'settings-dialog i3d-add-dialog'),
-              closeConfirmDialog = () => {
-                confirmDialogElement.close()
-                confirmDialogElement.remove()
-              },
-              confirmButtonElement = editorHost.createButton('确定更换', () => {
-                closeConfirmDialog()
-                !editorHost.isDisposed &&
-                  editorHost.isAccessAllowed &&
-                  editorHost.getItemList().includes(vector) &&
-                  proceed()
-              }),
-              cancelButtonElement = editorHost.createButton('取消', closeConfirmDialog),
-              confirmBodyElement = editorHost.createElement('p', 'i3d-add-dialog-body', message)
-            confirmDialogElement.append(confirmBodyElement, cancelButtonElement, confirmButtonElement)
-            confirmDialogElement.addEventListener('cancel', (confirmCancelEvent: any) => {
-              confirmCancelEvent.preventDefault(), closeConfirmDialog()
-            })
-            editorHost.panelElement.append(confirmDialogElement)
-            confirmDialogElement.showModal()
+            void openDeviceChangeDialog(proceed, message)
           }
         let refreshVacuumMapNote = () => {}
         const vacuumDeviceButton = editorHost.createButton(

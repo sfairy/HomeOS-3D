@@ -21,7 +21,7 @@
         }}</RouterLink>
       </template>
     </VEmptyState>
-    <div v-else class="wf-list">
+    <div v-else class="wf-list custom-scrollbar">
       <div v-for="day in forecastData" :key="day.datetime" class="wf-row">
         <div class="wf-date">
           <span class="wf-day">{{ dayLabel(day.datetime) }}</span>

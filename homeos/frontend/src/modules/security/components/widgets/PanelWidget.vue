@@ -1,6 +1,6 @@
 <!-- SecurityPanelWidget.vue / components/widgets/security 全屋安防 Hub 总面板：顶部页签式 HubHeader，主 tab 分布防操作（在家/离家/睡眠/撤防）+ 区域勾选 + 告警事件列表与安防策略统计。 -->
 <template>
-  <article class="sp-card widget-hub-root">
+  <article :class="['sp-card widget-hub-root', modeToneClass]">
     <HubHeader
       v-model="activeTab"
       title="全屋安防"
@@ -237,6 +237,15 @@ const modeBadgeClass = computed(() => {
   if (mode === 'armed_away') return 'sp-badge--away'
   if (mode === 'armed_night') return 'sp-badge--night'
   return 'sp-badge--armed'
+})
+
+const modeToneClass = computed(() => {
+  const mode = currentMode.value
+  if (mode === 'disarmed') return 'sp-card--disarmed'
+  if (mode === 'armed_home') return 'sp-card--armed-home'
+  if (mode === 'armed_away') return 'sp-card--armed-away'
+  if (mode === 'armed_night') return 'sp-card--armed-night'
+  return ''
 })
 
 const armedZoneCount = computed(() => panelZones.value.filter((z) => z.armed).length)

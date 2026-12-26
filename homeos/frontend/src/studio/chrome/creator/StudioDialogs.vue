@@ -52,10 +52,19 @@
     <!-- 删除楼层确认：删除不可撤销，必须先让用户看到楼层名再确认。 -->
     <dialog id="floor-delete-dialog" class="scale-dialog floor-delete-dialog" aria-labelledby="floor-delete-title">
         <form id="floor-delete-form" method="dialog">
-            <button id="floor-delete-close" class="dialog-close" type="button" aria-label="关闭删除楼层提示">×</button>
-            <span class="dialog-index">DELETE FLOOR</span>
-            <h2 id="floor-delete-title">删除这个楼层？</h2>
-            <p>确定删除“<strong id="floor-delete-name"></strong>”吗？这一层的绘图数据不会保留，此操作无法撤销。</p>
+            <div class="native-confirm-main">
+                <div class="native-confirm-icon is-danger" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                        <path d="M12 8v4" /><path d="M12 16h.01" />
+                    </svg>
+                </div>
+                <div class="native-confirm-copy">
+                    <h2 id="floor-delete-title" class="hos-modal-title">删除这个楼层？</h2>
+                    <p>确定删除“<strong id="floor-delete-name"></strong>”吗？这一层的绘图数据不会保留，此操作无法撤销。</p>
+                </div>
+                <button id="floor-delete-close" class="native-confirm-close" type="button" aria-label="关闭删除楼层提示">×</button>
+            </div>
             <div class="dialog-actions"><button id="floor-delete-cancel" type="button">取消</button><button
                     id="floor-delete-confirm" class="floor-delete-confirm" type="submit">删除楼层</button></div>
         </form>
@@ -64,10 +73,19 @@
     <!-- 删除导出存档确认：只删保存的视角与设置，不动楼层与户型。 -->
     <dialog id="export-preset-delete-dialog" class="scale-dialog floor-delete-dialog" aria-labelledby="export-preset-delete-title">
         <form id="export-preset-delete-form" method="dialog">
-            <button id="export-preset-delete-close" class="dialog-close" type="button" aria-label="关闭删除存档提示">×</button>
-            <span class="dialog-index">DELETE PRESET</span>
-            <h2 id="export-preset-delete-title">删除这个导出存档？</h2>
-            <p>确定删除“<strong id="export-preset-delete-name"></strong>”吗？只会删除保存的导出视角和设置，不会删除楼层或户型。</p>
+            <div class="native-confirm-main">
+                <div class="native-confirm-icon is-danger" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                        <path d="M12 8v4" /><path d="M12 16h.01" />
+                    </svg>
+                </div>
+                <div class="native-confirm-copy">
+                    <h2 id="export-preset-delete-title" class="hos-modal-title">删除这个导出存档？</h2>
+                    <p>确定删除“<strong id="export-preset-delete-name"></strong>”吗？只会删除保存的导出视角和设置，不会删除楼层或户型。</p>
+                </div>
+                <button id="export-preset-delete-close" class="native-confirm-close" type="button" aria-label="关闭删除存档提示">×</button>
+            </div>
             <div class="dialog-actions"><button id="export-preset-delete-cancel" type="button">取消</button><button
                     id="export-preset-delete-confirm" class="floor-delete-confirm" type="submit">删除存档</button></div>
         </form>
@@ -77,11 +95,20 @@
     <dialog id="drawing-light-notice-dialog" class="scale-dialog export-notice-dialog"
         aria-labelledby="drawing-light-notice-title">
         <form method="dialog">
-            <button class="dialog-close" type="submit" aria-label="关闭灯光性能提示">×</button>
-            <span class="dialog-index">LIGHTING NOTICE</span>
-            <h2 id="drawing-light-notice-title">灯光开启较多</h2>
-            <p>同时开启较多灯光可能导致卡顿，建议配置完成后关闭，需要时再开启。</p>
-            <div class="export-notice-summary"><span>当前已开启</span><strong id="drawing-light-notice-count"></strong>
+            <div class="native-confirm-main">
+                <div class="native-confirm-icon is-warning" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+                        <path d="M12 9v4M12 17h.01" />
+                    </svg>
+                </div>
+                <div class="native-confirm-copy">
+                    <h2 id="drawing-light-notice-title" class="hos-modal-title">灯光开启较多</h2>
+                    <p>同时开启较多灯光可能导致卡顿，建议配置完成后关闭，需要时再开启。</p>
+                    <div class="export-notice-summary"><span>当前已开启</span><strong id="drawing-light-notice-count"></strong>
+                    </div>
+                </div>
+                <button class="native-confirm-close" type="submit" aria-label="关闭灯光性能提示">×</button>
             </div>
             <div class="dialog-actions"><button class="primary-action" type="submit" data-initial-focus>知道了</button></div>
         </form>
@@ -114,11 +141,21 @@
     <dialog id="studio-exit-dialog" class="scale-dialog export-notice-dialog studio-exit-dialog"
         aria-labelledby="studio-exit-title">
         <form method="dialog">
-            <span class="dialog-index">SAVE BEFORE LEAVING</span>
-            <h2 id="studio-exit-title" class="hos-modal-title">退出户型绘制？</h2>
-            <p id="studio-exit-message" role="status"></p>
+            <div class="native-confirm-main">
+                <div class="native-confirm-icon is-danger" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                        <path d="M12 8v4" /><path d="M12 16h.01" />
+                    </svg>
+                </div>
+                <div class="native-confirm-copy">
+                    <h2 id="studio-exit-title" class="hos-modal-title">退出户型绘制？</h2>
+                    <p id="studio-exit-message" role="status"></p>
+                </div>
+                <button id="studio-exit-close" class="native-confirm-close" type="button" aria-label="继续编辑">×</button>
+            </div>
             <div class="dialog-actions hos-modal-footer">
-                <button id="studio-exit-discard" type="button">不保存并退出</button>
+                <button id="studio-exit-discard" class="native-confirm-danger" type="button">不保存并退出</button>
                 <button id="studio-exit-continue" type="button" data-initial-focus>继续编辑</button>
                 <button id="studio-exit-save" class="primary-action" type="button">保存并退出</button>
             </div>
@@ -127,13 +164,22 @@
 
     <dialog id="save-conflict-dialog" class="scale-dialog export-notice-dialog save-conflict-dialog" aria-labelledby="save-conflict-title">
         <form method="dialog">
-            <span class="dialog-index">SAVE CONFLICT</span>
-            <h2 id="save-conflict-title" class="hos-modal-title">其他页面已经修改了户型</h2>
-            <p>为避免覆盖另一处修改，自动保存已暂停。请选择加载服务器版本，或明确使用当前页面覆盖。</p>
-            <div class="export-notice-summary"><span>当前页面内容</span><strong>仍保留，尚未丢失</strong></div>
+            <div class="native-confirm-main">
+                <div class="native-confirm-icon is-warning" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+                        <path d="M12 9v4M12 17h.01" />
+                    </svg>
+                </div>
+                <div class="native-confirm-copy">
+                    <h2 id="save-conflict-title" class="hos-modal-title">其他页面已经修改了户型</h2>
+                    <p>为避免覆盖另一处修改，自动保存已暂停。请选择加载服务器版本，或明确使用当前页面覆盖。</p>
+                    <div class="export-notice-summary"><span>当前页面内容</span><strong>仍保留，尚未丢失</strong></div>
+                </div>
+            </div>
             <div class="dialog-actions hos-modal-footer">
                 <button id="save-conflict-load" type="button">加载服务器版本</button>
-                <button id="save-conflict-overwrite" class="primary-action" type="button">使用当前页面覆盖</button>
+                <button id="save-conflict-overwrite" class="native-confirm-warning" type="button">使用当前页面覆盖</button>
             </div>
         </form>
     </dialog>
@@ -180,17 +226,26 @@
         </form>
     </dialog>
 
-    <dialog id="export-overwrite-dialog" class="scale-dialog export-notice-dialog" aria-labelledby="export-overwrite-title">
+    <dialog id="export-overwrite-dialog" class="scale-dialog export-notice-dialog export-overwrite-dialog" aria-labelledby="export-overwrite-title">
         <form method="dialog">
-            <button id="export-overwrite-close" class="dialog-close" type="button" aria-label="关闭同名导图提示">×</button>
-            <span class="dialog-index">EXPORT EXISTS</span>
-            <h2 id="export-overwrite-title" class="hos-modal-title">同名导图已经存在</h2>
-            <p>导图“<strong id="export-overwrite-name"></strong>”已经保存在 NAS 中。覆盖会整体替换原文件夹，原来存在但本次未勾选的文件也会删除。</p>
-            <div class="export-notice-summary"><span>已有仪表盘引用</span><strong>同名图片将自动更新</strong></div>
+            <div class="native-confirm-main">
+                <div class="native-confirm-icon is-danger" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                        <path d="M12 8v4" /><path d="M12 16h.01" />
+                    </svg>
+                </div>
+                <div class="native-confirm-copy">
+                    <h2 id="export-overwrite-title" class="hos-modal-title">同名导图已经存在</h2>
+                    <p>导图“<strong id="export-overwrite-name"></strong>”已经保存在 NAS 中。覆盖会整体替换原文件夹，原来存在但本次未勾选的文件也会删除。</p>
+                    <div class="export-notice-summary"><span>已有仪表盘引用</span><strong>同名图片将自动更新</strong></div>
+                </div>
+                <button id="export-overwrite-close" class="native-confirm-close" type="button" aria-label="关闭同名导图提示">×</button>
+            </div>
             <div class="dialog-actions hos-modal-footer">
                 <button id="export-overwrite-cancel" type="button">取消</button>
                 <button id="export-overwrite-rename" type="button">修改名称</button>
-                <button id="export-overwrite-confirm" class="primary-action" type="button">覆盖更新</button>
+                <button id="export-overwrite-confirm" class="native-confirm-danger" type="button">覆盖更新</button>
             </div>
         </form>
     </dialog>

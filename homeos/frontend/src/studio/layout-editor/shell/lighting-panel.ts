@@ -316,6 +316,7 @@ export async function assetIdToDelete(
       ' 个控件会部分或全部位于画布范围之外。\n\n继续后，锁定的控件不会自动缩放或移动。你可以在编辑器中手动把它们移回画布范围内。',
     confirmLabel: '继续修改',
     cancelLabel: '返回修改',
+    tone: 'warning',
   })
 }
 

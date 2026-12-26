@@ -135,10 +135,22 @@ export function createConfigurationFeedback({
       const dialogElement = create('dialog', '', 'settings-dialog i3d-unsaved-dialog') as HTMLDialogElement
       unsavedDialogElement = dialogElement
       dialogElement.setAttribute('aria-label', '尚有未保存的修改')
+      const mainElement = create('div', '', 'native-confirm-main')
+      const iconElement = create('div', '', 'native-confirm-icon is-danger')
+      iconElement.setAttribute('aria-hidden', 'true')
+      iconElement.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>'
+      const copyElement = create('div', '', 'native-confirm-copy')
       const headingElement = create('h3', '尚有未保存的修改')
       headingElement.className = 'hos-modal-title'
-      const noteElement = create('p', '退出会放弃本窗口尚未保存的修改。已应用的配置不会撤销。'),
-        actionsElement = create('div', '', 'dialog-actions hos-modal-footer'),
+      const noteElement = create('p', '退出会放弃本窗口尚未保存的修改。已应用的配置不会撤销。')
+      copyElement.append(headingElement, noteElement)
+      const closeButton = create('button', '×', 'native-confirm-close') as HTMLButtonElement
+      closeButton.type = 'button'
+      closeButton.setAttribute('aria-label', '继续编辑')
+      closeButton.addEventListener('click', closeUnsavedDialog)
+      mainElement.append(iconElement, copyElement, closeButton)
+      const actionsElement = create('div', '', 'dialog-actions hos-modal-footer'),
         actionButtons: HTMLButtonElement[] = []
       const addAction = (label: string, handleClick: () => void) => {
         const actionButton = create('button', label) as HTMLButtonElement
@@ -150,10 +162,11 @@ export function createConfigurationFeedback({
         return actionButton
       }
       addAction('继续编辑', closeUnsavedDialog)
-      addAction('放弃修改并退出', () => {
+      const discardAndExitButton = addAction('放弃修改并退出', () => {
         closeUnsavedDialog()
         proceed()
       })
+      discardAndExitButton.className = 'hos-modal-btn hos-modal-btn--danger'
       const saveAndExitButton = addAction('保存配置并退出', async () => {
         if (saveAndExitButton.disabled) return
         for (const actionButton of actionButtons) actionButton.disabled = true
@@ -170,7 +183,7 @@ export function createConfigurationFeedback({
         }
       })
       saveAndExitButton.className = 'hos-modal-btn hos-modal-btn--primary primary'
-      dialogElement.append(headingElement, noteElement, actionsElement)
+      dialogElement.append(mainElement, actionsElement)
       dialogElement.addEventListener('cancel', (cancelEvent: Event) => {
         // `cancel` 会继续冒泡到外层弹窗（配置/安防编辑器本身也是一个 dialog），不拦住就会「关掉未保存提示的同时把整个配置弹窗一起关了」。
         cancelEvent.preventDefault()

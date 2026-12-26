@@ -343,23 +343,44 @@ function shellScale() {
   return rect && rect.width > 0 ? rect.width / AGENT_COMPANION_FACE_SIZE : 1
 }
 
-/** 把中心点夹在视口内，保证圆脸完整可见（边距同样按壳层缩放换算） */
+/** 百分比相对壳层解析：`position:fixed` 落在缩放后的 `.app-shell` 里，不能按 window 换算。 */
+function stageBox() {
+  const shell = document.querySelector('.app-shell')
+  if (shell instanceof HTMLElement) {
+    const rect = shell.getBoundingClientRect()
+    if (rect.width > 0 && rect.height > 0) {
+      return { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+    }
+  }
+  const viewport = viewportSize()
+  return { left: 0, top: 0, width: viewport.width, height: viewport.height }
+}
+
+function centerFromPercent(xPercent: number, yPercent: number) {
+  const box = stageBox()
+  return {
+    x: box.left + (xPercent / 100) * box.width,
+    y: box.top + (yPercent / 100) * box.height,
+  }
+}
+
+function percentFromCenter(center: { x: number; y: number }) {
+  const box = stageBox()
+  return centerToPercent({ x: center.x - box.left, y: center.y - box.top }, box)
+}
+
+/** 把中心点夹在视口内，整页任意位置都可停靠，只保证圆脸完整可见。 */
 function clampCenter(center: { x: number; y: number }) {
   return clampCompanionCenter(center, viewportSize(), shellScale())
 }
 
-/** 当前落点（视口百分比）：拖动中读 dragCenter，否则读布局配置 */
+/** 当前落点（壳层百分比）：拖动中读 dragCenter，否则读布局配置 */
 const positionPercent = computed(() => {
   if (dragCenter.value) {
-    return centerToPercent(clampCenter(dragCenter.value), viewportSize())
+    return percentFromCenter(clampCenter(dragCenter.value))
   }
   const resolved = resolveAgentCompanionPosition(config.value)
-  const viewport = viewportSize()
-  const center = clampCenter({
-    x: (resolved.xPercent / 100) * viewport.width,
-    y: (resolved.yPercent / 100) * viewport.height,
-  })
-  return centerToPercent(center, viewport)
+  return percentFromCenter(clampCenter(centerFromPercent(resolved.xPercent, resolved.yPercent)))
 })
 
 const positionStyle = computed(() => ({
@@ -648,13 +669,13 @@ function onPointerLeave() {
 function persistPosition(center: { x: number; y: number }) {
   const agentConfig = layoutStore.layoutConfig?.agentConfig
   if (!agentConfig || !layoutStore.isConfigLoaded) return
-  const { width, height } = viewportSize()
   const clamped = clampCenter(center)
+  const percent = percentFromCenter(clamped)
   const current = normalizeAgentCompanion(agentConfig.companion)
   agentConfig.companion = {
     ...current,
-    xPercent: clampCompanionPercent((clamped.x / width) * 100, 50),
-    yPercent: clampCompanionPercent((clamped.y / height) * 100, 60),
+    xPercent: clampCompanionPercent(percent.xPercent, 50),
+    yPercent: clampCompanionPercent(percent.yPercent, 60),
   }
   void layoutStore.saveLayout(true)
 }

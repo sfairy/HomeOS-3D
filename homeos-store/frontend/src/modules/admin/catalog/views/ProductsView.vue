@@ -211,6 +211,7 @@ async function removeImage(product: Product) {
     message: `将删除「${product.name}」的自定义商品图。`,
     detail: "同时会<b>删除磁盘上的图片文件</b>，前台该商品回落到默认标识。此操作不可撤销。",
     confirmLabel: "移除图片",
+    tone: "danger",
   });
   if (!ok) return;
   try {

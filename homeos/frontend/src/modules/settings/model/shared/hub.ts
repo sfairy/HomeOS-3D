@@ -128,7 +128,9 @@ export function useProfileManagement() {
     const confirmed = await chrome.confirm(
       `确定要切换到方案 "${name}" 吗？切换后页面可能需要重新加载。${pendingHint}`,
       '切换显示方案',
-      pendingParts.length ? { type: 'danger', confirmText: '丢弃并切换', cancelText: '留在当前方案' } : undefined,
+      pendingParts.length
+        ? { type: 'danger', confirmText: '丢弃并切换', cancelText: '留在当前方案' }
+        : { type: 'warning', confirmText: '切换方案' },
     )
     if (confirmed) {
       try {

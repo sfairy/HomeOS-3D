@@ -1712,29 +1712,30 @@
     width: 13px;
     height: 13px;
     flex-shrink: 0;
-    opacity: 0.72;
+    opacity: 0.9;
+    color: var(--mode-accent, inherit);
     transition: opacity var(--sec-btn-ease);
   }
 
-  .sec-dash-mode-btn:hover:not(:disabled) {
-    background: var(--sec-btn-bg-hover);
-    border-color: rgba(255, 255, 255, 0.14);
+  .sec-dash-mode-btn:hover:not(:disabled):not(.sec-dash-mode-btn--active) {
+    background: color-mix(in srgb, var(--mode-accent, var(--sec-btn-bg-hover)) 10%, var(--sec-btn-bg-hover));
+    border-color: color-mix(in srgb, var(--mode-accent, rgba(255, 255, 255, 0.14)) 36%, rgba(255, 255, 255, 0.14));
     color: var(--sec-btn-text-hover);
   }
 
   .sec-dash-mode-btn--active {
-    color: var(--hos-on-accent);
-    border-color: color-mix(in srgb, var(--mode-accent, var(--page-accent)) 45%, rgba(0, 0, 0, 0));
+    color: var(--mode-accent, var(--hos-on-accent));
+    border-color: color-mix(in srgb, var(--mode-accent, var(--page-accent)) 72%, rgba(0, 0, 0, 0));
     background:
       radial-gradient(
         ellipse at 50% 0%,
-        color-mix(in srgb, var(--mode-accent, var(--page-accent)) 22%, rgba(0, 0, 0, 0)) 0%,
-        transparent 70%
+        color-mix(in srgb, var(--mode-accent, var(--page-accent)) 30%, rgba(0, 0, 0, 0)) 0%,
+        transparent 72%
       ),
-      color-mix(in srgb, var(--mode-accent, var(--page-accent)) 12%, rgba(0, 0, 0, 0));
+      color-mix(in srgb, var(--mode-accent, var(--page-accent)) 22%, rgba(0, 0, 0, 0));
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--mode-accent, var(--page-accent)) 18%, rgba(0, 0, 0, 0)),
-      0 2px 10px color-mix(in srgb, var(--mode-accent, var(--page-accent)) 10%, rgba(0, 0, 0, 0));
+      0 0 0 1px color-mix(in srgb, var(--mode-accent, var(--page-accent)) 40%, rgba(0, 0, 0, 0)),
+      0 0 14px color-mix(in srgb, var(--mode-accent, var(--page-accent)) 26%, rgba(0, 0, 0, 0));
   }
 
   .sec-dash-mode-btn:hover:not(:disabled) svg,
