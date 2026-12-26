@@ -22,12 +22,15 @@
 .interaction3d-stage .i3d-popup-body > * {
   flex-shrink: 0;
 }
-.interaction3d-stage .i3d-light-panel:is(.is-climate-panel, .is-airer-panel, .is-television-panel, .is-nas-panel, .is-cover-panel) {
+.interaction3d-stage
+  .i3d-light-panel:is(.is-climate-panel, .is-airer-panel, .is-television-panel, .is-nas-panel, .is-cover-panel) {
   height: auto;
   max-height: none;
   overflow: hidden;
 }
-.interaction3d-stage .i3d-light-panel > :is(.i3d-climate-panel, .i3d-television-panel, .i3d-nas-panel, .i3d-device-panel, .i3d-lock-panel),
+.interaction3d-stage
+  .i3d-light-panel
+  > :is(.i3d-climate-panel, .i3d-television-panel, .i3d-nas-panel, .i3d-device-panel, .i3d-lock-panel),
 .interaction3d-stage .is-airer-panel > .i3d-cover-panel {
   display: flex;
   flex-direction: column;

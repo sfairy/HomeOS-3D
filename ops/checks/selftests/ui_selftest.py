@@ -567,7 +567,8 @@ def _mdi_icon_bundle() -> None:
         pack.write_bytes(gzip.compress(json.dumps(payload).encode("utf-8")))
         bundle = icons_module._bundle(str(pack))
         index = icons_module._bundle_index(str(pack))
-        check("pack 存在时能读出图标", bundle.get("icons") and index.get("wall-sconce-flat", {}).get("svg", "").startswith("<svg"))
+        packed_svg = str(index.get("wall-sconce-flat", {}).get("svg") or "")
+        check("pack 存在时能读出图标", bool(bundle.get("icons")) and packed_svg.startswith("<svg"))
 
         missing = Path(tmp) / "missing.pack"
         empty = icons_module._load_from_source("")

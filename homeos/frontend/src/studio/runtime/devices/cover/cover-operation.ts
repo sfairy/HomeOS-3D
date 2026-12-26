@@ -162,11 +162,7 @@ function advanceOperation(
  * 若把「还没动」当成仅开，面板会立刻写成「已打开 · 开度未确认」，看起来像没关上。
  * 真正的仅开：状态或位置已经离开过起点，并且当前又回到已打开且开度 100。
  */
-function isOpenOnlyReport(
-  operation: CoverOperation,
-  next: CoverObservation,
-  previous: CoverObservation,
-): boolean {
+function isOpenOnlyReport(operation: CoverOperation, next: CoverObservation, previous: CoverObservation): boolean {
   if (operation.target === null) return false
   if (!(operation.target < (operation.initial ?? 0) && next.position === 100)) return false
   if (next.state === 'closing' || next.state === 'opening') return false

@@ -1575,11 +1575,9 @@ export function createPurifierExtras({
               } else if (cardState.pending) {
                 errorElement.textContent = ''
                 cardState.timer = setTimeout(() => {
-                  if (generationAtSend !== generation || requestGeneration !== cardState.controlGeneration) return
-                  // 超时只结束转圈，期望值留给迟到回执核对。
-                  ;(cardState.pending = false),
-                    (errorElement.textContent = EXTRA_NO_FEEDBACK_MESSAGE),
-                    refreshRows()
+                  if (generationAtSend !== generation || requestGeneration !== cardState.controlGeneration)
+                    return // 超时只结束转圈，期望值留给迟到回执核对。
+                  ;(cardState.pending = false), (errorElement.textContent = EXTRA_NO_FEEDBACK_MESSAGE), refreshRows()
                 }, interaction3dControlTimeout())
                 cardState.timer.unref?.()
               }

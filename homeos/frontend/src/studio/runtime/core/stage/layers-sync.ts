@@ -348,16 +348,11 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
         (child) => child instanceof HTMLElement && !child.hidden && getComputedStyle(child).display !== 'none',
       ) as HTMLElement | undefined
       return (
-        Math.max(
-          panel.scrollHeight || 0,
-          panel.offsetHeight || 0,
-          visibleChild ? visibleChild.scrollHeight + 40 : 0,
-        ) || 400
+        Math.max(panel.scrollHeight || 0, panel.offsetHeight || 0, visibleChild ? visibleChild.scrollHeight + 40 : 0) ||
+        400
       )
     })(),
-    lightPanelContentHeight = deps.lightPanelSection.classList.contains('is-light-combination')
-      ? 0
-      : lightPanelHeight,
+    lightPanelContentHeight = deps.lightPanelSection.classList.contains('is-light-combination') ? 0 : lightPanelHeight,
     speakerPanelReservedHeight = lightPanelHeight
   // 楼层栏宽度/高度只在字号、缩放、楼层项文本或字体加载状态变化时才可能变化。
   const floorTabsMeasureKey =
