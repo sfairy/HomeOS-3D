@@ -1,11 +1,10 @@
-/* ── 附加面板控件区统一用 --i3d-control-max-height 收口，反馈条用 --i3d-feedback-top 贴顶。 */
+/* ── 附加面板正文按内容撑高，反馈条用 --i3d-feedback-top 贴顶。 */
 .i3d-climate-panel {
-  --i3d-control-max-height: calc(var(--hos-screen-h, 100dvh) * 0.62);
   --i3d-feedback-top: 0px;
 }
 .i3d-climate-panel .i3d-popup-body {
-  max-height: var(--i3d-control-max-height);
-  overflow-y: auto;
+  max-height: none;
+  overflow: visible;
 }
 .i3d-device-power {
   flex: none;

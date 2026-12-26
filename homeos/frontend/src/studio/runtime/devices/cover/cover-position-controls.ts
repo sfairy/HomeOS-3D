@@ -37,6 +37,7 @@ export function createCoverPositionRow(labelText: string, legendItems: string[])
   heading.append(label, output)
   const slider = document.createElement('input')
   Object.assign(slider, { type: 'range', min: '0', max: '100', step: '1' })
+  slider.classList.add('hb-range')
   slider.setAttribute('aria-label', labelText)
   const legend = document.createElement('span')
   legend.className = 'hb-cover-details-position-legend'

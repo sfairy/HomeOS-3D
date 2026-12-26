@@ -521,10 +521,68 @@ def _ui_day_night_schema() -> None:
     report("仪表盘日夜与弹窗主题")
 
 
+def _mdi_icon_bundle() -> None:
+    """生产镜像路径比仓库浅，图标接口不能再靠 ``parents[6]`` 找源目录。
+
+    回归背景：``/api/v1/icons/asset/*.svg`` 每次都会先算源目录。容器里
+    ``/app/api/modules/studio/routers/icons*.so`` 上溯 6 级会 ``IndexError``，
+    即使 ``mdi-bundle.pack`` 已经在 ``frontend_dir`` 里，所有设备状态 MDI 也会一起 500。
+    """
+
+    import gzip
+    import json
+    import tempfile
+    from pathlib import Path
+
+    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path
+
+    ensure_repo_on_path()
+
+    from homeos.backend.api.modules.studio.routers import icons as icons_module
+
+    source_dir = icons_module._source_dir_str()
+    check("开发树能定位 MDI 源目录", bool(source_dir) and Path(source_dir, "meta.json").is_file(), source_dir)
+
+    production_file = Path("/app/api/modules/studio/routers/icons.cpython-315-x86_64-linux-gnu.so")
+    check("生产 .so 路径上溯 6 级会越界", len(production_file.parents) < 7)
+
+    icons_module._bundle_cached.cache_clear()
+    icons_module._bundle_index.cache_clear()
+    icons_module._metadata.cache_clear()
+
+    with tempfile.TemporaryDirectory() as tmp:
+        pack = Path(tmp) / "mdi-bundle.pack"
+        payload = {
+            "version": icons_module.MDI_VERSION,
+            "icons": [
+                {
+                    "name": "wall-sconce-flat",
+                    "aliases": [],
+                    "tags": [],
+                    "deprecated": False,
+                    "svg": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5 5h14v6H5z"/></svg>',
+                }
+            ],
+        }
+        pack.write_bytes(gzip.compress(json.dumps(payload).encode("utf-8")))
+        bundle = icons_module._bundle(str(pack))
+        index = icons_module._bundle_index(str(pack))
+        check("pack 存在时能读出图标", bundle.get("icons") and index.get("wall-sconce-flat", {}).get("svg", "").startswith("<svg"))
+
+        missing = Path(tmp) / "missing.pack"
+        empty = icons_module._load_from_source("")
+        check("源目录缺失时返回空包而不是抛错", empty.get("icons") == [])
+        fallback = icons_module._bundle(str(missing))
+        check("无 pack 时回退到开发源目录", any(item.get("name") == "wall-sconce-flat" for item in fallback.get("icons") or []))
+
+    report("MDI 图标包")
+
+
 def main() -> int:
     _ui_assets()
     _ui_config_export()
     _ui_day_night_schema()
+    _mdi_icon_bundle()
     report("UI 资源与配置")
     return 0
 

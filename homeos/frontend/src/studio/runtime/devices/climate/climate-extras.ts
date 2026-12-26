@@ -13,6 +13,10 @@ import { bindRangeGesture } from '@/studio/shared/util/range-gesture'
 import { formatEntityNumber, formatHANumber } from '@/studio/shared/util/ha-number'
 import { createNativeExtraPanel } from '../../contracts/panel-registry'
 import { nativeExtraKind, nativeExtraMinimumWidth } from '../../contracts/native-extra'
+import { interaction3dControlTimeout } from '@/studio/shared/util/control-timeout'
+
+/** 附加卡片等待 HA 回执的文案；超时后仍保留期望值，迟到回报可清掉这句提示。 */
+const EXTRA_NO_FEEDBACK_MESSAGE = '设备未响应，请重试'
 
 /** 实体可用性判定：离线/未知态不可用，但 button/input_button 的 unknown 态视为可执行。 */
 function entityUsable(entityId: any, state: any) {
@@ -393,17 +397,18 @@ function extraCommand(controlItem: any, controlState: any, controlValue: any) {
   }
 }
 function extraLayout(controls: any) {
-  return controls.map(({ label: label, ...rest }: any) => ({
-    ...rest,
-    type: extraTypes(rest.entityId)[0],
-    columns: [1, 2, 3, 4].includes(rest.columns)
-      ? rest.columns
-      : extraTypes(rest.entityId)[0] === 'picture'
+  // 配置里的卡片标题必须留下来：NAS 指标、自定义附加卡都靠 label 显示，排序保存也不能把它丢掉。
+  return controls.map((control: any) => ({
+    ...control,
+    type: extraTypes(control.entityId)[0],
+    columns: [1, 2, 3, 4].includes(control.columns)
+      ? control.columns
+      : extraTypes(control.entityId)[0] === 'picture'
         ? 2
-        : ['select', 'number'].includes(extraTypes(rest.entityId)[0])
+        : ['select', 'number'].includes(extraTypes(control.entityId)[0])
           ? 1
           : 3,
-    rows: rest.rows === 2 ? 2 : 1,
+    rows: control.rows === 2 ? 2 : 1,
   }))
 }
 function moveExtra(controlList: any, movedEntityId: any, targetPositionEntityId: any) {
@@ -616,8 +621,25 @@ export function createPurifierExtras({
           ? 96
           : nativeKind
             ? nativeExtraMinimumWidth(entry.entityId, readState(entry.entityId))
-            : 64,
-      neededSpan = (COLUMN_SPAN as any)[entry.columns],
+            : 64
+    // 展示态不沿用编辑器里混搭的列宽：窄弹窗统一两列，避免开关/下拉被单独拉宽后留下空洞。
+    if (!viewModel.editing) {
+      const threeColWidth = ((gridWidth + 8) * 2) / 6 - 8,
+        halfWidth = ((gridWidth + 8) * 3) / 6 - 8,
+        uniformSpan = entry.type === 'picture' || cardMinWidth > halfWidth ? 6 : threeColWidth < 120 ? 3 : 2,
+        span =
+          [2, 3, 4, 6].find(
+            (spanCandidate) =>
+              spanCandidate >= uniformSpan &&
+              ((gridWidth + 8) * spanCandidate) / 6 - 8 >= Math.min(cardMinWidth, gridWidth),
+          ) || 6
+      return {
+        ...entry,
+        columns: COLUMN_ORDER.find((columnCandidate) => (COLUMN_SPAN as any)[columnCandidate] === span),
+        rows: Math.max(entry.rows, minRows, cardMinWidth > gridWidth ? 2 : 1),
+      }
+    }
+    const neededSpan = (COLUMN_SPAN as any)[entry.columns],
       rangeMinSpan = cardParams.ranges?.length || nativeKind === 'light' ? 3 : 2,
       span =
         [2, 3, 4, 6].find(
@@ -636,29 +658,35 @@ export function createPurifierExtras({
     const rowStyle = doc.defaultView?.getComputedStyle?.(measureRecord.section)
     if (!rowStyle) return rowCount
     const toPx = (cssValue: any) => Number.parseFloat(cssValue) || 0,
-      measured = (fieldNode: any) => (fieldNode && !fieldNode.hidden && fieldNode.offsetHeight) || 0,
+      measured = (fieldNode: any) =>
+        fieldNode && !fieldNode.hidden ? Math.max(fieldNode.offsetHeight || 0, fieldNode.scrollHeight || 0) : 0,
       gap = toPx(rowStyle.rowGap),
       descriptionHeight = measured(measureRecord.description),
+      titleHeight = measured(measureRecord.title),
       controlHeight = measured(measureRecord.control),
       nativeHeight = measured(measureRecord.nativeRoot)
     let content = nativeHeight
       ? descriptionHeight + nativeHeight + (descriptionHeight && nativeHeight ? gap : 0)
       : ['select', 'number'].includes(measureRecord.item.type)
         ? descriptionHeight + controlHeight + (descriptionHeight && controlHeight ? gap : 0)
-        : Math.max(descriptionHeight, controlHeight)
+        : Math.max(descriptionHeight, titleHeight, controlHeight)
     for (const extraRange of measureRecord.ranges || []) content += measured(extraRange.label) + gap
     for (const field of [measureRecord.confirm, measureRecord.error]) {
       const fieldHeight = measured(field)
       fieldHeight && (content += gap + fieldHeight)
     }
-    return (
-      (content +=
-        toPx(rowStyle.paddingTop) +
-        toPx(rowStyle.paddingBottom) +
-        toPx(rowStyle.borderTopWidth) +
-        toPx(rowStyle.borderBottomWidth)),
-      Math.max(rowCount, Math.ceil((content + 8) / 44))
-    )
+    content +=
+      toPx(rowStyle.paddingTop) +
+      toPx(rowStyle.paddingBottom) +
+      toPx(rowStyle.borderTopWidth) +
+      toPx(rowStyle.borderBottomWidth)
+    let rows = Math.max(rowCount, Math.ceil((content + 8) / 44))
+    const cardSection = measureRecord.section as HTMLElement | undefined
+    // 标题换行后 1 行卡会被 36px 行高裁切，scrollHeight 才能反映真实内容高度。
+    if (cardSection && cardSection.clientHeight > 0 && cardSection.scrollHeight > cardSection.clientHeight + 1)
+      rows = Math.max(rows, Math.ceil((cardSection.scrollHeight + 8) / 44))
+    if (measureRecord.item?.type === 'switch' && titleHeight > 16) rows = Math.max(rows, 2)
+    return Math.min(8, rows)
   }
   function syncCardMetrics(metricsRecord: any) {
     if (dragState) return
@@ -671,10 +699,41 @@ export function createPurifierExtras({
     metricsRecord.section.style.getPropertyValue('--extra-rows') !== nextRows &&
       metricsRecord.section.style.setProperty('--extra-rows', nextRows)
   }
+  function equalizePackedRows() {
+    if (viewModel.editing || dragState) return
+    let used = 0,
+      rowCards: any[] = [],
+      rowMax = 1
+    const flushRow = () => {
+      const nextRows = String(rowMax)
+      rowCards.forEach((rowCard) => {
+        rowCard.section.style.getPropertyValue('--extra-rows') !== nextRows &&
+          rowCard.section.style.setProperty('--extra-rows', nextRows)
+      })
+      used = 0
+      rowCards = []
+      rowMax = 1
+    }
+    for (const packedCard of cards as any[]) {
+      const cardSpan = Number(packedCard.section.style.getPropertyValue('--extra-columns')) || 2,
+        cardRows = Number(packedCard.section.style.getPropertyValue('--extra-rows')) || 1
+      used && used + cardSpan > 6 && flushRow()
+      rowCards.push(packedCard)
+      used += cardSpan
+      rowMax = Math.max(rowMax, cardRows)
+      used >= 6 && flushRow()
+    }
+    flushRow()
+  }
+  function syncPackedGrid() {
+    if (dragState) return
+    cards.forEach(syncCardMetrics)
+    equalizePackedRows()
+  }
   const resizeObserver =
     typeof ResizeObserver == 'function'
       ? new ResizeObserver(() => {
-          cards.forEach(syncCardMetrics), positionSelectMenu()
+          syncPackedGrid(), positionSelectMenu()
         })
       : null
   resizeObserver?.observe(hostElement)
@@ -687,6 +746,7 @@ export function createPurifierExtras({
         matchingRecord.section.style.setProperty('--extra-columns', (COLUMN_SPAN as any)[itemFitted.columns]),
         matchingRecord.section.style.setProperty('--extra-rows', measureRows(matchingRecord, itemFitted.rows))
     })
+    equalizePackedRows()
   }
   /** 屏幕阅读器播报：拖拽缩放走到边界（与键盘缩放同一套文案）。 */
   function clearResizeLive() {
@@ -722,7 +782,7 @@ export function createPurifierExtras({
           ? moveExtra(drag.layout, drag.item.entityId, drag.lastTarget)
           : drag.layout
     applyLayout(cancelled ? freshLayout : appliedLayout),
-      (cancelled || !drag.active) && cards.forEach(syncCardMetrics),
+      (cancelled || !drag.active) && syncPackedGrid(),
       drag.handle.hasPointerCapture?.(drag.pointerId) && drag.handle.releasePointerCapture(drag.pointerId),
       !cancelled &&
         drag.active &&
@@ -1021,14 +1081,24 @@ export function createPurifierExtras({
         clearTimeout(row.timer)
         ;(row.pending = false), (row.expected = null), (row.error.textContent = '')
       }
+      // 超时后 pending 已结束，但设备可能晚几秒才回报；命中期望值时清掉过期的未响应提示。
+      if (
+        !row.pending &&
+        row.expected != null &&
+        row.error.textContent === EXTRA_NO_FEEDBACK_MESSAGE &&
+        !row.awaitingReselect &&
+        expectedStateMatches(row.item.type, entityState?.state, row.expected)
+      ) {
+        ;(row.expected = null), (row.error.textContent = '')
+      }
       const rawFriendlyName = stateAttributes.friendly_name
       if (typeof rawFriendlyName == 'string' && rawFriendlyName.trim())
         extraTitleByEntityId.set(row.item.entityId, rawFriendlyName)
       const cachedFriendlyName = extraTitleByEntityId.get(row.item.entityId),
         popupDeviceName =
           catalogCtx.popupDeviceNames?.[row.item.entityId]?.trim() || viewModel.item?.deviceName?.trim(),
-        titleDeviceNames =
-          row.item.independent || catalogMismatch
+        titleDeviceNames = [
+          ...(row.item.independent || catalogMismatch
             ? []
             : row.item.sourceDeviceId
               ? [
@@ -1037,7 +1107,11 @@ export function createPurifierExtras({
                 ]
               : popupDeviceName
                 ? [popupDeviceName]
-                : primaryTitleDeviceNames,
+                : primaryTitleDeviceNames),
+          // 弹窗标题已经写了设备名，卡片上再重复一遍会把窄卡挤成多行。
+          viewModel.item?.deviceName,
+          viewModel.item?.label,
+        ].filter((candidateName: any) => typeof candidateName == 'string' && candidateName.trim()),
         configuredLabel = typeof row.item.label == 'string' && row.item.label.trim() ? row.item.label : null
       // 标题只印名字：实体 ID 对用户没有语义，缺名字时才回退到实体 ID。
       if (
@@ -1089,8 +1163,14 @@ export function createPurifierExtras({
               : '执行'
             : '不可用'),
         row.item.type === 'switch' &&
-          ((row.control.textContent = extraStateLabel(row.item.entityId, entityState, numberFormat)),
+          ((row.control.textContent = ''),
           row.control.setAttribute('role', 'switch'),
+          row.control.setAttribute(
+            'aria-label',
+            (row.title.textContent || row.item.entityId) +
+              '，' +
+              extraStateLabel(row.item.entityId, entityState, numberFormat),
+          ),
           row.control.setAttribute('aria-checked', String(entityState?.state === 'on')),
           row.control.setAttribute('aria-pressed', String(entityState?.state === 'on'))),
         row.item.type === 'switch' &&
@@ -1166,7 +1246,8 @@ export function createPurifierExtras({
         }
         rangeEntry.input.disabled = !!(viewModel.editing || row.rangePending || !available || !rangeInfo)
         const displayedRange =
-          rangeEntry.draft ?? (row.rangeExpected?.key === rangeEntry.key ? row.rangeExpected.value : rangeInfo?.value)
+          rangeEntry.draft ??
+          (row.rangePending && row.rangeExpected?.key === rangeEntry.key ? row.rangeExpected.value : rangeInfo?.value)
         if (rangeInfo) {
           rangeEntry.input.value = String(displayedRange ?? rangeInfo.min)
           syncHtmlRangeProgress(rangeEntry.input)
@@ -1177,6 +1258,12 @@ export function createPurifierExtras({
       }
       syncCardMetrics(row)
     }
+    equalizePackedRows()
+    // 首轮测量时卡片宽度可能尚未稳定，标题换行后再按最终尺寸补一次行数。
+    doc.defaultView?.requestAnimationFrame?.(() => {
+      if (dragState) return
+      syncPackedGrid()
+    })
   }
   /** 清空所有卡片与在途交互（上游 `yt`）：切换来源设备 / 隐藏弹窗 / 配置变更时调用。 */
   function resetActions() {
@@ -1435,6 +1522,7 @@ export function createPurifierExtras({
           controlElement.setAttribute('aria-label', control.label || control.entityId)
           if (controlType === 'number') {
             controlElement.type = 'range'
+            controlElement.classList.add('i3d-aligned-range')
           } else {
             controlElement.className = 'i3d-climate-choice'
             controlElement.type = 'button'
@@ -1488,11 +1576,11 @@ export function createPurifierExtras({
                 errorElement.textContent = ''
                 cardState.timer = setTimeout(() => {
                   if (generationAtSend !== generation || requestGeneration !== cardState.controlGeneration) return
+                  // 超时只结束转圈，期望值留给迟到回执核对。
                   ;(cardState.pending = false),
-                    (cardState.expected = null),
-                    (errorElement.textContent = '设备未响应，请重试'),
+                    (errorElement.textContent = EXTRA_NO_FEEDBACK_MESSAGE),
                     refreshRows()
-                }, 10000)
+                }, interaction3dControlTimeout())
                 cardState.timer.unref?.()
               }
             } catch (error: any) {
@@ -1517,7 +1605,7 @@ export function createPurifierExtras({
               menuElement.setAttribute('role', 'listbox'),
               menuElement.setAttribute('aria-label', (control.label || control.entityId) + ' 选项'),
               (menuElement.hidden = true),
-              cardSection.append(menuElement),
+              cardSection.append(controlElement, menuElement),
               controlElement.addEventListener('click', () => openSelectMenu(cardState)),
               controlElement.addEventListener('keydown', (triggerKeyEvent: any) => {
                 ;['ArrowDown', 'ArrowUp'].includes(triggerKeyEvent.key) &&
@@ -1603,7 +1691,13 @@ export function createPurifierExtras({
             ;(rangeRailElement.className = 'i3d-aligned-range hb-rail-shell i3d-compact-rail'),
               rangeRailElement.append(controlElement),
               cardSection.append(rangeRailElement)
-          } else cardSection.append(controlElement)
+          } else {
+            // 开关卡片此前只渲染拨钮，没有绑定 click，点下去不会下发 turn_on / turn_off。
+            controlElement.addEventListener('click', () => {
+              void cardState.submit()
+            })
+            cardSection.append(controlElement)
+          }
         }
         if (((cardState.ranges = []), controlType === 'switch'))
           for (const rangeSpec of extraRanges(control.entityId, latestAvailableState(control.entityId))) {
@@ -1620,6 +1714,7 @@ export function createPurifierExtras({
               }
             ;(rangeLabel.className = 'i3d-extra-range i3d-aligned-range i3d-compact-rail'),
               (rangeInput.type = 'range'),
+              rangeInput.classList.add('i3d-aligned-range'),
               (rangeInput.min = rangeSpec.min),
               (rangeInput.max = rangeSpec.max),
               (rangeInput.step = rangeSpec.step),
@@ -1666,10 +1761,9 @@ export function createPurifierExtras({
                     rangeGenerationAtSend === generation &&
                       rangeRequestGeneration === cardState.rangeGeneration &&
                       ((cardState.rangePending = false),
-                      (cardState.rangeExpected = null),
-                      (errorElement.textContent = '设备未响应，请重试'),
+                      (errorElement.textContent = EXTRA_NO_FEEDBACK_MESSAGE),
                       refreshRows())
-                  }, 10000)),
+                  }, interaction3dControlTimeout())),
                   cardState.rangeTimer.unref?.())
               } catch (rangeError: any) {
                 rangeGenerationAtSend === generation &&

@@ -6,16 +6,15 @@
   display: flex;
   flex-direction: column;
   width: 360px;
-  height: 160px;
+  height: auto;
+  min-height: 160px;
   max-width: none;
-  /* 弹窗高度封顶按画布最大高度（配置项 maxHeight，默认 75%），超出在面板内滚动。--i3d-control-max-height 已是 popupPlacement 除过缩放的本地高度，不能再除一次。
-     不能再按 --i3d-control-top 动态收缩高度：那会让 scrollHeight 随弹窗位置变化，反哺 popupPlacement 的高度/纵向坐标，纵向拖动时形成越拖越小、越拖越靠底的自锁循环。弹窗不越界由 popupPlacement 按稳定高度约束 top 范围保证。 */
-  --i3d-panel-max-height: var(--i3d-control-max-height, calc(75vh / var(--i3d-control-scale, 2)));
-  max-height: var(--i3d-panel-max-height);
+  /* 弹窗高度跟随内容；放不下时由 popupPlacement 缩小缩放，面板内部不再滚动。 */
+  --i3d-panel-max-height: none;
+  max-height: none;
   padding: 20px;
   z-index: 20;
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   border: 1px solid rgba(160, 170, 178, calc(var(--i3d-panel-opacity, 0.74) * 0.325));
   border-radius: 24px;
   background: linear-gradient(
@@ -45,10 +44,10 @@
     sans-serif;
   box-sizing: border-box;
 }
-/* 按内容撑高：写死 400px 时色温 + 亮度 + 预设会超出约 40px 被裁掉；上限仍由下方 max-height（--i3d-control-max-height）兜住，超出在面板内滚动。 */
+/* 按内容撑高：写死 400px 时色温 + 亮度 + 预设会超出约 40px 被裁掉。 */
 .interaction3d-stage .i3d-light-panel.has-light-controls {
   height: auto;
-  overflow: auto;
+  overflow: hidden;
 }
 /* 编辑预览态：弹窗标题 / 空白区域可直接起拖（不另外显示拖动把手）。 */
 .interaction3d-stage .i3d-light-panel.is-popup-draggable.is-popup-dragging,

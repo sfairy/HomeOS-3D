@@ -127,7 +127,7 @@ function deriveFlags(operation: CoverOperation, next: CoverObservation, previous
     arrived,
     accepted,
     expired: !accepted && now > operation.deadline,
-    openOnly: operation.openOnly || isOpenOnlyReport(operation, next.position),
+    openOnly: operation.openOnly || isOpenOnlyReport(operation, next, previous),
   }
 }
 
@@ -144,6 +144,7 @@ function advanceOperation(
   now: number,
 ): CoverOperation {
   const { arrived, accepted, expired, openOnly } = deriveFlags(operation, next, previous, now)
+
   return {
     ...operation,
     accepted,
@@ -155,14 +156,23 @@ function advanceOperation(
 }
 
 /**
- * 「只能开」的判定：指令是关闭，但设备报到了 100。
+ * 「只能开」的判定：指令是关闭，但设备后来仍停在已打开 / 100。
  *
- * 单独拆出来是因为它有三个前置条件（有目标 / 目标低于初始 / 位置恰好 100），
- * 内联进主流程会把函数复杂度推过门禁阈值。
+ * 关指令刚发出时，这台窗帘会继续报 open + 100，随后才改成 closing，行程结束才跳到 0。
+ * 若把「还没动」当成仅开，面板会立刻写成「已打开 · 开度未确认」，看起来像没关上。
+ * 真正的仅开：状态或位置已经离开过起点，并且当前又回到已打开且开度 100。
  */
-function isOpenOnlyReport(operation: CoverOperation, nextPosition: number | null): boolean {
+function isOpenOnlyReport(
+  operation: CoverOperation,
+  next: CoverObservation,
+  previous: CoverObservation,
+): boolean {
   if (operation.target === null) return false
-  return operation.target < (operation.initial ?? 0) && nextPosition === 100
+  if (!(operation.target < (operation.initial ?? 0) && next.position === 100)) return false
+  if (next.state === 'closing' || next.state === 'opening') return false
+  const unchanged = next.position === previous.position && next.state === previous.state
+  if (unchanged) return false
+  return next.state === 'open'
 }
 
 /** 还要等多久才该提示「未受理」；已受理或已过期返回 `Infinity`（不提示）。 */

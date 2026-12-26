@@ -943,8 +943,10 @@ export function createCoverPanel({
     // 状态行说明，再挂一句只在「已关闭且能调」时出现的 title 反而像提示缺失。
     // 只剩「设备不回报整体状态」这一种需要额外解释的情形。
     positionSliderElement.title =
-      isDreamCover && !viewModel.editing && deviceState.available && !deviceState.overallFeedbackAvailable
-        ? '暂不可调节叶片'
+      isDreamCover && !viewModel.editing && deviceState.available && !canAdjustSlider()
+        ? deviceState.overallFeedbackAvailable
+          ? '请先将窗帘整体完全打开或关闭后再调节叶片'
+          : '暂不可调节叶片'
         : ''
     for (const { button: actionButton, service: actionService, capability: capability } of actionButtons) {
       actionButton.children[0].textContent =

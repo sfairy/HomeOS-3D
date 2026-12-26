@@ -240,7 +240,7 @@
   .interaction3d-stage
     .i3d-light-panel.is-cover-panel:not(.is-cover-group-panel):has(.i3d-cover-native-tilt:not([hidden])) {
     min-height: 0;
-    max-height: var(--i3d-panel-max-height);
+    max-height: none;
   }
   .interaction3d-stage .i3d-light-panel.is-cover-panel:has(.i3d-cover-native-tilt:not([hidden])) > .i3d-cover-panel {
     height: auto;
@@ -251,9 +251,9 @@
     overflow-clip-margin: 24px;
   }
   .interaction3d-stage .i3d-light-panel.is-cover-group-panel {
-    height: 232px;
+    height: auto;
     min-height: 232px;
-    overflow: auto;
+    overflow: hidden;
   }
   .i3d-cover-group-panel {
     display: grid;
@@ -346,9 +346,8 @@
   }
   .interaction3d-stage .i3d-light-panel.is-cover-panel.is-airer-panel {
     min-height: 0;
-    max-height: var(--i3d-panel-max-height);
-    overflow-y: auto;
-    scrollbar-width: thin;
+    max-height: none;
+    overflow: hidden;
   }
   .is-airer-panel .i3d-cover-panel {
     height: auto;
@@ -366,18 +365,16 @@
     line-height: 1.2;
   }
 
-  /* 3D 窗帘位置滑条的组件级几何：拇指 37px、轨道 12px，比 2D 详情的 43px 拇指略小 —— 舞台上这组控件还要再缩放到 ~5。配色走令牌（`--hos-color-cover-*`），避免在舞台样式里新增硬编码颜色。 */
+  /* 3D 窗帘位置滑条的组件级几何：拇指 37px、轨道 12px，比 2D 详情的 43px 拇指略小。配色走令牌（`--hos-color-cover-*`）。 */
   .i3d-cover-panel .hb-cover-details-position {
     --hb-rail-thumb-size: 37px;
     --hb-rail-thumb-border: 4px;
     --hb-rail-thumb-background: var(--hos-color-cover-thumb-grad) padding-box;
     --hb-rail-thumb-filter: drop-shadow(0 4px 6px var(--wk-scrim-soft, rgba(4, 6, 9, 0.56)));
     --hb-rail-track-height: 12px;
-    /* 本项目的滑轨形态是「轨道画在 `input` 自身」（见 `range-control.css` 头注释），input 的背景就是可见轨道 —— 所以高度必须等于轨道高度。 */
     --hb-rail-input-height: 12px;
     --hb-rail-border-width: 4px;
     --hb-rail-border-color: var(--hos-color-cover-rail-border);
-    /* 覆盖在舞台根节点上算好的 36px 拇指半径，改用本组件的 37px。 */
     --hb-rail-inset: calc(var(--hb-rail-thumb-size) / 2);
   }
   /* 键盘用户要能看见焦点环：拇指是 canvas 外的原生控件，默认没有焦点样式。 */

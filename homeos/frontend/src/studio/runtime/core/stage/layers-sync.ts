@@ -342,21 +342,23 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
     navigationLayerHeight = deps.navigationLayerElement.offsetHeight || 36,
     toolbarHeight = deps.toolbarElement.offsetHeight || 30,
     lightPanelWidth = deps.lightPanelSection.offsetWidth || 360,
-    lightPanelHeight = deps.lightPanelSection.scrollHeight || 400,
-    lightPanelContentHeight =
-      !deps.lightPanelSection.classList.contains('is-light-combination') &&
-      deps.lightPanelSection.classList.contains('has-light-controls')
-        ? lightPanelHeight
-        : 0,
-    // `max-height` 未设置时计算值是 `none`，parseFloat 会得到 NaN；不兜底会让弹窗 top / height 变成 NaN，
-    // 纵向拖动坐标全部失效（表现为只能左右移动）。
-    speakerPanelMaxHeight = parseFloat(deps.getComputedStyle(deps.speakerPanel.root).maxHeight),
-    speakerPanelReservedHeight = deps.speakerPanel.root.hidden
-      ? lightPanelHeight
-      : lightPanelHeight +
-        (Number.isFinite(speakerPanelMaxHeight)
-          ? Math.max(0, speakerPanelMaxHeight - deps.speakerPanel.root.offsetHeight)
-          : 0)
+    lightPanelHeight = (() => {
+      const panel = deps.lightPanelSection
+      const visibleChild = [...panel.children].find(
+        (child) => child instanceof HTMLElement && !child.hidden && getComputedStyle(child).display !== 'none',
+      ) as HTMLElement | undefined
+      return (
+        Math.max(
+          panel.scrollHeight || 0,
+          panel.offsetHeight || 0,
+          visibleChild ? visibleChild.scrollHeight + 40 : 0,
+        ) || 400
+      )
+    })(),
+    lightPanelContentHeight = deps.lightPanelSection.classList.contains('is-light-combination')
+      ? 0
+      : lightPanelHeight,
+    speakerPanelReservedHeight = lightPanelHeight
   // 楼层栏宽度/高度只在字号、缩放、楼层项文本或字体加载状态变化时才可能变化。
   const floorTabsMeasureKey =
     floorFontSize +
@@ -512,17 +514,18 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
     isLightCombinationPanel = deps.lightPanelSection.classList.contains('is-light-combination'),
     isDefaultLightCombination = isLightCombinationPanel && !popupSettingsCustomEnabled(popupSettings),
     combinationPanelHeight = 506
+  const fittedPanelHeight = isDefaultLightCombination ? combinationPanelHeight : speakerPanelReservedHeight
   const popupPlacement = deps.computePopupPlacement({
     width: presentationWidth,
     height: presentationHeight,
     panelWidth: lightPanelWidth,
-    panelHeight: isDefaultLightCombination ? combinationPanelHeight : speakerPanelReservedHeight,
+    panelHeight: fittedPanelHeight,
     defaultTop: popupDefaultTop,
     defaultScale: 2,
     settings: isDefaultLightCombination ? { custom: true, maxHeight: 92 } : popupSettings,
-    fitContent: isDefaultLightCombination,
-    fitHeight: isDefaultLightCombination ? combinationPanelHeight : undefined,
-    minContentHeight: lightPanelContentHeight,
+    fitContent: true,
+    fitHeight: fittedPanelHeight,
+    minContentHeight: isDefaultLightCombination ? combinationPanelHeight : lightPanelContentHeight || fittedPanelHeight,
   })
   writeLayoutStyle(deps.lightPanelSection, '--i3d-control-max-height', popupPlacement.maxHeight + 'px')
   if (isLightCombinationPanel)

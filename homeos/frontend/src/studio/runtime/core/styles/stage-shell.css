@@ -190,12 +190,10 @@
   white-space: nowrap;
 }
 .interaction3d-stage .i3d-device-panel .i3d-extra-grid {
-  flex: 1;
+  flex: none;
   min-height: 0;
-  overflow: auto;
-  padding-right: 6px;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
+  overflow: visible;
+  padding-right: 0;
 }
 .interaction3d-stage .i3d-device-panel .i3d-nas-status {
   padding: 0;

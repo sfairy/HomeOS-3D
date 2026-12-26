@@ -2,10 +2,8 @@
 .interaction3d-stage .i3d-light-panel .i3d-light-controls {
   grid-template-rows: var(--i3d-light-control-rows, repeat(2, minmax(56px, 1fr)) auto);
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  flex-shrink: 1;
+  overflow: visible;
+  flex-shrink: 0;
 }
 .interaction3d-stage .i3d-light-panel.is-light-combination {
   height: var(--i3d-combination-page-height, 506px);

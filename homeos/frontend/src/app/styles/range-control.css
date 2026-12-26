@@ -25,8 +25,9 @@
  - `.hb-aligned-range`：2D 侧（面板 / 组合弹窗 / 取色器），与 `hos-range-ui` 同档
  （16px 拇指 / 8px 轨道）；
  - `.i3d-aligned-range`：3D 舞台侧，与 `stage.css` 现值同档（36px 拇指 / 14px 轨道）。
+  轨道画在 input 自身，高度必须等于轨道高度。
 
- 分开的理由：同一个 36px 拇指放到 2D 检查器里会把行高撑开一倍。
+  分开的理由：同一个 36px 拇指放到 2D 检查器里会把行高撑开一倍。
 
  ## 端点为什么更容易读准
 
@@ -64,7 +65,7 @@
     --hb-rail-inset: calc(var(--hb-rail-thumb-size) / 2);
   }
 
-  /* 3D 档案：与 stage.css 现值同档（36px 拇指 / 14px 轨道 / 4px 描边） */
+  /* 3D 档案：与 stage.css 现值同档（36px 拇指 / 14px 轨道 / 5px 描边） */
   .interaction3d-stage,
   .hb-interaction3d-runtime {
     --hb-rail-track-height: 14px;
@@ -99,6 +100,7 @@
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
+    /* 轨道画在 input 自身：高度必须等于轨道高度，背景才能铺成胶囊。 */
     height: var(--hb-rail-input-height);
     /*
    * 端点内缩：左右各留半个拇指，0%/100% 的圆心才贴住轨道半圆。

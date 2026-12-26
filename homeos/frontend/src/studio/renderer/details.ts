@@ -2912,16 +2912,20 @@ export function showVacuumDetails(
               y: vacuumDragOverride.y,
             }
           : basePopupLayout,
+        vacuumPanelHeight =
+          Math.max(vacuumDialog.scrollHeight ? vacuumDialog.scrollHeight + 2 : 0, vacuumDialog.offsetHeight || 0) ||
+          400,
         popupPlacement = popupPlacementImpl({
           width: logicalWidth,
           height: logicalHeight,
           panelWidth: 360,
-          panelHeight:
-            Math.max(vacuumDialog.scrollHeight ? vacuumDialog.scrollHeight + 2 : 0, vacuumDialog.offsetHeight || 0) ||
-            400,
+          panelHeight: vacuumPanelHeight,
           defaultScale: 2,
           defaultTop: dialogMaxHeight,
           settings: vacuumPopupSettings,
+          fitContent: true,
+          fitHeight: vacuumPanelHeight,
+          minContentHeight: vacuumPanelHeight,
         }),
         renderedScaleX = popupPlacement.scale * scaleX,
         renderedScaleY = popupPlacement.scale * scaleY,
@@ -2930,10 +2934,7 @@ export function showVacuumDetails(
       vacuumDialog.style.right = popupPlacement.right * scaleX + 'px'
       vacuumDialog.style.transform = 'scale(' + renderedScaleX + ',' + renderedScaleY + ')'
       vacuumDialog.style.maxHeight = 'none'
-      vacuumDialog.style.setProperty(
-        '--i3d-popup-content-height',
-        Math.max(180, Math.round(logicalHeight * 0.56 - 150)) + 'px',
-      )
+      vacuumDialog.style.removeProperty('--i3d-popup-content-height')
       vacuumDragMetrics = {
         width: logicalWidth,
         height: logicalHeight,

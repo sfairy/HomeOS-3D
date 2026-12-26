@@ -14,25 +14,26 @@
   flex-direction: column;
   /* 各面板根节点的 gap 不一致（气候 3px、窗帘 4px、电视/音响未设），正文间距在这里显式给出，不再 inherit；电视/音响的块间距由各块自己的 margin 负责。 */
   gap: 0;
-  flex: 0 1 auto;
-  min-height: 0;
+  flex: 0 0 auto;
+  min-height: auto;
   min-width: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: visible;
 }
 .interaction3d-stage .i3d-popup-body > * {
   flex-shrink: 0;
 }
-.interaction3d-stage .i3d-light-panel:is(.is-climate-panel, .is-airer-panel, .is-television-panel) {
+.interaction3d-stage .i3d-light-panel:is(.is-climate-panel, .is-airer-panel, .is-television-panel, .is-nas-panel, .is-cover-panel) {
+  height: auto;
+  max-height: none;
   overflow: hidden;
 }
-.interaction3d-stage .i3d-light-panel > :is(.i3d-climate-panel, .i3d-television-panel),
+.interaction3d-stage .i3d-light-panel > :is(.i3d-climate-panel, .i3d-television-panel, .i3d-nas-panel, .i3d-device-panel, .i3d-lock-panel),
 .interaction3d-stage .is-airer-panel > .i3d-cover-panel {
   display: flex;
   flex-direction: column;
-  flex: 0 1 auto;
-  min-height: 0;
+  flex: none;
+  min-height: auto;
+  height: auto;
   /* 右上角设备动态图（.i3d-device-visual）是「居中在 52px 标题里、刻意向上溢出」的绝对定位图形：电视/音响/净化器等的图形比标题高，上缘会伸到标题上方（面板内边距里）。 */
   overflow: clip;
   overflow-clip-margin: 24px;
@@ -66,28 +67,13 @@
   scrollbar-gutter: auto;
 }
 .interaction3d-stage :is(.i3d-popup-body, .i3d-nas-metrics, .i3d-speaker-media-list) {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(160, 170, 178, 0.32) transparent;
+  overflow: visible;
+  scrollbar-width: none;
 }
 .interaction3d-stage :is(.i3d-popup-body, .i3d-nas-metrics, .i3d-speaker-media-list)::-webkit-scrollbar {
-  display: block;
-  width: 4px;
-  height: 4px;
-}
-.interaction3d-stage :is(.i3d-popup-body, .i3d-nas-metrics, .i3d-speaker-media-list)::-webkit-scrollbar-thumb {
-  border: 0;
-  border-radius: 4px;
-  background: rgba(160, 170, 178, 0.32);
-}
-.interaction3d-stage :is(.i3d-popup-body, .i3d-nas-metrics, .i3d-speaker-media-list)::-webkit-scrollbar-track {
-  background: transparent;
-}
-.interaction3d-stage[data-scene-style="warm-wood"] :is(.i3d-popup-body, .i3d-nas-metrics, .i3d-speaker-media-list) {
-  scrollbar-color: #bca98c transparent;
-}
-.interaction3d-stage[data-scene-style="warm-wood"]
-  :is(.i3d-popup-body, .i3d-nas-metrics, .i3d-speaker-media-list)::-webkit-scrollbar-thumb {
-  background: #bca98c;
+  display: none;
+  width: 0;
+  height: 0;
 }
 .interaction3d-stage .i3d-module-tabs.is-follow-hidden {
   visibility: hidden;

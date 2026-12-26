@@ -699,16 +699,15 @@ export function showCameraPreview(
           defaultTop: hasFixedUiLayout ? cameraPopupLayout.top : popupTopOffset,
           settings: cameraPopupSettings,
           fitContent: true,
+          fitHeight: cameraBasePanelHeight + (cameraExtrasHost?.firstElementChild?.offsetHeight || 0),
         }),
         popupTopPx = cameraPopupPlacement.top * layoutScaleY
       cameraPreviewDialog.style.width = popupPanelWidth + 'px'
       cameraPreviewStage.style.height = popupMediaHeight + 'px'
       if (cameraExtrasHost) {
-        const extrasMaxHeight = cameraPopupPlacement.maxHeight - cameraBasePanelHeight,
-          scrollWholeCard = extrasMaxHeight < 56
-        cameraPreviewCard.classList.toggle('scroll-whole-card', scrollWholeCard)
-        cameraPreviewCard.style.maxHeight = Math.max(1, cameraPopupPlacement.maxHeight - 26) + 'px'
-        cameraExtrasHost.style.maxHeight = scrollWholeCard ? 'none' : extrasMaxHeight + 'px'
+        cameraPreviewCard.classList.remove('scroll-whole-card')
+        cameraPreviewCard.style.maxHeight = 'none'
+        cameraExtrasHost.style.maxHeight = 'none'
       }
       cameraPreviewDialog.style.top = popupTopPx + 'px'
       cameraPreviewDialog.style.right = cameraPopupPlacement.right * layoutScaleX + 'px'
@@ -719,7 +718,7 @@ export function showCameraPreview(
           containerRect?.width > 0 && container.clientWidth > 0 ? containerRect.width / container.clientWidth : 1,
         controlScale = cameraPopupPlacement.scale * layoutScaleX * runtimeScaleRatio
       cameraPreviewDialog.style.setProperty('--hb-camera-control-scale', String(controlScale > 0 ? controlScale : 1))
-      cameraPreviewDialog.style.maxHeight = cameraPopupPlacement.maxHeight + 'px'
+      cameraPreviewDialog.style.maxHeight = 'none'
       cameraDragMetrics = {
         width: sourceWidth,
         height: sourceHeight,

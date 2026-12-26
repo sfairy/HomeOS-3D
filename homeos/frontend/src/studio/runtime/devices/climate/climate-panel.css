@@ -2,10 +2,8 @@
 @layer features {
   .interaction3d-stage .i3d-light-panel.is-climate-panel {
     height: auto;
-    max-height: var(--i3d-panel-max-height);
-    overflow-x: hidden;
-    overflow-y: auto;
-    scrollbar-width: thin;
+    max-height: none;
+    overflow: hidden;
   }
   .i3d-climate-panel {
     --i3d-climate-accent: var(--wk-ink-body, #d9e0e5);
@@ -287,12 +285,17 @@
   .i3d-climate-panel .i3d-extra-switch > button[role="switch"] {
     position: relative;
     justify-self: end;
+    flex: none;
     width: 42px;
+    min-width: 42px;
     min-height: 24px;
     height: 24px;
     padding: 2px;
+    overflow: hidden;
     border-radius: 15px;
-    font-size: 0;
+    /* 仪表盘/Studio 的 button{font:inherit} 会盖掉普通 font-size:0，状态字就会从 42px 拨钮里漏出来和圆点叠在一起。 */
+    font-size: 0 !important;
+    line-height: 0 !important;
   }
   .i3d-extra-switch > button[role="switch"]:after {
     content: "";
@@ -374,6 +377,13 @@
   }
   .i3d-extra-switch .i3d-extra-description p {
     display: none;
+  }
+  .i3d-climate-panel .i3d-extra-grid > .i3d-extra-switch .i3d-extra-description p {
+    display: block;
+    margin: 2px 0 0;
+    font-size: 11px;
+    line-height: 14px;
+    opacity: 0.72;
   }
   /* 原生卡（如只能开关的灯）没有可展开的控件时只剩标题与电源键：按普通开关卡横排。 */
   .i3d-extra-native:has(> .i3d-extra-native-root[hidden]) .i3d-extra-description {
@@ -487,10 +497,32 @@
     opacity: 1;
   }
   .i3d-extra-description h4 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    display: block;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .i3d-climate-panel .i3d-extra-grid > .i3d-extra-switch {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+    padding: 6px 8px;
+  }
+  .i3d-climate-panel .i3d-extra-grid > .i3d-extra-button,
+  .i3d-climate-panel .i3d-extra-grid > .i3d-extra-select {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .i3d-climate-panel .i3d-extra-grid > .i3d-extra-button > .i3d-climate-choice,
+  .i3d-climate-panel .i3d-extra-grid > .i3d-extra-select > .i3d-extra-select-trigger {
+    width: 100%;
+    min-width: 0;
+  }
+  .i3d-climate-panel .i3d-extra-grid > .i3d-extra-state .i3d-extra-description {
+    align-items: flex-start;
+  }
+  .i3d-climate-panel .i3d-extra-grid > .i3d-extra-card {
+    align-content: center;
   }
   .i3d-extra-card .i3d-extra-drag,
   .i3d-extra-card .i3d-extra-resize {
@@ -823,9 +855,8 @@
     margin-top: 8px;
   }
   .i3d-airer-extras .i3d-extra-grid {
-    max-height: 176px;
-    overflow-y: scroll;
-    scrollbar-width: thin;
+    max-height: none;
+    overflow: visible;
   }
   .i3d-climate-panel.is-air-conditioner-panel {
     min-width: 0;

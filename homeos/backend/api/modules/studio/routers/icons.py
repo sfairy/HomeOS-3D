@@ -29,13 +29,25 @@ def _load_bundle(path: Path) -> dict[str, Any]:
 
 
 def _source_dir_str() -> str:
-    # homeos/backend/api/modules/studio/routers/icons.py 上溯 6 级到仓库根，再进 homeos/frontend 源资产目录
-    root = Path(__file__).resolve().parents[6]
-    return str(root / 'homeos' / 'frontend' / 'public' / 'static' / 'vendor' / 'mdi' / MDI_VERSION)
+    """开发期源 SVG 目录。
+
+    仓库布局是 ``homeos/backend/api/modules/studio/routers/icons.py``；生产镜像则是
+    ``/app/api/modules/studio/routers/icons*.so``，上溯层数不够。按目录特征向上查找，
+    找不到时返回空串，避免 ``parents[6]`` 在容器里直接 IndexError 把整库图标打成 500。
+    """
+    marker = Path('homeos') / 'frontend' / 'public' / 'static' / 'vendor' / 'mdi' / MDI_VERSION
+    here = Path(__file__).resolve()
+    for parent in here.parents:
+        candidate = parent / marker
+        if (candidate / 'meta.json').is_file() or (candidate / 'svg').is_dir():
+            return str(candidate)
+    return ''
 
 
 def _load_from_source(source_str: str) -> dict[str, Any]:
     """开发期兜底：构建产物尚未生成时直接从源资产目录读，不要求先跑一次前端构建。"""
+    if not source_str:
+        return {'version': MDI_VERSION, 'icons': []}
     source = Path(source_str)
     meta_path = source / 'meta.json'
     if not meta_path.is_file():
@@ -76,8 +88,10 @@ def _bundle_cached(path: str, source_str: str) -> dict[str, Any]:
 
 
 def _bundle(path: str) -> dict[str, Any]:
-    # 缓存键固定携带源目录路径：pack 存在与否不影响 key 唯一性，且 dev 兜底也按源目录只读一次。
-    return _bundle_cached(path, _source_dir_str())
+    # pack 已在产物目录时不必解析源码树：生产镜像路径更浅，旧的 parents[6] 会让
+    # 每一个 /icons/asset/*.svg 都 500，所有设备状态 MDI 一起空白。
+    source_str = '' if Path(path).is_file() else _source_dir_str()
+    return _bundle_cached(path, source_str)
 
 
 @lru_cache(maxsize=8)
