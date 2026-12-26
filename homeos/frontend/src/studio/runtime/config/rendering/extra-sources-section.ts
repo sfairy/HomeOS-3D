@@ -658,6 +658,11 @@ export function createExtraSourcesSection(options: ExtraSourcesSectionOptions): 
     editorHost.createElement(
       'p',
       'i3d-note',
+      '勾选显示内容；在预览中拖动卡片调整组内顺序、拖动右下角调整大小。修改实时预览，保存配置后生效。',
+    ),
+    editorHost.createElement(
+      'p',
+      'i3d-note',
       '可按设备勾选，也可直接添加实体，无需设备归属。两种方式可混用，数量不限。',
     ),
     chooserElement,

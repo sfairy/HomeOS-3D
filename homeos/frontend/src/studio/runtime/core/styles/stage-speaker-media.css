@@ -178,7 +178,6 @@
   overflow-wrap: anywhere;
   white-space: normal;
   font-size: 0.917em;
-  opacity: 0.8;
 }
 .interaction3d-stage .i3d-car-track {
   display: block;
@@ -281,9 +280,9 @@
 .interaction3d-stage
   :is(.i3d-light-heading-text .i3d-device-status, .i3d-popup-heading-text > p, .i3d-popup-heading-text .i3d-tv-status) {
   margin: 2px 0 0;
-  font-size: var(--hos-fs-1, 11px);
+  font-size: 12px;
   font-weight: 400;
-  line-height: 14px;
+  line-height: 16px;
 }
 /* 标题行按 52px 垂直居中：没有状态行时文字块变矮、标题会下沉，按「标题 + 状态行」保留高度。 */
 .interaction3d-stage .i3d-popup-heading-text {

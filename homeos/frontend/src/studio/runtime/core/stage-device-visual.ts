@@ -1,10 +1,15 @@
+import { MODEL_BUILDERS, resolveModelVisualKind } from './stage-device-visual-models'
+import { renderModelDrawing } from './stage-device-visual-models-kit'
+
 /** 栈 D 设备弹窗右上角 CSS 交互动态图工厂。与灯光 `i3d-lamp-*` 同定位语义；各面板注入 onActivate 承接开关等主操作。 */
-type StageDeviceVisualKind =
+export type StageDeviceVisualKind =
   | 'climate'
   | 'water-heater'
   | 'bath-heater'
   | 'air-purifier'
   | 'fan'
+  | 'ceiling-fan'
+  | 'exhaust-fan'
   | 'cover'
   | 'airer'
   | 'television'
@@ -12,7 +17,69 @@ type StageDeviceVisualKind =
   | 'lock'
   | 'nas'
   | 'fridge'
+  // 模型化图标（对齐 public/static/models/library 内的 GLB 造型）
+  | 'water-dispenser'
+  | 'water-purifier'
+  | 'range-hood'
+  | 'rice-cooker'
+  | 'pressure-cooker'
+  | 'steam-oven'
+  | 'microwave'
+  | 'dishwasher'
+  | 'washer'
+  | 'dryer'
+  | 'air-fryer'
+  | 'tea-bar-machine'
+  | 'coffee-machine'
+  | 'electric-kettle'
+  | 'health-kettle'
+  | 'juicer'
+  | 'power-blender'
+  | 'bread-maker'
+  | 'humidifier'
+  | 'dehumidifier'
+  | 'heater'
+  | 'electric-valve'
+  | 'aroma-diffuser'
+  | 'disinfection-cabinet'
+  | 'toilet'
+  | 'floor-washer'
+  | 'router'
+  | 'printer'
+  | 'printer-3d'
+  | 'network-cabinet'
+  | 'socket'
+  | 'electric-meter'
+  | 'gas-meter'
+  | 'water-meter'
+  | 'switch-console'
+  | 'playstation'
+  | 'pet-feeder'
+  | 'litter-box'
+  | 'pet-fountain'
+  | 'pet-dryer'
+  | 'aquarium'
+  | 'solar-panel'
+  | 'desktop'
+  | 'laptop'
+  | 'sofa'
+  | 'sofa-single'
+  | 'sofa-l'
+  | 'bed'
+  | 'bed-round'
+  | 'plant'
+  | 'plant-monstera'
+  | 'plant-palm'
+  | 'plant-snake'
+  | 'plant-pothos'
+  | 'plant-flower'
+  | 'plant-small'
+  | 'car'
+  | 'suv'
+  | 'scooter'
   | 'generic'
+
+export { resolveModelVisualKind }
 
 type StageDeviceVisualState = {
   kind?: StageDeviceVisualKind
@@ -51,6 +118,22 @@ type StageDeviceVisualState = {
     top?: boolean
     bottom?: boolean
   } | null
+  /** 待机环境态：设备未配置状态规则（status = none）时仍以慢速动效展示模型图标，但不算「已开启」。 */
+  ambient?: boolean
+  /** 联动强度 0–1：驱动光晕、亮度与运行类动画的整体幅度。 */
+  intensity?: number
+  /** 档位 0–1：风速 / 音量 / 亮度等，驱动转速、气流条数、声环振幅。 */
+  level?: number
+  /** 进度 0–1：电视播放进度 / 窗帘位置 / 晾衣架升降等。 */
+  progress?: number
+  /** 目标或当前温度：驱动读数辉光与热水器液位/热光。 */
+  temperature?: number | null
+  /** 音量 0–1（缺省时可作为 level 的别名）。 */
+  volume?: number
+  /** 色温 / 灯带亮度 0–1。 */
+  lightTemperature?: number
+  /** 负载 0–1：NAS 盘位活跃度 / 设备状态强度。 */
+  load?: number
 }
 
 type CreateStageDeviceVisualOptions = {
@@ -76,50 +159,162 @@ function el(doc: Document, tag: string, className = '', text = '') {
   return node
 }
 
-function buildClimateDrawing(doc: Document, kind: StageDeviceVisualKind) {
+function clamp01(value: unknown, fallback = 0) {
+  if (value === null || value === undefined || value === '') return fallback
+  const numeric = Number(value)
+  return Number.isFinite(numeric) ? Math.max(0, Math.min(1, numeric)) : fallback
+}
+
+function finiteNumber(value: unknown) {
+  if (value === null || value === undefined || value === '') return null
+  const numeric = Number(value)
+  return Number.isFinite(numeric) ? numeric : null
+}
+
+/** 玻璃机身高光层：统一放在机身最上层，由 CSS 提供弧形反光。 */
+function glassSheen(doc: Document) {
+  return el(doc, 'i', 'i3d-device-glass-sheen')
+}
+
+/** 状态 LED 小圆点。 */
+function statusLed(doc: Document, className = 'i3d-device-led') {
+  return el(doc, 'i', className)
+}
+
+function withTinyDots(doc: Document, parent: HTMLElement, count: number, className = '') {
+  for (let index = 0; index < count; index += 1) parent.append(el(doc, 'i', className))
+  return parent
+}
+
+/**
+ * 灯光吊灯图形（灯光弹窗 / 灯光组合卡片 / 主灯光面板共用）。
+ * 保留 `.i3d-lamp-drawing`、`.i3d-lamp-aura`、`.i3d-lamp-body`、`.i3d-lamp-cord/shade/bulb/filament` 类名。
+ */
+export function buildLampDrawing(ownerDocument: Document = globalThis.document) {
+  const drawing = el(ownerDocument, 'span', 'i3d-lamp-drawing')
+  drawing.setAttribute('aria-hidden', 'true')
+  const aura = el(ownerDocument, 'span', 'i3d-lamp-aura')
+  const body = el(ownerDocument, 'span', 'i3d-lamp-body')
+  for (const partName of ['cord', 'cap', 'shade', 'bulb', 'filament']) {
+    body.append(el(ownerDocument, 'i', 'i3d-lamp-' + partName))
+  }
+  drawing.append(aura, body)
+  return drawing
+}
+
+function buildClimateDrawing(doc: Document) {
   const drawing = el(doc, 'span', 'i3d-device-drawing i3d-device-drawing--climate')
+  const aura = el(doc, 'i', 'i3d-device-climate-aura')
   const unit = el(doc, 'span', 'i3d-device-climate-unit')
-  const brand = el(
-    doc,
-    'span',
-    'i3d-device-climate-brand',
-    kind === 'bath-heater'
-      ? 'BATH'
-      : kind === 'water-heater'
-        ? 'WATER'
-        : kind === 'air-purifier'
-          ? 'PURE'
-          : kind === 'fan'
-            ? 'FAN'
-            : 'AIR',
-  )
+  const fascia = el(doc, 'i', 'i3d-device-climate-fascia')
+  const brand = el(doc, 'span', 'i3d-device-climate-brand', 'AIR')
   const display = el(doc, 'strong', 'i3d-device-climate-display', 'OFF')
   const vent = el(doc, 'span', 'i3d-device-climate-vent')
-  for (let i = 0; i < 5; i += 1) vent.append(el(doc, 'i'))
-  unit.append(brand, display, vent)
+  withTinyDots(doc, vent, 5)
+  unit.append(glassSheen(doc), fascia, brand, display, statusLed(doc), vent)
   const airflow = el(doc, 'span', 'i3d-device-climate-airflow')
-  // 5 缕细丝：3 根时排布太像一组同步闪烁的条形码，看不出「吹风」。
-  for (let i = 0; i < 5; i += 1) airflow.append(el(doc, 'i'))
-  if (kind === 'air-purifier') {
-    drawing.classList.add('is-purifier')
-    const body = el(doc, 'span', 'i3d-device-purifier-body')
-    body.append(
-      el(doc, 'i', 'i3d-device-purifier-top'),
-      el(doc, 'i', 'i3d-device-purifier-vent'),
-      el(doc, 'i', 'i3d-device-purifier-display'),
-    )
-    drawing.append(el(doc, 'i', 'i3d-device-purifier-aura'), body, airflow)
-  } else if (kind === 'fan') {
-    drawing.classList.add('is-fan')
-    const fan = el(doc, 'span', 'i3d-device-fan-body')
-    fan.append(el(doc, 'i', 'i3d-device-fan-hub'), el(doc, 'i', 'i3d-device-fan-blade'))
-    drawing.append(fan)
-  } else {
-    drawing.classList.toggle('is-bath-heater', kind === 'bath-heater')
-    drawing.classList.toggle('is-water-heater', kind === 'water-heater')
-    drawing.append(unit, airflow)
-  }
+  withTinyDots(doc, airflow, 5)
+  drawing.append(aura, unit, airflow)
   return { drawing, display }
+}
+
+function buildWaterHeaterDrawing(doc: Document) {
+  const drawing = el(doc, 'span', 'i3d-device-drawing i3d-device-drawing--climate is-water-heater')
+  const aura = el(doc, 'i', 'i3d-device-heater-aura')
+  const tank = el(doc, 'span', 'i3d-device-heater-tank')
+  const gauge = el(doc, 'span', 'i3d-device-heater-gauge')
+  gauge.append(el(doc, 'i', ''))
+  const display = el(doc, 'strong', 'i3d-device-climate-display', 'OFF')
+  tank.append(
+    glassSheen(doc),
+    el(doc, 'i', 'i3d-device-heater-band left'),
+    el(doc, 'i', 'i3d-device-heater-band right'),
+    el(doc, 'i', 'i3d-device-heater-panel'),
+    display,
+    gauge,
+    statusLed(doc),
+  )
+  const waves = el(doc, 'span', 'i3d-device-heater-waves')
+  withTinyDots(doc, waves, 3)
+  drawing.append(aura, tank, waves)
+  return { drawing, display }
+}
+
+function buildBathHeaterDrawing(doc: Document) {
+  const drawing = el(doc, 'span', 'i3d-device-drawing i3d-device-drawing--climate is-bath-heater')
+  const aura = el(doc, 'i', 'i3d-device-bath-aura')
+  const panel = el(doc, 'span', 'i3d-device-bath-panel')
+  const lamps = el(doc, 'span', 'i3d-device-bath-lamps')
+  withTinyDots(doc, lamps, 4, 'i3d-device-bath-lamp')
+  const display = el(doc, 'strong', 'i3d-device-climate-display', 'OFF')
+  const vent = el(doc, 'span', 'i3d-device-bath-vent')
+  withTinyDots(doc, vent, 4)
+  panel.append(glassSheen(doc), lamps, display, statusLed(doc), vent)
+  const heat = el(doc, 'span', 'i3d-device-bath-heat')
+  withTinyDots(doc, heat, 3)
+  drawing.append(aura, panel, heat)
+  return { drawing, display }
+}
+
+function buildPurifierDrawing(doc: Document) {
+  const drawing = el(doc, 'span', 'i3d-device-drawing i3d-device-drawing--climate is-purifier')
+  const aura = el(doc, 'i', 'i3d-device-purifier-aura')
+  const body = el(doc, 'span', 'i3d-device-purifier-body')
+  body.append(
+    el(doc, 'i', 'i3d-device-purifier-top'),
+    el(doc, 'i', 'i3d-device-purifier-band'),
+    el(doc, 'i', 'i3d-device-purifier-vent'),
+    el(doc, 'i', 'i3d-device-purifier-ring'),
+    el(doc, 'i', 'i3d-device-purifier-display'),
+    statusLed(doc),
+    glassSheen(doc),
+  )
+  const airflow = el(doc, 'span', 'i3d-device-climate-airflow')
+  withTinyDots(doc, airflow, 5)
+  drawing.append(aura, body, airflow)
+  return { drawing, display: null }
+}
+
+function buildFanDrawing(doc: Document) {
+  const drawing = el(doc, 'span', 'i3d-device-drawing i3d-device-drawing--climate is-fan')
+  const aura = el(doc, 'i', 'i3d-device-fan-aura')
+  const body = el(doc, 'span', 'i3d-device-fan-body')
+  const ring = el(doc, 'i', 'i3d-device-fan-ring')
+  const rotor = el(doc, 'span', 'i3d-device-fan-rotor')
+  for (let index = 0; index < 3; index += 1) rotor.append(el(doc, 'i', 'i3d-device-fan-blade'))
+  rotor.append(el(doc, 'i', 'i3d-device-fan-hub'))
+  body.append(glassSheen(doc), ring, rotor, el(doc, 'i', 'i3d-device-fan-stem'), el(doc, 'i', 'i3d-device-fan-base'))
+  drawing.append(aura, body)
+  return { drawing, display: null }
+}
+
+/** 吊扇：对齐场景里的吊扇模型 —— 顶部吸顶罩 + 吊杆 + 三片扇叶 + 电机壳体 + 底部灯盘。 */
+function buildCeilingFanDrawing(doc: Document) {
+  const drawing = el(doc, 'span', 'i3d-device-drawing i3d-device-drawing--ceiling-fan')
+  const aura = el(doc, 'i', 'i3d-device-ceiling-fan-aura')
+  const body = el(doc, 'span', 'i3d-device-ceiling-fan-body')
+  body.append(el(doc, 'i', 'i3d-device-ceiling-fan-canopy'), el(doc, 'i', 'i3d-device-ceiling-fan-rod'))
+  const rotor = el(doc, 'span', 'i3d-device-ceiling-fan-rotor')
+  for (let index = 0; index < 3; index += 1) rotor.append(el(doc, 'i', 'i3d-device-ceiling-fan-blade'))
+  body.append(rotor, el(doc, 'i', 'i3d-device-ceiling-fan-motor'), el(doc, 'i', 'i3d-device-ceiling-fan-light'))
+  drawing.append(aura, body)
+  return { drawing, display: null }
+}
+
+/** 排气扇：对齐场景里的排气扇模型 —— 方形面板 + 圆形风道 + 三片叶轮 + 四角螺丝。 */
+function buildExhaustFanDrawing(doc: Document) {
+  const drawing = el(doc, 'span', 'i3d-device-drawing i3d-device-drawing--exhaust-fan')
+  const aura = el(doc, 'i', 'i3d-device-exhaust-fan-aura')
+  const body = el(doc, 'span', 'i3d-device-exhaust-fan-body')
+  body.append(glassSheen(doc), el(doc, 'i', 'i3d-device-exhaust-fan-bore'))
+  const rotor = el(doc, 'span', 'i3d-device-exhaust-fan-rotor')
+  for (let index = 0; index < 3; index += 1) rotor.append(el(doc, 'i', 'i3d-device-exhaust-fan-blade'))
+  rotor.append(el(doc, 'i', 'i3d-device-exhaust-fan-hub'))
+  const screws = el(doc, 'span', 'i3d-device-exhaust-fan-screws')
+  withTinyDots(doc, screws, 4)
+  body.append(rotor, screws)
+  drawing.append(aura, body)
+  return { drawing, display: null }
 }
 
 /** 梦幻帘完全收拢时相邻叶片的堆叠步距（px）：取略小于叶片间距的值，让收拢后的叶片互相压住而不是完全重合成一条线。 */
@@ -159,40 +354,71 @@ function buildCoverDrawing(doc: Document, kind: StageDeviceVisualKind) {
 
 function buildTelevisionDrawing(doc: Document) {
   const drawing = el(doc, 'span', 'i3d-device-drawing i3d-device-drawing--television')
+  const glow = el(doc, 'i', 'i3d-device-tv-glow')
   const bezel = el(doc, 'span', 'i3d-device-tv-bezel')
   const screen = el(doc, 'span', 'i3d-device-tv-screen')
-  const glow = el(doc, 'i', 'i3d-device-tv-glow')
-  bezel.append(screen, el(doc, 'i', 'i3d-device-tv-stand'))
-  drawing.append(glow, bezel)
-  return { drawing, screen }
+  const artwork = el(doc, 'img', 'i3d-device-tv-artwork') as HTMLImageElement
+  artwork.alt = ''
+  artwork.hidden = true
+  screen.append(
+    artwork,
+    el(doc, 'i', 'i3d-device-tv-sheen'),
+    el(doc, 'i', 'i3d-device-tv-scan'),
+    el(doc, 'i', 'i3d-device-tv-progress'),
+  )
+  bezel.append(glassSheen(doc), screen)
+  const stand = el(doc, 'i', 'i3d-device-tv-stand')
+  const led = el(doc, 'i', 'i3d-device-tv-led')
+  drawing.append(glow, bezel, stand, led)
+  return { drawing, artwork }
 }
 
 function buildSpeakerDrawing(doc: Document) {
   const drawing = el(doc, 'span', 'i3d-device-drawing i3d-device-drawing--speaker')
+  const aura = el(doc, 'i', 'i3d-device-speaker-aura')
+  const waves = el(doc, 'span', 'i3d-device-speaker-waves')
+  for (let index = 0; index < 3; index += 1) waves.append(el(doc, 'i', 'i3d-device-speaker-ring'))
   const body = el(doc, 'span', 'i3d-device-speaker-body')
+  const disc = el(doc, 'span', 'i3d-device-speaker-disc')
   const artwork = el(doc, 'img', 'i3d-device-speaker-artwork') as HTMLImageElement
   artwork.alt = ''
   artwork.hidden = true
-  body.append(artwork, el(doc, 'i', 'i3d-device-speaker-ring'), el(doc, 'i', 'i3d-device-speaker-light'))
-  drawing.append(body)
+  disc.append(artwork, el(doc, 'i', 'i3d-device-speaker-groove'))
+  body.append(
+    el(doc, 'i', 'i3d-device-speaker-grille'),
+    el(doc, 'i', 'i3d-device-speaker-tweeter'),
+    disc,
+    el(doc, 'i', 'i3d-device-speaker-light'),
+    glassSheen(doc),
+  )
+  drawing.append(aura, waves, body)
   return { drawing, artwork }
 }
 
 function buildLockDrawing(doc: Document) {
   const drawing = el(doc, 'span', 'i3d-device-drawing i3d-device-drawing--lock')
-  drawing.append(
-    el(doc, 'i', 'i3d-device-lock-shackle'),
-    el(doc, 'span', 'i3d-device-lock-body'),
-    el(doc, 'i', 'i3d-device-lock-keyhole'),
-  )
+  const aura = el(doc, 'i', 'i3d-device-lock-aura')
+  const shackle = el(doc, 'i', 'i3d-device-lock-shackle')
+  const body = el(doc, 'span', 'i3d-device-lock-body')
+  body.append(glassSheen(doc), el(doc, 'i', 'i3d-device-lock-keyhole'), statusLed(doc))
+  drawing.append(aura, shackle, body)
   return { drawing }
 }
 
 function buildNasDrawing(doc: Document) {
   const drawing = el(doc, 'span', 'i3d-device-drawing i3d-device-drawing--nas')
+  const aura = el(doc, 'i', 'i3d-device-nas-aura')
   const chassis = el(doc, 'span', 'i3d-device-nas-chassis')
-  for (let i = 0; i < 3; i += 1) chassis.append(el(doc, 'i', 'i3d-device-nas-bay'))
-  drawing.append(chassis, el(doc, 'i', 'i3d-device-nas-led'))
+  const bays = el(doc, 'span', 'i3d-device-nas-bays')
+  for (let i = 0; i < 4; i += 1) bays.append(el(doc, 'i', 'i3d-device-nas-bay'))
+  chassis.append(
+    glassSheen(doc),
+    el(doc, 'i', 'i3d-device-nas-panel'),
+    bays,
+    statusLed(doc, 'i3d-device-nas-led'),
+    el(doc, 'i', 'i3d-device-nas-power'),
+  )
+  drawing.append(aura, el(doc, 'i', 'i3d-device-nas-feet'), chassis)
   return { drawing }
 }
 
@@ -217,7 +443,7 @@ function buildFridgeDrawing(doc: Document) {
     lowerCompartment.append(drawer)
   }
 
-  body.append(upperCompartment, lowerCompartment)
+  body.append(upperCompartment, lowerCompartment, glassSheen(doc))
   drawing.append(body)
   return { drawing }
 }
@@ -235,16 +461,34 @@ function fridgeOpeningsAria(openings: StageDeviceVisualState['fridgeOpenings'], 
 
 function buildGenericDrawing(doc: Document) {
   const drawing = el(doc, 'span', 'i3d-device-drawing i3d-device-drawing--generic')
-  drawing.append(
-    el(doc, 'i', 'i3d-device-generic-aura'),
-    el(doc, 'span', 'i3d-device-generic-body'),
+  const aura = el(doc, 'i', 'i3d-device-generic-aura')
+  const body = el(doc, 'span', 'i3d-device-generic-body')
+  body.append(
+    glassSheen(doc),
+    el(doc, 'i', 'i3d-device-generic-ring'),
     el(doc, 'i', 'i3d-device-generic-badge'),
+    statusLed(doc),
   )
+  drawing.append(aura, body)
   return { drawing }
 }
 
 function buildDrawing(doc: Document, kind: StageDeviceVisualKind) {
   switch (kind) {
+    case 'climate':
+      return buildClimateDrawing(doc)
+    case 'water-heater':
+      return buildWaterHeaterDrawing(doc)
+    case 'bath-heater':
+      return buildBathHeaterDrawing(doc)
+    case 'air-purifier':
+      return buildPurifierDrawing(doc)
+    case 'fan':
+      return buildFanDrawing(doc)
+    case 'ceiling-fan':
+      return buildCeilingFanDrawing(doc)
+    case 'exhaust-fan':
+      return buildExhaustFanDrawing(doc)
     case 'cover':
     case 'airer':
       return buildCoverDrawing(doc, kind)
@@ -260,16 +504,20 @@ function buildDrawing(doc: Document, kind: StageDeviceVisualKind) {
       return buildFridgeDrawing(doc)
     case 'generic':
       return buildGenericDrawing(doc)
-    default:
-      return buildClimateDrawing(doc, kind)
+    default: {
+      const modelBuilder = MODEL_BUILDERS[kind]
+      if (modelBuilder) return renderModelDrawing(doc, kind, modelBuilder)
+      return buildGenericDrawing(doc)
+    }
   }
 }
 
 export function resolveClimateVisualKind(item: any, deviceState: any = {}): StageDeviceVisualKind {
   if (item?.waterHeater || deviceState?.waterHeater) return 'water-heater'
   if (item?.climateType === 'bath-heater') return 'bath-heater'
+  if (item?.exhaustFan) return 'exhaust-fan'
+  if (item?.pedestalFan) return item?.ceilingFan ? 'ceiling-fan' : 'fan'
   if (item?.airPurifier || deviceState?.purifier) return 'air-purifier'
-  if (item?.pedestalFan) return 'fan'
   return 'climate'
 }
 
@@ -294,6 +542,7 @@ export function createStageDeviceVisual({
     root.dataset.visualKind = kind
     root.className = 'i3d-device-visual i3d-device-visual--' + kind
     const built = buildDrawing(ownerDocument, kind) as any
+    built.drawing.setAttribute('aria-hidden', 'true')
     root.append(built.drawing)
     displayEl = built.display || null
     artworkEl = built.artwork || null
@@ -315,11 +564,14 @@ export function createStageDeviceVisual({
 
     const available = state.available !== false
     const isOn = !!state.on && available
+    const ambient = !!state.ambient && available
     const running = !!state.running && available
+    const moving = !!state.moving && available
+    const playing = !!state.playing && available
     const interactive = state.interactive !== false && available && !state.disabled
-    const accent = state.accent || 'var(--wk-vis-device-accent, #c9a26d)'
+    const active = isOn || ambient || running || moving || playing
+    const nextVisualMode = String(state.visualMode || state.mode || (isOn ? 'on' : 'off'))
 
-    const nextVisualMode = String(state.visualMode || (isOn ? 'on' : 'off'))
     // 门锁图形只认这几档语义；缺失或无法识别时一律当「未知」，绝不默认成「已解锁」。否则「没绑定锁实体 / 状态 unknown / 设备不可用」的卡片会摆出开锁图，和实际不符。
     const lockVisualState =
       kind === 'lock'
@@ -329,52 +581,77 @@ export function createStageDeviceVisual({
             ? 'locked'
             : 'unknown'
         : ''
-    root.classList.toggle('is-on', isOn)
+
+    root.classList.toggle('is-on', isOn || ambient)
+    root.classList.toggle('is-ambient', ambient)
     root.classList.toggle('is-running', running)
     root.classList.toggle('is-unavailable', !available)
     root.classList.toggle('is-busy', !!state.busy)
-    root.classList.toggle('is-playing', !!state.playing)
-    root.classList.toggle('is-moving', !!state.moving)
+    root.classList.toggle('is-playing', playing)
+    root.classList.toggle('is-moving', moving)
     root.classList.toggle('is-locked', lockVisualState === 'locked')
     root.classList.toggle('is-jammed', lockVisualState === 'jammed' || !!state.jammed)
-    if (kind === 'lock') root.dataset.lockState = lockVisualState
-    else delete root.dataset.lockState
     root.classList.toggle('is-light-on', !!state.lightOn)
     root.classList.toggle('is-decorative', !interactive)
     root.disabled = !!state.disabled || !interactive
-    root.style.setProperty('--i3d-device-accent', accent.trim() || 'var(--wk-vis-device-accent, #c9a26d)')
+    if (state.accent && state.accent.trim()) root.style.setProperty('--i3d-device-accent', state.accent.trim())
+    else root.style.removeProperty('--i3d-device-accent')
     root.dataset.visualMode = nextVisualMode
     root.dataset.climateMode = nextVisualMode
     if (state.status) root.dataset.status = state.status
+    else delete root.dataset.status
+    if (kind === 'lock') root.dataset.lockState = lockVisualState
+    else delete root.dataset.lockState
+
+    const rawPosition = finiteNumber(state.position)
+    const isDream = !!state.dream && kind === 'cover'
+    let coverOpen = 0
+    let coverTilt = 0
+    let coverBladeOpen = 0
+    if (kind === 'cover' || kind === 'airer') {
+      const position = Math.max(0, Math.min(100, rawPosition ?? (isOn ? 100 : 0)))
+      coverOpen = isDream ? (isOn ? Math.max(position / 100, 0.08) : 0) : position / 100
+      coverTilt = Math.max(0, Math.min(100, finiteNumber(state.tiltPosition) ?? (isDream ? 50 : position))) / 100
+      // 叶片开度：50%（90° 打开）透光最大，两端闭合
+      coverBladeOpen = isDream ? 1 - Math.min(1, Math.abs(coverTilt * 100 - 50) / 50) : coverOpen
+    }
+
+    const levelFallback = kind === 'cover' || kind === 'airer' ? coverOpen : isOn || running || playing ? 0.65 : 0
+    const intensityFallback = active || (kind === 'nas' && state.status === 'normal') ? 1 : 0
+    const level = clamp01(state.level ?? state.volume ?? state.load, levelFallback)
+    const intensity = clamp01(state.intensity, intensityFallback)
+    const progressFallback = kind === 'cover' || kind === 'airer' ? coverOpen : 0
+    const progress = clamp01(state.progress, progressFallback)
+    const temperature = finiteNumber(state.temperature) ?? finiteNumber(state.targetTemperature)
+    const tiltAngle = coverTilt * 180
+
+    root.style.setProperty('--i3d-device-intensity', String(intensity))
+    root.style.setProperty('--i3d-device-level', String(level))
+    root.style.setProperty('--i3d-device-progress', String(progress))
+    root.style.setProperty('--i3d-device-angle', tiltAngle + 'deg')
+    root.style.setProperty('--i3d-device-value', String(temperature ?? level * 100))
+    if (state.lightTemperature != null) {
+      root.style.setProperty('--i3d-device-light-temperature', String(clamp01(state.lightTemperature)))
+    } else {
+      root.style.removeProperty('--i3d-device-light-temperature')
+    }
 
     if (
       (kind === 'climate' || kind === 'water-heater' || kind === 'bath-heater' || kind === 'air-purifier') &&
       displayEl
     ) {
-      const finite =
-        state.targetTemperature != null &&
-        state.targetTemperature !== '' &&
-        Number.isFinite(Number(state.targetTemperature))
-      displayEl.textContent = isOn
-        ? finite
-          ? Number(state.targetTemperature) + '°'
-          : state.displayText || state.mode || 'ON'
-        : 'OFF'
+      const finite = temperature !== null
+      displayEl.textContent = isOn ? (finite ? temperature + '°' : state.displayText || state.mode || 'ON') : 'OFF'
     }
 
     if (kind === 'cover' || kind === 'airer') {
-      const isDream = !!state.dream && kind === 'cover'
-      const position = Math.max(0, Math.min(100, Number(state.position ?? (isOn ? 100 : 0))))
-      const openRatio = isDream ? (isOn ? Math.max(position / 100, 0.08) : 0) : position / 100
-      const tilt = Math.max(0, Math.min(100, Number(state.tiltPosition ?? (isDream ? 50 : position))))
-      const tiltRatio = tilt / 100
-      // 叶片开度：50%（90° 打开）透光最大，两端闭合
-      const bladeOpen = isDream ? 1 - Math.min(1, Math.abs(tilt - 50) / 50) : openRatio
+      const position = Math.max(0, Math.min(100, rawPosition ?? (isOn ? 100 : 0)))
+      const tilt = Math.max(0, Math.min(100, finiteNumber(state.tiltPosition) ?? (isDream ? 50 : position)))
       root.style.setProperty('--i3d-cover-open-position', position + '%')
-      root.style.setProperty('--i3d-cover-open', String(openRatio))
-      root.style.setProperty('--i3d-cover-tilt', String(tiltRatio))
+      root.style.setProperty('--i3d-cover-open', String(coverOpen))
+      root.style.setProperty('--i3d-cover-tilt', String(coverTilt))
       root.style.setProperty('--i3d-cover-tilt-position', tilt + '%')
-      root.style.setProperty('--i3d-cover-blade-open', String(bladeOpen))
+      root.style.setProperty('--i3d-cover-blade-open', String(coverBladeOpen))
       // 梦幻帘：叶片翻转角度按 1.8°/格线性换算，50% 正好 90°。
       root.style.setProperty('--i3d-cover-slat-angle', tilt * 1.8 + 'deg')
       // 轨道开合（0–1）驱动叶片往收拢侧聚拢；普通窗帘恒为 0。
@@ -399,8 +676,8 @@ export function createStageDeviceVisual({
       root.classList.toggle('direction-left', direction === 'left')
       root.classList.toggle('direction-right', direction === 'right')
       root.classList.toggle('direction-split', direction === 'split' || !['left', 'right'].includes(direction))
-      root.classList.toggle('is-cover-open', isDream ? isOn : openRatio > 0.08)
-      root.classList.toggle('is-cover-closed', isDream ? !isOn : openRatio < 0.08)
+      root.classList.toggle('is-cover-open', isDream ? isOn : coverOpen > 0.08)
+      root.classList.toggle('is-cover-closed', isDream ? !isOn : coverOpen < 0.08)
       root.classList.toggle('is-tilt-center', isDream && Math.abs(tilt - 50) <= 2)
       root.classList.toggle('is-tilt-reversed', isDream && tilt > 50)
       const drawing = root.querySelector('.i3d-device-drawing--cover')
@@ -429,17 +706,29 @@ export function createStageDeviceVisual({
       )
     }
 
-    if (kind === 'speaker' && artworkEl) {
+    if ((kind === 'speaker' || kind === 'television') && artworkEl) {
       const nextUrl = state.artworkUrl || ''
       if (nextUrl !== artworkUrl) {
         artworkUrl = nextUrl
+        artworkEl.classList.remove('is-visible')
         if (artworkUrl) {
           artworkEl.hidden = true
           artworkEl.onload = () => {
-            if (artworkUrl === nextUrl) artworkEl!.hidden = false
+            if (artworkUrl === nextUrl && artworkEl) {
+              artworkEl.hidden = false
+              artworkEl.classList.add('is-visible')
+            }
+          }
+          artworkEl.onerror = () => {
+            if (artworkUrl === nextUrl && artworkEl) {
+              artworkEl.hidden = true
+              artworkEl.classList.remove('is-visible')
+            }
           }
           artworkEl.src = artworkUrl
         } else {
+          artworkEl.onload = null
+          artworkEl.onerror = null
           artworkEl.removeAttribute('src')
           artworkEl.hidden = true
         }
@@ -477,6 +766,7 @@ export function createStageDeviceVisual({
       disposed = true
       if (artworkEl) {
         artworkEl.onload = null
+        artworkEl.onerror = null
         artworkEl.removeAttribute('src')
       }
       root.remove()

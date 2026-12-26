@@ -2,10 +2,6 @@
 .i3d-climate-panel {
   --i3d-feedback-top: 0px;
 }
-.i3d-climate-panel .i3d-popup-body {
-  max-height: none;
-  overflow: visible;
-}
 .i3d-device-power {
   flex: none;
   min-width: 64px;
@@ -72,7 +68,7 @@
 .i3d-popup-feedback > strong {
   display: block;
   margin-bottom: 2px;
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.75;
   overflow-wrap: anywhere;
 }
@@ -125,6 +121,40 @@
   .i3d-popup-feedback[data-kind="layout"] {
   background: #f6f0e5;
   color: #554632;
+}
+/* 反馈语义色：确认=琥珀提醒、错误=警示红、成功=安全绿。 */
+.i3d-popup-feedback[data-kind="confirm"] {
+  border-color: var(--wk-accent-line-strong, rgba(255, 167, 58, 0.5));
+  color: var(--wk-accent-text, #ffc071);
+}
+.i3d-popup-feedback[data-kind="error"] {
+  border-color: rgba(255, 107, 114, 0.42);
+  color: var(--wk-danger-text, #ff9aa0);
+}
+.i3d-popup-feedback[data-kind="success"] {
+  border-color: rgba(95, 214, 154, 0.42);
+  color: var(--wk-success, #5fd69a);
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-feedback-owner
+  > .i3d-popup-feedback[data-kind="confirm"] {
+  border-color: #c79a5b;
+  background: #fbf3e3;
+  color: #7a5219;
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-feedback-owner
+  > .i3d-popup-feedback[data-kind="error"] {
+  border-color: #d9a6a0;
+  background: #fbeeea;
+  color: #a2411f;
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-feedback-owner
+  > .i3d-popup-feedback[data-kind="success"] {
+  border-color: #8fbfa0;
+  background: #edf5ee;
+  color: #2f6a4c;
 }
 
 /* ── 暖木主题下的附加开关（stage.css 新增 20 条中的 4 条） */

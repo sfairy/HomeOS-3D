@@ -5,6 +5,7 @@ import {
   reportedCoverPosition,
   type CoverTiltEndpoints,
 } from '@/studio/renderer/controls/cover-runtime'
+import { setValueTone } from '../device/semantic-resolver'
 
 export function paintCoverSlats(element: HTMLElement, positionPercent: number, endpoints?: CoverTiltEndpoints) {
   let angle = positionPercent * 1.8
@@ -93,6 +94,7 @@ export function createNativeCoverTiltControls(
     const value = draftValue ?? reportedValue
     row.slider.value = String(value ?? 0)
     row.output.textContent = value === null ? '未知' : `${value}%`
+    setValueTone(row.output, value === null ? 'muted' : 'active', 'number')
     row.root.style.setProperty('--hb-cover-position-progress', `${value ?? 0}%`)
   }
   function cancelDraft() {

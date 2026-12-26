@@ -53,8 +53,7 @@
   white-space: nowrap;
 }
 .i3d-combination-bar small {
-  opacity: 0.78;
-  font-size: 11px;
+  font-size: 12px;
 }
 .i3d-combination-bar button {
   border: 1px solid currentColor;

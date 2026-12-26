@@ -20,6 +20,7 @@ import { createLockPanel } from '../security/security'
 import { mountCameraMedia, mountCameraSnapshot } from '@/studio/renderer/registry/camera-media'
 import { INPUT_DOMAINS, nativeExtraKind, nativeExtraMinimumWidth } from '../contracts/native-extra'
 import { registerNativeExtraPanel } from '../contracts/panel-registry'
+import { resolveEntityValueSemantics, setValueTone } from '../devices/device/semantic-resolver'
 
 export { nativeExtraKind, nativeExtraMinimumWidth }
 
@@ -739,8 +740,17 @@ function createCompoundExtraPanel({
         ? '状态未知'
         : '设备不可用'
     statusElement.title = statusElement.textContent
+    setValueTone(
+      statusElement,
+      !isUsable() ? 'muted' : state?.state === 'on' ? 'active' : state?.state === 'off' ? 'muted' : 'neutral',
+      'state',
+    )
     readoutsElement.replaceChildren(
-      ...spec.readouts.map(([label, value]) => createElement('span', `${label} ${value}`)),
+      ...spec.readouts.map(([label, value]) => {
+        const readout = createElement('span', `${label} ${value}`)
+        setValueTone(readout, 'neutral', /^[+-]?\d/.test(String(value)) ? 'number' : 'text')
+        return readout
+      }),
     )
 
     const attributes = attributesOf(state)
@@ -919,16 +929,28 @@ function createDisplayExtraPanel({ element: hostElement }: { element: any }) {
                 liveState,
                 numberFormats?.[String(item?.entityId || '')],
               ) + (attributes.unit_of_measurement ? ` ${attributes.unit_of_measurement}` : '')
-
-      if (
+      const displayStatusUnavailable =
+        !liveState || liveState.state === 'unavailable' || (liveState.available === false && !unknown)
+      const eventTimestamp =
         String(item?.entityId).startsWith('event.') &&
         liveState?.state &&
         !['unknown', 'unavailable'].includes(liveState.state)
-      ) {
-        const eventTime = new Date(liveState.state)
-        if (Number.isFinite(eventTime.valueOf())) {
-          statusElement.textContent = `最近发生 ${eventTime.toLocaleString()}`
-        }
+          ? new Date(liveState.state)
+          : null
+      if (eventTimestamp && Number.isFinite(eventTimestamp.valueOf())) {
+        statusElement.textContent = `最近发生 ${eventTimestamp.toLocaleString()}`
+        setValueTone(statusElement, 'muted', 'timestamp')
+      } else {
+        const semantics = resolveEntityValueSemantics({
+          entityId: item?.entityId,
+          stateObj: liveState,
+          available: !displayStatusUnavailable && !unknown,
+        })
+        setValueTone(
+          statusElement,
+          displayStatusUnavailable || unknown ? 'muted' : semantics.tone,
+          /^-?\d/.test(statusElement.textContent || '') ? 'number' : 'state',
+        )
       }
 
       const displayRows = displayExtraRows(String(item?.entityId), liveState)
@@ -943,6 +965,7 @@ function createDisplayExtraPanel({ element: hostElement }: { element: any }) {
           const detail = ownerDocument.createElement('dd')
           term.textContent = label
           detail.textContent = value
+          setValueTone(detail, 'neutral', /^[+-]?\d/.test(String(value)) ? 'number' : 'text')
           rowsElement.append(term, detail)
         }
       }
@@ -1762,6 +1785,7 @@ function createLightExtraPanel({
     statusElement.textContent = isUsable() ? (isOn ? '已开启' : '已关闭') : unknown ? '状态未知' : '设备不可用'
     statusElement.hidden = isUsable()
     statusElement.title = statusElement.textContent
+    setValueTone(statusElement, !isUsable() ? (unknown ? 'muted' : 'danger') : isOn ? 'active' : 'muted', 'state')
     powerButton.textContent = isOn ? '关闭' : '开启'
     powerButton.setAttribute('aria-checked', String(isOn))
     powerButton.disabled = isDisabled()
@@ -1797,6 +1821,11 @@ function createLightExtraPanel({
           field.input.value = value ?? (field.type === 'range' ? field.input.min : '')
         }
         field.readout.textContent = field.type === 'range' ? `${field.label} ${value ?? '暂无读数'}` : field.label
+        setValueTone(
+          field.readout,
+          field.type !== 'range' ? 'muted' : value == null || !isUsable() ? 'muted' : isOn ? 'active' : 'neutral',
+          field.type === 'range' ? 'number' : 'text',
+        )
       }
     }
 
@@ -2263,7 +2292,9 @@ function createListExtraPanel({
               ),
           )
         } else {
-          article.append(createElement('span', todo.status === 'completed' ? '已完成' : '待完成'))
+          const todoStatus = createElement('span', todo.status === 'completed' ? '已完成' : '待完成')
+          setValueTone(todoStatus, todo.status === 'completed' ? 'positive' : 'active', 'state')
+          article.append(todoStatus)
         }
         if (localFlags & TODO_UPDATE) addTodoForm(article, todo)
         if (localFlags & TODO_MOVE && todo.uid && index > 0) {
@@ -2305,7 +2336,11 @@ function createListExtraPanel({
           ['wind_speed', '风速', attributes().wind_speed_unit || ''],
           ['humidity', '湿度', '%'],
         ] as const) {
-          if (entry[key] != null) article.append(createElement('span', `${label} ${entry[key]}${unit}`))
+          if (entry[key] != null) {
+            const forecastValue = createElement('span', `${label} ${entry[key]}${unit}`)
+            setValueTone(forecastValue, 'neutral', key === 'condition' ? 'text' : 'number')
+            article.append(forecastValue)
+          }
         }
         contentElement.append(article)
       }
@@ -2430,6 +2465,25 @@ function createListExtraPanel({
       : state?.state === 'unknown'
         ? '状态未知'
         : '设备不可用'
+    setValueTone(
+      statusElement,
+      !isUsable()
+        ? state?.state === 'unknown'
+          ? 'muted'
+          : 'danger'
+        : currentDomain === 'update' && state.state !== 'on'
+          ? 'positive'
+          : currentDomain === 'todo' && Number(state.state) > 0
+            ? 'info'
+            : currentDomain === 'calendar' && state.state === 'on'
+              ? 'info'
+              : currentDomain === 'weather'
+                ? 'neutral'
+                : state.state === 'on'
+                  ? 'positive'
+                  : 'neutral',
+      'state',
+    )
 
     const entries =
       currentDomain === 'update'
@@ -2472,7 +2526,11 @@ function createListExtraPanel({
     readoutsElement.replaceChildren(
       ...entries
         .filter(([, value]) => value != null)
-        .map(([label, value]) => createElement('span', `${label} ${value}`)),
+        .map(([label, value]) => {
+          const readout = createElement('span', `${label} ${value}`)
+          setValueTone(readout, 'neutral', /^[+-]?\d/.test(String(value)) ? 'number' : 'text')
+          return readout
+        }),
     )
 
     syncDisabled()
@@ -2605,14 +2663,13 @@ export function createNativeExtraPanel({
     if (kind === 'image') return createImageExtraPanel({ ...options })
     if (kind === 'camera') return createCameraExtraPanel(options)
     if (kind === 'lock') {
-      const panel = createLockPanel({ onControl: sendControl, feedbackSlot })
-      hostElement.append(panel.root)
+      // 1.0.0：附加卡里的门锁使用紧凑版，直接复用宿主节点渲染，卡片自带标题。
+      const panel = createLockPanel({ element: hostElement, compact: true, onControl: sendControl, feedbackSlot })
       return {
         root: panel.root,
         update: (model: any) => panel.update({ item: model.item, states: model.states || {}, editing: model.editing }),
         dispose: () => {
           panel.dispose?.()
-          panel.root?.remove?.()
         },
       }
     }
@@ -3308,6 +3365,19 @@ function createServiceExtraPanel({
     } else {
       statusElement.textContent = stateOf()?.state === 'unknown' ? '状态未知' : '设备不可用'
     }
+    setValueTone(
+      statusElement,
+      !isUsable()
+        ? stateOf()?.state === 'unknown'
+          ? 'muted'
+          : 'danger'
+        : statelessUnknown()
+          ? 'muted'
+          : stateOf()?.state === 'on'
+            ? 'active'
+            : 'neutral',
+      'state',
+    )
     statusElement.hidden = hideStatus
     syncDisabled()
   }

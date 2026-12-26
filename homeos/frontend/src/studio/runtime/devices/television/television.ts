@@ -1,6 +1,7 @@
 import { domElement } from '@/studio/shared/util/dom'
 import { mediaContentKey, revisionedMediaArtwork } from '@/studio/renderer/media-playback'
 import { subscribeSharedClock } from '@/studio/renderer/controls/date-time-runtime'
+import { resolveMediaStatusTone, setValueTone, type ValueTone } from '@/studio/runtime/devices/device/semantic-resolver'
 import { mediaDeviceProfile } from '@/studio/bridge/presets'
 import { createStageDeviceVisual } from '../../core/stage-device-visual'
 import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
@@ -88,6 +89,12 @@ export function createTelevisionPanel({
       sendPower(!effectiveOn)
     },
   })
+  let lastVisualState: any = null
+  const syncDeviceVisual = (patch: Record<string, any> = {}) => {
+    if (!lastVisualState) return
+    lastVisualState = { ...lastVisualState, ...patch }
+    deviceVisual.sync(lastVisualState)
+  }
   headingTextElement.append(titleElement, statusElement)
   powerActionsElement.append(powerOnButton, powerOffButton)
   powerActionsElement.classList.add('is-visual-replaced')
@@ -190,6 +197,10 @@ export function createTelevisionPanel({
     progressElement.max = state.duration || 1
     progressElement.value = state.position || 0
     timeElement.textContent = televisionTime(state.position) + ' / ' + televisionTime(state.duration)
+    setValueTone(timeElement, 'neutral', 'timestamp')
+    const timelineProgress =
+      Number(state.duration) > 0 ? Math.max(0, Math.min(1, (Number(state.position) || 0) / Number(state.duration))) : 0
+    syncDeviceVisual({ progress: timelineProgress })
   }
   /** 秒级定时器：面板隐藏或已销毁时跳过，播放结束后自动停表。 */
   function renderTimelineTick() {
@@ -280,6 +291,9 @@ export function createTelevisionPanel({
     renderMediaButtons(effectivePlaying, isMediaPending)
     titleElement.textContent = state.name
     statusElement.textContent = pendingPower !== null ? (pendingPower ? '开机中…' : '关机中…') : state.status
+    const statusTone: ValueTone =
+      pendingPower !== null ? 'info' : resolveMediaStatusTone(state.status, state.available, state.on)
+    setValueTone(statusElement, statusTone, 'state')
     mediaTitleElement.textContent = effectiveOn ? state.title : state.status
     mediaMetaElement.textContent = [state.app, state.artist].filter(Boolean).join(' · ') || '—'
     mediaMetaElement.hidden = false
@@ -296,7 +310,9 @@ export function createTelevisionPanel({
     renderTimeline(state)
     !effectivePlaying && stopTimelineClock !== null && (stopTimelineClock(), (stopTimelineClock = null))
     const canTogglePower = powerState.available && powerState.supported && !viewModel.editing && !isBusy
-    deviceVisual.sync({
+    const timelineProgress =
+      Number(state.duration) > 0 ? Math.max(0, Math.min(1, (Number(state.position) || 0) / Number(state.duration))) : 0
+    lastVisualState = {
       kind: 'television',
       on: effectiveOn,
       available: !!powerState.available,
@@ -306,7 +322,10 @@ export function createTelevisionPanel({
       interactive: canTogglePower,
       label: state.name || mediaProfile.label,
       artworkUrl: state.artwork || null,
-    })
+      progress: timelineProgress,
+      level: timelineProgress,
+    }
+    deviceVisual.sync(lastVisualState)
   }
   return {
     root: rootElement,

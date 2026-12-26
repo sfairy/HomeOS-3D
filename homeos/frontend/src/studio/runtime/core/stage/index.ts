@@ -33,6 +33,7 @@ import { speakerIndicator } from '../../devices/speaker/speaker'
 import { SPEAKER_MODEL_TYPES } from '../../devices/speaker/speaker'
 import { MEDIA_DEVICE_KINDS, isMediaDeviceKind } from '@/studio/bridge/presets'
 import { createDevicePanel } from '../../devices/device/device'
+import { buildLampDrawing } from '../stage-device-visual'
 import { createDeviceStatusReader, gameConsoleIndicator, isGameConsoleKind } from '../../devices/device/device'
 import { GENERIC_DEVICE_KINDS, genericDeviceProfile, isGenericDeviceKind } from '../../devices/device/device'
 import { createNasPanel } from '../../devices/nas/nas'
@@ -329,14 +330,7 @@ export function mountStage(mountOptions: any) {
   lightHeadingElement.append(lightTitleElement, deviceStatusElement)
   const powerButton = createStageElement('button', 'i3d-power')
   powerButton.type = 'button'
-  const lampDrawingElement = createStageElement('span', 'i3d-lamp-drawing')
-  lampDrawingElement.setAttribute('aria-hidden', 'true')
-  const lampAuraElement = createStageElement('span', 'i3d-lamp-aura'),
-    lampBodyElement = createStageElement('span', 'i3d-lamp-body')
-  for (const lampPartName of ['cord', 'shade', 'bulb', 'filament'])
-    lampBodyElement.append(createStageElement('i', 'i3d-lamp-' + lampPartName))
-  lampDrawingElement.append(lampAuraElement, lampBodyElement)
-  powerButton.append(lampDrawingElement)
+  powerButton.append(buildLampDrawing(lightPanelSection.ownerDocument))
   lightPanelHeader.append(lightHeadingElement, powerButton)
   const lightModeMenu = createLightModeMenu((menuMode: any) => {
     const menuLightEntry = getFocusedEntry()

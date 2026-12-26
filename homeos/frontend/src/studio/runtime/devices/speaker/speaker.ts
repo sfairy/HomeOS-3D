@@ -3,6 +3,7 @@ import { mediaContentKey } from '@/studio/renderer/media-playback'
 import { subscribeSharedClock } from '@/studio/renderer/controls/date-time-runtime'
 import { domElement } from '@/studio/shared/util/dom'
 import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
+import { resolveMediaStatusTone, setValueTone } from '@/studio/runtime/devices/device/semantic-resolver'
 import { createStageDeviceVisual } from '../../core/stage-device-visual'
 import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
 import { enhancePopupSelects } from '@/studio/shared/util/select-picker'
@@ -55,6 +56,12 @@ export function createSpeakerPanel({
   })
   headingTextElement.append(titleElement, statusElement)
   headingElement.append(headingTextElement, deviceVisual.root)
+  let lastVisualState: any = null
+  const syncDeviceVisual = (patch: Record<string, any> = {}) => {
+    if (!lastVisualState) return
+    lastVisualState = { ...lastVisualState, ...patch }
+    deviceVisual.sync(lastVisualState)
+  }
   const contentElement = createElement('div', 'i3d-tv-content'),
     artworkImage = createElement('img', 'i3d-tv-artwork'),
     detailsElement = createElement('div', 'i3d-tv-details'),
@@ -70,7 +77,12 @@ export function createSpeakerPanel({
   seekInput.min = '0'
   seekInput.step = '1'
   seekInput.setAttribute('aria-label', '播放进度')
-  seekInput.addEventListener('input', () => syncHtmlRangeProgress(seekInput))
+  seekInput.addEventListener('input', () => {
+    syncHtmlRangeProgress(seekInput)
+    const duration = Number(seekInput.max),
+      position = Number(seekInput.value)
+    duration > 0 && syncDeviceVisual({ progress: Math.max(0, Math.min(1, position / duration)) })
+  })
   detailsElement.append(trackTitleElement, artistElement, albumElement, progressElement, seekInput, timeElement)
   contentElement.append(artworkImage, detailsElement)
   const actionsElement = createElement('div', 'i3d-tv-actions i3d-speaker-actions'),
@@ -262,6 +274,13 @@ export function createSpeakerPanel({
   })
   volumeInput.addEventListener('input', () => {
     syncHtmlRangeProgress(volumeInput), (volumeValue.textContent = Math.round(Number(volumeInput.value)) + '%')
+    setValueTone(volumeValue, 'active', 'number')
+    const draftVolume = Math.max(0, Math.min(1, (Number(volumeInput.value) || 0) / 100))
+    syncDeviceVisual({
+      volume: draftVolume,
+      level: draftVolume,
+      intensity: Math.max(0.25, draftVolume),
+    })
   })
   volumeInput.addEventListener(
     'change',
@@ -489,6 +508,12 @@ export function createSpeakerPanel({
     syncHtmlRangeProgress(seekInput)
     seekInput.disabled = isControlDisabled(entityState, 'media_seek') || !entityState.on
     timeElement.textContent = televisionTime(entityState.position) + ' / ' + televisionTime(entityState.duration)
+    setValueTone(timeElement, hasTimeline ? 'neutral' : 'muted', 'timestamp')
+    const timelineProgress =
+      hasTimeline && Number(entityState.duration) > 0
+        ? Math.max(0, Math.min(1, (Number(entityState.position) || 0) / Number(entityState.duration)))
+        : 0
+    syncDeviceVisual({ progress: timelineProgress })
   }
   /** 定时器专用：只按当前实体重算时间轴（面板已隐藏或已销毁时直接跳过）。 */
   function renderTimelineTick() {
@@ -503,6 +528,11 @@ export function createSpeakerPanel({
       (titleElement.title = entityState.name),
       (statusElement.textContent = entityState.status),
       (statusElement.title = entityState.status),
+      setValueTone(
+        statusElement,
+        resolveMediaStatusTone(String(entityState.status || ''), entityState.available, entityState.on),
+        'state',
+      ),
       (trackTitleElement.textContent = entityState.on ? entityState.title : entityState.status),
       (artistElement.textContent = entityState.artist),
       (albumElement.textContent = entityState.album),
@@ -560,6 +590,11 @@ export function createSpeakerPanel({
       ((volumeInput.value = Number.isFinite(volumeLevel) ? volumeLevel * 100 : 0),
       syncHtmlRangeProgress(volumeInput),
       (volumeValue.textContent = Number.isFinite(volumeLevel) ? Math.round(volumeLevel * 100) + '%' : '—'))
+    setValueTone(
+      volumeValue,
+      Number.isFinite(volumeLevel) ? (entityState.attributes.is_volume_muted === true ? 'muted' : 'active') : 'muted',
+      'number',
+    )
     muteButton.textContent = entityState.attributes.is_volume_muted === true ? '取消静音' : '静音'
     muteButton.setAttribute('aria-pressed', String(entityState.attributes.is_volume_muted === true))
     shuffleButton.setAttribute('aria-pressed', String(entityState.attributes.shuffle === true))
@@ -618,7 +653,17 @@ export function createSpeakerPanel({
       entityState.available &&
       !activeEntity.editing &&
       (entityState.supports('turn_on') || entityState.supports('turn_off'))
-    deviceVisual.sync({
+    const draftVolumeCandidate = Number(volumeInput.value) / 100,
+      visualVolume = Number.isFinite(draftVolumeCandidate)
+        ? Math.max(0, Math.min(1, draftVolumeCandidate))
+        : Number.isFinite(volumeLevel)
+          ? Math.max(0, Math.min(1, Number(volumeLevel)))
+          : 0,
+      visualProgress =
+        entityState.duration !== null && entityState.position !== null && Number(entityState.duration) > 0
+          ? Math.max(0, Math.min(1, (Number(entityState.position) || 0) / Number(entityState.duration)))
+          : 0
+    lastVisualState = {
       kind: 'speaker',
       on: effectiveOn,
       available: !!entityState.available,
@@ -628,7 +673,12 @@ export function createSpeakerPanel({
       interactive: canTogglePower,
       label: entityState.name || '音响',
       artworkUrl: entityState.artwork || null,
-    })
+      volume: visualVolume,
+      level: visualVolume,
+      progress: visualProgress,
+      intensity: effectivePlaying ? 0.45 + visualVolume * 0.55 : effectiveOn ? 0.35 : 0,
+    }
+    deviceVisual.sync(lastVisualState)
     popupSelects.sync()
   }
   function resetPanel() {

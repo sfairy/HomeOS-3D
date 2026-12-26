@@ -6,6 +6,7 @@ import { postHostMessage } from './stage-shared'
 import { createPopupExtras } from '../../panels/popup-extras'
 import { documentIdOf } from './entry-id'
 import { type StageHandlersHost } from './host'
+import { setValueTone, type ValueTone } from '../../devices/device/semantic-resolver'
 
 export function createUpdateDevicePanel(host: StageHandlersHost) {
   let panelExtras: ReturnType<typeof createPopupExtras> | null = null,
@@ -199,6 +200,8 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
                 item: panelItem,
                 states: host.deviceStates,
                 numberFormats: host.numberFormats,
+                haSource: host.haSource,
+                editing: host.isEditing,
                 catalogContext: catalogContext(),
               })
       return
@@ -339,6 +342,14 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
           : '已关闭'
         : '设备不可用'
       : '尚未绑定设备'
+    const lightStatusTone: ValueTone = !panelItem.entityId
+      ? 'muted'
+      : !panelLightState.available
+        ? 'muted'
+        : panelLightState.on
+          ? 'active'
+          : 'muted'
+    setValueTone(host.deviceStatusElement, lightStatusTone, 'state')
     host.lightTitleElement.title = host.lightTitleElement.textContent
     host.controlErrorElement.title = host.controlErrorElement.textContent
     host.updateLampButton(panelLightState)
@@ -415,6 +426,11 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
         ((lightSliderControl.input.value =
           sliderValue ?? (lightSliderControl === host.brightnessSlider ? 100 : panelLightState.minimum)),
         (lightSliderControl.value.value = sliderValue === null ? '—' : '' + sliderValue + sliderUnitSuffix))
+      setValueTone(
+        lightSliderControl.value,
+        sliderValue === null || !panelLightState.available ? 'muted' : panelLightState.on ? 'active' : 'neutral',
+        'number',
+      )
       lightSliderControl.syncProgress?.()
     }
     host.lightPresetsElement.hidden =
@@ -435,6 +451,11 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
       lightPreset.button.classList.toggle('is-active', isPresetActive)
       lightPreset.button.setAttribute('aria-pressed', String(isPresetActive))
       lightPreset.detail.textContent = panelLightState.brightnessSupported ? lightPreset.brightness + '%' : '开启'
+      setValueTone(
+        lightPreset.detail,
+        !panelLightState.available ? 'muted' : isPresetActive ? 'active' : 'muted',
+        panelLightState.brightnessSupported ? 'number' : 'state',
+      )
     }
   }
 }

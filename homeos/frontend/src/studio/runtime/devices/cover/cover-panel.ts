@@ -9,6 +9,7 @@ import { doorContactMismatchNotice } from './door-panel-state'
 import { coverState, coverStateLabel, coverCanAdjustBlades, coverControl, airerState } from './cover-states'
 import { doorOpenerDomain, doorSwitchState, doorSwitchControl } from './cover-door'
 import { coverOperationLabel } from './cover-operation'
+import { setValueTone, type ValueTone } from '../device/semantic-resolver'
 
 /** cover 面板的宿主元素与回调； */
 type CoverPanelOptions = {
@@ -100,6 +101,12 @@ export function createCoverPanel({
   })
   headingTextElement.append(titleElement, statusElement)
   headingElement.append(headingTextElement, deviceVisual.root)
+  let lastVisualState: any = null
+  const syncDeviceVisual = (patch: Record<string, any> = {}) => {
+    if (!lastVisualState) return
+    lastVisualState = { ...lastVisualState, ...patch }
+    deviceVisual.sync(lastVisualState)
+  }
   const bladeHintElement = createElement('p', 'i3d-cover-blade-hint', '叶片角度 · 50% 为 90°打开')
   bladeHintElement.hidden = true
   const controlsSlotElement = createElement('div', 'i3d-cover-controls-slot'),
@@ -468,6 +475,16 @@ export function createCoverPanel({
     const sliderValue = Number(positionSliderElement.value)
     if (!Number.isFinite(sliderValue)) return
     ;(isDragging = true), (draftPosition = Math.max(0, Math.min(100, Math.round(sliderValue))))
+    if (viewModel.item?.coverKind === 'dream') {
+      syncDeviceVisual({ tiltPosition: draftPosition })
+    } else {
+      syncDeviceVisual({
+        position: draftPosition,
+        on: draftPosition > 0,
+        moving: true,
+        progress: draftPosition / 100,
+      })
+    }
     const previewPresentation = onPreview(viewModel.item?.entityId, draftPosition, viewModel.item)
     previewPresentation &&
       (viewModel = {
@@ -541,7 +558,9 @@ export function createCoverPanel({
       tiltPositionSliderElement.addEventListener('input', () => {
         canAdjustSlider() &&
           deviceState.tiltSupported &&
-          ((draftTiltPosition = Number(tiltPositionSliderElement.value)), syncTiltSection())
+          ((draftTiltPosition = Number(tiltPositionSliderElement.value)),
+          syncDeviceVisual({ tiltPosition: draftTiltPosition }),
+          syncTiltSection())
       })
       tiltPositionSliderElement.addEventListener('change', () => {
         const committedTiltPosition = draftTiltPosition
@@ -585,6 +604,11 @@ export function createCoverPanel({
       tiltPosition === null
         ? '未知'
         : (tiltRemembered !== null && draftTiltPosition === null ? '上次\n' : '') + Math.round(tiltPosition) + '%'
+    setValueTone(
+      tiltPositionOutputElement,
+      tiltPosition === null || (tiltRemembered !== null && draftTiltPosition === null) ? 'muted' : 'active',
+      'number',
+    )
     tiltPositionSliderElement.value = String(tiltPosition ?? 0)
     tiltPositionSliderElement.disabled = !canAdjustSlider() || !deviceState.tiltSupported
     applyRangeProgressCss(tiltPositionSliderElement, (tiltPosition ?? 0) + '%')
@@ -610,6 +634,9 @@ export function createCoverPanel({
           ? `${contactLabel} · 等待开关复位`
           : contactLabel
     statusElement.title = statusElement.textContent
+    const doorSwitchTone: ValueTone =
+      viewModel.editing || !available ? 'muted' : waitingReset ? 'warning' : contactOpen === true ? 'info' : 'muted'
+    setValueTone(statusElement, doorSwitchTone, 'state')
     rootElement.classList.add('is-door-opener')
     rootElement.classList.remove('is-dream')
     bladeHintElement.hidden = true
@@ -650,7 +677,7 @@ export function createCoverPanel({
     feedbackElement.classList.toggle('is-error', !!doorError)
     rootElement.setAttribute('aria-busy', String(!!pending?.sending))
     rootElement.setAttribute('aria-invalid', String(!!doorError))
-    deviceVisual.sync({
+    lastVisualState = {
       kind: 'cover',
       dream: false,
       on: contactOpen === true,
@@ -663,7 +690,8 @@ export function createCoverPanel({
       moving: !!pending?.sending,
       coverDirection: viewModel.item?.coverDirection || viewModel.item?.direction || 'split',
       lightOn: false,
-    })
+    }
+    deviceVisual.sync(lastVisualState)
   }
   function render() {
     if (isDisposed) return
@@ -822,6 +850,21 @@ export function createCoverPanel({
       (operationStatusLabel || '') !== '' &&
       (statusElement.textContent = operationStatusLabel)
     doorCoverStatusOverride !== null && (statusElement.textContent = doorCoverStatusOverride)
+    const statusText = statusElement.textContent || '',
+      coverTone: ValueTone = viewModel.editing
+        ? 'muted'
+        : !viewModel.item?.entityId || !deviceState.available
+          ? 'muted'
+          : /正在|等待|前往/.test(statusText)
+            ? 'active'
+            : /未知|不可用|尚未|已暂停|已收起|已放下|已关闭|关闭/.test(statusText)
+              ? 'muted'
+              : /已开启|部分开启|打开/.test(statusText)
+                ? 'info'
+                : /在线|正常/.test(statusText)
+                  ? 'positive'
+                  : 'neutral'
+    setValueTone(statusElement, coverTone, 'state')
     positionSliderElement.setAttribute(
       'aria-label',
       isAirerItem ? '目标升降位置' : isDreamCover ? '目标叶片角度' : '目标开合位置',
@@ -908,6 +951,11 @@ export function createCoverPanel({
         : displayPosition === null
           ? '未知'
           : Math.round(displayPosition) + '%'
+    setValueTone(
+      positionOutputElement,
+      rememberedPosition !== null || displayPosition === null ? 'muted' : 'active',
+      'number',
+    )
     positionOutputElement.title = isAirerItem
       ? '晾杆升降位置，100%为最高'
       : isWindowOpenerItem
@@ -1004,7 +1052,7 @@ export function createCoverPanel({
           (viewModel.states instanceof Map ? viewModel.states.get(lightExtra.entityId) : null)
         : null,
       lightStateValue = String(lightStateEntry?.newState?.state ?? lightStateEntry?.state ?? '').toLowerCase()
-    deviceVisual.sync({
+    lastVisualState = {
       kind: isAirerItem ? 'airer' : 'cover',
       dream: isDreamCover,
       on: visualOn,
@@ -1017,7 +1065,8 @@ export function createCoverPanel({
       moving: visualMoving,
       coverDirection: viewModel.item?.coverDirection || viewModel.item?.direction || 'split',
       lightOn: lightStateValue === 'on',
-    })
+    }
+    deviceVisual.sync(lastVisualState)
   }
   function update(nextViewModel: CoverPanelViewModel = {}) {
     if (isDisposed) return

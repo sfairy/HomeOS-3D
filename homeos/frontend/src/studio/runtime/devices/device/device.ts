@@ -18,12 +18,17 @@ import {
   stateLabels,
 } from './device-primitives'
 import { carState } from '../vehicle/vehicle'
-import { createStageDeviceVisual } from '../../core/stage-device-visual'
+import {
+  createStageDeviceVisual,
+  resolveModelVisualKind,
+  type StageDeviceVisualKind,
+} from '../../core/stage-device-visual'
 import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
 import { domElement } from '@/studio/shared/util/dom'
 import { enhancePopupSelects } from '@/studio/shared/util/select-picker'
 import { televisionArtwork } from '../television/television'
 import { normalizeModelRemark } from '@/studio/shared/model-remarks'
+import { setValueTone, type ValueTone } from './semantic-resolver'
 
 /**
  * 电脑屏幕贴图（`computer-screen`）。
@@ -588,39 +593,116 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
         (statusElement.style.color = status.color
           ? 'var(--i3d-device-status-' + status.status + ',' + status.color + ')'
           : ''),
+        setValueTone(
+          statusElement,
+          (
+            {
+              normal: 'positive',
+              warning: 'warning',
+              off: 'muted',
+              unknown: 'muted',
+              none: 'muted',
+            } as Record<string, ValueTone>
+          )[String(status.status)] || 'neutral',
+          'state',
+        ),
         (badgeElement.textContent = ''),
         // 车辆配置了附加功能（extraControls）时不再清空，与其它设备一样在弹窗里渲染功能卡片。
         (hintElement.hidden = !!incomingState.item.extraControls?.length),
         incomingState.item.deviceKind === 'smallcar')
       ) {
-        const carStatus = carState(incomingState.item, incomingState.states)
+        const carStatus = carState(incomingState.item, incomingState.states),
+          carTone: ValueTone = !carStatus.available
+            ? 'muted'
+            : carStatus.charging === true
+              ? 'positive'
+              : carStatus.battery !== null && carStatus.battery <= 20
+                ? 'danger'
+                : carStatus.battery !== null && carStatus.battery <= 40
+                  ? 'warning'
+                  : 'neutral'
         statusElement.hidden = false
         statusElement.textContent = '电量 ' + carStatus.batteryText + ' · ' + carStatus.status
+        setValueTone(statusElement, carTone, 'state')
         hintElement.hidden = true
       }
       // 游戏机状态行覆盖通用状态：文案 / 颜色取归一后的主机视图（上游在通用状态之后覆盖）。
       if (isGameConsole) {
-        const gameConsoleView = gameConsoleState(incomingState.item, incomingState.states)
+        const gameConsoleView = gameConsoleState(incomingState.item, incomingState.states),
+          gameTone: ValueTone = !gameConsoleView.available
+            ? 'muted'
+            : gameConsoleView.mode === 'running'
+              ? 'positive'
+              : gameConsoleView.mode === 'online'
+                ? 'active'
+                : 'muted'
         statusElement.hidden = false
         statusElement.textContent = gameConsoleView.label
         statusElement.style.color = gameConsoleView.color
+        setValueTone(statusElement, gameTone, 'state')
         hintElement.hidden = true
       }
       titleElement.title = titleElement.textContent || ''
       statusElement.title = statusElement.textContent || ''
       purifierExtras.update(incomingState)
-      // 冰箱用专属图形（对开门 + 两层抽屉），开口开合由门磁实时驱动；其余通用设备仍是通用图形。
-      const isFridge = incomingState.item.deviceKind === 'fridge'
+      // 冰箱用专属图形（对开门 + 两层抽屉），开口开合由门磁实时驱动；
+      // 其余设备按设备类型/型号映射到对齐模型库 GLB 造型的模型化图标，未覆盖的类型退回通用图形。
+      const isFridge = incomingState.item.deviceKind === 'fridge',
+        modelVisualKind = isFridge ? null : resolveModelVisualKind(incomingState.item),
+        fridgeOpenings = isFridge ? resolveFridgeOpenings(incomingState.item, incomingState.states) : null,
+        fridgeOpening =
+          !!fridgeOpenings &&
+          !!(fridgeOpenings.left || fridgeOpenings.right || fridgeOpenings.top || fridgeOpenings.bottom)
+      let visualAccent = status.color || '#c9a26d',
+        visualIntensity =
+          status.status === 'normal' ? 1 : status.status === 'warning' ? 0.95 : status.status === 'off' ? 0 : 0.35,
+        visualLevel =
+          status.status === 'normal' ? 0.72 : status.status === 'warning' ? 0.85 : status.status === 'off' ? 0 : 0.2
+      if (incomingState.item.deviceKind === 'smallcar') {
+        const vehicleState = carState(incomingState.item, incomingState.states)
+        visualIntensity = !vehicleState.available
+          ? 0.15
+          : vehicleState.charging
+            ? 1
+            : (vehicleState.battery ?? 100) <= 20
+              ? 0.95
+              : 0.7
+        visualLevel = vehicleState.battery !== null ? Math.max(0, Math.min(1, vehicleState.battery / 100)) : visualLevel
+      } else if (isGameConsole) {
+        const consoleView = gameConsoleState(incomingState.item, incomingState.states)
+        visualIntensity = !consoleView.available
+          ? 0.15
+          : consoleView.mode === 'running'
+            ? 1
+            : consoleView.mode === 'online'
+              ? 0.6
+              : 0.2
+        visualLevel = consoleView.mode === 'running' ? 1 : consoleView.mode === 'online' ? 0.55 : 0.15
+        visualAccent = consoleView.color || visualAccent
+      } else if (isFridge) {
+        visualIntensity = fridgeOpening ? 1 : 0.55
+        visualLevel = fridgeOpening ? 1 : 0.35
+        fridgeOpening && status.status !== 'warning' && (visualAccent = 'var(--i3d-device-fridge-light, #bfe9ff)')
+      }
+      const isModelVisual = !isFridge && !!modelVisualKind
+      if (isModelVisual && status.status === 'none') {
+        // 未配置状态规则的设备（如油烟机、计量表等）：以轻微待机辉光/慢速动效呈现模型图标。
+        visualIntensity = 0.6
+        visualLevel = 0.45
+      }
       deviceVisual.sync({
-        kind: isFridge ? 'fridge' : 'generic',
+        kind: (isFridge ? 'fridge' : modelVisualKind || 'generic') as StageDeviceVisualKind,
         on: status.status === 'normal',
+        ambient: isModelVisual && status.status === 'none',
         available: status.status !== 'unknown',
         interactive: false,
         disabled: true,
         status: status.status || 'unknown',
-        accent: status.color || '#c9a26d',
+        accent: visualAccent,
         label: titleElement.textContent || '设备',
-        fridgeOpenings: isFridge ? resolveFridgeOpenings(incomingState.item, incomingState.states) : null,
+        fridgeOpenings: fridgeOpenings,
+        intensity: visualIntensity,
+        level: visualLevel,
       })
     },
     switchSource() {
@@ -1684,6 +1766,9 @@ function createGameConsoleMain({
   coverElement.alt = '当前游戏或应用封面'
   avatarElement.hidden = coverElement.hidden = reloadArtworkButton.hidden = reloadAvatarButton.hidden = true
   accountElement.append(avatarElement, accountTextElement)
+  setValueTone(accountTextElement, 'muted', 'text')
+  setValueTone(hoursElement, 'muted', 'number')
+  setValueTone(titleElement, 'neutral', 'text')
   detailElement.append(
     titleElement,
     accountElement,

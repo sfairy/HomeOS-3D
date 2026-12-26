@@ -1,7 +1,9 @@
 /** 舞台灯光卡：主面板单灯控制与灯光组合面板的单灯卡片共用同一套 DOM 工厂。上游 `light-card.js` 移植：标题/状态/灯光模式菜单、灯具电源按钮与灯泡绘制、取色板、亮度/色温滑杆（输入时 3D 实时预览，提交时下发指令）、灯光预设与错误提示。 */
 import { createLightColorPicker, createLightModeMenu, hsToRgbColor } from './light'
+import { setValueTone } from '@/studio/runtime/devices/device/semantic-resolver'
 import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 import { lightPresetEntries } from '../../core/stage/stage-shared'
+import { buildLampDrawing } from '../../core/stage-device-visual'
 
 export interface StageLightCardOptions {
   /** 卡片所在容器：主面板是 `lightPanelSection`，组合面板是 `.i3d-combination-card`。 */
@@ -62,13 +64,7 @@ export function createStageLightCard({
   headingText.append(title, status)
   const powerButton = create('button', 'i3d-power') as HTMLButtonElement
   powerButton.type = 'button'
-  const lampDrawing = create('span', 'i3d-lamp-drawing')
-  lampDrawing.setAttribute('aria-hidden', 'true')
-  const lampAura = create('span', 'i3d-lamp-aura'),
-    lampBody = create('span', 'i3d-lamp-body')
-  for (const partName of ['cord', 'shade', 'bulb', 'filament']) lampBody.append(create('i', 'i3d-lamp-' + partName))
-  lampDrawing.append(lampAura, lampBody)
-  powerButton.append(lampDrawing)
+  powerButton.append(buildLampDrawing(panel.ownerDocument))
   heading.append(headingText, powerButton)
 
   const modeMenu = createLightModeMenu(() => {
@@ -220,6 +216,11 @@ export function createStageLightCard({
           : '已关闭'
         : '设备不可用'
       : '尚未绑定设备'
+    setValueTone(
+      status,
+      !item.entityId || isEditing ? 'muted' : !lightState.available ? 'muted' : lightState.on ? 'active' : 'muted',
+      'state',
+    )
     title.title = title.textContent
     error.title = error.textContent
     updateLampButtonVisual(lightState)
@@ -287,6 +288,17 @@ export function createStageLightCard({
         (slider.input.value = String(nextValue))
       document.activeElement !== slider.input &&
         (slider.value.value = sliderValue === null || sliderValue === undefined ? '—' : `${sliderValue}${unit}`)
+      setValueTone(
+        slider.value,
+        sliderValue === null || sliderValue === undefined
+          ? 'muted'
+          : !lightState.available
+            ? 'muted'
+            : lightState.on
+              ? 'active'
+              : 'neutral',
+        'number',
+      )
       slider.syncProgress()
     }
     presetsElement.hidden =
@@ -319,6 +331,11 @@ export function createStageLightCard({
       preset.button.classList.toggle('is-active', isPresetActive)
       preset.button.setAttribute('aria-pressed', String(isPresetActive))
       preset.detail.textContent = lightState.brightnessSupported ? `${preset.brightness}%` : '开启'
+      setValueTone(
+        preset.detail,
+        !lightState.available ? 'muted' : isPresetActive ? 'active' : 'muted',
+        lightState.brightnessSupported ? 'number' : 'state',
+      )
     }
     return 160 + controlsHeight
   }

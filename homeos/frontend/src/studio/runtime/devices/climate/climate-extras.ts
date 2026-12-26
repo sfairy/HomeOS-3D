@@ -14,6 +14,7 @@ import { formatEntityNumber, formatHANumber } from '@/studio/shared/util/ha-numb
 import { createNativeExtraPanel } from '../../contracts/panel-registry'
 import { nativeExtraKind, nativeExtraMinimumWidth } from '../../contracts/native-extra'
 import { interaction3dControlTimeout } from '@/studio/shared/util/control-timeout'
+import { resolveEntityValueSemantics, setValueTone } from '../device/semantic-resolver'
 
 /** 附加卡片等待 HA 回执的文案；超时后仍保留期望值，迟到回报可清掉这句提示。 */
 const EXTRA_NO_FEEDBACK_MESSAGE = '设备未响应，请重试'
@@ -95,6 +96,27 @@ function extraStateLabel(entityId: any, state: any, displayPrecision: number | n
               formatEntityNumber(entityId, liveState, displayPrecision)
       : '不可用'
 }
+/** 数值与单位分层渲染：数值用 `i3d-extra-value`，单位用 `i3d-extra-unit`，避免整串同字号。 */
+function setStructuredReadout(element: any, valueText: string, unitText: string, fallbackText: string) {
+  if (!element) return
+  if (!unitText) {
+    element.textContent = fallbackText
+    return
+  }
+  let valueNode = element.querySelector(':scope > .i3d-extra-value'),
+    unitNode = element.querySelector(':scope > .i3d-extra-unit')
+  if (!valueNode || !unitNode) {
+    const ownerDoc = element.ownerDocument
+    valueNode = ownerDoc.createElement('span')
+    valueNode.className = 'i3d-extra-value'
+    unitNode = ownerDoc.createElement('span')
+    unitNode.className = 'i3d-extra-unit'
+    element.replaceChildren(valueNode, unitNode)
+  }
+  if (valueNode.textContent !== valueText) valueNode.textContent = valueText
+  if (unitNode.textContent !== unitText) unitNode.textContent = unitText
+}
+
 export function extraTypes(rawEntityId: any) {
   const domain = String(rawEntityId).split('.')[0]
   if (
@@ -448,13 +470,31 @@ export function createPurifierExtras({
         item: unknown,
         state: unknown,
         numberFormat: number | null,
-      ) => { text: string; available?: boolean; warning?: boolean; percent?: number | null }),
+      ) => {
+        text: string
+        value?: string
+        unit?: string
+        tone?: import('../device/semantic-resolver').ValueTone
+        available?: boolean
+        warning?: boolean
+        danger?: boolean
+        percent?: number | null
+      }),
   // 拖拽时的自动滚动容器；缺省回落到弹窗体/灯光面板。
   scrollContainer = null as HTMLElement | null,
 }: any) {
   const doc = hostElement.ownerDocument || globalThis.document
   // 拖拽缩放的边界播报（`purifier-extras.js` 的隐藏 live region）：视觉提示由 ghost 承担，屏幕阅读器需要独立节点，不污染 i3d-climate-error
   const resizeLiveElement = purifierResizeLiveRegion(doc)
+  // 布局调整提示（上游 `pt` + 反馈槽 `kind: 'layout'`）：拖拽/方向键到达边界时在弹窗内提示具体限制。
+  const layoutMessageElement = doc.createElement('p')
+  let layoutMessageSource = '',
+    layoutMessageTimer: any = null
+  const releaseLayoutFeedback =
+    feedbackSlot?.attach?.(layoutMessageElement, {
+      source: () => layoutMessageSource,
+      kind: 'layout',
+    }) || undefined
   let viewModel: PurifierExtrasViewModel = {},
     layoutSignature = '',
     previousLayoutSignature = '',
@@ -603,6 +643,7 @@ export function createPurifierExtras({
       2: 6,
     },
     COLUMN_ORDER = [3, 1, 4, 2]
+  /** 卡片尺寸求解（上游 `ct`）：按保存的 columns 映射 6 列网格跨列，并在内容最小宽度/范围滑杆约束下向下取整到能容纳的列宽。 */
   function fitLayout(cardParams: any, entry = cardParams.item) {
     const gridWidth = hostElement.clientWidth,
       minRows = cardParams.ranges?.length
@@ -615,32 +656,17 @@ export function createPurifierExtras({
         ...entry,
         rows: Math.max(entry.rows, minRows),
       }
-    const nativeKind = nativeExtraKind(entry.entityId, readState(entry.entityId)),
-      cardMinWidth =
-        entry.type === 'picture'
+    const latestState = latestAvailableState(entry.entityId),
+      lightNative = !!(cardParams.native && String(entry.entityId).startsWith('light.')),
+      baseMinWidth =
+        cardParams.item?.type === 'picture'
           ? 96
-          : nativeKind
-            ? nativeExtraMinimumWidth(entry.entityId, readState(entry.entityId))
-            : 64
-    // 展示态不沿用编辑器里混搭的列宽：窄弹窗统一两列，避免开关/下拉被单独拉宽后留下空洞。
-    if (!viewModel.editing) {
-      const threeColWidth = ((gridWidth + 8) * 2) / 6 - 8,
-        halfWidth = ((gridWidth + 8) * 3) / 6 - 8,
-        uniformSpan = entry.type === 'picture' || cardMinWidth > halfWidth ? 6 : threeColWidth < 120 ? 3 : 2,
-        span =
-          [2, 3, 4, 6].find(
-            (spanCandidate) =>
-              spanCandidate >= uniformSpan &&
-              ((gridWidth + 8) * spanCandidate) / 6 - 8 >= Math.min(cardMinWidth, gridWidth),
-          ) || 6
-      return {
-        ...entry,
-        columns: COLUMN_ORDER.find((columnCandidate) => (COLUMN_SPAN as any)[columnCandidate] === span),
-        rows: Math.max(entry.rows, minRows, cardMinWidth > gridWidth ? 2 : 1),
-      }
-    }
-    const neededSpan = (COLUMN_SPAN as any)[entry.columns],
-      rangeMinSpan = cardParams.ranges?.length || nativeKind === 'light' ? 3 : 2,
+          : cardParams.native
+            ? nativeExtraMinimumWidth(entry.entityId, latestState)
+            : 64,
+      cardMinWidth = lightNative ? Math.min(baseMinWidth, (gridWidth - 8) / 2) : baseMinWidth,
+      neededSpan = (COLUMN_SPAN as any)[entry.columns],
+      rangeMinSpan = cardParams.ranges?.length || lightNative ? 3 : 2,
       span =
         [2, 3, 4, 6].find(
           (spanCandidate) =>
@@ -654,110 +680,124 @@ export function createPurifierExtras({
       rows: Math.max(entry.rows, minRows, cardMinWidth > gridWidth ? 2 : 1),
     }
   }
+  /** 行高测量（上游 `lt`）：把内容实际高度换算成四分之一行，CSS 据此设置 `--extra-rows` / `--extra-tracks`。 */
   function measureRows(measureRecord: any, rowCount: any) {
     const rowStyle = doc.defaultView?.getComputedStyle?.(measureRecord.section)
     if (!rowStyle) return rowCount
     const toPx = (cssValue: any) => Number.parseFloat(cssValue) || 0,
-      measured = (fieldNode: any) =>
-        fieldNode && !fieldNode.hidden ? Math.max(fieldNode.offsetHeight || 0, fieldNode.scrollHeight || 0) : 0,
+      elementHeight = (fieldNode: any) => (fieldNode && !fieldNode.hidden && fieldNode.offsetHeight) || 0,
       gap = toPx(rowStyle.rowGap),
-      descriptionHeight = measured(measureRecord.description),
-      titleHeight = measured(measureRecord.title),
-      controlHeight = measured(measureRecord.control),
-      nativeHeight = measured(measureRecord.nativeRoot)
-    let content = nativeHeight
-      ? descriptionHeight + nativeHeight + (descriptionHeight && nativeHeight ? gap : 0)
-      : ['select', 'number'].includes(measureRecord.item.type)
-        ? descriptionHeight + controlHeight + (descriptionHeight && controlHeight ? gap : 0)
-        : Math.max(descriptionHeight, titleHeight, controlHeight)
-    for (const extraRange of measureRecord.ranges || []) content += measured(extraRange.label) + gap
-    for (const field of [measureRecord.confirm, measureRecord.error]) {
-      const fieldHeight = measured(field)
-      fieldHeight && (content += gap + fieldHeight)
+      descriptionHeight = elementHeight(measureRecord.description),
+      controlHeight = elementHeight(measureRecord.control)
+    let content = ['select', 'number'].includes(measureRecord.item.type)
+      ? descriptionHeight + controlHeight + (descriptionHeight && controlHeight ? gap : 0)
+      : Math.max(descriptionHeight, controlHeight)
+    if (measureRecord.native) {
+      const nativeHeight = elementHeight(measureRecord.nativeRoot)
+      content = descriptionHeight + nativeHeight + (descriptionHeight && nativeHeight ? gap : 0)
     }
+    for (const extraRange of measureRecord.ranges || []) content += elementHeight(extraRange.label) + gap
+    const errorHeight =
+      measureRecord.error?.parentNode === measureRecord.section ? elementHeight(measureRecord.error) : 0
+    errorHeight && (content += gap + errorHeight)
+    // 二次确认条是本项目新增节点（上游无），展开时同样占高度。
+    const confirmHeight =
+      measureRecord.confirm?.parentNode === measureRecord.section ? elementHeight(measureRecord.confirm) : 0
+    confirmHeight && (content += gap + confirmHeight)
     content +=
       toPx(rowStyle.paddingTop) +
       toPx(rowStyle.paddingBottom) +
       toPx(rowStyle.borderTopWidth) +
       toPx(rowStyle.borderBottomWidth)
-    let rows = Math.max(rowCount, Math.ceil((content + 8) / 44))
-    const cardSection = measureRecord.section as HTMLElement | undefined
-    // 标题换行后 1 行卡会被 36px 行高裁切，scrollHeight 才能反映真实内容高度。
-    if (cardSection && cardSection.clientHeight > 0 && cardSection.scrollHeight > cardSection.clientHeight + 1)
-      rows = Math.max(rows, Math.ceil((cardSection.scrollHeight + 8) / 44))
-    if (measureRecord.item?.type === 'switch' && titleHeight > 16) rows = Math.max(rows, 2)
-    return Math.min(8, rows)
+    const contentHeight =
+      Math.max(44 * rowCount - 8, content) + (measureRecord.native && rowCount === 2 && content > 80 ? 44 : 0)
+    return Math.ceil((contentHeight + 8) / 11) / 4
+  }
+  /** 足迹缓存（上游 `Bt`）：网格宽度/列行未变且实体状态稳定时复用上次测量，避免 ResizeObserver 反复触发布局抖动。 */
+  function cardFootprint(cardRecord: any, entry = cardRecord.item) {
+    const fitted = fitLayout(cardRecord, entry),
+      footprintKey = JSON.stringify([hostElement.clientWidth, entry.columns, entry.rows]),
+      rawState = readState(entry.entityId),
+      stateUnknown =
+        rawState?.state === 'unknown' && (rawState.available !== false || rawState.availabilityReason === 'unknown'),
+      unmeasured = viewModel.item?.modelAvailable === false || !entityUsable(entry.entityId, rawState)
+    if (
+      unmeasured &&
+      cardRecord.footprint?.key === footprintKey &&
+      (!stateUnknown || cardRecord.measuredReady || viewModel.item?.modelAvailable === false)
+    )
+      return cardRecord.footprint
+    const footprint = {
+      key: footprintKey,
+      columns: (COLUMN_SPAN as any)[fitted.columns],
+      height: measureRows(cardRecord, fitted.rows),
+    }
+    unmeasured || (cardRecord.measuredReady = true),
+      (!unmeasured ||
+        (viewModel.item?.modelAvailable !== false &&
+          rawState?.state === 'unknown' &&
+          (rawState.available !== false || rawState.availabilityReason === 'unknown'))) &&
+        (cardRecord.footprint = footprint)
+    return footprint
   }
   function syncCardMetrics(metricsRecord: any) {
     if (dragState) return
-    const fitted = fitLayout(metricsRecord),
-      nextColumns = String((COLUMN_SPAN as any)[fitted.columns]),
-      nextRows = String(measureRows(metricsRecord, fitted.rows))
+    const { columns: fittedColumns, height: measuredHeight } = cardFootprint(metricsRecord),
+      nextColumns = String(fittedColumns),
+      nextRows = String(measuredHeight),
+      nextTracks = String(measuredHeight * 4)
     // ResizeObserver 会因自身写入再次触发；值没变就别碰 DOM，避免无限抖动
     metricsRecord.section.style.getPropertyValue('--extra-columns') !== nextColumns &&
       metricsRecord.section.style.setProperty('--extra-columns', nextColumns)
     metricsRecord.section.style.getPropertyValue('--extra-rows') !== nextRows &&
       metricsRecord.section.style.setProperty('--extra-rows', nextRows)
+    metricsRecord.section.style.getPropertyValue('--extra-tracks') !== nextTracks &&
+      metricsRecord.section.style.setProperty('--extra-tracks', nextTracks)
   }
-  function equalizePackedRows() {
-    if (viewModel.editing || dragState) return
-    let used = 0,
-      rowCards: any[] = [],
-      rowMax = 1
-    const flushRow = () => {
-      const nextRows = String(rowMax)
-      rowCards.forEach((rowCard) => {
-        rowCard.section.style.getPropertyValue('--extra-rows') !== nextRows &&
-          rowCard.section.style.setProperty('--extra-rows', nextRows)
-      })
-      used = 0
-      rowCards = []
-      rowMax = 1
+  let resizeFrameId: any = null
+  function scheduleGridSync() {
+    if (!isVisible || resizeFrameId !== null) return
+    if (!defaultView?.requestAnimationFrame) {
+      cards.forEach(syncCardMetrics)
+      positionSelectMenu()
+      return
     }
-    for (const packedCard of cards as any[]) {
-      const cardSpan = Number(packedCard.section.style.getPropertyValue('--extra-columns')) || 2,
-        cardRows = Number(packedCard.section.style.getPropertyValue('--extra-rows')) || 1
-      used && used + cardSpan > 6 && flushRow()
-      rowCards.push(packedCard)
-      used += cardSpan
-      rowMax = Math.max(rowMax, cardRows)
-      used >= 6 && flushRow()
-    }
-    flushRow()
+    const frameGeneration = generation
+    resizeFrameId = defaultView.requestAnimationFrame(() => {
+      frameGeneration === generation &&
+        ((resizeFrameId = null), isVisible && (cards.forEach(syncCardMetrics), positionSelectMenu()))
+    })
   }
-  function syncPackedGrid() {
-    if (dragState) return
-    cards.forEach(syncCardMetrics)
-    equalizePackedRows()
-  }
-  const resizeObserver =
-    typeof ResizeObserver == 'function'
-      ? new ResizeObserver(() => {
-          syncPackedGrid(), positionSelectMenu()
-        })
-      : null
+  const resizeObserver = typeof ResizeObserver == 'function' ? new ResizeObserver(scheduleGridSync) : null
   resizeObserver?.observe(hostElement)
   function applyLayout(layoutItems: any) {
+    const cardsByEntityId = new Map(cards.map((listCard: any) => [listCard.item.entityId, listCard]))
     layoutItems.forEach((itemEntry: any, index: any) => {
-      const matchingRecord = cards.find((matchingCard: any) => matchingCard.item.entityId === itemEntry.entityId)
+      const matchingRecord: any = cardsByEntityId.get(itemEntry.entityId)
       if (!matchingRecord) return
-      const itemFitted = fitLayout(matchingRecord, itemEntry)
+      const footprint = cardFootprint(matchingRecord, itemEntry)
       ;(matchingRecord.section.style.order = index),
-        matchingRecord.section.style.setProperty('--extra-columns', (COLUMN_SPAN as any)[itemFitted.columns]),
-        matchingRecord.section.style.setProperty('--extra-rows', measureRows(matchingRecord, itemFitted.rows))
+        matchingRecord.section.style.setProperty('--extra-columns', footprint.columns),
+        matchingRecord.section.style.setProperty('--extra-rows', footprint.height),
+        matchingRecord.section.style.setProperty('--extra-tracks', footprint.height * 4)
     })
-    equalizePackedRows()
   }
-  /** 屏幕阅读器播报：拖拽缩放走到边界（与键盘缩放同一套文案）。 */
+  /** 拖拽/缩放边界提示（上游 `Nt` / `nt`）：优先写入弹窗布局反馈条，同时播报给屏幕阅读器。 */
   function clearResizeLive() {
-    clearTimeout(resizeLiveTimer), (resizeLiveTimer = null), (resizeLiveElement.textContent = '')
-  }
-  function announceResizeLimit(message: string) {
-    clearTimeout(resizeLiveTimer),
+    clearTimeout(layoutMessageTimer),
+      clearTimeout(resizeLiveTimer),
+      (layoutMessageTimer = null),
       (resizeLiveTimer = null),
-      resizeLiveElement.textContent !== message && (resizeLiveElement.textContent = message),
-      (resizeLiveTimer = setTimeout(clearResizeLive, 2000)),
-      resizeLiveTimer?.unref?.()
+      layoutMessageElement.textContent !== '' && (layoutMessageElement.textContent = ''),
+      resizeLiveElement.textContent !== '' && (resizeLiveElement.textContent = '')
+  }
+  function announceResizeLimit(message: string, entityId = '') {
+    clearTimeout(layoutMessageTimer), clearTimeout(resizeLiveTimer)
+    layoutMessageSource = entityId
+    layoutMessageElement.textContent !== message && (layoutMessageElement.textContent = message)
+    resizeLiveElement.textContent !== message && (resizeLiveElement.textContent = message)
+    layoutMessageTimer = resizeLiveTimer = setTimeout(clearResizeLive, 2000) as any
+    layoutMessageTimer?.unref?.()
   }
   /** 拖拽自动滚动容器：显式传入优先，其次弹窗体 / 扫地机弹窗 / 整卡滚动 / 灯光面板（上游 `Mt`）。 */
   const resolveScrollContainer = () =>
@@ -765,30 +805,35 @@ export function createPurifierExtras({
     hostElement.closest?.('.i3d-popup-body, .i3d-vacuum-popup-body, .scroll-whole-card') ||
     hostElement.closest?.('.i3d-attached-cards') ||
     hostElement.closest?.('.i3d-light-panel')
+  /** 拖拽影子/尺寸提示的挂载宿主：模态对话框内的弹窗挂在对话框里，否则挂 body（上游 `Ht`）。 */
+  const resolveOverlayHost = () => {
+    const modalDialog = hostElement.closest?.('dialog:modal')
+    return modalDialog?.contains?.(hostElement) ? modalDialog : doc.body || hostElement
+  }
+  /** 结束拖拽（上游 `et`）：取消时回滚到已保存布局，否则提交拖拽期间的实时布局变化。 */
   function finishDrag(cancelled = false) {
     if (!dragState) return
     const drag = dragState
-    drag.resize && clearResizeLive(),
-      (dragState = null),
+    ;(dragState = null),
       clearTimeout(drag.timer),
+      drag.frame != null && defaultView?.cancelAnimationFrame?.(drag.frame),
+      drag.animations?.forEach((animation: any) => animation.cancel()),
       drag.ghost?.remove?.(),
       drag.section.classList.toggle('is-dragging', false),
       // 排序时被拖动的那张卡是「占位」（透明），拖拽结束要还原。
       drag.section.classList.toggle('is-sort-placeholder', false),
       cards.forEach((otherCard: any) => otherCard.section.classList.toggle('is-drop-target', false))
-    const freshLayout = extraLayout(viewModel.item.extraControls),
-      appliedLayout =
-        !cancelled && drag.active && !drag.resize && drag.lastTarget
-          ? moveExtra(drag.layout, drag.item.entityId, drag.lastTarget)
-          : drag.layout
-    applyLayout(cancelled ? freshLayout : appliedLayout),
-      (cancelled || !drag.active) && syncPackedGrid(),
+    const freshLayout = extraLayout(viewModel.item.extraControls)
+    applyLayout(cancelled ? freshLayout : drag.layout),
+      cancelled && drag.scroller && (drag.scroller.scrollTop = drag.scrollTop),
+      cancelled && clearResizeLive(),
+      (cancelled || !drag.active) && cards.forEach(syncCardMetrics),
       drag.handle.hasPointerCapture?.(drag.pointerId) && drag.handle.releasePointerCapture(drag.pointerId),
       !cancelled &&
         drag.active &&
         viewModel.editing &&
-        JSON.stringify(appliedLayout) !== JSON.stringify(freshLayout) &&
-        onLayout(appliedLayout)
+        JSON.stringify(drag.layout) !== JSON.stringify(freshLayout) &&
+        onLayout(drag.layout)
   }
   const onEscapeKeydown = (escapeEvent: any) => {
     if (escapeEvent.key !== 'Escape') return
@@ -804,7 +849,7 @@ export function createPurifierExtras({
       cards.forEach((card: any) => card.cancelNumber?.())
     }
   }
-  /** 窗口失焦 / 页面隐藏：结束拖拽并取消正在编辑的数值滑杆（上游 `It` / `Gt`）。 */
+  /** 窗口失焦 / 页面隐藏：结束拖拽并取消正在编辑的数值滑杆（上游 `Ct` / `Wt`）。 */
   const cancelActiveGestures = () => {
     finishDrag(true)
     cards.forEach((card: any) => card.cancelNumber?.())
@@ -816,6 +861,180 @@ export function createPurifierExtras({
   doc.addEventListener?.('keydown', onEscapeKeydown, true)
   defaultView?.addEventListener?.('blur', onWindowBlur)
   doc.addEventListener?.('visibilitychange', onVisibilityChange)
+  /** 排序拖动帧（上游 `gt`）：影子跟随指针、边缘自动滚动、实时换位并给其余卡片做位移动画。 */
+  function updateSortDrag(gesture: any, timestamp = 0) {
+    if (dragState !== gesture) return
+    gesture.frame = null
+    const { x: pointerX, y: pointerY } = gesture.point,
+      { sx: dragScaleX, sy: dragScaleY } = gesture.metrics
+    if (!gesture.ghost) {
+      const sourceRecord = cards.find((card: any) => card.section === gesture.section)
+      ;(gesture.ghost = createEl('div', sourceRecord?.title.textContent || '附加功能')),
+        (gesture.ghost.className = 'i3d-extra-sort-ghost')
+      const sectionStyle = defaultView?.getComputedStyle?.(gesture.section)
+      Object.assign(gesture.ghost.style, {
+        width: `${gesture.metrics.width}px`,
+        minHeight: `${Math.min(gesture.metrics.height, 88)}px`,
+        color: sectionStyle?.color,
+        background: sectionStyle?.backgroundColor,
+        font: sectionStyle?.font,
+        transformOrigin: '0 0',
+        transform: `scale(${dragScaleX},${dragScaleY})`,
+      }),
+        resolveOverlayHost().append(gesture.ghost),
+        gesture.section.classList.add('is-sort-placeholder')
+    }
+    Object.assign(gesture.ghost.style, {
+      left: `${pointerX - (gesture.x - gesture.rect.left)}px`,
+      top: `${pointerY - Math.min(gesture.y - gesture.rect.top, 44 * dragScaleY)}px`,
+    })
+    let scrolling = false
+    if (gesture.scroller) {
+      const scrollerRect = gesture.scroller.getBoundingClientRect(),
+        edge = Math.min(32, scrollerRect.height / 4),
+        scrollBefore = gesture.scroller.scrollTop,
+        scrollSpeed =
+          pointerY > scrollerRect.bottom - edge
+            ? Math.min(1, (pointerY - scrollerRect.bottom + edge) / edge)
+            : pointerY < scrollerRect.top + edge
+              ? -Math.min(1, (scrollerRect.top + edge - pointerY) / edge)
+              : 0,
+        elapsed = gesture.time ? Math.min(32, Math.max(1, timestamp - gesture.time)) : 16
+      scrollSpeed && (gesture.scroller.scrollTop += (scrollSpeed * 14 * elapsed) / 16 / dragScaleY),
+        (scrolling = gesture.scroller.scrollTop !== scrollBefore),
+        (gesture.time = timestamp)
+    }
+    const scrollDelta = ((gesture.scroller?.scrollTop || 0) - gesture.targetsScrollTop) * dragScaleY,
+      distanceToRect = (targetRect: any) =>
+        Math.hypot(
+          Math.max(targetRect.left - pointerX, 0, pointerX - targetRect.right),
+          Math.max(targetRect.top - scrollDelta - pointerY, 0, pointerY - targetRect.bottom + scrollDelta),
+        ),
+      nearestTarget = gesture.targets.reduce((nearest: any, target: any) => {
+        const distance = distanceToRect(target.rect)
+        return !nearest || distance < nearest.distance ? { ...target, distance: distance } : nearest
+      }, null)
+    if (
+      nearestTarget &&
+      nearestTarget.row.section !== gesture.section &&
+      (!gesture.lastPlacement ||
+        Math.hypot(pointerX - gesture.lastPlacement.x, pointerY - gesture.lastPlacement.y) +
+          Math.abs((gesture.scroller?.scrollTop || 0) - gesture.lastPlacement.scrollTop) * dragScaleY >
+          10)
+    ) {
+      gesture.lastPlacement = { x: pointerX, y: pointerY, scrollTop: gesture.scroller?.scrollTop || 0 }
+      const previousRects: Map<any, DOMRect> = new Map(
+          cards.map((card: any): [any, DOMRect] => [card, card.section.getBoundingClientRect()]),
+        ),
+        nextLayout = moveExtra(gesture.layout, gesture.item.entityId, nearestTarget.row.item.entityId)
+      gesture.animations?.forEach((animation: any) => animation.cancel()),
+        (gesture.animations = []),
+        (gesture.layout = nextLayout)
+      const orderByEntityId = new Map(gesture.layout.map((entry: any, index: any) => [entry.entityId, index]))
+      if (
+        (cards.forEach((card: any) => (card.section.style.order = orderByEntityId.get(card.item.entityId))),
+        gesture.dropTarget?.section.classList.toggle('is-drop-target', false),
+        (gesture.dropTarget = nearestTarget.row),
+        nearestTarget.row.section.classList.toggle('is-drop-target', true),
+        (gesture.targets = cards.map((card: any) => ({ row: card, rect: card.section.getBoundingClientRect() }))),
+        (gesture.targetsScrollTop = gesture.scroller?.scrollTop || 0),
+        !defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+      )
+        for (const { row, rect } of gesture.targets) {
+          if (row.section === gesture.section || !row.section.animate) continue
+          const previousRect = previousRects.get(row)
+          if (!previousRect) continue
+          const offsetX = (previousRect.left - rect.left) / dragScaleX,
+            offsetY = (previousRect.top - rect.top) / dragScaleY
+          ;(offsetX || offsetY) &&
+            gesture.animations.push(
+              row.section.animate([{ transform: `translate(${offsetX}px,${offsetY}px)` }, { transform: 'none' }], {
+                duration: 140,
+                easing: 'ease-out',
+              }),
+            )
+        }
+    }
+    scrolling &&
+      defaultView?.requestAnimationFrame &&
+      (gesture.frame = defaultView.requestAnimationFrame((nextTimestamp: any) =>
+        updateSortDrag(gesture, nextTimestamp),
+      ))
+  }
+  /** 缩放拖动帧（上游 `kt`）：实时改卡片轨道与轮廓提示，松手后按最终布局回写。 */
+  function updateResizeDrag(gesture: any) {
+    if (dragState !== gesture) return
+    gesture.frame = null
+    const { sx: dragScaleX, sy: dragScaleY } = gesture.metrics,
+      deltaX = (gesture.point.x - gesture.x) / dragScaleX,
+      deltaY = (gesture.point.y - gesture.y) / dragScaleY,
+      targetWidth = gesture.metrics.width + deltaX,
+      verticalIntent = Math.abs(deltaY) >= 12 && Math.abs(deltaY) >= Math.abs(deltaX) * 0.45,
+      horizontalIntent = Math.abs(deltaX) >= 12 && Math.abs(deltaX) >= Math.abs(deltaY) * 0.45,
+      snappedColumns = COLUMN_ORDER.reduce(
+        (best: any, candidate: any) =>
+          Math.abs(((gesture.grid.width + 8) * (COLUMN_SPAN as any)[candidate]) / 6 - 8 - targetWidth) <
+          Math.abs(((gesture.grid.width + 8) * (COLUMN_SPAN as any)[best]) / 6 - 8 - targetWidth)
+            ? candidate
+            : best,
+        gesture.item.columns,
+      ),
+      snappedRows = verticalIntent ? (deltaY > 0 ? 2 : 1) : gesture.item.rows,
+      resizeRecord = cards.find((card: any) => card.section === gesture.section)
+    if (!resizeRecord) return
+    const fitted = fitLayout(resizeRecord, { ...gesture.item, columns: snappedColumns, rows: snappedRows })
+    gesture.layout = extraLayout(viewModel.item.extraControls).map((entry: any) =>
+      entry.entityId === gesture.item.entityId
+        ? { ...gesture.item, columns: horizontalIntent ? fitted.columns : gesture.item.columns, rows: snappedRows }
+        : entry,
+    )
+    gesture.section.style.setProperty('--extra-columns', String((COLUMN_SPAN as any)[fitted.columns]))
+    const measuredRows = measureRows(resizeRecord, fitted.rows)
+    gesture.section.style.setProperty('--extra-rows', String(measuredRows)),
+      gesture.section.style.setProperty('--extra-tracks', String(measuredRows * 4))
+    const heightPx = 44 * measuredRows - 8,
+      minimumFitted = fitLayout(resizeRecord, { ...gesture.item, columns: COLUMN_ORDER[0], rows: 1 }),
+      minimumWidthPx = ((gesture.grid.width + 8) * (COLUMN_SPAN as any)[minimumFitted.columns]) / 6 - 8,
+      minimumHeightPx = 44 * measureRows(resizeRecord, minimumFitted.rows) - 8,
+      maximumHeightPx = 44 * measureRows(resizeRecord, 2) - 8,
+      hitLimits: string[] = []
+    horizontalIntent && targetWidth > gesture.grid.width + 6 && hitLimits.push('已到最大宽度')
+    horizontalIntent &&
+      targetWidth < minimumWidthPx - 6 &&
+      hitLimits.push(minimumFitted.columns !== COLUMN_ORDER[0] ? '已到内容最小宽度' : '已到最小宽度')
+    verticalIntent && gesture.metrics.height + deltaY > maximumHeightPx + 6 && hitLimits.push('已到最大高度')
+    verticalIntent &&
+      gesture.metrics.height + deltaY < minimumHeightPx - 6 &&
+      hitLimits.push(minimumHeightPx > 36 ? '已到内容最小高度' : '已到最小高度')
+    hitLimits.length
+      ? announceResizeLimit((resizeRecord.title.textContent || '') + '：' + hitLimits.join('，'), gesture.item.entityId)
+      : clearResizeLive()
+    gesture.ghost ||
+      ((gesture.ghost = createEl('div')),
+      (gesture.ghost.className = 'i3d-extra-gesture-hint is-size-outline'),
+      resolveOverlayHost().append(gesture.ghost))
+    const sectionRect = gesture.section.getBoundingClientRect()
+    ;(gesture.ghost.textContent =
+      (
+        {
+          3: '1/3 行',
+          4: '2/3 行',
+          1: '半行',
+          2: '整行',
+        } as any
+      )[fitted.columns] +
+      ' · ' +
+      heightPx +
+      'px'),
+      Object.assign(gesture.ghost.style, {
+        left: `${sectionRect.left}px`,
+        top: `${sectionRect.top}px`,
+        width: `${((gesture.grid.width + 8) * (COLUMN_SPAN as any)[fitted.columns]) / 6 - 8}px`,
+        height: `${heightPx}px`,
+        transformOrigin: '0 0',
+        transform: `scale(${dragScaleX},${dragScaleY})`,
+      })
+  }
   function bindDrag(handle: any, section: any, dragItem: any, resize: any) {
     handle.addEventListener('pointerdown', (pointerEvent: any) => {
       if (!viewModel.editing || (pointerEvent.button != null && pointerEvent.button !== 0)) return
@@ -833,11 +1052,12 @@ export function createPurifierExtras({
       const metrics = measureElement(section),
         sectionRect = metrics.rect,
         gridRect = measureElement(hostElement),
-        scroller = resolveScrollContainer()
+        scroller = resolveScrollContainer(),
+        dragRecordItem = cards.find((card: any) => card.section === section)?.item || dragItem
       ;(dragState = {
         handle: handle,
         section: section,
-        item: dragItem,
+        item: dragRecordItem,
         resize: resize,
         pointerId: pointerEvent.pointerId,
         x: pointerEvent.clientX,
@@ -850,6 +1070,7 @@ export function createPurifierExtras({
         active: false,
         layout: extraLayout(viewModel.item.extraControls),
         touchReady: resize || pointerEvent.pointerType !== 'touch',
+        targetsScrollTop: scroller?.scrollTop || 0,
         targets: cards.map((targetCard: any) => ({
           row: targetCard,
           rect: targetCard.section.getBoundingClientRect(),
@@ -878,136 +1099,31 @@ export function createPurifierExtras({
           Math.hypot(deltaX, deltaY) > 6 && finishDrag(true)
           return
         }
-        if (
-          (gesture.handle.hasPointerCapture?.(moveEvent.pointerId) ||
-            gesture.handle.setPointerCapture?.(moveEvent.pointerId),
-          !gesture.active && Math.hypot(deltaX, deltaY) < 6)
-        )
-          return
+        gesture.handle.hasPointerCapture?.(moveEvent.pointerId) ||
+          gesture.handle.setPointerCapture?.(moveEvent.pointerId)
+        if (!gesture.active && Math.hypot(deltaX, deltaY) < 6) return
         moveEvent.preventDefault(), (gesture.active = true), section.classList.toggle('is-dragging', true)
-        const dragScrollContainer = resolveScrollContainer()
-        if (dragScrollContainer) {
-          const scrollBounds = dragScrollContainer.getBoundingClientRect()
-          moveEvent.clientY > scrollBounds.bottom - 32
-            ? (dragScrollContainer.scrollTop += 12)
-            : moveEvent.clientY < scrollBounds.top + 32 && (dragScrollContainer.scrollTop -= 12)
-        }
-        gesture.ghost ||
-          ((gesture.ghost = createEl('div')),
-          (gesture.ghost.className = resize ? 'i3d-extra-gesture-hint' : 'i3d-extra-sort-ghost'),
-          (doc.body || hostElement).append(gesture.ghost))
-        const { sx: dragScaleX, sy: dragScaleY } = gesture.metrics
-        if (
-          (Object.assign(gesture.ghost.style, {
-            left: moveEvent.clientX + 12 * dragScaleX + 'px',
-            top: moveEvent.clientY + 12 * dragScaleY + 'px',
-            transformOrigin: '0 0',
-            transform: 'scale(' + dragScaleX + ',' + dragScaleY + ')',
-          }),
-          resize)
-        ) {
-          const targetWidth = gesture.metrics.width + deltaX / dragScaleX,
-            snappedColumns = COLUMN_ORDER.reduce(
-              (best, orderCandidate) =>
-                Math.abs(((gesture.grid.width + 8) * (COLUMN_SPAN as any)[orderCandidate]) / 6 - 8 - targetWidth) <
-                Math.abs(((gesture.grid.width + 8) * (COLUMN_SPAN as any)[best]) / 6 - 8 - targetWidth)
-                  ? orderCandidate
-                  : best,
-              gesture.item.columns,
-            ),
-            snappedRows = ['select', 'number'].includes(dragItem.type)
-              ? 2
-              : Math.abs(deltaY / dragScaleY) < 12
-                ? gesture.item.rows
-                : gesture.metrics.height + deltaY / dragScaleY >= 58
-                  ? 2
-                  : 1,
-            dragRecord = cards.find((draggedCard: any) => draggedCard.section === section),
-            snappedItem = fitLayout(dragRecord, {
-              ...dragItem,
-              columns: snappedColumns,
-              rows: snappedRows,
-            })
-          ;(gesture.layout = extraLayout(viewModel.item.extraControls).map((layoutCandidate: any) =>
-            layoutCandidate.entityId === dragItem.entityId ? snappedItem : layoutCandidate,
-          )),
-            (gesture.ghost.textContent =
-              (
-                {
-                  3: '1/3 行',
-                  4: '2/3 行',
-                  1: '半行',
-                  2: '整行',
-                } as any
-              )[snappedItem.columns] +
-              ' · ' +
-              (snappedItem.rows === 1 ? '36' : '80') +
-              'px' +
-              (snappedItem.columns !== snappedColumns ? '（内容最小宽度）' : '')),
-            gesture.ghost.classList.add('is-size-outline'),
-            (gesture.ghost.style.left = gesture.rect.left + 'px'),
-            (gesture.ghost.style.top = gesture.rect.top + 'px'),
-            (gesture.ghost.style.width =
-              ((gesture.grid.width + 8) * (COLUMN_SPAN as any)[snappedItem.columns]) / 6 - 8 + 'px'),
-            (gesture.ghost.style.height = 44 * snappedItem.rows - 8 + 'px')
-          // 拖拽缩放边界播报：宽度/高度贴边时把命中项合并成一条播报。
-          const columnWidth = (columns: any) => ((gesture.grid.width + 8) * (COLUMN_SPAN as any)[columns]) / 6 - 8,
-            minimumItem = fitLayout(dragRecord, {
-              ...dragItem,
-              columns: COLUMN_ORDER[0],
-              rows: 1,
-            }),
-            currentWidth = columnWidth(snappedItem.columns),
-            currentHeight = gesture.metrics.height + deltaY / dragScaleY,
-            maximumHeight = 44 * measureRows(dragRecord, 2) - 8,
-            minimumHeight = 44 * measureRows(dragRecord, 1) - 8,
-            hitLimits: string[] = []
-          currentWidth > gesture.grid.width + 6 && hitLimits.push('已到最大宽度'),
-            currentWidth < columnWidth(minimumItem.columns) - 6 &&
-              hitLimits.push(snappedItem.columns !== dragItem.columns ? '已到内容最小宽度' : '已到最小宽度'),
-            currentHeight > maximumHeight + 6 && hitLimits.push('已到最大高度'),
-            currentHeight < minimumHeight - 6 &&
-              hitLimits.push(minimumHeight > 36 ? '已到内容最小高度' : '已到最小高度'),
-            hitLimits.length
-              ? announceResizeLimit((dragRecord?.title?.textContent || '') + '：' + hitLimits.join('，'))
-              : clearResizeLive()
-        } else {
-          const scrollDeltaY = ((gesture.scroller?.scrollTop || 0) - gesture.scrollTop) * dragScaleY,
-            nearestTarget = gesture.targets.reduce((closestTarget: any, candidateTarget: any) => {
-              const targetRect = candidateTarget.rect,
-                distance = Math.hypot(
-                  targetRect.left + targetRect.width / 2 - moveEvent.clientX,
-                  targetRect.top - scrollDeltaY + targetRect.height / 2 - moveEvent.clientY,
-                )
-              return !closestTarget || distance < closestTarget.distance
-                ? {
-                    ...candidateTarget,
-                    distance: distance,
-                  }
-                : closestTarget
-            }, null)
-          ;(gesture.lastTarget = nearestTarget?.row.item.entityId),
-            cards.forEach((dropCard: any) =>
-              dropCard.section.classList.toggle(
-                'is-drop-target',
-                dropCard === nearestTarget?.row && dropCard.section !== section,
-              ),
-            )
-          const sourceRecord = cards.find((sourceCard: any) => sourceCard.section === section)
-          section.classList.toggle('is-sort-placeholder', true)
-          // 影子按卡片形状显示：边框 + 卡片宽度，与落点位置视觉对齐（不是一句小标签）。
-          Object.assign(gesture.ghost.style, {
-            left: gesture.rect.left + 'px',
-            top: gesture.rect.top - ((gesture.scroller?.scrollTop || 0) - gesture.scrollTop) * dragScaleY + 'px',
-            width: gesture.rect.width + 'px',
-          })
-          gesture.ghost.textContent =
-            (sourceRecord?.title.textContent || '附加功能') + ' → ' + (nearestTarget?.row.title.textContent || '原位置')
-        }
+        gesture.point = { x: moveEvent.clientX, y: moveEvent.clientY }
+        if (defaultView?.requestAnimationFrame)
+          gesture.frame == null &&
+            (gesture.frame = defaultView.requestAnimationFrame((nextTimestamp: any) =>
+              resize ? updateResizeDrag(gesture) : updateSortDrag(gesture, nextTimestamp),
+            ))
+        else resize ? updateResizeDrag(gesture) : updateSortDrag(gesture)
       }),
-      handle.addEventListener('pointerup', () => finishDrag(false)),
-      handle.addEventListener('pointercancel', () => finishDrag(true)),
-      handle.addEventListener('lostpointercapture', () => finishDrag(true))
+      handle.addEventListener('pointerup', (pointerEvent: any) => {
+        const gesture = dragState
+        if (!gesture || gesture.handle !== handle || pointerEvent.pointerId !== gesture.pointerId) return
+        gesture.active &&
+          gesture.point &&
+          (gesture.frame != null && defaultView?.cancelAnimationFrame?.(gesture.frame),
+          resize ? updateResizeDrag(gesture) : updateSortDrag(gesture)),
+          finishDrag(false)
+      })
+    for (const cancelEventName of ['pointercancel', 'lostpointercapture'])
+      handle.addEventListener(cancelEventName, (pointerEvent: any) => {
+        dragState?.handle === handle && dragState.pointerId === pointerEvent.pointerId && finishDrag(true)
+      })
   }
   function stateMatchesHaSource(stateEntry: any) {
     const entryHaSource = stateEntry?.newState?.haSource ?? stateEntry?.haSource
@@ -1120,20 +1236,54 @@ export function createPurifierExtras({
           (cachedFriendlyName && formatExtraEntityTitle(row.item.entityId, cachedFriendlyName, titleDeviceNames)) ||
           (entityState ? row.item.entityId : '正在读取…')),
         (row.title.title = (rawFriendlyName || row.title.textContent) + '\n' + row.item.entityId),
-        row.presentationBar
-          ? // 状态类卡片（NAS 指标）由调用方给出文案、告警与百分比条。
-            (() => {
-              const presentation = statePresentation(row.item, entityState, numberFormat ?? null)
-              ;(row.status.textContent = presentation.text),
-                row.section.classList.toggle('is-warning', !!presentation.warning),
-                row.section.classList.toggle('is-unavailable', presentation.available === false),
-                (row.presentationBar.hidden = presentation.percent == null),
-                (row.presentationBar.style.width = (presentation.percent ?? 0) + '%')
-            })()
-          : (row.status.textContent =
-              extraStateLabel(row.item.entityId, entityState, numberFormat) +
-              (available && stateAttributes.unit_of_measurement ? ' ' + stateAttributes.unit_of_measurement : '')),
-        (row.status.title = row.status.textContent),
+        (() => {
+          if (row.presentationBar) {
+            // 状态类卡片（NAS 指标）由调用方给出文案、告警与百分比条。
+            const presentation = statePresentation(row.item, entityState, numberFormat ?? null),
+              presentationUnit = presentation.unit ?? ''
+            setStructuredReadout(
+              row.status,
+              presentation.value != null ? presentation.value : presentation.text,
+              presentationUnit,
+              presentation.text,
+            )
+            row.status.title = presentation.text
+            row.section.classList.toggle('is-warning', !!presentation.warning)
+            row.section.classList.toggle('is-unavailable', presentation.available === false)
+            row.presentationBar.hidden = presentation.percent == null
+            row.presentationBar.style.width = (presentation.percent ?? 0) + '%'
+            const semantics = resolveEntityValueSemantics({
+              entityId: row.item.entityId,
+              stateObj: entityState,
+              unit: presentationUnit || stateAttributes.unit_of_measurement,
+              metricKind: row.item.kind,
+              percent: presentation.percent,
+              available: presentation.available,
+              warning: presentation.warning,
+              danger: presentation.danger,
+              tone: presentation.tone,
+              role: 'metric',
+            })
+            setValueTone(row.status, semantics.tone, semantics.kind)
+            row.presentationBar.dataset.tone = semantics.tone
+            return
+          }
+          const stateLabel = extraStateLabel(row.item.entityId, entityState, numberFormat),
+            unitText =
+              available && stateAttributes.unit_of_measurement ? String(stateAttributes.unit_of_measurement) : '',
+            fullText = stateLabel + (unitText ? ' ' + unitText : ''),
+            numericReadout = !!unitText && /^[+-]?\d/.test(stateLabel)
+          if (numericReadout) setStructuredReadout(row.status, stateLabel, unitText, fullText)
+          else row.status.textContent = fullText
+          row.status.title = fullText
+          const semantics = resolveEntityValueSemantics({
+            entityId: row.item.entityId,
+            stateObj: entityState,
+            unit: unitText,
+            available,
+          })
+          setValueTone(row.status, semantics.tone, numericReadout ? 'number' : 'state')
+        })(),
         (row.status.hidden = ['select', 'button'].includes(row.item.type)),
         row.native &&
           ((row.status.hidden = true),
@@ -1222,13 +1372,26 @@ export function createPurifierExtras({
               : available && numericState !== null
                 ? numericState
                 : (min ?? 0)
-        const displayedValue = row.numberEditing ? row.control.value : row.pending ? row.expected : numericState
-        ;(row.status.textContent =
-          available && numericState !== null
-            ? formatHANumber(displayedValue, numberFormat) +
-              (stateAttributes.unit_of_measurement ? ' ' + stateAttributes.unit_of_measurement : '')
-            : extraStateLabel(row.item.entityId, entityState, numberFormat)),
-          row.control.setAttribute('aria-valuetext', row.status.textContent)
+        const displayedValue = row.numberEditing ? row.control.value : row.pending ? row.expected : numericState,
+          numericAvailable = available && numericState !== null,
+          unitText = stateAttributes.unit_of_measurement ? String(stateAttributes.unit_of_measurement) : '',
+          valueText = numericAvailable ? formatHANumber(displayedValue, numberFormat) : '',
+          fullText = numericAvailable
+            ? valueText + (unitText ? ' ' + unitText : '')
+            : extraStateLabel(row.item.entityId, entityState, numberFormat)
+        if (numericAvailable) setStructuredReadout(row.status, valueText, unitText, fullText)
+        else row.status.textContent = fullText
+        row.status.title = fullText
+        row.control.setAttribute('aria-valuetext', fullText)
+        const numberSemantics = resolveEntityValueSemantics({
+          entityId: row.item.entityId,
+          stateObj: entityState,
+          unit: unitText,
+          role: 'reading',
+          available,
+          tone: numericAvailable ? 'active' : undefined,
+        })
+        setValueTone(row.status, numberSemantics.tone, numericAvailable ? 'number' : 'state')
       }
       for (const rangeEntry of row.ranges || []) {
         const rangeInfo = extraRanges(row.item.entityId, entityState).find(
@@ -1255,21 +1418,24 @@ export function createPurifierExtras({
         rangeEntry.output.textContent = rangeInfo
           ? rangeEntry.labelText + ' ' + (displayedRange ?? '暂无读数')
           : rangeEntry.labelText + ' —'
+        setValueTone(
+          rangeEntry.output,
+          !rangeInfo || !available ? 'muted' : displayedRange != null ? 'active' : 'neutral',
+          'number',
+        )
       }
       syncCardMetrics(row)
     }
-    equalizePackedRows()
-    // 首轮测量时卡片宽度可能尚未稳定，标题换行后再按最终尺寸补一次行数。
-    doc.defaultView?.requestAnimationFrame?.(() => {
-      if (dragState) return
-      syncPackedGrid()
-    })
   }
-  /** 清空所有卡片与在途交互（上游 `yt`）：切换来源设备 / 隐藏弹窗 / 配置变更时调用。 */
+  /** 清空所有卡片与在途交互（上游 `bt`）：切换来源设备 / 隐藏弹窗 / 配置变更时调用。 */
   function resetActions() {
     if (rafId !== null) {
       defaultView?.cancelAnimationFrame?.(rafId)
       rafId = null
+    }
+    if (resizeFrameId !== null) {
+      defaultView?.cancelAnimationFrame?.(resizeFrameId)
+      resizeFrameId = null
     }
     closeSelect()
     finishDrag(true)
@@ -1361,6 +1527,7 @@ export function createPurifierExtras({
           ((cardSection.className = 'i3d-climate-option-group i3d-extra-card i3d-extra-' + control.type),
           cardSection.style.setProperty('--extra-columns', (COLUMN_SPAN as any)[control.columns]),
           cardSection.style.setProperty('--extra-rows', control.rows),
+          cardSection.style.setProperty('--extra-tracks', control.rows * 4),
           nextViewModel.editing)
         ) {
           const dragHandle = createEl('button', '⠿')
@@ -1724,6 +1891,7 @@ export function createPurifierExtras({
                 rangeEntry.draft = Number(rangeInput.value)
                 syncHtmlRangeProgress(rangeInput)
                 rangeOutput.textContent = rangeSpec.label + ' ' + rangeInput.value
+                setValueTone(rangeOutput, 'active', 'number')
               })
             for (const resetEvent of ['blur', 'pointercancel'])
               rangeInput.addEventListener(resetEvent, () => {
@@ -1834,6 +2002,7 @@ export function createPurifierExtras({
       doc.removeEventListener?.('pointerdown', onDocumentPointerDown)
       doc.removeEventListener?.('scroll', onDocumentScroll, true)
       doc.removeEventListener?.('keydown', onEscapeKeydown, true)
+      releaseLayoutFeedback?.()
       isVisible = false
       availableStateByEntityId.clear()
       extraTitleByEntityId.clear()

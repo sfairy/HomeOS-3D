@@ -25,8 +25,12 @@ export function nasGroups(
 
 interface NasMetricPresentation {
   text: string
+  value?: string
+  unit?: string
+  tone?: import('../device/semantic-resolver').ValueTone
   available?: boolean
   warning?: boolean
+  danger?: boolean
   percent?: number | null
 }
 
@@ -45,6 +49,7 @@ function nasMetricValue(
     return {
       text: '—',
       available: false,
+      tone: 'muted',
     }
   if (metric.kind === 'problem')
     return ['on', 'off'].includes(stateValue)
@@ -52,10 +57,13 @@ function nasMetricValue(
           text: stateValue === 'on' ? '有告警' : '正常',
           available: true,
           warning: stateValue === 'on',
+          danger: stateValue === 'on',
+          tone: stateValue === 'on' ? 'danger' : 'positive',
         }
       : {
           text: stateValue,
           available: true,
+          tone: 'neutral',
         }
   if (metric.kind === 'timestamp') {
     const timestampMs = Date.parse(stateValue)
@@ -66,9 +74,14 @@ function nasMetricValue(
           })
         : stateValue,
       available: true,
+      tone: 'muted',
     }
   }
-  if (metric.kind === 'status')
+  if (metric.kind === 'status') {
+    const normalizedStatus = stateValue.toLowerCase(),
+      danger = /critical|crashed|fail/i.test(normalizedStatus),
+      warning = danger || /warning|degraded/i.test(normalizedStatus),
+      healthy = ['normal', 'healthy', 'good', 'ok'].includes(normalizedStatus)
     return {
       text:
         {
@@ -80,20 +93,27 @@ function nasMetricValue(
           critical: '严重',
           crashed: '故障',
           degraded: '降级',
-        }[stateValue.toLowerCase()] || stateValue,
+        }[normalizedStatus] || stateValue,
       available: true,
-      warning: /warning|critical|crashed|degraded|fail/i.test(stateValue),
+      warning,
+      danger,
+      tone: danger ? 'danger' : warning ? 'warning' : healthy ? 'positive' : 'neutral',
     }
+  }
   const numericValue = Number(stateValue),
-    unitOfMeasurement = String(entityState.attributes?.unit_of_measurement || '')
+    unitOfMeasurement = String(entityState.attributes?.unit_of_measurement || ''),
+    numericAvailable = Number.isFinite(numericValue),
+    percent = numericAvailable && unitOfMeasurement === '%' ? Math.max(0, Math.min(100, numericValue)) : null,
+    formattedValue = numericAvailable ? '' + formatHANumber(stateValue, displayPrecision) : stateValue
   return {
-    text: Number.isFinite(numericValue)
-      ? // HA 显示精度优先；未设置时原样显示（不再套 `Intl.NumberFormat`）。
-        '' + formatHANumber(stateValue, displayPrecision) + (unitOfMeasurement ? ' ' + unitOfMeasurement : '')
-      : stateValue,
+    text: numericAvailable ? formattedValue + (unitOfMeasurement ? ' ' + unitOfMeasurement : '') : stateValue,
+    value: numericAvailable ? formattedValue : undefined,
+    unit: numericAvailable && unitOfMeasurement ? unitOfMeasurement : undefined,
     available: true,
-    percent:
-      Number.isFinite(numericValue) && unitOfMeasurement === '%' ? Math.max(0, Math.min(100, numericValue)) : null,
+    percent,
+    warning: percent !== null && percent >= 80,
+    danger: percent !== null && percent >= 90,
+    tone: percent !== null && percent >= 90 ? 'danger' : percent !== null && percent >= 80 ? 'warning' : 'neutral',
   }
 }
 
@@ -167,6 +187,7 @@ interface NasPanelUpdatePayload {
   }
   states?: Record<string, unknown> | Map<string, unknown>
   numberFormats?: Record<string, number>
+  haSource?: string
   editing?: boolean
 }
 
@@ -202,6 +223,7 @@ export function createNasPanel({
     item: nasComponent,
     states: statesByEntityId = {},
     numberFormats: numberFormatsByEntityId = {},
+    haSource: haSourceValue,
     editing = false,
   }: NasPanelUpdatePayload) {
     if (((lastItem = nasComponent), !isVisible)) return
@@ -252,6 +274,7 @@ export function createNasPanel({
         },
         states: statesByEntityId,
         numberFormats: numberFormatsByEntityId,
+        haSource: haSourceValue,
         editing: editing,
       })
     }
@@ -286,14 +309,62 @@ export function createNasPanel({
             hour12: false,
           })
         : '—')
+    let loadSum = 0,
+      loadCount = 0,
+      nasTemperature: number | null = null,
+      nasWarning = false
+    for (const metricEntry of visibleMetrics) {
+      const metricEntityId = String(metricEntry.entityId || ''),
+        metricStateEntry: any =
+          statesByEntityId instanceof Map
+            ? statesByEntityId.get(metricEntityId)
+            : (statesByEntityId as any)?.[metricEntityId],
+        metricStateObject = metricStateEntry?.newState || metricStateEntry || {},
+        metricRawValue = metricStateObject.state,
+        metricStateText = String(metricRawValue ?? '').trim(),
+        metricNumeric = Number(metricStateText),
+        metricUnit = String(metricStateObject.attributes?.unit_of_measurement || ''),
+        metricKind = String(metricEntry.kind || '')
+      if (Number.isFinite(metricNumeric)) {
+        if (metricUnit === '%') {
+          loadSum += Math.max(0, Math.min(1, metricNumeric / 100))
+          loadCount++
+          metricNumeric >= 85 && (nasWarning = true)
+        }
+        if (
+          metricKind === 'temperature' ||
+          /temp|temperature/i.test(metricEntityId) ||
+          metricUnit === '°C' ||
+          metricUnit === '°F' ||
+          metricUnit === '℃'
+        ) {
+          const celsius = metricUnit === '°F' ? ((metricNumeric - 32) * 5) / 9 : metricNumeric
+          nasTemperature = nasTemperature === null ? celsius : Math.max(nasTemperature, celsius)
+          celsius >= 60 && (nasWarning = true)
+        }
+      }
+      metricKind === 'status' && /critical|crashed|fail|warning|degraded/i.test(metricStateText) && (nasWarning = true)
+    }
+    const nasLoad = loadCount ? Math.max(0.08, Math.min(1, loadSum / loadCount)) : nasWarning ? 0.88 : 0.35,
+      nasStatus = !visibleMetrics.length ? 'off' : nasWarning ? 'warning' : 'normal',
+      nasAccent = nasWarning
+        ? 'var(--i3d-alert, #ff6b5e)'
+        : nasTemperature !== null && nasTemperature >= 50
+          ? '#ffb454'
+          : 'var(--wk-vis-status-normal, #6fe29a)'
     deviceVisual.sync({
       kind: 'nas',
       on: !!statusSource && visibleMetrics.length > 0,
       available: !!statusSource,
       interactive: false,
       disabled: true,
-      status: visibleMetrics.length ? 'normal' : 'off',
+      status: nasStatus,
+      accent: nasAccent,
       label: titleElement.textContent || 'NAS',
+      load: nasLoad,
+      level: nasLoad,
+      intensity: visibleMetrics.length ? (nasWarning ? 1 : 0.8) : 0,
+      temperature: nasTemperature,
     })
   }
 

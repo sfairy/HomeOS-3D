@@ -1,6 +1,51 @@
+/* 实体读数语义色令牌：深色玻璃默认沿用全局状态色，浅木主题映射到高对比度深色。 */
+.interaction3d-stage {
+  --i3d-value-neutral: var(--wk-ink, #f5f7f9);
+  --i3d-value-active: var(--wk-accent-text, #ffc071);
+  --i3d-value-positive: var(--wk-success-text, #8cebc0);
+  --i3d-value-info: var(--wk-info-text, #8ce8eb);
+  --i3d-value-warning: var(--wk-warning-text, #ffd07a);
+  --i3d-value-danger: var(--wk-danger-text, #ff9aa0);
+  --i3d-value-muted: var(--wk-muted, #8794a1);
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"]) {
+  --i3d-value-neutral: #3f382e;
+  --i3d-value-active: #815827;
+  --i3d-value-positive: #386b43;
+  --i3d-value-info: #28677f;
+  --i3d-value-warning: #8b5518;
+  --i3d-value-danger: #a13f2c;
+  --i3d-value-muted: #716657;
+}
+.interaction3d-stage .i3d-value[data-tone="neutral"] {
+  color: var(--i3d-value-neutral) !important;
+}
+.interaction3d-stage .i3d-value[data-tone="active"] {
+  color: var(--i3d-value-active) !important;
+}
+.interaction3d-stage .i3d-value[data-tone="positive"] {
+  color: var(--i3d-value-positive) !important;
+}
+.interaction3d-stage .i3d-value[data-tone="info"] {
+  color: var(--i3d-value-info) !important;
+}
+.interaction3d-stage .i3d-value[data-tone="warning"] {
+  color: var(--i3d-value-warning) !important;
+}
+.interaction3d-stage .i3d-value[data-tone="danger"] {
+  color: var(--i3d-value-danger) !important;
+}
+.interaction3d-stage .i3d-value[data-tone="muted"] {
+  color: var(--i3d-value-muted) !important;
+}
+.interaction3d-stage .i3d-value[data-kind="number"],
+.interaction3d-stage .i3d-value[data-kind="timestamp"] {
+  font-variant-numeric: tabular-nums;
+}
 .interaction3d-stage .i3d-meter-unit {
+  color: var(--i3d-value-muted, var(--wk-muted, #8794a1));
   font-size: 0.7em;
-  opacity: 0.85;
+  opacity: 1;
   min-width: 0;
 }
 .interaction3d-stage .i3d-meter-icon {
@@ -440,8 +485,7 @@
 .interaction3d-stage[data-scene-style="natural-wood"] .i3d-device-panel .i3d-device-status {
   flex: none;
   margin: 0 0 0 auto;
-  color: var(--i3d-popup-muted) !important;
-  font-size: var(--hos-fs-1, 11px);
+  font-size: 12px;
   line-height: 1.4;
   white-space: nowrap;
 }
@@ -453,7 +497,7 @@
   border-radius: 8px;
   background: #ede4d580;
   color: var(--i3d-popup-muted);
-  font-size: var(--hos-fs-1, 11px);
+  font-size: 12px;
 }
 /* 暖木：状态行/芯片改用设计令牌里的状态色，保证浅底上的对比度。 */ .interaction3d-stage:is(
     [data-scene-style="warm-wood"],
@@ -500,16 +544,19 @@
 }
 .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   .i3d-lock-panel
-  .i3d-lock-detail:is(.is-warning, .is-jammed)
+  .i3d-lock-detail.is-warning
   .i3d-lock-detail-gauge {
-  background: var(--i3d-device-status-warning);
+  background: var(--i3d-value-warning);
 }
 .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   .i3d-lock-panel
-  .i3d-lock-detail.is-warning,
+  .i3d-lock-detail:is(.is-danger, .is-jammed)
+  .i3d-lock-detail-gauge {
+  background: var(--i3d-value-danger);
+}
 .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   .i3d-lock-panel
-  .i3d-lock-detail.is-unknown {
+  .i3d-lock-detail:is(.is-warning, .is-danger, .is-unknown) {
   color: var(--i3d-popup-muted);
 }
 .interaction3d-stage[data-scene-style="warm-wood"] .i3d-lock-details,

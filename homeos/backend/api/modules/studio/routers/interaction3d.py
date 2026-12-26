@@ -246,9 +246,14 @@ async def control_light(command: Interaction3dControlRequest, request: Request, 
         and command.device_kind not in {'window-opener-extra', 'door-opener-extra'}
     ):
         return await _control_television(command, request, database, viewer)
-    if command.domain == 'lock' or (
-        command.device_kind == 'lock' and command.device_kind not in APPLIANCE_EXTRA_KINDS
-    ):
+    # 附加功能卡片（如管线机/通用设备的童锁）同样属于 lock 域：先按 device_kind
+    # 识别出「这是某个设备的附加控制」，不能因为它 domain == 'lock' 就误送进门锁分支
+    # （门锁分支只查 properties.security.locks，会 403 INTERACTION3D_BINDING_NOT_FOUND）。
+    extra_control_kind = command.device_kind in APPLIANCE_EXTRA_KINDS or command.device_kind in {
+        'window-opener-extra',
+        'door-opener-extra',
+    }
+    if (command.domain == 'lock' or command.device_kind == 'lock') and not extra_control_kind:
         return await _control_lock(command, request, database, viewer)
     if command.device_kind == 'computer':
         return await _control_computer_power(command, request, database, viewer)

@@ -11,6 +11,7 @@ import { haNumber, attributesOf, featureFlags, stringOptions, fanCapabilities } 
 import * as climateRendererModule from '@/studio/shared/device'
 import * as waterHeaterRendererModule from '@/studio/shared/device'
 import { createPurifierExtras, popupCatalogContext } from './climate-extras'
+import { setValueTone, type ValueTone } from '../device/semantic-resolver'
 import { exhaustFanState } from '../../contracts/fan-state'
 export {
   floorHeatingSourceAllowed,
@@ -193,6 +194,12 @@ export function createClimatePanel({
     document,
     onActivate: () => togglePower(),
   })
+  let lastVisualState: any = null
+  const syncDeviceVisual = (patch: Record<string, any> = {}) => {
+    if (!lastVisualState) return
+    lastVisualState = { ...lastVisualState, ...patch }
+    deviceVisual.sync(lastVisualState)
+  }
   headingTextElement.append(titleElement, statusElement)
   headingElement.append(headingTextElement, powerButton, deviceVisual.root)
   const thermostatSlotElement = createElement('div', 'i3d-climate-thermostat-slot'),
@@ -247,9 +254,15 @@ export function createClimatePanel({
   fanSpeedRangeElement.max = '100'
   fanSpeedRangeElement.setAttribute('aria-label', '净化器风速')
   fanSpeedRangeElement.addEventListener('input', () => {
-    speedFeedback.preview('speed', Number(fanSpeedRangeElement.value)),
+    const previewSpeed = Math.max(0, Math.min(100, Number(fanSpeedRangeElement.value) || 0))
+    speedFeedback.preview('speed', previewSpeed),
       syncHtmlRangeProgress(fanSpeedRangeElement),
       (fanSpeedLabelElement.textContent = '风速 ' + fanSpeedRangeElement.value + '%')
+    const previewLevel = previewSpeed / 100
+    syncDeviceVisual({
+      level: previewLevel,
+      intensity: Math.max(0.35, previewLevel),
+    })
   })
   fanSpeedRangeElement.addEventListener('change', () => {
     const requestedPercentage = Number(fanSpeedRangeElement.value)
@@ -470,7 +483,8 @@ export function createClimatePanel({
     if (command.service === 'set_preset_mode') {
       const nextPreset = String(command.data?.preset_mode || '').trim()
       if (nextPreset) {
-        // 净化器/新风：选运行模式即表示要开机
+        // 净化器/新风：选运行模式即表示要开机；切模式会覆盖尚未回显的手动档位草稿
+        speedFeedback.cancel('speed')
         draftPresetMode = nextPreset
         draftPowerOn = true
         armOptimisticTimeout()
@@ -478,7 +492,8 @@ export function createClimatePanel({
       return
     }
     if (command.service === 'set_percentage') {
-      draftPresetMode = null
+      // 手动选档位：立即取消运行模式的高亮，避免「由模式控制」与档位同时被选中
+      draftPresetMode = ''
       draftPowerOn = true
       armOptimisticTimeout()
       return
@@ -503,10 +518,16 @@ export function createClimatePanel({
     targetOutputElement.value = temperature === null ? '' : String(temperature)
     targetOutputElement.textContent =
       temperature === null ? '--' : '' + temperature + (deviceState.temperatureUnit || '°')
+    setValueTone(targetOutputElement, temperature === null || !deviceState.available ? 'muted' : 'active', 'number')
     currentTemperatureElement.textContent =
       deviceState.currentTemperature === null
         ? '当前温度 --'
         : '当前温度 ' + deviceState.currentTemperature + (deviceState.temperatureUnit || '°')
+    setValueTone(
+      currentTemperatureElement,
+      deviceState.currentTemperature === null || !deviceState.available ? 'muted' : 'info',
+      'number',
+    )
     decreaseButton.disabled = !canControl() || (temperature !== null && temperature <= deviceState.minimum!)
     increaseButton.disabled = !canControl() || (temperature !== null && temperature >= deviceState.maximum!)
   }
@@ -912,6 +933,19 @@ export function createClimatePanel({
         effectiveOn &&
         (displayState.running || draftPowerOn === true || draftMode !== null || draftPresetMode !== null)
       )
+    const climateStatusText = statusElement.textContent || '',
+      climateStatusTone: ValueTone = viewModel.editing
+        ? 'muted'
+        : !hasEntity
+          ? 'muted'
+          : !displayState.available
+            ? 'muted'
+            : /离线|不可用|错误|故障|异常|失败/.test(climateStatusText)
+              ? 'danger'
+              : effectiveOn
+                ? 'positive'
+                : 'muted'
+    setValueTone(statusElement, climateStatusTone, 'state')
     rootElement.dataset.climateMode = displayState.available ? effectiveVisualMode : 'off'
     rootElement.classList.toggle('is-preview', !!viewModel.editing)
     rootElement.classList.toggle('is-on', effectiveOn)
@@ -956,7 +990,15 @@ export function createClimatePanel({
                   ? '空气净化器'
                   : '空调'),
     )
-    deviceVisual.sync({
+    const reportedSpeed = speedFeedback.read('speed', fanStatus?.percentage ?? deviceState.percentage ?? null),
+      reportedSpeedPercent =
+        reportedSpeed !== null && reportedSpeed !== undefined && Number.isFinite(Number(reportedSpeed))
+          ? Math.max(0, Math.min(100, Number(reportedSpeed)))
+          : null,
+      visualSpeedPercent = reportedSpeedPercent !== null ? reportedSpeedPercent : effectiveRunning ? 60 : 0
+    const visualSpeedLevel = visualSpeedPercent / 100,
+      visualIntensity = effectiveOn ? (effectiveRunning ? 0.55 + visualSpeedLevel * 0.45 : 0.5) : 0
+    lastVisualState = {
       kind: resolveClimateVisualKind(activeItem, deviceState),
       on: effectiveOn,
       running: effectiveRunning,
@@ -969,8 +1011,12 @@ export function createClimatePanel({
       mode: effectiveMode,
       visualMode: effectiveVisualMode,
       targetTemperature: typeof effectiveTemperature === 'number' ? effectiveTemperature : null,
+      temperature: typeof effectiveTemperature === 'number' ? effectiveTemperature : null,
+      level: visualSpeedLevel,
+      intensity: visualIntensity,
       displayText: statusElement.textContent || '',
-    })
+    }
+    deviceVisual.sync(lastVisualState)
     thermostatSlotElement.hidden = targetOutputElement.hidden =
       !deviceState.temperatureSupported || deviceState.useTemperatureRange
     temperatureRangeElement.hidden = !deviceState.useTemperatureRange
@@ -992,7 +1038,10 @@ export function createClimatePanel({
         const speedChoiceButton = createElement('button', 'i3d-climate-choice', speedLevel.label)
         return (
           (speedChoiceButton.type = 'button'),
-          speedChoiceButton.addEventListener('click', () => requestControl('set_percentage', speedLevel.percentage)),
+          speedChoiceButton.addEventListener('click', () => {
+            speedFeedback.commit('speed', speedLevel.percentage)
+            requestControl('set_percentage', speedLevel.percentage)
+          }),
           speedLevelsElement.append(speedChoiceButton),
           {
             button: speedChoiceButton,
@@ -1001,10 +1050,11 @@ export function createClimatePanel({
         )
       })))
     let activeSpeedIndex = -1
-    deviceState.on &&
-      deviceState.percentage! > 0 &&
+    resolveDisplayPowerOn() &&
+      reportedSpeedPercent !== null &&
+      reportedSpeedPercent > 0 &&
       (activeSpeedIndex = speedLevels.findIndex(
-        (speedEntry) => Math.abs(speedEntry.percentage - deviceState.percentage!) <= 1,
+        (speedEntry) => Math.abs(speedEntry.percentage - reportedSpeedPercent) <= 1,
       ))
     speedLevels.length &&
       (fanSpeedLabelElement.textContent =
@@ -1013,8 +1063,13 @@ export function createClimatePanel({
           : effectivePresetMode
             ? '风速 · 由模式控制'
             : resolveDisplayPowerOn()
-              ? '风速 ' + (deviceState.percentage ?? '--') + '%'
+              ? '风速 ' + (reportedSpeedPercent ?? '--') + '%'
               : '风速 · 已关闭')
+    setValueTone(
+      fanSpeedLabelElement,
+      !deviceState.available || !effectiveOn ? 'muted' : 'active',
+      /%/.test(fanSpeedLabelElement.textContent || '') ? 'number' : 'state',
+    )
     list.forEach(({ button: speedButton }: any, speedIndex: any) => {
       ;(speedButton.disabled = !isControllable),
         speedButton.setAttribute('aria-pressed', String(speedIndex === activeSpeedIndex))
@@ -1025,6 +1080,7 @@ export function createClimatePanel({
       const rowValue = rangeValues[rangeRow.field],
         isLowerBound = rangeRow.field === 'target_temp_low'
       rangeRow.output.textContent = rowValue == null ? '--' : '' + rowValue + (deviceState.temperatureUnit || '°')
+      setValueTone(rangeRow.output, rowValue == null || !deviceState.available ? 'muted' : 'active', 'number')
       rangeRow.decrease.disabled =
         !isControllable ||
         (rowValue !== null &&
@@ -1048,6 +1104,7 @@ export function createClimatePanel({
         deviceState.temperatureUnit +
         '（只读）'
       : '当前温度 ' + (deviceState.currentTemperature ?? '--') + (deviceState.temperatureUnit || '°')
+    setValueTone(temperatureIntervalElement, deviceState.available ? 'info' : 'muted', 'number')
     const optionsSignature = JSON.stringify([
       deviceState.entityId,
       !!activeItem.pedestalFan,
@@ -1132,6 +1189,7 @@ export function createClimatePanel({
       (feedbackElement.textContent = ''),
       (feedbackElement.hidden = true))
     const useTemperatureRange = deviceState.useTemperatureRange
+    const previousRawState = deviceState.raw
     viewModel = nextViewModel
     purifierExtrasController.update({
       item: nextViewModel.item,
@@ -1187,6 +1245,7 @@ export function createClimatePanel({
     draftMode !== null &&
       ((!deviceState.on && draftMode === 'off') || (deviceState.on && deviceState.mode === draftMode)) &&
       (draftMode = null)
+    draftPresetMode === '' && deviceState.raw !== previousRawState && (draftPresetMode = null)
     draftPresetMode !== null && deviceState.presetMode === draftPresetMode && (draftPresetMode = null)
     draftPowerOn !== null &&
       deviceState.on === draftPowerOn &&

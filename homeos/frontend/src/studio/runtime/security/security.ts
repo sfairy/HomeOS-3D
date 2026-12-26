@@ -13,6 +13,7 @@ import { lockState } from '@/studio/bridge/lock-state-runtime'
 import { doorOpenerReading, resolveDoorMotion, type DoorOpenerMotionBinding } from './door-motion-source'
 import { windowModelIdSet } from '@/studio/shared/scene/window/models'
 import { setSlidePosition, slidePosition } from '@/studio/shared/scene/door-arc'
+import { setValueTone, type ValueTone } from '../devices/device/semantic-resolver'
 
 /** 铰链枢轴的最小结构：本文件只碰 `rotation.y` / `position.x` / `scale.x`。 */
 interface HingePivotLike {
@@ -461,6 +462,13 @@ const lockVisualStateOf = (snapshot: any, draftLocked: boolean | null) => {
       return 'unknown'
   }
 }
+const LOCK_ACTION_LABELS: Record<string, string> = {
+  lock: '上锁',
+  unlock: '解锁',
+  open: '释放锁舌',
+}
+/** 二次确认的有效期：超时后自动撤掉确认态，避免误触后续点击直接下发。 */
+const LOCK_CONFIRM_TIMEOUT = 8000
 const LOCK_STATE_TEXT: Record<string, string> = {
   locked: '已上锁',
   unlocked: '已解锁',
@@ -469,19 +477,45 @@ const LOCK_STATE_TEXT: Record<string, string> = {
   jammed: '门锁卡住',
   unknown: '锁状态未知',
 }
-const TONE_CLASSES = ['is-locked', 'is-unlocked', 'is-moving', 'is-jammed', 'is-normal', 'is-warning', 'is-unknown']
-/** 状态行与芯片共用同一套色调类，CSS 按主题上色。 */
+const TONE_CLASSES = [
+  'is-locked',
+  'is-unlocked',
+  'is-moving',
+  'is-jammed',
+  'is-danger',
+  'is-normal',
+  'is-warning',
+  'is-unknown',
+]
+const TONE_BY_CLASS: Record<string, ValueTone> = {
+  'is-locked': 'positive',
+  'is-unlocked': 'warning',
+  'is-moving': 'active',
+  'is-jammed': 'danger',
+  'is-danger': 'danger',
+  'is-warning': 'warning',
+  'is-normal': 'neutral',
+  'is-unknown': 'muted',
+}
+/** 状态行与芯片共用同一套色调类，CSS 按主题上色；同时写入语义属性供统一令牌覆盖。 */
 const applyTone = (element: any, tone: string) => {
   for (const toneClass of TONE_CLASSES) element.classList.toggle(toneClass, !!tone && toneClass === tone)
+  setValueTone(element, TONE_BY_CLASS[tone] || 'muted', 'state')
 }
 const doorTone = (snapshot: any) =>
   snapshot.doorOpenRatio === null ? 'is-unknown' : snapshot.doorOpen ? 'is-warning' : 'is-normal'
 /** 电量低于此值转告警色。 */
 const LOW_BATTERY_PERCENT = 20
 
-export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedbackSlot = undefined }: any) {
+export function createLockPanel({
+  onControl: onControl,
+  feedbackSlot: hostFeedbackSlot = undefined,
+  // 附加卡复用宿主节点渲染紧凑版（1.0.0）：卡片自带标题，不再叠加标题区与设备示意图。
+  element: hostElement = null,
+  compact = false,
+}: any) {
   const createTextElement = (tagName: any, textContent = '') => domElement(document, tagName, '', textContent),
-    panelElement = createTextElement('section'),
+    panelElement = hostElement || createTextElement('section'),
     headingElement = createTextElement('div'),
     titleElement = createTextElement('h3'),
     metaElement = createTextElement('p'),
@@ -490,11 +524,14 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
     actionsElement = createTextElement('div'),
     codeInputElement = createTextElement('input'),
     messageElement = createTextElement('p')
-  const deviceVisual = createStageDeviceVisual({
-    kind: 'lock',
-    // 门锁不通过角标直接开锁，避免绕过二次确认。
-    onActivate: undefined,
-  })
+  hostElement?.replaceChildren()
+  const deviceVisual = compact
+    ? null
+    : createStageDeviceVisual({
+        kind: 'lock',
+        // 门锁不通过角标直接开锁，避免绕过二次确认。
+        onActivate: undefined,
+      })
   /** 状态芯片：名称 + 数值 + 可选底部电量条。 */
   const createChip = (withGauge = false) => {
     const chipElement = createTextElement('span'),
@@ -516,8 +553,8 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
     battery2Chip = createChip(true)
   // 门磁芯片在双电量并排的网格里独占整行（见 stage.css 的 .i3d-lock-details）。
   doorChip.chipElement.classList.add('is-door')
-  panelElement.className = 'i3d-lock-panel i3d-nas-panel'
-  headingElement.className = 'i3d-nas-heading i3d-popup-heading'
+  panelElement.classList.add('i3d-lock-panel', 'i3d-nas-panel')
+  headingElement.className = compact ? 'i3d-nas-heading' : 'i3d-nas-heading i3d-popup-heading'
   metaElement.className = 'i3d-nas-meta'
   statusElement.className = 'i3d-nas-status'
   detailsElement.className = 'i3d-lock-details'
@@ -532,26 +569,43 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
     isEditing = true,
     isSubmitting = false,
     isDisposed = false,
-    pendingAction = '',
-    confirmationTimeoutId: any = null,
+    pendingConfirm: { action: string; timer: any } | null = null,
     updateEpoch = 0,
     draftLocked: boolean | null = null,
     draftTimeoutId: any = null
-  const clearPendingAction = (shouldRefresh = false) => {
-      confirmationTimeoutId !== null && clearTimeout(confirmationTimeoutId)
-      confirmationTimeoutId = null
-      pendingAction !== '' || messageElement.textContent
-        ? ((pendingAction = ''), (messageElement.textContent = ''), shouldRefresh && !isDisposed && refreshPanel())
-        : (pendingAction = '')
+  const setMessage = (kind: 'confirm' | 'error' | '', text: string) => {
+      kind ? (messageElement.dataset.kind = kind) : delete messageElement.dataset.kind
+      messageElement.textContent = text
     },
-    armPendingActionTimeout = () => {
-      confirmationTimeoutId !== null && clearTimeout(confirmationTimeoutId)
-      confirmationTimeoutId = setTimeout(() => {
-        confirmationTimeoutId = null
-        pendingAction = ''
+    clearMessage = () => {
+      delete messageElement.dataset.kind
+      messageElement.textContent = ''
+    },
+    clearPendingConfirm = (shouldRefresh = false) => {
+      const hadPending = pendingConfirm !== null
+      if (pendingConfirm) {
+        clearTimeout(pendingConfirm.timer)
+        pendingConfirm = null
+      }
+      // 只清理二次确认文案，不误伤提交失败留下的错误提示。
+      if (hadPending || messageElement.dataset.kind === 'confirm') {
+        delete messageElement.dataset.kind
         messageElement.textContent = ''
+      }
+      hadPending && shouldRefresh && !isDisposed && refreshPanel()
+    },
+    armPendingConfirm = (action: string) => {
+      clearPendingConfirm()
+      const timer = setTimeout(() => {
+        if (pendingConfirm?.timer !== timer) return
+        pendingConfirm = null
+        if (messageElement.dataset.kind === 'confirm') clearMessage()
         isDisposed || refreshPanel()
-      }, 8000)
+      }, LOCK_CONFIRM_TIMEOUT)
+      pendingConfirm = { action, timer }
+      const actionLabel = LOCK_ACTION_LABELS[action] || action
+      // 确认提示走统一反馈条（kind=confirm 不参与 2 秒自动收起），文案明确指向要再点的按钮。
+      setMessage('confirm', `确认${actionLabel}？再次点击「${actionLabel}」执行。`)
     },
     clearLockDraft = () => {
       draftTimeoutId !== null && clearTimeout(draftTimeoutId)
@@ -567,25 +621,27 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
       }, 8000)
     }
   const buttonsByActionName = new Map()
-  for (const [actionName, actionLabel] of [
-    ['lock', '上锁'],
-    ['unlock', '解锁'],
-    ['open', '释放锁舌'],
-  ]) {
+  for (const actionName of Object.keys(LOCK_ACTION_LABELS)) {
+    const actionLabel = LOCK_ACTION_LABELS[actionName]
     const actionButton = createTextElement('button', actionLabel)
     actionButton.type = 'button'
+    actionButton.dataset.action = actionName
     buttonsByActionName.set(actionName, actionButton)
     actionsElement.append(actionButton)
     actionButton.addEventListener('click', async () => {
       if (isEditing || isSubmitting || !currentComponent) return
-      if (actionName !== 'lock' && (pendingAction !== actionName || !messageElement.textContent)) {
-        ;(pendingAction = actionName),
-          (messageElement.textContent = '确认要' + actionLabel + '吗？再次点击执行。'),
-          armPendingActionTimeout(),
-          refreshPanel()
+      // 上锁是收敛态直接执行；解锁 / 释放锁舌可能改变门禁安全，需同一按钮再点一次确认。
+      if (actionName !== 'lock' && pendingConfirm?.action !== actionName) {
+        armPendingConfirm(actionName)
+        refreshPanel()
         return
       }
-      clearPendingAction(), (isSubmitting = true), (draftLocked = actionName === 'lock'), armLockDraftTimeout()
+      clearPendingConfirm()
+      clearMessage()
+      isSubmitting = true
+      // 乐观态：上锁显示「正在上锁」，解锁显示「正在解锁」，直到设备回报或超时。
+      draftLocked = actionName === 'lock' ? true : actionName === 'unlock' ? false : null
+      armLockDraftTimeout()
       const submitEpoch = updateEpoch,
         submittedComponent = currentComponent
       refreshPanel()
@@ -602,19 +658,19 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
           service: actionName,
           entityId: submittedComponent.entityId,
           data: serviceData,
-        }),
-          !isDisposed && submitEpoch === updateEpoch && (messageElement.textContent = '')
+        })
+        !isDisposed && submitEpoch === updateEpoch && clearMessage()
       } catch (error: any) {
         !isDisposed &&
           submitEpoch === updateEpoch &&
-          (clearLockDraft(), (messageElement.textContent = error.message || '操作失败。'))
+          (clearLockDraft(), setMessage('error', error?.message || '操作失败。'))
       } finally {
         !isDisposed && submitEpoch === updateEpoch && ((isSubmitting = false), refreshPanel())
       }
     })
   }
-  // 修改密码即视为放弃待确认动作，避免仍停留在「再次点击执行」状态。
-  codeInputElement.addEventListener('input', () => clearPendingAction(true))
+  // 修改密码即视为放弃待确认动作，避免仍停留在二次确认状态。
+  codeInputElement.addEventListener('input', () => clearPendingConfirm(true))
   let lockSnapshot = lockState({})
   /** 电量芯片：名称（锂电池 / 干电池）+ 数值 + 底部电量条。 */
   function paintBatteryChip(chip: any, labelText: string, batteryText: string, batteryLevel: any) {
@@ -626,27 +682,34 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
       chip.gaugeElement.hidden = false
       chip.gaugeElement.style.width = Math.max(0, Math.min(100, level)) + '%'
     }
-    applyTone(
-      chip.chipElement,
-      level === null ? 'is-unknown' : level <= LOW_BATTERY_PERCENT ? 'is-warning' : 'is-normal',
-    )
+    const chipTone: ValueTone =
+        level === null ? 'muted' : level <= LOW_BATTERY_PERCENT ? 'danger' : level <= 40 ? 'warning' : 'neutral',
+      chipClass =
+        level === null
+          ? 'is-unknown'
+          : level <= LOW_BATTERY_PERCENT
+            ? 'is-danger'
+            : level <= 40
+              ? 'is-warning'
+              : 'is-normal'
+    applyTone(chip.chipElement, chipClass)
+    setValueTone(chip.valueElement, chipTone, 'number')
   }
   function refreshPanel() {
     const isLockedNow = lockSnapshot.state === 'locked'
     draftLocked !== null && isLockedNow === draftLocked && clearLockDraft()
     const hasLockEntity = !!currentComponent?.entityId,
       visualLockState = lockVisualStateOf(lockSnapshot, draftLocked),
-      // 「已上锁 / 正在上锁」都算锁已就位：上锁按钮据此置灰，避免重复下发。
-      effectiveLocked = visualLockState === 'locked' || visualLockState === 'locking'
+      // 「已上锁 / 正在上锁」和「已解锁 / 正在解锁」分别置灰对应按钮，避免重复下发同一动作。
+      effectiveLocked = visualLockState === 'locked' || visualLockState === 'locking',
+      effectiveUnlocked = visualLockState === 'unlocked' || visualLockState === 'unlocking'
     // 主状态：绑了锁实体就以锁为准，门磁降为芯片；否则门磁顶上，都没有才说「仅电量」。
     statusElement.textContent = hasLockEntity
       ? LOCK_STATE_TEXT[visualLockState]
       : currentComponent?.doorEntityId
         ? lockSnapshot.doorOpenLabel
         : '仅电量监测'
-    applyTone(
-      statusElement,
-      hasLockEntity
+    const statusClass = hasLockEntity
         ? (
             {
               locked: 'is-locked',
@@ -657,7 +720,23 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
             } as Record<string, string>
           )[visualLockState] || 'is-unknown'
         : doorTone(lockSnapshot),
-    )
+      statusTone: ValueTone = hasLockEntity
+        ? (
+            {
+              locked: 'positive',
+              unlocked: 'warning',
+              locking: 'active',
+              unlocking: 'active',
+              jammed: 'danger',
+            } as Record<string, ValueTone>
+          )[visualLockState] || 'muted'
+        : lockSnapshot.doorOpenRatio === null
+          ? 'muted'
+          : lockSnapshot.doorOpen
+            ? 'warning'
+            : 'muted'
+    applyTone(statusElement, statusClass)
+    setValueTone(statusElement, statusTone, 'state')
     metaElement.textContent = isEditing
       ? '控制预览'
       : !lockSnapshot.available
@@ -667,6 +746,8 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
           : hasLockEntity
             ? '状态实时更新'
             : '仅门磁监测'
+    titleElement.hidden = compact
+    metaElement.hidden = compact
     const chipQueue: any[] = [],
       hasPrimaryBattery = !!currentComponent?.batteryEntityId,
       hasSecondaryBattery = !!currentComponent?.battery2EntityId
@@ -676,6 +757,11 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
       doorChip.valueElement.textContent = lockSnapshot.doorOpenLabel
       doorChip.gaugeElement.hidden = true
       applyTone(doorChip.chipElement, doorTone(lockSnapshot))
+      setValueTone(
+        doorChip.valueElement,
+        lockSnapshot.doorOpenRatio === null ? 'muted' : lockSnapshot.doorOpen ? 'warning' : 'muted',
+        'state',
+      )
       chipQueue.push(doorChip.chipElement)
     }
     if (hasPrimaryBattery) {
@@ -692,79 +778,122 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
     codeInputElement.hidden = !lockSnapshot.codeRequired
     let hasVisibleAction = false
     for (const [actionKey, actionButtonElement] of buttonsByActionName) {
-      const actionHidden = !hasLockEntity || (actionKey === 'open' && !lockSnapshot.canOpen)
+      const actionHidden = !hasLockEntity || (actionKey === 'open' && !lockSnapshot.canOpen),
+        isConfirmPending = pendingConfirm?.action === actionKey,
+        actionLabel = LOCK_ACTION_LABELS[actionKey] || ''
       actionButtonElement.hidden = actionHidden
+      // 待确认的按钮直接换上「确认xx」文案并高亮，用户能一眼看到该再点哪个按钮。
+      actionButtonElement.textContent = isConfirmPending ? `确认${actionLabel}` : actionLabel
+      actionButtonElement.classList.toggle('is-confirm-pending', isConfirmPending)
+      isConfirmPending
+        ? actionButtonElement.setAttribute('aria-label', `再次点击确认${actionLabel}`)
+        : actionButtonElement.removeAttribute('aria-label')
       actionButtonElement.disabled =
         isEditing ||
         isSubmitting ||
+        draftLocked !== null ||
         !lockSnapshot.available ||
         lockSnapshot.busy ||
-        (actionKey === 'lock' && effectiveLocked)
+        (actionKey === 'lock' && effectiveLocked) ||
+        (actionKey === 'unlock' && effectiveUnlocked)
       actionHidden || (hasVisibleAction = true)
     }
     // 没绑锁实体时三个按钮全隐藏，别让空行继续占位。
     actionsElement.hidden = !hasVisibleAction
-    deviceVisual.sync({
+    const lockBusy = !!lockSnapshot.busy || isSubmitting || draftLocked !== null
+    deviceVisual?.sync({
       kind: 'lock',
       on: visualLockState === 'unlocked',
       lockState: visualLockState,
       locked: visualLockState === 'locked',
       jammed: visualLockState === 'jammed',
       available: !!lockSnapshot.available,
-      busy: !!lockSnapshot.busy || isSubmitting || draftLocked !== null,
+      busy: lockBusy,
       interactive: false,
       disabled: true,
       label: titleElement.textContent || '门',
+      intensity: !lockSnapshot.available
+        ? 0
+        : visualLockState === 'jammed'
+          ? 1
+          : visualLockState === 'locking' || visualLockState === 'unlocking'
+            ? 0.85
+            : visualLockState === 'unknown'
+              ? 0.25
+              : 0.8,
+      level:
+        visualLockState === 'locked'
+          ? 1
+          : visualLockState === 'unlocked'
+            ? 0.15
+            : visualLockState === 'locking'
+              ? 0.65
+              : visualLockState === 'unlocking'
+                ? 0.35
+                : visualLockState === 'jammed'
+                  ? 0.5
+                  : 0.2,
     })
   }
-  const headingTextElement = createTextElement('div')
-  headingTextElement.className = 'i3d-popup-heading-text'
-  headingTextElement.append(titleElement, metaElement)
-  headingElement.append(headingTextElement, deviceVisual.root)
-  // 非紧凑弹窗把正文（详情、密码输入、操作按钮、错误信息）收进独立可滚动区，与标题区并列挂在根节点。
-  const bodyElement = createTextElement('div')
-  bodyElement.className = 'i3d-popup-body'
-  bodyElement.append(detailsElement, codeInputElement, actionsElement, messageElement)
-  panelElement.append(headingElement, statusElement, bodyElement)
+  if (compact) {
+    // 紧凑卡直接挂在宿主上：状态、详情、操作按钮依次排布，标题区由卡片自身承担（CSS 隐藏空标题区）。
+    headingElement.append(titleElement, metaElement)
+    panelElement.append(headingElement, statusElement, detailsElement, codeInputElement, actionsElement, messageElement)
+  } else {
+    const headingTextElement = createTextElement('div')
+    headingTextElement.className = 'i3d-popup-heading-text'
+    headingTextElement.append(titleElement, metaElement)
+    headingElement.append(headingTextElement, deviceVisual!.root)
+    // 非紧凑弹窗把正文（详情、密码输入、操作按钮、错误信息）收进独立可滚动区，与标题区并列挂在根节点。
+    const bodyElement = createTextElement('div')
+    bodyElement.className = 'i3d-popup-body'
+    bodyElement.append(detailsElement, codeInputElement, actionsElement, messageElement)
+    panelElement.append(headingElement, statusElement, bodyElement)
+  }
   // 门锁提示统一走弹窗反馈聚合区（`lock-panel.js`）。
   const ownFeedbackSlot = hostFeedbackSlot ? null : createPopupFeedback({ element: panelElement }),
     feedbackSlot = hostFeedbackSlot || ownFeedbackSlot,
     releaseMessage = feedbackSlot.attach(messageElement, {
       source: () => currentComponent?.entityId || '',
       label: () => titleElement.textContent || '',
-      onRetire: () => {
-        pendingAction = ''
-      },
+      // 反馈条被其它提示替换 / 被用户关闭时，同步撤销待确认态并恢复按钮文案。
+      onRetire: () => clearPendingConfirm(true),
     })
   return {
     root: panelElement,
     update({ item: component, states: entityStates, editing: editing }: any) {
       ;(currentComponent?.id !== component.id || currentComponent?.entityId !== component.entityId) &&
-        (updateEpoch++, (isSubmitting = false), clearPendingAction(), clearLockDraft(), (codeInputElement.value = ''))
+        (updateEpoch++, (isSubmitting = false), clearPendingConfirm(), clearLockDraft(), (codeInputElement.value = ''))
       currentComponent = component
       isEditing = editing
+      const previousLockState = lockSnapshot.state
       lockSnapshot = lockState(component, entityStates)
-      ;(!lockSnapshot.available || lockSnapshot.busy) && clearPendingAction()
+      // 设备侧状态变化（如别处已解锁）或进入不可用 / 动作中时，旧的二次确认不再成立。
+      ;(!lockSnapshot.available ||
+        lockSnapshot.busy ||
+        (lockSnapshot.state !== previousLockState && pendingConfirm !== null)) &&
+        clearPendingConfirm()
       titleElement.textContent = component.label || '门'
       refreshPanel()
     },
     hide() {
       updateEpoch++
       isSubmitting = false
-      clearPendingAction()
+      clearPendingConfirm()
       clearLockDraft()
       codeInputElement.value = ''
       panelElement.hidden = true
     },
     dispose() {
       isDisposed = true
-      clearPendingAction()
+      clearPendingConfirm()
       clearLockDraft()
       codeInputElement.value = ''
       releaseMessage()
       ownFeedbackSlot?.dispose?.()
-      deviceVisual.dispose()
-      panelElement.remove()
+      deviceVisual?.dispose()
+      if (hostElement) panelElement.replaceChildren()
+      else panelElement.remove()
     },
   }
 }

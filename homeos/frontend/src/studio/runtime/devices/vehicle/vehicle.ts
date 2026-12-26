@@ -2,6 +2,7 @@ import { CARD_TEXT_SIZE_PX } from '@/studio/bridge/presets'
 import { formatEntityNumber } from '@/studio/shared/util/ha-number'
 import { domElement } from '@/studio/shared/util/dom'
 import { buildBindingIndex } from '../../shared/binding-index'
+import { setValueTone, type ValueTone } from '../device/semantic-resolver'
 
 export function updateCarCard(containerElement: any, carConfig: any, carOptions: any) {
   let cardElement = containerElement.querySelector('.i3d-car-card')
@@ -23,11 +24,23 @@ export function updateCarCard(containerElement: any, carConfig: any, carOptions:
   }
   const state = carState(carConfig, carOptions),
     cardWidth = Math.min(600, Math.max(100, carConfig.cardWidth ?? 180)),
-    cardTextSize = carConfig.cardFontSize ?? CARD_TEXT_SIZE_PX
+    cardTextSize = carConfig.cardFontSize ?? CARD_TEXT_SIZE_PX,
+    readingElement = cardElement.querySelector('.i3d-car-reading'),
+    statusElement = cardElement.querySelector('.i3d-car-status'),
+    batteryTone: ValueTone = !state.batteryAvailable
+      ? 'muted'
+      : state.battery !== null && state.battery <= 20
+        ? 'danger'
+        : state.battery !== null && state.battery <= 40
+          ? 'warning'
+          : 'neutral',
+    statusTone: ValueTone = state.charging === true ? 'positive' : state.available ? 'muted' : 'muted'
   return (
     (cardElement.querySelector('.i3d-car-name').textContent = carConfig.label || carConfig.deviceName || '汽车'),
-    (cardElement.querySelector('.i3d-car-reading').textContent = state.batteryText),
-    (cardElement.querySelector('.i3d-car-status').textContent = state.status),
+    (readingElement.textContent = state.batteryText),
+    (statusElement.textContent = state.status),
+    setValueTone(readingElement, batteryTone, 'number'),
+    setValueTone(statusElement, statusTone, 'state'),
     (cardElement.querySelector('.i3d-car-track i').style.width = (state.battery ?? 0) + '%'),
     (cardElement.querySelector('.i3d-car-track').hidden = !state.batteryAvailable),
     cardElement.classList.toggle('is-charging', state.charging === true),
@@ -871,6 +884,7 @@ export function createCarTires({ THREE, container }: { THREE: any; container: an
       unitElement.textContent = reading.unit
       readingElement.append(unitElement)
     }
+    setValueTone(readingElement, reading.available ? 'neutral' : 'muted', 'number')
     record.label.append(readingElement)
     record.label.style.fontSize = (tireConfig.fontSize ?? 14) + 'px'
     record.label.style.setProperty('--meter-background-opacity', String(tireConfig.opacity ?? 0.8))

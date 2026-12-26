@@ -9,9 +9,8 @@
   height: auto;
   min-height: 160px;
   max-width: none;
-  /* 弹窗高度跟随内容；放不下时由 popupPlacement 缩小缩放，面板内部不再滚动。 */
   --i3d-panel-max-height: none;
-  max-height: none;
+  max-height: var(--i3d-control-max-height, none);
   padding: 20px;
   z-index: 20;
   overflow: hidden;
@@ -257,70 +256,128 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   top: 0;
   left: 132px;
   width: 8px;
-  height: 53px;
-  border-right: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
-  background: linear-gradient(90deg, #312f2d, #b6b0a9 48%, #373432);
+  height: 48px;
+  border-right: 1px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(90deg, #262524, #c7c2ba 46%, #5c5853 62%, #292726);
+  box-shadow: 1px 0 3px rgba(0, 0, 0, 0.35);
+}
+.interaction3d-stage .i3d-lamp-cap {
+  z-index: 4;
+  top: 40px;
+  left: 116px;
+  width: 40px;
+  height: 17px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px 12px 5px 5px / 16px 16px 4px 4px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72),
+    color-mix(in srgb, var(--wk-ink, #f5f7f9) 72%, #8b8780) 38%,
+    color-mix(in srgb, var(--wk-ink, #f5f7f9) 46%, #4d4a46) 78%,
+    color-mix(in srgb, var(--wk-ink, #f5f7f9) 58%, #2c2a28)
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.24),
+    0 4px 8px rgba(0, 0, 0, 0.28);
 }
 .interaction3d-stage .i3d-lamp-shade {
   z-index: 2;
-  top: 39px;
+  top: 42px;
   left: 32px;
   width: 204px;
-  height: 85px;
-  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  height: 84px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--wk-ink, #f5f7f9) 44%, rgba(255, 255, 255, 0.16));
   border-radius: 52% 52% 4px 4px / 86% 86% 4px 4px;
-  background: linear-gradient(
-    175deg,
-    var(--wk-ink, #f5f7f9),
-    var(--wk-ink, #f5f7f9) 65%,
-    var(--wk-line-strong, rgba(255, 255, 255, 0.16))
-  );
+  background:
+    radial-gradient(
+      ellipse 70% 42% at 34% 4%,
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(255, 255, 255, 0.38) 34%,
+      rgba(255, 255, 255, 0) 68%
+    ),
+    linear-gradient(
+      174deg,
+      color-mix(in srgb, var(--wk-ink, #f5f7f9) 94%, #ffffff) 0%,
+      color-mix(in srgb, var(--wk-ink, #f5f7f9) 88%, #d9dde1) 58%,
+      color-mix(in srgb, var(--wk-ink, #f5f7f9) 62%, #8f979e) 100%
+    );
   box-shadow:
-    inset 0 9px 19px var(--wk-line-soft, rgba(255, 255, 255, 0.07)),
-    0 10px 17px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
+    inset 0 10px 20px rgba(255, 255, 255, 0.5),
+    inset 8px 0 18px rgba(255, 255, 255, 0.22),
+    inset -12px 0 22px rgba(0, 0, 0, 0.12),
+    inset 0 -9px 16px color-mix(in srgb, var(--i3d-lamp-color) calc(var(--i3d-lamp-opacity) * 36%), transparent),
+    0 12px 19px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
   clip-path: inset(0 0 0 round 51% 51% 3px 3px / 84% 84% 3px 3px);
+}
+.interaction3d-stage .i3d-lamp-shade:after {
+  position: absolute;
+  top: 10px;
+  left: 24px;
+  width: 38px;
+  height: 58px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.04) 70%);
+  filter: blur(2px);
+  opacity: 0.72;
+  content: "";
 }
 .interaction3d-stage .i3d-lamp-bulb {
   z-index: 1;
-  top: 106px;
+  top: 107px;
   left: 111px;
   width: 48px;
   height: 48px;
-  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border: 1px solid rgba(255, 255, 255, 0.46);
   border-radius: 50%;
-  background: radial-gradient(
-    circle at 38% 30%,
-    var(--wk-ink, #f5f7f9) 0 10%,
-    var(--i3d-lamp-color) 27% 68%,
-    var(--wk-accent-line, rgba(255, 157, 46, 0.32)) 100%
-  );
+  background:
+    radial-gradient(circle at 36% 28%, rgba(255, 255, 255, 0.98) 0 9%, rgba(255, 255, 255, 0.4) 18%, transparent 36%),
+    radial-gradient(
+      circle at 50% 52%,
+      color-mix(in srgb, var(--i3d-lamp-color) 48%, #ffffff) 0%,
+      var(--i3d-lamp-color) 52%,
+      color-mix(in srgb, var(--i3d-lamp-color) 74%, #241a0c) 100%
+    );
   box-shadow:
-    0 0 29px var(--i3d-lamp-color),
-    0 0 70px var(--i3d-lamp-color),
-    0 0 122px color-mix(in srgb, var(--i3d-lamp-color) 66%, transparent);
+    inset 0 0 12px rgba(255, 255, 255, 0.42),
+    0 0 24px color-mix(in srgb, var(--i3d-lamp-color) calc(var(--i3d-lamp-opacity) * 90%), transparent),
+    0 0 62px color-mix(in srgb, var(--i3d-lamp-color) calc(var(--i3d-lamp-opacity) * 66%), transparent),
+    0 0 116px color-mix(in srgb, var(--i3d-lamp-color) calc(var(--i3d-lamp-opacity) * 42%), transparent);
   opacity: var(--i3d-lamp-opacity);
 }
 .interaction3d-stage .i3d-lamp-filament {
   z-index: 3;
-  top: 124px;
+  top: 125px;
   left: 126px;
   width: 16px;
   height: 15px;
-  border-right: 2px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
-  border-bottom: 2px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
-  border-left: 2px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-right: 2px solid rgba(255, 255, 255, 0.78);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.78);
+  border-left: 2px solid rgba(255, 255, 255, 0.78);
   border-radius: 0 0 7px 7px;
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.65));
   opacity: var(--i3d-lamp-opacity);
 }
 .interaction3d-stage .i3d-power:not(.is-on) .i3d-lamp-bulb {
   border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
   /* 关灯后的玻璃灯泡：用半透明中性灰承接面板暖灰玻璃，不再用冷黑 --wk-surface-3。 */
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: none;
+  background:
+    radial-gradient(circle at 36% 28%, rgba(255, 255, 255, 0.42) 0 8%, transparent 30%), rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.08);
   opacity: 0.68;
 }
 .interaction3d-stage .i3d-power:not(.is-on) .i3d-lamp-filament {
-  opacity: 0.18;
+  border-color: rgba(255, 255, 255, 0.24);
+  filter: none;
+  opacity: 0.32;
+}
+.interaction3d-stage .i3d-power:not(.is-on) .i3d-lamp-shade {
+  box-shadow:
+    inset 0 10px 20px rgba(255, 255, 255, 0.46),
+    inset 8px 0 18px rgba(255, 255, 255, 0.2),
+    inset -12px 0 22px rgba(0, 0, 0, 0.12),
+    0 12px 19px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
 }
 .interaction3d-stage .i3d-light-controls {
   flex: 1;

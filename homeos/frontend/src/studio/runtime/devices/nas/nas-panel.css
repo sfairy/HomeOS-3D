@@ -2,15 +2,12 @@
 @layer features {
   .interaction3d-stage .i3d-light-panel.is-nas-panel {
     height: auto;
-    max-height: none;
-    overflow: hidden;
   }
   .i3d-nas-panel {
     display: flex;
     flex-direction: column;
-    min-height: auto;
+    min-height: 0;
     height: auto;
-    flex: none;
     gap: 10px;
     color: var(--wk-ink, #f5f7f9);
   }
@@ -46,7 +43,7 @@
   }
   .i3d-nas-group h4 {
     margin: 0 0 5px;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--wk-muted, #8794a1);
     letter-spacing: 0.08em;
   }
@@ -63,7 +60,7 @@
   .i3d-nas-meta {
     flex-shrink: 0;
     margin: 0 0 0 auto;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--wk-muted, #8794a1);
     white-space: nowrap;
   }

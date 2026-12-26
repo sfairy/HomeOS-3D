@@ -8,7 +8,8 @@
 }
 .i3d-tv-status {
   margin-left: auto;
-  font-size: var(--hos-fs-1, 11px);
+  font-size: 12px;
+  font-weight: 550;
   color: var(--wk-info-text, #8ce8eb);
   text-align: right;
   white-space: nowrap;
@@ -33,8 +34,9 @@
 }
 .i3d-tv-error {
   margin: 6px 0 0;
-  color: var(--wk-accent-text, #ffc071);
-  font-size: var(--hos-fs-1, 11px);
+  color: var(--wk-danger-text, #ff9aa0);
+  font-size: 12px;
+  line-height: 16px;
 }
 .i3d-tv-error:empty {
   display: none;
@@ -83,14 +85,16 @@
   flex: 1;
 }
 .i3d-tv-details strong {
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .i3d-tv-details span {
-  font-size: var(--hos-fs-1, 11px);
-  color: var(--wk-info, #43d2e6);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--wk-muted, #8794a1);
 }
 /* 原生 progress 的配色随系统/color-scheme 漂移（暖木下会画成绿色），轨道与填充都自己画。 */
 .i3d-tv-details progress {
@@ -121,7 +125,10 @@
   background: var(--i3d-tv-progress-value);
 }
 .i3d-tv-time {
+  font-size: 12px;
+  font-weight: 550;
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
 }
 .interaction3d-stage .i3d-marker.is-nas.is-on {
   color: var(--wk-success-text, #8cebc0);

@@ -2663,11 +2663,26 @@ export function showVacuumDetails(
       numericValue != null && String(numericValue).trim() !== '' && Number.isFinite(Number(numericValue))
         ? Number(numericValue)
         : fallbackValue,
+    markVacuumValue = (element: any, tone: string, kind = 'number') => {
+      element.classList.add('i3d-value')
+      element.dataset.tone = tone
+      element.dataset.kind = kind
+    },
     syncBatteryValue = () => {
       const batteryPercent = resolveVacuumStatus(vacuumStateOptions).available
         ? vacuumBatteryPercent(vacuumStateOptions, batteryStateValue)
         : null
       vacuumBatteryPercentLabel.textContent = batteryPercent === null ? '--' : Math.round(batteryPercent) + '%'
+      markVacuumValue(
+        vacuumBatteryPercentLabel,
+        batteryPercent === null
+          ? 'muted'
+          : batteryPercent <= 20
+            ? 'danger'
+            : batteryPercent <= 40
+              ? 'warning'
+              : 'positive',
+      )
     },
     syncBatteryState = (batteryStateArg: any) => {
       batteryStateValue = batteryStateArg || batteryStateValue
@@ -2705,6 +2720,23 @@ export function showVacuumDetails(
     } else lastRowActionCount === 1 && visibleActions.at(-1)?.button.classList.add('is-last-row-single')
     vacuumSubtitleLabel.textContent = vacuumStatusText
     vacuumSubtitleLabel.classList.toggle('is-active', active && !paused)
+    markVacuumValue(
+      vacuumSubtitleLabel,
+      !vacuumStatus.available
+        ? 'muted'
+        : /error|failed|fault|故障/.test(
+              String(vacuumStateAttributes.state || nextVacuumState.state || vacuumStatus.status || '').toLowerCase(),
+            )
+          ? 'danger'
+          : paused
+            ? 'warning'
+            : active
+              ? 'positive'
+              : returning
+                ? 'info'
+                : 'muted',
+      'state',
+    )
     vacuumStatusLabel.textContent = vacuumStatusText
     syncBatteryValue()
     vacuumVisualElement.classList.toggle('is-working', vacuumStatus.moving)
@@ -2712,8 +2744,18 @@ export function showVacuumDetails(
     vacuumVisualElement.classList.toggle('is-returning', returning)
     vacuumVisualElement.classList.toggle('is-sweeping', isSweepingMode)
     vacuumVisualElement.classList.toggle('is-mopping', isMoppingMode)
-    vacuumAreaStatElement.textContent = formatVacuumNumber(vacuumStateAttributes.cleaned_area) + ' m²'
-    vacuumTimeStatElement.textContent = formatVacuumNumber(vacuumStateAttributes.cleaning_time) + ' min'
+    const vacuumAreaValue = formatVacuumNumber(vacuumStateAttributes.cleaned_area),
+      vacuumTimeValue = formatVacuumNumber(vacuumStateAttributes.cleaning_time)
+    vacuumAreaStatElement.textContent = vacuumAreaValue + ' m²'
+    vacuumTimeStatElement.textContent = vacuumTimeValue + ' min'
+    markVacuumValue(
+      vacuumAreaStatElement,
+      typeof vacuumAreaValue === 'number' && vacuumAreaValue > 0 ? 'active' : 'muted',
+    )
+    markVacuumValue(
+      vacuumTimeStatElement,
+      typeof vacuumTimeValue === 'number' && vacuumTimeValue > 0 ? 'active' : 'muted',
+    )
     startAction!.button.classList.toggle('active', vacuumStatus.moving && !returning)
     pauseAction!.button.classList.toggle('active', paused)
     stopAction!.button.classList.toggle('active', false)

@@ -238,6 +238,8 @@ export function createCombinationPanel<Item extends LightEntryLike>({
   const bar = create('div', 'i3d-combination-bar')
   const title = create('strong')
   const summary = create('small')
+  summary.classList.add('i3d-value')
+  summary.dataset.kind = 'state'
   const titleWrap = create('div')
   const listElement = create('div', 'i3d-combination-list')
   const cards = new Map<number, { card: CombinationLightCard; item: Item; slot: HTMLElement; height: number }>()
@@ -458,6 +460,13 @@ export function createCombinationPanel<Item extends LightEntryLike>({
       (availableCount < total ? ` · ${total - availableCount} 不可用` : '') +
       (errorsByEntity.size ? ` · ${errorsByEntity.size} 失败` : '')
     if (pendingBatch.size) summary.textContent += ` · 待发送 ${pendingBatch.size}`
+    summary.dataset.tone = errorsByEntity.size
+      ? 'danger'
+      : availableCount < total
+        ? 'warning'
+        : onCount > 0
+          ? 'active'
+          : 'muted'
     for (const button of batchButtons) button.disabled = !availableCount || !enabled()
     if (!changed) for (const entry of cards.values()) refreshCard(entry)
     measure()

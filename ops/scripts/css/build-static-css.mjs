@@ -65,6 +65,60 @@ function resolveManifestFile(entry, name) {
   return resolved
 }
 
+/**
+ * 脱掉源文件自带的同名顶层 `@layer <layer> { ... }`。
+ * 拼接产物会整体再包一层 `@layer <layer>`；若保留源文件里的同名层，它会变成嵌套同名子层，
+ * 在 CSS 级联层里优先级低于直接写在外层同层的规则（如 studio.css 的通用 `button`），
+ * 导致该文件的按钮选中态被通用按钮样式整片覆盖。只在本文件确实整体包了一层时才脱。
+ * @param {string} css
+ * @param {string} layer
+ */
+function unwrapOwnLayer(css, layer) {
+  if (!layer) return css
+  const layerName = layer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const body = css.replace(/^(?:\s*@layer[ \t]+[^;{]*;[ \t]*(?:\r?\n)?)+/, '')
+  const opening = new RegExp(`^\\s*@layer\\s+${layerName}\\s*\\{`).exec(body)
+  if (!opening) return css
+  const openIndex = opening.index + opening[0].length - 1
+  let depth = 0
+  let quote = ''
+  let inComment = false
+  for (let i = openIndex; i < body.length; i++) {
+    const char = body[i]
+    const next = body[i + 1]
+    if (inComment) {
+      if (char === '*' && next === '/') {
+        inComment = false
+        i++
+      }
+      continue
+    }
+    if (quote) {
+      if (char === '\\') {
+        i++
+        continue
+      }
+      if (char === quote) quote = ''
+      continue
+    }
+    if (char === '/' && next === '*') {
+      inComment = true
+      i++
+      continue
+    }
+    if (char === '"' || char === "'") {
+      quote = char
+      continue
+    }
+    if (char === '{') depth++
+    else if (char === '}' && --depth === 0) {
+      if (body.slice(i + 1).trim() !== '') return css
+      return body.slice(openIndex + 1, i)
+    }
+  }
+  return css
+}
+
 /** @param {StaticCssTarget} entry */
 export function buildTarget(entry, standalone = new Set()) {
   const sourceDir = path.join(ROOT, entry.source)
@@ -80,7 +134,9 @@ export function buildTarget(entry, standalone = new Set()) {
     if (!name.includes('/') && !localNames.has(name)) throw new Error(`${entry.source} 缺少清单中的模块：${name}`)
     if (!existsSync(resolveManifestFile(entry, name))) throw new Error(`${entry.source} 缺少清单中的文件：${name}`)
   }
-  const body = files.map((name) => readFileSync(resolveManifestFile(entry, name), 'utf8')).join('\n')
+  const body = files
+    .map((name) => unwrapOwnLayer(readFileSync(resolveManifestFile(entry, name), 'utf8'), entry.layer?.trim()))
+    .join('\n')
   const layer = entry.layer?.trim()
   if (!layer) return body
   // 顶层 @import 必须留在最前（CSS 语法要求），其余规则整体进入指定层。

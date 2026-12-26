@@ -106,22 +106,22 @@
   border-radius: 8px;
   background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
   color: var(--wk-muted, #8794a1);
-  font-size: var(--hos-fs-1, 11px);
+  font-size: 12px;
   /* 芯片内是「名称 + 数值」，两者都保持单行不折行。 */
   white-space: nowrap;
 }
 .interaction3d-stage .i3d-lock-detail-name {
   color: var(--wk-muted, #8794a1);
-  font-size: var(--hos-fs-1, 11px);
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .interaction3d-stage .i3d-lock-detail-value {
   margin-left: auto;
   color: var(--wk-ink, #f5f7f9);
-  font-size: 12px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
-  font-weight: 550;
+  font-weight: 600;
 }
 /* 电量条：宽度由 JS 按电量百分比写入，低电量转告警色。 */
 .interaction3d-stage .i3d-lock-detail-gauge {
@@ -133,13 +133,19 @@
   transition: width 0.3s ease;
 }
 .interaction3d-stage .i3d-lock-detail.is-warning .i3d-lock-detail-value {
-  color: var(--wk-accent-text, #ffc071);
+  color: var(--wk-warning-text, #ffd07a);
 }
 .interaction3d-stage .i3d-lock-detail.is-warning .i3d-lock-detail-gauge {
-  background: var(--wk-accent, #ff9d2e);
+  background: var(--wk-warning, #ffb020);
+}
+.interaction3d-stage .i3d-lock-detail.is-danger .i3d-lock-detail-value {
+  color: var(--wk-danger-text, #ff9aa0);
+}
+.interaction3d-stage .i3d-lock-detail.is-danger .i3d-lock-detail-gauge {
+  background: var(--wk-danger, #ff6b72);
 }
 .interaction3d-stage .i3d-lock-detail.is-unknown .i3d-lock-detail-value {
-  color: var(--wk-muted-dim, #6f7d88);
+  color: var(--wk-muted, #8794a1);
 }
 .interaction3d-stage .i3d-lock-detail.is-unknown .i3d-lock-detail-gauge {
   background: rgba(160, 170, 178, 0.3);
@@ -158,14 +164,150 @@
 .interaction3d-stage .i3d-lock-panel .i3d-focus-actions {
   margin: 0;
 }
-/* 右上角的锁图形（.i3d-device-visual）也是 button，别给它套上操作按钮的底色和边框。 */
-.interaction3d-stage .i3d-lock-panel button:not(.i3d-device-visual) {
+/* 锁控色板：上锁=安全绿、解锁=提醒琥珀、释放锁舌=中性；禁用态用中性灰，不再把橙色按钮压暗成浑浊棕色。 */
+.interaction3d-stage .i3d-lock-panel {
+  --i3d-lock-safe-ink: #9ef0c4;
+  --i3d-lock-safe-soft: rgba(95, 214, 154, 0.14);
+  --i3d-lock-safe-line: rgba(95, 214, 154, 0.42);
+  --i3d-lock-safe-hover-soft: rgba(95, 214, 154, 0.24);
+  --i3d-lock-safe-hover-line: rgba(95, 214, 154, 0.65);
+  --i3d-lock-warn-ink: var(--wk-accent-text, #ffc071);
+  --i3d-lock-warn-hover-ink: #ffd59a;
+  --i3d-lock-warn-soft: rgba(255, 157, 46, 0.16);
+  --i3d-lock-warn-line: var(--wk-accent-line-strong, rgba(255, 167, 58, 0.5));
+  --i3d-lock-warn-hover-soft: rgba(255, 157, 46, 0.26);
+  --i3d-lock-warn-hover-line: var(--wk-accent-bright, #ffb358);
+  --i3d-lock-idle-ink: var(--wk-ink, #f5f7f9);
+  --i3d-lock-idle-soft: rgba(255, 255, 255, 0.06);
+  --i3d-lock-idle-line: rgba(255, 255, 255, 0.16);
+  --i3d-lock-idle-hover-soft: rgba(255, 255, 255, 0.11);
+  --i3d-lock-idle-hover-line: rgba(255, 255, 255, 0.28);
+  --i3d-lock-off-ink: rgba(245, 247, 249, 0.42);
+  --i3d-lock-off-soft: rgba(255, 255, 255, 0.035);
+  --i3d-lock-off-line: rgba(255, 255, 255, 0.1);
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"]) .i3d-lock-panel {
+  --i3d-lock-safe-ink: #2f6a4c;
+  --i3d-lock-safe-soft: #e6f2e8;
+  --i3d-lock-safe-line: #8fbfa0;
+  --i3d-lock-safe-hover-soft: #d6ebdb;
+  --i3d-lock-safe-hover-line: #6fa886;
+  --i3d-lock-warn-ink: #7a5219;
+  --i3d-lock-warn-hover-ink: #67471e;
+  --i3d-lock-warn-soft: #f6e6cb;
+  --i3d-lock-warn-line: #c79a5b;
+  --i3d-lock-warn-hover-soft: #efd9b3;
+  --i3d-lock-warn-hover-line: #b7833f;
+  --i3d-lock-idle-ink: var(--i3d-popup-ink, #554632);
+  --i3d-lock-idle-soft: var(--nw-surface, #f6f0e5);
+  --i3d-lock-idle-line: var(--i3d-popup-border, #bca98c);
+  --i3d-lock-idle-hover-soft: var(--nw-selected, #e6d5b8);
+  --i3d-lock-idle-hover-line: var(--nw-accent, #a48351);
+  --i3d-lock-off-ink: #9a8c76;
+  --i3d-lock-off-soft: #efe8dc;
+  --i3d-lock-off-line: #d9cdb9;
+}
+/* 操作按钮统一挂在 .i3d-focus-actions 下；不再选中面板内所有 button，避开反馈条关闭按钮。 */
+.interaction3d-stage .i3d-lock-panel .i3d-focus-actions button {
   min-height: var(--hos-touch-min, 44px);
-  border: 1px solid var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  border: 1px solid var(--i3d-lock-idle-line);
   border-radius: 8px;
-  color: var(--wk-accent-text, #ffc071);
-  background: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  color: var(--i3d-lock-idle-ink);
+  background: var(--i3d-lock-idle-soft);
+  font-weight: 500;
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.interaction3d-stage .i3d-lock-panel .i3d-focus-actions button:hover:not(:disabled) {
+  border-color: var(--i3d-lock-idle-hover-line);
+  background: var(--i3d-lock-idle-hover-soft);
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-lock-panel
+  .i3d-focus-actions
+  button:hover:not(:disabled) {
+  border-color: var(--i3d-lock-idle-hover-line);
+  background: var(--i3d-lock-idle-hover-soft);
+}
+/* 上锁：安全绿；解锁：提醒琥珀；释放锁舌：沿用中性玻璃底。 */
+.interaction3d-stage .i3d-lock-panel .i3d-focus-actions button[data-action="lock"]:not(:disabled) {
+  border-color: var(--i3d-lock-safe-line);
+  background: var(--i3d-lock-safe-soft);
+  color: var(--i3d-lock-safe-ink);
+}
+.interaction3d-stage .i3d-lock-panel .i3d-focus-actions button[data-action="lock"]:hover:not(:disabled) {
+  border-color: var(--i3d-lock-safe-hover-line);
+  background: var(--i3d-lock-safe-hover-soft);
+  color: var(--i3d-lock-safe-ink);
+}
+.interaction3d-stage .i3d-lock-panel .i3d-focus-actions button[data-action="unlock"]:not(:disabled) {
+  border-color: var(--i3d-lock-warn-line);
+  background: var(--i3d-lock-warn-soft);
+  color: var(--i3d-lock-warn-ink);
+}
+.interaction3d-stage .i3d-lock-panel .i3d-focus-actions button[data-action="unlock"]:hover:not(:disabled) {
+  border-color: var(--i3d-lock-warn-hover-line);
+  background: var(--i3d-lock-warn-hover-soft);
+  color: var(--i3d-lock-warn-hover-ink);
+}
+/* 禁用态（已处于目标状态 / 设备动作中 / 编辑态）：中性压暗并保持可读性。 */
+.interaction3d-stage .i3d-lock-panel .i3d-focus-actions button[data-action]:disabled {
+  border-color: var(--i3d-lock-off-line);
+  background: var(--i3d-lock-off-soft);
+  color: var(--i3d-lock-off-ink);
+  font-weight: 500;
+  opacity: 1;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+/* 待二次确认的按钮（文案已换成「确认xx」）：实心强调色 + 光晕，和普通态拉开层次。 */
+.interaction3d-stage .i3d-lock-panel .i3d-focus-actions button.is-confirm-pending:not(:disabled) {
+  border-color: var(--wk-accent-bright, #ffb358);
+  color: var(--wk-on-accent, #201308);
+  background: var(--wk-accent-grad, linear-gradient(180deg, #ffac3c, #f38a22));
+  font-weight: 600;
+  box-shadow:
+    0 0 0 2px rgba(255, 157, 46, 0.22),
+    0 4px 12px rgba(255, 157, 46, 0.18);
+}
+.interaction3d-stage .i3d-lock-panel .i3d-focus-actions button.is-confirm-pending:hover:not(:disabled) {
+  border-color: var(--wk-accent-bright, #ffb358);
+  color: var(--wk-on-accent, #201308);
+  background: var(--wk-accent-grad-hover, linear-gradient(180deg, #ffba53, #f7942d));
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-lock-panel
+  .i3d-focus-actions
+  button.is-confirm-pending:not(:disabled),
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-lock-panel
+  .i3d-focus-actions
+  button.is-confirm-pending:hover:not(:disabled) {
+  border-color: #a4773f;
+  background: #a4773f;
+  color: #fffaf0;
+  box-shadow: 0 0 0 2px rgba(164, 119, 63, 0.22);
+}
+/* 附加功能宿主（.i3d-popup-extras）里反馈条落在卡片网格下方随内容撑高，不覆盖卡片本体。 */
+.interaction3d-stage .i3d-popup-extras.i3d-feedback-owner > .i3d-popup-feedback {
+  position: static;
+  margin: 6px 0 0;
+  max-height: none;
+}
+/* 反馈条内的正文继承反馈条自身配色，不被 `.i3d-lock-panel p` 的固定文字色盖掉。 */
+.interaction3d-stage .i3d-lock-panel .i3d-popup-feedback p,
+.interaction3d-stage .i3d-popup-extras .i3d-popup-feedback p {
+  color: inherit;
+}
+.interaction3d-stage[data-scene-style="warm-wood"] .i3d-popup-extras.i3d-feedback-owner > .i3d-popup-feedback,
+.interaction3d-stage[data-scene-style="natural-wood"] .i3d-popup-extras.i3d-feedback-owner > .i3d-popup-feedback {
+  border-color: #bca98c;
+  background: #f6f0e5;
+  color: #554632;
 }
 .interaction3d-stage[data-scene-style="warm-wood"] .i3d-lock-panel h3,
 .interaction3d-stage[data-scene-style="natural-wood"] .i3d-lock-panel h3 {
@@ -186,7 +328,7 @@
 .interaction3d-stage .i3d-device-panel .i3d-nas-meta {
   margin-left: auto;
   color: var(--wk-muted, #8794a1);
-  font-size: var(--hos-fs-1, 11px);
+  font-size: 12px;
   white-space: nowrap;
 }
 .interaction3d-stage .i3d-device-panel .i3d-extra-grid {

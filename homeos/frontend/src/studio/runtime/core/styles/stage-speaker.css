@@ -74,14 +74,14 @@
   line-height: 1.35;
 }
 .i3d-volume-label {
+  color: var(--i3d-value-muted, var(--wk-muted, #8794a1));
   font-size: 12px;
   font-weight: 500;
-  opacity: 0.78;
 }
 .i3d-volume-value {
   color: var(--wk-accent-text, #ffc071);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 620;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
   white-space: nowrap;
