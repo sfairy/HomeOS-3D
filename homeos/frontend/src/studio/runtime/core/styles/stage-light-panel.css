@@ -47,8 +47,7 @@
     opacity 0.24s ease,
     height 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
     visibility 0s 0.36s;
-  font:
-    14px / 1.5 var(--wk-font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
+  font: 14px / 1.5 var(--wk-font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
   box-sizing: border-box;
 }
 /* 按内容撑高：写死 400px 时色温 + 亮度 + 预设会超出约 40px 被裁掉。 */

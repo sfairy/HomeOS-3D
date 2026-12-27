@@ -312,8 +312,7 @@
   border-color: rgba(138, 92, 35, 0.36);
   background: rgba(201, 162, 109, 0.18);
 }
-.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
-  .i3d-light-preset.is-active {
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"]) .i3d-light-preset.is-active {
   color: #67471e;
   border-color: #8a5c23;
   background: #e6d5b8;

@@ -49,10 +49,7 @@
   white-space: nowrap;
 }
 /* 灯关闭时读数保持中性白，避免琥珀色 0% / 色温读数和「已关闭」状态语义打架。 */
-.interaction3d-stage
-  .i3d-light-panel:has(> header .i3d-power:not(.is-on))
-  .i3d-slider
-  output {
+.interaction3d-stage .i3d-light-panel:has(> header .i3d-power:not(.is-on)) .i3d-slider output {
   color: var(--wk-ink-body, #d9e0e5);
 }
 .interaction3d-stage {
