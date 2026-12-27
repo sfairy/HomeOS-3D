@@ -324,6 +324,17 @@ type PurifierCard = {
   /** 状态类卡片（NAS 指标）的百分比条。 */
   presentationBar?: HTMLElement | null
 }
+/** 附加卡片在途快照：供宿主把 pending/乐观值同步到弹窗角标图标。 */
+export type ExtraPendingEntry = {
+  entityId: string
+  type: string
+  pending: boolean
+  expected: any
+  rangePending: boolean
+  rangeExpected: any
+  /** 拖拽中的实时预览值（未提交，不计入 busy），供设备图标/3D 动效连续跟随。 */
+  previewValue?: number | null
+}
 function numberConstraints(state: any) {
   const attributes = attributesOf(state)
   return {
@@ -465,6 +476,8 @@ export function createPurifierExtras({
   sharedSwitch = undefined as undefined | ((entityId: any) => boolean),
   feedbackSlot = undefined,
   onLayout = (..._args: any[]) => {},
+  // 配置预览编辑态下右键删除卡片：只由支持移除的宿主传入，缺省不启用。
+  onRemove = undefined as undefined | ((entityId: string) => unknown),
   // NAS 等「状态类」卡片由调用方决定状态文案与进度条（`nasMetricValue`）。
   statePresentation = null as
     | null
@@ -484,6 +497,8 @@ export function createPurifierExtras({
       }),
   // 拖拽时的自动滚动容器；缺省回落到弹窗体/灯光面板。
   scrollContainer = null as HTMLElement | null,
+  // 卡片在途状态变化回调：宿主据此驱动角标 busy 与乐观状态。
+  onPendingChange = undefined as undefined | ((snapshot: Record<string, ExtraPendingEntry>) => void),
 }: any) {
   const doc = hostElement.ownerDocument || globalThis.document
   // 拖拽缩放的边界播报（`purifier-extras.js` 的隐藏 live region）：视觉提示由 ghost 承担，屏幕阅读器需要独立节点，不污染 i3d-climate-error
@@ -512,7 +527,8 @@ export function createPurifierExtras({
     /** 最近一次原始 `friendly_name` 缓存（上游 `tt`）：状态里暂时缺 `friendly_name` 时仍沿用上次名称，不退回实体 ID / 正在读取。 */
     extraTitleByEntityId = new Map<string, string>(),
     /** 当前已跟踪的 HA 来源（上游 `Z`）；切换来源时清空缓存并重建卡片，避免旧来源状态/标题串台。 */
-    trackedHaSource: string | undefined
+    trackedHaSource: string | undefined,
+    lastPendingSignature = ''
   const createEl = (tag: any, text = '') => domElement(doc, tag, '', text)
   let openSelect: any = null,
     rafId: any = null
@@ -531,14 +547,92 @@ export function createPurifierExtras({
           preventScroll: true,
         })
   }
+  let contextMenuElement: any = null
+  function closeContextMenu() {
+    if (!contextMenuElement) return
+    const closingMenu = contextMenuElement
+    contextMenuElement = null
+    closingMenu.hidePopover?.()
+    closingMenu.hidden = true
+    closingMenu.remove()
+  }
+  /** 配置预览编辑态下右键卡片：弹出操作菜单，确认后再删除。 */
+  function openContextMenu(contextEntityId: string, contextPointerEvent: any, contextCardTitle = '') {
+    if (typeof onRemove !== 'function') return
+    finishDrag(true)
+    closeSelect()
+    closeContextMenu()
+    const menu = createEl('div'),
+      headElement = createEl('div'),
+      kickerElement = createEl('span', '卡片操作'),
+      cardTitleElement = createEl('span'),
+      removeButton = createEl('button'),
+      removeIconElement = createEl('span'),
+      removeLabelElement = createEl('span', '删除卡片'),
+      themeSource = hostElement.closest?.('[data-scene-style], [data-runtime-dialog-theme]')
+    menu.className = 'i3d-extra-context-menu'
+    menu.setAttribute('popover', 'auto')
+    menu.setAttribute('role', 'menu')
+    menu.setAttribute('aria-label', '卡片操作')
+    menu.hidden = true
+    menu.dataset.theme = themeSource?.dataset.sceneStyle || themeSource?.dataset.runtimeDialogTheme || ''
+    headElement.className = 'i3d-extra-context-head'
+    kickerElement.className = 'i3d-extra-context-kicker'
+    cardTitleElement.className = 'i3d-extra-context-name'
+    cardTitleElement.textContent = contextCardTitle.trim()
+    cardTitleElement.hidden = !cardTitleElement.textContent
+    cardTitleElement.title = cardTitleElement.textContent
+    headElement.append(kickerElement, cardTitleElement)
+    removeButton.type = 'button'
+    removeButton.className = 'i3d-extra-context-remove'
+    removeButton.setAttribute('role', 'menuitem')
+    removeIconElement.className = 'i3d-extra-context-icon'
+    removeIconElement.setAttribute('aria-hidden', 'true')
+    removeLabelElement.className = 'i3d-extra-context-label'
+    removeButton.append(removeIconElement, removeLabelElement)
+    removeButton.addEventListener('click', (removeClickEvent: any) => {
+      removeClickEvent.preventDefault()
+      removeClickEvent.stopPropagation()
+      closeContextMenu()
+      finishDrag(true)
+      onRemove(String(contextEntityId))
+    })
+    menu.addEventListener('contextmenu', (menuContextEvent: any) => {
+      menuContextEvent.preventDefault()
+    })
+    menu.addEventListener('beforetoggle', (toggleEvent: any) => {
+      toggleEvent.newState === 'closed' && contextMenuElement === menu && closeContextMenu()
+    })
+    menu.style.visibility = 'hidden'
+    menu.append(headElement, removeButton)
+    doc.body?.append(menu)
+    contextMenuElement = menu
+    menu.hidden = false
+    menu.showPopover?.()
+    const win = doc.defaultView,
+      viewportWidth = win?.innerWidth || doc.documentElement?.clientWidth || 0,
+      viewportHeight = win?.innerHeight || doc.documentElement?.clientHeight || 0,
+      menuWidth = menu.offsetWidth || 184,
+      menuHeight = menu.offsetHeight || 104,
+      pointerX = Number(contextPointerEvent?.clientX) || 0,
+      pointerY = Number(contextPointerEvent?.clientY) || 0
+    Object.assign(menu.style, {
+      left: Math.max(4, Math.min(pointerX, viewportWidth - menuWidth - 4)) + 'px',
+      top: Math.max(4, Math.min(pointerY, viewportHeight - menuHeight - 4)) + 'px',
+      visibility: '',
+    })
+    removeButton.focus?.({ preventScroll: true })
+  }
   const onDocumentPointerDown = (event: any) => {
       openSelect &&
         !openSelect.section.contains?.(event.target) &&
         !openSelect.menu.contains?.(event.target) &&
         closeSelect()
+      contextMenuElement && !contextMenuElement.contains?.(event.target) && closeContextMenu()
     },
     onDocumentScroll = (scrollEvent: any) => {
       openSelect && !openSelect.menu.contains?.(scrollEvent.target) && closeSelect()
+      closeContextMenu()
     }
   doc.addEventListener?.('pointerdown', onDocumentPointerDown), doc.addEventListener?.('scroll', onDocumentScroll, true)
   function measureElement(element: any) {
@@ -839,6 +933,12 @@ export function createPurifierExtras({
   }
   const onEscapeKeydown = (escapeEvent: any) => {
     if (escapeEvent.key !== 'Escape') return
+    if (contextMenuElement) {
+      escapeEvent.preventDefault()
+      escapeEvent.stopPropagation()
+      closeContextMenu()
+      return
+    }
     if (dragState) {
       escapeEvent.preventDefault()
       escapeEvent.stopPropagation()
@@ -853,6 +953,7 @@ export function createPurifierExtras({
   }
   /** 窗口失焦 / 页面隐藏：结束拖拽并取消正在编辑的数值滑杆（上游 `Ct` / `Wt`）。 */
   const cancelActiveGestures = () => {
+    closeContextMenu()
     finishDrag(true)
     cards.forEach((card: any) => card.cancelNumber?.())
   }
@@ -1150,6 +1251,50 @@ export function createPurifierExtras({
       ? entityState
       : availableStateByEntityId.get(String(trackedEntityId)) || entityState
   }
+  /** 汇总当前卡片在途动作（switch/select/number 提交 + range 拖动提交）与拖拽预览值，按变化通知宿主。 */
+  function pendingSnapshot(): Record<string, ExtraPendingEntry> {
+    const snapshot: Record<string, ExtraPendingEntry> = {}
+    for (const card of cards as any[]) {
+      const entityId = card?.item?.entityId,
+        type = String(card?.item?.type || '')
+      if (!entityId) continue
+      let previewValue: number | null = null
+      if (card.numberEditing && card.control) {
+        const controlValue = haNumber(card.control.value)
+        if (controlValue !== null) previewValue = controlValue
+      }
+      if (previewValue === null && Array.isArray(card.ranges)) {
+        for (const rangeEntry of card.ranges) {
+          if (rangeEntry?.draft === null || rangeEntry?.draft === undefined) continue
+          const draftValue = haNumber(rangeEntry.draft)
+          if (draftValue !== null) {
+            previewValue = draftValue
+            break
+          }
+        }
+      }
+      const hasPreview = previewValue !== null
+      if (!card.pending && !card.rangePending && !hasPreview) continue
+      snapshot[entityId] = {
+        entityId,
+        type,
+        pending: !!card.pending,
+        expected: card.pending && ['switch', 'select', 'number'].includes(type) ? (card.expected ?? null) : null,
+        rangePending: !!card.rangePending,
+        rangeExpected: card.rangePending ? (card.rangeExpected ?? null) : null,
+        previewValue,
+      }
+    }
+    return snapshot
+  }
+  function publishPending() {
+    if (typeof onPendingChange !== 'function') return
+    const snapshot = pendingSnapshot(),
+      signature = JSON.stringify(snapshot)
+    if (signature === lastPendingSignature) return
+    lastPendingSignature = signature
+    onPendingChange(snapshot)
+  }
   function refreshRows() {
     let filteredStates: any
     const catalogCtx = popupCatalogContext(viewModel),
@@ -1430,6 +1575,17 @@ export function createPurifierExtras({
       }
       syncCardMetrics(row)
     }
+    publishPending()
+  }
+  /** 触发某张附加卡片的提交（复用 submit 的完整前置校验）；返回是否找到可提交卡片。 */
+  function triggerControl(entityId: any) {
+    if (!isVisible || viewModel.editing || viewModel.item?.modelAvailable === false) return false
+    const target = (cards as any[]).find((card) => card?.item?.entityId === entityId)
+    if (!target || typeof target.submit !== 'function') return false
+    if (!['switch', 'select', 'number'].includes(target.item?.type)) return false
+    if (target.pending || target.control?.disabled || actionBusy(target.item)) return false
+    void target.submit()
+    return true
   }
   /** 清空所有卡片与在途交互（上游 `bt`）：切换来源设备 / 隐藏弹窗 / 配置变更时调用。 */
   function resetActions() {
@@ -1442,6 +1598,7 @@ export function createPurifierExtras({
       resizeFrameId = null
     }
     closeSelect()
+    closeContextMenu()
     finishDrag(true)
     clearResizeLive()
     resizeObserver?.disconnect()
@@ -1456,6 +1613,7 @@ export function createPurifierExtras({
     generation++
     cards = []
     hostElement.replaceChildren()
+    publishPending()
   }
   function update(nextViewModel: any) {
     const contextSignature = (candidate: any) =>
@@ -1538,7 +1696,8 @@ export function createPurifierExtras({
           ;(dragHandle.type = 'button'),
             (dragHandle.className = 'i3d-extra-drag'),
             dragHandle.setAttribute('aria-label', '调整顺序 ' + control.entityId),
-            (dragHandle.title = '拖动排序，方向键移动，Esc取消'),
+            (dragHandle.title =
+              '拖动排序，方向键移动，Esc取消' + (typeof onRemove === 'function' ? '；右键卡片打开操作菜单' : '')),
             cardSection.classList.toggle('is-selected', selectedEntityId === control.entityId),
             cardSection.addEventListener('click', () => {
               ;(selectedEntityId = control.entityId),
@@ -1546,6 +1705,19 @@ export function createPurifierExtras({
                   listCard.section.classList.toggle('is-selected', listCard.section === cardSection),
                 )
             }),
+            typeof onRemove === 'function' &&
+              (cardSection.setAttribute('aria-description', '拖动排序或调整大小，右键打开操作菜单'),
+              cardSection.addEventListener('contextmenu', (contextMenuEvent: any) => {
+                contextMenuEvent.preventDefault()
+                contextMenuEvent.stopPropagation()
+                if (!viewModel.editing) return
+                const contextCardRecord = cards.find((card: any) => card.section === cardSection)
+                openContextMenu(
+                  String(control.entityId),
+                  contextMenuEvent,
+                  String(contextCardRecord?.title?.textContent || ''),
+                )
+              })),
             bindDrag(dragHandle, cardSection, control, false),
             bindDrag(cardSection, cardSection, control, false),
             dragHandle.addEventListener('keydown', (dragKeyEvent: any) => {
@@ -1956,6 +2128,7 @@ export function createPurifierExtras({
                 syncHtmlRangeProgress(rangeInput)
                 rangeOutput.textContent = rangeSpec.label + ' ' + rangeInput.value
                 setValueTone(rangeOutput, 'active', 'number')
+                publishPending()
               })
             for (const resetEvent of ['blur', 'pointercancel'])
               rangeInput.addEventListener(resetEvent, () => {
@@ -2052,6 +2225,8 @@ export function createPurifierExtras({
     update: update,
     refreshActions: refreshRows,
     resetActions: resetActions,
+    triggerControl: triggerControl,
+    getPendingSnapshot: pendingSnapshot,
     /** 弹窗隐藏时暂停卡片重排；重新可见时立即按最新状态重算。 */
     setVisible(nextVisible: boolean) {
       if (isVisible === nextVisible) return
@@ -2060,6 +2235,7 @@ export function createPurifierExtras({
       else closeSelect(), cancelActiveGestures()
     },
     dispose() {
+      closeContextMenu()
       defaultView?.removeEventListener?.('resize', positionSelectMenu)
       defaultView?.removeEventListener?.('blur', onWindowBlur)
       doc.removeEventListener?.('visibilitychange', onVisibilityChange)

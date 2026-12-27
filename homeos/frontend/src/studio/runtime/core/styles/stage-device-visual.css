@@ -143,6 +143,19 @@
   filter: brightness(1.14);
 }
 
+/* 无底板热区：盖掉 studio.css 全局 `button:hover:not(:disabled)` 的背景/边框/阴影，避免悬停时出现长方形底座。 */
+.interaction3d-stage .i3d-device-visual:hover:not(:disabled):not(.is-decorative),
+.interaction3d-stage .i3d-device-visual:active:not(:disabled):not(.is-decorative),
+.interaction3d-stage .i3d-device-visual:focus:not(:disabled):not(.is-decorative) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.interaction3d-stage .i3d-device-visual:active:not(:disabled):not(.is-decorative) {
+  transform: none;
+}
+
 .interaction3d-stage .i3d-device-visual.is-unavailable {
   opacity: 0.55;
   cursor: default;
@@ -198,7 +211,9 @@
     .i3d-device-visual--climate.is-on,
     .i3d-device-visual--water-heater.is-on,
     .i3d-device-visual--bath-heater.is-on,
-    .i3d-device-visual--air-purifier.is-on
+    .i3d-device-visual--air-purifier.is-on,
+    .i3d-device-visual--boiler.is-on,
+    .i3d-device-visual--projector.is-on
   )
   .i3d-device-led,
 .interaction3d-stage .i3d-device-visual--television.is-on .i3d-device-tv-led,
@@ -372,7 +387,7 @@
 }
 
 .interaction3d-stage .i3d-device-visual--climate.is-on .i3d-device-climate-vent i,
-.interaction3d-stage .i3d-device-visual--bath-heater.is-on .i3d-device-bath-vent i {
+.interaction3d-stage .i3d-device-visual--bath-heater.is-running .i3d-device-bath-vent i {
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--i3d-device-accent) 46%, #0b1117),
@@ -383,7 +398,7 @@
 }
 
 .interaction3d-stage .i3d-device-visual--climate.is-on .i3d-device-climate-vent i:nth-child(odd),
-.interaction3d-stage .i3d-device-visual--bath-heater.is-on .i3d-device-bath-vent i:nth-child(odd) {
+.interaction3d-stage .i3d-device-visual--bath-heater.is-running .i3d-device-bath-vent i:nth-child(odd) {
   animation-delay: 0.18s;
 }
 
@@ -854,7 +869,7 @@
   bottom: 0;
 }
 
-.interaction3d-stage .i3d-device-visual--bath-heater.is-on .i3d-device-bath-lamp {
+.interaction3d-stage .i3d-device-visual--bath-heater.is-light-on .i3d-device-bath-lamp {
   background: radial-gradient(
     circle at 36% 30%,
     #ffffff 0 12%,
@@ -870,8 +885,8 @@
   animation: i3d-device-vent-glow 1.7s ease-in-out infinite alternate;
 }
 
-.interaction3d-stage .i3d-device-visual--bath-heater.is-on .i3d-device-bath-lamp:nth-child(2),
-.interaction3d-stage .i3d-device-visual--bath-heater.is-on .i3d-device-bath-lamp:nth-child(3) {
+.interaction3d-stage .i3d-device-visual--bath-heater.is-light-on .i3d-device-bath-lamp:nth-child(2),
+.interaction3d-stage .i3d-device-visual--bath-heater.is-light-on .i3d-device-bath-lamp:nth-child(3) {
   animation-delay: 0.24s;
 }
 
@@ -937,15 +952,15 @@
   opacity: 0;
 }
 
-.interaction3d-stage .i3d-device-visual--bath-heater.is-on .i3d-device-bath-heat i {
+.interaction3d-stage .i3d-device-visual--bath-heater.is-running .i3d-device-bath-heat i {
   animation: i3d-device-heat-rise calc(1.55s - var(--i3d-device-level) * 0.65s) ease-in-out infinite;
 }
 
-.interaction3d-stage .i3d-device-visual--bath-heater.is-on .i3d-device-bath-heat i:nth-child(2) {
+.interaction3d-stage .i3d-device-visual--bath-heater.is-running .i3d-device-bath-heat i:nth-child(2) {
   animation-delay: 0.2s;
 }
 
-.interaction3d-stage .i3d-device-visual--bath-heater.is-on .i3d-device-bath-heat i:nth-child(3) {
+.interaction3d-stage .i3d-device-visual--bath-heater.is-running .i3d-device-bath-heat i:nth-child(3) {
   animation-delay: 0.4s;
 }
 
@@ -2440,6 +2455,595 @@
   }
 }
 
+/* ── 壁挂炉：壁挂机身 + 温度屏 + 燃烧窗/火焰 + 水路波纹 + 循环泵 ───── */
+
+.interaction3d-stage .i3d-device-drawing--boiler {
+  width: 146px;
+  height: 104px;
+  transform: translate(-50%, -50%) scale(0.86);
+}
+
+.interaction3d-stage .i3d-device-boiler-aura {
+  position: absolute;
+  z-index: 0;
+  top: 8px;
+  left: 14px;
+  width: 122px;
+  height: 84px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    color-mix(in srgb, var(--i3d-device-accent) 58%, transparent),
+    transparent 68%
+  );
+  opacity: calc(var(--i3d-device-intensity) * 0.68);
+  transform: scale(calc(0.9 + var(--i3d-device-intensity) * 0.12));
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+
+.interaction3d-stage .i3d-device-boiler-body {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 10px;
+  width: 126px;
+  height: 64px;
+  overflow: hidden;
+  border: 1px solid var(--i3d-pearl-edge);
+  border-radius: 12px;
+  background: linear-gradient(
+    180deg,
+    var(--i3d-pearl-hi) 0%,
+    var(--i3d-pearl-top) 22%,
+    var(--i3d-pearl-mid) 68%,
+    var(--i3d-pearl-low) 100%
+  );
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -10px 12px -10px var(--i3d-pearl-shade),
+    0 16px 24px -12px var(--i3d-device-shadow),
+    0 2px 0 -1px rgba(255, 255, 255, 0.34);
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.interaction3d-stage .i3d-device-boiler-body .i3d-device-glass-sheen {
+  top: 2px;
+  right: 12px;
+  left: 12px;
+  height: 30%;
+  border-radius: 10px;
+  opacity: 0.62;
+}
+
+.interaction3d-stage .i3d-device-visual--boiler.is-on .i3d-device-boiler-body {
+  border-color: color-mix(in srgb, var(--i3d-device-accent) 34%, var(--i3d-pearl-edge));
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -10px 12px -10px var(--i3d-pearl-shade),
+    0 16px 24px -12px var(--i3d-device-shadow),
+    0 0 20px -6px color-mix(in srgb, var(--i3d-device-accent) 44%, transparent);
+}
+
+.interaction3d-stage .i3d-device-boiler-panel {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  left: 10px;
+  width: 60px;
+  height: 23px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--i3d-panel-hi) 0%, var(--i3d-panel-mid) 46%, var(--i3d-panel-low) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -4px 6px rgba(0, 0, 0, 0.52),
+    0 1px 0 rgba(255, 255, 255, 0.38);
+}
+
+.interaction3d-stage .i3d-device-boiler-display {
+  position: absolute;
+  z-index: 7;
+  top: 0;
+  right: 14px;
+  left: 8px;
+  overflow: hidden;
+  color: rgba(214, 228, 232, 0.62);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 720;
+  line-height: 22px;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+  transition:
+    color 0.25s ease,
+    text-shadow 0.25s ease;
+}
+
+.interaction3d-stage .i3d-device-visual--boiler.is-on .i3d-device-boiler-display {
+  color: color-mix(in srgb, var(--i3d-device-accent) 38%, #ffe9d2);
+  text-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.4),
+    0 0 10px color-mix(in srgb, var(--i3d-device-accent) 58%, transparent);
+}
+
+.interaction3d-stage .i3d-device-boiler-panel .i3d-device-led {
+  top: 8px;
+  right: 6px;
+  width: 4px;
+  height: 4px;
+}
+
+.interaction3d-stage .i3d-device-boiler-window {
+  position: absolute;
+  z-index: 4;
+  bottom: 9px;
+  left: 12px;
+  width: 46px;
+  height: 24px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 7px;
+  background: linear-gradient(180deg, #121a22, #070b10);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.72);
+}
+
+.interaction3d-stage .i3d-device-boiler-flame {
+  position: absolute;
+  inset: 3px 4px 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  opacity: 0.32;
+  transition: opacity 0.3s ease;
+}
+
+.interaction3d-stage .i3d-device-boiler-flame-tongue {
+  width: 7px;
+  height: 13px;
+  border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+  background: linear-gradient(180deg, #ffd27a, var(--i3d-device-accent, #ff9d3c) 58%, var(--i3d-value-danger, #ff5a36));
+  opacity: 0.86;
+  transform-origin: 50% 100%;
+}
+
+.interaction3d-stage .i3d-device-boiler-flame-tongue:nth-child(2) {
+  height: 17px;
+}
+
+.interaction3d-stage .i3d-device-boiler-flame-tongue:nth-child(1),
+.interaction3d-stage .i3d-device-boiler-flame-tongue:nth-child(3) {
+  height: 11px;
+}
+
+.interaction3d-stage .i3d-device-visual--boiler.is-on .i3d-device-boiler-flame {
+  opacity: 1;
+}
+
+.interaction3d-stage .i3d-device-visual--boiler.is-on .i3d-device-boiler-flame-tongue {
+  animation: i3d-device-boiler-flame 1.2s ease-in-out infinite alternate;
+}
+
+.interaction3d-stage .i3d-device-visual--boiler.is-on .i3d-device-boiler-flame-tongue:nth-child(2) {
+  animation-delay: 0.14s;
+}
+
+.interaction3d-stage .i3d-device-visual--boiler.is-on .i3d-device-boiler-flame-tongue:nth-child(3) {
+  animation-delay: 0.28s;
+}
+
+.interaction3d-stage .i3d-device-boiler-pump {
+  position: absolute;
+  z-index: 5;
+  right: 12px;
+  bottom: 12px;
+  width: 24px;
+  height: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, #151f28 0 26%, transparent 27%),
+    conic-gradient(
+      from 30deg,
+      var(--i3d-copper-hi) 0 18%,
+      transparent 18% 33%,
+      var(--i3d-copper-mid) 33% 51%,
+      transparent 51% 66%,
+      var(--i3d-copper-low) 66% 84%,
+      transparent 84%
+    );
+  box-shadow:
+    inset 0 0 0 2px rgba(12, 18, 24, 0.64),
+    0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.interaction3d-stage .i3d-device-boiler-pump-hub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--i3d-metal-hi);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.6);
+  transform: translate(-50%, -50%);
+}
+
+.interaction3d-stage .i3d-device-visual--boiler.is-on .i3d-device-boiler-pump {
+  animation: i3d-device-boiler-pump-spin 2.4s linear infinite;
+}
+
+.interaction3d-stage .i3d-device-boiler-pipes {
+  position: absolute;
+  z-index: 3;
+  right: 42px;
+  bottom: 20px;
+  left: 62px;
+  height: 4px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--i3d-copper-mid), var(--i3d-copper-hi) 50%, var(--i3d-copper-low));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.46),
+    0 1px 2px rgba(0, 0, 0, 0.28);
+  opacity: 0.78;
+}
+
+.interaction3d-stage .i3d-device-boiler-pipes::after {
+  position: absolute;
+  top: -5px;
+  right: 6px;
+  width: 4px;
+  height: 14px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, var(--i3d-copper-hi), var(--i3d-copper-low));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  content: "";
+}
+
+.interaction3d-stage .i3d-device-boiler-circuit {
+  position: absolute;
+  z-index: 1;
+  top: 77px;
+  left: 50%;
+  width: 96px;
+  height: 3px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--i3d-device-accent) 72%, white), transparent);
+  background-size: 200% 100%;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.3s ease;
+}
+
+.interaction3d-stage .i3d-device-visual--boiler.is-on .i3d-device-boiler-circuit {
+  opacity: calc(0.35 + var(--i3d-device-intensity) * 0.5);
+  animation: i3d-device-boiler-circuit 1.8s linear infinite;
+}
+
+.interaction3d-stage .i3d-device-boiler-waves {
+  position: absolute;
+  z-index: 1;
+  top: 80px;
+  left: 50%;
+  display: flex;
+  gap: 9px;
+  height: 18px;
+  transform: translateX(-50%);
+}
+
+.interaction3d-stage .i3d-device-boiler-waves i {
+  display: block;
+  width: 3px;
+  height: 12px;
+  border-radius: 99px;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--i3d-device-accent) 76%, white),
+    transparent
+  );
+  opacity: 0;
+}
+
+.interaction3d-stage .i3d-device-visual--boiler.is-on .i3d-device-boiler-waves i {
+  animation: i3d-device-heat-rise calc(1.6s - var(--i3d-device-level) * 0.6s) ease-in-out infinite;
+}
+
+.interaction3d-stage .i3d-device-visual--boiler.is-on .i3d-device-boiler-waves i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.interaction3d-stage .i3d-device-visual--boiler.is-on .i3d-device-boiler-waves i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes i3d-device-boiler-flame {
+  0% {
+    opacity: 0.78;
+    transform: scale(0.94, 0.82);
+    filter: brightness(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.02, 1.08);
+    filter: brightness(1.16);
+  }
+}
+
+@keyframes i3d-device-boiler-pump-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes i3d-device-boiler-circuit {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* ── 投影仪：机身 + 镜头 + 光束 + 扫描线 ───────────────────── */
+
+.interaction3d-stage .i3d-device-drawing--projector {
+  width: 146px;
+  height: 104px;
+  transform: translate(-50%, -50%) scale(0.86);
+}
+
+.interaction3d-stage .i3d-device-projector-aura {
+  position: absolute;
+  z-index: 0;
+  top: 8px;
+  left: 10px;
+  width: 126px;
+  height: 88px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    color-mix(in srgb, var(--i3d-device-accent) 56%, transparent),
+    transparent 70%
+  );
+  opacity: calc(var(--i3d-device-intensity) * 0.78);
+  transform: scale(calc(0.9 + var(--i3d-device-intensity) * 0.12));
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+
+.interaction3d-stage .i3d-device-visual--projector.is-on .i3d-device-projector-aura {
+  animation: i3d-device-projector-aura 2.4s ease-in-out infinite alternate;
+}
+
+.interaction3d-stage .i3d-device-projector-beam {
+  position: absolute;
+  z-index: 1;
+  top: 26px;
+  left: -4px;
+  width: 62px;
+  height: 38px;
+  background: linear-gradient(
+    270deg,
+    color-mix(in srgb, var(--i3d-device-accent) 68%, white),
+    color-mix(in srgb, var(--i3d-device-accent) 26%, transparent) 46%,
+    transparent 92%
+  );
+  clip-path: polygon(100% 50%, 0 6%, 0 94%);
+  opacity: 0;
+  transform-origin: 100% 50%;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.interaction3d-stage .i3d-device-visual--projector.is-on .i3d-device-projector-beam {
+  opacity: calc(0.28 + var(--i3d-device-intensity) * 0.48);
+  animation: i3d-device-projector-beam 2.2s ease-in-out infinite alternate;
+}
+
+.interaction3d-stage .i3d-device-projector-scan {
+  position: absolute;
+  z-index: 3;
+  top: 18px;
+  left: 0;
+  width: 48px;
+  height: 3px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--i3d-device-accent) 60%, white), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.interaction3d-stage .i3d-device-visual--projector.is-playing .i3d-device-projector-scan {
+  opacity: 0.8;
+  animation: i3d-device-projector-scan 2.4s linear infinite;
+}
+
+.interaction3d-stage .i3d-device-projector-body {
+  position: absolute;
+  z-index: 2;
+  top: 36px;
+  left: 24px;
+  width: 98px;
+  height: 44px;
+  overflow: hidden;
+  border: 1.5px solid color-mix(in srgb, var(--i3d-metal-hi) 52%, var(--i3d-glass-edge-soft));
+  border-radius: 12px;
+  background: linear-gradient(155deg, #4a5868 0%, #222d3a 44%, #0b1118 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.6),
+    0 16px 24px -12px var(--i3d-device-shadow),
+    0 2px 0 -1px rgba(255, 255, 255, 0.22);
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.interaction3d-stage .i3d-device-projector-body .i3d-device-glass-sheen {
+  top: 2px;
+  right: 6px;
+  left: 6px;
+  height: 24%;
+  border-radius: 8px;
+  opacity: 0.36;
+}
+
+.interaction3d-stage .i3d-device-visual--projector.is-on .i3d-device-projector-body {
+  border-color: color-mix(
+    in srgb,
+    var(--i3d-device-accent) 34%,
+    color-mix(in srgb, var(--i3d-metal-hi) 52%, var(--i3d-glass-edge-soft))
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 0 0 1px color-mix(in srgb, var(--i3d-device-accent) 14%, transparent),
+    0 16px 24px -12px var(--i3d-device-shadow),
+    0 0 18px -4px color-mix(in srgb, var(--i3d-device-accent) 38%, transparent);
+}
+
+.interaction3d-stage .i3d-device-projector-lens {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  left: 10px;
+  width: 26px;
+  height: 26px;
+  border: 2px solid color-mix(in srgb, var(--i3d-metal-hi) 60%, #1a222c);
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 38%, #31465a, #070c12 68%);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.7),
+    0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.interaction3d-stage .i3d-device-projector-lens-glass {
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 36% 32%, rgba(255, 255, 255, 0.35), transparent 46%),
+    linear-gradient(145deg, #223446, #060a0f);
+  opacity: 0.8;
+}
+
+.interaction3d-stage .i3d-device-projector-lens-core {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: rgba(120, 150, 170, 0.35);
+  box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.6);
+  transition:
+    background 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.interaction3d-stage .i3d-device-visual--projector.is-on .i3d-device-projector-lens-core {
+  background: color-mix(in srgb, var(--i3d-device-accent) 72%, white);
+  box-shadow:
+    0 0 8px color-mix(in srgb, var(--i3d-device-accent) 75%, transparent),
+    0 0 14px color-mix(in srgb, var(--i3d-device-accent) 42%, transparent);
+}
+
+.interaction3d-stage .i3d-device-visual--projector.is-on .i3d-device-projector-lens {
+  animation: i3d-device-projector-lens 2.2s ease-in-out infinite alternate;
+}
+
+.interaction3d-stage .i3d-device-projector-vent {
+  position: absolute;
+  right: 10px;
+  bottom: 9px;
+  width: 28px;
+  height: 5px;
+  border-radius: 99px;
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.62) 0 3px, transparent 3px 5px);
+  opacity: 0.65;
+}
+
+.interaction3d-stage .i3d-device-projector-feet {
+  position: absolute;
+  right: 18px;
+  bottom: 3px;
+  left: 18px;
+  height: 4px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--i3d-metal-hi), var(--i3d-metal-low));
+  opacity: 0.7;
+}
+
+.interaction3d-stage .i3d-device-projector-body .i3d-device-led {
+  top: 8px;
+  right: 10px;
+  width: 5px;
+  height: 5px;
+}
+
+.interaction3d-stage .i3d-device-visual--projector.is-busy .i3d-device-projector-body {
+  animation: i3d-device-projector-pulse 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes i3d-device-projector-aura {
+  from {
+    opacity: calc(var(--i3d-device-intensity) * 0.58);
+  }
+  to {
+    opacity: calc(var(--i3d-device-intensity) * 0.88);
+  }
+}
+
+@keyframes i3d-device-projector-beam {
+  from {
+    opacity: calc(0.25 + var(--i3d-device-intensity) * 0.35);
+    transform: scaleX(0.96);
+  }
+  to {
+    opacity: calc(0.42 + var(--i3d-device-intensity) * 0.5);
+    transform: scaleX(1.04);
+  }
+}
+
+@keyframes i3d-device-projector-lens {
+  from {
+    filter: brightness(0.94);
+  }
+  to {
+    filter: brightness(1.18);
+  }
+}
+
+@keyframes i3d-device-projector-scan {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  20% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+@keyframes i3d-device-projector-pulse {
+  from {
+    filter: brightness(0.95);
+  }
+  to {
+    filter: brightness(1.12);
+  }
+}
+
 /* ── 音箱：胡桃木箱体 + 深色网罩 + 铜环单元 + 顶部高音 ─────── */
 
 .interaction3d-stage .i3d-device-drawing--speaker {
@@ -3620,6 +4224,8 @@
     .i3d-device-ceiling-fan-aura,
     .i3d-device-exhaust-fan-aura,
     .i3d-device-tv-glow,
+    .i3d-device-boiler-aura,
+    .i3d-device-projector-aura,
     .i3d-device-speaker-aura,
     .i3d-device-nas-aura,
     .i3d-device-generic-aura
@@ -3695,6 +4301,8 @@
       .i3d-device-ceiling-fan-aura,
       .i3d-device-exhaust-fan-aura,
       .i3d-device-tv-glow,
+      .i3d-device-boiler-aura,
+      .i3d-device-projector-aura,
       .i3d-device-speaker-aura,
       .i3d-device-nas-aura,
       .i3d-device-generic-aura
@@ -3710,7 +4318,7 @@
     transform: translateY(-4px) scaleY(0.8);
   }
   .interaction3d-stage .i3d-device-visual--water-heater.is-on .i3d-device-heater-waves i,
-  .interaction3d-stage .i3d-device-visual--bath-heater.is-on .i3d-device-bath-heat i {
+  .interaction3d-stage .i3d-device-visual--bath-heater.is-running .i3d-device-bath-heat i {
     opacity: 0.5;
     transform: translateY(-3px) scaleY(0.8);
   }
@@ -3727,5 +4335,15 @@
   .interaction3d-stage .i3d-device-visual.is-playing .i3d-device-speaker-ring:nth-child(3) {
     opacity: 0.12;
     transform: scale(calc(1.5 + var(--i3d-device-level) * 0.56));
+  }
+  .interaction3d-stage .i3d-device-visual--boiler.is-on .i3d-device-boiler-waves i {
+    opacity: 0.5;
+    transform: translateY(-3px) scaleY(0.8);
+  }
+  .interaction3d-stage .i3d-device-visual--boiler.is-on .i3d-device-boiler-circuit {
+    opacity: 0.5;
+  }
+  .interaction3d-stage .i3d-device-visual--projector.is-on .i3d-device-projector-beam {
+    opacity: 0.45;
   }
 }

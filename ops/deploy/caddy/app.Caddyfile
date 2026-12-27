@@ -33,8 +33,8 @@
 		format json
 	}
 
-	# 只压缩 /static/*（仅 zstd+gzip）；encode 默认跳过 model/gltf-binary，须显式匹配 Content-Type；/api/* 含 SSE/go2rtc 不缓冲。
-	@static_assets path /static/*
+	# 压缩全部静态产物与根级 PWA 文件（zstd+gzip）；上游已带 sidecar Content-Encoding(br/gzip) 时 Caddy 不重复压，仅在回退原文时兜底 zstd；/api/* 含 SSE/go2rtc 不缓冲，不纳入 encode。
+	@static_assets path /static/* /modules/* /sw.js /manifest.json
 	encode @static_assets {
 		zstd
 		gzip

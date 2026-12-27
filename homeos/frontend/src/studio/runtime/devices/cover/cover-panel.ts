@@ -17,6 +17,8 @@ type CoverPanelOptions = {
   onPreview?: (...args: any[]) => any
   onExtraControl?: (...args: any[]) => any
   onLayout?: (...args: any[]) => any
+  /** 配置预览编辑态下右键删除附加卡片。 */
+  onRemove?: (entityId: string) => unknown
   /** 宿主已经装好的反馈聚合区（`createPopupFeedback` 实例）；缺省时面板自建。 */
   feedbackSlot?: any
 }
@@ -46,6 +48,7 @@ export function createCoverPanel({
   onPreview: onPreview = () => {},
   onExtraControl: onExtraControl = async () => {},
   onLayout: onLayout = () => {},
+  onRemove: onRemove = undefined,
 }: CoverPanelOptions = {}) {
   const ownerDocument = hostElement?.ownerDocument || globalThis.document,
     createElement = (tagName: any, className = '', textContent = '') =>
@@ -100,7 +103,8 @@ export function createCoverPanel({
   })
   headingTextElement.append(titleElement, statusElement)
   headingElement.append(headingTextElement, deviceVisual.root)
-  let lastVisualState: any = null
+  let lastVisualState: any = null,
+    extrasBusy = false
   const syncDeviceVisual = (patch: Record<string, any> = {}) => {
     if (!lastVisualState) return
     lastVisualState = { ...lastVisualState, ...patch }
@@ -167,6 +171,16 @@ export function createCoverPanel({
       feedbackSlot,
       onControl: onExtraControl,
       onLayout: onLayout,
+      onRemove: onRemove,
+      onPendingChange(snapshot: Record<string, any>) {
+        extrasBusy = Object.keys(snapshot || {}).some(
+          (entityId) => snapshot[entityId]?.pending || snapshot[entityId]?.rangePending,
+        )
+        if (isDisposed || !lastVisualState) return
+        const busy = !!(pendingIntent && !pendingIntent.confirmed) || !!viewModel.presentation?.preview || extrasBusy
+        rootElement.setAttribute('aria-busy', String(busy))
+        syncDeviceVisual({ busy })
+      },
     }),
     popupBodyElement = createElement('div', 'i3d-popup-body')
   popupBodyElement.append(
@@ -531,7 +545,8 @@ export function createCoverPanel({
   function syncTiltSection() {
     const hasNativeTilt = hasNativeTiltCapability(),
       isDreamItem = !!(viewModel.item?.coverKind === 'dream' || deviceState.dream),
-      showTiltSection = !viewModel.item?.airer && (hasNativeTilt || isDreamItem)
+      // 「叶片角度」只属于带独立叶片通道的梦幻帘：普通窗帘、以及没有叶片通道的梦幻帘都不显示。
+      showTiltSection = !viewModel.item?.airer && isDreamItem && hasNativeTilt
     if (!showTiltSection) {
       if (nativeTiltElement) {
         nativeTiltElement.hidden = true
@@ -619,7 +634,6 @@ export function createCoverPanel({
     }
     nativeTiltElement.hidden = false
     nativeTiltElement.classList.toggle('is-dream', isDreamItem)
-    nativeTiltElement.classList.toggle('is-unsupported', isDreamItem && !hasNativeTilt)
     if (nativeTiltElement._legendStart) nativeTiltElement._legendStart.textContent = isDreamItem ? '一侧闭合' : '关闭'
     if (nativeTiltElement._legendCenter) nativeTiltElement._legendCenter.hidden = !isDreamItem
     if (nativeTiltElement._legendEnd) nativeTiltElement._legendEnd.textContent = isDreamItem ? '反向闭合' : '打开'
@@ -627,30 +641,6 @@ export function createCoverPanel({
       // 有连续调光滑杆时，梦幻帘不再重复显示开/关/停叶片按钮；若设备只提供
       // open/close tilt 能力位（没有 set_tilt_position），仍要保留这两个按钮。
       nativeTiltElement._tiltActionsElement.hidden = isDreamItem && deviceState.tiltSupported
-    if (isDreamItem && !hasNativeTilt) {
-      // 设备配置为梦幻帘但没有独立叶片通道：保留「叶片角度」布局位并明确置灰，
-      // 不再隐藏整个区块（也不会把整体轨道位置伪装成叶片角度）。
-      draftTiltPosition = null
-      tiltPositionOutputElement.classList.remove('is-remembered')
-      tiltPositionOutputElement.textContent = '—'
-      tiltPositionOutputElement.setAttribute('aria-label', '当前叶片角度')
-      setValueTone(tiltPositionOutputElement, 'muted', 'number')
-      tiltPositionSliderElement.value = '50'
-      tiltPositionSliderElement.disabled = true
-      tiltPositionSliderElement.title = '此设备未提供独立叶片角度通道，仅支持整体开合'
-      tiltPositionSliderElement.setAttribute('aria-valuetext', '设备未提供独立叶片角度通道')
-      applyRangeProgressCss(tiltPositionSliderElement, '0%')
-      tiltPositionSliderElement.parentElement && (tiltPositionSliderElement.parentElement.hidden = false)
-      for (const tiltButton of tiltActionButtons) {
-        tiltButton.hidden = true
-        tiltButton.disabled = true
-      }
-      if (tiltNoteElement) {
-        tiltNoteElement.textContent = deviceState.available ? '此设备未提供独立叶片角度通道，仅支持整体开合' : ''
-        tiltNoteElement.hidden = !tiltNoteElement.textContent
-      }
-      return
-    }
     // 叶片角度同样支持记忆值：设备没报 current_tilt_position 时显示「上次 N%」。
     const presentationTilt = viewModel.presentation?.tiltTarget ?? viewModel.presentation?.tiltPosition ?? null,
       tiltRemembered =
@@ -758,7 +748,7 @@ export function createCoverPanel({
     feedbackElement.textContent = feedbackMessage
     feedbackElement.hidden = !feedbackMessage
     feedbackElement.classList.toggle('is-error', !!doorError)
-    rootElement.setAttribute('aria-busy', String(!!pending?.sending))
+    rootElement.setAttribute('aria-busy', String(!!pending?.sending || extrasBusy))
     rootElement.setAttribute('aria-invalid', String(!!doorError))
     lastVisualState = {
       kind: 'cover',
@@ -767,7 +757,7 @@ export function createCoverPanel({
       available,
       disabled: !controlReady || !!pending?.sending,
       interactive: controlReady && !pending?.sending,
-      busy: !!pending?.sending,
+      busy: !!pending?.sending || extrasBusy,
       label: titleElement.textContent || '开门器',
       position: contactOpen === null ? null : contactOpen ? 100 : 0,
       tiltPosition: null,
@@ -1064,9 +1054,6 @@ export function createCoverPanel({
       (!deviceState.overallFeedbackAvailable || presentation.awaitingArrival || presentation.estimated) &&
       !presentation.moving &&
       (statusElement.textContent = '在线')
-    // 主滑杆只控制整体轨道：梦幻帘没有独立叶片通道时，用 title 说明叶片控制不可用的原因。
-    positionSliderElement.title =
-      isDreamCover && !hasNativeTiltCapability() ? '此设备未提供独立叶片角度通道，仅支持整体开合' : ''
     for (const { button: actionButton, service: actionService, capability: capability } of actionButtons) {
       actionButton.children[0].textContent =
         actionService === 'stop_cover'
@@ -1110,7 +1097,7 @@ export function createCoverPanel({
     feedbackElement.classList.toggle('is-error', !!(viewModel.error || errorText))
     rootElement.setAttribute(
       'aria-busy',
-      String(!!(viewModel.presentation ? viewModel.presentation.preview : pendingIntent && !pendingIntent.confirmed)),
+      String(!!(pendingIntent && !pendingIntent.confirmed) || !!viewModel.presentation?.preview || extrasBusy),
     )
     syncSlider()
     syncTiltSection()
@@ -1135,7 +1122,7 @@ export function createCoverPanel({
       available: !!deviceState.available,
       disabled: !canControl(),
       interactive: canControl(),
-      busy: !!(pendingIntent && !pendingIntent.confirmed) || !!viewModel.presentation?.preview,
+      busy: !!(pendingIntent && !pendingIntent.confirmed) || !!viewModel.presentation?.preview || extrasBusy,
       label: titleElement.textContent || (isAirerItem ? '晾衣架' : '窗帘'),
       position: visualRailPosition,
       tiltPosition: visualTiltPosition,

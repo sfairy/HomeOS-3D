@@ -56,27 +56,42 @@
   filter: drop-shadow(0 3px 5px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.22))) saturate(0.78) brightness(0.9);
 }
 
-/* 未配置状态规则的待机环境态（ambient）：只保留静态模型与微弱光晕，
-   不播放运转 / 蒸汽 / 水流 / 扫描等「运行中」动效，避免与实体真实状态脱节。 */
+/* 未配置状态规则的待机环境态（ambient）：只允许低幅呼吸 / 慢闪与绿植摇曳，
+   旋转、蒸汽、水流、扫描、火焰、充电等「运行中」动效明确停掉，避免与实体真实状态脱节。 */
 .interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model {
   opacity: 0.86;
 }
 
-.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model,
-.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model * {
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-spin,
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-steam,
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-mist,
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-bubble,
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-stream,
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-suction,
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-scan,
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-ripple,
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-swim,
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-heat,
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-uv,
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-wifi,
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-valve,
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-flame,
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-flame-core,
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-flame-glow,
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-charge,
+.interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-hood-cone {
   animation: none !important;
 }
 
-/* is-running 在 reduced-motion 下保留静态高亮，仅停掉旋转/流动动画。 */
-@media (prefers-reduced-motion: reduce) {
-  .interaction3d-stage .i3d-device-visual.is-running .md-spin,
-  .interaction3d-stage .i3d-device-visual.is-running .md-sway,
-  .interaction3d-stage .i3d-device-visual.is-running .md-pulse,
-  .interaction3d-stage .i3d-device-visual.is-running .md-blink,
-  .interaction3d-stage .i3d-device-visual.is-running .md-scan {
-    animation: none !important;
-    transform: none !important;
-    opacity: 1;
+@media (prefers-reduced-motion: no-preference) {
+  .interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-pulse {
+    animation: md-ambient-pulse 4.8s ease-in-out infinite alternate !important;
+  }
+  .interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-blink {
+    animation: md-ambient-blink 5.6s ease-in-out infinite !important;
+  }
+  .interaction3d-stage .i3d-device-visual.is-ambient .i3d-device-drawing--model .md-sway {
+    animation: md-sway 5.8s ease-in-out infinite !important;
   }
 }
 
@@ -103,6 +118,21 @@
 .interaction3d-stage .i3d-device-visual .md-valve {
   transform-box: view-box;
   transform-origin: 60px 61px;
+  /* 阀芯角度直接跟随 --i3d-device-progress（0 = 关闭 / 0.5 = 半开 / 1 = 全开），不再死循环摆动。 */
+  transform: rotate(calc((var(--i3d-device-progress) - 0.5) * 48deg));
+  transition: transform 0.4s ease;
+}
+
+/* 燃气灶火焰：火舌从根部向外跳动，火芯与蓝色光晕同步呼吸。 */
+.interaction3d-stage .i3d-device-visual .md-flame,
+.interaction3d-stage .i3d-device-visual .md-flame-core {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.interaction3d-stage .i3d-device-visual .md-flame-glow {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .interaction3d-stage .i3d-device-visual .md-pulse {
@@ -145,6 +175,19 @@
   opacity: 0.12;
 }
 
+.interaction3d-stage .i3d-device-visual .md-flame,
+.interaction3d-stage .i3d-device-visual .md-flame-core,
+.interaction3d-stage .i3d-device-visual .md-flame-glow {
+  opacity: 0;
+}
+
+/* 充电特效（电动车 / 电瓶车）：充电时闪电标记呼吸发亮，未充电时隐藏。 */
+.interaction3d-stage .i3d-device-visual .md-charge {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 /* 模型图标：在途同步与告警呼吸统一走外层 wrapper，不覆盖 SVG 内部动效。 */
 .interaction3d-stage .i3d-device-visual.is-busy .i3d-device-drawing--model {
   animation: md-visual-busy 1.15s ease-in-out infinite alternate;
@@ -176,95 +219,110 @@
 }
 
 /* 运行态：由 on / running 统一触发，速度与幅度跟随 --i3d-device-level / intensity */
-.interaction3d-stage .i3d-device-visual.is-running .md-spin,
 .interaction3d-stage .i3d-device-visual.is-running .md-spin {
   animation: md-spin calc(3.4s - var(--i3d-device-level) * 2.6s) linear infinite;
 }
 
-.interaction3d-stage .i3d-device-visual.is-running .md-pulse,
 .interaction3d-stage .i3d-device-visual.is-running .md-pulse {
   animation: md-pulse calc(2.8s - var(--i3d-device-level) * 1.5s) ease-in-out infinite alternate;
 }
 
-.interaction3d-stage .i3d-device-visual.is-running .md-blink,
 .interaction3d-stage .i3d-device-visual.is-running .md-blink {
   animation: md-blink calc(2.2s - var(--i3d-device-level) * 1.1s) steps(1, end) infinite;
 }
 
-.interaction3d-stage .i3d-device-visual.is-running .md-steam,
 .interaction3d-stage .i3d-device-visual.is-running .md-steam {
   opacity: 0.55;
   animation: md-steam calc(2.8s - var(--i3d-device-level) * 1.2s) ease-out infinite;
 }
 
-.interaction3d-stage .i3d-device-visual.is-running .md-mist,
 .interaction3d-stage .i3d-device-visual.is-running .md-mist {
   opacity: 0.6;
   animation: md-mist calc(3.4s - var(--i3d-device-level) * 1.4s) ease-out infinite;
 }
 
-.interaction3d-stage .i3d-device-visual.is-running .md-bubble,
 .interaction3d-stage .i3d-device-visual.is-running .md-bubble {
   animation: md-bubble calc(2.8s - var(--i3d-device-level) * 1.2s) linear infinite;
 }
 
-.interaction3d-stage .i3d-device-visual.is-running .md-stream,
 .interaction3d-stage .i3d-device-visual.is-running .md-stream {
   opacity: 0.9;
   animation: md-stream calc(1.5s - var(--i3d-device-level) * 0.6s) linear infinite;
 }
 
-.interaction3d-stage .i3d-device-visual.is-running .md-suction,
+/* 管线机：只有出水状态下才流动水柱；屏幕亮起待机时保留指示灯呼吸，不误播流水。 */
+.interaction3d-stage .i3d-device-visual--water-dispenser.is-running:not(.is-flowing) .md-stream {
+  opacity: 0;
+  animation: none;
+}
+
+.interaction3d-stage .i3d-device-visual--water-dispenser.is-flowing .md-stream {
+  opacity: 0.9;
+  animation: md-stream calc(1.5s - var(--i3d-device-level) * 0.6s) linear infinite;
+}
+
 .interaction3d-stage .i3d-device-visual.is-running .md-suction {
   opacity: 0.85;
   animation: md-suction calc(1.8s - var(--i3d-device-level) * 0.7s) linear infinite;
 }
 
-.interaction3d-stage .i3d-device-visual.is-running .md-scan,
 .interaction3d-stage .i3d-device-visual.is-running .md-scan {
   opacity: 0.85;
   animation: md-scan calc(2.6s - var(--i3d-device-level) * 1.1s) ease-in-out infinite alternate;
 }
 
-.interaction3d-stage .i3d-device-visual.is-running .md-ripple,
 .interaction3d-stage .i3d-device-visual.is-running .md-ripple {
   animation: md-ripple calc(2.6s - var(--i3d-device-level) * 1.2s) ease-out infinite;
 }
 
-.interaction3d-stage .i3d-device-visual.is-running .md-swim,
 .interaction3d-stage .i3d-device-visual.is-running .md-swim {
   animation: md-swim calc(3.6s - var(--i3d-device-level) * 1.6s) ease-in-out infinite;
 }
 
-.interaction3d-stage .i3d-device-visual.is-running .md-sway,
 .interaction3d-stage .i3d-device-visual.is-running .md-sway {
   animation: md-sway calc(4s - var(--i3d-device-level) * 1.8s) ease-in-out infinite;
 }
 
-.interaction3d-stage .i3d-device-visual.is-running .md-heat,
 .interaction3d-stage .i3d-device-visual.is-running .md-heat {
   animation: md-heat calc(2.2s - var(--i3d-device-level) * 1s) ease-in-out infinite alternate;
 }
 
-.interaction3d-stage .i3d-device-visual.is-running .md-uv,
 .interaction3d-stage .i3d-device-visual.is-running .md-uv {
-  animation: md-uv 2.4s ease-in-out infinite alternate;
+  animation: md-uv calc(3s - var(--i3d-device-level) * 1.5s) ease-in-out infinite alternate;
 }
 
-.interaction3d-stage .i3d-device-visual.is-running .md-wifi,
 .interaction3d-stage .i3d-device-visual.is-running .md-wifi {
   stroke-dasharray: 10 6;
   animation: md-wifi calc(2.6s - var(--i3d-device-level) * 1.1s) linear infinite;
 }
 
-.interaction3d-stage .i3d-device-visual.is-running .md-valve,
 .interaction3d-stage .i3d-device-visual.is-running .md-valve {
-  animation: md-valve 3.2s ease-in-out infinite alternate;
+  /* 角度由 progress 驱动（见上方基础规则），运行态不再叠加摆动动画。 */
+  animation: none;
 }
 
-.interaction3d-stage .i3d-device-visual.is-running .md-hood-cone,
 .interaction3d-stage .i3d-device-visual.is-running .md-hood-cone {
   animation: md-cone calc(2.8s - var(--i3d-device-level) * 1.5s) ease-in-out infinite alternate;
+}
+
+.interaction3d-stage .i3d-device-visual.is-running .md-flame {
+  opacity: 0.95;
+  animation: md-flame calc(1.1s - var(--i3d-device-level) * 0.4s) ease-in-out infinite alternate;
+}
+
+.interaction3d-stage .i3d-device-visual.is-running .md-flame-core {
+  opacity: 0.9;
+  animation: md-flame-core calc(1.1s - var(--i3d-device-level) * 0.4s) ease-in-out infinite alternate;
+}
+
+.interaction3d-stage .i3d-device-visual.is-running .md-flame-glow {
+  opacity: 0.4;
+  animation: md-flame-glow calc(1.7s - var(--i3d-device-level) * 0.5s) ease-in-out infinite alternate;
+}
+
+.interaction3d-stage .i3d-device-visual.is-running .md-charge {
+  opacity: 0.95;
+  animation: md-charge calc(1.9s - var(--i3d-device-level) * 0.7s) ease-in-out infinite alternate;
 }
 
 /* 动画相位偏移：SVG 经 innerHTML 注入，CSP `style-src 'self'` 会拦下行内 style，
@@ -316,9 +374,28 @@
 }
 
 /* 必须排在动画简写之后并保持同等权重，否则 animation 简写会把 delay 重置为 0s。 */
-.interaction3d-stage .i3d-device-visual.is-running [class*="md-delay-"],
 .interaction3d-stage .i3d-device-visual.is-running [class*="md-delay-"] {
   animation-delay: var(--md-delay, 0s);
+}
+
+@keyframes md-ambient-pulse {
+  from {
+    opacity: 0.28;
+  }
+  to {
+    opacity: 0.56;
+  }
+}
+
+@keyframes md-ambient-blink {
+  0%,
+  56% {
+    opacity: 0.52;
+  }
+  64%,
+  100% {
+    opacity: 0.2;
+  }
 }
 
 @keyframes md-spin {
@@ -491,17 +568,144 @@
   }
 }
 
+@keyframes md-flame {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.9, 0.78);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.05, 1.12);
+  }
+  100% {
+    opacity: 0.7;
+    transform: scale(0.96, 0.95);
+  }
+}
+
+@keyframes md-flame-core {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.86, 0.75);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.02, 1.08);
+  }
+  100% {
+    opacity: 0.7;
+    transform: scale(0.94, 0.94);
+  }
+}
+
+@keyframes md-flame-glow {
+  from {
+    opacity: 0.28;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 0.55;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes md-charge {
+  from {
+    opacity: 0.42;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  /* 关闭动画后仍保留静止的丝缕/水流，而不是全部消失。 */
+  /* 停掉所有模型运行 / 待机 / 在途 / 告警动画；选择器权重不低于运行规则并保留静态可见态。 */
+  .interaction3d-stage .i3d-device-visual .i3d-device-drawing--model *,
+  .interaction3d-stage .i3d-device-visual.is-busy .i3d-device-drawing--model,
+  .interaction3d-stage .i3d-device-visual[data-status="warning"] .md-aura {
+    animation: none !important;
+  }
+  .interaction3d-stage .i3d-device-visual.is-busy .i3d-device-drawing--model {
+    opacity: 1;
+    scale: 1;
+  }
+  .interaction3d-stage .i3d-device-visual[data-status="warning"] .md-aura {
+    opacity: 0.45;
+  }
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-spin,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-sway,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-swim,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-scan,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-ripple,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-heat,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-uv,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-valve,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-flame,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-flame-core,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-flame-glow,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-charge,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-blink,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-pulse,
   .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-steam,
   .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-mist,
-  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-stream {
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-bubble,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-stream,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-suction,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-wifi,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-hood-cone {
+    animation: none !important;
+    transform: none !important;
+  }
+  /* 保留合理静态可见态：丝缕 / 水流 / 告警 / 充电 / 火焰 / 指示灯。 */
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-pulse {
+    opacity: 0.6;
+  }
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-blink {
+    opacity: 0.72;
+  }
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-steam,
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-mist {
     opacity: 0.5;
+  }
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-bubble {
+    opacity: 0.55;
+  }
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-stream {
+    opacity: 0.55;
   }
   .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-suction {
     opacity: 0.55;
   }
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-scan {
+    opacity: 0.45;
+  }
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-ripple {
+    opacity: 0.35;
+  }
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-heat {
+    opacity: 0.65;
+  }
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-uv {
+    opacity: 0.24;
+  }
   .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-wifi {
     opacity: 0.6;
+  }
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-hood-cone {
+    opacity: 0.2;
+  }
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-flame {
+    opacity: 0.95;
+  }
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-flame-core {
+    opacity: 0.85;
+  }
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-flame-glow {
+    opacity: 0.35;
+  }
+  .interaction3d-stage .i3d-device-visual.is-running .i3d-device-drawing--model .md-charge {
+    opacity: 0.9;
   }
 }

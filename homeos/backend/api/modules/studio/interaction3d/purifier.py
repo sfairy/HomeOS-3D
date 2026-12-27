@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import math
+import re
 
 from fastapi import HTTPException
 
@@ -294,6 +295,35 @@ def _purifier_percentage_allowed(service, data, attrs, features: int, legacy: bo
     if not legacy:
         return bool(features & 1)
     return attribute_number(attrs.get('percentage')) is not None
+
+
+_FAN_SPEED_SELECT_NAME_PATTERN = re.compile(r'风速|档位|fan_speed|feng_su|speed', re.IGNORECASE)
+
+
+def validate_fan_speed_select_command(service, data, state, *, name='空气净化器'):
+    """同设备「风速档位」选择实体（如海信新风「自动」档）的控制校验。"""
+    if service != 'select_option' or set(data or {}) != {'option'}:
+        raise HTTPException(422, detail=f'{name}风速档位不支持此操作或参数。')
+    option = data.get('option')
+    if not isinstance(option, str) or not option.strip():
+        raise HTTPException(422, detail=f'{name}风速档位不支持此操作或参数。')
+    if (
+        not state
+        or state.get('available') is False
+        or state.get('state') in (None, '', 'unknown', 'unavailable')
+    ):
+        raise HTTPException(409, detail=f'{name}风速档位当前不可用。')
+    attrs = attributes_of(state)
+    options = string_options(attrs.get('options'))
+    if option not in options:
+        raise HTTPException(422, detail=f'{name}风速档位不支持该选项。')
+    entity_label = f"{state.get('entityId', '')} {attrs.get('friendly_name', '')}"
+    looks_like_speed_select = bool(_FAN_SPEED_SELECT_NAME_PATTERN.search(entity_label)) or (
+        any(item.strip() == '自动' for item in options)
+        and any('%' in item or '风' in item for item in options)
+    )
+    if not looks_like_speed_select:
+        raise HTTPException(422, detail=f'{name}不支持控制该选择实体。')
 
 
 def validate_purifier_command(service, data, state, *, name='空气净化器'):

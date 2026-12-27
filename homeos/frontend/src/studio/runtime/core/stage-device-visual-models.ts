@@ -22,6 +22,8 @@ const DEVICE_KIND_TO_MODEL: Record<string, string> = {
   washer: 'washer',
   'floor-washer': 'floor-washer',
   rangehood: 'range-hood',
+  cooktop: 'gas-stove',
+  'gas-stove': 'gas-stove',
   dryer: 'dryer',
   humidifier: 'humidifier',
   dehumidifier: 'dehumidifier',

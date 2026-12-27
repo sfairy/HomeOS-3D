@@ -43,6 +43,7 @@ import { useHaConnectionStore } from './modules/home-assistant/model/ha/connecti
 import { clearLegacyPerformanceModeStorage } from '@/core/perf/runtime-perf-mode'
 import { useChromeStore } from './core/state/chrome-store'
 import { createAppInstance } from '@/app/create-app'
+import { registerShellChromeBridge } from '@/studio/index'
 import { schedulePostBootIdleTasks } from '@/app/scheduling/post-boot'
 import { applyRouteClassRecycle, DISPLAY_FAMILY_ROUTES } from '@/app/route-classes'
 import { ensureStudioLoadingStyle } from '@/core/ui/studio-loading-style'
@@ -154,6 +155,12 @@ registerAuthChangeHandler(() => {
   forgetLicenseAvailability()
 })
 registerUiNotifyHandler((message, type, duration) => useChromeStore().notify(message, type, duration))
+// 3D 运行时是独立构建（自带一份未安装的 Pinia），toast / 确认框 / 媒体弹窗必须回调主应用的真实 chrome store。
+registerShellChromeBridge({
+  notify: (message, type, duration) => useChromeStore().notify(message, type, duration),
+  confirm: (message, title, options) => useChromeStore().confirm(message, title, options),
+  openMediaPlayer: (entityId) => useChromeStore().openMediaPlayer(entityId),
+})
 
 // 设置文档语言与文字方向，确保无障碍辅助技术正确朗读
 if (typeof document !== 'undefined') {

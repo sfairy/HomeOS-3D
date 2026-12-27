@@ -38,7 +38,7 @@ from ..platform.http.frontend_static import (
     is_frontend_static_path,
     strip_auth_scene_assets,
 )
-from ..platform.http.precompressed_static import PrecompressedStaticFiles
+from ..platform.http.precompressed_static import PrecompressedStaticFiles, fresh_sidecar
 from ..platform.security.auth_context import cached_signed_in, remember_signed_in
 from ..platform.security.session_store import resolve_login_session
 
@@ -247,25 +247,49 @@ def _mount_frontend_build_dirs(app: FastAPI, frontend_dir: Path) -> None:
     )
 
 
+def _precompressed_file_response(
+    request: Request,
+    path: Path,
+    media_type: str,
+    headers: dict[str, str] | None = None,
+) -> FileResponse:
+    """根路径产物（manifest / sw.js）：命中构建期最新 sidecar 时直出压缩体并标 Content-Encoding。"""
+    sidecar = None if request.headers.get("range") else fresh_sidecar(path, request.headers.get("accept-encoding", ""))
+    if sidecar is None:
+        return FileResponse(path, media_type=media_type, headers=headers)
+    encoding, sidecar_path = sidecar
+    response = FileResponse(sidecar_path, media_type=media_type, stat_result=sidecar_path.stat(), headers=headers)
+    response.headers["Content-Encoding"] = encoding
+    response.headers["Vary"] = "Accept-Encoding"
+    return response
+
+
 def _register_pwa_asset_routes(app: FastAPI, frontend_dir: Path) -> None:
     """显式登记 manifest / service worker（GET+HEAD），避免 catch-all HEAD 回成 HTML。"""
 
     @app.api_route(MANIFEST_PATH, methods=["GET", "HEAD"], include_in_schema=False)
-    async def spa_manifest():
+    async def spa_manifest(request: Request):
         manifest = frontend_dir / "manifest.json"
         if await asyncio.to_thread(manifest.is_file):
-            return FileResponse(manifest, media_type="application/manifest+json")
+            return await asyncio.to_thread(
+                _precompressed_file_response,
+                request,
+                manifest,
+                "application/manifest+json",
+            )
         raise HTTPException(status_code=404)
 
     @app.api_route(SERVICE_WORKER_PATH, methods=["GET", "HEAD"], include_in_schema=False)
-    async def spa_service_worker():
+    async def spa_service_worker(request: Request):
         worker = frontend_dir / "sw.js"
         if await asyncio.to_thread(worker.is_file):
-            # Service worker 必须允许根作用域并禁止缓存，否则更新无法生效。
-            return FileResponse(
+            # Service worker 必须允许根作用域并禁止缓存，否则更新无法生效；禁止浏览器缓存不等于不能压缩传输。
+            return await asyncio.to_thread(
+                _precompressed_file_response,
+                request,
                 worker,
-                media_type="application/javascript",
-                headers={"Cache-Control": "no-store", "Service-Worker-Allowed": "/"},
+                "application/javascript",
+                {"Cache-Control": "no-store", "Service-Worker-Allowed": "/"},
             )
         raise HTTPException(status_code=404)
 

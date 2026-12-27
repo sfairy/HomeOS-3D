@@ -6,6 +6,7 @@ import path from 'node:path'
 import {
   layoutEnvironmentReadings,
   environmentStateTimestampMs,
+  environmentMetricTone,
 } from '../../../../homeos/frontend/src/studio/bridge/temperature-humidity'
 import { popupPlacement } from '../../../../homeos/frontend/src/studio/bridge/presets'
 import {
@@ -322,6 +323,49 @@ const afterFontSwitch = layoutEnvironmentReadings(fontSwitchFixture.host, 0)
 assert.equal(fontSwitchFixture.selector.style.gridTemplateColumns, 'repeat(1, minmax(0, 1fr))')
 assert.ok(afterFontSwitch >= beforeFontSwitch)
 
+// ── 3b. 环境语义色：按实际场景阈值分档 + 单位归一化
+assert.equal(environmentMetricTone('temperature', -15.5, '°C'), 'cold')
+assert.equal(environmentMetricTone('temperature', 17, '°C'), 'cold')
+assert.equal(environmentMetricTone('temperature', -15.5, '°F'), 'cold')
+assert.equal(environmentMetricTone('temperature', 297.15, 'K'), 'good', '开尔文温标应先折算成摄氏度')
+assert.equal(environmentMetricTone('temperature', 80, '°F'), 'warn', '华氏温标高温应落在偏热档')
+assert.equal(environmentMetricTone('temperature', 22, '°C'), 'good')
+assert.equal(environmentMetricTone('temperature', 28, '°C'), 'warn')
+assert.equal(environmentMetricTone('temperature', 31, '°C'), 'bad')
+assert.equal(environmentMetricTone('humidity', 28, '%'), 'warn')
+assert.equal(environmentMetricTone('humidity', 65, '%'), 'warn', '达到霉菌风险阈值 65% 即进入提醒')
+assert.equal(environmentMetricTone('humidity', 76, '%'), 'warn')
+assert.equal(environmentMetricTone('humidity', 81, '%'), 'bad')
+assert.equal(environmentMetricTone('humidity', 24, '%'), 'bad')
+assert.equal(environmentMetricTone('pm25', 35, 'µg/m³'), 'good')
+assert.equal(environmentMetricTone('pm25', 60, 'µg/m³'), 'warn')
+assert.equal(environmentMetricTone('pm25', 157, 'µg/m³'), 'bad')
+assert.equal(environmentMetricTone('pm25', 0.08, 'mg/m³'), 'bad', 'mg/m³ 应折算为 μg/m³ 后判档')
+assert.equal(environmentMetricTone('pm10', 40, 'μg/m³'), 'good', '希腊字母 μ 单位应识别为微克')
+assert.equal(environmentMetricTone('pm10', 120, 'μg/m³'), 'warn')
+assert.equal(environmentMetricTone('pm10', 180, 'μg/m³'), 'bad')
+assert.equal(environmentMetricTone('co2', 800, 'ppm'), 'good')
+assert.equal(environmentMetricTone('co2', 1200, 'ppm'), 'warn')
+assert.equal(environmentMetricTone('co2', 1600, 'ppm'), 'bad')
+assert.equal(environmentMetricTone('co2', 0.08, '%'), 'good', '百分比 CO₂ 应折算为 ppm')
+assert.equal(environmentMetricTone('formaldehyde', 50, 'μg/m³'), 'good', '希腊字母 μ 的 μg/m³ 应按微克档判')
+assert.equal(environmentMetricTone('formaldehyde', 0.09, 'mg/m³'), 'warn')
+assert.equal(environmentMetricTone('formaldehyde', 0.12, 'mg/m³'), 'bad')
+assert.equal(environmentMetricTone('formaldehyde', 70, 'ppb'), 'warn', 'ppb 应折算为 μg/m³ 后判档')
+assert.equal(environmentMetricTone('tvoc', 300, 'μg/m³'), 'good')
+assert.equal(environmentMetricTone('tvoc', 800, 'µg/m³'), 'warn')
+assert.equal(environmentMetricTone('tvoc', 1.2, 'mg/m³'), 'bad')
+assert.equal(environmentMetricTone('tvoc', 100, 'ppb'), 'good', '常用 ppb 上报的 TVOC 不应被误判为超标')
+assert.equal(environmentMetricTone('tvoc', 300, 'ppb'), 'bad')
+assert.equal(environmentMetricTone('aqi', 40, ''), 'good')
+assert.equal(environmentMetricTone('aqi', 120, ''), 'warn', 'AQI 轻度污染（101–150）归入提醒')
+assert.equal(environmentMetricTone('aqi', 157, ''), 'bad')
+assert.equal(environmentMetricTone('illuminance', 10, 'lx'), 'bad')
+assert.equal(environmentMetricTone('illuminance', 50, 'lx'), 'warn')
+assert.equal(environmentMetricTone('illuminance', 1500, 'lx'), 'good')
+assert.equal(environmentMetricTone('illuminance', 8000, 'lx'), 'warn')
+assert.equal(environmentMetricTone('temperature', '--', '°C'), 'unknown')
+
 // ── 4. 环境状态时间戳优先 last_reported，减少同值上报伪过期
 assert.equal(
   environmentStateTimestampMs({
@@ -610,6 +654,23 @@ for (const tone of ['good', 'warn', 'bad', 'unknown']) {
     `指标图标应联动 ${tone} 语义色`,
   )
 }
+assert.match(stageSensorsCss, /\.is-tone-cold\s*>\s*\.i3d-meter-icon/, '偏冷读数应联动冰蓝语义图标')
+assert.match(stageSensorsCss, /\.is-tone-cold\s+\.i3d-meter-number/, '偏冷读数应使用冰蓝语义数字色')
+assert.match(
+  stageSensorsCss,
+  /\.i3d-meter-reading\.is-tone-good\s+\.i3d-meter-number\s*\{\s*color:\s*var\(--wk-sensor-active-text/,
+  '环境读数良好态应使用绿色语义数字色',
+)
+assert.match(
+  stageSensorsCss,
+  /\.i3d-meter-reading\.is-tone-good\s*>\s*\.i3d-meter-icon[\s\S]{0,160}?color:\s*var\(--wk-sensor-active,/,
+  '环境读数良好态图标应使用绿色语义色',
+)
+assert.notEqual(
+  environmentMetricTone('temperature', 24, '°C'),
+  environmentMetricTone('temperature', -15.5, '°C'),
+  '舒适与偏冷应分属不同阈值档位，显示不同颜色',
+)
 assert.match(stageSensorsCss, /\.i3d-environment-badge\.is-offline/)
 assert.match(stageSensorsCss, /\.i3d-environment-badge\.is-stale/)
 assert.doesNotMatch(stageSensorsCss, /\.is-temperature[^{}]*\.i3d-meter-icon/, '温度图标不应强制覆盖为 accent')
@@ -666,6 +727,7 @@ const markerHandlersSource = read('homeos/frontend/src/studio/runtime/core/stage
 assert.match(markerHandlersSource, /const ownsOwnMarkerAria\s*=/)
 assert.match(markerHandlersSource, /!ownsOwnMarkerAria\s*&&\s*setMarkerAttr\(syncMarkerElement,\s*'aria-label'/)
 assert.match(markerHandlersSource, /!ownsOwnMarkerAria\s*&&[\s\S]{0,80}setMarkerAttr\(syncMarkerElement,\s*'title'/)
+assert.match(markerHandlersSource, /is-tone-cold/, '环境卡片应切换 cold 语义 class')
 assert.match(markerHandlersSource, /\['Enter',\s*' '\]\.includes\(markerKeyEvent\.key\)/)
 assert.match(markerHandlersSource, /\['temperature-humidity',\s*'smallcar'\]\.includes\(syncMarkerItem\.deviceKind\)/)
 assert.match(markerHandlersSource, /isEnvironmentInteractive \? 'button' : 'group'/)

@@ -483,6 +483,7 @@ const TONE_CLASSES = [
   'is-unlocked',
   'is-moving',
   'is-jammed',
+  'is-closed',
   'is-danger',
   'is-normal',
   'is-warning',
@@ -493,6 +494,7 @@ const TONE_BY_CLASS: Record<string, ValueTone> = {
   'is-unlocked': 'warning',
   'is-moving': 'active',
   'is-jammed': 'danger',
+  'is-closed': 'positive',
   'is-danger': 'danger',
   'is-warning': 'warning',
   'is-normal': 'neutral',
@@ -504,7 +506,7 @@ const applyTone = (element: any, tone: string) => {
   setValueTone(element, TONE_BY_CLASS[tone] || 'muted', 'state')
 }
 const doorTone = (snapshot: any) =>
-  snapshot.doorOpenRatio === null ? 'is-unknown' : snapshot.doorOpen ? 'is-warning' : 'is-normal'
+  snapshot.doorOpenRatio === null ? 'is-unknown' : snapshot.doorOpen ? 'is-warning' : 'is-closed'
 /** 电量低于此值转告警色。 */
 const LOW_BATTERY_PERCENT = 20
 
@@ -533,20 +535,24 @@ export function createLockPanel({
         // 门锁不通过角标直接开锁，避免绕过二次确认。
         onActivate: undefined,
       })
-  /** 状态芯片：名称 + 数值 + 可选底部电量条。 */
+  /** 状态芯片：名称 + 数值 + 可选底部电量条（独立 track，便于圆角轨道与填充分离）。 */
   const createChip = (withGauge = false) => {
     const chipElement = createTextElement('span'),
       nameElement = createTextElement('span'),
       valueElement = createTextElement('strong'),
+      trackElement = createTextElement('span'),
       gaugeElement = createTextElement('i')
     return (
       (chipElement.className = 'i3d-lock-detail'),
       (nameElement.className = 'i3d-lock-detail-name'),
       (valueElement.className = 'i3d-lock-detail-value'),
+      (trackElement.className = 'i3d-lock-detail-track'),
       (gaugeElement.className = 'i3d-lock-detail-gauge'),
+      (trackElement.hidden = !withGauge),
       (gaugeElement.hidden = !withGauge),
-      chipElement.append(nameElement, valueElement, gaugeElement),
-      { chipElement, nameElement, valueElement, gaugeElement }
+      trackElement.append(gaugeElement),
+      chipElement.append(nameElement, valueElement, trackElement),
+      { chipElement, nameElement, valueElement, trackElement, gaugeElement }
     )
   }
   const doorChip = createChip(),
@@ -554,6 +560,9 @@ export function createLockPanel({
     battery2Chip = createChip(true)
   // 门磁芯片在双电量并排的网格里独占整行（见 stage.css 的 .i3d-lock-details）。
   doorChip.chipElement.classList.add('is-door')
+  doorChip.chipElement.dataset.kind = 'door'
+  batteryChip.chipElement.dataset.kind = 'battery'
+  battery2Chip.chipElement.dataset.kind = 'battery'
   panelElement.classList.add('i3d-lock-panel', 'i3d-nas-panel')
   headingElement.className = compact ? 'i3d-nas-heading' : 'i3d-nas-heading i3d-popup-heading'
   metaElement.className = 'i3d-nas-meta'
@@ -678,8 +687,11 @@ export function createLockPanel({
     const level = typeof batteryLevel === 'number' ? batteryLevel : null
     chip.nameElement.textContent = labelText
     chip.valueElement.textContent = batteryText
-    if (level === null) chip.gaugeElement.hidden = true
-    else {
+    if (level === null) {
+      chip.trackElement.hidden = true
+      chip.gaugeElement.hidden = true
+    } else {
+      chip.trackElement.hidden = false
       chip.gaugeElement.hidden = false
       chip.gaugeElement.style.width = Math.max(0, Math.min(100, level)) + '%'
     }
@@ -735,7 +747,7 @@ export function createLockPanel({
           ? 'muted'
           : lockSnapshot.doorOpen
             ? 'warning'
-            : 'muted'
+            : 'positive'
     applyTone(statusElement, statusClass)
     setValueTone(statusElement, statusTone, 'state')
     metaElement.textContent = isEditing
@@ -747,6 +759,14 @@ export function createLockPanel({
           : hasLockEntity
             ? '状态实时更新'
             : '仅门磁监测'
+    const metaTone = isEditing
+      ? 'muted'
+      : !lockSnapshot.available
+        ? 'danger'
+        : lockSnapshot.busy || isSubmitting || draftLocked !== null
+          ? 'warn'
+          : 'muted'
+    metaTone === 'muted' ? delete metaElement.dataset.tone : (metaElement.dataset.tone = metaTone)
     titleElement.hidden = compact
     metaElement.hidden = compact
     const chipQueue: any[] = [],
@@ -756,11 +776,12 @@ export function createLockPanel({
     if (hasLockEntity && currentComponent?.doorEntityId) {
       doorChip.nameElement.textContent = '门磁'
       doorChip.valueElement.textContent = lockSnapshot.doorOpenLabel
+      doorChip.trackElement.hidden = true
       doorChip.gaugeElement.hidden = true
       applyTone(doorChip.chipElement, doorTone(lockSnapshot))
       setValueTone(
         doorChip.valueElement,
-        lockSnapshot.doorOpenRatio === null ? 'muted' : lockSnapshot.doorOpen ? 'warning' : 'muted',
+        lockSnapshot.doorOpenRatio === null ? 'muted' : lockSnapshot.doorOpen ? 'warning' : 'positive',
         'state',
       )
       chipQueue.push(doorChip.chipElement)
@@ -843,13 +864,14 @@ export function createLockPanel({
   } else {
     const headingTextElement = createTextElement('div')
     headingTextElement.className = 'i3d-popup-heading-text'
-    headingTextElement.append(titleElement, metaElement)
+    // 状态胶囊收进标题左栏，与标题/说明组成纵向信息块，右上角门锁角标跨整块居中对齐。
+    headingTextElement.append(titleElement, metaElement, statusElement)
     headingElement.append(headingTextElement, deviceVisual!.root)
     // 非紧凑弹窗把正文（详情、密码输入、操作按钮、错误信息）收进独立可滚动区，与标题区并列挂在根节点。
     const bodyElement = createTextElement('div')
     bodyElement.className = 'i3d-popup-body'
     bodyElement.append(detailsElement, codeInputElement, actionsElement, messageElement)
-    panelElement.append(headingElement, statusElement, bodyElement)
+    panelElement.append(headingElement, bodyElement)
   }
   // 门锁提示统一走弹窗反馈聚合区（`lock-panel.js`）。
   const ownFeedbackSlot = hostFeedbackSlot ? null : createPopupFeedback({ element: panelElement }),

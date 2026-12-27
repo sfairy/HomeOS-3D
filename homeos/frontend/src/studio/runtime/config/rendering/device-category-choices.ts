@@ -54,6 +54,7 @@ const DEVICE_CATEGORY_GROUPS: ReadonlyArray<readonly [string, readonly string[]]
       'floor-washer',
       'dryer',
       'rangehood',
+      'cooktop',
       'water-purifier',
       'electric-kettle',
       'health-kettle',

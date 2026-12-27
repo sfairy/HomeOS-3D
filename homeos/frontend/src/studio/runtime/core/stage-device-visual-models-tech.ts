@@ -89,6 +89,7 @@ export const buildPrinter3d: MdBuilder = (g) => `
   ${mdPath('M50 70 L56 62 L64 62 L70 70 Z', g.pearl)}
   ${mdPath('M54 62 L56 56 H64 L66 62 Z', g.water, 'opacity="0.8"')}
   ${mdRect(48, 40, 26, 13, 4, g.panel, 'stroke="' + g.copper + '" stroke-width="1.2"')}
+  <rect class="md-scan" x="50" y="58" width="4" height="12" rx="2" fill="#8fe6f7" opacity="0.85"/>
   ${mdCircle(55, 46.5, 2, g.metal)}
   ${mdPath('M58 53 L64 53 L61 60 Z', g.copper)}
   ${mdCircle(84, 10, 10, g.dark)}
@@ -124,6 +125,7 @@ export const buildNetworkCabinet: MdBuilder = (g) => `
   ${mdCircle(74, 58, 1.4, g.copper, 'class="md-blink md-delay-08"')}
   ${mdCircle(78, 70, 1.4, '#8fe6f7', 'class="md-blink md-delay-02"')}
   ${mdCircle(74, 82, 1.4, '#8fe6f7', 'class="md-blink md-delay-10"')}
+  <rect class="md-scan" x="42" y="32" width="4" height="52" rx="2" fill="#8fe6f7" opacity="0.5"/>
   ${mdPath('M36 14 L56 14 L46 28 L36 28 Z', '#ffffff', 'opacity="0.14"')}
   ${mdRect(28, 30, 4, 18, 2, g.metal)}
   ${mdRect(88, 30, 4, 18, 2, g.copper)}
@@ -148,6 +150,7 @@ export const buildSocket: MdBuilder = (g) => `
   ${mdLine(47.5, 82.5, 55.5, 82.5, g.metal, 1.4)}
   ${mdLine(64.5, 82.5, 72.5, 82.5, g.metal, 1.4)}
   ${mdCircle(60, 24, 1.8, '#8fe6f7', 'class="md-blink"')}
+  <circle class="md-pulse" cx="60" cy="24" r="5.6" fill="none" stroke="#8fe6f7" stroke-width="1.4"/>
   ${mdLine(24, 28, 24, 90, g.metal, 1.2, 'opacity="0.4"')}
 `
 
@@ -234,6 +237,7 @@ export const buildSwitchConsole: MdBuilder = (g) => `
   ${mdRect(39, 36, 42, 44, 3, g.screen)}
   ${mdPath('M46 66 Q60 46 74 66', 'none', 'stroke="#8fe6f7" stroke-width="3" stroke-linecap="round"')}
   ${mdPath('M52 68 Q60 56 68 68', 'none', 'stroke="#8fe6f7" stroke-width="2.4" stroke-linecap="round"')}
+  <rect class="md-scan" x="40" y="39" width="4" height="38" rx="2" fill="#8fe6f7" opacity="0.7"/>
   ${mdPath('M31 32 L68 32 L52 58 L31 58 Z', '#ffffff', 'opacity="0.12"')}
   ${mdCircle(34, 83, 1.4, g.metal)}
   ${mdCircle(86, 83, 1.4, g.metal)}
@@ -271,6 +275,7 @@ export const buildPetFeeder: MdBuilder = (g) => `
   ${mdRect(38, 18, 44, 12, 6, g.panel)}
   ${mdCircle(60, 24, 2, '#8fe6f7', 'class="md-blink"')}
   ${mdPath('M50 70 L70 70 L66 78 H54 Z', g.dark)}
+  ${mdPath('M60 72 V82', 'none', 'class="md-stream" stroke="#c79a66" stroke-width="3.2" stroke-dasharray="3 4"')}
   ${mdRect(32, 84, 56, 18, 8, g.white)}
   ${mdEllipse(60, 91, 21, 6, g.dark)}
   ${mdEllipse(60, 92, 16, 4.2, g.pearl)}

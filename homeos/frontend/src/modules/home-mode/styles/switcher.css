@@ -35,7 +35,8 @@
     font-weight: 600;
     color: var(--wk-success-text);
     padding: var(--wk-space-0-5) var(--wk-space-2);
-    border-radius: var(--hos-radius-pill);
+    /* 与模式按钮 .home-mode-switcher__btn 保持同一圆角（顶栏内同为 --hos-radius-card 14px），不再用全圆胶囊 */
+    border-radius: var(--hos-radius-card);
     background: rgba(var(--wk-success-rgb), 0.12);
     border: 1px solid rgba(var(--wk-success-rgb), 0.2);
     cursor: pointer;
@@ -65,6 +66,9 @@
     white-space: nowrap;
   }
 
+  /* 与模式菜单 .home-mode-switcher__menu 共用同一套浮层外观：圆角 / 描边 / 阴影 / 底色保持一致。
+   * 注意：该浮层位于顶栏（--hos-radius-card 解析为 14px），而模式菜单 teleport 到 .teleport-target
+   * （--hos-radius-card 解析为 15px），故统一改用跨上下文一致的 --wk-radius-card（15px）。 */
   .home-mode-switcher__presence-pop {
     position: absolute;
     top: calc(100% + 8px);
@@ -75,23 +79,21 @@
     min-width: 176px;
     max-width: 220px;
     padding: 0;
-    border-radius: var(--hos-radius-panel);
+    border-radius: var(--wk-radius-card, 15px);
     overflow: hidden;
     background: var(--wk-panel-bg-solid);
     border: var(--hos-hairline) solid rgba(255, 255, 255, 0.1);
     box-shadow:
-      0 22px 56px rgba(0, 0, 0, 0.48),
-      inset 0 1px 0 rgba(255, 255, 255, 0.07);
-    -webkit-backdrop-filter: blur(24px) saturate(160%);
-    backdrop-filter: blur(24px) saturate(160%);
+      0 16px 44px rgba(0, 0, 0, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
   }
 
   .home-mode-switcher__presence-pop--home {
     border-color: rgba(var(--wk-success-rgb), 0.22);
     box-shadow:
-      0 22px 56px rgba(0, 0, 0, 0.48),
+      0 16px 44px rgba(0, 0, 0, 0.5),
       0 0 40px rgba(var(--wk-success-rgb), 0.08),
-      inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
   }
 
   .home-mode-switcher__presence-pop--away {
@@ -357,7 +359,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: var(--wk-space-2);
-    border-radius: var(--hos-radius-card);
+    border-radius: var(--wk-radius-card, 15px);
     background: var(--wk-panel-bg-solid);
     border: 1px solid rgba(255, 255, 255, 0.1);
     box-shadow:

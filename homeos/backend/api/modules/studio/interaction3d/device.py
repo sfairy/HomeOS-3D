@@ -123,6 +123,12 @@ DEVICE_PROFILES: dict[str, dict[str, Any]] = {
     "washer": {"collection": "washers", "model_type": "washer", "label": "洗衣机"},
     "floor-washer": {"collection": "floorWashers", "model_type": "floor-washer", "label": "洗地机"},
     "rangehood": {"collection": "rangehoods", "model_type": "rangehood", "label": "油烟机"},
+    "cooktop": {
+        "collection": "cooktops",
+        "model_type": "cooktop",
+        "model_types": ("kitchencooktop",),
+        "label": "燃气灶",
+    },
     "dryer": {"collection": "dryers", "model_type": "dryer", "label": "烘干机"},
     "pressure-cooker": {
         "collection": "pressureCookers",

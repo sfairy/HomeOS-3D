@@ -384,7 +384,7 @@
             </div>
         </div>
         <div class="settings-form">
-            <div class="dialog-actions hos-modal-footer">
+            <div class="dialog-actions">
                 <button id="recovery-download" type="button" hidden>下载未保存副本</button>
                 <button id="recovery-discard" type="button">丢弃修改</button>
                 <button id="recovery-restore" class="primary" type="button">恢复修改</button>

@@ -233,9 +233,6 @@
   .i3d-cover-panel .i3d-cover-native-tilt .hb-cover-details-position output {
     font-size: 20px;
   }
-  .i3d-cover-native-tilt.is-unsupported .hb-cover-details-position {
-    opacity: 0.9;
-  }
   .i3d-cover-native-tilt .hb-cover-details-actions {
     grid-template-columns: none;
     grid-auto-flow: column;

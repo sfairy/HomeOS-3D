@@ -1,5 +1,5 @@
 /** 弹窗「附加功能」宿主（上游 `popup-extras.js`）。把 `createPurifierExtras` 装进弹窗里的 `.i3d-popup-extras.i3d-climate-panel`，负责按实体跟踪在途请求（`press` 服务 / `scene` 域），避免连点重复下发；其余排序、缩放、渲染仍由 `createPurifierExtras` 完成。 */
-import { createPurifierExtras, popupCatalogContext } from '../devices/climate/climate-extras'
+import { createPurifierExtras, popupCatalogContext, type ExtraPendingEntry } from '../devices/climate/climate-extras'
 import './panels'
 import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
@@ -12,7 +12,11 @@ export interface PopupExtrasOptions {
   parentStage?: boolean
   onControl: (command: Record<string, any>, item: Record<string, any>) => Promise<any>
   onLayout?: (item: Record<string, any>, layout: unknown) => void
+  /** 配置预览编辑态下右键删除附加卡片。 */
+  onRemove?: (item: Record<string, any>, entityId: string) => unknown
   scrollContainer?: HTMLElement | null
+  /** 附加卡片在途状态变化回调（电视/音箱宿主据此驱动角标 busy）。 */
+  onPendingChange?: (snapshot: Record<string, ExtraPendingEntry>) => void
 }
 
 export interface PopupExtrasViewModel {
@@ -29,7 +33,9 @@ export function createPopupExtras({
   parentStage = false,
   onControl,
   onLayout,
+  onRemove,
   scrollContainer = null,
+  onPendingChange,
 }: PopupExtrasOptions) {
   const doc = hostElement.ownerDocument || globalThis.document,
     rootElement = doc.createElement('div'),
@@ -47,9 +53,14 @@ export function createPopupExtras({
     element: groupsElement,
     feedbackSlot,
     scrollContainer,
+    onPendingChange: (snapshot: Record<string, ExtraPendingEntry>) => onPendingChange?.(snapshot),
     actionBusy: (control: { entityId?: string }) => busyEntityIds.has(String(control.entityId || '')),
     onLayout(layoutItem: Record<string, any>, layout: unknown) {
       if (!isDisposed && viewModel?.editing) onLayout?.(layoutItem, layout)
+    },
+    onRemove(entityId: string) {
+      if (isDisposed || !viewModel?.editing || !viewModel.item) return
+      onRemove?.(viewModel.item, entityId)
     },
     async onControl(control: Record<string, any>) {
       const { item, editing } = viewModel || {}
@@ -75,6 +86,7 @@ export function createPopupExtras({
   })
   return {
     root: rootElement,
+    getPendingSnapshot: () => extras.getPendingSnapshot(),
     update(nextViewModel: PopupExtrasViewModel) {
       if (isDisposed) return
       const catalogViewModel = {

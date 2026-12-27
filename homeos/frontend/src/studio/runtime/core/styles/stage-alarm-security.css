@@ -348,43 +348,176 @@
 .interaction3d-stage .i3d-security-label.is-camera-offline > span:before {
   background: rgba(160, 170, 178, 0.45);
 }
+/* 门锁卡片：标题 + 状态胶囊一行，下方是带电量条的双路电量读数。
+   语义色沿用 --i3d-value-* 令牌，深色玻璃与浅木主题各自取到高对比度色。 */
 .interaction3d-stage .i3d-security-label.is-lock-status {
-  min-width: 118px;
-  gap: 3px;
+  --i3d-lock-state-ink: var(--i3d-value-muted, var(--wk-muted, #8794a1));
+  --i3d-lock-state-tone: var(--i3d-value-muted, var(--wk-muted, #8794a1));
+  --i3d-lock-state-soft: color-mix(in srgb, var(--i3d-lock-state-tone) 14%, transparent);
+  --i3d-lock-state-line: color-mix(in srgb, var(--i3d-lock-state-tone) 34%, transparent);
+  --i3d-lock-panel-bg: rgba(255, 255, 255, 0.045);
+  --i3d-lock-panel-line: rgba(255, 255, 255, 0.075);
+  --i3d-lock-name-ink: var(--wk-muted, #8794a1);
+  --i3d-lock-value-ink: var(--wk-ink, #f5f7f9);
+  --i3d-lock-track: rgba(255, 255, 255, 0.12);
+  display: grid;
+  grid-template-columns: auto minmax(0, auto) auto;
+  grid-template-areas:
+    "icon title state"
+    "icon batteries batteries";
+  align-items: center;
+  column-gap: 0.44em;
+  row-gap: 0.34em;
+  min-width: 0;
+  padding: 0.42em 0.58em 0.44em 0.44em;
+  border-radius: 14px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.interaction3d-stage .i3d-security-label.is-lock-status:not(:has(.i3d-lock-battery:not([hidden]))) {
+  grid-template-areas: "icon title state";
+}
+.interaction3d-stage .i3d-security-label.is-lock-status[data-door-state="closed"] {
+  --i3d-lock-state-ink: var(--i3d-value-positive, #8cebc0);
+  --i3d-lock-state-tone: var(--i3d-value-positive, #8cebc0);
+}
+.interaction3d-stage .i3d-security-label.is-lock-status:is([data-door-state="open"], [data-door-state="ajar"]) {
+  --i3d-lock-state-ink: var(--i3d-value-warning, #ffd07a);
+  --i3d-lock-state-tone: var(--i3d-value-warning, #ffd07a);
+}
+.interaction3d-stage .i3d-security-label.is-lock-status > .i3d-lock-icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 1.5em;
+  height: 1.5em;
+  border: 1px solid var(--i3d-lock-state-line);
+  border-radius: 0.46em;
+  background: var(--i3d-lock-state-soft);
+  color: var(--i3d-lock-state-ink);
+  font-size: 1em;
+}
+.interaction3d-stage .i3d-security-label.is-lock-status > .i3d-lock-icon > .i3d-marker-icon {
+  position: static;
+  display: block;
+  width: 0.86em;
+  height: 0.86em;
+  transform: none;
+  color: inherit;
+  background: currentColor;
 }
 .interaction3d-stage .i3d-security-label.is-lock-status > strong {
+  grid-area: title;
+  align-self: center;
+  min-width: 0;
   font-size: 1em;
   font-weight: 700;
+  line-height: 1.2;
   letter-spacing: 0.01em;
 }
-.interaction3d-stage .i3d-security-label.is-lock-status > span {
-  font-size: 0.9em;
-}
-.interaction3d-stage .i3d-security-label.is-lock-status {
-  display: grid;
-  grid-template-columns: auto auto;
-  column-gap: 10px;
-  padding: 10px 14px;
-}
-.interaction3d-stage .i3d-security-label.is-lock-status > strong {
-  grid-column: 2;
-  grid-row: 1;
-}
-.interaction3d-stage .i3d-security-label.is-lock-status > span:not(.i3d-marker-icon) {
-  grid-column: 2;
-  grid-row: 2;
-  /* 门锁状态是多行（门磁 / 锂电池 / 干电池），给一点行距免得挤成一坨。 */
-  line-height: 1.45;
-}
-.interaction3d-stage .i3d-security-label.is-lock-status > .i3d-marker-icon {
-  position: static;
-  grid-column: 1;
-  grid-row: 1 / 3;
-  align-self: center;
-  transform: none;
-  width: max(28px, 1.5em);
-  height: max(28px, 1.5em);
+.interaction3d-stage .i3d-security-label.is-lock-status > .i3d-lock-body {
+  display: contents;
+  font-size: 1em;
   color: inherit;
+}
+.interaction3d-stage .i3d-security-label.is-lock-status .i3d-lock-state {
+  grid-area: state;
+  justify-self: end;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34em;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.14em 0.52em 0.14em 0.42em;
+  border: 1px solid var(--i3d-lock-state-line);
+  border-radius: 999px;
+  background: var(--i3d-lock-state-soft);
+  color: var(--i3d-lock-state-ink);
+  font-size: 0.72em;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.interaction3d-stage .i3d-security-label.is-lock-status .i3d-lock-state-dot {
+  flex: none;
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: 50%;
+  background: var(--i3d-lock-state-tone);
+  box-shadow: 0 0 0 0.16em color-mix(in srgb, var(--i3d-lock-state-tone) 22%, transparent);
+}
+.interaction3d-stage .i3d-security-label.is-lock-status .i3d-lock-batteries {
+  grid-area: batteries;
+  display: flex;
+  flex-direction: column;
+  gap: 0.24em;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.3em 0.44em;
+  border: 1px solid var(--i3d-lock-panel-line);
+  border-radius: 0.5em;
+  background: var(--i3d-lock-panel-bg);
+}
+.interaction3d-stage .i3d-security-label.is-lock-status .i3d-lock-battery {
+  display: grid;
+  grid-template-columns: auto minmax(2.4em, 1fr) auto;
+  align-items: center;
+  column-gap: 0.46em;
+  font-size: 0.72em;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.interaction3d-stage .i3d-security-label.is-lock-status .i3d-lock-battery-name {
+  color: var(--i3d-lock-name-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.interaction3d-stage .i3d-security-label.is-lock-status .i3d-lock-battery-track {
+  display: block;
+  height: 0.28em;
+  min-width: 2.4em;
+  border-radius: 999px;
+  background: var(--i3d-lock-track);
+  overflow: hidden;
+}
+.interaction3d-stage .i3d-security-label.is-lock-status .i3d-lock-battery-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: var(--i3d-value-positive, var(--wk-success, #5fd69a));
+  transition:
+    width 0.3s ease,
+    background-color 0.24s ease;
+}
+.interaction3d-stage .i3d-security-label.is-lock-status .i3d-lock-battery-text {
+  color: var(--i3d-lock-value-ink);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.interaction3d-stage .i3d-security-label.is-lock-status .i3d-lock-battery[data-tone="warn"] .i3d-lock-battery-fill {
+  background: var(--i3d-value-warning, var(--wk-warning, #ffb020));
+}
+.interaction3d-stage .i3d-security-label.is-lock-status .i3d-lock-battery[data-tone="warn"] .i3d-lock-battery-text {
+  color: var(--i3d-value-warning, var(--wk-warning-text, #ffd07a));
+}
+.interaction3d-stage .i3d-security-label.is-lock-status .i3d-lock-battery[data-tone="danger"] .i3d-lock-battery-fill {
+  background: var(--i3d-value-danger, var(--wk-danger, #ff6b72));
+}
+.interaction3d-stage .i3d-security-label.is-lock-status .i3d-lock-battery[data-tone="danger"] .i3d-lock-battery-text {
+  color: var(--i3d-value-danger, var(--wk-danger-text, #ff9aa0));
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-security-label.is-lock-status {
+  --i3d-lock-panel-bg: rgba(106, 81, 51, 0.06);
+  --i3d-lock-panel-line: rgba(154, 128, 92, 0.24);
+  --i3d-lock-name-ink: #736b5e;
+  --i3d-lock-value-ink: #4e4438;
+  --i3d-lock-track: rgba(106, 81, 51, 0.16);
 }
 .interaction3d-stage .i3d-security-label.is-camera-status {
   display: grid;

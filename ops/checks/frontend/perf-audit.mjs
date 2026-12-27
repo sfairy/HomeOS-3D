@@ -340,6 +340,10 @@ const VERIFIED_FILTER_KEYFRAMES = new Map([
   ['i3d-device-airer-rack-nudge', '晾衣杆状态指示亮度呼吸'],
   ['i3d-device-tv-pulse', '电视屏状态指示亮度呼吸'],
   ['i3d-device-nas-bay', 'NAS 盘位状态指示亮度呼吸'],
+  ['i3d-lamp-breathe', '3D 灯光小面积灯芯/光晕状态呼吸（单设备小元素）'],
+  ['i3d-device-boiler-flame', '壁挂炉火焰小面积火苗状态动画（3 个 7px 火苗）'],
+  ['i3d-device-projector-lens', '投影仪镜头小面积亮度呼吸'],
+  ['i3d-device-projector-pulse', '投影仪机身忙碌态小面积亮度呼吸'],
 ])
 
 const VERIFIED_PERSISTENT_WILL_CHANGE = [

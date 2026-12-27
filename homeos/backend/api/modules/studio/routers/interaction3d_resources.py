@@ -168,6 +168,8 @@ class Interaction3dControlRequest(HAServiceCallRequest):
     binding_id: str = Field(default='', alias='bindingId', max_length=128)
     binding_floor_id: str = Field(default='', alias='bindingFloorId', max_length=128)
     binding_model_id: str = Field(default='', alias='bindingModelId', max_length=128)
+    #: 新风 / 净化器的同设备「风速档位」选择实体（如海信新风「自动」档），需按主绑定归属校验后放行。
+    fan_speed_select: bool = Field(default=False, alias='fanSpeedSelect')
 
 def _cache_principal(viewer) -> str:
     """渲染缓存的隔离维度：用户 id；拿不到时退回 ``'admin'``（单账号部署的既有行为）。"""

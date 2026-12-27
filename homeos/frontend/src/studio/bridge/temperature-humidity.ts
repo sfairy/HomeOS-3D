@@ -154,11 +154,7 @@ export function layoutEnvironmentReadings(hostElement: any, requestedColumnCount
         [
           signatureCellElement.textContent || '',
           [...(signatureCellElement.children || [])]
-            .map(
-              (cellChildElement: any) =>
-                (cellChildElement.hidden ? 'h' : 'v') +
-                (cellChildElement.classList?.contains('i3d-meter-sparkline') ? 's' : ''),
-            )
+            .map((cellChildElement: any) => (cellChildElement.hidden ? 'h' : 'v'))
             .join(','),
         ].join(':'),
       )
@@ -193,7 +189,6 @@ export function layoutEnvironmentReadings(hostElement: any, requestedColumnCount
     )
     let cellChildIndex = 0
     ;[...(metricCellElement.children || [])].forEach((cellChildElement: any) => {
-      if (cellChildElement.classList?.contains('i3d-meter-sparkline')) return
       const childColumnIndex = cellChildIndex
       cellChildIndex += 1
       cellChildElement.hidden ||
@@ -295,49 +290,124 @@ export function temperatureHumidityFloorCenter(floor: any) {
     y: resolveAxisCenter('y'),
   }
 }
-export type EnvironmentMetricTone = 'good' | 'warn' | 'bad' | 'unknown'
+export type EnvironmentMetricTone = 'good' | 'warn' | 'bad' | 'cold' | 'unknown'
+
+/**
+ * 环境卡片阈值单一来源：按实际居住/气象场景与国标取值，避免线性拍脑袋。
+ * - 温度（°C）：GB/T 18883 冬季 16–24℃、夏季 22–28℃，取 18–26℃ 为舒适；<18 偏冷（冰蓝，不报红），26–30 偏热，>30 过热告警。
+ * - 湿度（%）：40–60% 最佳；≥65% 会触发后端霉菌风险（默认 moldHumidityThreshold=65），>80% 易结露长霉；<35% 偏干，<25% 过干。
+ * - PM2.5（μg/m³）：GB 3095 一类 35 / 二类 75；>75 已属轻度污染，且后端 IAQ 默认 ≥75 提醒。
+ * - PM10（μg/m³）：GB 3095 24h 一类 50 / 二类 150。
+ * - CO₂（ppm）：GB/T 18883 限值 1000；1200 以上开始影响注意力，>1500 明显闷浊。
+ * - 甲醛：GB/T 18883 1h 限值 0.08 mg/m³（80 μg/m³）；0.08–0.10 过渡告警，>0.10 超标。
+ * - TVOC：GB/T 18883 8h 限值 0.60 mg/m³（600 μg/m³）；1.0 mg/m³ 以上超标。
+ * - AQI：HJ 633 优 ≤50、良 51–100、轻度 101–150、中度 ≥151；卡片三档与天气卡片一致（≤50 绿、≤150 琥珀、>150 红）。
+ * - 光照（lx）：<20 过暗，<100 偏暗，>5000 强光炫光；100–5000 属正常室内/窗边照度。
+ * - 电量（%）：沿用 batteryLevelTone（≤20 告警、≤40 提醒）。
+ */
+const ENVIRONMENT_METRIC_THRESHOLDS = {
+  temperature: { coldCelsius: 18, warnCelsius: 26, badCelsius: 30 },
+  humidity: { badDry: 25, warnDry: 35, warnHumid: 65, badHumid: 80 },
+  pm25: { good: 35, warn: 75 },
+  pm10: { good: 50, warn: 150 },
+  co2: { good: 1000, warn: 1500 },
+  formaldehyde: { goodUg: 80, warnUg: 100 },
+  tvoc: { goodUg: 600, warnUg: 1000 },
+  aqi: { good: 50, warn: 150 },
+  illuminance: { dark: 20, dim: 100, glare: 5000 },
+} as const
+
+/** 单位归一化：统一小写，并把 micro sign（µ）与希腊字母 μ 都折叠成 u，避免漏判 μg/m³。 */
+function normalizeUnitKey(unit: string) {
+  return String(unit || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[µμ]/g, 'u')
+}
+
+function temperatureCelsius(value: number, unitKey: string) {
+  if (unitKey.includes('k')) return value - 273.15
+  if (unitKey.includes('°f') || unitKey.includes('℉') || unitKey === 'f' || unitKey.includes('fahrenheit')) {
+    return ((value - 32) * 5) / 9
+  }
+  return value
+}
 
 /** 环境标签各指标的阈值着色（温度/湿度/PM2.5/PM10/CO₂/甲醛/TVOC/AQI/光照/电量）。 */
 export function environmentMetricTone(metricKey: string, value: unknown, unit = ''): EnvironmentMetricTone {
   const numericValue = typeof value === 'number' ? value : Number.parseFloat(String(value ?? ''))
   if (!Number.isFinite(numericValue)) return 'unknown'
-  const normalizedUnit = String(unit || '').toLowerCase()
+  const normalizedUnit = normalizeUnitKey(unit)
   switch (metricKey) {
     case 'temperature': {
-      const celsius =
-        normalizedUnit.includes('°f') || normalizedUnit.includes('℉') ? ((numericValue - 32) * 5) / 9 : numericValue
-      if (celsius < 16 || celsius > 30) return 'bad'
-      if (celsius < 18 || celsius > 26) return 'warn'
+      const celsius = temperatureCelsius(numericValue, normalizedUnit)
+      const { coldCelsius, warnCelsius, badCelsius } = ENVIRONMENT_METRIC_THRESHOLDS.temperature
+      // 偏冷用冰蓝色 cold 而非告警红：低温属于舒适度提示，红色只留给过热与空气污染。
+      if (celsius < coldCelsius) return 'cold'
+      if (celsius > badCelsius) return 'bad'
+      if (celsius > warnCelsius) return 'warn'
       return 'good'
     }
-    case 'humidity':
-      if (numericValue < 25 || numericValue > 75) return 'bad'
-      if (numericValue < 35 || numericValue > 65) return 'warn'
+    case 'humidity': {
+      const { badDry, warnDry, warnHumid, badHumid } = ENVIRONMENT_METRIC_THRESHOLDS.humidity
+      if (numericValue < badDry || numericValue > badHumid) return 'bad'
+      if (numericValue < warnDry || numericValue >= warnHumid) return 'warn'
       return 'good'
-    case 'pm25':
-      return numericValue <= 35 ? 'good' : numericValue <= 75 ? 'warn' : 'bad'
-    case 'pm10':
-      return numericValue <= 50 ? 'good' : numericValue <= 150 ? 'warn' : 'bad'
-    case 'co2':
-      return numericValue <= 1000 ? 'good' : numericValue <= 1500 ? 'warn' : 'bad'
+    }
+    case 'pm25': {
+      // 个别传感器以 mg/m³ 上报，先折算成 μg/m³ 再套 35 / 75 国标。
+      const microgramValue = normalizedUnit.includes('mg') ? numericValue * 1000 : numericValue
+      const { good, warn } = ENVIRONMENT_METRIC_THRESHOLDS.pm25
+      return microgramValue <= good ? 'good' : microgramValue <= warn ? 'warn' : 'bad'
+    }
+    case 'pm10': {
+      const microgramValue = normalizedUnit.includes('mg') ? numericValue * 1000 : numericValue
+      const { good, warn } = ENVIRONMENT_METRIC_THRESHOLDS.pm10
+      return microgramValue <= good ? 'good' : microgramValue <= warn ? 'warn' : 'bad'
+    }
+    case 'co2': {
+      // 少数传感器以 % 上报（0.08% = 800 ppm），统一折算为 ppm。
+      const ppmValue = normalizedUnit.includes('%') ? numericValue * 10000 : numericValue
+      const { good, warn } = ENVIRONMENT_METRIC_THRESHOLDS.co2
+      return ppmValue <= good ? 'good' : ppmValue <= warn ? 'warn' : 'bad'
+    }
     case 'formaldehyde': {
-      const microgramUnit = normalizedUnit.includes('µg') || normalizedUnit.includes('ug')
-      const goodLimit = microgramUnit ? 80 : 0.08,
-        warnLimit = microgramUnit ? 100 : 0.1
-      return numericValue <= goodLimit ? 'good' : numericValue <= warnLimit ? 'warn' : 'bad'
+      // 甲醛统一折算为 μg/m³：ppb ≈ 1.23 μg/m³（25℃、MW 30.03），ppm = 1230 μg/m³，空单位按 mg/m³ 处理。
+      const microgramValue = normalizedUnit.includes('ppb')
+        ? numericValue * 1.23
+        : normalizedUnit.includes('ppm')
+          ? numericValue * 1230
+          : normalizedUnit.includes('ug')
+            ? numericValue
+            : numericValue * 1000
+      const { goodUg, warnUg } = ENVIRONMENT_METRIC_THRESHOLDS.formaldehyde
+      return microgramValue <= goodUg ? 'good' : microgramValue <= warnUg ? 'warn' : 'bad'
     }
     case 'tvoc': {
-      const microgramUnit = normalizedUnit.includes('µg') || normalizedUnit.includes('ug') || numericValue > 10
-      const goodLimit = microgramUnit ? 600 : 0.6,
-        warnLimit = microgramUnit ? 1000 : 1
-      return numericValue <= goodLimit ? 'good' : numericValue <= warnLimit ? 'warn' : 'bad'
+      // TVOC 统一折算为 μg/m³：ppb 按甲苯当量 ≈ 3.8 μg/m³（600 μg/m³ ≈ 158 ppb），ppm = 3800 μg/m³；
+      // 空单位保留历史启发式（>10 视为 μg，否则视为 mg）。
+      const microgramValue = normalizedUnit.includes('ppb')
+        ? numericValue * 3.8
+        : normalizedUnit.includes('ppm')
+          ? numericValue * 3800
+          : normalizedUnit.includes('ug')
+            ? numericValue
+            : normalizedUnit.includes('mg') || numericValue <= 10
+              ? numericValue * 1000
+              : numericValue
+      const { goodUg, warnUg } = ENVIRONMENT_METRIC_THRESHOLDS.tvoc
+      return microgramValue <= goodUg ? 'good' : microgramValue <= warnUg ? 'warn' : 'bad'
     }
-    case 'aqi':
-      return numericValue <= 50 ? 'good' : numericValue <= 100 ? 'warn' : 'bad'
-    case 'illuminance':
-      if (numericValue < 20) return 'bad'
-      if (numericValue < 100 || numericValue > 2000) return 'warn'
+    case 'aqi': {
+      const { good, warn } = ENVIRONMENT_METRIC_THRESHOLDS.aqi
+      return numericValue <= good ? 'good' : numericValue <= warn ? 'warn' : 'bad'
+    }
+    case 'illuminance': {
+      const { dark, dim, glare } = ENVIRONMENT_METRIC_THRESHOLDS.illuminance
+      if (numericValue < dark) return 'bad'
+      if (numericValue < dim || numericValue > glare) return 'warn'
       return 'good'
+    }
     case 'battery': {
       const tone = batteryLevelTone(numericValue)
       return tone === 'good' ? 'good' : tone === 'warn' ? 'warn' : tone === 'danger' ? 'bad' : 'unknown'

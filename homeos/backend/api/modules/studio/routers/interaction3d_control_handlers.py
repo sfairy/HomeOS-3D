@@ -39,6 +39,7 @@ from ..interaction3d.environment_command import (
     _environment_device_name,
     _EnvironmentBindingScope,
     _extra_environment_owners,
+    _fan_speed_select_owner_binding,
     _filter_environment_bindings,
     _generic_device_bindings,
     _match_media_bindings,
@@ -153,8 +154,17 @@ async def _control_extra_environment_entity(
                 ),
                 None,
             )
+            is_main_entity = extra is None
+            if (
+                is_main_entity
+                and flags.generic_device
+                and command.entity_id in {owner.get('entityId'), owner.get('mainEntityId')}
+            ):
+                extra = {'entityId': command.entity_id}
             if extra is not None:
-                if extra.get('independent') is True:
+                if is_main_entity:
+                    pass
+                elif extra.get('independent') is True:
                     if 'sourceDeviceId' in extra or not (
                         command.binding_id and command.binding_floor_id and command.binding_model_id
                     ):
@@ -424,7 +434,21 @@ async def _control_environment_device(
     elif not flags.generic_device:
         bindings = _environment_declared_bindings(properties, command, flags)
     bindings = _filter_environment_bindings(bindings, command)
+    # 风速档位选择实体的 entityId 不是主风机绑定：提前取实体，用同设备 deviceId / object_id 前缀反查归属。
+    early_connection = early_entity = None
+    if flags.is_fan_speed_select:
+        early_connection, early_entity = await active_connection_and_entity_async(
+            request, command.entity_id, command.domain
+        )
+        if early_connection is None:
+            raise HTTPException(409, detail='请先配置 Home Assistant 连接。')
+        if early_entity is None:
+            raise HTTPException(404, detail=f'{name}实体不存在、已禁用或已失联。')
     primary = _primary_environment_binding(bindings, command, flags)
+    if primary is None and flags.is_fan_speed_select:
+        primary = _fan_speed_select_owner_binding(
+            bindings, command, str(getattr(early_entity, 'device_id', '') or '')
+        )
     owners = _extra_environment_owners(bindings, command, flags)
     if not primary and not owners:
         raise _binding_not_found('浴霸' if flags.is_bath_heater else name)
@@ -441,12 +465,21 @@ async def _control_environment_device(
     if flags.extra_domain:
         valid_owners = _valid_environment_owners(command, scene, scope, owners)
     else:
-        _require_environment_binding_model(command, scene, scope)
-    connection, entity = await active_connection_and_entity_async(request, command.entity_id, command.domain)
-    if connection is None:
-        raise HTTPException(409, detail='请先配置 Home Assistant 连接。')
-    if entity is None:
-        raise HTTPException(404, detail=f'{name}实体不存在、已禁用或已失联。')
+        # 风速档位 select 不是主绑定实体：模型校验要指向它归属的风机主绑定，
+        # 否则 require_air_conditioner_model 按 select.entity_id 找不到任何绑定会误报模型失联。
+        _require_environment_binding_model(
+            command, scene, scope, primary if flags.is_fan_speed_select else None
+        )
+    if flags.is_fan_speed_select:
+        connection, entity = early_connection, early_entity
+    else:
+        connection, entity = await active_connection_and_entity_async(
+            request, command.entity_id, command.domain
+        )
+        if connection is None:
+            raise HTTPException(409, detail='请先配置 Home Assistant 连接。')
+        if entity is None:
+            raise HTTPException(404, detail=f'{name}实体不存在、已禁用或已失联。')
     states = await request.app.state.studio_ha.state_hub.snapshot({command.entity_id})
 
     if flags.extra_domain:

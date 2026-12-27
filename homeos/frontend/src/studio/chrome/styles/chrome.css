@@ -488,7 +488,8 @@
     background: transparent !important;
   }
 
-  .studio-chrome-root.sc-embed-stage > :not(.studio-shell):not(.i3d-climate-picker-menu):not(.i3d-extra-select-menu) {
+  .studio-chrome-root.sc-embed-stage
+    > :not(.studio-shell):not(.i3d-climate-picker-menu):not(.i3d-extra-select-menu):not(.i3d-extra-context-menu) {
     display: none !important;
   }
 

@@ -19,16 +19,29 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
     linkedDeviceNames: host.linkedDeviceNames || {},
     numberFormats: host.numberFormats,
   })
+  function resetMediaExtrasBusy() {
+    host.speakerPanel?.setExtrasBusy?.(false)
+    host.televisionPanel?.setExtrasBusy?.(false)
+  }
   function syncPanelExtras(panelItem: any, bodyElement: HTMLElement | null) {
     if (panelExtrasBody !== bodyElement || !panelItem?.extraControls?.length) {
       panelExtras?.dispose?.()
       panelExtras = null
       panelExtrasBody = null
+      resetMediaExtrasBusy()
     }
     if (!bodyElement || !panelItem?.extraControls?.length) return
     panelExtrasBody = bodyElement
     panelExtras ||= createPopupExtras({
       host: bodyElement,
+      onPendingChange(snapshot: Record<string, any>) {
+        const busy = Object.keys(snapshot || {}).some(
+            (entityId) => snapshot[entityId]?.pending || snapshot[entityId]?.rangePending,
+          ),
+          activeItem = host.getFocusedEntry()
+        if (activeItem?.deviceKind === 'speaker') host.speakerPanel?.setExtrasBusy?.(busy)
+        else if (isMediaDeviceKind(activeItem?.deviceKind)) host.televisionPanel?.setExtrasBusy?.(busy)
+      },
       onLayout(layoutItem: any, layout: unknown) {
         host.isEditing &&
           host.getFocusedEntry()?.id === layoutItem.id &&
@@ -38,6 +51,17 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
             action: 'device-layout',
             id: documentIdOf(layoutItem),
             extraControls: layout,
+          })
+      },
+      onRemove(layoutItem: any, entityId: string) {
+        host.isEditing &&
+          host.getFocusedEntry()?.id === layoutItem.id &&
+          host.activeModule === layoutItem.deviceKind &&
+          postHostMessage({
+            type: 'edit',
+            action: 'extra-control-remove',
+            id: documentIdOf(layoutItem),
+            entityId,
           })
       },
       onControl: (command: any, controlItem: any) =>

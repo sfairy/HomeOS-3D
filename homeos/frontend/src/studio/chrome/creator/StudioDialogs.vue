@@ -154,7 +154,7 @@
                 </div>
                 <button id="studio-exit-close" class="native-confirm-close" type="button" aria-label="继续编辑">×</button>
             </div>
-            <div class="dialog-actions hos-modal-footer">
+            <div class="dialog-actions">
                 <button id="studio-exit-discard" class="native-confirm-danger" type="button">不保存并退出</button>
                 <button id="studio-exit-continue" type="button" data-initial-focus>继续编辑</button>
                 <button id="studio-exit-save" class="primary-action" type="button">保存并退出</button>
@@ -177,7 +177,7 @@
                     <div class="export-notice-summary"><span>当前页面内容</span><strong>仍保留，尚未丢失</strong></div>
                 </div>
             </div>
-            <div class="dialog-actions hos-modal-footer">
+            <div class="dialog-actions">
                 <button id="save-conflict-load" type="button">加载服务器版本</button>
                 <button id="save-conflict-overwrite" class="native-confirm-warning" type="button">使用当前页面覆盖</button>
             </div>
@@ -242,7 +242,7 @@
                 </div>
                 <button id="export-overwrite-close" class="native-confirm-close" type="button" aria-label="关闭同名导图提示">×</button>
             </div>
-            <div class="dialog-actions hos-modal-footer">
+            <div class="dialog-actions">
                 <button id="export-overwrite-cancel" type="button">取消</button>
                 <button id="export-overwrite-rename" type="button">修改名称</button>
                 <button id="export-overwrite-confirm" class="native-confirm-danger" type="button">覆盖更新</button>
@@ -258,7 +258,7 @@
             <h2 id="export-complete-title" class="hos-modal-title">导图保存完成</h2>
             <p id="export-complete-message">导出的图片和数据已经保存到 NAS。</p>
             <div class="export-notice-summary"><span>保存位置</span><strong id="export-complete-path"></strong></div>
-            <div class="dialog-actions hos-modal-footer">
+            <div class="dialog-actions">
                 <button id="export-complete-confirm" class="primary-action" type="button">完成</button>
             </div>
         </form>

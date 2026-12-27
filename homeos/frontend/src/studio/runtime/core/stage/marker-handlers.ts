@@ -67,6 +67,114 @@ import { DEFAULT_BUTTON_SIZE as defaultButtonSize } from '@/studio/bridge/preset
 import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { type StageHandlersHost } from './host'
 import { markerDomCache, setMarkerAttr, setMarkerStyle, toggleMarkerClass } from './marker-dom-cache'
+import { batteryLevelTone } from '@/core/base/battery-level'
+
+type LockMarkerDoorState = 'closed' | 'open' | 'ajar' | 'unknown' | 'offline' | 'unbound'
+interface LockMarkerBatteryView {
+  name: string
+  text: string
+  level: number | null
+}
+interface LockMarkerView {
+  doorState: LockMarkerDoorState
+  stateText: string
+  batteries: LockMarkerBatteryView[]
+  ariaText: string
+}
+interface LockMarkerBatteryParts {
+  row: HTMLElement
+  name: HTMLElement
+  track: HTMLElement
+  fill: HTMLElement
+  text: HTMLElement
+}
+interface LockMarkerBodyParts {
+  state: HTMLElement
+  stateText: HTMLElement
+  batteries: HTMLElement
+  batteryRows: LockMarkerBatteryParts[]
+}
+const lockMarkerBodyParts = new WeakMap<HTMLElement, LockMarkerBodyParts>()
+
+/** 把门锁标记的读数整理成状态胶囊 + 电量条两块，文案与无障碍摘要保持和旧版一致。 */
+function resolveLockMarkerView(lock: any, item: any, markerAvailable: boolean, unbound: boolean): LockMarkerView {
+  if (unbound) {
+    return { doorState: 'unbound', stateText: '未绑定实体', batteries: [], ariaText: '未绑定实体' }
+  }
+  if (!markerAvailable) {
+    return { doorState: 'offline', stateText: '离线', batteries: [], ariaText: '离线' }
+  }
+  const stateText =
+    lock.doorOpenLabel || (lock.doorOpen === true ? '门已打开' : lock.doorOpen === false ? '门已关闭' : '门状态未知')
+  const doorState: LockMarkerDoorState =
+    lock.doorOpenRatio === null || lock.doorOpenRatio === undefined
+      ? 'unknown'
+      : lock.doorAjar
+        ? 'ajar'
+        : lock.doorOpen
+          ? 'open'
+          : 'closed'
+  const batteries: LockMarkerBatteryView[] = []
+  if (item.batteryEntityId && lock.battery !== '—') {
+    batteries.push({
+      name: '锂电池',
+      text: String(lock.battery),
+      level: typeof lock.batteryLevel === 'number' ? lock.batteryLevel : null,
+    })
+  }
+  if (item.battery2EntityId && lock.battery2 !== '—') {
+    batteries.push({
+      name: '干电池',
+      text: String(lock.battery2),
+      level: typeof lock.battery2Level === 'number' ? lock.battery2Level : null,
+    })
+  }
+  const ariaText = [stateText, ...batteries.map((battery) => battery.name + ' ' + battery.text)].join('，')
+  return { doorState, stateText, batteries, ariaText }
+}
+
+function createLockMarkerBatteryParts(): LockMarkerBatteryParts {
+  const row = createStageElement('span', 'i3d-lock-battery'),
+    name = createStageElement('span', 'i3d-lock-battery-name'),
+    track = createStageElement('span', 'i3d-lock-battery-track'),
+    fill = createStageElement('i', 'i3d-lock-battery-fill'),
+    text = createStageElement('span', 'i3d-lock-battery-text')
+  track.setAttribute('aria-hidden', 'true')
+  track.append(fill)
+  row.append(name, track, text)
+  return { row, name, track, fill, text }
+}
+
+function syncLockMarkerBody(body: HTMLElement, view: LockMarkerView) {
+  let parts = lockMarkerBodyParts.get(body)
+  if (!parts) {
+    const state = createStageElement('span', 'i3d-lock-state'),
+      dot = createStageElement('i', 'i3d-lock-state-dot'),
+      stateText = createStageElement('span', 'i3d-lock-state-text'),
+      batteries = createStageElement('span', 'i3d-lock-batteries'),
+      batteryRows = [createLockMarkerBatteryParts(), createLockMarkerBatteryParts()]
+    dot.setAttribute('aria-hidden', 'true')
+    state.append(dot, stateText)
+    batteryRows.forEach((rowParts) => batteries.append(rowParts.row))
+    body.replaceChildren(state, batteries)
+    parts = { state, stateText, batteries, batteryRows }
+    lockMarkerBodyParts.set(body, parts)
+  }
+  parts.state.dataset.tone = view.doorState
+  parts.stateText.textContent = view.stateText
+  parts.batteries.hidden = view.batteries.length === 0
+  parts.batteryRows.forEach((rowParts, index) => {
+    const battery = view.batteries[index]
+    rowParts.row.hidden = !battery
+    if (!battery) return
+    rowParts.name.textContent = battery.name
+    rowParts.text.textContent = battery.text
+    const hasLevel = typeof battery.level === 'number' && Number.isFinite(battery.level)
+    rowParts.track.hidden = !hasLevel
+    rowParts.row.dataset.tone = hasLevel ? batteryLevelTone(battery.level) : 'unknown'
+    setMarkerStyle(rowParts.fill, 'width', hasLevel ? Math.max(0, Math.min(100, battery.level as number)) + '%' : '0%')
+  })
+}
 
 export function createRenderMarkerPositions(host: StageHandlersHost) {
   // 相机矩阵逐 float 比对缓存，避免每帧把 32 个矩阵元素拼接成字符串。
@@ -350,101 +458,8 @@ function applyEnvironmentToneClass(element: Element | null, tone: ReturnType<typ
   element.classList.toggle('is-tone-good', tone === 'good')
   element.classList.toggle('is-tone-warn', tone === 'warn')
   element.classList.toggle('is-tone-bad', tone === 'bad')
+  element.classList.toggle('is-tone-cold', tone === 'cold')
   element.classList.toggle('is-tone-unknown', tone === 'unknown')
-}
-
-type EnvironmentSample = { timestamp: number; value: number }
-const environmentSamplesByHost = new WeakMap<object, Map<string, EnvironmentSample[]>>()
-
-function recordEnvironmentSample(host: object, entityId: string, value: number): EnvironmentSample[] {
-  if (!entityId || !Number.isFinite(value)) return []
-  let samplesByEntity = environmentSamplesByHost.get(host)
-  if (!samplesByEntity) {
-    samplesByEntity = new Map()
-    environmentSamplesByHost.set(host, samplesByEntity)
-  }
-  let samples = samplesByEntity.get(entityId)
-  if (!samples) {
-    samples = []
-    samplesByEntity.set(entityId, samples)
-  }
-  const now = Date.now()
-  const lastSample = samples[samples.length - 1]
-  if (!lastSample) samples.push({ timestamp: now, value })
-  else if (lastSample.value === value) {
-    if (now - lastSample.timestamp >= 10 * 60 * 1000) {
-      samples.push({ timestamp: now, value })
-      if (samples.length > 48) samples.splice(0, samples.length - 48)
-    }
-  } else if (now - lastSample.timestamp < 2000 && samples.length > 1) {
-    lastSample.value = value
-    lastSample.timestamp = now
-  } else {
-    samples.push({ timestamp: now, value })
-    if (samples.length > 48) samples.splice(0, samples.length - 48)
-  }
-  return samples
-}
-
-function environmentTrendDirection(samples: EnvironmentSample[]): string {
-  if (samples.length < 2) return ''
-  const firstValue = samples[0].value,
-    lastValue = samples[samples.length - 1].value,
-    threshold = Math.max(Math.abs(firstValue) * 0.01, 0.1)
-  if (lastValue > firstValue + threshold) return '上升'
-  if (lastValue < firstValue - threshold) return '下降'
-  return '平稳'
-}
-
-function updateEnvironmentSparkline(
-  host: object,
-  entityId: string,
-  rowElement: Element | null,
-  numericValue: number,
-  available: boolean,
-): string {
-  if (!rowElement) return ''
-  if (!available || !Number.isFinite(numericValue)) {
-    rowElement.querySelector('.i3d-meter-sparkline')?.setAttribute('hidden', '')
-    return ''
-  }
-  const samples = recordEnvironmentSample(host, entityId, numericValue)
-  let sparklineElement = rowElement.querySelector('.i3d-meter-sparkline') as SVGElement | null
-  if (!sparklineElement) {
-    sparklineElement = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-    sparklineElement.setAttribute('class', 'i3d-meter-sparkline')
-    sparklineElement.setAttribute('viewBox', '0 0 100 12')
-    sparklineElement.setAttribute('preserveAspectRatio', 'none')
-    sparklineElement.setAttribute('aria-hidden', 'true')
-    const pathElement = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-    pathElement.setAttribute('vector-effect', 'non-scaling-stroke')
-    sparklineElement.append(pathElement)
-    rowElement.append(sparklineElement)
-  }
-  if (samples.length < 2) {
-    sparklineElement.setAttribute('hidden', '')
-    return ''
-  }
-  const values = samples.map((sample) => sample.value),
-    minValue = Math.min(...values),
-    maxValue = Math.max(...values),
-    span = Math.max(0.0001, maxValue - minValue),
-    pathElement = sparklineElement.querySelector('path')
-  if (pathElement) {
-    const pointCount = samples.length
-    pathElement.setAttribute(
-      'd',
-      samples
-        .map((sample, index) => {
-          const x = pointCount === 1 ? 50 : (index / (pointCount - 1)) * 100,
-            y = 10 - ((sample.value - minValue) / span) * 8
-          return (index === 0 ? 'M' : 'L') + x.toFixed(2) + ' ' + y.toFixed(2)
-        })
-        .join(' '),
-    )
-  }
-  sparklineElement.removeAttribute('hidden')
-  return environmentTrendDirection(samples)
 }
 
 export function createSyncMarkers(host: StageHandlersHost) {
@@ -826,14 +841,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
           const metricUnitElement = metricRowElement.querySelector('.i3d-meter-unit')
           metricUnitElement.textContent = metricReading.unit
           metricUnitElement.hidden = !metricReading.unit
-          const metricNumericValue = Number.parseFloat(String((metricRawState?.newState || metricRawState)?.state)),
-            metricTrendDirection = updateEnvironmentSparkline(
-              host,
-              metricEntityId || '',
-              metricRowElement,
-              metricNumericValue,
-              metricReading.available,
-            )
+          const metricNumericValue = Number.parseFloat(String((metricRawState?.newState || metricRawState)?.state))
           applyEnvironmentToneClass(
             metricRowElement,
             metricReading.available
@@ -843,13 +851,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
           if (metricEntityId) {
             metricConfiguredStates.push({ available: metricReading.available, rawState: metricRawState })
             if (!metricRowElement.hidden)
-              ariaMetricParts.push(
-                metricLabelText +
-                  ' ' +
-                  metricReading.value +
-                  metricReading.unit +
-                  (metricTrendDirection ? '，近期' + metricTrendDirection : ''),
-              )
+              ariaMetricParts.push(metricLabelText + ' ' + metricReading.value + metricReading.unit)
           }
         }
         const environmentLiveElement = selector.querySelector('.i3d-environment-live')
@@ -991,22 +993,34 @@ export function createSyncMarkers(host: StageHandlersHost) {
           String(labelBackgroundOpacity(syncMarkerItem.backgroundOpacity)),
         )
         let vacuumStatusElement = syncMarkerElement.querySelector('.i3d-vacuum-status')
-        const needsVacuumRebuild =
-          !vacuumStatusElement ||
-          vacuumStatusElement.dataset.compact !== String(syncMarkerItem.overviewQuip === true) ||
-          (!syncMarkerItem.overviewQuip && !vacuumStatusElement.querySelector('.i3d-vacuum-status-head'))
+        const vacuumIconName = /^mdi:[a-z0-9-]+$/.test(syncMarkerItem.icon || '')
+            ? syncMarkerItem.icon
+            : 'mdi:robot-vacuum',
+          needsVacuumRebuild =
+            !vacuumStatusElement ||
+            vacuumStatusElement.dataset.compact !== String(syncMarkerItem.overviewQuip === true) ||
+            vacuumStatusElement.dataset.icon !== vacuumIconName ||
+            (!syncMarkerItem.overviewQuip && !vacuumStatusElement.querySelector('.i3d-vacuum-status-head'))
         if (needsVacuumRebuild) {
           vacuumStatusElement = createStageElement('span', 'i3d-vacuum-status')
           vacuumStatusElement.dataset.compact = String(syncMarkerItem.overviewQuip === true)
+          vacuumStatusElement.dataset.icon = vacuumIconName
           if (!syncMarkerItem.overviewQuip) {
             const headElement = createStageElement('span', 'i3d-vacuum-status-head'),
-              detailElement = createStageElement('span', 'i3d-vacuum-status-detail')
+              iconElement = createStageElement('span', 'i3d-vacuum-status-icon'),
+              glyphElement = createStageElement('i', 'i3d-vacuum-status-glyph'),
+              detailElement = createStageElement('span', 'i3d-vacuum-status-detail'),
+              vacuumIconMaskUrl = 'url("/api/v1/icons/asset/' + vacuumIconName.slice(4) + '.svg")'
+            iconElement.setAttribute('aria-hidden', 'true')
+            iconElement.append(glyphElement)
+            glyphElement.style.setProperty('mask-image', vacuumIconMaskUrl)
+            glyphElement.style.setProperty('-webkit-mask-image', vacuumIconMaskUrl)
             headElement.append(
               createStageElement('strong', 'i3d-vacuum-status-name'),
               createStageElement('span', 'i3d-vacuum-status-battery'),
             )
             detailElement.append(createStageElement('span', 'i3d-vacuum-status-text'))
-            vacuumStatusElement.append(headElement, detailElement)
+            vacuumStatusElement.append(iconElement, headElement, detailElement)
           }
           vacuumStatusElement.append(createStageElement('span', 'i3d-vacuum-quip'))
           if (syncMarkerItem.overviewQuip) {
@@ -1051,10 +1065,15 @@ export function createSyncMarkers(host: StageHandlersHost) {
           'transform',
           'translate(-50%,-50%) scale(' + vacuumScaleX + ',' + vacuumScaleY + ')',
         )
-        // 字号不再夹到 8px 以上：图标放多大，标签就跟着多大。
+        // 字号不再夹到 8px 以上：图标放多大，标签就跟着多大；默认与文字卡片同档 21px，整张卡片随之放大。
         // 缩放中心必须保持 center：卡片先 translate(-50%,-50%) 再 scale，改成 top left 会让卡片整体偏离锚点。
-        setMarkerStyle(vacuumStatusElement as HTMLElement, 'fontSize', iconSize / 2 + 'px')
-        const vacuumMeasureKey =
+        setMarkerStyle(
+          vacuumStatusElement as HTMLElement,
+          'fontSize',
+          Math.max(cardTextSizePx, Math.round(iconSize * 0.58)) + 'px',
+        )
+        const vacuumQuipText = vacuumQuipElement.textContent || '',
+          vacuumMeasureKey =
             (syncMarkerItem.overviewQuip ? '1' : '0') +
             '|' +
             iconSize +
@@ -1063,17 +1082,24 @@ export function createSyncMarkers(host: StageHandlersHost) {
             '|' +
             vacuumPresentation.status +
             '|' +
-            vacuumPresentation.battery,
+            vacuumPresentation.battery +
+            '|' +
+            vacuumQuipText,
           markerCache = markerDomCache(syncMarkerElement)
         if (markerCache.vacuumMeasureKey !== vacuumMeasureKey) {
           markerCache.vacuumMeasureKey = vacuumMeasureKey
           markerCache.vacuumMeasureHeight = Math.max(
-            syncMarkerItem.overviewQuip ? 28 : 50,
+            syncMarkerItem.overviewQuip ? 28 : 62,
             vacuumStatusElement.offsetHeight,
           )
+          markerCache.vacuumMeasureWidth = Math.max(
+            syncMarkerItem.overviewQuip ? 160 : 216,
+            vacuumStatusElement.offsetWidth,
+          )
         }
-        const vacuumCardHeight = markerCache.vacuumMeasureHeight
-        finalMarkerWidth = Math.max(scaledHitSizeX, 160 * vacuumScaleX)
+        const vacuumCardHeight = markerCache.vacuumMeasureHeight,
+          vacuumCardWidth = markerCache.vacuumMeasureWidth
+        finalMarkerWidth = Math.max(scaledHitSizeX, vacuumCardWidth * vacuumScaleX)
         finalMarkerHeight = Math.max(scaledHitSizeY, vacuumCardHeight * vacuumScaleY)
         setMarkerAttr(syncMarkerElement, 'data-status', vacuumPresentation.status)
         setMarkerAttr(
@@ -1157,63 +1183,72 @@ export function createSyncMarkers(host: StageHandlersHost) {
               syncMarkerItem.batteryEntityId ||
               syncMarkerItem.battery2EntityId ||
               syncMarkerItem.entityId)
-          if (
-            ((securityLabelElement.children[1].textContent =
+          const securityStatusElement = securityLabelElement.children[1] as HTMLElement,
+            isLockMarker = syncMarkerItem.deviceKind === 'lock',
+            unboundSecurityMarker =
               host.isEditing &&
               // go2rtc 来源没有实体可绑，编辑态也不该提示「未绑定实体」。
               syncMarkerItem.cameraSource !== 'go2rtc' &&
-              !(syncMarkerItem.deviceKind === 'lock' ? lockBoundEntityId : syncMarkerItem.entityId)
-                ? '未绑定实体'
-                : markerAvailable
-                  ? syncMarkerItem.deviceKind === 'lock'
-                    ? '' +
-                      (lock.doorOpenLabel ||
-                        (lock.doorOpen === true ? '门已打开' : lock.doorOpen === false ? '门已关闭' : '门状态未知')) +
-                      (syncMarkerItem.batteryEntityId && lock.battery !== '—' ? '\n锂电池: ' + lock.battery : '') +
-                      (syncMarkerItem.battery2EntityId && lock.battery2 !== '—' ? '\n干电池: ' + lock.battery2 : '')
-                    : syncMarkerItem.deviceKind === 'presence'
-                      ? securityDeviceState.state === 'on'
-                        ? '有人'
-                        : '检测中'
-                      : syncMarkerItem.deviceKind === 'camera' && syncMarkerItem.cameraSource === 'go2rtc'
-                        ? '点击查看'
-                        : '在线'
+              !(isLockMarker ? lockBoundEntityId : syncMarkerItem.entityId)
+          let lockView: LockMarkerView | null = null
+          if (isLockMarker) {
+            lockView = resolveLockMarkerView(lock, syncMarkerItem, !!markerAvailable, !!unboundSecurityMarker)
+            syncLockMarkerBody(securityStatusElement, lockView)
+            setMarkerAttr(securityLabelElement as HTMLElement, 'data-door-state', lockView.doorState)
+          } else {
+            setMarkerAttr(securityLabelElement as HTMLElement, 'data-door-state', null)
+            securityStatusElement.textContent = unboundSecurityMarker
+              ? '未绑定实体'
+              : markerAvailable
+                ? syncMarkerItem.deviceKind === 'presence'
+                  ? securityDeviceState.state === 'on'
+                    ? '有人'
+                    : '检测中'
                   : syncMarkerItem.deviceKind === 'camera' && syncMarkerItem.cameraSource === 'go2rtc'
-                    ? '未填写地址'
-                    : '离线'),
-            (securityLabelElement.children[1].hidden = isPresenceChoice),
-            // 门锁：门磁 / 锂电池 / 干电池 各占一行（"\n" 分行）；用 pre 而不是 pre-line，因为 pre-line 在分行之外还允许按空格折行，会把「锂电池 94%」拆成两行。其余设备仍是单行状态，所以这里按类型切换空白处理方式。
-            setMarkerStyle(
-              securityLabelElement.children[1] as HTMLElement,
-              'whiteSpace',
-              syncMarkerItem.deviceKind === 'lock' ? 'pre' : '',
-            ),
-            toggleMarkerClass(securityLabelElement, 'is-camera-status', syncMarkerItem.deviceKind === 'camera'),
-            toggleMarkerClass(securityLabelElement, 'is-lock-status', syncMarkerItem.deviceKind === 'lock'),
-            toggleMarkerClass(securityLabelElement, 'is-camera-offline', !markerAvailable),
-            (securityLabelElement.hidden = !host.isLockLabelShown(syncMarkerItem, lock)),
-            setMarkerStyle(
-              securityLabelElement as HTMLElement,
-              'fontSize',
-              (syncMarkerItem.fontSize || cardTextSizePx) + 'px',
-            ),
-            setMarkerStyle(
-              securityLabelElement as HTMLElement,
-              '--label-background-opacity',
-              String(labelBackgroundOpacity(syncMarkerItem.backgroundOpacity)),
-            ),
-            syncMarkerItem.deviceKind === 'camera' || syncMarkerItem.deviceKind === 'lock')
-          ) {
+                    ? '点击查看'
+                    : '在线'
+                : syncMarkerItem.deviceKind === 'camera' && syncMarkerItem.cameraSource === 'go2rtc'
+                  ? '未填写地址'
+                  : '离线'
+          }
+          securityStatusElement.hidden = isPresenceChoice
+          setMarkerStyle(securityStatusElement, 'whiteSpace', '')
+          toggleMarkerClass(securityLabelElement, 'is-camera-status', syncMarkerItem.deviceKind === 'camera')
+          toggleMarkerClass(securityLabelElement, 'is-lock-status', isLockMarker)
+          toggleMarkerClass(securityLabelElement, 'is-camera-offline', !markerAvailable)
+          securityLabelElement.hidden = !host.isLockLabelShown(syncMarkerItem, lock)
+          setMarkerStyle(
+            securityLabelElement as HTMLElement,
+            'fontSize',
+            (syncMarkerItem.fontSize || cardTextSizePx) + 'px',
+          )
+          setMarkerStyle(
+            securityLabelElement as HTMLElement,
+            '--label-background-opacity',
+            String(labelBackgroundOpacity(syncMarkerItem.backgroundOpacity)),
+          )
+          if (syncMarkerItem.deviceKind === 'camera' || isLockMarker) {
             const securityMarkerIconElement = syncMarkerElement.querySelector('.i3d-marker-icon')
-            securityMarkerIconElement &&
-              securityMarkerIconElement.parentNode !== securityLabelElement &&
-              securityLabelElement.append(securityMarkerIconElement)
+            if (isLockMarker) {
+              let lockIconElement = securityLabelElement.querySelector('.i3d-lock-icon') as HTMLElement | null
+              if (!lockIconElement) {
+                lockIconElement = createStageElement('span', 'i3d-lock-icon') as HTMLElement
+                securityLabelElement.append(lockIconElement)
+              }
+              securityMarkerIconElement &&
+                securityMarkerIconElement.parentNode !== lockIconElement &&
+                lockIconElement.append(securityMarkerIconElement)
+            } else {
+              securityMarkerIconElement &&
+                securityMarkerIconElement.parentNode !== securityLabelElement &&
+                securityLabelElement.append(securityMarkerIconElement)
+            }
             setMarkerStyle(securityLabelElement as HTMLElement, '--i3d-marker-icon-size', iconSize + 'px')
           }
           // 安防标签自行维护可读摘要，末尾通用 aria/title 写入会跳过这类标记。
           const securityAriaText = [
             securityLabelElement.children[0]?.textContent,
-            securityLabelElement.children[1]?.hidden ? '' : securityLabelElement.children[1]?.textContent,
+            lockView ? lockView.ariaText : securityStatusElement.hidden ? '' : securityStatusElement.textContent,
           ]
             .filter(Boolean)
             .join('，')

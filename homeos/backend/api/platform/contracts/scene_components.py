@@ -13,7 +13,7 @@ from urllib.parse import quote
 #: ``devices`` 分区里归通用家电/家具档案管理的集合名（与 interaction3d.device.DEVICE_PROFILES 一致）。
 GENERIC_DEVICE_COLLECTIONS: tuple[str, ...] = (
     "cars", "fridges", "solarPanels", "printers", "waterPurifiers",
-    "electricKettles", "healthKettles", "riceCookers", "steamOvens", "airFryers",
+    "electricKettles", "healthKettles", "riceCookers", "steamOvens", "cooktops", "airFryers",
     "petFeeders", "smartLitterBoxes", "petFountains", "aquariums", "printers3d",
     "routers", "networkCabinets", "humidifiers", "heaters", "dehumidifiers",
     "electricValves", "aromaDiffusers", "dishwashers", "washers", "floorWashers",

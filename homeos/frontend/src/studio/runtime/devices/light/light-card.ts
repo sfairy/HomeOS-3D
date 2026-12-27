@@ -159,6 +159,8 @@ export function createStageLightCard({
     }
     const syncFromFocusedEntity = () => {
       if (clearSliderPreview() && !disposed) {
+        const focusedItem = current()
+        if (focusedItem) updateLampButtonVisual(lightPanelState(focusedItem))
         wakeStage()
         syncLightStates({ preview: true })
       }
@@ -186,6 +188,8 @@ export function createStageLightCard({
       const previewToken = lightPreview.set(item.entityId, resolveServiceName(), Number(input.value))
       activePreview =
         previewToken === undefined || previewToken === null ? null : { entityId: item.entityId, token: previewToken }
+      // 拖动期间同步刷新右上角灯具图标（亮度光晕/色温变色），与 3D 预览保持同一帧节奏。
+      updateLampButtonVisual(lightPanelState(item))
       // 拖动期间只做 3D 实时预览；用 rAF 合并高频 input，避免每帧重建面板或重复刷新整场灯光。
       schedulePreviewFrame()
     })
@@ -261,6 +265,8 @@ export function createStageLightCard({
       lampOn && brightnessPercent > 0 ? String(0.08 + (brightnessPercent / 100) * 0.92) : '0',
     )
     powerButton.style.setProperty('--i3d-lamp-scale', String(0.62 + (brightnessPercent / 100) * 1.05))
+    powerButton.style.setProperty('--i3d-lamp-level', String(lampOn ? brightnessPercent / 100 : 0))
+    powerButton.style.setProperty('--i3d-lamp-temperature', String(kelvinRatio))
   }
 
   function update(): number {

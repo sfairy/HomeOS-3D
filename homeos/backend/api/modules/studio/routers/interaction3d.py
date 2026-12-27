@@ -260,6 +260,11 @@ async def control_light(command: Interaction3dControlRequest, request: Request, 
     if (
         command.domain in {'fan', 'cover', 'climate', 'water_heater'}
         or command.device_kind in APPLIANCE_EXTRA_KINDS
+        or (
+            command.domain == 'select'
+            and command.service == 'select_option'
+            and command.fan_speed_select
+        )
         or command.device_kind
         in {
             'exhaust-fan',

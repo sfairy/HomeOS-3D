@@ -16,6 +16,7 @@ interface StageControlsDeps {
   updateDevicePanel: any
   applyLightStates: any
   sendLightCommand: any
+  updateLampButton: any
   lightControlsElement: any
   currentModuleBindings: any
   text: any
@@ -96,7 +97,8 @@ export function buildSliderControlCore(
         deps.wakeSceneBackground(),
         deps.applyLightStates({
           preview: true,
-        }))
+        }),
+        deps.updateLampButton(deps.resolveLightState(interactiveLightEntry)))
     }),
     rangeInput.addEventListener('change', () => void deps.sendLightCommand(sliderKey, Number(rangeInput.value))),
     // 聚焦期间不把实体回写盖掉用户正在操作的滑杆；失焦后从当前实体状态重新对齐。

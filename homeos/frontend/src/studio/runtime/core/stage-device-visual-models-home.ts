@@ -645,6 +645,10 @@ export const buildToilet: MdBuilder = (g) => `
   ${mdEllipse(60, 62, 21, 9, 'none', 'stroke="' + g.metal + '" stroke-width="1.6"')}
   ${mdEllipse(60, 62, 15, 5.6, g.screen)}
   ${mdEllipse(60, 63.4, 10, 3.2, g.water, 'opacity="0.55"')}
+  ${mdStroke('M54 57 Q56 60 58 63', '#8fe6f7', 1.5, 'class="md-stream" stroke-dasharray="2.6 3"')}
+  ${mdStroke('M66 57 Q64 60 62 63', '#8fe6f7', 1.5, 'class="md-stream md-delay-04" stroke-dasharray="2.6 3"')}
+  ${mdCircle(55, 61.5, 1.1, '#bfe9ff', 'class="md-bubble"')}
+  ${mdCircle(65, 61, 1, '#bfe9ff', 'class="md-bubble md-delay-06"')}
   ${mdPath('M35 66 Q60 82 85 66 Q84 86 74 94 H46 Q36 86 35 66 Z', g.white)}
   ${mdPath('M40 70 Q60 82 80 70 Q78 84 72 90 H48 Q42 84 40 70 Z', '#ffffff', 'opacity="0.35"')}
   ${mdRect(44, 96, 32, 6, 3, g.pearl)}
@@ -680,10 +684,83 @@ export const buildFloorWasher: MdBuilder = (g) => `
   ${mdPath('M44 28 L50 28 L50 34 L44 34 Z', '#ffffff', 'opacity="0.18"')}
 `
 
+/** 燃气灶：黑色晶面双眼灶 + 铸铁锅架 + 前置旋钮；运行态点燃蓝色环形火焰。 */
+export const buildGasStove: MdBuilder = (g) => {
+  const flameDelays = Object.freeze([
+      '',
+      ' md-delay-02',
+      ' md-delay-04',
+      ' md-delay-06',
+      ' md-delay-08',
+      ' md-delay-10',
+      ' md-delay-12',
+      ' md-delay-14',
+      ' md-delay-05',
+      ' md-delay-09',
+      ' md-delay-13',
+      ' md-delay-15',
+    ]),
+    burners = (
+      [
+        [38, 55],
+        [82, 55],
+      ] as const
+    )
+      .map(([cx, cy]) => {
+        const spokes = [45, 135, 225, 315]
+            .map((degrees) => {
+              const radians = (degrees * Math.PI) / 180
+              return mdLine(
+                cx + Math.cos(radians) * 10,
+                cy + Math.sin(radians) * 10,
+                cx + Math.cos(radians) * 18.5,
+                cy + Math.sin(radians) * 18.5,
+                '#151c23',
+                2.1,
+              )
+            })
+            .join(''),
+          flames = Array.from({ length: 12 }, (_, flameIndex) => {
+            const angle = (Math.PI * 2 * flameIndex) / 12 - Math.PI / 2,
+              baseX = (cx + Math.cos(angle) * 11.5).toFixed(1),
+              baseY = (cy + Math.sin(angle) * 7.4).toFixed(1),
+              rotation = ((angle * 180) / Math.PI + 90).toFixed(0),
+              delay = flameDelays[flameIndex % flameDelays.length]
+            return `<g transform="translate(${baseX} ${baseY}) rotate(${rotation})"><path class="md-flame${delay}" d="M0 0 C-2.3 -1.5 -2.2 -4.2 0 -6.4 C2.2 -4.2 2.3 -1.5 0 0 Z" fill="#6fd9ff"/><path class="md-flame-core${delay}" d="M0 -0.8 C-1.1 -1.6 -1 -3 0 -4.2 C1 -3 1.1 -1.6 0 -0.8 Z" fill="#e9fcff"/></g>`
+          }).join('')
+        return `
+  ${mdCircle(cx, cy, 19.4, 'none', 'stroke="#151c23" stroke-width="2.4"')}
+  ${spokes}
+  ${mdCircle(cx, cy, 15.4, g.dark, 'stroke="' + g.metal + '" stroke-width="1"')}
+  ${mdEllipse(cx, cy, 11.4, 7.4, '#4cc8ff', 'class="md-flame-glow"')}
+  ${mdCircle(cx, cy, 7.4, g.metal, 'stroke="' + g.dark + '" stroke-width="1.2"')}
+  ${mdCircle(cx, cy, 3.2, g.copper)}
+  ${flames}`
+      })
+      .join('')
+  return `
+  ${mdAura(60, 56, 50, 42)}
+  ${mdShadow(60, 106, 40, 3.2)}
+  ${mdRect(8, 24, 104, 68, 11, g.dark, 'stroke="' + g.metal + '" stroke-width="1.5"')}
+  ${mdRect(12, 28, 96, 58, 8, g.panel, 'stroke="' + g.metal + '" stroke-width="1"')}
+  ${mdPath('M14 30 H66 L40 86 H12 Z', '#ffffff', 'opacity="0.09"')}
+  ${burners}
+  ${mdRect(18, 78, 84, 13, 5, g.screen, 'stroke="' + g.metal + '" stroke-width="1"')}
+  ${mdCircle(26, 84.5, 1.6, '#8fe6f7', 'class="md-blink"')}
+  ${mdText(60, 84.8, 'GAS', 4.2)}
+  ${mdCircle(40, 84.5, 4.5, g.metal, 'stroke="' + g.dark + '" stroke-width="1.1"')}
+  ${mdLine(40, 81.2, 40, 84.2, g.dark, 1.4)}
+  ${mdCircle(80, 84.5, 4.5, g.metal, 'stroke="' + g.dark + '" stroke-width="1.1"')}
+  ${mdLine(80, 81.2, 80, 84.2, g.dark, 1.4)}
+  ${mdRect(16, 91, 88, 2.2, 1.1, g.copper, 'opacity="0.55"')}
+`
+}
+
 export const HOME_MODEL_BUILDERS: Record<string, MdBuilder> = {
   'water-dispenser': buildWaterDispenser,
   'water-purifier': buildWaterPurifier,
   'range-hood': buildRangeHood,
+  'gas-stove': buildGasStove,
   'rice-cooker': buildRiceCooker,
   'pressure-cooker': buildPressureCooker,
   'steam-oven': buildSteamOven,

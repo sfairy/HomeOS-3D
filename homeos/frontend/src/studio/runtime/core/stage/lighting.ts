@@ -66,6 +66,8 @@ export function updateLampButtonCore(
     lampOn && brightnessPercent > 0 ? String(0.08 + (brightnessPercent / 100) * 0.92) : '0',
   )
   deps.powerButton.style.setProperty('--i3d-lamp-scale', String(0.62 + (brightnessPercent / 100) * 1.05))
+  deps.powerButton.style.setProperty('--i3d-lamp-level', String(lampOn ? brightnessPercent / 100 : 0))
+  deps.powerButton.style.setProperty('--i3d-lamp-temperature', String(kelvinRatio))
 }
 
 export async function sendLightCommandCore(

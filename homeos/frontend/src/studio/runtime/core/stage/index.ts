@@ -401,6 +401,9 @@ export function mountStage(mountOptions: any) {
       get sendLightCommand() {
         return sendLightCommand
       },
+      get updateLampButton() {
+        return updateLampButton
+      },
       lightControlsElement,
       get currentModuleBindings() {
         return currentModuleBindings
@@ -524,6 +527,36 @@ export function mountStage(mountOptions: any) {
   function collectClimateBindings() {
     return collectClimateBindingsCore(stageControlsDeps())
   }
+  /** 海信新风「自动」档走同设备独立 `select.*` 风速档位实体：校验它确实属于当前风机绑定且选项合法。 */
+  function isClimateFanSpeedSelectControl(climateControl: any, climateBinding: any, climateDeviceState: any) {
+    if (
+      climateControl?.fanSpeedSelect !== true ||
+      climateControl?.domain !== 'select' ||
+      climateControl?.service !== 'select_option' ||
+      !String(climateBinding?.entityId || '').startsWith('fan.')
+    )
+      return false
+    const selectEntityId = String(climateControl.entityId || ''),
+      option = String(climateControl.data?.option || '')
+    if (!selectEntityId.startsWith('select.') || !option) return false
+    const selectState = (ctx.deviceStates as any)?.[selectEntityId],
+      attributes = selectState?.attributes || {},
+      options = Array.isArray(attributes.options)
+        ? attributes.options.filter((value: any) => typeof value === 'string')
+        : []
+    if (!options.includes(option)) return false
+    const fanObjectId = String(climateBinding.entityId).split('.')[1] || '',
+      selectObjectId = selectEntityId.split('.')[1] || '',
+      selectDeviceId = String(attributes.device_id || attributes.deviceId || ''),
+      bindingDeviceId = String(climateBinding.deviceId || climateDeviceState?.deviceId || '')
+    const sameDevice =
+      (!!bindingDeviceId && selectDeviceId === bindingDeviceId) ||
+      (!!fanObjectId && selectObjectId.startsWith(fanObjectId + '_'))
+    const looksLikeSpeedSelect =
+      /风速|档位|fan_speed|feng_su|speed/i.test(selectEntityId + ' ' + String(attributes.friendly_name || '')) ||
+      (options.some((value: string) => value.trim() === '自动') && options.some((value: string) => /%|风/.test(value)))
+    return sameDevice && looksLikeSpeedSelect
+  }
   function collectModuleBindings() {
     return collectModuleBindingsCore(stageControlsDeps())
   }
@@ -581,6 +614,20 @@ export function mountStage(mountOptions: any) {
             extraControls: climateLayout,
           })
       },
+      onRemove: (removedEntityId: any) => {
+        const focusedClimateEntry = getFocusedEntry()
+        ctx.isEditing &&
+          ['climate', 'fan', 'purifier', 'water-heater', 'bath-heater', 'exhaust-fan', 'heating-boiler'].includes(
+            ctx.activeModule,
+          ) &&
+          focusedClimateEntry &&
+          postHostMessage({
+            type: 'edit',
+            action: 'extra-control-remove',
+            id: documentIdOf(focusedClimateEntry),
+            entityId: removedEntityId,
+          })
+      },
       onControl: (climateControl: any = null, climateDeviceState: any = null) =>
         new Promise<void>((climateResolve, climateReject) => {
           const climateBinding = collectClimateBindings().find(
@@ -604,15 +651,17 @@ export function mountStage(mountOptions: any) {
                       : climateBinding?.airPurifier || climateBinding?.entityId?.startsWith('fan.')
                         ? 'purifier-extra'
                         : 'climate-extra',
-            isExtraControlMatch = climateControl.deviceKind?.endsWith('-extra')
-              ? climateControl.deviceKind === extraControlKind &&
-                climateBinding?.extraControls?.some(
-                  (matchedExtraControl: any) => matchedExtraControl.entityId === climateControl.entityId,
-                )
-              : climateBinding?.entityId === climateControl.entityId &&
-                (climateBinding?.exhaustFan
-                  ? climateControl.deviceKind === 'exhaust-fan'
-                  : !!climateBinding?.pedestalFan == (climateControl.deviceKind === 'fan'))
+            isExtraControlMatch = isClimateFanSpeedSelectControl(climateControl, climateBinding, climateDeviceState)
+              ? true
+              : climateControl.deviceKind?.endsWith('-extra')
+                ? climateControl.deviceKind === extraControlKind &&
+                  climateBinding?.extraControls?.some(
+                    (matchedExtraControl: any) => matchedExtraControl.entityId === climateControl.entityId,
+                  )
+                : climateBinding?.entityId === climateControl.entityId &&
+                  (climateBinding?.exhaustFan
+                    ? climateControl.deviceKind === 'exhaust-fan'
+                    : !!climateBinding?.pedestalFan == (climateControl.deviceKind === 'fan'))
           if (
             !ctx.isControlReady ||
             ctx.isEditing ||
@@ -983,6 +1032,18 @@ export function mountStage(mountOptions: any) {
             extraControls: coverLayout,
           })
       },
+      onRemove: (removedEntityId: any) => {
+        const focusedCoverEntry = getFocusedEntry()
+        ctx.isEditing &&
+          ctx.activeModule === 'airer' &&
+          focusedCoverEntry &&
+          postHostMessage({
+            type: 'edit',
+            action: 'extra-control-remove',
+            id: documentIdOf(focusedCoverEntry),
+            entityId: removedEntityId,
+          })
+      },
       onExtraControl: (coverExtraControl) =>
         new Promise((coverExtraResolve, coverExtraReject) => {
           const extraControlEntry = getFocusedEntry()
@@ -1109,9 +1170,32 @@ export function mountStage(mountOptions: any) {
             extraControls: genericDeviceLayout,
           })
       },
+      onRemove: (removedEntityId: any) => {
+        const focusedDeviceEntry = getFocusedEntry()
+        ctx.isEditing &&
+          isGenericDeviceKind(ctx.activeModule) &&
+          focusedDeviceEntry &&
+          postHostMessage({
+            type: 'edit',
+            action: 'extra-control-remove',
+            id: documentIdOf(focusedDeviceEntry),
+            entityId: removedEntityId,
+          })
+      },
       onControl: (genericDeviceControl: any) =>
         new Promise((genericDeviceResolve, genericDeviceReject) => {
-          const genericDeviceEntry = getFocusedEntry()
+          const genericDeviceEntry = getFocusedEntry(),
+            requestedEntityId = String(genericDeviceControl?.entityId || ''),
+            requestedDomain = requestedEntityId.split('.')[0],
+            matchesConfiguredExtra = (genericDeviceEntry?.extraControls || []).some(
+              (genericDeviceExtraControl: any) => genericDeviceExtraControl.entityId === requestedEntityId,
+            ),
+            // 通用设备没有附加卡片时，图标点击会直接控制主开关实体（与 backend `_extra_environment_owners` 对齐）。
+            matchesMainSwitch =
+              (requestedDomain === 'switch' || requestedDomain === 'input_boolean' || requestedDomain === 'fan') &&
+              (genericDeviceControl?.service === 'turn_on' || genericDeviceControl?.service === 'turn_off') &&
+              (requestedEntityId === genericDeviceEntry?.entityId ||
+                requestedEntityId === genericDeviceEntry?.mainEntityId)
           if (
             !ctx.isControlReady ||
             ctx.isEditing ||
@@ -1119,9 +1203,7 @@ export function mountStage(mountOptions: any) {
             ctx.activeModule !== 'devices' ||
             !isGenericDeviceKind(genericDeviceEntry?.deviceKind) ||
             !genericDeviceEntry.modelAvailable ||
-            !(genericDeviceEntry.extraControls || []).some(
-              (genericDeviceExtraControl: any) => genericDeviceExtraControl.entityId === genericDeviceControl.entityId,
-            )
+            (!matchesConfiguredExtra && !matchesMainSwitch)
           ) {
             genericDeviceReject(ctx.isControlReady ? new Error('当前设备不可控制。') : refuseDisconnectedControl())
             return

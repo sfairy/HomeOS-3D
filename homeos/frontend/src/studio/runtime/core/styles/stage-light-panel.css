@@ -101,6 +101,22 @@
 .interaction3d-stage .i3d-power.is-unavailable :is(.i3d-lamp-bulb, .i3d-lamp-aura, .i3d-lamp-body) {
   animation: none !important;
 }
+/* 开灯常驻呼吸：亮度越高，光晕与灯芯的呼吸节奏越快、幅度越明显，随滑杆实时变化。 */
+.interaction3d-stage
+  .i3d-power.is-on:not(.is-command-pending):not(.is-unavailable)
+  :is(.i3d-lamp-aura, .i3d-lamp-bulb) {
+  animation: i3d-lamp-breathe calc(4.4s - var(--i3d-lamp-level, 0.8) * 2.6s) ease-in-out infinite alternate;
+}
+@keyframes i3d-lamp-breathe {
+  from {
+    opacity: calc(var(--i3d-lamp-opacity) * 0.82);
+    filter: brightness(0.96);
+  }
+  to {
+    opacity: var(--i3d-lamp-opacity);
+    filter: brightness(1.08);
+  }
+}
 @keyframes i3d-lamp-command-pulse {
   from {
     opacity: 0.84;
@@ -118,6 +134,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .interaction3d-stage .i3d-power.is-on .i3d-lamp-bulb,
+  .interaction3d-stage .i3d-power.is-on .i3d-lamp-aura,
   .interaction3d-stage .i3d-power.is-command-pending .i3d-lamp-bulb,
   .interaction3d-stage .i3d-power.is-command-pending .i3d-lamp-aura,
   .interaction3d-stage .i3d-power.is-command-pending .i3d-lamp-body {

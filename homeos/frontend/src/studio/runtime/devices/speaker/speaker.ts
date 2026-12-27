@@ -106,7 +106,8 @@ export function createSpeakerPanel({
     volumeDraftPercent: number | null = null,
     draftPowerOn: boolean | null = null,
     draftPlaying: boolean | null = null,
-    draftTimeoutId: any = null
+    draftTimeoutId: any = null,
+    extrasBusy = false
   const clearArtworkRetry = () => {
       artworkRetryTimer !== null && clearTimeout(artworkRetryTimer)
       artworkRetryTimer = null
@@ -196,6 +197,12 @@ export function createSpeakerPanel({
             ? 'power'
             : serviceName,
     isServicePending = (checkedService: any) => pendingCommandMap.has(resolveServiceGroup(checkedService)),
+    visualBusyNow = () =>
+      pendingCommandMap.size > 0 ||
+      !!browseAbortController ||
+      isServicePending('turn_on') ||
+      isServicePending('turn_off') ||
+      extrasBusy,
     isControlDisabled = (stateSnapshot: any, guardService: any = null) =>
       !activeEntity ||
       activeEntity.editing ||
@@ -569,6 +576,7 @@ export function createSpeakerPanel({
   function renderPanel() {
     if (!activeEntity || isDisposed) return
     const entityState = speakerState(activeEntity.item, activeEntity.states)
+    panelElement.setAttribute('aria-busy', String(visualBusyNow()))
     if (
       ((titleElement.textContent = entityState.name),
       (titleElement.title = entityState.name),
@@ -736,11 +744,7 @@ export function createSpeakerPanel({
       on: effectiveOn,
       available: !!entityState.available,
       playing: effectivePlaying,
-      busy:
-        pendingCommandMap.size > 0 ||
-        !!browseAbortController ||
-        isServicePending('turn_on') ||
-        isServicePending('turn_off'),
+      busy: visualBusyNow(),
       status: !entityState.available ? 'unknown' : effectiveOn ? (effectivePlaying ? 'normal' : 'idle') : 'off',
       disabled: !canTogglePower,
       interactive: canTogglePower,
@@ -785,8 +789,23 @@ export function createSpeakerPanel({
         (activeEntity = nextEntity),
         renderPanel())
     },
+    setExtrasBusy(nextBusy: any) {
+      if (isDisposed) return
+      const normalized = !!nextBusy
+      if (extrasBusy === normalized) return
+      extrasBusy = normalized
+      if (!activeEntity) return
+      const busy = visualBusyNow()
+      panelElement.setAttribute('aria-busy', String(busy))
+      syncDeviceVisual({ busy })
+    },
     hide() {
-      ;(!activeEntity && panelElement.hidden) || ((panelElement.hidden = true), resetPanel(), (activeEntity = null))
+      ;(!activeEntity && panelElement.hidden) ||
+        ((panelElement.hidden = true),
+        panelElement.setAttribute('aria-busy', 'false'),
+        (extrasBusy = false),
+        resetPanel(),
+        (activeEntity = null))
     },
     dispose() {
       isDisposed ||

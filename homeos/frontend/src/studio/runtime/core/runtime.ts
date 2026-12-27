@@ -208,6 +208,19 @@ export function mountInteraction3d(
             extraControls: layout,
           })
       },
+      onRemove(removeItem: any, entityId: string) {
+        if (
+          !isDisposed &&
+          isEditing &&
+          isAuthorized &&
+          (selectedId === removeItem.id || selectedId === kind + ':' + removeItem.id)
+        )
+          notifyEditSubscribers({
+            action: 'extra-control-remove',
+            id: removeItem.id,
+            entityId,
+          })
+      },
       async onControl(extraCommand: any) {
         const currentItem = findCurrentItem(),
           boundExtraCommand = currentItem
@@ -948,6 +961,42 @@ export function mountInteraction3d(
             : []
         })
   }
+  /**
+   * 空气净化器 / 新风风机同设备的 `select.*` 附属实体（如海信新风把「自动」档放在
+   * `select.*_feng_su_dang_wei` 里）：必须随主实体一起订阅，舞台气候面板才能读到 options
+   * 并定位「风速档位」，控制白名单也才会放行这条独立实体的指令。
+   */
+  function collectFreshAirAuxEntityIds() {
+    const entityMetadata = runtimeContext.entityMetadata
+    const auxEntityIds = new Set<string>()
+    for (const purifierEntry of componentProperties.environment?.airPurifiers || []) {
+      const purifierEntityId = String(purifierEntry?.entityId || '')
+      if (!purifierEntityId) continue
+      const purifierMetadata = entityMetadata?.get?.(purifierEntityId)
+      const purifierDeviceId = purifierMetadata?.deviceId || String(purifierEntry?.deviceId || '')
+      const purifierPlatform = purifierMetadata?.platform || ''
+      const purifierObjectId = purifierEntityId.split('.')[1] || ''
+      if (entityMetadata?.values)
+        for (const [candidateEntityId, candidateMetadata] of entityMetadata.entries()) {
+          const candidateDomain = candidateMetadata?.domain || String(candidateEntityId).split('.')[0]
+          if (candidateDomain !== 'select') continue
+          if (candidateMetadata?.disabledBy || ['disabled', 'missing'].includes(candidateMetadata?.status)) continue
+          const sameDevice =
+            !!purifierDeviceId &&
+            candidateMetadata?.deviceId === purifierDeviceId &&
+            (!purifierPlatform || !candidateMetadata?.platform || candidateMetadata.platform === purifierPlatform)
+          const candidateObjectId = String(candidateEntityId).split('.')[1] || ''
+          const sameObjectId =
+            !!purifierObjectId &&
+            (candidateObjectId === purifierObjectId || candidateObjectId.startsWith(purifierObjectId + '_'))
+          if (sameDevice || sameObjectId) auxEntityIds.add(String(candidateEntityId))
+        }
+      // 目录还没就绪时仍把已配置的附加实体带上，兼容旧配置。
+      for (const extraControl of purifierEntry?.extraControls || [])
+        if (extraControl?.entityId) auxEntityIds.add(String(extraControl.entityId))
+    }
+    return [...auxEntityIds]
+  }
   let temperatureUnit: any = null,
     lastCapabilityFetchAtMs = 0,
     isFetchingCapabilities = false
@@ -1170,6 +1219,8 @@ export function mountInteraction3d(
         ].filter(Boolean),
       ),
       ...(componentProperties.environment?.airPurifiers || []),
+      // 同设备风速档位 select：海信新风的「自动」档由独立选择实体承载，不订阅舞台就看不到 options。
+      ...collectFreshAirAuxEntityIds().map((auxEntityId) => ({ entityId: auxEntityId })),
       ...(componentProperties.environment?.exhaustFans || [])
         .filter((exhaustFanEntry: any) => exhaustFanEntry.entityId)
         .map((exhaustFanEntry: any) => ({ entityId: exhaustFanEntry.entityId })),
@@ -2422,6 +2473,7 @@ export function mountInteraction3d(
           ...(componentProperties.security?.locks || []),
           ...collectDeviceExtraEntities(),
           ...collectEnvironmentExtraEntities(),
+          ...collectFreshAirAuxEntityIds().map((auxEntityId) => ({ entityId: auxEntityId })),
           ...(componentProperties.lights || []),
           ...(componentProperties.environment?.airConditioners || []),
           ...(componentProperties.environment?.heatingBoilers || []),
@@ -2504,7 +2556,8 @@ export function mountInteraction3d(
             body: JSON.stringify({
               ...stageMessage.command,
               ...(expectedHaSource ? { expectedHaSource } : {}),
-              ...(['lock', 'climate', 'cover', 'fan', 'water_heater'].includes(stageMessage.command?.domain) ||
+              ...(stageMessage.command?.fanSpeedSelect === true ||
+              ['lock', 'climate', 'cover', 'fan', 'water_heater'].includes(stageMessage.command?.domain) ||
               [
                 'climate-extra',
                 'airer-extra',

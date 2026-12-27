@@ -7,6 +7,7 @@ interface MarkerDomCache {
   tempMeasureHeight: number
   vacuumMeasureKey: string
   vacuumMeasureHeight: number
+  vacuumMeasureWidth: number
   securityMeasureKey: string
   securityMeasureWidth: number
   securityMeasureHeight: number
@@ -23,6 +24,7 @@ export function markerDomCache(element: HTMLElement): MarkerDomCache {
       tempMeasureHeight: 0,
       vacuumMeasureKey: '',
       vacuumMeasureHeight: 0,
+      vacuumMeasureWidth: 0,
       securityMeasureKey: '',
       securityMeasureWidth: 0,
       securityMeasureHeight: 0,

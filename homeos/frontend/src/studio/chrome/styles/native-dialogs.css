@@ -88,8 +88,7 @@
   .settings-dialog.delete-dialog .settings-form,
   .settings-dialog.recovery-dialog .settings-form,
   .settings-dialog.error-dialog .settings-form,
-  .hos-modal-native-dialog > form,
-  .settings-dialog.i3d-unsaved-dialog {
+  .hos-modal-native-dialog > form {
     position: relative;
     z-index: 1;
     padding: var(--wk-space-5, 20px) var(--wk-space-5, 20px) var(--wk-space-4, 16px);
@@ -346,6 +345,18 @@
     padding: 16px 16px 0;
   }
 
+  /* 未保存确认框没有外层 .settings-form：自身不留内边距，由标题区（16px）和动作区（16px）各自收口，
+     动作区不再继承 .hos-modal-footer 的 26px 内边距与黑色底带，否则 440px 宽度下三个按钮会被挤成两行。 */
+  .settings-dialog.i3d-unsaved-dialog {
+    padding: 0;
+  }
+
+  .settings-dialog.i3d-unsaved-dialog .dialog-actions {
+    padding: 0 16px 16px;
+    gap: 8px;
+    background: transparent;
+  }
+
   .native-confirm-icon {
     width: 32px;
     height: 32px;
@@ -532,8 +543,7 @@
     .settings-dialog.delete-dialog .settings-form,
     .settings-dialog.recovery-dialog .settings-form,
     .settings-dialog.error-dialog .settings-form,
-    .hos-modal-native-dialog > form,
-    .settings-dialog.i3d-unsaved-dialog {
+    .hos-modal-native-dialog > form {
       padding: var(--wk-space-4, 16px);
     }
 

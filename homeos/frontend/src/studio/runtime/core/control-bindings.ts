@@ -73,7 +73,16 @@ export function hasControlBinding(properties: any, command: any): boolean {
     typeof deviceKind === 'string' && deviceKind.endsWith('-extra') ? mediaDeviceProfile(deviceKind.slice(0, -6)) : null
   if (mediaExtraProfile) return matchesBinding(devices?.[mediaExtraProfile.collection], matchesExtra)
   if (deviceKind === 'device-extra')
-    return GENERIC_DEVICE_COLLECTIONS.some((collection) => matchesBinding(devices?.[collection], matchesExtra))
+    return GENERIC_DEVICE_COLLECTIONS.some((collection) =>
+      matchesBinding(
+        devices?.[collection],
+        (item: any) =>
+          matchesExtra(item) ||
+          (isMomentary &&
+            (domain === 'switch' || domain === 'input_boolean' || domain === 'fan') &&
+            (item?.entityId === entityId || item?.mainEntityId === entityId)),
+      ),
+    )
   if (Object.hasOwn(ENVIRONMENT_EXTRA_COLLECTIONS, deviceKind))
     return matchesBinding(environment?.[ENVIRONMENT_EXTRA_COLLECTIONS[deviceKind]], matchesExtra)
   const mediaProfile =

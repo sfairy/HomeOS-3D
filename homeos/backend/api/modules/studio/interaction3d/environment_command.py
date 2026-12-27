@@ -58,6 +58,8 @@ class _EnvironmentDeviceFlags:
     is_door_opener: bool
     #: 取暖壁挂炉：主实体 ``climate.*``，绑定集合 ``heatingBoilers``。
     is_heating_boiler: bool
+    #: 新风 / 净化器的同设备「风速档位」选择实体（海信新风「自动」档）。
+    is_fan_speed_select: bool
 
 def _scene_has_model(scene: dict, bindings: list[dict], model_type: str | frozenset[str]) -> bool:
     """绑定的 modelId 是否仍能在户型对应楼层里找到指定类型的模型。
@@ -88,6 +90,7 @@ def _environment_device_flags(command: Any) -> _EnvironmentDeviceFlags:
     is_door_opener = command.device_kind in {'door-opener', 'door-opener-extra'}
     is_heating_boiler = command.device_kind in {'heating-boiler', 'heating-boiler-extra'}
     is_water_heater = command.domain == 'water_heater' or command.device_kind == 'water-heater-extra'
+    is_fan_speed_select = bool(getattr(command, 'fan_speed_select', False))
     generic_device = command.device_kind == 'device-extra'
     extra_domain = command.device_kind in APPLIANCE_EXTRA_KINDS or command.device_kind in {
         'window-opener-extra',
@@ -106,7 +109,11 @@ def _environment_device_flags(command: Any) -> _EnvironmentDeviceFlags:
         # 开门器的实体也是 switch 域，不排掉会被当成净化器兜底（文案与集合都会错）。
         or is_door_opener
         or is_heating_boiler
-    ) and (command.domain == 'fan' or command.device_kind == 'purifier-extra')
+    ) and (
+        command.domain == 'fan'
+        or command.device_kind == 'purifier-extra'
+        or is_fan_speed_select
+    )
     return _EnvironmentDeviceFlags(
         is_climate_extra=is_climate_extra,
         is_bath_heater=is_bath_heater,
@@ -121,6 +128,7 @@ def _environment_device_flags(command: Any) -> _EnvironmentDeviceFlags:
         is_window_opener=is_window_opener,
         is_door_opener=is_door_opener,
         is_heating_boiler=is_heating_boiler,
+        is_fan_speed_select=is_fan_speed_select,
     )
 
 _ENVIRONMENT_DEVICE_KINDS: tuple[tuple[str, str, str | None], ...] = (
@@ -141,7 +149,11 @@ def _environment_device_kind(
     command: Any, flags: _EnvironmentDeviceFlags
 ) -> tuple[str, str]:
     """设备中文名 + 绑定集合名；未识别类型按空气净化器/空调兜底。"""
-    fallback = ('空气净化器', 'airPurifiers') if command.domain == 'fan' or flags.extra_domain else ('空调', 'airConditioners')
+    fallback = (
+        ('空气净化器', 'airPurifiers')
+        if command.domain == 'fan' or flags.extra_domain or getattr(flags, 'is_fan_speed_select', False)
+        else ('空调', 'airConditioners')
+    )
     for flag, label, collection in _ENVIRONMENT_DEVICE_KINDS:
         if getattr(flags, flag):
             return (label, collection or fallback[1])
@@ -191,16 +203,55 @@ def _primary_environment_binding(
         return None
     return next((binding for binding in bindings if binding.get('entityId') == command.entity_id), None)
 
+def _fan_speed_select_owner_binding(
+    bindings: list[dict], command: Any, select_device_id: str = ''
+) -> dict | None:
+    """风速档位选择实体的归属主绑定：按同设备 deviceId 或实体 object_id 前缀关联到风机。"""
+    select_object_id = str(getattr(command, 'entity_id', '') or '').partition('.')[2]
+    scored: list[tuple[int, dict]] = []
+    for binding in bindings:
+        binding_entity_id = str(binding.get('entityId') or '')
+        fan_object_id = binding_entity_id.partition('.')[2]
+        score = 0
+        if select_device_id and binding.get('deviceId') == select_device_id:
+            score += 4
+        if (
+            select_object_id
+            and fan_object_id
+            and (select_object_id == fan_object_id or select_object_id.startswith(fan_object_id + '_'))
+        ):
+            score += 2
+        if score:
+            scored.append((score, binding))
+    if not scored:
+        return None
+    best_score = max(score for score, _ in scored)
+    best_bindings = [binding for score, binding in scored if score == best_score]
+    return best_bindings[0] if len(best_bindings) == 1 else None
+
 def _extra_environment_owners(
     bindings: list[dict], command: Any, flags: _EnvironmentDeviceFlags
 ) -> list[dict]:
     """附加实体所属的绑定列表（仅 extra 分支）。"""
     if not flags.extra_domain:
         return []
-    return [
+    owners = [
         binding
         for binding in bindings
         if any(extra.get('entityId') == command.entity_id for extra in binding.get('extraControls', []))
+    ]
+    if owners or not flags.generic_device:
+        return owners
+    # 通用设备无附加卡片时，主实体本身可作为唯一主开关被角标点击控制。
+    if command.domain not in {'switch', 'input_boolean', 'fan'} or command.service not in {
+        'turn_on',
+        'turn_off',
+    }:
+        return []
+    return [
+        binding
+        for binding in bindings
+        if binding.get('entityId') == command.entity_id or binding.get('mainEntityId') == command.entity_id
     ]
 
 @dataclass(frozen=True)
@@ -472,6 +523,10 @@ def validate_environment_command(
             raise HTTPException(422, detail=f'{name}主实体只支持 switch 或 fan。')
         if command.service not in allowed_services:
             raise HTTPException(422, detail=f'{name}只支持开关' + ('控制。' if command.domain == 'switch' else '与风速控制。'))
+    elif flags.is_fan_speed_select:
+        from .purifier import validate_fan_speed_select_command
+
+        validate_fan_speed_select_command(command.service, command.data, state_row, name=name)
     elif command.domain == 'fan':
         from .purifier import validate_purifier_command
 

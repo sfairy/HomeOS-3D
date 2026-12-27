@@ -150,7 +150,7 @@ export function createConfigurationFeedback({
       closeButton.setAttribute('aria-label', '继续编辑')
       closeButton.addEventListener('click', closeUnsavedDialog)
       mainElement.append(iconElement, copyElement, closeButton)
-      const actionsElement = create('div', '', 'dialog-actions hos-modal-footer'),
+      const actionsElement = create('div', '', 'dialog-actions'),
         actionButtons: HTMLButtonElement[] = []
       const addAction = (label: string, handleClick: () => void) => {
         const actionButton = create('button', label) as HTMLButtonElement

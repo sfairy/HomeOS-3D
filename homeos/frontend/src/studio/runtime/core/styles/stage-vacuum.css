@@ -20,25 +20,45 @@
 .interaction3d-stage .i3d-marker.is-vacuum-status:after {
   border-radius: 10px;
 }
+/* 扫地机卡片：左侧状态图标块 + 名称/电量 + 状态胶囊，下方可展开趣味文案。
+   语义色沿用 --i3d-value-* 令牌，深色玻璃与浅木主题各自取到高对比度色。 */
 .i3d-vacuum-status {
+  --i3d-vacuum-tone: var(--i3d-value-muted, var(--wk-muted, #8794a1));
+  --i3d-vacuum-ink: var(--i3d-vacuum-tone);
+  --i3d-vacuum-soft: color-mix(in srgb, var(--i3d-vacuum-tone) 14%, transparent);
+  --i3d-vacuum-line: color-mix(in srgb, var(--i3d-vacuum-tone) 34%, transparent);
+  --i3d-vacuum-name-ink: var(--wk-ink, #f5f7f9);
+  --i3d-vacuum-chip-ink: color-mix(in srgb, var(--wk-ink-body, #d9e0e5) 84%, transparent);
+  --i3d-vacuum-chip-bg: color-mix(in srgb, var(--wk-ink, #f5f7f9) 8%, transparent);
+  --i3d-vacuum-chip-line: color-mix(in srgb, var(--wk-ink, #f5f7f9) 12%, transparent);
+  --i3d-vacuum-quip-ink: var(--wk-accent-text, #ffc071);
+  --i3d-vacuum-divider: var(--wk-line, rgba(255, 255, 255, 0.09));
   position: absolute;
   left: 50%;
   top: 50%;
   display: grid;
-  gap: 4px;
-  width: 160px;
-  min-width: 0;
-  min-height: 50px;
-  padding: 9px 11px;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "icon head"
+    "icon detail";
+  align-items: center;
+  column-gap: 0.5em;
+  row-gap: 0.38em;
+  width: max-content;
+  min-width: 10.6em;
+  max-width: 15em;
+  min-height: 0;
+  padding: 0.56em 0.74em 0.58em 0.56em;
   box-sizing: border-box;
   border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--wk-glass-panel);
   box-shadow:
     0 6px 16px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
     inset 0 1px rgba(255, 255, 255, 0.06);
   color: var(--wk-ink, #f5f7f9);
-  line-height: 1.35;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
   font-family:
     Helvetica Neue,
     PingFang SC,
@@ -58,15 +78,54 @@
   width: 8px;
   height: 8px;
   transform: rotate(45deg);
-  background: var(--wk-glass-panel);
-  border-right: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
-  border-bottom: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  background: var(--label-arrow, var(--wk-glass-panel));
+  border-right: 1px solid var(--label-border, var(--wk-line, rgba(255, 255, 255, 0.09)));
+  border-bottom: 1px solid var(--label-border, var(--wk-line, rgba(255, 255, 255, 0.09)));
+}
+.i3d-vacuum-status.is-working,
+.i3d-vacuum-status.is-docked {
+  --i3d-vacuum-tone: var(--i3d-value-positive, var(--wk-success-text, #8cebc0));
+}
+.i3d-vacuum-status.is-returning {
+  --i3d-vacuum-tone: var(--i3d-value-info, var(--wk-info-text, #8ce8eb));
+}
+.i3d-vacuum-status.is-paused {
+  --i3d-vacuum-tone: var(--i3d-value-warning, var(--wk-warning-text, #ffd07a));
+}
+.i3d-vacuum-status.is-unavailable {
+  opacity: 0.7;
+  --i3d-vacuum-tone: var(--i3d-value-muted, var(--wk-muted, #8794a1));
+}
+.i3d-vacuum-status-icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 1.9em;
+  height: 1.9em;
+  border: 1px solid var(--i3d-vacuum-line);
+  border-radius: 0.5em;
+  background: var(--i3d-vacuum-soft);
+  color: var(--i3d-vacuum-ink);
+  font-size: 1em;
+}
+.i3d-vacuum-status-glyph {
+  display: block;
+  width: 0.98em;
+  height: 0.98em;
+  background: currentColor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
 }
 .i3d-vacuum-status-head {
+  grid-area: head;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  gap: 0.42em;
   min-width: 0;
 }
 .i3d-vacuum-status-name {
@@ -76,49 +135,64 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 1em;
-  font-weight: 620;
+  font-weight: 700;
+  line-height: 1.2;
   letter-spacing: 0.01em;
+  color: var(--i3d-vacuum-name-ink);
 }
 .i3d-vacuum-status-battery {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 0.3em;
-  padding: 0.12em 0.46em 0.12em 0.38em;
+  padding: 0.16em 0.5em 0.16em 0.42em;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--wk-ink, #f5f7f9) 8%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wk-ink, #f5f7f9) 10%, transparent);
-  color: color-mix(in srgb, var(--wk-ink-body, #d9e0e5) 82%, transparent);
-  font-size: 0.78em;
-  font-weight: 550;
+  background: var(--i3d-vacuum-chip-bg);
+  box-shadow: inset 0 0 0 1px var(--i3d-vacuum-chip-line);
+  color: var(--i3d-vacuum-chip-ink);
+  font-size: 0.7em;
+  font-weight: 600;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
 .i3d-vacuum-status-battery:before {
   content: "";
   flex: none;
-  width: 1.05em;
-  height: 1.05em;
+  width: 1.08em;
+  height: 1.08em;
   background: currentColor;
   opacity: 0.9;
   mask: center / contain no-repeat url("/api/v1/icons/asset/battery.svg");
   -webkit-mask: center / contain no-repeat url("/api/v1/icons/asset/battery.svg");
 }
 .i3d-vacuum-status-battery[data-level="low"] {
-  color: var(--wk-danger-text, #ff9aa0);
-  background: color-mix(in srgb, var(--wk-danger-text, #ff9aa0) 14%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wk-danger-text, #ff9aa0) 26%, transparent);
+  color: var(--i3d-value-danger, var(--wk-danger-text, #ff9aa0));
+  background: color-mix(in srgb, var(--i3d-value-danger, var(--wk-danger-text, #ff9aa0)) 14%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--i3d-value-danger, var(--wk-danger-text, #ff9aa0)) 28%, transparent);
 }
 .i3d-vacuum-status-battery[data-level="unknown"] {
-  color: color-mix(in srgb, var(--wk-muted, #8794a1) 92%, transparent);
+  color: var(--i3d-value-muted, var(--wk-muted, #8794a1));
 }
 .i3d-vacuum-status-detail {
-  display: flex;
+  grid-area: detail;
+  justify-self: start;
+  display: inline-flex;
   align-items: center;
-  gap: 0.4em;
+  gap: 0.34em;
+  max-width: 100%;
   min-width: 0;
-  font-size: 0.85em;
-  color: var(--wk-ink-body, #d9e0e5);
+  box-sizing: border-box;
+  padding: 0.16em 0.56em 0.16em 0.44em;
+  border: 1px solid var(--i3d-vacuum-line);
+  border-radius: 999px;
+  background: var(--i3d-vacuum-soft);
+  color: var(--i3d-vacuum-ink);
+  font-size: 0.72em;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 .i3d-vacuum-status-detail:before {
   content: "";
@@ -127,11 +201,31 @@
   height: 0.46em;
   border-radius: 50%;
   background: currentColor;
-  opacity: 0.55;
-  box-shadow: 0 0 0.5em color-mix(in srgb, currentColor 55%, transparent);
+  opacity: 1;
+  box-shadow: 0 0 0 0.16em color-mix(in srgb, currentColor 24%, transparent);
   transition:
     background 0.24s ease,
-    opacity 0.24s ease;
+    opacity 0.24s ease,
+    box-shadow 0.24s ease;
+}
+@keyframes i3d-vacuum-status-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0.16em color-mix(in srgb, currentColor 24%, transparent);
+    opacity: 1;
+  }
+  50% {
+    box-shadow: 0 0 0 0.34em color-mix(in srgb, currentColor 0%, transparent);
+    opacity: 0.78;
+  }
+}
+.i3d-vacuum-status.is-working .i3d-vacuum-status-detail:before {
+  animation: i3d-vacuum-status-pulse 1.9s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .interaction3d-stage .i3d-vacuum-status.is-working .i3d-vacuum-status-detail:before {
+    animation: none;
+  }
 }
 .i3d-vacuum-status-text {
   flex: 1 1 auto;
@@ -139,38 +233,22 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 1em;
 }
-.i3d-vacuum-status.is-working {
-  border-color: var(--wk-success-line, rgba(95, 214, 154, 0.32));
-  box-shadow:
-    0 6px 16px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
-    0 0 0 1px color-mix(in srgb, var(--wk-success-text, #8cebc0) 12%, transparent);
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"]) .i3d-vacuum-status {
+  --i3d-vacuum-name-ink: #4e4438;
+  --i3d-vacuum-chip-ink: #6b5e4d;
+  --i3d-vacuum-chip-bg: rgba(106, 81, 51, 0.08);
+  --i3d-vacuum-chip-line: rgba(154, 128, 92, 0.28);
+  --i3d-vacuum-quip-ink: #80613a;
+  --i3d-vacuum-divider: rgba(154, 128, 92, 0.24);
 }
-.i3d-vacuum-status.is-working .i3d-vacuum-status-detail,
-.i3d-vacuum-status.is-docked .i3d-vacuum-status-detail {
-  color: var(--wk-success-text, #8cebc0);
-}
-.i3d-vacuum-status.is-working .i3d-vacuum-status-detail:before,
-.i3d-vacuum-status.is-docked .i3d-vacuum-status-detail:before {
-  opacity: 0.95;
-}
-.i3d-vacuum-status.is-returning .i3d-vacuum-status-detail {
-  color: var(--wk-info-text, #8ce8eb);
-}
-.i3d-vacuum-status.is-returning .i3d-vacuum-status-detail:before {
-  opacity: 0.95;
-}
-.i3d-vacuum-status.is-paused .i3d-vacuum-status-detail {
-  color: var(--wk-warning-text, #ffd07a);
-}
-.i3d-vacuum-status.is-paused .i3d-vacuum-status-detail:before {
-  opacity: 0.95;
-}
-.i3d-vacuum-status.is-unavailable {
-  opacity: 0.7;
-}
-.i3d-vacuum-status.is-unavailable .i3d-vacuum-status-detail {
-  color: var(--wk-muted, #8794a1);
+/* 浅木主题旧规则会把详情行统一压成灰棕；状态胶囊需要保留语义色，故用更高优先级覆盖。 */
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-marker.is-vacuum-status
+  .i3d-vacuum-status
+  :is(.i3d-vacuum-status-detail, .i3d-vacuum-status-text) {
+  color: var(--i3d-vacuum-ink);
 }
 .i3d-vacuum-working-layer {
   position: absolute;
@@ -189,8 +267,11 @@
   cursor: default;
 }
 .is-overview-quip .i3d-vacuum-status {
+  display: block;
+  width: 160px;
+  min-width: 0;
+  max-width: none;
   min-height: 28px;
-  gap: 0;
   padding: 7px 10px;
 }
 .is-overview-quip .i3d-vacuum-quip {
@@ -199,13 +280,14 @@
   text-align: center;
 }
 .i3d-vacuum-quip {
+  grid-column: 1 / -1;
   display: block;
-  padding-top: 4px;
-  border-top: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  padding-top: 0.36em;
+  border-top: 1px solid var(--i3d-vacuum-divider);
   white-space: normal;
-  font-size: 0.8em;
+  font-size: 0.74em;
   line-height: 1.4;
-  color: var(--wk-accent-text, #ffc071);
+  color: var(--i3d-vacuum-quip-ink);
   overflow-wrap: anywhere;
 }
 .i3d-toolbar button[aria-pressed="true"] {

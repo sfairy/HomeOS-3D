@@ -54,19 +54,112 @@ function isHeatingBoiler(
   )
 }
 
-/** 壁挂炉是否在制热。 */
+const WATER_HEATER_ACTIVITY_PATTERN =
+  /(?:^|[^a-z])(?:flow_?status|flowstatus|fan_?status|fanstatus|water_?flow|heating|burning|combustion)(?:[^a-z]|$)|水流|水流状态|风机|风机状态|燃烧|加热状态|火排|工作状态|运行状态/i
+/** 燃气热水器附加的水流 / 风机 binary_sensor：用于区分「通电待机」与「正在燃烧加热」。 */
+function resolveWaterHeaterActivity(item: any, states: any): boolean | null {
+  const controls = Array.isArray(item?.extraControls) ? item.extraControls : []
+  let found = false
+  for (const control of controls) {
+    const entityId = String(control?.entityId || '')
+    if (!entityId.startsWith('binary_sensor.')) continue
+    const raw = states instanceof Map ? states.get(entityId) : states?.[entityId]
+    const stateRow = raw?.newState || raw
+    if (!stateRow || stateRow.available === false) continue
+    const value = String(stateRow.state ?? '')
+      .trim()
+      .toLowerCase()
+    if (value !== 'on' && value !== 'off') continue
+    const friendlyName = String(attributesOf(stateRow).friendly_name || ''),
+      normalizedLabel = [control.label, control.name, friendlyName, entityId]
+        .filter(Boolean)
+        .join(' ')
+        .replace(/[._:/\-]+/g, ' ')
+    if (!WATER_HEATER_ACTIVITY_PATTERN.test(entityId) && !WATER_HEATER_ACTIVITY_PATTERN.test(normalizedLabel)) continue
+    found = true
+    if (value === 'on') return true
+  }
+  return found ? false : null
+}
+
+/** 壁挂炉是否在制热。优先看 HA 回传的 `hvac_action`（已到温转 idle 时不再画火焰），缺失时才退回模式名。 */
 function isBoilerHeating(
   deviceState: {
     hvacAction?: string
     action?: string
     mode?: string
     state?: string
+    raw?: { attributes?: Record<string, any> }
   } | null,
 ): boolean {
-  const action = String(deviceState?.hvacAction ?? deviceState?.action ?? '').toLowerCase()
+  const rawAttributes = deviceState?.raw?.attributes || {},
+    action = String(deviceState?.hvacAction ?? deviceState?.action ?? rawAttributes.hvac_action ?? '')
+      .trim()
+      .toLowerCase()
   if (action) return action === 'heating' || action === 'heat'
   const mode = String(deviceState?.mode ?? deviceState?.state ?? '').toLowerCase()
   return mode === 'heat' || mode === 'heating'
+}
+
+/** 把风速/模式名称归一到 0–1 的动画档位，供空调 `fan_mode`、净化器预设等没有 `percentage` 的实体驱动气流速度。 */
+function climateFanSpeedLevel(modeValue: any): number | null {
+  const key = String(modeValue ?? '')
+    .trim()
+    .toLowerCase()
+  if (!key) return null
+  if (/auto|smart|automatic|自动|智能/.test(key)) return 0.6
+  if (/quiet|silent|sleep|mute|low|breeze|diffuse|静音|睡眠|低|微风|柔/.test(key)) return 0.3
+  if (/medium|middle|mid|normal|标准|中|普通/.test(key)) return 0.58
+  if (/turbo|strong|powerful|highest|ultra[_-]?high|max|强劲|超强|最高|超高|强|高/.test(key)) return 0.9
+  return null
+}
+
+/** 把附加卡片在途的乐观期望值叠加到一份状态副本上，让图标动画在 HA 回显前就先跟随操作变化。 */
+function overlayPendingExtraStates(states: any, snapshot: Record<string, any> | null | undefined): any {
+  const entries = snapshot && typeof snapshot === 'object' ? Object.entries(snapshot) : []
+  if (!entries.length) return states
+  const baseStates = states instanceof Map ? Object.fromEntries(states) : { ...(states || {}) }
+  let changed = false
+  for (const [entityId, entry] of entries) {
+    let expected: string | null = null
+    if (entry?.pending && entry.expected !== undefined && entry.expected !== null) expected = String(entry.expected)
+    else if (
+      entry?.rangePending &&
+      entry.type === 'number' &&
+      entry.rangeExpected !== undefined &&
+      entry.rangeExpected !== null
+    )
+      expected = String(entry.rangeExpected?.value ?? entry.rangeExpected)
+    else if (
+      !entry?.pending &&
+      !entry?.rangePending &&
+      entry?.type === 'number' &&
+      entry.previewValue !== undefined &&
+      entry.previewValue !== null
+    )
+      expected = String(entry.previewValue)
+    if (expected === null) continue
+    changed = true
+    const previous = baseStates[entityId]
+    if (previous?.newState && typeof previous.newState === 'object') {
+      baseStates[entityId] = {
+        ...previous,
+        available: true,
+        newState: {
+          ...previous.newState,
+          state: expected,
+          available: true,
+        },
+      }
+    } else {
+      baseStates[entityId] = {
+        ...(previous && typeof previous === 'object' ? previous : {}),
+        state: expected,
+        available: true,
+      }
+    }
+  }
+  return changed ? baseStates : states
 }
 
 /** 面板标题：壁挂炉用专属 aria，其余沿用调用方给的名字。 */
@@ -133,6 +226,8 @@ type ClimatePanelOptions = {
   element?: any
   onControl?: (...args: any[]) => any
   onLayout?: (...args: any[]) => any
+  /** 配置预览编辑态下右键删除附加卡片。 */
+  onRemove?: (entityId: string) => unknown
   modeHistory?: any
   /** 宿主已经装好的反馈聚合区（`createPopupFeedback` 实例）；缺省时面板自建。 */
   feedbackSlot?: any
@@ -168,6 +263,7 @@ export function createClimatePanel({
   feedbackSlot: hostFeedbackSlot,
   onControl: onControl = async () => {},
   onLayout: onLayout = () => {},
+  onRemove: onRemove = undefined,
   modeHistory: modeHistory = createClimateModeHistory(),
 }: ClimatePanelOptions = {}) {
   const document = hostElement?.ownerDocument || globalThis.document,
@@ -194,7 +290,9 @@ export function createClimatePanel({
     document,
     onActivate: () => togglePower(),
   })
-  let lastVisualState: any = null
+  let lastVisualState: any = null,
+    extrasBusy = false,
+    pendingExtrasSnapshot: Record<string, any> = {}
   const syncDeviceVisual = (patch: Record<string, any> = {}) => {
     if (!lastVisualState) return
     lastVisualState = { ...lastVisualState, ...patch }
@@ -360,6 +458,21 @@ export function createClimatePanel({
         viewModel.item,
       ),
     onLayout: onLayout,
+    onRemove: onRemove,
+    onPendingChange(snapshot: Record<string, any>) {
+      pendingExtrasSnapshot = snapshot || {}
+      extrasBusy = Object.keys(pendingExtrasSnapshot).some(
+        (entityId) => pendingExtrasSnapshot[entityId]?.pending || pendingExtrasSnapshot[entityId]?.rangePending,
+      )
+      if (isDisposed || !lastVisualState) return
+      const busy = isSending || !!viewModel.busy || extrasBusy
+      rootElement.setAttribute('aria-busy', String(busy))
+      syncDeviceVisual({ busy })
+      // 额外卡片（浴霸照明/吹风、净化器开关等）的乐观态会改变整枚图标的运行/通道语义，等本轮回调结束后重算一次完整视觉。
+      queueMicrotask(() => {
+        if (!isDisposed && lastVisualState) render()
+      })
+    },
   })
   let viewModel: ClimatePanelViewModel = {},
     deviceState: ClimateDeviceState = climateState('', null),
@@ -420,16 +533,18 @@ export function createClimatePanel({
       if (!key) return ''
       return (purifierPresetLabels as any)[key.toLowerCase()] || key
     },
+    /** 当前用于推导视觉的状态：以实时状态为底，叠加附加卡片在途的乐观值（开关/选项/数值）。 */
+    resolveVisualStates = () => {
+      const baseStates =
+        viewModel?.states instanceof Map ? Object.fromEntries(viewModel.states) : { ...(viewModel?.states || {}) }
+      const mainEntityId = viewModel?.item?.entityId || deviceState.entityId
+      if (mainEntityId && deviceState.raw) baseStates[mainEntityId] = deviceState.raw
+      return overlayPendingExtraStates(baseStates, pendingExtrasSnapshot)
+    },
     resolveDisplayPowerOn = () => {
       if (draftPowerOn !== null) return !!draftPowerOn
-      if (viewModel?.item?.airPurifier) return !!purifierState(viewModel.item, viewModel.states || {}).on
-      if (viewModel?.item?.pedestalFan) {
-        const fanSnap = resolveFanBindingState(viewModel.item, {
-          ...(viewModel.states || {}),
-          ...(deviceState.entityId && deviceState.raw ? { [deviceState.entityId]: deviceState.raw } : {}),
-        })
-        return !!fanSnap?.on
-      }
+      if (viewModel?.item?.airPurifier) return !!purifierState(viewModel.item, resolveVisualStates()).on
+      if (viewModel?.item?.pedestalFan) return !!resolveFanBindingState(viewModel.item, resolveVisualStates())?.on
       return !!deviceState.on
     },
     resolveClimateVisualMode = (modeValue: any, isPoweredOn: any) =>
@@ -491,8 +606,11 @@ export function createClimatePanel({
       }
       return
     }
-    if (command.service === 'set_percentage') {
-      // 手动选档位：立即取消运行模式的高亮，避免「由模式控制」与档位同时被选中
+    if (
+      command.service === 'set_percentage' ||
+      (command.service === 'select_fan_speed' && command.fanSpeedSelect === true)
+    ) {
+      // 手动选档位 / 选择「自动」风速：立即取消运行模式的高亮，避免「由模式控制」与档位同时被选中
       draftPresetMode = ''
       draftPowerOn = true
       armOptimisticTimeout()
@@ -629,7 +747,17 @@ export function createClimatePanel({
   function requestControl(requestedService: any, controlValue: any) {
     if (canControl())
       try {
-        return sendControl(climateControl(deviceState, requestedService, controlValue))
+        return sendControl(
+          requestedService === 'select_fan_speed'
+            ? {
+                entityId: controlValue.entityId,
+                domain: 'select',
+                service: 'select_option',
+                data: { option: String(controlValue.option || '自动') },
+                fanSpeedSelect: true,
+              }
+            : climateControl(deviceState, requestedService, controlValue),
+        )
       } catch (controlBuildError: any) {
         errorText = controlBuildError.message
         render()
@@ -660,6 +788,42 @@ export function createClimatePanel({
       }
     }
     return requestControl(serviceName, optionValue)
+  }
+  /** 点「自动」档：海信新风把自动档放在同设备独立的 `select.*` 风速档位实体里，旧集成回退到 `fan.set_percentage`。 */
+  function requestAutoFanSpeed(speedLevel: any) {
+    const autoSpeedSelect = findFanSpeedSelectState(viewModel.states, deviceState.entityId),
+      speedSelectEntityId = autoSpeedSelect?.entityId || ''
+    if (!(deviceState.fanSpeedReported === true || speedSelectEntityId)) {
+      // 旧版集成没有 fan_speed 属性 / 选择实体，percentage 0 仍可表示自动，保留兼容回退。
+      speedFeedback.commit('speed', speedLevel.percentage)
+      return requestControl('set_percentage', speedLevel.percentage)
+    }
+    if (!speedSelectEntityId) {
+      errorText = '未找到「风速档位」选择实体，请重新加载海信新风集成后重试。'
+      render()
+      return
+    }
+    const preferredAutoOption = String(speedLevel.option || '自动'),
+      autoOption =
+        autoSpeedSelect!.options.find((option: string) => option === preferredAutoOption) ||
+        autoSpeedSelect!.options.find((option: string) => /^(?:auto|自动)$/i.test(option.trim())) ||
+        preferredAutoOption,
+      selectControlValue = {
+        entityId: speedSelectEntityId,
+        option: autoOption,
+      }
+    speedFeedback.commit('speed', speedLevel.percentage)
+    // 关机时先开机再切「自动」档：select.select_option 只改档位，不像 fan.set_percentage 那样顺带开机。
+    if (deviceState.purifier && !resolveDisplayPowerOn() && canControl()) {
+      try {
+        const startQueued = sendControl(climatePowerControl(deviceState, true, modeHistory.get(deviceState.entityId))),
+          autoQueued = requestControl('select_fan_speed', selectControlValue)
+        return Promise.allSettled([startQueued, autoQueued])
+      } catch (powerError: any) {
+        return ((errorText = powerError.message), render(), Promise.resolve([]))
+      }
+    }
+    return requestControl('select_fan_speed', selectControlValue)
   }
   powerButton.addEventListener('click', () => togglePower())
   decreaseButton.addEventListener('click', () => {
@@ -819,7 +983,8 @@ export function createClimatePanel({
     if (isDisposed) return
     const activeItem = viewModel.item || {},
       hasEntity = !!activeItem.entityId,
-      isControllable = canControl()
+      isControllable = canControl(),
+      visualStates = resolveVisualStates()
     rootElement.setAttribute(
       'aria-label',
       isHeatingBoiler(activeItem)
@@ -877,7 +1042,7 @@ export function createClimatePanel({
       (statusElement.textContent = '各功能独立控制')
     activeItem.climateType === 'bath-heater' &&
       !viewModel.editing &&
-      (statusElement.textContent = bathHeaterState(activeItem, viewModel.states).label)
+      (statusElement.textContent = bathHeaterState(activeItem, visualStates).label)
     // 取暖壁挂炉：制热时明确写「正在制热」—— 壁挂炉的主实体是 climate，只显示「制热」会和空调混在一起看不出是地暖在烧。
     isHeatingBoiler(activeItem) &&
       !hasEntity &&
@@ -888,13 +1053,9 @@ export function createClimatePanel({
       !viewModel.editing &&
       isBoilerHeating(deviceState) &&
       (statusElement.textContent = BOILER_COPY.heating)
-    const fanStatus = activeItem.pedestalFan
-      ? resolveFanBindingState(activeItem, {
-          ...(viewModel.states || {}),
-          ...(activeItem.entityId && deviceState.raw ? { [activeItem.entityId]: deviceState.raw } : {}),
-        })
-      : null
-    const purifierStatus = activeItem.airPurifier ? purifierState(activeItem, viewModel.states) : null
+    const fanStatus = activeItem.pedestalFan ? resolveFanBindingState(activeItem, visualStates) : null
+    const purifierStatus = activeItem.airPurifier ? purifierState(activeItem, visualStates) : null
+    const bathStatus = activeItem.climateType === 'bath-heater' ? bathHeaterState(activeItem, visualStates) : null
     const effectivePresetMode = String(draftPresetMode ?? deviceState.presetMode ?? '').trim()
     fanStatus && !viewModel.editing && (statusElement.textContent = fanStatus.label || statusElement.textContent)
     // 新风/净化器：状态跟草稿电源，开机时优先显示运行模式名
@@ -933,8 +1094,9 @@ export function createClimatePanel({
           : '净化器风速档位',
     )
     const displayState = fanStatus || purifierStatus || deviceState,
-      effectiveOn = !!(displayState.available && resolveDisplayPowerOn()),
       effectiveMode = String(draftMode ?? deviceState.mode ?? 'off'),
+      effectiveTemperature = resolveTemperature()
+    let effectiveOn = !!(displayState.available && resolveDisplayPowerOn()),
       effectiveVisualMode = fanStatus
         ? effectiveOn && (fanStatus.running || draftPowerOn === true)
           ? 'fan'
@@ -944,19 +1106,28 @@ export function createClimatePanel({
             ? 'other'
             : 'off'
           : resolveClimateVisualMode(effectiveMode, effectiveOn),
-      effectiveAccent = resolveClimateAccent(effectiveVisualMode),
-      effectiveTemperature = resolveTemperature(),
       effectiveRunning = !!(
         displayState.available &&
         effectiveOn &&
         (displayState.running || draftPowerOn === true || draftMode !== null || draftPresetMode !== null)
       )
-    const climateStatusText = statusElement.textContent || '',
+    // 浴霸的照明/吹风经常拆成独立实体：以通道状态覆盖主实体开关，照明不画暖风、只亮灯光，吹风才驱动气流与暖色。
+    bathStatus &&
+      ((effectiveOn = !!(bathStatus.available && bathStatus.on)),
+      (effectiveRunning = !!(effectiveOn && bathStatus.running)),
+      (effectiveVisualMode = bathStatus.visualMode))
+    // 燃气热水器：按水流 / 风机状态判断是否真正加热，通电待机时不空转热浪。
+    const waterHeaterActivity = deviceState.waterHeater ? resolveWaterHeaterActivity(activeItem, visualStates) : null
+    if (waterHeaterActivity !== null && !bathStatus) effectiveRunning = !!(effectiveOn && waterHeaterActivity)
+    const effectiveAccent = resolveClimateAccent(effectiveVisualMode),
+      displayAvailable = bathStatus ? !!bathStatus.available : !!displayState.available,
+      bathLightOn = !!bathStatus && bathStatus.available && bathStatus.active.includes('light'),
+      climateStatusText = statusElement.textContent || '',
       climateStatusTone: ValueTone = viewModel.editing
         ? 'muted'
         : !hasEntity
           ? 'muted'
-          : !displayState.available
+          : !displayAvailable
             ? 'muted'
             : /离线|不可用|错误|故障|异常|失败/.test(climateStatusText)
               ? 'danger'
@@ -964,7 +1135,7 @@ export function createClimatePanel({
                 ? 'positive'
                 : 'muted'
     setValueTone(statusElement, climateStatusTone, 'state')
-    rootElement.dataset.climateMode = displayState.available ? effectiveVisualMode : 'off'
+    rootElement.dataset.climateMode = displayAvailable ? effectiveVisualMode : 'off'
     rootElement.classList.toggle('is-preview', !!viewModel.editing)
     rootElement.classList.toggle('is-on', effectiveOn)
     rootElement.classList.toggle('is-running', effectiveRunning)
@@ -978,7 +1149,7 @@ export function createClimatePanel({
         !activeItem.entityId
       ) || !!(deviceState.waterHeater && !deviceState.canTurnOn && !deviceState.canTurnOff)
     powerButton.textContent = effectiveOn ? '关闭' : '开启'
-    rootElement.setAttribute('aria-busy', String(isSending || !!viewModel.busy))
+    rootElement.setAttribute('aria-busy', String(isSending || !!viewModel.busy || extrasBusy))
     powerButton.disabled =
       !isControllable ||
       (!deviceState.turnOnSupported && !deviceState.modes!.some((modeId) => modeId !== 'off')) ||
@@ -1013,18 +1184,62 @@ export function createClimatePanel({
         reportedSpeed !== null && reportedSpeed !== undefined && Number.isFinite(Number(reportedSpeed))
           ? Math.max(0, Math.min(100, Number(reportedSpeed)))
           : null,
-      visualSpeedPercent = reportedSpeedPercent !== null ? reportedSpeedPercent : effectiveRunning ? 60 : 0
-    const visualSpeedLevel = visualSpeedPercent / 100,
-      visualIntensity = effectiveOn ? (effectiveRunning ? 0.55 + visualSpeedLevel * 0.45 : 0.5) : 0
+      fanModeLevel = climateFanSpeedLevel(
+        draftPresetMode ?? deviceState.fanMode ?? deviceState.presetMode ?? deviceState.mode,
+      ),
+      purifierSpeedLevel =
+        purifierStatus && purifierStatus.available && effectiveRunning
+          ? Math.max(0, Math.min(1, Number(purifierStatus.strength) || 0))
+          : 0,
+      heatingBoiler = isHeatingBoiler(activeItem),
+      heatingDemand =
+        heatingBoiler &&
+        effectiveRunning &&
+        deviceState.currentTemperature !== null &&
+        deviceState.currentTemperature !== undefined &&
+        typeof effectiveTemperature === 'number'
+          ? Math.max(0, Math.min(1, (Number(effectiveTemperature) - Number(deviceState.currentTemperature)) / 8))
+          : null
+    // 没有 percentage 的实体（空调 fan_mode、净化器预设、壁挂炉温差）也要给出连续的 0–1 动画档位。
+    let visualSpeedLevel =
+      reportedSpeedPercent !== null && reportedSpeedPercent > 0
+        ? reportedSpeedPercent / 100
+        : purifierSpeedLevel > 0
+          ? purifierSpeedLevel
+          : fanModeLevel !== null && effectiveRunning
+            ? fanModeLevel
+            : effectiveRunning
+              ? 0.6
+              : 0
+    heatingBoiler && effectiveRunning && heatingDemand !== null && (visualSpeedLevel = 0.5 + heatingDemand * 0.5)
+    let visualIntensity = bathStatus
+      ? effectiveOn
+        ? effectiveRunning
+          ? 0.85
+          : 0.55
+        : 0
+      : effectiveOn
+        ? effectiveRunning
+          ? 0.55 + visualSpeedLevel * 0.45
+          : 0.5
+        : 0
+    const visualDisplayText = bathStatus
+      ? bathStatus.active.includes('fan')
+        ? '暖风'
+        : bathLightOn
+          ? '照明'
+          : bathStatus.label
+      : statusElement.textContent || ''
     lastVisualState = {
       kind: resolveClimateVisualKind(activeItem, deviceState),
       on: effectiveOn,
       running: effectiveRunning,
-      available: !!displayState.available,
+      lightOn: bathLightOn,
+      available: displayAvailable,
       disabled: !!powerButton.disabled || isSending || !!viewModel.busy,
       interactive: !powerButton.hidden && !powerButton.disabled && !isSending && !viewModel.busy,
       hidden: !!powerButton.hidden,
-      busy: isSending || !!viewModel.busy,
+      busy: isSending || !!viewModel.busy || extrasBusy,
       label: titleElement.textContent || '设备',
       accent: effectiveAccent,
       mode: effectiveMode,
@@ -1033,7 +1248,7 @@ export function createClimatePanel({
       temperature: typeof effectiveTemperature === 'number' ? effectiveTemperature : null,
       level: visualSpeedLevel,
       intensity: visualIntensity,
-      displayText: statusElement.textContent || '',
+      displayText: visualDisplayText,
     }
     deviceVisual.sync(lastVisualState)
     thermostatSlotElement.hidden = targetOutputElement.hidden =
@@ -1054,32 +1269,108 @@ export function createClimatePanel({
       replaceChildren(speedLevelsElement),
       speedLevelsElement.style.setProperty('--i3d-speed-columns', fanSpeedColumns(speedLevels.length)),
       (list = speedLevels.map((speedLevel) => {
-        const speedChoiceButton = createElement('button', 'i3d-climate-choice', speedLevel.label)
-        return (
-          (speedChoiceButton.type = 'button'),
-          speedChoiceButton.addEventListener('click', () => {
-            speedFeedback.commit('speed', speedLevel.percentage)
-            requestControl('set_percentage', speedLevel.percentage)
-          }),
-          speedLevelsElement.append(speedChoiceButton),
-          {
-            button: speedChoiceButton,
-            ...speedLevel,
+        const speedChoiceButton = createElement('button', 'i3d-climate-choice')
+        speedChoiceButton.type = 'button'
+        // 风速档位按钮只展示档位名称，不再在按钮内显示百分比数值
+        speedChoiceButton.textContent = speedLevel.label
+        const speedChoiceLabel = speedLevel.label
+        speedChoiceButton.title = speedChoiceLabel
+        speedChoiceButton.setAttribute('aria-label', speedChoiceLabel)
+        speedChoiceButton.addEventListener('click', () => {
+          if (speedLevel.auto === true) {
+            requestAutoFanSpeed(speedLevel)
+            return
           }
-        )
+          speedFeedback.commit('speed', speedLevel.percentage)
+          requestControl('set_percentage', speedLevel.percentage)
+        })
+        speedLevelsElement.append(speedChoiceButton)
+        return {
+          button: speedChoiceButton,
+          ...speedLevel,
+        }
       })))
+    const autoSpeedIndex = speedLevels.findIndex((speedEntry: any) => speedEntry.auto === true),
+      fanSpeedKey = String(deviceState.fanSpeedKey || '')
+        .trim()
+        .toLowerCase(),
+      fanSpeedName = String(deviceState.fanSpeedName || '').trim(),
+      reportedSpeedMatchesDevice =
+        reportedSpeedPercent !== null &&
+        deviceState.percentage !== null &&
+        deviceState.percentage !== undefined &&
+        Math.abs(reportedSpeedPercent - Number(deviceState.percentage)) <= 0.001,
+      hasOptimisticSpeed = reportedSpeedPercent !== null && !reportedSpeedMatchesDevice,
+      // 海信新风：「自动」档在独立 select 里，当前档位以选择实体状态为准（与 fan 百分比互补）。
+      fanSpeedSelectState = deviceState.purifier
+        ? findFanSpeedSelectState(viewModel.states, deviceState.entityId)
+        : null,
+      fanSpeedSelectOption = String(fanSpeedSelectState?.currentOption || '').trim()
     let activeSpeedIndex = -1
-    resolveDisplayPowerOn() &&
-      reportedSpeedPercent !== null &&
-      reportedSpeedPercent > 0 &&
-      (activeSpeedIndex = speedLevels.findIndex(
-        (speedEntry) => Math.abs(speedEntry.percentage - reportedSpeedPercent) <= 1,
-      ))
+    if (resolveDisplayPowerOn() && speedLevels.length) {
+      if (hasOptimisticSpeed) {
+        activeSpeedIndex =
+          reportedSpeedPercent === 0 && autoSpeedIndex >= 0
+            ? autoSpeedIndex
+            : speedLevels.findIndex(
+                (speedEntry) =>
+                  speedEntry.auto !== true &&
+                  speedEntry.percentage !== null &&
+                  Math.abs(speedEntry.percentage - reportedSpeedPercent) <= 1,
+              )
+      } else {
+        const selectSpeedIndex = fanSpeedSelectOption
+          ? speedLevels.findIndex((speedEntry: any) =>
+              speedEntry.auto === true
+                ? /^(?:auto|自动)$/i.test(fanSpeedSelectOption)
+                : speedEntry.option === fanSpeedSelectOption ||
+                  speedEntry.displayLabel === fanSpeedSelectOption ||
+                  speedEntry.label === fanSpeedSelectOption,
+            )
+          : -1
+        if (selectSpeedIndex >= 0) activeSpeedIndex = selectSpeedIndex
+        else if (
+          fanSpeedKey === 'auto' ||
+          fanSpeedName === '自动' ||
+          (autoSpeedIndex >= 0 && reportedSpeedPercent === 0)
+        ) {
+          activeSpeedIndex = autoSpeedIndex
+        } else if (fanSpeedName) {
+          activeSpeedIndex = speedLevels.findIndex(
+            (speedEntry) =>
+              speedEntry.label === fanSpeedName ||
+              speedEntry.displayLabel === fanSpeedName ||
+              speedEntry.option === fanSpeedName,
+          )
+        } else if (reportedSpeedPercent !== null && reportedSpeedPercent > 0) {
+          activeSpeedIndex = speedLevels.findIndex(
+            (speedEntry) =>
+              speedEntry.auto !== true &&
+              speedEntry.percentage !== null &&
+              Math.abs(speedEntry.percentage - reportedSpeedPercent) <= 1,
+          )
+        }
+      }
+    }
+    // 档位选中后按该档的真实百分比再精修一次图标转速（如海信新风自动档=中速、超高=满速）。
+    if (effectiveRunning && activeSpeedIndex >= 0 && !bathStatus && !heatingBoiler) {
+      const activeSpeed = speedLevels[activeSpeedIndex],
+        activePercent = activeSpeed?.auto ? 65 : Number(activeSpeed?.percentage)
+      if (Number.isFinite(activePercent) && activePercent > 0) {
+        const refinedSpeedLevel = Math.max(0, Math.min(1, activePercent / 100))
+        if (Math.abs(refinedSpeedLevel - visualSpeedLevel) > 0.01) {
+          visualSpeedLevel = refinedSpeedLevel
+          visualIntensity = 0.55 + refinedSpeedLevel * 0.45
+          lastVisualState = { ...lastVisualState, level: refinedSpeedLevel, intensity: visualIntensity }
+          deviceVisual.sync({ level: refinedSpeedLevel, intensity: visualIntensity })
+        }
+      }
+    }
     speedLevels.length &&
       (fanSpeedLabelElement.textContent =
         activeSpeedIndex >= 0
-          ? '风速 · ' + speedLevels[activeSpeedIndex].label
-          : effectivePresetMode
+          ? '风速 · ' + (speedLevels[activeSpeedIndex].displayLabel || speedLevels[activeSpeedIndex].label)
+          : effectivePresetMode && (reportedSpeedPercent === null || reportedSpeedPercent === 0)
             ? '风速 · 由模式控制'
             : resolveDisplayPowerOn()
               ? '风速 ' + (reportedSpeedPercent ?? '--') + '%'
@@ -1202,6 +1493,7 @@ export function createClimatePanel({
       (pendingControlPromise = Promise.resolve()),
       (isSending = false),
       (errorText = ''),
+      (pendingExtrasSnapshot = {}),
       clearPendingState(),
       feedbackTracker.dispose(),
       (feedbackTracker = createFeedback()),
@@ -1268,7 +1560,7 @@ export function createClimatePanel({
     draftPresetMode !== null && deviceState.presetMode === draftPresetMode && (draftPresetMode = null)
     draftPowerOn !== null &&
       deviceState.on === draftPowerOn &&
-      (!viewModel.item?.airPurifier || purifierState(viewModel.item, viewModel.states || {}).on === draftPowerOn) &&
+      (!viewModel.item?.airPurifier || purifierState(viewModel.item, resolveVisualStates()).on === draftPowerOn) &&
       (draftPowerOn = null)
     draftMode === null &&
       draftPresetMode === null &&
@@ -1328,6 +1620,10 @@ export function waterHeaterCapabilityStatusLabel(entityState: any) {
     return entityState?.state === 'unavailable' || entityState?.available === false ? '设备不可用' : '状态未知'
   if (capabilities.away) return '离家模式'
   if (entityState.state === 'off') return '已关闭'
+  const hvacAction = String(entityState?.attributes?.hvac_action ?? '')
+    .trim()
+    .toLowerCase()
+  if (hvacAction === 'heating' || hvacAction === 'heat') return '正在加热'
   const presentationMode = climateRendererModule.climatePresentationMode(entityState, 'water-heater')
   return presentationMode === 'on'
     ? '已开启'
@@ -1344,7 +1640,83 @@ export const {
   climateOptionPresentation,
   climateDialogTitle,
 } = climateRendererModule
-function purifierSpeedLevels(percentageStep: any) {
+/** 海信新风风速档位（与 ha_hisense `FRESH_AIR_FAN_SPEEDS` 对齐）。 */
+const HISENSE_FRESH_AIR_SPEED_LEVELS = [
+  { key: 'auto', label: '自动', displayLabel: '自动', option: '自动', percentage: 0, auto: true },
+  { key: 'breeze', label: '微风', displayLabel: '微风（16%）', option: '微风（16%）', percentage: 16 },
+  { key: 'ultra_low', label: '超低', displayLabel: '超低（33%）', option: '超低（33%）', percentage: 33 },
+  { key: 'low', label: '低风', displayLabel: '低风（50%）', option: '低风（50%）', percentage: 50 },
+  { key: 'medium', label: '中风', displayLabel: '中风（66%）', option: '中风（66%）', percentage: 66 },
+  { key: 'high', label: '高风', displayLabel: '高风（83%）', option: '高风（83%）', percentage: 83 },
+  { key: 'ultra_high', label: '超高', displayLabel: '超高（100%）', option: '超高（100%）', percentage: 100 },
+]
+/** 在同设备的状态表里定位「风速档位」选择实体及其当前状态（海信新风新版集成用于「自动」档）。 */
+function findFanSpeedSelectState(states: any, fanEntityId: any) {
+  if (!states || typeof states !== 'object') return null
+  const fanObjectId = String(fanEntityId || '').split('.')[1] || '',
+    expectedOptions = HISENSE_FRESH_AIR_SPEED_LEVELS.map((speedLevel) => speedLevel.option),
+    normalizedExpectedOptions = expectedOptions.map((option) => option.trim().toLowerCase())
+  let bestMatch: any = null,
+    bestScore = -1
+  for (const entityId of Object.keys(states)) {
+    if (!entityId.startsWith('select.')) continue
+    const stateEntry = states[entityId],
+      stateRow = stateEntry?.newState || stateEntry,
+      attributes = attributesOf(stateRow),
+      options = stringOptions(attributes.options)
+    if (!options.length) continue
+    const objectId = entityId.split('.')[1] || '',
+      friendlyName = String(attributes.friendly_name || ''),
+      normalizedOptions = options.map((option) => option.trim().toLowerCase()),
+      matchedExpectedOptions = normalizedExpectedOptions.filter((expectedOption) =>
+        normalizedOptions.includes(expectedOption),
+      ).length,
+      hasAutoOption = normalizedOptions.some((option) => option === '自动' || option.includes('auto')),
+      looksLikeSpeedSelect = /风速|档位|fan_speed|feng_su|speed/i.test(entityId + ' ' + friendlyName),
+      matchesObjectPrefix =
+        !!fanObjectId &&
+        (objectId === fanObjectId ||
+          objectId === fanObjectId + '_feng_su_dang_wei' ||
+          objectId.startsWith(fanObjectId + '_'))
+    // 优先匹配完整档位选项表；如果不同集成只暴露了部分/英文选项，退而接受「风速档位」命名的自动选择实体。
+    if (matchedExpectedOptions < expectedOptions.length && !(hasAutoOption && looksLikeSpeedSelect)) continue
+    const score =
+      (matchesObjectPrefix ? 8 : 0) +
+      (matchedExpectedOptions === expectedOptions.length ? 4 : 0) +
+      (looksLikeSpeedSelect ? 2 : 0) +
+      (hasAutoOption ? 1 : 0)
+    if (score > bestScore) {
+      bestScore = score
+      bestMatch = {
+        entityId,
+        stateRow,
+        attributes,
+        options,
+        currentOption: String(stateRow?.state || '').trim(),
+      }
+    }
+  }
+  return bestMatch
+}
+function isHisenseFreshAirFan(attributes: any) {
+  if (!attributes || typeof attributes !== 'object') return false
+  if (Object.hasOwn(attributes, 'fan_speed') || Object.hasOwn(attributes, 'fan_speed_name')) return true
+  const presetModes = stringOptions(attributes.preset_modes)
+  return (
+    ['节能新风', '循环净化', '普通换气', '智慧自动'].filter((modeName) => presetModes.includes(modeName)).length >= 2
+  )
+}
+function purifierSpeedLevels(
+  percentageStep: any,
+  attributes: any = null,
+): Array<{
+  label: string
+  percentage: number
+  displayLabel?: string
+  option?: string
+  auto?: boolean
+}> {
+  if (isHisenseFreshAirFan(attributes)) return HISENSE_FRESH_AIR_SPEED_LEVELS.map((speedLevel) => ({ ...speedLevel }))
   const step = haNumber(percentageStep)
   if (step === null || step <= 0 || step > 100) return []
   const levelCount = Math.round(100 / step)
@@ -1365,7 +1737,18 @@ export function climateState(entityId: any, receivedState: any) {
     attributes = attributesOf(stateObject)
   if (/^water_heater\.[a-z0-9_]+$/.test(entityId)) {
     const heaterCapabilities = waterHeaterRendererModule.waterHeaterCapabilities(stateObject),
-      isWaterHeaterOn = heaterCapabilities.available && climateIsPoweredOn(stateObject, 'water-heater')
+      isWaterHeaterOn = heaterCapabilities.available && climateIsPoweredOn(stateObject, 'water-heater'),
+      waterHeaterAction = String(attributes.hvac_action ?? '')
+        .trim()
+        .toLowerCase(),
+      waterHeaterStateText = String(stateObject.state ?? '')
+        .trim()
+        .toLowerCase(),
+      isWaterHeaterHeating =
+        isWaterHeaterOn &&
+        (waterHeaterAction
+          ? waterHeaterAction === 'heating' || waterHeaterAction === 'heat'
+          : !['off', 'idle', 'standby', 'none', 'unknown', 'unavailable'].includes(waterHeaterStateText))
     return {
       entityId: entityId,
       raw: stateObject,
@@ -1373,7 +1756,7 @@ export function climateState(entityId: any, receivedState: any) {
       ...heaterCapabilities,
       available: heaterCapabilities.available,
       on: isWaterHeaterOn,
-      running: false,
+      running: isWaterHeaterHeating,
       name: attributes.friendly_name || '热水器',
       mode: climateRendererModule.climatePresentationMode(stateObject, 'water-heater'),
       visualMode: isWaterHeaterOn ? 'heat' : 'off',
@@ -1387,7 +1770,8 @@ export function climateState(entityId: any, receivedState: any) {
   }
   if (/^fan\.[a-z0-9_]+$/.test(entityId)) {
     const isPurifierAvailable = stateObject.available !== false && ['on', 'off'].includes(stateObject.state),
-      percentage = haNumber(attributes.percentage),
+      fanSpeedPercentage = haNumber(attributes.fan_speed_percentage),
+      percentage = fanSpeedPercentage ?? haNumber(attributes.percentage),
       purifierCapabilities = fanCapabilities(attributes)
     return {
       entityId: entityId,
@@ -1404,9 +1788,14 @@ export function climateState(entityId: any, receivedState: any) {
       temperatureSupported: false,
       rangeSupported: false,
       percentage: percentage,
+      fanSpeedKey: String(attributes.fan_speed || '').trim(),
+      fanSpeedName: String(attributes.fan_speed_name || '').trim(),
+      fanSpeedReported: Object.hasOwn(attributes, 'fan_speed') || Object.hasOwn(attributes, 'fan_speed_name'),
       ...purifierCapabilities,
       percentageStep: haNumber(attributes.percentage_step) || 1,
-      speedLevels: purifierCapabilities.percentageSupported ? purifierSpeedLevels(attributes.percentage_step) : [],
+      speedLevels: purifierCapabilities.percentageSupported
+        ? purifierSpeedLevels(attributes.percentage_step, attributes)
+        : [],
       modes: ['off', 'on'],
       fanModes: [] as any[],
       swingModes: [] as any[],

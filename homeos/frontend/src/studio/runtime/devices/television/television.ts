@@ -129,7 +129,8 @@ export function createTelevisionPanel({
     instanceId = 0,
     isDisposed = false,
     isBusy = false,
-    isPowerConfirmed = false
+    isPowerConfirmed = false,
+    extrasBusy = false
   /** 当前设备的身份键。只用于「这次回调还属不属于同一台设备」的判定：同层换型号、换实体都会得到新键，旧请求的回调随即作废。 */
   function currentDeviceKey() {
     const item = viewModel?.item || {},
@@ -146,6 +147,9 @@ export function createTelevisionPanel({
   /** 渲染用的媒体 profile：投影仪与电视共用一套弹窗，只有文案与屏幕图层不同。 */
   function currentMediaProfile() {
     return mediaDeviceProfile(viewModel?.item?.deviceKind) || mediaDeviceProfile('television')!
+  }
+  function visualBusyNow() {
+    return pendingPower !== null || pendingMedia !== null || isBusy || extrasBusy
   }
   function clearArtworkRetry() {
     artworkRetryTimer !== null && clearTimeout(artworkRetryTimer)
@@ -305,7 +309,7 @@ export function createTelevisionPanel({
     const effectiveOn = pendingPower !== null ? !!pendingPower : !!state.on,
       effectivePlaying = effectiveOn && !!state.playing
     renderPowerButtons(mediaProfile, isMediaPending)
-    rootElement.setAttribute('aria-busy', String(pendingPower !== null || isMediaPending))
+    rootElement.setAttribute('aria-busy', String(visualBusyNow()))
     renderMediaButtons(effectivePlaying, isMediaPending)
     titleElement.textContent = state.name
     statusElement.textContent = pendingPower !== null ? (pendingPower ? '开机中…' : '关机中…') : state.status
@@ -332,11 +336,11 @@ export function createTelevisionPanel({
     const timelineProgress =
       Number(state.duration) > 0 ? Math.max(0, Math.min(1, (Number(state.position) || 0) / Number(state.duration))) : 0
     lastVisualState = {
-      kind: 'television',
+      kind: mediaProfile.modelType === 'projector' ? 'projector' : 'television',
       on: effectiveOn,
       available: !!powerState.available,
       playing: effectivePlaying,
-      busy: pendingPower !== null || isMediaPending || isBusy,
+      busy: visualBusyNow(),
       status: !powerState.available ? 'unknown' : effectiveOn ? (effectivePlaying ? 'normal' : 'idle') : 'off',
       disabled: !canTogglePower,
       interactive: canTogglePower,
@@ -354,16 +358,28 @@ export function createTelevisionPanel({
       viewModel?.item.id !== nextViewModel.item.id &&
         (instanceId++, (isBusy = false), (pendingMedia = null), clearPendingPower(), (errorElement.textContent = ''))
       viewModel = nextViewModel
+      deviceVisual.setKind(currentMediaProfile().modelType === 'projector' ? 'projector' : 'television')
       render()
       !rootElement.hidden &&
         televisionState(nextViewModel.item, nextViewModel.states).playing &&
         stopTimelineClock === null &&
         (stopTimelineClock = subscribeSharedClock(renderTimelineTick, false))
     },
+    setExtrasBusy(nextBusy: any) {
+      if (isDisposed) return
+      const normalized = !!nextBusy
+      if (extrasBusy === normalized) return
+      extrasBusy = normalized
+      if (!viewModel) return
+      const busy = visualBusyNow()
+      rootElement.setAttribute('aria-busy', String(busy))
+      syncDeviceVisual({ busy })
+    },
     hide() {
       rootElement.hidden = true
       pendingMedia = null
       isBusy = false
+      extrasBusy = false
       // 隐藏宿主弹窗/舞台切换时同步清理在途状态与计时器，避免旧回执在重开时写回或时钟泄漏。
       clearPendingPower()
       clearArtworkRetry()

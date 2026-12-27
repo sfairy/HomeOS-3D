@@ -306,9 +306,9 @@ function ensureFrontendBuild() {
     storeFrontendBuildCurrent()
   if (ready) return
 
-  console.log('前端构建产物缺失或落后于源码，正在执行 bun run build:vite …')
+  console.log('前端构建产物缺失或落后于源码，正在执行 bun run build:vite:assets …')
   runSync(BUN_BIN, ['install'])
-  runSync(BUN_BIN, ['run', 'build:vite'])
+  runSync(BUN_BIN, ['run', 'build:vite:assets'])
   finalizeDistInBackground(APP_FRONTEND)
   finalizeDistInBackground(STORE_FRONTEND)
 }
@@ -369,17 +369,15 @@ function startFrontendWatchBuild() {
         SCENE_STATIC_SRC,
       ],
       ignoreRelativePrefixes: ['studio/runtime' + path.sep, 'studio/runtime/', ...APP_SCENE_GENERATED],
+      // build:app / build:runtime / build 均自带 build-finalize（资源版本 → 预压缩 → 完整性清单）。
       buildArgs: ['run', '--cwd', path.join(HOMEOS_APP, 'frontend'), 'build:app'],
       refreshPort: APP_PORT,
-      precompressDir: APP_FRONTEND,
     },
     {
       label: '3D runtime',
       sources: [studioRuntimeSrc],
       buildArgs: ['run', '--cwd', path.join(HOMEOS_APP, 'frontend'), 'build:runtime'],
       refreshPort: APP_PORT,
-      // 运行时重建会重写整棵前端产物的资源版本（index.html / stage.css / sw.js），收尾必须覆盖主应用根目录，而不是只压 modules/runtime。
-      precompressDir: APP_FRONTEND,
     },
     {
       label: '授权商店',
@@ -388,9 +386,8 @@ function startFrontendWatchBuild() {
         path.join(HOMEOS_STORE, 'frontend', 'public'),
         SCENE_STATIC_SRC,
       ],
-      buildArgs: ['run', '--cwd', path.join(HOMEOS_STORE, 'frontend'), 'build:assets'],
+      buildArgs: ['run', '--cwd', path.join(HOMEOS_STORE, 'frontend'), 'build'],
       refreshPort: STORE_PORT,
-      precompressDir: STORE_FRONTEND,
       ignoreRelativePrefixes: [...STORE_SCENE_GENERATED],
     },
   ]
@@ -426,7 +423,6 @@ function startFrontendWatchBuild() {
           console.log(
             `[watch-build] ${group.label} dist 已重建（${seconds}s）—— 刷新 ${group.refreshPort} 即可看到改动。`,
           )
-          if (group.precompressDir) finalizeDistInBackground(group.precompressDir)
         } else {
           console.log(`[watch-build] ${group.label} 重建失败（退出码 ${code}），最后一次输出：\n${output.trim()}`)
         }

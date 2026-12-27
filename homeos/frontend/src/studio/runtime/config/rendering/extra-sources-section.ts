@@ -658,7 +658,7 @@ export function createExtraSourcesSection(options: ExtraSourcesSectionOptions): 
     editorHost.createElement(
       'p',
       'i3d-note',
-      '勾选显示内容；在预览中拖动卡片调整组内顺序、拖动右下角调整大小。修改实时预览，保存配置后生效。',
+      '勾选显示内容；在预览中拖动卡片调整组内顺序、拖动右下角调整大小，右键卡片弹出操作菜单删除。修改实时预览，保存配置后生效。',
     ),
     editorHost.createElement(
       'p',
@@ -732,10 +732,22 @@ export function createExtraSourcesSection(options: ExtraSourcesSectionOptions): 
   chooserElement.addEventListener('toggle', () => {
     editorHost.isDisposed || !chooserElement.open || renderGroups()
   })
+  /** 预览弹窗右键删除：移除一条已选附加实体，并同步预览、依赖联动与本分区列表。 */
+  const removeExtraSourceEntity = (entityId: string, itemId?: string) => {
+    if (editorHost.isDisposed || !entityId || (itemId && item.id !== itemId)) return false
+    const currentControls = item.extraControls || []
+    if (!currentControls.some((control) => control.entityId === entityId)) return false
+    item.extraControls = currentControls.filter((control) => control.entityId !== entityId)
+    options.refreshEditorPreview()
+    options.onExtraControlChanged?.(entityId)
+    renderGroups()
+    return true
+  }
   Object.assign(editorHost as Record<string, unknown>, {
     refreshExtraControlStates: refreshStates,
     refreshExtraSourceStates: refreshStates,
     refreshExtraSources: refresh,
+    removeExtraSourceEntity,
   })
   renderGroups()
   return sectionElement

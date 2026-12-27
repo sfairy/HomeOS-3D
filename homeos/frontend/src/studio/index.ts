@@ -9,6 +9,9 @@ export * from './engine/index'
 // shell 导航（根 router 把跳转能力注册给 studio）
 export * from './platform/shell-navigation'
 
+// 外壳 chrome 桥（3D runtime 独立构建没有 Pinia，由根入口注册主应用 store 通道）
+export { registerShellChromeBridge, type ShellChromeBridge } from './platform/shell-chrome'
+
 // 自定义元素 `hb-choice` 注册：改成路由按需加载，避免根入口静态拉入整套富下拉实现；
 // 根代码仍只通过 `@/studio` 引用，不产生深引。
 let choiceControlReady: Promise<void> | null = null

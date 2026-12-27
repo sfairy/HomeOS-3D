@@ -14,6 +14,12 @@
   animation-play-state: paused !important;
 }
 .interaction3d-stage .i3d-lock-panel {
+  --i3d-lock-meta-ink: color-mix(in srgb, var(--wk-ink-body, #d9e0e5) 68%, transparent);
+  --i3d-lock-chip-label-ink: color-mix(in srgb, var(--wk-ink-body, #d9e0e5) 66%, transparent);
+  --i3d-lock-chip-track: rgba(255, 255, 255, 0.09);
+  --i3d-lock-chip-line: rgba(255, 255, 255, 0.085);
+  --i3d-lock-chip-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.026));
+  --i3d-lock-chip-shadow: inset 0 1px rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.16);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -22,6 +28,65 @@
 }
 .interaction3d-stage .i3d-light-panel:has(> .i3d-lock-panel:not([hidden])) {
   height: auto;
+}
+/* 门锁弹窗标题区：左栏纵向排布「标题 + 说明 + 状态胶囊」，右侧留出门锁角标玻璃底板的位置。 */
+.interaction3d-stage .i3d-light-panel > .i3d-lock-panel .i3d-popup-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  margin: 0;
+  padding: 2px 108px 2px 0;
+}
+.interaction3d-stage .i3d-light-panel > .i3d-lock-panel .i3d-popup-heading-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+/* 门锁角标：给无底板的悬浮锁具补一块轻磨砂玻璃底板，与左侧信息块居中对齐。 */
+.interaction3d-stage .i3d-light-panel > .i3d-lock-panel .i3d-device-visual--lock {
+  width: 100px;
+}
+.interaction3d-stage .i3d-light-panel > .i3d-lock-panel .i3d-device-visual--lock:before {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: 84px;
+  height: 84px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.14), transparent 58%),
+    linear-gradient(158deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.02));
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.12),
+    0 10px 22px rgba(0, 0, 0, 0.22);
+  transform: translateY(-50%);
+  pointer-events: none;
+  content: "";
+}
+.interaction3d-stage .i3d-light-panel > .i3d-lock-panel .i3d-device-drawing--lock {
+  z-index: 1;
+  transform: translate(-50%, -50%) scale(0.66);
+}
+.interaction3d-stage
+  .i3d-light-panel
+  > .i3d-lock-panel
+  .i3d-device-visual--lock[data-lock-state="unknown"]
+  .i3d-device-lock-body {
+  opacity: 0.88;
+  filter: saturate(0.72);
+}
+.interaction3d-stage
+  .i3d-light-panel
+  > .i3d-lock-panel
+  .i3d-device-visual--lock[data-lock-state="unknown"]
+  .i3d-device-lock-shackle {
+  opacity: 0.78;
 }
 .interaction3d-stage .i3d-lock-panel h3 {
   margin: 0;
@@ -36,14 +101,59 @@
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
+.interaction3d-stage .i3d-lock-panel .i3d-nas-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  max-width: 100%;
+  color: var(--i3d-lock-meta-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  white-space: normal;
+}
+.interaction3d-stage .i3d-lock-panel .i3d-nas-meta:before {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.72;
+  content: "";
+}
+.interaction3d-stage .i3d-light-panel > .i3d-lock-panel .i3d-nas-meta[data-tone="warn"],
+.interaction3d-stage .i3d-lock-panel .i3d-nas-meta[data-tone="warn"] {
+  color: var(--i3d-value-warning, var(--wk-warning-text, #ffd07a));
+}
+.interaction3d-stage .i3d-light-panel > .i3d-lock-panel .i3d-nas-meta[data-tone="danger"],
+.interaction3d-stage .i3d-lock-panel .i3d-nas-meta[data-tone="danger"] {
+  color: var(--i3d-value-danger, var(--wk-danger-text, #ff9aa0));
+}
 .interaction3d-stage .i3d-lock-panel .i3d-nas-status {
-  /* 状态行按内容收窄并带一个色调圆点，避免整行留白像空输入框。 */
+  /* 状态胶囊：按内容收窄，色调圆点 + 同色系玻璃底，和门锁卡片保持同一语义语言。 */
+  --i3d-lock-state-tone: var(--i3d-value-muted, var(--wk-muted, #8794a1));
+  --i3d-lock-state-ink: var(--i3d-lock-state-tone);
+  --i3d-lock-state-soft: color-mix(in srgb, var(--i3d-lock-state-tone) 13%, transparent);
+  --i3d-lock-state-line: color-mix(in srgb, var(--i3d-lock-state-tone) 32%, transparent);
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
   gap: 6px;
-  min-height: 18px;
-  padding: 6px 10px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 4px 11px 4px 8px;
+  border: 1px solid var(--i3d-lock-state-line);
+  border-radius: 999px;
+  background: var(--i3d-lock-state-soft);
+  color: var(--i3d-lock-state-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
 }
 .interaction3d-stage .i3d-lock-panel .i3d-nas-status:before {
@@ -51,38 +161,56 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: currentColor;
-  opacity: 0.85;
+  background: var(--i3d-lock-state-tone);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--i3d-lock-state-tone) 20%, transparent);
+  opacity: 1;
   content: "";
 }
-/* 未绑定锁实体等场景下不给圆点，免得把「无信息」也标成一个状态。 */
+/* 未绑定锁实体等场景下不给圆点环，免得把「无信息」也标成一个状态。 */
 .interaction3d-stage .i3d-lock-panel .i3d-nas-status.is-unknown:before {
   opacity: 0.45;
+  box-shadow: none;
 }
-.interaction3d-stage .i3d-lock-panel .i3d-nas-status.is-locked {
-  color: var(--i3d-value-positive, var(--wk-success, #5fd69a));
+.interaction3d-stage .i3d-lock-panel .i3d-nas-status:is(.is-locked, .is-closed) {
+  --i3d-lock-state-tone: var(--i3d-value-positive, var(--wk-success-text, #8cebc0));
 }
-.interaction3d-stage .i3d-lock-panel .i3d-nas-status.is-unlocked,
-.interaction3d-stage .i3d-lock-panel .i3d-nas-status.is-warning {
-  color: var(--i3d-value-warning, var(--wk-warning-text, #ffd07a));
+.interaction3d-stage .i3d-lock-panel .i3d-nas-status:is(.is-unlocked, .is-warning) {
+  --i3d-lock-state-tone: var(--i3d-value-warning, var(--wk-warning-text, #ffd07a));
 }
 .interaction3d-stage .i3d-lock-panel .i3d-nas-status.is-moving {
-  color: var(--i3d-value-active, var(--wk-accent-text, #ffc071));
+  --i3d-lock-state-tone: var(--i3d-value-info, var(--wk-info-text, #8ce8eb));
 }
 .interaction3d-stage .i3d-lock-panel .i3d-nas-status.is-jammed {
-  color: var(--i3d-value-danger, var(--wk-danger-text, #ff9aa0));
+  --i3d-lock-state-tone: var(--i3d-value-danger, var(--wk-danger-text, #ff9aa0));
 }
 .interaction3d-stage .i3d-lock-panel .i3d-nas-status.is-normal {
-  color: var(--i3d-value-neutral, var(--wk-ink, #f5f7f9));
+  --i3d-lock-state-tone: var(--i3d-value-neutral, var(--wk-ink, #f5f7f9));
 }
 .interaction3d-stage .i3d-lock-panel .i3d-nas-status.is-unknown {
-  color: var(--i3d-value-muted, var(--wk-muted, #8794a1));
+  --i3d-lock-state-tone: var(--i3d-value-muted, var(--wk-muted, #8794a1));
+}
+@keyframes i3d-lock-status-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--i3d-lock-state-tone) 20%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--i3d-lock-state-tone) 0%, transparent);
+  }
+}
+.interaction3d-stage .i3d-lock-panel .i3d-nas-status.is-moving:before {
+  animation: i3d-lock-status-pulse 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .interaction3d-stage .i3d-lock-panel .i3d-nas-status.is-moving:before {
+    animation: none;
+  }
 }
 .interaction3d-stage .i3d-lock-details {
   /* 两条电量并排等分卡片整宽；绑了门磁时门磁芯片（.is-door）单独占一行。 */
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
   width: 100%;
 }
 /* 只有一条读数时不该只占半格：单独一条，或门磁之后只跟一条（如只绑了一路电量），都让它占满整行，避免右半边空着。 */
@@ -92,63 +220,115 @@
   grid-column: 1 / -1;
 }
 .interaction3d-stage .i3d-lock-detail {
+  --i3d-lock-chip-tone: var(--i3d-value-positive, var(--wk-success-text, #8cebc0));
+  --i3d-lock-chip-ink: var(--i3d-value-neutral, var(--wk-ink, #f5f7f9));
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px;
+  column-gap: 8px;
+  row-gap: 8px;
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  min-height: 28px;
-  padding: 4px 8px 6px;
+  min-height: 0;
+  padding: 9px 11px 10px;
   overflow: hidden;
-  border: 1px solid var(--wk-line-soft, rgba(255, 255, 255, 0.07));
-  border-radius: 8px;
-  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
-  color: var(--i3d-value-muted, var(--wk-muted, #8794a1));
+  border: 1px solid var(--i3d-lock-chip-line);
+  border-radius: 12px;
+  background: var(--i3d-lock-chip-bg);
+  box-shadow: var(--i3d-lock-chip-shadow);
+  color: var(--i3d-lock-chip-label-ink);
   font-size: 12px;
   /* 芯片内是「名称 + 数值」，两者都保持单行不折行。 */
   white-space: nowrap;
 }
+.interaction3d-stage .i3d-lock-detail.is-closed {
+  --i3d-lock-chip-ink: var(--i3d-value-positive, var(--wk-success-text, #8cebc0));
+  --i3d-lock-chip-line: color-mix(in srgb, var(--i3d-lock-chip-tone) 28%, transparent);
+}
+.interaction3d-stage .i3d-lock-detail.is-warning {
+  --i3d-lock-chip-tone: var(--i3d-value-warning, var(--wk-warning-text, #ffd07a));
+  --i3d-lock-chip-ink: var(--i3d-value-warning, var(--wk-warning-text, #ffd07a));
+  --i3d-lock-chip-line: color-mix(in srgb, var(--i3d-lock-chip-tone) 34%, transparent);
+}
+.interaction3d-stage .i3d-lock-detail.is-danger {
+  --i3d-lock-chip-tone: var(--i3d-value-danger, var(--wk-danger-text, #ff9aa0));
+  --i3d-lock-chip-ink: var(--i3d-value-danger, var(--wk-danger-text, #ff9aa0));
+  --i3d-lock-chip-line: color-mix(in srgb, var(--i3d-lock-chip-tone) 40%, transparent);
+}
+.interaction3d-stage .i3d-lock-detail.is-unknown {
+  --i3d-lock-chip-tone: var(--i3d-value-muted, var(--wk-muted, #8794a1));
+  --i3d-lock-chip-ink: var(--i3d-value-muted, var(--wk-muted, #8794a1));
+}
 .interaction3d-stage .i3d-lock-detail-name {
-  color: var(--i3d-value-muted, var(--wk-muted, #8794a1));
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--i3d-lock-chip-label-ink);
   font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.interaction3d-stage .i3d-lock-detail[data-kind="battery"] .i3d-lock-detail-name:before {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: var(--i3d-lock-chip-tone);
+  opacity: 0.9;
+  content: "";
+  -webkit-mask: center / contain no-repeat url("/api/v1/icons/asset/battery.svg");
+  mask: center / contain no-repeat url("/api/v1/icons/asset/battery.svg");
+}
+.interaction3d-stage .i3d-lock-detail[data-kind="door"] .i3d-lock-detail-name:before {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--i3d-lock-chip-tone);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--i3d-lock-chip-tone) 18%, transparent);
+  content: "";
+}
 .interaction3d-stage .i3d-lock-detail-value {
-  margin-left: auto;
-  color: var(--i3d-value-neutral, var(--wk-ink, #f5f7f9));
-  font-size: 13px;
+  margin-left: 0;
+  color: var(--i3d-lock-chip-ink);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
 }
-/* 电量条：宽度由 JS 按电量百分比写入，低电量转告警色。 */
+/* 电量条：独立圆角轨道 + 语义色填充，宽度由 JS 按电量百分比写入。 */
+.interaction3d-stage .i3d-lock-detail-track {
+  grid-column: 1 / -1;
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--i3d-lock-chip-track);
+}
+.interaction3d-stage .i3d-lock-detail-track[hidden],
+.interaction3d-stage .i3d-lock-detail-gauge[hidden] {
+  display: none;
+}
 .interaction3d-stage .i3d-lock-detail-gauge {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  background: var(--i3d-value-positive, var(--wk-success, #5fd69a));
-  transition: width 0.3s ease;
-}
-.interaction3d-stage .i3d-lock-detail.is-warning .i3d-lock-detail-value {
-  color: var(--i3d-value-warning, var(--wk-warning-text, #ffd07a));
-}
-.interaction3d-stage .i3d-lock-detail.is-warning .i3d-lock-detail-gauge {
-  background: var(--i3d-value-warning, var(--wk-warning, #ffb020));
-}
-.interaction3d-stage .i3d-lock-detail.is-danger .i3d-lock-detail-value {
-  color: var(--i3d-value-danger, var(--wk-danger-text, #ff9aa0));
-}
-.interaction3d-stage .i3d-lock-detail.is-danger .i3d-lock-detail-gauge {
-  background: var(--i3d-value-danger, var(--wk-danger, #ff6b72));
-}
-.interaction3d-stage .i3d-lock-detail.is-unknown .i3d-lock-detail-value {
-  color: var(--i3d-value-muted, var(--wk-muted, #8794a1));
-}
-.interaction3d-stage .i3d-lock-detail.is-unknown .i3d-lock-detail-gauge {
-  background: color-mix(in srgb, var(--i3d-value-muted, #8794a1) 35%, transparent);
+  position: static;
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--i3d-lock-chip-tone) 68%, transparent),
+    var(--i3d-lock-chip-tone)
+  );
+  box-shadow: 0 0 8px color-mix(in srgb, var(--i3d-lock-chip-tone) 42%, transparent);
+  transition:
+    width 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
+    background-color 0.24s ease;
 }
 .interaction3d-stage .i3d-lock-panel input {
   width: 100%;
@@ -323,7 +503,7 @@
 }
 .interaction3d-stage[data-scene-style="warm-wood"] .i3d-lock-panel .i3d-nas-meta,
 .interaction3d-stage[data-scene-style="natural-wood"] .i3d-lock-panel .i3d-nas-meta {
-  color: #716657;
+  color: var(--i3d-lock-meta-ink);
 }
 .interaction3d-stage .i3d-device-panel .i3d-nas-meta {
   margin-left: auto;
@@ -409,8 +589,9 @@ body.interaction3d-stage {
   overflow: hidden;
   background: var(--wk-surface, #111820);
 }
-/* 舞台根只留外壳与浮层：下拉菜单挂到 body 之后也是根的直接子节点，必须逐类豁免，否则会被 `display:none !important` 一起吞掉。`i3d-extra-select-menu` 是空调面板附加卡片的下拉（无 Popover API 时走 body 兜底）。 */
-body.interaction3d-stage > :not(.studio-shell):not(.i3d-climate-picker-menu):not(.i3d-extra-select-menu) {
+/* 舞台根只留外壳与浮层：下拉菜单挂到 body 之后也是根的直接子节点，必须逐类豁免，否则会被 `display:none !important` 一起吞掉。`i3d-extra-select-menu` 是空调面板附加卡片的下拉（无 Popover API 时走 body 兜底），`i3d-extra-context-menu` 是附加卡片右键操作菜单。 */
+body.interaction3d-stage
+  > :not(.studio-shell):not(.i3d-climate-picker-menu):not(.i3d-extra-select-menu):not(.i3d-extra-context-menu) {
   display: none !important;
 }
 .interaction3d-stage .studio-shell {

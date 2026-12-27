@@ -127,4 +127,20 @@ assert.match(switcherCss, /@layer components\s*\{/, '模式切换器覆写样式
 assert.match(switcherCss, /\.tab-bar__mode-switcher\.home-mode-switcher\s*\{/, '模式切换器覆写缺失')
 assert.doesNotMatch(switcherCss, /^\s*\.tab-bar__nav-wrap\s*\{/m, '覆写文件不应重复声明导航基础布局')
 
+// 家庭模式两个下拉浮层必须共用同一圆角 token（跨顶栏/teleport 上下文均解析为 15px）
+const homeModeSwitcherCss = fs.readFileSync(
+  path.join(REPO_ROOT, 'homeos/frontend/src/modules/home-mode/styles/switcher.css'),
+  'utf8',
+)
+const popBlock = homeModeSwitcherCss.match(/\.home-mode-switcher__presence-pop\s*\{[^}]*\}/)?.[0] ?? ''
+const menuBlock = homeModeSwitcherCss.match(/\.home-mode-switcher__menu\s*\{[^}]*\}/)?.[0] ?? ''
+assert.match(popBlock, /border-radius:\s*var\(--wk-radius-card,\s*15px\)/, 'presence 浮层圆角未对齐 15px')
+assert.match(menuBlock, /border-radius:\s*var\(--wk-radius-card,\s*15px\)/, '模式菜单圆角未对齐 15px')
+
+// 顶栏两个触发按钮必须同圆角：presence 不再使用全圆 pill，与模式按钮统一为 card token
+const presenceBlock = homeModeSwitcherCss.match(/\.home-mode-switcher__presence\s*\{[^}]*\}/)?.[0] ?? ''
+const triggerBlock = homeModeSwitcherCss.match(/\.home-mode-switcher__btn\s*\{[^}]*\}/)?.[0] ?? ''
+assert.match(presenceBlock, /border-radius:\s*var\(--hos-radius-card\)/, 'presence 触发按钮圆角未与模式按钮统一')
+assert.match(triggerBlock, /border-radius:\s*var\(--hos-radius-card\)/, '模式按钮圆角 token 变化，需同步 presence')
+
 console.log('顶栏导航自检通过')

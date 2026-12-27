@@ -7,12 +7,14 @@ export type StageDeviceVisualKind =
   | 'water-heater'
   | 'bath-heater'
   | 'air-purifier'
+  | 'boiler'
   | 'fan'
   | 'ceiling-fan'
   | 'exhaust-fan'
   | 'cover'
   | 'airer'
   | 'television'
+  | 'projector'
   | 'speaker'
   | 'lock'
   | 'nas'
@@ -21,6 +23,7 @@ export type StageDeviceVisualKind =
   | 'water-dispenser'
   | 'water-purifier'
   | 'range-hood'
+  | 'gas-stove'
   | 'rice-cooker'
   | 'pressure-cooker'
   | 'steam-oven'
@@ -124,8 +127,10 @@ type StageDeviceVisualState = {
   intensity?: number
   /** 档位 0–1：风速 / 音量 / 亮度等，驱动转速、气流条数、声环振幅。 */
   level?: number
-  /** 进度 0–1：电视播放进度 / 窗帘位置 / 晾衣架升降等。 */
-  progress?: number
+  /** 进度 0–1：电视播放进度 / 窗帘位置 / 晾衣架升降 / 阀门开度等。 */
+  progress?: number | null
+  /** 水流态：管线机仅在出水 binary_sensor 打开时流动，不随屏幕亮起一直流水。 */
+  flowing?: boolean
   /** 目标或当前温度：驱动读数辉光与热水器液位/热光。 */
   temperature?: number | null
   /** 音量 0–1（缺省时可作为 level 的别名）。 */
@@ -148,12 +153,19 @@ const CLIMATE_VISUAL_KINDS = new Set<StageDeviceVisualKind>([
   'water-heater',
   'bath-heater',
   'air-purifier',
+  'boiler',
   'fan',
   'ceiling-fan',
   'exhaust-fan',
 ])
 /** 带 64px 小显示屏的图形：文案必须压缩成短码，避免长状态文案溢出。 */
-const DISPLAY_VISUAL_KINDS = new Set<StageDeviceVisualKind>(['climate', 'water-heater', 'bath-heater', 'air-purifier'])
+const DISPLAY_VISUAL_KINDS = new Set<StageDeviceVisualKind>([
+  'climate',
+  'water-heater',
+  'bath-heater',
+  'air-purifier',
+  'boiler',
+])
 const CLIMATE_MODE_SHORT_LABEL: Record<string, string> = {
   cool: '制冷',
   heat: '制热',
@@ -386,6 +398,49 @@ function buildCoverDrawing(doc: Document, kind: StageDeviceVisualKind) {
   return { drawing }
 }
 
+/** 壁挂炉：壁挂机身 + 温度屏 + 燃烧窗/火焰 + 水路散热波纹 + 循环泵。 */
+function buildBoilerDrawing(doc: Document) {
+  const drawing = el(doc, 'span', 'i3d-device-drawing i3d-device-drawing--boiler')
+  const aura = el(doc, 'i', 'i3d-device-boiler-aura')
+  const body = el(doc, 'span', 'i3d-device-boiler-body')
+  const panel = el(doc, 'span', 'i3d-device-boiler-panel')
+  const display = el(doc, 'strong', 'i3d-device-boiler-display', 'OFF')
+  panel.append(display, statusLed(doc))
+  const window = el(doc, 'span', 'i3d-device-boiler-window')
+  const flame = el(doc, 'span', 'i3d-device-boiler-flame')
+  for (let index = 0; index < 3; index += 1) flame.append(el(doc, 'i', 'i3d-device-boiler-flame-tongue'))
+  window.append(flame)
+  const pump = el(doc, 'span', 'i3d-device-boiler-pump')
+  pump.append(el(doc, 'i', 'i3d-device-boiler-pump-hub'))
+  const pipes = el(doc, 'span', 'i3d-device-boiler-pipes')
+  body.append(glassSheen(doc), panel, window, pump, pipes)
+  const circuit = el(doc, 'span', 'i3d-device-boiler-circuit')
+  const waves = el(doc, 'span', 'i3d-device-boiler-waves')
+  withTinyDots(doc, waves, 3)
+  drawing.append(aura, body, circuit, waves)
+  return { drawing, display }
+}
+
+/** 投影仪：机身 + 镜头 + 光束 + 扫描线。 */
+function buildProjectorDrawing(doc: Document) {
+  const drawing = el(doc, 'span', 'i3d-device-drawing i3d-device-drawing--projector')
+  const aura = el(doc, 'i', 'i3d-device-projector-aura')
+  const beam = el(doc, 'span', 'i3d-device-projector-beam')
+  const scan = el(doc, 'span', 'i3d-device-projector-scan')
+  const body = el(doc, 'span', 'i3d-device-projector-body')
+  const lens = el(doc, 'span', 'i3d-device-projector-lens')
+  lens.append(el(doc, 'i', 'i3d-device-projector-lens-glass'), el(doc, 'i', 'i3d-device-projector-lens-core'))
+  body.append(
+    glassSheen(doc),
+    lens,
+    el(doc, 'i', 'i3d-device-projector-vent'),
+    el(doc, 'i', 'i3d-device-projector-feet'),
+    statusLed(doc),
+  )
+  drawing.append(aura, beam, scan, body)
+  return { drawing, display: null }
+}
+
 function buildTelevisionDrawing(doc: Document) {
   const drawing = el(doc, 'span', 'i3d-device-drawing i3d-device-drawing--television')
   const glow = el(doc, 'i', 'i3d-device-tv-glow')
@@ -527,8 +582,12 @@ function buildDrawing(doc: Document, kind: StageDeviceVisualKind) {
     case 'cover':
     case 'airer':
       return buildCoverDrawing(doc, kind)
+    case 'boiler':
+      return buildBoilerDrawing(doc)
     case 'television':
       return buildTelevisionDrawing(doc)
+    case 'projector':
+      return buildProjectorDrawing(doc)
     case 'speaker':
       return buildSpeakerDrawing(doc)
     case 'lock':
@@ -548,6 +607,13 @@ function buildDrawing(doc: Document, kind: StageDeviceVisualKind) {
 }
 
 export function resolveClimateVisualKind(item: any, deviceState: any = {}): StageDeviceVisualKind {
+  if (
+    item?.heatingBoiler === true ||
+    item?.climateType === 'heating-boiler' ||
+    item?.climateKind === 'boiler' ||
+    item?.type === 'heating-boiler'
+  )
+    return 'boiler'
   if (item?.waterHeater || deviceState?.waterHeater) return 'water-heater'
   if (item?.climateType === 'bath-heater') return 'bath-heater'
   if (item?.exhaustFan) return 'exhaust-fan'
@@ -631,6 +697,7 @@ export function createStageDeviceVisual({
     root.setAttribute('aria-busy', String(busy))
     root.classList.toggle('is-playing', playing)
     root.classList.toggle('is-moving', moving)
+    root.classList.toggle('is-flowing', !!state.flowing && available)
     root.classList.toggle('is-locked', lockVisualState === 'locked')
     root.classList.toggle('is-jammed', lockVisualState === 'jammed' || !!state.jammed)
     root.classList.toggle('is-light-on', !!state.lightOn && available)

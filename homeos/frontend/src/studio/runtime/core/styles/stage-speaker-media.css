@@ -215,15 +215,23 @@
 .interaction3d-stage .i3d-marker.is-car-status.is-selected {
   cursor: move;
 }
+/* 扫地机卡片：与门锁卡片共用同一套深色玻璃语言——顶光渐变面板 + 柔和双层投影。 */
 .interaction3d-stage .i3d-vacuum-status {
-  --label-surface: #1b222aee;
-  --label-border: #78848d75;
-  --label-shadow: 0 4px 12px #0004;
+  --label-surface: linear-gradient(158deg, #242e3cf2 0%, #141a22f0 100%);
+  --label-border: rgba(255, 255, 255, 0.1);
+  --label-arrow: #141a22f0;
+  --label-shadow: 0 10px 24px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.22), inset 0 1px rgba(255, 255, 255, 0.08);
 }
-.interaction3d-stage .i3d-security-label:is(.is-lock-status, .is-camera-status) {
+.interaction3d-stage .i3d-security-label.is-camera-status {
   --label-surface: #1b2029dc;
   --label-border: #aa967455;
   --label-shadow: none;
+}
+/* 门锁卡片：深色玻璃改为带顶光高光的斜向渐变，并加一层柔和投影，让状态胶囊与电量条更有层次。 */
+.interaction3d-stage .i3d-security-label.is-lock-status {
+  --label-surface: linear-gradient(158deg, #242e3cf2 0%, #141a22f0 100%);
+  --label-border: rgba(255, 255, 255, 0.1);
+  --label-shadow: 0 10px 24px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.22), inset 0 1px rgba(255, 255, 255, 0.08);
 }
 .interaction3d-stage .is-on .i3d-vacuum-status {
   --label-border: #6da88b99;
@@ -234,9 +242,25 @@
   --label-border: #a9977770;
   --label-shadow: 0 3px 10px #59493326;
 }
+/* 浅木主题的门锁卡片：奶白木纹渐变 + 木色描边与柔影，内嵌电量区沿用深木墨色保证可读性。 */
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-security-label.is-lock-status {
+  --label-surface: linear-gradient(158deg, #fffdf8f5 0%, #f4ecdef2 100%);
+  --label-border: #b7a489a8;
+  --label-shadow: 0 8px 20px #5949292e, 0 2px 5px #5949291f, inset 0 1px #fff;
+}
 .interaction3d-stage[data-scene-style="warm-wood"] .is-on .i3d-vacuum-status,
 .interaction3d-stage[data-scene-style="natural-wood"] .is-on .i3d-vacuum-status {
   --label-border: #829c74aa;
+}
+/* 浅木主题的扫地机卡片：奶白木纹渐变 + 木色描边与柔影，与门锁卡片保持同族。 */
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-marker.is-vacuum-status
+  .i3d-vacuum-status {
+  --label-surface: linear-gradient(158deg, #fffdf8f5 0%, #f4ecdef2 100%);
+  --label-border: #b7a489a8;
+  --label-arrow: #f4ecdef2;
+  --label-shadow: 0 8px 20px #5949292e, 0 2px 5px #5949291f, inset 0 1px #fff;
 }
 .interaction3d-stage[data-scene-style="warm-wood"] .is-on .i3d-vacuum-status,
 .interaction3d-stage :is(.i3d-vacuum-status, .i3d-security-label.is-lock-status, .i3d-security-label.is-camera-status),

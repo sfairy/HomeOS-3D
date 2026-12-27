@@ -52,7 +52,7 @@ export const buildDesktop: MdBuilder = (g) => `
   ${mdRect(48, 30, 28, 18, 3, g.glass, 'opacity="0.28"')}
   ${mdRect(14, 52, 62, 3, 1.5, g.metal, 'opacity="0.45"')}
   ${mdRect(14, 59, 44, 3, 1.5, g.metal, 'opacity="0.3"')}
-  ${mdRect(14, 66, 32, 3, 1.5, '#8fe6f7', 'opacity="0.65"')}
+  ${mdRect(14, 66, 32, 3, 1.5, '#8fe6f7', 'class="md-pulse"')}
   ${mdCircle(78, 77.4, 1.4, '#8fe6f7', 'class="md-blink"')}
   ${mdPath('M10 28 L46 28 L30 54 L10 54 Z', '#ffffff', 'opacity="0.1"')}
   ${mdRect(88, 36, 24, 62, 6, g.panel, 'stroke="' + g.metal + '" stroke-width="1.4"')}
@@ -74,7 +74,8 @@ export const buildLaptop: MdBuilder = (g) => `
   ${mdRect(61, 33, 26, 16, 2.4, g.glass, 'opacity="0.26"')}
   ${mdRect(33, 54, 54, 3, 1.5, g.metal, 'opacity="0.45"')}
   ${mdRect(33, 61, 38, 3, 1.5, g.metal, 'opacity="0.3"')}
-  ${mdRect(33, 68, 26, 3, 1.5, '#8fe6f7', 'opacity="0.65"')}
+  ${mdRect(33, 68, 26, 3, 1.5, '#8fe6f7', 'class="md-pulse"')}
+  ${mdCircle(60, 26.5, 1, '#8fe6f7', 'class="md-blink"')}
   ${mdPath('M28 30 L58 30 L42 54 L28 54 Z', '#ffffff', 'opacity="0.1"')}
   ${mdCircle(60, 79, 1.2, g.metal)}
   ${mdPath('M24 80 H96 L106 96 Q106 100 100 100 H20 Q14 100 14 96 Z', g.metal)}
@@ -331,6 +332,7 @@ export const buildCar: MdBuilder = (g) => `
   ${mdPath('M42 57 L48 45 H58 V57 Z', '#ffffff', 'opacity="0.18"')}
   ${mdLine(60, 42, 60, 58, g.dark, 1.4, 'opacity="0.45"')}
   ${mdRect(24, 70, 84, 3, 1.5, g.copper, 'opacity="0.6"')}
+  <g class="md-charge">${mdPath('M102 48 L96 57 H102 L98 67 L108 55 H103 Z', '#8fe6f7', 'stroke="#0d2f45" stroke-width="0.8"')}</g>
   ${mdRect(100, 68, 8, 5, 2, '#8fe6f7', 'class="md-blink"')}
   ${mdPath('M12 74 H20 Q24 74 24 78 V82 H12 Z', '#fff3d6')}
   ${mdCircle(34, 88, 11, g.dark)}
@@ -354,6 +356,7 @@ export const buildSuv: MdBuilder = (g) => `
   ${mdRect(42, 20, 4, 8, 1.6, g.metal)}
   ${mdRect(70, 20, 4, 8, 1.6, g.metal)}
   ${mdRect(20, 72, 90, 3, 1.5, g.copper, 'opacity="0.55"')}
+  <g class="md-charge">${mdPath('M104 46 L98 55 H104 L100 65 L110 53 H105 Z', '#8fe6f7', 'stroke="#0d2f45" stroke-width="0.8"')}</g>
   ${mdRect(100, 66, 8, 5, 2, '#8fe6f7', 'class="md-blink"')}
   ${mdPath('M10 74 H20 Q24 74 24 78 V82 H10 Z', '#fff3d6')}
   ${mdPath('M84 78 V88 M84 78 H94 V88', 'none', 'stroke="' + g.dark + '" stroke-width="1.6" opacity="0.45"')}
@@ -382,6 +385,7 @@ export const buildScooter: MdBuilder = (g) => `
   ${mdPath('M94 42 H108', 'none', 'stroke="' + g.dark + '" stroke-width="4.4"')}
   ${mdCircle(95, 44, 5.4, g.panel)}
   ${mdCircle(95, 44, 2.4, '#8fe6f7', 'class="md-blink"')}
+  <g class="md-charge">${mdPath('M78 38 L72 48 H78 L74 58 L84 46 H79 Z', '#8fe6f7', 'stroke="#0d2f45" stroke-width="0.8"')}</g>
   ${mdPath('M76 58 Q82 48 92 50 L94 58 Q86 56 80 64 Z', g.white)}
   ${mdRect(86, 54, 5, 3.4, 1.6, '#fff3d6')}
   ${mdLine(42, 76, 42, 86, g.dark, 2, 'opacity="0.5"')}

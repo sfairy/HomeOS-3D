@@ -3014,6 +3014,30 @@ export async function openSecurityEditor({
                 markPropertiesDirty()
               }
             }
+            if (editEvent.action === 'extra-control-remove') {
+              // 摄像头预览弹窗内右键删除附加卡片：优先走分区的清理（同步列表状态），失败时直接改草稿并重绘。
+              const removedEntityId = String(editEvent.entityId || ''),
+                removedTargetCamera = draftProperties.security?.cameras?.find(
+                  (cameraProbe: any) => cameraProbe.id === editEvent.id,
+                ),
+                removedFromPanel = removedEntityId
+                  ? extraEditorHost.removeExtraSourceEntity?.(removedEntityId, editEvent.id) === true
+                  : false
+              if (
+                removedFromPanel ||
+                (removedEntityId &&
+                  removedTargetCamera?.extraControls?.some((control: any) => control.entityId === removedEntityId))
+              ) {
+                if (!removedFromPanel) {
+                  removedTargetCamera.extraControls = removedTargetCamera.extraControls.filter(
+                    (control: any) => control.entityId !== removedEntityId,
+                  )
+                  renderPanel()
+                  syncEditorRuntime()
+                }
+                markPropertiesDirty()
+              }
+            }
             if (editEvent.action === 'device-layout') {
               const layoutCamera = draftProperties.security?.cameras?.find(
                   (cameraLayoutProbe: any) => cameraLayoutProbe.id === editEvent.id,

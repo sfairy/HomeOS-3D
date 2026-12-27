@@ -996,6 +996,26 @@ export async function openInteraction3dEditor({
                 refreshEditorPreview()
               return
             }
+            if (editEvent.action === 'extra-control-remove') {
+              // 配置预览弹窗内右键删除附加卡片：面板已渲染时走分区清理（保留展开/滚动状态），否则直接改草稿并重绘。
+              const removedEntityId = String(editEvent.entityId || ''),
+                removedTargetItem = getItemList().find((item: any) => item.id === editEvent.id),
+                removedFromPanel = removedEntityId
+                  ? __editorHost.removeExtraSourceEntity?.(removedEntityId, editEvent.id) === true
+                  : false
+              if (
+                !removedFromPanel &&
+                removedEntityId &&
+                removedTargetItem?.extraControls?.some((control: any) => control.entityId === removedEntityId)
+              ) {
+                removedTargetItem.extraControls = removedTargetItem.extraControls.filter(
+                  (control: any) => control.entityId !== removedEntityId,
+                )
+                renderPanel()
+                refreshEditorPreview()
+              }
+              return
+            }
             if (
               ['purifier-layout', 'device-layout'].includes(editEvent.action) &&
               ([
