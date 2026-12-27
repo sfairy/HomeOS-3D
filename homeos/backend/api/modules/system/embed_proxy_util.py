@@ -47,11 +47,6 @@ HOMEOS_NON_AUTH_COOKIES = frozenset(
     {"fusra_session_id", "fusra_user_info", "lastloginusername", "trim-mc-token", "homeos_cprt"}
 )
 
-# 兼容旧私有名字（模块内调用点保留原样，实际值均来自共享真源生成物）。
-_HOMEOS_FRONTEND_RESOURCE_PREFIXES = HOMEOS_FRONTEND_RESOURCE_PREFIXES
-_HOMEOS_FRONTEND_ROOT_FILES = HOMEOS_FRONTEND_ROOT_FILES
-_STATIC_RESOURCE_EXTENSIONS = STATIC_RESOURCE_EXTENSIONS
-
 _DEFAULT_PORTS = {"http": 80, "https": 443, "ws": 80, "wss": 443}
 
 
@@ -612,9 +607,9 @@ def is_homeos_frontend_resource_path(url_path: str) -> bool:
     path = str(url_path or "").split("?")[0]
     if not path.startswith("/"):
         return False
-    if path in _HOMEOS_FRONTEND_ROOT_FILES:
+    if path in HOMEOS_FRONTEND_ROOT_FILES:
         return True
-    return any(path.startswith(prefix) for prefix in _HOMEOS_FRONTEND_RESOURCE_PREFIXES)
+    return any(path.startswith(prefix) for prefix in HOMEOS_FRONTEND_RESOURCE_PREFIXES)
 
 
 def path_extname(url_path: str) -> str:
@@ -633,7 +628,7 @@ def is_embed_fallback_navigation_dest(method: str, path: str, headers: dict[str,
     if dest in ("document", "iframe", "frame"):
         return True
     if not dest and (method or "GET").upper() == "GET":
-        return path_extname(path) not in _STATIC_RESOURCE_EXTENSIONS
+        return path_extname(path) not in STATIC_RESOURCE_EXTENSIONS
     return False
 
 

@@ -84,15 +84,6 @@ class _ObsoleteResponse(Exception):
     """A different local credential generation already owns the row."""
 
 
-
-CONFIRMED_REVOCATION_CODES = frozenset({"REVOKED", "LICENSE_REVOKED"})
-BINDING_RELEASED_CODES = frozenset({"BINDING_RELEASED"})
-INSTANCE_MISMATCH_CODES = frozenset({"INSTANCE_MISMATCH"})
-#: 「授权到期」码：商店不再用吊销语义回报到期，客户端据此按「续费即恢复」处理。
-ACCESS_EXPIRED_CODES = frozenset({"ACCESS_EXPIRED"})
-
-NONCE_REPLAY_DETAIL = "请求随机数已使用，请重新发起请求。"
-
 #: 租约商品里「附加项」的类型：它们描述的是加购模块 / 模板，不是授权版本本身。
 _ADDON_PRODUCT_TYPES = frozenset({"module", "template"})
 

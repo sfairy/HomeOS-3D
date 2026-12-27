@@ -265,8 +265,6 @@ CAR_STATE_MAX_LENGTH = 255
 CAR_STATE_ENTITY_DOMAINS = frozenset(
     {"person", "device_tracker", "binary_sensor", "sensor", "input_select", "input_text", "number", "select"}
 )
-#: 车辆实体 id：``domain.object_id``。
-CAR_STATE_ENTITY_PATTERN = re.compile(r"[a-z_]+(\.[a-z0-9_]+)?")
 #: 电脑：电源实体 + 自定义屏幕图（用户上传素材）。
 COMPUTER_EXTRA_FIELDS = frozenset({"powerEntityId", "screenImage"})
 #: 管线机：外观款式（原款 / 矩形双出水），对应前端 `pipelineDispenserStyle`。

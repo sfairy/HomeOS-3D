@@ -76,6 +76,3 @@ export interface PanelAssemblyDeps {
   /** 保存按钮元素（宿主 `const`，第 615 行建）。 */
   saveButtonElement: any
 }
-
-/** 递归自调用 `renderPanel()` 的句柄（复用同一 deps）。 */
-export type PanelRenderPanel = () => unknown

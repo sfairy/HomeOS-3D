@@ -113,16 +113,6 @@ export function resolvedThresholds(manualThresholds: any, seriesValues: any, thr
       ? normalizedManualThresholds
       : automaticThresholds(seriesValues)
 }
-export function thresholdColor(sortedThresholds: any, value: any) {
-  const orderedThresholds = (Array.isArray(sortedThresholds) ? sortedThresholds : [])
-    .filter((candidate: any) => Number.isFinite(Number(candidate?.value)))
-    .sort((leftEntry: any, rightEntry: any) => Number(leftEntry.value) - Number(rightEntry.value))
-  return (
-    orderedThresholds.filter((candidate: any) => value >= Number(candidate.value)).at(-1)?.color ||
-    orderedThresholds[0]?.color ||
-    'var(--wk-success, #5fd69a)'
-  )
-}
 export function smoothChartPath(points: any) {
   if (!points.length) return ''
   if (points.length === 1) return 'M' + Number(points[0].x || 0).toFixed(3) + ' ' + Number(points[0].y || 0).toFixed(3)

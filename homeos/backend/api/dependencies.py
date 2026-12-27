@@ -61,9 +61,8 @@ CurrentUser = Annotated[User, Depends(authenticated_user)]
 ReadOnlyAdmin = Annotated[User, Depends(read_only_admin)]
 
 
-#: 账号角色常量：与参考实现一致（``ADMIN`` / ``MEMBER``）。
+#: 账号角色常量（``ADMIN``）。
 ROLE_ADMIN = "ADMIN"
-ROLE_MEMBER = "MEMBER"
 
 
 def owner_only_user(user: CurrentUser) -> User:

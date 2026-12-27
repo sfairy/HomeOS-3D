@@ -78,29 +78,6 @@ export interface HaEntity {
   last_updated?: string
 }
 
-/**
- * 单条状态变更事件（对应 HA WS event "state_changed"）。
- */
-interface HaStateChangeEvent {
-  entity_id: string
-  /** 变更前状态（实体刚创建时为 null） */
-  old_state: HaEntity | null
-  /** 变更后状态（实体被删除时为 null） */
-  new_state: HaEntity | null
-  /** 变更发生时间（ISO 8601 字符串，由网关补充） */
-  changed_at: string
-  /** HomeOS 入站时刻（epoch ms），用于管线 E2E 延迟；可选 */
-  pipeline_ts?: number
-}
-
-/**
- * 批量状态变更事件（网关聚合多条变更后一次性推送，减少 WS 消息数）。
- */
-export interface HaStateChangeBatchEvent {
-  /** 本批次包含的状态变更列表 */
-  changes: HaStateChangeEvent[]
-}
-
 /* ------------------------------------------------------------------
  * url
  * ------------------------------------------------------------------ */

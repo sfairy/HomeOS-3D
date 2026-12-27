@@ -1049,7 +1049,7 @@ def _store_route_styles() -> None:
     为空串、占位符缺失时原样返回且行数不变。
 
     用法：
-        node ops/shared/py.mjs ops/checks/selftests/store_route_styles_selftest.py
+        bun run check:selftests -- --module store_selftest
     """
 
 

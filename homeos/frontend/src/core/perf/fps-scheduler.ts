@@ -1,62 +1,28 @@
-/** 统一 FPS rAF 调度器：adaptive tier 监控 + 可选诊断采样 + 动画 tick（单 rAF 循环）自适应监控只在「有人在用」时测帧：启动后与每次用户输入后的 ACTIVE_WINDOW_MS 内出帧，窗口过了就停。 */
+/** 统一 FPS rAF 调度器：可选诊断采样（单 rAF 循环），诊断采样活跃期间持续出帧，停止后循环自行结束。 */
 
-type AdaptiveFpsTick = (deltaMs: number, ts: number) => void
 type DiagnosticsFpsTick = (ts: number) => void
-
-const ACTIVE_WINDOW_MS = 5000
-const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'] as const
 
 let schedulerStarted = false
 let schedulerPaused = false
-let lastFrameTs = 0
-let activeUntil = 0
-
-let adaptiveTick: AdaptiveFpsTick | null = null
 
 let diagnosticsTick: DiagnosticsFpsTick | null = null
 let diagnosticsActive = false
 
-let visibilityBound = false
-let activityBound = false
-
 function tick(ts: number): void {
-  if (schedulerPaused || (!diagnosticsActive && performance.now() > activeUntil)) {
+  if (schedulerPaused || !diagnosticsActive) {
     schedulerStarted = false
     return
-  }
-  if (lastFrameTs) {
-    const delta = ts - lastFrameTs
-    adaptiveTick?.(delta, ts)
   }
   if (diagnosticsActive && diagnosticsTick) {
     diagnosticsTick(ts)
   }
-  lastFrameTs = ts
   requestAnimationFrame(tick)
 }
 
 function ensureSchedulerRunning() {
   if (schedulerStarted || schedulerPaused || typeof requestAnimationFrame !== 'function') return
   schedulerStarted = true
-  lastFrameTs = 0
   requestAnimationFrame(tick)
-}
-
-function markActive() {
-  activeUntil = performance.now() + ACTIVE_WINDOW_MS
-  ensureSchedulerRunning()
-}
-
-function bindActivityWake() {
-  if (activityBound || typeof window === 'undefined') return
-  activityBound = true
-  // activityBound 保证只注册一次；调度器是模块级单例，监听无归属对象可挂。
-  for (const type of ACTIVITY_EVENTS) window.addEventListener(type, markActive, { capture: true, passive: true })
-}
-
-export function registerAdaptiveFpsTick(fn: AdaptiveFpsTick): void {
-  adaptiveTick = fn
-  markActive()
 }
 
 export function registerDiagnosticsFpsTick(fn: DiagnosticsFpsTick): void {
@@ -70,11 +36,6 @@ export function startDiagnosticsFpsSampling() {
 
 export function stopDiagnosticsFpsSampling() {
   diagnosticsActive = false
-}
-
-export function startFpsScheduler() {
-  bindActivityWake()
-  markActive()
 }
 
 export function isFpsSchedulerRunning() {
@@ -91,18 +52,7 @@ export function pauseFpsScheduler(): void {
 
 export function resumeFpsScheduler(): void {
   schedulerPaused = false
-  markActive()
-}
-
-/** 页面隐藏时暂停全局 rAF 调度器，回到前台时恢复：后台标签页 rAF 被浏览器节流但仍低频触发，常驻调度持续空转浪费 CPU。复用 screensaver 的 pause/resume 通道，visibilitychange 仅作额外暂停源。 */
-export function bindFpsSchedulerVisibilityPause(): void {
-  if (visibilityBound || typeof document === 'undefined') return
-  visibilityBound = true
-  // visibilityBound 保证只注册一次；调度器是模块级单例，监听无归属对象可挂。
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pauseFpsScheduler()
-    else resumeFpsScheduler()
-  })
+  ensureSchedulerRunning()
 }
 
 export function unregisterDiagnosticsFpsTick() {

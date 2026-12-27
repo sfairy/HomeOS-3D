@@ -276,11 +276,6 @@ VERIFIED = "VERIFIED"
 ACCEPTED = "ACCEPTED"
 FAILED = "FAILED"
 
-#: 观察窗口（毫秒）：命令通道的 ``verification`` 是同步返回的，这里只用于记录语义。
-OBSERVATION_WINDOW_MS = 1500
-#: 纠错引用窗口（秒）：纠正上一句时，只认这个窗口内的执行记录。
-CORRECTION_WINDOW_SECONDS = 300
-
 _ACCEPTED_REASONS = {
     "already_at_target_state",
     "observation_timeout",

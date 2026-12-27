@@ -315,7 +315,7 @@ export function shouldZoneAlarmInMode(
 
 /**
  * 安防模式 → 匹配家庭模式名称的正则（按优先级用于 find）。
- * 命中顺序：armed_away → armed_night → armed_home → disarmed（详见 inferSecurityModeFromHomeModeName）。
+ * 命中顺序：armed_away → armed_night → armed_home → disarmed。
  */
 const SECURITY_TO_HOME_MODE_NAME_PATTERN: Record<SecurityArmingMode, RegExp> = {
   armed_away: /离家|away|外出|度假/i,
@@ -337,25 +337,6 @@ export const HOME_SECURITY_LINK_ROWS: ReadonlyArray<{
   { arming: 'armed_night', armingLabel: '夜间', homeModeHint: '睡眠 / 夜间' },
   { arming: 'disarmed', armingLabel: '撤防', homeModeHint: '撤防（留空则退出家庭模式）' },
 ]
-
-/**
- * 家庭模式名称 → 建议安防模式（回家→居家，离家→外出）。
- *
- * @param name 家庭模式名称
- * @returns 推荐的 SecurityArmingMode；无法识别返回 null
- *
- * 匹配优先级：离家 → 夜间 → 回家 → 撤防。
- * 离家优先于回家，避免"回家度假"等歧义名称误判。
- */
-export function inferSecurityModeFromHomeModeName(name: string): SecurityArmingMode | null {
-  const n = String(name || '').trim()
-  if (!n) return null
-  if (/离家|away|外出|度假/i.test(n)) return 'armed_away'
-  if (/睡眠|夜间|night|晚安/i.test(n)) return 'armed_night'
-  if (/回家|居家|在家|(^|[^a-z])home([^a-z]|$)/i.test(n)) return 'armed_home'
-  if (/撤防|disarm/i.test(n)) return 'disarmed'
-  return null
-}
 
 /**
  * 从家庭模式列表中解析安防变更的目标家庭模式。

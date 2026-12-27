@@ -11,8 +11,6 @@ from fastapi import HTTPException
 from ....platform.config.json_validation import require_finite_json
 from ....platform.runtime.numbers import is_real_number
 
-EMPTY_REVISION = 0
-
 ARC_BULGE_LIMIT = 0.95
 ARC_BULGE_EPS = 1e-6
 HEIGHT_BASES = frozenset({"floor", "fixed"})

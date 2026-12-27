@@ -383,35 +383,3 @@ export function buildNotificationSourceFilters(
 
   return filters
 }
-
-/**
- * 后端通知列表/统计接口用的 source 过滤 DSL（传递给数据库查询构建器使用）。
- *  - exact：完全等于 value；
- *  - startsWith：source 以 value 开头（如 earthquake 匹配 earthquake-*）；
- *  - or：子句的逻辑或（用于 security = security* + emergency + hazard* + drill* 组合）。
- */
-type NotificationSourceDbFilter =
-  | { kind: 'exact'; value: string }
-  | { kind: 'startsWith'; value: string }
-  | { kind: 'or'; clauses: Array<{ exact?: string; startsWith?: string }> }
-
-/** 通知统计 / 列表 API 的来源筛选（支持分组 Tab） */
-export function buildNotificationSourceDbFilter(filterKey: string): NotificationSourceDbFilter | null {
-  if (!filterKey || filterKey === 'all') return null
-  if (filterKey === 'earthquake') return { kind: 'startsWith', value: 'earthquake' }
-  if (filterKey === 'advisor') return { kind: 'startsWith', value: 'advisor-' }
-  if (filterKey === 'energy') return { kind: 'startsWith', value: 'energy' }
-  if (filterKey === 'security') {
-    return {
-      kind: 'or',
-      clauses: [{ startsWith: 'security' }, { exact: 'emergency' }, { startsWith: 'hazard' }, { startsWith: 'drill' }],
-    }
-  }
-  if (filterKey === 'device-monitor') return { kind: 'startsWith', value: 'device' }
-  if (filterKey === 'environment-health') return { kind: 'startsWith', value: 'environment' }
-  if (filterKey === 'water-monitor') return { kind: 'startsWith', value: 'water' }
-  if (filterKey === 'home-mode') return { kind: 'startsWith', value: 'home-mode' }
-  if (filterKey === 'voice') return { kind: 'startsWith', value: 'voice' }
-  if (filterKey === 'system') return { kind: 'exact', value: 'system' }
-  return { kind: 'exact', value: filterKey }
-}

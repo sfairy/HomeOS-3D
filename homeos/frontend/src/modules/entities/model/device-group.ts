@@ -5,7 +5,7 @@ import {
   type DeviceGroupUiStoreLike,
   computeOfflineCriticalSet,
   groupOfflineByDevice,
-  BATTERY_LOW_THRESHOLD,
+  BATTERY_LOW_ALERT_THRESHOLD,
   batteryLevelTone,
   resolveBatteryLevel,
 } from '@/modules/entities/model/device-group-model'
@@ -757,8 +757,8 @@ export function useDeviceGroupOffline(
       // 按电量升序：最低的排最前
       .sort((a, b) => a.level - b.level)
     return {
-      critical: items.filter((x) => x.level <= BATTERY_LOW_THRESHOLD),
-      normal: items.filter((x) => x.level > BATTERY_LOW_THRESHOLD),
+      critical: items.filter((x) => x.level <= BATTERY_LOW_ALERT_THRESHOLD),
+      normal: items.filter((x) => x.level > BATTERY_LOW_ALERT_THRESHOLD),
     }
   })
   /** 按 domain 取离线图标，未命中回退告警三角图标。 */

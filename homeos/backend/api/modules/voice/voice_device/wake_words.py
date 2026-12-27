@@ -36,8 +36,6 @@ MIN_SECRET_LENGTH = 32
 #: 单台语音板：设备 ID 与板端词表形状（与参考实现 ``updateBoard`` 一致）。
 _BOARD_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,96}$")
 _BOARD_WORD_RE = re.compile(r"^[\u4e00-\u9fff]{2,8}$")
-#: 板端词表上限（与参考实现一致：1-5 个）
-MAX_BOARD_WORDS = 5
 
 
 class WakeWordError(Exception):

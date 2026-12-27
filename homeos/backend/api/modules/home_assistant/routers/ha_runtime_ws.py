@@ -44,8 +44,6 @@ runtime_router = APIRouter()
 MAX_RUNTIME_ENTITIES = 1000
 # 实时连接授权复检间隔（秒）：长连周期性回看，否则过期授权可无限用。
 RUNTIME_LICENSE_CHECK_SECONDS = 30
-#: 实时连接收尾（关闭/写尾日志）的最长等待秒数，避免慢客户端拖住清理。
-RUNTIME_CLOSE_TIMEOUT_SECONDS = 2
 
 
 def _runtime_access_cache_seconds(websocket: WebSocket) -> float:

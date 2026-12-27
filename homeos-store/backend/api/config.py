@@ -88,10 +88,6 @@ def _env_bool(name: str, default: bool = False) -> bool:
     raise ValueError(f"环境变量 {name} 需要布尔值（true/false/1/0/yes/no/on/off），实际是 {raw!r}")
 
 
-#: ``STORE_COOKIE_SECURE`` 的三态取值。``auto`` 是默认：按本次请求实际协议决定 Cookie 要不要 ``Secure``。
-COOKIE_SECURE_MODES = ("auto", "true", "false")
-
-
 def _env_cookie_secure_mode() -> str:
     """读 ``STORE_COOKIE_SECURE``：``auto`` / ``true`` / ``false``（缺省 ``auto``）。"""
     raw = os.getenv("STORE_COOKIE_SECURE")
@@ -195,7 +191,7 @@ class StoreSettings:
 
     cookie_name: str = "homeos_store_session"
     hint_cookie_name: str = "homeos_store_hint"
-    #: ``auto`` / ``true`` / ``false``，见 :data:`COOKIE_SECURE_MODES`。
+    #: ``auto`` / ``true`` / ``false``（``auto`` 按本次请求实际协议决定 Cookie 要不要 ``Secure``）。
     cookie_secure_mode: str = "auto"
     trusted_proxies: tuple[str, ...] = ()
     session_max_age_seconds: int = DEFAULT_SESSION_MAX_AGE_SECONDS

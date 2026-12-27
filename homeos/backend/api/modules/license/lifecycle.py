@@ -349,23 +349,6 @@ def hardware_instance_id(
     ).instance_id
 
 
-def heartbeat_seconds(raw: Any, default: int = 300) -> int:
-    """商店返回的心跳间隔（秒）。
-
-    ``heartbeatIn`` 是远端 JSON 字段：``None`` / ``"5m"`` / 列表都会让裸 ``int()`` 抛
-    ``TypeError``/``ValueError``，而这条路径上调用方只捕获 ``LicenseClientError`` ——
-    一次畸形响应就会把「已写入的激活状态」留在库里、却给用户一个 500。
-    """
-    if isinstance(raw, bool) or not isinstance(raw, (int, float, str)):
-        return default
-    try:
-        value = int(float(raw))
-    except (TypeError, ValueError):  # fmt: skip
-        logger.warning("商店返回的 heartbeatIn 非法，按默认 %s 秒处理: %r", default, raw)
-        return default
-    return value if value > 0 else default
-
-
 #: 不可被 INVALID 覆盖的终端态：吊销 / 停用 / 到期这类结论要原样展示给用户。``ACCESS_EXPIRED`` 必须在列：否则进程重启时 ``_validate_saved_state`` 会因本地签名租约尚未过期而把状态写回 ``ACTIVE``，绕过商店侧的访问到期结论。
 
 

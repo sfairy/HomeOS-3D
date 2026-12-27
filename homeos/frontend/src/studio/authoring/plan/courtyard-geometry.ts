@@ -6,7 +6,7 @@ import {
   subtractPolygonLoops,
   validatedUnionPolygonLoops,
 } from './geometry'
-import { isArcWall, projectWallArc, wallArcBand, wallArcFrame, wallArcMetrics } from '@/studio/shared/scene/arc'
+import { isArcWall, wallArcBand, wallArcMetrics } from '@/studio/shared/scene/arc'
 const COURTYARD_DRAWING_TYPES = ['courtyard-area', 'courtyard-path', 'courtyard-fence']
 export const isCourtyardDrawing = (candidateDrawing: any) => COURTYARD_DRAWING_TYPES.includes(candidateDrawing?.type),
   courtyardSurfaceRise = (riseDrawing: any) =>
@@ -438,44 +438,6 @@ export function buildingFootprints(wallList: any, baseFootprintLoops: any, wallP
     ])
   }
   return footprintLoops
-}
-export function snapToWallFace(point: any, walls: any, pixelsPerMeter: any, tolerance: any) {
-  let best: any = null
-  for (const wall of walls) {
-    if (isArcWall(wall)) {
-      const metrics = wallArcMetrics(wall),
-        frame = wallArcFrame(metrics, projectWallArc(point, metrics).t)
-      for (const sign of [-1, 1]) {
-        const offset = (sign * wall.thickness * pixelsPerMeter) / 2,
-          facePoint = {
-            x: frame.point.x + offset * frame.normal.x,
-            y: frame.point.y + offset * frame.normal.y,
-          },
-          distance = Math.hypot(facePoint.x - point.x, facePoint.y - point.y)
-        distance <= tolerance && (!best || distance < best.distance) && (best = { point: facePoint, distance })
-      }
-      continue
-    }
-    const wallStart = wall.start,
-      wallEnd = wall.end,
-      deltaX = wallEnd.x - wallStart.x,
-      deltaY = wallEnd.y - wallStart.y,
-      length = Math.hypot(deltaX, deltaY)
-    if (!length) continue
-    const t = Math.max(
-        0,
-        Math.min(1, ((point.x - wallStart.x) * deltaX + (point.y - wallStart.y) * deltaY) / (length * length)),
-      ),
-      side = deltaX * (point.y - wallStart.y) - deltaY * (point.x - wallStart.x) >= 0 ? 1 : -1,
-      halfThickness = (wall.thickness * pixelsPerMeter) / 2,
-      facePoint = {
-        x: wallStart.x + t * deltaX - (deltaY / length) * halfThickness * side,
-        y: wallStart.y + t * deltaY + (deltaX / length) * halfThickness * side,
-      },
-      distance = Math.hypot(point.x - facePoint.x, point.y - facePoint.y)
-    distance <= tolerance && (!best || distance < best.distance) && (best = { point: facePoint, distance })
-  }
-  return best
 }
 function localBuildingFootprints(localDrawing: any, worldFootprintLoops: any, localPixelsPerMeter: any) {
   const negativeRotationRad = (-(localDrawing.rotation || 0) * Math.PI) / 180,

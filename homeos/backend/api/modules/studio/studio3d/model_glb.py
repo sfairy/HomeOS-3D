@@ -96,9 +96,6 @@ SUPPORTED_EXTENSIONS = frozenset(
 #: 旧版高光光泽工作流：只允许出现在 extensionsUsed，并兼容带该扩展的旧模型。
 LEGACY_SPECULAR_GLOSSINESS = "KHR_materials_pbrSpecularGlossiness"
 
-#: 允许的扩展（含旧版兼容项）。未知扩展会阻断上传，不再静默放行。
-KNOWN_EXTENSIONS = SUPPORTED_EXTENSIONS | {LEGACY_SPECULAR_GLOSSINESS}
-
 #: accessor 组件类型 → struct 格式字符。
 COMPONENTS = {
     5120: "b",

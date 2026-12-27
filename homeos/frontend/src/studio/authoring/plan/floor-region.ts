@@ -1,5 +1,5 @@
 import { pointInPolygon } from './geometry'
-import { type FloorPoint, type FloorRegion, validFloorLevelCm } from './floor-finish'
+import { type FloorPoint, validFloorLevelCm } from './floor-finish'
 
 export { validFloorLevelCm }
 
@@ -50,9 +50,6 @@ export type FloorRegionInteraction = {
 
 /** 「点在哪块地面里」的判定误差（米）：墙厚以内都算命中，避免点墙中心线落空。 */
 const REGION_HIT_TOLERANCE = 0.05
-
-/** 分割线最短长度（米）：短于此视为误触。 */
-export const MIN_SPLIT_LENGTH = 0.3
 
 export function createFloorRegionInteraction(): FloorRegionInteraction {
   return {
@@ -153,103 +150,13 @@ export function floorRegionTitle(interaction: FloorRegionInteraction, regionCoun
   return `地面分区 ${interaction.selectedIndex + 1}/${regionCount}`
 }
 
-/** 地面分区的**切分与吸附**（`splitFloorRegion` / `snapFloorRegionEdge`）。这里只做几何，不碰 DOM —— 切分算错的表现是分区消失或出现自交多边形，这类错误必须能在 node 里重现。 */
+/** 地面分区的切分几何类型出口。 */
 
-/** 面积下限（平方场景单位）。低于它的碎块视为「没切开」。 */
-const MIN_REGION_AREA = 0.01
+/** 顶点去重误差（场景单位）。 */
+const DEDUPE_EPSILON = 1e-6
 
-/** 顶点离分割线多近才算「在线上」（场景单位）。 */
-const SPLIT_EPSILON = 1e-6
-
-/** 环的有向面积（格林公式；正负只表示绕向）。 */
-function ringArea(ring: readonly FloorPoint[]): number {
-  let total = 0
-  for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index++) {
-    const point = ring[index]!
-    const last = ring[previous]!
-    total += last.x * point.y - point.x * last.y
-  }
-  return total / 2
-}
-
-/** 无向面积。 */
-function ringAreaAbs(ring: readonly FloorPoint[]): number {
-  return Math.abs(ringArea(ring))
-}
-
-/** 点在有向直线的哪一侧：>0 左侧，<0 右侧，≈0 在线上。 */
-function sideOfLine(point: FloorPoint, origin: FloorPoint, direction: FloorPoint): number {
-  return (point.x - origin.x) * direction.y - (point.y - origin.y) * direction.x
-}
-
-/** 两条线段的交点（参数用于在环上定位）。无交点返回 `null`。 */
-function segmentIntersection(
-  segmentStart: FloorPoint,
-  segmentEnd: FloorPoint,
-  lineStart: FloorPoint,
-  lineEnd: FloorPoint,
-): FloorPoint | null {
-  const segmentDirection = { x: segmentEnd.x - segmentStart.x, y: segmentEnd.y - segmentStart.y }
-  const lineDirection = { x: lineEnd.x - lineStart.x, y: lineEnd.y - lineStart.y }
-  const denominator = segmentDirection.x * lineDirection.y - segmentDirection.y * lineDirection.x
-  if (Math.abs(denominator) < SPLIT_EPSILON) return null
-  const delta = { x: lineStart.x - segmentStart.x, y: lineStart.y - segmentStart.y }
-  const alongSegment = (delta.x * lineDirection.y - delta.y * lineDirection.x) / denominator
-  if (alongSegment < -SPLIT_EPSILON || alongSegment > 1 + SPLIT_EPSILON) return null
-  return {
-    x: segmentStart.x + segmentDirection.x * alongSegment,
-    y: segmentStart.y + segmentDirection.y * alongSegment,
-  }
-}
-
-/** 把交点并入保留侧的输出环（先留当前点，再补交点）。 */
-function pushClippedVertex(
-  output: FloorPoint[],
-  current: FloorPoint,
-  next: FloorPoint,
-  lineStart: FloorPoint,
-  lineEnd: FloorPoint,
-  currentSide: number,
-  nextSide: number,
-): void {
-  if (currentSide >= -SPLIT_EPSILON) output.push(current)
-  const crosses =
-    (currentSide > SPLIT_EPSILON && nextSide < -SPLIT_EPSILON) ||
-    (currentSide < -SPLIT_EPSILON && nextSide > SPLIT_EPSILON)
-  if (!crosses) return
-  const intersection = segmentIntersection(current, next, lineStart, lineEnd)
-  if (intersection) output.push(intersection)
-}
-
-/** 用一条无限长直线把环裁剪到「左侧」或「右侧」。`keepLeft` 决定保留哪一侧；`direction` 是线的方向向量（不需要归一化）。 */
-function clipRingByLine(
-  ring: readonly FloorPoint[],
-  lineStart: FloorPoint,
-  lineEnd: FloorPoint,
-  keepLeft: boolean,
-): FloorPoint[] {
-  const direction = { x: lineEnd.x - lineStart.x, y: lineEnd.y - lineStart.y }
-  if (Math.abs(direction.x) < SPLIT_EPSILON && Math.abs(direction.y) < SPLIT_EPSILON) return []
-  const sign = keepLeft ? 1 : -1
-  const output: FloorPoint[] = []
-  for (let index = 0; index < ring.length; index += 1) {
-    const current = ring[index]!
-    const next = ring[(index + 1) % ring.length]!
-    pushClippedVertex(
-      output,
-      current,
-      next,
-      lineStart,
-      lineEnd,
-      sideOfLine(current, lineStart, direction) * sign,
-      sideOfLine(next, lineStart, direction) * sign,
-    )
-  }
-  return dedupeRing(output)
-}
-
-/** 去掉连续重复点与首尾重合（裁剪会产出重复点，进渲染前必须清掉）。 */
-export function dedupeRing(ring: readonly FloorPoint[], epsilon = SPLIT_EPSILON): FloorPoint[] {
+/** 去掉连续重复点与首尾重合（进渲染前必须清掉）。 */
+export function dedupeRing(ring: readonly FloorPoint[], epsilon = DEDUPE_EPSILON): FloorPoint[] {
   const points: FloorPoint[] = []
   for (const point of ring) {
     const previous = points[points.length - 1]
@@ -270,66 +177,8 @@ export function dedupeRing(ring: readonly FloorPoint[], epsilon = SPLIT_EPSILON)
   return points
 }
 
-/** 线段相交（不含端点接触）：自交检测用。 */
-function segmentsCross(a1: FloorPoint, a2: FloorPoint, b1: FloorPoint, b2: FloorPoint): boolean {
-  const orientation = (p: FloorPoint, q: FloorPoint, r: FloorPoint) =>
-    (q.y - p.y) * (r.x - q.x) - (q.x - p.x) * (r.y - q.y)
-  const o1 = orientation(a1, a2, b1)
-  const o2 = orientation(a1, a2, b2)
-  const o3 = orientation(b1, b2, a1)
-  const o4 = orientation(b1, b2, a2)
-  return o1 * o2 < -SPLIT_EPSILON && o3 * o4 < -SPLIT_EPSILON
-}
-
-/** 环是否自交（非相邻边交叉）。切分结果必须过这一关：半平面裁剪对深度凹区域可能产出自交环，那种环进渲染会变成碎片，比「切分失败」难排查得多。 */
-function hasSelfIntersection(ring: readonly FloorPoint[]): boolean {
-  const count = ring.length
-  if (count < 4) return false
-  for (let first = 0; first < count; first += 1) {
-    const firstNext = (first + 1) % count
-    for (let second = first + 2; second < count; second += 1) {
-      const secondNext = (second + 1) % count
-      // 相邻边共享端点，不算相交。
-      if (first === secondNext || firstNext === second) continue
-      if (segmentsCross(ring[first]!, ring[firstNext]!, ring[second]!, ring[secondNext]!)) return true
-    }
-  }
-  return false
-}
-
 /** 切分结果：两块分区（id 由调用方给，这里只产出几何）。 */
 export type FloorRegionSplitSide = {
   outline: FloorPoint[]
   holes: FloorPoint[][]
-}
-
-/** 用一条分割线把一个分区切成两块。 */
-export function splitFloorRegionByLine(
-  region: Pick<FloorRegion, 'outline' | 'holes'>,
-  lineStart: FloorPoint,
-  lineEnd: FloorPoint,
-): { left: FloorRegionSplitSide; right: FloorRegionSplitSide } | null {
-  const left = dedupeRing(clipRingByLine(region.outline, lineStart, lineEnd, true))
-  const right = dedupeRing(clipRingByLine(region.outline, lineStart, lineEnd, false))
-  if (left.length < 3 || right.length < 3) return null
-  if (ringAreaAbs(left) < MIN_REGION_AREA || ringAreaAbs(right) < MIN_REGION_AREA) return null
-  if (hasSelfIntersection(left) || hasSelfIntersection(right)) return null
-  const leftHoles = clipHolesByLine(region.holes || [], lineStart, lineEnd, true)
-  const rightHoles = clipHolesByLine(region.holes || [], lineStart, lineEnd, false)
-  return { left: { outline: left, holes: leftHoles }, right: { outline: right, holes: rightHoles } }
-}
-
-/** 把每个洞口裁到分割线的指定一侧；裁没了的洞口直接丢弃（不该留下 1–2 点的环）。 */
-function clipHolesByLine(
-  holes: ReadonlyArray<readonly FloorPoint[]>,
-  lineStart: FloorPoint,
-  lineEnd: FloorPoint,
-  keepLeft: boolean,
-): FloorPoint[][] {
-  const clipped: FloorPoint[][] = []
-  for (const hole of holes) {
-    const ring = dedupeRing(clipRingByLine(hole, lineStart, lineEnd, keepLeft))
-    if (ring.length >= 3) clipped.push(ring)
-  }
-  return clipped
 }

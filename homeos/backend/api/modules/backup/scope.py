@@ -49,12 +49,6 @@ BACKUP_ROOTS = (
     "modules/interaction3d/models",
 )
 
-#: 嵌套在 ``assets/`` 之下的业务根（材质纹理库 / 材质主题）。它们随 ``assets`` 一起进包，但恢复侧需要**单独校验**（见``business_backup._validate_restored_business_data``）：恢复按顶层条目整块替换，嵌套根没有自己的回滚点，旧包里的临时目录与半个贴图会原样留下。
-MATERIAL_ASSET_PREFIXES = (
-    "assets/materials",
-    "assets/material-themes",
-)
-
 LICENSE_TABLE = "license_state"
 
 #: 不进全量备份的历史 / 日志 / 时序 / 运行时缓存 / 授权表：快照后清空其数据（保留表结构）。

@@ -8,8 +8,6 @@ export type BatteryLevelTone = 'danger' | 'warn' | 'good' | 'unknown'
 
 export const BATTERY_DANGER_THRESHOLD = 20
 export const BATTERY_WARNING_THRESHOLD = 40
-/** 兼容旧命名：低电量告警阈值与危险阈值保持一致。 */
-export const BATTERY_LOW_THRESHOLD = BATTERY_DANGER_THRESHOLD
 
 export function batteryLevelTone(value: number | string | null | undefined): BatteryLevelTone {
   const numericValue = typeof value === 'number' ? value : Number.parseFloat(String(value ?? ''))

@@ -1,15 +1,7 @@
 /** 弧墙采样与 3D 弧带足迹。移植自 1.0.0 `studio-arc-structure.js`。 */
 
 import { clampWindowT } from '@/studio/authoring/plan/geometry'
-import {
-  intersectWallArc,
-  isArcWall,
-  projectWallArc,
-  sampleWallArc,
-  wallArcBand,
-  wallArcFrame,
-  wallArcMetrics,
-} from './arc'
+import { intersectWallArc, isArcWall, projectWallArc, sampleWallArc, wallArcBand, wallArcMetrics } from './arc'
 
 export const samplingProfile = ['arc-1b', 0.008] as const
 
@@ -64,23 +56,6 @@ export function curvedWallFootprint(
   })
   if (samples.length < 2) return null
   return samples.map((sample) => sample.right).concat(samples.map((sample) => sample.left).reverse())
-}
-
-export function arcWallHitDistance(point: any, wall: any) {
-  if (!isArcWall(wall)) return null
-  return projectWallArc(point, wallArcMetrics(wall)).distance
-}
-
-export function arcOpeningFrame(wall: any, t: number) {
-  const metrics = wallArcMetrics(wall),
-    frame = wallArcFrame(metrics, t)
-  return {
-    point: frame.point,
-    tangent: frame.tangent,
-    normal: frame.normal,
-    yaw: Math.atan2(frame.tangent.y, frame.tangent.x),
-    signedRadius: metrics.signedRadius,
-  }
 }
 
 /** 弧墙带顶点：靠近弧墙的点写入弧长 UV（米），其余写 x=-1，供 HB_ARC_SURFACE 识别。 */

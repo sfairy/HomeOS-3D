@@ -37,7 +37,7 @@ interface BatteryDeviceEntry {
 }
 
 /** 与 3D 语义解析共享同一阈值：低电量告警分区 = 危险阈值（≤20%）。 */
-export const BATTERY_LOW_THRESHOLD = BATTERY_DANGER_THRESHOLD
+export const BATTERY_LOW_ALERT_THRESHOLD = BATTERY_DANGER_THRESHOLD
 export { batteryLevelTone }
 
 /**
@@ -120,7 +120,7 @@ function listBatteryEntityIds(entitiesStore: DeviceGroupEntitiesStoreLike, uiSto
 function countBatteryLow(
   entitiesStore: DeviceGroupEntitiesStoreLike,
   uiStore: DeviceGroupUiStoreLike,
-  threshold: number = BATTERY_LOW_THRESHOLD,
+  threshold: number = BATTERY_LOW_ALERT_THRESHOLD,
 ) {
   const favoriteIds = uiStore.layoutConfig.favoriteEntities?.battery || []
   const lowIds = new Set(
@@ -238,7 +238,7 @@ export function countQuickActionBatteryLow(entitiesStore: EntityStoreSlice, uiSt
   for (const eid of ids) {
     const entity = entitiesStore.entities[eid as string]
     const level = resolveBatteryLevel(eid as string, entity, entitiesStore)
-    if (entity && !isNaN(level) && level <= BATTERY_LOW_THRESHOLD) count++
+    if (entity && !isNaN(level) && level <= BATTERY_LOW_ALERT_THRESHOLD) count++
   }
   return count
 }

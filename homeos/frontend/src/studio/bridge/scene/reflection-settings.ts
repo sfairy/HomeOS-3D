@@ -58,8 +58,3 @@ export function normalizeGroundReflection(settings: unknown = {}): GroundReflect
 export function groundReflectionQuality(resolution: GroundReflectionResolution): GroundReflectionQualityPreset {
   return GROUND_REFLECTION_QUALITY[resolution]
 }
-
-/** 高清晰度档（短边 > 256）使用锐利采样与 mipmap/各向异性。 */
-export function isHighDefinitionReflectionResolution(resolution: GroundReflectionResolution): boolean {
-  return resolution > 256
-}

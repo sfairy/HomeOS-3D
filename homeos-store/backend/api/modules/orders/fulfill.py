@@ -400,32 +400,6 @@ def _upsert_entitlements(
     return created
 
 
-def _upsert_entitlement(
-    session: Session,
-    *,
-    customer: Customer,
-    license: License,
-    product: Product,
-    feature_code: str,
-    starts_at: datetime,
-    expires_at: datetime | None,
-    source_order_id: str | None = None,
-) -> bool:
-    """确保该授权上存在 ``feature_code`` 的权益并刷新有效期；返回是否**新建**。"""
-    return bool(
-        _upsert_entitlements(
-            session,
-            customer=customer,
-            license=license,
-            product=product,
-            feature_codes=[feature_code],
-            starts_at=starts_at,
-            expires_at=expires_at,
-            source_order_id=source_order_id,
-        )
-    )
-
-
 def grant_bundled_entitlements(
     session: Session,
     *,

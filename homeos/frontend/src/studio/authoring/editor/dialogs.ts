@@ -2,61 +2,8 @@ import { shellConfirm } from '@/studio/platform/shell-chrome'
 import { type StudioAppRuntime } from '../app/runtime/contract'
 
 /**
- * 把页面内 `<dialog>` 的「确认 / 取消 / ESC」收敛成一个 Promise。
- * 楼层删除、导出存档删除和灯光提示已经改走外壳确认框；这里保留给仍需页面内对话框的结算。
+ * 楼层删除、导出存档删除和灯光提示已经改走外壳确认框；这里保留外壳确认框的薄封装。
  */
-
-interface DialogPromiseBinding {
-  dialog: HTMLDialogElement
-  /** 确认按钮；提示类弹窗可以传同一个「知道了」按钮。 */
-  confirm: Element | null
-  /** 取消 / 关闭按钮：点任意一个都按取消结算。 */
-  cancels: Element[]
-  /** 打开前的填充（把楼层名、存档名、灯数写进弹窗）。 */
-  prepare?: () => void
-}
-
-/**
- * 打开并等待用户选择。
- *
- * @returns `true` = 确认，`false` = 取消 / ESC / 点遮罩关闭
- */
-export function openDialogPromise(binding: DialogPromiseBinding): Promise<boolean> {
-  binding.prepare?.()
-  // 上一次没关干净时先关：`showModal()` 对已打开的 dialog 会抛 InvalidStateError。
-  if (binding.dialog.open) binding.dialog.close()
-  return new Promise<boolean>((resolve) => {
-    const finish = (accepted: boolean) => {
-      binding.dialog.removeEventListener('close', onClose)
-      binding.confirm?.removeEventListener('click', onConfirm)
-      for (const button of binding.cancels) button.removeEventListener('click', onCancel)
-      if (binding.dialog.open) binding.dialog.close()
-      resolve(accepted)
-    }
-    // ESC / 点遮罩都会派发 `close`，一律按取消处理。
-    const onClose = () => finish(false)
-    const onConfirm = (event: Event) => {
-      event.preventDefault()
-      finish(true)
-    }
-    const onCancel = (event: Event) => {
-      event.preventDefault()
-      finish(false)
-    }
-    binding.dialog.addEventListener('close', onClose)
-    binding.confirm?.addEventListener('click', onConfirm)
-    for (const button of binding.cancels) button.addEventListener('click', onCancel)
-    binding.dialog.showModal()
-    // 不用原生 autofocus：Vue 挂载闭状 <dialog> 时浏览器处理 autofocus 会因页面已有焦点元素而告警。
-    // 开门后再显式聚焦指定按钮，效果相同且无控制台告警。
-    binding.dialog.querySelector<HTMLElement>('[data-initial-focus]')?.focus()
-  })
-}
-
-/** 按 id 取多个元素，滤掉不存在的（宿主页面可能没渲染全）。 */
-export function elementsById(ids: string[]): HTMLElement[] {
-  return ids.map((id) => globalThis.document.getElementById(id)).filter((element): element is HTMLElement => !!element)
-}
 
 /** 楼层删除与灯光提示统一走外壳确认框，和设备页、布局恢复同一套图标、语气和按钮。 */
 export function confirmFloorDeletion(floorName: string): Promise<boolean> {

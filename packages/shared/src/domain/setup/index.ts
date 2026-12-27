@@ -21,11 +21,6 @@ export const ACCOUNT_BINDING_SOURCE_LABELS: Record<string, string> = {
   cu: '联通',
 }
 
-/**
- * 能源与公用事业账户类别（grid=电网、gas=燃气、water=水务），供首装健康检查缺口统计使用。
- */
-export const ENERGY_ACCOUNT_BINDING_CATEGORIES = ['grid', 'gas', 'water'] as const
-
 /** 账户绑定缺口 / 深链 → 生活账户 */
 function resolveAccountBindingSettingsRoute(_cat: string): string {
   return '/settings?tab=life-accounts'
@@ -419,41 +414,6 @@ export function formatHazardBindingSummaryText(haConfig: Record<string, unknown>
 }
 
 /**
- * 根据安防告警事件参数构造中文告警消息文本（含类型分支 + 联动失败说明拼接）。
- *
- * @param data.friendlyName  传感器友好名（缺省用 entityId → 再兜底「传感器」）
- * @param data.entityId      触发实体 ID（兜底展示名与外部日志关联）
- * @param data.zoneNames     区域名（通用分支括号附加）
- * @param data.message       自定义消息（type 缺省时优先使用）
- * @param data.type          告警类型：smoke / gas_leak / water_leak / 其他
- * @param data.actionFailures 联动动作失败列表（关阀/排风 等 humanize 后追加括号）
- * @returns 完整中文消息字符串；至少包含「传感器触发告警」级别文本
- */
-export function formatSecurityAlarmMessage(data: {
-  friendlyName?: string
-  entityId?: string
-  zoneNames?: string
-  message?: string
-  type?: string
-  actionFailures?: string[]
-}): string {
-  const name = data.friendlyName || data.entityId || '传感器'
-  let base: string
-  if (data.type === 'smoke') base = `烟雾告警：${name} 检测到烟雾，请立即检查`
-  else if (data.type === 'gas_leak') base = `燃气泄漏：${name} 触发告警，请立即通风并检查燃气阀`
-  else if (data.type === 'water_leak') base = `漏水告警：${name} 检测到漏水，水阀已尝试自动关闭`
-  else if (data.message) base = data.message
-  else {
-    const zone = data.zoneNames ? ` (${data.zoneNames})` : ''
-    base = `${name} 触发告警${zone}`
-  }
-  if (data.actionFailures?.length) {
-    base += `（联动失败：${data.actionFailures.join('、')}）`
-  }
-  return base
-}
-
-/**
  * 同一实体被绑定到多个危险传感器类别的冲突条目（配置错误）。
  * 例如某 entityId 同时出现在 smoke 与 gas 数组中，会被本结构记录供设置页标红。
  */
@@ -510,29 +470,4 @@ export function collectHazardWatchedEntityIds(haConfig: Record<string, unknown> 
     .filter(Boolean)
   for (const fan of fans) ids.add(fan)
   return [...ids]
-}
-
-/**
- * 危险传感器告警联动动作类别：close_valve（关闭燃气/水阀）/ open_exhaust（开启排风扇）。
- * 与 HazardActionResult.ok 组合使用，用于报告联动成功/失败明细。
- */
-type HazardActionKind = 'close_valve' | 'open_exhaust'
-
-/**
- * 单次危险传感器联动动作的执行结果（关阀或排风），供 summarizeHazardActionFailures 汇总后附加到告警消息。
- */
-interface HazardActionResult {
-  target: string /** 目标实体 ID 或标签（humanize 后展示） */
-  action: HazardActionKind /** 联动动作类别：关阀 / 排风 */
-  ok: boolean /** 本次调用是否成功；false 时计入失败列表 */
-}
-
-/**
- * 汇总联动动作执行结果，返回失败项的人类可读描述列表（target + 动作文案）。
- *
- * @param results 联动动作结果数组（含 ok=true/false 混合）
- * @returns 失败项的中文描述；无失败时返回空数组（可直接拼接到 formatSecurityAlarmMessage.actionFailures）
- */
-export function summarizeHazardActionFailures(results: HazardActionResult[]): string[] {
-  return results.filter((r) => !r.ok).map((r) => `${r.target}(${r.action === 'close_valve' ? '关阀' : '排风'})`)
 }

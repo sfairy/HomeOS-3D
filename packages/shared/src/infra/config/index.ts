@@ -1,5 +1,3 @@
-import type { EnvSensorMap, EnvSensorMapEntry } from '../../domain/room/catalog'
-
 /* ------------------------------------------------------------------
  * client-power-wake-util
  * ------------------------------------------------------------------ */
@@ -420,55 +418,6 @@ export type SharedFrontendConfig = {
   [key: string]: unknown
 }
 
-/** UI 缩放 / 强调色 / 管家快捷指令（后端 AppConfig.ui） */
-type SharedUiConfig = {
-  scaleBaseWidth?: number
-  scaleBaseHeight?: number
-  accentColor?: string
-  /** 智能管家快捷指令；缺省用内置默认，空数组 = 关闭快捷入口 */
-  agentQuickPrompts?: SharedAgentQuickPromptConfig[]
-  [key: string]: unknown
-}
-
-/**
- * 单条快捷指令：`label` 是按钮短文案，`prompt` 才是真正下发的指令。
- * 两者分开是因为停靠栏最窄只有 280~300px，完整指令放不进按钮。
- */
-type SharedAgentQuickPromptConfig = {
-  /** 按钮上的短文案（≤ 12 字） */
-  label: string
-  /** 点击后真正发送给管家的完整指令（≤ 120 字） */
-  prompt: string
-  /** 悬浮提示 / 读屏说明（≤ 60 字，可省略） */
-  hint?: string
-}
-
-/** 锁屏 / 屏保（启用开关、空闲超时与视觉；后端 AppConfig.screensaver） */
-type SharedScreensaverConfig = {
-  screensaverEnabled?: boolean
-  screensaverIdleMs?: number
-  scale?: number
-  defaultMode?: string
-  enableWeatherMode?: boolean
-  instantEnter?: boolean
-  instantLeave?: boolean
-  brightness?: number
-  showBrand?: boolean
-  showSeconds?: boolean
-  showGregorianDate?: boolean
-  showLunar?: boolean
-  showWeatherIcon?: boolean
-  showWeatherDesc?: boolean
-  showWeatherStats?: boolean
-  showWeatherMeta?: boolean
-  [key: string]: unknown
-}
-
-/** 房间环境传感器映射（与 room/catalog EnvSensorMap 结构完全对齐，用于 config 分区命名空间） */
-type SharedEnvSensorMap = EnvSensorMap
-/** 单个房间的环境传感器映射条目（与 room/catalog EnvSensorMapEntry 对齐） */
-export type SharedEnvSensorMapEntry = EnvSensorMapEntry
-
 /** 运维 / EventLog 过滤（FE 设置页常用子集：日志分级、保留、备份等） */
 export type SharedOpsConfig = {
   /** 是否启用事件日志分级（按严重级别分类存储与展示） */
@@ -582,31 +531,4 @@ export type SharedOtherConfig = {
   speakCooldownMin?: number
   tipCooldownHours?: number
   [key: string]: unknown
-}
-
-/**
- * 已下沉到 shared 的分区集合；SystemConfig / 诊断页应优先引用此处类型。
- */
-export type SharedAppConfigSections = {
-  notification?: Partial<SharedNotificationConfig>
-  stateStore?: Partial<SharedStateStoreConfig>
-  wsPush?: Partial<SharedWsPushConfig>
-  commandProxy?: Partial<SharedCommandProxyConfig>
-  homeMode?: Partial<SharedHomeModeConfig>
-  energy?: Partial<SharedEnergyConfig>
-  iaq?: Partial<SharedIaqConfig>
-  pricing?: Partial<SharedPricingConfig>
-  circadian?: Partial<SharedCircadianConfig>
-  water?: Partial<SharedWaterConfig>
-  webrtc?: Partial<SharedWebrtcConfig>
-  frontend?: SharedFrontendConfig
-  ui?: SharedUiConfig
-  screensaver?: SharedScreensaverConfig
-  envSensorMap?: SharedEnvSensorMap
-  ops?: SharedOpsConfig
-  security?: SharedSecurityConfig
-  haConnector?: SharedHaConnectorConfig
-  external?: SharedExternalConfig
-  voice?: SharedVoiceConfig
-  other?: SharedOtherConfig
 }

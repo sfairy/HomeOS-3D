@@ -49,9 +49,9 @@
 <script setup lang="ts">
 /** 按「低电量告警」「运行良好」两个分组展示电量传感器卡片 */
 import { getEntityDisplayName } from '@/modules/entities/model/derived'
-import { BATTERY_LOW_THRESHOLD } from '@/modules/entities/model/device-group-model'
+import { BATTERY_LOW_ALERT_THRESHOLD } from '@/modules/entities/model/device-group-model'
 
-const batteryLowThreshold = BATTERY_LOW_THRESHOLD
+const batteryLowThreshold = BATTERY_LOW_ALERT_THRESHOLD
 
 /**
  * 组件 Props 定义

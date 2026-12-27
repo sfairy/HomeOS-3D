@@ -1121,13 +1121,13 @@ def _frontend_contract_099() -> None:
 
     native = source("homeos/frontend/src/studio/authoring/materials/natural-wood/native-materials.ts")
     for token in (
-        "'airer'",
-        "'fan'",
-        "'speaker'",
-        "'camera'",
-        "'presence'",
-        "'heating-boiler'",
-        "'bath-heater'",
+        "airer:",
+        "fan:",
+        "speaker:",
+        "camera:",
+        "presence:",
+        "'heating-boiler':",
+        "'bath-heater':",
         "createNativeDeviceMaterial",
         "tagMaterialThemeSlot",
         "'appliance'",

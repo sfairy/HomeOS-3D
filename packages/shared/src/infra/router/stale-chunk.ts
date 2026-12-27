@@ -32,10 +32,10 @@ export const LAZY_MAX_ATTEMPTS = 3
 export const LAZY_RETRY_BASE_MS = 200
 
 /** 整页刷新预算窗口（毫秒）。 */
-export const LAZY_RELOAD_WINDOW_MS = 120_000
+const LAZY_RELOAD_WINDOW_MS = 120_000
 
 /** 一个窗口内最多自动刷新的次数；超出就不自动刷新，把错误交回上层提示。 */
-export const LAZY_RELOAD_MAX_IN_WINDOW = 2
+const LAZY_RELOAD_MAX_IN_WINDOW = 2
 
 /** 主应用的刷新预算键。 */
 export const APP_RELOAD_GUARD_KEY = 'hos:lazy-view-reload'

@@ -23,7 +23,6 @@ from ....platform.contracts.scene_components import (
 from ....platform.http.errors import BusinessException, ErrorCode, api_error
 
 FEATURE = feature_codes.FEATURE_INTERACTION_3D
-COMPONENT_TYPE = 'interaction3d'
 MAX_GRANT_SECONDS = 60
 
 def allowed(request: Request, *, database=None) -> bool:

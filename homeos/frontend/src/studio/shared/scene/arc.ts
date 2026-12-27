@@ -34,12 +34,6 @@ export function storedArcBulge(raw: unknown) {
   }
 }
 
-export function reverseWall(wall: any) {
-  const { arcBulge, ...rest } = wall,
-    bulge = normalizeArcBulge(arcBulge)
-  return { ...rest, start: wall.end, end: wall.start, ...(bulge ? { arcBulge: -bulge } : {}) }
-}
-
 const dot = (a: PlanPoint, b: PlanPoint) => a.x * b.x + a.y * b.y
 const sub = (a: PlanPoint, b: PlanPoint) => ({ x: a.x - b.x, y: a.y - b.y })
 const addScaled = (origin: PlanPoint, direction: PlanPoint, scale: number) => ({

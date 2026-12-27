@@ -1,8 +1,8 @@
 """密钥类字段的通用处理：打码、识别打码值、归一化提交值。
 
-纯字符串工具，与算法/密钥环无关，因此放在 ``core`` 叶子层：``infra.mail_settings``
-需要 ``mask_secret`` 给后台展示 SMTP 授权码，而 ``infra`` 只允许依赖 ``core``。
-所有调用方直接从 ``core.secrets`` 导入。
+纯字符串工具，与算法/密钥环无关，因此放在 ``platform/runtime`` 叶子层：
+``platform/mail/mail_settings`` 需要 ``mask_secret`` 给后台展示 SMTP 授权码。
+所有调用方直接从 ``platform.runtime.secrets`` 导入。
 """
 
 from __future__ import annotations

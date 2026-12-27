@@ -8,17 +8,6 @@
 
 import { tagMaterialThemeSlot } from '../material-theme-batches'
 
-/** 自然木语原生设备模型集合；用于外部模型/样式范围判定与测试对齐。 */
-export const NATURAL_NATIVE_MODEL_TYPES = new Set([
-  'airer',
-  'fan',
-  'speaker',
-  'camera',
-  'presence',
-  'heating-boiler',
-  'bath-heater',
-])
-
 type NativeNaturalFinishKind = 'wood' | 'stone' | 'linen' | 'lacquer' | 'plain' | 'metal' | 'ceramic' | 'glass'
 
 interface NativeNaturalFinish {

@@ -1,4 +1,10 @@
 {
   "js/ts.tsdk.path": "./node_modules/typescript",
-  "js/ts.contentMappers.enabled": true
+  "js/ts.contentMappers.enabled": true,
+  // IDE 的 basedpyright 扩展不读仓库根的 pyrightconfig.json，只认 basedpyright.analysis.*
+  // 前缀的设置键；不点名的话它会用默认 extraPaths 解析 api.* 相对导入，把
+  // 「运行期才注入 import 根」的结构报成 reportMissingImports。项目门禁真源是
+  // ops/shared/py.mjs 跑的 pyright（读 pyrightconfig.json），两边配置需保持同步。
+  "basedpyright.analysis.extraPaths": ["packages"],
+  "basedpyright.analysis.typeCheckingMode": "basic"
 }

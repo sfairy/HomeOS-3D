@@ -1,11 +1,4 @@
 import { domElement } from '@/studio/shared/util/dom'
-export function markerHeightChanged(source: any, target: any = {}) {
-  return (
-    source.height !== target.height ||
-    source.heightOffset !== target.heightOffset ||
-    (source.followFloor === true) !== (target.followFloor === true)
-  )
-}
 
 export function markerHeightBatchField(model = false) {
   return {

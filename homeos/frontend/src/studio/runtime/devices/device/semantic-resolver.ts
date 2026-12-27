@@ -265,21 +265,6 @@ export function setValueTone(
   }
 }
 
-/** 解析实体语义并直接写入 DOM；返回解析结果便于调用方联动其它节点。 */
-export function applyValueSemantics(
-  element: { dataset?: DOMStringMap; classList?: DOMTokenList } | null | undefined,
-  input: ValueSemanticsInput,
-): ValueSemantics {
-  const semantics = resolveEntityValueSemantics(input)
-  setValueTone(element, semantics.tone, semantics.kind)
-  return semantics
-}
-
-/** 根据明确状态映射一个 tone，供非实体类读数（固定状态文本/布尔开关）复用。 */
-export function toneFromState(state: string): ValueTone {
-  return resolveEntityValueSemantics({ state }).tone
-}
-
 /** 电视 / 音箱等媒体面板的状态文案语义：播放中 info、暂停 warning、已开启 active、空闲/关闭 muted、错误 danger。 */
 export function resolveMediaStatusTone(statusText: string, available = true, on = false): ValueTone {
   if (!available) return 'muted'

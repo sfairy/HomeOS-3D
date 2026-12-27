@@ -32,8 +32,6 @@ from ....platform.runtime.text import clean_text
 
 logger = logging.getLogger("homeos.agent.speech.tts")
 
-#: 缓存目录名（在 ``<data_dir>`` 下）
-CACHE_DIR_NAME = "tts"
 #: 参数 sidecar 子目录
 PENDING_DIR_NAME = "pending"
 #: 音频扩展名（与 URL 里的文件名后缀保持一致）
@@ -405,8 +403,6 @@ def build_tts_options(section: Any = None, env: Any = None) -> TtsOptions:
 
 #: 首选端点（经典 Edge 朗读入口）；2026-11 实测唯一可握手的入口
 ENDPOINT_PRIMARY = "wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1"
-#: 备选端点（Azure 边缘新入口）；2026-11 起握手恒定 403，只能靠环境变量显式启用
-ENDPOINT_FALLBACK = "wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1"
 
 #: 端点覆盖入口（逗号分隔可覆盖整张候选表）
 ENDPOINT_ENV = "AGENT_TTS_EDGE_ENDPOINT"

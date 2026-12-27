@@ -40,7 +40,6 @@ import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { useEntitiesStore } from './modules/entities/model/store/entities.store.ts'
 import { useEarthquakeStore } from './modules/earthquake/model/earthquake.store.ts'
 import { useHaConnectionStore } from './modules/home-assistant/model/ha/connection.store.ts'
-import { clearLegacyPerformanceModeStorage } from '@/core/perf/runtime-perf-mode'
 import { useChromeStore } from './core/state/chrome-store'
 import { createAppInstance } from '@/app/create-app'
 import { registerShellChromeBridge } from '@/studio/index'
@@ -170,8 +169,6 @@ if (typeof document !== 'undefined') {
 
 // 主题：调色板固定（真源在 app/hos-design-system.css 的 :root），这里只清理历史切换偏好，避免老设备上遗留的 homeos_ui_theme 被其它读取方当真。
 applyHomeOsTheme()
-// 清理旧版性能档位遗留的本地存储标记（档位已固定为华丽模式）
-clearLegacyPerformanceModeStorage()
 // 毛玻璃档位同样在首帧前定档：入户页配置在挂载后才到，若等它来写，触摸设备会先用native 渲染一次再翻成 static（表单整体变一次色/变一次模糊）。见 glass-effect.util。
 primeGlassEffectDocument()
 

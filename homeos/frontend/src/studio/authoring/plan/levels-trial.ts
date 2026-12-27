@@ -158,15 +158,6 @@ export function followsFloor(item: LevelItem) {
     : floorStanding(item) || (canSitOnSurface(item) && !item.elevation && !item.trialSupport)
 }
 
-export function surfaceLink(support: LevelItem | null | undefined, items: ReadonlyArray<LevelItem>) {
-  const host = items.find((item) => item.id === support?.trialSupport)
-  if (!host || !canSupportItems(host) || !(Number(host.height) > 0)) return {}
-  const ratio = ((Number(support?.elevation) || 0) - (Number(host.elevation) || 0)) / Number(host.height)
-  return !Number.isFinite(ratio) || ratio < 0 || ratio > 1.01
-    ? {}
-    : { heightBase: 'floor' as const, trialSupport: host.id, surfaceRatio: ratio }
-}
-
 function itemCenterMeters(item: LevelItem, pixelsPerMeter = 100) {
   const scale = Number(pixelsPerMeter) || 100
   return { x: (Number(item.x) || 0) / scale, z: (Number(item.y) || 0) / scale }
