@@ -9,23 +9,33 @@
   height: auto;
   min-height: 160px;
   max-width: none;
-  --i3d-popup-visual-clearance: 132px;
-  padding: 20px;
+  --i3d-popup-visual-clearance: 122px;
+  padding: 18px 20px 20px;
   z-index: 20;
   overflow: hidden;
-  border: 1px solid rgba(160, 170, 178, calc(var(--i3d-panel-opacity, 0.74) * 0.325));
+  /* 冷调深石板玻璃：高亮描边 + 顶部柔和反光，压住亮场景透色后的暖灰浑浊感，和 HomeOS 的 --wk-surface 体系保持同色温。 */
+  border: 1px solid rgba(255, 255, 255, calc(var(--i3d-panel-opacity, 0.74) * 0.17));
   border-radius: 24px;
-  background: linear-gradient(
-    145deg,
-    rgba(41, 43, 48, calc(var(--i3d-panel-opacity, 0.74) * 0.95)),
-    rgba(25, 31, 39, calc(var(--i3d-panel-opacity, 0.74) * 1.027))
-  );
+  background:
+    radial-gradient(
+      120% 72% at 100% 0%,
+      rgba(255, 255, 255, calc(var(--i3d-panel-opacity, 0.74) * 0.1)) 0%,
+      transparent 58%
+    ),
+    linear-gradient(
+      155deg,
+      rgba(28, 37, 48, calc(var(--i3d-panel-opacity, 0.74) * 0.98)) 0%,
+      rgba(12, 18, 25, calc(var(--i3d-panel-opacity, 0.74) * 1.12)) 100%
+    );
   box-shadow:
-    -10px 14px 34px rgba(0, 0, 0, calc(var(--i3d-panel-opacity, 0.74) * 0.45)),
-    inset 0 1px rgba(255, 255, 255, calc(var(--i3d-panel-opacity, 0.74) * 0.054));
+    0 24px 48px -12px rgba(0, 0, 0, calc(var(--i3d-panel-opacity, 0.74) * 0.58)),
+    0 6px 16px rgba(0, 0, 0, calc(var(--i3d-panel-opacity, 0.74) * 0.24)),
+    inset 0 1px 0 rgba(255, 255, 255, calc(var(--i3d-panel-opacity, 0.74) * 0.11)),
+    inset 0 -1px 0 rgba(255, 255, 255, calc(var(--i3d-panel-opacity, 0.74) * 0.03));
   /* 模糊半径固定：calc(var(--opacity) * 24px) 每帧 opacity 变化都会强制重算 O(r²) 模糊，
-     固定 16px + 透明度走 opacity 过渡，浏览器可缓存模糊结果。 */
-  backdrop-filter: blur(16px) saturate(160%);
+     固定 20px + 透明度走 opacity 过渡，浏览器可缓存模糊结果。 */
+  -webkit-backdrop-filter: blur(20px) saturate(130%) brightness(0.92);
+  backdrop-filter: blur(20px) saturate(130%) brightness(0.92);
   color: var(--wk-ink-body, #d9e0e5);
   transform-origin: 100% 0;
   transform: translate(12px) scale(var(--i3d-control-scale, 2));
@@ -38,8 +48,7 @@
     height 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
     visibility 0s 0.36s;
   font:
-    14px / 1.5 PingFang SC,
-    sans-serif;
+    14px / 1.5 var(--wk-font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
   box-sizing: border-box;
 }
 /* 按内容撑高：写死 400px 时色温 + 亮度 + 预设会超出约 40px 被裁掉。 */
@@ -143,14 +152,18 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
 .interaction3d-stage .i3d-light-panel > header.i3d-popup-heading {
   position: relative;
   z-index: 1;
-  flex: 0 0 112px;
+  flex: 0 0 104px;
   display: block;
   align-items: initial;
   min-width: 0;
   min-height: 0;
-  padding: 10px var(--i3d-popup-visual-clearance) 12px 0;
+  padding: 4px var(--i3d-popup-visual-clearance) 6px 0;
   box-sizing: border-box;
   overflow: visible;
+}
+.interaction3d-stage .i3d-light-panel > header.i3d-popup-heading:has(> .i3d-power) {
+  --i3d-popup-visual-clearance: 128px;
+  padding-right: var(--i3d-popup-visual-clearance);
 }
 .interaction3d-stage .i3d-light-panel > header .i3d-popup-heading-text {
   min-height: 0;
@@ -193,6 +206,51 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
 }
 .interaction3d-stage .i3d-device-status.is-on {
   color: var(--wk-accent, #ff9d2e);
+}
+/* 主灯光弹窗的状态胶囊：小圆点 + 文字，比裸文字更清楚地承接标题层级；暖木主题在 stage-climate-panel.css 保持浅底木色口径。 */
+.interaction3d-stage .i3d-light-panel > header .i3d-device-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 8px 0 0;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--wk-muted, #8794a1);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+.interaction3d-stage .i3d-light-panel > header .i3d-device-status:before {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.72;
+  content: "";
+}
+.interaction3d-stage .i3d-light-panel > header .i3d-device-status:empty {
+  display: none;
+}
+.interaction3d-stage .i3d-light-panel > header .i3d-device-status.is-on {
+  border-color: rgba(255, 157, 46, calc(var(--i3d-panel-opacity, 0.74) * 0.42));
+  background: rgba(255, 157, 46, calc(var(--i3d-panel-opacity, 0.74) * 0.16));
+  color: var(--wk-accent-text, #ffc071);
+}
+.interaction3d-stage .i3d-light-panel > header .i3d-device-status.is-on:before {
+  background: var(--wk-accent, #ff9d2e);
+  opacity: 1;
+  box-shadow: 0 0 8px rgba(255, 157, 46, 0.65);
 }
 .interaction3d-stage .i3d-power {
   --i3d-lamp-color: var(--wk-accent, #ff9d2e);
@@ -239,7 +297,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   height: 174px;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%) scale(0.64);
+  transform: translate(-50%, -50%) scale(0.62);
 }
 .interaction3d-stage .i3d-lamp-drawing:after {
   position: absolute;
@@ -407,7 +465,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
 }
 .interaction3d-stage .i3d-power:not(.is-on) .i3d-lamp-bulb {
   border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
-  /* 关灯后的玻璃灯泡：用半透明中性灰承接面板暖灰玻璃，不再用冷黑 --wk-surface-3。 */
+  /* 关灯后的玻璃灯泡：用半透明中性亮灰承接冷调深石板玻璃，不再用冷黑 --wk-surface-3。 */
   background:
     radial-gradient(circle at 36% 28%, rgba(255, 255, 255, 0.42) 0 8%, transparent 30%), rgba(255, 255, 255, 0.12);
   box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.08);
@@ -428,10 +486,10 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
 .interaction3d-stage .i3d-light-controls {
   flex: 1;
   display: grid;
-  grid-template-rows: repeat(2, minmax(56px, 1fr)) auto;
-  gap: 12px;
-  min-height: 198px;
-  margin-top: 4px;
+  grid-template-rows: repeat(2, auto) auto;
+  gap: 14px;
+  min-height: 0;
+  margin-top: 0;
   padding: 0;
   opacity: 0;
   visibility: hidden;

@@ -83,10 +83,10 @@
   width: 100%;
   min-height: 30px;
   padding: 4px 10px;
-  /* 默认深色风格跟面板同一套玻璃材质：半透明中性灰 + 面板同款描边，不再用近黑的 --wk-field 实底（在暖灰玻璃面板上像一块挖空的黑块）。 */
-  border: 1px solid rgba(160, 170, 178, 0.24);
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.055);
+  /* 默认深色风格跟面板同一套冷石板玻璃材质：半透明亮描边 + 面板同款高光，不再用近黑的 --wk-field 实底。 */
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -97,8 +97,8 @@
 }
 .interaction3d-stage .i3d-light-mode-trigger:hover:not(:disabled),
 .interaction3d-stage .i3d-light-mode-trigger[aria-expanded="true"] {
-  border-color: rgba(160, 170, 178, 0.36);
-  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.11);
 }
 .interaction3d-stage .i3d-light-mode-trigger:after {
   content: "";
@@ -123,19 +123,19 @@
   width: 100%;
   padding: 4px;
   box-sizing: border-box;
-  border: 1px solid rgba(160, 170, 178, calc(var(--i3d-panel-opacity, 0.74) * 0.325));
-  border-radius: 10px;
-  /* 与 .i3d-light-panel 同源的玻璃底，透明度同样跟随 `--i3d-panel-opacity`，保持与面板一致的透光感。 */
+  border: 1px solid rgba(255, 255, 255, calc(var(--i3d-panel-opacity, 0.74) * 0.2));
+  border-radius: 12px;
+  /* 与 .i3d-light-panel 同源的冷石板玻璃底，透明度同样跟随 `--i3d-panel-opacity`，保持与面板一致的透光感。 */
   background: linear-gradient(
-    145deg,
-    rgba(41, 43, 48, calc(var(--i3d-panel-opacity, 0.74) * 0.95)),
-    rgba(25, 31, 39, calc(var(--i3d-panel-opacity, 0.74) * 1.027))
+    155deg,
+    rgba(28, 37, 48, calc(var(--i3d-panel-opacity, 0.74) * 1.18)),
+    rgba(12, 18, 25, calc(var(--i3d-panel-opacity, 0.74) * 1.28))
   );
   box-shadow:
-    0 10px 24px rgba(0, 0, 0, calc(var(--i3d-panel-opacity, 0.74) * 0.45)),
-    inset 0 1px rgba(255, 255, 255, 0.055);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  backdrop-filter: blur(16px) saturate(160%);
+    0 16px 32px rgba(0, 0, 0, calc(var(--i3d-panel-opacity, 0.74) * 0.5)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  -webkit-backdrop-filter: blur(20px) saturate(130%) brightness(0.92);
+  backdrop-filter: blur(20px) saturate(130%) brightness(0.92);
 }
 .interaction3d-stage .i3d-light-mode-option {
   display: flex;

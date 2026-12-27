@@ -11,32 +11,49 @@
 .interaction3d-stage .i3d-light-controls:not(:has(> :not([hidden]))) {
   display: none;
 }
+/* 竖向「左标题 / 右滑轨」改成「标题行 + 通栏滑轨 + 图例」：滑轨宽度从 248px 释放到整行 318px，读数更精确，标题与数值也更容易扫读。 */
 .interaction3d-stage .i3d-slider {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  grid-template-rows: auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  justify-items: stretch;
   min-width: 0;
-  gap: 7px 14px;
-  padding: 7px 0;
+  gap: 8px;
+  padding: 0;
 }
 .interaction3d-stage .i3d-slider-heading {
-  display: grid;
+  display: flex;
   grid-column: 1;
-  grid-row: 1 / span 2;
-  align-content: center;
-  justify-items: center;
-  gap: 4px;
+  grid-row: 1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
   color: var(--wk-ink-body, #d9e0e5);
-  font-size: 17px;
-  font-weight: 500;
-  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  text-align: left;
+}
+.interaction3d-stage .i3d-slider-heading > span {
+  color: inherit;
+  white-space: nowrap;
 }
 .interaction3d-stage .i3d-slider output {
   color: var(--i3d-value-active, var(--wk-accent-text, #ffc071));
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  text-align: right;
   white-space: nowrap;
+}
+/* 灯关闭时读数保持中性白，避免琥珀色 0% / 色温读数和「已关闭」状态语义打架。 */
+.interaction3d-stage
+  .i3d-light-panel:has(> header .i3d-power:not(.is-on))
+  .i3d-slider
+  output {
+  color: var(--wk-ink-body, #d9e0e5);
 }
 .interaction3d-stage {
   /* 舞台滑轨轨道令牌：主题只改这一组变量，轨道绘制规则保持唯一一份。 */
@@ -52,6 +69,11 @@
     #b9d7f2 78%,
     #93c3ee 100%
   );
+}
+/* 深色玻璃下的灯光滑轨槽色更冷更沉，避免旧暖棕槽色在冷石板玻璃上泛浑；暖木主题继续使用 stage-climate-panel.css 的木色令牌。 */
+.interaction3d-stage:not([data-scene-style="warm-wood"]):not([data-scene-style="natural-wood"]) .i3d-light-panel {
+  --hb-slider-track-rest: rgba(5, 9, 14, 0.58);
+  --hb-temperature-track-mask: rgba(5, 9, 14, 0.62);
 }
 .interaction3d-stage :is(.i3d-slider input, input.i3d-control-range) {
   grid-column: 2;
@@ -86,6 +108,13 @@
     inset 0 1px 3px rgba(0, 0, 0, 0.55),
     inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   box-sizing: border-box;
+}
+/* 灯光弹窗滑轨恢复通栏栅格位（stage-speaker-media.css 会把所有 i3d-control-range 重置为 auto / margin 14px）。 */
+.interaction3d-stage .i3d-light-panel .i3d-slider input {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: center;
+  margin: 2px 0;
 }
 /* 色温轨道：暖 → 中性白 → 冷的光谱；未到达段用半透明蒙版压暗（保留光谱暗示）。 */
 .interaction3d-stage .i3d-temperature input {
@@ -125,65 +154,87 @@
 }
 .interaction3d-stage .i3d-slider-legend {
   display: flex;
-  grid-column: 2;
-  grid-row: 2;
+  grid-column: 1;
+  grid-row: 3;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
+  gap: 12px;
 }
 .interaction3d-stage .i3d-slider-legend small {
-  color: var(--wk-muted-dim, #6f7d88);
-  font-size: 12px;
+  color: var(--wk-muted, #8794a1);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  opacity: 0.9;
 }
 .interaction3d-stage .i3d-light-presets {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
   align-self: end;
-  padding-top: 4px;
+  padding-top: 2px;
 }
 .interaction3d-stage .i3d-light-preset {
   display: grid;
   min-width: 0;
-  min-height: 62px;
+  min-height: 52px;
   align-content: center;
   justify-items: center;
-  gap: 4px;
-  padding: 10px 6px;
-  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
-  border-radius: 14px;
-  color: var(--wk-ink-body, #d9e0e5);
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, calc(var(--i3d-panel-opacity, 0.74) * 0.12));
+  border-radius: 13px;
+  color: var(--wk-ink, #f5f7f9);
   background: linear-gradient(
-    145deg,
-    var(--wk-line-soft, rgba(255, 255, 255, 0.07)),
-    var(--wk-line-faint, rgba(255, 255, 255, 0.04))
+    180deg,
+    rgba(255, 255, 255, calc(var(--i3d-panel-opacity, 0.74) * 0.085)) 0%,
+    rgba(255, 255, 255, calc(var(--i3d-panel-opacity, 0.74) * 0.03)) 100%
   );
   box-shadow:
-    0 8px 18px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
-    inset 0 1px var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+    0 4px 12px -4px rgba(0, 0, 0, calc(var(--i3d-panel-opacity, 0.74) * 0.42)),
+    inset 0 1px 0 rgba(255, 255, 255, calc(var(--i3d-panel-opacity, 0.74) * 0.1));
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  transition:
+    filter 0.16s ease,
+    transform 0.12s ease;
 }
 .interaction3d-stage .i3d-light-preset strong {
   color: inherit;
-  font-size: 14px;
-  font-weight: 560;
-  line-height: 1.2;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
 }
 .interaction3d-stage .i3d-light-preset small {
   color: var(--wk-muted, #8794a1);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
 }
 .interaction3d-stage .i3d-light-preset.is-active {
-  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  border-color: rgba(255, 173, 82, calc(var(--i3d-panel-opacity, 0.74) * 0.72));
   color: var(--wk-accent-text, #ffc071);
-  background: linear-gradient(145deg, #c9a26d2e, #c9a26d0e);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 164, 54, calc(var(--i3d-panel-opacity, 0.74) * 0.34)) 0%,
+    rgba(255, 145, 32, calc(var(--i3d-panel-opacity, 0.74) * 0.14)) 100%
+  );
   box-shadow:
-    0 0 18px var(--wk-shadow-color, rgba(0, 0, 0, 0.6)),
-    inset 0 1px var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+    0 8px 20px -8px rgba(255, 141, 30, calc(var(--i3d-panel-opacity, 0.74) * 0.75)),
+    inset 0 1px 0 rgba(255, 255, 255, calc(var(--i3d-panel-opacity, 0.74) * 0.2));
+}
+@media (hover: hover) {
+  .interaction3d-stage .i3d-light-preset:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+  .interaction3d-stage .i3d-light-preset.is-active:hover:not(:disabled) {
+    filter: brightness(1.05);
+  }
 }
 .interaction3d-stage .i3d-light-preset:active:not(:disabled) {
   transform: translateY(1px);

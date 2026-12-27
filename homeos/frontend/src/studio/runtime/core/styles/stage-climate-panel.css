@@ -187,6 +187,14 @@
     0 12px 32px #4334212b,
     inset 0 1px #fff9;
 }
+/* 浅木弹窗是暖白底，不能沿用深色石板玻璃的 brightness(0.92) 压暗滤镜；仅精确指针设备启用模糊，触屏沿用无模糊降级。 */
+@media (hover: hover) and (pointer: fine) {
+  .interaction3d-stage[data-scene-style="warm-wood"] .i3d-light-panel,
+  .interaction3d-stage[data-scene-style="natural-wood"] .i3d-light-panel {
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+}
 .interaction3d-stage[data-scene-style="warm-wood"] .i3d-light-panel,
 .interaction3d-stage[data-scene-style="warm-wood"] .i3d-climate-panel,
 .interaction3d-stage[data-scene-style="natural-wood"] .i3d-light-panel,
@@ -282,6 +290,30 @@
 .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   .i3d-climate-panel:not([data-climate-mode="cool"]):not([data-climate-mode="heat"])
   :is(.i3d-climate-choice, .i3d-climate-power)[aria-pressed="true"]:not(:disabled) {
+  color: #67471e;
+  border-color: #8a5c23;
+  background: #e6d5b8;
+  box-shadow: inset 0 0 0 0.2px #8a5c23;
+}
+/* 灯光主弹窗状态胶囊 / 预设选中态：浅木主题保持低饱和木色底与木色描边，避免沿用深色玻璃的琥珀发光口径。 */
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-light-panel
+  > header
+  .i3d-device-status {
+  color: #716657;
+  border-color: rgba(137, 116, 86, 0.24);
+  background: rgba(137, 116, 86, 0.08);
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-light-panel
+  > header
+  .i3d-device-status.is-on {
+  color: var(--i3d-value-active, #815827);
+  border-color: rgba(138, 92, 35, 0.36);
+  background: rgba(201, 162, 109, 0.18);
+}
+.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+  .i3d-light-preset.is-active {
   color: #67471e;
   border-color: #8a5c23;
   background: #e6d5b8;
